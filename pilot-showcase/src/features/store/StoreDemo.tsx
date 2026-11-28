@@ -76,13 +76,15 @@ export function StoreDemo() {
                   onClick={() => demo.setMarketCode(m.code)}
                   className={`relative h-10 rounded-full px-4 text-[13px] font-semibold transition-colors ${on ? "text-ink-950" : "text-ink-200 hover:text-white"}`}
                 >
-                  {on && (
+                  {on && (reduce ? (
+                    <span className="absolute inset-0 rounded-full bg-mint" />
+                  ) : (
                     <motion.span
                       layoutId="market-pill"
                       className="absolute inset-0 rounded-full bg-mint"
-                      transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 36 }}
+                      transition={{ type: "spring", stiffness: 420, damping: 36 }}
                     />
-                  )}
+                  ))}
                   <span className="relative">{m.name}</span>
                 </button>
               );
