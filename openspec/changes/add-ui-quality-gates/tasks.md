@@ -59,25 +59,25 @@
 ## 3. Package C — Shared design tokens
 
 
-- [ ] 3.1 C1 token source + CSS generation: Inventory existing web/iOS color, typography, spacing and radius values and capture pre-migration appearance evidence; establish DTCG `design-tokens/tokens.json` with typed values, aliases and explicit platform/appearance semantics.
+- [x] 3.1 C1 token source + CSS generation: Inventory existing web/iOS color, typography, spacing and radius values and capture pre-migration appearance evidence; establish DTCG `design-tokens/tokens.json` with typed values, aliases and explicit platform/appearance semantics.
 
-  Evidence (2026-11-28): PR #255: typed `design-tokens/tokens.json` and `INVENTORY.md` inventory web values; PR #260 adds explicit web dark semantics. No complete pre-migration iOS inventory/appearance captures were found; task 3.7 also remains open.
+  Evidence (2026-11-29): `design-tokens/INVENTORY.md` now records the canonical iOS per-file color/font/spacing/radius expressions, native accent asset, scaled typography seeds and explicit fixed/system/dynamic light/dark semantics against pre-migration source `8bab3863`. The typed source is unchanged. Source appearance evidence is recorded; simulator image parity remains task 3.7.
 
 - [x] 3.2 C1 token source + CSS generation: Implement deterministic CSS custom property generation with documented type/unit mappings, supported DTCG subset, generated-file headers and a regeneration command; reject invalid values, unsupported types, unresolved/cyclic aliases and output-name collisions without partial writes.
 
-- [ ] 3.3 C1 token source + CSS generation: Commit generated CSS, integrate it into admin-ui, pilot-showcase, customer and landing build/static serving, and replace corresponding shared values with generated properties while preserving responsive behavior and German copy.
+- [x] 3.3 C1 token source + CSS generation: Commit generated CSS, integrate it into admin-ui, pilot-showcase, customer and landing build/static serving, and replace corresponding shared values with generated properties while preserving responsive behavior and German copy.
 
-  Evidence (2026-11-28): PRs #255/#260: generated `dist/admin-ui.css` and `dist/pilot-showcase.css` are imported by web entry points. Generator serves a backend `design-tokens/tokens.css` copy, but customer/landing HTML/CSS does not load/migrate it (`design-tokens/README.md` explicitly records follow-up).
+  Evidence (2026-11-29): Landing and customer HTML load `/design-tokens/tokens.css`; exact palette/spacing/radius/font-size matches use generated properties while retaining local appearance rules. `web-quality/server.mjs` minimally allowlists that served file. All 24 local axe/keyboard tests pass. A temporary same-browser comparison covers seven states × three widths × two appearances: 31 PNGs are byte-identical; the other 11 differ by only 4–11 edge pixels (within the unchanged strict gate). Linux CI remains authoritative; no baseline is refreshed.
 
 - [x] 3.4 C1 token source + CSS generation: Add temporary-output drift checking to CI, trigger affected web gates for token/generator changes and verify generation determinism, error handling, stale-output failure and all web builds.
 
-- [ ] 3.5 C2 iOS Swift generation: Generate typed Swift constants from the same source with explicit color/alpha, dimension, font and light/dark mappings; document and commit the generated output and include it in the canonical MCindooroApp target.
+- [x] 3.5 C2 iOS Swift generation: Generate typed Swift constants from the same source with explicit color/alpha, dimension, font and light/dark mappings; document and commit the generated output and include it in the canonical MCindooroApp target.
 
-  Evidence (2026-11-28): PR #253: `build-swift.mjs` generates `indooroApp/DesignSystem/IndooroTokens.swift`, compiled in canonical MCindooroApp. sRGB/alpha and px-to-point spacing/radius exist; font/rem generation and dynamic light/dark mappings are absent. Web-only dark aliases are deliberately omitted.
+  Evidence (2026-11-29): `build-swift.mjs` generates CGFloat px/rem/font sizes, typed native font designs and trait-dependent light/dark colors with alias inheritance. The committed source remains in MCindooroApp. Ten Node generator tests pass, including deterministic output, font fallback, aliases, stale/missing Swift and failure before writes; shared `build.mjs --check` passes. Existing CSS outputs and token values are byte-identical.
 
 - [ ] 3.6 C2 iOS Swift generation: Migrate corresponding canonical views to generated constants and verify compilation, alias/error handling, deterministic output and stale-Swift failure in CI; trigger iOS build/audit checks for token/generator changes.
 
-  Evidence (2026-11-28): PR #253 migrates selected canonical views and adds `MCindooroAppTests/IndooroTokensTests.swift`; shared `build.mjs --check`, generator tests and ios.yaml token paths protect output/builds. Audits run nightly/on demand, without a token-change trigger. Required typography/appearance generation remains absent (3.5); no full task completion claimed.
+  Evidence (2026-11-29, verification pending): Remaining exact canonical spacing/radius/font-size and explicit black/white matches now use generated constants; semantic fonts, Dynamic Type scaling and unmatched native colors stay local. Added app tests cover appearance traits, rem and fonts. Existing contract/ios.yaml token filters and drift checks apply; audits intentionally remain nightly/on demand under the accepted spec. Local Xcode cannot build because iOS 26.2 is not installed; leave completion pending the PR swift-tests job.
 
 - [ ] 3.7 C1–C2 parity verification: Pass A/B gates against pre-migration web baselines and compare iOS before/after captures on the same simulator in light/dark and representative Dynamic Type settings; correct conversion drift without refreshing baselines to hide it.
 

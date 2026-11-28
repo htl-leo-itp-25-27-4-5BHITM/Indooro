@@ -14,7 +14,9 @@ createServer(async (request, response) => {
     const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
     const file = resolve(root, `.${pathname}${pathname.endsWith('/') ? 'index.html' : ''}`);
     if (!file.startsWith(`${root}${sep}`) ||
-        !(file === resolve(root, 'index.html') || file.startsWith(resolve(root, 'customer') + sep))) {
+        !(file === resolve(root, 'index.html') ||
+          file === resolve(root, 'design-tokens/tokens.css') ||
+          file.startsWith(resolve(root, 'customer') + sep))) {
       response.writeHead(404).end('Not found');
       return;
     }

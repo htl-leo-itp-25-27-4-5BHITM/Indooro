@@ -63,7 +63,7 @@ struct MapView: View {
                         systemImage: "hand.tap",
                         tint: Color.a11yWarningText
                     )
-                    .padding(.top, 8)
+                    .padding(.top, IndooroTokens.Spacing.value8px)
                     .padding(.trailing, mapPadding.trailing)
                     .frame(maxWidth: .infinity, alignment: .trailing)
                 }
@@ -135,8 +135,8 @@ struct MapView: View {
                                 ForEach(beaconManager.shelves.filter(\.isAnchor)) { anchor in
                                     Label(anchor.anchorId ?? "?", systemImage: "qrcode")
                                         .font(.caption2.weight(.bold))
-                                        .padding(.horizontal, 6)
-                                        .padding(.vertical, 3)
+                                        .padding(.horizontal, IndooroTokens.Spacing.value6px)
+                                        .padding(.vertical, IndooroTokens.Spacing.value3px)
                                         .background(.thinMaterial, in: Capsule())
                                         .position(
                                             x: CGFloat((anchor.x + (anchor.width ?? 1) / 2) * fittedPixelsPerMeter),
@@ -162,7 +162,7 @@ struct MapView: View {
                             }
 
                             if allowsManualMapTap {
-                                Color.white.opacity(0.001)
+                                IndooroTokens.Color.paletteHexFfffff.opacity(0.001)
                                     .frame(width: mapWidth, height: mapHeight)
                                     .contentShape(Rectangle())
                                     .onTapGesture { location in
@@ -223,7 +223,7 @@ struct MapView: View {
                                 systemImage: "record.circle",
                                 tint: .red
                             )
-                            .padding(12)
+                            .padding(IndooroTokens.Spacing.value12px)
                             .accessibilityIdentifier("recorderBadge")
                         }
                     }
@@ -406,7 +406,7 @@ private struct StoreMapCanvas: View {
             .overlay(
                 RoundedRectangle(cornerRadius: 34, style: .continuous)
                     .stroke(Color(uiColor: .systemBackground).opacity(0.72), lineWidth: 1)
-                    .padding(4)
+                    .padding(IndooroTokens.Spacing.value4px)
             )
             .shadow(color: .black.opacity(0.07), radius: 20, y: 10)
     }
@@ -434,7 +434,7 @@ private struct RouteLineView: View {
                 )
 
             path
-                .stroke(Color.white.opacity(0.58), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round, dash: [1, 15]))
+                .stroke(IndooroTokens.Color.paletteHexFfffff.opacity(0.58), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round, dash: [1, 15]))
 
             if let first = points.first {
                 Circle()
@@ -496,7 +496,7 @@ private struct MapCanvasStatusBadge: View {
     let tint: Color
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: IndooroTokens.Spacing.value8px) {
             Image(systemName: systemImage)
                 .font(.caption.weight(.semibold))
                 .accessibilityHidden(true)
@@ -504,8 +504,8 @@ private struct MapCanvasStatusBadge: View {
                 .font(.caption.weight(.semibold))
         }
         .foregroundStyle(tint)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
+        .padding(.horizontal, IndooroTokens.Spacing.value12px)
+        .padding(.vertical, IndooroTokens.Spacing.value10px)
         .background(Color(uiColor: .systemBackground).opacity(0.92), in: Capsule())
         .overlay(
             Capsule()

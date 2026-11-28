@@ -63,7 +63,7 @@ struct SettingsSheet: View {
                 }
 
                 Section {
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value8px) {
                         HStack {
                             Text("Kartengröße")
                             Spacer()
@@ -77,7 +77,7 @@ struct SettingsSheet: View {
                             .accessibilityValue("\(Int(mapScale * 100)) Prozent")
                             .accessibilityHint("Vergrößert oder verkleinert die Marktkarte")
                     }
-                    .padding(.vertical, 2)
+                    .padding(.vertical, IndooroTokens.Spacing.value2px)
 
                     #if DEBUG
                     Toggle("Tippen setzt Ziel", isOn: $tapSetsTarget)

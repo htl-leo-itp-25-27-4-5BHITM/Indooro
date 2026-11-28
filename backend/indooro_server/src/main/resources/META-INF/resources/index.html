@@ -1,18 +1,19 @@
 <!doctype html>
-<html lang="de">
+<html lang="de" data-theme="light">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="/design-tokens/tokens.css">
   <title>Indooro</title>
   <style>
     :root {
       color-scheme: light;
-      --bg: #f3f0e8;
-      --ink: #17301f;
+      --bg: var(--ind-color-palette-hex-f3f0e8);
+      --ink: var(--ind-color-palette-hex-17301f);
       --card: rgba(255,255,255,0.82);
       --line: rgba(23,48,31,0.10);
-      --green: #2f6f4f;
-      --sand: #e8c784;
+      --green: var(--ind-color-palette-hex-2f6f4f);
+      --sand: var(--ind-color-palette-hex-e8c784);
     }
 
     * { box-sizing: border-box; }
@@ -24,51 +25,51 @@
       color: var(--ink);
       background:
         radial-gradient(circle at top left, rgba(232,199,132,0.5), transparent 30%),
-        linear-gradient(135deg, #f5f1e8 0%, #dce7d7 100%);
+        linear-gradient(135deg, var(--ind-color-palette-hex-f5f1e8) 0%, var(--ind-color-palette-hex-dce7d7) 100%);
     }
 
     main {
       max-width: 1080px;
       margin: 0 auto;
-      padding: 48px 20px 64px;
+      padding: var(--ind-space-48px) var(--ind-space-20px) var(--ind-space-64px);
     }
 
     .hero {
       background: var(--card);
       border: 1px solid var(--line);
-      border-radius: 28px;
-      padding: 40px 32px;
+      border-radius: var(--ind-radius-28px);
+      padding: var(--ind-space-40px) var(--ind-space-32px);
       box-shadow: 0 24px 60px rgba(23,48,31,0.08);
       backdrop-filter: blur(10px);
     }
 
     .eyebrow {
       display: inline-block;
-      padding: 6px 12px;
-      border-radius: 999px;
+      padding: var(--ind-space-6px) var(--ind-space-12px);
+      border-radius: var(--ind-radius-999px);
       background: rgba(47,111,79,0.10);
       color: var(--green);
-      font-size: 14px;
+      font-size: var(--ind-font-size-14px);
       letter-spacing: 0.04em;
       text-transform: uppercase;
     }
 
     h1 {
-      margin: 18px 0 12px;
+      margin: var(--ind-space-18px) 0 var(--ind-space-12px);
       font-size: clamp(40px, 7vw, 76px);
       line-height: 0.95;
     }
 
     p {
       max-width: 660px;
-      font-size: 18px;
+      font-size: var(--ind-font-size-18px);
       line-height: 1.6;
     }
 
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 18px;
+      gap: var(--ind-space-18px);
       margin-top: 32px;
     }
 
@@ -78,8 +79,8 @@
       color: inherit;
       background: rgba(255,255,255,0.88);
       border: 1px solid var(--line);
-      border-radius: 22px;
-      padding: 22px;
+      border-radius: var(--ind-radius-22px);
+      padding: var(--ind-space-22px);
       transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
       box-shadow: 0 10px 30px rgba(23,48,31,0.07);
     }
@@ -97,13 +98,13 @@
 
     .card strong {
       display: block;
-      font-size: 24px;
+      font-size: var(--ind-font-size-24px);
       margin-bottom: 10px;
     }
 
     .card span {
       display: block;
-      font-size: 15px;
+      font-size: var(--ind-font-size-15px);
       line-height: 1.5;
       color: rgba(23,48,31,0.8);
     }
@@ -111,9 +112,9 @@
     p { overflow-wrap: anywhere; }
 
     @media (max-width: 520px) {
-      main { padding: 20px 14px 40px; }
-      .hero { padding: 28px 18px; border-radius: 22px; }
-      p { font-size: 16px; }
+      main { padding: var(--ind-space-20px) var(--ind-space-14px) var(--ind-space-40px); }
+      .hero { padding: var(--ind-space-28px) var(--ind-space-18px); border-radius: var(--ind-radius-22px); }
+      p { font-size: var(--ind-font-size-16px); }
     }
 
     @media (prefers-reduced-motion: reduce) {

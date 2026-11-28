@@ -86,3 +86,52 @@ test('app styles include only referenced tokens, inline palette aliases and chec
   assert.notEqual(invalid.status, 0);
   assert.match(invalid.stderr, /Unknown CSS token/);
 });
+
+test('Swift maps dimensions, native font fallback and inherited light/dark colors deterministically', async (t) => {
+  const { dir, run } = await fixture(t, {
+    color: {
+      ...palette,
+      surface: { $type: 'color', $value: '{color.ink}', $extensions: { 'indooro.dark': { colorSpace: 'srgb', components: [1, 0.5, 0], alpha: 0.25 } } },
+      alias: { $type: 'color', $value: '{color.surface}' },
+      hidden: { $type: 'color', $value: '{color.surface}', $extensions: { 'indooro.web-only': true } },
+    },
+    space: { px: { $type: 'dimension', $value: { value: 8, unit: 'px' } }, rem: { $type: 'dimension', $value: { value: 0.5, unit: 'rem' } } },
+    radius: { rem: { $type: 'dimension', $value: '{space.rem}' } },
+    'font-size': { body: { $type: 'dimension', $value: { value: 1, unit: 'rem' } } },
+    'font-family': { system: { $type: 'fontFamily', $value: ['system-ui', 'sans-serif'] }, code: { $type: 'fontFamily', $value: ['ui-monospace', 'monospace'] } },
+  });
+  const swift = path.resolve(dir, '../swift/indooro-EinkaeuferFinal/indooroApp/DesignSystem/IndooroTokens.swift');
+  assert.equal(run().status, 0);
+  const original = await readFile(swift, 'utf8');
+  assert.match(original, /static let px = CGFloat\(8\)/);
+  assert.match(original, /static let rem = CGFloat\(8\)/);
+  assert.match(original, /static let body = CGFloat\(16\)/);
+  assert.match(original, /static let system = SwiftUI.Font.Design.default/);
+  assert.match(original, /static let code = SwiftUI.Font.Design.monospaced/);
+  for (const name of ['surface', 'alias']) {
+    assert.match(original, new RegExp(`static let ${name} = SwiftUI.Color\\(UIColor \\{ traits in`));
+  }
+  assert.match(original, /traits.userInterfaceStyle == .dark\n\s+\? UIColor\(red: 1, green: 0.5, blue: 0, alpha: 0.25\)/);
+  assert.doesNotMatch(original, /static let hidden/);
+  assert.equal(run().status, 0);
+  assert.equal(await readFile(swift, 'utf8'), original);
+  await writeFile(swift, 'stale');
+  assert.equal(run('--check').status, 1);
+  assert.equal(await readFile(swift, 'utf8'), 'stale');
+  assert.equal(run().status, 0);
+  await rm(swift);
+  assert.equal(run('--check').status, 1);
+});
+
+test('Swift name collisions and unsupported native font fallbacks fail before writing outputs', async (t) => {
+  for (const tokens of [
+    { space: { '1px': { $type: 'dimension', $value: { value: 1, unit: 'px' } }, value1px: { $type: 'dimension', $value: { value: 1, unit: 'px' } } } },
+    { 'font-family': { custom: { $type: 'fontFamily', $value: ['Unavailable Font'] } } },
+  ]) {
+    const { dir, run } = await fixture(t, tokens);
+    const result = run();
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /Swift name collision|No native font fallback/);
+    await assert.rejects(readFile(path.join(dir, 'dist/tokens.css')), { code: 'ENOENT' });
+  }
+});

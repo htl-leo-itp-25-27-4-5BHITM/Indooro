@@ -89,7 +89,7 @@ struct RecipeListView<Destination: View>: View {
                 )
             } else {
                 ScrollView {
-                    LazyVStack(spacing: 12) {
+                    LazyVStack(spacing: IndooroTokens.Spacing.value12px) {
                         ForEach(recipes) { recipe in
                             NavigationLink {
                                 destination(recipe)
@@ -99,8 +99,8 @@ struct RecipeListView<Destination: View>: View {
                             .buttonStyle(.plain)
                         }
                     }
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 12)
+                    .padding(.horizontal, IndooroTokens.Spacing.value18px)
+                    .padding(.vertical, IndooroTokens.Spacing.value12px)
                 }
                 .background(Color(uiColor: .systemGroupedBackground))
             }
@@ -130,7 +130,7 @@ struct RecipeDetailView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let recipe = recipeStore.selectedRecipe, recipe.id == recipeID {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 18) {
+                    VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value18px) {
                         RecipeHero(recipe: recipe)
 
                         if recipeStore.isLoadingMapping {
@@ -145,7 +145,7 @@ struct RecipeDetailView: View {
 
                         RecipeStepsView(steps: recipe.steps)
                     }
-                    .padding(.horizontal, 18)
+                    .padding(.horizontal, IndooroTokens.Spacing.value18px)
                     .padding(.bottom, 96)
                 }
                 .background(Color(uiColor: .systemGroupedBackground))
@@ -159,8 +159,8 @@ struct RecipeDetailView: View {
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(.white)
-                    .background(Color(red: 0.00, green: 0.43, blue: 0.36), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .padding(16)
+                    .background(Color(red: 0.00, green: 0.43, blue: 0.36), in: RoundedRectangle(cornerRadius: IndooroTokens.Radius.value16px, style: .continuous))
+                    .padding(IndooroTokens.Spacing.value16px)
                     .background(.ultraThinMaterial)
                     .disabled(recipeStore.mappingResponse == nil)
                     .accessibilityLabel("Rezept zur Einkaufsliste hinzufügen")
@@ -339,14 +339,14 @@ struct RecipeIngredientList: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value10px) {
             Text("Zutaten")
                 .font(.headline.weight(.semibold))
 
             ForEach(ingredients.sorted(by: { $0.position < $1.position })) { ingredient in
-                HStack(alignment: .top, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack(spacing: 6) {
+                HStack(alignment: .top, spacing: IndooroTokens.Spacing.value12px) {
+                    VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value4px) {
+                        HStack(spacing: IndooroTokens.Spacing.value6px) {
                             if let amount = ingredient.amountText {
                                 Text(amount)
                                     .font(.subheadline.weight(.semibold))
@@ -367,8 +367,8 @@ struct RecipeIngredientList: View {
 
                     IngredientMappingStatusView(status: mappingByIngredientID[ingredient.id])
                 }
-                .padding(12)
-                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .padding(IndooroTokens.Spacing.value12px)
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: IndooroTokens.Radius.value14px, style: .continuous))
             }
         }
     }
@@ -437,14 +437,14 @@ private struct AddRecipeIngredientSelectionRow: View {
 
     var body: some View {
         Button(action: onToggle) {
-            HStack(alignment: .center, spacing: 12) {
+            HStack(alignment: .center, spacing: IndooroTokens.Spacing.value12px) {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(isSelected ? Color(red: 0.00, green: 0.43, blue: 0.36) : .secondary)
                     .frame(width: 28)
 
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
+                VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value4px) {
+                    HStack(spacing: IndooroTokens.Spacing.value6px) {
                         if let amount = ingredient.amountText {
                             Text(amount)
                                 .font(.subheadline.weight(.bold))
@@ -481,16 +481,16 @@ struct RecipeCard: View {
     var body: some View {
         // At accessibility text sizes the image moves above the text so the title keeps the full width.
         let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 18))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: IndooroTokens.Spacing.value12px))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: IndooroTokens.Spacing.value18px))
 
         layout {
             RecipeImage(urlString: recipe.imageUrl, title: recipe.title)
                 .frame(width: 108, height: 96)
-                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: IndooroTokens.Radius.value18px, style: .continuous))
                 .shadow(color: .black.opacity(0.06), radius: 5, x: 0, y: 3)
 
-            VStack(alignment: .leading, spacing: 7) {
+            VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value7px) {
                 Text(recipe.displayTitle)
                     .font(.headline.weight(.semibold))
                     .foregroundStyle(.primary)
@@ -505,7 +505,7 @@ struct RecipeCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                HStack(spacing: 10) {
+                HStack(spacing: IndooroTokens.Spacing.value10px) {
                     Label("\(recipe.servings)", systemImage: "person.2")
                     if let total = recipe.totalTimeMinutes {
                         Label("\(total) Min.", systemImage: "clock")
@@ -520,11 +520,11 @@ struct RecipeCard: View {
 
             Spacer(minLength: 0)
         }
-        .padding(16)
+        .padding(IndooroTokens.Spacing.value16px)
         .frame(maxWidth: .infinity, minHeight: 128, alignment: .leading)
-        .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: IndooroTokens.Radius.value18px, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: IndooroTokens.Radius.value18px, style: .continuous)
                 .stroke(Color.primary.opacity(0.06), lineWidth: 1)
         )
         .accessibilityElement(children: .combine)
@@ -535,7 +535,7 @@ private struct RecipeHero: View {
     let recipe: RecipeDetail
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value14px) {
             ZStack(alignment: .bottomLeading) {
                 RecipeImage(urlString: recipe.imageUrl, title: recipe.title)
                     .frame(maxWidth: .infinity)
@@ -552,7 +552,7 @@ private struct RecipeHero: View {
                 )
                 .frame(height: 150)
 
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value10px) {
                     Text(recipe.displayTitle)
                         .font(.system(.title, design: .rounded, weight: .bold))
                         .lineLimit(3)
@@ -566,7 +566,7 @@ private struct RecipeHero: View {
                             .lineLimit(2)
                     }
 
-                    HStack(spacing: 12) {
+                    HStack(spacing: IndooroTokens.Spacing.value12px) {
                         Label("\(recipe.servings) Portionen", systemImage: "person.2")
                         if let total = recipe.totalTimeMinutes {
                             Label("\(total) Min.", systemImage: "clock")
@@ -575,7 +575,7 @@ private struct RecipeHero: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Color(red: 0.00, green: 0.43, blue: 0.36))
                 }
-                .padding(18)
+                .padding(IndooroTokens.Spacing.value18px)
             }
             .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
@@ -585,7 +585,7 @@ private struct RecipeHero: View {
                 FlowTagRow(tags: recipe.tags)
             }
         }
-        .padding(.top, 16)
+        .padding(.top, IndooroTokens.Spacing.value16px)
     }
 }
 
@@ -593,19 +593,19 @@ private struct RecipeStepsView: View {
     let steps: [RecipeStep]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value10px) {
             Text("Zubereitung")
                 .font(.headline.weight(.semibold))
 
             ForEach(steps.sorted(by: { $0.position < $1.position })) { step in
-                HStack(alignment: .top, spacing: 12) {
+                HStack(alignment: .top, spacing: IndooroTokens.Spacing.value12px) {
                     Text("\(step.position)")
                         .font(.caption.weight(.bold))
                         .foregroundStyle(.white)
                         .frame(width: 28, height: 28)
                         .background(Color(red: 0.00, green: 0.43, blue: 0.36), in: Circle())
 
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value4px) {
                         Text(step.displayInstruction)
                             .font(.subheadline)
                         if let duration = step.durationMinutes {
@@ -615,8 +615,8 @@ private struct RecipeStepsView: View {
                         }
                     }
                 }
-                .padding(12)
-                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .padding(IndooroTokens.Spacing.value12px)
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: IndooroTokens.Radius.value14px, style: .continuous))
             }
         }
     }
@@ -629,7 +629,7 @@ private struct RecipeImage: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: IndooroTokens.Radius.value16px, style: .continuous)
                 .fill(Color(red: 0.00, green: 0.43, blue: 0.36).opacity(0.10))
 
             if let urlString,
@@ -658,8 +658,8 @@ private struct RecipeImage: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: IndooroTokens.Radius.value16px, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: IndooroTokens.Radius.value16px, style: .continuous))
         .accessibilityLabel("Bild zu \(title)")
     }
 
@@ -675,12 +675,12 @@ private struct FlowTagRow: View {
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            HStack(spacing: IndooroTokens.Spacing.value8px) {
                 ForEach(tags) { tag in
                     Text(tag.displayName)
                         .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 5)
+                        .padding(.horizontal, IndooroTokens.Spacing.value9px)
+                        .padding(.vertical, IndooroTokens.Spacing.value5px)
                         .background(Color.primary.opacity(0.07), in: Capsule())
                 }
             }
@@ -697,7 +697,7 @@ private struct RecipeStateView: View {
     @ScaledMetric(relativeTo: .title) private var iconSize: CGFloat = 42
 
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: IndooroTokens.Spacing.value14px) {
             Image(systemName: systemImage)
                 .font(.system(size: iconSize))
                 .foregroundStyle(Color(red: 0.00, green: 0.43, blue: 0.36))
@@ -709,7 +709,7 @@ private struct RecipeStateView: View {
                 .font(.subheadline)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Color.a11ySecondaryText)
-                .padding(.horizontal, 28)
+                .padding(.horizontal, IndooroTokens.Spacing.value28px)
 
             Button(buttonTitle, action: action)
                 .buttonStyle(.borderedProminent)

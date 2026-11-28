@@ -31,7 +31,7 @@ struct BeaconMapItem: View {
                 )
 
             Image(systemName: "dot.radiowaves.left.and.right")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: IndooroTokens.FontSize.value12px, weight: .semibold))
                 .foregroundStyle(statusColor)
                 .shadow(color: statusColor.opacity(0.22), radius: 2, y: 1)
 

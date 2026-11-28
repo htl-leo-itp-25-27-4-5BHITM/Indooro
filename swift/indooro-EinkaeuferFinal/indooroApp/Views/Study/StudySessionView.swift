@@ -52,7 +52,7 @@ struct StudySessionView: View {
                 if let session = store.session {
                     Section("Aufgaben") {
                         ForEach(session.tasks) { task in
-                            VStack(alignment: .leading, spacing: 10) {
+                            VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value10px) {
                                 Text("\(task.no). \(task.productName)").font(.headline)
                                 if session.rows.contains(where: { $0.task.no == task.no }) {
                                     Label("Abgeschlossen", systemImage: "checkmark.circle")
@@ -150,7 +150,7 @@ struct StudyRunningControls: View {
     @ObservedObject var store: StudySessionStore
     var body: some View {
         if let running = store.running {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value10px) {
                 Text(running.task.productName).font(.headline)
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
                     Text(String(format: "%.0f s", store.elapsed)).font(.title2.monospacedDigit())
@@ -163,7 +163,7 @@ struct StudyRunningControls: View {
                     .frame(minHeight: 44)
                 }
             }
-            .padding(.vertical, 8)
+            .padding(.vertical, IndooroTokens.Spacing.value8px)
         }
     }
 }

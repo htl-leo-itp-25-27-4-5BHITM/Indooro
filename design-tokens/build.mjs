@@ -146,7 +146,7 @@ const targets = Object.entries(outputs).map(([name, content]) => [path.join(dire
 targets.push([path.join(directory, '../backend/indooro_server/src/main/resources/META-INF/resources/design-tokens/tokens.css'), outputs['tokens.css']]);
 targets.push([
   path.resolve(directory, '../swift/indooro-EinkaeuferFinal/indooroApp/DesignSystem/IndooroTokens.swift'),
-  buildSwift(new Map([...entries].filter(([, token]) => !token.$extensions?.['indooro.web-only'])), resolve),
+  buildSwift(entries, resolve),
 ]);
 for (const [target, content] of targets) {
   if (process.argv.includes('--check')) {
