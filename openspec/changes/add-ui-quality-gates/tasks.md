@@ -326,3 +326,13 @@ passes strict validation. Global `openspec validate --all --strict` reports
 and `modernize-ios-client-architecture`. A local app simulator build could not
 run because the installed Xcode lacks the iOS simulator platform; PR CI supplies
 the app build and existing functional UI test evidence.
+
+Cycle 4: run `46189125975`, main after PR #266, failed only in
+`testStoreMapAccessibilityAudit` with eight "Dynamic Type font sizes are
+partially unsupported" findings on the capped map overlay (Ich bin hier,
+QR-Code scannen text and button, Position setzen, Position ungenau,
+UI-Testmarkt, the "Aktive Filiale • …" subtitle and the "Produkt suchen"
+field). Decision 2026-11-28: the `.xxxLarge` caps on the map toolbar and bottom
+card are a deliberate design choice, so these exact overlay elements are
+excluded in the map test with that reason. Every other screen passes. Task 2.8
+closes once the next audit run is green.

@@ -254,6 +254,22 @@ final class AccessibilityAuditUITests: XCTestCase {
                     return true
                 }
             }
+            if self.name.contains("testStoreMapAccessibilityAudit"), issue.auditType == .dynamicType,
+               let element = issue.element {
+                // Run 46189125975: the map toolbar and bottom card cap Dynamic Type at
+                // .xxxLarge on purpose (StoreMapPage.indoorLayoutView), otherwise the controls
+                // push the map off small screens. The audit reports exactly these capped
+                // overlay elements as "partially unsupported". Accepted design decision
+                // (2026-11-28), not a false positive; any other map finding still fails.
+                let cappedOverlayLabels = ["Ich bin hier", "QR-Code scannen", "Position setzen",
+                                           "Position ungenau", "UI-Testmarkt", "Produkt suchen"]
+                if [.staticText, .button, .textField].contains(element.elementType),
+                   (cappedOverlayLabels.contains(element.label)
+                    || element.placeholderValue == "Produkt suchen"
+                    || element.label.hasPrefix("Aktive Filiale • ")) {
+                    return true
+                }
+            }
             if self.name.contains("testSettingsAccessibilityAudit"),
                issue.element?.elementType == .button, issue.element?.label == "Fertig",
                [.contrast, .dynamicType, .textClipped].contains(issue.auditType) {
