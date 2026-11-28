@@ -64,6 +64,90 @@ final class AccessibilityAuditUITests: XCTestCase {
         XCTAssertTrue(app.tabBars.buttons["Start"].waitForExistence(timeout: UITestSupport.timeout))
     }
 
+    /// Retain direct maximum-size evidence for findings that the predictive audit reports.
+    /// Growth assertions catch a scaling regression; screenshots also need visual review.
+    func testDynamicTypeClippingEvidence() throws {
+        var baselineHeights: [String: CGFloat] = [:]
+        for category in ["UICTContentSizeCategoryL", "UICTContentSizeCategoryAccessibilityXXXL"] {
+            let isMaximumSize = category.contains("Accessibility")
+            let introduction = UITestSupport.launchApp(contentSize: category, introductionCompleted: false)
+            for label in [
+                "Suche unter „Planung“ nach einem Produkt und öffne die Karte.",
+                "Die Markierung und die Ortsangabe zeigen dir das gesuchte Regal.",
+                "Ortung ist freiwillig. Du kannst auch ohne Standort- oder Bluetooth-Zugriff einkaufen."
+            ] {
+                captureDynamicTypeEvidence(introduction.staticTexts[label], in: introduction,
+                                           category: category, baselineHeights: &baselineHeights,
+                                           compareGrowth: isMaximumSize)
+            }
+            introduction.terminate()
+
+            let app = UITestSupport.launchApp(contentSize: category)
+            captureDynamicTypeEvidence(app.staticTexts["Route, Produktziel und Standort auf einen Blick."],
+                                       in: app, category: category, baselineHeights: &baselineHeights,
+                                       compareGrowth: isMaximumSize)
+            UITestSupport.openTab("Planung", in: app)
+            let field = app.textFields[UITestSupport.searchPlaceholder]
+            XCTAssertTrue(field.waitForExistence(timeout: UITestSupport.timeout))
+            UITestSupport.replaceText(in: field, with: "Milch")
+            let addButton = app.buttons["Einplanen"].firstMatch
+            XCTAssertTrue(addButton.waitForExistence(timeout: UITestSupport.timeout))
+            UITestSupport.dismissKeyboardIfShown(in: app)
+            captureDynamicTypeEvidence(field, in: app, category: category,
+                                       baselineHeights: &baselineHeights, compareGrowth: isMaximumSize)
+            revealForEvidence(addButton, in: app)
+            XCTAssertTrue(addButton.isHittable)
+            addButton.tap()
+            XCTAssertTrue(app.buttons["Noch eins"].firstMatch.waitForExistence(timeout: UITestSupport.timeout))
+            UITestSupport.openTab("Einkaufen", in: app)
+            for label in ["Auf deiner Liste", "Bio-Vollmilch 1L", "Gang 2 – Molkereiprodukte", "€\u{00a0}1,79"] {
+                captureDynamicTypeEvidence(app.staticTexts[label].firstMatch, in: app,
+                                           category: category, baselineHeights: &baselineHeights,
+                                           compareGrowth: isMaximumSize)
+            }
+            app.terminate()
+        }
+    }
+
+    private func revealForEvidence(_ element: XCUIElement, in app: XCUIApplication) {
+        let viewport = app.frame.insetBy(dx: 0, dy: 120)
+        for _ in 0..<32 {
+            if element.exists, viewport.contains(element.frame) { return }
+            if element.exists, element.frame.minY < viewport.minY {
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+                    .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)))
+            } else {
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
+                    .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
+            }
+        }
+    }
+
+    private func captureDynamicTypeEvidence(_ element: XCUIElement, in app: XCUIApplication,
+                                            category: String, baselineHeights: inout [String: CGFloat],
+                                            compareGrowth: Bool) {
+        revealForEvidence(element, in: app)
+        XCTAssertTrue(element.exists)
+        guard element.exists else { return }
+        let label = element.label
+        let frame = element.frame
+        print("DYNAMIC_TYPE_EVIDENCE | \(category) | \(label) | \(frame)")
+        let screen = XCTAttachment(screenshot: app.screenshot())
+        screen.name = "\(category) - \(label) - screen"
+        screen.lifetime = .keepAlways
+        add(screen)
+        let crop = XCTAttachment(screenshot: element.screenshot())
+        crop.name = "\(category) - \(label) - element"
+        crop.lifetime = .keepAlways
+        add(crop)
+        XCTAssertTrue(app.frame.contains(frame), "Evidence element must fit on screen: \(label)")
+        if compareGrowth, let baseline = baselineHeights[label] {
+            XCTAssertGreaterThan(frame.height, baseline * 1.1, "Text must grow at maximum Dynamic Type: \(label)")
+        } else {
+            baselineHeights[label] = frame.height
+        }
+    }
+
     private func audit(_ app: XCUIApplication) throws {
         // Collect every finding in a screen, even when an earlier issue fails XCTest.
         continueAfterFailure = true

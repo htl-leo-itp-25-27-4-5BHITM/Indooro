@@ -200,3 +200,49 @@ partial Dynamic Type (the intentional map-overlay `...xxxLarge` caps). The
 onboarding test also used the invalid predicate key path `hittable`; it now
 filters matches with `isHittable`. Task 2.8 stays open for the clipping and
 Dynamic Type findings.
+
+### Task 2.8 clipping follow-up (PR #266)
+
+Downloaded run `46175851635` with `gh run download -n ios-a11y-audit`.
+Exported `get test-results summary` and `export attachments` using
+`xcrun xcresulttool`; reviewed the complete issue descriptions and element PNGs.
+The clipping descriptions explicitly concern **larger Dynamic Type sizes**;
+the baseline-size element crops contain the full text and do not alone establish
+a false positive. No new exclusions are added.
+
+| Test | Exact element label | Evidence / implementation |
+| --- | --- | --- |
+| Onboarding | `Suche unter „Planung“ nach einem Produkt und öffne die Karte.` | Element PNG `25C42C36-5930-4906-B55D-81B9C7449EE2.png`: complete two-line paragraph. Give the full row intrinsic height, retain unlimited wrapping and accessibility-size stacking. |
+| Onboarding | `Ortung ist freiwillig. Du kannst auch ohne Standort- oder Bluetooth-Zugriff einkaufen.` | Element PNG `534289DD-D13A-4E01-9B8D-DF0DA44976CE.png`: same wrapping-row treatment. |
+| Onboarding | `Die Markierung und die Ortsangabe zeigen dir das gesuchte Regal.` | Element PNG `069733C1-0C25-4E9C-B2A0-618D0BFA7910.png`: same wrapping-row treatment. |
+| Product search | `Was möchtest du kaufen?` (value `Milch`) | Element PNG `8FE74C27-8528-4921-BEBF-E16A6D663F8C.png`: UITextField. Keep it single-line; explicitly use body font and intrinsic vertical sizing. |
+| Settings | `Ohne Ortung` | Element PNG `AA03847F-384E-4F73-BB99-B86EC3A8BB1B.png`: native picker value. Use a navigation-link picker with intrinsically sized choices. |
+| Start | `Route, Produktziel und Standort auf einen Blick.` | Element PNG `7FBADA90-4B3F-4579-BA97-2AF6FC0370F4.png`: complete two-line text. Stack the icon above text at accessibility sizes. |
+| Shopping list | `Auf deiner Liste` | Element PNG `0EA49DB7-454D-4252-A92F-E0EB704D74BD.png`: move the semantic heading into section content to avoid the system section-header sizing path. Retain its header trait. |
+| Shopping list | `€ 1,79` | Element PNG `D4A7C777-0A93-4F4F-A5DB-2BAACD3B2269.png`: use semantic subheadline and place below row content at accessibility sizes. |
+| Shopping list | `Gang 2 – Molkereiprodukte` | Element PNG `6A2CB850-47F3-4D89-85F2-5EC359E41D5D.png`: unlimited semantic text in a vertically expanding accessibility layout. |
+| Shopping list | `Bio-Vollmilch 1L` | Element PNG `D5472A41-B097-4A86-8501-E1A188A5FE02.png`: retain semantic headline and allow full row width when stacked. |
+
+The eight expected map-overlay partial Dynamic Type findings are `UI-Testmarkt`,
+`Aktive Filiale • 01.10.2026, 08:00`, `Ich bin hier`, `QR-Code scannen`
+(top control), `Position ungenau`, `QR-Code scannen` (position banner),
+`Position setzen`, and the `Produkt suchen` TextField. Both intentional
+`.dynamicTypeSize(...DynamicTypeSize.xxxLarge)` caps in `StoreMapPage.swift`
+remain unchanged. These eight findings remain failures, with no exclusions.
+Existing map-canvas and system-chrome exclusions are unchanged.
+
+Dispatch `46180244415` was cancelled before audit results because it raced the
+branch push; replacement run `46180293671` explicitly targets `d0c37a52`.
+
+
+Cycle 4 (follow-up audit 1/3): run `46180293671`, branch `d0c37a52`,
+failed. Settings now passes: `Ohne Ortung` is no longer reported. Remaining
+unexcluded findings: onboarding 3 × `textClipped` (same paragraphs), product
+search 1 × `textClipped` (single-line field), Start 1 × `textClipped` (map
+summary), shopping list 4 × partial `dynamicType` (same heading/product/location/
+price), map 8 × partial `dynamicType` (intentional overlay caps, labels above).
+Existing exclusions still handle the same system-chrome/canvas findings.
+The xcresult issue descriptions and screenshots were exported again. Because
+semantic fonts and adaptive layouts did not remove the predictive findings,
+add direct default/maximum-size screenshot and growth evidence before deciding
+whether any exact finding is a false positive. Task 2.8 remains open.
