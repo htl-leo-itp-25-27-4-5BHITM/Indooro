@@ -147,6 +147,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(404, {"error": "not found", "path": path})
 
         if DATASET == "ui-test-store":
+            if path == "/api/mobile/recipes":
+                recipes = json.loads((APP_ROOT / "Fixtures/recipes.json").read_text(encoding="utf-8"))
+                # Keep recipe cards deterministic without fetching images from the live backend.
+                for recipe in recipes["content"]:
+                    recipe["imageUrl"] = None
+                return self._send(200, recipes)
             if path == "/api/layout/current":
                 return self._send(200, CONFIG["default_layout"])
             if path == "/api/products/search":
