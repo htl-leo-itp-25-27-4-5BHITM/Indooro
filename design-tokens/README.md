@@ -1,4 +1,4 @@
-# Shared web design tokens
+# Shared design tokens
 
 `tokens.json` is the shared source for web and the generated SwiftUI constants in `swift/indooro-EinkaeuferFinal/indooroApp/DesignSystem/IndooroTokens.swift`. It follows
 [DTCG 2025.10](https://www.designtokens.org/tr/2025.10/format/), including typed
