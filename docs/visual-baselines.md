@@ -1,5 +1,8 @@
 # Linux visual baselines
 
+See [UI quality gates](ui-quality-gates.md) for capture inventories, accessibility
+coverage, CI commands/artifacts, token delivery and manual verification limits.
+
 Generate baselines on Ubuntu 24.04 using the same Node version, locked npm
 packages and Chromium installation as each project's `ci.yaml` job. Never
 replace committed Linux PNGs with Mac screenshots or relax comparison thresholds.
