@@ -281,4 +281,3 @@ Map geometry, icon frames, tracking values and ratios are not spacing/font token
 - **Colors**: `.foregroundStyle(.red)`
 - **Typography**: `.font(.caption)`; `.font(.headline)`; `.font(.title2.monospacedDigit())`
 - **Spacing**: `.padding(.vertical, 8)`; `spacing: 10`
-
