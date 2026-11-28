@@ -266,8 +266,10 @@ jobs:
 
       - name: Browser tests (pretest builds and verifies the bundle)
         working-directory: admin-ui
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-browser-report
         run: |
-          npm run test:browser -- --reporter=list,html --trace=retain-on-failure
+          npm run test:browser -- --reporter=list,html --trace=retain-on-failure --output=browser-test-results
           npm run check:bundle
 
       # Linux baselines are generated on Ubuntu 24.04 and committed; this gate never updates them.
@@ -284,11 +286,13 @@ jobs:
           if-no-files-found: error
 
       - name: Upload Playwright report
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: admin-ui-playwright
           path: |
+            admin-ui/playwright-browser-report/
+            admin-ui/browser-test-results/
             admin-ui/playwright-report/
             admin-ui/test-results/
           if-no-files-found: ignore
@@ -328,9 +332,11 @@ jobs:
           npm run build
           npm run check:bundle
 
-      - name: Browser tests (desktop and mobile)
+      - name: Browser tests (desktop, mobile and accessibility)
         working-directory: pilot-showcase
-        run: npm run test:e2e -- --reporter=list,html
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-browser-report
+        run: npm run test:e2e -- --reporter=list,html --output=browser-test-results
 
       # Strict comparison against the committed Linux baselines (tests/e2e/visual/snapshots).
       # To intentionally refresh them, run this job once with --update-snapshots and commit the artifact.
@@ -347,11 +353,13 @@ jobs:
           if-no-files-found: error
 
       - name: Upload Playwright report
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: pilot-showcase-playwright
           path: |
+            pilot-showcase/playwright-browser-report/
+            pilot-showcase/browser-test-results/
             pilot-showcase/playwright-report/
             pilot-showcase/test-results/
           if-no-files-found: ignore
