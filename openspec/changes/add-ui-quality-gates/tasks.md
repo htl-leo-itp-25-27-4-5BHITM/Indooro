@@ -50,7 +50,7 @@
 
   Evidence (2026-11-28): Merged PR #247: `.github/workflows/ios-a11y-audit.yaml` schedules 02:30 UTC and accepts workflow_dispatch ref, runs only AccessibilityAuditUITests, uploads `ios-a11y-audit` xcresult/log and writes a summary. `.github/workflows/ios.yaml` skips that class while retaining other tests.
 
-- [ ] 2.8 B4 iOS remediation and verification: Fix audit findings without suppression (first round in PR #247: Dynamic Type caps, line limits, secondary-text contrast), triage the nightly audit reports and reach a passing audit run.
+- [x] 2.8 B4 iOS remediation and verification: Fix audit findings without suppression (first round in PR #247: Dynamic Type caps, line limits, secondary-text contrast), triage the nightly audit reports and reach a passing audit run.
 
 - [x] 2.9 B1–B4 documentation: Record covered states, commands, artifacts and automated coverage limits, retaining manual keyboard, VoiceOver and Dynamic Type verification guidance.
 
@@ -349,3 +349,7 @@ list, start, settings and onboarding pass; `testZDynamicTypeClippingEvidence`
 passes with 26 evidence captures. The only failure was the known single-line
 search field clip, which escaped its exclusion because a dropped keystroke left
 the value "Milc". The exclusion now matches the field label only.
+
+Cycle 7: run `46195164377`, branch `fix/ios-audit-map-caps` (PR #267), passed:
+every audit test and `testZDynamicTypeClippingEvidence` are green. Task 2.8 is
+complete; the nightly audit now reports only new findings.
