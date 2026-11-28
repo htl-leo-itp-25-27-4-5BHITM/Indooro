@@ -1563,6 +1563,7 @@ struct ShoppingListsPage: View {
                 Text(headerDescription(for: list))
                     .font(.subheadline)
                     .foregroundStyle(Color.a11ySecondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 if sessionManager.activeListID == list.id {
                     HStack(spacing: 10) {
