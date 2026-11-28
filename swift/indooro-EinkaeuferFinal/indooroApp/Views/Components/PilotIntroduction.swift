@@ -7,6 +7,7 @@ struct PilotIntroduction: View {
         ScrollView {
             VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value24px) {
                 Text("Willkommen bei Indooro").font(.largeTitle.bold())
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 IntroductionRow(text: "Suche unter „Planung“ nach einem Produkt und öffne die Karte.", symbol: "magnifyingglass")
                 IntroductionRow(text: "Die Markierung und die Ortsangabe zeigen dir das gesuchte Regal.", symbol: "map")
@@ -34,14 +35,16 @@ private struct IntroductionRow: View {
     var body: some View {
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
         layout {
             Image(systemName: symbol)
                 .accessibilityHidden(true)
             Text(text)
+                .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .accessibilityElement(children: .combine)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }

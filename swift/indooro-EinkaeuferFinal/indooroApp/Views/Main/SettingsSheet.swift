@@ -31,10 +31,21 @@ struct SettingsSheet: View {
                     }
                 }
                 Section {
-                    Picker("Modus", selection: $trackingMode) {
-                        Text("Mit Ortung").tag(TrackingMode.beacon)
-                        Text("Ohne Ortung").tag(TrackingMode.debugNoBeacons)
+                    Picker(selection: $trackingMode) {
+                        Text("Mit Ortung")
+                            .foregroundStyle(.primary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .tag(TrackingMode.beacon)
+                        Text("Ohne Ortung")
+                            .foregroundStyle(.primary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .tag(TrackingMode.debugNoBeacons)
+                    } label: {
+                        Text("Modus")
+                            .foregroundStyle(.primary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
+                    .pickerStyle(.inline)
 
                     if let pos = userPosition {
                         HStack {

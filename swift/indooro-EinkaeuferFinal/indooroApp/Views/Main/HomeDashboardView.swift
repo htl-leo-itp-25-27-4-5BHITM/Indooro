@@ -6,6 +6,7 @@ struct HomeDashboardView: View {
     let activeBanner: ShoppingSessionBanner?
     @Environment(AppRouter.self) private var router
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showsTutorial = false
     @ScaledMetric(relativeTo: .title) private var heroIconSize: CGFloat = 36
 
@@ -256,9 +257,15 @@ struct HomeDashboardView: View {
         .shadow(color: .black.opacity(0.04), radius: 16, y: 8)
     }
 
+    private var mapEntryLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: IndooroTokens.Spacing.value12px))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: IndooroTokens.Spacing.value12px))
+    }
+
     private var mapEntryCard: some View {
         VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value16px) {
-            HStack(spacing: IndooroTokens.Spacing.value12px) {
+            mapEntryLayout {
                 Image(systemName: "map.fill")
                     .font(.title3)
                     .foregroundStyle(routeAccent)
@@ -271,6 +278,7 @@ struct HomeDashboardView: View {
 
                     Text("Route, Produktziel und Standort auf einen Blick.")
                         .font(.subheadline)
+                        .lineLimit(nil)
                         .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(Color.a11ySecondaryText)
                 }

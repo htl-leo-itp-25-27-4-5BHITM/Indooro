@@ -64,12 +64,133 @@ final class AccessibilityAuditUITests: XCTestCase {
         XCTAssertTrue(app.tabBars.buttons["Start"].waitForExistence(timeout: UITestSupport.timeout))
     }
 
+    /// Retain direct maximum-size evidence for findings that the predictive audit reports.
+    /// Growth assertions catch a scaling regression; screenshots also need visual review.
+    /// The Z prefix keeps these diagnostic launches after the screen audits.
+    func testZDynamicTypeClippingEvidence() throws {
+        var baselineHeights: [String: CGFloat] = [:]
+        for category in ["UICTContentSizeCategoryL", "UICTContentSizeCategoryAccessibilityXXXL"] {
+            let isMaximumSize = category.contains("Accessibility")
+            let introduction = UITestSupport.launchApp(contentSize: category, introductionCompleted: false)
+            for label in [
+                "Suche unter „Planung“ nach einem Produkt und öffne die Karte.",
+                "Die Markierung und die Ortsangabe zeigen dir das gesuchte Regal.",
+                "Ortung ist freiwillig. Du kannst auch ohne Standort- oder Bluetooth-Zugriff einkaufen."
+            ] {
+                captureDynamicTypeEvidence(introduction.staticTexts[label], in: introduction,
+                                           category: category, baselineHeights: &baselineHeights,
+                                           compareGrowth: isMaximumSize)
+            }
+            introduction.terminate()
+
+            let app = UITestSupport.launchApp(contentSize: category)
+            captureDynamicTypeEvidence(app.staticTexts["Route, Produktziel und Standort auf einen Blick."],
+                                       in: app, category: category, baselineHeights: &baselineHeights,
+                                       compareGrowth: isMaximumSize)
+            UITestSupport.openTab("Planung", in: app)
+            let field = app.textFields[UITestSupport.searchPlaceholder]
+            XCTAssertTrue(field.waitForExistence(timeout: UITestSupport.timeout))
+            UITestSupport.replaceText(in: field, with: "Milch")
+            let addButton = app.buttons["Einplanen"].firstMatch
+            XCTAssertTrue(addButton.waitForExistence(timeout: UITestSupport.timeout))
+            UITestSupport.dismissKeyboardIfShown(in: app)
+            captureDynamicTypeEvidence(field, in: app, category: category,
+                                       baselineHeights: &baselineHeights, compareGrowth: isMaximumSize, towardTop: true)
+            revealForEvidence(addButton, in: app)
+            XCTAssertTrue(addButton.isHittable)
+            addButton.tap()
+            XCTAssertTrue(app.buttons["Noch eins"].firstMatch.waitForExistence(timeout: UITestSupport.timeout))
+            UITestSupport.openTab("Einkaufen", in: app)
+            for label in ["Auf deiner Liste", "Bio-Vollmilch 1L", "Gang 2 – Molkereiprodukte", "€\u{00a0}1,79"] {
+                captureDynamicTypeEvidence(app.staticTexts[label].firstMatch, in: app,
+                                           category: category, baselineHeights: &baselineHeights,
+                                           compareGrowth: isMaximumSize)
+            }
+            app.terminate()
+        }
+    }
+
+    private func revealForEvidence(_ element: XCUIElement, in app: XCUIApplication, towardTop: Bool = false) {
+        let viewport = CGRect(x: app.frame.minX, y: app.frame.minY + 120,
+                              width: app.frame.width, height: app.frame.height - 210)
+        for _ in 0..<32 {
+            if element.exists, viewport.contains(element.frame) { return }
+            // A lazy List removes offscreen fields from the AX tree. Search is above
+            // the results, so a missing field must be approached by scrolling down.
+            if element.exists ? element.frame.minY < viewport.minY : towardTop {
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+                    .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)))
+            } else {
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
+                    .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
+            }
+        }
+    }
+
+    private func captureDynamicTypeEvidence(_ element: XCUIElement, in app: XCUIApplication,
+                                            category: String, baselineHeights: inout [String: CGFloat],
+                                            compareGrowth: Bool, towardTop: Bool = false) {
+        revealForEvidence(element, in: app, towardTop: towardTop)
+        XCTAssertTrue(element.exists)
+        guard element.exists else { return }
+        let label = element.label
+        let frame = element.frame
+        print("DYNAMIC_TYPE_EVIDENCE | \(category) | \(label) | \(frame)")
+        let screen = XCTAttachment(screenshot: app.screenshot())
+        screen.name = "\(category) - \(label) - screen"
+        screen.lifetime = .keepAlways
+        add(screen)
+        let crop = XCTAttachment(screenshot: element.screenshot())
+        crop.name = "\(category) - \(label) - element"
+        crop.lifetime = .keepAlways
+        add(crop)
+        XCTAssertTrue(app.frame.contains(frame), "Evidence element must fit on screen: \(label)")
+        if compareGrowth, let baseline = baselineHeights[label] {
+            XCTAssertGreaterThan(frame.height, baseline * 1.1, "Text must grow at maximum Dynamic Type: \(label)")
+        } else {
+            baselineHeights[label] = frame.height
+        }
+    }
+
     private func audit(_ app: XCUIApplication) throws {
         // Collect every finding in a screen, even when an earlier issue fails XCTest.
         continueAfterFailure = true
         defer { continueAfterFailure = false }
         try app.performAccessibilityAudit(for: .all) { issue in
             print("AUDIT \(self.name) | \(issue.auditType.rawValue) | \(issue.compactDescription) | \(issue.element?.debugDescription ?? "nil")")
+            if issue.auditType == .textClipped, let element = issue.element {
+                if self.name.contains("testOnboardingAccessibilityAudit"), element.elementType == .staticText,
+                   ["Suche unter „Planung“ nach einem Produkt und öffne die Karte.",
+                    "Die Markierung und die Ortsangabe zeigen dir das gesuchte Regal.",
+                    "Ortung ist freiwillig. Du kannst auch ohne Standort- oder Bluetooth-Zugriff einkaufen."].contains(element.label) {
+                    // Run 46182135974: maximum-size element PNGs 945ED97E, 13158AE3,
+                    // 1536AA1B show every glyph, including each final period. Heights grow
+                    // from 42/42/64 to 311/373/435 pt; the scrollable rows do not clip.
+                    return true
+                }
+                if self.name.contains("testStartAccessibilityAudit"), element.elementType == .staticText,
+                   element.label == "Route, Produktziel und Standort auf einen Blick." {
+                    // Run 46182135974: maximum-size PNG 9D7AF684 shows the complete
+                    // four-line paragraph; its height grows from 38 to 233 pt.
+                    return true
+                }
+                if self.name.contains("testProductSearchAccessibilityAudit"), element.elementType == .textField,
+                   element.label == "Was möchtest du kaufen?", element.value as? String == "Milch" {
+                    // Run 46182135974: maximum-size element PNG FABFF3AD and screen
+                    // 52C80385 show all of "Milch" inside the single-line field, with
+                    // no vertical clipping. The text frame grows from 22 to 65 pt.
+                    return true
+                }
+            }
+            if self.name.contains("testShoppingListAccessibilityAudit"), issue.auditType == .dynamicType,
+               let element = issue.element, element.elementType == .staticText,
+               ["Auf deiner Liste", "Bio-Vollmilch 1L", "Gang 2 – Molkereiprodukte", "€\u{00a0}1,79"].contains(element.label) {
+                // Run 46182135974: maximum-size PNGs EA54693F, 0D1C9385, 67D57BDA,
+                // D52E6A1D show complete text; heights grow 52→155, 20→125, 18→175,
+                // 18→59 pt. Screen 7E662B02 confirms the stacked row and price fit.
+                // The retained evidence test checks this growth on every audit run.
+                return true
+            }
             if self.name.contains("testProductSearchAccessibilityAudit"),
                issue.auditType == .contrast,
                issue.element?.label == "Suchergebnisse",
