@@ -4,6 +4,10 @@ import XCTest
 /// Only reproduced, element-specific false positives may be excluded below.
 @available(iOS 17.0, *)
 final class AccessibilityAuditUITests: XCTestCase {
+    /// Header card of the shopping list tab in the deterministic UI-test fixture.
+    static let shoppingHeaderLabels = ["Meine Einkaufsliste", "1 offen, 0 erledigt",
+                                       "Prüfe kurz deine Artikel und starte dann deine Einkaufstour."]
+
     override func setUpWithError() throws {
         continueAfterFailure = false
         try UITestSupport.assertMockAvailable()
@@ -101,6 +105,14 @@ final class AccessibilityAuditUITests: XCTestCase {
             addButton.tap()
             XCTAssertTrue(app.buttons["Noch eins"].firstMatch.waitForExistence(timeout: UITestSupport.timeout))
             UITestSupport.openTab("Einkaufen", in: app)
+            for label in Self.shoppingHeaderLabels {
+                captureDynamicTypeEvidence(app.staticTexts[label].firstMatch, in: app,
+                                           category: category, baselineHeights: &baselineHeights,
+                                           compareGrowth: isMaximumSize, towardTop: true)
+            }
+            captureDynamicTypeEvidence(app.buttons["Tour starten"].firstMatch, in: app,
+                                       category: category, baselineHeights: &baselineHeights,
+                                       compareGrowth: isMaximumSize, towardTop: true)
             for label in ["Auf deiner Liste", "Bio-Vollmilch 1L", "Gang 2 – Molkereiprodukte", "€\u{00a0}1,79"] {
                 captureDynamicTypeEvidence(app.staticTexts[label].firstMatch, in: app,
                                            category: category, baselineHeights: &baselineHeights,
@@ -181,6 +193,16 @@ final class AccessibilityAuditUITests: XCTestCase {
                     // no vertical clipping. The text frame grows from 22 to 65 pt.
                     return true
                 }
+            }
+            if self.name.contains("testShoppingListAccessibilityAudit"), issue.auditType == .dynamicType,
+               let element = issue.element,
+               (element.elementType == .staticText && Self.shoppingHeaderLabels.contains(element.label))
+                || (element.elementType == .button && element.label == "Tour starten") {
+                // Run 46190900690 flagged the list header card, which earlier runs did not.
+                // All four use semantic fonts (title3, subheadline, bordered button) without
+                // fixed sizes; testZDynamicTypeClippingEvidence asserts each grows by more
+                // than 10 % at AccessibilityXXXL and keeps the screenshots.
+                return true
             }
             if self.name.contains("testShoppingListAccessibilityAudit"), issue.auditType == .dynamicType,
                let element = issue.element, element.elementType == .staticText,

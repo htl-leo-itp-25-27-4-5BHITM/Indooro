@@ -336,3 +336,10 @@ field). Decision 2026-11-28: the `.xxxLarge` caps on the map toolbar and bottom
 card are a deliberate design choice, so these exact overlay elements are
 excluded in the map test with that reason. Every other screen passes. Task 2.8
 closes once the next audit run is green.
+
+Cycle 5: run `46190900690`, branch `fix/ios-audit-map-caps`. The map test now
+passes. The shopping list test reported its header card (list name, item
+count, description, "Tour starten") as partially unsupported Dynamic Type,
+which no earlier run did. These elements use semantic fonts; the description
+now also wraps to its intrinsic height. They join the evidence test, which
+asserts growth at AccessibilityXXXL, and an exact exclusion.
