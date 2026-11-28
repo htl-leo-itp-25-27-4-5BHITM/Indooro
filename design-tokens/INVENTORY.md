@@ -1,4 +1,4 @@
-# Existing web style inventory
+# Existing web and iOS style inventory
 
 Captured before the token refactor. Values are exact source spellings; duplicates within a file are collapsed. Contextual expressions remain in the stylesheets.
 
@@ -107,3 +107,166 @@ Captured before the token refactor. Values are exact source spellings; duplicate
 - **Font families / shorthands**: none
 - **Shadows**: none
 - **Z-index**: none
+
+## Canonical iOS inventory and appearance contract
+
+Source evidence: canonical `indooroApp` at pre-migration commit `8bab3863ecc74a7cbc01325fd49650ace2d2372b` (2026-11-29).
+The per-file inventory below records exact Swift expressions before this migration.
+It includes all source files with color, typography, layout-spacing or corner-radius
+expressions; model geometry, opacity, material and system-color usage remain local.
+This source inventory is pre-migration evidence, not simulator image parity; same-
+simulator light/dark and Dynamic Type captures remain explicitly open in task 3.7.
+
+Appearance semantics:
+
+- Literal RGB/hex colors and generated palette colors are fixed sRGB in both modes.
+  Do not replace them with a semantic alias whose dark value differs.
+- Native `.primary`, `.secondary`, UIKit system backgrounds, materials and semantic
+  font styles follow iOS appearance, contrast and Dynamic Type. Preserve those APIs.
+- `AccessibilityPalette` RGB values are independently contrast-tested native values;
+  rounded decimal components are not equivalent to nearby web hex colors.
+- Existing shared semantic aliases with `indooro.dark` generate dynamic UIKit-backed
+  SwiftUI colors. Aliases inherit referenced dark variants unless overridden.
+  `indooro.web-only` aliases remain excluded from Swift generation.
+- px maps to points at 1:1. rem uses an explicit 16-point reference root, never the
+  user's preferred text size. These portable constants do not replace semantic fonts.
+  Existing Swift `.system(size:weight:design:)` calls retain weight and design; only
+  exact point sizes migrate. Web font stacks map to native system/monospaced design,
+  not to installed web fonts. No new font assets are introduced.
+- Customer web retains its existing local light/dark media queries using invariant
+  palette tokens; landing explicitly remains light. Admin/showcase semantic overrides
+  retain their existing explicit/system theme behavior.
+
+### AR/ARNavContainerView.swift
+
+- **Colors**: `.background(.ultraThinMaterial)`; `.background(Color.black.opacity(0.45)`; `.background(Color.blue.opacity(0.75)`; `.background(hudModel.dimOverlay ? Color.orange.opacity(0.85)`; `.foregroundStyle(.white)`; `.foregroundStyle(.white.opacity(0.92)`
+- **Typography**: `.font(.caption2.monospaced())`; `.font(.headline)`; `.font(.subheadline.weight(.semibold))`
+- **Spacing**: `.padding(.horizontal, 10)`; `.padding(.horizontal, 12)`; `.padding(.horizontal, 14)`; `.padding(.horizontal, 16)`; `.padding(.top, 16)`; `.padding(.vertical, 10)`; `.padding(.vertical, 6)`; `.padding(.vertical, 8)`; `spacing: 10`
+- **Radii**: `cornerRadius: 10`; `cornerRadius: 12`; `cornerRadius: 8`
+
+### AR/RouteMarkerPool.swift
+
+- **Colors**: `UIColor(red: 0.11, green: 0.58, blue: 0.95, alpha: 1)`; `UIColor(red: 0.12, green: 0.78, blue: 1.0, alpha: 1)`; `UIColor(red: 1.0, green: 0.58, blue: 0.15, alpha: 1)`
+- **Radii**: `cornerRadius: 0.0005`; `cornerRadius: 0.001`
+
+### Extensions/Color+AccessibilityPalette.swift
+
+- **Colors**: `Color(AccessibilityPalette.brandGreenText)`; `Color(AccessibilityPalette.routeBlueText)`; `Color(AccessibilityPalette.secondaryText)`; `Color(AccessibilityPalette.warningText)`
+
+### Utilities/AccessibilityPalette.swift
+
+- **Colors**: `RGB(0.00, 0.34, 0.28)`; `RGB(0.00, 0.43, 0.36)`; `RGB(0.05, 0.38, 0.70)`; `RGB(0.28, 0.28, 0.30)`; `RGB(0.70, 0.33, 0.00)`; `RGB(1.00, 1.00, 1.00)`
+
+### Views/Components/BeaconMapItem.swift
+
+- **Colors**: `.background(Color(uiColor: .systemBackground)`; `.foregroundStyle(statusColor)`
+- **Typography**: `.font(.system(size: 12, weight: .semibold))`; `.font(.system(size: 8, weight: .semibold, design: .rounded))`
+- **Spacing**: `.padding(.horizontal, IndooroTokens.Spacing.value6px)`; `.padding(.vertical, IndooroTokens.Spacing.value3px)`
+
+### Views/Components/PermissionBanner.swift
+
+- **Colors**: `.background(.regularMaterial)`
+- **Typography**: `.font(.subheadline)`
+- **Spacing**: `.padding(.horizontal)`; `spacing: IndooroTokens.Spacing.value8px`
+
+### Views/Components/PilotIntroduction.swift
+
+- **Typography**: `.font(.body)`; `.font(.largeTitle.bold())`
+- **Spacing**: `.padding(IndooroTokens.Spacing.value28px)`; `spacing: 12`; `spacing: IndooroTokens.Spacing.value24px`
+
+### Views/Components/ProductSearchFeedback.swift
+
+- **Colors**: `.background(.regularMaterial)`
+- **Typography**: `.font(.headline)`; `.font(.subheadline)`
+- **Spacing**: `.padding()`; `spacing: IndooroTokens.Spacing.value8px`
+
+### Views/Components/ProductSearchRow.swift
+
+- **Colors**: `.background(Color(uiColor: .systemBackground)`; `.background(accent.opacity(0.10)`; `.foregroundStyle(.white, routeAccent)`; `.foregroundStyle(Color.a11yRouteBlueText)`; `.foregroundStyle(accent)`; `Color(.primary)`; `Color(Color.a11ySecondaryText)`; `Color(red: 0.00, green: 0.43, blue: 0.36)`; `Color(red: 0.15, green: 0.57, blue: 0.88)`
+- **Typography**: `.font(.caption)`; `.font(.caption.weight(.semibold))`; `.font(.headline.weight(.semibold))`; `.font(.subheadline.weight(.semibold))`; `.font(.system(size: productIconSize))`; `.font(.title2)`
+- **Spacing**: `.padding(14)`; `spacing: 13`; `spacing: 5`; `spacing: 6`; `spacing: 8`
+- **Radii**: `cornerRadius: 22`
+
+### Views/Components/ShelfView.swift
+
+- **Colors**: `.background(palette.iconBackground, in: RoundedRectangle(cornerRadius: IndooroTokens.Radius.value10px, style: .continuous)`; `.foregroundStyle(palette.iconColor)`; `.foregroundStyle(palette.textColor)`; `Color(hex: "#24554D")`; `Color(hex: "#285170")`; `Color(hex: "#294C71")`; `Color(hex: "#2E5630")`; `Color(hex: "#3B8E83")`; `Color(hex: "#4A8D50")`; `Color(hex: "#4D7FB3")`; `Color(hex: "#4E88B5")`; `Color(hex: "#6A3E55")`; `Color(hex: "#6BB6AA")`; `Color(hex: "#6E4F1F")`; `Color(hex: "#73452A")`; `Color(hex: "#74ABD4")`; `Color(hex: "#82A8CF")`; `Color(hex: "#8BBE88")`; `Color(hex: "#A35E7E")`; `Color(hex: "#B66E40")`; `Color(hex: "#B8812F")`; `Color(hex: "#C98BA5")`; `Color(hex: "#D7AE64")`; `Color(hex: "#D8F0D7")`; `Color(hex: "#D9A37E")`; `Color(hex: "#D9F1EC")`; `Color(hex: "#DBEAF8")`; `Color(hex: "#DCEEFE")`; `Color(hex: "#ECF7E6")`; `Color(hex: "#EEF5FC")`; `Color(hex: "#EEF9F6")`; `Color(hex: "#EFF8FF")`; `Color(hex: "#F4E0EA")`; `Color(hex: "#F7E2D4")`; `Color(hex: "#F8E7C8")`; `Color(hex: "#FBF0F5")`; `Color(hex: "#FCF2EA")`; `Color(hex: "#FCF4E7")`; `Color(hex: element.color ?? "#456F82")`; `Color(red: 0.18, green: 0.22, blue: 0.26)`
+- **Typography**: `.font(.system(size: iconSize(for: width, height: height), weight: .semibold))`; `.font(.system(size: textSize(for: width, height: height), weight: .semibold, design: .rounded))`
+- **Spacing**: `.padding(.horizontal, max(4, min(width, height)`; `.padding(.vertical, max(4, min(width, height)`; `spacing: showsText ? 5 : 0`
+- **Radii**: `cornerRadius = min(18`; `cornerRadius: IndooroTokens.Radius.value10px`; `cornerRadius: cornerRadius`
+
+### Views/Components/TargetMapMarker.swift
+
+- **Colors**: `.foregroundStyle(.white, tint)`; `Color(red: 0.15, green: 0.57, blue: 0.88)`
+- **Typography**: `.font(.system(size: 34))`
+- **Spacing**: `spacing: -3`
+
+### Views/Components/UserLocationMarker.swift
+
+- **Colors**: `.foregroundStyle(.white, accent)`; `.foregroundStyle(accent)`; `Color(red: 0.15, green: 0.57, blue: 0.88)`
+- **Typography**: `.font(.system(size: 27, weight: .bold))`
+
+### Views/Main/ContentView.swift
+
+- **Colors**: `.background(.regularMaterial)`; `.tint(Color(red: 0.12, green: 0.46, blue: 0.39)`
+- **Spacing**: `.padding(.horizontal)`; `spacing: 0`
+
+### Views/Main/HomeDashboardView.swift
+
+- **Colors**: `.background(Color.a11yRouteBlueText, in: RoundedRectangle(cornerRadius: IndooroTokens.Radius.value14px, style: .continuous)`; `.background(HomeSoftBackground(accent: accent)`; `.background(accent, in: Capsule()`; `.background(accent, in: RoundedRectangle(cornerRadius: IndooroTokens.Radius.value14px, style: .continuous)`; `.background(accent.opacity(0.08)`; `.background(accent.opacity(0.10)`; `.background(accent.opacity(0.12)`; `.background(cardBackground, in: RoundedRectangle(cornerRadius: IndooroTokens.Radius.value22px, style: .continuous)`; `.background(cardBackground, in: RoundedRectangle(cornerRadius: IndooroTokens.Radius.value28px, style: .continuous)`; `.background(pageBackground.ignoresSafeArea()`; `.background(routeAccent.opacity(0.10)`; `.background(warmAccent.opacity(0.12)`; `.foregroundStyle(.primary)`; `.foregroundStyle(.white)`; `.foregroundStyle(.white, accent)`; `.foregroundStyle(Color.a11ySecondaryText)`; `.foregroundStyle(Color.a11yWarningText)`; `.foregroundStyle(accent)`; `.foregroundStyle(routeAccent)`; `.foregroundStyle(warmAccent)`; `.tint(accent)`; `Color(red: 0.00, green: 0.43, blue: 0.36)`; `Color(red: 0.15, green: 0.57, blue: 0.88)`; `Color(red: 0.87, green: 0.63, blue: 0.26)`; `Color(uiColor: .secondarySystemGroupedBackground)`; `Color(uiColor: .systemBackground)`; `Color(uiColor: .systemGroupedBackground)`
+- **Typography**: `.font(.caption)`; `.font(.caption.weight(.semibold))`; `.font(.headline)`; `.font(.headline.weight(.bold))`; `.font(.headline.weight(.semibold))`; `.font(.subheadline)`; `.font(.subheadline.weight(.semibold))`; `.font(.system(.largeTitle, design: .rounded, weight: .bold))`; `.font(.system(.title, design: .rounded, weight: .bold))`; `.font(.system(.title2, design: .rounded, weight: .bold))`; `.font(.system(.title3, design: .rounded, weight: .bold))`; `.font(.system(size: heroIconSize))`; `.font(.title2)`; `.font(.title3)`; `.font(.title3.weight(.bold))`
+- **Spacing**: `.padding(.bottom, IndooroTokens.Spacing.value28px)`; `.padding(.horizontal, IndooroTokens.Spacing.value16px)`; `.padding(.horizontal, IndooroTokens.Spacing.value22px)`; `.padding(.top, IndooroTokens.Spacing.value10px)`; `.padding(.top, IndooroTokens.Spacing.value6px)`; `.padding(.top, IndooroTokens.Spacing.value8px)`; `.padding(.vertical, IndooroTokens.Spacing.value8px)`; `.padding(IndooroTokens.Spacing.value18px)`; `.padding(IndooroTokens.Spacing.value20px)`; `spacing: IndooroTokens.Spacing.value10px`; `spacing: IndooroTokens.Spacing.value12px`; `spacing: IndooroTokens.Spacing.value14px`; `spacing: IndooroTokens.Spacing.value16px`; `spacing: IndooroTokens.Spacing.value3px`; `spacing: IndooroTokens.Spacing.value4px`; `spacing: IndooroTokens.Spacing.value6px`; `spacing: IndooroTokens.Spacing.value8px`
+- **Radii**: `cornerRadius: IndooroTokens.Radius.value14px`; `cornerRadius: IndooroTokens.Radius.value16px`; `cornerRadius: IndooroTokens.Radius.value22px`; `cornerRadius: IndooroTokens.Radius.value28px`
+
+### Views/Main/MapView.swift
+
+- **Colors**: `.background(.thinMaterial, in: Capsule()`; `.background(Color(uiColor: .systemBackground)`; `.foregroundStyle(tint)`; `Color(red: 0.15, green: 0.57, blue: 0.88)`; `Color(uiColor: .systemBackground)`; `Color(uiColor: .systemGroupedBackground)`
+- **Typography**: `.font(.caption.weight(.semibold))`; `.font(.caption2.weight(.bold))`
+- **Spacing**: `.padding(.horizontal, 12)`; `.padding(.horizontal, 6)`; `.padding(.top, 8)`; `.padding(.trailing, mapPadding.trailing)`; `.padding(.vertical, 10)`; `.padding(.vertical, 3)`; `.padding(12)`; `.padding(4)`; `.padding(mapPadding)`; `spacing: 0`; `spacing: 8`
+- **Radii**: `cornerRadius: 34`
+
+### Views/Main/RecipeFeatureViews.swift
+
+- **Colors**: `.background(.ultraThinMaterial)`; `.background(Color(red: 0.00, green: 0.43, blue: 0.36)`; `.background(Color(uiColor: .secondarySystemGroupedBackground)`; `.background(Color(uiColor: .systemBackground)`; `.background(Color(uiColor: .systemGroupedBackground)`; `.background(Color.primary.opacity(0.07)`; `.foregroundStyle(.green)`; `.foregroundStyle(.primary)`; `.foregroundStyle(.white)`; `.foregroundStyle(Color(red: 0.00, green: 0.43, blue: 0.36)`; `.foregroundStyle(Color.a11ySecondaryText)`; `.foregroundStyle(Color.a11yWarningText)`; `.foregroundStyle(accent)`; `.foregroundStyle(isSelected ? Color(red: 0.00, green: 0.43, blue: 0.36)`; `.foregroundStyle(tint)`; `.tint(Color(red: 0.00, green: 0.43, blue: 0.36)`; `Color(red: 0.00, green: 0.43, blue: 0.36)`; `Color(uiColor: .systemBackground)`; `Color(uiColor: .systemGroupedBackground)`
+- **Typography**: `.font(.caption)`; `.font(.caption.weight(.bold))`; `.font(.caption.weight(.semibold))`; `.font(.caption2.weight(.semibold))`; `.font(.headline.weight(.semibold))`; `.font(.subheadline)`; `.font(.subheadline.weight(.bold))`; `.font(.subheadline.weight(.semibold))`; `.font(.system(.title, design: .rounded, weight: .bold))`; `.font(.system(size: fallbackIconSize))`; `.font(.system(size: iconSize))`; `.font(.title3.weight(.semibold))`
+- **Spacing**: `.padding(.bottom, 96)`; `.padding(.horizontal, 18)`; `.padding(.horizontal, 28)`; `.padding(.horizontal, 9)`; `.padding(.top, 16)`; `.padding(.vertical, 12)`; `.padding(.vertical, 5)`; `.padding(12)`; `.padding(16)`; `.padding(18)`; `spacing: 10`; `spacing: 12`; `spacing: 14`; `spacing: 18`; `spacing: 4`; `spacing: 6`; `spacing: 7`; `spacing: 8`
+- **Radii**: `cornerRadius: 14`; `cornerRadius: 16`; `cornerRadius: 18`; `cornerRadius: 24`
+
+### Views/Main/SettingsSheet.swift
+
+- **Colors**: `.foregroundStyle(.primary)`; `.foregroundStyle(Color.a11ySecondaryText)`; `.foregroundStyle(Color.a11yWarningText)`
+- **Typography**: `.font(.caption)`; `.font(.headline)`; `.font(.system(.caption2, design: .monospaced))`
+- **Spacing**: `.padding(.vertical, 2)`; `spacing: 8`
+
+### Views/Main/ShoppingFeatureViews.swift
+
+- **Colors**: `.background(Color(uiColor: .systemBackground)`; `.background(Color.primary.opacity(0.05)`; `.background(Color.secondary.opacity(0.12)`; `.background(accent, in: RoundedRectangle(cornerRadius: 12, style: .continuous)`; `.background(accent.opacity(0.10)`; `.background(controlBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous)`; `.background(isSelected ? accent : accent.opacity(0.10)`; `.background(pageBackground.ignoresSafeArea()`; `.background(suggestion.tint.opacity(0.10)`; `.foregroundStyle(.primary)`; `.foregroundStyle(.white)`; `.foregroundStyle(.white, accent)`; `.foregroundStyle(Color.a11ySecondaryText)`; `.foregroundStyle(Color.a11yWarningText)`; `.foregroundStyle(accent)`; `.foregroundStyle(isCompleted ? AnyShapeStyle(.green)`; `.foregroundStyle(isSelected ? .white : accent)`; `.foregroundStyle(suggestion.tint)`; `.tint(accent)`; `Color(.white)`; `Color(red: 0.00, green: 0.43, blue: 0.36)`; `Color(red: 0.15, green: 0.57, blue: 0.88)`; `Color(uiColor: .secondarySystemGroupedBackground)`; `Color(uiColor: .systemBackground)`; `Color(uiColor: .systemGroupedBackground)`
+- **Typography**: `.font(.body)`; `.font(.caption)`; `.font(.caption.weight(.bold))`; `.font(.caption.weight(.semibold))`; `.font(.caption2)`; `.font(.caption2.weight(.bold))`; `.font(.headline)`; `.font(.subheadline)`; `.font(.subheadline.weight(.bold))`; `.font(.subheadline.weight(.semibold))`; `.font(.system(size: arrowIconSize))`; `.font(.title3)`; `.font(.title3.weight(.semibold))`
+- **Spacing**: `.padding(.horizontal, 12)`; `.padding(.horizontal, 6)`; `.padding(.horizontal, 8)`; `.padding(.vertical, 10)`; `.padding(.vertical, 2)`; `.padding(.vertical, 3)`; `.padding(.vertical, 4)`; `.padding(.vertical, 5)`; `.padding(.vertical, 6)`; `.padding(12)`; `spacing: 10`; `spacing: 12`; `spacing: 14`; `spacing: 2`; `spacing: 3`; `spacing: 4`; `spacing: 6`; `spacing: 7`; `spacing: 8`; `spacing: 9`
+- **Radii**: `cornerRadius: 12`; `cornerRadius: 14`; `cornerRadius: 18`; `cornerRadius: 20`
+
+### Views/Main/ShoppingTransferViews.swift
+
+- **Colors**: `.background(.regularMaterial)`; `.background(Color.secondary.opacity(0.12)`; `.foregroundStyle(.primary)`; `.foregroundStyle(Color.a11ySecondaryText)`; `.foregroundStyle(isSelected(item)`; `.foregroundStyle(item.status == .open ? AnyShapeStyle(.tint)`
+- **Typography**: `.font(.caption)`; `.font(.caption.weight(.semibold))`; `.font(.caption2.weight(.bold))`; `.font(.caption2.weight(.semibold))`; `.font(.subheadline)`; `.font(.subheadline.weight(.semibold))`; `.font(.title3)`
+- **Spacing**: `.padding()`; `.padding(.horizontal, 5)`; `.padding(.horizontal, 6)`; `.padding(.vertical, 2)`; `spacing: 10`; `spacing: 12`; `spacing: 4`; `spacing: 6`; `spacing: 8`
+
+### Views/Main/StoreMapPage.swift
+
+- **Colors**: `.background(.ultraThinMaterial)`; `.background(Color(uiColor: .systemBackground)`; `.background(Color.a11yWarningText.opacity(0.12)`; `.background(Color.primary.opacity(0.05)`; `.background(MapFloatingSurface()`; `.background(MapFloatingSurface(cornerRadius: 16)`; `.background(MapFloatingSurface(cornerRadius: 18)`; `.background(MapFloatingSurface(cornerRadius: 22)`; `.background(MapScreenBackground(accent: accent)`; `.background(accent, in: RoundedRectangle(cornerRadius: 12, style: .continuous)`; `.background(accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous)`; `.background(accent.opacity(0.10)`; `.background(accent.opacity(0.11)`; `.background(tint.opacity(0.11)`; `.foregroundStyle(.primary)`; `.foregroundStyle(.white)`; `.foregroundStyle(.white, routeAccent)`; `.foregroundStyle(Color.a11yBrandGreenText)`; `.foregroundStyle(Color.a11ySecondaryText)`; `.foregroundStyle(Color.a11yWarningText)`; `.foregroundStyle(accent)`; `.foregroundStyle(nextTapSetsPosition ? Color.white : Color.a11yBrandGreenText)`; `.foregroundStyle(tint)`; `Color(red: 0.00, green: 0.43, blue: 0.36)`; `Color(red: 0.15, green: 0.57, blue: 0.88)`; `Color(uiColor: .systemBackground)`; `Color(uiColor: .systemGroupedBackground)`
+- **Typography**: `.font(.body)`; `.font(.caption)`; `.font(.caption.weight(.bold))`; `.font(.caption.weight(.medium))`; `.font(.caption.weight(.semibold))`; `.font(.caption2)`; `.font(.caption2.weight(.semibold))`; `.font(.footnote.weight(.semibold))`; `.font(.headline)`; `.font(.headline.weight(.bold))`; `.font(.subheadline)`; `.font(.subheadline.weight(.bold))`; `.font(.subheadline.weight(.medium))`; `.font(.subheadline.weight(.semibold))`; `.font(.system(.title2, design: .rounded, weight: .bold))`; `.font(.system(size: storeIconSize, weight: .semibold))`; `.font(.system(size: targetIconSize))`
+- **Spacing**: `.padding(.bottom, 10)`; `.padding(.bottom, 12)`; `.padding(.bottom, 2)`; `.padding(.horizontal, 10)`; `.padding(.horizontal, 12)`; `.padding(.horizontal, 14)`; `.padding(.horizontal, 16)`; `.padding(.horizontal, 18)`; `.padding(.horizontal, 2)`; `.padding(.horizontal, 8)`; `.padding(.top, 10)`; `.padding(.vertical, 10)`; `.padding(.vertical, 12)`; `.padding(.vertical, 13)`; `.padding(.vertical, 14)`; `.padding(.vertical, 6)`; `.padding(.vertical, 9)`; `.padding(10)`; `.padding(12)`; `.padding(14)`; `.padding(18)`; `spacing: 0`; `spacing: 10`; `spacing: 12`; `spacing: 16`; `spacing: 2`; `spacing: 3`; `spacing: 4`; `spacing: 6`; `spacing: 8`
+- **Radii**: `cornerRadius: 12`; `cornerRadius: 14`; `cornerRadius: 16`; `cornerRadius: 18`; `cornerRadius: 22`; `cornerRadius: CGFloat = 22`; `cornerRadius: cornerRadius`
+
+### Views/Scan/AnchorScannerView.swift
+
+- **Colors**: `.foregroundStyle(.primary)`; `.foregroundStyle(Color.a11ySecondaryText)`
+- **Typography**: `.font(.body)`; `.font(.subheadline.weight(.semibold))`; `.font(.system(size: fallbackIconSize, weight: .regular))`
+- **Spacing**: `.padding(.bottom, 8)`; `.padding(.horizontal, 16)`; `.padding(.horizontal, 8)`; `.padding(.top, 16)`; `spacing: 16`; `spacing: 8`
+- **Radii**: `cornerRadius: 18`
+
+### Views/Study/StudySessionView.swift
+
+- **Colors**: `.foregroundStyle(.red)`
+- **Typography**: `.font(.caption)`; `.font(.headline)`; `.font(.title2.monospacedDigit())`
+- **Spacing**: `.padding(.vertical, 8)`; `spacing: 10`
+
