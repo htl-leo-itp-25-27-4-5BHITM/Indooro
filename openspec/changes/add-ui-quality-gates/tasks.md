@@ -13,9 +13,9 @@
 
 - [x] 1.6 A1–A3 baseline bootstrap: On the first implementation push run only the new visual tests with `--update-snapshots=missing`, upload each snapshot folder, download using `gh run download`, inspect and commit the Linux baselines without replacing them with Mac images.
 
-- [ ] 1.7 A1–A3 strict verification: Remove the bootstrap flag, push again and pass comparison at every width; temporarily prove an excessive unmasked difference and a missing baseline each fail CI, then remove those negative controls.
+- [x] 1.7 A1–A3 strict verification: Remove the bootstrap flag, push again and pass comparison at every width; temporarily prove an excessive unmasked difference and a missing baseline each fail CI, then remove those negative controls.
 
-  Evidence (2026-11-28): Strict flags/scripts and committed Linux PNGs: PRs #252/#248/#249/#257/#263; latest green main run `46139991535`. Negative-control run and revert evidence are recorded below after execution.
+  Evidence (2026-11-28): Strict flags/scripts and committed Linux PNGs: PRs #252/#248/#249/#257/#263; latest green main run `46139991535`. Run `46178181678` on temporary commit `1f3b04ab` fails on the removed admin baseline and ~98% showcase landing difference at every width; `git revert` commit `d4c53c7d` restores all controls. Final net diff is docs-only, so post-revert CI skips web jobs; no new clean browser execution is claimed (orchestrator-approved). See `verification.md` and PR #265 for final check status.
 
 - [x] 1.8 A1–A3 documentation: Record exact capture inventories, Linux artifact paths, bootstrap/download commands, strict local/CI commands and the reviewed intentional-update procedure.
 
@@ -40,7 +40,7 @@
 
 - [ ] 2.5 B1–B3 CI verification: Wire scans into pull-request jobs, preserve functional/visual checks, prove a temporary serious/critical fixture fails and a lower-impact finding remains reported, then remove negative controls and pass clean scans.
 
-  Evidence (2026-11-28): `ci.yaml` runs admin functional+axe and customer axe. Showcase `test:e2e` explicitly selects desktop/mobile; its separate `a11y` project is not selected by that CI command. Admin full lower-impact reporting is also absent. Customer negative controls below do not close these cross-package gaps.
+  Evidence (2026-11-28): `ci.yaml` runs admin functional+axe and customer axe. Showcase `test:e2e` explicitly selects desktop/mobile; its separate `a11y` project is not selected by that CI command. Admin full lower-impact reporting is also absent. Run `46178181678` proves critical customer button-name rejection; the extra moderate probe is incomplete/reported but its violation assertion fails, not a successful moderate-only passing proof. See `verification.md`; controls reverted by `d4c53c7d`. These results do not close the cross-package gaps.
 
 - [ ] 2.6 B4 iOS audit: Extend `MCindooroAppUITests` with `performAccessibilityAudit` for Start, Planung, Rezepte, Einkaufen, Karte and representative search/tour/dialog states using `-uiTesting` fixtures without live network, BLE or permission prompts.
 

@@ -31,6 +31,9 @@ four delta specs; task notes retain acceptance gaps instead of weakening specs.
   `pilot-showcase-browser`, `web-quality`, contract/backend/integration all
   concluded success. A green showcase browser job does not prove its unselected
   axe project ran. Docs-only main commits after this did not trigger web CI.
+- Latest main iOS audit at review: [46175851635](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/actions/runs/46175851635)
+  failed on main SHA `4aa1b20a`; task 2.8 remains open and no new audit was
+  dispatched by this documentation task.
 - Local `node design-tokens/build.mjs --check`: passed without generated changes.
 - Local `node --test design-tokens/build.test.mjs`: 8 passed, including aliases,
   invalid input, determinism, stale/missing outputs and theme/app dependencies.
@@ -53,6 +56,40 @@ weakened. The one temporary commit is `1f3b04ab`:
   moderate multiple-label fixture, keeping the original tagged severity policy
   and attaching full results before asserting.
 
-Run IDs, observed rule/diff diagnostics and the revert/final run are recorded
-after execution. No baseline refresh is needed: the original removed reference
-is restored by `git revert`, and all temporary fixture edits are removed.
+Negative-control run [46178181678](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/actions/runs/46178181678)
+is on `1f3b04ab`:
+
+- Customer `web-quality`, job `141081620811`: the existing landing severity
+  assertion fails at all three widths on **critical `button-name`**, identifying
+  `#negative-control-unnamed-button`. The downloaded `web-quality-playwright`
+  report/trace includes the full axe results with rule/help/node diagnostics.
+- The extra lower-impact probe is **not a successful lower-impact violation
+  proof**: axe classifies `form-field-multiple-labels` as `incomplete` with
+  `moderate` impact, retained in the attached JSON. Its extra assertion expecting
+  that rule under `violations` also fails at each width (21 other customer tests
+  pass). This limitation is explicit; task 2.5 stays open. The critical-button
+  failure independently demonstrates the existing severity gate.
+
+- Admin `admin-ui-browser`, job `141081620818`: visual step fails with
+  `A snapshot doesn't exist` for `dashboard-390x844-visual-linux.png` under
+  `--update-snapshots=none`. All 345 functional/axe tests and the other 50 visual
+  tests pass. Downloaded `admin-ui-playwright` report confirms the missing path.
+- Showcase `pilot-showcase-browser`, job `141081620799`: visual step fails on
+  landing at 390/768/1440; differences are about 98%, far above 0.005. At 768,
+  764,624 pixels differ; at 1440, 1,263,081 differ. Thirteen other visual tests
+  pass. Downloaded `pilot-showcase-playwright` contains expected/actual/diff
+  PNGs, including the inspected tablet diff. Transient capture protocol retries
+  appear in the log, but the final assertions identify excessive pixel differences.
+- The run's contract, backend and integration build jobs pass. `pr-wait 265
+  --no-rerun --interval 30` records expected real failures; no intentional
+  negative-control failures were rerun as flakes.
+
+`git revert --no-commit 1f3b04ab` followed by revert commit `d4c53c7d` restores
+the baseline byte-for-byte and removes all fixture edits. The final diff against
+reviewed main contains only `docs/**` and this OpenSpec change. No workflow,
+product code, threshold, lint/security rule or existing test changes remain.
+No PNG refresh occurred. Final post-revert PR CI is documented in
+[PR #265](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/265);
+its web jobs are expected to skip because the net diff is documentation-only.
+The earlier green main run provides clean browser evidence; post-revert green
+CI must not be presented as a new clean browser execution.
