@@ -60,7 +60,6 @@ async function audit(page: Page, info: TestInfo, state: string) {
   await info.attach(`${state}-axe`, { body: JSON.stringify(results, null, 2), contentType: "application/json" });
   const violations = results.violations.filter(({ impact }) => impact === "serious" || impact === "critical");
   expect(violations.map(({ id, impact, nodes }) => ({ id, impact, nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })) }))).toEqual([]);
-  return results;
 }
 
 const routes = [
@@ -130,25 +129,3 @@ for (const colorScheme of ["light", "dark"] as const) for (const viewport of [{ 
     }
   });
 }
-
-// Temporary task 2.5 controls; reverted after CI evidence is collected.
-test("severity proof: serious fixture fails the normal gate", async ({ page }, info) => {
-  await mockRoutes(page);
-  await page.goto("/admin/next/");
-  await page.waitForLoadState("networkidle");
-  await page.getByRole("main").evaluate((main) => {
-    main.insertAdjacentHTML("beforeend", '<label for="severity-serious">Vorname</label><input id="severity-serious" autocomplete="invalid-token">');
-  });
-  await audit(page, info, "severity-serious");
-});
-
-test("severity proof: moderate-only fixture is reported and passes", async ({ page }, info) => {
-  await mockRoutes(page);
-  await page.goto("/admin/next/");
-  await page.waitForLoadState("networkidle");
-  await page.evaluate(() => document.documentElement.setAttribute("xml:lang", "en"));
-  const results = await audit(page, info, "severity-moderate");
-  expect(results.violations.map(({ id, impact }) => ({ id, impact }))).toEqual([
-    { id: "html-xml-lang-mismatch", impact: "moderate" }
-  ]);
-});
