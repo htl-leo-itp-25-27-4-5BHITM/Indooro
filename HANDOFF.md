@@ -34,3 +34,35 @@ Goal: make every Indooro platform polished, consistent and production-ready. Ope
 - Not simulator-verified on iOS: AR, camera scanner, permission banner, upsell sheet, study mode, list transfer sheets. The 16 Pro map screenshot predates the final grid clip.
 - The 201 + Location contract is not yet deployed to LeoCloud; admin web and backend should roll out together (the clients are tolerant, so order does not matter).
 - Integration on main `3b8b5480`: admin-ui typecheck, lint, 260 unit tests, build green; Playwright 238/238 on rerun (first full run had one failure in `beacons.spec.ts:11`, which passed 3x in isolation and in the full rerun: root cause fixed in #242); pilot-showcase 166 tests and build green.
+
+# HANDOFF: add-ui-quality-gates (active)
+
+Goal: guard the redesign with automated quality gates: visual regression (A), accessibility (B), shared design tokens (C), loading/empty/error states (D), dark mode (E) and bundle budgets (F). OpenSpec change `openspec/changes/add-ui-quality-gates/` stays active while task 2.8 (iOS audit triage) is open.
+
+## Merged PRs
+
+| Package | PR | What changed |
+|---|---|---|
+| OpenSpec | #250, #256 | Proposal and spec deltas; archived two verified changes and reconciled task status |
+| CI minutes | #246 | `changes` path-filter job, per-PR concurrency cancel, draft PRs skip heavy jobs |
+| A Visual regression | #249, #248, #252 | Playwright `toHaveScreenshot` for customer web + landing, pilot showcase (108 baselines), admin UI (42 baselines); Linux-only baselines |
+| A Baseline tooling | #257 | `visual-baselines.yaml` workflow, `scripts/visual-baselines.sh`, `docs/visual-baselines.md`; editor canvas `contain: size` fixes the flaky 768 px screenshot |
+| B Web accessibility | #249, #254, #251 | axe-core 4.14.1 (wcag2a/aa, wcag21a/aa), serious and critical findings fail, light and dark theme |
+| B iOS accessibility | #247 | XCUITest `performAccessibilityAudit()` on main screens; runs in `ios-a11y-audit.yaml` (nightly 02:30 UTC + manual), skipped in PR `swift-tests` |
+| C Design tokens | #255, #253 | `design-tokens/tokens.json` (DTCG) generates CSS vars `--ind-*`, TS and `IndooroTokens.swift`; `--check` in the contract job catches stale output |
+| D States | #258 | Shared loading, empty and error states |
+| F Performance | #259 | Bundle budgets (`check-bundle-budget.mjs`, +10 % headroom); admin routes lazy-loaded (initial gzip JS −27 %) |
+| E Dark mode | #260, #263 | Dark token aliases, `[data-theme=dark]` + `prefers-color-scheme`; header selector "Darstellung" (Hell/Dunkel/System) always visible |
+| B iOS audit triage | #261 | Real fixes (palette contrast, Dynamic Type, wrapping) and narrow, documented exclusions |
+
+## Decisions
+- Visual baselines are Linux-only and generated in CI (no Docker on the dev Mac). Refresh: run `scripts/visual-baselines.sh <project> [ref]`, review the diff, commit. Never refresh baselines to hide an unintended change.
+- iOS accessibility audits are not a PR gate: they run nightly and on demand (`gh workflow run ios-a11y-audit.yaml -f ref=<branch>`) and upload the xcresult as artifact `ios-a11y-audit`.
+- Audit exclusions only for reproduced false positives, matched by screen, issue type and exact element; each cites the run and screenshot evidence.
+- The repository is public, so GitHub Actions minutes are free; #246 still keeps CI fast.
+- Light theme output stays byte-identical to the pre-dark-mode tokens.
+
+## Remaining limits
+- Task 2.8: the nightly iOS audit is not green yet. Open findings and per-cycle triage live in `openspec/changes/add-ui-quality-gates/tasks.md`.
+- Map overlay text stays capped at `.xxxLarge` on purpose; the audit reports this as partial Dynamic Type support.
+- Archive `add-ui-quality-gates` once 2.8 is done, or move 2.8 into a follow-up change.
