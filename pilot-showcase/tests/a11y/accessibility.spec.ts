@@ -13,7 +13,7 @@ async function audit(page: Page, info: TestInfo, state: string) {
   expect(violations, `${state}: ${JSON.stringify(violations, null, 2)}`).toEqual([]);
 }
 
-for (const colorScheme of ["light", "dark"] as const) for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+for (const colorScheme of ["light", "dark"] as const) for (const viewport of [{ width: 1440, height: 900 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) {
   test.describe(`${colorScheme} ${viewport.width}x${viewport.height}`, () => {
     test.use({ colorScheme, viewport, reducedMotion: "reduce" });
     test.setTimeout(120_000);
@@ -98,11 +98,16 @@ for (const colorScheme of ["light", "dark"] as const) for (const viewport of [{ 
       await audit(page, info, "3d");
     });
 
-    test("tour dialog", async ({ page }, info) => {
+    test("tour dialogs through all stages", async ({ page }, info) => {
       await page.goto("/?ansicht=2d");
       await page.getByTestId("nav-tour").click();
       await expect(page.getByRole("dialog")).toBeVisible();
-      await audit(page, info, "tour");
+      const steps = ["willkommen", "problem", "demo-markt", "demo-suche", "demo-treffer", "demo-liste", "demo-beispiel", "demo-route", "demo-simulation", "demo-markt-suche", "so-funktionierts", "betreiber-intro", "betreiber-demo", "projektstand", "pilot-ablauf", "pilot-kontakt", "ende"];
+      for (const [index, step] of steps.entries()) {
+        await expect(page.getByTestId("tour-card")).toHaveAttribute("data-step", step);
+        await audit(page, info, `tour-${step}`);
+        if (index < steps.length - 1) await page.getByTestId("tour-next").click();
+      }
     });
 
     if (viewport.width === 390) {
