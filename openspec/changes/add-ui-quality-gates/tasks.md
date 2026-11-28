@@ -24,23 +24,31 @@
 ## 2. Package B — Accessibility gates
 
 
-- [ ] 2.1 B1 admin axe: Install `@axe-core/playwright` with lockfile updates; scan dashboard, list, form/dialog and editor fixture states at all three widths with `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`; fail on serious/critical impact and retain full diagnostics.
+- [x] 2.1 B1 admin axe: Install `@axe-core/playwright` with lockfile updates; scan dashboard, list, form/dialog and editor fixture states at all three widths with `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`; fail on serious/critical impact and retain full diagnostics.
 
   Evidence (2026-11-28): PR #254 adds the pinned dependency/lockfile and WCAG-tagged admin scans in `admin-ui/tests/browser/a11y.spec.ts`; main still scans only 390/1440 px and filters before asserting without attaching full axe JSON. 768 px and full diagnostics remain missing.
 
-- [ ] 2.2 B2 showcase axe: Add tagged scans for initial view, active content tabs and tour states at 390, 768 and 1440 px with the same severity policy and reports.
+  Completion evidence (2026-11-29, PR #268): `admin-ui/tests/browser/a11y.spec.ts` now scans all 16 route fixtures at 390×844, 768×1024 and 1440×900 in light/dark, including dashboard, populated lists, forms/dialogs and selected editor/coverage/mobile-layout states. Every scan attaches the unfiltered axe result as state-named JSON before the unchanged serious/critical assertion. Local `playwright test --project=a11y --workers=3`: 96 passed. Existing pinned dependency/lockfile and all four WCAG tags remain intact.
+
+- [x] 2.2 B2 showcase axe: Add tagged scans for initial view, active content tabs and tour states at 390, 768 and 1440 px with the same severity policy and reports.
 
   Evidence (2026-11-28): PR #251: `pilot-showcase/tests/a11y/accessibility.spec.ts` has tagged scans/full JSON, sections/panels/tour, but only 390/1440 px. The required 768 px scan is absent.
 
+  Completion evidence (2026-11-29, PR #268): showcase adds 768×1024 alongside 390×844 and 1440×900 in both themes. Initial sections, all three active content tabs, search/list/navigation states, both markets, operator stages, 3D and all 17 tour dialogs retain full axe JSON. Tour scans await the existing `data-busy=false` signal; operator scans await enabled buttons and settled opacity after check/fix actions. Local full axe project: 86 passed. No rule exclusions or product rendering changes.
+
 - [x] 2.3 B3 customer web axe: Add anonymous tagged scans for landing, store selection, product results and map/list at all three widths with the same severity policy and reports.
 
-- [ ] 2.4 B1–B3 remediation: Fix reported serious/critical findings in each package while preserving German UI copy and existing auth boundaries; retain lower-impact findings in reports without blanket exclusions or disabled rules.
+- [x] 2.4 B1–B3 remediation: Fix reported serious/critical findings in each package while preserving German UI copy and existing auth boundaries; retain lower-impact findings in reports without blanket exclusions or disabled rules.
 
   Evidence (2026-11-28): Remediations merged in PRs #249/#254/#251 and theme coverage in #260; no disabled axe rules found. Admin still drops lower-impact diagnostics, so the full acceptance criterion is not met.
 
-- [ ] 2.5 B1–B3 CI verification: Wire scans into pull-request jobs, preserve functional/visual checks, prove a temporary serious/critical fixture fails and a lower-impact finding remains reported, then remove negative controls and pass clean scans.
+  Completion evidence (2026-11-29, PR #268): expanded clean local suites pass (admin 96, showcase 86). Transient contrast diagnostics were traced to scans during asynchronous tour setup and operator button enable transitions; explicit existing readiness signals resolve them without suppressions or product changes. Admin now retains all impacts, including incomplete results, passes and rule/node/help diagnostics. Customer CI job passes in run `46200441570`. German copy, auth boundaries, axe rules, severity policy and visual references/thresholds are unchanged.
+
+- [x] 2.5 B1–B3 CI verification: Wire scans into pull-request jobs, preserve functional/visual checks, prove a temporary serious/critical fixture fails and a lower-impact finding remains reported, then remove negative controls and pass clean scans.
 
   Evidence (2026-11-28): `ci.yaml` runs admin functional+axe and customer axe. Showcase `test:e2e` explicitly selects desktop/mobile; its separate `a11y` project is not selected by that CI command. Admin full lower-impact reporting is also absent. Run `46178181678` proves critical customer button-name rejection; the extra moderate probe is incomplete/reported but its violation assertion fails, not a successful moderate-only passing proof. See `verification.md`; controls reverted by `d4c53c7d`. These results do not close the cross-package gaps.
+
+  Completion evidence (2026-11-29, PR #268): `test:e2e` now selects showcase `a11y`; CI stores admin/showcase browser reports separately from visual output and uploads them on success as well as failure. Minimal scope exceptions are `pilot-showcase/package.json` and `.github/workflows/ci.yaml`; existing path filters already include both. After marking PR #268 ready, temporary commit `22083328` ran in [46200441570](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/actions/runs/46200441570): admin job `141151302778` fails only on serious `autocomplete-valid` at `#severity-serious` (378 other tests pass). The moderate-only test passes and its attached JSON contains exactly moderate `html-xml-lang-mismatch` on `html`. Downloaded `admin-ui-playwright` and inspected both full JSON attachments in `playwright-browser-report/index.html`. Controls removed with `git revert --no-commit 22083328` and commit `1452d26c`; clean local suites pass (96 admin, 86 showcase). The unfinished showcase job in the proof run was cancelled by the clean push, so it provides no clean showcase evidence. Final clean CI/strict visual results are tracked on [PR #268](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/268); no negative-control failure was retried as a flake. No baseline refresh was needed.
 
 - [ ] 2.6 B4 iOS audit: Extend `MCindooroAppUITests` with `performAccessibilityAudit` for Start, Planung, Rezepte, Einkaufen, Karte and representative search/tour/dialog states using `-uiTesting` fixtures without live network, BLE or permission prompts.
 

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { staffRoutes } from "../../src/routes";
 
 // Reuse the editor JSON and the populated response shapes from the existing route specs.
@@ -54,8 +54,10 @@ async function mockRoutes(page: Page) {
   return { unexpected, errors };
 }
 
-async function audit(page: Page) {
+async function audit(page: Page, info: TestInfo, state: string) {
+  await page.evaluate(() => document.fonts.ready);
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  await info.attach(`${state}-axe`, { body: JSON.stringify(results, null, 2), contentType: "application/json" });
   const violations = results.violations.filter(({ impact }) => impact === "serious" || impact === "critical");
   expect(violations.map(({ id, impact, nodes }) => ({ id, impact, nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })) }))).toEqual([]);
 }
@@ -67,22 +69,22 @@ const routes = [
   "/admin/next/editor/?storeId=store-1"
 ];
 
-for (const colorScheme of ["light", "dark"] as const) for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+for (const colorScheme of ["light", "dark"] as const) for (const viewport of [{ width: 1440, height: 900 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) {
   test.describe(`${colorScheme} ${viewport.width}x${viewport.height}`, () => {
     test.use({ colorScheme, viewport, reducedMotion: "reduce" });
     for (const path of routes) {
-      test(`WCAG 2.1 AA ${path}`, async ({ page }) => {
+      test(`WCAG 2.1 AA ${path}`, async ({ page }, info) => {
         const { unexpected, errors } = await mockRoutes(page);
         await page.goto(path);
         await expect(page.getByRole("heading", { level: 1 }).first()).toBeAttached();
         // All API calls are local fixtures; wait for nested setup/editor requests as well.
         await page.waitForLoadState("networkidle");
         await expect(page.getByRole("alert")).toHaveCount(0);
-        await audit(page);
+        await audit(page, info, `initial`);
         if (viewport.width === 390) {
           await page.getByRole("button", { name: "Menü", exact: true }).click();
           await expect(page.getByRole("navigation", { name: "Admin Navigation" })).toBeVisible();
-          await audit(page);
+          await audit(page, info, `mobile-menu`);
           await page.getByRole("button", { name: "Menü", exact: true }).click();
         }
         const openers: Record<string, string[]> = {
@@ -96,30 +98,30 @@ for (const colorScheme of ["light", "dark"] as const) for (const viewport of [{ 
         for (const name of openers[path] ?? []) {
           await page.getByRole("button", { name, exact: true }).first().click();
           await page.waitForLoadState("networkidle");
-          await audit(page);
+          await audit(page, info, `dialog-${name}`);
           const dialog = page.getByRole("dialog");
           if (await dialog.count()) await dialog.getByRole("button", { name: "Schließen", exact: true }).click();
         }
         if (path === "/admin/next/beacons/") {
           await page.getByRole("button", { name: `Weitere Aktionen für ${beacon.beaconCode}` }).click();
           await expect(page.locator(".row-menu:popover-open")).toBeVisible();
-          await audit(page);
+          await audit(page, info, `beacon-actions`);
         }
         if (path.includes("/editor/")) {
           await page.locator(".le-layers button").filter({ hasText: "Obst & Gemüse" }).click();
           await expect(page.getByLabel("Bezeichnung")).toBeVisible();
-          await audit(page);
+          await audit(page, info, `editor-selection`);
           await page.getByRole("checkbox", { name: "Beacon-Abdeckung anzeigen" }).check();
-          await audit(page);
+          await audit(page, info, `editor-coverage`);
           if (path.includes("storeId=")) {
             await page.getByRole("region", { name: "Aktuell mobiles Layout" }).scrollIntoViewIfNeeded();
-            await audit(page);
+            await audit(page, info, `mobile-layout`);
           }
         }
         if (path === "/admin/next/server-logs/") {
           await page.getByText("Stacktrace", { exact: true }).click();
           await expect(page.getByText("Trace line", { exact: true })).toBeVisible();
-          await audit(page);
+          await audit(page, info, `stacktrace`);
         }
         expect(unexpected).toEqual([]);
         expect(errors).toEqual([]);
