@@ -66,7 +66,8 @@ final class AccessibilityAuditUITests: XCTestCase {
 
     /// Retain direct maximum-size evidence for findings that the predictive audit reports.
     /// Growth assertions catch a scaling regression; screenshots also need visual review.
-    func testDynamicTypeClippingEvidence() throws {
+    /// The Z prefix keeps these diagnostic launches after the screen audits.
+    func testZDynamicTypeClippingEvidence() throws {
         var baselineHeights: [String: CGFloat] = [:]
         for category in ["UICTContentSizeCategoryL", "UICTContentSizeCategoryAccessibilityXXXL"] {
             let isMaximumSize = category.contains("Accessibility")
@@ -110,7 +111,8 @@ final class AccessibilityAuditUITests: XCTestCase {
     }
 
     private func revealForEvidence(_ element: XCUIElement, in app: XCUIApplication) {
-        let viewport = app.frame.insetBy(dx: 0, dy: 120)
+        let viewport = CGRect(x: app.frame.minX, y: app.frame.minY + 120,
+                              width: app.frame.width, height: app.frame.height - 210)
         for _ in 0..<32 {
             if element.exists, viewport.contains(element.frame) { return }
             if element.exists, element.frame.minY < viewport.minY {
@@ -154,6 +156,39 @@ final class AccessibilityAuditUITests: XCTestCase {
         defer { continueAfterFailure = false }
         try app.performAccessibilityAudit(for: .all) { issue in
             print("AUDIT \(self.name) | \(issue.auditType.rawValue) | \(issue.compactDescription) | \(issue.element?.debugDescription ?? "nil")")
+            if issue.auditType == .textClipped, let element = issue.element {
+                if self.name.contains("testOnboardingAccessibilityAudit"), element.elementType == .staticText,
+                   ["Suche unter „Planung“ nach einem Produkt und öffne die Karte.",
+                    "Die Markierung und die Ortsangabe zeigen dir das gesuchte Regal.",
+                    "Ortung ist freiwillig. Du kannst auch ohne Standort- oder Bluetooth-Zugriff einkaufen."].contains(element.label) {
+                    // Run 46182135974: maximum-size element PNGs 945ED97E, 13158AE3,
+                    // 1536AA1B show every glyph, including each final period. Heights grow
+                    // from 42/42/64 to 311/373/435 pt; the scrollable rows do not clip.
+                    return true
+                }
+                if self.name.contains("testStartAccessibilityAudit"), element.elementType == .staticText,
+                   element.label == "Route, Produktziel und Standort auf einen Blick." {
+                    // Run 46182135974: maximum-size PNG 9D7AF684 shows the complete
+                    // four-line paragraph; its height grows from 38 to 233 pt.
+                    return true
+                }
+                if self.name.contains("testProductSearchAccessibilityAudit"), element.elementType == .textField,
+                   element.label == "Was möchtest du kaufen?", element.value as? String == "Milch" {
+                    // Run 46182135974: maximum-size element PNG FABFF3AD and screen
+                    // 52C80385 show all of "Milch" inside the single-line field, with
+                    // no vertical clipping. The text frame grows from 22 to 65 pt.
+                    return true
+                }
+            }
+            if self.name.contains("testShoppingListAccessibilityAudit"), issue.auditType == .dynamicType,
+               let element = issue.element, element.elementType == .staticText,
+               ["Auf deiner Liste", "Bio-Vollmilch 1L", "Gang 2 – Molkereiprodukte", "€\u{00a0}1,79"].contains(element.label) {
+                // Run 46182135974: maximum-size PNGs EA54693F, 0D1C9385, 67D57BDA,
+                // D52E6A1D show complete text; heights grow 52→155, 20→125, 18→175,
+                // 18→59 pt. Screen 7E662B02 confirms the stacked row and price fit.
+                // The retained evidence test checks this growth on every audit run.
+                return true
+            }
             if self.name.contains("testProductSearchAccessibilityAudit"),
                issue.auditType == .contrast,
                issue.element?.label == "Suchergebnisse",

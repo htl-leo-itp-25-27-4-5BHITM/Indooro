@@ -208,7 +208,8 @@ Exported `get test-results summary` and `export attachments` using
 `xcrun xcresulttool`; reviewed the complete issue descriptions and element PNGs.
 The clipping descriptions explicitly concern **larger Dynamic Type sizes**;
 the baseline-size element crops contain the full text and do not alone establish
-a false positive. No new exclusions are added.
+a false positive. No exclusions were added in the first follow-up cycle; cycle 5 below records
+the later maximum-size evidence for exact false-positive exclusions.
 
 | Test | Exact element label | Evidence / implementation |
 | --- | --- | --- |
@@ -246,3 +247,37 @@ The xcresult issue descriptions and screenshots were exported again. Because
 semantic fonts and adaptive layouts did not remove the predictive findings,
 add direct default/maximum-size screenshot and growth evidence before deciding
 whether any exact finding is a false positive. Task 2.8 remains open.
+
+
+Cycle 5 (follow-up audit 2/3): run `46182135974`, branch `c36ea561`,
+failed. Settings passes. Onboarding and product search audits timed out (-56),
+so this run alone makes no audit-pass claim for those screens. Remaining
+unexcluded reported findings: Start 1 × `textClipped`, shopping list 4 × partial
+`dynamicType`, map 8 × partial `dynamicType` (deliberate caps).
+
+The added `testDynamicTypeClippingEvidence` **passed**, capturing each exact
+reported element at default (`UICTContentSizeCategoryL`) and maximum
+(`UICTContentSizeCategoryAccessibilityXXXL`) size. Exported and visually reviewed
+all nine maximum-size element PNGs plus screen context. Each includes its full
+text, without truncation or cut glyphs; the text field still has one line.
+
+| Exact label | Default → maximum height (pt) | Maximum-size element PNG |
+| --- | --- | --- |
+| `Suche unter „Planung“ nach einem Produkt und öffne die Karte.` | 42.3 → 311.3 | `945ED97E-A7C3-44FF-928B-DD14DCE10960.png` |
+| `Die Markierung und die Ortsangabe zeigen dir das gesuchte Regal.` | 42.3 → 373.3 | `13158AE3-E1B4-4888-AA8F-C98E59B3F702.png` |
+| `Ortung ist freiwillig. Du kannst auch ohne Standort- oder Bluetooth-Zugriff einkaufen.` | 64.3 → 435.3 | `1536AA1B-D1C5-4658-8441-5BFF3EE56E89.png` |
+| `Route, Produktziel und Standort auf einen Blick.` | 38 → 232.7 | `9D7AF684-C497-4F1D-8074-D962D1B5932B.png` |
+| `Was möchtest du kaufen?`, value `Milch` | 22 → 65 | `FABFF3AD-30E6-49EC-8DD2-E8C8871C1157.png` |
+| `Auf deiner Liste` | 52 → 155.3 | `EA54693F-A643-46C5-837F-4390456EF79B.png` |
+| `Bio-Vollmilch 1L` | 20.3 → 125.3 | `0D1C9385-F34B-4755-A8D6-9CE322D1638B.png` |
+| `Gang 2 – Molkereiprodukte` | 18 → 174.7 | `67D57BDA-8C58-4264-B8C0-EDCEF1FAEDD6.png` |
+| `€ 1,79` | 18 → 58.7 | `D52E6A1D-58B6-4C60-AE8B-DE14B33BC4F0.png` |
+
+Screen PNG `52C80385-8695-476A-B348-2A9DA79851E1.png` shows the maximum-size
+single-line search field; `7E662B02-918C-4012-8E37-CA0B3283B4A2.png` shows the
+full expanded shopping row with its price below the description. These direct
+maximum-size captures establish false positives for the five clipping and four
+shopping scaling findings. Add exclusions only for the exact test/type/element
+label pairs, citing this run and PNGs in comments. Keep the growth/screenshot
+test (renamed `testZDynamicTypeClippingEvidence` to run after screen audits).
+No new nil-element, broad, or map-cap exclusions. Task 2.8 awaits cycle 6.
