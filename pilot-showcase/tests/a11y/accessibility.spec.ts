@@ -85,6 +85,9 @@ for (const colorScheme of ["light", "dark"] as const) for (const viewport of [{ 
         if (step === 6) {
           await page.getByTestId("operator-fix-BEACON_MAJOR_MINOR_MISSING").click();
           await page.getByTestId("operator-fix-PRODUCT_NO_SHELF").click();
+          await expect(page.getByTestId("operator-status")).toHaveAttribute("data-status", "YELLOW");
+          await expect(page.getByTestId("operator-next")).toBeEnabled();
+          await expect(page.getByTestId("operator-next")).toHaveCSS("opacity", "1");
           await audit(page, info, "operator-fixed");
         }
         if (step < 7) await page.getByTestId("operator-next").click();
