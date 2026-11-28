@@ -60,15 +60,6 @@ for (const [name, prepare] of Object.entries(scenarios)) {
 
   test(`${name} @a11y`, async ({ page }, testInfo) => {
     await prepare(page);
-    if (name === 'landing') {
-      // Temporary serious negative control; the existing assertion must fail.
-      await page.evaluate(() => {
-        const button = document.createElement('button');
-        button.id = 'negative-control-unnamed-button';
-        button.style.cssText = 'width:80px;height:40px';
-        document.querySelector('main').append(button);
-      });
-    }
     for (const colorScheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme });
       const results = await new AxeBuilder({ page })
@@ -96,22 +87,4 @@ test('zoomed map supports keyboard panning and reset @a11y', async ({ page }) =>
   await page.keyboard.press('Home');
   await expect(page.locator('#zoom-label')).toHaveText('100 %');
   await expect(stage).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
-});
-
-// Temporary lower-impact control: retain the full report while allowing moderate findings.
-test('moderate fixture remains reported @a11y', async ({ page }, testInfo) => {
-  await scenarios.landing(page);
-  await page.evaluate(() => {
-    const fixture = document.createElement('div');
-    fixture.innerHTML = '<label for="negative-control-input">Vorname</label><label for="negative-control-input">Name</label><input id="negative-control-input">';
-    document.querySelector('main').append(fixture);
-  });
-  const results = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-  await testInfo.attach('moderate-control-axe-results', {
-    body: JSON.stringify(results, null, 2), contentType: 'application/json',
-  });
-  expect(results.violations.some(({ id, impact }) =>
-    id === 'form-field-multiple-labels' && impact === 'moderate')).toBe(true);
-  expect(results.violations.filter(({ impact }) => ['serious', 'critical'].includes(impact))).toEqual([]);
 });
