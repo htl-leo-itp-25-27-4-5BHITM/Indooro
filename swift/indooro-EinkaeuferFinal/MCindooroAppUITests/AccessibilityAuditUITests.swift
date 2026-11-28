@@ -46,6 +46,64 @@ final class AccessibilityAuditUITests: XCTestCase {
         try audit(app)
     }
 
+    func testRecipesAccessibilityAudit() throws {
+        let app = UITestSupport.launchApp(fullProfile: true)
+        UITestSupport.openTab("Rezepte", in: app)
+        // Wait for fixture content, so neither a loading indicator nor an error screen passes.
+        let recipe = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Apfel-Hafer-Crumble")).firstMatch
+        XCTAssertTrue(recipe.waitForExistence(timeout: UITestSupport.timeout))
+        XCTAssertFalse(app.staticTexts["Rezepte nicht erreichbar"].exists)
+        try audit(app)
+    }
+
+    func testEmptyProductSearchAccessibilityAudit() throws {
+        let app = UITestSupport.launchApp()
+        UITestSupport.openTab("Planung", in: app)
+        let field = app.textFields[UITestSupport.searchPlaceholder]
+        XCTAssertTrue(field.waitForExistence(timeout: UITestSupport.timeout))
+        UITestSupport.replaceText(in: field, with: "Milsch")
+        XCTAssertTrue(app.staticTexts["Keine Treffer für „Milsch“"].waitForExistence(timeout: UITestSupport.timeout))
+        UITestSupport.dismissKeyboardIfShown(in: app)
+        XCTAssertFalse(app.buttons["Einplanen"].exists)
+        try audit(app)
+    }
+
+    func testActiveShoppingTourAccessibilityAudit() throws {
+        let app = UITestSupport.launchApp()
+        UITestSupport.searchAndPlanFirstResult("Milch", in: app)
+        XCTAssertTrue(app.buttons["Noch eins"].firstMatch.waitForExistence(timeout: UITestSupport.timeout))
+        UITestSupport.openStoreLayout(in: app)
+        UITestSupport.openTab("Einkaufen", in: app)
+        let start = app.buttons["Tour starten"]
+        XCTAssertTrue(start.waitForExistence(timeout: UITestSupport.timeout))
+        start.tap()
+        UITestSupport.openStoreIfOverviewShown(in: app)
+        XCTAssertTrue(app.staticTexts["Route ab Eingang"].waitForExistence(timeout: UITestSupport.timeout))
+        // Audit the active tour's list and next-stop controls after the route has been created.
+        UITestSupport.openTab("Einkaufen", in: app)
+        XCTAssertTrue(app.buttons["Tour fortsetzen"].waitForExistence(timeout: UITestSupport.timeout))
+        XCTAssertTrue(app.staticTexts["Nächster Stopp"].firstMatch.waitForExistence(timeout: UITestSupport.timeout))
+        try audit(app)
+    }
+
+    func testRenameListDialogAccessibilityAudit() throws {
+        let app = UITestSupport.launchApp()
+        UITestSupport.openTab("Einkaufen", in: app)
+        let actions = app.buttons["Listenaktionen"]
+        XCTAssertTrue(actions.waitForExistence(timeout: UITestSupport.timeout))
+        actions.tap()
+        let rename = app.buttons["Umbenennen"]
+        XCTAssertTrue(rename.waitForExistence(timeout: UITestSupport.timeout))
+        rename.tap()
+        let dialog = app.alerts["Liste umbenennen"]
+        XCTAssertTrue(dialog.waitForExistence(timeout: UITestSupport.timeout))
+        XCTAssertTrue(dialog.textFields["Name"].exists)
+        XCTAssertTrue(dialog.buttons["Speichern"].exists)
+        try audit(app)
+        dialog.buttons["Abbrechen"].tap()
+        XCTAssertTrue(dialog.waitForNonExistence(timeout: UITestSupport.timeout))
+    }
+
     func testSettingsAccessibilityAudit() throws {
         let app = UITestSupport.launchApp()
         UITestSupport.openStoreLayout(in: app)
