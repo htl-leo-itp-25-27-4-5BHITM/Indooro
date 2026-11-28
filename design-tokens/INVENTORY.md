@@ -137,6 +137,18 @@ Appearance semantics:
   palette tokens; landing explicitly remains light. Admin/showcase semantic overrides
   retain their existing explicit/system theme behavior.
 
+### Native assets and scaled typography
+
+`Assets.xcassets/AccentColor.colorset/Contents.json` defines one universal sRGB
+accent `(0.000, 0.430, 0.360, 1.000)`, with no dark appearance override.
+`@ScaledMetric` point seeds before migration: HomeDashboard `36` relative to title;
+StoreMapPage target `38` relative to title and store icon `18` relative to body;
+ShoppingFeatureViews arrow `30` relative to title; ProductSearchRow `34` relative
+to title; RecipeFeatureViews fallback `34` and icon `42` relative to title;
+AnchorScannerView fallback `48` relative to title. Only the `18` font-size seed
+matches a shared font-size token; its `@ScaledMetric` wrapper remains intact.
+Map geometry, icon frames, tracking values and ratios are not spacing/font tokens.
+
 ### AR/ARNavContainerView.swift
 
 - **Colors**: `.background(.ultraThinMaterial)`; `.background(Color.black.opacity(0.45)`; `.background(Color.blue.opacity(0.75)`; `.background(hudModel.dimOverlay ? Color.orange.opacity(0.85)`; `.foregroundStyle(.white)`; `.foregroundStyle(.white.opacity(0.92)`

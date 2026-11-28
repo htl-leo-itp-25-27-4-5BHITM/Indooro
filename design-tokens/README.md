@@ -52,7 +52,7 @@ Three.js consumes TS values because its colors cannot resolve CSS variables.
 5. Commit the source and both outputs together. Coordinate source changes with
    Swift consumers; never encode CSS syntax as a DTCG dimension or shadow value.
 
-## Inventory and static customer follow-up
+## Inventory and static customer integration
 
 `INVENTORY.md` records the pre-refactor colors, spacing, radii, fonts, shadows and
 z-index for all admin CSS, showcase CSS/3D theme, customer CSS and landing inline
@@ -61,14 +61,48 @@ expressions, font shorthands and RGB overlays not represented by a shared token.
 Tailwind's own utility scales and component TSX styles are outside this migration.
 The 3D `CEILING` is geometry, not a design dimension, and remains unchanged.
 
-Quarkus already serves files directly from
-`backend/indooro_server/src/main/resources/META-INF/resources/`; a generated
-`design-tokens/tokens.css` copy there would need no backend build changes.
-The generator therefore writes and checks that copy, served at
-`/design-tokens/tokens.css`. This is the one minimal addition outside the listed
-package scope, explicitly requested for static serving. Customer/landing HTML
-and existing CSS are unchanged; loading the file and migrating those pages is a
-follow-up. The copy is available without changing either page's rendered pixels.
+Quarkus serves files directly from
+`backend/indooro_server/src/main/resources/META-INF/resources/`. The generator
+writes and checks `/design-tokens/tokens.css` there; both landing and customer
+HTML load it before their local styles. Matching color literals use invariant
+palette tokens inside the existing local light/dark rules. Matching spacing,
+radii and font sizes use generated properties with the original units. Landing
+sets `data-theme="light"` to retain its existing light-only color scheme even
+when the shared sheet includes system dark overrides. Customer retains its
+existing explicit/system theme selectors. The web-quality server allowlists
+only the generated CSS file alongside the existing customer/landing assets.
+
+## Swift generation and migration
+
+The shared `build.mjs` command calls `build-swift.mjs` and writes/checks
+`swift/indooro-EinkaeuferFinal/indooroApp/DesignSystem/IndooroTokens.swift`.
+This source is compiled by the canonical MCindooroApp target. No Node runtime or
+Xcode build phase is needed. `--check` detects stale and missing Swift output
+without rewriting files. Validation and Swift name collisions fail before writes.
+
+- `Color`: fixed sRGB components/alpha for palette colors; semantic colors with
+  `indooro.dark` use a trait-dependent UIColor wrapped in SwiftUI.Color. Whole
+  aliases inherit referenced dark values unless they supply their own override.
+  Web-only aliases are omitted. No native view switches to a new semantic color.
+- `Spacing`, `Radius`, `FontSize`: typed CGFloat constants. px is 1:1 points;
+  rem is multiplied by an explicit **16-point reference root**. This conversion
+  exposes portable values, not Dynamic Type scaling. Only exact existing point
+  matches migrate; do not infer that a web rem font is an iOS semantic font.
+- `FontFamily`: typed SwiftUI.Font.Design values from the stack's native fallback
+  (system/sans-serif → default, mono → monospaced, serif → serif). Web font names
+  are not iOS PostScript names; no web font is installed or substituted. Preserve
+  existing `.system` styles, weights and `@ScaledMetric` behavior at call sites.
+  Font weights remain local because the source has no fontWeight tokens.
+
+Canonical views use exact spacing/radius/font-size constants. Native decimal RGB,
+asset/system colors, semantic text styles and unmatched layout values remain
+local. `INVENTORY.md` records their source and appearance semantics. Node tests
+cover aliases, units, font fallbacks, mode inheritance, deterministic output and
+stale/missing Swift. `MCindooroAppTests/IndooroTokensTests.swift` checks source
+components/alpha, dimensions, native font designs and light/dark trait resolution.
+CI's existing contract drift check and ios.yaml token paths cover these changes;
+audit checks remain nightly/on demand by the accepted workflow decision.
+Same-simulator appearance/Dynamic Type capture parity is still task 3.7.
 
 ## Web color modes
 
@@ -76,8 +110,8 @@ Semantic color tokens can define a typed sRGB dark value in
 `$extensions["indooro.dark"]`. The generator preserves each light declaration
 and appends explicit `[data-theme=dark]` overrides and system dark overrides for
 `:root:not([data-theme=light])`. Palette and scene tokens remain mode independent.
-New web-only aliases use `$extensions["indooro.web-only"]: true` so the generated
-iOS constants remain unchanged. Both web apps persist `indooro-theme` as `light`,
+New web-only aliases use `$extensions["indooro.web-only"]: true` so these web-only aliases are omitted from generated
+iOS constants. Both web apps persist `indooro-theme` as `light`,
 `dark`, or `system`; system removes the attribute so CSS tracks OS changes live.
 
 The web entry points import generated `dist/admin-ui.css` and
