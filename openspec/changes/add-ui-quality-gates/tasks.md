@@ -343,3 +343,9 @@ count, description, "Tour starten") as partially unsupported Dynamic Type,
 which no earlier run did. These elements use semantic fonts; the description
 now also wraps to its intrinsic height. They join the evidence test, which
 asserts growth at AccessibilityXXXL, and an exact exclusion.
+
+Cycle 6: run `46192534312`, branch `fix/ios-audit-map-caps`. Map, shopping
+list, start, settings and onboarding pass; `testZDynamicTypeClippingEvidence`
+passes with 26 evidence captures. The only failure was the known single-line
+search field clip, which escaped its exclusion because a dropped keystroke left
+the value "Milc". The exclusion now matches the field label only.

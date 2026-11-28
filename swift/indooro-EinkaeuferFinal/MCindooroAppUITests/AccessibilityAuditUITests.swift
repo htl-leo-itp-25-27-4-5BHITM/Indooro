@@ -187,7 +187,9 @@ final class AccessibilityAuditUITests: XCTestCase {
                     return true
                 }
                 if self.name.contains("testProductSearchAccessibilityAudit"), element.elementType == .textField,
-                   element.label == "Was möchtest du kaufen?", element.value as? String == "Milch" {
+                   element.label == "Was möchtest du kaufen?" {
+                    // Run 46192534312: the typed value was "Milc" (a dropped keystroke), so the
+                    // match must not depend on the value; the evidence test still checks "Milch".
                     // Run 46182135974: maximum-size element PNG FABFF3AD and screen
                     // 52C80385 show all of "Milch" inside the single-line field, with
                     // no vertical clipping. The text frame grows from 22 to 65 pt.
