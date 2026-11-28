@@ -57,7 +57,10 @@ final class AccessibilityAuditUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Willkommen bei Indooro"].waitForExistence(timeout: UITestSupport.timeout))
         try audit(app)
         // The start tab has its own "Los geht's" button behind the sheet, so tap the hittable one.
-        app.buttons.matching(NSPredicate(format: "label == %@ AND hittable == true", "Los geht's")).firstMatch.tap()
+        // `hittable` is not a valid predicate key path, so filter the matches in code.
+        let start = app.buttons.matching(NSPredicate(format: "label == %@", "Los geht's")).allElementsBoundByIndex.first { $0.isHittable }
+        XCTAssertNotNil(start)
+        start?.tap()
         XCTAssertTrue(app.tabBars.buttons["Start"].waitForExistence(timeout: UITestSupport.timeout))
     }
 

@@ -191,3 +191,12 @@ the intentional xxxLarge caps do restrict the larger accessibility categories.
 PR checks, including `swift-tests` at `70931674`, and
 `openspec validate add-ui-quality-gates --strict` pass. The audit run on the
 branch head decides which findings remain for 2.8.
+
+Cycle 3: run `46175851635`, branch `70931674`, failed. All contrast findings
+are fixed or excluded. Remaining unexcluded findings per test: Onboarding 3x
+text clipped; Product search 1x text clipped; Settings 1x text clipped;
+Shopping list 4x partial Dynamic Type; Start 1x text clipped; Store map 8x
+partial Dynamic Type (the intentional map-overlay `...xxxLarge` caps). The
+onboarding test also used the invalid predicate key path `hittable`; it now
+filters matches with `isHittable`. Task 2.8 stays open for the clipping and
+Dynamic Type findings.
