@@ -31,6 +31,8 @@ for (const viewport of viewports) {
       await page.goto("/?ansicht=2d");
       await page.evaluate(() => document.fonts.ready);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      // Temporary negative control: an unmasked change must exceed the existing budget.
+      await page.addStyleTag({ content: "body { filter: invert(1) !important; }" });
       await expect(page).toHaveScreenshot(`${viewport.width}-landing.png`);
 
       for (const id of ["top", "problem", "demo", "so-funktionierts", "betreiber", "projektstand", "pilot", "kontakt"]) {
