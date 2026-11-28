@@ -78,6 +78,7 @@ for (const colorScheme of ["light", "dark"] as const) for (const viewport of [{ 
         if (step === 5) {
           await page.getByTestId("operator-run-check").click();
           await expect(page.getByTestId("operator-status")).toHaveAttribute("data-status", "RED", { timeout: 15_000 });
+          await expect(page.getByTestId("operator-next")).toBeEnabled();
         }
         await audit(page, info, `operator-${step}`);
         if (step === 6) {
@@ -105,6 +106,7 @@ for (const colorScheme of ["light", "dark"] as const) for (const viewport of [{ 
       const steps = ["willkommen", "problem", "demo-markt", "demo-suche", "demo-treffer", "demo-liste", "demo-beispiel", "demo-route", "demo-simulation", "demo-markt-suche", "so-funktionierts", "betreiber-intro", "betreiber-demo", "projektstand", "pilot-ablauf", "pilot-kontakt", "ende"];
       for (const [index, step] of steps.entries()) {
         await expect(page.getByTestId("tour-card")).toHaveAttribute("data-step", step);
+        await expect(page.getByTestId("tour-card")).toHaveAttribute("data-busy", "false");
         await audit(page, info, `tour-${step}`);
         if (index < steps.length - 1) await page.getByTestId("tour-next").click();
       }
