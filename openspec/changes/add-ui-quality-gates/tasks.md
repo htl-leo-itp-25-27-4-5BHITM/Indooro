@@ -188,5 +188,6 @@ Dynamic Type and clipping. Each match is limited by screen, issue type and exact
 label/element kind, or explicitly missing element. Comments cite the source and
 screenshot proof. The map-overlay Dynamic Type findings remain unsuppressed:
 the intentional xxxLarge caps do restrict the larger accessibility categories.
-Normal PR draft checks and `openspec validate add-ui-quality-gates --strict`
-pass; `swift-tests` has not yet run because the PR is draft.
+PR checks, including `swift-tests` at `70931674`, and
+`openspec validate add-ui-quality-gates --strict` pass. The audit run on the
+branch head decides which findings remain for 2.8.
