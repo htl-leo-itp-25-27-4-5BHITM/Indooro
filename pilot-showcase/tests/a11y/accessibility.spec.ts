@@ -79,6 +79,7 @@ for (const colorScheme of ["light", "dark"] as const) for (const viewport of [{ 
           await page.getByTestId("operator-run-check").click();
           await expect(page.getByTestId("operator-status")).toHaveAttribute("data-status", "RED", { timeout: 15_000 });
           await expect(page.getByTestId("operator-next")).toBeEnabled();
+          await expect(page.getByTestId("operator-next")).toHaveCSS("opacity", "1");
         }
         await audit(page, info, `operator-${step}`);
         if (step === 6) {
