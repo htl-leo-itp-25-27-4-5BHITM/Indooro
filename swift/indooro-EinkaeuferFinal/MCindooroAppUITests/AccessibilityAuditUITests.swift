@@ -95,7 +95,7 @@ final class AccessibilityAuditUITests: XCTestCase {
             XCTAssertTrue(addButton.waitForExistence(timeout: UITestSupport.timeout))
             UITestSupport.dismissKeyboardIfShown(in: app)
             captureDynamicTypeEvidence(field, in: app, category: category,
-                                       baselineHeights: &baselineHeights, compareGrowth: isMaximumSize)
+                                       baselineHeights: &baselineHeights, compareGrowth: isMaximumSize, towardTop: true)
             revealForEvidence(addButton, in: app)
             XCTAssertTrue(addButton.isHittable)
             addButton.tap()
@@ -110,12 +110,14 @@ final class AccessibilityAuditUITests: XCTestCase {
         }
     }
 
-    private func revealForEvidence(_ element: XCUIElement, in app: XCUIApplication) {
+    private func revealForEvidence(_ element: XCUIElement, in app: XCUIApplication, towardTop: Bool = false) {
         let viewport = CGRect(x: app.frame.minX, y: app.frame.minY + 120,
                               width: app.frame.width, height: app.frame.height - 210)
         for _ in 0..<32 {
             if element.exists, viewport.contains(element.frame) { return }
-            if element.exists, element.frame.minY < viewport.minY {
+            // A lazy List removes offscreen fields from the AX tree. Search is above
+            // the results, so a missing field must be approached by scrolling down.
+            if element.exists ? element.frame.minY < viewport.minY : towardTop {
                 app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
                     .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)))
             } else {
@@ -127,8 +129,8 @@ final class AccessibilityAuditUITests: XCTestCase {
 
     private func captureDynamicTypeEvidence(_ element: XCUIElement, in app: XCUIApplication,
                                             category: String, baselineHeights: inout [String: CGFloat],
-                                            compareGrowth: Bool) {
-        revealForEvidence(element, in: app)
+                                            compareGrowth: Bool, towardTop: Bool = false) {
+        revealForEvidence(element, in: app, towardTop: towardTop)
         XCTAssertTrue(element.exists)
         guard element.exists else { return }
         let label = element.label
