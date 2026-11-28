@@ -21,7 +21,7 @@ struct AnchorScannerView: View {
     private static let cameraDeniedText = "Kamerazugriff ist ausgeschaltet. Du kannst ihn in den iPhone-Einstellungen erlauben."
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: IndooroTokens.Spacing.value16px) {
             scannerArea
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
@@ -30,15 +30,15 @@ struct AnchorScannerView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
                     .multilineTextAlignment(.center)
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, IndooroTokens.Spacing.value16px)
             }
 
             Button("Schließen", action: onClose)
                 .buttonStyle(.borderedProminent)
-                .padding(.bottom, 8)
+                .padding(.bottom, IndooroTokens.Spacing.value8px)
         }
-        .padding(.top, 16)
-        .padding(.horizontal, 16)
+        .padding(.top, IndooroTokens.Spacing.value16px)
+        .padding(.horizontal, IndooroTokens.Spacing.value16px)
         .task {
             guard cameraStatus == .notDetermined else { return }
             _ = await AVCaptureDevice.requestAccess(for: .video)
@@ -54,7 +54,7 @@ struct AnchorScannerView: View {
             ProgressView()
         } else if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
             QRScannerRepresentable(onPayload: onPayload)
-                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: IndooroTokens.Radius.value18px, style: .continuous))
         } else {
             fallback(message: Self.unavailableText)
         }
@@ -62,7 +62,7 @@ struct AnchorScannerView: View {
 
     @ViewBuilder
     private func fallback(message: String) -> some View {
-        VStack(spacing: 16) {
+        VStack(spacing: IndooroTokens.Spacing.value16px) {
             Image(systemName: "qrcode.viewfinder")
                 .font(.system(size: fallbackIconSize, weight: .regular))
                 .foregroundStyle(Color.a11ySecondaryText)
@@ -73,7 +73,7 @@ struct AnchorScannerView: View {
                 .foregroundStyle(Color.a11ySecondaryText)
 
             #if DEBUG
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value8px) {
                 TextField("Payload einfügen", text: $debugPayload, axis: .vertical)
                     .textFieldStyle(.roundedBorder)
                     .textInputAutocapitalization(.never)
@@ -89,11 +89,11 @@ struct AnchorScannerView: View {
                 .buttonStyle(.bordered)
                 .disabled(debugPayload.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
-            .padding(.horizontal, 8)
+            .padding(.horizontal, IndooroTokens.Spacing.value8px)
             #endif
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.horizontal, 16)
+        .padding(.horizontal, IndooroTokens.Spacing.value16px)
     }
 }
 

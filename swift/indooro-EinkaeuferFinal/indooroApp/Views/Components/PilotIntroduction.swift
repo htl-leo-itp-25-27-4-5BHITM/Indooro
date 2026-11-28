@@ -34,8 +34,8 @@ private struct IntroductionRow: View {
 
     var body: some View {
         let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: IndooroTokens.Spacing.value12px))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: IndooroTokens.Spacing.value12px))
         layout {
             Image(systemName: symbol)
                 .accessibilityHidden(true)

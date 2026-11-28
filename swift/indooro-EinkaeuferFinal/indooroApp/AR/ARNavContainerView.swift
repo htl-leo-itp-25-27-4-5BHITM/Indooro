@@ -28,14 +28,14 @@ struct ARRouteContainerView: View {
             )
             .ignoresSafeArea()
 
-            VStack(spacing: 10) {
+            VStack(spacing: IndooroTokens.Spacing.value10px) {
                 HStack {
                     Button("Schließen") {
                         dismiss()
                     }
                     .font(.headline)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
+                    .padding(.horizontal, IndooroTokens.Spacing.value14px)
+                    .padding(.vertical, IndooroTokens.Spacing.value8px)
                     .background(.ultraThinMaterial)
                     .clipShape(Capsule())
 
@@ -46,21 +46,21 @@ struct ARRouteContainerView: View {
                     Text(trackingMessage)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.white)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
+                        .padding(.horizontal, IndooroTokens.Spacing.value12px)
+                        .padding(.vertical, IndooroTokens.Spacing.value8px)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(hudModel.dimOverlay ? Color.orange.opacity(0.85) : Color.black.opacity(0.55))
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .background(hudModel.dimOverlay ? Color.orange.opacity(0.85) : IndooroTokens.Color.paletteHex000.opacity(0.55))
+                        .clipShape(RoundedRectangle(cornerRadius: IndooroTokens.Radius.value10px, style: .continuous))
                 }
 
                 if let nextTurn = hudModel.nextTurnDistanceText {
                     Text(nextTurn)
                         .font(.headline)
                         .foregroundStyle(.white)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
+                        .padding(.horizontal, IndooroTokens.Spacing.value14px)
+                        .padding(.vertical, IndooroTokens.Spacing.value10px)
                         .background(Color.blue.opacity(0.75))
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: IndooroTokens.Radius.value12px, style: .continuous))
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
@@ -68,11 +68,11 @@ struct ARRouteContainerView: View {
                     Text(routeDebug)
                         .font(.caption2.monospaced())
                         .foregroundStyle(.white.opacity(0.92))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
+                        .padding(.horizontal, IndooroTokens.Spacing.value10px)
+                        .padding(.vertical, IndooroTokens.Spacing.value6px)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.black.opacity(0.45))
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .background(IndooroTokens.Color.paletteHex000.opacity(0.45))
+                        .clipShape(RoundedRectangle(cornerRadius: IndooroTokens.Radius.value8px, style: .continuous))
                 }
 
                 if beaconManager.userPosition != nil {
@@ -80,22 +80,22 @@ struct ARRouteContainerView: View {
                         beaconManager.calibrateAtCurrentEstimate()
                     }
                     .font(.headline)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
+                    .padding(.horizontal, IndooroTokens.Spacing.value14px)
+                    .padding(.vertical, IndooroTokens.Spacing.value10px)
                     .background(
                         navigationSession.isLowConfidence
                             ? Color.orange.opacity(0.9)
                             : Color.blue.opacity(0.88)
                     )
                     .foregroundStyle(.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: IndooroTokens.Radius.value12px, style: .continuous))
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
                 Spacer()
             }
-            .padding(.top, 16)
-            .padding(.horizontal, 16)
+            .padding(.top, IndooroTokens.Spacing.value16px)
+            .padding(.horizontal, IndooroTokens.Spacing.value16px)
         }
     }
 }

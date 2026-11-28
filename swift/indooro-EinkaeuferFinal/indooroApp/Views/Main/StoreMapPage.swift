@@ -416,8 +416,8 @@ struct StoreMapPage: View {
 
             VStack(spacing: 0) {
                 storeOverviewHeader
-                    .padding(.horizontal, 18)
-                    .padding(.top, 10)
+                    .padding(.horizontal, IndooroTokens.Spacing.value18px)
+                    .padding(.top, IndooroTokens.Spacing.value10px)
 
                 Spacer(minLength: 0)
 
@@ -427,16 +427,16 @@ struct StoreMapPage: View {
             if beaconManager.isLoadingMobileStores && beaconManager.mobileStores.isEmpty {
                 ProgressView()
                     .controlSize(.large)
-                    .padding(18)
-                    .background(MapFloatingSurface(cornerRadius: 16))
+                    .padding(IndooroTokens.Spacing.value18px)
+                    .background(MapFloatingSurface(cornerRadius: IndooroTokens.Radius.value16px))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
     }
 
     private var storeOverviewHeader: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(spacing: IndooroTokens.Spacing.value12px) {
+            VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value2px) {
                 Text("Filialen")
                     .font(.system(.title2, design: .rounded, weight: .bold))
                     .foregroundStyle(.primary)
@@ -499,7 +499,7 @@ struct StoreMapPage: View {
             VStack(spacing: 0) {
                 if !storePins.isEmpty {
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 10) {
+                        HStack(spacing: IndooroTokens.Spacing.value10px) {
                             ForEach(storePins) { pin in
                                 StoreOverviewCard(
                                     store: pin.store,
@@ -509,8 +509,8 @@ struct StoreMapPage: View {
                                 )
                             }
                         }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 12)
+                        .padding(.horizontal, IndooroTokens.Spacing.value16px)
+                        .padding(.vertical, IndooroTokens.Spacing.value12px)
                     }
                 }
 
@@ -520,7 +520,7 @@ struct StoreMapPage: View {
             }
             .background(.ultraThinMaterial)
         } else if let message = beaconManager.mobileStoresErrorMessage {
-            HStack(spacing: 10) {
+            HStack(spacing: IndooroTokens.Spacing.value10px) {
                 Image(systemName: "wifi.exclamationmark")
                     .font(.headline)
                     .foregroundStyle(Color.a11yWarningText)
@@ -545,29 +545,29 @@ struct StoreMapPage: View {
                 .foregroundStyle(accent)
                 .accessibilityLabel("Erneut laden")
             }
-            .padding(14)
-            .background(MapFloatingSurface(cornerRadius: 18))
-            .padding(.horizontal, 16)
-            .padding(.bottom, 12)
+            .padding(IndooroTokens.Spacing.value14px)
+            .background(MapFloatingSurface(cornerRadius: IndooroTokens.Radius.value18px))
+            .padding(.horizontal, IndooroTokens.Spacing.value16px)
+            .padding(.bottom, IndooroTokens.Spacing.value12px)
         }
     }
 
     /// Aktive Filialen ohne Kartenposition. Auswahl läuft über dieselbe `selectStore`-Aktion wie bei den Pins.
     private var storesWithoutCoordinatesChipRow: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value6px) {
             Text("Ohne Kartenposition")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(Color.a11ySecondaryText)
-                .padding(.horizontal, 16)
+                .padding(.horizontal, IndooroTokens.Spacing.value16px)
                 .accessibilityAddTraits(.isHeader)
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+                HStack(spacing: IndooroTokens.Spacing.value8px) {
                     ForEach(storesWithoutCoordinates) { store in
                         Button {
                             selectStore(store)
                         } label: {
-                            HStack(spacing: 6) {
+                            HStack(spacing: IndooroTokens.Spacing.value6px) {
                                 if pendingStoreSelectionID == store.id {
                                     ProgressView()
                                         .controlSize(.small)
@@ -580,7 +580,7 @@ struct StoreMapPage: View {
                                     .lineLimit(1)
                             }
                             .foregroundStyle(accent)
-                            .padding(.horizontal, 12)
+                            .padding(.horizontal, IndooroTokens.Spacing.value12px)
                             .frame(minHeight: 44)
                             .background(accent.opacity(0.11), in: Capsule())
                             .contentShape(Capsule())
@@ -591,15 +591,15 @@ struct StoreMapPage: View {
                         .accessibilityIdentifier("storeChip-\(store.storeCode)")
                     }
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, IndooroTokens.Spacing.value16px)
             }
         }
-        .padding(.vertical, 10)
+        .padding(.vertical, IndooroTokens.Spacing.value10px)
     }
 
     @ViewBuilder
     private var toolbarArea: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: IndooroTokens.Spacing.value10px) {
             mapPageHeader
 
             indoorPositionControls
@@ -607,7 +607,7 @@ struct StoreMapPage: View {
             searchBarCard
 
             if productSearch.isSearching {
-                HStack(spacing: 10) {
+                HStack(spacing: IndooroTokens.Spacing.value10px) {
                     ProgressView()
                         .scaleEffect(0.9)
 
@@ -617,8 +617,8 @@ struct StoreMapPage: View {
 
                     Spacer(minLength: 0)
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
+                .padding(.horizontal, IndooroTokens.Spacing.value16px)
+                .padding(.vertical, IndooroTokens.Spacing.value12px)
                 .background(MapFloatingSurface())
             }
 
@@ -630,13 +630,13 @@ struct StoreMapPage: View {
                     systemImage: "magnifyingglass",
                     description: Text("Probiere einen anderen Suchbegriff oder suche in der Planung über Kategorien.")
                 )
-                .padding(.horizontal, 8)
-                .padding(.vertical, 14)
+                .padding(.horizontal, IndooroTokens.Spacing.value8px)
+                .padding(.vertical, IndooroTokens.Spacing.value14px)
                 .background(MapFloatingSurface())
             }
         }
-        .padding(.horizontal, 18)
-        .padding(.top, 10)
+        .padding(.horizontal, IndooroTokens.Spacing.value18px)
+        .padding(.top, IndooroTokens.Spacing.value10px)
     }
 
     /// The title already shows the store name; the subtitle keeps only status and date.
@@ -648,7 +648,7 @@ struct StoreMapPage: View {
     }
 
     private var mapPageHeader: some View {
-        HStack(alignment: .center, spacing: 12) {
+        HStack(alignment: .center, spacing: IndooroTokens.Spacing.value12px) {
             Button {
                 showStoreOverview()
             } label: {
@@ -663,7 +663,7 @@ struct StoreMapPage: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Zur Filialübersicht")
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value2px) {
                 Text(beaconManager.activeLayoutStoreName ?? "Marktkarte")
                     .font(.system(.title2, design: .rounded, weight: .bold))
                     .foregroundStyle(.primary)
@@ -685,8 +685,8 @@ struct StoreMapPage: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Color.a11yWarningText)
                     .lineLimit(1)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
+                    .padding(.horizontal, IndooroTokens.Spacing.value10px)
+                    .padding(.vertical, IndooroTokens.Spacing.value6px)
                     .background(Color.a11yWarningText.opacity(0.12), in: Capsule())
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel("Warnung: Ersatzplan, kein aktueller Marktplan")
@@ -707,17 +707,17 @@ struct StoreMapPage: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Einstellungen")
         }
-        .padding(.horizontal, 2)
+        .padding(.horizontal, IndooroTokens.Spacing.value2px)
     }
 
     private var indoorPositionControls: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value10px) {
             // At accessibility sizes the banner already offers both actions; do not show them twice
             // during a tour, otherwise the tour panel no longer fits on small iPhones.
             if !(dynamicTypeSize.isAccessibilitySize && activeShoppingSnapshot != nil && !beaconManager.isPositionTrusted) {
                 ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) { positionButtons }
-                    VStack(alignment: .leading, spacing: 4) { positionButtons }
+                    HStack(spacing: IndooroTokens.Spacing.value8px) { positionButtons }
+                    VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value4px) { positionButtons }
                 }
             }
 
@@ -725,7 +725,7 @@ struct StoreMapPage: View {
                 untrustedPositionBanner
             }
         }
-        .padding(.horizontal, 2)
+        .padding(.horizontal, IndooroTokens.Spacing.value2px)
     }
 
     @ViewBuilder
@@ -736,9 +736,9 @@ struct StoreMapPage: View {
             Label("Ich bin hier", systemImage: "location.fill")
                 .fixedSize(horizontal: false, vertical: true)
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(nextTapSetsPosition ? Color.white : Color.a11yBrandGreenText)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 9)
+                .foregroundStyle(nextTapSetsPosition ? IndooroTokens.Color.paletteHexFfffff : Color.a11yBrandGreenText)
+                .padding(.horizontal, IndooroTokens.Spacing.value12px)
+                .padding(.vertical, IndooroTokens.Spacing.value9px)
                 .background(
                     nextTapSetsPosition ? accent : accent.opacity(0.11),
                     in: Capsule()
@@ -756,8 +756,8 @@ struct StoreMapPage: View {
                 .font(.footnote.weight(.semibold))
                 .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(Color.a11yBrandGreenText)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 9)
+                .padding(.horizontal, IndooroTokens.Spacing.value12px)
+                .padding(.vertical, IndooroTokens.Spacing.value9px)
                 .background(accent.opacity(0.11), in: Capsule())
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
@@ -768,8 +768,8 @@ struct StoreMapPage: View {
 
     private var untrustedPositionBanner: some View {
         // Message and actions on separate rows: one row squeezes the text on small iPhones.
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
+        VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value4px) {
+            HStack(alignment: .firstTextBaseline, spacing: IndooroTokens.Spacing.value10px) {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.a11yWarningText)
@@ -783,13 +783,13 @@ struct StoreMapPage: View {
             }
 
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 16) { positionBannerActions }
+                HStack(spacing: IndooroTokens.Spacing.value16px) { positionBannerActions }
                 VStack(alignment: .leading, spacing: 0) { positionBannerActions }
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.top, 10)
-        .padding(.bottom, 2)
+        .padding(.horizontal, IndooroTokens.Spacing.value14px)
+        .padding(.top, IndooroTokens.Spacing.value10px)
+        .padding(.bottom, IndooroTokens.Spacing.value2px)
         .background(MapFloatingSurface())
         .accessibilityIdentifier("positionBanner")
     }
@@ -818,7 +818,7 @@ struct StoreMapPage: View {
     }
 
     private var searchBarCard: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: IndooroTokens.Spacing.value12px) {
             Image(systemName: "magnifyingglass")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color.a11ySecondaryText)
@@ -846,14 +846,14 @@ struct StoreMapPage: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color.a11ySecondaryText)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 13)
+        .padding(.horizontal, IndooroTokens.Spacing.value16px)
+        .padding(.vertical, IndooroTokens.Spacing.value13px)
         .background(MapFloatingSurface())
     }
 
     private var searchResultsCard: some View {
         ScrollView {
-            LazyVStack(spacing: 10) {
+            LazyVStack(spacing: IndooroTokens.Spacing.value10px) {
                 ForEach(productSearch.searchResults, id: \.self) { product in
                     ProductSearchRow(
                         product: product,
@@ -867,7 +867,7 @@ struct StoreMapPage: View {
                     )
                 }
             }
-            .padding(14)
+            .padding(IndooroTokens.Spacing.value14px)
         }
         .frame(maxHeight: 320)
         .background(MapFloatingSurface())
@@ -886,14 +886,14 @@ struct StoreMapPage: View {
     /// Nicht blockierender Vorschlag oberhalb des Tour-Panels; die Erledigt-Schaltfläche bleibt frei.
     private func arrivalSuggestionBanner(_ suggestion: ArrivalSuggestion) -> some View {
         let question = "Bist du bei \(suggestion.title)?"
-        return VStack(alignment: .leading, spacing: 8) {
+        return VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value8px) {
             Text(question)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
 
-            HStack(spacing: 8) {
+            HStack(spacing: IndooroTokens.Spacing.value8px) {
                 Button {
                     // Bestaetigt: der Detektor zaehlt, danach der bestehende Erledigt-Pfad.
                     if navigationSession.acceptArrivalSuggestion() != nil {
@@ -906,7 +906,7 @@ struct StoreMapPage: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.white)
-                .background(accent, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(accent, in: RoundedRectangle(cornerRadius: IndooroTokens.Radius.value12px, style: .continuous))
                 .accessibilityIdentifier("arrivalSuggestionYes")
 
                 Button {
@@ -918,11 +918,11 @@ struct StoreMapPage: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(accent)
-                .background(accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(accent.opacity(0.10), in: RoundedRectangle(cornerRadius: IndooroTokens.Radius.value12px, style: .continuous))
                 .accessibilityIdentifier("arrivalSuggestionNo")
             }
         }
-        .padding(12)
+        .padding(IndooroTokens.Spacing.value12px)
         .background(MapFloatingSurface())
         .accessibilityElement(children: .contain)
         .accessibilityLabel(question)
@@ -935,7 +935,7 @@ struct StoreMapPage: View {
     @ViewBuilder
     private var bottomCard: some View {
         if let snapshot = activeShoppingSnapshot {
-            VStack(spacing: 8) {
+            VStack(spacing: IndooroTokens.Spacing.value8px) {
                 if let suggestion = navigationSession.arrivalSuggestion {
                     arrivalSuggestionBanner(suggestion)
                 }
@@ -969,15 +969,15 @@ struct StoreMapPage: View {
                     }
                 )
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 10)
-            .padding(.bottom, 10)
+            .padding(.horizontal, IndooroTokens.Spacing.value16px)
+            .padding(.top, IndooroTokens.Spacing.value10px)
+            .padding(.bottom, IndooroTokens.Spacing.value10px)
             .transition(.move(edge: .bottom).combined(with: .opacity))
         } else if let target = targetProduct {
             targetNavigationCard(target)
-                .padding(.horizontal, 16)
-                .padding(.top, 10)
-                .padding(.bottom, 10)
+                .padding(.horizontal, IndooroTokens.Spacing.value16px)
+                .padding(.top, IndooroTokens.Spacing.value10px)
+                .padding(.bottom, IndooroTokens.Spacing.value10px)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
         } else {
             Color.clear
@@ -989,14 +989,14 @@ struct StoreMapPage: View {
         let isAlreadyInList = shoppingListManager.containsProduct(target)
         let shelfDescriptor = ShelfLocationDescriptor.make(layoutCode: target.layoutCode, shelves: beaconManager.shelves)
 
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 12) {
+        return VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value12px) {
+            HStack(alignment: .top, spacing: IndooroTokens.Spacing.value12px) {
                 Image(systemName: "cart.circle.fill")
                     .font(.system(size: targetIconSize))
                     .foregroundStyle(.white, routeAccent)
                     .shadow(color: routeAccent.opacity(0.22), radius: 8, y: 4)
 
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value4px) {
                     Text(target.name)
                         .font(.headline.weight(.bold))
                         .foregroundStyle(.primary)
@@ -1055,7 +1055,7 @@ struct StoreMapPage: View {
                     .foregroundStyle(Color.a11ySecondaryText)
             }
 
-            HStack(spacing: 10) {
+            HStack(spacing: IndooroTokens.Spacing.value10px) {
                 Button {
                     startRouteToTarget(target)
                 } label: {
@@ -1066,7 +1066,7 @@ struct StoreMapPage: View {
                 .disabled(shelfDescriptor == nil)
                 .buttonStyle(.plain)
                 .foregroundStyle(.white)
-                .background(accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(accent, in: RoundedRectangle(cornerRadius: IndooroTokens.Radius.value14px, style: .continuous))
                 .shadow(color: accent.opacity(0.16), radius: 10, y: 5)
 
                 if isAlreadyInList {
@@ -1077,17 +1077,17 @@ struct StoreMapPage: View {
                     } label: {
                         Label("Einplanen", systemImage: "plus")
                             .font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 14)
+                            .padding(.horizontal, IndooroTokens.Spacing.value14px)
                             .frame(minHeight: 44)
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(accent)
-                    .background(accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(accent.opacity(0.10), in: RoundedRectangle(cornerRadius: IndooroTokens.Radius.value14px, style: .continuous))
                 }
             }
         }
-        .padding(14)
-        .background(MapFloatingSurface(cornerRadius: 22))
+        .padding(IndooroTokens.Spacing.value14px)
+        .background(MapFloatingSurface(cornerRadius: IndooroTokens.Radius.value22px))
     }
 
     private var trackingModeBinding: Binding<TrackingMode> {
@@ -1283,7 +1283,7 @@ private struct StoreMapPin: Identifiable {
 
 private struct StorePinMarker: View {
     let isLoading: Bool
-    @ScaledMetric(relativeTo: .body) private var storeIconSize: CGFloat = 18
+    @ScaledMetric(relativeTo: .body) private var storeIconSize: CGFloat = IndooroTokens.FontSize.value18px
 
     var body: some View {
         ZStack {
@@ -1294,7 +1294,7 @@ private struct StorePinMarker: View {
             if isLoading {
                 ProgressView()
                     .controlSize(.small)
-                    .padding(10)
+                    .padding(IndooroTokens.Spacing.value10px)
                     .background(Color(uiColor: .systemBackground), in: Circle())
             } else {
                 ZStack {
@@ -1320,8 +1320,8 @@ private struct StoreOverviewCard: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .top, spacing: 10) {
+            VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value10px) {
+                HStack(alignment: .top, spacing: IndooroTokens.Spacing.value10px) {
                     ZStack {
                         Circle()
                             .fill(accent.opacity(0.12))
@@ -1337,7 +1337,7 @@ private struct StoreOverviewCard: View {
                         }
                     }
 
-                    VStack(alignment: .leading, spacing: 3) {
+                    VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value3px) {
                         Text(store.name)
                             .font(.subheadline.weight(.bold))
                             .foregroundStyle(.primary)
@@ -1354,7 +1354,7 @@ private struct StoreOverviewCard: View {
                     Spacer(minLength: 0)
                 }
 
-                HStack(spacing: 6) {
+                HStack(spacing: IndooroTokens.Spacing.value6px) {
                     Text(store.storeCode)
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(accent)
@@ -1368,10 +1368,10 @@ private struct StoreOverviewCard: View {
                 }
             }
             .frame(width: 220, alignment: .leading)
-            .padding(14)
-            .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .padding(IndooroTokens.Spacing.value14px)
+            .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: IndooroTokens.Radius.value16px, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: IndooroTokens.Radius.value16px, style: .continuous)
                     .stroke(Color.primary.opacity(0.06), lineWidth: 1)
             )
         }
@@ -1402,7 +1402,7 @@ private struct MapScreenBackground: View {
 }
 
 private struct MapFloatingSurface: View {
-    var cornerRadius: CGFloat = 22
+    var cornerRadius: CGFloat = IndooroTokens.Radius.value22px
 
     var body: some View {
         RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
@@ -1421,7 +1421,7 @@ private struct MapInfoPill: View {
     let tint: Color
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: IndooroTokens.Spacing.value6px) {
             Image(systemName: systemImage)
                 .font(.caption.weight(.semibold))
             Text(title)
@@ -1429,8 +1429,8 @@ private struct MapInfoPill: View {
                 .lineLimit(1)
         }
         .foregroundStyle(tint)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
+        .padding(.horizontal, IndooroTokens.Spacing.value12px)
+        .padding(.vertical, IndooroTokens.Spacing.value9px)
         .background(tint.opacity(0.11), in: Capsule())
     }
 }

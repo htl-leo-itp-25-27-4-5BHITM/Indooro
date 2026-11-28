@@ -53,15 +53,15 @@ struct ShoppingSessionPanel: View {
     @ScaledMetric(relativeTo: .title) private var arrowIconSize: CGFloat = 30
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
+        VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value9px) {
             if let currentStop = snapshot.currentStop {
-                HStack(alignment: .top, spacing: 10) {
+                HStack(alignment: .top, spacing: IndooroTokens.Spacing.value10px) {
                     Image(systemName: "arrow.up.circle.fill")
                         .font(.system(size: arrowIconSize))
                         .foregroundStyle(.white, accent)
                         .accessibilityHidden(true)
 
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value2px) {
                         Text(currentStop.title)
                             .font(.subheadline.weight(.bold))
                             .lineLimit(2)
@@ -92,7 +92,7 @@ struct ShoppingSessionPanel: View {
                 }
 
                 // Route controls on their own row so the stop text keeps the full panel width.
-                HStack(spacing: 14) {
+                HStack(spacing: IndooroTokens.Spacing.value14px) {
                     Button(snapshot.routeMode.title) {
                         onToggleMode()
                     }
@@ -120,7 +120,7 @@ struct ShoppingSessionPanel: View {
                         .minimumScaleFactor(0.8)
                 }
 
-                HStack(spacing: 7) {
+                HStack(spacing: IndooroTokens.Spacing.value7px) {
                     Button {
                         onMarkCurrentStopDone()
                     } label: {
@@ -131,7 +131,7 @@ struct ShoppingSessionPanel: View {
                     .buttonStyle(.plain)
                     .foregroundStyle(.white)
                     .frame(minHeight: 44)
-                    .background(accent, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(accent, in: RoundedRectangle(cornerRadius: IndooroTokens.Radius.value12px, style: .continuous))
 
                     Button("Überspringen") {
                         onSkipCurrentStop()
@@ -140,10 +140,10 @@ struct ShoppingSessionPanel: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.65)
                     .foregroundStyle(accent)
-                    .padding(.horizontal, 8)
+                    .padding(.horizontal, IndooroTokens.Spacing.value8px)
                     .layoutPriority(1)
                     .frame(minHeight: 44)
-                    .background(accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(accent.opacity(0.10), in: RoundedRectangle(cornerRadius: IndooroTokens.Radius.value12px, style: .continuous))
 
                     Button {
                         onOpenList()
@@ -153,11 +153,11 @@ struct ShoppingSessionPanel: View {
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(accent)
-                    .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: IndooroTokens.Radius.value12px, style: .continuous))
                     .accessibilityLabel("Einkaufsliste öffnen")
                 }
             } else {
-                HStack(spacing: 10) {
+                HStack(spacing: IndooroTokens.Spacing.value10px) {
                     Text("Alle Stopps erledigt!")
                         .font(.subheadline)
                         .foregroundStyle(Color.a11ySecondaryText)
@@ -182,7 +182,7 @@ struct ShoppingSessionPanel: View {
                 .foregroundStyle(Color.a11yWarningText)
             }
         }
-        .padding(12)
+        .padding(IndooroTokens.Spacing.value12px)
         .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 20, style: .continuous)
@@ -222,16 +222,16 @@ struct UpsellPromptSheet: View {
         NavigationStack {
             List {
                 Section {
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value6px) {
                         Text("Zu \(prompt.checkedProductName) passt vielleicht noch:")
                             .font(.subheadline)
                             .foregroundStyle(Color.a11ySecondaryText)
                             .accessibilityAddTraits(.isHeader)
 
                         ForEach(prompt.suggestions) { suggestion in
-                            VStack(alignment: .leading, spacing: 8) {
-                                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                    VStack(alignment: .leading, spacing: 3) {
+                            VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value8px) {
+                                HStack(alignment: .firstTextBaseline, spacing: IndooroTokens.Spacing.value10px) {
+                                    VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value3px) {
                                         Text(suggestion.product.name)
                                             .font(.headline)
                                             .lineLimit(2)
@@ -265,7 +265,7 @@ struct UpsellPromptSheet: View {
                                     .lineLimit(3)
                                     .accessibilityHidden(true)
                             }
-                            .padding(.vertical, 5)
+                            .padding(.vertical, IndooroTokens.Spacing.value5px)
                         }
                     }
                 }
@@ -579,7 +579,7 @@ struct ProductsPage: View {
             searchField
 
             if productSearch.isSearching {
-                HStack(spacing: 10) {
+                HStack(spacing: IndooroTokens.Spacing.value10px) {
                     ProgressView()
                     Text("Produkte werden gesucht …")
                         .foregroundStyle(Color.a11ySecondaryText)
@@ -594,7 +594,7 @@ struct ProductsPage: View {
     }
 
     private var searchField: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: IndooroTokens.Spacing.value10px) {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(Color.a11ySecondaryText)
 
@@ -639,22 +639,22 @@ struct ProductsPage: View {
                 .accessibilityLabel("Suche löschen")
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(controlBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .padding(.horizontal, IndooroTokens.Spacing.value12px)
+        .padding(.vertical, IndooroTokens.Spacing.value10px)
+        .background(controlBackground, in: RoundedRectangle(cornerRadius: IndooroTokens.Radius.value14px, style: .continuous))
     }
 
     private var plannedItemsSection: some View {
         Section("Schon geplant") {
             if plannedItems.isEmpty {
-                HStack(spacing: 12) {
+                HStack(spacing: IndooroTokens.Spacing.value12px) {
                     Image(systemName: "basket")
                         .font(.title3)
                         .foregroundStyle(accent)
                         .frame(width: 40, height: 40)
-                        .background(accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .background(accent.opacity(0.10), in: RoundedRectangle(cornerRadius: IndooroTokens.Radius.value14px, style: .continuous))
 
-                    VStack(alignment: .leading, spacing: 3) {
+                    VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value3px) {
                         Text("Noch keine Produkte")
                             .font(.subheadline.weight(.semibold))
 
@@ -663,10 +663,10 @@ struct ProductsPage: View {
                             .foregroundStyle(Color.a11ySecondaryText)
                     }
                 }
-                .padding(.vertical, 4)
+                .padding(.vertical, IndooroTokens.Spacing.value4px)
             } else {
                 HStack {
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value2px) {
                         Text(selectedList?.name ?? "Meine Einkaufsliste")
                             .font(.subheadline.weight(.semibold))
                             .lineLimit(1)
@@ -690,7 +690,7 @@ struct ProductsPage: View {
                     .controlSize(.small)
                     .tint(accent)
                 }
-                .padding(.vertical, 2)
+                .padding(.vertical, IndooroTokens.Spacing.value2px)
 
                 ForEach(plannedItems.prefix(7)) { item in
                     PlannedProductRow(
@@ -718,7 +718,7 @@ struct ProductsPage: View {
                             .foregroundStyle(accent)
                     }
                     .buttonStyle(.plain)
-                    .padding(.vertical, 4)
+                    .padding(.vertical, IndooroTokens.Spacing.value4px)
                 }
             }
         }
@@ -726,7 +726,7 @@ struct ProductsPage: View {
 
     private var categorySection: some View {
         Section("Kategorien") {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 102), spacing: 10)], spacing: 10) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 102), spacing: IndooroTokens.Spacing.value10px)], spacing: IndooroTokens.Spacing.value10px) {
                 ForEach(ShoppingCategoryFilter.quickCategories) { category in
                     Button {
                         selectCategory(category)
@@ -737,7 +737,7 @@ struct ProductsPage: View {
                     .accessibilityAddTraits(selectedCategory == category ? .isSelected : [])
                 }
             }
-            .padding(.vertical, 4)
+            .padding(.vertical, IndooroTokens.Spacing.value4px)
 
             otherCategoryMenu
 
@@ -772,16 +772,16 @@ struct ProductsPage: View {
                 }
             }
         } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: IndooroTokens.Spacing.value12px) {
                 Image(systemName: selectedAdditionalCategory?.symbol ?? "square.grid.2x2")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(accent)
                     .frame(width: 34, height: 34)
-                    .background(accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(accent.opacity(0.10), in: RoundedRectangle(cornerRadius: IndooroTokens.Radius.value12px, style: .continuous))
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
 
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value2px) {
                     Text("Weitere Kategorie")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(Color.a11ySecondaryText)
@@ -799,10 +799,10 @@ struct ProductsPage: View {
                     .font(.caption.weight(.bold))
                     .foregroundStyle(Color.a11ySecondaryText)
             }
-            .padding(12)
-            .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .padding(IndooroTokens.Spacing.value12px)
+            .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: IndooroTokens.Radius.value18px, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                RoundedRectangle(cornerRadius: IndooroTokens.Radius.value18px, style: .continuous)
                     .stroke(Color.primary.opacity(0.06), lineWidth: 1)
             )
         }
@@ -821,12 +821,12 @@ struct ProductsPage: View {
     private func categoryTile(_ category: ShoppingCategoryFilter) -> some View {
         let isSelected = selectedCategory == category
 
-        return VStack(spacing: 8) {
+        return VStack(spacing: IndooroTokens.Spacing.value8px) {
             Image(systemName: isSelected ? "checkmark.circle.fill" : category.symbol)
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(isSelected ? .white : accent)
                 .frame(width: 38, height: 38)
-                .background(isSelected ? accent : accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(isSelected ? accent : accent.opacity(0.10), in: RoundedRectangle(cornerRadius: IndooroTokens.Radius.value14px, style: .continuous))
 
             Text(category.title)
                 .font(.caption.weight(.semibold))
@@ -836,11 +836,11 @@ struct ProductsPage: View {
                 .minimumScaleFactor(0.75)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 6)
+        .padding(.vertical, IndooroTokens.Spacing.value6px)
         .frame(minHeight: 84)
-        .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: IndooroTokens.Radius.value18px, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: IndooroTokens.Radius.value18px, style: .continuous)
                 .stroke(isSelected ? accent.opacity(0.28) : Color.primary.opacity(0.06), lineWidth: 1)
         )
     }
@@ -856,7 +856,7 @@ struct ProductsPage: View {
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(Color.a11ySecondaryText)
                 }
-                .padding(.vertical, 4)
+                .padding(.vertical, IndooroTokens.Spacing.value4px)
             }
 
             if productSearch.errorMessage != nil {
@@ -896,7 +896,7 @@ struct ProductsPage: View {
     private var recommendationsSection: some View {
         Section("Passt gut dazu") {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
+                HStack(spacing: IndooroTokens.Spacing.value10px) {
                     ForEach(recommendations) { suggestion in
                         Button {
                             searchSuggestion(suggestion)
@@ -904,14 +904,14 @@ struct ProductsPage: View {
                             Label(suggestion.title, systemImage: suggestion.systemImage)
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(suggestion.tint)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 10)
+                                .padding(.horizontal, IndooroTokens.Spacing.value12px)
+                                .padding(.vertical, IndooroTokens.Spacing.value10px)
                                 .background(suggestion.tint.opacity(0.10), in: Capsule())
                         }
                         .buttonStyle(.plain)
                     }
                 }
-                .padding(.vertical, 2)
+                .padding(.vertical, IndooroTokens.Spacing.value2px)
             }
         }
     }
@@ -1181,14 +1181,14 @@ private struct PlannedProductRow: View {
     private let accent = Color(red: 0.00, green: 0.43, blue: 0.36)
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: IndooroTokens.Spacing.value12px) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.title3)
                 .foregroundStyle(accent)
                 .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value4px) {
+                HStack(spacing: IndooroTokens.Spacing.value6px) {
                     Text(item.name)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.primary)
@@ -1197,8 +1197,8 @@ private struct PlannedProductRow: View {
                     if item.quantity > 1 {
                         Text("x\(item.quantity)")
                             .font(.caption2.weight(.bold))
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
+                            .padding(.horizontal, IndooroTokens.Spacing.value6px)
+                            .padding(.vertical, IndooroTokens.Spacing.value2px)
                             .background(Color.secondary.opacity(0.12), in: Capsule())
                             .foregroundStyle(Color.a11ySecondaryText)
                     }
@@ -1230,7 +1230,7 @@ private struct PlannedProductRow: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Aus Planung entfernen")
         }
-        .padding(.vertical, 3)
+        .padding(.vertical, IndooroTokens.Spacing.value3px)
     }
 }
 
@@ -1473,9 +1473,9 @@ struct ShoppingListsPage: View {
 
     private func currentListSection(_ list: ShoppingList) -> some View {
         Section {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value14px) {
                 HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value4px) {
                         Text(list.name)
                             .font(.title3.weight(.semibold))
                             .fixedSize(horizontal: false, vertical: true)
@@ -1566,7 +1566,7 @@ struct ShoppingListsPage: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 if sessionManager.activeListID == list.id {
-                    HStack(spacing: 10) {
+                    HStack(spacing: IndooroTokens.Spacing.value10px) {
                         Button("Tour fortsetzen") {
                             onStartSession(list.id)
                         }
@@ -1588,13 +1588,13 @@ struct ShoppingListsPage: View {
                     .disabled(list.openItemCount == 0)
                 }
             }
-            .padding(.vertical, 6)
+            .padding(.vertical, IndooroTokens.Spacing.value6px)
         }
     }
 
     private func nextStopSection(preview: ShoppingRouteSnapshot, currentStop: ShoppingStop) -> some View {
         Section("Nächster Stopp") {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value10px) {
                 Text(currentStop.title)
                     .font(.headline)
 
@@ -1606,7 +1606,7 @@ struct ShoppingListsPage: View {
                     .font(.caption)
                     .foregroundStyle(Color.a11ySecondaryText)
             }
-            .padding(.vertical, 6)
+            .padding(.vertical, IndooroTokens.Spacing.value6px)
         }
     }
 
@@ -1884,8 +1884,8 @@ private struct ShoppingChecklistRow: View {
 
     private var contentLayout: AnyLayout {
         dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: IndooroTokens.Spacing.value12px))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: IndooroTokens.Spacing.value12px))
     }
 
     var body: some View {
@@ -1896,8 +1896,8 @@ private struct ShoppingChecklistRow: View {
                     .foregroundStyle(isCompleted ? AnyShapeStyle(.green) : AnyShapeStyle(.tint))
                     .accessibilityHidden(true)
 
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
+                VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value4px) {
+                    HStack(spacing: IndooroTokens.Spacing.value6px) {
                         Text(item.name)
                             .font(.headline)
                             .lineLimit(nil)
@@ -1908,8 +1908,8 @@ private struct ShoppingChecklistRow: View {
                         if item.quantity > 1 {
                             Text("x\(item.quantity)")
                                 .font(.caption2.weight(.bold))
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
+                                .padding(.horizontal, IndooroTokens.Spacing.value6px)
+                                .padding(.vertical, IndooroTokens.Spacing.value2px)
                                 .background(Color.secondary.opacity(0.12), in: Capsule())
                                 .foregroundStyle(Color.a11ySecondaryText)
                         }

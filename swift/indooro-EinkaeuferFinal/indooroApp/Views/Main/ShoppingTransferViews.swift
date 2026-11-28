@@ -32,14 +32,14 @@ struct ShoppingImportPreviewSheet: View {
                     }
 
                     if let note = package.note, !note.isEmpty {
-                        VStack(alignment: .leading, spacing: 4) {
+                        VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value4px) {
                             Text("Notiz")
                                 .font(.caption)
                                 .foregroundStyle(Color.a11ySecondaryText)
                             Text(note)
                                 .font(.subheadline)
                         }
-                        .padding(.vertical, 2)
+                        .padding(.vertical, IndooroTokens.Spacing.value2px)
                     }
                 }
 
@@ -70,15 +70,15 @@ struct ShoppingImportPreviewSheet: View {
                 Section("Vorschau") {
                     ForEach(sortedItems.indices, id: \.self) { index in
                         let item = sortedItems[index]
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack(spacing: 8) {
+                        VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value6px) {
+                            HStack(spacing: IndooroTokens.Spacing.value8px) {
                                 Text(item.name)
                                     .font(.subheadline.weight(.semibold))
                                 if item.quantity > 1 {
                                     Text("x\(item.quantity)")
                                         .font(.caption2.weight(.bold))
-                                        .padding(.horizontal, 6)
-                                        .padding(.vertical, 2)
+                                        .padding(.horizontal, IndooroTokens.Spacing.value6px)
+                                        .padding(.vertical, IndooroTokens.Spacing.value2px)
                                         .background(Color.secondary.opacity(0.12), in: Capsule())
                                 }
                                 Spacer()
@@ -91,7 +91,7 @@ struct ShoppingImportPreviewSheet: View {
                                 .font(.caption)
                                 .foregroundStyle(Color.a11ySecondaryText)
                         }
-                        .padding(.vertical, 2)
+                        .padding(.vertical, IndooroTokens.Spacing.value2px)
                     }
                 }
             }
@@ -197,25 +197,25 @@ struct ShoppingItemSelectionSheet: View {
 
                 Section("Offene Artikel") {
                     ForEach(openItems) { item in
-                        VStack(alignment: .leading, spacing: 10) {
+                        VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value10px) {
                             Button {
                                 toggle(item)
                             } label: {
-                                HStack(alignment: .top, spacing: 12) {
+                                HStack(alignment: .top, spacing: IndooroTokens.Spacing.value12px) {
                                     Image(systemName: isSelected(item) ? "checkmark.circle.fill" : "circle")
                                         .foregroundStyle(isSelected(item) ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                                         .font(.title3)
 
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        HStack(spacing: 6) {
+                                    VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value4px) {
+                                        HStack(spacing: IndooroTokens.Spacing.value6px) {
                                             Text(item.name)
                                                 .font(.subheadline.weight(.semibold))
                                                 .foregroundStyle(.primary)
                                             if item.quantity > 1 {
                                                 Text("x\(item.quantity)")
                                                     .font(.caption2.weight(.bold))
-                                                    .padding(.horizontal, 5)
-                                                    .padding(.vertical, 2)
+                                                    .padding(.horizontal, IndooroTokens.Spacing.value5px)
+                                                    .padding(.vertical, IndooroTokens.Spacing.value2px)
                                                     .background(Color.secondary.opacity(0.12), in: Capsule())
                                                     .foregroundStyle(Color.a11ySecondaryText)
                                             }
@@ -250,7 +250,7 @@ struct ShoppingItemSelectionSheet: View {
                                 }
                             }
                         }
-                        .padding(.vertical, 2)
+                        .padding(.vertical, IndooroTokens.Spacing.value2px)
                     }
                 }
             }
@@ -264,7 +264,7 @@ struct ShoppingItemSelectionSheet: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                VStack(spacing: 10) {
+                VStack(spacing: IndooroTokens.Spacing.value10px) {
                     Button("Kopie teilen") {
                         share(using: onShareCopy)
                     }
