@@ -281,3 +281,43 @@ shopping scaling findings. Add exclusions only for the exact test/type/element
 label pairs, citing this run and PNGs in comments. Keep the growth/screenshot
 test (renamed `testZDynamicTypeClippingEvidence` to run after screen audits).
 No new nil-element, broad, or map-cap exclusions. Task 2.8 awaits cycle 6.
+
+
+Cycle 6 (follow-up audit 3/3): run `46183844938`, branch `621b434a`,
+failed. Read the complete `AUDIT` lines and exported attachments. No fourth
+cycle is dispatched.
+
+| Test | Result / remaining unexcluded findings |
+| --- | --- |
+| Start | Passed; the exact paragraph false positive is handled. |
+| Shopping list | Passed; the four screenshot-proven scaling false positives are handled. |
+| Onboarding | Mock setup request timed out before launch; no audit conclusion. |
+| Product search | Mock setup request timed out before launch; no audit conclusion. |
+| Settings | 1 × contrast nearly passed, element label `Modus`; the original `Ohne Ortung` clipping did not recur. |
+| Map | 8 × partial Dynamic Type, the unchanged intentional overlay caps. |
+| Maximum-size evidence | Default-size captures and maximum-size onboarding/Start captures passed; the helper then lost the virtualized planning TextField while scrolling and failed its existence assertion. Cycle 5 retains the complete passing evidence for all nine elements. |
+
+Settings element PNG `3DC4F1B4-53A5-4DF4-9541-A5F22D8D9869.png` and screen
+`6F24EF03-A64D-4183-AFE8-3FB4A9BC1ABA.png` show a black `Modus` label **and a
+light-gray selected value** in the same reported element. Replace that native
+navigation-summary value with an inline picker whose choices explicitly use
+primary text and intrinsic wrapping height. Do not exclude this finding.
+Fix the diagnostic helper to scroll **toward the top** when its search field is
+absent from the lazy List accessibility tree; retain every growth, existence and
+screen-fit assertion.
+
+These final corrections are parser-checked and included in PR functional CI,
+but are **not re-audited**, honoring the three-cycle limit. Task **2.8 stays
+unchecked**: no completed run is green except the expected map-cap findings.
+Onboarding/search need a completed audit, the inline settings picker needs audit
+verification, and the evidence helper correction needs another dedicated run.
+The eight map-cap findings remain documented and unsuppressed.
+
+Local verification: navigation/support package 144 tests, zero failures;
+IndooroKit 402 tests, zero failures, two existing skips. Changed Swift files pass
+`swiftc -frontend -parse` and `git diff --check`. The scoped OpenSpec change
+passes strict validation. Global `openspec validate --all --strict` reports
+58 passes and two failures in untouched changes `establish-pilot-field-measurement`
+and `modernize-ios-client-architecture`. A local app simulator build could not
+run because the installed Xcode lacks the iOS simulator platform; PR CI supplies
+the app build and existing functional UI test evidence.
