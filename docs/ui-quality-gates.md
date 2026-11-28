@@ -175,11 +175,19 @@ gh run download RUN_ID -n ios-a11y-audit -D /tmp/ios-a11y-audit
 
 The workflow selects an available iPhone simulator on `macos-latest`, starts
 `scripts/dev/mock_mobile_api.py` with `MOCK_DATASET=ui-test-store` on port 18090,
-and runs `xcodebuild test -project swift/indooro-EinkaeuferFinal/MCindooroApp.xcodeproj
--scheme MCindooroApp -destination 'platform=iOS Simulator,name=AVAILABLE_IPHONE'
--only-testing:MCindooroAppUITests/AccessibilityAuditUITests
--resultBundlePath /tmp/a11y-audit.xcresult -skipPackagePluginValidation
-CODE_SIGNING_ALLOWED=NO` (one shell command). Locally start the same mock first;
+and runs the following command (substitute an installed simulator name):
+
+```sh
+xcodebuild test \
+  -project swift/indooro-EinkaeuferFinal/MCindooroApp.xcodeproj \
+  -scheme MCindooroApp \
+  -destination 'platform=iOS Simulator,name=AVAILABLE_IPHONE' \
+  -only-testing:MCindooroAppUITests/AccessibilityAuditUITests \
+  -resultBundlePath /tmp/a11y-audit.xcresult \
+  -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO
+```
+
+Locally start the same mock first;
 use an installed audit-capable simulator/runtime. `UITestSupport` launches with
 `-uiTesting`, empty lists and a deterministic onboarding state, avoiding live
 services, BLE and location prompts.
