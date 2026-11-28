@@ -32,9 +32,14 @@ struct SettingsSheet: View {
                 }
                 Section {
                     Picker("Modus", selection: $trackingMode) {
-                        Text("Mit Ortung").tag(TrackingMode.beacon)
-                        Text("Ohne Ortung").tag(TrackingMode.debugNoBeacons)
+                        Text("Mit Ortung")
+                            .fixedSize(horizontal: false, vertical: true)
+                            .tag(TrackingMode.beacon)
+                        Text("Ohne Ortung")
+                            .fixedSize(horizontal: false, vertical: true)
+                            .tag(TrackingMode.debugNoBeacons)
                     }
+                    .pickerStyle(.navigationLink)
 
                     if let pos = userPosition {
                         HStack {

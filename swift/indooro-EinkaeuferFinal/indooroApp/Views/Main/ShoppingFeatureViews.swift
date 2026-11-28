@@ -599,6 +599,8 @@ struct ProductsPage: View {
                 .foregroundStyle(Color.a11ySecondaryText)
 
             TextField("Was möchtest du kaufen?", text: $searchText)
+                .font(.body)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(minHeight: 44)
                 .accessibilityLabel("Was möchtest du kaufen?")
                 .accessibilityHint("Sucht Produkte für deine Einkaufsliste")
@@ -1609,6 +1611,11 @@ struct ShoppingListsPage: View {
 
     private var openItemsSection: some View {
         Section {
+            Text("Auf deiner Liste")
+                .font(.headline)
+                .foregroundStyle(Color.a11ySecondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
             if openItems.isEmpty {
                 ContentUnavailableView(
                     "Noch keine Artikel",
@@ -1636,11 +1643,6 @@ struct ShoppingListsPage: View {
                     }
                 }
             }
-        } header: {
-            Text("Auf deiner Liste")
-                .font(.headline)
-                .foregroundStyle(Color.a11ySecondaryText)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -1877,9 +1879,17 @@ private struct ShoppingChecklistRow: View {
     let isCompleted: Bool
     let onToggle: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var contentLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
+    }
+
     var body: some View {
         Button(action: onToggle) {
-            HStack(spacing: 12) {
+            contentLayout {
                 Image(systemName: isCompleted ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
                     .foregroundStyle(isCompleted ? AnyShapeStyle(.green) : AnyShapeStyle(.tint))
@@ -1889,6 +1899,7 @@ private struct ShoppingChecklistRow: View {
                     HStack(spacing: 6) {
                         Text(item.name)
                             .font(.headline)
+                            .lineLimit(nil)
                             .fixedSize(horizontal: false, vertical: true)
                             .foregroundStyle(.primary)
                             .strikethrough(isCompleted)
@@ -1905,6 +1916,7 @@ private struct ShoppingChecklistRow: View {
 
                     Text(locationText ?? (item.layoutCode == nil ? "Keine Regalposition" : ShelfLocationDescriptor.notInTestAreaText))
                         .font(.subheadline)
+                        .lineLimit(nil)
                         .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(Color.a11ySecondaryText)
 
@@ -1916,11 +1928,13 @@ private struct ShoppingChecklistRow: View {
                     }
                 }
 
-                Spacer()
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Spacer()
+                }
 
                 if let price = item.price {
                     Text(PriceText.format(price))
-                        .font(.footnote.weight(.semibold))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Color.a11ySecondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
