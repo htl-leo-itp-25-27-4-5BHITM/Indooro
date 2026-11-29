@@ -206,13 +206,30 @@ struct MapView: View {
                         }
                         .accessibilityHidden(true)
 
-                        // VoiceOver: eine Zusammenfassung statt aller Kartenelemente (Regale, Marker, Achsen).
+                        // Keep decorative map geometry hidden; expose the summary and each tour stop separately.
                         Color.clear
                             .frame(width: mapWidth, height: mapHeight)
                             .allowsHitTesting(false)
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel(accessibilitySummary)
                             .accessibilityIdentifier("mapSummary")
+                            .accessibilityHint("Beschreibt Ziel, Entfernung und Positionsqualität")
+
+                        ForEach(Array(shoppingStops.enumerated()), id: \.element.id) { index, stop in
+                            Color.clear
+                                .frame(width: 44, height: 44)
+                                .position(
+                                    x: CGFloat(stop.mapPoint.x * fittedPixelsPerMeter),
+                                    y: CGFloat(stop.mapPoint.y * fittedPixelsPerMeter)
+                                )
+                                .allowsHitTesting(false)
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel(AccessibilityText.stopMarkerLabel(
+                                    index: index + 1, name: stop.title, isActive: false
+                                ))
+                                .accessibilityValue(stop.id == activeShoppingStopID ? "Aktuell, offen" : "Offen")
+                                .accessibilityHint(Text("Artikel: \(stop.itemNamesPreview)"))
+                        }
                     }
                     .frame(width: mapWidth, height: mapHeight)
                     #if DEBUG
@@ -231,6 +248,9 @@ struct MapView: View {
                 }
                 .padding(mapPadding)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Marktkarte")
+                .accessibilityValue(accessibilitySummary)
                 .accessibilityIdentifier("storeMap")
 
                 Color.clear
