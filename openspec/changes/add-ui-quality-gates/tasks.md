@@ -83,9 +83,9 @@
 
   Evidence (2026-11-29): `build-swift.mjs` generates CGFloat px/rem/font sizes, typed native font designs and trait-dependent light/dark colors with alias inheritance. The committed source remains in MCindooroApp. Ten Node generator tests pass, including deterministic output, font fallback, aliases, stale/missing Swift and failure before writes; shared `build.mjs --check` passes. Existing CSS outputs and token values are byte-identical.
 
-- [ ] 3.6 C2 iOS Swift generation: Migrate corresponding canonical views to generated constants and verify compilation, alias/error handling, deterministic output and stale-Swift failure in CI; trigger iOS build/audit checks for token/generator changes.
+- [x] 3.6 C2 iOS Swift generation: Migrate corresponding canonical views to generated constants and verify compilation, alias/error handling, deterministic output and stale-Swift failure in CI; trigger iOS build/audit checks for token/generator changes.
 
-  Evidence (2026-11-29, verification pending): Remaining exact canonical spacing/radius/font-size and explicit black/white matches now use generated constants; semantic fonts, Dynamic Type scaling and unmatched native colors stay local. Added app tests cover appearance traits, rem and fonts. Existing contract/ios.yaml token filters and drift checks apply; audits intentionally remain nightly/on demand under the accepted spec. Local Xcode cannot build because iOS 26.2 is not installed; leave completion pending the PR swift-tests job.
+  Evidence (2026-11-29, verified by PR #269 `swift-tests` run `46200810399`): Remaining exact canonical spacing/radius/font-size and explicit black/white matches now use generated constants; semantic fonts, Dynamic Type scaling and unmatched native colors stay local. Added app tests cover appearance traits, rem and fonts. Existing contract/ios.yaml token filters and drift checks apply; audits intentionally remain nightly/on demand under the accepted spec. Local Xcode cannot build because iOS 26.2 is not installed; the PR #269 swift-tests job built and tested the app on CI.
 
 - [ ] 3.7 C1–C2 parity verification: Pass A/B gates against pre-migration web baselines and compare iOS before/after captures on the same simulator in light/dark and representative Dynamic Type settings; correct conversion drift without refreshing baselines to hide it.
 
