@@ -376,7 +376,7 @@ file outside the assigned iOS/tasks scope. Search remains single-line, map
 `.xxxLarge` caps and existing exclusions/evidence remain unchanged, and
 `ios.yaml` still skips this audit class in PR CI.
 
-Verification cycles (maximum three for this task):
+Verification cycles (initial limit three; orchestrator extension after cycle 3; user reset after cycle 4 permits runs 5 and 6):
 
 1. Run `46203685364`, commit `e483f0d`, dispatched with
    `gh workflow run ios-a11y-audit.yaml -f ref=codex/ios-audit-coverage`.
@@ -460,3 +460,58 @@ the remaining nil-element findings without adding nil exclusions. Newly reported
 active-tour header labels/buttons join the evidence test but remain unexcluded
 pending direct growth evidence. The three-cycle limit now blocks verification
 of these concrete fixes; request an orchestrator decision before further dispatch.
+
+
+Orchestrator decision after cycle 3 (2026-11-29, via `codex-agent ask`):
+"Approved: up to 2 more audit cycles. Keep fixing real findings first."
+Nil-element empty-search contrast may be excluded only with screenshot proof and
+measured colors, scoped to that test/contrast/nil element. If both additional
+cycles remain red, mark the PR ready with task 2.6 open and document the remainder.
+This explicitly extends the original three-cycle limit to at most five total;
+no additional cycle was dispatched before this decision.
+
+4. Additional audit 1/2, run `46210516621`, commit `cecd9039`, dispatched only
+   after the decision above with the same branch-ref command. Verifies the real
+   control/contrast fixes and captures the new active-tour header elements.
+   Failed. Sharing sheet and all 90 direct-size captures passed; the cancellation
+   control now grows 44→63 pt. Active-tour audit execution timed out (-56).
+   Empty search reported five contrast labels beneath the floating bar plus the
+   single-line field clip; product search reported one further occluded title.
+   Recipes reported three nearly-passing ingredient-count labels. The prior
+   nil-element empty-search contrast findings are gone after the stronger chip
+   palette; no nil-element exclusion is added.
+
+   Direct active-header evidence: PNGs `50B9CA79`, `AFB6F5AF`, `14806BD1`,
+   `4E712CD2`, `AADB2A55` show every glyph; list name, count and description grow
+   24→196, 18→117, 38→291 pt, and both action buttons grow 34→201 pt. These exact
+   test/type/label pairs gain an exclusion backed by the retained growth checks.
+   The execution timeout is not excluded: retry exactly error domain
+   `com.apple.xcode.xctest.accessibilityAudit`, code -56, at most once while the
+   app remains foregrounded, retaining the timeout screenshot/log. A second
+   timeout and every other error still throw; already recorded findings remain
+   failures. No audit types or assertions are removed.
+
+   Contrast triage: scene `B940A5D9`, crops `C878140C`, `03DFFD67`, `805BDEC7`
+   identify `Kategorien`/`Milch`/`Brot`/`Bananen`/`Kaffee` inside the tab bar's blur.
+   AppKit bitmap sampling converted to sRGB finds #75757B on #EAEFF5 (3.96:1)
+   and #7C7C81 on #F6F0EB (3.67:1) after system blur; unobscured secondary text
+   in `D997643C-0F8F-4887-9D31-74FBE1C072C0.png` is #595960 on white (6.95:1).
+   Exclude only those exact contrast labels intersecting the observed bar/blur
+   region. Product scene `4D9B1997` and crop `98B71303` contain the tab bar,
+   not the reported `Milch & Käse Frühstücksbox 300g` title: its AX frame is below
+   the clipped viewport. Add only that exact contrast label intersecting the bar.
+   Recipe crop `11AF68F6` measures #006959 on white (6.64:1), yet the audit reports
+   nearly-passing contrast; strengthen all metadata to the existing secondary
+   palette rather than adding an unrestricted contrast exclusion. The longer
+   `Milsch` field gets its own direct growth/crop capture before considering a
+   new clipping exclusion; the existing single-line field remains intact.
+
+User limit reset after run `46210516621` (2026-11-29): two more audit cycles are
+explicitly authorized, runs 5 and 6. Exclusions still require screenshot/measured
+color proof and exact test/type/element matching. If both remain red, mark PR #271
+ready with task 2.6 open and record the remaining findings. This supersedes the
+previous remaining-cycle count; at most six task-specific workflows total.
+
+Local UI-test type checking also passes with the installed iOS Simulator 26.2 SDK,
+Swift 5, XCTest framework and Swift overlay search paths. Simulator execution
+still requires the unavailable runtime; no local execution pass is claimed.
