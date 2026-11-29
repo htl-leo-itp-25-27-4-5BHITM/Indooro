@@ -193,6 +193,17 @@ final class AccessibilityAuditUITests: XCTestCase {
             XCTAssertTrue(app.staticTexts["Route ab Eingang"].waitForExistence(timeout: UITestSupport.timeout))
             UITestSupport.openTab("Einkaufen", in: app)
             revealForEvidence(app.staticTexts["Meine Einkaufsliste"].firstMatch, in: app, towardTop: true)
+            for label in ["Meine Einkaufsliste", "1 offen, 0 erledigt",
+                          "Die Tour ist aktiv. Hake ab, was du erledigt hast, oder setze die Route fort."] {
+                captureDynamicTypeEvidence(app.staticTexts[label].firstMatch, in: app, category: category,
+                                           baselineHeights: &baselineHeights, compareGrowth: isMaximumSize,
+                                           evidenceKey: "Active tour header - \(label)")
+            }
+            for label in ["Tour fortsetzen", "Beenden"] {
+                captureDynamicTypeEvidence(app.buttons[label], in: app, category: category,
+                                           baselineHeights: &baselineHeights, compareGrowth: isMaximumSize,
+                                           evidenceKey: "Active tour header - \(label)")
+            }
             captureDynamicTypeEvidence(app.staticTexts["Nächster Stopp"].firstMatch, in: app, category: category,
                                        baselineHeights: &baselineHeights, compareGrowth: isMaximumSize,
                                        evidenceKey: "Active tour - Nächster Stopp")
@@ -391,14 +402,6 @@ final class AccessibilityAuditUITests: XCTestCase {
                     // Run 46205006057: maximum-size PNG B6A44556 shows all words, including
                     // the final umlaut; height grows 38→175 pt. The summary now also gets
                     // full width. The exact growth/crops remain in the evidence test.
-                    return true
-                }
-                if issue.auditType == .dynamicType, element.elementType == .button,
-                   element.label == "Abbrechen" {
-                    // Run 46205006057 maximum-size screen PNG F5050086 shows the complete
-                    // native cancellation pill. The app supplies an ordinary Button with
-                    // no font/size cap; iOS owns its toolbar metrics. The evidence test now
-                    // retains an explicit crop/growth check as well as this screen context.
                     return true
                 }
             }
