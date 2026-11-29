@@ -203,7 +203,12 @@ final class AccessibilityAuditUITests: XCTestCase {
         XCTAssertEqual(alert.textFields["Name"].value as? String, "Meine Einkaufsliste")
         XCTAssertTrue(alert.buttons["Speichern"].exists)
         XCTAssertTrue(alert.buttons["Abbrechen"].exists)
+        let screen = XCTAttachment(screenshot: app.screenshot())
+        screen.name = "List rename alert before audit"
+        screen.lifetime = .keepAlways
+        add(screen)
         try audit(app)
+        XCTAssertEqual(app.state, .runningForeground, "The app must survive the native alert audit")
         alert.buttons["Abbrechen"].tap()
         XCTAssertTrue(alert.waitForNonExistence(timeout: UITestSupport.timeout))
     }
@@ -299,6 +304,8 @@ final class AccessibilityAuditUITests: XCTestCase {
             app.terminate()
             captureNewStateEvidence(category: category, baselineHeights: &baselineHeights,
                                     compareGrowth: isMaximumSize)
+            captureDarkStateEvidence(category: category, baselineHeights: &baselineHeights,
+                                     compareGrowth: isMaximumSize)
         }
     }
 
@@ -344,19 +351,93 @@ final class AccessibilityAuditUITests: XCTestCase {
         }
         empty.terminate()
 
-        let recipes = UITestSupport.launchApp(contentSize: category, fullProfile: true)
+        captureRecipeEvidence(category: category, baselineHeights: &baselineHeights,
+                              compareGrowth: compareGrowth)
+    }
+
+    private func captureRecipeEvidence(category: String, baselineHeights: inout [String: CGFloat],
+                                       compareGrowth: Bool, darkAppearance: Bool = false) {
+        let recipes = UITestSupport.launchApp(contentSize: category, fullProfile: true, darkAppearance: darkAppearance)
         UITestSupport.openTab("Rezepte", in: recipes)
         XCTAssertTrue(recipes.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Apfel-Hafer-Crumble"))
             .firstMatch.waitForExistence(timeout: UITestSupport.timeout))
         captureDynamicTypeEvidence(recipes.searchFields["Rezepte suchen"], in: recipes, category: category,
-                                   baselineHeights: &baselineHeights, compareGrowth: compareGrowth, towardTop: true)
+                                   baselineHeights: &baselineHeights, compareGrowth: compareGrowth, towardTop: true,
+                                   evidenceKey: darkAppearance ? "Dark recipes - Rezepte suchen" : nil)
         for label in ["4", "37 Min.", "3", "25 Min.", "Apfelmus-Hafer-Dessert", "2", "6 Min.",
                       "Dessert aus Apfelmus, Haferflocken und Joghurt.",
                       "Bananen-Joghurt-Smoothie", "Smoothie aus Banane, Joghurt und Milch."] {
             captureDynamicTypeEvidence(recipes.staticTexts[label].firstMatch, in: recipes, category: category,
-                                       baselineHeights: &baselineHeights, compareGrowth: compareGrowth)
+                                       baselineHeights: &baselineHeights, compareGrowth: compareGrowth,
+                                       evidenceKey: darkAppearance ? "Dark recipes - \(label)" : nil)
         }
         recipes.terminate()
+    }
+
+    /// Direct dark captures complement the predictive audit without inheriting light exclusions.
+    private func captureDarkStateEvidence(category: String, baselineHeights: inout [String: CGFloat],
+                                          compareGrowth: Bool) {
+        let app = UITestSupport.launchApp(contentSize: category, darkAppearance: true)
+        let route = "Route, Produktziel und Standort auf einen Blick."
+        captureDynamicTypeEvidence(app.staticTexts[route], in: app, category: category,
+                                   baselineHeights: &baselineHeights, compareGrowth: compareGrowth,
+                                   evidenceKey: "Dark Start - \(route)")
+        UITestSupport.openTab("Planung", in: app)
+        let search = app.textFields[UITestSupport.searchPlaceholder]
+        XCTAssertTrue(search.waitForExistence(timeout: UITestSupport.timeout))
+        UITestSupport.replaceText(in: search, with: "Milch")
+        let add = app.buttons["Einplanen"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: UITestSupport.timeout))
+        UITestSupport.dismissKeyboardIfShown(in: app)
+        captureDynamicTypeEvidence(search, in: app, category: category,
+                                   baselineHeights: &baselineHeights, compareGrowth: compareGrowth,
+                                   towardTop: true, evidenceKey: "Dark planning - Milch")
+        revealForEvidence(add, in: app)
+        add.tap()
+        XCTAssertTrue(app.buttons["Noch eins"].firstMatch.waitForExistence(timeout: UITestSupport.timeout))
+        UITestSupport.openTab("Einkaufen", in: app)
+        for label in Self.shoppingHeaderLabels + ["Auf deiner Liste", "Bio-Vollmilch 1L",
+                                                   "Gang 2 – Molkereiprodukte", "€\u{00a0}1,79"] {
+            captureDynamicTypeEvidence(app.staticTexts[label].firstMatch, in: app, category: category,
+                                       baselineHeights: &baselineHeights, compareGrowth: compareGrowth,
+                                       towardTop: true, evidenceKey: "Dark shopping - \(label)")
+        }
+        captureDynamicTypeEvidence(app.buttons["Tour starten"], in: app, category: category,
+                                   baselineHeights: &baselineHeights, compareGrowth: compareGrowth,
+                                   towardTop: true, evidenceKey: "Dark shopping - Tour starten")
+        UITestSupport.openStoreLayout(in: app)
+        for label in ["A1", "A12", "Gang 1", "Gang 2", "Gang 3", "Eingang"] {
+            let element = app.staticTexts[label].firstMatch
+            let key = "Dark map annotation - \(label)"
+            let baseline = baselineHeights[key]
+            captureDynamicTypeEvidence(element, in: app, category: category,
+                                       baselineHeights: &baselineHeights, compareGrowth: false,
+                                       evidenceKey: key, fixedControl: true)
+            if compareGrowth, let baseline {
+                // Map-scale annotations intentionally stay fixed; readable names remain in mapSummary.
+                XCTAssertEqual(element.frame.height, baseline, accuracy: 1)
+            }
+        }
+        for label in ["UI-Testmarkt", "Aktive Filiale • 01.10.2026, 08:00", "Ich bin hier",
+                      "QR-Code scannen", "Position ungenau"] {
+            captureDynamicTypeEvidence(app.staticTexts[label].firstMatch, in: app, category: category,
+                                       baselineHeights: &baselineHeights, compareGrowth: false,
+                                       evidenceKey: "Dark capped map overlay - \(label)", fixedControl: true)
+        }
+        let field = app.textFields.matching(NSPredicate(format: "placeholderValue == %@", "Produkt suchen")).firstMatch
+        captureDynamicTypeEvidence(field, in: app, category: category, baselineHeights: &baselineHeights,
+                                   compareGrowth: false, evidenceKey: "Dark capped map - Produkt suchen",
+                                   fixedControl: true)
+        let settings = app.buttons["Einstellungen"]
+        XCTAssertTrue(settings.waitForExistence(timeout: UITestSupport.timeout))
+        settings.tap()
+        XCTAssertTrue(app.navigationBars["Einstellungen"].waitForExistence(timeout: UITestSupport.timeout))
+        captureDynamicTypeEvidence(app.buttons["Fertig"], in: app, category: category,
+                                   baselineHeights: &baselineHeights, compareGrowth: false,
+                                   evidenceKey: "Dark settings - Fertig", fixedControl: true)
+        app.terminate()
+        captureRecipeEvidence(category: category, baselineHeights: &baselineHeights,
+                              compareGrowth: compareGrowth, darkAppearance: true)
     }
 
     private func revealForEvidence(_ element: XCUIElement, in app: XCUIApplication, towardTop: Bool = false) {
