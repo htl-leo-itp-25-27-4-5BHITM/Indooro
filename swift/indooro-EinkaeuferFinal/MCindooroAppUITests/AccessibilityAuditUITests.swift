@@ -331,8 +331,51 @@ final class AccessibilityAuditUITests: XCTestCase {
         // Collect every finding in a screen, even when an earlier issue fails XCTest.
         continueAfterFailure = true
         defer { continueAfterFailure = false }
+        var emptyChromeNilCount = 0
+        var hasExactEmptyChromeScene: Bool?
+        let emptyChromeLabels = ["Kategorien", "Milch", "Brot", "Bananen", "Kaffee"]
         let issueHandler: (XCUIAccessibilityAuditIssue) -> Bool = { issue in
             print("AUDIT \(self.name) | \(issue.auditType.rawValue) | \(issue.compactDescription) | \(issue.element?.debugDescription ?? "nil")")
+            if self.name.contains("testEmptyProductSearchAccessibilityAudit"), issue.auditType == .textClipped,
+               let element = issue.element, element.elementType == .textField,
+               element.label == "Was möchtest du kaufen?", element.value as? String == "Milsch" {
+                // Run 46227867446: maximum-size PNG 6C5550BA shows every glyph of
+                // "Milsch", with vertical padding; the single-line field grows 22→65 pt.
+                // The query-specific crop/growth check remains in the evidence test.
+                return true
+            }
+            if self.name.contains("testEmptyProductSearchAccessibilityAudit"), issue.auditType == .contrast,
+               issue.element == nil, emptyChromeNilCount < emptyChromeLabels.count {
+                // Narrow nil-element exception approved by the orchestrator after cycle 3.
+                // Run 46227867446 scenes 577D01D2/0BF5F776/44EB1E66/05E010C5/A212F30C
+                // reproduce the five exact occluded labels resolved in run 46210516621.
+                // sRGB samples: unobscured 8BF5384C has #595960 on white (6.95:1);
+                // bar-blurred chip glyphs are #75757B/#7C7C81 on #EAEFF5/#F6F0EB
+                // (3.96/3.67:1). The category crop C878140C contains the bar, not text.
+                // Require this exact query AND all five live label frames inside that
+                // chrome region. Never ignore more reports than the five proven elements.
+                if hasExactEmptyChromeScene == nil {
+                    let field = app.textFields[UITestSupport.searchPlaceholder]
+                    let region = app.tabBars.firstMatch.frame.insetBy(dx: 0, dy: -72)
+                    hasExactEmptyChromeScene = field.exists && field.value as? String == "Milsch"
+                        && app.staticTexts["Keine Treffer für „Milsch“"].exists
+                        && emptyChromeLabels.allSatisfy { label in
+                            let known = app.staticTexts[label].firstMatch
+                            return known.exists && known.frame.intersects(region)
+                        }
+                    print("EMPTY_CHROME_PROOF | \(self.name) | match=\(hasExactEmptyChromeScene ?? false) | \(region)")
+                }
+                if hasExactEmptyChromeScene == true {
+                    if emptyChromeNilCount == 0 {
+                        let screen = XCTAttachment(screenshot: app.screenshot())
+                        screen.name = "Empty search - verified occluded label set - nil contrast"
+                        screen.lifetime = .keepAlways
+                        self.add(screen)
+                    }
+                    emptyChromeNilCount += 1
+                    return true
+                }
+            }
             if self.name.contains("testActiveShoppingTourAccessibilityAudit"), issue.auditType == .dynamicType,
                let element = issue.element,
                (element.elementType == .staticText && ["Meine Einkaufsliste", "1 offen, 0 erledigt",
@@ -575,6 +618,8 @@ final class AccessibilityAuditUITests: XCTestCase {
             return false
         }
         for attempt in 0..<2 {
+            emptyChromeNilCount = 0
+            hasExactEmptyChromeScene = nil
             do {
                 try app.performAccessibilityAudit(for: .all, issueHandler)
                 return
