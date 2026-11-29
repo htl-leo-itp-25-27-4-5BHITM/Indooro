@@ -394,7 +394,34 @@ Verification cycles (maximum three for this task):
 
 2. Run `46205006057`, commit `2a14ab6`, same workflow command and simulator.
    Rendering fixes and the sharing selection sheet are included, with expanded
-   default/AccessibilityXXXL screenshots and growth assertions. Result pending.
+   default/AccessibilityXXXL screenshots and growth assertions. Failed; all six
+   existing audits and the expanded evidence test passed (76 element captures,
+   each with a retained screen and element PNG). The empty-search assertion failed
+   because the simulator entered `Mils` instead of `Milsch`; the exported hierarchy
+   `CDA822A5-E095-42FD-9AC5-49B1F2114135.txt` records the exact field value. The
+   shared text-entry helper now verifies the requested value and retries up to
+   three times rather than accepting a different query.
+
+   Real sheet findings are fixed: put 44×44 frames inside the `Alle`/`Keine`
+   button labels, give the summary full width, darken `Offene Artikel` and the
+   bordered action with the existing palette. Preserve all existing exclusions
+   byte-for-byte. New exclusions match only observed test/type/exact-label pairs:
+
+   | Test / issue | Direct cycle 2 evidence / reason |
+   | --- | --- |
+   | Empty search / `dynamicType`: four exact reported labels; `textClipped`: exact no-results title | Maximum-size PNGs `CD92F749`, `D385A51B`, `AA8E09C7`, `572038BE` show complete text, growing 20→125, 18→175, 18→117 and 14→153 pt. The predictive findings were reported in cycle 1; cycle 2 direct evidence verifies the remediated layout. |
+   | Active tour / `dynamicType`: next-stop header, shelf, product, remaining count, checklist header, row and price | Full maximum-size PNGs `5375F98F`, `6E099F13`, `DDAAB680`, `4FDEB2AE`, `5A38DDBC`, `2EC5BAC9`, `4DD98C69`, `2A18D8BA`; heights grow 40→145, 20→187, 18→59, 14→153, 52→155, 20→125, 18→175, 18→59 pt. |
+   | Recipes / `dynamicType`: exact metadata values and observed titles/summaries | Metadata PNGs `A45A1401`, `611B02C7`, `1B77E61D`, `672A12FE`, `A9654257`, `06D9CCD0` show complete 14→51 pt text. `7D36D3D0` shows the full Apfelmus title; `8737DA05`, `19845ABB`, `50518165` show complete titles/summaries growing 42→187 and 30→204/153 pt. |
+   | Recipes / `textClipped`: `Rezepte suchen`, the observed Smoothie title and Dessert summary | Native search PNG `8ED89308-BF0B-479D-AD3A-E0E2B131E0F8.png` shows every placeholder glyph and vertical padding (44→124 pt). The title/summary PNGs above retain all glyphs after removing two-line limits. |
+   | Recipes / `contrast`: only the six exact reported labels at the floating tab bar | Scene `F3143700-C746-4C27-97B8-F9621189514D.png` shows Liquid Glass covering these labels; unobscured black/#47474D/#005747 glyphs on white exceed 8:1. Match only the bar/blur region (bar frame expanded vertically by 72 pt), so identical text elsewhere still fails. |
+   | Share sheet / `textClipped`: exact selection summary | PNG `B6A44556-1562-49BA-870C-91D0FE3CB897.png` shows every word at maximum size (38→175 pt); the summary now also has full width. |
+   | Share sheet / `dynamicType`: native `Abbrechen` toolbar button | Maximum-size scene `F5050086-13CE-4F90-BAD1-3EF0E9FD7B58.png` shows the complete native cancellation pill; the app supplies an ordinary uncapped Button. Add an explicit native-control crop/growth check alongside the existing screen evidence. |
+
+   Full PNG filenames are in the exported `manifest.json` (prefixes above are
+   unique within this run). No new nil-element, blanket, or map-cap exclusions.
+   The discovery list also clips drawing to its viewport so content does not
+   render below floating system chrome. The evidence test additionally captures
+   the Apfelmus title explicitly on the final run; cycle 2 already shows its complete maximum-size text in context.
 
 Local checks: Swift frontend parser validation of the changed Swift files,
 `git diff --check`, `openspec validate add-ui-quality-gates --strict`, and an
