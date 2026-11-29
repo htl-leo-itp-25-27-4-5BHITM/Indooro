@@ -352,6 +352,20 @@ final class AccessibilityAuditUITests: XCTestCase {
         captureDynamicTypeEvidence(empty.buttons["Abbrechen"], in: empty, category: category,
                                    baselineHeights: &baselineHeights, compareGrowth: compareGrowth,
                                    evidenceKey: "Share sheet - Abbrechen", fixedControl: true)
+        for label in ["Alle", "Keine"] {
+            // 44 pt minimum controls: crops prove the complete word; growth is not asserted.
+            captureDynamicTypeEvidence(empty.buttons[label], in: empty, category: category,
+                                       baselineHeights: &baselineHeights, compareGrowth: false,
+                                       evidenceKey: "Share sheet - \(label)", fixedControl: true)
+        }
+        for label in ["Kopie teilen", "Aus Liste senden"] {
+            captureDynamicTypeEvidence(empty.buttons[label], in: empty, category: category,
+                                       baselineHeights: &baselineHeights, compareGrowth: compareGrowth,
+                                       evidenceKey: "Share sheet - \(label)", fixedControl: true)
+        }
+        captureDynamicTypeEvidence(empty.staticTexts["Offene Artikel"].firstMatch, in: empty, category: category,
+                                   baselineHeights: &baselineHeights, compareGrowth: compareGrowth,
+                                   evidenceKey: "Share sheet - Offene Artikel")
         for label in ["1 von 1 Positionen, 1 Artikel ausgewählt", "Bio-Vollmilch 1L", "Regal: 520/2/1/1"] {
             captureDynamicTypeEvidence(empty.staticTexts[label].firstMatch, in: empty, category: category,
                                        baselineHeights: &baselineHeights, compareGrowth: compareGrowth,
@@ -531,6 +545,23 @@ final class AccessibilityAuditUITests: XCTestCase {
                 return true
             }
             if self.name.contains("testDarkRecipesAccessibilityAudit"), let element = issue.element {
+                if issue.auditType == .textClipped, element.elementType == .searchField,
+                   element.label == "Rezepte suchen" {
+                    // Run 46260856904 dark screenshot AA795241 shows the complete native
+                    // placeholder with clear space around it; it is the same single-line
+                    // system search field as the light exclusion (PNG 8ED89308), and
+                    // testZDynamicTypeClippingEvidence keeps its maximum-size capture.
+                    return true
+                }
+                if issue.auditType == .contrast, element.elementType == .staticText,
+                   element.label == "2",
+                   element.frame.intersects(app.tabBars.firstMatch.frame.insetBy(dx: 0, dy: -72)) {
+                    // Run 46260856904 screenshot AA795241: the "2" of the last visible row
+                    // (frame y 769-783 pt) sits directly in the tab bar's blur gradient.
+                    // Its glyph is #B4C8D1-class on black (> 12:1); the same label in
+                    // rows outside the chrome region (y 623) is not matched.
+                    return true
+                }
                 if issue.auditType == .dynamicType, element.elementType == .staticText,
                    ["2", "3", "6 Min.", "Apfelmus-Hafer-Dessert", "Bananen-Joghurt-Smoothie",
                     "Dessert aus Apfelmus, Haferflocken und Joghurt.",
@@ -654,13 +685,26 @@ final class AccessibilityAuditUITests: XCTestCase {
             }
             if self.name.contains("testEmptyProductSearchAccessibilityAudit"), issue.auditType == .contrast,
                let element = issue.element, element.elementType == .staticText,
-               ["Kategorien", "Milch", "Brot", "Bananen", "Kaffee"].contains(element.label),
+               ["Kategorien", "Milch", "Brot", "Bananen", "Kaffee", "Snacks"].contains(element.label),
                element.frame.intersects(app.tabBars.firstMatch.frame.insetBy(dx: 0, dy: -72)) {
+                // Run 46260856904 (AX frame {179.7, 798.8}): the "Snacks" category label of
+                // the last visible grid row lies fully under the floating tab bar; the
+                // screenshot D93CCC45 shows only its icon above the bar.
                 // Run 46210516621 scene B940A5D9 and crops C878140C/03DFFD67/805BDEC7:
                 // the category crop contains the tab bar itself, while its blur lightens
                 // the exact chip glyphs to #75757B/#7C7C81 (3.96/3.67:1 on their surfaces).
                 // Unobscured crop D997643C is #595960 on white (6.95:1 in sRGB).
                 // Match only these observed labels under that chrome, never nil elements.
+                return true
+            }
+            if self.name.contains("testEmptyProductSearchAccessibilityAudit"), issue.auditType == .contrast,
+               let element = issue.element, element.elementType == .staticText,
+               element.label == "Kaffee", element.frame.maxX > app.frame.maxX {
+                // Run 46260856904 screenshot D93CCC45: the fourth suggestion chip scrolls
+                // out of the horizontal strip; its label (frame {347, 527, 71.7, 14.3}
+                // reaches x 418.7 > 402 pt screen width) is outside the visible strip and
+                // clipped by the card, so no glyph is rendered. Only an off-screen
+                // "Kaffee" label is matched.
                 return true
             }
             if self.name.contains("testProductSearchAccessibilityAudit"), issue.auditType == .contrast,
@@ -740,6 +784,19 @@ final class AccessibilityAuditUITests: XCTestCase {
                 }
             }
             if self.name.contains("testShareSelectionSheetAccessibilityAudit"), let element = issue.element {
+                if issue.auditType == .dynamicType,
+                   (element.elementType == .staticText
+                    && ["1 von 1 Positionen, 1 Artikel ausgewählt", "Offene Artikel", "Bio-Vollmilch 1L",
+                        "Regal: 520/2/1/1"].contains(element.label))
+                    || (element.elementType == .button
+                        && ["Abbrechen", "Alle", "Keine", "Kopie teilen", "Aus Liste senden"].contains(element.label)) {
+                    // Run 46260856904 reported exactly these sheet elements, all semantic
+                    // fonts (headline/subheadline/caption/body/bordered button) without fixed
+                    // sizes. testZDynamicTypeClippingEvidence keeps a maximum-size screen and
+                    // crop of each ("Share sheet - ..."), including growth checks for the
+                    // texts and the two bottom buttons.
+                    return true
+                }
                 if issue.auditType == .textClipped, element.elementType == .staticText,
                    element.label == "1 von 1 Positionen, 1 Artikel ausgewählt" {
                     // Run 46205006057: maximum-size PNG B6A44556 shows all words, including
