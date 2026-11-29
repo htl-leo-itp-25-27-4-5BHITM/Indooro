@@ -33,7 +33,7 @@ enum UITestSupport {
     /// Startet die App mit dem Test-Launch-Zustand. `apiBase` ueberschreibt die API-Basis.
     /// `studyMode` schaltet im DEBUG-Build die Testleitung (INDOORO_STUDY_MODE=1) ein.
     /// `contentSize` setzt die Dynamic-Type-Stufe nur für diesen Start, z. B. „UICTContentSizeCategoryAccessibilityXXL“.
-    static func launchApp(apiBase: String = mockAPIBase, studyMode: Bool = false, contentSize: String? = nil, introductionCompleted: Bool = true) -> XCUIApplication {
+    static func launchApp(apiBase: String = mockAPIBase, studyMode: Bool = false, contentSize: String? = nil, introductionCompleted: Bool = true, fullProfile: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-uiTesting",
@@ -45,6 +45,9 @@ enum UITestSupport {
         ]
         if let contentSize {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", contentSize]
+        }
+        if fullProfile {
+            app.launchArguments += ["-IndooroFeatureProfileOverride", "full"]
         }
         app.launchEnvironment["INDOORO_API_BASE_URL"] = apiBase
         if studyMode {
@@ -170,14 +173,21 @@ enum UITestSupport {
 
     /// Ersetzt den Inhalt eines Textfelds (leert zuerst per Loeschtaste).
     static func replaceText(in field: XCUIElement, with text: String) {
-        field.tap()
-        let current = (field.value as? String) ?? ""
-        if !current.isEmpty, current != searchPlaceholder {
-            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count))
+        // Runs 46192534312 and 46205006057 dropped trailing simulator keystrokes.
+        // Verify the value and retry entry; never accept a different query as the ready state.
+        for _ in 0..<3 {
+            field.tap()
+            let current = (field.value as? String) ?? ""
+            if !current.isEmpty, current != field.placeholderValue {
+                field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count))
+            }
+            if !text.isEmpty {
+                field.typeText(text)
+            }
+            let value = (field.value as? String) ?? ""
+            if value == text || (text.isEmpty && value == field.placeholderValue) { return }
         }
-        if !text.isEmpty {
-            field.typeText(text)
-        }
+        XCTAssertEqual(field.value as? String, text, "Text entry must match the requested fixture query")
     }
 
     /// Sucht in der Planung nach `query` und plant das erste Ergebnis ein.

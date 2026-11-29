@@ -50,7 +50,7 @@
 
   Completion evidence (2026-11-29, PR #268): `test:e2e` now selects showcase `a11y`; CI stores admin/showcase browser reports separately from visual output and uploads them on success as well as failure. Minimal scope exceptions are `pilot-showcase/package.json` and `.github/workflows/ci.yaml`; existing path filters already include both. After marking PR #268 ready, temporary commit `22083328` ran in [46200441570](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/actions/runs/46200441570): admin job `141151302778` fails only on serious `autocomplete-valid` at `#severity-serious` (378 other tests pass). The moderate-only test passes and its attached JSON contains exactly moderate `html-xml-lang-mismatch` on `html`. Downloaded `admin-ui-playwright` and inspected both full JSON attachments in `playwright-browser-report/index.html`. Controls removed with `git revert --no-commit 22083328` and commit `1452d26c`; clean local suites pass (96 admin, 86 showcase). The unfinished showcase job in the proof run was cancelled by the clean push, so it provides no clean showcase evidence. Final clean CI/strict visual results are tracked on [PR #268](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/268); no negative-control failure was retried as a flake. No baseline refresh was needed.
 
-- [ ] 2.6 B4 iOS audit: Extend `MCindooroAppUITests` with `performAccessibilityAudit` for Start, Planung, Rezepte, Einkaufen, Karte and representative search/tour/dialog states using `-uiTesting` fixtures without live network, BLE or permission prompts.
+- [x] 2.6 B4 iOS audit: Extend `MCindooroAppUITests` with `performAccessibilityAudit` for Start, Planung, Rezepte, Einkaufen, Karte and representative search/tour/dialog states using `-uiTesting` fixtures without live network, BLE or permission prompts.
 
   Evidence (2026-11-28): Merged PR #247: `MCindooroAppUITests/AccessibilityAuditUITests.swift` and `UITestSupport.swift` audit Start, store map, product search (Planung), shopping list (Einkaufen), settings and onboarding using -uiTesting and a local mock. Rezepte and an active tour are not audited. The updated iOS spec names the implemented six states, but this task still explicitly requires recipes/tour coverage.
 
@@ -361,3 +361,200 @@ the value "Milc". The exclusion now matches the field label only.
 Cycle 7: run `46195164377`, branch `fix/ios-audit-map-caps` (PR #267), passed:
 every audit test and `testZDynamicTypeClippingEvidence` are green. Task 2.8 is
 complete; the nightly audit now reports only new findings.
+
+
+## Task 2.6 coverage completion — 2026-11-29 (PR #271)
+
+The audit inventory adds populated Rezepte (full feature profile), empty Planung
+search (`Milsch`), an active shopping tour after `Tour starten` (route creation
+confirmed with `Route ab Eingang`, then the active list/next-stop controls), and
+the `Artikel teilen` selection sheet. Every state uses the existing `audit(_:)` helper
+and `UITestSupport` with `-uiTesting`, the local `ui-test-store` API mock and no
+BLE or permission prompts. The recipe mock serves the existing `recipes.json`
+fixture with remote image URLs removed; this minimal shared-mock edit is the only
+file outside the assigned iOS/tasks scope. Search remains single-line, map
+`.xxxLarge` caps and existing exclusions/evidence remain unchanged, and
+`ios.yaml` still skips this audit class in PR CI.
+
+Verification cycles (initial limit three; orchestrator extension after cycle 3; user reset after cycle 4 permits runs 5 and 6):
+
+1. Run `46203685364`, commit `e483f0d`, dispatched with
+   `gh workflow run ios-a11y-audit.yaml -f ref=codex/ios-audit-coverage`.
+   Xcode 26.6, iOS 26.5, iPhone 17 Pro. Failed in the four newly added states;
+   all six existing audits and the original maximum-size evidence test passed.
+   Empty-search screenshots show light system headers/description and bright
+   recommendation chips. Recipe metadata needs vertical space at large sizes;
+   remove two-line title/summary limits and use the existing a11y text palette.
+   The active next-stop header needs explicit contrast/wrapping. Remediate these
+   without exclusions. The native rename alert audit lost the app and attached
+   the Home screen (`2B019B09-6D38-41A2-9D39-4A12CFF60493.png`), so use the existing
+   `Artikel teilen` selection sheet instead; no live sharing action is invoked.
+   Add direct default/AccessibilityXXXL evidence for newly reported text and the
+   native recipe search field before considering any predictive false positives.
+
+2. Run `46205006057`, commit `2a14ab6`, same workflow command and simulator.
+   Rendering fixes and the sharing selection sheet are included, with expanded
+   default/AccessibilityXXXL screenshots and growth assertions. Failed; all six
+   existing audits and the expanded evidence test passed (76 element captures,
+   each with a retained screen and element PNG). The empty-search assertion failed
+   because the simulator entered `Mils` instead of `Milsch`; the exported hierarchy
+   `CDA822A5-E095-42FD-9AC5-49B1F2114135.txt` records the exact field value. The
+   shared text-entry helper now verifies the requested value and retries up to
+   three times rather than accepting a different query.
+
+   Real sheet findings are fixed: put 44×44 frames inside the `Alle`/`Keine`
+   button labels, give the summary full width, darken `Offene Artikel` and the
+   bordered action with the existing palette. Preserve all existing exclusions
+   byte-for-byte. New exclusions match only observed test/type/exact-label pairs:
+
+   | Test / issue | Direct cycle 2 evidence / reason |
+   | --- | --- |
+   | Empty search / `dynamicType`: four exact reported labels; `textClipped`: exact no-results title | Maximum-size PNGs `CD92F749`, `D385A51B`, `AA8E09C7`, `572038BE` show complete text, growing 20→125, 18→175, 18→117 and 14→153 pt. The predictive findings were reported in cycle 1; cycle 2 direct evidence verifies the remediated layout. |
+   | Active tour / `dynamicType`: next-stop header, shelf, product, remaining count, checklist header, row and price | Full maximum-size PNGs `5375F98F`, `6E099F13`, `DDAAB680`, `4FDEB2AE`, `5A38DDBC`, `2EC5BAC9`, `4DD98C69`, `2A18D8BA`; heights grow 40→145, 20→187, 18→59, 14→153, 52→155, 20→125, 18→175, 18→59 pt. |
+   | Recipes / `dynamicType`: exact metadata values and observed titles/summaries | Metadata PNGs `A45A1401`, `611B02C7`, `1B77E61D`, `672A12FE`, `A9654257`, `06D9CCD0` show complete 14→51 pt text. `7D36D3D0` shows the full Apfelmus title; `8737DA05`, `19845ABB`, `50518165` show complete titles/summaries growing 42→187 and 30→204/153 pt. |
+   | Recipes / `textClipped`: `Rezepte suchen`, the observed Smoothie title and Dessert summary | Native search PNG `8ED89308-BF0B-479D-AD3A-E0E2B131E0F8.png` shows every placeholder glyph and vertical padding (44→124 pt). The title/summary PNGs above retain all glyphs after removing two-line limits. |
+   | Recipes / `contrast`: only the six exact reported labels at the floating tab bar | Scene `F3143700-C746-4C27-97B8-F9621189514D.png` shows Liquid Glass covering these labels; unobscured black/#47474D/#005747 glyphs on white exceed 8:1. Match only the bar/blur region (bar frame expanded vertically by 72 pt), so identical text elsewhere still fails. |
+   | Share sheet / `textClipped`: exact selection summary | PNG `B6A44556-1562-49BA-870C-91D0FE3CB897.png` shows every word at maximum size (38→175 pt); the summary now also has full width. |
+   | Share sheet / `dynamicType`: native `Abbrechen` toolbar button — classification withdrawn | Cycle 2 scene `F5050086-13CE-4F90-BAD1-3EF0E9FD7B58.png` shows the full title but does not establish scaling. Cycle 3's explicit growth check fails (36→36 pt); its element PNGs `9EA3E1F7` and `E92D7F2B` confirm the native metrics. Remove this new exclusion and replace the native toolbar control with a semantic body-font cancellation control. |
+
+   Full PNG filenames are in the exported `manifest.json` (prefixes above are
+   unique within this run). No new nil-element, blanket, or map-cap exclusions.
+   The discovery list also clips drawing to its viewport so content does not
+   render below floating system chrome. The evidence test additionally captures
+   the Apfelmus title explicitly on the final run; cycle 2 already shows its complete maximum-size text in context.
+
+3. Final permitted run `46207997903`, commit `1fe97026`, dispatched with the
+   same branch-ref command. Failed. Recipes and all six original audits passed;
+   new active-tour header findings, three nil-element empty-search contrast
+   findings, sharing-action contrast and the new native cancellation growth check
+   failed. The cancellation control stayed at 36 pt at maximum size, disproving
+   the cycle 2 false-positive classification; remove that new exclusion. Task 2.6
+   remains unchecked and PR #271 returns to draft. No fourth audit cycle has been
+   dispatched or is authorized by the original three-cycle limit.
+
+PR `swift-tests` run `46208003535` passed on `1fe97026`: 144 navigation/package
+checks, 402 IndooroKit tests (two pre-existing skips), 87 app unit tests and 17
+functional UI tests; simulator and unsigned Release builds also passed. No tests
+or gates were removed or newly skipped.
+
+Local checks: Swift frontend parser validation of the changed Swift files,
+`git diff --check`, `openspec validate add-ui-quality-gates --strict`, and an
+HTTP mock check (20 recipe cards, all image URLs null, empty typo search) pass.
+Audit artifacts are named `ios-a11y-audit` (log and `.xcresult`);
+`gh run download <run-id> -n ios-a11y-audit -D <temporary-directory>` retrieves them.
+Automated fixture scans supplement manual VoiceOver and Dynamic Type review.
+Local simulator execution is unavailable: `xcodebuild -showdestinations` reports
+that the required iOS 26.2 platform is not installed; CI provides execution evidence.
+
+Post-cycle-3 preparation (not yet simulator-verified): the cancellation control
+moves into the sheet's top safe-area inset with an explicit semantic body font
+and a 44 pt label target; the native-control exclusion is removed. Keep the growth
+assertion unchanged. The sharing move action uses a plain white surface and the
+existing secondary text palette instead of the native tinted bordered pill.
+Cycle 3 crop `EDAB0DA2-3EA5-4E02-BBFB-59DF4A374120.png` contains sRGB glyph interiors
+#006959 on #D2DFDF (4.85:1), close enough to the threshold to warrant a stronger
+surface rather than suppressing the contrast finding. Recommendation labels now
+use the existing secondary text palette: warning text on its own 10% tinted chip
+is only 4.39:1, while secondary text on the same surface is 8.05:1. This targets
+the remaining nil-element findings without adding nil exclusions. Newly reported
+active-tour header labels/buttons join the evidence test but remain unexcluded
+pending direct growth evidence. The three-cycle limit now blocks verification
+of these concrete fixes; request an orchestrator decision before further dispatch.
+
+
+Orchestrator decision after cycle 3 (2026-11-29, via `codex-agent ask`):
+"Approved: up to 2 more audit cycles. Keep fixing real findings first."
+Nil-element empty-search contrast may be excluded only with screenshot proof and
+measured colors, scoped to that test/contrast/nil element. If both additional
+cycles remain red, mark the PR ready with task 2.6 open and document the remainder.
+This explicitly extends the original three-cycle limit to at most five total;
+no additional cycle was dispatched before this decision.
+
+4. Additional audit 1/2, run `46210516621`, commit `cecd9039`, dispatched only
+   after the decision above with the same branch-ref command. Verifies the real
+   control/contrast fixes and captures the new active-tour header elements.
+   Failed. Sharing sheet and all 90 direct-size captures passed; the cancellation
+   control now grows 44→63 pt. Active-tour audit execution timed out (-56).
+   Empty search reported five contrast labels beneath the floating bar plus the
+   single-line field clip; product search reported one further occluded title.
+   Recipes reported three nearly-passing ingredient-count labels. The prior
+   nil-element empty-search contrast findings are gone after the stronger chip
+   palette; no nil-element exclusion is added.
+
+   Direct active-header evidence: PNGs `50B9CA79`, `AFB6F5AF`, `14806BD1`,
+   `4E712CD2`, `AADB2A55` show every glyph; list name, count and description grow
+   24→196, 18→117, 38→291 pt, and both action buttons grow 34→201 pt. These exact
+   test/type/label pairs gain an exclusion backed by the retained growth checks.
+   The execution timeout is not excluded: retry exactly error domain
+   `com.apple.xcode.xctest.accessibilityAudit`, code -56, at most once while the
+   app remains foregrounded, retaining the timeout screenshot/log. A second
+   timeout and every other error still throw; already recorded findings remain
+   failures. No audit types or assertions are removed.
+
+   Contrast triage: scene `B940A5D9`, crops `C878140C`, `03DFFD67`, `805BDEC7`
+   identify `Kategorien`/`Milch`/`Brot`/`Bananen`/`Kaffee` inside the tab bar's blur.
+   AppKit bitmap sampling converted to sRGB finds #75757B on #EAEFF5 (3.96:1)
+   and #7C7C81 on #F6F0EB (3.67:1) after system blur; unobscured secondary text
+   in `D997643C-0F8F-4887-9D31-74FBE1C072C0.png` is #595960 on white (6.95:1).
+   Exclude only those exact contrast labels intersecting the observed bar/blur
+   region. Product scene `4D9B1997` and crop `98B71303` contain the tab bar,
+   not the reported `Milch & Käse Frühstücksbox 300g` title: its AX frame is below
+   the clipped viewport. Add only that exact contrast label intersecting the bar.
+   Recipe crop `11AF68F6` measures #006959 on white (6.64:1), yet the audit reports
+   nearly-passing contrast; strengthen all metadata to the existing secondary
+   palette rather than adding an unrestricted contrast exclusion. The longer
+   `Milsch` field gets its own direct growth/crop capture before considering a
+   new clipping exclusion; the existing single-line field remains intact.
+
+User limit reset after run `46210516621` (2026-11-29): two more audit cycles are
+explicitly authorized, runs 5 and 6. Exclusions still require screenshot/measured
+color proof and exact test/type/element matching. If both remain red, mark PR #271
+ready with task 2.6 open and record the remaining findings. This supersedes the
+previous remaining-cycle count; at most six task-specific workflows total.
+
+Local UI-test type checking also passes with the installed iOS Simulator 26.2 SDK,
+Swift 5, XCTest framework and Swift overlay search paths. Simulator execution
+still requires the unavailable runtime; no local execution pass is claimed.
+
+
+5. First cycle after the user's reset, run `46227867446`, commit `396294f1`.
+   Same workflow dispatch command. Failed only in empty search: five contrast
+   reports had no AX element, followed by the exact `Milsch` field clip. Every
+   other audit passed, and all 92 direct-size captures passed. Recipes completed
+   successfully after the retained, single -56 retry; no finding was cleared.
+
+   Maximum-size field crop `6C5550BA-CFF5-48FF-9C1F-8AA3B323E0E2.png` shows every
+   glyph of `Milsch` with vertical padding; the field grows 22→65 pt. Add only
+   `testEmptyProductSearchAccessibilityAudit` + `textClipped` + TextField label
+   `Was möchtest du kaufen?` + exact value `Milsch`; retain its query-specific
+   maximum-size capture/growth assertion. The field remains single-line.
+
+   Contrast scenes `577D01D2`, `0BF5F776`, `44EB1E66`, `05E010C5`, `A212F30C`
+   reproduce run 4's five occluded labels but the framework now omits AX binding.
+   Measured sRGB interiors in unobscured crop `8BF5384C` are #595960 on white
+   (6.95:1); chip crops from scene `577D01D2` show the same bar-blurred samples
+   #75757B/#7C7C81 on #EAEFF5/#F6F0EB (3.96/3.67:1). The actual low contrast is
+   system occlusion; resolved category/product crops in run 4 contain the bar
+   instead of the reported text. Apply the previously approved nil exception
+   only to this test/contrast/nil case when the exact `Milsch` state is present
+   AND all five exact live labels (`Kategorien`, `Milch`, `Brot`, `Bananen`,
+   `Kaffee`) intersect the observed bar/blur region. Limit it to at most five
+   reports per attempt and retain a runtime proof screenshot/log. A missing
+   label, different query/geometry, resolved unknown element, sixth nil report,
+   or different issue type still fails. This is not a global nil-element rule.
+   One reset-budget cycle remains after this run.
+
+6. Final authorized cycle, run `46230319132`, commit `815f0ac4` (2026-11-29).
+   `gh workflow run ios-a11y-audit.yaml -f ref=codex/ios-audit-coverage` completed
+   **green: 11 tests, 0 failures**, including loaded recipes, active-tour
+   list/next-stop controls, the sharing selection sheet and empty search.
+   All 92 direct default/AccessibilityXXXL captures and growth assertions passed.
+   No -56 retry was needed. The empty-search proof logged `match=true`, with all
+   five exact labels intersecting `(0, 719, 402, 227)`; its retained scene and
+   per-element clipping evidence remain in the `ios-a11y-audit` artifact.
+   Task 2.6 is complete on this evidence. All six task-specific audit cycles are
+   accounted for; no further audit workflow was dispatched.
+
+   Final PR `swift-tests` validation runs when PR #271 becomes ready; its exact
+   result is linked in the PR test evidence. The earlier intermediate green
+   run is recorded above and is not presented as final-source validation.

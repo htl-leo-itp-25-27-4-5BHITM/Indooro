@@ -178,24 +178,37 @@ struct ShoppingItemSelectionSheet: View {
         NavigationStack {
             List {
                 Section {
-                    HStack {
+                    VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value10px) {
                         Text("\(selectedItemCount) von \(openItems.count) Positionen, \(selectedQuantityCount) Artikel ausgewählt")
+                            .fixedSize(horizontal: false, vertical: true)
                             .font(.subheadline)
                             .foregroundStyle(Color.a11ySecondaryText)
-                        Spacer()
-                        Button("Alle") {
-                            selectAll()
-                        }
-                        .font(.caption.weight(.semibold))
+                        HStack {
+                            Button {
+                                selectAll()
+                            } label: {
+                                Text("Alle")
+                                    .font(.caption.weight(.semibold))
+                                    .frame(minWidth: 44, minHeight: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.borderless)
 
-                        Button("Keine") {
-                            selectedQuantities.removeAll()
+                            Button {
+                                selectedQuantities.removeAll()
+                            } label: {
+                                Text("Keine")
+                                    .font(.caption.weight(.semibold))
+                                    .frame(minWidth: 44, minHeight: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.borderless)
                         }
-                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.a11yBrandGreenText)
                     }
                 }
 
-                Section("Offene Artikel") {
+                Section {
                     ForEach(openItems) { item in
                         VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value10px) {
                             Button {
@@ -252,16 +265,32 @@ struct ShoppingItemSelectionSheet: View {
                         }
                         .padding(.vertical, IndooroTokens.Spacing.value2px)
                     }
+                } header: {
+                    Text("Offene Artikel")
+                        .font(.headline)
+                        .foregroundStyle(Color.a11ySecondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .navigationTitle("Artikel teilen")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") {
+            .safeAreaInset(edge: .top) {
+                HStack {
+                    Button {
                         dismiss()
+                    } label: {
+                        Text("Abbrechen")
+                            .font(.body)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Color.a11yBrandGreenText)
+                    Spacer(minLength: 0)
                 }
+                .padding(.horizontal)
+                .background(Color(uiColor: .systemGroupedBackground))
             }
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: IndooroTokens.Spacing.value10px) {
@@ -269,12 +298,23 @@ struct ShoppingItemSelectionSheet: View {
                         share(using: onShareCopy)
                     }
                     .buttonStyle(.borderedProminent)
+                    .tint(Color.a11yBrandGreenText)
                     .disabled(selectedSelections.isEmpty)
 
-                    Button("Aus Liste senden") {
+                    Button {
                         share(using: onShareMove)
+                    } label: {
+                        Text("Aus Liste senden")
+                            .font(.body)
+                            .foregroundStyle(Color.a11ySecondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .padding(.horizontal, IndooroTokens.Spacing.value16px)
+                            .padding(.vertical, IndooroTokens.Spacing.value8px)
+                            .background(Color(uiColor: .systemBackground), in: Capsule())
+                            .overlay(Capsule().stroke(Color.a11yBrandGreenText, lineWidth: 1))
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.plain)
                     .disabled(selectedSelections.isEmpty)
                 }
                 .padding()
