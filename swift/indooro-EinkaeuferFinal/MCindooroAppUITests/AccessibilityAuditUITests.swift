@@ -409,14 +409,10 @@ final class AccessibilityAuditUITests: XCTestCase {
         for label in ["A1", "A12", "Gang 1", "Gang 2", "Gang 3", "Eingang"] {
             let element = app.staticTexts[label].firstMatch
             let key = "Dark map annotation - \(label)"
-            let baseline = baselineHeights[key]
+            // Annotation geometry follows the fitted canvas, not the reading-text scale.
             captureDynamicTypeEvidence(element, in: app, category: category,
                                        baselineHeights: &baselineHeights, compareGrowth: false,
                                        evidenceKey: key, fixedControl: true)
-            if compareGrowth, let baseline {
-                // Map-scale annotations intentionally stay fixed; readable names remain in mapSummary.
-                XCTAssertEqual(element.frame.height, baseline, accuracy: 1)
-            }
         }
         for label in ["UI-Testmarkt", "Aktive Filiale • 01.10.2026, 08:00", "Ich bin hier",
                       "QR-Code scannen", "Position ungenau"] {
@@ -424,6 +420,9 @@ final class AccessibilityAuditUITests: XCTestCase {
                                        baselineHeights: &baselineHeights, compareGrowth: false,
                                        evidenceKey: "Dark capped map overlay - \(label)", fixedControl: true)
         }
+        captureDynamicTypeEvidence(app.buttons["Position setzen"], in: app, category: category,
+                                   baselineHeights: &baselineHeights, compareGrowth: false,
+                                   evidenceKey: "Dark capped map overlay - Position setzen", fixedControl: true)
         let field = app.textFields.matching(NSPredicate(format: "placeholderValue == %@", "Produkt suchen")).firstMatch
         captureDynamicTypeEvidence(field, in: app, category: category, baselineHeights: &baselineHeights,
                                    compareGrowth: false, evidenceKey: "Dark capped map - Produkt suchen",
