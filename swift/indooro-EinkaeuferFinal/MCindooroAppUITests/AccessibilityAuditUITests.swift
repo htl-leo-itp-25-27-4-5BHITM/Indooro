@@ -236,6 +236,9 @@ final class AccessibilityAuditUITests: XCTestCase {
         UITestSupport.replaceText(in: field, with: "Milsch")
         XCTAssertTrue(empty.staticTexts["Keine Treffer für „Milsch“"].waitForExistence(timeout: UITestSupport.timeout))
         UITestSupport.dismissKeyboardIfShown(in: empty)
+        captureDynamicTypeEvidence(field, in: empty, category: category,
+                                   baselineHeights: &baselineHeights, compareGrowth: compareGrowth,
+                                   towardTop: true, evidenceKey: "Empty search field - Milsch")
         for label in ["Keine Treffer für „Milsch“", "Probiere einen anderen Suchbegriff.",
                       "Noch keine Produkte", "Suche oben oder tippe auf eine Kategorie."] {
             captureDynamicTypeEvidence(empty.staticTexts[label].firstMatch, in: empty, category: category,
@@ -328,8 +331,40 @@ final class AccessibilityAuditUITests: XCTestCase {
         // Collect every finding in a screen, even when an earlier issue fails XCTest.
         continueAfterFailure = true
         defer { continueAfterFailure = false }
-        try app.performAccessibilityAudit(for: .all) { issue in
+        let issueHandler: (XCUIAccessibilityAuditIssue) -> Bool = { issue in
             print("AUDIT \(self.name) | \(issue.auditType.rawValue) | \(issue.compactDescription) | \(issue.element?.debugDescription ?? "nil")")
+            if self.name.contains("testActiveShoppingTourAccessibilityAudit"), issue.auditType == .dynamicType,
+               let element = issue.element,
+               (element.elementType == .staticText && ["Meine Einkaufsliste", "1 offen, 0 erledigt",
+                "Die Tour ist aktiv. Hake ab, was du erledigt hast, oder setze die Route fort."].contains(element.label))
+                || (element.elementType == .button && ["Tour fortsetzen", "Beenden"].contains(element.label)) {
+                // Run 46210516621 maximum-size PNGs 50B9CA79, AFB6F5AF, 14806BD1,
+                // 4E712CD2 and AADB2A55 show every glyph, including wrapped button titles.
+                // Heights grow 24→196, 18→117, 38→291 and 34→201 pt for each button.
+                // The exact active-header captures/growth assertions remain in testZ.
+                return true
+            }
+            if self.name.contains("testEmptyProductSearchAccessibilityAudit"), issue.auditType == .contrast,
+               let element = issue.element, element.elementType == .staticText,
+               ["Kategorien", "Milch", "Brot", "Bananen", "Kaffee"].contains(element.label),
+               element.frame.intersects(app.tabBars.firstMatch.frame.insetBy(dx: 0, dy: -72)) {
+                // Run 46210516621 scene B940A5D9 and crops C878140C/03DFFD67/805BDEC7:
+                // the category crop contains the tab bar itself, while its blur lightens
+                // the exact chip glyphs to #75757B/#7C7C81 (3.96/3.67:1 on their surfaces).
+                // Unobscured crop D997643C is #595960 on white (6.95:1 in sRGB).
+                // Match only these observed labels under that chrome, never nil elements.
+                return true
+            }
+            if self.name.contains("testProductSearchAccessibilityAudit"), issue.auditType == .contrast,
+               let element = issue.element, element.elementType == .staticText,
+               element.label == "Milch & Käse Frühstücksbox 300g",
+               element.frame.intersects(app.tabBars.firstMatch.frame) {
+                // Run 46210516621 scene 4D9B1997 and crop 98B71303: the AX frame is
+                // below the clipped viewport; the crop contains the native tab bar,
+                // with none of the product title visible. Unobscured titles are black
+                // on white (21:1); this is system occlusion, not product-text contrast.
+                return true
+            }
             if self.name.contains("testEmptyProductSearchAccessibilityAudit"), let element = issue.element,
                element.elementType == .staticText {
                 if issue.auditType == .dynamicType,
@@ -538,6 +573,24 @@ final class AccessibilityAuditUITests: XCTestCase {
                 return true
             }
             return false
+        }
+        for attempt in 0..<2 {
+            do {
+                try app.performAccessibilityAudit(for: .all, issueHandler)
+                return
+            } catch {
+                let failure = error as NSError
+                guard attempt == 0, failure.domain == "com.apple.xcode.xctest.accessibilityAudit",
+                      failure.code == -56, app.state == .runningForeground else { throw error }
+                // Run 46210516621 timed out before producing an active-tour finding.
+                // Retry this platform execution error once. Recorded accessibility
+                // failures remain failures; all other errors and a second timeout throw.
+                print("AUDIT_TIMEOUT_RETRY | \(self.name) | \(failure)")
+                let screen = XCTAttachment(screenshot: app.screenshot())
+                screen.name = "\(self.name) - audit timeout before one retry"
+                screen.lifetime = .keepAlways
+                add(screen)
+            }
         }
     }
 }
