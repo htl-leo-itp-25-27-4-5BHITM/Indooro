@@ -515,3 +515,31 @@ previous remaining-cycle count; at most six task-specific workflows total.
 Local UI-test type checking also passes with the installed iOS Simulator 26.2 SDK,
 Swift 5, XCTest framework and Swift overlay search paths. Simulator execution
 still requires the unavailable runtime; no local execution pass is claimed.
+
+
+5. First cycle after the user's reset, run `46227867446`, commit `396294f1`.
+   Same workflow dispatch command. Failed only in empty search: five contrast
+   reports had no AX element, followed by the exact `Milsch` field clip. Every
+   other audit passed, and all 92 direct-size captures passed. Recipes completed
+   successfully after the retained, single -56 retry; no finding was cleared.
+
+   Maximum-size field crop `6C5550BA-CFF5-48FF-9C1F-8AA3B323E0E2.png` shows every
+   glyph of `Milsch` with vertical padding; the field grows 22→65 pt. Add only
+   `testEmptyProductSearchAccessibilityAudit` + `textClipped` + TextField label
+   `Was möchtest du kaufen?` + exact value `Milsch`; retain its query-specific
+   maximum-size capture/growth assertion. The field remains single-line.
+
+   Contrast scenes `577D01D2`, `0BF5F776`, `44EB1E66`, `05E010C5`, `A212F30C`
+   reproduce run 4's five occluded labels but the framework now omits AX binding.
+   Measured sRGB interiors in unobscured crop `8BF5384C` are #595960 on white
+   (6.95:1); chip crops from scene `577D01D2` show the same bar-blurred samples
+   #75757B/#7C7C81 on #EAEFF5/#F6F0EB (3.96/3.67:1). The actual low contrast is
+   system occlusion; resolved category/product crops in run 4 contain the bar
+   instead of the reported text. Apply the previously approved nil exception
+   only to this test/contrast/nil case when the exact `Milsch` state is present
+   AND all five exact live labels (`Kategorien`, `Milch`, `Brot`, `Bananen`,
+   `Kaffee`) intersect the observed bar/blur region. Limit it to at most five
+   reports per attempt and retain a runtime proof screenshot/log. A missing
+   label, different query/geometry, resolved unknown element, sixth nil report,
+   or different issue type still fails. This is not a global nil-element rule.
+   One reset-budget cycle remains after this run.
