@@ -9,6 +9,7 @@ struct ShoppingImportPreviewSheet: View {
     let onMergeIntoList: (UUID) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var mergeTargetID: UUID?
     @State private var importedListName = ""
 
@@ -129,12 +130,22 @@ struct ShoppingImportPreviewSheet: View {
 
     @ViewBuilder
     private func infoRow(title: String, value: String) -> some View {
-        HStack {
-            Text(title)
-            Spacer()
-            Text(value)
-                .foregroundStyle(Color.a11ySecondaryText)
-                .multilineTextAlignment(.trailing)
+        if dynamicTypeSize.isAccessibilitySize {
+            // Title above value: a narrow value column would break long names letter by letter.
+            VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value4px) {
+                Text(title)
+                Text(value)
+                    .foregroundStyle(Color.a11ySecondaryText)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        } else {
+            HStack {
+                Text(title)
+                Spacer()
+                Text(value)
+                    .foregroundStyle(Color.a11ySecondaryText)
+                    .multilineTextAlignment(.trailing)
+            }
         }
     }
 }
