@@ -101,7 +101,7 @@
 
   Evidence (2026-11-28): Requirement-by-requirement verification is in `verification.md`, including explicit unmet criteria. Both requested OpenSpec 1.3.1 strict validations pass (60/60 all items); generator --check and 8 generator tests pass. Existing gates/tests/security are preserved; controls are reverted before delivery. Verification does not imply every implementation task is complete.
 
-- [ ] 4.2 After A, B and C are implemented and verified, archive `add-ui-quality-gates` with OpenSpec so the reviewed deltas reach permanent specs, then validate the archived result. Do not archive this proposal-only PR.
+- [x] 4.2 After A, B and C are implemented and verified, archive `add-ui-quality-gates` with OpenSpec so the reviewed deltas reach permanent specs, then validate the archived result. Do not archive this proposal-only PR. (Archived on 2026-11-29 after #253, #255, #269 and #275; parity evidence in docs/polish/ios-tokens.)
 
 ## Main verification — 2026-11-28
 
