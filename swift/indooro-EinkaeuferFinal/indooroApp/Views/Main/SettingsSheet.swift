@@ -165,7 +165,7 @@ struct SettingsSheet: View {
                         }
                     }
 
-                    Text("Langer Druck auf die Karte setzt eine Wahrheitsmarkierung, ohne die Position zu ändern. Szenario und Rolle gelten ab dem Start der Aufnahme, der Marker ab dem naechsten Wahrheitsmarker.")
+                    Text("Langer Druck auf die Karte setzt eine Wahrheitsmarkierung, ohne die Position zu ändern. Szenario und Rolle gelten ab dem Start der Aufnahme, der Marker ab dem nächsten Wahrheitsmarker.")
                         .font(.caption)
                         .foregroundStyle(Color.a11ySecondaryText)
                 } header: {
