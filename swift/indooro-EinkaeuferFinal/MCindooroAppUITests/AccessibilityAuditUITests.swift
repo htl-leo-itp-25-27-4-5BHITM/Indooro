@@ -488,9 +488,20 @@ final class AccessibilityAuditUITests: XCTestCase {
         defer { continueAfterFailure = false }
         var emptyChromeNilCount = 0
         var hasExactEmptyChromeScene: Bool?
+        var capturedUnresolvedNewScene = false
         let emptyChromeLabels = ["Kategorien", "Milch", "Brot", "Bananen", "Kaffee"]
         let issueHandler: (XCUIAccessibilityAuditIssue) -> Bool = { issue in
             print("AUDIT \(self.name) | \(issue.auditType.rawValue) | \(issue.compactDescription) | \(issue.element?.debugDescription ?? "nil")")
+            if issue.element == nil, !capturedUnresolvedNewScene,
+               (self.name.contains("testDark") || self.name.contains("testListRenameAlertAccessibilityAudit")),
+               app.state == .runningForeground {
+                capturedUnresolvedNewScene = true
+                print("UNRESOLVED_AUDIT_SCENE | \(self.name) | \(app.debugDescription)")
+                let screen = XCTAttachment(screenshot: app.screenshot())
+                screen.name = "\(self.name) - unresolved element scene"
+                screen.lifetime = .keepAlways
+                self.add(screen)
+            }
             if self.name.contains("testEmptyProductSearchAccessibilityAudit"), issue.auditType == .textClipped,
                let element = issue.element, element.elementType == .textField,
                element.label == "Was möchtest du kaufen?", element.value as? String == "Milsch" {
