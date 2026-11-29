@@ -516,7 +516,7 @@ struct RecipeCard: View {
                 }
                 .font(.caption.weight(.semibold))
                 .fixedSize(horizontal: false, vertical: true)
-                .foregroundStyle(Color.a11yBrandGreenText)
+                .foregroundStyle(Color.a11ySecondaryText)
             }
 
             Spacer(minLength: 0)
