@@ -189,6 +189,10 @@ struct ShoppingSessionPanel: View {
                 .stroke(Color.primary.opacity(0.055), lineWidth: 1)
         )
         .shadow(color: .black.opacity(0.05), radius: 12, y: 6)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Einkaufstour")
+        .accessibilityValue(Text("\(snapshot.remainingStopCount) Stopps, \(snapshot.remainingProductCount) Artikel offen"))
+        .accessibilityHint("Zeigt den nächsten Stopp und die Touraktionen")
         .accessibilityIdentifier("tourPanel")
     }
 }

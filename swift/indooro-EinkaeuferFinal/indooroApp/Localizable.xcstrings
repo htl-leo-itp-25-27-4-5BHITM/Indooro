@@ -331,6 +331,16 @@
         }
       }
     },
+    "Aktuell, offen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktuell, offen"
+          }
+        }
+      }
+    },
     "Aktuelles Server-Layout": {
       "localizations": {
         "de": {
@@ -407,6 +417,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Artikel teilen"
+          }
+        }
+      }
+    },
+    "Artikel: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Artikel: %@"
           }
         }
       }
@@ -497,6 +517,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Beenden"
+          }
+        }
+      }
+    },
+    "Beschreibt Ziel, Entfernung und Positionsqualität": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beschreibt Ziel, Entfernung und Positionsqualität"
           }
         }
       }
@@ -647,6 +677,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Einkaufsliste öffnen"
+          }
+        }
+      }
+    },
+    "Einkaufstour": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einkaufstour"
           }
         }
       }
@@ -1131,6 +1171,16 @@
         }
       }
     },
+    "Langer Druck auf die Karte setzt eine Wahrheitsmarkierung, ohne die Position zu ändern. Szenario und Rolle gelten ab dem Start der Aufnahme, der Marker ab dem nächsten Wahrheitsmarker.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langer Druck auf die Karte setzt eine Wahrheitsmarkierung, ohne die Position zu ändern. Szenario und Rolle gelten ab dem Start der Aufnahme, der Marker ab dem nächsten Wahrheitsmarker."
+          }
+        }
+      }
+    },
     "Layout": {
       "localizations": {
         "de": {
@@ -1537,6 +1587,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "OK"
+          }
+        }
+      }
+    },
+    "Offen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offen"
           }
         }
       }
@@ -2217,6 +2277,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wähle zuerst ein Ziel, damit eine Route berechnet werden kann."
+          }
+        }
+      }
+    },
+    "Zeigt den nächsten Stopp und die Touraktionen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt den nächsten Stopp und die Touraktionen"
           }
         }
       }
