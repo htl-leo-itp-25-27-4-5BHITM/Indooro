@@ -921,7 +921,7 @@ struct ProductsPage: View {
                         } label: {
                             Label(suggestion.title, systemImage: suggestion.systemImage)
                                 .font(.caption.weight(.semibold))
-                                .foregroundStyle(suggestion.tint)
+                                .foregroundStyle(Color.a11ySecondaryText)
                                 .padding(.horizontal, IndooroTokens.Spacing.value12px)
                                 .padding(.vertical, IndooroTokens.Spacing.value10px)
                                 .background(suggestion.tint.opacity(0.10), in: Capsule())

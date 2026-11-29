@@ -274,12 +274,23 @@ struct ShoppingItemSelectionSheet: View {
             }
             .navigationTitle("Artikel teilen")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") {
+            .safeAreaInset(edge: .top) {
+                HStack {
+                    Button {
                         dismiss()
+                    } label: {
+                        Text("Abbrechen")
+                            .font(.body)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Color.a11yBrandGreenText)
+                    Spacer(minLength: 0)
                 }
+                .padding(.horizontal)
+                .background(Color(uiColor: .systemGroupedBackground))
             }
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: IndooroTokens.Spacing.value10px) {
@@ -290,12 +301,20 @@ struct ShoppingItemSelectionSheet: View {
                     .tint(Color.a11yBrandGreenText)
                     .disabled(selectedSelections.isEmpty)
 
-                    Button("Aus Liste senden") {
+                    Button {
                         share(using: onShareMove)
+                    } label: {
+                        Text("Aus Liste senden")
+                            .font(.body)
+                            .foregroundStyle(Color.a11ySecondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .padding(.horizontal, IndooroTokens.Spacing.value16px)
+                            .padding(.vertical, IndooroTokens.Spacing.value8px)
+                            .background(Color(uiColor: .systemBackground), in: Capsule())
+                            .overlay(Capsule().stroke(Color.a11yBrandGreenText, lineWidth: 1))
                     }
-                    .buttonStyle(.bordered)
-                    .tint(Color.a11yBrandGreenText)
-                    .foregroundStyle(Color.a11yBrandGreenText)
+                    .buttonStyle(.plain)
                     .disabled(selectedSelections.isEmpty)
                 }
                 .padding()
