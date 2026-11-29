@@ -103,7 +103,7 @@ struct ContentView: View {
         // Untere Tab-Leiste auch auf dem iPad (die Tab-API zeigt dort sonst eine obere Leiste).
         .tabViewStyle(.tabBarOnly)
         .environment(router)
-        .preferredColorScheme(.light)
+        .preferredColorScheme(UITestSupport.colorScheme)
         .alert("Filiale erkannt: \(beaconManager.suggestedPilotStore?.name ?? "") – öffnen?", isPresented: Binding(
             get: { beaconManager.suggestedPilotStore != nil },
             set: { if !$0 { beaconManager.suggestedPilotStore = nil } }
