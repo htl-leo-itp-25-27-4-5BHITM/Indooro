@@ -361,3 +361,46 @@ the value "Milc". The exclusion now matches the field label only.
 Cycle 7: run `46195164377`, branch `fix/ios-audit-map-caps` (PR #267), passed:
 every audit test and `testZDynamicTypeClippingEvidence` are green. Task 2.8 is
 complete; the nightly audit now reports only new findings.
+
+
+## Task 2.6 coverage completion — 2026-11-29 (PR #271)
+
+The audit inventory adds populated Rezepte (full feature profile), empty Planung
+search (`Milsch`), an active shopping tour after `Tour starten` (route creation
+confirmed with `Route ab Eingang`, then the active list/next-stop controls), and
+the `Artikel teilen` selection sheet. Every state uses the existing `audit(_:)` helper
+and `UITestSupport` with `-uiTesting`, the local `ui-test-store` API mock and no
+BLE or permission prompts. The recipe mock serves the existing `recipes.json`
+fixture with remote image URLs removed; this minimal shared-mock edit is the only
+file outside the assigned iOS/tasks scope. Search remains single-line, map
+`.xxxLarge` caps and existing exclusions/evidence remain unchanged, and
+`ios.yaml` still skips this audit class in PR CI.
+
+Verification cycles (maximum three for this task):
+
+1. Run `46203685364`, commit `e483f0d`, dispatched with
+   `gh workflow run ios-a11y-audit.yaml -f ref=codex/ios-audit-coverage`.
+   Xcode 26.6, iOS 26.5, iPhone 17 Pro. Failed in the four newly added states;
+   all six existing audits and the original maximum-size evidence test passed.
+   Empty-search screenshots show light system headers/description and bright
+   recommendation chips. Recipe metadata needs vertical space at large sizes;
+   remove two-line title/summary limits and use the existing a11y text palette.
+   The active next-stop header needs explicit contrast/wrapping. Remediate these
+   without exclusions. The native rename alert audit lost the app and attached
+   the Home screen (`2B019B09-6D38-41A2-9D39-4A12CFF60493.png`), so use the existing
+   `Artikel teilen` selection sheet instead; no live sharing action is invoked.
+   Add direct default/AccessibilityXXXL evidence for newly reported text and the
+   native recipe search field before considering any predictive false positives.
+
+2. Run `46205006057`, commit `2a14ab6`, same workflow command and simulator.
+   Rendering fixes and the sharing selection sheet are included, with expanded
+   default/AccessibilityXXXL screenshots and growth assertions. Result pending.
+
+Local checks: Swift frontend parser validation of the changed Swift files,
+`git diff --check`, `openspec validate add-ui-quality-gates --strict`, and an
+HTTP mock check (20 recipe cards, all image URLs null, empty typo search) pass.
+Audit artifacts are named `ios-a11y-audit` (log and `.xcresult`);
+`gh run download <run-id> -n ios-a11y-audit -D <temporary-directory>` retrieves them.
+Automated fixture scans supplement manual VoiceOver and Dynamic Type review.
+Local simulator execution is unavailable: `xcodebuild -showdestinations` reports
+that the required iOS 26.2 platform is not installed; CI provides execution evidence.
