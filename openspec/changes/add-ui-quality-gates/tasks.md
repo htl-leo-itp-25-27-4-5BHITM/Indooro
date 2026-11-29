@@ -87,7 +87,8 @@
 
   Evidence (2026-11-29, verified by PR #269 `swift-tests` run `46200810399`): Remaining exact canonical spacing/radius/font-size and explicit black/white matches now use generated constants; semantic fonts, Dynamic Type scaling and unmatched native colors stay local. Added app tests cover appearance traits, rem and fonts. Existing contract/ios.yaml token filters and drift checks apply; audits intentionally remain nightly/on demand under the accepted spec. Local Xcode cannot build because iOS 26.2 is not installed; the PR #269 swift-tests job built and tested the app on CI.
 
-- [ ] 3.7 C1–C2 parity verification: Pass A/B gates against pre-migration web baselines and compare iOS before/after captures on the same simulator in light/dark and representative Dynamic Type settings; correct conversion drift without refreshing baselines to hide it.
+- [x] 3.7 C1–C2 parity verification: Pass A/B gates against pre-migration web baselines and compare iOS before/after captures on the same simulator in light/dark and representative Dynamic Type settings; correct conversion drift without refreshing baselines to hide it.
+  Evidence (2026-11-29): iOS 26.3.1 simulator `Indooro-Parity`, `8bab3863` vs `9af1309e`, six screens x light/dark x large/AXXXL = 24 pairs, all pixel identical (only the timestamped settings log differs; 0 px above it), no drift to fix; see `docs/polish/ios-tokens/README.md`. Web baselines untouched by #255/#269 (`web-quality/server.mjs` only); green gates in main run `46202512667`.
 
 - [x] 3.8 C1–C2 documentation: Record exact output paths, shared regeneration/check commands, naming/conversion rules, consumer integration and normal build delivery/rollback steps; confirm no production infrastructure deployment is required.
 
