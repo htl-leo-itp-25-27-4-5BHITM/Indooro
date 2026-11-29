@@ -29,7 +29,7 @@ struct RecipesPage: View {
                 }
             )
             .navigationTitle("Rezepte")
-            .searchable(text: $searchText, prompt: "Rezepte suchen")
+            .searchable(text: $searchText, prompt: Text("Rezepte suchen").foregroundColor(Color.a11ySecondaryText))
             .onChange(of: searchText) { _, newValue in
                 let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
                 if trimmed.count >= 2 {

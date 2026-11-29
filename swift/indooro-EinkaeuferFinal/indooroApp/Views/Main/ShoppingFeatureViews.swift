@@ -1423,6 +1423,7 @@ struct ShoppingListsPage: View {
         }
         .alert("Liste umbenennen", isPresented: renameAlertBinding) {
             TextField("Name", text: $renameDraft)
+                .autocorrectionDisabled()
             Button("Abbrechen", role: .cancel) {
                 renameTarget = nil
             }

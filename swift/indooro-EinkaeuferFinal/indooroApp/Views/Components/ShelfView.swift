@@ -113,7 +113,7 @@ struct MapZonePalette {
         let fallback = MapZonePalette(
             fillColors: [rawColor.opacity(element.isEmptyMapZone ? 0.12 : 0.42), rawColor.opacity(element.isEmptyMapZone ? 0.08 : 0.25)],
             borderColor: rawColor.opacity(element.isEmptyMapZone ? 0.18 : 0.68),
-            textColor: Color(red: 0.18, green: 0.22, blue: 0.26),
+            textColor: IndooroTokens.Color.adminText,
             iconColor: rawColor.opacity(0.85),
             iconBackground: IndooroTokens.Color.paletteHexFfffff.opacity(0.55),
             shadowColor: rawColor.opacity(element.isEmptyMapZone ? 0.05 : 0.14),
