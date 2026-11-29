@@ -35,9 +35,9 @@ Goal: make every Indooro platform polished, consistent and production-ready. Ope
 - The 201 + Location contract is not yet deployed to LeoCloud; admin web and backend should roll out together (the clients are tolerant, so order does not matter).
 - Integration on main `3b8b5480`: admin-ui typecheck, lint, 260 unit tests, build green; Playwright 238/238 on rerun (first full run had one failure in `beacons.spec.ts:11`, which passed 3x in isolation and in the full rerun: root cause fixed in #242); pilot-showcase 166 tests and build green.
 
-# HANDOFF: add-ui-quality-gates (active)
+# HANDOFF: add-ui-quality-gates (archived)
 
-Goal: guard the redesign with automated quality gates: visual regression (A), accessibility (B), shared design tokens (C), loading/empty/error states (D), dark mode (E) and bundle budgets (F). OpenSpec change `openspec/changes/add-ui-quality-gates/` stays active while task 2.8 (iOS audit triage) is open.
+Goal: guard the redesign with automated quality gates: visual regression (A), accessibility (B), shared design tokens (C), loading/empty/error states (D), dark mode (E) and bundle budgets (F). OpenSpec change archived as `openspec/changes/archive/2026-11-29-add-ui-quality-gates/` (specs applied to `openspec/specs/`, including the new `ui-quality` spec).
 
 ## Merged PRs
 
@@ -53,7 +53,11 @@ Goal: guard the redesign with automated quality gates: visual regression (A), ac
 | D States | #258 | Shared loading, empty and error states |
 | F Performance | #259 | Bundle budgets (`check-bundle-budget.mjs`, +10 % headroom); admin routes lazy-loaded (initial gzip JS −27 %) |
 | E Dark mode | #260, #263 | Dark token aliases, `[data-theme=dark]` + `prefers-color-scheme`; header selector "Darstellung" (Hell/Dunkel/System) always visible |
-| B iOS audit triage | #261 | Real fixes (palette contrast, Dynamic Type, wrapping) and narrow, documented exclusions |
+| B iOS audit triage | #261, #266, #267, #271 | Real fixes (palette contrast, Dynamic Type, wrapping) and narrow, documented exclusions; audits for recipes, tour and dialog states; task 2.8 closed |
+| Verification | #265, #268 | Documented gates; 768 px a11y coverage, full axe reports kept as CI artifacts |
+| C Token integration | #269, #270 | Customer web and iOS use the generated tokens for all exact matches |
+| iOS copy and labels | #274 | Umlauts, VoiceOver labels for map, stop markers and tour panel; Dynamic Type verified up to AXXXL (modernize-ios-client-architecture 12.2-12.4) |
+| iOS simulator evidence | #275 | Token parity `8bab3863` vs `9af1309e`: 24 pairs pixel identical (`docs/polish/ios-tokens/`); captures and fixes for upsell, permission banner, study mode, transfer sheets, store map (`docs/polish/ios-screens/`) |
 
 ## Decisions
 - Visual baselines are Linux-only and generated in CI (no Docker on the dev Mac). Refresh: run `scripts/visual-baselines.sh <project> [ref]`, review the diff, commit. Never refresh baselines to hide an unintended change.
@@ -63,6 +67,7 @@ Goal: guard the redesign with automated quality gates: visual regression (A), ac
 - Light theme output stays byte-identical to the pre-dark-mode tokens.
 
 ## Remaining limits
-- Task 2.8: the nightly iOS audit is not green yet. Open findings and per-cycle triage live in `openspec/changes/add-ui-quality-gates/tasks.md`.
 - Map overlay text stays capped at `.xxxLarge` on purpose; the audit reports this as partial Dynamic Type support.
-- Archive `add-ui-quality-gates` once 2.8 is done, or move 2.8 into a follow-up change.
+- The app forces `.preferredColorScheme(.light)`, so iOS dark captures render like light. Dark appearance audits and the rename alert audit are tracked in `openspec/changes/extend-ios-ui-verification/` (PR #273).
+- Simulator: Xcode 26.3 cannot drive iOS 18.6 simulators for UI tests; use an iOS 26.3.1 device (`Indooro-Parity`).
+- Not verified on a simulator: AR, camera scanner, the "Bluetooth ist aus" banner variant (code review only).
