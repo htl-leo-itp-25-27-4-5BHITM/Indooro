@@ -572,7 +572,7 @@ struct RecipeCard: View {
                     if let total = recipe.totalIngredientCount {
                         Label("\(total)", systemImage: "basket")
                             .font(.caption.weight(.bold))
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(Color.primary)
                     }
                 }
                 .font(.caption.weight(.semibold))
