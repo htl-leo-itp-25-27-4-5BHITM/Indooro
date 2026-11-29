@@ -135,6 +135,7 @@ struct MapView: View {
                                 ForEach(beaconManager.shelves.filter(\.isAnchor)) { anchor in
                                     Label(anchor.anchorId ?? "?", systemImage: "qrcode")
                                         .font(.caption2.weight(.bold))
+                                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                                         .padding(.horizontal, IndooroTokens.Spacing.value6px)
                                         .padding(.vertical, IndooroTokens.Spacing.value3px)
                                         .background(.thinMaterial, in: Capsule())

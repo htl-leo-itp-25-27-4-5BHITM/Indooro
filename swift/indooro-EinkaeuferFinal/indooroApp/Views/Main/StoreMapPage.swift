@@ -823,7 +823,8 @@ struct StoreMapPage: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color.a11ySecondaryText)
 
-            TextField("Produkt suchen", text: $searchText)
+            TextField("Produkt suchen", text: $searchText,
+                      prompt: Text("Produkt suchen").foregroundColor(Color.a11ySecondaryText))
                 .textFieldStyle(.plain)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()

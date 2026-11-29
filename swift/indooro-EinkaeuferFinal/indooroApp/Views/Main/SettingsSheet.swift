@@ -93,7 +93,7 @@ struct SettingsSheet: View {
                 Section {
                     Text(debugLogText.isEmpty ? "Noch keine Einträge." : debugLogText)
                         .font(.system(.caption2, design: .monospaced))
-                        .lineLimit(30)
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .textSelection(.enabled)
                     Button("Protokoll kopieren") { UIPasteboard.general.string = debugLogText }
