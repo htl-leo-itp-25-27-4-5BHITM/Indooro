@@ -18,4 +18,4 @@
 ## Audit verification log
 
 - Preflight dispatch `46247281615` (2026-11-29) was cancelled by the shared concurrency group before tests or artifact generation. The orchestrator confirmed this does not consume an audit cycle; wait for other runs to finish before dispatching.
-- Local Swift syntax parsing and `git diff --check` pass. Local simulator build is unavailable: Xcode reports iOS 26.2 is not installed and cannot resolve the existing iOS 18.6 simulator destination. CI provides runtime verification.
+- Local Swift syntax parsing, direct simulator-SDK type-checks of both edited UI-test files (with XCTest framework and Swift overlay search paths), DEBUG and non-DEBUG appearance-fixture type-checks, `openspec validate extend-ios-ui-verification --strict`, and `git diff --check` pass. Local simulator build is unavailable: Xcode reports iOS 26.2 is not installed and cannot resolve the existing iOS 18.6 simulator destination. CI provides runtime verification.
