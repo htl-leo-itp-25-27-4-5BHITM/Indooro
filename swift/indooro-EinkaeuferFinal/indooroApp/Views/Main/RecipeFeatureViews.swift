@@ -494,18 +494,19 @@ struct RecipeCard: View {
                 Text(recipe.displayTitle)
                     .font(.headline.weight(.semibold))
                     .foregroundStyle(.primary)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                     .fixedSize(horizontal: false, vertical: true)
 
                 if let summary = recipe.displaySummary, !summary.isEmpty {
                     Text(summary)
                         .font(.caption)
                         .foregroundStyle(Color.a11ySecondaryText)
-                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                HStack(spacing: IndooroTokens.Spacing.value10px) {
+                let metadataLayout = dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: IndooroTokens.Spacing.value10px))
+                    : AnyLayout(HStackLayout(spacing: IndooroTokens.Spacing.value10px))
+                metadataLayout {
                     Label("\(recipe.servings)", systemImage: "person.2")
                     if let total = recipe.totalTimeMinutes {
                         Label("\(total) Min.", systemImage: "clock")
@@ -514,8 +515,9 @@ struct RecipeCard: View {
                         Label("\(total)", systemImage: "basket")
                     }
                 }
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(accent)
+                .font(.caption.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
+                .foregroundStyle(Color.a11yBrandGreenText)
             }
 
             Spacer(minLength: 0)

@@ -645,7 +645,7 @@ struct ProductsPage: View {
     }
 
     private var plannedItemsSection: some View {
-        Section("Schon geplant") {
+        Section {
             if plannedItems.isEmpty {
                 HStack(spacing: IndooroTokens.Spacing.value12px) {
                     Image(systemName: "basket")
@@ -657,10 +657,12 @@ struct ProductsPage: View {
                     VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value3px) {
                         Text("Noch keine Produkte")
                             .font(.subheadline.weight(.semibold))
+                            .fixedSize(horizontal: false, vertical: true)
 
                         Text("Suche oben oder tippe auf eine Kategorie.")
                             .font(.caption)
                             .foregroundStyle(Color.a11ySecondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .padding(.vertical, IndooroTokens.Spacing.value4px)
@@ -721,11 +723,13 @@ struct ProductsPage: View {
                     .padding(.vertical, IndooroTokens.Spacing.value4px)
                 }
             }
+        } header: {
+            discoveryHeader("Schon geplant")
         }
     }
 
     private var categorySection: some View {
-        Section("Kategorien") {
+        Section {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 102), spacing: IndooroTokens.Spacing.value10px)], spacing: IndooroTokens.Spacing.value10px) {
                 ForEach(ShoppingCategoryFilter.quickCategories) { category in
                     Button {
@@ -755,6 +759,8 @@ struct ProductsPage: View {
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(accent)
             }
+        } header: {
+            discoveryHeader("Kategorien")
         }
     }
 
@@ -879,11 +885,22 @@ struct ProductsPage: View {
                     .listRowSeparator(.hidden)
                 }
             } else if !productSearch.isSearching {
-                ContentUnavailableView(
-                    productSearch.lastQuery.map { "Keine Treffer für „\($0)“" } ?? "Keine passenden Produkte",
-                    systemImage: "magnifyingglass",
-                    description: Text(emptyText)
-                )
+                VStack(spacing: IndooroTokens.Spacing.value14px) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.largeTitle)
+                        .foregroundStyle(Color.a11ySecondaryText)
+                        .accessibilityHidden(true)
+                    Text(productSearch.lastQuery.map { "Keine Treffer für „\($0)“" } ?? "Keine passenden Produkte")
+                        .font(.headline)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(emptyText)
+                        .font(.subheadline)
+                        .foregroundStyle(Color.a11ySecondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, IndooroTokens.Spacing.value28px)
             }
         } header: {
             Text(resultsTitle)
@@ -894,7 +911,7 @@ struct ProductsPage: View {
     }
 
     private var recommendationsSection: some View {
-        Section("Passt gut dazu") {
+        Section {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: IndooroTokens.Spacing.value10px) {
                     ForEach(recommendations) { suggestion in
@@ -913,7 +930,16 @@ struct ProductsPage: View {
                 }
                 .padding(.vertical, IndooroTokens.Spacing.value2px)
             }
+        } header: {
+            discoveryHeader("Passt gut dazu")
         }
+    }
+
+    private func discoveryHeader(_ title: String) -> some View {
+        Text(title)
+            .font(.headline)
+            .foregroundStyle(Color.a11ySecondaryText)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private var shouldShowResults: Bool {
@@ -946,70 +972,70 @@ struct ProductsPage: View {
         switch selectedCategory {
         case .obstGemuese:
             return [
-                ProductSuggestion(title: "Joghurt", query: "Joghurt", systemImage: "drop.fill", tint: routeAccent),
-                ProductSuggestion(title: "Nüsse", query: "Nuesse", systemImage: "leaf.fill", tint: accent),
-                ProductSuggestion(title: "Haferflocken", query: "Hafer", systemImage: "fork.knife", tint: .orange)
+                ProductSuggestion(title: "Joghurt", query: "Joghurt", systemImage: "drop.fill", tint: .a11yRouteBlueText),
+                ProductSuggestion(title: "Nüsse", query: "Nuesse", systemImage: "leaf.fill", tint: .a11yBrandGreenText),
+                ProductSuggestion(title: "Haferflocken", query: "Hafer", systemImage: "fork.knife", tint: .a11yWarningText)
             ]
         case .milchprodukte:
             return [
-                ProductSuggestion(title: "Müsli", query: "Muesli", systemImage: "fork.knife", tint: .orange),
-                ProductSuggestion(title: "Kaffee", query: "Kaffee", systemImage: "cup.and.saucer.fill", tint: accent),
-                ProductSuggestion(title: "Brot", query: "Brot", systemImage: "birthday.cake.fill", tint: .brown)
+                ProductSuggestion(title: "Müsli", query: "Muesli", systemImage: "fork.knife", tint: .a11yWarningText),
+                ProductSuggestion(title: "Kaffee", query: "Kaffee", systemImage: "cup.and.saucer.fill", tint: .a11yBrandGreenText),
+                ProductSuggestion(title: "Brot", query: "Brot", systemImage: "birthday.cake.fill", tint: .a11yWarningText)
             ]
         case .backwaren:
             return [
-                ProductSuggestion(title: "Butter", query: "Butter", systemImage: "drop.fill", tint: routeAccent),
-                ProductSuggestion(title: "Marmelade", query: "Marmelade", systemImage: "leaf.fill", tint: .pink),
-                ProductSuggestion(title: "Käse", query: "Kaese", systemImage: "square.grid.2x2.fill", tint: accent)
+                ProductSuggestion(title: "Butter", query: "Butter", systemImage: "drop.fill", tint: .a11yRouteBlueText),
+                ProductSuggestion(title: "Marmelade", query: "Marmelade", systemImage: "leaf.fill", tint: .a11yWarningText),
+                ProductSuggestion(title: "Käse", query: "Kaese", systemImage: "square.grid.2x2.fill", tint: .a11yBrandGreenText)
             ]
         case .getraenke:
             return [
-                ProductSuggestion(title: "Snacks", query: "Snack", systemImage: "popcorn.fill", tint: .pink),
-                ProductSuggestion(title: "Chips", query: "Chips", systemImage: "bag.fill", tint: .orange),
-                ProductSuggestion(title: "Wasser", query: "Wasser", systemImage: "drop.fill", tint: routeAccent)
+                ProductSuggestion(title: "Snacks", query: "Snack", systemImage: "popcorn.fill", tint: .a11yWarningText),
+                ProductSuggestion(title: "Chips", query: "Chips", systemImage: "bag.fill", tint: .a11yWarningText),
+                ProductSuggestion(title: "Wasser", query: "Wasser", systemImage: "drop.fill", tint: .a11yRouteBlueText)
             ]
         case .snacks:
             return [
-                ProductSuggestion(title: "Getränke", query: "Getraenke", systemImage: "takeoutbag.and.cup.and.straw.fill", tint: routeAccent),
-                ProductSuggestion(title: "Schokolade", query: "Schokolade", systemImage: "heart.fill", tint: .pink),
-                ProductSuggestion(title: "Nüsse", query: "Nuesse", systemImage: "leaf.fill", tint: accent)
+                ProductSuggestion(title: "Getränke", query: "Getraenke", systemImage: "takeoutbag.and.cup.and.straw.fill", tint: .a11yRouteBlueText),
+                ProductSuggestion(title: "Schokolade", query: "Schokolade", systemImage: "heart.fill", tint: .a11yWarningText),
+                ProductSuggestion(title: "Nüsse", query: "Nuesse", systemImage: "leaf.fill", tint: .a11yBrandGreenText)
             ]
         case .tiefkuehlprodukte:
             return [
-                ProductSuggestion(title: "Pizza", query: "Pizza", systemImage: "snowflake", tint: routeAccent),
-                ProductSuggestion(title: "Gemüse", query: "Gemuese", systemImage: "leaf.fill", tint: accent),
-                ProductSuggestion(title: "Eis", query: "Eis", systemImage: "birthday.cake.fill", tint: .pink)
+                ProductSuggestion(title: "Pizza", query: "Pizza", systemImage: "snowflake", tint: .a11yRouteBlueText),
+                ProductSuggestion(title: "Gemüse", query: "Gemuese", systemImage: "leaf.fill", tint: .a11yBrandGreenText),
+                ProductSuggestion(title: "Eis", query: "Eis", systemImage: "birthday.cake.fill", tint: .a11yWarningText)
             ]
         case .kaeseWurst:
             return [
-                ProductSuggestion(title: "Brot", query: "Brot", systemImage: "birthday.cake.fill", tint: .orange),
-                ProductSuggestion(title: "Butter", query: "Butter", systemImage: "drop.fill", tint: routeAccent),
-                ProductSuggestion(title: "Gurken", query: "Gurken", systemImage: "leaf.fill", tint: accent)
+                ProductSuggestion(title: "Brot", query: "Brot", systemImage: "birthday.cake.fill", tint: .a11yWarningText),
+                ProductSuggestion(title: "Butter", query: "Butter", systemImage: "drop.fill", tint: .a11yRouteBlueText),
+                ProductSuggestion(title: "Gurken", query: "Gurken", systemImage: "leaf.fill", tint: .a11yBrandGreenText)
             ]
         case .teigwarenNudeln, .konservensaucen, .oeleEssig:
             return [
-                ProductSuggestion(title: "Tomaten", query: "Tomaten", systemImage: "leaf.fill", tint: .red),
-                ProductSuggestion(title: "Käse", query: "Kaese", systemImage: "square.grid.2x2.fill", tint: accent),
-                ProductSuggestion(title: "Gewürze", query: "Gewuerze", systemImage: "sparkles", tint: .orange)
+                ProductSuggestion(title: "Tomaten", query: "Tomaten", systemImage: "leaf.fill", tint: .a11yWarningText),
+                ProductSuggestion(title: "Käse", query: "Kaese", systemImage: "square.grid.2x2.fill", tint: .a11yBrandGreenText),
+                ProductSuggestion(title: "Gewürze", query: "Gewuerze", systemImage: "sparkles", tint: .a11yWarningText)
             ]
         case .muesliFruehstueck:
             return [
-                ProductSuggestion(title: "Milch", query: "Milch", systemImage: "drop.fill", tint: routeAccent),
-                ProductSuggestion(title: "Joghurt", query: "Joghurt", systemImage: "cup.and.saucer.fill", tint: accent),
-                ProductSuggestion(title: "Bananen", query: "Bananen", systemImage: "leaf.fill", tint: .orange)
+                ProductSuggestion(title: "Milch", query: "Milch", systemImage: "drop.fill", tint: .a11yRouteBlueText),
+                ProductSuggestion(title: "Joghurt", query: "Joghurt", systemImage: "cup.and.saucer.fill", tint: .a11yBrandGreenText),
+                ProductSuggestion(title: "Bananen", query: "Bananen", systemImage: "leaf.fill", tint: .a11yWarningText)
             ]
         case .haushaltReinigung, .koerperpflegeHygiene:
             return [
-                ProductSuggestion(title: "Seife", query: "Seife", systemImage: "heart.text.square.fill", tint: accent),
-                ProductSuggestion(title: "Papier", query: "Papier", systemImage: "shippingbox.fill", tint: routeAccent),
-                ProductSuggestion(title: "Reinigung", query: "Reinigung", systemImage: "sparkles", tint: .orange)
+                ProductSuggestion(title: "Seife", query: "Seife", systemImage: "heart.text.square.fill", tint: .a11yBrandGreenText),
+                ProductSuggestion(title: "Papier", query: "Papier", systemImage: "shippingbox.fill", tint: .a11yRouteBlueText),
+                ProductSuggestion(title: "Reinigung", query: "Reinigung", systemImage: "sparkles", tint: .a11yWarningText)
             ]
         case nil:
             return [
-                ProductSuggestion(title: "Milch", query: "Milch", systemImage: "drop.fill", tint: routeAccent),
-                ProductSuggestion(title: "Brot", query: "Brot", systemImage: "birthday.cake.fill", tint: .orange),
-                ProductSuggestion(title: "Bananen", query: "Bananen", systemImage: "leaf.fill", tint: accent),
-                ProductSuggestion(title: "Kaffee", query: "Kaffee", systemImage: "cup.and.saucer.fill", tint: .brown)
+                ProductSuggestion(title: "Milch", query: "Milch", systemImage: "drop.fill", tint: .a11yRouteBlueText),
+                ProductSuggestion(title: "Brot", query: "Brot", systemImage: "birthday.cake.fill", tint: .a11yWarningText),
+                ProductSuggestion(title: "Bananen", query: "Bananen", systemImage: "leaf.fill", tint: .a11yBrandGreenText),
+                ProductSuggestion(title: "Kaffee", query: "Kaffee", systemImage: "cup.and.saucer.fill", tint: .a11yWarningText)
             ]
         }
     }
@@ -1593,20 +1619,31 @@ struct ShoppingListsPage: View {
     }
 
     private func nextStopSection(preview: ShoppingRouteSnapshot, currentStop: ShoppingStop) -> some View {
-        Section("Nächster Stopp") {
+        Section {
             VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value10px) {
                 Text(currentStop.title)
+                    .accessibilityIdentifier("nextStopTitle")
                     .font(.headline)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Text(currentStop.itemNamesPreview)
+                    .accessibilityIdentifier("nextStopItems")
                     .font(.subheadline)
+                    .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(Color.a11ySecondaryText)
 
                 Text("\(stopCountText(preview.remainingStopCount)) und \(preview.remainingProductCount) Artikel sind noch offen.")
+                    .accessibilityIdentifier("nextStopRemaining")
                     .font(.caption)
+                    .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(Color.a11ySecondaryText)
             }
             .padding(.vertical, IndooroTokens.Spacing.value6px)
+        } header: {
+            Text("Nächster Stopp")
+                .font(.headline)
+                .foregroundStyle(Color.a11ySecondaryText)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

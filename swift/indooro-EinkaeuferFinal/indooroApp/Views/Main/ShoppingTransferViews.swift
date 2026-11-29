@@ -146,6 +146,7 @@ struct ShoppingItemSelectionSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var selectedQuantities: [UUID: Int] = [:]
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var openItems: [ShoppingListItem] {
         list.items
@@ -178,8 +179,12 @@ struct ShoppingItemSelectionSheet: View {
         NavigationStack {
             List {
                 Section {
-                    HStack {
+                    let layout = dynamicTypeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: IndooroTokens.Spacing.value10px))
+                        : AnyLayout(HStackLayout())
+                    layout {
                         Text("\(selectedItemCount) von \(openItems.count) Positionen, \(selectedQuantityCount) Artikel ausgewählt")
+                            .fixedSize(horizontal: false, vertical: true)
                             .font(.subheadline)
                             .foregroundStyle(Color.a11ySecondaryText)
                         Spacer()
@@ -187,11 +192,15 @@ struct ShoppingItemSelectionSheet: View {
                             selectAll()
                         }
                         .font(.caption.weight(.semibold))
+                        .frame(minWidth: 44, minHeight: 44)
+                        .buttonStyle(.borderless)
 
                         Button("Keine") {
                             selectedQuantities.removeAll()
                         }
                         .font(.caption.weight(.semibold))
+                        .frame(minWidth: 44, minHeight: 44)
+                        .buttonStyle(.borderless)
                     }
                 }
 
