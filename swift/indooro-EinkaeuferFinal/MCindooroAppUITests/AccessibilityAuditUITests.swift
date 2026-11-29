@@ -86,22 +86,25 @@ final class AccessibilityAuditUITests: XCTestCase {
         try audit(app)
     }
 
-    func testRenameListDialogAccessibilityAudit() throws {
+    func testShareSelectionSheetAccessibilityAudit() throws {
         let app = UITestSupport.launchApp()
+        UITestSupport.searchAndPlanFirstResult("Milch", in: app)
+        XCTAssertTrue(app.buttons["Noch eins"].firstMatch.waitForExistence(timeout: UITestSupport.timeout))
         UITestSupport.openTab("Einkaufen", in: app)
         let actions = app.buttons["Listenaktionen"]
         XCTAssertTrue(actions.waitForExistence(timeout: UITestSupport.timeout))
         actions.tap()
-        let rename = app.buttons["Umbenennen"]
-        XCTAssertTrue(rename.waitForExistence(timeout: UITestSupport.timeout))
-        rename.tap()
-        let dialog = app.alerts["Liste umbenennen"]
-        XCTAssertTrue(dialog.waitForExistence(timeout: UITestSupport.timeout))
-        XCTAssertTrue(dialog.textFields["Name"].exists)
-        XCTAssertTrue(dialog.buttons["Speichern"].exists)
+        let share = app.buttons["Artikel teilen"]
+        XCTAssertTrue(share.waitForExistence(timeout: UITestSupport.timeout))
+        share.tap()
+        XCTAssertTrue(app.navigationBars["Artikel teilen"].waitForExistence(timeout: UITestSupport.timeout))
+        app.buttons["Alle"].tap()
+        XCTAssertTrue(app.staticTexts["1 von 1 Positionen, 1 Artikel ausgewählt"].waitForExistence(timeout: UITestSupport.timeout))
+        XCTAssertTrue(app.buttons["Kopie teilen"].exists)
+        XCTAssertTrue(app.buttons["Aus Liste senden"].exists)
         try audit(app)
-        dialog.buttons["Abbrechen"].tap()
-        XCTAssertTrue(dialog.waitForNonExistence(timeout: UITestSupport.timeout))
+        app.buttons["Abbrechen"].tap()
+        XCTAssertTrue(app.navigationBars["Artikel teilen"].waitForNonExistence(timeout: UITestSupport.timeout))
     }
 
     func testSettingsAccessibilityAudit() throws {
@@ -176,8 +179,88 @@ final class AccessibilityAuditUITests: XCTestCase {
                                            category: category, baselineHeights: &baselineHeights,
                                            compareGrowth: isMaximumSize)
             }
+            UITestSupport.openStoreLayout(in: app)
+            UITestSupport.openTab("Einkaufen", in: app)
+            let start = app.buttons["Tour starten"]
+            revealForEvidence(start, in: app, towardTop: true)
+            XCTAssertTrue(start.isHittable)
+            start.tap()
+            UITestSupport.openStoreIfOverviewShown(in: app)
+            XCTAssertTrue(app.staticTexts["Route ab Eingang"].waitForExistence(timeout: UITestSupport.timeout))
+            UITestSupport.openTab("Einkaufen", in: app)
+            revealForEvidence(app.staticTexts["Meine Einkaufsliste"].firstMatch, in: app, towardTop: true)
+            captureDynamicTypeEvidence(app.staticTexts["Nächster Stopp"].firstMatch, in: app, category: category,
+                                       baselineHeights: &baselineHeights, compareGrowth: isMaximumSize,
+                                       evidenceKey: "Active tour - Nächster Stopp")
+            for identifier in ["nextStopTitle", "nextStopItems", "nextStopRemaining"] {
+                captureDynamicTypeEvidence(app.staticTexts[identifier], in: app, category: category,
+                                           baselineHeights: &baselineHeights, compareGrowth: isMaximumSize,
+                                           evidenceKey: "Active tour - \(identifier)")
+            }
+            for label in ["Auf deiner Liste", "Bio-Vollmilch 1L",
+                          "Gang 2 – Molkereiprodukte", "€\u{00a0}1,79"] {
+                let element = app.staticTexts.matching(NSPredicate(
+                    format: "label == %@ AND identifier != %@ AND identifier != %@",
+                    label, "nextStopTitle", "nextStopItems")).firstMatch
+                captureDynamicTypeEvidence(element, in: app, category: category,
+                                           baselineHeights: &baselineHeights, compareGrowth: isMaximumSize,
+                                           evidenceKey: "Active tour - \(label)")
+            }
             app.terminate()
+            captureNewStateEvidence(category: category, baselineHeights: &baselineHeights,
+                                    compareGrowth: isMaximumSize)
         }
+    }
+
+    private func captureNewStateEvidence(category: String, baselineHeights: inout [String: CGFloat],
+                                         compareGrowth: Bool) {
+        let empty = UITestSupport.launchApp(contentSize: category)
+        UITestSupport.openTab("Planung", in: empty)
+        let field = empty.textFields[UITestSupport.searchPlaceholder]
+        XCTAssertTrue(field.waitForExistence(timeout: UITestSupport.timeout))
+        UITestSupport.replaceText(in: field, with: "Milsch")
+        XCTAssertTrue(empty.staticTexts["Keine Treffer für „Milsch“"].waitForExistence(timeout: UITestSupport.timeout))
+        UITestSupport.dismissKeyboardIfShown(in: empty)
+        for label in ["Keine Treffer für „Milsch“", "Probiere einen anderen Suchbegriff.",
+                      "Noch keine Produkte", "Suche oben oder tippe auf eine Kategorie."] {
+            captureDynamicTypeEvidence(empty.staticTexts[label].firstMatch, in: empty, category: category,
+                                       baselineHeights: &baselineHeights, compareGrowth: compareGrowth)
+        }
+        revealForEvidence(field, in: empty, towardTop: true)
+        UITestSupport.replaceText(in: field, with: "Milch")
+        let add = empty.buttons["Einplanen"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: UITestSupport.timeout))
+        UITestSupport.dismissKeyboardIfShown(in: empty)
+        revealForEvidence(add, in: empty)
+        add.tap()
+        XCTAssertTrue(empty.buttons["Noch eins"].firstMatch.waitForExistence(timeout: UITestSupport.timeout))
+        UITestSupport.openTab("Einkaufen", in: empty)
+        let actions = empty.buttons["Listenaktionen"]
+        revealForEvidence(actions, in: empty, towardTop: true)
+        actions.tap()
+        empty.buttons["Artikel teilen"].tap()
+        XCTAssertTrue(empty.navigationBars["Artikel teilen"].waitForExistence(timeout: UITestSupport.timeout))
+        empty.buttons["Alle"].tap()
+        for label in ["1 von 1 Positionen, 1 Artikel ausgewählt", "Bio-Vollmilch 1L", "Regal: 520/2/1/1"] {
+            captureDynamicTypeEvidence(empty.staticTexts[label].firstMatch, in: empty, category: category,
+                                       baselineHeights: &baselineHeights, compareGrowth: compareGrowth,
+                                       evidenceKey: "Share sheet - \(label)")
+        }
+        empty.terminate()
+
+        let recipes = UITestSupport.launchApp(contentSize: category, fullProfile: true)
+        UITestSupport.openTab("Rezepte", in: recipes)
+        XCTAssertTrue(recipes.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Apfel-Hafer-Crumble"))
+            .firstMatch.waitForExistence(timeout: UITestSupport.timeout))
+        captureDynamicTypeEvidence(recipes.searchFields["Rezepte suchen"], in: recipes, category: category,
+                                   baselineHeights: &baselineHeights, compareGrowth: compareGrowth, towardTop: true)
+        for label in ["4", "37 Min.", "3", "25 Min.", "2", "6 Min.",
+                      "Dessert aus Apfelmus, Haferflocken und Joghurt.",
+                      "Bananen-Joghurt-Smoothie", "Smoothie aus Banane, Joghurt und Milch."] {
+            captureDynamicTypeEvidence(recipes.staticTexts[label].firstMatch, in: recipes, category: category,
+                                       baselineHeights: &baselineHeights, compareGrowth: compareGrowth)
+        }
+        recipes.terminate()
     }
 
     private func revealForEvidence(_ element: XCUIElement, in app: XCUIApplication, towardTop: Bool = false) {
@@ -199,11 +282,11 @@ final class AccessibilityAuditUITests: XCTestCase {
 
     private func captureDynamicTypeEvidence(_ element: XCUIElement, in app: XCUIApplication,
                                             category: String, baselineHeights: inout [String: CGFloat],
-                                            compareGrowth: Bool, towardTop: Bool = false) {
+                                            compareGrowth: Bool, towardTop: Bool = false, evidenceKey: String? = nil) {
         revealForEvidence(element, in: app, towardTop: towardTop)
         XCTAssertTrue(element.exists)
         guard element.exists else { return }
-        let label = element.label
+        let label = evidenceKey ?? element.label
         let frame = element.frame
         print("DYNAMIC_TYPE_EVIDENCE | \(category) | \(label) | \(frame)")
         let screen = XCTAttachment(screenshot: app.screenshot())
