@@ -331,6 +331,16 @@
         }
       }
     },
+    "Aktuell, offen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktuell, offen"
+          }
+        }
+      }
+    },
     "Aktuelles Server-Layout": {
       "localizations": {
         "de": {
@@ -407,6 +417,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Artikel teilen"
+          }
+        }
+      }
+    },
+    "Artikel: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Artikel: %@"
           }
         }
       }
@@ -497,6 +517,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Beenden"
+          }
+        }
+      }
+    },
+    "Beschreibt Ziel, Entfernung und Positionsqualität": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beschreibt Ziel, Entfernung und Positionsqualität"
           }
         }
       }
@@ -647,6 +677,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Einkaufsliste öffnen"
+          }
+        }
+      }
+    },
+    "Einkaufstour": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einkaufstour"
           }
         }
       }
@@ -1551,6 +1591,16 @@
         }
       }
     },
+    "Offen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offen"
+          }
+        }
+      }
+    },
     "Offene Artikel": {
       "localizations": {
         "de": {
@@ -2227,6 +2277,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wähle zuerst ein Ziel, damit eine Route berechnet werden kann."
+          }
+        }
+      }
+    },
+    "Zeigt den nächsten Stopp und die Touraktionen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt den nächsten Stopp und die Touraktionen"
           }
         }
       }
