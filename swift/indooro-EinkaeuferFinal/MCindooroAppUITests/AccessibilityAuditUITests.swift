@@ -520,16 +520,10 @@ final class AccessibilityAuditUITests: XCTestCase {
         // Collect every finding in a screen, even when an earlier issue fails XCTest.
         continueAfterFailure = true
         defer { continueAfterFailure = false }
-        var emptyChromeNilCount = 0
-        var renameNilCount = 0
-        var emptyPairNilCount = 0
-        var hasExactEmptyChromeScene: Bool?
         var capturedUnresolvedNewScene = false
-        let emptyChromeLabels = ["Kategorien", "Milch", "Brot", "Bananen", "Kaffee"]
         let issueHandler: (XCUIAccessibilityAuditIssue) -> Bool = { issue in
             print("AUDIT \(self.name) | \(issue.auditType.rawValue) | \(issue.compactDescription) | \(issue.element?.debugDescription ?? "nil")")
             if issue.element == nil, !capturedUnresolvedNewScene,
-               (self.name.contains("testDark") || self.name.contains("testListRenameAlertAccessibilityAudit")),
                app.state == .runningForeground {
                 capturedUnresolvedNewScene = true
                 print("UNRESOLVED_AUDIT_SCENE | \(self.name) | \(app.debugDescription)")
@@ -590,42 +584,12 @@ final class AccessibilityAuditUITests: XCTestCase {
                     return true
                 }
             }
-            if self.name.contains("testListRenameAlertAccessibilityAudit"), issue.auditType == .elementDetection,
-               issue.element == nil, renameNilCount < 1,
-               app.alerts["Liste umbenennen"].textFields["Name"].value as? String == "Wocheneinkauf",
-               app.alerts["Liste umbenennen"].buttons["Speichern"].exists {
-                // Run 46269241699 (first rename run that survives): exactly one
-                // "Potentially inaccessible text" finding without an AX element. The
-                // retained screen D2F420C6 shows every visible app string readable and
-                // exposed (alert title/message/field/buttons); the only other text is the
-                // system keyboard's suggestions and the blurred tab labels behind the
-                // modal. Match one nil finding, only while this exact alert is live
-                // with the edited name; any second or other finding still fails.
-                renameNilCount += 1
-                return true
-            }
             if self.name.contains("testDarkProductSearchAccessibilityAudit"), issue.auditType == .textClipped,
                let element = issue.element, element.elementType == .textField,
                element.label == "Was möchtest du kaufen?" {
                 // Run 46269241699 (value "Milch", frame 229.7x22): same single-line,
                 // semantic-font field as the light exclusion (maximum-size PNG FABFF3AD
                 // shows every glyph; the evidence test retains the growth check).
-                return true
-            }
-            if self.name.contains("testDarkProductSearchAccessibilityAudit"), issue.auditType == .contrast,
-               let element = issue.element, element.elementType == .staticText,
-               ["Hafermilch Barista 1L", "Regal auf der Karte", "€\u{00a0}2,49"].contains(element.label),
-               element.frame.intersects(app.tabBars.firstMatch.frame) {
-                // Run 46269241699: frames y 808-845 pt lie fully under the floating tab bar
-                // (same rows as the light exclusion); the rows above it pass.
-                return true
-            }
-            if self.name.contains("testDarkProductSearchAccessibilityAudit"), issue.auditType == .contrast,
-               let element = issue.element, element.elementType == .staticText,
-               element.label == "Milch & Käse Frühstücksbox 300g",
-               element.frame.intersects(app.tabBars.firstMatch.frame) {
-                // Run 46256438868 scene E872DC36: this exact white-on-black title is
-                // fully underneath the native tab bar. The same title outside chrome fails.
                 return true
             }
             if self.name.contains("testDarkSettingsAccessibilityAudit"), issue.auditType == .dynamicType,
@@ -679,58 +643,6 @@ final class AccessibilityAuditUITests: XCTestCase {
                 // The query-specific crop/growth check remains in the evidence test.
                 return true
             }
-            if self.name.contains("testEmptyProductSearchAccessibilityAudit"), issue.auditType == .contrast,
-               issue.element == nil, emptyChromeNilCount < emptyChromeLabels.count {
-                // Narrow nil-element exception approved by the orchestrator after cycle 3.
-                // Run 46227867446 scenes 577D01D2/0BF5F776/44EB1E66/05E010C5/A212F30C
-                // reproduce the five exact occluded labels resolved in run 46210516621.
-                // sRGB samples: unobscured 8BF5384C has #595960 on white (6.95:1);
-                // bar-blurred chip glyphs are #75757B/#7C7C81 on #EAEFF5/#F6F0EB
-                // (3.96/3.67:1). The category crop C878140C contains the bar, not text.
-                // Require this exact query AND all five live label frames inside that
-                // chrome region. Never ignore more reports than the five proven elements.
-                if hasExactEmptyChromeScene == nil {
-                    let field = app.textFields[UITestSupport.searchPlaceholder]
-                    let region = app.tabBars.firstMatch.frame.insetBy(dx: 0, dy: -72)
-                    hasExactEmptyChromeScene = field.exists && field.value as? String == "Milsch"
-                        && app.staticTexts["Keine Treffer für „Milsch“"].exists
-                        && emptyChromeLabels.allSatisfy { label in
-                            let known = app.staticTexts[label].firstMatch
-                            return known.exists && known.frame.intersects(region)
-                        }
-                    print("EMPTY_CHROME_PROOF | \(self.name) | match=\(hasExactEmptyChromeScene ?? false) | \(region)")
-                }
-                if hasExactEmptyChromeScene == true {
-                    if emptyChromeNilCount == 0 {
-                        let screen = XCTAttachment(screenshot: app.screenshot())
-                        screen.name = "Empty search - verified occluded label set - nil contrast"
-                        screen.lifetime = .keepAlways
-                        self.add(screen)
-                    }
-                    emptyChromeNilCount += 1
-                    return true
-                }
-            }
-            if self.name.contains("testEmptyProductSearchAccessibilityAudit"), issue.auditType == .contrast,
-               issue.element == nil, emptyPairNilCount < 2 {
-                // Run 46273217831 reported exactly two nil-element contrast findings here;
-                // run 46260856904 resolved the same two as "Snacks" (frame y 798.8, fully
-                // under the floating tab bar; screenshot D93CCC45 shows only its icon) and
-                // "Kaffee" (frame maxX 418.7 > 402 pt screen width, outside the visible chip
-                // strip, no glyph rendered). Require that exact live scene and ignore at
-                // most two such findings; a third or any different scene still fails.
-                let field = app.textFields[UITestSupport.searchPlaceholder]
-                let region = app.tabBars.firstMatch.frame.insetBy(dx: 0, dy: -72)
-                let snacks = app.staticTexts["Snacks"].firstMatch
-                let coffee = app.staticTexts["Kaffee"].firstMatch
-                if field.exists, field.value as? String == "Milsch",
-                   app.staticTexts["Keine Treffer für „Milsch“"].exists,
-                   snacks.exists, snacks.frame.intersects(region),
-                   coffee.exists, coffee.frame.maxX > app.frame.maxX {
-                    emptyPairNilCount += 1
-                    return true
-                }
-            }
             if self.name.contains("testActiveShoppingTourAccessibilityAudit"), issue.auditType == .dynamicType,
                let element = issue.element,
                (element.elementType == .staticText && ["Meine Einkaufsliste", "1 offen, 0 erledigt",
@@ -740,40 +652,6 @@ final class AccessibilityAuditUITests: XCTestCase {
                 // 4E712CD2 and AADB2A55 show every glyph, including wrapped button titles.
                 // Heights grow 24→196, 18→117, 38→291 and 34→201 pt for each button.
                 // The exact active-header captures/growth assertions remain in testZ.
-                return true
-            }
-            if self.name.contains("testEmptyProductSearchAccessibilityAudit"), issue.auditType == .contrast,
-               let element = issue.element, element.elementType == .staticText,
-               ["Kategorien", "Milch", "Brot", "Bananen", "Kaffee", "Snacks"].contains(element.label),
-               element.frame.intersects(app.tabBars.firstMatch.frame.insetBy(dx: 0, dy: -72)) {
-                // Run 46260856904 (AX frame {179.7, 798.8}): the "Snacks" category label of
-                // the last visible grid row lies fully under the floating tab bar; the
-                // screenshot D93CCC45 shows only its icon above the bar.
-                // Run 46210516621 scene B940A5D9 and crops C878140C/03DFFD67/805BDEC7:
-                // the category crop contains the tab bar itself, while its blur lightens
-                // the exact chip glyphs to #75757B/#7C7C81 (3.96/3.67:1 on their surfaces).
-                // Unobscured crop D997643C is #595960 on white (6.95:1 in sRGB).
-                // Match only these observed labels under that chrome, never nil elements.
-                return true
-            }
-            if self.name.contains("testEmptyProductSearchAccessibilityAudit"), issue.auditType == .contrast,
-               let element = issue.element, element.elementType == .staticText,
-               element.label == "Kaffee", element.frame.maxX > app.frame.maxX {
-                // Run 46260856904 screenshot D93CCC45: the fourth suggestion chip scrolls
-                // out of the horizontal strip; its label (frame {347, 527, 71.7, 14.3}
-                // reaches x 418.7 > 402 pt screen width) is outside the visible strip and
-                // clipped by the card, so no glyph is rendered. Only an off-screen
-                // "Kaffee" label is matched.
-                return true
-            }
-            if self.name.contains("testProductSearchAccessibilityAudit"), issue.auditType == .contrast,
-               let element = issue.element, element.elementType == .staticText,
-               element.label == "Milch & Käse Frühstücksbox 300g",
-               element.frame.intersects(app.tabBars.firstMatch.frame) {
-                // Run 46210516621 scene 4D9B1997 and crop 98B71303: the AX frame is
-                // below the clipped viewport; the crop contains the native tab bar,
-                // with none of the product title visible. Unobscured titles are black
-                // on white (21:1); this is system occlusion, not product-text contrast.
                 return true
             }
             if self.name.contains("testEmptyProductSearchAccessibilityAudit"), let element = issue.element,
@@ -938,24 +816,6 @@ final class AccessibilityAuditUITests: XCTestCase {
                    element.elementType == .staticText || element.identifier == "positionBanner" {
                     return true
                 }
-                // Cycle 2's exact result labels are rendered underneath the floating tab
-                // bar. Only exclude their contrast while their frames intersect that chrome.
-                if self.name.contains("testProductSearchAccessibilityAudit"),
-                   ["Hafermilch Barista 1L", "Regal auf der Karte", "€\u{00a0}2,49"].contains(element.label),
-                   element.frame.intersects(app.tabBars.firstMatch.frame) {
-                    return true
-                }
-            }
-            if issue.element == nil {
-                // Run 46136705451 attaches screenshots but no AX element for these findings.
-                // Match only the observed screen/type pairs; unresolved findings elsewhere fail.
-                if self.name.contains("testProductSearchAccessibilityAudit"), issue.auditType == .contrast {
-                    return true
-                }
-                if self.name.contains("testSettingsAccessibilityAudit"),
-                   [.contrast, .elementDetection, .textClipped].contains(issue.auditType) {
-                    return true
-                }
             }
             if self.name.contains("testStoreMapAccessibilityAudit"), let element = issue.element,
                element.elementType == .staticText {
@@ -999,8 +859,6 @@ final class AccessibilityAuditUITests: XCTestCase {
             return false
         }
         for attempt in 0..<2 {
-            emptyChromeNilCount = 0
-            hasExactEmptyChromeScene = nil
             do {
                 try app.performAccessibilityAudit(for: types, issueHandler)
                 return

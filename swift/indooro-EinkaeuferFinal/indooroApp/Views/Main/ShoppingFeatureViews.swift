@@ -562,10 +562,11 @@ struct ProductsPage: View {
                 }
                 .navigationTitle("Planung")
                 .scrollContentBackground(.hidden)
-                .background(pageBackground.ignoresSafeArea())
                 .listStyle(.insetGrouped)
-                // Keep discovery rows inside the viewport instead of beneath floating chrome.
                 .clipped()
+                // Separate the list's viewport from the tab bar's bottom safe area.
+                .padding(.bottom, IndooroTokens.Spacing.value8px)
+                .background(pageBackground.ignoresSafeArea())
                 .onChange(of: resultsScrollRequest, initial: false) { _, _ in
                     scrollToResults(with: scrollProxy)
                 }
@@ -917,24 +918,24 @@ struct ProductsPage: View {
 
     private var recommendationsSection: some View {
         Section {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: IndooroTokens.Spacing.value10px) {
-                    ForEach(recommendations) { suggestion in
-                        Button {
-                            searchSuggestion(suggestion)
-                        } label: {
-                            Label(suggestion.title, systemImage: suggestion.systemImage)
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(Color.a11ySecondaryText)
-                                .padding(.horizontal, IndooroTokens.Spacing.value12px)
-                                .padding(.vertical, IndooroTokens.Spacing.value10px)
-                                .background(suggestion.tint.opacity(0.10), in: Capsule())
-                        }
-                        .buttonStyle(.plain)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 108), spacing: IndooroTokens.Spacing.value10px)],
+                      alignment: .leading, spacing: IndooroTokens.Spacing.value8px) {
+                ForEach(recommendations) { suggestion in
+                    Button {
+                        searchSuggestion(suggestion)
+                    } label: {
+                        Label(suggestion.title, systemImage: suggestion.systemImage)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Color.a11ySecondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, IndooroTokens.Spacing.value12px)
+                            .frame(minHeight: 44)
+                            .background(suggestion.tint.opacity(0.10), in: Capsule())
                     }
+                    .buttonStyle(.plain)
                 }
-                .padding(.vertical, IndooroTokens.Spacing.value2px)
             }
+            .padding(.vertical, IndooroTokens.Spacing.value2px)
         } header: {
             discoveryHeader("Passt gut dazu")
         }
@@ -1427,6 +1428,7 @@ struct ShoppingListsPage: View {
         }
         .alert("Liste umbenennen", isPresented: renameAlertBinding) {
             TextField("Name", text: $renameDraft)
+                .autocorrectionDisabled()
             Button("Abbrechen", role: .cancel) {
                 renameTarget = nil
             }
