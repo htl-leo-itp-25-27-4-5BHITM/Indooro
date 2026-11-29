@@ -415,13 +415,27 @@ Verification cycles (maximum three for this task):
    | Recipes / `textClipped`: `Rezepte suchen`, the observed Smoothie title and Dessert summary | Native search PNG `8ED89308-BF0B-479D-AD3A-E0E2B131E0F8.png` shows every placeholder glyph and vertical padding (44→124 pt). The title/summary PNGs above retain all glyphs after removing two-line limits. |
    | Recipes / `contrast`: only the six exact reported labels at the floating tab bar | Scene `F3143700-C746-4C27-97B8-F9621189514D.png` shows Liquid Glass covering these labels; unobscured black/#47474D/#005747 glyphs on white exceed 8:1. Match only the bar/blur region (bar frame expanded vertically by 72 pt), so identical text elsewhere still fails. |
    | Share sheet / `textClipped`: exact selection summary | PNG `B6A44556-1562-49BA-870C-91D0FE3CB897.png` shows every word at maximum size (38→175 pt); the summary now also has full width. |
-   | Share sheet / `dynamicType`: native `Abbrechen` toolbar button | Maximum-size scene `F5050086-13CE-4F90-BAD1-3EF0E9FD7B58.png` shows the complete native cancellation pill; the app supplies an ordinary uncapped Button. Add an explicit native-control crop/growth check alongside the existing screen evidence. |
+   | Share sheet / `dynamicType`: native `Abbrechen` toolbar button — classification withdrawn | Cycle 2 scene `F5050086-13CE-4F90-BAD1-3EF0E9FD7B58.png` shows the full title but does not establish scaling. Cycle 3's explicit growth check fails (36→36 pt); its element PNGs `9EA3E1F7` and `E92D7F2B` confirm the native metrics. Remove this new exclusion and replace the native toolbar control with a semantic body-font cancellation control. |
 
    Full PNG filenames are in the exported `manifest.json` (prefixes above are
    unique within this run). No new nil-element, blanket, or map-cap exclusions.
    The discovery list also clips drawing to its viewport so content does not
    render below floating system chrome. The evidence test additionally captures
    the Apfelmus title explicitly on the final run; cycle 2 already shows its complete maximum-size text in context.
+
+3. Final permitted run `46207997903`, commit `1fe97026`, dispatched with the
+   same branch-ref command. Failed. Recipes and all six original audits passed;
+   new active-tour header findings, three nil-element empty-search contrast
+   findings, sharing-action contrast and the new native cancellation growth check
+   failed. The cancellation control stayed at 36 pt at maximum size, disproving
+   the cycle 2 false-positive classification; remove that new exclusion. Task 2.6
+   remains unchecked and PR #271 returns to draft. No fourth audit cycle has been
+   dispatched or is authorized by the original three-cycle limit.
+
+PR `swift-tests` run `46208003535` passed on `1fe97026`: 144 navigation/package
+checks, 402 IndooroKit tests (two pre-existing skips), 87 app unit tests and 17
+functional UI tests; simulator and unsigned Release builds also passed. No tests
+or gates were removed or newly skipped.
 
 Local checks: Swift frontend parser validation of the changed Swift files,
 `git diff --check`, `openspec validate add-ui-quality-gates --strict`, and an
@@ -431,3 +445,18 @@ Audit artifacts are named `ios-a11y-audit` (log and `.xcresult`);
 Automated fixture scans supplement manual VoiceOver and Dynamic Type review.
 Local simulator execution is unavailable: `xcodebuild -showdestinations` reports
 that the required iOS 26.2 platform is not installed; CI provides execution evidence.
+
+Post-cycle-3 preparation (not yet simulator-verified): the cancellation control
+moves into the sheet's top safe-area inset with an explicit semantic body font
+and a 44 pt label target; the native-control exclusion is removed. Keep the growth
+assertion unchanged. The sharing move action uses a plain white surface and the
+existing secondary text palette instead of the native tinted bordered pill.
+Cycle 3 crop `EDAB0DA2-3EA5-4E02-BBFB-59DF4A374120.png` contains sRGB glyph interiors
+#006959 on #D2DFDF (4.85:1), close enough to the threshold to warrant a stronger
+surface rather than suppressing the contrast finding. Recommendation labels now
+use the existing secondary text palette: warning text on its own 10% tinted chip
+is only 4.39:1, while secondary text on the same surface is 8.05:1. This targets
+the remaining nil-element findings without adding nil exclusions. Newly reported
+active-tour header labels/buttons join the evidence test but remain unexcluded
+pending direct growth evidence. The three-cycle limit now blocks verification
+of these concrete fixes; request an orchestrator decision before further dispatch.
