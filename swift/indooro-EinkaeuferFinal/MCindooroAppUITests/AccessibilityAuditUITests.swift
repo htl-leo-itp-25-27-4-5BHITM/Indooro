@@ -406,23 +406,23 @@ final class AccessibilityAuditUITests: XCTestCase {
                                    baselineHeights: &baselineHeights, compareGrowth: compareGrowth,
                                    towardTop: true, evidenceKey: "Dark shopping - Tour starten")
         UITestSupport.openStoreLayout(in: app)
-        for label in ["A1", "A12", "Gang 1", "Gang 2", "Gang 3", "Eingang"] {
-            let element = app.staticTexts[label].firstMatch
-            let key = "Dark map annotation - \(label)"
-            // Annotation geometry follows the fitted canvas, not the reading-text scale.
-            captureDynamicTypeEvidence(element, in: app, category: category,
-                                       baselineHeights: &baselineHeights, compareGrowth: false,
-                                       evidenceKey: key, fixedControl: true)
-        }
-        for label in ["UI-Testmarkt", "Aktive Filiale • 01.10.2026, 08:00", "Ich bin hier",
-                      "QR-Code scannen", "Position ungenau"] {
+        // Decorative annotations are hidden from AX; inspect their glyphs in the fitted canvas crop.
+        // The map summary remains the accessible alternative at every text size.
+        XCTAssertTrue(app.descendants(matching: .any)["mapSummary"].waitForExistence(timeout: UITestSupport.timeout))
+        captureDynamicTypeEvidence(UITestSupport.storeMap(in: app), in: app, category: category,
+                                   baselineHeights: &baselineHeights, compareGrowth: false,
+                                   evidenceKey: "Dark map annotations - A1, A12, Gang 1, Gang 2, Gang 3, Eingang",
+                                   fixedControl: true)
+        for label in ["UI-Testmarkt", "Aktive Filiale • 01.10.2026, 08:00", "Position ungenau"] {
             captureDynamicTypeEvidence(app.staticTexts[label].firstMatch, in: app, category: category,
                                        baselineHeights: &baselineHeights, compareGrowth: false,
                                        evidenceKey: "Dark capped map overlay - \(label)", fixedControl: true)
         }
-        captureDynamicTypeEvidence(app.buttons["Position setzen"], in: app, category: category,
-                                   baselineHeights: &baselineHeights, compareGrowth: false,
-                                   evidenceKey: "Dark capped map overlay - Position setzen", fixedControl: true)
+        for label in ["Ich bin hier", "QR-Code scannen", "Position setzen"] {
+            captureDynamicTypeEvidence(app.buttons[label].firstMatch, in: app, category: category,
+                                       baselineHeights: &baselineHeights, compareGrowth: false,
+                                       evidenceKey: "Dark capped map overlay - \(label)", fixedControl: true)
+        }
         let field = app.textFields.matching(NSPredicate(format: "placeholderValue == %@", "Produkt suchen")).firstMatch
         captureDynamicTypeEvidence(field, in: app, category: category, baselineHeights: &baselineHeights,
                                    compareGrowth: false, evidenceKey: "Dark capped map - Produkt suchen",
