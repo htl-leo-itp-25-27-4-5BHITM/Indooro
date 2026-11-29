@@ -196,7 +196,7 @@ struct ContentView: View {
                     upsellStore.dismissCurrentPrompt(suppressProduct: true)
                 }
             )
-            .presentationDetents([.height(360), .medium])
+            .presentationDetents([.height(360), .medium, .large])
             .presentationDragIndicator(.visible)
         }
         // Last, so that sheets and alerts above inherit the app colour instead of system blue.

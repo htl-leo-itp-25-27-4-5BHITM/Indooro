@@ -93,6 +93,8 @@ struct StoreMapPage: View {
         ZStack {
             if isShowingStoreOverview {
                 storeOverviewView
+                    // Map overlay (fixed-width store cards): same accepted cap as the layout overlays.
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .transition(.opacity)
             } else {
                 indoorLayoutView
