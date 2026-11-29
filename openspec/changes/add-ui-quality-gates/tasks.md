@@ -50,7 +50,7 @@
 
   Completion evidence (2026-11-29, PR #268): `test:e2e` now selects showcase `a11y`; CI stores admin/showcase browser reports separately from visual output and uploads them on success as well as failure. Minimal scope exceptions are `pilot-showcase/package.json` and `.github/workflows/ci.yaml`; existing path filters already include both. After marking PR #268 ready, temporary commit `22083328` ran in [46200441570](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/actions/runs/46200441570): admin job `141151302778` fails only on serious `autocomplete-valid` at `#severity-serious` (378 other tests pass). The moderate-only test passes and its attached JSON contains exactly moderate `html-xml-lang-mismatch` on `html`. Downloaded `admin-ui-playwright` and inspected both full JSON attachments in `playwright-browser-report/index.html`. Controls removed with `git revert --no-commit 22083328` and commit `1452d26c`; clean local suites pass (96 admin, 86 showcase). The unfinished showcase job in the proof run was cancelled by the clean push, so it provides no clean showcase evidence. Final clean CI/strict visual results are tracked on [PR #268](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/268); no negative-control failure was retried as a flake. No baseline refresh was needed.
 
-- [ ] 2.6 B4 iOS audit: Extend `MCindooroAppUITests` with `performAccessibilityAudit` for Start, Planung, Rezepte, Einkaufen, Karte and representative search/tour/dialog states using `-uiTesting` fixtures without live network, BLE or permission prompts.
+- [x] 2.6 B4 iOS audit: Extend `MCindooroAppUITests` with `performAccessibilityAudit` for Start, Planung, Rezepte, Einkaufen, Karte and representative search/tour/dialog states using `-uiTesting` fixtures without live network, BLE or permission prompts.
 
   Evidence (2026-11-28): Merged PR #247: `MCindooroAppUITests/AccessibilityAuditUITests.swift` and `UITestSupport.swift` audit Start, store map, product search (Planung), shopping list (Einkaufen), settings and onboarding using -uiTesting and a local mock. Rezepte and an active tour are not audited. The updated iOS spec names the implemented six states, but this task still explicitly requires recipes/tour coverage.
 
@@ -543,3 +543,18 @@ still requires the unavailable runtime; no local execution pass is claimed.
    label, different query/geometry, resolved unknown element, sixth nil report,
    or different issue type still fails. This is not a global nil-element rule.
    One reset-budget cycle remains after this run.
+
+6. Final authorized cycle, run `46230319132`, commit `815f0ac4` (2026-11-29).
+   `gh workflow run ios-a11y-audit.yaml -f ref=codex/ios-audit-coverage` completed
+   **green: 11 tests, 0 failures**, including loaded recipes, active-tour
+   list/next-stop controls, the sharing selection sheet and empty search.
+   All 92 direct default/AccessibilityXXXL captures and growth assertions passed.
+   No -56 retry was needed. The empty-search proof logged `match=true`, with all
+   five exact labels intersecting `(0, 719, 402, 227)`; its retained scene and
+   per-element clipping evidence remain in the `ios-a11y-audit` artifact.
+   Task 2.6 is complete on this evidence. All six task-specific audit cycles are
+   accounted for; no further audit workflow was dispatched.
+
+   Final PR `swift-tests` validation runs when PR #271 becomes ready; its exact
+   result is linked in the PR test evidence. The earlier intermediate green
+   run is recorded above and is not presented as final-source validation.
