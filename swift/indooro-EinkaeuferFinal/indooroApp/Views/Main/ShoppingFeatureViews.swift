@@ -557,7 +557,9 @@ struct ProductsPage: View {
                     }
 
                     plannedItemsSection
-                    recommendationsSection
+                    if discoveryMode != .search || displayedProducts.isEmpty {
+                        recommendationsSection
+                    }
                     categorySection
                 }
                 .navigationTitle("Planung")
@@ -736,37 +738,50 @@ struct ProductsPage: View {
 
     private var categorySection: some View {
         Section {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 102), spacing: IndooroTokens.Spacing.value10px)], spacing: IndooroTokens.Spacing.value10px) {
-                ForEach(ShoppingCategoryFilter.quickCategories) { category in
-                    Button {
-                        selectCategory(category)
-                    } label: {
-                        categoryTile(category)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(selectedCategory == category ? .isSelected : [])
+            if discoveryMode == .search {
+                DisclosureGroup("Kategorien") {
+                    categoryChoices
                 }
-            }
-            .padding(.vertical, IndooroTokens.Spacing.value4px)
-
-            otherCategoryMenu
-
-            if selectedCategory != nil {
-                Picker("Kennzeichnung", selection: $selectedCertification) {
-                    ForEach(ProductCertificationFilter.allCases) { filter in
-                        Text(filter.shortTitle).tag(filter)
-                    }
-                }
-                .pickerStyle(.segmented)
-
-                Button("Zurücksetzen") {
-                    clearCategorySelection()
-                }
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(accent)
+            } else {
+                categoryChoices
             }
         } header: {
-            discoveryHeader("Kategorien")
+            if discoveryMode != .search {
+                discoveryHeader("Kategorien")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var categoryChoices: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 102), spacing: IndooroTokens.Spacing.value10px)], spacing: IndooroTokens.Spacing.value10px) {
+            ForEach(ShoppingCategoryFilter.quickCategories) { category in
+                Button {
+                    selectCategory(category)
+                } label: {
+                    categoryTile(category)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selectedCategory == category ? .isSelected : [])
+            }
+        }
+        .padding(.vertical, IndooroTokens.Spacing.value4px)
+
+        otherCategoryMenu
+
+        if selectedCategory != nil {
+            Picker("Kennzeichnung", selection: $selectedCertification) {
+                ForEach(ProductCertificationFilter.allCases) { filter in
+                    Text(filter.shortTitle).tag(filter)
+                }
+            }
+            .pickerStyle(.segmented)
+
+            Button("Zurücksetzen") {
+                clearCategorySelection()
+            }
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(accent)
         }
     }
 
@@ -1428,7 +1443,6 @@ struct ShoppingListsPage: View {
         }
         .alert("Liste umbenennen", isPresented: renameAlertBinding) {
             TextField("Name", text: $renameDraft)
-                .autocorrectionDisabled()
             Button("Abbrechen", role: .cancel) {
                 renameTarget = nil
             }
