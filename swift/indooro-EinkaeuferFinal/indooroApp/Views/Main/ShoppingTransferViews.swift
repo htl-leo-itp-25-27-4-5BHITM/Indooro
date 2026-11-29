@@ -146,7 +146,6 @@ struct ShoppingItemSelectionSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var selectedQuantities: [UUID: Int] = [:]
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var openItems: [ShoppingListItem] {
         list.items
@@ -179,32 +178,37 @@ struct ShoppingItemSelectionSheet: View {
         NavigationStack {
             List {
                 Section {
-                    let layout = dynamicTypeSize.isAccessibilitySize
-                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: IndooroTokens.Spacing.value10px))
-                        : AnyLayout(HStackLayout())
-                    layout {
+                    VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value10px) {
                         Text("\(selectedItemCount) von \(openItems.count) Positionen, \(selectedQuantityCount) Artikel ausgewählt")
                             .fixedSize(horizontal: false, vertical: true)
                             .font(.subheadline)
                             .foregroundStyle(Color.a11ySecondaryText)
-                        Spacer()
-                        Button("Alle") {
-                            selectAll()
-                        }
-                        .font(.caption.weight(.semibold))
-                        .frame(minWidth: 44, minHeight: 44)
-                        .buttonStyle(.borderless)
+                        HStack {
+                            Button {
+                                selectAll()
+                            } label: {
+                                Text("Alle")
+                                    .font(.caption.weight(.semibold))
+                                    .frame(minWidth: 44, minHeight: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.borderless)
 
-                        Button("Keine") {
-                            selectedQuantities.removeAll()
+                            Button {
+                                selectedQuantities.removeAll()
+                            } label: {
+                                Text("Keine")
+                                    .font(.caption.weight(.semibold))
+                                    .frame(minWidth: 44, minHeight: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.borderless)
                         }
-                        .font(.caption.weight(.semibold))
-                        .frame(minWidth: 44, minHeight: 44)
-                        .buttonStyle(.borderless)
+                        .foregroundStyle(Color.a11yBrandGreenText)
                     }
                 }
 
-                Section("Offene Artikel") {
+                Section {
                     ForEach(openItems) { item in
                         VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value10px) {
                             Button {
@@ -261,6 +265,11 @@ struct ShoppingItemSelectionSheet: View {
                         }
                         .padding(.vertical, IndooroTokens.Spacing.value2px)
                     }
+                } header: {
+                    Text("Offene Artikel")
+                        .font(.headline)
+                        .foregroundStyle(Color.a11ySecondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .navigationTitle("Artikel teilen")
@@ -278,12 +287,15 @@ struct ShoppingItemSelectionSheet: View {
                         share(using: onShareCopy)
                     }
                     .buttonStyle(.borderedProminent)
+                    .tint(Color.a11yBrandGreenText)
                     .disabled(selectedSelections.isEmpty)
 
                     Button("Aus Liste senden") {
                         share(using: onShareMove)
                     }
                     .buttonStyle(.bordered)
+                    .tint(Color.a11yBrandGreenText)
+                    .foregroundStyle(Color.a11yBrandGreenText)
                     .disabled(selectedSelections.isEmpty)
                 }
                 .padding()

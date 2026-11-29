@@ -475,7 +475,6 @@ private struct AddRecipeIngredientSelectionRow: View {
 struct RecipeCard: View {
     let recipe: RecipeSummary
 
-    private let accent = Color(red: 0.00, green: 0.43, blue: 0.36)
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {

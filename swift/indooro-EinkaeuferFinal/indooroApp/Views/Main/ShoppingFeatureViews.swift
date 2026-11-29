@@ -506,7 +506,6 @@ struct ProductsPage: View {
     @State private var resultsScrollRequest = 0
 
     private let accent = Color(red: 0.00, green: 0.43, blue: 0.36)
-    private let routeAccent = Color(red: 0.15, green: 0.57, blue: 0.88)
 
     private var pageBackground: Color {
         Color(uiColor: .systemGroupedBackground)
@@ -561,6 +560,8 @@ struct ProductsPage: View {
                 .scrollContentBackground(.hidden)
                 .background(pageBackground.ignoresSafeArea())
                 .listStyle(.insetGrouped)
+                // Keep discovery rows inside the viewport instead of beneath floating chrome.
+                .clipped()
                 .onChange(of: resultsScrollRequest, initial: false) { _, _ in
                     scrollToResults(with: scrollProxy)
                 }
