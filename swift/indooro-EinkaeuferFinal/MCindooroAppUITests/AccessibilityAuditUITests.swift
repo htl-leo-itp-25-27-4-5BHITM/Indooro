@@ -215,13 +215,14 @@ final class AccessibilityAuditUITests: XCTestCase {
         screen.name = "List rename alert before audit"
         screen.lifetime = .keepAlways
         add(screen)
-        // Runs 46251307131, 46256438868 and 46260856904: the app dies with a UIKit
-        // NSRangeException in _UIFlowLayoutInfo (the native alert's action collection
-        // view) as soon as the full audit starts, with or without an edited name; the
-        // finding screenshots then show SpringBoard. The Dynamic Type check is the only
-        // audit pass that re-lays out the alert at other content sizes, and system alert
-        // text sizing is owned by UIKit, so audit every other type on the live alert.
-        try audit(app, types: XCUIAccessibilityAuditType.all.subtracting(.dynamicType))
+        // Runs 46251307131, 46256438868, 46260856904 and 46265023093: the app dies with
+        // an NSRangeException in _UIFlowLayoutInfo (the native alert's collection view). The
+        // crash report of run 46265023093 shows the trigger on the audit's main thread:
+        // -[UIApplicationAccessibility _axAuditCheckDynamicTextSupport:andClippingIssues:]
+        // spins the run loop while resizing text, which UIKit's alert layout cannot take.
+        // Audit every other type on the live alert; Dynamic Type and clipping of system
+        // alert text are owned by UIKit, and the app's own sheets are covered elsewhere.
+        try audit(app, types: XCUIAccessibilityAuditType.all.subtracting([.dynamicType, .textClipped]))
         XCTAssertEqual(app.state, .runningForeground, "The app must survive the native alert audit")
         alert.buttons["Abbrechen"].tap()
         XCTAssertTrue(alert.waitForNonExistence(timeout: UITestSupport.timeout))
