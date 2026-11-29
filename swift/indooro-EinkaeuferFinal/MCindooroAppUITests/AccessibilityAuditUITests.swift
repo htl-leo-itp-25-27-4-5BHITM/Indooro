@@ -133,6 +133,81 @@ final class AccessibilityAuditUITests: XCTestCase {
         XCTAssertTrue(app.tabBars.buttons["Start"].waitForExistence(timeout: UITestSupport.timeout))
     }
 
+    func testDarkStartAccessibilityAudit() throws {
+        let app = UITestSupport.launchApp(darkAppearance: true)
+        XCTAssertTrue(app.staticTexts["Indooro"].waitForExistence(timeout: UITestSupport.timeout))
+        try audit(app)
+    }
+
+    func testDarkStoreMapAccessibilityAudit() throws {
+        let app = UITestSupport.launchApp(darkAppearance: true)
+        UITestSupport.openStoreLayout(in: app)
+        XCTAssertTrue(app.descendants(matching: .any)["mapSummary"].waitForExistence(timeout: UITestSupport.timeout))
+        try audit(app)
+    }
+
+    func testDarkProductSearchAccessibilityAudit() throws {
+        let app = UITestSupport.launchApp(darkAppearance: true)
+        UITestSupport.openTab("Planung", in: app)
+        let field = app.textFields[UITestSupport.searchPlaceholder]
+        XCTAssertTrue(field.waitForExistence(timeout: UITestSupport.timeout))
+        UITestSupport.replaceText(in: field, with: "Milch")
+        XCTAssertTrue(app.buttons["Einplanen"].firstMatch.waitForExistence(timeout: UITestSupport.timeout))
+        UITestSupport.dismissKeyboardIfShown(in: app)
+        try audit(app)
+    }
+
+    func testDarkShoppingListAccessibilityAudit() throws {
+        let app = UITestSupport.launchApp(darkAppearance: true)
+        UITestSupport.searchAndPlanFirstResult("Milch", in: app)
+        XCTAssertTrue(app.buttons["Noch eins"].firstMatch.waitForExistence(timeout: UITestSupport.timeout))
+        UITestSupport.openTab("Einkaufen", in: app)
+        XCTAssertTrue(app.buttons["Tour starten"].waitForExistence(timeout: UITestSupport.timeout))
+        try audit(app)
+    }
+
+    func testDarkRecipesAccessibilityAudit() throws {
+        let app = UITestSupport.launchApp(fullProfile: true, darkAppearance: true)
+        UITestSupport.openTab("Rezepte", in: app)
+        // Wait for fixture content, so neither a loading indicator nor an error screen passes.
+        let recipe = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Apfel-Hafer-Crumble")).firstMatch
+        XCTAssertTrue(recipe.waitForExistence(timeout: UITestSupport.timeout))
+        XCTAssertFalse(app.staticTexts["Rezepte nicht erreichbar"].exists)
+        try audit(app)
+    }
+
+    func testDarkSettingsAccessibilityAudit() throws {
+        let app = UITestSupport.launchApp(darkAppearance: true)
+        UITestSupport.openStoreLayout(in: app)
+        let settings = app.buttons["Einstellungen"]
+        XCTAssertTrue(settings.waitForExistence(timeout: UITestSupport.timeout))
+        settings.tap()
+        XCTAssertTrue(app.navigationBars["Einstellungen"].waitForExistence(timeout: UITestSupport.timeout))
+        try audit(app)
+    }
+
+    func testListRenameAlertAccessibilityAudit() throws {
+        let app = UITestSupport.launchApp()
+        UITestSupport.searchAndPlanFirstResult("Milch", in: app)
+        XCTAssertTrue(app.buttons["Noch eins"].firstMatch.waitForExistence(timeout: UITestSupport.timeout))
+        UITestSupport.openTab("Einkaufen", in: app)
+        let actions = app.buttons["Listenaktionen"]
+        XCTAssertTrue(actions.waitForExistence(timeout: UITestSupport.timeout))
+        actions.tap()
+        let rename = app.buttons["Umbenennen"]
+        XCTAssertTrue(rename.waitForExistence(timeout: UITestSupport.timeout))
+        rename.tap()
+        let alert = app.alerts["Liste umbenennen"]
+        XCTAssertTrue(alert.waitForExistence(timeout: UITestSupport.timeout))
+        XCTAssertTrue(alert.textFields["Name"].exists)
+        XCTAssertEqual(alert.textFields["Name"].value as? String, "Meine Einkaufsliste")
+        XCTAssertTrue(alert.buttons["Speichern"].exists)
+        XCTAssertTrue(alert.buttons["Abbrechen"].exists)
+        try audit(app)
+        alert.buttons["Abbrechen"].tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: UITestSupport.timeout))
+    }
+
     /// Retain direct maximum-size evidence for findings that the predictive audit reports.
     /// Growth assertions catch a scaling regression; screenshots also need visual review.
     /// The Z prefix keeps these diagnostic launches after the screen audits.
