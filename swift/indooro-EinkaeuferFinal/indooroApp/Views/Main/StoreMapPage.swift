@@ -213,65 +213,25 @@ struct StoreMapPage: View {
             )
             .presentationDetents([.large])
         }
-        // Capture presentation values while evaluating the parent body, so status
-        // and cross-store alert updates invalidate an already presented scanner.
-        .sheet(isPresented: $showAnchorScanner) { [anchorScanStatusMessage, storeSwitchAlertTitle] in
-            scannerSheet(statusMessage: anchorScanStatusMessage, alertTitle: storeSwitchAlertTitle)
-        }
-    }
-
-    private func scannerSheet(statusMessage: String?, alertTitle: String) -> some View {
-        AnchorScannerView(
-            statusMessage: statusMessage,
-            onPayload: handleScannedAnchorPayload,
-            onClose: {
-                pendingAnchorScan = nil
-                showAnchorScanner = false
-            }
-        )
-        .presentationDetents([.large])
-        .alert(
-            alertTitle,
-            isPresented: Binding(
-                get: { pendingStoreSwitchPayload != nil },
-                set: { if !$0 { pendingStoreSwitchPayload = nil } }
-            )
-        ) {
-            if let target = storeSwitchTargetStore {
-                Button("Wechseln") {
-                    // Der Scan wird nach dem Laden des Stores automatisch gesetzt; der Scanner bleibt offen.
-                    if let payload = pendingStoreSwitchPayload {
-                        pendingAnchorScan = PendingAnchorScan(payload: payload)
-                    }
+        .sheet(isPresented: $showAnchorScanner) {
+            AnchorScannerSheet(
+                statusMessage: $anchorScanStatusMessage,
+                pendingStoreSwitchPayload: $pendingStoreSwitchPayload,
+                stores: beaconManager.mobileStores,
+                onPayload: handleScannedAnchorPayload,
+                onClose: {
+                    pendingAnchorScan = nil
+                    showAnchorScanner = false
+                },
+                onSwitchStore: { target, payload in
+                    // Resolve this scan after the target store's layout has loaded.
+                    pendingAnchorScan = PendingAnchorScan(payload: payload)
                     pendingStoreSwitchPayload = nil
                     anchorScanStatusMessage = "Filiale wird geladen …"
                     beaconManager.loadStoreLayout(storeId: target.id)
                 }
-                Button("Abbrechen", role: .cancel) {
-                    pendingStoreSwitchPayload = nil
-                }
-            } else {
-                Button("OK", role: .cancel) {
-                    pendingStoreSwitchPayload = nil
-                }
-            }
-        } message: {
-            if storeSwitchTargetStore == nil {
-                Text("Bitte wechsle zuerst in die passende Filiale.")
-            }
+            )
         }
-    }
-
-    private var storeSwitchTargetStore: MobileStoreSummary? {
-        guard let code = pendingStoreSwitchPayload?.storeCode else { return nil }
-        return beaconManager.mobileStores.first { $0.storeCode.lowercased() == code.lowercased() }
-    }
-
-    private var storeSwitchAlertTitle: String {
-        if let target = storeSwitchTargetStore {
-            return "Dieser Code gehört zu \(target.name). Wechseln?"
-        }
-        return "Dieser Code gehört zu einer anderen Filiale."
     }
 
     private func openAnchorScanner() {
@@ -1444,6 +1404,57 @@ private struct MapInfoPill: View {
         .padding(.horizontal, IndooroTokens.Spacing.value12px)
         .padding(.vertical, IndooroTokens.Spacing.value9px)
         .background(tint.opacity(0.11), in: Capsule())
+    }
+}
+
+/// Reads live sheet state in its own body so an already presented scanner observes
+/// scan feedback and cross-store prompts independently of the map's presentation closure.
+private struct AnchorScannerSheet: View {
+    @Binding var statusMessage: String?
+    @Binding var pendingStoreSwitchPayload: AnchorPayload?
+    let stores: [MobileStoreSummary]
+    let onPayload: (String) -> Void
+    let onClose: () -> Void
+    let onSwitchStore: (MobileStoreSummary, AnchorPayload) -> Void
+
+    private var targetStore: MobileStoreSummary? {
+        guard let code = pendingStoreSwitchPayload?.storeCode else { return nil }
+        return stores.first { $0.storeCode.lowercased() == code.lowercased() }
+    }
+
+    private var alertTitle: String {
+        if let targetStore {
+            return "Dieser Code gehört zu \(targetStore.name). Wechseln?"
+        }
+        return "Dieser Code gehört zu einer anderen Filiale."
+    }
+
+    var body: some View {
+        AnchorScannerView(statusMessage: statusMessage, onPayload: onPayload, onClose: onClose)
+            .presentationDetents([.large])
+            .alert(alertTitle, isPresented: Binding(
+                get: { pendingStoreSwitchPayload != nil },
+                set: { if !$0 { pendingStoreSwitchPayload = nil } }
+            )) {
+                if let targetStore {
+                    Button("Wechseln") {
+                        if let payload = pendingStoreSwitchPayload {
+                            onSwitchStore(targetStore, payload)
+                        }
+                    }
+                    Button("Abbrechen", role: .cancel) {
+                        pendingStoreSwitchPayload = nil
+                    }
+                } else {
+                    Button("OK", role: .cancel) {
+                        pendingStoreSwitchPayload = nil
+                    }
+                }
+            } message: {
+                if targetStore == nil {
+                    Text("Bitte wechsle zuerst in die passende Filiale.")
+                }
+            }
     }
 }
 
