@@ -13,5 +13,5 @@
 <div class="step in" style="--i:5"><p class="step-n">6</p><p class="step-p">Release dokumentieren: welches Image wann live ging</p></div>
 </div>
 <p class="small">Geht etwas schief: alte Version wieder einspielen (Rollback).</p>
-<aside>Das ist der Teil, den wir bewusst von Hand machen. Ein Teammitglied mit LeoCloud-Zugang macht das, manchmal führt Claude Code die Befehle aus, aber nur auf ausdrückliche Anweisung. Der wichtigste Befehl ist kubectl set image: Er sagt Kubernetes, welche Version laufen soll, und Kubernetes holt sie selbst aus dem Lager. Smoke-Check heißt: ein kurzer Test, ob die wichtigsten Seiten antworten, wie Rauch, der zeigt, ob etwas brennt. Jedes Release ist in docs/pilot-readiness/releases protokolliert.</aside>
+<aside>Das ist der Teil, den wir bewusst von Hand machen. Ein Teammitglied mit LeoCloud-Zugang macht das, manchmal führt Claude Code die Befehle aus, aber nur auf ausdrückliche Anweisung. Der wichtigste Befehl ist kubectl set image: Er sagt Kubernetes, welche Version laufen soll, und Kubernetes holt sie selbst aus GHCR. Smoke-Test heißt: ein kurzer Test, ob die wichtigsten Seiten antworten, wie Rauch, der zeigt, ob etwas brennt. Jedes Release ist in docs/pilot-readiness/releases protokolliert.</aside>
 </section>
