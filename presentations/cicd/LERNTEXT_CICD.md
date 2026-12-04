@@ -60,6 +60,19 @@ Namen bitte selbst eintragen. So sieht der rote Faden aus: **Begriffe → unser 
 - „Continuous Delivery haben wir: Nach jedem Merge auf `main` baut GitHub automatisch ein Docker-Image.“
 - „Continuous Deployment haben wir **bewusst nicht**: Live geht eine Version erst, wenn ein Teammitglied sie in die LeoCloud einspielt. Gründe: Vorher machen wir ein Backup der Datenbank, wir spielen nichts ein, während im Markt gerade getestet wird, und danach prüfen wir, ob alles läuft.“
 
+### Hintergrund: Das solltest du verstanden haben
+
+Nicht alles davon kommt auf die Folie. Du brauchst es, damit du Fragen beantworten kannst.
+
+- **Git, Commit, `main`, Merge:** Git speichert den Code mit seiner ganzen Geschichte. Ein **Commit** ist ein gespeicherter Stand mit einer eindeutigen ID (dem **SHA**, z. B. `8238b4c`). `main` ist der Hauptzweig, also die offizielle Version. **Mergen** heißt: Die Änderungen eines Branches werden in `main` übernommen.
+- **Warum CI überhaupt?** Früher hat jeder lange allein programmiert und am Ende alles zusammengeführt, dann kamen viele Fehler auf einmal. Bei CI wird jede kleine Änderung sofort gebaut und getestet. Fehler fallen früh auf, wenn man noch weiß, was man geändert hat.
+- **Was ist bei uns was?**
+  - **CI** = der Workflow `.github/workflows/ci.yaml`. Er startet bei jedem Push auf einen Branch mit offenem Pull Request.
+  - **Continuous Delivery** = der Job `build-and-push` in derselben Datei. Nach einem Merge auf `main` baut er das Docker-Image und lädt es in die GitHub Container Registry (GHCR).
+  - **Continuous Deployment** fehlt: Es gibt keinen Workflow, der in die LeoCloud ausrollt. Das macht ein Mensch mit dem Befehl `kubectl set image` nach einer Anleitung (Runbook).
+- **Warum ausrollen von Hand sinnvoll ist:** Vor jedem Release wird die Postgres-Datenbank gesichert. Neue Versionen können die Datenbankstruktur ändern (Flyway-Migration), und ein Zurückrollen des Images macht so eine Änderung nicht rückgängig. Außerdem testen wir im echten Markt (Pilot), dort soll während einer Sitzung nichts neu starten.
+- **Merkhilfe für die Fragerunde:** Delivery heißt „lieferbar“, Deployment heißt „ausgeliefert“.
+
 **Übergang zu Teil 2:** „Damit ihr den Rest versteht, erklärt euch [Person 2] jetzt kurz die wichtigsten Wörter und unseren Weg einer Änderung.“
 
 **Fragen, die kommen können:**
@@ -106,6 +119,20 @@ Namen bitte selbst eintragen. So sieht der rote Faden aus: **Begriffe → unser 
 **Das musst du verstehen:**
 - **Workflow:** eine YAML-Datei in `.github/workflows/`, z. B. `ci.yaml`. **Job:** ein Teil davon, der auf einem eigenen Runner läuft. **Runner:** die virtuelle Maschine von GitHub, die den Job ausführt, jedes Mal frisch.
 - **Unit-Test:** testet ein kleines Stück Code allein. **Integrationstest:** testet mehrere Teile zusammen, z. B. Backend mit Datenbank. **End-to-End-Test:** testet wie ein echter Nutzer im Browser.
+
+### Hintergrund: Das solltest du verstanden haben
+
+- **Wie ein Pull Request aussieht:** Auf GitHub zeigt ein PR die geänderten Zeilen (den **Diff**), die Commits und unten die **Checks**. Jeder Check ist ein Job aus einem Workflow, mit grünem Haken, rotem Kreuz oder gelbem Punkt (läuft noch).
+- **Wie GitHub Actions aufgebaut ist:**
+  - Ein **Workflow** ist eine YAML-Datei in `.github/workflows/`. Bei uns: `ci.yaml` (Hauptpipeline), `ios.yaml`, `beacon-lab.yaml`, `field-tools.yaml`.
+  - Oben steht unter `on:`, **wann** er startet (der **Trigger**), z. B. `pull_request` oder `push` auf `main`.
+  - Darunter stehen **Jobs**. Jeder Job läuft auf einem eigenen **Runner**, einer frischen virtuellen Maschine von GitHub (`runs-on: ubuntu-latest` oder `macos-latest`).
+  - Ein Job besteht aus **Steps**: Code auschecken, Java oder Node installieren, Tests starten.
+  - Mit `needs:` wartet ein Job auf einen anderen. Beispiel: `build-and-push` hat `needs: [contract, backend-test]`, das Image wird also nur gebaut, wenn Vertrag und Backend-Tests grün sind.
+- **Was eine OpenAPI-Datei ist:** eine Beschreibung aller API-Endpunkte (Pfad, Parameter, Antwortformat) in YAML. Unsere liegt in `openspec/specs/shared-api/openapi.yaml`. Daraus werden TypeScript- und Swift-Typen generiert, damit App und Webseiten genau wissen, was das Backend schickt.
+- **Was Playwright macht:** Ein Programm startet einen echten Browser ohne Fenster, klickt Buttons, füllt Formulare und prüft, ob das Richtige erscheint. Beim **Screenshot-Vergleich** wird ein Bild der Seite mit einem gespeicherten Referenzbild verglichen. Weicht es ab, wird der Test rot. So fallen kaputte Layouts auf.
+- **Was axe macht:** prüft automatisch Regeln für Barrierefreiheit, z. B. ob Bilder einen Alternativtext haben und ob Kontraste reichen.
+- **Warum iOS einen Mac braucht:** Xcode und der iPhone-Simulator laufen nur auf macOS. Deshalb nutzt `ios.yaml` den Runner `macos-latest`.
 
 **Übergang zu Teil 3:** „Wie viele Tests das insgesamt sind und was wir an der Pipeline gerade verbessert haben, zeigt euch jetzt Erik.“
 
@@ -156,6 +183,26 @@ Namen bitte selbst eintragen. So sieht der rote Faden aus: **Begriffe → unser 
 6. **Nach dem Merge:** Auf `main` läuft `ci.yaml` komplett, also **bis zu 1.780 Tests**, nicht alle 3.240. Erst danach wird das Image gebaut. iOS, Positioning-Lab und Feldmessung laufen nur im Pull Request, wenn ihr Bereich sich ändert.
 - Schluss: „Es wird weiterhin **automatisch** getestet, nur gezielter. Ergebnis: schnellere Rückmeldung, weniger Warten.“
 
+### Hintergrund: Das solltest du verstanden haben
+
+- **Woher die Testzahlen kommen:** Jeder Lauf hat ein Log. Darin steht am Ende z. B. `Tests run: 793, Failures: 0` (Maven) oder `238 passed` (Playwright). Gezählt wurde aus grünen Läufen vom 19. und 25.11. Nachzählen geht mit `gh run view <id> --log`.
+- **Wie lange einzelne Jobs dauern** (Lauf auf PR #246 am 27.11.2026): `changes` 4 s, `contract` ca. 1 min, `web-quality` ca. 1,5 min, `admin-ui-browser` 3 min, `backend-test` ca. 3,5 min, `pilot-showcase-browser` ca. 5 min, `swift-tests` auf macOS **31 min**. Der Mac-Job allein dauert also länger als alle anderen zusammen.
+- **Warum „Minuten“ nicht gleich „Kosten“ ist:** GitHub zählt jede Minute, die ein Runner arbeitet. Bei privaten Repos gibt es ein Kontingent (bei uns 2.000 Minuten im Monat), Mac-Minuten zählen dort zehnfach. Unser Repo ist **öffentlich**, dort sind die normalen Runner gratis. Die API bestätigt für unsere Läufe 0 abrechenbare Minuten.
+- **Warum es trotzdem ein Problem war:** Bis zu 9 KI-Agenten pushen gleichzeitig. Jeder Push startete alle Jobs. Die Organisation hat nur begrenzt viele Runner gleichzeitig, also warteten Läufe in der **Warteschlange**, und man wartete lange auf grün oder rot.
+- **Wie der Pfadfilter technisch funktioniert:** Der Job `changes` nutzt die fertige Action `dorny/paths-filter`. Sie liest über die GitHub-API, welche Dateien der PR ändert, und gibt pro Bereich `true` oder `false` aus. Die anderen Jobs haben eine Bedingung, z. B.:
+
+  ```yaml
+  backend-test:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true' && (github.event_name == 'push' || github.event.pull_request.draft == false)
+  ```
+
+  Übersetzt: „Starte nur, wenn sich das Backend geändert hat und der PR kein Entwurf ist. Auf `main` immer.“
+- **Wie das Abbrechen funktioniert:** `concurrency` gibt jedem PR eine Gruppe. Startet ein neuer Lauf in derselben Gruppe, bricht GitHub den alten ab (`cancel-in-progress`). Auf `main` ist das ausgeschaltet, damit jeder Merge sein Image bekommt.
+- **Draft und Ready for review:** Einen PR kann man als **Draft** öffnen, er ist dann sichtbar, aber als „nicht fertig“ markiert. Mit dem Knopf **„Ready for review“** wird er normal. Dafür hört der Workflow auf das Ereignis `ready_for_review` und startet dann die schweren Jobs.
+- **Was `pr-wait` ist:** ein kleines Kommandozeilen-Werkzeug, das unsere Agenten nutzen. Es wartet, bis alle Checks fertig sind. Ist einer rot, schaut es ins Log. Passt der Fehler zu einer Liste bekannter Störungen (Docker Hub, Maven 429, Mac-Runner startet nicht, iOS-UI-Test-Timeout), startet es den Job genau einmal neu. Sonst bleibt er rot.
+- **Ein Beispiel zum Erzählen:** Ein PR ändert nur eine Markdown-Datei. Vorher liefen alle Jobs aus `ci.yaml`, mit den Jobdauern von oben gut 15 Minuten Runner-Zeit. Jetzt laufen nur `changes` und `contract`, gut 1 Minute.
+
 **Übergang zu Teil 4:** „Wenn alles grün ist und gemergt wurde, entsteht das Docker-Image. Was da drin ist und wie es live geht, erklärt [Person 3].“
 
 **Fragen, die kommen können:**
@@ -202,6 +249,27 @@ Namen bitte selbst eintragen. So sieht der rote Faden aus: **Begriffe → unser 
   - **155 von 163** gemergten Pull Requests tragen den Vermerk „Claude Code“,
   - **40** abgeschlossene Pläne liegen in `openspec/changes/archive/`.
 - „Ein roter Test bleibt rot, egal ob ein Mensch oder Claude den Code geschrieben hat.“
+
+### Hintergrund: Das solltest du verstanden haben
+
+- **Image und Container:** Ein **Docker-Image** ist eine Vorlage, ein fertig gepacktes Dateisystem mit Programm, Java-Laufzeit und allen Bibliotheken. Ein **Container** ist ein laufendes Exemplar davon. Aus einem Image kann man beliebig viele gleiche Container starten.
+- **Wie unser Image entsteht:** Der Job `build-and-push` baut zuerst die Admin-Seite und den Showcase und kopiert sie ins Backend. Dann baut er das Java-Programm (Quarkus, `*-runner.jar`) und daraus mit dem Dockerfile `backend/indooro_server/src/main/docker/Dockerfile` das Image. Nur bei einem Push auf `main` lädt er es nach GHCR hoch.
+- **Image-Name lesen:** `ghcr.io/htl-leo-itp-25-27-4-5bhitm/indooro-backend-v2:8238b4c`
+  - `ghcr.io` = die Registry von GitHub,
+  - `htl-leo-itp-25-27-4-5bhitm/indooro-backend-v2` = der Name,
+  - `8238b4c` = der Tag, die ersten 7 Zeichen des Commit-SHA. Zusätzlich wird `:latest` gepusht, im Cluster verwenden wir aber immer den SHA-Tag.
+- **Kubernetes-Grundbegriffe:**
+  - **Cluster:** mehrere Server, die gemeinsam Container ausführen. Die LeoCloud ist so ein Cluster der Schule.
+  - **Namespace:** unser eigener Bereich darin, `student-it220209`.
+  - **Deployment:** die Beschreibung „von diesem Image soll immer ein Container laufen“. Unseres heißt `indooro-backend`.
+  - **Pod:** der laufende Container. Stürzt er ab, startet Kubernetes ihn neu.
+  - **`kubectl`:** das Kommandozeilen-Werkzeug, mit dem man dem Cluster Befehle gibt.
+- **Was beim Einspielen passiert:** `kubectl -n student-it220209 set image deployment/indooro-backend indooro-backend=<image>:<tag>` ändert im Deployment das Image. Kubernetes lädt es aus GHCR, startet einen neuen Pod und beendet den alten. Mit `kubectl rollout status` sieht man, ob das geklappt hat.
+- **Backup und Rollback:** Das Backup macht `scripts/ops/backup_postgres.py`, es sichert die Postgres-Datenbank. Rollback heißt: denselben `set image`-Befehl mit dem alten Tag ausführen. Achtung: Hat die neue Version die Datenbankstruktur geändert (Flyway-Migration), macht ein Rollback das nicht rückgängig. Deshalb gibt es das Backup.
+- **Claude Code:** ein KI-Programmierwerkzeug von Anthropic, das im Terminal läuft. Es liest den Code, schreibt Änderungen, führt Tests aus und öffnet Pull Requests.
+  - Ein **git worktree** ist eine zweite Arbeitskopie desselben Repos in einem eigenen Ordner, mit eigenem Branch. So können mehrere Sessions gleichzeitig arbeiten, ohne sich zu stören.
+  - **OpenSpec:** Vor größeren Änderungen wird in `openspec/changes/<name>/` ein Plan mit Begründung und Aufgabenliste geschrieben. Nach dem Merge wird er nach `openspec/changes/archive/` verschoben.
+  - Die Zeile `Co-Authored-By: Claude` am Ende einer Commit-Nachricht zeigt, dass Claude mitgeschrieben hat. Daher kommen die 294 Commits.
 
 **Übergang zu Teil 5:** „Wie das in echt aussieht, wenn die Pipeline einen Fehler fängt, zeigt euch [Person 4] an einem echten Pull Request.“
 
@@ -256,6 +324,21 @@ Namen bitte selbst eintragen. So sieht der rote Faden aus: **Begriffe → unser 
 | Anzahl Tests, Laufzeit, Kosten, Pfadfilter, Draft-PRs | Teil 3 (Erik) |
 | Docker-Image, SHA-Tag, LeoCloud, Rollback, Claude Code | Teil 4 |
 | PR #241, Branch Protection, Reviews, was fehlt | Teil 5 |
+
+### Hintergrund: Das solltest du verstanden haben
+
+- **Abhängigkeiten und Maven Central:** Ein Java-Projekt nutzt viele fremde Bibliotheken (**Dependencies**). Das Build-Werkzeug **Maven** lädt sie beim Bauen aus dem öffentlichen Server **Maven Central**. Weil Runner jedes Mal frisch starten, lädt jeder Lauf viel herunter.
+- **HTTP-Statuscodes:** Jede Antwort eines Webservers hat eine Nummer. `200` = OK, `404` = nicht gefunden, `500` = Serverfehler, **`429` = Too Many Requests**, also „du fragst zu oft, warte kurz“.
+- **Retry:** Statt sofort aufzugeben, wartet das Programm kurz und versucht es noch einmal. PR #241 hat Maven so eingestellt, dass es bei 429 und 503 bis zu 6-mal mit 10 Sekunden Pause neu versucht (`retryHandler.count=6`, `interval=10000`), statt den ganzen Job scheitern zu lassen.
+- **Warum rot hier gut war:** Ein roter Check heißt: Das Image wurde nicht gebaut, also konnte auch nichts Halbfertiges in die Registry. Die Pipeline schützt uns, auch wenn der Fehler gar nicht in unserem Code lag.
+- **So zeigst du PR #241 live:**
+  1. PR öffnen, Reiter **Checks** anklicken. Dort sieht man die 5 Jobs mit grünem Haken.
+  2. Auf einen Job klicken, dann sieht man die einzelnen Steps und das Log.
+  3. Optional im Terminal: `gh run list --limit 10` zeigt die letzten Läufe mit Status.
+- **Branch Protection:** eine Einstellung auf GitHub für `main`. Man kann damit festlegen, dass ein PR nur gemergt werden darf, wenn bestimmte Checks grün sind und z. B. eine andere Person zugestimmt hat. Bei uns ist das nicht eingerichtet (`gh api .../branches/main/protection` meldet „Branch not protected“).
+- **Review auf GitHub:** Eine andere Person schaut den Diff an und klickt „Approve“ oder „Request changes“. Von 163 gemergten PRs hat keiner so ein formales Review.
+- **TestFlight:** Apples Dienst, um Testversionen einer iOS-App an Testgeräte zu verteilen. Dafür müsste die App signiert und hochgeladen werden. Unsere Pipeline baut die App nur unsigniert und testet sie.
+- **In der Fragerunde:** Wenn du eine Antwort nicht weißt, gib die Frage an die Person weiter, die den Teil präsentiert hat (Tabelle bei Folie 15).
 
 **Fragen, die kommen können:**
 - *„Was ist HTTP 429?“* Ein HTTP-Statuscode: „Too Many Requests“. Der Server sagt, dass man zu oft angefragt hat.
