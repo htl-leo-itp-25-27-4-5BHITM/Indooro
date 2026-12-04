@@ -1,12 +1,274 @@
 # Lerntext: CI/CD im Projekt Indooro
 
-Stand: 2026-11-27. Alle Fakten in diesem Text stammen aus dem Repository `htl-leo-itp-25-27-4-5BHITM/Indooro` (Branch `main`, Commit `9d6a0b1`) und aus GitHub (`gh pr list`, `gh run list`, `gh api`). Wo etwas nicht belegbar ist, steht es unter „Offene Punkte“.
+Stand: 2026-12-04. Alle Fakten in diesem Text stammen aus dem Repository `htl-leo-itp-25-27-4-5BHITM/Indooro` (Branch `main`, Commit `f23fc3e1`) und aus GitHub (`gh pr list`, `gh run list`, `gh api`). Wo etwas nicht belegbar ist, steht es unter „Offene Punkte“.
 
 Die Folien zu diesem Text liegen im selben Ordner:
 
 - [`praesentation.html`](praesentation.html): alle Folien als eine HTML-Datei, im Browser öffnen (Sprechnotizen stehen im Quelltext in `<aside>`).
 - [`deck/project/`](deck/project/): Quelle des Slide-Decks (`deck.json`, `deck.css`, eine Datei pro Folie unter `slides/`, Sprechnotizen jeweils im `<aside>`).
 - Das Deck ist zusätzlich als claude.ai-Artifact veröffentlicht (Link im Pull Request).
+
+---
+
+## Aufteilung: Wer präsentiert was?
+
+Fünf Personen, je drei Folien, je etwa 2 Minuten. Jede Person liest **ihren Teil** unten ganz durch. Der Hintergrund ab Abschnitt 1 ist zum Nachschlagen, wenn eine Frage kommt.
+
+| Teil | Person | Folien | Thema | Dauer |
+|---|---|---|---|---|
+| 1 | Person 1 | 1–3 | Titel, die drei Begriffe, wo Indooro steht | ca. 2 min |
+| 2 | Person 2 | 4–6 | Wichtige Wörter, Pipeline-Bild, was geprüft wird | ca. 2,5 min |
+| 3 | Erik | 7–9 | Wie viele Tests, Laufzeit-Problem, die neue Lösung | ca. 2,5 min |
+| 4 | Person 3 | 10–12 | Docker-Image, Deployment in die LeoCloud, Claude Code | ca. 2,5 min |
+| 5 | Person 4 | 13–15 | Live-Beispiel PR #241, Bilanz, Abschluss und Fragen | ca. 2 min |
+
+Namen bitte selbst eintragen. So sieht der rote Faden aus: **Begriffe → unser Weg einer Änderung → was getestet wird → was wir verbessert haben → wie es live geht → echtes Beispiel → ehrliche Bilanz.**
+
+Übergaben: Jede Person sagt am Ende einen Satz, der zur nächsten überleitet (steht unten bei jedem Teil).
+
+---
+
+## Teil 1 · Folien 1–3: Titel, Begriffe, Stand
+
+**Deine Aufgabe:** Das Publikum soll nach deinen 2 Minuten die drei Stufen CI, Continuous Delivery und Continuous Deployment unterscheiden können und wissen, wie weit Indooro ist.
+
+### Folie 1 · Titel „CI/CD bei Indooro“
+
+**Das sagst du:** „Wir zeigen euch, wie bei Indooro eine Code-Änderung vom Commit bis in die LeoCloud kommt. Zuerst die Begriffe, dann unsere echte Pipeline, was wir dabei gelernt haben, und am Ende ehrlich, was gut läuft und was fehlt.“
+
+### Folie 2 · „Drei Stufen: Wie viel läuft automatisch?“
+
+**Was draufsteht:** drei Karten mit Continuous Integration, Continuous Delivery, Continuous Deployment, erklärt mit dem Vergleich zur Post.
+
+**Das sagst du:**
+- **Continuous Integration (CI):** Jede Änderung wird sofort automatisch gebaut und getestet. Bei der Post: Der Inhalt wird geprüft, bevor er ins Paket kommt. Frage: „Passt alles zusammen?“
+- **Continuous Delivery:** Nach grünen Tests liegt automatisch ein fertiges **Docker-Image** in der **Registry** bereit. Ein Mensch entscheidet, wann es live geht. Bei der Post: Das Paket ist fertig gepackt, jemand muss es noch abschicken. Frage: „Könnten wir jetzt liefern?“
+- **Continuous Deployment:** Jede grüne Änderung geht ohne Mensch direkt live. Bei der Post: Jedes fertige Paket wird sofort automatisch zugestellt.
+- Merksatz unten auf der Folie: **Delivery und Deployment unterscheiden sich nur darin, wer auf „Abschicken“ drückt: ein Mensch oder die Pipeline.**
+
+**Das musst du verstehen:**
+- **Pipeline:** die Kette automatischer Schritte, die eine Änderung durchläuft (bauen, testen, Image erstellen).
+- **Docker-Image:** das fertig verpackte Programm mit allem, was es braucht. Es läuft auf jedem Server gleich.
+- **Registry:** ein Speicher für Docker-Images, bei uns die GitHub Container Registry (GHCR).
+
+### Folie 3 · „Wo steht Indooro?“
+
+**Was draufsteht:** CI = Ja, Continuous Delivery = Ja, Continuous Deployment = Nein.
+
+**Das sagst du:**
+- „CI haben wir: Jeder Pull Request startet automatisch die passenden Tests.“
+- „Continuous Delivery haben wir: Nach jedem Merge auf `main` baut GitHub automatisch ein Docker-Image.“
+- „Continuous Deployment haben wir **bewusst nicht**: Live geht eine Version erst, wenn ein Teammitglied sie in die LeoCloud einspielt. Gründe: Vorher machen wir ein Backup der Datenbank, wir spielen nichts ein, während im Markt gerade getestet wird, und danach prüfen wir, ob alles läuft.“
+
+**Übergang zu Teil 2:** „Damit ihr den Rest versteht, erklärt euch [Person 2] jetzt kurz die wichtigsten Wörter und unseren Weg einer Änderung.“
+
+**Fragen, die kommen können:**
+- *„Warum kein Continuous Deployment?“* Weil wir vor jedem Release ein Backup machen und nicht während eines Tests im Markt ausrollen wollen. Ob die LeoCloud überhaupt einen Zugang für einen automatischen Deploy aus GitHub erlauben würde, ist noch offen.
+- *„Ist Continuous Delivery dasselbe wie Continuous Deployment?“* Nein, siehe Merksatz: Bei Delivery drückt ein Mensch auf Abschicken.
+
+**Zum Vertiefen:** Abschnitt 1 (Begriffe), Prüfungsfragen 1–3.
+
+---
+
+## Teil 2 · Folien 4–6: Wörter, Pipeline, Jobs
+
+**Deine Aufgabe:** Das Publikum soll den Weg einer Änderung von Branch bis LeoCloud kennen und wissen, welche Arten von Tests GitHub Actions ausführt.
+
+### Folie 4 · „Sechs Wörter, dann versteht man alles“
+
+**Das sagst du (je ein Satz):**
+- **Branch:** eigene Arbeitskopie des Codes. Man arbeitet daran, ohne `main` (die offizielle Version) zu stören.
+- **Pull Request (PR):** der Antrag auf GitHub: „Bitte meine Änderung in `main` übernehmen.“
+- **GitHub Actions:** der Dienst von GitHub, der bei jedem Pull Request automatisch die Tests startet.
+- **Docker-Image:** fertig verpacktes Programm, läuft auf jedem Server gleich.
+- **GHCR:** GitHub Container Registry, der Speicher für unsere Docker-Images.
+- **LeoCloud:** der Kubernetes-Cluster der HTL Leonding. Dort läuft Indooro live.
+
+### Folie 5 · „Der Weg einer Änderung“ (Pipeline-Bild)
+
+**Das sagst du, von links nach rechts:**
+1. **Branch:** Code wird auf einem eigenen Branch geschrieben, oft von Claude Code.
+2. **Pull Request:** Der Branch wird auf GitHub als Pull Request gegen `main` geöffnet.
+3. **Tests:** GitHub Actions prüft automatisch. Sind alle Checks grün, darf gemergt werden.
+4. **Image:** Nach dem Merge baut GitHub das Docker-Image und legt es in GHCR ab.
+5. **LeoCloud:** Ein Teammitglied spielt das Image von Hand ein.
+- „Schritt 1 bis 4 laufen von selbst. Nur der gestrichelte Pfeil braucht einen Menschen. Wichtig: GitHub schiebt nichts in die LeoCloud, die LeoCloud holt sich das Image aus GHCR.“
+
+### Folie 6 · „Was GitHub Actions bei jedem Pull Request prüft“
+
+**Das sagst du (die orangen Namen sind die echten Job-Namen, nicht auswendig lernen):**
+- **API-Contract-Tests (`contract`):** Unsere API ist in einer **OpenAPI-Datei** beschrieben, das ist der Vertrag zwischen App, Webseiten und Backend. Der Job prüft die Datei (Lint), ob die daraus generierten Clients aktuell sind, und mit **oasdiff**, ob eine Änderung den Vertrag bricht (**Breaking Change**).
+- **Backend-Tests (`backend-test`):** Unit- und Integrationstests mit `mvn verify`. Für die Suche startet GitHub einen echten **OpenSearch** als **Service-Container** neben dem Test.
+- **End-to-End-Browsertests (`admin-ui-browser`, `pilot-showcase-browser`, `web-quality`):** **Playwright** steuert einen echten Chromium-Browser durch Admin-Seite, Showcase und Kunden-Webseite, in Desktop- und Handygröße (**Viewport**). Dazu ein **Screenshot-Vergleich** mit Referenzbildern und ein **Accessibility-Check** mit **axe** (Barrierefreiheit).
+- **iOS Unit- und UI-Tests (`ios.yaml`, `swift-tests`):** `swift test` und `xcodebuild test` mit **XCTest** im iPhone-Simulator, auf einem **macOS-Runner** von GitHub.
+- Fußzeile: „Das läuft alles auf Servern von GitHub (**GitHub-hosted Runner**: Ubuntu, für iOS macOS), nicht auf unseren Laptops. Seit 27.11. nur die Jobs für die geänderten Bereiche. Alle Checks grün heißt: Merge erlaubt.“
+
+**Das musst du verstehen:**
+- **Workflow:** eine YAML-Datei in `.github/workflows/`, z. B. `ci.yaml`. **Job:** ein Teil davon, der auf einem eigenen Runner läuft. **Runner:** die virtuelle Maschine von GitHub, die den Job ausführt, jedes Mal frisch.
+- **Unit-Test:** testet ein kleines Stück Code allein. **Integrationstest:** testet mehrere Teile zusammen, z. B. Backend mit Datenbank. **End-to-End-Test:** testet wie ein echter Nutzer im Browser.
+
+**Übergang zu Teil 3:** „Wie viele Tests das insgesamt sind und was wir an der Pipeline gerade verbessert haben, zeigt euch jetzt Erik.“
+
+**Fragen, die kommen können:**
+- *„Was ist ein Breaking Change?“* Eine Änderung an der API, nach der alte Clients nicht mehr funktionieren, z. B. ein Feld wird umbenannt oder gelöscht.
+- *„Was ist ein Service-Container?“* Ein zusätzlicher Docker-Container, den GitHub neben dem Job startet, bei uns OpenSearch 2.9.0.
+- *„Laufen die Tests auch lokal?“* Man kann dieselben Befehle lokal ausführen (`mvn -B verify`, `npm test`), verbindlich ist aber nur der Lauf auf GitHub.
+
+**Zum Vertiefen:** Abschnitt 2 (Gesamtbild), Abschnitt 3 Schritte 1–4, Prüfungsfragen 4, 9, 16.
+
+---
+
+## Teil 3 · Folien 7–9: Tests, Laufzeit, Lösung (Erik)
+
+**Deine Aufgabe:** Zeigen, wie viel automatisch getestet wird, warum das zu viel Laufzeit führte und wie PR #246 das löst, ohne Tests wegzulassen.
+
+### Folie 7 · „Über 3.200 automatische Tests“
+
+**Das sagst du:**
+- „Insgesamt sind es **3.240 automatische Tests**, gezählt aus den Logs echter grüner Läufe, nicht geschätzt.“
+- „Ändert ein Pull Request alles, laufen davon **1.780** im Workflow `ci.yaml`, sonst nur die passenden.“
+- Auf den längsten Balken zeigen: **Backend, 793 Java-Tests.** Dann iOS 646, Positioning-Lab 553, Admin-Web 498, Showcase 270.
+- Die drei unklaren Namen erklären:
+  - **Feldmessung (261):** Python-Skripte in `scripts/field/`. Sie anonymisieren die Aufnahmen vom Messtag im Markt und werten aus, wie genau die Positionsbestimmung war.
+  - **Betriebs-Skripte (203):** Python-Skripte in `scripts/ops/` für Backup, Restore, Datenimport und den Smoke-Test nach einem Deployment.
+  - **API-Contract (16):** Tests für die OpenAPI-Datei selbst.
+
+### Folie 8 · „Warum die Tests so viel Laufzeit brauchten“
+
+**Das sagst du:**
+- „Im November liefen unsere Workflows insgesamt **5.152 Minuten** (Nutzungsseite von GitHub).“
+- „**31 Minuten** heißt: So lange ist ein Mac-Server von GitHub, ein **macOS-Runner**, mit einem einzigen iOS-Lauf beschäftigt: App bauen und alle Unit- und UI-Tests im iPhone-Simulator ausführen. Das ist nicht mein Laptop, das ist ein Server von GitHub.“
+- „**0 $:** Unser Repo ist öffentlich. Für öffentliche Repos sind die normalen GitHub-Runner gratis, auch der Mac. Das Problem war nicht Geld, sondern **Zeit**: Läufe standen in der Warteschlange und die Rückmeldung auf einen Pull Request kam spät.“
+- Die Gründe:
+  - Bis zu 9 KI-Agenten arbeiten gleichzeitig, jeder auf seinem eigenen Branch mit eigenem Pull Request.
+  - **Bis 27.11.** startete jeder Push in einen Pull Request alle Jobs, auch wenn sich nur Doku geändert hat.
+  - Alte Läufe liefen weiter, obwohl schon ein neuerer Push da war.
+  - Draft-PRs und wackelige Tests (Zeitüberschreitung, Maven 429) kosteten Extra-Läufe.
+
+### Folie 9 · „Nur testen, was sich geändert hat“ (PR #246, gemergt am 27.11.2026)
+
+**Das sagst du, Punkt für Punkt:**
+1. **Pfadfilter:** Ein kleiner Job namens `changes` schaut zuerst (in ca. 4 Sekunden), welche Ordner der Pull Request ändert. Nur die passenden Tests starten. Beispiel: Ändert jemand nur `admin-ui/`, laufen nur die Admin-Browsertests. Der API-Contract-Test läuft immer, weil er schnell ist.
+2. **Alten Lauf abbrechen:** Kommt ein neuer Push auf denselben Pull Request, wird der alte Lauf abgebrochen. Sein Ergebnis wäre sowieso veraltet. (Fachbegriff: `concurrency` mit `cancel-in-progress`.)
+3. **Draft-PRs:** Ein Draft-PR ist ein Pull Request, der als **Entwurf** markiert ist, also noch nicht fertig. Dort laufen die schweren Tests nicht. Sobald jemand auf **„Ready for review“** klickt (= „fertig, bitte prüfen“), starten sie automatisch.
+4. **macOS-Runner nur bei iOS:** Der Mac-Server von GitHub startet nur, wenn sich iOS-Code ändert. Auf Linux geht iOS nicht, weil unsere Swift-Pakete Apple-Bibliotheken wie `simd` und `CoreGraphics` brauchen.
+5. **Flaky Jobs:** „Flaky“ heißt wackelig: Ein Job scheitert nicht an unserem Code, sondern an einem fremden Server, z. B. Maven Central meldet „zu viele Anfragen“ (HTTP 429). Unser Werkzeug `pr-wait` startet so einen Job **genau einmal** neu, und nur bei bekannten Störfällen. Echte Fehler bleiben rot.
+6. **Nach dem Merge:** Auf `main` läuft `ci.yaml` komplett, also **bis zu 1.780 Tests**, nicht alle 3.240. Erst danach wird das Image gebaut. iOS, Positioning-Lab und Feldmessung laufen nur im Pull Request, wenn ihr Bereich sich ändert.
+- Schluss: „Es wird weiterhin **automatisch** getestet, nur gezielter. Ergebnis: schnellere Rückmeldung, weniger Warten.“
+
+**Übergang zu Teil 4:** „Wenn alles grün ist und gemergt wurde, entsteht das Docker-Image. Was da drin ist und wie es live geht, erklärt [Person 3].“
+
+**Fragen, die kommen können:**
+- *„Wann laufen die Tests genau? Bei jedem Commit?“* Nein, ein Commit allein startet nichts. Tests starten bei jedem **Push** auf einen Branch mit offenem Pull Request und nach dem Merge auf `main`.
+- *„Geht durch den Filter ein Fehler durch?“* Selten möglich, wenn ein Bereich betroffen ist, den der PR nicht ändert. Spätestens auf `main` läuft `ci.yaml` komplett.
+- *„Warum nicht alles auf euren eigenen Rechnern oder in der LeoCloud?“* Eigene Runner bringen Sicherheitsrisiken bei einem öffentlichen Repo, und iOS braucht einen Mac. Da GitHub-Runner für uns gratis sind, lohnt sich das nicht.
+- *„Kostet euch das Geld?“* Nein, das Repo ist öffentlich. Wäre es privat, würde eine macOS-Minute zehnfach zählen.
+
+**Zum Vertiefen:** Abschnitt 3 „Wie viele Tests laufen insgesamt?“, „Wo laufen die Tests?“, „Was wir über GitHub-Actions-Minuten gelernt haben“, Prüfungsfragen 17–19.
+
+---
+
+## Teil 4 · Folien 10–12: Docker-Image, LeoCloud, Claude Code
+
+**Deine Aufgabe:** Erklären, was am Ende der Pipeline entsteht, wie eine neue Version von Hand live geht, und welche Rolle Claude Code beim Schreiben des Codes spielt.
+
+### Folie 10 · „Ein Docker-Image für Backend und Web“
+
+**Das sagst du:**
+- „Am Ende der Pipeline entsteht **genau ein Docker-Image**. Es enthält den Server (das Backend unter `/api/…`) und gleich auch die zwei Webseiten: die Admin-Seite (`/admin/next/`) zum Verwalten von Märkten, Regalen und Beacons und den Showcase (`/showcase/`), die Demo-Seite ohne Login.“
+- Den Namen oben erklären: `ghcr.io/…/indooro-backend-v2 : 8238b4c`
+  - links: **Container-Registry GHCR** und der **Image-Name**,
+  - rechts nach dem Doppelpunkt: der **Tag**, also die Versionsbezeichnung. Bei uns ist das die Kurzform des Git-Commits (**Kurz-SHA**).
+- „So wissen wir immer genau, welcher Code gerade läuft, und können gezielt zu einer alten Version zurück. Ein Passwort braucht die Pipeline dafür nicht: GitHub stellt automatisch ein Token (`GITHUB_TOKEN`) bereit.“
+
+### Folie 11 · „So geht eine neue Version live“
+
+**Das sagst du, die sechs Schritte:**
+1. **Prüfen:** Checks auf `main` grün, Image in GHCR vorhanden.
+2. **Backup:** Datenbank sichern.
+3. **Alte Version notieren:** damit wir wissen, wohin wir zurück müssen.
+4. **Einspielen:** `kubectl set image`. Dieser Befehl sagt **Kubernetes** (dem System, das in der LeoCloud unsere Container verwaltet), welches Image laufen soll. Kubernetes holt es sich dann selbst aus GHCR.
+5. **Smoke-Test:** ein kurzer automatischer Test (`pilot_smoke.py`), der nur prüft, ob die wichtigsten Endpunkte antworten. Der Name kommt von „schauen, ob Rauch aufsteigt“ nach dem Einschalten.
+6. **Release dokumentieren:** welches Image wann live ging.
+- „Geht etwas schief, spielen wir die alte Version wieder ein. Das heißt **Rollback**. Das alles steht in einer Anleitung, dem Runbook (`docs/pilot-readiness/operations/RELEASE_RUNBOOK.md`).“
+
+### Folie 12 · „Claude Code schreibt mit, die Tests prüfen alle gleich“
+
+**Das sagst du:**
+- „Claude Code ist ein KI-Werkzeug, das Code schreibt. Es ist **nicht** Teil von GitHub Actions, es sitzt davor.“
+- Ablauf auf der Folie: **Plan** in `openspec/` (was soll sich ändern) → **Arbeitskopie**: jede Claude-Session hat ihren eigenen **git worktree** und Branch → **Pull Request** mit vielen kleinen Commits → **gleiche Tests**, keine Ausnahme für die KI → **Merge**, danach wird der Plan archiviert.
+- Zahlen (Stand 04.12.2026):
+  - **294 von 934** Commits auf `main` haben Claude als Co-Autor (Zeile `Co-Authored-By: Claude` im Commit),
+  - **155 von 163** gemergten Pull Requests tragen den Vermerk „Claude Code“,
+  - **40** abgeschlossene Pläne liegen in `openspec/changes/archive/`.
+- „Ein roter Test bleibt rot, egal ob ein Mensch oder Claude den Code geschrieben hat.“
+
+**Übergang zu Teil 5:** „Wie das in echt aussieht, wenn die Pipeline einen Fehler fängt, zeigt euch [Person 4] an einem echten Pull Request.“
+
+**Fragen, die kommen können:**
+- *„Warum ein SHA-Tag statt `latest`?“* Ein SHA zeigt eindeutig auf einen Commit. `latest` ändert sich bei jedem Push, dann weiß man nicht, was läuft, und kann nicht gezielt zurück.
+- *„Was ist Kubernetes?“* Ein System, das Container auf Servern startet, überwacht und bei Bedarf neu startet. Die LeoCloud ist ein Kubernetes-Cluster.
+- *„Was ist OpenSpec?“* Ein Ordner mit Plänen (Changes), in denen vor dem Programmieren steht, was sich ändern soll. Nach dem Merge wird der Plan archiviert.
+- *„Prüft jemand den Code von Claude?“* Ja, dieselben automatischen Tests, dazu der Mensch, der den PR mergt. Formale GitHub-Reviews gibt es aber nicht (siehe Teil 5, Bilanz).
+
+**Zum Vertiefen:** Abschnitt 3 Schritte 6–7, Abschnitt 5 (Claude Code), Prüfungsfragen 5–7, 10–13.
+
+---
+
+## Teil 5 · Folien 13–15: Live-Beispiel, Bilanz, Abschluss
+
+**Deine Aufgabe:** An einem echten Beispiel zeigen, dass die Pipeline Fehler fängt, dann ehrlich bilanzieren und die Fragerunde leiten.
+
+**Vorbereitung:** PR #241 vorher im Browser offen haben: `https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/241`. Falls das WLAN langsam ist, nur die Folie zeigen.
+
+### Folie 13 · „PR #241: Die Pipeline fängt einen Fehler“ (25.11.2026)
+
+**Das sagst du, die Zeitleiste:**
+- **11:30, rot:** Der Image-Bau scheitert. **Maven Central**, der Server, von dem Java-Bibliotheken geladen werden, antwortet mit **HTTP 429** („zu viele Anfragen“). Unser Code war in Ordnung, aber der Build konnte nicht laufen. Wichtig: Es ging nichts Kaputtes raus.
+- **11:49, rot:** Erster CI-Lauf im Fix-PR #241, noch rot.
+- **11:56, grün:** Der Fix: Maven wartet bei HTTP 429 kurz und versucht es erneut (**Retry**). Alle 5 Checks grün, danach Merge.
+- **20:45, grün:** Ein späterer Lauf auf `main`: Tests ca. 4 Minuten, Image nach ca. 5 Minuten fertig.
+- „Den Fix hat Claude Code als Pull Request gebaut. Gemergt wurde erst, als alle Checks grün waren.“
+
+### Folie 14 · „Was gut läuft, was fehlt“
+
+**Das sagst du:**
+- **Gut:**
+  - Über 3.200 automatische Tests, pro PR nur die passenden.
+  - Echter Browser und echte Datenbank in den Tests.
+  - Jede Version eindeutig benannt (SHA-Tag), der Rückweg (Rollback) ist dokumentiert.
+  - Code von Claude geht durch dieselben Tests.
+- **Fehlt:**
+  - Deployment nur von Hand, kein Continuous Deployment.
+  - `main` ist nicht gesperrt: Technisch könnte man auch bei roten Tests mergen. Dass wir nur bei Grün mergen, ist eine Teamregel. (Fachbegriff: **Branch Protection** fehlt.)
+  - Kein zweiter Mensch prüft den Pull Request auf GitHub (keine formalen **Reviews**).
+  - iOS wird nur getestet, nicht verteilt (kein **TestFlight**, also kein automatischer Upload an Testgeräte).
+- „Nächste Schritte wären: `main` sperren, damit rote Tests den Merge blockieren, und ein Deploy-Knopf in GitHub mit Freigabe, falls die LeoCloud das erlaubt.“
+
+### Folie 15 · „Danke für eure Aufmerksamkeit“
+
+**Das machst du:** Bedanken und die Fragerunde leiten. Fragen an die Person weitergeben, die das Thema präsentiert hat:
+
+| Frage zu … | beantwortet |
+|---|---|
+| CI, Delivery, Deployment, warum kein automatisches Deployment | Teil 1 |
+| Branch, Pull Request, welche Tests, Playwright, OpenSearch | Teil 2 |
+| Anzahl Tests, Laufzeit, Kosten, Pfadfilter, Draft-PRs | Teil 3 (Erik) |
+| Docker-Image, SHA-Tag, LeoCloud, Rollback, Claude Code | Teil 4 |
+| PR #241, Branch Protection, Reviews, was fehlt | Teil 5 |
+
+**Fragen, die kommen können:**
+- *„Was ist HTTP 429?“* Ein HTTP-Statuscode: „Too Many Requests“. Der Server sagt, dass man zu oft angefragt hat.
+- *„Warum sperrt ihr `main` nicht?“* Bisher nicht eingerichtet. Mit Branch Protection und Pflicht-Checks würde GitHub den Merge bei roten Tests blockieren. Das ist ein geplanter nächster Schritt.
+- *„Warum gibt es keine Reviews?“* Geprüft wird in der Claude-Session und vom Menschen, der mergt. Ein formales Review auf GitHub fehlt, das ist eine bekannte Schwäche.
+
+**Zum Vertiefen:** Abschnitt 4 (Live-Beispiel), Abschnitt 6 (gut / fehlt), Prüfungsfragen 14–15.
+
+---
+
+# Hintergrund für alle (zum Nachschlagen)
+
+Die folgenden Abschnitte erklären alles genauer, mit Dateipfaden und Zitaten aus den Workflows. Für die Präsentation reicht der eigene Teil oben. Wenn eine Frage kommt, steht die Antwort meist hier.
 
 ---
 
@@ -18,7 +280,7 @@ Die Folien zu diesem Text liegen im selben Ordner:
 | **Continuous Delivery** | Nach der CI entsteht automatisch ein **auslieferbares Artefakt** (bei uns: ein Docker-Image). Die Auslieferung in Produktion ist jederzeit möglich, wird aber **von einem Menschen ausgelöst**. | „Könnten wir jetzt jederzeit ausliefern?“ |
 | **Continuous Deployment** | Wie Continuous Delivery, aber jede grüne Änderung geht **ohne menschlichen Schritt** automatisch in Produktion. | „Geht jede grüne Änderung sofort live?“ |
 
-Merksatz: **CI = bauen + testen. Delivery = Paket liegt bereit. Deployment = Paket geht automatisch live.**
+Merksatz: **CI = bauen + testen. Delivery = Image liegt bereit. Deployment = Image geht automatisch live.**
 
 ### Wo steht Indooro?
 
@@ -401,23 +663,11 @@ Claude Code ist bei uns kein Teil der GitHub-Actions-Pipeline. Es ist ein Werkze
 
 ---
 
-## 8. So präsentieren wir das (Sprechnotizen, ca. 11 Minuten)
+## 8. So präsentieren wir das
 
-1. **Titel (15 s):** „Wir zeigen, wie Code bei Indooro von einem Commit bis in die LeoCloud kommt.“
-2. **Begriffe (1 min):** CI = bauen und testen bei jedem PR. Delivery = fertiges Paket liegt bereit. Deployment = geht automatisch live. Bild: Paket gepackt vs. Paket automatisch zugestellt.
-3. **Wo stehen wir (30 s):** CI ja, Continuous Delivery ja (Image in GHCR), Continuous Deployment nein, bewusst.
-4. **Wörter (30 s):** Branch, Pull Request, GitHub Actions, Docker-Image, GHCR, LeoCloud je in einem Satz erklären (eigene Folie). Nicht überspringen, wenn das Publikum nicht aus der Informatik kommt.
-5. **Pipeline-Diagramm (1 min):** Branch → PR → Actions → GHCR → manueller Rollout → LeoCloud. Betonen: LeoCloud zieht das Image, GitHub schiebt nicht.
-6. **Was geprüft wird (1 min):** pro Job die Frage nennen, die er beantwortet („Funktioniert der Server?“), nicht den Job-Namen.
-7. **Tests (30 s):** 3.240 automatische Tests, pro PR die passenden. Kurz auf den längsten Balken zeigen (Backend, 793).
-8. **Laufzeit-Problem (1 min):** 5.152 Minuten Laufzeit im November, ein iOS-Lauf belegt 31 Minuten einen macOS-Runner von GitHub; viele parallele Agenten, jeder Push startete alles. Gleich sagen: kostet uns 0 $, weil das Repo öffentlich ist; das Problem ist Wartezeit.
-9. **Lösung (1 min):** sechs Punkte aus PR #246 nennen. Weiterhin automatisch, nur gezielter.
-10. **Image und LeoCloud (1 min):** ein Image für Backend + Admin + Showcase; fester SHA-Tag; Runbook mit Backup, `kubectl set image`, Smoke-Check, Rollback.
-11. **Claude Code (1 min):** OpenSpec → Sessions in Worktrees → PR → gleiche CI. Zahlen: 294 Co-Authored-Commits, 155 von 163 PRs.
-12. **Live-Beispiel (1,5 min):** PR #241 im Browser öffnen, roten Lauf vom 25.11. zeigen, dann grüne Checks.
-13. **Gut / fehlt (1 min):** drei Punkte gut, drei Punkte fehlt. Ehrlich bleiben: kein Branch-Schutz, kein CD, iOS nur Test.
+Die Sprechtexte stehen jetzt pro Person ganz oben unter „Aufteilung: Wer präsentiert was?“ und Teil 1 bis Teil 5. Gesamtdauer etwa 11 Minuten.
 
-Tipps: Diagramm-Folie zweimal zeigen (am Anfang und vor dem Live-Beispiel). Vorher `gh auth status` prüfen und den PR-Tab offen haben, falls das WLAN langsam ist.
+Tipps: Vorher den PR-Tab für PR #241 offen haben, falls das WLAN langsam ist. Jede Person kennt den Übergangssatz zur nächsten.
 
 ---
 
