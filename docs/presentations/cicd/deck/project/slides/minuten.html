@@ -5,17 +5,17 @@
 <h2>Warum die Tests so viel Laufzeit brauchten</h2>
 </div>
 <div class="stats">
-<div class="stat"><p class="stat-n">~1.600</p><p class="stat-p">Minuten Laufzeit im November (Nutzungsseite von GitHub)</p></div>
-<div class="stat"><p class="stat-n">31 min</p><p class="stat-p">dauert ein iOS-Testlauf auf dem Mac</p></div>
+<div class="stat"><p class="stat-n">5.152</p><p class="stat-p">Minuten Laufzeit im November (Nutzungsseite von GitHub)</p></div>
+<div class="stat"><p class="stat-n">31 min</p><p class="stat-p">belegt ein iOS-Lauf einen macOS-Runner: Build plus Tests im Simulator</p></div>
 <div class="stat"><p class="stat-n">0 $</p><p class="stat-p">Kosten: Unser Repo ist öffentlich, dort sind GitHub-Runner gratis</p></div>
 </div>
 <div class="col-bad">
 <ul class="col-list">
-<li>Bis zu 9 KI-Agenten arbeiten gleichzeitig, jeder pusht auf seinen eigenen Pull Request</li>
-<li>Jeder Push startete alle Tests, auch wenn sich nur Doku oder eine Webseite änderte</li>
+<li>Bis zu 9 KI-Agenten arbeiten gleichzeitig, jeder auf seinem eigenen Branch mit eigenem Pull Request</li>
+<li>Bis 27.11.: Jeder Push in einen Pull Request startete alle Jobs, auch bei reiner Doku-Änderung</li>
 <li>Alte Läufe liefen weiter, obwohl schon ein neuerer Push da war</li>
 <li>Entwürfe und wackelige Tests (Zeitüberschreitung, Maven 429) kosteten Extra-Läufe</li>
 </ul>
 </div>
-<aside>Wichtig, damit niemand falsch rechnet: Unser Repo ist öffentlich. Für öffentliche Repos sind die normalen GitHub-Runner gratis, auch der Mac, und zählen nicht ins Monatskontingent. Die GitHub-API meldet für unsere Läufe 0 abrechenbare Minuten. Die Nutzungsseite zeigt trotzdem die Laufzeit an, im November ungefähr 1.600 Minuten. Das Problem war also nicht Geld, sondern Zeit: Mit vielen KI-Agenten gleichzeitig startete jeder Push die ganze Pipeline, Läufe standen in der Warteschlange, und die Rückmeldung auf einen Pull Request kam spät. Der Mac-Lauf mit 31 Minuten war der langsamste Teil. Würde das Repo privat, würde es teuer: Dann zählt eine Mac-Minute zehnfach.</aside>
+<aside>Wichtig, damit niemand falsch rechnet: Unser Repo ist öffentlich. Für öffentliche Repos sind die normalen GitHub-Runner gratis, auch der Mac, und zählen nicht ins Monatskontingent. Die GitHub-API meldet für unsere Läufe 0 abrechenbare Minuten. Die Nutzungsseite zeigt trotzdem die Laufzeit an: im November 5.152 Minuten. 31 Minuten heißt: So lange ist ein Mac-Server von GitHub mit einem einzigen iOS-Lauf beschäftigt, also App bauen und alle Unit- und UI-Tests im iPhone-Simulator ausführen. Das läuft nicht auf unseren Laptops. Das Problem war also nicht Geld, sondern Zeit: Mit vielen KI-Agenten gleichzeitig startete jeder Push die ganze Pipeline, Läufe standen in der Warteschlange, und die Rückmeldung auf einen Pull Request kam spät. Der Mac-Lauf mit 31 Minuten war der langsamste Teil. Würde das Repo privat, würde es teuer: Dann zählt eine Mac-Minute zehnfach.</aside>
 </section>
