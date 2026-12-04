@@ -30,6 +30,29 @@ final class AccessibilityAuditUITests: XCTestCase {
         try auditProductSearch(darkAppearance: false)
     }
 
+    func testProductSearchDynamicTypeEvidence() throws {
+        var baselineHeights: [String: CGFloat] = [:]
+        for dark in [false, true] {
+            for category in ["UICTContentSizeCategoryL", "UICTContentSizeCategoryAccessibilityXXXL"] {
+                let app = UITestSupport.launchApp(contentSize: category, darkAppearance: dark)
+                UITestSupport.openTab("Planung", in: app)
+                let field = app.textFields[UITestSupport.searchPlaceholder]
+                XCTAssertTrue(field.waitForExistence(timeout: UITestSupport.timeout))
+                UITestSupport.replaceText(in: field, with: "Butter")
+                UITestSupport.dismissKeyboardIfShown(in: app)
+                XCTAssertTrue(app.staticTexts["Butter 250g"].waitForExistence(timeout: UITestSupport.timeout))
+                for label in ["Schon geplant", "Noch keine Produkte",
+                              "Suche oben oder tippe auf eine Kategorie.", "Kategorien"] {
+                    captureDynamicTypeEvidence(app.staticTexts[label].firstMatch, in: app,
+                                               category: category, baselineHeights: &baselineHeights,
+                                               compareGrowth: category.contains("Accessibility"),
+                                               evidenceKey: "\(dark ? "Dark" : "Light") search - \(label)")
+                }
+                app.terminate()
+            }
+        }
+    }
+
     func testShoppingListAccessibilityAudit() throws {
         let app = UITestSupport.launchApp()
         UITestSupport.searchAndPlanFirstResult("Milch", in: app)
@@ -418,9 +441,10 @@ final class AccessibilityAuditUITests: XCTestCase {
         let search = app.textFields[UITestSupport.searchPlaceholder]
         XCTAssertTrue(search.waitForExistence(timeout: UITestSupport.timeout))
         UITestSupport.replaceText(in: search, with: "Milch")
+        // Submit before waiting: the keyboard can cover the first result at AX sizes.
+        UITestSupport.dismissKeyboardIfShown(in: app)
         let add = app.buttons["Einplanen"].firstMatch
         XCTAssertTrue(add.waitForExistence(timeout: UITestSupport.timeout))
-        UITestSupport.dismissKeyboardIfShown(in: app)
         captureDynamicTypeEvidence(search, in: app, category: category,
                                    baselineHeights: &baselineHeights, compareGrowth: compareGrowth,
                                    towardTop: true, evidenceKey: "Dark planning - Milch")

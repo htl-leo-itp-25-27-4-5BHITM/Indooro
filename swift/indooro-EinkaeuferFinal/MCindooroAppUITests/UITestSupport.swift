@@ -119,7 +119,15 @@ enum UITestSupport {
     static func openStoreLayout(in app: XCUIApplication, storeCode: String = storeCode, headerName: String = storeName) {
         openTab("Karte", in: app)
         let card = app.buttons.matching(identifier: "storeCard-\(storeCode)").firstMatch
-        if !card.waitForExistence(timeout: timeout) {
+        let map = storeMap(in: app)
+        let header = app.staticTexts[headerName]
+        // Store loading and cached-layout activation race on a cold simulator.
+        // Wait for either usable state, rather than requiring the overview to win.
+        let ready = NSPredicate { _, _ in
+            card.exists || (map.exists && header.exists)
+        }
+        let readiness = XCTNSPredicateExpectation(predicate: ready, object: app)
+        if XCTWaiter.wait(for: [readiness], timeout: 30) != .completed {
             // Diagnose: Screenshot und Hierarchie des Karte-Tabs festhalten.
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.name = "karte-ohne-filialkarte"
@@ -129,6 +137,7 @@ enum UITestSupport {
             XCTFail("Filialkarte \(storeCode) erscheint nicht (Mock läuft?)")
             return
         }
+        if map.exists && header.exists && !card.exists { return }
         XCTAssertTrue(tapStoreCardUntilMapShown(card, in: app), "Karte mit Layout erscheint nicht")
         XCTAssertTrue(app.staticTexts[headerName].waitForExistence(timeout: timeout), "Kopfzeile \(headerName) fehlt")
         XCTAssertTrue(card.waitForNonExistence(timeout: timeout), "Filialübersicht bleibt sichtbar")
