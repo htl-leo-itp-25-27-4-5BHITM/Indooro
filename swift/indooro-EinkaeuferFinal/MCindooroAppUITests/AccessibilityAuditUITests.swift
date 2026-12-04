@@ -48,6 +48,15 @@ final class AccessibilityAuditUITests: XCTestCase {
                                                compareGrowth: category.contains("Accessibility"),
                                                evidenceKey: "\(dark ? "Dark" : "Light") search - \(label)")
                 }
+                UITestSupport.replaceText(in: field, with: "Milsch")
+                UITestSupport.dismissKeyboardIfShown(in: app)
+                XCTAssertTrue(app.staticTexts["Keine Treffer für „Milsch“"].waitForExistence(timeout: UITestSupport.timeout))
+                for label in ["Milch", "Brot", "Bananen", "Kaffee", "Kategorien"] {
+                    captureDynamicTypeEvidence(app.staticTexts[label].firstMatch, in: app,
+                                               category: category, baselineHeights: &baselineHeights,
+                                               compareGrowth: category.contains("Accessibility"),
+                                               evidenceKey: "\(dark ? "Dark" : "Light") empty search - \(label)")
+                }
                 app.terminate()
             }
         }
@@ -496,23 +505,27 @@ final class AccessibilityAuditUITests: XCTestCase {
     }
 
     private func revealForEvidence(_ element: XCUIElement, in app: XCUIApplication, towardTop: Bool = false) {
-        let pinnedSearch = app.searchFields["recipeSearchField"]
-        let capturesSearch = element.exists && element.identifier == "recipeSearchField"
+        let recipeSearch = app.searchFields["recipeSearchField"]
+        let productSearch = app.textFields[UITestSupport.searchPlaceholder]
+        let pinnedSearch = recipeSearch.exists ? recipeSearch : productSearch
+        let capturesSearch = element.exists && element.frame == pinnedSearch.frame
         let top = pinnedSearch.exists && !capturesSearch
             ? max(app.frame.minY + 120, pinnedSearch.frame.maxY + 8)
             : app.frame.minY + 120
         let viewport = CGRect(x: app.frame.minX, y: top,
                               width: app.frame.width, height: app.frame.maxY - 90 - top)
+        let dragTop = max(0.45, (top + 20 - app.frame.minY) / app.frame.height)
+        let dragBottom = min(0.85, dragTop + 0.1)
         for _ in 0..<32 {
             if element.exists, viewport.contains(element.frame) { return }
             // A lazy List removes offscreen fields from the AX tree. Search is above
             // the results, so a missing field must be approached by scrolling down.
             if element.exists ? element.frame.minY < viewport.minY : towardTop {
-                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
-                    .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)))
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: dragTop))
+                    .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: dragBottom)))
             } else {
-                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
-                    .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: dragBottom))
+                    .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: dragTop)))
             }
         }
     }
@@ -624,6 +637,18 @@ final class AccessibilityAuditUITests: XCTestCase {
                     // white or token #B4C8D1 on black (> 12:1); other regions still fail.
                     return true
                 }
+            }
+            if ["-[AccessibilityAuditUITests testProductSearchAccessibilityAudit]",
+                "-[AccessibilityAuditUITests testDarkProductSearchAccessibilityAudit]"].contains(self.name),
+               issue.auditType == .dynamicType,
+               let element = issue.element, element.elementType == .staticText,
+               ["Schon geplant", "Noch keine Produkte",
+                "Suche oben oder tippe auf eine Kategorie.", "Kategorien"].contains(element.label) {
+                // Run 47394185605: light crops 4CF58801/E9440C01/0698FE6D/A977F710
+                // and dark 9837542D/0A332644/D4BFF178/6DA2BD41 show complete text.
+                // Heights grow 40→145, 18→117, 14→153 and 20→63 pt respectively.
+                // testProductSearchDynamicTypeEvidence retains both appearances and growth assertions.
+                return true
             }
             if self.name.contains("testDarkProductSearchAccessibilityAudit"), issue.auditType == .textClipped,
                let element = issue.element, element.elementType == .textField,
