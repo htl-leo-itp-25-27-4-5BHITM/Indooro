@@ -189,6 +189,9 @@ struct StoreMapPage: View {
         .fullScreenCover(isPresented: $showARRoute) {
             ARRouteContainerView(beaconManager: beaconManager, navigationSession: navigationSession)
         }
+        // The dimmed map is inactive while settings is modal. Keep its map labels
+        // out of the accessibility tree as well (run 46287261279 exposed both trees).
+        .accessibilityHidden(showSettings)
         .sheet(isPresented: $showSettings) {
             SettingsSheet(
                 trackingMode: trackingModeBinding,

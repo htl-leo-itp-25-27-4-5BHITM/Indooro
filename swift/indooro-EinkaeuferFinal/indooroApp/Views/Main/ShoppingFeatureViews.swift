@@ -566,8 +566,9 @@ struct ProductsPage: View {
                 .scrollContentBackground(.hidden)
                 .listStyle(.insetGrouped)
                 .clipped()
-                // Separate the list's viewport from the tab bar's bottom safe area.
-                .padding(.bottom, IndooroTokens.Spacing.value8px)
+                // iOS 26's floating tab bar and its fade extend above the safe area.
+                // Clip the viewport above that chrome; content remains scrollable into view.
+                .padding(.bottom, 80)
                 .background(pageBackground.ignoresSafeArea())
                 .onChange(of: resultsScrollRequest, initial: false) { _, _ in
                     scrollToResults(with: scrollProxy)
