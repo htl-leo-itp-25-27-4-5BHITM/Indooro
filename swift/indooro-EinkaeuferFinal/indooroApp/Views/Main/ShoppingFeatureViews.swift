@@ -508,6 +508,8 @@ struct ProductsPage: View {
     @State private var selectedCertification: ProductCertificationFilter = .plain
     @State private var discoveryMode: ProductDiscoveryMode = .none
     @State private var resultsScrollRequest = 0
+    @State private var categoriesExpanded = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private let accent = Color(red: 0.00, green: 0.43, blue: 0.36)
 
@@ -549,8 +551,6 @@ struct ProductsPage: View {
         NavigationStack {
             ScrollViewReader { scrollProxy in
                 List {
-                    searchSection
-
                     if shouldShowResults {
                         resultsSection
                             .id(ProductsPageScrollTarget.results)
@@ -562,7 +562,6 @@ struct ProductsPage: View {
                     }
                     categorySection
                 }
-                .navigationTitle("Planung")
                 .scrollContentBackground(.hidden)
                 .listStyle(.insetGrouped)
                 .clipped()
@@ -570,35 +569,32 @@ struct ProductsPage: View {
                 // Clip the viewport above that chrome; content remains scrollable into view.
                 .padding(.bottom, 80)
                 .background(pageBackground.ignoresSafeArea())
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Produkt hinzufügen")
+                            .font(.headline)
+                            .foregroundStyle(Color.a11ySecondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                        searchField
+                        if productSearch.isSearching {
+                            ProgressView("Produkte werden gesucht …")
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+                    .background(pageBackground)
+                }
                 .onChange(of: resultsScrollRequest, initial: false) { _, _ in
                     scrollToResults(with: scrollProxy)
                 }
             }
+            .navigationTitle("Planung")
         }
         .onChange(of: searchText, initial: false) { _, newValue in
             handleSearchTextChange(newValue)
         }
         .onChange(of: selectedCategory, initial: false) { _, newValue in
             handleCategorySelectionChange(newValue)
-        }
-    }
-
-    private var searchSection: some View {
-        Section {
-            searchField
-
-            if productSearch.isSearching {
-                HStack(spacing: IndooroTokens.Spacing.value10px) {
-                    ProgressView()
-                    Text("Produkte werden gesucht …")
-                        .foregroundStyle(Color.a11ySecondaryText)
-                }
-            }
-        } header: {
-            Text("Produkt hinzufügen")
-                .font(.headline)
-                .foregroundStyle(Color.a11ySecondaryText)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -740,8 +736,8 @@ struct ProductsPage: View {
     private var categorySection: some View {
         Section {
             if discoveryMode == .search {
-                DisclosureGroup("Kategorien") {
-                    categoryChoices
+                DisclosureGroup("Kategorien", isExpanded: $categoriesExpanded) {
+                    if categoriesExpanded { categoryChoices }
                 }
             } else {
                 categoryChoices
@@ -934,7 +930,9 @@ struct ProductsPage: View {
 
     private var recommendationsSection: some View {
         Section {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 108), spacing: IndooroTokens.Spacing.value10px)],
+            LazyVGrid(columns: dynamicTypeSize.isAccessibilitySize
+                      ? [GridItem(.flexible())]
+                      : [GridItem(.adaptive(minimum: 108), spacing: IndooroTokens.Spacing.value10px)],
                       alignment: .leading, spacing: IndooroTokens.Spacing.value8px) {
                 ForEach(recommendations) { suggestion in
                     Button {
@@ -945,6 +943,7 @@ struct ProductsPage: View {
                             .foregroundStyle(Color.a11ySecondaryText)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.horizontal, IndooroTokens.Spacing.value12px)
+                            .padding(.vertical, 8)
                             .frame(minHeight: 44)
                             .background(suggestion.tint.opacity(0.10), in: Capsule())
                     }

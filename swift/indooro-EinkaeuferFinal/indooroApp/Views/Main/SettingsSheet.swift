@@ -17,6 +17,7 @@ struct SettingsSheet: View {
     #if DEBUG
     @ObservedObject private var recorder = NavigationRecorder.shared
     @State private var shareURL: URL?
+    @State private var debugLogExpanded = false
     #endif
 
     var body: some View {
@@ -91,15 +92,17 @@ struct SettingsSheet: View {
 
                 #if DEBUG
                 Section {
-                    DisclosureGroup("Protokoll") {
-                        Text(debugLogText.isEmpty ? "Noch keine Einträge." : debugLogText)
-                            .font(.system(.caption2, design: .monospaced))
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .textSelection(.enabled)
-                        Button("Protokoll kopieren") { UIPasteboard.general.string = debugLogText }
-                            .disabled(debugLogText.isEmpty)
-                        Button("Protokoll leeren", role: .destructive, action: onClearDebugLog)
+                    DisclosureGroup("Protokoll", isExpanded: $debugLogExpanded) {
+                        if debugLogExpanded {
+                            Text(debugLogText.isEmpty ? "Noch keine Einträge." : debugLogText)
+                                .font(.system(.caption2, design: .monospaced))
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .textSelection(.enabled)
+                            Button("Protokoll kopieren") { UIPasteboard.general.string = debugLogText }
+                                .disabled(debugLogText.isEmpty)
+                            Button("Protokoll leeren", role: .destructive, action: onClearDebugLog)
+                        }
                     }
                 } header: {
                     Text("Diagnose")

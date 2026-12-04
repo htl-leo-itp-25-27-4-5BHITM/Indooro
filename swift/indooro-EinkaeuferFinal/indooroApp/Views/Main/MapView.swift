@@ -533,5 +533,7 @@ private struct MapCanvasStatusBadge: View {
                 .stroke(tint.opacity(0.16), lineWidth: 1)
         )
         .shadow(color: .black.opacity(0.05), radius: 10, y: 5)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
     }
 }
