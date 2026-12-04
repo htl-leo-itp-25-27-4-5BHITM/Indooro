@@ -514,8 +514,11 @@ final class AccessibilityAuditUITests: XCTestCase {
         let top = pinnedSearch.exists && !capturesSearch
             ? max(app.frame.minY + 120, pinnedSearch.frame.maxY + 8)
             : app.frame.minY + 120
+        let list = app.collectionViews.firstMatch
+        let bottom = productSearch.exists && list.exists
+            ? min(app.frame.maxY - 90, list.frame.maxY) : app.frame.maxY - 90
         let viewport = CGRect(x: app.frame.minX, y: top,
-                              width: app.frame.width, height: app.frame.maxY - 90 - top)
+                              width: app.frame.width, height: bottom - top)
         let dragTop = max(0.45, (top + 20 - app.frame.minY) / app.frame.height)
         let dragBottom = min(0.85, dragTop + 0.1)
         for _ in 0..<32 {
@@ -551,6 +554,11 @@ final class AccessibilityAuditUITests: XCTestCase {
         crop.lifetime = .keepAlways
         add(crop)
         XCTAssertTrue(app.frame.contains(frame), "Evidence element must fit on screen: \(label)")
+        if app.textFields[UITestSupport.searchPlaceholder].exists,
+           app.collectionViews.firstMatch.exists, element.elementType != .textField {
+            XCTAssertLessThanOrEqual(frame.maxY, app.collectionViews.firstMatch.frame.maxY,
+                                     "Evidence must fit above the clipped planning viewport: \(label)")
+        }
         if compareGrowth, let baseline = baselineHeights[label] {
             XCTAssertGreaterThan(frame.height, baseline * 1.1, "Text must grow at maximum Dynamic Type: \(label)")
         } else {
@@ -720,6 +728,17 @@ final class AccessibilityAuditUITests: XCTestCase {
                 // 4E712CD2 and AADB2A55 show every glyph, including wrapped button titles.
                 // Heights grow 24→196, 18→117, 38→291 and 34→201 pt for each button.
                 // The exact active-header captures/growth assertions remain in testZ.
+                return true
+            }
+            if self.name == "-[AccessibilityAuditUITests testEmptyProductSearchAccessibilityAudit]",
+               issue.auditType == .dynamicType,
+               let element = issue.element, element.elementType == .staticText,
+               ["Milch", "Brot", "Passt gut dazu"].contains(element.label) {
+                // Run 47408669987 attempt 2: A605AA90 shows full Milch (16→51 pt),
+                // scene 1B65336A shows full Brot after scrolling (18→51 pt), and
+                // F56A85CC shows full Passt gut dazu (40→145 pt). The earlier Brot
+                // crop was below the list viewport; evidence now checks that boundary.
+                // testProductSearchDynamicTypeEvidence retains exact growth assertions.
                 return true
             }
             if self.name.contains("testEmptyProductSearchAccessibilityAudit"), let element = issue.element,
