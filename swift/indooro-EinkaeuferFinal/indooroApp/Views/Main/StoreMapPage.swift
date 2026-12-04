@@ -216,44 +216,48 @@ struct StoreMapPage: View {
         // Capture presentation values while evaluating the parent body, so status
         // and cross-store alert updates invalidate an already presented scanner.
         .sheet(isPresented: $showAnchorScanner) { [anchorScanStatusMessage, storeSwitchAlertTitle] in
-            AnchorScannerView(
-                statusMessage: anchorScanStatusMessage,
-                onPayload: handleScannedAnchorPayload,
-                onClose: {
-                    pendingAnchorScan = nil
-                    showAnchorScanner = false
-                }
+            scannerSheet(statusMessage: anchorScanStatusMessage, alertTitle: storeSwitchAlertTitle)
+        }
+    }
+
+    private func scannerSheet(statusMessage: String?, alertTitle: String) -> some View {
+        AnchorScannerView(
+            statusMessage: statusMessage,
+            onPayload: handleScannedAnchorPayload,
+            onClose: {
+                pendingAnchorScan = nil
+                showAnchorScanner = false
+            }
+        )
+        .presentationDetents([.large])
+        .alert(
+            alertTitle,
+            isPresented: Binding(
+                get: { pendingStoreSwitchPayload != nil },
+                set: { if !$0 { pendingStoreSwitchPayload = nil } }
             )
-            .presentationDetents([.large])
-            .alert(
-                storeSwitchAlertTitle,
-                isPresented: Binding(
-                    get: { pendingStoreSwitchPayload != nil },
-                    set: { if !$0 { pendingStoreSwitchPayload = nil } }
-                )
-            ) {
-                if let target = storeSwitchTargetStore {
-                    Button("Wechseln") {
-                        // Der Scan wird nach dem Laden des Stores automatisch gesetzt; der Scanner bleibt offen.
-                        if let payload = pendingStoreSwitchPayload {
-                            pendingAnchorScan = PendingAnchorScan(payload: payload)
-                        }
-                        pendingStoreSwitchPayload = nil
-                        anchorScanStatusMessage = "Filiale wird geladen …"
-                        beaconManager.loadStoreLayout(storeId: target.id)
+        ) {
+            if let target = storeSwitchTargetStore {
+                Button("Wechseln") {
+                    // Der Scan wird nach dem Laden des Stores automatisch gesetzt; der Scanner bleibt offen.
+                    if let payload = pendingStoreSwitchPayload {
+                        pendingAnchorScan = PendingAnchorScan(payload: payload)
                     }
-                    Button("Abbrechen", role: .cancel) {
-                        pendingStoreSwitchPayload = nil
-                    }
-                } else {
-                    Button("OK", role: .cancel) {
-                        pendingStoreSwitchPayload = nil
-                    }
+                    pendingStoreSwitchPayload = nil
+                    anchorScanStatusMessage = "Filiale wird geladen …"
+                    beaconManager.loadStoreLayout(storeId: target.id)
                 }
-            } message: {
-                if storeSwitchTargetStore == nil {
-                    Text("Bitte wechsle zuerst in die passende Filiale.")
+                Button("Abbrechen", role: .cancel) {
+                    pendingStoreSwitchPayload = nil
                 }
+            } else {
+                Button("OK", role: .cancel) {
+                    pendingStoreSwitchPayload = nil
+                }
+            }
+        } message: {
+            if storeSwitchTargetStore == nil {
+                Text("Bitte wechsle zuerst in die passende Filiale.")
             }
         }
     }
