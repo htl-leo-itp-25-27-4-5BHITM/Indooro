@@ -210,33 +210,12 @@ struct SettingsSheet: View {
                 }
             }
             #endif
-            // The map includes a UIKit hosting subtree. Explicitly scope VoiceOver to
-            // this modal host instead of relying on SwiftUI's hidden presenter alone.
-            .background(SettingsModalAccessibilityScope())
             .navigationTitle("Einstellungen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Fertig") { dismiss() }
                 }
-            }
-        }
-    }
-}
-
-/// Applies modal focus isolation at the UIKit boundary used by sheet presentation.
-private struct SettingsModalAccessibilityScope: UIViewRepresentable {
-    func makeUIView(context: Context) -> UIView { UIView(frame: .zero) }
-
-    func updateUIView(_ view: UIView, context: Context) {
-        DispatchQueue.main.async { [weak view] in
-            var responder: UIResponder? = view
-            while let current = responder {
-                if let controller = current as? UIViewController {
-                    controller.view.accessibilityViewIsModal = true
-                    break
-                }
-                responder = current.next
             }
         }
     }
