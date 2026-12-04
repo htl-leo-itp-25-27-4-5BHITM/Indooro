@@ -50,8 +50,10 @@ final class AccessibilityAuditUITests: XCTestCase {
                 }
                 UITestSupport.replaceText(in: field, with: "Milsch")
                 UITestSupport.dismissKeyboardIfShown(in: app)
-                XCTAssertTrue(app.staticTexts["Keine Treffer für „Milsch“"].waitForExistence(timeout: UITestSupport.timeout))
-                for label in ["Milch", "Brot", "Bananen", "Kaffee", "Kategorien"] {
+                let emptyTitle = app.staticTexts["Keine Treffer für „Milsch“"].firstMatch
+                revealForEvidence(emptyTitle, in: app, towardTop: true)
+                XCTAssertTrue(emptyTitle.waitForExistence(timeout: UITestSupport.timeout))
+                for label in ["Passt gut dazu", "Milch", "Brot", "Bananen", "Kaffee", "Kategorien"] {
                     captureDynamicTypeEvidence(app.staticTexts[label].firstMatch, in: app,
                                                category: category, baselineHeights: &baselineHeights,
                                                compareGrowth: category.contains("Accessibility"),
@@ -508,7 +510,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         let recipeSearch = app.searchFields["recipeSearchField"]
         let productSearch = app.textFields[UITestSupport.searchPlaceholder]
         let pinnedSearch = recipeSearch.exists ? recipeSearch : productSearch
-        let capturesSearch = element.exists && element.frame == pinnedSearch.frame
+        let capturesSearch = pinnedSearch.exists && element.exists && element.frame == pinnedSearch.frame
         let top = pinnedSearch.exists && !capturesSearch
             ? max(app.frame.minY + 120, pinnedSearch.frame.maxY + 8)
             : app.frame.minY + 120
