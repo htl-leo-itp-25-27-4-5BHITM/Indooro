@@ -15,6 +15,7 @@ struct AnchorScannerView: View {
     @ScaledMetric(relativeTo: .title) private var fallbackIconSize: CGFloat = 48
     #if DEBUG
     @State private var debugPayload = ""
+    @FocusState private var debugPayloadFocused: Bool
     #endif
 
     private static let unavailableText = "Der QR-Scanner ist auf diesem Gerät nicht verfügbar."
@@ -80,10 +81,12 @@ struct AnchorScannerView: View {
                     .autocorrectionDisabled()
                     .lineLimit(1...3)
                     .accessibilityIdentifier("debugPayloadField")
+                    .focused($debugPayloadFocused)
 
                 Button("Übernehmen") {
                     let text = debugPayload.trimmingCharacters(in: .whitespacesAndNewlines)
                     guard !text.isEmpty else { return }
+                    debugPayloadFocused = false
                     onPayload(text)
                 }
                 .buttonStyle(.bordered)

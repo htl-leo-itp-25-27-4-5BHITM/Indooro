@@ -13,6 +13,7 @@ final class ArrivalSuggestionUITests: XCTestCase {
         UITestSupport.searchAndPlanFirstResult("Milch", in: app)
         UITestSupport.searchAndPlanFirstResult("Bananen", in: app)
         UITestSupport.searchAndPlanFirstResult("Brot", in: app)
+        UITestSupport.revealPlanningRow(app.staticTexts["3 Artikel offen"], in: app)
         XCTAssertTrue(
             app.staticTexts["3 Artikel offen"].waitForExistence(timeout: UITestSupport.timeout),
             "Die drei Produkte sind nicht alle eingeplant"

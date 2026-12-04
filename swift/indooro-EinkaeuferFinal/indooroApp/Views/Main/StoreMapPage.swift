@@ -213,7 +213,9 @@ struct StoreMapPage: View {
             )
             .presentationDetents([.large])
         }
-        .sheet(isPresented: $showAnchorScanner) {
+        // Capture presentation values while evaluating the parent body, so status
+        // and cross-store alert updates invalidate an already presented scanner.
+        .sheet(isPresented: $showAnchorScanner) { [anchorScanStatusMessage, storeSwitchAlertTitle] in
             AnchorScannerView(
                 statusMessage: anchorScanStatusMessage,
                 onPayload: handleScannedAnchorPayload,
