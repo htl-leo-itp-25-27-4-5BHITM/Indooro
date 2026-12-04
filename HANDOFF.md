@@ -37,6 +37,8 @@ Goal: make every Indooro platform polished, consistent and production-ready. Ope
 
 # HANDOFF: add-ui-quality-gates (archived)
 
+Overview of all UI rework per platform: [docs/polish/OVERVIEW.md](docs/polish/OVERVIEW.md).
+
 Goal: guard the redesign with automated quality gates: visual regression (A), accessibility (B), shared design tokens (C), loading/empty/error states (D), dark mode (E) and bundle budgets (F). OpenSpec change archived as `openspec/changes/archive/2026-11-29-add-ui-quality-gates/` (specs applied to `openspec/specs/`, including the new `ui-quality` spec).
 
 ## Merged PRs
