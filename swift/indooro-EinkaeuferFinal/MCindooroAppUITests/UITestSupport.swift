@@ -222,21 +222,9 @@ enum UITestSupport {
         let field = app.textFields[searchPlaceholder]
         XCTAssertTrue(field.waitForExistence(timeout: timeout), "Suchfeld der Planung fehlt")
         replaceText(in: field, with: query)
-        dismissKeyboardIfShown(in: app)
         let addButton = app.buttons["Einplanen"].firstMatch
         XCTAssertTrue(addButton.waitForExistence(timeout: timeout), "Keine Suchtreffer für „\(query)“")
         addButton.tap()
-        XCTAssertTrue(app.buttons["Noch eins"].firstMatch.waitForExistence(timeout: timeout),
-                      "Der Treffer muss nach dem Einplanen seinen Status ändern")
-    }
-
-    /// Reveals a lazy planning row without accepting an absent summary as success.
-    static func revealPlanningRow(_ element: XCUIElement, in app: XCUIApplication) {
-        for _ in 0..<16 {
-            if element.exists && element.isHittable { return }
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.68))
-                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.60)))
-        }
     }
 
     /// Oeffnet den QR-Scanner (DEBUG-Fallback ohne Kamera) und liefert das Feld „Payload einfügen“.

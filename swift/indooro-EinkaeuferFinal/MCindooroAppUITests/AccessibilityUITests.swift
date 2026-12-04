@@ -19,7 +19,6 @@ final class AccessibilityUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: UITestSupport.timeout), "Suchfeld der Planung fehlt")
         XCTAssertTrue(field.isHittable, "Suchfeld ist bei XXL nicht tippbar")
         UITestSupport.replaceText(in: field, with: "Milch")
-        UITestSupport.dismissKeyboardIfShown(in: app)
 
         XCTAssertTrue(
             app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "milch")).firstMatch
@@ -117,7 +116,6 @@ final class AccessibilityUITests: XCTestCase {
         let field = app.textFields[UITestSupport.searchPlaceholder]
         XCTAssertTrue(field.waitForExistence(timeout: UITestSupport.timeout), "Suchfeld der Planung fehlt")
         UITestSupport.replaceText(in: field, with: "Milch")
-        UITestSupport.dismissKeyboardIfShown(in: app)
 
         let addButton = app.buttons["Einplanen"].firstMatch
         XCTAssertTrue(addButton.waitForExistence(timeout: UITestSupport.timeout), "Keine Suchtreffer für „Milch“")
