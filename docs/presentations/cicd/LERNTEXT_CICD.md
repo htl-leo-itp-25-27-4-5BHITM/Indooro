@@ -170,7 +170,7 @@ Gezählt aus den Logs grüner GitHub-Actions-Läufe (nicht geschätzt):
 
 ### Was wir über GitHub-Actions-Minuten gelernt haben
 
-**Zuerst die Kosten, damit niemand falsch rechnet.** Das Repo ist **öffentlich** (`gh repo view --json visibility` → `PUBLIC`). Für öffentliche Repos sind die normalen GitHub-Runner gratis, auch macOS, und zählen nicht ins 2.000-Minuten-Kontingent der Organisation. Die API bestätigt das: Für den Lauf `46058138398` (PR #246, mit 31 Minuten macOS) meldet `.../actions/runs/46058138398/timing` `billable … total_ms: 0` für `MACOS` und `UBUNTU`. Die Nutzungsseite zeigt trotzdem die Laufzeit an (im November ungefähr 1.600 Minuten, brutto, vor dem Rabatt für öffentliche Repos). Geld kostet das erst, wenn das Repo privat wird; dann zählt eine macOS-Minute zehnfach.
+**Zuerst die Kosten, damit niemand falsch rechnet.** Das Repo ist **öffentlich** (`gh repo view --json visibility` → `PUBLIC`). Für öffentliche Repos sind die normalen GitHub-Runner gratis, auch macOS, und zählen nicht ins 2.000-Minuten-Kontingent der Organisation. Die API bestätigt das: Für den Lauf `46058138398` (PR #246, mit 31 Minuten macOS) meldet `.../actions/runs/46058138398/timing` `billable … total_ms: 0` für `MACOS` und `UBUNTU`. Die Nutzungsseite zeigt trotzdem die Laufzeit an (im November 5.152 Minuten, brutto, vor dem Rabatt für öffentliche Repos). Geld kostet das erst, wenn das Repo privat wird; dann zählt eine macOS-Minute zehnfach.
 
 **Das eigentliche Problem war Zeit.** Zu viele und zu lange Läufe bedeuten Warteschlange, späte Rückmeldung auf Pull Requests und verschwendete Runner. Gründe:
 
@@ -227,7 +227,7 @@ concurrency:
 
 - Der PR wird gemergt, wenn die Checks grün sind.
 - **Fakt aus GitHub:** `main` hat **keinen Branch-Schutz** (`gh api .../branches/main/protection` → „Branch not protected“) und **keine Rulesets** (`.../rulesets` → 0). Grüne Checks sind also **Teamregel, nicht technisch erzwungen**.
-- **Fakt aus GitHub:** Von allen 133 gemergten PRs hat **keiner** ein formales GitHub-Review (`reviews` leer). Review passiert in der Praxis in der Claude-Code-Session (Orchestrator prüft den Diff der Sub-Session) und durch den Menschen, der den Merge auslöst, aber nicht als GitHub-Review.
+- **Fakt aus GitHub:** Von allen 163 gemergten PRs (Stand 04.12.2026) hat **keiner** ein formales GitHub-Review (`reviews` leer). Review passiert in der Praxis in der Claude-Code-Session (Orchestrator prüft den Diff der Sub-Session) und durch den Menschen, der den Merge auslöst, aber nicht als GitHub-Review.
 
 ### Schritt 6: Push auf `main` → Image in die Registry
 
@@ -355,10 +355,10 @@ Claude Code ist bei uns kein Teil der GitHub-Actions-Pipeline. Es ist ein Werkze
 
 ### Belege aus Git und GitHub
 
-- 214 Commits auf `main` tragen die Zeile `Co-Authored-By: Claude` (von 828 Commits insgesamt).
-- 125 von allen 133 gemergten PRs enthalten „Claude Code“ im PR-Text.
+- 294 Commits auf `main` tragen die Zeile `Co-Authored-By: Claude` (von 934 Commits insgesamt, Stand 04.12.2026).
+- 155 von allen 163 gemergten PRs enthalten „Claude Code“ im PR-Text.
 - 14 dieser PRs kommen von Branches mit Präfix `claude/` (z. B. PR #235 `claude/ios-polish-b9fb39`, 37 Commits, Checks `contract`, `mobile-contract`, `backend-test`, `swift-tests`, `build-and-push` grün). Die übrigen Agent-PRs nutzen Präfixe wie `feat/`, `fix/`, `ci/`.
-- 37 archivierte OpenSpec-Changes in `openspec/changes/archive/`, 22 offene in `openspec/changes/`.
+- 40 archivierte OpenSpec-Changes in `openspec/changes/archive/`, 25 offene in `openspec/changes/`.
 - Die Release-Protokolle 2026-11-18 sagen: „Ausgeführt von Claude Code im Auftrag von Erik („Merge and deploy“)“. Das Deployment läuft also mit Eriks LeoCloud-Zugang und auf seine ausdrückliche Anweisung, nicht automatisch.
 
 ---
@@ -377,12 +377,12 @@ Claude Code ist bei uns kein Teil der GitHub-Actions-Pipeline. Es ist ein Werkze
 
 ### Fehlt / Schwächen
 
-- Kein Continuous Deployment: LeoCloud-Rollout manuell, braucht Eriks Zugang.
+- Kein Continuous Deployment: LeoCloud-Rollout manuell.
 - `main` nicht geschützt: grüne Checks und Reviews sind nicht erzwungen.
 - Keine formalen GitHub-Reviews auf den PRs.
 - Browsertests blockieren den Image-Build nicht (`needs` enthält nur `contract` und `backend-test`).
 - `:latest` wird weiterhin mit gepusht, obwohl nicht verwendet.
-- iOS: keine Signierung, kein TestFlight-Upload in CI. Android: kein Code, keine Pipeline.
+- iOS: keine Signierung, kein TestFlight-Upload in CI.
 - Wiederkehrende CI-Instabilität durch externe Dienste (Maven Central 429, Playwright/Chromium auf `ubuntu-latest` = 26.04, deshalb gepinnt auf `ubuntu-24.04`).
 - `backend/indooro_server/build.sh` pusht laut `DEPLOYMENT.md` noch das alte Image `indooro-backend:latest` (ohne `-v2`).
 - Website-Deployment über den Branch `website` ist nicht Teil der dokumentierten Pipeline.
@@ -395,7 +395,7 @@ Claude Code ist bei uns kein Teil der GitHub-Actions-Pipeline. Es ist ein Werkze
 - `RELEASES.md` enthält nur die Rollouts vom 17. und 18.10.; die späteren stehen nur als einzelne Dateien in `docs/pilot-readiness/releases/`.
 - Ob das GHCR-Paket öffentlich ist, ist im Repo nicht belegt (`k8s/backend.yaml` hat einen auskommentierten Hinweis auf `imagePullSecrets`).
 - Wie iOS-Builds auf echte Geräte kommen (Xcode lokal, TestFlight?), ist in den Workflows nicht beschrieben.
-- Die ~1.600 Minuten im November stammen von der Nutzungsseite der Organisation; per API nicht prüfbar (braucht den Scope `admin:org`).
+- Die 5.152 Minuten im November stammen von der Nutzungsseite der Organisation; per API nicht prüfbar (braucht den Scope `admin:org`).
 - iOS-Barrierefreiheits-Audits (`performAccessibilityAudit`) sollen laut Team in einen eigenen nächtlichen Workflow `ios-a11y-audit.yaml` wandern; am 27.11.2026 ist der noch nicht auf `main`.
 - Wer im Team neben Erik LeoCloud-Zugang hat, ist nicht dokumentiert. Das Runbook sagt: „Die Befehle führt die Person mit LeoCloud-Zugang aus (Erik).“
 
@@ -410,10 +410,10 @@ Claude Code ist bei uns kein Teil der GitHub-Actions-Pipeline. Es ist ein Werkze
 5. **Pipeline-Diagramm (1 min):** Branch → PR → Actions → GHCR → manueller Rollout → LeoCloud. Betonen: LeoCloud zieht das Image, GitHub schiebt nicht.
 6. **Was geprüft wird (1 min):** pro Job die Frage nennen, die er beantwortet („Funktioniert der Server?“), nicht den Job-Namen.
 7. **Tests (30 s):** 3.240 automatische Tests, pro PR die passenden. Kurz auf den längsten Balken zeigen (Backend, 793).
-8. **Laufzeit-Problem (1 min):** ~1.600 Minuten Laufzeit im November, Mac-Lauf 31 Minuten; viele parallele Agenten, jeder Push startete alles. Gleich sagen: kostet uns 0 $, weil das Repo öffentlich ist; das Problem ist Wartezeit.
+8. **Laufzeit-Problem (1 min):** 5.152 Minuten Laufzeit im November, ein iOS-Lauf belegt 31 Minuten einen macOS-Runner von GitHub; viele parallele Agenten, jeder Push startete alles. Gleich sagen: kostet uns 0 $, weil das Repo öffentlich ist; das Problem ist Wartezeit.
 9. **Lösung (1 min):** sechs Punkte aus PR #246 nennen. Weiterhin automatisch, nur gezielter.
 10. **Image und LeoCloud (1 min):** ein Image für Backend + Admin + Showcase; fester SHA-Tag; Runbook mit Backup, `kubectl set image`, Smoke-Check, Rollback.
-11. **Claude Code (1 min):** OpenSpec → Sessions in Worktrees → PR → gleiche CI. Zahlen: 214 Co-Authored-Commits, 125 von 133 PRs.
+11. **Claude Code (1 min):** OpenSpec → Sessions in Worktrees → PR → gleiche CI. Zahlen: 294 Co-Authored-Commits, 155 von 163 PRs.
 12. **Live-Beispiel (1,5 min):** PR #241 im Browser öffnen, roten Lauf vom 25.11. zeigen, dann grüne Checks.
 13. **Gut / fehlt (1 min):** drei Punkte gut, drei Punkte fehlt. Ehrlich bleiben: kein Branch-Schutz, kein CD, iOS nur Test.
 
