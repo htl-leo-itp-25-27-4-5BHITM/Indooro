@@ -9,6 +9,7 @@ Die Vorlagen für Markt, Testpersonen und Termin liegen im Ordner `../kit/`.
 - `MARKT_EINRICHTEN.md`: Anleitung für Betreiber auf einer Seite. Gleiche Schritte und Reihenfolge wie die Checkliste „Einrichtung“ auf der Store-Seite im Admin, mit Vorbereitung, Befund-Tabelle und Ansprechpersonen. Zuerst lesen, wenn ein neuer Markt in das System kommt.
 - `LAYOUT_CONVENTIONS.md`: Regeln für jedes Pilot-Layout. Maßstab 1 Zelle = 1 m, genau ein Eingang, Regalbeschriftung im Format „Gang <n> · <links|rechts> · <Warengruppe>“, Zählung von Fach und Reihe, Beispiel-JSON und Skizzen.
 - `STORE_DATA_ENTRY.md`: Schritt für Schritt von der Vermessung bis zur Prüfung in der App. Enthält den Konverter-Ablauf mit Befehlen, den Abschnitt zu echten Marktdaten (wartet auf Aufgabe 5.2) und die Zuordnung für `regalplan_export.csv` (wartet auf Aufgabe 5.2).
+- `CATALOG_REIMPORT.md`: Sortiment erneut importieren: Abgleich mit dem Markt, die fünf Tabs der Vorschau, Identitätsregel, Entfernen und Rückgängig machen, Grenzen.
 - `STORE_ONBOARDING_CHECKLIST.md`: Neun Punkte, die vor jedem Termin im Markt erledigt sein müssen. Zusätzlich die Einwilligungsregeln und die Sperrregel für fehlendes Backup.
 - `SESSION_RUN_SHEET.md`: Ablauf eines Termins mit 2 bis 3 Stunden, Rollen der zwei Teammitglieder, Ablauf bei einem Fehler der App mit Rückfall auf Modus B oder die Papierliste, Schritte nach dem Termin.
 
