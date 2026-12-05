@@ -1,5 +1,7 @@
 package at.htl.admin.dto;
 
+import at.htl.admin.readiness.ReadinessDtos;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -28,8 +30,19 @@ public final class LayoutDtos {
             String status,
             Instant createdAt,
             Instant activatedAt,
-            JsonNode layout
+            JsonNode layout,
+            @JsonInclude(JsonInclude.Include.NON_NULL) ReadinessDtos.ReachabilityResult reachability
     ) {
+
+        /** Response without reachability findings (every endpoint except save and activation). */
+        public StoreLayoutResponse(UUID layoutId, UUID storeId, Integer versionNo, String status, Instant createdAt,
+                                   Instant activatedAt, JsonNode layout) {
+            this(layoutId, storeId, versionNo, status, createdAt, activatedAt, layout, null);
+        }
+
+        public StoreLayoutResponse withReachability(ReadinessDtos.ReachabilityResult result) {
+            return new StoreLayoutResponse(layoutId, storeId, versionNo, status, createdAt, activatedAt, layout, result);
+        }
     }
 
     public record LayoutVersionSummary(
