@@ -50,7 +50,7 @@ lane_notes:
   - "Flyway: take the next free number at merge time (latest on main: V20)."
   - "api/openapi and generated contract types: one change at a time, whatever the lane."
   - "Spatial model adoption per language is owned by the consumers: Swift EP-04/EP-06, backend + editor EP-12, simulator EP-08, lab EP-11."
-  - "EP-25 (unify-ble-channel-model) adds channel/** and touches tools/beacon-lab (groups 4) and scripts/field (group 5) for small formula edits; those groups wait while a beaconlab or recording change is in-progress."
+  - "EP-25 (unify-ble-channel-model) adds channel/** and touches tools/beacon-lab (group 4) and scripts/field (group 5) for small formula edits; those groups wait while a beaconlab or recording change is in-progress."
   - "Benchmark baselines are keyed by strategy and pipeline revision; EP-04 changes the trilateration behaviour and requires an explicit re-baseline."
 team_decisions:
   - {id: TD-1, blocks: [EP-14], question: "Beacon registry becomes the only source of identity and radio settings (AD-8). Backend owner sign-off and migration rollout."}

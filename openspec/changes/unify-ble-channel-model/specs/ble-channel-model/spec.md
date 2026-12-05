@@ -76,7 +76,7 @@ For every random term that a generator models (fast fading, spatially correlated
 A generator that adopts the shared model SHALL produce exactly the same output as before the adoption for every committed scenario and seed. A golden test written before the change SHALL pin the output of the lab synthetic scenarios, the placement simulation on the demo plan and the field-script recordings, and SHALL pass unchanged after the change. The names of existing configuration fields that are hashed into run ids SHALL NOT change.
 
 #### Scenario: Lab synthetic runs are unchanged
-- **GIVEN** the demo campaign with its eight scenarios and default seeds
+- **GIVEN** the eight scenarios of `SCENARIOS` in `tools/beacon-lab/src/data/synthetic.ts`, generated on the floor plan of `createDemoCampaign()` with their default seeds
 - **WHEN** the runs are generated with the shared model functions
 - **THEN** the hash of every run equals the hash recorded before the adoption
 

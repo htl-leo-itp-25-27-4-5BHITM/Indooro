@@ -21,7 +21,7 @@ Four places in the repository generate BLE RSSI with the same physics written do
 - Named profiles in `channel/profiles/indooro-channel-profiles.json` (schema `indooro-channel-profiles/1`): `sim-default` (exported from the EP-08 registry, drift-checked), `lab-synthetic`, `lab-placement`, `field-testroom`. The legacy numbers stay as profiles with source class `assumption` and a reason; they are not silently replaced by `sim-default`.
 - `tools/sim-lab`: a test runs the vectors against `indooro_sim.signal`; a drift test compares `sim-default` with the registry.
 - `tools/beacon-lab`: new `src/channel/` module (model functions, profile loader, vector test). `data/synthetic.ts` and `planning/simulate.ts` call it instead of their inline formula; their output stays byte-identical (golden test written first).
-- `scripts/field`: the two synthetic generators read their constants from the `field-testroom` profile; regenerated recordings stay byte-identical to the committed fixtures.
+- `scripts/field`: the two synthetic generators read their constants from the `field-testroom` profile; their output stays byte-identical (golden hashes written first; the walk output equals the committed fixture, the rehearsal recordings are not committed, so they are pinned by a sha256 table).
 - Documentation of each generator's modelled terms (a generator declares what it does not model) and a CI workflow `.github/workflows/channel-model.yaml`.
 
 ## Capabilities
