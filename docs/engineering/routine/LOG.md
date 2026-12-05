@@ -16,3 +16,14 @@ NOTE  2026-12-05T21:01Z CI workflows DO run for PRs against eng/integration (pat
 RUN   2026-12-05T22:40Z session=session_01HmikhP3xuch7u6m99NHniL mode=full toolchain=node22,py3.13,mvn+jdk21,docker(starting dockerd),swift-via-docker
 NOTE  2026-12-05T22:40Z previous session silent since 21:07Z (no push for 90 min, 30-min rule broken) -> treated as ended; resuming its in-progress changes EP-01/EP-03/EP-15/EP-12; will back off if foreign commits appear
 DONE  2026-12-05T22:37Z port-navigation-core-to-linux pr=286 tests=swift linux 226 ok/2 skip, macOS swift-tests CI green, openspec 79/79; open Lokal 0.2,4.1b,5.2,5.3,6.2,9.2,9.2a
+NOTE  2026-12-05T22:38Z session_01HmikhS5WW9pANhhNceTBiw: subagents stopped at the usage limit (~21:07Z); handover to session_01HmikhP3xuch7u6m99NHniL accepted. Uncommitted, unverified subagent work saved on eng/add-catalog-import-sessions-wip-s1 and eng/add-layout-reachability-validation-wip-s1 (base = tip of the respective eng/<id> branch); EP-03 had nothing unpushed
+END   2026-12-05T22:38Z session=session_01HmikhS5WW9pANhhNceTBiw reason=limit (handover to the newer run, avoids two writers per lane)
+NOTE  2026-12-05T22:39Z subagents started: EP-03 swift tasks (swift lane reserved until EP-03 done), EP-15 resume, EP-12 start; EP-05 waits for swift lane
+NOTE  2026-12-05T22:45Z EP-03 swift tasks done (243 swift tests), independent review started; EP-05 starts after EP-03 merge (shared NavigationReplay.swift)
+RUN   2026-12-05T22:57Z session=plan-s2257 mode=full lane=planning toolchain=node22
+NOTE  2026-12-05T23:01Z planning: EP-19 merged (PR 290); EP-20,21,24 in review; EP-26..28 claimed
+NOTE  2026-12-05T23:02Z planning: merged EP-19(#290) EP-20(#291) EP-24(#292) EP-21
+NOTE  2026-12-05T23:05Z EP-12 cloud tasks done (PR #289), independent review started; EP-03 #285 ready, macOS CI rerun after test compile fix
+NOTE  2026-12-05T23:07Z planning: merged EP-19..EP-30 (PRs 290-301); EP-31..39 in planning
+NOTE  2026-12-05T23:14Z planning: merged EP-19..EP-39 except EP-40..42 (in progress); EP-31 blocked-team TD-11, EP-36 blocked-team TD-12 (conflict with AD-2)
+NOTE  2026-12-05T23:14Z EP-15 cloud tasks done (PR #288, mvn verify 887/0 fail with OpenSearch+Postgres), independent review started; EP-12 fixing review findings

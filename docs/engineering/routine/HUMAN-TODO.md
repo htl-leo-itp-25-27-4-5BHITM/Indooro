@@ -8,3 +8,14 @@ Maintained by the routine. Tasks tagged `(Lokal: …)`, `(Gerät: …)`, `(Mensc
 - (Mensch: Team, TD-9) Confirm the spatial model decisions in `spatial/README.md` / `spatial/DIVERGENCES.md`: `poi` no longer blocks; coolers, freezers and checkouts block in web and sim; `entranceSnapMaxMeters` 2.0; `aisleReach` 3; `accessAngle` convention (side = floor(angle/90 + 0.5) mod 4, 0 = top); unknown element types keep blocking.
 - (Mensch: owner of `LAYOUT_CONVENTIONS.md`) State origin top left, y down and rotation direction there; reconcile its 5–200 m `gridSize` range with the validator's limit of 1000.
 - Archive order: run `openspec archive define-spatial-store-model` only after the team confirmed the decisions above.
+
+## port-navigation-core-to-linux (EP-01, merged into eng/integration, PR #286)
+
+Person with a Mac + Xcode (macOS CI job `swift-tests` on PR #286 was green, which covers part of this):
+
+- (Lokal: macOS/Xcode) 0.2 Record macOS starting numbers: `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift test` (expect 402/2 skipped) and `cd swift/indooro-EinkaeuferFinal && swift test` (expect 144).
+- (Lokal: macOS/Xcode) 4.1b `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && INDOORO_CORE_ONLY=1 swift package describe --type json` lists only the portable targets.
+- (Lokal: macOS/Xcode) 5.2, 5.3 Root package: `cd swift/indooro-EinkaeuferFinal && swift test` after the deletion of `Positioning/Engine` and the switch to the `IndooroNavigationTestKit` / `IndooroPositioning` products.
+- (Lokal: macOS/Xcode) 6.2 Full-precision macOS vs Linux replay comparison (`swift test --filter NavigationReplayTests`) and set the tolerances in `swift/indooro-EinkaeuferFinal/TESTING.md` to 10x the observed maximum.
+- (Lokal: macOS/Xcode) 9.2, 9.2a `swift test` and `INDOORO_CORE_ONLY=1 swift test` in IndooroKit, root `swift test`, `xcodebuild build -project swift/indooro-EinkaeuferFinal/MCindooroApp.xcodeproj -scheme MCindooroApp -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -skipPackagePluginValidation`; check `SIMDShim.swift` contributes no symbols on Apple.
+- (Mensch: Team) Decide whether `Swift core (Linux)` becomes a required check once the workflow reaches `main`.
