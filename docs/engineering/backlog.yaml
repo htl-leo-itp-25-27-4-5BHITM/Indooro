@@ -38,10 +38,16 @@ changes:
   - {id: add-layout-save-concurrency-and-history, ep: EP-20, program: digitalization, wave: 3, cloud: 1, lane: layout, depends_on: [],                    soft: [EP-13, EP-16],      status: ready}
   - {id: add-particle-filter-position-estimator, ep: EP-31, program: positioning, wave: 5, cloud: 2, lane: swift, depends_on: [EP-01, EP-02, EP-05, EP-06], soft: [EP-04, EP-27, EP-33], needs_to_finish: [EP-09], status: blocked-team}
   - {id: add-pdr-fusion-strategy,              ep: EP-33, program: positioning, wave: 4, cloud: 2, lane: swift,    depends_on: [EP-05],                soft: [EP-27, EP-09, EP-06], status: ready-after-deps}
+  - {id: add-map-matching-to-walkable-graph,   ep: EP-32, program: positioning, wave: 4, cloud: 2, lane: swift,    depends_on: [EP-02, EP-05],         soft: [EP-04, EP-06, EP-07, EP-34], status: ready-after-deps}
   - {id: add-simulation-sensitivity-studies,   ep: EP-26, program: simulation,  wave: 4, cloud: 1, lane: simlab,   depends_on: [EP-08, EP-09],         soft: [EP-17, EP-25],       status: ready-after-deps}
   - {id: add-positioning-lab-headless-cli,     ep: EP-29, program: simulation,  wave: 4, cloud: 1, lane: beaconlab, depends_on: [],                   soft: [EP-11],              status: ready}
   - {id: fix-engineering-doc-drift,            ep: EP-30, program: quality,        wave: 1, cloud: 1, lane: docs,     depends_on: [],                     soft: [],                   status: ready}
+  - {id: optimize-shopping-route-order,        ep: EP-38, program: shopper,        wave: 5, cloud: 1, lane: backend-shopper, depends_on: [EP-02, EP-12], soft: [EP-04, EP-43], status: ready-after-deps}
+  - {id: add-reroute-on-deviation,             ep: EP-39, program: positioning, wave: 5, cloud: 2, lane: swift,    depends_on: [EP-07],                soft: [EP-02, EP-04],       status: ready-after-deps}
+  - {id: add-positioning-outlier-and-stale-beacon-handling, ep: EP-37, program: positioning, wave: 4, cloud: 2, lane: swift, depends_on: [EP-04], soft: [EP-05, EP-09], status: ready-after-deps}
   - {id: add-positioning-quality-indicator,    ep: EP-34, program: positioning, wave: 4, cloud: 2, lane: swift,    depends_on: [EP-05],                soft: [EP-04, EP-06, EP-07], status: ready-after-deps}
+  - {id: add-device-rssi-offset-calibration,   ep: EP-35, program: positioning, wave: 4, cloud: 2, lane: swift,    depends_on: [EP-03, EP-05],         soft: [EP-06, EP-08, EP-09, EP-10, EP-18], status: ready-after-deps}
+  - {id: add-fingerprint-radio-map-estimator,  ep: EP-36, program: positioning, wave: 5, cloud: 2, lane: swift,    depends_on: [EP-05, EP-10],         soft: [EP-08, EP-09, EP-18],  status: blocked-team}
   - {id: add-offline-store-package,            ep: EP-41, program: shopper,      wave: 5, cloud: 1, lane: backend-shopper, depends_on: [], soft: [EP-14, EP-15, EP-21], status: ready}
 lanes:
   swift: "swift/indooro-EinkaeuferFinal/** : one writing session at a time"
@@ -55,6 +61,7 @@ lanes:
   ci: ".github/workflows/**, .github/test-inventory.json, scripts/ci/**, test configuration and coverage scripts in package.json files: one writing session at a time (ci.yaml is shared with EP-61 and EP-67)"
   editor: "admin-ui/src/editor/** only (LayoutEditor.tsx, LayoutEditor.css and overlay modules): one writing change at a time, after EP-12 and EP-13 left the layout lane"
   docs: "docs/** outside docs/engineering/routine, tools/beacon-lab/docs/**, scripts/docs/**, .github/workflows/docs-check.yaml: documentation text and its checker; one writing change at a time"
+  backend-shopper: "backend/indooro_server/src/main/java/at/htl/resource/mobile/**, at/htl/service/route/** and the shopper-facing mobile API logic (search, lists, routes, offers), MobileRateLimitFilter groups of mobile routes: one writing change at a time; layout reads go through MobileStoreService (layout lane, read only); api/openapi and generated types follow the contract rule"
 lane_notes:
   - "EP-01, EP-03 and EP-05 all edit NavigationReplay.swift; EP-01 and EP-05 edit Packages/IndooroKit/Package.swift. Tasks of EP-03 under swift/ run only while no swift-lane change is in progress, and after EP-01 is merged."
   - "EP-06 adds benchmark entries under tools/sim-lab; EP-10 touches the benchmark interface. Both do this only when no simlab-lane change is in progress."
@@ -63,6 +70,7 @@ lane_notes:
   - "Spatial model adoption per language is owned by the consumers: Swift EP-04/EP-06, backend + editor EP-12, simulator EP-08, lab EP-11."
   - "EP-25 (unify-ble-channel-model) adds channel/** and touches tools/beacon-lab (group 4) and scripts/field (group 5) for small formula edits; those groups wait while a beaconlab or recording change is in-progress."
   - "Benchmark baselines are keyed by strategy and pipeline revision; EP-04 changes the trilateration behaviour and requires an explicit re-baseline."
+  - "EP-36 adds Swift files under Sources/IndooroNavigation/Fingerprint/ (lane swift) and a new Python subpackage tools/sim-lab/indooro_sim/radiomap/ plus one `radiomap` entry in the simlab CLI; the sim-lab part waits while a simlab-lane change is in-progress. It adds one optional field to PositioningStrategyContext and one option to indooro-replay (both EP-05 files)."
 team_decisions:
   - {id: TD-1, blocks: [EP-14], question: "Beacon registry becomes the only source of identity and radio settings (AD-8). Backend owner sign-off and migration rollout."}
   - {id: TD-2, blocks: [EP-16], question: "Readiness stages and release override change the onboarding workflow (AD-11)."}
@@ -75,3 +83,4 @@ team_decisions:
   - {id: TD-9, blocks: [],      question: "Spatial model decisions in EP-02 need confirmation: anchor/poi/checkout/cooler blocking, meaning of accessAngle (editor writes 90 everywhere)."}
   - {id: TD-10, blocks: [],     question: "Pass criterion for FIELD_VERIFIED (accuracy thresholds, who may upload evidence)."}
   - {id: TD-11, blocks: [EP-31], question: "AD-2 (decision text and its 2026-12-05 amendment) says option 3, the particle filter, is not built now; the amendment only allows gridBayes as a candidate. EP-31 builds the particle filter as a second candidate behind the positioningStrategy flag after EP-06. Confirm that this overrides AD-2 (record it as an AD-2 amendment), and confirm it is judged on the benchmark report before any gate or default change. If another change already took TD-11 on eng/integration, use the next free number at merge time and keep ids unique."}
+  - {id: TD-12, blocks: [EP-36], question: "AD-2 (decision text and its 2026-12-05 amendment) rejects fingerprinting as the main route (alternative 2), lists per-store fingerprint surveys under Rejected for now, and limits the decision to gridBayes as the only candidate. EP-36 adds fingerprintKNN as a further candidate behind the positioningStrategy flag, with a radio map built only from simulated, external or measured (commissioning walk) recordings. Confirm that this overrides AD-2 (record it as an AD-2 amendment), that a radio map from the commissioning walk (EP-18) is not a per-store survey, and that it is judged on the benchmark report before any gate or default change. If another change already took TD-12 on eng/integration, use the next free number at merge time and keep ids unique."}
