@@ -16,7 +16,7 @@
 - [x] 2.1 Create package `at.htl.admin.catalogimport` with `CatalogImportPlanner` (pure), `LayoutCodeChecker` (uses `ShelfMatching`, layout JSON; shared with the bulk path), `CatalogHash` (sorted `id|name|priceCents|layoutCode` SHA-256), and ports `CatalogReadPort` (full own products, throws `CatalogTooLargeException` when truncated or above 10 000), `CatalogWritePort` (batched upsert and delete), `ImportSessionStore`.
 - [x] 2.2 Implement the planner exactly per design decisions 3 to 5; make 1.2 green.
 - [x] 2.3 Implement `CatalogImportService` (create, apply with confirmations and a store writer lock shared by upsert, delete and bulk writers, resume, rollback, discard, retention) per decisions 6 and 7; make 1.3 green. Worker runs on a managed executor with a heartbeat that updates `updated_at` after every batch.
-- [ ] 2.4 Implement the OpenSearch adapters: extend `StoreProductSource` (or add `StoreCatalogReader`) to return full own documents; add `OpenSearchService.deleteProducts(String storeCode, List<Integer> ids)` as one bulk request with `refresh=wait_for` and per-id results; apply writes go through `ProductBulkService.write`.
+- [x] 2.4 Implement the OpenSearch adapters: extend `StoreProductSource` (or add `StoreCatalogReader`) to return full own documents; add `OpenSearchService.deleteProducts(String storeCode, List<Integer> ids)` as one bulk request with `refresh=wait_for` and per-id results; apply writes go through `ProductBulkService.write`.
 
 ## 3. Persistence and resource
 
@@ -45,7 +45,7 @@
 
 - [x] 6.1 Add a Postgres service container (image `postgres:16`) to the `backend` job of `.github/workflows/ci.yaml` and the environment variables the test needs; keep OpenSearch service as is.
 - [x] 6.2 `CatalogImportSessionPostgresTest`: run Flyway on the database, insert and read sessions, rows and snapshots, check the unique key and the APPLYING partial index (skips locally when the database is unreachable, fails when `CI=true`, like `StoreIsolationOpenSearchIntegrationTest`).
-- [ ] 6.3 `CatalogImportSessionOpenSearchTest` against real OpenSearch: 205-product import twice (second run 0 writes), price change then rollback restores identical hash, removal of missing products and their restore, resume after a forced failure.
+- [x] 6.3 `CatalogImportSessionOpenSearchTest` against real OpenSearch: 205-product import twice (second run 0 writes), price change then rollback restores identical hash, removal of missing products and their restore, resume after a forced failure.
 - [ ] 6.4 (Lokal: Docker) Extend `scripts/ops/full_run/run_full_local.sh` payload with a re-import step and run it once; note the result in the PR.
 
 ## 7. Documentation
