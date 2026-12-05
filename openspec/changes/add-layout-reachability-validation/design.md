@@ -42,9 +42,9 @@ Verified state (worktree `docs/engineering-program`):
 | Code | Severity | Rule |
 |---|---|---|
 | `SHELF_UNREACHABLE` | BLOCKING | shelf whose `anyAccessCells` contain no cell of R (or is empty). One finding per shelf, `elementId` = shelf id, `layoutCode` = category. |
-| `SHELF_ACCESS_BLOCKED` | WARNING | `anyAccessCells ∩ R ≠ ∅` but `accessCell` is null or not in R (for example `accessAngle` points into a wall): the app would route to a wrong or missing cell. |
+| `SHELF_ACCESS_BLOCKED` | WARNING | `anyAccessCells ∩ R ≠ ∅`, the shelf has an `accessAngle`, and the ring cells on the designated side contain no cell of R (side blocked, grid edge or isolated). The EP-02 access cell falls back to another side, so it is never null or outside R when the shelf is reachable; the rule therefore looks at the designated side itself. Reviewed on `store-layout-current.json`: all 38 shelves carry the editor default 90, 8 get the warning (3 on the grid edge, 5 touching a neighbouring fixture), see PR #289; likely noise from the default, open team question. |
 | `WALKABLE_DISCONNECTED` | BLOCKING when the component contains the `accessCell` of at least one target shelf, otherwise WARNING | component not in R with at least `minIsolatedRegionCells` (provisional 9) cells. Smaller pockets are ignored. In save and activation responses (no product list) the severity is WARNING. Location = component centroid and bounds. |
-| `ENTRANCE_NOT_CONNECTED` | BLOCKING | exactly one or more entrances exist and the entrance component contains no `anyAccessCells` of any shelf while another component does, or the entrance footprint expanded by one cell has no walkable cell. Not evaluated when no entrance exists (`ENTRANCE_COUNT` covers it). |
+| `ENTRANCE_NOT_CONNECTED` | BLOCKING | evaluated per entrance (not on the union R, so a second connected entrance cannot hide a dead one): one or more entrances exist and the entrance component contains no `anyAccessCells` of any shelf while another component does, or the entrance footprint expanded by one cell has no walkable cell. Not evaluated when no entrance exists (`ENTRANCE_COUNT` covers it). |
 | `CHECKOUT_NOT_CONNECTED` | WARNING | element of type `checkout` whose `anyAccessCells` contain no cell of R. |
 | `AISLE_TOO_NARROW` | WARNING | see decision 4. |
 | `REACHABILITY_NOT_COMPUTED` | WARNING | decision 2 limit. |

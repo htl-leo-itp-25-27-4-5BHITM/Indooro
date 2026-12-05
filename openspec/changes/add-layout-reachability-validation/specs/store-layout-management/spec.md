@@ -37,7 +37,7 @@ The report SHALL contain one finding `WALKABLE_DISCONNECTED` per walkable compon
 - **THEN** no `WALKABLE_DISCONNECTED` finding exists for it
 
 ### Requirement: Readiness reports a disconnected entrance and unreachable checkouts
-When the layout has at least one entrance and the reference set contains no cell adjacent to any shelf although another component does, or the entrance footprint expanded by one cell has no walkable cell, the report SHALL contain a BLOCKING finding `ENTRANCE_NOT_CONNECTED` with the entrance as `elementId`. A `checkout` element whose adjacent walkable cells contain no cell of the reference set SHALL produce a WARNING `CHECKOUT_NOT_CONNECTED`. A layout without an entrance SHALL NOT produce `ENTRANCE_NOT_CONNECTED` (the existing `ENTRANCE_COUNT` finding applies).
+The report SHALL contain a BLOCKING finding `ENTRANCE_NOT_CONNECTED` with the entrance as `elementId`, evaluated per entrance, when the entrance footprint expanded by one cell has no walkable cell, or when the components of that expanded footprint contain no walkable cell adjacent to any shelf although another component does. A `checkout` element whose adjacent walkable cells contain no cell of the reference set SHALL produce a WARNING `CHECKOUT_NOT_CONNECTED`. A layout without an entrance SHALL NOT produce `ENTRANCE_NOT_CONNECTED` (the existing `ENTRANCE_COUNT` finding applies).
 
 #### Scenario: Entrance opens into a shelf
 - **GIVEN** an entrance whose every neighbouring cell is covered by a shelf
@@ -63,7 +63,7 @@ The evaluator SHALL rasterise blocking elements on a 0.25 m sub-raster with the 
 - **THEN** no `AISLE_TOO_NARROW` finding exists
 
 ### Requirement: Readiness warns when the designated access side of a shelf is blocked
-When a shelf has walkable adjacent cells in the reference set but its access cell (as defined by `spatial-store-model`, using `accessAngle` when present) is missing or not in the reference set, the report SHALL contain a WARNING `SHELF_ACCESS_BLOCKED` for the shelf. A shelf with no walkable adjacent cell in the reference set SHALL get only `SHELF_UNREACHABLE`.
+When a shelf has walkable adjacent cells in the reference set and carries an `accessAngle`, and the walkable cells on the side named by `accessAngle` (0 top, 1 right, 2 bottom, 3 left after rounding to the nearest 90 degrees, as in `spatial-store-model`) contain no cell of the reference set (the side is blocked, lies on the grid edge or only touches an isolated region), the report SHALL contain a WARNING `SHELF_ACCESS_BLOCKED` for the shelf. The access cell of `spatial-store-model` falls back to another side in that case and is therefore never missing, so the finding is decided from the designated side, not from the access cell. A shelf with no walkable adjacent cell in the reference set SHALL get only `SHELF_UNREACHABLE`. A shelf without `accessAngle` SHALL NOT get this finding.
 
 #### Scenario: accessAngle points into a wall
 - **GIVEN** a shelf with `accessAngle` toward a wall and a free aisle on the opposite side

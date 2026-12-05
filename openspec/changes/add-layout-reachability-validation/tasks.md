@@ -10,7 +10,7 @@
 ## 1. Vectors and rule resource first
 
 - [x] 1.1 Create `backend/indooro_server/src/main/resources/readiness/reachability-rule.json` with `minIsolatedRegionCells` 9, `minAisleWidthM` 1.0, `aisleCorridorMinLengthM` 2.0, `aisleMinGroupSubCells` 16, `subCellSizeM` 0.25, `maxCells` 1000000, `maxAisleGridAreaM2` 250000; load it with a small class next to `CoverageRule` (same pattern, fail fast on missing keys). Test: `ReachabilityRuleTest`.
-- [x] 1.2 Write `spatial/vectors/reachability.json` with the 12 cases of design decision 7 (hand-built layouts of at most 30 elements, each with a one-line description), `rule` block identical to 1.1.
+- [x] 1.2 Write `spatial/vectors/reachability.json` with the 12 cases of design decision 7 (hand-built layouts of at most 30 elements, each with a one-line description), `rule` block identical to 1.1. (Note: 15 cases; the rotated-gap case was found by brute force over the EP-02 reference.)
 - [x] 1.3 Java vector test `LayoutReachabilityVectorTest` reading `../../spatial/vectors/reachability.json` relative to `backend/indooro_server` (override with system property `spatial.vectors.dir`); asserts the rule block equals the resource from 1.1. Expected to fail until section 2.
 - [x] 1.4 TypeScript vector test `admin-ui/src/editor/reachability.test.ts` (flat file; the `npm test` glob is `src/editor/*.test.ts`) reading the same file via `new URL("../../../spatial/vectors/reachability.json", import.meta.url)`. Expected to fail until section 3.
 
@@ -19,7 +19,7 @@
 - [x] 2.1 Add `admin/readiness/LayoutReachabilityAnalyzer.java` (pure): component labelling by BFS (decision 2), reference set, limits, `REACHABILITY_NOT_COMPUTED`. Unit tests with the vector cases that do not need the aisle pass.
 - [x] 2.2 Implement `SHELF_UNREACHABLE`, `SHELF_ACCESS_BLOCKED`, `ENTRANCE_NOT_CONNECTED`, `CHECKOUT_NOT_CONNECTED`, `WALKABLE_DISCONNECTED` exactly per design decision 3 including target-shelf severity and ordering.
 - [x] 2.3 Implement the aisle-width pass (decision 4) with run-length arrays (two linear sweeps per axis, no per-cell scans) and group labelling; test the 0.6 m gap, the 2 m aisle and the rotated-polygon case.
-- [x] 2.4 Property test `LayoutReachabilityPropertyTest`: 200 seeded random layouts (grid 10..60 m, 5..120 elements) compare analyzer components with a naive recursive-free flood fill written in the test; assert order independence by shuffling `elements`.
+- [x] 2.4 Property test `LayoutReachabilityPropertyTest`: 200 seeded random layouts (grid 10..60 m, 5..120 elements) compare analyzer components with a naive recursive-free flood fill written in the test; assert order independence by shuffling `elements`. (Note: implemented as `LayoutReachabilityAnalyzerTest` (random layouts vs naive flood fill, shuffling, performance, failure path), not as a class named `LayoutReachabilityPropertyTest`.)
 - [x] 2.5 Performance test: generated 1000 × 1000 layout with 5000 elements finishes within the recorded budget; the 1001 × 1000 case returns `computed=false` immediately.
 - [x] 2.6 Extend `ReadinessDtos`: `ReadinessFinding.location` (nullable record `FindingLocation(Double x, Double y, Bounds bounds, List<String> elementIds, String componentId)`), keep the 7-argument constructor; `ReadinessReport.reachability` (new record) with a constructor overload that keeps existing call sites compiling. Update `StoreReadinessEvaluator.evaluate` to call the analyzer, passing `targetShelfIds` from `hit[]`.
 - [x] 2.7 Run `LayoutReachabilityVectorTest` until green; run the whole `mvn -B test`.
@@ -38,7 +38,7 @@
 
 ## 5. Admin UI
 
-- [x] 5.1 Implement `admin-ui/src/editor/reachability.ts` (pure, same algorithm, uses EP-02 TS derivation) and make `reachability.test.ts` green against the vectors.
+- [x] 5.1 Implement `admin-ui/src/editor/reachability.ts` (pure, same algorithm, uses EP-02 TS derivation) and make `reachability.test.ts` green against the vectors. (Note: the TypeScript derivation lives in `reachability.ts` itself, checked against all 46 EP-02 vectors by `spatialModel.test.ts` and against `reachability.json` by `reachability.test.ts`; it does not reuse a separate EP-02 TS module because none exists.)
 - [x] 5.2 Add `reachability.worker.ts` and `useReachability.ts` following `coverage.worker.ts` / `useCoverageOverlay.ts` (debounce, cancel stale runs, same limits, "nicht berechnet" state).
 - [x] 5.3 Add `ReachabilityPanel.tsx` and overlay layers in `LayoutEditor.tsx` (pattern plus label, toggle, keyboard accessible, German texts); keep `routing-access` heuristic but mark it as superseded in its message.
 - [x] 5.4 Make the editor read `elementId` from the URL on load, select and centre the element; unit test the parsing in `editor.test.ts`.
