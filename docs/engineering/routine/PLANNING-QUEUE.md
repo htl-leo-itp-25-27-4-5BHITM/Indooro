@@ -76,17 +76,17 @@ planners work in parallel on different rows. Dependencies are a first guess; the
 | EP-32 | add-map-matching-to-walkable-graph | swift | EP-05, EP-02 | Snap estimated positions to the walkable graph with hysteresis; no jumps through shelves. Boundary to EP-07. | specified |
 | EP-33 | add-pdr-fusion-strategy | swift | EP-05, soft EP-27 | Fuse step and heading (pure Swift core, sensor input as protocol) with BLE estimates. Device tasks tagged. | specified |
 | EP-34 | add-positioning-quality-indicator | swift | EP-05 | Quality value per estimate (number of beacons, residual, age) in the core API; UI part tagged local. | specified |
-| EP-35 | add-device-rssi-offset-calibration | swift | EP-05, EP-09 | Per-device-model RSSI offset: data format, estimator from recordings, use in the pipeline. Only `simulated` and `external` data until the team measures. | planning plan-s2257 |
-| EP-36 | add-fingerprint-radio-map-estimator | swift | EP-05, EP-10 | Fingerprint strategy (weighted k-NN on a radio map); radio map built from simulator or commissioning walk. | planning plan-s2257 |
-| EP-37 | add-positioning-outlier-and-stale-beacon-handling | swift | EP-04 | Robust handling of stale readings, single-beacon spikes and missing beacons; property tests. Check against EP-04 first. | planning plan-s2257 |
-| EP-38 | optimize-shopping-route-order | backend-shopper | EP-02, EP-12 | Order of the shopping list as a tour (entrance → products → checkout) on the walkable graph: heuristic plus 2-opt, deterministic, time limit. | planning plan-s2257 |
-| EP-39 | add-reroute-on-deviation | swift | EP-07 | Recalculate the route when the shopper leaves it or an aisle is marked blocked; hysteresis against flapping. | planning plan-s2257 |
+| EP-35 | add-device-rssi-offset-calibration | swift | EP-03, EP-05, soft EP-09 | Per-device-model RSSI offset: data format, estimator from recordings, use in the pipeline. Only `simulated` and `external` data until the team measures. | specified |
+| EP-36 | add-fingerprint-radio-map-estimator | swift | EP-05, EP-10 | Fingerprint strategy (weighted k-NN on a radio map); radio map built from simulator or commissioning walk. | specified |
+| EP-37 | add-positioning-outlier-and-stale-beacon-handling | swift | EP-04 | Robust handling of stale readings, single-beacon spikes and missing beacons; property tests. Check against EP-04 first. | specified |
+| EP-38 | optimize-shopping-route-order | backend-shopper | EP-02, EP-12 | Order of the shopping list as a tour (entrance → products → checkout) on the walkable graph: heuristic plus 2-opt, deterministic, time limit. | specified |
+| EP-39 | add-reroute-on-deviation | swift | EP-07 | Recalculate the route when the shopper leaves it or an aisle is marked blocked; hysteresis against flapping. | specified |
 | EP-40 | add-guidance-instructions-model | swift | EP-07 | Turn instructions as a pure model (German strings, distance, aisle name) for display and VoiceOver; UI part tagged local. | planning plan-s2257 |
 | EP-41 | add-offline-store-package | backend-shopper | EP-02 | Versioned store package (layout, beacons, catalogue excerpt) with ETag and delta check, so the app works without network in the store. | planning plan-s2257 |
 | EP-42 | improve-product-search-relevance | backend-shopper | | Synonyms, typo tolerance, German compound words, category boost in the OpenSearch query; relevance tests with a fixed judgement list. | specified |
-| EP-43 | add-shopping-list-sync-api | backend-shopper | | Server-side shopping lists with sync and conflict rule. Check what exists first; drop if present. | idea |
-| EP-44 | add-product-availability-and-relocation | catalog | EP-21 | Mark products as not available or moved; app routes to the new place or skips. | idea |
-| EP-45 | add-offers-and-promotion-placements | catalog | EP-21 | Offers with validity period and place in the store; optional stop in the route. | idea |
+| EP-43 | add-shopping-list-sync-api | backend-shopper | | Server-side shopping lists with sync and conflict rule. Check what exists first; drop if present. | planning plan-s2257 |
+| EP-44 | add-product-availability-and-relocation | catalog | EP-21 | Mark products as not available or moved; app routes to the new place or skips. | planning plan-s2257 |
+| EP-45 | add-offers-and-promotion-placements | catalog | EP-21 | Offers with validity period and place in the store; optional stop in the route. | planning plan-s2257 |
 | EP-46 | add-anonymous-path-analytics | backend-platform | soft EP-47 | Aggregated, anonymous heat map of walked cells per store (k-anonymity threshold, no device id). Admin view as separate idea if large. | idea |
 | EP-47 | add-privacy-and-retention-controls | backend-platform | | Retention periods and deletion for telemetry and recordings, documented data inventory. Legal wording is a team task. | idea |
 | EP-48 | add-admin-audit-log | backend-platform | | Who changed layout, catalogue, beacons, release state: append-only audit log with admin view. | idea |
