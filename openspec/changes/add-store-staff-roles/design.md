@@ -34,12 +34,13 @@ Verified state in this worktree:
 |---|---|---|---|---|---|
 | All `GET` under `/api/stores/{id}/**`, `/api/beacons`, `/api/admin/products`, `/api/regions` (read), `/api/admin/me` | yes | yes | yes | region | all |
 | Layout save, activate; underlay put, delete | no | yes | yes | region | all |
-| Beacon create, bulk, update, assign, release | no | yes | yes | region | all |
+| Beacon update, assign, release (beacon of the assigned store; unassigned beacons stay admin only) | no | yes | yes | region | all |
+| Beacon create, bulk create (`requireAdmin` today) | no | no | no | no | all |
 | Product upsert, delete, bulk | no | yes | yes | region | all |
 | Store update, store archive, beacon archive | no | no | yes | region | all |
-| Store create, region mutations, store release/withdraw, readiness profile, access assignments, logs | no | no | no | as today | yes |
+| Store create (own region only for region-manager), region mutations, store release/withdraw, readiness profile field of the store form, access assignments, logs | no | no | no | store create as today, rest no | yes |
 
-The last row is unchanged from today (`requireStoreCreateAccess` already denies store-scoped roles; release, withdraw, readiness profile and assignments are admin-only). `store-viewer` and `store-editor` see the same data as a `store-manager` of the same store, including the store audit (`GET /api/stores/{id}/audit`); open question 2.
+The last two rows are unchanged from today (`createBeacon` and `bulkCreate` call `requireAdmin`; `requireStoreCreateAccess` denies store-scoped roles; release and withdraw call `requireAdmin`; a changed readiness profile calls `requireAdmin`; assignments and logs are admin-only). `store-viewer` and `store-editor` see the same data as a `store-manager` of the same store, including the store audit (`GET /api/stores/{id}/audit`); open question 2.
 
 ### 3. Capability methods, deny by default
 
@@ -53,11 +54,11 @@ public enum AdminRole {
 }
 ```
 
-`AdminAccessService.requireWrite()` throws `ForbiddenException("Diese Rolle darf nur lesen.")` for the viewer; `requireStoreManagement(UUID storeId)` calls `requireStoreAccess` then throws `ForbiddenException("Diese Aktion ist Marktleitern vorbehalten.")` for the editor. Both are called first in the mutating service methods: `StoreLayoutAdminService.saveLayoutVersion`, `activateLayoutVersion`; `LayoutUnderlayService` put and delete; `BeaconAdminService.createBeacon`, `bulkCreate`, `updateBeacon`, `assignBeacon`, `releaseBeacon` (write) and `archiveBeacon` (management); `StoreAdminService.updateStore`, `archiveStore` (management); `AdminProductResource` upsert, delete, bulk (write). The exact method names are verified again in task 0.3.
+`AdminAccessService.requireWrite()` throws `ForbiddenException("Diese Rolle darf nur lesen.")` for the viewer; `requireStoreManagement(UUID storeId)` calls `requireStoreAccess` then throws `ForbiddenException("Diese Aktion ist Marktleitern vorbehalten.")` for the editor. Both are called first in the mutating service methods: `StoreLayoutAdminService.saveLayoutVersion`, `activateLayoutVersion`; `LayoutUnderlayService.save` and `delete`; `BeaconAdminService.updateBeacon`, `assignBeacon`, `releaseBeacon` (write) and `archiveBeacon` (management; `createBeacon` and `bulkCreate` already call `requireAdmin`); `StoreAdminService.updateStore`, `archiveStore` (management); `AdminProductResource` upsert, delete, bulk (write). The exact method names are verified again in task 0.3.
 
 ### 4. Two layers: annotation and service
 
-Method-level `@RolesAllowed` on each mutating resource method uses the realm roles from the token and rejects early with 403 before any database access; the service-level check uses the role of the active assignment. Because `currentUser()` requires both to agree, the layers cannot disagree for a valid user; the service check also protects calls that bypass the resource (scheduled code, other services). A reflection test (task 1.4) asserts that no non-GET method of the store-scoped resources lists `store-viewer`, and that the three store-management methods do not list `store-editor`. This is the guard against a future endpoint added with the class-level default: a new mutating method inherits the class-level list, so the test fails until the author narrows it.
+Method-level `@RolesAllowed` on each mutating resource method uses the realm roles from the token and rejects early with 403 before any database access; the service-level check uses the role of the active assignment. Because `currentUser()` requires both to agree, the layers cannot disagree for a valid user; the service check also protects calls that bypass the resource (scheduled code, other services). `createStore`, `releaseStore`, `withdrawStore`, `createBeacon` and `bulkCreate` get a method-level `@RolesAllowed` without the store roles (`admin`, `region-manager` for `createStore`; `admin` for the others), because the service already rejects them and the annotation makes the matrix test pass. A reflection test (task 1.4) scans every resource class in `at.htl.resource.admin` that lists `store-manager` and asserts that no non-GET method lists `store-viewer`, and that the three store-management methods do not list `store-editor`. This is the guard against a future endpoint added with the class-level default: a new mutating method inherits the class-level list, so the test fails until the author narrows it.
 
 ### 5. Migration
 
@@ -89,6 +90,8 @@ Realm roles `store-editor` and `store-viewer` are added to the dev realm JSON an
 ## Risks / Trade-offs
 
 - A new mutating endpoint added later inherits the class-level role list and would be writable by `store-viewer`. Mitigation: the reflection test in decision 4 fails the build.
+- Endpoints that other planned changes add with the class-level list `admin, region-manager, store-manager` stay closed to the new roles (deny by default); their owners decide whether to open them for the viewer (GET) or editor.
+- The legacy static admin pages under `META-INF/resources/admin/core.js` keep their role lists and are not changed; the new roles use the admin-ui.
 - `admin-ui` hides buttons for the viewer but the layout editor does not; a viewer sees a 403 message on save. Accepted, tracked in open question 3.
 - Token and assignment must carry the same role; an admin who creates the assignment but forgets the Keycloak role gets the existing "Keycloak-Rolle und Indooro-Zugriffsrolle stimmen nicht ueberein" 403. Unchanged behaviour, documented in the runbook.
 - Constraint swap runs inside Flyway's transaction on a tiny table; no lock concern.

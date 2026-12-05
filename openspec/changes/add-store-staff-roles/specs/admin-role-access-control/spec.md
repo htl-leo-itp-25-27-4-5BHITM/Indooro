@@ -47,7 +47,7 @@ The system SHALL allow a `store-viewer` to call only read endpoints of the prote
 - **THEN** `AdminAccessService.requireWrite` throws a forbidden error before any repository write
 
 ### Requirement: Store editor maintains content but not the store itself
-The system SHALL allow a `store-editor` to save and activate layout versions, put and delete the underlay, create, bulk create, update, assign and release beacons, and upsert, delete and bulk import products, all inside the assigned store, subject to the existing validation. The system SHALL reject with 403 an update or archive of the store and an archive of a beacon by a `store-editor`. Store creation, store release and withdrawal, readiness profile changes, region mutations, logs and access assignment management SHALL stay unavailable to every store-scoped role.
+The system SHALL allow a `store-editor` to save and activate layout versions, put and delete the underlay, update, assign and release beacons of the assigned store, and upsert, delete and bulk import products, all inside the assigned store, subject to the existing validation. The system SHALL reject with 403 an update or archive of the store and an archive of a beacon by a `store-editor`. Beacon creation and bulk creation SHALL stay `admin` only. Store creation, store release and withdrawal, readiness profile changes, region mutations, logs and access assignment management SHALL stay unavailable to every store-scoped role.
 
 #### Scenario: Editor saves a layout and assigns a beacon
 - **GIVEN** an active `store-editor` assignment for store A
