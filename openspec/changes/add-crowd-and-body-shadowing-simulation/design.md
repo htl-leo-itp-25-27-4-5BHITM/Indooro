@@ -5,7 +5,7 @@ Verified state (the EP-08 and EP-25 files are plans, not code yet; names marked 
 - `tools/sim-lab/indooro_sim/signal.py` today: `SignalParams` (frozen dataclass, `body_loss_db` 10), `body_loss(heading_rad, user, beacon, p)` (raised cosine, 0 dB when the beacon is within 90 degrees of the heading, full loss behind), `ShadowField`, `SignalSimulator.mean_rssi(b, pos, heading)` (no time argument) and `packets(pose_at, t0, t1, run)` (calls `mean_rssi` per packet with `pose_at(t)`). `walker.py`: `Walk` (arrays `t`, `xy`; `pose(t)`, `speed(t)`), `walk_through(grid, stops, speed_mps, pause_s, ...)`, `random_tour`. `layout.py`: `StoreGrid` with `shortest_path`, `blocked_length`, `crossings`.
 - EP-08 (planned, D2, D5, D9, D13): `mean_rssi` gains `t` for the optional AR(1) term `T_b(t)`; `rng.stream(seed, name, *key)` with `STREAM_ID` (`walker=1 ... element=8`, `people=6` for the AR(1) term); registry `PARAMS` of `ParamSpec(value, unit, low, high, source_class, refs, note)` with classes `literature | external_data | assumption`; scenario `crowd-body` (AR(1) 4 dB, 10 s, `body_loss_db` 15); declared limit "no crowd dynamics beyond an AR(1) term".
 - EP-25 (planned, D2 to D9): `channel/` with `README.md` (terms and names), `profiles/indooro-channel-profiles.json` (`sim-default` exported from the registry, drift test), `vectors/mean-model.json` (hand-derived, tolerance 1e-4, `terms` per case so that a generator skips cases it does not model), `reference/run_vectors.py --check`, workflow `.github/workflows/channel-model.yaml`. Lab and field generators adopt only the mean model.
-- Research values (`docs/engineering/research/ble-signal-literature.md` section 1.3 and `.../beacon-signal/PARAMETERS.md`): body in the path 10 to 20 dB ([9], [3]; `body_loss_db` uses the low end), hand versus trouser pocket more than 10 dB ([9]), body shadowing acts on all three channels at once ([10]), no supermarket-specific value found, no value for crowd density, no value for the temporal behaviour of people-induced fading (the note's own assumption for AR(1) is a time constant of 5 to 30 s).
+- Research values (`docs/engineering/research/ble-signal-literature.md` sections 1.3 and 3a, and `.../beacon-signal/PARAMETERS.md`): body in the path or phone in pocket 10 to 20 dB (section 3a row "Koerper/Tasche": [9], [3], secondary snippets; read values are only [9] "more than 10 dB" hand versus pocket and [3] up to 20 dB with metal ports in the path of the receiver antenna; the 19.2 dB and about 20 dB figures are unverified snippets; `body_loss_db` uses the low end), hand versus trouser pocket more than 10 dB ([9]), body shadowing acts on all three channels at once ([10]), no supermarket-specific value found, no value for crowd density, no value for the temporal behaviour of people-induced fading (the note's own assumption for AR(1) is a time constant of 5 to 30 s).
 - AD-6: no ray tracing; every output labelled simulated; simulator and estimator never share parameter objects.
 
 ## Goals / Non-Goals
@@ -57,7 +57,7 @@ Why exclusion near the receiver: within the user's personal space the user's own
 | parameter | default | range | class | basis |
 |---|---|---|---|---|
 | `crowd_density_per_100m2` | 0 (off) | 0 to 6 | assumption | no density value found in `ble-signal-literature.md`; profiles below |
-| `crowd_loss_db` | 10 | 10 to 20 | literature | body in path 10 to 20 dB ([9], [3]), low end as for `body_loss_db`; [10] confirms the effect qualitatively; 19.2 dB (chest to back) appears only as an unverified search snippet and is not used |
+| `crowd_loss_db` | 10 | 10 to 20 | literature | summary range 10 to 20 dB in section 3a ("Koerper/Tasche", [9], [3], secondary snippets); only the lower bound 10 dB ("more than 10 dB", [9]) is a read value; low end as for `body_loss_db` (class kept `literature` for consistency with EP-08, partial support stated in the registry note); [10] confirms the effect qualitatively, no dB; 19.2 dB (chest to back) appears only as an unverified search snippet and is not used |
 | `crowd_loss_cap_db` | 20 | 10 to 30 | assumption | upper end of the single-body range used as a cap for the sum |
 | `crowd_body_radius_m` | 0.25 | 0.15 to 0.35 | assumption | half of a shoulder width of about 0.5 m; not in the research notes |
 | `crowd_edge_m` | 0.25 | 0.1 to 0.5 | assumption | order of the first Fresnel zone radius at 2.4 GHz (physics, not a measurement) |
@@ -70,7 +70,7 @@ Why exclusion near the receiver: within the user's personal space the user's own
 
 Profiles `scenarios/crowd/{light,normal,busy}.json` set only `crowd_density_per_100m2` to 0.5, 1.5 and 3.0 (about 200, 67 and 33 m2 per person). Class assumption for all three; the names are not claims about real stores. Other values stay at their defaults, so a world file (`pessimistic`, EP-08 D8) can raise `crowd_loss_db` independently.
 
-Registry self-check (EP-08): `crowd_loss_db` and `pocket_loss_db` are class literature and their defaults lie inside the cited range; the three other literature-based statements are in the notes column.
+Registry self-check (EP-08): `crowd_loss_db` and `pocket_loss_db` are class literature and their defaults lie inside the cited range; the registry notes say which part of the range is read (10 dB lower bound, [9]) and which part is secondary snippet only.
 
 ### D6 Randomness and compatibility
 

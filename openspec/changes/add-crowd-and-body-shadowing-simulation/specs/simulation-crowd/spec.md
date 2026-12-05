@@ -73,7 +73,7 @@ The lab SHALL support `carry_mode` `hand` (0 dB) and `pocket` (constant `pocket_
 - **THEN** it exits with code 2 and names the allowed values
 
 ### Requirement: Every crowd parameter has a source class, a range and a reference
-All crowd and carry parameters SHALL be registered in the lab's parameter registry with value, unit, low, high, a source class from {`literature`, `external_data`, `assumption`} and a note. A parameter without a citation SHALL be class `assumption`. The classes `crowd_loss_db` and `pocket_loss_db` SHALL cite `docs/engineering/research/ble-signal-literature.md` section 1.3 (references [9], [3], [10]); the crowd density, radius, edge, exclusion, speed, pause and cap parameters SHALL be `assumption`. Values from unverified search snippets SHALL NOT be used as defaults.
+All crowd and carry parameters SHALL be registered in the lab's parameter registry with value, unit, low, high, a source class from {`literature`, `external_data`, `assumption`} and a note. A parameter without a citation SHALL be class `assumption`. The classes `crowd_loss_db` and `pocket_loss_db` SHALL cite `docs/engineering/research/ble-signal-literature.md` sections 1.3 and 3a (references [9], [3], [10]) and the registry note SHALL state that only the 10 dB lower bound is a read value and that the upper end of the range rests on secondary snippets; the crowd density, radius, edge, exclusion, speed, pause and cap parameters SHALL be `assumption`. Values from unverified search snippets SHALL NOT be used as defaults.
 
 #### Scenario: Parameter table
 - **WHEN** `simlab describe params --format json` runs

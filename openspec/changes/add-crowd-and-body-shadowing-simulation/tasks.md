@@ -17,7 +17,7 @@
 
 - [ ] 2.1 Extend `tools/sim-lab/tests/test_rng.py`: stream `crowd` keyed by agent index is deterministic, independent of the other streams, and unaffected by adding a beacon or by another agent index. Expect failure first.
 - [ ] 2.2 Add `STREAM_ID["crowd"]` (next free number, design D6) to `tools/sim-lab/indooro_sim/rng.py`. Run `pytest tools/sim-lab/tests/test_rng.py -q`.
-- [ ] 2.3 Write `tools/sim-lab/tests/test_crowd_params.py`: every parameter of design D5 is registered with unit, range and class; `crowd_loss_db` and `pocket_loss_db` are `literature` with refs to `ble-signal-literature.md` [9], [3], [10]; all others `assumption`; defaults lie in range; the three profile files exist, differ only in `crowd_density_per_100m2` (0.5, 1.5, 3.0); an out-of-range override raises the error the CLI maps to exit code 2 and names the parameter.
+- [ ] 2.3 Write `tools/sim-lab/tests/test_crowd_params.py`: every parameter of design D5 is registered with unit, range and class; `crowd_loss_db` and `pocket_loss_db` are `literature` with refs to `ble-signal-literature.md` sections 1.3 and 3a ([9], [3], [10]) with a note naming the read lower bound versus the snippet-only upper end; all others `assumption`; defaults lie in range; the three profile files exist, differ only in `crowd_density_per_100m2` (0.5, 1.5, 3.0); an out-of-range override raises the error the CLI maps to exit code 2 and names the parameter.
 - [ ] 2.4 Register the parameters in `indooro_sim/params.py` (group `crowd`) and add the profile files `tools/sim-lab/scenarios/crowd/{light,normal,busy}.json`. Run `pytest tools/sim-lab/tests/test_crowd_params.py tools/sim-lab/tests/test_params.py -q`.
 
 ## 3. Agents and link loss (tests first)
