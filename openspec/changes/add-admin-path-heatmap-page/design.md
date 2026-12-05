@@ -26,7 +26,7 @@ Alternatives: a tab inside the layout editor (rejected: lane `editor`, the edito
 
 Two requests, in parallel, each with an `AbortController`:
 
-1. `GET /api/stores/{id}/layout/current` -> `{ versionNo, status, layout }`; the page validates `layout.gridSize.width/height` finite and positive and `layout.elements` an array (same checks as `EditorRoute.validDocument`, copied, because that function is not exported and `EditorRoute.tsx` belongs to other changes).
+1. `GET /api/stores/{id}/layout/current` -> `{ versionNo, status, layout }`; the page validates `layout.gridSize.width/height` finite and positive and `layout.elements` an array (the checks of `validDocument` in `admin-ui/src/EditorRoute.tsx`, copied and made stricter for the positive grid, because that function is not exported and `EditorRoute.tsx` belongs to other changes; `shopName` is not needed for drawing).
 2. `GET /api/stores/{id}/path-analytics/heatmap?from=YYYY-MM-DD&to=YYYY-MM-DD`.
 
 `api/pathHeatmap.ts` declares the types the page needs and validates the body at runtime (unknown shape is an `invalid-response` error, not a crash):
@@ -48,7 +48,7 @@ Choice (radio group or select): last 1, 4 (default), 13 or 26 closed weeks, plus
 ### D4 What is drawn
 
 - Base: layout elements as light rectangles with `rotate(rotation, cx, cy)`, like `MobileCurrentPreview`, neutral grey, `aria-hidden`; beacons omitted (the figure is not about them).
-- Heat: published cells only, from `rangeCells` for a range and from the selected week's `cells` for a single week. Five classes by quantile-free fixed breaks computed from the published values: `pathHeatmap.classify(cells)` returns `{ classes: [{ min, max }], classOf(walks) }` with breaks at equal thirds of the value range on a square-root scale (to keep one hot cell from flattening the rest), the lowest class starting at the smallest published value, never below the server's k. One SVG `<path>` per class built from merged horizontal runs (pattern `coveragePathData`), so 1000 by 1000 grids stay cheap: only published cells are runs.
+- Heat: published cells only, from `rangeCells` for a range and from the selected week's `cells` for a single week. Five classes by quantile-free fixed breaks computed from the published values: `pathHeatmap.classify(cells)` returns `{ classes: [{ min, max }], classOf(walks) }` with breaks at equal thirds of the value range on a square-root scale (to keep one hot cell from flattening the rest), the lowest class starting at the smallest published value (published values are at least the server's k by construction; the client does not know k). One SVG `<path>` per class built from merged horizontal runs (pattern `coveragePathData`), so 1000 by 1000 grids stay cheap: only published cells are runs.
 - Colours: one sequential hue, five steps, defined as CSS custom properties in `PathHeatmapPage.css` with light and dark values and checked for 3:1 contrast against the base fill (non-text contrast); text and the table carry the numbers, so colour alone is not required (task 4.3 checks it with the existing axe gate).
 - Legend: five swatches with numeric limits ("10 bis 24 Läufe", ...), title "Läufe durch diese Zelle".
 - Cells outside `floor(width) x floor(height)` are dropped before classification and counted: "n Zelle(n) liegen außerhalb des aktuellen Layouts und werden nicht gezeigt".
