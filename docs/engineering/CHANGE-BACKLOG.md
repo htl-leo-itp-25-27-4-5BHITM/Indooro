@@ -56,6 +56,8 @@ Every change lives in `openspec/changes/<id>/`. IDs are final. "Cloud" classes: 
 
 **`add-layout-save-concurrency-and-history`** (EP-20, AD-11). Narrowed: optimistic save (`baseVersionId`, 409, conflict dialog) is already part of EP-16 and is not repeated. This change adds the version history (summary with author, note, element count), `POST .../versions/{layoutId}/restore` (copy of any version into a new DRAFT, audit `RESTORE`, no migration) and the editor history panel with compare summary (client-side diff by element id). Cloud 1. Shared files with EP-13 and EP-16: `LayoutDtos`, `StoreLayoutAdminService`, `openapi.yaml`, `EditorRoute.tsx`.
 
+**`add-positioning-lab-headless-cli`** (EP-29, AD-6). Command line entry for the Positioning Lab: `npm run cli -- evaluate` (Node via `tsx`, code in `tools/beacon-lab/src/cli/`) imports one recording plus an Indooro layout, runs the unchanged `runPositioning` pipeline and writes `indooro-positioning-lab-results/1` JSON (or CSV) with additive `cli` and `limitations` fields (engine label `lab-approximation`, origin, unit, warnings kept). Fixed exit codes (0 ok, 1 usage, 2 data, 3 leakage, 4 gate failed), optional quality gates that fail on missing values, `--now` for byte-identical output, golden-file test on the synthetic sample and one CI step. No new dependency, no change to estimators, metrics, UI or backend; not the Swift benchmark (EP-09) and not a decision tool. Soft EP-11 (origin type); cloud 1, lane `beaconlab`.
+
 ## Existing changes: relation (not modified by this program)
 
 | Existing change | Relation |
