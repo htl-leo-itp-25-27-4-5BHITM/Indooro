@@ -57,6 +57,7 @@ changes:
   - {id: add-offers-and-promotion-placements,  ep: EP-45, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-21], soft: [EP-44], status: ready-after-deps}
   - {id: add-anonymous-path-analytics,         ep: EP-46, program: platform,     wave: 5, cloud: 1, lane: backend-platform, depends_on: [], soft: [EP-47], status: blocked-team}
   - {id: add-admin-audit-log,                  ep: EP-48, program: platform,      wave: 5, cloud: 1, lane: backend-platform, depends_on: [],                soft: [EP-15, EP-20, EP-45, EP-47], status: specified}
+  - {id: unify-api-error-model,                ep: EP-50, program: quality,        wave: 5, cloud: 1, lane: contract, depends_on: [],                  soft: [EP-67],              status: ready}
 lanes:
   swift: "swift/indooro-EinkaeuferFinal/** : one writing session at a time"
   spatial: "spatial/** plus the conformance runners in each language"
@@ -72,6 +73,8 @@ lanes:
   backend-shopper: "backend/indooro_server/src/main/java/at/htl/resource/mobile/**, at/htl/service/route/**, at/htl/service/offline/** and the shopper-facing mobile API logic (search, lists, routes, offers), MobileRateLimitFilter groups of mobile routes: one writing change at a time; layout reads go through MobileStoreService (layout lane, read only); api/openapi and generated types follow the contract rule"
   backend-platform: "backend/indooro_server/src/main/java/at/htl/analytics/**, at/htl/config/**, at/htl/admin/service/AuditLog*, AuditEvent*, admin/entity/AuditLogEntity, resource/admin/AuditEventResource, and cross-cutting backend work (auth, roles, errors, observability, retention, audit) with their Flyway migrations: one writing change at a time; shares application.properties, Flyway numbering and openapi.yaml (contract rule), and per-writer one-line edits with the layout and catalog lanes"
   backend-platform: "backend/indooro_server/src/main/java/at/htl/analytics/**, at/htl/config/** and cross-cutting backend code outside the other backend lanes: admin/service retention and audit classes, auth, roles, error handling, observability, application.properties, src/main/resources/db/migration (numbers at merge time); not resource/mobile/**, service/route/**, service/offline/** (backend-shopper) and not the layout-lane files; api/openapi, openspec/specs/shared-api/openapi.yaml and generated types follow the contract rule: one writing change at a time"
+  backend-platform: "backend/indooro_server/src/main/java/at/htl/analytics/**, at/htl/config/** and cross-cutting backend work (auth, roles, errors, observability, retention, audit): one writing change at a time; shares application.properties and Flyway numbering"
+  contract: "api/openapi/**, openspec/specs/shared-api/openapi.yaml and the generated contract types (scripts/contract/**, generated api.d.ts and schema.d.ts): one change at a time, whatever the lane"
 lane_notes:
   - "EP-01, EP-03 and EP-05 all edit NavigationReplay.swift; EP-01 and EP-05 edit Packages/IndooroKit/Package.swift. Tasks of EP-03 under swift/ run only while no swift-lane change is in progress, and after EP-01 is merged."
   - "EP-06 adds benchmark entries under tools/sim-lab; EP-10 touches the benchmark interface. Both do this only when no simlab-lane change is in progress."
