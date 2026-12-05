@@ -71,6 +71,7 @@ changes:
   - {id: add-beacon-inventory-import,          ep: EP-66, program: digitalization, wave: 5, cloud: 1, lane: layout, depends_on: [],                   soft: [EP-14, EP-49],    status: ready}
   - {id: add-synthetic-store-generator,        ep: EP-58, program: simulation,  wave: 5, cloud: 1, lane: simlab,   depends_on: [EP-08],                soft: [EP-09, EP-17, EP-26], status: ready-after-deps}
   - {id: add-beacon-placement-optimizer,       ep: EP-60, program: simulation,  wave: 5, cloud: 1, lane: simlab,   depends_on: [EP-08, EP-09, EP-17], soft: [EP-25, EP-58, EP-16], status: ready-after-deps}
+  - {id: add-demo-store-seed,                  ep: EP-72, program: quality,     wave: 5, cloud: 1, lane: backend-platform, depends_on: [EP-02], soft: [EP-56, EP-58], status: ready}
 lanes:
   swift: "swift/indooro-EinkaeuferFinal/** : one writing session at a time"
   spatial: "spatial/** plus the conformance runners in each language"
