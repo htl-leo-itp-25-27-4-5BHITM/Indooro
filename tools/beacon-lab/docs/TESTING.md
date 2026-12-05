@@ -1,11 +1,11 @@
 # Teststrategie des Positioning Lab
 
-Stand der Zahlen: Lauf vom 2026-11-05 (zweimal hintereinander grün, keine Wiederholungen nötig).
+Testzahlen stehen hier nicht fest; die aktuelle Anzahl nennt die Ausgabe der Befehle in der Tabelle.
 
 | Ebene | Werkzeug | Umfang |
 | --- | --- | --- |
-| Unit / Integration | Vitest (jsdom, fake-indexeddb, Testing Library) | **521 Tests in 47 Dateien** |
-| End-to-End | Playwright (Chromium), gegen den Produktions-Build | **23 Tests** (20 Desktop 1440×900, 1 Mobil Pixel 7, 2 Screenshots) |
+| Unit / Integration | Vitest (jsdom, fake-indexeddb, Testing Library) | `cd tools/beacon-lab && npm ci && npm test` (`vitest run`) |
+| End-to-End | Playwright (Chromium), gegen den Produktions-Build | `npm run test:e2e` (`playwright test`; Projekte Desktop 1440×900 und Mobil Pixel 7, dazu Screenshot-Tests) |
 
 ## Testpyramide
 
