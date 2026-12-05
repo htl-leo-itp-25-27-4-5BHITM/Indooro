@@ -5,7 +5,7 @@ Verified state of the code base:
 - `at.htl.model.Product`: `id` (Integer), `name`, `price` (Double), `layoutCode`, `storeId`, `storeCode`. Document id `OpenSearchService.documentId(storeCode, id)` = `<storeCode>:<id>`; the same integer id can exist in two stores. `OpenSearchService.getProductById(id, storeId, storeCode)` is store-scoped (fail closed); `getProductsByNumericIds(Collection<Integer>)` is not store-scoped.
 - Stores live in PostgreSQL (`StoreEntity`, table `stores`, UUID ids via `AuditableEntity`: `id`, `createdAt`, `updatedAt`). Latest Flyway migration in the tree is `V20__store_released.sql`; tests run with Flyway off (see `PersistenceIndexMigrationTest`), so migration text is checked as text and entities by Hibernate in tests.
 - Admin store scope: `AdminAccessService.requireStoreAccess(UUID)`; roles `admin`, `region-manager`, `store-manager` on resources (`StoreReadinessResource`, `AdminProductResource`). Audit: `AuditLogService.log(entityType, entityId, action, summary, before, after)`.
-- Mobile read: `MobileStoreResource` (`@PermitAll`, `/api/mobile/stores`), store must be `RecordStatus.ACTIVE` (and `released` for the list). Errors are `WebApplicationException` subclasses mapped by `ApiWebApplicationExceptionMapper` to `ErrorLogDtos.ApiErrorResponse` with a German message.
+- Mobile read: `MobileStoreResource` (`@PermitAll`, `/api/mobile/stores`), store must be `RecordStatus.ACTIVE` (`getCurrentLayoutWithEtag` checks only this; `released = true` is checked only in the store list query of `MobileStoreService`). Errors are `WebApplicationException` subclasses mapped by `ApiWebApplicationExceptionMapper` to `ErrorLogDtos.ApiErrorResponse` with a German message.
 - Active layout: `LayoutVersionRepository.findActiveByStoreId(storeId)` returns `LayoutVersionEntity` with `layoutJson` (JsonNode, `elements[]` with `type`, `id`, `category`, `meter`, `label`). The readiness evaluator treats an element as shelf when `type` is not `beacon` or `entrance` and `ShelfMatching.categoryBase(category)` is non-null (its `isShelf` is private). Matching a product code to a shelf is `ShelfMatching.matches(category, explicitMeter, layoutCode)` (public static).
 - No offer concept exists in backend, admin-ui or swift (search for `offer`, `Angebot`, `promotion`).
 - Admin UI pages are routed in `admin-ui/src/main.tsx` by `window.location.pathname` (e.g. `/stores/readiness` renders `ReadinessPage`), API access goes through `admin-ui/src/api/client.ts`, tests run with `node --import tsx --test` (`admin-ui/package.json`, script `test`).
@@ -94,7 +94,7 @@ If EP-44 later marks a product unavailable or relocated, the mobile read must no
 - Placement shelf choice among duplicates is deterministic but may differ from what the store means. Mitigation: only the category and meter code is the contract; the editor shows shelves with the same code.
 - Layout changes silently unresolve placements. Mitigation: read-time warning; no cascade.
 - OpenSearch lookup per mobile read (at most 200 ids, one request). Mitigation: size cap; caching is a later optimisation, not needed for pilot volumes (no numbers claimed).
-- Duplicate predicate `isShelf`: guarded by a pinning test (task 2.3).
+- Duplicate predicate `isShelf`: guarded by a pinning test (task 1.6).
 
 ## Migration
 

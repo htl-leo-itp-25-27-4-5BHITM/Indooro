@@ -30,7 +30,7 @@
 
 ## 4. Service and admin API
 
-- [ ] 4.1 Tests `StoreOfferServiceTest` (CDI-free with fakes for catalogue lookup, layout source, audit, clock): every scenario of requirements "Staff can manage offers", "Offers of one product do not overlap", "Offer state follows the store-local day", "An offer may have a second place" and "Offers carry honest warnings"; the audit call is verified; withdraw twice writes one entry; `isOfferable` returns true.
+- [ ] 4.1 Tests `StoreOfferServiceTest` (CDI-free with fakes for catalogue lookup, layout source, audit, clock): every scenario of requirements "Staff can manage offers per store", "Offers of one product do not overlap", "Offer state follows the store-local day", "An offer may have a second place" and "Offers carry honest warnings"; the audit call is verified; withdraw twice writes one entry; `isOfferable` returns true.
 - [ ] 4.2 Create `OfferDtos.java` (records `OfferRequest`, `OfferResponse`, `OfferPage`), `StoreOfferService.java` per design decisions 2 to 8, with a small `OfferCatalog` interface wrapping the OpenSearch calls so tests need no OpenSearch.
 - [ ] 4.3 Resource test `StoreOfferAdminResourceTest` (`@QuarkusTest`, role pattern of `StoreLayoutAdminResourceRoleTest`): 401 without login, 403 outside scope, 404 for an offer of another store, 201/200/409/400 with reason codes, German messages.
 - [ ] 4.4 Create `resource/admin/StoreOfferAdminResource.java` (`@Path("/api/stores/{storeId}/offers")`, `@RolesAllowed({"admin","region-manager","store-manager"})`, `@Tag(name = "store-offers")`, operation ids `listStoreOffers`, `createStoreOffer`, `updateStoreOffer`, `withdrawStoreOffer`). `ResourceAnnotationCoverageTest` must stay green.
@@ -39,7 +39,7 @@
 ## 5. Mobile API
 
 - [ ] 5.1 Test `MobileOfferResourceTest` (pattern of `MobileLayoutEtagTest`): scenarios of requirement "Customer apps read the offers valid today", including 404 for unreleased store, 503 for catalogue I/O error, `Cache-Control: no-cache`, limit 200, key mismatch, removed product.
-- [ ] 5.2 Create `resource/mobile/MobileOfferResource.java` (`@PermitAll`, `@Path("/api/mobile/stores/{storeId}/offers")`, operation id `listMobileStoreOffers`, tag `mobile-offers`) using the same store checks as `MobileStoreService.getCurrentLayoutWithEtag` (active, released); no change to `MobileStoreResource`.
+- [ ] 5.2 Create `resource/mobile/MobileOfferResource.java` (`@PermitAll`, `@Path("/api/mobile/stores/{storeId}/offers")`, operation id `listMobileStoreOffers`, tag `mobile-offers`) answering 404 for an unknown or non-`ACTIVE` store (as `MobileStoreService.getCurrentLayoutWithEtag`) and additionally for `released = false` (as the store list query there; `getCurrentLayoutWithEtag` itself does not check `released`); no change to `MobileStoreResource`.
 - [ ] 5.3 Verify: `./mvnw -B test -Dtest='MobileOfferResourceTest'`, then the whole backend: `./mvnw -B test`.
 - [ ] 5.4 One OpenSearch-backed integration test `StoreOffersOpenSearchIntegrationTest` (pattern of `StoreIsolationOpenSearchIntegrationTest`, CI container): create product, offer, re-import keeps id and moves the layout code, mobile list shows the new regular place. Verify as the CI backend job does (`./mvnw -B verify`).
 
