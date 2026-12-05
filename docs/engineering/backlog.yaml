@@ -63,7 +63,7 @@ changes:
   - {id: add-admin-audit-log,                  ep: EP-48, program: platform,      wave: 5, cloud: 1, lane: backend-platform, depends_on: [],                soft: [EP-15, EP-20, EP-45, EP-47], status: ready}
   - {id: unify-api-error-model,                ep: EP-50, program: quality,        wave: 5, cloud: 1, lane: contract, depends_on: [],                  soft: [EP-67],              status: ready}
   - {id: add-store-staff-roles,                ep: EP-49, program: platform,     wave: 5, cloud: 1, lane: backend-platform, depends_on: [],          soft: [EP-14, EP-16, EP-20, EP-48], status: ready}
-  - {id: add-benchmark-report-generator,      ep: EP-62, program: simulation,  wave: 5, cloud: 1, lane: simlab,   depends_on: [EP-09],                soft: [EP-26, EP-61, EP-11], status: ready-after-deps}
+  - {id: add-benchmark-report-generator,      ep: EP-62, program: simulation,  wave: 5, cloud: 1, lane: simlab,   depends_on: [EP-09],                soft: [EP-26, EP-11],        status: ready-after-deps}
   - {id: add-beacon-plan-review-ui,            ep: EP-53, program: integration, wave: 5, cloud: 1, lane: editor,   depends_on: [EP-17],                soft: [EP-12, EP-23, EP-24], status: ready-after-deps}
   - {id: improve-admin-ui-accessibility,       ep: EP-55, program: quality,        wave: 5, cloud: 1, lane: admin-ui, depends_on: [], soft: [EP-23, EP-48], status: ready}
 lanes:
