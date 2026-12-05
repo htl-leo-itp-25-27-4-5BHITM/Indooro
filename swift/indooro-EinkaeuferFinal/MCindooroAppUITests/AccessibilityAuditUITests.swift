@@ -48,10 +48,13 @@ final class AccessibilityAuditUITests: XCTestCase {
                                                compareGrowth: category.contains("Accessibility"),
                                                evidenceKey: "\(dark ? "Dark" : "Light") search - \(label)")
                 }
+                revealForEvidence(field, in: app, towardTop: true)
                 UITestSupport.replaceText(in: field, with: "Milsch")
                 UITestSupport.dismissKeyboardIfShown(in: app)
-                XCTAssertTrue(app.staticTexts["Keine Treffer für „Milsch“"].waitForExistence(timeout: UITestSupport.timeout))
-                for label in ["Milch", "Brot", "Bananen", "Kaffee", "Kategorien"] {
+                let emptyTitle = app.staticTexts["Keine Treffer für „Milsch“"].firstMatch
+                revealForEvidence(emptyTitle, in: app, towardTop: true)
+                XCTAssertTrue(emptyTitle.waitForExistence(timeout: UITestSupport.timeout))
+                for label in ["Passt gut dazu", "Milch", "Brot", "Bananen", "Kaffee", "Kategorien"] {
                     captureDynamicTypeEvidence(app.staticTexts[label].firstMatch, in: app,
                                                category: category, baselineHeights: &baselineHeights,
                                                compareGrowth: category.contains("Accessibility"),
@@ -461,11 +464,17 @@ final class AccessibilityAuditUITests: XCTestCase {
         add.tap()
         XCTAssertTrue(app.buttons["Noch eins"].firstMatch.waitForExistence(timeout: UITestSupport.timeout))
         UITestSupport.openTab("Einkaufen", in: app)
-        for label in Self.shoppingHeaderLabels + ["Auf deiner Liste", "Bio-Vollmilch 1L",
-                                                   "Gang 2 – Molkereiprodukte", "€\u{00a0}1,79"] {
-            captureDynamicTypeEvidence(app.staticTexts[label].firstMatch, in: app, category: category,
-                                       baselineHeights: &baselineHeights, compareGrowth: compareGrowth,
-                                       towardTop: true, evidenceKey: "Dark shopping - \(label)")
+        for (labels, towardTop) in [
+            (Self.shoppingHeaderLabels, true),
+            (["Auf deiner Liste", "Bio-Vollmilch 1L", "Gang 2 – Molkereiprodukte", "€\u{00a0}1,79"], false)
+        ] {
+            // Later lazy rows may be absent from the tree; reveal them by moving
+            // forward through the list rather than back toward its header.
+            for label in labels {
+                captureDynamicTypeEvidence(app.staticTexts[label].firstMatch, in: app, category: category,
+                                           baselineHeights: &baselineHeights, compareGrowth: compareGrowth,
+                                           towardTop: towardTop, evidenceKey: "Dark shopping - \(label)")
+            }
         }
         captureDynamicTypeEvidence(app.buttons["Tour starten"], in: app, category: category,
                                    baselineHeights: &baselineHeights, compareGrowth: compareGrowth,
@@ -505,28 +514,32 @@ final class AccessibilityAuditUITests: XCTestCase {
     }
 
     private func revealForEvidence(_ element: XCUIElement, in app: XCUIApplication, towardTop: Bool = false) {
+        // Only recipe search is pinned. Planning search scrolls with the lazy List
+        // and may be absent from the accessibility tree while capturing later rows.
         let recipeSearch = app.searchFields["recipeSearchField"]
-        let productSearch = app.textFields[UITestSupport.searchPlaceholder]
-        let pinnedSearch = recipeSearch.exists ? recipeSearch : productSearch
-        let capturesSearch = element.exists && element.frame == pinnedSearch.frame
-        let top = pinnedSearch.exists && !capturesSearch
-            ? max(app.frame.minY + 120, pinnedSearch.frame.maxY + 8)
+        let capturesSearch = recipeSearch.exists && element.exists && element.frame == recipeSearch.frame
+        let top = recipeSearch.exists && !capturesSearch
+            ? max(app.frame.minY + 120, recipeSearch.frame.maxY + 8)
             : app.frame.minY + 120
+        let bottom = app.tabBars.firstMatch.exists
+            ? app.tabBars.firstMatch.frame.minY - 16 : app.frame.maxY - 90
         let viewport = CGRect(x: app.frame.minX, y: top,
-                              width: app.frame.width, height: app.frame.maxY - 90 - top)
-        let dragTop = max(0.45, (top + 20 - app.frame.minY) / app.frame.height)
-        let dragBottom = min(0.85, dragTop + 0.1)
-        for _ in 0..<32 {
-            if element.exists, viewport.contains(element.frame) { return }
-            // A lazy List removes offscreen fields from the AX tree. Search is above
-            // the results, so a missing field must be approached by scrolling down.
-            if element.exists ? element.frame.minY < viewport.minY : towardTop {
-                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: dragTop))
-                    .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: dragBottom)))
-            } else {
-                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: dragBottom))
-                    .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: dragTop)))
+                              width: app.frame.width, height: bottom - top)
+        for _ in 0..<64 {
+            let frame = element.exists ? element.frame : nil
+            if let frame, viewport.contains(frame) { return }
+            let scrollDown = frame.map { $0.minY < viewport.minY } ?? towardTop
+            let overflow = frame.map {
+                scrollDown ? viewport.minY - $0.minY : $0.maxY - viewport.maxY
             }
+            let maximumDrag = min(app.frame.height * 0.18, viewport.height / 2)
+            let distance = min(maximumDrag, max(24, (overflow ?? maximumDrag) + 12))
+            let centerY = (viewport.midY - app.frame.minY) / app.frame.height
+            let halfDrag = distance / app.frame.height / 2
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: centerY + (scrollDown ? -halfDrag : halfDrag)))
+                .press(forDuration: 0.05,
+                       thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: centerY + (scrollDown ? halfDrag : -halfDrag))),
+                       withVelocity: .slow, thenHoldForDuration: 0.2)
         }
     }
 
@@ -549,6 +562,10 @@ final class AccessibilityAuditUITests: XCTestCase {
         crop.lifetime = .keepAlways
         add(crop)
         XCTAssertTrue(app.frame.contains(frame), "Evidence element must fit on screen: \(label)")
+        if !fixedControl, app.tabBars.firstMatch.exists {
+            XCTAssertLessThanOrEqual(frame.maxY, app.tabBars.firstMatch.frame.minY - 16,
+                                     "Evidence must fit above floating tab chrome: \(label)")
+        }
         if compareGrowth, let baseline = baselineHeights[label] {
             XCTAssertGreaterThan(frame.height, baseline * 1.1, "Text must grow at maximum Dynamic Type: \(label)")
         } else {
