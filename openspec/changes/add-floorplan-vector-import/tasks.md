@@ -21,7 +21,7 @@
 
 ## 3. Scale, classification, snapping
 
-- [ ] 3.1 `floorplanScale.ts`: declared-unit scale (`mm`, `cm`, `m`, `in` only), two-point calibration (0.5 to 500 m, distinct points), plan extent, size limits 5..200 warn and >1000 block, origin translation. Tests incl. unitless and `px` cases.
+- [x] 3.1 `floorplanScale.ts`: declared-unit scale (`mm`, `cm`, `m`, `in` only), two-point calibration (0.5 to 500 m, distinct points), plan extent, size limits 5..200 warn and >1000 block, origin translation. Tests incl. unitless and `px` cases.
 - [ ] 3.2 `floorplanClassify.ts`: layer rule table with defaults, size rules, rule ids, `ignore` reasons, determinism test (shuffled input order gives the same proposal set sorted by position).
 - [ ] 3.3 Snapping in `floorplanImport.ts` (decision 6) with displacement statistics and flags; tests for 1 m, 0.5 m, 0.25 m, off, rotated shapes, minimum size, rotation normalisation.
 - [ ] 3.4 `floorplanRepeat.ts` (decision 9) with tests: 12 m / 2.4 m gives 5, 201 modules refused, rotated line, gap.
