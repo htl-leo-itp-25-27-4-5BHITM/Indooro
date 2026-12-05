@@ -48,7 +48,7 @@ final class LayoutReachabilityAnalyzer {
             WALKABLE_DISCONNECTED, ENTRANCE_NOT_CONNECTED, CHECKOUT_NOT_CONNECTED, AISLE_TOO_NARROW,
             REACHABILITY_NOT_COMPUTED);
     private static final int MAX_ELEMENT_IDS = 10;
-    private static final double TOUCH_EPSILON = 1e-9;
+    private static final double TOUCH_EPSILON = 0.25; // one sub-cell: footprints are rounded to the sub-raster
     private static final int[][] STEPS = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
 
     /** Findings and summary. {@code findings} is ordered by code, element id, component id. */
@@ -348,8 +348,13 @@ final class LayoutReachabilityAnalyzer {
                 gSumX += x;
                 gSumY += y;
                 if (!inReference) {
-                    int parent = (y / scale) * model.cols + (x / scale);
-                    inReference = model.componentOf[parent] >= 0 && reference.contains(model.componentOf[parent]);
+                    // Sub-cells between two blocks lie in a 1 m cell that the 1 m raster treats as blocked (it rounds
+                    // footprints up), so the parent cell or one of its four neighbours must be in R.
+                    int px = x / scale;
+                    int py = y / scale;
+                    inReference = inReference(model, reference, px, py)
+                            || inReference(model, reference, px + 1, py) || inReference(model, reference, px - 1, py)
+                            || inReference(model, reference, px, py + 1) || inReference(model, reference, px, py - 1);
                 }
                 for (int[] step : STEPS) {
                     int nx = x + step[0];
@@ -388,6 +393,14 @@ final class LayoutReachabilityAnalyzer {
                     new FindingLocation(cx, cy, bounds, touching.stream().limit(MAX_ELEMENT_IDS).toList(), null)));
         }
         return result;
+    }
+
+    private static boolean inReference(SpatialModel model, Set<Integer> reference, int x, int y) {
+        if (x < 0 || y < 0 || x >= model.cols || y >= model.rows) {
+            return false;
+        }
+        int component = model.componentOf[y * model.cols + x];
+        return component >= 0 && reference.contains(component);
     }
 
     /** Marks sub-cells whose centre lies outside the outline polygon as solid. */

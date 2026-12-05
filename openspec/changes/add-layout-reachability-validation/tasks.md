@@ -10,15 +10,15 @@
 ## 1. Vectors and rule resource first
 
 - [x] 1.1 Create `backend/indooro_server/src/main/resources/readiness/reachability-rule.json` with `minIsolatedRegionCells` 9, `minAisleWidthM` 1.0, `aisleCorridorMinLengthM` 2.0, `aisleMinGroupSubCells` 16, `subCellSizeM` 0.25, `maxCells` 1000000, `maxAisleGridAreaM2` 250000; load it with a small class next to `CoverageRule` (same pattern, fail fast on missing keys). Test: `ReachabilityRuleTest`.
-- [ ] 1.2 Write `spatial/vectors/reachability.json` with the 12 cases of design decision 7 (hand-built layouts of at most 30 elements, each with a one-line description), `rule` block identical to 1.1.
-- [ ] 1.3 Java vector test `LayoutReachabilityVectorTest` reading `../../spatial/vectors/reachability.json` relative to `backend/indooro_server` (override with system property `spatial.vectors.dir`); asserts the rule block equals the resource from 1.1. Expected to fail until section 2.
+- [x] 1.2 Write `spatial/vectors/reachability.json` with the 12 cases of design decision 7 (hand-built layouts of at most 30 elements, each with a one-line description), `rule` block identical to 1.1.
+- [x] 1.3 Java vector test `LayoutReachabilityVectorTest` reading `../../spatial/vectors/reachability.json` relative to `backend/indooro_server` (override with system property `spatial.vectors.dir`); asserts the rule block equals the resource from 1.1. Expected to fail until section 2.
 - [ ] 1.4 TypeScript vector test `admin-ui/src/editor/reachability.test.ts` (flat file; the `npm test` glob is `src/editor/*.test.ts`) reading the same file via `new URL("../../../spatial/vectors/reachability.json", import.meta.url)`. Expected to fail until section 3.
 
 ## 2. Backend analyzer
 
-- [ ] 2.1 Add `admin/readiness/LayoutReachabilityAnalyzer.java` (pure): component labelling by BFS (decision 2), reference set, limits, `REACHABILITY_NOT_COMPUTED`. Unit tests with the vector cases that do not need the aisle pass.
-- [ ] 2.2 Implement `SHELF_UNREACHABLE`, `SHELF_ACCESS_BLOCKED`, `ENTRANCE_NOT_CONNECTED`, `CHECKOUT_NOT_CONNECTED`, `WALKABLE_DISCONNECTED` exactly per design decision 3 including target-shelf severity and ordering.
-- [ ] 2.3 Implement the aisle-width pass (decision 4) with run-length arrays (two linear sweeps per axis, no per-cell scans) and group labelling; test the 0.6 m gap, the 2 m aisle and the rotated-polygon case.
+- [x] 2.1 Add `admin/readiness/LayoutReachabilityAnalyzer.java` (pure): component labelling by BFS (decision 2), reference set, limits, `REACHABILITY_NOT_COMPUTED`. Unit tests with the vector cases that do not need the aisle pass.
+- [x] 2.2 Implement `SHELF_UNREACHABLE`, `SHELF_ACCESS_BLOCKED`, `ENTRANCE_NOT_CONNECTED`, `CHECKOUT_NOT_CONNECTED`, `WALKABLE_DISCONNECTED` exactly per design decision 3 including target-shelf severity and ordering.
+- [x] 2.3 Implement the aisle-width pass (decision 4) with run-length arrays (two linear sweeps per axis, no per-cell scans) and group labelling; test the 0.6 m gap, the 2 m aisle and the rotated-polygon case.
 - [ ] 2.4 Property test `LayoutReachabilityPropertyTest`: 200 seeded random layouts (grid 10..60 m, 5..120 elements) compare analyzer components with a naive recursive-free flood fill written in the test; assert order independence by shuffling `elements`.
 - [ ] 2.5 Performance test: generated 1000 × 1000 layout with 5000 elements finishes within the recorded budget; the 1001 × 1000 case returns `computed=false` immediately.
 - [ ] 2.6 Extend `ReadinessDtos`: `ReadinessFinding.location` (nullable record `FindingLocation(Double x, Double y, Bounds bounds, List<String> elementIds, String componentId)`), keep the 7-argument constructor; `ReadinessReport.reachability` (new record) with a constructor overload that keeps existing call sites compiling. Update `StoreReadinessEvaluator.evaluate` to call the analyzer, passing `targetShelfIds` from `hit[]`.
