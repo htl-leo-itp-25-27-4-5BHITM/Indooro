@@ -70,7 +70,7 @@ planners work in parallel on different rows. Dependencies are a first guess; the
 | EP-26 | add-simulation-sensitivity-studies | simlab | EP-09 | Parameter sweeps (beacon density, TX power, advertising interval, noise) with reports labelled `simulated`. | planning plan-s2257 |
 | EP-27 | add-motion-simulation-for-pdr | simlab | EP-08 | Simulated step and heading sensor streams with documented noise models for dead-reckoning tests. | planning plan-s2257 |
 | EP-28 | extend-ci-test-coverage | ci | | CI jobs for components that have tests but no CI job; coverage reports; no weakened gates. | planning plan-s2257 |
-| EP-29 | add-positioning-lab-headless-cli | beaconlab | soft EP-11 | Command-line entry for the Positioning Lab: replay a recording, write metrics as JSON, usable in CI. | idea |
+| EP-29 | add-positioning-lab-headless-cli | beaconlab | soft EP-11 | Command-line entry for the Positioning Lab: replay a recording, write metrics as JSON, usable in CI. | planning plan-s2257 |
 | EP-30 | fix-engineering-doc-drift | docs | | Documentation that contradicts the code (audit findings): fix, add a link and path check. | idea |
 | EP-31 | add-particle-filter-position-estimator | swift | EP-05, EP-09 | Particle filter strategy behind the strategy interface, constrained to walkable cells; benchmark comparison with gridBayes. | idea |
 | EP-32 | add-map-matching-to-walkable-graph | swift | EP-05, EP-02 | Snap estimated positions to the walkable graph with hysteresis; no jumps through shelves. Boundary to EP-07. | idea |
