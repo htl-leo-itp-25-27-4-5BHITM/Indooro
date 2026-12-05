@@ -9,7 +9,7 @@ The layout editor SHALL let a user with layout rights for a store align an uploa
 - **THEN** the saved scale is 0.05 m per pixel, the rotation is 0 degrees and drawing pixel (100, 100) and (900, 100) with the editor transform yields grid (10, 20) and (50, 20)
 
 #### Scenario: Rotated plan
-- **GIVEN** point 1 at pixel (0, 0) known to be grid (0, 0) and point 2 at pixel (100, 0) known to be grid (0, 10)
+- **GIVEN** an uploaded underlay of 1000 x 600 px, point 1 at pixel (0, 0) known to be grid (0, 0) and point 2 at pixel (100, 0) known to be grid (0, 10)
 - **WHEN** the alignment is computed
 - **THEN** scale is 0.1 m per pixel, rotation is 90 degrees clockwise and pixel (100, 0) maps to grid (0, 10)
 

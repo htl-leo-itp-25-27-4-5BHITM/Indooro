@@ -47,7 +47,7 @@ With a third pair `(p3, g3)` the predicted `g(p3)` from the fitted transform is 
 
 - Pixel points closer than 1 px: reuse the rule of `calibratedScale`.
 - Grid points closer than 1 m: rejected ("Referenzpunkte müssen mindestens 1 m auseinander liegen"), because the angle error grows as the baseline shrinks.
-- Any value not finite; grid coordinates outside `[0, 1000]` (grid maximum is 1000 x 1000, see `MAX_COVERAGE_CELLS` rule in the layout validator); pixel points outside the image.
+- Any value not finite; grid coordinates outside `[0, 1000]` (grid maximum is 1000 x 1000: `LayoutDocumentValidator.MAX_GRID_DIMENSION = 1_000`, error "gridSize muss groesser als 0 und hoechstens 1000 x 1000 sein."); pixel points outside the image.
 - Results are rounded to the backend precision before sending: scale 10 decimals, offsets 6, rotation 4. A rounded scale of 0 is rejected.
 - Rotation is normalised into the storable range (|theta| < 10^5 holds trivially).
 
