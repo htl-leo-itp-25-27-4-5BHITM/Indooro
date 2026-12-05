@@ -13,11 +13,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import positioning_verdict as pv  # noqa: E402
 
 
-def comparison(name, sha, role="evaluation", origin="field", current=None, engine=None, epochs=300):
+def comparison(name, sha, role="evaluation", origin="field", current=None, engine=None, epochs=300, recording_origin="measured"):
     base = {"epochsWithTruth": epochs, "median": 2.0, "p90": 4.0, "outageRate": 0.02, "jumpRate": 0.03}
     return {
         "schema": pv.SCHEMA,
-        "origin": origin,
+        "origin": origin,  # legacy field written by the Swift CLI (decided by file name); the verdict ignores it
+        "recordingOrigin": recording_origin,  # resolved from the session line (recording_origin.py)
         "recording": {"name": name, "sha256": sha},
         "session": {"role": role, "scenario": "S2"} if role else None,
         "summary": {"current": {**base, **(current or {})}, "engine": {**base, **(engine or {})}},
@@ -91,12 +92,12 @@ class VerdictTests(unittest.TestCase):
 
     def test_synthetic_calibration_and_unknown_role_runs_do_not_count(self):
         datas = self.runs(3, engine={"median": 1.0, "p90": 2.0})
-        datas[0]["origin"] = "synthetic"
+        datas[0]["recordingOrigin"] = "simulated"
         datas[1]["session"]["role"] = "calibration"
         datas[2]["session"] = None
         out = self.verdict(datas)
         self.assertIn("Bewertungsläufe gezählt: 0", out)
-        self.assertIn("synthetisch", out)
+        self.assertIn("simuliert", out)
         self.assertIn("calibration", out)
         self.assertIn("unbekannt", out)
         self.assertIn("ERGEBNIS: EXPLORATIV", out)
@@ -135,14 +136,34 @@ class VerdictTests(unittest.TestCase):
         self.assertIn("ERGEBNIS: SCHLECHTER", self.verdict(self.runs(3, engine={"outageRate": 0.0301})))
         self.assertIn("ERGEBNIS: GEMISCHT", self.verdict(self.runs(3, engine={"outageRate": 0.0099})))
 
-    def test_recording_named_synthetic_never_counts_even_if_the_origin_claims_field(self):
+    def test_the_file_name_never_decides_the_origin(self):
         datas = self.runs(3, engine={"median": 1.0, "p90": 2.0})
-        datas[0]["recording"]["name"] = "synthetic-testraum-1.jsonl"
+        datas[0]["recording"]["name"] = "synthetic-testraum-1.jsonl"  # explicit measured declaration wins over the name
+        datas[1]["recording"]["name"] = "rehearsal-testraum-2.jsonl"
+        datas[0]["origin"] = "synthetic"  # legacy name-based field of the Swift CLI is ignored
         out = self.verdict(datas)
-        self.assertIn("Bewertungsläufe gezählt: 2", out)
+        self.assertIn("Bewertungsläufe gezählt: 3", out)
 
-    def test_rehearsal_recordings_are_not_field_runs_unless_explicitly_allowed(self):
-        datas = [comparison(f"rehearsal-eval-{i}.jsonl", f"{i:064d}", engine={"median": 1.0, "p90": 2.0}) for i in range(3)]
+    def test_unknown_origin_never_counts_not_even_when_the_name_looks_like_a_field_run(self):
+        datas = self.runs(3, engine={"median": 1.0, "p90": 2.0})
+        datas[0]["recordingOrigin"] = "unknown"
+        del datas[1]["recordingOrigin"]  # comparison files without the key (older tools) are unknown
+        datas[2]["recordingOrigin"] = "field"  # not a recognized value
+        out = self.verdict(datas)
+        self.assertIn("Bewertungsläufe gezählt: 0", out)
+        self.assertIn("Herkunft unknown", out)
+        self.assertIn("ERGEBNIS: EXPLORATIV", out)
+
+    def test_external_and_unknown_runs_never_count_even_with_allow_rehearsal(self):
+        for origin in ("external", "unknown"):
+            datas = self.runs(3, engine={"median": 1.0, "p90": 2.0}, recording_origin=origin)
+            paths = [self.write(i, d) for i, d in enumerate(datas)]
+            result = pv.evaluate(paths, allow_rehearsal=True)
+            self.assertEqual(len(result.accepted), 0, origin)
+            self.assertEqual(result.verdict, "EXPLORATIV", origin)
+
+    def test_simulated_runs_count_only_with_allow_rehearsal(self):
+        datas = [comparison(f"rehearsal-eval-{i}.jsonl", f"{i:064d}", engine={"median": 1.0, "p90": 2.0}, recording_origin="simulated") for i in range(3)]
         paths = [self.write(i, d) for i, d in enumerate(datas)]
         denied = pv.evaluate(paths)
         self.assertEqual(denied.verdict, "EXPLORATIV")
