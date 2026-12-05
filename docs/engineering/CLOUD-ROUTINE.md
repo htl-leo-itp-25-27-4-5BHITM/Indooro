@@ -93,9 +93,25 @@ Repeat until the session cannot continue:
    write the reason in the PR and the log, leave the PR draft, take the next change.
 8. Go to 1.
 
-Parallelism: up to **3 subagents at the same time, each on a different lane**, each with one change, each in its
-own git worktree (`git worktree add ../wt-<change-id> eng/<change-id>`). The main agent coordinates, reviews and
-integrates. Never two writers in one lane. Swift lane order is fixed (roadmap).
+Parallelism (owner's decision of 2026-12-05: about 25 `sonnet` agents are needed to exhaust one usage window;
+3 are far too few):
+
+- **Writers**: one per free lane, all free lanes at the same time (up to 8), each with one change, each in its own
+  git worktree (`git worktree add ../wt-<change-id> eng/<change-id>`). Never two writers in one lane. Swift lane
+  order is fixed (roadmap).
+- **Support agents**, as many as have real work, in parallel to the writers; target 15 to 25 agents running in
+  total. Each gets its own worktree and its own branch `eng/support-<topic>` (PR against `eng/integration`) or
+  works read-only. Work for them, in this order: independent review of every open `eng/*` PR (two reviewers with
+  different focus for large diffs: spec conformance, test quality); scenario-to-test audit of merged changes
+  and missing tests; tests and fixtures for the next changes of a lane, written ahead from the delta specs (no
+  product code, handed to the writer); simulation and benchmark runs on more seeds and world variations
+  (labelled `simulated`); cross-change consistency checks; section 5 items.
+- Start agents in the background and keep starting new ones as others finish. Never wait for one agent while
+  others could run. The main agent only coordinates, reviews results and integrates.
+- Limits of the machine count: watch `free -m` and `nproc`. Builds that need much memory (`mvn verify`, Docker,
+  Swift) run at most 3 at a time; if the container gets slow or processes are killed, lower the agent count and
+  log `NOTE ... agents=<n> reason=resources`.
+- The rule against busy work (section 4) stays: an agent without a concrete, useful task is not started.
 
 ## 4. Use the whole usage window
 
