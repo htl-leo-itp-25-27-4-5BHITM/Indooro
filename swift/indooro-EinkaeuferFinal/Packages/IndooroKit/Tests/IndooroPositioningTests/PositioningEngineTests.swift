@@ -1,8 +1,10 @@
 import IndooroModels
 import IndooroNavigation
-import IndooroTestSupport
+import IndooroPositioningTestSupport
 import XCTest
+#if canImport(simd)
 import simd
+#endif
 @testable import IndooroNavigation
 @testable import IndooroPositioning
 

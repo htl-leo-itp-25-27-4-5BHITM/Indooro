@@ -1,5 +1,8 @@
 import Foundation
+import IndooroModels
+#if canImport(simd)
 import simd
+#endif
 
 public enum BeaconMeasurementSource: String, Hashable, CaseIterable {
     case ranging

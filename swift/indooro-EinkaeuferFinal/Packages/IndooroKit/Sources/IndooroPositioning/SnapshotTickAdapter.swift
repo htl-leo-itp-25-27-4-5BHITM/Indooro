@@ -1,5 +1,8 @@
 import Foundation
+import IndooroModels
+#if canImport(simd)
 import simd
+#endif
 
 /// Ein Positionstick fuer die Navigations-Session, abgeleitet aus einem `PositionSnapshot`.
 /// Gleiche Felder wie `NavigationSample` der App (`BeaconManager.navigationSamples`).

@@ -1,9 +1,11 @@
 import Foundation
 import IndooroModels
 import IndooroNavigation
-import IndooroTestSupport
+import IndooroPositioningTestSupport
 import XCTest
+#if canImport(simd)
 import simd
+#endif
 @testable import IndooroPositioning
 
 let testBeaconUUID = UUID(uuidString: "11111111-2222-3333-4444-555555555555")!

@@ -1,6 +1,9 @@
 import IndooroModels
 import XCTest
+#if canImport(simd)
 import simd
+#endif
+import IndooroNavigationTestKit
 @testable import IndooroNavigation
 
 /// Format indooro-recording/2: `session`, `sync`, `truth.marker` (Roundtrip, Abwaertskompatibilitaet,

@@ -1,5 +1,8 @@
 import XCTest
+import IndooroModels
+#if canImport(simd)
 import simd
+#endif
 @testable import IndooroPositioning
 
 /// Task 5.4: Der Snapshot-Strom ersetzt `BeaconManager.navigationSamples` fuer die Navigations-Session.

@@ -1,6 +1,9 @@
 import IndooroModels
 import XCTest
+#if canImport(simd)
 import simd
+#endif
+import IndooroNavigationTestKit
 @testable import IndooroNavigation
 
 /// Schritt- und Kompass-Zeilen im Aufzeichnungsformat: Roundtrip, Abwaertskompatibilitaet und

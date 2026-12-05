@@ -1,5 +1,8 @@
 import Foundation
+import IndooroModels
+#if canImport(simd)
 import simd
+#endif
 
 /// Projiziert eine Schaetzung auf den naechsten begehbaren Punkt des Graphen.
 /// Ohne Distanzlimit, Verlauf, Blickrichtung oder Routen-Bias: gleicher Eingang,

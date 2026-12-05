@@ -1,5 +1,8 @@
 import Foundation
+import IndooroModels
+#if canImport(simd)
 import simd
+#endif
 
 struct PoseEstimate {
     /// Geglaetteter Schaetzwert (Eingang der Projektion, nie direkt angezeigt).

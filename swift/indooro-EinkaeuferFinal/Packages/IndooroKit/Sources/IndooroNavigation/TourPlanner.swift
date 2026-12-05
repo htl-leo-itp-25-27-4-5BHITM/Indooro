@@ -1,5 +1,8 @@
 import Foundation
+import IndooroModels
+#if canImport(simd)
 import simd
+#endif
 
 /// Ein Stopp, wie ihn die Tourenplanung sieht (ohne Artikel). Die Einkaufs-Session bildet
 /// ihre `ShoppingStop`s darauf ab.

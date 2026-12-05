@@ -198,3 +198,11 @@ Remove `Positioning/Engine/` and its entry in the root `Package.swift` `sources`
 1. Should a follow-up change move `StoreDetectionService` and `LayoutRepository` out of `IndooroPositioning` so that `PositioningEngine` and `SnapshotTickAdapter` can build on Linux? Not needed by EP-05/06 (the strategy protocol lives in `IndooroNavigation`) but needed if the shadow engine is kept.
 2. Branch protection: is `Swift core (Linux)` made a required check? (Mensch: repository owner.)
 3. Is `swift:6.2-noble` the desired pin or should CI follow the Xcode toolchain on the macOS runner (6.2.x today)? Provisional: 6.2.
+
+## Implementation notes (recorded during the port)
+
+- Linux baseline (task 1): the only compile error of the unchanged base in the portable set is `no such module 'CoreGraphics'` (`ShoppingModels.swift`, then the five Navigation files); `simd` follows once CoreGraphics is gone. After the shim and the import changes no further Linux compile error appeared in Models, Navigation, Upsell or their tests, so no task 3.x was extended. A plain `swift build` of the unchanged manifest on Linux additionally fails at dependency resolution (OpenAPI packages), which the core-only manifest removes.
+- `IndooroNavigationTestKit` split (D3 "internal APIs stay in the test target"): `SyntheticWalk.beaconMeasurements(...)` returns `BeaconAnchorMeasurement`, whose initializer is internal, so it lives as an extension in `IndooroNavigationTests/SyntheticWalk+BeaconMeasurements.swift`. The rest of the four helper files moved to the kit with `public` members and a public `SyntheticWalk.init`.
+- `assertReplayMetricsClose` takes a public value type `ReplayMetricValues` (the kit cannot see the internal `ReplayMetrics`); `replayMetricDeviations` is the non-asserting form used by the unit tests because `XCTExpectFailure` does not exist in swift-corelibs-xctest.
+- `PositioningEngine.ingest(_ sample: BeaconSample)` and `runTick()` became `public` because the comparison code in the root package no longer sees a copy of the engine in its own module (D8, "widen it minimally"). Unverified on macOS (Lokal).
+- Hash-order review (task 4.4): see the PR description.

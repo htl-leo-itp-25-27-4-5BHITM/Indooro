@@ -1,6 +1,8 @@
 import Foundation
 import IndooroNavigation
+#if canImport(simd)
 import simd
+#endif
 
 extension PositioningComparisonResult {
     // MARK: - JSON (`indooro-position-comparison/1`)

@@ -5,7 +5,9 @@ import Combine
 import CoreGraphics
 import CoreLocation
 import CoreMotion
+#if canImport(simd)
 import simd
+#endif
 import IndooroNetworking
 import IndooroNavigation
 import IndooroPositioning

@@ -1,7 +1,10 @@
 import Foundation
 import IndooroNavigation
 import IndooroModels
+import IndooroPositioning
+#if canImport(simd)
 import simd
+#endif
 
 /// Result of one tick of one pipeline.
 struct PathTick: Equatable {

@@ -1,25 +1,27 @@
 import IndooroModels
 import Foundation
+#if canImport(simd)
 import simd
-@testable import IndooroNavigation
+#endif
+import IndooroNavigation
 
 /// Baut synthetische Aufzeichnungen (`NavigationRecordLine`) aus Wahrheitsbewegungen auf dem Demo-Layout
 /// mit eingespeisten Beacons. Je Tick (0.35 s) entstehen Messzeilen aller Beacons in Reichweite
 /// (Distanz + Gauss-Rauschen), eine Wahrheitszeile und optional Ereignisse.
-struct SyntheticRecording {
-    let layout: LayoutData
-    let beacons: [(name: String, point: SIMD2<Float>)]
-    var source: MeasurementSourceKind = .ranging
-    var noiseSigmaMeters = 0.3
-    var beaconDropoutProbability = 0.0
-    var tick: TimeInterval = 0.35
+public struct SyntheticRecording {
+    public let layout: LayoutData
+    public let beacons: [(name: String, point: SIMD2<Float>)]
+    public var source: MeasurementSourceKind = .ranging
+    public var noiseSigmaMeters = 0.3
+    public var beaconDropoutProbability = 0.0
+    public var tick: TimeInterval = 0.35
 
-    private(set) var lines: [NavigationRecordLine] = []
-    private(set) var clock: TimeInterval
+    public private(set) var lines: [NavigationRecordLine] = []
+    public private(set) var clock: TimeInterval
     private var rng: SplitMix64
     private let range: Float = 10.5
 
-    init(layout: LayoutData, seed: UInt64, start: TimeInterval = 1_000_000) {
+    public init(layout: LayoutData, seed: UInt64, start: TimeInterval = 1_000_000) {
         self.layout = layout
         beacons = NavigationReplay.layoutBeacons(layout)
         clock = start
@@ -29,20 +31,20 @@ struct SyntheticRecording {
 
     // MARK: Ereignisse
 
-    mutating func event(_ kind: NavigationEventKind, plan: [RecordedStop]? = nil, x: Float? = nil, y: Float? = nil, optimize: Bool? = nil) {
+    public mutating func event(_ kind: NavigationEventKind, plan: [RecordedStop]? = nil, x: Float? = nil, y: Float? = nil, optimize: Bool? = nil) {
         lines.append(.event(EventRecord(t: clock, kind: kind, plan: plan, x: x, y: y, optimize: optimize)))
     }
 
     // MARK: Bewegung
 
-    mutating func stand(at point: SIMD2<Float>, seconds: TimeInterval) {
+    public mutating func stand(at point: SIMD2<Float>, seconds: TimeInterval) {
         for _ in 0..<Int((seconds / tick).rounded()) {
             emit(truth: point)
         }
     }
 
     /// `outlierEvery`: in jedem n-ten Tick meldet ein Beacon eine um `outlierMeters` zu grosse Distanz (Einzelausreisser).
-    mutating func walk(_ polyline: [SIMD2<Float>], speed: Double, outlierEvery: Int? = nil, outlierMeters: Float = 6) {
+    public mutating func walk(_ polyline: [SIMD2<Float>], speed: Double, outlierEvery: Int? = nil, outlierMeters: Float = 6) {
         let path = SyntheticWalk(polyline: polyline, speedMetersPerSecond: speed)
         let steps = Int((Double(path.totalLength) / speed / tick).rounded(.up))
         for step in 0...steps {
@@ -56,7 +58,7 @@ struct SyntheticRecording {
     }
 
     /// Alle Beacons verstummen (Truth laeuft weiter, z. B. waehrend eines Funklochs).
-    mutating func blackout(seconds: TimeInterval, truth: SIMD2<Float>) {
+    public mutating func blackout(seconds: TimeInterval, truth: SIMD2<Float>) {
         for _ in 0..<Int((seconds / tick).rounded()) {
             emit(truth: truth, visible: false)
         }
