@@ -23,22 +23,14 @@ A new session continues from this file. Entry for implementers: `CLOUD-IMPLEMENT
 - Orchestrate implementation: `IMPLEMENTATION-ROADMAP.md` (waves, lanes, first sessions).
 - Change a decision: edit `ARCHITECTURE-DECISIONS.md` first, then the affected changes, then validate.
 
-## Orchestration state (2026-12-05, evening)
+## Orchestration state (2026-12-05, 19:45 UTC)
 
-This file is the orchestrator hand-off for the program (the repository root `HANDOFF.md` belongs to the project
-and is not used for this). Rules of the mission override the generic orchestrator skill: no merge to `main`, no
-implementation of the changes in this session.
+This file is the orchestrator hand-off (the repository root `HANDOFF.md` belongs to the project).
 
-| Package | Worker | Writes | State |
-|---|---|---|---|
-| OpenSpec EP-01, 02, 03, 05 | Sonnet subagent | `openspec/changes/<id>/` | running |
-| OpenSpec EP-04, 06, 07, 18 | Sonnet subagent | `openspec/changes/<id>/` | running |
-| OpenSpec EP-08, 09, 10, 11, 17 | Sonnet subagent | `openspec/changes/<id>/` | running |
-| OpenSpec EP-12 … 16 | Sonnet subagent | `openspec/changes/<id>/` | running |
-| German sprint report | Sonnet subagent | `SPRINT-BEACON-RESULTS.md` | running |
-| Independent review of decisions, research, roadmap | Codex (read-only) | scratch → `REVIEW.md` | running |
-
-After the workers finish: orchestrator reviews each change, runs `validate --all --strict`, reconciles
-dependencies with `backlog.yaml` and the roadmap, second Codex review of selected changes from an implementer's
-view, fixes, commit. The sections "Done" above list the target state; items produced by running workers are not
-finished until this table says so.
+- All preparation packages are finished and committed: audits, research, sprint report, decisions, backlog,
+  18 OpenSpec changes (strict-valid, no task ticked), Codex review 1 and its corrections.
+- Implementation is done by the autonomous cloud routine (`CLOUD-ROUTINE.md`) on branch `eng/integration`,
+  every 2 hours until 2026-12-10 19:00 UTC. State of each change: `backlog.yaml` on `eng/integration`.
+  Run history: `routine/LOG.md`. Throttle: `routine/CONTROL.md`.
+- `docs/engineering-program` is the preparation branch; `eng/integration` was created from it and moves on.
+- Nothing is merged to `main`. A human brings `eng/integration` to `main`.
