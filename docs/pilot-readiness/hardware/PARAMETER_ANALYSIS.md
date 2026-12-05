@@ -2,7 +2,7 @@
 
 Status: `Keine Messdaten – kein Parameter wird geändert (Mensch: Aufnahmen 5.1/5.4 abwarten)`
 
-Task 6.2. Grundlage: `openspec/changes/establish-pilot-field-measurement/` (design.md, Decision 6). Stand der Werte: Datei `swift/indooro-EinkaeuferFinal/indooroApp/Utilities/StabilizedNavigationConfig.swift` im Branch `pilot/field-measurement`.
+Task 6.2. Grundlage: `openspec/changes/establish-pilot-field-measurement/` (design.md, Decision 6). Stand der Werte: Datei `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNavigation/StabilizedNavigationConfig.swift` im Branch `pilot/field-measurement`. Die zitierten Zeilennummern gelten für diesen älteren Branch; in der heutigen Datei stehen die Werte an anderen Zeilen (Suche nach dem Parameternamen).
 
 ## 1. Ausgangslage
 

@@ -1,6 +1,6 @@
 # Integrationsspezifikation: iOS-Messdaten → Positioning Lab
 
-Status: **Format festgelegt (v2)**. Die App-Umsetzung erfolgt in einem separaten PR; dieses Dokument selbst verändert die App nicht. Es beschreibt, was die App heute schon liefert,
+Status: **Format festgelegt (v2)**. Format v2 ist in der App umgesetzt (archiviert als `openspec/changes/archive/2026-11-27-extend-navigation-recording-metadata`); der Recorder ist DEBUG-only. Dieses Dokument selbst verändert die App nicht. Es beschreibt, was die App heute schon liefert,
 was der Lab direkt importieren kann und welche additiven Erweiterungen eine spätere, separate Änderung bringen sollte.
 Die Umsetzung sollte über eine eigene OpenSpec-Change laufen (`openspec/changes/…`), nicht über diesen Branch.
 
