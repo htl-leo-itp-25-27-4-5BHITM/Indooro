@@ -151,7 +151,16 @@ public class CatalogImportService {
         for (PlannedRow planned : plan.rows()) {
             stored.add(ImportRow.of(session.id, planned));
         }
-        store.create(session, stored);
+        try {
+            store.create(session, stored);
+        } catch (RuntimeException failure) {
+            // a parallel request with the same key won the unique index: answer with its session instead of a 500
+            Optional<ImportSession> winner = idempotencyKey == null ? Optional.empty() : store.findByIdempotencyKey(target.id(), idempotencyKey);
+            if (winner.isPresent() && winner.get().rowsSha256.equals(rowsHash)) {
+                return new Outcome(winner.get(), true);
+            }
+            throw failure;
+        }
         audit(actor, session, "IMPORT_SESSION_CREATE", "Import-Sitzung angelegt", summaryMap(session));
         return new Outcome(session, false);
     }

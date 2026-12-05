@@ -37,7 +37,6 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
 import jakarta.ws.rs.core.Context;
-import jakarta.ws.rs.core.HttpHeaders;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
@@ -56,7 +55,6 @@ import java.util.regex.Pattern;
 @Tag(name = "catalog-import")
 public class CatalogImportSessionResource {
 
-    static final long MAX_BODY_BYTES = 8L * 1024 * 1024;
     static final String IDEMPOTENT_REPLAY_HEADER = "Idempotent-Replay";
     private static final Pattern IDEMPOTENCY_KEY = Pattern.compile("[A-Za-z0-9._-]{1,100}");
 
@@ -90,12 +88,8 @@ public class CatalogImportSessionResource {
     @POST
     public Response create(@PathParam("storeId") UUID storeId,
                            @HeaderParam("Idempotency-Key") String idempotencyKey,
-                           @Context HttpHeaders headers,
                            @Context UriInfo uriInfo,
                            CatalogImportSessionCreateRequest body) {
-        if (contentLength(headers) > MAX_BODY_BYTES) {
-            throw new ImportException(413, "PAYLOAD_TOO_LARGE", "Die Anfrage ist größer als 8 MiB.");
-        }
         ResolvedStore store = requireStore(storeId);
         if (idempotencyKey != null && !IDEMPOTENCY_KEY.matcher(idempotencyKey).matches()) {
             throw new BadRequestException("Idempotency-Key muss 1 bis 100 Zeichen aus A-Z, a-z, 0-9, Punkt, Unterstrich oder Bindestrich haben.");
@@ -186,24 +180,14 @@ public class CatalogImportSessionResource {
         return Response.noContent().build();
     }
 
-    private static long contentLength(HttpHeaders headers) {
-        String raw = headers == null ? null : headers.getHeaderString(HttpHeaders.CONTENT_LENGTH);
-        try {
-            return raw == null ? 0 : Long.parseLong(raw.trim());
-        } catch (NumberFormatException e) {
-            return 0;
-        }
-    }
-
     private ResolvedStore requireStore(UUID storeId) {
-        ResolvedStore store;
+        // Access first: a caller without scope gets 403 whether or not the store exists (no existence leak).
+        adminAccessService.requireStoreAccess(storeId);
         try {
-            store = storeResolver.require(storeId.toString(), null);
+            return storeResolver.require(storeId.toString(), null);
         } catch (CatalogStoreException exception) {
             throw new BadRequestException(exception.getMessage());
         }
-        adminAccessService.requireStoreAccess(store.id());
-        return store;
     }
 
     private CatalogImportSessionResponse toResponse(ImportSession s) {

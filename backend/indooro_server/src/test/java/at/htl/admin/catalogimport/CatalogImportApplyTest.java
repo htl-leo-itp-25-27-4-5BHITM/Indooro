@@ -6,6 +6,8 @@ import org.junit.jupiter.api.Test;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 import static at.htl.admin.catalogimport.CatalogImportFixtures.row;
 import static at.htl.admin.catalogimport.CatalogImportFixtures.rows;
@@ -390,5 +392,36 @@ class CatalogImportApplyTest {
         assertTrue(h.auditActions.contains("IMPORT_SESSION_DISCARD"));
         assertNull(h.reload(d).applyResult);
         assertSame(SessionStatus.DISCARDED, h.reload(d).status);
+    }
+
+    @Test
+    void parallelCreateWithTheSameKeyAnswersWithTheWinnersSession() {
+        ImportHarness h = new ImportHarness();
+        List<IncomingRow> rows = rows("rows-updated.json");
+        ImportSession winner = h.create(rows, "same-key").session();
+        // the unique index rejects the second insert although the pre-check did not see the first session yet
+        InMemoryImportSessionStore racing = new InMemoryImportSessionStore() {
+            private boolean first = true;
+            @Override
+            public synchronized Optional<ImportSession> findByIdempotencyKey(UUID storeId, String key) {
+                if (first) {
+                    first = false;
+                    return Optional.empty();
+                }
+                return h.sessions.findByIdempotencyKey(storeId, key);
+            }
+
+            @Override
+            public synchronized void create(ImportSession session, List<ImportRow> newRows) {
+                throw new IllegalStateException("duplicate key value violates unique constraint");
+            }
+        };
+        CatalogImportService service = new CatalogImportService(racing, h.catalog, h.catalog, storeId -> Optional.of(
+                new ActiveLayoutPort.ActiveLayout(h.layoutVersion, h.layout)), h.lock, (a, s, act, sum, after) -> { },
+                Runnable::run, java.time.Clock.systemUTC());
+        CatalogImportService.Outcome outcome = service.create(h.store,
+                new CatalogImportService.CreateRequest("datei.csv", "abc", rows, null), "same-key", ImportHarness.ACTOR);
+        assertTrue(outcome.replay());
+        assertEquals(winner.id, outcome.session().id);
     }
 }

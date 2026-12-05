@@ -207,17 +207,91 @@ class CatalogImportSessionResourceTest {
         given().when().delete(BASE + "/6f1c2a5e-0000-4000-8000-0000000000c1").then().statusCode(409);
     }
 
-    @Test
-    void bodyOver8MiBIs413BeforeAnythingElse() {
-        ImportException e = org.junit.jupiter.api.Assertions.assertThrows(ImportException.class,
-                () -> new CatalogImportSessionResource().create(STORE_ID, null, headers(8L * 1024 * 1024 + 1), null, null));
-        org.junit.jupiter.api.Assertions.assertEquals(413, e.getResponse().getStatus());
-        org.junit.jupiter.api.Assertions.assertEquals("PAYLOAD_TOO_LARGE", e.code());
+    @io.quarkus.test.common.http.TestHTTPResource
+    java.net.URL baseUrl;
+
+    private java.net.http.HttpResponse<String> postChunked(long bytes) throws Exception {
+        java.io.InputStream body = new java.io.InputStream() {
+            long left = bytes;
+            @Override public int read() { return left-- > 0 ? ' ' : -1; }
+            @Override public int read(byte[] b, int off, int len) {
+                if (left <= 0) return -1;
+                int n = (int) Math.min(len, left);
+                java.util.Arrays.fill(b, off, off + n, (byte) ' ');
+                left -= n;
+                return n;
+            }
+        };
+        // no Content-Length: the publisher has unknown length, so the request is sent chunked
+        var request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(baseUrl + BASE.substring(1)))
+                .header("Content-Type", "application/json")
+                .POST(java.net.http.HttpRequest.BodyPublishers.ofInputStream(() -> body)).build();
+        return java.net.http.HttpClient.newHttpClient().send(request, java.net.http.HttpResponse.BodyHandlers.ofString());
     }
 
-    private static jakarta.ws.rs.core.HttpHeaders headers(long contentLength) {
-        jakarta.ws.rs.core.HttpHeaders headers = org.mockito.Mockito.mock(jakarta.ws.rs.core.HttpHeaders.class);
-        when(headers.getHeaderString("Content-Length")).thenReturn(String.valueOf(contentLength));
-        return headers;
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void chunkedBodyOver8MiBIs413AndNeverReachesTheService() throws Exception {
+        var response = postChunked(9L * 1024 * 1024);
+        org.junit.jupiter.api.Assertions.assertEquals(413, response.statusCode(), response.body());
+        org.junit.jupiter.api.Assertions.assertTrue(response.body().contains("PAYLOAD_TOO_LARGE"), response.body());
+        verify(service, never()).create(any(), any(), any(), any());
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void chunkedBodyUnderTheLimitIsAccepted() throws Exception {
+        when(service.create(any(), any(), any(), any()))
+                .thenReturn(new CatalogImportService.Outcome(session(SessionStatus.OPEN), false));
+        var request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(baseUrl + BASE.substring(1)))
+                .header("Content-Type", "application/json")
+                .POST(java.net.http.HttpRequest.BodyPublishers.ofInputStream(() -> new java.io.ByteArrayInputStream(BODY.getBytes()))).build();
+        var response = java.net.http.HttpClient.newHttpClient().send(request, java.net.http.HttpResponse.BodyHandlers.ofString());
+        org.junit.jupiter.api.Assertions.assertEquals(201, response.statusCode(), response.body());
+    }
+
+    private static final String SID = "6f1c2a5e-0000-4000-8000-0000000000c1";
+
+    /** Every endpoint: anonymous 401, foreign-store manager 403 and the service is never reached. */
+    private void eachEndpoint(java.util.function.BiConsumer<String, io.restassured.specification.RequestSpecification> check) {
+        check.accept("GET " + BASE, given());
+        check.accept("GET " + BASE + "/" + SID, given());
+        check.accept("GET " + BASE + "/" + SID + "/rows", given());
+        check.accept("POST " + BASE + "/" + SID + "/apply", given().contentType("application/json").body("{}"));
+        check.accept("POST " + BASE + "/" + SID + "/rollback", given().contentType("application/json").body("{}"));
+        check.accept("DELETE " + BASE + "/" + SID, given());
+    }
+
+    private static io.restassured.response.Response send(String call, io.restassured.specification.RequestSpecification spec) {
+        String[] parts = call.split(" ", 2);
+        return spec.when().request(parts[0], parts[1]);
+    }
+
+    @Test
+    void everyEndpointRejectsAnonymousWith401() {
+        eachEndpoint((call, spec) -> send(call, spec).then().statusCode(401));
+        verify(service, never()).get(any(), any());
+        verify(service, never()).apply(any(), any(), any(), any());
+    }
+
+    @Test
+    @TestSecurity(user = "store", roles = "store-manager")
+    void everyEndpointRejectsAForeignStoreWith403() {
+        doThrow(new ForbiddenException("Kein Zugriff")).when(access).requireStoreAccess(STORE_ID);
+        eachEndpoint((call, spec) -> send(call, spec).then().statusCode(403));
+        verify(service, never()).list(any());
+        verify(service, never()).get(any(), any());
+        verify(service, never()).rows(any(), any(), any(), any(), anyInt(), anyInt());
+        verify(service, never()).apply(any(), any(), any(), any());
+        verify(service, never()).rollback(any(), any(), any());
+        verify(service, never()).discard(any(), any(), any());
+    }
+
+    @Test
+    @TestSecurity(user = "store", roles = "store-manager")
+    void accessIsCheckedBeforeTheStoreIsLooked_up() {
+        doThrow(new ForbiddenException("Kein Zugriff")).when(access).requireStoreAccess(STORE_ID);
+        when(storeResolver.require(STORE_ID.toString(), null)).thenThrow(new CatalogStoreException("Unbekannter Markt."));
+        send("GET " + BASE, given()).then().statusCode(403);
     }
 }
