@@ -91,7 +91,7 @@ planners work in parallel on different rows. Dependencies are a first guess; the
 | EP-47 | add-privacy-and-retention-controls | backend-platform | | Retention periods and deletion for telemetry and recordings, documented data inventory. Legal wording is a team task. | specified |
 | EP-48 | add-admin-audit-log | backend-platform | | Who changed layout, catalogue, beacons, release state: append-only audit log with admin view. | specified |
 | EP-49 | add-store-staff-roles | backend-platform | | Roles per store (owner, editor, viewer). Check the existing auth model first; narrow to the gap. | planning plan-s2257 |
-| EP-50 | unify-api-error-model | contract | | One error format (problem details) for all endpoints, contract tests, admin-ui error mapping in German. | planning plan-s2257 |
+| EP-50 | unify-api-error-model | contract | | One error format (problem details) for all endpoints, contract tests, admin-ui error mapping in German. | specified |
 | EP-51 | add-backend-observability | backend-platform | | Metrics, structured logs with request id, health checks for dependencies. Local and test only, no deployment change. | planning plan-s2257 |
 | EP-52 | add-layout-publish-workflow | layout | EP-20, soft EP-16 | Draft and published layout, publish action, rollback to a published version; app reads only published. | specified |
 | EP-53 | add-beacon-plan-review-ui | editor | EP-17 | Show the simulated evaluation of a beacon plan in the editor (coverage, weak zones), labelled `simulated`. | planning plan-s2257 |
