@@ -21,6 +21,10 @@ Evidence (verified in the code base):
 - OpenAPI operations in `openspec/specs/shared-api/openapi.yaml`, regenerated contract types.
 - Defines the lane `backend-platform` in `docs/engineering/backlog.yaml` (first change that uses it).
 
+## Privacy and architecture check
+
+No architecture decision (AD-1 to AD-12) concerns shopper path data; AD-4 only supplies the 1 m cell grid. Two existing statements do apply: `openspec/specs/project-overview/spec.md` says a change that stores customer identities or live customer positions server-side is new scope and not part of the MVP, and `docs/specs/TSD.md` (NFR-07) lists "keine Positionen im Backend". This change stores no identity and no position of a person (only weekly per-cell counters), but it does collect data from shopper devices, so whether that is acceptable is a human and legal decision, recorded as team decision `TD-14`. Backlog status is `blocked-team`; implementation MUST NOT start before TD-14 is answered, and the answer (including any change to the `project-overview` scope text) is recorded first.
+
 ## Capabilities
 
 - New: `path-analytics`.

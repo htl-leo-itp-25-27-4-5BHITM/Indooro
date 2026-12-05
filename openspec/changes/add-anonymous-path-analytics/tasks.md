@@ -1,6 +1,7 @@
 ## 0. Preconditions
 
 - [ ] 0.1 Check the starting state: `cd backend/indooro_server && ./mvnw -B test -Dtest='MobileRateLimitFilterTest,RateLimiterTest,ResourceAnnotationCoverageTest'` passes; at the repo root `npm ci --no-audit --no-fund && npm run contract:check` passes (if `contract:parity` cannot run locally, record it and rely on CI).
+- [ ] 0.1a Check `docs/engineering/backlog.yaml`: team decision `TD-14` is answered (this change is not `blocked-team`) and the answer on scope text (`project-overview`, TSD NFR-07) is recorded. If the answer is no, stop and do not implement.
 - [ ] 0.2 Confirm the files named in `design.md` still exist with these members: `config/RateLimiter.java` (`Policy`, `tryAcquire`), `config/MobileRateLimitFilter.java` (`clientKey` logic to copy), `admin/service/MobileStoreService.java` (`getCurrentLayoutWithEtag`), `admin/service/AdminAccessService.java` (`requireStoreAccess`), `admin/entity/StoreEntity.java` (`@Table(name = "stores")`), `resource/admin/StoreLayoutUnderlayResource.java` (annotation pattern), `src/main/resources/db/migration` (find the next free `V` number), `docs/pilot-readiness/operations/`.
 - [ ] 0.3 Confirm the lane: `docs/engineering/backlog.yaml` defines lane `backend-platform` (if no other change defined it yet, add the line given in task 6.1); no other `backend-platform` change is in progress; no contract change is in progress (`api/openapi` rule). Create branch `eng/add-anonymous-path-analytics` from `eng/integration`.
 
