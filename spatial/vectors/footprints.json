@@ -1,0 +1,1266 @@
+{
+  "schema": "indooro-spatial-vectors/1",
+  "description": "Hand-derived conformance cases: footprints.",
+  "params": {
+    "aisleReach": 3,
+    "entranceSnapMaxMeters": 2.0
+  },
+  "cases": [
+    {
+      "id": "single-shelf-2x1",
+      "description": "4 x 3 grid with one shelf at (1,1), 2 x 1: cells (1,1) and (2,1) are blocked. Cell (0,1) has walkable neighbours (0,0) and (0,2) but not (1,1). The shelf is a target; without entrance it is not reachable; its ring has 6 cells, the long sides (top, bottom) hold 4 of them; nearest to the centre (2,1.5) with tie by node id is (1,0).",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 4,
+          "height": 3
+        },
+        "elements": [
+          {
+            "type": "shelf",
+            "x": 1,
+            "y": 1,
+            "width": 2,
+            "height": 1
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 4,
+          "rows": 3,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          "....",
+          ".##.",
+          "...."
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 10,
+            "firstCell": [
+              0,
+              0
+            ]
+          }
+        ],
+        "entrances": [],
+        "targets": [
+          {
+            "index": 0,
+            "reachable": false,
+            "accessCell": [
+              1,
+              0
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 4
+          }
+        ],
+        "aisles": [
+          {
+            "id": "H1_0",
+            "orientation": "horizontal",
+            "cellCount": 2,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                1,
+                2
+              ]
+            ]
+          },
+          {
+            "id": "V0_1",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                1,
+                0,
+                0
+              ]
+            ]
+          },
+          {
+            "id": "V3_1",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                1,
+                3,
+                3
+              ]
+            ]
+          },
+          {
+            "id": "H1_2",
+            "orientation": "horizontal",
+            "cellCount": 2,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                2,
+                1,
+                2
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "fractional-unrotated-shelf-x2-6",
+      "description": "5 x 1 grid, shelf at x = 2.6, 1 x 1, unrotated: floor(2.6) = 2 and max(1, ceil(1)) = 1, so exactly cell 2 is blocked even though the shelf spans 2.6..3.6.",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 5,
+          "height": 1
+        },
+        "elements": [
+          {
+            "type": "shelf",
+            "x": 2.6,
+            "y": 0,
+            "width": 1,
+            "height": 1
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 5,
+          "rows": 1,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          "..#.."
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 2,
+            "firstCell": [
+              0,
+              0
+            ]
+          },
+          {
+            "id": "k1",
+            "size": 2,
+            "firstCell": [
+              3,
+              0
+            ]
+          }
+        ],
+        "entrances": [],
+        "targets": [
+          {
+            "index": 0,
+            "reachable": false,
+            "accessCell": [
+              3,
+              0
+            ],
+            "accessComponentId": "k1",
+            "candidateCount": 2
+          }
+        ],
+        "aisles": [
+          {
+            "id": "V0_0",
+            "orientation": "vertical",
+            "cellCount": 2,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                0,
+                1
+              ]
+            ]
+          },
+          {
+            "id": "V3_0",
+            "orientation": "vertical",
+            "cellCount": 2,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k1",
+            "runs": [
+              [
+                0,
+                3,
+                4
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "unrotated-ceil-of-width",
+      "description": "4 x 2 grid, shelf at (0.5,0.5), 1.2 x 1: columns floor(0.5) = 0 .. 0 + max(1, ceil(1.2)) = 2 (cells 0 and 1), rows 0 .. 0 + 1 (cell row 0). Rule is floor(x) plus ceil(width), not ceil(x + width).",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 4,
+          "height": 2
+        },
+        "elements": [
+          {
+            "type": "shelf",
+            "x": 0.5,
+            "y": 0.5,
+            "width": 1.2,
+            "height": 1
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 4,
+          "rows": 2,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          "##..",
+          "...."
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 6,
+            "firstCell": [
+              2,
+              0
+            ]
+          }
+        ],
+        "entrances": [],
+        "targets": [
+          {
+            "index": 0,
+            "reachable": false,
+            "accessCell": [
+              1,
+              1
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 2
+          }
+        ],
+        "aisles": [
+          {
+            "id": "V2_0",
+            "orientation": "vertical",
+            "cellCount": 2,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                2,
+                3
+              ]
+            ]
+          },
+          {
+            "id": "H0_1",
+            "orientation": "horizontal",
+            "cellCount": 2,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                1,
+                0,
+                1
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "thin-wall-0-2m",
+      "description": "6 x 3 grid, wall at x = 2.9, 0.2 wide, 3 high, unrotated: floor(2.9) = 2, max(1, ceil(0.2)) = 1, so column 2 is blocked in all three rows.",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 6,
+          "height": 3
+        },
+        "elements": [
+          {
+            "type": "wall",
+            "x": 2.9,
+            "y": 0,
+            "width": 0.2,
+            "height": 3
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 6,
+          "rows": 3,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          "..#...",
+          "..#...",
+          "..#..."
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 6,
+            "firstCell": [
+              0,
+              0
+            ]
+          },
+          {
+            "id": "k1",
+            "size": 9,
+            "firstCell": [
+              3,
+              0
+            ]
+          }
+        ],
+        "entrances": [],
+        "targets": [],
+        "aisles": [
+          {
+            "id": "V0_0",
+            "orientation": "vertical",
+            "cellCount": 6,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                0,
+                1
+              ],
+              [
+                1,
+                0,
+                1
+              ],
+              [
+                2,
+                0,
+                1
+              ]
+            ]
+          },
+          {
+            "id": "V3_0",
+            "orientation": "vertical",
+            "cellCount": 9,
+            "minWidth": 3,
+            "maxWidth": 3,
+            "componentId": "k1",
+            "runs": [
+              [
+                0,
+                3,
+                5
+              ],
+              [
+                1,
+                3,
+                5
+              ],
+              [
+                2,
+                3,
+                5
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "thin-rotated-wall-between-cells",
+      "description": "2 x 2 grid, wall at (0.9,0), 0.2 x 2, rotation 180 (not axis aligned by the fmod test, so the overlap rule applies). The rectangle covers x 0.9..1.1: overlap 0.1 m with column 0 and with column 1 in both rows, above 1e-6 m. All four cells are blocked.",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 2,
+          "height": 2
+        },
+        "elements": [
+          {
+            "type": "wall",
+            "x": 0.9,
+            "y": 0,
+            "width": 0.2,
+            "height": 2,
+            "rotation": 180
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 2,
+          "rows": 2,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          "##",
+          "##"
+        ],
+        "components": [],
+        "entrances": [],
+        "targets": [],
+        "aisles": []
+      }
+    },
+    {
+      "id": "diagonal-obstacle",
+      "description": "3 x 3 grid, wall at (0.6,1.4), 1.8 x 0.2, rotation 45: a band 0.2 m thick along the main diagonal through the centre (1.5,1.5). It overlaps the diagonal cells (0,0), (1,1), (2,2) and the cells whose corner on the diagonal it crosses: (1,0), (0,1), (2,1), (1,2). Cells (2,0) and (0,2) are 0.7 m off the band and stay free.",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 3,
+          "height": 3
+        },
+        "elements": [
+          {
+            "type": "wall",
+            "x": 0.6,
+            "y": 1.4,
+            "width": 1.8,
+            "height": 0.2,
+            "rotation": 45
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 3,
+          "rows": 3,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          "##.",
+          "###",
+          ".##"
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 1,
+            "firstCell": [
+              2,
+              0
+            ]
+          },
+          {
+            "id": "k1",
+            "size": 1,
+            "firstCell": [
+              0,
+              2
+            ]
+          }
+        ],
+        "entrances": [],
+        "targets": [],
+        "aisles": [
+          {
+            "id": "V2_0",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                2,
+                2
+              ]
+            ]
+          },
+          {
+            "id": "V0_2",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k1",
+            "runs": [
+              [
+                2,
+                0,
+                0
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "exact-edge-contact",
+      "description": "2 x 1 grid, shelf at (0,0), 1 x 1, rotation 180: the rectangle covers exactly x 0..1. Cell (1,0) touches it along an edge only (overlap about 0), so it stays walkable. Result: #.",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 2,
+          "height": 1
+        },
+        "elements": [
+          {
+            "type": "shelf",
+            "x": 0,
+            "y": 0,
+            "width": 1,
+            "height": 1,
+            "rotation": 180
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 2,
+          "rows": 1,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          "#."
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 1,
+            "firstCell": [
+              1,
+              0
+            ]
+          }
+        ],
+        "entrances": [],
+        "targets": [
+          {
+            "index": 0,
+            "reachable": false,
+            "accessCell": [
+              1,
+              0
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 1
+          }
+        ],
+        "aisles": [
+          {
+            "id": "V1_0",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                1,
+                1
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "rotated-90-shelf",
+      "description": "6 x 6 grid, shelf at (2,1), 2 x 1, rotation 90 about the centre (3,1.5): the rotated rectangle is 1 wide, 2 high and covers x 2.5..3.5, y 0.5..2.5, so it overlaps columns 2 and 3 of rows 0, 1 and 2 by 0.5 m on each axis. Rows 0 to 2 read ..##.., other rows are free.",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 6,
+          "height": 6
+        },
+        "elements": [
+          {
+            "type": "shelf",
+            "x": 2,
+            "y": 1,
+            "width": 2,
+            "height": 1,
+            "rotation": 90
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 6,
+          "rows": 6,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          "..##..",
+          "..##..",
+          "..##..",
+          "......",
+          "......",
+          "......"
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 30,
+            "firstCell": [
+              0,
+              0
+            ]
+          }
+        ],
+        "entrances": [],
+        "targets": [
+          {
+            "index": 0,
+            "reachable": false,
+            "accessCell": [
+              1,
+              1
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 6
+          }
+        ],
+        "aisles": [
+          {
+            "id": "V0_0",
+            "orientation": "vertical",
+            "cellCount": 6,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                0,
+                1
+              ],
+              [
+                1,
+                0,
+                1
+              ],
+              [
+                2,
+                0,
+                1
+              ]
+            ]
+          },
+          {
+            "id": "V4_0",
+            "orientation": "vertical",
+            "cellCount": 6,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                4,
+                5
+              ],
+              [
+                1,
+                4,
+                5
+              ],
+              [
+                2,
+                4,
+                5
+              ]
+            ]
+          },
+          {
+            "id": "H2_3",
+            "orientation": "horizontal",
+            "cellCount": 6,
+            "minWidth": 3,
+            "maxWidth": 3,
+            "componentId": "k0",
+            "runs": [
+              [
+                3,
+                2,
+                3
+              ],
+              [
+                4,
+                2,
+                3
+              ],
+              [
+                5,
+                2,
+                3
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "rotated-45-shelf",
+      "description": "6 x 6 grid, shelf at (2.5,2.5), 1 x 1, rotation 45: a diamond with centre (3,3) and half diagonal 0.707 m. It overlaps exactly the four cells around the grid corner (3,3): (2,2), (3,2), (2,3), (3,3).",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 6,
+          "height": 6
+        },
+        "elements": [
+          {
+            "type": "shelf",
+            "x": 2.5,
+            "y": 2.5,
+            "width": 1,
+            "height": 1,
+            "rotation": 45
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 6,
+          "rows": 6,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          "......",
+          "......",
+          "..##..",
+          "..##..",
+          "......",
+          "......"
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 32,
+            "firstCell": [
+              0,
+              0
+            ]
+          }
+        ],
+        "entrances": [],
+        "targets": [
+          {
+            "index": 0,
+            "reachable": false,
+            "accessCell": [
+              2,
+              1
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 8
+          }
+        ],
+        "aisles": [
+          {
+            "id": "H2_0",
+            "orientation": "horizontal",
+            "cellCount": 4,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                2,
+                3
+              ],
+              [
+                1,
+                2,
+                3
+              ]
+            ]
+          },
+          {
+            "id": "V0_2",
+            "orientation": "vertical",
+            "cellCount": 4,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                2,
+                0,
+                1
+              ],
+              [
+                3,
+                0,
+                1
+              ]
+            ]
+          },
+          {
+            "id": "V4_2",
+            "orientation": "vertical",
+            "cellCount": 4,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                2,
+                4,
+                5
+              ],
+              [
+                3,
+                4,
+                5
+              ]
+            ]
+          },
+          {
+            "id": "H2_4",
+            "orientation": "horizontal",
+            "cellCount": 4,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                4,
+                2,
+                3
+              ],
+              [
+                5,
+                2,
+                3
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "clipped-at-grid-edge",
+      "description": "4 x 3 grid, shelf at (3,1), 3 x 3: only column 3 of rows 1 and 2 lies inside the grid. A second shelf at (-1,0), 2 x 1 covers x -1..1 and blocks only cell (0,0). Result: #... / ...# / ...#",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 4,
+          "height": 3
+        },
+        "elements": [
+          {
+            "type": "shelf",
+            "x": 3,
+            "y": 1,
+            "width": 3,
+            "height": 3
+          },
+          {
+            "type": "shelf",
+            "x": -1,
+            "y": 0,
+            "width": 2,
+            "height": 1
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 4,
+          "rows": 3,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          "#...",
+          "...#",
+          "...#"
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 9,
+            "firstCell": [
+              1,
+              0
+            ]
+          }
+        ],
+        "entrances": [],
+        "targets": [
+          {
+            "index": 0,
+            "reachable": false,
+            "accessCell": [
+              2,
+              2
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 2
+          },
+          {
+            "index": 1,
+            "reachable": false,
+            "accessCell": [
+              0,
+              1
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 2
+          }
+        ],
+        "aisles": [
+          {
+            "id": "V1_0",
+            "orientation": "vertical",
+            "cellCount": 6,
+            "minWidth": 3,
+            "maxWidth": 3,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                1,
+                2
+              ],
+              [
+                1,
+                1,
+                2
+              ],
+              [
+                2,
+                1,
+                2
+              ]
+            ]
+          },
+          {
+            "id": "H3_0",
+            "orientation": "horizontal",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                3,
+                3
+              ]
+            ]
+          },
+          {
+            "id": "H0_1",
+            "orientation": "horizontal",
+            "cellCount": 2,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                2,
+                0,
+                0
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "fully-outside-grid",
+      "description": "6 x 6 grid, shelf at (10,10), 2 x 2: no cell is blocked. The element is still a target (type shelf) but has no footprint, hence no ring, access cell null and candidateCount 0.",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 6,
+          "height": 6
+        },
+        "elements": [
+          {
+            "type": "shelf",
+            "x": 10,
+            "y": 10,
+            "width": 2,
+            "height": 2
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 6,
+          "rows": 6,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          "......",
+          "......",
+          "......",
+          "......",
+          "......",
+          "......"
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 36,
+            "firstCell": [
+              0,
+              0
+            ]
+          }
+        ],
+        "entrances": [],
+        "targets": [
+          {
+            "index": 0,
+            "reachable": false,
+            "accessCell": null,
+            "accessComponentId": null,
+            "candidateCount": 0
+          }
+        ],
+        "aisles": []
+      }
+    },
+    {
+      "id": "outside-store-boundary",
+      "description": "5 x 3 grid with boundary polygon [[1,0],[4,0],[4,3],[1,3]]: a cell is inside when its centre lies inside or on the polygon. Cells in column 0 (centre x 0.5) and column 4 (centre x 4.5) are outside; columns 1 to 3 are inside. Result #...# per row, one component of 9 cells.",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 5,
+          "height": 3
+        },
+        "elements": [],
+        "boundary": [
+          [
+            1,
+            0
+          ],
+          [
+            4,
+            0
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            1,
+            3
+          ]
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 5,
+          "rows": 3,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          "#...#",
+          "#...#",
+          "#...#"
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 9,
+            "firstCell": [
+              1,
+              0
+            ]
+          }
+        ],
+        "entrances": [],
+        "targets": [],
+        "aisles": []
+      }
+    },
+    {
+      "id": "boundary-triangle-edge-inclusive",
+      "description": "4 x 4 grid with boundary triangle [[0,0],[4,0],[0,4]]: cell (i,j) is inside when (i+0.5)+(j+0.5) <= 4, i.e. i + j <= 3; centres exactly on the hypotenuse count as inside. Rows: .... / ...# / ..## / .###",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 4,
+          "height": 4
+        },
+        "elements": [],
+        "boundary": [
+          [
+            0,
+            0
+          ],
+          [
+            4,
+            0
+          ],
+          [
+            0,
+            4
+          ]
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 4,
+          "rows": 4,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          "....",
+          "...#",
+          "..##",
+          ".###"
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 10,
+            "firstCell": [
+              0,
+              0
+            ]
+          }
+        ],
+        "entrances": [],
+        "targets": [],
+        "aisles": []
+      }
+    },
+    {
+      "id": "partial-plan-grid-outline",
+      "description": "3 x 2 grid with one 1 x 1 wall at (1,0) and no boundary: the outline is the grid, the unfinished wall does not enclose anything and only its own cell is blocked: .#. / ...",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 3,
+          "height": 2
+        },
+        "elements": [
+          {
+            "type": "wall",
+            "x": 1,
+            "y": 0,
+            "width": 1,
+            "height": 1
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 3,
+          "rows": 2,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          ".#.",
+          "..."
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 5,
+            "firstCell": [
+              0,
+              0
+            ]
+          }
+        ],
+        "entrances": [],
+        "targets": [],
+        "aisles": [
+          {
+            "id": "V0_0",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                0,
+                0
+              ]
+            ]
+          },
+          {
+            "id": "V2_0",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                2,
+                2
+              ]
+            ]
+          },
+          {
+            "id": "H1_1",
+            "orientation": "horizontal",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                1,
+                1,
+                1
+              ]
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://indooro.invalid/spatial/vectors.schema.json",
+  "title": "indooro-spatial-vectors/1",
+  "description": "Conformance vector file of the spatial store model. expected contains only integers, strings, booleans and null (no floating-point numbers).",
+  "type": "object",
+  "required": ["schema", "description", "params", "cases"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "indooro-spatial-vectors/1"},
+    "description": {"type": "string", "minLength": 1},
+    "params": {
+      "type": "object",
+      "required": ["aisleReach", "entranceSnapMaxMeters"],
+      "additionalProperties": false,
+      "properties": {
+        "aisleReach": {"type": "integer", "minimum": 1},
+        "entranceSnapMaxMeters": {"type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "cases": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/case"}}
+  },
+  "$defs": {
+    "case": {
+      "type": "object",
+      "required": ["id", "description", "provenance", "layout", "expected"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z0-9-]+$"},
+        "description": {"type": "string", "minLength": 1},
+        "provenance": {"enum": ["hand-derived", "reference-generated"]},
+        "source": {"type": "string", "minLength": 1},
+        "layout": {"type": "object", "required": ["gridSize", "elements"]},
+        "expected": {"$ref": "#/$defs/expected"}
+      }
+    },
+    "cell": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer"}},
+    "nullableCell": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/cell"}]},
+    "nullableString": {"type": ["string", "null"]},
+    "expected": {
+      "type": "object",
+      "required": ["grid", "blockedRows", "components", "entrances", "targets", "aisles"],
+      "additionalProperties": false,
+      "properties": {
+        "grid": {
+          "type": "object",
+          "required": ["cols", "rows", "cellSize"],
+          "additionalProperties": false,
+          "properties": {
+            "cols": {"type": "integer", "minimum": 0},
+            "rows": {"type": "integer", "minimum": 0},
+            "cellSize": {"const": 1}
+          }
+        },
+        "blockedRows": {"type": "array", "items": {"type": "string", "pattern": "^[#.]*$"}},
+        "components": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "size", "firstCell"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {"type": "string", "pattern": "^k[0-9]+$"},
+              "size": {"type": "integer", "minimum": 1},
+              "firstCell": {"$ref": "#/$defs/cell"}
+            }
+          }
+        },
+        "entrances": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["index", "cell", "componentId"],
+            "additionalProperties": false,
+            "properties": {
+              "index": {"type": "integer", "minimum": 0},
+              "cell": {"$ref": "#/$defs/nullableCell"},
+              "componentId": {"$ref": "#/$defs/nullableString"}
+            }
+          }
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["index", "reachable", "accessCell", "accessComponentId", "candidateCount"],
+            "additionalProperties": false,
+            "properties": {
+              "index": {"type": "integer", "minimum": 0},
+              "reachable": {"type": "boolean"},
+              "accessCell": {"$ref": "#/$defs/nullableCell"},
+              "accessComponentId": {"$ref": "#/$defs/nullableString"},
+              "candidateCount": {"type": "integer", "minimum": 0}
+            }
+          }
+        },
+        "aisles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "orientation", "cellCount", "minWidth", "maxWidth", "componentId", "runs"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {"type": "string", "pattern": "^[VH][0-9]+_[0-9]+$"},
+              "orientation": {"enum": ["vertical", "horizontal"]},
+              "cellCount": {"type": "integer", "minimum": 1},
+              "minWidth": {"type": "integer", "minimum": 1},
+              "maxWidth": {"type": "integer", "minimum": 1},
+              "componentId": {"type": "string", "pattern": "^k[0-9]+$"},
+              "runs": {
+                "type": "array",
+                "minItems": 1,
+                "items": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "integer"}}
+              }
+            }
+          }
+        },
+        "aisleAt": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["point", "aisleId"],
+            "additionalProperties": false,
+            "properties": {
+              "point": {"$ref": "#/$defs/cell"},
+              "aisleId": {"$ref": "#/$defs/nullableString"}
+            }
+          }
+        }
+      }
+    }
+  }
+}
