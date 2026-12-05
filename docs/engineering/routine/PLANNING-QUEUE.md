@@ -94,7 +94,7 @@ planners work in parallel on different rows. Dependencies are a first guess; the
 | EP-50 | unify-api-error-model | contract | | One error format (problem details) for all endpoints, contract tests, admin-ui error mapping in German. | specified |
 | EP-51 | add-backend-observability | backend-platform | | Metrics, structured logs with request id, health checks for dependencies. Local and test only, no deployment change. | specified |
 | EP-52 | add-layout-publish-workflow | layout | EP-20, soft EP-16 | Draft and published layout, publish action, rollback to a published version; app reads only published. | specified |
-| EP-53 | add-beacon-plan-review-ui | editor | EP-17 | Show the simulated evaluation of a beacon plan in the editor (coverage, weak zones), labelled `simulated`. | planning plan-s2257 |
+| EP-53 | add-beacon-plan-review-ui | editor | EP-17 | Show the simulated evaluation of a beacon plan in the editor (coverage, weak zones), labelled `simulated`. | specified |
 | EP-54 | add-editor-undo-redo-and-autosave | editor | | Undo/redo stack and local draft autosave in the editor. Check what exists; narrow to the gap. | specified |
 | EP-55 | improve-admin-ui-accessibility | admin-ui | | Keyboard operation, focus order, labels, contrast; automated axe checks in tests. | planning plan-s2257 |
 | EP-56 | add-admin-ui-e2e-suite | admin-ui | | Playwright end-to-end flows for store setup, layout edit, import, release, against a local backend. | planning plan-s2257 |
