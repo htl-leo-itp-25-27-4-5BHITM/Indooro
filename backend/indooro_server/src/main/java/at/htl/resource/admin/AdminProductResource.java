@@ -16,6 +16,7 @@ import at.htl.service.CatalogStoreResolver.ResolvedStore;
 import at.htl.service.LegacyDocumentGuard;
 import at.htl.service.OpenSearchService;
 import at.htl.service.ProductBulkService;
+import at.htl.service.StoreWriteLock;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.security.RolesAllowed;
@@ -71,6 +72,9 @@ public class AdminProductResource extends AdminApiSupport {
 
     @Inject
     BulkIdempotencyCache idempotencyCache;
+
+    @Inject
+    StoreWriteLock writeLock;
 
     @Inject
     AuditLogService auditLogService;
@@ -143,7 +147,7 @@ public class AdminProductResource extends AdminApiSupport {
         legacyDocumentGuard.requireNoLegacyDocuments(store.storeCode());
 
         String result;
-        try {
+        try (StoreWriteLock.Ticket ticket = writeLock.acquireWriter(store.id())) {
             result = openSearchService.indexProduct(product);
         } catch (IOException exception) {
             LOG.error("Error indexing admin product", exception);
@@ -196,7 +200,7 @@ public class AdminProductResource extends AdminApiSupport {
         ResolvedStore store = requireStoreAccess(storeId, storeCode);
         legacyDocumentGuard.requireNoLegacyDocuments(store.storeCode());
 
-        try {
+        try (StoreWriteLock.Ticket ticket = writeLock.acquireWriter(store.id())) {
             boolean deleted = openSearchService.deleteProduct(id, store.storeCode());
             if (!deleted) {
                 throw new WebApplicationException("Produkt wurde nicht gefunden.", Response.Status.NOT_FOUND);
@@ -267,7 +271,7 @@ public class AdminProductResource extends AdminApiSupport {
             }
         }
 
-        ProductBulkService.Outcome outcome = bulkService.write(products, store);
+        ProductBulkService.Outcome outcome = bulkService.writeChecked(products, store);
         if (outcome.transportFailed()) {
             return Response.status(Response.Status.SERVICE_UNAVAILABLE).entity(outcome.result()).build();
         }
