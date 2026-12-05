@@ -298,3 +298,12 @@ test("JSON import preserves unknown mobile fields, is undoable and leaves server
   assert.throws(() => parseImportedDocument({ ...fixture(), elements: [{ id: 1, type: "shelf", x: "bad", y: 0 }] }), /ungültige Daten/);
   assert.throws(() => parseImportedDocument({ ...fixture(), elements: [{ id: 1, type: "shelf", x: 0, y: 0 }, { id: 1, type: "wall", x: 1, y: 1 }] }), /eindeutig/);
 });
+
+test("elementIdFromSearch reads the elementId URL parameter and ignores unknown ids", async () => {
+  const { elementIdFromSearch } = await import("./model");
+  const document: LayoutDocument = { shopName: "T", gridSize: { width: 10, height: 10 }, elements: [{ id: 1770804649417, type: "shelf", x: 1, y: 1 }, { id: "text-id", type: "shelf", x: 3, y: 3 }] };
+  assert.equal(elementIdFromSearch("?storeId=s&elementId=1770804649417", document), 1770804649417);
+  assert.equal(elementIdFromSearch("?elementId=text-id", document), "text-id");
+  assert.equal(elementIdFromSearch("?elementId=999", document), null);
+  assert.equal(elementIdFromSearch("?storeId=s", document), null);
+});

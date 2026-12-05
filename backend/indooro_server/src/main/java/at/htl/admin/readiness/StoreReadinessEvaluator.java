@@ -68,7 +68,7 @@ public final class StoreReadinessEvaluator {
                     null, null, null, null));
             return report(input, findings, new ReadinessCounts(0, 0, products.size(), 0, assigned.size(), 0, 0,
                     Math.max(0, input.skippedGlobalProducts())),
-                    profile, rule, false);
+                    profile, rule, false, null);
         }
 
         JsonNode layout = input.layout();
@@ -219,6 +219,16 @@ public final class StoreReadinessEvaluator {
             }
         }
 
+        // Reachability: can a customer walk from the entrance to every shelf (spatial-store-model, EP-12)
+        Set<String> targetShelfIds = new HashSet<>();
+        for (int i = 0; i < shelves.size(); i++) {
+            if (hit[i] && shelves.get(i).id() != null) {
+                targetShelfIds.add(shelves.get(i).id());
+            }
+        }
+        LayoutReachabilityAnalyzer.Result reachability = LayoutReachabilityAnalyzer.analyze(layout, targetShelfIds);
+        findings.addAll(reachability.findings());
+
         ReadinessCounts counts = new ReadinessCounts(
                 shelves.size(),
                 entrances.size(),
@@ -228,7 +238,7 @@ public final class StoreReadinessEvaluator {
                 walkable,
                 lowCoverage,
                 Math.max(0, input.skippedGlobalProducts()));
-        return report(input, findings, counts, profile, rule, coverageComputed);
+        return report(input, findings, counts, profile, rule, coverageComputed, reachability.summary());
     }
 
     /**
@@ -327,7 +337,8 @@ public final class StoreReadinessEvaluator {
     }
 
     private static ReadinessReport report(ReadinessInput input, List<ReadinessFinding> findings, ReadinessCounts counts,
-                                          String profile, CoverageRule rule, boolean coverageComputed) {
+                                          String profile, CoverageRule rule, boolean coverageComputed,
+                                          ReadinessDtos.ReachabilitySummary reachability) {
         // Stable sort: blocking findings first, otherwise in check order.
         findings.sort(Comparator.comparingInt(f -> f.severity().ordinal()));
         int blocking = (int) findings.stream().filter(f -> f.severity() == Severity.BLOCKING).count();
@@ -346,7 +357,8 @@ public final class StoreReadinessEvaluator {
                 profile,
                 coverageComputed,
                 rule.minBeaconsPerCell(),
-                rule.maxLowCoverageShare());
+                rule.maxLowCoverageShare(),
+                reachability);
     }
 
     private static ReadinessFinding finding(Severity severity, String code, String message, String elementId,

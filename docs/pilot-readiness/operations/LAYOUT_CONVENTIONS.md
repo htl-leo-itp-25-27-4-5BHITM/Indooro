@@ -85,6 +85,10 @@ Merkregel: Die Fächer zählen von unten nach oben, die Reihen zählen von links
 
 Die Skizze zeigt nur das Prinzip. Die echten Maße kommen aus der Vermessung des Marktes (siehe `STORE_DATA_ENTRY.md`, Schritt 1). Gangbreiten von 2 bis 3 m stammen aus `03_PILOT_READINESS.md`, Abschnitt 4.2, und sind eine Annahme, die vor Ort gemessen werden muss.
 
+### Mindestbreite eines Gangs (vorläufig)
+
+Gänge sollen mindestens **1,0 m** breit sein. Die Bereitschaftsprüfung warnt (`AISLE_TOO_NARROW`) bei engeren Gängen von mindestens 2 m Länge. Der Wert ist ein **vorläufiger Planungswert** des Programms, keine gesetzliche oder Barrierefreiheits-Vorgabe und an keinem echten Markt gemessen (Einkaufswagenbreite offen). Er wird bei der ersten Marktvermessung bestätigt oder geändert. Außerdem muss jedes Regal von mindestens einer Seite zu Fuß vom Eingang aus erreichbar sein (`SHELF_UNREACHABLE`); das Gitter soll auf das Gebäude zugeschnitten sein, damit kein leerer Bereich außerhalb der Wände übrig bleibt.
+
 ## 5. Beispiel: ein Regal als JSON
 
 Die Struktur stammt aus der synthetischen Fixture `scripts/pilot-data/fixtures/layout-mini.json`. Die Werte sind erfunden. Echte Marktdaten gehören nicht in dieses Dokument.

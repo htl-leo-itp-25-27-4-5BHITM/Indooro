@@ -1,5 +1,6 @@
 package at.htl.admin.readiness;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.JsonNode;
 
 import java.util.List;
@@ -27,8 +28,49 @@ public final class ReadinessDtos {
             String elementId,
             Integer productId,
             String layoutCode,
-            String beaconCode
+            String beaconCode,
+            @JsonInclude(JsonInclude.Include.NON_NULL) FindingLocation location
     ) {
+
+        /** Finding without a location (all checks except the reachability checks). */
+        public ReadinessFinding(Severity severity, String code, String message, String elementId,
+                                Integer productId, String layoutCode, String beaconCode) {
+            this(severity, code, message, elementId, productId, layoutCode, beaconCode, null);
+        }
+    }
+
+    /** Axis-aligned rectangle in metres (1 unit = 1 m, origin top left, y down), rounded to 0.1. */
+    public record Bounds(double minX, double minY, double maxX, double maxY) {
+    }
+
+    /**
+     * Where a reachability finding is: x, y in metres (rounded to 0.1), the bounds, the layout element ids
+     * involved (at most 10, ascending) and the component id such as "C3" (null when the finding is not a region).
+     */
+    public record FindingLocation(double x, double y, Bounds bounds, List<String> elementIds, String componentId) {
+    }
+
+    /** One walkable component that is cut off from the entrance and large enough to report. */
+    public record IsolatedRegion(String id, int cells, Bounds bounds, boolean containsShelves) {
+    }
+
+    /**
+     * Summary of the reachability analysis of a report. computed is false when the analysis did not run (grid
+     * missing, smaller than 1 m or more than 1 000 000 cells); the other values are then empty and not a result.
+     * aisleWidthComputed is false when only the corridor width check was skipped.
+     */
+    public record ReachabilitySummary(
+            boolean computed,
+            boolean aisleWidthComputed,
+            double cellSizeMeters,
+            int componentCount,
+            List<String> referenceComponentIds,
+            List<IsolatedRegion> isolatedRegions
+    ) {
+    }
+
+    /** Reachability findings of a saved or activated layout version (no product list, so no target shelves). */
+    public record ReachabilityResult(boolean computed, List<ReadinessFinding> findings) {
     }
 
     /**
@@ -72,8 +114,18 @@ public final class ReadinessDtos {
             String profile,
             boolean coverageComputed,
             int minBeaconsPerCell,
-            double maxLowCoverageShare
+            double maxLowCoverageShare,
+            @JsonInclude(JsonInclude.Include.NON_NULL) ReachabilitySummary reachability
     ) {
+
+        /** Report without a reachability summary (no active layout). */
+        public ReadinessReport(UUID storeId, UUID layoutId, Integer layoutVersionNo, double radius, Status status,
+                               int blockingCount, int warningCount, ReadinessCounts counts,
+                               List<ReadinessFinding> findings, String profile, boolean coverageComputed,
+                               int minBeaconsPerCell, double maxLowCoverageShare) {
+            this(storeId, layoutId, layoutVersionNo, radius, status, blockingCount, warningCount, counts, findings,
+                    profile, coverageComputed, minBeaconsPerCell, maxLowCoverageShare, null);
+        }
     }
 
     /** A store product as the readiness check needs it. */

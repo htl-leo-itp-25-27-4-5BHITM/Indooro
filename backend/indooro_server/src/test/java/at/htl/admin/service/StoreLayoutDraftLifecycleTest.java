@@ -225,6 +225,40 @@ class StoreLayoutDraftLifecycleTest {
         assertEquals("ACTIVE", adminService.activateLayoutVersion(storeId, draft.layoutId()).status());
     }
 
+    private LayoutDtos.LayoutSaveRequest enclosedShelfRequest(boolean activate) throws Exception {
+        JsonNode layout = mapper.readTree("{\"shopName\":\"Testmarkt\",\"gridSize\":{\"width\":20,\"height\":20},\"elements\":["
+                + "{\"id\":1,\"type\":\"entrance\",\"x\":9,\"y\":19,\"width\":2,\"height\":1},"
+                + "{\"id\":2,\"type\":\"shelf\",\"category\":\"110/1\",\"x\":5,\"y\":5,\"width\":1,\"height\":1},"
+                + "{\"id\":3,\"type\":\"wall\",\"x\":4,\"y\":5,\"width\":1,\"height\":1},"
+                + "{\"id\":4,\"type\":\"wall\",\"x\":6,\"y\":5,\"width\":1,\"height\":1},"
+                + "{\"id\":5,\"type\":\"wall\",\"x\":5,\"y\":4,\"width\":1,\"height\":1},"
+                + "{\"id\":6,\"type\":\"wall\",\"x\":5,\"y\":6,\"width\":1,\"height\":1}]}");
+        return new LayoutDtos.LayoutSaveRequest("Enclosed", "test", activate, layout);
+    }
+
+    @Test
+    void draftWithEnclosedShelfReturnsReachabilityFindingsAndIsStored() throws Exception {
+        LayoutDtos.StoreLayoutResponse draft = adminService.saveLayoutVersion(storeId, enclosedShelfRequest(false));
+
+        assertEquals("DRAFT", draft.status());
+        assertEquals(1, versions.size());
+        assertNotNull(draft.reachability());
+        assertTrue(draft.reachability().computed());
+        assertTrue(draft.reachability().findings().stream()
+                .anyMatch(f -> "SHELF_UNREACHABLE".equals(f.code()) && "2".equals(f.elementId())));
+        assertNull(adminService.getLayoutVersion(storeId, draft.layoutId()).reachability());
+    }
+
+    @Test
+    void activationWithEnclosedShelfSucceedsAndCarriesFindings() throws Exception {
+        LayoutDtos.StoreLayoutResponse draft = adminService.saveLayoutVersion(storeId, enclosedShelfRequest(false));
+        LayoutDtos.StoreLayoutResponse active = adminService.activateLayoutVersion(storeId, draft.layoutId());
+
+        assertEquals("ACTIVE", active.status());
+        assertTrue(active.reachability().findings().stream().anyMatch(f -> "SHELF_UNREACHABLE".equals(f.code())));
+        assertNull(adminService.getCurrentLayout(storeId).reachability());
+    }
+
     private long activeCount() {
         return versions.stream().filter(v -> v.status == LayoutVersionStatus.ACTIVE).count();
     }
