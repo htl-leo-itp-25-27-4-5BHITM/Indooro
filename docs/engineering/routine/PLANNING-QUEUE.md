@@ -60,16 +60,16 @@ planners work in parallel on different rows. Dependencies are a first guess; the
 
 | EP | change-id | lane | depends on (guess) | idea | state |
 |---|---|---|---|---|---|
-| EP-19 | add-layout-underlay-calibration | layout | soft EP-13 | Optional metadata that maps a floor-plan underlay image (pixels) to the fixed 1 m top-left grid (reference points, rotation). No scale field in layout JSON (EP-02, AD-4). Drop if EP-13 covers it. | planning plan-s2257 |
+| EP-19 | add-layout-underlay-calibration | layout | soft EP-13 | Optional metadata that maps a floor-plan underlay image (pixels) to the fixed 1 m top-left grid (reference points, rotation). No scale field in layout JSON (EP-02, AD-4). Drop if EP-13 covers it. | specified |
 | EP-20 | add-layout-save-concurrency-and-history | layout | | Optimistic concurrency on layout save (version or ETag, 409 on conflict), version history with restore, conflict message in the editor. | planning plan-s2257 |
 | EP-21 | add-catalog-stable-product-key | catalog | EP-15 | Stable product key across imports (EAN/GTIN or retailer key), so re-imports update instead of duplicate and shelf assignments survive. | planning plan-s2257 |
 | EP-22 | add-belegplan-pdf-catalog-import | catalog | EP-15 | Import of shelf plans (Belegplan) from PDF or table export into an import session with review step. Only with test fixtures the team may use; no invented real documents. | planning plan-s2257 |
 | EP-23 | add-editor-bulk-editing-and-templates | editor | | Multi-select, move, copy, align in the layout editor; shelf templates (gondola, wall shelf, cooler). | planning plan-s2257 |
 | EP-24 | add-editor-route-preview | editor | EP-12 | Route preview in the editor between two points with the same routing rules as the app; shows unreachable targets. | specified |
-| EP-25 | unify-ble-channel-model | simlab | EP-08 | One BLE channel model (path loss, shadowing, fading) used by simulator, benchmark and lab instead of several copies. | idea |
-| EP-26 | add-simulation-sensitivity-studies | simlab | EP-09 | Parameter sweeps (beacon density, TX power, advertising interval, noise) with reports labelled `simulated`. | idea |
-| EP-27 | add-motion-simulation-for-pdr | simlab | EP-08 | Simulated step and heading sensor streams with documented noise models for dead-reckoning tests. | idea |
-| EP-28 | extend-ci-test-coverage | ci | | CI jobs for components that have tests but no CI job; coverage reports; no weakened gates. | idea |
+| EP-25 | unify-ble-channel-model | simlab | EP-08 | One BLE channel model (path loss, shadowing, fading) used by simulator, benchmark and lab instead of several copies. | planning plan-s2257 |
+| EP-26 | add-simulation-sensitivity-studies | simlab | EP-09 | Parameter sweeps (beacon density, TX power, advertising interval, noise) with reports labelled `simulated`. | planning plan-s2257 |
+| EP-27 | add-motion-simulation-for-pdr | simlab | EP-08 | Simulated step and heading sensor streams with documented noise models for dead-reckoning tests. | planning plan-s2257 |
+| EP-28 | extend-ci-test-coverage | ci | | CI jobs for components that have tests but no CI job; coverage reports; no weakened gates. | planning plan-s2257 |
 | EP-29 | add-positioning-lab-headless-cli | beaconlab | soft EP-11 | Command-line entry for the Positioning Lab: replay a recording, write metrics as JSON, usable in CI. | idea |
 | EP-30 | fix-engineering-doc-drift | docs | | Documentation that contradicts the code (audit findings): fix, add a link and path check. | idea |
 | EP-31 | add-particle-filter-position-estimator | swift | EP-05, EP-09 | Particle filter strategy behind the strategy interface, constrained to walkable cells; benchmark comparison with gridBayes. | idea |
@@ -100,7 +100,7 @@ planners work in parallel on different rows. Dependencies are a first guess; the
 | EP-56 | add-admin-ui-e2e-suite | admin-ui | | Playwright end-to-end flows for store setup, layout edit, import, release, against a local backend. | idea |
 | EP-57 | add-store-setup-dashboard | admin-ui | EP-16 | One page per store: readiness stages, open tasks, last changes. | idea |
 | EP-58 | add-synthetic-store-generator | simlab | EP-08 | Generator for plausible supermarket layouts (sizes, aisle patterns) with seeds, for benchmark variety. Labelled synthetic. | idea |
-| EP-59 | add-crowd-and-body-shadowing-simulation | simlab | EP-25 | Moving people and body shadowing in the channel model; parameters from cited literature, labelled `simulated`. | idea |
+| EP-59 | add-crowd-and-body-shadowing-simulation | simlab | EP-25 | Moving people and body shadowing in the channel model; parameters from cited literature, labelled `simulated`. | planning plan-s2257 |
 | EP-60 | add-beacon-placement-optimizer | simlab | EP-17 | Search for beacon positions that improve the simulated error under a beacon budget; output as plan proposal. | idea |
 | EP-61 | add-benchmark-regression-gate | ci | EP-09 | CI job that runs a small fixed benchmark and fails on regression beyond a tolerance; baseline update is an explicit commit. | idea |
 | EP-62 | add-benchmark-report-generator | simlab | EP-09 | HTML report of benchmark runs (CDF, per-zone error, strategy comparison) with provenance labels on every figure. | idea |
