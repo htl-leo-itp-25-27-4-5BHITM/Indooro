@@ -13,6 +13,11 @@ A product document SHALL support the optional fields `availability` (`UNAVAILABL
 - **WHEN** it is marked `UNAVAILABLE` with reason `OUT_OF_STOCK`
 - **THEN** id, name, price and `layoutCode` of the document are unchanged and the four availability fields are set
 
+#### Scenario: Available product has no new response keys
+- **GIVEN** a product without availability fields
+- **WHEN** it is returned by a public read, search or the admin list
+- **THEN** the JSON contains none of `availability`, `availabilityReason`, `relocatedLayoutCode`, `availabilityUpdatedAt`, not even as `null`
+
 #### Scenario: Unknown stored status is treated as available
 - **GIVEN** a document whose `availability` holds a value that is not `UNAVAILABLE` or `RELOCATED`
 - **WHEN** a public read returns it

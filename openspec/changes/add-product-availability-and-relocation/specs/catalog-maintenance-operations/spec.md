@@ -81,6 +81,11 @@ Every write that replaces a whole product document (single upsert, bulk import, 
 - **WHEN** an upsert body for product 12 contains `"availability":"UNAVAILABLE"` and product 12 is available
 - **THEN** the stored document stays available
 
+#### Scenario: Rollback after an availability change
+- **GIVEN** an applied import session changed the price of product 12 and product 12 was then marked `UNAVAILABLE`
+- **WHEN** the session is rolled back
+- **THEN** the price is restored, product 12 is still `UNAVAILABLE`, and the row is not skipped for having been edited
+
 #### Scenario: Shelf change by import keeps the relocation
 - **GIVEN** product 12 is `RELOCATED` to `520/2/3/1`
 - **WHEN** an import moves its home `layoutCode` to `310/2/1/1`
