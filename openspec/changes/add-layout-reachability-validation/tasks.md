@@ -61,7 +61,7 @@
 
 ## 8. Verification and hand-over
 
-- [ ] 8.1 Run `cd backend/indooro_server && ./mvnw -B verify` (set `STORE_ISOLATION_OPENSEARCH_PORT=9200` with an OpenSearch container as in CI).
+- [x] 8.1 Run `cd backend/indooro_server && ./mvnw -B verify` (set `STORE_ISOLATION_OPENSEARCH_PORT=9200` with an OpenSearch container as in CI).
 - [x] 8.2 Run `cd admin-ui && npm test && npm run lint && npm run typecheck && npm run test:browser`.
 - [x] 8.3 Run `npm run contract:check` and `npx -y @fission-ai/openspec@1.3.1 validate add-layout-reachability-validation --strict`, then `validate --all --strict`.
 - [x] 8.4 Tick all completed checkboxes; leave the (Lokal) items unchecked with a note if not done.
