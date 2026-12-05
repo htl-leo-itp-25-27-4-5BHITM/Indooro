@@ -82,12 +82,12 @@ planners work in parallel on different rows. Dependencies are a first guess; the
 | EP-38 | optimize-shopping-route-order | backend-shopper | EP-02, EP-12 | Order of the shopping list as a tour (entrance → products → checkout) on the walkable graph: heuristic plus 2-opt, deterministic, time limit. | specified |
 | EP-39 | add-reroute-on-deviation | swift | EP-07 | Recalculate the route when the shopper leaves it or an aisle is marked blocked; hysteresis against flapping. | specified |
 | EP-40 | add-guidance-instructions-model | swift | EP-07 | Turn instructions as a pure model (German strings, distance, aisle name) for display and VoiceOver; UI part tagged local. | specified |
-| EP-41 | add-offline-store-package | backend-shopper | EP-02 | Versioned store package (layout, beacons, catalogue excerpt) with ETag and delta check, so the app works without network in the store. | planning plan-s2257 |
+| EP-41 | add-offline-store-package | backend-shopper | none (soft EP-14, EP-15, EP-21) | Versioned store package (layout, beacons, catalogue excerpt) with ETag and delta check, so the app works without network in the store. | specified |
 | EP-42 | improve-product-search-relevance | backend-shopper | | Synonyms, typo tolerance, German compound words, category boost in the OpenSearch query; relevance tests with a fixed judgement list. | planning plan-s2257 |
 | EP-43 | add-shopping-list-sync-api | backend-shopper | | Server-side shopping lists with sync and conflict rule. Check what exists first; drop if present. | planning plan-s2257 |
 | EP-44 | add-product-availability-and-relocation | catalog | EP-21 | Mark products as not available or moved; app routes to the new place or skips. | planning plan-s2257 |
 | EP-45 | add-offers-and-promotion-placements | catalog | EP-21 | Offers with validity period and place in the store; optional stop in the route. | planning plan-s2257 |
-| EP-46 | add-anonymous-path-analytics | backend-platform | soft EP-47 | Aggregated, anonymous heat map of walked cells per store (k-anonymity threshold, no device id). Admin view as separate idea if large. | idea |
+| EP-46 | add-anonymous-path-analytics | backend-platform | soft EP-47 | Aggregated, anonymous heat map of walked cells per store (k-anonymity threshold, no device id). Admin view as separate idea if large. | planning plan-s2257 |
 | EP-47 | add-privacy-and-retention-controls | backend-platform | | Retention periods and deletion for telemetry and recordings, documented data inventory. Legal wording is a team task. | idea |
 | EP-48 | add-admin-audit-log | backend-platform | | Who changed layout, catalogue, beacons, release state: append-only audit log with admin view. | idea |
 | EP-49 | add-store-staff-roles | backend-platform | | Roles per store (owner, editor, viewer). Check the existing auth model first; narrow to the gap. | idea |
