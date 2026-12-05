@@ -12,6 +12,26 @@ export interface ReadinessFinding {
   productId: number | null;
   layoutCode: string | null;
   beaconCode: string | null;
+  /** Reachability findings only: where the problem is (metres). Null for all other findings. */
+  location?: FindingLocation | null;
+}
+
+export interface FindingLocation {
+  x: number;
+  y: number;
+  bounds: { minX: number; minY: number; maxX: number; maxY: number };
+  elementIds: string[];
+  componentId: string | null;
+}
+
+export interface ReachabilitySummary {
+  /** False when the reachability analysis did not run; it is then not "no problems". */
+  computed: boolean;
+  aisleWidthComputed: boolean;
+  cellSizeMeters: number;
+  componentCount: number;
+  referenceComponentIds: string[];
+  isolatedRegions: Array<{ id: string; cells: number; bounds: FindingLocation["bounds"]; containsShelves: boolean }>;
 }
 
 export interface ReadinessCounts {
@@ -43,6 +63,8 @@ export interface ReadinessReport {
   /** Rule values of the profile; null when the server did not send them. */
   minBeaconsPerCell: number | null;
   maxLowCoverageShare: number | null;
+  /** Null when the server predates the reachability check or no layout is active. */
+  reachability?: ReachabilitySummary | null;
 }
 
 export const MIN_READINESS_RADIUS = 0.5;
@@ -70,6 +92,31 @@ function isFinding(value: unknown): value is ReadinessFinding {
     && typeof value.message === "string";
 }
 
+function parseLocation(value: unknown): FindingLocation | null {
+  if (!isRecord(value) || typeof value.x !== "number" || typeof value.y !== "number" || !isRecord(value.bounds)) return null;
+  const b = value.bounds;
+  if (typeof b.minX !== "number" || typeof b.minY !== "number" || typeof b.maxX !== "number" || typeof b.maxY !== "number") return null;
+  return {
+    x: value.x,
+    y: value.y,
+    bounds: { minX: b.minX, minY: b.minY, maxX: b.maxX, maxY: b.maxY },
+    elementIds: Array.isArray(value.elementIds) ? value.elementIds.filter((id): id is string => typeof id === "string") : [],
+    componentId: typeof value.componentId === "string" ? value.componentId : null
+  };
+}
+
+function parseReachability(value: unknown): ReachabilitySummary | null {
+  if (!isRecord(value) || typeof value.computed !== "boolean") return null;
+  return {
+    computed: value.computed,
+    aisleWidthComputed: value.aisleWidthComputed === true,
+    cellSizeMeters: typeof value.cellSizeMeters === "number" ? value.cellSizeMeters : 1,
+    componentCount: typeof value.componentCount === "number" ? value.componentCount : 0,
+    referenceComponentIds: Array.isArray(value.referenceComponentIds) ? value.referenceComponentIds.filter((id): id is string => typeof id === "string") : [],
+    isolatedRegions: Array.isArray(value.isolatedRegions) ? value.isolatedRegions as ReachabilitySummary["isolatedRegions"] : []
+  };
+}
+
 /** Shape check for the server response. Optional id fields are normalized to null when absent. */
 export function parseReadinessReport(value: unknown): ReadinessReport {
   if (!isRecord(value) || typeof value.status !== "string" || !statuses.includes(value.status)
@@ -87,7 +134,8 @@ export function parseReadinessReport(value: unknown): ReadinessReport {
       elementId: typeof finding.elementId === "string" ? finding.elementId : null,
       productId: typeof finding.productId === "number" ? finding.productId : null,
       layoutCode: typeof finding.layoutCode === "string" ? finding.layoutCode : null,
-      beaconCode: typeof finding.beaconCode === "string" ? finding.beaconCode : null
+      beaconCode: typeof finding.beaconCode === "string" ? finding.beaconCode : null,
+      location: parseLocation(finding.location)
     };
   });
   return {
@@ -108,7 +156,8 @@ export function parseReadinessReport(value: unknown): ReadinessReport {
     // A server that does not send the flag gets "computed" only when it reported walkable cells.
     coverageComputed: typeof value.coverageComputed === "boolean" ? value.coverageComputed : (value.counts as unknown as ReadinessCounts).walkableCells > 0,
     minBeaconsPerCell: typeof value.minBeaconsPerCell === "number" ? value.minBeaconsPerCell : null,
-    maxLowCoverageShare: typeof value.maxLowCoverageShare === "number" ? value.maxLowCoverageShare : null
+    maxLowCoverageShare: typeof value.maxLowCoverageShare === "number" ? value.maxLowCoverageShare : null,
+    reachability: parseReachability(value.reachability)
   };
 }
 

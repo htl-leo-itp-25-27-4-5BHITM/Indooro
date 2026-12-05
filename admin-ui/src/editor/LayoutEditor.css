@@ -84,3 +84,13 @@
 .editor-viewport .editor-route-links{display:flex;flex-wrap:wrap;gap:var(--ind-space-0-5rem)}
 .editor-viewport .editor-route-links .button{min-height:36px;padding:var(--ind-space-0-4rem) var(--ind-space-0-8rem)}
 .le-canvas-toolbar button:last-child{font-size:var(--ind-font-size-12px);font-weight:650;padding:0 var(--ind-space-9px)}
+
+.le-reachability-panel{border-top:1px solid var(--le-border);margin-top:var(--ind-space-22px);padding-top:var(--ind-space-16px);display:grid;gap:var(--ind-space-9px)}
+.le-reachability-panel h2{margin:0}
+.le-reachability-summary{font-size:var(--ind-font-size-12px)}
+.le-reachability-summary p{margin:0}
+.le-reachability-summary ul{list-style:none;margin:0;padding:0;display:grid;gap:var(--ind-space-4px)}
+.le-reachability-summary li button{width:100%;text-align:left;font:inherit;background:none;border:1px solid var(--le-border);border-radius:var(--ind-radius-7px);padding:var(--ind-space-6px);cursor:pointer}
+.le-reachability-summary li button:disabled{cursor:default}
+.le-reachability-summary li.le-reach-blocking button{border-left:4px solid #7a1d22}
+.le-reachability-summary li.le-reach-warning button{border-left:4px dashed #8a5d00}
