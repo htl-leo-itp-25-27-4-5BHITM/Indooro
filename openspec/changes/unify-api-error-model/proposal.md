@@ -27,7 +27,7 @@ The planning idea asked for problem details. RFC 9457 (`application/problem+json
 
 ### Modified Capabilities
 
-- `shared-api`: adds requirements for the problem-details envelope, error codes, violations, media type, contract tests and client mapping. The existing requirement "Mapped errors share one envelope" is not edited here because `establish-shared-api-contract` carries a MODIFIED delta for it that is not archived yet; the new requirements are ADDED next to it and do not contradict it.
+- `shared-api`: adds requirements for the problem-details envelope, error codes, violations, media type, contract tests and client mapping. The existing requirement "Mapped errors share one envelope" is MODIFIED (it still allows legacy routes to return only `{"error"}`). `establish-shared-api-contract` (not archived; its tasks are done) ADDS "All API errors use the shared error envelope", which lets Bean Validation "keep the Quarkus violation report"; this change supersedes that clause, but a delta cannot modify a requirement that is not in `openspec/specs/` yet, so archive `establish-shared-api-contract` first and then add the MODIFIED delta for that requirement (tasks 0.2 and 5.6). The new requirements are ADDED.
 
 ## Impact
 

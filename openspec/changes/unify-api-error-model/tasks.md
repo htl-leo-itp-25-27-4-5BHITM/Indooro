@@ -1,7 +1,7 @@
 ## 0. Preconditions
 
 - [ ] 0.1 Contract lane is free: no other change in `docs/engineering/backlog.yaml` with `lane: contract` has `status: in-progress`; otherwise wait.
-- [ ] 0.2 Check that `establish-shared-api-contract` is merged or its tasks 3.x are on the base branch: `grep -n "ViolationReport\|ApiErrorResponse" openspec/specs/shared-api/openapi.yaml` shows both; adapt names here if it changed them.
+- [ ] 0.2 Check that `establish-shared-api-contract` is merged or its tasks 3.x are on the base branch: `grep -n "ViolationReport\|ApiErrorResponse" openspec/specs/shared-api/openapi.yaml` shows both; adapt names here if it changed them. If `establish-shared-api-contract` is archived, `openspec/specs/shared-api/spec.md` now holds "All API errors use the shared error envelope" with the clause "Bean Validation failures MAY keep the Quarkus violation report"; add a MODIFIED delta for it in this change (copy the full text, replace the clause by "Bean Validation failures SHALL use `ApiErrorResponse` with `code` `VALIDATION_FAILED` and `violations`"), see 5.6. If it is not archived, this change is archived after it.
 - [ ] 0.3 Record the start state in the PR description: `cd backend/indooro_server && ./mvnw -B test -Dtest='ErrorPolicyResourceTest,ApiThrowableUniqueViolationTest,MobileRateLimitFilterTest,MobileRateLimitResourceTest,AdminProductResourceTest,AdminProductBulkTest'`, `npm ci --no-audit --no-fund && npm run contract:check` at the repo root, `cd admin-ui && npm ci --no-audit --no-fund && npm test`. All pass.
 - [ ] 0.4 Branch `eng/unify-api-error-model` from `eng/integration`.
 
@@ -43,3 +43,4 @@
 - [ ] 5.3 `npx -y @fission-ai/openspec@1.3.1 validate unify-api-error-model --strict`.
 - [ ] 5.4 Manual proof in the PR description (local backend, `(Lokal: Docker)` only if the stack is started): `curl -s -H 'Accept: application/problem+json' -i localhost:8080/api/mobile/recipes/00000000-0000-0000-0000-000000000000` shows `application/problem+json`, `code` `NOT_FOUND` and the old `error`.
 - [ ] 5.5 Update `docs/engineering/backlog.yaml` status for EP-50 and `openspec/specs/shared-api` only through the normal archive step; do not edit `openspec/specs/` in this PR except `openapi.yaml`.
+- [ ] 5.6 Archive order: `establish-shared-api-contract` before this change; `openspec validate --all --strict` must pass with both deltas (a MODIFIED header must match the archived requirement text).

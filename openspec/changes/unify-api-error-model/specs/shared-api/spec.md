@@ -1,3 +1,18 @@
+## MODIFIED Requirements
+
+### Requirement: Mapped errors share one envelope
+Errors produced by `WebApplicationException` or unexpected exceptions SHALL use the schema `ApiErrorResponse` (`status` integer, `error` string, `method` string, `path` string, `timestamp` instant). Clients SHALL read the human-readable message from `error` and SHALL decide behavior by HTTP status. Bean Validation failures SHALL return status 400 with `code` `VALIDATION_FAILED` and `violations`. Resource methods that build an error response themselves SHALL use the same envelope, so no error of the JAX-RS layer consists of only `{"error": "..."}`. The full member list and the error codes are defined in the requirements below.
+
+#### Scenario: A client requests an unknown recipe
+- **GIVEN** no published recipe with the requested id
+- **WHEN** the client calls `GET /api/mobile/recipes/{recipeId}`
+- **THEN** the response status is 404 and the body contains `"error":"Rezept nicht gefunden."`
+
+#### Scenario: A client sends an invalid dismissal
+- **GIVEN** a dismissal body without `checkedProductId`
+- **WHEN** the client calls `POST /api/mobile/upsell/dismiss`
+- **THEN** the response status is 400
+
 ## ADDED Requirements
 
 ### Requirement: Error bodies are problem details with the existing envelope members
