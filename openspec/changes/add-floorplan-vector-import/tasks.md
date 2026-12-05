@@ -45,7 +45,7 @@
 ## 6. Browser tests and documentation
 
 - [x] 6.1 Playwright `admin-ui/tests/browser/editor-floorplan-import.spec.ts`: open generated plan, confirm scale, reject a layer, apply, undo, save draft (route-mocked API as in `editor-plan-import.spec.ts`), publish disabled before save, hostile file shows error and issues no requests, axe check of the panel.
-- [ ] 6.2 `npm run lint`, `npm run build`, `npm run package:candidate`, `npm run check:bundle` (initial chunk budget unchanged).
+- [x] 6.2 `npm run lint`, `npm run build`, `npm run package:candidate`, `npm run check:bundle` (initial chunk budget unchanged).
 - [ ] 6.3 Update `docs/pilot-readiness/operations/MARKT_EINRICHTEN.md` and `STORE_DATA_ENTRY.md` (German): which files are accepted, how to export an SVG with layers from common tools, what must still be done by hand (category, meter, label, beacons, products, entrance if not recognised).
 - [ ] 6.4 Add the limits table (file size, nesting, time) to `admin-ui/README.md`.
 
