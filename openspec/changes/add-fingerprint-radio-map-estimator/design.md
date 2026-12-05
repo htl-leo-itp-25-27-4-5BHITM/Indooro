@@ -174,7 +174,7 @@ Add-only: new files, one registry case, one optional context field, one CLI opti
 
 ## Open Questions
 
-1. (Mensch: Team) AD-2 lists per-store fingerprint surveys under "Rejected for now". This change keeps the estimator a flagged candidate and never requires a survey. Does the team accept a map from the commissioning walk (EP-18, sparse marker holds) as an input at all, or is the strategy only a research reference on `simulated` and `external` data?
+1. (Mensch: Team, TD-12, blocks implementation) AD-2 and its amendment allow only `gridBayes` as a candidate and list per-store fingerprint surveys under "Rejected for now". This change keeps the estimator a flagged candidate and never requires a survey. Does the team accept a map from the commissioning walk (EP-18, sparse marker holds) as an input at all, or is the strategy only a research reference on `simulated` and `external` data?
 2. Which extension point did EP-05 merge for per-strategy inputs? (`radioMapURL` on the context is the placeholder in D9.)
 3. Do `add-simulation-lab-core` scenarios write `truth` holds (marker or constant position) for standing points, so that the builder can use them? If it writes only continuous truth, a hold-by-time-window option is needed (a small builder extension, not an estimator change).
 4. Is 1 s binning in the builder right for the CoreLocation 1 Hz ranging? It matches the `gridBayes` epoch; a recording with a different cadence needs a documented rule.
