@@ -89,7 +89,7 @@ planners work in parallel on different rows. Dependencies are a first guess; the
 | EP-45 | add-offers-and-promotion-placements | catalog | EP-21 | Offers with validity period and place in the store; optional stop in the route. | specified |
 | EP-46 | add-anonymous-path-analytics | backend-platform | soft EP-47 | Aggregated, anonymous heat map of walked cells per store (k-anonymity threshold, no device id). Admin view as separate idea if large. | specified |
 | EP-47 | add-privacy-and-retention-controls | backend-platform | | Retention periods and deletion for telemetry and recordings, documented data inventory. Legal wording is a team task. | planning plan-s2257 |
-| EP-48 | add-admin-audit-log | backend-platform | | Who changed layout, catalogue, beacons, release state: append-only audit log with admin view. | planning plan-s2257 |
+| EP-48 | add-admin-audit-log | backend-platform | | Who changed layout, catalogue, beacons, release state: append-only audit log with admin view. | specified |
 | EP-49 | add-store-staff-roles | backend-platform | | Roles per store (owner, editor, viewer). Check the existing auth model first; narrow to the gap. | planning plan-s2257 |
 | EP-50 | unify-api-error-model | contract | | One error format (problem details) for all endpoints, contract tests, admin-ui error mapping in German. | planning plan-s2257 |
 | EP-51 | add-backend-observability | backend-platform | | Metrics, structured logs with request id, health checks for dependencies. Local and test only, no deployment change. | specified |
