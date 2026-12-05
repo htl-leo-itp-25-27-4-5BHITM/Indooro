@@ -6,9 +6,9 @@
 
 ## 1. Key normaliser (tests first)
 
-- [ ] 1.1 Create `backend/indooro_server/src/test/resources/product-key-vectors.json` (list of `{input, ok, canonical|reason}`: `4006381333931` ok to `04006381333931`; `04006381333931` same; `4006381333932` `KEY_CHECKDIGIT`; EAN-8 `96385074`; UPC-A `036000291452`; `001234` retailer key kept; `ab-12/3` to `AB-12/3`; 41 characters `KEY_TOO_LONG`; `a b` `KEY_INVALID`; blank means no key) and `backend/indooro_server/src/test/java/at/htl/service/ProductKeysTest.java` driven by it.
-- [ ] 1.2 Create `backend/indooro_server/src/main/java/at/htl/service/ProductKeys.java` (pure, no CDI): `normalize(String) -> Result(canonical, reasonCode, germanText)`.
-- [ ] 1.3 Verify: `cd backend/indooro_server && ./mvnw -q test -Dtest=ProductKeysTest`.
+- [x] 1.1 Create `backend/indooro_server/src/test/resources/product-key-vectors.json` (list of `{input, ok, canonical|reason}`: `4006381333931` ok to `04006381333931`; `04006381333931` same; `4006381333932` `KEY_CHECKDIGIT`; EAN-8 `96385074`; UPC-A `036000291452`; `001234` retailer key kept; `ab-12/3` to `AB-12/3`; 41 characters `KEY_TOO_LONG`; `a b` `KEY_INVALID`; blank means no key) and `backend/indooro_server/src/test/java/at/htl/service/ProductKeysTest.java` driven by it.
+- [x] 1.2 Create `backend/indooro_server/src/main/java/at/htl/service/ProductKeys.java` (pure, no CDI): `normalize(String) -> Result(canonical, reasonCode, germanText)`.
+- [x] 1.3 Verify: `cd backend/indooro_server && ./mvnw -q test -Dtest=ProductKeysTest`.
 
 ## 2. Model, mapping, lookup
 
