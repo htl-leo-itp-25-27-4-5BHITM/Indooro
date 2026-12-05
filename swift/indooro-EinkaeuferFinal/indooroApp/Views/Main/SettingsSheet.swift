@@ -210,12 +210,33 @@ struct SettingsSheet: View {
                 }
             }
             #endif
+            // The dimmed map has a UIKit hosting subtree; scope native focus to this sheet.
+            .background(SettingsModalAccessibilityScope())
             .navigationTitle("Einstellungen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Fertig") { dismiss() }
+                        .tint(Color.a11yBrandGreenText)
                 }
+            }
+        }
+    }
+}
+
+/// Applies modal focus isolation at the UIKit boundary used by sheet presentation.
+private struct SettingsModalAccessibilityScope: UIViewRepresentable {
+    func makeUIView(context: Context) -> UIView { UIView(frame: .zero) }
+
+    func updateUIView(_ view: UIView, context: Context) {
+        DispatchQueue.main.async { [weak view] in
+            var responder: UIResponder? = view
+            while let current = responder {
+                if let controller = current as? UIViewController {
+                    controller.view.accessibilityViewIsModal = true
+                    break
+                }
+                responder = current.next
             }
         }
     }
