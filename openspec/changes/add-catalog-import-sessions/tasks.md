@@ -21,7 +21,7 @@
 ## 3. Persistence and resource
 
 - [x] 3.1 Flyway `V<next>__catalog_import_sessions.sql` with the three tables, indexes, unique `(store_id, idempotency_key)` and the partial unique index for APPLYING; Panache entities and repositories (`ImportSessionEntity`, `ImportRowEntity`, `ImportSnapshotEntity`) implementing `ImportSessionStore`.
-- [ ] 3.2 `resource/admin/CatalogImportSessionResource.java` with the endpoints of design decision 9, roles `admin`, `region-manager`, `store-manager` plus `adminAccessService.requireStoreAccess`, `@Operation` ids, request size limit 8 MiB, error messages `CODE: text`; resource tests `CatalogImportSessionResourceTest` for 201/200 replay/409/422/403/401/400 and the 202 apply path.
+- [x] 3.2 `resource/admin/CatalogImportSessionResource.java` with the endpoints of design decision 9, roles `admin`, `region-manager`, `store-manager` plus `adminAccessService.requireStoreAccess`, `@Operation` ids, request size limit 8 MiB, error messages `CODE: text`; resource tests `CatalogImportSessionResourceTest` for 201/200 replay/409/422/403/401/400 and the 202 apply path.
 - [ ] 3.3 Audit entries (`PRODUCT_CATALOG`) for create, apply, rollback, discard via `auditLogService.logByAdmin`; test that an audit failure does not change the response (pattern of `auditBulkImport`).
 - [ ] 3.4 Retention: `DataRetentionService.purgeCatalogImports(Instant now, int days)` and the call in `DataRetentionJob`; config key with default 30; test.
 - [ ] 3.5 Update `openspec/specs/shared-api/openapi.yaml` with the new schemas and endpoints; run `npm run contract:types`, `npm run contract:check` at the repo root.
