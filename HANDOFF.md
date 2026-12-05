@@ -70,6 +70,6 @@ Goal: guard the redesign with automated quality gates: visual regression (A), ac
 
 ## Remaining limits
 - Map overlay text stays capped at `.xxxLarge` on purpose; the audit reports this as partial Dynamic Type support.
-- The app forces `.preferredColorScheme(.light)`, so iOS dark captures render like light. Dark appearance audits and the rename alert audit are tracked in `openspec/changes/extend-ios-ui-verification/` (PR #273).
+- #273 merged 2026-12-05 (dark appearance and rename alert audits; PR UI tests green after reverting the planning top-inset layout and the app-wide tint, found by CI bisect PRs #278–#280). The iOS audit is still red (product-search and settings `Fertig` contrast, two evidence tests); follow-up `codex/ios-audit-rest` finishes `extend-ios-ui-verification` 1.3/1.4, then archive the change.
 - Simulator: Xcode 26.3 cannot drive iOS 18.6 simulators for UI tests; use an iOS 26.3.1 device (`Indooro-Parity`).
 - Not verified on a simulator: AR, camera scanner, the "Bluetooth ist aus" banner variant (code review only).
