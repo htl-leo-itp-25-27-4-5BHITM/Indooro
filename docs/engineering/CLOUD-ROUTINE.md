@@ -94,19 +94,25 @@ Repeat until the session cannot continue:
    write the reason in the PR and the log, leave the PR draft, take the next change.
 8. Go to 1.
 
-Parallelism (owner's decision of 2026-12-05: about 25 `sonnet` agents are needed to exhaust one usage window;
-3 are far too few):
+Parallelism (owner's correction of 2026-12-05, late evening: not 25 agents; **about 7 agents in parallel**, kept
+busy without gaps for the whole 5-hour window, cleanly orchestrated):
 
-- **Writers**: one per free lane, all free lanes at the same time (up to 8), each with one change, each in its own
-  git worktree (`git worktree add ../wt-<change-id> eng/<change-id>`). Never two writers in one lane. Swift lane
-  order is fixed (roadmap).
-- **Support agents**, as many as have real work, in parallel to the writers; target 15 to 25 agents running in
-  total. Each gets its own worktree and its own branch `eng/support-<topic>` (PR against `eng/integration`) or
-  works read-only. Work for them, in this order: independent review of every open `eng/*` PR (two reviewers with
-  different focus for large diffs: spec conformance, test quality); scenario-to-test audit of merged changes
-  and missing tests; tests and fixtures for the next changes of a lane, written ahead from the delta specs (no
-  product code, handed to the writer); simulation and benchmark runs on more seeds and world variations
-  (labelled `simulated`); cross-change consistency checks; section 5 items.
+- At most about **7 `sonnet` agents at the same time** in one run, all kinds together. Typical split: 4 writers,
+  2 planners (section 3b), 1 reviewer. The orchestrator shifts the split to where work is.
+- **Writers**: one per free lane, each with one change, each in its own git worktree
+  (`git worktree add ../wt-<change-id> eng/<change-id>`). Never two writers in one lane. Swift lane order is
+  fixed (roadmap).
+- **Support agents** fill the remaining slots, each in its own worktree and branch `eng/support-<topic>` (PR
+  against `eng/integration`) or read-only. Work, in this order: independent review of every open `eng/*` PR;
+  planning (section 3b); scenario-to-test audit of merged changes and missing tests; tests and fixtures written
+  ahead for the next change of a lane (no product code); simulation and benchmark runs (labelled `simulated`);
+  cross-change consistency; section 5 items.
+- Continuity matters more than width: a slot is refilled the moment an agent finishes. Every agent gets a task
+  that is complete in itself, with a clear end and a short report. Before starting an agent, the orchestrator
+  checks that no other agent or session holds the same lane, queue row or PR.
+- Several runs overlap (a new run starts every 2 h 35 min). A new run first reads `routine/LOG.md` and the open
+  PRs. If another session pushed during the last 30 minutes, the new run takes only free lanes and free queue
+  rows and keeps the total of both sessions near 7 agents.
 - Start agents in the background and keep starting new ones as others finish. Never wait for one agent while
   others could run. The main agent only coordinates, reviews results and integrates.
 - Limits of the machine count: watch `free -m` and `nproc`. Builds that need much memory (`mvn verify`, Docker,
@@ -118,13 +124,13 @@ Parallelism (owner's decision of 2026-12-05: about 25 `sonnet` agents are needed
 
 The backlog must never run dry. In every run in mode full, in parallel to the implementation lanes:
 
-- Keep **4 to 6 `sonnet` planner agents** working on `routine/PLANNING-QUEUE.md` (rules for one change are in
+- Keep **2 to 3 `sonnet` planner agents** (inside the limit of about 7 agents) working on `routine/PLANNING-QUEUE.md` (rules for one change are in
   that file). One planner per row. Claim a row by setting `state: planning <session>` and pushing at once.
   Reviews of planned changes are done by another `sonnet` agent that did not write the change.
 - Planners are read-only on product code and write only `openspec/changes/<new id>/`, `backlog.yaml`,
   `CHANGE-BACKLOG.md` and the queue. They count as support agents, not as lane writers.
 - Target: at least 12 changes with status `ready` or `ready-after-deps` that are not in progress. Below that,
-  planning has priority over section 5 work. Above 30, reduce to 2 planners.
+  planning has priority over section 5 work. Above 30, reduce to 1 planner.
 - Fewer than 10 ideas left in the queue: a planner adds new ideas (section "When the queue runs low").
 - Only `sonnet`, `haiku` and the one Opus orchestrator. No other AI provider, no Codex. No Android app work.
 - New changes follow the same hard limits (section 0). A change that needs a human decision gets
