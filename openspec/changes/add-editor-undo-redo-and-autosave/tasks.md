@@ -27,7 +27,7 @@
 ## 4. Browser tests
 
 - [ ] 4.1 Create `admin-ui/tests/browser/editor-autosave.spec.ts` in the style of `editor-keyboard-matrix.spec.ts` (mocked `/api/stores/store-1/layout/**`, fixture `admin-ui/src/editor/fixtures/store-layout.json`, `fulfillCreatedVersion` from `./support/created`). Cases: record written after a move and a 2 s wait (use `page.clock` or `expect.poll`); reload shows the notice, "Wiederherstellen" restores, header shows unsaved state, no POST to `/versions`, "Rückgängig" returns to the saved position; "Verwerfen" removes the record; save removes the record; undo to saved state removes it; edit while notice pending keeps the stored record; expired and corrupt record seeded with `page.addInitScript` show no notice; blocked storage (`addInitScript` redefines `localStorage` getter to throw) keeps editing and saving working and shows "Lokale Sicherung nicht verfügbar"; "Zurück" with confirm removes the record.
-- [ ] 4.2 Add an axe check of the notice in the same spec if `tests/browser/editor-accessibility.spec.ts` uses one (follow its helper); keyboard operation of both buttons.
+- [ ] 4.2 Add an axe check of the notice (`@axe-core/playwright` `AxeBuilder`, as in `tests/browser/a11y.spec.ts`; `editor-accessibility.spec.ts` has no axe helper; the `a11y` project runs `a11y.spec.ts`, so put the check there or tag the new spec accordingly); keyboard operation of both buttons.
 - [ ] 4.3 `cd admin-ui && npx playwright test --project=functional tests/browser/editor-autosave.spec.ts` and then `npm run test:browser`; update visual baselines only through the documented workflow if the header screenshot changes.
 
 ## 5. Verification

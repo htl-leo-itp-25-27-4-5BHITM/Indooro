@@ -21,6 +21,9 @@ the second half is missing.
 So undo/redo is dropped from this change (covered) and the change narrows to **local draft autosave**: the
 unsaved document is kept in the browser and offered for restore after a reload or crash.
 
+The change ID keeps "undo-redo" because backlog IDs are final (CHANGE-BACKLOG.md); the name is accepted as is and
+this note records that undo/redo is out of scope and nothing is built for it.
+
 ## What Changes
 
 - New pure module `admin-ui/src/editor/localDraft.ts`: record format `indooro-editor-draft/1`, key per scope
@@ -55,7 +58,9 @@ unsaved document is kept in the browser and offered for restore after a reload o
   that is older than the server version is only flagged here, see design), soft EP-52 (draft and published
   separation on the server is a different "draft"; wording in this change says "lokale Sicherung").
 - Shared files that can conflict: `LayoutEditor.tsx`, `LayoutEditor.css`, `EditorRoute.tsx` (EP-12, EP-13, EP-14,
-  EP-16, EP-19, EP-20, EP-23, EP-24, EP-53). Mitigation: logic in new files, small local edits, lane `editor`.
+  EP-16, EP-19, EP-20, EP-23, EP-24, EP-53). Mitigation: logic in new files, small local edits, lane `editor`. Note: lane `editor` is defined as `admin-ui/src/editor/**`; the two one-line `draftScope` prop edits in
+  `admin-ui/src/EditorRoute.tsx` and `LegacyEditorRoute.tsx` lie just outside it and must not be run in parallel with
+  another change editing those files (EP-20, EP-53).
 - Cloud class 1 (node:test and Playwright with mocked API, Linux).
 - NOT in this change: undo/redo (exists), persisting the undo history across reloads, server-side autosave or
   automatic server versions (would flood the version history), cross-device or cross-user draft sharing,
