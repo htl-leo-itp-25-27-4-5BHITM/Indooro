@@ -37,9 +37,9 @@
 
 ## 5. Backend guard
 
-- [ ] 5.1 `LayoutDtos.LayoutSaveRequest`: add optional `ImportSource importSource` (record with `kind`, `fileName`, `sha256`, `proposalCount`, `acceptedCount`) using a secondary constructor so existing 4-argument call sites compile; bean-validation for lengths and pattern `^[0-9a-f]{64}$`.
-- [ ] 5.2 `StoreLayoutAdminService.saveLayoutVersion`: when `importSource` is set reject `activate` null/true with `BadRequestException("Importierte Layouts werden nur als Entwurf gespeichert.")` before any write; audit summary and `after` carry the source.
-- [ ] 5.3 Tests (new `StoreLayoutImportGuardTest`): the three scenarios of the spec, malformed source, legacy first-save activation unchanged.
+- [x] 5.1 `LayoutDtos.LayoutSaveRequest`: add optional `ImportSource importSource` (record with `kind`, `fileName`, `sha256`, `proposalCount`, `acceptedCount`) using a secondary constructor so existing 4-argument call sites compile; bean-validation for lengths and pattern `^[0-9a-f]{64}$`.
+- [x] 5.2 `StoreLayoutAdminService.saveLayoutVersion`: when `importSource` is set reject `activate` null/true with `BadRequestException("Importierte Layouts werden nur als Entwurf gespeichert.")` before any write; audit summary and `after` carry the source.
+- [x] 5.3 Tests (new `StoreLayoutImportGuardTest`): the three scenarios of the spec, malformed source, legacy first-save activation unchanged.
 - [ ] 5.4 Update `openspec/specs/shared-api/openapi.yaml` `LayoutSaveRequest` and run `npm run contract:types` and `npm run contract:check` at the repo root; update `admin-ui/src/api` usage.
 
 ## 6. Browser tests and documentation
