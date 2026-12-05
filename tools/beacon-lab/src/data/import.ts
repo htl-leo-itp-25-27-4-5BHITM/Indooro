@@ -822,10 +822,10 @@ function parseJsonlFile(text: string, fileName: string): ParsedFile {
       }
       case "truth": {
         // indooro-recording/2: optional marker name (M1…M999) becomes the reference label
-        // indooro-recording/3: `kind` "continuous" lines are positions of a simulator or dataset, never markers
+        // indooro-recording/3: `kind` "continuous" lines are a position track of a simulator or dataset, never markers;
+        // marker-based metrics ignore them (spec "Truth kind"), so they are counted and dropped here
         if (o.kind === "continuous") {
-          coll.add("continuous-truth", "info", row, (n) => `${n} kontinuierliche Referenzpositionen (kind continuous) wurden als Referenzpunkte ohne Marker-Namen übernommen und nicht als Marker gezählt.`);
-          refs.push({ row, t: o.t, x: o.x, y: o.y, label: undefined });
+          coll.add("continuous-truth", "info", row, (n) => `${n} kontinuierliche Referenzpositionen (kind continuous) werden nicht als Referenzpunkte oder Marker übernommen (Marker-Metriken zählen nur Marker-Zeilen).`);
           break;
         }
         const marker = typeof o.marker === "string" && /^M[0-9]{1,3}$/.test(o.marker) ? o.marker : undefined;

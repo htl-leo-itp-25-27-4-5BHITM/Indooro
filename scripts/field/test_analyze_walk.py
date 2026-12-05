@@ -125,14 +125,35 @@ class AnalyzeTests(unittest.TestCase):
             self.assertNotIn("echte Feldaufnahme", report)
             self.assertIn("UNBEKANNT (kein Messnachweis)", report)
 
-    def test_explicitly_measured_recording_with_a_synthetic_name_is_still_never_called_real_by_name_alone(self):
-        """The name may only add caution: a `synthetic-` file keeps the synthetic banner even with a measured session."""
+    def test_explicit_origin_wins_over_a_synthetic_file_name(self):
+        """Changed by review: the file name never influences the resolved origin, so a `/3 measured` file named
+        `synthetic-*` is reported consistently as measured (title, banner and origin line agree)."""
         renamed = self.tmp / "synthetic-copy.jsonl"
         lines = SYNTHETIC_RECORDING.read_text(encoding="utf-8").splitlines()
         renamed.write_text("\n".join([self.MEASURED_SESSION] + lines) + "\n", encoding="utf-8")
         (_, report), _ = self.analyze(renamed)
-        self.assertIn("SYNTHETISCH – keine Messung", report)
+        self.assertIn("Feldaufnahme", report.split("\n", 1)[0])
+        self.assertNotIn("SYNTHETISCH", report)
         self.assertIn("gemessen (origin measured)", report)
+
+    def test_legacy_synthetic_name_without_declaration_keeps_the_caution(self):
+        """A nameless-origin file called `synthetic-*` stays labelled synthetic (caution only, never evidence)."""
+        (_, report), _ = self.analyze(SYNTHETIC_RECORDING)
+        self.assertIn("SYNTHETISCH", report.split("\n", 1)[0])
+
+    def test_same_legacy_bytes_renamed_give_the_same_origin_statement(self):
+        lines = SYNTHETIC_RECORDING.read_text(encoding="utf-8").splitlines()
+        v2 = ('{"app":"Indooro 1.0","deviceModel":"iPhone15,3","os":"iOS 18.1","schema":"indooro-recording/2",'
+              '"t":1792000000,"type":"session"}')
+        heads = []
+        for name in ("walk-2026-12-03-1.jsonl", "rehearsal-2026-12-03-1.jsonl"):
+            path = self.tmp / name
+            path.write_text("\n".join([v2] + lines) + "\n", encoding="utf-8")
+            (_, report), _ = self.analyze(path)
+            heads.append([ln for ln in report.splitlines() if "Herkunft" in ln and not ln.startswith("# ")])
+            self.assertIn("Herkunft UNBEKANNT", report.split("\n", 1)[0])
+        self.assertEqual(heads[0], heads[1])
+        self.assertTrue(heads[0])
 
     def test_simulated_recording_is_labelled_whatever_its_name(self):
         simulated = self.tmp / "walk-copy.jsonl"

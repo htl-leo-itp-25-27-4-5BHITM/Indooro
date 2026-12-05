@@ -236,4 +236,55 @@ final class RecordingProvenanceTests: XCTestCase {
         XCTAssertEqual(metricsV2, metricsV3)
         XCTAssertEqual(metricsV2, metricsNone)
     }
+
+    private func walkRecording() throws -> (layout: LayoutData, lines: [NavigationRecordLine]) {
+        let layout = try TestLayouts.demoSupermarket(beaconSpacing: 8)
+        var recording = SyntheticRecording(layout: layout, seed: 5)
+        recording.event(.startTour, plan: [RecordedStop(id: "A", title: "A", x: 30.5, y: 9.5)])
+        recording.walk([SIMD2(5.5, 9.5), SIMD2(30.5, 9.5)], speed: 1.2)
+        return (layout, recording.lines)
+    }
+
+    /// recording-format spec, scenario "Replay ignores the declaration": `session.beacons` differing from the layout
+    /// changes nothing.
+    func testReplayIgnoresDeclaredBeaconsThatDifferFromTheLayout() throws {
+        let (layout, lines) = try walkRecording()
+        let declared = [DeclaredBeacon(id: "Nowhere1", x: 99, y: 99, measuredPower: -40), DeclaredBeacon(id: "Nowhere2", x: -5, y: 3)]
+        let withBeacons = NavigationRecordLine.session(SessionRecord(
+            t: 0, schema: "indooro-recording/3", origin: .simulated, receiver: "profile-ios-default",
+            environment: RecordingEnvironment(layoutId: "other-room", beaconCount: 2, ceilingHeightM: 9),
+            source: .simulator(generator: "g", version: "1", seed: 5, scenarioId: "s", parameterHash: String(repeating: "0", count: 64)),
+            beacons: declared
+        ))
+        let withoutBeacons = NavigationRecordLine.session(SessionRecord(
+            t: 0, schema: "indooro-recording/3", origin: .simulated, receiver: "profile-ios-default",
+            source: .simulator(generator: "g", version: "1", seed: 5, scenarioId: "s", parameterHash: String(repeating: "0", count: 64))
+        ))
+        var ticksA: [ReplayTick] = []
+        var ticksB: [ReplayTick] = []
+        let a = NavigationReplay.run(recording: [withBeacons] + lines, layout: layout) { ticksA.append($0) }
+        let b = NavigationReplay.run(recording: [withoutBeacons] + lines, layout: layout) { ticksB.append($0) }
+        XCTAssertFalse(ticksA.isEmpty)
+        XCTAssertEqual(ticksA, ticksB)
+        XCTAssertEqual(a, b)
+    }
+
+    /// recording-format spec, scenario "Marker count" for the Swift replay: continuous truth is a track, not a marker,
+    /// and must not feed the marker-based lag metrics.
+    func testContinuousTruthLinesDoNotFeedMarkerBasedMetrics() throws {
+        let (layout, lines) = try walkRecording()
+        var withTrack = lines
+        for line in lines {
+            if case .truth(let record) = line {
+                withTrack.append(.truth(TruthRecord(t: record.t, x: record.x + 40, y: record.y + 40, kind: .continuous)))
+            }
+        }
+        var ticksA: [ReplayTick] = []
+        var ticksB: [ReplayTick] = []
+        let base = NavigationReplay.run(recording: lines, layout: layout) { ticksA.append($0) }
+        let tracked = NavigationReplay.run(recording: withTrack, layout: layout) { ticksB.append($0) }
+        XCTAssertNotNil(base.meanLagMeters, "fixture must contain marker truth")
+        XCTAssertEqual(ticksA, ticksB)
+        XCTAssertEqual(base, tracked)
+    }
 }

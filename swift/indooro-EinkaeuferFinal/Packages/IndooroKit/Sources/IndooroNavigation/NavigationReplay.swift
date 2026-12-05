@@ -829,6 +829,8 @@ public enum NavigationReplay {
                 // Ein Replay laeuft gegen genau ein Layout (Parameter); die Zeile dokumentiert nur die Identitaet.
                 break
             case .truth(let record):
+                // `kind: continuous` is a position track (simulator, dataset), not a marker: marker-based metrics ignore it.
+                guard record.kind != .continuous else { break }
                 let point = SIMD2<Float>(record.x, record.y)
                 pendingTruth.append(point)
                 latestTruth = (point, record.t)

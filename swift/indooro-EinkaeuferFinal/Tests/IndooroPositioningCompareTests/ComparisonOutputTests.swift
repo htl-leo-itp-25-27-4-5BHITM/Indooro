@@ -117,6 +117,19 @@ final class ComparisonOutputTests: XCTestCase {
         XCTAssertEqual(try origin(try await run(recording: simulated + "\n" + body, name: fieldName)), "simulated")
     }
 
+    /// recording-format spec "Marker count": continuous truth lines are not markers for the comparison metrics.
+    func testContinuousTruthLinesAreNotMarkers() async throws {
+        let base = try await run(recording: ComparisonFixtures.recordingText())
+        var extra = ""
+        for index in 0..<60 {
+            extra += #"{"kind":"continuous","t":\#(1792000000.0 + Double(index) * 0.5),"type":"truth","x":99.0,"y":99.0}"# + "\n"
+        }
+        let withTrack = try await run(recording: extra + ComparisonFixtures.recordingText())
+        XCTAssertEqual(withTrack.currentMetrics.median, base.currentMetrics.median)
+        XCTAssertEqual(withTrack.currentMetrics.epochsWithTruth, base.currentMetrics.epochsWithTruth)
+        XCTAssertEqual(withTrack.engineMetrics.median, base.engineMetrics.median)
+    }
+
     func testSessionRoleAndScenarioAreReported() async throws {
         let session = #"{"app":"1.0 (1)","deviceModel":"iPhone15,2","os":"iOS 18.5","role":"evaluation","scenario":"S2","schema":"indooro-recording/2","t":1792000000.0,"type":"session"}"#
         let result = try await run(recording: session + "\n" + ComparisonFixtures.recordingText())

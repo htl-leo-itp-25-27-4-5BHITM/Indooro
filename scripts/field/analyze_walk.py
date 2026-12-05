@@ -259,8 +259,9 @@ def build_report(
         field_stats.parse_replay_lines(replay_text),
     )
 
-    # `synthetic` (Dateiname synthetic-*) kann nur zusaetzliche Vorsicht ausloesen, nie eine Messung behaupten.
-    not_measured = synthetic or origin in ("simulated", "external")
+    # Die aufgeloeste Herkunft entscheidet; der Dateiname (synthetic-*) wirkt nur ohne Angabe (`unknown`) als
+    # zusaetzliche Vorsicht und widerspricht nie einer ausdruecklichen Erklaerung.
+    not_measured = origin in ("simulated", "external") or (synthetic and origin == "unknown")
     if not_measured:
         title = "SYNTHETISCH (keine Messung)"
     elif origin == "measured":

@@ -74,7 +74,8 @@ public enum PositioningComparison {
         let engine = await EnginePath.run(plan: plan, layout: layout, config: config)
 
         let truthRecords: [TruthRecord] = lines.compactMap {
-            if case .truth(let record) = $0 { return record }
+            // `kind: continuous` is a position track, not a marker (recording-format spec "Truth kind").
+            if case .truth(let record) = $0, record.kind != .continuous { return record }
             return nil
         }
         let session: SessionRecord? = lines.lazy.compactMap {

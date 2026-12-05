@@ -38,6 +38,19 @@ describe("recording conformance samples (Lab importer)", () => {
     });
   }
 
+  it("scenario Marker count: 60 continuous + 2 marker truth lines give 2 references", async () => {
+    const lines = [
+      '{"type":"session","t":1,"schema":"indooro-recording/3","origin":"simulated","receiver":"profile-ios-default","source":{"kind":"simulator","generator":"g","version":"1","seed":1,"scenarioId":"s","parameterHash":"' + "0".repeat(64) + '"}}',
+      '{"type":"measurement","t":1,"source":"ranging","beacon":"Indooro1","rssi":-60,"accuracy":2,"proximity":"near"}',
+      ...Array.from({ length: 60 }, (_, i) => `{"type":"truth","t":${i},"x":${i / 10},"y":1,"kind":"continuous"}`),
+      '{"type":"truth","t":10,"x":1,"y":1,"marker":"M1","kind":"marker"}',
+      '{"type":"truth","t":20,"x":2,"y":1,"kind":"marker"}',
+    ];
+    const out = await runImport({ fileName: "walk.jsonl", text: lines.join("\n"), knownBeaconIds: KNOWN });
+    expect(out.references).toHaveLength(2);
+    expect(out.provenance.issues.map((i) => i.code)).toContain("continuous-truth");
+  });
+
   for (const [key, exp] of Object.entries(expectations).filter(([, e]) => !e.valid)) {
     it(`invalid sample ${key}: reader behaviour`, async () => {
       const out = await importSample(key);
