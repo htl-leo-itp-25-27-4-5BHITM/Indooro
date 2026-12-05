@@ -34,16 +34,16 @@ Input: `Walk` (positions over time). Compute cumulative path length `s(t)` on a 
 Lines: `{"type":"step","t":..,"steps":int,"distance":float,"source":"pedometer"}`.
 
 ### D4 Heading stream
-Sampled at `heading_rate_hz` from `t = start`. True layout bearing `b(t)` in degrees clockwise from layout up: `b = atan2(dx, -dy)` for the moving direction `(dx, dy)` of `Walk.pose`. While standing the last moving direction holds (as `Walk.pose` does); for a walk that never moves (`standing`) the scenario value `motion.facingBearingDeg` (default 0) is used.
+Sampled at `heading_rate_hz` from `t = start`. True layout bearing `b(t)` in degrees clockwise from layout up: `Walk.pose` returns the moving direction as angle `a = atan2(dy, dx)` in radians (or `None` when the walk never moves), so `b = atan2(cos a, -sin a)` converted to degrees (equals `atan2(dx, -dy)`). While standing the last moving direction holds (as `Walk.pose` does); for a walk that never moves (`standing`) the scenario value `motion.facingBearingDeg` (default 0) is used.
 Device bearing `h(t)`:
 1. Turn lag: first-order circular filter, `h_lag += (1 - exp(-dt/heading_lag_s)) * wrap180(b - h_lag)`.
 2. Session bias `bias ~ N(0, heading_bias_sd_deg)` (per person stream, constant for the run).
 3. Bounded drift: Ornstein-Uhlenbeck process, standard deviation `heading_drift_sd_deg`, time constant `heading_drift_tau_s`. Bounded on purpose: a magnetometer-fused heading has no unbounded gyro drift; the value is an assumption.
 4. White noise `N(0, heading_noise_sd_deg)`.
 5. Disturbance zones (scenario `motion.disturbanceZones[]`: rectangle `x, y, w, h` in metres, `biasDeg`, `extraNoiseDeg`, `accuracyAddDeg`, optional `invalid`): when the true position is inside, add `biasDeg` and extra noise; reported accuracy gets `accuracyAddDeg`; with `invalid: true` the line is written with `accuracy: -1`.
-6. Layout north offset: `northOffsetDeg` is added to every compass bearing (the layout's "up" has true bearing `northOffsetDeg`). Default 0, which equals the app's implicit assumption.
+6. Layout north offset: `north_offset_deg` is added to every compass bearing (the layout's "up" has true bearing `north_offset_deg`). Default 0, which equals the app's implicit assumption.
 7. Dropouts: each sample is skipped with probability `heading_dropout_prob`.
-Reported `degrees = (h_lag + bias + drift + noise + zone bias + northOffsetDeg) mod 360`, rounded to 2 decimals; `accuracy = heading_accuracy_base_deg + accuracyAddDeg` (does not depend on the actual error, which is also true for a real compass). Lines: `{"type":"heading","t":..,"degrees":..,"accuracy":..,"source":"compass"}`.
+Reported `degrees = (h_lag + bias + drift + noise + zone bias + north_offset_deg) mod 360`, rounded to 2 decimals; `accuracy = heading_accuracy_base_deg + accuracyAddDeg` (does not depend on the actual error, which is also true for a real compass). Lines: `{"type":"heading","t":..,"degrees":..,"accuracy":..,"source":"compass"}`.
 
 ### D5 Parameter registry and profiles
 Registered in `params.py` (group `motion`, class `assumption` for all, ranges as listed; the implementer replaces a class only with a citation that is checked into `docs/engineering/research/`):
@@ -79,7 +79,7 @@ No new recording field. The effective motion parameters (after profile and overr
 Sorting key `(t, rank, beacon)` with rank `truth=0, heading=1, step=2, measurement=3`. EP-08 order for files without motion lines is unchanged. Step and heading `t` is the delivery time (after latency), as the recorder stamps the callback time.
 
 ### D8 Catalogue
-`motion-straight` (straight aisle walk, nominal), `motion-pause-tour` (stops of 8 s as in `pause`, shows standing detection), `motion-undercount-cart` (`cart: true`, `p_miss` 0.20), `motion-compass-disturbed` (one zone with bias 25 degrees and accuracy add 30, one `invalid` zone), `motion-north-offset` (`north_offset_deg` 30). Each is a copy of an EP-08 base scenario (`straight`, `pause`) plus the `motion` key; world BLE parameters stay nominal.
+`motion-straight` (straight aisle walk, nominal), `motion-pause-tour` (stops of 8 s as in `pause`, shows standing detection), `motion-undercount-cart` (`cart: true`, so `cart_p_miss` 0.20 applies), `motion-compass-disturbed` (one zone with bias 25 degrees and accuracy add 30, one `invalid` zone), `motion-north-offset` (`north_offset_deg` 30). Each is a copy of an EP-08 base scenario (`straight`, `pause`) plus the `motion` key; world BLE parameters stay nominal.
 
 ### D9 Declared limits (added to `docs/MODEL.md`, `simlab describe limits`)
 No raw IMU, no gait physics, no phone orientation or carrying modes except the cart flag, no magnetic field map (zones are hand-placed rectangles), no real CMPedometer algorithm (counts are a thinned and delayed version of true steps), no correlation between BLE noise and motion, no turning-in-place steps, no step counting on stairs, no clock error. Results using these streams are `simulated`.
@@ -109,6 +109,6 @@ All on Linux with `pytest tools/sim-lab/tests`. Statistical tolerances use fixed
 ## Open questions for the team
 
 1. Which real recordings (field day, `establish-pilot-field-measurement`) will be used to check step latency, batching and compass accuracy values? Until then every number stays `assumption`.
-2. Is the sign of `northOffsetDeg` (layout up has true bearing `northOffsetDeg`) the convention wanted when the app later gets a north offset (audit 01 section 6)?
+2. Is the sign of `north_offset_deg` (layout up has true bearing `north_offset_deg`) the convention wanted when the app later gets a north offset (audit 01 section 6)?
 3. Should a raw IMU stream be added later? It needs an EP-03 format extension and a step detector decision.
 4. Should the `step_counter_reset` event exist at all, or is it a recorder restart that never happens mid-session? It is kept because `MotionTracker` has a branch for it.

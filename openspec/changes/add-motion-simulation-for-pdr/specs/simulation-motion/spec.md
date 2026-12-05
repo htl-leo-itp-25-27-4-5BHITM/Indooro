@@ -39,7 +39,7 @@ The step stream SHALL consist of lines `{"type":"step","t":<number>,"steps":<int
 #### Scenario: Counter reset
 - **GIVEN** a scenario with event `step_counter_reset` at 40 s
 - **WHEN** the recording is generated
-- **THEN** the first step line at or after 40 s plus the report period has a `steps` value lower than the previous line, and later lines count up from it
+- **THEN** the first step line with `t` at or after 40 s, within one report period plus latency, has a `steps` value lower than the previous line, and later lines count up from it
 
 ### Requirement: Step error model is explicit and parameterised
 The step stream SHALL apply, in this order: a per-run step length drawn from `step_length_m` and `step_length_person_sd`, a per-step relative variation `step_length_within_sd`, missed steps with probability `p_miss` (`cart_p_miss` when the scenario sets `motion.cart` to true), a delay of `step_latency_s` with jitter `step_latency_sd`, and batching of reports on a period `step_report_period_s` with a per-run phase. Every parameter SHALL be registered with value, unit, range and source class, and a value outside its range, in a profile or an override, SHALL fail generation with exit code 2 and a message naming the parameter.
@@ -52,7 +52,7 @@ The step stream SHALL apply, in this order: a per-run step length drawn from `st
 #### Scenario: Latency and batching
 - **GIVEN** `step_latency_s` 1.0, `step_latency_sd` 0 and `step_report_period_s` 2.0
 - **WHEN** a recording is generated
-- **THEN** every step line has `t` greater than or equal to the true time of the newest counted step plus 1.0 s, and the differences between consecutive step line times are multiples of 2.0 s within 1 ms
+- **THEN** every step line has `t` greater than or equal to the true time of the newest counted step plus 1.0 s, and the differences between consecutive step line times after the first line (the `steps` 0 line at recording start is not on the report grid) are multiples of 2.0 s within 1 ms
 
 #### Scenario: Out-of-range parameter
 - **WHEN** a scenario sets `p_miss` to 0.9
@@ -82,7 +82,7 @@ The heading SHALL be produced by a first-order circular lag of the true bearing 
 #### Scenario: Turn response
 - **GIVEN** a walk that turns by 90 degrees at 20 s, `heading_lag_s` 0.5, zero bias, drift and noise
 - **WHEN** the heading lines are read
-- **THEN** the heading reaches 63 percent of the turn within 0.5 s plus one sample interval of 20 s and 95 percent within 1.5 s plus one sample interval
+- **THEN** the heading reaches 63 percent of the turn no later than 0.5 s plus one sample interval after 20 s and 95 percent no later than 1.5 s plus one sample interval after 20 s
 
 #### Scenario: Bounded drift
 - **GIVEN** a 1800 s standing scenario with `heading_drift_sd_deg` 4 and noise 0.5 and bias 0
