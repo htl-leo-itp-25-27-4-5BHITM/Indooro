@@ -98,7 +98,7 @@ planners work in parallel on different rows. Dependencies are a first guess; the
 | EP-54 | add-editor-undo-redo-and-autosave | editor | | Undo/redo stack and local draft autosave in the editor. Check what exists; narrow to the gap. | planning plan-s2257 |
 | EP-55 | improve-admin-ui-accessibility | admin-ui | | Keyboard operation, focus order, labels, contrast; automated axe checks in tests. | planning plan-s2257 |
 | EP-56 | add-admin-ui-e2e-suite | admin-ui | | Playwright end-to-end flows for store setup, layout edit, import, release, against a local backend. | planning plan-s2257 |
-| EP-57 | add-store-setup-dashboard | admin-ui | EP-16 | One page per store: readiness stages, open tasks, last changes. | planning plan-s2257 |
+| EP-57 | add-store-setup-dashboard | admin-ui | EP-16 | One page per store: readiness stages, open tasks, last changes. | dropped already covered: StoreDetailPage already shows setup steps (add-store-setup-checklist), release (add-store-release-gate), layout versions and store history; stage (EP-16) and complete history (EP-48) extend it. A cross-store overview is a different idea and needs a backend aggregate |
 | EP-58 | add-synthetic-store-generator | simlab | EP-08 | Generator for plausible supermarket layouts (sizes, aisle patterns) with seeds, for benchmark variety. Labelled synthetic. | planning plan-s2257 |
 | EP-59 | add-crowd-and-body-shadowing-simulation | simlab | EP-25 | Moving people and body shadowing in the channel model; parameters from cited literature, labelled `simulated`. | idea |
 | EP-60 | add-beacon-placement-optimizer | simlab | EP-17 | Search for beacon positions that improve the simulated error under a beacon budget; output as plan proposal. | idea |
