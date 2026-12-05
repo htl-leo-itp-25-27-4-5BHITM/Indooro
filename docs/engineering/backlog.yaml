@@ -72,11 +72,8 @@ changes:
   - {id: add-recording-anonymisation-tool,    ep: EP-65, program: quality,        wave: 5, cloud: 1, lane: field,   depends_on: [EP-03],                soft: [EP-64, EP-47],      status: ready-after-deps}
   - {id: add-synthetic-store-generator,        ep: EP-58, program: simulation,  wave: 5, cloud: 1, lane: simlab,   depends_on: [EP-08],                soft: [EP-09, EP-17, EP-26], status: ready-after-deps}
   - {id: add-beacon-placement-optimizer,       ep: EP-60, program: simulation,  wave: 5, cloud: 1, lane: simlab,   depends_on: [EP-08, EP-09, EP-17], soft: [EP-25, EP-58, EP-16], status: ready-after-deps}
-<<<<<<< HEAD
   - {id: add-local-dev-stack,                  ep: EP-71, program: quality,        wave: 5, cloud: 1, lane: docs,     depends_on: [],                     soft: [EP-72, EP-56, EP-51], status: ready}
-=======
   - {id: harden-field-scripts,                 ep: EP-64, program: quality,     wave: 5, cloud: 1, lane: field,    depends_on: [EP-03],              soft: [EP-25],             status: ready-after-deps}
->>>>>>> origin/eng/integration
 lanes:
   swift: "swift/indooro-EinkaeuferFinal/** : one writing session at a time"
   spatial: "spatial/** plus the conformance runners in each language"
@@ -88,7 +85,7 @@ lanes:
   catalog: "backend product import, admin-ui catalogue pages"
   ci: ".github/workflows/**, .github/test-inventory.json, scripts/ci/**, test configuration and coverage scripts in package.json files: one writing session at a time (ci.yaml is shared with EP-61 and EP-67)"
   editor: "admin-ui/src/editor/** only (LayoutEditor.tsx, LayoutEditor.css and overlay modules): one writing change at a time, after EP-12 and EP-13 left the layout lane"
-  docs: "docs/** outside docs/engineering/routine, tools/beacon-lab/docs/**, scripts/docs/**, .github/workflows/docs-check.yaml: documentation text and its checker; one writing change at a time"
+  docs: "docs/** outside docs/engineering/routine, tools/beacon-lab/docs/**, scripts/docs/**, .github/workflows/docs-check.yaml, scripts/dev/** (local dev stack scripts and their tests): documentation text, dev scripts and their checkers; one writing change at a time"
   backend-shopper: "backend/indooro_server/src/main/java/at/htl/resource/mobile/**, at/htl/service/route/**, at/htl/service/offline/** and the shopper-facing mobile API logic (search, lists, routes, offers), MobileRateLimitFilter groups of mobile routes: one writing change at a time; layout reads go through MobileStoreService (layout lane, read only); api/openapi and generated types follow the contract rule"
   backend-platform: "backend/indooro_server/src/main/java/at/htl/analytics/**, at/htl/config/**, at/htl/admin/service/AuditLog*, AuditEvent*, admin/entity/AuditLogEntity, resource/admin/AuditEventResource, and cross-cutting backend work (auth, roles, errors, observability, retention, audit) with their Flyway migrations: one writing change at a time; shares application.properties, Flyway numbering and openapi.yaml (contract rule), and per-writer one-line edits with the layout and catalog lanes"
   contract: "api/openapi/**, openspec/specs/shared-api/openapi.yaml and the generated contract types (scripts/contract/**, generated api.d.ts and schema.d.ts): one change at a time, whatever the lane"

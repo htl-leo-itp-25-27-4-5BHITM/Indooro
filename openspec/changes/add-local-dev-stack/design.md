@@ -72,4 +72,4 @@ None. Existing documents stay valid; the pointer line only adds a shortcut.
 1. Should the stack also run the backend and admin UI in containers (needs an image build and a Dockerfile for `admin-ui`), or stay "dependencies in Docker, apps on the host" as proposed?
 2. Run `python3 -m unittest scripts.dev.test_stack_files` in CI (lane `ci`, one line in `ci.yaml`), or keep it a local check?
 3. Align the local Keycloak to the cluster version (26.0.8) or keep 26.2? Not decided here (deployment-related).
-4. Is `scripts/dev/` to be added to the `docs` lane definition, or should the scripts move to `scripts/docs/`?
+4. Resolved in planning: `scripts/dev/**` is part of the `docs` lane definition in `backlog.yaml`; the scripts stay in `scripts/dev/`. A later change touching `seed_readiness_demo.py` (EP-72) takes the `docs` lane for that file or waits.
