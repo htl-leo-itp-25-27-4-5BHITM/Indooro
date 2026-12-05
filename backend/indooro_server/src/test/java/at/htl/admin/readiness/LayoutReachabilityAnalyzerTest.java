@@ -95,6 +95,19 @@ class LayoutReachabilityAnalyzerTest {
         assertEquals(1, result.findings().size());
     }
 
+    @Test
+    void unexpectedFailureIsReportedAsNotComputedWarning() {
+        JsonNode broken = org.mockito.Mockito.mock(JsonNode.class);
+        org.mockito.Mockito.when(broken.get(org.mockito.ArgumentMatchers.anyString())).thenThrow(new IllegalStateException("boom"));
+
+        ReadinessDtos.ReachabilityResult result = LayoutReachabilityAnalyzer.forLayoutResponse(broken);
+
+        assertFalse(result.computed());
+        assertEquals(1, result.findings().size());
+        assertEquals("REACHABILITY_NOT_COMPUTED", result.findings().get(0).code());
+        assertEquals(ReadinessDtos.Severity.WARNING, result.findings().get(0).severity());
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private static Set<String> unreachableShelves(JsonNode layout) {

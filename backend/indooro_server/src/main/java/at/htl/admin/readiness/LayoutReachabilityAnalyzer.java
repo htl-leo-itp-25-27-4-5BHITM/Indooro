@@ -35,6 +35,8 @@ import java.util.TreeSet;
  */
 public final class LayoutReachabilityAnalyzer {
 
+    private static final org.jboss.logging.Logger LOG = org.jboss.logging.Logger.getLogger(LayoutReachabilityAnalyzer.class);
+
     static final String SHELF_UNREACHABLE = "SHELF_UNREACHABLE";
     static final String SHELF_ACCESS_BLOCKED = "SHELF_ACCESS_BLOCKED";
     static final String WALKABLE_DISCONNECTED = "WALKABLE_DISCONNECTED";
@@ -69,7 +71,10 @@ public final class LayoutReachabilityAnalyzer {
             Result result = analyze(layout, Set.of());
             return new ReadinessDtos.ReachabilityResult(result.computed(), result.findings());
         } catch (RuntimeException failure) {
-            return new ReadinessDtos.ReachabilityResult(false, List.of());
+            LOG.warn("Reachability analysis failed; reporting REACHABILITY_NOT_COMPUTED", failure);
+            return new ReadinessDtos.ReachabilityResult(false, List.of(new ReadinessFinding(Severity.WARNING,
+                    REACHABILITY_NOT_COMPUTED, "Die Erreichbarkeit wurde nicht berechnet: interner Fehler bei der Analyse.",
+                    null, null, null, null)));
         }
     }
 
