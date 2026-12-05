@@ -65,6 +65,7 @@ changes:
   - {id: add-store-staff-roles,                ep: EP-49, program: platform,     wave: 5, cloud: 1, lane: backend-platform, depends_on: [],          soft: [EP-14, EP-16, EP-20, EP-48], status: ready}
   - {id: add-benchmark-report-generator,      ep: EP-62, program: simulation,  wave: 5, cloud: 1, lane: simlab,   depends_on: [EP-09],                soft: [EP-26, EP-11],        status: ready-after-deps}
   - {id: add-beacon-plan-review-ui,            ep: EP-53, program: integration, wave: 5, cloud: 1, lane: editor,   depends_on: [EP-17],                soft: [EP-12, EP-23, EP-24], status: ready-after-deps}
+  - {id: compare-positioning-technologies-study, ep: EP-63, program: positioning, wave: 6, cloud: 1, lane: docs, depends_on: [], soft: [EP-30, EP-09], status: ready}
   - {id: improve-admin-ui-accessibility,       ep: EP-55, program: quality,        wave: 5, cloud: 1, lane: admin-ui, depends_on: [], soft: [EP-23, EP-48], status: ready}
 lanes:
   swift: "swift/indooro-EinkaeuferFinal/** : one writing session at a time"
