@@ -12,6 +12,8 @@ export interface ReachabilityState {
 }
 
 const DEBOUNCE_MS = 250;
+/** Grids up to this many cells are analysed inline (a few milliseconds); larger ones go to a worker. */
+const WORKER_THRESHOLD_CELLS = 250_000;
 
 /**
  * View-only reachability for the editor. Input changes are debounced; the analysis runs in a worker (inline when no
@@ -38,6 +40,7 @@ export function useReachability(gridSize: { width: number; height: number }, ele
         try { if (requestId === latest.current) setResult(analyzeReachability({ gridSize, elements })); } finally { if (requestId === latest.current) setBusy(false); }
       };
       try {
+        if (gridSize.width * gridSize.height <= WORKER_THRESHOLD_CELLS) { runInline(); return; }
         if (!worker.current) {
           const instance = new Worker(new URL("./reachability.worker.ts", import.meta.url), { type: "module" });
           instance.onmessage = (event: MessageEvent<ReachabilityWorkerReply>) => {

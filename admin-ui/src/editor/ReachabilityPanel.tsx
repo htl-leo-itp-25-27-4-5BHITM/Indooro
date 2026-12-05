@@ -28,7 +28,7 @@ export function ReachabilityPanel({ state, elements, onSelect }: { state: Reacha
   return <section className="le-reachability-panel" aria-label="Erreichbarkeit">
     <h2>Erreichbarkeit</h2>
     <label className="le-coverage-toggle"><input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} /> Erreichbarkeit anzeigen</label>
-    {enabled && <div className="le-reachability-summary" role="status" aria-live="polite" aria-busy={busy}>
+    {enabled && <div className="le-reachability-summary" aria-live="polite" aria-busy={busy}>
       {!result && <p>{busy ? "Erreichbarkeit wird berechnet …" : ""}</p>}
       {result && !result.computed && <p>Erreichbarkeit nicht berechnet: Das Gitter fehlt, ist kleiner als 1 m oder zu groß.</p>}
       {result?.computed && findings.length === 0 && <p>Keine Erreichbarkeitsprobleme.</p>}

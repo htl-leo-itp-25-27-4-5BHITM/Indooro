@@ -44,7 +44,7 @@
 - [x] 5.4 Make the editor read `elementId` from the URL on load, select and centre the element; unit test the parsing in `editor.test.ts`.
 - [x] 5.5 Update `src/api/readiness.ts` types (`location`, `reachability`), `src/readiness.ts` grouping ("Erreichbarkeit"), `ReadinessPage.tsx` rendering and Markdown export; unit tests in `readiness.test.ts`.
 - [ ] 5.6 Playwright: `tests/browser/editor-reachability.spec.ts` (aisle closing scenario, overlay toggle, not-computed state, axe accessibility) and extend `readiness.spec.ts`; run `npm run test:browser`; update visual baselines only via the documented `visual-baselines` workflow if screenshots change.
-- [ ] 5.7 `npm run lint`, `npm run typecheck`, `npm run build`, `npm run package:candidate`, `npm run check:bundle`.
+- [x] 5.7 `npm run lint`, `npm run typecheck`, `npm run build`, `npm run package:candidate`, `npm run check:bundle`.
 
 ## 6. iOS (Lokal: macOS/Xcode)
 
