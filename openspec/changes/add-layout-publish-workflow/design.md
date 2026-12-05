@@ -37,7 +37,7 @@ Alternatives: (a) columns `activated_by`, `activation_note` on `layout_versions`
 4. If `expectedActiveLayoutId != null` and it differs from the current ACTIVE id (including: no ACTIVE row at all), answer 409 `PUBLISH_BASE_CONFLICT: Seit dem Laden wurde Version N veröffentlicht (von X). Bitte neu laden.` (N and X from the current ACTIVE row and its latest publication row when present). Nothing written. Absent field: no check (legacy clients).
 5. Validators (unchanged), archive the old ACTIVE row with `flush()`, set status ACTIVE and `activatedAt`.
 6. Insert the publication row: `kind = ROLLBACK` when the target's status before the call was ARCHIVED, else `PUBLISH`; `previous_*` from the replaced ACTIVE row (null when none); actor from `auditLogService.currentActor()`; `note` trimmed or null.
-7. `auditLogService.log("LAYOUT", id, "ACTIVATE", "Layout-Version veröffentlicht" or "Layout-Version zurückgerollt", null, response)`.
+7. `auditLogService.log("LAYOUT", id, "ACTIVATE", "Layout-Version veröffentlicht" or "Layout-Version zurückgerollt", null, response)`; when EP-48 (`add-admin-audit-log`) is merged, use its `AuditScope.of(store)` overload like the other call sites in this service.
 
 `saveLayoutVersion` with an effective activation inserts the same row (`PUBLISH`, `note` = trimmed `changeNote`, previous from the archived row) in the same transaction; its body and validation are otherwise untouched.
 
