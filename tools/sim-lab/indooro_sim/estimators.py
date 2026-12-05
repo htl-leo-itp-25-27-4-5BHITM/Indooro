@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
+from scipy.special import log_ndtr
 
 from .layout import StoreGrid
 
@@ -134,10 +135,12 @@ class GridBayesFilter:
         d = np.maximum(np.hypot(self.xy[None, :, 0] - bxy[:, None, 0], self.xy[None, :, 1] - bxy[:, None, 1]), d0)
         self.mu = p1m - 10 * n * np.log10(d)  # [beacon, cell]
         if shelf_loss_db > 0:
-            for bi in range(len(beacons)):
-                for ci in range(len(cells)):
-                    k = grid.crossings((self.xy[ci, 0], self.xy[ci, 1]), (bxy[bi, 0], bxy[bi, 1]))
-                    self.mu[bi, ci] -= min(max_shelf_loss_db, shelf_loss_db * k)
+            cache = grid.__dict__.setdefault("_crossing_cache", {})
+            key = tuple((round(float(x), 3), round(float(y), 3)) for x, y in bxy)
+            if key not in cache:
+                cache[key] = np.array([[grid.crossings((self.xy[ci, 0], self.xy[ci, 1]), (bxy[bi, 0], bxy[bi, 1]))
+                                        for ci in range(len(cells))] for bi in range(len(beacons))], dtype=float)
+            self.mu -= np.minimum(max_shelf_loss_db, shelf_loss_db * cache[key])
         self.sigma, self.offset_free, self.offset_sigma = sigma_db, offset_free, offset_sigma_db
         self.miss_rssi, self.miss_weight, self.conf_radius, self.floor = miss_rssi, miss_weight, conf_radius, floor_prob
         self.speed = speed_mps
@@ -211,5 +214,67 @@ class GridBayesFilter:
         est = self.xy[j]
         conf = float(b[((self.xy[:, 0] - est[0]) ** 2 + (self.xy[:, 1] - est[1]) ** 2) <= self.conf_radius ** 2].sum())
         lab = int(self.cell_label[j])
+        return Estimate(t, float(est[0]), float(est[1]), confidence=conf, aisle=lab,
+                        aisle_prob=float(aisle_mass[lab]) if lab else 0.0)
+
+
+class OffsetGridBayesFilter(GridBayesFilter):
+    """Grid Bayes filter with a joint hypothesis over a common RSSI offset and a censored likelihood.
+
+    State: (offset hypothesis, cell). The offset (device gain, TX power setting, mean model error)
+    is static apart from a tiny diffusion. Heard beacons score with a Gaussian density, silent
+    beacons with the probability of being below the receiver threshold (Tobit / censored model).
+    This removes the bias of learning an offset only from the beacons that happened to be heard.
+    """
+
+    def __init__(self, *a, offsets: Sequence[float] = (-12, -9, -6, -3, 0, 3, 6, 9, 12), threshold_dbm: float = -95.0,
+                 miss_sigma_db: float = 6.0, offset_diffusion: float = 0.002, **k):
+        k.setdefault("offset_learn_rate", 0.0)
+        super().__init__(*a, **k)
+        self.offsets = np.array(offsets, dtype=float)
+        self.threshold, self.miss_sigma, self.odiff = threshold_dbm, miss_sigma_db, offset_diffusion
+        self.joint = np.full((len(self.offsets), len(self.cells)), 1.0 / (len(self.offsets) * len(self.cells)))
+
+    def step(self, t: float, obs: Obs) -> Estimate:
+        if self.t_last is not None:
+            dt = max(t - self.t_last, 0.0)
+            for o in range(len(self.offsets)):
+                self.belief = self.joint[o]
+                self._predict(dt)
+                self.joint[o] = self.belief
+            j = self.joint
+            mixed = (1 - 2 * self.odiff) * j
+            mixed[1:] += self.odiff * j[:-1]
+            mixed[:-1] += self.odiff * j[1:]
+            mixed[0] += self.odiff * j[0]
+            mixed[-1] += self.odiff * j[-1]
+            self.joint = mixed
+        self.t_last = t
+        heard = [(self.bidx[kk], v) for kk, v in obs.items() if kk in self.bidx]
+        idx = np.array([h[0] for h in heard], dtype=int)
+        z = np.array([h[1] for h in heard], dtype=float)
+        silent = np.ones(len(self.names), dtype=bool)
+        silent[idx] = False
+        ll = np.zeros_like(self.joint)
+        for o, c in enumerate(self.offsets):
+            if len(heard):
+                res = z[:, None] - c - self.mu[idx, :]
+                ll[o] = -0.5 * (res ** 2).sum(axis=0) / self.sigma ** 2
+            if silent.any() and self.miss_weight > 0:
+                ll[o] += self.miss_weight * log_ndtr((self.threshold - c - self.mu[silent, :]) / self.miss_sigma).sum(axis=0)
+        ll -= ll.max()
+        self.joint = self.joint * np.exp(ll)
+        self.joint /= self.joint.sum()
+        self.joint = (1 - self.floor) * self.joint + self.floor / self.joint.size
+        self.belief = self.joint.sum(axis=0)
+        self.offset_db = float(self.joint.sum(axis=1) @ self.offsets)
+        b = self.belief
+        mean = b @ self.xy
+        aisle_mass = np.bincount(self.cell_label, weights=b, minlength=self.n_labels)
+        near = (self.xy[:, 0] - mean[0]) ** 2 + (self.xy[:, 1] - mean[1]) ** 2
+        jx = int(np.argmin(near - 4.0 * b / b.max()))
+        est = self.xy[jx]
+        conf = float(b[((self.xy[:, 0] - est[0]) ** 2 + (self.xy[:, 1] - est[1]) ** 2) <= self.conf_radius ** 2].sum())
+        lab = int(self.cell_label[jx])
         return Estimate(t, float(est[0]), float(est[1]), confidence=conf, aisle=lab,
                         aisle_prob=float(aisle_mass[lab]) if lab else 0.0)
