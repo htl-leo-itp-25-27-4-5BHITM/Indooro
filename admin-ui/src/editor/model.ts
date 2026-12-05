@@ -35,6 +35,8 @@ export type EditorCommand =
   | { type: "create"; element: LayoutElement }
   /** Several new elements as one undoable step. Rejected as a whole when an ID repeats or the 5000 limit is exceeded. */
   | { type: "createMany"; elements: LayoutElement[] }
+  /** Floor-plan import (EP-13): new elements with exact coordinates and an optional grown grid as one undoable step. */
+  | { type: "importElements"; elements: LayoutElement[]; gridSize?: { width: number; height: number } }
   | { type: "move"; id: ElementId; x: number; y: number }
   | { type: "resize"; id: ElementId; width: number; height: number }
   | { type: "rotate"; id: ElementId; rotation: number }
@@ -200,6 +202,16 @@ export function applyCommand(state: EditorState, command: EditorCommand, snapSte
         added.push(constrainElement(element, before, 1, false));
       }
       next = { ...before, elements: [...before.elements, ...added] };
+      break;
+    }
+    case "importElements": {
+      if (!command.elements.length || before.elements.length + command.elements.length > 5000) return state;
+      const keys = new Set(before.elements.map((element) => idKey(element.id)));
+      for (const element of command.elements) {
+        if (element.id === undefined || element.id === null || keys.has(idKey(element.id))) return state;
+        keys.add(idKey(element.id));
+      }
+      next = { ...before, gridSize: command.gridSize ? { ...command.gridSize } : before.gridSize, elements: [...before.elements, ...command.elements.map((element) => ({ ...element }))] };
       break;
     }
     case "move":
