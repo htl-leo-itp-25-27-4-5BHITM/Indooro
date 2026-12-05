@@ -18,6 +18,14 @@ The problem analysis and the decisions are done. Do not redo them.
 | Verified facts, paths | `docs/engineering/FACTS.md` |
 | Evidence, only when a task refers to it | `docs/engineering/audit/*.md`, `docs/engineering/research/**` |
 
+## 1b. Branch model
+
+Base branch for all program work is **`eng/integration`**, not `main`. Work branches `eng/<change-id>` start
+from it and their PRs target it. "merged" below means merged into `eng/integration`. Only humans bring
+`eng/integration` to `main`. The scheduled autonomous routine follows `CLOUD-ROUTINE.md` in addition to this guide.
+CI workflows of the repository run only for PRs against `main`; for PRs against `eng/integration` you run the
+component commands of section 5 yourself and paste the result into the PR.
+
 ## 2. Pick a change
 
 1. You were given a change id: use it. Otherwise open `backlog.yaml` and take the first change with
@@ -31,7 +39,7 @@ The problem analysis and the decisions are done. Do not redo them.
 
 ```bash
 git fetch origin
-git switch -c eng/<change-id> origin/main      # or: git switch eng/<change-id> && git pull --rebase
+git switch -c eng/<change-id> origin/eng/integration      # or: git switch eng/<change-id> && git pull --rebase
 npx -y @fission-ai/openspec@1.3.1 show <change-id>
 ```
 
@@ -68,17 +76,18 @@ Then set `status: in-progress` for your change in `backlog.yaml`, commit, push, 
 | API contract | repository root | `npm ci --no-audit --no-fund`, `npm run contract:lint`, `npm run contract:test`, `npm run contract:types:check`, `npm run contract:mobile:check` |
 | Swift packages | `swift/indooro-EinkaeuferFinal/Packages/IndooroKit` and `swift/indooro-EinkaeuferFinal` | `swift build`, `swift test`. **On Linux this works only after `port-navigation-core-to-linux` is merged.** Before that, Swift changes are verified by the macOS job of `.github/workflows/ios.yaml` on your PR. |
 
-The iOS app itself (Xcode project, SwiftUI, CoreLocation, CoreBluetooth) cannot be built on Linux. The macOS CI
-job is the only check available to you. Wait for it and read its log before you call Swift work done.
+The iOS app itself (Xcode project, SwiftUI, CoreLocation, CoreBluetooth) cannot be built on Linux. Platform
+code you change is unverified until a human runs the macOS build: tag such tasks `(Lokal: macOS/Xcode)`, keep
+the edit minimal and say so in the PR.
 
 ## 6. Resume an interrupted change
 
 1. `git switch eng/<change-id> && git pull --rebase`.
 2. Read the PR description (status note) and the unticked tasks. The ticked tasks are done; verify the last ticked
    one by running its test.
-3. `git log --oneline origin/main..HEAD` shows what exists. Continue with the first unticked cloud task.
-4. `main` moved: `git rebase origin/main`, resolve, run the tests, `git push --force-with-lease` is **not**
-   allowed by the repository guard: merge `origin/main` into the branch instead (`git merge origin/main`).
+3. `git log --oneline origin/eng/integration..HEAD` shows what exists. Continue with the first unticked cloud task.
+4. `eng/integration` moved: merge it into your branch (`git merge origin/eng/integration`), resolve, run the
+   tests. No rebase of pushed branches, no force-push.
 
 ## 7. Progress and hand-over
 

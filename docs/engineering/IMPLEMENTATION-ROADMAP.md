@@ -130,8 +130,10 @@ listed in the change's "shared files" section beyond what the tasks name.
 
 ## Merge policy
 
-- One PR per change, branch `eng/<change-id>`, target `main`. No direct push to `main`. No automatic merge.
-- A human (Erik) or the orchestrator with explicit approval merges. Merge order follows the lane order.
+- One PR per change, branch `eng/<change-id>`, target `eng/integration`. Nothing is pushed or merged to `main`
+  automatically. The autonomous routine (`CLOUD-ROUTINE.md`) may merge a verified and reviewed change into
+  `eng/integration`. A human (Erik) brings `eng/integration` to `main` through the standing draft PR, after
+  macOS CI and the local checks. Merge order follows the lane order.
 - Required before merge: tasks of the change that are possible in the cloud are ticked; `openspec validate --all
   --strict` passes; the component test commands pass in CI; macOS CI green when Swift changed; independent review
   done (`pr-review` or a second session) and findings answered.
