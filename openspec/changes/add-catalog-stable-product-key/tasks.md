@@ -12,12 +12,12 @@
 
 ## 2. Model, mapping, lookup
 
-- [ ] 2.1 Test first: new `at.htl.model.ProductTest` JSON round trip with and without `productKey` (null omitted or null accepted; old JSON without the field deserialises).
-- [ ] 2.2 Add `productKey` to `model/Product.java`; add `"productKey": {"type": "keyword"}` to `resources/opensearch/products-index.json`; extend `ProductIndexDefinitionTest` to assert the mapping.
-- [ ] 2.3 Test first: `OpenSearchProductKeyMappingTest` (mock client) for `ensureProductKeyMapping`: absent, present keyword, present text.
-- [ ] 2.4 Implement `OpenSearchService.ensureProductKeyMapping()` and call it from `OpenSearchStartup.prepare()`; a type clash returns not ready with a log line naming the field.
-- [ ] 2.5 Create `service/ProductKeyIndex.java` (`findOwners(storeCode, keys)`, `terms` on `productKey` filtered by `storeCode`, at most 500 keys per call), unit test with a stubbed client.
-- [ ] 2.6 Verify: `./mvnw -q test -Dtest='ProductTest,ProductIndexDefinitionTest,OpenSearchProductKeyMappingTest,ProductKeyIndexTest'`.
+- [x] 2.1 Test first: new `at.htl.model.ProductTest` JSON round trip with and without `productKey` (null omitted or null accepted; old JSON without the field deserialises).
+- [x] 2.2 Add `productKey` to `model/Product.java`; add `"productKey": {"type": "keyword"}` to `resources/opensearch/products-index.json`; extend `ProductIndexDefinitionTest` to assert the mapping.
+- [x] 2.3 Test first: `OpenSearchProductKeyMappingTest` (mock client) for `ensureProductKeyMapping`: absent, present keyword, present text.
+- [x] 2.4 Implement `OpenSearchService.ensureProductKeyMapping()` and call it from `OpenSearchStartup.prepare()`; a type clash returns not ready with a log line naming the field.
+- [x] 2.5 Create `service/ProductKeyIndex.java` (`findOwners(storeCode, keys)`, `terms` on `productKey` filtered by `storeCode`, at most 500 keys per call), unit test with a stubbed client.
+- [x] 2.6 Verify: `./mvnw -q test -Dtest='ProductTest,ProductIndexDefinitionTest,OpenSearchProductKeyMappingTest,ProductKeyIndexTest'`.
 
 ## 3. Write paths
 
