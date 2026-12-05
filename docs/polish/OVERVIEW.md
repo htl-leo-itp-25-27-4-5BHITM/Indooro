@@ -3,7 +3,7 @@
 Single entry point for all UI polish and quality work on every Indooro platform.
 
 - Goal: make every surface consistent, readable at any text size, accessible, themeable and guarded by automated gates.
-- Timeframe: 2026-11-25 (OpenSpec `polish-platform-consistency`, [#228](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/228)) to 2026-11-29 (`add-ui-quality-gates` archived, [#276](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/276); iOS simulator evidence, [#275](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/275)). PR [#273](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/273) (iOS dark and rename alert audits) was still in progress when this was written.
+- Timeframe: 2026-11-25 (OpenSpec `polish-platform-consistency`, [#228](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/228)) to 2026-11-29 (`add-ui-quality-gates` archived, [#276](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/276); iOS simulator evidence, [#275](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/275)). Updated 2026-12-05 after PR [#273](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/273) (iOS dark and rename alert audits) merged.
 - How to use: start with the table, jump to the surface section, follow the PR link for the diff and the evidence link for before/after screenshots. Per-area detail lives in `docs/polish/*/README.md`; hand-off notes in [`HANDOFF.md`](../../HANDOFF.md); gate commands in [`docs/ui-quality-gates.md`](../ui-quality-gates.md).
 
 ## At a glance
@@ -38,7 +38,9 @@ Per screen:
 - **Import / share transfer sheets ("Liste importieren", "Artikel teilen")**: in the "Datei" rows the title now sits above the value at accessibility sizes, so long names no longer break letter by letter ([#275](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/275), `B4`, `B5`).
 - **Permission banner ("Standortzugriff fehlt")**: labels were truncated ("Standortzugr..."); now vertical wrapping, 8 pt padding and `.xxxLarge` cap ([#275](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/275), `B2`).
 - **Study mode ("Testleitung")**: captured, no change needed (`B3`).
-- **Rename alert**: audit tracked in `openspec/changes/extend-ios-ui-verification/` (PR [#273](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/273), in progress).
+- **Rename alert**: audited with the edited native alert and keyboard (PR [#273](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/273)). UIKit crashes in the Dynamic Type and clipping passes of this alert, so those two passes are skipped for it only.
+- **Dark appearance**: `-uiTestingDarkAppearance` switches the app to dark in DEBUG UI tests only; the shipped app stays light. #273 added dark audits for Start, map, planning, shopping, recipes and settings, plus exact, evidence-backed exclusions and maximum-size crops.
+- **#273 fixes**: content kept clear of the floating tab bar and modal chrome, dark-safe accessibility colors, one-column suggestion chips at accessibility sizes, map badge labels, collapsed settings log, explicit search prompt colors.
 - **Accessibility audit**: XCUITest `performAccessibilityAudit()` on main screens ([#247](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/247)); real fixes for palette contrast, Dynamic Type clipping and wrapping ([#261](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/261), [#266](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/266)); narrow documented exclusions and triage closed ([#267](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/267)); recipes, tour and dialog states added ([#271](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/271)).
 - **Tokens**: `IndooroTokens.swift` generated from `design-tokens/tokens.json` ([#253](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/253)), integrated for all exact matches ([#269](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/269)). Same-simulator parity `8bab3863` vs `9af1309e`: 24 pairs pixel identical ([#275](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/275)).
 
@@ -91,7 +93,9 @@ Evidence: `docs/polish/showcase/` (`before/`, `after/`, 8 sections at 375/768/14
 ## Still open / known limits
 
 - iOS map overlay text stays capped at `.xxxLarge` on purpose; the audit reports partial Dynamic Type support (accepted, [#267](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/267)).
-- The app forces `.preferredColorScheme(.light)`, so iOS dark captures render like light; dark appearance audits and the rename alert audit are open (`extend-ios-ui-verification` section 1, PR [#273](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/273) in progress).
+- The shipped app still forces light appearance; dark is audited through the UI-test fixture only.
+- The iOS accessibility audit (nightly/manual) is not green yet: product-search contrast (light, dark, empty), the settings `Fertig` button contrast and two evidence tests remain. Follow-up branch `codex/ios-audit-rest` (`extend-ios-ui-verification` 1.3/1.4); the change is archived after that.
+- Two #273 layout changes were reverted because they broke PR UI tests: the planning search in a top inset (with 80 pt bottom padding and folded categories) and the app-wide accent tint.
 - AR route view and the camera QR scanner need a real device.
 - The "Bluetooth ist aus" banner variant is verified by code review only (Bluetooth cannot be toggled in the simulator).
 - Physical-device and VoiceOver gesture verification are pending; system share sheet and file picker are not captured.
