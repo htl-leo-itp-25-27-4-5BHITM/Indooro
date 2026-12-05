@@ -25,3 +25,4 @@ NOTE  2026-12-05T23:01Z planning: EP-19 merged (PR 290); EP-20,21,24 in review; 
 NOTE  2026-12-05T23:02Z planning: merged EP-19(#290) EP-20(#291) EP-24(#292) EP-21
 NOTE  2026-12-05T23:05Z EP-12 cloud tasks done (PR #289), independent review started; EP-03 #285 ready, macOS CI rerun after test compile fix
 NOTE  2026-12-05T23:07Z planning: merged EP-19..EP-30 (PRs 290-301); EP-31..39 in planning
+NOTE  2026-12-05T23:14Z planning: merged EP-19..EP-39 except EP-40..42 (in progress); EP-31 blocked-team TD-11, EP-36 blocked-team TD-12 (conflict with AD-2)
