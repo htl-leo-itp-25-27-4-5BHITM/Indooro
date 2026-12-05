@@ -74,7 +74,7 @@ planners work in parallel on different rows. Dependencies are a first guess; the
 | EP-30 | fix-engineering-doc-drift | docs | | Documentation that contradicts the code (audit findings): fix, add a link and path check. | idea |
 | EP-31 | add-particle-filter-position-estimator | swift | EP-05, EP-09 | Particle filter strategy behind the strategy interface, constrained to walkable cells; benchmark comparison with gridBayes. | planning plan-s2257 |
 | EP-32 | add-map-matching-to-walkable-graph | swift | EP-05, EP-02 | Snap estimated positions to the walkable graph with hysteresis; no jumps through shelves. Boundary to EP-07. | planning plan-s2257 |
-| EP-33 | add-pdr-fusion-strategy | swift | EP-05, soft EP-27 | Fuse step and heading (pure Swift core, sensor input as protocol) with BLE estimates. Device tasks tagged. | planning plan-s2257 |
+| EP-33 | add-pdr-fusion-strategy | swift | EP-05, soft EP-27 | Fuse step and heading (pure Swift core, sensor input as protocol) with BLE estimates. Device tasks tagged. | specified |
 | EP-34 | add-positioning-quality-indicator | swift | EP-05 | Quality value per estimate (number of beacons, residual, age) in the core API; UI part tagged local. | idea |
 | EP-35 | add-device-rssi-offset-calibration | swift | EP-05, EP-09 | Per-device-model RSSI offset: data format, estimator from recordings, use in the pipeline. Only `simulated` and `external` data until the team measures. | idea |
 | EP-36 | add-fingerprint-radio-map-estimator | swift | EP-05, EP-10 | Fingerprint strategy (weighted k-NN on a radio map); radio map built from simulator or commissioning walk. | idea |
