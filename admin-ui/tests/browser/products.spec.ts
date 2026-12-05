@@ -333,11 +333,10 @@ const uploadCsv = (page: Page, text: string) =>
 
 test("product CSV import shows row errors and keeps the comparison blocked", async ({ page }) => {
   const { sessionCalls } = await mockProductImport(page);
-  await uploadCsv(page, [CSV_HEADER, "1;Apfel;310;1;1;1;1,99", "2;Birne;310;7;1;1;1,49"].join("\n"));
+  await uploadCsv(page, [CSV_HEADER, "1;Apfel;310;1;1;1;1,99", "2;Birne;310;1;x;1;1,49"].join("\n"));
 
   await expect(page.getByText("2 Zeilen · 1 gültig · 1 ungültig")).toBeVisible();
-  await expect(page.getByRole("cell", { name: "Kein Regal 310/7 im aktiven Layout.", exact: true })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "kategorie", exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "fach", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Mit Markt abgleichen" })).toBeDisabled();
   await expect(page.getByText("Vor dem Abgleich alle Fehler in der Datei beheben.")).toBeVisible();
   expect(sessionCalls).toHaveLength(0);

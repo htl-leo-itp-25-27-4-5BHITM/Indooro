@@ -40,6 +40,8 @@ export interface SheetLayout {
 }
 
 export interface SheetOptions {
+  /** false: Zeilen ohne Id bekommen keine automatische Id (Server-Abgleich vergibt sie). Standard true. */
+  assignIds?: boolean;
   /** Erste automatisch vergebene Id (Standard 1). */
   startId?: number;
   /** Ids, die bereits im Katalog stehen; sie werden nicht automatisch vergeben und gelten als Überschreibung. */
@@ -60,6 +62,14 @@ export interface RowError {
   line: number | null;
   field: string | null;
   message: string;
+}
+
+/**
+ * Regal- und Bezeichnungsfehler prüft der Server gegen das aktive Layout ebenfalls: solche Zeilen gehen trotzdem in den
+ * Abgleich und werden dort abgelehnt, statt den Abgleich zu sperren.
+ */
+export function isServerChecked(error: RowError): boolean {
+  return error.field === "regal_label" || (error.field === "kategorie" && error.message.startsWith("Kein Regal "));
 }
 
 export interface ReviewRow {
@@ -187,6 +197,7 @@ export function reviewSheet(parsed: SheetInput, layout: SheetLayout, options: Sh
   const pendingAutoIds: number[] = [];
   const rowPrices = new Map<ReviewRow, number>();
   const rowLabels = new Map<ReviewRow, string>();
+  const serverCandidates = new Set<ReviewRow>();
   const rowExplicitId = new Map<ReviewRow, string>();
 
   parsed.rows.forEach((values, index) => {
@@ -248,7 +259,9 @@ export function reviewSheet(parsed: SheetInput, layout: SheetLayout, options: Sh
       ? `${kategorie}/${meter}/${fach}/${reihe}`
       : "";
     const row: ReviewRow = { line, status: errors.length ? "invalid" : "valid", id, name, layoutCode, errors };
-    if (errors.length === 0 && idText === "") pendingAutoIds.push(reviewRows.length);
+    if (errors.length === 0 && idText === "" && options.assignIds !== false) pendingAutoIds.push(reviewRows.length);
+    // Zeilen, die nur der Server-Regalprüfung widersprechen, gehen in den Abgleich und werden dort abgelehnt.
+    if (errors.length > 0 && errors.every(isServerChecked) && layoutCode !== "") serverCandidates.add(row);
     if (price !== undefined) rowPrices.set(row, price);
     const label = cell(values, "regal_label");
     if (label) rowLabels.set(row, label);
@@ -276,7 +289,7 @@ export function reviewSheet(parsed: SheetInput, layout: SheetLayout, options: Sh
 
   const serverRows: ServerRow[] = [];
   for (const row of reviewRows) {
-    if (row.status !== "valid") continue;
+    if (row.status !== "valid" && !serverCandidates.has(row)) continue;
     const entry: ServerRow = { line: row.line, name: row.name, layoutCode: row.layoutCode };
     const explicit = rowExplicitId.get(row);
     if (explicit !== undefined) entry.id = explicit;

@@ -50,7 +50,7 @@ export function ProductCsvImport({ api, store, onImported, onBusyChange }: {
       const bytes = new Uint8Array(await file.arrayBuffer());
       const layout = await loadStoreLayout(api, store);
       if (seq !== checkSeq.current) return;
-      setReview(reviewCsvImport(bytes, { layout, existingIds: new Set() }));
+      setReview(reviewCsvImport(bytes, { layout, existingIds: new Set(), assignIds: false }));
     } catch (error) {
       if (seq === checkSeq.current) {
         setCheckError(`Datei konnte nicht geprüft werden: ${error instanceof Error ? error.message : "unbekannter Fehler"}`);
@@ -61,7 +61,7 @@ export function ProductCsvImport({ api, store, onImported, onBusyChange }: {
   }
 
   async function matchWithStore() {
-    if (!store || !review || busy.current || review.errors.length > 0 || review.serverRows.length === 0) return;
+    if (!store || !review || busy.current || review.blocking.length > 0 || review.serverRows.length === 0) return;
     busy.current = true;
     setMatching(true);
     setMatchError("");
@@ -77,8 +77,8 @@ export function ProductCsvImport({ api, store, onImported, onBusyChange }: {
     }
   }
 
-  const canMatch = !!store && !!review && review.errors.length === 0 && review.serverRows.length > 0 && !matching && !session;
-  const hint = review && review.errors.length > 0 ? "Vor dem Abgleich alle Fehler in der Datei beheben."
+  const canMatch = !!store && !!review && review.blocking.length === 0 && review.serverRows.length > 0 && !matching && !session;
+  const hint = review && review.blocking.length > 0 ? "Vor dem Abgleich alle Fehler in der Datei beheben."
     : session ? "Für einen weiteren Import bitte eine neue Datei wählen."
     : "";
 
@@ -100,6 +100,9 @@ export function ProductCsvImport({ api, store, onImported, onBusyChange }: {
       {review.errors.length > 0 && <DataTable label="Fehler-Tabelle"><thead><tr><th>Zeile</th><th>Feld</th><th>Meldung</th></tr></thead><tbody>
         {review.errors.map((error, index) => <tr key={`${error.line ?? "file"}-${index}`}><td>{error.line ?? "Datei"}</td><td>{error.field ?? "—"}</td><td>{error.message}</td></tr>)}
       </tbody></DataTable>}
+      {review.blocking.length === 0 && review.errors.length > 0 && <p role="status" className="notice">
+        {review.errors.length} Zeilen verweisen auf ein Regal oder eine Bezeichnung, die im Layout nicht passt. Der Abgleich zeigt sie unter „Abgelehnt“; sie werden nicht geschrieben.
+      </p>}
       <div className="toolbar">
         <button type="button" className="primary" disabled={!canMatch} onClick={() => void matchWithStore()}>{matching ? "Abgleich läuft …" : "Mit Markt abgleichen"}</button>
         {hint && !matching && <small>{hint}</small>}

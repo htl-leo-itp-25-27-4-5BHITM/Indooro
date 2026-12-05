@@ -133,11 +133,25 @@ test("a forbidden store shows the access message and writes nothing", async ({ p
 test("file rows with errors keep the comparison blocked", async ({ page }) => {
   const sessions = await mockImportSessions(page);
   await openImport(page);
-  await upload(page, ["name;kategorie;meter;fach;reihe;preis", "Apfel;310;7;1;1;1,99"].join("\n"));
-  await expect(page.getByRole("cell", { name: "Kein Regal 310/7 im aktiven Layout.", exact: true })).toBeVisible();
+  await upload(page, ["name;kategorie;meter;fach;reihe;preis", "Apfel;310;1;x;1;1,99"].join("\n"));
+  await expect(page.getByRole("cell", { name: "fach", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Mit Markt abgleichen" })).toBeDisabled();
   await expect(page.getByText("Vor dem Abgleich alle Fehler in der Datei beheben.")).toBeVisible();
   expect(sessions.calls).toHaveLength(0);
+});
+
+test("a row with an unknown shelf is sent to the server and shows up as rejected", async ({ page }) => {
+  const sessions = await mockImportSessions(page);
+  await openImport(page);
+  await upload(page, ["name;kategorie;meter;fach;reihe;preis", "Apfel;310;1;1;1;1,99", "Ohne Regal;310;7;1;1;1,49"].join("\n"));
+  await expect(page.getByRole("cell", { name: "Kein Regal 310/7 im aktiven Layout.", exact: true })).toBeVisible();
+  await expect(page.getByText(/Der Abgleich zeigt sie unter „Abgelehnt“/)).toBeVisible();
+  await page.getByRole("button", { name: "Mit Markt abgleichen" }).click();
+  await expect(page.getByRole("heading", { name: "Abgleich mit dem Markt" })).toBeVisible();
+  const rows = (sessions.calls.find((call) => call.method === "POST")!.body as { rows: Array<{ layoutCode: string }> }).rows;
+  expect(rows.map((row) => row.layoutCode)).toEqual(["310/1/1/1", "310/7/1/1"]);
+  await expect(page.getByRole("tab", { name: /Abgelehnt/ })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("button", { name: "Änderungen anwenden" })).toBeDisabled();
 });
 
 test("the comparison panel has no axe violations and is keyboard operable", async ({ page }) => {
