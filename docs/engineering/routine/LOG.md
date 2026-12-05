@@ -36,3 +36,5 @@ NOTE  2026-12-05T23:35Z EP-03 #285: macOS swift tests green (IndooroKit 246, roo
 CLAIM 2026-12-05T23:35Z add-positioning-strategy-interface session_01HmikhP3xuch7u6m99NHniL
 NOTE  2026-12-05T23:36Z planning: merged through EP-72 minus open reviews; new ideas EP-74..88 added; 5 blocked-team (TD-11..15)
 CLAIM 2026-12-05T23:36Z add-admin-ui-e2e-suite session_01HmikhP3xuch7u6m99NHniL
+DONE  2026-12-05T23:39Z fix-engineering-doc-drift pr=337 tests=doc checker 20/20 + exit 0, docs-check CI green, openspec ok
+CLAIM 2026-12-05T23:39Z compare-positioning-technologies-study session_01HmikhP3xuch7u6m99NHniL
