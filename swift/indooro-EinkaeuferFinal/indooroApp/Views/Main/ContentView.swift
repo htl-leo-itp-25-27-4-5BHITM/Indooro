@@ -104,7 +104,6 @@ struct ContentView: View {
         .tabViewStyle(.tabBarOnly)
         .environment(router)
         .preferredColorScheme(UITestSupport.colorScheme)
-        .tint(Color.a11yBrandGreenText)
         .alert("Filiale erkannt: \(beaconManager.suggestedPilotStore?.name ?? "") – öffnen?", isPresented: Binding(
             get: { beaconManager.suggestedPilotStore != nil },
             set: { if !$0 { beaconManager.suggestedPilotStore = nil } }
