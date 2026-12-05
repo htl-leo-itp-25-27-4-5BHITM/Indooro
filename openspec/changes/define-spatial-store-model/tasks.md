@@ -51,17 +51,17 @@
 
 - [x] 6.1 Add `.github/workflows/spatial-model.yaml`: triggers `pull_request` to `main` and `eng/integration`, and `push` to `main` with `paths: ['spatial/**', '.github/workflows/spatial-model.yaml', 'scripts/beacon-planner/layout.py'] plus paths for the layout sources used by task 3.6`; `concurrency` group per ref with `cancel-in-progress`; job `reference` on `ubuntu-latest`; `actions/checkout@v4`; `actions/setup-python@v5` with `python-version: '3.12'`; steps `python3 -I -m unittest discover -s spatial/reference -p 'test_*.py' -v`, `python3 -I spatial/reference/run_vectors.py --check`, `python3 -I spatial/reference/export_cases.py && git diff --exit-code -- spatial/vectors/real-layouts.json` (generated file is current), `python3 -I spatial/reference/compare_legacy.py | tee compare.txt` and upload `compare.txt` as an artifact.
 - [x] 6.2 Add to `spatial/README.md` the exact local commands (the four from 6.1) and the statement that Swift, Java, TypeScript and Python adopters add their own runner over the same files in their adoption change.
-- [ ] 6.3 Open the PR against `eng/integration` and attach the local results from 6.1. Temporarily alter one vector expectation, verify `python3 -I spatial/reference/run_vectors.py --check` fails, restore it, and rerun successfully. The workflow takes effect when a human brings the integration branch to `main`.
+- [x] 6.3 Open the PR against `eng/integration` and attach the local results from 6.1. Temporarily alter one vector expectation, verify `python3 -I spatial/reference/run_vectors.py --check` fails, restore it, and rerun successfully. The workflow takes effect when a human brings the integration branch to `main`.
 
 ## 7. Documentation hand-over
 
-- [ ] 7.1 In the PR description list the decisions that need team confirmation (`(Mensch: Team)`): blocking of `poi` (iOS today blocks it), walkable coolers and freezers in web and simulator (now blocked), entrance snap distance, `aisleReach`.
-- [ ] 7.2 Record the adoption owners from design D9 in the PR description, including each consumer’s vector runner and divergence fixes.
-- [ ] 7.3 Do not edit `docs/engineering/*`, product code or other changes. If the lead wants the backlog updated, say so in the PR; the lead does it.
+- [x] 7.1 In the PR description list the decisions that need team confirmation (`(Mensch: Team)`): blocking of `poi` (iOS today blocks it), walkable coolers and freezers in web and simulator (now blocked), entrance snap distance, `aisleReach`.
+- [x] 7.2 Record the adoption owners from design D9 in the PR description, including each consumer’s vector runner and divergence fixes.
+- [x] 7.3 Do not edit `docs/engineering/*`, product code or other changes. If the lead wants the backlog updated, say so in the PR; the lead does it.
 
 ## 8. Verification and hand-over
 
-- [ ] 8.1 Cloud: `python3 -I -m unittest discover -s spatial/reference -p 'test_*.py'`, `python3 -I spatial/reference/run_vectors.py --check` (at least 20 cases, at least 15 hand-derived), and `python3 -I spatial/reference/export_cases.py && git diff --exit-code -- spatial/vectors/real-layouts.json`, and `python3 -I spatial/reference/compare_legacy.py` all succeed.
-- [ ] 8.2 Cloud: `grep -rn "gridSize" spatial/vectors/*.json | wc -l` is at least the case count; `python3 -c "import json,glob; [json.load(open(f)) for f in glob.glob('spatial/vectors/*.json')]"` parses every file.
-- [ ] 8.3 `(Lokal: macOS/Xcode)` nothing to run in this change. `(Gerät: iPhone + Beacons)` nothing to run. State both in the PR.
-- [ ] 8.4 `npx -y @fission-ai/openspec@1.3.1 validate define-spatial-store-model --strict` passes; all completed task checkboxes are ticked; small logical commits pushed often on `eng/define-spatial-store-model`; PR description contains the plausibility numbers (3.7), the `compare_legacy.py` output (4.2), the CI run URLs (6.3), and the decision and adoption lists (7.1, 7.2).
+- [x] 8.1 Cloud: `python3 -I -m unittest discover -s spatial/reference -p 'test_*.py'`, `python3 -I spatial/reference/run_vectors.py --check` (at least 20 cases, at least 15 hand-derived), and `python3 -I spatial/reference/export_cases.py && git diff --exit-code -- spatial/vectors/real-layouts.json`, and `python3 -I spatial/reference/compare_legacy.py` all succeed.
+- [x] 8.2 Cloud: `grep -rn "gridSize" spatial/vectors/*.json | wc -l` is at least the case count; `python3 -c "import json,glob; [json.load(open(f)) for f in glob.glob('spatial/vectors/*.json')]"` parses every file.
+- [x] 8.3 `(Lokal: macOS/Xcode)` nothing to run in this change. `(Gerät: iPhone + Beacons)` nothing to run. State both in the PR.
+- [x] 8.4 `npx -y @fission-ai/openspec@1.3.1 validate define-spatial-store-model --strict` passes; all completed task checkboxes are ticked; small logical commits pushed often on `eng/define-spatial-store-model`; PR description contains the plausibility numbers (3.7), the `compare_legacy.py` output (4.2), the CI run URLs (6.3), and the decision and adoption lists (7.1, 7.2).
