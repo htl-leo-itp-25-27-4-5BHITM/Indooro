@@ -1,8 +1,14 @@
 # Autonomous cloud routine: rules
 
-A scheduled cloud session (https://claude.ai/code/routines/trig_013rSadMyZai1yXEsh6bSxEF, cron `42 */2 * * *` UTC) runs every 2 hours from 2026-12-05 until **2026-12-10 19:00 UTC**. Each run implements
-the Engineering Program backlog. This file is the routine's instruction set. The owner (Erik) changes behaviour by
-editing `routine/CONTROL.md` or this file on branch `eng/integration`.
+Scheduled cloud sessions run the Engineering Program backlog until **2026-12-10 19:00 UTC**. Schedule (owner's
+decision of 2026-12-05, chosen so that every second run starts right after the 5-hour usage window resets):
+
+- 2026-12-05 23:37 to 2026-12-08 00:35 Europe/Vienna: fixed one-off runs every 2 h 35 min (02:05, 04:40, 07:15, ...).
+- From 2026-12-08 00:42 UTC: https://claude.ai/code/routines/trig_013rSadMyZai1yXEsh6bSxEF, cron `42 */2 8-10 12 *`.
+
+A run usually ends abruptly when the usage window is exhausted. The next run resumes its work (section 3 step 1).
+This file is the routine's instruction set. The owner (Erik) changes behaviour by editing `routine/CONTROL.md` or
+this file on branch `eng/integration`.
 
 ## Roles
 
@@ -27,7 +33,8 @@ editing `routine/CONTROL.md` or this file on branch `eng/integration`.
 
 1. `date -u`. After 2026-12-10 19:00 UTC: write one line to `routine/LOG.md`, push, stop.
 2. `git fetch origin && git switch eng/integration && git pull --ff-only`.
-3. Read `routine/CONTROL.md`. `mode: pause` → log one line, stop. `mode: light` → at most one change, no
+3. Read the newest entry of `routine/COURSE-CHECK.md` (if present) and follow its corrections. Read
+   `routine/CONTROL.md`. `mode: pause` → log one line, stop. `mode: light` → at most one change, no
    subagents, stop after it. `mode: full` (default) → section 3.
 4. Read `CLOUD-IMPLEMENTATION-GUIDE.md`, `backlog.yaml`, `IMPLEMENTATION-ROADMAP.md` (lanes), then
    `routine/LOG.md` (last 60 lines) and the open PRs: `gh pr list --state open --search "head:eng/"`.
