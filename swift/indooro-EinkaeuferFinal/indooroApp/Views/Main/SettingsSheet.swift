@@ -215,6 +215,7 @@ struct SettingsSheet: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Fertig") { dismiss() }
+                        .tint(Color.a11yBrandGreenText)
                 }
             }
         }
