@@ -29,6 +29,34 @@ export function groupFindings(findings: readonly ReadinessFinding[]): { blocking
   };
 }
 
+/** Codes of the reachability checks (shown under "Erreichbarkeit"). */
+export const REACHABILITY_CODES: readonly string[] = [
+  "SHELF_UNREACHABLE",
+  "SHELF_ACCESS_BLOCKED",
+  "WALKABLE_DISCONNECTED",
+  "ENTRANCE_NOT_CONNECTED",
+  "CHECKOUT_NOT_CONNECTED",
+  "AISLE_TOO_NARROW",
+  "REACHABILITY_NOT_COMPUTED"
+];
+
+export const isReachabilityFinding = (finding: Pick<ReadinessFinding, "code">): boolean => REACHABILITY_CODES.includes(finding.code);
+
+/** "x ≈ 12,5 m, y ≈ 8,5 m", or null without a location. */
+export function locationText(finding: Pick<ReadinessFinding, "location">): string | null {
+  if (!finding.location) return null;
+  const metre = (value: number) => value.toLocaleString("de-AT", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return `x ≈ ${metre(finding.location.x)} m, y ≈ ${metre(finding.location.y)} m`;
+}
+
+/** Reachability line of a report. States "nicht berechnet" instead of "keine Probleme" when nothing was analysed. */
+export function reachabilitySummaryText(report: Pick<ReadinessReport, "findings" | "reachability">): string {
+  if (report.reachability && !report.reachability.computed) return "Erreichbarkeit nicht berechnet";
+  if (!report.reachability) return "Erreichbarkeit nicht geprüft";
+  const issues = report.findings.filter(isReachabilityFinding).length;
+  return issues === 0 ? "Keine Erreichbarkeitsprobleme" : `${issues} Erreichbarkeitshinweis${issues === 1 ? "" : "e"}`;
+}
+
 /** Codes of the beacon registry checks (uuid, major/minor, duplicates, layout against registry). */
 export const BEACON_CONSISTENCY_CODES: readonly string[] = [
   "BEACON_UUID_ALL_ZERO",
@@ -169,12 +197,13 @@ function findingReferences(finding: ReadinessFinding): string {
 }
 
 function findingLine(finding: ReadinessFinding): string {
-  const references = findingReferences(finding);
+  const references = [findingReferences(finding), locationText(finding)].filter(Boolean).join(" · ");
   return `- [ ] \`${finding.code}\` ${finding.message}${references ? ` (${references})` : ""}`;
 }
 
 export function readinessToMarkdown(report: ReadinessReport, options: { storeName: string; checkedOn: string }): string {
   const { blocking, warnings } = groupFindings(report.findings);
+  const reachability = report.findings.filter(isReachabilityFinding);
   const { counts } = report;
   const layout = report.layoutVersionNo != null ? `Version ${report.layoutVersionNo}` : "kein aktives Layout";
   const lines = [
@@ -198,12 +227,16 @@ export function readinessToMarkdown(report: ReadinessReport, options: { storeNam
     `- Beacons zugewiesen: ${counts.assignedBeacons}`,
     `- Beacon-Registrierung: ${beaconConsistencyText(report)}`,
     `- Abdeckung: ${coverageSummary(report)}`,
+    `- Erreichbarkeit: ${reachabilitySummaryText(report)}`,
     "",
     `## Blockierend (${blocking.length})`,
     ...(blocking.length ? blocking.map(findingLine) : ["Keine blockierenden Punkte."]),
     "",
     `## Warnungen (${warnings.length})`,
     ...(warnings.length ? warnings.map(findingLine) : ["Keine Warnungen."]),
+    "",
+    `## Erreichbarkeit (${reachability.length})`,
+    ...(reachability.length ? reachability.map(findingLine) : [reachabilitySummaryText(report)]),
     ""
   ];
   return lines.join("\n");

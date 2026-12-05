@@ -27,3 +27,5 @@ NOTE  2026-12-05T23:05Z EP-12 cloud tasks done (PR #289), independent review sta
 NOTE  2026-12-05T23:07Z planning: merged EP-19..EP-30 (PRs 290-301); EP-31..39 in planning
 NOTE  2026-12-05T23:14Z planning: merged EP-19..EP-39 except EP-40..42 (in progress); EP-31 blocked-team TD-11, EP-36 blocked-team TD-12 (conflict with AD-2)
 NOTE  2026-12-05T23:14Z EP-15 cloud tasks done (PR #288, mvn verify 887/0 fail with OpenSearch+Postgres), independent review started; EP-12 fixing review findings
+DONE  2026-12-05T23:20Z add-layout-reachability-validation pr=289 tests=mvn verify 824/0 (OpenSearch), admin-ui 266 + browser 381/1 (pre-existing page-states flake), contract ok, openspec 79/79; open Lokal 0.1b,0.6,4.3,6.1-6.4
+CLAIM 2026-12-05T23:20Z add-floorplan-vector-import session_01HmikhP3xuch7u6m99NHniL
