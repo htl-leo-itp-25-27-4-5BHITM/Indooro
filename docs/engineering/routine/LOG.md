@@ -24,3 +24,4 @@ RUN   2026-12-05T22:57Z session=plan-s2257 mode=full lane=planning toolchain=nod
 NOTE  2026-12-05T23:01Z planning: EP-19 merged (PR 290); EP-20,21,24 in review; EP-26..28 claimed
 NOTE  2026-12-05T23:02Z planning: merged EP-19(#290) EP-20(#291) EP-24(#292) EP-21
 NOTE  2026-12-05T23:05Z EP-12 cloud tasks done (PR #289), independent review started; EP-03 #285 ready, macOS CI rerun after test compile fix
+NOTE  2026-12-05T23:07Z planning: merged EP-19..EP-30 (PRs 290-301); EP-31..39 in planning
