@@ -2,9 +2,9 @@
 
 - [ ] 0.1 Confirm `define-spatial-store-model` (EP-02) is merged: `ls spatial/vectors/` lists vector files, `openspec/specs/spatial-store-model/spec.md` exists or the change is archived, and Java (`StoreReadinessEvaluator`), TypeScript (`admin-ui/src/editor`) and Swift derivations pass the vectors. If not merged, stop; do not re-implement the blocking rule here.
 - [ ] 0.2 Record the starting state: `cd backend/indooro_server && ./mvnw -B test -Dtest='StoreReadinessEvaluatorTest,StoreReadinessResourceTest'` and `cd admin-ui && npm ci --no-audit --no-fund && npm test` pass; note results in the PR description.
-- [ ] 0.3 Reconcile the interface of design decision 1 (blocked mask, `anyAccessCells`, `accessCell`, entrance footprint cells) with the real EP-02 API; adapt names in this change's design and specs, not in EP-02.
+- [x] 0.3 Reconcile the interface of design decision 1 (blocked mask, `anyAccessCells`, `accessCell`, entrance footprint cells) with the real EP-02 API; adapt names in this change's design and specs, not in EP-02.
 - [x] 0.4 Check that `spatial/**` changes trigger the backend and admin-ui CI jobs (`.github/workflows/ci.yaml` path filters list `backend/`, `admin-ui/`, `openspec/`, not `spatial/`); if EP-02 has not added it, add `spatial/**` to the filter.
-- [ ] 0.5 Create branch `eng/add-layout-reachability-validation` from `main`; commit small and push often.
+- [x] 0.5 Create branch `eng/add-layout-reachability-validation` from `main`; commit small and push often.
 - [ ] 0.6 Record the iOS entrance-to-shelf results on the shared vectors and require the new validator to agree. Report any mismatch before enabling enforcement.
 
 ## 1. Vectors and rule resource first
@@ -43,7 +43,7 @@
 - [x] 5.3 Add `ReachabilityPanel.tsx` and overlay layers in `LayoutEditor.tsx` (pattern plus label, toggle, keyboard accessible, German texts); keep `routing-access` heuristic but mark it as superseded in its message.
 - [x] 5.4 Make the editor read `elementId` from the URL on load, select and centre the element; unit test the parsing in `editor.test.ts`.
 - [x] 5.5 Update `src/api/readiness.ts` types (`location`, `reachability`), `src/readiness.ts` grouping ("Erreichbarkeit"), `ReadinessPage.tsx` rendering and Markdown export; unit tests in `readiness.test.ts`.
-- [ ] 5.6 Playwright: `tests/browser/editor-reachability.spec.ts` (aisle closing scenario, overlay toggle, not-computed state, axe accessibility) and extend `readiness.spec.ts`; run `npm run test:browser`; update visual baselines only via the documented `visual-baselines` workflow if screenshots change.
+- [x] 5.6 Playwright: `tests/browser/editor-reachability.spec.ts` (aisle closing scenario, overlay toggle, not-computed state, axe accessibility) and extend `readiness.spec.ts`; run `npm run test:browser`; update visual baselines only via the documented `visual-baselines` workflow if screenshots change.
 - [x] 5.7 `npm run lint`, `npm run typecheck`, `npm run build`, `npm run package:candidate`, `npm run check:bundle`.
 
 ## 6. iOS (Lokal: macOS/Xcode)
@@ -57,12 +57,12 @@
 
 - [x] 7.1 Update `docs/pilot-readiness/operations/MARKT_EINRICHTEN.md` (German): what the new findings mean and how to fix them (open an aisle, move a shelf, crop the grid to the building).
 - [x] 7.2 Update `docs/pilot-readiness/operations/LAYOUT_CONVENTIONS.md` with the 1 m minimum aisle recommendation, marked provisional.
-- [ ] 7.3 Add a "Readiness" paragraph to the PR description listing the 7 new codes and that no activation is blocked.
+- [x] 7.3 Add a "Readiness" paragraph to the PR description listing the 7 new codes and that no activation is blocked.
 
 ## 8. Verification and hand-over
 
 - [ ] 8.1 Run `cd backend/indooro_server && ./mvnw -B verify` (set `STORE_ISOLATION_OPENSEARCH_PORT=9200` with an OpenSearch container as in CI).
-- [ ] 8.2 Run `cd admin-ui && npm test && npm run lint && npm run typecheck && npm run test:browser`.
-- [ ] 8.3 Run `npm run contract:check` and `npx -y @fission-ai/openspec@1.3.1 validate add-layout-reachability-validation --strict`, then `validate --all --strict`.
-- [ ] 8.4 Tick all completed checkboxes; leave the (Lokal) items unchecked with a note if not done.
-- [ ] 8.5 Write the status note in the PR description (what is done, what the vectors cover, open decisions from design "Open Questions") and push on branch `eng/add-layout-reachability-validation`.
+- [x] 8.2 Run `cd admin-ui && npm test && npm run lint && npm run typecheck && npm run test:browser`.
+- [x] 8.3 Run `npm run contract:check` and `npx -y @fission-ai/openspec@1.3.1 validate add-layout-reachability-validation --strict`, then `validate --all --strict`.
+- [x] 8.4 Tick all completed checkboxes; leave the (Lokal) items unchecked with a note if not done.
+- [x] 8.5 Write the status note in the PR description (what is done, what the vectors cover, open decisions from design "Open Questions") and push on branch `eng/add-layout-reachability-validation`.
