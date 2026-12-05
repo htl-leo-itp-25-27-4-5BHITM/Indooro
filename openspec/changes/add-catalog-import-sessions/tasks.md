@@ -56,8 +56,8 @@
 
 ## 8. Verification and hand-over
 
-- [ ] 8.1 Run `cd backend/indooro_server && ./mvnw -B verify` (OpenSearch and Postgres reachable as in CI).
-- [ ] 8.2 Run `cd admin-ui && npm test && npm run test:browser`, then at the repo root `npm run contract:check`.
-- [ ] 8.3 Run `npx -y @fission-ai/openspec@1.3.1 validate add-catalog-import-sessions --strict` and `validate --all --strict`.
+- [x] 8.1 Run `cd backend/indooro_server && ./mvnw -B verify` (OpenSearch and Postgres reachable as in CI).
+- [x] 8.2 Run `cd admin-ui && npm test && npm run test:browser`, then at the repo root `npm run contract:check`.
+- [x] 8.3 Run `npx -y @fission-ai/openspec@1.3.1 validate add-catalog-import-sessions --strict` and `validate --all --strict`.
 - [ ] 8.4 (Mensch) First import of a real retailer file through the session path when the data exists; record rejected-row reasons and the time needed in the PR.
-- [ ] 8.5 Tick completed checkboxes; write the status note in the PR description (migration number used, config default chosen, open decisions) and push on branch `eng/add-catalog-import-sessions`.
+- [x] 8.5 Tick completed checkboxes; write the status note in the PR description (migration number used, config default chosen, open decisions) and push on branch `eng/add-catalog-import-sessions`.
