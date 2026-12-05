@@ -55,8 +55,8 @@
 
 ## 7. Documentation
 
-- [ ] 7.1 Update `docs/pilot-readiness/operations/MARKT_EINRICHTEN.md` (German): what the new findings mean and how to fix them (open an aisle, move a shelf, crop the grid to the building).
-- [ ] 7.2 Update `docs/pilot-readiness/operations/LAYOUT_CONVENTIONS.md` with the 1 m minimum aisle recommendation, marked provisional.
+- [x] 7.1 Update `docs/pilot-readiness/operations/MARKT_EINRICHTEN.md` (German): what the new findings mean and how to fix them (open an aisle, move a shelf, crop the grid to the building).
+- [x] 7.2 Update `docs/pilot-readiness/operations/LAYOUT_CONVENTIONS.md` with the 1 m minimum aisle recommendation, marked provisional.
 - [ ] 7.3 Add a "Readiness" paragraph to the PR description listing the 7 new codes and that no activation is blocked.
 
 ## 8. Verification and hand-over
