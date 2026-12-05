@@ -9,3 +9,4 @@ CLAIM 2026-12-05T20:50Z port-navigation-core-to-linux session_01HmikhS5WW9pANhhN
 CLAIM 2026-12-05T20:50Z extend-recording-format-provenance session_01HmikhS5WW9pANhhNceTBiw
 CLAIM 2026-12-05T20:50Z define-spatial-store-model session_01HmikhS5WW9pANhhNceTBiw
 NOTE  2026-12-05T20:55Z started subagents for EP-01, EP-03 (non-swift tasks), EP-02; standing draft PR #284 created
+DONE  2026-12-05T20:55Z define-spatial-store-model pr=287 tests=unittest 47 ok, vectors 46/46, compare_legacy ok, openspec 79/79, CI reference green; review: 0 blocking, 1 nit fixed
