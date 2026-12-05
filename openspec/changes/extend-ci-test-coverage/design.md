@@ -10,7 +10,7 @@ Verified state (this worktree, branch from `eng/integration`):
 
 ## Goals / Non-Goals
 
-Goals: every suite that can run on a Linux runner without secrets runs in CI; the list is machine-checked so a new suite cannot be forgotten silently; coverage reports exist for the five tool families (JaCoCo, node:test, vitest, coverage.py); no gate is weakened.
+Goals: every suite that can run on a Linux runner without secrets runs in CI; the list is machine-checked so a new suite cannot be forgotten silently; coverage reports exist for the four tool families (JaCoCo, node:test, vitest, coverage.py); no gate is weakened.
 
 Non-goals: coverage thresholds; new tests for untested code; Swift coverage; changing triggers of existing workflows; fixing product code.
 
@@ -24,11 +24,13 @@ Triggers (same pattern as `spatial-model.yaml`): `pull_request` branches `main`,
 
 ### 2. Python suites: one matrix job, `coverage run` around `unittest`
 
-Matrix entries (`name`, `dir`): `beacon-planner`, `pilot-eval`, `pilot-data`. Steps: `actions/checkout@v4`, `actions/setup-python@v5` (3.12, like `field-tools.yaml`), `python3 -m pip install coverage==7.6.10`, then
+Matrix entries (`name`, `dir`, `cov`): `beacon-planner` (`cov: false`), `pilot-eval` and `pilot-data` (`cov: true`). Steps: `actions/checkout@v4`, `actions/setup-python@v5` (3.12, like `field-tools.yaml`), `python3 -m pip install coverage==7.6.10`, then
 
 `python3 -m coverage run --branch --source=<dir> -m unittest discover -s <dir> -p 'test_*.py'` followed by `python3 -m coverage report --skip-empty` into `$GITHUB_STEP_SUMMARY` and `coverage xml` as artifact.
 
 The Python jobs of the other workflows call `python3 -I -m unittest ...`. Whether `-I` works together with `coverage run` and a pip-installed `coverage` (setup-python installs into the interpreter's own site-packages, which `-I` keeps) is checked in task 0.5; `-I` is used when it works. The tests' own `sys.path` handling stays as is (`test_planner.py` inserts the planner directory itself).
+
+`beacon-planner` runs without coverage.py: `scripts/beacon-planner/coverage.py` is a local module imported as `from coverage import ...` (`selection.py`, `test_planner.py`, `test_units.py`), and with the PyPI package `coverage` installed the first `import coverage` resolves to the package and the suite fails with `ImportError: cannot import name 'build_cover' from 'coverage'` (reproduced with `coverage==7.6.10`). Its entry runs `python3 -I -m unittest discover -s scripts/beacon-planner -p 'test_*.py'` and has no report; renaming the module is a production-code change outside this change (open question 6).
 
 A failing test fails the job: `coverage run` returns the exit code of `unittest`. Report steps run `if: always()` and are the only place where `if: always()` is used.
 
@@ -112,3 +114,4 @@ None. No data, no runtime change. Branch protection rules (which checks are "req
 3. Which of the new jobs (`python-scripts`, `legacy-admin-node`, `test-inventory`) become required status checks in branch protection?
 4. Should the inventory checker later also verify that a suite's job is reachable for the paths it watches (path filter vs. suite prefix)?
 5. `indooro-motion` has one unit test (`npm run routes:test`) in a Remotion film project with a large install. Exempt it (current plan) or run it?
+6. Rename `scripts/beacon-planner/coverage.py` (for example to `cover.py`) so that coverage.py can measure the planner? Not done here; the planner gets no coverage report until then.

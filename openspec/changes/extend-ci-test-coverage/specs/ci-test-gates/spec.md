@@ -31,9 +31,14 @@ The repository SHALL contain a machine-readable test inventory `.github/test-inv
 CI SHALL run, on pull requests to `main` and `eng/integration` that change the watched paths, the Python suites in `scripts/beacon-planner`, `scripts/pilot-eval` and `scripts/pilot-data`, and the legacy admin Node suite `backend/indooro_server/src/test/js/*.test.mjs` after the root dependency install and the existing `admin:build` check. A failing test SHALL fail the job. No step of these jobs SHALL use `continue-on-error` or a command suffix that ignores the exit code.
 
 #### Scenario: Planner test fails
+- **GIVEN** a change that breaks a case in `scripts/pilot-eval/test_metrics.py`
+- **WHEN** the `python-scripts` job runs the pilot-eval entry
+- **THEN** the job is red and the coverage report step still runs and uploads its artifact
+
+#### Scenario: Beacon-planner test fails
 - **GIVEN** a change that breaks a case in `scripts/beacon-planner/test_planner.py`
 - **WHEN** the `python-scripts` job runs the beacon-planner entry
-- **THEN** the job is red and the coverage report step still runs and uploads its artifact
+- **THEN** the job is red; no coverage step runs for this entry because the local module `coverage.py` shadows the PyPI package
 
 #### Scenario: Beacon-planner suite is green on the committed layout
 - **WHEN** `python3 -I -m unittest discover -s scripts/beacon-planner -p 'test_*.py'` runs on a clean checkout
@@ -49,7 +54,7 @@ CI SHALL run, on pull requests to `main` and `eng/integration` that change the w
 - **THEN** the root `npm ci` has completed before the tests, so `admin-smoke-contract.test.mjs` finds `ajv`
 
 ### Requirement: Coverage reports are produced and never gate
-CI SHALL produce coverage reports for the backend (JaCoCo HTML and XML from `mvn -B verify`), for the `node --test` suites of `admin-ui` and the legacy admin tests, for the vitest suites of `pilot-showcase` and `tools/beacon-lab`, and for the three Python suites, and SHALL upload them as workflow artifacts. Coverage SHALL NOT be enforced: no threshold, no minimum, no step that fails on a percentage. Existing test steps SHALL remain unchanged in command and failure behaviour; coverage runs are additional steps. Reports SHALL be described as line or branch coverage of the named component only, and a report for one component SHALL NOT be presented as coverage of another.
+CI SHALL produce coverage reports for the backend (JaCoCo HTML and XML from `mvn -B verify`), for the `node --test` suites of `admin-ui` and the legacy admin tests, for the vitest suites of `pilot-showcase` and `tools/beacon-lab`, and for the Python suites `scripts/pilot-eval` and `scripts/pilot-data`, and SHALL upload them as workflow artifacts. Coverage SHALL NOT be enforced: no threshold, no minimum, no step that fails on a percentage. Existing test steps SHALL remain unchanged in command and failure behaviour; coverage runs are additional steps. Reports SHALL be described as line or branch coverage of the named component only, and a report for one component SHALL NOT be presented as coverage of another.
 
 #### Scenario: Backend report is uploaded
 - **WHEN** `backend-test` in `ci.yaml` finishes, whether tests passed or failed

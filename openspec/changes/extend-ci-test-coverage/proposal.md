@@ -10,10 +10,10 @@ Several test suites exist in the repository and are red-or-green only on a devel
 
 ## What Changes
 
-- New workflow `.github/workflows/extra-tests.yaml` with three jobs: `python-scripts` (beacon-planner, pilot-eval, pilot-data, each under `coverage`), `legacy-admin-node` (`admin:lint`, `admin:test` with Node coverage; plus `admin:smoke` in Chromium if it runs green on Linux, see design) and `test-inventory` (the check below). Triggers like `spatial-model.yaml`: pull requests to `main` and `eng/integration`, push to `main`, with path filters.
+- New workflow `.github/workflows/extra-tests.yaml` with three jobs: `python-scripts` (beacon-planner, pilot-eval, pilot-data; pilot-eval and pilot-data under `coverage`, beacon-planner as plain `unittest` because its module `scripts/beacon-planner/coverage.py` shadows the PyPI package `coverage`), `legacy-admin-node` (`admin:lint`, `admin:test` with Node coverage; plus `admin:smoke` in Chromium if it runs green on Linux, see design) and `test-inventory` (the check below). Triggers like `spatial-model.yaml`: pull requests to `main` and `eng/integration`, push to `main`, with path filters.
 - Fix of the drifted fixture path in `scripts/beacon-planner/test_planner.py` (test-only change; the suite must pass, not be skipped).
 - New inventory file `.github/test-inventory.json` plus checker `scripts/ci/check_test_inventory.py` (Python standard library, own unit tests): every committed test file must belong to a suite that names its workflow and command, or be listed as exempt with a reason; every named command must occur in its workflow file; no stale entry.
-- Coverage reports, informational only, uploaded as artifacts and summarised in the job summary: backend JaCoCo (new upload step in `ci.yaml` `backend-test`), Node built-in coverage for the `node --test` suites (admin-ui, legacy admin, contract), `@vitest/coverage-v8` for `pilot-showcase` and `tools/beacon-lab` (vitest suites), `coverage.py` for the three Python suites.
+- Coverage reports, informational only, uploaded as artifacts and summarised in the job summary: backend JaCoCo (new upload step in `ci.yaml` `backend-test`), Node built-in coverage for the `node --test` suites (admin-ui, legacy admin, contract), `@vitest/coverage-v8` for `pilot-showcase` and `tools/beacon-lab` (vitest suites), `coverage.py` for `pilot-eval` and `pilot-data` (not `beacon-planner`, see design decision 2).
 - No threshold, no `continue-on-error`, no removed or loosened step in any existing workflow.
 
 ## Capabilities
