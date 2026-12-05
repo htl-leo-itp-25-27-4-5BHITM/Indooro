@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointer
 import type { ApiClient } from "../api/client";
 import { fitViewport, screenToWorld, zoomAt, type Point, type Viewport } from "./geometry";
 import { assignShelfSections, chooseShelfCategory, elementFill, nextAnchorId, shelfMetadata, shelfMetadataChanges } from "./metadata";
-import { applyCommand, createEditorState, isDirty, isMobileElementId, markSaved, newElementId, parseImportedDocument, redo, repairMobileElementIds, replaceDocument, selectElement, undo, type EditorCommand, type EditorState, type ElementId, type LayoutDocument, type LayoutElement } from "./model";
+import { applyCommand, createEditorState, elementIdFromSearch, isDirty, isMobileElementId, markSaved, newElementId, parseImportedDocument, redo, repairMobileElementIds, replaceDocument, selectElement, undo, type EditorCommand, type EditorState, type ElementId, type LayoutDocument, type LayoutElement } from "./model";
 import { validateLayout, type AssignedBeacon } from "./validation";
 import { UnderlayPanel } from "./UnderlayPanel";
 import { CoverageLayer, CoveragePanel, PlanImportBlock } from "./CoveragePanel";
@@ -74,6 +74,11 @@ const publishWarningNote = (issues: ReturnType<typeof validateLayout>) => {
 
 export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, assignedBeacons = [], saveMode = "draft", onSaveDraft, onSaveCurrent, onPublish, publishLabel = "Veröffentlichen", publishPrompt = "Diesen gespeicherten Entwurf veröffentlichen? Die mobile Ansicht verwendet danach diese Version.", allowUnchangedSave = false, onBack }: LayoutEditorProps) {
   const [editor, setEditor] = useState<EditorState>(() => createEditorState(initialDocument));
+  // Deep link from the readiness page: ?elementId=... selects the element once on load.
+  useEffect(() => {
+    const id = elementIdFromSearch(window.location.search, editorRef.current.document);
+    if (id !== null) setEditor((current) => selectElement(current, id));
+  }, []);
   const editorRef = useRef(editor);
   editorRef.current = editor;
   const [tool, setTool] = useState<Tool>("select");

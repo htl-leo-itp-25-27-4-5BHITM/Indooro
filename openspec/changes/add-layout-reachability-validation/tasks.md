@@ -41,8 +41,8 @@
 - [x] 5.1 Implement `admin-ui/src/editor/reachability.ts` (pure, same algorithm, uses EP-02 TS derivation) and make `reachability.test.ts` green against the vectors.
 - [ ] 5.2 Add `reachability.worker.ts` and `useReachability.ts` following `coverage.worker.ts` / `useCoverageOverlay.ts` (debounce, cancel stale runs, same limits, "nicht berechnet" state).
 - [ ] 5.3 Add `ReachabilityPanel.tsx` and overlay layers in `LayoutEditor.tsx` (pattern plus label, toggle, keyboard accessible, German texts); keep `routing-access` heuristic but mark it as superseded in its message.
-- [ ] 5.4 Make the editor read `elementId` from the URL on load, select and centre the element; unit test the parsing in `editor.test.ts`.
-- [ ] 5.5 Update `src/api/readiness.ts` types (`location`, `reachability`), `src/readiness.ts` grouping ("Erreichbarkeit"), `ReadinessPage.tsx` rendering and Markdown export; unit tests in `readiness.test.ts`.
+- [x] 5.4 Make the editor read `elementId` from the URL on load, select and centre the element; unit test the parsing in `editor.test.ts`.
+- [x] 5.5 Update `src/api/readiness.ts` types (`location`, `reachability`), `src/readiness.ts` grouping ("Erreichbarkeit"), `ReadinessPage.tsx` rendering and Markdown export; unit tests in `readiness.test.ts`.
 - [ ] 5.6 Playwright: `tests/browser/editor-reachability.spec.ts` (aisle closing scenario, overlay toggle, not-computed state, axe accessibility) and extend `readiness.spec.ts`; run `npm run test:browser`; update visual baselines only via the documented `visual-baselines` workflow if screenshots change.
 - [ ] 5.7 `npm run lint`, `npm run typecheck`, `npm run build`, `npm run package:candidate`, `npm run check:bundle`.
 
