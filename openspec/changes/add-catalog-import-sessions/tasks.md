@@ -20,7 +20,7 @@
 
 ## 3. Persistence and resource
 
-- [ ] 3.1 Flyway `V<next>__catalog_import_sessions.sql` with the three tables, indexes, unique `(store_id, idempotency_key)` and the partial unique index for APPLYING; Panache entities and repositories (`ImportSessionEntity`, `ImportRowEntity`, `ImportSnapshotEntity`) implementing `ImportSessionStore`.
+- [x] 3.1 Flyway `V<next>__catalog_import_sessions.sql` with the three tables, indexes, unique `(store_id, idempotency_key)` and the partial unique index for APPLYING; Panache entities and repositories (`ImportSessionEntity`, `ImportRowEntity`, `ImportSnapshotEntity`) implementing `ImportSessionStore`.
 - [ ] 3.2 `resource/admin/CatalogImportSessionResource.java` with the endpoints of design decision 9, roles `admin`, `region-manager`, `store-manager` plus `adminAccessService.requireStoreAccess`, `@Operation` ids, request size limit 8 MiB, error messages `CODE: text`; resource tests `CatalogImportSessionResourceTest` for 201/200 replay/409/422/403/401/400 and the 202 apply path.
 - [ ] 3.3 Audit entries (`PRODUCT_CATALOG`) for create, apply, rollback, discard via `auditLogService.logByAdmin`; test that an audit failure does not change the response (pattern of `auditBulkImport`).
 - [ ] 3.4 Retention: `DataRetentionService.purgeCatalogImports(Instant now, int days)` and the call in `DataRetentionJob`; config key with default 30; test.
@@ -43,8 +43,8 @@
 
 ## 6. Integration tests with services
 
-- [ ] 6.1 Add a Postgres service container (image `postgres:16`) to the `backend` job of `.github/workflows/ci.yaml` and the environment variables the test needs; keep OpenSearch service as is.
-- [ ] 6.2 `CatalogImportSessionPostgresTest`: run Flyway on the database, insert and read sessions, rows and snapshots, check the unique key and the APPLYING partial index (skips locally when the database is unreachable, fails when `CI=true`, like `StoreIsolationOpenSearchIntegrationTest`).
+- [x] 6.1 Add a Postgres service container (image `postgres:16`) to the `backend` job of `.github/workflows/ci.yaml` and the environment variables the test needs; keep OpenSearch service as is.
+- [x] 6.2 `CatalogImportSessionPostgresTest`: run Flyway on the database, insert and read sessions, rows and snapshots, check the unique key and the APPLYING partial index (skips locally when the database is unreachable, fails when `CI=true`, like `StoreIsolationOpenSearchIntegrationTest`).
 - [ ] 6.3 `CatalogImportSessionOpenSearchTest` against real OpenSearch: 205-product import twice (second run 0 writes), price change then rollback restores identical hash, removal of missing products and their restore, resume after a forced failure.
 - [ ] 6.4 (Lokal: Docker) Extend `scripts/ops/full_run/run_full_local.sh` payload with a re-import step and run it once; note the result in the PR.
 
