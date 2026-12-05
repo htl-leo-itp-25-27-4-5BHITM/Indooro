@@ -21,6 +21,8 @@ Verified facts this change builds on: no particle filter exists in the repositor
 - Determinism: own seeded generator (SplitMix64 algorithm, same as the test kit but not shared), fixed draw order; same seed and observations give identical output on one platform.
 - Benchmark: strategy added to the corpus of `add-positioning-benchmark-harness`, entry in `benchmark/estimator-defaults.json`, first scored run committed as a report labelled simulated with paired differences to `gridBayes` and `trilateration`, filter-seed sensitivity study. No gate on the particle filter is set by this change.
 
+**AD-2 conflict.** AD-2 says option 3 (particle filter) "is not built now" and its 2026-12-05 amendment limits the decision to `gridBayes` as a candidate. This change therefore contradicts AD-2 as written. It is `blocked-team` in `backlog.yaml` until the team confirms the override in TD-11 and records an AD-2 amendment; no implementation starts before that.
+
 ## Capabilities
 
 ### New Capabilities
