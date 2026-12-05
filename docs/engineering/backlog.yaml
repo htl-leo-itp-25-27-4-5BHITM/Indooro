@@ -27,6 +27,7 @@ changes:
   - {id: add-staged-store-readiness,           ep: EP-16, program: digitalization, wave: 3, cloud: 1, lane: layout, depends_on: [EP-12],            soft: [EP-14],              status: blocked-team}
   - {id: evaluate-beacon-plans-by-simulation,  ep: EP-17, program: integration, wave: 4, cloud: 1, lane: simlab,   depends_on: [EP-08, EP-09],         soft: [EP-16],              status: ready-after-deps}
   - {id: add-store-commissioning-walk,         ep: EP-18, program: integration, wave: 4, cloud: 3, lane: simlab,   depends_on: [EP-06, EP-08, EP-10],  soft: [EP-09, EP-14, EP-16],       status: ready-after-deps}
+  - {id: add-editor-route-preview,             ep: EP-24, program: digitalization, wave: 3, cloud: 1, lane: editor,   depends_on: [EP-12],            soft: [EP-13, EP-23, EP-04], status: ready-after-deps}
   - {id: add-layout-underlay-calibration,      ep: EP-19, program: digitalization, wave: 2, cloud: 1, lane: layout, depends_on: [],                   soft: [EP-13],              status: ready}
   - {id: add-layout-save-concurrency-and-history, ep: EP-20, program: digitalization, wave: 3, cloud: 1, lane: layout, depends_on: [],                    soft: [EP-13, EP-16],      status: ready}
 lanes:
@@ -38,6 +39,7 @@ lanes:
   beaconlab: "tools/beacon-lab/**"
   layout: "StoreLayoutAdminService, StoreReadinessEvaluator, ReadinessDtos, MobileStoreService, beacon registry, admin-ui/src/editor/**, setup checklist, api/openapi : order EP-12, EP-13, EP-16, EP-14; EP-19 touches only UnderlayPanel.tsx and new underlayAlignment files, so it has no ordering constraint"
   catalog: "backend product import, admin-ui catalogue pages"
+  editor: "admin-ui/src/editor/** only (LayoutEditor.tsx, LayoutEditor.css and overlay modules): one writing change at a time, after EP-12 and EP-13 left the layout lane"
 lane_notes:
   - "EP-01, EP-03 and EP-05 all edit NavigationReplay.swift; EP-01 and EP-05 edit Packages/IndooroKit/Package.swift. Tasks of EP-03 under swift/ run only while no swift-lane change is in progress, and after EP-01 is merged."
   - "EP-06 adds benchmark entries under tools/sim-lab; EP-10 touches the benchmark interface. Both do this only when no simlab-lane change is in progress."

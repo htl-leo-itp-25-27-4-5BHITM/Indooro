@@ -65,12 +65,12 @@ planners work in parallel on different rows. Dependencies are a first guess; the
 | EP-21 | add-catalog-stable-product-key | catalog | EP-15 | Stable product key across imports (EAN/GTIN or retailer key), so re-imports update instead of duplicate and shelf assignments survive. | planning plan-s2257 |
 | EP-22 | add-belegplan-pdf-catalog-import | catalog | EP-15 | Import of shelf plans (Belegplan) from PDF or table export into an import session with review step. Only with test fixtures the team may use; no invented real documents. | planning plan-s2257 |
 | EP-23 | add-editor-bulk-editing-and-templates | editor | | Multi-select, move, copy, align in the layout editor; shelf templates (gondola, wall shelf, cooler). | planning plan-s2257 |
-| EP-24 | add-editor-route-preview | editor | EP-12 | Route preview in the editor between two points with the same routing rules as the app; shows unreachable targets. | planning plan-s2257 |
+| EP-24 | add-editor-route-preview | editor | EP-12 | Route preview in the editor between two points with the same routing rules as the app; shows unreachable targets. | specified |
 | EP-25 | unify-ble-channel-model | simlab | EP-08 | One BLE channel model (path loss, shadowing, fading) used by simulator, benchmark and lab instead of several copies. | planning plan-s2257 |
 | EP-26 | add-simulation-sensitivity-studies | simlab | EP-09 | Parameter sweeps (beacon density, TX power, advertising interval, noise) with reports labelled `simulated`. | planning plan-s2257 |
 | EP-27 | add-motion-simulation-for-pdr | simlab | EP-08 | Simulated step and heading sensor streams with documented noise models for dead-reckoning tests. | planning plan-s2257 |
 | EP-28 | extend-ci-test-coverage | ci | | CI jobs for components that have tests but no CI job; coverage reports; no weakened gates. | planning plan-s2257 |
-| EP-29 | add-positioning-lab-headless-cli | beaconlab | soft EP-11 | Command-line entry for the Positioning Lab: replay a recording, write metrics as JSON, usable in CI. | planning plan-s2257 |
+| EP-29 | add-positioning-lab-headless-cli | beaconlab | soft EP-11 | Command-line entry for the Positioning Lab: replay a recording, write metrics as JSON, usable in CI. | idea |
 | EP-30 | fix-engineering-doc-drift | docs | | Documentation that contradicts the code (audit findings): fix, add a link and path check. | idea |
 | EP-31 | add-particle-filter-position-estimator | swift | EP-05, EP-09 | Particle filter strategy behind the strategy interface, constrained to walkable cells; benchmark comparison with gridBayes. | idea |
 | EP-32 | add-map-matching-to-walkable-graph | swift | EP-05, EP-02 | Snap estimated positions to the walkable graph with hysteresis; no jumps through shelves. Boundary to EP-07. | idea |
