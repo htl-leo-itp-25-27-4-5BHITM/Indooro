@@ -2,7 +2,7 @@
 
 Indooro, Indoor-Navigation im Supermarkt mit BLE-Beacons auf iOS. Stand 2026-12-05. Sprint bis Mittwoch 2026-12-09 (GitHub-Issue #195). Zielgruppe: Projektteam und betreuende Lehrkraft.
 
-> **Wichtiger Hinweis zur Herkunft aller Zahlen.** Das Team hat in diesem Sprint **keine eigene Messung** durchgeführt. Es gibt keine eigene Aufnahme mit den Beacons im Testraum und keine eigenen iPhone-Daten. Alle Zahlen in diesem Bericht stammen aus einer öffentlichen Datenbank, aus Veröffentlichungen, aus Annahmen oder aus einer Simulation. Jede Ergebnistabelle, jede Abbildung und jede Ergebnisüberschrift trägt deshalb eine dieser Marken. Ergebnisse ohne Marke gibt es in diesem Bericht nicht.
+> **Wichtiger Hinweis zur Herkunft aller Zahlen.** Dieser Bericht enthält **keine eigene Messung** des Teams. Im Repository liegt (Stand 2026-12-05) keine eigene Aufnahme mit den Beacons im Testraum und keine eigenen iPhone-Daten. Falls inzwischen gemessen wurde, sind diese Daten hier nicht eingeflossen. Alle Zahlen in diesem Bericht stammen aus einer öffentlichen Datenbank, aus Veröffentlichungen, aus Annahmen oder aus einer Simulation. Jede Ergebnistabelle, jede Abbildung und jede Ergebnisüberschrift trägt deshalb eine dieser Marken. Ergebnisse ohne Marke gibt es in diesem Bericht nicht.
 
 | Marke | Bedeutung |
 | --- | --- |
