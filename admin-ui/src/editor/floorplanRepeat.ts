@@ -1,5 +1,5 @@
 import type { ProposalKind } from "./floorplanClassify";
-import type { Rectangle } from "./floorplanImport";
+import { elementToPolygon, snapRectangle, sortProposals, type Proposal, type ProposalSet, type Rectangle, type SnapStep } from "./floorplanImport";
 import type { Point } from "./floorplanSvg";
 
 export const REPEAT_MAX_MODULES = 200;
@@ -41,4 +41,17 @@ export function repeatAlongLine(a: Point, b: Point, options: RepeatOptions): Rep
     modules.push({ kind: "shelf", rect: { x: cx - width / 2, y: cy - height / 2, width, height, rotation: snappedRotation } });
   }
   return { ok: true, modules };
+}
+
+/** Modules as review proposals (same snapping as plan proposals). Coordinates are editor coordinates in metres. */
+export function repeatProposals(modules: RepeatModule[], step: SnapStep): ProposalSet {
+  const proposals: Proposal[] = modules.map((module, index) => {
+    const outcome = snapRectangle(module.rect, step);
+    return {
+      id: index, layer: "Regalreihe", kind: module.kind, rule: "repeat:shelf", raw: module.rect, rect: outcome.rect,
+      polygon: elementToPolygon(module.rect), displacement: outcome.displacement,
+      flags: step > 0 && outcome.displacement > step / 2 + 1e-6 ? ["SNAP_LARGE"] : [], accepted: true,
+    };
+  });
+  return { proposals: sortProposals(proposals), extent: null, extentStatus: "ok", gridSize: null };
 }

@@ -61,3 +61,20 @@ export function prepareApply(document: LayoutDocument, accepted: Proposal[]): Ap
   }
   return reasons.length ? { ok: false, reasons } : { ok: true, elements, gridSize, shift };
 }
+
+export interface ImportSource { kind: "SVG" | "RASTER_TRACE"; fileName: string; sha256: string; proposalCount: number; acceptedCount: number }
+
+export const UNSUPPORTED_FORMAT_MESSAGE = "Dieses Dateiformat wird nicht unterstützt. Unterstützt wird SVG (Vektor-Grundriss). PNG und JPEG lassen sich als Unterlage laden; DXF, DWG und PDF werden nicht gelesen.";
+
+/** Only `.svg` files are read; everything else is refused before any bytes are read. */
+export function checkPlanFile(name: string, type: string): string | null {
+  return /\.svg$/i.test(name) && (type === "" || type === "image/svg+xml" || type === "text/xml" || type === "application/xml" || type === "text/plain") ? null : UNSUPPORTED_FORMAT_MESSAGE;
+}
+
+export async function sha256Hex(bytes: Uint8Array): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export const importSourceFor = (kind: ImportSource["kind"], fileName: string, sha256: string, proposalCount: number, acceptedCount: number): ImportSource =>
+  ({ kind, fileName: fileName.slice(0, 150) || "grundriss", sha256, proposalCount, acceptedCount });

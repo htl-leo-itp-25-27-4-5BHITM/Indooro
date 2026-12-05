@@ -86,3 +86,16 @@ test("importElements rejects the whole batch on a repeated id or the 5000 limit"
   const big = Array.from({ length: 5000 }, (_, i) => ({ id: i + 100, type: "shelf", x: 1, y: 1, width: 1, height: 1 }));
   assert.equal(applyCommand(state, { type: "importElements", elements: big }), state);
 });
+
+test("only svg files are accepted; other formats name SVG as the supported one", async () => {
+  const { checkPlanFile, UNSUPPORTED_FORMAT_MESSAGE, sha256Hex, importSourceFor } = await import("./floorplanApply");
+  assert.equal(checkPlanFile("plan.svg", "image/svg+xml"), null);
+  assert.equal(checkPlanFile("PLAN.SVG", ""), null);
+  for (const name of ["plan.dxf", "plan.dwg", "plan.pdf", "plan.png", "plan.jpg", "plan.svgz", "plan"]) {
+    assert.equal(checkPlanFile(name, ""), UNSUPPORTED_FORMAT_MESSAGE, name);
+  }
+  assert.match(UNSUPPORTED_FORMAT_MESSAGE, /SVG/);
+  assert.equal(await sha256Hex(new TextEncoder().encode("abc")), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+  assert.match((await sha256Hex(new Uint8Array(0))), /^[0-9a-f]{64}$/);
+  assert.equal(importSourceFor("SVG", "x".repeat(300), "a".repeat(64), 5, 3).fileName.length, 150);
+});

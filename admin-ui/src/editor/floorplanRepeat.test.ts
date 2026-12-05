@@ -80,3 +80,16 @@ test("invalid inputs are refused with a message and create nothing", () => {
   const none = repeatAlongLine(A, { x: 3, y: 5 }, { length: 2, depth: 1, gap: 0 });
   assert.equal(none.ok, false, "line shorter than one module");
 });
+
+test("repeat proposals go through the same snapping and review model", async () => {
+  const { repeatProposals } = await import("./floorplanRepeat");
+  const r = repeatAlongLine({ x: 2.2, y: 5.1 }, { x: 14.2, y: 5.1 }, { length: 2.4, depth: 0.6, gap: 0 });
+  assert.ok(r.ok);
+  if (!r.ok) return;
+  const snapped = repeatProposals(r.modules, 1);
+  assert.equal(snapped.proposals.length, 5);
+  assert.ok(snapped.proposals.every((p) => p.accepted && p.kind === "shelf" && p.rect && Number.isInteger(p.rect.x) && p.rect.height === 1));
+  const exact = repeatProposals(r.modules, 0);
+  assert.equal(exact.proposals[0].rect!.width, 2.4);
+  assert.deepEqual(exact.proposals.map((p) => p.id).sort(), [0, 1, 2, 3, 4]);
+});

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ApiClientError, type ApiClient } from "./api/client";
 import { LayoutEditor } from "./editor/LayoutEditor";
 import type { LayoutDocument } from "./editor/model";
+import type { ImportSource } from "./editor/floorplanApply";
 import type { AssignedBeacon } from "./editor/validation";
 import { MobileCurrentPreview } from "./editor/MobileCurrentPreview";
 
@@ -81,12 +82,13 @@ export function EditorRoute({ api }: { api: ApiClient }) {
   if (!context || !version?.layout) return <LoadingState>Layout-Editor wird geladen …</LoadingState>;
 
   const base = `/api/stores/${encodeURIComponent(storeId)}/layout`;
-  const saveDraft = async (document: LayoutDocument) => {
+  const saveDraft = async (document: LayoutDocument, options?: { importSource?: ImportSource }) => {
     const response = await api.post<LayoutVersion>(`${base}/versions`, {
       layoutName: document.shopName || context.store.name,
-      changeNote: "Im neuen Layout-Editor als Entwurf gespeichert",
+      changeNote: options?.importSource ? "Aus Grundrissdatei importiert und als Entwurf gespeichert" : "Im neuen Layout-Editor als Entwurf gespeichert",
       activate: false,
-      layout: document
+      layout: document,
+      ...(options?.importSource ? { importSource: options.importSource } : {})
     });
     if (!response.layoutId || response.status !== "DRAFT") throw new Error("Server hat keinen gültigen Entwurf bestätigt.");
     setSavedDraftId(response.layoutId);
