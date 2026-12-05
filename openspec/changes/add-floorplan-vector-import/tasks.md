@@ -1,9 +1,9 @@
 ## 0. Preconditions
 
-- [ ] 0.1 Check the starting state: `cd admin-ui && npm ci --no-audit --no-fund && npm test && npm run typecheck` pass; `cd backend/indooro_server && ./mvnw -B test -Dtest='StoreLayoutDraftLifecycleTest'` passes. Record in the PR description.
-- [ ] 0.2 Check `git log --oneline -5 -- admin-ui/src/editor/LayoutEditor.tsx backend/indooro_server/src/main/java/at/htl/admin/service/StoreLayoutAdminService.java` and rebase on any merged change of EP-12, EP-14 or EP-16 that touches the same files.
-- [ ] 0.3 Read the rotation sign convention of `define-spatial-store-model` (EP-02) if merged, else use `admin-ui/src/editor/geometry.ts` `elementBounds` as the reference and note it in the PR.
-- [ ] 0.4 Create branch `eng/add-floorplan-vector-import` from `main`; commit small, push often.
+- [x] 0.1 Check the starting state: `cd admin-ui && npm ci --no-audit --no-fund && npm test && npm run typecheck` pass; `cd backend/indooro_server && ./mvnw -B test -Dtest='StoreLayoutDraftLifecycleTest'` passes. Record in the PR description.
+- [x] 0.2 Check `git log --oneline -5 -- admin-ui/src/editor/LayoutEditor.tsx backend/indooro_server/src/main/java/at/htl/admin/service/StoreLayoutAdminService.java` and rebase on any merged change of EP-12, EP-14 or EP-16 that touches the same files.
+- [x] 0.3 Read the rotation sign convention of `define-spatial-store-model` (EP-02) if merged, else use `admin-ui/src/editor/geometry.ts` `elementBounds` as the reference and note it in the PR.
+- [x] 0.4 Create branch `eng/add-floorplan-vector-import` from `main`; commit small, push often.
 - [ ] 0.5 (Mensch: Team-Entscheid) Ask the team whether the optional PDF stage (section 7) and the dependency `pdfjs-dist` are wanted; record the answer in `design.md` Open Questions. Sections 1 to 6 do not wait for it.
 
 ## 1. Fixtures and generator first
