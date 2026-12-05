@@ -76,7 +76,8 @@ Repeat until the session cannot continue:
 1. **Resume first.** A change with `status: in-progress` whose claim in `routine/LOG.md` is older than 3 hours,
    or whose branch has no commit for 3 hours, is abandoned work: continue it (guide section 6).
 2. **Else pick** in this order of value: EP-01, EP-03, EP-02, EP-15, EP-05, EP-08, EP-12, EP-09, EP-04, EP-10,
-   EP-06, EP-13, EP-07, EP-11, EP-17, EP-18, EP-16, EP-14. Take the first one that is `ready`
+   EP-06, EP-13, EP-07, EP-11, EP-17, EP-18, EP-16, EP-14, then every further change in `backlog.yaml`
+   (EP-19 and higher) in ascending EP order. Take the first one that is `ready`
    or `ready-after-deps` with all `depends_on` at `merged`, whose lane is free, and that is not `blocked-team`.
 3. **Claim**: set `status: in-progress`, append `CLAIM <utc> <change-id> <session>` to `routine/LOG.md`, commit
    and push to `eng/integration` at once (pull --rebase on conflict; lost the race → pick another).
@@ -112,6 +113,22 @@ Parallelism (owner's decision of 2026-12-05: about 25 `sonnet` agents are needed
   Swift) run at most 3 at a time; if the container gets slow or processes are killed, lower the agent count and
   log `NOTE ... agents=<n> reason=resources`.
 - The rule against busy work (section 4) stays: an agent without a concrete, useful task is not started.
+
+## 3b. Planning lane (owner's decision of 2026-12-05: much more planned work, no idle runs)
+
+The backlog must never run dry. In every run in mode full, in parallel to the implementation lanes:
+
+- Keep **4 to 6 `sonnet` planner agents** working on `routine/PLANNING-QUEUE.md` (rules for one change are in
+  that file). One planner per row. Claim a row by setting `state: planning <session>` and pushing at once.
+  Reviews of planned changes are done by another `sonnet` agent that did not write the change.
+- Planners are read-only on product code and write only `openspec/changes/<new id>/`, `backlog.yaml`,
+  `CHANGE-BACKLOG.md` and the queue. They count as support agents, not as lane writers.
+- Target: at least 12 changes with status `ready` or `ready-after-deps` that are not in progress. Below that,
+  planning has priority over section 5 work. Above 30, reduce to 2 planners.
+- Fewer than 10 ideas left in the queue: a planner adds new ideas (section "When the queue runs low").
+- Only `sonnet`, `haiku` and the one Opus orchestrator. No other AI provider, no Codex. No Android app work.
+- New changes follow the same hard limits (section 0). A change that needs a human decision gets
+  `status: blocked-team` and a `team_decisions` entry; the routine does not decide it.
 
 ## 4. Use the whole usage window
 
