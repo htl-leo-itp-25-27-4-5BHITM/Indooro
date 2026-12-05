@@ -3,7 +3,7 @@
 Single entry point for all UI polish and quality work on every Indooro platform.
 
 - Goal: make every surface consistent, readable at any text size, accessible, themeable and guarded by automated gates.
-- Timeframe: 2026-11-25 (OpenSpec `polish-platform-consistency`, [#228](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/228)) to 2026-11-29 (`add-ui-quality-gates` archived, [#276](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/276); iOS simulator evidence, [#275](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/275)). Updated 2026-12-05 after PR [#273](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/273) (iOS dark and rename alert audits) merged.
+- Timeframe: 2026-11-25 (OpenSpec `polish-platform-consistency`, [#228](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/228)) to 2026-11-29 (`add-ui-quality-gates` archived, [#276](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/276); iOS simulator evidence, [#275](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/275)). Updated 2026-12-05 after PR [#273](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/273) (iOS dark and rename alert audits) and [#282](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/282) (audit follow-up) merged.
 - How to use: start with the table, jump to the surface section, follow the PR link for the diff and the evidence link for before/after screenshots. Per-area detail lives in `docs/polish/*/README.md`; hand-off notes in [`HANDOFF.md`](../../HANDOFF.md); gate commands in [`docs/ui-quality-gates.md`](../ui-quality-gates.md).
 
 ## At a glance
@@ -94,7 +94,7 @@ Evidence: `docs/polish/showcase/` (`before/`, `after/`, 8 sections at 375/768/14
 
 - iOS map overlay text stays capped at `.xxxLarge` on purpose; the audit reports partial Dynamic Type support (accepted, [#267](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/267)).
 - The shipped app still forces light appearance; dark is audited through the UI-test fixture only.
-- The iOS accessibility audit (nightly/manual) is not green yet: product-search contrast (light, dark, empty), the settings `Fertig` button contrast and two evidence tests remain. Follow-up branch `codex/ios-audit-rest` (`extend-ios-ui-verification` 1.3/1.4); the change is archived after that.
+- The iOS accessibility audit (nightly/manual) is not green yet. PR [#282](https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/pull/282) fixed the settings `Fertig` contrast (local toolbar tint), isolated the settings sheet for VoiceOver, made the product-search Dynamic Type evidence pass and raised the audit job timeout to 90 minutes. Still red (audit run 47481157228): nil-element contrast findings on the planning screen (light, dark, empty) and light settings, caused by list text under the floating tab bar, and recipe metadata ending below the tab-bar boundary in `testZDynamicTypeClippingEvidence`. An opaque tab-bar appearance did not help and was not merged. No exclusions were added; `extend-ios-ui-verification` tasks 1.3/1.4 stay open, so the change is not archived yet.
 - Two #273 layout changes were reverted because they broke PR UI tests: the planning search in a top inset (with 80 pt bottom padding and folded categories) and the app-wide accent tint.
 - AR route view and the camera QR scanner need a real device.
 - The "Bluetooth ist aus" banner variant is verified by code review only (Bluetooth cannot be toggled in the simulator).
