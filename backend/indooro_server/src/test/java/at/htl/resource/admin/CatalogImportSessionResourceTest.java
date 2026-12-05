@@ -210,8 +210,14 @@ class CatalogImportSessionResourceTest {
     @Test
     void bodyOver8MiBIs413BeforeAnythingElse() {
         ImportException e = org.junit.jupiter.api.Assertions.assertThrows(ImportException.class,
-                () -> new CatalogImportSessionResource().create(STORE_ID, null, 8L * 1024 * 1024 + 1, null, null));
+                () -> new CatalogImportSessionResource().create(STORE_ID, null, headers(8L * 1024 * 1024 + 1), null, null));
         org.junit.jupiter.api.Assertions.assertEquals(413, e.getResponse().getStatus());
         org.junit.jupiter.api.Assertions.assertEquals("PAYLOAD_TOO_LARGE", e.code());
+    }
+
+    private static jakarta.ws.rs.core.HttpHeaders headers(long contentLength) {
+        jakarta.ws.rs.core.HttpHeaders headers = org.mockito.Mockito.mock(jakarta.ws.rs.core.HttpHeaders.class);
+        when(headers.getHeaderString("Content-Length")).thenReturn(String.valueOf(contentLength));
+        return headers;
     }
 }

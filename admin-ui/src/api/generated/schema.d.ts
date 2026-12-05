@@ -1312,6 +1312,116 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stores/{storeId}/catalog/import-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+            };
+            cookie?: never;
+        };
+        /** The last 20 import sessions of the store. */
+        get: operations["listCatalogImportSessions"];
+        put?: never;
+        /**
+         * Plan a catalogue import against the store's current products and ACTIVE layout (nothing is written).
+         * @description Classifies every row as NEW, CHANGED, UNCHANGED or REJECTED and every own product that is in no row as MISSING. At most 10000 rows, request at most 8 MiB. Errors carry the message prefix `CODE: text` (NO_ACTIVE_LAYOUT 409, CATALOG_TOO_LARGE 422, TOO_MANY_ROWS 400, IDEMPOTENCY_KEY_REUSED 409). The same Idempotency-Key with the same rows, or the same rows while a session is OPEN, answers 200 with `Idempotent-Replay: true`.
+         */
+        post: operations["createCatalogImportSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stores/{storeId}/catalog/import-sessions/{sessionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+                sessionId: components["parameters"]["ImportSessionIdPath"];
+            };
+            cookie?: never;
+        };
+        /** One session with summary, status and apply progress. */
+        get: operations["getCatalogImportSession"];
+        put?: never;
+        post?: never;
+        /** Discard an OPEN session. */
+        delete: operations["discardCatalogImportSession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stores/{storeId}/catalog/import-sessions/{sessionId}/rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+                sessionId: components["parameters"]["ImportSessionIdPath"];
+            };
+            cookie?: never;
+        };
+        /** Rows of a session, filtered by action and reason, paged (size at most 200). */
+        get: operations["listCatalogImportSessionRows"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stores/{storeId}/catalog/import-sessions/{sessionId}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+                sessionId: components["parameters"]["ImportSessionIdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply an OPEN session asynchronously, or resume an APPLY_PARTIAL one.
+         * @description Confirmations must match the preview: `confirmChanged` equals the CHANGED count, with `removeMissing` `confirmRemoved` equals the MISSING count, removing more than half of the catalogue also needs `confirmMassRemoval`, rejected rows need `skipRejected`. Errors (409): SESSION_STALE, SESSION_EXPIRED, CONFIRMATION_MISMATCH, REJECTED_ROWS_PRESENT, MASS_REMOVAL_UNCONFIRMED, STORE_LOCKED, APPLY_IN_PROGRESS. 202 starts the worker; poll the session. An APPLIED session answers 200 with `Idempotent-Replay: true`.
+         */
+        post: operations["applyCatalogImportSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stores/{storeId}/catalog/import-sessions/{sessionId}/rollback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+                sessionId: components["parameters"]["ImportSessionIdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Roll back the newest applied session of the store.
+         * @description Restores only products whose stored document still equals the one the import wrote; edited products are preserved and listed in `rollbackResult.skipped`. Errors (409): NOT_NEWEST_SESSION, SESSION_NOT_ROLLBACKABLE, STORE_LOCKED.
+         */
+        post: operations["rollbackCatalogImportSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stores/{storeId}/layout/underlay": {
         parameters: {
             query?: never;
@@ -1509,6 +1619,125 @@ export interface components {
                 status: "saved" | "failed" | "unknown";
                 reason?: string | null;
             }[];
+        };
+        CatalogImportSessionCreateRequest: {
+            fileName?: string | null;
+            fileSha256?: string | null;
+            rows: components["schemas"]["IncomingRow"][];
+            options?: components["schemas"]["ImportOptions"];
+        };
+        /** @description One normalised row. `id` is text so that the server decides whether it is a valid article number (1 to 2147483647). `price` is null when the cell was empty. */
+        IncomingRow: {
+            line: number;
+            id?: string | null;
+            name: string;
+            /** Format: double */
+            price?: number | null;
+            layoutCode: string;
+            regalLabel?: string | null;
+        };
+        ImportOptions: {
+            removeMissing?: boolean | null;
+            skipRejected?: boolean | null;
+        };
+        ApplyRequest: {
+            removeMissing?: boolean | null;
+            skipRejected?: boolean | null;
+            confirmChanged?: number | null;
+            confirmRemoved?: number | null;
+            confirmMassRemoval?: boolean | null;
+        };
+        ImportSummary: {
+            rows: number;
+            new: number;
+            changed: number;
+            unchanged: number;
+            missing: number;
+            rejected: number;
+            /** @description Count per reason code. */
+            reasons?: {
+                [key: string]: number;
+            };
+            /**
+             * @description The layout holds no capacity for fach and reihe, so only the format range is checked.
+             * @enum {string}
+             */
+            fachReiheChecked?: "format";
+        };
+        ApplyResult: {
+            created?: number;
+            updated?: number;
+            removed?: number;
+            unchanged?: number;
+            rejectedSkipped?: number;
+            failed?: number;
+            unknown?: number;
+            pending?: number;
+            complete?: boolean;
+        };
+        RollbackResult: {
+            restored?: number;
+            deleted?: number;
+            skipped?: {
+                id?: number;
+                reason?: string;
+            }[];
+        };
+        CatalogImportSessionResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            storeId: string;
+            storeCode?: string;
+            /** @enum {string} */
+            status: "OPEN" | "APPLYING" | "APPLIED" | "APPLY_PARTIAL" | "STALE" | "ROLLED_BACK" | "DISCARDED" | "EXPIRED";
+            fileName?: string | null;
+            rowsSha256?: string;
+            options?: components["schemas"]["ImportOptions"];
+            summary?: components["schemas"]["ImportSummary"];
+            /** @description Apply progress by row status (pending, saved, failed, unknown, total); present once the session was applied or is applying. */
+            progress?: {
+                [key: string]: number;
+            } | null;
+            applyResult?: components["schemas"]["ApplyResult"] | null;
+            rollbackResult?: components["schemas"]["RollbackResult"] | null;
+            createdBy?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: date-time */
+            appliedAt?: string | null;
+            /** Format: date-time */
+            rolledBackAt?: string | null;
+            /** Format: date-time */
+            expiresAt?: string;
+        };
+        ProductData: {
+            id?: number;
+            name?: string;
+            /** Format: double */
+            price?: number;
+            layoutCode?: string;
+        };
+        CatalogImportRowResponse: {
+            rowNo: number;
+            sourceLine: number;
+            productId?: number | null;
+            /** @enum {string} */
+            action: "NEW" | "CHANGED" | "UNCHANGED" | "MISSING" | "REJECTED";
+            reasonCode?: string | null;
+            reasonText?: string | null;
+            payload?: components["schemas"]["ProductData"] | null;
+            before?: components["schemas"]["Product"] | null;
+            /** @enum {string|null} */
+            applyStatus?: "PENDING" | "SAVED" | "FAILED" | "UNKNOWN" | null;
+        };
+        CatalogImportRowPage: {
+            items: components["schemas"]["CatalogImportRowResponse"][];
+            page: number;
+            size: number;
+            total: number;
         };
         ReindexResult: {
             source: string;
@@ -2516,6 +2745,7 @@ export interface components {
     };
     parameters: {
         StoreIdPath: string;
+        ImportSessionIdPath: string;
         RecipeIdPath: string;
         IngredientIdPath: string;
         TagIdPath: string;
@@ -4856,6 +5086,239 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listCatalogImportSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sessions, newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogImportSessionResponse"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createCatalogImportSession: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogImportSessionCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Replay of an existing session. */
+            200: {
+                headers: {
+                    "Idempotent-Replay"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogImportSessionResponse"];
+                };
+            };
+            /** @description Session created with its summary. */
+            201: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogImportSessionResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            /** @description Request larger than 8 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    getCatalogImportSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+                sessionId: components["parameters"]["ImportSessionIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Session. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogImportSessionResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    discardCatalogImportSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+                sessionId: components["parameters"]["ImportSessionIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Discarded. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listCatalogImportSessionRows: {
+        parameters: {
+            query?: {
+                action?: "NEW" | "CHANGED" | "UNCHANGED" | "MISSING" | "REJECTED";
+                reason?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+                sessionId: components["parameters"]["ImportSessionIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of rows. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogImportRowPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    applyCatalogImportSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+                sessionId: components["parameters"]["ImportSessionIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ApplyRequest"];
+            };
+        };
+        responses: {
+            /** @description Stored result of an already applied session. */
+            200: {
+                headers: {
+                    "Idempotent-Replay"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogImportSessionResponse"];
+                };
+            };
+            /** @description Apply started; Location points to the session. */
+            202: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogImportSessionResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    rollbackCatalogImportSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+                sessionId: components["parameters"]["ImportSessionIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rolled back (also on repeated calls). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogImportSessionResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     getStoreLayoutUnderlay: {

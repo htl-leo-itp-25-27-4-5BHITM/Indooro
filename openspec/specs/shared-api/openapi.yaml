@@ -63,6 +63,8 @@ tags:
     description: Versioned store layouts and editor context.
   - name: store-readiness
     description: Pilot readiness report per store (layout, products, beacons).
+  - name: catalog-import
+    description: Server-side catalogue import sessions (preview, apply, rollback).
   - name: beacons
     description: Beacon inventory and assignments.
 
@@ -2064,6 +2066,204 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /api/stores/{storeId}/catalog/import-sessions:
+    parameters:
+      - $ref: "#/components/parameters/StoreIdPath"
+    post:
+      tags: [catalog-import]
+      operationId: createCatalogImportSession
+      summary: Plan a catalogue import against the store's current products and ACTIVE layout (nothing is written).
+      description: "Classifies every row as NEW, CHANGED, UNCHANGED or REJECTED and every own product that is in no row as MISSING. At most 10000 rows, request at most 8 MiB. Errors carry the message prefix `CODE: text` (NO_ACTIVE_LAYOUT 409, CATALOG_TOO_LARGE 422, TOO_MANY_ROWS 400, IDEMPOTENCY_KEY_REUSED 409). The same Idempotency-Key with the same rows, or the same rows while a session is OPEN, answers 200 with `Idempotent-Replay: true`."
+      security: [{ oidcSession: [] }, { bearerAuth: [] }]
+      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-consumers: [admin-ui]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema: { type: string, maxLength: 100, pattern: "^[A-Za-z0-9._-]{1,100}$" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CatalogImportSessionCreateRequest" }
+      responses:
+        "200":
+          description: Replay of an existing session.
+          headers:
+            Idempotent-Replay:
+              schema: { type: string, enum: ["true"] }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CatalogImportSessionResponse" }
+        "201":
+          description: Session created with its summary.
+          headers:
+            Location:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CatalogImportSessionResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "413": { description: Request larger than 8 MiB. }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    get:
+      tags: [catalog-import]
+      operationId: listCatalogImportSessions
+      summary: The last 20 import sessions of the store.
+      security: [{ oidcSession: [] }, { bearerAuth: [] }]
+      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-consumers: [admin-ui]
+      responses:
+        "200":
+          description: Sessions, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/CatalogImportSessionResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/stores/{storeId}/catalog/import-sessions/{sessionId}:
+    parameters:
+      - $ref: "#/components/parameters/StoreIdPath"
+      - $ref: "#/components/parameters/ImportSessionIdPath"
+    get:
+      tags: [catalog-import]
+      operationId: getCatalogImportSession
+      summary: One session with summary, status and apply progress.
+      security: [{ oidcSession: [] }, { bearerAuth: [] }]
+      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-consumers: [admin-ui]
+      responses:
+        "200":
+          description: Session.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CatalogImportSessionResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [catalog-import]
+      operationId: discardCatalogImportSession
+      summary: Discard an OPEN session.
+      security: [{ oidcSession: [] }, { bearerAuth: [] }]
+      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-consumers: [admin-ui]
+      responses:
+        "204": { description: Discarded. }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/stores/{storeId}/catalog/import-sessions/{sessionId}/rows:
+    parameters:
+      - $ref: "#/components/parameters/StoreIdPath"
+      - $ref: "#/components/parameters/ImportSessionIdPath"
+    get:
+      tags: [catalog-import]
+      operationId: listCatalogImportSessionRows
+      summary: Rows of a session, filtered by action and reason, paged (size at most 200).
+      security: [{ oidcSession: [] }, { bearerAuth: [] }]
+      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-consumers: [admin-ui]
+      parameters:
+        - name: action
+          in: query
+          required: false
+          schema: { type: string, enum: [NEW, CHANGED, UNCHANGED, MISSING, REJECTED] }
+        - name: reason
+          in: query
+          required: false
+          schema: { type: string }
+        - name: page
+          in: query
+          required: false
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: size
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+      responses:
+        "200":
+          description: One page of rows.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CatalogImportRowPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/stores/{storeId}/catalog/import-sessions/{sessionId}/apply:
+    parameters:
+      - $ref: "#/components/parameters/StoreIdPath"
+      - $ref: "#/components/parameters/ImportSessionIdPath"
+    post:
+      tags: [catalog-import]
+      operationId: applyCatalogImportSession
+      summary: Apply an OPEN session asynchronously, or resume an APPLY_PARTIAL one.
+      description: "Confirmations must match the preview: `confirmChanged` equals the CHANGED count, with `removeMissing` `confirmRemoved` equals the MISSING count, removing more than half of the catalogue also needs `confirmMassRemoval`, rejected rows need `skipRejected`. Errors (409): SESSION_STALE, SESSION_EXPIRED, CONFIRMATION_MISMATCH, REJECTED_ROWS_PRESENT, MASS_REMOVAL_UNCONFIRMED, STORE_LOCKED, APPLY_IN_PROGRESS. 202 starts the worker; poll the session. An APPLIED session answers 200 with `Idempotent-Replay: true`."
+      security: [{ oidcSession: [] }, { bearerAuth: [] }]
+      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-consumers: [admin-ui]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ApplyRequest" }
+      responses:
+        "200":
+          description: Stored result of an already applied session.
+          headers:
+            Idempotent-Replay:
+              schema: { type: string, enum: ["true"] }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CatalogImportSessionResponse" }
+        "202":
+          description: Apply started; Location points to the session.
+          headers:
+            Location:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CatalogImportSessionResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /api/stores/{storeId}/catalog/import-sessions/{sessionId}/rollback:
+    parameters:
+      - $ref: "#/components/parameters/StoreIdPath"
+      - $ref: "#/components/parameters/ImportSessionIdPath"
+    post:
+      tags: [catalog-import]
+      operationId: rollbackCatalogImportSession
+      summary: Roll back the newest applied session of the store.
+      description: "Restores only products whose stored document still equals the one the import wrote; edited products are preserved and listed in `rollbackResult.skipped`. Errors (409): NOT_NEWEST_SESSION, SESSION_NOT_ROLLBACKABLE, STORE_LOCKED."
+      security: [{ oidcSession: [] }, { bearerAuth: [] }]
+      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-consumers: [admin-ui]
+      responses:
+        "200":
+          description: Rolled back (also on repeated calls).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CatalogImportSessionResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
   /api/stores/{storeId}/layout/underlay:
     parameters:
       - $ref: "#/components/parameters/StoreIdPath"
@@ -2322,6 +2522,11 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    ImportSessionIdPath:
+      name: sessionId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     RecipeIdPath:
       name: recipeId
       in: path
@@ -2530,6 +2735,134 @@ components:
               id: { type: string }
               status: { type: string, enum: [saved, failed, unknown] }
               reason: { type: [string, "null"] }
+    CatalogImportSessionCreateRequest:
+      type: object
+      required: [rows]
+      properties:
+        fileName: { type: [string, "null"] }
+        fileSha256: { type: [string, "null"] }
+        rows:
+          type: array
+          maxItems: 10000
+          items: { $ref: "#/components/schemas/IncomingRow" }
+        options: { $ref: "#/components/schemas/ImportOptions" }
+    IncomingRow:
+      type: object
+      required: [line, name, layoutCode]
+      description: "One normalised row. `id` is text so that the server decides whether it is a valid article number (1 to 2147483647). `price` is null when the cell was empty."
+      properties:
+        line: { type: integer, minimum: 0 }
+        id: { type: [string, "null"] }
+        name: { type: string }
+        price: { type: [number, "null"], format: double }
+        layoutCode: { type: string }
+        regalLabel: { type: [string, "null"] }
+    ImportOptions:
+      type: object
+      properties:
+        removeMissing: { type: [boolean, "null"] }
+        skipRejected: { type: [boolean, "null"] }
+    ApplyRequest:
+      type: object
+      properties:
+        removeMissing: { type: [boolean, "null"] }
+        skipRejected: { type: [boolean, "null"] }
+        confirmChanged: { type: [integer, "null"], minimum: 0 }
+        confirmRemoved: { type: [integer, "null"], minimum: 0 }
+        confirmMassRemoval: { type: [boolean, "null"] }
+    ImportSummary:
+      type: object
+      required: [rows, new, changed, unchanged, missing, rejected]
+      properties:
+        rows: { type: integer, minimum: 0 }
+        new: { type: integer, minimum: 0 }
+        changed: { type: integer, minimum: 0 }
+        unchanged: { type: integer, minimum: 0 }
+        missing: { type: integer, minimum: 0 }
+        rejected: { type: integer, minimum: 0 }
+        reasons:
+          type: object
+          description: Count per reason code.
+          additionalProperties: { type: integer }
+        fachReiheChecked: { type: string, enum: [format], description: "The layout holds no capacity for fach and reihe, so only the format range is checked." }
+    ApplyResult:
+      type: object
+      properties:
+        created: { type: integer }
+        updated: { type: integer }
+        removed: { type: integer }
+        unchanged: { type: integer }
+        rejectedSkipped: { type: integer }
+        failed: { type: integer }
+        unknown: { type: integer }
+        pending: { type: integer }
+        complete: { type: boolean }
+    RollbackResult:
+      type: object
+      properties:
+        restored: { type: integer }
+        deleted: { type: integer }
+        skipped:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              reason: { type: string }
+    CatalogImportSessionResponse:
+      type: object
+      required: [id, storeId, status, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        storeId: { type: string, format: uuid }
+        storeCode: { type: string }
+        status: { type: string, enum: [OPEN, APPLYING, APPLIED, APPLY_PARTIAL, STALE, ROLLED_BACK, DISCARDED, EXPIRED] }
+        fileName: { type: [string, "null"] }
+        rowsSha256: { type: string }
+        options: { $ref: "#/components/schemas/ImportOptions" }
+        summary: { $ref: "#/components/schemas/ImportSummary" }
+        progress:
+          type: [object, "null"]
+          description: "Apply progress by row status (pending, saved, failed, unknown, total); present once the session was applied or is applying."
+          additionalProperties: { type: integer }
+        applyResult: { oneOf: [{ $ref: "#/components/schemas/ApplyResult" }, { type: "null" }] }
+        rollbackResult: { oneOf: [{ $ref: "#/components/schemas/RollbackResult" }, { type: "null" }] }
+        createdBy: { type: [string, "null"] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        appliedAt: { type: [string, "null"], format: date-time }
+        rolledBackAt: { type: [string, "null"], format: date-time }
+        expiresAt: { type: string, format: date-time }
+    ProductData:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        price: { type: number, format: double }
+        layoutCode: { type: string }
+    CatalogImportRowResponse:
+      type: object
+      required: [rowNo, sourceLine, action]
+      properties:
+        rowNo: { type: integer }
+        sourceLine: { type: integer }
+        productId: { type: [integer, "null"] }
+        action: { type: string, enum: [NEW, CHANGED, UNCHANGED, MISSING, REJECTED] }
+        reasonCode: { type: [string, "null"] }
+        reasonText: { type: [string, "null"] }
+        payload: { oneOf: [{ $ref: "#/components/schemas/ProductData" }, { type: "null" }] }
+        before: { oneOf: [{ $ref: "#/components/schemas/Product" }, { type: "null" }] }
+        applyStatus: { type: [string, "null"], enum: [PENDING, SAVED, FAILED, UNKNOWN, null] }
+    CatalogImportRowPage:
+      type: object
+      required: [items, page, size, total]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/CatalogImportRowResponse" }
+        page: { type: integer, minimum: 0 }
+        size: { type: integer, minimum: 1 }
+        total: { type: integer, minimum: 0 }
     ReindexResult:
       type: object
       required: [source, target, sourceCount, targetCount, status]

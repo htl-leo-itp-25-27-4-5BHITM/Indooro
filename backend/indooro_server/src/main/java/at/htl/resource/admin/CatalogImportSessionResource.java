@@ -1,5 +1,6 @@
 package at.htl.resource.admin;
 
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import at.htl.admin.catalogimport.ApplyRequest;
 import at.htl.admin.catalogimport.ApplyResult;
 import at.htl.admin.catalogimport.CatalogImportService;
@@ -36,6 +37,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
 import jakarta.ws.rs.core.Context;
+import jakarta.ws.rs.core.HttpHeaders;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
@@ -67,31 +69,31 @@ public class CatalogImportSessionResource {
     @Inject
     AdminAccessService adminAccessService;
 
-    public record CreateBody(String fileName, String fileSha256, List<IncomingRow> rows, ImportOptions options) {
+    public record CatalogImportSessionCreateRequest(String fileName, String fileSha256, @Schema(required = true) List<IncomingRow> rows, ImportOptions options) {
     }
 
-    public record SessionResponse(UUID id, UUID storeId, String storeCode, SessionStatus status, String fileName,
+    public record CatalogImportSessionResponse(@Schema(required = true) UUID id, @Schema(required = true) UUID storeId, String storeCode, @Schema(required = true) SessionStatus status, String fileName,
                                   String rowsSha256, ImportOptions options, ImportSummary summary,
                                   Map<String, Integer> progress, ApplyResult applyResult, RollbackResult rollbackResult,
-                                  String createdBy, Instant createdAt, Instant updatedAt, Instant appliedAt,
+                                 String createdBy, @Schema(required = true) Instant createdAt, Instant updatedAt, Instant appliedAt,
                                   Instant rolledBackAt, Instant expiresAt) {
     }
 
-    public record RowResponse(int rowNo, int sourceLine, Integer productId, ImportAction action, String reasonCode,
+    public record CatalogImportRowResponse(@Schema(required = true) int rowNo, @Schema(required = true) int sourceLine, Integer productId, @Schema(required = true) ImportAction action, String reasonCode,
                               String reasonText, ProductData payload, Product before, String applyStatus) {
     }
 
-    public record RowPageResponse(List<RowResponse> items, int page, int size, long total) {
+    public record CatalogImportRowPage(@Schema(required = true) List<CatalogImportRowResponse> items, @Schema(required = true) int page, @Schema(required = true) int size, @Schema(required = true) long total) {
     }
 
     @Operation(operationId = "createCatalogImportSession")
     @POST
     public Response create(@PathParam("storeId") UUID storeId,
                            @HeaderParam("Idempotency-Key") String idempotencyKey,
-                           @HeaderParam("Content-Length") Long contentLength,
+                           @Context HttpHeaders headers,
                            @Context UriInfo uriInfo,
-                           CreateBody body) {
-        if (contentLength != null && contentLength > MAX_BODY_BYTES) {
+                           CatalogImportSessionCreateRequest body) {
+        if (contentLength(headers) > MAX_BODY_BYTES) {
             throw new ImportException(413, "PAYLOAD_TOO_LARGE", "Die Anfrage ist größer als 8 MiB.");
         }
         ResolvedStore store = requireStore(storeId);
@@ -113,7 +115,7 @@ public class CatalogImportSessionResource {
 
     @Operation(operationId = "listCatalogImportSessions")
     @GET
-    public List<SessionResponse> list(@PathParam("storeId") UUID storeId) {
+    public List<CatalogImportSessionResponse> list(@PathParam("storeId") UUID storeId) {
         ResolvedStore store = requireStore(storeId);
         return service.list(store.id()).stream().map(s -> toResponse(s, false)).toList();
     }
@@ -121,7 +123,7 @@ public class CatalogImportSessionResource {
     @Operation(operationId = "getCatalogImportSession")
     @GET
     @Path("/{sessionId}")
-    public SessionResponse get(@PathParam("storeId") UUID storeId, @PathParam("sessionId") UUID sessionId) {
+    public CatalogImportSessionResponse get(@PathParam("storeId") UUID storeId, @PathParam("sessionId") UUID sessionId) {
         ResolvedStore store = requireStore(storeId);
         return toResponse(service.get(store.id(), sessionId));
     }
@@ -129,7 +131,7 @@ public class CatalogImportSessionResource {
     @Operation(operationId = "listCatalogImportSessionRows")
     @GET
     @Path("/{sessionId}/rows")
-    public RowPageResponse rows(@PathParam("storeId") UUID storeId, @PathParam("sessionId") UUID sessionId,
+    public CatalogImportRowPage rows(@PathParam("storeId") UUID storeId, @PathParam("sessionId") UUID sessionId,
                                 @QueryParam("action") String action, @QueryParam("reason") String reason,
                                 @QueryParam("page") @DefaultValue("0") int page,
                                 @QueryParam("size") @DefaultValue("50") int size) {
@@ -146,7 +148,7 @@ public class CatalogImportSessionResource {
         int effectivePage = Math.max(0, page);
         ImportSessionStore.RowPage result = service.rows(store.id(), sessionId, parsed,
                 reason == null || reason.isBlank() ? null : reason.trim(), effectivePage, effectiveSize);
-        return new RowPageResponse(result.rows().stream().map(CatalogImportSessionResource::toRow).toList(),
+        return new CatalogImportRowPage(result.rows().stream().map(CatalogImportSessionResource::toRow).toList(),
                 effectivePage, effectiveSize, result.total());
     }
 
@@ -158,7 +160,7 @@ public class CatalogImportSessionResource {
         ResolvedStore store = requireStore(storeId);
         CatalogImportService.Outcome outcome = service.apply(store, sessionId,
                 body == null ? new ApplyRequest(null, null, null, null, null) : body, adminAccessService.currentUser());
-        SessionResponse entity = toResponse(outcome.session());
+        CatalogImportSessionResponse entity = toResponse(outcome.session());
         if (outcome.replay() && outcome.session().status == SessionStatus.APPLIED) {
             return Response.ok(entity).header(IDEMPOTENT_REPLAY_HEADER, "true").build();
         }
@@ -170,7 +172,7 @@ public class CatalogImportSessionResource {
     @Operation(operationId = "rollbackCatalogImportSession")
     @POST
     @Path("/{sessionId}/rollback")
-    public SessionResponse rollback(@PathParam("storeId") UUID storeId, @PathParam("sessionId") UUID sessionId) {
+    public CatalogImportSessionResponse rollback(@PathParam("storeId") UUID storeId, @PathParam("sessionId") UUID sessionId) {
         ResolvedStore store = requireStore(storeId);
         return toResponse(service.rollback(store, sessionId, adminAccessService.currentUser()));
     }
@@ -184,6 +186,15 @@ public class CatalogImportSessionResource {
         return Response.noContent().build();
     }
 
+    private static long contentLength(HttpHeaders headers) {
+        String raw = headers == null ? null : headers.getHeaderString(HttpHeaders.CONTENT_LENGTH);
+        try {
+            return raw == null ? 0 : Long.parseLong(raw.trim());
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
     private ResolvedStore requireStore(UUID storeId) {
         ResolvedStore store;
         try {
@@ -195,19 +206,19 @@ public class CatalogImportSessionResource {
         return store;
     }
 
-    private SessionResponse toResponse(ImportSession s) {
+    private CatalogImportSessionResponse toResponse(ImportSession s) {
         return toResponse(s, true);
     }
 
-    private SessionResponse toResponse(ImportSession s, boolean withProgress) {
+    private CatalogImportSessionResponse toResponse(ImportSession s, boolean withProgress) {
         boolean progress = withProgress && s.appliedAt != null;
-        return new SessionResponse(s.id, s.storeId, s.storeCode, s.status, s.sourceFileName, s.rowsSha256, s.options,
+        return new CatalogImportSessionResponse(s.id, s.storeId, s.storeCode, s.status, s.sourceFileName, s.rowsSha256, s.options,
                 s.summary, progress ? service.progress(s) : null, s.applyResult, s.rollbackResult, s.createdByLabel,
                 s.createdAt, s.updatedAt, s.appliedAt, s.rolledBackAt, s.expiresAt);
     }
 
-    private static RowResponse toRow(ImportRow r) {
-        return new RowResponse(r.rowNo, r.sourceLine, r.productId, r.action, r.reasonCode == null ? null : r.reasonCode.name(),
+    private static CatalogImportRowResponse toRow(ImportRow r) {
+        return new CatalogImportRowResponse(r.rowNo, r.sourceLine, r.productId, r.action, r.reasonCode == null ? null : r.reasonCode.name(),
                 r.reasonText, r.payload, r.before, r.applyStatus == null ? null : r.applyStatus.name());
     }
 }
