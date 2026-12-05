@@ -27,3 +27,12 @@ Person with a Mac + Xcode (macOS CI job `swift-tests` on PR #286 was green, whic
 - (Lokal: macOS/Xcode) 6.1–6.4 iOS: show "Kein Weg zu diesem Regal" for unreachable targets (remove `#if DEBUG` guard in `BeaconManager.rebuildNavigationPipeline`), unit test, `swift test` + Xcode scheme tests.
 - (Mensch: Team, TD-9) `store-layout-current.json` gets 8 `SHELF_ACCESS_BLOCKED` warnings because every shelf carries the editor default `accessAngle` 90; decide whether the editor default or the rule changes. Spec now states the designated-side rule.
 - Note: pre-existing Playwright timing flake `admin-ui/tests/browser/page-states.spec.ts:29` (passes alone).
+
+## add-catalog-import-sessions (EP-15, merged into eng/integration, PR #288)
+
+- (Mensch: Team) 0.4 Confirm default `indooro.catalog.layout-code-validation=enforce` and whether real retailer article numbers fit an integer id.
+- (Mensch: owner of add-store-scoped-catalog) 7.3 Stale note in `openspec/changes/add-store-scoped-catalog/tasks.md` task 4.3: fix only if that change is still active and its owner agrees.
+- (Lokal: Docker) 6.4 Extend `scripts/ops/full_run/run_full_local.sh` with a re-import step and run it once.
+- (Mensch) 8.4 First import of a real retailer file through the session path; record rejected-row reasons and time.
+- (Mensch, TD-7) Flyway: this change uses `V21__catalog_import_sessions.sql`; re-check numbering when bringing `eng/integration` to `main`. CI `backend` job now has a Postgres 16 service.
+- Note: legacy `POST /api/products/bulk` and product indexing now return 409 `STORE_LOCKED` while an import session applies (writer lock, in-process only).
