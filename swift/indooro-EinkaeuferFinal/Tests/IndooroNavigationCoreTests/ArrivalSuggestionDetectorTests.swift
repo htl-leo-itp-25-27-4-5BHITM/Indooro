@@ -1,7 +1,10 @@
 import IndooroModels
 import XCTest
+#if canImport(simd)
 import simd
+#endif
 @testable import IndooroNavigationCore
+import IndooroNavigationTestKit
 @testable import IndooroNavigation
 
 /// Ankunftsvorschlag (add-arrival-suggestion): Unit-Tests der Detektor-Regeln und Replay gegen die Pipeline.

@@ -1,5 +1,9 @@
 import XCTest
+import IndooroModels
+#if canImport(simd)
 import simd
+#endif
+import IndooroNavigationTestKit
 @testable import IndooroNavigation
 
 /// Task 7.11: Session-Logik mit synthetischen Positionen und steuerbarer Uhr.

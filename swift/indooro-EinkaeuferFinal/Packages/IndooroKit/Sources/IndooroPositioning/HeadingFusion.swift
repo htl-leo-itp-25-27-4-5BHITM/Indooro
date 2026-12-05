@@ -1,5 +1,8 @@
 import Foundation
+import IndooroModels
+#if canImport(simd)
 import simd
+#endif
 
 /// Blickrichtung der Anzeige (Logik von `BeaconManager`): Bewegungsrichtung aus aufeinanderfolgenden
 /// Rohpunkten, Kompass, exponentielle Glaettung und Mindestaenderung von 1 Grad.

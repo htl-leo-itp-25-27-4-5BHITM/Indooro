@@ -1,6 +1,8 @@
 import Foundation
 import IndooroModels
+#if canImport(simd)
 import simd
+#endif
 
 /// Beacons eines Layouts samt Zuordnung von Funk-Identitaeten zu Layout-Namen
 /// (Logik von `BeaconManager.buildBeacons`, `matchingBeaconName` und `buildRangingConstraints`).

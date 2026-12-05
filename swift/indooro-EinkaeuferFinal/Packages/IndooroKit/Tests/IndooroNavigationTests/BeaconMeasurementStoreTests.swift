@@ -1,5 +1,8 @@
 import XCTest
+import IndooroModels
+#if canImport(simd)
 import simd
+#endif
 @testable import IndooroNavigation
 
 /// Spec "Each beacon uses one measurement source at a time" und

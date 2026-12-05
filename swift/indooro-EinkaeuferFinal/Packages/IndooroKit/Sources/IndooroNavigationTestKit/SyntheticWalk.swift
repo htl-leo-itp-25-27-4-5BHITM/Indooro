@@ -1,31 +1,54 @@
 import Foundation
+import IndooroModels
+#if canImport(simd)
 import simd
-@testable import IndooroNavigation
+#endif
+import IndooroNavigation
 
 /// Erzeugt synthetische Laufwege entlang einer Polylinie.
 /// Tick 0.35 s wie der Positionierungs-Timer der App.
-struct SyntheticWalk {
-    struct Sample {
-        let time: TimeInterval
-        let truth: SIMD2<Float>
+public struct SyntheticWalk {
+    public struct Sample {
+        public let time: TimeInterval
+        public let truth: SIMD2<Float>
         /// Aus Beacon-Distanzen geloeste Position inkl. Rauschen/Ausreisser.
-        let solved: SIMD2<Float>
+        public let solved: SIMD2<Float>
     }
 
-    var polyline: [SIMD2<Float>]
-    var speedMetersPerSecond: Double
-    var tick: TimeInterval = 0.35
-    var noiseSigmaMeters: Double = 0
-    var outlierProbability: Double = 0
-    var outlierMagnitudeMeters: Double = 6
-    var dropoutProbability: Double = 0
-    var seed: UInt64 = 1
+    public var polyline: [SIMD2<Float>]
+    public var speedMetersPerSecond: Double
+    public var tick: TimeInterval = 0.35
+    public var noiseSigmaMeters: Double = 0
+    public var outlierProbability: Double = 0
+    public var outlierMagnitudeMeters: Double = 6
+    public var dropoutProbability: Double = 0
+    public var seed: UInt64 = 1
 
-    var totalLength: Float {
+    public init(
+        polyline: [SIMD2<Float>],
+        speedMetersPerSecond: Double,
+        tick: TimeInterval = 0.35,
+        noiseSigmaMeters: Double = 0,
+        outlierProbability: Double = 0,
+        outlierMagnitudeMeters: Double = 6,
+        dropoutProbability: Double = 0,
+        seed: UInt64 = 1
+    ) {
+        self.polyline = polyline
+        self.speedMetersPerSecond = speedMetersPerSecond
+        self.tick = tick
+        self.noiseSigmaMeters = noiseSigmaMeters
+        self.outlierProbability = outlierProbability
+        self.outlierMagnitudeMeters = outlierMagnitudeMeters
+        self.dropoutProbability = dropoutProbability
+        self.seed = seed
+    }
+
+    public var totalLength: Float {
         zip(polyline, polyline.dropFirst()).reduce(0) { $0 + simd_length($1.1 - $1.0) }
     }
 
-    func truth(atDistance distance: Float) -> SIMD2<Float> {
+    public func truth(atDistance distance: Float) -> SIMD2<Float> {
         guard polyline.count > 1 else { return polyline.first ?? .zero }
         var remaining = max(0, distance)
         for (a, b) in zip(polyline, polyline.dropFirst()) {
@@ -39,7 +62,7 @@ struct SyntheticWalk {
     }
 
     /// Sample-Folge; Ticks ohne Messung (Dropout) fehlen in der Ausgabe.
-    func samples() -> [Sample] {
+    public func samples() -> [Sample] {
         var rng = SplitMix64(seed: seed)
         var result: [Sample] = []
         let duration = Double(totalLength) / max(speedMetersPerSecond, 0.001)
@@ -63,25 +86,5 @@ struct SyntheticWalk {
             result.append(Sample(time: time, truth: truthPoint, solved: truthPoint + noise))
         }
         return result
-    }
-
-    /// Beacon-Distanzen (mit Rauschen) zur Wahrheitsposition; fuer BeaconPositionSolver-Tests.
-    func beaconMeasurements(
-        at truthPoint: SIMD2<Float>,
-        beacons: [(name: String, point: SIMD2<Float>)],
-        rng: inout SplitMix64
-    ) -> [BeaconAnchorMeasurement] {
-        beacons.compactMap { beacon in
-            if dropoutProbability > 0, rng.nextUnit() < dropoutProbability { return nil }
-            let distance = simd_length(beacon.point - truthPoint)
-                + Float(rng.nextGaussian(sigma: noiseSigmaMeters))
-            return BeaconAnchorMeasurement(
-                beaconName: beacon.name,
-                anchorPoint: beacon.point,
-                distanceMeters: max(0.1, distance),
-                quality: 1,
-                ageSeconds: 0
-            )
-        }
     }
 }

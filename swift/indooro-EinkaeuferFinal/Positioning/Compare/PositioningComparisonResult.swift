@@ -1,7 +1,9 @@
 import Foundation
 import IndooroNavigation
 import IndooroModels
+#if canImport(simd)
 import simd
+#endif
 
 /// One epoch (tick after the warm-up) with the truth and both pipelines.
 struct ComparisonEpoch {

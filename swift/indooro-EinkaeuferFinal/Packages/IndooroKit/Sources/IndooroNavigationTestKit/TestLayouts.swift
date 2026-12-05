@@ -1,14 +1,14 @@
 import IndooroModels
 import Foundation
-@testable import IndooroNavigation
+import IndooroNavigation
 
-enum TestLayouts {
-    enum LoadError: Error {
+public enum TestLayouts {
+    public enum LoadError: Error {
         case resourceMissing
         case invalidJSON
     }
 
-    static func demoSupermarketData() throws -> Data {
+    public static func demoSupermarketData() throws -> Data {
         guard let url = Bundle.module.url(
             forResource: "layout-demosupermarkt",
             withExtension: "json",
@@ -21,7 +21,7 @@ enum TestLayouts {
 
     /// Dekodiert das Demo-Layout und haengt optional ein Beacon-Raster an
     /// (Standard: ein Beacon pro 8 m x 8 m Zelle, mittig in der Zelle).
-    static func demoSupermarket(beaconSpacing: Double? = 8) throws -> LayoutData {
+    public static func demoSupermarket(beaconSpacing: Double? = 8) throws -> LayoutData {
         let data = try demoSupermarketData()
         guard var root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               var elements = root["elements"] as? [[String: Any]],
@@ -61,7 +61,7 @@ enum TestLayouts {
         return try JSONDecoder().decode(LayoutData.self, from: modified)
     }
 
-    static func demoGraph(layout: LayoutData) -> IndoorGraph {
+    public static func demoGraph(layout: LayoutData) -> IndoorGraph {
         IndoorGraphBuilder.fromLayout(
             gridWidth: Int(layout.gridSize.width),
             gridHeight: Int(layout.gridSize.height),

@@ -1,0 +1,74 @@
+name: Swift core (Linux)
+
+# Portable targets of Packages/IndooroKit (IndooroModels, IndooroNavigation, IndooroUpsell, their tests
+# and test support) build and test with the official Swift container. On Linux the package manifest
+# declares only this target set (see Package.swift, `coreOnly`). The macOS job in ios.yaml runs the full suites.
+on:
+  pull_request:
+    branches: [ "main", "pilot/first-store", "eng/integration" ]
+    paths:
+      - 'swift/indooro-EinkaeuferFinal/Packages/IndooroKit/**'
+      - 'swift/indooro-EinkaeuferFinal/Package.swift'
+      - '.github/workflows/swift-linux.yaml'
+  push:
+    branches: [ "main" ]
+    paths:
+      - 'swift/indooro-EinkaeuferFinal/Packages/IndooroKit/**'
+      - 'swift/indooro-EinkaeuferFinal/Package.swift'
+      - '.github/workflows/swift-linux.yaml'
+
+concurrency:
+  group: swift-linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  swift-core-linux:
+    runs-on: ubuntu-24.04
+    container: swift:6.2-noble
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+        working-directory: swift/indooro-EinkaeuferFinal/Packages/IndooroKit
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache SwiftPM build directory
+        uses: actions/cache@v4
+        with:
+          path: swift/indooro-EinkaeuferFinal/Packages/IndooroKit/.build
+          key: swiftpm-linux-${{ hashFiles('swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Package.swift') }}
+          restore-keys: |
+            swiftpm-linux-
+
+      - name: Swift version
+        run: swift --version
+
+      - name: Build including tests
+        run: swift build --build-tests
+
+      - name: Run all portable tests
+        run: |
+          set -o pipefail
+          swift test 2>&1 | tee /tmp/swift-test.log
+
+      - name: Test summary is present and has no failures
+        run: |
+          grep -E "Executed [0-9]+ tests?, with [0-9]+ tests? skipped and 0 failures|Executed [0-9]+ tests?, with 0 failures" /tmp/swift-test.log | tail -1
+
+      - name: Executed test count is at least 200
+        run: |
+          # Guards against a manifest change that silently drops a test target (Models 43 + Navigation 144 + Upsell 26 = 213).
+          COUNT=$(grep -E "^\s*Executed [0-9]+ tests?, with" /tmp/swift-test.log | tail -1 | sed -E 's/^[[:space:]]*Executed ([0-9]+) tests?.*/\1/')
+          echo "executed: ${COUNT:-none}"
+          test -n "$COUNT" && test "$COUNT" -ge 200
+
+      - name: Repeat navigation tests in separate processes (hash seed differs per process)
+        run: |
+          for run in 1 2; do
+            swift test --skip-build --filter IndooroNavigationTests
+          done

@@ -1,7 +1,11 @@
 import IndooroModels
 import Foundation
+#if canImport(CoreGraphics)
 import CoreGraphics
+#endif
+#if canImport(simd)
 import simd
+#endif
 
 // MARK: - Aufzeichnungsformat (JSON Lines, design.md D11)
 

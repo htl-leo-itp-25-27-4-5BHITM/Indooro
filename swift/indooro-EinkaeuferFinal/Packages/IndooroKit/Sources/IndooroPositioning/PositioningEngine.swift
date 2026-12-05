@@ -1,7 +1,9 @@
 import Foundation
 import IndooroModels
 import IndooroNavigation
+#if canImport(simd)
 import simd
+#endif
 
 /// Layout fuer die Ortung: der gemeinsame Graph-Snapshot und die Beacons des Layouts.
 public struct PositioningLayout: Sendable {
@@ -199,7 +201,7 @@ public actor PositioningEngine {
 
     // MARK: - Eingaenge
 
-    func ingest(_ sample: BeaconSample) {
+    public func ingest(_ sample: BeaconSample) {
         guard isTracking, let catalog = layout?.beacons else { return }
         switch sample.source {
         case let .ranging(accuracy, proximity):
@@ -255,7 +257,7 @@ public actor PositioningEngine {
 
     // MARK: - Tick
 
-    func runTick() {
+    public func runTick() {
         guard isTracking else { return }
         let now = clock.now()
         if now - startedAt < config.beacon.warmupSeconds {

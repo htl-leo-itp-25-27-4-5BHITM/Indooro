@@ -1,6 +1,9 @@
 import IndooroModels
 import XCTest
+#if canImport(simd)
 import simd
+#endif
+import IndooroNavigationTestKit
 @testable import IndooroNavigation
 
 /// Task 9.10: Tourenplanung (Distanzmatrix, Nearest Neighbor, 2-opt auf dem offenen Pfad).
