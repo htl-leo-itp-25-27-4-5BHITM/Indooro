@@ -1,8 +1,8 @@
 ## 0. Preconditions
 
 - [ ] 0.1 Confirm EP-02 merged: `ls spatial/vectors/` and `git log --oneline -3 -- spatial`.
-- [ ] 0.2 Verify names used in design: `StoreDtos.StoreUpsertRequest`, `BeaconDtos.BeaconCreateRequest`, `LayoutDtos.LayoutSaveRequest`, `LayoutDtos.EditorContextResponse.assignedBeacons` fields, `ProductBulkService.write`, `CatalogStoreResolver.ResolvedStore`; adapt design if they differ. Read `StoreOnboardingFullRunIT` lines 128-260 for the exact sequence.
-- [ ] 0.3 Decide with `AuditLogService` how a system actor is passed (open question 2); note result in design.
+- [ ] 0.2 Verify names used in design (services in `at.htl.admin.service`, DTOs in `at.htl.admin.dto`; `RegionDtos.RegionUpsertRequest`, `StoreDtos.StoreUpsertRequest`, `BeaconDtos.BeaconCreateRequest`, `LayoutDtos.LayoutSaveRequest`, `LayoutDtos.EditorContextResponse.assignedBeacons` fields, `ProductBulkService.write`, `CatalogStoreResolver.ResolvedStore`; adapt design if they differ. Read `StoreOnboardingFullRunIT` lines 128-260 for the exact sequence.
+- [ ] 0.3 Verify the synthetic admin identity of design decision 1 works: `AdminAccessService.requireAdmin/effectiveRegionFilter/requireStoreAccess` for role ADMIN with `assignment == null`, and `AuditLogService.currentActor`; note result in design.
 - [ ] 0.4 Baseline: `cd backend/indooro_server && ./mvnw -B test -Dtest='OpenSearchStartupTest,ProductDefaultStoreTest'`.
 
 ## 1. Tests first
@@ -18,7 +18,7 @@
 
 ## 3. Seeder
 
-- [ ] 3.1 `at/htl/config/DemoSeedData.java` (loader + validation) and `DemoStoreSeeder.java` (`@Observes StartupEvent`, after OpenSearch ready) implementing design decisions 1-6.
+- [ ] 3.1 `at/htl/config/DemoSeedData.java` (loader + validation) and `DemoStoreSeeder.java` (`@Observes StartupEvent`, after OpenSearch ready, `@ActivateRequestContext`, synthetic admin identity per decision 1) implementing design decisions 1-6.
 - [ ] 3.2 `application.properties`: `indooro.demo-seed.enabled=false`, `indooro.demo-seed.allow-prod=false`.
 - [ ] 3.3 Run `./mvnw -B test -Dtest='DemoSeed*Test,DemoStoreSeeder*Test'` until green.
 
