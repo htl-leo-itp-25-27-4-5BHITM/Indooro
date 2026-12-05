@@ -33,3 +33,4 @@ DONE  2026-12-05T23:32Z add-catalog-import-sessions pr=288 tests=mvn verify 912/
 CLAIM 2026-12-05T23:32Z add-catalog-stable-product-key session_01HmikhP3xuch7u6m99NHniL
 CLAIM 2026-12-05T23:32Z fix-engineering-doc-drift session_01HmikhP3xuch7u6m99NHniL
 NOTE  2026-12-05T23:35Z EP-03 #285: macOS swift tests green (IndooroKit 246, root incl. Compare); one app UI test failed (AnchorScanUITests mock store card not shown, unrelated to diff) -> one rerun requested. Writers now: EP-13, EP-21, EP-30; EP-05/EP-08 wait for EP-03
+CLAIM 2026-12-05T23:35Z add-positioning-strategy-interface session_01HmikhP3xuch7u6m99NHniL
