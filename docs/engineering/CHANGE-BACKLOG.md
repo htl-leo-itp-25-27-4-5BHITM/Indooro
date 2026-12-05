@@ -54,6 +54,8 @@ Every change lives in `openspec/changes/<id>/`. IDs are final. "Cloud" classes: 
 
 **`add-store-commissioning-walk`** (EP-18, AD-9). After installation: recorded walk with QR-anchor or marker truth → `simlab commission`: per-beacon heard/expected, residuals (swapped, misplaced, dead, wrong power), fitted store parameters (reference RSSI, exponent, shelf loss, detection rate) with intervals, replay accuracy of all strategies on the walk, commissioning report (JSON + Markdown) → store parameters written to the store's positioning profile (new backend resource read by the app for `gridBayes`), readiness stage `FIELD_VERIFIED`. Works first on simulated and UJI data. Cloud 3 (pipeline and backend on Linux; a real walk needs devices and beacons).
 
+**`extend-ci-test-coverage`** (EP-28). Runs the suites that exist but no workflow runs: `scripts/beacon-planner` (red today: demo layout path `indooroApp/Resources/layout-demosupermarkt.json` no longer exists; fixed in the test), `scripts/pilot-eval`, `scripts/pilot-data`, the legacy admin Node tests `backend/indooro_server/src/test/js` (and the root Playwright smoke suite if green on Linux) in a new workflow `extra-tests.yaml`; informational coverage reports (JaCoCo upload, node:test, vitest with `@vitest/coverage-v8`, `coverage.py`), never a threshold; `.github/test-inventory.json` plus checker `scripts/ci/check_test_inventory.py` so every test file maps to a CI command or a written exemption. Existing workflows get added steps only. New lane `ci`. Cloud 1 (first GitHub run tagged for a human). Open: PR triggers for `eng/integration`, backend `*IT.java` (no failsafe), required checks.
+
 ## Existing changes: relation (not modified by this program)
 
 | Existing change | Relation |
