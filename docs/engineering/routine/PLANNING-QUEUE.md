@@ -106,8 +106,8 @@ planners work in parallel on different rows. Dependencies are a first guess; the
 | EP-62 | add-benchmark-report-generator | simlab | EP-09 | HTML report of benchmark runs (CDF, per-zone error, strategy comparison) with provenance labels on every figure. | planning plan-s2257 |
 | EP-63 | compare-positioning-technologies-study | docs | EP-09 | Study document: BLE RSSI, BLE direction finding, UWB, Wi-Fi RTT for this use case, from literature with sources; no measurements claimed, no purchase. | planning plan-s2257 |
 | EP-64 | harden-field-scripts | field | EP-03 | Recording validator (schema, gaps, clock jumps), clear error messages, tests for the field scripts. | planning plan-s2257 |
-| EP-65 | add-recording-anonymisation-tool | field | EP-03 | Remove or hash device identifiers and names from recordings before sharing; provenance kept. | idea |
-| EP-66 | add-beacon-inventory-import | layout | soft EP-14 | Import and validate a beacon configuration list (UUID, major, minor, TX power, interval) as CSV. Blocked by TD-1 if it changes identity rules. | idea |
+| EP-65 | add-recording-anonymisation-tool | field | EP-03 | Remove or hash device identifiers and names from recordings before sharing; provenance kept. | planning plan-s2257 |
+| EP-66 | add-beacon-inventory-import | layout | soft EP-14 | Import and validate a beacon configuration list (UUID, major, minor, TX power, interval) as CSV. Blocked by TD-1 if it changes identity rules. | planning plan-s2257 |
 | EP-67 | add-contract-compatibility-check | contract | | Breaking-change check of the OpenAPI contract in CI against the base branch; versioning rule. | idea |
 | EP-68 | add-backend-property-tests | backend-platform | | Property-based tests for layout validation, routing and import parsing (jqwik or the library already used). | idea |
 | EP-69 | add-swift-core-property-and-fuzz-tests | swift | EP-01 | Property and fuzz tests for the pure Swift core (parsers, geometry, filters) on Linux. | idea |
