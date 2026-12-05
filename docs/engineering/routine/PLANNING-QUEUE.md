@@ -108,11 +108,11 @@ planners work in parallel on different rows. Dependencies are a first guess; the
 | EP-64 | harden-field-scripts | field | EP-03 | Recording validator (schema, gaps, clock jumps), clear error messages, tests for the field scripts. | specified |
 | EP-65 | add-recording-anonymisation-tool | field | EP-03 | Remove or hash device identifiers and names from recordings before sharing; provenance kept. | specified |
 | EP-66 | add-beacon-inventory-import | layout | soft EP-14 | Import and validate a beacon configuration list (UUID, major, minor, TX power, interval) as CSV. Blocked by TD-1 if it changes identity rules. | specified |
-| EP-67 | add-contract-compatibility-check | contract | | Breaking-change check of the OpenAPI contract in CI against the base branch; versioning rule. | planning plan-s2257 |
+| EP-67 | add-contract-compatibility-check | contract | | Breaking-change check of the OpenAPI contract in CI against the base branch; versioning rule. | specified |
 | EP-68 | add-backend-property-tests | backend-platform | | Property-based tests for layout validation, routing and import parsing (jqwik or the library already used). | planning plan-s2257 |
 | EP-69 | add-swift-core-property-and-fuzz-tests | swift | EP-01 | Property and fuzz tests for the pure Swift core (parsers, geometry, filters) on Linux. | specified |
 | EP-70 | add-routing-and-search-performance-benchmarks | backend-platform | | Repeatable performance benchmarks (routing on large layouts, search) with budget values; no production numbers claimed. | planning plan-s2257 |
-| EP-71 | add-local-dev-stack | docs | | One command for the local stack (compose file, seed data, README), no secrets in the repository. | planning plan-s2257 |
+| EP-71 | add-local-dev-stack | docs | | One command for the local stack (compose file, seed data, README), no secrets in the repository. | specified |
 | EP-72 | add-demo-store-seed | backend-platform | EP-02 | Seeded demo store (clearly synthetic) with layout, catalogue and beacons for demos and e2e tests. | planning plan-s2257 |
 | EP-73 | add-store-entrance-detection | swift | EP-05 | Detect which store the shopper enters from beacon identities and select it; no location permission change without a tagged task. | planning plan-s2257 |
 | EP-74 | add-ios-offline-store-package-client | swift | EP-41 | iOS client for the offline store package: store, atomic replace, offline search and route, "Stand vom" label. Source: design.md of add-offline-store-package (split-off `add-ios-offline-store-package-client`). `(Lokal: macOS/Xcode)`. | planning plan-s2257 |

@@ -105,6 +105,6 @@ None. No production code, no data, no contract.
 
 ## Open questions for the team
 
-1. Raise the executed-test count guard in `.github/workflows/swift-linux.yaml` (now 200; Models 43 + Navigation 144 + Upsell 26 = 213 before this change) after this change merges? It touches lane `ci`.
+1. Raise the executed-test count guard in `.github/workflows/swift-linux.yaml` (now 200; the comment in that step counts Models 43 + Navigation 144 + Upsell 26 = 213 before this change, task 0.3 records the real baseline) after this change merges? It touches lane `ci`.
 2. Should a longer run (for example `INDOORO_PROPERTY_ITERATIONS=5000`) become a scheduled job later? Needs a decision on CI minutes; not part of this change.
 3. Is a property library (swift-testing based) acceptable later when the manifest moves to swift-testing? Not decided here.
