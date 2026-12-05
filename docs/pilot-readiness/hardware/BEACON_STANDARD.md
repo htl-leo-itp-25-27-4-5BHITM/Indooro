@@ -64,7 +64,7 @@ Abstände und Abdeckung:
 - Abstand zwischen benachbarten Beacons: 6 bis 8 m.
 - Die App nutzt Abstände von 0,35 m bis 11 m (`StabilizedNavigationConfig.swift:18–19`). Bei 6 bis 8 m Abstand liegen Nachbarbeacons im Nutzungsbereich.
 - An jeder begehbaren Position müssen mindestens 3 Beacons hörbar sein. Die App braucht für eine Lösung mindestens drei Beacons (`StabilizedNavigationConfig.swift:17`, `BeaconPositionSolver.swift:41`).
-- Die Abdeckung wird mit dem Planer geplant (`openspec/changes/add-beacon-placement-planner/`, geplant) und im Feld geprüft (`MEASUREMENT_PROTOCOL.md`, Abschnitt 8).
+- Die Abdeckung wird mit dem Planer geplant (`PLANNER.md`; Änderung archiviert als `openspec/changes/archive/2026-10-18-add-beacon-placement-planner/`) und im Feld geprüft (`MEASUREMENT_PROTOCOL.md`, Abschnitt 8).
 
 ## 6. Konfigurationsdatensatz
 

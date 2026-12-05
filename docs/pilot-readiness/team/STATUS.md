@@ -1,5 +1,7 @@
 # Pilot-Status
 
+Stand 2026-10-18. Historische Momentaufnahme; Testzahlen und offene Punkte sind überholt. Aktueller Programmstand: `docs/engineering/STATUS.md`.
+
 Jede Person aktualisiert nur ihre eigene Zeile und ihre eigenen Blocker. Datum JJJJ-MM-TT.
 
 ## Stand je Person
