@@ -2,7 +2,7 @@
 
 - [ ] 0.1 Check the starting state: `cd backend/indooro_server && ./mvnw -B test -Dtest='MobileLayoutEtagTest,LayoutEtagTest,ResourceAnnotationCoverageTest'` passes; at the repo root `npm ci --no-audit --no-fund && npm run contract:check` passes (contract job needs the backend openapi export; if `contract:parity` cannot run locally, record that and rely on CI).
 - [ ] 0.2 Confirm the files named in `design.md` still exist with these members: `resource/mobile/MobileStoreResource.java`, `admin/service/MobileStoreService.java` (`getCurrentLayoutWithEtag`, `LayoutWithEtag`), `service/LayoutEtag.java` (`matches`), `admin/repository/BeaconAssignmentRepository.java` (`listActiveByStoreId`), `admin/util/BeaconIdentityUtil.java` (`normalizeUuid`), `admin/readiness/StoreProductSource.java` (paging constants). If EP-14 or EP-15 changed them, adapt names in this change's design, not in their code.
-- [ ] 0.3 Confirm the lane: `docs/engineering/backlog.yaml` defines lane `backend-shopper` (from EP-38); no other `backend-shopper` change is in progress; no contract change is in progress (`api/openapi` rule). Create branch `eng/add-offline-store-package` from `eng/integration`; commit small.
+- [ ] 0.3 Confirm the lane: `docs/engineering/backlog.yaml` defines lane `backend-shopper` and lists `at/htl/service/offline/**` in its description; no other `backend-shopper` change is in progress; no contract change is in progress (`api/openapi` rule). Create branch `eng/add-offline-store-package` from `eng/integration`; commit small.
 
 ## 1. Tests and fixtures first
 
