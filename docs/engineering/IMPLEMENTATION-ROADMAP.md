@@ -90,9 +90,7 @@ Two sessions never write the same lane at the same time. Lanes and paths: `backl
 | simlab | EP-08 → EP-09 → EP-17 → EP-18 (tool part) |
 | datasets | EP-10 |
 | beaconlab | EP-11 (EP-03 touches the importer first) |
-| readiness (backend + checklist) | EP-12 → EP-16 |
-| editor (admin-ui) | EP-13; EP-12 overlay after EP-13 or coordinated |
-| beacons (backend) | EP-14 |
+| layout (backend layout/readiness/beacons, admin-ui editor, OpenAPI) | EP-12 → EP-13 → EP-16 → EP-14 |
 | catalog (backend + admin-ui) | EP-15 |
 
 The Swift lane is the critical path: five changes in sequence. It decides how much of Program A lands in the
@@ -102,8 +100,8 @@ window. Everything in it needs a macOS CI run before merge.
 
 | Wave | Parallel sessions | Changes | Gate to next wave |
 |---|---|---|---|
-| 1 | 5 | EP-01, EP-02, EP-03, EP-13, EP-15 | EP-01, EP-02, EP-03 merged; macOS CI green |
-| 2 | 5 | EP-05, EP-08, EP-10, EP-12, (EP-14 if TD-1 decided) | EP-05 and EP-08 merged |
+| 1 | 4 | EP-01, EP-02, EP-03 (non-Swift tasks first), EP-15 | EP-01, EP-02, EP-03 merged; macOS CI green |
+| 2 | 4 | EP-05, EP-08, EP-12, then EP-10, EP-13 | EP-05 and EP-08 merged |
 | 3 | 4–5 | EP-04, EP-09, EP-16 (if TD-2 decided), then EP-06 | first benchmark baseline committed |
 | 4 | 3–4 | EP-07, EP-11, EP-17, EP-18 (tool part) | |
 
@@ -122,11 +120,9 @@ EP-12, EP-15, EP-06.
 | S2 | `define-spatial-store-model` | shared by positioning, simulation and readiness |
 | S3 | `extend-recording-format-provenance` | every data producer and consumer needs the format |
 | S4 | `add-catalog-import-sessions` | independent backend value, no shared files |
-| S5 | `add-floorplan-vector-import` | independent admin-ui value |
 
-S1 and S3 touch files that open PR #226 also touches. Before starting them: check whether #226 is merged
-(`gh pr view 226 --json state`). If it is open, base on `main` anyway and expect a rebase; do not edit the files
-listed in the change's "shared files" section beyond what the tasks name.
+S1 and S3 touch files that open PR #226 also touches (#226 is open and conflicting on 2026-12-05). They do not
+wait for it. More shared-file rules: `backlog.yaml` → `lane_notes`.
 
 ## Merge policy
 

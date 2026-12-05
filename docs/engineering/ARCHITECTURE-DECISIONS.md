@@ -105,6 +105,36 @@ Each decision: problem, alternatives, decision, reasons, consequences, risks, mi
 
 - **Decision.** Import becomes a two-step session: dry-run diff against the store's current catalogue (new, changed, unchanged, missing, invalid, shelf not found including fach/reihe bounds) → apply with optional removal of missing products → one-step rollback to the previous snapshot. Stable product identity rule per store (retailer article number). The bulk endpoint validates `layoutCode` against the active layout server-side.
 
+## Amendments after independent review (2026-12-05, `review/CODEX-REVIEW-1.md`)
+
+These amendments are binding and override the text above where they differ.
+
+- **AD-1.** The aisle metric is a four-way partition over epochs whose truth lies in a labelled aisle: correct,
+  wrong, undecided (estimate in an unlabelled cell), failed (no valid estimate). All four are reported together.
+  Confidence calibration (reported aisle probability and spread radius against observed frequency) is a metric of
+  its own.
+- **AD-2.** The evidence for the grid Bayes filter is weak: simulator and estimator share the model family, the
+  walker moves on the same cells the filter uses, one layout, and the Python baseline is not the Swift pipeline
+  (the app's primary input, CoreLocation `accuracy`, is missing from the simulation). The decision is therefore
+  limited to: build `gridBayes` as a **candidate** behind the strategy interface and a flag. Whether it becomes
+  the default is decided only by the benchmark on the real Swift code over several layouts **and** by real
+  iPhone recordings. A simple weighted-centroid strategy is added to the benchmark as a second reference
+  (it was competitive on the external data).
+- **AD-3.** Navigation does not act on the aisle posterior until its calibration is measured. All behaviour that
+  trusts the posterior is behind a flag, default off. For `trilateration` there is no aisle posterior.
+- **AD-4.** The blocking rule keeps the existing Swift rotated-rectangle overlap test (no centre sampling). Cells
+  outside the store outline are not walkable. Adoption of the model per language is owned by the consuming
+  changes (Swift: EP-04/EP-06, backend and editor: EP-12, simulator: EP-08, lab: EP-11).
+- **AD-5.** A recording without explicit origin is `unknown`, never `measured`. File names do not carry
+  provenance. `unknown` can never count as measured evidence.
+- **AD-7.** "Core builds on Linux" means the IndooroKit targets needed by the headless replay CLI. The root
+  package and the app stay macOS-only.
+- **AD-9 / AD-11.** Field verification is bound to what was tested: beacon identity, position, radio settings
+  and positioning-profile revision are part of the evidence fingerprint. A report status is not evidence;
+  accuracy metrics against a team-decided criterion are. Profile validation uses a held-out walk.
+- **AD-12.** Rollback restores only documents unchanged since the import (full-document hash) and reports the
+  rest. Shelf capacity (`fach`/`reihe`) has no authoritative data; only the format is checked.
+
 ## Rejected for now
 
 - Android, UWB, ARKit-based positioning, server-side positioning, per-store fingerprint surveys, AI floor-plan recognition, a new dashboard.

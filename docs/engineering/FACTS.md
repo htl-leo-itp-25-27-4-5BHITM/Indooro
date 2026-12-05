@@ -25,7 +25,7 @@ Detailed audit reports: `docs/engineering/audit/`. Research: `docs/engineering/r
 - `add-store-setup-checklist` 7/8, `add-store-release-gate` 9/10, `add-store-scoped-catalog` 9/10, `prepare-pilot-store-operations` 19/24, `rebuild-admin-platform` 34/39, `release-pilot-backend` 23/28, `prepare-pilot-ios-build` 30/35.
 
 ## Confirmed facts
-- No real beacon recording exists in the repository. All accuracy numbers so far are synthetic.
+- No real beacon recording by the team exists in the repository. Accuracy numbers so far are synthetic or computed from an external public dataset (`research/beacon-signal/RESULTS.md`).
 - iOS positioning is client-side; the server stores no customer position.
 - Layout grid convention: 1 cell = 1 m (documented in pilot operations docs).
 - Sprint story: GitHub issue #195 (measure indoor navigation in the test room). Open PRs #223 (Messtag guide), #226 (field-day debug build with shadow recording).

@@ -116,19 +116,38 @@ Trilateration with app constants at the same densities: 3.9 / 4.8 / 6.0 m median
 
 ### 2.4 Conclusions from the simulation
 
-1. Ranking, stable over all seven world variations: the Bayes grid filter on the walkable map beats
-   trilateration by a factor of about 3 in median error and halves or better the wrong-aisle rate. This is the
-   basis of AD-2.
+1. In all seven world variations the Bayes grid filter has a lower median error than the Python trilateration
+   comparator (factor 2.6 – 3.4) and a lower wrong-aisle rate (reduction 44 – 70 %). This is a sensitivity study
+   on one layout with one parameter changed at a time, not a proof of a general ranking. It motivates building
+   the filter as a candidate (AD-2), nothing more.
 2. Calibrating trilateration does not help and can hurt: the calibrated distance model has no notion of shelves
    and device offsets, so correct constants for line of sight produce over-long distances behind shelves.
 3. The shelf-aware model is only an advantage when its shelf loss is roughly right. With nearly transparent
    shelves it is worse than the model without map (26 % against 16 % wrong aisle). Shelf loss must be measured
    per store (AD-9, commissioning walk).
-4. The Bayes prototype jumps more often than trilateration (share of steps above 2 m/s: 12 – 13 % against
-   7 – 8 %). Its output needs a motion-consistent read-out. This is a requirement for the Swift implementation.
+4. The Bayes prototype is less stable than trilateration: share of steps above 2 m/s 10 – 13 % in most
+   worlds, up to 21 % with nearly transparent shelves and 24 % with slow advertising, against 4 – 9 % for
+   trilateration. Its output needs a motion-consistent read-out. This is a requirement for the Swift
+   implementation.
 5. Even the best case leaves 5 – 15 % wrong-aisle time. Navigation has to handle uncertainty explicitly (AD-3).
 
 ## 3. Limits
+
+- Bias in favour of the Bayes filter: simulator and filter share the model family (log-distance, straight-line
+  shelf attenuation on the same grid) and several constants (−65 dBm, n 2.3, 0.3 m clamp, −95 dBm threshold); the
+  simulated shopper walks on the same 4-connected cells the filter can occupy; one layout; no separate tuning and
+  scoring sets.
+- The Python trilateration comparator differs from the Swift pipeline in filtering, freshness window, solver
+  weights, gating and projection. It is not the app.
+- Metrics: missing fixes are excluded from the aisle shares and from the metre percentiles; an estimate in an
+  unlabelled cell is "not correct" but not "wrong aisle"; a missing fix hides a jump. The Bayes filter always
+  returns a point, so its failure rate of 0 says nothing about quality. P90 values are means of per-run P90.
+  The simulation and the UJI analysis use different denominators; their percentages are not comparable.
+- UJI: the detection-rate parameter was fitted on both campaigns (a leak into the test campaign); kNN had survey
+  points in corridors only; the aisle label uses shelf proximity within 1.2 m on both sides; the reduction from
+  24 to 8 beacons uses one fixed subset.
+- Parameter coverage: decorrelation distance and transmit power were not varied; device offset only with one
+  sign in the positioning experiment.
 
 - The simulation shows the order of methods under stated assumptions. It does not predict the accuracy in a real
   store. Shelf loss, decorrelation distance, transmit power, advertising interval and iPhone offsets are

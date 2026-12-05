@@ -29,7 +29,7 @@ component commands of section 5 yourself and paste the result into the PR.
 ## 2. Pick a change
 
 1. You were given a change id: use it. Otherwise open `backlog.yaml` and take the first change with
-   `status: ready` whose `depends_on` are all `merged` and whose lane has no change `in-progress`.
+   `status: ready` or `ready-after-deps` whose `depends_on` are all `merged` and whose lane has no change `in-progress`.
 2. Check that nobody works on it: `git ls-remote --heads origin "eng/<change-id>"` and
    `gh pr list --search "eng/<change-id> in:head"`. If a branch exists, continue it (section 6); do not start a
    second one.
@@ -75,6 +75,12 @@ Then set `status: in-progress` for your change in `backlog.yaml`, commit, push, 
 | Simulation lab | `tools/sim-lab` | until EP-08 lands: `python -m venv .venv && .venv/bin/pip install numpy scipy matplotlib`; afterwards as its README says |
 | API contract | repository root | `npm ci --no-audit --no-fund`, `npm run contract:lint`, `npm run contract:test`, `npm run contract:types:check`, `npm run contract:mobile:check` |
 | Swift packages | `swift/indooro-EinkaeuferFinal/Packages/IndooroKit` and `swift/indooro-EinkaeuferFinal` | `swift build`, `swift test`. **On Linux this works only after `port-navigation-core-to-linux` is merged.** Before that, Swift changes are verified by the macOS job of `.github/workflows/ios.yaml` on your PR. |
+
+Prerequisites the CI uses: JDK 21, Node version from `.nvmrc`, Python 3.11+ (research scripts need numpy, scipy,
+matplotlib >= 3.9, pandas), Chromium with OS dependencies for Playwright (`npx playwright install --with-deps
+chromium`), an OpenSearch service for the backend parity tests (see `.github/workflows/ci.yaml`). If a
+prerequisite cannot be installed in your session, run what is possible, and list the commands you could not run
+in the PR under "Verification".
 
 The iOS app itself (Xcode project, SwiftUI, CoreLocation, CoreBluetooth) cannot be built on Linux. Platform
 code you change is unverified until a human runs the macOS build: tag such tasks `(Lokal: macOS/Xcode)`, keep
