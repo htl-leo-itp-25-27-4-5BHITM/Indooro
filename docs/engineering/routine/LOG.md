@@ -35,3 +35,4 @@ CLAIM 2026-12-05T23:32Z fix-engineering-doc-drift session_01HmikhP3xuch7u6m99NHn
 NOTE  2026-12-05T23:35Z EP-03 #285: macOS swift tests green (IndooroKit 246, root incl. Compare); one app UI test failed (AnchorScanUITests mock store card not shown, unrelated to diff) -> one rerun requested. Writers now: EP-13, EP-21, EP-30; EP-05/EP-08 wait for EP-03
 CLAIM 2026-12-05T23:35Z add-positioning-strategy-interface session_01HmikhP3xuch7u6m99NHniL
 NOTE  2026-12-05T23:36Z planning: merged through EP-72 minus open reviews; new ideas EP-74..88 added; 5 blocked-team (TD-11..15)
+CLAIM 2026-12-05T23:36Z add-admin-ui-e2e-suite session_01HmikhP3xuch7u6m99NHniL
