@@ -1,11 +1,13 @@
 ## 0. Preconditions
 
 - [ ] 0.1 Confirm `define-spatial-store-model` (EP-02) is merged: `ls spatial/vectors/` lists vector files, `openspec/specs/spatial-store-model/spec.md` exists or the change is archived, and Java (`StoreReadinessEvaluator`), TypeScript (`admin-ui/src/editor`) and Swift derivations pass the vectors. If not merged, stop; do not re-implement the blocking rule here.
-- [ ] 0.2 Record the starting state: `cd backend/indooro_server && ./mvnw -B test -Dtest='StoreReadinessEvaluatorTest,StoreReadinessResourceTest'` and `cd admin-ui && npm ci --no-audit --no-fund && npm test` pass; note results in the PR description.
+  - [x] 0.1a EP-02 merged into `eng/integration` (vectors under `spatial/vectors/`); Java (`SpatialModelVectorTest`) and TypeScript (`spatialModel.test.ts`) derivations added by this change pass all 46 vectors.
+  - [ ] 0.1b (Lokal: macOS/Xcode) Swift derivation passes the vectors (Swift adoption of the spatial model is owned by EP-04/EP-06, see backlog lane notes).
+- [x] 0.2 Record the starting state: `cd backend/indooro_server && ./mvnw -B test -Dtest='StoreReadinessEvaluatorTest,StoreReadinessResourceTest'` and `cd admin-ui && npm ci --no-audit --no-fund && npm test` pass; note results in the PR description.
 - [x] 0.3 Reconcile the interface of design decision 1 (blocked mask, `anyAccessCells`, `accessCell`, entrance footprint cells) with the real EP-02 API; adapt names in this change's design and specs, not in EP-02.
 - [x] 0.4 Check that `spatial/**` changes trigger the backend and admin-ui CI jobs (`.github/workflows/ci.yaml` path filters list `backend/`, `admin-ui/`, `openspec/`, not `spatial/`); if EP-02 has not added it, add `spatial/**` to the filter.
 - [x] 0.5 Create branch `eng/add-layout-reachability-validation` from `main`; commit small and push often.
-- [ ] 0.6 Record the iOS entrance-to-shelf results on the shared vectors and require the new validator to agree. Report any mismatch before enabling enforcement.
+- [ ] 0.6 (Lokal: macOS/Xcode) Record the iOS entrance-to-shelf results on the shared vectors and require the new validator to agree. Report any mismatch before enabling enforcement.
 
 ## 1. Vectors and rule resource first
 
