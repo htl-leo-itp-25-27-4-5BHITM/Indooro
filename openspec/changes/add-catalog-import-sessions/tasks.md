@@ -28,9 +28,9 @@
 
 ## 4. Bulk endpoint validation
 
-- [ ] 4.1 `ProductBulkService`: inject the layout lookup and `LayoutCodeChecker`; invalid rows become `failed` rows with the shared reason text; config `indooro.catalog.layout-code-validation` (`enforce` default, `off`) in `application.properties`; message "Layout-Code nicht geprüft: kein aktives Layout" when skipped.
-- [ ] 4.2 Extend `AdminProductBulkTest` (the 33 existing tests must stay green; update only tests that post unknown shelves) with the two scenarios of the spec and the `off` switch; legacy `POST /api/products/bulk` test unchanged.
-- [ ] 4.3 Update `StoreOnboardingFullRunIT` expectations if the two documented CSV errors are now also reported by the server (same count of stored products afterwards).
+- [x] 4.1 `ProductBulkService`: inject the layout lookup and `LayoutCodeChecker`; invalid rows become `failed` rows with the shared reason text; config `indooro.catalog.layout-code-validation` (`enforce` default, `off`) in `application.properties`; message "Layout-Code nicht geprüft: kein aktives Layout" when skipped.
+- [x] 4.2 Extend `AdminProductBulkTest` (the 33 existing tests must stay green; update only tests that post unknown shelves) with the two scenarios of the spec and the `off` switch; legacy `POST /api/products/bulk` test unchanged.
+- [x] 4.3 Update `StoreOnboardingFullRunIT` expectations if the two documented CSV errors are now also reported by the server (same count of stored products afterwards).
 
 ## 5. Admin UI
 
