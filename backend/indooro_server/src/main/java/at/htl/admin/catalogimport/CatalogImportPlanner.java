@@ -31,7 +31,10 @@ public final class CatalogImportPlanner {
     }
 
     /** Resolved identity of a row before validation. */
-    private record Identity(Integer id, boolean adopted, boolean ambiguous, boolean invalid) {
+    private record Identity(Integer id, boolean adopted, boolean ambiguous, boolean invalid, List<Integer> candidates) {
+        Identity(Integer id, boolean adopted, boolean ambiguous, boolean invalid) {
+            this(id, adopted, ambiguous, invalid, List.of());
+        }
     }
 
     public static ImportPlan plan(List<IncomingRow> rows, List<Product> existing, LayoutCodeChecker checker) {
@@ -92,6 +95,8 @@ public final class CatalogImportPlanner {
             if (identities.get(index).id() != null) {
                 seenIds.add(identities.get(index).id());
             }
+            // an ambiguous row protects every candidate from MISSING: they occur in a (rejected) row
+            seenIds.addAll(identities.get(index).candidates());
             Reason reason = reasons.get(index);
             ProductData payload = payloads.get(index);
             if (reason != null) {
@@ -156,7 +161,7 @@ public final class CatalogImportPlanner {
         if (matches.size() == 1) {
             return new Identity(matches.get(0).getId(), true, false, false);
         }
-        return new Identity(null, false, matches.size() > 1, false);
+        return new Identity(null, false, matches.size() > 1, false, matches.size() > 1 ? matches.stream().map(Product::getId).toList() : List.of());
     }
 
     private static Reason identityReason(IncomingRow row, Identity identity, Map<Integer, Integer> occurrences) {

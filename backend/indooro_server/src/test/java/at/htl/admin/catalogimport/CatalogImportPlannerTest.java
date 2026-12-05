@@ -192,4 +192,16 @@ class CatalogImportPlannerTest {
         assertEquals(1.01, plan.rows().get(0).payload().price());
         assertNull(plan.rows().get(0).reason());
     }
+
+    @Test
+    void ambiguousRowProtectsItsCandidatesFromMissing() {
+        List<Product> existing = new ArrayList<>();
+        existing.add(new Product(111, "Vollmilch 1L", 1.19, "520/1/1/1", CatalogImportFixtures.STORE_ID, CatalogImportFixtures.STORE_CODE));
+        existing.add(new Product(112, "Vollmilch 1L", 1.19, "520/1/1/1", CatalogImportFixtures.STORE_ID, CatalogImportFixtures.STORE_CODE));
+        existing.add(new Product(113, "Anderes", 1.0, "520/1/1/1", CatalogImportFixtures.STORE_ID, CatalogImportFixtures.STORE_CODE));
+        ImportPlan plan = plan(List.of(row(2, null, "Vollmilch 1L", 1.19, "520/1/1/1")), existing);
+        assertEquals(ReasonCode.ID_AMBIGUOUS, plan.rows().get(0).reason().code());
+        List<Integer> missing = plan.rows().stream().filter(r -> r.action() == ImportAction.MISSING).map(PlannedRow::productId).toList();
+        assertEquals(List.of(113), missing, "111 and 112 occur in a rejected row and must not be MISSING");
+    }
 }
