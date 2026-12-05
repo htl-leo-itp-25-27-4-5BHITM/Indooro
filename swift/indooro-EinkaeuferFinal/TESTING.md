@@ -352,3 +352,68 @@ Vorbereitung: Scheme `MCindooroApp (LeoCloud)` oder `MCindooroApp (Local)` start
 8. **Offline-Start**: Flugmodus, App neu starten. Der zuletzt geladene Store startet aus der Offline-Kopie.
 
 Ergebnis: Jeder Punkt ist „ok“ oder „Fehler: <Beschreibung>“. Fehler mit Build-Nummer und Konfiguration melden.
+
+## Linux (portable core)
+
+`Packages/IndooroKit` builds and tests a portable target set with the open-source Swift 6.2 toolchain on Ubuntu 24.04
+(change `port-navigation-core-to-linux`). On Linux the package manifest declares only this set and no external
+package dependency; `INDOORO_CORE_ONLY=1` reproduces it on a Mac.
+
+| Kind | Targets |
+| --- | --- |
+| Library | `IndooroModels`, `IndooroNavigation`, `IndooroUpsell` |
+| Test support | `IndooroTestSupport` (JSON fixtures), `IndooroNavigationTestKit` (synthetic recordings, layouts, `assertClose`) |
+| Tests | `IndooroModelsTests`, `IndooroNavigationTests`, `IndooroUpsellTests` |
+
+The set contains the JSONL parser `NavigationRecordLine.parse(jsonl:)`, `NavigationReplay`, `PositioningPipeline`,
+`BeaconPositionSolver` and `IndoorGraph`. Commands (workflow `.github/workflows/swift-linux.yaml`, image `swift:6.2-noble`):
+
+```text
+cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit
+swift --version
+swift build --build-tests
+swift test
+swift test --skip-build --filter IndooroNavigationTests      # twice more: the hash seed differs per process
+INDOORO_CORE_ONLY=1 swift test                               # on a Mac: same target set as Linux
+```
+
+Without a local toolchain use Docker, for example
+`docker run --rm -v "$PWD":/w -w /w/swift/indooro-EinkaeuferFinal/Packages/IndooroKit swift:6.2-noble swift test`.
+A Linux run removes or rewrites `Packages/IndooroKit/Package.resolved` (the pins of the Apple-only dependencies are unused
+there): restore it with `git checkout` and do not commit that change.
+
+Rules for portable code: no unconditional `import CoreGraphics`, `os`, `OSLog`, `CryptoKit`, `Combine`, `SwiftUI`,
+`UIKit`, `CoreLocation`, `CoreMotion`, `CoreBluetooth`; `import simd` only inside `#if canImport(simd)`. The functions
+`simd_length`, `simd_length_squared`, `simd_dot` and `simd_normalize` come from `IndooroModels/SIMDShim.swift` where the `simd`
+module is missing. `IndoorGraph.nearestNode` breaks distance ties (within 1e-6 squared distance) by the smaller node id.
+
+### Not yet portable
+
+| Blocker | Where | Why it stays |
+| --- | --- | --- |
+| `os.Logger` with `privacy:` interpolation | `IndooroPersistence`, `IndooroNetworking/APIClient.swift`, root `AppLog.swift` | needs a logger abstraction; targets are outside the Linux set |
+| `URLSession` without `FoundationNetworking` | `IndooroNetworking`, root `AppEnvironment`, `PilotNetworking` | outside the Linux set |
+| OpenAPI generator plugin | `IndooroNetworking` | works on Linux in principle, unverified, large dependency graph |
+| `CryptoKit.SHA256` | `Positioning/Compare/PositioningComparison.swift` | root comparison tool stays macOS-only |
+| `Combine` | `indooroApp/Managers/StudySessionStore.swift` | app code of a root target, no Linux consumer |
+| CoreLocation, CoreMotion, CoreBluetooth | three `IndooroPositioning` files | already behind `#if os(iOS)` |
+
+`IndooroPositioning` is guarded for `simd` but is not built on Linux: it depends on `IndooroNetworking` and
+`IndooroPersistence` through `StoreDetectionService` and `LayoutRepository`. The root package (`IndooroNavigationCore`,
+`compare-positioning`) stays macOS-only.
+
+### Tolerance policy for cross-platform comparisons
+
+1. Same platform and toolchain: replay and golden comparisons are exact (Float bit patterns or `==`). Determinism tests
+   (replay twice) stay exact on every platform.
+2. Across platforms: baselines committed from a macOS run are compared with these tolerances: positions 1e-3 m,
+   confidence and probabilities 1e-4, derived metrics (means, percentiles, rates) 1e-3 relative, integer counts
+   (reroutes, jumps, toggles) exactly. **These are provisional starting values.** Evidence so far: the nine scenarios
+   of `docs/pilot-readiness/hardware/reports/0000-synthetic-baseline.md` (a macOS run) print identically on Linux
+   at the two-decimal precision of the `REPLAY` line (simulated data, not a measurement). The deviation below that
+   precision was not measured: it needs the full-precision macOS values (open task 6.2, `(Lokal: macOS/Xcode)`).
+   After that run each tolerance becomes ten times the observed maximum, not below 1e-6.
+3. Tests that assert thresholds (`XCTAssertLessThan(p95, 3)`) are unchanged.
+4. New baseline and golden tests compare floats only through `assertClose(_:_:accuracy:)` and
+   `assertReplayMetricsClose` of `IndooroNavigationTestKit` (`ReplayTolerance` holds the three classes; a failure message
+   names the class).

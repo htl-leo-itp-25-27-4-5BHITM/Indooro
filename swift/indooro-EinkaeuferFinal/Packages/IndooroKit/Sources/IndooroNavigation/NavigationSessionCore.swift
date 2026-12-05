@@ -1,6 +1,8 @@
 import IndooroModels
 import Foundation
+#if canImport(simd)
 import simd
+#endif
 
 /// Ein Ziel der Navigation (Einkaufsstopp oder einzelnes Ziel). Die Planung (Reihenfolge)
 /// liegt ausserhalb der Session; sie bekommt nur fertig geordnete Stopps.

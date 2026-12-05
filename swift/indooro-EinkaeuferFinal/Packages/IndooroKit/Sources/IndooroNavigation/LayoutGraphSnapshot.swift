@@ -1,7 +1,11 @@
-import CoreGraphics
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import IndooroModels
+#if canImport(simd)
 import simd
+#endif
 
 /// Unveraenderliche, `Sendable` Huelle um den begehbaren Graphen einer Layout-Revision (Task 5.5).
 /// Der Graph wird einmal je Revision gebaut (`stabilize-ios-navigation-pipeline`); Ortung und

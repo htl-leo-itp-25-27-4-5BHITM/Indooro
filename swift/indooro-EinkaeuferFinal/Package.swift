@@ -24,11 +24,11 @@ let package = Package(
             name: "IndooroNavigationCore",
             dependencies: [
                 .product(name: "IndooroModels", package: "IndooroKit"),
-                .product(name: "IndooroNavigation", package: "IndooroKit")
+                .product(name: "IndooroNavigation", package: "IndooroKit"),
+                .product(name: "IndooroPositioning", package: "IndooroKit")
             ],
-            // Paketwurzel statt `indooroApp`: so koennen `Positioning/Engine` (Kopie des Engine-Kerns von
-            // `postpilot/ios-architecture`, siehe `Positioning/README.md`) und `Positioning/Compare` im selben Modul
-            // liegen wie die Navigationsquellen. Die App-Quellen unter `indooroApp/` bleiben unveraendert.
+            // Paketwurzel statt `indooroApp`: so koennen `Positioning/Compare` im selben Modul liegen wie die
+            // Navigationsquellen. Die App-Quellen unter `indooroApp/` bleiben unveraendert.
             path: ".",
             // Alles ausserhalb von `indooroApp/` und `Positioning/` gehoert nicht zu diesem Ziel.
             exclude: [
@@ -41,7 +41,6 @@ let package = Package(
                 "indooroApp/Utilities/AccessibilityText.swift",
                 "indooroApp/Utilities/AccessibilityPalette.swift",
                 "indooroApp/Utilities/ArrivalSuggestionDetector.swift",
-                "Positioning/Engine",
                 "Positioning/Compare"
             ]
         ),
@@ -51,10 +50,10 @@ let package = Package(
                 "IndooroNavigationCore",
                 "IndooroPilotSupport",
                 .product(name: "IndooroModels", package: "IndooroKit"),
-                .product(name: "IndooroNavigation", package: "IndooroKit")
+                .product(name: "IndooroNavigation", package: "IndooroKit"),
+                .product(name: "IndooroNavigationTestKit", package: "IndooroKit")
             ],
-            path: "Tests/IndooroNavigationCoreTests",
-            resources: [.copy("Resources")]
+            path: "Tests/IndooroNavigationCoreTests"
         ),
         .executableTarget(
             name: "ComparePositioningCLI",
@@ -66,7 +65,8 @@ let package = Package(
             dependencies: [
                 "IndooroNavigationCore",
                 .product(name: "IndooroModels", package: "IndooroKit"),
-                .product(name: "IndooroNavigation", package: "IndooroKit")
+                .product(name: "IndooroNavigation", package: "IndooroKit"),
+                .product(name: "IndooroPositioning", package: "IndooroKit")
             ],
             path: "Tests/IndooroPositioningCompareTests"
         )

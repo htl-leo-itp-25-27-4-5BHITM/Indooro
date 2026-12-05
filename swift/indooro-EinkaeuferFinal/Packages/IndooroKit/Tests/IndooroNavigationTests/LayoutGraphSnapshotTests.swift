@@ -1,6 +1,9 @@
 import IndooroModels
 import XCTest
+#if canImport(simd)
 import simd
+#endif
+import IndooroNavigationTestKit
 @testable import IndooroNavigation
 
 /// Task 5.5: `LayoutGraphSnapshot` umhuellt den einmal je Revision gebauten Graphen unveraendert.

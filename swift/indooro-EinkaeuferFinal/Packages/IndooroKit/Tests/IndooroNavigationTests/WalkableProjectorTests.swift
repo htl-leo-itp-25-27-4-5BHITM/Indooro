@@ -1,5 +1,9 @@
 import XCTest
+import IndooroModels
+#if canImport(simd)
 import simd
+#endif
+import IndooroNavigationTestKit
 @testable import IndooroNavigation
 
 /// Spec "Projected position is history-free and unbiased" (Task 6.10).

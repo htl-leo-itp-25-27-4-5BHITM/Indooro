@@ -1,7 +1,9 @@
 import UIKit
 import ARKit
 import RealityKit
+#if canImport(simd)
 import simd
+#endif
 import os
 
 final class ARNavViewController: UIViewController, ARSessionDelegate {
