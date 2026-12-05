@@ -13,7 +13,7 @@ import {
   type RunnerDeps,
   type RunnerState
 } from "./catalogImportRunner";
-import { reviewSheet, type RowError, type SheetLayout, type SheetProduct } from "./catalogSheet";
+import { isServerChecked, reviewSheet, type RowError, type ServerRow, type SheetLayout, type SheetProduct } from "./catalogSheet";
 import { storeScopeParams, type AdminStore } from "./productStore";
 
 export const PRODUCT_LIST_PAGE_SIZE = 100;
@@ -105,13 +105,19 @@ export async function loadStoreProductIds(api: Pick<ApiClient, "get">, store: Pi
 export interface CsvImportContext {
   layout: SheetLayout;
   existingIds: ReadonlySet<number>;
+  /** false: keine automatischen Ids (Server-Abgleich). Standard true (Runner/Vollauf-Skript). */
+  assignIds?: boolean;
 }
 
 export interface CsvImportReview {
   /** Produkte in Dateireihenfolge; gesendet wird nur, wenn `errors` leer ist. */
   products: SheetProduct[];
+  /** Gültige Zeilen für den Server-Abgleich; `id` nur, wenn die Datei eine enthält. */
+  serverRows: ServerRow[];
   /** Datei- und Zeilenfehler inklusive fehlender Preise (Zeile null = Datei). */
   errors: RowError[];
+  /** Fehler, die den Abgleich sperren; Regal-Hinweise (`isServerChecked`) gehören nicht dazu, der Server lehnt diese Zeilen ab. */
+  blocking: RowError[];
   counts: { rows: number; valid: number; invalid: number };
   /** Ids gültiger Produkte, die im Markt bereits vorhanden sind. */
   overwrites: number[];
@@ -120,20 +126,18 @@ export interface CsvImportReview {
 /** Bytes einer CSV-Datei prüfen. Wirft bei nicht geschlossenen Anführungszeichen. */
 export function reviewCsvImport(bytes: Uint8Array, context: CsvImportContext): CsvImportReview {
   const parsed = parseCsv(decodeCsvBytes(bytes));
-  const sheet = reviewSheet(parsed, context.layout, { existingIds: new Set(context.existingIds) });
+  const sheet = reviewSheet(parsed, context.layout, { existingIds: new Set(context.existingIds), assignIds: context.assignIds });
   // Der Server verlangt einen Preis; die Prüfung erlaubt ihn leer. Solche Zeilen sind hier Fehler.
-  const withoutPrice = sheet.products.filter((product) => product.price === undefined);
-  const priceErrors: RowError[] = withoutPrice.map((product) => ({
-    line: sheet.rows.find((row) => row.status === "valid" && row.id === product.id)?.line ?? null,
-    field: "preis",
-    message: PRICE_MISSING_MESSAGE
-  }));
+  const withoutPrice = sheet.serverRows.filter((row) => row.price === undefined);
+  const priceErrors: RowError[] = withoutPrice.map((row) => ({ line: row.line, field: "preis", message: PRICE_MISSING_MESSAGE }));
   const errors = [...sheet.errors, ...priceErrors].sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
   const rows = sheet.summary.rows;
-  const valid = sheet.products.length - withoutPrice.length;
+  const valid = sheet.rows.filter((row) => row.status === "valid").length - withoutPrice.length;
   return {
     products: sheet.products,
+    serverRows: sheet.serverRows,
     errors,
+    blocking: errors.filter((error) => !isServerChecked(error)),
     counts: { rows, valid, invalid: rows - valid - sheet.summary.excluded },
     overwrites: sheet.overwrites
   };

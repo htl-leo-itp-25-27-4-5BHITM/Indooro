@@ -674,6 +674,59 @@ public class OpenSearchService {
     }
 
     /**
+     * Loescht mehrere Produkte eines Marktes in einem Bulk-Request mit {@code refresh=wait_for}. Ein Ergebnis je ID in
+     * Eingabereihenfolge; ein bereits fehlendes Produkt (404) gilt als erledigt, weil der gewuenschte Zustand gilt.
+     */
+    public List<CatalogBulkResult.Row> deleteProducts(String storeCode, List<Integer> ids) throws IOException {
+        BulkRequest.Builder bulkBuilder = new BulkRequest.Builder().refresh(Refresh.WaitFor);
+        for (Integer id : ids) {
+            String docId = documentId(storeCode, id);
+            bulkBuilder.operations(op -> op.delete(d -> d.index(indexName).id(docId)));
+        }
+        BulkResponse response = client.bulk(bulkBuilder.build());
+        List<CatalogBulkResult.Row> rows = new ArrayList<>(ids.size());
+        List<org.opensearch.client.opensearch.core.bulk.BulkResponseItem> items = response.items();
+        for (int i = 0; i < ids.size(); i++) {
+            org.opensearch.client.opensearch.core.bulk.BulkResponseItem item = i < items.size() ? items.get(i) : null;
+            String id = String.valueOf(ids.get(i));
+            if (item == null || !documentId(storeCode, ids.get(i)).equals(item.id())) {
+                rows.add(new CatalogBulkResult.Row(i + 1, id, "unknown", "OpenSearch returned no matching row result."));
+            } else if (item.status() == 404 || (item.error() == null && item.status() >= 200 && item.status() < 300)) {
+                rows.add(new CatalogBulkResult.Row(i + 1, id, "saved", null));
+            } else {
+                rows.add(new CatalogBulkResult.Row(i + 1, id, "failed",
+                        item.error() == null ? "OpenSearch status " + item.status() : item.error().reason()));
+            }
+        }
+        return rows;
+    }
+
+    /**
+     * Holt die Dokumente eines Marktes per Dokument-ID `<storeCode>:<id>` mit mget (echtzeitfaehig, kein Refresh noetig).
+     * Fehlende Produkte fehlen in der Map.
+     */
+    public Map<Integer, Product> getStoreProductsByIds(String storeCode, Collection<Integer> ids) throws IOException {
+        if (ids == null || ids.isEmpty()) {
+            return Map.of();
+        }
+        List<Integer> distinct = ids.stream().filter(Objects::nonNull).distinct().toList();
+        List<String> docIds = distinct.stream().map(id -> documentId(storeCode, id)).toList();
+        MgetResponse<Product> response = client.mget(m -> m.index(indexName).ids(docIds), Product.class);
+        Map<Integer, Product> found = new LinkedHashMap<>();
+        for (int i = 0; i < response.docs().size() && i < distinct.size(); i++) {
+            var item = response.docs().get(i);
+            if (item.isFailure()) {
+                throw new IOException("mget failed for " + docIds.get(i) + ": " + item.failure().error().reason());
+            }
+            var result = item.result();
+            if (result.found() && result.source() != null) {
+                found.put(distinct.get(i), result.source());
+            }
+        }
+        return found;
+    }
+
+    /**
      * Indexiert mehrere Produkte in einem Bulk-Request
      */
     public CatalogBulkResult indexProducts(List<Product> products) throws IOException {
