@@ -35,14 +35,14 @@
 ## 4. Replay accuracy
 
 - [ ] 4.1 Implement the replay step through the benchmark runner or the minimal wrapper of the `indooro-replay` binary, for each registered strategy, with default and fitted profile (design D9). Pass the fitted profile as `StoreRadioProfile` JSON.
-- [ ] 4.2 Implement the leave-one-marker-out loop and the in-sample/out-of-sample labels.
+- [ ] 4.2 Implement validation on a second walk or time-separated held-out segments from the same receiver model, with recorded fit and validation boundaries. Test that validation samples cannot change the fit.
 - [ ] 4.3 Implement `--no-replay` and the `skipped` section. Test both scenarios of the requirement „Replay accuracy compares default and fitted profile out of sample“.
 
 ## 5. Report and validation
 
 - [ ] 5.1 Write the JSON Schema `tools/sim-lab/commission/schema/indooro-commissioning-report-1.schema.json` and the report writer (canonical JSON: sorted keys, 6 digits) and the Markdown writer with the origin label on the first lines.
-- [ ] 5.2 Add the evidence envelope and the `attachableAsFieldVerified` rule. Test both scenarios.
-- [ ] 5.3 Add the CLI `simlab commission` to `indooro_sim/cli.py` (merge carefully with the subcommands of EP-09 and EP-17), with `--seed`, `--no-replay`, `--assume-measured`.
+- [ ] 5.2 Write the evidence envelope with receiver model, tested configuration, held-out metrics and criterion status (pass, fail or pending). Report generation can finish independently of EP-16.
+- [ ] 5.3 Add the CLI `simlab commission` to `indooro_sim/cli.py` (merge carefully with the subcommands of EP-09 and EP-17), with `--seed`, `--no-replay`, `--assume-measured` and held-out recording or time-range selection.
 - [ ] 5.4 Add the UJI test (static points as marker windows) that compares held-out log-likelihood of the fitted and default parameters. Mark it slow and skipped without `/research-data/`.
 - [ ] 5.5 Add the robustness test with a different shadowing model (design D14, circularity guard) and assert wider intervals and no confident wrong verdict.
 - [ ] 5.6 Add an end-to-end CI test: `simlab generate` for a nominal and a faulty scenario, then `simlab commission`, then schema validation. Add it to the existing sim-lab workflow.
@@ -50,16 +50,16 @@
 
 ## 6. Backend resource
 
-- [ ] 6.1 Add the Flyway migration with the version of task 0.7 for `store_positioning_profile` (design D11) and the JPA entity.
+- [ ] 6.1 Add the Flyway migration with the version of task 0.7 for `store_positioning_profile` (design D11) and the JPA entity. Key profile versions and active profile selection by store and receiver model.
 - [ ] 6.2 Implement `PUT /api/stores/{storeId}/positioning-profile` with range validation and the three roles. Test 400 and 403 scenarios.
 - [ ] 6.3 Implement the activation endpoint with retirement of the previous version, audit entry, origin rule (409 `PROFILE_ORIGIN_NOT_MEASURED`) and the override reason rule. Test the simulated-profile and replace scenarios.
-- [ ] 6.4 Implement `GET /api/mobile/stores/{storeId}/positioning-profile` (`@PermitAll`, 404 without active profile, radio parameters only). Test the exposed-fields scenario.
+- [ ] 6.4 Implement `GET /api/mobile/stores/{storeId}/positioning-profile` (`@PermitAll`, 404 without active profile, radio parameters only). Test the exposed-fields scenario. Require the receiver model and return 404 if that model has no active profile.
 - [ ] 6.5 Update `api/openapi` and the contract tests. Run the backend test suite.
 
 ## 7. App glue
 
 - [ ] 7.1 Add `PositioningProfileClient` and the mapping to `StoreRadioProfile` in `IndooroKit` as pure code with decoding tests that run on Linux (404, error, active profile).
-- [ ] 7.2 (Lokal: macOS/Xcode) Fetch the profile after the layout fetch in the app, cache it with the layout version and pass it to the `gridBayes` strategy. Test the scenarios „No profile“ and „Active profile“.
+- [ ] 7.2 (Lokal: macOS/Xcode) Fetch the profile after the layout fetch in the app, request the receiver model and cache it by model and layout version and pass it to the `gridBayes` strategy. Test the scenarios „No profile“ and „Active profile“.
 - [ ] 7.3 (Lokal: macOS/Xcode) Optional DEBUG: write a `truth` line with `kind: anchor` and the anchor coordinate when a QR anchor is scanned, in `NavigationRecorder.swift`. Needs the `truth.kind` field of EP-03. Add a recorder test.
 
 ## 8. Walk plan (documentation)
@@ -70,10 +70,12 @@
 ## 9. In-store execution (not part of the cloud work)
 
 - [ ] 9.1 (Mensch: Marker nach `COMMISSIONING_WALK.md` auslegen, Koordinaten in `sites/<site>.md` eintragen, ein Marker höchstens 3 m von jedem Beacon.)
-- [ ] 9.2 (Gerät: iPhone + Beacons) Standzeiten an allen Markern und die Gehschleife aufnehmen, Aufnahme anonymisieren und importieren (`scripts/field/import_recordings.py`).
+- [ ] 9.2 (Gerät: iPhone + Beacons) Record standing windows and the fit loop, then a second held-out walk with the same receiver model. Anonymise and import both recordings (`scripts/field/import_recordings.py`).
 - [ ] 9.3 (Mensch: Beacon-Beobachtungen vor Ort notieren: Etikett, Montagehöhe, sichtbar beschädigt.)
 - [ ] 9.4 (Gerät: iPhone + Beacons) `simlab commission` auf der echten Aufnahme ausführen, Bericht ablegen und die Urteile `dead`, `misplaced`, `swapped` und `wrong power` vor Ort prüfen.
 - [ ] 9.5 (Mensch: Profil als Entwurf anlegen, mit den Intervallen und Warnungen prüfen, danach bewusst aktivieren oder verwerfen. Ergebnis und Entscheidung festhalten.)
+
+- [ ] 9.6 (Mensch, needs `add-staged-store-readiness` merged) Attach eligible measured held-out evidence using its FIELD_VERIFICATION policy and verify the resulting readiness state. All other tasks can finish without this integration.
 
 ## 10. Verification and hand-over
 
@@ -81,4 +83,4 @@
 - [ ] 10.2 Run `npx -y @fission-ai/openspec@1.3.1 validate add-store-commissioning-walk --strict`.
 - [ ] 10.3 Search the repository files of this change for any claim of a store measurement and remove it (requirement „The in-store walk is documented and never reported as done without data“).
 - [ ] 10.4 Write the simulated recovery, detection and false-alarm results into `tools/sim-lab/docs/COMMISSIONING.md` with the label „Modellprognose, keine Messung“.
-- [ ] 10.5 Record open questions (activation role, target rates, EP-16 field names, per-receiver profiles, first real walk) in the PR. Do not archive before group 9 is done or moved to a follow-up change.
+- [ ] 10.5 Record open questions (activation role, target rates, EP-16 field names, first real walk) in the PR. Complete the field walk or move it to a follow-up before archiving. Task 9.6 can move independently to the readiness integration.

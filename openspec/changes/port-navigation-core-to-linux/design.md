@@ -1,6 +1,6 @@
 ## Context
 
-Verified on `main` (`61a3ab4d`, tree identical in the program worktree). Paths relative to `swift/indooro-EinkaeuferFinal/` unless noted. Evidence: `docs/engineering/audit/01-ios-positioning.md` section 9, re-checked with grep for this change.
+Verified on `main` (`61a3ab4d`, code references checked in this worktree). Paths relative to `swift/indooro-EinkaeuferFinal/` unless noted. Evidence: `docs/engineering/audit/01-ios-positioning.md` section 9, re-checked with grep for this change.
 
 ### Current state
 
@@ -28,7 +28,7 @@ Verified on `main` (`61a3ab4d`, tree identical in the program worktree). Paths r
 ## Goals / Non-Goals
 
 Goals:
-- `IndooroModels`, `IndooroNavigation`, `IndooroUpsell` and their tests build and pass with the open-source Swift 6.2 toolchain on Ubuntu 24.04, run by a PR-gating CI job.
+- `IndooroModels`, `IndooroNavigation`, `IndooroUpsell` and their tests build and pass with the open-source Swift 6.2 toolchain on Ubuntu 24.04, verified locally and by the Linux workflow when it is available.
 - Zero behaviour change on Apple platforms; one deliberate, tested change: deterministic `nearestNode` tie-break.
 - One copy of the engine sources and of the test helpers.
 - A written float tolerance policy that EP-05 (golden traces) and EP-09 (benchmark baseline) reuse.
@@ -92,14 +92,16 @@ let coreOnly: Bool = {
 }()
 ```
 
-When `coreOnly` is true the manifest declares: dependencies `[]`; products Models, Navigation, Upsell; targets `IndooroModels`, `IndooroTestSupport` (fixtures only), `IndooroNavigationTestKit`, `IndooroNavigation`, `IndooroUpsell` and the test targets `IndooroModelsTests`, `IndooroNavigationTests`, `IndooroUpsellTests`. Otherwise the full current manifest plus the new targets. Implementation detail: build the `targets` and `products` arrays in two `let` blocks and concatenate; the Apple list stays textually identical to today except the changes below. `INDOORO_CORE_ONLY=1 swift test` on a Mac reproduces the Linux target set. Pinned `Package.resolved` keeps its entries; SwiftPM drops unused pins in a core-only run, so CI passes `--force-resolved-versions` only on Apple jobs and Linux runs without it, and the Linux job does not commit `Package.resolved` changes.
+When `coreOnly` is true the manifest declares: dependencies `[]`; products `IndooroModels`, `IndooroNavigation`, `IndooroUpsell` and the test-only library product `IndooroNavigationTestKit`; targets `IndooroModels`, `IndooroTestSupport` (fixtures only), `IndooroNavigationTestKit`, `IndooroNavigation`, `IndooroUpsell` and the test targets `IndooroModelsTests`, `IndooroNavigationTests`, `IndooroUpsellTests`. Otherwise the full current manifest plus the new targets. Implementation detail: build the `targets` and `products` arrays in two `let` blocks and concatenate; the Apple list stays textually identical to today except the changes below. `INDOORO_CORE_ONLY=1 swift test` on a Mac reproduces the Linux target set. Pinned `Package.resolved` keeps its entries; SwiftPM drops unused pins in a core-only run, so CI passes `--force-resolved-versions` only on Apple jobs and Linux runs without it, and the Linux job does not commit `Package.resolved` changes.
 
 Test support split (no behaviour change for existing tests):
 - `IndooroTestSupport`: keeps `TestFixtures.swift` and `Resources/`; dependency on `IndooroPositioning` removed.
 - New `IndooroPositioningTestSupport` (Apple-only): `FakePositioning.swift`, `TestClock.swift`; depends on `IndooroPositioning`. `IndooroPositioningTests` and the root tests that use `FakeBeaconRadio`/`TestClock` switch their dependency and `import`.
-- New `IndooroNavigationTestKit`: the four helper files (`SeededRandom`, `SyntheticWalk`, `SyntheticRecording`, `TestLayouts`) moved from `Tests/IndooroNavigationTests` with `public` where used across modules, plus the resource `layout-demosupermarkt.json` (`Bundle.module`, `.copy("Resources")`). It uses `@testable import IndooroNavigation`, which works because `swift test` and Xcode test builds compile Debug with testability; the target is not a product and never linked into the app. `IndooroNavigationTests` and root `IndooroNavigationCoreTests` depend on it. `store-layout-with-anchors.json` stays in `IndooroNavigationTests/Resources` (only `AnchorLayoutTests` uses it).
+- New `IndooroNavigationTestKit`: the four helper files (`SeededRandom`, `SyntheticWalk`, `SyntheticRecording`, `TestLayouts`) moved from `Tests/IndooroNavigationTests` with `public` where used across modules, plus the resource `layout-demosupermarkt.json` (`Bundle.module`, `.copy("Resources")`). It uses regular `import IndooroNavigation` so it builds with or without testability. The root tests consume its library product. The app does not link it. `IndooroNavigationTests` and root `IndooroNavigationCoreTests` depend on it. `store-layout-with-anchors.json` stays in `IndooroNavigationTests/Resources` (only `AnchorLayoutTests` uses it).
 
-If making a helper `public` forces public exposure of an internal Navigation type, keep that helper inside the test target and expose only a thin public wrapper; record the case in this design.
+Keep code that needs internal Navigation APIs in the original test target and share the portable fixture generation using public types. Record any such split in this design.
+
+The Linux set includes the JSONL parser `NavigationRecordLine.parse(jsonl:)`, the `NavigationReplay` runner, `PositioningPipeline`, `BeaconPositionSolver`, `IndoorGraph` and shared test fixtures. `add-positioning-strategy-interface` adds the `indooro-replay` executable to this IndooroKit manifest and adds a Linux CLI smoke test before benchmark adoption. The full root package and its existing `compare-positioning` executable remain macOS-only. If any replay dependency in the portable set imports `CryptoKit`, `Combine`, `os` or `OSLog`, port its required behaviour or guard the Apple-specific branch and verify the Linux implementation.
 
 ### D4 Linux CI job
 
@@ -108,7 +110,7 @@ New workflow `.github/workflows/swift-linux.yaml`, name "Swift core (Linux)":
 ```yaml
 on:
   pull_request:
-    branches: [ "main", "pilot/first-store" ]
+    branches: [ "main", "pilot/first-store", "eng/integration" ]
     paths: [ 'swift/indooro-EinkaeuferFinal/Packages/IndooroKit/**', 'swift/indooro-EinkaeuferFinal/Package.swift', '.github/workflows/swift-linux.yaml' ]
   push:
     branches: [ "main" ]
@@ -126,12 +128,12 @@ Exact commands (working directory `swift/indooro-EinkaeuferFinal/Packages/Indoor
 ```text
 swift --version
 swift build --build-tests
-swift test 2>&1 | tee /tmp/swift-test.log
+(set -o pipefail; swift test 2>&1 | tee /tmp/swift-test.log)
 grep -E "Executed [0-9]+ tests, with [0-9]+ tests? skipped and 0 failures" /tmp/swift-test.log
 for run in 1 2; do swift test --skip-build --filter IndooroNavigationTests; done
 ```
 
-The last step fails the job if the summary line is missing, and a small awk guard fails if fewer than 200 tests ran (provisional lower bound; macOS counts for the portable targets are Models 43 + Navigation 144 + Upsell 26 = 213). The job is not draft-gated (Linux minutes are cheap). Tag availability of `swift:6.2-noble` on Docker Hub is checked in task 0.3; the fallback is `swift:6.2`. The root package is not built on Linux in this change; `ios.yaml` keeps running it on macOS. `ios.yaml` line 51-53 comment is rewritten ("IndooroKit portable targets also run on Linux, see swift-linux.yaml; the root package still needs Apple frameworks").
+The last step fails the job if the summary line is missing, and a small awk guard fails if fewer than 200 tests ran (provisional lower bound; macOS counts for the portable targets are Models 43 + Navigation 144 + Upsell 26 = 213). The job is not draft-gated (Linux minutes are cheap). Tag availability of `swift:6.2-noble` on Docker Hub is checked in task 0.3 where Docker is available; the fallback is `swift:6.2`. The root package is not built on Linux in this change; `ios.yaml` keeps running it on macOS. `ios.yaml` line 51-53 comment is rewritten ("IndooroKit portable targets also run on Linux, see swift-linux.yaml; the root package still needs Apple frameworks").
 
 ### D5 Float tolerance policy (documented in `TESTING.md`)
 
@@ -147,7 +149,7 @@ The last step fails the job if the summary line is missing, and a small awk guar
 | `os.Logger` with `privacy:` interpolation | `IndooroPersistence`, `IndooroNetworking/APIClient.swift`, root `AppLog.swift` | needs a logger abstraction, not a guard; targets are outside the Linux set |
 | `URLSession` without `FoundationNetworking` | `IndooroNetworking`, root `AppEnvironment`, `PilotNetworking` | outside the Linux set |
 | OpenAPI generator plugin | `IndooroNetworking` | works on Linux in principle, unverified, large dependency graph |
-| `CryptoKit.SHA256` | `Positioning/Compare/PositioningComparison.swift` | file is replaced by EP-05 (`indooro-replay`), which brings its own SHA-256 |
+| `CryptoKit.SHA256` | `Positioning/Compare/PositioningComparison.swift` | the current root comparison stays macOS-only. EP-05 uses portable SHA-256 in `indooro-replay` |
 | `Combine` | `StudySessionStore.swift` | app code in a root target, no Linux consumer |
 | CoreLocation/CoreMotion/CoreBluetooth | three `IndooroPositioning` files | already behind `#if os(iOS)`; stay there |
 
@@ -168,24 +170,24 @@ Remove `Positioning/Engine/` and its entry in the root `Package.swift` `sources`
 - Hash-order dependent code besides `nearestNode`: only `nearestProjection` (already tie-broken), `BeaconMeasurementStore` loops (`filters.values`, `expireStaleMeasurements`), and `Set<GridPoint>` building. Task 4.4 reviews each for order dependence; the Linux run (random hash seed per process) plus `swift test` repeated 3 times in CI surfaces flakiness.
 - Wall-clock performance tests (`TourPlanningPerformanceTests`, budget 16 ms x 3 x 10 in Debug) may flake on a shared runner. Mitigation: measure on Linux in task 6.2; if the median exceeds 50 percent of the limit, widen only the `ciTolerance` constant with a comment.
 - `INDOORO_CORE_ONLY` code path in the manifest is a second configuration to keep green: the macOS PR job builds it too (task 7.2).
-- `@testable` in a non-test target works only with testability enabled; a Release build of the package would fail for `IndooroNavigationTestKit`. The target is not a product and no Release build of tests exists in CI or Xcode schemes (verify in task 3.6).
+- Keep the shared test product buildable in Release with ordinary imports. Leave helpers requiring internal APIs in the original test target (D3).
 
 ## Migration Plan
 
-1. Land on branch `eng/port-navigation-core-to-linux` in small commits, after PR #226 is merged. Order: baseline experiment, tests for shim and tie-break, shim, imports, manifest, test-kit, Engine deletion, workflow, docs.
-2. The Linux workflow is added last and starts as required check only after one green run on the PR itself; until then it may be marked non-required in branch protection (human step).
+1. Record PR #226 state and branch `eng/port-navigation-core-to-linux` from `eng/integration`. Target `eng/integration` with the PR and implement against that base even while #226 is open. Shared paths with #226 (relative to `swift/indooro-EinkaeuferFinal/`): `Packages/IndooroKit/Sources/IndooroNavigation/NavigationReplay.swift`, `Positioning/Compare/ComparisonPaths.swift` and `Positioning/Compare/PositioningComparisonOutput.swift`. Record the overlaps in the PR description.
+2. Add the Linux workflow and run its commands locally for the work PR. The workflow takes effect when a human brings the integration branch to `main`.
 3. Rollback: revert the PR. Apple builds are unaffected by the manifest conditional and the shim, so a partial rollback (delete the workflow) is safe at any time.
 
 ## Test Strategy
 
 - Linux cloud session (class 2, work happens here): `swift build --build-tests` and `swift test` in `Packages/IndooroKit` (core-only manifest is automatic); `INDOORO_CORE_ONLY` unnecessary. New tests: `SIMDShimTests` (equivalence on macOS, exact values on Linux), `NearestNodeTieBreakTests` (points equidistant to two, three and four free cells must return the smallest node id; the CI job runs `swift test` three times in separate processes, so the per-process hash seed differs), manifest smoke (CI job itself).
-- macOS (`(Lokal: macOS/Xcode)`): full `swift test` in `Packages/IndooroKit` (expected 402 plus new tests, 2 skipped) and in the root package (expected 144 minus deleted duplicate helper files, which contain no tests), `INDOORO_CORE_ONLY=1 swift test`, `xcodebuild build` of the app to prove the Xcode project still links the packages. `ios.yaml` repeats this on every PR.
+- macOS (`(Lokal: macOS/Xcode)`): full `swift test` in `Packages/IndooroKit` (expected 402 plus new tests, 2 skipped) and in the root package (expected 144 minus deleted duplicate helper files, which contain no tests), `INDOORO_CORE_ONLY=1 swift test`, `xcodebuild build` of the app to prove the Xcode project still links the packages. The work PR records these local results.
 - Devices: none needed.
 
 ## Definition of Done
 
-- `swift-linux.yaml` is green on the PR; log shows at least 213 executed tests, 0 failures.
-- `ios.yaml` green; IndooroKit test count on macOS is the old 402 plus only the new tests; no existing test changed except import lines and `assertClose` conversions listed in the PR description.
+- The local Linux workflow commands pass and report at least 213 executed tests and 0 failures.
+- The local checks in task 9.2 pass. The IndooroKit test count on macOS is the old 402 plus only the new tests; no existing test changed except import lines and `assertClose` conversions listed in the PR description.
 - `grep -rn "^import simd" Packages/IndooroKit/Sources Packages/IndooroKit/Tests` returns only lines preceded by `#if canImport(simd)`; `grep -rn "import CoreGraphics" Packages/IndooroKit/Sources/IndooroModels Packages/IndooroKit/Sources/IndooroNavigation` returns nothing.
 - `Positioning/Engine/` and the four duplicate helper files are gone; `cmp`-style duplicate check finds no byte-identical Swift file pair in `Packages/` vs `Tests/`.
 - `TESTING.md` contains the commands, the Linux target list and the tolerance policy with measured numbers.

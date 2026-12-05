@@ -16,7 +16,7 @@
 ## 2. Model and numerics (Swift)
 
 - [ ] 2.1 `Nav/GridBayes/GridBayesMath.swift`: `logPhi(_:)` (erfc branch and asymptotic branch), helpers for max-subtraction and normalisation. Tests `GridBayesNumericsTests`: `logphi-table` within 1e-9 relative, monotonic, finite for −1e4.
-- [ ] 2.2 `Nav/GridBayes/StoreRadioProfile.swift` and `GridBayesConfig` (in `StabilizedNavigationConfig.swift`): defaults, comments with evidence class and "provisional", `parametersOrigin`. Test `GridBayesConfigTests`: defaults equal the table in `design.md` D9; reference-RSSI precedence cases.
+- [ ] 2.2 `Nav/GridBayes/StoreRadioProfile.swift` and `GridBayesConfig` (in `StabilizedNavigationConfig.swift`): defaults, comments with evidence class and "provisional", `parametersOrigin`. Test `GridBayesConfigTests`: defaults equal the table in `design.md` D9; per-beacon `measuredPowerDbm` precedence cases.
 - [ ] 2.3 `Nav/GridBayes/GridBayesModel.swift`: cell list (row-major), neighbour table, beacon order, `mu` table with shelf loss and `crossings` (exact sampling formula of D3). Tests `GridBayesModelTests`: free line −88.00 dB, one shelf −85.90 dB, nine elements capped at 24 dB, beacon on a shelf, beacon outside the grid ignored; `mu` equals the vector entries within 1e-9.
 - [ ] 2.4 Build the `mu`/`crossings` table off the main thread and cache by `(layout revision, beacon set, profile)`; test that a changed beacon position invalidates the cache.
 
@@ -24,7 +24,7 @@
 
 - [ ] 3.1 `GridBayesEstimator` core: `init(model:config:profile:)`, `reset(to:)`, `predict(dt:motion:)`, `step(t:observations:)` (D4, D5, D7 without scheduling). Tests `GridBayesPredictionTests`: point-mass example (0.20/0.08/0.04/0.12), mass conservation, no mass in blocked cells, `dt = 0`, `a` and `steps` for dt 0.35/1.0/2.5, motion hint no-op, offset diffusion with reflecting edges.
 - [ ] 3.2 Update step with floor and degeneration guard. Tests `GridBayesLikelihoodTests`: ratio 220.96, silent-beacon values −11.0776/−0.2261, offset +9 identified (mean 6 to 9), invalid RSSI dropped and counted, unknown beacon ignored, floor lower bound, degenerate evidence resets to uniform.
-- [ ] 3.3 Outputs (D7): point, covariance, spread radius, confidence, aisle posterior, top-3, open-area mass, offset mean; nil before the first valid observation. Tests `GridBayesOutputTests`: two-beacon corridor (point (2.5, 1.5), confidence 0.889 ± 0.005), bimodal belief, aisle masses sum to 1.
+- [ ] 3.3 Outputs (D7): point, covariance, spread radius, confidence, aisle posterior, top-3, open-area mass, offset mean; nil before the first valid observation. Tests `GridBayesOutputTests`: two-beacon corridor (point (2.5, 1.5), confidence 0.889 ± 0.005), bimodal belief, aisle masses sum to 1. Test blocked-edge and speed-bound read-outs, hold-time accumulation, relocalisation after sustained fresh contradictory evidence, and timer reset on silence.
 - [ ] 3.4 Epoch scheduler (D6) and the `PositionEstimating` adapter: converts `PositionEstimate` fields, `strategy id "gridBayes"`, age of the last update, `parametersOrigin`. Test `GridBayesSchedulerTests` (ticks at 0.35 s, silence epochs, first update waits for an observation).
 - [ ] 3.5 Registration: factory case, config enum value, DEBUG selection, replay CLI option `--strategy gridBayes`; test that the default is `trilateration` and that `gridBayes` is rejected only if the model cannot be built (no beacons, no walkable cells) with a clear error.
 - [ ] 3.6 Initialisation tests: `reset(to:)` seed (within 1 m of the cell, confidence > 0.5), `reset(to: nil)` uniform, ten silent epochs widen the spread, relocation epoch count equals the `teleport-15m` vector.
@@ -38,7 +38,7 @@
 ## 5. Replay and benchmark
 
 - [ ] 5.1 Run `indooro-replay --strategy gridBayes` on `NavigationFixtures/synthetic/synthetic-testraum-2026-10-19-1.jsonl` and on one recording from `add-simulation-lab-core` if merged; check that the output file is identical across two runs and write the command lines into the PR.
-- [ ] 5.2 Add `gridBayes` to the benchmark strategy list of `add-positioning-benchmark-harness` (`tools/sim-lab`, strategy names from `indooro-replay`); run the first scoring-suite run, commit the report labelled simulated with the gate table of `design.md` D12. If EP-09 is not merged, mark this task as waiting and list it in the PR.
+- [ ] 5.2 Add `gridBayes` to the benchmark strategy list of `add-positioning-benchmark-harness` (`tools/sim-lab`, strategy names from `indooro-replay`); run the first scoring-suite run, commit the report labelled simulated with the gate table of `design.md` D12. Needs to finish: EP-09 merged and the scored report committed with metre error, wrong-aisle, jump rate and calibration gates. This task does not block implementation start.
 - [ ] 5.3 Write the proposal of numeric tolerances for the gate from the first run into the PR and `docs/engineering/research/` note; the team confirms. (Mensch: Team bestaetigt Toleranzen)
 
 ## 6. Performance and memory
@@ -62,5 +62,5 @@
 
 - [ ] 9.1 Run `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift test`, `cd swift/indooro-EinkaeuferFinal && swift test` (macOS), `python -I -m unittest discover tools/sim-lab`.
 - [ ] 9.2 Run `npx -y @fission-ai/openspec@1.3.1 validate add-grid-bayes-position-estimator --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
-- [ ] 9.3 Update task checkboxes; write a short status note in the PR description (merged dependencies, vector tolerances observed, first benchmark result if available, open device measurement); small logical commits pushed often on branch `eng/add-grid-bayes-position-estimator`.
-- [ ] 9.4 Archive after the team accepted or deferred the gate and the device measurement: `npx -y @fission-ai/openspec@1.3.1 archive add-grid-bayes-position-estimator`. (Mensch: Entscheidung ueber Gate und Archivierung)
+- [ ] 9.3 Update task checkboxes; write a short status note in the PR description (merged dependencies, vector tolerances observed, scored benchmark report, open device measurement); small logical commits pushed often on branch `eng/add-grid-bayes-position-estimator`.
+- [ ] 9.4 Archive after the scored report is committed and the team has reviewed the gate and device measurement: `npx -y @fission-ai/openspec@1.3.1 archive add-grid-bayes-position-estimator`. (Mensch: Entscheidung ueber Gate und Archivierung)

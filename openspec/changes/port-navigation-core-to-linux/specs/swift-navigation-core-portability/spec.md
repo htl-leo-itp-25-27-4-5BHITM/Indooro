@@ -1,12 +1,17 @@
 ## ADDED Requirements
 
 ### Requirement: Portable navigation targets build without Apple-only frameworks
-The SwiftPM targets `IndooroModels`, `IndooroNavigation` and `IndooroUpsell` of `swift/indooro-EinkaeuferFinal/Packages/IndooroKit`, together with `IndooroTestSupport` (fixtures), `IndooroNavigationTestKit` and the test targets `IndooroModelsTests`, `IndooroNavigationTests` and `IndooroUpsellTests`, SHALL compile and pass with the open-source Swift 6.2 toolchain on Ubuntu 24.04. Their sources SHALL NOT import `CoreGraphics`, `os`, `OSLog`, `CryptoKit`, `Combine`, `SwiftUI`, `UIKit`, `CoreLocation`, `CoreMotion` or `CoreBluetooth`, and SHALL import `simd` only inside `#if canImport(simd)`. On Linux the package manifest SHALL declare exactly this target set and no external package dependency.
+The SwiftPM targets `IndooroModels`, `IndooroNavigation` and `IndooroUpsell` of `swift/indooro-EinkaeuferFinal/Packages/IndooroKit`, together with `IndooroTestSupport` (fixtures), `IndooroNavigationTestKit` and the test targets `IndooroModelsTests`, `IndooroNavigationTests` and `IndooroUpsellTests`, SHALL compile and pass with the open-source Swift 6.2 toolchain on Ubuntu 24.04. The portable library SHALL include `NavigationRecordLine.parse(jsonl:)`, `NavigationReplay`, `PositioningPipeline`, `BeaconPositionSolver` and `IndoorGraph`. The root package and `compare-positioning` remain macOS-only. The portable targets SHALL NOT unconditionally import `CoreGraphics`, `os`, `OSLog`, `CryptoKit`, `Combine`, `SwiftUI`, `UIKit`, `CoreLocation`, `CoreMotion` or `CoreBluetooth`, and SHALL import `simd` only inside `#if canImport(simd)`. At the completion of this port the Linux manifest SHALL declare exactly this target set and no external package dependency. The later `indooro-replay` targets SHALL extend this manifest using the portable dependencies.
 
 #### Scenario: Linux build of the portable set
 - **GIVEN** a Linux host with Swift 6.2 and a clean checkout
 - **WHEN** `swift build --build-tests` runs in `swift/indooro-EinkaeuferFinal/Packages/IndooroKit`
 - **THEN** the build succeeds and `swift package describe` lists no target depending on `IndooroNetworking`, `IndooroPersistence` or `IndooroPositioning`
+
+#### Scenario: Replay parser and core on Linux
+- **GIVEN** a synthetic recording and its layout in the portable test suite
+- **WHEN** `swift test --filter NavigationReplayTests` runs in `Packages/IndooroKit` on Linux
+- **THEN** the tests parse the JSONL and exercise the real pipeline, solver and graph with the portable test fixtures
 
 #### Scenario: Forbidden import reintroduced
 - **GIVEN** a pull request adds `import CoreGraphics` to a file of `IndooroNavigation`
@@ -55,11 +60,11 @@ The SwiftPM targets `IndooroModels`, `IndooroNavigation` and `IndooroUpsell` of 
 - **THEN** the nearer node is returned regardless of its id
 
 ### Requirement: Linux CI job gates the portable package
-The repository SHALL contain `.github/workflows/swift-linux.yaml` with a job on `ubuntu-24.04` using the official Swift container `swift:6.2-noble` (or its documented fallback `swift:6.2`). For pull requests to `main` and `pilot/first-store` and pushes to `main` that touch `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/**`, `swift/indooro-EinkaeuferFinal/Package.swift` or the workflow file, the job SHALL run in `swift/indooro-EinkaeuferFinal/Packages/IndooroKit`: `swift --version`, `swift build --build-tests`, `swift test`, and `swift test --skip-build --filter IndooroNavigationTests` twice more in separate processes. The job SHALL fail when any test fails, when the `Executed N tests` summary is missing, or when N is below 200.
+The repository SHALL contain `.github/workflows/swift-linux.yaml` with a job on `ubuntu-24.04` using the official Swift container `swift:6.2-noble` (or its documented fallback `swift:6.2`). For pull requests to `main`, `pilot/first-store` and `eng/integration` and pushes to `main` that touch `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/**`, `swift/indooro-EinkaeuferFinal/Package.swift` or the workflow file, the job SHALL run in `swift/indooro-EinkaeuferFinal/Packages/IndooroKit`: `swift --version`, `swift build --build-tests`, `swift test`, and `swift test --skip-build --filter IndooroNavigationTests` twice more in separate processes. The job SHALL fail when any test fails, when the `Executed N tests` summary is missing, or when N is below 200.
 
 #### Scenario: Failing test
 - **GIVEN** a change that breaks `NavigationReplayTests`
-- **WHEN** the pull request is opened
+- **WHEN** the configured Linux job runs for the pull request
 - **THEN** the Linux job fails and names the failing test
 
 #### Scenario: Silent test loss

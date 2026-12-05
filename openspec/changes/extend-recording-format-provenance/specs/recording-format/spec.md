@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Version 3 keeps the JSON Lines structure
-A recording of format `indooro-recording/3` SHALL be a UTF-8 text file with one JSON object per line and a `type` per line from the set `session`, `layout`, `measurement`, `truth`, `event`, `step`, `heading`, `scan`, `sync` and `shadow`. The first non-empty line SHALL be the only `session` line; it SHALL carry `"schema":"indooro-recording/3"`. Every line SHALL carry a finite numeric `t` (seconds). Line types and fields of version 2 SHALL keep their meaning, and the line type `shadow` and the optional session fields `role` `exploration` and `shadowMode` SHALL be those of the merged field-day debug build. The format SHALL be described by the JSON Schema `recording/schema/indooro-recording-3.schema.json` (one line per validation) plus the file rules of `recording/README.md`.
+A recording of format `indooro-recording/3` SHALL be a UTF-8 text file with one JSON object per line and a `type` per line from the set `session`, `layout`, `measurement`, `truth`, `event`, `step`, `heading`, `scan`, `sync` and `shadow`. The first non-empty line SHALL be the only `session` line; it SHALL carry `"schema":"indooro-recording/3"`. Every line SHALL carry a finite numeric `t` (seconds). Line types and fields of version 2 SHALL keep their meaning, and readers SHALL accept optional `shadow` lines, the optional role value `exploration` and the optional boolean `shadowMode` in both versions. A `shadow` line SHALL have `legacy` and `engine` sides, each with a status (`none`, `stopped`, `warmingUp`, `searching`, `lowConfidence`, `tracking`, `manual`) and optional numeric `x`, `y`, `confidence`, `t`. Runtime readers SHALL skip unknown line types without an error. Strict format and anonymity validation SHALL reject unsupported types. The format SHALL be described by the JSON Schema `recording/schema/indooro-recording-3.schema.json` (one line per validation) plus the file rules of `recording/README.md`.
 
 #### Scenario: Minimal valid file
 - **GIVEN** a file with a `session` line (schema `/3`, origin `measured`, app, deviceModel, os), a `layout` line, two `measurement` lines and one `truth` line
@@ -19,7 +19,7 @@ A recording of format `indooro-recording/3` SHALL be a UTF-8 text file with one 
 - **THEN** the file rule "exactly one session" is violated at the second `session` line
 
 ### Requirement: Every version 3 recording declares its origin
-The `session` line of a `/3` recording SHALL contain `origin` with exactly one of `measured` (recorded by the app or a measuring tool on a real device in a real place), `external` (converted from a third-party dataset) or `simulated` (written by a generator). A missing or unknown value SHALL make the file invalid. A reader SHALL never infer a different origin from other fields of a `/3` file, including the file name.
+The `session` line of a `/3` recording SHALL contain `origin` with exactly one of `measured` (explicitly declared by the app recorder), `external` (converted from a third-party dataset) or `simulated` (written by a generator). A missing value, the reader-only value `unknown`, or an unrecognized value SHALL fail strict `/3` validation. A reader SHALL never infer a different origin from other fields of a `/3` file, including the file name.
 
 #### Scenario: Missing origin
 - **GIVEN** a `/3` session line without `origin`
@@ -107,17 +107,17 @@ Every `/3` recording SHALL pass the anonymization check of `scripts/field/check_
 - **THEN** it reports a violation for `source.citation`
 
 ### Requirement: Readers accept version 2 and resolve its origin
-Every reader SHALL accept `indooro-recording/2` files and files without a `session` line with the structure of version 2. For these files the origin SHALL be resolved as follows: origin `simulated` if the base name of the file starts with `synthetic-` or `rehearsal-`, otherwise `measured`. For a `/3` file the origin of the session line SHALL win. The table `recording/schema/origin-resolution.json` SHALL define the cases, and the Swift, TypeScript and Python implementations SHALL pass every case. A reader that meets a `schema` value other than `/2` and `/3` SHALL report it and SHALL treat the file as the latest version it knows (Lab: warning; Swift parser: decodes; checker: failure).
+Every reader SHALL accept `indooro-recording/2` and files without a session line that have the version 2 structure. A `/2` recording or any recording without an explicit origin SHALL resolve to `unknown` in the reader origin enum. Strict validation still rejects a `/3` session missing its origin. Readers SHALL use `measured` only for an explicit `measured` declaration in the session line written by the app recorder. File names SHALL NOT influence the resolved origin. Every consumer SHALL propagate `unknown` in machine output and show it in human-facing output. `unknown` SHALL NOT satisfy any requirement for measured evidence. Swift, TypeScript and Python SHALL pass every case in `recording/schema/origin-resolution.json`. Readers of an unrecognized schema version SHALL report it and decode it as the latest known version. The strict checker SHALL reject it.
 
-#### Scenario: Synthetic fixture without session line
-- **GIVEN** `synthetic-testraum-2026-10-19-1.jsonl` of schema `/2` without session
-- **WHEN** the origin is resolved
-- **THEN** it is `simulated`
+#### Scenario: Renaming a legacy recording
+- **GIVEN** identical `/2` bytes named `rehearsal-copy.jsonl` and `walk-copy.jsonl`
+- **WHEN** readers resolve and report the origin
+- **THEN** both stay `unknown` and neither is eligible as measured evidence
 
-#### Scenario: Field recording of schema 2
-- **GIVEN** `walk-2026-12-03-1.jsonl` with a `/2` session line
-- **WHEN** the origin is resolved
-- **THEN** it is `measured`
+#### Scenario: Nameless streamed input
+- **GIVEN** a stream without a file name or session line
+- **WHEN** it is read and reported
+- **THEN** the origin is `unknown` in machine and human output, and it is ineligible as measured evidence
 
 #### Scenario: File name does not override version 3
 - **GIVEN** `synthetic-copy.jsonl` with a `/3` session line of origin `measured`
@@ -130,7 +130,7 @@ Every reader SHALL accept `indooro-recording/2` files and files without a `sessi
 - **THEN** it shows the warning "Unbekannte Aufnahme-Version" and reads the file like version 3
 
 ### Requirement: Conformance samples and runners
-The repository SHALL contain conformance samples in `recording/schema/samples/valid/*.jsonl` and `recording/schema/samples/invalid/*.jsonl` and a file `recording/schema/samples/expectations.json` that gives for every sample: `valid` (boolean), for invalid samples the violated `rule` and `line`, for valid samples a `summary` (schema, origin, line counts per type, truth marker count, truth continuous count), and the expected behaviour of the readers. The valid set SHALL contain at least one sample per origin, one `/2` sample with and one without a session line, one with `shadow` lines, one with all line types, and one with continuous truth; the invalid set SHALL contain at least one sample per rule of this capability (at least 12). A runner SHALL exist in Python (stdlib validator for the schema plus file rules), in Swift (`NavigationReplay.parse` and origin resolution) and in TypeScript (Lab importer); each SHALL pass all samples. The anonymization checker SHALL accept every valid sample and reject every invalid sample that violates an anonymity or structure rule. CI SHALL run all runners on every change below `recording/`, `scripts/field/check_recording_anonymized.py` or the reader sources.
+The repository SHALL contain conformance samples in `recording/schema/samples/valid/*.jsonl` and `recording/schema/samples/invalid/*.jsonl` and a file `recording/schema/samples/expectations.json` that gives for every sample: `valid` (boolean), for invalid samples the violated `rule` and `line`, for valid samples a `summary` (schema, origin, line counts per type, truth marker count, truth continuous count), and the expected behaviour of the readers. The valid set SHALL contain at least one sample per origin, one `/2` sample with and one without a session line, one with `shadow` lines, one with all line types, and one with continuous truth; the invalid set SHALL contain at least one sample per rule of this capability (at least 12). A runner SHALL exist in Python (stdlib validator for the schema plus file rules), in Swift (`NavigationRecordLine.parse(jsonl:)` and origin resolution) and in TypeScript (Lab importer); each SHALL pass all samples. The anonymization checker SHALL accept every valid sample and reject every invalid sample that violates an anonymity or structure rule. CI SHALL run all runners on every change below `recording/`, `scripts/field/check_recording_anonymized.py` or the reader sources.
 
 #### Scenario: All runners agree
 - **GIVEN** the sample `valid/v3-simulated.jsonl`
@@ -161,7 +161,7 @@ The iOS recorder SHALL write `/3` with origin `measured`. Python generators that
 - **THEN** the output has origin `external` and an unchanged `source`
 
 ### Requirement: Lab data origin and roles cover all origins
-The Positioning Lab SHALL represent the data origins `real` (a recording with origin `measured`), `synthetic` (as before: generated inside the Lab), `simulated` and `external`, and the roles `calibration`, `evaluation` and `exploration`. The importer SHALL map `measured` to `real` without changing stored data of existing runs, SHALL show the `source` of a `/3` file (generator, seed and scenario, or dataset id and licence) in the import summary, SHALL recognise the line type `shadow` and the role `exploration` without a warning, and SHALL NOT import `shadow` lines as measurements. An origin of `simulated` or `external` SHALL never be presented as `real`.
+The Positioning Lab SHALL represent the data origins `real` (a recording with origin `measured`), `synthetic` (as before: generated inside the Lab), `simulated`, `external` and `unknown`, and the roles `calibration`, `evaluation` and `exploration`. The importer SHALL map `measured` to `real` without changing stored data of existing runs, SHALL show the `source` of a `/3` file (generator, seed and scenario, or dataset id and licence) in the import summary, SHALL recognise the line type `shadow` and the role `exploration` without a warning, and SHALL NOT import `shadow` lines as measurements. The Lab SHALL preserve and display `unknown`. Only explicitly measured recordings imported as `real` SHALL qualify as measured recording evidence.
 
 #### Scenario: Import of an external recording
 - **GIVEN** a `/3` file with origin `external` and licence `CC-BY-4.0`

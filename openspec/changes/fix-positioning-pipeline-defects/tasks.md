@@ -5,6 +5,8 @@
 - [ ] 0.3 Check whether `port-navigation-core-to-linux` (EP-01) is merged. If not, rebase on it before touching `SyntheticRecording.swift` (the duplicate under `Tests/IndooroNavigationCoreTests/` is deleted there). Command: `ls swift/indooro-EinkaeuferFinal/Positioning/Engine 2>&1` must say "No such file" after EP-01.
 - [ ] 0.4 Check which of `define-spatial-store-model` (EP-02) and `unify-beacon-registry-identity` (EP-14) are merged: `ls openspec/specs/spatial-store-model openspec/changes/archive | grep -i "spatial\|registry"`. Groups 1 to 7 do not need them; group 8 needs EP-02.
 
+- [ ] 0.5 Before proceeding, confirm `stabilize-ios-navigation-pipeline` is archived. Compare the full blocks (requirement text and scenarios) for `Positioning pipeline parameters have documented defaults`, `RSSI samples are windowed and filtered per beacon`, and `iBeacon ranging measurements are stabilized` in `openspec/specs/mobile-positioning-navigation/spec.md` against the archived stabilize delta from which this change copied its starting text. If any block differs, or the archive is missing, stop and report the blocker.
+
 ## 1. Regression tests first (red)
 
 - [ ] 1.1 `Tests/IndooroNavigationTests/PositionAgeOutTests.swift`: build a pipeline on `TestLayouts.demoSupermarket(beaconSpacing: 8)`, feed 10 s of clean ranging from `SyntheticRecording`, then silence all beacons for 8 s; assert tick states `live` then `lastKnown` until 6.0 s then `unknown`. Fails to compile now (type missing): add only the type stub `PositionDisplay` so the tests fail at runtime.
@@ -77,4 +79,4 @@
 
 - [ ] 10.1 Confirm all tasks are done or explicitly moved to a follow-up change.
 - [ ] 10.2 Re-run `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
-- [ ] 10.3 Archive only after `stabilize-ios-navigation-pipeline` is archived (or its field tasks moved to a follow-up, its task 14.1): `npx -y @fission-ai/openspec@1.3.1 archive fix-positioning-pipeline-defects`. (Mensch: Reihenfolge der Archivierung bestaetigen)
+- [ ] 10.3 Archive only after `stabilize-ios-navigation-pipeline` is archived (move its outstanding field tasks to a follow-up first if needed): `npx -y @fission-ai/openspec@1.3.1 archive fix-positioning-pipeline-defects`. (Mensch: Reihenfolge der Archivierung bestaetigen)

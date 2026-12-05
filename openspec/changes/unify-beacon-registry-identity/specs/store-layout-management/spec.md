@@ -19,7 +19,7 @@ A layout beacon element SHALL be bound to the beacon registry by `beaconDbId` (t
 - **THEN** the element is stored unchanged without `beaconDbId`
 
 ### Requirement: Mobile layout serves registry identity and radio configuration
-`GET /api/mobile/stores/{storeId}/layout/current` SHALL serve, for every beacon element that resolves to an active assignment of the store, the registry identity in the keys the app already reads (`beaconId`, `beaconUUID`, `uuid`, `beaconMajor`, `major`, `beaconMinor`, `minor`, `identityKey`) and the non-null radio keys `measuredPower`, `txPower`, `intervalMs`, `mountHeightM` and `hardwareModel`. Stored layout JSON SHALL NOT be changed by serving it. Unbound elements SHALL be served unchanged. The response shape (`storeId`, `layoutId`, `source`, `fallback`, `layout`) and the fallback layout path SHALL NOT change. The ETag SHALL equal `sha256(layoutId:activatedAt)` when no element is enriched, and SHALL otherwise additionally cover the id and `updatedAt` of every enriched beacon, so that a registry edit, release or archive changes it; `If-None-Match` handling SHALL be unchanged.
+`GET /api/mobile/stores/{storeId}/layout/current` SHALL serve, for every beacon element that resolves to an active assignment of the store, the registry identity in the keys the app already reads (`beaconId`, `beaconUUID`, `uuid`, `beaconMajor`, `major`, `beaconMinor`, `minor`, `identityKey`) and the non-null radio keys `measuredPowerDbm`, `txPower`, `intervalMs`, `mountHeightM` and `hardwareModel`. Stored layout JSON SHALL NOT be changed by serving it. Unbound elements SHALL be served unchanged. The response shape (`storeId`, `layoutId`, `source`, `fallback`, `layout`) and the fallback layout path SHALL NOT change. The ETag SHALL equal `sha256(layoutId:activatedAt)` when no element is enriched, and SHALL otherwise additionally cover the id and `updatedAt` of every enriched beacon, so that a registry edit, release or archive changes it; `If-None-Match` handling SHALL be unchanged.
 
 #### Scenario: Registry identity edited after activation
 - **GIVEN** an active layout whose beacon element is bound to beacon B and a client holding ETag E1
@@ -34,7 +34,7 @@ A layout beacon element SHALL be bound to the beacon registry by `beaconDbId` (t
 #### Scenario: Radio keys
 - **GIVEN** a bound beacon with measured power -62 and interval 500
 - **WHEN** the layout is requested
-- **THEN** the element contains `measuredPower` -62 and `intervalMs` 500
+- **THEN** the element contains `measuredPowerDbm` -62 and `intervalMs` 500
 
 #### Scenario: Not-modified path
 - **WHEN** the client sends the current ETag

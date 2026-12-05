@@ -12,7 +12,7 @@ No number in this design is a result. Defaults are provisional rules with an evi
 
 ## Goals / Non-Goals
 
-- Goals: turn one walk into (1) per-beacon verdicts, (2) store parameters with intervals, (3) a coverage map, (4) replay accuracy of all strategies, (5) a stored positioning profile and an evidence record. Work end to end on simulated and UJI data first.
+- Goals: turn fit and validation walks into (1) per-beacon verdicts, (2) store parameters with intervals, (3) a coverage map, (4) replay accuracy of all strategies, (5) a stored positioning profile and an evidence record. Work end to end on simulated and UJI data first.
 - Non-goals: beacon placement (EP-17), default strategy change, automatic activation, field claims, drift monitoring, firmware changes, an editor UI.
 
 ## Decisions
@@ -22,11 +22,11 @@ No number in this design is a result. Defaults are provisional rules with an evi
 - Recordings in `indooro-recording/3` (EP-03) with `session.origin`, optional `session.beacons[]` and `truth.kind`; format `/2` is accepted with `origin: measured` only when the caller passes `--assume-measured`. Without it the tool refuses (a recording must say what it is).
 - Layout JSON (`layout-<site>.json`) via the spatial-model reader of EP-02/EP-08: beacon positions (x, y), shelf elements.
 - Site file `sites/<site>.md` marker table (`| Marker | x_m | y_m | Beschreibung |`); a truth line with `marker` is matched by name, a truth line without `marker` by coordinate within 0.5 m of a marker, otherwise it is used as a free truth point and marked `free`.
-- Receiver: the report records the device model from the session header. A fit is valid for that receiver only (D4).
+- Receiver: the report records the device model from the session header. A fit is valid for that receiver only (D4). Use `--validation-recording` for the separate walk, or specify validation time ranges. Reject overlapping fit and validation samples or mismatched receiver models.
 
 ### D2 Walk plan (in-store, no code)
 
-The walk reuses `MEASUREMENT_PROTOCOL.md` scenarios S1 (standing windows, at least four markers, at least 60 s each) and S2 (loop over `M1..Mn`). Additions for commissioning, documented in `docs/pilot-readiness/hardware/COMMISSIONING_WALK.md`:
+The walk reuses `MEASUREMENT_PROTOCOL.md` scenarios S1 (standing windows, at least four markers, at least 60 s each) and S2 (loop over `M1..Mn`). Additions for commissioning, documented in `docs/pilot-readiness/hardware/COMMISSIONING_WALK.md`: Record a second walk with the same receiver model, or reserve explicit time ranges separated from all fit windows.
 
 - Markers SHALL include at least one marker within 3 m of every installed beacon (so each beacon can be judged); the checklist asks the team to choose them from the layout. Where this is impossible the beacon gets the verdict `insufficient data`.
 - One extra standing window at one marker with the phone in a pocket or bag to show the body/pocket effect (diagnostic only, not used in the fit).
@@ -74,7 +74,7 @@ On the walkable cells of the layout the tool predicts, with the fitted model and
 
 ### D9 Replay accuracy
 
-For every registered strategy (`trilateration`, `gridBayes`) the tool runs the walking loop and the standing windows through `indooro-replay` (Swift on Linux, `port-navigation-core-to-linux`) with (a) the default `StoreRadioProfile` and (b) the fitted profile, and reports per strategy: position error at the markers (P50, P90), aisle-correct rate on the loop, wrong-aisle rate, failure rate, using the metric code of `add-positioning-benchmark-harness` (EP-09) as a library. The fitted-vs-default comparison is computed on the same recordings, so the report states plainly that it is an in-sample result (the profile was fitted on the same walk) and also reports a leave-one-marker-out variant (fit without marker windows `m`, evaluate at `m`), which is the figure to read. If EP-09 is not merged, the replay part runs the replay binary and the minimal metrics (error at markers and aisle-correct rate) of this change and is marked `metricsSource: "minimal"`.
+For every registered strategy, replay both default and fitted profiles on a second held-out walk or on held-out segments separated in time. Record disjoint fit and validation sessions or time ranges, use the same receiver model, and freeze the fit before replaying validation. Report P50/P90 error at truth, correct-aisle and wrong-aisle shares and failure rate. Use the EP-09 metric library when available or equivalent definitions in a minimal wrapper labelled `metricsSource: "minimal"`. In-sample or leave-one-marker-out diagnostics do not qualify as validation evidence.
 
 ### D10 Report `indooro-commissioning-report/1`
 
@@ -84,21 +84,21 @@ Refusal rule: `insufficient-data` when fewer than 4 markers have a window of at 
 
 ### D11 Positioning profile resource (backend)
 
-Table `store_positioning_profile` (store id, version number, status `DRAFT` | `ACTIVE` | `RETIRED`, origin, created at/by, source report hash, values: reference RSSI, path loss exponent, shelf loss per element, detection threshold, miss sigma, `per_beacon_reference_rssi` as a JSON object keyed by beacon identity, override reason nullable). Migration takes the next free Flyway version at implementation time (V20 is latest today; EP-14 may take V21 first).
+Table `store_positioning_profile` (store id, receiver model, version number, status `DRAFT` | `ACTIVE` | `RETIRED`, origin, created at/by, source report hash, values: reference RSSI, path loss exponent, shelf loss per element, detection threshold, miss sigma, `per_beacon_reference_rssi` as a JSON object keyed by beacon identity, override reason nullable). Migration takes the next free Flyway version at implementation time (V20 is latest today; EP-14 may take V21 first).
 
 - `PUT /api/stores/{storeId}/positioning-profile` (`@RolesAllowed` as in `StoreReadinessResource`: admin, region-manager, store-manager) creates a `DRAFT` from a report-derived payload. Server validation: ranges (provisional: reference RSSI −90..−30, exponent 1.2..4.0, shelf loss 0..8, threshold −110..−70, miss sigma 1..15), origin `measured` required for activation, `status ok` of the source report required unless an override reason is given.
-- `POST /api/stores/{storeId}/positioning-profile/{version}/activate` makes it `ACTIVE` and retires the previous one. Activation is an explicit human step (`(Mensch: ...)`) with an audit entry; the tool never activates.
-- `GET /api/mobile/stores/{storeId}/positioning-profile` (`@PermitAll`, like the other mobile read endpoints) returns the active profile or 404. Only radio parameters are exposed; no report details, no hashes of recordings.
+- `POST /api/stores/{storeId}/positioning-profile/{version}/activate` makes it `ACTIVE` and retires the previous one for the same store and receiver model. Activation is an explicit human step (`(Mensch: ...)`) with an audit entry; the tool never activates.
+- `GET /api/mobile/stores/{storeId}/positioning-profile` (`@PermitAll`, like the other mobile read endpoints) requires the receiver model and returns its active profile or 404. Only radio parameters are exposed; no report details, no hashes of recordings.
 - Simulated or external profiles may be stored as `DRAFT` for tests but cannot be activated for a store (HTTP 409 with code `PROFILE_ORIGIN_NOT_MEASURED`).
 - OpenAPI in `api/openapi` is updated, the existing contract tests are extended.
 
 ### D12 Evidence for EP-16
 
-The report carries an `evidence` envelope: `kind: "COMMISSIONING_WALK"`, report hash, origin, status, scalar summary (markers used, beacons ok/total, replay metric names and values, no pass/fail verdict), `generatedAt`. `FIELD_VERIFIED` is only attachable when `origin == "measured"` and `status == "ok"`. This change does not compute stages. When EP-16 is merged, its attachment endpoint receives the envelope (the field names are agreed in EP-16, open question 3); until then the envelope is only a part of the file.
+The report carries an evidence envelope with report hash, measured origin when applicable, receiver model, tested beacon and profile configuration, held-out recording hashes and truth, the accuracy metrics, and pass/fail against the criterion in `add-staged-store-readiness` (pending if thresholds are unset). Report status describes generation only. The measured `indooro-recording/3` validation recording supplies the evidence provenance. Attachment as `FIELD_VERIFICATION` needs EP-16 merged and uses its evidence endpoint and policy, including its audited manual confirmation while thresholds are pending. Producing the report and envelope can finish independently.
 
 ### D13 iOS consumption
 
-`PositioningProfileClient` in `IndooroKit` (decoding and mapping to `StoreRadioProfile` are pure code and testable on Linux) fetches `GET /api/mobile/stores/{storeId}/positioning-profile` after the layout fetch, caches it with the layout version, and passes it to the `gridBayes` strategy at construction. 404 or a decoding error means the defaults of EP-06; the `trilateration` strategy ignores it. A profile with `status != ACTIVE` is never delivered. Per-beacon reference RSSI has precedence level 3 of EP-06 D9 (below registry power and the advertised power byte).
+`PositioningProfileClient` in `IndooroKit` (decoding and mapping to `StoreRadioProfile` are pure code and testable on Linux) fetches `GET /api/mobile/stores/{storeId}/positioning-profile` after the layout fetch, requests the receiver model and caches it by model and layout version, and passes it to the `gridBayes` strategy at construction. 404 or a decoding error means the defaults of EP-06; the `trilateration` strategy ignores it. A profile with `status != ACTIVE` is never delivered. Per-beacon reference RSSI has precedence level 3 of EP-06 D9 (below registry power and the advertised power byte).
 
 ### D14 Validation without field data
 
@@ -108,8 +108,8 @@ The report carries an `evidence` envelope: `kind: "COMMISSIONING_WALK"`, report 
 
 ## Risks / Trade-offs
 
-- A fit on one device and one day describes that setup: mitigated by the receiver in the report, `unreliable` flags, activation by a human, and the rule that the profile is a draft until a second walk (not enforced, stated in the checklist).
-- `P0` includes the receiver offset: a profile from one iPhone model may bias another. Open question 4.
+- A fit on one device and one day describes that setup. Validate on a second walk or time-separated held-out segments with the same receiver model and record that model in the report.
+- `P0` includes the receiver offset: a profile from one iPhone model may bias another. Profiles remain receiver-model-specific until device comparison data supports sharing.
 - Verdict thresholds are untuned: false alarms cost a trip to a beacon, a missed fault costs accuracy. Both rates are reported, none is promised.
 - The mobile endpoint is public by convention of the other mobile endpoints; the values are not secret, but a wrong profile degrades positioning, so writes need roles and activation.
 
@@ -134,5 +134,5 @@ Tool, schema, backend, client and docs merged; all tests green; `openspec valida
 1. **TEAM**: which role may activate a profile (store-manager or admin only)? The design uses the roles of `StoreReadinessResource`.
 2. **TEAM**: target detection and false-alarm rates for the verdicts; set after the first simulated report.
 3. **Dependency**: field names of the evidence attachment in EP-16 (`add-staged-store-readiness` is blocked on a team decision, TD-2).
-4. **TEAM**: one profile per store, or one per store and receiver model? The design stores one; per receiver model needs a field study (not available).
+4. **TEAM**: collect device comparison data before considering shared profiles across receiver models.
 5. **BLOCKER (soft)**: the first real walk needs installed beacons and the pilot store; until then everything stays simulated or external.

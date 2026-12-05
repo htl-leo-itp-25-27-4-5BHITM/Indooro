@@ -2,7 +2,7 @@
 
 "Where can a customer walk" is implemented separately in at least seven places, with different answers for the same layout (audit `docs/engineering/audit/03-backend-and-digitalization.md` sections 1.5 and 6, `01-ios-positioning.md` sections 3-4, AD-4). Verified in code for this change:
 
-- iOS `IndoorGraphBuilder.fromLayout` (`Packages/IndooroKit/Sources/IndooroNavigation/IndoorGraph.swift`): blocks everything except `beacon`, `entrance`, `anchor`; unrotated cells `floor(x)..floor(x)+max(1,ceil(w))`; rotated by exact area overlap (separating axis, 1e-6); `poi` blocks.
+- iOS `IndoorGraphBuilder.fromLayout` (`Packages/IndooroKit/Sources/IndooroNavigation/IndoorGraph.swift`): blocks everything except `beacon`, `entrance`, `anchor`; unrotated cells `floor(x)..floor(x)+max(1,ceil(w))`; rotated by separating-axis overlap (1e-6 m); `poi` blocks. In DEBUG, `indooroApp/Managers/BeaconManager.swift` calls `IndoorGraph.unreachableShelves(in:from:)` from the entrance and logs the unreachable shelves when the list is nonempty.
 - Java `StoreReadinessEvaluator.blockedCells`: anchors block; rotated elements use the bounding box; unrotated rule as iOS. Its Javadoc still says "the iOS graph itself ignores rotation" (stale).
 - Admin editor `admin-ui/src/editor/coverage.ts`: copy of the Java rule.
 - Customer web `backend/.../META-INF/resources/customer/layout.js` (`buildGrid`): only `shelf` and `wall` block, so checkouts are walkable; unrotated cells `floor(x)..ceil(x+w)`; rotated by cell centre in rectangle.
@@ -14,13 +14,13 @@ Further gaps: aisles are not objects (only `_aisle_labels` in the research proto
 
 ## What Changes
 
-- New capability `spatial-store-model`: a normative, deterministic derivation from the existing layout JSON of coordinate frame and scale, blocking rule per element type, element footprint (unrotated and rotated), walkable cells, 4-neighbour graph, connected components, entrance cells, shelf access cells (with the `accessAngle` convention), and aisle segments with stable ids and widths. The layout JSON stays the only stored source; nothing derived is stored.
+- New capability `spatial-store-model`: a normative, deterministic derivation from the existing layout JSON of coordinate frame and scale, blocking rule per element type, element footprint (unrotated and rotated), store outline, walkable cells, 4-neighbour graph, connected components, entrance cells, shelf access cells (with the `accessAngle` convention), and aisle segments with stable ids and widths. The layout JSON stays the only stored source; nothing derived is stored.
 - Conformance vectors `spatial/vectors/*.json` (layout in, derived model out), their JSON Schema and format, and an initial set of 20 or more cases (hand-derived small cases plus generated cases from real repository layouts).
 - Reference implementation in `spatial/reference/spatial_model.py` (Python standard library only) with the vector runner and CI workflow `.github/workflows/spatial-model.yaml`.
 - Divergence report `spatial/DIVERGENCES.md`: for every existing implementation and each rule, its current behaviour and the decision taken here, plus a script that diffs the reference against the iOS and Java rules (as mirrored in `scripts/beacon-planner/layout.py`) over all layouts in the repository.
 - Modified `store-layout-management`: "Layout grid and scale are explicit" and "Layout objects include routable access semantics" point to the model.
 
-Decisions taken here as requirement decisions (each is a deliberate change for at least one implementation; details in design.md): `anchor`, `poi`, `entrance`, `beacon` never block; every other type, including unknown ones, blocks; rotated elements are sampled at cell centres on the exact rotated rectangle; the unrotated rule stays `floor(x)`, `max(1, ceil(w))`; entrances may be several; grid size is `floor` of `gridSize`.
+Decisions taken here as requirement decisions (each is a deliberate change for at least one implementation; details in design.md): `anchor`, `poi`, `entrance`, `beacon` never block; every other type, including unknown ones, blocks; rotated elements retain Swift’s separating-axis overlap rule with a tolerance of 1e-6 m; the unrotated rule stays `floor(x)`, `max(1, ceil(w))`; entrances may be several; grid size is `floor` of `gridSize`.
 
 ## Capabilities
 
@@ -35,7 +35,7 @@ Decisions taken here as requirement decisions (each is a deliberate change for a
 ## Impact
 
 - New files: `spatial/README.md`, `spatial/DIVERGENCES.md`, `spatial/vectors/*.json`, `spatial/vectors/vectors.schema.json`, `spatial/reference/{spatial_model.py,run_vectors.py,export_cases.py,compare_legacy.py,test_spatial_model.py}`, `.github/workflows/spatial-model.yaml`. No product code changes.
-- Not in this change (adoption, separate changes that each must pass the vectors): Swift runner and `IndoorGraphBuilder` alignment (needed by EP-04 access cell and EP-06; needs EP-01 for Linux tests), Java `StoreReadinessEvaluator` (EP-12), admin-ui `coverage.ts` and editor overlay (EP-12), customer `layout.js`, `tools/beacon-lab/src/planning/walkable.ts` (EP-11), `tools/sim-lab/indooro_sim/layout.py` (EP-08), `scripts/beacon-planner/layout.py`. The backlog text of EP-02 lists these runners and the fixes of the divergences as part of EP-02; this change delivers the specification and the reference and leaves adoption to named follow-up changes (see design Open Questions 1).
+- This change delivers the specification, conformance vectors and Python reference. Swift adoption belongs to `fix-positioning-pipeline-defects` (access cells) and `add-grid-bayes-position-estimator` (walkable grid). `add-layout-reachability-validation` owns the Java backend and admin-ui editor, `add-simulation-lab-core` owns the Python simulator, and `extend-positioning-lab-for-benchmarks` owns the TypeScript Lab. Each consumer owns its conformance runner and divergence fixes. The customer web and beacon planner are documented in the divergence report.
 - Depends on: nothing. EP-01 is needed only by the later Swift adoption.
 - Required by: EP-04 (access cell), EP-06, EP-08, EP-11, EP-12.
 - Cloud class 1 (pure Python on Linux).

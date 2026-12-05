@@ -37,13 +37,31 @@ editing `routine/CONTROL.md` or this file on branch `eng/integration`.
   current (list of merged changes, open human tasks) and never marks it ready, never merges it.
 - "merged" in `depends_on` means: merged into `eng/integration`.
 
+## 2b. Reading the task files under this branch model
+
+The task files were written before the integration branch existed. Read them like this:
+
+- `main` / `origin/main` as base, merge target or "is X merged" check → `eng/integration`.
+- "Wait for the macOS CI job" → not available; run the Linux commands, tag the platform part
+  `(Lokal: macOS/Xcode)`.
+- A precondition that an **existing** change of other people (`stabilize-ios-navigation-pipeline`,
+  `fix-ios-contract-and-spec-drift`, `add-positioning-lab`, `add-store-setup-checklist`, `add-store-release-gate`,
+  `add-store-scoped-catalog`, `prepare-pilot-store-operations`, …) must be archived first: you never archive or
+  edit those changes. Their code is on `main`. Implement your change. Where your delta spec says MODIFIED for a
+  requirement that such a change also modifies, compare your copied text with that change's delta; if they
+  differ, note it in the PR under "Deviations". Archiving in the right order is a human step
+  (`routine/HUMAN-TODO.md`).
+- A precondition that open PR #226 must be merged: it is open and conflicting; do not wait for it.
+- Never run `openspec archive`.
+
 ## 3. Work loop (mode full)
 
 Repeat until the session cannot continue:
 
 1. **Resume first.** A change with `status: in-progress` whose claim in `routine/LOG.md` is older than 3 hours,
    or whose branch has no commit for 3 hours, is abandoned work: continue it (guide section 6).
-2. **Else pick** the first change in `backlog.yaml` order of value (roadmap, "Order of value") that is `ready`
+2. **Else pick** in this order of value: EP-01, EP-03, EP-02, EP-15, EP-05, EP-08, EP-12, EP-09, EP-04, EP-10,
+   EP-06, EP-13, EP-07, EP-11, EP-17, EP-18, EP-16, EP-14. Take the first one that is `ready`
    or `ready-after-deps` with all `depends_on` at `merged`, whose lane is free, and that is not `blocked-team`.
 3. **Claim**: set `status: in-progress`, append `CLAIM <utc> <change-id> <session>` to `routine/LOG.md`, commit
    and push to `eng/integration` at once (pull --rebase on conflict; lost the race → pick another).

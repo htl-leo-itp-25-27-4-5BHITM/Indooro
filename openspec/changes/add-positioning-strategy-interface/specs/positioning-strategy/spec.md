@@ -85,23 +85,28 @@ The package `Packages/IndooroKit` SHALL provide the executable product `indooro-
 - **WHEN** the replay library runs `[trilateration, nearest-beacon]`
 - **THEN** the epochs list holds one estimate per strategy at each tick time and the summary holds one figure block per strategy
 
+#### Scenario: Existing field script invocation
+- **GIVEN** the existing invocation of `scripts/field/compare_positioning.py` with a recording, `--work-dir` and `--layout`
+- **WHEN** it runs its Swift comparison step
+- **THEN** it invokes IndooroKit’s `indooro-replay`, preserves the CLI arguments and exit handling, and writes the expected report files
+
 #### Scenario: Wrong call
 - **GIVEN** no `--layout`
 - **WHEN** the command runs
 - **THEN** it prints the usage text and exits with code 2
 
 ### Requirement: Replay output uses the schema indooro-position-comparison/2
-The JSON output SHALL have the schema `indooro-position-comparison/2` with the keys `schema`, `origin` (one of `measured`, `simulated`, `external`, resolved from the session line or, for recordings without it, from the rule that a base name starting with `synthetic-` or `rehearsal-` means `simulated`, otherwise `measured`), `unit` (`m`), `recording` (`name`, `lines`, `sha256`), `session` (or null), `layout` (`shopName`, `gridWidth`, `gridHeight`), `config` (`updateIntervalSeconds`, `warmupSeconds`, `lowConfidenceThreshold`, `motionAided`), `strategies` (list of `id`, `label`), `epochs` (list of `t`, `truth` and `estimates`, an object keyed by strategy id with `position`, `raw`, `confidence`, `beacons`, `trusted`, `spreadMeters`, `aisleID`, `aisleProbability`), `summary` (object keyed by strategy id with the figures of the requirement `Truth reference and figures of the replay`) and `warnings`. Positions SHALL be metres rounded to 1e-6; keys SHALL be sorted; `null` SHALL mean "nothing displayed" for positions and "not provided" for `spreadMeters`, `aisleID` and `aisleProbability`. Readers of schema `/1` (Lab, field scripts) SHALL keep working until their own changes migrate them.
+The JSON output SHALL have the schema `indooro-position-comparison/2` with the keys `schema`, `origin` (one of `measured`, `simulated`, `external`, `unknown`), `unit` (`m`), `recording` (`name`, `lines`, `sha256`), `session` (or null), `layout` (`shopName`, `gridWidth`, `gridHeight`), `config` (`updateIntervalSeconds`, `warmupSeconds`, `lowConfidenceThreshold`, `motionAided`), `strategies` (list of `id`, `label`), `epochs` (list of `t`, `truth` and `estimates`, an object keyed by strategy id with `position`, `raw`, `confidence`, `beacons`, `trusted`, `spreadMeters`, `aisleID`, `aisleProbability`), `summary` (object keyed by strategy id with the figures of the requirement `Truth reference and figures of the replay`) and `warnings`. Positions SHALL be metres rounded to 1e-6; keys SHALL be sorted; `null` SHALL mean "nothing displayed" for positions and "not provided" for `spreadMeters`, `aisleID` and `aisleProbability`. A `/2` recording or a recording without an explicit origin SHALL resolve to `unknown` regardless of filename. Readers of schema `/1` (Lab, field scripts) SHALL keep working until their own changes migrate them.
 
 #### Scenario: Example epoch
 - **GIVEN** the strategy `trilateration` at t = 1792000001.4 with a displayed point (1.5, 4.801377), four beacons, confidence 0.618942 and truth (1, 5)
 - **WHEN** the JSON is written
 - **THEN** the epoch holds `"truth":{"x":1,"y":5}` and under `estimates.trilateration` `"position":{"x":1.5,"y":4.801377}`, `"beacons":4`, `"confidence":0.618942` and `"spreadMeters":null`
 
-#### Scenario: Origin of a rehearsal file
-- **GIVEN** the recording `rehearsal-s1.jsonl` without a session line
-- **WHEN** the replay runs
-- **THEN** `origin` is `simulated`
+#### Scenario: Origin of a renamed legacy recording
+- **GIVEN** a `/2` recording copied from a rehearsal name to a field-style name
+- **WHEN** both files are replayed
+- **THEN** both results carry `origin: unknown` and neither counts as measured evidence
 
 ### Requirement: Truth reference and figures of the replay
 The truth reference SHALL be taken from the `truth` lines with a `marker` (identical consecutive markers form a hold, otherwise linear interpolation between markers, none outside the marker range); `truth` lines of kind `continuous` (recording format 3) SHALL be used by position, interpolating between consecutive lines. Per strategy the summary SHALL state: epochs, epochs with truth, valid and failed estimates, outage rate, mean, median, RMSE, P90, P95, maximum error, the shares within 2, 3 and 5 m, the number of consecutive pairs, jumps and the jump rate (definitions unchanged from `Positioning/Compare/ComparisonMetrics.swift` before this change; the moved unit tests SHALL pass unchanged). A recording without `truth` lines SHALL give zero epochs with truth, no accuracy figure and exit code 3.
@@ -117,7 +122,7 @@ The truth reference SHALL be taken from the `truth` lines with a `marker` (ident
 - **THEN** positions are written, no accuracy figure is printed, the summary says that no evaluation is possible and the exit code is 3
 
 ### Requirement: Replay output is deterministic and labelled
-Two runs with the same recording, layout, strategies and warm-up SHALL write byte-identical JSON, CSV and text files on the same platform. The SHA-256 of the recording SHALL be computed without CryptoKit, so that the command builds on Linux. A result whose `origin` is `simulated` or `external` SHALL carry the label SYNTHETIC in the text summary and the JSON `warnings` and SHALL state that it is not a measurement. The summary SHALL state role and scenario from the `session` line, or that they are missing.
+Two runs with the same recording, layout, strategies and warm-up SHALL write byte-identical JSON, CSV and text files on the same platform. The SHA-256 of the recording SHALL be computed without CryptoKit, so that the command builds on Linux. A result whose `origin` is `simulated` or `external` SHALL carry the label SYNTHETIC in the text summary and the JSON `warnings` and SHALL state that it is not a measurement. A result with origin `unknown` SHALL show it in summaries and propagate it in machine output. The summary SHALL state role and scenario from the `session` line, or that they are missing.
 
 #### Scenario: Same input twice
 - **GIVEN** one recording, one layout and one strategy list
@@ -125,7 +130,7 @@ Two runs with the same recording, layout, strategies and warm-up SHALL write byt
 - **THEN** all written files are byte-identical
 
 #### Scenario: Synthetic label
-- **GIVEN** `synthetic-testraum-2026-10-19-1.jsonl`
+- **GIVEN** a recording whose session explicitly declares origin `simulated`
 - **WHEN** the summary is printed
 - **THEN** it starts with the label SYNTHETIC and the statement "not a measurement"
 
@@ -135,7 +140,7 @@ Two runs with the same recording, layout, strategies and warm-up SHALL write byt
 - **THEN** the result is `ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad`
 
 ### Requirement: Pre-registered decision rule compares strategies
-`docs/pilot-readiness/hardware/POSITIONING_DECISION.md` SHALL state, before any real recording has been compared, which figures decide whether a candidate strategy replaces a baseline strategy, the minimum data (at least 3 evaluation runs, otherwise the result is exploratory and the decision is "not yet"), the tolerance below which two figures count as equal, the possible outcomes and the limits of the offline replay. The thresholds and the outcome table of the previous version SHALL stay unchanged by this change; only the roles `current` and `engine` are replaced by `baseline` and `candidate` (default baseline `trilateration`). The document SHALL be marked as a proposal until the team confirms it. No build SHALL switch the default strategy as a result of this change.
+`docs/pilot-readiness/hardware/POSITIONING_DECISION.md` SHALL state, before any real recording has been compared, which figures decide whether a candidate strategy replaces a baseline strategy, the minimum data (at least 3 explicitly measured evaluation runs, otherwise the result is exploratory and the decision is "not yet"), the tolerance below which two figures count as equal, the possible outcomes and the limits of the offline replay. The thresholds and the outcome table of the previous version SHALL stay unchanged by this change; only the roles `current` and `engine` are replaced by `baseline` and `candidate` (default baseline `trilateration`). The document SHALL be marked as a proposal until the team confirms it. An unknown origin SHALL NOT count toward the measured minimum. No build SHALL switch the default strategy as a result of this change.
 
 #### Scenario: Fewer than three evaluation runs
 - **GIVEN** two evaluation runs with a better candidate on all figures
@@ -146,3 +151,17 @@ Two runs with the same recording, layout, strategies and warm-up SHALL write byt
 - **GIVEN** a comparison file with only `trilateration`
 - **WHEN** `scripts/field/positioning_verdict.py` runs
 - **THEN** it prints the figures of the strategy and the line "no candidate strategy: no decision applicable" and exits with code 0
+
+### Requirement: A weighted-centroid reference strategy exists for benchmarks
+
+The navigation core SHALL provide a second strategy with id `weightedCentroid` that implements `PositionEstimating`. Its estimate SHALL be the centroid of the positions of the up to four beacons with the strongest fresh RSSI, weighted by linear received power, snapped to the nearest walkable cell. It SHALL report no aisle probability. It SHALL be selectable only through the replay CLI and test configuration. The app configuration SHALL reject it as `positioningStrategy`, so it can never become the shipped default. Its purpose is to be a simple reference in benchmarks: a candidate strategy that does not beat it has no justification.
+
+#### Scenario: Centroid of two equal beacons
+- **GIVEN** two beacons at (0, 0) and (4, 0) heard with the same RSSI within the freshness window and no other beacon
+- **WHEN** the `weightedCentroid` strategy is asked for an estimate
+- **THEN** the estimate is the walkable cell nearest to (2, 0) and the aisle probability is absent
+
+#### Scenario: Not selectable in the app
+- **GIVEN** the app configuration value `positioningStrategy = weightedCentroid`
+- **WHEN** the app resolves its positioning strategy
+- **THEN** it uses `trilateration` and logs that the configured strategy is reference-only

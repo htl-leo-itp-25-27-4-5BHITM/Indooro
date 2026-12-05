@@ -125,12 +125,12 @@ The tool SHALL predict, with the fitted model and without dead beacons, the numb
 - **THEN** marker cells carry the label „gemessen“ and no other cell does
 
 ### Requirement: Replay accuracy compares default and fitted profile out of sample
-The tool SHALL replay the walk through every registered strategy with the default profile and with the fitted profile using the Swift replay, SHALL report error at markers, aisle-correct rate and failure rate per strategy, SHALL report the in-sample result and a leave-one-marker-out result and SHALL state which of them is out of sample, and SHALL name the source of the metric code. The tool SHALL NOT fail the run on a replay metric; it reports only.
+When replay is available, the tool SHALL replay every registered strategy with the default and fitted profiles on a second held-out walk or time-separated held-out segments using the same receiver model. The report SHALL identify disjoint fit and validation sessions or time ranges, name the metric source, and include held-out P50 and P90 metre error, correct-aisle and wrong-aisle shares and failure rate. A leave-one-marker-out result from the fit walk SHALL NOT qualify as held-out validation.
 
-#### Scenario: Leave-one-marker-out
-- **GIVEN** a run with 6 markers
-- **WHEN** the replay step runs
-- **THEN** the report contains for each marker a fit without that marker and the error at that marker
+#### Scenario: Separate validation walk
+- **GIVEN** one fit walk and a separate walk with the same receiver model
+- **WHEN** commissioning compares the fitted and default profiles
+- **THEN** the reported validation metrics use only the second walk with the fit held fixed
 
 #### Scenario: Missing replay binary
 - **GIVEN** the replay binary is not available
@@ -151,7 +151,7 @@ The tool SHALL write `commission-report.json` conforming to the JSON Schema `ind
 - **THEN** its first lines contain „Modellprognose, keine Messung“
 
 ### Requirement: A positioning profile is stored per store and activated by a human
-The backend SHALL store positioning profiles per store with version, status (`DRAFT`, `ACTIVE`, `RETIRED`), origin, source report hash and the radio parameters; SHALL validate ranges on write; SHALL create profiles as `DRAFT` through `PUT /api/stores/{storeId}/positioning-profile` for the roles admin, region-manager and store-manager; SHALL activate a version only through an explicit call that retires the previous active version and writes an audit entry; SHALL refuse activation of a profile whose origin is not `measured` with HTTP 409 and the code `PROFILE_ORIGIN_NOT_MEASURED`; and SHALL require an override reason to activate a profile whose source report status is not `ok` or whose parameters are at a bound.
+The backend SHALL store positioning profiles per store and receiver model with version, status (`DRAFT`, `ACTIVE`, `RETIRED`), origin, source report hash and the radio parameters; SHALL validate ranges on write; SHALL create profiles as `DRAFT` through `PUT /api/stores/{storeId}/positioning-profile` for the roles admin, region-manager and store-manager; SHALL activate a version only through an explicit call that retires the previous active version for that store and receiver model and writes an audit entry; SHALL refuse activation of a profile whose origin is not `measured` with HTTP 409 and the code `PROFILE_ORIGIN_NOT_MEASURED`; and SHALL require an override reason to activate a profile whose source report status is not `ok` or whose parameters are at a bound.
 
 #### Scenario: Simulated profile
 - **GIVEN** a `DRAFT` profile with origin `simulated`
@@ -174,7 +174,7 @@ The backend SHALL store positioning profiles per store with version, status (`DR
 - **THEN** the response is 403
 
 ### Requirement: The app reads the active profile and falls back to defaults
-`GET /api/mobile/stores/{storeId}/positioning-profile` SHALL be public like the other mobile store reads, SHALL return only the radio parameters of the `ACTIVE` profile, and SHALL return 404 when none is active. The iOS client SHALL map the response to `StoreRadioProfile` for the `gridBayes` strategy and SHALL use the defaults of that strategy on 404, on a network error or on a decoding error, and the `trilateration` strategy SHALL ignore the profile.
+`GET /api/mobile/stores/{storeId}/positioning-profile` SHALL be public like the other mobile store reads, SHALL require a receiver model, SHALL return only the radio parameters of that model’s `ACTIVE` profile, and SHALL return 404 when it has none. The iOS client SHALL map the response to `StoreRadioProfile` for the `gridBayes` strategy and SHALL use the defaults of that strategy on 404, on a network error or on a decoding error, and the `trilateration` strategy SHALL ignore the profile.
 
 #### Scenario: No profile
 - **GIVEN** a store without an active profile
@@ -192,17 +192,17 @@ The backend SHALL store positioning profiles per store with version, status (`DR
 - **THEN** the response contains no report hash and no recording information
 
 ### Requirement: Evidence for field verification is produced only from measured, complete reports
-The report SHALL contain an evidence envelope (`kind: COMMISSIONING_WALK`, report hash, origin, status, scalar summary without pass or fail verdict, generation time). The envelope SHALL be marked attachable as `FIELD_VERIFIED` evidence only WHEN the origin is `measured` and the status is `ok`; for every other origin or status it SHALL be marked not attachable with the reason. The tool SHALL NOT write readiness stages.
+The report SHALL contain an evidence envelope with report hash, origin, generation time, receiver model, tested beacon configuration and positioning-profile revision, held-out recording provenance and truth, and explicit accuracy metrics. It SHALL state pass/fail against the criterion from `add-staged-store-readiness` or pending when thresholds are unset. Report status `ok` alone SHALL NOT qualify as evidence. Attachment SHALL follow the readiness policy for measured recordings and SHALL wait until `add-staged-store-readiness` is merged. The tool SHALL NOT write readiness stages itself.
 
 #### Scenario: Simulated report
 - **GIVEN** a report with origin `simulated`
 - **WHEN** the evidence envelope is read
-- **THEN** `attachableAsFieldVerified` is false and the reason names the origin
+- **THEN** the report is ineligible for attachment and gives the origin as the reason
 
-#### Scenario: Measured and ok
-- **GIVEN** a report with origin `measured` and status `ok`
+#### Scenario: Measured report passes
+- **GIVEN** a measured report with a receiver model and held-out metrics that pass the readiness criterion
 - **WHEN** the evidence envelope is read
-- **THEN** `attachableAsFieldVerified` is true
+- **THEN** the report can be attached under the readiness policy after its endpoint is available
 
 ### Requirement: The in-store walk is documented and never reported as done without data
 The repository SHALL contain a walk plan (`docs/pilot-readiness/hardware/COMMISSIONING_WALK.md`) that reuses the marker protocol, lists devices, roles and a checklist, names which steps are tagged for devices and humans, and states that results appear only in a report generated from a recording. No document or report in this change SHALL contain measured values from a store before such a recording exists.

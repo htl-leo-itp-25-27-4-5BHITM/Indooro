@@ -9,13 +9,13 @@
 
 - [ ] 1.1 Create `backend/indooro_server/src/test/resources/catalog-import/` with `layout-small.json` (4 shelves `520/1`, `520/2`, `310/1`, `110/1`, labels, entrance), `catalog-store.json` (205-product-style list of 10 products), and rows files `rows-unchanged.json`, `rows-updated.json` (2 NEW, 3 CHANGED, 5 absent), `rows-invalid.json` (one case per reason code of the spec).
 - [ ] 1.2 Write failing unit tests `CatalogImportPlannerTest` for diff classification, identity rule (id, adopted by name+layoutCode, ambiguous, new id assignment), reason codes, MISSING rule, determinism (row order permutations give the same summary).
-- [ ] 1.3 Write failing tests `CatalogImportApplyTest` and `CatalogImportRollbackTest` against an in-memory session store and a fake catalogue port: confirmations, stale detection, partial failure and resume, idempotent replay, rollback precondition and `acceptLoss`, newest-session rule.
+- [ ] 1.3 Write failing tests `CatalogImportApplyTest` and `CatalogImportRollbackTest` against an in-memory session store and a fake catalogue port: confirmations, stale detection, partial failure and resume, idempotent replay, full-document conditional rollback with skipped rows, ordinary writers during apply/resume/rollback, and verification of writes that committed before timing out, newest-session rule.
 
 ## 2. Domain logic
 
 - [ ] 2.1 Create package `at.htl.admin.catalogimport` with `CatalogImportPlanner` (pure), `LayoutCodeChecker` (uses `ShelfMatching`, layout JSON; shared with the bulk path), `CatalogHash` (sorted `id|name|priceCents|layoutCode` SHA-256), and ports `CatalogReadPort` (full own products, throws `CatalogTooLargeException` when truncated or above 10 000), `CatalogWritePort` (batched upsert and delete), `ImportSessionStore`.
 - [ ] 2.2 Implement the planner exactly per design decisions 3 to 5; make 1.2 green.
-- [ ] 2.3 Implement `CatalogImportService` (create, apply with confirmations and single-writer lock, resume, rollback, discard, retention) per decisions 6 and 7; make 1.3 green. Worker runs on a managed executor with a heartbeat that updates `updated_at` after every batch.
+- [ ] 2.3 Implement `CatalogImportService` (create, apply with confirmations and a store writer lock shared by upsert, delete and bulk writers, resume, rollback, discard, retention) per decisions 6 and 7; make 1.3 green. Worker runs on a managed executor with a heartbeat that updates `updated_at` after every batch.
 - [ ] 2.4 Implement the OpenSearch adapters: extend `StoreProductSource` (or add `StoreCatalogReader`) to return full own documents; add `OpenSearchService.deleteProducts(String storeCode, List<Integer> ids)` as one bulk request with `refresh=wait_for` and per-id results; apply writes go through `ProductBulkService.write`.
 
 ## 3. Persistence and resource

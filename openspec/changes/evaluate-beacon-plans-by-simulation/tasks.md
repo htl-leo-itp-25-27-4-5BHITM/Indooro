@@ -47,3 +47,4 @@
 - [ ] 6.2 (Mensch: team) Review the report wording ("Modellprognose, keine Messung", remaining field checks, limits) with the person who talks to the store contact; record edits.
 - [ ] 6.3 Run `pytest tools/sim-lab/tests/plan_eval -q` (no Swift needed) and the integration run of 5.1; run `npx -y @fission-ai/openspec@1.3.1 validate evaluate-beacon-plans-by-simulation --strict` and `validate --all --strict`.
 - [ ] 6.4 Tick finished checkboxes; write the PR status note (interfaces confirmed in 0.2 and 0.3, runtimes, headline numbers for the demo plan with the explicit statement that they are simulated, open questions); small logical commits pushed often on branch `eng/evaluate-beacon-plans-by-simulation`.
+- [ ] 6.5 (Integration, needs `add-staged-store-readiness` merged) Verify an advisory report can be attached through its evidence endpoint as `COVERAGE_PLAN`. Report and envelope work can finish independently.

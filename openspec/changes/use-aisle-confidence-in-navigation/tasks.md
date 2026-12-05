@@ -13,7 +13,7 @@
 - [ ] 1.3 Add the overload `tickUpdated(projected:confidence:at:trusted:quality:display:)` to `NavigationSessionCore`. With `quality == nil` and `display == nil` it SHALL call the existing code path unchanged.
 - [ ] 1.4 Test: replay every scenario of task 0.5 without quality input and assert all metrics equal the reference (scenario „No quality input“).
 - [ ] 1.5 Test: `NavigationQualityConfig.default` equals the documented values for both strategies (scenario „Defaults are testable“).
-- [ ] 1.6 Add the trilateration spread mapping `1.5 + 2.0 · residual + 3.0 · (1 − geometryScore)` in `SnapshotTickAdapter.swift` and carry residual and geometry score from the solver result. Test the scenarios „Trilateration spread“ and „Projected point in open area“.
+- [ ] 1.6 Add the trilateration spread mapping `1.5 + 2.0 · residual + 3.0 · (1 − geometryScore)` in `SnapshotTickAdapter.swift` and carry residual and geometry score from the solver result. Test the scenarios „Trilateration spread“ and „Trilateration has no aisle posterior“.
 
 ## 2. Position quality state machine
 
@@ -37,9 +37,9 @@
 ## 4. Off-route with aisle evidence
 
 - [ ] 4.1 Compute the route aisle set along the lookahead from the route progress with the aisle lookup of EP-02 (design D4).
-- [ ] 4.2 Extend `evaluateOffRoute` with the quality state and the aisle evidence condition. Without an aisle distribution the rule SHALL equal the current rule.
+- [ ] 4.2 Extend `evaluateOffRoute` with the quality state and the aisle evidence condition. Without an aisle distribution the rule SHALL equal the current rule. Gate all aisle behaviour with `aislePosteriorEnabled` (default off) and test disabled and uncalibrated strategies, including trilateration. Add tests for junctions, walking away in the correct aisle, and bounded escape from a confident wrong-aisle lock.
 - [ ] 4.3 Test: route through open area (scenario „Route through open area“).
-- [ ] 4.4 Test: mass inside the route aisle, no current aisle (scenarios „Mass inside the route aisle“, „No current aisle“).
+- [ ] 4.4 Test: mass inside the route aisle, no current aisle (scenarios „Mass inside the route aisle“, „No current aisle in a labelled cell“).
 - [ ] 4.5 Test: lateral noise inside the route's aisle gives no reroute in 10 s (scenario „Lateral noise inside the route's aisle“).
 - [ ] 4.6 Test: wrong aisle with posterior gives one reroute at t = 4.5 s (scenario „Wrong aisle with a posterior“).
 - [ ] 4.7 Test: the existing scenarios „Short detour“ and „Wrong aisle“ without aisle information keep their results; off-route during weak signal gives no reroute.
@@ -54,7 +54,7 @@
 
 ## 6. Map UI (SwiftUI)
 
-- [ ] 6.1 (Lokal: macOS/Xcode) Draw the halo at the displayed position with the clamped spread radius and the specified fill and dashed outline in `MapView.swift`. Draw the precise marker and the heading arrow only in `tracking`.
+- [ ] 6.1 (Lokal: macOS/Xcode) Extend the existing low-trust ring in `UserLocationMarker.swift` with the clamped spread radius and specified fill. Pass the radius from `MapView.swift`. Draw the precise marker and the heading arrow only in `tracking`.
 - [ ] 6.2 (Lokal: macOS/Xcode) Add the VoiceOver label „Standort ungefähr, Genauigkeit etwa <n> Meter“ with `n` rounded up.
 - [ ] 6.3 (Lokal: macOS/Xcode) Show the banner with the status message and the action „Position setzen“ in `degraded` and `unknown`. Keep the action behaviour („Tap setzt Ziel“ disabled).
 - [ ] 6.4 (Lokal: macOS/Xcode) Show „So findest du es:“ with the shelf description in the tour panel and the target card in `degraded` and `unknown` (`ShoppingFeatureViews.swift`, `ShelfLocationDescriptor`). Keep the route line.
@@ -63,8 +63,10 @@
 
 ## 7. Device check
 
-- [ ] 7.1 (Gerät: iPhone + Beacons) Walk the pilot route with the `gridBayes` flag off and on after EP-06 is merged. Record each walk and replay it with the new metrics. Report the reliability table. Do not state a result before the walk exists.
+- [ ] 7.1 (Gerät: iPhone + Beacons) Walk the pilot route with the `gridBayes` flag off and on after EP-06 is merged. Record each walk and replay it with the new metrics. Report the reliability table. Do not state a result before the walk exists. Capture real iPhone recordings covering junctions, walking away and a wrong-aisle lock for the field calibration check.
 - [ ] 7.2 (Mensch: Team entscheidet über `P_target` und passt die Schwellen nur nach der Tuningregel des Designs an; jede Änderung als Delta der Anforderung „Navigation quality parameters have documented defaults“.)
+
+- [ ] 7.3 (Mensch) Review the held-out benchmark and the real recordings against the provisional aisle expected calibration error and radius coverage criteria. Enable the aisle flag for field use only after both pass for the same strategy and pipeline revision.
 
 ## 8. Verification and hand-over
 

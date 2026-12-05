@@ -23,7 +23,7 @@
 
 - [ ] 3.1 Implement `admin/service/LayoutBeaconResolver.java` (pure; input assignments, output per element `Bound(beacon)|Unbound(reason)`), make 1.3 pass.
 - [ ] 3.2 `StoreLayoutAdminService.normalizeLayout`/`saveLayoutVersion`: apply the resolver, set `beaconDbId`/`beaconId`, refresh identity copies in both spellings; activation check for invalid `beaconDbId` extends `validateAssignedBeacons`. Tests in a new `StoreLayoutBeaconBindingTest` (the three scenarios of the spec, draft keeps invalid reference, activation rejects it, `activateLayoutVersion` does not rewrite JSON).
-- [ ] 3.3 `MobileStoreService`: lazy enrichment (only for 200), registry identity in both spellings plus radio keys, no mutation of stored JSON (assert by comparing the entity JSON before and after); `LayoutEtag.ofActiveLayoutWithBeacons(...)` per design decision 4 and tests in `MobileLayoutEtagServiceTest` (unbound store keeps old ETag value; registry edit changes it; release of a bound beacon changes it).
+- [ ] 3.3 `MobileStoreService`: lazy enrichment (only for 200), registry identity in both spellings plus radio keys including `measuredPowerDbm`, no mutation of stored JSON (assert by comparing the entity JSON before and after); `LayoutEtag.ofActiveLayoutWithBeacons(...)` per design decision 4 and tests in `MobileLayoutEtagServiceTest` (unbound store keeps old ETag value; registry edit changes it; release of a bound beacon changes it).
 - [ ] 3.4 Resource-level test in `MobileLayoutEtagTest` style: 304 with current ETag does not call the enrichment path (verify with a counting stub).
 - [ ] 3.5 Measure and note the added cost: run the layout endpoint test with a 5000-element layout and 100 bound beacons, record time per request in the PR description (no absolute target; report if the added time exceeds 5 ms median on the CI runner).
 
@@ -43,7 +43,7 @@
 ## 6. Admin UI
 
 - [ ] 6.1 `BeaconsPage.tsx`: columns, edit dialog for radio fields (calls the new PATCH), optional shared fields in the bulk form; update `api` types; unit tests in `BeaconsPage.test.ts`; Playwright `beacons.spec.ts` cases (view, edit, validation error).
-- [ ] 6.2 `LayoutEditor.tsx`: `createAtWorld` and the inspector select set `beaconDbId` (already) and show registry radio data read-only; keep writing identity copies during the window.
+- [ ] 6.2 `LayoutEditor.tsx`: retain the existing `beaconDbId` writes in `createAtWorld` and the inspector select, and show registry radio data read-only; keep writing identity copies during the window.
 - [ ] 6.3 `planImport.ts`: remove `PLACEHOLDER_BEACON_UUID` usage, emit unbound positions with `planMinor`; update `planImport.test.ts`.
 - [ ] 6.4 "Plan-Positionen binden" dialog with suggestions (exactly one unused assigned beacon with equal minor) and one-command apply; unit test for the suggestion function; Playwright `editor-plan-import.spec.ts` extended (import, suggestions, confirm, undo).
 - [ ] 6.5 `validation.ts`: unbound positions give a warning `beacon-unbound` with a link to the dialog; publish prompt lists them.

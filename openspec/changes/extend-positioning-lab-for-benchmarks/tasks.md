@@ -42,7 +42,7 @@
 - [ ] 5.1 Remove `generate:samples` from `tools/beacon-lab/package.json` and add `src/data/packageScripts.test.ts` (every script naming a file under `scripts/` refers to an existing file).
 - [ ] 5.2 Update docs: `docs/ALGORITHMS.md` lead paragraph "Rolle" with the required sentence and link to `tools/sim-lab/docs/BENCHMARK.md`; `docs/TESTING.md` without numeric counts (commands only); `docs/ARCHITECTURE.md` new modules; `README.md` section "Benchmark-Ansicht" and the shared file locations; ComparePage title suffix "(Lab-Näherung)"; add a documentation test for the role sentence.
 - [ ] 5.3 Add the two path entries to both trigger lists of `.github/workflows/beacon-lab.yaml`; add a small test or workflow-lint step that parses the YAML and checks the paths.
-- [ ] 5.4 Add the Playwright spec `e2e/benchmark.spec.ts` (design D10) and run it locally against `vite preview`; update `e2e/helpers.ts` if needed.
+- [ ] 5.4 Add the Playwright spec `e2e/benchmark.spec.ts` (design D10) and run it locally against `vite preview`; update `e2e/helpers.ts` if needed. Check that all four aisle shares render together and the calibration counts are visible.
 
 ## 6. Verification and hand-over
 

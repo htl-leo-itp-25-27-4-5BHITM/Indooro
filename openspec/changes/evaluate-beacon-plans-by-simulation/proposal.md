@@ -9,7 +9,7 @@ With the simulator (`add-simulation-lab-core`) and the benchmark runner that exe
 - New CLI `simlab plan-eval --layout L.json --plan P.csv [--plan Q.csv ...]` (inputs: the planner's `beacons-plan.csv` with columns `minor,x_m,y_m,mount,notes`, the Lab's export with `x_le,y_le`, or a layout JSON with beacon elements from the editor).
 - Per plan: beacons per 100 m2 of walkable area; coverage by the planner rule (same rule file) and by the signal model; aisle-correct and wrong-aisle rates from walking scenarios under a sweep of radio worlds (nominal, pessimistic, optimistic, low device gain), using the real strategies through the benchmark runner; wrong-aisle hot-spot map (SVG and JSON grid); leave-one-beacon-out robustness with dead beacons while the app still expects them; comparison table with paired differences.
 - Output `plan-report.json` (`indooro-plan-evaluation/1`, JSON Schema), `plan-report.md`, SVG maps and `plan-comparison.csv`; always `origin: simulated`, `advisory: true`, label "Modellprognose, keine Messung", and a fixed section "Remaining field checks".
-- An evidence envelope inside the report (layout and plan hashes, generator identity, scalar summary, no pass/fail verdict) that `add-staged-store-readiness` can attach as evidence for the stage `COVERAGE_PLANNED`; this change defines only the file, not the attachment.
+- An evidence envelope inside the report (layout and plan hashes, generator identity, scalar summary, no pass/fail verdict) that `add-staged-store-readiness` can attach as evidence for the stage `COVERAGE_PLANNED`; report generation is independent of the readiness integration check.
 
 ## Capabilities
 

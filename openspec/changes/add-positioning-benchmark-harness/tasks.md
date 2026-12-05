@@ -9,18 +9,18 @@
 
 ## 1. Metric core (tests first, no Swift)
 
-- [ ] 1.1 Create `tools/sim-lab/benchmark/vectors/metrics/*.json` with hand-made truth and estimate tracks and expected values for every metric of design D4 (aisle partition with failures, jump rate, jitter windows, no-fix run, recovery time, truth outside aisle); each vector states the layout it uses (small inline layout with two parallel aisles).
+- [ ] 1.1 Create `tools/sim-lab/benchmark/vectors/metrics/*.json` with hand-made truth and estimate tracks and expected values for every metric of design D4 (aisle partition with failures, invalid points in silence, calibration, jumps including across outages, jitter windows, no-fix run, recovery time, truth outside aisle); each vector states the layout it uses (small inline layout with two parallel aisles).
 - [ ] 1.2 Write `tests/bench/test_metric_vectors.py` that loads the vectors and calls `indooro_sim.bench.metrics.compute_run_metrics`; expect failure until 1.3.
 - [ ] 1.3 Implement `indooro_sim/bench/metrics.py` per D4 (epoch grid, zero-order hold, truth interpolation, aisle labels from `indooro_sim.spatial`, partition, along/cross error, jump, jitter, TTFF on raw ticks, recovery); make the vector test pass; add a test that the per-epoch records returned by `compute_run_metrics` sum to the run's epoch counts.
-- [ ] 1.4 Implement `indooro_sim/bench/stats.py` (per-cell summary, percentile bootstrap with `bootstrapSeed`, stratified aggregate bootstrap, paired differences, `exploratory` flag) with `tests/bench/test_stats.py` (known small inputs, reproducible intervals, equal-weight aggregation).
+- [ ] 1.4 Implement `indooro_sim/bench/stats.py` (per-cell summary, percentile bootstrap with `bootstrapSeed`, stratified aggregate bootstrap, paired differences, `exploratory` flag) with `tests/bench/test_stats.py` (known small inputs, reproducible intervals, equal-weight aggregation for non-percentiles, pooled percentiles and paired whole-run resampling).
 - [ ] 1.5 Mark `indooro_sim/metrics.py` (prototype) as superseded in its docstring; do not delete it (experiments import it).
 
 ## 2. Corpus, layouts, plans
 
 - [ ] 2.1 Implement `indooro_sim/bench/layoutgen.py` and the CLI `simlab layoutgen` (D5) with validation through `indooro_sim.spatial`; tests: determinism, aisle width and shelf depth ranges, rejection of an enclosed shelf row.
-- [ ] 2.2 Generate `gen-a` (seed 9001, 2 m aisles) and `gen-b` (seed 9002, 1.6 m aisles, one more cross aisle) with `simlab layoutgen`; commit them to `tools/sim-lab/benchmark/corpus/layouts/`; run `python3 -I scripts/beacon-planner/plan.py <layout> --out <tmp>` for each layout and commit the resulting `beacons-plan.csv` as `corpus/plans/<layout>-planner.csv`; write `corpus/README.md` with the exact commands.
+- [ ] 2.2 Generate `gen-a` (seed 9001, 2 m aisles) and `gen-b` (seed 9002, 1.6 m aisles, one more cross aisle) and `gen-c` (seed 9003, a different aisle count) with `simlab layoutgen`; commit them to `tools/sim-lab/benchmark/corpus/layouts/`; run `python3 -I scripts/beacon-planner/plan.py <layout> --out <tmp>` for each layout and commit the resulting `beacons-plan.csv` as `corpus/plans/<layout>-planner.csv`; write `corpus/README.md` with the exact commands.
 - [ ] 2.3 Add the held-out world files `benchmark/worlds/heldout-1.json` and `heldout-2.json` (values inside the registry ranges of `MODEL.md`, different from `nominal` and `pessimistic` for `p1m_dbm`, `path_loss_n`, `shelf_loss_db_per_m`, `device.offsetDb`) and set each scoring scenario's `family`.
-- [ ] 2.4 Write `benchmark/corpus.json` (suites `smoke`, `tuning`, `scoring`, `bootstrapSeed`, `warmupS`) and `indooro_sim/bench/corpus.py` (load, validate, expand to runs, corpus hash over manifest and referenced files); `tests/bench/test_corpus.py`: hash stability, hash changes with a plan edit, suites disjoint, scoring has >= 10 seeds per cell.
+- [ ] 2.4 Write `benchmark/corpus.json` (suites `smoke`, `tuning`, `scoring`, `bootstrapSeed`, `warmupS`) and `indooro_sim/bench/corpus.py` (load, validate, expand to runs, corpus hash over manifest and referenced files); `tests/bench/test_corpus.py`: hash stability, hash changes with a plan edit, suites disjoint, scoring has >= 10 seeds per cell and three structurally distinct layouts including a scoring-only holdout.
 - [ ] 2.5 Add `tools/sim-lab/.work/` to `.gitignore`.
 
 ## 3. Runner, adapter, audit
@@ -34,9 +34,9 @@
 ## 4. CLI, baseline, regression, report
 
 - [ ] 4.1 Implement `simlab benchmark run|check|baseline|report|audit` (D1) with exit codes 0/2/3/4/5 in `indooro_sim/cli.py` (new subcommand group only; do not touch `generate`) Include `--keep-replay DIR` and a test that three files per run (`<base>.jsonl`, `<base>.layout.json`, `<base>.comparison.json`) are written.
-- [ ] 4.2 Implement `indooro_sim/bench/regression.py` and `benchmark/regression-rule.json` (D7); tests for regression (exit 4), within tolerance, improvement notice, stale corpus hash (exit 5), new strategy not gated, and a deliberately worsened stub strategy.
-- [ ] 4.3 Implement `baseline` command (revision increment, `changeReason`, `BASELINE.md` history row) and the script `tools/sim-lab/benchmark/check_baseline_revision.py` used by CI (compares against `git show origin/main:...`); tests with temporary git repositories.
-- [ ] 4.4 Implement `indooro_sim/bench/report.py` (D10) with the banner, headline table (worst family), per-scenario tables, paired differences, exploratory cells, run identity; golden-file test on the stub result.
+- [ ] 4.2 Implement `indooro_sim/bench/regression.py` and `benchmark/regression-rule.json` (D7); tests for regression (exit 4), within tolerance, improvement notice, stale corpus hash and pipeline revision mismatch (exit 5), new strategy not gated, and a deliberately worsened stub strategy.
+- [ ] 4.3 Implement `baseline` command (revision increment, `changeReason`, `BASELINE.md` history row) and the script `tools/sim-lab/benchmark/check_baseline_revision.py` used by CI (compares against `git show origin/main:...`); tests with temporary git repositories. Key baseline entries by strategy id and pipeline revision and require a reviewed re-baselining commit.
+- [ ] 4.4 Implement `indooro_sim/bench/report.py` (D10) with the banner, headline table (worst family), per-scenario tables with all four aisle shares together and calibration with counts, paired differences, exploratory cells, run identity; golden-file test on the stub result.
 - [ ] 4.5 Run `simlab benchmark run --suite smoke` and `--suite scoring` with the real `indooro-replay` in a Linux container; record runtimes, measured recording generation time and the number of recordings in the PR description; adjust suite sizes only within the limits of the spec (>= 10 seeds in scoring).
 
 ## 5. CI

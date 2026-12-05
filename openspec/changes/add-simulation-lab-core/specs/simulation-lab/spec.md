@@ -14,7 +14,7 @@ The repository SHALL contain `tools/sim-lab/pyproject.toml` defining the package
 - **THEN** it fails and names the dependency
 
 ### Requirement: Every model parameter has a value, a range and a source class
-The signal model SHALL be configured only through a parameter registry in which every parameter has a value, unit, plausible range, a source class from exactly {`literature`, `external_data`, `assumption`} and at least one reference id (a literature reference or dataset id from `docs/engineering/research/ble-signal-literature.md` or `ble-datasets.md`, or the text "none found" for assumptions). `simlab describe params` SHALL print the registry as JSON or Markdown, and `docs/MODEL.md` SHALL be identical to the generated Markdown.
+The signal model SHALL be configured only through a parameter registry in which every parameter has a value, unit, plausible range, a source class from exactly {`literature`, `external_data`, `assumption`} and at least one reference id (a literature reference or dataset id from `docs/engineering/research/ble-signal-literature.md` or `ble-datasets.md`, or the text "none found" for assumptions). `simlab describe params` SHALL print the registry as JSON or Markdown, and the parameter table in `docs/MODEL.md` SHALL match the generated Markdown. The table SHALL be based on `docs/engineering/research/beacon-signal/PARAMETERS.md` and mark each parameter as swept or fixed for each experiment.
 
 #### Scenario: Parameter table
 - **WHEN** `simlab describe params --format json` runs

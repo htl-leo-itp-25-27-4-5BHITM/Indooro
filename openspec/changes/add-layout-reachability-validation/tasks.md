@@ -5,6 +5,7 @@
 - [ ] 0.3 Reconcile the interface of design decision 1 (blocked mask, `anyAccessCells`, `accessCell`, entrance footprint cells) with the real EP-02 API; adapt names in this change's design and specs, not in EP-02.
 - [ ] 0.4 Check that `spatial/**` changes trigger the backend and admin-ui CI jobs (`.github/workflows/ci.yaml` path filters list `backend/`, `admin-ui/`, `openspec/`, not `spatial/`); if EP-02 has not added it, add `spatial/**` to the filter.
 - [ ] 0.5 Create branch `eng/add-layout-reachability-validation` from `main`; commit small and push often.
+- [ ] 0.6 Record the iOS entrance-to-shelf results on the shared vectors and require the new validator to agree. Report any mismatch before enabling enforcement.
 
 ## 1. Vectors and rule resource first
 

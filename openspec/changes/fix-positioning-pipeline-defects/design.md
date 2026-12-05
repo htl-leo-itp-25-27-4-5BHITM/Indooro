@@ -127,14 +127,14 @@ Depends on `define-spatial-store-model` (EP-02), which defines the access cell p
 
 ### D7 Permanent spec alignment (D10)
 
-The delta modifies, in `mobile-positioning-navigation`, only requirements that `stabilize-ios-navigation-pipeline` does not touch (`Blue Dot requires enough fresh beacon data`, `Layout beacons are matched by identity with numeric fallback`, `Routes recalculate when the user leaves the path`, `Positioning quality targets are explicit`) and, based on stabilize's post-archive text, the three it modifies (`Positioning pipeline parameters have documented defaults`, `RSSI samples are windowed and filtered per beacon`, `iBeacon ranging measurements are stabilized`). Still stale after this change and owned elsewhere: the two comparison requirements (EP-05). The requirement `Positioning is smoothed and confidence-aware` is left as is; its optional sensor-fusion sentence is permissive ("may") and is covered by `improve-positioning-with-motion`.
+The delta modifies, in `mobile-positioning-navigation`, only requirements that `stabilize-ios-navigation-pipeline` does not touch (`Blue Dot requires enough fresh beacon data`, `Layout beacons are matched by identity with numeric fallback`, `Routes recalculate when the user leaves the path`, `Positioning quality targets are explicit`) and, based on stabilize's post-archive text, the three it modifies (`Positioning pipeline parameters have documented defaults`, `RSSI samples are windowed and filtered per beacon`, `iBeacon ranging measurements are stabilized`). Still stale after this change and owned elsewhere: the two comparison requirements (EP-05). The requirement `Positioning is smoothed and confidence-aware` is left as is; its optional sensor-fusion sentence is permissive ("may") and is covered by `improve-positioning-with-motion`. Merge the deltas in this order: archive `stabilize-ios-navigation-pipeline` first, verify the three permanent requirement blocks against the copied source text in that archived delta, then merge this delta. Stop and report any mismatch before proceeding.
 
 ## Risks / Trade-offs
 
 - Time-constant filter changes baseline numbers; mitigated by keeping `.kalman` selectable and by measuring both in replay before changing defaults. Risk that τ = 2.0 s is too short for noisy RSSI (jitter up): the replay metric `projectedJumps` and stationary jitter in `stationary60s` decide; the value stays provisional.
 - `positionHoldSeconds` 6 s is arbitrary; wrong choice shows as flicker (too short) or long freeze (too long). Judged by `unknownSeconds` / `maxLastKnownSeconds` on the 35 % dropout and blackout scenarios and later on real recordings.
 - Fixtures with realistic noise may make existing replay thresholds fail. That is the point; thresholds are re-derived, documented, and never claimed as field accuracy.
-- `measuredPowerDbm` key is chosen here before EP-14 defines its server fields: if EP-14 chooses another key, only the decoder alias changes (one line + test). Reported to the program lead.
+- The mobile layout key `measuredPowerDbm` is shared with `unify-beacon-registry-identity`.
 - Restricting the fallback by UUID can unmatch beacons that were deliberately registered with a different UUID than the layout says: they were wrong before; they are now visible in the unmatched list.
 
 ## Migration Plan
@@ -156,6 +156,5 @@ Each task group is a separate PR/commit and can be reverted alone. No persisted 
 
 ## Open Questions
 
-- Which key will EP-14 put into the mobile layout for the registry's measured power? (Assumed `measuredPowerDbm`.)
 - Is `CBAdvertisementDataTxPowerLevelKey` (transmit level) a valid substitute for the RSSI at 1 m? It is kept at precedence 3 to avoid a silent change; probably it should be dropped once beacons deliver the measured-power byte. Decision after the first real recording shows which of the sources are present.
 - BLOCKER for group 8 only: the access-cell API of EP-02 (name and signature) must exist.

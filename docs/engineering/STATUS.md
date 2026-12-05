@@ -11,7 +11,7 @@ A new session continues from this file. Entry for implementers: `CLOUD-IMPLEMENT
 - Decisions: `ARCHITECTURE-DECISIONS.md` (AD-1 … AD-12).
 - Backlog: `CHANGE-BACKLOG.md`, `backlog.yaml`, `IMPLEMENTATION-ROADMAP.md`.
 - 18 OpenSpec changes under `openspec/changes/` (ids in `backlog.yaml`), validated strict.
-- Independent review: `REVIEW.md`.
+- Independent review (Codex): `review/CODEX-REVIEW-1.md`; answers: `ARCHITECTURE-DECISIONS.md` section "Amendments", `backlog.yaml` lane notes, corrected changes.
 
 ## Not done / open
 - No implementation of the 18 changes (by design; cloud sessions do that).

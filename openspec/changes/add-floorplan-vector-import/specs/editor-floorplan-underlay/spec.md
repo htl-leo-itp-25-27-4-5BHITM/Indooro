@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Editor imports vector floor plans as reviewable proposals
-The layout editor SHALL offer "Grundriss importieren" for users with layout rights for a store. It SHALL accept an SVG file of at most 5 MiB, SHALL read only the subset defined by this capability and SHALL turn rectangles and closed shapes into proposals that the user can accept, reject or change before anything is added to the layout. Parsing SHALL run in the browser; the original file SHALL NOT be uploaded, stored or rendered, and the preview SHALL be drawn from the parsed geometry. Files with other types (PNG, JPEG as import, DXF, DWG) SHALL be rejected with a German message that names the supported formats; PNG and JPEG SHALL stay available as underlay. The same input and settings SHALL always produce the same proposals.
+The layout editor SHALL offer "Grundriss importieren" for users with layout rights for a store. It SHALL accept an SVG file of at most 5 MiB, SHALL read only the subset defined by this capability and SHALL turn rectangles and closed shapes into proposals that the user can accept, reject or change before anything is added to the layout. Parsing SHALL run in the browser; the original file SHALL NOT be uploaded, stored or rendered, and the preview SHALL be drawn from the parsed geometry. Files with other types (PNG, JPEG as import, DXF, DWG, and PDF until the optional later stage is enabled) SHALL be rejected with a German message that names the supported formats; PNG and JPEG SHALL stay available as underlay. The same input and settings SHALL always produce the same proposals.
 
 #### Scenario: Import of a generated plan
 - **GIVEN** an SVG generated from the demo layout with layers `Regale` and `Wände` and a declared size in millimetres
@@ -110,14 +110,6 @@ The editor SHALL provide a tool that, given two points A and B, a module length 
 - **GIVEN** a line that would create 201 modules
 - **WHEN** the tool runs
 - **THEN** no proposal is created and the limit of 200 is named
-
-### Requirement: Raster plans keep calibration and show the resulting size
-The raster underlay SHALL keep its two-point calibration, and after calibration the underlay panel SHALL show the image's size in metres and SHALL warn when it exceeds the layout grid or is outside 5 to 200 m per edge. SVG files SHALL continue to be rejected as underlay.
-
-#### Scenario: Calibrated photo larger than the grid
-- **GIVEN** a calibrated underlay of 60 × 40 m and a layout grid of 40 × 40 m
-- **WHEN** the panel is shown
-- **THEN** it warns that the plan exceeds the grid
 
 ### Requirement: Optional vector PDF stage follows the same rules
 If the team accepts the PDF dependency, the editor SHALL accept a vector PDF of at most 20 MiB and 20 pages, SHALL read one user-selected page, SHALL read only the path operators `re`, `m`, `l`, `h`, `cm`, `q`, `Q`, SHALL always require two-point calibration, SHALL load the PDF library lazily so the initial bundle is unchanged, SHALL disable script and eval features of the library, and SHALL apply the same classification, snapping, review and draft rules. Without that decision the editor SHALL NOT offer PDF import.

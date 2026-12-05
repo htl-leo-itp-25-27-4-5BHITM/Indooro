@@ -89,7 +89,7 @@ Every converted recording SHALL validate against `recording/schema/indooro-recor
 - **THEN** it exits with code 2 and prints `E_NO_POSITIONING`
 
 ### Requirement: Calibration and evaluation units are separated
-The UJI converter SHALL assign the role `calibration` to campaign 3 units and `evaluation` to campaign 2 units. The calibration report SHALL use only `calibration` units for fitted parameters that are compared with simulator defaults, and the static-point benchmark SHALL use only `evaluation` units. A parameter fitted on a unit SHALL NOT be used to evaluate that same unit.
+The UJI converter SHALL assign the role `calibration` to campaign 3 units and `evaluation` to campaign 2 units. The calibration report SHALL use only `calibration` units for fitted parameters that are compared with simulator defaults, and the static-point benchmark SHALL use only `evaluation` units. A parameter fitted on a unit SHALL NOT be used to evaluate that same unit. Any detection-rate parameter used to score an evaluation campaign SHALL be fitted only on its calibration campaign. The conversion and calibration reports SHALL identify the fit campaign and keep pooled descriptive rates out of estimator inputs.
 
 #### Scenario: Leakage guard
 - **WHEN** the static-point benchmark loads the unit list

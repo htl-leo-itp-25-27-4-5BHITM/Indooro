@@ -32,7 +32,7 @@
 - [ ] 4.1 `floorplanWorker.ts` runs tokenizer plus geometry with a 10 s watchdog in the caller (`worker.terminate()`); a `useFloorplanImport.ts` hook wraps the state machine of decision 7.
 - [ ] 4.2 `FloorplanImportPanel.tsx`: file chooser (SVG only, 5 MiB check before reading), scale step with confirmation text, layer rule table, proposal table with accept/kind controls and bulk actions, snap selector with displacement summary, preview from parsed geometry, diagnostics list. German strings; keyboard operable; follows existing panel styles (`LayoutEditor.css`).
 - [ ] 4.3 `LayoutEditor.tsx`: entry button "Grundriss importieren", apply as one command batch (new command type in `model.ts` with reducer test), grid growth confirmation, fresh ids with `newElementId`, pre-apply `validateLayout` and size check, `importPending` state, publish disabled while pending, draft save sends `activate:false` and `importSource` (SHA-256 via `crypto.subtle.digest` of the file bytes).
-- [ ] 4.4 Raster path: add the repeat tool entry and the underlay size-in-metres line and grid warning in `UnderlayPanel.tsx`; unit test for the size/grid warning function in `underlay.test.ts`.
+- [ ] 4.4 Make the repeat shelf along line tool accessible while tracing an existing raster underlay.
 - [ ] 4.5 If `add-layout-reachability-validation` is merged: show its findings for the accepted set in the panel (soft dependency; skip otherwise and say so in the PR).
 
 ## 5. Backend guard
@@ -58,7 +58,7 @@
 
 ## 8. Real-plan trial
 
-- [ ] 8.1 (Mensch: Team besorgt einen echten Plan als SVG oder Vektor-PDF) Import it locally, record the number of proposals per kind, the accepted share and the time to a usable draft in the PR description; do not generalise from one plan.
+- [ ] 8.1 (Mensch: Team besorgt einen echten Plan als SVG, oder als Vektor-PDF wenn Abschnitt 7 umgesetzt ist) Import it locally, record the number of proposals per kind, the accepted share and the time to a usable draft in the PR description; do not generalise from one plan.
 
 ## 9. Verification and hand-over
 

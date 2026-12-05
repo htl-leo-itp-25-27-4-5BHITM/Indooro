@@ -1,5 +1,7 @@
 ## Context
 
+The iOS app already computes entrance-to-shelf reachability and logs unreachable shelves in DEBUG via `IndoorGraph.entrancePoint` and `graph.unreachableShelves` in `swift/indooro-EinkaeuferFinal/indooroApp/Managers/BeaconManager.swift`. The new rule must agree with the iOS entrance-to-shelf result on the shared spatial vectors.
+
 Verified state (worktree `docs/engineering-program`):
 
 - `StoreReadinessEvaluator.evaluate` produces 20 codes (audit section 3). Walkable cells come from the private `blockedCells(elements, width, height)`: all types except `beacon` and `entrance` block `floor(x)` to `floor(x)+ceil(width)`; rotated elements use the bounding box; anchors block (they should not, Swift does not block them). `isShelf` = not `beacon`, not `entrance`, category with a non-empty base. `ReadinessFinding` is a record with seven positional fields and is constructed in tests with all seven; the same file already uses secondary constructors to extend records compatibly (`ReadinessCounts`).

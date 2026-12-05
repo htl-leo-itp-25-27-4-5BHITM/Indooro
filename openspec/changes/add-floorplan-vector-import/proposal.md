@@ -8,7 +8,7 @@ Drawing the layout is the largest manual effort of store onboarding: a 3 to 4 ho
 
 ## What Changes
 
-- Admin editor "Grundriss importieren": reads an SVG file in the browser (own hardened tokenizer, no DOM parser, no network, no entity resolution) and extracts rectangles and closed polylines from a documented subset. Optional second stage after a team decision: vector PDF via a lazy-loaded pdf.js chunk. DXF is not supported (see design).
+- Admin editor "Grundriss importieren": reads an SVG file in the browser (own hardened tokenizer, no DOM parser, no network, no entity resolution) and extracts rectangles and closed polylines from a documented subset. Optional later stage after a team decision: vector PDF via a lazy-loaded pdf.js chunk. DXF is not supported (see design).
 - Scale: from the drawing's declared absolute unit (mm, cm, m, in) when present and confirmed by the operator, otherwise by two reference points with a known real distance (mandatory for unitless SVG and for PDF). The resulting plan size in metres is shown and must be confirmed.
 - Deterministic classification into proposals (shelf, wall, counter, cooler, freezer, checkout, entrance, ignore) by layer-name rules, then size rules; every proposal states the rule that produced it.
 - Grid snapping of edges (default 1 m, selectable 0.5 m / 0.25 m / off), reported displacement per shape.

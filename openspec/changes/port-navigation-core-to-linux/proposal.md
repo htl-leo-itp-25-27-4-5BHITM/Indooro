@@ -13,6 +13,7 @@ The whole positioning and navigation core of the iOS app (pipeline, solver, grap
 - Replace the four `simd` free functions in use (`simd_length`, `simd_length_squared`, `simd_dot`, `simd_normalize`) by a shim in `IndooroModels` that is compiled only where the `simd` module does not exist; `SIMD2<Float>` itself comes from the Swift standard library. Apple builds keep using the system module unchanged.
 - Replace `import CoreGraphics` by `import Foundation` in `IndooroModels` and `IndooroNavigation` (swift-corelibs-foundation provides `CGPoint`, `CGRect`, `CGFloat`).
 - On Linux the `IndooroKit` manifest declares only the portable target set (Models, Navigation, Upsell, their tests and test support); Networking, Persistence and Positioning stay Apple-only (`os`/`OSLog`, `URLSession`, CoreLocation, OpenAPI generator plugin). Split `IndooroTestSupport` so fixtures no longer depend on `IndooroPositioning`.
+- The Linux set includes the JSONL parser `NavigationRecordLine.parse(jsonl:)`, the `NavigationReplay` runner, `PositioningPipeline`, `BeaconPositionSolver`, `IndoorGraph` and shared test fixtures. `add-positioning-strategy-interface` adds the `indooro-replay` executable to this IndooroKit manifest and adds a Linux CLI smoke test before benchmark adoption.
 - New workflow `.github/workflows/swift-linux.yaml`: job on `ubuntu-24.04` in the official `swift:6.2-noble` container running `swift build --build-tests` and `swift test` for `Packages/IndooroKit`.
 - Deterministic tie-break in `IndoorGraph.nearestNode` (smaller node id wins within 1e-6 squared distance). This is the only intended behaviour change; it is covered by a test.
 - Delete `Positioning/Engine/` (the comparison code imports `IndooroPositioning` instead) and the duplicated test helpers (one shared `IndooroNavigationTestKit` target).
@@ -31,10 +32,10 @@ The whole positioning and navigation core of the iOS app (pipeline, solver, grap
 ## Impact
 
 - Code: `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Package.swift`, `Sources/IndooroModels/ShoppingModels.swift`, new `Sources/IndooroModels/SIMDShim.swift`, 11 Navigation sources, `Sources/IndooroPositioning/*` (guarded `import simd` only), `Sources/IndooroTestSupport/*`, new `Sources/IndooroNavigationTestKit/*`, test files importing `simd`, root `Package.swift`, `Positioning/Engine/*` (deleted), `Positioning/Compare/*` (imports), `Tests/IndooroNavigationCoreTests/*` (duplicates deleted), `Positioning/README.md`.
-- CI: new `.github/workflows/swift-linux.yaml`; comment in `.github/workflows/ios.yaml` updated; macOS jobs unchanged.
+- CI: new `.github/workflows/swift-linux.yaml`; `.github/workflows/ios.yaml` adds `eng/integration` to its PR branches and checks the reduced manifest on macOS.
 - Docs: `swift/indooro-EinkaeuferFinal/TESTING.md`.
-- Depends on: PR #226 (field-day debug build) merged first, because it edits `NavigationReplay.swift`, `ComparisonPaths.swift` and `BeaconManager.swift` in the same Swift tree (AD-7, TEAM). No other change must land first.
+- PR #226 is open and conflicting. Record its state and work from `eng/integration` using only sources available there. Shared paths with #226 (relative to `swift/indooro-EinkaeuferFinal/`): `Packages/IndooroKit/Sources/IndooroNavigation/NavigationReplay.swift`, `Positioning/Compare/ComparisonPaths.swift` and `Positioning/Compare/PositioningComparisonOutput.swift`.
 - Required by: EP-04 `fix-positioning-pipeline-defects`, EP-05 `add-positioning-strategy-interface`, EP-06, EP-09 (all need Swift on Linux).
-- Cloud class 2: implementable on Linux; the macOS CI jobs (`ios.yaml`) must stay green and are the proof that nothing changed on Apple platforms.
+- Cloud class 2: implementable on Linux; verify Linux locally and record the separate macOS/Xcode checks. Work PRs target `eng/integration`.
 - Out of scope: any positioning behaviour change; Linux support for `IndooroNetworking`, `IndooroPersistence`, `IndooroPositioning` and the root package (blockers listed in design.md, follow-up); Android.
 - Shared files that can conflict: `Packages/IndooroKit/Package.swift` and `NavigationReplay.swift` (EP-03, EP-05), `Positioning/Compare/*` (EP-05 removes it).

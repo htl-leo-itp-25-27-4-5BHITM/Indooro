@@ -2,7 +2,7 @@
 
 - [ ] 0.1 Confirm `define-spatial-store-model` is merged: `ls spatial/vectors/*.json` and `ls openspec/specs/spatial-store-model openspec/changes/define-spatial-store-model 2>/dev/null` (the vectors must exist; the spec exists in one of the two places). If not merged, stop and report BLOCKER (vector and aisle tests cannot be green).
 - [ ] 0.2 Confirm `extend-recording-format-provenance` is merged: `ls recording/schema/indooro-recording-3.schema.json` and `ls recording/schema/samples`. If missing, stop and report BLOCKER.
-- [ ] 0.3 Record the starting state: `git log -1 --format=%H`, `python3 --version` (must be >= 3.11), `ls tools/sim-lab tools/sim-lab/indooro_sim`, `ls docs/engineering/research/beacon-signal` (expected: `PARAMETERS.md` is absent; the parameter table is created by this change from `docs/engineering/research/ble-signal-literature.md`).
+- [ ] 0.3 Record the starting state: `git log -1 --format=%H`, `python3 --version` (must be >= 3.11), `ls tools/sim-lab tools/sim-lab/indooro_sim`, `ls docs/engineering/research/beacon-signal` (verify `PARAMETERS.md` and `RESULTS.md` are present).
 - [ ] 0.4 Create branch `eng/add-simulation-lab-core`; run `npx -y @fission-ai/openspec@1.3.1 validate add-simulation-lab-core --strict`.
 
 ## 1. Packaging and baseline of the prototype
@@ -46,7 +46,7 @@
 
 - [ ] 6.1 Generate `docs/MODEL.md` with `simlab describe params --markdown` plus hand-written sections: model equations, observation chain, scenario catalogue, anti-circularity note ("declared vs world"), changelog, and "What the simulator cannot represent" (D13); add `tests/test_model_doc.py` (drift and required limit items).
 - [ ] 6.2 Update `tools/sim-lab/README.md` with the quick start (`simlab generate straight --seed 1 --out /tmp/x`) and a pointer to the benchmark change.
-- [ ] 6.3 Do not edit `docs/engineering/*` (owned by the program lead); state in the PR description that the missing `docs/engineering/research/beacon-signal/PARAMETERS.md` is superseded by `tools/sim-lab/docs/MODEL.md`, and fix the dangling references in the docstrings of `signal.py` and `experiments/sprint_beacon_signal.py` to point to `tools/sim-lab/docs/MODEL.md`.
+- [ ] 6.3 Build the parameter table from `docs/engineering/research/beacon-signal/PARAMETERS.md`. Check the experiment code against `RESULTS.md` and mark each parameter in MODEL.md as swept or fixed per experiment.
 
 ## 7. CI
 

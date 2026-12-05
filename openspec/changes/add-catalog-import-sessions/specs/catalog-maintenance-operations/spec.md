@@ -52,7 +52,7 @@ A product of a store SHALL be identified by `id`, an integer from 1 to 2 147 483
 - **THEN** product 7 is not MISSING
 
 ### Requirement: Apply is confirmed, asynchronous, resumable and detects staleness
-`POST .../import-sessions/{id}/apply` SHALL require the status OPEN (or APPLY_PARTIAL to resume), SHALL require `confirmChanged` equal to the CHANGED count when CHANGED rows exist, SHALL require `confirmRemoved` equal to the MISSING count when `removeMissing` is true, SHALL answer 409 `REJECTED_ROWS_PRESENT` when REJECTED rows exist and `skipRejected` is not true, SHALL require `confirmMassRemoval` when more than 50 % of the store's products would be removed (provisional), and SHALL answer 409 `SESSION_STALE` and mark the session STALE when the store's catalogue hash or its ACTIVE layout differs from the values at session creation. A valid apply SHALL take a snapshot of all own products first, answer 202, and write NEW and CHANGED rows in batches of 500 and delete MISSING products when requested; at most one apply per store SHALL run at a time (second one HTTP 409). Per-row results SHALL be recorded; transport failures SHALL leave the session APPLY_PARTIAL, and a repeated apply SHALL process only rows that are not saved. A session that is APPLYING without progress for 10 minutes SHALL be resumable. Applying an APPLIED session SHALL return the stored result with `Idempotent-Replay: true`. REJECTED rows SHALL never be written.
+`POST .../import-sessions/{id}/apply` SHALL require the status OPEN (or APPLY_PARTIAL to resume), SHALL require `confirmChanged` equal to the CHANGED count when CHANGED rows exist, SHALL require `confirmRemoved` equal to the MISSING count when `removeMissing` is true, SHALL answer 409 `REJECTED_ROWS_PRESENT` when REJECTED rows exist and `skipRejected` is not true, SHALL require `confirmMassRemoval` when more than 50 % of the store's products would be removed (provisional), and SHALL answer 409 `SESSION_STALE` and mark the session STALE when the store's catalogue hash or its ACTIVE layout differs from the values at session creation. A valid apply SHALL take a snapshot of all own products first, answer 202, and write NEW and CHANGED rows in batches of 500 and delete MISSING products when requested; apply, resume and rollback SHALL share a store writer lock with ordinary upsert, delete and bulk writers. A competing writer SHALL receive HTTP 409 while a session holds the lock. Per-row results SHALL be recorded; transport failures SHALL mark affected rows UNKNOWN and leave the session APPLY_PARTIAL. Before retry or final applied/failed status, a verification read SHALL compare the full stored document or absence with the intended post-image and pre-image. A confirmed post-image counts as saved, the unchanged pre-image may be retried, a conflicting document is preserved and reported, and an inconclusive read stays UNKNOWN. Resume SHALL check the full pre-image before writing any unfinished row. A session that is APPLYING without progress for 10 minutes SHALL be resumable. Applying an APPLIED session SHALL return the stored result with `Idempotent-Replay: true`. REJECTED rows SHALL never be written.
 
 #### Scenario: Apply with removal
 - **GIVEN** a session with 2 NEW, 3 CHANGED, 5 MISSING and `removeMissing=true`
@@ -77,8 +77,13 @@ A product of a store SHALL be identified by `id`, an integer from 1 to 2 147 483
 - **WHEN** apply is called again
 - **THEN** only the remaining 500 rows are written and the final status is APPLIED
 
+#### Scenario: OpenSearch commits before timing out
+- **GIVEN** a write returned a timeout after OpenSearch saved the intended document
+- **WHEN** the session reconciles the UNKNOWN row through a verification read
+- **THEN** the row is recorded as saved without rewriting it and final status reflects the verified result
+
 ### Requirement: The newest applied session can be rolled back in one step
-`POST .../import-sessions/{id}/rollback` SHALL restore the snapshot taken at apply: every snapshot document is re-indexed and every product that the session created and that is not in the snapshot is deleted. It SHALL be allowed only for the newest APPLIED or APPLY_PARTIAL session of the store, SHALL answer 409 `CATALOG_CHANGED_SINCE_APPLY` when the catalogue hash differs from the hash after apply unless `acceptLoss` is true (then the audit entry SHALL record the loss), SHALL set the status ROLLED_BACK, and SHALL be idempotent (a second call returns the stored result). It SHALL NOT offer a redo.
+`POST .../import-sessions/{id}/rollback` SHALL be allowed only for the newest APPLIED or APPLY_PARTIAL session of the store. Under the shared writer lock, it SHALL reconcile UNKNOWN rows before rollback and restore only rows changed by the session whose current full stored document hash or absence matches the confirmed post-apply state. It SHALL re-index the pre-image or delete the row if the pre-image was absent. It SHALL preserve and report skipped rows with ids and reasons in the response and audit, set ROLLED_BACK, and return the stored result on repeat calls.
 
 #### Scenario: Rollback restores prices
 - **GIVEN** an applied session that changed 3 prices
@@ -86,9 +91,9 @@ A product of a store SHALL be identified by `id`, an integer from 1 to 2 147 483
 - **THEN** the store catalogue hash equals the hash before the apply
 
 #### Scenario: Edited after apply
-- **GIVEN** a product edited manually after the apply
-- **WHEN** rollback is called without `acceptLoss`
-- **THEN** the response is 409 `CATALOG_CHANGED_SINCE_APPLY` and nothing changes
+- **GIVEN** a product whose stored description was manually edited after apply and a second product whose stored document is unchanged
+- **WHEN** rollback is called
+- **THEN** the edited product is preserved and reported as skipped, and the unchanged product is restored
 
 #### Scenario: Older session
 - **GIVEN** two applied sessions

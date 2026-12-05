@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: The spatial model is derived from the layout JSON and never stored
-The walkable area, connected components, entrance cells, shelf access cells and aisle segments of a store SHALL be derived from the layout JSON (`gridSize`, `elements`) by the rules of this capability. The layout JSON SHALL remain the only stored source; no derived structure SHALL be persisted in the layout document, the database or an API response as a second source of truth. The derivation SHALL be a pure function of the layout and of the parameters `aisleReach` (default 3) and `entranceSnapMaxMeters` (default 2.0): the same input SHALL give the same output on every platform and independent of the order of `elements` (index-based references excepted).
+The walkable area, connected components, entrance cells, shelf access cells and aisle segments of a store SHALL be derived from the layout JSON (`gridSize`, `elements`, optional `boundary`) by the rules of this capability. The layout JSON SHALL remain the only stored source; no derived structure SHALL be persisted in the layout document, the database or an API response as a second source of truth. The derivation SHALL be a pure function of the layout and of the parameters `aisleReach` (default 3) and `entranceSnapMaxMeters` (default 2.0): the same input SHALL give the same output on every platform and independent of the order of `elements` (index-based references excepted).
 
 #### Scenario: Element order does not matter
 - **GIVEN** a layout with shelves and walls
@@ -40,7 +40,7 @@ Elements of type `beacon`, `entrance`, `anchor` and `poi` SHALL NOT block cells.
 - **THEN** the first blocks no cell and the second blocks exactly one cell in x
 
 ### Requirement: Footprint of an element
-If `rotation` is absent or `fmod(rotation, 360) == 0`, an element SHALL cover the cells `floor(x) ..< floor(x) + max(1, ceil(width))` in x and `floor(y) ..< floor(y) + max(1, ceil(height))` in y, clipped to the grid. Otherwise its rectangle SHALL be inflated about its centre to at least 1 m in each dimension, rotated, and cover every cell whose centre lies inside it: for rotations that are multiples of 90 degrees as a world-aligned rectangle with half-open bounds, otherwise in the element's local frame with half-open bounds, both with tolerance `1e-9` (a cell centre exactly on the lower or left edge is inside, on the upper or right edge outside). If no cell is covered and the element centre lies inside the grid, the cell containing the centre SHALL be covered.
+If `rotation` is absent or `fmod(rotation, 360) == 0`, an element SHALL cover the cells `floor(x) ..< floor(x) + max(1, ceil(width))` in x and `floor(y) ..< floor(y) + max(1, ceil(height))` in y, clipped to the grid. Otherwise a cell SHALL be covered when the original rectangle rotated about its centre overlaps the cell interior by more than `1e-6 m` on each separating axis. Project both shapes onto the two world axes and the two unit rectangle-edge directions. The intersection length of the projected intervals SHALL be strictly greater than the epsilon on all four axes. Edge or corner contact alone SHALL leave the cell unblocked.
 
 #### Scenario: Unrotated fractional position
 - **GIVEN** a `shelf` at x = 2.6, y = 0, width 1, height 1
@@ -55,12 +55,27 @@ If `rotation` is absent or `fmod(rotation, 360) == 0`, an element SHALL cover th
 #### Scenario: Shelf rotated by 90 degrees
 - **GIVEN** a `shelf` at x = 2, y = 1, width 2, height 1, rotation 90 on a 6 x 6 grid
 - **WHEN** the model is derived
-- **THEN** exactly the cells (2, 0) and (2, 1) are blocked
+- **THEN** exactly columns 2 and 3 of rows 0 through 2 are blocked
 
-#### Scenario: Rotated element without a cell centre inside
+#### Scenario: Shelf rotated 45 degrees about a grid corner
 - **GIVEN** a `shelf` at x = 2.5, y = 2.5, width 1, height 1, rotation 45
 - **WHEN** the model is derived
-- **THEN** exactly cell (3, 3) is blocked
+- **THEN** exactly the four cells (2,2), (3,2), (2,3) and (3,3) are blocked
+
+#### Scenario: Thin rotated wall between two columns
+- **GIVEN** a 2 x 2 grid with a wall at (0.9,0), size 0.2 x 2 and rotation 180
+- **WHEN** the model is derived
+- **THEN** both columns are blocked in both rows
+
+#### Scenario: Diagonal obstacle
+- **GIVEN** a 3 x 3 grid with a wall at (0.6,1.4), size 1.8 x 0.2 and rotation 45
+- **WHEN** the model is derived
+- **THEN** `blockedRows` is `["##.", "###", ".##"]`
+
+#### Scenario: Exact edge contact
+- **GIVEN** a 2 x 1 grid with a 1 x 1 shelf at (0,0) rotated 180 degrees
+- **WHEN** the model is derived
+- **THEN** cell (0,0) is blocked and cell (1,0) remains walkable
 
 #### Scenario: Element outside the grid
 - **GIVEN** a `shelf` at x = 10, y = 10, width 2, height 2 on a 6 x 6 grid
@@ -68,12 +83,22 @@ If `rotation` is absent or `fmod(rotation, 360) == 0`, an element SHALL cover th
 - **THEN** no cell is blocked
 
 ### Requirement: Walkable cells and graph
-A cell inside the grid that no element blocks SHALL be walkable. The routing graph SHALL consist of the walkable cells as nodes (id `j * cols + i`) and of edges of length 1.0 between 4-neighbouring walkable cells; there SHALL be no diagonal edges. `blockedRows` SHALL list one string per row, `#` for a blocked and `.` for a walkable cell.
+Grid bounds define the default store outline. An optional layout `boundary` is a simple closed polygon, given as an ordered array of at least three finite `[x,y]` vertices with implicit closure, explicitly tracing the enclosed store region where walls enclose it. A cell SHALL be inside the outline if it is in the grid and its centre is inside or on the polygon when present. For a partial plan without an explicit boundary, the grid bounds SHALL apply and only the drawn obstacles SHALL block cells. A cell SHALL be walkable only inside the outline and when no element blocks it. The routing graph SHALL consist of the walkable cells as nodes (id `j * cols + i`) and of edges of length 1.0 between 4-neighbouring walkable cells; there SHALL be no diagonal edges. `blockedRows` SHALL list one string per row, `#` for any non-walkable cell and `.` for a walkable cell.
 
 #### Scenario: Single shelf
 - **GIVEN** a 4 x 3 layout with one `shelf` at (1,1) of size 2 x 1
 - **WHEN** the model is derived
 - **THEN** `blockedRows` is `["....", ".##.", "...."]` and cell (0,1) has edges to (0,0), (0,2) but not to (1,1)
+
+#### Scenario: Cells outside the store boundary
+- **GIVEN** a 5 x 3 grid with a declared wall-enclosed outline `[[1,0],[4,0],[4,3],[1,3]]` and no other blocking footprints
+- **WHEN** the model is derived
+- **THEN** `blockedRows` is `["#...#", "#...#", "#...#"]`, and the graph contains only columns 1 through 3 and no out-of-grid cells
+
+#### Scenario: Partial plan with unfinished walls
+- **GIVEN** a 3 x 2 grid with one 1 x 1 wall at (1,0) and no explicit boundary
+- **WHEN** the model is derived
+- **THEN** `blockedRows` is `[".#.", "..."]`
 
 ### Requirement: Connected components
 Walkable cells SHALL be grouped into 4-connected components. Component ids SHALL be `k0, k1, ...` in the order of the first cell of each component in row-major order (smallest `y`, then smallest `x`). Each component SHALL be reported with `size` and `firstCell`.
@@ -120,7 +145,7 @@ A target element SHALL be a blocking element of type `shelf`, or a blocking elem
 - **THEN** the access cell lies on the left and `reachable` is true
 
 ### Requirement: Aisle segments
-The model SHALL segment the walkable cells into aisles. For a walkable cell let `l, r, u, d` be the distance `k` (1 to `aisleReach`) to the first cell on the ray to the left, right, up, down that lies outside the grid or is blocked, or none. `lr` holds if `l` and `r` exist and at least one of the two cells is a blocked cell (not only the grid border); `ud` holds likewise for `u` and `d`. The cell is vertical (`V`) if `lr and not ud`, horizontal (`H`) if `ud and not lr`, and if both hold `V` when `l + r <= u + d` else `H`; otherwise it belongs to no aisle. An aisle is a 4-connected set of cells of the same kind. Its id SHALL be the orientation letter plus the coordinates of its first cell in row-major order (`V<x>_<y>`, `H<x>_<y>`). Per cell width is `l + r - 1` for `V` and `u + d - 1` for `H`. For each aisle the model SHALL report `orientation` (`vertical` or `horizontal`), `cellCount`, `minWidth`, `maxWidth`, `componentId` and `runs` (`[y, x0, x1]` inclusive horizontal runs sorted by `y`, then `x0`). A function `aisle_at(x, y)` SHALL return the id of the aisle containing the cell of the point, or null.
+The model SHALL segment the walkable cells into aisles. For a walkable cell let `l, r, u, d` be the distance `k` (1 to `aisleReach`) to the first cell on the ray to the left, right, up, down that lies outside the outline or is blocked by an element, or none. `lr` holds if `l` and `r` exist and at least one of the two cells is a blocked cell (not only the outline); `ud` holds likewise for `u` and `d`. The cell is vertical (`V`) if `lr and not ud`, horizontal (`H`) if `ud and not lr`, and if both hold `V` when `l + r <= u + d` else `H`; otherwise it belongs to no aisle. An aisle is a 4-connected set of cells of the same kind. Its id SHALL be the orientation letter plus the coordinates of its first cell in row-major order (`V<x>_<y>`, `H<x>_<y>`). Per cell width is `l + r - 1` for `V` and `u + d - 1` for `H`. For each aisle the model SHALL report `orientation` (`vertical` or `horizontal`), `cellCount`, `minWidth`, `maxWidth`, `componentId` and `runs` (`[y, x0, x1]` inclusive horizontal runs sorted by `y`, then `x0`). A function `aisle_at(x, y)` SHALL return the id of the aisle containing the cell of the point, or null.
 
 #### Scenario: Two shelf blocks form one vertical aisle
 - **GIVEN** a 6 x 5 layout with a `shelf` at (0,0) of size 2 x 5 and a `shelf` at (4,0) of size 2 x 5
@@ -138,7 +163,7 @@ The model SHALL segment the walkable cells into aisles. For a walkable cell let 
 - **THEN** the id of the first aisle is `V2_0` in both
 
 ### Requirement: Conformance vectors are the contract between implementations
-The repository SHALL contain conformance vectors in `spatial/vectors/*.json` with the schema `indooro-spatial-vectors/1` (file fields `schema`, `description`, `params`, `cases`; case fields `id`, `description`, `provenance` (`hand-derived` or `reference-generated`), optional `source`, `layout`, `expected`), a JSON Schema `spatial/vectors/vectors.schema.json`, and at least 20 cases of which at least 15 are hand-derived, covering at least: every blocking type, unrotated fractional and thin elements, rotations of 90 and 45 degrees, clipping at the grid edge, components and unreachable shelves, entrance snapping, `accessAngle` sides, access tie-breaks, aisle detection with widths, an open area, and the layouts `default-layout.json`, `store-layout-current.json` and `spar-markt-layout.json`. `expected` SHALL contain only integers, strings, booleans and null. An implementation of the spatial model in any language SHALL pass every case of every file; a rule change SHALL change vectors and implementations together.
+The repository SHALL contain conformance vectors in `spatial/vectors/*.json` with the schema `indooro-spatial-vectors/1` (file fields `schema`, `description`, `params`, `cases`; case fields `id`, `description`, `provenance` (`hand-derived` or `reference-generated`), optional `source`, `layout`, `expected`), a JSON Schema `spatial/vectors/vectors.schema.json`, and at least 20 cases of which at least 15 are hand-derived, covering at least: every blocking type, unrotated fractional and thin elements, rotations of 90 and 45 degrees, a thin wall between cells, a diagonal obstacle, exact edge contact, outside-outline cells, partial plans and clipping at the grid edge, components and unreachable shelves, entrance snapping, `accessAngle` sides, access tie-breaks, aisle detection with widths, an open area, and the layouts `default-layout.json`, `store-layout-current.json` and `spar-markt-layout.json`. `expected` SHALL contain only integers, strings, booleans and null. An implementation of the spatial model in any language SHALL pass every case of every file; a rule change SHALL change vectors and implementations together.
 
 #### Scenario: Reference runs all vectors
 - **GIVEN** the repository at the merge commit
@@ -156,7 +181,7 @@ The repository SHALL contain conformance vectors in `spatial/vectors/*.json` wit
 - **THEN** at least one hand-derived case fails
 
 ### Requirement: Reference implementation and CI
-A reference implementation in Python using only the standard library SHALL live in `spatial/reference/spatial_model.py` and expose `derive(layout, params)` and `aisle_at(model, x, y)`. The workflow `.github/workflows/spatial-model.yaml` SHALL run the unit tests and the vector check on every pull request and push that touches `spatial/**`, on `ubuntu-latest` with Python 3.12, and SHALL fail when a vector case fails. Generated cases SHALL be regenerated only by `python3 -I spatial/reference/export_cases.py` and SHALL NOT be edited by hand.
+A reference implementation in Python using only the standard library SHALL live in `spatial/reference/spatial_model.py` and expose `derive(layout, params)` and `aisle_at(model, x, y)`. The workflow `.github/workflows/spatial-model.yaml` SHALL run the unit tests and the vector check on pull requests to `main` or `eng/integration` and pushes to `main` that touch `spatial/**`, on `ubuntu-latest` with Python 3.12, and SHALL fail when a vector case fails. Generated cases SHALL be regenerated only by `python3 -I spatial/reference/export_cases.py` and SHALL NOT be edited by hand.
 
 #### Scenario: Pull request touches a vector
 - **GIVEN** a pull request that edits `spatial/vectors/aisles.json`

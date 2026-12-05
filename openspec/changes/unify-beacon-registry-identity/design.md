@@ -4,7 +4,7 @@ Verified state:
 
 - `BeaconEntity` (table `beacons`, extends `AuditableEntity` with `id`, `createdAt`, `updatedAt` maintained by `@PrePersist`/`@PreUpdate`): `beaconCode`, `identityKey`, `uuid` (32 hex), `major`, `minor`, `notes`, `status`. `BeaconAssignmentEntity` links a beacon to a store; at most one active assignment per beacon (`uk_beacon_active_assignment`). `BeaconAdminService.updateBeacon` re-derives `identityKey` and does not look at layouts.
 - Migrations on `main`: `V1` to `V11`, `V15` to `V20` (`V12`..`V14` do not exist); `V20__store_released.sql` is the latest. `quarkus.flyway.migrate-at-start=true` in production, `false` in `%test`.
-- Layout beacon element keys read by the app (`Packages/IndooroKit/Sources/IndooroModels/LayoutData.swift` lines 47-50, 105-149): `beaconId` (alias `beaconCode`), `beaconUUID` (alias `uuid`, then `identityKey`), `beaconMajor` (alias `major`), `beaconMinor` (alias `minor`). Unknown keys are ignored by decoding. `beaconDbId` is written by the editor (`LayoutEditor.tsx`) and read by no backend code (grep over `backend/indooro_server/src` finds only the full-run IT writing it).
+- Layout beacon element keys read by the app (`Packages/IndooroKit/Sources/IndooroModels/LayoutData.swift` lines 47-50, 105-149): `beaconId` (alias `beaconCode`), `beaconUUID` (alias `uuid`, then `identityKey`), `beaconMajor` (alias `major`), `beaconMinor` (alias `minor`). Unknown keys are ignored by decoding. `beaconDbId` is written by the editor (`LayoutEditor.tsx`) and read by no backend code (grep over `backend/indooro_server/src` finds only the full-run IT writing it). The new work makes the registry authoritative on the server for that existing editor reference.
 - Backend validation: `LayoutDocumentValidator.validateBeacon` checks uniqueness and consistency inside one document; `StoreLayoutAdminService.validateAssignedBeacons` (activation only) matches `beaconId`, `beaconCode` or `identityKey` against the store's active assignments; `normalizeLayout` only fills `shopName` and `exportDate`.
 - Mobile read path: `MobileStoreService.getCurrentLayoutWithEtag` returns the stored JSON; the ETag is `LayoutEtag.ofActiveLayout(layoutId, activatedAt)`, i.e. independent of the registry. Consumers: iOS, `scripts/field/fetch_layout.py`, customer web.
 - Readiness: `StoreReadinessEvaluator.parseElement` reads both spellings and `identityKey`; `AssignedBeacon(beaconId, beaconCode, identityKey, uuid, major, minor)`.
@@ -30,14 +30,14 @@ Migration (next free version at merge, expected `V21__beacon_radio_configuration
 
 | Column | Type | Check (provisional unless noted) | Layout key served to the app |
 |---|---|---|---|
-| `measured_power_dbm` | SMALLINT | -127..0 (signed byte of the iBeacon frame) | `measuredPower` |
+| `measured_power_dbm` | SMALLINT | -127..0 (signed byte of the iBeacon frame) | `measuredPowerDbm` |
 | `tx_power_dbm` | SMALLINT | -40..20 | `txPower` |
 | `adv_interval_ms` | INTEGER | 20..10240 (Bluetooth advertising interval range) | `intervalMs` |
 | `mount_height_m` | NUMERIC(4,2) | 0..10 | `mountHeightM` |
 | `battery_date` | DATE | not after current date + 1 day (API check, no DB check) | `batteryDate` |
 | `hardware_model` | VARCHAR(80) | no control characters (API check) | `hardwareModel` |
 
-`measuredPower` is the calibrated RSSI at 1 m advertised in the iBeacon frame; `txPower` is the radio output setting. They are different quantities and both are stored. JSON key names for `measuredPower`, `txPower`, `intervalMs` follow `extend-recording-format-provenance` (EP-03) `beacons[]`. The hardware model is unknown today (audit "Unverified assumptions"), so no list of allowed models exists; the field is free text.
+`measuredPowerDbm` is the calibrated RSSI at 1 m advertised in the iBeacon frame; `txPower` is the radio output setting. They are different quantities and both are stored. The mobile layout uses `measuredPowerDbm` as specified by `fix-positioning-pipeline-defects`. Recording metadata has its own schema. The hardware model is unknown today (audit "Unverified assumptions"), so no list of allowed models exists; the field is free text.
 
 ### 2. Registry API
 
@@ -57,7 +57,7 @@ Zero or several matches: unbound.
 
 ### 4. Read-time enrichment and ETag
 
-- `MobileStoreService`: load the store's active assignments (one indexed query, `listActiveByStoreId`), resolve every beacon element, and for bound elements set `beaconId`, `beaconUUID`/`uuid`, `beaconMajor`/`major`, `beaconMinor`/`minor`, `identityKey` from the registry (both spellings, so the app finds whichever it prefers), plus `measuredPower`, `txPower`, `intervalMs`, `mountHeightM`, `hardwareModel` when non-null. `batteryDate` is not served. Unbound elements are returned unchanged. The stored JSON is never mutated (deep copy, only when at least one element is bound; the copy is built only for a 200 response, not for 304).
+- `MobileStoreService`: load the store's active assignments (one indexed query, `listActiveByStoreId`), resolve every beacon element, and for bound elements set `beaconId`, `beaconUUID`/`uuid`, `beaconMajor`/`major`, `beaconMinor`/`minor`, `identityKey` from the registry (both spellings, so the app finds whichever it prefers), plus `measuredPowerDbm`, `txPower`, `intervalMs`, `mountHeightM`, `hardwareModel` when non-null. `batteryDate` is not served. Unbound elements are returned unchanged. The stored JSON is never mutated (deep copy, only when at least one element is bound; the copy is built only for a 200 response, not for 304).
 - ETag: with no bound element the value stays `LayoutEtag.ofActiveLayout(layoutId, activatedAt)` (clients are not forced to refetch). With bound elements: `sha256(layoutId + ":" + activatedAt + "|" + join(sorted by beacon id: beaconId + "@" + updatedAt))` over the beacons that were enriched. A registry edit, release or archive of a bound beacon therefore changes the ETag.
 - The default fallback layout path (`DEFAULT`) is unchanged.
 - Response shape stays `MobileLayoutResponse{storeId, layoutId, source, fallback, layout}`; `layout` is free JSON, new keys are additive and ignored by current decoders. `npm run test:swift-layout` and a Swift decode test with an enriched fixture guard this.

@@ -15,8 +15,8 @@ With the Swift core buildable on Linux (`port-navigation-core-to-linux`), strate
 - Versioned corpus manifest `tools/sim-lab/benchmark/corpus.json`: layouts, beacon plans, scenarios, world sets and seed lists for three suites (`smoke`, `tuning`, `scoring`); tuning and scoring suites are disjoint in layouts, seeds and swept world values (AD-6).
 - Layout generator for supermarket-like layouts (aisles 2 m, shelf blocks 3 to 5 m, AD-1) used for held-out scoring layouts.
 - Replay adapter that feeds each recording, with truth stripped, to `indooro-replay` for every strategy and parses the per-tick estimates.
-- Metric implementation of the AD-1 set: P50/P75/P90/P95, along/cross-aisle error, aisle-correct, wrong-aisle, jump rate, standing jitter, time to first fix, failure rate, recovery time after outage; one definition, tested with shared metric vectors.
-- Aggregation over seeds (mean, std, bootstrap 95 percent intervals, paired differences between strategies, `exploratory` flag for small n).
+- Metric implementation of the AD-1 set: P50/P75/P90/P95, along/cross-aisle error, the four-way aisle partition, confidence calibration, jump rate including outage recovery, standing jitter, time to first fix, failure rate, recovery time after outage; one definition, tested with shared metric vectors.
+- Pooled-epoch error percentiles and run-level bootstrap intervals with paired strategy differences and an `exploratory` flag for small n.
 - Result schema `indooro-benchmark-result/1` (JSON Schema, valid/invalid samples), baseline file `tools/sim-lab/benchmark/baseline.json`, regression rule file, generated Markdown report. Every artefact carries `origin` and a "SIMULATED" label.
 - Anti-circularity audit (AD-6) as executable checks written into every result (blind input, parameter mismatch margins, held-out disjointness, model families, external cross-check status, labels).
 - CI: workflow `.github/workflows/benchmark.yaml` (PR smoke gate against the baseline, nightly scoring run, baseline-revision check).

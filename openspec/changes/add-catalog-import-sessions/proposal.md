@@ -10,7 +10,7 @@ Importing and re-importing a store's catalogue is the second large manual and er
 
 ## What Changes
 
-- New import session API under `/api/stores/{storeId}/catalog/import-sessions`: create (validated rows from the admin UI, server re-validates everything and computes a diff against the store's current catalogue), paged row listing by action, apply (asynchronous, resumable), rollback to the pre-apply snapshot, discard, list. Sessions, rows and snapshots are stored in PostgreSQL (migration), so they survive restarts.
+- New import session API under `/api/stores/{storeId}/catalog/import-sessions`: create (validated rows from the admin UI, server re-validates everything and computes a diff against the store's current catalogue), paged row listing by action, apply (asynchronous, resumable), rollback of rows that still match their full post-apply state, with skipped rows reported, discard, list. Sessions, rows and snapshots are stored in PostgreSQL (migration), so they survive restarts.
 - Diff classes per row: NEW, CHANGED, UNCHANGED, MISSING (in the store but not in the file), REJECTED with a machine-readable reason code and a German text.
 - Identity rule per store: `id` (the retailer article number as an integer). Rows without `id` are matched by exact name plus layout code when exactly one product matches, so re-importing an id-less file does not duplicate; otherwise they are NEW with deterministically assigned ids. Rules and edge cases in `design.md`.
 - Idempotent create (`Idempotency-Key` or content hash while a session is open) and idempotent apply; stale detection when the catalogue or the active layout changed between preview and apply.
