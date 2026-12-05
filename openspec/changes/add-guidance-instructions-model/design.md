@@ -8,7 +8,7 @@ Verified against `eng/integration` (code paths relative to `swift/indooro-Einkae
 | Progress | same | `public private(set) var routeProgress: Float` (arc length in metres along `activeRoute`), `remainingRouteLength`, `activeStop: NavigationStop?` with `title`. |
 | Polyline shape | `IndoorGraph.swift` `buildRoute` | start point, edge polylines, end point. The first and last leg can be off-grid (start and end are arbitrary points); inner legs follow the grid graph and turn by multiples of 90 degrees, but edge polylines may contain further points. The algorithm must accept any polyline. |
 | Coordinates | `spatial/README.md`, AD-4 | 1 m grid, origin top left, y grows downwards. A walker moving to +x and then to +y turns right. |
-| Area words | `LayoutData.swift` `LayoutElement.label`, `type` | Demo layout: shelf labels are category names; 9 of 63 shelves carry the placeholder "Leer". Rotation is about the element centre (`RotatedRectGeometry.corners`). |
+| Area words | `LayoutData.swift` `LayoutElement.label`, `type` | Demo layout: shelf labels are category names; 9 of 48 shelves carry the placeholder "Leer". Rotation is about the element centre (`RotatedRectGeometry.corners`). |
 | Existing wording | `indooroApp/Utilities/AccessibilityText.swift` | Static texts; distance as "12 Meter entfernt", "1 Meter entfernt", "weniger als 1 Meter". UI copy elsewhere addresses the customer with "du" ("Du kannst ...", "deine Einkaufsliste"). |
 | Linux | `swift/indooro-EinkaeuferFinal/TESTING.md` section "Linux (portable core)" | `IndooroNavigation` and `IndooroNavigationTestKit` build and test on Linux (`cd Packages/IndooroKit && swift test`). Root-package files such as `AccessibilityText.swift` do not. |
 
