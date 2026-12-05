@@ -40,11 +40,11 @@
 - [ ] 5.1 Create `docs/privacy/DATA_INVENTORY.md` (German, table columns of `design.md` D7): one row per Flyway table (all tables of `V1` to `V20`: list them with `grep -il "create table" backend/indooro_server/src/main/resources/db/migration/*.sql` and read each file), the OpenSearch product index (`opensearch.index`), `error_logs`, device recordings, field recordings (`scripts/field/*`, `NavigationFixtures/recordings/`), lab browser storage, backups (`BACKUP_RESTORE.md`), application logs. Facts only, with file references; legal columns `TEAM-ENTSCHEIDUNG`; short intro stating that it is an engineering inventory and not legal advice; a section "Neuen Speicher eintragen" with the rule that a new table or registry step needs a row (the test enforces it).
 - [ ] 5.2 Add one link line to `docs/pilot-readiness/operations/README.md` pointing to the inventory and to `GET /api/admin/retention`.
 - [ ] 5.3 Make 1.8 green: `cd backend/indooro_server && ./mvnw -B test -Dtest=DataInventoryCoverageTest`.
-- [ ] 5.4 (Mensch: Team) Review the rows for device, field, lab and backup stores (not machine-checked) and fill the legal columns after TD-13.
+- [ ] 5.4 (Mensch: Team) Review the rows for device, field, lab and backup stores (not machine-checked) and fill the legal columns after TD-14.
 
 ## 6. Verification and hand-over
 
 - [ ] 6.1 Run `cd backend/indooro_server && ./mvnw -B verify` (Docker for dev services; integration test 1.6 needs it).
 - [ ] 6.2 Run at the repo root `npm run contract:check` and `npx -y @fission-ai/openspec@1.3.1 validate add-privacy-and-retention-controls --strict`.
 - [ ] 6.3 Check that no file outside the paths of the Impact section changed: `git diff --stat origin/eng/integration...HEAD`.
-- [ ] 6.4 (Mensch: Team) Decide TD-13 (legal wording, periods of the opt-in steps) before any opt-in step is enabled in a real environment; the code ships with both off.
+- [ ] 6.4 (Mensch: Team) Decide TD-14 (legal wording, periods of the opt-in steps) before any opt-in step is enabled in a real environment; the code ships with both off.

@@ -230,3 +230,30 @@ test("readiness page lists NO_STORE_PRODUCTS and NO_SHELVES as blocking for an e
   await expect(page.getByRole("heading", { name: "Warnungen (0)" })).toBeVisible();
   await expect(page.getByText("Keine Warnungen.")).toBeVisible();
 });
+
+test("readiness page groups reachability findings with coordinates and says so when not computed", async ({ page }) => {
+  const report = {
+    ...redReport, blockingCount: 3, warningCount: 1,
+    findings: [
+      ...redReport.findings,
+      { severity: "BLOCKING", code: "SHELF_UNREACHABLE", message: "Regal 520/1 ist vom Eingang nicht erreichbar.", elementId: "1770804649417", productId: null, layoutCode: "520/1", beaconCode: null,
+        location: { x: 12.5, y: 8.5, bounds: { minX: 10, minY: 8, maxX: 15, maxY: 9 }, elementIds: ["1770804649417"], componentId: null } }
+    ],
+    reachability: { computed: true, aisleWidthComputed: true, cellSizeMeters: 1, componentCount: 1, referenceComponentIds: ["C1"], isolatedRegions: [] }
+  };
+  await page.route("**/api/admin/me", (route) => route.fulfill({ json: adminUser }));
+  await page.route("**/api/stores/store-1", (route) => route.fulfill({ json: store }));
+  let current: unknown = report;
+  await page.route("**/api/stores/store-1/readiness*", (route) => route.fulfill({ json: current }));
+
+  await page.goto("/admin/next/stores/readiness/?storeId=store-1");
+  await expect(page.getByRole("heading", { name: "Erreichbarkeit (1)" })).toBeVisible();
+  const item = page.getByRole("listitem").filter({ hasText: "Regal 520/1 ist vom Eingang nicht erreichbar." });
+  await expect(item).toContainText("x ≈ 12,5 m, y ≈ 8,5 m");
+  await expect(item.getByRole("link", { name: "Im Editor öffnen" })).toHaveAttribute("href", "/admin/next/editor/?storeId=store-1&elementId=1770804649417");
+
+  current = { ...greenReport, findings: [], reachability: { computed: false, aisleWidthComputed: false, cellSizeMeters: 1, componentCount: 0, referenceComponentIds: [], isolatedRegions: [] } };
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Erreichbarkeit (0)" })).toBeVisible();
+  await expect(page.getByText("Erreichbarkeit nicht berechnet").first()).toBeVisible();
+});

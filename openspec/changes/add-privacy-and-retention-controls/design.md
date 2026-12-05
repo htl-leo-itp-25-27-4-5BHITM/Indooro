@@ -35,7 +35,7 @@ Non-goals: see proposal "NOT in this change". No runtime-editable periods, no ne
 **D4 Job wiring.** `DataRetentionJob.runStep(name, step)` becomes `runStep(id, step)` and writes into the run log in both success and failure. `ErrorLogRetentionJob.purge` records `error-logs` with `RetentionResult` (expired + overflow). `ErrorLogService.RetentionResult(expiredDeleted, overflowDeleted)` gives the count. The cron times do not change. New steps are appended to `DataRetentionJob.purge` after the four existing ones, each isolated.
 
 **D5 Anonymisation steps as HQL bulk updates in `DataRetentionService`.** Same pattern as the deletes (cutoff parameter, returns row count). Audit actors:
-`update AuditLogEntity a set a.actorLabel = :marker, a.actorSubject = null where a.createdAt < :cutoff and (a.actorRole is null or a.actorRole <> 'SYSTEM') and (a.actorSubject is not null or a.actorLabel is null or a.actorLabel <> :marker)`; then a second statement for `entityType = 'USER_ACCESS'` that nulls `beforeJson`, `afterJson` and sets `summary = action` where `(a.beforeJson is not null or a.afterJson is not null or a.summary <> a.action)`. The step reports the sum of both statement counts (documented as "changed rows, summed over statements"). Alternative: delete old audit rows: rejected, EP-48 makes the log append-only and the team has not decided (TD-13). Alternative: hash the label: rejected, a hash of a user name is reversible by guessing and keeps linkability.
+`update AuditLogEntity a set a.actorLabel = :marker, a.actorSubject = null where a.createdAt < :cutoff and (a.actorRole is null or a.actorRole <> 'SYSTEM') and (a.actorSubject is not null or a.actorLabel is null or a.actorLabel <> :marker)`; then a second statement for `entityType = 'USER_ACCESS'` that nulls `beforeJson`, `afterJson` and sets `summary = action` where `(a.beforeJson is not null or a.afterJson is not null or a.summary <> a.action)`. The step reports the sum of both statement counts (documented as "changed rows, summed over statements"). Alternative: delete old audit rows: rejected, EP-48 makes the log append-only and the team has not decided (TD-14). Alternative: hash the label: rejected, a hash of a user name is reversible by guessing and keeps linkability.
 Disabled access: `update UserAccessAssignmentEntity u set u.username = :marker, u.email = null, u.keycloakSubject = concat('anon-', cast(u.id as string)) where u.status = 'DISABLED' and u.updatedAt < :cutoff and u.keycloakSubject not like 'anon-%'` (verify HQL enum comparison and `cast` of UUID in task 2.2; if Hibernate 6 rejects the form, use a native query with `'anon-' || id::text`, tagged as PostgreSQL-only and covered by a PostgreSQL test like `UnderlayPostgresIT`). `updated_at` is not bumped by HQL bulk update, so the cutoff is not reset.
 The audit rows of an anonymised assignment are handled by the audit step, using its own period. Both periods are independent on purpose; the inventory states the order the team should choose (audit period >= access period would leave audit rows naming a subject that no longer exists in the table, which is harmless).
 
@@ -61,7 +61,7 @@ Response example:
 
 ## Risks
 
-- Anonymising `USER_ACCESS` audit JSON removes the before/after state needed to understand an old permission change. Mitigation: off by default; the team chooses the period (TD-13).
+- Anonymising `USER_ACCESS` audit JSON removes the before/after state needed to understand an old permission change. Mitigation: off by default; the team chooses the period (TD-14).
 - EP-48 may make `audit_logs` append-only (trigger or revoked UPDATE). Then the audit step must move to a purge path agreed there. The step is isolated behind one service method so it can be removed or replaced.
 - In-memory run log is empty after restart; an admin may read "never ran". The response labels this.
 - The inventory can drift for non-table stores (device files, lab). Only tables and registry steps are machine-checked; other rows are reviewed by humans (task 5.4, `(Mensch: Team)`).
@@ -69,11 +69,11 @@ Response example:
 
 ## Migration
 
-No schema change. New properties default to off. Rollout: deploy, admin opens `GET /api/admin/retention`, checks the seven steps. Before deploying, verify that no environment sets a retention property to a value below 1 (`grep -rn "indooro.retention\|indooro.error-logs" docs/pilot-readiness deploy* k8s* 2>/dev/null` and the environment configuration, `(Mensch: Team)`). Enabling the opt-in steps is a later configuration change after TD-13.
+No schema change. New properties default to off. Rollout: deploy, admin opens `GET /api/admin/retention`, checks the seven steps. Before deploying, verify that no environment sets a retention property to a value below 1 (`grep -rn "indooro.retention\|indooro.error-logs" docs/pilot-readiness deploy* k8s* 2>/dev/null` and the environment configuration, `(Mensch: Team)`). Enabling the opt-in steps is a later configuration change after TD-14.
 
 ## Open questions for the team (named, not decided)
 
-1. TD-13 Legal: legal basis, privacy notice text, retention justification per store, data-subject procedure (access, erasure), controller and contact. Fills the two `TEAM-ENTSCHEIDUNG` columns. Counsel, not engineering.
+1. TD-14 Legal: legal basis, privacy notice text, retention justification per store, data-subject procedure (access, erasure), controller and contact. Fills the two `TEAM-ENTSCHEIDUNG` columns. Counsel, not engineering.
 2. Retention period for `audit_logs` actors and for disabled access assignments (values for the two opt-in steps), and whether audit rows may be anonymised at all given EP-48's append-only goal.
 3. Should `session_hash` be salted or dropped (changes dismissal lookup)?
 4. Is a retention period for device recordings (iOS `documentDirectory`) and for shared field recordings wanted, and who deletes them? An app change would be `(Lokal: macOS/Xcode)`.
