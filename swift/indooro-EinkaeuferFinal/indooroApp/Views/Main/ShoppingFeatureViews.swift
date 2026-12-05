@@ -565,6 +565,7 @@ struct ProductsPage: View {
                 .scrollContentBackground(.hidden)
                 .background(pageBackground.ignoresSafeArea())
                 .listStyle(.insetGrouped)
+                .background(PlanningTabBarContrastScope())
                 // Keep discovery rows inside the viewport instead of beneath floating chrome.
                 .clipped()
                 .onChange(of: resultsScrollRequest, initial: false) { _, _ in
@@ -1995,5 +1996,27 @@ private struct ShoppingChecklistRow: View {
         .accessibilityValue(AccessibilityText.shoppingItemValue(isChecked: isCompleted))
         .accessibilityHint(isCompleted ? "Markiert den Artikel als offen" : "Markiert den Artikel als erledigt")
         .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// Keep list text behind the tab bar from blending through its scroll-edge material.
+private struct PlanningTabBarContrastScope: UIViewRepresentable {
+    func makeUIView(context: Context) -> UIView { UIView(frame: .zero) }
+
+    func updateUIView(_ view: UIView, context: Context) {
+        DispatchQueue.main.async { [weak view] in
+            var responder: UIResponder? = view
+            while let current = responder {
+                if let controller = current as? UIViewController,
+                   let tabBar = controller.tabBarController?.tabBar {
+                    let appearance = UITabBarAppearance()
+                    appearance.configureWithOpaqueBackground()
+                    appearance.backgroundColor = .systemBackground
+                    tabBar.scrollEdgeAppearance = appearance
+                    return
+                }
+                responder = current.next
+            }
+        }
     }
 }
