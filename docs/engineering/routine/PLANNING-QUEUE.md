@@ -77,8 +77,8 @@ planners work in parallel on different rows. Dependencies are a first guess; the
 | EP-33 | add-pdr-fusion-strategy | swift | EP-05, soft EP-27 | Fuse step and heading (pure Swift core, sensor input as protocol) with BLE estimates. Device tasks tagged. | specified |
 | EP-34 | add-positioning-quality-indicator | swift | EP-05 | Quality value per estimate (number of beacons, residual, age) in the core API; UI part tagged local. | specified |
 | EP-35 | add-device-rssi-offset-calibration | swift | EP-03, EP-05, soft EP-09 | Per-device-model RSSI offset: data format, estimator from recordings, use in the pipeline. Only `simulated` and `external` data until the team measures. | specified |
-| EP-36 | add-fingerprint-radio-map-estimator | swift | EP-05, EP-10 | Fingerprint strategy (weighted k-NN on a radio map); radio map built from simulator or commissioning walk. | planning plan-s2257 |
-| EP-37 | add-positioning-outlier-and-stale-beacon-handling | swift | EP-04 | Robust handling of stale readings, single-beacon spikes and missing beacons; property tests. Check against EP-04 first. | planning plan-s2257 |
+| EP-36 | add-fingerprint-radio-map-estimator | swift | EP-05, EP-10 | Fingerprint strategy (weighted k-NN on a radio map); radio map built from simulator or commissioning walk. | specified |
+| EP-37 | add-positioning-outlier-and-stale-beacon-handling | swift | EP-04 | Robust handling of stale readings, single-beacon spikes and missing beacons; property tests. Check against EP-04 first. | specified |
 | EP-38 | optimize-shopping-route-order | backend-shopper | EP-02, EP-12 | Order of the shopping list as a tour (entrance → products → checkout) on the walkable graph: heuristic plus 2-opt, deterministic, time limit. | specified |
 | EP-39 | add-reroute-on-deviation | swift | EP-07 | Recalculate the route when the shopper leaves it or an aisle is marked blocked; hysteresis against flapping. | specified |
 | EP-40 | add-guidance-instructions-model | swift | EP-07 | Turn instructions as a pure model (German strings, distance, aisle name) for display and VoiceOver; UI part tagged local. | planning plan-s2257 |
