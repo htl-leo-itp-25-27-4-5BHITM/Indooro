@@ -1,6 +1,7 @@
 name: Docs check
 
 # Living documents may name only repository paths that exist (checker configuration: scripts/docs/doc-reference-check.json).
+# Code paths that documents name are in the filter, so moving or deleting a referenced file fails the check.
 # Workflows run for pull requests against main; eng/integration is included so that program branches are checked too.
 on:
   pull_request:
@@ -11,6 +12,13 @@ on:
       - 'scripts/docs/**'
       - 'scripts/**/README.md'
       - 'spatial/README.md'
+      - 'admin-ui/src/**'
+      - 'backend/**/src/main/**'
+      - 'swift/**/*.swift'
+      - 'tools/**'
+      - 'scripts/**'
+      - 'spatial/**'
+      - 'recording/**'
       - '.github/workflows/docs-check.yaml'
   push:
     branches: [ "main" ]
@@ -20,6 +28,13 @@ on:
       - 'scripts/docs/**'
       - 'scripts/**/README.md'
       - 'spatial/README.md'
+      - 'admin-ui/src/**'
+      - 'backend/**/src/main/**'
+      - 'swift/**/*.swift'
+      - 'tools/**'
+      - 'scripts/**'
+      - 'spatial/**'
+      - 'recording/**'
       - '.github/workflows/docs-check.yaml'
 
 concurrency:
