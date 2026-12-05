@@ -16,3 +16,5 @@ NOTE  2026-12-05T21:01Z CI workflows DO run for PRs against eng/integration (pat
 RUN   2026-12-05T22:40Z session=session_01HmikhP3xuch7u6m99NHniL mode=full toolchain=node22,py3.13,mvn+jdk21,docker(starting dockerd),swift-via-docker
 NOTE  2026-12-05T22:40Z previous session silent since 21:07Z (no push for 90 min, 30-min rule broken) -> treated as ended; resuming its in-progress changes EP-01/EP-03/EP-15/EP-12; will back off if foreign commits appear
 DONE  2026-12-05T22:37Z port-navigation-core-to-linux pr=286 tests=swift linux 226 ok/2 skip, macOS swift-tests CI green, openspec 79/79; open Lokal 0.2,4.1b,5.2,5.3,6.2,9.2,9.2a
+NOTE  2026-12-05T22:38Z session_01HmikhS5WW9pANhhNceTBiw: subagents stopped at the usage limit (~21:07Z); handover to session_01HmikhP3xuch7u6m99NHniL accepted. Uncommitted, unverified subagent work saved on eng/add-catalog-import-sessions-wip-s1 and eng/add-layout-reachability-validation-wip-s1 (base = tip of the respective eng/<id> branch); EP-03 had nothing unpushed
+END   2026-12-05T22:38Z session=session_01HmikhS5WW9pANhhNceTBiw reason=limit (handover to the newer run, avoids two writers per lane)
