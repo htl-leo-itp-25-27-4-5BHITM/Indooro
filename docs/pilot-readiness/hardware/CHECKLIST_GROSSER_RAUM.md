@@ -15,7 +15,7 @@ Standortnummer: **Major 2** (`BEACON_STANDARD.md`, Abschnitt 2). Kennung: `gross
 ## 2. Beacon-Plan
 
 - [ ] Grundriss als Layout-JSON anlegen (1 Zelle = 1 m, ein Eingang). Datei: `sites/layout-grossraum.json`.
-- [ ] Planer ausführen: `scripts/beacon-planner/` (geplant, `openspec/changes/add-beacon-placement-planner/`). Ausgabe `beacons-plan.csv`.
+- [ ] Planer ausführen: `scripts/beacon-planner/` (Anleitung: `PLANNER.md`). Ausgabe `beacons-plan.csv`.
 - [ ] Plan prüfen: 8 Beacons, Abstand 6 bis 8 m, an jeder begehbaren Position mindestens 3 Beacons in Reichweite (`BEACON_STANDARD.md`, Abschnitt 5).
 - [ ] Minor-Nummern vergeben (global eindeutig, nächste freie Nummer aus `beacons.csv`). Etiketten `IND-2-<minor>` vorbereiten.
 - [ ] (Mensch: Beacons nach Freigabe bestellen, Bestellung in `team/STATUS.md` eintragen, Auswahl siehe `HARDWARE_SELECTION.md`.)
