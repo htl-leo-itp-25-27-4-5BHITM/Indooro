@@ -1,12 +1,12 @@
 ## ADDED Requirements
 
 ### Requirement: PDR fusion is a selectable strategy and not the default
-The module `IndooroNavigation` SHALL provide a position estimation strategy with id `pdrFusion` (class `PDRFusionStrategy`) behind the `PositionEstimating` interface, registered in the strategy registry under the configuration value `positioningStrategy = pdrFusion`. The default value of `positioningStrategy` SHALL remain `trilateration`. Selection SHALL be possible in DEBUG builds and by `indooro-replay --strategy pdrFusion`; no Release default SHALL change. The strategy SHALL wrap one inner strategy chosen by `PDRFusionConfig.innerStrategy` (default `trilateration`) and SHALL be constructible only when the inner id is registered. The source files of the strategy SHALL import no Apple-only framework (`simd` only under `#if canImport(simd)`).
+The module `IndooroNavigation` SHALL provide a position estimation strategy with id `pdrFusion` (class `PDRFusionStrategy`) behind the `PositionEstimating` interface, registered in `PositioningStrategyRegistry` of `add-positioning-strategy-interface` under the id `pdrFusion`. The id resolved when no option, environment variable or Info.plist value is set SHALL remain `trilateration`. Selection SHALL be possible in DEBUG builds (environment variable `INDOORO_POSITIONING_STRATEGY`) and by the replay command line option `--strategy pdrFusion`; no Release default SHALL change. The strategy SHALL wrap one inner strategy chosen by `PDRFusionConfig.innerStrategy` (default `trilateration`) and SHALL be constructible only when the inner id is registered. The source files of the strategy SHALL import no Apple-only framework (`simd` only under `#if canImport(simd)`).
 
 #### Scenario: Default is unchanged
-- **GIVEN** a freshly constructed `StabilizedNavigationConfig`
-- **WHEN** `positioningStrategy` is read
-- **THEN** it equals `trilateration`
+- **GIVEN** no command line option, no environment variable and no Info.plist value
+- **WHEN** `PositioningStrategyID.resolve(option:environment:infoValue:)` runs
+- **THEN** the result equals `trilateration`
 
 #### Scenario: Unknown inner strategy is rejected
 - **GIVEN** `PDRFusionConfig.innerStrategy` names an id that is not registered
@@ -120,7 +120,7 @@ The strategy SHALL use the inner `PositionEstimate` as a measurement `z` only wh
 While the shopper stands (no step for `standingAfterSeconds`) and the BLE estimate scatters, the fused `point` SHALL scatter less than the inner `point`. During a walk with steps and valid heading, the fused point SHALL advance between BLE updates by the step distance.
 
 #### Scenario: Standing jitter is lower than the inner jitter
-- **GIVEN** a scripted inner strategy that returns a point scattered with a fixed pseudo-random sequence (sigma 1.5 m) around (8.5, 4.5) for 60 s while the step counter stays constant
+- **GIVEN** a scripted inner strategy that returns a point scattered with a fixed pseudo-random sequence (sigma 1.5 m) around (8.5, 4.5) for 60 s while the step counter stays constant after one initial step observation (so that step data exists and standing is detected)
 - **WHEN** the fusion runs
 - **THEN** the standard deviation of the fused `point` over the last 30 s is below half of the standard deviation of the inner raw points
 
