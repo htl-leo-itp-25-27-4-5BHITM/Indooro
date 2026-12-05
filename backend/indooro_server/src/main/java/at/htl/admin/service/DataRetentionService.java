@@ -36,6 +36,21 @@ public class DataRetentionService {
         return executeDelete("delete from UpsellDismissalEntity d where d.suppressedUntil < :cutoff", now, days);
     }
 
+    /**
+     * Purges catalogue import sessions (rows and snapshot cascade in the database). Removed: terminal sessions and
+     * expired OPEN sessions not touched for {@code days} days; an applied session only once a newer one was applied in
+     * the same store, so the newest applied session (the one that can be rolled back) always survives.
+     */
+    @Transactional
+    public long purgeCatalogImports(Instant now, int days) {
+        return executeDelete("""
+                delete from ImportSessionEntity s where s.updatedAt < :cutoff and (
+                    s.status in ('STALE', 'ROLLED_BACK', 'DISCARDED', 'EXPIRED', 'OPEN')
+                    or (s.status in ('APPLIED', 'APPLY_PARTIAL') and exists (
+                        select 1 from ImportSessionEntity n where n.storeId = s.storeId and n.appliedAt > s.appliedAt)))
+                """, now, days);
+    }
+
     private long executeDelete(String hql, Instant now, int days) {
         Instant cutoff = now.minus(Duration.ofDays(days));
         return entityManager.createQuery(hql)

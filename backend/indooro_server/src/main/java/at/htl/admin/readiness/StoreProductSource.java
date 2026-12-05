@@ -43,6 +43,50 @@ public class StoreProductSource {
     @ConfigProperty(name = "opensearch.index")
     String indexName;
 
+    /** Own documents of one store (storeId or storeCode matches), full documents; more than {@code max} sets truncated. */
+    public record OwnProducts(List<Product> products, boolean truncated) {
+    }
+
+    /**
+     * Loads the own documents of the store (no global catalogue) for catalogue import sessions. Reads up to
+     * {@code max + 1} documents; when the store has more than {@code max}, {@code truncated} is true.
+     */
+    public OwnProducts loadOwnProducts(UUID storeId, String storeCode, int max) throws IOException {
+        String storeIdText = storeId.toString();
+        String normalizedCode = normalizeCode(storeCode);
+        Query query = Query.of(q -> q.bool(bool -> {
+            bool.should(should -> should.term(term -> term.field("storeId").value(value -> value.stringValue(storeIdText))));
+            if (normalizedCode != null) {
+                bool.should(should -> should.term(term -> term.field("storeCode").value(value -> value.stringValue(normalizedCode))));
+            }
+            return bool.minimumShouldMatch("1");
+        }));
+        List<Product> loaded = new ArrayList<>();
+        List<String> searchAfter = null;
+        while (loaded.size() <= max) {
+            SearchRequest.Builder request = new SearchRequest.Builder()
+                    .index(indexName)
+                    .size(PAGE_SIZE)
+                    .sort(sortSpec -> sortSpec.field(field -> field.field("id").order(SortOrder.Asc)))
+                    .query(query);
+            if (searchAfter != null) {
+                request.searchAfter(searchAfter);
+            }
+            SearchResponse<Product> response = client.search(request.build(), Product.class);
+            List<Hit<Product>> hits = response.hits().hits();
+            hits.stream().map(Hit::source).filter(Objects::nonNull).forEach(loaded::add);
+            if (hits.size() < PAGE_SIZE) {
+                break;
+            }
+            searchAfter = hits.get(hits.size() - 1).sort();
+            if (searchAfter == null || searchAfter.isEmpty()) {
+                break;
+            }
+        }
+        List<Product> own = loaded.stream().filter(product -> isOwn(product, storeIdText, normalizedCode)).toList();
+        return own.size() > max ? new OwnProducts(own.subList(0, max), true) : new OwnProducts(own, false);
+    }
+
     public ProductPage loadStoreProducts(UUID storeId, String storeCode) throws IOException {
         Query query = storeQuery(storeId, storeCode);
         List<Product> loaded = new ArrayList<>();
