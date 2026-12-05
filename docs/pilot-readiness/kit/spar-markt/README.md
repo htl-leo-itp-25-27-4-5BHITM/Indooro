@@ -12,7 +12,7 @@ Ja, mit dem Stand, der seit 2026-11-04 live ist (Image `4cb1e03`). Geprüft wurd
 |---|---|---|
 | Markt anlegen | ja | Stores → Neuer Store. Ein neuer Markt ist erst nach „Für Kunden freigeben“ in der Kunden-Marktliste (T13). |
 | 25 Beacons anlegen | ja | Beacons → „Bulk anlegen“: gemeinsame UUID und Major, je Zeile `Code,Minor` |
-| Beacons dem Markt zuweisen | ja, aber einzeln | 25 × „Zuweisen“ mit Bestätigung, etwa 3 Minuten. Deshalb vor dem Review erledigen. |
+| Beacons dem Markt zuweisen | ja | Beacons → Zeilen auswählen → „Auswahl zuweisen an“ → Markt wählen, eine Bestätigung. Die Oberfläche ruft die Zuweisung je Beacon einzeln auf; schlägt ein Beacon fehl, steht das separat in der Meldung. Vorher erledigen, nicht erst im Review. |
 | Layout importieren und aktivieren | ja | Editor → „JSON importieren“. Die Beacon-Identität steht schon in der Datei. Aktivieren geht nur, wenn alle 25 Beacons dem Markt zugewiesen sind. |
 | CSV mit Fehlern | ja | Die Prüfung läuft im Browser. Genau 2 Fehler, der Commit bleibt gesperrt. |
 | CSV mit 205 Produkten | ja | Der Bulk-Import (`/api/admin/products/bulk`) ist nicht durch die Altbestand-Sperre (409) blockiert. Die sperrt nur Einzelspeichern und -löschen, bis T5 erledigt ist. |

@@ -45,7 +45,7 @@ Phase 2 verlangt für Positionsfehler und Gang-Erkennung nur Entscheidungsgröß
 
 ## 5. Eingabeformate
 
-**Studien-Export** (Studienmodus der App, `add-pilot-study-mode`): je Sitzung `study-<testId>-<yyyyMMdd-HHmmss>.csv` (16 Spalten, Format siehe `openspec/changes/add-pilot-study-mode/design.md` Decision 4) und `.jsonl` (ein Ereignis pro Zeile, Typen `taskStart`, `taskEnd`, `manualPosition`, `reroute`, `stopChange`, `error`, `note`). Die CSV liefert die Zahlen, die JSONL wird geprüft (gültiges JSON, bekannter Typ, Test-ID).
+**Studien-Export** (Studienmodus der App, `add-pilot-study-mode`): je Sitzung `study-<testId>-<yyyyMMdd-HHmmss>.csv` (16 Spalten, Format siehe `openspec/changes/archive/2026-10-18-add-pilot-study-mode/design.md` Decision 4) und `.jsonl` (ein Ereignis pro Zeile, Typen `taskStart`, `taskEnd`, `manualPosition`, `reroute`, `stopChange`, `error`, `note`). Die CSV liefert die Zahlen, die JSONL wird geprüft (gültiges JSON, bekannter Typ, Test-ID).
 
 **Fragebogen** (`survey.csv`, Papierbogen abgetippt, Spalten gemeinsam mit `kit/fragebogen.md` von Person C): `test_id,q1,q2,q3,q4,q5,freitext`, Werte 1–5, Freitext ohne Personenbezug.
 

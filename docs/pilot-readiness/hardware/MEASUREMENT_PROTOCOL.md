@@ -150,7 +150,7 @@ Prüfpunkte:
 
 - [ ] Alle vier Bestandsbeacons erscheinen im Log (`ibeacon-…` oder `ranged-ibeacon-…`, siehe `CONFIGURE_BEACON.md`).
 - [ ] Keine Meldung „passt zu keinem Beacon im aktiven Layout“ für die vier Beacons.
-- [ ] An jedem Marker sind mindestens 3 Beacons hörbar (`StabilizedNavigationConfig.swift:17`).
+- [ ] An jedem Marker sind mindestens 3 Beacons hörbar (`StabilizedNavigationConfig.swift`, `minBeaconCountForSolution`).
 - [ ] Beacon-Koordinaten stimmen mit dem Maßband auf 0,5 m (Layout und `beacons.csv`).
 - [ ] Recorder schreibt die Datei. Jeder Long Press erzeugt eine `truth`-Zeile.
 - [ ] Die angezeigte Datei lässt sich teilen. Der Inhalt enthält keine Gerätekennung.
