@@ -19,9 +19,9 @@
 - [x] 2.1 Add `admin/readiness/LayoutReachabilityAnalyzer.java` (pure): component labelling by BFS (decision 2), reference set, limits, `REACHABILITY_NOT_COMPUTED`. Unit tests with the vector cases that do not need the aisle pass.
 - [x] 2.2 Implement `SHELF_UNREACHABLE`, `SHELF_ACCESS_BLOCKED`, `ENTRANCE_NOT_CONNECTED`, `CHECKOUT_NOT_CONNECTED`, `WALKABLE_DISCONNECTED` exactly per design decision 3 including target-shelf severity and ordering.
 - [x] 2.3 Implement the aisle-width pass (decision 4) with run-length arrays (two linear sweeps per axis, no per-cell scans) and group labelling; test the 0.6 m gap, the 2 m aisle and the rotated-polygon case.
-- [ ] 2.4 Property test `LayoutReachabilityPropertyTest`: 200 seeded random layouts (grid 10..60 m, 5..120 elements) compare analyzer components with a naive recursive-free flood fill written in the test; assert order independence by shuffling `elements`.
-- [ ] 2.5 Performance test: generated 1000 × 1000 layout with 5000 elements finishes within the recorded budget; the 1001 × 1000 case returns `computed=false` immediately.
-- [ ] 2.6 Extend `ReadinessDtos`: `ReadinessFinding.location` (nullable record `FindingLocation(Double x, Double y, Bounds bounds, List<String> elementIds, String componentId)`), keep the 7-argument constructor; `ReadinessReport.reachability` (new record) with a constructor overload that keeps existing call sites compiling. Update `StoreReadinessEvaluator.evaluate` to call the analyzer, passing `targetShelfIds` from `hit[]`.
+- [x] 2.4 Property test `LayoutReachabilityPropertyTest`: 200 seeded random layouts (grid 10..60 m, 5..120 elements) compare analyzer components with a naive recursive-free flood fill written in the test; assert order independence by shuffling `elements`.
+- [x] 2.5 Performance test: generated 1000 × 1000 layout with 5000 elements finishes within the recorded budget; the 1001 × 1000 case returns `computed=false` immediately.
+- [x] 2.6 Extend `ReadinessDtos`: `ReadinessFinding.location` (nullable record `FindingLocation(Double x, Double y, Bounds bounds, List<String> elementIds, String componentId)`), keep the 7-argument constructor; `ReadinessReport.reachability` (new record) with a constructor overload that keeps existing call sites compiling. Update `StoreReadinessEvaluator.evaluate` to call the analyzer, passing `targetShelfIds` from `hit[]`.
 - [ ] 2.7 Run `LayoutReachabilityVectorTest` until green; run the whole `mvn -B test`.
 
 ## 3. Save and activation responses
