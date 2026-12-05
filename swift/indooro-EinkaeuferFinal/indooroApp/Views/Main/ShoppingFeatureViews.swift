@@ -565,7 +565,6 @@ struct ProductsPage: View {
                 .scrollContentBackground(.hidden)
                 .background(pageBackground.ignoresSafeArea())
                 .listStyle(.insetGrouped)
-                .modifier(PlanningScrollEdgeContrast())
                 // Keep discovery rows inside the viewport instead of beneath floating chrome.
                 .clipped()
                 .onChange(of: resultsScrollRequest, initial: false) { _, _ in
@@ -1996,18 +1995,5 @@ private struct ShoppingChecklistRow: View {
         .accessibilityValue(AccessibilityText.shoppingItemValue(isChecked: isCompleted))
         .accessibilityHint(isCompleted ? "Markiert den Artikel als offen" : "Markiert den Artikel als erledigt")
         .accessibilityAddTraits(.isButton)
-    }
-}
-
-/// Keep list text legible as it passes behind iOS 26's floating navigation chrome.
-/// This changes only the edge fade, without changing list insets or scroll targets.
-private struct PlanningScrollEdgeContrast: ViewModifier {
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.scrollEdgeEffectHidden()
-        } else {
-            content
-        }
     }
 }
