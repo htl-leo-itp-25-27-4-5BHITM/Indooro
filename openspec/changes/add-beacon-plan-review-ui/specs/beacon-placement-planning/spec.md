@@ -73,12 +73,17 @@ The panel SHALL compare the beacon positions of the selected plan with the beaco
 - **THEN** the panel says "weicht ab" and names both grid sizes
 
 ### Requirement: Weak zones and critical beacons are shown as a view-only layer with a text equivalent
-When the operator switches on "Schwache Zonen im Plan zeigen", the editor SHALL draw, inside the canvas transform and without pointer handling, one 1 m cell for each hot cell of the selected plan and strategy that lies inside the draft grid, shaded in three steps by wrong-aisle share (0.25 to below 0.5, 0.5 to below 0.75, 0.75 and above) with an additional hatch on the highest step, and a ring around each draft beacon whose minor is a critical beacon of the selection. The same cells, segments and beacons SHALL be listed as text in the panel, a list entry SHALL highlight its cell or select its beacon in the editor, and the legend SHALL contain the word "simuliert". The layer SHALL NOT change the layout document, SHALL NOT be written to storage and SHALL NOT be shown in legacy (global) mode.
+When the operator switches on "Schwache Zonen im Plan zeigen", the editor SHALL draw, inside the canvas transform and without pointer handling, one 1 m cell for each hot cell of the selected plan and strategy that lies inside the draft grid, shaded in three steps by wrong-aisle share (above 0.25 to below 0.5, 0.5 to below 0.75, 0.75 and above; cells at or below 0.25 are listed but not drawn) with an additional hatch on the highest step, and a ring around each draft beacon whose minor is a critical beacon of the selection. The same cells, segments and beacons SHALL be listed as text in the panel, a list entry SHALL highlight its cell or select its beacon in the editor, and the legend SHALL contain the word "simuliert". The layer SHALL NOT change the layout document, SHALL NOT be written to storage and SHALL NOT be shown in legacy (global) mode.
 
 #### Scenario: Three steps
 - **GIVEN** hot cells with wrong-aisle share 0.30, 0.60 and 0.90
 - **WHEN** the layer is on
 - **THEN** three cells are drawn with three different steps and only the 0.90 cell carries the hatch
+
+#### Scenario: Cell at or below the hot-spot share
+- **GIVEN** a top-ten cell with wrong-aisle share 0.20
+- **WHEN** the layer is on
+- **THEN** the cell appears in the text list and is not drawn
 
 #### Scenario: Critical beacon
 - **GIVEN** `criticalBeacons` containing minor 7 and a draft beacon with minor 7
