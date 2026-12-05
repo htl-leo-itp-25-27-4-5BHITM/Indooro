@@ -32,3 +32,4 @@ CLAIM 2026-12-05T23:20Z add-floorplan-vector-import session_01HmikhP3xuch7u6m99N
 DONE  2026-12-05T23:32Z add-catalog-import-sessions pr=288 tests=mvn verify 912/0 (OpenSearch+Postgres), admin-ui 281 + catalog/a11y browser 118, contract ok, openspec ok; Flyway V21; open Mensch 0.4,7.3,8.4 Lokal 6.4
 CLAIM 2026-12-05T23:32Z add-catalog-stable-product-key session_01HmikhP3xuch7u6m99NHniL
 CLAIM 2026-12-05T23:32Z fix-engineering-doc-drift session_01HmikhP3xuch7u6m99NHniL
+NOTE  2026-12-05T23:35Z EP-03 #285: macOS swift tests green (IndooroKit 246, root incl. Compare); one app UI test failed (AnchorScanUITests mock store card not shown, unrelated to diff) -> one rerun requested. Writers now: EP-13, EP-21, EP-30; EP-05/EP-08 wait for EP-03
