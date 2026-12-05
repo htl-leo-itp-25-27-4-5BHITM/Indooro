@@ -1,7 +1,8 @@
 import IndooroModels
 import Foundation
-import CoreGraphics
+#if canImport(simd)
 import simd
+#endif
 
 enum IndoorEdgeType: String, Codable {
     case corridor
@@ -114,7 +115,17 @@ public final class IndoorGraph: Sendable {
             if let maxDistanceSq, distanceSq > maxDistanceSq {
                 continue
             }
-            if distanceSq < bestDistanceSq {
+            // Deterministisch unabhaengig von der Dictionary-Reihenfolge: Knoten innerhalb von 1e-6
+            // (quadrierte Distanz) des Minimums gelten als gleich weit, die kleinere Knoten-ID gewinnt.
+            if let current = best {
+                if distanceSq < bestDistanceSq - Self.nearestNodeTieTolerance {
+                    bestDistanceSq = distanceSq
+                    best = node
+                } else if abs(distanceSq - bestDistanceSq) <= Self.nearestNodeTieTolerance, node.id < current.id {
+                    bestDistanceSq = min(bestDistanceSq, distanceSq)
+                    best = node
+                }
+            } else {
                 bestDistanceSq = distanceSq
                 best = node
             }
@@ -122,6 +133,9 @@ public final class IndoorGraph: Sendable {
 
         return best
     }
+
+    /// Toleranz auf der quadrierten Distanz, innerhalb derer zwei Knoten als gleich weit gelten.
+    private static let nearestNodeTieTolerance: Float = 1e-6
 
     func candidateEdges(
         near mapPoint: SIMD2<Float>,

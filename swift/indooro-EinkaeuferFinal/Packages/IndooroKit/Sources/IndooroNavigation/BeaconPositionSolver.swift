@@ -1,6 +1,8 @@
 import Foundation
-import CoreGraphics
+import IndooroModels
+#if canImport(simd)
 import simd
+#endif
 
 public struct BeaconAnchorMeasurement {
     public let beaconName: String

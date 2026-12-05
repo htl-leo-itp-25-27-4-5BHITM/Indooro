@@ -1,6 +1,8 @@
 import Foundation
-import CoreGraphics
+import IndooroModels
+#if canImport(simd)
 import simd
+#endif
 
 /// Naehe-Klasse eines iBeacon-Rangings (Spiegel von `CLProximity`, damit Paket und Aufzeichnung ohne CoreLocation auskommen).
 public enum BeaconProximityClass: String, Codable, Equatable, Sendable {

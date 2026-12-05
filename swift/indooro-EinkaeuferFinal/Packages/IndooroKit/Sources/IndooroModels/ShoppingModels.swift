@@ -1,5 +1,4 @@
 import Foundation
-import CoreGraphics
 
 private func cleanRecipeIngredientName(
     _ ingredientName: String?,

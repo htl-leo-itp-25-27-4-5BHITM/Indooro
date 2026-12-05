@@ -1,7 +1,9 @@
 import Foundation
 import Combine
 import CoreGraphics
+#if canImport(simd)
 import simd
+#endif
 import IndooroNavigation
 import IndooroPositioning
 

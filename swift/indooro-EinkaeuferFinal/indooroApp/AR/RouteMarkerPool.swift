@@ -1,6 +1,8 @@
 import Foundation
 import RealityKit
+#if canImport(simd)
 import simd
+#endif
 import UIKit
 
 private func normalizeAngle(_ angle: Float) -> Float {

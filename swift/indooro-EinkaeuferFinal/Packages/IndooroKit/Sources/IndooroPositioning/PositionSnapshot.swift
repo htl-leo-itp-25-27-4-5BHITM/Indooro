@@ -1,5 +1,8 @@
 import Foundation
+import IndooroModels
+#if canImport(simd)
 import simd
+#endif
 
 /// Manuelle Kalibrierung, wie sie `BeaconManager` als `ManualCalibrationEvent` veroeffentlicht.
 public struct CalibrationEvent: Sendable, Equatable {

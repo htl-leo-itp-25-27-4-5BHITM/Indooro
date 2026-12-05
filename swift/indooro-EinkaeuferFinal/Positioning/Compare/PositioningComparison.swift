@@ -2,7 +2,9 @@ import CryptoKit
 import Foundation
 import IndooroNavigation
 import IndooroModels
+#if canImport(simd)
 import simd
+#endif
 
 /// Which of the two pipelines.
 public enum PositioningMethod: String, CaseIterable, Sendable {

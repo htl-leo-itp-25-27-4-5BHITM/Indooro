@@ -1,6 +1,8 @@
 import Foundation
 import CoreGraphics
+#if canImport(simd)
 import simd
+#endif
 import Combine
 
 struct ARRouteRenderConfiguration {

@@ -1,6 +1,9 @@
-import IndooroTestSupport
+import IndooroPositioningTestSupport
 import XCTest
+import IndooroModels
+#if canImport(simd)
 import simd
+#endif
 @testable import IndooroPositioning
 
 /// Task 9.2: Blickrichtung aus Kompass und Bewegung (Verhalten wie `BeaconManager`).
