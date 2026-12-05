@@ -234,13 +234,13 @@ def parse_lines(text: str) -> List[Tuple[int, Any, Optional[str]]]:
 
 
 def check_text(schema: Dict[str, Any], text: str) -> Tuple[List[FileViolation], List[FileViolation]]:
-    """(violations, warnings) of a whole file. File rules R1, R2 apply to files whose first session line is not
-    a `/2` session (strict `/3`); `/2` files and files without a session keep their legacy shape."""
+    """(violations, warnings) of a whole file. File rules R1, R2 (and the cross-field and R7 checks) apply to files whose
+    first session line has schema `/3`; `/2` files and files without a session keep their legacy shape."""
     lines = parse_lines(text)
     violations: List[FileViolation] = []
     warnings: List[FileViolation] = []
     sessions = [(n, o) for n, o, e in lines if e is None and isinstance(o, dict) and o.get("type") == "session"]
-    strict3 = bool(sessions) and sessions[0][1].get("schema") != SCHEMA_V2
+    strict3 = bool(sessions) and sessions[0][1].get("schema") == SCHEMA_V3
     first_number = lines[0][0] if lines else None
     for number, obj, error in lines:
         if error is not None:
