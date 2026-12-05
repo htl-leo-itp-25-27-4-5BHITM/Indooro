@@ -61,6 +61,9 @@ class CatalogImportSessionPostgresTest {
     @Inject
     EntityManager em;
 
+    @Inject
+    at.htl.admin.service.DataRetentionService retention;
+
     @BeforeAll
     static void requireDatabase() {
         boolean reachable = reachable();
@@ -186,5 +189,31 @@ class CatalogImportSessionPostgresTest {
         assertTrue(store.beginApply(STORE, first.id, request, NOW.plusSeconds(1200), NOW.plusSeconds(600)));
         Optional<ImportSession> reloaded = store.find(STORE, first.id);
         assertEquals(SessionStatus.APPLYING, reloaded.orElseThrow().status);
+    }
+
+    @Test
+    void retentionKeepsNewestAppliedSessionAndPurgesOldTerminalOnes() {
+        Instant old = NOW.minusSeconds(40L * 86400);
+        ImportSession discarded = session("d", SessionStatus.DISCARDED);
+        ImportSession appliedOld = session("a1", SessionStatus.APPLIED);
+        ImportSession appliedNew = session("a2", SessionStatus.APPLIED);
+        ImportSession open = session("o", SessionStatus.OPEN);
+        for (ImportSession s : List.of(discarded, appliedOld, appliedNew, open)) {
+            s.updatedAt = old;
+            s.createdAt = old;
+        }
+        appliedOld.appliedAt = old.minusSeconds(100);
+        appliedNew.appliedAt = old;
+        ImportSession recent = session("r", SessionStatus.DISCARDED);
+        for (ImportSession s : List.of(discarded, appliedOld, appliedNew, open, recent)) {
+            store.create(s, List.of(row(s.id, 1, ImportAction.NEW)));
+        }
+        assertEquals(3, retention.purgeCatalogImports(NOW, 30));
+        assertTrue(store.find(STORE, appliedNew.id).isPresent(), "newest applied session survives");
+        assertTrue(store.find(STORE, recent.id).isPresent());
+        assertTrue(store.find(STORE, discarded.id).isEmpty());
+        assertTrue(store.find(STORE, appliedOld.id).isEmpty());
+        assertTrue(store.find(STORE, open.id).isEmpty());
+        assertEquals(0, store.rows(discarded.id, null, null, 0, 10).total(), "rows cascade");
     }
 }

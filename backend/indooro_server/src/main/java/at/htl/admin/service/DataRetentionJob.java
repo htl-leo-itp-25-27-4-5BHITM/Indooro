@@ -11,7 +11,7 @@ import java.time.Instant;
 import java.util.function.LongSupplier;
 
 /**
- * Taegliche Aufbewahrung: Upsell-Cache, Upsell-Events, Upsell-Dismissals und Legacy-Layout-Versionen.
+ * Taegliche Aufbewahrung: Upsell-Cache, Upsell-Events, Upsell-Dismissals, Katalog-Import-Sitzungen und Legacy-Layout-Versionen.
  * Jeder Schritt laeuft isoliert; ein Fehler stoppt die uebrigen nicht.
  */
 @ApplicationScoped
@@ -37,12 +37,16 @@ public class DataRetentionJob {
     @ConfigProperty(name = "indooro.retention.legacy-layout-versions", defaultValue = "50")
     int legacyLayoutVersions;
 
+    @ConfigProperty(name = "indooro.retention.catalog-import-days", defaultValue = "30")
+    int catalogImportDays;
+
     @Scheduled(cron = "0 15 3 * * ?", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void purge() {
         Instant now = Instant.now();
         runStep("upsell cache", () -> dataRetentionService.purgeUpsellCache(now, upsellCacheDays));
         runStep("upsell events", () -> dataRetentionService.purgeUpsellEvents(now, upsellEventsDays));
         runStep("upsell dismissals", () -> dataRetentionService.purgeUpsellDismissals(now, upsellDismissalsDays));
+        runStep("catalog import sessions", () -> dataRetentionService.purgeCatalogImports(now, catalogImportDays));
         runStep("legacy layout versions", () -> layoutService.pruneLegacyVersions(legacyLayoutVersions));
     }
 
