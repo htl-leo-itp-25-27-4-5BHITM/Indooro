@@ -2012,6 +2012,7 @@ private struct PlanningTabBarContrastScope: UIViewRepresentable {
                     let appearance = UITabBarAppearance()
                     appearance.configureWithOpaqueBackground()
                     appearance.backgroundColor = .systemBackground
+                    tabBar.standardAppearance = appearance
                     tabBar.scrollEdgeAppearance = appearance
                     return
                 }
