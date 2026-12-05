@@ -1,6 +1,6 @@
 # Autonomous cloud routine: rules
 
-A scheduled cloud session runs every 2 hours from 2026-12-05 until **2026-12-10 19:00 UTC**. Each run implements
+A scheduled cloud session (https://claude.ai/code/routines/trig_013rSadMyZai1yXEsh6bSxEF, cron `42 */2 * * *` UTC) runs every 2 hours from 2026-12-05 until **2026-12-10 19:00 UTC**. Each run implements
 the Engineering Program backlog. This file is the routine's instruction set. The owner (Erik) changes behaviour by
 editing `routine/CONTROL.md` or this file on branch `eng/integration`.
 
