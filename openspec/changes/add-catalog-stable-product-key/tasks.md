@@ -1,7 +1,7 @@
 ## 0. Preconditions
 
 - [ ] 0.1 `add-catalog-import-sessions` (EP-15) is merged: `ls backend/indooro_server/src/main/java/at/htl/admin/catalogimport` lists the session service and `grep -rn "ID_AMBIGUOUS" backend/indooro_server/src/main/java` finds the reason code. If not, stop: this change extends its identity rule.
-- [ ] 0.2 No other change edits `openspec/specs/shared-api/openapi.yaml` or the generated types in parallel (lane `contract`), and no layout-lane change is needed.
+- [ ] 0.2 No other change edits `openspec/specs/shared-api/openapi.yaml` or the generated types in parallel (`lane_notes`: one contract change at a time, whatever the lane), and no layout-lane change is needed.
 - [ ] 0.3 Read EP-15's merged identity and diff code (`catalogimport` package) and adjust task 3.x names to the real classes. Verify `OpenSearchStartup.prepare()` and `ProductBulkService.write` signatures as described in `design.md` context.
 
 ## 1. Key normaliser (tests first)
@@ -22,14 +22,14 @@
 ## 3. Write paths
 
 - [ ] 3.1 Tests first in `AdminProductBulkTest` and `AdminProductResourceTest`: invalid key, wrong check digit, conflict with another product (bulk row `failed` and others `saved`; single upsert 409), same key in two stores allowed, same key twice in one request both failed, product without key unchanged.
-- [ ] 3.2 Implement key normalisation and the owner check in `ProductBulkService.write` and `AdminProductResource.upsertProduct` (German texts naming the owning id). The legacy `POST /api/products/bulk` path rejects invalid keys but skips the store conflict check (no store).
+- [ ] 3.2 Implement key normalisation and the owner check in `ProductBulkService.write` and `AdminProductResource.upsertProduct` (German texts naming the owning id). The legacy `POST /api/products` and `POST /api/products/bulk` paths (`ProductResource`) reject invalid keys but skips the store conflict check (no store).
 - [ ] 3.3 Verify: `./mvnw -q test -Dtest='AdminProductBulkTest,AdminProductResourceTest,ProductBulkServiceTest'` (`ProductBulkServiceTest` is a new class).
 
 ## 4. Import session identity and diff
 
 - [ ] 4.1 Tests first in the EP-15 diff test class: one test per branch of `design.md` decision 5 (owner same id, owner other id, no owner with id, no owner without id adopt, ambiguous, key twice in file, absent key keeps stored key, keyed product not missing, `changedFields` for moved shelf, `summary.adopted` and `summary.moved`).
 - [ ] 4.2 Implement the key step in the EP-15 identity code before the id/name step; add reason codes `KEY_INVALID`, `KEY_CHECKDIGIT`, `KEY_TOO_LONG`, `KEY_ID_MISMATCH`, `KEY_DUPLICATE_IN_FILE`, `KEY_CONFLICT` with German texts; add `productKey` and `changedFields` to the row DTO and `adopted`/`moved` to the summary.
-- [ ] 4.3 Apply: re-check key owners under the store writer lock before each batch; rollback restores the previous document including key (full-document hash already covers it, add a test).
+- [ ] 4.3 Apply: re-check key owners under the store writer lock before each batch; extend `CatalogHash` (EP-15 task 2.1 hashes `id|name|priceCents|layoutCode`) and the per-row post-apply hash with `productKey` so base_hash, STALE detection and rollback cover the key; rollback restores the previous document including key (add a test).
 - [ ] 4.4 Verify: `./mvnw -q test -Dtest='CatalogImport*'`.
 
 ## 5. OpenSearch integration test (class 1 with service container)
