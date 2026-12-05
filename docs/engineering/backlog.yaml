@@ -30,13 +30,16 @@ changes:
   - {id: unify-ble-channel-model,              ep: EP-25, program: simulation,  wave: 5, cloud: 1, lane: simlab,   depends_on: [EP-08],                soft: [EP-03, EP-11],       status: ready-after-deps}
   - {id: add-editor-bulk-editing-and-templates, ep: EP-23, program: digitalization, wave: 2, cloud: 1, lane: editor, depends_on: [], soft: [EP-12, EP-13], status: ready}
   - {id: add-editor-route-preview,             ep: EP-24, program: digitalization, wave: 3, cloud: 1, lane: editor,   depends_on: [EP-12],            soft: [EP-13, EP-23, EP-04], status: ready-after-deps}
+  - {id: add-editor-undo-redo-and-autosave,    ep: EP-54, program: digitalization, wave: 3, cloud: 1, lane: editor,   depends_on: [],                   soft: [EP-20, EP-23, EP-52], status: ready}
   - {id: add-catalog-stable-product-key,        ep: EP-21, program: digitalization, wave: 5, cloud: 1, lane: catalog, depends_on: [EP-15],            soft: [],                   status: ready-after-deps}
   - {id: add-belegplan-pdf-catalog-import,     ep: EP-22, program: digitalization, wave: 2, cloud: 1, lane: catalog, depends_on: [EP-15],           soft: [EP-21],              status: ready-after-deps}
   - {id: add-layout-underlay-calibration,      ep: EP-19, program: digitalization, wave: 2, cloud: 1, lane: layout, depends_on: [],                   soft: [EP-13],              status: ready}
   - {id: add-motion-simulation-for-pdr,        ep: EP-27, program: simulation,  wave: 4, cloud: 1, lane: simlab,   depends_on: [EP-08],                   soft: [EP-09, EP-33],       status: ready-after-deps}
   - {id: add-crowd-and-body-shadowing-simulation, ep: EP-59, program: simulation, wave: 6, cloud: 1, lane: simlab, depends_on: [EP-25, EP-08], soft: [EP-26, EP-27, EP-17], status: ready-after-deps}
   - {id: extend-ci-test-coverage,              ep: EP-28, program: quality,     wave: 1, cloud: 1, lane: ci,       depends_on: [],                   soft: [],                   status: ready}
+  - {id: add-admin-ui-e2e-suite,               ep: EP-56, program: quality,     wave: 5, cloud: 3, lane: admin-ui, depends_on: [],                   soft: [EP-28, EP-55],       status: ready}
   - {id: add-layout-save-concurrency-and-history, ep: EP-20, program: digitalization, wave: 3, cloud: 1, lane: layout, depends_on: [],                    soft: [EP-13, EP-16],      status: ready}
+  - {id: add-layout-publish-workflow,          ep: EP-52, program: digitalization, wave: 3, cloud: 1, lane: layout, depends_on: [],                    soft: [EP-12, EP-16, EP-20], status: ready}
   - {id: add-particle-filter-position-estimator, ep: EP-31, program: positioning, wave: 5, cloud: 2, lane: swift, depends_on: [EP-01, EP-02, EP-05, EP-06], soft: [EP-04, EP-27, EP-33], needs_to_finish: [EP-09], status: blocked-team}
   - {id: add-pdr-fusion-strategy,              ep: EP-33, program: positioning, wave: 4, cloud: 2, lane: swift,    depends_on: [EP-05],                soft: [EP-27, EP-09, EP-06], status: ready-after-deps}
   - {id: add-map-matching-to-walkable-graph,   ep: EP-32, program: positioning, wave: 4, cloud: 2, lane: swift,    depends_on: [EP-02, EP-05],         soft: [EP-04, EP-06, EP-07, EP-34], status: ready-after-deps}
@@ -57,9 +60,12 @@ changes:
   - {id: add-product-availability-and-relocation, ep: EP-44, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-21], soft: [], status: ready-after-deps}
   - {id: add-offers-and-promotion-placements,  ep: EP-45, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-21], soft: [EP-44], status: ready-after-deps}
   - {id: add-anonymous-path-analytics,         ep: EP-46, program: platform,     wave: 5, cloud: 1, lane: backend-platform, depends_on: [], soft: [EP-47], status: blocked-team}
-  - {id: add-admin-audit-log,                  ep: EP-48, program: platform,      wave: 5, cloud: 1, lane: backend-platform, depends_on: [],                soft: [EP-15, EP-20, EP-45, EP-47], status: specified}
+  - {id: add-backend-observability,            ep: EP-51, program: platform,     wave: 5, cloud: 1, lane: backend-platform, depends_on: [], soft: [EP-50, EP-47], status: ready}
+  - {id: add-admin-audit-log,                  ep: EP-48, program: platform,      wave: 5, cloud: 1, lane: backend-platform, depends_on: [],                soft: [EP-15, EP-20, EP-45, EP-47], status: ready}
   - {id: unify-api-error-model,                ep: EP-50, program: quality,        wave: 5, cloud: 1, lane: contract, depends_on: [],                  soft: [EP-67],              status: ready}
   - {id: add-store-staff-roles,                ep: EP-49, program: platform,     wave: 5, cloud: 1, lane: backend-platform, depends_on: [],          soft: [EP-14, EP-16, EP-20, EP-48], status: ready}
+  - {id: add-beacon-plan-review-ui,            ep: EP-53, program: integration, wave: 5, cloud: 1, lane: editor,   depends_on: [EP-17],                soft: [EP-12, EP-23, EP-24], status: ready-after-deps}
+  - {id: improve-admin-ui-accessibility,       ep: EP-55, program: quality,        wave: 5, cloud: 1, lane: admin-ui, depends_on: [], soft: [EP-23, EP-48], status: ready}
 lanes:
   swift: "swift/indooro-EinkaeuferFinal/** : one writing session at a time"
   spatial: "spatial/** plus the conformance runners in each language"
@@ -74,9 +80,8 @@ lanes:
   docs: "docs/** outside docs/engineering/routine, tools/beacon-lab/docs/**, scripts/docs/**, .github/workflows/docs-check.yaml: documentation text and its checker; one writing change at a time"
   backend-shopper: "backend/indooro_server/src/main/java/at/htl/resource/mobile/**, at/htl/service/route/**, at/htl/service/offline/** and the shopper-facing mobile API logic (search, lists, routes, offers), MobileRateLimitFilter groups of mobile routes: one writing change at a time; layout reads go through MobileStoreService (layout lane, read only); api/openapi and generated types follow the contract rule"
   backend-platform: "backend/indooro_server/src/main/java/at/htl/analytics/**, at/htl/config/**, at/htl/admin/service/AuditLog*, AuditEvent*, admin/entity/AuditLogEntity, resource/admin/AuditEventResource, and cross-cutting backend work (auth, roles, errors, observability, retention, audit) with their Flyway migrations: one writing change at a time; shares application.properties, Flyway numbering and openapi.yaml (contract rule), and per-writer one-line edits with the layout and catalog lanes"
-  backend-platform: "backend/indooro_server/src/main/java/at/htl/analytics/**, at/htl/config/** and cross-cutting backend code outside the other backend lanes: admin/service retention and audit classes, auth, roles, error handling, observability, application.properties, src/main/resources/db/migration (numbers at merge time); not resource/mobile/**, service/route/**, service/offline/** (backend-shopper) and not the layout-lane files; api/openapi, openspec/specs/shared-api/openapi.yaml and generated types follow the contract rule: one writing change at a time"
-  backend-platform: "backend/indooro_server/src/main/java/at/htl/analytics/**, at/htl/config/** and cross-cutting backend work (auth, roles, errors, observability, retention, audit): one writing change at a time; shares application.properties and Flyway numbering"
   contract: "api/openapi/**, openspec/specs/shared-api/openapi.yaml and the generated contract types (scripts/contract/**, generated api.d.ts and schema.d.ts): one change at a time, whatever the lane"
+  admin-ui: "admin-ui/src/*.tsx, *.ts and style.css outside admin-ui/src/editor/** (lane editor, layout) and outside the catalogue pages CatalogImport.tsx, ProductCsvImport.tsx, ProductsPage.tsx (lane catalog), plus admin-ui/tests/browser/** and admin-ui/playwright.config.ts: one writing change at a time; BeaconsPage.tsx follows EP-14 (layout lane) first"
 lane_notes:
   - "EP-01, EP-03 and EP-05 all edit NavigationReplay.swift; EP-01 and EP-05 edit Packages/IndooroKit/Package.swift. Tasks of EP-03 under swift/ run only while no swift-lane change is in progress, and after EP-01 is merged."
   - "EP-06 adds benchmark entries under tools/sim-lab; EP-10 touches the benchmark interface. Both do this only when no simlab-lane change is in progress."
