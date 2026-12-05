@@ -134,6 +134,13 @@ export function selectElement(state: EditorState, id: ElementId | null): EditorS
   return { ...state, selectedId: id };
 }
 
+/** `elementId` query parameter of the editor URL (link from the readiness page); null when absent or unknown. */
+export function elementIdFromSearch(search: string, document: LayoutDocument): ElementId | null {
+  const wanted = new URLSearchParams(search).get("elementId");
+  if (wanted === null || wanted === "") return null;
+  return document.elements.find((element) => element.id !== undefined && String(element.id) === wanted)?.id ?? null;
+}
+
 export function snap(value: number, step = 1, enabled = true): number {
   if (!Number.isFinite(value)) return 0;
   return enabled ? Math.round(value / Math.max(step, 0.001)) * Math.max(step, 0.001) : value;

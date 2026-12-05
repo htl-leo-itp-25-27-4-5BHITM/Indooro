@@ -3641,6 +3641,51 @@ components:
         createdAt: { type: [string, "null"], format: date-time }
         activatedAt: { type: [string, "null"], format: date-time }
         layout: { $ref: "#/components/schemas/DraftLayoutDocument" }
+        reachability:
+          description: "Reachability findings of the saved or activated version (save and activation responses only; absent elsewhere). Never blocks save or activation."
+          $ref: "#/components/schemas/ReachabilityResult"
+    ReachabilityResult:
+      type: object
+      properties:
+        computed: { type: boolean, description: "False when the analysis did not run (grid missing, smaller than 1 m or more than 1 000 000 cells); not the same as no problems." }
+        findings:
+          type: array
+          items: { $ref: "#/components/schemas/ReadinessFinding" }
+    ReachabilitySummary:
+      type: object
+      properties:
+        computed: { type: boolean }
+        aisleWidthComputed: { type: boolean }
+        cellSizeMeters: { type: number }
+        componentCount: { type: integer }
+        referenceComponentIds: { type: array, items: { type: string } }
+        isolatedRegions:
+          type: array
+          items:
+            type: object
+            required: [id, cells, bounds, containsShelves]
+            properties:
+              id: { type: string }
+              cells: { type: integer }
+              bounds: { $ref: "#/components/schemas/FindingBounds" }
+              containsShelves: { type: boolean }
+    FindingBounds:
+      type: object
+      required: [minX, minY, maxX, maxY]
+      properties:
+        minX: { type: number }
+        minY: { type: number }
+        maxX: { type: number }
+        maxY: { type: number }
+    FindingLocation:
+      type: object
+      description: "Metres, 1 unit = 1 m, origin top left, y down, rounded to 0.1."
+      properties:
+        x: { type: number }
+        y: { type: number }
+        bounds: { $ref: "#/components/schemas/FindingBounds" }
+        elementIds: { type: array, items: { type: string }, description: "At most 10 layout element ids, ascending." }
+        componentId: { type: [string, "null"], description: "Walkable component id such as C2 for region findings, else null." }
     LayoutVersionSummary:
       type: object
       properties:
@@ -3760,6 +3805,9 @@ components:
         coverageComputed: { type: boolean, description: "False when no coverage was calculated (no active layout, or a grid that is missing or too large); the cell counts are then not a result." }
         minBeaconsPerCell: { type: integer, description: Rule value of the profile. }
         maxLowCoverageShare: { type: number, description: "Rule value of the profile, share 0..1 of walkable cells that may have fewer beacons than minBeaconsPerCell." }
+        reachability:
+          description: "Summary of the reachability analysis; absent when no layout is active."
+          $ref: "#/components/schemas/ReachabilitySummary"
     ReadinessFinding:
       type: object
       required: [severity, code, message]
@@ -3767,12 +3815,15 @@ components:
         severity: { type: string, enum: [BLOCKING, WARNING] }
         code:
           type: string
-          enum: [NO_ACTIVE_LAYOUT, NO_SHELVES, NO_STORE_PRODUCTS, NO_BEACONS, ENTRANCE_COUNT, PRODUCT_NO_SHELF, TARGET_SHELF_WITHOUT_LABEL, SHELF_WITHOUT_PRODUCTS, DUPLICATE_PRODUCT_ID, BEACON_ASSIGNED_NOT_PLACED, BEACON_WITHOUT_IDENTITY, LOW_BEACON_COVERAGE, GRID_SIZE_IMPLAUSIBLE, PRODUCT_LIMIT_REACHED, COVERAGE_NOT_COMPUTED, BEACON_UUID_ALL_ZERO, BEACON_MAJOR_MINOR_MISSING, BEACON_IDENTITY_DUPLICATE, BEACON_IDENTITY_MISMATCH, LAYOUT_BEACON_NOT_REGISTERED]
+          enum: [NO_ACTIVE_LAYOUT, NO_SHELVES, NO_STORE_PRODUCTS, NO_BEACONS, ENTRANCE_COUNT, PRODUCT_NO_SHELF, TARGET_SHELF_WITHOUT_LABEL, SHELF_WITHOUT_PRODUCTS, DUPLICATE_PRODUCT_ID, BEACON_ASSIGNED_NOT_PLACED, BEACON_WITHOUT_IDENTITY, LOW_BEACON_COVERAGE, GRID_SIZE_IMPLAUSIBLE, PRODUCT_LIMIT_REACHED, COVERAGE_NOT_COMPUTED, BEACON_UUID_ALL_ZERO, BEACON_MAJOR_MINOR_MISSING, BEACON_IDENTITY_DUPLICATE, BEACON_IDENTITY_MISMATCH, LAYOUT_BEACON_NOT_REGISTERED, SHELF_UNREACHABLE, SHELF_ACCESS_BLOCKED, WALKABLE_DISCONNECTED, ENTRANCE_NOT_CONNECTED, CHECKOUT_NOT_CONNECTED, AISLE_TOO_NARROW, REACHABILITY_NOT_COMPUTED]
         message: { type: string, description: German text for the editor and the checklist. }
         elementId: { type: [string, "null"], description: Layout element id as text. }
         productId: { type: [integer, "null"] }
         layoutCode: { type: [string, "null"] }
         beaconCode: { type: [string, "null"] }
+        location:
+          description: "Reachability findings only: where the problem is."
+          $ref: "#/components/schemas/FindingLocation"
     BeaconAssignmentResponse:
       type: object
       properties:

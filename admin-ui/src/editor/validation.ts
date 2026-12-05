@@ -158,7 +158,7 @@ export function validateLayout(document: LayoutDocument, assignedBeacons: Assign
     if (targets.length && hasGeometricShelfAccess(document, shelf)) continue;
     if (targets.length) {
       const name = shelf.label || "Regal";
-      add("warning", "routing-access", `${name}: Für ${targets.join(", ")} ist anhand der Geometrie kein direkter Regalzugang erkennbar. Bitte Routing manuell prüfen; dies ist keine Aussage zur mobilen Routbarkeit.`, shelf.id ?? null);
+      add("warning", "routing-access", `${name}: Für ${targets.join(", ")} ist anhand der Geometrie kein direkter Regalzugang erkennbar. Bitte Routing manuell prüfen; dies ist keine Aussage zur mobilen Routbarkeit (ersetzt durch die Erreichbarkeitsprüfung im Panel „Erreichbarkeit“).`, shelf.id ?? null);
     }
   }
   // Physical fixtures may intentionally touch. Overlap warnings prompt review, not publication denial.

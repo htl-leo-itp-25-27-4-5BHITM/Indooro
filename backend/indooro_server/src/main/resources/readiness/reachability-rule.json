@@ -1,0 +1,10 @@
+{
+  "_comment": "Schwellen der Erreichbarkeitspruefung (Java LayoutReachabilityAnalyzer, TypeScript admin-ui/src/editor/reachability.ts). Alle Werte sind vorlaeufig und an keinem echten Markt validiert; 1,0 m ist ein Planungsminimum des Programms, keine gesetzliche oder Barrierefreiheits-Angabe. Der Block 'rule' in spatial/vectors/reachability.json muss diesen Werten gleichen.",
+  "minIsolatedRegionCells": 9,
+  "minAisleWidthM": 1.0,
+  "aisleCorridorMinLengthM": 2.0,
+  "aisleMinGroupSubCells": 16,
+  "subCellSizeM": 0.25,
+  "maxCells": 1000000,
+  "maxAisleGridAreaM2": 250000
+}

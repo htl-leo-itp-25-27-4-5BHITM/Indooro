@@ -46,6 +46,15 @@ Jeder Befund hat einen Code, einen Satz und, wo möglich, einen Link. **Blockier
 | `SHELF_WITHOUT_PRODUCTS` (Warnung) | Regal ohne Produkte | Prüfen, ob die CSV das Regal vergessen hat |
 | `LOW_BEACON_COVERAGE` (Warnung) | Zu wenige Beacons in Reichweite | Zusätzliche Beacons einplanen |
 | `COVERAGE_NOT_COMPUTED` (Warnung) | Abdeckung nicht berechnet (Gittergröße fehlt) | Gittergröße im Editor setzen |
+| `SHELF_UNREACHABLE` | Ein Regal ist vom Eingang aus nicht zu Fuß erreichbar (zugestellt von anderen Regalen oder Wänden) | Einen Gang öffnen oder das Regal verschieben; der Befund nennt Regal und Koordinaten, „Im Editor öffnen“ wählt es aus |
+| `WALKABLE_DISCONNECTED` | Ein begehbarer Bereich ist vom Eingang abgeschnitten. Blockierend, wenn dort ein Regal liegt, zu dem Produkte führen, sonst Warnung | Wand oder Regal verschieben, damit der Bereich anschließt. Liegt der Bereich außerhalb des Gebäudes (Gitterrand), das Gitter auf das Gebäude zuschneiden (Gittergröße im Editor) |
+| `ENTRANCE_NOT_CONNECTED` | Der Eingang ist zugestellt oder führt in einen Bereich ohne Regale | Regal vor dem Eingang entfernen oder den Eingang verschieben |
+| `SHELF_ACCESS_BLOCKED` (Warnung) | Die vorgesehene Zugangsseite (`accessAngle`) des Regals ist blockiert; die App routet zu einer anderen Seite | Zugangsseite im Editor ändern oder die Seite freimachen |
+| `CHECKOUT_NOT_CONNECTED` (Warnung) | Eine Kasse ist vom Eingang nicht erreichbar | Weg zur Kasse freimachen |
+| `AISLE_TOO_NARROW` (Warnung) | Ein Gang ist schmaler als 1 m (vorläufiger Planungswert) | Regale auseinanderschieben oder den Gang bewusst schmal lassen |
+| `REACHABILITY_NOT_COMPUTED` (Warnung) | Erreichbarkeit nicht berechnet (Gitter fehlt, kleiner als 1 m oder mehr als 1 000 000 Zellen) | Gittergröße im Editor korrigieren. „Nicht berechnet“ heißt nicht „in Ordnung“ |
+
+Die Erreichbarkeitsbefunde erscheinen auf der Bereitschaftsseite unter „Erreichbarkeit“ und nach dem Speichern oder Aktivieren in der Antwort der Layout-Version. Sie blockieren weder das Speichern noch das Aktivieren. Der Editor zeigt dieselben Befunde live als Überlagerung (Regal gestrichelt umrandet, isolierter Bereich schraffiert, schmaler Gang gepunktet).
 
 ## Wenn du nicht weiterkommst
 
