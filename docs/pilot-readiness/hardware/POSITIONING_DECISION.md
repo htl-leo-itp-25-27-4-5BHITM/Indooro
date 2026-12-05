@@ -6,7 +6,7 @@ Status: **Vorschlag, vom Team zu bestätigen.** Geschrieben am 2026-11-18 (Sprin
 | --- | --- |
 | Bestätigt von / am | (Mensch: Name, Datum eintragen oder Änderungen unten im Änderungsprotokoll festhalten) |
 
-Gehört zu `openspec/changes/compare-positioning-pipelines/`. Werkzeuge: `scripts/field/compare_positioning.sh` (Vergleich je Aufnahme) und `scripts/field/positioning_verdict.py` (wendet diese Regel mechanisch an).
+Gehört zu `openspec/changes/archive/2026-11-27-compare-positioning-pipelines/`. Werkzeuge: `scripts/field/compare_positioning.sh` (Vergleich je Aufnahme) und `scripts/field/positioning_verdict.py` (wendet diese Regel mechanisch an).
 
 ## 1. Frage und Umfang
 
