@@ -30,6 +30,7 @@ class DataRetentionJobTest {
         job.upsellEventsDays = 180;
         job.upsellDismissalsDays = 30;
         job.legacyLayoutVersions = 50;
+        job.catalogImportDays = 30;
     }
 
     @Test
@@ -62,5 +63,15 @@ class DataRetentionJobTest {
         verify(retention).purgeUpsellCache(any(Instant.class), eq(1));
         verify(retention).purgeUpsellEvents(any(Instant.class), eq(180));
         verify(retention).purgeUpsellDismissals(any(Instant.class), eq(30));
+    }
+
+    @Test
+    void purgesCatalogImportSessionsWithConfiguredDaysAndSurvivesFailure() {
+        when(retention.purgeCatalogImports(any(Instant.class), anyInt())).thenThrow(new IllegalStateException("db down"));
+
+        job.purge();
+
+        verify(retention).purgeCatalogImports(any(Instant.class), eq(30));
+        verify(layoutService).pruneLegacyVersions(50);
     }
 }
