@@ -107,24 +107,27 @@ final class ComparisonOutputTests: XCTestCase {
         let v2 = #"{"app":"1.0 (1)","deviceModel":"iPhone15,2","os":"iOS 18.5","role":"evaluation","scenario":"S2","schema":"indooro-recording/2","t":1792000000.0,"type":"session"}"#
         let measured = #"{"app":"1.0 (1)","deviceModel":"iPhone15,2","origin":"measured","os":"iOS 18.5","schema":"indooro-recording/3","t":1792000000.0,"type":"session"}"#
         let simulated = #"{"origin":"simulated","receiver":"profile-ios-default","schema":"indooro-recording/3","source":{"generator":"g","kind":"simulator","parameterHash":"0000000000000000000000000000000000000000000000000000000000000000","scenarioId":"s","seed":1,"version":"1"},"t":1792000000.0,"type":"session"}"#
-        let body = ComparisonFixtures.recordingText()
+        let body = try ComparisonFixtures.recordingText()
         let fieldName = "testraum-2026-11-20-1.jsonl"
         let noSession = try await run(recording: body, name: fieldName)
         XCTAssertEqual(try origin(noSession), "unknown")
         XCTAssertTrue(noSession.summaryText().contains("Herkunft: unknown"))
-        XCTAssertEqual(try origin(try await run(recording: v2 + "\n" + body, name: fieldName)), "unknown")
-        XCTAssertEqual(try origin(try await run(recording: measured + "\n" + body, name: "synthetic-copy.jsonl")), "measured")
-        XCTAssertEqual(try origin(try await run(recording: simulated + "\n" + body, name: fieldName)), "simulated")
+        let legacy = try await run(recording: v2 + "\n" + body, name: fieldName)
+        XCTAssertEqual(try origin(legacy), "unknown")
+        let renamedMeasured = try await run(recording: measured + "\n" + body, name: "synthetic-copy.jsonl")
+        XCTAssertEqual(try origin(renamedMeasured), "measured")
+        let simulatedRun = try await run(recording: simulated + "\n" + body, name: fieldName)
+        XCTAssertEqual(try origin(simulatedRun), "simulated")
     }
 
     /// recording-format spec "Marker count": continuous truth lines are not markers for the comparison metrics.
     func testContinuousTruthLinesAreNotMarkers() async throws {
-        let base = try await run(recording: ComparisonFixtures.recordingText())
+        let base = try await run(recording: try ComparisonFixtures.recordingText())
         var extra = ""
         for index in 0..<60 {
             extra += #"{"kind":"continuous","t":\#(1792000000.0 + Double(index) * 0.5),"type":"truth","x":99.0,"y":99.0}"# + "\n"
         }
-        let withTrack = try await run(recording: extra + ComparisonFixtures.recordingText())
+        let withTrack = try await run(recording: extra + (try ComparisonFixtures.recordingText()))
         XCTAssertEqual(withTrack.currentMetrics.median, base.currentMetrics.median)
         XCTAssertEqual(withTrack.currentMetrics.epochsWithTruth, base.currentMetrics.epochsWithTruth)
         XCTAssertEqual(withTrack.engineMetrics.median, base.engineMetrics.median)
