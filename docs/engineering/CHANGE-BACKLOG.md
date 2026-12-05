@@ -52,6 +52,10 @@ Every change lives in `openspec/changes/<id>/`. IDs are final. "Cloud" classes: 
 
 **`add-store-commissioning-walk`** (EP-18, AD-9). After installation: recorded walk with QR-anchor or marker truth → `simlab commission`: per-beacon heard/expected, residuals (swapped, misplaced, dead, wrong power), fitted store parameters (reference RSSI, exponent, shelf loss, detection rate) with intervals, replay accuracy of all strategies on the walk, commissioning report (JSON + Markdown) → store parameters written to the store's positioning profile (new backend resource read by the app for `gridBayes`), readiness stage `FIELD_VERIFIED`. Works first on simulated and UJI data. Cloud 3 (pipeline and backend on Linux; a real walk needs devices and beacons).
 
+### Editor
+
+**`add-editor-route-preview`** (EP-24, AD-4, AD-11). Read-only route preview in the layout editor: start and end are an entrance, a target element (EP-02 access cell) or a clicked point (snap within 2.0 m); the path is computed on the EP-02 walkable grid with the app's rule (4-neighbour, A* over (node, direction), turn penalty 1.5 m, tie-break f, g, node id, direction; source `IndoorGraph.shortestRoute`), drawn with length and turns, explicit "Kein Weg zwischen A und B", list of targets unreachable from the start, never stale (worker above 5000 walkable cells), fixture `route-preview-vectors.json` for later parity with Swift. Admin UI only, no API, no migration. Out of scope: readiness and findings (EP-12), proposals (EP-13), multi-stop routes, routing profiles, live position, legacy mode. Cloud 1 (one optional `(Lokal: macOS/Xcode)` parity task). Lane `editor`; shares `LayoutEditor.tsx` with EP-12, EP-13, EP-14, EP-16, EP-23. Open: preview shows the access cell, the app still routes to the shelf centre until EP-04.
+
 ## Existing changes: relation (not modified by this program)
 
 | Existing change | Relation |
