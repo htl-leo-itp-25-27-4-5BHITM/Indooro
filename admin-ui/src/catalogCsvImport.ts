@@ -13,7 +13,7 @@ import {
   type RunnerDeps,
   type RunnerState
 } from "./catalogImportRunner";
-import { reviewSheet, type RowError, type SheetLayout, type SheetProduct } from "./catalogSheet";
+import { reviewSheet, type RowError, type ServerRow, type SheetLayout, type SheetProduct } from "./catalogSheet";
 import { storeScopeParams, type AdminStore } from "./productStore";
 
 export const PRODUCT_LIST_PAGE_SIZE = 100;
@@ -110,6 +110,8 @@ export interface CsvImportContext {
 export interface CsvImportReview {
   /** Produkte in Dateireihenfolge; gesendet wird nur, wenn `errors` leer ist. */
   products: SheetProduct[];
+  /** Gültige Zeilen für den Server-Abgleich; `id` nur, wenn die Datei eine enthält. */
+  serverRows: ServerRow[];
   /** Datei- und Zeilenfehler inklusive fehlender Preise (Zeile null = Datei). */
   errors: RowError[];
   counts: { rows: number; valid: number; invalid: number };
@@ -133,6 +135,7 @@ export function reviewCsvImport(bytes: Uint8Array, context: CsvImportContext): C
   const valid = sheet.products.length - withoutPrice.length;
   return {
     products: sheet.products,
+    serverRows: sheet.serverRows,
     errors,
     counts: { rows, valid, invalid: rows - valid - sheet.summary.excluded },
     overwrites: sheet.overwrites

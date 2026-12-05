@@ -79,8 +79,20 @@ export interface SheetSummary {
   shelvesWithoutProducts: number;
 }
 
+/** Gültige Zeile für den Server-Abgleich: `id` nur, wenn die Datei eine Id enthält (sonst vergibt der Server sie). */
+export interface ServerRow {
+  line: number;
+  id?: string;
+  name: string;
+  price?: number;
+  layoutCode: string;
+  regalLabel?: string;
+}
+
 export interface SheetReview {
+  /** Gültige Zeilen mit automatisch vergebenen Ids (nur für die lokale Vorschau; der Server-Abgleich nutzt `serverRows`). */
   products: SheetProduct[];
+  serverRows: ServerRow[];
   rows: ReviewRow[];
   /** Alle Fehler: Dateifehler zuerst bzw. allein, sonst Zeilenfehler in Dateireihenfolge. */
   errors: RowError[];
@@ -135,6 +147,7 @@ export function reviewSheet(parsed: SheetInput, layout: SheetLayout, options: Sh
 
   const fileFailure = (errors: RowError[]): SheetReview => ({
     products: [],
+    serverRows: [],
     rows: [],
     errors,
     summary: { rows: parsed.rows.length, valid: 0, excluded: 0, shelvesUsed: 0, shelvesWithoutProducts: 0 },
@@ -173,6 +186,8 @@ export function reviewSheet(parsed: SheetInput, layout: SheetLayout, options: Sh
   const reviewRows: ReviewRow[] = [];
   const pendingAutoIds: number[] = [];
   const rowPrices = new Map<ReviewRow, number>();
+  const rowLabels = new Map<ReviewRow, string>();
+  const rowExplicitId = new Map<ReviewRow, string>();
 
   parsed.rows.forEach((values, index) => {
     const line = parsed.lineNumbers[index];
@@ -235,6 +250,9 @@ export function reviewSheet(parsed: SheetInput, layout: SheetLayout, options: Sh
     const row: ReviewRow = { line, status: errors.length ? "invalid" : "valid", id, name, layoutCode, errors };
     if (errors.length === 0 && idText === "") pendingAutoIds.push(reviewRows.length);
     if (price !== undefined) rowPrices.set(row, price);
+    const label = cell(values, "regal_label");
+    if (label) rowLabels.set(row, label);
+    if (id !== null) rowExplicitId.set(row, String(id));
     reviewRows.push(row);
   });
 
@@ -256,12 +274,26 @@ export function reviewSheet(parsed: SheetInput, layout: SheetLayout, options: Sh
       : { id: row.id, name: row.name, price, layoutCode: row.layoutCode });
   }
 
+  const serverRows: ServerRow[] = [];
+  for (const row of reviewRows) {
+    if (row.status !== "valid") continue;
+    const entry: ServerRow = { line: row.line, name: row.name, layoutCode: row.layoutCode };
+    const explicit = rowExplicitId.get(row);
+    if (explicit !== undefined) entry.id = explicit;
+    const price = rowPrices.get(row);
+    if (price !== undefined) entry.price = price;
+    const label = rowLabels.get(row);
+    if (label !== undefined) entry.regalLabel = label;
+    serverRows.push(entry);
+  }
+
   const usedShelves = new Set(products.map((product) => product.layoutCode.split("/").slice(0, 2).join("/")));
   const shelvesUsed = shelves.filter((element) => usedShelves.has(shelfCode(element))).length;
   const shelvesWithoutProducts = shelves.length - shelvesUsed;
 
   return {
     products,
+    serverRows,
     rows: reviewRows,
     errors: reviewRows.flatMap((row) => row.errors),
     summary: {
