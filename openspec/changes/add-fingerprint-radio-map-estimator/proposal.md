@@ -1,0 +1,34 @@
+## Why
+
+The program has one position estimator in the app (`trilateration`, `Packages/IndooroKit/Sources/IndooroNavigation/PositioningPipeline.swift`) and one planned candidate (`gridBayes`, `add-grid-bayes-position-estimator`, EP-06). Both are model-based: they invert or evaluate a path-loss model whose parameters nobody has measured in a supermarket (`docs/engineering/FACTS.md`, "Still unknown"). The literature table in `docs/engineering/research/positioning-methods.md` (row "Fingerprinting kNN/WkNN") says that fingerprinting is the most accurate published BLE method and that it avoids the model, at the price of a radio map that must be recorded and goes stale when a beacon moves. AD-2 rejected it as the main route ("needs a site survey per store ... contradicts the low-effort onboarding goal") and the list "Rejected for now" names per-store fingerprint surveys.
+
+What is missing is a measured comparison, not a decision. The only fingerprint number in the repository is a side column of the UJI analysis: `tools/sim-lab/experiments/uji_library.py` (function `knn`, 3 neighbours, survey points in corridors only) gives a median error of 2.3 to 2.4 m and 12 to 19 % wrong-aisle, against 1.0 to 1.4 m and 2 to 10 % for the shelf-aware Bayes filter (`docs/engineering/research/beacon-signal/RESULTS.md`, `external`, Android phones, a library, not a supermarket, and the radio map came from the other campaign). That k-NN is a throw-away lambda inside an experiment script; it cannot run on the real Swift replay and the benchmark.
+
+This change turns it into a specified, tested candidate strategy so that the benchmark and later recordings can say whether a radio map is worth its cost. It does not reopen AD-2: no survey is introduced or required (see "What is NOT in the change"), the strategy stays behind a flag, and the default stays `trilateration`. The radio map comes from data that exists anyway: recordings with ground truth from the simulator (`simulated`), public datasets (`external`, EP-10), or the commissioning walk (`measured`, EP-18, AD-9).
+
+## What Changes
+
+- New strategy `fingerprintKNN` in `IndooroNavigation` (`FingerprintEstimator`, pure Swift, Foundation only) behind the `PositionEstimating` interface of `add-positioning-strategy-interface` (EP-05): weighted k-nearest-neighbour search in RSSI space over a radio map, a common-offset correction for receiver differences, projection of the weighted mean onto the walkable graph, a spread value from the neighbours, and an uncalibrated confidence score. Selection only by `positioningStrategy` / `indooro-replay --strategy fingerprintKNN --radio-map <file>`; default unchanged.
+- New file format `indooro-radio-map/1` (JSON): per reference point the mean, standard deviation and heard fraction of each beacon, mandatory `origin` (`simulated`, `external`, `measured`; never `unknown`), source recordings with SHA-256, beacon coordinates, layout identity. Swift loader with validation and a staleness check against the layout (a beacon that moved more than 0.5 m makes the map unusable; the strategy refuses to start instead of guessing).
+- New builder `simlab radiomap build` (Python, `tools/sim-lab/indooro_sim/radiomap/`): reads `indooro-recording` files with truth, forms standing holds, writes the map deterministically; refuses `unknown` origin, mixed origins and recordings of role `evaluation`. `simlab radiomap verify --against` fails when a scoring recording was used to build the map (anti-circularity, AD-6).
+- Cross-check of the Swift search against the Python reference on hand-checkable vectors; tests for offset invariance, missing beacons, determinism, stale map, and the failure paths.
+- Registration in the benchmark strategy list of EP-09 and a first report labelled with the map origin (task group 5, only when EP-09 is merged). No accuracy value is promised and no gate is defined here.
+
+## Capabilities
+
+### New Capabilities
+
+- `fingerprint-position-estimator`: radio-map format and builder rules, staleness check, query vector, distance with offset correction, k-NN estimate and outputs, strategy registration, determinism, provenance labelling.
+
+### Modified Capabilities
+
+- None. The interface and the configuration key belong to `add-positioning-strategy-interface`; this change registers one strategy and adds one optional context field and one CLI option (named in `design.md` D9 and verified in task 0.2).
+
+## Impact
+
+- New files: `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNavigation/Fingerprint/{RadioMap,RadioMapValidation,FingerprintMath,FingerprintEstimator}.swift`, tests `Tests/IndooroNavigationTests/Fingerprint*Tests.swift` with fixtures under `Tests/IndooroNavigationTests/Resources/radiomap/`, `tools/sim-lab/indooro_sim/radiomap/{__init__,build,verify,schema,reference}.py`, `tools/sim-lab/radiomap/schema/indooro-radio-map-1.schema.json`, tests `tools/sim-lab/tests/radiomap/`, `tools/sim-lab/docs/RADIOMAP.md`.
+- Touched (one line each): the strategy registry of EP-05 (one case), `PositioningStrategyContext` (optional `radioMapURL`), the `indooro-replay` CLI (option `--radio-map`), the `Package.swift` test resources, the `simlab` CLI entry (`radiomap` subcommand).
+- Dependencies by id: `add-positioning-strategy-interface` (EP-05: interface, replay CLI, registry) and `import-external-ble-datasets` (EP-10: `indooro-recording/3` writer use, UJI static fingerprints as the first non-circular data). Through them: `port-navigation-core-to-linux` (EP-01), `extend-recording-format-provenance` (EP-03), `add-simulation-lab-core` (EP-08). Soft: `add-positioning-benchmark-harness` (EP-09, group 5), `add-store-commissioning-walk` (EP-18, the `measured` map source), `define-spatial-store-model` (EP-02, only for aisle ids, which this change leaves empty).
+- Lane `swift` for `Sources/IndooroNavigation/**` and the CLI; the Python part is a new subpackage of `tools/sim-lab` (lane note in `backlog.yaml`). Shared files that can conflict: the registry and context of EP-05 and EP-06, `Package.swift`, `indooro_sim/cli.py` (EP-08, EP-09, EP-17, EP-18).
+- Cloud class 2: all code and tests run on Linux after the dependencies; one task runs the macOS suites locally. No device task.
+- NOT in the change: a survey procedure or any requirement that a store records a dense radio map; map delivery to the app (backend resource, download, app wiring, UI); aisle id and aisle probability for this strategy (AD-3: the posterior is not acted on before its calibration is measured, and k-NN has no posterior); temporal filtering of the estimate (jump suppression belongs to `add-map-matching-to-walkable-graph` and `add-pdr-fusion-strategy`); automatic map updating or drift detection; per-device-model offsets (EP-35); changing the default strategy; any accuracy claim.
