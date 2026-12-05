@@ -35,11 +35,11 @@
 ## 5. Admin UI
 
 - [x] 5.1 `admin-ui/src/catalogImportSession.ts`: typed client for the endpoints, polling helper (1 s, stop on terminal status, abort on unmount), pure helpers for tab counts and reason texts; unit tests `catalogImportSession.test.ts` (flat in `src/`, matched by the `npm test` glob).
-- [ ] 5.2 `CatalogImportSessionPanel.tsx`: tabs Neu, Geändert, Unverändert, Fehlt im Import, Abgelehnt with counts and paged tables, before/after for CHANGED, option "Fehlende Produkte entfernen" with the count to confirm, "Abgelehnte überspringen", progress, result, "Rückgängig machen" for the newest applied session; German texts; keyboard and axe clean.
-- [ ] 5.3 `ProductCsvImport.tsx` / `CatalogImport.tsx`: after local review add the step "Mit Markt abgleichen" that creates the session; remove automatic id assignment in the UI (send `id` only when present); delete `catalogImportRunner.ts` and its test unless `scripts/live-catalog-bulk.mjs` still imports it.
-- [ ] 5.4 Check the ops scripts against the new bulk validation: `python3 -I -m unittest discover scripts/ops` and `scripts/pilot-data`; update `scripts/ops/load_store_catalog.py` docs if it must run after the layout exists.
-- [ ] 5.5 Playwright `tests/browser/catalog-import-session.spec.ts` with mocked API: preview with all five classes, wrong confirmation blocked, stale error text, apply progress, rollback, accessibility; adapt `products.spec.ts`.
-- [ ] 5.6 `npm run lint`, `npm run typecheck`, `npm run build`, `npm run test:browser`.
+- [x] 5.2 `CatalogImportSessionPanel.tsx`: tabs Neu, Geändert, Unverändert, Fehlt im Import, Abgelehnt with counts and paged tables, before/after for CHANGED, option "Fehlende Produkte entfernen" with the count to confirm, "Abgelehnte überspringen", progress, result, "Rückgängig machen" for the newest applied session; German texts; keyboard and axe clean.
+- [x] 5.3 `ProductCsvImport.tsx` / `CatalogImport.tsx`: after local review add the step "Mit Markt abgleichen" that creates the session; remove automatic id assignment in the UI (send `id` only when present); delete `catalogImportRunner.ts` and its test unless `scripts/live-catalog-bulk.mjs` still imports it.
+- [x] 5.4 Check the ops scripts against the new bulk validation: `python3 -I -m unittest discover scripts/ops` and `scripts/pilot-data`; update `scripts/ops/load_store_catalog.py` docs if it must run after the layout exists.
+- [x] 5.5 Playwright `tests/browser/catalog-import-session.spec.ts` with mocked API: preview with all five classes, wrong confirmation blocked, stale error text, apply progress, rollback, accessibility; adapt `products.spec.ts`.
+- [x] 5.6 `npm run lint`, `npm run typecheck`, `npm run build`, `npm run test:browser`.
 
 ## 6. Integration tests with services
 
