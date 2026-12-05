@@ -34,6 +34,7 @@ changes:
   - {id: add-belegplan-pdf-catalog-import,     ep: EP-22, program: digitalization, wave: 2, cloud: 1, lane: catalog, depends_on: [EP-15],           soft: [EP-21],              status: ready-after-deps}
   - {id: add-layout-underlay-calibration,      ep: EP-19, program: digitalization, wave: 2, cloud: 1, lane: layout, depends_on: [],                   soft: [EP-13],              status: ready}
   - {id: add-motion-simulation-for-pdr,        ep: EP-27, program: simulation,  wave: 4, cloud: 1, lane: simlab,   depends_on: [EP-08],                   soft: [EP-09, EP-33],       status: ready-after-deps}
+  - {id: add-crowd-and-body-shadowing-simulation, ep: EP-59, program: simulation, wave: 6, cloud: 1, lane: simlab, depends_on: [EP-25, EP-08], soft: [EP-26, EP-27, EP-17], status: ready-after-deps}
   - {id: extend-ci-test-coverage,              ep: EP-28, program: quality,     wave: 1, cloud: 1, lane: ci,       depends_on: [],                   soft: [],                   status: ready}
   - {id: add-layout-save-concurrency-and-history, ep: EP-20, program: digitalization, wave: 3, cloud: 1, lane: layout, depends_on: [],                    soft: [EP-13, EP-16],      status: ready}
   - {id: add-particle-filter-position-estimator, ep: EP-31, program: positioning, wave: 5, cloud: 2, lane: swift, depends_on: [EP-01, EP-02, EP-05, EP-06], soft: [EP-04, EP-27, EP-33], needs_to_finish: [EP-09], status: blocked-team}
