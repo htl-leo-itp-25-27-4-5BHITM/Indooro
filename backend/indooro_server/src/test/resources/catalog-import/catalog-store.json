@@ -1,0 +1,82 @@
+[
+ {
+  "id": 101,
+  "name": "Vollmilch 1L",
+  "price": 1.19,
+  "layoutCode": "520/1/1/1",
+  "storeId": "6f1c2a5e-0000-4000-8000-0000000000aa",
+  "storeCode": "TEST-STORE-1"
+ },
+ {
+  "id": 102,
+  "name": "Bio Milch 1L",
+  "price": 1.49,
+  "layoutCode": "520/1/1/2",
+  "storeId": "6f1c2a5e-0000-4000-8000-0000000000aa",
+  "storeCode": "TEST-STORE-1"
+ },
+ {
+  "id": 103,
+  "name": "Naturjoghurt 500g",
+  "price": 0.89,
+  "layoutCode": "520/2/1/1",
+  "storeId": "6f1c2a5e-0000-4000-8000-0000000000aa",
+  "storeCode": "TEST-STORE-1"
+ },
+ {
+  "id": 104,
+  "name": "Fruchtjoghurt 150g",
+  "price": 0.59,
+  "layoutCode": "520/2/2/1",
+  "storeId": "6f1c2a5e-0000-4000-8000-0000000000aa",
+  "storeCode": "TEST-STORE-1"
+ },
+ {
+  "id": 105,
+  "name": "Aepfel 1kg",
+  "price": 2.49,
+  "layoutCode": "310/1/1/1",
+  "storeId": "6f1c2a5e-0000-4000-8000-0000000000aa",
+  "storeCode": "TEST-STORE-1"
+ },
+ {
+  "id": 106,
+  "name": "Birnen 1kg",
+  "price": 2.79,
+  "layoutCode": "310/1/1/2",
+  "storeId": "6f1c2a5e-0000-4000-8000-0000000000aa",
+  "storeCode": "TEST-STORE-1"
+ },
+ {
+  "id": 107,
+  "name": "Bananen 1kg",
+  "price": 1.99,
+  "layoutCode": "310/1/2/1",
+  "storeId": "6f1c2a5e-0000-4000-8000-0000000000aa",
+  "storeCode": "TEST-STORE-1"
+ },
+ {
+  "id": 108,
+  "name": "Toastbrot",
+  "price": 1.29,
+  "layoutCode": "110/1/1/1",
+  "storeId": "6f1c2a5e-0000-4000-8000-0000000000aa",
+  "storeCode": "TEST-STORE-1"
+ },
+ {
+  "id": 109,
+  "name": "Semmel",
+  "price": 0.45,
+  "layoutCode": "110/1/1/2",
+  "storeId": "6f1c2a5e-0000-4000-8000-0000000000aa",
+  "storeCode": "TEST-STORE-1"
+ },
+ {
+  "id": 110,
+  "name": "Vollkornbrot",
+  "price": 2.29,
+  "layoutCode": "110/1/2/1",
+  "storeId": "6f1c2a5e-0000-4000-8000-0000000000aa",
+  "storeCode": "TEST-STORE-1"
+ }
+]
