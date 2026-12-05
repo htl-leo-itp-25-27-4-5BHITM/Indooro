@@ -22,6 +22,7 @@ import {
   presetConfigs,
   type NamedConfig,
 } from "./analysis/presets";
+import { isNotMeasurement } from "../../core/origin";
 
 interface Computed {
   comparison: ComparisonResult;
@@ -62,7 +63,7 @@ export function ComparePage() {
   const scale = campaign.floorPlan.scale;
   const unit = distanceUnit(scale);
   const toDisplay = (u: number) => toDisplayDistance(u, scale);
-  const synthetic = run?.origin === "synthetic";
+  const synthetic = isNotMeasurement(run?.origin);
 
   const updateConfig = (id: string, patch: Partial<NamedConfig>) => setConfigs((cs) => cs.map((c) => (c.id === id ? { ...c, ...patch } : c)));
   const duplicate = (c: NamedConfig) => {

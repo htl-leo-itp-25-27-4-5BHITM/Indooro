@@ -12,6 +12,7 @@ import { cloneConfig } from "./analysis/presets";
 import { aggregationToCsv, aggregationToJson } from "./statistics/export";
 import { ForestPlot, type ForestRow } from "./statistics/ForestPlot";
 import { CI_LEGEND, fmtBootstrap, fmtProportion, type CellText } from "./statistics/format";
+import { aggregateOrigin } from "../../core/origin";
 
 interface Computed {
   agg: Aggregation;
@@ -132,7 +133,7 @@ export function StatisticsPage() {
       <PageHeader
         title="Statistik und Mehrlauf-Auswertung"
         breadcrumbs={[campaign.name, "Analyse"]}
-        origin={chosen.some((r) => r.origin === "synthetic") ? "synthetic" : undefined}
+        origin={aggregateOrigin(chosen.map((r) => r.origin)) === "real" ? undefined : aggregateOrigin(chosen.map((r) => r.origin))}
         description="Mehrere Läufe mit derselben Konfiguration auswerten: Kennzahlen je Lauf und gepoolt, jeweils mit Konfidenzintervall. Intervalle beschreiben nur die statistische Unsicherheit dieser Messungen."
       />
 

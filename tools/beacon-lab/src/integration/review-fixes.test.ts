@@ -145,7 +145,9 @@ describe("indooro-recording/2 import", () => {
     const v1 = v2.split("\n").filter((l) => !l.includes('"session"') && !l.includes('"sync"')).map((l) => l.replace(/,"marker":"[^"]*"/, "")).join("\n");
     const out = await runImport({ fileName: "rec.jsonl", text: v1, knownBeaconIds: ["Indooro1"] });
     expect(out.ok).toBe(true);
-    expect(out.suggested).toBeUndefined();
+    // changed by extend-recording-format-provenance: a recording without session has no explicit origin -> `unknown`
+    expect(out.suggested).toEqual({ origin: "unknown" });
+    expect(out.provenance.recordingOrigin).toBe("unknown");
     expect(out.references.every((r) => r.label === undefined)).toBe(true);
   });
 });

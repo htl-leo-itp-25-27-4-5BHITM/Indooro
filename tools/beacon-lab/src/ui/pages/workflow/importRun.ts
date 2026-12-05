@@ -34,9 +34,11 @@ export function buildRunFromOutcome(outcome: ImportOutcome, meta: NewRunMeta, no
   };
 }
 
-/** Default origin for an imported file: real, unless the file name or the file itself says synthetic. */
+/** Default origin for an imported file: real, unless the file name or the file itself says synthetic. Recordings (.jsonl): unknown until the session line is read. */
 export function guessOrigin(fileName: string, suggested?: DataOrigin): DataOrigin {
   if (suggested) return suggested;
+  // an Indooro recording states its origin in the session line, never in the file name
+  if (/\.jsonl$/i.test(fileName.trim())) return "unknown";
   return /^synthetic|^synthetisch/i.test(fileName.trim()) ? "synthetic" : "real";
 }
 

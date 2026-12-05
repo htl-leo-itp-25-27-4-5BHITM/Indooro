@@ -1,0 +1,578 @@
+{
+ "invalid/v2-session-with-origin": {
+  "valid": false,
+  "rule": "v2-session-keys",
+  "line": 1,
+  "readers": {
+   "swift": "accepts",
+   "lab": "accepts"
+  }
+ },
+ "invalid/v3-bad-parameter-hash": {
+  "valid": false,
+  "rule": "parameter-hash",
+  "line": 1,
+  "readers": {
+   "swift": "accepts",
+   "lab": "accepts"
+  }
+ },
+ "invalid/v3-beacons-item-without-x": {
+  "valid": false,
+  "rule": "beacon-item",
+  "line": 1,
+  "readers": {
+   "swift": "throws",
+   "lab": "accepts"
+  }
+ },
+ "invalid/v3-citation-with-email": {
+  "valid": false,
+  "rule": "citation-content",
+  "line": 1,
+  "readers": {
+   "swift": "accepts",
+   "lab": "accepts"
+  }
+ },
+ "invalid/v3-denied-key-device-name": {
+  "valid": false,
+  "rule": "session-keys",
+  "line": 1,
+  "readers": {
+   "swift": "accepts",
+   "lab": "accepts"
+  }
+ },
+ "invalid/v3-environment-extra-key": {
+  "valid": false,
+  "rule": "environment-keys",
+  "line": 1,
+  "readers": {
+   "swift": "accepts",
+   "lab": "accepts"
+  }
+ },
+ "invalid/v3-external-bad-doi": {
+  "valid": false,
+  "rule": "doi-pattern",
+  "line": 1,
+  "readers": {
+   "swift": "accepts",
+   "lab": "accepts"
+  }
+ },
+ "invalid/v3-external-with-device-model": {
+  "valid": false,
+  "rule": "external-no-device",
+  "line": 1,
+  "readers": {
+   "swift": "accepts",
+   "lab": "accepts"
+  }
+ },
+ "invalid/v3-external-without-licence": {
+  "valid": false,
+  "rule": "licence-required",
+  "line": 1,
+  "readers": {
+   "swift": "throws",
+   "lab": "accepts"
+  }
+ },
+ "invalid/v3-external-without-source": {
+  "valid": false,
+  "rule": "external-requires-source",
+  "line": 1,
+  "readers": {
+   "swift": "accepts",
+   "lab": "accepts"
+  }
+ },
+ "invalid/v3-line-without-t": {
+  "valid": false,
+  "rule": "R3",
+  "line": 3,
+  "readers": {
+   "swift": "throws",
+   "lab": "accepts"
+  }
+ },
+ "invalid/v3-measured-receiver-mismatch": {
+  "valid": false,
+  "rule": "receiver-matches-device",
+  "line": 1,
+  "readers": {
+   "swift": "accepts",
+   "lab": "accepts"
+  }
+ },
+ "invalid/v3-measured-with-source": {
+  "valid": false,
+  "rule": "measured-no-source",
+  "line": 1,
+  "readers": {
+   "swift": "accepts",
+   "lab": "accepts"
+  }
+ },
+ "invalid/v3-measured-without-device-model": {
+  "valid": false,
+  "rule": "measured-requires-device",
+  "line": 1,
+  "readers": {
+   "swift": "accepts",
+   "lab": "accepts"
+  }
+ },
+ "invalid/v3-measurement-extra-key": {
+  "valid": false,
+  "rule": "line-keys",
+  "line": 3,
+  "readers": {
+   "swift": "accepts",
+   "lab": "accepts"
+  }
+ },
+ "invalid/v3-missing-origin": {
+  "valid": false,
+  "rule": "origin-required",
+  "line": 1,
+  "readers": {
+   "swift": "accepts",
+   "lab": "accepts"
+  }
+ },
+ "invalid/v3-schema-version-4": {
+  "valid": false,
+  "rule": "R4",
+  "line": 1,
+  "readers": {
+   "swift": "accepts",
+   "lab": "accepts"
+  }
+ },
+ "invalid/v3-session-not-first": {
+  "valid": false,
+  "rule": "R1",
+  "line": 2,
+  "readers": {
+   "swift": "accepts",
+   "lab": "accepts"
+  }
+ },
+ "invalid/v3-shadow-bad-status": {
+  "valid": false,
+  "rule": "shadow-side",
+  "line": 6,
+  "readers": {
+   "swift": "throws",
+   "lab": "accepts"
+  }
+ },
+ "invalid/v3-simulated-with-device-model": {
+  "valid": false,
+  "rule": "simulated-no-device",
+  "line": 1,
+  "readers": {
+   "swift": "accepts",
+   "lab": "accepts"
+  }
+ },
+ "invalid/v3-simulated-without-source": {
+  "valid": false,
+  "rule": "simulated-requires-source",
+  "line": 1,
+  "readers": {
+   "swift": "accepts",
+   "lab": "accepts"
+  }
+ },
+ "invalid/v3-simulator-source-extra-key": {
+  "valid": false,
+  "rule": "source-keys",
+  "line": 1,
+  "readers": {
+   "swift": "accepts",
+   "lab": "accepts"
+  }
+ },
+ "invalid/v3-truth-continuous-with-marker": {
+  "valid": false,
+  "rule": "R6",
+  "line": 5,
+  "readers": {
+   "swift": "accepts",
+   "lab": "accepts"
+  }
+ },
+ "invalid/v3-two-sessions": {
+  "valid": false,
+  "rule": "R2",
+  "line": 4,
+  "readers": {
+   "swift": "accepts",
+   "lab": "accepts"
+  }
+ },
+ "invalid/v3-unknown-line-type": {
+  "valid": false,
+  "rule": "R3",
+  "line": 3,
+  "readers": {
+   "swift": "accepts",
+   "lab": "accepts"
+  }
+ },
+ "invalid/v3-unknown-origin": {
+  "valid": false,
+  "rule": "origin-enum",
+  "line": 1,
+  "readers": {
+   "swift": "throws",
+   "lab": "unknown-recording-origin"
+  }
+ },
+ "valid/rehearsal-v2-with-session": {
+  "valid": true,
+  "summary": {
+   "schema": "indooro-recording/2",
+   "origin": "unknown",
+   "lines": {
+    "layout": 1,
+    "measurement": 2,
+    "session": 1,
+    "truth": 1
+   },
+   "markers": 1,
+   "continuousTruth": 0
+  },
+  "readers": {
+   "swift": "accepts",
+   "lab": {
+    "origin": "unknown",
+    "role": "evaluation",
+    "samples": 2,
+    "references": 1,
+    "markers": 1,
+    "issues": [
+     "few-samples",
+     "recording-origin-unknown",
+     "recording-session"
+    ]
+   }
+  }
+ },
+ "valid/synthetic-v2-no-session": {
+  "valid": true,
+  "summary": {
+   "schema": null,
+   "origin": "unknown",
+   "lines": {
+    "layout": 1,
+    "measurement": 2,
+    "truth": 1
+   },
+   "markers": 1,
+   "continuousTruth": 0
+  },
+  "readers": {
+   "swift": "accepts",
+   "lab": {
+    "origin": "unknown",
+    "role": null,
+    "samples": 2,
+    "references": 1,
+    "markers": 0,
+    "issues": [
+     "few-samples",
+     "recording-origin-unknown"
+    ]
+   }
+  }
+ },
+ "valid/v2-no-session": {
+  "valid": true,
+  "summary": {
+   "schema": null,
+   "origin": "unknown",
+   "lines": {
+    "layout": 1,
+    "measurement": 2,
+    "truth": 1
+   },
+   "markers": 1,
+   "continuousTruth": 0
+  },
+  "readers": {
+   "swift": "accepts",
+   "lab": {
+    "origin": "unknown",
+    "role": null,
+    "samples": 2,
+    "references": 1,
+    "markers": 0,
+    "issues": [
+     "few-samples",
+     "recording-origin-unknown"
+    ]
+   }
+  }
+ },
+ "valid/v2-with-session": {
+  "valid": true,
+  "summary": {
+   "schema": "indooro-recording/2",
+   "origin": "unknown",
+   "lines": {
+    "layout": 1,
+    "measurement": 2,
+    "session": 1,
+    "sync": 1,
+    "truth": 1
+   },
+   "markers": 1,
+   "continuousTruth": 0
+  },
+  "readers": {
+   "swift": "accepts",
+   "lab": {
+    "origin": "unknown",
+    "role": "evaluation",
+    "samples": 2,
+    "references": 1,
+    "markers": 1,
+    "issues": [
+     "few-samples",
+     "recording-origin-unknown",
+     "recording-session",
+     "sync-markers"
+    ]
+   }
+  }
+ },
+ "valid/v2-with-shadow": {
+  "valid": true,
+  "summary": {
+   "schema": "indooro-recording/2",
+   "origin": "unknown",
+   "lines": {
+    "layout": 1,
+    "measurement": 2,
+    "session": 1,
+    "shadow": 1
+   },
+   "markers": 0,
+   "continuousTruth": 0
+  },
+  "readers": {
+   "swift": "accepts",
+   "lab": {
+    "origin": "unknown",
+    "role": "exploration",
+    "samples": 2,
+    "references": 0,
+    "markers": 0,
+    "issues": [
+     "few-samples",
+     "no-references",
+     "recording-origin-unknown",
+     "recording-session",
+     "shadow-lines"
+    ]
+   }
+  }
+ },
+ "valid/v3-external": {
+  "valid": true,
+  "summary": {
+   "schema": "indooro-recording/3",
+   "origin": "external",
+   "lines": {
+    "layout": 1,
+    "measurement": 2,
+    "session": 1,
+    "truth": 1
+   },
+   "markers": 1,
+   "continuousTruth": 0
+  },
+  "readers": {
+   "swift": "accepts",
+   "lab": {
+    "origin": "external",
+    "role": null,
+    "samples": 2,
+    "references": 1,
+    "markers": 1,
+    "issues": [
+     "few-samples",
+     "recording-origin",
+     "recording-session",
+     "recording-source"
+    ]
+   }
+  }
+ },
+ "valid/v3-measured-all-lines": {
+  "valid": true,
+  "summary": {
+   "schema": "indooro-recording/3",
+   "origin": "measured",
+   "lines": {
+    "event": 3,
+    "heading": 1,
+    "layout": 1,
+    "measurement": 2,
+    "scan": 1,
+    "session": 1,
+    "step": 1,
+    "sync": 1,
+    "truth": 1
+   },
+   "markers": 1,
+   "continuousTruth": 0
+  },
+  "readers": {
+   "swift": "accepts",
+   "lab": {
+    "origin": "real",
+    "role": "evaluation",
+    "samples": 2,
+    "references": 1,
+    "markers": 1,
+    "issues": [
+     "few-samples",
+     "ignored-lines",
+     "recording-origin",
+     "recording-session",
+     "sync-markers",
+     "unmatched-ibeacon"
+    ]
+   }
+  }
+ },
+ "valid/v3-measured-minimal": {
+  "valid": true,
+  "summary": {
+   "schema": "indooro-recording/3",
+   "origin": "measured",
+   "lines": {
+    "layout": 1,
+    "measurement": 2,
+    "session": 1,
+    "truth": 1
+   },
+   "markers": 1,
+   "continuousTruth": 0
+  },
+  "readers": {
+   "swift": "accepts",
+   "lab": {
+    "origin": "real",
+    "role": null,
+    "samples": 2,
+    "references": 1,
+    "markers": 1,
+    "issues": [
+     "few-samples",
+     "recording-origin",
+     "recording-session"
+    ]
+   }
+  }
+ },
+ "valid/v3-measured-shadow": {
+  "valid": true,
+  "summary": {
+   "schema": "indooro-recording/3",
+   "origin": "measured",
+   "lines": {
+    "layout": 1,
+    "measurement": 2,
+    "session": 1,
+    "shadow": 3
+   },
+   "markers": 0,
+   "continuousTruth": 0
+  },
+  "readers": {
+   "swift": "accepts",
+   "lab": {
+    "origin": "real",
+    "role": "exploration",
+    "samples": 2,
+    "references": 0,
+    "markers": 0,
+    "issues": [
+     "few-samples",
+     "no-references",
+     "recording-origin",
+     "recording-session",
+     "shadow-lines"
+    ]
+   }
+  }
+ },
+ "valid/v3-no-optional-fields": {
+  "valid": true,
+  "summary": {
+   "schema": "indooro-recording/3",
+   "origin": "measured",
+   "lines": {
+    "measurement": 1,
+    "session": 1
+   },
+   "markers": 0,
+   "continuousTruth": 0
+  },
+  "readers": {
+   "swift": "accepts",
+   "lab": {
+    "origin": "real",
+    "role": null,
+    "samples": 1,
+    "references": 0,
+    "markers": 0,
+    "issues": [
+     "few-samples",
+     "no-references",
+     "recording-origin",
+     "recording-session"
+    ]
+   }
+  }
+ },
+ "valid/v3-simulated": {
+  "valid": true,
+  "summary": {
+   "schema": "indooro-recording/3",
+   "origin": "simulated",
+   "lines": {
+    "layout": 1,
+    "measurement": 12,
+    "session": 1,
+    "truth": 14
+   },
+   "markers": 2,
+   "continuousTruth": 12
+  },
+  "readers": {
+   "swift": "accepts",
+   "lab": {
+    "origin": "simulated",
+    "role": null,
+    "samples": 12,
+    "references": 14,
+    "markers": 2,
+    "issues": [
+     "continuous-truth",
+     "few-samples",
+     "recording-origin",
+     "recording-session",
+     "recording-source"
+    ]
+   }
+  }
+ }
+}

@@ -1,0 +1,5 @@
+{"type":"session","t":1795000000.0,"schema":"indooro-recording/3","origin":"external","receiver":"Example Receiver 1","scenario":"S1","environment":{"beaconCount":4}}
+{"type":"layout","t":1795000000.0,"revision":1}
+{"type":"measurement","t":1795000001.0,"source":"ranging","beacon":"Indooro1","rssi":-62,"accuracy":2.1,"proximity":"near"}
+{"type":"measurement","t":1795000001.0,"source":"ranging","beacon":"Indooro2","rssi":-71}
+{"type":"truth","t":1795000002.0,"x":1.5,"y":2.0,"marker":"M1"}

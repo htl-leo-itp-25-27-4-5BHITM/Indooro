@@ -96,17 +96,54 @@ class AnalyzeTests(unittest.TestCase):
         self.assertEqual(replayed, self.tmp / "work" / "synthetic-testraum-2026-10-19-1.anon.jsonl")
         self.assertTrue(replayed.is_file())
 
+    MEASURED_SESSION = ('{"app":"Indooro 1.0","deviceModel":"iPhone15,3","origin":"measured","os":"iOS 18.1",'
+                        '"schema":"indooro-recording/3","t":1792000000,"type":"session"}')
+
     def test_device_recording_is_not_labelled_synthetic_and_loses_shop_name(self):
         original = self.tmp / "2026-10-20T08-12-33Z.jsonl"
         lines = SYNTHETIC_RECORDING.read_text(encoding="utf-8").splitlines()
         lines[0] = '{"revision":1,"shopName":"Mein Markt","t":1792000000,"type":"layout"}'
-        original.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        # Changed by extend-recording-format-provenance: "echte Feldaufnahme" needs an explicit origin measured.
+        original.write_text("\n".join([self.MEASURED_SESSION] + lines) + "\n", encoding="utf-8")
         (path, report), calls = self.analyze(original)
         self.assertNotIn("SYNTHETISCH", report.split("\n", 1)[0])
         self.assertIn("echte Feldaufnahme", report)
+        self.assertIn("gemessen (origin measured)", report)
         self.assertIn("- Datum: 2026-10-20", report)
         self.assertNotIn("Mein Markt", calls[0][0].read_text(encoding="utf-8"))
         self.assertIn("Mein Markt", original.read_text(encoding="utf-8"), "Original bleibt unveraendert")
+
+    def test_recording_without_explicit_origin_is_unknown_not_a_field_recording(self):
+        original = self.tmp / "2026-10-20T08-12-33Z.jsonl"
+        lines = SYNTHETIC_RECORDING.read_text(encoding="utf-8").splitlines()
+        v2 = ('{"app":"Indooro 1.0","deviceModel":"iPhone15,3","os":"iOS 18.1","schema":"indooro-recording/2",'
+              '"t":1792000000,"type":"session"}')
+        for head in ([], [v2]):
+            original.write_text("\n".join(head + lines) + "\n", encoding="utf-8")
+            (_, report), _ = self.analyze(original)
+            self.assertIn("Herkunft UNBEKANNT", report.split("\n", 1)[0])
+            self.assertNotIn("echte Feldaufnahme", report)
+            self.assertIn("UNBEKANNT (kein Messnachweis)", report)
+
+    def test_explicitly_measured_recording_with_a_synthetic_name_is_still_never_called_real_by_name_alone(self):
+        """The name may only add caution: a `synthetic-` file keeps the synthetic banner even with a measured session."""
+        renamed = self.tmp / "synthetic-copy.jsonl"
+        lines = SYNTHETIC_RECORDING.read_text(encoding="utf-8").splitlines()
+        renamed.write_text("\n".join([self.MEASURED_SESSION] + lines) + "\n", encoding="utf-8")
+        (_, report), _ = self.analyze(renamed)
+        self.assertIn("SYNTHETISCH – keine Messung", report)
+        self.assertIn("gemessen (origin measured)", report)
+
+    def test_simulated_recording_is_labelled_whatever_its_name(self):
+        simulated = self.tmp / "walk-copy.jsonl"
+        session = ('{"origin":"simulated","receiver":"profile-ios-default","schema":"indooro-recording/3","source":{"generator":"g",'
+                   '"kind":"simulator","parameterHash":"' + "0" * 64 + '","scenarioId":"s","seed":1,"version":"1"},'
+                   '"t":1792000000,"type":"session"}')
+        lines = SYNTHETIC_RECORDING.read_text(encoding="utf-8").splitlines()
+        simulated.write_text("\n".join([session] + lines) + "\n", encoding="utf-8")
+        (_, report), _ = self.analyze(simulated)
+        self.assertIn("SYNTHETISCH – keine Messung", report)
+        self.assertIn("SIMULIERT (keine Messung)", report)
 
     def test_recording_with_device_identifier_is_rejected_before_replay(self):
         bad = self.tmp / "bad.jsonl"

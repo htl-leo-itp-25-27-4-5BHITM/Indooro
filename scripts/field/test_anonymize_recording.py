@@ -18,7 +18,19 @@ LAYOUT_WITH_SHOP = '{"revision":1,"shopName":"Mein Laden","t":1000000,"type":"la
 EVENT_WITH_TITLE = '{"kind":"startTour","plan":[{"id":"shelf-3","title":"Brot","x":30.5,"y":9.5}],"t":1000002,"type":"event"}'
 
 
+SAMPLES = Path(__file__).resolve().parents[2] / "recording" / "schema" / "samples" / "valid"
+
+
 class AnonymizeLinesTests(unittest.TestCase):
+    def test_v3_sessions_keep_origin_and_source_unchanged(self):
+        """extend-recording-format-provenance: anonymizing never changes the origin or the source of a recording."""
+        for name in ("v3-external", "v3-simulated", "v3-measured-all-lines", "v3-measured-shadow"):
+            original = [x for x in (SAMPLES / f"{name}.jsonl").read_text(encoding="utf-8").split("\n") if x]
+            result = anonymizer.anonymize_lines(original)
+            before, after = json.loads(original[0]), json.loads(result[0])
+            self.assertEqual(before, after, name)
+            self.assertEqual(checker.check_lines(result), [], name)
+
     def test_shop_name_is_removed(self):
         (line,) = anonymizer.anonymize_lines([LAYOUT_WITH_SHOP])
         self.assertNotIn("shopName", json.loads(line))

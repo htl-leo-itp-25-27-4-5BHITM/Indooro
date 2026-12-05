@@ -2,9 +2,10 @@ name: iOS Tests
 
 on:
   pull_request:
-    branches: [ "pilot/first-store", "main" ]
+    branches: [ "pilot/first-store", "main", "eng/integration" ]
     paths:
       - 'swift/indooro-EinkaeuferFinal/**'
+      - 'recording/**'
       - 'scripts/dev/mock_mobile_api.py'
       - 'api/openapi/**'
       - 'scripts/export-mobile-openapi.mjs'
