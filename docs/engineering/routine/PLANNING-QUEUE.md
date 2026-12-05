@@ -72,7 +72,7 @@ planners work in parallel on different rows. Dependencies are a first guess; the
 | EP-28 | extend-ci-test-coverage | ci | | CI jobs for components that have tests but no CI job; coverage reports; no weakened gates. | specified |
 | EP-29 | add-positioning-lab-headless-cli | beaconlab | soft EP-11 | Command-line entry for the Positioning Lab: replay a recording, write metrics as JSON, usable in CI. | specified |
 | EP-30 | fix-engineering-doc-drift | docs | | Documentation that contradicts the code (audit findings): fix, add a link and path check. | specified |
-| EP-31 | add-particle-filter-position-estimator | swift | EP-05, EP-09 | Particle filter strategy behind the strategy interface, constrained to walkable cells; benchmark comparison with gridBayes. | planning plan-s2257 |
+| EP-31 | add-particle-filter-position-estimator | swift | EP-05, EP-06, soft EP-09 (needs to finish) | Particle filter strategy behind the strategy interface, constrained to walkable cells; benchmark comparison with gridBayes. | specified |
 | EP-32 | add-map-matching-to-walkable-graph | swift | EP-05, EP-02 | Snap estimated positions to the walkable graph with hysteresis; no jumps through shelves. Boundary to EP-07. | planning plan-s2257 |
 | EP-33 | add-pdr-fusion-strategy | swift | EP-05, soft EP-27 | Fuse step and heading (pure Swift core, sensor input as protocol) with BLE estimates. Device tasks tagged. | planning plan-s2257 |
 | EP-34 | add-positioning-quality-indicator | swift | EP-05 | Quality value per estimate (number of beacons, residual, age) in the core API; UI part tagged local. | specified |
