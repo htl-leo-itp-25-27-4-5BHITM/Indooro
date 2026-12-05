@@ -33,7 +33,7 @@ import java.util.TreeSet;
  * </ul>
  * The result does not depend on the order of the elements in the layout.
  */
-final class LayoutReachabilityAnalyzer {
+public final class LayoutReachabilityAnalyzer {
 
     static final String SHELF_UNREACHABLE = "SHELF_UNREACHABLE";
     static final String SHELF_ACCESS_BLOCKED = "SHELF_ACCESS_BLOCKED";
@@ -57,6 +57,20 @@ final class LayoutReachabilityAnalyzer {
     }
 
     private LayoutReachabilityAnalyzer() {
+    }
+
+    /**
+     * Findings of a saved or activated layout version: no product list, so no target shelves and
+     * {@code WALKABLE_DISCONNECTED} is always WARNING. Never throws; an unexpected failure is reported as
+     * "not computed" so that saving and activation are never blocked by the analysis.
+     */
+    public static ReadinessDtos.ReachabilityResult forLayoutResponse(JsonNode layout) {
+        try {
+            Result result = analyze(layout, Set.of());
+            return new ReadinessDtos.ReachabilityResult(result.computed(), result.findings());
+        } catch (RuntimeException failure) {
+            return new ReadinessDtos.ReachabilityResult(false, List.of());
+        }
     }
 
     static Result analyze(JsonNode layout, Set<String> targetShelfIds) {

@@ -26,8 +26,8 @@
 
 ## 3. Save and activation responses
 
-- [ ] 3.1 Add `reachability` to `LayoutDtos.StoreLayoutResponse` as an optional trailing field with a secondary constructor (existing 7-argument calls keep working); fill it in `StoreLayoutAdminService.saveLayoutVersion` and `activateLayoutVersion` with an empty target set; never throw because of findings.
-- [ ] 3.2 Tests in `StoreLayoutDraftLifecycleTest` style: draft with isolated region returns findings and persists; activation with enclosed shelf returns 200 and findings; GET endpoints return `reachability` null.
+- [x] 3.1 Add `reachability` to `LayoutDtos.StoreLayoutResponse` as an optional trailing field with a secondary constructor (existing 7-argument calls keep working); fill it in `StoreLayoutAdminService.saveLayoutVersion` and `activateLayoutVersion` with an empty target set; never throw because of findings.
+- [x] 3.2 Tests in `StoreLayoutDraftLifecycleTest` style: draft with isolated region returns findings and persists; activation with enclosed shelf returns 200 and findings; GET endpoints return `reachability` null.
 - [ ] 3.3 Update `openspec/specs/shared-api/openapi.yaml` (`ReadinessFinding.location`, `ReadinessReport.reachability`, `StoreLayoutResponse.reachability`, new finding codes in the description) and run `npm run contract:types` and `npm run contract:check` at the repo root.
 
 ## 4. Fixtures and false-positive review

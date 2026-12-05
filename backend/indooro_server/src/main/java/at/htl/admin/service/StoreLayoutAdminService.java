@@ -1,6 +1,7 @@
 package at.htl.admin.service;
 
 import at.htl.admin.dto.LayoutDtos;
+import at.htl.admin.readiness.LayoutReachabilityAnalyzer;
 import at.htl.admin.entity.BeaconAssignmentEntity;
 import at.htl.admin.entity.LayoutVersionEntity;
 import at.htl.admin.entity.LayoutVersionStatus;
@@ -125,7 +126,7 @@ public class StoreLayoutAdminService {
 
         LayoutDtos.StoreLayoutResponse response = toLayoutResponse(entity);
         auditLogService.log("LAYOUT", entity.id, shouldActivate ? "ACTIVATE" : "CREATE", "Layout-Version gespeichert", null, response);
-        return response;
+        return response.withReachability(LayoutReachabilityAnalyzer.forLayoutResponse(entity.layoutJson));
     }
 
     @Transactional
@@ -151,7 +152,7 @@ public class StoreLayoutAdminService {
         entity.activatedAt = Instant.now();
         LayoutDtos.StoreLayoutResponse response = toLayoutResponse(entity);
         auditLogService.log("LAYOUT", entity.id, "ACTIVATE", "Layout-Version aktiviert", null, response);
-        return response;
+        return response.withReachability(LayoutReachabilityAnalyzer.forLayoutResponse(entity.layoutJson));
     }
 
     public LayoutDtos.EditorContextResponse getEditorContext(UUID storeId) {
