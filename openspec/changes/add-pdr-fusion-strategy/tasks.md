@@ -37,7 +37,7 @@
 
 ## 6. Simulated streams and benchmark (after EP-27 and EP-09)
 
-- [ ] 6.1 Replay one EP-27 recording (`origin: simulated`) with `trilateration` and `pdrFusion` using `indooro-replay`; write the figures with the label `simulated` into the PR (standing jitter, jump rate, error against truth). No sentence may call them accuracy.
+- [ ] 6.1 Generate recordings with `simlab generate --motion nominal` for the EP-27 scenarios `motion-straight`, `motion-pause-tour`, `motion-undercount-cart` and `motion-north-offset` (the last one shows the effect of design Q1: a constant heading offset). Replay each (`origin: simulated`) with `trilateration` and `pdrFusion` using `indooro-replay`; write the figures with the label `simulated` into the PR (standing jitter, jump rate, error against truth). No sentence may call them accuracy.
 - [ ] 6.2 Register `pdrFusion` as a candidate in the benchmark configuration of EP-09 (`tools/sim-lab`, `simlab benchmark --strategy pdrFusion`, only if EP-09 exposes the option; otherwise write the missing hook as a note in the PR and stop this task). Run once on the tuning suite; do not score on it.
 
 ## 7. Local, device and team tasks (not run in the cloud)
