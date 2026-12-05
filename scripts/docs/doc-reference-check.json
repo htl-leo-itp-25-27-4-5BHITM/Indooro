@@ -1,0 +1,11 @@
+{
+  "include": [
+    "docs/pilot-readiness/**/*.md",
+    "docs/*.md",
+    "tools/beacon-lab/docs/*.md",
+    "scripts/**/README.md",
+    "spatial/README.md"
+  ],
+  "exclude": [],
+  "allow": []
+}
