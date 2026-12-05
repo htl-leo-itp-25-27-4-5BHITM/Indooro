@@ -43,6 +43,7 @@ changes:
   - {id: add-positioning-lab-headless-cli,     ep: EP-29, program: simulation,  wave: 4, cloud: 1, lane: beaconlab, depends_on: [],                   soft: [EP-11],              status: ready}
   - {id: fix-engineering-doc-drift,            ep: EP-30, program: quality,        wave: 1, cloud: 1, lane: docs,     depends_on: [],                     soft: [],                   status: ready}
   - {id: add-reroute-on-deviation,             ep: EP-39, program: positioning, wave: 5, cloud: 2, lane: swift,    depends_on: [EP-07],                soft: [EP-02, EP-04],       status: ready-after-deps}
+  - {id: add-positioning-outlier-and-stale-beacon-handling, ep: EP-37, program: positioning, wave: 4, cloud: 2, lane: swift, depends_on: [EP-04], soft: [EP-05, EP-09], status: ready-after-deps}
   - {id: add-positioning-quality-indicator,    ep: EP-34, program: positioning, wave: 4, cloud: 2, lane: swift,    depends_on: [EP-05],                soft: [EP-04, EP-06, EP-07], status: ready-after-deps}
   - {id: add-device-rssi-offset-calibration,   ep: EP-35, program: positioning, wave: 4, cloud: 2, lane: swift,    depends_on: [EP-03, EP-05],         soft: [EP-06, EP-08, EP-09, EP-10, EP-18], status: ready-after-deps}
 lanes:
