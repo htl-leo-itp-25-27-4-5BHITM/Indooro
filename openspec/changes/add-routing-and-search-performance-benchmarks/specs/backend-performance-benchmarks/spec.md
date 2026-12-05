@@ -93,7 +93,7 @@ The benchmark SHALL capture the `SearchRequest` that `OpenSearchService.searchPr
 - **THEN** it fails on `clauses` until the budget file is revised with a reason
 
 ### Requirement: Index token amplification and search work are budgeted on a real OpenSearch
-Against a real OpenSearch the benchmark SHALL use only the index `products_perf_test` (never `products`), created from `ProductIndexDefinition`, with one shard and no replica. It SHALL budget the token counts that the index analyzers of `name`, `name.parts` and `name.prefix` produce for the 153 product names of the demo catalogue, and for synthetic catalogues of 153, 2 000 and 10 000 products SHALL budget `luceneWork` (the sum of the profile counters `next_doc_count`, `advance_count`, `score_count` and `match_count` over a fixed list of 12 queries, after `refresh` and `forcemerge` to one segment) and `hitsTotal`. A relative rule SHALL bound `luceneWork` of 10 000 over 2 000 products. A scenario whose `hitsTotal` falls more than 10 percent below the recorded value SHALL fail, so reduced work by lost results cannot pass. When OpenSearch is unreachable the scenarios SHALL be skipped with a message locally and SHALL fail when the environment variable `CI` is `true`.
+Against a real OpenSearch the benchmark SHALL use only the index `products_perf_test` (never `products`), created from `ProductIndexDefinition`, with one shard and no replica. It SHALL budget the token counts that the index analyzers of `name`, `name.parts` and `name.prefix` produce for the 153 product names of the demo catalogue, and for synthetic catalogues of 153, 2 000 and 10 000 products SHALL, only if the determinism check of the profile counters passed (three fresh indices and a restarted container give identical values), budget `luceneWork` (the sum of the profile counters `next_doc_count`, `advance_count`, `score_count` and `match_count` over a fixed list of 12 queries, after `refresh` and `forcemerge` to one segment) and `hitsTotal`. A relative rule SHALL bound `luceneWork` of 10 000 over 2 000 products. When the determinism check fails, `luceneWork` SHALL NOT be a gate, the scenario SHALL budget `hitsTotal` and the matching-document count per query only, and the README and report SHALL state that Lucene work is not measured. A scenario whose `hitsTotal` falls more than 10 percent below the recorded value SHALL fail, so reduced work by lost results cannot pass. When OpenSearch is unreachable the scenarios SHALL be skipped with a message locally and SHALL fail when the environment variable `CI` is `true`.
 
 #### Scenario: Extra n-gram subfield
 - **GIVEN** a change that adds a subfield with 3 to 15 character n-grams
@@ -104,6 +104,11 @@ Against a real OpenSearch the benchmark SHALL use only the index `products_perf_
 - **GIVEN** a query change that makes scoring quadratic in the document count
 - **WHEN** the work scenario runs
 - **THEN** the relative rule between 2 000 and 10 000 products fails
+
+#### Scenario: Profile counters not deterministic
+- **GIVEN** the spike shows that a profile counter differs between two runs on identical input
+- **WHEN** the work scenario is implemented
+- **THEN** `luceneWork` is not budgeted, `hitsTotal` and matching-document counts are, and the README says Lucene work is not measured
 
 #### Scenario: Faster because nothing is found
 - **GIVEN** a query change that returns no hits for several of the 12 queries
