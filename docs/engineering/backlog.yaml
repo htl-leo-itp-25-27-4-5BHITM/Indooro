@@ -38,6 +38,7 @@ changes:
   - {id: add-layout-save-concurrency-and-history, ep: EP-20, program: digitalization, wave: 3, cloud: 1, lane: layout, depends_on: [],                    soft: [EP-13, EP-16],      status: ready}
   - {id: add-simulation-sensitivity-studies,   ep: EP-26, program: simulation,  wave: 4, cloud: 1, lane: simlab,   depends_on: [EP-08, EP-09],         soft: [EP-17, EP-25],       status: ready-after-deps}
   - {id: add-positioning-lab-headless-cli,     ep: EP-29, program: simulation,  wave: 4, cloud: 1, lane: beaconlab, depends_on: [],                   soft: [EP-11],              status: ready}
+  - {id: fix-engineering-doc-drift,            ep: EP-30, program: quality,        wave: 1, cloud: 1, lane: docs,     depends_on: [],                     soft: [],                   status: ready}
 lanes:
   swift: "swift/indooro-EinkaeuferFinal/** : one writing session at a time"
   spatial: "spatial/** plus the conformance runners in each language"
@@ -49,6 +50,7 @@ lanes:
   catalog: "backend product import, admin-ui catalogue pages"
   ci: ".github/workflows/**, .github/test-inventory.json, scripts/ci/**, test configuration and coverage scripts in package.json files: one writing session at a time (ci.yaml is shared with EP-61 and EP-67)"
   editor: "admin-ui/src/editor/** only (LayoutEditor.tsx, LayoutEditor.css and overlay modules): one writing change at a time, after EP-12 and EP-13 left the layout lane"
+  docs: "docs/** outside docs/engineering/routine, tools/beacon-lab/docs/**, scripts/docs/**, .github/workflows/docs-check.yaml: documentation text and its checker; one writing change at a time"
 lane_notes:
   - "EP-01, EP-03 and EP-05 all edit NavigationReplay.swift; EP-01 and EP-05 edit Packages/IndooroKit/Package.swift. Tasks of EP-03 under swift/ run only while no swift-lane change is in progress, and after EP-01 is merged."
   - "EP-06 adds benchmark entries under tools/sim-lab; EP-10 touches the benchmark interface. Both do this only when no simlab-lane change is in progress."
