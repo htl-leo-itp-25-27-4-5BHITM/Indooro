@@ -22,3 +22,4 @@ NOTE  2026-12-05T22:39Z subagents started: EP-03 swift tasks (swift lane reserve
 NOTE  2026-12-05T22:45Z EP-03 swift tasks done (243 swift tests), independent review started; EP-05 starts after EP-03 merge (shared NavigationReplay.swift)
 RUN   2026-12-05T22:57Z session=plan-s2257 mode=full lane=planning toolchain=node22
 NOTE  2026-12-05T23:01Z planning: EP-19 merged (PR 290); EP-20,21,24 in review; EP-26..28 claimed
+NOTE  2026-12-05T23:02Z planning: merged EP-19(#290) EP-20(#291) EP-24(#292) EP-21
