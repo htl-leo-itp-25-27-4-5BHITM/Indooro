@@ -73,7 +73,7 @@ planners work in parallel on different rows. Dependencies are a first guess; the
 | EP-29 | add-positioning-lab-headless-cli | beaconlab | soft EP-11 | Command-line entry for the Positioning Lab: replay a recording, write metrics as JSON, usable in CI. | specified |
 | EP-30 | fix-engineering-doc-drift | docs | | Documentation that contradicts the code (audit findings): fix, add a link and path check. | specified |
 | EP-31 | add-particle-filter-position-estimator | swift | EP-05, EP-06, soft EP-09 (needs to finish) | Particle filter strategy behind the strategy interface, constrained to walkable cells; benchmark comparison with gridBayes. | specified |
-| EP-32 | add-map-matching-to-walkable-graph | swift | EP-05, EP-02 | Snap estimated positions to the walkable graph with hysteresis; no jumps through shelves. Boundary to EP-07. | planning plan-s2257 |
+| EP-32 | add-map-matching-to-walkable-graph | swift | EP-05, EP-02 | Snap estimated positions to the walkable graph with hysteresis; no jumps through shelves. Boundary to EP-07. | specified |
 | EP-33 | add-pdr-fusion-strategy | swift | EP-05, soft EP-27 | Fuse step and heading (pure Swift core, sensor input as protocol) with BLE estimates. Device tasks tagged. | specified |
 | EP-34 | add-positioning-quality-indicator | swift | EP-05 | Quality value per estimate (number of beacons, residual, age) in the core API; UI part tagged local. | specified |
 | EP-35 | add-device-rssi-offset-calibration | swift | EP-03, EP-05, soft EP-09 | Per-device-model RSSI offset: data format, estimator from recordings, use in the pipeline. Only `simulated` and `external` data until the team measures. | specified |
@@ -83,7 +83,7 @@ planners work in parallel on different rows. Dependencies are a first guess; the
 | EP-39 | add-reroute-on-deviation | swift | EP-07 | Recalculate the route when the shopper leaves it or an aisle is marked blocked; hysteresis against flapping. | planning plan-s2257 |
 | EP-40 | add-guidance-instructions-model | swift | EP-07 | Turn instructions as a pure model (German strings, distance, aisle name) for display and VoiceOver; UI part tagged local. | planning plan-s2257 |
 | EP-41 | add-offline-store-package | backend-shopper | EP-02 | Versioned store package (layout, beacons, catalogue excerpt) with ETag and delta check, so the app works without network in the store. | planning plan-s2257 |
-| EP-42 | improve-product-search-relevance | backend-shopper | | Synonyms, typo tolerance, German compound words, category boost in the OpenSearch query; relevance tests with a fixed judgement list. | idea |
+| EP-42 | improve-product-search-relevance | backend-shopper | | Synonyms, typo tolerance, German compound words, category boost in the OpenSearch query; relevance tests with a fixed judgement list. | planning plan-s2257 |
 | EP-43 | add-shopping-list-sync-api | backend-shopper | | Server-side shopping lists with sync and conflict rule. Check what exists first; drop if present. | idea |
 | EP-44 | add-product-availability-and-relocation | catalog | EP-21 | Mark products as not available or moved; app routes to the new place or skips. | idea |
 | EP-45 | add-offers-and-promotion-placements | catalog | EP-21 | Offers with validity period and place in the store; optional stop in the route. | idea |
