@@ -302,7 +302,7 @@ function sideCells(model: Model, side: number, footprintSet: Set<number>, pool: 
   return result.sort((a, b) => a - b);
 }
 
-interface Access { reachable: boolean; accessCell: number; ring: number[]; footprint: number[] }
+interface Access { reachable: boolean; accessCell: number; ring: number[]; footprint: number[]; candidateCount: number }
 
 /** Ring, reachability and access cell of an element, as the vectors of the spatial model define them. */
 function access(model: Model, e: El, fp: number[], preferredComponents: Set<number>): Access {
@@ -348,7 +348,7 @@ function access(model: Model, e: El, fp: number[], preferredComponents: Set<numb
     const d = Math.hypot((cell % cols) + 0.5 - centreX(e), Math.floor(cell / cols) + 0.5 - centreY(e));
     if (d < best) { best = d; accessCell = cell; }
   }
-  return { reachable, accessCell, ring, footprint: fp };
+  return { reachable, accessCell, ring, footprint: fp, candidateCount: preferred.length };
 }
 
 /** First non-empty segment of the category, or null (same rule as the Java ShelfMatching.categoryBase). */
@@ -632,4 +632,62 @@ function narrowAisles(model: Model, reference: Set<number>, rule: ReachabilityRu
     });
   }
   return result;
+}
+
+const ENTRANCE_SNAP_MAX_METERS = 2.0;
+
+/** Derived model in the shape of the EP-02 vectors (`expected`), used by the conformance test. */
+export interface SpatialVectorModel {
+  grid: { cols: number; rows: number; cellSize: number };
+  blockedRows: string[];
+  components: Array<{ id: string; size: number; firstCell: [number, number] }>;
+  entrances: Array<{ index: number; cell: [number, number] | null; componentId: string | null }>;
+  targets: Array<{ index: number; reachable: boolean; accessCell: [number, number] | null; accessComponentId: string | null; candidateCount: number }>;
+}
+
+/** Spatial derivation of the capability `spatial-store-model` (grid, components, entrance cells, target access cells). */
+export function deriveSpatialModel(layout: Input): SpatialVectorModel {
+  const model = derive(layout);
+  const { cols, rows } = model;
+  const xy = (cell: number): [number, number] => [cell % cols, Math.floor(cell / cols)];
+  const blockedRows: string[] = [];
+  for (let j = 0; j < rows; j++) {
+    let row = "";
+    for (let i = 0; i < cols; i++) row += model.walkable[j * cols + i] ? "." : "#";
+    blockedRows.push(row);
+  }
+  const first = new Array<number>(model.componentSizes.length).fill(-1);
+  for (let cell = 0; cell < cols * rows; cell++) { const c = model.componentOf[cell]; if (c >= 0 && first[c] < 0) first[c] = cell; }
+  const entranceComponents = new Set<number>();
+  const entrances: SpatialVectorModel["entrances"] = [];
+  for (const e of model.elements) {
+    if (e.type !== "entrance") continue;
+    let best = -1;
+    let bestDistance = Infinity;
+    if (e.valid) {
+      for (let cell = 0; cell < cols * rows; cell++) {
+        if (!model.walkable[cell]) continue;
+        const d = Math.hypot((cell % cols) + 0.5 - centreX(e), Math.floor(cell / cols) + 0.5 - centreY(e));
+        if (d < bestDistance) { bestDistance = d; best = cell; }
+      }
+    }
+    if (best < 0 || bestDistance > ENTRANCE_SNAP_MAX_METERS + 1e-9) { entrances.push({ index: e.index, cell: null, componentId: null }); continue; }
+    entranceComponents.add(model.componentOf[best]);
+    entrances.push({ index: e.index, cell: xy(best), componentId: `k${model.componentOf[best]}` });
+  }
+  const targets: SpatialVectorModel["targets"] = [];
+  for (const e of model.elements) {
+    const isTarget = blocks(e) && (e.type === "shelf" || (e.type !== "wall" && e.category.split("/", 1)[0].trim() !== ""));
+    if (!isTarget) continue;
+    const acc = access(model, e, footprint(model, e), entranceComponents);
+    targets.push({
+      index: e.index, reachable: acc.reachable, accessCell: acc.accessCell >= 0 ? xy(acc.accessCell) : null,
+      accessComponentId: acc.accessCell >= 0 ? `k${model.componentOf[acc.accessCell]}` : null, candidateCount: acc.candidateCount,
+    });
+  }
+  return {
+    grid: { cols, rows, cellSize: 1 }, blockedRows,
+    components: model.componentSizes.map((size, k) => ({ id: `k${k}`, size, firstCell: xy(first[k]) })),
+    entrances, targets,
+  };
 }

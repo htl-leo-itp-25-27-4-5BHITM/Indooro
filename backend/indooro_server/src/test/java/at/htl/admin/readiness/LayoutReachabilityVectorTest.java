@@ -50,13 +50,16 @@ class LayoutReachabilityVectorTest {
             for (JsonNode e : vector.get("expected")) {
                 expected.add(key(e.get("code").asText(), e.get("severity").asText(), text(e.get("elementId")),
                         e.get("x").isNull() ? null : e.get("x").asDouble(), e.get("y").isNull() ? null : e.get("y").asDouble(),
-                        text(e.get("componentId"))));
+                        text(e.get("componentId")), boundsText(e.get("bounds")), idsText(e.get("elementIds"))));
             }
             List<String> actual = new ArrayList<>();
             for (ReadinessFinding f : result.findings()) {
                 actual.add(key(f.code(), f.severity().name(), f.elementId(),
                         f.location() == null ? null : f.location().x(), f.location() == null ? null : f.location().y(),
-                        f.location() == null ? null : f.location().componentId()));
+                        f.location() == null ? null : f.location().componentId(),
+                        f.location() == null ? "null" : f.location().bounds().minX() + "," + f.location().bounds().minY() + ","
+                                + f.location().bounds().maxX() + "," + f.location().bounds().maxY(),
+                        f.location() == null ? "[]" : f.location().elementIds().toString()));
             }
             // Compare as sets (ordering cannot hide a mismatch) and then the documented order.
             assertEquals(new HashSet<>(expected), new HashSet<>(actual), id + ": findings (" + actual + ")");
@@ -71,14 +74,26 @@ class LayoutReachabilityVectorTest {
             assertEquals(reach.get("componentCount").asInt(), result.summary().componentCount(), id + ": componentCount");
             cases++;
         }
-        assertTrue(cases >= 12, "expected at least 12 cases, found " + cases);
+        assertTrue(cases >= 15, "expected at least 12 cases, found " + cases);
     }
 
     private static String text(JsonNode node) {
         return node == null || node.isNull() ? null : node.asText();
     }
 
-    private static String key(String code, String severity, String elementId, Double x, Double y, String componentId) {
-        return code + "|" + severity + "|" + elementId + "|" + x + "|" + y + "|" + componentId;
+    private static String boundsText(JsonNode b) {
+        return b == null || b.isNull() ? "null"
+                : b.get("minX").asDouble() + "," + b.get("minY").asDouble() + "," + b.get("maxX").asDouble() + "," + b.get("maxY").asDouble();
+    }
+
+    private static String idsText(JsonNode ids) {
+        List<String> list = new ArrayList<>();
+        ids.forEach(i -> list.add(i.asText()));
+        return list.toString();
+    }
+
+    private static String key(String code, String severity, String elementId, Double x, Double y, String componentId,
+                              String bounds, String elementIds) {
+        return code + "|" + severity + "|" + elementId + "|" + x + "|" + y + "|" + componentId + "|" + bounds + "|" + elementIds;
     }
 }

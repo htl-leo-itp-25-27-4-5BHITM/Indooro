@@ -115,7 +115,16 @@
           "elementId": "10",
           "x": 5.5,
           "y": 5.5,
-          "componentId": null
+          "componentId": null,
+          "bounds": {
+            "minX": 5,
+            "minY": 5,
+            "maxX": 6,
+            "maxY": 6
+          },
+          "elementIds": [
+            "10"
+          ]
         }
       ],
       "expectedReachability": {
@@ -176,7 +185,16 @@
           "elementId": "2",
           "x": 16.0,
           "y": 3.5,
-          "componentId": null
+          "componentId": null,
+          "bounds": {
+            "minX": 14,
+            "minY": 3,
+            "maxX": 18,
+            "maxY": 4
+          },
+          "elementIds": [
+            "2"
+          ]
         },
         {
           "code": "WALKABLE_DISCONNECTED",
@@ -184,7 +202,16 @@
           "elementId": null,
           "x": 15.5,
           "y": 5.1,
-          "componentId": "C2"
+          "componentId": "C2",
+          "bounds": {
+            "minX": 11,
+            "minY": 0,
+            "maxX": 20,
+            "maxY": 10
+          },
+          "elementIds": [
+            "2"
+          ]
         }
       ],
       "expectedReachability": {
@@ -247,7 +274,16 @@
           "elementId": "2",
           "x": 16.0,
           "y": 3.5,
-          "componentId": null
+          "componentId": null,
+          "bounds": {
+            "minX": 14,
+            "minY": 3,
+            "maxX": 18,
+            "maxY": 4
+          },
+          "elementIds": [
+            "2"
+          ]
         },
         {
           "code": "WALKABLE_DISCONNECTED",
@@ -255,7 +291,16 @@
           "elementId": null,
           "x": 15.5,
           "y": 5.1,
-          "componentId": "C2"
+          "componentId": "C2",
+          "bounds": {
+            "minX": 11,
+            "minY": 0,
+            "maxX": 20,
+            "maxY": 10
+          },
+          "elementIds": [
+            "2"
+          ]
         }
       ],
       "expectedReachability": {
@@ -299,7 +344,16 @@
           "elementId": "1",
           "x": 4.0,
           "y": 7.0,
-          "componentId": null
+          "componentId": null,
+          "bounds": {
+            "minX": 2,
+            "minY": 6,
+            "maxX": 6,
+            "maxY": 8
+          },
+          "elementIds": [
+            "1"
+          ]
         },
         {
           "code": "WALKABLE_DISCONNECTED",
@@ -307,7 +361,16 @@
           "elementId": null,
           "x": 4.0,
           "y": 3.6,
-          "componentId": "C1"
+          "componentId": "C1",
+          "bounds": {
+            "minX": 0,
+            "minY": 0,
+            "maxX": 8,
+            "maxY": 8
+          },
+          "elementIds": [
+            "1"
+          ]
         },
         {
           "code": "ENTRANCE_NOT_CONNECTED",
@@ -315,7 +378,16 @@
           "elementId": "E",
           "x": 4.0,
           "y": 7.5,
-          "componentId": null
+          "componentId": null,
+          "bounds": {
+            "minX": 3,
+            "minY": 7,
+            "maxX": 5,
+            "maxY": 8
+          },
+          "elementIds": [
+            "E"
+          ]
         }
       ],
       "expectedReachability": {
@@ -368,7 +440,17 @@
           "elementId": null,
           "x": 6.3,
           "y": 7.0,
-          "componentId": null
+          "componentId": null,
+          "bounds": {
+            "minX": 6.0,
+            "minY": 4.0,
+            "maxX": 6.5,
+            "maxY": 10.0
+          },
+          "elementIds": [
+            "1",
+            "2"
+          ]
         }
       ],
       "expectedReachability": {
@@ -467,7 +549,16 @@
           "elementId": "1",
           "x": 6.0,
           "y": 4.5,
-          "componentId": null
+          "componentId": null,
+          "bounds": {
+            "minX": 4,
+            "minY": 4,
+            "maxX": 8,
+            "maxY": 5
+          },
+          "elementIds": [
+            "1"
+          ]
         }
       ],
       "expectedReachability": {
@@ -627,7 +718,16 @@
           "elementId": "c",
           "x": 1.5,
           "y": 1.5,
-          "componentId": null
+          "componentId": null,
+          "bounds": {
+            "minX": 1,
+            "minY": 1,
+            "maxX": 2,
+            "maxY": 2
+          },
+          "elementIds": [
+            "c"
+          ]
         }
       ],
       "expectedReachability": {
@@ -688,7 +788,9 @@
           "elementId": null,
           "x": null,
           "y": null,
-          "componentId": null
+          "componentId": null,
+          "bounds": null,
+          "elementIds": []
         }
       ],
       "expectedReachability": {
@@ -729,6 +831,239 @@
       "expected": [],
       "expectedReachability": {
         "computed": true,
+        "componentCount": 1
+      }
+    },
+    {
+      "id": "location-of-shelf-finding",
+      "description": "Shelf s (x 10, y 8, 5 x 1) closed by walls on all four sides: location x 12.5, y 8.5, bounds 10/8/15/9 and the shelf id.",
+      "layout": {
+        "gridSize": {
+          "width": 24,
+          "height": 14
+        },
+        "elements": [
+          {
+            "id": "E",
+            "type": "entrance",
+            "x": 11,
+            "y": 13,
+            "width": 2,
+            "height": 1
+          },
+          {
+            "id": "s",
+            "type": "shelf",
+            "category": "520/1",
+            "x": 10,
+            "y": 8,
+            "width": 5,
+            "height": 1
+          },
+          {
+            "id": "w1",
+            "type": "wall",
+            "x": 10,
+            "y": 7,
+            "width": 5,
+            "height": 1
+          },
+          {
+            "id": "w2",
+            "type": "wall",
+            "x": 10,
+            "y": 9,
+            "width": 5,
+            "height": 1
+          },
+          {
+            "id": "w3",
+            "type": "wall",
+            "x": 9,
+            "y": 8,
+            "width": 1,
+            "height": 1
+          },
+          {
+            "id": "w4",
+            "type": "wall",
+            "x": 15,
+            "y": 8,
+            "width": 1,
+            "height": 1
+          }
+        ]
+      },
+      "targetShelfIds": [],
+      "expected": [
+        {
+          "code": "SHELF_UNREACHABLE",
+          "severity": "BLOCKING",
+          "elementId": "s",
+          "x": 12.5,
+          "y": 8.5,
+          "componentId": null,
+          "bounds": {
+            "minX": 10,
+            "minY": 8,
+            "maxX": 15,
+            "maxY": 9
+          },
+          "elementIds": [
+            "s"
+          ]
+        }
+      ],
+      "expectedReachability": {
+        "computed": true,
+        "aisleWidthComputed": true,
+        "componentCount": 1
+      }
+    },
+    {
+      "id": "empty-region-outside-building",
+      "description": "20 x 10 m grid, wall ring around the building (rows 0 to 6), entrance and shelf inside; the 60-cell margin strip below the ring holds no shelf: WARNING region C2 with centroid 10.0/8.5, never BLOCKING.",
+      "layout": {
+        "gridSize": {
+          "width": 20,
+          "height": 10
+        },
+        "elements": [
+          {
+            "id": "E",
+            "type": "entrance",
+            "x": 9,
+            "y": 5,
+            "width": 2,
+            "height": 1
+          },
+          {
+            "id": "t",
+            "type": "wall",
+            "x": 0,
+            "y": 0,
+            "width": 20,
+            "height": 1
+          },
+          {
+            "id": "l",
+            "type": "wall",
+            "x": 0,
+            "y": 0,
+            "width": 1,
+            "height": 7
+          },
+          {
+            "id": "r",
+            "type": "wall",
+            "x": 19,
+            "y": 0,
+            "width": 1,
+            "height": 7
+          },
+          {
+            "id": "b",
+            "type": "wall",
+            "x": 0,
+            "y": 6,
+            "width": 20,
+            "height": 1
+          },
+          {
+            "id": "s",
+            "type": "shelf",
+            "category": "110/1",
+            "x": 5,
+            "y": 2,
+            "width": 4,
+            "height": 1
+          }
+        ]
+      },
+      "targetShelfIds": [],
+      "expected": [
+        {
+          "code": "WALKABLE_DISCONNECTED",
+          "severity": "WARNING",
+          "elementId": null,
+          "x": 10.0,
+          "y": 8.5,
+          "componentId": "C2",
+          "bounds": {
+            "minX": 0,
+            "minY": 7,
+            "maxX": 20,
+            "maxY": 10
+          },
+          "elementIds": []
+        }
+      ],
+      "expectedReachability": {
+        "computed": true,
+        "aisleWidthComputed": true,
+        "componentCount": 2
+      }
+    },
+    {
+      "id": "rotated-gap-bounding-box-closes",
+      "description": "12 x 10 m, walls at y = 4 leave a 2 m gap at x 7..8; shelf r rotated by 135 degrees (exact polygon) leaves the gap open, its axis-aligned bounding box (x 7..11, y 3..8) would close it. Target shelf t above the wall line stays reachable: no findings (found by brute force over the EP-02 reference, see PR).",
+      "layout": {
+        "gridSize": {
+          "width": 12,
+          "height": 10
+        },
+        "elements": [
+          {
+            "id": "E",
+            "type": "entrance",
+            "x": 0,
+            "y": 9,
+            "width": 2,
+            "height": 1
+          },
+          {
+            "id": "wl",
+            "type": "wall",
+            "x": 0,
+            "y": 4,
+            "width": 7,
+            "height": 1
+          },
+          {
+            "id": "wr",
+            "type": "wall",
+            "x": 9,
+            "y": 4,
+            "width": 12,
+            "height": 1
+          },
+          {
+            "id": "r",
+            "type": "wall",
+            "x": 7.5,
+            "y": 5.0,
+            "width": 4,
+            "height": 2,
+            "rotation": 135
+          },
+          {
+            "id": "t",
+            "type": "shelf",
+            "category": "110/1",
+            "x": 3,
+            "y": 1,
+            "width": 2,
+            "height": 1
+          }
+        ]
+      },
+      "targetShelfIds": [
+        "t"
+      ],
+      "expected": [],
+      "expectedReachability": {
+        "computed": true,
+        "aisleWidthComputed": true,
         "componentCount": 1
       }
     }
