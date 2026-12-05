@@ -14,7 +14,7 @@
 
 ## 2. XML tokenizer and SVG geometry
 
-- [ ] 2.1 `admin-ui/src/editor/floorplanXml.ts`: tokenizer per design decision 2 with all limits and the rejection list; returns a small tree (`name`, `attrs`, `children`) or a typed error `{code, message}`. Tests in `floorplanXml.test.ts`: valid file, comments/CDATA, character references, each rejection, each limit.
+- [x] 2.1 `admin-ui/src/editor/floorplanXml.ts`: tokenizer per design decision 2 with all limits and the rejection list; returns a small tree (`name`, `attrs`, `children`) or a typed error `{code, message}`. Tests in `floorplanXml.test.ts`: valid file, comments/CDATA, character references, each rejection, each limit.
 - [ ] 2.2 `admin-ui/src/editor/floorplanSvg.ts`: transform parsing and composition (`translate`, `scale`, `rotate`, `matrix`; skew unsupported), visibility rules, layer name rule, shape extraction for `rect`, `polygon`, `polyline`, `path` (`M m L l H h V v Z z`), diagnostics counters. Tests `floorplanSvg.test.ts` with the fixtures from 1.2 and 1.3.
 - [ ] 2.3 Rectangle detection and conversion (decision 4) in `floorplanImport.ts` with the rotation round trip against `geometry.ts` `elementBounds`; tests `floorplanImport.test.ts` for axis aligned, rotated 30 degrees, 90 degrees swap, skewed (rejected), tolerance edges.
 - [ ] 2.4 Hostile-file tests: every hostile fixture returns its specific error in under 1 s; a generated 6 MiB file and a generated 60 000-element file hit their limits; no `fetch` is called (stub `globalThis.fetch` to throw).
