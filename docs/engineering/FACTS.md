@@ -30,7 +30,18 @@ Detailed audit reports: `docs/engineering/audit/`. Research: `docs/engineering/r
 - Layout grid convention: 1 cell = 1 m (documented in pilot operations docs).
 - Sprint story: GitHub issue #195 (measure indoor navigation in the test room). Open PRs #223 (Messtag guide), #226 (field-day debug build with shadow recording).
 
-## Unverified assumptions (check before relying on them)
-- Beacon hardware model (FSD mentions iBKS USB beacons); TX power and advertising interval not documented.
-- Whether `Packages/IndooroKit` navigation/positioning modules build and test on Linux (no Apple frameworks).
-- Whether the lab algorithms match the iOS pipeline numerically.
+## Confirmed by the audits (2026-12-05)
+- Beacons: 4 Accent Systems iBKS USB beacons in the test room (`Indooro1..4`); project UUID `B5CAA23B-BB89-4040-99D2-FCED3EA4A62B`, major = site, minor = beacon. `docs/pilot-readiness/hardware/beacons.csv` has a header only.
+- Swift on Linux: `IndooroKit` does **not** build on Linux today. Blockers: `simd` (four free functions), `CoreGraphics`, `os`/`OSLog`, `CryptoKit`, `Combine`. Tests on macOS: IndooroKit 402 (2 skipped), root package 144, all pass. (audit 01, 04)
+- Lab algorithms (`tools/beacon-lab`) are independent re-implementations, not ports of the iOS pipeline. They are not numerically equal. (audit 02)
+- One positioning algorithm in the app (`PositioningPipeline.tick`); the "shadow engine" uses the same mathematics. `Positioning/Engine` is a verbatim copy of `IndooroPositioning`. (audit 01)
+- Backend: no reachability validation anywhere; beacon identity stored twice (layout JSON and table); readiness has 20 codes with BLOCKING/WARNING only; release is not tied to readiness. `mvn -B verify` runs on plain Linux. (audit 03)
+- Recording format `indooro-recording/2` has three parsers (Swift, TypeScript, Python) and no schema file. (audit 02)
+- OpenSpec: pinned `@fission-ai/openspec@1.3.1`, schema `spec-driven`, CI runs `validate --all --strict`. (audit 04)
+
+## Still unknown (needs a human or hardware)
+- TX power, advertising interval and exact model variant of the test-room beacons.
+- RSSI behaviour of iPhones with these beacons in any room: no own measurement exists.
+- Attenuation of filled supermarket shelves: no literature value found, no own measurement.
+- Whether iBeacon frames can be read through CoreBluetooth on current iOS (forum-level evidence says no).
+- Which pilot store, which floor plan format the store can deliver.
