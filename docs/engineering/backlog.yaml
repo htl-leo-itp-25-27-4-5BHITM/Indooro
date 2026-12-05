@@ -68,6 +68,7 @@ changes:
   - {id: compare-positioning-technologies-study, ep: EP-63, program: positioning, wave: 6, cloud: 1, lane: docs, depends_on: [], soft: [EP-30, EP-09], status: ready}
   - {id: improve-admin-ui-accessibility,       ep: EP-55, program: quality,        wave: 5, cloud: 1, lane: admin-ui, depends_on: [], soft: [EP-23, EP-48], status: ready}
   - {id: add-synthetic-store-generator,        ep: EP-58, program: simulation,  wave: 5, cloud: 1, lane: simlab,   depends_on: [EP-08],                soft: [EP-09, EP-17, EP-26], status: ready-after-deps}
+  - {id: add-swift-core-property-and-fuzz-tests, ep: EP-69, program: foundation, wave: 5, cloud: 1, lane: swift, depends_on: [EP-01], soft: [EP-04, EP-05, EP-32, EP-34, EP-37], status: ready}
 lanes:
   swift: "swift/indooro-EinkaeuferFinal/** : one writing session at a time"
   spatial: "spatial/** plus the conformance runners in each language"

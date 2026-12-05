@@ -110,7 +110,7 @@ planners work in parallel on different rows. Dependencies are a first guess; the
 | EP-66 | add-beacon-inventory-import | layout | soft EP-14 | Import and validate a beacon configuration list (UUID, major, minor, TX power, interval) as CSV. Blocked by TD-1 if it changes identity rules. | planning plan-s2257 |
 | EP-67 | add-contract-compatibility-check | contract | | Breaking-change check of the OpenAPI contract in CI against the base branch; versioning rule. | planning plan-s2257 |
 | EP-68 | add-backend-property-tests | backend-platform | | Property-based tests for layout validation, routing and import parsing (jqwik or the library already used). | planning plan-s2257 |
-| EP-69 | add-swift-core-property-and-fuzz-tests | swift | EP-01 | Property and fuzz tests for the pure Swift core (parsers, geometry, filters) on Linux. | planning plan-s2257 |
+| EP-69 | add-swift-core-property-and-fuzz-tests | swift | EP-01 | Property and fuzz tests for the pure Swift core (parsers, geometry, filters) on Linux. | specified |
 | EP-70 | add-routing-and-search-performance-benchmarks | backend-platform | | Repeatable performance benchmarks (routing on large layouts, search) with budget values; no production numbers claimed. | idea |
 | EP-71 | add-local-dev-stack | docs | | One command for the local stack (compose file, seed data, README), no secrets in the repository. | idea |
 | EP-72 | add-demo-store-seed | backend-platform | EP-02 | Seeded demo store (clearly synthetic) with layout, catalogue and beacons for demos and e2e tests. | idea |
