@@ -121,7 +121,8 @@ class GridBayesFilter:
                  n: float = 2.2, sigma_db: float = 7.0, shelf_loss_db: float = 0.0, max_shelf_loss_db: float = 24.0,
                  offset_free: bool = True, offset_sigma_db: float = 8.0, speed_mps: float = 1.3,
                  miss_rssi: float = -92.0, miss_weight: float = 0.3, conf_radius: float = 3.0,
-                 floor_prob: float = 1e-4, d0: float = 0.3):
+                 floor_prob: float = 1e-4, d0: float = 0.3,
+                 offset_learn_rate: float = 0.05):
         self.grid = grid
         cells = grid.walkable_cells()
         self.cells = cells
@@ -140,6 +141,7 @@ class GridBayesFilter:
         self.sigma, self.offset_free, self.offset_sigma = sigma_db, offset_free, offset_sigma_db
         self.miss_rssi, self.miss_weight, self.conf_radius, self.floor = miss_rssi, miss_weight, conf_radius, floor_prob
         self.speed = speed_mps
+        self.offset_db, self.offset_rate = 0.0, offset_learn_rate
         nb = -np.ones((len(cells), 4), dtype=np.int64)
         for i, (x, y) in enumerate(cells):
             for k, (dx, dy) in enumerate(((1, 0), (-1, 0), (0, 1), (0, -1))):
@@ -175,7 +177,7 @@ class GridBayesFilter:
         if heard:
             idx = np.array([h[0] for h in heard])
             z = np.array([h[1] for h in heard])
-            res = z[:, None] - self.mu[idx, :]  # [heard, cell]
+            res = z[:, None] - self.offset_db - self.mu[idx, :]  # [heard, cell]
             m = len(heard)
             if self.offset_free and m >= 2:
                 # marginalise a common offset c ~ N(0, s_o^2): removes the mean residual, keeps a weak prior on it
@@ -189,12 +191,15 @@ class GridBayesFilter:
                 silent = np.ones(len(self.names), dtype=bool)
                 silent[idx] = False
                 if silent.any():
-                    excess = np.maximum(self.mu[silent, :] - self.miss_rssi, 0.0)  # should have been heard this loudly
+                    excess = np.maximum(self.mu[silent, :] + self.offset_db - self.miss_rssi, 0.0)  # should have been heard this loudly
                     ll -= self.miss_weight * 0.5 * (np.minimum(excess, 2.5 * self.sigma) ** 2).sum(axis=0) / self.sigma ** 2
             ll -= ll.max()
             self.belief = self.belief * np.exp(ll)
             s = self.belief.sum()
             self.belief = self.belief / s if s > 0 else np.full(len(self.cells), 1.0 / len(self.cells))
+            if self.offset_rate > 0 and m >= 3:
+                # slow online estimate of the common offset (device gain, TX power setting): posterior-weighted mean residual
+                self.offset_db += self.offset_rate * float(self.belief @ res.mean(axis=0))
             # never let a cell die completely: recovery after wrong convergence or teleport
             self.belief = (1 - self.floor) * self.belief + self.floor / len(self.cells)
         b = self.belief
