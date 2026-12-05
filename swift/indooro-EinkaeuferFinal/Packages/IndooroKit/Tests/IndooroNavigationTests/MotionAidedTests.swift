@@ -1,6 +1,9 @@
 import IndooroModels
 import XCTest
+#if canImport(simd)
 import simd
+#endif
+import IndooroNavigationTestKit
 @testable import IndooroNavigation
 
 /// improve-positioning-with-motion (Gruppe 2-3): Tracker, Schaetzer-Bewegungsdaten und das Replay mit

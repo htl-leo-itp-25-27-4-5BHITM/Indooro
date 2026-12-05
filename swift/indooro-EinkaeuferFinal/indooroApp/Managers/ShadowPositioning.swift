@@ -1,7 +1,9 @@
 import Foundation
 import IndooroModels
 import IndooroPositioning
+#if canImport(simd)
 import simd
+#endif
 
 /// Schattenbetrieb der neuen Ortungs-Engine (tasks.md 9.6, 9.7).
 /// `BeaconManager` bleibt der aktive Pfad. Mit dem Schalter `AppEnvironment.isShadowPositioningEnabled` laeuft

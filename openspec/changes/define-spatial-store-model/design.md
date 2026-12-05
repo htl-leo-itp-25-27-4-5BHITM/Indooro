@@ -66,7 +66,7 @@ For each case the model contains, in this order:
 3. `components`: connected components of walkable cells (4-connectivity), ids `k0, k1, ...` ordered by their first cell in row-major order (smallest `y`, then smallest `x`); each `{id, size, firstCell:[x,y]}`.
 4. `entrances`: for each `entrance` element in array order, `{index, id, cell, component}`. The entrance point is the centre `(x + w/2, y + h/2)`. The entrance cell is the walkable cell whose centre is nearest to that point (ties: smaller node id), only if that distance is at most `entranceSnapMaxMeters` (default 2.0, provisional; Swift snaps without a limit, so an entrance walled into a shelf block routes silently today); otherwise `cell` and `component` are `null`. Several entrances are allowed (Java's exactly-one rule is a readiness finding, not geometry).
 5. `targets`: one entry per target element in array order. A target element is a blocking element of type `shelf`, or a blocking element other than `wall` whose `category` has a non-empty part before the first `/` (same rule as Java `ShelfMatching.categoryBase`). Entry `{index, id, accessCell, candidateCount, component, reachable}`.
-6. `aisles`: list ordered by id, see D7.
+6. `aisles`: list in row-major order of each aisle's first cell (ids sort differently as strings, for example `V10_0` before `V2_0`), see D7.
 
 ### D6 Shelf access cell (requirement decision)
 

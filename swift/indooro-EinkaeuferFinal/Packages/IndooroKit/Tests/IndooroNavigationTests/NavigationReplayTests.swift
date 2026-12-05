@@ -1,6 +1,9 @@
 import IndooroModels
 import XCTest
+#if canImport(simd)
 import simd
+#endif
+import IndooroNavigationTestKit
 @testable import IndooroNavigation
 
 /// Tasks 3.6-3.8: Replay-Treiber, Metriken, Determinismus und synthetische Spec-Szenarien.

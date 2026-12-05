@@ -1,5 +1,8 @@
 import Foundation
+import IndooroModels
+#if canImport(simd)
 import simd
+#endif
 
 /// Schritt- und Kompassdaten fuer die bewegungsgestuetzte Schaetzung (improve-positioning-with-motion).
 /// Rein und plattformunabhaengig: Aufrufer fuettern Zeilen mit Zeitstempel (App oder Replay).

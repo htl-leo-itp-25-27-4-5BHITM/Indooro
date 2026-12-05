@@ -1,6 +1,8 @@
 import IndooroModels
 import XCTest
+#if canImport(simd)
 import simd
+#endif
 @testable import IndooroNavigationCore
 
 final class AnchorPayloadTests: XCTestCase {
