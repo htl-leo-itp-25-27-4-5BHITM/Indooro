@@ -104,3 +104,23 @@ export async function listProducts(storeId: string): Promise<Array<Record<string
   const page = (await must(await call<{ content: Array<Record<string, unknown>> }>("admin", "GET", `/api/admin/products?storeId=${storeId}&page=0&size=100`), 200, "list products")).body;
   return page.content;
 }
+
+const STORE_MANAGER_SUBJECT = "33333333-3333-3333-3333-333333333333";
+
+/**
+ * The seed migrations scope the demo store manager to the store `SPAR-Leonding-001`, which a database without
+ * dev data does not have, so the role would be denied everywhere. The global setup therefore points the active
+ * store-manager assignment at a store of this run. Runs against one database must not overlap.
+ */
+export async function scopeStoreManagerToNewStore(): Promise<StoreDetail> {
+  const listed = await must(await call<unknown>("admin", "GET", "/api/admin/access-assignments"), 200, "list access assignments");
+  const rows = (Array.isArray(listed.body) ? listed.body : ((listed.body as { content?: unknown[] }).content ?? [])) as Array<{ id: string; keycloakSubject: string; status: string }>;
+  for (const row of rows.filter((entry) => entry.keycloakSubject === STORE_MANAGER_SUBJECT && entry.status === "ACTIVE")) {
+    await must(await call("admin", "PATCH", `/api/admin/access-assignments/${row.id}/deactivate`), 200, "deactivate store manager assignment");
+  }
+  const store = await createStore();
+  await must(await call("admin", "POST", "/api/admin/access-assignments", {
+    keycloakSubject: STORE_MANAGER_SUBJECT, username: "indooro-store", email: null, role: "store-manager", regionId: null, storeId: store.id
+  }), 201, "create store manager assignment");
+  return store;
+}
