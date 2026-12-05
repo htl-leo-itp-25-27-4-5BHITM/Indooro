@@ -102,3 +102,6 @@ backups/
 # Layouts, die fetch_layout.py fuer den Feldtag holt (Arbeitskopie; Beacon-Koordinaten koennen vom Maßband abweichen)
 swift/indooro-EinkaeuferFinal/NavigationFixtures/layouts/
 target-full-run/
+
+# Engineering program: external research datasets (see docs/engineering/research/ble-datasets.md)
+/research-data/

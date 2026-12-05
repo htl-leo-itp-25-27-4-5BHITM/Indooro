@@ -1,0 +1,56 @@
+# Engineering Program backlog (machine-readable). Human text: CHANGE-BACKLOG.md. Order and graph: IMPLEMENTATION-ROADMAP.md.
+# cloud: 1 = implement + test on Linux; 2 = implement on Linux, extra local test (macOS/Xcode or device);
+#        3 = partly on Linux; 4 = local or hardware only.
+# depends_on = must be merged first. soft = better after, not required. lane = files that must not be edited in parallel.
+# needs_to_finish = may start without it, cannot be completed without it.
+# status: ready | ready-after-deps | blocked-team | in-progress | review | merged   (update in the PR that changes it)
+version: 1
+base: origin/main@61a3ab4d
+window_end: "2026-12-10T14:00:00+01:00"
+branch_prefix: "eng/"
+changes:
+  - {id: port-navigation-core-to-linux,        ep: EP-01, program: foundation,  wave: 1, cloud: 2, lane: swift,    depends_on: [],                     soft: ["PR #226"],          status: in-progress}
+  - {id: define-spatial-store-model,           ep: EP-02, program: foundation,  wave: 1, cloud: 2, lane: spatial,  depends_on: [],                     soft: [EP-01],              status: merged}
+  - {id: extend-recording-format-provenance,   ep: EP-03, program: foundation,  wave: 1, cloud: 2, lane: recording, depends_on: [],                    soft: ["PR #226"],          status: in-progress}
+  - {id: fix-positioning-pipeline-defects,     ep: EP-04, program: positioning, wave: 3, cloud: 2, lane: swift,    depends_on: [EP-01, EP-02, EP-05],  soft: [],                   status: ready-after-deps}
+  - {id: add-positioning-strategy-interface,   ep: EP-05, program: positioning, wave: 2, cloud: 2, lane: swift,    depends_on: [EP-01],                soft: [],                   status: ready-after-deps}
+  - {id: add-grid-bayes-position-estimator,    ep: EP-06, program: positioning, wave: 3, cloud: 2, lane: swift,    depends_on: [EP-01, EP-02, EP-05],  soft: [], needs_to_finish: [EP-09], status: ready-after-deps}
+  - {id: use-aisle-confidence-in-navigation,   ep: EP-07, program: positioning, wave: 4, cloud: 3, lane: swift,    depends_on: [EP-02, EP-05],         soft: [EP-04, EP-06],       status: ready-after-deps}
+  - {id: add-simulation-lab-core,              ep: EP-08, program: simulation,  wave: 2, cloud: 1, lane: simlab,   depends_on: [EP-02, EP-03],         soft: [],                   status: ready-after-deps}
+  - {id: add-positioning-benchmark-harness,    ep: EP-09, program: simulation,  wave: 3, cloud: 1, lane: simlab,   depends_on: [EP-01, EP-03, EP-05, EP-08], soft: [],             status: ready-after-deps}
+  - {id: import-external-ble-datasets,         ep: EP-10, program: simulation,  wave: 2, cloud: 1, lane: datasets, depends_on: [EP-03, EP-08],         soft: [EP-05, EP-09],              status: ready-after-deps}
+  - {id: extend-positioning-lab-for-benchmarks, ep: EP-11, program: simulation, wave: 4, cloud: 1, lane: beaconlab, depends_on: [EP-03, EP-09],        soft: [],                   status: ready-after-deps}
+  - {id: add-layout-reachability-validation,   ep: EP-12, program: digitalization, wave: 2, cloud: 1, lane: layout, depends_on: [EP-02],            soft: [],                   status: in-progress}
+  - {id: add-floorplan-vector-import,          ep: EP-13, program: digitalization, wave: 1, cloud: 1, lane: layout, depends_on: [],                    soft: [EP-02, EP-12],              status: ready}
+  - {id: unify-beacon-registry-identity,       ep: EP-14, program: digitalization, wave: 2, cloud: 1, lane: layout, depends_on: [],                   soft: [],                   status: blocked-team}
+  - {id: add-catalog-import-sessions,          ep: EP-15, program: digitalization, wave: 1, cloud: 1, lane: catalog, depends_on: [],                   soft: [],                   status: in-progress}
+  - {id: add-staged-store-readiness,           ep: EP-16, program: digitalization, wave: 3, cloud: 1, lane: layout, depends_on: [EP-12],            soft: [EP-14],              status: blocked-team}
+  - {id: evaluate-beacon-plans-by-simulation,  ep: EP-17, program: integration, wave: 4, cloud: 1, lane: simlab,   depends_on: [EP-08, EP-09],         soft: [EP-16],              status: ready-after-deps}
+  - {id: add-store-commissioning-walk,         ep: EP-18, program: integration, wave: 4, cloud: 3, lane: simlab,   depends_on: [EP-06, EP-08, EP-10],  soft: [EP-09, EP-14, EP-16],       status: ready-after-deps}
+lanes:
+  swift: "swift/indooro-EinkaeuferFinal/** : one writing session at a time"
+  spatial: "spatial/** plus the conformance runners in each language"
+  recording: "recording/** plus the three parsers (Swift NavigationReplay, tools/beacon-lab/src/data, scripts/field)"
+  simlab: "tools/sim-lab/**"
+  datasets: "tools/sim-lab/datasets/** and research-data scripts"
+  beaconlab: "tools/beacon-lab/**"
+  layout: "StoreLayoutAdminService, StoreReadinessEvaluator, ReadinessDtos, MobileStoreService, beacon registry, admin-ui/src/editor/**, setup checklist, api/openapi : order EP-12, EP-13, EP-16, EP-14"
+  catalog: "backend product import, admin-ui catalogue pages"
+lane_notes:
+  - "EP-01, EP-03 and EP-05 all edit NavigationReplay.swift; EP-01 and EP-05 edit Packages/IndooroKit/Package.swift. Tasks of EP-03 under swift/ run only while no swift-lane change is in progress, and after EP-01 is merged."
+  - "EP-06 adds benchmark entries under tools/sim-lab; EP-10 touches the benchmark interface. Both do this only when no simlab-lane change is in progress."
+  - "Flyway: take the next free number at merge time (latest on main: V20)."
+  - "api/openapi and generated contract types: one change at a time, whatever the lane."
+  - "Spatial model adoption per language is owned by the consumers: Swift EP-04/EP-06, backend + editor EP-12, simulator EP-08, lab EP-11."
+  - "Benchmark baselines are keyed by strategy and pipeline revision; EP-04 changes the trilateration behaviour and requires an explicit re-baseline."
+team_decisions:
+  - {id: TD-1, blocks: [EP-14], question: "Beacon registry becomes the only source of identity and radio settings (AD-8). Backend owner sign-off and migration rollout."}
+  - {id: TD-2, blocks: [EP-16], question: "Readiness stages and release override change the onboarding workflow (AD-11)."}
+  - {id: TD-3, blocks: [],      question: "EP-05 replaces the shadow-engine comparison goal of modernize-ios-client-architecture."}
+  - {id: TD-4, blocks: [],      question: "PR #226 (field-day debug build) is open and conflicting. EP-01 and EP-03 do not wait for it; whoever merges #226 later resolves the conflicts in NavigationReplay.swift and the recorder."}
+  - {id: TD-5, blocks: [],      question: "Beacon hardware facts: TX power, advertising interval, model of the test-room beacons; order of pilot beacons."}
+  - {id: TD-6, blocks: [],      question: "Archive stabilize-ios-navigation-pipeline and fix-ios-contract-and-spec-drift (move their open field tasks to establish-pilot-field-measurement) before EP-04 and EP-07 merge; both modify requirements of mobile-positioning-navigation that those changes also touch."}
+  - {id: TD-7, blocks: [],      question: "Flyway numbering: EP-14, EP-15, EP-16, EP-18 each add a migration (latest is V20). The merging person assigns the next free number at merge time."}
+  - {id: TD-8, blocks: [],      question: "Layout key for per-beacon reference power must be the same in EP-04, EP-06 and EP-14: measuredPowerDbm."}
+  - {id: TD-9, blocks: [],      question: "Spatial model decisions in EP-02 need confirmation: anchor/poi/checkout/cooler blocking, meaning of accessAngle (editor writes 90 everywhere)."}
+  - {id: TD-10, blocks: [],     question: "Pass criterion for FIELD_VERIFIED (accuracy thresholds, who may upload evidence)."}
