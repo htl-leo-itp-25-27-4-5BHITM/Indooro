@@ -1,8 +1,8 @@
 ## 0. Preconditions
 
-- [ ] 0.1 `add-catalog-import-sessions` (EP-15) is merged: `ls backend/indooro_server/src/main/java/at/htl/admin/catalogimport` lists the session service and `grep -rn "ID_AMBIGUOUS" backend/indooro_server/src/main/java` finds the reason code. If not, stop: this change extends its identity rule.
-- [ ] 0.2 No other change edits `openspec/specs/shared-api/openapi.yaml` or the generated types in parallel (`lane_notes`: one contract change at a time, whatever the lane), and no layout-lane change is needed.
-- [ ] 0.3 Read EP-15's merged identity and diff code (`catalogimport` package) and adjust task 3.x names to the real classes. Verify `OpenSearchStartup.prepare()` and `ProductBulkService.write` signatures as described in `design.md` context.
+- [x] 0.1 `add-catalog-import-sessions` (EP-15) is merged: `ls backend/indooro_server/src/main/java/at/htl/admin/catalogimport` lists the session service and `grep -rn "ID_AMBIGUOUS" backend/indooro_server/src/main/java` finds the reason code. If not, stop: this change extends its identity rule.
+- [x] 0.2 No other change edits `openspec/specs/shared-api/openapi.yaml` or the generated types in parallel (`lane_notes`: one contract change at a time, whatever the lane), and no layout-lane change is needed.
+- [x] 0.3 Read EP-15's merged identity and diff code (`catalogimport` package) and adjust task 3.x names to the real classes. Verify `OpenSearchStartup.prepare()` and `ProductBulkService.write` signatures as described in `design.md` context.
 
 ## 1. Key normaliser (tests first)
 
