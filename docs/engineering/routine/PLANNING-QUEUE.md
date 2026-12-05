@@ -64,7 +64,7 @@ planners work in parallel on different rows. Dependencies are a first guess; the
 | EP-20 | add-layout-save-concurrency-and-history | layout | | Optimistic concurrency on layout save (version or ETag, 409 on conflict), version history with restore, conflict message in the editor. | specified |
 | EP-21 | add-catalog-stable-product-key | catalog | EP-15 | Stable product key across imports (EAN/GTIN or retailer key), so re-imports update instead of duplicate and shelf assignments survive. | specified |
 | EP-22 | add-belegplan-pdf-catalog-import | catalog | EP-15 | Import of shelf plans (Belegplan) from PDF or table export into an import session with review step. Only with test fixtures the team may use; no invented real documents. | specified |
-| EP-23 | add-editor-bulk-editing-and-templates | editor | | Multi-select, move, copy, align in the layout editor; shelf templates (gondola, wall shelf, cooler). | planning plan-s2257 |
+| EP-23 | add-editor-bulk-editing-and-templates | editor | | Multi-select, move, copy, align in the layout editor; shelf templates (gondola, wall shelf, cooler). | specified |
 | EP-24 | add-editor-route-preview | editor | EP-12 | Route preview in the editor between two points with the same routing rules as the app; shows unreachable targets. | specified |
 | EP-25 | unify-ble-channel-model | simlab | EP-08 | One BLE channel model (path loss, shadowing, fading) used by simulator, benchmark and lab instead of several copies. | planning plan-s2257 |
 | EP-26 | add-simulation-sensitivity-studies | simlab | EP-09 | Parameter sweeps (beacon density, TX power, advertising interval, noise) with reports labelled `simulated`. | planning plan-s2257 |
