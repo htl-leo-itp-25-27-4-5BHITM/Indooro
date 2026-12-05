@@ -11,3 +11,5 @@ CLAIM 2026-12-05T20:50Z define-spatial-store-model session_01HmikhS5WW9pANhhNceT
 NOTE  2026-12-05T20:55Z started subagents for EP-01, EP-03 (non-swift tasks), EP-02; standing draft PR #284 created
 DONE  2026-12-05T20:55Z define-spatial-store-model pr=287 tests=unittest 47 ok, vectors 46/46, compare_legacy ok, openspec 79/79, CI reference green; review: 0 blocking, 1 nit fixed
 CLAIM 2026-12-05T20:55Z add-catalog-import-sessions session_01HmikhS5WW9pANhhNceTBiw
+CLAIM 2026-12-05T21:01Z add-layout-reachability-validation session_01HmikhS5WW9pANhhNceTBiw
+NOTE  2026-12-05T21:01Z CI workflows DO run for PRs against eng/integration (path-filtered); macOS swift-tests runs on non-draft PRs. EP-01 #286 marked ready to get macOS CI before merge
