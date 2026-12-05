@@ -66,12 +66,12 @@ When the nearest point is not reachable, the matcher SHALL compare it with the b
 When the nearest point is not reachable and its advantage exceeds `switchMargin` (or no reachable candidate exists), the matcher SHALL count a vote for it. Votes SHALL accumulate only while the nearest points of successive calls stay within `relocateClusterRadiusMeters` of the first vote's point; any call that is decided without a vote, or a vote outside the cluster radius, SHALL restart the count. After `relocateConfirmations` votes the matcher SHALL return the nearest point with status `relocated` and clear the votes. Before that it SHALL return the best reachable candidate (status `free`) or, if none exists, the previous location unchanged (status `held`) without updating the time of the last accepted location.
 
 #### Scenario: Confirmed move to the other aisle
-- **GIVEN** a previous location in the upper aisle and a steady estimate at `(33.5, 58.8)` for 3 consecutive ticks (default `relocateConfirmations` 3)
+- **GIVEN** a previous location in the upper aisle and a steady estimate at `(33.5, 58.4)` for 3 consecutive ticks (default `relocateConfirmations` 3)
 - **WHEN** the matcher runs
 - **THEN** ticks 1 and 2 return a point in the upper aisle with status `free`, tick 3 returns a point on the row `y = 59.5` with status `relocated`
 
 #### Scenario: Single outlier does not relocate
-- **GIVEN** a previous location in the upper aisle, one estimate at `(33.5, 58.8)` and the next estimates back at `(33.5, 55.9)`
+- **GIVEN** a previous location in the upper aisle, one estimate at `(33.5, 58.4)` and the next estimates back at `(33.5, 55.9)`
 - **WHEN** the matcher runs
 - **THEN** no status is `relocated` and the matched points stay in the upper aisle
 

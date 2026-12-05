@@ -34,6 +34,10 @@ Alternatives:
 
 Seam: an internal protocol `WalkableProjecting` with `project(_ point: SIMD2<Float>, at time: TimeInterval, spreadMeters: Float?) -> IndoorEdgeProjection?` and `reset(to: IndoorEdgeProjection?)`. `WalkableProjector` conforms (ignores time and spread), `MapMatcher` conforms. The pipeline holds one of them, chosen at init from the config. `PositioningTick` gets `public let mapMatch: MapMatchStatus?` (nil when disabled).
 
+### D1a. Relation to the earlier `MapMatcher` and to the current requirement
+
+`stabilize-ios-navigation-pipeline` (design D4) replaced an earlier history-based `MapMatcher` (route bias, heading term, scores) by the history-free `WalkableProjector`, because continuity belongs to the estimator. The legacy iOS target `swift/indooro-/indooroApp/Utilities/MapMatcher.swift` still holds that old type; it is a different module and is not touched, but the name `MapMatcher` must not be imported next to it (the new type lives in `IndooroNavigation`). The new stage differs: no heading, no route knowledge, no scores; only graph reachability in elapsed time, a switch margin and a confirmed relocation, and it is off by default. While the flag is on, the scenario "Aisle change through a shelf" of the requirement "Projected position is history-free and unbiased" does not hold in its literal form (the projection reaches aisle B after the relocation confirmation, not as soon as B is nearest). That requirement is not in `openspec/specs/` yet, so there is nothing to MODIFY; the follow-up change named in `proposal.md` handles it before any default switch.
+
 ### D2. Data shapes
 
 ```swift
@@ -78,7 +82,7 @@ Why the invariant holds: every returned point except `relocated` and the first o
 
 Two mechanisms, both with named provisional values:
 
-- `switchMargin` (cost units of squared distance divided by `sigma^2`): an unreachable but nearer candidate does not start a relocation unless it is clearly better. With `sigma = 1.5 m` and `switchMargin = 2.0`, an estimate exactly on a shelf midline (2.0 m from both aisles) gives advantage 0, stays; an estimate at `y = 58.8` (0.7 m from the lower aisle row, 3.3 m from the upper) gives `(10.89 - 0.49) / 2.25 = 4.6`, votes.
+- `switchMargin` (cost units of squared distance divided by `sigma^2`): an unreachable but nearer candidate does not start a relocation unless it is clearly better. With `sigma = 1.5 m` and `switchMargin = 2.0`, an estimate exactly on a shelf midline (2.0 m from both aisles) gives advantage 0, stays; an estimate at `y = 58.4` (1.1 m from the lower aisle row, 2.9 m from the upper, so the upper row is still inside the candidate radius 3.0) gives `(8.41 - 1.21) / 2.25 = 3.2`, votes. An estimate at `y = 58.8` would leave the upper row outside the candidate radius, so no reachable candidate exists and the tick is `held`.
 - `relocateConfirmations` consecutive votes within `relocateClusterRadiusMeters` before a relocation (with a tick about every 0.35 s this is about 1 s; provisional). A vote sequence is broken by any tick that clears the votes (step 7 or the first branch of step 8) or by a vote outside the cluster radius.
 
 Rationale: reachability handles the jump (the physical constraint); the margin handles flapping near equal distances (noise); the confirmation handles a real relocation (dropout, wrong first fix, manual carry) without a permanent hold.
