@@ -15,3 +15,4 @@ CLAIM 2026-12-05T21:01Z add-layout-reachability-validation session_01HmikhS5WW9p
 NOTE  2026-12-05T21:01Z CI workflows DO run for PRs against eng/integration (path-filtered); macOS swift-tests runs on non-draft PRs. EP-01 #286 marked ready to get macOS CI before merge
 RUN   2026-12-05T22:40Z session=session_01HmikhP3xuch7u6m99NHniL mode=full toolchain=node22,py3.13,mvn+jdk21,docker(starting dockerd),swift-via-docker
 NOTE  2026-12-05T22:40Z previous session silent since 21:07Z (no push for 90 min, 30-min rule broken) -> treated as ended; resuming its in-progress changes EP-01/EP-03/EP-15/EP-12; will back off if foreign commits appear
+DONE  2026-12-05T22:37Z port-navigation-core-to-linux pr=286 tests=swift linux 226 ok/2 skip, macOS swift-tests CI green, openspec 79/79; open Lokal 0.2,4.1b,5.2,5.3,6.2,9.2,9.2a
