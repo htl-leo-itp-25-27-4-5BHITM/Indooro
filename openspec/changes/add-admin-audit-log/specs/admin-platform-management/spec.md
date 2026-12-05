@@ -10,7 +10,7 @@ The system SHALL provide protected audit log access for users whose role allows 
 
 #### Scenario: Non-admin requests audit logs
 - **GIVEN** the Admin Platform management surface and role/scope context are available
-- **WHEN** an authenticated user without sufficient log permissions requests `/api/admin/logs`
+- **WHEN** an authenticated user without sufficient log permissions requests audit logs
 - **THEN** the system rejects the request without returning audit history
 
 ## ADDED Requirements
@@ -64,7 +64,7 @@ The system SHALL provide protected audit log access for users whose role allows 
 - **THEN** the history contains the `LAYOUT` / `ACTIVATE` entry with the manager's label
 
 ### Requirement: Audit page in the Admin UI
-The Admin UI SHALL provide the page "Aenderungsprotokoll" under `/admin/audit/` for the roles `admin`, `region-manager` and `store-manager`. It SHALL offer the filters of the listing API, SHALL load further pages on request, SHALL show before and after snapshots of a selected entry as escaped text with a notice when a snapshot was truncated, and SHALL show an empty state, a loading state and an error state with retry. The store detail history SHALL link to the page with the store filter set.
+The Admin UI SHALL provide the page "Änderungsprotokoll" under `/admin/audit/` for the roles `admin`, `region-manager` and `store-manager`. It SHALL offer the filters of the listing API, SHALL load further pages on request, SHALL show before and after snapshots of a selected entry as escaped text with a notice when a snapshot was truncated, and SHALL show an empty state, a loading state and an error state with retry. The store detail history SHALL link to the page with the store filter set.
 
 #### Scenario: Filter and open an entry
 - **GIVEN** a store manager opens the audit page

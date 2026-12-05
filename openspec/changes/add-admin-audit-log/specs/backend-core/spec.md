@@ -41,7 +41,7 @@ The database SHALL reject every UPDATE of an `audit_logs` row and every DELETE o
 - **THEN** each of these rows has the `store_id` of its store, and rows of other entity types have none
 
 ### Requirement: Every admin mutation endpoint is audited or exempted in writing
-A test SHALL fail when a JAX-RS method annotated `@POST`, `@PUT`, `@PATCH` or `@DELETE` in the admin resources, `AdminResource`, `CategoryResource`, `LayoutResource` or `ProductResource` has no entry in `src/test/resources/audit-coverage.properties`, when an entry names a method that no longer exists, or when an `EXEMPT` entry has no reason. The admin search index operations (create, delete, reindex, activate) SHALL write an audit entry of entity type `SEARCH_INDEX`; a failure to write it SHALL be logged and SHALL NOT change the response.
+A test SHALL fail when a JAX-RS method annotated `@POST`, `@PUT`, `@PATCH` or `@DELETE` in `at.htl.resource.admin` or directly in `at.htl.resource` (outside the `mobile` package) has no entry in `src/test/resources/audit-coverage.properties`, when an entry names a method that no longer exists, or when an `EXEMPT` entry has no reason. The admin search index operations (create, delete, reindex, activate) SHALL write an audit entry of entity type `SEARCH_INDEX`; a failure to write it SHALL be logged and SHALL NOT change the response.
 
 #### Scenario: A new mutation without an entry
 - **GIVEN** a new `@POST` method in an admin resource that is not listed in the coverage file

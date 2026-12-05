@@ -81,7 +81,7 @@ Response `AuditEventPage { entries: AuditEvent[], nextCursor: string|null }`, `A
 
 ### D5 Coverage guard
 
-`AdminMutationAuditCoverageTest` scans `target/classes` like `ResourceAnnotationCoverageTest`, collects every method with `@POST`, `@PUT`, `@PATCH` or `@DELETE` in `at.htl.resource.admin`, `at.htl.resource` (`AdminResource`, `CategoryResource`, `LayoutResource`, `ProductResource`) and compares `class#method` with the checked-in resource `src/test/resources/audit-coverage.properties`: `Class#method=ENTITY_TYPE` or `Class#method=EXEMPT: reason`. Missing entry, entry without a method, and `EXEMPT` without a reason fail. It proves that the author thought about auditing, not that the call runs; the behaviour tests of each writer remain (`CatalogMutationAuditTest` pattern). Initial exemptions: `ExportResource#exportBelegplanPdf` and `ImportResource#convertPdfToJson` (convert a document, no state change). The mobile package (`at.htl.resource.mobile`, anonymous upsell events) is not scanned.
+`AdminMutationAuditCoverageTest` scans `target/classes` like `ResourceAnnotationCoverageTest`, collects every method with `@POST`, `@PUT`, `@PATCH` or `@DELETE` in `at.htl.resource.admin` and in the classes directly in `at.htl.resource` (`AdminResource`, `CategoryResource`, `ExportResource`, `ImportResource`, `LayoutResource`, `ProductResource`) and compares `class#method` with the checked-in resource `src/test/resources/audit-coverage.properties`: `Class#method=ENTITY_TYPE` or `Class#method=EXEMPT: reason`. Missing entry, entry without a method, and `EXEMPT` without a reason fail. It proves that the author thought about auditing, not that the call runs; the behaviour tests of each writer remain (`CatalogMutationAuditTest` pattern). Initial exemptions: `ExportResource#exportBelegplanPdf` and `ImportResource#convertPdfToJson` (convert a document, no state change). The mobile package (`at.htl.resource.mobile`, anonymous upsell events) is not scanned.
 
 ### D6 Index operations
 
@@ -89,7 +89,7 @@ Response `AuditEventPage { entries: AuditEvent[], nextCursor: string|null }`, `A
 
 ### D7 Admin UI
 
-Route `/admin/audit/` (nav "Aenderungsprotokoll", roles admin, region-manager, store-manager), candidate path `audit` in `candidate-paths.mjs`. Page: filter bar (store select limited to the caller's stores via the existing store list API, entity type, action, actor, from, to), table (time, entity type, action, summary, actor, store), "Mehr laden" with the cursor, row opens a detail panel with before/after rendered as escaped, pretty-printed text and the truncation notice. Pure module `auditLog.ts` (query string building, cursor handling, label mapping of entity types and actions to German) with node tests. Store detail history gets a link "Alle Aenderungen" to `/admin/next/audit/?storeId=...`.
+Route `/admin/audit/` (nav "Änderungsprotokoll", roles admin, region-manager, store-manager), candidate path `audit` in `candidate-paths.mjs`. Page: filter bar (store select limited to the caller's stores via the existing store list API, entity type, action, actor, from, to), table (time, entity type, action, summary, actor, store), "Mehr laden" with the cursor, row opens a detail panel with before/after rendered as escaped, pretty-printed text and the truncation notice. Pure module `auditLog.ts` (query string building, cursor handling, label mapping of entity types and actions to German) with node tests. Store detail history gets a link "Alle Änderungen" to `/admin/next/audit/?storeId=...`.
 
 ## Data shapes
 
