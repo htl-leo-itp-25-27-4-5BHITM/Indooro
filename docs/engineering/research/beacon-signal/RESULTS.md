@@ -31,6 +31,7 @@ books instead of groceries, standing instead of walking.
 | Standard deviation at a fixed point | median 3.8 dB (P25 2.7, P75 5.4, P90 7.5) | 2390 point/beacon groups |
 | Offset between phone models | 17 – 19 dB (σ 4.4 dB) | two phones against the third |
 | Scan detection rate, line of sight under 3 m | 0.66 | Android scan timing, not range |
+| Fitted RSSI at 1 m | −43 … −45 dBm (Galaxy A5), about −61 … −64 dBm (other two phones) | data sheet: −66 … −68 dBm; the A5 reads about 18 dB higher, cause unknown |
 
 Positioning on the aisle campaign (24 points, calibration on the other campaign, 5 scans per estimate, 24 beacons,
 about one per 7 m²):
@@ -65,7 +66,9 @@ from the simulated world on purpose (different shelf-loss model and value).
 
 ### 2.1 Signal
 
-- RSSI at 1 m about −65 dBm, at 4 m −78 dBm, at 10 m −86 dBm; spread 5 – 6 dB at every distance.
+- RSSI at 1 m about −65 dBm, at 4 m −78 dBm, at 10 m −86 dBm; spread 5 – 6 dB at every distance. Each point
+  of these curves is a mean over a few simulated placements with one shadowing draw each, so single points are
+  accurate to a few dB only.
 - User's body in the path: about −10 dB; packet reception at 10 m falls from 72 % to 26 %.
 - Three shelves in the path at 4 m: −5 dB.
 - Distance from one RSSI value, model calibrated: median error 0.3 m at 1 m, 1.4 m at 4 m, 3.0 m at 10 m.

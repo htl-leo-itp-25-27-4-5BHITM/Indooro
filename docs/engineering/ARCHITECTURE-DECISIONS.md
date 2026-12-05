@@ -30,7 +30,7 @@ Each decision: problem, alternatives, decision, reasons, consequences, risks, mi
   - Works with one or two beacons (posterior gets wider) instead of freezing.
   - Needs only what onboarding already produces: layout, beacon coordinates, and two signal parameters. No survey.
   - A common RSSI offset (device model, TX power setting) is removed per epoch and learned online.
-  - Feasibility experiment (`tools/sim-lab`, synthetic, model mismatch between simulator and estimator on purpose): see `research/beacon-signal/RESULTS.md` section "Positioning". Simulation shows a ranking, not real accuracy.
+  - Feasibility experiment (`tools/sim-lab`, synthetic, model mismatch between simulator and estimator on purpose): see `research/beacon-signal/RESULTS.md` sections 1 and 2.3. Simulation shows a ranking, not real accuracy.
 - **Consequences.** New pure-Swift module code plus tests; replay and comparison CLI generalised to N strategies; `PositionSnapshot` gains aisle id, aisle probability and a positional spread. UI and routing consume confidence (AD-3).
 - **Risks.** Model mismatch (wrong n, shelf loss) gives confident wrong posteriors: mitigated by a deliberately large observation sigma (successive samples are correlated), a probability floor for recovery, online offset learning and the commissioning walk (AD-9). CoreLocation `rssi` semantics are averaged by iOS with undocumented window. Real-data validation is still missing.
 - **Migration.** Flag `positioningStrategy` (default `trilateration`). Switch only by a later change with field evidence (`POSITIONING_DECISION.md` rule extended to strategies).
