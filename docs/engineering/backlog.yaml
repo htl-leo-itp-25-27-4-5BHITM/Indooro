@@ -52,6 +52,7 @@ changes:
   - {id: add-offline-store-package,            ep: EP-41, program: shopper,      wave: 5, cloud: 1, lane: backend-shopper, depends_on: [], soft: [EP-14, EP-15, EP-21], status: ready}
   - {id: add-guidance-instructions-model,      ep: EP-40, program: positioning, wave: 4, cloud: 2, lane: swift,    depends_on: [],                     soft: [EP-07, EP-39, EP-38], status: ready}
   - {id: improve-product-search-relevance,     ep: EP-42, program: shopper,        wave: 5, cloud: 1, lane: backend-shopper, depends_on: [],                  soft: [EP-21],              status: ready}
+  - {id: add-product-availability-and-relocation, ep: EP-44, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-21], soft: [], status: ready-after-deps}
   - {id: add-offers-and-promotion-placements,  ep: EP-45, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-21], soft: [EP-44], status: ready-after-deps}
   - {id: add-anonymous-path-analytics,         ep: EP-46, program: platform,     wave: 5, cloud: 1, lane: backend-platform, depends_on: [], soft: [EP-47], status: blocked-team}
 lanes:
