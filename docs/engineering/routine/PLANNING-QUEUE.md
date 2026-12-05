@@ -61,7 +61,7 @@ planners work in parallel on different rows. Dependencies are a first guess; the
 | EP | change-id | lane | depends on (guess) | idea | state |
 |---|---|---|---|---|---|
 | EP-19 | add-layout-underlay-calibration | layout | soft EP-13 | Optional metadata that maps a floor-plan underlay image (pixels) to the fixed 1 m top-left grid (reference points, rotation). No scale field in layout JSON (EP-02, AD-4). Drop if EP-13 covers it. | specified |
-| EP-20 | add-layout-save-concurrency-and-history | layout | | Optimistic concurrency on layout save (version or ETag, 409 on conflict), version history with restore, conflict message in the editor. | planning plan-s2257 |
+| EP-20 | add-layout-save-concurrency-and-history | layout | | Optimistic concurrency on layout save (version or ETag, 409 on conflict), version history with restore, conflict message in the editor. | specified |
 | EP-21 | add-catalog-stable-product-key | catalog | EP-15 | Stable product key across imports (EAN/GTIN or retailer key), so re-imports update instead of duplicate and shelf assignments survive. | planning plan-s2257 |
 | EP-22 | add-belegplan-pdf-catalog-import | catalog | EP-15 | Import of shelf plans (Belegplan) from PDF or table export into an import session with review step. Only with test fixtures the team may use; no invented real documents. | planning plan-s2257 |
 | EP-23 | add-editor-bulk-editing-and-templates | editor | | Multi-select, move, copy, align in the layout editor; shelf templates (gondola, wall shelf, cooler). | planning plan-s2257 |
@@ -85,8 +85,8 @@ planners work in parallel on different rows. Dependencies are a first guess; the
 | EP-41 | add-offline-store-package | backend-shopper | EP-02 | Versioned store package (layout, beacons, catalogue excerpt) with ETag and delta check, so the app works without network in the store. | idea |
 | EP-42 | improve-product-search-relevance | backend-shopper | | Synonyms, typo tolerance, German compound words, category boost in the OpenSearch query; relevance tests with a fixed judgement list. | idea |
 | EP-43 | add-shopping-list-sync-api | backend-shopper | | Server-side shopping lists with sync and conflict rule. Check what exists first; drop if present. | idea |
-| EP-44 | add-product-availability-and-relocation | catalog | EP-21 | Mark products as not available or moved; app routes to the new place or skips. | planning plan-s2257 |
-| EP-45 | add-offers-and-promotion-placements | catalog | EP-21 | Offers with validity period and place in the store; optional stop in the route. | planning plan-s2257 |
+| EP-44 | add-product-availability-and-relocation | catalog | EP-21 | Mark products as not available or moved; app routes to the new place or skips. | idea |
+| EP-45 | add-offers-and-promotion-placements | catalog | EP-21 | Offers with validity period and place in the store; optional stop in the route. | idea |
 | EP-46 | add-anonymous-path-analytics | backend-platform | soft EP-47 | Aggregated, anonymous heat map of walked cells per store (k-anonymity threshold, no device id). Admin view as separate idea if large. | idea |
 | EP-47 | add-privacy-and-retention-controls | backend-platform | | Retention periods and deletion for telemetry and recordings, documented data inventory. Legal wording is a team task. | idea |
 | EP-48 | add-admin-audit-log | backend-platform | | Who changed layout, catalogue, beacons, release state: append-only audit log with admin view. | idea |
@@ -100,7 +100,7 @@ planners work in parallel on different rows. Dependencies are a first guess; the
 | EP-56 | add-admin-ui-e2e-suite | admin-ui | | Playwright end-to-end flows for store setup, layout edit, import, release, against a local backend. | idea |
 | EP-57 | add-store-setup-dashboard | admin-ui | EP-16 | One page per store: readiness stages, open tasks, last changes. | idea |
 | EP-58 | add-synthetic-store-generator | simlab | EP-08 | Generator for plausible supermarket layouts (sizes, aisle patterns) with seeds, for benchmark variety. Labelled synthetic. | idea |
-| EP-59 | add-crowd-and-body-shadowing-simulation | simlab | EP-25 | Moving people and body shadowing in the channel model; parameters from cited literature, labelled `simulated`. | planning plan-s2257 |
+| EP-59 | add-crowd-and-body-shadowing-simulation | simlab | EP-25 | Moving people and body shadowing in the channel model; parameters from cited literature, labelled `simulated`. | idea |
 | EP-60 | add-beacon-placement-optimizer | simlab | EP-17 | Search for beacon positions that improve the simulated error under a beacon budget; output as plan proposal. | idea |
 | EP-61 | add-benchmark-regression-gate | ci | EP-09 | CI job that runs a small fixed benchmark and fails on regression beyond a tolerance; baseline update is an explicit commit. | idea |
 | EP-62 | add-benchmark-report-generator | simlab | EP-09 | HTML report of benchmark runs (CDF, per-zone error, strategy comparison) with provenance labels on every figure. | idea |

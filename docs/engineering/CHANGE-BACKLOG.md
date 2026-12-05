@@ -54,6 +54,8 @@ Every change lives in `openspec/changes/<id>/`. IDs are final. "Cloud" classes: 
 
 **`add-store-commissioning-walk`** (EP-18, AD-9). After installation: recorded walk with QR-anchor or marker truth → `simlab commission`: per-beacon heard/expected, residuals (swapped, misplaced, dead, wrong power), fitted store parameters (reference RSSI, exponent, shelf loss, detection rate) with intervals, replay accuracy of all strategies on the walk, commissioning report (JSON + Markdown) → store parameters written to the store's positioning profile (new backend resource read by the app for `gridBayes`), readiness stage `FIELD_VERIFIED`. Works first on simulated and UJI data. Cloud 3 (pipeline and backend on Linux; a real walk needs devices and beacons).
 
+**`add-layout-save-concurrency-and-history`** (EP-20, AD-11). Narrowed: optimistic save (`baseVersionId`, 409, conflict dialog) is already part of EP-16 and is not repeated. This change adds the version history (summary with author, note, element count), `POST .../versions/{layoutId}/restore` (copy of any version into a new DRAFT, audit `RESTORE`, no migration) and the editor history panel with compare summary (client-side diff by element id). Cloud 1. Shared files with EP-13 and EP-16: `LayoutDtos`, `StoreLayoutAdminService`, `openapi.yaml`, `EditorRoute.tsx`.
+
 ## Existing changes: relation (not modified by this program)
 
 | Existing change | Relation |
