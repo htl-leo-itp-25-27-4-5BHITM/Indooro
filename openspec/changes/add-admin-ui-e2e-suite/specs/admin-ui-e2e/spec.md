@@ -45,7 +45,7 @@ The suite SHALL cover at least these flows, each asserting both the visible UI r
 #### Scenario: Catalogue import
 - GIVEN a store and a CSV with 3 valid product rows
 - WHEN the admin uploads it and starts "Produkte importieren"
-- THEN the result region reports 3 imported products and the API lists 3 products for the store
+- THEN the result region reports 3 imported products and `GET /api/admin/products?storeId=...` lists 3 products for the store
 
 ### Requirement: Isolation and honesty of the suite
 
