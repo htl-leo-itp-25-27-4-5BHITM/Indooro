@@ -35,18 +35,18 @@ Point = Tuple[float, float]
 
 @dataclass(frozen=True)
 class SignalParams:
-    p1m_dbm: float = -62.0
-    path_loss_n: float = 2.2
+    p1m_dbm: float = -65.0
+    path_loss_n: float = 2.3
     d0_m: float = 0.3
-    sigma_shadow_db: float = 4.0
+    sigma_shadow_db: float = 5.0
     d_corr_m: float = 3.0
-    sigma_fast_db: float = 3.0
+    sigma_fast_db: float = 3.5
     shelf_loss_db: float = 6.0          # obstacle_model "count": loss per crossed blocking element
     max_shelf_loss_db: float = 24.0
     obstacle_model: str = "per_metre"   # "per_metre" | "count" | "none"
     shelf_loss_db_per_m: float = 2.0    # obstacle_model "per_metre": loss per metre inside shelving
     shelf_loss_var_db: float = 1.5      # std of a constant extra loss per crossed element (stock differs)
-    body_loss_db: float = 8.0
+    body_loss_db: float = 10.0
     device_offset_db: float = 0.0
     beacon_offset_sigma_db: float = 1.5
     adv_interval_s: float = 0.5
