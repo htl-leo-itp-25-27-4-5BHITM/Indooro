@@ -23,7 +23,7 @@ changes:
   - {id: add-layout-reachability-validation,   ep: EP-12, program: digitalization, wave: 2, cloud: 1, lane: layout, depends_on: [EP-02],            soft: [],                   status: ready-after-deps}
   - {id: add-floorplan-vector-import,          ep: EP-13, program: digitalization, wave: 1, cloud: 1, lane: layout, depends_on: [],                    soft: [EP-02, EP-12],              status: ready}
   - {id: unify-beacon-registry-identity,       ep: EP-14, program: digitalization, wave: 2, cloud: 1, lane: layout, depends_on: [],                   soft: [],                   status: blocked-team}
-  - {id: add-catalog-import-sessions,          ep: EP-15, program: digitalization, wave: 1, cloud: 1, lane: catalog, depends_on: [],                   soft: [],                   status: ready}
+  - {id: add-catalog-import-sessions,          ep: EP-15, program: digitalization, wave: 1, cloud: 1, lane: catalog, depends_on: [],                   soft: [],                   status: in-progress}
   - {id: add-staged-store-readiness,           ep: EP-16, program: digitalization, wave: 3, cloud: 1, lane: layout, depends_on: [EP-12],            soft: [EP-14],              status: blocked-team}
   - {id: evaluate-beacon-plans-by-simulation,  ep: EP-17, program: integration, wave: 4, cloud: 1, lane: simlab,   depends_on: [EP-08, EP-09],         soft: [EP-16],              status: ready-after-deps}
   - {id: add-store-commissioning-walk,         ep: EP-18, program: integration, wave: 4, cloud: 3, lane: simlab,   depends_on: [EP-06, EP-08, EP-10],  soft: [EP-09, EP-14, EP-16],       status: ready-after-deps}
