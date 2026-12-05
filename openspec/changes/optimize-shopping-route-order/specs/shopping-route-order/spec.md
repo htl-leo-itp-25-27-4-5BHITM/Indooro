@@ -37,7 +37,7 @@ In mode `OPTIMIZED` the order SHALL be computed in this sequence. The seed of a 
 - **THEN** the order is `a`, `b`, `c`, `d` and `totalMeters` is 16
 
 #### Scenario: Equal distances keep list order
-- **GIVEN** two stops `p` (request index 0) and `q` (index 1) that are equally far from the start and from each other's side
+- **GIVEN** two stops `q` (request index 0) and `p` (request index 1) on shelves whose access cells are equally far from the start cell
 - **WHEN** the client calls the endpoint with the stops in the order `q`, `p`
 - **THEN** `q` is visited first because it has the lower request index
 
@@ -67,7 +67,7 @@ The start cell SHALL be the walkable cell that contains `start`. If `start` is a
 #### Scenario: No start and no entrance
 - **GIVEN** a layout without an entrance and a request without `start`
 - **WHEN** the client calls the endpoint
-- **THEN** `mode` is `LIST_ORDER`, `fallbackReason` is `NO_START` and the reachable stops are listed in request order
+- **THEN** `mode` is `LIST_ORDER`, `fallbackReason` is `NO_START` and the stops that resolve to a shelf with an access cell are listed in request order (reachability needs a start cell and is not evaluated)
 
 #### Scenario: Unknown checkout id
 - **GIVEN** `checkoutElementId` that names no checkout element
