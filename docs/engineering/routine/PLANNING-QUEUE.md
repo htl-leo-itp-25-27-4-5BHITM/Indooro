@@ -61,7 +61,7 @@ planners work in parallel on different rows. Dependencies are a first guess; the
 | EP | change-id | lane | depends on (guess) | idea | state |
 |---|---|---|---|---|---|
 | EP-19 | add-layout-underlay-calibration | layout | soft EP-13 | Optional metadata that maps a floor-plan underlay image (pixels) to the fixed 1 m top-left grid (reference points, rotation). No scale field in layout JSON (EP-02, AD-4). Drop if EP-13 covers it. | planning plan-s2257 |
-| EP-20 | add-layout-save-concurrency-and-history | layout | | Optimistic concurrency on layout save (version or ETag, 409 on conflict), version history with restore, conflict message in the editor. | planning plan-s2257 |
+| EP-20 | add-layout-save-concurrency-and-history | layout | | Optimistic concurrency on layout save (version or ETag, 409 on conflict), version history with restore, conflict message in the editor. | specified |
 | EP-21 | add-catalog-stable-product-key | catalog | EP-15 | Stable product key across imports (EAN/GTIN or retailer key), so re-imports update instead of duplicate and shelf assignments survive. | planning plan-s2257 |
 | EP-22 | add-belegplan-pdf-catalog-import | catalog | EP-15 | Import of shelf plans (Belegplan) from PDF or table export into an import session with review step. Only with test fixtures the team may use; no invented real documents. | planning plan-s2257 |
 | EP-23 | add-editor-bulk-editing-and-templates | editor | | Multi-select, move, copy, align in the layout editor; shelf templates (gondola, wall shelf, cooler). | planning plan-s2257 |
