@@ -33,4 +33,4 @@
 - [x] 5.2 Mutation check: rename one referenced file in a scratch copy (or temporarily edit a token), confirm exit code 1 and the printed line, restore it (`git diff --stat` shows no stray change).
 - [x] 5.3 `git diff --stat` touches only the files named in 2.x, `scripts/docs/*` and the workflow; no product code. Note: only files of 2.x plus the `scripts/field/README.md` path fix and the line-citation fixes in `MEASUREMENT_PROTOCOL.md`; no product code.
 - [x] 5.4 `npx -y @fission-ai/openspec@1.3.1 validate fix-engineering-doc-drift --strict` passes.
-- [ ] 5.5 Update `docs/engineering/backlog.yaml` (status) and tick completed boxes in this file; open the PR against `eng/integration` with a list of fixed documents and the allow/exclude entries with reasons under "Deviations".
+- [x] 5.5 Update `docs/engineering/backlog.yaml` (status) and tick completed boxes in this file; open the PR against `eng/integration` with a list of fixed documents and the allow/exclude entries with reasons under "Deviations".
