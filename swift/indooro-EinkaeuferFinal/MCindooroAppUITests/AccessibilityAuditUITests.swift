@@ -464,11 +464,17 @@ final class AccessibilityAuditUITests: XCTestCase {
         add.tap()
         XCTAssertTrue(app.buttons["Noch eins"].firstMatch.waitForExistence(timeout: UITestSupport.timeout))
         UITestSupport.openTab("Einkaufen", in: app)
-        for label in Self.shoppingHeaderLabels + ["Auf deiner Liste", "Bio-Vollmilch 1L",
-                                                   "Gang 2 – Molkereiprodukte", "€\u{00a0}1,79"] {
-            captureDynamicTypeEvidence(app.staticTexts[label].firstMatch, in: app, category: category,
-                                       baselineHeights: &baselineHeights, compareGrowth: compareGrowth,
-                                       towardTop: true, evidenceKey: "Dark shopping - \(label)")
+        for (labels, towardTop) in [
+            (Self.shoppingHeaderLabels, true),
+            (["Auf deiner Liste", "Bio-Vollmilch 1L", "Gang 2 – Molkereiprodukte", "€\u{00a0}1,79"], false)
+        ] {
+            // Later lazy rows may be absent from the tree; reveal them by moving
+            // forward through the list rather than back toward its header.
+            for label in labels {
+                captureDynamicTypeEvidence(app.staticTexts[label].firstMatch, in: app, category: category,
+                                           baselineHeights: &baselineHeights, compareGrowth: compareGrowth,
+                                           towardTop: towardTop, evidenceKey: "Dark shopping - \(label)")
+            }
         }
         captureDynamicTypeEvidence(app.buttons["Tour starten"], in: app, category: category,
                                    baselineHeights: &baselineHeights, compareGrowth: compareGrowth,
