@@ -25,7 +25,7 @@ Verified in this worktree: `docs/engineering/research/` contains `positioning-me
 ### 2. Structure (fixed headings, checked by the script)
 
 1. `# Positioning technologies compared for Indooro` and directly below it the banner line `Status: literature study. No measurements, no purchase, no decision.`
-2. `## 1. Question and scope` (use case constraints, from `positioning-methods.md` section 6 "Constraints" and AD-2).
+2. `## 1. Question and scope` (use case constraints, stated as program scope; `positioning-methods.md` section 6 "Constraints" is the author's reasoning, not cited evidence, so it gets no reference id).
 3. `## 2. Evidence rules` (tags: `[R<n>]` or `[source needed]`; what `source needed` means; the repository notes' own legends are reproduced in one line each, not merged).
 4. `## 3. Candidates` (one short subsection per technology: what it is in one sentence only where a repository source states it, otherwise `[source needed]`).
 5. `## 4. Criteria` (iPhone support, accuracy reported in literature, infrastructure per store, setup and calibration effort, device heterogeneity, body and shelf effects, power, cost class without prices, privacy, fit with 1 Hz averaged RSSI). Criteria come from the questions the repository already asks (`positioning-methods.md` table columns, AD-2 reasons).
