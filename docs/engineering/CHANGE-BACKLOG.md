@@ -46,6 +46,8 @@ Every change lives in `openspec/changes/<id>/`. IDs are final. "Cloud" classes: 
 
 **`add-staged-store-readiness`** (EP-16, AD-11). Severity `INFO`; stages `DATA_COMPLETE` → `ROUTABLE` → `COVERAGE_PLANNED` → `FIELD_VERIFIED` → `RELEASED` computed from findings and attached evidence; release below `ROUTABLE` needs override with reason (audit); findings for newer draft than active and for concurrent draft conflict (optimistic `baseVersionId` on save, 409 on conflict); setup checklist shows the stage. Cloud 1 after EP-12. **TEAM**: workflow change.
 
+**`add-catalog-stable-product-key`** (EP-21, AD-12). Optional `productKey` per product (GTIN 8/12/13/14 with check digit, canonical 14 digits, or retailer article number up to 40 characters), unique per store, keyword mapping added to the live index without reindex. Import identity rule extended: key, then id, then name plus layout code among keyless products; re-imports keep the integer `id` (recipe mappings, upsell data, lists survive), follow shelf changes and adopt keys for existing products. Key checks on single upsert, bulk and session apply; admin-ui sheet column. Depends on EP-15. Cloud 1 (OpenSearch service container).
+
 ### Integration
 
 **`evaluate-beacon-plans-by-simulation`** (EP-17). `simlab plan-eval`: given a layout and one or more beacon plans (CSV from the existing planner `scripts/beacon-planner` or editor export), run the benchmark's walking scenarios and report per-plan aisle-correct rate, wrong-aisle hot spots (map), leave-one-beacon-out robustness, beacons per m², and a comparison table; output attached to the store as `COVERAGE_PLANNED` evidence (EP-16) with the label "Modellprognose, keine Messung"; documents which field checks remain necessary. Cloud 1 after EP-08, EP-09.
