@@ -79,3 +79,11 @@ test("round trip with 0.5 m and with snapping off reproduces the same counts", (
     }
   }
 });
+
+test("the 6 x 10 m demo plan is below the 5 m plan-size rule once its entrance and shelves are measured (blocked until the scale is changed)", () => {
+  const { set } = roundTrip(PLANS[2], 1);
+  assert.deepEqual(set.extent, { minX: 1, minY: 0, widthM: 4, heightM: 10 });
+  assert.equal(set.extentStatus, "block");
+  assert.equal(roundTrip(PLANS[0], 1).set.extentStatus, "ok");
+  assert.equal(roundTrip(PLANS[1], 1).set.extentStatus, "ok");
+});

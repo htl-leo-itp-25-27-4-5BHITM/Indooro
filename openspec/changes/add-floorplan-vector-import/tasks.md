@@ -29,11 +29,11 @@
 
 ## 4. Review panel and editor integration
 
-- [ ] 4.1 `floorplanWorker.ts` runs tokenizer plus geometry with a 10 s watchdog in the caller (`worker.terminate()`); a `useFloorplanImport.ts` hook wraps the state machine of decision 7.
-- [ ] 4.2 `FloorplanImportPanel.tsx`: file chooser (SVG only, 5 MiB check before reading), scale step with confirmation text, layer rule table, proposal table with accept/kind controls and bulk actions, snap selector with displacement summary, preview from parsed geometry, diagnostics list. German strings; keyboard operable; follows existing panel styles (`LayoutEditor.css`).
-- [ ] 4.3 `LayoutEditor.tsx`: entry button "Grundriss importieren", apply as one command batch (new command type in `model.ts` with reducer test), grid growth confirmation, fresh ids with `newElementId`, pre-apply `validateLayout` and size check, `importPending` state, publish disabled while pending, draft save sends `activate:false` and `importSource` (SHA-256 via `crypto.subtle.digest` of the file bytes).
-- [ ] 4.4 Make the repeat shelf along line tool accessible while tracing an existing raster underlay.
-- [ ] 4.5 If `add-layout-reachability-validation` is merged: show its findings for the accepted set in the panel (soft dependency; skip otherwise and say so in the PR).
+- [x] 4.1 `floorplanWorker.ts` runs tokenizer plus geometry with a 10 s watchdog in the caller (`worker.terminate()`); a `useFloorplanImport.ts` hook wraps the state machine of decision 7.
+- [x] 4.2 `FloorplanImportPanel.tsx`: file chooser (SVG only, 5 MiB check before reading), scale step with confirmation text, layer rule table, proposal table with accept/kind controls and bulk actions, snap selector with displacement summary, preview from parsed geometry, diagnostics list. German strings; keyboard operable; follows existing panel styles (`LayoutEditor.css`).
+- [x] 4.3 `LayoutEditor.tsx`: entry button "Grundriss importieren", apply as one command batch (new command type in `model.ts` with reducer test), grid growth confirmation, fresh ids with `newElementId`, pre-apply `validateLayout` and size check, `importPending` state, publish disabled while pending, draft save sends `activate:false` and `importSource` (SHA-256 via `crypto.subtle.digest` of the file bytes).
+- [x] 4.4 Make the repeat shelf along line tool accessible while tracing an existing raster underlay.
+- [x] 4.5 If `add-layout-reachability-validation` is merged: show its findings for the accepted set in the panel (soft dependency; skip otherwise and say so in the PR).
 
 ## 5. Backend guard
 
@@ -44,7 +44,7 @@
 
 ## 6. Browser tests and documentation
 
-- [ ] 6.1 Playwright `admin-ui/tests/browser/editor-floorplan-import.spec.ts`: open generated plan, confirm scale, reject a layer, apply, undo, save draft (route-mocked API as in `editor-plan-import.spec.ts`), publish disabled before save, hostile file shows error and issues no requests, axe check of the panel.
+- [x] 6.1 Playwright `admin-ui/tests/browser/editor-floorplan-import.spec.ts`: open generated plan, confirm scale, reject a layer, apply, undo, save draft (route-mocked API as in `editor-plan-import.spec.ts`), publish disabled before save, hostile file shows error and issues no requests, axe check of the panel.
 - [ ] 6.2 `npm run lint`, `npm run build`, `npm run package:candidate`, `npm run check:bundle` (initial chunk budget unchanged).
 - [ ] 6.3 Update `docs/pilot-readiness/operations/MARKT_EINRICHTEN.md` and `STORE_DATA_ENTRY.md` (German): which files are accepted, how to export an SVG with layers from common tools, what must still be done by hand (category, meter, label, beacons, products, entrance if not recognised).
 - [ ] 6.4 Add the limits table (file size, nesting, time) to `admin-ui/README.md`.
