@@ -21,7 +21,7 @@ changes:
   - {id: import-external-ble-datasets,         ep: EP-10, program: simulation,  wave: 2, cloud: 1, lane: datasets, depends_on: [EP-03, EP-08],         soft: [EP-05, EP-09],              status: ready-after-deps}
   - {id: extend-positioning-lab-for-benchmarks, ep: EP-11, program: simulation, wave: 4, cloud: 1, lane: beaconlab, depends_on: [EP-03, EP-09],        soft: [],                   status: ready-after-deps}
   - {id: add-layout-reachability-validation,   ep: EP-12, program: digitalization, wave: 2, cloud: 1, lane: layout, depends_on: [EP-02],            soft: [],                   status: merged-open-human-tasks}
-  - {id: add-floorplan-vector-import,          ep: EP-13, program: digitalization, wave: 1, cloud: 1, lane: layout, depends_on: [],                    soft: [EP-02, EP-12],              status: ready}
+  - {id: add-floorplan-vector-import,          ep: EP-13, program: digitalization, wave: 1, cloud: 1, lane: layout, depends_on: [],                    soft: [EP-02, EP-12],              status: in-progress}
   - {id: unify-beacon-registry-identity,       ep: EP-14, program: digitalization, wave: 2, cloud: 1, lane: layout, depends_on: [],                   soft: [],                   status: blocked-team}
   - {id: add-catalog-import-sessions,          ep: EP-15, program: digitalization, wave: 1, cloud: 1, lane: catalog, depends_on: [],                   soft: [],                   status: in-progress}
   - {id: add-staged-store-readiness,           ep: EP-16, program: digitalization, wave: 3, cloud: 1, lane: layout, depends_on: [EP-12],            soft: [EP-14],              status: blocked-team}
