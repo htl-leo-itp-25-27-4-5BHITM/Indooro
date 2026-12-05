@@ -97,7 +97,7 @@ planners work in parallel on different rows. Dependencies are a first guess; the
 | EP-53 | add-beacon-plan-review-ui | editor | EP-17 | Show the simulated evaluation of a beacon plan in the editor (coverage, weak zones), labelled `simulated`. | specified |
 | EP-54 | add-editor-undo-redo-and-autosave | editor | | Undo/redo stack and local draft autosave in the editor. Check what exists; narrow to the gap. | specified |
 | EP-55 | improve-admin-ui-accessibility | admin-ui | | Keyboard operation, focus order, labels, contrast; automated axe checks in tests. | specified |
-| EP-56 | add-admin-ui-e2e-suite | admin-ui | | Playwright end-to-end flows for store setup, layout edit, import, release, against a local backend. | planning plan-s2257 |
+| EP-56 | add-admin-ui-e2e-suite | admin-ui | | Playwright end-to-end flows for store setup, layout edit, import, release, against a local backend. | specified |
 | EP-57 | add-store-setup-dashboard | admin-ui | EP-16 | One page per store: readiness stages, open tasks, last changes. | dropped already covered: StoreDetailPage already shows setup steps (add-store-setup-checklist), release (add-store-release-gate), layout versions and store history; stage (EP-16) and complete history (EP-48) extend it. A cross-store overview is a different idea and needs a backend aggregate |
 | EP-58 | add-synthetic-store-generator | simlab | EP-08 | Generator for plausible supermarket layouts (sizes, aisle patterns) with seeds, for benchmark variety. Labelled synthetic. | planning plan-s2257 |
 | EP-59 | add-crowd-and-body-shadowing-simulation | simlab | EP-25 | Moving people and body shadowing in the channel model; parameters from cited literature, labelled `simulated`. | planning plan-s2257 |
