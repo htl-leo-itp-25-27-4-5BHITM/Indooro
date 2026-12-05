@@ -50,8 +50,8 @@
 
 ## 7. Documentation
 
-- [ ] 7.1 Add `docs/pilot-readiness/operations/CATALOG_REIMPORT.md` (German): when to re-import, how to read the five tabs, the identity rule in plain words, removal and rollback, limits, what to do when the session is stale.
-- [ ] 7.2 Update `MARKT_EINRICHTEN.md` step "Sortiment importieren", `STORE_DATA_ENTRY.md` and `scripts/pilot-data/README.md` (the duplicate-on-reimport caveat is resolved for the UI path, still true for direct bulk posts without ids).
+- [x] 7.1 Add `docs/pilot-readiness/operations/CATALOG_REIMPORT.md` (German): when to re-import, how to read the five tabs, the identity rule in plain words, removal and rollback, limits, what to do when the session is stale.
+- [x] 7.2 Update `MARKT_EINRICHTEN.md` step "Sortiment importieren", `STORE_DATA_ENTRY.md` and `scripts/pilot-data/README.md` (the duplicate-on-reimport caveat is resolved for the UI path, still true for direct bulk posts without ids).
 - [ ] 7.3 Fix the stale note in `openspec/changes/add-store-scoped-catalog/tasks.md` task 4.3 only if that change is still active and the owner agrees; otherwise leave it and mention it in the PR (not part of this change).
 
 ## 8. Verification and hand-over

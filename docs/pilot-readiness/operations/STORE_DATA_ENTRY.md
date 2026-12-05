@@ -62,7 +62,7 @@ Aufwand: 4 bis 8 Stunden für 100 bis 200 Produkte (05, Abschnitt 1, Schritt 6).
 1. Regale abschnittsweise fotografieren, ohne Personen (05, Abschnitt 5.2).
 2. Die Liste in die Vorlage `kit/produkte-vorlage.csv` übertragen. Spalten: `id;name;marke;menge;regal_label;kategorie;meter;fach;reihe;preis`.
 3. Mit dem Konverter prüfen und in ein Importformat umwandeln. Befehle und Fehlerliste: Abschnitt „Konverter-Workflow“ unten.
-4. Die erzeugte Datei im Admin importieren (Admin-Katalogimport, Format `ndjson`) oder über die API (Format `array`).
+4. Die Datei im Admin importieren (Produkte → CSV-Import → „Mit Markt abgleichen“, Vorschau prüfen, anwenden; siehe `CATALOG_REIMPORT.md`) oder über die API (Format `array`).
 5. Stichprobe: 20 zufällige Produkte in der App suchen und am Regal prüfen (05, Abschnitt 5.2, Schritt 4). Die Quote „100 % richtig“ ist das Kriterium aus `03_PILOT_READINESS.md`, Abschnitt 6.2.
 
 Die Zeit pro Produkt notieren. Das ist eine Kennzahl des Piloten (05, Abschnitt 5.2, letzter Absatz).
@@ -202,8 +202,8 @@ Bei Erfolg zeigt das Skript eine Zusammenfassung: Zeilen, verwendete Regale, Reg
 
 Beide Wege brauchen eine Anmeldung als Admin.
 
-1. **Admin-Katalogimport** (empfohlen, Format `ndjson`): Im Admin den Produktimport öffnen und die Datei einfügen oder hochladen.
-2. **API** (Format `array`): `POST /api/products/bulk` mit einem Admin-Token. Den Token nicht in Dateien oder Chats speichern. Der Befehl als Vorlage:
+1. **Admin-Produktimport** (empfohlen): Im Admin unter Produkte die CSV hochladen, „Mit Markt abgleichen“ wählen, die Vorschau prüfen und anwenden. Ein erneuter Import erzeugt keine Doppelten (siehe `CATALOG_REIMPORT.md`). Das Layout muss vorher aktiv sein.
+2. **API** (Format `array`): `POST /api/products/bulk` mit einem Admin-Token. Achtung: Direkte Bulk-Aufrufe ohne `id` legen bei jedem Aufruf neue Produkte an; dieser Weg hat weder Vorschau noch Rückgängig. Der Endpunkt `POST /api/admin/products/bulk` prüft den Layout-Code gegen das aktive Layout. Den Token nicht in Dateien oder Chats speichern. Der Befehl als Vorlage:
 
 ```bash
 curl -X POST http://localhost:8080/api/products/bulk \
