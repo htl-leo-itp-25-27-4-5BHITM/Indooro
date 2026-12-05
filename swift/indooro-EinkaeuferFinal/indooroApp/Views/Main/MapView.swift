@@ -135,6 +135,7 @@ struct MapView: View {
                                 ForEach(beaconManager.shelves.filter(\.isAnchor)) { anchor in
                                     Label(anchor.anchorId ?? "?", systemImage: "qrcode")
                                         .font(.caption2.weight(.bold))
+                                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                                         .padding(.horizontal, IndooroTokens.Spacing.value6px)
                                         .padding(.vertical, IndooroTokens.Spacing.value3px)
                                         .background(.thinMaterial, in: Capsule())
@@ -532,5 +533,7 @@ private struct MapCanvasStatusBadge: View {
                 .stroke(tint.opacity(0.16), lineWidth: 1)
         )
         .shadow(color: .black.opacity(0.05), radius: 10, y: 5)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
     }
 }

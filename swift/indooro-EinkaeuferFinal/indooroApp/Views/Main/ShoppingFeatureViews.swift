@@ -508,6 +508,7 @@ struct ProductsPage: View {
     @State private var selectedCertification: ProductCertificationFilter = .plain
     @State private var discoveryMode: ProductDiscoveryMode = .none
     @State private var resultsScrollRequest = 0
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private let accent = Color(red: 0.00, green: 0.43, blue: 0.36)
 
@@ -917,24 +918,29 @@ struct ProductsPage: View {
 
     private var recommendationsSection: some View {
         Section {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: IndooroTokens.Spacing.value10px) {
-                    ForEach(recommendations) { suggestion in
-                        Button {
-                            searchSuggestion(suggestion)
-                        } label: {
-                            Label(suggestion.title, systemImage: suggestion.systemImage)
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(Color.a11ySecondaryText)
-                                .padding(.horizontal, IndooroTokens.Spacing.value12px)
-                                .padding(.vertical, IndooroTokens.Spacing.value10px)
-                                .background(suggestion.tint.opacity(0.10), in: Capsule())
-                        }
-                        .buttonStyle(.plain)
+            // Accessibility sizes stack the chips so long titles wrap instead of
+            // scrolling off screen; regular sizes keep a compact adaptive grid.
+            LazyVGrid(columns: dynamicTypeSize.isAccessibilitySize
+                      ? [GridItem(.flexible())]
+                      : [GridItem(.adaptive(minimum: 108), spacing: IndooroTokens.Spacing.value10px)],
+                      alignment: .leading, spacing: IndooroTokens.Spacing.value8px) {
+                ForEach(recommendations) { suggestion in
+                    Button {
+                        searchSuggestion(suggestion)
+                    } label: {
+                        Label(suggestion.title, systemImage: suggestion.systemImage)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Color.a11ySecondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, IndooroTokens.Spacing.value12px)
+                            .padding(.vertical, 8)
+                            .frame(minHeight: 44)
+                            .background(suggestion.tint.opacity(0.10), in: Capsule())
                     }
+                    .buttonStyle(.plain)
                 }
-                .padding(.vertical, IndooroTokens.Spacing.value2px)
             }
+            .padding(.vertical, IndooroTokens.Spacing.value2px)
         } header: {
             discoveryHeader("Passt gut dazu")
         }

@@ -1,5 +1,6 @@
 import IndooroModels
 import SwiftUI
+import UIKit
 
 struct RecipesPage: View {
     @ObservedObject var recipeStore: RecipeStore
@@ -9,6 +10,7 @@ struct RecipesPage: View {
     let onRecipeItemsAdded: () -> Void
 
     @State private var searchText = ""
+    @ScaledMetric(relativeTo: .body) private var searchFieldHeight: CGFloat = 44
 
     var body: some View {
         NavigationStack {
@@ -29,7 +31,13 @@ struct RecipesPage: View {
                 }
             )
             .navigationTitle("Rezepte")
-            .searchable(text: $searchText, prompt: "Rezepte suchen")
+            .safeAreaInset(edge: .top, spacing: 0) {
+                RecipeSearchField(text: $searchText)
+                    .frame(height: searchFieldHeight)
+                    .padding(.horizontal, IndooroTokens.Spacing.value16px)
+                    .padding(.vertical, IndooroTokens.Spacing.value8px)
+                    .background(Color(uiColor: .systemGroupedBackground))
+            }
             .onChange(of: searchText) { _, newValue in
                 let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
                 if trimmed.count >= 2 {
@@ -55,6 +63,57 @@ struct RecipesPage: View {
             recipeStore.searchRecipes(query: trimmed)
         } else {
             recipeStore.loadRecipes()
+        }
+    }
+}
+
+/// A native, single-line search control with an opaque, adaptive placeholder.
+/// `searchable` does not preserve the prompt's foreground color on this runtime.
+private struct RecipeSearchField: UIViewRepresentable {
+    @Binding var text: String
+
+    func makeUIView(context: Context) -> UISearchTextField {
+        let field = UISearchTextField()
+        field.accessibilityLabel = "Rezepte suchen"
+        field.accessibilityIdentifier = "recipeSearchField"
+        field.accessibilityTraits.insert(.searchField)
+        field.borderStyle = .roundedRect
+        field.backgroundColor = .secondarySystemGroupedBackground
+        field.textColor = .label
+        field.adjustsFontForContentSizeCategory = true
+        field.clearButtonMode = .whileEditing
+        field.returnKeyType = .search
+        field.autocorrectionType = .no
+        field.autocapitalizationType = .none
+        field.delegate = context.coordinator
+        field.addTarget(context.coordinator, action: #selector(Coordinator.textChanged(_:)), for: .editingChanged)
+        return field
+    }
+
+    func updateUIView(_ field: UISearchTextField, context: Context) {
+        if field.text != text { field.text = text }
+        field.font = .preferredFont(forTextStyle: .body)
+        field.attributedPlaceholder = NSAttributedString(string: "Rezepte suchen", attributes: [
+            .foregroundColor: UIColor(Color.a11ySecondaryText),
+            .font: UIFont.preferredFont(forTextStyle: .subheadline),
+        ])
+        field.leftView?.tintColor = UIColor(Color.a11ySecondaryText)
+        field.tintColor = UIColor(Color.a11yBrandGreenText)
+        context.coordinator.text = $text
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
+
+    final class Coordinator: NSObject, UITextFieldDelegate {
+        var text: Binding<String>
+
+        init(text: Binding<String>) { self.text = text }
+
+        @objc func textChanged(_ field: UITextField) { text.wrappedValue = field.text ?? "" }
+
+        func textFieldShouldReturn(_ textField: UITextField) -> Bool {
+            textField.resignFirstResponder()
+            return true
         }
     }
 }
@@ -512,6 +571,8 @@ struct RecipeCard: View {
                     }
                     if let total = recipe.totalIngredientCount {
                         Label("\(total)", systemImage: "basket")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(Color.primary)
                     }
                 }
                 .font(.caption.weight(.semibold))

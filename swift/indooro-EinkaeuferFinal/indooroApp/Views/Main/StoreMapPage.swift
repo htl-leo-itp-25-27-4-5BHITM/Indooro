@@ -189,6 +189,9 @@ struct StoreMapPage: View {
         .fullScreenCover(isPresented: $showARRoute) {
             ARRouteContainerView(beaconManager: beaconManager, navigationSession: navigationSession)
         }
+        // The dimmed map is inactive while settings is modal. Keep its map labels
+        // out of the accessibility tree as well (run 46287261279 exposed both trees).
+        .accessibilityHidden(showSettings)
         .sheet(isPresented: $showSettings) {
             SettingsSheet(
                 trackingMode: trackingModeBinding,
@@ -825,7 +828,8 @@ struct StoreMapPage: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color.a11ySecondaryText)
 
-            TextField("Produkt suchen", text: $searchText)
+            TextField("Produkt suchen", text: $searchText,
+                      prompt: Text("Produkt suchen").foregroundColor(Color.a11ySecondaryText))
                 .textFieldStyle(.plain)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()

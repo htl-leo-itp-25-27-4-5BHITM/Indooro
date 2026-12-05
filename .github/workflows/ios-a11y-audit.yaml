@@ -42,22 +42,25 @@ jobs:
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           echo "Simulator: $NAME"
 
-      - name: Start mobile API mock (ui-test-store)
-        run: |
-          MOCK_DATASET=ui-test-store nohup python3 scripts/dev/mock_mobile_api.py 18090 > "$RUNNER_TEMP/mock-api.log" 2>&1 &
-          for attempt in $(seq 1 30); do
-            if curl -fsS -o /dev/null http://127.0.0.1:18090/api/mobile/stores; then
-              echo "Mock is up after $attempt attempt(s)."
-              exit 0
-            fi
-            sleep 1
-          done
-          cat "$RUNNER_TEMP/mock-api.log" >&2
-          exit 1
-
       - name: Accessibility audit UI tests
         run: |
           set -o pipefail
+          MOCK_DATASET=ui-test-store python3 scripts/dev/mock_mobile_api.py 18090 > "$RUNNER_TEMP/mock-api.log" 2>&1 &
+          mock_pid=$!
+          trap 'kill "$mock_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            kill -0 "$mock_pid" 2>/dev/null || break
+            if stores=$(curl -fsS --max-time 2 http://127.0.0.1:18090/api/mobile/stores) &&
+               [[ "$stores" == *'"UITEST-001"'* ]]; then
+              echo "Mock fixture is ready after $attempt attempt(s)."
+              break
+            fi
+            sleep 1
+          done
+          if [[ "${stores:-}" != *'"UITEST-001"'* ]]; then
+            tail -40 "$RUNNER_TEMP/mock-api.log" >&2
+            exit 1
+          fi
           xcodebuild test \
             -project swift/indooro-EinkaeuferFinal/MCindooroApp.xcodeproj \
             -scheme MCindooroApp \
@@ -84,4 +87,5 @@ jobs:
           path: |
             ${{ runner.temp }}/a11y-audit.xcresult
             ${{ runner.temp }}/a11y-audit.log
+            ${{ runner.temp }}/mock-api.log
           retention-days: 14

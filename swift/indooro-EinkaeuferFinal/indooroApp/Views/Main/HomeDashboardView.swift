@@ -54,7 +54,7 @@ struct HomeDashboardView: View {
         VStack(spacing: IndooroTokens.Spacing.value16px) {
             Text("Indooro")
                 .font(.system(.largeTitle, design: .rounded, weight: .bold))
-                .foregroundStyle(accent)
+                .foregroundStyle(Color.a11yBrandGreenText)
                 .padding(.top, IndooroTokens.Spacing.value6px)
                 .accessibilityAddTraits(.isHeader)
 
@@ -94,7 +94,7 @@ struct HomeDashboardView: View {
                 } label: {
                     Label("Karte öffnen", systemImage: "map.fill")
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(accent)
+                        .foregroundStyle(Color.a11yBrandGreenText)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, IndooroTokens.Spacing.value8px)
                         .frame(minHeight: 44)
@@ -167,7 +167,7 @@ struct HomeDashboardView: View {
             HStack(spacing: IndooroTokens.Spacing.value12px) {
                 Image(systemName: "bag.fill")
                     .font(.title3)
-                    .foregroundStyle(accent)
+                    .foregroundStyle(Color.a11yBrandGreenText)
                     .frame(width: 44, height: 44)
                     .background(accent.opacity(0.10), in: RoundedRectangle(cornerRadius: IndooroTokens.Radius.value16px, style: .continuous))
 
@@ -193,7 +193,7 @@ struct HomeDashboardView: View {
             } label: {
                 Label("Einkaufen öffnen", systemImage: "checklist.checked")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(accent)
+                    .foregroundStyle(Color.a11yBrandGreenText)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, IndooroTokens.Spacing.value8px)
                     .frame(minHeight: 44)
@@ -447,7 +447,7 @@ private struct TutorialStepCard: View {
         HStack(alignment: .top, spacing: IndooroTokens.Spacing.value14px) {
             Image(systemName: symbol)
                 .font(.title2)
-                .foregroundStyle(accent)
+                .foregroundStyle(Color.a11yBrandGreenText)
                 .frame(width: 42, height: 42)
                 .background(accent.opacity(0.12), in: RoundedRectangle(cornerRadius: IndooroTokens.Radius.value14px, style: .continuous))
 

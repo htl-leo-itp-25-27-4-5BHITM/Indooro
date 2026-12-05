@@ -1,3 +1,4 @@
+import os
 import XCTest
 
 /// Gemeinsamer Helfer der Pilot-UI-Tests (add-ios-pilot-ui-tests).
@@ -5,7 +6,6 @@ import XCTest
 /// Die Tests laufen gegen `scripts/dev/mock_mobile_api.py` mit `MOCK_DATASET=ui-test-store` auf
 /// 127.0.0.1:18090 (siehe `scripts/ios/run-ui-tests.sh`). Die App startet mit `-uiTesting`
 /// (Modus „Ohne Ortung“, keine Standortabfrage) und leerer Einkaufsliste.
-/// Gewartet wird nur ueber `waitForExistence` / `waitForNonExistence`, nie ueber Sleeps.
 enum UITestSupport {
     static let mockAPIBase = "http://127.0.0.1:18090/api"
     /// Nicht erreichbarer Port fuer den Offline-Start.
@@ -33,7 +33,7 @@ enum UITestSupport {
     /// Startet die App mit dem Test-Launch-Zustand. `apiBase` ueberschreibt die API-Basis.
     /// `studyMode` schaltet im DEBUG-Build die Testleitung (INDOORO_STUDY_MODE=1) ein.
     /// `contentSize` setzt die Dynamic-Type-Stufe nur für diesen Start, z. B. „UICTContentSizeCategoryAccessibilityXXL“.
-    static func launchApp(apiBase: String = mockAPIBase, studyMode: Bool = false, contentSize: String? = nil, introductionCompleted: Bool = true, fullProfile: Bool = false) -> XCUIApplication {
+    static func launchApp(apiBase: String = mockAPIBase, studyMode: Bool = false, contentSize: String? = nil, introductionCompleted: Bool = true, fullProfile: Bool = false, darkAppearance: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-uiTesting",
@@ -43,6 +43,9 @@ enum UITestSupport {
             // Die Einführung beim ersten Start (prepare-pilot-ios-build 5.5) würde die Tab-Leiste verdecken.
             "-IndooroIntroductionCompleted", introductionCompleted ? "YES" : "NO",
         ]
+        if darkAppearance {
+            app.launchArguments.append("-uiTestingDarkAppearance")
+        }
         if let contentSize {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", contentSize]
         }
@@ -63,26 +66,40 @@ enum UITestSupport {
         guard let url = URL(string: mockAPIBase + "/mobile/stores") else {
             throw SetupError("Mock-URL ungueltig: \(mockAPIBase)")
         }
-        let semaphore = DispatchSemaphore(value: 0)
-        var responseBody: Data?
-        var statusCode = 0
-        var transportError: Error?
-        URLSession.shared.dataTask(with: URLRequest(url: url, timeoutInterval: 5)) { data, response, error in
-            responseBody = data
-            statusCode = (response as? HTTPURLResponse)?.statusCode ?? 0
-            transportError = error
-            semaphore.signal()
-        }.resume()
-        guard semaphore.wait(timeout: .now() + 10) == .success else {
-            throw SetupError("Mock antwortet nicht unter \(mockAPIBase). Starte ihn mit: MOCK_DATASET=ui-test-store python3 scripts/dev/mock_mobile_api.py")
+        // The host can already reach the mock while the simulator's first probe still
+        // times out (run 46277285313). Keep the runner responsive and bound each probe.
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForResource = 8
+        let session = URLSession(configuration: configuration)
+        defer { session.invalidateAndCancel() }
+        var lastError: Error = URLError(.timedOut)
+        for attempt in 1...3 {
+            let completed = XCTestExpectation(description: "Mock-API meldet Testfilialen")
+            let result = OSAllocatedUnfairLock<(Data?, URLResponse?, Error?)?>(initialState: nil)
+            let task = session.dataTask(with: url) { data, response, error in
+                result.withLock { $0 = (data, response, error) }
+                completed.fulfill()
+            }
+            task.resume()
+            if XCTWaiter.wait(for: [completed], timeout: 10) == .completed,
+               let (data, response, error) = result.withLock({ $0 }) {
+                if let error {
+                    lastError = error
+                } else {
+                    let statusCode = (response as? HTTPURLResponse)?.statusCode ?? 0
+                    let body = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+                    guard statusCode == 200, body.contains("\"\(storeCode)\"") else {
+                        throw SetupError("Mock läuft mit dem falschen Datensatz (HTTP \(statusCode), kein Store \(storeCode)). Starte ihn mit MOCK_DATASET=ui-test-store.")
+                    }
+                    return
+                }
+            } else {
+                task.cancel()
+                lastError = URLError(.timedOut)
+            }
+            print("Mock-API: Versuch \(attempt)/3 fehlgeschlagen: \(lastError.localizedDescription)")
         }
-        if let transportError {
-            throw SetupError("Mock nicht erreichbar unter \(mockAPIBase): \(transportError.localizedDescription). Starte ihn mit: MOCK_DATASET=ui-test-store python3 scripts/dev/mock_mobile_api.py")
-        }
-        let body = responseBody.flatMap { String(data: $0, encoding: .utf8) } ?? ""
-        guard statusCode == 200, body.contains("\"\(storeCode)\"") else {
-            throw SetupError("Mock läuft mit dem falschen Datensatz (HTTP \(statusCode), kein Store \(storeCode)). Starte ihn mit MOCK_DATASET=ui-test-store.")
-        }
+        throw SetupError("Mock nicht erreichbar unter \(mockAPIBase): \(lastError.localizedDescription). Starte ihn mit: MOCK_DATASET=ui-test-store python3 scripts/dev/mock_mobile_api.py")
     }
 
     /// Erlaubt im Simulator den Kamera-Systemdialog (nur wenn er erscheint).
@@ -102,7 +119,15 @@ enum UITestSupport {
     static func openStoreLayout(in app: XCUIApplication, storeCode: String = storeCode, headerName: String = storeName) {
         openTab("Karte", in: app)
         let card = app.buttons.matching(identifier: "storeCard-\(storeCode)").firstMatch
-        if !card.waitForExistence(timeout: timeout) {
+        let map = storeMap(in: app)
+        let header = app.staticTexts[headerName]
+        // Store loading and cached-layout activation race on a cold simulator.
+        // Wait for either usable state, rather than requiring the overview to win.
+        let ready = NSPredicate { _, _ in
+            card.exists || (map.exists && header.exists)
+        }
+        let readiness = XCTNSPredicateExpectation(predicate: ready, object: app)
+        if XCTWaiter.wait(for: [readiness], timeout: 30) != .completed {
             // Diagnose: Screenshot und Hierarchie des Karte-Tabs festhalten.
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.name = "karte-ohne-filialkarte"
@@ -112,6 +137,7 @@ enum UITestSupport {
             XCTFail("Filialkarte \(storeCode) erscheint nicht (Mock läuft?)")
             return
         }
+        if map.exists && header.exists && !card.exists { return }
         XCTAssertTrue(tapStoreCardUntilMapShown(card, in: app), "Karte mit Layout erscheint nicht")
         XCTAssertTrue(app.staticTexts[headerName].waitForExistence(timeout: timeout), "Kopfzeile \(headerName) fehlt")
         XCTAssertTrue(card.waitForNonExistence(timeout: timeout), "Filialübersicht bleibt sichtbar")

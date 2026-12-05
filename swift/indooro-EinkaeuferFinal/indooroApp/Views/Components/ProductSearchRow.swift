@@ -43,7 +43,7 @@ struct ProductSearchRow: View {
                     if isInShoppingList {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.caption)
-                            .foregroundStyle(accent)
+                            .foregroundStyle(Color.a11yBrandGreenText)
                             .accessibilityLabel("Auf der Einkaufsliste")
                     }
                 }
@@ -54,7 +54,7 @@ struct ProductSearchRow: View {
 
                 Text(PriceText.format(product.price))
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(accent)
+                    .foregroundStyle(Color.a11yBrandGreenText)
             }
 
             Spacer(minLength: 0)
@@ -65,7 +65,7 @@ struct ProductSearchRow: View {
                 } label: {
                     Image(systemName: "arrow.right.circle.fill")
                         .font(.title2)
-                        .foregroundStyle(Color.a11yRouteBlueText)
+                        .foregroundStyle(Color.a11yRouteAccentText)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
@@ -78,7 +78,7 @@ struct ProductSearchRow: View {
                 } label: {
                     Image(systemName: isInShoppingList ? "plus.circle.fill" : "plus")
                         .font(.headline.weight(.semibold))
-                        .foregroundStyle(accent)
+                        .foregroundStyle(Color.a11yBrandGreenText)
                         .frame(width: 30, height: 30)
                         .background(accent.opacity(0.10), in: Circle())
                         .frame(minWidth: 44, minHeight: 44)
