@@ -1,4 +1,4 @@
-import { XML_LIMITS, type XmlNode } from "./floorplanXml";
+import { decodePlanBytes, parseXml, XML_LIMITS, type XmlNode } from "./floorplanXml";
 
 /** Geometry of a plan in root user units (the SVG coordinate system after all transforms). */
 export interface Point { x: number; y: number }
@@ -304,4 +304,15 @@ export function parseSvgPlan(root: XmlNode): { ok: true; plan: SvgPlan } | { ok:
       diagnostics: [...counts.values()],
     },
   };
+}
+
+export type SvgReadResult = { ok: true; plan: SvgPlan } | { ok: false; error: { code: string; message: string } };
+
+/** Bytes to plan: decode, tokenize, extract geometry. Pure function, safe to run in a worker. */
+export function readSvgPlan(bytes: Uint8Array): SvgReadResult {
+  const decoded = decodePlanBytes(bytes);
+  if (!decoded.ok) return decoded;
+  const xml = parseXml(decoded.text);
+  if (!xml.ok) return xml;
+  return parseSvgPlan(xml.root);
 }
