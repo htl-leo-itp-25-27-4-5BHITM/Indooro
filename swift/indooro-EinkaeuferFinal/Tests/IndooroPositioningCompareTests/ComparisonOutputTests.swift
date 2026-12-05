@@ -99,6 +99,24 @@ final class ComparisonOutputTests: XCTestCase {
         XCTAssertTrue(result.summaryText().contains("keine Kennzahlen"))
     }
 
+    /// EP-03: `recordingOrigin` comes from the explicit session declaration, never from the file name.
+    func testRecordingOriginIsExplicitAndIgnoresTheFileName() async throws {
+        func origin(_ result: PositioningComparisonResult) throws -> String? {
+            (try JSONSerialization.jsonObject(with: result.json()) as? [String: Any])?["recordingOrigin"] as? String
+        }
+        let v2 = #"{"app":"1.0 (1)","deviceModel":"iPhone15,2","os":"iOS 18.5","role":"evaluation","scenario":"S2","schema":"indooro-recording/2","t":1792000000.0,"type":"session"}"#
+        let measured = #"{"app":"1.0 (1)","deviceModel":"iPhone15,2","origin":"measured","os":"iOS 18.5","schema":"indooro-recording/3","t":1792000000.0,"type":"session"}"#
+        let simulated = #"{"origin":"simulated","receiver":"profile-ios-default","schema":"indooro-recording/3","source":{"generator":"g","kind":"simulator","parameterHash":"0000000000000000000000000000000000000000000000000000000000000000","scenarioId":"s","seed":1,"version":"1"},"t":1792000000.0,"type":"session"}"#
+        let body = ComparisonFixtures.recordingText()
+        let fieldName = "testraum-2026-11-20-1.jsonl"
+        let noSession = try await run(recording: body, name: fieldName)
+        XCTAssertEqual(try origin(noSession), "unknown")
+        XCTAssertTrue(noSession.summaryText().contains("Herkunft: unknown"))
+        XCTAssertEqual(try origin(try await run(recording: v2 + "\n" + body, name: fieldName)), "unknown")
+        XCTAssertEqual(try origin(try await run(recording: measured + "\n" + body, name: "synthetic-copy.jsonl")), "measured")
+        XCTAssertEqual(try origin(try await run(recording: simulated + "\n" + body, name: fieldName)), "simulated")
+    }
+
     func testSessionRoleAndScenarioAreReported() async throws {
         let session = #"{"app":"1.0 (1)","deviceModel":"iPhone15,2","os":"iOS 18.5","role":"evaluation","scenario":"S2","schema":"indooro-recording/2","t":1792000000.0,"type":"session"}"#
         let result = try await run(recording: session + "\n" + ComparisonFixtures.recordingText())

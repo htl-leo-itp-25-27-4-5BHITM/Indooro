@@ -166,7 +166,7 @@
   "rule": "shadow-side",
   "line": 6,
   "readers": {
-   "swift": "throws",
+   "swift": "accepts",
    "lab": "accepts"
   }
  },

@@ -49,7 +49,7 @@ public enum PositioningComparison {
     public static let schema = "indooro-position-comparison/1"
 
     /// - Parameters:
-    ///   - recordingJSONL: content of an `indooro-recording/1` or `/2` file.
+    ///   - recordingJSONL: content of an `indooro-recording/1`, `/2` or `/3` file.
     ///   - layoutJSON: a `LayoutData` object or the `layout/current` answer (object with a `layout` key).
     ///   - recordingName: file name; a name that starts with `synthetic-` marks the result as SYNTHETIC.
     public static func run(

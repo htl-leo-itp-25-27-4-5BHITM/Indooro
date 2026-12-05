@@ -76,6 +76,10 @@ public struct PositioningComparisonResult {
     /// `true` when the file name starts with `synthetic-` (generated data, not a measurement).
     public var isSynthetic: Bool { recordingName.hasPrefix("synthetic-") }
 
+    /// Provenance from the explicit session declaration (indooro-recording/3); `/2` and missing sessions are `unknown`.
+    /// Independent of the file name (unlike the legacy `isSynthetic`).
+    public var recordingOrigin: RecordingOrigin { RecordingOrigin.resolve(session: session, fileName: recordingName) }
+
     /// `false` without truth markers or when no epoch lies inside the marker range: no figure can be computed.
     public var hasEvaluableEpochs: Bool { currentMetrics.epochsWithTruth > 0 }
 

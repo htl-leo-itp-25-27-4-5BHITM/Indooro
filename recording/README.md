@@ -106,9 +106,12 @@ python3 -I -m unittest discover -s recording/conformance -p 'test_*.py' -v
 python3 -I -m unittest discover -s scripts/field -p 'test_*.py'
 (cd tools/beacon-lab && npm ci --no-audit --no-fund && npx vitest run src/data)
 for f in recording/schema/samples/valid/*.jsonl; do python3 -I scripts/field/check_recording_anonymized.py "$f" || exit 1; done
+(cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift test --filter "RecordingProvenanceTests|RecordingConformanceTests")
 ```
 
 Ownership: the Python runner and checker own patterns and the anonymity rules; the Swift and Lab readers check
 structure and behaviour only (what they accept, reject or skip), as listed in `expectations.json` under `readers`.
-The `readers.swift` column is derived from the design and is verified by `RecordingConformanceTests` once the Swift
-decoder lands.
+The `readers.swift` column is characterised from the real decoder and checked by `RecordingConformanceTests` (it runs on
+Linux and macOS). The Swift reader does not model `shadow` lines: it skips them like any unrecognised line type, so a
+malformed `shadow` line is accepted there (`v3-shadow-bad-status`), while a malformed `session`, `beacons[]` item or
+`source` throws.

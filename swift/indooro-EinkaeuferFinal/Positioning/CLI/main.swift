@@ -10,7 +10,7 @@ import IndooroNavigationCore
 let usage = """
 Usage: compare-positioning <recording.jsonl> --layout <layout.json> [--out <dir>] [--name <name>] [--warmup <seconds>]
 
-  <recording.jsonl>  recording in format indooro-recording/1 or /2 (anonymised copy recommended)
+  <recording.jsonl>  recording in format indooro-recording/1, /2 or /3 (anonymised copy recommended)
   --layout           layout JSON (LayoutData, or the answer of layout/current)
   --out              directory for <name>-comparison.csv/.json/.txt and <name>-current-ticks.csv / <name>-engine-ticks.csv;
                      without --out only the summary is printed and nothing is written
