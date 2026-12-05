@@ -19,3 +19,4 @@ DONE  2026-12-05T22:37Z port-navigation-core-to-linux pr=286 tests=swift linux 2
 NOTE  2026-12-05T22:38Z session_01HmikhS5WW9pANhhNceTBiw: subagents stopped at the usage limit (~21:07Z); handover to session_01HmikhP3xuch7u6m99NHniL accepted. Uncommitted, unverified subagent work saved on eng/add-catalog-import-sessions-wip-s1 and eng/add-layout-reachability-validation-wip-s1 (base = tip of the respective eng/<id> branch); EP-03 had nothing unpushed
 END   2026-12-05T22:38Z session=session_01HmikhS5WW9pANhhNceTBiw reason=limit (handover to the newer run, avoids two writers per lane)
 NOTE  2026-12-05T22:39Z subagents started: EP-03 swift tasks (swift lane reserved until EP-03 done), EP-15 resume, EP-12 start; EP-05 waits for swift lane
+NOTE  2026-12-05T22:45Z EP-03 swift tasks done (243 swift tests), independent review started; EP-05 starts after EP-03 merge (shared NavigationReplay.swift)
