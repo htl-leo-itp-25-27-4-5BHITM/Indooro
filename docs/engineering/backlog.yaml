@@ -36,6 +36,8 @@ changes:
   - {id: add-motion-simulation-for-pdr,        ep: EP-27, program: simulation,  wave: 4, cloud: 1, lane: simlab,   depends_on: [EP-08],                   soft: [EP-09, EP-33],       status: ready-after-deps}
   - {id: extend-ci-test-coverage,              ep: EP-28, program: quality,     wave: 1, cloud: 1, lane: ci,       depends_on: [],                   soft: [],                   status: ready}
   - {id: add-layout-save-concurrency-and-history, ep: EP-20, program: digitalization, wave: 3, cloud: 1, lane: layout, depends_on: [],                    soft: [EP-13, EP-16],      status: ready}
+  - {id: add-particle-filter-position-estimator, ep: EP-31, program: positioning, wave: 5, cloud: 2, lane: swift, depends_on: [EP-01, EP-02, EP-05, EP-06], soft: [EP-04, EP-27, EP-33], needs_to_finish: [EP-09], status: blocked-team}
+  - {id: add-pdr-fusion-strategy,              ep: EP-33, program: positioning, wave: 4, cloud: 2, lane: swift,    depends_on: [EP-05],                soft: [EP-27, EP-09, EP-06], status: ready-after-deps}
   - {id: add-map-matching-to-walkable-graph,   ep: EP-32, program: positioning, wave: 4, cloud: 2, lane: swift,    depends_on: [EP-02, EP-05],         soft: [EP-04, EP-06, EP-07, EP-34], status: ready-after-deps}
   - {id: add-simulation-sensitivity-studies,   ep: EP-26, program: simulation,  wave: 4, cloud: 1, lane: simlab,   depends_on: [EP-08, EP-09],         soft: [EP-17, EP-25],       status: ready-after-deps}
   - {id: add-positioning-lab-headless-cli,     ep: EP-29, program: simulation,  wave: 4, cloud: 1, lane: beaconlab, depends_on: [],                   soft: [EP-11],              status: ready}
@@ -72,3 +74,4 @@ team_decisions:
   - {id: TD-8, blocks: [],      question: "Layout key for per-beacon reference power must be the same in EP-04, EP-06 and EP-14: measuredPowerDbm."}
   - {id: TD-9, blocks: [],      question: "Spatial model decisions in EP-02 need confirmation: anchor/poi/checkout/cooler blocking, meaning of accessAngle (editor writes 90 everywhere)."}
   - {id: TD-10, blocks: [],     question: "Pass criterion for FIELD_VERIFIED (accuracy thresholds, who may upload evidence)."}
+  - {id: TD-11, blocks: [EP-31], question: "AD-2 (decision text and its 2026-12-05 amendment) says option 3, the particle filter, is not built now; the amendment only allows gridBayes as a candidate. EP-31 builds the particle filter as a second candidate behind the positioningStrategy flag after EP-06. Confirm that this overrides AD-2 (record it as an AD-2 amendment), and confirm it is judged on the benchmark report before any gate or default change. If another change already took TD-11 on eng/integration, use the next free number at merge time and keep ids unique."}
