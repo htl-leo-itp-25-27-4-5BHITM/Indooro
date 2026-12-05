@@ -45,7 +45,7 @@
 ## 5. Final verification
 
 - [ ] 5.1 `pytest tools/sim-lab/tests` (whole package, including EP-08 tests) passes without network.
-- [ ] 5.2 A 12-store family across all archetypes generated twice: `simlab storegen family --archetype supermarket --archetype discounter --count 12 --base-seed 100 --out A` and `--out B`; `diff -r A B` is empty.
+- [ ] 5.2 A 12-store family across all archetypes generated twice: `simlab storegen family --archetype convenience --archetype discounter --archetype supermarket --archetype large-store --archetype island-market --count 12 --base-seed 100 --out A` and `--out B`; `diff -r A B` is empty.
 - [ ] 5.3 `git diff --stat origin/eng/integration` shows only files listed in the proposal Impact plus the registration line in `indooro_sim/cli.py`.
 - [ ] 5.4 `npx -y @fission-ai/openspec@1.3.1 validate add-synthetic-store-generator --strict` passes.
 - [ ] 5.5 Update `docs/engineering/backlog.yaml` status of EP-58 and tick tasks only for steps done.
