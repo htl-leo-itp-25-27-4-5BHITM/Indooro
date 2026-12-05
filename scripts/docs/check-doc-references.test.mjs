@@ -128,3 +128,9 @@ test('output is deterministic and sorted', () => {
     'docs/z.md:1: MISSING_PATH docs/n1.md',
   ]);
 });
+
+test('glob question mark matches one character', () => {
+  const root = makeTree({ 'docs/01_x.md': '`docs/gone.md`\n', 'docs/b.md': '' });
+  const cfg = { ...baseConfig, exclude: [{ glob: 'docs/0?_*.md', reason: 'dated' }] };
+  assert.deepEqual(fmt(checkRepo(root, cfg)), []);
+});
