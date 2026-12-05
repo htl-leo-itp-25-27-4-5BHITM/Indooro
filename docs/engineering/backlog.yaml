@@ -79,6 +79,7 @@ changes:
   - {id: add-contract-compatibility-check,     ep: EP-67, program: quality,        wave: 5, cloud: 1, lane: ci,       depends_on: [],                  soft: [EP-28],             status: ready}
   - {id: add-swift-core-property-and-fuzz-tests, ep: EP-69, program: foundation, wave: 5, cloud: 1, lane: swift, depends_on: [EP-01], soft: [EP-04, EP-05, EP-32, EP-34, EP-37], status: ready}
   - {id: add-routing-and-search-performance-benchmarks, ep: EP-70, program: quality, wave: 6, cloud: 1, lane: backend-platform, depends_on: [], soft: [EP-38, EP-42, EP-51], status: ready}
+  - {id: add-store-list-readiness-overview,    ep: EP-81, program: digitalization, wave: 6, cloud: 1, lane: layout, depends_on: [EP-16], soft: [EP-49, EP-48, EP-52], status: ready-after-deps}
 lanes:
   swift: "swift/indooro-EinkaeuferFinal/** : one writing session at a time"
   spatial: "spatial/** plus the conformance runners in each language"
