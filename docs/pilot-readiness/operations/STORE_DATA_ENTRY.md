@@ -36,6 +36,7 @@ Der Editor für einen bestimmten Markt öffnet sich laut Spec unter `/admin/edit
 
 1. Anmelden (Mensch: Anmeldung selbst durchführen; Zugangsdaten nicht in Dokumente schreiben).
 2. Grundriss zeichnen: Wände, Regale, Gänge, Kassen, Eingang. Maßstab 1 Zelle = 1 m (siehe `LAYOUT_CONVENTIONS.md`, Abschnitt 1).
+   Liegt der Plan als SVG vor, kann der Editor ihn über **„Grundriss importieren“** als Vorschläge einlesen (Regale, Wände, Kassen, Eingang). Akzeptierte Dateien, Export mit Ebenen und was von Hand bleibt: `MARKT_EINRICHTEN.md`, Abschnitt „Grundriss aus SVG importieren“. Importierte Layouts werden nur als Entwurf gespeichert; Kategorie, Meter, Bezeichnung, Beacons und Produkte (Schritte 3 bis 5) bleiben Handarbeit.
 3. Genau einen Eingang (`entrance`) setzen.
 4. Den Bereich `gridSize` auf die vermessene Größe setzen.
 

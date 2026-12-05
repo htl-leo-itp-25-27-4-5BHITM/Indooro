@@ -23,3 +23,22 @@ With the dedicated local stack running, `npm run test:live` verifies real Keyclo
 The API client is in `src/api/client.ts`; it accepts only same-origin `/api/*` paths and sends session cookies with `credentials: "same-origin"`.
 
 The candidate loads `/api/admin/me` and provides a scoped dashboard; region, store, beacon, product, category, and recipe workflows; diagnostics for admins; and a store layout editor with draft save, version history, and explicit activation. These pages are staged under `/admin/next/`. Browser tests mock API responses; `test:live` exercises the core workflow against PostgreSQL, OpenSearch, Keycloak, and Quarkus. No existing route is cut over until its OpenSpec parity gate passes.
+
+## Floor-plan import (editor)
+
+"Grundriss importieren" reads an SVG in the browser (own tokenizer in `src/editor/floorplanXml.ts`, no DOM parser, no network, no entity resolution) and turns rectangles and closed shapes into reviewable proposals. Nothing is uploaded; a saved import is always a draft (`importSource` on the save request). Limits, enforced while tokenizing (constants in `floorplanXml.ts`):
+
+| Limit | Value |
+| --- | --- |
+| File size | 5 MiB (UTF-8 only; UTF-16 rejected) |
+| Elements | 50 000 |
+| Nesting depth | 32 |
+| Attribute value | 1 MiB |
+| Path commands in total | 200 000 (only `M m L l H h V v Z z`) |
+| Candidate shapes | 20 000 |
+| Time | 10 s, enforced by terminating the worker |
+| Plan size after scaling | 5 to 1000 m per edge (warning above 200 m) |
+| Calibration distance | 0.5 to 500 m |
+| Repeat-along-line | 0.3 to 10 m module, 0.3 to 3 m depth, 0 to 2 m gap, 1 to 200 modules |
+
+Rejected: `<!DOCTYPE`, `<!ENTITY`, entity references other than the five predefined ones and numeric references, `<script`, `<foreignObject`, unbalanced tags. Skipped and listed with a count: other elements, curves, `<use>`, skew transforms. Fixtures: `src/editor/fixtures/plans/` (see its README); `node scripts/generate-plan-fixtures.mjs <layout.json> <out.svg>` writes a plan from a layout.

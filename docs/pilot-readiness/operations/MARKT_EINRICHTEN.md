@@ -6,7 +6,7 @@ Weiterführend: Maße und Regelwerk in `LAYOUT_CONVENTIONS.md`, Vermessung und K
 
 ## Vorbereiten
 
-- **Grundriss:** Maße von Eingang, Gängen, Regalen und Kassen in Meter (1 Zelle = 1 m). Ein Plan als PNG oder JPEG (höchstens 10 MB) lässt sich im Editor als Hintergrund einblenden und über zwei Punkte und eine echte Strecke maßstäblich anpassen.
+- **Grundriss:** Maße von Eingang, Gängen, Regalen und Kassen in Meter (1 Zelle = 1 m). Ein Plan als PNG oder JPEG (höchstens 10 MB) lässt sich im Editor als Hintergrund einblenden und über zwei Punkte und eine echte Strecke maßstäblich anpassen. Liegt der Plan als **SVG** vor (zum Beispiel aus einem CAD- oder Zeichenprogramm), liest der Editor Regale und Wände daraus als Vorschläge, siehe Abschnitt „Grundriss aus SVG importieren“.
 - **Regalliste:** Pro Regal Gang, Seite (links/rechts), Warengruppe, Kategoriecode und Meterzahl, zum Beispiel `520/1`.
 - **Beacon-Werte:** Pro Beacon UUID, Major und Minor. Lies sie mit der App **nRF Connect** (Scanner, Beacon antippen, Abschnitt „Apple iBeacon“). Die Projekt-UUID steht in `../hardware/BEACON_STANDARD.md`; Major ist die Standortnummer (Märkte ab 10), Minor die Nummer auf dem Etikett. UUID aus lauter Nullen ist ungültig.
 - **Sortiment als CSV** (UTF-8, Trenner `;`, Kopfzeile): `id;name;kategorie;meter;fach;reihe;preis`. Pflicht sind `name`, `kategorie`, `meter`, `fach`, `reihe`; `id` und `preis` sind optional. Jedes Regal `kategorie/meter` muss im aktiven Layout existieren.
@@ -25,6 +25,18 @@ Soll die Marktleitung selbst im Admin arbeiten, braucht sie einen Keycloak-Benut
 6. **Suche findet Produkte des Markts.** Die Checkliste sucht nach dem ersten Produkt des Markts. „Problem“ heißt: Das Produkt ist importiert, die Suche findet es nicht. Dann Admin → Suchindex (nur Administrator), Index prüfen und neu aufbauen; Ablauf in `SEARCH_REINDEX.md`.
 7. **Bereitschaftsprüfung ohne blockierende Befunde.** Seite „Pilot-Bereitschaft“. Ziel: Ampel nicht rot. Warnungen bleiben erlaubt, gehören aber in die Checkliste des Termins.
 8. **Für Kunden freigeben.** Ein neuer Markt ist in der Marktliste der App und der Kundenseite (`/customer/`) erst sichtbar, nachdem ein Administrator ihn freigegeben hat. Store-Seite → „Kundenansicht“ → „Für Kunden freigeben“; „Freigabe zurücknehmen“ blendet ihn wieder aus. Die Freigabe ist manuell und hängt nicht an der Ampel. Der Smoke-Check (`scripts/ops/smoke_check.sh`) meldet gelistete Märkte ohne eigene Produkte als `WARN`.
+
+## Grundriss aus SVG importieren
+
+Editor → **„Grundriss importieren“**. Der Import ist eine Hilfe, kein Automatismus: Er erzeugt Vorschläge, die du prüfst. Nichts wird veröffentlicht.
+
+- **Akzeptiert:** nur SVG (höchstens 5 MiB, UTF-8). Gelesen werden Rechtecke, Polygone, geschlossene Linienzüge und Pfade aus geraden Strecken. Die Datei wird im Browser verarbeitet und nicht hochgeladen. PNG und JPEG bleiben als Hintergrund-Unterlage; DXF, DWG und PDF werden nicht gelesen (PDF: als SVG exportieren).
+- **Export mit Ebenen:** Inkscape: Ebenen benennen (zum Beispiel `Regale`, `Wände`, `Kassen`, `Eingang`, `Kühlung`), als „Plain SVG“ oder „Inkscape SVG“ speichern. Illustrator und andere Programme: Ebenen als Gruppen mit `id` exportieren, Text in Pfade umwandeln ist nicht nötig (Text wird ignoriert). Kurven, Symbole (`<use>`) und Bilder werden nicht übernommen; die Liste „Nicht importiert“ im Dialog nennt sie mit Anzahl. Aus CAD-Programmen zuerst Blöcke auflösen.
+- **Maßstab:** Steht die Größe in `mm`, `cm`, `m` oder `in` in der Datei, schlägt der Editor sie vor. Bei `px`, `pt` oder ohne Einheit wählst du zwei Punkte im Plan und gibst den echten Abstand ein (0,5 bis 500 m). In beiden Fällen muss die angezeigte Plangröße („Plan misst 32,0 × 25,0 m“) bestätigt werden. Pläne unter 5 m oder über 1000 m je Kante werden abgelehnt.
+- **Prüfen:** Jeder Vorschlag zeigt Art, Ebene, Größe und die Regel, die ihn erzeugt hat. Art ändern, einzeln oder je Ebene und Art annehmen oder ablehnen. Vorschläge der Art „Ignorieren“ (zum Beispiel Raumumriss, Säulen) sind abgewählt. Die Einrastung (Standard 1 m; 0,5 m und 0,25 m wählbar) verschiebt Kanten; stark verschobene Formen sind markiert. 1 m kann schmale Gänge schließen.
+- **Anwenden:** fügt alle angenommenen Vorschläge in einem Schritt hinzu (ein Rückgängig). Danach ist „Veröffentlichen“ gesperrt, bis der Import als **Entwurf** gespeichert ist; der Server speichert importierte Layouts nie als aktiv.
+- **Bleibt Handarbeit:** Kategorie, Meter, Bezeichnung, Zugriffswinkel, Beacons, QR-Anker und Produkte; der Eingang, falls er nicht erkannt wurde (Ebene `Eingang` benennen oder von Hand setzen). Die Prüfung im Editor listet fehlende Angaben.
+- **Regalreihe:** „Regal entlang Linie wiederholen“ (linke Spalte) erzeugt Regalmodule entlang einer Strecke zwischen zwei Punkten, zum Beispiel beim Nachzeichnen einer Unterlage; es durchläuft dieselbe Prüfung.
 
 ## Befunde lesen
 
