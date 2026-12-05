@@ -13,6 +13,16 @@ The iOS navigation session SHALL record off-route evidence only WHILE the positi
 - **WHEN** the projected position stays more than 4.0 m from the route for 2.5 seconds with normal confidence and no aisle information is available
 - **THEN** exactly one new route to „Backwaren“ is built from the projected position and the stop order is unchanged
 
+#### Scenario: Lateral noise inside the route's aisle
+- **GIVEN** the aisle flag is enabled and the route runs through aisle 3, the aisle posterior gives aisle 3 a probability of 0.8, and the projected position is 4.5 m from the route polyline for 10 seconds in state tracking
+- **WHEN** the session evaluates the evidence
+- **THEN** no reroute happens
+
+#### Scenario: Wrong aisle with a posterior
+- **GIVEN** the aisle flag is enabled, current aisle is 3, the route runs through aisle 3 and from t = 0 s the posterior gives aisle 5 a probability of 0.9 and the projected position is 6 m from the route, ticks every 0.5 s, state tracking
+- **WHEN** the session processes the ticks
+- **THEN** the current aisle becomes 5 at t = 2.0 s and exactly one reroute happens at t = 4.5 s
+
 #### Scenario: Defaults are identical to the stabilized rule
 - **GIVEN** `rerouteCooldownSeconds` is 0.0 and `offRouteExitMarginMeters` is 0.0
 - **WHEN** every committed replay scenario is replayed
@@ -25,7 +35,7 @@ The iOS navigation session SHALL record off-route evidence only WHILE the positi
 
 #### Scenario: Exit margin keeps the evidence alive
 - **GIVEN** `offRouteExitMarginMeters` is 1.0 and the customer was 4.5 m from the route for 2.0 seconds
-- **WHEN** the distance falls to 3.5 m for 0.7 seconds and the evidence has now lasted 2.5 seconds
+- **WHEN** the distance falls to 3.5 m for 0.5 seconds and the evidence has now lasted 2.5 seconds
 - **THEN** one reroute happens, because 3.5 m is above 3.0 m
 
 ## ADDED Requirements

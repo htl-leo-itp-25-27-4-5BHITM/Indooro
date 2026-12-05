@@ -59,7 +59,7 @@ the EP-02 access cells tighten this later, not this change.
 
 State: `appliedRegions`, `pendingRegions`, `pendingSince`. `blockedRegionsChanged(r, now)`: if `r` equals the applied
 set, clear pending; else if `r` differs from pending, `pending = r`, `pendingSince = now`. The pending set is applied
-on the first event (`blockedRegionsChanged`, `tickUpdated`, `positionUpdated`, `confidenceUpdated`) at time
+on the first event (`blockedRegionsChanged`, `tickUpdated`, `positionUpdated`; `confidenceUpdated` has no time argument) at time
 `t >= pendingSince + hold`, where `hold = blockedApplySeconds` if the pending set adds cells not in the applied set
 (blocking, protective) and `blockedClearSeconds` if it only removes cells. Reason for asymmetry: a wrongly shown
 route through a blocked aisle costs the customer more than a detour that lasts a few seconds longer.

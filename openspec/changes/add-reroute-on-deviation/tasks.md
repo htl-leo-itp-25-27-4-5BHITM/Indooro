@@ -19,7 +19,7 @@
 ## 3. Session core: blocked regions
 
 - [ ] 3.1 Tests first in `BlockedRouteTests.swift` (open 40 x 30 graph plus a two-aisle fixture built with `IndoorGraphBuilder.fromLayout`, `Clock` helper as in `NavigationSessionTests.swift`): scenarios „Aisle blocked on the route“, „Blocked cells away from the route“, „Low confidence does not delay a blocked reroute“, „No regions given“, „Layout change discards regions“, „Flicker“, „Clear is slower than block“, „Clearing keeps the current route“, „Only access blocked“, „Block clears“, „No route even without the block“. Assert `rerouteCount`, `blockedRerouteCount`, `routeBuildCount`, `activeStopID`, `plan`, `routeBlockedStopID`, `stopChangeWithoutEventCount == 0`.
-- [ ] 3.2 In `NavigationSessionCore.swift` add `baseGraph`, `appliedRegions`, `pendingRegions`, `pendingSince`, `blockedRerouteCount`, `routeBlockedStopID`, `blockedRegionIDs` and `blockedRegionsChanged(_:at:)`; apply pending sets at the start of `blockedRegionsChanged`, `tickUpdated`, `positionUpdated` and `confidenceUpdated` using the injected time (design D3).
+- [ ] 3.2 In `NavigationSessionCore.swift` add `baseGraph`, `appliedRegions`, `pendingRegions`, `pendingSince`, `blockedRerouteCount`, `routeBlockedStopID`, `blockedRegionIDs` and `blockedRegionsChanged(_:at:)`; apply pending sets at the start of `blockedRegionsChanged`, `tickUpdated`, `positionUpdated` (`confidenceUpdated` has no time argument) using the injected time (design D3).
 - [ ] 3.3 Implement the blocked reroute (design D4: remaining-route cell test sampled every 0.5 m, `beginRoute()`, counters) and the blocked target (design D5). `layoutChanged` sets `baseGraph`, clears regions and pending state.
 - [ ] 3.4 Run `swift test --filter BlockedRouteTests` and `--filter NavigationSessionTests`; all green.
 
@@ -40,7 +40,7 @@
 ## 6. App glue
 
 - [ ] 6.1 In `indooroApp/Utilities/NavigationSession.swift` add `func setBlockedRegions(_:)` forwarding to the core with the sample timestamp clock, published `blockedRerouteCount` and `routeBlockedStopID` in `publish()`; no producer is wired. (Lokal: macOS/Xcode)
-- [ ] 6.2 Show „Kein Weg zum Ziel - Gang gesperrt“ and „Gang gesperrt - Route neu berechnet“ (5 s) in the existing status area of `indooroApp/Views/Main/ContentView.swift`; VoiceOver announces both. (Lokal: macOS/Xcode)
+- [ ] 6.2 Show „Kein Weg zum Ziel - Gang gesperrt“ and „Gang gesperrt - Route neu berechnet“ (5 s) in the existing status area of `indooroApp/Views/Main/StoreMapPage.swift`; VoiceOver announces both. (Lokal: macOS/Xcode)
 - [ ] 6.3 `xcodebuild test` for `MCindooroAppTests` with a unit test of `setBlockedRegions` publishing. (Lokal: macOS/Xcode)
 - [ ] 6.4 Walk in a store or the demo layout with one aisle reported blocked through a debug input: one reroute, no route flapping, notice visible. (Gerät: iPhone + Beacons)
 - [ ] 6.5 Decide the open questions 1 to 5 of design.md and the flap gate defaults after reading 5.4. (Mensch: Team)
