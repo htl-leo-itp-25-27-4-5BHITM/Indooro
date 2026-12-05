@@ -8,9 +8,9 @@
 
 ## 1. Fixtures and generator first
 
-- [ ] 1.1 Write `admin-ui/scripts/generate-plan-fixtures.mjs`: reads a layout JSON, writes an SVG with root `width`/`height` in mm and `viewBox`, groups `Regale`, `Wände`, `Kassen`, `Eingang`, rotated shelves as `transform="rotate(...)"` rects; no external dependencies. Usage `node scripts/generate-plan-fixtures.mjs <layout.json> <out.svg>`.
-- [ ] 1.2 Generate and commit `admin-ui/src/editor/fixtures/plans/spar-markt.svg`, `default-layout.svg`, `demo.svg` from the three layouts named in design Test Strategy; add `README.md` in that folder with the command lines.
-- [ ] 1.3 Hand-write small fixtures in the same folder: `unitless.svg`, `with-curves.svg`, `with-use.svg`, `rotated-30.svg`, `hidden-layer.svg`, and hostile ones `hostile-doctype.svg`, `hostile-external-entity.svg`, `hostile-deep.svg` (generated at test time, not committed if larger than 10 KB), `hostile-script.svg`, `hostile-use-href.svg`, `hostile-nan.svg`.
+- [x] 1.1 Write `admin-ui/scripts/generate-plan-fixtures.mjs`: reads a layout JSON, writes an SVG with root `width`/`height` in mm and `viewBox`, groups `Regale`, `Wände`, `Kassen`, `Eingang`, rotated shelves as `transform="rotate(...)"` rects; no external dependencies. Usage `node scripts/generate-plan-fixtures.mjs <layout.json> <out.svg>`.
+- [x] 1.2 Generate and commit `admin-ui/src/editor/fixtures/plans/spar-markt.svg`, `default-layout.svg`, `demo.svg` from the three layouts named in design Test Strategy; add `README.md` in that folder with the command lines.
+- [x] 1.3 Hand-write small fixtures in the same folder: `unitless.svg`, `with-curves.svg`, `with-use.svg`, `rotated-30.svg`, `hidden-layer.svg`, and hostile ones `hostile-doctype.svg`, `hostile-external-entity.svg`, `hostile-deep.svg` (generated at test time, not committed if larger than 10 KB), `hostile-script.svg`, `hostile-use-href.svg`, `hostile-nan.svg`.
 
 ## 2. XML tokenizer and SVG geometry
 

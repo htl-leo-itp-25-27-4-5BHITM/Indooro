@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="6000mm" height="10000mm" viewBox="0 0 6000 10000">
+  <g id="Regale" inkscape:groupmode="layer" inkscape:label="Regale">
+    <rect x="1000" y="2000" width="1000" height="2000"/>
+    <rect x="4000" y="2000" width="1000" height="2000"/>
+    <rect x="1000" y="5000" width="1000" height="2000"/>
+    <rect x="4000" y="5000" width="1000" height="2000"/>
+    <rect x="1000" y="8000" width="1000" height="2000"/>
+    <rect x="4000" y="8000" width="1000" height="2000"/>
+  </g>
+  <g id="Eingang" inkscape:groupmode="layer" inkscape:label="Eingang">
+    <rect x="2000" y="0" width="2000" height="1000"/>
+  </g>
+</svg>
