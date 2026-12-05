@@ -135,6 +135,14 @@ Trilateration with app constants at the same densities: 3.9 / 4.8 / 6.0 m median
   assumptions (see `PARAMETERS.md`).
 - The trilateration estimator in the simulation is a Python approximation of the app pipeline, not the app code.
   The benchmark harness (`add-positioning-benchmark-harness`) will run the real Swift code.
+- The app's preferred input is not RSSI but the `accuracy` value of CoreLocation ranging, which Apple computes
+  from RSSI and the beacon's advertised measured power with an undocumented method
+  (`BeaconMeasurementStore.swift:84-113`). The RSSI formula with −72 dBm and n 2.8 is the fallback path. The
+  simulated "trilateration, app constants" corresponds to the fallback path. How the ranging path behaves can
+  only be answered with real iPhone recordings.
+- Metric detail: "correct aisle" is computed over epochs that have an estimate. Epochs without an estimate count
+  as failures only (trilateration: up to 15 % in the −8 dB case; Bayes: 0 %). This favours trilateration
+  slightly. The benchmark harness will use a four-way split (correct, wrong, undecided, failed).
 - The Bayes filter was developed on the same simulator family. Part of its advantage can be an artefact. The UJI
   result is the only independent check so far, and it is static and Android.
 - UJI: three Android phones, one building, static points.

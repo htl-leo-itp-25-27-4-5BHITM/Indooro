@@ -335,6 +335,8 @@ Hinweis: Wie gut der Bayes-Filter mit nur 1 oder 2 hörbaren Beacons arbeitet, w
 - Literatur: mehrere Quellen wurden nur als Abstract oder Zusammenfassung gelesen (Spalten in Abschnitt 4). Werte gelten für fremde Hardware.
 - Die Sendeleistung und das Intervall der Testraum-Beacons und deren genaue Modellvariante sind unbekannt. Die Datenblattwerte gelten für das Modell iBKS 105.
 - **Eine Simulation kann eine echte Messung nicht ersetzen.** Sie ordnet Verfahren ein und zeigt, welche Unbekannte wichtig ist. Genauigkeitsaussagen für einen Markt brauchen echte Aufnahmen.
+- Die App nutzt bevorzugt nicht den RSSI, sondern den Wert `accuracy` aus dem iOS-Ranging. Apple berechnet ihn aus RSSI und der vom Beacon gesendeten Referenzleistung nach einem nicht veröffentlichten Verfahren. Die Formel mit −72 dBm und n = 2,8 ist nur der Ersatzweg. Die simulierte „Trilateration mit App-Konstanten“ bildet den Ersatzweg ab. Wie sich der Ranging-Weg verhält, lässt sich nur mit echten iPhone-Aufnahmen klären.
+- „Richtiger Gang“ wird nur über Zeitpunkte mit Schätzung gerechnet. Zeitpunkte ohne Schätzung zählen als Ausfall. Das bevorzugt die Trilateration leicht (bis 15 % Ausfall), nicht den Bayes-Filter (0 %).
 
 ## 10. Messprotokoll für die spätere physische Validierung
 
