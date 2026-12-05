@@ -73,7 +73,7 @@ Dieser Schritt betrifft nur den Pilot mit Ortung (Variante C in `03_PILOT_READIN
 
 **Beacon-Identität** (Spec `beacon-deployment`, „Beacons use one documented identity scheme“):
 
-- Alle Beacons senden dieselbe Projekt-UUID. Sie steht in `docs/pilot-readiness/hardware/BEACON_STANDARD.md`. (Mensch: Diese Datei existiert noch nicht. Sie entsteht mit Aufgabe 2.1 aus `establish-pilot-field-measurement`. Vorher keine Beacons konfigurieren.)
+- Alle Beacons senden dieselbe Projekt-UUID. Sie steht in `docs/pilot-readiness/hardware/BEACON_STANDARD.md`. (Stand: Entwurf. TX-Leistung und Sendeintervall sind Startwerte, die der Dry-Run noch bestätigen muss. Vor dem ersten konfigurierten Beacon die Datei lesen.)
 - **Major** = Standortnummer. Vorgesehen: 1 für den Testraum, 2 für den großen Testraum, 10 oder höher für Märkte (`establish-pilot-field-measurement`, `design.md`). Für diesen Markt: `<Standortnummer ab 10>`.
 - **Minor** = laufende Beacon-Nummer. Sie steht auch auf dem Etikett am Gerät.
 - Die Platzhalter-UUID aus lauter Nullen ist nicht zulässig. Ein Layout mit dieser UUID besteht die Prüfung nicht.
@@ -299,7 +299,7 @@ Ergebnis des Laufs (wird nach der Freigabe eingetragen):
 ## Offene Punkte für das Team
 
 - Festlegung „links“ und „rechts“ bestätigen (`LAYOUT_CONVENTIONS.md`, Abschnitt 3).
-- `BEACON_STANDARD.md` erstellen (Aufgabe 2.1 aus `establish-pilot-field-measurement`) und das Beacon-Modell festlegen.
+- Beacon-Modell festlegen und die Startwerte in `BEACON_STANDARD.md` (Entwurf) nach dem Dry-Run bestätigen.
 - Abdeckungsregel der Bereitschaftsseite festlegen (Radius, Schwelle).
 - Login-Test der Seite „Pilot-Bereitschaft“ und Export des Layouts prüfen.
 - Umgang mit der Pflicht-Spalte `preis` entscheiden.
