@@ -112,7 +112,7 @@ When several budgets are given the command SHALL search each budget independentl
 #### Scenario: Two budgets
 - **GIVEN** `--budget 16 24`
 - **WHEN** the command completes
-- **THEN** `budget-curve.csv` has one row per budget and plan, the best plan of budget 16 was not used as start for budget 24, and no output file contains the words "empfohlen", "recommended", "best", "Preis", "price" or "cost"
+- **THEN** `budget-curve.csv` has one row per budget and plan, the best plan of budget 16 was not used as start for budget 24, and no output file contains the whole words "empfohlen", "recommended", "best", "Preis", "price" or "cost" (case-insensitive)
 
 #### Scenario: Monotonic table is not interpreted
 - **GIVEN** held-out headline values that rise with the budget
@@ -135,7 +135,7 @@ Every output file SHALL carry the label "Modellvorschlag, keine Messung, keine K
 #### Scenario: Remaining field checks present
 - **GIVEN** a completed run
 - **WHEN** the report is read
-- **THEN** `remainingFieldChecks` is non-empty and includes the commissioning walk and the mounting check at the proposed positions
+- **THEN** `remainingFieldChecks` is non-empty and includes the commissioning walk and the check of mounting height and shelf material
 
 ### Requirement: The proposal file is usable by the existing tools and deterministic
 `beacons-proposal.csv` SHALL use the planner header `minor,x_m,y_m,mount,notes`, SHALL number minors from 1 in `(y, x)` order after the minors of fixed beacons, and SHALL be accepted unchanged by `simlab plan-eval` and by the planner's CSV reader. Identical inputs, options and replay binary SHALL produce byte-identical output files, and a generation or replay failure SHALL stop the run with exit code 3 naming plan, scenario, world and seed.

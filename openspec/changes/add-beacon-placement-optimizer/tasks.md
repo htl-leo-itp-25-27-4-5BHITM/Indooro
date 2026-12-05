@@ -31,7 +31,7 @@
 - [ ] 4.1 Write `tests/optimize/test_heldout.py`: overfit flag arithmetic (4.0 and 1.0 points), "not distinguishable" marking, paired differences to baseline and uniform grid on stub results, budgets searched independently.
 - [ ] 4.2 Implement `indooro_sim/optimize/heldout.py` (calls the EP-17 sweep and `bench.stats` public functions; no copy of their logic) until green.
 - [ ] 4.3 Add the schema `tools/sim-lab/optimize/schema/indooro-plan-proposal-1.schema.json` with a valid sample, invalid samples (`passed`, `recommended`, `evidence`, missing label), and `tests/optimize/test_schema.py`.
-- [ ] 4.4 Write `tests/optimize/test_report.py`: label in JSON, Markdown first line, SVG footer, every `beacons-proposal.csv` note, forbidden words ("empfohlen", "recommended", "best", "Preis", "price", "cost") absent from all outputs, `remainingFieldChecks` imported from EP-17 and non-empty, CSV accepted by `simlab plan-eval --no-replay`, byte-identical rerun.
+- [ ] 4.4 Write `tests/optimize/test_report.py`: label in JSON, Markdown first line, SVG footer, every `beacons-proposal.csv` note, forbidden whole words, case-insensitive ("empfohlen", "recommended", "best", "Preis", "price", "cost") absent from all outputs, `remainingFieldChecks` imported from EP-17 and non-empty, CSV accepted by `simlab plan-eval --no-replay`, byte-identical rerun.
 - [ ] 4.5 Implement `proposal.py` and `report.py` (JSON, Markdown, CSV files with fixed number formats, before-and-after SVG with moved-beacon connectors, `budget-curve.csv`) until green.
 - [ ] 4.6 Add the subcommand `plan-optimize` to `tools/sim-lab/indooro_sim/cli.py` (own group, exit codes 0, 2, 3, `--no-replay`, `--max-evals`, `--time-limit-min`); test exit codes and `--help`.
 
