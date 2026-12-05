@@ -2236,6 +2236,42 @@ export interface components {
             /** Format: date-time */
             activatedAt?: string | null;
             layout?: components["schemas"]["DraftLayoutDocument"];
+            /** @description Reachability findings of the saved or activated version (save and activation responses only; absent elsewhere). Never blocks save or activation. */
+            reachability?: components["schemas"]["ReachabilityResult"];
+        };
+        ReachabilityResult: {
+            /** @description False when the analysis did not run (grid missing, smaller than 1 m or more than 1 000 000 cells); not the same as no problems. */
+            computed?: boolean;
+            findings?: components["schemas"]["ReadinessFinding"][];
+        };
+        ReachabilitySummary: {
+            computed?: boolean;
+            aisleWidthComputed?: boolean;
+            cellSizeMeters?: number;
+            componentCount?: number;
+            referenceComponentIds?: string[];
+            isolatedRegions?: {
+                id: string;
+                cells: number;
+                bounds: components["schemas"]["FindingBounds"];
+                containsShelves: boolean;
+            }[];
+        };
+        FindingBounds: {
+            minX: number;
+            minY: number;
+            maxX: number;
+            maxY: number;
+        };
+        /** @description Metres, 1 unit = 1 m, origin top left, y down, rounded to 0.1. */
+        FindingLocation: {
+            x?: number;
+            y?: number;
+            bounds?: components["schemas"]["FindingBounds"];
+            /** @description At most 10 layout element ids, ascending. */
+            elementIds?: string[];
+            /** @description Walkable component id such as C2 for region findings, else null. */
+            componentId?: string | null;
         };
         LayoutVersionSummary: {
             /** Format: uuid */
@@ -2349,12 +2385,14 @@ export interface components {
             minBeaconsPerCell?: number;
             /** @description Rule value of the profile, share 0..1 of walkable cells that may have fewer beacons than minBeaconsPerCell. */
             maxLowCoverageShare?: number;
+            /** @description Summary of the reachability analysis; absent when no layout is active. */
+            reachability?: components["schemas"]["ReachabilitySummary"];
         };
         ReadinessFinding: {
             /** @enum {string} */
             severity: "BLOCKING" | "WARNING";
             /** @enum {string} */
-            code: "NO_ACTIVE_LAYOUT" | "NO_SHELVES" | "NO_STORE_PRODUCTS" | "NO_BEACONS" | "ENTRANCE_COUNT" | "PRODUCT_NO_SHELF" | "TARGET_SHELF_WITHOUT_LABEL" | "SHELF_WITHOUT_PRODUCTS" | "DUPLICATE_PRODUCT_ID" | "BEACON_ASSIGNED_NOT_PLACED" | "BEACON_WITHOUT_IDENTITY" | "LOW_BEACON_COVERAGE" | "GRID_SIZE_IMPLAUSIBLE" | "PRODUCT_LIMIT_REACHED" | "COVERAGE_NOT_COMPUTED" | "BEACON_UUID_ALL_ZERO" | "BEACON_MAJOR_MINOR_MISSING" | "BEACON_IDENTITY_DUPLICATE" | "BEACON_IDENTITY_MISMATCH" | "LAYOUT_BEACON_NOT_REGISTERED";
+            code: "NO_ACTIVE_LAYOUT" | "NO_SHELVES" | "NO_STORE_PRODUCTS" | "NO_BEACONS" | "ENTRANCE_COUNT" | "PRODUCT_NO_SHELF" | "TARGET_SHELF_WITHOUT_LABEL" | "SHELF_WITHOUT_PRODUCTS" | "DUPLICATE_PRODUCT_ID" | "BEACON_ASSIGNED_NOT_PLACED" | "BEACON_WITHOUT_IDENTITY" | "LOW_BEACON_COVERAGE" | "GRID_SIZE_IMPLAUSIBLE" | "PRODUCT_LIMIT_REACHED" | "COVERAGE_NOT_COMPUTED" | "BEACON_UUID_ALL_ZERO" | "BEACON_MAJOR_MINOR_MISSING" | "BEACON_IDENTITY_DUPLICATE" | "BEACON_IDENTITY_MISMATCH" | "LAYOUT_BEACON_NOT_REGISTERED" | "SHELF_UNREACHABLE" | "SHELF_ACCESS_BLOCKED" | "WALKABLE_DISCONNECTED" | "ENTRANCE_NOT_CONNECTED" | "CHECKOUT_NOT_CONNECTED" | "AISLE_TOO_NARROW" | "REACHABILITY_NOT_COMPUTED";
             /** @description German text for the editor and the checklist. */
             message: string;
             /** @description Layout element id as text. */
@@ -2362,6 +2400,8 @@ export interface components {
             productId?: number | null;
             layoutCode?: string | null;
             beaconCode?: string | null;
+            /** @description Reachability findings only: where the problem is. */
+            location?: components["schemas"]["FindingLocation"];
         };
         BeaconAssignmentResponse: {
             /** Format: uuid */
