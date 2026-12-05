@@ -63,6 +63,7 @@ lanes:
   editor: "admin-ui/src/editor/** only (LayoutEditor.tsx, LayoutEditor.css and overlay modules): one writing change at a time, after EP-12 and EP-13 left the layout lane"
   docs: "docs/** outside docs/engineering/routine, tools/beacon-lab/docs/**, scripts/docs/**, .github/workflows/docs-check.yaml: documentation text and its checker; one writing change at a time"
   backend-shopper: "backend/indooro_server/src/main/java/at/htl/resource/mobile/**, at/htl/service/route/**, at/htl/service/offline/** and the shopper-facing mobile API logic (search, lists, routes, offers), MobileRateLimitFilter groups of mobile routes: one writing change at a time; layout reads go through MobileStoreService (layout lane, read only); api/openapi and generated types follow the contract rule"
+  backend-platform: "backend/indooro_server/src/main/java/at/htl/analytics/**, at/htl/config/** and cross-cutting backend work (auth, roles, errors, observability, retention, audit): one writing change at a time; shares application.properties and Flyway numbering"
 lane_notes:
   - "EP-01, EP-03 and EP-05 all edit NavigationReplay.swift; EP-01 and EP-05 edit Packages/IndooroKit/Package.swift. Tasks of EP-03 under swift/ run only while no swift-lane change is in progress, and after EP-01 is merged."
   - "EP-06 adds benchmark entries under tools/sim-lab; EP-10 touches the benchmark interface. Both do this only when no simlab-lane change is in progress."
@@ -72,6 +73,7 @@ lane_notes:
   - "EP-25 (unify-ble-channel-model) adds channel/** and touches tools/beacon-lab (group 4) and scripts/field (group 5) for small formula edits; those groups wait while a beaconlab or recording change is in-progress."
   - "Benchmark baselines are keyed by strategy and pipeline revision; EP-04 changes the trilateration behaviour and requires an explicit re-baseline."
   - "EP-36 adds Swift files under Sources/IndooroNavigation/Fingerprint/ (lane swift) and a new Python subpackage tools/sim-lab/indooro_sim/radiomap/ plus one `radiomap` entry in the simlab CLI; the sim-lab part waits while a simlab-lane change is in-progress. It adds one optional field to PositioningStrategyContext and one option to indooro-replay (both EP-05 files)."
+  - {id: add-anonymous-path-analytics,         ep: EP-46, program: platform,     wave: 5, cloud: 1, lane: backend-platform, depends_on: [], soft: [EP-47], status: ready}
 team_decisions:
   - {id: TD-1, blocks: [EP-14], question: "Beacon registry becomes the only source of identity and radio settings (AD-8). Backend owner sign-off and migration rollout."}
   - {id: TD-2, blocks: [EP-16], question: "Readiness stages and release override change the onboarding workflow (AD-11)."}
