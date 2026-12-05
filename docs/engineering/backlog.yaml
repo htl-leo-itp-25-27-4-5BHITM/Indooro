@@ -14,7 +14,7 @@ changes:
   - {id: fix-positioning-pipeline-defects,     ep: EP-04, program: positioning, wave: 3, cloud: 2, lane: swift,    depends_on: [EP-01, EP-02, EP-05],  soft: [],                   status: ready-after-deps}
   - {id: add-positioning-strategy-interface,   ep: EP-05, program: positioning, wave: 2, cloud: 2, lane: swift,    depends_on: [EP-01],                soft: [],                   status: ready-after-deps}
   - {id: add-grid-bayes-position-estimator,    ep: EP-06, program: positioning, wave: 3, cloud: 2, lane: swift,    depends_on: [EP-01, EP-02, EP-05],  soft: [EP-09],              status: ready-after-deps}
-  - {id: use-aisle-confidence-in-navigation,   ep: EP-07, program: positioning, wave: 4, cloud: 3, lane: swift,    depends_on: [EP-05],                soft: [EP-04, EP-06],       status: ready-after-deps}
+  - {id: use-aisle-confidence-in-navigation,   ep: EP-07, program: positioning, wave: 4, cloud: 3, lane: swift,    depends_on: [EP-02, EP-05],         soft: [EP-04, EP-06],       status: ready-after-deps}
   - {id: add-simulation-lab-core,              ep: EP-08, program: simulation,  wave: 2, cloud: 1, lane: simlab,   depends_on: [EP-02, EP-03],         soft: [],                   status: ready-after-deps}
   - {id: add-positioning-benchmark-harness,    ep: EP-09, program: simulation,  wave: 3, cloud: 1, lane: simlab,   depends_on: [EP-01, EP-03, EP-05, EP-08], soft: [],             status: ready-after-deps}
   - {id: import-external-ble-datasets,         ep: EP-10, program: simulation,  wave: 2, cloud: 1, lane: datasets, depends_on: [EP-03],                soft: [EP-05],              status: ready-after-deps}
@@ -25,7 +25,7 @@ changes:
   - {id: add-catalog-import-sessions,          ep: EP-15, program: digitalization, wave: 1, cloud: 1, lane: catalog, depends_on: [],                   soft: [],                   status: ready}
   - {id: add-staged-store-readiness,           ep: EP-16, program: digitalization, wave: 3, cloud: 1, lane: readiness, depends_on: [EP-12],            soft: [EP-14],              status: blocked-team}
   - {id: evaluate-beacon-plans-by-simulation,  ep: EP-17, program: integration, wave: 4, cloud: 1, lane: simlab,   depends_on: [EP-08, EP-09],         soft: [EP-16],              status: ready-after-deps}
-  - {id: add-store-commissioning-walk,         ep: EP-18, program: integration, wave: 4, cloud: 3, lane: simlab,   depends_on: [EP-06, EP-08, EP-10],  soft: [EP-14, EP-16],       status: ready-after-deps}
+  - {id: add-store-commissioning-walk,         ep: EP-18, program: integration, wave: 4, cloud: 3, lane: simlab,   depends_on: [EP-06, EP-08, EP-10],  soft: [EP-09, EP-14, EP-16],       status: ready-after-deps}
 lanes:
   swift: "swift/indooro-EinkaeuferFinal/** : one writing session at a time"
   spatial: "spatial/** plus the conformance runners in each language"
@@ -43,3 +43,6 @@ team_decisions:
   - {id: TD-3, blocks: [],      question: "EP-05 replaces the shadow-engine comparison goal of modernize-ios-client-architecture."}
   - {id: TD-4, blocks: [],      question: "Merge order of PR #226 (field-day debug build) versus EP-01 and EP-03."}
   - {id: TD-5, blocks: [],      question: "Beacon hardware facts: TX power, advertising interval, model of the test-room beacons; order of pilot beacons."}
+  - {id: TD-6, blocks: [],      question: "Archive stabilize-ios-navigation-pipeline and fix-ios-contract-and-spec-drift (move their open field tasks to establish-pilot-field-measurement) before EP-04 and EP-07 merge; both modify requirements of mobile-positioning-navigation that those changes also touch."}
+  - {id: TD-7, blocks: [],      question: "Flyway numbering: EP-14, EP-15, EP-16, EP-18 each add a migration (latest is V20). The merging person assigns the next free number at merge time."}
+  - {id: TD-8, blocks: [],      question: "Layout key for per-beacon reference power must be the same in EP-04, EP-06 and EP-14: measuredPowerDbm."}

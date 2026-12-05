@@ -1,0 +1,75 @@
+## 0. Preconditions
+
+- [ ] 0.1 Check that `add-positioning-strategy-interface` (EP-05) is merged and read the final `PositionEstimate` field names (spread, confidence, aisle id, aisle probability, strategy id). Adapt the names in `NavigationEstimateQuality` (design D1) to them. If EP-05 is not merged, stop: this change has no input type.
+- [ ] 0.2 Check that `stabilize-ios-navigation-pipeline` and `fix-ios-contract-and-spec-drift` are merged and archived (their delta requirements define the two navigation requirements and the degraded-marker requirement modified here). If one is not archived, move its open field tasks to a follow-up change first and archive it; `openspec validate --strict` fails on a MODIFIED header that does not exist in `openspec/specs`.
+- [ ] 0.3 Check that `define-spatial-store-model` (EP-02) is merged and that the aisle label lookup per cell exists (design D4). If not, do groups 1 to 4 and 8 (trilateration only, empty aisle distribution) and leave group 5 and the aisle replay metrics for later.
+- [ ] 0.4 Re-read `NavigationSessionCore.swift`, `StabilizedNavigationConfig.swift`, `SnapshotTickAdapter.swift` and `NavigationReplay.swift` on current `main` and note changed line numbers in the design. Run `swift test` for `IndooroNavigationTests` first and record the green baseline.
+- [ ] 0.5 Run the replay of all committed recordings and scenarios and commit the metrics as the reference for task 1.4 (no behaviour change without quality input).
+
+## 1. Configuration and quality input
+
+- [ ] 1.1 Add `NavigationQualityConfig` to `Nav/StabilizedNavigationConfig.swift` with all constants of the requirement „Navigation quality parameters have documented defaults“, per strategy id (`trilateration`, `gridBayes`), each with a `// provisional` comment.
+- [ ] 1.2 Add `NavigationEstimateQuality` (strategy id, confidence, spread radius, aisle distribution, posterior flag) in a new file `Nav/PositionQuality.swift`.
+- [ ] 1.3 Add the overload `tickUpdated(projected:confidence:at:trusted:quality:display:)` to `NavigationSessionCore`. With `quality == nil` and `display == nil` it SHALL call the existing code path unchanged.
+- [ ] 1.4 Test: replay every scenario of task 0.5 without quality input and assert all metrics equal the reference (scenario „No quality input“).
+- [ ] 1.5 Test: `NavigationQualityConfig.default` equals the documented values for both strategies (scenario „Defaults are testable“).
+- [ ] 1.6 Add the trilateration spread mapping `1.5 + 2.0 · residual + 3.0 · (1 − geometryScore)` in `SnapshotTickAdapter.swift` and carry residual and geometry score from the solver result. Test the scenarios „Trilateration spread“ and „Projected point in open area“.
+
+## 2. Position quality state machine
+
+- [ ] 2.1 Implement the states `unknown`, `degraded(cause)` and `tracking` and the transition rules in `Nav/PositionQuality.swift` as a pure struct with an injected time.
+- [ ] 2.2 Replace the two-level `isLowConfidence` logic in `NavigationSessionCore` by the state machine. Keep `isLowConfidence` as `state != tracking` for the existing UI bindings.
+- [ ] 2.3 Publish the state, the halo radius (clamped spread, absent unless degraded) and the status message from `NavigationSession.swift` (`indooroApp/Utilities`).
+- [ ] 2.4 Test: trilateration thresholds with confidence 0.60, 0.30, 0.45, 0.60 (scenario „Trilateration keeps the existing behaviour“).
+- [ ] 2.5 Test: gridBayes spread degrade and recovery after the hold time (scenario „Spread degrades gridBayes“).
+- [ ] 2.6 Test: unknown position clears off-route evidence and halo (scenario „Unknown position“). Use the `PositionDisplay.unknown` value of `fix-positioning-pipeline-defects` when it is merged; otherwise a local stub and a note in the PR.
+- [ ] 2.7 Test: manual position and anchor scan give tracking without halo (scenario „Manual position“).
+- [ ] 2.8 Test: status messages for the three causes and clearing on exit (scenarios „Wide spread alone degrades“, „Confidence recovers between thresholds“).
+
+## 3. Aisle tracker
+
+- [ ] 3.1 Implement `Nav/AisleTracker.swift` (candidate, margin, hold, lost rule, freeze while degraded, clear on unknown, switch counter) as a pure struct.
+- [ ] 3.2 Wire the tracker into `NavigationSessionCore` and publish `currentAisleID`.
+- [ ] 3.3 Test: sustained switch at t = 2.0 s and count 1 (scenario „Sustained switch“).
+- [ ] 3.4 Test: oscillating posterior over 20 s gives count 0 (scenario „Oscillating posterior“).
+- [ ] 3.5 Test: degraded state freezes the tracker (scenario „Degraded freezes the tracker“).
+
+## 4. Off-route with aisle evidence
+
+- [ ] 4.1 Compute the route aisle set along the lookahead from the route progress with the aisle lookup of EP-02 (design D4).
+- [ ] 4.2 Extend `evaluateOffRoute` with the quality state and the aisle evidence condition. Without an aisle distribution the rule SHALL equal the current rule.
+- [ ] 4.3 Test: route through open area (scenario „Route through open area“).
+- [ ] 4.4 Test: mass inside the route aisle, no current aisle (scenarios „Mass inside the route aisle“, „No current aisle“).
+- [ ] 4.5 Test: lateral noise inside the route's aisle gives no reroute in 10 s (scenario „Lateral noise inside the route's aisle“).
+- [ ] 4.6 Test: wrong aisle with posterior gives one reroute at t = 4.5 s (scenario „Wrong aisle with a posterior“).
+- [ ] 4.7 Test: the existing scenarios „Short detour“ and „Wrong aisle“ without aisle information keep their results; off-route during weak signal gives no reroute.
+
+## 5. Replay metrics and tuning script
+
+- [ ] 5.1 Add `falseReroutes`, `wrongAisleDetectionDelays`, `degradedSeconds`, `unknownSeconds`, `qualityToggles` and `aisleSwitchCount` to `NavigationReplay` metrics and to the equality of replay metrics. Add per-tick confidence, spread, state, true aisle and estimated aisle to the replay output.
+- [ ] 5.2 Test: replaying one recording twice gives identical new metrics (scenario „Replaying twice“).
+- [ ] 5.3 Add `scripts/field/tune_quality_thresholds.py` (standard library only): reliability table per confidence bin of 0.1 and per spread bin of 1 m from replay output, deterministic output.
+- [ ] 5.4 Add `scripts/field/test_tune_quality_thresholds.py` with a small committed fixture (scenario „Reliability table“) and run `python -I -m unittest discover scripts/field`.
+- [ ] 5.5 Document the tuning procedure and the team decision on the target reliability `P_target` in `docs/engineering` or the design (open question of the design). Do not choose a value without the team.
+
+## 6. Map UI (SwiftUI)
+
+- [ ] 6.1 (Lokal: macOS/Xcode) Draw the halo at the displayed position with the clamped spread radius and the specified fill and dashed outline in `MapView.swift`. Draw the precise marker and the heading arrow only in `tracking`.
+- [ ] 6.2 (Lokal: macOS/Xcode) Add the VoiceOver label „Standort ungefähr, Genauigkeit etwa <n> Meter“ with `n` rounded up.
+- [ ] 6.3 (Lokal: macOS/Xcode) Show the banner with the status message and the action „Position setzen“ in `degraded` and `unknown`. Keep the action behaviour („Tap setzt Ziel“ disabled).
+- [ ] 6.4 (Lokal: macOS/Xcode) Show „So findest du es:“ with the shelf description in the tour panel and the target card in `degraded` and `unknown` (`ShoppingFeatureViews.swift`, `ShelfLocationDescriptor`). Keep the route line.
+- [ ] 6.5 (Lokal: macOS/Xcode) Add snapshot or UI tests for the scenarios „Two beacons visible“, „Wide spread with high confidence“, „Confidence recovers“, „Debug mode“, „Unknown position“, „Degraded during a tour“ and „Tracking“.
+- [ ] 6.6 (Lokal: macOS/Xcode) Check the screens with Dynamic Type at the largest size and with VoiceOver in the simulator.
+
+## 7. Device check
+
+- [ ] 7.1 (Gerät: iPhone + Beacons) Walk the pilot route with the `gridBayes` flag off and on after EP-06 is merged. Record each walk and replay it with the new metrics. Report the reliability table. Do not state a result before the walk exists.
+- [ ] 7.2 (Mensch: Team entscheidet über `P_target` und passt die Schwellen nur nach der Tuningregel des Designs an; jede Änderung als Delta der Anforderung „Navigation quality parameters have documented defaults“.)
+
+## 8. Verification and hand-over
+
+- [ ] 8.1 Run `swift test` for all IndooroKit test targets and the field script tests. All green.
+- [ ] 8.2 Run `npx -y @fission-ai/openspec@1.3.1 validate use-aisle-confidence-in-navigation --strict`.
+- [ ] 8.3 Update `BASELINE.md` and `docs/engineering/status` with the new replay metrics (no field values without a walk).
+- [ ] 8.4 Record the open points in the PR: names from EP-05, aisle lookup from EP-02, `P_target`, device walk not done.
+- [ ] 8.5 Archive the change only after the device check (group 7) is done or explicitly moved to a follow-up change.
