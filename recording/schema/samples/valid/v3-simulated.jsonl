@@ -10,9 +10,9 @@
 {"type":"measurement","t":1795000003.0,"source":"ranging","beacon":"Indooro1","rssi":-63}
 {"type":"truth","t":1795000004.0,"x":1.7,"y":2.0,"kind":"continuous"}
 {"type":"measurement","t":1795000004.0,"source":"ranging","beacon":"Indooro1","rssi":-64}
+{"type":"truth","t":1795000004.0,"x":2.0,"y":2.0,"marker":"M1"}
 {"type":"truth","t":1795000005.0,"x":2.0,"y":2.0,"kind":"continuous"}
 {"type":"measurement","t":1795000005.0,"source":"ranging","beacon":"Indooro1","rssi":-65}
-{"type":"truth","t":1795000004.0,"x":2.0,"y":2.0,"marker":"M1"}
 {"type":"truth","t":1795000006.0,"x":2.3,"y":2.0,"kind":"continuous"}
 {"type":"measurement","t":1795000006.0,"source":"ranging","beacon":"Indooro1","rssi":-66}
 {"type":"truth","t":1795000007.0,"x":2.6,"y":2.0,"kind":"continuous"}

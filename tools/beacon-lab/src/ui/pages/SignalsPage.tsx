@@ -25,6 +25,7 @@ import {
   summarizeBeacon,
   type BeaconSummary,
 } from "./analysis/signalStats";
+import { isNotMeasurement } from "../../core/origin";
 
 const ALL = "__all__";
 const MAX_POINTS = 3000;
@@ -69,7 +70,7 @@ export function SignalsPage() {
   const summary = summaries.find((s) => s.beaconId === beaconId) ?? null;
   const effect = useMemo(() => (series ? filterEffect(series.t, series.raw, series.filtered) : null), [series]);
   const outliers = useMemo(() => (series ? countHampelOutliers(series.raw, filter.outlier.window, filter.outlier.k) : 0), [series, filter.outlier.window, filter.outlier.k]);
-  const synthetic = run?.origin === "synthetic";
+  const synthetic = isNotMeasurement(run?.origin);
 
   const allSeries = useMemo<LineSeries[]>(() => {
     if (!run || beaconId !== ALL) return [];

@@ -23,6 +23,7 @@ import { fmt, decimate } from "./analysis/format";
 import { cloneConfig, defaultEvalOptions } from "./analysis/presets";
 import { BeaconFindingLayer, SEVERITY_COLOR, type BeaconMarker } from "./beacons/BeaconFindingLayer";
 import { diagnosticsToCsv, diagnosticsToJson, type DiagnosticsBundle } from "./beacons/export";
+import { aggregateOrigin, isNotMeasurement } from "../../core/origin";
 
 interface Computed {
   residuals: ResidualsResult;
@@ -60,7 +61,8 @@ export function BeaconDiagnosticsPage() {
   const scale = campaign.floorPlan.scale;
   const unit = distanceUnit(scale);
   const analysisRuns = runs.filter((r) => analysisIds.includes(r.id));
-  const synthetic = campaign.floorPlan.origin === "synthetic" || analysisRuns.some((r) => r.origin === "synthetic") || evalRun?.origin === "synthetic";
+  const origin = aggregateOrigin([campaign.floorPlan.origin, ...analysisRuns.map((r) => r.origin), evalRun?.origin]);
+  const synthetic = isNotMeasurement(origin);
   const model = campaign.pathLoss;
   const perBeaconModels = campaign.beacons.filter((b) => b.pathLoss).length;
   const modelNote = `Pfadverlustmodell: ${SOURCE_LABEL[model.source]} (A = ${fmt(model.rssiAt1m, 1)} dBm @ 1 m, n = ${fmt(model.pathLossExponent, 2)})${perBeaconModels > 0 ? `; ${perBeaconModels} Beacon(s) mit eigenem Modell` : ""}`;
@@ -158,7 +160,7 @@ export function BeaconDiagnosticsPage() {
       <PageHeader
         title="Beacon-Diagnose"
         breadcrumbs={[campaign.name, "Analyse"]}
-        origin={synthetic ? "synthetic" : "real"}
+        origin={origin}
         description="Welche Beacons sind auffällig – ungünstig platziert, still oder falsch eingetragen? Hinweise aus Messdaten, keine Urteile."
       />
 

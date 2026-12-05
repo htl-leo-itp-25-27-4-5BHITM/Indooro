@@ -4,7 +4,8 @@
   "rule": "v2-session-keys",
   "line": 1,
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": "accepts"
   }
  },
  "invalid/v3-bad-parameter-hash": {
@@ -12,7 +13,8 @@
   "rule": "parameter-hash",
   "line": 1,
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": "accepts"
   }
  },
  "invalid/v3-beacons-item-without-x": {
@@ -20,7 +22,8 @@
   "rule": "beacon-item",
   "line": 1,
   "readers": {
-   "swift": "throws"
+   "swift": "throws",
+   "lab": "accepts"
   }
  },
  "invalid/v3-citation-with-email": {
@@ -28,7 +31,8 @@
   "rule": "citation-content",
   "line": 1,
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": "accepts"
   }
  },
  "invalid/v3-denied-key-device-name": {
@@ -36,7 +40,8 @@
   "rule": "session-keys",
   "line": 1,
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": "accepts"
   }
  },
  "invalid/v3-environment-extra-key": {
@@ -44,7 +49,8 @@
   "rule": "environment-keys",
   "line": 1,
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": "accepts"
   }
  },
  "invalid/v3-external-bad-doi": {
@@ -52,7 +58,8 @@
   "rule": "doi-pattern",
   "line": 1,
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": "accepts"
   }
  },
  "invalid/v3-external-with-device-model": {
@@ -60,7 +67,8 @@
   "rule": "external-no-device",
   "line": 1,
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": "accepts"
   }
  },
  "invalid/v3-external-without-licence": {
@@ -68,7 +76,8 @@
   "rule": "licence-required",
   "line": 1,
   "readers": {
-   "swift": "throws"
+   "swift": "throws",
+   "lab": "accepts"
   }
  },
  "invalid/v3-external-without-source": {
@@ -76,7 +85,8 @@
   "rule": "external-requires-source",
   "line": 1,
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": "accepts"
   }
  },
  "invalid/v3-line-without-t": {
@@ -84,7 +94,8 @@
   "rule": "R3",
   "line": 3,
   "readers": {
-   "swift": "throws"
+   "swift": "throws",
+   "lab": "accepts"
   }
  },
  "invalid/v3-measured-receiver-mismatch": {
@@ -92,7 +103,8 @@
   "rule": "receiver-matches-device",
   "line": 1,
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": "accepts"
   }
  },
  "invalid/v3-measured-with-source": {
@@ -100,7 +112,8 @@
   "rule": "measured-no-source",
   "line": 1,
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": "accepts"
   }
  },
  "invalid/v3-measured-without-device-model": {
@@ -108,7 +121,8 @@
   "rule": "measured-requires-device",
   "line": 1,
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": "accepts"
   }
  },
  "invalid/v3-measurement-extra-key": {
@@ -116,7 +130,8 @@
   "rule": "line-keys",
   "line": 3,
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": "accepts"
   }
  },
  "invalid/v3-missing-origin": {
@@ -124,7 +139,8 @@
   "rule": "origin-required",
   "line": 1,
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": "accepts"
   }
  },
  "invalid/v3-schema-version-4": {
@@ -132,7 +148,8 @@
   "rule": "R4",
   "line": 1,
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": "accepts"
   }
  },
  "invalid/v3-session-not-first": {
@@ -140,7 +157,8 @@
   "rule": "R1",
   "line": 2,
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": "accepts"
   }
  },
  "invalid/v3-shadow-bad-status": {
@@ -148,7 +166,8 @@
   "rule": "shadow-side",
   "line": 6,
   "readers": {
-   "swift": "throws"
+   "swift": "throws",
+   "lab": "accepts"
   }
  },
  "invalid/v3-simulated-with-device-model": {
@@ -156,7 +175,8 @@
   "rule": "simulated-no-device",
   "line": 1,
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": "accepts"
   }
  },
  "invalid/v3-simulated-without-source": {
@@ -164,7 +184,8 @@
   "rule": "simulated-requires-source",
   "line": 1,
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": "accepts"
   }
  },
  "invalid/v3-simulator-source-extra-key": {
@@ -172,7 +193,8 @@
   "rule": "source-keys",
   "line": 1,
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": "accepts"
   }
  },
  "invalid/v3-truth-continuous-with-marker": {
@@ -180,7 +202,8 @@
   "rule": "R6",
   "line": 5,
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": "accepts"
   }
  },
  "invalid/v3-two-sessions": {
@@ -188,7 +211,8 @@
   "rule": "R2",
   "line": 4,
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": "accepts"
   }
  },
  "invalid/v3-unknown-line-type": {
@@ -196,7 +220,8 @@
   "rule": "R3",
   "line": 3,
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": "accepts"
   }
  },
  "invalid/v3-unknown-origin": {
@@ -204,7 +229,8 @@
   "rule": "origin-enum",
   "line": 1,
   "readers": {
-   "swift": "throws"
+   "swift": "throws",
+   "lab": "unknown-recording-origin"
   }
  },
  "valid/rehearsal-v2-with-session": {
@@ -222,7 +248,19 @@
    "continuousTruth": 0
   },
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": {
+    "origin": "unknown",
+    "role": "evaluation",
+    "samples": 2,
+    "references": 1,
+    "markers": 1,
+    "issues": [
+     "few-samples",
+     "recording-origin-unknown",
+     "recording-session"
+    ]
+   }
   }
  },
  "valid/synthetic-v2-no-session": {
@@ -239,7 +277,18 @@
    "continuousTruth": 0
   },
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": {
+    "origin": "unknown",
+    "role": null,
+    "samples": 2,
+    "references": 1,
+    "markers": 0,
+    "issues": [
+     "few-samples",
+     "recording-origin-unknown"
+    ]
+   }
   }
  },
  "valid/v2-no-session": {
@@ -256,7 +305,18 @@
    "continuousTruth": 0
   },
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": {
+    "origin": "unknown",
+    "role": null,
+    "samples": 2,
+    "references": 1,
+    "markers": 0,
+    "issues": [
+     "few-samples",
+     "recording-origin-unknown"
+    ]
+   }
   }
  },
  "valid/v2-with-session": {
@@ -275,7 +335,20 @@
    "continuousTruth": 0
   },
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": {
+    "origin": "unknown",
+    "role": "evaluation",
+    "samples": 2,
+    "references": 1,
+    "markers": 1,
+    "issues": [
+     "few-samples",
+     "recording-origin-unknown",
+     "recording-session",
+     "sync-markers"
+    ]
+   }
   }
  },
  "valid/v2-with-shadow": {
@@ -293,7 +366,21 @@
    "continuousTruth": 0
   },
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": {
+    "origin": "unknown",
+    "role": "exploration",
+    "samples": 2,
+    "references": 0,
+    "markers": 0,
+    "issues": [
+     "few-samples",
+     "no-references",
+     "recording-origin-unknown",
+     "recording-session",
+     "shadow-lines"
+    ]
+   }
   }
  },
  "valid/v3-external": {
@@ -311,7 +398,20 @@
    "continuousTruth": 0
   },
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": {
+    "origin": "external",
+    "role": null,
+    "samples": 2,
+    "references": 1,
+    "markers": 1,
+    "issues": [
+     "few-samples",
+     "recording-origin",
+     "recording-session",
+     "recording-source"
+    ]
+   }
   }
  },
  "valid/v3-measured-all-lines": {
@@ -334,7 +434,22 @@
    "continuousTruth": 0
   },
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": {
+    "origin": "real",
+    "role": "evaluation",
+    "samples": 2,
+    "references": 1,
+    "markers": 1,
+    "issues": [
+     "few-samples",
+     "ignored-lines",
+     "recording-origin",
+     "recording-session",
+     "sync-markers",
+     "unmatched-ibeacon"
+    ]
+   }
   }
  },
  "valid/v3-measured-minimal": {
@@ -352,7 +467,19 @@
    "continuousTruth": 0
   },
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": {
+    "origin": "real",
+    "role": null,
+    "samples": 2,
+    "references": 1,
+    "markers": 1,
+    "issues": [
+     "few-samples",
+     "recording-origin",
+     "recording-session"
+    ]
+   }
   }
  },
  "valid/v3-measured-shadow": {
@@ -370,7 +497,21 @@
    "continuousTruth": 0
   },
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": {
+    "origin": "real",
+    "role": "exploration",
+    "samples": 2,
+    "references": 0,
+    "markers": 0,
+    "issues": [
+     "few-samples",
+     "no-references",
+     "recording-origin",
+     "recording-session",
+     "shadow-lines"
+    ]
+   }
   }
  },
  "valid/v3-no-optional-fields": {
@@ -386,7 +527,20 @@
    "continuousTruth": 0
   },
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": {
+    "origin": "real",
+    "role": null,
+    "samples": 1,
+    "references": 0,
+    "markers": 0,
+    "issues": [
+     "few-samples",
+     "no-references",
+     "recording-origin",
+     "recording-session"
+    ]
+   }
   }
  },
  "valid/v3-simulated": {
@@ -404,7 +558,21 @@
    "continuousTruth": 12
   },
   "readers": {
-   "swift": "accepts"
+   "swift": "accepts",
+   "lab": {
+    "origin": "simulated",
+    "role": null,
+    "samples": 12,
+    "references": 14,
+    "markers": 2,
+    "issues": [
+     "continuous-truth",
+     "few-samples",
+     "recording-origin",
+     "recording-session",
+     "recording-source"
+    ]
+   }
   }
  }
 }

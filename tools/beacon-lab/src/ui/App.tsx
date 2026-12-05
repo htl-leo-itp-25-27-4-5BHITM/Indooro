@@ -16,6 +16,7 @@ import { BeaconDiagnosticsPage } from "./pages/BeaconDiagnosticsPage";
 import { PlanningPage } from "./pages/PlanningPage";
 import { PAGES, href, useRoute, type PageId } from "./router";
 import { LabProvider, useLab } from "./state/LabContext";
+import { aggregateOrigin, ORIGIN_TEXT } from "../core/origin";
 
 const PAGE_COMPONENTS: Record<PageId, ComponentType> = {
   overview: OverviewPage,
@@ -70,7 +71,7 @@ function Shell() {
 
   useEffect(() => setNavOpen(false), [route.campaignId, route.page]);
 
-  const hasSynthetic = !!campaign && (campaign.floorPlan.origin === "synthetic" || lab.runs.some((r) => r.origin === "synthetic"));
+  const headerOrigin = campaign ? aggregateOrigin([campaign.floorPlan.origin, ...lab.runs.map((r) => r.origin)]) : "real";
   const groups = [...new Set(PAGES.map((p) => p.group))];
   const Page = PAGE_COMPONENTS[route.page];
   const campaignLoaded = route.campaignId !== null && campaign?.id === route.campaignId;
@@ -96,7 +97,7 @@ function Shell() {
                 <div className="mt-0.5 truncate text-sm font-semibold" title={campaign.name}>
                   {campaign.name}
                 </div>
-                {hasSynthetic && <OriginBadge origin="synthetic" className="mt-1.5" />}
+                {headerOrigin !== "real" && <OriginBadge origin={headerOrigin} className="mt-1.5" />}
               </div>
               {groups.map((g) => (
                 <div key={g} className="mb-3">
@@ -139,9 +140,15 @@ function Shell() {
           </button>
           <span className="truncate text-sm font-semibold">{campaign && route.campaignId ? campaign.name : "Indooro Positioning Lab"}</span>
         </header>
-        {hasSynthetic && route.campaignId && (
+        {headerOrigin !== "real" && route.campaignId && (
           <div className="border-b border-synthetic/30 bg-synthetic/10 px-6 py-2 text-xs font-medium text-synthetic" role="note" data-testid="synthetic-banner">
-            Diese Kampagne enthält SYNTHETISCHE Daten. Alle Kennzahlen beschreiben das Verhalten der Verfahren auf simulierten Signalen – es sind keine Messergebnisse.
+            {headerOrigin === "synthetic"
+              ? "Diese Kampagne enthält SYNTHETISCHE Daten. Alle Kennzahlen beschreiben das Verhalten der Verfahren auf simulierten Signalen – es sind keine Messergebnisse."
+              : `Diese Kampagne enthält Daten mit der Herkunft ${ORIGIN_TEXT[headerOrigin]}. ${
+                  headerOrigin === "unknown"
+                    ? "Die Herkunft ist nicht erklärt; die Kennzahlen sind kein Messnachweis."
+                    : "Die Daten stammen nicht von echten Messungen; die Kennzahlen sind keine Messergebnisse."
+                }`}
           </div>
         )}
         <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
