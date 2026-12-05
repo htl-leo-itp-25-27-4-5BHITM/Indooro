@@ -78,7 +78,7 @@ The module `IndooroNavigation` SHALL define the value type `EstimateQuality` wit
 A strategy other than `trilateration` SHALL fill `PositionEstimate.quality` by calling `EstimateQualityModel.evaluate` with the components it has: it SHALL pass nil for a component it cannot provide and SHALL NOT invent a residual. No change of the model SHALL be needed to add a strategy.
 
 #### Scenario: Test strategy without residual
-- **GIVEN** the test-only strategy of `IndooroNavigationTestKit` that reports a position, a spread of 1.0 m, three beacons and no residual
+- **GIVEN** a test-local stub strategy (defined in the test file; `NearestBeaconStrategy` of `IndooroNavigationTestKit` has no spread) that reports a position, a spread of 1.0 m, three beacons and no residual
 - **WHEN** it estimates
 - **THEN** its quality uses the spread for the accuracy component, `residualMeters` is nil and the score equals the rule of the model for those components
 

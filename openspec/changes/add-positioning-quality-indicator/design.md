@@ -9,7 +9,7 @@ Verified against the code on `eng/integration` (EP-05 is a plan, not merged, and
 | Measurements | `BeaconMeasurementStore.swift` | `activeMeasurements(at:)` returns fresh measurements with `distanceMeters`, `quality`, `ageSeconds`; stale after `BeaconPositioningConfig.staleMeasurementSeconds` (2.0 s, internal). |
 | Existing confidence | `PositioningPipeline.trackingConfidence`, `ConfidenceConfig` (`lowThreshold` 0.35, `recoverThreshold` 0.55, `minBeaconCountForTracking` 3) | One scalar, consumed by `PoseFusionService.smoothingAlpha` and `NavigationSessionCore`. |
 | Replay | `NavigationReplay.swift` | `ReplayTick` has `t, truth, solved, projected, confidence, beaconsUsed, routeRebuild, stopChange`; `csvHeader` and `csv(ticks:)` serialise exactly these. |
-| App diagnosis | `indooroApp/Views/Main/SettingsSheet.swift` | Section "Diagnose" sits inside `#if DEBUG` (lines 93 to 113). `BeaconManager.tick` (line 613) calls `positioningPipeline.tick`; EP-05 moves this behind the strategy. |
+| App diagnosis | `indooroApp/Views/Main/SettingsSheet.swift` | Section "Diagnose" sits inside `#if DEBUG` (lines 93 to 113). `BeaconManager.tick` (line 615) calls `positioningPipeline.tick`; EP-05 moves this behind the strategy. |
 | EP-05 shape | `openspec/changes/add-positioning-strategy-interface/design.md` D1, D2 | `PositionEstimate { t, strategy, point, rawPoint, confidence, spreadMeters?, aisleID?, aisleProbability?, beaconsUsed, wasHeld }`; `TrilaterationStrategy.estimate(at:)` builds it from `PositioningTick`. |
 
 ## Goals / Non-Goals
