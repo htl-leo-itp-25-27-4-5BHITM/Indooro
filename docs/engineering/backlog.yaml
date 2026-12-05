@@ -13,7 +13,7 @@ changes:
   - {id: define-spatial-store-model,           ep: EP-02, program: foundation,  wave: 1, cloud: 2, lane: spatial,  depends_on: [],                     soft: [EP-01],              status: merged}
   - {id: extend-recording-format-provenance,   ep: EP-03, program: foundation,  wave: 1, cloud: 2, lane: recording, depends_on: [],                    soft: ["PR #226"],          status: in-progress}
   - {id: fix-positioning-pipeline-defects,     ep: EP-04, program: positioning, wave: 3, cloud: 2, lane: swift,    depends_on: [EP-01, EP-02, EP-05],  soft: [],                   status: ready-after-deps}
-  - {id: add-positioning-strategy-interface,   ep: EP-05, program: positioning, wave: 2, cloud: 2, lane: swift,    depends_on: [EP-01],                soft: [],                   status: ready-after-deps}
+  - {id: add-positioning-strategy-interface,   ep: EP-05, program: positioning, wave: 2, cloud: 2, lane: swift,    depends_on: [EP-01],                soft: [],                   status: in-progress}
   - {id: add-grid-bayes-position-estimator,    ep: EP-06, program: positioning, wave: 3, cloud: 2, lane: swift,    depends_on: [EP-01, EP-02, EP-05],  soft: [], needs_to_finish: [EP-09], status: ready-after-deps}
   - {id: use-aisle-confidence-in-navigation,   ep: EP-07, program: positioning, wave: 4, cloud: 3, lane: swift,    depends_on: [EP-02, EP-05],         soft: [EP-04, EP-06],       status: ready-after-deps}
   - {id: add-simulation-lab-core,              ep: EP-08, program: simulation,  wave: 2, cloud: 1, lane: simlab,   depends_on: [EP-02, EP-03],         soft: [],                   status: ready-after-deps}
@@ -69,9 +69,11 @@ changes:
   - {id: compare-positioning-technologies-study, ep: EP-63, program: positioning, wave: 6, cloud: 1, lane: docs, depends_on: [], soft: [EP-30, EP-09], status: ready}
   - {id: improve-admin-ui-accessibility,       ep: EP-55, program: quality,        wave: 5, cloud: 1, lane: admin-ui, depends_on: [], soft: [EP-23, EP-48], status: ready}
   - {id: add-beacon-inventory-import,          ep: EP-66, program: digitalization, wave: 5, cloud: 1, lane: layout, depends_on: [],                   soft: [EP-14, EP-49],    status: ready}
+  - {id: add-recording-anonymisation-tool,    ep: EP-65, program: quality,        wave: 5, cloud: 1, lane: field,   depends_on: [EP-03],                soft: [EP-64, EP-47],      status: ready-after-deps}
   - {id: add-synthetic-store-generator,        ep: EP-58, program: simulation,  wave: 5, cloud: 1, lane: simlab,   depends_on: [EP-08],                soft: [EP-09, EP-17, EP-26], status: ready-after-deps}
   - {id: add-beacon-placement-optimizer,       ep: EP-60, program: simulation,  wave: 5, cloud: 1, lane: simlab,   depends_on: [EP-08, EP-09, EP-17], soft: [EP-25, EP-58, EP-16], status: ready-after-deps}
   - {id: add-store-entrance-detection,         ep: EP-73, program: shopper,      wave: 5, cloud: 2, lane: swift,    depends_on: [],                     soft: [EP-05, EP-14, EP-41], status: ready}
+  - {id: harden-field-scripts,                 ep: EP-64, program: quality,     wave: 5, cloud: 1, lane: field,    depends_on: [EP-03],              soft: [EP-25],             status: ready-after-deps}
 lanes:
   swift: "swift/indooro-EinkaeuferFinal/** : one writing session at a time"
   spatial: "spatial/** plus the conformance runners in each language"
@@ -88,6 +90,7 @@ lanes:
   backend-platform: "backend/indooro_server/src/main/java/at/htl/analytics/**, at/htl/config/**, at/htl/admin/service/AuditLog*, AuditEvent*, admin/entity/AuditLogEntity, resource/admin/AuditEventResource, and cross-cutting backend work (auth, roles, errors, observability, retention, audit) with their Flyway migrations: one writing change at a time; shares application.properties, Flyway numbering and openapi.yaml (contract rule), and per-writer one-line edits with the layout and catalog lanes"
   contract: "api/openapi/**, openspec/specs/shared-api/openapi.yaml and the generated contract types (scripts/contract/**, generated api.d.ts and schema.d.ts): one change at a time, whatever the lane"
   admin-ui: "admin-ui/src/*.tsx, *.ts and style.css outside admin-ui/src/editor/** (lane editor, layout) and outside the catalogue pages CatalogImport.tsx, ProductCsvImport.tsx, ProductsPage.tsx (lane catalog), plus admin-ui/tests/browser/** and admin-ui/playwright.config.ts: one writing change at a time; BeaconsPage.tsx follows EP-14 (layout lane) first"
+  field: "scripts/field/** : one writing change at a time (EP-64 harden-field-scripts, EP-65 add-recording-anonymisation-tool; EP-03 and EP-25 touch single files there, see lane_notes)"
 lane_notes:
   - "EP-01, EP-03 and EP-05 all edit NavigationReplay.swift; EP-01 and EP-05 edit Packages/IndooroKit/Package.swift. Tasks of EP-03 under swift/ run only while no swift-lane change is in progress, and after EP-01 is merged."
   - "EP-06 adds benchmark entries under tools/sim-lab; EP-10 touches the benchmark interface. Both do this only when no simlab-lane change is in progress."
@@ -97,6 +100,7 @@ lane_notes:
   - "EP-25 (unify-ble-channel-model) adds channel/** and touches tools/beacon-lab (group 4) and scripts/field (group 5) for small formula edits; those groups wait while a beaconlab or recording change is in-progress."
   - "Benchmark baselines are keyed by strategy and pipeline revision; EP-04 changes the trilateration behaviour and requires an explicit re-baseline."
   - "EP-36 adds Swift files under Sources/IndooroNavigation/Fingerprint/ (lane swift) and a new Python subpackage tools/sim-lab/indooro_sim/radiomap/ plus one `radiomap` entry in the simlab CLI; the sim-lab part waits while a simlab-lane change is in-progress. It adds one optional field to PositioningStrategyContext and one option to indooro-replay (both EP-05 files)."
+  - "EP-65 (add-recording-anonymisation-tool) edits scripts/field/anonymize_recording.py and scripts/field/README.md and adds new files only otherwise; EP-64 (harden-field-scripts) runs before or after it in lane field, never in parallel. check_recording_anonymized.py stays with EP-03."
 team_decisions:
   - {id: TD-1, blocks: [EP-14], question: "Beacon registry becomes the only source of identity and radio settings (AD-8). Backend owner sign-off and migration rollout."}
   - {id: TD-2, blocks: [EP-16], question: "Readiness stages and release override change the onboarding workflow (AD-11)."}
