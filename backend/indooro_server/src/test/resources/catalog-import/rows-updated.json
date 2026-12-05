@@ -1,0 +1,51 @@
+[
+ {
+  "line": 2,
+  "id": 101,
+  "name": "Vollmilch 1L",
+  "price": 1.19,
+  "layoutCode": "520/1/1/1"
+ },
+ {
+  "line": 3,
+  "id": 102,
+  "name": "Bio Milch 1L",
+  "price": 1.49,
+  "layoutCode": "520/1/1/2"
+ },
+ {
+  "line": 4,
+  "id": 103,
+  "name": "Naturjoghurt 500g",
+  "price": 0.99,
+  "layoutCode": "520/2/1/1"
+ },
+ {
+  "line": 5,
+  "id": 104,
+  "name": "Fruchtjoghurt 150g",
+  "price": 0.65,
+  "layoutCode": "520/2/2/1"
+ },
+ {
+  "line": 6,
+  "id": 105,
+  "name": "Aepfel 1kg",
+  "price": 2.59,
+  "layoutCode": "310/1/1/1"
+ },
+ {
+  "line": 7,
+  "id": 201,
+  "name": "Mandarinen 1kg",
+  "price": 3.19,
+  "layoutCode": "310/1/3/1"
+ },
+ {
+  "line": 8,
+  "id": 202,
+  "name": "Laugenstange",
+  "price": 0.79,
+  "layoutCode": "110/1/3/1"
+ }
+]

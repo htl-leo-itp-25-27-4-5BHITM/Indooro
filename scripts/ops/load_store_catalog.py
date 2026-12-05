@@ -9,7 +9,9 @@ Ablauf:
   1. Markt pruefen: Store-Code muss exakt in GET /api/mobile/stores stehen, Layout ACTIVE.
   2. Produkte ohne Markt lesen (live oder --input), nur Produkte mit passendem Regal behalten.
   3. CSV schreiben: backups/<UTC-Datum>-catalog-<CODE>.csv (+ Liste der nicht passenden).
-  4. Mensch: CSV im Admin unter Produkte > Markt waehlen > CSV-Import hochladen.
+  4. Mensch: CSV im Admin unter Produkte > Markt waehlen > CSV-Import hochladen > "Mit Markt abgleichen",
+     Vorschau (Neu, Geaendert, Unveraendert, Fehlt im Import, Abgelehnt) pruefen und anwenden.
+     Das aktive Layout muss vorher existieren; der Server lehnt Zeilen ohne passendes Regal ab.
   5. Nachpruefung: jede CSV-Id muss live im Markt stehen, Suche im Markt liefert Treffer.
   6. Optional (--set-default): CATALOG_DEFAULT_STORE_CODE per kubectl setzen, pruefen,
      bei Fehler automatisch zuruecknehmen.

@@ -1,5 +1,8 @@
 package at.htl.service;
 
+import at.htl.admin.catalogimport.ActiveLayoutPort;
+import at.htl.admin.catalogimport.LayoutCodeChecker;
+import at.htl.admin.catalogimport.Reason;
 import at.htl.model.Product;
 import at.htl.service.CatalogStoreResolver.CatalogStoreException;
 import at.htl.service.CatalogStoreResolver.ResolvedStore;
@@ -7,6 +10,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
 import java.io.IOException;
@@ -15,7 +19,9 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Bulk write of products, shared by the legacy {@code POST /api/products/bulk} and the store-scoped
@@ -48,6 +54,19 @@ public class ProductBulkService {
     @Inject
     CatalogStoreResolver storeResolver;
 
+    @Inject
+    StoreWriteLock writeLock;
+
+    @Inject
+    ActiveLayoutPort activeLayouts;
+
+    /** {@code enforce} (default) or {@code off}: layout code validation of the admin bulk endpoint. */
+    @ConfigProperty(name = "indooro.catalog.layout-code-validation", defaultValue = "enforce")
+    String layoutCodeValidation;
+
+    public static final String NOT_CHECKED_NO_LAYOUT = "Layout-Code nicht geprüft: kein aktives Layout";
+    public static final String NOT_CHECKED_OFF = "Layout-Code nicht geprüft: Prüfung abgeschaltet";
+
     /**
      * Request-level checks that run before any store lookup: presence, batch size, per-item validation and
      * positive ids. Throws WebApplicationException (400) or CatalogBulkRequestException (400).
@@ -73,6 +92,41 @@ public class ProductBulkService {
      * Expects the request to have passed {@link #validateRequest(List)}.
      */
     public Outcome write(List<Product> products, ResolvedStore parameterStore) {
+        return write(products, parameterStore, null, null);
+    }
+
+    /**
+     * Like {@link #write(List, ResolvedStore)} for {@code POST /api/admin/products/bulk}: rows whose layout code fails the
+     * rules of the store's ACTIVE layout become failed rows (same reason codes and texts as import sessions). Without an
+     * active layout, or with {@code indooro.catalog.layout-code-validation=off}, nothing is checked and the message says so.
+     */
+    public Outcome writeChecked(List<Product> products, ResolvedStore store) {
+        if (!"enforce".equalsIgnoreCase(layoutCodeValidation == null ? "enforce" : layoutCodeValidation.trim())) {
+            return write(products, store, null, NOT_CHECKED_OFF);
+        }
+        Optional<ActiveLayoutPort.ActiveLayout> layout = activeLayouts.find(store.id());
+        if (layout.isEmpty()) {
+            return write(products, store, null, NOT_CHECKED_NO_LAYOUT);
+        }
+        return write(products, store, LayoutCodeChecker.fromLayout(layout.get().layoutJson()), null);
+    }
+
+    /** Write for import sessions: the caller already holds the exclusive store lock, so no writer ticket is taken. */
+    public Outcome writeAsImportSession(List<Product> products, ResolvedStore store) {
+        return doWrite(products, store, null, null, null);
+    }
+
+    private Outcome write(List<Product> products, ResolvedStore parameterStore, LayoutCodeChecker checker, String note) {
+        Map<UUID, StoreWriteLock.Ticket> tickets = new HashMap<>();
+        try {
+            return doWrite(products, parameterStore, checker, note, tickets);
+        } finally {
+            tickets.values().forEach(StoreWriteLock.Ticket::close);
+        }
+    }
+
+    private Outcome doWrite(List<Product> products, ResolvedStore parameterStore, LayoutCodeChecker checker, String note,
+                            Map<UUID, StoreWriteLock.Ticket> tickets) {
         Map<Integer, String> rejectedRows = new HashMap<>();
         List<Product> writable = new ArrayList<>();
         for (int index = 0; index < products.size(); index++) {
@@ -82,7 +136,18 @@ public class ProductBulkService {
                 if (itemStore != null && parameterStore != null && !itemStore.id().equals(parameterStore.id())) {
                     throw new CatalogStoreException("Markt des Produkts widerspricht dem Parameter storeId/storeCode.");
                 }
-                applyStore(product, itemStore != null ? itemStore : parameterStore);
+                ResolvedStore target = itemStore != null ? itemStore : parameterStore;
+                if (tickets != null && target != null && !tickets.containsKey(target.id())) {
+                    tickets.put(target.id(), writeLock.acquireWriter(target.id()));
+                }
+                if (checker != null) {
+                    Optional<Reason> problem = checker.checkLayoutCode(product.getLayoutCode());
+                    if (problem.isPresent()) {
+                        rejectedRows.put(index, problem.get().asMessage());
+                        continue;
+                    }
+                }
+                applyStore(product, target);
                 writable.add(product);
             } catch (CatalogStoreException exception) {
                 rejectedRows.put(index, exception.getMessage());
@@ -124,7 +189,12 @@ public class ProductBulkService {
             }
             writtenPosition++;
         }
-        return new Outcome(CatalogBulkResult.fromRows(rows), transportFailure != null);
+        CatalogBulkResult result = CatalogBulkResult.fromRows(rows);
+        if (note != null) {
+            result = new CatalogBulkResult(result.message() + ". " + note, result.count(), result.saved(), result.failed(),
+                    result.unknown(), result.rows());
+        }
+        return new Outcome(result, transportFailure != null);
     }
 
     /** Store of a product that names no store itself (storeId and storeCode both blank). */
