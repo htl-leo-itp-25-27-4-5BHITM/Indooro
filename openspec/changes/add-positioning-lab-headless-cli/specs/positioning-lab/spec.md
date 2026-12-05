@@ -16,7 +16,7 @@ The Lab SHALL provide a command `evaluate` in `tools/beacon-lab/src/cli/main.ts`
 #### Scenario: Browser-only code is not loaded
 - **GIVEN** the source files under `src/cli/`
 - **WHEN** their relative imports are followed transitively
-- **THEN** the closure contains no React, `src/ui/`, `src/map/`, `ReportPreview` or `data/store` module
+- **THEN** the closure contains no React, no `src/ui/` module other than the pure data module `src/ui/components/metricDefinitions.ts`, no `src/map/` `ReportPreview` or `data/store` module
 
 ### Requirement: Headless results keep origin, unit, warnings and the engine label
 Every headless result SHALL contain, unchanged, the `origin`, `metrics.unit`, `warnings` and `configHash` that the pipeline produced, a `limitations` list built with the report model's `buildLimitations`, and an object `cli` with `engine` equal to `"lab-approximation"`, an `engineNote` stating that Lab algorithms are approximations that are not used for decisions, the resolved algorithm, origin and its source (`flag`, `file`, `filename` or `default`), kind and its source, scale confirmation, path-loss source, and for every input file its base name and SHA-256. The command SHALL NOT report distances in metres unless the scale was confirmed with a non-empty note (`--confirm-scale`), and SHALL NOT infer an origin other than the values of `DataOrigin`.
