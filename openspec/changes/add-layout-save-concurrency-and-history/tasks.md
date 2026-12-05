@@ -6,7 +6,7 @@
 
 ## 1. Tests first (backend)
 
-- [ ] 1.1 `StoreLayoutDraftLifecycleTest` (same mock setup): restore of an ARCHIVED version creates DRAFT `versionNo` max+1 with copied layout, name and note `Wiederhergestellt aus Version N`; ACTIVE stays unchanged; restore with note (`: <note>`); restore of ACTIVE and DRAFT sources; unknown id and other store give `NotFoundException`; invalid stored document gives `BadRequestException` and `persist` is never called; note of 1501 characters rejected; `auditLogService.log` called with `"LAYOUT"`, new id, `"RESTORE"`.
+- [ ] 1.1 `StoreLayoutDraftLifecycleTest` (same mock setup): restore of an ARCHIVED version creates DRAFT `versionNo` max+1 with copied layout, name and note `Wiederhergestellt aus Version N`; ACTIVE stays unchanged; restore with note (`: <note>`); restore of ACTIVE and DRAFT sources; unknown id and other store give `NotFoundException`; invalid stored document gives `BadRequestException` and `persist` is never called; note of 1501 characters rejected with `BadRequestException` (explicit service check, since service tests bypass bean validation); `auditLogService.log` called with `"LAYOUT"`, new id, `"RESTORE"`.
 - [ ] 1.2 `StoreLayoutDraftLifecycleTest`: `listLayoutVersions` returns `changeNote`, `createdByLabel`, `createdByRole`, `elementCount` (0 when `elements` missing, null note stays null).
 - [ ] 1.3 `StoreLayoutAdminServiceScopeTest`: `restoreLayoutVersion` calls `requireStoreAccess` first and does not touch the repository when it throws `ForbiddenException`.
 - [ ] 1.4 `StoreLayoutAdminResourceRoleTest`: add the restore call to `STORE_CALLS` (path `BASE + "/versions/" + LAYOUT + "/restore"`, body `{}`); the existing matrix asserts 403 per role and that the service is not called.
@@ -15,7 +15,7 @@
 
 - [ ] 2.1 `admin/dto/LayoutDtos.java`: extend `LayoutVersionSummary` with `changeNote`, `createdByLabel`, `createdByRole`, `elementCount` and add a 6-argument secondary constructor; add `record LayoutRestoreRequest(@Size(max = 1500) String changeNote)`.
 - [ ] 2.2 `admin/service/StoreLayoutAdminService.java`: fill the new fields in `toVersionSummary`; add `@Transactional restoreLayoutVersion(UUID storeId, UUID layoutId, LayoutDtos.LayoutRestoreRequest request)` per design decision 2; make 1.1 to 1.3 green.
-- [ ] 2.3 `resource/admin/StoreLayoutAdminResource.java`: `@POST @Path("/versions/{layoutId}/restore")`, `@Operation(operationId = "restoreStoreLayoutVersion")`, optional `@Valid` body, answer `Response.created(uriInfo.getAbsolutePathBuilder().build()).entity(response).build()` with the Location pointing at the new version (`.../versions/{newId}`); make 1.4 green.
+- [ ] 2.3 `resource/admin/StoreLayoutAdminResource.java`: `@POST @Path("/versions/{layoutId}/restore")`, `@Operation(operationId = "restoreStoreLayoutVersion")`, optional `@Valid` body, answer `Response.created(uriInfo.getAbsolutePath().resolve("../" + response.layoutId())).entity(response).build()` (not `AdminApiSupport.created`, which would append the id to the restore path; Location = `.../versions/{newId}`, assert it in the resource test); make 1.4 green.
 - [ ] 2.4 `cd backend/indooro_server && ./mvnw -B test` is green.
 
 ## 3. Contract
@@ -31,7 +31,7 @@
 ## 5. Admin UI implementation
 
 - [ ] 5.1 New `admin-ui/src/editor/versionDiff.ts` with `summarizeLayoutDiff` per design decision 4 (pure, no dependency); make 4.1 green.
-- [ ] 5.2 `admin-ui/src/EditorRoute.tsx`: extend `LayoutVersion` with the new optional fields; history rows with the buttons of design decision 5; restore via `api.post` to `${base}/versions/${id}/restore` and navigation to the new draft; compare via two `api.get` calls, result in a `role="status"` region; German texts; keep `versionError` and retry behaviour. Add styles next to the existing `.version-history` rules (grep `version-history` in `admin-ui/src`).
+- [ ] 5.2 `admin-ui/src/EditorRoute.tsx`: extend `LayoutVersion` with the new optional fields; history rows with the buttons of design decision 5; restore via `api.post` to `${base}/versions/${id}/restore` and navigation to the new draft; compare via two `api.get` calls, result in a `role="status"` region; German texts; keep `versionError` and retry behaviour. Update the `candidate:version-history` entry in `admin-ui/src/editor/legacy-parity-map.json` (its note already says "Öffnen und Wiederherstellen", which today means activating an ARCHIVED version) so it names the new labels, and keep `legacy-parity-map.test.ts` green. Add styles next to the existing `.version-history` rules (grep `version-history` in `admin-ui/src`).
 - [ ] 5.3 Make 4.2 green.
 
 ## 6. Final verification

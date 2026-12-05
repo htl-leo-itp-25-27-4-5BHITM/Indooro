@@ -32,13 +32,15 @@ Alternative: put `baseVersionId` here and remove it from EP-16. Rejected: EP-16 
 `POST .../versions/{layoutId}/restore`, body optional `{ "changeNote": string|null }` (max 1500 characters so the combined note stays within 2000).
 
 Algorithm in `StoreLayoutAdminService.restoreLayoutVersion(storeId, layoutId, request)` (`@Transactional`):
-1. `adminAccessService.requireStoreAccess(storeId)`; `storeAdminService.lockStore(storeId)`.
+1. `adminAccessService.requireStoreAccess(storeId)`; reject a `changeNote` longer than 1500 characters with `BadRequestException` (also `@Size(max = 1500)` on the DTO for the HTTP path); `storeAdminService.lockStore(storeId)`.
 2. `findByStoreAndId(storeId, layoutId)` else `NotFoundException("Layout-Version nicht gefunden.")` (same message as `getLayoutVersion`; a version of another store is also 404, no information leak).
 3. `layoutDocumentValidator.validate(source.layoutJson)`: a stored document that no longer passes the current basic validation answers 400 with the validator's message, nothing written. Activation validators are NOT run (it is a draft, as for save with `activate=false`).
 4. New entity: `store`, `versionNo = nextVersionNo`, `layoutName = source.layoutName`, `layoutJson = source.layoutJson.deepCopy()`, `status = DRAFT`, `changeNote = "Wiederhergestellt aus Version " + source.versionNo` + (`": " + note` when given), actor from `currentActor()`, `activatedAt = null`. `normalizeLayout` is reused so `shopName`/`exportDate` stay present.
 5. `auditLogService.log("LAYOUT", newId, "RESTORE", "Layout-Version wiederhergestellt", null, response)`.
 
 Alternatives: (a) re-activate the old row (exists already, changes the live layout, loses the "review first" step); (b) mutate the newest draft in place (destroys the draft someone may be editing, and the table is append-only by design, see audit section 1); (c) store `restoredFromVersionId` in a new column (needs migration and EP-14/15/16 migration ordering; the version number in the note plus the audit entry carry the same information). Decision: copy, no migration.
+
+Naming: the existing editor and tests use "Wiederherstellen" for activating an ARCHIVED version unchanged (`archived store version can be restored unchanged from its direct link`). That stays the live rollback. This change adds "Als Entwurf wiederherstellen" (copy to a new DRAFT); labels and the spec keep the two apart. Response `Location` is `.../versions/{newId}`, not the restore path.
 
 ### 3. Summary fields
 
