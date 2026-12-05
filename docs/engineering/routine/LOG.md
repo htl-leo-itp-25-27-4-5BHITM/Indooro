@@ -20,3 +20,4 @@ NOTE  2026-12-05T22:38Z session_01HmikhS5WW9pANhhNceTBiw: subagents stopped at t
 END   2026-12-05T22:38Z session=session_01HmikhS5WW9pANhhNceTBiw reason=limit (handover to the newer run, avoids two writers per lane)
 NOTE  2026-12-05T22:39Z subagents started: EP-03 swift tasks (swift lane reserved until EP-03 done), EP-15 resume, EP-12 start; EP-05 waits for swift lane
 NOTE  2026-12-05T22:45Z EP-03 swift tasks done (243 swift tests), independent review started; EP-05 starts after EP-03 merge (shared NavigationReplay.swift)
+RUN   2026-12-05T22:57Z session=plan-s2257 mode=full lane=planning toolchain=node22
