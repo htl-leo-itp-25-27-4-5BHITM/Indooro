@@ -19,3 +19,11 @@ Person with a Mac + Xcode (macOS CI job `swift-tests` on PR #286 was green, whic
 - (Lokal: macOS/Xcode) 6.2 Full-precision macOS vs Linux replay comparison (`swift test --filter NavigationReplayTests`) and set the tolerances in `swift/indooro-EinkaeuferFinal/TESTING.md` to 10x the observed maximum.
 - (Lokal: macOS/Xcode) 9.2, 9.2a `swift test` and `INDOORO_CORE_ONLY=1 swift test` in IndooroKit, root `swift test`, `xcodebuild build -project swift/indooro-EinkaeuferFinal/MCindooroApp.xcodeproj -scheme MCindooroApp -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -skipPackagePluginValidation`; check `SIMDShim.swift` contributes no symbols on Apple.
 - (Mensch: Team) Decide whether `Swift core (Linux)` becomes a required check once the workflow reaches `main`.
+
+## add-layout-reachability-validation (EP-12, merged into eng/integration, PR #289)
+
+- (Lokal: Docker) 4.3 `scripts/ops/full_run/run_full_local.sh`: synthetic market must stay GREEN (analyzer reported nothing on the spar-markt kit layout).
+- (Lokal: macOS/Xcode) 0.1b, 0.6 Swift/iOS entrance-to-shelf results on the shared vectors must agree with the new validator.
+- (Lokal: macOS/Xcode) 6.1–6.4 iOS: show "Kein Weg zu diesem Regal" for unreachable targets (remove `#if DEBUG` guard in `BeaconManager.rebuildNavigationPipeline`), unit test, `swift test` + Xcode scheme tests.
+- (Mensch: Team, TD-9) `store-layout-current.json` gets 8 `SHELF_ACCESS_BLOCKED` warnings because every shelf carries the editor default `accessAngle` 90; decide whether the editor default or the rule changes. Spec now states the designated-side rule.
+- Note: pre-existing Playwright timing flake `admin-ui/tests/browser/page-states.spec.ts:29` (passes alone).

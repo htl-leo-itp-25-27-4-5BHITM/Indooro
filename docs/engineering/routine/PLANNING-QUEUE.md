@@ -84,16 +84,16 @@ planners work in parallel on different rows. Dependencies are a first guess; the
 | EP-40 | add-guidance-instructions-model | swift | EP-07 | Turn instructions as a pure model (German strings, distance, aisle name) for display and VoiceOver; UI part tagged local. | specified |
 | EP-41 | add-offline-store-package | backend-shopper | none (soft EP-14, EP-15, EP-21) | Versioned store package (layout, beacons, catalogue excerpt) with ETag and delta check, so the app works without network in the store. | specified |
 | EP-42 | improve-product-search-relevance | backend-shopper | | Synonyms, typo tolerance, German compound words, category boost in the OpenSearch query; relevance tests with a fixed judgement list. | specified |
-| EP-43 | add-shopping-list-sync-api | backend-shopper | | Server-side shopping lists with sync and conflict rule. Check what exists first; drop if present. | planning plan-s2257 |
-| EP-44 | add-product-availability-and-relocation | catalog | EP-21 | Mark products as not available or moved; app routes to the new place or skips. | planning plan-s2257 |
-| EP-45 | add-offers-and-promotion-placements | catalog | EP-21 | Offers with validity period and place in the store; optional stop in the route. | planning plan-s2257 |
-| EP-46 | add-anonymous-path-analytics | backend-platform | soft EP-47 | Aggregated, anonymous heat map of walked cells per store (k-anonymity threshold, no device id). Admin view as separate idea if large. | planning plan-s2257 |
+| EP-43 | add-shopping-list-sync-api | backend-shopper | | Server-side shopping lists with sync and conflict rule. Check what exists first; drop if present. | specified |
+| EP-44 | add-product-availability-and-relocation | catalog | EP-21 | Mark products as not available or moved; app routes to the new place or skips. | specified |
+| EP-45 | add-offers-and-promotion-placements | catalog | EP-21 | Offers with validity period and place in the store; optional stop in the route. | specified |
+| EP-46 | add-anonymous-path-analytics | backend-platform | soft EP-47 | Aggregated, anonymous heat map of walked cells per store (k-anonymity threshold, no device id). Admin view as separate idea if large. | specified |
 | EP-47 | add-privacy-and-retention-controls | backend-platform | | Retention periods and deletion for telemetry and recordings, documented data inventory. Legal wording is a team task. | planning plan-s2257 |
 | EP-48 | add-admin-audit-log | backend-platform | | Who changed layout, catalogue, beacons, release state: append-only audit log with admin view. | planning plan-s2257 |
 | EP-49 | add-store-staff-roles | backend-platform | | Roles per store (owner, editor, viewer). Check the existing auth model first; narrow to the gap. | specified |
 | EP-50 | unify-api-error-model | contract | | One error format (problem details) for all endpoints, contract tests, admin-ui error mapping in German. | planning plan-s2257 |
-| EP-51 | add-backend-observability | backend-platform | | Metrics, structured logs with request id, health checks for dependencies. Local and test only, no deployment change. | idea |
-| EP-52 | add-layout-publish-workflow | layout | EP-20, soft EP-16 | Draft and published layout, publish action, rollback to a published version; app reads only published. | idea |
+| EP-51 | add-backend-observability | backend-platform | | Metrics, structured logs with request id, health checks for dependencies. Local and test only, no deployment change. | planning plan-s2257 |
+| EP-52 | add-layout-publish-workflow | layout | EP-20, soft EP-16 | Draft and published layout, publish action, rollback to a published version; app reads only published. | planning plan-s2257 |
 | EP-53 | add-beacon-plan-review-ui | editor | EP-17 | Show the simulated evaluation of a beacon plan in the editor (coverage, weak zones), labelled `simulated`. | idea |
 | EP-54 | add-editor-undo-redo-and-autosave | editor | | Undo/redo stack and local draft autosave in the editor. Check what exists; narrow to the gap. | idea |
 | EP-55 | improve-admin-ui-accessibility | admin-ui | | Keyboard operation, focus order, labels, contrast; automated axe checks in tests. | idea |

@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointer
 import type { ApiClient } from "../api/client";
 import { fitViewport, screenToWorld, zoomAt, type Point, type Viewport } from "./geometry";
 import { assignShelfSections, chooseShelfCategory, elementFill, nextAnchorId, shelfMetadata, shelfMetadataChanges } from "./metadata";
-import { applyCommand, createEditorState, isDirty, isMobileElementId, markSaved, newElementId, parseImportedDocument, redo, repairMobileElementIds, replaceDocument, selectElement, undo, type EditorCommand, type EditorState, type ElementId, type LayoutDocument, type LayoutElement } from "./model";
+import { applyCommand, createEditorState, elementIdFromSearch, isDirty, isMobileElementId, markSaved, newElementId, parseImportedDocument, redo, repairMobileElementIds, replaceDocument, selectElement, undo, type EditorCommand, type EditorState, type ElementId, type LayoutDocument, type LayoutElement } from "./model";
 import { validateLayout, type AssignedBeacon } from "./validation";
 import { UnderlayPanel } from "./UnderlayPanel";
 import { CoverageLayer, CoveragePanel, PlanImportBlock } from "./CoveragePanel";
 import { useCoverageOverlay } from "./useCoverageOverlay";
+import { ReachabilityLayer, ReachabilityPanel } from "./ReachabilityPanel";
+import { useReachability } from "./useReachability";
 import type { LayoutUnderlay } from "./underlay";
 import "./LayoutEditor.css";
 
@@ -74,6 +76,11 @@ const publishWarningNote = (issues: ReturnType<typeof validateLayout>) => {
 
 export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, assignedBeacons = [], saveMode = "draft", onSaveDraft, onSaveCurrent, onPublish, publishLabel = "Veröffentlichen", publishPrompt = "Diesen gespeicherten Entwurf veröffentlichen? Die mobile Ansicht verwendet danach diese Version.", allowUnchangedSave = false, onBack }: LayoutEditorProps) {
   const [editor, setEditor] = useState<EditorState>(() => createEditorState(initialDocument));
+  // Deep link from the readiness page: ?elementId=... selects the element once on load.
+  useEffect(() => {
+    const id = elementIdFromSearch(window.location.search, editorRef.current.document);
+    if (id !== null) setEditor((current) => selectElement(current, id));
+  }, []);
   const editorRef = useRef(editor);
   editorRef.current = editor;
   const [tool, setTool] = useState<Tool>("select");
@@ -120,6 +127,7 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
     return document.elements.some((element) => element.id === preview.id) ? document.elements.map((element) => element.id === preview.id ? preview : element) : [...document.elements, preview];
   }, [document.elements, preview]);
   const coverage = useCoverageOverlay(document.gridSize, coverageElements);
+  const reachability = useReachability(document.gridSize, coverageElements);
 
   useEffect(() => { setNewPosition(""); }, [editor.selectedId]);
 
@@ -474,6 +482,7 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
         <div className="le-templates">{TEMPLATES.map((template) => <button type="button" key={template.label} disabled={!!working} onClick={() => applyTemplate(template)}>{template.label}<span>{template.width} × {template.height} m</span></button>)}</div>
         {mode === "store" && api && storeId && <UnderlayPanel api={api} storeId={storeId} underlay={underlay} onChange={setUnderlay} />}
         <CoveragePanel overlay={coverage} />
+        <ReachabilityPanel state={reachability} elements={document.elements} onSelect={(id) => setEditor((current) => selectElement(current, id))} />
         {mode === "store" && <PlanImportBlock disabled={!!working} getDocument={() => editorRef.current.document} onImport={importPlan} />}
         <h2>Elemente</h2><p id="le-keyboard-help" className="le-hint">Tastatur: Element wählen, Tab zum Grundriss, Pfeile positionieren, Enter platzieren. Bei ausgewählter Ebene bewegen Pfeile das Element; Umschalt + Pfeil bewegt schneller. Escape beendet das Werkzeug. Eigenschaften stehen rechts.</p>
         <div className="le-library">{TYPES.map((item) => <button type="button" key={item.type} aria-pressed={tool === "create" && createType === item.type} onClick={() => { setCreateType(item.type); setTool("create"); setKeyboardPoint({ x: document.gridSize.width / 2, y: document.gridSize.height / 2 }); }}><span className="le-swatch" style={{ background: item.color }} />{item.label}</button>)}</div>
@@ -506,6 +515,7 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
             })()}
             {showGrid && <rect x={0} y={0} width={document.gridSize.width} height={document.gridSize.height} fill="url(#le-grid)" pointerEvents="none" />}
             <CoverageLayer result={coverage.result} />
+            <ReachabilityLayer result={reachability.result} />
             {tool === "create" && createType !== "beacon" && <rect className="le-keyboard-preview" x={keyboardPoint.x - (TYPES.find((item) => item.type === createType)?.width || 0) / 2} y={keyboardPoint.y - (TYPES.find((item) => item.type === createType)?.height || 0) / 2} width={TYPES.find((item) => item.type === createType)?.width} height={TYPES.find((item) => item.type === createType)?.height} rx=".2" />}
             {tool === "create" && createType === "beacon" && <circle className="le-keyboard-preview" cx={keyboardPoint.x} cy={keyboardPoint.y} r=".35" />}
             {[...document.elements, ...(preview && !document.elements.some((item) => item.id === preview.id) ? [preview] : [])].map((stored, index) => {
