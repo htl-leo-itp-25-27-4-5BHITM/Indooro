@@ -223,3 +223,27 @@ test("an empty state reports nothing to show and no abort", () => {
     saved: 0, failed: 0, unknown: 0, unknownBatches: 0, notSent: 0, abortMessage: null
   });
 });
+
+test("server comparison: no automatic ids, shelf errors go to the server, other errors block", () => {
+  const bytes = new TextEncoder().encode([
+    "name;kategorie;meter;fach;reihe;preis",
+    "Apfel;310;1;1;1;1,99",
+    "Ohne Regal;812;1;1;1;2,00",
+    "Kaputt;310;1;x;1;2,00"
+  ].join("\n"));
+  const review = reviewCsvImport(bytes, { layout, existingIds: new Set([1, 2]), assignIds: false });
+  // the unknown shelf is reported but does not block; the unparsable fach does
+  assert.deepEqual(review.blocking.map((error) => [error.line, error.field]), [[4, "fach"]]);
+  assert.equal(review.errors.length, 2);
+  assert.deepEqual(review.serverRows.map((row) => [row.line, row.id, row.layoutCode]), [
+    [2, undefined, "310/1/1/1"],
+    [3, undefined, "812/1/1/1"]
+  ]);
+  assert.equal(review.products.length, 0, "no automatic ids were assigned");
+});
+
+test("server comparison: an explicit id is sent as text, shelf-only errors do not block", () => {
+  const review = reviewCsvImport(csvBytes("7;Ohne Regal;812;1;1;1;2,00"), { layout, existingIds: new Set(), assignIds: false });
+  assert.equal(review.blocking.length, 0);
+  assert.deepEqual(review.serverRows.map((row) => row.id), ["7"]);
+});

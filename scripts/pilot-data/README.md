@@ -100,12 +100,17 @@ ein Sortiment, hat der Kunde später nichts zu finden.
 
 Beide Wege setzen eine **Admin-Anmeldung** voraus.
 
-**1. Admin-Katalogimport (empfohlen: `--format ndjson`).** Im Admin-Bereich den
-Produktimport öffnen und die Datei einfügen oder hochladen. Der Import akzeptiert
+**1. Admin-Produktimport (empfohlen).** Im Admin unter Produkte die CSV hochladen,
+„Mit Markt abgleichen“, Vorschau prüfen, anwenden (`docs/pilot-readiness/operations/CATALOG_REIMPORT.md`).
+Dieser Weg erkennt vorhandene Produkte und erzeugt bei einem erneuten Import keine Doppelten.
+
+Ältere Hinweise zum Einfügen von NDJSON: Der Import akzeptiert
 ein JSON-Array oder NDJSON mit einem Produktobjekt pro Zeile. Die Paare aus
 `--format bulk-pairs` werden dort abgelehnt.
 
 **2. API (`--format array`).** `POST /api/products/bulk` erwartet ein JSON-Array.
+Achtung: Wiederholte Aufrufe ohne `id` erzeugen Doppelte (nur der Admin-Weg oben löst das);
+`POST /api/admin/products/bulk` prüft zusätzlich den Layout-Code gegen das aktive Layout.
 Die Anmeldung erfolgt über OIDC (Keycloak). Der Bearer-Token ist hier nur ein
 Platzhalter. Den echten Token nicht in Dateien oder Chats speichern:
 

@@ -15,6 +15,7 @@ import at.htl.service.CatalogStoreResolver.ResolvedStore;
 import at.htl.service.LegacyDocumentGuard;
 import at.htl.service.OpenSearchService;
 import at.htl.service.ProductBulkService;
+import at.htl.service.StoreWriteLock;
 import jakarta.annotation.security.PermitAll;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -56,6 +57,9 @@ public class ProductResource {
 
     @Inject
     LegacyDocumentGuard legacyDocumentGuard;
+
+    @Inject
+    StoreWriteLock writeLock;
 
     @Inject
     AuditLogService auditLogService;
@@ -154,7 +158,7 @@ public class ProductResource {
         ProductBulkService.applyStore(product, store);
         legacyDocumentGuard.requireNoLegacyDocuments(store.storeCode());
 
-        try {
+        try (StoreWriteLock.Ticket ticket = writeLock.acquireWriter(store.id())) {
             String result = openSearchService.indexProduct(product);
             auditProductWrite(product.getId(), store.storeCode(), "UPSERT", product);
             URI location = uriInfo.getAbsolutePathBuilder()
