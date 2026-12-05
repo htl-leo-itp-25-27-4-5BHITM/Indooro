@@ -1,10 +1,10 @@
 ## 0. Preconditions
 
-- [ ] 0.1 Create branch `eng/define-spatial-store-model` from `eng/integration` and target `eng/integration` with its PR. This change adds files only and has no code dependency; no other change must be merged first.
-- [ ] 0.2 Read `design.md` (Context table and D1-D9) and `specs/spatial-store-model/spec.md` completely. Every number in the spec scenarios is a hand-derived expectation and becomes a vector case in section 3.
-- [ ] 0.3 Verify the toolchain: `python3 --version` (3.12 or newer). The reference uses only the standard library; do not add a dependency or a `requirements` file.
-- [ ] 0.4 List the real layouts that become generated cases and confirm they exist: `git ls-files '*.json' | xargs grep -l '"gridSize"' | sort`. The list must contain `default-layout.json`, `store-layout-current.json` and `spar-markt-layout.json` (find exact paths with `git ls-files | grep -E 'default-layout|store-layout-current|spar-markt-layout'`). If one is missing, state it in the PR and substitute another real layout.
-- [ ] 0.5 Re-read the legacy rules once, read only: `Packages/IndooroKit/Sources/IndooroNavigation/IndoorGraph.swift` (`IndoorGraphBuilder.fromLayout`), `backend/**/StoreReadinessEvaluator.java` (`blockedCells`), `admin-ui/src/editor/coverage.ts`, `backend/**/META-INF/resources/customer/layout.js` (`buildGrid`), `tools/beacon-lab/src/planning/walkable.ts`, `tools/sim-lab/indooro_sim/layout.py` (`_aisle_labels`), `scripts/beacon-planner/layout.py`. If any rule differs from the Context table in `design.md`, correct `design.md` and the spec first and mention it in the PR.
+- [x] 0.1 Create branch `eng/define-spatial-store-model` from `eng/integration` and target `eng/integration` with its PR. This change adds files only and has no code dependency; no other change must be merged first.
+- [x] 0.2 Read `design.md` (Context table and D1-D9) and `specs/spatial-store-model/spec.md` completely. Every number in the spec scenarios is a hand-derived expectation and becomes a vector case in section 3.
+- [x] 0.3 Verify the toolchain: `python3 --version` (3.12 or newer). The reference uses only the standard library; do not add a dependency or a `requirements` file.
+- [x] 0.4 List the real layouts that become generated cases and confirm they exist: `git ls-files '*.json' | xargs grep -l '"gridSize"' | sort`. The list must contain `default-layout.json`, `store-layout-current.json` and `spar-markt-layout.json` (find exact paths with `git ls-files | grep -E 'default-layout|store-layout-current|spar-markt-layout'`). If one is missing, state it in the PR and substitute another real layout.
+- [x] 0.5 Re-read the legacy rules once, read only: `Packages/IndooroKit/Sources/IndooroNavigation/IndoorGraph.swift` (`IndoorGraphBuilder.fromLayout`), `backend/**/StoreReadinessEvaluator.java` (`blockedCells`), `admin-ui/src/editor/coverage.ts`, `backend/**/META-INF/resources/customer/layout.js` (`buildGrid`), `tools/beacon-lab/src/planning/walkable.ts`, `tools/sim-lab/indooro_sim/layout.py` (`_aisle_labels`), `scripts/beacon-planner/layout.py`. If any rule differs from the Context table in `design.md`, correct `design.md` and the spec first and mention it in the PR.
 
 ## 1. Directory layout and vector schema
 
@@ -44,8 +44,8 @@
 
 ## 5. Spec text for the existing capability
 
-- [ ] 5.1 Check that `specs/store-layout-management/spec.md` (MODIFIED requirements) still reproduces the full original text of both requirements from `openspec/specs/store-layout-management/spec.md` plus the new sentences: `diff <(sed -n '/^### Requirement: Layout grid and scale are explicit/,/^### Requirement/p' openspec/specs/store-layout-management/spec.md) <(sed -n '/^### Requirement: Layout grid and scale are explicit/,/^### Requirement/p' openspec/changes/define-spatial-store-model/specs/store-layout-management/spec.md)`. Fix drift if the main spec changed since this change was written.
-- [ ] 5.2 Check that no statement in the new spec contradicts `docs/pilot-readiness/operations/LAYOUT_CONVENTIONS.md`. Do not edit that file in this change; list any difference in the PR for the owner of the document.
+- [x] 5.1 Check that `specs/store-layout-management/spec.md` (MODIFIED requirements) still reproduces the full original text of both requirements from `openspec/specs/store-layout-management/spec.md` plus the new sentences: `diff <(sed -n '/^### Requirement: Layout grid and scale are explicit/,/^### Requirement/p' openspec/specs/store-layout-management/spec.md) <(sed -n '/^### Requirement: Layout grid and scale are explicit/,/^### Requirement/p' openspec/changes/define-spatial-store-model/specs/store-layout-management/spec.md)`. Fix drift if the main spec changed since this change was written.
+- [x] 5.2 Check that no statement in the new spec contradicts `docs/pilot-readiness/operations/LAYOUT_CONVENTIONS.md`. Do not edit that file in this change; list any difference in the PR for the owner of the document.
 
 ## 6. CI
 
