@@ -133,3 +133,8 @@ DONE  2026-12-06T09:38Z add-positioning-benchmark-harness pr=393 tests=sim-lab p
 CLAIM 2026-12-06T09:39Z extend-positioning-lab-for-benchmarks session_01HmikhQbv3cETLKxjMXKqdH
 CLAIM 2026-12-06T09:39Z evaluate-beacon-plans-by-simulation session_01HmikhQbv3cETLKxjMXKqdH
 NOTE  2026-12-06T09:43Z planning: EP-97 (#399) and EP-92 (#400) specified, second-agent review running; HUMAN-TODO R6 line corrected (info.version already raised)
+NOTE  2026-12-06T09:48Z planning: EP-97 #399 and EP-92 #400 reviewed by a second agent (fixes: oasdiff exit-code semantics; Quarkus rewrites test-port so scenario asserts bound port) and merged; both ready
+DONE  2026-12-06T09:48Z add-backend-property-tests pr=398 tests=39 jqwik properties (40 *PropertyTest in ~22-43 s), verify 1297/0/0/4 + failsafe 8 (PG16+OS2.9), openspec 143; review 0 blocking; found: PdfExportService ids >=8 digits overflow the 40 pt id column so import loses the item (needs own change)
+CLAIM 2026-12-06T09:48Z make-backend-tests-port-safe session_01HmikhQbv3cETLKxjMXKqdH
+CLAIM 2026-12-06T09:48Z accept-readiness-enum-additions-in-contract-ledger session_01HmikhQbv3cETLKxjMXKqdH
+CLAIM 2026-12-06T09:48Z add-demo-store-seed session_01HmikhQbv3cETLKxjMXKqdH
