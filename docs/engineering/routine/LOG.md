@@ -298,3 +298,4 @@ DONE  2026-12-06T19:25Z add-store-entrance-detection pr=444 tests=IndooroKit 417
 DONE  2026-12-06T19:25Z add-swift-spatial-conformance-runner pr=447 tests=IndooroKit 400/0, 42 grid vectors match, 4 listed skips, review 2 fixes; open tagged task
 DONE  2026-12-06T19:25Z improve-search-compound-query-matching pr=442 tests=verify 1430 (+OpenSearch), parity 0 unknown, review 0 blocking; open Mensch 5.4/5.5
 NOTE  2026-12-06T19:25Z also merged #438 (EP-98 plan); #440 (EP-98), #443 (EP-104 plan), #446 (EP-105 plan) now conflict with eng/integration -> conflict resolution agent; EP-53 #451 implemented (contracts chunk 166045 > 150000 -> review must split)
+NOTE  2026-12-06T19:35Z EP-49 #445 security review approve (1 test gap fixed: import/availability resources pinned closed to staff roles; V27 IT on fresh PG16; ledger block pending human approval task 3.4) -> ready, CI; EP-107 plan #450 reviewed (5 fixes, renumbered from EP-106) -> conflict resolution then merge
