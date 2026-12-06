@@ -1,6 +1,6 @@
 import XCTest
 @testable import IndooroNavigation
-@testable import IndooroNavigationCore
+@testable import IndooroReplay
 
 final class TruthTrackTests: XCTestCase {
     private func marker(_ t: Double, _ x: Double, _ y: Double) -> TruthTrack.Marker {
