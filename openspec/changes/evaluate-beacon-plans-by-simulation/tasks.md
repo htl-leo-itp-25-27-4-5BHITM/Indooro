@@ -16,10 +16,10 @@
 
 ## 2. Suites and walking evaluation
 
-- [ ] 2.1 Add `tools/sim-lab/plan_eval/suites/default.json` and `quick.json` (scenarios, worlds, seeds, `looMaxBeacons` 40, `criticalDropPp` 5.0, hot-spot share 0.25, minimum sample 10) and the world file `tools/sim-lab/plan_eval/worlds/device-low.json` (device offset -8 dB, other values as `nominal`); validate against the world schema of `add-simulation-lab-core`.
-- [ ] 2.2 Implement the generated scenario `coverage-tour` in `plan_eval/sweep.py`: waypoints from the aisle segment centrelines and cross connections of the derived spatial model in nearest-neighbour order, built as an in-memory EP-08 scenario with `walker.kind = route`; tests: every aisle id is visited, all truth cells walkable, deterministic.
-- [ ] 2.3 Implement the sweep runner (`sweep.py`) on top of the benchmark runner: generate recordings per plan x scenario x world x seed with identical walks for all plans, run the strategies through `replay_adapter` with truth stripped, collect per-epoch records; test with the benchmark stub replay binary (blind input, same truth tracks across plans, headline worst world arithmetic).
-- [ ] 2.4 Implement aggregation per plan and strategy (per-world means, headline worst world with bootstrap interval from `bench.stats`, nominal column); test with fixed stub results.
+- [x] 2.1 Add `tools/sim-lab/plan_eval/suites/default.json` and `quick.json` (scenarios, worlds, seeds, `looMaxBeacons` 40, `criticalDropPp` 5.0, hot-spot share 0.25, minimum sample 10) and the world file `tools/sim-lab/plan_eval/worlds/device-low.json` (device offset -8 dB, other values as `nominal`); validate against the world schema of `add-simulation-lab-core`.
+- [x] 2.2 Implement the generated scenario `coverage-tour` in `plan_eval/sweep.py`: waypoints from the aisle segment centrelines and cross connections of the derived spatial model in nearest-neighbour order, built as an in-memory EP-08 scenario with `walker.kind = route`; tests: every aisle id is visited, all truth cells walkable, deterministic.
+- [x] 2.3 Implement the sweep runner (`sweep.py`) on top of the benchmark runner: generate recordings per plan x scenario x world x seed with identical walks for all plans, run the strategies through `replay_adapter` with truth stripped, collect per-epoch records; test with the benchmark stub replay binary (blind input, same truth tracks across plans, headline worst world arithmetic).
+- [x] 2.4 Implement aggregation per plan and strategy (per-world means, headline worst world with bootstrap interval from `bench.stats`, nominal column); test with fixed stub results.
 
 ## 3. Hot spots, robustness, comparison
 
