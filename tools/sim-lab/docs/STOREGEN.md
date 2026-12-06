@@ -82,7 +82,9 @@ Distance: mean over the 13 features of `min(1, |a-b| / scale)`; scale table (a d
 
 ### Choosing the default distance (provisional)
 
-100 seeds per archetype (seeds 1 to 100), pairwise distances, quantiles 5 / 25 / 50 / 75 / 95 %:
+Computed from the generated synthetic stores themselves (100 seeds per archetype, seeds 1 to 100), not from any
+field or store measurement: pairwise fingerprint distances between generated stores, quantiles 5 / 25 / 50 / 75 / 95 %.
+They describe how much the generator varies, not how real stores differ:
 
 | within archetype | 5 % | 25 % | 50 % | 75 % | 95 % |
 |---|---|---|---|---|---|
@@ -95,7 +97,7 @@ Distance: mean over the 13 features of `min(1, |a-b| / scale)`; scale table (a d
 
 The default `--min-distance` is **0.12**: it removes roughly the closest tenth of the pairs of one archetype and almost
 never rejects a store of another archetype (smallest observed between-archetype distance 0.078, discounter vs
-island-market). Provisional until the team has seen families; the full matrix is in every family manifest.
+island-market). A generator setting, provisional until the team has seen families; the full matrix is in every family manifest.
 
 ## Limits (also `simlab storegen describe limits`)
 
