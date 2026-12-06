@@ -14,32 +14,22 @@ final class SpatialAccessVectorTests: XCTestCase {
         "invalid-size-ignored-and-missing-size": "iOS does not ignore non-positive sizes",
     ]
 
-    private func vectorsDirectory() throws -> URL {
-        var url = URL(fileURLWithPath: #filePath)
-        for _ in 0..<12 {
-            url.deleteLastPathComponent()
-            let candidate = url.appendingPathComponent("spatial/vectors", isDirectory: true)
-            if FileManager.default.fileExists(atPath: candidate.path) { return candidate }
-        }
-        throw XCTSkip("spatial/vectors not found")
-    }
-
     func testAccessCellsMatchTheConformanceVectors() throws {
-        let directory = try vectorsDirectory()
-        let files = try FileManager.default.contentsOfDirectory(atPath: directory.path)
-            .filter { $0.hasSuffix(".json") && $0 != "vectors.schema.json" }
-            .sorted()
+        let cases: [SpatialVectorCase]
+        do {
+            cases = try SpatialVectorFiles.modelCases(in: SpatialVectorFiles.directory()).cases
+        } catch {
+            return XCTFail("\(error)")
+        }
+        XCTAssertGreaterThanOrEqual(cases.count, SpatialVectorFiles.minimumModelCases, "model cases found")
         var compared = 0
         var skipped: [String] = []
-        for file in files {
-            let data = try Data(contentsOf: directory.appendingPathComponent(file))
-            let root = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
-            let params = root["params"] as? [String: Any]
-            let snap = (params?["entranceSnapMaxMeters"] as? Double) ?? 2.0
-            for entry in try XCTUnwrap(root["cases"] as? [[String: Any]]) {
-                let id = try XCTUnwrap(entry["id"] as? String)
-                // Cases of `real-layouts.json` name a `source` file instead of an inline layout: not compared here.
-                guard let layout = entry["layout"] as? [String: Any], let expected = entry["expected"] as? [String: Any],
+        do {
+            for vector in cases {
+                let file = vector.file, id = vector.id
+                let snap = (vector.params["entranceSnapMaxMeters"] as? Double) ?? 2.0
+                // Cases of `real-layouts.json` may name a `source` file instead of an inline layout: not compared here.
+                guard let layout = vector.layoutJSON, let expected = vector.expected,
                       let targets = expected["targets"] as? [[String: Any]] else { continue }
                 if layout["boundary"] != nil { skipped.append("\(id): layout boundary"); continue }
                 if let reason = knownDivergences[id] { skipped.append("\(id): \(reason)"); continue }
@@ -71,6 +61,8 @@ final class SpatialAccessVectorTests: XCTestCase {
                 }
                 compared += 1
             }
+        } catch {
+            XCTFail("\(error)")
         }
         print("SPATIAL access vectors compared=\(compared) skipped=\(skipped)")
         XCTAssertGreaterThanOrEqual(compared, 25)
