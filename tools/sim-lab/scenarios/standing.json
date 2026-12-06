@@ -1,0 +1,25 @@
+{
+ "schema": "indooro-sim-scenario/1",
+ "id": "standing",
+ "description": "Stands in an aisle centre for 120 s: baseline jitter of a static receiver.",
+ "tags": [
+  "baseline"
+ ],
+ "layout": {
+  "builtin": "demo-supermarket"
+ },
+ "beacons": {
+  "plan": "auto",
+  "spacingM": 8
+ },
+ "walker": {
+  "kind": "stand",
+  "durationS": 120
+ },
+ "device": {
+  "profile": "profile-ios-default",
+  "offsetDb": 0,
+  "rangingPeriodS": 1.0,
+  "mode": "ranging"
+ }
+}

@@ -70,3 +70,13 @@ NOTE  2026-12-06T04:30Z support PR #367 (scenario audit EP-02/12/15: 90 scenario
 CLAIM 2026-12-06T04:30Z add-layout-underlay-calibration session_01HmikhP2QQHjTYHNvqA58tp
 DONE  2026-12-06T04:36Z optimize-shopping-route-order pr=365 tests=mvn verify 950/0/0 (own PG+OS), route tests 50 after merge, spatial 48 + vectors 46, contract static/types/test ok, openspec 142; review 0 blocking (design NO_START text aligned); open Lokal 5.3, Mensch 5.4
 CLAIM 2026-12-06T04:36Z add-offline-store-package session_01HmikhP2QQHjTYHNvqA58tp
+BLOCK 2026-12-06T04:45Z add-layout-underlay-calibration reason=admin-ui check:bundle totalJS raw 636494 > budget 635000 (gzip ok); all other checks green (PR #369 draft). Raising the budget is a gate change the routine does not make on its own (budget was already raised once by EP-13): team decision needed (raise totalJS.raw by ~5 kB, or ask for a size cut)
+CLAIM 2026-12-06T04:46Z add-layout-save-concurrency-and-history session_01HmikhP2QQHjTYHNvqA58tp
+NOTE  2026-12-06T04:48Z HUMAN-TODO regenerated (#372: 49 open tagged tasks of merged changes + team decisions incl. EP-19 bundle budget)
+CLAIM 2026-12-06T04:48Z improve-admin-ui-accessibility session_01HmikhP2QQHjTYHNvqA58tp
+DONE  2026-12-06T04:52Z add-simulation-lab-core pr=368 tests=sim-lab pytest 210 (clean venv), deterministic generate, recordings pass /3 schema+conformance+anonymisation (origin simulated), inventory ok, openspec 142, PR CI green; review: docs-only fixes (no measured class), 7.2/8.3 ticked; open Mensch 8.4
+CLAIM 2026-12-06T04:52Z import-external-ble-datasets session_01HmikhP2QQHjTYHNvqA58tp
+BLOCK 2026-12-06T04:58Z add-belegplan-pdf-catalog-import reason=admin-ui check:bundle totalJS 638979 raw / 202473 gzip > 635000 / 202000 after one compaction attempt; review otherwise mergeable (PR #366). Same team decision as EP-19: raise budget (~4.5 kB raw / 0.6 kB gzip for EP-22, ~1.5 kB for EP-19) or cut spec'd UI
+CLAIM 2026-12-06T04:58Z unify-ble-channel-model session_01HmikhP2QQHjTYHNvqA58tp
+BLOCK 2026-12-06T05:10Z add-editor-bulk-editing-and-templates reason=admin-ui check:bundle totalJS 645068 raw / 204815 gzip > 635000 / 202000 (+13.9 kB raw for spec'd features); tests 422 + editor Playwright 142 green (PR #370). Same team decision as EP-19/EP-22: bundle budget. NOTE: admin-ui budget now blocks EP-19, EP-22, EP-23; no further admin-ui-heavy change started until decided
+CLAIM 2026-12-06T05:10Z harden-field-scripts session_01HmikhP2QQHjTYHNvqA58tp

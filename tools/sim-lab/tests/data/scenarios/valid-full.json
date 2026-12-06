@@ -1,0 +1,56 @@
+{
+ "schema": "indooro-sim-scenario/1",
+ "id": "sample",
+ "layout": {
+  "builtin": "testroom"
+ },
+ "walker": {
+  "kind": "aisle_traverse"
+ },
+ "description": "full",
+ "tags": [
+  "x"
+ ],
+ "startEpoch": 1.5,
+ "durationS": 30,
+ "beacons": {
+  "plan": "grid",
+  "spacingM": 6,
+  "maxCount": 4
+ },
+ "declared": {
+  "positionOffsetsM": {
+   "SIM01": [
+    1,
+    0
+   ]
+  },
+  "measuredPowerDeltaDb": {
+   "*": 3
+  }
+ },
+ "device": {
+  "profile": "p1",
+  "offsetDb": -3,
+  "rangingPeriodS": 1,
+  "mode": "rssi_packets"
+ },
+ "world": {
+  "path_loss_n": 2.5,
+  "obstacle_model": "count"
+ },
+ "events": [
+  {
+   "kind": "beacon_dead",
+   "beacon": "SIM01",
+   "fromS": 0
+  },
+  {
+   "kind": "beacon_flaky",
+   "beacon": "SIM02",
+   "fromS": 1,
+   "toS": 5,
+   "lossProb": 0.5
+  }
+ ]
+}
