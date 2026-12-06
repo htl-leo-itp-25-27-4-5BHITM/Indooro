@@ -37,6 +37,8 @@ input). Running estimators and computing accuracy is the job of the follow-up ch
 Outputs are simulated and are not an accuracy claim. All motion data (`step`, `heading`) is `simulated` and every motion
 parameter is an assumption (`docs/MODEL.md` section 7). The limits are listed in `docs/MODEL.md`.
 
+Synthetic store layouts (`simlab storegen`, all output is synthetic): [`docs/STOREGEN.md`](docs/STOREGEN.md).
+
 ## Research prototypes
 
 `indooro_sim/estimators.py`, `indooro_sim/metrics.py` and `experiments/` are research prototypes from the sprint
