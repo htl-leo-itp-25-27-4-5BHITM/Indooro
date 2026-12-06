@@ -40,7 +40,7 @@
 - [x] 5.1 `LayoutDtos.LayoutSaveRequest`: add optional `ImportSource importSource` (record with `kind`, `fileName`, `sha256`, `proposalCount`, `acceptedCount`) using a secondary constructor so existing 4-argument call sites compile; bean-validation for lengths and pattern `^[0-9a-f]{64}$`.
 - [x] 5.2 `StoreLayoutAdminService.saveLayoutVersion`: when `importSource` is set reject `activate` null/true with `BadRequestException("Importierte Layouts werden nur als Entwurf gespeichert.")` before any write; audit summary and `after` carry the source.
 - [x] 5.3 Tests (new `StoreLayoutImportGuardTest`): the three scenarios of the spec, malformed source, legacy first-save activation unchanged.
-- [ ] 5.4 Update `openspec/specs/shared-api/openapi.yaml` `LayoutSaveRequest` and run `npm run contract:types` and `npm run contract:check` at the repo root; update `admin-ui/src/api` usage.
+- [x] 5.4 Update `openspec/specs/shared-api/openapi.yaml` `LayoutSaveRequest` and run `npm run contract:types` and `npm run contract:check` at the repo root; update `admin-ui/src/api` usage.
 
 ## 6. Browser tests and documentation
 
@@ -62,7 +62,7 @@
 
 ## 9. Verification and hand-over
 
-- [ ] 9.1 Run `cd admin-ui && npm test && npm run lint && npm run typecheck && npm run test:browser` and `cd backend/indooro_server && ./mvnw -B verify`.
-- [ ] 9.2 Run `npm run contract:check` and `npx -y @fission-ai/openspec@1.3.1 validate add-floorplan-vector-import --strict` then `validate --all --strict`.
-- [ ] 9.3 Tick completed checkboxes; leave (Mensch) items open with a note.
-- [ ] 9.4 Write the status note in the PR description (what is supported, limits, what stays manual, open decisions) and push on branch `eng/add-floorplan-vector-import`.
+- [x] 9.1 Run `cd admin-ui && npm test && npm run lint && npm run typecheck && npm run test:browser` and `cd backend/indooro_server && ./mvnw -B verify`.
+- [x] 9.2 Run `npm run contract:check` and `npx -y @fission-ai/openspec@1.3.1 validate add-floorplan-vector-import --strict` then `validate --all --strict`.
+- [x] 9.3 Tick completed checkboxes; leave (Mensch) items open with a note.
+- [x] 9.4 Write the status note in the PR description (what is supported, limits, what stays manual, open decisions) and push on branch `eng/add-floorplan-vector-import`.
