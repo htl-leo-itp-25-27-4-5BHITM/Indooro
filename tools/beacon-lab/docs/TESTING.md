@@ -75,7 +75,7 @@ Eine zweite Suite auf derselben Maschine (andere Agenten, CI-Runner, zweiter `np
 
 Regeln:
 
-1. Jeder Test, der allein länger als 1000 ms braucht, trägt ein eigenes Timeout von etwa dem Zehnfachen der Laufzeit allein (`it("...", () => {...}, 30_000)`). Ein Test über 1000 ms ohne Timeout ist ein Defekt. Kein globales `testTimeout` (es würde auch echte Hänger bei den übrigen rund 900 Tests 30 s lang verdecken), kein `--retry`.
+1. Jeder Test, der allein länger als 1000 ms braucht, trägt ein eigenes Timeout von etwa dem Zehnfachen der Laufzeit allein (`it("...", () => {...}, 30_000)`). Ein Test über 1000 ms ohne Timeout ist ein Defekt. Kein globales `testTimeout` (es würde auch echte Hänger bei allen übrigen Tests 30 s lang verdecken), kein `--retry`.
 2. Wanduhr-Assertions verwenden `perfBudgetMs(base)` aus `src/test/perfBudget.ts`. Ein fester CPU-Loop (etwa 12 ms auf ruhiger Maschine) wird dreimal gemessen, der schnellste Wert geteilt durch `REFERENCE_MS` ergibt den Lastfaktor, begrenzt auf 1 bis 5. Ruhige Maschine: Faktor 1, Budget = Basiswert. Das Budget ist nie größer als das Fünffache der Basis. `budgetNote(base)` gibt Faktor und Budget in der Fehlermeldung aus. Der Aufruf steht direkt vor dem gemessenen Abschnitt; das Test-Timeout muss über `5 * base` liegen.
 3. Die Verhaltens-Assertions der Tests bleiben unverändert.
 
