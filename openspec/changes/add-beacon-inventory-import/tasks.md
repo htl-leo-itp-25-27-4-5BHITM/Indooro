@@ -33,8 +33,8 @@
 ## 5. Admin UI component
 
 - [x] 5.1 `admin-ui/src/BeaconInventoryImport.tsx`: file input (`.csv`) plus paste area, "Vorlage herunterladen", button "Prüfen" (dry run), result table with filter Neu, Unverändert, Abgelehnt, line number, code, message and warnings, button "Anlegen" enabled only when the last dry run had no rejected row and the input is unchanged, optional target store (reuse the store select of `BeaconsPage` and `assignBeaconsToStore`), success notice; keyboard operable, labels, `role="status"` for results; German texts.
-- [ ] 5.2 (blockiert: Bundle-Budget; Mount waere +6290 B raw / +2259 B gzip) `BeaconsPage.tsx`: mount the component next to the existing bulk panel for `admin` only; keep `parseBulkBeacons` and its tests untouched. Add a component-free logic test for the enable rule in `beaconInventoryCsv.test.ts`.
-- [ ] 5.3 (haengt an 5.2) Browser test (pattern of `admin-ui/tests/browser/beacons.spec.ts`, mocked API): upload a CSV with one rejected row, see the row message, fix, apply. Run `cd admin-ui && npm test && npm run build`; browser suite per `admin-ui/package.json` if Playwright is installed, otherwise tag `(Lokal: Playwright-Browser)`.
+- [x] 5.2 `BeaconsPage.tsx` (lazy route since EP-100): mount the component next to the existing bulk panel for `admin` only; keep `parseBulkBeacons` and its tests untouched. Add a component-free logic test for the enable rule in `beaconInventoryCsv.test.ts`.
+- [x] 5.3 Browser test (`admin-ui/tests/browser/beacon-inventory-import.spec.ts`) (pattern of `admin-ui/tests/browser/beacons.spec.ts`, mocked API): upload a CSV with one rejected row, see the row message, fix, apply. Run `cd admin-ui && npm test && npm run build`; browser suite per `admin-ui/package.json` if Playwright is installed, otherwise tag `(Lokal: Playwright-Browser)`.
 - [x] 5.4 Docs: add the CSV format, template and the "alles oder nichts" rule to `docs/pilot-readiness/operations/STORE_DATA_ENTRY.md` (and a pointer in `docs/pilot-readiness/hardware/ADMIN_BEACONS_EINTRAGEN.md`).
 
 ## 6. Radio persistence (only after EP-14 is merged; otherwise leave unticked and note it in the PR)
