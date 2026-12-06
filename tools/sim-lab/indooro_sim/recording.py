@@ -11,7 +11,7 @@ import hashlib
 import json
 from typing import Any, Dict, List, Sequence
 
-from . import __version__
+from . import __version__, motion
 from .params import ObservationParams, SignalParams
 from .scenario import PROJECT_UUID, Resolved
 
@@ -48,6 +48,8 @@ def parameter_hash(r: Resolved) -> str:
     payload = {"params": resolved_params(r), "declared": r.declared, "walker": r.scenario["walker"],
                "events": r.events, "device": r.device, "version": __version__,
                "beacons": [[b.id, b.x, b.y] for b in r.beacons]}
+    if r.motion is not None:                  # only when motion is on: motion-free hashes stay as before (EP-27)
+        payload["motion"] = motion.spec_json(r.motion)
     return hashlib.sha256(canonical(payload).encode("utf-8")).hexdigest()
 
 
@@ -65,8 +67,8 @@ def layout_line(r: Resolved) -> dict:
 
 
 def order_lines(lines: Sequence[dict]) -> List[dict]:
-    """Sorted by t; ties: truth before measurement, then beacon id (then marker truth after continuous)."""
-    rank = {"truth": 0, "measurement": 1}
+    """Sorted by t; ties: truth, heading, step, measurement (design D7), then beacon id (marker truth after continuous)."""
+    rank = {"truth": 0, "heading": 1, "step": 2, "measurement": 3}
     return sorted(lines, key=lambda l: (round(l["t"], 6), rank[l["type"]], l.get("beacon", ""),
                                        0 if l.get("kind") == "continuous" else 1))
 
@@ -101,12 +103,15 @@ def layout_text(r: Resolved) -> str:
 
 def world_doc(r: Resolved, seed: int, walk_summary: dict) -> dict:
     """Debug and harness-manifest companion: actual positions and resolved parameters. Never an estimator input."""
-    return {"schema": "indooro-sim-world/1", "origin": "simulated", "note": "simulated data; not an estimator input",
+    doc = {"schema": "indooro-sim-world/1", "origin": "simulated", "note": "simulated data; not an estimator input",
             "scenarioId": r.scenario["id"], "seed": int(seed), "version": __version__,
             "parameterHash": parameter_hash(r), "layoutId": r.layout_id, "worldSet": r.world_name,
             "beaconsActual": [{"id": b.id, "x": b.x, "y": b.y, "minor": b.minor} for b in r.beacons],
             "beaconsDeclared": r.declared, "events": r.events, "device": r.device,
             "parameters": resolved_params(r), "walk": walk_summary}
+    if r.motion is not None:
+        doc["motion"] = motion.spec_json(r.motion)
+    return doc
 
 
 def world_text(r: Resolved, seed: int, walk_summary: dict) -> str:
