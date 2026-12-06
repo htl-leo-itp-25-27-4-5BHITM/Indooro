@@ -3,7 +3,7 @@
 - [x] 0.1 Confirm EP-01 and EP-02 are merged: `ls swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Package.swift spatial/vectors/grid-and-blocking.json`. If not, stop.
 - [x] 0.2 Confirm the Swift conformance runner (PR #447) is on the base: `grep -n "layoutDoesNotDecode" swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Tests/IndooroNavigationTests/SpatialGridVectorTests.swift` shows the flag on the entry `invalid-size-ignored-and-missing-size`. If the file or the flag is missing, stop and report (the base is older than `b4299349`).
 - [x] 0.3 Confirm the problem still exists: `grep -n "decode(\[LayoutElement\].self" swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroModels/LayoutData.swift` prints the `elements = try container.decode(...)` line of `LayoutData.init(from:)`. Note whether EP-104 (`fix-layout-decoding-number-overflow`) is already merged (`ls .../IndooroModels/NumericConversion.swift`); either order is fine (design D4).
-- [ ] 0.4 Baseline (Docker image `swift:6.2-noble`, local): `docker run --rm -v "$PWD":/src -w /src/swift/indooro-EinkaeuferFinal/Packages/IndooroKit swift:6.2-noble swift test --scratch-path /tmp/build 2>&1 | tail -5`; note the executed-test count and 0 failures in the PR.
+- [x] 0.4 Baseline (Docker image `swift:6.2-noble`, local): `docker run --rm -v "$PWD":/src -w /src/swift/indooro-EinkaeuferFinal/Packages/IndooroKit swift:6.2-noble swift test --scratch-path /tmp/build 2>&1 | tail -5`; note the executed-test count and 0 failures in the PR.
 - [x] 0.5 Create branch `eng/ignore-layout-elements-without-coordinates` from `eng/integration`.
 
 ## 1. Tests first
