@@ -39,7 +39,7 @@ changes:
   - {id: extend-ci-test-coverage,              ep: EP-28, program: quality,     wave: 1, cloud: 1, lane: ci,       depends_on: [],                   soft: [],                   status: merged-open-human-tasks}
   - {id: add-admin-ui-e2e-suite,               ep: EP-56, program: quality,     wave: 5, cloud: 3, lane: admin-ui, depends_on: [],                   soft: [EP-28, EP-55],       status: merged-open-human-tasks}
   - {id: add-layout-save-concurrency-and-history, ep: EP-20, program: digitalization, wave: 3, cloud: 1, lane: layout, depends_on: [],                    soft: [EP-13, EP-16],      status: merged-open-human-tasks}
-  - {id: add-layout-publish-workflow,          ep: EP-52, program: digitalization, wave: 3, cloud: 1, lane: layout, depends_on: [],                    soft: [EP-12, EP-16, EP-20], status: ready}
+  - {id: add-layout-publish-workflow,          ep: EP-52, program: digitalization, wave: 3, cloud: 1, lane: layout, depends_on: [],                    soft: [EP-12, EP-16, EP-20], status: in-progress}
   - {id: add-particle-filter-position-estimator, ep: EP-31, program: positioning, wave: 5, cloud: 2, lane: swift, depends_on: [EP-01, EP-02, EP-05, EP-06], soft: [EP-04, EP-27, EP-33], needs_to_finish: [EP-09], status: blocked-team}
   - {id: add-pdr-fusion-strategy,              ep: EP-33, program: positioning, wave: 4, cloud: 2, lane: swift,    depends_on: [EP-05],                soft: [EP-27, EP-09, EP-06], status: ready-after-deps}
   - {id: add-map-matching-to-walkable-graph,   ep: EP-32, program: positioning, wave: 4, cloud: 2, lane: swift,    depends_on: [EP-02, EP-05],         soft: [EP-04, EP-06, EP-07, EP-34], status: ready-after-deps}
@@ -58,7 +58,7 @@ changes:
   - {id: add-ios-guidance-banner-ui,           ep: EP-78, program: positioning, wave: 6, cloud: 2, lane: swift,    depends_on: [EP-40],               soft: [EP-07, EP-39], status: ready-after-deps}
   - {id: add-privacy-and-retention-controls,   ep: EP-47, program: platform,       wave: 5, cloud: 1, lane: backend-platform, depends_on: [],            soft: [EP-46, EP-48],   status: merged-open-human-tasks}
   - {id: improve-product-search-relevance,     ep: EP-42, program: shopper,        wave: 5, cloud: 1, lane: backend-shopper, depends_on: [],                  soft: [EP-21],              status: ready}
-  - {id: add-product-availability-and-relocation, ep: EP-44, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-21], soft: [], status: ready-after-deps}
+  - {id: add-product-availability-and-relocation, ep: EP-44, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-21], soft: [], status: in-progress}
   - {id: add-shopper-list-refresh-by-ids,      ep: EP-79, program: shopper,      wave: 6, cloud: 2, lane: swift,    depends_on: [EP-44], soft: [EP-38, EP-74, EP-75], status: ready-after-deps}
   - {id: add-offers-and-promotion-placements,  ep: EP-45, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-21], soft: [EP-44], status: ready-after-deps}
   - {id: add-anonymous-path-analytics,         ep: EP-46, program: platform,     wave: 5, cloud: 1, lane: backend-platform, depends_on: [], soft: [EP-47], status: blocked-team}

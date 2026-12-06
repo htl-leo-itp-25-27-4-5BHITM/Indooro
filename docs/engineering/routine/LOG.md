@@ -83,3 +83,5 @@ CLAIM 2026-12-06T05:10Z harden-field-scripts session_01HmikhP2QQHjTYHNvqA58tp
 NOTE  2026-12-06T05:12Z EP-41 #373 and EP-10 #375 cloud tasks done, reviews running (EP-10 section 5 waits for EP-09); EP-20 #374 review running; EP-05 #346 waits for macOS swift-tests; admin-e2e on #373 rerun once (Maven Central 429); writers: EP-48, EP-55, EP-25, EP-64
 DONE  2026-12-06T05:13Z add-layout-save-concurrency-and-history pr=374 tests=mvn verify 1044 (1 port-conflict error, rerun 9/9), layout tests 37, admin-ui 399 + editor-route Playwright 12, bundle 634045/635000 raw (955 B headroom left), contract ok, openspec 142; review 0 blocking. NOTE: optimistic concurrency (409 on save) is NOT in this change — the proposal assigns it to EP-16 (blocked-team); open Mensch 6.5
 NOTE  2026-12-06T05:13Z EP-10 #375 reviewed (0 blocking, hostile-archive tests ok); status review: section 5 (benchmark) waits for EP-09, then merge
+CLAIM 2026-12-06T05:13Z add-layout-publish-workflow session_01HmikhP2QQHjTYHNvqA58tp
+CLAIM 2026-12-06T05:13Z add-product-availability-and-relocation session_01HmikhP2QQHjTYHNvqA58tp
