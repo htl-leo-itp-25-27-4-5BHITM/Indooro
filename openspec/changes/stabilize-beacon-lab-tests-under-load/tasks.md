@@ -37,4 +37,4 @@
 - [x] 5.2 `npm run test:load` green three times in a row; quote output in the PR.
 - [x] 5.3 `npm run test:slow` exit 0.
 - [x] 5.4 `npx -y @fission-ai/openspec@1.3.1 validate --all --strict` passes.
-- [ ] 5.5 PR to `eng/integration`; wait for the workflow `Positioning Lab` to be green.
+- [x] 5.5 PR to `eng/integration`; wait for the workflow `Positioning Lab` to be green. _Positioning Lab green on a2b8da21 (PR #423: lab, test, e2e)._
