@@ -1,4 +1,4 @@
-.recipes-page { display: grid; gap: var(--ind-space-1rem); }
+.recipes-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ind-space-1rem); }
 .recipe-filters { display: grid; grid-template-columns: minmax(180px, 1.5fr) minmax(130px, .8fr) minmax(150px, 1fr) auto; align-items: end; gap: var(--ind-space-0-8rem); }
 .recipe-filters label, .recipe-edit-form label { display: grid; gap: var(--ind-space-0-3rem); color: var(--ind-color-admin-text-muted); font-size: var(--ind-font-size-0-82rem); font-weight: 700; }
 .recipe-filters input, .recipe-filters select, .recipe-edit-form input, .recipe-edit-form select, .recipe-edit-form textarea { width: 100%; min-height: 42px; border: 1px solid var(--ind-color-admin-border-input); border-radius: var(--ind-radius-0-5rem); background: var(--ind-color-admin-surface); color: var(--ind-color-admin-text); padding: var(--ind-space-0-55rem) var(--ind-space-0-65rem); font: inherit; }
