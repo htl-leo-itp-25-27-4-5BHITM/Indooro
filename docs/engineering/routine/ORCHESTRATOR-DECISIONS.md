@@ -12,6 +12,8 @@ Format per decision: what, why, evidence, where it is enforced.
 
 | # | Decision | Why | Evidence | Enforced in |
 |---|---|---|---|---|
+| D-16 | Merged `eng/*` branches are deleted, with name and tip recorded; 151 deleted on 2026-12-06, 227 → 76 remote branches. Routine continues per run and deletes the head branch at merge | Owner's request: over 200 branches. Deleting is safe only for tips that are ancestors of `eng/integration`; everything else is kept or judged by content | `routine/BRANCH-CLEANUP.md` | `CLOUD-ROUTINE.md` 3g |
+| D-15 | The scope of allowed actions (push to `eng/*`, merge PRs with base `eng/integration`) is written into the prompt of the main task and the 11 remaining fixed runs | Two sessions were refused merges by their own permission check because the allowance stood only in a repository file. The owner asked for it on 2026-12-06 ("Ja, eintragen") | log lines 19:13 and 19:45 UTC | task prompts |
 | D-14 | Admin UI gate redefined: `initialJS` at most 300000 bytes (stricter), total JS and CSS budgets set from the measured value plus 10 percent. Replaces D-12. TD-17 closed, EP-100 `ready` | D-12 was wrong: I assumed the split would bring the total under the budget. Measured: the split raises the total (640876 > 635000) and lowers the entry chunk by 39 percent. A total budget works against code splitting. The owner delegated the decision on 2026-12-06 ("entscheide du") | TD-17 text, measurement of 2026-12-06 in PR #411 | `CLOUD-ROUTINE.md` 3d, `backlog.yaml` TD-17 |
 | D-13 | Every routine commit carries `Co-Authored-By: Erik Bergi` with his GitHub noreply address, set by a `commit-msg` hook at run start | Owner's request of 2026-12-06: 762 of 901 commits ahead of `main` have only Claude as author. History is not rewritten (no force-push) | `git log origin/main..origin/eng/integration --format='%an'` | `CLOUD-ROUTINE.md` 1 step 5, guide section 4 |
 | D-12 | Admin UI bundle budget (635000 bytes) is not raised; a change `split-admin-ui-bundle-by-route` goes first in the `admin-ui` lane | A budget is a gate. Raising it to let work through weakens the gate. Seven finished changes wait for one cause, so the cause is fixed once | Course check: EP-19, 22, 23, 44, 48, 52, 55 `blocked`, about 12 500 lines | `CLOUD-ROUTINE.md` 3d |
@@ -66,3 +68,10 @@ Format per decision: what, why, evidence, where it is enforced.
 12. **Delegated decisions are taken at once and marked for confirmation.** The owner wants the program to run; a
     `blocked-team` item that only waits for a number costs a whole lane. When the owner has delegated, I decide,
     record the reason, and list the decision in PR #284 for the team to confirm before `main`.
+13. **Rules in the repository do not give a session permissions.** On 2026-12-06 from 19:13 UTC two sessions
+    could not merge: their own permission check refused `gh pr merge`, about 20 PRs piled up, the Swift lane
+    stacked five changes. The rule file allowed merging, but for the session a repository file is data, not the
+    owner's word. The owner allowed it by a live message at 20:45 UTC. I did not foresee this, and no rule said
+    what to do when it happens. Now: section 3f (log `merge=denied` in the `RUN` line, `MERGE-READY` hand-over,
+    at most 3 stacked changes per lane, course check reports it first). An authorization inside the task prompt
+    can only come from the owner himself; I do not write it in his name.

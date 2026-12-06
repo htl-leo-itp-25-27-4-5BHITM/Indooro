@@ -25,7 +25,7 @@ import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 @Path("/api/beacons")
-@RolesAllowed({"admin", "region-manager", "store-manager"})
+@RolesAllowed({"admin", "region-manager", "store-manager", "store-editor", "store-viewer"})
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 @Tag(name = "beacons")
@@ -52,6 +52,7 @@ public class BeaconAdminResource extends AdminApiSupport {
 
     @Operation(operationId = "createBeacon")
     @POST
+    @RolesAllowed("admin")
     public Response createBeacon(@Valid BeaconDtos.BeaconCreateRequest request, @Context UriInfo uriInfo) {
         return created(uriInfo, beaconAdminService.createBeacon(request).id());
     }
@@ -59,6 +60,7 @@ public class BeaconAdminResource extends AdminApiSupport {
     @Operation(operationId = "bulkCreateBeacons")
     @POST
     @Path("/bulk")
+    @RolesAllowed("admin")
     public BeaconDtos.BeaconBulkCreateResponse bulkCreate(@Valid BeaconDtos.BeaconBulkCreateRequest request) {
         return beaconAdminService.bulkCreate(request);
     }
@@ -73,6 +75,7 @@ public class BeaconAdminResource extends AdminApiSupport {
     @Operation(operationId = "updateBeacon")
     @PUT
     @Path("/{beaconId}")
+    @RolesAllowed({"admin", "region-manager", "store-manager", "store-editor"})
     public BeaconDtos.BeaconResponse updateBeacon(@PathParam("beaconId") UUID beaconId,
                                                   @Valid BeaconDtos.BeaconCreateRequest request) {
         return beaconAdminService.updateBeacon(beaconId, request);
@@ -81,6 +84,7 @@ public class BeaconAdminResource extends AdminApiSupport {
     @Operation(operationId = "archiveBeacon")
     @PATCH
     @Path("/{beaconId}/archive")
+    @RolesAllowed({"admin", "region-manager", "store-manager"})
     public BeaconDtos.BeaconResponse archiveBeacon(@PathParam("beaconId") UUID beaconId) {
         return beaconAdminService.archiveBeacon(beaconId);
     }
@@ -88,6 +92,7 @@ public class BeaconAdminResource extends AdminApiSupport {
     @Operation(operationId = "assignBeacon")
     @POST
     @Path("/{beaconId}/assign")
+    @RolesAllowed({"admin", "region-manager", "store-manager", "store-editor"})
     public BeaconDtos.BeaconAssignmentResponse assignBeacon(@PathParam("beaconId") UUID beaconId,
                                                             @Valid BeaconDtos.BeaconAssignmentRequest request) {
         return beaconAdminService.assignBeacon(beaconId, request.storeId());
@@ -96,6 +101,7 @@ public class BeaconAdminResource extends AdminApiSupport {
     @Operation(operationId = "releaseBeacon")
     @POST
     @Path("/{beaconId}/release")
+    @RolesAllowed({"admin", "region-manager", "store-manager", "store-editor"})
     public Map<String, Object> releaseBeacon(@PathParam("beaconId") UUID beaconId) {
         return beaconAdminService.releaseBeacon(beaconId);
     }

@@ -12,6 +12,10 @@ info:
     - `x-indooro-access`: effective access class today
       (`public`, `authenticated`, `role:admin`, `role:admin|region-manager`, `role:admin|region-manager|store-manager`).
       Region and store scope is enforced additionally by `AdminAccessService` for non-admin roles.
+      The roles `store-editor` and `store-viewer` are store-scoped like `store-manager`: `store-viewer` may call
+      read operations only, `store-editor` may not update or archive the store or archive a beacon
+      (matrix in `docs/RUNBOOK.md`); operations classed `role:admin|region-manager|store-manager` are open to
+      them only where the resource annotation lists them.
     - `x-indooro-consumers`: known shipped consumers (`ios`, `admin-ui`, `customer-web`, `api-tests`, `none`).
     - `x-indooro-findings` (optional): audit finding ids from `docs/audit/CODE_AUDIT.md`.
 
@@ -1164,7 +1168,7 @@ paths:
       operationId: createAccessAssignment
       summary: Give a Keycloak user admin-UI access with a role and scope.
       description: >-
-        store-manager needs storeId, region-manager needs regionId, admin has neither. Region and store must be
+        store-manager, store-editor and store-viewer need storeId, region-manager needs regionId, admin has neither. Region and store must be
         active. One active assignment per Keycloak subject (409 otherwise). Writes an audit entry USER_ACCESS/CREATE.
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
       x-indooro-access: role:admin
@@ -4214,7 +4218,7 @@ components:
         subject: { type: string }
         username: { type: string }
         email: { type: [string, "null"] }
-        role: { type: string, enum: [admin, region-manager, store-manager] }
+        role: { type: string, enum: [admin, region-manager, store-manager, store-editor, store-viewer] }
         scope:
           type: object
           properties:
@@ -4297,7 +4301,7 @@ components:
         keycloakSubject: { type: string, maxLength: 120, description: "Keycloak user id (claim sub)." }
         username: { type: string, maxLength: 120 }
         email: { type: [string, "null"], format: email, maxLength: 254 }
-        role: { type: string, enum: [admin, region-manager, store-manager] }
+        role: { type: string, enum: [admin, region-manager, store-manager, store-editor, store-viewer] }
         regionId: { type: [string, "null"], format: uuid, description: "Required for region-manager, otherwise null." }
         storeId: { type: [string, "null"], format: uuid, description: "Required for store-manager, otherwise null." }
     AccessAssignmentResponse:
@@ -4307,7 +4311,7 @@ components:
         keycloakSubject: { type: string }
         username: { type: string }
         email: { type: [string, "null"] }
-        role: { type: string, enum: [admin, region-manager, store-manager] }
+        role: { type: string, enum: [admin, region-manager, store-manager, store-editor, store-viewer] }
         regionId: { type: [string, "null"], format: uuid }
         regionName: { type: [string, "null"] }
         storeId: { type: [string, "null"], format: uuid }

@@ -213,6 +213,43 @@ The backlog must never run dry. In every run in mode full, in parallel to the im
 - **After a batch of merges**: read the checks of the standing PR #284 and run the cross-component commands
   (section 8 step 3b.3) before the next batch. A red check is fixed before new merges of that component.
 
+## 3f. When the session's own permission check refuses a merge or a push
+
+Observed on 2026-12-06 (sessions Npub and Qp34): the permission check of a cloud session refused
+`gh pr merge` and one push, although the rules here allow them. Other sessions could merge. The check belongs to
+the session, not to this file; nothing in the repository can lift it, and the routine does not try to get
+around it. Only the owner can allow it, by a message in that session.
+
+- Refused once: do not retry in other forms. Append `NOTE <utc> merge-denied pr=<n> session=<id>` to the log.
+- Keep one line `MERGE-READY <utc> <pr numbers in merge order>` current in the log (reviewed, CI green, conflicts
+  resolved, order by lane and stacking). This is the hand-over to a session that can merge.
+- Do not stack more than 3 unmerged changes in one lane. At that point the lane's writer slot goes to another
+  lane, to reviews, or to tests for merged changes. Work on top of a long unmerged chain is lost work if the
+  chain changes.
+- Every run, right after run start: test once whether this session can merge (the first PR of the newest
+  `MERGE-READY` line). Can: work that line off before anything else. Cannot: log it in the `RUN` line as
+  `merge=denied`, so that the owner and the course check see it at once.
+- Course check: counts `merge-denied` notes and the age of the oldest `MERGE-READY` PR; older than 3 hours is a
+  `Mangel` in question 6 and goes to the top of "Entscheidungen für den Menschen".
+
+## 3g. Branch cleanup (owner's request of 2026-12-06: over 200 branches; nothing may be lost)
+
+Once per run, after the first batch of merges, by one `haiku` agent or the orchestrator itself:
+
+- Candidates: remote branches that start with `eng/`, except `eng/integration`. Never any other branch.
+- Delete (`git push origin --delete <branch>`) only when all hold: the tip is an ancestor of
+  `origin/eng/integration` (`git merge-base --is-ancestor`), no open pull request has it as head or base, the
+  last commit is older than 3 hours, no `CLAIM` of the last 3 hours names its change.
+- Before deleting, append branch name and tip commit to `routine/BRANCH-CLEANUP.md`; commit with `[skip ci]`.
+- A branch with commits that are not in `eng/integration` and without open pull request (`-wip-` branches,
+  abandoned plans): compare its content (`git diff origin/eng/integration...<branch>`, `git cherry`). Content is
+  already in `eng/integration` by another commit: note that in the record with the evidence, then delete. Real
+  unmerged work: open a draft pull request against `eng/integration` with a status note, or continue it. Not
+  sure: keep it and list it in the record. Never delete on doubt.
+- After a pull request is merged, its head branch is deleted in the same step (`gh pr merge --merge
+  --delete-branch`), unless another open pull request is stacked on it.
+- Local worktrees of finished agents are removed (`git worktree remove`, `git worktree prune`).
+
 ## 4. Use the whole usage window
 
 The owner wants every usage window used completely. Therefore:

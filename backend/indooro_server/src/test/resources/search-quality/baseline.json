@@ -3,8 +3,8 @@
   "tolerance" : 0.02,
   "global" : {
     "hitAt3" : 1.0,
-    "precisionAt3" : 0.95,
-    "mrr" : 0.965,
+    "precisionAt3" : 0.952,
+    "mrr" : 0.967,
     "top1Rate" : 1.0
   },
   "kinds" : {
@@ -28,13 +28,13 @@
       "top1Rate" : 1.0
     },
     "compound" : {
-      "queries" : 9,
+      "queries" : 11,
       "hitAt3" : 1.0,
-      "precisionAt3" : 0.889,
-      "mrr" : 0.944
+      "precisionAt3" : 0.909,
+      "mrr" : 0.955
     },
     "compound-query" : {
-      "queries" : 9,
+      "queries" : 13,
       "hitAt3" : 1.0,
       "precisionAt3" : 1.0,
       "mrr" : 1.0,

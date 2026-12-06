@@ -18,7 +18,7 @@ import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 @Path("/api/stores/{storeId}/readiness")
-@RolesAllowed({"admin", "region-manager", "store-manager"})
+@RolesAllowed({"admin", "region-manager", "store-manager", "store-editor", "store-viewer"})
 @Produces(MediaType.APPLICATION_JSON)
 @Tag(name = "store-readiness")
 public class StoreReadinessResource {

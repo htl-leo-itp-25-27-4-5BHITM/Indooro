@@ -23,7 +23,7 @@ import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 @Path("/api/stores/{storeId}/layout")
-@RolesAllowed({"admin", "region-manager", "store-manager"})
+@RolesAllowed({"admin", "region-manager", "store-manager", "store-editor", "store-viewer"})
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 @Tag(name = "store-layouts")
@@ -57,6 +57,7 @@ public class StoreLayoutAdminResource {
     @Operation(operationId = "saveStoreLayoutVersion")
     @POST
     @Path("/versions")
+    @RolesAllowed({"admin", "region-manager", "store-manager", "store-editor"})
     public Response saveLayoutVersion(@PathParam("storeId") UUID storeId,
                                       @Valid LayoutDtos.LayoutSaveRequest request,
                                       @Context UriInfo uriInfo) {
@@ -66,6 +67,7 @@ public class StoreLayoutAdminResource {
     @Operation(operationId = "activateStoreLayoutVersion")
     @POST
     @Path("/versions/{layoutId}/activate")
+    @RolesAllowed({"admin", "region-manager", "store-manager", "store-editor"})
     public LayoutDtos.StoreLayoutResponse activateLayoutVersion(@PathParam("storeId") UUID storeId,
                                                                 @PathParam("layoutId") UUID layoutId,
                                                                 @Valid LayoutDtos.LayoutPublishRequest request) {
@@ -83,6 +85,7 @@ public class StoreLayoutAdminResource {
     @Operation(operationId = "restoreStoreLayoutVersion")
     @POST
     @Path("/versions/{layoutId}/restore")
+    @RolesAllowed({"admin", "region-manager", "store-manager", "store-editor"})
     public Response restoreLayoutVersion(@PathParam("storeId") UUID storeId,
                                          @PathParam("layoutId") UUID layoutId,
                                          @Valid LayoutDtos.LayoutRestoreRequest request,

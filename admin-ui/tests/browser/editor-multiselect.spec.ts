@@ -209,6 +209,27 @@ test("the buttons Kopieren and Einfügen work without the keyboard and a second 
   expect(result.elements.slice(7).map((element) => [element.x, element.y, element.category])).toEqual([[3, 11, "510/4"], [4, 12, "510/5"]]);
 });
 
+test("pasting two copies into a layout of 4999 elements is refused with the limit message and changes nothing", async ({ page }) => {
+  test.setTimeout(120_000);
+  const elements: LayoutElement[] = [shelf(1, 0, 0, { category: "510/1", meter: 1 }), shelf(2, 4, 0, { category: "510/2", meter: 2 })];
+  for (let index = 0; index < 4997; index += 1) elements.push({ id: 10 + index, type: "poi", x: index % 100, y: 10 + Math.floor(index / 100) });
+  expect(elements).toHaveLength(4999);
+  const saved: LayoutDocument[] = [];
+  await open(page, { shopName: "Grenze", gridSize: { width: 100, height: 100 }, elements }, saved);
+  await marquee(page, -0.5, -0.5, 8, 2);
+  await expect(page.getByText("2 Elemente ausgewählt")).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+C");
+  await expect(page.getByText("2 Elemente kopiert.")).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+V");
+  await expect(page.getByText("Limit von 5000 Elementen erreicht.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Rückgängig" })).toBeDisabled();
+  // Unchanged document: nothing to save, still 4999 layers, the two source shelves stay selected.
+  await expect(page.getByRole("button", { name: "Entwurf speichern" })).toBeDisabled({ timeout: 30_000 });
+  await expect(layers(page)).toHaveCount(4999, { timeout: 30_000 });
+  await expect(page.getByText("2 Elemente ausgewählt")).toBeVisible();
+  expect(saved).toEqual([]);
+});
+
 test("Ctrl+D duplicates a group; beacons are skipped with a message, anchors get new ids", async ({ page }) => {
   const saved: LayoutDocument[] = [];
   await open(page, baseLayout(), saved);
