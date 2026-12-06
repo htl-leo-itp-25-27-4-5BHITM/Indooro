@@ -53,3 +53,4 @@ DONE  2026-12-06T04:04Z extend-ci-test-coverage pr=357 tests=scripts/ci 13 ok, i
 CLAIM 2026-12-06T04:04Z add-privacy-and-retention-controls session_01HmikhP2QQHjTYHNvqA58tp
 CLAIM 2026-12-06T04:04Z add-contract-compatibility-check session_01HmikhP2QQHjTYHNvqA58tp
 NOTE  2026-12-06T04:04Z planning: EP-74,80,82,83 reviewed by a second agent and merged (#356,#359,#360,#361); EP-74 documented as two-session split
+CLAIM 2026-12-06T04:12Z add-local-dev-stack session_01HmikhP2QQHjTYHNvqA58tp
