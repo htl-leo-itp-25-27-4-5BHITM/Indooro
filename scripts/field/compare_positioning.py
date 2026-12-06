@@ -29,6 +29,7 @@ from typing import Callable, List, Optional, Sequence
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import fetch_layout  # noqa: E402
+import recording_origin  # noqa: E402
 from analyze_walk import (  # noqa: E402
     DEFAULT_INCOMING,
     DEFAULT_WORK_DIR,
@@ -37,7 +38,6 @@ from analyze_walk import (  # noqa: E402
     SWIFT_DIR,
     AnalysisError,
     anonymize_to,
-    is_synthetic,
     newest_incoming,
     resolve_layout,
 )
@@ -113,10 +113,18 @@ def compare(
     anonymized = work_dir / f"{name}.anon.jsonl"
     anonymize_to(recording, anonymized)
 
-    if is_synthetic(recording):
-        print("Hinweis: synthetische Aufnahme. Das Ergebnis ist keine Messung.", file=sys.stderr)
+    origin = recording_origin.origin_of_file(anonymized)
+    if not recording_origin.is_measured_evidence(origin):
+        print(
+            f"Hinweis: Herkunft der Aufnahme: {recording_origin.LABELS[origin]}. "
+            "Das Ergebnis ist kein Messnachweis (nur eine ausdrueckliche Messung, origin measured, zaehlt).",
+            file=sys.stderr,
+        )
     code = runner(anonymized, layout_path, work_dir, name, warmup)
     if code == 0:
+        written = work_dir / f"{name}-comparison.json"
+        if written.is_file():
+            recording_origin.annotate_comparison(written, origin)  # Herkunft aus der Kopfzeile, nie aus dem Dateinamen
         return 0
     if code == NO_TRUTH_EXIT:
         print(

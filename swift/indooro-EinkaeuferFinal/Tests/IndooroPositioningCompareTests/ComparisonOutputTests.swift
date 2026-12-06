@@ -99,6 +99,40 @@ final class ComparisonOutputTests: XCTestCase {
         XCTAssertTrue(result.summaryText().contains("keine Kennzahlen"))
     }
 
+    /// EP-03: `recordingOrigin` comes from the explicit session declaration, never from the file name.
+    func testRecordingOriginIsExplicitAndIgnoresTheFileName() async throws {
+        func origin(_ result: PositioningComparisonResult) throws -> String? {
+            (try JSONSerialization.jsonObject(with: result.json()) as? [String: Any])?["recordingOrigin"] as? String
+        }
+        let v2 = #"{"app":"1.0 (1)","deviceModel":"iPhone15,2","os":"iOS 18.5","role":"evaluation","scenario":"S2","schema":"indooro-recording/2","t":1792000000.0,"type":"session"}"#
+        let measured = #"{"app":"1.0 (1)","deviceModel":"iPhone15,2","origin":"measured","os":"iOS 18.5","schema":"indooro-recording/3","t":1792000000.0,"type":"session"}"#
+        let simulated = #"{"origin":"simulated","receiver":"profile-ios-default","schema":"indooro-recording/3","source":{"generator":"g","kind":"simulator","parameterHash":"0000000000000000000000000000000000000000000000000000000000000000","scenarioId":"s","seed":1,"version":"1"},"t":1792000000.0,"type":"session"}"#
+        let body = try ComparisonFixtures.recordingText()
+        let fieldName = "testraum-2026-11-20-1.jsonl"
+        let noSession = try await run(recording: body, name: fieldName)
+        XCTAssertEqual(try origin(noSession), "unknown")
+        XCTAssertTrue(noSession.summaryText().contains("Herkunft: unknown"))
+        let legacy = try await run(recording: v2 + "\n" + body, name: fieldName)
+        XCTAssertEqual(try origin(legacy), "unknown")
+        let renamedMeasured = try await run(recording: measured + "\n" + body, name: "synthetic-copy.jsonl")
+        XCTAssertEqual(try origin(renamedMeasured), "measured")
+        let simulatedRun = try await run(recording: simulated + "\n" + body, name: fieldName)
+        XCTAssertEqual(try origin(simulatedRun), "simulated")
+    }
+
+    /// recording-format spec "Marker count": continuous truth lines are not markers for the comparison metrics.
+    func testContinuousTruthLinesAreNotMarkers() async throws {
+        let base = try await run(recording: try ComparisonFixtures.recordingText())
+        var extra = ""
+        for index in 0..<60 {
+            extra += #"{"kind":"continuous","t":\#(1792000000.0 + Double(index) * 0.5),"type":"truth","x":99.0,"y":99.0}"# + "\n"
+        }
+        let withTrack = try await run(recording: extra + (try ComparisonFixtures.recordingText()))
+        XCTAssertEqual(withTrack.currentMetrics.median, base.currentMetrics.median)
+        XCTAssertEqual(withTrack.currentMetrics.epochsWithTruth, base.currentMetrics.epochsWithTruth)
+        XCTAssertEqual(withTrack.engineMetrics.median, base.engineMetrics.median)
+    }
+
     func testSessionRoleAndScenarioAreReported() async throws {
         let session = #"{"app":"1.0 (1)","deviceModel":"iPhone15,2","os":"iOS 18.5","role":"evaluation","scenario":"S2","schema":"indooro-recording/2","t":1792000000.0,"type":"session"}"#
         let result = try await run(recording: session + "\n" + ComparisonFixtures.recordingText())

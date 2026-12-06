@@ -1,3 +1,4 @@
+import { isMeasuredEvidence, isNotMeasurement } from "../core/origin";
 import type { EvaluationResult } from "../core/types";
 import type { ReportInput } from "./reportModel";
 
@@ -11,7 +12,7 @@ export function buildResultsJson(input: ReportInput, opts: { includeEstimates?: 
     format: "indooro-positioning-lab-results/1",
     tool: { name: "Indooro Positioning Lab", version: input.toolVersion, gitCommit: input.gitCommit ?? null },
     generatedAt: input.generatedAt,
-    hasSyntheticData: runs.some((r) => r.origin === "synthetic") || results.some((r) => r.origin === "synthetic"),
+    hasSyntheticData: runs.some((r) => isNotMeasurement(r.origin)) || results.some((r) => isNotMeasurement(r.origin)),
     campaign: {
       id: campaign.id,
       name: campaign.name,
@@ -33,6 +34,9 @@ export function buildResultsJson(input: ReportInput, opts: { includeEstimates?: 
       fileName: r.provenance.fileName,
       sha256: r.provenance.sha256,
       synthetic: r.provenance.synthetic ?? null,
+      recordingOrigin: r.provenance.recordingOrigin ?? null,
+      recordingSource: r.provenance.recordingSource ?? null,
+      measuredEvidence: isMeasuredEvidence(r),
     })),
     results: results.map((r) => ({
       runId: r.runId,

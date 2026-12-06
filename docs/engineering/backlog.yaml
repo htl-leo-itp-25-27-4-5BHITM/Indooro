@@ -11,7 +11,7 @@ branch_prefix: "eng/"
 changes:
   - {id: port-navigation-core-to-linux,        ep: EP-01, program: foundation,  wave: 1, cloud: 2, lane: swift,    depends_on: [],                     soft: ["PR #226"],          status: merged-open-human-tasks}
   - {id: define-spatial-store-model,           ep: EP-02, program: foundation,  wave: 1, cloud: 2, lane: spatial,  depends_on: [],                     soft: [EP-01],              status: merged}
-  - {id: extend-recording-format-provenance,   ep: EP-03, program: foundation,  wave: 1, cloud: 2, lane: recording, depends_on: [],                    soft: ["PR #226"],          status: in-progress}
+  - {id: extend-recording-format-provenance,   ep: EP-03, program: foundation,  wave: 1, cloud: 2, lane: recording, depends_on: [],                    soft: ["PR #226"],          status: merged-open-human-tasks}
   - {id: fix-positioning-pipeline-defects,     ep: EP-04, program: positioning, wave: 3, cloud: 2, lane: swift,    depends_on: [EP-01, EP-02, EP-05],  soft: [],                   status: ready-after-deps}
   - {id: add-positioning-strategy-interface,   ep: EP-05, program: positioning, wave: 2, cloud: 2, lane: swift,    depends_on: [EP-01],                soft: [],                   status: in-progress}
   - {id: add-grid-bayes-position-estimator,    ep: EP-06, program: positioning, wave: 3, cloud: 2, lane: swift,    depends_on: [EP-01, EP-02, EP-05],  soft: [], needs_to_finish: [EP-09], status: ready-after-deps}

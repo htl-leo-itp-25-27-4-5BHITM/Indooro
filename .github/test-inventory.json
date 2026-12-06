@@ -98,6 +98,12 @@
       "command": "unittest discover -s scripts/field"
     },
     {
+      "id": "recording-conformance",
+      "prefix": "recording/conformance/",
+      "workflow": ".github/workflows/recording-format.yaml",
+      "command": "unittest discover -s recording/conformance"
+    },
+    {
       "id": "ops-scripts",
       "prefix": "scripts/ops/tests/",
       "workflow": ".github/workflows/ci.yaml",
