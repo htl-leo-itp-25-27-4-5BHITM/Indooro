@@ -25,6 +25,8 @@ Alternative B: raise the threshold or add a PR note. Forbidden by the owner's re
 Alternative C: one manual chunk for the whole `src/editor/` directory. Same 149 KB. Rejected.
 Chosen: explicit groups through `manualChunks`, defined in a pure module `scripts/chunk-groups.mjs` exporting `editorChunk(id: string): string | undefined` and `EDITOR_GROUPS` (group name to list of module basenames). A group must only import from itself or from a group lower in the order `editor-base` < `editor-import` and `editor-analysis` (these two must not import each other). `LayoutEditor.tsx` and every module not listed stay out of the rule. A cycle between groups would make Rollup emit circular chunk imports (works at runtime with ESM live bindings, but it hides initialisation order bugs), so the test in D4 forbids it.
 
+Exception, `EDITOR_FOUNDATION` (`geometry`, `model`, `validation`): `anchors.ts` (AnchorPrintPage) already imports `validation`, which imports `geometry` and `model`, so these three sit in a small shared chunk. Listing them in `editor-base` would make AnchorPrintPage load the whole base group (measured +25 KB on that route). They stay unlisted; groups may import them because they import nothing but each other and so cannot close a cycle. The dependency test checks both facts.
+
 If the dependency scan (task 1.2) finds a module that two groups need, it moves to the lower group (`editor-base`) rather than creating a cycle. Known cases: `FloorplanImportPanel.tsx` (`editor-import`) imports `reachability.ts`, so `reachability` belongs to `editor-base`, not to `editor-analysis`. `CoveragePanel.tsx` contains `PlanImportBlock`, which imports `planImport.ts`; `planImport.ts` goes to `editor-base` if `editor-analysis` would otherwise import `editor-import`.
 
 ### D2. Module ids by basename list, not by directory
@@ -45,7 +47,7 @@ With `manualChunks` only, a static importer still loads every chunk it needs. `E
 ### D5. Numbers and their source
 
 - 120000 raw: the owner's target in the planning request (guess about headroom: 20 percent below the 150000 threshold); the measured post-split maximum is expected at about 70000 (estimate = source size times 0.51, the measured ratio 148890/291215 of this build). Task 3.2 replaces the estimate by the measured value and writes it into the PR.
-- gzip limit: guess 45000 before measurement (the old chunk is 51339 gzip, the largest new chunk is expected near 25000). Task 3.2 sets the final gzip limit to the largest measured lazy chunk rounded up to the next 5000, but never above 45000. If the largest chunk measures above 45000 gzip after the split, the groups are re-cut, the budget is not raised.
+- gzip limit: guess 45000 before measurement (the old chunk is 51339 gzip, the largest new chunk is expected near 25000). Task 3.2 sets the final gzip limit to the largest measured lazy chunk rounded up to the next 5000 plus one further 5000 step of headroom (the largest chunk may be an unrelated page), but never above 45000. If the largest chunk measures above 45000 gzip after the split, the groups are re-cut, the budget is not raised.
 
 ## Error cases and risks
 
