@@ -10,7 +10,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 
 | Change | Scenarios | Covered | Tagged | fehlt | partial |
 |---|---|---|---|---|---|
-| EP-01 port-navigation-core-to-linux | 22 | 16 | 4 | 2 | 0 |
+| EP-01 port-navigation-core-to-linux | 22 | 17 | 4 | 1 | 0 |
 | EP-02 define-spatial-store-model | 39 | 37 | 1 | 0 | 1 |
 | EP-03 extend-recording-format-provenance | 32 | 32 | 0 | 0 | 0 |
 | EP-05 add-positioning-strategy-interface | 27 | 25 | 2 | 0 | 0 |
@@ -25,7 +25,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-21 add-catalog-stable-product-key | 20 | 20 | 0 | 0 | 0 |
 | EP-25 unify-ble-channel-model | 18 | 18 | 0 | 0 | 0 |
 | EP-27 add-motion-simulation-for-pdr | 23 | 23 | 0 | 0 | 0 |
-| EP-28 extend-ci-test-coverage | 15 | 13 | 1 | 1 | 0 |
+| EP-28 extend-ci-test-coverage | 15 | 14 | 1 | 0 | 0 |
 | EP-29 add-positioning-lab-headless-cli | 22 | 22 | 0 | 0 | 0 |
 | EP-30 fix-engineering-doc-drift | 12 | 12 | 0 | 0 | 0 |
 | EP-38 optimize-shopping-route-order | 25 | 25 | 0 | 0 | 0 |
@@ -39,11 +39,11 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-64 harden-field-scripts | 22 | 22 | 0 | 0 | 0 |
 | EP-65 add-recording-anonymisation-tool | 18 | 18 | 0 | 0 | 0 |
 | EP-67 add-contract-compatibility-check | 16 | 16 | 0 | 0 | 0 |
-| EP-68 add-backend-property-tests | 16 | 11 | 0 | 5 | 0 |
+| EP-68 add-backend-property-tests | 16 | 13 | 0 | 3 | 0 |
 | EP-71 add-local-dev-stack | 14 | 10 | 3 | 0 | 1 |
-| EP-86 add-backend-integration-tests-with-postgres-in-ci | 15 | 14 | 0 | 1 | 0 |
-| EP-97 accept-readiness-enum-additions-in-contract-ledger | 12 | 6 | 5 | 1 | 0 |
-| **Total** | 696 | 647 | 28 | 12 | 9 |
+| EP-86 add-backend-integration-tests-with-postgres-in-ci | 15 | 15 | 0 | 0 | 0 |
+| EP-97 accept-readiness-enum-additions-in-contract-ledger | 12 | 7 | 5 | 0 | 0 |
+| **Total** | 696 | 653 | 28 | 6 | 9 |
 
 Not yet recorded: none
 
@@ -71,7 +71,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-01 | Linux CI job gates the portable package | Unrelated change | CI-Schritt: swift-linux.yaml `paths:` filter (workflow, no test) |
 | EP-01 | Cross-platform float tolerances are documented and used by baseline tests | Replay determinism stays exact | IndooroNavigationTests/NavigationReplayTests::testReplayingTheSameFixtureTwiceYieldsIdenticalMetrics |
 | EP-01 | Cross-platform float tolerances are documented and used by baseline tests | Cross-platform baseline | IndooroNavigationTests/ReplayToleranceTests::testEqualAndWithinTolerancePass, ::testOutsideToleranceIsReportedWithToleranceClass |
-| EP-01 | Engine sources and test helpers exist once | Duplicate scan | **fehlt** (one-off shasum command in the spec, no script or test) |
+| EP-01 | Engine sources and test helpers exist once | Duplicate scan | scripts/ci/test_scenario_gaps.py::SwiftDuplicateScan::test_no_identical_swift_files_across_test_trees, ::test_scan_reports_identical_helper_files (failing fixture) |
 | EP-01 | Engine sources and test helpers exist once | Root package still compares pipelines | Lokal 9.2 (macOS root `swift test`, `IndooroPositioningCompareTests`) |
 | EP-01 | Navigation core behaviour is unchanged by the port | Replay metrics before and after | Lokal 6.2 / 9.2 (macOS before/after comparison of `REPLAY` lines) |
 | EP-01 | Navigation core behaviour is unchanged by the port | App still builds | Lokal 9.2 (`xcodebuild build` on macOS) |
@@ -550,7 +550,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-28 | Coverage reports are produced and never gate | Backend report is uploaded | CI-Schritt: `.github/workflows/ci.yaml` artifact `backend-jacoco`; no test |
 | EP-28 | Coverage reports are produced and never gate | Low coverage does not fail the build | CI-Schritt: ci.yaml / extra-tests.yaml coverage steps carry no threshold ("informational"); no test |
 | EP-28 | Coverage reports are produced and never gate | Existing gate unchanged | Mensch 5.5 (review of the workflow diff in the PR); no test |
-| EP-28 | Coverage tooling is pinned, free and development-only | Vitest coverage package matches vitest | **fehlt** (versions `@vitest/coverage-v8` 3.2.4 pinned in pilot-showcase and tools/beacon-lab package.json; no check compares them with vitest) |
+| EP-28 | Coverage tooling is pinned, free and development-only | Vitest coverage package matches vitest | scripts/ci/test_scenario_gaps.py::VitestCoveragePackageMatchesVitest (reads both package-lock.json files: vitest and @vitest/coverage-v8 resolve to the same version in each project and across both) |
 | EP-28 | Coverage tooling is pinned, free and development-only | Bundle unchanged | CI-Schritt: `npm run check:bundle` in pilot-showcase (scripts/check-bundle-budget.mjs); build output not asserted by a test |
 
 ## EP-29 add-positioning-lab-headless-cli
@@ -895,7 +895,7 @@ Status merged. Quelle: Suche im Testcode, Test gelesen.
 
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
-| EP-68 | Backend property tests use one pinned library | Library is test scoped and pinned | **fehlt** (pom.xml `jqwik.version` 1.8.5, scope test; no test or check reads it) |
+| EP-68 | Backend property tests use one pinned library | Library is test scoped and pinned | scripts/ci/test_scenario_gaps.py::JqwikIsTestScopedAndPinned::test_dependency_scope_and_version |
 | EP-68 | Backend property tests use one pinned library | Property classes run with the normal test goal | **fehlt** (surefire discovery of `*PropertyTest`; only exercised by running the build) |
 | EP-68 | Layout validation has property tests | Arbitrary JSON never causes an unexpected exception | service/LayoutDocumentValidatorPropertyTest::arbitraryJsonOnlyEverFailsWithBadRequest, ::layoutShapedJsonOnlyEverFailsWithBadRequest, ::mostlyValidLayoutOnlyEverFailsWithBadRequest |
 | EP-68 | Layout validation has property tests | Valid layout is accepted unchanged | service/LayoutDocumentValidatorPropertyTest::validLayoutIsAcceptedAndNotModified |
@@ -910,7 +910,7 @@ Status merged. Quelle: Suche im Testcode, Test gelesen.
 | EP-68 | Import parsing has property tests | Noise lines are ignored | service/PdfImportServicePropertyTest::linesWithoutDigitsDoNotChangeTheResult |
 | EP-68 | Import parsing has property tests | Random bytes end in a known outcome | service/PdfImportServicePropertyTest::randomBytesEndInAListOrAKnownException, ::validPdfWithCutOffTailEndsInAListOrAKnownException, ::validPdfWithOneCorruptedByteEndsInAListOrAKnownException |
 | EP-68 | Property failures are reproducible and become example tests | Replay of a failed property | **fehlt** (jqwik seed replay is library behaviour; `jqwik.database` in src/test/resources/junit-platform.properties, no test) |
-| EP-68 | Property failures are reproducible and become example tests | Database file stays out of the repository | **fehlt** (database path is `target/jqwik-database`, covered by the ignored target directory; no test) |
+| EP-68 | Property failures are reproducible and become example tests | Database file stays out of the repository | scripts/ci/test_scenario_gaps.py::JqwikIsTestScopedAndPinned::test_database_file_stays_out_of_the_repository (`git check-ignore` on the configured jqwik.database path, no tracked jqwik-database file) |
 
 ## EP-71 add-local-dev-stack
 
@@ -941,7 +941,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 |---|---|---|---|
 | EP-86 | Backend integration tests run in the verify phase | Verify runs the PostgreSQL integration tests | CI-Schritt: `mvn -B verify` in ci.yaml followed by scripts/ci/check_failsafe_reports.py (reports of UnderlayPostgresIT and RetentionAnonymisationPostgresIT must exist); failsafe `**/*IT.java` in pom.xml; no unit test |
 | EP-86 | Backend integration tests run in the verify phase | A failing integration test fails the build | CI-Schritt: failsafe `verify` goal in pom.xml; no test |
-| EP-86 | Backend integration tests run in the verify phase | Test phase does not run integration tests | **fehlt** (surefire/failsafe split in pom.xml; no test asserts that `mvn test` skips `*IT`) |
+| EP-86 | Backend integration tests run in the verify phase | Test phase does not run integration tests | scripts/ci/test_scenario_gaps.py::BackendTestPhaseSkipsIntegrationTests (pom.xml: surefire has no *IT include, failsafe owns `**/*IT.java` in integration-test/verify; the `target/failsafe-reports` absence follows from that configuration, `mvn test` itself is not run) |
 | EP-86 | Backend integration tests run in the verify phase | The full-run test stays manual | backend pom.xml failsafe `<exclude>**/StoreOnboardingFullRunIT.java</exclude>`; scripts/ci/test_check_failsafe_reports.py::test_manual_absent_allowed (checker side); the `run_full_local.sh` path is not tested |
 | EP-86 | PostgreSQL integration tests skip locally and fail in CI when the database is missing | Database reachable | at/htl/testsupport/PostgresAvailabilityConditionTest::reachableEnablesWithAnyCiValue |
 | EP-86 | PostgreSQL integration tests skip locally and fail in CI when the database is missing | Database unreachable on a developer machine | at/htl/testsupport/PostgresAvailabilityConditionTest::unreachableWithoutCiIsSkippedWithGermanReason, ::unreachableWithCiFalseIsStillSkipped |
@@ -972,4 +972,4 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-97 | The check can print the ledger lines for findings that are not accepted yet | Not JSON | scripts/contract/check-breaking.test.mjs "suggest-ledger with plain text output exits 3 and says the output was not JSON" |
 | EP-97 | The check can print the ledger lines for findings that are not accepted yet | Incompatible options | scripts/contract/check-breaking.test.mjs "suggest-ledger together with --static-only is a usage error (3)" |
 | EP-97 | Growth of the shared error code enum is accepted through the ledger | One new error code | Lokal 2.2 (scratch proof with oasdiff and Docker) |
-| EP-97 | Growth of the shared error code enum is accepted through the ledger | Header documents the procedure | **fehlt** (header of api/openapi/oasdiff-accepted-breaking.txt written in task 3.2, no test reads it) |
+| EP-97 | Growth of the shared error code enum is accepted through the ledger | Header documents the procedure | scripts/ci/test_scenario_gaps.py::LedgerHeaderDocumentsProcedure (header names `npm run contract:breaking:suggest` and "NEW marker per acceptance") |
