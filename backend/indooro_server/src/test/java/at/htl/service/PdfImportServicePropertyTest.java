@@ -5,6 +5,7 @@ import at.htl.service.PdfImportService.ImportItem;
 import net.jqwik.api.Arbitraries;
 import net.jqwik.api.Arbitrary;
 import net.jqwik.api.Combinators;
+import net.jqwik.api.Example;
 import net.jqwik.api.ForAll;
 import net.jqwik.api.Property;
 import net.jqwik.api.Provide;
@@ -263,6 +264,35 @@ class PdfImportServicePropertyTest {
         assertEquals(expectedCodes, actualCodes, () -> products.stream()
                 .map(p -> p.getId() + " '" + p.getName() + "' " + p.getLayoutCode()).collect(Collectors.toList())
                 + " extracted: " + safeText(pdf));
+        Map<String, Integer> expectedIds = products.stream()
+                .collect(Collectors.toMap(Product::getLayoutCode, Product::getId));
+        Map<String, Integer> actualIds = imported.stream()
+                .collect(Collectors.toMap(ImportItem::layoutCode, ImportItem::id));
+        assertEquals(expectedIds, actualIds, () -> "ids differ, extracted: " + safeText(pdf));
+        Map<String, String> expectedNames = products.stream()
+                .collect(Collectors.toMap(Product::getLayoutCode, Product::getName));
+        Map<String, String> actualNames = imported.stream()
+                .collect(Collectors.toMap(ImportItem::layoutCode, ImportItem::name));
+        assertEquals(expectedNames, actualNames, () -> "names differ, extracted: " + safeText(pdf));
+    }
+
+    @Example
+    void exportedEightDigitIdIsImported() throws IOException {
+        assertSingleRoundTrip(new Product(10_000_000, "a", null, "1/1/1/1"));
+    }
+
+    @Example
+    void exportedLargestIdIsImported() throws IOException {
+        assertSingleRoundTrip(new Product(Integer.MAX_VALUE, "Milch", null, "310/1/1/1"));
+    }
+
+    private void assertSingleRoundTrip(Product product) throws IOException {
+        byte[] pdf = exportService.generatePdf(List.of(product));
+        List<ImportItem> imported = service.importFromPdf(pdf);
+        assertEquals(1, imported.size(), () -> "extracted: " + safeText(pdf));
+        assertEquals(product.getLayoutCode(), imported.get(0).layoutCode());
+        assertEquals(product.getName(), imported.get(0).name());
+        assertEquals(product.getId(), imported.get(0).id());
     }
 
     private String safeText(byte[] pdf) {
@@ -276,10 +306,7 @@ class PdfImportServicePropertyTest {
     /** Names of at most 27 characters (the export truncates longer names), codes inside the export limits. */
     @Provide
     Arbitrary<List<Product>> exportableProducts() {
-        // Ids stop at 7 digits: PdfExportService draws the id in a 40 pt column, an 8-digit id runs into the name
-        // column and the imported line loses its separator (found by this property: id 10000000, name "a",
-        // code 1/1/1/1; reported in the PR as "Found, not fixed").
-        Arbitrary<Product> product = Combinators.combine(Arbitraries.integers().between(1, 9_999_999), names(27),
+        Arbitrary<Product> product = Combinators.combine(Arbitraries.integers().between(1, Integer.MAX_VALUE), names(27),
                         Arbitraries.integers().between(1, 99_999), Arbitraries.integers().between(1, 999),
                         Arbitraries.integers().between(1, 50), Arbitraries.integers().between(1, 50))
                 .as((id, name, category, meter, level, position) ->
