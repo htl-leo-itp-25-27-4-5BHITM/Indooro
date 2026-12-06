@@ -161,7 +161,7 @@ extension ReplayComparisonResult {
         out.append("")
         out.append("Aufnahme: \(recordingName) (\(recordingLineCount) Zeilen, SHA-256 \(recordingSHA256.prefix(12)))")
         out.append("Herkunft: \(origin.label)")
-        out.append("Layout:   \(layout.shopName), Raster \(Int(layout.gridSize.width)) x \(Int(layout.gridSize.height)), Einheit m (1 Zelle = 1 m)")
+        out.append("Layout:   \(layout.shopName), Raster \(layout.gridSize.columns) x \(layout.gridSize.rows), Einheit m (1 Zelle = 1 m)")
         if let session {
             let scenario = sessionField("scenario") ?? "unbekannt"
             let role = sessionField("role") ?? "unbekannt"

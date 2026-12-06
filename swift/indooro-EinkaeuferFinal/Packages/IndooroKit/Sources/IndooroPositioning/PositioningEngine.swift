@@ -20,8 +20,8 @@ public struct PositioningLayout: Sendable {
         self.init(
             graph: LayoutGraphSnapshot(
                 revision: revision,
-                gridWidth: Int(layout.gridSize.width),
-                gridHeight: Int(layout.gridSize.height),
+                gridWidth: layout.gridSize.columns,
+                gridHeight: layout.gridSize.rows,
                 elements: layout.elements.filter { $0.type != "beacon" }
             ),
             beacons: BeaconCatalog(elements: layout.elements)
