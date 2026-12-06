@@ -70,6 +70,19 @@ public class StoreLayoutAdminResource {
         return storeLayoutAdminService.activateLayoutVersion(storeId, layoutId);
     }
 
+    @Operation(operationId = "restoreStoreLayoutVersion")
+    @POST
+    @Path("/versions/{layoutId}/restore")
+    public Response restoreLayoutVersion(@PathParam("storeId") UUID storeId,
+                                         @PathParam("layoutId") UUID layoutId,
+                                         @Valid LayoutDtos.LayoutRestoreRequest request,
+                                         @Context UriInfo uriInfo) {
+        LayoutDtos.StoreLayoutResponse response = storeLayoutAdminService.restoreLayoutVersion(storeId, layoutId, request);
+        // Location is the new version, not the restore path (AdminApiSupport.created would append to it).
+        return Response.created(uriInfo.getAbsolutePath().resolve("../" + response.layoutId()))
+                .entity(response).build();
+    }
+
     @Operation(operationId = "getStoreEditorContext")
     @GET
     @Path("/editor-context")

@@ -45,7 +45,7 @@ The step stream SHALL consist of lines `{"type":"step","t":<number>,"steps":<int
 The step stream SHALL apply, in this order: a per-run step length drawn from `step_length_m` and `step_length_person_sd`, a per-step relative variation `step_length_within_sd`, missed steps with probability `p_miss` (`cart_p_miss` when the scenario sets `motion.cart` to true), a delay of `step_latency_s` with jitter `step_latency_sd`, and batching of reports on a period `step_report_period_s` with a per-run phase. Every parameter SHALL be registered with value, unit, range and source class, and a value outside its range, in a profile or an override, SHALL fail generation with exit code 2 and a message naming the parameter.
 
 #### Scenario: Missed steps
-- **GIVEN** `p_miss` 0.20 and a 100 m straight walk
+- **GIVEN** `motion.cart` true (so `cart_p_miss` 0.20 applies, inside its range 0.05 to 0.50) and a 100 m straight walk
 - **WHEN** 200 seeds are generated
 - **THEN** the mean final count is within the recorded tolerance of 0.8 times the true step count
 

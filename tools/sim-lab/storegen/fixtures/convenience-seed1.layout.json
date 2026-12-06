@@ -1,0 +1,138 @@
+{
+  "shopName": "SYNTHETISCH convenience seed 1 (keine Messung)",
+  "gridSize": {
+    "width": 14,
+    "height": 22
+  },
+  "exportDate": "2026-01-01T00:00:00.000Z",
+  "elements": [
+    {
+      "id": 9100000001,
+      "type": "shelf",
+      "x": 2,
+      "y": 2,
+      "width": 2,
+      "height": 4,
+      "label": "Regal 1",
+      "color": "#E91E63",
+      "category": "501/1",
+      "meter": 1
+    },
+    {
+      "id": 9100000002,
+      "type": "shelf",
+      "x": 6,
+      "y": 2,
+      "width": 2,
+      "height": 4,
+      "label": "Regal 2",
+      "color": "#9C27B0",
+      "category": "502/1",
+      "meter": 1
+    },
+    {
+      "id": 9100000003,
+      "type": "shelf",
+      "x": 10,
+      "y": 2,
+      "width": 2,
+      "height": 3,
+      "label": "Regal 3",
+      "color": "#795548",
+      "category": "503/1",
+      "meter": 1
+    },
+    {
+      "id": 9100000004,
+      "type": "shelf",
+      "x": 10,
+      "y": 5,
+      "width": 2,
+      "height": 4,
+      "label": "Regal 4",
+      "color": "#795548",
+      "category": "503/2",
+      "meter": 2
+    },
+    {
+      "id": 9100000005,
+      "type": "shelf",
+      "x": 2,
+      "y": 6,
+      "width": 2,
+      "height": 3,
+      "label": "Regal 5",
+      "color": "#E91E63",
+      "category": "501/2",
+      "meter": 2
+    },
+    {
+      "id": 9100000006,
+      "type": "shelf",
+      "x": 6,
+      "y": 6,
+      "width": 2,
+      "height": 3,
+      "label": "Regal 6",
+      "color": "#9C27B0",
+      "category": "502/2",
+      "meter": 2
+    },
+    {
+      "id": 9100000007,
+      "type": "shelf",
+      "x": 2,
+      "y": 11,
+      "width": 2,
+      "height": 4,
+      "label": "Regal 7",
+      "color": "#E91E63",
+      "category": "501/3",
+      "meter": 3
+    },
+    {
+      "id": 9100000008,
+      "type": "shelf",
+      "x": 6,
+      "y": 11,
+      "width": 2,
+      "height": 4,
+      "label": "Regal 8",
+      "color": "#9C27B0",
+      "category": "502/3",
+      "meter": 3
+    },
+    {
+      "id": 9100000009,
+      "type": "shelf",
+      "x": 10,
+      "y": 11,
+      "width": 2,
+      "height": 4,
+      "label": "Regal 9",
+      "color": "#795548",
+      "category": "503/3",
+      "meter": 3
+    },
+    {
+      "id": 9100000010,
+      "type": "checkout",
+      "x": 8,
+      "y": 19,
+      "width": 3,
+      "height": 3,
+      "label": "Kasse 1",
+      "color": "#E5E7EB"
+    },
+    {
+      "id": 9100000011,
+      "type": "entrance",
+      "x": 0,
+      "y": 19,
+      "width": 3,
+      "height": 3,
+      "label": "Eingang",
+      "color": "#E5E7EB"
+    }
+  ]
+}

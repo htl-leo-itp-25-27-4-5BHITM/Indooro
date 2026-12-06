@@ -20,10 +20,12 @@ No network access is needed or used.
 ## Quick start
 
 ```bash
-simlab describe scenarios                       # the 13 catalogue scenarios
+simlab describe scenarios                       # the 18 catalogue scenarios
 simlab generate straight --seed 1 --out /tmp/x  # writes straight-seed1.jsonl, .layout.json, .world.json
 simlab generate pause --seed 2 --out /tmp/y --layout builtin:testroom --world pessimistic
 simlab describe params --markdown               # parameter registry with source class
+simlab generate motion-straight --seed 1 --out /tmp/x  # adds step and heading lines (nominal motion profile)
+simlab generate straight --seed 1 --out /tmp/z --motion pessimistic   # motion for any scenario; --motion off disables it
 simlab validate my-scenario.json                # exit 2 with the JSON path of an invalid key
 ```
 
@@ -32,7 +34,22 @@ Exit codes: 0 ok, 2 invalid input, 3 generation error. The same arguments always
 declared beacon positions, `.world.json` the actual positions and resolved parameters (debugging, never an estimator
 input). Running estimators and computing accuracy is the job of the follow-up change `add-positioning-benchmark-harness`.
 
-Outputs are simulated and are not an accuracy claim. The limits are listed in `docs/MODEL.md`.
+Outputs are simulated and are not an accuracy claim. All motion data (`step`, `heading`) is `simulated` and every motion
+parameter is an assumption (`docs/MODEL.md` section 7). The limits are listed in `docs/MODEL.md`.
+
+Synthetic store layouts (`simlab storegen`, all output is synthetic): [`docs/STOREGEN.md`](docs/STOREGEN.md).
+
+## Positioning benchmark
+
+`simlab benchmark run|check|baseline|report|audit` runs the real Swift estimators (headless `indooro-replay`) on simulated
+recordings, computes the AD-1 metrics with uncertainty and gates a committed baseline; `simlab layoutgen` generates the
+scoring layouts. Everything it writes is labelled SIMULATED. Commands, suites, metrics, baseline protocol and the
+anti-circularity checklist: [`docs/BENCHMARK.md`](docs/BENCHMARK.md).
+
+```bash
+export INDOORO_REPLAY_BIN=/path/to/indooro-replay            # build: see docs/BENCHMARK.md
+simlab benchmark run --suite smoke --out out/smoke && simlab benchmark check --result out/smoke/result.json
+```
 
 ## External datasets
 
@@ -45,7 +62,8 @@ tests marked `dataset` run only when the files exist locally.
 ## Research prototypes
 
 `indooro_sim/estimators.py`, `indooro_sim/metrics.py` and `experiments/` are research prototypes from the sprint
-report. They are not the iOS implementation and `simlab` never imports them.
+report. They are not the iOS implementation and `simlab` never imports them. `indooro_sim/metrics.py` is superseded by
+`indooro_sim/bench/metrics.py`.
 
 ## Dependency licences
 

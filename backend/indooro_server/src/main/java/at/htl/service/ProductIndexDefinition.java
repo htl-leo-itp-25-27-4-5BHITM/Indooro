@@ -21,7 +21,8 @@ import java.util.Locale;
 
 /**
  * Index-Definition fuer den Produktindex: Mapping und Analyzer aus {@code opensearch/products-index.json},
- * Synonyme aus {@code opensearch/synonyms_de.txt} (zur Laufzeit in den Filter {@code de_synonyms} eingetragen).
+ * Synonyme aus {@code opensearch/synonyms_de.txt} (zur Laufzeit in den Filter {@code de_synonyms} eingetragen)
+ * und Kompositawoerter aus {@code opensearch/compound_words_de.txt} (Filter {@code de_decompound}).
  *
  * <p>Die Synonyme werden wie Suchtext normalisiert (kleingeschrieben, Umlaute und ß aufgeloest), weil der
  * Synonym-Filter nach {@code german_normalization} laeuft und seine Regeln nicht selbst analysiert.
@@ -31,6 +32,8 @@ public final class ProductIndexDefinition {
     static final String INDEX_RESOURCE = "/opensearch/products-index.json";
     static final String SYNONYMS_RESOURCE = "/opensearch/synonyms_de.txt";
     static final String SYNONYM_FILTER = "de_synonyms";
+    static final String COMPOUND_WORDS_RESOURCE = "/opensearch/compound_words_de.txt";
+    static final String DECOMPOUND_FILTER = "de_decompound";
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
@@ -40,7 +43,8 @@ public final class ProductIndexDefinition {
     /** Vollstaendiges Index-JSON (settings + mappings) mit eingetragenen Synonymen. */
     public static String json() {
         try {
-            return injectSynonyms(readResource(INDEX_RESOURCE), parseSynonyms(readResource(SYNONYMS_RESOURCE)));
+            String withSynonyms = injectSynonyms(readResource(INDEX_RESOURCE), parseSynonyms(readResource(SYNONYMS_RESOURCE)));
+            return injectCompoundWords(withSynonyms, parseCompoundWords(readResource(COMPOUND_WORDS_RESOURCE)));
         } catch (IOException e) {
             throw new IllegalStateException("Produktindex-Definition konnte nicht geladen werden", e);
         }
@@ -101,6 +105,39 @@ public final class ProductIndexDefinition {
             }
             ArrayNode synonyms = ((ObjectNode) filter).putArray("synonyms");
             rules.forEach(synonyms::add);
+            return JSON.writeValueAsString(root);
+        } catch (IOException e) {
+            throw new IllegalStateException("products-index.json ist kein gueltiges JSON", e);
+        }
+    }
+
+    /**
+     * Parst die Kompositaliste: ein Wort pro Zeile, Leerzeilen und Zeilen mit {@code #} werden ignoriert, die
+     * Woerter werden wie Suchtext normalisiert (Umlaute aufgeloest), weil {@code de_decompound} nach
+     * {@code german_normalization} und {@code de_fold} laeuft.
+     */
+    public static List<String> parseCompoundWords(String text) {
+        List<String> words = new ArrayList<>();
+        for (String rawLine : text.split("\\R")) {
+            String line = rawLine.strip();
+            if (line.isEmpty() || line.startsWith("#")) {
+                continue;
+            }
+            words.add(normalizeRule(line));
+        }
+        return words;
+    }
+
+    /** Traegt die Woerter in {@code settings.analysis.filter.de_decompound.word_list} ein und liefert das JSON. */
+    static String injectCompoundWords(String indexJson, List<String> words) {
+        try {
+            ObjectNode root = (ObjectNode) JSON.readTree(indexJson);
+            JsonNode filter = root.path("settings").path("analysis").path("filter").path(DECOMPOUND_FILTER);
+            if (!filter.isObject()) {
+                throw new IllegalStateException("Filter " + DECOMPOUND_FILTER + " fehlt in products-index.json");
+            }
+            ArrayNode wordList = ((ObjectNode) filter).putArray("word_list");
+            words.forEach(wordList::add);
             return JSON.writeValueAsString(root);
         } catch (IOException e) {
             throw new IllegalStateException("products-index.json ist kein gueltiges JSON", e);

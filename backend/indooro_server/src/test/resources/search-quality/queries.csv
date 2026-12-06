@@ -1,4 +1,4 @@
-query,relevantIds,kind
+query,relevantIds,kind,top1
 milch,86|87|92|93|96|97,compound
 vollmilch,86|87,plain
 h milch,93,compound
@@ -82,3 +82,36 @@ waschmittel,132,plain
 spar natur pur,38|46|88|90|92|98|105,brand
 budget butter,106,brand
 sbudget milch,93|97,brand
+Vollmilchschokolade,9001,compound-query
+Zartbitterschokolade,9002,compound-query
+Erdbeerjoghurt,95,compound-query
+Vanillejoghurt,94,compound-query
+Paprikachips,61|66|67,compound-query
+Kräuterfrischkäse,107,compound-query
+nudeln,9010|30|32|33|34|35|36|37,category,9010
+gemuse,9020,category,9020
+tee,9030,category,9030
+käse,9040,category,9040
+wurst,9050,category,9050
+getränk,9060,category,9060
+haltbare milch,87|93,synonym-multi
+wc papier,141|148|149,synonym-multi
+grüne bohnen,9070,synonym-multi
+gruene bohnen,9070,synonym-multi
+klo papier,141|148|149,synonym-multi
+schlag sahne,9071,synonym-multi
+Koghurt,90|91|94|95,typo-first
+Dutter,102|105|106,typo-first
+Domaten,20|26|27,typo-first
+Tucker,40|50|51,typo-first
+Sbinat,112|126|127,typo-first
+Butter SPAR 250g,102,ranking,102
+Mutti Tomatenmark 200g,21,ranking,21
+Barilla Spaghetti N.5 500g,30,ranking,30
+Mini Babybel,103,ranking,103
+Rama,89,ranking,89
+Red Bull,76,ranking,76
+Wiener Würstel 400g,113,ranking,113
+Fanta Orange,75,ranking,75
+paradeiser,20|26|27,austrian
+obers,9071,austrian

@@ -14,6 +14,15 @@ from . import __version__, limits, params
 from . import generate as gen
 from . import scenario as sc
 from .walker import WalkError
+from .storegen import cli as storegen_cli
+
+try:  # the benchmark group is optional: `simlab generate` and `simlab storegen` must work without it
+    from .bench import cli as bench_cli
+    from .bench import layoutgen as layoutgen_cli
+except ImportError as _e:  # pragma: no cover - exercised by tests/storegen/test_cli.py with a blocking import hook
+    if "indooro_sim.bench" not in f"{getattr(_e, 'name', '')} {_e}":
+        raise
+    bench_cli = layoutgen_cli = None
 
 EXIT_OK, EXIT_INVALID, EXIT_GENERATION = 0, 2, 3
 
@@ -25,7 +34,7 @@ def _err(msg: str) -> None:
 def _cmd_generate(a) -> int:
     try:
         scenario = sc.load_scenario(a.scenario)
-        resolved = sc.resolve(scenario, a.layout, a.plan, a.world)
+        resolved = sc.resolve(scenario, a.layout, a.plan, a.world, a.motion)
     except sc.ScenarioError as e:
         _err(f"error: {e}")
         return EXIT_INVALID
@@ -134,6 +143,8 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--layout", help="builtin:demo-supermarket, builtin:testroom or a layout JSON file")
     g.add_argument("--plan", help="beacon plan CSV (minor,x_m,y_m,mount,notes)")
     g.add_argument("--world", help="named world set: nominal, pessimistic, optimistic")
+    g.add_argument("--motion", metavar="PROFILE|off",
+                   help="add step and heading lines: nominal, pessimistic, optimistic, or off (overrides the scenario)")
     g.set_defaults(fn=_cmd_generate)
     d = sub.add_parser("describe", help="print scenarios, parameters or limits")
     d.add_argument("what", choices=["scenarios", "params", "limits"])
@@ -155,6 +166,10 @@ def build_parser() -> argparse.ArgumentParser:
     ds.add_argument("--bootstrap", type=int, default=100, help="calibrate: bootstrap replicates over points")
     ds.add_argument("--allow-unpinned", action="store_true", help="verify, convert, calibrate: use data although checksum pins are missing (warns)")
     ds.set_defaults(fn=_cmd_dataset)
+    storegen_cli.register(sub)
+    if bench_cli is not None:
+        layoutgen_cli.register(sub)
+        bench_cli.register(sub)
     return ap
 
 
