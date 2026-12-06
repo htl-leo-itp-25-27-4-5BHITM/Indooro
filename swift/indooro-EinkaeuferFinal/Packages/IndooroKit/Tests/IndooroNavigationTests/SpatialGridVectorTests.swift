@@ -9,6 +9,9 @@ struct SpatialDivergence {
     let reason: String
     /// Section of `spatial/DIVERGENCES.md`, or the pull request that records an undocumented mismatch.
     let reference: String
+    /// True only for a case the app cannot decode at all (so no cell comparison is possible). Any other listed case that
+    /// stops decoding is a failure, and a flagged case that starts decoding is a stale entry.
+    var layoutDoesNotDecode = false
 }
 
 /// What `IndoorGraphBuilder.fromLayout` yields for a vector layout, in the vocabulary of the vectors.
@@ -97,8 +100,9 @@ enum SpatialGridComparison {
             do {
                 derived = derive(try SpatialVectorFiles.layoutData(for: vector))
             } catch {
-                // A layout the app cannot decode differs from the vector by definition; only a listed case may be in that state.
-                if let divergence = divergences[vector.id] {
+                // A layout the app cannot decode differs from the vector by definition; only a listed case flagged
+                // `layoutDoesNotDecode` may be in that state, so a new decode failure of any other case fails.
+                if let divergence = divergences[vector.id], divergence.layoutDoesNotDecode {
                     outcome.skipped.append("\(vector.id): \(divergence.field) differs as listed, layout does not decode in the app (\(divergence.reason); \(divergence.reference))")
                 } else {
                     outcome.failures.append("\(error)")
@@ -106,6 +110,10 @@ enum SpatialGridComparison {
                 continue
             }
             let differences = Self.differences(vector, expected: expected, derived: derived)
+            if let divergence = divergences[vector.id], divergence.layoutDoesNotDecode {
+                outcome.failures.append("\(vector.file) \(vector.id): stale divergence entry (layoutDoesNotDecode, \(divergence.reference)): the layout now decodes, remove the flag")
+                continue
+            }
             if let divergence = divergences[vector.id] {
                 if differences.isEmpty {
                     outcome.failures.append("\(vector.file) \(vector.id): stale divergence entry (\(divergence.field), \(divergence.reference)): the case now matches, remove the entry")
@@ -130,7 +138,7 @@ final class SpatialGridVectorTests: XCTestCase {
     static let knownDivergences: [String: SpatialDivergence] = [
         "blocking-types-6x3": SpatialDivergence(field: "blockedRows", reason: "poi blocks in the iOS graph, not in the model", reference: "DIVERGENCES.md section 1"),
         // The vector also has an element without `x`/`y`, which `LayoutElement` refuses to decode, so the app cannot load this layout at all.
-        "invalid-size-ignored-and-missing-size": SpatialDivergence(field: "blockedRows", reason: "iOS does not ignore non-positive sizes; element without x/y does not decode", reference: "DIVERGENCES.md section 2"),
+        "invalid-size-ignored-and-missing-size": SpatialDivergence(field: "blockedRows", reason: "iOS does not ignore non-positive sizes; element without x/y does not decode", reference: "DIVERGENCES.md section 2", layoutDoesNotDecode: true),
     ]
 
     func testGridBlockedCellsAndComponentsMatchTheConformanceVectors() {
@@ -145,6 +153,29 @@ final class SpatialGridVectorTests: XCTestCase {
         for failure in outcome.failures { XCTFail(failure) }
         print("SPATIAL grid vectors compared=\(outcome.compared) skipped=\(outcome.skipped) notModelFiles=\(ignored) notDerivableInSwift=[entrances, aisles, aisleAt]")
         XCTAssertGreaterThanOrEqual(outcome.compared, Self.minimumCompared)
+        // Exact skip set: a new silent skip (unlisted boundary case, grid cap, non-finite size) or a vanished one fails.
+        XCTAssertEqual(Set(outcome.skipped.map { $0.prefix { $0 != ":" } }.map(String.init)), Self.expectedSkippedIDs, "skipped cases")
+        XCTAssertEqual(outcome.skipped.count, Self.expectedSkippedIDs.count, "skipped count")
+        XCTAssertEqual(outcome.compared + outcome.skipped.count, cases.count, "every model case is compared or skipped")
+    }
+
+    /// Measured 2026-12-06: 2 layout `boundary` cases (footprints.json) and the 2 listed divergences. Adding a vector with a
+    /// `boundary` needs an entry here on purpose.
+    static let expectedSkippedIDs: Set<String> = [
+        "outside-store-boundary", "boundary-triangle-edge-inclusive", "blocking-types-6x3", "invalid-size-ignored-and-missing-size",
+    ]
+
+    func testUndecodableLayoutOfAnUnflaggedListedCaseFails() {
+        let broken: [String: Any] = ["gridSize": ["width": 3, "height": 2], "elements": [["type": "shelf", "y": 0]]]
+        let vector = case_("broken", rows: ["...", "..."], layout: broken)
+        let unflagged = ["broken": SpatialDivergence(field: "blockedRows", reason: "test", reference: "synthetic")]
+        XCTAssertEqual(SpatialGridComparison.run([vector], divergences: unflagged).failures.count, 1)
+        XCTAssertEqual(SpatialGridComparison.run([vector], divergences: [:]).failures.count, 1)
+        let flagged = ["broken": SpatialDivergence(field: "blockedRows", reason: "test", reference: "synthetic", layoutDoesNotDecode: true)]
+        XCTAssertTrue(SpatialGridComparison.run([vector], divergences: flagged).failures.isEmpty)
+        let decodes = case_("fine", rows: ["...", "..."], layout: emptyLayout)
+        let stale = ["fine": SpatialDivergence(field: "blockedRows", reason: "test", reference: "synthetic", layoutDoesNotDecode: true)]
+        XCTAssertTrue(SpatialGridComparison.run([decodes], divergences: stale).failures.first?.contains("stale") == true)
     }
 
     /// Floor for the compared count. Measured 2026-12-06 on Linux (swift:6.2-noble): 46 model cases, 42 compared, 4 skipped

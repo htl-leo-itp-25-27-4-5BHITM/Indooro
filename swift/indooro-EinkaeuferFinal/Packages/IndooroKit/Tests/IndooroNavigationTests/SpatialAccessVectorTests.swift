@@ -66,5 +66,8 @@ final class SpatialAccessVectorTests: XCTestCase {
         }
         print("SPATIAL access vectors compared=\(compared) skipped=\(skipped)")
         XCTAssertGreaterThanOrEqual(compared, 25)
+        XCTAssertEqual(skipped.map { $0.prefix { $0 != ":" } }.sorted().map(String.init),
+                       ["blocking-types-6x3", "boundary-triangle-edge-inclusive", "invalid-size-ignored-and-missing-size", "outside-store-boundary"],
+                       "skipped cases: a new silent skip must be listed here")
     }
 }
