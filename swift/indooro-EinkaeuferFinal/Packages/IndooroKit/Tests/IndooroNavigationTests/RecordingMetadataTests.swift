@@ -102,4 +102,30 @@ final class RecordingMetadataTests: XCTestCase {
         mixed.append(.sync(SyncRecord(t: last + 100, label: "sync-2")))
         XCTAssertEqual(NavigationReplay.run(recording: mixed, layout: layout), baseline)
     }
+
+    /// fix-positioning-pipeline-defects task 4.5: a recorded measured power (`txPower` on an rssi line) survives the
+    /// JSONL round trip and replays with the same reference RSSI as the live precedence yields for that value.
+    func testRecordedMeasuredPowerReplaysWithTheSameReferenceRSSI() throws {
+        let layout = try TestLayouts.demoSupermarket(beaconSpacing: 8)
+        let context = PositioningStrategyContext(layout: layout)
+        let name = try XCTUnwrap(context.beacons.first?.name)
+        var lines: [NavigationRecordLine] = []
+        for index in 0..<6 {
+            lines.append(.measurement(MeasurementRecord(t: 100 + Double(index) * 0.05, source: .rssi, beacon: name, rssi: -59, txPower: -59)))
+        }
+        let parsed = try NavigationRecordLine.parse(jsonl: NavigationRecordLine.jsonl(lines))
+        XCTAssertEqual(parsed, lines)
+
+        let strategy = TrilaterationStrategy(context: context)
+        for case .measurement(let record) in parsed { strategy.observe(BeaconObservation(record)) }
+        _ = strategy.estimate(at: 100.4)
+        let replayed = try XCTUnwrap(strategy.beaconReadings(at: 100.4)[name]).distanceMeters
+
+        // Live: the same value as measured-power byte of the frame (precedence 2) gives the same reference.
+        let reference = ReferenceRSSI.select(layout: nil, advertisedByte: -59, advertisedLevel: nil, default: -72)
+        XCTAssertEqual(reference, -59)
+        let expected = PositioningPipeline.rssiDistance(rssi: -59, txPower: reference, config: context.config.beacon)
+        XCTAssertEqual(expected, 1.0, accuracy: 1e-9)
+        XCTAssertEqual(replayed, expected, accuracy: 1e-6)
+    }
 }

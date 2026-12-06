@@ -54,13 +54,14 @@ describe("robustness", () => {
     }));
     const m = computeErrorMetrics(est, campaign.floorPlan.scale);
     expect(m.max).toBe(7);
-  });
+  }, 15_000); // 0.5 to 1.2 s alone (2026-12-06, simulated timing): about 10x, see docs/TESTING.md "Tests under load"
 
   it("warns when the epoch cap truncates a run", () => {
     const run = { ...evalRun, samples: [evalRun.samples[0], { ...evalRun.samples[0], t: evalRun.samples[0].t + 1000 }] };
     const res = runPositioning({ run, campaign, config: { ...DEFAULT_POSITIONING_CONFIG, stepSec: 0.001 }, options: DEFAULT_EVALUATION_OPTIONS });
     expect(res.warnings.some((w) => w.includes("ABGESCHNITTEN"))).toBe(true);
-  });
+    // 500 000 epochs: 2.6 to 3.2 s alone (2026-12-06, simulated timing); about 10x, the Vitest default of 5000 ms failed under load.
+  }, 30_000);
 
   it("warns that Hampel uses future samples", () => {
     const cfg = { ...DEFAULT_POSITIONING_CONFIG, rssiFilter: { ...DEFAULT_POSITIONING_CONFIG.rssiFilter, outlier: { enabled: true, window: 7, k: 3 } } };

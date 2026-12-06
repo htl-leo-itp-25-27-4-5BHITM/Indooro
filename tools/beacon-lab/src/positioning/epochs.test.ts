@@ -5,6 +5,7 @@ import { buildEpochs } from "./epochs";
 import { buildFingerprints } from "./fingerprint";
 import { LeakageError } from "./errors";
 import { makeBeacon, makeCampaign, makeRun, simulateHold } from "./testutil";
+import { budgetNote, perfBudgetMs } from "../test/perfBudget";
 
 const cfg = (over: Partial<PositioningConfig> = {}): PositioningConfig => ({ ...DEFAULT_POSITIONING_CONFIG, ...over });
 const s = (t: number, beaconId: string, rssi: number): RssiSample => ({ t, beaconId, rssi });
@@ -80,10 +81,11 @@ describe("buildEpochs", () => {
   it("is fast: 30 min x 5 Hz x 10 beacons, step 1 s", () => {
     const samples: RssiSample[] = [];
     for (let k = 0; k < 9000; k++) for (let b = 0; b < 10; b++) samples.push(s(k / 5, `B${b}`, -60 - (k % 7)));
+    const budget = perfBudgetMs(500); // base 500 ms, load-aware (1x to 5x), see src/test/perfBudget.ts
     const t = performance.now();
     const e = buildEpochs(samples, cfg());
     expect(e.length).toBe(1800);
-    expect(performance.now() - t).toBeLessThan(500);
+    expect(performance.now() - t, budgetNote(500)).toBeLessThan(budget);
   });
 });
 

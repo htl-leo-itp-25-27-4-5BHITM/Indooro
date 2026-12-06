@@ -5,9 +5,15 @@ import IndooroNavigation
 public struct ReplayComparisonOptions: Sendable {
     /// Warm-up in seconds; `nil` takes the app default (`StabilizedNavigationConfig.default`, 1.2 s).
     public var warmupSeconds: Double?
+    /// Distance filter override for A/B runs (`nil` = package default).
+    public var filterKind: BeaconFilterKind?
+    /// Time constant override in seconds (`nil` = package default).
+    public var distanceFilterTimeConstantSeconds: Double?
 
-    public init(warmupSeconds: Double? = nil) {
+    public init(warmupSeconds: Double? = nil, filterKind: BeaconFilterKind? = nil, distanceFilterTimeConstantSeconds: Double? = nil) {
         self.warmupSeconds = warmupSeconds
+        self.filterKind = filterKind
+        self.distanceFilterTimeConstantSeconds = distanceFilterTimeConstantSeconds
     }
 }
 
@@ -61,6 +67,8 @@ public enum ReplayComparison {
         }
         var config = StabilizedNavigationConfig.default
         if let warmup = options.warmupSeconds { config.beacon.warmupSeconds = warmup }
+        if let kind = options.filterKind { config.beacon.filterKind = kind }
+        if let tau = options.distanceFilterTimeConstantSeconds { config.beacon.distanceFilterTimeConstantSeconds = tau }
         let plan = ReplayPlan(recording: lines, config: config)
         guard !plan.ticks.isEmpty else { throw ReplayComparisonError.emptyRecording }
 

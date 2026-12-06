@@ -64,6 +64,7 @@ final class GoldenTraceTests: XCTestCase {
 
     private func walkRecording(seed: UInt64, layout: LayoutData) -> SyntheticRecording {
         var recording = SyntheticRecording(layout: layout, seed: seed)
+        recording.signalModel = .legacyCircular // golden inputs stay on the old generator (re-baseline is separate)
         recording.noiseSigmaMeters = 0.3 + 0.1 * Double(seed)
         recording.event(.startTour, plan: [stop("A", 30.5, 9.5)])
         recording.walk([SIMD2(2.5, 9.5), SIMD2(30.5, 9.5)], speed: 1.2, outlierEvery: seed == 2 ? 9 : nil)
@@ -89,6 +90,7 @@ final class GoldenTraceTests: XCTestCase {
     func testWalkWithCalibrateEvent() throws {
         let layout = try demoLayout()
         var recording = SyntheticRecording(layout: layout, seed: 4)
+        recording.signalModel = .legacyCircular // golden inputs stay on the old generator (re-baseline is separate)
         recording.event(.startTour, plan: [stop("A", 30.5, 9.5)])
         recording.walk([SIMD2(2.5, 9.5), SIMD2(14.5, 9.5)], speed: 1.2)
         recording.event(.calibrate, x: 14.5, y: 9.5)
@@ -99,6 +101,7 @@ final class GoldenTraceTests: XCTestCase {
     func testWalkWithMotionAidOn() throws {
         let layout = try demoLayout()
         var recording = SyntheticRecording(layout: layout, seed: 5)
+        recording.signalModel = .legacyCircular // golden inputs stay on the old generator (re-baseline is separate)
         recording.event(.startTour, plan: [stop("A", 30.5, 9.5)])
         recording.walk([SIMD2(2.5, 9.5), SIMD2(30.5, 9.5)], speed: 1.2)
         var lines = recording.lines
@@ -120,6 +123,7 @@ final class GoldenTraceTests: XCTestCase {
     func testRangingOnlyRecording() throws {
         let layout = try demoLayout()
         var recording = SyntheticRecording(layout: layout, seed: 6)
+        recording.signalModel = .legacyCircular // golden inputs stay on the old generator (re-baseline is separate)
         recording.source = .ranging
         recording.event(.startTour, plan: [stop("A", 30.5, 24.5)])
         recording.walk([SIMD2(8.5, 9.5), SIMD2(30.5, 9.5), SIMD2(30.5, 24.5)], speed: 1.1)
@@ -129,6 +133,7 @@ final class GoldenTraceTests: XCTestCase {
     func testRSSIOnlyRecording() throws {
         let layout = try demoLayout()
         var recording = SyntheticRecording(layout: layout, seed: 7)
+        recording.signalModel = .legacyCircular // golden inputs stay on the old generator (re-baseline is separate)
         recording.source = .rssi
         recording.event(.startTour, plan: [stop("A", 30.5, 24.5)])
         recording.walk([SIMD2(8.5, 9.5), SIMD2(30.5, 9.5), SIMD2(30.5, 24.5)], speed: 1.1)
@@ -144,6 +149,7 @@ final class GoldenTraceTests: XCTestCase {
     func testRecordingWithOneSilentBeaconAndBlackout() throws {
         let layout = try demoLayout()
         var recording = SyntheticRecording(layout: layout, seed: 8)
+        recording.signalModel = .legacyCircular // golden inputs stay on the old generator (re-baseline is separate)
         recording.event(.startTour, plan: [stop("A", 30.5, 9.5)])
         recording.walk([SIMD2(2.5, 9.5), SIMD2(16.5, 9.5)], speed: 1.2)
         recording.blackout(seconds: 4, truth: SIMD2(16.5, 9.5))
@@ -159,6 +165,7 @@ final class GoldenTraceTests: XCTestCase {
     func testTourWithStopDoneEvents() throws {
         let layout = try demoLayout()
         var recording = SyntheticRecording(layout: layout, seed: 9)
+        recording.signalModel = .legacyCircular // golden inputs stay on the old generator (re-baseline is separate)
         recording.noiseSigmaMeters = 0.5
         let plan = [stop("A", 8.5, 9.5), stop("B", 30.5, 9.5), stop("C", 30.5, 24.5)]
         recording.event(.startTour, plan: plan)
@@ -175,6 +182,7 @@ final class GoldenTraceTests: XCTestCase {
     func testLargeOutliersEngageTheJumpGate() throws {
         let layout = try demoLayout()
         var recording = SyntheticRecording(layout: layout, seed: 10)
+        recording.signalModel = .legacyCircular // golden inputs stay on the old generator (re-baseline is separate)
         recording.event(.startTour, plan: [stop("A", 30.5, 9.5)])
         recording.walk([SIMD2(2.5, 9.5), SIMD2(30.5, 9.5)], speed: 1.0, outlierEvery: 4, outlierMeters: 25)
         try check("outliers-jump-gate", try roundTrip(recording.lines), layout: layout)
@@ -183,6 +191,7 @@ final class GoldenTraceTests: XCTestCase {
     func testWalkingAwayFromTheRouteRebuildsIt() throws {
         let layout = try demoLayout()
         var recording = SyntheticRecording(layout: layout, seed: 11)
+        recording.signalModel = .legacyCircular // golden inputs stay on the old generator (re-baseline is separate)
         recording.event(.startTour, plan: [stop("A", 30.5, 9.5)])
         recording.stand(at: SIMD2(2.5, 9.5), seconds: 4)
         recording.walk([SIMD2(2.5, 9.5), SIMD2(2.5, 24.5), SIMD2(16.5, 24.5)], speed: 1.2)

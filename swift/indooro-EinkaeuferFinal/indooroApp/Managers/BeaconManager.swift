@@ -21,6 +21,8 @@ struct NavigationSample {
     let timestamp: TimeInterval
     /// Position ist vertraut: Beacon-Tracking aktiv, Solver-Loesung vorhanden, Konfidenz nicht niedrig.
     let isTrusted: Bool
+    /// Zustand `PositionDisplay.unknown`: keine Loesung laenger als die Haltezeit (Banner „Position unbekannt“).
+    var isPositionUnknown = false
 }
 
 /// Zielwunsch von BeaconManager (Produkt-Ziel, Storewechsel) an die Navigations-Session.
@@ -317,6 +319,8 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
     private var manualCalibrationRevision: Int = 0
     /// Manuelle Kalibrierung gilt als vertraut, bis ein sicherer Solver-Tick eintrifft.
     private var manualPositionHolds = false
+    /// Nicht zugeordnete iBeacon-Identitaeten (Anzahl Sichtungen) fuer das Debug-Log; wird mit dem Layout geleert.
+    private var unmatchedBeaconCounts: [BeaconIdentity: Int] = [:]
     /// Nach Wechsel zu `.beacon` endet die manuelle Haltung erst mit dem naechsten Tick.
     private var resetManualHoldOnNextTick = false
     private var isUpdatingHeading = false
@@ -666,9 +670,11 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
     /// Veroeffentlicht das Ergebnis eines Ticks: Rohposition und Blickrichtung aus dem geloesten Punkt,
     /// projizierte Position bei jedem Tick (die Glaettung fuer die Darstellung uebernimmt die Marker-Animation).
     private func publish(_ tick: PositioningTick) {
+        // `lastKnown` und `unknown` sind nie vertraut (kein projectedPoint in diesen Ticks).
         let isTrusted = trackingMode == .beacon
             && tick.projectedPoint != nil
             && tick.confidence >= navigationConfig.confidence.lowThreshold
+        let isUnknown = tick.display == .unknown
 
         if resetManualHoldOnNextTick {
             resetManualHoldOnNextTick = false
@@ -697,13 +703,19 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
                 projectedPosition: tick.projectedPoint,
                 confidence: tick.confidence,
                 timestamp: tick.timestamp,
-                isTrusted: isTrusted
+                isTrusted: isTrusted,
+                isPositionUnknown: isUnknown && !manualPositionHolds
             )
         )
 
         if let projectedPoint = tick.projectedPoint {
             DispatchQueue.main.async {
                 self.publishUserPosition(CGPoint(projectedPoint))
+            }
+        } else if isUnknown, !manualPositionHolds {
+            // MapView zeichnet `userPosition ?? rawUserPosition`: beide leeren, sonst bleibt der alte Rohpunkt stehen.
+            DispatchQueue.main.async {
+                self.clearUserPositions()
             }
         }
     }
@@ -724,6 +736,12 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
         if userPosition != point {
             userPosition = point
         }
+    }
+
+    /// Zustand `unknown`: kein Marker (Main-Thread).
+    private func clearUserPositions() {
+        if userPosition != nil { userPosition = nil }
+        if rawUserPosition != nil { rawUserPosition = nil }
     }
 
     private func publishRawUserPosition(_ point: CGPoint) {
@@ -936,7 +954,12 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
             )
             handleDetectedStoreBeacon(detectedBeacon, rssi: lookupRSSI)
 
-            guard let beaconName = matchingBeaconName(for: rangedBeacon) else {
+            let identity = BeaconIdentity(
+                uuid: rangedBeacon.uuid,
+                major: rangedBeacon.major.uint16Value,
+                minor: rangedBeacon.minor.uint16Value
+            )
+            guard let beaconName = matchBeacon(identity) else {
                 #if DEBUG
                 NavigationRecorder.shared.recordUnmatchedBeacon(
                     major: rangedBeacon.major.intValue,
@@ -968,42 +991,30 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
         }
     }
 
-    private func matchingBeaconName(for rangedBeacon: CLBeacon) -> String? {
-        if let explicitMatch = matchingBeaconName(
-            uuid: rangedBeacon.uuid,
-            major: rangedBeacon.major.uint16Value,
-            minor: rangedBeacon.minor.uint16Value
-        ) {
-            return explicitMatch
+    /// Zuordnung ueber die gemeinsame Implementierung `BeaconCatalog.match` (exakt, sonst Fallback innerhalb derselben UUID).
+    /// Nicht zugeordnete Identitaeten werden gezaehlt (`unmatchedBeaconCounts`), Fallback-Treffer einmal je Identitaet geloggt.
+    private func matchBeacon(_ identity: BeaconIdentity) -> String? {
+        let match = BeaconCatalog(beacons: beacons).match(identity)
+        switch match {
+        case .exact(let name):
+            return name
+        case .fallback(let name):
+            appendDebugLog(
+                "iBeacon per Nummern-Fallback zugeordnet uuid=\(identity.uuidLookupKey) major=\(identity.major) minor=\(identity.minor) -> \(name)",
+                key: "ibeacon-fallback-\(identity.uuidLookupKey)-\(identity.major)-\(identity.minor)",
+                minInterval: 3600
+            )
+            return name
+        case .unmatched:
+            unmatchedBeaconCounts[identity, default: 0] += 1
+            let top = unmatchedBeaconCounts
+                .sorted { $0.value != $1.value ? $0.value > $1.value : ($0.key.major, $0.key.minor) < ($1.key.major, $1.key.minor) }
+                .prefix(5)
+                .map { "\($0.key.uuidLookupKey.prefix(8))/\($0.key.major)/\($0.key.minor)=\($0.value)" }
+                .joined(separator: ", ")
+            appendDebugLog("Nicht zugeordnete iBeacons (Top 5): \(top)", key: "unmatched-ibeacons", minInterval: 10)
+            return nil
         }
-
-        let minor = rangedBeacon.minor.intValue
-        let major = rangedBeacon.major.intValue
-
-        if let exactNumberMatch = beacons.first(where: { beacon in
-            let trailing = trailingInteger(in: beacon.name)
-            return trailing == minor && trailing == major
-        }) {
-            return exactNumberMatch.name
-        }
-
-        if let minorMatch = beacons.first(where: { trailingInteger(in: $0.name) == minor }) {
-            return minorMatch.name
-        }
-
-        if let majorMatch = beacons.first(where: { trailingInteger(in: $0.name) == major }) {
-            return majorMatch.name
-        }
-
-        return nil
-    }
-
-    private func matchingBeaconName(uuid: UUID, major: UInt16, minor: UInt16) -> String? {
-        beacons.first(where: { beacon in
-            beacon.beaconUUID == uuid
-                && beacon.beaconMajor == major
-                && beacon.beaconMinor == minor
-        })?.name
     }
 
     private func iBeaconQuality(for rangedBeacon: CLBeacon) -> Float {
@@ -1653,6 +1664,7 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
                     beaconUUID: beaconUUID(for: element),
                     beaconMajor: beaconMajor(for: element, fallbackNumber: fallbackIdentityNumber),
                     beaconMinor: beaconMinor(for: element, fallbackNumber: fallbackIdentityNumber),
+                    referenceRSSIDBm: element.measuredPowerDbm.map(Double.init),
                     positionX: element.x,
                     positionY: element.y
                 )
@@ -1661,8 +1673,10 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
 
     private func syncMeasurementStoreWithBeacons() {
         measurementStore.syncBeacons(
-            beacons.map { (name: $0.name, point: SIMD2<Float>(Float($0.positionX), Float($0.positionY))) }
+            beacons.map { (name: $0.name, point: SIMD2<Float>(Float($0.positionX), Float($0.positionY))) },
+            referenceRSSI: BeaconCatalog(beacons: beacons).referenceRSSI
         )
+        unmatchedBeaconCounts.removeAll()
     }
 
     private func mergeLayoutHistory(_ incomingHistory: [LayoutVersionSummary]) -> [LayoutVersionSummary] {
@@ -2262,25 +2276,25 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
             minInterval: 4
         )
 
+        var advertisedIdentity: BeaconIdentity?
         if let manufacturerData,
-           let storeBeacon = DetectedStoreBeacon(manufacturerData: manufacturerData) {
+           let parsed = IBeaconAdvertisement.parse(manufacturerData) {
+            advertisedIdentity = parsed.identity
+            let storeBeacon = DetectedStoreBeacon(identity: parsed.identity)
             appendDebugLog(
-                "iBeacon Manufacturer erkannt uuid=\(storeBeacon.uuidLookupKey) major=\(storeBeacon.major) minor=\(storeBeacon.minor) rssi=\(value)",
+                "iBeacon Manufacturer erkannt uuid=\(storeBeacon.uuidLookupKey) major=\(storeBeacon.major) minor=\(storeBeacon.minor) rssi=\(value) measuredPower=\(parsed.measuredPowerDBm.map(String.init) ?? "-")",
                 key: "ibeacon-\(storeBeacon.uuidLookupKey)",
                 minInterval: 2
             )
             handleDetectedStoreBeacon(storeBeacon, rssi: RSSI.intValue)
 
-            if let matchedBeaconName = matchingBeaconName(
-                uuid: storeBeacon.uuid,
-                major: UInt16(clamping: storeBeacon.major),
-                minor: UInt16(clamping: storeBeacon.minor)
-            ) {
+            if let matchedBeaconName = matchBeacon(parsed.identity) {
                 recordBeaconSample(
                     name: matchedBeaconName,
                     rssi: value,
                     timestamp: timestamp,
-                    txPower: txPowerLevel
+                    txPower: txPowerLevel,
+                    measuredPower: parsed.measuredPowerDBm
                 )
                 return
             }
@@ -2305,9 +2319,14 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
             )
         }
 
+        // Name-Pfad nur fuer Frames ohne iBeacon-Identitaet: ein Frame mit nicht zugeordneter Identitaet endet hier.
+        guard BeaconCatalog.acceptsNamePath(identity: advertisedIdentity) else {
+            return
+        }
+
         if name.contains("Indooro") {
             appendDebugLog(
-                "Indooro Name-Match ohne/zusatzlich zu iBeacon name=\(name) rssi=\(value)",
+                "Indooro Name-Match ohne iBeacon-Identitaet name=\(name) rssi=\(value)",
                 key: "indooro-name-\(name)",
                 minInterval: 4
             )
@@ -2315,7 +2334,8 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
                 name: name,
                 rssi: value,
                 timestamp: timestamp,
-                txPower: txPowerLevel
+                txPower: txPowerLevel,
+                measuredPower: nil
             )
         }
     }
@@ -2421,10 +2441,13 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
         return components.url
     }
 
-    private func recordBeaconSample(name: String, rssi: Int, timestamp: TimeInterval, txPower: Float?) {
-        rssiSamples.record(name: name, rssi: rssi, timestamp: timestamp, txPower: txPower)
+    private func recordBeaconSample(name: String, rssi: Int, timestamp: TimeInterval, txPower: Float?, measuredPower: Int?) {
+        rssiSamples.record(name: name, rssi: rssi, timestamp: timestamp, txPower: txPower, measuredPower: measuredPower)
         #if DEBUG
-        NavigationRecorder.shared.recordRSSI(beacon: name, rssi: rssi, txPower: txPower, at: timestamp)
+        // Die Aufnahme traegt die wirksame Referenz (gueltiges Measured-Power-Byte vor Sendepegel), damit der Replay
+        // dieselbe Referenz-RSSI waehlt wie die App (Vorrang 2 vor 3).
+        let effectiveTxPower = measuredPower.flatMap { ReferenceRSSI.isValidMeasuredPower($0) ? Float($0) : nil } ?? txPower
+        NavigationRecorder.shared.recordRSSI(beacon: name, rssi: rssi, txPower: effectiveTxPower, at: timestamp)
         #endif
     }
 }
@@ -2440,33 +2463,10 @@ private struct DetectedStoreBeacon {
         minor = rangedBeacon.minor.intValue
     }
 
-    init?(manufacturerData: Data) {
-        let bytes = [UInt8](manufacturerData)
-        guard bytes.count >= 25,
-              bytes[0] == 0x4C,
-              bytes[1] == 0x00,
-              bytes[2] == 0x02,
-              bytes[3] == 0x15 else {
-            return nil
-        }
-
-        let uuidBytes = Array(bytes[4...19])
-        let uuidString = String(
-            format: "%02X%02X%02X%02X-%02X%02X-%02X%02X-%02X%02X-%02X%02X%02X%02X%02X%02X",
-            uuidBytes[0], uuidBytes[1], uuidBytes[2], uuidBytes[3],
-            uuidBytes[4], uuidBytes[5],
-            uuidBytes[6], uuidBytes[7],
-            uuidBytes[8], uuidBytes[9],
-            uuidBytes[10], uuidBytes[11], uuidBytes[12], uuidBytes[13], uuidBytes[14], uuidBytes[15]
-        )
-
-        guard let uuid = UUID(uuidString: uuidString) else {
-            return nil
-        }
-
-        self.uuid = uuid
-        self.major = (Int(bytes[20]) << 8) | Int(bytes[21])
-        self.minor = (Int(bytes[22]) << 8) | Int(bytes[23])
+    init(identity: BeaconIdentity) {
+        uuid = identity.uuid
+        major = Int(identity.major)
+        minor = Int(identity.minor)
     }
 
     var uuidLookupKey: String {

@@ -15,6 +15,8 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage --coverage.reporter=text-summary --coverage.reporter=lcov --coverage.reportsDirectory=coverage",
     "test:watch": "vitest",
+    "test:slow": "tsx scripts/slow-tests.mjs",
+    "test:load": "node scripts/test-load.mjs",
     "test:e2e": "playwright test",
     "cli": "tsx src/cli/main.ts",
     "cli:golden": "tsx src/cli/main.ts evaluate --recording samples/synthetic-indooro-recording.jsonl --layout samples/layout-synthetic-testraum.json --algorithm weighted-centroid --origin synthetic --now 2026-01-01T00:00:00.000Z --out samples/cli/expected-weighted-centroid.json"

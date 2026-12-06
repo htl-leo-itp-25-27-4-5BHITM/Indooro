@@ -3,7 +3,7 @@
  "note": "Default model parameters of every benchmarked strategy, named after the simulator world parameters they correspond to (p1m_dbm, path_loss_n, shelf_loss_db_per_m, device.offsetDb). The audit check no-shared-parameters fails when a scoring world takes exactly one of these values. pipelineRevision is declared here because indooro-replay does not report one: bump it in the same commit as any change of a strategy's behaviour (the baseline then exits 5 until it is re-baselined).",
  "strategies": {
   "trilateration": {
-   "pipelineRevision": "trilateration-r1",
+   "pipelineRevision": "trilateration-r2",
    "defaults": {"p1m_dbm": -72.0, "path_loss_n": 2.8},
    "source": {
     "file": "swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNavigation/StabilizedNavigationConfig.swift",
