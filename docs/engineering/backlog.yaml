@@ -102,6 +102,7 @@ changes:
   - {id: fix-remaining-doc-path-drift, ep: EP-98, program: quality, wave: 6, cloud: 1, lane: docs, depends_on: [], soft: [EP-30], status: ready}
   - {id: fix-ops-script-test-discovery,        ep: EP-95, program: quality,     wave: 6, cloud: 1, lane: ci,       depends_on: [],                   soft: [EP-28, EP-71],      status: merged}
   - {id: improve-search-compound-query-matching, ep: EP-96, program: shopper, wave: 6, cloud: 1, lane: backend-shopper, depends_on: [EP-42], soft: [EP-44, EP-70, EP-21], status: merged-open-human-tasks}
+  - {id: fix-layout-decoding-number-overflow, ep: EP-104, program: quality, wave: 6, cloud: 1, lane: swift, depends_on: [EP-01], soft: [EP-69], status: ready}
 lanes:
   swift: "swift/indooro-EinkaeuferFinal/** : one writing session at a time"
   spatial: "spatial/** plus the conformance runners in each language"
