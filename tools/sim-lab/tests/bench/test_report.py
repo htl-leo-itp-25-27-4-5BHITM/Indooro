@@ -93,3 +93,36 @@ def test_external_cross_check_present_removes_the_missing_banner():
             c["status"] = "present"
             c["details"] = {"suite": "external-dataset"}
     assert "No external real-data cross-check attached" not in RP.render(doc)
+
+
+# --- EP-83: per-archetype table and "worst archetype" headline (store-families suite) ---
+
+def test_report_has_one_row_group_per_archetype_with_worst_store(family_run):
+    text = RP.render(family_run[2])
+    sec = text.split("## Per archetype")[1].split("\n## ")[0]
+    rows = [l for l in sec.splitlines() if l.startswith("| trilateration |")]
+    conv = next(l for l in rows if "| convenience |" in l)
+    disc = next(l for l in rows if "| discounter |" in l)
+    cells = [c.strip() for c in conv.split("|")]
+    assert cells[3] == "2" and cells[4] == "3"                       # stores, seeds per cell
+    assert "worst store" in sec.lower() and ("fam-convenience-s1" in conv or "fam-convenience-s2" in conv)
+    assert "exploratory" in disc and "exploratory" not in conv
+    assert conv.count(" / ") >= 3                                    # four aisle shares together
+
+
+def test_report_names_the_worst_archetype_next_to_the_worst_family(family_run):
+    doc = copy.deepcopy(family_run[2])
+    for a in doc["aggregates"]:
+        if a["strategy"] == "trilateration" and a.get("archetype") == "convenience":
+            a["metrics"]["wrongAisle"]["value"] = 0.01
+        if a["strategy"] == "trilateration" and a.get("archetype") == "discounter":
+            a["metrics"]["wrongAisle"]["value"] = 0.42
+    text = RP.render(doc)
+    assert "worst family" in text.lower() and "worst archetype" in text.lower()
+    sec = text.split("worst archetype")[1].split("\n## ")[0]
+    row = next(l for l in sec.splitlines() if l.startswith("| trilateration | "))
+    assert "0.420" in row and "(discounter" in row
+
+
+def test_reports_of_other_suites_have_no_archetype_section():
+    assert "Per archetype" not in RP.render(sample())

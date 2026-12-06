@@ -261,3 +261,40 @@ def test_new_baseline_file_passes(tmp_path):
     git(r, "update-ref", "refs/remotes/origin/main", "HEAD")
     (r / "tools/sim-lab/benchmark/baseline.json").write_text(json.dumps({"revision": 1, "changeReason": "initial"}))
     assert revision_check(r).returncode == 0
+
+
+# --- EP-83: archetype strata of the store-families suite ---
+
+def _archetype_agg(doc, archetype, strategy="trilateration"):
+    return next(a for a in doc["aggregates"] if a["strategy"] == strategy and a.get("archetype") == archetype)
+
+
+def _family_baseline(tmp_path, family_run):
+    result = family_run[2]
+    return result, make_baseline(tmp_path, result)
+
+
+def test_regression_in_a_multi_store_stratum_exits_4(tmp_path, family_run, capsys):
+    result, base = _family_baseline(tmp_path, family_run)
+    assert _archetype_agg(result, "convenience")["stores"] == 2
+    bad = copy.deepcopy(result)
+    _archetype_agg(bad, "convenience")["metrics"]["aisleCorrect"]["value"] = (_archetype_agg(result, "convenience")["metrics"]["aisleCorrect"]["value"] or 0.5) - 0.5
+    rc = run_cli("benchmark", "check", "--result", write(tmp_path / "bad.json", bad), "--baseline", base)
+    err = capsys.readouterr().err
+    assert rc == 4 and "archetype=convenience" in err and "aisleCorrect" in err and "trilateration" in err
+
+
+def test_single_store_stratum_is_reported_but_not_gated(tmp_path, family_run, capsys):
+    result, base = _family_baseline(tmp_path, family_run)
+    assert _archetype_agg(result, "discounter")["stores"] == 1
+    bad = copy.deepcopy(result)
+    _archetype_agg(bad, "discounter")["metrics"]["aisleCorrect"]["value"] = -5.0
+    rc = run_cli("benchmark", "check", "--result", write(tmp_path / "bad.json", bad), "--baseline", base)
+    out = capsys.readouterr().out
+    assert rc == 0 and "exploratory" in out and "archetype=discounter" in out
+
+
+def test_suite_without_archetypes_is_unchanged(tmp_path, mini):
+    base = make_baseline(tmp_path, mini[2])
+    assert not [a for a in mini[2]["aggregates"] if "archetype" in a]
+    assert run_cli("benchmark", "check", "--result", write(tmp_path / "r.json", mini[2]), "--baseline", base) == 0
