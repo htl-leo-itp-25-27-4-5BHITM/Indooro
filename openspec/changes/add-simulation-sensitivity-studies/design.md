@@ -88,7 +88,7 @@ Same study, package version, pinned numpy and replay binary give byte-identical 
 - Range-dependent ranking: a wide range makes a factor look dominant. Mitigation: ranges printed next to effects; committed ranges come from the registry `low`/`high` of EP-08 and are justified in `docs/SENSITIVITY.md`.
 - The TX power mapping is an assumption (1 dB per dB). Mitigation: label, `assumptionNote` in the result, `stale` variant, listed under TD-5 as hardware fact still unknown.
 - Circularity: simulator and estimator share a model family (AD-2 amendment). A sensitivity curve shows the response of the estimator to the simulator's physics, not to the building. Mitigation: label, held-out-free but separate seeds, and the statement in the report that the study cannot be used to set targets.
-- EP-25 may unify the channel model and rename parameters. Mitigation: only `factors.py` knows parameter names; a test checks every factor's `registryRef` against `simlab describe params --format json`, so a rename fails loudly.
+- EP-25 (merged) kept the `SignalParams` names (`channel/README.md`, "Name mapping of legacy parameters"); a later rename is still possible. Mitigation: only `factors.py` knows parameter names; a test checks every factor's `registryRef` against `simlab describe params --format json`, so a rename fails loudly.
 - Run time: up to about 1700 recordings per overview study. Mitigation: `--jobs`, `--max-runs`, nightly or on-demand only; no CI job in this change.
 
 ## Migration Plan

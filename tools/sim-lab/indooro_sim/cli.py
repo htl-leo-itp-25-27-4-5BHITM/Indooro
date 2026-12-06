@@ -25,7 +25,7 @@ def _err(msg: str) -> None:
 def _cmd_generate(a) -> int:
     try:
         scenario = sc.load_scenario(a.scenario)
-        resolved = sc.resolve(scenario, a.layout, a.plan, a.world)
+        resolved = sc.resolve(scenario, a.layout, a.plan, a.world, a.motion)
     except sc.ScenarioError as e:
         _err(f"error: {e}")
         return EXIT_INVALID
@@ -92,6 +92,8 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--layout", help="builtin:demo-supermarket, builtin:testroom or a layout JSON file")
     g.add_argument("--plan", help="beacon plan CSV (minor,x_m,y_m,mount,notes)")
     g.add_argument("--world", help="named world set: nominal, pessimistic, optimistic")
+    g.add_argument("--motion", metavar="PROFILE|off",
+                   help="add step and heading lines: nominal, pessimistic, optimistic, or off (overrides the scenario)")
     g.set_defaults(fn=_cmd_generate)
     d = sub.add_parser("describe", help="print scenarios, parameters or limits")
     d.add_argument("what", choices=["scenarios", "params", "limits"])

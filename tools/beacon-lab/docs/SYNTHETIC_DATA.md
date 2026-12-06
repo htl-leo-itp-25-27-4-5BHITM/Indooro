@@ -21,7 +21,7 @@ RSSI   = trueRssiAt1m − 10 · n · log10(max(d, 0.1))
          + Ausreißer-Spike              (nur Szenario „multipath“)
 ```
 
-* Ganzzahl-Quantisierung wie bei iOS (`Math.round`), Begrenzung auf **[−105, −30] dBm**.
+* Ganzzahl-Quantisierung wie bei iOS (`quantizeRssi`: Rundung zur geraden Zahl bei exaktem .5, sonst wie `Math.round`), Begrenzung auf **[−105, −30] dBm**.
 * **Empfängerempfindlichkeit** (`sensitivityDbm`, Standard −100 dBm): schwächere Signale werden gar nicht empfangen
   (kein Messwert) – das erzeugt natürliche Lücken weit vom Beacon entfernt. Abgeschnittene Verteilungen führen dazu, dass
   die *beobachtete* Streuung schwacher Verbindungen kleiner ist als σ.
@@ -101,6 +101,30 @@ Datum ist der feste Platzhalter 2026‑01‑01:
 | Auswertung – Gang-Lauf | evaluation | aisle-walk | 204 |
 
 Die Erzeugung dauert wenige Millisekunden (Test: < 300 ms).
+
+## 6a. Gemeinsames Kanalmodell (Profil `lab-synthetic`)
+
+Der Mittelwertterm (Pfadverlust mit Mindestabstand), der Empfangsentscheid und die Quantisierung folgen der
+gemeinsamen Definition in [`channel/README.md`](../../../channel/README.md) (Capability `ble-channel-model`). Der
+Generator verwendet das Profil **`lab-synthetic`** aus `channel/profiles/indooro-channel-profiles.json`
+(Herkunft `simulated`, Quelle „assumption“): `p1m_dbm` −70, `path_loss_n` 2,6, `d0_m` 0,1, `sigma_fast_db` 3,
+`beacon_offset_sigma_db` 1,5, `loss_base` 0,05, `sensitivity_dbm` −100.
+
+| Feld in diesem Generator | Gemeinsamer Name |
+|---|---|
+| `trueRssiAt1m` | `p1m_dbm` |
+| `truePathLossExponent` | `path_loss_n` |
+| `shadowingStdDb` | `sigma_fast_db` (unabhängig je Messwert; **nicht** `sigma_shadow_db`, das ist räumlich korrelierte Schattierung) |
+| `extra.beaconBiasStdDb` | `beacon_offset_sigma_db` |
+| `packetLossProb` | `loss_base` |
+| `extra.sensitivityDbm` | `sensitivity_dbm` |
+
+Die Feldnamen der Konfiguration bleiben unverändert (die Konfiguration fließt in die Lauf-IDs ein). Szenario-Werte
+(z. B. `shadowingStdDb` 5 oder 8, `trueRssiAt1m` −62 bei „miscalibrated“) sind Abwandlungen des Profils. Ein Test
+(`src/channel/model.test.ts`) prüft, dass die Basiswerte dem Profil entsprechen, und `src/channel/golden.test.ts`
+hält die erzeugten Messwerte aller Szenarien fest. **Nicht modelliert** (gegenüber dem gemeinsamen Modell):
+Regal- und Körperdämpfung, räumlich korrelierte Schattierung, Dämpfungs-Obergrenze; szenariospezifische Zusätze
+(Spikes, Mehrwege-Feld, Umschalt-Bias, Ausfälle) gehören nicht zum gemeinsamen Modell.
 
 ## 7. Grenzen des Modells
 

@@ -8,12 +8,14 @@ on:
     paths:
       - 'tools/beacon-lab/**'
       - 'recording/**'
+      - 'channel/**'
       - '.github/workflows/beacon-lab.yaml'
   push:
     branches: [ "main", "master" ]
     paths:
       - 'tools/beacon-lab/**'
       - 'recording/**'
+      - 'channel/**'
       - '.github/workflows/beacon-lab.yaml'
 
 concurrency:
