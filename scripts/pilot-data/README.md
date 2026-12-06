@@ -79,7 +79,7 @@ Optionen:
   Empfohlen für den Admin-Katalogimport.
 - `--format array`: ein JSON-Array. Empfohlen für `POST /api/products/bulk`.
 - `--format bulk-pairs`: Aktion und Dokument als Paare, wie
-  `backend/indooro_server/demoproducts.ndjson`. Veraltet, nur für OpenSearch `_bulk`.
+  `demoproducts.ndjson` (Repository-Wurzel). Veraltet, nur für OpenSearch `_bulk`.
 
 Das Skript liest CSV mit Trennzeichen `;` oder `,` und mit oder ohne BOM
 (Excel auf Windows). Was erkannt wurde, meldet es auf stderr.
