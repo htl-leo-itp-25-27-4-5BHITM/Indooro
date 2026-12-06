@@ -128,7 +128,7 @@ def test_pipeline_revision_mismatch_exits_5(tmp_path, mini, capsys):
     doc = copy.deepcopy(mini[2])
     for s in doc["strategies"]:
         if s["id"] == "trilateration":
-            s["pipelineRevision"] = "trilateration-r2"
+            s["pipelineRevision"] = "trilateration-r-other"
     assert run_cli("benchmark", "check", "--result", write(tmp_path / "x.json", doc), "--baseline", base) == 5
     assert "revision mismatch" in capsys.readouterr().err
 
