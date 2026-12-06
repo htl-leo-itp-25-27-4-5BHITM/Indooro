@@ -252,7 +252,8 @@ public final class CatalogImportPlanner {
             if (parsed == null || parsed.equals(owner.getId())) {
                 return new Identity(owner.getId(), false, false, false);
             }
-            return new Identity(null, false, false, false, List.of(owner.getId()), new Reason(ReasonCode.KEY_ID_MISMATCH,
+            // the product named by the row id occurs in the file too, so it must not be reported as missing
+            return new Identity(null, false, false, false, List.of(owner.getId(), parsed), new Reason(ReasonCode.KEY_ID_MISMATCH,
                     "Schlüssel gehört zu Produkt " + owner.getId() + ", die Zeile nennt Artikelnummer " + parsed + "."));
         }
         if (parsed != null) {

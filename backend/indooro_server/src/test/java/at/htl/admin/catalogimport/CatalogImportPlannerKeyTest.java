@@ -64,6 +64,13 @@ class CatalogImportPlannerKeyTest {
     }
 
     @Test
+    void keyIdMismatchAlsoProtectsTheProductNamedByTheRowId() {
+        ImportPlan plan = plan(List.of(row(1, "2", "Milch", "520/1/1/1", EAN)), catalog());
+        assertEquals(ReasonCode.KEY_ID_MISMATCH, line(plan, 1).reason().code());
+        assertTrue(plan.rows().stream().noneMatch(r -> r.action() == ImportAction.MISSING && r.productId() == 2));
+    }
+
+    @Test
     void noOwnerWithExistingIdWithoutKeyAttachesKey() {
         ImportPlan plan = plan(List.of(row(1, "2", "Joghurt", "520/2/1/1", "ab-12")), catalog());
         PlannedRow r = line(plan, 1);
