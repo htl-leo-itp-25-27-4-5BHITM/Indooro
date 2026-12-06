@@ -134,6 +134,6 @@ def test_scoring_run_fails_with_exit_2_when_held_out_fails(tmp_path, stub_bin, c
     doc = json.loads(corpus.read_text())
     doc["suites"]["tuning"]["seeds"] = doc["suites"]["scoring"]["seeds"][:3]
     corpus.write_text(json.dumps(doc))
-    assert run_cli("benchmark", "run", "--suite", "scoring", "--strategy", "trilateration", "--corpus", corpus, "--replay-bin", stub_bin, "--out", tmp_path / "o",
+    assert run_cli("benchmark", "run", "--suite", "scoring", "--corpus", corpus, "--replay-bin", stub_bin, "--out", tmp_path / "o",
                    "--work", tmp_path / "w") == 2
     assert "held-out" in capsys.readouterr().err and not (tmp_path / "w").exists()
