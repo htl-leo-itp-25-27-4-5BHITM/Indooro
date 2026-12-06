@@ -9,7 +9,7 @@ The Lab SHALL display all four aisle shares together, along with aisle reliabili
 - **THEN** the view shows correct, wrong, undecided and failed shares together
 
 ### Requirement: Provenance of loaded data is visible on every page and in every export
-The Lab SHALL show a non-dismissible provenance bar on every route, including the start page and the benchmark section, listing the origin of all loaded data from the single origin table (measured, external with dataset name, simulated, legacy synthetic), and SHALL show "keine Daten geladen" when nothing is loaded. Every table of metrics, chart, report page and export SHALL carry the origin text of its data (HTML text, CSV column `origin`, JSON field `origin`). Aggregates SHALL NOT pool data of different origins.
+The Lab SHALL show a non-dismissible provenance bar on every route, including the start page and the benchmark section, listing the origin of all loaded data from the single origin table (measured, external with dataset name, simulated, legacy synthetic, unknown for recordings without a declared origin), and SHALL show "keine Daten geladen" when nothing is loaded. Every table of metrics, chart, report page and export SHALL carry the origin text of its data (HTML text, CSV column `origin`, JSON field `origin`). Aggregates SHALL NOT pool data of different origins.
 
 #### Scenario: Simulated data on the benchmark page
 - **GIVEN** a benchmark result with origin `simulated` is loaded
