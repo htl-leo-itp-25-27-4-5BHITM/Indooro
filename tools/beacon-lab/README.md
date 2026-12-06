@@ -35,6 +35,7 @@ Im Browser auf **„Demo-Kampagne laden (synthetisch)“** klicken. Die Demo-Kam
 | `npm test` | Unit- und Integrationstests (Vitest) |
 | `npm run test:e2e` | Browser-Tests (Playwright, Desktop + Mobile) |
 | `npm run typecheck` | TypeScript-Prüfung |
+| `npm run cli -- evaluate …` | Auswertung ohne Browser (JSON-Ergebnis, Exit-Codes, Gates), siehe [`docs/CLI.md`](docs/CLI.md) |
 
 ## Funktionen
 
