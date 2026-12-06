@@ -8,7 +8,9 @@ import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
 import org.jboss.logging.Logger;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.opensearch.client.json.JsonData;
 import org.opensearch.client.opensearch.OpenSearchClient;
+import org.opensearch.client.opensearch._types.Script;
 import org.opensearch.client.opensearch._types.FieldValue;
 import org.opensearch.client.opensearch._types.OpenSearchException;
 import org.opensearch.client.opensearch._types.Result;
@@ -824,9 +826,13 @@ public class OpenSearchService {
         }
     }
 
+    private static final String AVAILABILITY_UPDATE_SCRIPT =
+            "for (e in params.set.entrySet()) { ctx._source[e.getKey()] = e.getValue(); } "
+                    + "for (k in params.remove) { ctx._source.remove(k); }";
+
     /**
-     * Partial update of the availability fields of existing products of one store: one bulk of {@code update}
-     * operations with a partial {@code doc} (name, price and shelf are never touched), {@code refresh=wait_for}. A
+     * Partial update of the availability fields of existing products of one store: one bulk of scripted {@code update}
+     * operations that set or remove only the four availability fields (name, price and shelf are never touched), {@code refresh=wait_for}. A
      * missing document yields a failed row. Result rows are numbered by position in {@code ids}.
      */
     public CatalogBulkResult updateAvailability(String storeCode, List<Integer> ids, List<Map<String, Object>> partialDocs)
@@ -836,10 +842,21 @@ public class OpenSearchService {
         List<String> docIds = new ArrayList<>(ids.size());
         for (int i = 0; i < ids.size(); i++) {
             String docId = documentId(storeCode, ids.get(i));
-            Map<String, Object> doc = partialDocs.get(i);
+            // A script (not a partial doc) because JSON null values are dropped by the client serialiser: null = remove the field.
+            Map<String, Object> set = new LinkedHashMap<>();
+            List<String> remove = new ArrayList<>();
+            partialDocs.get(i).forEach((field, value) -> {
+                if (value == null) {
+                    remove.add(field);
+                } else {
+                    set.put(field, value);
+                }
+            });
+            Script script = Script.of(sc -> sc.inline(in -> in.lang("painless").source(AVAILABILITY_UPDATE_SCRIPT)
+                    .params(Map.of("set", JsonData.of(set), "remove", JsonData.of(remove)))));
             productIds.add(String.valueOf(ids.get(i)));
             docIds.add(docId);
-            bulkBuilder.operations(op -> op.update(u -> u.index(indexName).id(docId).document(doc)));
+            bulkBuilder.operations(op -> op.update(u -> u.index(indexName).id(docId).script(script)));
         }
         BulkResponse response = client.bulk(bulkBuilder.build());
         return CatalogBulkResult.fromResponse(productIds, docIds, response);

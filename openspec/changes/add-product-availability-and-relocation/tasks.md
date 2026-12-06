@@ -36,8 +36,8 @@
 
 ## 5. OpenSearch integration test (class 1 with service container)
 
-- [ ] 5.1 `backend/indooro_server/src/test/java/at/htl/service/ProductAvailabilityOpenSearchTest.java` (skips locally if OpenSearch is unreachable, fails when `CI=true`, pattern of `StoreIsolationOpenSearchIntegrationTest`): mapping added to an index created without the fields; partial update keeps name, price and shelf; `AVAILABLE` removes the fields; whole-document upsert and bulk keep availability and ignore request values; EP-21 style re-import that changes the shelf keeps a relocation; two stores with the same product id are independent; upsell query excludes unavailable; admin filter totals.
-- [ ] 5.2 Verify: `./mvnw -q verify -Dtest=ProductAvailabilityOpenSearchTest` with the OpenSearch container started as the CI backend job does (`.github/workflows/ci.yaml`).
+- [x] 5.1 `backend/indooro_server/src/test/java/at/htl/service/ProductAvailabilityOpenSearchTest.java` (skips locally if OpenSearch is unreachable, fails when `CI=true`, pattern of `StoreIsolationOpenSearchIntegrationTest`): mapping added to an index created without the fields; partial update keeps name, price and shelf; `AVAILABLE` removes the fields; whole-document upsert and bulk keep availability and ignore request values; EP-21 style re-import that changes the shelf keeps a relocation; two stores with the same product id are independent; upsell query excludes unavailable; admin filter totals.
+- [x] 5.2 Verify: `./mvnw -q verify -Dtest=ProductAvailabilityOpenSearchTest` with the OpenSearch container started as the CI backend job does (`.github/workflows/ci.yaml`).
 
 ## 6. Contract
 
