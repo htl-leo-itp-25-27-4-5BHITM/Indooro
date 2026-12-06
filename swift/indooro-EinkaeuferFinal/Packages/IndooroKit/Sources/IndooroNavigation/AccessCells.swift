@@ -31,7 +31,8 @@ public struct ShelfAccessCell: Equatable, Sendable {
 /// Die Zugangszellen aller Ziel-Elemente eines Layouts, abgeleitet mit denselben blockierenden Zellen wie der
 /// Routing-Graph des Clients. Reine Funktion von Gitter und Elementen (unabhaengig von der Reihenfolge der Knoten).
 /// Nicht Teil dieser Ableitung (Abweichungen des iOS-Graphen, siehe `spatial/DIVERGENCES.md`): das optionale `boundary`
-/// des Layouts, das Ignorieren ungueltiger Groessen und das Nicht-Blockieren von `poi`.
+/// des Layouts und das Nicht-Blockieren von `poi`. Elemente ohne nutzbare Geometrie (`IndoorGraphBuilder.hasUsableGeometry`)
+/// blockieren nichts, sind kein Ziel und kein Eingang.
 public struct ShelfAccessCells: Sendable {
     public let targets: [ShelfAccessCell]
     private let byElementID: [Int64: ShelfAccessCell]
@@ -79,7 +80,7 @@ public struct ShelfAccessCells: Sendable {
 
         // Eingangszellen: naechste begehbare Zelle innerhalb des Fangradius.
         var entranceComponents: Set<Int> = []
-        for element in elements where element.type == "entrance" {
+        for element in elements where element.type == "entrance" && IndoorGraphBuilder.hasUsableGeometry(element) {
             let px = element.x + (element.width ?? 1) / 2
             let py = element.y + (element.height ?? 1) / 2
             var best: (distance: Double, id: Int, cell: GridPoint)?
@@ -130,6 +131,7 @@ public struct ShelfAccessCells: Sendable {
 
     private static func blocks(_ element: LayoutElement) -> Bool {
         element.type != "beacon" && element.type != "entrance" && !element.isAnchor
+            && IndoorGraphBuilder.hasUsableGeometry(element)
     }
 
     private static func isTarget(_ element: LayoutElement) -> Bool {

@@ -104,7 +104,7 @@ changes:
   - {id: improve-search-compound-query-matching, ep: EP-96, program: shopper, wave: 6, cloud: 1, lane: backend-shopper, depends_on: [EP-42], soft: [EP-44, EP-70, EP-21], status: merged-open-human-tasks}
   - {id: ignore-layout-elements-without-coordinates, ep: EP-106, program: quality, wave: 6, cloud: 1, lane: swift, depends_on: [EP-02], soft: [EP-104], status: merged-open-human-tasks}
   - {id: fix-recording-marker-combining-scalars, ep: EP-105, program: quality, wave: 6, cloud: 1, lane: recording, depends_on: [EP-03], soft: [EP-69], status: merged-open-human-tasks}
-  - {id: ignore-non-positive-element-sizes-in-ios-graph, ep: EP-109, program: quality, wave: 6, cloud: 1, lane: swift, depends_on: [EP-02, EP-106], soft: [EP-104, EP-06], status: ready-after-deps}
+  - {id: ignore-non-positive-element-sizes-in-ios-graph, ep: EP-109, program: quality, wave: 6, cloud: 1, lane: swift, depends_on: [EP-02, EP-106], soft: [EP-104, EP-06], status: review}
   - {id: fix-layout-decoding-number-overflow, ep: EP-104, program: quality, wave: 6, cloud: 1, lane: swift, depends_on: [EP-01], soft: [EP-69], status: merged-open-human-tasks}
   - {id: complete-compound-word-list-for-common-products, ep: EP-110, program: shopper, wave: 6, cloud: 1, lane: backend-shopper, depends_on: [EP-42, EP-96], soft: [EP-70, EP-44], status: in-progress}
 lanes:
