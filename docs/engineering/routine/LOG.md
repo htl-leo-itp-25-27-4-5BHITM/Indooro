@@ -154,3 +154,5 @@ CHECK 2026-12-06T10:40Z result=started
 NOTE  2026-12-06T10:57Z course check: EP-51 add-backend-observability reopened (contract:parity red: test resource RequestIdProbeResource adds GET /api/test-request-id/mdc and /mdc-blocking to the generated OpenAPI); EP-97 tasks 2.1/2.2/3.3 unticked (Lokal tag); rules 0 and 3c tightened; PR #409 (ci.yaml for PRs against eng/integration) to be merged by the orchestrator after the EP-51 fix
 CHECK 2026-12-06T10:57Z result=corrected
 NOTE  2026-12-06T10:58Z course check addendum: first CI run of ci.yaml against eng/integration (PR #409): backend-test green, contract red (EP-51), admin-ui visual tests 11/51 red (stale baselines, team decision)
+NOTE  2026-12-06T11:13Z EP-26 #408 done (sim-lab 920, 6 studies with real replay, simulated, binary sha recorded) review running; EP-92 #405 done (verify without test-port flag and with 8081 occupied: 1305/0/1 + 8 ITs; full verify needs >1.5 GB heap, 2 runs OOM-killed on this machine) review running; EP-72 #407 review running
+NOTE  2026-12-06T11:13Z agents=6 reason=resources (load ~20 on 4 cores, mvn verify OOM-killed twice)
