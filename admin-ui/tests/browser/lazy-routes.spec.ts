@@ -3,14 +3,18 @@ import { expect, test } from "@playwright/test";
 const store = { id: "store-1", storeCode: "LINZ-01", name: "Indooro Linz", street: "Hauptstraße 1", zipCode: "4020", city: "Linz", country: "AT", latitude: null, longitude: null, notes: null, status: "ACTIVE", region: { id: "region-1", code: "AT-OOE", name: "Oberösterreich" }, activeLayout: null };
 
 test.beforeEach(async ({ page }) => {
+  await page.route("**/api/**", (route) => route.fulfill({ json: [] })); // fallback, specific routes below win
   await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "admin-1", username: "admin", role: "admin", scope: null } }));
   await page.route("**/api/regions", (route) => route.fulfill({ json: [store.region] }));
   await page.route("**/api/stores?*", (route) => route.fulfill({ json: { content: [store], page: 0, size: 100, totalElements: 1 } }));
   await page.route("**/api/stores/store-1", (route) => route.fulfill({ json: store }));
-  await page.route("**/api/stores/store-1/**", (route) => route.fulfill({ json: [] }));
-  await page.route("**/api/beacons**", (route) => route.fulfill({ json: [] }));
-  await page.route("**/api/products**", (route) => route.fulfill({ json: { content: [], page: 0, size: 25, totalElements: 0 } }));
-  await page.route("**/api/categories**", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/stores/store-1/beacons", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/stores/store-1/layout/versions", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/stores/store-1/audit", (route) => route.fulfill({ json: { entries: [] } }));
+  await page.route("**/api/beacons/free", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/beacons?*", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/admin/products?*", (route) => route.fulfill({ json: { content: [], page: 0, size: 20, totalElements: 0 } }));
+  await page.route("**/api/categories?*", (route) => route.fulfill({ json: [] }));
 });
 
 for (const [name, url, heading] of [
