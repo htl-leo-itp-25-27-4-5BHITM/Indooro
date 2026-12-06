@@ -17,6 +17,7 @@ from . import BENCH_ROOT
 SUITES = ("smoke", "tuning", "scoring")
 SWEPT_PARAMS = ("p1m_dbm", "path_loss_n", "shelf_loss_db_per_m", "device.offsetDb")
 FAMILIES = ("matched", "mismatched")
+EXCLUSION_REASONS = ("NO_CROSS_AISLE", "FEWER_THAN_TWO_AISLES", "NOT_GENERATABLE")   # closed set (EP-83 design D4)
 
 
 class CorpusError(ValueError):
@@ -57,6 +58,14 @@ def validate(m: dict) -> None:
     for key in ("corpusVersion", "bootstrapSeed", "warmupS", "freshnessSeconds", "layouts", "worlds", "families", "suites"):
         if key not in m:
             raise CorpusError(f"corpus manifest lacks {key!r}")
+    for lid, spec in m["layouts"].items():
+        for e in spec.get("excludeScenarios", []):
+            if e.get("id") not in sc.catalogue_ids():
+                raise CorpusError(f"layout {lid!r}: exclusion of unknown scenario {e.get('id')!r}")
+            if e.get("reason") not in EXCLUSION_REASONS:
+                raise CorpusError(f"layout {lid!r}: exclusion reason {e.get('reason')!r} of {e['id']} is not one of {', '.join(EXCLUSION_REASONS)}")
+            if not isinstance(e.get("note"), str) or not e["note"].strip():
+                raise CorpusError(f"layout {lid!r}: exclusion of {e['id']} needs a note")
     for name, suite in m["suites"].items():
         for key in ("layouts", "scenarios", "worlds", "seeds", "strategies"):
             if not suite.get(key):
@@ -113,6 +122,11 @@ def referenced_files(m: dict) -> Dict[str, Path]:
         files[f"layout/{l}"] = layout_path(m, l)
         if plan_path(m, l):
             files[f"plan/{l}"] = plan_path(m, l)
+        if m["layouts"][l].get("manifest"):
+            files[f"layout-manifest/{l}"] = root(m) / m["layouts"][l]["manifest"]
+    for name, suite in sorted(m["suites"].items()):
+        if suite.get("familyManifest"):
+            files[f"family-manifest/{name}"] = root(m) / suite["familyManifest"]
     for w in sorted({x for s in m["suites"].values() for x in s["worlds"]}):
         files[f"world/{w}"] = world_file(m, w)
     for s in sorted({x for s in m["suites"].values() for x in s["scenarios"]}):
@@ -136,8 +150,9 @@ def expand(m: dict, suite: str, seeds_limit: Optional[int] = None) -> List[RunSp
         raise CorpusError(f"unknown suite {suite!r}; available: {', '.join(m['suites'])}")
     s = m["suites"][suite]
     seeds = list(s["seeds"])[:seeds_limit] if seeds_limit else list(s["seeds"])
+    excluded = {l: {e["id"] for e in m["layouts"][l].get("excludeScenarios", [])} for l in s["layouts"]}
     return [RunSpec(suite, l, sc_id, w, int(seed), m["families"][sc_id])
-            for l in s["layouts"] for sc_id in s["scenarios"] for w in s["worlds"] for seed in seeds]
+            for l in s["layouts"] for sc_id in s["scenarios"] if sc_id not in excluded[l] for w in s["worlds"] for seed in seeds]
 
 
 def resolved_scenario(m: dict, spec: RunSpec) -> dict:

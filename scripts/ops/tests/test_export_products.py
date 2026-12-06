@@ -5,9 +5,14 @@ import contextlib
 import io
 import json
 import tempfile
+import sys
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+
+_OPS = str(Path(__file__).resolve().parent.parent)
+if _OPS not in sys.path:
+    sys.path.insert(0, _OPS)
 
 import export_products as ep
 

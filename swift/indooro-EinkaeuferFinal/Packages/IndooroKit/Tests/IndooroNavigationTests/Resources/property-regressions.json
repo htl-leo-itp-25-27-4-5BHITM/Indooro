@@ -1,0 +1,9 @@
+[
+  {
+    "property": "P4.combining",
+    "seed": 11029575675064998939,
+    "status": "known",
+    "expect": "pass",
+    "reason": "KNOWN DEFECT, not accepted behaviour (production fix is out of scope of EP-69): RecordingMetadata.isValidMarker accepts an ASCII digit followed by a combining or extending scalar (not after 9); the property characterises today's behaviour, see PR EP-69 'Found, not fixed'"
+  }
+]

@@ -6,9 +6,14 @@ import io
 import os
 import subprocess
 import tempfile
+import sys
 import unittest
 from pathlib import Path
 from unittest import mock
+
+_OPS = str(Path(__file__).resolve().parent.parent)
+if _OPS not in sys.path:
+    sys.path.insert(0, _OPS)
 
 import restore_postgres as rp
 
