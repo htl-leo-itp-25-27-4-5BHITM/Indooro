@@ -2,6 +2,33 @@
 
 Neuester Eintrag oben. Regeln: `../CLOUD-ROUTINE.md` Abschnitt 8.
 
+## 2026-12-06 22:40 UTC, Ergebnis: unvollständig
+
+**Stand.** Zweite Kontrolle. Zeitraum 2026-12-06 10:57 bis 22:40 UTC, `eng/integration` @ 21390a05 (661 Commits seit
+cdaf6eeb). `origin/main` unverändert bei 61a3ab4d (0 Commits). Repository öffentlich (`private=false`). `mode: full`.
+
+### 1 Echter Fortschritt: ok (mit Einschränkungen)
+- 75 Changes `merged`/`merged-open-human-tasks` (vorher 34), jeder mit gemergtem PR gegen `eng/integration`
+  (192 gemergte PRs gesamt, inklusive Planung und Support). Tasks 1903 von 2131 angehakt; offen: 191 markierte
+  Mensch/Lokal/Gerät-Tasks, 37 unmarkierte.
+- Vollständig ohne offene Tasks (10): EP-02, 25, 26, 30, 68, 95, 98, 99, 103, 111.
+- Szenarien in den Delta-Specs der 75 Changes: 1444. `SCENARIO-MATRIX.md` ordnet 1200 davon (60 Changes) zu:
+  1134 mit Test, 36 an markierte Tasks gebunden, 11 `fehlt`, 19 `partial`. Stichprobe: 14 zufällige Zeilen,
+  16 genannte Tests, alle 16 im Code gefunden (`git grep`). 15 gemergte Changes (244 Szenarien) fehlen in der
+  Matrix: EP-45, 49, 53, 54, 74, 78, 79, 80, 98, 104, 105, 106, 109, 110, 111.
+- **EP-54** (#474, gemergt 21:10) hat die Prüf-Tasks 4.3 (Playwright `editor-autosave.spec.ts`) und 5.1
+  (`npm test && lint && typecheck && build && test:browser`) offen und unmarkiert. Gemergt ohne abgehakte Prüfung.
+- Weitere offene unmarkierte Tasks: EP-13 7.1 bis 7.4 (PDF-Stufe, Team-Entscheid 0.5), EP-45 3.1/3.2 (bewusst nicht
+  umgesetzt, PR-Abweichung), EP-10 2.5/7.2/7.4, EP-49 0.1/6.1 und EP-72 0.4, EP-92 0.5/6.3 (Docker-Läufe),
+  EP-17 6.1/6.5, EP-50 5.5/5.6, Rest Buchhaltungs-Tasks (EP-59 6.3, EP-73 5.3, EP-74 7.4, EP-78 6.4, EP-100 5.3).
+- Angehakte Tasks mit Markierung im Text: 14 Zeilen geprüft, alle sind „Linux oder (Lokal: …)"-Alternativen
+  oder Verweise, kein angehakter reiner Mensch/Geräte-Task gefunden.
+- In Arbeit: EP-107 (#484), EP-112 (#487, Entwurf), EP-115 (#486), EP-108 (#477, gemergt 22:41, Status noch
+  `in-progress`). Review: EP-113 (#478, gemergt 22:34), EP-55 (#376, offen seit 05:01), EP-66 (#385, offen seit
+  06:02). `blocked`: EP-48 (#371, offen seit 04:41).
+- Nur geplant, kein Fortschritt: 9 `ready-after-deps` (194 Szenarien), 11 `blocked-team` (333 Szenarien; EP-06
+  und EP-07 haben Entwurfs-PRs #427/#429 mit Code, warten auf Team). Kein Change steht auf `ready`.
+
 ## 2026-12-06 10:40 UTC, Ergebnis: corrected
 
 **Stand.** Erste Kontrolle. Zeitraum: Programmstart 2026-12-05 20:45 UTC bis 2026-12-06 11:15 UTC, `eng/integration` @ cdaf6eeb.
