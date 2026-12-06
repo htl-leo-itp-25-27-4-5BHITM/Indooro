@@ -38,6 +38,15 @@ Editor → **„Grundriss importieren“**. Der Import ist eine Hilfe, kein Auto
 - **Bleibt Handarbeit:** Kategorie, Meter, Bezeichnung, Zugriffswinkel, Beacons, QR-Anker und Produkte; der Eingang, falls er nicht erkannt wurde (Ebene `Eingang` benennen oder von Hand setzen). Die Prüfung im Editor listet fehlende Angaben.
 - **Regalreihe:** „Regal entlang Linie wiederholen“ (linke Spalte) erzeugt Regalmodule entlang einer Strecke zwischen zwei Punkten, zum Beispiel beim Nachzeichnen einer Unterlage; es durchläuft dieselbe Prüfung.
 
+## Mehrfachauswahl und Regalreihen
+
+Im Editor lassen sich mehrere Elemente gemeinsam bearbeiten. Jede Gruppenaktion ist ein einziger Rückgängig-Schritt.
+
+- **Auswählen:** Umschalt, Strg oder ⌘ + Klick schaltet ein Element ein oder aus (auf der Fläche und in der Ebenenliste). Auf leerer Fläche mit dem Werkzeug „Auswählen“ einen Rahmen aufziehen wählt alle Elemente, die den Rahmen berühren; mit Umschalt wird erweitert. Strg/⌘ + A wählt alles, Escape hebt die Auswahl auf. Gesperrte Elemente sind wählbar, werden aber nie verschoben, ausgerichtet oder gelöscht.
+- **Gruppe bearbeiten:** Ziehen, Pfeiltasten (1 m, mit Umschalt 10 m) und Entf wirken auf die ganze Auswahl; die Gruppe bleibt am Rasterrand stehen und behält ihre Form. Rechts stehen sechs Ausrichten-Knöpfe (links, horizontal zentriert, rechts, oben, vertikal zentriert, unten).
+- **Kopieren und Einfügen:** Strg/⌘ + C und V oder die Knöpfe „Kopieren“ und „Einfügen“ links; Strg/⌘ + D dupliziert eine Auswahl ab zwei Elementen. Jede Kopie liegt 1 m versetzt, bekommt eine neue ID und einen neuen QR-Anker (`A<n>`) und erhält bei Regalen mit Kategorie den nächsten freien Abschnitt. **Produktzuordnung (Layout-Code, Produktpositionen) wird nicht mitkopiert und muss für Kopien neu vergeben werden.** Beacons werden nicht kopiert; der Editor nennt die Anzahl.
+- **Regalreihen (Vorlagen):** Linke Spalte, Bereich „Regalreihen“: „Gondel (zweiseitig)“, „Wandregal“ oder „Kühlregal“ mit Anzahl der Module, Modullänge (0,5 bis 10 m), Tiefe (0,5 bis 3 m), Ausrichtung, optionalem Kategorie-Code (1 bis 4 Ziffern, nicht mit 0 beginnend) und optional erster Nummer. Die Reihe wird in der Mitte der Ansicht eingefügt, höchstens 60 Elemente pro Vorgang, und ist danach ausgewählt. Mit Kategorie-Code erhalten die Regale fortlaufende, noch freie Abschnitte (`CODE/ABSCHNITT`); das Kühlregal bekommt keine Adresse. **Die Vorgaben (4 Module, 3 m × 1 m) sind Editor-Standardwerte und keine Messwerte eines Marktes;** Maße am echten Markt prüfen und anpassen.
+
 ## Befunde lesen
 
 Jeder Befund hat einen Code, einen Satz und, wo möglich, einen Link. **Blockierend** (Ampel rot) muss weg, **Warnung** (gelb) darf bleiben.
