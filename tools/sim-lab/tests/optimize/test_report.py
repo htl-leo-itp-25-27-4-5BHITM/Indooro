@@ -68,6 +68,15 @@ def test_no_forbidden_words_in_any_output(single, multi):
             assert not hits, f"{p.name}: {hits}"
 
 
+def test_budget_table_is_listed_but_not_interpreted(multi):
+    md = (multi / "plan-proposal.md").read_text(encoding="utf-8")
+    assert "## Budget table" in md and "Sorted by beacons, ascending" in md
+    assert "decision of the team" in md and "Entscheidung des Teams" in md
+    assert not re.search(r"\b(knee|elbow|optimal budget|sweet spot|break-even|diminishing)\b", md, re.IGNORECASE)
+    curve = (multi / "budget-curve.csv").read_text(encoding="utf-8")
+    assert not re.search(r"\b(knee|elbow|optimal|break-even)\b", curve, re.IGNORECASE)
+
+
 def test_field_checks_and_limits_are_imported_from_plan_evaluation(single):
     doc = json.loads((single / "plan-proposal.json").read_text())
     assert doc["remainingFieldChecks"] == PE.REMAINING_FIELD_CHECKS and doc["remainingFieldChecks"]

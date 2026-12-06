@@ -89,6 +89,25 @@ def test_invalid_budget_and_seed_overlap_exit_2(tmp_path):
     assert rc == 2 and "E_SEED_OVERLAP" in err
 
 
+def test_design_seeds_must_not_overlap_the_held_out_suite(tmp_path, stub_bin):
+    import json
+    held = json.loads((SIMLAB_ROOT / "plan_eval/suites/quick.json").read_text())
+    held["seeds"] = [3001, 2]
+    for w in held["worlds"]:
+        w["file"] = str((SIMLAB_ROOT / "plan_eval/suites" / w["file"]).resolve())
+    hp = tmp_path / "held.json"
+    hp.write_text(json.dumps(held))
+    suite = json.loads((SIMLAB_ROOT / "optimize/suites/quick.json").read_text())
+    suite["heldOutSuite"] = str(hp)
+    for w in suite["worlds"]:
+        w["file"] = str((SIMLAB_ROOT / "optimize/suites" / w["file"]).resolve())
+    sp = tmp_path / "s.json"
+    sp.write_text(json.dumps(suite))
+    rc, _, err = run("--layout", MINI_LAYOUT, "--budget", 5, "--suite", sp, "--replay-bin", stub_bin, "--out", tmp_path / "o")
+    assert rc == 2 and "E_SEED_OVERLAP" in err and "3001" in err
+    assert not (tmp_path / "o").exists()
+
+
 def test_missing_replay_binary_exits_2(tmp_path):
     rc, _, err = run("--layout", MINI_LAYOUT, "--budget", 5, "--suite", "quick", "--out", tmp_path / "o")
     assert rc == 2 and not (tmp_path / "o").exists()

@@ -90,6 +90,9 @@ def optimize(a, progress=None, runner=None) -> List[str]:
             raise PI.PlanEvalError("E_STRATEGY_UNKNOWN", f"unknown strategy {', '.join(unknown)}; the replay binary knows: {', '.join(known)}")
         identity = R.identity(binary)
         held_suite = PS.load_suite(suite.held_out_suite)
+        clash = sorted(set(suite.seeds) & set(held_suite.seeds))
+        if clash:
+            raise PI.PlanEvalError(SU.E_SEED_OVERLAP, f"design seed {clash[0]} is also a seed of the held-out suite {held_suite.id}")
     if a.work:
         work = Path(a.work)
         work.mkdir(parents=True, exist_ok=True)
