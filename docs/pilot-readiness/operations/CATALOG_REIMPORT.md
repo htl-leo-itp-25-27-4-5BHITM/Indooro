@@ -38,7 +38,22 @@ Abgelehnte Zeilen werden nie geschrieben. Ein Produkt, dessen Zeile abgelehnt wu
 
 - **Mit ID in der Datei:** Die ID ist die Artikelnummer (ganze Zahl ab 1). Gleiche ID heißt gleiches Produkt. Dieselbe ID zweimal in der Datei: beide Zeilen werden abgelehnt.
 - **Ohne ID:** Der Server sucht ein Produkt mit genau gleichem Namen und gleichem Layout-Code. Genau ein Treffer: Das Produkt wird wiederverwendet. Mehrere Treffer: Zeile abgelehnt (mehrdeutig). Kein Treffer: neues Produkt mit einer neuen ID.
+- **Mit Produktschlüssel:** Der Schlüssel wird vor ID und Name geprüft, siehe Abschnitt „Produktschlüssel“.
 - **Folge:** Ohne ID-Spalte ist ein Produkt mit geändertem Namen oder geändertem Layout-Code ein **neues** Produkt, das alte erscheint unter „Fehlt im Import“. Wer Namen ändert, sollte IDs in der Datei mitführen.
+
+## Produktschlüssel
+
+Grundlage: OpenSpec `add-catalog-stable-product-key`. Die optionale Spalte `produktschluessel` (auch `EAN`, `GTIN`, `Artikelnummer`, `Artikel-Nr`) ordnet ein Produkt über einen stabilen Schlüssel zu, auch wenn Name oder Regal in der Datei abweichen. Die Artikelnummer (ID) bleibt dabei unverändert; Rezeptzuordnungen und andere Verweise auf die ID bleiben gültig.
+
+- **Formate:** GTIN/EAN mit 8, 12, 13 oder 14 Ziffern und richtiger Prüfziffer (gespeichert wird einheitlich 14-stellig mit führenden Nullen, `4006381333931` und `04006381333931` sind derselbe Schlüssel). Alternativ eine Händler-Artikelnummer mit 1 bis 40 Zeichen aus Buchstaben, Ziffern und `. _ / -` (gespeichert in Großschreibung, führende Nullen bleiben erhalten).
+- **Eindeutig pro Markt:** Ein Schlüssel gehört höchstens einem Produkt eines Markts. In zwei Märkten darf derselbe Schlüssel vorkommen.
+- **Übernahme (Tab „Geändert“, „Schlüssel übernommen“):** Hat ein Produkt noch keinen Schlüssel und die Zeile nennt dessen ID, oder passen Name und Layout-Code genau zu genau einem Produkt ohne Schlüssel, erhält dieses Produkt den Schlüssel. Es entsteht kein neues Produkt.
+- **Regal geändert:** Passt der Schlüssel zu einem vorhandenen Produkt, aber der Layout-Code ist ein anderer, ist das eine Änderung („Regal geändert“). Das Produkt behält seine ID.
+- **Fehlt der Schlüssel in der Datei,** bleibt ein gespeicherter Schlüssel erhalten; er wird nie gelöscht. Ein Produkt, dessen Schlüssel in der Datei steht, gilt nicht als „Fehlt im Import“.
+- **Ablehnungsgründe:** `KEY_INVALID` (Zeichen oder Form), `KEY_CHECKDIGIT` (Prüfziffer falsch), `KEY_TOO_LONG` (über 40 Zeichen), `KEY_DUPLICATE_IN_FILE` (derselbe Schlüssel in mehreren Zeilen, alle abgelehnt), `KEY_CONFLICT` (Schlüssel gehört mehreren Produkten des Markts, oder beim Direktspeichern einem anderen Produkt), `KEY_ID_MISMATCH` (der Schlüssel gehört zu Produkt A, die Zeile nennt ID B, oder Produkt B hat schon einen anderen Schlüssel). Bei `KEY_ID_MISMATCH` wird nie umnummeriert: In der Datei die ID oder den Schlüssel korrigieren. Mehrdeutige Übernahme meldet `ID_AMBIGUOUS`; dann die ID in die Datei schreiben.
+- **Einzelne Produkte und Bulk-Schnittstelle:** Dieselben Regeln gelten. Ein Konflikt beim Speichern eines einzelnen Produkts antwortet 409 `KEY_CONFLICT` mit der ID des Besitzers; im Bulk wird nur die betroffene Zeile abgelehnt. Zwei gleichzeitige Einzelspeicherungen mit demselben neuen Schlüssel können beide durchkommen; der nächste Import meldet dann `KEY_CONFLICT` und das Duplikat wird von Hand bereinigt.
+- **Rückgängig machen** stellt auch den vorherigen Schlüssel des Produkts wieder her.
+- **Mapping-Konflikt nach dem Update:** Beim Start ergänzt das Backend das Feld `productKey` (keyword) im bestehenden Produktindex ohne Reindex. Ist das Feld dort bereits mit einem anderen Typ angelegt, meldet das Backend „nicht bereit“ und nennt das Feld im Log. Behebung: Reindex mit der aktuellen Indexdefinition (`SEARCH_REINDEX.md`).
 
 ## Fehlende Produkte entfernen
 

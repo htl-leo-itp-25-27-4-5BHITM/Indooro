@@ -58,7 +58,9 @@ public class OpenSearchCatalogAdapter implements CatalogReadPort, CatalogWritePo
     public Map<Integer, WriteOutcome> upsert(ResolvedStore store, List<Product> products) {
         List<Product> copy = new ArrayList<>(products.size());
         for (Product p : products) {
-            copy.add(new Product(p.getId(), p.getName(), p.getPrice(), p.getLayoutCode(), p.getStoreId(), p.getStoreCode()));
+            Product c = new Product(p.getId(), p.getName(), p.getPrice(), p.getLayoutCode(), p.getStoreId(), p.getStoreCode());
+            c.setProductKey(p.getProductKey());
+            copy.add(c);
         }
         try {
             ProductBulkService.Outcome outcome = bulkService.writeAsImportSession(copy, store);

@@ -13,7 +13,15 @@ public record ImportSummary(@Schema(required = true) int rows,
                             @Schema(required = true) int missing,
                             @Schema(required = true) int rejected,
                             Map<String, Integer> reasons,
-                            String fachReiheChecked) {
+                            String fachReiheChecked,
+                            int adopted,
+                            int moved) {
+
+    /** Summary without the key counters (sessions created before the product key existed). */
+    public ImportSummary(int rows, int newCount, int changed, int unchanged, int missing, int rejected,
+                         Map<String, Integer> reasons, String fachReiheChecked) {
+        this(rows, newCount, changed, unchanged, missing, rejected, reasons, fachReiheChecked, 0, 0);
+    }
 
     public static final String FACH_REIHE_FORMAT_ONLY = "format";
 

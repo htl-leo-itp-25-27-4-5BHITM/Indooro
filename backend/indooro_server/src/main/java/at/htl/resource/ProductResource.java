@@ -148,6 +148,10 @@ public class ProductResource {
     public Response indexProduct(Product product, @Context UriInfo uriInfo) {
         adminAccessService.requireAdmin();
         ProductBulkService.validateProduct(product);
+        String keyProblem = ProductBulkService.normalizeKeyInPlace(product);
+        if (keyProblem != null) {
+            throw new WebApplicationException(keyProblem, Response.Status.BAD_REQUEST);
+        }
 
         ResolvedStore store;
         try {

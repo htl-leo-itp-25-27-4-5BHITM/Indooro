@@ -1,6 +1,9 @@
 # Breaking-change findings accepted on review (oasdiff --err-ignore).
-# Each line: METHOD PATH <oasdiff message>. Only add lines for reviewed, intentional changes
-# and name the PR. Remove the lines once main contains the change (the check then no longer reports them).
+# Each line: METHOD PATH <oasdiff message>. Only add lines for reviewed, intentional changes.
+# Every entry sits below a marker line "# @accepted <YYYY-MM-DD> <PR|issue> #<number>: <reason>" (valid date,
+# reason of at least 10 characters). A new entry needs a NEW marker: blocks that exist on the base branch are
+# closed, entries may only be removed from them. Remove the lines once main contains the change (the check then
+# no longer reports them). Check locally without Docker: npm run contract:breaking:static -- --base-ref origin/main
 #
 # Accepted 2026-10-18 for the release pilot/first-store -> main (PR #162):
 # - #148: LayoutElement id/meter/category typed as the backend actually stores and the iOS app
@@ -8,9 +11,7 @@
 # - #144: paging bounds (products/search size 1..100, products size 1..500, layout/history limit 1..50).
 #   Clients stay within them (iOS uses 80 and 500, admin-ui defaults lower).
 # - Beacon major/minor bounded to 0..65535 (iBeacon value range; larger values were never valid).
-#
-# Accepted 2026-11-04 for PR #204 (T1): 9 response enum values added to readiness findings (3 new blocking
-# codes, 6 existing codes that were missing from the enum). Only admin-ui reads this API; iOS and customer web do not.
+# @accepted 2026-10-18 PR #162: layout element typing, paging bounds and beacon major/minor bounds
 GET /api/layout/history for the `query` request parameter `limit`, the max was set to `50.00`
 GET /api/layout/history for the `query` request parameter `limit`, the min was set to `1.00`
 GET /api/mobile/stores/{storeId}/layout/current the `layout/elements/items/category` response's property `type` changed from `string, integer` to `string, null` for status `200`
@@ -36,15 +37,6 @@ GET /api/stores/{storeId}/layout/versions/{layoutId} the `layout/elements/items/
 GET /api/stores/{storeId}/layout/versions/{layoutId} the `layout/elements/items/meter` response's property `type` changed from `string, integer` to `integer, null` for status `200`
 GET /api/stores/{storeId}/layout/versions/{layoutId} the response property `layout/elements/items/category` became nullable for the status `200`
 GET /api/stores/{storeId}/layout/versions/{layoutId} the response property `layout/elements/items/meter` became nullable for the status `200`
-GET /api/stores/{storeId}/readiness added the new `BEACON_IDENTITY_DUPLICATE` enum value to the `findings/items/code` response property for the response status `200`
-GET /api/stores/{storeId}/readiness added the new `BEACON_IDENTITY_MISMATCH` enum value to the `findings/items/code` response property for the response status `200`
-GET /api/stores/{storeId}/readiness added the new `BEACON_MAJOR_MINOR_MISSING` enum value to the `findings/items/code` response property for the response status `200`
-GET /api/stores/{storeId}/readiness added the new `BEACON_UUID_ALL_ZERO` enum value to the `findings/items/code` response property for the response status `200`
-GET /api/stores/{storeId}/readiness added the new `COVERAGE_NOT_COMPUTED` enum value to the `findings/items/code` response property for the response status `200`
-GET /api/stores/{storeId}/readiness added the new `LAYOUT_BEACON_NOT_REGISTERED` enum value to the `findings/items/code` response property for the response status `200`
-GET /api/stores/{storeId}/readiness added the new `NO_BEACONS` enum value to the `findings/items/code` response property for the response status `200`
-GET /api/stores/{storeId}/readiness added the new `NO_SHELVES` enum value to the `findings/items/code` response property for the response status `200`
-GET /api/stores/{storeId}/readiness added the new `NO_STORE_PRODUCTS` enum value to the `findings/items/code` response property for the response status `200`
 POST /api/beacons the `major` request property's max was set to `65535.00`
 POST /api/beacons the `major` request property's min was set to `0.00`
 POST /api/beacons the `minor` request property's max was set to `65535.00`
@@ -70,8 +62,22 @@ PUT /api/beacons/{beaconId} the `major` request property's min was set to `0.00`
 PUT /api/beacons/{beaconId} the `minor` request property's max was set to `65535.00`
 PUT /api/beacons/{beaconId} the `minor` request property's min was set to `0.00`
 #
+# Accepted 2026-11-04 for PR #204 (T1): 9 response enum values added to readiness findings (3 new blocking
+# codes, 6 existing codes that were missing from the enum). Only admin-ui reads this API; iOS and customer web do not.
+# @accepted 2026-11-04 PR #204: nine readiness finding codes added to the response enum
+GET /api/stores/{storeId}/readiness added the new `BEACON_IDENTITY_DUPLICATE` enum value to the `findings/items/code` response property for the response status `200`
+GET /api/stores/{storeId}/readiness added the new `BEACON_IDENTITY_MISMATCH` enum value to the `findings/items/code` response property for the response status `200`
+GET /api/stores/{storeId}/readiness added the new `BEACON_MAJOR_MINOR_MISSING` enum value to the `findings/items/code` response property for the response status `200`
+GET /api/stores/{storeId}/readiness added the new `BEACON_UUID_ALL_ZERO` enum value to the `findings/items/code` response property for the response status `200`
+GET /api/stores/{storeId}/readiness added the new `COVERAGE_NOT_COMPUTED` enum value to the `findings/items/code` response property for the response status `200`
+GET /api/stores/{storeId}/readiness added the new `LAYOUT_BEACON_NOT_REGISTERED` enum value to the `findings/items/code` response property for the response status `200`
+GET /api/stores/{storeId}/readiness added the new `NO_BEACONS` enum value to the `findings/items/code` response property for the response status `200`
+GET /api/stores/{storeId}/readiness added the new `NO_SHELVES` enum value to the `findings/items/code` response property for the response status `200`
+GET /api/stores/{storeId}/readiness added the new `NO_STORE_PRODUCTS` enum value to the `findings/items/code` response property for the response status `200`
+#
 # Accepted 2026-11-25 (polish-platform-consistency P1): create POSTs answer 201 (upserts 201/204) + Location
 # with an empty body instead of 200 + entity. admin-ui, legacy admin and scripts follow Location; iOS only POSTs /api/mobile/**.
+# @accepted 2026-11-25 PR #231: create POSTs answer 201 Created with Location instead of 200
 POST /api/admin/access-assignments removed the success response with the status `200`
 POST /api/admin/products removed the success response with the status `200`
 POST /api/admin/recipe-tags removed the success response with the status `200`
@@ -87,6 +93,7 @@ POST /api/stores/{storeId}/layout/versions removed the success response with the
 #
 # Shared API error envelope. No shipped client consumes the PDF utility routes.
 # PDF downloads still use application/pdf on success; errors use application/json.
+# @accepted 2026-11-28 PR #262: shared error envelope for the PDF utility routes
 POST /api/convert/pdf-to-json the response body `application/json` const value `Keine Datei hochgeladen` was removed for the status `400`
 POST /api/convert/pdf-to-json the response's body `type` changed from `string` to `object` for status `400`
 POST /api/convert/pdf-to-json the response's body `type` changed from `string` to `object` for status `500`

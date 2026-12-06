@@ -136,20 +136,14 @@ jobs:
       - name: Generated Quarkus OpenAPI matches the reviewed contract
         run: npm run contract:parity
 
-      # oasdiff runs as a pinned container (v1.33.0). The base spec is exported to a file first,
-      # because the container cannot read git revisions of the workspace ("dubious ownership").
-      # Reviewed, intentional breaking findings are listed in api/openapi/oasdiff-accepted-breaking.txt.
+      # Static compatibility rules plus oasdiff, run by scripts/contract/check-breaking.mjs (the same command
+      # authors run locally: npm run contract:breaking). oasdiff runs as a pinned container (v1.33.0); the image
+      # digest lives in that script. The base spec and ledger are read from git by the script because the
+      # container cannot read git revisions of the workspace ("dubious ownership"). Reviewed, intentional breaking
+      # findings are listed in api/openapi/oasdiff-accepted-breaking.txt.
       - name: Breaking-change check against the target branch
         if: github.event_name == 'pull_request'
-        run: |
-          mkdir -p .oasdiff
-          git show "origin/${{ github.base_ref }}:openspec/specs/shared-api/openapi.yaml" > .oasdiff/base-openapi.yaml
-          docker run --rm -v "$PWD":/w -w /w \
-            tufin/oasdiff@sha256:6263a96dd2ef0726c54e21fea9b8e1607eac4841add0079324b424c1f52b819c \
-            breaking .oasdiff/base-openapi.yaml openspec/specs/shared-api/openapi.yaml \
-            --fail-on ERR \
-            --err-ignore api/openapi/oasdiff-accepted-breaking.txt \
-            --format githubactions
+        run: npm run contract:breaking -- --base-ref "origin/${{ github.base_ref }}" --format githubactions
 
       - name: Validate OpenSpec change and specs (strict)
         run: npx -y @fission-ai/openspec@1.3.1 validate --all --strict
@@ -235,11 +229,40 @@ jobs:
           npm run check:bundle -- ../backend/indooro_server/src/main/resources/META-INF/resources/showcase
           test -f ../backend/indooro_server/src/main/resources/META-INF/resources/showcase/index.html
 
+      # Coverage reports are informational: no threshold, they never decide pass or fail. The gate steps above stay unchanged.
+      - name: Admin UI coverage report (node:test, informational)
+        working-directory: admin-ui
+        run: npm run test:coverage
+
+      - name: Pilot showcase coverage report (vitest, informational)
+        working-directory: pilot-showcase
+        run: npm run test:coverage
+
       - name: Test with Maven (tests must pass; no -DskipTests)
         working-directory: backend/indooro_server
         env:
           STORE_ISOLATION_OPENSEARCH_PORT: "9200"
         run: mvn -B verify
+
+      - name: Upload backend JaCoCo report (informational)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-jacoco
+          path: backend/indooro_server/target/site/jacoco/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload Node coverage reports (informational)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: node-coverage
+          path: |
+            admin-ui/coverage/
+            pilot-showcase/coverage/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Test ops scripts
         run: python3 -I -m unittest discover scripts/ops
