@@ -1,6 +1,7 @@
 package at.htl.service.route;
 
 import jakarta.validation.Valid;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -39,32 +40,32 @@ public final class RouteOrderDtos {
     }
 
     /** {@code cell} is [x, y] in cell indexes; {@code fromEntrance} is true when the start cell is an entrance cell. */
-    public record RouteOrderStartCell(int[] cell, boolean fromEntrance) {
+    public record RouteOrderStartCell(@Schema(required = true) int[] cell, @Schema(required = true) boolean fromEntrance) {
     }
 
     /** One visit. {@code cell} and {@code legMeters} are null when no distances were computed. */
-    public record RouteOrderEntry(List<String> stopIds, String elementId, int[] cell, Integer legMeters) {
+    public record RouteOrderEntry(@Schema(required = true) List<String> stopIds, String elementId, int[] cell, Integer legMeters) {
     }
 
     public record RouteOrderCheckout(String elementId, int[] cell, Integer legMeters) {
     }
 
-    public record RouteOrderUnreachableStop(String id, String reason) {
+    public record RouteOrderUnreachableStop(@Schema(required = true) String id, @Schema(required = true) String reason) {
     }
 
     public record RouteOrderResponse(
-            UUID storeId,
+            @Schema(required = true) UUID storeId,
             UUID layoutId,
-            String source,
-            String mode,
+            @Schema(required = true) String source,
+            @Schema(required = true) String mode,
             String fallbackReason,
             RouteOrderStartCell start,
-            List<RouteOrderEntry> order,
+            @Schema(required = true) List<RouteOrderEntry> order,
             RouteOrderCheckout checkout,
             Integer totalMeters,
-            List<RouteOrderUnreachableStop> unreachable,
-            List<String> warnings,
-            boolean budgetExhausted
+            @Schema(required = true) List<RouteOrderUnreachableStop> unreachable,
+            @Schema(required = true) List<String> warnings,
+            @Schema(required = true) boolean budgetExhausted
     ) {
     }
 }
