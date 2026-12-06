@@ -211,7 +211,7 @@ public class StoreLayoutAdminService {
         layoutVersionRepository.persist(entity);
 
         LayoutDtos.StoreLayoutResponse response = toLayoutResponse(entity);
-        auditLogService.log("LAYOUT", entity.id, "RESTORE", "Layout-Version wiederhergestellt", null, response);
+        auditLogService.log(AuditScope.of(store), "LAYOUT", entity.id, "RESTORE", "Layout-Version wiederhergestellt", null, response);
         return response;
     }
 
