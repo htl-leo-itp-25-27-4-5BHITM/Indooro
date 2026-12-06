@@ -81,10 +81,11 @@ a profile and stays in the generator's scenario table.
 | `lab-synthetic` | `tools/beacon-lab/src/data/synthetic.ts` | assumption | `log_distance`, `fast_fading`, `beacon_offset`, `packet_loss`, `received`, `quantize` |
 | `lab-placement` | `tools/beacon-lab/src/planning/simulate.ts` | assumption | `log_distance`, `obstacle_count`, `fast_fading`, `received` |
 | `field-testroom` | `scripts/field/make_synthetic_walk.py`, `scripts/field/make_synthetic_recordings.py` | assumption | `log_distance`, `fast_fading`, `quantize` |
-| `sim-default` | `tools/sim-lab/indooro_sim/signal.py` | per parameter, see `tools/sim-lab/docs/MODEL.md` | all terms |
+| `sim-default` | `tools/sim-lab/indooro_sim/signal.py` | per parameter, see `tools/sim-lab/docs/MODEL.md` | all terms (crowd off) |
+| `sim-crowd-busy` | `tools/sim-lab/scenarios/crowd-busy.json` | assumption | all terms (crowd on, density of the `busy` profile) |
 <!-- profiles:end -->
 
-`sim-default` is generated from the sim-lab parameter registry by `reference/export_sim_default.py` and checked for
+`sim-default` and `sim-crowd-busy` are generated from the sim-lab parameter registry by `reference/export_sim_default.py` and checked for
 drift by `tools/sim-lab/tests/test_channel_profile_drift.py`. The legacy profiles keep the numbers the generators had
 before this capability, and the reason is "kept so that committed samples, run ids and fixtures do not change".
 

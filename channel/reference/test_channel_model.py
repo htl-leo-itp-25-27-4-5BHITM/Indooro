@@ -125,7 +125,7 @@ class DataFiles(unittest.TestCase):
         for p in doc["profiles"]:
             self.assertEqual(p["origin"], "simulated")
             self.assertIn(p["sourceClass"], ("literature", "external_data", "assumption"))
-        self.assertEqual({p["id"] for p in doc["profiles"]}, {"lab-synthetic", "lab-placement", "field-testroom", "sim-default"})
+        self.assertEqual({p["id"] for p in doc["profiles"]}, {"lab-synthetic", "lab-placement", "field-testroom", "sim-default", "sim-crowd-busy"})  # sim-crowd-busy: EP-59
 
     def test_profile_without_origin_or_not_simulated_fails(self):
         doc = rv.load(rv.PROFILES_PATH)
@@ -171,7 +171,7 @@ class Readme(unittest.TestCase):
         table = re.search(r"<!-- profiles:begin -->(.*?)<!-- profiles:end -->", self.text, re.S).group(1)
         for word in ("measured", "gemessen"):
             self.assertNotIn(word, table.lower())
-        for pid in ("lab-synthetic", "lab-placement", "field-testroom", "sim-default"):
+        for pid in ("lab-synthetic", "lab-placement", "field-testroom", "sim-default", "sim-crowd-busy"):
             self.assertIn(f"`{pid}`", table)
 
     def test_readme_lists_every_generator(self):

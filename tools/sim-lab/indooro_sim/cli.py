@@ -36,12 +36,12 @@ def _err(msg: str) -> None:
 def _cmd_generate(a) -> int:
     try:
         scenario = sc.load_scenario(a.scenario)
-        resolved = sc.resolve(scenario, a.layout, a.plan, a.world, a.motion)
+        resolved = sc.resolve(scenario, a.layout, a.plan, a.world, a.motion, a.crowd, a.carry)
     except sc.ScenarioError as e:
         _err(f"error: {e}")
         return EXIT_INVALID
     try:
-        out = gen.run(resolved, a.seed)
+        out = gen.run(resolved, a.seed, a.dump_crowd)
     except sc.ScenarioError as e:
         _err(f"error: {e}")
         return EXIT_INVALID
@@ -147,6 +147,10 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--world", help="named world set: nominal, pessimistic, optimistic")
     g.add_argument("--motion", metavar="PROFILE|off",
                    help="add step and heading lines: nominal, pessimistic, optimistic, or off (overrides the scenario)")
+    g.add_argument("--crowd", metavar="PROFILE|off", choices=sc.crowd_profile_names() + ["off"],
+                   help="bystander crowd (simulated, assumption densities): light, normal, busy, or off (overrides the scenario)")
+    g.add_argument("--carry", choices=list(sc.CARRY_MODES), help="phone carrying: hand (default) or pocket (constant extra loss)")
+    g.add_argument("--dump-crowd", action="store_true", help="also write crowd-agents.jsonl (agent positions at 1 Hz, debug, not hashed)")
     g.set_defaults(fn=_cmd_generate)
     d = sub.add_parser("describe", help="print scenarios, parameters or limits")
     d.add_argument("what", choices=["scenarios", "params", "limits"])
