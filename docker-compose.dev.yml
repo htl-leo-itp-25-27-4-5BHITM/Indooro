@@ -1,0 +1,24 @@
+# Override fuer die lokale Entwicklung. NUR fuer Entwicklerrechner, nie fuer Deployments.
+# Enthaelt keine Geheimnisse: alle Werte kommen aus der ignorierten Datei .env (siehe .env.example).
+# Aufruf ueber scripts/dev/stack.sh (Projektname indooro-dev), Details in docs/dev/LOCAL_STACK.md.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: indooro
+      POSTGRES_USER: indooro
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Siehe .env.example}
+    ports:
+      - "127.0.0.1:${STACK_PG_PORT:-5432}:5432"
+    volumes:
+      - indooro_dev_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U indooro -d indooro"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  indooro_dev_pg:
+    driver: local
