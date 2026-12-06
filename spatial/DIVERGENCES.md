@@ -36,7 +36,7 @@ Decision here: cells `floor(x) ..< floor(x) + max(1, ceil(w))` and likewise in y
 
 | Implementation | Current behaviour | Adoption change |
 |---|---|---|
-| iOS | same as the decision (missing size 1) | none (conforms); invalid sizes are not ignored |
+| iOS | missing size 1 as in the decision; an element without `x`/`y` is ignored (EP-106); non-positive sizes are not ignored | none assigned for non-positive sizes (follow-up); otherwise conforms |
 | Backend, Editor | same as the decision; elements with NaN `x`/`y` skipped, non-positive sizes are not ignored | `add-layout-reachability-validation` (ignore non-positive sizes) |
 | Web | `floor(x) ..< ceil(x + w)`; `Number(w) \|\| 1` turns 0 into 1 | none assigned; differs for fractional `x` (e.g. `x = 2.6`, `w = 1` covers cells 2 and 3 in Web, cell 2 here) |
 | Lab | cell centre inside the rectangle, boundary inclusive | `extend-positioning-lab-for-benchmarks` |
