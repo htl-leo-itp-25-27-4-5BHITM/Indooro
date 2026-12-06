@@ -8,7 +8,7 @@ if (!process.argv.includes("--list")) assertDbHostAllowed(process.env);
 // Workers inherit the environment, so every worker sees the same run id.
 process.env.E2E_RUN_ID ??= Date.now().toString(36);
 const backendPort = process.env.E2E_BACKEND_PORT ?? "8089";
-const idpPort = process.env.E2E_IDP_PORT ?? "4190";
+const idpPort = process.env.E2E_IDP_PORT ?? "4191";
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -27,7 +27,9 @@ export default defineConfig({
     baseURL: `http://127.0.0.1:${backendPort}`,
     browserName: "chromium",
     locale: "de-AT",
-    trace: "retain-on-failure"
+    trace: "retain-on-failure",
+    // Optional: use a preinstalled Chromium when the pinned Playwright browser is not downloaded.
+    ...(process.env.E2E_CHROMIUM_PATH ? { launchOptions: { executablePath: process.env.E2E_CHROMIUM_PATH } } : {})
   },
   webServer: [
     {

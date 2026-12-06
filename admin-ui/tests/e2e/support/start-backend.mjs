@@ -24,7 +24,7 @@ if (!existsSync(jar)) {
 }
 
 const port = process.env.E2E_BACKEND_PORT ?? "8089";
-const idpPort = process.env.E2E_IDP_PORT ?? "4190";
+const idpPort = process.env.E2E_IDP_PORT ?? "4191";
 const osPort = process.env.E2E_OPENSEARCH_PORT ?? "9200";
 const withOpenSearch = process.env.E2E_WITH_OPENSEARCH === "true";
 

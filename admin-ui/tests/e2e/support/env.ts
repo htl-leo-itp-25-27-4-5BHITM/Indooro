@@ -10,7 +10,7 @@ const runIdFallback = Date.now().toString(36);
 export function readEnv(source: NodeJS.ProcessEnv = process.env): E2eEnv {
   return {
     backendUrl: `http://127.0.0.1:${source.E2E_BACKEND_PORT ?? "8089"}`,
-    idpUrl: `http://127.0.0.1:${source.E2E_IDP_PORT ?? "4190"}`,
+    idpUrl: `http://127.0.0.1:${source.E2E_IDP_PORT ?? "4191"}`,
     runId: source.E2E_RUN_ID ?? runIdFallback
   };
 }

@@ -26,7 +26,7 @@ Non-goals: Keycloak itself (the login redirect, realm import), replacing mocked 
 
 ## Data shapes
 
-- `E2eEnv` (`support/env.ts`): `{ backendUrl, idpUrl, runId }` read from `E2E_BACKEND_PORT` (default 8089), `E2E_IDP_PORT` (default 4190), `E2E_RUN_ID` (default `Date.now().toString(36)`).
+- `E2eEnv` (`support/env.ts`): `{ backendUrl, idpUrl, runId }` read from `E2E_BACKEND_PORT` (default 8089), `E2E_IDP_PORT` (default 4191), `E2E_RUN_ID` (default `Date.now().toString(36)`).
 - Token (RS256, `kid` `e2e-1`): `iss` `${idpUrl}/realms/indooro`, `sub`, `preferred_username`, `email`, `azp` `indooro-admin-web`, `iat`, `exp` (+300 s), `realm_access.roles: [role]`, `groups: [role]`.
 - Mock provider endpoints: `GET /realms/indooro/.well-known/openid-configuration` (issuer, jwks_uri, authorization_endpoint, token_endpoint, response types, signing alg), `GET /realms/indooro/protocol/openid-connect/certs`, `POST /e2e/token?user=admin|region|store` (returns `{ accessToken }`; listens on 127.0.0.1 only; exists only in `tests/e2e/support`).
 - Demo identities: `admin` = `1111...` role `admin`; `region` = `2222...` role `region-manager`; `store` = `3333...` role `store-manager` (values taken from `keycloak/realm/indooro-realm.json` and the seed migrations at implementation time, task 0.2).

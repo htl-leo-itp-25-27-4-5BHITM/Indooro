@@ -12,7 +12,7 @@ export const DEMO_IDENTITIES = {
 
 const b64url = (input) => Buffer.from(input).toString("base64url");
 
-export function startMockIdp({ port = Number(process.env.E2E_IDP_PORT ?? 4190), ttlSeconds = 300 } = {}) {
+export function startMockIdp({ port = Number(process.env.E2E_IDP_PORT ?? 4191), ttlSeconds = 300 } = {}) {
   const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
   const jwk = { ...publicKey.export({ format: "jwk" }), kid: "e2e-1", use: "sig", alg: "RS256" };
   let issuer = "";

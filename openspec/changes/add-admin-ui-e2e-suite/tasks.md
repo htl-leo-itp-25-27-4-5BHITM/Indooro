@@ -8,7 +8,7 @@
 ## 1. Mock identity provider (tests first)
 
 - [x] 1.1 Write `admin-ui/tests/e2e/support/mock-idp.test.ts` (run with `node --import tsx --test`): discovery document contains `issuer` equal to `${idp}/realms/indooro` and a `jwks_uri`; a minted token verifies with the published JWK (`node:crypto` `verify`), has `sub`, `realm_access.roles`, `groups`, `exp` 300 s ahead; unknown user answers 400; the server binds `127.0.0.1` only.
-- [x] 1.2 Implement `admin-ui/tests/e2e/support/mock-idp.mjs`: in-memory RSA 2048 key, endpoints of "Data shapes", `E2E_IDP_PORT` default 4190, prints one line "mock idp listening". Verify: `cd admin-ui && node --import tsx --test tests/e2e/support/mock-idp.test.ts`.
+- [x] 1.2 Implement `admin-ui/tests/e2e/support/mock-idp.mjs`: in-memory RSA 2048 key, endpoints of "Data shapes", `E2E_IDP_PORT` default 4191, prints one line "mock idp listening". Verify: `cd admin-ui && node --import tsx --test tests/e2e/support/mock-idp.test.ts`.
 - [x] 1.3 Add `admin-ui/tests/e2e/support/env.ts` (`E2eEnv`, run id, ports) and `auth.ts` (`tokenFor(user)`, `authedContext(browser, user)` using the result of task 0.4).
 
 ## 2. Environment guard and server start
