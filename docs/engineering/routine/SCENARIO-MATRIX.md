@@ -25,7 +25,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-20 add-layout-save-concurrency-and-history | 12 | 11 | 0 | 0 | 1 |
 | EP-21 add-catalog-stable-product-key | 20 | 20 | 0 | 0 | 0 |
 | EP-25 unify-ble-channel-model | 18 | 18 | 0 | 0 | 0 |
-| EP-26 add-simulation-sensitivity-studies | 26 | 24 | 0 | 0 | 2 |
+| EP-26 add-simulation-sensitivity-studies | 26 | 26 | 0 | 0 | 0 |
 | EP-27 add-motion-simulation-for-pdr | 23 | 23 | 0 | 0 | 0 |
 | EP-28 extend-ci-test-coverage | 15 | 14 | 1 | 0 | 0 |
 | EP-29 add-positioning-lab-headless-cli | 22 | 22 | 0 | 0 | 0 |
@@ -34,9 +34,9 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-41 add-offline-store-package | 28 | 25 | 2 | 0 | 1 |
 | EP-42 improve-product-search-relevance | 16 | 13 | 0 | 0 | 3 |
 | EP-47 add-privacy-and-retention-controls | 20 | 20 | 0 | 0 | 0 |
-| EP-50 unify-api-error-model | 19 | 18 | 0 | 0 | 1 |
-| EP-51 add-backend-observability | 28 | 25 | 0 | 0 | 3 |
-| EP-56 add-admin-ui-e2e-suite | 10 | 3 | 6 | 1 | 0 |
+| EP-50 unify-api-error-model | 19 | 19 | 0 | 0 | 0 |
+| EP-51 add-backend-observability | 28 | 28 | 0 | 0 | 0 |
+| EP-56 add-admin-ui-e2e-suite | 10 | 4 | 6 | 0 | 0 |
 | EP-58 add-synthetic-store-generator | 21 | 21 | 0 | 0 | 0 |
 | EP-59 add-crowd-and-body-shadowing-simulation | 19 | 19 | 0 | 0 | 0 |
 | EP-63 compare-positioning-technologies-study | 16 | 15 | 0 | 0 | 1 |
@@ -46,10 +46,10 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-68 add-backend-property-tests | 16 | 14 | 0 | 2 | 0 |
 | EP-71 add-local-dev-stack | 14 | 10 | 3 | 0 | 1 |
 | EP-86 add-backend-integration-tests-with-postgres-in-ci | 15 | 15 | 0 | 0 | 0 |
-| EP-92 make-backend-tests-port-safe | 16 | 10 | 3 | 0 | 3 |
+| EP-92 make-backend-tests-port-safe | 16 | 12 | 3 | 0 | 1 |
 | EP-97 accept-readiness-enum-additions-in-contract-ledger | 12 | 7 | 5 | 0 | 0 |
 | EP-99 fix-pdf-export-long-product-ids | 8 | 8 | 0 | 0 | 0 |
-| **Total** | 817 | 766 | 31 | 3 | 17 |
+| **Total** | 817 | 775 | 31 | 2 | 9 |
 
 Not yet recorded: none (all 39 backlog changes with status `merged` or `merged-open-human-tasks` have a section)
 
@@ -561,8 +561,8 @@ Status merged. Quelle: Suche im Testcode, Test gelesen.
 | EP-26 | Radio-only metrics are available without an estimator | No replay binary | tools/sim-lab/tests/sensitivity/test_runner.py::test_no_replay_gives_radio_metrics_only |
 | EP-26 | Radio-only metrics are available without an estimator | Replay binary missing without opt-out | tools/sim-lab/tests/sensitivity/test_runner.py::test_missing_binary_without_no_replay_exits_2_with_instructions |
 | EP-26 | Aggregation reports uncertainty and effect ranges together with the base point | Reproducible interval | tools/sim-lab/tests/sensitivity/test_aggregate.py::test_bootstrap_is_reproducible_from_the_seed (equal JSON of two aggregations); sensitivity/test_isolation.py::test_results_identical_across_jobs (byte-identical files) |
-| EP-26 | Aggregation reports uncertainty and effect ranges together with the base point | Flat factor | partial: tools/sim-lab/tests/sensitivity/test_aggregate.py::test_flat_when_every_level_is_inside_the_base_interval asserts the class `flat`; the report sentence "no effect was detected within the swept range" (report.py `_direction`) is asserted by no test |
-| EP-26 | Aggregation reports uncertainty and effect ranges together with the base point | Non-monotone response is kept | partial: tools/sim-lab/tests/sensitivity/test_aggregate.py::test_non_monotone_response_is_kept_unsmoothed_in_the_result asserts the class and the three level means in `result.json`; the report line listing the values (report.py `_direction`) is asserted by no test |
+| EP-26 | Aggregation reports uncertainty and effect ranges together with the base point | Flat factor | tools/sim-lab/tests/sensitivity/test_aggregate.py::test_flat_when_every_level_is_inside_the_base_interval (class), ::test_flat_factor_report_says_no_effect_was_detected_within_the_swept_range (report sentence) |
+| EP-26 | Aggregation reports uncertainty and effect ranges together with the base point | Non-monotone response is kept | tools/sim-lab/tests/sensitivity/test_aggregate.py::test_non_monotone_response_is_kept_unsmoothed_in_the_result (class, level means), ::test_non_monotone_report_lists_the_unsmoothed_level_means_in_level_order (report line) |
 | EP-26 | Aggregation reports uncertainty and effect ranges together with the base point | Few seeds | tools/sim-lab/tests/sensitivity/test_aggregate.py::test_exploratory_below_ten_seeds |
 | EP-26 | Every artefact is labelled as a simulated sensitivity study | Report banner | tools/sim-lab/tests/sensitivity/test_report.py::test_banner_label_and_local_response_come_first |
 | EP-26 | Every artefact is labelled as a simulated sensitivity study | CSV label | tools/sim-lab/tests/sensitivity/test_report.py::test_csv_first_line_is_the_label_and_rows_have_the_key_columns |
@@ -794,7 +794,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
-| EP-50 | Mapped errors share one envelope | A client requests an unknown recipe | partial: resource/mobile/MobileRecipeResourceTest::hidesUnpublishedRecipesThroughService404 (status 404 only); resource/admin/ApiProblemsTest::buildAliasesDetailAndInstanceAndUsesAboutBlank (asserts `error` "Rezept nicht gefunden." on the builder); resource/ApiErrorEnvelopeContractTest::notFound (envelope of a 404) |
+| EP-50 | Mapped errors share one envelope | A client requests an unknown recipe | resource/mobile/MobileRecipeResourceTest::unknownRecipeAnswersWithTheSharedEnvelopeAndTheGermanMessage (404, `error` "Rezept nicht gefunden.", `status`, `path`); ::hidesUnpublishedRecipesThroughService404; resource/ApiErrorEnvelopeContractTest::notFound |
 | EP-50 | Mapped errors share one envelope | A client sends an invalid dismissal | resource/mobile/MobileUpsellResourceTest::rejectsDismissalSuppressionAboveThirtyDays, ::validatesNestedOpportunityFields (400) |
 | EP-50 | Error bodies are problem details with the existing envelope members | Catalog write rejected for a missing store | resource/ProductResourceBulkTest (Markt fehlt ..., line 97 and 142, `error` text); resource/admin/ApiErrorShapeTest::catalogBulkErrorSerialisesWithoutDuplicateMemberNames; ApiErrorEnvelopeContractTest::catalogBulk |
 | EP-50 | Error bodies are problem details with the existing envelope members | Existing readers keep working | resource/ApiErrorEnvelopeContractTest (`compare`: `error` equals `detail`, same member names as fixtures); resource/admin/ApiErrorShapeTest::legacyConstructorFillsProblemMembersAndOmitsAbsentOnes |
@@ -833,7 +833,7 @@ Status merged-open-human-tasks (reopened fix PR #417 added the guard `openapi/Op
 | EP-51 | One access log line per request without personal data | Probe traffic is quiet | config/RequestContextFilterTest::probeTrafficIsQuietAtInfo |
 | EP-51 | Structured logging is an opt-in switch | Default stays plain text | config/LoggingConfigTest::textFormatContainsRequestId (asserts the property text `quarkus.log.console.json=${LOG_JSON:false}`, not the resolved value) |
 | EP-51 | Structured logging is an opt-in switch | JSON output contains the request id | config/RequestContextJsonLogTest::accessLineIsJsonWithRequestId |
-| EP-51 | Error records share the request id | Unhandled error reports the request id | partial: resource/ErrorPolicyResourceTest::serverErrorsUseTheRequestIdAsCorrelationId (body `correlationId`, mocked `ErrorLogService.record` argument); "no other body field added or removed" is not asserted as a field set (only `error`, `status`, `correlationId` in neighbouring tests) |
+| EP-51 | Error records share the request id | Unhandled error reports the request id | resource/ErrorPolicyResourceTest::serverErrorsUseTheRequestIdAsCorrelationId (value, mocked `ErrorLogService.record` argument), ::requestIdChangesOnlyTheCorrelationIdValueNotTheBodyFieldSet (same body field set with and without `X-Request-Id`) |
 | EP-51 | Error records share the request id | Mapper used outside a request | resource/admin/ApiThrowableUniqueViolationTest::correlationIdIsAUuidOutsideARequest |
 | EP-51 | Metrics are exposed to operators only | Anonymous scrape is rejected | config/MetricsEndpointTest::anonymousScrapeIsRejected |
 | EP-51 | Metrics are exposed to operators only | Admin scrape lists HTTP meters | config/MetricsEndpointTest::adminScrapeListsHttpAndJvmMeters |
@@ -842,10 +842,10 @@ Status merged-open-human-tasks (reopened fix PR #417 added the guard `openapi/Op
 | EP-51 | Domain meters have fixed low-cardinality tags | OpenAI outcomes are counted | admin/service/OpenAiRankingClientTest::countsOkHttpErrorIoErrorAndFallbackOutcomes |
 | EP-51 | Domain meters have fixed low-cardinality tags | Gauge follows the cached probe result | config/health/DependencyGaugesTest::gaugeFollowsCachedResultAndNeverStartsAProbe |
 | EP-51 | Dependency health is reported in a separate group | All dependencies up | config/health/DependencyHealthCheckTest::allUp |
-| EP-51 | Dependency health is reported in a separate group | One dependency down keeps readiness unchanged | partial: config/health/DependencyHealthCheckTest::oneDownMakesGroupDownWithDetail (DOWN, `opensearch.detail` unreachable) and config/HealthEndpointTest::liveAndReadyDoNotContainTheDependenciesGroup; the HTTP 503 of the group for that probe is not asserted (config/HealthEndpointTest::dependencyGroupAnswersForAdminWithAllowedKeysOnly accepts 200 or 503) |
+| EP-51 | Dependency health is reported in a separate group | One dependency down keeps readiness unchanged | config/health/DependencyHealthCheckTest::oneDownMakesGroupDownWithDetail; config/HealthDependencyDownHttpTest::oneDownDependencyAnswersTheGroupWith503AndDoesNotTouchLiveness (HTTP 503, `opensearch.detail` unreachable, postgres/keycloak UP, liveness 200; probe results fixed through the mocked cache); config/HealthEndpointTest::liveAndReadyDoNotContainTheDependenciesGroup |
 | EP-51 | Dependency health is reported in a separate group | Slow dependency times out | config/health/KeycloakProbeTest::slowAnswerTimesOutWithinTwoAndAHalfSeconds |
 | EP-51 | Dependency health is reported in a separate group | Result is cached | config/health/DependencyProbeCacheTest::resultIsCachedForTtl (fake clock: calls at 0 s, 4 s, 6 s give two probe runs) |
-| EP-51 | Dependency health is reported in a separate group | No secrets or addresses in the response | partial: config/health/DependencyHealthCheckTest::noSecretOrAddressInResponseAndOpenAiConfigured (no `sk-test-secret`, `keycloak.internal`, `8180`; openai `configured`; the Keycloak URL is not an input of that unit, the probes are fakes); config/HealthEndpointTest::dependencyGroupAnswersForAdminWithAllowedKeysOnly restricts the keys of the real response |
+| EP-51 | Dependency health is reported in a separate group | No secrets or addresses in the response | config/health/DependencyHealthCheckTest::noSecretOrAddressInResponseAndOpenAiConfigured; config/health/KeycloakProbeUrlTest::reachableKeycloakIsUpAndItsUrlParts_doNotAppearInTheResponse, ::unreachableKeycloakIsDownWithAFixedCodeAndNoUrl (the real `KeycloakProbe` with a realm URL as input; no host, port or realm in the group data); config/HealthEndpointTest::dependencyGroupAnswersForAdminWithAllowedKeysOnly |
 | EP-51 | Dependency health is reported in a separate group | OIDC disabled | config/health/KeycloakProbeTest::disabledOidcIsUpAndDisabled; config/health/DependencyHealthCheckTest::disabledKeycloakDoesNotMakeGroupDown |
 | EP-51 | Dependency health is reported in a separate group | Group checks do not leak into probes | config/HealthEndpointTest::liveAndReadyDoNotContainTheDependenciesGroup, ::aggregateHealthEndpointDoesNotListTheDependenciesGroup |
 
@@ -858,7 +858,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-56 | End-to-end suite against the real backend | A UI-to-API contract break is detected | Lokal 6.3 (run `npm run test:e2e` against PostgreSQL and OpenSearch); specs exist: admin-ui/tests/e2e/store-setup.spec.ts, layout-edit.spec.ts, release.spec.ts, catalog-import.spec.ts; none has run in the cloud |
 | EP-56 | End-to-end suite against the real backend | Mocked suites are unchanged | admin-ui/playwright.config.ts (`testDir: "tests/browser"`) versus playwright.e2e.config.ts (`testDir: "tests/e2e"`); configuration only, no test |
 | EP-56 | Identity in the end-to-end environment | Role check is real | Lokal 6.3 (not run in the cloud): admin-ui/tests/e2e/store-setup.spec.ts "store manager is denied in the UI and by the API", release.spec.ts "store manager has no release button and the API answers 403" (written, not run) |
-| EP-56 | Identity in the end-to-end environment | Missing demo access is reported | **fehlt** (check lives in tests/e2e/support/global-setup.ts, no test of it); Lokal 0.4 spike would exercise it |
+| EP-56 | Identity in the end-to-end environment | Missing demo access is reported | admin-ui/tests/e2e/support/global-setup.test.ts::"missing demo access stops the run before any spec with the demoAccess message" (stubbed fetch answers 403; run in the `E2E support unit tests` step of admin-e2e.yaml); Lokal 0.4 spike still exercises the real backend |
 | EP-56 | Required admin flows | Release reaches customers | Lokal 6.3 (not run in the cloud): admin-ui/tests/e2e/release.spec.ts "admin releases and withdraws a store; customers see it only while released" (written, not run) |
 | EP-56 | Required admin flows | Layout publish survives reload | Lokal 6.3 (not run in the cloud): admin-ui/tests/e2e/layout-edit.spec.ts "admin edits a shelf in the editor, saves a draft and publishes it to the mobile layout" (written, not run) |
 | EP-56 | Required admin flows | Catalogue import | Lokal 3.4 / 6.3: admin-ui/tests/e2e/catalog-import.spec.ts "admin imports a three-row CSV into a store and the products are stored" (written, not run) |
@@ -1097,7 +1097,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-92 | Backend tests start their HTTP server on a random port | Server runs on a bound random port | config/TestPortConfigTest::serverRunsOnABoundRandomPort |
 | EP-92 | Stub servers in tests use a free port chosen at run time | Free port is usable | testsupport/TestPortsTest::freePortIsInRangeAndBindableTwiceInARow |
 | EP-92 | Stub servers in tests use a free port chosen at run time | Stub test with a busy former port | Lokal 6.1 (open); partial in the suite: admin/service/OpenAiRankingClientTimeoutTest takes `STUB_PORT` from `TestPorts.sharedFreePort`, no test occupies 18761 |
-| EP-92 | Stub servers in tests use a free port chosen at run time | Guard rejects a fixed stub port | partial: scripts/ci/test_check_backend_test_ports.py::FixedPortsTest::test_stub_port_constant_fails (finding names the file); the exit code 1 of `main` on a dirty tree is not asserted (MainTest covers exit 0 and exit 2 only) |
+| EP-92 | Stub servers in tests use a free port chosen at run time | Guard rejects a fixed stub port | scripts/ci/test_check_backend_test_ports.py::FixedPortsTest::test_stub_port_constant_fails (finding names the file), ::MainExitCodeOnDirtyTreeTest::test_fixed_stub_port_exits_1_and_names_the_file (exit code 1 of `main`) |
 | EP-92 | One rule resolves the OpenSearch port of every test class | Only the CI variable is set | testsupport/TestPortsTest::onlyCiVariableGivesItsValue; the six classes call `TestPorts.configuredOpenSearchPort()` (grep) |
 | EP-92 | One rule resolves the OpenSearch port of every test class | Specific variable wins | testsupport/TestPortsTest::specificVariableWins |
 | EP-92 | One rule resolves the OpenSearch port of every test class | Nothing set | testsupport/TestPortsTest::defaultsTo9201WhenNothingOrBlankIsSet, ::blankSpecificVariableFallsThroughToCiVariable |
@@ -1106,7 +1106,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-92 | The Maven wrapper of the backend is executable in git | Fresh checkout | partial: scripts/ci/test_check_backend_test_ports.py::MainTest::test_real_repository_is_clean asserts git mode 100755 of `mvnw`; no test runs `./mvnw -v` |
 | EP-92 | The Maven wrapper of the backend is executable in git | Mode regression is caught | scripts/ci/test_check_backend_test_ports.py::MvnwModeTest::test_non_executable_fails_and_names_file |
 | EP-92 | A guard keeps the port rules in CI | Repository is clean | scripts/ci/test_check_backend_test_ports.py::MainTest::test_real_repository_is_clean |
-| EP-92 | A guard keeps the port rules in CI | Property removed | partial: scripts/ci/test_check_backend_test_ports.py::TestPortPropertyTest::test_absent_fails, ::test_commented_out_fails (finding reported); the exit code 1 of `main` is not asserted |
+| EP-92 | A guard keeps the port rules in CI | Property removed | scripts/ci/test_check_backend_test_ports.py::TestPortPropertyTest::test_absent_fails, ::test_commented_out_fails (finding), ::MainExitCodeOnDirtyTreeTest::test_removed_test_port_property_exits_1_and_reports_it, ::test_commented_out_test_port_property_exits_1 (exit code 1 of `main`) |
 | EP-92 | A guard keeps the port rules in CI | Allow-listed default | scripts/ci/test_check_backend_test_ports.py::FixedPortsTest::test_allow_list_entry_passes |
 
 ## EP-97 accept-readiness-enum-additions-in-contract-ledger

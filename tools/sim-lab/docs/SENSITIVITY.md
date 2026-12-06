@@ -148,3 +148,26 @@ Each committed study uses 2 layouts x 4 scenarios x 10 seeds per condition (`ove
 `simlab benchmark` scores strategies on a fixed corpus and gates a baseline. `simlab plan-eval` compares concrete beacon plans of one store under named worlds.
 `simlab sensitivity` varies one design or hardware parameter over a continuous range for a strategy. It reuses the benchmark's replay adapter, blind copy
 (`strip_for_estimator`), metrics and bootstrap generator read-only; it reads no plan CSV and imports neither `bench.regression` nor `bench.baseline` (a test scans the package).
+
+## Addendum 2026-12-06: committed results refreshed after EP-04 (SIMULATED)
+
+The committed results under `studies/results/` were produced with a replay binary built before EP-04 (`fix-positioning-pipeline-defects`, `trilateration-r2`, benchmark
+baseline revision 2): sha256 `c5ab681ebd7e1fdcc561497655a7c607fa02a3f7623280a292fce75d776e8124`. All six studies were rerun unchanged (same study files, seeds, corpus, `--jobs 2`) with
+an `indooro-replay` built from `eng/integration` after the EP-04 merge (`swift:6.2-noble`, static stdlib, as `.github/workflows/benchmark.yaml`): sha256
+`2d6c5a83b11c8a6fae673c75f4a016e22caad267e57dbb8036397fd98322de1e`. `result.json`, `levels.csv`, `grid.csv` and `report.md` were replaced; only the replay SHA-256, the factor tables, the ranking and the
+grid changed in `result.json`. The weightedCentroid rows are identical to the old ones in every study (maximum absolute difference 0 for aisleCorrect, wrongAisle, failureRate, p90 and jumpRate),
+so the change is confined to `trilateration`. Everything here is `simulated`: model prediction on synthetic recordings, not a measurement of the real system or of a real store.
+
+Headline (trilateration, `overview` base point: beaconSpacingM 8 m, 2 layouts x 4 scenarios x 10 seeds), old to new:
+
+| metric | old | new |
+|---|---|---|
+| aisle correct | 0.062 | 0.088 |
+| wrong aisle | 0.083 | 0.081 |
+| failure rate | 0.623 | 0.493 |
+| P90 (m) | 11.55 | 12.28 |
+| jump rate | 0.188 | 0.192 |
+
+`noise`, `tx-power` and `adv-interval` share a different base point (denser plan); there trilateration at the base level goes from aisle correct 0.242 to 0.287, wrong aisle 0.220 to 0.208, failure rate
+0.210 to 0.071, P90 7.64 m to 8.14 m. The shapes of the responses (what rises or falls with a factor) are read per factor in the regenerated reports; absolute levels moved, so numbers quoted from the old
+reports should be replaced by the new ones. The old files stay in git history (commit before this addendum). No threshold, estimator or simulator code was changed.
