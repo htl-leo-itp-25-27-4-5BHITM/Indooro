@@ -14,6 +14,7 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 
 import java.util.List;
@@ -66,8 +67,17 @@ public class StoreLayoutAdminResource {
     @POST
     @Path("/versions/{layoutId}/activate")
     public LayoutDtos.StoreLayoutResponse activateLayoutVersion(@PathParam("storeId") UUID storeId,
-                                                                @PathParam("layoutId") UUID layoutId) {
-        return storeLayoutAdminService.activateLayoutVersion(storeId, layoutId);
+                                                                @PathParam("layoutId") UUID layoutId,
+                                                                @Valid LayoutDtos.LayoutPublishRequest request) {
+        return storeLayoutAdminService.activateLayoutVersion(storeId, layoutId, request);
+    }
+
+    @Operation(operationId = "listStoreLayoutPublications")
+    @GET
+    @Path("/publications")
+    public List<LayoutDtos.LayoutPublicationResponse> listPublications(@PathParam("storeId") UUID storeId,
+                                                                       @QueryParam("limit") Integer limit) {
+        return storeLayoutAdminService.listPublications(storeId, limit);
     }
 
     @Operation(operationId = "restoreStoreLayoutVersion")

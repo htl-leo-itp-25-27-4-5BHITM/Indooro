@@ -252,6 +252,7 @@ class DemoStoreSeederPostgresTest {
 
     @Transactional
     void cleanup() {
+        em.createNativeQuery("delete from layout_publications where store_id in (select id from stores where store_code like 'SYNTH-%')").executeUpdate();
         em.createNativeQuery("delete from layout_versions where store_id in (select id from stores where store_code like 'SYNTH-%')").executeUpdate();
         em.createNativeQuery("delete from beacon_assignments where beacon_id in (select id from beacons where beacon_code like 'SYNTH-%')").executeUpdate();
         em.createNativeQuery("delete from beacons where beacon_code like 'SYNTH-%'").executeUpdate();

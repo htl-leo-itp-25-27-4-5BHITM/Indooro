@@ -100,6 +100,10 @@ Regale ohne Produkte (mit Bezeichnung) und Anzahl automatisch vergebener IDs.
 Regale ohne Produkte sind keine Fehler, aber vor dem Pilot prüfen: Fehlt dort
 ein Sortiment, hat der Kunde später nichts zu finden.
 
+## Belegplan-PDF
+
+Ein Belegplan-PDF lässt sich seit dem Belegplan-Import (Produkte, Reiter „Belegplan (PDF)“) ebenfalls in den Abgleich mit dem Markt führen. Das PDF enthält keine Preise: neue Produkte brauchen eine Preisliste (`id;preis`), bekannte Produkte behalten ihren Preis. Siehe „Belegplan-PDF importieren“ in `docs/pilot-readiness/operations/CATALOG_REIMPORT.md`. Dieses Skript ist dafür nicht nötig.
+
 ## Import
 
 Beide Wege setzen eine **Admin-Anmeldung** voraus.

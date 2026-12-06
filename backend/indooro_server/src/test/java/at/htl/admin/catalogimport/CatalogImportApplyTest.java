@@ -424,4 +424,18 @@ class CatalogImportApplyTest {
         assertTrue(outcome.replay());
         assertEquals(winner.id, outcome.session().id);
     }
+
+    @Test
+    void blockedRemovalReasonRefusesApplyWithRemovalOnly() {
+        ImportHarness h = new ImportHarness();
+        ImportOptions options = new ImportOptions(false, false, null, "BELEGPLAN_UNPARSED_LINES");
+        ImportSession session = h.service.create(h.store, new CatalogImportService.CreateRequest("b.pdf", "abc",
+                List.of(row(2, "101", "Vollmilch 1L", 1.19, "520/1/1/1")), options), null, ImportHarness.ACTOR).session();
+
+        ImportException blocked = error(() -> h.apply(session, true));
+        assertEquals(409, blocked.getResponse().getStatus());
+        assertEquals("BELEGPLAN_UNPARSED_LINES", blocked.code());
+
+        assertEquals(SessionStatus.APPLIED, h.reload(h.apply(session, false)).status);
+    }
 }

@@ -88,6 +88,10 @@ Jeder Befund hat einen Code, einen Satz und, wo möglich, einen Link. **Blockier
 
 Die Erreichbarkeitsbefunde erscheinen auf der Bereitschaftsseite unter „Erreichbarkeit“ und nach dem Speichern oder Aktivieren in der Antwort der Layout-Version. Sie blockieren weder das Speichern noch das Aktivieren. Der Editor zeigt dieselben Befunde live als Überlagerung (Regal gestrichelt umrandet, isolierter Bereich schraffiert, schmaler Gang gepunktet).
 
+### Veröffentlichungen des Layouts
+
+Jedes Veröffentlichen und jede Wiederaktivierung einer älteren Version wird festgehalten: Im Editor zeigt der Bereich „Veröffentlichungen“ (unter „Versionen“) Zeit, Version, „Veröffentlicht“ oder „Zurückgerollt“, die ausführende Person, die ersetzte Version und die Notiz. Im Feld „Notiz zur Veröffentlichung“ (höchstens 500 Zeichen, optional) steht der Grund. Wurde inzwischen von jemand anderem eine neue Version veröffentlicht, lehnt der Server das Veröffentlichen mit dem Hinweis „Bitte neu laden“ ab; die ungespeicherten Änderungen im Editor bleiben erhalten. Die Historie beginnt mit dem Einspielen dieser Änderung; frühere Veröffentlichungen sind nicht nachgetragen. Das Veröffentlichen eines Layouts ist nicht die Freigabe des Marktes für Kundinnen und Kunden (`add-store-release-gate`).
+
 ## Wenn du nicht weiterkommst
 
 Schicke den Markt-Code, den Namen des Schritts und den Befund-Code (oder einen Screenshot der Checkliste) an:

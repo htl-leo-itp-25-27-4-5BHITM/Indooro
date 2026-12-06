@@ -2,6 +2,7 @@ package at.htl.admin.service;
 
 import at.htl.admin.dto.LayoutDtos;
 import at.htl.admin.repository.BeaconAssignmentRepository;
+import at.htl.admin.repository.LayoutPublicationRepository;
 import at.htl.admin.repository.LayoutVersionRepository;
 import at.htl.service.LayoutDocumentValidator;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -29,6 +30,7 @@ class StoreLayoutAdminServiceScopeTest {
 
     private StoreLayoutAdminService service;
     private LayoutVersionRepository versions;
+    private LayoutPublicationRepository publications;
     private BeaconAssignmentRepository beaconAssignments;
     private StoreAdminService storeAdminService;
     private LayoutDocumentValidator validator;
@@ -37,6 +39,7 @@ class StoreLayoutAdminServiceScopeTest {
     @BeforeEach
     void setUp() {
         versions = mock(LayoutVersionRepository.class);
+        publications = mock(LayoutPublicationRepository.class);
         beaconAssignments = mock(BeaconAssignmentRepository.class);
         storeAdminService = mock(StoreAdminService.class);
         validator = mock(LayoutDocumentValidator.class);
@@ -47,6 +50,7 @@ class StoreLayoutAdminServiceScopeTest {
 
         service = new StoreLayoutAdminService();
         service.layoutVersionRepository = versions;
+        service.layoutPublicationRepository = publications;
         service.beaconAssignmentRepository = beaconAssignments;
         service.storeAdminService = storeAdminService;
         service.objectMapper = mapper;
@@ -83,6 +87,17 @@ class StoreLayoutAdminServiceScopeTest {
     }
 
     @Test
+    void activateWithPublishRequestIsDeniedWithoutActivating() {
+        assertDenied(() -> service.activateLayoutVersion(storeId, layoutId,
+                new LayoutDtos.LayoutPublishRequest("Notiz", layoutId)));
+    }
+
+    @Test
+    void listPublicationsIsDeniedWithoutAnyRead() {
+        assertDenied(() -> service.listPublications(storeId, 10));
+    }
+
+    @Test
     void restoreLayoutVersionIsDeniedWithoutRestoring() {
         assertDenied(() -> service.restoreLayoutVersion(storeId, layoutId, null));
     }
@@ -95,6 +110,6 @@ class StoreLayoutAdminServiceScopeTest {
     /** Checks the exception propagates and no collaborator (repositories, store lookup, validator, audit) was touched. */
     private void assertDenied(Executable call) {
         assertThrows(ForbiddenException.class, call);
-        verifyNoInteractions(versions, beaconAssignments, storeAdminService, validator, auditLog);
+        verifyNoInteractions(versions, publications, beaconAssignments, storeAdminService, validator, auditLog);
     }
 }
