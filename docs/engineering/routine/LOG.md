@@ -273,3 +273,5 @@ NOTE  2026-12-06T17:27Z EP-104 planned (#443, second-agent review: 6 fixes, appr
 CLAIM 2026-12-06T17:27Z fix-recording-marker-combining-scalars(EP-105, planning) session_01HmikhNpubLswyg77zD2v8Y
 NOTE  2026-12-06T17:29Z EP-73 #444 independent review: 0 blocking, 2 fixes (Int.min RSSI overflow crash, stale silence clock after pin/switch), IndooroKit 417/0/2skip -> ready (open: 3.1-3.4 Lokal, 4.1 Geraet, 4.2 Mensch)
 CLAIM 2026-12-06T17:29Z add-swift-spatial-conformance-runner session_01HmikhNpubLswyg77zD2v8Y (swift lane; deps EP-01/02/04 merged)
+NOTE  2026-12-06T17:32Z EP-83 #441 reviewed (approve, 0 blocking: own replay build, smoke+scoring checks pass vs baseline rev 3, store-family-held-out audit real, store-families only in scheduled scoring job ~20-25 min estimate, full sim-lab pytest 1225/1skip) -> ready, waiting CI; #284 green on 87d14a3d after merge batch
+CLAIM 2026-12-06T17:32Z add-beacon-plan-review-ui session_01HmikhSU26Uc3a8YjPjnd1i (editor lane)
