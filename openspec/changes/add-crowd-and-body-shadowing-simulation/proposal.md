@@ -4,7 +4,7 @@ The simulated radio channel knows one human body only: the shopper's own, as a b
 
 `add-simulation-lab-core` (EP-08) already adds a statistical stand-in: an optional AR(1) term `T_b(t)` (`sigma_people_db`, `tau_people_s`, default off, scenario `crowd-body` with 4 dB and 10 s, all class assumption) and states in its D13 "no crowd dynamics beyond an AR(1) term". That term is independent per beacon. It cannot say what makes crowds matter for positioning: one person standing between the shopper and a beacon hits that beacon alone and for as long as the person stands there; a person walking down the aisle shadows the beacons in a line behind them one after another; a dense crowd lowers several beacons at the same moment (correlated across beacons) and so changes which beacons a trilateration or grid-Bayes strategy keeps. Estimators and beacon plans (EP-17, EP-26, EP-60) cannot be tested against that with an independent per-beacon process.
 
-`unify-ble-channel-model` (EP-25) is a plan that defines `channel/` (terms, names, profiles, hand-derived vectors) and explicitly leaves new physics to this change ("Out of scope: new physics (EP-59)").
+`unify-ble-channel-model` (EP-25, merged) defines `channel/` (terms, names, profiles, hand-derived vectors) and explicitly leaves new physics to this change ("Out of scope: new physics (EP-59)").
 
 ## What Changes
 
