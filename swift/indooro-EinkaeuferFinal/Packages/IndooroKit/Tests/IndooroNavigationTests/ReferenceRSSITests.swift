@@ -48,7 +48,7 @@ final class ReferenceRSSITests: XCTestCase {
         let reference = select(byte: -59)
         XCTAssertEqual(PositioningPipeline.rssiDistance(rssi: -59, txPower: reference, config: config), 1.0, accuracy: 1e-9)
         // The default reference would call the same RSSI much closer: 10^((-72 + 59) / 28) = 0.34 m, clamped to 0.35 m.
-        XCTAssertEqual(PositioningPipeline.rssiDistance(rssi: -59, txPower: -72, config: config), 0.35, accuracy: 1e-9)
+        XCTAssertEqual(PositioningPipeline.rssiDistance(rssi: -59, txPower: -72, config: config), 0.35, accuracy: 1e-6) // Float clamp bound
     }
 
     func testBufferKeepsOnlyValidMeasuredPower() {

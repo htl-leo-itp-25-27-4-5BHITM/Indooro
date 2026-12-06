@@ -159,6 +159,35 @@ final class NavigationReplayTests: XCTestCase {
         XCTAssertEqual(metrics.activeStopChangesWithoutEvent, 0)
     }
 
+    /// fix-positioning-pipeline-defects D1 (task 2.4): a 20 s blackout ages the position out. Synthetic (simulated).
+    func testBlackoutAgesOutToUnknownAndRecoversWithoutCrawl() throws {
+        let layout = try layout()
+        var recording = SyntheticRecording(layout: layout, seed: 90)
+        recording.event(.startTour, plan: [stop("A", 30.5, 9.5)])
+        recording.walk([SIMD2(2.5, 9.5), SIMD2(16.5, 9.5)], speed: 1.2)
+        recording.blackout(seconds: 20, truth: SIMD2(16.5, 9.5))
+        recording.walk([SIMD2(16.5, 9.5), SIMD2(30.5, 9.5)], speed: 1.2)
+
+        var ticks: [ReplayTick] = []
+        let metrics = NavigationReplay.run(recording: try roundTrip(recording.lines), layout: layout) { ticks.append($0) }
+        report("blackoutAgesOut", metrics)
+        print("REPLAY blackoutAgesOut unknownSeconds=\(metrics.unknownSeconds) maxLastKnownSeconds=\(metrics.maxLastKnownSeconds)")
+
+        let tick = StabilizedNavigationConfig.default.beacon.updateIntervalSeconds
+        XCTAssertLessThanOrEqual(metrics.maxLastKnownSeconds, StabilizedNavigationConfig.default.beacon.positionHoldSeconds + tick)
+        // 20 s blackout: stale age (2 s) plus hold time (6 s) keep the position, the remaining ~12 s are unknown.
+        XCTAssertEqual(metrics.unknownSeconds, 20 - 2 - 6, accuracy: 2 * tick + 0.5)
+        XCTAssertEqual(metrics.rerouteCount, 0)
+        XCTAssertEqual(metrics.activeStopChangesWithoutEvent, 0)
+
+        // Recovery: the first live tick after the unknown phase shows the solved point, no smoothing from the stale estimate.
+        let firstUnknown = try XCTUnwrap(ticks.firstIndex { $0.display == .unknown })
+        let recovery = try XCTUnwrap(ticks[firstUnknown...].first { if case .live = $0.display { return true } else { return false } })
+        let solved = try XCTUnwrap(recovery.solved)
+        guard case let .live(shown) = recovery.display else { return XCTFail("recovery tick is not live") }
+        XCTAssertLessThan(simd_length(shown - solved), 0.5, "first solution after unknown is not crawled from the stale point")
+    }
+
     // MARK: - Ereignisse
 
     func testEventsDriveTheSessionAndPlanningIsMeasured() throws {
