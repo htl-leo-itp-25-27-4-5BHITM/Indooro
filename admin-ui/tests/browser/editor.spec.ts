@@ -20,6 +20,7 @@ async function mockEditor(page: Page, status: "ACTIVE" | "DRAFT", saved: LayoutD
       saved.push(payload.layout);
       return fulfillCreatedVersion(route, { layoutId: `draft-${saved.length}`, versionNo: saved.length + 1, status: "DRAFT", layoutName: "Indooro Testfiliale", layout: payload.layout });
     }
+    if (path.endsWith("/publications")) return route.fulfill({ json: [] });
     if (path.endsWith("/activate")) return route.fulfill({ json: { layoutId: `draft-${saved.length}`, versionNo: saved.length + 1, status: "ACTIVE", layout: saved.at(-1) } });
     return route.fulfill({ status: 404, json: { message: "Unexpected editor route" } });
   });

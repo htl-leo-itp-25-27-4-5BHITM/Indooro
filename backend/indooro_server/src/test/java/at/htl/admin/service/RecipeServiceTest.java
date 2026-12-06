@@ -336,6 +336,67 @@ class RecipeServiceTest {
         assertEquals(500, exception.getResponse().getStatus());
     }
 
+    private RecipeDtos.IngredientMappingStatusResponse statusWithProducts(Map<String, Product> products, Integer... productIds)
+            throws IOException {
+        RecipeEntity recipe = recipeWithTitle("Pasta");
+        recipe.id = RECIPE_ID;
+        RecipeIngredientEntity tomato = ingredient(1, "Tomaten");
+        recipe.ingredients.add(tomato);
+        when(recipeRepository.findByIdOptional(RECIPE_ID)).thenReturn(Optional.of(recipe));
+        when(mappingRepository.listActiveByIngredient(tomato.id))
+                .thenReturn(Arrays.stream(productIds).map(this::mapping).toList());
+        when(openSearchService.getProductsByIds(anyCollection())).thenReturn(products);
+        return service.mappingStatus(RECIPE_ID, null, null, false).ingredients().get(0);
+    }
+
+    @Test
+    void unavailableMappedProductIsReportedAsUnavailableInStore() throws IOException {
+        Product unavailable = tomatoProduct();
+        unavailable.setAvailability("UNAVAILABLE");
+        unavailable.setAvailabilityReason("OUT_OF_STOCK");
+
+        RecipeDtos.IngredientMappingStatusResponse status = statusWithProducts(Map.of("42", unavailable), 42);
+
+        assertEquals("UNAVAILABLE_IN_STORE", status.status());
+        assertNull(status.product());
+        assertEquals("Produkt ist derzeit nicht verfügbar.", status.reason());
+    }
+
+    @Test
+    void oneUnavailableCandidateOfTwoLeavesMappedWithTheOther() throws IOException {
+        Product unavailable = new Product(12, "Tomaten alt", 1.0, "310/1/1/1");
+        unavailable.setAvailability("UNAVAILABLE");
+        unavailable.setAvailabilityReason("DISCONTINUED");
+        Product available = new Product(13, "Tomaten neu", 1.1, "310/1/1/2");
+
+        RecipeDtos.IngredientMappingStatusResponse status =
+                statusWithProducts(Map.of("12", unavailable, "13", available), 12, 13);
+
+        assertEquals("MAPPED", status.status());
+        assertEquals(13, status.product().id());
+        assertEquals(List.of(), status.candidates());
+    }
+
+    @Test
+    void relocatedMappedProductCarriesItsCurrentPlace() throws IOException {
+        Product relocated = new Product(12, "Tomaten", 1.0, "310/1/1/1");
+        relocated.setAvailability("RELOCATED");
+        relocated.setRelocatedLayoutCode("520/2/3/1");
+
+        RecipeDtos.IngredientMappingStatusResponse status = statusWithProducts(Map.of("12", relocated), 12);
+
+        assertEquals("MAPPED", status.status());
+        assertEquals("520/2/3/1", status.product().layoutCode());
+    }
+
+    @Test
+    void unresolvableProductKeepsItsOwnMessage() throws IOException {
+        RecipeDtos.IngredientMappingStatusResponse status = statusWithProducts(Map.of(), 99);
+
+        assertEquals("UNAVAILABLE_IN_STORE", status.status());
+        assertEquals("Das gemappte Produkt konnte im Katalog nicht aufgeloest werden.", status.reason());
+    }
+
     private void stubSortedRecipes(RecipeEntity... recipes) {
         PanacheQuery<RecipeEntity> query = mock(PanacheQuery.class);
         when(recipeRepository.find(anyString(), any(Sort.class), anyMap())).thenReturn(query);

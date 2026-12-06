@@ -395,6 +395,36 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "500":
           $ref: "#/components/responses/ServerError"
+  /api/products/by-ids:
+    get:
+      tags:
+        - catalog
+      operationId: getProductsByIds
+      summary: Several products of one store by id, in the shopper view.
+      description: "Returns the products with the given ids in request order; unknown ids are absent. Same store parameters and fail-closed store scope as the other public product reads. Products are in the shopper view: a `RELOCATED` product carries its temporary shelf as `layoutCode`. At most 100 distinct ids; more, or a non-numeric id, is a 400."
+      parameters:
+        - name: ids
+          in: query
+          required: true
+          description: Comma separated positive product ids (at most 100 distinct).
+          schema:
+            type: string
+            minLength: 1
+        - $ref: "#/components/parameters/StoreIdTextQuery"
+        - $ref: "#/components/parameters/StoreCodeQuery"
+      responses:
+        "200":
+          description: The found products in request order.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/ServerError"
   /api/layout/current:
     get:
       tags:
@@ -603,6 +633,35 @@ components:
             - string
             - "null"
           description: "Stable external product key in canonical form: a GTIN left-padded to 14 digits, or a retailer article number in upper case (1 to 40 characters of A-Z 0-9 . _ / -). At most one product per store has a given key. Null when the product has none."
+        availability:
+          type:
+            - string
+            - "null"
+          enum:
+            - UNAVAILABLE
+            - RELOCATED
+            - null
+          description: Absent (the key is not sent) means available and in place. Written only by `POST /api/admin/products/availability`; whole-document writes keep the stored value and ignore this field in the request. Public reads show a `RELOCATED` product with its temporary shelf in `layoutCode`; `UNAVAILABLE` products keep their home `layoutCode`.
+        availabilityReason:
+          type:
+            - string
+            - "null"
+          enum:
+            - OUT_OF_STOCK
+            - DISCONTINUED
+            - null
+          description: Only with `UNAVAILABLE`.
+        relocatedLayoutCode:
+          type:
+            - string
+            - "null"
+          description: Temporary shelf, only with `RELOCATED`. Returned by admin reads; public reads move it into `layoutCode` and omit this field.
+        availabilityUpdatedAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Server time (UTC) of the last availability change.
     LayoutElement:
       type: object
       additionalProperties: true

@@ -560,6 +560,32 @@ paths:
                 items: { $ref: "#/components/schemas/Product" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "500": { $ref: "#/components/responses/ServerError" }
+  /api/products/by-ids:
+    get:
+      tags: [catalog]
+      operationId: getProductsByIds
+      summary: Several products of one store by id, in the shopper view.
+      description: "Returns the products with the given ids in request order; unknown ids are absent. Same store parameters and fail-closed store scope as the other public product reads. Products are in the shopper view: a `RELOCATED` product carries its temporary shelf as `layoutCode`. At most 100 distinct ids; more, or a non-numeric id, is a 400."
+      x-indooro-access: public
+      x-indooro-consumers: [ios]
+      parameters:
+        - name: ids
+          in: query
+          required: true
+          description: Comma separated positive product ids (at most 100 distinct).
+          schema: { type: string, minLength: 1 }
+        - $ref: "#/components/parameters/StoreIdTextQuery"
+        - $ref: "#/components/parameters/StoreCodeQuery"
+      responses:
+        "200":
+          description: The found products in request order.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Product" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "500": { $ref: "#/components/responses/ServerError" }
   /api/products/{id}:
     get:
       tags: [catalog]
@@ -1233,6 +1259,10 @@ paths:
           in: query
           description: Filter by legacy admin readiness, based only on a trimmed layoutCode matching digits/digits/digits/digits with component widths 1-4/1-3/1-2/1-2. Requires page; this is not a mobile route-reachability guarantee.
           schema: { type: boolean }
+        - name: availability
+          in: query
+          description: Filter by availability. `AVAILABLE` selects products without a stored availability. Requires page; any other value or the un-paged form is a 400.
+          schema: { type: string, enum: [AVAILABLE, UNAVAILABLE, RELOCATED] }
       responses:
         "200":
           description: Products.
@@ -1307,6 +1337,41 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
         "503":
           description: Transport outcome is ambiguous; verify affected document IDs before retrying.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CatalogBulkResult" }
+  /api/admin/products/availability:
+    post:
+      tags: [admin-products]
+      operationId: setAdminProductAvailability
+      summary: Record availability or a temporary relocation of up to 500 products of one store.
+      description: "Partial update: only the four availability fields of the addressed products change (never name, price or home `layoutCode`). Each item addresses one product by `id` or by `productKey` (exactly one). `AVAILABLE` removes all four fields. Failed rows carry `REASON_CODE: German text` in `reason` (`ADDRESS_INVALID`, `KEY_INVALID`, `KEY_CHECKDIGIT`, `KEY_TOO_LONG`, `PRODUCT_NOT_FOUND`, `AVAILABILITY_INVALID`, `REASON_REQUIRED`, `REASON_NOT_ALLOWED`, `TARGET_REQUIRED`, `TARGET_NOT_ALLOWED`, `TARGET_INVALID`, `TARGET_SAME_AS_HOME`, `DUPLICATE_ROW`). The operation sets state, so a retry is safe. Without an active layout only the format of the target is checked and the response `message` says so."
+      security: [{ oidcSession: [] }, { bearerAuth: [] }]
+      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-consumers: [admin-ui]
+      parameters:
+        - $ref: "#/components/parameters/StoreIdQuery"
+        - $ref: "#/components/parameters/StoreCodeQuery"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              minItems: 1
+              maxItems: 500
+              items: { $ref: "#/components/schemas/ProductAvailabilityItem" }
+      responses:
+        "200":
+          description: One row per item in request order.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CatalogBulkResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "503":
+          description: OpenSearch not reachable; rows that were not rejected beforehand are `unknown`. Nothing is cached; retrying the same request is safe.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/CatalogBulkResult" }
@@ -2180,7 +2245,9 @@ paths:
       tags: [store-layouts]
       operationId: activateStoreLayoutVersion
       summary: Activate a version and archive the previously active one.
-      description: Rejects layouts whose element IDs cannot be decoded by iOS as positive numeric IDs at most 9007199254740991 or whose shelf layoutCode disagrees with its category and section.
+      description: |
+        Rejects layouts whose element IDs cannot be decoded by iOS as positive numeric IDs at most 9007199254740991 or whose shelf layoutCode disagrees with its category and section.
+        Each activation that changes the ACTIVE version appends one publication record (kind ROLLBACK when the version was ARCHIVED, else PUBLISH). Activating the version that is already ACTIVE changes nothing (200, no record, `activatedAt` and the mobile ETag unchanged). The optional body carries a note and `expectedActiveLayoutId`; when that id differs from the current ACTIVE version (or there is none) the answer is 409 with an error text starting `PUBLISH_BASE_CONFLICT:`.
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
       x-indooro-access: role:admin|region-manager|store-manager
       x-indooro-consumers: [admin-ui]
@@ -2188,9 +2255,40 @@ paths:
       parameters:
         - $ref: "#/components/parameters/StoreIdPath"
         - $ref: "#/components/parameters/LayoutIdPath"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LayoutPublishRequest" }
       responses:
         "200": { $ref: "#/components/responses/StoreLayoutOk" }
         "400": { $ref: "#/components/responses/ValidationFailed" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/stores/{storeId}/layout/publications:
+    parameters:
+      - $ref: "#/components/parameters/StoreIdPath"
+    get:
+      tags: [store-layouts]
+      operationId: listStoreLayoutPublications
+      summary: Publication history of the store layout, newest first.
+      description: Append-only records of every activation that changed the ACTIVE version. History starts at deployment (no backfill).
+      security: [{ oidcSession: [] }, { bearerAuth: [] }]
+      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-consumers: [admin-ui]
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, default: 50, minimum: 1, maximum: 200 }
+      responses:
+        "200":
+          description: Publication records.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/LayoutPublicationResponse" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/stores/{storeId}/layout/versions/{layoutId}/restore:
@@ -2448,6 +2546,77 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/stores/{storeId}/catalog/import-sessions/belegplan:
+    parameters:
+      - $ref: "#/components/parameters/StoreIdPath"
+    post:
+      tags: [catalog-import]
+      operationId: createBelegplanImportSession
+      summary: Turn a Belegplan PDF into a catalogue import session with a parse report (nothing is written).
+      description: "Parses the PDF (text layer only, no OCR), maps every item line to an import row and creates an OPEN session classified by the same planner as CSV rows. Prices come from the optional `prices` list (`id;preis`), else from the store's product with that id, else the row is rejected PRICE_MISSING. Products are MISSING only inside the category/meter blocks found in the PDF; applying with removal is refused (409 BELEGPLAN_UNPARSED_LINES) while the report has unparsed item lines or items outside any header. The PDF is not stored, only its SHA-256 and the report. Errors carry `CODE: text`: PDF_UNREADABLE, PDF_NO_TEXT_LAYER, BELEGPLAN_NO_ITEMS (report attached) and TOO_MANY_ROWS are 422; size and page limits and PRICES_TOO_LARGE/PRICES_TOO_MANY_LINES are 400. The same PDF and price list while a session is OPEN answers 200 with `Idempotent-Replay: true`."
+      security: [{ oidcSession: [] }, { bearerAuth: [] }]
+      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-consumers: [admin-ui]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  contentMediaType: application/pdf
+                  description: Belegplan PDF, at most 10 MB and 50 pages.
+                prices:
+                  type: string
+                  contentMediaType: text/csv
+                  description: Optional price list `id;preis`, at most 256 KiB and 10000 lines.
+      responses:
+        "200":
+          description: Replay of an existing OPEN session.
+          headers:
+            Idempotent-Replay:
+              schema: { type: string, enum: ["true"] }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BelegplanParseResponse" }
+        "201":
+          description: Session created.
+          headers:
+            Location:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BelegplanParseResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /api/stores/{storeId}/catalog/import-sessions/{sessionId}/belegplan-report:
+    parameters:
+      - $ref: "#/components/parameters/StoreIdPath"
+      - $ref: "#/components/parameters/ImportSessionIdPath"
+    get:
+      tags: [catalog-import]
+      operationId: getBelegplanImportReport
+      summary: The stored parse report of a session that was created from a Belegplan PDF.
+      security: [{ oidcSession: [] }, { bearerAuth: [] }]
+      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-consumers: [admin-ui]
+      responses:
+        "200":
+          description: Parse report.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ParseReport" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/stores/{storeId}/catalog/import-sessions/{sessionId}:
     parameters:
       - $ref: "#/components/parameters/StoreIdPath"
@@ -3159,6 +3328,70 @@ components:
       properties:
         removeMissing: { type: [boolean, "null"] }
         skipRejected: { type: [boolean, "null"] }
+        missingScope:
+          type: [array, "null"]
+          description: "Set by the Belegplan import only (ignored on create): `category/meter` entries; only products below them can be MISSING."
+          items: { type: string }
+        removeMissingBlockedReason:
+          type: [string, "null"]
+          description: "Set by the Belegplan import only (ignored on create): when present, applying with removal is refused with this code (BELEGPLAN_UNPARSED_LINES)."
+    BelegplanParseResponse:
+      type: object
+      required: [session, report]
+      properties:
+        session: { $ref: "#/components/schemas/CatalogImportSessionResponse" }
+        report: { $ref: "#/components/schemas/ParseReport" }
+    ParseReport:
+      type: object
+      required: [pages, textLines, itemLines, headers, unparsedItemLines, ignored, itemsOutsideHeader, duplicateLayoutCodes, inconsistentItems, priceListIssues]
+      properties:
+        pages: { type: integer, minimum: 0 }
+        textLines: { type: integer, minimum: 0, description: Non-blank text lines of all pages. }
+        itemLines: { type: integer, minimum: 0, description: Recognised item lines. }
+        headers:
+          type: array
+          items: { $ref: "#/components/schemas/BelegplanHeaderInfo" }
+        unparsedItemLines: { type: integer, minimum: 0, description: "Lines that start with B<digits>-P<digits> but do not match the item pattern." }
+        ignored:
+          type: array
+          maxItems: 200
+          description: The first unparsed item lines, text cut to 80 characters.
+          items: { $ref: "#/components/schemas/BelegplanIgnoredLine" }
+        itemsOutsideHeader: { type: integer, minimum: 0 }
+        duplicateLayoutCodes:
+          type: array
+          items: { $ref: "#/components/schemas/BelegplanDuplicateLayout" }
+        inconsistentItems: { type: integer, minimum: 0, description: Items whose layout code disagrees with their header or position marker. }
+        priceListIssues:
+          type: array
+          items: { $ref: "#/components/schemas/BelegplanPriceListIssue" }
+    BelegplanHeaderInfo:
+      type: object
+      required: [category, meter, page, itemCount]
+      properties:
+        category: { type: integer }
+        meter: { type: integer }
+        page: { type: integer, minimum: 1 }
+        itemCount: { type: integer, minimum: 0 }
+    BelegplanIgnoredLine:
+      type: object
+      required: [page, line, text]
+      properties:
+        page: { type: integer, minimum: 1 }
+        line: { type: integer, minimum: 1 }
+        text: { type: string, maxLength: 80 }
+    BelegplanDuplicateLayout:
+      type: object
+      required: [layoutCode, count]
+      properties:
+        layoutCode: { type: string }
+        count: { type: integer, minimum: 2 }
+    BelegplanPriceListIssue:
+      type: object
+      required: [line, text]
+      properties:
+        line: { type: integer, minimum: 1 }
+        text: { type: string }
     ApplyRequest:
       type: object
       properties:
@@ -3322,6 +3555,38 @@ components:
         productKey:
           type: [string, "null"]
           description: "Stable external product key in canonical form: a GTIN left-padded to 14 digits, or a retailer article number in upper case (1 to 40 characters of A-Z 0-9 . _ / -). At most one product per store has a given key. Null when the product has none."
+        availability:
+          type: [string, "null"]
+          enum: [UNAVAILABLE, RELOCATED, null]
+          description: "Absent (the key is not sent) means available and in place. Written only by `POST /api/admin/products/availability`; whole-document writes keep the stored value and ignore this field in the request. Public reads show a `RELOCATED` product with its temporary shelf in `layoutCode`; `UNAVAILABLE` products keep their home `layoutCode`."
+        availabilityReason:
+          type: [string, "null"]
+          enum: [OUT_OF_STOCK, DISCONTINUED, null]
+          description: Only with `UNAVAILABLE`.
+        relocatedLayoutCode:
+          type: [string, "null"]
+          description: "Temporary shelf, only with `RELOCATED`. Returned by admin reads; public reads move it into `layoutCode` and omit this field."
+        availabilityUpdatedAt:
+          type: [string, "null"]
+          format: date-time
+          description: Server time (UTC) of the last availability change.
+    ProductAvailabilityItem:
+      type: object
+      required: [availability]
+      description: One availability change. Exactly one of `id` and `productKey`.
+      properties:
+        id: { type: integer, minimum: 1 }
+        productKey:
+          type: string
+          description: Product key as accepted by the import; normalised to the canonical form.
+        availability: { type: string, enum: [AVAILABLE, UNAVAILABLE, RELOCATED] }
+        reason:
+          type: string
+          enum: [OUT_OF_STOCK, DISCONTINUED]
+          description: Required with `UNAVAILABLE`, forbidden otherwise.
+        relocatedLayoutCode:
+          type: string
+          description: Required with `RELOCATED`, forbidden otherwise; must be a shelf of the active layout when the store has one. Must differ from the product's home `layoutCode`.
     ProductPageResponse:
       type: object
       required: [content, page, size, totalElements]
@@ -4280,6 +4545,24 @@ components:
       type: object
       properties:
         changeNote: { type: [string, "null"], maxLength: 1500 }
+    LayoutPublishRequest:
+      type: object
+      properties:
+        note: { type: [string, "null"], maxLength: 500 }
+        expectedActiveLayoutId: { type: [string, "null"], format: uuid }
+    LayoutPublicationResponse:
+      type: object
+      properties:
+        publicationId: { type: string, format: uuid }
+        layoutId: { type: string, format: uuid }
+        versionNo: { type: integer }
+        previousLayoutId: { type: [string, "null"], format: uuid }
+        previousVersionNo: { type: [integer, "null"] }
+        kind: { type: string, enum: [PUBLISH, ROLLBACK] }
+        note: { type: [string, "null"] }
+        publishedByRole: { type: [string, "null"] }
+        publishedByLabel: { type: [string, "null"] }
+        publishedAt: { type: string, format: date-time }
     EditorContextResponse:
       type: object
       properties:
