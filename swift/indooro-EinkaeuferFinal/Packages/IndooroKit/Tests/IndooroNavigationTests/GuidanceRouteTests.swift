@@ -85,6 +85,22 @@ final class GuidanceRouteTests: XCTestCase {
         XCTAssertEqual(r.steps.map(\.maneuver), [.turn(.right, .normal), .arrive])
     }
 
+    func testHugeFiniteCoordinatesDoNotTrap() {
+        // Finite but enormous coordinates (1e20 m) must not overflow the metre rounding; Float overflow of the
+        // leg length (3e38 -> -3e38) must give the degenerate single arrival step.
+        let huge = route([(0, 0), (1e20, 0), (1e20, 5)], title: "Milch")
+        for progress: Float in [0, 1e19, 1e30, .infinity, -.infinity] {
+            let i = huge.instruction(atProgress: progress, positionTrusted: true, config: .default)
+            XCTAssertGreaterThanOrEqual(i.distanceMeters, 0)
+            XCTAssertFalse(i.text.isEmpty)
+        }
+        let overflow = route([(0, 0), (3e38, 0), (-3e38, 0)])
+        XCTAssertEqual(overflow.steps.map(\.maneuver), [.arrive])
+        assertClose(overflow.totalLengthMeters, 0, accuracy: 1e-6)
+        XCTAssertEqual(GuidanceText.distance(.infinity), "1 Meter")
+        XCTAssertFalse(GuidanceText.distance(Float.greatestFiniteMagnitude).isEmpty)
+    }
+
     func testSameInputTwiceGivesEqualRoutes() {
         let points: [SIMD2<Float>] = [SIMD2(0, 0), SIMD2(10, 0), SIMD2(10, 10), SIMD2(0, 10)]
         let landmarks = [GuidanceLandmark(name: "Backmittel", point: SIMD2(5, 2))]
