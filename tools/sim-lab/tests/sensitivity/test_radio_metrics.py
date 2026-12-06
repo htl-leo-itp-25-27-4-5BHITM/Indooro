@@ -52,8 +52,7 @@ def test_epoch_grid_matches_the_benchmark_metrics():
 
 def test_default_config_is_the_corpus_manifest():
     cfg = RM.default_config()
-    assert cfg == {k: v for k, v in metric_config(C.load_manifest()).items() if k in ("warmupS", "freshnessSeconds", "epochPeriodS")} \
-        or cfg["warmupS"] == 5.0
+    assert cfg == {k: v for k, v in metric_config(C.load_manifest()).items() if k in ("warmupS", "freshnessSeconds", "epochPeriodS")}
 
 
 def test_layout_counts_beacons_and_walkable_area():
