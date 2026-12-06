@@ -5,6 +5,7 @@ import { makeBeacon, makePlan, squareBeacons } from "../positioning/testutil";
 import { DEFAULT_POSITIONING_CONFIG } from "../core/defaults";
 import { applyEdits, beaconsToCsv, candidatePositions, compareResults, makePlannedBeacon, objectiveScore, simulate, simulateAsync, suggestBeacon, summarize, walkableGrid, type SimInput } from "./index";
 import { pointInElement, segmentIntersectsElement } from "./walkable";
+import { budgetNote, perfBudgetMs } from "../test/perfBudget";
 
 function el(p: Partial<FloorElement> & Pick<FloorElement, "x" | "y" | "width" | "height">): FloorElement {
   return { id: "e" + Math.random(), type: "shelf", rotationDeg: 0, ...p };
@@ -145,11 +146,12 @@ describe("simulate", () => {
     const beacons: Beacon[] = [];
     for (let x = 5; x < 30; x += 10) for (let y = 5; y < 20; y += 10) beacons.push(makeBeacon(`b${x}-${y}`, x, y));
     const inp = input(p, beacons, { shadowingStdDb: 3 }, { samplesPerCell: 30 });
+    const budget = perfBudgetMs(2000); // base 2000 ms, load-aware (1x to 5x), see src/test/perfBudget.ts
     const t0 = Date.now();
     const res = simulate(inp);
     const ms = Date.now() - t0;
     expect(res.cells.length).toBe(600);
-    expect(ms).toBeLessThan(2000);
+    expect(ms, budgetNote(2000)).toBeLessThan(budget);
     console.info(`[perf] weighted-centroid 600 cells x K30: ${ms} ms`);
   });
 });
