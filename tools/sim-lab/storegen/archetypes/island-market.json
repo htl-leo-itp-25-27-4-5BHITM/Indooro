@@ -1,0 +1,86 @@
+{
+ "schema": "indooro-storegen-archetype/1",
+ "id": "island-market",
+ "description": "Open market hall with island blocks: 30-40 x 30-40 m, aisles in both directions. All values are assumptions (order of magnitude), none comes from default-layout.json.",
+ "origin": "assumption",
+ "pattern": "islands",
+ "orientation": "either",
+ "size": {
+  "widthM": [
+   30,
+   40
+  ],
+  "heightM": [
+   30,
+   40
+  ]
+ },
+ "aisleWidthM": [
+  2,
+  3
+ ],
+ "crossAisleWidthM": [
+  2,
+  3
+ ],
+ "blockDepthM": [
+  3,
+  3
+ ],
+ "blockLengthM": [
+  4,
+  6
+ ],
+ "crossAisles": [
+  2,
+  3
+ ],
+ "frontZoneDepthM": [
+  8,
+  10
+ ],
+ "backZoneDepthM": [
+  2,
+  3
+ ],
+ "entrance": {
+  "widthM": [
+   4,
+   8
+  ],
+  "depthM": [
+   3,
+   5
+  ],
+  "position": [
+   "left",
+   "centre",
+   "right"
+  ]
+ },
+ "checkouts": {
+  "count": [
+   3,
+   5
+  ],
+  "widthM": [
+   2,
+   3
+  ],
+  "depthM": [
+   3,
+   4
+  ]
+ },
+ "wallShelving": {
+  "probability": 0.5,
+  "depthM": [
+   1,
+   2
+  ]
+ },
+ "shelfCount": [
+  10,
+  60
+ ]
+}
