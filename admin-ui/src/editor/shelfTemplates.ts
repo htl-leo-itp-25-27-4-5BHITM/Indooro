@@ -1,6 +1,6 @@
-import type { Point } from "./geometry";
+import { round6, type Point } from "./geometry";
 import { newElementIds, type LayoutDocument, type LayoutElement } from "./model";
-import { shelfMetadata, shelfMetadataChanges } from "./metadata";
+import { shelfMetadataChanges, usedSections } from "./metadata";
 
 export type ShelfTemplateId = "gondola" | "wall" | "cooler";
 
@@ -38,7 +38,6 @@ export type ShelfRowResult = { ok: true; elements: LayoutElement[] } | { ok: fal
 export const MAX_TEMPLATE_ELEMENTS = 60;
 const CODE_PATTERN = /^[1-9]\d{0,3}$/;
 const MAX_SECTION = 999;
-const round6 = (value: number) => Math.round(value * 1e6) / 1e6;
 
 /** Builds the modules of one template insertion centred on `center` (layout units). Pure, ids are random. */
 export function buildShelfRow(document: LayoutDocument, params: ShelfTemplateParams, center: Point): ShelfRowResult {
@@ -65,10 +64,7 @@ export function buildShelfRow(document: LayoutDocument, params: ShelfTemplatePar
   const y0 = round6(Math.min(Math.max(Math.round(center.y - footprintHeight / 2), 0), document.gridSize.height - footprintHeight));
 
   const numbered = template.type === "shelf" && code !== "";
-  const used = new Set(numbered
-    ? document.elements.filter((element) => element.type === "shelf" && shelfMetadata(element).code === code)
-      .map((element) => shelfMetadata(element).section).filter((section): section is number => section !== null)
-    : []);
+  const used = numbered ? usedSections(document, code) : new Set<number>();
   let previous = (params.firstSection ?? 1) - 1;
   const ids = newElementIds(document, count * template.rows);
   const elements: LayoutElement[] = [];

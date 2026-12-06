@@ -1,6 +1,6 @@
-import { unionBounds } from "./geometry";
+import { round6, unionBounds } from "./geometry";
 import { clampGroupDelta, newElementIds, type LayoutDocument, type LayoutElement } from "./model";
-import { nextAnchorId, shelfMetadata, shelfMetadataChanges } from "./metadata";
+import { nextAnchorId, shelfMetadata, shelfMetadataChanges, usedSections } from "./metadata";
 
 export interface PreparedCopies {
   elements: LayoutElement[];
@@ -8,7 +8,6 @@ export interface PreparedCopies {
   skippedBeacons: number;
 }
 
-const round6 = (value: number) => Math.round(value * 1e6) / 1e6;
 
 /**
  * Copies of `sources` (kept in the given order, normally document order; they need not be in the document any more) ready for one `createMany` step: new ids, unlocked, shifted by `shift` metres per axis
@@ -22,13 +21,12 @@ export function prepareCopies(document: LayoutDocument, sources: LayoutElement[]
 
   const { dx, dy } = clampGroupDelta(unionBounds(copyable), document.gridSize, shift, shift);
   const ids = newElementIds(document, copyable.length);
-  const usedSections = new Map<string, Set<number>>();
+  const usedSectionsByCode = new Map<string, Set<number>>();
   const sectionsOf = (code: string) => {
-    let used = usedSections.get(code);
+    let used = usedSectionsByCode.get(code);
     if (!used) {
-      used = new Set(document.elements.filter((element) => element.type === "shelf" && shelfMetadata(element).code === code)
-        .map((element) => shelfMetadata(element).section).filter((section): section is number => section !== null));
-      usedSections.set(code, used);
+      used = usedSections(document, code);
+      usedSectionsByCode.set(code, used);
     }
     return used;
   };

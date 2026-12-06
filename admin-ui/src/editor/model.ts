@@ -1,4 +1,4 @@
-import { elementBounds, unionBounds, type Bounds } from "./geometry";
+import { elementBounds, round6, unionBounds, type Bounds } from "./geometry";
 
 /** The persisted layout format is shared with mobile and the legacy customer app. */
 export interface LayoutElement {
@@ -190,7 +190,6 @@ export function snap(value: number, step = 1, enabled = true): number {
 
 const clamp = (value: number, low: number, high: number) => Math.min(Math.max(value, low), high);
 const isPoint = (element: LayoutElement) => element.type === "beacon";
-const round6 = (value: number) => Math.round(value * 1e6) / 1e6;
 
 export function constrainElement(element: LayoutElement, document: LayoutDocument, snapStep = 1, snapping = true): LayoutElement {
   const point = isPoint(element);
