@@ -21,7 +21,7 @@
 - [x] 3.2 In `admin-ui/src/main.tsx` replace the twelve eager imports (`Dashboard`, `StoresPage`, `StoreDetailPage`, `ReadinessPage`, `RegionsPage`, `StoreCreatePage`, `BeaconsPage`, `DiagnosticsPage`, `ProductsPage`, `CategoriesPage`, `SearchIndexPage`, `AccessAssignmentsPage`) by `lazy(...)` like the existing four. Keep `ForbiddenIdentity` and all CSS imports as they are. Do not edit any page file.
 - [x] 3.3 `cd admin-ui && npm run build && npm run check:bundle`: record initial, route, chunk, total and css values in the PR (planner experiment: 243972 / 76532 initial, 640876 / 216170 total).
 - [x] 3.4 `cd admin-ui && npm run test:browser` (functional and a11y projects). Fix timing only inside new code; a failing existing spec is reported in the PR with the reason ("Found, not fixed" if it is `page-states.spec.ts` timing, see EP-93), not weakened. _Independent review 2026-12-06: functional+a11y 402 passed, 0 failed (page-states fixed by waiting for the lazy page h1, assertions unchanged)._
-- [ ] 3.5 `cd admin-ui && npm run test:visual`. Expected: no baseline change. If a screenshot differs, do not regenerate; list the differing tests in the PR and tag the next task.
+- [x] 3.5 `cd admin-ui && npm run test:visual`. Expected: no baseline change. If a screenshot differs, do not regenerate; list the differing tests in the PR and tag the next task. _CI admin-ui-browser on 947114d2 (PR #413): functional 402 passed; visual 11 failed, exactly the 11 pre-existing failures on eng/integration (products, layout-editor; course check 2026-12-06, D-10), no new difference; no baseline regenerated._
 - [ ] 3.6 `(Mensch: Baselines prüfen)` Only if 3.5 shows differences: review the new screenshots and approve or fix the cause. Not ticked by the routine.
 
 ## 4. Tighten the entry budget
@@ -38,6 +38,6 @@
 ## 6. Verification
 
 - [x] 6.1 `cd admin-ui && npm ci --no-audit --no-fund && npm run typecheck && npm run lint && npm test && npm run build && npm run check:bundle`: exit 0.
-- [ ] 6.2 `cd admin-ui && npm run test:browser && npm run test:visual`.
+- [x] 6.2 `cd admin-ui && npm run test:browser && npm run test:visual`. _See 3.5 (CI run on PR #413)._
 - [x] 6.3 `npx -y @fission-ai/openspec@1.3.1 validate split-admin-ui-bundle-by-route --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
 - [x] 6.4 Run `/opsx:verify` equivalent: every requirement of `specs/admin-ui-bundle-gate/spec.md` has a test or a command above; list them in the PR. The scenario "Budget file is edited upwards" is a review rule without an automated test; state in the PR that `git diff origin/eng/integration -- admin-ui/scripts/bundle-budget.json` shows no raised `initialJS` value.
