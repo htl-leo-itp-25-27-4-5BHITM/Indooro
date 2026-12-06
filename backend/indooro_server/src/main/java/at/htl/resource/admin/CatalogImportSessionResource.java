@@ -100,7 +100,8 @@ public class CatalogImportSessionResource {
             throw ImportException.badRequest("ROWS_MISSING", "Keine Zeilen übergeben.");
         }
         CatalogImportService.Outcome outcome = service.create(store,
-                new CatalogImportService.CreateRequest(body.fileName(), body.fileSha256(), body.rows(), body.options()),
+                new CatalogImportService.CreateRequest(body.fileName(), body.fileSha256(), body.rows(),
+                        body.options() == null ? null : body.options().publicPart()),
                 idempotencyKey, adminAccessService.currentUser());
         URI location = uriInfo.getAbsolutePathBuilder().path(outcome.session().id.toString()).build();
         Response.ResponseBuilder response = outcome.replay()

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { DataTable } from "./DataTable";
 import { ApiClientError, type ApiClient } from "./api/client";
 import { ProductCsvImport } from "./ProductCsvImport";
+import { BelegplanImportPanel } from "./BelegplanImportPanel";
 import {
   accessibleStores,
   deleteProductPath,
@@ -216,6 +217,7 @@ export function ProductsPage({ api, user }: { api: ApiClient; user?: CurrentUser
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [notice, setNotice] = useState("");
   const [importBusy, setImportBusy] = useState(false);
+  const [importMode, setImportMode] = useState<"csv" | "belegplan">("csv");
 
   const accessible = useMemo(() => accessibleStores(user, stores), [user, stores]);
   const selectedStore = useMemo(() => resolveStoreSelection(accessible, selectedStoreId), [accessible, selectedStoreId]);
@@ -375,7 +377,15 @@ export function ProductsPage({ api, user }: { api: ApiClient; user?: CurrentUser
     <div className="filters" role="group" aria-label="Markt"><label>Markt<select value={selectedStore?.id ?? ""} disabled={!storesLoaded || accessible.length <= 1 || importBusy} onChange={(event) => changeStore(event.currentTarget.value)}><option value="">Markt wählen</option>{accessible.map((store) => <option key={store.id} value={store.id}>{storeLabel(store)}</option>)}</select></label></div>
     {storeError && <ErrorState message={storeError} onRetry={() => { setStoreError(""); setStoresLoaded(false); setStoreRevision((value) => value + 1); }} />}
     {storesLoaded && !storeError && accessible.length === 0 && <p role="alert" className="notice error">Für diesen Benutzer ist kein Markt verfügbar.</p>}
-    <ProductCsvImport key={selectedStore?.id ?? "no-store"} api={api} store={selectedStore} onBusyChange={setImportBusy} onImported={() => setRevision((value) => value + 1)} />
+    <div role="tablist" aria-label="Importart" className="toolbar import-tabs">
+      <button type="button" role="tab" id="import-mode-csv" aria-selected={importMode === "csv"} aria-controls="import-mode-panel" className={importMode === "csv" ? "primary" : ""} disabled={importBusy} onClick={() => setImportMode("csv")}>CSV</button>
+      <button type="button" role="tab" id="import-mode-belegplan" aria-selected={importMode === "belegplan"} aria-controls="import-mode-panel" className={importMode === "belegplan" ? "primary" : ""} disabled={importBusy} onClick={() => setImportMode("belegplan")}>Belegplan (PDF)</button>
+    </div>
+    <div role="tabpanel" id="import-mode-panel" aria-labelledby={`import-mode-${importMode}`}>
+      {importMode === "csv"
+        ? <ProductCsvImport key={selectedStore?.id ?? "no-store"} api={api} store={selectedStore} onBusyChange={setImportBusy} onImported={() => setRevision((value) => value + 1)} />
+        : <BelegplanImportPanel key={selectedStore?.id ?? "no-store"} api={api} store={selectedStore} onBusyChange={setImportBusy} onImported={() => setRevision((value) => value + 1)} />}
+    </div>
     {notice && <p role="status" className="notice success">{notice}</p>}
     {deleteError && <p role="alert" className="notice error">{deleteError}</p>}
     {categoryError && <ErrorState title="Kategorien konnten nicht geladen werden" message={categoryError} onRetry={() => { setCategoryError(""); setCategoryRevision((value) => value + 1); }} />}
