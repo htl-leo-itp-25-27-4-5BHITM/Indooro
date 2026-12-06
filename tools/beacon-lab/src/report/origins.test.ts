@@ -5,8 +5,8 @@ import { buildResultsJson } from "./exports";
 import { makeInput, makeResult, makeRun } from "./fixtures";
 
 describe("origins in labels and reports", () => {
-  it("badge labels never read ECHTDATEN for anything but real", () => {
-    expect(ORIGIN_LABEL).toEqual({ real: "ECHTDATEN", synthetic: "SYNTHETISCH", simulated: "SIMULIERT", external: "EXTERN", unknown: "UNBEKANNT" });
+  it("badge labels read GEMESSEN for measured data only (design D1: ECHTDATEN is replaced)", () => {
+    expect(ORIGIN_LABEL).toEqual({ real: "GEMESSEN", synthetic: "SYNTHETISCH", simulated: "SIMULIERT", external: "EXTERN", unknown: "HERKUNFT UNBEKANNT, keine Messung" });
   });
   it("simulated and external data get the not-measured notice and the banner", () => {
     for (const o of ["simulated", "external"] as const) {
