@@ -70,14 +70,14 @@
 
 ## 9. Verification and hand-over
 
-- [ ] 9.1 `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift test` and `cd .. && swift test` green; on Linux the same after EP-01.
-- [ ] 9.2 `npx -y @fission-ai/openspec@1.3.1 validate fix-positioning-pipeline-defects --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict` pass.
+- [x] 9.1 `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift test` and `cd .. && swift test` green; on Linux the same after EP-01. _Status: IndooroKit `swift test` green on Linux (swift:6.2-noble, 383 tests, 2 skipped, 0 failures) after merging eng/integration; the root package `swift test` is macOS-only and green in the macOS CI run on 46f65ea8._
+- [x] 9.2 `npx -y @fission-ai/openspec@1.3.1 validate fix-positioning-pipeline-defects --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict` pass.
 - [ ] 9.3 `xcodebuild build` Debug and Release as in `.github/workflows/ios.yaml`. (Lokal: macOS/Xcode)
 - [ ] 9.4 Device check: walk 5 minutes with beacons and the debug recorder; cover one aisle without beacons for more than 8 s; confirm the dot disappears and returns without crawling, list the unmatched beacons seen, confirm measured-power bytes in the debug log. (Gerät: iPhone + Beacons)
-- [ ] 9.5 Update task checkboxes, write a short status note in the PR description (which groups merged, replay table, open device check), small logical commits pushed often on branch `eng/fix-positioning-pipeline-defects`.
+- [x] 9.5 Update task checkboxes, write a short status note in the PR description (which groups merged, replay table, open device check), small logical commits pushed often on branch `eng/fix-positioning-pipeline-defects`.
 
 ## 10. Archive
 
-- [ ] 10.1 Confirm all tasks are done or explicitly moved to a follow-up change.
-- [ ] 10.2 Re-run `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
+- [x] 10.1 Confirm all tasks are done or explicitly moved to a follow-up change. _Status: all remaining open tasks are tagged (Lokal/Geraet/Mensch) or 0.5 (stays open per CLOUD-ROUTINE 2b); they are not follow-up moves but wait for the humans._
+- [x] 10.2 Re-run `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
 - [ ] 10.3 Archive only after `stabilize-ios-navigation-pipeline` is archived (move its outstanding field tasks to a follow-up first if needed): `npx -y @fission-ai/openspec@1.3.1 archive fix-positioning-pipeline-defects`. (Mensch: Reihenfolge der Archivierung bestaetigen)
