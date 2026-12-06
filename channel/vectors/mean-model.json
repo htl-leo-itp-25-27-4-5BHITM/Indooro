@@ -626,8 +626,8 @@
    }
   },
   {
-   "id": "quantize-plus-0-5",
-   "description": "Tie 0.5 goes to 0",
+   "id": "quantize-minus-69-5",
+   "description": "Tie goes to the even neighbour -70",
    "terms": [
     "quantize"
    ],
@@ -635,15 +635,15 @@
    "params": {},
    "input": {
     "kind": "quantize",
-    "value": 0.5
+    "value": -69.5
    },
    "expected": {
-    "int": 0
+    "int": -70
    }
   },
   {
-   "id": "quantize-plus-1-5",
-   "description": "Tie 1.5 goes to 2",
+   "id": "quantize-minus-72-5",
+   "description": "Tie goes to the even neighbour -72",
    "terms": [
     "quantize"
    ],
@@ -651,10 +651,10 @@
    "params": {},
    "input": {
     "kind": "quantize",
-    "value": 1.5
+    "value": -72.5
    },
    "expected": {
-    "int": 2
+    "int": -72
    }
   }
  ]

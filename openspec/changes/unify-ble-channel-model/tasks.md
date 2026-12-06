@@ -25,11 +25,11 @@
 
 ## 3. sim-lab conformance (no change to `signal.py` behaviour)
 
-- [ ] 3.1 Add `tools/sim-lab/tests/test_channel_vectors.py`: for each `meanRssi` case that uses only modelled terms, build `SignalParams` from the case `params`, compute with `indooro_sim.signal.path_loss_rssi`, `body_loss` (user at origin, heading 0, beacon at the angle), the obstacle models (grid stub returning the case's length or crossings) and offsets; compare within `toleranceDb`. `received` cases use the comparison of `SignalSimulator.packets` (`rssi >= sensitivity_dbm`) through a one-beacon stub; `quantize` cases use the same expression as `ios_ranging`. Expected: pass on the unchanged `signal.py`; a failing case is a finding, record it in the PR and in `channel/README.md` as a declared divergence (do not change `signal.py` in this change).
-- [ ] 3.2 Add `channel/reference/export_sim_default.py` (imports `indooro_sim.params.PARAMS`, writes the `sim-default` profile into the profile file with sorted keys, `--check` compares without writing) and `tools/sim-lab/tests/test_channel_profile_drift.py` that runs the check. Run it once to fill `sim-default`; commit the generated block.
-- [ ] 3.3 Add `tools/sim-lab/tests/test_channel_statistics.py` for the moments of `statistics.json` (fast fading, shadow field with the correlation at `d_corr_m`, packet loss, beacon offset) with fixed seeds; tolerance from the file. If EP-08 already has such tests (`tests/test_signal_statistics.py`), reuse their helpers and only add the check that the thresholds equal the vectors file.
-- [ ] 3.4 Add `tools/sim-lab/tests/test_channel_separation.py`: `indooro_sim/estimators.py` does not import `params` or read the profile file (parse with `ast`).
-- [ ] 3.5 Run `cd tools/sim-lab && python -m pytest -q`; add `'channel/**'` to the path filters of `.github/workflows/sim-lab.yaml`.
+- [x] 3.1 Add `tools/sim-lab/tests/test_channel_vectors.py`: for each `meanRssi` case that uses only modelled terms, build `SignalParams` from the case `params`, compute with `indooro_sim.signal.path_loss_rssi`, `body_loss` (user at origin, heading 0, beacon at the angle), the obstacle models (grid stub returning the case's length or crossings) and offsets; compare within `toleranceDb`. `received` cases use the comparison of `SignalSimulator.packets` (`rssi >= sensitivity_dbm`) through a one-beacon stub; `quantize` cases use the same expression as `ios_ranging`. Expected: pass on the unchanged `signal.py`; a failing case is a finding, record it in the PR and in `channel/README.md` as a declared divergence (do not change `signal.py` in this change).
+- [x] 3.2 Add `channel/reference/export_sim_default.py` (imports `indooro_sim.params.PARAMS`, writes the `sim-default` profile into the profile file with sorted keys, `--check` compares without writing) and `tools/sim-lab/tests/test_channel_profile_drift.py` that runs the check. Run it once to fill `sim-default`; commit the generated block.
+- [x] 3.3 Add `tools/sim-lab/tests/test_channel_statistics.py` for the moments of `statistics.json` (fast fading, shadow field with the correlation at `d_corr_m`, packet loss, beacon offset) with fixed seeds; tolerance from the file. If EP-08 already has such tests (`tests/test_signal_statistics.py`), reuse their helpers and only add the check that the thresholds equal the vectors file.
+- [x] 3.4 Add `tools/sim-lab/tests/test_channel_separation.py`: `indooro_sim/estimators.py` does not import `params` or read the profile file (parse with `ast`).
+- [x] 3.5 Run `cd tools/sim-lab && python -m pytest -q`; add `'channel/**'` to the path filters of `.github/workflows/sim-lab.yaml`.
 
 ## 4. Lab adoption (`tools/beacon-lab`; lane check of 0.2)
 
@@ -48,7 +48,7 @@
 
 ## 6. Workflow and docs
 
-- [ ] 6.1 Add `.github/workflows/channel-model.yaml` modelled on `.github/workflows/spatial-model.yaml` (path filter `channel/**` and the workflow file; steps: reference unit tests, `run_vectors.py --check`).
+- [x] 6.1 Add `.github/workflows/channel-model.yaml` modelled on `.github/workflows/spatial-model.yaml` (path filter `channel/**` and the workflow file; steps: reference unit tests, `run_vectors.py --check`).
 - [ ] 6.2 Add one paragraph to `tools/sim-lab/docs/MODEL.md` (EP-08) pointing to `channel/README.md` as the cross-tool definition; add the generator table to `channel/README.md` if not yet complete.
 - [ ] 6.3 `docs/engineering/backlog.yaml`: set `status: review` for this change in the final commit (as the guide says).
 

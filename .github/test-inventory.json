@@ -110,6 +110,12 @@
       "command": "unittest discover scripts/ops"
     },
     {
+      "id": "channel-reference",
+      "prefix": "channel/reference/",
+      "workflow": ".github/workflows/channel-model.yaml",
+      "command": "unittest discover -s channel/reference"
+    },
+    {
       "id": "spatial-reference",
       "prefix": "spatial/reference/",
       "workflow": ".github/workflows/spatial-model.yaml",

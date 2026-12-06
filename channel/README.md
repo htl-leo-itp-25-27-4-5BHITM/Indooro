@@ -114,7 +114,12 @@ A generator documents what it does not model.
 
 The generators agree with the vectors for the terms they model, except:
 
-- (filled in by the sim-lab conformance test, see below; none recorded yet)
+- `tools/sim-lab` (`quantize-minus-71-5`, `quantize-minus-69-5`): the ranging aggregation rounds half **up**
+  (`round_half_up` in `indooro_sim/observation.py`, documented in `tools/sim-lab/docs/MODEL.md`), the normative rule is
+  half to even. Only exact ties between an odd lower and an even upper neighbour differ. The sim-lab averages
+  continuous values, so exact ties practically do not occur in generated recordings. Not changed in this capability
+  (it would change the sim-lab golden digest); `tools/sim-lab/tests/test_channel_vectors.py` asserts that the two cases
+  really differ, so the declaration cannot go stale. Open question 4 of the change design.
 
 Skipped cases of the lab (terms it does not model): `obstacle_per_metre`, `obstacle_cap`, `body_loss`, `offsets`.
 The lab models offsets only per beacon inside its own generator; the vector cases for them are skipped, not failed.
@@ -124,7 +129,7 @@ The lab models offsets only per beacon inside its own generator; the vector case
 ```bash
 python3 -I -m unittest discover -s channel/reference -p 'test_*.py' -v    # reference, schemas, README checks
 python3 -I channel/reference/run_vectors.py --check                       # schemas, profiles, all cases
-python3 -I channel/reference/export_sim_default.py --check                # sim-default equals the sim-lab registry (needs the sim-lab venv)
+python channel/reference/export_sim_default.py --check                     # sim-default equals the sim-lab registry (needs the sim-lab venv)
 cd tools/sim-lab && python -m pytest -q tests/test_channel_*.py           # sim-lab conformance
 cd tools/beacon-lab && npx vitest run src/channel                         # lab conformance and golden tests
 python3 -I -m unittest discover -s scripts/field -p 'test_*.py'           # field scripts, golden bytes

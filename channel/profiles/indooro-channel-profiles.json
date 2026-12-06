@@ -1,14 +1,7 @@
 {
- "schema": "indooro-channel-profiles/1",
  "profiles": [
   {
    "id": "lab-synthetic",
-   "origin": "simulated",
-   "usedBy": [
-    "tools/beacon-lab/src/data/synthetic.ts"
-   ],
-   "sourceClass": "assumption",
-   "reason": "Kept from the lab generator so that committed samples and run ids do not change.",
    "modelledTerms": [
     "log_distance",
     "fast_fading",
@@ -17,71 +10,107 @@
     "received",
     "quantize"
    ],
+   "origin": "simulated",
    "params": {
+    "beacon_offset_sigma_db": 1.5,
+    "d0_m": 0.1,
+    "loss_base": 0.05,
     "p1m_dbm": -70.0,
     "path_loss_n": 2.6,
-    "d0_m": 0.1,
-    "sigma_fast_db": 3.0,
-    "beacon_offset_sigma_db": 1.5,
-    "loss_base": 0.05,
-    "sensitivity_dbm": -100.0
-   }
+    "sensitivity_dbm": -100.0,
+    "sigma_fast_db": 3.0
+   },
+   "reason": "Kept from the lab generator so that committed samples and run ids do not change.",
+   "sourceClass": "assumption",
+   "usedBy": [
+    "tools/beacon-lab/src/data/synthetic.ts"
+   ]
   },
   {
    "id": "lab-placement",
-   "origin": "simulated",
-   "usedBy": [
-    "tools/beacon-lab/src/planning/simulate.ts"
-   ],
-   "sourceClass": "assumption",
-   "reason": "Kept from the placement simulation (equals the lab's default estimator model by intent, see design open question 3).",
    "modelledTerms": [
     "log_distance",
     "obstacle_count",
     "fast_fading",
     "received"
    ],
+   "origin": "simulated",
    "params": {
+    "d0_m": 0.1,
+    "obstacle_model": "count",
     "p1m_dbm": -72.0,
     "path_loss_n": 2.8,
-    "d0_m": 0.1,
-    "sigma_fast_db": 3.0,
-    "obstacle_model": "count",
+    "sensitivity_dbm": -100.0,
     "shelf_loss_db": 0.0,
-    "sensitivity_dbm": -100.0
-   }
+    "sigma_fast_db": 3.0
+   },
+   "reason": "Kept from the placement simulation (equals the lab's default estimator model by intent, see design open question 3).",
+   "sourceClass": "assumption",
+   "usedBy": [
+    "tools/beacon-lab/src/planning/simulate.ts"
+   ]
   },
   {
    "id": "field-testroom",
-   "origin": "simulated",
-   "usedBy": [
-    "scripts/field/make_synthetic_walk.py",
-    "scripts/field/make_synthetic_recordings.py"
-   ],
-   "sourceClass": "assumption",
-   "reason": "Kept from the field-script generators so that the committed Swift replay fixtures stay byte-identical.",
    "modelledTerms": [
     "log_distance",
     "fast_fading",
     "quantize"
    ],
+   "origin": "simulated",
    "params": {
+    "d0_m": 0.3,
     "p1m_dbm": -59.0,
     "path_loss_n": 2.2,
-    "d0_m": 0.3,
     "sigma_fast_db": 2.5
-   }
+   },
+   "reason": "Kept from the field-script generators so that the committed Swift replay fixtures stay byte-identical.",
+   "sourceClass": "assumption",
+   "usedBy": [
+    "scripts/field/make_synthetic_walk.py",
+    "scripts/field/make_synthetic_recordings.py"
+   ]
   },
   {
    "id": "sim-default",
+   "modelledTerms": [
+    "log_distance",
+    "obstacle_per_metre",
+    "obstacle_count",
+    "obstacle_cap",
+    "body_loss",
+    "offsets",
+    "received",
+    "quantize",
+    "shadow_field",
+    "fast_fading",
+    "beacon_offset",
+    "packet_loss"
+   ],
    "origin": "simulated",
+   "params": {
+    "beacon_offset_sigma_db": 1.5,
+    "body_loss_db": 10.0,
+    "d0_m": 0.3,
+    "d_corr_m": 3.0,
+    "device_offset_db": 0.0,
+    "loss_base": 0.1,
+    "max_shelf_loss_db": 24.0,
+    "obstacle_model": "per_metre",
+    "p1m_dbm": -66.0,
+    "path_loss_n": 2.3,
+    "sensitivity_dbm": -95.0,
+    "shelf_loss_db": 6.0,
+    "shelf_loss_db_per_m": 2.0,
+    "sigma_fast_db": 3.5,
+    "sigma_shadow_db": 5.0
+   },
+   "reason": "Generated from tools/sim-lab/indooro_sim/params.py. The profile carries the weakest class because the parameters differ; per parameter: p1m_dbm literature, path_loss_n literature, d0_m assumption, sigma_shadow_db external_data, d_corr_m assumption, sigma_fast_db literature, obstacle_model assumption, shelf_loss_db assumption, max_shelf_loss_db assumption, shelf_loss_db_per_m assumption, body_loss_db literature, device_offset_db assumption, beacon_offset_sigma_db assumption, loss_base assumption, sensitivity_dbm assumption. See tools/sim-lab/docs/MODEL.md.",
+   "sourceClass": "assumption",
    "usedBy": [
     "tools/sim-lab/indooro_sim/signal.py"
-   ],
-   "sourceClass": "assumption",
-   "reason": "Generated from the sim-lab parameter registry by channel/reference/export_sim_default.py (placeholder until task 3.2).",
-   "modelledTerms": [],
-   "params": {}
+   ]
   }
- ]
+ ],
+ "schema": "indooro-channel-profiles/1"
 }
