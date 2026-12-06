@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Editor code is split into dependency-ordered chunk groups
-The Admin UI build SHALL assign the editor modules listed in `EDITOR_GROUPS` (`admin-ui/scripts/chunk-groups.mjs`) to explicit manual chunks (`editor-base`, `editor-import`, `editor-analysis`) through the `manualChunks` option of `admin-ui/vite.config.ts`. A module of a group SHALL import only modules of its own group, of a lower group (order: `editor-base` below `editor-import` and `editor-analysis`, which SHALL NOT import each other), or modules outside every group that do not import a higher group; no listed module SHALL import `LayoutEditor.tsx`. An editor module that is not listed SHALL stay in the natural chunking.
+The Admin UI build SHALL assign the editor modules listed in `EDITOR_GROUPS` (`admin-ui/scripts/chunk-groups.mjs`) to explicit manual chunks (`editor-base`, `editor-import`, `editor-analysis`) through the `manualChunks` option of `admin-ui/vite.config.ts`. A module of a group SHALL import only modules of its own group, of a lower group (order: `editor-base` below `editor-import` and `editor-analysis`, which SHALL NOT import each other), or modules outside every group that do not import a higher group; every relative import of a listed module that points into `src/editor/` SHALL itself be listed (so that no group depends on the natural chunk that holds `LayoutEditor.tsx`); no listed module SHALL import `LayoutEditor.tsx`. An editor module that is not listed SHALL stay in the natural chunking.
 
 #### Scenario: Listed module is mapped to its group
 - **GIVEN** the module id `/repo/admin-ui/src/editor/reachability.ts?v=1`
@@ -42,7 +42,7 @@ The Admin UI build SHALL assign the editor modules listed in `EDITOR_GROUPS` (`a
 - **THEN** it fails
 
 ### Requirement: Chunk groups do not change what a route loads
-Splitting the editor chunk SHALL NOT change which modules a route loads or the behaviour of any editor feature: no file under `admin-ui/src/**` is changed by the split, the initial set stays unchanged in content (`initialJS.raw` at most the value measured before the change, 244454, plus 2000 bytes of glue), `totalJS` and `css` budgets stay unchanged, and the `routeJS` of `src/EditorRoute.tsx` and `src/LegacyEditorRoute.tsx` stays within 3 percent of the values measured before the change (424436 and 414152 bytes raw).
+Splitting the editor chunk SHALL NOT change which modules a route loads or the behaviour of any editor feature: no non-test file under `admin-ui/src/**` is changed by the split, the initial set stays unchanged in content (`initialJS.raw` at most the value measured before the change, 244454, plus 2000 bytes of glue), `totalJS` and `css` budgets stay unchanged, and the `routeJS` of `src/EditorRoute.tsx` and `src/LegacyEditorRoute.tsx` stays within 3 percent of the values measured before the change (424436 and 414152 bytes raw).
 
 #### Scenario: Editor route still loads the editor
 - **GIVEN** the packaged candidate and an administrator with access to a store
