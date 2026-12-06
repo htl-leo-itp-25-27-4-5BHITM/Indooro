@@ -1,0 +1,85 @@
+{
+ "schema": "indooro-storegen-archetype/1",
+ "id": "sample-small",
+ "description": "Sample archetype for schema tests. Assumption values.",
+ "origin": "assumption",
+ "pattern": "spiral",
+ "orientation": "vertical",
+ "size": {
+  "widthM": [
+   12,
+   18
+  ],
+  "heightM": [
+   14,
+   22
+  ]
+ },
+ "aisleWidthM": [
+  2,
+  2
+ ],
+ "crossAisleWidthM": [
+  2,
+  2
+ ],
+ "blockDepthM": [
+  2,
+  2
+ ],
+ "blockLengthM": [
+  3,
+  6
+ ],
+ "crossAisles": [
+  0,
+  1
+ ],
+ "frontZoneDepthM": [
+  6,
+  7
+ ],
+ "backZoneDepthM": [
+  0,
+  2
+ ],
+ "entrance": {
+  "widthM": [
+   3,
+   4
+  ],
+  "depthM": [
+   2,
+   3
+  ],
+  "position": [
+   "left",
+   "right"
+  ]
+ },
+ "checkouts": {
+  "count": [
+   1,
+   2
+  ],
+  "widthM": [
+   2,
+   3
+  ],
+  "depthM": [
+   2,
+   3
+  ]
+ },
+ "wallShelving": {
+  "probability": 0.5,
+  "depthM": [
+   1,
+   1
+  ]
+ },
+ "shelfCount": [
+  4,
+  60
+ ]
+}

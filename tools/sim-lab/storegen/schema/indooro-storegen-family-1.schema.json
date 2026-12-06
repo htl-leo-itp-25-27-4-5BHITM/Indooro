@@ -1,0 +1,212 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://indooro.example/tools/sim-lab/storegen/schema/indooro-storegen-family-1.schema.json",
+ "title": "indooro-storegen-family/1",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "origin",
+  "label",
+  "id",
+  "generator",
+  "request",
+  "archetypes",
+  "kept",
+  "skipped",
+  "distanceMatrix",
+  "complete"
+ ],
+ "properties": {
+  "schema": {
+   "const": "indooro-storegen-family/1"
+  },
+  "origin": {
+   "const": "synthetic"
+  },
+  "label": {
+   "type": "string",
+   "minLength": 1
+  },
+  "id": {
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9-]{0,127}$"
+  },
+  "generator": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "version"
+   ],
+   "properties": {
+    "name": {
+     "const": "indooro-sim-lab/storegen"
+    },
+    "version": {
+     "type": "string"
+    }
+   }
+  },
+  "request": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "archetypes",
+    "count",
+    "baseSeed",
+    "minDistance",
+    "maxTries"
+   ],
+   "properties": {
+    "archetypes": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "string"
+     }
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "baseSeed": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "minDistance": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "maxTries": {
+     "type": "integer",
+     "minimum": 1
+    }
+   }
+  },
+  "archetypes": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "sha256"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     }
+    }
+   }
+  },
+  "kept": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "archetype",
+     "seed",
+     "layout",
+     "manifest",
+     "layoutSha256",
+     "nearestKeptDistance"
+    ],
+    "properties": {
+     "archetype": {
+      "type": "string"
+     },
+     "seed": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "layout": {
+      "type": "string"
+     },
+     "manifest": {
+      "type": "string"
+     },
+     "layoutSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     },
+     "nearestKeptDistance": {
+      "type": [
+       "number",
+       "null"
+      ]
+     }
+    }
+   }
+  },
+  "skipped": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "archetype",
+     "seed",
+     "reason"
+    ],
+    "properties": {
+     "archetype": {
+      "type": "string"
+     },
+     "seed": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "reason": {
+      "enum": [
+       "NEAR_EXISTING",
+       "NO_FIT"
+      ]
+     },
+     "nearestKeptDistance": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "nearestSeed": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "nearestArchetype": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "detail": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "distanceMatrix": {
+   "type": "array",
+   "items": {
+    "type": "array",
+    "items": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    }
+   }
+  },
+  "complete": {
+   "type": "boolean"
+  }
+ },
+ "description": "Family of synthetic stores: kept and skipped seeds, archetype hashes and the pairwise structural distance matrix (rows and columns follow `kept`)."
+}

@@ -1,0 +1,86 @@
+{
+ "schema": "indooro-storegen-archetype/1",
+ "id": "supermarket",
+ "description": "Supermarket: 36-44 x 48-64 m, aisle blocks cut by cross aisles. Anchored in default-layout.json (40 x 60 m, 6 checkouts, entrance 11 x 7 m) only for the size range, the checkout count range and the entrance size range; aisle widths, block depth and length, cross aisle count, zone depths and wall shelving are assumptions.",
+ "origin": "demo-layout",
+ "pattern": "grid",
+ "orientation": "either",
+ "size": {
+  "widthM": [
+   36,
+   44
+  ],
+  "heightM": [
+   48,
+   64
+  ]
+ },
+ "aisleWidthM": [
+  2,
+  2
+ ],
+ "crossAisleWidthM": [
+  2,
+  3
+ ],
+ "blockDepthM": [
+  3,
+  3
+ ],
+ "blockLengthM": [
+  4,
+  16
+ ],
+ "crossAisles": [
+  1,
+  2
+ ],
+ "frontZoneDepthM": [
+  10,
+  14
+ ],
+ "backZoneDepthM": [
+  2,
+  3
+ ],
+ "entrance": {
+  "widthM": [
+   8,
+   11
+  ],
+  "depthM": [
+   4,
+   7
+  ],
+  "position": [
+   "left",
+   "centre",
+   "right"
+  ]
+ },
+ "checkouts": {
+  "count": [
+   4,
+   6
+  ],
+  "widthM": [
+   2,
+   3
+  ],
+  "depthM": [
+   3,
+   6
+  ]
+ },
+ "wallShelving": {
+  "probability": 0.6,
+  "depthM": [
+   1,
+   2
+  ]
+ },
+ "shelfCount": [
+  20,
+  120
+ ]
+}

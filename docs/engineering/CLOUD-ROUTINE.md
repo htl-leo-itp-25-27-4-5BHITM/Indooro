@@ -136,6 +136,17 @@ The backlog must never run dry. In every run in mode full, in parallel to the im
 - New changes follow the same hard limits (section 0). A change that needs a human decision gets
   `status: blocked-team` and a `team_decisions` entry; the routine does not decide it.
 
+## 3c. Thrift with CI and commits
+
+- Commits are logical steps (guide section 4), not saved keystrokes. Bookkeeping (`routine/LOG.md`, queue rows,
+  backlog status) is bundled: one commit per event group, at most one bookkeeping push per 15 minutes per
+  session, except a `CLAIM`, which is pushed at once.
+- Commits that change only `docs/engineering/routine/**` or `backlog.yaml` carry `[skip ci]` in the message.
+- Work branches: push commit groups, not single commits (about every 20 to 30 minutes). A PR stays draft until
+  its cloud tasks are done; it is marked ready once, because the macOS job runs on non-draft PRs.
+- Do not re-run a whole workflow to "see if it is green now". Re-run only the failed job, once, and only after
+  reading the failure.
+
 ## 4. Use the whole usage window
 
 The owner wants every usage window used completely. Therefore:
@@ -192,12 +203,54 @@ Purpose: an independent look at whether the program is on course. Steps:
    datasets committed; no test weakened (diff of test files in merged PRs).
 3. Sample one merged change per check in depth: read the delta spec and the diff, list scenarios without a test
    and behaviour that contradicts the spec.
+3b. **Owner's six questions** (set on 2026-12-06). Answer each one in every check, with evidence from commands,
+   never from the log's claims. Each gets its own heading in the report, with a verdict `ok`, `Mangel` or
+   `nicht prüfbar` and the numbers.
+   1. **Real progress.** Which OpenSpec changes are completely implemented? For every change marked `merged`
+      or `merged-open-human-tasks`: the PR is really merged into `eng/integration`
+      (`gh pr list --state merged --base eng/integration`), every cloud task in `tasks.md` is ticked and the code
+      it names exists, every requirement scenario of the delta specs has a test that exists and runs. Table:
+      change, PR, tasks ticked/total, open tagged tasks, scenarios with test/total. List separately: in
+      progress since when, planned only (specification written, no code). Planned changes are not progress.
+   2. **Commit quality.** Since the last check: number of commits on `eng/integration` and on `eng/*` branches,
+      split into product code, tests, specifications, routine bookkeeping (`docs(routine)`, log, backlog status).
+      Median and total changed lines per group (`git log --numstat`). Read 10 random product commits: is each a
+      meaningful step, or noise (empty, whitespace, reverted soon after, the same file touched again and again)?
+      A share of bookkeeping commits above one third, or many commits below 5 changed lines, is a `Mangel`:
+      tighten the rule in section 3 (bookkeeping bundled, one log commit per event group).
+   3. **Components together.** On a fresh checkout of `eng/integration`, run every component command of the guide
+      (section 5) that the environment allows, plus the cross-component checks: spatial conformance vectors in
+      every language that has a runner, recording format parsers against the shared fixtures, contract checks
+      (`contract:lint`, `contract:test`, `contract:types:check`, `contract:mobile:check`), simulator output read
+      by the benchmark and the lab where merged. Green PRs one by one do not prove this. Report command, result,
+      duration. A cross-component failure reopens the change that caused it.
+   4. **Regressions.** Compare with `origin/main`: run the test suites that exist on `main` on `eng/integration`
+      and compare the counts of tests (passed, failed, skipped) per component. Fewer tests, new skips, deleted or
+      weakened assertions, removed CI jobs, lowered thresholds are findings (`git diff origin/main...HEAD --stat`
+      on test and workflow paths). Check public behaviour that existing clients use: OpenAPI breaking changes,
+      changed layout JSON fields, changed recording format without version step.
+   5. **GitHub Actions use.** `gh run list --limit 500 --json workflowName,event,headBranch,createdAt,conclusion,
+      runStartedAt,updatedAt` since the last check: runs per workflow and per event, sum of run durations, share
+      of macOS runs (billed 10 times on private repositories), share of cancelled and failed runs, runs caused by
+      routine bookkeeping commits. The repository was public on 2026-12-06 (`gh api repos/<owner>/<repo> -q
+      .private` → `false`), so standard runners cost nothing; check this again every time, and report at once if
+      it is private. Independent of cost: more than 150 runs per 12 hours, or runs for commits that change only
+      `docs/engineering/routine/**`, is a `Mangel`; fix the rule (section 3c) or the workflow path filters on an
+      `eng/support-ci-thrift` branch with PR against `eng/integration`.
+   6. **Hand-over between sessions.** For every `RUN` line since the last check: did the session read the state
+      correctly? Evidence of failure: two `CLAIM` lines for one change by different sessions without a hand-over
+      note, two open PRs or two branches for one change, a finished task done again (same file rewritten, same
+      test added twice), work lost at a session end (`-wip-` branches never taken up, `in-progress` without a
+      commit for more than 3 hours), a planning queue row claimed twice, a session without `END` line whose
+      work nobody resumed. Count these cases. More than one case: correct sections 1 and 3 so that the next
+      session cannot repeat it, and say which rule changed.
 4. Judge direction: is the order still right, is a lane stuck, is a spec wrong or contradictory, is usage spent
-   on low-value work, is the Swift lane blocked by the toolchain.
+   on low-value work, is the Swift lane blocked by the toolchain, is the agent rule (about 7 in parallel, slots
+   refilled, no idle run) kept.
 5. Act: fix wrong specs or guide/routine rules directly on `eng/integration` (own commits `docs(...)`); reopen a
    change (`status: in-progress`, reason in the log) when step 2 or 3 found a real defect; set
    `mode: light` or `pause` in `routine/CONTROL.md` only when continuing would cause damage, with the reason.
    Do not implement product code.
-6. Write `routine/COURSE-CHECK.md` (newest entry on top, German, max 40 lines per entry): Stand, Befunde mit
-   Beleg, getroffene Korrekturen, Entscheidungen für den Menschen. Append `CHECK <utc> result=<ok|corrected|
+6. Write `routine/COURSE-CHECK.md` (newest entry on top, German, max 80 lines per entry): Stand, the six
+   questions of step 3b each with verdict and numbers, weitere Befunde mit Beleg, getroffene Korrekturen, Entscheidungen für den Menschen. Append `CHECK <utc> result=<ok|corrected|
    paused>` to the log. Commit and push.
