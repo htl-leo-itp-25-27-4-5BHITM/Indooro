@@ -20,6 +20,7 @@ Liegen neben dem Code als `*.test.ts(x)`. Bereiche:
 - `src/report` – Berichtsmodell, HTML-Rendering (Escaping, SVG-Bereinigung), Exporte.
 - `src/ui` – Router, Komponenten, Diagramme, Seiten (Kampagnenliste, Daten, Positionierung, Bericht, Analyse).
 - `src/integration` – Zusammenspiel mehrerer Schichten.
+- `src/cli` – Kommandozeile ohne Browser: Argumente, Gates, Exit-Codes, Golden-Datei (`samples/cli/`), Import-Hülle ohne React/DOM, ein Smoke-Test mit `tsx` (überspringbar mit `BEACON_LAB_SKIP_SPAWN=1`).
 
 ### End-to-End-Tests (Playwright, `e2e/`)
 

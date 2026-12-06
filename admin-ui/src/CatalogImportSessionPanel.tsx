@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ApiClient } from "./api/client";
 import { DataTable } from "./DataTable";
 import { LoadingState } from "./PageState";
+import { displayProductKey } from "./productKeys";
 import {
   applySession, buildApplyRequest, canApply, discardSession, fetchRows, getSession, isMassRemoval, isTerminal,
   pollSession, progressPercent, rollbackSession, sessionErrorText, tabCounts, TABS, ROW_PAGE_SIZE,
-  type ApplyChoice, type ImportAction, type ImportRowPage, type ImportSession, type ImportSessionRow
+  changeLabels, type ApplyChoice, type ImportAction, type ImportRowPage, type ImportSession, type ImportSessionRow
 } from "./catalogImportSession";
 
 const STATUS_TEXT: Record<ImportSession["status"], string> = {
@@ -21,9 +22,10 @@ const STATUS_TEXT: Record<ImportSession["status"], string> = {
 
 const euro = (value: number | null | undefined) => value == null ? "—" : value.toLocaleString("de-AT", { style: "currency", currency: "EUR" });
 
-function productText(row: { name?: string; price?: number | null; layoutCode?: string | null } | null | undefined) {
+function productText(row: { name?: string; price?: number | null; layoutCode?: string | null; productKey?: string | null } | null | undefined) {
   if (!row) return "—";
-  return `${row.name ?? "—"} · ${euro(row.price)} · ${row.layoutCode ?? "—"}`;
+  const key = row.productKey ? ` · Schlüssel ${displayProductKey(row.productKey)}` : "";
+  return `${row.name ?? "—"} · ${euro(row.price)} · ${row.layoutCode ?? "—"}${key}`;
 }
 
 /** Vorschau, Anwenden, Fortschritt und Rückgängig-Machen einer Import-Sitzung. */
@@ -182,6 +184,8 @@ export function CatalogImportSessionPanel({ api, storeId, initial, onChanged, on
           onChange={(event) => setChoice({ ...choice, massRemovalConfirmed: event.currentTarget.checked })} /> Mehr als die Hälfte des Sortiments wird entfernt. Ich bestätige das.</label>}
       </div>}
       {counts.CHANGED > 0 && <p>{counts.CHANGED} vorhandene Produkte werden geändert (siehe Tab „Geändert“).</p>}
+      {(session.summary?.adopted ?? 0) > 0 && <p>Schlüssel übernommen: {session.summary?.adopted} Produkte erhalten einen Produktschlüssel.</p>}
+      {(session.summary?.moved ?? 0) > 0 && <p>Regal geändert: {session.summary?.moved} Produkte wechseln das Regal und behalten ihre Artikelnummer.</p>}
       <div className="toolbar">
         <button type="button" className="primary" disabled={busy || !canApply(session, choice, baseCount)} onClick={() => void apply()}>Änderungen anwenden</button>
         <button type="button" disabled={busy} onClick={() => void discard()}>Verwerfen</button>
@@ -231,8 +235,8 @@ function firstTab(session: ImportSession): ImportAction {
 
 function RowsTable({ action, rows }: { action: ImportAction; rows: ImportSessionRow[] }) {
   if (action === "CHANGED") {
-    return <DataTable label="Geänderte Produkte"><thead><tr><th>Zeile</th><th>ID</th><th>Vorher</th><th>Nachher</th></tr></thead><tbody>
-      {rows.map((row) => <tr key={row.rowNo}><td>{row.sourceLine}</td><td>{row.productId ?? "—"}</td><td>{productText(row.before)}</td><td>{productText(row.payload)}</td></tr>)}
+    return <DataTable label="Geänderte Produkte"><thead><tr><th>Zeile</th><th>ID</th><th>Vorher</th><th>Nachher</th><th>Änderung</th></tr></thead><tbody>
+      {rows.map((row) => <tr key={row.rowNo}><td>{row.sourceLine}</td><td>{row.productId ?? "—"}</td><td>{productText(row.before)}</td><td>{productText(row.payload)}</td><td>{changeLabels(row).join(", ") || "—"}</td></tr>)}
     </tbody></DataTable>;
   }
   if (action === "MISSING") {

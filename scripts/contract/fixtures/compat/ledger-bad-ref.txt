@@ -1,0 +1,3 @@
+# header
+# @accepted 2026-10-18 PR 162: bad reference format
+GET /api/regions the response property x became nullable for the status `200`

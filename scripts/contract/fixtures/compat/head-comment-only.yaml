@@ -1,0 +1,25 @@
+# a comment that changes nothing
+openapi: 3.1.0
+info:
+  title: Compat fixture
+  version: "2026.10.12"
+paths:
+  /api/regions:
+    get:
+      operationId: listRegions
+      responses:
+        "200":
+          description: ok # trailing
+  /api/stores:
+    get:
+      operationId: listStores
+      responses:
+        "200":
+          description: ok # trailing
+  /api/mobile/upsell/suggestions:
+    post:
+      operationId: upsellSuggestions
+      deprecated: true
+      responses:
+        "200":
+          description: ok # trailing

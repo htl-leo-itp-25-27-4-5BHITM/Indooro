@@ -8,6 +8,7 @@
     "admin:lint": "node --check backend/indooro_server/src/main/resources/META-INF/resources/admin/core.js && node --check backend/indooro_server/src/main/resources/META-INF/resources/admin/app.js && node --check backend/indooro_server/src/main/resources/META-INF/resources/admin/editor-core.js && node --check backend/indooro_server/src/main/resources/META-INF/resources/admin/editor.js",
     "admin:typecheck": "npm run admin:lint",
     "admin:test": "node --test backend/indooro_server/src/test/js/*.test.mjs",
+    "admin:test:coverage": "node -e \"require('fs').mkdirSync('coverage',{recursive:true})\" && node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info backend/indooro_server/src/test/js/*.test.mjs",
     "admin:smoke": "playwright test",
     "admin:build": "npm run admin:lint && node scripts/verify-admin-assets.mjs",
     "admin:verify": "npm run admin:build && npm run admin:test && npm run admin:smoke",
@@ -29,6 +30,8 @@
     "contract:types": "node scripts/contract/generate-types.mjs",
     "contract:types:check": "node scripts/contract/generate-types.mjs --check",
     "contract:check": "npm run contract:lint && npm run contract:types:check && npm run contract:mobile:check && npm run contract:parity",
+    "contract:breaking": "node scripts/contract/check-breaking.mjs",
+    "contract:breaking:static": "node scripts/contract/check-breaking.mjs --static-only",
     "contract:test": "node --test scripts/contract/*.test.mjs api-tests/httpyac/support/*.test.mjs"
   },
   "devDependencies": {

@@ -105,3 +105,11 @@ test("progress percent and newest applied session", () => {
   assert.equal(newestApplied([a, session({ id: "c" }), b])?.id, "b");
   assert.equal(newestApplied([session()]), null);
 });
+
+test("changeLabels names key adoption and shelf moves in German", async () => {
+  const { changeLabels } = await import("./catalogImportSession");
+  assert.deepEqual(changeLabels({ changedFields: ["productKey"], before: { id: 1, name: "A" } }), ["Schlüssel übernommen"]);
+  assert.deepEqual(changeLabels({ changedFields: ["layoutCode", "price"], before: { id: 1, name: "A", productKey: "K" } }), ["Regal geändert", "Preis"]);
+  assert.deepEqual(changeLabels({ changedFields: ["productKey"], before: { id: 1, name: "A", productKey: "K" } }), ["Schlüssel geändert"]);
+  assert.deepEqual(changeLabels({ changedFields: null, before: null }), []);
+});
