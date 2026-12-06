@@ -388,6 +388,12 @@ Rules for portable code: no unconditional `import CoreGraphics`, `os`, `OSLog`, 
 `simd_length`, `simd_length_squared`, `simd_dot` and `simd_normalize` come from `IndooroModels/SIMDShim.swift` where the `simd`
 module is missing. `IndoorGraph.nearestNode` breaks distance ties (within 1e-6 squared distance) by the smaller node id.
 
+Guidance instructions (`GuidanceInstructions.swift`, `GuidanceText.swift` in `IndooroNavigation`, change
+`add-guidance-instructions-model`) are covered by `GuidanceRouteTests`, `GuidanceTextTests`,
+`GuidanceAnnouncementTests` and `GuidanceLandmarkTests`; run them with `swift test --filter Guidance`. The angle classes
+(30, 60, 120, 165 degrees), the distances (2 m, 5 m, 10 m, 3 m, 15 m, 2.5 m) and the German wording are provisional
+prototype values: they are not measured and not tested with customers or a German-speaking reviewer.
+
 ### Not yet portable
 
 | Blocker | Where | Why it stays |
