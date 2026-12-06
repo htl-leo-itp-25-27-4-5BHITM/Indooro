@@ -8,10 +8,35 @@ The repository SHALL contain one shared fixture file `tools/sim-lab/storegen/par
 - **WHEN** `pytest tools/sim-lab/tests/storegen/test_layout_parity.py` and `mvn -B test -Dtest=LayoutDocumentParityTest` run
 - **THEN** both pass and each prints `layout parity: N cases, M divergent` with the same N
 
-#### Scenario: Backend rule tightened without the copy
-- **GIVEN** a case that the backend rejects and the fixture says the copy rejects
-- **WHEN** the copy accepts it (the copy is weakened or the rule is removed from `validate.py`)
-- **THEN** the Python test fails with `parity mismatch: case <id> (rule <rule>)` naming expected `reject` and actual `accept`
+#### Scenario: Backend rule tightened
+- **GIVEN** the backend tightens a rule so that a case with `expect.java` `accept` is now rejected
+- **WHEN** `LayoutDocumentParityTest` runs
+- **THEN** it fails naming the case id until `expect.java` is edited to `reject` in the fixture; and then the Python test fails for that case (`expect.python` `reject`, copy gave `accept`) until `validate.py` follows the backend
+
+#### Scenario: Falling case count
+- **GIVEN** `minCases` is 60 in the fixture file
+- **WHEN** a case is deleted so that fewer than 60 remain
+- **THEN** both runners fail with the counts, and lowering `minCases` is a visible diff of the same file
+
+#### Scenario: Cases agree in count
+- **GIVEN** the committed file
+- **WHEN** both runners print the summary
+- **THEN** the number of cases is the same (the 5 generator fixtures are reported separately by the Java runner)
+
+#### Scenario: Non-object layout does not crash the copy
+- **GIVEN** the layout `[1]`
+- **WHEN** `validate_backend_rules` runs
+- **THEN** it returns an `E_BACKEND_RULE` finding and raises no exception, as the backend rejects it with 400
+
+#### Scenario: Text length counts UTF-16 units
+- **GIVEN** a `label` of 101 emoji (202 UTF-16 units) and one of 100 emoji (200 units)
+- **WHEN** both validators run
+- **THEN** both reject the first and accept the second
+
+#### Scenario: Numeric layout code is rejected without a category
+- **GIVEN** a shelf with empty `category` and `layoutCode` `5`
+- **WHEN** both validators run
+- **THEN** both reject it
 
 #### Scenario: Copy accepts what the backend rejects
 - **GIVEN** the case `category-nbsp-prefix` (shelf category `" 1/2"`)
@@ -34,12 +59,22 @@ The repository SHALL contain one shared fixture file `tools/sim-lab/storegen/par
 - **THEN** every layout is accepted
 
 ### Requirement: Every rejection rule of the backend validator is listed, and every difference is registered
-The parity file SHALL contain an inventory of the rejection rules of `LayoutDocumentValidator` (a message fragment per rule) and a register of intentional divergences (id, affected rules, both verdicts, reason, generator impact, how it closes). Every `throw badRequest(...)` site of `LayoutDocumentValidator.java` SHALL map to an inventory rule; the inventory SHALL contain the number of such sites. A case whose two expected verdicts differ SHALL cite a divergence; a divergence SHALL be cited by at least one case; a case citing a divergence whose verdicts now agree SHALL fail as stale.
+The parity file SHALL contain the list `javaMessages` of the exact final string literals of the rejection messages of `LayoutDocumentValidator` (each with an id) and a register of intentional divergences (id, affected messages, both verdicts, reason, generator impact, how it closes). The set of literals extracted from `LayoutDocumentValidator.java` SHALL equal the set of listed literals (exact equality, no substring matching); a `throw` that is not a single-line `badRequest(<literal>)` call SHALL fail the extraction with its line number. A case whose two expected verdicts differ SHALL cite a divergence; a divergence SHALL be cited by at least one case; a case citing a divergence whose verdicts now agree SHALL fail as stale.
 
 #### Scenario: New backend rejection is not in the inventory
 - **GIVEN** a `throw badRequest("...neue Regel...")` added to `LayoutDocumentValidator.java`
 - **WHEN** the Python parity test runs
 - **THEN** it fails with `new Java rejection not in parity inventory` naming the literal and the line
+
+#### Scenario: Reworded message with overlapping tail
+- **GIVEN** the literal ` ist erforderlich.` is reworded, or a literal that merely contains it is added
+- **WHEN** the Python parity test runs
+- **THEN** it fails (set equality, not containment)
+
+#### Scenario: Unparsable rejection site
+- **GIVEN** a `throw badRequest(` call split over two lines in `LayoutDocumentValidator.java`
+- **WHEN** the Python parity test runs
+- **THEN** it fails with `cannot parse rejection at line <n>` and no `IndexError`
 
 #### Scenario: Divergence without a register entry
 - **GIVEN** a case with `expect.java` `reject` and `expect.python` `accept` and no `divergence`
@@ -57,14 +92,14 @@ The parity file SHALL contain an inventory of the rejection rules of `LayoutDocu
 - **THEN** `tools/sim-lab/docs/STOREGEN.md` lists the same divergence ids as the file (checked by a test) with reason and closing step
 
 ### Requirement: Parity checks run when either side changes
-The CI path filters SHALL start the Python parity test when `LayoutDocumentValidator.java` or the parity fixture or runner changes, and SHALL start the backend job when anything under `tools/sim-lab/storegen/` changes.
+The CI path filters SHALL start the Python parity test when `LayoutDocumentValidator.java` or the Java parity test changes, and SHALL start the backend job when the parity fixture or the committed generator layouts change. A pytest SHALL assert these entries so the filters cannot be removed silently.
 
 #### Scenario: Validator-only change runs the Python side
-- **GIVEN** a pull request that changes only `backend/indooro_server/src/main/java/at/htl/service/LayoutDocumentValidator.java`
-- **WHEN** the workflows are evaluated
-- **THEN** `.github/workflows/sim-lab.yaml` is triggered (path listed under `pull_request.paths`)
+- **GIVEN** `tools/sim-lab/tests/storegen/test_parity_ci_paths.py`
+- **WHEN** it parses `.github/workflows/sim-lab.yaml`
+- **THEN** it finds `backend/indooro_server/src/main/java/at/htl/service/LayoutDocumentValidator.java` and the Java parity test under both `push.paths` and `pull_request.paths`
 
 #### Scenario: Fixture-only change runs the Java side
-- **GIVEN** a pull request that changes only `tools/sim-lab/storegen/parity/layout-document-parity.json`
-- **WHEN** the `changes` job of `ci.yaml` filters
-- **THEN** `backend` is `true` and `backend-test` runs on non-draft pull requests
+- **GIVEN** the same test
+- **WHEN** it parses `.github/workflows/ci.yaml`
+- **THEN** `filters.backend` lists `tools/sim-lab/storegen/parity/**` and `tools/sim-lab/storegen/fixtures/**` and does not list `tools/sim-lab/**`
