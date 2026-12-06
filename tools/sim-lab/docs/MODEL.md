@@ -35,6 +35,12 @@ key = beacon id, run, element id). Adding or removing a beacon never changes the
 walker does not change the shadow fields. No wall clock, no global numpy state. Determinism holds for the same package
 version and the same pinned numpy; `tests/test_golden_and_performance.py` pins a digest.
 
+The cross-tool definition of these terms (names, units, profiles `sim-default`, `lab-synthetic`, `lab-placement`,
+`field-testroom`, conformance vectors) is [`channel/README.md`](../../../channel/README.md). `sim-default` is generated
+from the registry below and checked by `tests/test_channel_profile_drift.py`; `tests/test_channel_vectors.py` runs the
+shared vectors through `signal.py`. Two tie cases of integer rounding differ (`round_half_up` here, half to even
+there) and are declared in that README. Estimators in `indooro_sim/estimators.py` never read a channel profile.
+
 ## 2. Observation chain (iOS receiver, emulated)
 
 1. `ranging` mode: per beacon and 1 s window the mean RSSI of the window's packets, rounded half up to an integer dBm;

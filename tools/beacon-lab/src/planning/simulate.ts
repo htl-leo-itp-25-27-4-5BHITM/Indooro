@@ -15,6 +15,8 @@
  */
 import type { AlgorithmId, AlgorithmParams, Beacon, FloorPlan, PathLossModel } from "../core/types";
 import { DEFAULT_POSITIONING_CONFIG } from "../core/defaults";
+import { meanPathLossRssi, obstacleLossDb } from "../channel/model";
+import { profileNumber } from "../channel/profiles";
 import { gaussian, mulberry32 } from "../core/random";
 import { ALGORITHMS, type AlgorithmContext } from "../positioning/algorithms";
 import { median, percentile } from "../positioning/stats";
@@ -50,6 +52,9 @@ export interface SimInput {
   model: SimModelParams;
   settings: SimSettings;
 }
+
+/** Floor distance in metres of the profile lab-placement. */
+const SIM_FLOOR_M = profileNumber("lab-placement", "d0_m");
 
 export const DEFAULT_SIM_MODEL: SimModelParams = {
   rssiAt1m: -72,
@@ -199,10 +204,11 @@ function simulateCell(p: Prepared, cell: WalkableCell): CellResult {
   const alg = ALGORITHMS[p.input.algorithm];
   const cellKey = mix(cell.ix, cell.iy);
   const nb = p.beacons.length;
+  const channel = { p1m_dbm: model.rssiAt1m, path_loss_n: model.pathLossExponent, d0_m: SIM_FLOOR_M };
   const mean = new Array<number>(nb);
   for (let j = 0; j < nb; j++) {
     const bp = p.beacons[j].position;
-    const dm = Math.max(Math.hypot(bp.x - cell.x, bp.y - cell.y) * p.mPerUnit, 0.1);
+    const dm = Math.hypot(bp.x - cell.x, bp.y - cell.y) * p.mPerUnit;
     let pen = 0;
     if (p.blockers.length > 0) {
       let crossed = 0;
@@ -210,9 +216,9 @@ function simulateCell(p: Prepared, cell: WalkableCell): CellResult {
         if (pointInElement(bp, el)) continue; // Beacon sitzt auf/in diesem Element: nicht mitzählen
         if (segmentIntersectsElement(cell, bp, el)) crossed++;
       }
-      pen = crossed * model.obstaclePenaltyDb;
+      pen = obstacleLossDb(crossed, { shelf_loss_db: model.obstaclePenaltyDb });
     }
-    mean[j] = model.rssiAt1m - 10 * model.pathLossExponent * Math.log10(dm) - pen;
+    mean[j] = meanPathLossRssi(dm, channel) - pen;
   }
 
   const errors: number[] = [];
