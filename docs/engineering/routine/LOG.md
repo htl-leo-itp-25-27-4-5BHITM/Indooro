@@ -138,3 +138,4 @@ DONE  2026-12-06T09:48Z add-backend-property-tests pr=398 tests=39 jqwik propert
 CLAIM 2026-12-06T09:48Z make-backend-tests-port-safe session_01HmikhQbv3cETLKxjMXKqdH
 CLAIM 2026-12-06T09:48Z accept-readiness-enum-additions-in-contract-ledger session_01HmikhQbv3cETLKxjMXKqdH
 CLAIM 2026-12-06T09:48Z add-demo-store-seed session_01HmikhQbv3cETLKxjMXKqdH
+DONE  2026-12-06T09:52Z accept-readiness-enum-additions-in-contract-ledger pr=402 tests=contract:test 76/0, breaking vs origin/main exit 0 with block (exit 2 without), suggest prints exactly the 7 lines, lint/types/mobile/static ok, openspec 145; review 0 blocking; open Mensch 3.4: approve the @accepted block before release to main (also check legacy admin/core.js, admin/app.js with unknown readiness codes)
