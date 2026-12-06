@@ -38,8 +38,8 @@
 
 ## 5. Final verification
 
-- [ ] 5.1 `python3 -I -m unittest discover -s scripts/ci -p 'test_*.py'` and `python3 -I scripts/ci/check_test_inventory.py`: green.
-- [ ] 5.2 `python3 -I -m unittest discover -s scripts/beacon-planner -p 'test_*.py'`, `... scripts/pilot-eval ...`, `... scripts/pilot-data ...`, `python3 -I -m unittest discover scripts/ops`, `python3 -I -m unittest discover -s scripts/field -p 'test_*.py'`: green.
-- [ ] 5.3 `npm ci --no-audit --no-fund && npm run admin:build && npm run admin:test && npm run contract:test` at the root; `cd admin-ui && npm ci --no-audit --no-fund && npm run lint && npm run typecheck && npm test`; `cd pilot-showcase && npm ci --no-audit --no-fund && npm test`; `cd tools/beacon-lab && npm ci --no-audit --no-fund && npm run typecheck && npm test`: green.
-- [ ] 5.4 `npx -y @fission-ai/openspec@1.3.1 validate extend-ci-test-coverage --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`: pass.
+- [x] 5.1 `python3 -I -m unittest discover -s scripts/ci -p 'test_*.py'` and `python3 -I scripts/ci/check_test_inventory.py`: green.
+- [x] 5.2 `python3 -I -m unittest discover -s scripts/beacon-planner -p 'test_*.py'`, `... scripts/pilot-eval ...`, `... scripts/pilot-data ...`, `python3 -I -m unittest discover scripts/ops`, `python3 -I -m unittest discover -s scripts/field -p 'test_*.py'`: green.
+- [x] 5.3 `npm ci --no-audit --no-fund && npm run admin:build && npm run admin:test && npm run contract:test` at the root; `cd admin-ui && npm ci --no-audit --no-fund && npm run lint && npm run typecheck && npm test`; `cd pilot-showcase && npm ci --no-audit --no-fund && npm test`; `cd tools/beacon-lab && npm ci --no-audit --no-fund && npm run typecheck && npm test`: green.
+- [x] 5.4 `npx -y @fission-ai/openspec@1.3.1 validate extend-ci-test-coverage --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`: pass.
 - [ ] 5.5 (Mensch: open the PR on GitHub and confirm that the jobs `python-scripts`, `legacy-admin-node`, `test-inventory` and the new artifacts appear and are green; decide about required checks, open question 3.)
