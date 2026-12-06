@@ -11,18 +11,13 @@ export interface PreparedCopies {
 const round6 = (value: number) => Math.round(value * 1e6) / 1e6;
 
 /**
- * Copies of `sources` ready for one `createMany` step: new ids, unlocked, shifted by `shift` metres per axis
+ * Copies of `sources` (kept in the given order, normally document order; they need not be in the document any more) ready for one `createMany` step: new ids, unlocked, shifted by `shift` metres per axis
  * (clamped as a group so the shape is kept at the border), fresh anchor ids, no product bindings and a free
  * shelf section per category code. Pure: neither the document nor the sources are mutated.
  */
 export function prepareCopies(document: LayoutDocument, sources: LayoutElement[], shift: number): PreparedCopies {
-  const wanted = new Set(sources.map((element) => element.id));
-  const ordered = document.elements.filter((element) => wanted.has(element.id));
-  // Sources that are not (or no longer) in the document are still copied, after the ones in document order.
-  const extra = sources.filter((element) => !document.elements.some((other) => other.id === element.id));
-  const all = [...ordered, ...extra];
-  const copyable = all.filter((element) => element.type !== "beacon");
-  const skippedBeacons = all.length - copyable.length;
+  const copyable = sources.filter((element) => element.type !== "beacon");
+  const skippedBeacons = sources.length - copyable.length;
   if (!copyable.length) return { elements: [], skippedBeacons };
 
   const { dx, dy } = clampGroupDelta(unionBounds(copyable), document.gridSize, shift, shift);
