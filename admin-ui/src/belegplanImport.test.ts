@@ -62,9 +62,9 @@ test("server codes become German hints", () => {
 });
 
 test("a rejection carries the report of the server", () => {
-  const withReport = new ApiClientError("validation", 422, "BELEGPLAN_NO_ITEMS: x", {}, undefined, { status: 422, report: report({ itemLines: 0 }) });
+  const withReport = new ApiClientError("validation", 422, "BELEGPLAN_NO_ITEMS: x", {}, undefined, undefined, undefined, { status: 422, report: report({ itemLines: 0 }) });
   assert.equal(rejectionReport(withReport)?.itemLines, 0);
-  assert.equal(rejectionReport(new ApiClientError("validation", 422, "x", {}, undefined, { status: 422 })), null);
+  assert.equal(rejectionReport(new ApiClientError("validation", 422, "x", {}, undefined, undefined, undefined, { status: 422 })), null);
   assert.equal(rejectionReport(new Error("x")), null);
 });
 
