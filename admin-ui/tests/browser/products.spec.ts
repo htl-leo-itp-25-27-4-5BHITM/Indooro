@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { fulfillCreated } from "./support/created";
+import { mockImportSessions } from "./support/importSessions";
 
 test("admin product list pages through server results and opens a validated edit", async ({ page }) => {
   const requests: string[] = [];
@@ -141,7 +142,7 @@ test("store manager imports a CSV into the own store and the foreign store stays
   // A stale remembered selection of another store must not leak into the store manager's session.
   await page.addInitScript(() => sessionStorage.setItem("indooro.admin.selectedStoreId", "store-2"));
   const foreign = { id: "store-2", storeCode: "WELS-01", name: "Indooro Wels", region: null };
-  const { bulkCalls, listQueries } = await mockProductImport(page, {
+  const { sessionCalls, listQueries } = await mockProductImport(page, {
     user: { subject: "store-1", username: "marktleiter", role: "store-manager", scope: { regionId: null, regionName: null, storeId: "store-1", storeName: "Indooro Linz" } },
     stores: [IMPORT_STORE, foreign]
   });
@@ -152,12 +153,14 @@ test("store manager imports a CSV into the own store and the foreign store stays
 
   await uploadCsv(page, [CSV_HEADER, "1;Apfel;310;1;1;1;1,99", "2;Birne;420;1;1;2;1,49"].join("\n"));
   await expect(page.getByText("2 Zeilen · 2 gültig · 0 ungültig")).toBeVisible();
-  await page.getByRole("button", { name: "Produkte importieren" }).click();
-  await expect(page.getByText("Import abgeschlossen: 2 Produkte gespeichert.")).toBeVisible();
+  await page.getByRole("button", { name: "Mit Markt abgleichen" }).click();
+  await expect(page.getByRole("heading", { name: "Abgleich mit dem Markt" })).toBeVisible();
 
-  expect(bulkCalls).toHaveLength(1);
-  expect(bulkCalls[0].query).toContain("storeCode=LINZ-01");
-  expect(bulkCalls[0].query).not.toContain("WELS-01");
+  // the comparison is posted to the own store only; nothing is applied without confirmation
+  const creates = sessionCalls.filter((call) => call.method === "POST");
+  expect(creates).toHaveLength(1);
+  expect(creates[0].path).toBe("/api/stores/store-1/catalog/import-sessions");
+  expect(sessionCalls.some((call) => call.path.includes("store-2") || call.path.endsWith("/apply"))).toBe(false);
   expect(listQueries.length).toBeGreaterThan(0);
   expect(listQueries.every((query) => query.get("storeCode") === "LINZ-01")).toBe(true);
 });
@@ -283,7 +286,6 @@ test("admin can cancel product deletion or confirm it and sees the empty post-ac
   expect(deleteCalls).toBe(1);
 });
 
-const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9._-]{1,100}$/;
 const IMPORT_STORE = { id: "store-1", storeCode: "LINZ-01", name: "Indooro Linz", region: null };
 /** Ein zugänglicher Markt wird automatisch gewählt; ohne diesen Mock lädt die Produktseite keine Produkte. */
 async function mockSingleStore(page: Page) {
@@ -299,30 +301,13 @@ const IMPORT_LAYOUT = {
 };
 const CSV_HEADER = "id;name;kategorie;meter;fach;reihe;preis";
 
-interface BulkCall { query: string; key: string; body: Array<Record<string, unknown>> }
-interface BulkReply { status: number; json: unknown }
-
-const savedReply = (count: number): BulkReply => ({
-  status: 200,
-  json: {
-    message: "ok",
-    count,
-    saved: count,
-    failed: 0,
-    unknown: 0,
-    rows: Array.from({ length: count }, (_, index) => ({ row: index + 1, id: String(index + 1), status: "saved", reason: null }))
-  }
-});
-
-/** Admin mit einem Markt, Layout mit Regalen 310/1 und 420/1 und einem Bulk-Endpunkt, der `reply` je Aufruf liefert. */
+/** Admin mit einem Markt, Layout mit Regalen 310/1 und 420/1 und gemockten Import-Sitzungs-Endpunkten. */
 async function mockProductImport(page: Page, options: {
   existingIds?: number[];
-  reply?: (call: BulkCall, attempt: number) => BulkReply;
   user?: Record<string, unknown>;
   stores?: Array<Record<string, unknown>>;
   expectStore?: boolean;
 } = {}) {
-  const bulkCalls: BulkCall[] = [];
   const listQueries: URLSearchParams[] = [];
   const stores = options.stores ?? [IMPORT_STORE];
   const existing = (options.existingIds ?? []).map((id) => ({ id, name: `Bestand ${id}`, price: 1, layoutCode: "310/1/1/1", storeId: "store-1", storeCode: "LINZ-01" }));
@@ -335,106 +320,24 @@ async function mockProductImport(page: Page, options: {
     listQueries.push(new URL(route.request().url()).searchParams);
     return route.fulfill({ json: { content: existing, page: 0, size: 20, totalElements: existing.length } });
   });
-  await page.route("**/api/admin/products/bulk?*", async (route) => {
-    const url = new URL(route.request().url());
-    const call: BulkCall = {
-      query: url.search,
-      key: (await route.request().headerValue("idempotency-key")) ?? "",
-      body: route.request().postDataJSON() as Array<Record<string, unknown>>
-    };
-    bulkCalls.push(call);
-    const reply = options.reply?.(call, bulkCalls.length) ?? savedReply(call.body.length);
-    return route.fulfill({ status: reply.status, json: reply.json });
-  });
+  const { calls: sessionCalls } = await mockImportSessions(page);
   await page.goto("/admin/next/products/");
-  if (options.expectStore === false) return { bulkCalls, listQueries };
+  if (options.expectStore === false) return { sessionCalls, listQueries };
   await expect(page.getByRole("combobox", { name: "Markt" })).toHaveValue("store-1");
   await expect(page.getByLabel("CSV-Datei wählen")).toBeEnabled();
-  return { bulkCalls, listQueries };
+  return { sessionCalls, listQueries };
 }
 
 const uploadCsv = (page: Page, text: string) =>
   page.getByLabel("CSV-Datei wählen").setInputFiles({ name: "produkte.csv", mimeType: "text/csv", buffer: Buffer.from(text, "utf8") });
 
-test("product CSV import shows row errors and keeps commit blocked", async ({ page }) => {
-  const { bulkCalls } = await mockProductImport(page);
-  await uploadCsv(page, [CSV_HEADER, "1;Apfel;310;1;1;1;1,99", "2;Birne;310;7;1;1;1,49"].join("\n"));
+test("product CSV import shows row errors and keeps the comparison blocked", async ({ page }) => {
+  const { sessionCalls } = await mockProductImport(page);
+  await uploadCsv(page, [CSV_HEADER, "1;Apfel;310;1;1;1;1,99", "2;Birne;310;1;x;1;1,49"].join("\n"));
 
   await expect(page.getByText("2 Zeilen · 1 gültig · 1 ungültig")).toBeVisible();
-  await expect(page.getByRole("cell", { name: "Kein Regal 310/7 im aktiven Layout.", exact: true })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "kategorie", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Produkte importieren" })).toBeDisabled();
-  await expect(page.getByText("Vor dem Import alle Fehler in der Datei beheben.")).toBeVisible();
-  expect(bulkCalls).toHaveLength(0);
-});
-
-test("product CSV import needs explicit overwrite confirmation and sends one keyed batch", async ({ page }) => {
-  const { bulkCalls } = await mockProductImport(page, { existingIds: [2] });
-  await uploadCsv(page, [CSV_HEADER, "1;Apfel;310;1;1;1;1,99", "2;Birne;420;1;1;2;1,49"].join("\n"));
-
-  await expect(page.getByText("2 Zeilen · 2 gültig · 0 ungültig")).toBeVisible();
-  await expect(page.getByText("1 vorhandene Produkte würden überschrieben: 2")).toBeVisible();
-  const commit = page.getByRole("button", { name: "Produkte importieren" });
-  await expect(commit).toBeDisabled();
-  await page.getByLabel("Vorhandene Produkte überschreiben").check();
-  await expect(commit).toBeEnabled();
-  await commit.click();
-
-  await expect(page.getByText("Import abgeschlossen: 2 Produkte gespeichert.")).toBeVisible();
-  await expect(page.getByRole("progressbar", { name: "Importfortschritt" })).toHaveAttribute("aria-valuenow", "2");
-  await expect(page.getByRole("cell", { name: "Gespeichert", exact: true })).toHaveCount(2);
-  expect(bulkCalls).toHaveLength(1);
-  expect(bulkCalls[0].query).toContain("storeCode=LINZ-01");
-  expect(bulkCalls[0].key).toMatch(IDEMPOTENCY_KEY_PATTERN);
-  expect(bulkCalls[0].body).toEqual([
-    { id: 1, name: "Apfel", price: 1.99, layoutCode: "310/1/1/1" },
-    { id: 2, name: "Birne", price: 1.49, layoutCode: "420/1/1/2" }
-  ]);
-});
-
-test("product CSV import retries an unconfirmed batch with the same key and reports the result", async ({ page }) => {
-  const { bulkCalls } = await mockProductImport(page, {
-    reply: (_call, attempt) => (attempt === 1 ? { status: 503, json: { message: "Transport failed" } } : savedReply(2))
-  });
-  await uploadCsv(page, [CSV_HEADER, "1;Apfel;310;1;1;1;1,99", "2;Birne;420;1;1;2;1,49"].join("\n"));
-  await page.getByRole("button", { name: "Produkte importieren" }).click();
-
-  await expect(page.getByRole("heading", { name: "Ergebnis unklar" })).toBeVisible();
-  await expect(page.getByText("Unklar: 2")).toBeVisible();
-  await expect(page.getByRole("progressbar", { name: "Importfortschritt" })).toBeVisible();
-  await page.getByRole("button", { name: "Wiederholen" }).click();
-
-  await expect(page.getByText("Import abgeschlossen: 2 Produkte gespeichert.")).toBeVisible();
-  await expect(page.getByText("Unklar: 0")).toBeVisible();
-  expect(bulkCalls).toHaveLength(2);
-  expect(bulkCalls[1].key).toBe(bulkCalls[0].key);
-  expect(bulkCalls[1].body).toEqual(bulkCalls[0].body);
-});
-
-test("product CSV import stops after a 409 on the first batch and does not send the rest", async ({ page }) => {
-  const rows = Array.from({ length: 150 }, (_, index) => `${index + 1};Produkt ${index + 1};310;1;${(index % 7) + 1};1;1,00`);
-  const { bulkCalls } = await mockProductImport(page, {
-    reply: () => ({ status: 409, json: { error: "Idempotency-Key wurde bereits für eine andere Anfrage verwendet." } })
-  });
-  await uploadCsv(page, [CSV_HEADER, ...rows].join("\n"));
-  await expect(page.getByText("150 Zeilen · 150 gültig · 0 ungültig")).toBeVisible();
-  await page.getByRole("button", { name: "Produkte importieren" }).click();
-
-  await expect(page.getByRole("alert").filter({ hasText: "Import abgebrochen: Idempotency-Key wurde bereits für eine andere Anfrage verwendet." })).toBeVisible();
-  await expect(page.getByText("50 Produkte wurden nicht gesendet.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Produkte importieren" })).toBeDisabled();
-  expect(bulkCalls).toHaveLength(1);
-  expect(bulkCalls[0].body).toHaveLength(100);
-});
-
-test("product CSV import shows the access message when the bulk call is forbidden", async ({ page }) => {
-  const { bulkCalls } = await mockProductImport(page, {
-    reply: () => ({ status: 403, json: { error: "Kein Zugriff auf diesen Markt." } })
-  });
-  await uploadCsv(page, [CSV_HEADER, "1;Apfel;310;1;1;1;1,99"].join("\n"));
-  await page.getByRole("button", { name: "Produkte importieren" }).click();
-
-  await expect(page.getByRole("alert").filter({ hasText: "Import abgebrochen: Für diese Aktion fehlen die Berechtigungen." })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "Fehlgeschlagen", exact: true })).toBeVisible();
-  expect(bulkCalls).toHaveLength(1);
+  await expect(page.getByRole("cell", { name: "fach", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mit Markt abgleichen" })).toBeDisabled();
+  await expect(page.getByText("Vor dem Abgleich alle Fehler in der Datei beheben.")).toBeVisible();
+  expect(sessionCalls).toHaveLength(0);
 });
