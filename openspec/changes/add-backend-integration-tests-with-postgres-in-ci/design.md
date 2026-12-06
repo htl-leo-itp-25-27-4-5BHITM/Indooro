@@ -33,7 +33,7 @@ Configuration copies surefire's `argLine` and system property so the failsafe JV
 | no | not `true` | `ConditionEvaluationResult.disabled("PostgreSQL nicht erreichbar - <Klasse> uebersprungen")` |
 | no | `true` (case-insensitive) | the condition throws `ExtensionConfigurationException("PostgreSQL nicht erreichbar - in der CI duerfen die Integrationstests nicht uebersprungen werden.")`, the class fails |
 
-The pure decision `decide(host, port, ciValue, probe)` is a static method with an injectable probe so it is unit-tested without a socket. A condition is evaluated before Quarkus starts the application, so an unreachable database does not produce a Flyway start-up error. If the evaluation order differs on the implementer's machine (task 2.3 checks it), the fallback is the existing `@BeforeAll` plus `Assumptions` form of `CatalogImportSessionPostgresTest`.
+The pure decision `decide(host, port, ciValue, probe)` is a static method with an injectable probe so it is unit-tested without a socket. The Quarkus JUnit extension (`@QuarkusTest`) is itself an `ExecutionCondition` and may start the application while it evaluates, and JUnit evaluates conditions in registration order. Therefore `@RequiresPostgres` is written above `@QuarkusTest` on the class so that it is registered first; this order is not verified at planning time and task 2.3 checks it. If the application still starts first (Flyway start-up error instead of a skip), the fallback is the existing `@BeforeAll` plus `Assumptions`/`fail` form of `CatalogImportSessionPostgresTest`, put into a small base class or static helper in `testsupport` that keeps the same table of results.
 
 ### 3. One migrate profile for all ITs
 
