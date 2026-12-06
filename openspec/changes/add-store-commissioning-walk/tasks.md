@@ -42,7 +42,7 @@
 
 - [ ] 5.1 Write the JSON Schema `tools/sim-lab/commission/schema/indooro-commissioning-report-1.schema.json` and the report writer (canonical JSON: sorted keys, 6 digits) and the Markdown writer with the origin label on the first lines.
 - [ ] 5.2 Write the evidence envelope with receiver model, tested configuration, held-out metrics and criterion status (pass, fail or pending). Report generation can finish independently of EP-16.
-- [ ] 5.3 Add the CLI `simlab commission` to `indooro_sim/cli.py` (merge carefully with the subcommands of EP-09 and EP-17), with `--seed`, `--no-replay`, `--assume-measured` and held-out recording or time-range selection.
+- [ ] 5.3 Add the CLI `simlab commission` to `indooro_sim/cli.py` (merge carefully with the subcommands of EP-09 and EP-17), with `--seed`, `--no-replay` and held-out recording or time-range selection.
 - [ ] 5.4 Add the UJI test (static points as marker windows) that compares held-out log-likelihood of the fitted and default parameters. Mark it slow and skipped without `/research-data/`.
 - [ ] 5.5 Add the robustness test with a different shadowing model (design D14, circularity guard) and assert wider intervals and no confident wrong verdict.
 - [ ] 5.6 Add an end-to-end CI test: `simlab generate` for a nominal and a faulty scenario, then `simlab commission`, then schema validation. Add it to the existing sim-lab workflow.

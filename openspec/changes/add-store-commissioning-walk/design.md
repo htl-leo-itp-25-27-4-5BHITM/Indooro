@@ -19,7 +19,7 @@ No number in this design is a result. Defaults are provisional rules with an evi
 
 ### D1 Inputs
 
-- Recordings in `indooro-recording/3` (EP-03) with `session.origin`, optional `session.beacons[]` and `truth.kind`; format `/2` is accepted with `origin: measured` only when the caller passes `--assume-measured`. Without it the tool refuses (a recording must say what it is).
+- Recordings in `indooro-recording/3` (EP-03) with `session.origin`, optional `session.beacons[]` and `truth.kind`; format `/2` resolves to origin `unknown` (EP-03, `recording/README.md` section Origin resolution; the file name never counts) and is always refused: `unknown` is never measured evidence and there is no flag that upgrades it. Field recordings are usable only after the iOS recorder writes `/3` with `origin: measured` (EP-03 task 7.1, macOS).
 - Layout JSON (`layout-<site>.json`) via the spatial-model reader of EP-02/EP-08: beacon positions (x, y), shelf elements.
 - Site file `sites/<site>.md` marker table (`| Marker | x_m | y_m | Beschreibung |`); a truth line with `marker` is matched by name, a truth line without `marker` by coordinate within 0.5 m of a marker, otherwise it is used as a free truth point and marked `free`.
 - Receiver: the report records the device model from the session header. A fit is valid for that receiver only (D4). Use `--validation-recording` for the separate walk, or specify validation time ranges. Reject overlapping fit and validation samples or mismatched receiver models.
