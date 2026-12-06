@@ -1,0 +1,185 @@
+{
+ "elements": [
+  {
+   "category": "G01",
+   "height": 20,
+   "id": 1,
+   "label": "Regal 1.1",
+   "type": "shelf",
+   "width": 5,
+   "x": 1,
+   "y": 2
+  },
+  {
+   "category": "G02",
+   "height": 21,
+   "id": 2,
+   "label": "Regal 1.2",
+   "type": "shelf",
+   "width": 5,
+   "x": 1,
+   "y": 24
+  },
+  {
+   "category": "G03",
+   "height": 20,
+   "id": 3,
+   "label": "Regal 2.1",
+   "type": "shelf",
+   "width": 4,
+   "x": 8,
+   "y": 2
+  },
+  {
+   "category": "G04",
+   "height": 21,
+   "id": 4,
+   "label": "Regal 2.2",
+   "type": "shelf",
+   "width": 4,
+   "x": 8,
+   "y": 24
+  },
+  {
+   "category": "G05",
+   "height": 20,
+   "id": 5,
+   "label": "Regal 3.1",
+   "type": "shelf",
+   "width": 3,
+   "x": 14,
+   "y": 2
+  },
+  {
+   "category": "G06",
+   "height": 21,
+   "id": 6,
+   "label": "Regal 3.2",
+   "type": "shelf",
+   "width": 3,
+   "x": 14,
+   "y": 24
+  },
+  {
+   "category": "G07",
+   "height": 20,
+   "id": 7,
+   "label": "Regal 4.1",
+   "type": "shelf",
+   "width": 5,
+   "x": 19,
+   "y": 2
+  },
+  {
+   "category": "G08",
+   "height": 21,
+   "id": 8,
+   "label": "Regal 4.2",
+   "type": "shelf",
+   "width": 5,
+   "x": 19,
+   "y": 24
+  },
+  {
+   "category": "G09",
+   "height": 20,
+   "id": 9,
+   "label": "Regal 5.1",
+   "type": "shelf",
+   "width": 5,
+   "x": 26,
+   "y": 2
+  },
+  {
+   "category": "G10",
+   "height": 21,
+   "id": 10,
+   "label": "Regal 5.2",
+   "type": "shelf",
+   "width": 5,
+   "x": 26,
+   "y": 24
+  },
+  {
+   "category": "G11",
+   "height": 20,
+   "id": 11,
+   "label": "Regal 6.1",
+   "type": "shelf",
+   "width": 4,
+   "x": 33,
+   "y": 2
+  },
+  {
+   "category": "G12",
+   "height": 21,
+   "id": 12,
+   "label": "Regal 6.2",
+   "type": "shelf",
+   "width": 4,
+   "x": 33,
+   "y": 24
+  },
+  {
+   "category": "G13",
+   "height": 20,
+   "id": 13,
+   "label": "Regal 7.1",
+   "type": "shelf",
+   "width": 4,
+   "x": 39,
+   "y": 2
+  },
+  {
+   "category": "G14",
+   "height": 21,
+   "id": 14,
+   "label": "Regal 7.2",
+   "type": "shelf",
+   "width": 4,
+   "x": 39,
+   "y": 24
+  },
+  {
+   "height": 2,
+   "id": 15,
+   "label": "Kasse 1",
+   "type": "checkout",
+   "width": 3,
+   "x": 1,
+   "y": 47
+  },
+  {
+   "height": 2,
+   "id": 16,
+   "label": "Kasse 2",
+   "type": "checkout",
+   "width": 3,
+   "x": 6,
+   "y": 47
+  },
+  {
+   "height": 2,
+   "id": 17,
+   "label": "Kasse 3",
+   "type": "checkout",
+   "width": 3,
+   "x": 11,
+   "y": 47
+  },
+  {
+   "height": 2,
+   "id": 18,
+   "label": "Eingang",
+   "type": "entrance",
+   "width": 6,
+   "x": 19,
+   "y": 50
+  }
+ ],
+ "gridSize": {
+  "height": 52,
+  "width": 44
+ },
+ "shopName": "gen-a"
+}

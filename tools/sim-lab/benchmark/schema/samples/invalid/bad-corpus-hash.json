@@ -1,0 +1,66 @@
+{
+ "aggregates": [],
+ "audit": {
+  "checks": [
+   {
+    "id": "labels",
+    "passed": true
+   }
+  ]
+ },
+ "cells": [
+  {
+   "exploratory": true,
+   "family": "matched",
+   "layout": "l",
+   "n": 1,
+   "runs": [
+    {
+     "metrics": {
+      "epochs": 10,
+      "failureRate": 0.0
+     },
+     "noFix": false,
+     "seed": 1
+    }
+   ],
+   "scenario": "straight",
+   "strategy": "trilateration",
+   "suite": "smoke",
+   "summary": {
+    "failureRate": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 1,
+     "value": 0.0
+    }
+   },
+   "world": "nominal"
+  }
+ ],
+ "corpus": {
+  "sha256": "xyz",
+  "version": "1"
+ },
+ "label": "SIMULATED: model prediction on synthetic recordings, not a measurement of the real system.",
+ "origin": "simulated",
+ "replay": {
+  "binary": "indooro-replay",
+  "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+  "version": null
+ },
+ "schema": "indooro-benchmark-result/1",
+ "simlab": {
+  "version": "0"
+ },
+ "strategies": [
+  {
+   "configSha256": "2222222222222222222222222222222222222222222222222222222222222222",
+   "id": "trilateration",
+   "pipelineRevision": "r1"
+  }
+ ],
+ "suite": "smoke"
+}

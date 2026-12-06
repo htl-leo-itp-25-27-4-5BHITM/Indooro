@@ -8,6 +8,7 @@ import type { Campaign, EvaluationResult, MeasurementRun } from "../../core/type
 import { newId } from "../../core/ids";
 import { store, type SavedEvaluation } from "../../data/store";
 import { createDemoCampaign } from "../../data/synthetic";
+import type { LoadedBenchmark, LoadedDebug, LoadedRun } from "./loaded";
 
 export interface LabState {
   ready: boolean;
@@ -16,9 +17,19 @@ export interface LabState {
   campaign: Campaign | null;
   runs: MeasurementRun[];
   results: SavedEvaluation[];
+  /** Benchmark result files, inspected runs and estimator debug streams: held in memory only, re-imported from files. */
+  benchmarks: LoadedBenchmark[];
+  runFiles: LoadedRun[];
+  debugStreams: LoadedDebug[];
 }
 
 export interface LabActions {
+  addBenchmark(b: Omit<LoadedBenchmark, "id">): string;
+  removeBenchmark(id: string): void;
+  addRunFile(r: Omit<LoadedRun, "id">): string;
+  removeRunFile(id: string): void;
+  addDebugStream(d: Omit<LoadedDebug, "id">): string;
+  removeDebugStream(id: string): void;
   /** load a campaign (runs + results) as the active one; null clears */
   openCampaign(id: string | null): Promise<void>;
   saveCampaign(c: Campaign): Promise<void>;
@@ -50,7 +61,7 @@ export function useCampaign(): LabContextValue & { campaign: Campaign } {
 }
 
 export function LabProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<LabState>({ ready: false, error: null, campaigns: [], campaign: null, runs: [], results: [] });
+  const [state, setState] = useState<LabState>({ ready: false, error: null, campaigns: [], campaign: null, runs: [], results: [], benchmarks: [], runFiles: [], debugStreams: [] });
 
   const refreshList = useCallback(async () => {
     const campaigns = await store.listCampaigns();
@@ -81,6 +92,30 @@ export function LabProvider({ children }: { children: ReactNode }) {
   const actions: LabActions = useMemo(
     () => ({
       openCampaign,
+      addBenchmark(b) {
+        const id = newId("bench");
+        setState((s) => ({ ...s, benchmarks: [...s.benchmarks, { ...b, id }] }));
+        return id;
+      },
+      removeBenchmark(id) {
+        setState((s) => ({ ...s, benchmarks: s.benchmarks.filter((b) => b.id !== id) }));
+      },
+      addRunFile(r) {
+        const id = newId("runfile");
+        setState((s) => ({ ...s, runFiles: [...s.runFiles, { ...r, id }] }));
+        return id;
+      },
+      removeRunFile(id) {
+        setState((s) => ({ ...s, runFiles: s.runFiles.filter((r) => r.id !== id) }));
+      },
+      addDebugStream(d) {
+        const id = newId("debug");
+        setState((s) => ({ ...s, debugStreams: [...s.debugStreams, { ...d, id }] }));
+        return id;
+      },
+      removeDebugStream(id) {
+        setState((s) => ({ ...s, debugStreams: s.debugStreams.filter((d) => d.id !== id) }));
+      },
       async saveCampaign(c) {
         const updated = { ...c, updatedAt: new Date().toISOString() };
         await store.saveCampaign(updated);

@@ -361,9 +361,10 @@ package dependency; `INDOORO_CORE_ONLY=1` reproduces it on a Mac.
 
 | Kind | Targets |
 | --- | --- |
-| Library | `IndooroModels`, `IndooroNavigation`, `IndooroUpsell` |
+| Library | `IndooroModels`, `IndooroNavigation`, `IndooroUpsell`, `IndooroReplay` |
+| Executable | `IndooroReplayCLI` (product `indooro-replay`) |
 | Test support | `IndooroTestSupport` (JSON fixtures), `IndooroNavigationTestKit` (synthetic recordings, layouts, `assertClose`) |
-| Tests | `IndooroModelsTests`, `IndooroNavigationTests`, `IndooroUpsellTests` |
+| Tests | `IndooroModelsTests`, `IndooroNavigationTests`, `IndooroReplayTests`, `IndooroUpsellTests` |
 
 The set contains the JSONL parser `NavigationRecordLine.parse(jsonl:)`, `NavigationReplay`, `PositioningPipeline`,
 `BeaconPositionSolver` and `IndoorGraph`. Commands (workflow `.github/workflows/swift-linux.yaml`, image `swift:6.2-noble`):
@@ -394,13 +395,76 @@ module is missing. `IndoorGraph.nearestNode` breaks distance ties (within 1e-6 s
 | `os.Logger` with `privacy:` interpolation | `IndooroPersistence`, `IndooroNetworking/APIClient.swift`, root `AppLog.swift` | needs a logger abstraction; targets are outside the Linux set |
 | `URLSession` without `FoundationNetworking` | `IndooroNetworking`, root `AppEnvironment`, `PilotNetworking` | outside the Linux set |
 | OpenAPI generator plugin | `IndooroNetworking` | works on Linux in principle, unverified, large dependency graph |
-| `CryptoKit.SHA256` | `Positioning/Compare/PositioningComparison.swift` | root comparison tool stays macOS-only |
 | `Combine` | `indooroApp/Managers/StudySessionStore.swift` | app code of a root target, no Linux consumer |
 | CoreLocation, CoreMotion, CoreBluetooth | three `IndooroPositioning` files | already behind `#if os(iOS)` |
 
 `IndooroPositioning` is guarded for `simd` but is not built on Linux: it depends on `IndooroNetworking` and
-`IndooroPersistence` through `StoreDetectionService` and `LayoutRepository`. The root package (`IndooroNavigationCore`,
-`compare-positioning`) stays macOS-only.
+`IndooroPersistence` through `StoreDetectionService` and `LayoutRepository`. The root package (`IndooroNavigationCore`)
+stays macOS-only. The replay tool `indooro-replay` is portable (pure-Swift SHA-256, no CryptoKit).
+
+### Positioning strategies and `indooro-replay`
+
+Positions are produced behind the protocol `PositionEstimating` (`IndooroNavigation`). `trilateration` is the pipeline
+the app has always used; `weightedCentroid` is a benchmark reference that the app refuses. Add a strategy: a class that
+implements `PositionEstimating`, an entry in `PositioningStrategyRegistryInstance` (`registerProduction`), a golden trace
+policy (below) and tests; test-only strategies live in `IndooroNavigationTestKit` and are registered in a test registry
+instance only.
+
+Selecting a strategy in the app (first non-empty wins): DEBUG environment variable `INDOORO_POSITIONING_STRATEGY`,
+Info.plist key `IndooroPositioningStrategy` (absent means default), default `trilateration`. The command line tool
+takes only `--strategy`/`--strategies` (default `trilateration`) and ignores the environment variable. An unknown or reference-only value in the app falls back to
+`trilateration` and logs one line; the tool exits with 2 and lists the known ids.
+
+```text
+swift run --package-path swift/indooro-EinkaeuferFinal/Packages/IndooroKit indooro-replay <recording.jsonl> \
+  --layout <layout.json> [--strategies trilateration,weightedCentroid] [--out DIR] [--name NAME] [--warmup SECONDS]
+```
+
+Exit codes: 0 done, 2 wrong call / unreadable input / unknown strategy, 3 no epoch with truth (files are still written).
+Outputs with `--out`: `<name>-comparison.json|csv|txt` and `<name>-<strategy>-ticks.csv` (format of `NavigationReplay.csv`).
+Two runs on the same platform write byte-identical files. The removed commands are `swift run compare-positioning` and
+the root test target `IndooroPositioningCompareTests`; `scripts/field/compare_positioning.sh` now calls `indooro-replay`.
+
+Schema `indooro-position-comparison/2`:
+
+| Key | Content |
+| --- | --- |
+| `schema`, `unit` | `indooro-position-comparison/2`, `m` |
+| `origin` | `measured`, `simulated`, `external` or `unknown`: only an explicit `origin` in the session line of a `/3` recording counts; `/1`/`/2` recordings and missing declarations are `unknown`; the file name never matters |
+| `recording` | `name`, `lines`, `sha256` (pure Swift) |
+| `session` | the fields of the session line, or null |
+| `layout`, `config` | shop name and grid size; tick interval, warm-up, low-confidence threshold, `motionAided` |
+| `strategies` | list of `id`, `label` |
+| `epochs` | `t`, `truth`, `estimates` keyed by strategy id: `position`, `raw`, `confidence`, `beacons`, `trusted`, `spreadMeters`, `aisleID`, `aisleProbability` (the last three are null for `trilateration`) |
+| `summary` | figures per strategy id (definitions of `tools/beacon-lab/docs/METRICS.md`) |
+| `warnings` | limits of the result; SYNTHETIC / not a measurement for `simulated` and `external` |
+
+`trusted` is: a point exists and `confidence >= config.confidence.lowThreshold` (the predicate of the former comparison
+path; `wasHeld` is not part of it). Fields `spreadMeters`, `aisleID`, `aisleProbability` and the held flag of
+`PositionEstimate` stay nil/false for `trilateration`.
+
+### Golden traces
+
+`NavigationFixtures/golden/<case>.golden.jsonl` hold one JSON line per replay tick (Floats as IEEE bit patterns) plus a
+metrics line; `GoldenTraceTests` replays the same inputs through `NavigationReplay` and compares. The header names the
+platform that recorded the file; comparison is exact on that platform and uses the tolerance classes below elsewhere.
+Run: `swift test --filter GoldenTraceTests` in `Packages/IndooroKit`. `UPDATE_GOLDEN=1 swift test --filter GoldenTraceTests`
+rewrites the files. Never re-record without a change note (what changed on purpose and why): a diff after a refactor means
+behaviour changed. The current files were recorded on Linux from the unchanged pipeline; re-recording on macOS from the
+same commit (no behaviour change) is open.
+
+Change note (fix-positioning-pipeline-defects, task 6.3): the golden files and `tools/beacon-lab/samples/synthetic-position-comparison-2.json`
+were re-recorded on Linux because the default distance filter changed from `.kalman` to `.timeConstant` (tau 2.0 s). Nothing else
+in the recorded fields changed on purpose (the new display state is not part of the golden lines). Inputs are simulated.
+
+Change note (fix-positioning-pipeline-defects, macOS CI fix): `rssi-only` was re-recorded on Linux; `demo-walk-seed-2` and
+`tour-stop-done` are unchanged and now also pass on macOS. Cause: the `.timeConstant` filter works in the log domain, and
+`pow(10, 10 * log10(11) / 10)` is 10.999999999999996 on Glibc but 11.0 or more on Darwin, while `activeMeasurements` kept a beacon only
+if `distance < maxDistanceMeters`: a saturated (11 m) ranging beacon was used on Linux and dropped on Apple at one tick
+(demo-walk-seed-2 tick 39, tour-stop-done tick 44). Fix: `BeaconMeasurementStore.boundedDistance` snaps distances within
+`distanceBoundEpsilonMeters` (1e-6 m) of the min/max onto the bound, and the selection uses `<= maxDistanceMeters` like the solver, so a
+saturated beacon stays in on every platform. The only recorded difference is `rssi-only`, where RSSI-saturated beacons (already exactly 11
+before) now count too. Tolerances and tests are unchanged. The benchmark baseline (trilateration-r2) still passes.
 
 ### Tolerance policy for cross-platform comparisons
 
@@ -417,3 +481,30 @@ module is missing. `IndoorGraph.nearestNode` breaks distance ties (within 1e-6 s
 4. New baseline and golden tests compare floats only through `assertClose(_:_:accuracy:)` and
    `assertReplayMetricsClose` of `IndooroNavigationTestKit` (`ReplayTolerance` holds the three classes; a failure message
    names the class).
+
+## Positioning pipeline defects (fix-positioning-pipeline-defects)
+
+New test classes, all with simulated inputs (regression values, not field accuracy):
+
+| Class (package `IndooroKit`) | Target | Covers |
+| --- | --- | --- |
+| `PositionAgeOutTests` | IndooroNavigationTests | display states live / lastKnown / unknown, hold time 6.0 s, estimator reset on the unknown edge, recovery without crawl |
+| `ReferenceRSSITests` | IndooroNavigationTests | precedence layout value, measured-power byte, advertised level, default; 1.0 m at the reference RSSI |
+| `TimeConstantFilterTests` | IndooroNavigationTests | step response 63.2 %, rate independence, reset, `dt` clamp, determinism |
+| `SyntheticFixtureConstantsTests` | IndooroNavigationTests | generator constants differ from the solver defaults; ranging 55-65 lines per beacon and 60 s |
+| `NavigationReplayTests.testBlackoutAgesOut...` | IndooroNavigationTests | 20 s blackout: `unknownSeconds` about 12 s (20 s minus 2 s stale age minus 6 s hold), `maxLastKnownSeconds <= 6.0` |
+| `BeaconIdentityMatchingTests` | IndooroPositioningTests | exact match, fallback only inside the same UUID, no fallback for layout beacons without UUID, name path closed for unmatched iBeacon frames |
+| `IBeaconMeasuredPowerTests` | IndooroPositioningTests | measured-power byte parsing (0xC5 = -59, 24-byte frame rejected, 0x00 / 0x7F flagged invalid) |
+| `FilterKindComparisonTests` | IndooroReplayTests | prints the `FILTERAB` table of the Kalman / time-constant A/B (no assertions) |
+
+`IndooroPositioningTests` need CoreLocation-adjacent targets that SwiftPM only builds on Apple platforms (see `Package.swift`,
+`coreOnly`). The files `BeaconCatalog`, `BeaconRadio`, `IBeaconAdvertisement`, `PositioningEngine` and their tests contain no
+Apple-only API; they were compiled and run on Linux in a throw-away package that symlinks them (not committed). The macOS job
+runs them in the normal package.
+
+A/B switches for `NavigationReplayTests` (development only): `INDOORO_FILTER_KIND=kalman|timeConstant`,
+`INDOORO_FILTER_TAU=<seconds>`; unset = package default.
+
+Debug line of the live app: when beacons were ranged that match no layout beacon, `BeaconManager` writes the five most frequent
+unmatched identities with counts to the debug log (`Nicht zugeordnete iBeacons (Top 5): ...`, written at most every 10 s;
+`(Lokal: macOS/Xcode)`, unverified here). The post-session checklist asks that this list is empty or explained.

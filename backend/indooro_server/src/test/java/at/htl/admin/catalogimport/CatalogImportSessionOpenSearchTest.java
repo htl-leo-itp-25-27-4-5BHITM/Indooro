@@ -1,5 +1,6 @@
 package at.htl.admin.catalogimport;
 
+import at.htl.testsupport.TestPorts;
 import at.htl.model.Product;
 import at.htl.service.CatalogStoreResolver.ResolvedStore;
 import at.htl.service.ProductIndexDefinition;
@@ -39,14 +40,13 @@ import static org.junit.jupiter.api.Assertions.fail;
  * nothing), price change and rollback restore the identical catalogue hash, removal of missing products and their
  * restore, resume after a forced failure. Own index {@code qimp_products}; the product index is never touched.
  * Skipped locally when OpenSearch is unreachable, fails when {@code CI=true}. Port from
- * {@code STORE_ISOLATION_OPENSEARCH_PORT} (the CI service container, default 9200 here).
+ * {@code STORE_ISOLATION_OPENSEARCH_PORT} (the CI service container; default 9201, see TestPorts).
  */
 @QuarkusTest
 @TestProfile(CatalogImportSessionOpenSearchTest.ImportIndexProfile.class)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class CatalogImportSessionOpenSearchTest {
 
-    private static final String ENV_PORT = "STORE_ISOLATION_OPENSEARCH_PORT";
     private static final String INDEX = "qimp_products";
     private static final UUID STORE_ID = UUID.fromString("6f1c2a5e-0000-4000-8000-0000000000e1");
     private static final String STORE_CODE = "IMPORT-OS-001";
@@ -57,7 +57,7 @@ class CatalogImportSessionOpenSearchTest {
         public Map<String, String> getConfigOverrides() {
             return Map.of(
                     "opensearch.host", "localhost",
-                    "opensearch.port", String.valueOf(configuredPort()),
+                    "opensearch.port", String.valueOf(TestPorts.configuredOpenSearchPort()),
                     "opensearch.index", INDEX,
                     "opensearch.index-prefix", "qimp_v",
                     "opensearch.alias", "qimp_live");
@@ -77,7 +77,7 @@ class CatalogImportSessionOpenSearchTest {
 
     @BeforeAll
     void setUp() throws IOException {
-        reachable = isReachable(configuredPort());
+        reachable = isReachable(TestPorts.configuredOpenSearchPort());
         if (!reachable) {
             return;
         }
@@ -96,7 +96,7 @@ class CatalogImportSessionOpenSearchTest {
     @BeforeEach
     void reset() throws IOException {
         if (!reachable && "true".equalsIgnoreCase(System.getenv("CI"))) {
-            fail("OpenSearch nicht erreichbar auf localhost:" + configuredPort()
+            fail("OpenSearch nicht erreichbar auf localhost:" + TestPorts.configuredOpenSearchPort()
                     + " - in der CI darf CatalogImportSessionOpenSearchTest nicht uebersprungen werden.");
         }
         Assumptions.assumeTrue(reachable, "OpenSearch nicht erreichbar - CatalogImportSessionOpenSearchTest uebersprungen");
@@ -231,12 +231,6 @@ class CatalogImportSessionOpenSearchTest {
         } catch (IOException | RuntimeException ignored) {
             // index absent
         }
-    }
-
-    private static int configuredPort() {
-        String raw = System.getenv(ENV_PORT);
-        if (raw == null || raw.isBlank()) raw = System.getProperty(ENV_PORT);
-        return (raw == null || raw.isBlank()) ? 9200 : Integer.parseInt(raw.trim());
     }
 
     private static boolean isReachable(int port) {

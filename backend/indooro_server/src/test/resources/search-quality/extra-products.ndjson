@@ -1,0 +1,18 @@
+{"id": 9001, "name": "Schokolade Vollmilch 100g", "price": 1.49, "layoutCode": "470/3/1/1"}
+{"id": 9002, "name": "Schokolade Zartbitter 85g", "price": 1.79, "layoutCode": "470/3/1/2"}
+{"id": 9003, "name": "Mineralwasser still 1,5L", "price": 0.89, "layoutCode": "510/3/1/1"}
+{"id": 9004, "name": "Zahnpasta Minze 75ml", "price": 1.99, "layoutCode": "430/9/1/1"}
+{"id": 9010, "name": "Bio Nudeln Hartweizen 500g", "price": 1.89, "layoutCode": "430/3/2/1"}
+{"id": 9011, "name": "Nudeln Instant Becher Chili 65g", "price": 1.29, "layoutCode": "470/3/2/1"}
+{"id": 9020, "name": "Gemüse Mix frisch 500g", "price": 2.49, "layoutCode": "310/3/1/1"}
+{"id": 9021, "name": "Gemüse Suppe Dose 400g", "price": 1.59, "layoutCode": "420/3/1/2"}
+{"id": 9030, "name": "Tee Kamille 20 Beutel", "price": 1.99, "layoutCode": "490/1/1/1"}
+{"id": 9031, "name": "Tee Pfirsich gesüßt 1,5L", "price": 1.19, "layoutCode": "510/3/3/1"}
+{"id": 9040, "name": "Käse Aufschnitt Mix 150g", "price": 2.39, "layoutCode": "525/3/1/1"}
+{"id": 9041, "name": "Käse Spätzle Fertiggericht 400g", "price": 2.99, "layoutCode": "530/3/1/1"}
+{"id": 9050, "name": "Wurst Aufschnitt Mix 150g", "price": 2.19, "layoutCode": "525/3/2/1"}
+{"id": 9051, "name": "Wurst Gulasch Dose 400g", "price": 2.69, "layoutCode": "420/3/2/1"}
+{"id": 9060, "name": "Getränk Zitrone Pulver 200g", "price": 3.29, "layoutCode": "510/3/4/1"}
+{"id": 9061, "name": "Getränk Himbeere Sirup 500ml", "price": 2.59, "layoutCode": "445/3/1/1"}
+{"id": 9070, "name": "Fisolen 500g", "price": 2.29, "layoutCode": "310/3/2/1"}
+{"id": 9071, "name": "Schlagobers 200ml", "price": 1.39, "layoutCode": "520/3/1/1"}

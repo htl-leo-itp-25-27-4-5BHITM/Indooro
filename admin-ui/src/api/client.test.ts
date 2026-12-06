@@ -175,3 +175,52 @@ test("post returns the JSON body of an older server or an action endpoint withou
   assert.deepEqual(await client.post("/api/regions", {}), { id: "region-1" });
   assert.equal(calls.length, 1);
 });
+
+test("a known error code gives the German table text and keeps the kind", async () => {
+  const client = createApiClient({
+    origin,
+    fetcher: async () => jsonResponse(409, { status: 409, error: "Duplicate key", code: "DUPLICATE" })
+  });
+  await assert.rejects(client.post("/api/regions", {}), (error: unknown) => {
+    assert.ok(error instanceof ApiClientError);
+    assert.equal(error.kind, "conflict");
+    assert.equal(error.code, "DUPLICATE");
+    assert.equal(error.message, "Ein Datensatz mit diesen Angaben existiert bereits.");
+    return true;
+  });
+});
+
+test("a server error shows the reference id and no backend text", async () => {
+  const id = "00000000-0000-4000-8000-000000000000";
+  const client = createApiClient({
+    origin,
+    fetcher: async () => jsonResponse(500, { status: 500, error: "secret", code: "INTERNAL_ERROR", correlationId: id })
+  });
+  await assert.rejects(client.get("/api/x"), (error: unknown) => {
+    assert.ok(error instanceof ApiClientError);
+    assert.equal(error.correlationId, id);
+    assert.ok(error.message.includes("Serverfehler") && error.message.includes(`Referenz: ${id}`));
+    assert.ok(!error.message.includes("secret"));
+    return true;
+  });
+});
+
+test("an unknown code or an old body keeps the backend text, violations still give field errors", async () => {
+  const fetcher = (body: unknown) => async () => jsonResponse(400, body);
+  const old = createApiClient({ origin, fetcher: fetcher({ error: "Eingaben ungültig" }) });
+  await assert.rejects(old.get("/api/x"), { message: "Eingaben ungültig" });
+  const unknown = createApiClient({ origin, fetcher: fetcher({ error: "Neu", code: "SOMETHING_NEW", constructor: 1 }) });
+  await assert.rejects(unknown.get("/api/x"), { message: "Neu", code: "SOMETHING_NEW" });
+  const proto = createApiClient({ origin, fetcher: fetcher({ error: "Proto", code: "constructor" }) });
+  await assert.rejects(proto.get("/api/x"), { message: "Proto" });
+  const violations = createApiClient({
+    origin,
+    fetcher: fetcher({ code: "VALIDATION_FAILED", violations: [{ field: "name", message: "darf nicht leer sein" }] })
+  });
+  await assert.rejects(violations.get("/api/x"), (error: unknown) => {
+    assert.ok(error instanceof ApiClientError);
+    assert.equal(error.message, "Bitte die Eingaben prüfen.");
+    assert.deepEqual(error.fieldErrors, { name: ["darf nicht leer sein"] });
+    return true;
+  });
+});

@@ -1,29 +1,31 @@
-# Entscheidungsregel: Wird die neue Positionsberechnung eingeschaltet?
+# Entscheidungsregel: Ersetzt eine Kandidaten-Strategie die Basislinie?
 
-Status: **Vorschlag, vom Team zu bestätigen.** Geschrieben am 2026-11-18 (Sprint-Story #195), **bevor eine echte Aufnahme verglichen wurde.** Die einzigen Daten, die es heute gibt, sind die synthetische Fixture `NavigationFixtures/synthetic/`; sie zählt nie.
+Status: **Vorschlag, bis das Team bestätigt.** Geschrieben am 2026-11-18 (Sprint-Story #195), **bevor eine echte Aufnahme verglichen wurde**, und am 2026-12-06 auf Strategien umgestellt (Änderungsprotokoll). Die einzigen Daten, die es heute gibt, sind die synthetische Fixture `NavigationFixtures/synthetic/`; sie zählt nie.
 
 | Bestätigung durch das Team | |
 | --- | --- |
 | Bestätigt von / am | (Mensch: Name, Datum eintragen oder Änderungen unten im Änderungsprotokoll festhalten) |
 
-Gehört zu `openspec/changes/archive/2026-11-27-compare-positioning-pipelines/`. Werkzeuge: `scripts/field/compare_positioning.sh` (Vergleich je Aufnahme) und `scripts/field/positioning_verdict.py` (wendet diese Regel mechanisch an).
+Gehört zu `openspec/changes/archive/2026-11-27-compare-positioning-pipelines/`. Gehört außerdem zu `openspec/changes/add-positioning-strategy-interface/`. Werkzeuge: `indooro-replay` (Swift-Paket `IndooroKit`), `scripts/field/compare_positioning.sh` (Replay je Aufnahme) und `scripts/field/positioning_verdict.py` (wendet diese Regel mechanisch an).
 
 ## 1. Frage und Umfang
 
-**Frage:** Soll `PositioningEngine` (Branch `postpilot/ios-architecture`, Flag `IndooroShadowPositioning`, heute in keinem Build an) die bisherige Ortung über `BeaconManager` ersetzen?
+**Frage:** Soll eine **Kandidaten-Strategie** (zum Beispiel die Gitter-Bayes-Strategie `gridBayes`) die **Basislinie** ersetzen? Die Basislinie ist standardmäßig die Strategie `trilateration`, die bisherige Ortung der App (`PositioningPipeline`, Standardwert von `IndooroPositioningStrategy`).
 
-Diese Regel beantwortet nur den **Genauigkeits- und Stabilitätsteil** aus dem Replay von Aufnahmen. Sie schaltet nichts ein. Ein „Ja“ heißt: Das Team darf in einem **eigenen Change** vorschlagen, die Engine hinter ihrem Flag einzuschalten. Kein Build, kein Release und keine Konfiguration ändert sich durch diese Regel oder durch den Vergleich.
+Diese Regel beantwortet nur den **Genauigkeits- und Stabilitätsteil** aus dem Replay von Aufnahmen. Sie schaltet nichts ein. Ein „Ja“ heißt: Das Team darf in einem **eigenen Change** vorschlagen, den Kandidaten hinter seiner Konfiguration einzuschalten. Kein Build, kein Release und keine Konfiguration (der Standard bleibt `trilateration`) ändert sich durch diese Regel oder durch den Vergleich.
 
 ## 2. Was verglichen wird
 
-Dieselbe Aufnahme (`indooro-recording/2`), dasselbe Layout, dieselben Samples, dieselbe Uhr und dieselbe Aufwärmphase laufen durch zwei Wege:
+`indooro-replay` lässt dieselbe Aufnahme, dasselbe Layout, dieselben Beobachtungen, dieselbe Uhr und dieselbe Aufwärmphase durch alle gewählten Strategien laufen (Ausgabe `indooro-position-comparison/2`; ältere Dateien `/1` bleiben lesbar). Verglichen werden zwei Rollen:
 
-| Weg | Was es ist |
+| Rolle | Was es ist |
 | --- | --- |
-| `current` | Die aktuelle App-Pipeline, so wie `BeaconManager` sie fährt (`PositioningPipeline.tick` alle 0,35 s, angezeigt wird die projizierte Position) |
-| `engine` | `PositioningEngine` mit denselben Samples |
+| Basislinie (`baseline`) | Standard: `trilateration`, die aktuelle App-Pipeline (`PositioningPipeline.tick` alle 0,35 s, angezeigt wird die projizierte Position). Bei `/1`-Dateien: `current` |
+| Kandidat (`candidate`) | Standard: die erste andere Strategie der Datei, oder `--candidate`. Bei `/1`-Dateien: `engine` |
 
-Kennzahlen je Weg (Definitionen wie im Positioning Lab, `tools/beacon-lab/docs/METRICS.md`; Einheit Meter, 1 Rasterzelle = 1 m):
+Enthält eine Datei nur eine Strategie, gibt es keinen Kandidaten: `positioning_verdict.py` zeigt die Kennzahlen und „no candidate strategy: no decision applicable“. Die frühere Gegenüberstellung `current` gegen `engine` ist entfallen (siehe Abschnitt 5).
+
+Kennzahlen je Strategie (Definitionen wie im Positioning Lab, `tools/beacon-lab/docs/METRICS.md`; Einheit Meter, 1 Rasterzelle = 1 m):
 
 | Kennzahl | Definition |
 | --- | --- |
@@ -38,18 +40,18 @@ Die Referenz ist die getippte Wahrheitsmarke (Ziel ≤ 0,3 m genau), zwischen zw
 
 Ein Lauf zählt nur, wenn **alle** Punkte gelten. `positioning_verdict.py` prüft die ersten vier selbst; die übrigen prüft der Mensch mit dem Report von `analyze_walk.sh` (`TESTRAUM_TAG.md`, Abschnitt 5).
 
-1. Echte Feldaufnahme, nicht synthetisch (Dateiname nicht `synthetic-…`).
+1. Ausdrücklich gemessene Feldaufnahme: `origin: measured` in der `session`-Zeile eines Recordings ab Format `/3` (nur die ausdrückliche Angabe der App zählt). `simulated`, `external` und `unknown` (alle `/2`-Aufnahmen, fehlende Angabe) zählen nie zum Minimum; der Dateiname hat keine Wirkung auf die Herkunft, eine Datei `synthetic-…` zählt nie.
 2. `session`-Zeile mit `role: evaluation`. Aufnahmen mit `calibration` oder ohne `session` zählen nie (Datenleck zwischen Kalibrierung und Bewertung).
 3. Mindestens 100 Epochen mit Referenz (sonst ist P95 nicht aussagekräftig, `METRICS.md`).
 4. Jede Aufnahme zählt einmal (gleiche Datei zweimal = Datenleck).
 5. Alle Beacons des Layouts wurden gehört, alle Wahrheitsmarken sind da, der Report läuft ohne Fehler (Mensch).
 6. Die Aufnahme wurde nicht nachträglich geändert (Mensch).
 
-**Mindestens 3 Bewertungsläufe.** Mit weniger ist das Ergebnis **explorativ** und die Entscheidung lautet **„noch nicht“**, auch wenn alle Zahlen für die Engine sprechen. Empfehlung, nicht Pflicht: die Läufe aus zwei Sessions zu verschiedenen Tageszeiten und von mehr als einem Gerätemodell (`MEASUREMENT_PROTOCOL.md`, Abschnitt 3). Die Aussage gilt immer nur für die Bedingungen der Läufe.
+**Mindestens 3 Bewertungsläufe.** Mit weniger ist das Ergebnis **explorativ** und die Entscheidung lautet **„noch nicht“**, auch wenn alle Zahlen für den Kandidaten sprechen. Empfehlung, nicht Pflicht: die Läufe aus zwei Sessions zu verschiedenen Tageszeiten und von mehr als einem Gerätemodell (`MEASUREMENT_PROTOCOL.md`, Abschnitt 3). Die Aussage gilt immer nur für die Bedingungen der Läufe.
 
 ## 4. Die Regel
 
-Je Bewertungslauf wird die Differenz **Engine minus aktuelle Pipeline** gebildet (negativ bei Median und P90 = Engine besser). Maßgebend ist der **Mittelwert der Differenzen über die Läufe**; jeder Lauf zählt gleich. Epochen werden nicht über Läufe gepoolt, weil benachbarte Epochen fast dieselbe Messung sind (`METRICS.md`, Abschnitt Unsicherheit).
+Je Bewertungslauf wird die Differenz **Kandidat minus Basislinie** gebildet (negativ bei Median und P90 = Kandidat besser). Maßgebend ist der **Mittelwert der Differenzen über die Läufe**; jeder Lauf zählt gleich. Epochen werden nicht über Läufe gepoolt, weil benachbarte Epochen fast dieselbe Messung sind (`METRICS.md`, Abschnitt Unsicherheit).
 
 Toleranzen (Unterschiede darunter gelten als gleich):
 
@@ -58,7 +60,7 @@ Toleranzen (Unterschiede darunter gelten als gleich):
 | Median, P90 | 0,3 m | Genauigkeit der Referenz (Tipp auf die Karte) |
 | Ausfallrate, Sprungrate | 1 Prozentpunkt | Vorschlag; bei 300 Epochen sind 3 Epochen ein Prozentpunkt |
 
-**Die Engine wird zum Einschalten vorgeschlagen (Ergebnis BESSER), nur wenn alles gilt:**
+**Der Kandidat wird zum Einschalten vorgeschlagen (Ergebnis BESSER), nur wenn alles gilt:**
 
 1. Mindestens 3 Bewertungsläufe (Abschnitt 3).
 2. Median: Mittel der Differenzen ≤ −0,3 m, und in keinem Lauf ist die Differenz ≥ +0,3 m.
@@ -71,20 +73,21 @@ Toleranzen (Unterschiede darunter gelten als gleich):
 | Ergebnis | Bedeutung | Entscheidung |
 | --- | --- | --- |
 | EXPLORATIV | weniger als 3 Bewertungsläufe | „noch nicht“, Flag bleibt aus, weitere Läufe aufnehmen |
-| BESSER | alle fünf Bedingungen erfüllt | Das Team darf in einem eigenen Change vorschlagen, die Engine hinter dem Flag einzuschalten. Vorher Funkschicht im Feld prüfen (Abschnitt 6) |
+| KEIN KANDIDAT | die Dateien enthalten nur eine Strategie | keine Entscheidung anwendbar (`no candidate strategy: no decision applicable`) |
+| BESSER | alle fünf Bedingungen erfüllt | Das Team darf in einem eigenen Change vorschlagen, den Kandidaten hinter seiner Konfiguration einzuschalten. Vorher Funkschicht im Feld prüfen (Abschnitt 6) |
 | GLEICHWERTIG | keine Kennzahl weicht über die Toleranz ab | Kein Genauigkeitsgewinn belegt, Flag bleibt aus. Ein Einschalten wäre eine Architekturentscheidung und braucht eine eigene Begründung, nicht diese Regel |
 | SCHLECHTER | mindestens eine Kennzahl über die Toleranz schlechter, keine besser | Flag bleibt aus, Ursache untersuchen |
 | GEMISCHT | sonst (zum Beispiel nur der Median besser, oder besser und schlechter zugleich) | Flag bleibt aus |
 
 Die Regel kennt kein „fast“. P95, Anteil ≤ 2/3/5 m und die Verzögerung werden berichtet, entscheiden aber nicht: Sie sind die Kennzahlen, die bei wenigen Läufen am stärksten streuen.
 
-## 5. Erwartung vor den Daten
+## 5. Historische Anmerkung: warum der Vergleich `current` gegen `engine` entfallen ist
 
-Beide Wege nutzen `PositioningPipeline` (Messspeicher, Solver, Schätzer, Projektion); die Engine ruft sie nur anders auf. Auf der synthetischen Fixture liefern beide in 588 von 588 Epochen dieselbe Position. **Erwartet wird deshalb GLEICHWERTIG.** Das ist kein Mangel des Werkzeugs, sondern der Befund: Ein Replay kann nur zeigen, dass die Engine die Pipeline nicht verschlechtert. Ein BESSER ist nicht zu erwarten und wäre erklärungsbedürftig (Layout ohne UUID, abweichende Zuordnung von Samples: der Vergleich meldet nicht zugeordnete Messungen in den Hinweisen).
+Die frühere Fassung dieser Regel verglich die aktuelle Pipeline mit `PositioningEngine` und erwartete GLEICHWERTIG: Beide Wege nutzen `PositioningPipeline` (Messspeicher, Solver, Schätzer, Projektion), die Engine ruft sie nur anders auf; auf der synthetischen Fixture lieferten beide in 588 von 588 Epochen dieselbe Position. Ein Replay konnte deshalb nur zeigen, dass die Engine die Pipeline nicht verschlechtert, nie ein BESSER. Die Gegenüberstellung wurde mit `add-positioning-strategy-interface` entfernt. Die Regel gilt jetzt für zwei **verschiedene** Schätzer. Wer ein BESSER erhält, muss es erklären (Funkschicht, Layout, Zuordnung der Beobachtungen). Der Nachweis, dass sich die App durch das Strategie-Interface nicht verändert hat, sind die Golden Traces (`TESTING.md`), nicht diese Regel.
 
 ## 6. Grenzen des Vergleichs
 
-- **Funkschicht nicht gemessen.** Der Replay bekommt dieselben Samples. Wie `CoreLocationBeaconRadio` gegenüber dem Funkcode im `BeaconManager` Samples liefert (Identität, Advertisements, Ranging-Takt), zeigt nur der Schattenbetrieb auf dem Gerät (`ShadowPositioning`, Branch `postpilot/ios-architecture`). Er ist eine eigene, spätere Stufe vor dem Entfernen von `BeaconManager`.
+- **Funkschicht nicht gemessen.** Der Replay gibt allen Strategien dieselben Beobachtungen. Wie die Funkschicht im Feld Beobachtungen liefert (Identität, Advertisements, Ranging-Takt), zeigt nur ein Lauf auf dem Gerät (Schattenbetrieb, `ShadowPositioning`). Er ist eine eigene, spätere Stufe vor dem Entfernen von `BeaconManager`.
 - **Eine Aufnahme ist ein Lauf**, ein Raum (Schulraum, Markt `SPAR-Leonding-002`, 4 iBeacons), ein Gerät pro Lauf. Der Befund gilt nicht für einen Markt.
 - **Bewegungsmodell** (`motionAided`) ist aus, wie in der App.
 - **Mehrere Kriterien, wenige Läufe:** Die Regel ist ein Sieb, kein Beweis. Sie wird nicht nachträglich angepasst, bis ein Ergebnis passt.
@@ -93,11 +96,11 @@ Beide Wege nutzen `PositioningPipeline` (Messspeicher, Solver, Schätzer, Projek
 ## 7. Anwendung
 
 ```text
-# je Aufnahme (Repo-Wurzel); schreibt NavigationFixtures/exports/<name>-comparison.json
-scripts/field/compare_positioning.sh swift/indooro-EinkaeuferFinal/NavigationFixtures/incoming/<datei>.jsonl --store SPAR-Leonding-002
+# je Aufnahme (Repo-Wurzel); schreibt NavigationFixtures/exports/<name>-comparison.json (Schema /2)
+scripts/field/compare_positioning.sh swift/indooro-EinkaeuferFinal/NavigationFixtures/incoming/<datei>.jsonl --store SPAR-Leonding-002 [--strategies trilateration,<kandidat>]
 
 # alle Bewertungsläufe zusammen
-python -I scripts/field/positioning_verdict.py swift/indooro-EinkaeuferFinal/NavigationFixtures/exports/*-comparison.json
+python -I scripts/field/positioning_verdict.py swift/indooro-EinkaeuferFinal/NavigationFixtures/exports/*-comparison.json [--baseline trilateration] [--candidate <kandidat>]
 ```
 
 Das Ergebnis (Tabelle und Zeile `ERGEBNIS`) wird unverändert in den Report übernommen. Die Schwellen im Skript (`positioning_verdict.py`, Konstanten oben) und in diesem Dokument müssen übereinstimmen; ein Test prüft die Skriptlogik.
@@ -109,3 +112,4 @@ Das Ergebnis (Tabelle und Zeile `ERGEBNIS`) wird unverändert in den Report übe
 | Datum | Änderung | Grund | Wer |
 | --- | --- | --- | --- |
 | 2026-11-18 | Erste Fassung als Vorschlag | Story #195, vor jeder echten Aufnahme | Claude Code im Auftrag des Teams |
+| 2026-12-06 | Rollen `current`/`engine` durch `baseline`/`candidate` ersetzt, Status „Vorschlag, bis das Team bestätigt“, Abschnitt 5 wird historische Anmerkung, Abschnitt 3 Punkt 1: Herkunft nur durch ausdrückliches `origin: measured`. **Keine Schwelle und keine Ergebnistabelle geändert** (0,3 m, 1 Prozentpunkt, 3 Läufe, 100 Epochen, fünf Bedingungen), nur die neue Zeile KEIN KANDIDAT bei einer einzigen Strategie | `add-positioning-strategy-interface`: Der Engine-Vergleich war kein echter Vergleich (gleiche Mathematik) | Claude Code im Auftrag des Teams, vom Team zu bestätigen |

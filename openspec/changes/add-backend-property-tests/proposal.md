@@ -12,7 +12,7 @@ Checked state (2026-12-05, branch `eng/plan-add-backend-property-tests` = `eng/i
 
 ## What Changes
 
-- Add one test-scope dependency `net.jqwik:jqwik` 1.8.5 (see design decision 1 for reason, licence and the verification that is left to implementation) and `src/test/resources/jqwik.properties` (tries, database file under `target/`).
+- Add one test-scope dependency `net.jqwik:jqwik` 1.8.5 (see design decision 1 for reason, licence and the verification that is left to implementation) and `src/test/resources/junit-platform.properties` (tries, database file under `target/`; jqwik 1.6+ does not read `jqwik.properties`).
 - Three new test classes, no product code:
   - `at/htl/service/LayoutDocumentValidatorPropertyTest`: totality (only `WebApplicationException` 400), accept valid-by-construction layouts without mutating them, reject single targeted mutations, element-order independence of accept/reject, beacon identity normalisation, anchor and shelf routing rules.
   - `at/htl/admin/readiness/LayoutReachabilityAnalyzerPropertyTest`: agreement with an independent flood fill on generated layouts (shrinks to a minimal layout), invariants of the result (ordering, severities with empty target set, codes), fenced shelf is unreachable, empty floor has no blocking finding, `forLayoutResponse` never throws.
@@ -33,7 +33,7 @@ Checked state (2026-12-05, branch `eng/plan-add-backend-property-tests` = `eng/i
 
 ## Impact
 
-- Files: `backend/indooro_server/pom.xml` (one `<dependency>` and one version property; shared file, per-writer one-line edit), three new test classes, `ReachabilityTestSupport.java` and a small edit of `LayoutReachabilityAnalyzerTest.java`, `src/test/resources/jqwik.properties`, `backend/indooro_server/README.md`. Possibly `.gitignore` for the jqwik database (decision 3).
+- Files: `backend/indooro_server/pom.xml` (one `<dependency>` and one version property; shared file, per-writer one-line edit), three new test classes, `ReachabilityTestSupport.java` and a small edit of `LayoutReachabilityAnalyzerTest.java`, `src/test/resources/junit-platform.properties`, `backend/indooro_server/README.md`. Possibly `.gitignore` for the jqwik database (decision 3).
 - API, migrations, generated types, `application.properties`, `openapi.yaml`: none. No product code, so no lane conflict inside `src/main`.
 - Dependencies by EP id: none required. Soft: EP-22 (`add-belegplan-pdf-catalog-import`) and EP-15 (`add-catalog-import-sessions`) add import parsers; they reuse the library and the conventions of this change if it merges first, otherwise they use example tests and add properties later. EP-38 (`optimize-shopping-route-order`) adds route-order logic; its properties belong to that change. EP-28 (`extend-ci-test-coverage`) owns CI wiring; this change only relies on the existing `mvn -B verify` step of `.github/workflows/ci.yaml`.
 - Cloud class 1 (all verifiable on Linux with Maven).

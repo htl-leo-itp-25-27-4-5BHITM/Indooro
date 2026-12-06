@@ -23,8 +23,10 @@ The problem analysis and the decisions are done. Do not redo them.
 Base branch for all program work is **`eng/integration`**, not `main`. Work branches `eng/<change-id>` start
 from it and their PRs target it. "merged" below means merged into `eng/integration`. Only humans bring
 `eng/integration` to `main`. The scheduled autonomous routine follows `CLOUD-ROUTINE.md` in addition to this guide.
-CI workflows of the repository run only for PRs against `main`; for PRs against `eng/integration` you run the
-component commands of section 5 yourself and paste the result into the PR.
+Path-filtered CI workflows run for PRs against `eng/integration` (measured 2026-12-05). The backend workflow
+`ci.yaml` did not until PR #409; until that PR is merged, run `mvn -B verify` yourself for backend changes and paste
+the result into the PR. The macOS job runs only on non-draft PRs. Also run `npm run contract:parity` before a
+backend or contract change is merged.
 
 ## 2. Pick a change
 
@@ -51,6 +53,10 @@ Then set `status: in-progress` for your change in `backlog.yaml`, commit, push, 
 - Work through `tasks.md` in order. Tick a task (`- [x]`) in the same commit that completes it.
 - Small commits, one logical step each, pushed often. Message style: `feat(scope): …`, `fix(scope): …`,
   `test(scope): …`, `docs(scope): …`.
+- Every commit message ends with the trailer
+  `Co-Authored-By: Erik Bergi <155442809+bico37@users.noreply.github.com>` (in addition to the model trailer).
+  The routine installs a `commit-msg` hook for this (`CLOUD-ROUTINE.md` section 1); check with
+  `git log -1 --format=%B`. Never rewrite existing commits to add it.
 - Tests first where the tasks say so. Never weaken or delete an existing test to get green. If an existing test
   is wrong, say so in the PR and fix the test with a reason.
 - Stay inside the scope of your change. Something else is broken: note it in the PR under "Found, not fixed".
