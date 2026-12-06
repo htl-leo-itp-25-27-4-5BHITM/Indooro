@@ -39,8 +39,8 @@
 
 ## 6. Contract
 
-- [ ] 6.1 Add `productKey: { type: [string, "null"] }` with description to `Product` in `openspec/specs/shared-api/openapi.yaml` and to the import row schemas EP-15 added; regenerate types.
-- [ ] 6.2 Verify: `npm run contract:check` (repository root).
+- [x] 6.1 Add `productKey: { type: [string, "null"] }` with description to `Product` in `openspec/specs/shared-api/openapi.yaml` and to the import row schemas EP-15 added; regenerate types.
+- [x] 6.2 Verify: `npm run contract:check` (repository root).
 
 ## 7. Admin UI
 
