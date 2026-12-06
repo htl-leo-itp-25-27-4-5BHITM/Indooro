@@ -6,6 +6,7 @@ import at.htl.admin.catalogimport.belegplan.InMemoryBelegplanReportStore;
 import at.htl.model.Product;
 import at.htl.service.BelegplanFixtures;
 import at.htl.service.PdfImportService;
+import at.htl.service.PdfImportService.BelegplanParseResult;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -229,6 +230,26 @@ class BelegplanImportServiceTest {
         ImportException e = assertThrows(ImportException.class, () -> create("kein pdf".getBytes(StandardCharsets.UTF_8), null));
         assertEquals("PDF_UNREADABLE", e.code());
         assertEquals(422, e.getResponse().getStatus());
+        assertTrue(harness.sessions.list(harness.store.id(), 10).isEmpty());
+    }
+
+    @Test
+    void budgetExceededIs422PdfTooComplexAndCreatesNoSession() {
+        PdfImportService tooComplex = new PdfImportService() {
+            @Override
+            public BelegplanParseResult parseDetailed(byte[] pdfBytes) {
+                throw new at.htl.service.PdfBudgetExceededException(at.htl.service.PdfBudgetExceededException.Reason.TIME);
+            }
+        };
+        BelegplanImportService s = new BelegplanImportService(harness.service, harness.catalog, tooComplex, reports,
+                (actor, storeId, action, summary, after) -> audits.add(after));
+
+        ImportException e = assertThrows(ImportException.class,
+                () -> s.create(harness.store, "b.pdf", new byte[]{1, 2, 3}, null, ImportHarness.ACTOR));
+
+        assertEquals("PDF_TOO_COMPLEX", e.code());
+        assertEquals(422, e.getResponse().getStatus());
+        assertFalse(e.getMessage().toLowerCase().contains("time"));
         assertTrue(harness.sessions.list(harness.store.id(), 10).isEmpty());
     }
 

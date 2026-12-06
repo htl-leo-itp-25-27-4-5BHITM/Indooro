@@ -95,6 +95,25 @@ class ComposeOverride(unittest.TestCase):
             self.skipTest("docker not usable")
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    @unittest.skipUnless(shutil.which("docker"), "docker not installed")
+    def test_base_compose_config_valid_alone(self):
+        """Scenario 'Base compose file still works alone': docker compose config -q with only docker-compose.yml."""
+        dummy = {name: "dummy-value" for name in (
+            "KC_BOOTSTRAP_ADMIN_PASSWORD", "KC_ADMIN_WEB_CLIENT_SECRET", "KC_DEMO_ADMIN_PASSWORD",
+            "KC_DEMO_REGION_PASSWORD", "KC_DEMO_STORE_PASSWORD")}
+        result = subprocess.run(
+            ["docker", "compose", "-f", "docker-compose.yml", "config", "-q"],
+            cwd=ROOT, env=clean_env(**dummy), capture_output=True, text=True)
+        if result.returncode != 0 and "docker daemon" in result.stderr.lower():
+            self.skipTest("docker not usable")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_base_compose_has_no_dev_override_content(self):
+        """The dev override is additive: the base file does not define its postgres service or its port variable."""
+        text = "\n".join(read_lines(os.path.join(ROOT, "docker-compose.yml")))
+        self.assertNotIn("STACK_PG_PORT", text)
+        self.assertNotRegex(text, r"(?m)^  postgres:")
+
 
 class RepositoryHygiene(unittest.TestCase):
     def test_env_is_ignored(self):

@@ -463,7 +463,15 @@ public final class IndoorGraph: Sendable {
 }
 
 public enum IndoorGraphBuilder {
-    public static func fromLayout(gridWidth: Int, gridHeight: Int, elements: [LayoutElement]) -> IndoorGraph {
+    /// Rasterseite auf `0...GridSize.maxGridDimension` begrenzen (wie beim Dekodieren von `GridSize`); kein Ueberlauf,
+    /// kein negativer Bereich.
+    static func clampedGridDimension(_ value: Int) -> Int {
+        min(max(value, 0), Int(GridSize.maxGridDimension))
+    }
+
+    public static func fromLayout(gridWidth rawGridWidth: Int, gridHeight rawGridHeight: Int, elements: [LayoutElement]) -> IndoorGraph {
+        let gridWidth = clampedGridDimension(rawGridWidth)
+        let gridHeight = clampedGridDimension(rawGridHeight)
         var blockedCells: Set<GridPoint> = []
         for element in elements {
             blockedCells.formUnion(footprintCells(of: element, gridWidth: gridWidth, gridHeight: gridHeight))
@@ -545,13 +553,24 @@ public enum IndoorGraphBuilder {
     }
 
     /// Hat das Element nutzbare Geometrie im Sinne von `spatial-store-model` (Requirement "Blocking depends on the
-    /// element type")? `x` und `y` muessen endlich sein; eine vorhandene `width`/`height` muss endlich und > 0 sein,
-    /// eine fehlende zaehlt als 1. Andere Elemente werden ignoriert: sie blockieren nichts, sind kein Ziel und kein Eingang.
+    /// element type")? `x` und `y` muessen endlich sein und im Betrag hoechstens `LayoutElement.maxElementMagnitude`
+    /// (2000, Grenze des Decoders) betragen; eine vorhandene `width`/`height` muss endlich, > 0 und ebenso begrenzt sein,
+    /// eine fehlende zaehlt als 1. Eine vorhandene `rotation` muss endlich sein und im Bogenmass endlich bleiben
+    /// (`rotation * pi / 180`; ab etwa 5.7e307 Grad laeuft das ueber). Andere Elemente werden ignoriert: sie blockieren
+    /// nichts, sind kein Ziel und kein Eingang.
     static func hasUsableGeometry(_ element: LayoutElement) -> Bool {
-        guard element.x.isFinite, element.y.isFinite else { return false }
-        for size in [element.width, element.height] {
-            if let size, !(size.isFinite && size > 0) { return false }
+        hasUsableGeometry(x: element.x, y: element.y, width: element.width, height: element.height,
+                          rotation: element.rotation)
+    }
+
+    /// `Double`-Kern von `hasUsableGeometry(_:)`, damit Tests Extremwerte ohne `LayoutElement` pruefen koennen.
+    static func hasUsableGeometry(x: Double, y: Double, width: Double?, height: Double?, rotation: Double?) -> Bool {
+        let limit = LayoutElement.maxElementMagnitude
+        guard x.isFinite, y.isFinite, abs(x) <= limit, abs(y) <= limit else { return false }
+        for size in [width, height] {
+            if let size, !(size.isFinite && size > 0 && size <= limit) { return false }
         }
+        if let rotation, !(rotation.isFinite && (rotation * .pi / 180).isFinite) { return false }
         return true
     }
 
@@ -577,17 +596,33 @@ public enum IndoorGraphBuilder {
             )
         }
 
-        let ex = Int(floor(element.x))
-        let ey = Int(floor(element.y))
-        let ew = max(1, Int(ceil(element.width ?? 1)))
-        let eh = max(1, Int(ceil(element.height ?? 1)))
+        return axisAlignedCells(
+            x: element.x, y: element.y, width: element.width, height: element.height,
+            gridWidth: gridWidth, gridHeight: gridHeight
+        )
+    }
 
+    /// Zellen eines nicht gedrehten Rechtecks. Total: Werte ausserhalb von `Int` oder ohne nutzbare Geometrie ergeben
+    /// keine Zellen; beide Bereiche werden vor der Schleife auf das Gitter begrenzt.
+    static func axisAlignedCells(
+        x: Double, y: Double, width: Double?, height: Double?, gridWidth: Int, gridHeight: Int
+    ) -> Set<GridPoint> {
+        guard hasUsableGeometry(x: x, y: y, width: width, height: height, rotation: nil),
+              let ex = NumericConversion.int(truncating: floor(x)),
+              let ey = NumericConversion.int(truncating: floor(y)),
+              let ew = NumericConversion.int(truncating: ceil(width ?? 1)),
+              let eh = NumericConversion.int(truncating: ceil(height ?? 1)) else { return [] }
+        let (x1, overflowX) = ex.addingReportingOverflow(max(1, ew))
+        let (y1, overflowY) = ey.addingReportingOverflow(max(1, eh))
+        guard !overflowX, !overflowY else { return [] }
+
+        let minX = max(0, ex), maxX = min(max(0, gridWidth), x1)
+        let minY = max(0, ey), maxY = min(max(0, gridHeight), y1)
         var cells: Set<GridPoint> = []
-        for x in ex..<(ex + ew) {
-            for y in ey..<(ey + eh) {
-                if x >= 0, x < gridWidth, y >= 0, y < gridHeight {
-                    cells.insert(GridPoint(x: x, y: y))
-                }
+        guard minX < maxX, minY < maxY else { return cells }
+        for cx in minX..<maxX {
+            for cy in minY..<maxY {
+                cells.insert(GridPoint(x: cx, y: cy))
             }
         }
         return cells
@@ -693,10 +728,14 @@ enum RotatedRectGeometry {
         )
         let xs = rectCorners.map(\.x)
         let ys = rectCorners.map(\.y)
-        let minCellX = max(0, Int(floor(xs.min() ?? 0)))
-        let maxCellX = min(gridWidth, Int(ceil(xs.max() ?? 0)))
-        let minCellY = max(0, Int(floor(ys.min() ?? 0)))
-        let maxCellY = min(gridHeight, Int(ceil(ys.max() ?? 0)))
+        guard let lowX = NumericConversion.int(truncating: floor(xs.min() ?? 0)),
+              let highX = NumericConversion.int(truncating: ceil(xs.max() ?? 0)),
+              let lowY = NumericConversion.int(truncating: floor(ys.min() ?? 0)),
+              let highY = NumericConversion.int(truncating: ceil(ys.max() ?? 0)) else { return [] }
+        let minCellX = max(0, lowX)
+        let maxCellX = min(gridWidth, highX)
+        let minCellY = max(0, lowY)
+        let maxCellY = min(gridHeight, highY)
 
         var cells: Set<GridPoint> = []
         guard minCellX < maxCellX, minCellY < maxCellY else { return cells }
