@@ -21,7 +21,7 @@
 - [x] 2.5 Switch `MobileRateLimitFilter` to `ApiProblems` (`RATE_LIMITED`, keep `Retry-After`); `MobileRateLimitFilterTest` and `MobileRateLimitResourceTest` unchanged.
 - [x] 2.6 Replace `AdminProductResource.errorResponse` by `ApiProblems` (needs `UriInfo` and `Request` context; add `@Context` fields or pass method and path from the existing request parameters); `STORE_REQUIRED` for `CatalogStoreResolver.MISSING_STORE`, `CONFLICT` for the idempotency conflict. `AdminProductResourceTest`, `AdminProductBulkTest`, `AdminProductStoreScopeTest` stay green; add one assertion each for `code`.
 - [x] 2.7 Throw `ApiException` with `CATALOG_UNAVAILABLE` at `RecipeService` (line with "Produktkatalog nicht erreichbar."), `UpsellSuggestionService` ("Produktkatalog ist nicht erreichbar.") and the OpenSearch-down answers in `AdminResource`; find them with `grep -rn "nicht erreichbar" backend/indooro_server/src/main/java`. Status codes unchanged.
-- [ ] 2.8 `cd backend/indooro_server && ./mvnw -B test`; the contract test of 1.4 is green.
+- [x] 2.8 `cd backend/indooro_server && ./mvnw -B test`; the contract test of 1.4 is green.
 
 ## 3. Contract
 
@@ -38,7 +38,7 @@
 
 ## 5. Final verification
 
-- [ ] 5.1 `cd backend/indooro_server && ./mvnw -B verify`.
+- [x] 5.1 `cd backend/indooro_server && ./mvnw -B verify`.
 - [x] 5.2 Root: `npm run contract:check && npm run contract:test`; `cd admin-ui && npm test`.
 - [x] 5.3 `npx -y @fission-ai/openspec@1.3.1 validate unify-api-error-model --strict`.
 - [ ] 5.4 Manual proof in the PR description (local backend, `(Lokal: Docker)` only if the stack is started): `curl -s -H 'Accept: application/problem+json' -i localhost:8080/api/mobile/recipes/00000000-0000-0000-0000-000000000000` shows `application/problem+json`, `code` `NOT_FOUND` and the old `error`.
