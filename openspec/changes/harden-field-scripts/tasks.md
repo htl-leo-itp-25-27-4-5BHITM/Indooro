@@ -34,8 +34,8 @@
 
 ## 5. Final verification
 
-- [ ] 5.1 `python3 -I -m unittest discover -s scripts/field -p 'test_*.py' 2>&1 | tail -3` passes; `git diff --stat origin/eng/integration` shows only files under `scripts/field/` and `openspec/changes/harden-field-scripts/`.
-- [ ] 5.2 `git diff origin/eng/integration -- scripts/field/check_recording_anonymized.py scripts/field/make_synthetic_walk.py scripts/field/make_synthetic_recordings.py` is empty (EP-03 and EP-25 own them).
+- [x] 5.1 `python3 -I -m unittest discover -s scripts/field -p 'test_*.py' 2>&1 | tail -3` passes; `git diff --stat origin/eng/integration` shows only files under `scripts/field/` and `openspec/changes/harden-field-scripts/`.
+- [x] 5.2 `git diff origin/eng/integration -- scripts/field/check_recording_anonymized.py scripts/field/make_synthetic_walk.py scripts/field/make_synthetic_recordings.py` is empty (EP-03 and EP-25 own them).
 - [ ] 5.3 Run the unchanged tools on the committed fixture: `scripts/field/analyze_walk.sh` needs Swift, so only on macOS `(Lokal: macOS/Xcode)`: run `scripts/field/analyze_walk.sh swift/indooro-EinkaeuferFinal/NavigationFixtures/synthetic/synthetic-testraum-2026-10-19-1.jsonl --layout swift/indooro-EinkaeuferFinal/NavigationFixtures/synthetic/layout-synthetic-testraum.json` and confirm the report has no "Aufnahmequalitaet" section and the numbers equal the run before this change.
 - [ ] 5.4 `(Mensch: Team)` Answer open questions Q1 to Q3 of design.md after the first real recordings exist; until then limits stay provisional.
-- [ ] 5.5 `npx -y @fission-ai/openspec@1.3.1 validate harden-field-scripts --strict` passes; tick completed tasks; small commits; the PR targets `eng/integration` and carries the baseline (0.2) and the test counts.
+- [x] 5.5 `npx -y @fission-ai/openspec@1.3.1 validate harden-field-scripts --strict` passes; tick completed tasks; small commits; the PR targets `eng/integration` and carries the baseline (0.2) and the test counts.
