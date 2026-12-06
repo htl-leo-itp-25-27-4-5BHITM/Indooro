@@ -39,10 +39,23 @@ parameter is an assumption (`docs/MODEL.md` section 7). The limits are listed in
 
 Synthetic store layouts (`simlab storegen`, all output is synthetic): [`docs/STOREGEN.md`](docs/STOREGEN.md).
 
+## Positioning benchmark
+
+`simlab benchmark run|check|baseline|report|audit` runs the real Swift estimators (headless `indooro-replay`) on simulated
+recordings, computes the AD-1 metrics with uncertainty and gates a committed baseline; `simlab layoutgen` generates the
+scoring layouts. Everything it writes is labelled SIMULATED. Commands, suites, metrics, baseline protocol and the
+anti-circularity checklist: [`docs/BENCHMARK.md`](docs/BENCHMARK.md).
+
+```bash
+export INDOORO_REPLAY_BIN=/path/to/indooro-replay            # build: see docs/BENCHMARK.md
+simlab benchmark run --suite smoke --out out/smoke && simlab benchmark check --result out/smoke/result.json
+```
+
 ## Research prototypes
 
 `indooro_sim/estimators.py`, `indooro_sim/metrics.py` and `experiments/` are research prototypes from the sprint
-report. They are not the iOS implementation and `simlab` never imports them.
+report. They are not the iOS implementation and `simlab` never imports them. `indooro_sim/metrics.py` is superseded by
+`indooro_sim/bench/metrics.py`.
 
 ## Dependency licences
 

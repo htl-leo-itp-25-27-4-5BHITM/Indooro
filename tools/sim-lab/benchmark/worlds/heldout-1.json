@@ -1,0 +1,19 @@
+{
+ "schema": "indooro-sim-world/1",
+ "name": "heldout-1",
+ "description": "held-out scoring world 1: optimistic-side values inside the registry ranges, never used for tuning; simulated, not a forecast",
+ "params": {
+  "p1m_dbm": -63.0,
+  "path_loss_n": 2.1,
+  "sigma_shadow_db": 4.0,
+  "d_corr_m": 2.0,
+  "sigma_fast_db": 3.0,
+  "shelf_loss_db_per_m": 1.2,
+  "body_loss_db": 8.0,
+  "beacon_offset_sigma_db": 1.0,
+  "adv_interval_s": 0.3,
+  "loss_base": 0.05,
+  "sensitivity_dbm": -93.0
+ },
+ "deviceOffsetDb": 1.5
+}
