@@ -59,3 +59,4 @@ DONE  2026-12-06T04:15Z add-contract-compatibility-check pr=362 tests=contract:t
 CLAIM 2026-12-06T04:15Z add-belegplan-pdf-catalog-import session_01HmikhP2QQHjTYHNvqA58tp
 NOTE  2026-12-06T04:16Z EP-03 #285 macOS swift-tests green; merge of eng/integration exposes 2 integration gaps (test-inventory lacks recording/conformance; EP-29 CLI origin union vs EP-03 DataOrigin) -> fixing on EP-03 branch before merge; EP-05 waits for EP-03; CLAIM EP-22 done above; agents=7
 DONE  2026-12-06T04:19Z add-local-dev-stack pr=364 tests=stack file tests 19 ok, shellcheck clean, compose config ok, inventory ok, doc refs ok, openspec 142 ok; review: 4 tests added; open Lokal 5.1, Mensch 5.2
+DONE  2026-12-06T04:24Z add-admin-ui-e2e-suite pr=347 tests=e2e 5+5 (two run ids, local PG16), safety guard ok, admin-ui 289, e2e:unit 8, inventory ok, openspec 142; test:browser page-states flake pre-existing on eng/integration (documented); open Lokal 0.3,0.4,3.1,3.4,3.5,6.3 Mensch 5.2
