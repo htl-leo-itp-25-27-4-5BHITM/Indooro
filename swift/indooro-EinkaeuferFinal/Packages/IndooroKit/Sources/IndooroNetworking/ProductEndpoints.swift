@@ -96,3 +96,38 @@ public struct ProductCollectionEndpoint: Endpoint {
         return items
     }
 }
+
+/// `GET /products/by-ids?ids=3,7[&storeId][&storeCode]` (EP-44): Produkte zu Listenartikeln, hoechstens 100 Ids.
+/// Ids werden dedupliziert und aufsteigend sortiert; fehlende Produkte fehlen in der Antwort.
+/// Die Antwort kommt als `RawJSON` (tolerante Dekodierung wie `ProductCollectionEndpoint`).
+public struct ProductsByIdsEndpoint: Endpoint {
+    public typealias Response = RawJSON
+    public static let maxIDs = 100
+    public let ids: [Int]
+    public let storeID: UUID?
+    public let storeCode: String?
+
+    public init(ids: [Int], storeID: UUID? = nil, storeCode: String? = nil) {
+        let distinct = Array(Set(ids)).sorted()
+        precondition(distinct.count <= Self.maxIDs, "by-ids accepts at most \(Self.maxIDs) ids; callers batch")
+        self.ids = distinct
+        self.storeID = storeID
+        self.storeCode = storeCode
+    }
+
+    public var method: HTTPMethod { .get }
+    public var path: String { "/products/by-ids" }
+    public var timeout: Duration { .seconds(10) }
+    public var retry: RetryPolicy { .interactiveRead }
+
+    public var query: [URLQueryItem] {
+        var items = [URLQueryItem(name: "ids", value: ids.map(String.init).joined(separator: ","))]
+        if let storeID {
+            items.append(URLQueryItem(name: "storeId", value: storeID.uuidString))
+        }
+        if let code = ProductEndpoint.normalizedStoreCode(storeCode) {
+            items.append(URLQueryItem(name: "storeCode", value: code))
+        }
+        return items
+    }
+}

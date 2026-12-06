@@ -104,6 +104,12 @@ public struct ShoppingListItem: Codable, Identifiable, Hashable, Sendable {
     public var mappingConfidence: Double?
     public var manuallyConfirmed: Bool?
     public var addedFromUpsell: Bool
+    /// add-shopper-list-refresh-by-ids: derived from the last refresh; `nil` = available (also for old stored items).
+    public var availability: ProductAvailability?
+    public var availabilityReason: ProductUnavailableReason?
+    /// Place before a relocation; only used to detect "moved again", never shown.
+    public var previousLayoutCode: String?
+    public var availabilityCheckedAt: Date?
 
     public init(
         product: Product,
@@ -191,6 +197,10 @@ public struct ShoppingListItem: Codable, Identifiable, Hashable, Sendable {
         case mappingConfidence
         case manuallyConfirmed
         case addedFromUpsell
+        case availability
+        case availabilityReason
+        case previousLayoutCode
+        case availabilityCheckedAt
     }
 
     public init(from decoder: Decoder) throws {
@@ -214,6 +224,16 @@ public struct ShoppingListItem: Codable, Identifiable, Hashable, Sendable {
         mappingConfidence = try container.decodeIfPresent(Double.self, forKey: .mappingConfidence)
         manuallyConfirmed = try container.decodeIfPresent(Bool.self, forKey: .manuallyConfirmed)
         addedFromUpsell = try container.decodeIfPresent(Bool.self, forKey: .addedFromUpsell) ?? false
+        // Tolerant: an unknown stored value must not drop the item.
+        availability = (try? container.decodeIfPresent(ProductAvailability.self, forKey: .availability)) ?? nil
+        availabilityReason = (try? container.decodeIfPresent(ProductUnavailableReason.self, forKey: .availabilityReason)) ?? nil
+        previousLayoutCode = try container.decodeIfPresent(String.self, forKey: .previousLayoutCode)
+        availabilityCheckedAt = try container.decodeIfPresent(Date.self, forKey: .availabilityCheckedAt)
+    }
+
+    /// Open and not reported as unavailable: may become a route stop.
+    public var isRoutable: Bool {
+        status.isRoutable && availability != .unavailable
     }
 
     public var effectiveSortOrder: Int {
@@ -345,6 +365,8 @@ public struct ShoppingRouteSnapshot: Sendable {
     public let completedItems: [ShoppingListItem]
     public let totalStopCount: Int
     public let totalProductCount: Int
+    /// Open items whose product is unavailable: listed, not routed, not counted as remaining.
+    public let unavailableItems: [ShoppingListItem]
 
     public var currentStop: ShoppingStop? {
         orderedStops.first
@@ -360,6 +382,10 @@ public struct ShoppingRouteSnapshot: Sendable {
 
     public var unresolvedProductCount: Int {
         unresolvedItems.reduce(0) { $0 + $1.quantity }
+    }
+
+    public var unavailableProductCount: Int {
+        unavailableItems.reduce(0) { $0 + $1.quantity }
     }
 
     public var completedProductCount: Int {
@@ -386,7 +412,7 @@ public struct ShoppingRouteSnapshot: Sendable {
         return min(1, max(0, Double(completedProductCount) / Double(totalProductCount)))
     }
 
-    public init(listID: UUID, listName: String, routeMode: ShoppingRouteMode, orderedStops: [ShoppingStop], unresolvedItems: [ShoppingListItem], completedItems: [ShoppingListItem], totalStopCount: Int, totalProductCount: Int) {
+    public init(listID: UUID, listName: String, routeMode: ShoppingRouteMode, orderedStops: [ShoppingStop], unresolvedItems: [ShoppingListItem], completedItems: [ShoppingListItem], totalStopCount: Int, totalProductCount: Int, unavailableItems: [ShoppingListItem] = []) {
         self.listID = listID
         self.listName = listName
         self.routeMode = routeMode
@@ -395,6 +421,7 @@ public struct ShoppingRouteSnapshot: Sendable {
         self.completedItems = completedItems
         self.totalStopCount = totalStopCount
         self.totalProductCount = totalProductCount
+        self.unavailableItems = unavailableItems
     }
 }
 

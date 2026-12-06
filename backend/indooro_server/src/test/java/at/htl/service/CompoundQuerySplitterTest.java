@@ -29,6 +29,9 @@ class CompoundQuerySplitterTest {
         assertEquals(List.of("paprika", "chips"), split("Paprikachips"));
         assertEquals(List.of("vanille", "joghurt"), split("Vanillejoghurt"));
         assertEquals(List.of("krauter", "frischkase"), split("Kräuterfrischkäse"));
+        // EP-110 (spec-driven): moved here from doesNotSplitWhatTheListCannotCoverCompletely, the list now covers it
+        assertEquals(List.of("mineral", "wasser"), split("Mineralwasser"));
+        assertEquals(List.of("toiletten", "papier"), split("Toilettenpapier"));
     }
 
     @Test
@@ -39,7 +42,7 @@ class CompoundQuerySplitterTest {
 
     @Test
     void doesNotSplitWhatTheListCannotCoverCompletely() {
-        assertEquals(List.of(), split("Mineralwasser"), "mineral and wasser are not in the list");
+        assertEquals(List.of(), split("Klopapier"), "klo is shorter than min_subword_size, papier alone does not cover it");
         assertEquals(List.of(), split("Erdbeerxyz"), "only partly covered");
         assertEquals(List.of(), split("xyzerdbeer"), "prefix not covered");
         assertEquals(List.of(), split("Joghurt"), "shorter than min_word_size");

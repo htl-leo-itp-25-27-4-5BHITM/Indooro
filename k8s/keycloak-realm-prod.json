@@ -10,7 +10,9 @@
     "realm": [
       { "name": "admin" },
       { "name": "region-manager" },
-      { "name": "store-manager" }
+      { "name": "store-manager" },
+      { "name": "store-editor" },
+      { "name": "store-viewer" }
     ]
   },
   "clients": [

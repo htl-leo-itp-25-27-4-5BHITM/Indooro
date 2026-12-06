@@ -13,7 +13,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
@@ -110,6 +113,70 @@ class AdminAccessServiceStoreScopeTest {
         assertThrows(ForbiddenException.class, () -> access.requireAdmin());
     }
 
+    @Test
+    void storeStaffRolesHaveTheScopeOfTheStoreManager() {
+        for (AdminRole role : new AdminRole[]{AdminRole.STORE_EDITOR, AdminRole.STORE_VIEWER}) {
+            asUser(storeUser(role, ownStore));
+            assertDoesNotThrow(() -> access.requireStoreAccess(storeInA));
+            assertThrows(ForbiddenException.class, () -> access.requireStoreAccess(otherStoreInA));
+            assertThrows(ForbiddenException.class, () -> access.requireStoreAccess(storeInB));
+            assertEquals(storeInA, access.effectiveStoreFilter(null));
+            assertEquals(storeInA, access.effectiveStoreFilter(storeInA));
+            assertThrows(ForbiddenException.class, () -> access.effectiveStoreFilter(otherStoreInA));
+            assertEquals(regionA, access.effectiveRegionFilter(null));
+            assertThrows(ForbiddenException.class, () -> access.effectiveRegionFilter(regionB));
+            assertTrue(access.canSeeBeaconStore(ownStore));
+            assertFalse(access.canSeeBeaconStore(otherStore));
+            assertFalse(access.canSeeBeaconStore(null));
+            assertThrows(ForbiddenException.class, () -> access.requireStoreCreateAccess(regionA));
+            assertThrows(ForbiddenException.class, () -> access.requireAdmin());
+        }
+    }
+
+    @Test
+    void requireWriteRejectsOnlyTheViewer() {
+        asUser(storeUser(AdminRole.STORE_VIEWER, ownStore));
+        ForbiddenException denied = assertThrows(ForbiddenException.class, () -> access.requireWrite());
+        assertEquals("Diese Rolle darf nur lesen.", denied.getMessage());
+
+        asUser(storeUser(AdminRole.STORE_EDITOR, ownStore));
+        assertDoesNotThrow(() -> access.requireWrite());
+        asUser(storeManager(ownStore));
+        assertDoesNotThrow(() -> access.requireWrite());
+        asUser(regionManager(regionEntityA));
+        assertDoesNotThrow(() -> access.requireWrite());
+        asUser(admin());
+        assertDoesNotThrow(() -> access.requireWrite());
+    }
+
+    @Test
+    void requireStoreManagementRejectsEditorAndViewer() {
+        asUser(storeUser(AdminRole.STORE_EDITOR, ownStore));
+        ForbiddenException editor = assertThrows(ForbiddenException.class, () -> access.requireStoreManagement(storeInA));
+        assertEquals("Diese Aktion ist Marktleitern vorbehalten.", editor.getMessage());
+
+        asUser(storeUser(AdminRole.STORE_VIEWER, ownStore));
+        assertThrows(ForbiddenException.class, () -> access.requireStoreManagement(storeInA));
+
+        asUser(storeManager(ownStore));
+        assertDoesNotThrow(() -> access.requireStoreManagement(storeInA));
+        assertThrows(ForbiddenException.class, () -> access.requireStoreManagement(otherStoreInA));
+
+        asUser(regionManager(regionEntityA));
+        assertDoesNotThrow(() -> access.requireStoreManagement(storeInA));
+        assertThrows(ForbiddenException.class, () -> access.requireStoreManagement(storeInB));
+
+        asUser(admin());
+        assertDoesNotThrow(() -> access.requireStoreManagement(storeInB));
+    }
+
+    @Test
+    void storeMutationAccessStillRejectsEditorAndViewerForOtherStores() {
+        asUser(storeUser(AdminRole.STORE_EDITOR, ownStore));
+        assertDoesNotThrow(() -> access.requireStoreMutationAccess(storeInA, regionA));
+        assertThrows(ForbiddenException.class, () -> access.requireStoreMutationAccess(otherStoreInA, regionA));
+    }
+
     private void asUser(CurrentAdminUser user) {
         doReturn(user).when(access).currentUser();
     }
@@ -126,6 +193,10 @@ class AdminAccessServiceStoreScopeTest {
     private CurrentAdminUser storeManager(StoreEntity store) {
         UserAccessAssignmentEntity assignment = assignment(AdminRole.STORE_MANAGER, null, store);
         return new CurrentAdminUser("store-subject", "store", null, AdminRole.STORE_MANAGER, assignment);
+    }
+
+    private CurrentAdminUser storeUser(AdminRole role, StoreEntity store) {
+        return new CurrentAdminUser("store-subject", "store", null, role, assignment(role, null, store));
     }
 
     private static UserAccessAssignmentEntity assignment(AdminRole role, RegionEntity region, StoreEntity store) {
