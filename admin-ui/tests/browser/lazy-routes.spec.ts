@@ -33,3 +33,16 @@ for (const [name, url, heading] of [
     expect(errors).toEqual([]);
   });
 }
+
+test("the Suspense fallback is an accessible status region while a route chunk loads", async ({ page }) => {
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/assets/BeaconsPage-*.js", async (route) => { await held; await route.continue(); });
+  await page.goto("/admin/next/beacons/");
+  const fallback = page.getByRole("status").filter({ hasText: "Seite wird geladen" });
+  await expect(fallback).toBeVisible();
+  await expect(fallback).toHaveAttribute("aria-live", "polite");
+  release();
+  await expect(page.getByRole("heading", { level: 1, name: "Beacons" })).toBeVisible();
+  await expect(fallback).toHaveCount(0);
+});
