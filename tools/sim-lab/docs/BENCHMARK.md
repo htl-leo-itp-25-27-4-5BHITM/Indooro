@@ -62,6 +62,14 @@ every result; a baseline is valid only for its corpus hash. Layouts and plans: `
    `wrong-measured-power` declares it wrongly); its own model defaults (`benchmark/estimator-defaults.json`) must differ from
    every scoring world value.
 
+## External static points (origin `external`)
+
+`simlab benchmark run --suite external-static --dataset uji-ble-db` (added by `import-external-ble-datasets`, needs the
+converted dataset, see `EXTERNAL_DATA.md`) runs the same adapter and metric code on real static fingerprints of a public dataset.
+Its result has `origin: external` and a label that names the dataset citation and says "not a measurement by the Indooro team";
+temporal metrics are null; the replication unit is the evaluation point (`runs[].seed` = point index). Such a result is what
+`--external-result` accepts for the `external-cross-check` audit check. The report of an external result never says SIMULATED.
+
 ## Metrics (authoritative; design D4)
 
 Epoch grid of 1 Hz after a 5 s warm-up (`warmupS`), latest estimate at or before each epoch, truth interpolated.

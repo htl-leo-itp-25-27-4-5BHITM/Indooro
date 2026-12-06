@@ -1,0 +1,24 @@
+{
+ "caveats": [
+  "synthetic schema sample, not a result"
+ ],
+ "dataset": {
+  "citation": "Placeholder citation for a schema sample, not a real report.",
+  "doi": "10.5281/zenodo.1618692",
+  "id": "uji-ble-db",
+  "licence": "CC-BY-4.0",
+  "receiver": "Sample Receiver"
+ },
+ "detection": {
+  "rate": 0.11
+ },
+ "fit": {
+  "campaign": "3",
+  "role": "calibration"
+ },
+ "label": "EXTERNAL REAL DATA, not a measurement by the Indooro team",
+ "origin": "external",
+ "report": "uci-detection-calibration",
+ "schema": "indooro-model-calibration/1",
+ "tool": "indooro-sim-lab-0.1.0"
+}
