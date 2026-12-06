@@ -40,6 +40,6 @@
 
 ## 6. Final verification
 
-- [ ] 6.1 `npx -y @fission-ai/openspec@1.3.1 validate record-replay-binary-provenance --strict` and `validate --all --strict`.
+- [x] 6.1 `npx -y @fission-ai/openspec@1.3.1 validate record-replay-binary-provenance --strict` and `validate --all --strict`.
 - [x] 6.2 `swift test` (IndooroKit, Linux), `pytest tools/sim-lab/tests -q`, `python3 tools/sim-lab/benchmark/check_baseline_revision.py --base-ref origin/eng/integration` exit 0 (baseline untouched).
 - [x] 6.3 `git status` shows `BuildStamp.swift` with the committed default `unstamped` values.
