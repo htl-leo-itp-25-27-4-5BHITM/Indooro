@@ -33,6 +33,10 @@ test("admin sees all stores, region manager only the region, store manager only 
   assert.deepEqual(accessibleStores({ role: "region-manager", scope: { regionId: "region-2", regionName: "Wien", storeId: null, storeName: null } }, stores), [wien]);
   assert.deepEqual(accessibleStores({ role: "store-manager", scope: { regionId: "region-1", regionName: null, storeId: "store-linz", storeName: "Linz Mitte" } }, stores), [linz]);
   assert.deepEqual(accessibleStores({ role: "store-manager", scope: null }, stores), []);
+  for (const role of ["store-editor", "store-viewer"]) {
+    assert.deepEqual(accessibleStores({ role, scope: { regionId: "region-1", regionName: null, storeId: "store-linz", storeName: "Linz Mitte" } }, stores), [linz]);
+    assert.deepEqual(accessibleStores({ role, scope: null }, stores), []);
+  }
   assert.deepEqual(accessibleStores(undefined, stores), stores);
 });
 
