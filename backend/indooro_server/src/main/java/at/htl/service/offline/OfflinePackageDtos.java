@@ -20,28 +20,28 @@ public final class OfflinePackageDtos {
     }
 
     @Schema(name = "OfflinePackageManifest")
-    public record Manifest(String format, UUID storeId, String packageVersion, List<ManifestPart> parts) {
+    public record Manifest(@Schema(required = true) String format, @Schema(required = true) UUID storeId, @Schema(required = true) String packageVersion, @Schema(required = true) List<ManifestPart> parts) {
     }
 
     /** {@code count} is null for the layout part. */
     @JsonInclude(JsonInclude.Include.ALWAYS)
     @Schema(name = "OfflinePackageManifestPart")
-    public record ManifestPart(String name, String version, int bytes, Integer count, boolean truncated) {
+    public record ManifestPart(@Schema(required = true) String name, @Schema(required = true) String version, @Schema(required = true) int bytes, @Schema(required = true) Integer count, @Schema(required = true) boolean truncated) {
     }
 
     @Schema(name = "OfflineBeaconsPart")
-    public record BeaconsPart(UUID storeId, List<BeaconEntry> beacons) {
+    public record BeaconsPart(@Schema(required = true) UUID storeId, @Schema(required = true) List<BeaconEntry> beacons) {
     }
 
     @Schema(name = "OfflineBeaconEntry")
-    public record BeaconEntry(String beaconCode, String uuid, Integer major, Integer minor) {
+    public record BeaconEntry(@Schema(required = true) String beaconCode, @Schema(required = true) String uuid, @Schema(required = true) Integer major, @Schema(required = true) Integer minor) {
     }
 
     @Schema(name = "OfflineCataloguePart")
-    public record CataloguePart(UUID storeId, String storeCode, boolean truncated, List<CatalogueProduct> products) {
+    public record CataloguePart(@Schema(required = true) UUID storeId, @Schema(required = true) String storeCode, @Schema(required = true) boolean truncated, @Schema(required = true) List<CatalogueProduct> products) {
     }
 
     @Schema(name = "OfflineCatalogueProduct")
-    public record CatalogueProduct(int id, String name, Double price, String layoutCode) {
+    public record CatalogueProduct(@Schema(required = true) int id, @Schema(required = true) String name, @Schema(required = true) Double price, @Schema(required = true) String layoutCode) {
     }
 }
