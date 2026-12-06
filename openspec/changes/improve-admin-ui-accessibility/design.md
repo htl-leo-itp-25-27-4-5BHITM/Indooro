@@ -19,7 +19,7 @@ Non-goals: editor (own lane), catalogue and beacon pages (own lanes), changing t
 
 ## Data shapes
 
-`a11y-known.json`: array of `{ route: string, rule: string, reason: string, since: string }`, unique on (route, rule). `fieldProps` input: `Record<string, string[]>` (the `ApiClientError.fieldErrors` shape already used in both pages).
+`a11y-known.json`: array of `{ route: string, state: string, rule: string, reason: string, since: string }`, unique on (route, state, rule). `state` is the scanned state (`forbidden`, `session-expired`, `not-found`, `loading`, `list-error`, `validation-create`, `validation-detail`, `ready`); one test per state scans all viewports and colour schemes, so the stale check is exact. `fieldProps` input: `Record<string, string[]>` (the `ApiClientError.fieldErrors` shape already used in both pages).
 
 ## Error cases
 
