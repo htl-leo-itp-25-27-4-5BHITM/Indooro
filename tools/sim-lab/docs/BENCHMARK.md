@@ -76,7 +76,7 @@ a better score on them is not evidence for a real store.
 - **Rebuild.** `simlab benchmark corpus verify-families` regenerates in memory and exits 5 on any differing byte (also run by
   `pytest -m corpus`). `build-families --force` rewrites the files; that changes the corpus hash, so bump `corpusVersion` and record a
   baseline revision with a reason in the same reviewed commit. Limits of the generator: `simlab storegen describe limits`.
-- **Runtime.** The suite has 2020 recordings (101 applicable store-scenario pairs, 2 worlds, 10 seeds) per run and is not part of the pull request gate; CI runs it where `scoring` runs.
+- **Runtime.** The suite has 2020 recordings (101 applicable store-scenario pairs, 2 worlds, 10 seeds) per run and is not part of the pull request gate; CI runs it where `scoring` runs. Measured (simulated workload, shared 4-core machine, `--jobs 2`, replay binary built in `swift:6.2-noble`): `scoring` 780 recordings in 260 s; `store-families` about 0.67 s per recording including the 100 s `verify-families` of the audit, so roughly 20 to 25 minutes for the full suite. The scoring job has `timeout-minutes: 90`, so both suites together fit with margin; the first scheduled run on the real runner gives the CI figure.
 
 ## How a run works (and why it is not circular)
 
