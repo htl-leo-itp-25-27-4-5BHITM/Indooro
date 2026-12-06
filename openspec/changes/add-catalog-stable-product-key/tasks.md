@@ -34,8 +34,8 @@
 
 ## 5. OpenSearch integration test (class 1 with service container)
 
-- [ ] 5.1 `ProductKeyOpenSearchTest` (skips locally if OpenSearch is unreachable, fails when `CI=true`): mapping update on an index created without the field, per-store term lookup, same key in two stores, keyed re-import keeps ids and moves the shelf, recipe mapping resolves afterwards (stub the mapping lookup by id).
-- [ ] 5.2 Verify: `./mvnw -q verify -Dtest=ProductKeyOpenSearchTest` (with the OpenSearch container started as the CI backend job does).
+- [x] 5.1 `ProductKeyOpenSearchTest` (skips locally if OpenSearch is unreachable, fails when `CI=true`): mapping update on an index created without the field, per-store term lookup, same key in two stores, keyed re-import keeps ids and moves the shelf, recipe mapping resolves afterwards (stub the mapping lookup by id).
+- [x] 5.2 Verify: `./mvnw -q verify -Dtest=ProductKeyOpenSearchTest` (with the OpenSearch container started as the CI backend job does).
 
 ## 6. Contract
 
