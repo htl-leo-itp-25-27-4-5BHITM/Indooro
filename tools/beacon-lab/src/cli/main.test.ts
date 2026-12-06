@@ -21,15 +21,31 @@ describe("runCli", () => {
     expect(r.io.err.join("")).toMatch(/Warnung:/); // diagnostics on stderr only
   });
 
-  it("labels synthetic input", async () => {
+  it("an undeclared recording is unknown, not real, whatever its file name says (EP-03)", async () => {
     const doc = (await run(BASE_ARGS)).json();
-    expect(doc.cli.resolved).toMatchObject({ origin: "synthetic", simulated: true, unit: "LE", scaleConfirmed: false });
-    expect(["filename", "file"]).toContain(doc.cli.resolved.originSource);
+    expect(doc.cli.resolved).toMatchObject({ origin: "unknown", simulated: false });
+    expect(doc.results[0].origin).toBe("unknown");
+    expect(doc.runs[0].measuredEvidence).toBe(false);
+  });
+
+  it("labels synthetic input", async () => {
+    const doc = (await run([...BASE_ARGS, "--origin", "synthetic"])).json();
+    expect(doc.cli.resolved).toMatchObject({ origin: "synthetic", originSource: "flag", simulated: true, unit: "LE", scaleConfirmed: false });
     expect(doc.hasSyntheticData).toBe(true);
     expect(doc.limitations.join("\n")).toMatch(/synthetische \(simulierte\) Daten/);
     expect(doc.results[0].origin).toBe("synthetic");
     expect(doc.results[0].metrics.unit).toBe("LE");
     expect(doc.results[0].warnings.some((w: string) => w.startsWith("Maßstab nicht bestätigt"))).toBe(true);
+  });
+
+  it("sets simulated for synthetic and simulated only; no non-measured origin reads as real", async () => {
+    const expectedSim = { real: false, synthetic: true, simulated: true, external: false, unknown: false } as const;
+    for (const origin of Object.keys(expectedSim) as (keyof typeof expectedSim)[]) {
+      const doc = (await run([...BASE_ARGS, "--origin", origin])).json();
+      expect([origin, doc.cli.resolved.origin, doc.cli.resolved.simulated]).toEqual([origin, origin, expectedSim[origin]]);
+      expect(doc.results[0].origin).toBe(origin);
+      expect(doc.hasSyntheticData).toBe(origin === "synthetic" || origin === "simulated" || origin === "external");
+    }
   });
 
   it("inputs list base names and hashes only", async () => {

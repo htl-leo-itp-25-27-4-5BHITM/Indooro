@@ -69,13 +69,19 @@ describe("parseArgs", () => {
     expect(bad([...base, "--demo-plan"])).toMatch(/schließen sich aus/);
   });
 
+  it("accepts every DataOrigin for --origin", () => {
+    for (const o of ["real", "synthetic", "simulated", "external", "unknown"]) {
+      expect(parseArgs([...base, "--origin", o]).ok).toBe(true);
+    }
+  });
+
   it("rejects missing, repeated and wrongly typed values", () => {
     expect(bad([...base, "--out"])).toMatch(/Wert/);
     expect(bad([...base, "--out", "a", "--out", "b"])).toMatch(/nur einmal/);
     expect(bad([...base, "--demo-plan=1"].filter((a) => a !== "--layout" && a !== "l.json"))).toMatch(/keinen Wert/);
     expect(bad([...base, "--algorithm", "magic"])).toMatch(/algorithm/);
     expect(bad([...base, "--format", "xml"])).toMatch(/format/);
-    expect(bad([...base, "--origin", "external"])).toMatch(/origin/);
+    expect(bad([...base, "--origin", "measured"])).toMatch(/origin/);
   });
 
   it("validates numbers", () => {
