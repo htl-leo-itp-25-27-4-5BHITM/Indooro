@@ -62,7 +62,7 @@ changes:
   - {id: add-shopper-list-refresh-by-ids,      ep: EP-79, program: shopper,      wave: 6, cloud: 2, lane: swift,    depends_on: [EP-44], soft: [EP-38, EP-74, EP-75], status: ready-after-deps}
   - {id: add-offers-and-promotion-placements,  ep: EP-45, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-21], soft: [EP-44], status: ready-after-deps}
   - {id: add-anonymous-path-analytics,         ep: EP-46, program: platform,     wave: 5, cloud: 1, lane: backend-platform, depends_on: [], soft: [EP-47], status: blocked-team}
-  - {id: add-backend-observability,            ep: EP-51, program: platform,     wave: 5, cloud: 1, lane: backend-platform, depends_on: [], soft: [EP-50, EP-47], status: in-progress}
+  - {id: add-backend-observability,            ep: EP-51, program: platform,     wave: 5, cloud: 1, lane: backend-platform, depends_on: [], soft: [EP-50, EP-47], status: merged-open-human-tasks}
   - {id: add-admin-audit-log,                  ep: EP-48, program: platform,      wave: 5, cloud: 1, lane: backend-platform, depends_on: [],                soft: [EP-15, EP-20, EP-45, EP-47], status: blocked}
   - {id: unify-api-error-model,                ep: EP-50, program: quality,        wave: 5, cloud: 1, lane: contract, depends_on: [],                  soft: [EP-67],              status: merged-open-human-tasks}
   - {id: add-store-staff-roles,                ep: EP-49, program: platform,     wave: 5, cloud: 1, lane: backend-platform, depends_on: [],          soft: [EP-14, EP-16, EP-20, EP-48], status: ready}
@@ -94,7 +94,7 @@ changes:
   - {id: add-backend-integration-tests-with-postgres-in-ci, ep: EP-86, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [], soft: [EP-28, EP-92], status: merged-open-human-tasks}
   - {id: make-backend-tests-port-safe, ep: EP-92, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [], soft: [EP-86, EP-68, EP-93], status: merged-open-human-tasks}
   - {id: accept-readiness-enum-additions-in-contract-ledger, ep: EP-97, program: quality, wave: 6, cloud: 1, lane: contract, depends_on: [EP-67], soft: [EP-50, EP-92], status: merged-open-human-tasks}
-  - {id: fix-pdf-export-long-product-ids, ep: EP-99, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [], soft: [EP-22, EP-68], status: in-progress}
+  - {id: fix-pdf-export-long-product-ids, ep: EP-99, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [], soft: [EP-22, EP-68], status: merged}
   - {id: evaluate-continuous-truth-in-positioning-lab, ep: EP-101, program: simulation, wave: 6, cloud: 1, lane: beaconlab, depends_on: [EP-11], soft: [EP-09, EP-29], status: in-progress}
 lanes:
   swift: "swift/indooro-EinkaeuferFinal/** : one writing session at a time"
