@@ -12,7 +12,7 @@
 - [x] 1.3 Create `Sources/IndooroPropertyKit/{SplitMix64,Property,JSONMutator,Generators}.swift` per design D1 and D2. `Generators.swift`: `randomUnicodeString`, `uuidSpellings(of:)`, `randomPolyline`, `randomFiniteDouble`. `JSONMutator`: `flipByte`, `truncate`, `duplicateLine`, `swapLines`, `injectControl`, `nestingBomb(depth:)`, `repeatLine(toBytes:)`. Run `swift test --filter IndooroPropertyKitTests`.
 - [x] 1.4 Move `SplitMix64` out of `Sources/IndooroNavigationTestKit/SeededRandom.swift` (keep the file with `@_exported import IndooroPropertyKit`). If the compiler rejects it, use the fallback of D2. Run the full `swift test` and `swift test --filter NavigationReplayTests 2>&1 | grep '^REPLAY ' | diff - /tmp/replay-before.txt` (must be empty).
 - [x] 1.5 Add `assertProperty` to `IndooroNavigationTestKit` and `Tests/IndooroModelsTests/AssertProperty.swift`; replace the inline generator in `Tests/IndooroModelsTests/SIMDShimTests.swift` (Apple-only block) by `SplitMix64` from the kit.
-- [ ] 1.6 Add `Sources/IndooroNavigationTestKit/RandomLayouts.swift` (design D4) with a test `Tests/IndooroNavigationTests/RandomLayoutsTests.swift`: same seed gives equal JSON bytes, exactly one entrance, ids unique, decodes to `[LayoutElement]`, `IndoorGraphBuilder.fromLayout` runs for 100 seeds.
+- [x] 1.6 Add `Sources/IndooroNavigationTestKit/RandomLayouts.swift` (design D4) with a test `Tests/IndooroNavigationTests/RandomLayoutsTests.swift`: same seed gives equal JSON bytes, exactly one entrance, ids unique, decodes to `[LayoutElement]`, `IndoorGraphBuilder.fromLayout` runs for 100 seeds.
 
 ## 2. Parsers (tests are the deliverable; no production change)
 
