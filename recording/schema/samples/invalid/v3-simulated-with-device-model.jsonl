@@ -1,0 +1,5 @@
+{"type":"session","t":1795000000.0,"schema":"indooro-recording/3","origin":"simulated","receiver":"profile-ios-default","source":{"kind":"simulator","generator":"indooro-sim-lab","version":"0.1.0","seed":7,"scenarioId":"aisle-change","parameterHash":"b574c0f8de904c9b8d17488f1d75c43e0f16fa60106587d6ab3d065dcf15b1ef"},"deviceModel":"iPhone15,3"}
+{"type":"layout","t":1795000000.0,"revision":1}
+{"type":"measurement","t":1795000001.0,"source":"ranging","beacon":"Indooro1","rssi":-62,"accuracy":2.1,"proximity":"near"}
+{"type":"measurement","t":1795000001.0,"source":"ranging","beacon":"Indooro2","rssi":-71}
+{"type":"truth","t":1795000002.0,"x":1.5,"y":2.0,"marker":"M1"}

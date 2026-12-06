@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="20000mm" height="10000mm" viewBox="0 0 20000 10000">
+  <g id="Regale"><rect x="1000" y="1000" width="4000" height="1000"/></g>
+  <g id="Hidden1" display="none"><rect x="1000" y="3000" width="4000" height="1000"/></g>
+  <g id="Hidden2" style="fill:red; display:none"><rect x="1000" y="5000" width="4000" height="1000"/></g>
+  <g id="Hidden3" visibility="hidden"><rect x="1000" y="7000" width="4000" height="1000"/></g>
+</svg>

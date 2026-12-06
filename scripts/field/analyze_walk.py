@@ -11,7 +11,8 @@ Aufruf (Repo-Wurzel, ueber den Wrapper):
 
 Ohne AUFNAHME gilt die neueste `*.jsonl` in `NavigationFixtures/incoming/`. Das Original bleibt unveraendert.
 Zwischenstand und Report liegen in `NavigationFixtures/exports/` (gitignored). Aufnahmen, deren Dateiname mit
-`synthetic-` beginnt, tragen im Report die Kennzeichnung SYNTHETISCH.
+`synthetic-` beginnt, tragen im Report die Kennzeichnung SYNTHETISCH. Die Herkunft (origin) im Report kommt aus der
+Kopfzeile `session` der Aufnahme, nie aus dem Dateinamen: ohne ausdrueckliches `origin: measured` gilt keine Messung.
 
 Exit: 0 Report geschrieben, 1 Anonymisierung oder Replay fehlgeschlagen, 2 Aufruf- oder Eingabefehler.
 """
@@ -31,6 +32,7 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import field_stats  # noqa: E402
+import recording_origin  # noqa: E402
 import walk_report  # noqa: E402
 from anonymize_recording import anonymize_lines  # noqa: E402
 from check_recording_anonymized import check_lines, split_lines  # noqa: E402
@@ -217,6 +219,7 @@ def build_report(
     layout_path: Path,
     site: str,
     synthetic: bool,
+    origin: str,
     records: Sequence[Dict[str, object]],
     ticks_path: Path,
     replay_text: str,
@@ -256,9 +259,23 @@ def build_report(
         field_stats.parse_replay_lines(replay_text),
     )
 
-    title = "SYNTHETISCH (keine Messung)" if synthetic else "Feldaufnahme"
+    # Die aufgeloeste Herkunft entscheidet; der Dateiname (synthetic-*) wirkt nur ohne Angabe (`unknown`) als
+    # zusaetzliche Vorsicht und widerspricht nie einer ausdruecklichen Erklaerung.
+    not_measured = origin in ("simulated", "external") or (synthetic and origin == "unknown")
+    if not_measured:
+        title = "SYNTHETISCH (keine Messung)"
+    elif origin == "measured":
+        title = "Feldaufnahme"
+    else:
+        title = "Herkunft UNBEKANNT (kein Messnachweis)"
     lines: List[str] = [f"# Report {report_id}: {site} – {title}", ""]
-    if synthetic:
+    if origin == "unknown" and not synthetic:
+        lines += [
+            "> **Herkunft UNBEKANNT.** Die Kopfzeile erklärt kein `origin: measured` (Aufnahme im Format `/2`, ohne `session` "
+            "oder ohne `origin`). Die Zahlen sind kein Messnachweis, bis die Aufnahme ausdrücklich als gemessen erklärt ist.",
+            "",
+        ]
+    if not_measured:
         lines += [
             "> **SYNTHETISCH – keine Messung.** Die Funkwerte stammen aus einem Modell mit festem Seed "
             "(`scripts/field/make_synthetic_walk.py`). Diese Zahlen sind ein Probelauf der Werkzeugkette und dürfen "
@@ -269,7 +286,8 @@ def build_report(
         f"- Datum: {date}",
         f"- Commit: `{git_commit()}` (Werkzeuge und Pipeline; Replay mit `StabilizedNavigationConfig.default`)",
         f"- Befehl: `{command}`",
-        f"- Quelle: {'**synthetische Aufnahme, keine Messdaten**' if synthetic else 'echte Feldaufnahme (DEBUG-Recorder, anonymisiert)'}",
+        f"- Herkunft (`session.origin`): {recording_origin.LABELS[origin]}",
+        f"- Quelle: {'**synthetische Aufnahme, keine Messdaten**' if not_measured else ('echte Feldaufnahme (DEBUG-Recorder, anonymisiert)' if origin == 'measured' else '**Herkunft unbekannt, nicht als Messung verwendbar**')}",
         f"- Aufnahme: `{source_path.name}`, {summary.duration_s:.0f} s, {summary.lines} Zeilen "
         f"(Messungen {summary.measurements}, Wahrheitsmarker {summary.truths}, Ereignisse {summary.events}, fremde iBeacons {summary.scans})",
         f"- Layout: `{layout_path.name}`, {len(layout_beacons)} Beacons ({', '.join(sorted(layout_beacons)) or 'keine'})",
@@ -368,7 +386,7 @@ def analyze(
         report = build_report(
             report_id=f"{recording_date(recording, records)}-{site}-{name}",
             source_path=recording, layout_path=layout_path, site=site, synthetic=is_synthetic(recording),
-            records=records, ticks_path=ticks_path, replay_text=replay_text, markers_path=markers,
+            origin=recording_origin.origin_of_records(records), records=records, ticks_path=ticks_path, replay_text=replay_text, markers_path=markers,
             layout=layout_data, min_window=min_window, position_source=position_source,
             command=command or f"scripts/field/analyze_walk.sh {recording} --site {site}",
         )

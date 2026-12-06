@@ -129,13 +129,21 @@ public struct TruthRecord: Codable, Equatable {
     public var y: Float
     /// Optionaler Referenzpunkt-Marker (`^M[0-9]{1,3}$`, indooro-recording/2); ohne Auswahl entfaellt das Feld.
     public var marker: String?
+    /// Art der Bodenwahrheit (indooro-recording/3): Referenzpunkt oder fortlaufende Spur; `nil` bei aelteren Aufnahmen.
+    public var kind: TruthKind?
 
-    public init(t: TimeInterval, x: Float, y: Float, marker: String? = nil) {
+    public init(t: TimeInterval, x: Float, y: Float, marker: String? = nil, kind: TruthKind? = nil) {
         self.t = t
         self.x = x
         self.y = y
         self.marker = marker
+        self.kind = kind
     }
+}
+
+/// `truth.kind` (indooro-recording/3).
+public enum TruthKind: String, Codable, Equatable, CaseIterable {
+    case marker, continuous
 }
 
 /// Messszenario aus dem Messprotokoll (indooro-recording/2).
@@ -145,35 +153,184 @@ public enum SessionScenario: String, Codable, Equatable, CaseIterable {
 
 /// Rolle der Aufnahme (indooro-recording/2).
 public enum SessionRole: String, Codable, Equatable, CaseIterable {
-    case calibration, evaluation
+    case calibration, evaluation, exploration
 }
 
-/// Erste Zeile einer Aufnahme (indooro-recording/2). Bewusst ohne Freitext, Geraetename oder Geraete-ID.
+/// Herkunft einer Aufnahme (indooro-recording/3). `unknown` ist ein reiner Leserwert (nie im Schreibformat):
+/// Er entsteht in `resolve`, wird nicht dekodiert und nicht kodiert.
+public enum RecordingOrigin: String, Codable, Equatable, CaseIterable {
+    case measured, external, simulated, unknown
+
+    public init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        guard let value = RecordingOrigin(rawValue: raw), value != .unknown else {
+            throw DecodingError.dataCorrupted(.init(
+                codingPath: decoder.codingPath, debugDescription: "Unrecognized recording origin '\(raw)'"
+            ))
+        }
+        self = value
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        guard self != .unknown else {
+            throw EncodingError.invalidValue(self, .init(codingPath: encoder.codingPath, debugDescription: "unknown is a reader-only value"))
+        }
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
+
+    /// Ergebnis der gemeinsamen Tabelle `recording/schema/origin-resolution.json`: nur eine explizite
+    /// `origin`-Angabe einer Sitzung ab `/3` zaehlt; `/2`, fehlende Sitzung und fehlende Angabe ergeben `unknown`.
+    /// Der Dateiname beeinflusst das Ergebnis nie (Parameter nur zur Dokumentation und fuer Aufrufer).
+    public static func resolve(session: SessionRecord?, fileName: String?) -> RecordingOrigin {
+        guard let session, session.schema != "indooro-recording/2" else { return .unknown }
+        return session.origin ?? .unknown
+    }
+}
+
+/// `session.environment` (indooro-recording/3).
+public struct RecordingEnvironment: Codable, Equatable {
+    public var layoutId: String?
+    public var beaconCount: Int?
+    public var ceilingHeightM: Double?
+
+    public init(layoutId: String? = nil, beaconCount: Int? = nil, ceilingHeightM: Double? = nil) {
+        self.layoutId = layoutId
+        self.beaconCount = beaconCount
+        self.ceilingHeightM = ceilingHeightM
+    }
+}
+
+/// Eintrag in `session.beacons` (indooro-recording/3).
+public struct DeclaredBeacon: Codable, Equatable {
+    public var id: String
+    public var x: Double
+    public var y: Double
+    public var measuredPower: Int?
+    public var txPower: Double?
+    public var intervalMs: Int?
+
+    public init(id: String, x: Double, y: Double, measuredPower: Int? = nil, txPower: Double? = nil, intervalMs: Int? = nil) {
+        self.id = id
+        self.x = x
+        self.y = y
+        self.measuredPower = measuredPower
+        self.txPower = txPower
+        self.intervalMs = intervalMs
+    }
+}
+
+/// Quelle `kind: dataset` (externer, oeffentlicher Datensatz).
+public struct DatasetSource: Codable, Equatable {
+    public var datasetId: String
+    public var licence: String
+    public var citation: String
+    public var converter: String
+    public var doi: String?
+    public var url: String?
+    public var archiveSha256: String?
+
+    public init(
+        datasetId: String, licence: String, citation: String, converter: String,
+        doi: String? = nil, url: String? = nil, archiveSha256: String? = nil
+    ) {
+        self.datasetId = datasetId
+        self.licence = licence
+        self.citation = citation
+        self.converter = converter
+        self.doi = doi
+        self.url = url
+        self.archiveSha256 = archiveSha256
+    }
+}
+
+/// `session.source` (indooro-recording/3), je nach `kind` Simulator oder Datensatz.
+public enum RecordingSource: Codable, Equatable {
+    case simulator(generator: String, version: String, seed: Int, scenarioId: String, parameterHash: String)
+    case dataset(DatasetSource)
+
+    private enum Keys: String, CodingKey { case kind, generator, version, seed, scenarioId, parameterHash }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: Keys.self)
+        switch try container.decode(String.self, forKey: .kind) {
+        case "simulator":
+            self = .simulator(
+                generator: try container.decode(String.self, forKey: .generator),
+                version: try container.decode(String.self, forKey: .version),
+                seed: try container.decode(Int.self, forKey: .seed),
+                scenarioId: try container.decode(String.self, forKey: .scenarioId),
+                parameterHash: try container.decode(String.self, forKey: .parameterHash)
+            )
+        case "dataset":
+            self = .dataset(try DatasetSource(from: decoder))
+        case let other:
+            throw DecodingError.dataCorruptedError(forKey: .kind, in: container, debugDescription: "Unrecognized source kind '\(other)'")
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: Keys.self)
+        switch self {
+        case .simulator(let generator, let version, let seed, let scenarioId, let parameterHash):
+            try container.encode("simulator", forKey: .kind)
+            try container.encode(generator, forKey: .generator)
+            try container.encode(version, forKey: .version)
+            try container.encode(seed, forKey: .seed)
+            try container.encode(scenarioId, forKey: .scenarioId)
+            try container.encode(parameterHash, forKey: .parameterHash)
+        case .dataset(let dataset):
+            try container.encode("dataset", forKey: .kind)
+            try dataset.encode(to: encoder)
+        }
+    }
+}
+
+/// Erste Zeile einer Aufnahme (indooro-recording/2 und /3). Bewusst ohne Freitext (ausser dem begrenzten
+/// `source.citation`), Geraetename oder Geraete-ID. `app`, `deviceModel`, `os` fehlen bei `simulated` und `external`.
 public struct SessionRecord: Codable, Equatable {
     public var t: TimeInterval
     public var schema: String
-    public var app: String
-    public var deviceModel: String
-    public var os: String
+    public var app: String?
+    public var deviceModel: String?
+    public var os: String?
+    public var origin: RecordingOrigin?
+    public var receiver: String?
     public var scenario: SessionScenario?
     public var role: SessionRole?
+    public var shadowMode: Bool?
+    public var environment: RecordingEnvironment?
+    public var source: RecordingSource?
+    public var beacons: [DeclaredBeacon]?
 
     public init(
         t: TimeInterval,
         schema: String,
-        app: String,
-        deviceModel: String,
-        os: String,
+        app: String? = nil,
+        deviceModel: String? = nil,
+        os: String? = nil,
+        origin: RecordingOrigin? = nil,
+        receiver: String? = nil,
         scenario: SessionScenario? = nil,
-        role: SessionRole? = nil
+        role: SessionRole? = nil,
+        shadowMode: Bool? = nil,
+        environment: RecordingEnvironment? = nil,
+        source: RecordingSource? = nil,
+        beacons: [DeclaredBeacon]? = nil
     ) {
         self.t = t
         self.schema = schema
         self.app = app
         self.deviceModel = deviceModel
         self.os = os
+        self.origin = origin
+        self.receiver = receiver
         self.scenario = scenario
         self.role = role
+        self.shadowMode = shadowMode
+        self.environment = environment
+        self.source = source
+        self.beacons = beacons
     }
 }
 
@@ -191,6 +348,8 @@ public struct SyncRecord: Codable, Equatable {
 /// Reine Hilfsfunktionen fuer die Metadaten von indooro-recording/2 (ohne UIKit, testbar).
 public enum RecordingMetadata {
     public static let schema = "indooro-recording/2"
+    /// Schema-Versionen, die dieser Leser kennt (der Schreiber bleibt bis Task 7.1 bei `/2`).
+    public static let supportedSchemas = ["indooro-recording/2", "indooro-recording/3"]
 
     private static func isDigits(_ text: Substring, maxCount: Int) -> Bool {
         !text.isEmpty && text.count <= maxCount && text.allSatisfy { $0 >= "0" && $0 <= "9" }
@@ -670,6 +829,8 @@ public enum NavigationReplay {
                 // Ein Replay laeuft gegen genau ein Layout (Parameter); die Zeile dokumentiert nur die Identitaet.
                 break
             case .truth(let record):
+                // `kind: continuous` is a position track (simulator, dataset), not a marker: marker-based metrics ignore it.
+                guard record.kind != .continuous else { break }
                 let point = SIMD2<Float>(record.x, record.y)
                 pendingTruth.append(point)
                 latestTruth = (point, record.t)

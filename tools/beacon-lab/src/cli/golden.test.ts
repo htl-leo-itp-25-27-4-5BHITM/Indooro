@@ -27,7 +27,7 @@ function compare(actual: unknown, expected: unknown, path: string, problems: str
 describe("golden file", () => {
   it("weighted-centroid on the synthetic sample matches samples/cli/expected-weighted-centroid.json", async () => {
     const io = sampleIo();
-    const code = await runCli(["evaluate", "--recording", RECORDING, "--layout", LAYOUT, "--algorithm", "weighted-centroid", "--now", NOW], io);
+    const code = await runCli(["evaluate", "--recording", RECORDING, "--layout", LAYOUT, "--algorithm", "weighted-centroid", "--origin", "synthetic", "--now", NOW], io);
     expect(code).toBe(0);
     const problems: string[] = [];
     compare(JSON.parse(io.out.join("")), JSON.parse(sample("cli/expected-weighted-centroid.json")), "$", problems);

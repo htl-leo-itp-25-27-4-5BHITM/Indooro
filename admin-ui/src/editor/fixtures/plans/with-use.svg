@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="20000mm" height="10000mm" viewBox="0 0 20000 10000">
+  <defs><symbol id="shelf"><rect width="4000" height="1000"/></symbol></defs>
+  <g id="Regale">
+    <use xlink:href="#shelf" x="1000" y="1000"/>
+    <use xlink:href="#shelf" x="8000" y="1000"/>
+    <rect x="1000" y="5000" width="4000" height="1000"/>
+  </g>
+</svg>

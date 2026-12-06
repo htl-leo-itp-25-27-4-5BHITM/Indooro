@@ -21,6 +21,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import recording_origin  # noqa: E402
+
 SCHEMA = "indooro-position-comparison/1"
 
 # Vorab festgelegt (POSITIONING_DECISION.md, Abschnitt 4). Nicht nach dem ersten echten Vergleich ändern.
@@ -29,8 +33,8 @@ MIN_EPOCHS_WITH_TRUTH = 100
 EPSILON_ERROR_M = 0.3  # Median und P90: Unterschiede unter 0,3 m (Genauigkeit der Referenz) gelten als gleich
 DELTA_RATE = 0.01  # Ausfall- und Sprungrate: Unterschiede bis 1 Prozentpunkt gelten als gleich
 
-SYNTHETIC_PREFIX = "synthetic-"  # Abschnitt 3, Punkt 1: Dateiname nicht synthetic-...
-REHEARSAL_PREFIX = "rehearsal-"  # Generalprobe (make_synthetic_recordings.py): kein Feldlauf, außer mit allow_rehearsal
+# Herkunft kommt aus der Kopfzeile der Aufnahme (`recordingOrigin` in der Vergleichsdatei), nie aus dem Dateinamen.
+# Nur `measured` zaehlt. `simulated` (z. B. make_synthetic_recordings.py) zaehlt nur mit allow_rehearsal (Generalprobe).
 ROUND_DIGITS = 9  # Grenzfälle (genau -0,3 m, genau 1 Prozentpunkt) duerfen nicht an Fliesskomma-Rauschen scheitern
 
 ERROR_FIGURES = ("median", "p90")
@@ -57,7 +61,7 @@ def _figure(summary: Dict[str, object], method: str, key: str) -> Optional[float
 
 
 def qualify(path: Path, allow_rehearsal: bool = False) -> Tuple[Optional[Run], Optional[str]]:
-    """(Lauf, None) oder (None, Grund). Nur Bewertungsläufe aus dem Feld zählen."""
+    """(Lauf, None) oder (None, Grund). Nur ausdrücklich gemessene Bewertungsläufe zählen (Generalprobe: auch simulierte)."""
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
@@ -66,14 +70,16 @@ def qualify(path: Path, allow_rehearsal: bool = False) -> Tuple[Optional[Run], O
         raise InputError(f"{path}: kein {SCHEMA}")
     recording = data.get("recording") if isinstance(data.get("recording"), dict) else {}
     name = str(recording.get("name") or path.name)
-    if name.startswith(REHEARSAL_PREFIX) and not allow_rehearsal:
-        return None, "Probeaufnahme (rehearsal-), kein Feldlauf (nur mit --allow-rehearsal)"
-    if data.get("origin") != "field" or name.startswith(SYNTHETIC_PREFIX):
-        return None, "synthetisch oder ohne Feldherkunft"
     session = data.get("session")
     role = session.get("role") if isinstance(session, dict) else None
     if role != "evaluation":
         return None, f"Rolle ist {role or 'unbekannt'}, nicht evaluation"
+    origin = data.get(recording_origin.KEY)
+    origin = origin if isinstance(origin, str) and origin in recording_origin.LABELS else "unknown"
+    if origin == "simulated" and not allow_rehearsal:
+        return None, "Herkunft simuliert (Probeaufnahme), kein Messnachweis (nur mit --allow-rehearsal)"
+    if not recording_origin.is_measured_evidence(origin) and not (origin == "simulated" and allow_rehearsal):
+        return None, f"Herkunft {origin}: kein Messnachweis (nur origin measured zählt)"
     summary = data.get("summary")
     if not isinstance(summary, dict):
         return None, "keine summary"
@@ -244,7 +250,7 @@ def render(accepted: Sequence[Run], rejected: Sequence[Tuple[str, str]], verdict
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Entscheidungsregel für die Positionsberechnung anwenden.")
     parser.add_argument("comparisons", nargs="+", type=Path, metavar="LAUF-comparison.json")
-    parser.add_argument("--allow-rehearsal", action="store_true", help="rehearsal-*-Aufnahmen (Generalprobe) mitzählen; nie für eine echte Entscheidung")
+    parser.add_argument("--allow-rehearsal", action="store_true", help="simulierte Aufnahmen (origin simulated, Generalprobe) mitzählen; nie für eine echte Entscheidung")
     args = parser.parse_args(argv)
     try:
         result = evaluate(args.comparisons, args.allow_rehearsal)

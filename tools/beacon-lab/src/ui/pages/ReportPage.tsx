@@ -9,6 +9,7 @@ import { Badge, Button, Callout, Card, EmptyState, Field, OriginBadge, PageHeade
 import { href } from "../router";
 import { useCampaign } from "../state/LabContext";
 import { fileSlug } from "./workflow/files";
+import { aggregateOrigin, isNotMeasurement } from "../../core/origin";
 
 function Check({ checked, onChange, children, testId }: { checked: boolean; onChange: (v: boolean) => void; children: React.ReactNode; testId?: string }) {
   return (
@@ -87,7 +88,8 @@ export function ReportPage() {
     };
   }, [chosen, chosenResults, reportRuns, runs, campaign, figures, commit, notes, generatedAt]);
 
-  const hasSynthetic = campaign.floorPlan.origin === "synthetic" || reportRuns.some((r) => r.origin === "synthetic") || chosenResults.some((r) => r.origin === "synthetic");
+  const headerOrigin = aggregateOrigin([campaign.floorPlan.origin, ...reportRuns.map((r) => r.origin), ...chosenResults.map((r) => r.origin)]);
+  const hasSynthetic = [campaign.floorPlan.origin, ...reportRuns.map((r) => r.origin), ...chosenResults.map((r) => r.origin)].some(isNotMeasurement);
 
   const allResultsInput: ReportInput = {
     campaign,
@@ -104,7 +106,7 @@ export function ReportPage() {
       <PageHeader
         title="Bericht & Export"
         breadcrumbs={["Ergebnis", "Bericht"]}
-        origin={hasSynthetic ? "synthetic" : "real"}
+        origin={headerOrigin}
         description="Gespeicherte Ergebnisse auswählen, Interpretation ergänzen und den druckbaren Bericht erzeugen."
         actions={
           results.length > 0 ? (

@@ -51,9 +51,9 @@ extension PositioningComparisonResult {
         let sessionObject: Any = session.map {
             [
                 "schema": $0.schema,
-                "app": $0.app,
-                "deviceModel": $0.deviceModel,
-                "os": $0.os,
+                "app": $0.app ?? NSNull(),
+                "deviceModel": $0.deviceModel ?? NSNull(),
+                "os": $0.os ?? NSNull(),
                 "scenario": $0.scenario?.rawValue ?? NSNull(),
                 "role": $0.role?.rawValue ?? NSNull(),
             ] as [String: Any]
@@ -61,7 +61,9 @@ extension PositioningComparisonResult {
 
         let object: [String: Any] = [
             "schema": PositioningComparison.schema,
+            // Legacy, name-based; consumers use `recordingOrigin` (explicit session provenance, EP-03).
             "origin": isSynthetic ? "synthetic" : "field",
+            "recordingOrigin": recordingOrigin.rawValue,
             "unit": "m",
             "recording": [
                 "name": recordingName,
@@ -176,10 +178,11 @@ extension PositioningComparisonResult {
         if let session {
             let scenario = session.scenario?.rawValue ?? "unbekannt"
             let role = session.role?.rawValue ?? "unbekannt"
-            out.append("Lauf:     Rolle \(role), Szenario \(scenario), \(session.deviceModel), \(session.os), App \(session.app)")
+            out.append("Lauf:     Rolle \(role), Szenario \(scenario), \(session.deviceModel ?? "-"), \(session.os ?? "-"), App \(session.app ?? "-")")
         } else {
             out.append("Lauf:     keine session-Zeile (Format 1), Rolle und Szenario unbekannt")
         }
+        out.append("Herkunft: \(recordingOrigin.rawValue)\(recordingOrigin == .unknown ? " (keine explizite Angabe, zaehlt nicht als Messbelegung)" : "")")
         out.append(
             "Takt:     Tick \(Self.num(config.beacon.updateIntervalSeconds, 2)) s, Aufwaermphase "
             + "\(Self.num(config.beacon.warmupSeconds, 1)) s (beide Pfade gleich), Bewegungsmodell aus"

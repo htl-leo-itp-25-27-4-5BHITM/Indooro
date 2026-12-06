@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="40000mm" height="60000mm" viewBox="0 0 40000 60000">
+  <g id="Regale" inkscape:groupmode="layer" inkscape:label="Regale">
+    <rect x="17000" y="38000" width="3000" height="5000"/>
+    <rect x="35000" y="40000" width="3000" height="16000"/>
+    <rect x="29000" y="56000" width="9000" height="3000"/>
+    <rect x="37000" y="21000" width="3000" height="5000"/>
+    <rect x="37000" y="26000" width="3000" height="5000"/>
+    <rect x="37000" y="31000" width="3000" height="5000"/>
+    <rect x="8000" y="0" width="6000" height="3000"/>
+    <rect x="14000" y="0" width="6000" height="3000"/>
+    <rect x="20000" y="0" width="6000" height="3000"/>
+    <rect x="26000" y="0" width="6000" height="3000"/>
+    <rect x="28000" y="11000" width="3000" height="5000"/>
+    <rect x="28000" y="16000" width="3000" height="5000"/>
+    <rect x="28000" y="21000" width="3000" height="5000"/>
+    <rect x="37000" y="11000" width="3000" height="5000"/>
+    <rect x="37000" y="16000" width="3000" height="5000"/>
+    <rect x="25000" y="11000" width="3000" height="5000"/>
+    <rect x="25000" y="16000" width="3000" height="5000"/>
+    <rect x="25000" y="21000" width="3000" height="5000"/>
+    <rect x="33000" y="11000" width="2000" height="15000"/>
+    <rect x="33000" y="28000" width="2000" height="6000"/>
+    <rect x="20000" y="11000" width="3000" height="5000"/>
+    <rect x="20000" y="16000" width="3000" height="5000"/>
+    <rect x="20000" y="21000" width="3000" height="5000"/>
+    <rect x="17000" y="11000" width="3000" height="5000"/>
+    <rect x="17000" y="16000" width="3000" height="5000"/>
+    <rect x="17000" y="21000" width="3000" height="5000"/>
+    <rect x="12000" y="11000" width="3000" height="5000"/>
+    <rect x="12000" y="16000" width="3000" height="5000"/>
+    <rect x="12000" y="21000" width="3000" height="5000"/>
+    <rect x="9000" y="11000" width="3000" height="5000"/>
+    <rect x="9000" y="16000" width="3000" height="5000"/>
+    <rect x="9000" y="21000" width="3000" height="5000"/>
+    <rect x="4000" y="11000" width="3000" height="5000"/>
+    <rect x="4000" y="16000" width="3000" height="5000"/>
+    <rect x="4000" y="21000" width="3000" height="5000"/>
+    <rect x="0" y="11000" width="2000" height="15000"/>
+    <rect x="2000" y="4000" width="4000" height="4000"/>
+    <rect x="8000" y="4000" width="4000" height="4000"/>
+    <rect x="28000" y="28000" width="3000" height="10000"/>
+    <rect x="20000" y="28000" width="3000" height="5000"/>
+    <rect x="20000" y="33000" width="3000" height="5000"/>
+    <rect x="20000" y="38000" width="3000" height="5000"/>
+    <rect x="25000" y="28000" width="3000" height="5000"/>
+    <rect x="25000" y="33000" width="3000" height="5000"/>
+    <rect x="17000" y="28000" width="3000" height="5000"/>
+    <rect x="12000" y="28000" width="3000" height="7000"/>
+    <rect x="9000" y="28000" width="3000" height="7000"/>
+    <rect x="4000" y="28000" width="3000" height="7000"/>
+  </g>
+  <g id="Kassen" inkscape:groupmode="layer" inkscape:label="Kassen">
+    <rect x="2000" y="41000" width="3000" height="6000"/>
+    <rect x="7000" y="41000" width="3000" height="6000"/>
+    <rect x="12000" y="41000" width="2000" height="2000"/>
+    <rect x="12000" y="45000" width="2000" height="2000"/>
+    <rect x="7000" y="51000" width="2000" height="2000"/>
+    <rect x="2000" y="51000" width="2000" height="2000"/>
+  </g>
+  <g id="Eingang" inkscape:groupmode="layer" inkscape:label="Eingang">
+    <rect x="0" y="53000" width="11000" height="7000"/>
+  </g>
+</svg>

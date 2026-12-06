@@ -49,7 +49,7 @@ public enum PositioningComparison {
     public static let schema = "indooro-position-comparison/1"
 
     /// - Parameters:
-    ///   - recordingJSONL: content of an `indooro-recording/1` or `/2` file.
+    ///   - recordingJSONL: content of an `indooro-recording/1`, `/2` or `/3` file.
     ///   - layoutJSON: a `LayoutData` object or the `layout/current` answer (object with a `layout` key).
     ///   - recordingName: file name; a name that starts with `synthetic-` marks the result as SYNTHETIC.
     public static func run(
@@ -74,7 +74,8 @@ public enum PositioningComparison {
         let engine = await EnginePath.run(plan: plan, layout: layout, config: config)
 
         let truthRecords: [TruthRecord] = lines.compactMap {
-            if case .truth(let record) = $0 { return record }
+            // `kind: continuous` is a position track, not a marker (recording-format spec "Truth kind").
+            if case .truth(let record) = $0, record.kind != .continuous { return record }
             return nil
         }
         let session: SessionRecord? = lines.lazy.compactMap {

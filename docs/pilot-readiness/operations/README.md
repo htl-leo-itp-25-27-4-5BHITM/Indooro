@@ -12,6 +12,7 @@ Die Vorlagen für Markt, Testpersonen und Termin liegen im Ordner `../kit/`.
 - `CATALOG_REIMPORT.md`: Sortiment erneut importieren: Abgleich mit dem Markt, die fünf Tabs der Vorschau, Identitätsregel, Entfernen und Rückgängig machen, Grenzen.
 - `STORE_ONBOARDING_CHECKLIST.md`: Neun Punkte, die vor jedem Termin im Markt erledigt sein müssen. Zusätzlich die Einwilligungsregeln und die Sperrregel für fehlendes Backup.
 - `SESSION_RUN_SHEET.md`: Ablauf eines Termins mit 2 bis 3 Stunden, Rollen der zwei Teammitglieder, Ablauf bei einem Fehler der App mit Rückfall auf Modus B oder die Papierliste, Schritte nach dem Termin.
+- `../../privacy/DATA_INVENTORY.md`: technisches Dateninventar aller Speicher (kein Rechtstext, Rechtsspalten `TEAM-ENTSCHEIDUNG`). Aufbewahrungsregeln und letzte Läufe: `GET /api/admin/retention` (Rolle `admin`).
 
 ## Wer liest was
 

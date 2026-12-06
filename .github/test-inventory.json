@@ -32,6 +32,12 @@
       "command": "npm run test:browser"
     },
     {
+      "id": "admin-ui-e2e",
+      "prefix": "admin-ui/tests/e2e/",
+      "workflow": ".github/workflows/admin-e2e.yaml",
+      "command": "npm run test:e2e"
+    },
+    {
       "id": "pilot-showcase-unit",
       "prefix": "pilot-showcase/src/",
       "workflow": ".github/workflows/ci.yaml",
@@ -90,6 +96,12 @@
       "prefix": "scripts/field/",
       "workflow": ".github/workflows/field-tools.yaml",
       "command": "unittest discover -s scripts/field"
+    },
+    {
+      "id": "recording-conformance",
+      "prefix": "recording/conformance/",
+      "workflow": ".github/workflows/recording-format.yaml",
+      "command": "unittest discover -s recording/conformance"
     },
     {
       "id": "ops-scripts",
