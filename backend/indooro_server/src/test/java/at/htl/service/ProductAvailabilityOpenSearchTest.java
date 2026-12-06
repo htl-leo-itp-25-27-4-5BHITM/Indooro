@@ -1,6 +1,7 @@
 package at.htl.service;
 
 import at.htl.model.Product;
+import at.htl.testsupport.OpenSearchAvailability;
 import at.htl.testsupport.TestPorts;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.QuarkusTestProfile;
@@ -8,7 +9,6 @@ import io.quarkus.test.junit.TestProfile;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -27,7 +27,6 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * Availability against a REAL OpenSearch: additive mapping on an index created without the fields, partial update,
@@ -72,11 +71,7 @@ class ProductAvailabilityOpenSearchTest {
     /** Index as it was before this change: no availability fields in the mapping. */
     @BeforeEach
     void freshIndex() throws IOException {
-        if (!reachable && isCi()) {
-            fail("OpenSearch nicht erreichbar auf localhost:" + configuredPort()
-                    + " – in der CI darf ProductAvailabilityOpenSearchTest nicht uebersprungen werden.");
-        }
-        Assumptions.assumeTrue(reachable, "OpenSearch nicht erreichbar – ProductAvailabilityOpenSearchTest übersprungen");
+        OpenSearchAvailability.require(reachable, configuredPort(), getClass().getSimpleName());
         assertEquals(INDEX, indexName);
         assertNotEquals("products", indexName);
         deleteIndex();
@@ -261,10 +256,6 @@ class ProductAvailabilityOpenSearchTest {
         } catch (Exception ignored) {
             // Nothing to delete or OpenSearch not reachable.
         }
-    }
-
-    private static boolean isCi() {
-        return "true".equalsIgnoreCase(System.getenv("CI"));
     }
 
     private static int configuredPort() {

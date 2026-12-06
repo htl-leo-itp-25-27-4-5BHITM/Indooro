@@ -7,6 +7,7 @@ import at.htl.service.CatalogStoreResolver.ResolvedStore;
 import at.htl.service.OpenSearchService;
 import at.htl.service.ProductIndexDefinition;
 import at.htl.service.StoreWriteLock;
+import at.htl.testsupport.OpenSearchAvailability;
 import at.htl.testsupport.TestPorts;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
@@ -14,7 +15,6 @@ import io.quarkus.test.junit.QuarkusTestProfile;
 import io.quarkus.test.junit.TestProfile;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,7 +36,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * EP-44 scenario "Rollback after an availability change" (spec product-catalog-search, requirement "Whole-document
@@ -99,11 +98,7 @@ class CatalogImportRollbackAvailabilityOpenSearchTest {
 
     @BeforeEach
     void reset() throws IOException {
-        if (!reachable && "true".equalsIgnoreCase(System.getenv("CI"))) {
-            fail("OpenSearch nicht erreichbar auf localhost:" + TestPorts.configuredOpenSearchPort()
-                    + " - in der CI darf CatalogImportRollbackAvailabilityOpenSearchTest nicht uebersprungen werden.");
-        }
-        Assumptions.assumeTrue(reachable, "OpenSearch nicht erreichbar - CatalogImportRollbackAvailabilityOpenSearchTest uebersprungen");
+        OpenSearchAvailability.require(reachable, TestPorts.configuredOpenSearchPort(), getClass().getSimpleName());
         org.mockito.Mockito.when(storeResolver.resolveOptional(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).thenReturn(STORE);
         client.deleteByQuery(d -> d.index(INDEX).query(q -> q.matchAll(m -> m)).refresh(true));
         ActiveLayoutPort layouts = id -> Optional.of(new ActiveLayoutPort.ActiveLayout(
