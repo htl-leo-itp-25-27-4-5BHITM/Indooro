@@ -148,7 +148,7 @@ final class OfflinePackageSyncServiceTests: XCTestCase {
         let old = Fixture.package(marker: "old")
         try install(old)
         let before = storedBytes()
-        let newer = Fixture.package(marker: "new")
+        let newer = Fixture.package(marker: "new", catalogue: Fixture.cataloguePart(products: [Fixture.product(9, "Neu")]))
         var parts = partResults(newer)
         parts[.catalogue] = [.failure(.offline)]
         let transport = FakeOfflineTransport(manifests: [.success(newer.manifest)], parts: parts)

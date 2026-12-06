@@ -11,7 +11,9 @@ final class OfflinePackageStoreTests: XCTestCase {
     private func store(max: Int = 5) -> OfflinePackageStore { OfflinePackageStore(root: root, maxStores: max) }
 
     private func save(_ store: OfflinePackageStore, _ id: UUID, _ package: Fixture.Package = Fixture.package(), at date: Date? = nil) throws {
-        try store.replaceSet(storeID: id, manifest: package.manifest,
+        let manifest = Fixture.json(Fixture.manifestObject(layout: package.layout, beacons: package.beacons,
+                                                           catalogue: package.catalogue, storeID: id))
+        try store.replaceSet(storeID: id, manifest: manifest,
                              parts: [.layout: package.layout, .beacons: package.beacons, .catalogue: package.catalogue],
                              confirmedAt: date ?? t0)
     }
@@ -73,6 +75,18 @@ final class OfflinePackageStoreTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: leftoverOld.path))
         XCTAssertEqual(s.loadVerified(storeID: Fixture.storeID)?.layout, package.layout)
         XCTAssertEqual(s.storedStoreIDs(), [Fixture.storeID], "staging directories are not stores")
+    }
+
+    func testCrashBetweenTheTwoRenamesRestoresTheOldSet() throws {
+        let s = store()
+        let package = Fixture.package(marker: "old")
+        try save(s, Fixture.storeID, package)
+        let target = s.directory(for: Fixture.storeID)
+        let aside = root.appendingPathComponent("\(target.lastPathComponent).old-\(UUID().uuidString)")
+        try FileManager.default.moveItem(at: target, to: aside)
+        s.cleanUp()
+        XCTAssertEqual(s.loadVerified(storeID: Fixture.storeID)?.layout, package.layout)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.path).count, 1)
     }
 
     func testCorruptFileDiscardsTheSet() throws {
