@@ -112,7 +112,7 @@ def load_schema():
 
 def vector_files():
     return sorted(p for p in glob.glob(os.path.join(VECTOR_DIR, "*.json"))
-                  if os.path.abspath(p) != SCHEMA_PATH and os.path.basename(p) != "reachability.json")  # other schema
+                  if os.path.abspath(p) != SCHEMA_PATH and os.path.basename(p) not in ("reachability.json", "route-order.json"))  # other schemas
 
 
 def load_vector_file(path):
