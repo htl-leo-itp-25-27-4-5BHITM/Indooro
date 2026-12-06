@@ -198,3 +198,21 @@ def test_self_check_failure_raises(sim, monkeypatch):
 
 def test_size_of_sample_below_300kb(plain, full):
     assert len(plain.encode()) < 300_000 and len(full.encode()) < 300_000
+
+
+def test_committed_sample_is_current():
+    from pathlib import Path
+    from .conftest import FIX, read
+    sample = Path(__file__).resolve().parents[2] / "docs" / "samples" / "benchmark-report-fixture.html"
+    assert sample.read_text(encoding="utf-8") == build_report(read("result-simulated.json")), (
+        "regenerate: simlab benchmark html --result tools/sim-lab/tests/htmlreport/fixtures/result-simulated.json "
+        "--out tools/sim-lab/docs/samples/benchmark-report-fixture.html")
+
+
+def test_every_svg_is_well_formed_xml(plain, full):
+    import xml.etree.ElementTree as ET
+    for html in (plain, full):
+        svgs = re.findall(r"<svg .*?</svg>", html, flags=re.S)
+        assert len(svgs) >= 5
+        for s in svgs:
+            ET.fromstring(s)
