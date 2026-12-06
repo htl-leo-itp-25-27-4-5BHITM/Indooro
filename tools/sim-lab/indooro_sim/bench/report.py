@@ -38,6 +38,7 @@ def banner(result: dict) -> List[str]:
         lines.append(f"> Audit checks failed: {', '.join(failed)}")
     if ext["status"] == "missing":
         lines.append("> No external real-data cross-check attached.")
+    lines += [f"> Warning: {w}" for w in result.get("warnings", [])]
     return lines
 
 

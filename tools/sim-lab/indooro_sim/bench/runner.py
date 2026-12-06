@@ -197,6 +197,8 @@ def assemble(m: dict, suite: str, results: Sequence[dict], strategies: Sequence[
            "corpus": {"version": m["corpusVersion"], "sha256": C.corpus_hash(m)}, "simlab": {"version": __version__},
            "replay": binary_identity, "strategies": infos, "cells": cell_docs, "aggregates": aggregates,
            "comparisons": comparisons, "audit": {"checks": audit_checks}, "warnings": []}
+    if len({c["layout"] for c in cell_docs}) == 1:
+        doc["warnings"].append("SENSITIVITY STUDY ONLY: this run covers one layout and is not a score")
     if any(c["exploratory"] for c in cell_docs):
         doc["warnings"].append("some cells have fewer than 10 seeds and are exploratory")
     return _round(doc)

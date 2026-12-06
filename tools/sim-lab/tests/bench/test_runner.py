@@ -121,3 +121,9 @@ def test_result_has_cells_aggregates_comparisons_and_audit(mini):
     assert ids == ["blind-input", "no-shared-parameters", "mismatch-margin", "held-out", "families", "external-cross-check", "labels"]
     ext = next(c for c in result["audit"]["checks"] if c["id"] == "external-cross-check")
     assert ext["status"] == "missing"
+
+
+def test_one_layout_run_is_labelled_a_sensitivity_study(mini):
+    assert any("SENSITIVITY STUDY ONLY" in w for w in mini[2]["warnings"])
+    from indooro_sim.bench import report as RP
+    assert "SENSITIVITY STUDY ONLY" in "\n".join(RP.render(mini[2]).splitlines()[:10])

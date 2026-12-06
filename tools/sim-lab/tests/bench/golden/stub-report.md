@@ -4,6 +4,7 @@
 >
 > audit 6/6 checks passed; external cross-check missing
 > No external real-data cross-check attached.
+> Warning: some cells have fewer than 10 seeds and are exploratory
 
 ## Run identity
 
