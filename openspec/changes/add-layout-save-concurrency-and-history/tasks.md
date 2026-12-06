@@ -21,7 +21,7 @@
 ## 3. Contract
 
 - [x] 3.1 `openspec/specs/shared-api/openapi.yaml`: add `changeNote`, `createdByLabel`, `createdByRole` (nullable strings) and `elementCount` (nullable integer) to `LayoutVersionSummary`; add path `/api/stores/{storeId}/layout/versions/{layoutId}/restore` (POST, 201 `StoreLayoutResponse` with `Location`, 400, 403, 404, `x-indooro-access: role:admin|region-manager|store-manager`, `x-indooro-consumers: [admin-ui]`) and schema `LayoutRestoreRequest`.
-- [ ] 3.2 At the repository root: `npm ci --no-audit --no-fund`, `npm run contract:types`, then `npm run contract:lint`, `npm run contract:types:check`, `npm run contract:mobile:check`, `npm run contract:test`; `npm run contract:parity` after a backend build (as in CI).
+- [x] 3.2 At the repository root: `npm ci --no-audit --no-fund`, `npm run contract:types`, then `npm run contract:lint`, `npm run contract:types:check`, `npm run contract:mobile:check`, `npm run contract:test`; `npm run contract:parity` after a backend build (as in CI).
 
 ## 4. Admin UI tests first
 
@@ -36,8 +36,8 @@
 
 ## 6. Final verification
 
-- [ ] 6.1 `cd admin-ui && npm run typecheck && npm run lint && npm test && npm run build` and `npm run test:browser -- tests/browser/editor-route.spec.ts`.
+- [x] 6.1 `cd admin-ui && npm run typecheck && npm run lint && npm test && npm run build` and `npm run test:browser -- tests/browser/editor-route.spec.ts`.
 - [ ] 6.2 `cd backend/indooro_server && ./mvnw -B verify` (needs Docker for dev services).
-- [ ] 6.3 `npx -y @fission-ai/openspec@1.3.1 validate add-layout-save-concurrency-and-history --strict` and `validate --all --strict`.
+- [x] 6.3 `npx -y @fission-ai/openspec@1.3.1 validate add-layout-save-concurrency-and-history --strict` and `validate --all --strict`.
 - [ ] 6.4 Update `docs/engineering/backlog.yaml` status; PR body lists "Found, not fixed" (for example: no retention for `layout_versions`).
 - [ ] 6.5 (Mensch: team answers open questions 1 to 4 of `design.md`; none blocks the implementation.)
