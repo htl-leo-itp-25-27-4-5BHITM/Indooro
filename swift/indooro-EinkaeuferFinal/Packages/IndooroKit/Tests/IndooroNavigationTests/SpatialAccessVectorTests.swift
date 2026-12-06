@@ -43,10 +43,13 @@ final class SpatialAccessVectorTests: XCTestCase {
                       let targets = expected["targets"] as? [[String: Any]] else { continue }
                 if layout["boundary"] != nil { skipped.append("\(id): layout boundary"); continue }
                 if let reason = knownDivergences[id] { skipped.append("\(id): \(reason)"); continue }
+                // Vector grids may be fractional (5.7 x 4.2): the model uses floor, like the iOS truncation (DIVERGENCES.md section 4).
                 guard let grid = layout["gridSize"] as? [String: Any],
-                      let width = grid["width"] as? Int, let height = grid["height"] as? Int, width > 0, height > 0 else {
-                    skipped.append("\(id): non-integer or degenerate grid"); continue
+                      let rawWidth = (grid["width"] as? NSNumber)?.doubleValue, let rawHeight = (grid["height"] as? NSNumber)?.doubleValue,
+                      rawWidth.isFinite, rawHeight.isFinite else {
+                    skipped.append("\(id): grid size missing or not finite"); continue
                 }
+                let width = max(0, Int(rawWidth.rounded(.down))), height = max(0, Int(rawHeight.rounded(.down)))
                 let rawElements = try XCTUnwrap(layout["elements"] as? [Any])
                 let elementData = try JSONSerialization.data(withJSONObject: rawElements)
                 // Vector elements carry no `id`; assign the array index so that results can be matched.
