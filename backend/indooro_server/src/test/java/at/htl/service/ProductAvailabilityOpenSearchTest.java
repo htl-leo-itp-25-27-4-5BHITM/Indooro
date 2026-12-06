@@ -1,6 +1,7 @@
 package at.htl.service;
 
 import at.htl.model.Product;
+import at.htl.testsupport.TestPorts;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.QuarkusTestProfile;
 import io.quarkus.test.junit.TestProfile;
@@ -41,8 +42,6 @@ import static org.junit.jupiter.api.Assertions.fail;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ProductAvailabilityOpenSearchTest {
 
-    private static final String ENV_PORT = "STORE_ISOLATION_OPENSEARCH_PORT";
-    private static final int DEFAULT_PORT = 9201;
     private static final String INDEX = "qavail_products";
     private static final String S1 = "AVAIL-S1";
     private static final String S2 = "AVAIL-S2";
@@ -269,9 +268,7 @@ class ProductAvailabilityOpenSearchTest {
     }
 
     private static int configuredPort() {
-        String raw = System.getenv(ENV_PORT);
-        if (raw == null || raw.isBlank()) raw = System.getProperty(ENV_PORT);
-        return (raw == null || raw.isBlank()) ? DEFAULT_PORT : Integer.parseInt(raw.trim());
+        return TestPorts.configuredOpenSearchPort();
     }
 
     private static boolean isReachable(String host, int port) {
