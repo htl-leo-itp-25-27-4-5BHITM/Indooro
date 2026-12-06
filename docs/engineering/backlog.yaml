@@ -59,7 +59,7 @@ changes:
   - {id: add-privacy-and-retention-controls,   ep: EP-47, program: platform,       wave: 5, cloud: 1, lane: backend-platform, depends_on: [],            soft: [EP-46, EP-48],   status: merged-open-human-tasks}
   - {id: improve-product-search-relevance,     ep: EP-42, program: shopper,        wave: 5, cloud: 1, lane: backend-shopper, depends_on: [],                  soft: [EP-21],              status: merged-open-human-tasks}
   - {id: add-product-availability-and-relocation, ep: EP-44, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-21], soft: [], status: merged-open-human-tasks}
-  - {id: add-shopper-list-refresh-by-ids,      ep: EP-79, program: shopper,      wave: 6, cloud: 2, lane: swift,    depends_on: [EP-44], soft: [EP-38, EP-74, EP-75], status: review}
+  - {id: add-shopper-list-refresh-by-ids,      ep: EP-79, program: shopper,      wave: 6, cloud: 2, lane: swift,    depends_on: [EP-44], soft: [EP-38, EP-74, EP-75], status: merged-open-human-tasks}
   - {id: add-offers-and-promotion-placements,  ep: EP-45, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-21], soft: [EP-44], status: merged-open-human-tasks}
   - {id: add-anonymous-path-analytics,         ep: EP-46, program: platform,     wave: 5, cloud: 1, lane: backend-platform, depends_on: [], soft: [EP-47], status: blocked-team}
   - {id: add-backend-observability,            ep: EP-51, program: platform,     wave: 5, cloud: 1, lane: backend-platform, depends_on: [], soft: [EP-50, EP-47], status: merged-open-human-tasks}
@@ -89,7 +89,7 @@ changes:
   - {id: add-admin-form-error-accessibility,   ep: EP-82, program: quality,        wave: 6, cloud: 1, lane: admin-ui, depends_on: [EP-55], soft: [EP-14, EP-21, EP-44, EP-56], status: ready-after-deps}
   - {id: split-admin-ui-bundle-by-route,       ep: EP-100, program: quality, wave: 6, cloud: 1, lane: admin-ui, depends_on: [], soft: [EP-19, EP-22, EP-23, EP-44, EP-48, EP-52, EP-55, EP-66], status: merged-open-human-tasks}
   - {id: wire-generated-store-families-into-benchmark-corpus, ep: EP-83, program: simulation, wave: 6, cloud: 1, lane: simlab, depends_on: [EP-58, EP-09], soft: [EP-62, EP-26, EP-17, EP-84], status: merged-open-human-tasks}
-  - {id: add-ios-offer-stop-in-route,          ep: EP-80, program: shopper,        wave: 6, cloud: 2, lane: swift,    depends_on: [EP-45], soft: [EP-38, EP-79, EP-75, EP-74, EP-44], status: review}
+  - {id: add-ios-offer-stop-in-route,          ep: EP-80, program: shopper,        wave: 6, cloud: 2, lane: swift,    depends_on: [EP-45], soft: [EP-38, EP-79, EP-75, EP-74, EP-44], status: merged-open-human-tasks}
   - {id: add-ios-shopping-list-sync-client,    ep: EP-75, program: shopper,        wave: 6, cloud: 2, lane: swift,    depends_on: [EP-43], soft: [EP-74, EP-76], status: blocked-team}
   - {id: add-backend-integration-tests-with-postgres-in-ci, ep: EP-86, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [], soft: [EP-28, EP-92], status: merged-open-human-tasks}
   - {id: make-backend-tests-port-safe, ep: EP-92, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [], soft: [EP-86, EP-68, EP-93], status: merged-open-human-tasks}
@@ -106,10 +106,10 @@ changes:
   - {id: fix-recording-marker-combining-scalars, ep: EP-105, program: quality, wave: 6, cloud: 1, lane: recording, depends_on: [EP-03], soft: [EP-69], status: merged-open-human-tasks}
   - {id: ignore-non-positive-element-sizes-in-ios-graph, ep: EP-109, program: quality, wave: 6, cloud: 1, lane: swift, depends_on: [EP-02, EP-106], soft: [EP-104, EP-06], status: merged-open-human-tasks}
   - {id: fix-layout-decoding-number-overflow, ep: EP-104, program: quality, wave: 6, cloud: 1, lane: swift, depends_on: [EP-01], soft: [EP-69], status: merged-open-human-tasks}
-  - {id: complete-compound-word-list-for-common-products, ep: EP-110, program: shopper, wave: 6, cloud: 1, lane: backend-shopper, depends_on: [EP-42, EP-96], soft: [EP-70, EP-44], status: review}
+  - {id: complete-compound-word-list-for-common-products, ep: EP-110, program: shopper, wave: 6, cloud: 1, lane: backend-shopper, depends_on: [EP-42, EP-96], soft: [EP-70, EP-44], status: merged-open-human-tasks}
   - {id: bound-code-built-element-geometry-in-ios-graph, ep: EP-113, program: quality, wave: 6, cloud: 1, lane: swift, depends_on: [EP-104, EP-109], soft: [EP-06, EP-32], status: in-progress}
   - {id: extract-search-quality-availability-decision, ep: EP-115, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [EP-42], soft: [EP-86, EP-110], status: in-progress}
-  - {id: split-editor-shared-contracts-chunk, ep: EP-111, program: quality, wave: 6, cloud: 1, lane: admin-ui, depends_on: [EP-100], soft: [EP-54, EP-112], status: review}
+  - {id: split-editor-shared-contracts-chunk, ep: EP-111, program: quality, wave: 6, cloud: 1, lane: admin-ui, depends_on: [EP-100], soft: [EP-54, EP-112], status: merged}
   - {id: lazy-load-store-only-editor-panels, ep: EP-112, program: quality, wave: 6, cloud: 1, lane: editor, depends_on: [EP-111], soft: [EP-54, EP-55], status: ready-after-deps}
   - {id: record-replay-binary-provenance, ep: EP-107, program: simulation, wave: 6, cloud: 1, lane: simlab, depends_on: [EP-05, EP-09], soft: [EP-26, EP-17, EP-60, EP-62], status: in-progress}
 lanes:
