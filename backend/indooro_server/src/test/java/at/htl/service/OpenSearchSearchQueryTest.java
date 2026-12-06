@@ -290,7 +290,7 @@ class OpenSearchSearchQueryTest {
         assertTrue(json(withoutCompound).contains("name.parts"));
 
         List<String> expected = textClauses(full).stream()
-                .filter(clause -> !json(clause).contains("name.compound"))
+                .filter(clause -> !isCompoundClause(clause))
                 .map(OpenSearchSearchQueryTest::json)
                 .toList();
         assertEquals(expected, textClauses(withoutCompound).stream().map(OpenSearchSearchQueryTest::json).toList());
@@ -384,6 +384,15 @@ class OpenSearchSearchQueryTest {
         assertTrue(compound.isMatch());
         assertEquals("Erdbeerjoghurt", compound.match().query().stringValue());
         assertEquals(2f, compound.match().boost());
+    }
+
+    /** Exactly the compound clauses: 6c (single match on name.compound) and EP-96 6d (bool of such matches only). */
+    private static boolean isCompoundClause(Query clause) {
+        if (clause.isMatch()) {
+            return "name.compound".equals(clause.match().field());
+        }
+        return clause.isBool() && !clause.bool().must().isEmpty()
+                && clause.bool().must().stream().allMatch(m -> m.isMatch() && "name.compound".equals(m.match().field()));
     }
 
     private static List<String> compoundMustTexts(Query bool) {
