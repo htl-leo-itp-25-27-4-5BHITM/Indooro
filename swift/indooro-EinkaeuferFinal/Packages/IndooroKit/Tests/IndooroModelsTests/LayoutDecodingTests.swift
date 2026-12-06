@@ -19,6 +19,16 @@ final class LayoutDecodingTests: XCTestCase {
         XCTAssertEqual(response.layout.elements.filter(\.isBeacon).count, 3)
     }
 
+    func testMeasuredPowerDbmIsOptionalAndTolerant() throws {
+        func element(_ extra: String) throws -> LayoutElement {
+            let json = "{\"id\": 1, \"type\": \"beacon\", \"beaconId\": \"B1\", \"x\": 1, \"y\": 2\(extra)}"
+            return try JSONDecoder().decode(LayoutElement.self, from: Data(json.utf8))
+        }
+        XCTAssertNil(try element("").measuredPowerDbm)
+        XCTAssertNil(try element(", \"measuredPowerDbm\": null").measuredPowerDbm)
+        XCTAssertEqual(try element(", \"measuredPowerDbm\": -59").measuredPowerDbm, -59)
+    }
+
     func testLayoutWithRotatedShelfWithoutLabelDecodes() throws {
         let response = try JSONDecoder().decode(
             MobileLayoutResponse.self,
@@ -90,17 +100,5 @@ final class LayoutDecodingTests: XCTestCase {
         let built = Product(id: 92, name: "Naturpur Bio-Milch 1L", price: 1.79, layoutCode: "520/2/1/1")
 
         XCTAssertEqual(decoded[0], built)
-    }
-
-    /// fix-positioning-pipeline-defects task 4.2: optional `measuredPowerDbm` (key `measuredPowerDbm`).
-    func testBeaconMeasuredPowerDbmIsAbsentNullOrInteger() throws {
-        func element(_ power: String?) throws -> LayoutElement {
-            let field = power.map { ", \"measuredPowerDbm\": \($0)" } ?? ""
-            let json = "{\"id\": 1, \"type\": \"beacon\", \"beaconId\": \"Indooro1\", \"x\": 1, \"y\": 2\(field)}"
-            return try JSONDecoder().decode(LayoutElement.self, from: Data(json.utf8))
-        }
-        XCTAssertNil(try element(nil).measuredPowerDbm)
-        XCTAssertNil(try element("null").measuredPowerDbm)
-        XCTAssertEqual(try element("-59").measuredPowerDbm, -59)
     }
 }

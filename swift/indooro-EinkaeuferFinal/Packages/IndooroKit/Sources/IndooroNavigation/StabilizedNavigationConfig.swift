@@ -41,7 +41,7 @@ public struct BeaconPositioningConfig : Sendable {
     /// Time constant of the per-beacon distance filter (`BeaconFilterKind.timeConstant`).
     public var distanceFilterTimeConstantSeconds: TimeInterval = 2.0 // provisional
     /// Distance filter; `.kalman` is the legacy filter, kept for replay A/B comparison.
-    public var filterKind: BeaconFilterKind = .kalman // switched to .timeConstant after the replay A/B (tasks 6.3)
+    public var filterKind: BeaconFilterKind = .timeConstant
     var solverResidualScaleMeters: Float = 0.85
     var solverDamping: Float = 0.55
 }

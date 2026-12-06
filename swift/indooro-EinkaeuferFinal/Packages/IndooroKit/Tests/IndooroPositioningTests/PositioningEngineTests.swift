@@ -84,6 +84,33 @@ final class PositioningEngineTests: XCTestCase {
         await rig.engine.stop()
     }
 
+    /// fix-positioning-pipeline-defects D1: last known point inside the hold time, then no point.
+    func testSilenceShowsLastKnownThenUnknown() async throws {
+        let rig = try EngineRig()
+        await rig.prepare()
+        await rig.finishWarmup(truth: center)
+        for _ in 0..<6 { await rig.tick(truth: center) }
+        let tracking = try await rig.latest()
+        let livePoint = try XCTUnwrap(tracking.displayedPoint)
+
+        var sawLastKnown = false
+        var last = tracking
+        // 10 s of silence at 0.35 s ticks.
+        for _ in 0..<29 {
+            last = try await rig.requireTick(truth: nil)
+            if last.status == .searching, let point = last.displayedPoint {
+                sawLastKnown = true
+                XCTAssertEqual(simd_length(point - livePoint), 0, accuracy: 1.0)
+                XCTAssertFalse(last.isTrusted)
+            }
+        }
+        XCTAssertTrue(sawLastKnown)
+        XCTAssertEqual(last.status, .searching)
+        XCTAssertNil(last.displayedPoint)
+        XCTAssertFalse(last.isTrusted)
+        await rig.engine.stop()
+    }
+
     func testTooFewBeaconsGivesNoTrustedPosition() async throws {
         let rig = try EngineRig()
         await rig.prepare()
