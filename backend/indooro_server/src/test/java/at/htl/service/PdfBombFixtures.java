@@ -116,6 +116,60 @@ final class PdfBombFixtures {
         }
     }
 
+    /** One page painting a form XObject whose /Resources reference itself and whose content is {@code megabytes} MiB of {@code unit}. */
+    static byte[] selfReferencingForm(int megabytes, String unit) throws IOException {
+        try (PDDocument doc = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            PDPage page = new PDPage();
+            doc.addPage(page);
+            COSStream form = repeated(doc, megabytes, unit);
+            form.setItem(COSName.TYPE, COSName.getPDFName("XObject"));
+            form.setItem(COSName.SUBTYPE, COSName.getPDFName("Form"));
+            form.setItem(COSName.BBOX, new org.apache.pdfbox.cos.COSArray());
+            org.apache.pdfbox.pdmodel.PDResources res = new org.apache.pdfbox.pdmodel.PDResources();
+            res.put(COSName.getPDFName("F"), new org.apache.pdfbox.pdmodel.graphics.form.PDFormXObject(form));
+            form.setItem(COSName.RESOURCES, res.getCOSObject());
+            page.setResources(res);
+            page.setContents(new PDStream(plain(doc, "/F Do")));
+            doc.save(out);
+            return out.toByteArray();
+        }
+    }
+
+    /** A chain of {@code depth} distinct forms, each {@code megabytes} MiB of {@code unit} followed by a Do of the next. */
+    static byte[] formChain(int depth, int megabytes, String unit) throws IOException {
+        try (PDDocument doc = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            PDPage page = new PDPage();
+            doc.addPage(page);
+            org.apache.pdfbox.pdmodel.graphics.form.PDFormXObject next = null;
+            for (int i = 0; i < depth; i++) {
+                COSStream form = repeated(doc, megabytes, unit + (next == null ? "" : "/N Do "));
+                form.setItem(COSName.TYPE, COSName.getPDFName("XObject"));
+                form.setItem(COSName.SUBTYPE, COSName.getPDFName("Form"));
+                form.setItem(COSName.BBOX, new org.apache.pdfbox.cos.COSArray());
+                if (next != null) {
+                    org.apache.pdfbox.pdmodel.PDResources r = new org.apache.pdfbox.pdmodel.PDResources();
+                    r.put(COSName.getPDFName("N"), next);
+                    form.setItem(COSName.RESOURCES, r.getCOSObject());
+                }
+                next = new org.apache.pdfbox.pdmodel.graphics.form.PDFormXObject(form);
+            }
+            org.apache.pdfbox.pdmodel.PDResources res = new org.apache.pdfbox.pdmodel.PDResources();
+            res.put(COSName.getPDFName("F"), next);
+            page.setResources(res);
+            page.setContents(new PDStream(plain(doc, "/F Do")));
+            doc.save(out);
+            return out.toByteArray();
+        }
+    }
+
+    private static COSStream plain(PDDocument doc, String content) throws IOException {
+        COSStream content0 = doc.getDocument().createCOSStream();
+        try (OutputStream os = content0.createOutputStream()) {
+            os.write(content.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+        }
+        return content0;
+    }
+
     private static COSStream repeated(PDDocument doc, int megabytes, String unit) throws IOException {
         // PDFBox encodes at close and would buffer the whole decoded data, so deflate here and store the raw bytes.
         byte[] block = new byte[1 << 20];

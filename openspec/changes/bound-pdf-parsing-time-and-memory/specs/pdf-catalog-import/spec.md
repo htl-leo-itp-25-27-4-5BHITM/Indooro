@@ -9,6 +9,11 @@ The backend SHALL parse every uploaded PDF (Belegplan import and `POST /api/impo
 - **THEN** a `PdfBudgetExceededException` with reason `MEMORY` is thrown, without decoding the stream into the heap
 - **AND** a decoded total over the document cap across several pages, and a 2 MiB stream of unbalanced `q` (graphics-state stack over 256), are `MEMORY` too
 
+#### Scenario: Self-referencing or deeply chained forms are rejected
+- **GIVEN** a generated PDF whose form XObject references itself in its resources with 5 MiB of `/F Do ` content, and another with 16 distinct nested forms of 3 MiB each
+- **WHEN** each is parsed with the default limits
+- **THEN** a `PdfBudgetExceededException` with reason `MEMORY` is thrown (cycle, or decoded total over the page cap)
+
 #### Scenario: Large legitimate stream below the cap is parsed
 - **GIVEN** a generated PDF whose page content stream inflates to 20 MiB of zero bytes
 - **WHEN** it is parsed with the default limits

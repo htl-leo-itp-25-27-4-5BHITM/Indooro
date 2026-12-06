@@ -25,6 +25,8 @@
 - [x] 2b.3 Tests: real 200 MiB deflate bombs (`q Q `, text operators, form XObject, unbalanced `q `, multi-page total) generated in the test through the real parse path; interrupt-ignoring body then BUSY. Fixtures deflate by hand (PDFBox would buffer the decoded data while generating). Checked by hand: the bombs are rejected at -Xmx64m.
 - [x] 2b.4 Docs made truthful (design.md, this spec delta, `CATALOG_REIMPORT.md`): no claim that OOM is unreachable.
 
+- [x] 2b.5 Second review: form cycle and nesting guard (guard path set, `showForm` check, depth 16); tests with a self-referencing 5 MiB form and a 16-deep chain; verified at -Xmx64m.
+
 ## 3. Final verification
 
 - [x] 3.1 `cd backend/indooro_server && ./mvnw -B test -Dtest='PdfImportService*Test,PdfBudget*Test,Belegplan*Test,PdfBoundsResourceTest,LegacyWriteSecurityMatrixTest,ResourceAnnotationCoverageTest'` green; run `PdfImportServiceBudgetTest` three times in a row.

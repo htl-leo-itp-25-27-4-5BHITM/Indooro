@@ -39,6 +39,7 @@ final class PdfDecodedSizeGuard {
     private long total;
     private long page;
     private Set<COSBase> visited;
+    private final Set<COSBase> onPath = Collections.newSetFromMap(new IdentityHashMap<>());
 
     private PdfDecodedSizeGuard(long maxPerPage, long maxTotal, PdfParseBudget budget) {
         this.maxPerPage = maxPerPage;
@@ -50,6 +51,7 @@ final class PdfDecodedSizeGuard {
         PdfDecodedSizeGuard guard = new PdfDecodedSizeGuard(limits.maxDecodedPageBytes(), limits.maxDecodedTotalBytes(), budget);
         for (PDPage p : doc.getPages()) {
             guard.page = 0;
+            guard.onPath.clear();
             guard.visited = Collections.newSetFromMap(new IdentityHashMap<>());
             COSBase contents = p.getCOSObject().getDictionaryObject(COSName.CONTENTS);
             guard.countContents(contents);
@@ -68,13 +70,23 @@ final class PdfDecodedSizeGuard {
     }
 
     private void countResources(PDResources resources, int depth) throws IOException {
-        if (resources == null || depth > MAX_DEPTH) return;
+        if (resources == null) return;
+        if (depth > MAX_DEPTH) {
+            throw new PdfBudgetExceededException(PdfBudgetExceededException.Reason.MEMORY);
+        }
         for (COSName name : resources.getXObjectNames()) {
             PDXObject xo = resources.getXObject(name);
-            if (xo instanceof PDFormXObject form && !visited.contains(form.getCOSObject())) {
-                countStream(form.getCOSObject());
-                countResources(form.getResources(), depth + 1);
+            if (!(xo instanceof PDFormXObject form)) continue;
+            COSStream cos = form.getCOSObject();
+            // a form reachable from itself is re-decoded and buffered at every nesting level during extraction
+            if (onPath.contains(cos)) {
+                throw new PdfBudgetExceededException(PdfBudgetExceededException.Reason.MEMORY);
             }
+            if (visited.contains(cos)) continue;
+            onPath.add(cos);
+            countStream(cos);
+            countResources(form.getResources(), depth + 1);
+            onPath.remove(cos);
         }
     }
 

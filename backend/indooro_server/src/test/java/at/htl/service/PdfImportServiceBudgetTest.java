@@ -119,6 +119,29 @@ class PdfImportServiceBudgetTest {
         assertEquals(Reason.MEMORY, e.reason());
     }
 
+    /** 5 MiB decoded (far below the cap), but PDFBox would decode and buffer the form again at every nesting level. */
+    @Test
+    void selfReferencingFormIsRejectedAsMemory() throws Exception {
+        byte[] bomb = PdfBombFixtures.selfReferencingForm(5, "/F Do ");
+        assertTrue(bomb.length < 100 * 1024, "small on disk: " + bomb.length);
+
+        assertEquals(Reason.MEMORY, assertThrows(PdfBudgetExceededException.class,
+                () -> new PdfImportService().parseDetailed(bomb)).reason());
+    }
+
+    @Test
+    void deepChainOfDistinctFormsIsBoundedBySizeTimesDepth() throws Exception {
+        byte[] bomb = PdfBombFixtures.formChain(16, 3, "q Q ");
+
+        assertEquals(Reason.MEMORY, assertThrows(PdfBudgetExceededException.class,
+                () -> new PdfImportService().parseDetailed(bomb)).reason());
+    }
+
+    @Test
+    void modestFormNestingIsStillParsed() throws Exception {
+        new PdfImportService().parseDetailed(PdfBombFixtures.formChain(4, 0, "q Q "));
+    }
+
     @Test
     void totalDecodedCapAcrossPagesIsEnforced() throws Exception {
         byte[] pdf = PdfBombFixtures.manyBigPages(4, 2, "q Q ");

@@ -54,6 +54,7 @@ public class PdfImportService {
     static final long MAX_DECODED_PAGE_BYTES = 32L << 20;
     static final long MAX_DECODED_TOTAL_BYTES = 128L << 20;
     static final int MAX_GRAPHICS_STACK = 256;
+    static final int MAX_FORM_NESTING = 16;
     static final Duration PARSE_BUDGET = Duration.ofSeconds(20);
 
     private static final String SCRATCH_EXCEEDED = "Maximum allowed scratch file memory exceeded";
@@ -403,6 +404,30 @@ public class PdfImportService {
 
         BudgetedStripper(PdfParseBudget budget) throws IOException {
             this.budget = budget;
+        }
+
+        private final java.util.ArrayDeque<org.apache.pdfbox.cos.COSBase> formPath = new java.util.ArrayDeque<>();
+
+        /**
+         * PDFBox decodes and buffers a form at every nesting level. A form that is already on the current path (cycle)
+         * or nesting beyond 16 would multiply the heap, so both are MEMORY. Distinct forms on one path are bounded by
+         * the decoded-size guard, which counts each of them once against the page cap.
+         */
+        @Override
+        public void showForm(org.apache.pdfbox.pdmodel.graphics.form.PDFormXObject form) throws IOException {
+            org.apache.pdfbox.cos.COSBase key = form.getCOSObject();
+            for (org.apache.pdfbox.cos.COSBase onPath : formPath) {
+                if (onPath == key) throw new PdfBudgetExceededException(PdfBudgetExceededException.Reason.MEMORY);
+            }
+            if (formPath.size() >= MAX_FORM_NESTING) {
+                throw new PdfBudgetExceededException(PdfBudgetExceededException.Reason.MEMORY);
+            }
+            formPath.push(key);
+            try {
+                super.showForm(form);
+            } finally {
+                formPath.pop();
+            }
         }
 
         @Override
