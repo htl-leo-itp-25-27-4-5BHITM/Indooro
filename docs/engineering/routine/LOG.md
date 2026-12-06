@@ -231,3 +231,7 @@ NOTE  2026-12-06T16:22Z merged support #430: EP-26 sensitivity results regenerat
 NOTE  2026-12-06T16:35Z EP-55 #376: 320 px reflow fixed (page grids minmax(0,1fr), wrapping section heading; reproduced CI font widths locally), CI functional+a11y 436/0; 6 new visual diffs (dashboard x5, store-detail 390) cannot be inspected from the cloud (artifact download host blocked by egress policy) -> status review, human step in HUMAN-TODO (D-10), not merged; EP-82 waits
 NOTE  2026-12-06T16:40Z EP-22 #366 reworked (initialJS 244033, totalJS 648721, css 93831; admin-ui 440, Playwright 407/0; backend targeted 245/0/1 incl. OpenApiExportTest; parity 0 unknown; full local mvn verify OOM-killed at load ~40 -> full suite left to CI backend-test) -> ready
 CLAIM 2026-12-06T16:40Z add-product-availability-and-relocation session_01HmikhSU26Uc3a8YjPjnd1i (rework after EP-100)
+RUN   2026-12-06T16:36Z session=session_01HmikhNpubLswyg77zD2v8Y mode=full toolchain=node22,py3.13,mvn3.9,docker(dockerd started),swift-via-docker(swift:6.2-noble),nproc=4,mem=16G
+NOTE  2026-12-06T16:36Z overlap: session_01HmikhSU26Uc3a8YjPjnd1i active (last push 16:27Z, holds editor/catalog/layout/simlab/admin-ui/backend-platform); this run takes only the free swift lane (non-positioning changes, 3e) and keeps own agents at 2-3
+CLAIM 2026-12-06T16:36Z evaluate-continuous-truth-in-positioning-lab(EP-101 task 1.4 Swift vector test, resume) session_01HmikhNpubLswyg77zD2v8Y
+CLAIM 2026-12-06T16:36Z add-guidance-instructions-model session_01HmikhNpubLswyg77zD2v8Y
