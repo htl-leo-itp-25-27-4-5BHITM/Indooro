@@ -83,6 +83,11 @@ class StoreLayoutAdminServiceScopeTest {
     }
 
     @Test
+    void restoreLayoutVersionIsDeniedWithoutRestoring() {
+        assertDenied(() -> service.restoreLayoutVersion(storeId, layoutId, null));
+    }
+
+    @Test
     void getEditorContextIsDeniedWithoutAnyRead() {
         assertDenied(() -> service.getEditorContext(storeId));
     }

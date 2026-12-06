@@ -30,6 +30,7 @@ function okResponse(body: SheetProduct[], failures = new Map<number, string>()):
 const accept: Step = (body) => okResponse(body);
 const withFailure = (row: number, reason: string): Step => (body) => okResponse(body, new Map([[row, reason]]));
 const reply = (status: number, error?: string): Step => () => ({ status, body: error === undefined ? {} : { error } });
+const replyDetail = (status: number, detail: string, error?: string): Step => () => ({ status, body: { detail, ...(error === undefined ? {} : { error }) } });
 const network: Step = () => "network";
 
 function fakeDeps() {
@@ -113,6 +114,13 @@ test("a 403 fails its block and the third request is never sent", async () => {
   assert.deepEqual(statuses.get("1"), { status: "saved", reason: null });
   assert.deepEqual(statuses.get("150"), { status: "failed", reason: "Kein Zugriff auf diesen Markt." });
   assert.deepEqual(statuses.get("201"), { status: "pending", reason: null });
+});
+
+test("a 400 reads detail first, then error", async () => {
+  const { deps, script } = fakeDeps();
+  script.push(replyDetail(400, "Markt fehlt: storeId oder storeCode angeben.", "alt"));
+  const state = await runCatalogImport(products(5), deps, OPTIONS);
+  assert.equal(state.batches[0].error, "Markt fehlt: storeId oder storeCode angeben.");
 });
 
 test("a failed row inside a 200 answer is counted and the run continues", async () => {

@@ -1,3 +1,5 @@
+import { errorMessages } from "./errorMessages";
+
 export type ApiErrorKind =
   | "unauthorized"
   | "forbidden"
@@ -16,6 +18,8 @@ export class ApiClientError extends Error {
     message: string,
     public readonly fieldErrors: FieldErrors = {},
     cause?: unknown,
+    public readonly code?: string,
+    public readonly correlationId?: string,
     /** Parsed JSON body of a failed response (validation errors only), for callers that need more than the message. */
     public readonly payload?: unknown
   ) {
@@ -88,7 +92,7 @@ function isAbortError(error: unknown): boolean {
   return isRecord(error) && error.name === "AbortError";
 }
 
-function errorForStatus(status: number, payload: unknown): ApiClientError {
+function statusError(status: number, payload: unknown): ApiClientError {
   if (status === 401) {
     return new ApiClientError("unauthorized", status, "Sitzung abgelaufen. Bitte erneut anmelden.");
   }
@@ -108,10 +112,20 @@ function errorForStatus(status: number, payload: unknown): ApiClientError {
       messageFrom(payload) ?? "Bitte die Eingaben prüfen.",
       fieldErrorsFrom(payload),
       undefined,
+      undefined,
+      undefined,
       payload
     );
   }
   return new ApiClientError("server", status, status >= 500 ? "Serverfehler. Bitte später erneut versuchen." : messageFrom(payload) ?? "Anfrage fehlgeschlagen.");
+}
+
+function errorForStatus(status: number, payload: unknown): ApiClientError {
+  const base = statusError(status, payload);
+  const { code, correlationId } = (isRecord(payload) ? payload : {}) as Record<string, string | undefined>;
+  const known = typeof code === "string" && Object.hasOwn(errorMessages, code) ? errorMessages[code] : base.message;
+  const message = status >= 500 && correlationId ? `${known} (Referenz: ${correlationId})` : known;
+  return new ApiClientError(base.kind, status, message, base.fieldErrors, undefined, code, correlationId, base.payload);
 }
 
 export function createApiClient(options: ApiClientOptions = {}): ApiClient {

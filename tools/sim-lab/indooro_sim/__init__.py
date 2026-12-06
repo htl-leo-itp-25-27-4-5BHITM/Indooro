@@ -1,4 +1,5 @@
-"""Indooro Simulation Lab: reproducible BLE signal simulation and positioning benchmarks.
+"""Indooro Simulation Lab: reproducible BLE signal simulation.
 
-Everything produced by this package is SYNTHETIC unless a function explicitly loads measured data.
+Everything produced by this package is SIMULATED (origin `simulated`), never a measurement.
 """
+__version__ = "0.1.0"

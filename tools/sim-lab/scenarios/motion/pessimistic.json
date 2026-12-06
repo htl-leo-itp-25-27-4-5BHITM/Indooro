@@ -1,0 +1,26 @@
+{
+ "schema": "indooro-sim-motion-profile/1",
+ "name": "pessimistic",
+ "description": "Unfavourable end of every directional range (false steps 0.02/s, heading dropout 0.05); simulated, not a forecast.",
+ "params": {
+  "step_length_m": 0.85,
+  "step_length_person_sd": 0.15,
+  "step_length_within_sd": 0.15,
+  "p_miss": 0.15,
+  "cart_p_miss": 0.5,
+  "false_step_rate_hz": 0.02,
+  "step_latency_s": 2.0,
+  "step_latency_sd": 0.5,
+  "step_report_period_s": 3.0,
+  "distance_bias": 0.2,
+  "heading_rate_hz": 1.0,
+  "heading_lag_s": 2.0,
+  "heading_bias_sd_deg": 25.0,
+  "heading_drift_sd_deg": 10.0,
+  "heading_drift_tau_s": 120.0,
+  "heading_noise_sd_deg": 8.0,
+  "heading_accuracy_base_deg": 25.0,
+  "heading_dropout_prob": 0.05,
+  "north_offset_deg": 0.0
+ }
+}

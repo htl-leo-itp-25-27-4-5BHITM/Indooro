@@ -13,14 +13,13 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.Priorities;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Context;
-import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.Request;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
 import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
 
-import java.time.Instant;
 import java.util.UUID;
 
 @Provider
@@ -39,6 +38,9 @@ public class ApiWebApplicationExceptionMapper implements ExceptionMapper<WebAppl
     @Context
     Request request;
 
+    @Context
+    HttpHeaders headers;
+
     @Override
     public Response toResponse(WebApplicationException exception) {
         int status = exception.getResponse() == null
@@ -48,7 +50,9 @@ public class ApiWebApplicationExceptionMapper implements ExceptionMapper<WebAppl
         String path = uriInfo == null ? "unknown" : uriInfo.getPath();
         String message = normalizeMessage(exception, status);
         boolean serverError = status >= 500;
-        String correlationId = serverError ? UUID.randomUUID().toString() : null;
+        String correlationId = serverError
+                ? at.htl.config.RequestIds.current().orElseGet(() -> UUID.randomUUID().toString())
+                : null;
 
         try {
             errorLogService.record(status, method, path, message, exception, correlationId, isAuthenticated());
@@ -56,17 +60,11 @@ public class ApiWebApplicationExceptionMapper implements ExceptionMapper<WebAppl
             // Error logging must never hide the API status that triggered the mapper.
         }
 
-        ErrorLogDtos.ApiErrorResponse payload = new ErrorLogDtos.ApiErrorResponse(
-                status,
-                serverError ? ErrorLogService.SERVER_ERROR_MESSAGE : message,
-                method,
-                path,
-                Instant.now(),
-                correlationId
-        );
+        ApiErrorCode code = exception instanceof ApiException apiException ? apiException.code() : null;
+        ErrorLogDtos.ApiErrorResponse payload = ApiProblems.build(status, code, message, method, path,
+                correlationId, null);
 
-        return Response.status(status)
-                .type(MediaType.APPLICATION_JSON)
+        return ApiProblems.response(payload, ApiProblems.mediaTypeFor(headers))
                 .entity(exception instanceof CatalogBulkWriteException bulk
                         ? new CatalogBulkError(payload, bulk.result())
                         : exception instanceof BelegplanRejectedException rejected && rejected.report() != null

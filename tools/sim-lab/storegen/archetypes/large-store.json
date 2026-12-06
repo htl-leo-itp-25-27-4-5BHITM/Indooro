@@ -1,0 +1,86 @@
+{
+ "schema": "indooro-storegen-archetype/1",
+ "id": "large-store",
+ "description": "Large store or hypermarket: 56-72 x 64-84 m, several cross aisles. All values are assumptions (order of magnitude), none comes from default-layout.json.",
+ "origin": "assumption",
+ "pattern": "grid",
+ "orientation": "either",
+ "size": {
+  "widthM": [
+   56,
+   72
+  ],
+  "heightM": [
+   64,
+   84
+  ]
+ },
+ "aisleWidthM": [
+  2,
+  3
+ ],
+ "crossAisleWidthM": [
+  2,
+  3
+ ],
+ "blockDepthM": [
+  2,
+  3
+ ],
+ "blockLengthM": [
+  6,
+  16
+ ],
+ "crossAisles": [
+  2,
+  3
+ ],
+ "frontZoneDepthM": [
+  12,
+  16
+ ],
+ "backZoneDepthM": [
+  2,
+  3
+ ],
+ "entrance": {
+  "widthM": [
+   8,
+   12
+  ],
+  "depthM": [
+   4,
+   7
+  ],
+  "position": [
+   "left",
+   "centre",
+   "right"
+  ]
+ },
+ "checkouts": {
+  "count": [
+   8,
+   12
+  ],
+  "widthM": [
+   2,
+   3
+  ],
+  "depthM": [
+   3,
+   6
+  ]
+ },
+ "wallShelving": {
+  "probability": 0.7,
+  "depthM": [
+   1,
+   2
+  ]
+ },
+ "shelfCount": [
+  40,
+  260
+ ]
+}

@@ -1,0 +1,207 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "indooro-channel-statistics/1",
+ "title": "Indooro channel statistics",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "terms"
+ ],
+ "properties": {
+  "schema": {
+   "const": "indooro-channel-statistics/1"
+  },
+  "terms": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "term",
+     "description",
+     "params",
+     "draws",
+     "toleranceStdErrors",
+     "checks"
+    ],
+    "properties": {
+     "term": {
+      "enum": [
+       "fast_fading",
+       "shadow_field",
+       "packet_loss",
+       "beacon_offset",
+       "crowd_shadow"
+      ]
+     },
+     "description": {
+      "type": "string",
+      "minLength": 1
+     },
+     "params": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "p1m_dbm": {
+        "type": "number"
+       },
+       "path_loss_n": {
+        "type": "number"
+       },
+       "d0_m": {
+        "type": "number"
+       },
+       "sigma_shadow_db": {
+        "type": "number"
+       },
+       "d_corr_m": {
+        "type": "number"
+       },
+       "sigma_fast_db": {
+        "type": "number"
+       },
+       "obstacle_model": {
+        "type": "string",
+        "enum": [
+         "none",
+         "per_metre",
+         "count"
+        ]
+       },
+       "shelf_loss_db": {
+        "type": "number"
+       },
+       "max_shelf_loss_db": {
+        "type": "number"
+       },
+       "shelf_loss_db_per_m": {
+        "type": "number"
+       },
+       "body_loss_db": {
+        "type": "number"
+       },
+       "device_offset_db": {
+        "type": "number"
+       },
+       "beacon_offset_sigma_db": {
+        "type": "number"
+       },
+       "loss_base": {
+        "type": "number"
+       },
+       "sensitivity_dbm": {
+        "type": "number"
+       },
+       "crowd_loss_db": {
+        "type": "number",
+        "minimum": 0
+       },
+       "crowd_loss_cap_db": {
+        "type": "number",
+        "minimum": 0
+       },
+       "crowd_body_radius_m": {
+        "type": "number",
+        "minimum": 0
+       },
+       "crowd_edge_m": {
+        "type": "number",
+        "exclusiveMinimum": 0
+       },
+       "crowd_exclude_radius_m": {
+        "type": "number",
+        "minimum": 0
+       },
+       "crowd_density_per_100m2": {
+        "type": "number",
+        "minimum": 0
+       }
+      }
+     },
+     "draws": {
+      "type": "integer",
+      "minimum": 100
+     },
+     "toleranceStdErrors": {
+      "type": "number",
+      "exclusiveMinimum": 0
+     },
+     "checks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "quantity",
+        "expected",
+        "standardError"
+       ],
+       "properties": {
+        "quantity": {
+         "enum": [
+          "mean",
+          "std",
+          "rate",
+          "correlation"
+         ]
+        },
+        "expected": {
+         "type": "number"
+        },
+        "standardError": {
+         "enum": [
+          "mean_normal",
+          "std_normal",
+          "binomial_rate",
+          "correlation"
+         ]
+        }
+       }
+      }
+     },
+     "setup": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "gridWidthM": {
+        "type": "integer",
+        "minimum": 1
+       },
+       "gridHeightM": {
+        "type": "integer",
+        "minimum": 1
+       },
+       "receiver": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": {
+         "type": "number"
+        }
+       },
+       "beacon": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": {
+         "type": "number"
+        }
+       },
+       "agents": {
+        "type": "integer",
+        "minimum": 1
+       },
+       "seeds": {
+        "type": "integer",
+        "minimum": 100
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

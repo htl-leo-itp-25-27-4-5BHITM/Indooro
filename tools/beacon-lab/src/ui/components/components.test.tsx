@@ -30,7 +30,7 @@ describe("OriginBadge", () => {
     expect(screen.getByTestId("origin-label").textContent).toBe("SYNTHETISCH");
     expect(document.querySelector('[data-variant="synthetic"]')).toBeTruthy();
     rerender(<OriginBadge origin="real" />);
-    expect(screen.getByTestId("origin-label").textContent).toBe("ECHTDATEN");
+    expect(screen.getByTestId("origin-label").textContent).toBe("GEMESSEN");
     expect(document.querySelector('[data-variant="real"]')).toBeTruthy();
   });
 });

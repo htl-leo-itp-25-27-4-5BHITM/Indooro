@@ -298,6 +298,8 @@ public struct ShoppingStop: Identifiable, Hashable, Sendable {
     public let mapPoint: CGPoint
     public let items: [ShoppingListItem]
     public let orderSeed: Int
+    /// Zugangszelle des Regals (Routenziel, `spatial-store-model`); `nil` = die Route zielt auf `mapPoint`.
+    public let routeTarget: CGPoint?
 
     public var itemIDs: [UUID] {
         items.map(\.id)
@@ -323,13 +325,14 @@ public struct ShoppingStop: Identifiable, Hashable, Sendable {
         return names
     }
 
-    public init(id: String, shelfID: Int64?, title: String, mapPoint: CGPoint, items: [ShoppingListItem], orderSeed: Int) {
+    public init(id: String, shelfID: Int64?, title: String, mapPoint: CGPoint, items: [ShoppingListItem], orderSeed: Int, routeTarget: CGPoint? = nil) {
         self.id = id
         self.shelfID = shelfID
         self.title = title
         self.mapPoint = mapPoint
         self.items = items
         self.orderSeed = orderSeed
+        self.routeTarget = routeTarget
     }
 }
 

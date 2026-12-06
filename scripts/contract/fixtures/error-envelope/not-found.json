@@ -1,0 +1,12 @@
+{
+  "status": 404,
+  "error": "Rezept nicht gefunden.",
+  "method": "GET",
+  "path": "/api/mobile/recipes/00000000-0000-0000-0000-000000000000",
+  "timestamp": "2026-12-05T10:00:00Z",
+  "type": "about:blank",
+  "title": "Nicht gefunden",
+  "detail": "Rezept nicht gefunden.",
+  "instance": "/api/mobile/recipes/00000000-0000-0000-0000-000000000000",
+  "code": "NOT_FOUND"
+}

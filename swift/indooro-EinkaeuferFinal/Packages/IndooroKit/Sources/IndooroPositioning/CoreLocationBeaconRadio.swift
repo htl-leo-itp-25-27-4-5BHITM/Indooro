@@ -214,15 +214,17 @@ extension CoreLocationBeaconRadio: CBCentralManagerDelegate {
         guard value != 127, value != 0 else { return }
         let txPower = (advertisementData[CBAdvertisementDataTxPowerLevelKey] as? NSNumber)?.floatValue
         let localName = advertisementData[CBAdvertisementDataLocalNameKey] as? String ?? peripheral.name
-        let identity = (advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data)
-            .flatMap { IBeaconAdvertisement.identity(fromManufacturerData: $0) }
+        let parsed = (advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data)
+            .flatMap { IBeaconAdvertisement.parse($0) }
+        let identity = parsed?.identity
         MainActor.assumeIsolated {
             sampleOutput.send(BeaconSample(
                 source: .advertisement(txPower: txPower),
                 rssi: value,
                 timestamp: clock.now(),
                 identity: identity,
-                localName: localName
+                localName: localName,
+                measuredPowerDBm: parsed?.measuredPowerDBm
             ))
         }
     }

@@ -62,10 +62,32 @@ jobs:
 
       - name: Executed test count is at least 200
         run: |
-          # Guards against a manifest change that silently drops a test target (Models 43 + Navigation 144 + Upsell 26 = 213).
+          # Guards against a manifest change that silently drops a test target (Models 43 + Navigation 144 + Upsell 26 = 213; Replay and strategy tests come on top).
           COUNT=$(grep -E "^\s*Executed [0-9]+ tests?, with" /tmp/swift-test.log | tail -1 | sed -E 's/^[[:space:]]*Executed ([0-9]+) tests?.*/\1/')
           echo "executed: ${COUNT:-none}"
           test -n "$COUNT" && test "$COUNT" -ge 200
+
+      - name: indooro-replay smoke run and determinism (synthetic fixture, not a measurement)
+        working-directory: .
+        run: |
+          set -eu
+          PKG=swift/indooro-EinkaeuferFinal/Packages/IndooroKit
+          FIX=swift/indooro-EinkaeuferFinal/NavigationFixtures/synthetic
+          swift build --package-path "$PKG" --product indooro-replay
+          for out in /tmp/indooro-replay-a /tmp/indooro-replay-b; do
+            swift run --package-path "$PKG" indooro-replay "$FIX/synthetic-testraum-2026-10-19-1.jsonl" \
+              --layout "$FIX/layout-synthetic-testraum.json" --out "$out"
+          done
+          diff -r /tmp/indooro-replay-a /tmp/indooro-replay-b
+          set +e
+          swift run --package-path "$PKG" indooro-replay "$FIX/synthetic-testraum-2026-10-19-1.jsonl" \
+            --layout "$FIX/layout-synthetic-testraum.json" --strategies trilateration,kalman2
+          test $? -eq 2
+
+      - name: indooro-replay exit codes (tests must run, not skip)
+        run: |
+          swift test --skip-build --filter ReplayCLIExitCodeTests 2>&1 | tee /tmp/replay-cli.log
+          grep -E "Executed 4 tests, with 0 failures" /tmp/replay-cli.log
 
       - name: Repeat navigation tests in separate processes (hash seed differs per process)
         run: |

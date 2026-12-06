@@ -1,0 +1,18 @@
+# Case-insensitive words that must never appear in a generated output (real shop or chain names).
+SparSupermarkt_Posttrasse
+Posttrasse
+Spar
+Eurospar
+Interspar
+Billa
+Hofer
+Lidl
+Aldi
+Penny
+Merkur
+Rewe
+Edeka
+Kaufland
+Maximarkt
+Tesco
+Carrefour

@@ -1,0 +1,29 @@
+{
+ "schema": "indooro-sim-scenario/1",
+ "id": "crowd-pocket",
+ "description": "Straight walk with a normal crowd (1.5 per 100 m2) and the phone in the pocket (constant pocket_loss_db, simulated).",
+ "tags": [
+  "crowd",
+  "carry"
+ ],
+ "layout": {
+  "builtin": "demo-supermarket"
+ },
+ "beacons": {
+  "plan": "auto",
+  "spacingM": 8
+ },
+ "walker": {
+  "kind": "aisle_traverse"
+ },
+ "device": {
+  "profile": "profile-ios-default",
+  "offsetDb": 0,
+  "rangingPeriodS": 1.0,
+  "mode": "ranging",
+  "carry": "pocket"
+ },
+ "crowd": {
+  "profile": "normal"
+ }
+}

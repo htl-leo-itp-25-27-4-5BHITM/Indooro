@@ -6,6 +6,13 @@ phones, static fingerprints at surveyed points. NOT measured by the Indooro team
 no iPhone. Used to (1) estimate signal parameters in an aisle environment with real shelving and
 (2) compare positioning methods on real RSSI, calibrated on one campaign and tested on another.
 
+Install: pip install -c tools/sim-lab/constraints.txt -e "tools/sim-lab[experiments]" (extra `experiments`: scipy, pandas, matplotlib).
+All output of the simulator parts is SIMULATED; the UJI numbers are EXTERNAL.
+
+The loader, the shelf-crossing geometry and the truncated maximum-likelihood fit live in
+`indooro_sim/datasets/calibrate.py` (`load`, `crossing`, `fit_model`); `simlab dataset calibrate uji-ble-db` writes the
+validated calibration report from the same code. This script keeps its command line and its output keys.
+
 Usage: python experiments/uji_library.py --data ../../research-data/external/uji-ble-db/data --out ../../docs/engineering/research/beacon-signal
 Prints one JSON line; writes uji_library_results.json and figures/uji_*.png.
 """
@@ -18,79 +25,19 @@ import time
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
-from scipy.optimize import minimize
 from scipy.special import log_ndtr
+
+# load, crossing and fit_model moved into the library (EP-10, task 4.1): one implementation for this script and for
+# `simlab dataset calibrate`. Same code, same results.
+from indooro_sim.datasets.calibrate import crossing, fit_model, load
 
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-NOT_HEARD = 100
+NOT_HEARD = 100  # value of the dataset for "not heard"; the library loader maps it to NaN
 CELL = 0.3
 PHONES = {"1": "Galaxy A5 (2017)", "2": "bq Aquaris X5 Plus", "3": "Galaxy S6"}
-
-
-def load(data: Path):
-    r = data / "rss"
-    ids = pd.read_csv(r / "lib_ids.csv", header=None, dtype=str)[0].values
-    crd = pd.read_csv(r / "lib_crd.csv", header=None).values
-    rss = pd.read_csv(r / "lib_rss.csv", header=None).values.astype(float)
-    rss[rss == NOT_HEARD] = np.nan
-    dep = pd.read_csv(data / "dep" / "lib.csv")
-    obs = pd.read_csv(data / "obs" / "lib.csv")
-    rects = []
-    for _, g in obs.groupby("id"):
-        rects.append((g.x.min(), g.y.min(), g.x.max(), g.y.max(), int(g["type"].iloc[0])))
-    return ids, crd, rss, dep[["x", "y"]].values, np.array(rects)
-
-
-def crossing(p, b, rects, step=0.05):
-    """(number of shelves crossed, metres inside shelves) on the straight line p-b. Pillars ignored."""
-    d = np.hypot(*(b - p))
-    n = max(2, int(d / step))
-    t = (np.arange(1, n) / n)[:, None]
-    pts = p + (b - p) * t
-    count, inside = 0, np.zeros(len(pts), bool)
-    for x0, y0, x1, y1, typ in rects:
-        if typ != 1:
-            continue
-        m = (pts[:, 0] >= x0) & (pts[:, 0] <= x1) & (pts[:, 1] >= y0) & (pts[:, 1] <= y1)
-        if m.any():
-            count += 1
-            inside |= m
-    return count, inside.sum() * d / n
-
-
-def fit_model(d, k, z, heard, phone_idx, n_phones, thr=-100.0, use_shelf=True, truncated=True):
-    """z = p1m - 10 n log10(d) - a*k + off[phone] + N(0, s), fitted on detected samples only.
-
-    `truncated`: maximum likelihood for a normal distribution truncated below at `thr` (a sample
-    exists only when it was above the receiver threshold). Without it: ordinary least squares on
-    detected samples, which is biased towards loud values at long range. Non-detections are NOT
-    used: in this dataset most of them are scan-timing losses, not threshold effects (strong
-    beacons are missed too), so a censored (Tobit) model is wrong here.
-    """
-    ld = np.log10(np.maximum(d, 0.3))[heard]
-    kk, zz, pi = k[heard], z[heard], phone_idx[heard]
-
-    def unpack(th):
-        p1m, n, a, ls = th[:4]
-        off = np.concatenate([[0.0], th[4:]])
-        return p1m, n, (a if use_shelf else 0.0), np.exp(ls), off
-
-    def nll(th):
-        p1m, n, a, s, off = unpack(th)
-        mu = p1m - 10 * n * ld - a * kk + off[pi]
-        ll = -0.5 * ((zz - mu) / s) ** 2 - np.log(s)
-        if truncated:
-            ll = ll - log_ndtr((mu - thr) / s)
-        return -ll.sum()
-    th0 = np.concatenate([[-70, 2.0, 2.0, np.log(6.0)], np.zeros(n_phones - 1)])
-    res = minimize(nll, th0, method="L-BFGS-B")
-    p1m, n, a, s, off = unpack(res.x)
-    return {"p1m": float(p1m), "n": float(n), "shelf_db": float(a), "sigma": float(s), "phone_offsets": off.tolist(),
-            "samples": int(heard.sum())}
 
 
 def main() -> int:

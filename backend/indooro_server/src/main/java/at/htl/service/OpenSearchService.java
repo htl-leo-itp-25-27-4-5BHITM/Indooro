@@ -80,8 +80,11 @@ public class OpenSearchService {
     public record IndexOverview(String alias, String sourceIndex, Long sourceCount, List<String> activeIndices,
                                 List<IndexVersion> versions) {}
 
-    /** Ergebnis der Mapping-Pruefung fuer die Subfelder {@code name.prefix} und {@code name.parts}. */
-    private record NameSubfieldSupport(boolean supported, long checkedAtNanos) {}
+    /**
+     * Ergebnis der Mapping-Pruefung: {@code supported} = Subfelder {@code name.prefix} und {@code name.parts},
+     * {@code compound} = Subfeld {@code name.compound} (eigener Schalter, weil ein Altindex das eine ohne das andere haben kann).
+     */
+    private record NameSubfieldSupport(boolean supported, boolean compound, long checkedAtNanos) {}
 
     /**
      * Wie lange ein Mapping-Ergebnis gilt. Mehrere Backend-Instanzen kennen nur ihren eigenen Cache; nach einer
@@ -91,9 +94,16 @@ public class OpenSearchService {
 
     private static final String NAME_PREFIX_SUBFIELD = "prefix";
     private static final String NAME_PARTS_SUBFIELD = "parts";
+    private static final String NAME_COMPOUND_SUBFIELD = "compound";
 
     @Inject
     OpenSearchClient client;
+
+    /** Boost des Kategorie-Hints: unter Wortvolltreffer (4) und exaktem Namen (10). */
+    static final float CATEGORY_HINT_BOOST = 2f;
+
+    @Inject
+    SearchCategoryHints categoryHints;
 
     @ConfigProperty(name = "opensearch.index")
     String indexName;
@@ -121,12 +131,18 @@ public class OpenSearchService {
         final String normalizedStoreCode = normalizeOptionalFilter(storeCode);
         // Subfelder name.prefix / name.parts existieren nur in Indizes mit neuem Mapping. In einem Altindex
         // wuerden diese Klauseln still nichts treffen; deshalb nur dann ins Query aufnehmen, wenn das Mapping sie hat.
-        final boolean withNameSubfields = nameSubfieldsAvailable();
+        final List<String> categoryCodes = categoryHintCodes(q);
+        final NameSubfieldSupport subfieldSupport = nameSubfieldSupport();
+        final boolean withNameSubfields = subfieldSupport.supported();
+        final boolean withCompound = subfieldSupport.compound();
 
         SearchRequest searchRequest = SearchRequest.of(s -> s
                 .index(indexName)
                 .size(finalSize)
-                .query(qry -> qry.bool(b -> {
+                .query(qry -> qry.bool(outer -> {
+                    // Aeusseres bool: die Textklauseln stehen in einem inneren bool als MUST. Der Kategorie-Hint
+                    // (should, boost 2) kann damit nur umsortieren und nie Treffer hinzufuegen.
+                    outer.must(textMust -> textMust.bool(b -> {
                     b
                             // 1) Exakter Name in Originalschreibweise (z.B. "Nutella") => maximaler Boost
                             .should(sh -> sh.term(t -> t
@@ -162,7 +178,7 @@ public class OpenSearchService {
                                     .field("name")
                                     .query(FieldValue.of(q))
                                     .fuzziness("AUTO")
-                                    .prefixLength(1)
+                                    .prefixLength(0)
                                     .maxExpansions(50)
                                     .operator(Operator.And)
                                     .boost(1.5f)
@@ -174,6 +190,16 @@ public class OpenSearchService {
                                 .query(FieldValue.of(q))
                                 .operator(Operator.And)
                                 .boost(1f)
+                        ));
+                    }
+                    // 6c) Komposita ("Vollmilchschokolade" findet "Schokolade Vollmilch"), nur mit Subfeld name.compound.
+                    // Boost 2: unter Wortvolltreffer (4) und Praefix (3), ueber den Zeichen-n-Grammen (1).
+                    if (withCompound) {
+                        b.should(sh -> sh.match(m -> m
+                                .field("name.compound")
+                                .query(FieldValue.of(q))
+                                .operator(Operator.And)
+                                .boost(2f)
                         ));
                     }
                     b
@@ -192,9 +218,13 @@ public class OpenSearchService {
                                     .boost(6f)
                             ))
                             .minimumShouldMatch("1");
-
-                    applyReadScope(b, normalizedStoreId, normalizedStoreCode);
                     return b;
+                    }));
+                    // Kategorie-Hint: Produkte im Regal der erkannten Kategorie weiter nach oben (nur Umsortierung)
+                    categoryCodes.forEach(code -> addCategoryShoulds(outer, code, CATEGORY_HINT_BOOST));
+
+                    applyReadScope(outer, normalizedStoreId, normalizedStoreCode);
+                    return outer;
                 }))
         );
 
@@ -204,6 +234,19 @@ public class OpenSearchService {
                 .map(Hit::source)
                 .filter(p -> p != null)
                 .collect(Collectors.toList());
+    }
+
+    /** Kategorie-Codes fuer den Hint; jeder Fehler ergibt keinen Hint (die Suche laeuft normal weiter). */
+    private List<String> categoryHintCodes(String query) {
+        if (categoryHints == null) {
+            return List.of();
+        }
+        try {
+            return categoryHints.codesFor(query).stream().map(String::valueOf).toList();
+        } catch (RuntimeException e) {
+            LOG.warn("Kategorie-Hint nicht verfuegbar, Suche ohne Hint: " + e.getMessage());
+            return List.of();
+        }
     }
 
     /**
@@ -956,36 +999,58 @@ public class OpenSearchService {
      * oder liefert sie kein Mapping, wird ohne die beiden Subfeld-Klauseln gesucht und nichts gecacht.
      */
     boolean nameSubfieldsAvailable() {
+        return nameSubfieldSupport().supported();
+    }
+
+    /** Wie {@link #nameSubfieldsAvailable()}, fuer das Subfeld {@code name.compound}. */
+    boolean nameCompoundAvailable() {
+        return nameSubfieldSupport().compound();
+    }
+
+    private NameSubfieldSupport nameSubfieldSupport() {
         NameSubfieldSupport cached = nameSubfieldSupport;
         if (cached != null && System.nanoTime() - cached.checkedAtNanos() < NAME_SUBFIELD_CACHE_NANOS) {
-            return cached.supported();
+            return cached;
         }
         try {
             GetMappingResponse response = client.indices().getMapping(GetMappingRequest.of(g -> g.index(indexName)));
             Map<String, IndexMappingRecord> mappings = response == null ? null : response.result();
             if (mappings == null || mappings.isEmpty()) {
-                LOG.warn("Mapping von " + indexName + " leer: Suche ohne name.prefix/name.parts");
-                return false;
+                LOG.warn("Mapping von " + indexName + " leer: Suche ohne name.prefix/name.parts/name.compound");
+                return NO_SUBFIELDS;
             }
             boolean supported = mappings.values().stream().anyMatch(OpenSearchService::hasNameSubfields);
-            nameSubfieldSupport = new NameSubfieldSupport(supported, System.nanoTime());
-            return supported;
+            boolean compound = mappings.values().stream().anyMatch(OpenSearchService::hasNameCompoundSubfield);
+            NameSubfieldSupport result = new NameSubfieldSupport(supported, compound, System.nanoTime());
+            nameSubfieldSupport = result;
+            return result;
         } catch (IOException | RuntimeException e) {
             // Nicht gecacht: die naechste Suche versucht die Abfrage erneut.
-            LOG.warn("Mapping von " + indexName + " nicht lesbar, Suche ohne name.prefix/name.parts: " + e.getMessage());
-            return false;
+            LOG.warn("Mapping von " + indexName + " nicht lesbar, Suche ohne name.prefix/name.parts/name.compound: " + e.getMessage());
+            return NO_SUBFIELDS;
         }
     }
 
+    private static final NameSubfieldSupport NO_SUBFIELDS = new NameSubfieldSupport(false, false, 0L);
+
+    private static boolean hasNameCompoundSubfield(IndexMappingRecord record) {
+        Map<String, Property> fields = nameFields(record);
+        return fields != null && fields.containsKey(NAME_COMPOUND_SUBFIELD);
+    }
+
     private static boolean hasNameSubfields(IndexMappingRecord record) {
+        Map<String, Property> fields = nameFields(record);
+        return fields != null && fields.containsKey(NAME_PREFIX_SUBFIELD) && fields.containsKey(NAME_PARTS_SUBFIELD);
+    }
+
+    private static Map<String, Property> nameFields(IndexMappingRecord record) {
         TypeMapping indexMapping = record == null ? null : record.mappings();
         Property name = indexMapping == null || indexMapping.properties() == null
                 ? null : indexMapping.properties().get("name");
         if (name == null || !name.isText() || name.text().fields() == null) {
-            return false;
+            return null;
         }
-        Map<String, Property> fields = name.text().fields();
-        return fields.containsKey(NAME_PREFIX_SUBFIELD) && fields.containsKey(NAME_PARTS_SUBFIELD);
+        return name.text().fields();
     }
 
     /** Verwirft das gecachte Mapping-Ergebnis, nach jeder Aenderung an Indizes oder Alias. */

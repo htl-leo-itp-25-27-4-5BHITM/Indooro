@@ -237,7 +237,7 @@ Nur eine als `real` uebernommene Aufnahme mit ausdruecklichem `origin: measured`
 
 ## Positionsvergleich `indooro-position-comparison/1` (zwei Verfahren)
 
-Kein Messformat, sondern das Ergebnis von `scripts/field/compare_positioning.sh` (Swift-Werkzeug `compare-positioning`):
+Kein Messformat, sondern das Ergebnis von `scripts/field/compare_positioning.sh` (früher das Swift-Werkzeug `compare-positioning`, jetzt `indooro-replay` mit Schema `/2`; das Lab liest bis EP-11 nur `/1`):
 **eine** Aufnahme, durch die aktuelle App-Pipeline und die `PositioningEngine` gespielt. Die Datei enthält fertige Positionen
 je Tick (`epochs[].current` und `epochs[].engine`, Einheit Meter, 1 Rasterzelle = 1 m), die Referenz (`truth`) und die
 Kennzahlen des Werkzeugs (`summary`). Es läuft kein Algorithmus im Lab.

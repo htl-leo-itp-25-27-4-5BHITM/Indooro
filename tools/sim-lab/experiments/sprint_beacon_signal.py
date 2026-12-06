@@ -5,6 +5,8 @@ Every number and figure produced here is SIMULATED with the model in indooro_sim
 parameters in docs/engineering/research/beacon-signal/PARAMETERS.md. Nothing here was measured by
 the Indooro team. Fixed seeds; rerun gives identical output.
 
+Install: pip install -c tools/sim-lab/constraints.txt -e "tools/sim-lab[experiments]" (extra `experiments`: scipy, pandas, matplotlib).
+
 Usage: python experiments/sprint_beacon_signal.py --out ../../docs/engineering/research/beacon-signal [--layout FILE] [--quick]
 """
 from __future__ import annotations

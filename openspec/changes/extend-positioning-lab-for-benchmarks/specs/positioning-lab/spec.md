@@ -9,7 +9,7 @@ The Lab SHALL display all four aisle shares together, along with aisle reliabili
 - **THEN** the view shows correct, wrong, undecided and failed shares together
 
 ### Requirement: Provenance of loaded data is visible on every page and in every export
-The Lab SHALL show a non-dismissible provenance bar on every route, including the start page and the benchmark section, listing the origin of all loaded data from the single origin table (measured, external with dataset name, simulated, legacy synthetic), and SHALL show "keine Daten geladen" when nothing is loaded. Every table of metrics, chart, report page and export SHALL carry the origin text of its data (HTML text, CSV column `origin`, JSON field `origin`). Aggregates SHALL NOT pool data of different origins.
+The Lab SHALL show a non-dismissible provenance bar on every route, including the start page and the benchmark section, listing the origin of all loaded data from the single origin table (measured, external with dataset name, simulated, legacy synthetic, unknown for recordings without a declared origin), and SHALL show "keine Daten geladen" when nothing is loaded. Every table of metrics, chart, report page and export SHALL carry the origin text of its data (HTML text, CSV column `origin`, JSON field `origin`). Aggregates SHALL NOT pool data of different origins.
 
 #### Scenario: Simulated data on the benchmark page
 - **GIVEN** a benchmark result with origin `simulated` is loaded
@@ -73,9 +73,14 @@ The Lab SHALL import `indooro-position-comparison/2` (and keep importing `/1`) w
 - **THEN** the chart contains one line per strategy, gaps where the estimate is null, and the truth speed as a band
 
 #### Scenario: Mismatched recording
-- **GIVEN** a comparison file whose `recordingSha256` differs from the loaded recording
+- **GIVEN** a comparison file whose `recordingSha256` equals neither the SHA-256 of the loaded recording nor the SHA-256 of its blind copy (truth lines removed and simulator `source` values replaced as the benchmark harness does before replay)
 - **WHEN** both are imported as a pair
 - **THEN** the pairing is refused with an error naming both hashes
+
+#### Scenario: Kept benchmark run
+- **GIVEN** a run kept by `simlab benchmark run --keep-replay` whose comparison file names the hash of the blind copy
+- **WHEN** it is imported together with the kept recording
+- **THEN** the pairing is accepted and the truth of the recording is used
 
 #### Scenario: Version 1 file
 - **WHEN** `samples/synthetic-position-comparison.json` is imported

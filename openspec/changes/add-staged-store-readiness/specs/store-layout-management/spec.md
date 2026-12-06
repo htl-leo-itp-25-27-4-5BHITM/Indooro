@@ -75,17 +75,17 @@ A `COVERAGE_PLAN` record SHALL have origin `planner_rule` or `simulated` (HTTP 4
 - **THEN** the response is HTTP 400 and nothing is stored
 
 ### Requirement: Field verification requires measured recording evidence and never simulated data
-A `FIELD_VERIFICATION` record SHALL be accepted only when `origin` is `measured`, `payload.recording.origin` is `measured`, `payload.recording.format` is `indooro-recording/3`, `payload.recording.sha256` is 64 hexadecimal characters, `payload.recording.sessionId`, `payload.truth.kind` (`marker`, `continuous` or `anchor`), `payload.report.schema`, `payload.operator` and `payload.device.model` are present. The server SHALL answer HTTP 422 `EVIDENCE_ORIGIN_NOT_MEASURED` and store nothing when `origin` or `payload.recording.origin` is `simulated` or `external`, when `payload.recording.source` contains a `simulator` entry, or when `payload.recording.fileName` starts with `synthetic-` or `rehearsal-`. The stage computation SHALL ignore any `FIELD_VERIFICATION` record whose stored origin or recording origin is not `measured`, even if it was inserted by other means. `FIELD_VERIFIED` SHALL NOT be reachable through any combination of `COVERAGE_PLAN` records, simulated records or external datasets. The report SHALL include held-out accuracy metrics (P50 and P90 metres, correct-aisle and wrong-aisle shares, and failure rate), and a pass/fail against the team-approved, versioned criterion. The server SHALL use the stated metrics to apply that criterion. Until the team sets thresholds, the criterion SHALL be pending and the stage SHALL require explicit manual confirmation with a reason from an authorised user in an audit entry. A failed configured criterion SHALL leave the stage unsatisfied.
+A `FIELD_VERIFICATION` record SHALL be accepted only when `origin` is `measured`, `payload.recording.origin` is `measured`, `payload.recording.format` is `indooro-recording/3`, `payload.recording.sha256` is 64 hexadecimal characters, `payload.recording.sessionId`, `payload.truth.kind` (`marker`, `continuous` or `anchor`), `payload.report.schema`, `payload.operator` and `payload.device.model` are present. The server SHALL answer HTTP 422 `EVIDENCE_ORIGIN_NOT_MEASURED` and store nothing when `origin` or `payload.recording.origin` is `simulated` or `external`, when `payload.recording.source` contains a `simulator` entry. The recording file name SHALL NOT influence acceptance or origin (origin comes only from the session line, `recording/README.md`). The stage computation SHALL ignore any `FIELD_VERIFICATION` record whose stored origin or recording origin is not `measured`, even if it was inserted by other means. `FIELD_VERIFIED` SHALL NOT be reachable through any combination of `COVERAGE_PLAN` records, simulated records or external datasets. The report SHALL include held-out accuracy metrics (P50 and P90 metres, correct-aisle and wrong-aisle shares, and failure rate), and a pass/fail against the team-approved, versioned criterion. The server SHALL use the stated metrics to apply that criterion. Until the team sets thresholds, the criterion SHALL be pending and the stage SHALL require explicit manual confirmation with a reason from an authorised user in an audit entry. A failed configured criterion SHALL leave the stage unsatisfied.
 
 #### Scenario: Simulated recording
 - **GIVEN** a payload with `recording.origin` `simulated`
 - **WHEN** it is posted as `FIELD_VERIFICATION` with origin `measured`
 - **THEN** the response is HTTP 422 `EVIDENCE_ORIGIN_NOT_MEASURED` and the stage is unchanged
 
-#### Scenario: Rehearsal file name
-- **GIVEN** a payload whose `recording.fileName` is `rehearsal-2026-12-01.jsonl` with origin `measured`
-- **WHEN** it is posted
-- **THEN** the response is HTTP 422 and nothing is stored
+#### Scenario: File name does not decide
+- **GIVEN** a payload whose `recording.fileName` is `rehearsal-2026-12-01.jsonl`, with `recording.origin` `simulated`
+- **WHEN** it is posted as `FIELD_VERIFICATION` with origin `measured`
+- **THEN** the response is HTTP 422 `EVIDENCE_ORIGIN_NOT_MEASURED` because of the origin, and a `measured` `/3` payload with the same file name is not rejected for its name
 
 #### Scenario: Measured record
 - **GIVEN** a store at `COVERAGE_PLANNED` and a complete measured record for the active version

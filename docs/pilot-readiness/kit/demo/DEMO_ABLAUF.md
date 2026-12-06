@@ -65,6 +65,10 @@ Wo die Demo läuft, entscheidet Erik. Empfohlen: live mit dem Markt `DEMO-Review
 - Die Prüfung läuft im Browser. Solange Fehler da sind, bleibt der Commit gesperrt. Es wird nichts halb gespeichert.
 - Die Produkt-IDs `1` bis `15` sind fest vergeben. Ein zweiter Import derselben Datei überschreibt die Produkte und verlangt eine Bestätigung.
 
+## Seed statt Klicken
+
+Für Entwicklung und Vorführungen ohne eigenen Markt kann das Backend einen **synthetischen** Demo-Markt selbst anlegen: Start mit `INDOORO_DEMO_SEED_ENABLED=true` (Standard ist aus, auch im Dev-Profil). Beim Start entstehen einmalig Region `SYNTHETISCH Demo-Region`, Markt `SYNTH-DEMO-001` („SYNTHETISCH Demo-Markt (keine echte Filiale)“), vier Beacons `SYNTH-B1` bis `SYNTH-B4`, das Layout dieses Kits und die 15 Produkte, freigegeben und mit Readiness GREEN. Ein zweiter Start ändert nichts; ein vorhandener Markt mit diesem Code, der nicht `SYNTHETISCH` heißt, wird nie überschrieben. Die Daten sind erfunden und keine Messung. **Nicht für Produktion:** im Profil `prod` verweigert das Backend den Seed, außer `INDOORO_DEMO_SEED_ALLOW_PROD=true` ist ebenfalls gesetzt (nie setzen). Quelle der Seed-Dateien: `backend/indooro_server/src/main/resources/demo/`; ein Test stellt sicher, dass sie mit den Dateien dieses Kits übereinstimmen (nur Namen und Beacon-Codes sind ersetzt).
+
 ## Was lokal geprüft wurde (Stand 2026-11-04, Basis `main` `e93ebdc`)
 
 | Prüfung | Ergebnis |

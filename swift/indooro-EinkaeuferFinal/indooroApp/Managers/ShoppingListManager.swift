@@ -120,13 +120,21 @@ extension ShoppingRouteMode {
 
 extension ShoppingStop {
     var planStop: TourPlanStop {
-        TourPlanStop(id: id, title: title, mapPoint: SIMD2<Float>(mapPoint), orderSeed: orderSeed)
+        TourPlanStop(
+            id: id,
+            title: title,
+            mapPoint: SIMD2<Float>(mapPoint),
+            orderSeed: orderSeed,
+            routeTarget: routeTarget.map { SIMD2<Float>($0) }
+        )
     }
 }
 
 enum ShoppingStopResolver {
     /// Loest die offenen Artikel zu Stopps auf, ohne zu ordnen oder zu planen.
-    static func resolve(for list: ShoppingList, layoutElements: [LayoutElement]) -> ResolvedShoppingList {
+    /// `accessCells`: Zugangszellen der Regale (`ShelfAccessCells`); ein Regal mit Zugangszelle bekommt sie als Routenziel,
+    /// der Regalmittelpunkt bleibt der Kartenpunkt. Ohne Angabe zielt die Route wie bisher auf den Mittelpunkt.
+    static func resolve(for list: ShoppingList, layoutElements: [LayoutElement], accessCells: ShelfAccessCells? = nil) -> ResolvedShoppingList {
         let completedItems = list.items
             .filter { $0.status.isCompleted }
             .sorted { $0.updatedAt > $1.updatedAt }
@@ -159,7 +167,8 @@ enum ShoppingStopResolver {
                 title: bucket.shelf.title,
                 mapPoint: bucket.shelf.mapPoint,
                 items: bucket.items.sorted(by: ShoppingListItem.sortByListOrder),
-                orderSeed: bucket.items.map(\.effectiveSortOrder).min() ?? 0
+                orderSeed: bucket.items.map(\.effectiveSortOrder).min() ?? 0,
+                routeTarget: accessCells?.accessPoint(forElementID: bucket.shelf.id).map { CGPoint(x: CGFloat($0.x), y: CGFloat($0.y)) }
             )
         }
 
@@ -1081,7 +1090,12 @@ final class ShoppingSessionManager: ObservableObject {
             return
         }
 
-        let resolved = ShoppingStopResolver.resolve(for: list, layoutElements: beaconManager.shelves)
+        let accessCells = ShelfAccessCells(
+            gridWidth: Int(beaconManager.gridWidth),
+            gridHeight: Int(beaconManager.gridHeight),
+            elements: beaconManager.shelves
+        )
+        let resolved = ShoppingStopResolver.resolve(for: list, layoutElements: beaconManager.shelves, accessCells: accessCells)
 
         guard let session = navigationSession else {
             let ordered = ShoppingStopResolver.orderedStops(

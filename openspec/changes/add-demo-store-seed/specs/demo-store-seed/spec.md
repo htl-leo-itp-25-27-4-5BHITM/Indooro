@@ -50,7 +50,7 @@ The seeded store SHALL have four assigned beacons, an active layout whose beacon
 #### Scenario: Customer visibility and search
 - **GIVEN** a seeded database
 - **WHEN** `GET /api/mobile/stores` and a product search for "Vollmilch" in that store are called
-- **THEN** the store is listed and the search returns "SPAR Frische Vollmilch 1L" at layout code `210/1/1/1`
+- **THEN** the store is listed and the search returns "Frische Vollmilch 1L" at layout code `210/1/1/1`
 
 ### Requirement: Seed data matches the pilot demo kit
 The classpath seed resources SHALL stay equal to `docs/pilot-readiness/kit/demo/` apart from the documented label substitutions, enforced by an automated test.
