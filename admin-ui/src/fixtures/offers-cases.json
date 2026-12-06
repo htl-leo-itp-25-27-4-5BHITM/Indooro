@@ -1,0 +1,445 @@
+{
+ "description": "Shared by OfferRulesTest (Java) and offers.test.ts. Order of checks: label, price, period.",
+ "cases": [
+  {
+   "name": "valid week",
+   "today": "2026-12-07",
+   "input": {
+    "label": "Wochenangebot",
+    "offerPrice": "1.49",
+    "validFrom": "2026-12-07",
+    "validTo": "2026-12-13"
+   },
+   "expected": "ok"
+  },
+  {
+   "name": "label empty",
+   "today": "2026-12-07",
+   "input": {
+    "label": "",
+    "offerPrice": "1.49",
+    "validFrom": "2026-12-07",
+    "validTo": "2026-12-13"
+   },
+   "expected": "OFFER_LABEL_INVALID"
+  },
+  {
+   "name": "label blank after trim",
+   "today": "2026-12-07",
+   "input": {
+    "label": "   ",
+    "offerPrice": "1.49",
+    "validFrom": "2026-12-07",
+    "validTo": "2026-12-13"
+   },
+   "expected": "OFFER_LABEL_INVALID"
+  },
+  {
+   "name": "label one char",
+   "today": "2026-12-07",
+   "input": {
+    "label": "A",
+    "offerPrice": "1.49",
+    "validFrom": "2026-12-07",
+    "validTo": "2026-12-13"
+   },
+   "expected": "ok"
+  },
+  {
+   "name": "label 80 chars",
+   "today": "2026-12-07",
+   "input": {
+    "label": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "offerPrice": "1.49",
+    "validFrom": "2026-12-07",
+    "validTo": "2026-12-13"
+   },
+   "expected": "ok"
+  },
+  {
+   "name": "label 81 chars",
+   "today": "2026-12-07",
+   "input": {
+    "label": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "offerPrice": "1.49",
+    "validFrom": "2026-12-07",
+    "validTo": "2026-12-13"
+   },
+   "expected": "OFFER_LABEL_INVALID"
+  },
+  {
+   "name": "label 80 chars padded with spaces",
+   "today": "2026-12-07",
+   "input": {
+    "label": "  aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  ",
+    "offerPrice": "1.49",
+    "validFrom": "2026-12-07",
+    "validTo": "2026-12-13"
+   },
+   "expected": "ok"
+  },
+  {
+   "name": "label with control char",
+   "today": "2026-12-07",
+   "input": {
+    "label": "Wochen\u0007angebot",
+    "offerPrice": "1.49",
+    "validFrom": "2026-12-07",
+    "validTo": "2026-12-13"
+   },
+   "expected": "OFFER_LABEL_INVALID"
+  },
+  {
+   "name": "label with tab inside",
+   "today": "2026-12-07",
+   "input": {
+    "label": "Wochen\tangebot",
+    "offerPrice": "1.49",
+    "validFrom": "2026-12-07",
+    "validTo": "2026-12-13"
+   },
+   "expected": "OFFER_LABEL_INVALID"
+  },
+  {
+   "name": "label 80 umlauts",
+   "today": "2026-12-07",
+   "input": {
+    "label": "ääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääääää",
+    "offerPrice": "1.49",
+    "validFrom": "2026-12-07",
+    "validTo": "2026-12-13"
+   },
+   "expected": "ok"
+  },
+  {
+   "name": "price zero",
+   "today": "2026-12-07",
+   "input": {
+    "label": "Wochenangebot",
+    "offerPrice": "0",
+    "validFrom": "2026-12-07",
+    "validTo": "2026-12-13"
+   },
+   "expected": "OFFER_PRICE_INVALID"
+  },
+  {
+   "name": "price 0.00",
+   "today": "2026-12-07",
+   "input": {
+    "label": "Wochenangebot",
+    "offerPrice": "0.00",
+    "validFrom": "2026-12-07",
+    "validTo": "2026-12-13"
+   },
+   "expected": "OFFER_PRICE_INVALID"
+  },
+  {
+   "name": "price smallest",
+   "today": "2026-12-07",
+   "input": {
+    "label": "Wochenangebot",
+    "offerPrice": "0.01",
+    "validFrom": "2026-12-07",
+    "validTo": "2026-12-13"
+   },
+   "expected": "ok"
+  },
+  {
+   "name": "price three fraction digits",
+   "today": "2026-12-07",
+   "input": {
+    "label": "Wochenangebot",
+    "offerPrice": "1.499",
+    "validFrom": "2026-12-07",
+    "validTo": "2026-12-13"
+   },
+   "expected": "OFFER_PRICE_INVALID"
+  },
+  {
+   "name": "price two digits",
+   "today": "2026-12-07",
+   "input": {
+    "label": "Wochenangebot",
+    "offerPrice": "1.49",
+    "validFrom": "2026-12-07",
+    "validTo": "2026-12-13"
+   },
+   "expected": "ok"
+  },
+  {
+   "name": "price one digit",
+   "today": "2026-12-07",
+   "input": {
+    "label": "Wochenangebot",
+    "offerPrice": "1.5",
+    "validFrom": "2026-12-07",
+    "validTo": "2026-12-13"
+   },
+   "expected": "ok"
+  },
+  {
+   "name": "price integer",
+   "today": "2026-12-07",
+   "input": {
+    "label": "Wochenangebot",
+    "offerPrice": "2",
+    "validFrom": "2026-12-07",
+    "validTo": "2026-12-13"
+   },
+   "expected": "ok"
+  },
+  {
+   "name": "price max",
+   "today": "2026-12-07",
+   "input": {
+    "label": "Wochenangebot",
+    "offerPrice": "99999.99",
+    "validFrom": "2026-12-07",
+    "validTo": "2026-12-13"
+   },
+   "expected": "ok"
+  },
+  {
+   "name": "price above max",
+   "today": "2026-12-07",
+   "input": {
+    "label": "Wochenangebot",
+    "offerPrice": "100000",
+    "validFrom": "2026-12-07",
+    "validTo": "2026-12-13"
+   },
+   "expected": "OFFER_PRICE_INVALID"
+  },
+  {
+   "name": "price above max with fraction",
+   "today": "2026-12-07",
+   "input": {
+    "label": "Wochenangebot",
+    "offerPrice": "100000.00",
+    "validFrom": "2026-12-07",
+    "validTo": "2026-12-13"
+   },
+   "expected": "OFFER_PRICE_INVALID"
+  },
+  {
+   "name": "price text",
+   "today": "2026-12-07",
+   "input": {
+    "label": "Wochenangebot",
+    "offerPrice": "abc",
+    "validFrom": "2026-12-07",
+    "validTo": "2026-12-13"
+   },
+   "expected": "OFFER_PRICE_INVALID"
+  },
+  {
+   "name": "price empty",
+   "today": "2026-12-07",
+   "input": {
+    "label": "Wochenangebot",
+    "offerPrice": "",
+    "validFrom": "2026-12-07",
+    "validTo": "2026-12-13"
+   },
+   "expected": "OFFER_PRICE_INVALID"
+  },
+  {
+   "name": "price negative",
+   "today": "2026-12-07",
+   "input": {
+    "label": "Wochenangebot",
+    "offerPrice": "-1.00",
+    "validFrom": "2026-12-07",
+    "validTo": "2026-12-13"
+   },
+   "expected": "OFFER_PRICE_INVALID"
+  },
+  {
+   "name": "price comma",
+   "today": "2026-12-07",
+   "input": {
+    "label": "Wochenangebot",
+    "offerPrice": "1,49",
+    "validFrom": "2026-12-07",
+    "validTo": "2026-12-13"
+   },
+   "expected": "OFFER_PRICE_INVALID"
+  },
+  {
+   "name": "price exponent",
+   "today": "2026-12-07",
+   "input": {
+    "label": "Wochenangebot",
+    "offerPrice": "1e2",
+    "validFrom": "2026-12-07",
+    "validTo": "2026-12-13"
+   },
+   "expected": "OFFER_PRICE_INVALID"
+  },
+  {
+   "name": "price as json number",
+   "today": "2026-12-07",
+   "input": {
+    "label": "Wochenangebot",
+    "offerPrice": 1.49,
+    "validFrom": "2026-12-07",
+    "validTo": "2026-12-13"
+   },
+   "expected": "ok"
+  },
+  {
+   "name": "price as json number three digits",
+   "today": "2026-12-07",
+   "input": {
+    "label": "Wochenangebot",
+    "offerPrice": 1.499,
+    "validFrom": "2026-12-07",
+    "validTo": "2026-12-13"
+   },
+   "expected": "OFFER_PRICE_INVALID"
+  },
+  {
+   "name": "period reversed",
+   "today": "2026-12-07",
+   "input": {
+    "label": "Wochenangebot",
+    "offerPrice": "1.49",
+    "validFrom": "2026-12-13",
+    "validTo": "2026-12-07"
+   },
+   "expected": "OFFER_PERIOD_INVALID"
+  },
+  {
+   "name": "period one day",
+   "today": "2026-12-07",
+   "input": {
+    "label": "Wochenangebot",
+    "offerPrice": "1.49",
+    "validFrom": "2026-12-07",
+    "validTo": "2026-12-07"
+   },
+   "expected": "ok"
+  },
+  {
+   "name": "period 366 days",
+   "today": "2026-12-07",
+   "input": {
+    "label": "Wochenangebot",
+    "offerPrice": "1.49",
+    "validFrom": "2026-12-07",
+    "validTo": "2027-12-07"
+   },
+   "expected": "ok"
+  },
+  {
+   "name": "period 367 days",
+   "today": "2026-12-07",
+   "input": {
+    "label": "Wochenangebot",
+    "offerPrice": "1.49",
+    "validFrom": "2026-12-07",
+    "validTo": "2027-12-08"
+   },
+   "expected": "OFFER_PERIOD_INVALID"
+  },
+  {
+   "name": "period 400 days",
+   "today": "2026-12-07",
+   "input": {
+    "label": "Wochenangebot",
+    "offerPrice": "1.49",
+    "validFrom": "2026-12-07",
+    "validTo": "2028-01-10"
+   },
+   "expected": "OFFER_PERIOD_INVALID"
+  },
+  {
+   "name": "period ends before today",
+   "today": "2026-12-07",
+   "input": {
+    "label": "Wochenangebot",
+    "offerPrice": "1.49",
+    "validFrom": "2026-11-01",
+    "validTo": "2026-12-06"
+   },
+   "expected": "OFFER_PERIOD_INVALID"
+  },
+  {
+   "name": "period started in the past and runs",
+   "today": "2026-12-07",
+   "input": {
+    "label": "Wochenangebot",
+    "offerPrice": "1.49",
+    "validFrom": "2026-12-01",
+    "validTo": "2026-12-07"
+   },
+   "expected": "ok"
+  },
+  {
+   "name": "period missing from",
+   "today": "2026-12-07",
+   "input": {
+    "label": "Wochenangebot",
+    "offerPrice": "1.49",
+    "validFrom": null,
+    "validTo": "2026-12-13"
+   },
+   "expected": "OFFER_PERIOD_INVALID"
+  },
+  {
+   "name": "period garbage to",
+   "today": "2026-12-07",
+   "input": {
+    "label": "Wochenangebot",
+    "offerPrice": "1.49",
+    "validFrom": "2026-12-07",
+    "validTo": "13.12.2026"
+   },
+   "expected": "OFFER_PERIOD_INVALID"
+  },
+  {
+   "name": "period impossible date",
+   "today": "2026-12-07",
+   "input": {
+    "label": "Wochenangebot",
+    "offerPrice": "1.49",
+    "validFrom": "2026-02-30",
+    "validTo": "2026-12-13"
+   },
+   "expected": "OFFER_PERIOD_INVALID"
+  },
+  {
+   "name": "leap day accepted",
+   "today": "2028-02-29",
+   "input": {
+    "label": "Wochenangebot",
+    "offerPrice": "1.49",
+    "validFrom": "2028-02-29",
+    "validTo": "2028-03-05"
+   },
+   "expected": "ok"
+  },
+  {
+   "name": "label error wins over price error",
+   "today": "2026-12-07",
+   "input": {
+    "label": "",
+    "offerPrice": "0",
+    "validFrom": "2026-12-07",
+    "validTo": "2026-12-13"
+   },
+   "expected": "OFFER_LABEL_INVALID"
+  },
+  {
+   "name": "price error wins over period error",
+   "today": "2026-12-07",
+   "input": {
+    "label": "Wochenangebot",
+    "offerPrice": "0",
+    "validFrom": "2026-12-13",
+    "validTo": "2026-12-07"
+   },
+   "expected": "OFFER_PRICE_INVALID"
+  }
+ ]
+}
