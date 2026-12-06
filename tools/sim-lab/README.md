@@ -51,6 +51,18 @@ export INDOORO_REPLAY_BIN=/path/to/indooro-replay            # build: see docs/B
 simlab benchmark run --suite smoke --out out/smoke && simlab benchmark check --result out/smoke/result.json
 ```
 
+## Beacon plan evaluation
+
+`simlab plan-eval` compares candidate beacon plans (planner CSV, Lab export or layout beacon elements) by walking virtual shoppers through the store under
+varied radio worlds with the real estimators, and writes `plan-report.json` / `plan-report.md`, wrong-aisle and model-coverage maps and a comparison table. Every
+output is labelled "Modellprognose, keine Messung" (simulated, advisory, never a field verification). Inputs, how to read the tables and maps, limits and the
+evidence envelope for staged readiness: [`docs/PLAN_EVALUATION.md`](docs/PLAN_EVALUATION.md).
+
+```bash
+simlab plan-eval --layout L.json --plan beacons-plan.csv --plan variant.csv --suite quick --out out/eval       # needs INDOORO_REPLAY_BIN
+simlab plan-eval --layout L.json --plan beacons-plan.csv --no-replay --out out/coverage                        # geometry and coverage only
+```
+
 ## Research prototypes
 
 `indooro_sim/estimators.py`, `indooro_sim/metrics.py` and `experiments/` are research prototypes from the sprint
