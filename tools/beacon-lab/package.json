@@ -15,7 +15,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "generate:samples": "tsx scripts/generate-samples.ts"
+    "generate:samples": "tsx scripts/generate-samples.ts",
+    "cli": "tsx src/cli/main.ts",
+    "cli:golden": "tsx src/cli/main.ts evaluate --recording samples/synthetic-indooro-recording.jsonl --layout samples/layout-synthetic-testraum.json --algorithm weighted-centroid --now 2026-01-01T00:00:00.000Z --out samples/cli/expected-weighted-centroid.json"
   },
   "dependencies": {
     "react": "^19.3.0",
