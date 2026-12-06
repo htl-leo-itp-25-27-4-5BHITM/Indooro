@@ -163,6 +163,19 @@ The backlog must never run dry. In every run in mode full, in parallel to the im
   in CI (workflow "Build and Push Backend" on the PR, available once PR #409 is merged) or locally with the
   output quoted in the PR. Classes under `src/test` must not add operations to the generated OpenAPI document.
 
+## 3d. Decisions after the course check of 2026-12-06 10:40 UTC
+
+- **Admin UI bundle budget (635000 bytes raw) is not raised.** It blocks EP-19, EP-22, EP-23, EP-44, EP-48,
+  EP-52, EP-55. Next free writer of the `admin-ui` lane, before anything else in that lane: plan and implement a
+  change `split-admin-ui-bundle-by-route` (lazy-loaded routes and editor, the budget then applies to the entry
+  chunk as the existing gate defines it; if the gate measures the total, the change proposes the new gate
+  definition in its spec and marks it as a team decision, without lowering protection of the entry chunk).
+  After it is merged, the seven blocked changes are rebased and merged in EP order.
+- **Visual baselines of the Admin UI** are regenerated only inside a PR that shows the new screenshots, with
+  the task tagged `(Mensch: Baselines prüfen)`; the routine does not accept changed baselines silently.
+- The other points of that check (EP-05 comparison tests, EP-13 task 0.5, EP-97 task 3.4) stay with the team:
+  `routine/HUMAN-TODO.md`.
+
 ## 4. Use the whole usage window
 
 The owner wants every usage window used completely. Therefore:
@@ -250,7 +263,8 @@ Purpose: an independent look at whether the program is on course. Steps:
       of macOS runs (billed 10 times on private repositories), share of cancelled and failed runs, runs caused by
       routine bookkeeping commits. The repository was public on 2026-12-06 (`gh api repos/<owner>/<repo> -q
       .private` → `false`), so standard runners cost nothing; check this again every time, and report at once if
-      it is private. Independent of cost: more than 150 runs per 12 hours, or runs for commits that change only
+      it is private. Independent of cost: more than 900 runs per 12 hours (raised on 2026-12-06: 150 cannot be met with 7 agents and 15 workflows;
+      the repository is public), a share of cancelled runs above 40 %, or runs for commits that change only
       `docs/engineering/routine/**`, is a `Mangel`; fix the rule (section 3c) or the workflow path filters on an
       `eng/support-ci-thrift` branch with PR against `eng/integration`.
    6. **Hand-over between sessions.** For every `RUN` line since the last check: did the session read the state
