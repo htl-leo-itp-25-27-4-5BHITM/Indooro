@@ -39,4 +39,17 @@ class MetricsEndpointTest {
         org.junit.jupiter.api.Assertions.assertNotEquals(401, ready);
         org.junit.jupiter.api.Assertions.assertNotEquals(403, ready);
     }
+
+    @Test
+    @TestSecurity(user = "ops", roles = "admin")
+    void metricsContainNoPersonalDataOrTokens() {
+        given().header("Authorization", "Bearer eyJ-secret-token-value")
+                .header("X-Forwarded-For", "203.0.113.99")
+                .get("/api/test-error-probe/status/404?email=jane.doe@example.org&token=query-secret").then()
+                .statusCode(404);
+        String body = given().get("/q/metrics").then().statusCode(200).extract().asString();
+        for (String forbidden : new String[]{"eyJ-secret-token-value", "203.0.113.99", "jane.doe", "query-secret", "example.org"}) {
+            org.junit.jupiter.api.Assertions.assertFalse(body.contains(forbidden), forbidden);
+        }
+    }
 }
