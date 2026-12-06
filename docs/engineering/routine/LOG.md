@@ -72,3 +72,5 @@ DONE  2026-12-06T04:36Z optimize-shopping-route-order pr=365 tests=mvn verify 95
 CLAIM 2026-12-06T04:36Z add-offline-store-package session_01HmikhP2QQHjTYHNvqA58tp
 BLOCK 2026-12-06T04:45Z add-layout-underlay-calibration reason=admin-ui check:bundle totalJS raw 636494 > budget 635000 (gzip ok); all other checks green (PR #369 draft). Raising the budget is a gate change the routine does not make on its own (budget was already raised once by EP-13): team decision needed (raise totalJS.raw by ~5 kB, or ask for a size cut)
 CLAIM 2026-12-06T04:46Z add-layout-save-concurrency-and-history session_01HmikhP2QQHjTYHNvqA58tp
+NOTE  2026-12-06T04:48Z HUMAN-TODO regenerated (#372: 49 open tagged tasks of merged changes + team decisions incl. EP-19 bundle budget)
+CLAIM 2026-12-06T04:48Z improve-admin-ui-accessibility session_01HmikhP2QQHjTYHNvqA58tp
