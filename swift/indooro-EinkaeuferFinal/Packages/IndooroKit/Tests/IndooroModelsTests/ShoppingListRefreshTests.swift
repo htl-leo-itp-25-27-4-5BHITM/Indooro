@@ -174,6 +174,7 @@ final class ShoppingListRefreshTests: XCTestCase {
         XCTAssertTrue(ShoppingListRefresh.isDue(items: [checked(nil)], now: now))
         XCTAssertFalse(ShoppingListRefresh.isDue(items: [checked(120)], now: now))
         XCTAssertFalse(ShoppingListRefresh.isDue(items: [checked(299)], now: now))
+        XCTAssertTrue(ShoppingListRefresh.isDue(items: [checked(300)], now: now), "spec: only less than 300 s is throttled")
         XCTAssertTrue(ShoppingListRefresh.isDue(items: [checked(301)], now: now))
         XCTAssertTrue(ShoppingListRefresh.isDue(items: [checked(10), checked(301)], now: now))
         XCTAssertTrue(ShoppingListRefresh.isDue(items: [checked(10), checked(nil)], now: now))

@@ -147,3 +147,23 @@ public enum ShoppingItemNotice {
         }
     }
 }
+
+extension ShoppingItemNotice {
+    /// Section title in list and tour view for open unavailable items.
+    public static let unavailableSectionTitle = "Nicht verfügbar"
+}
+
+extension ShoppingList {
+    /// Quantity of open items whose product is reported unavailable.
+    public var unavailableItemCount: Int {
+        items.filter { $0.status == .open && $0.availability == .unavailable }.reduce(0) { $0 + $1.quantity }
+    }
+
+    /// List row subtitle: "n offen, k erledigt"; with unavailable items "n offen, m nicht verfügbar, k erledigt"
+    /// where n excludes the m unavailable ones.
+    public var rowSubtitle: String {
+        let unavailable = unavailableItemCount
+        guard unavailable > 0 else { return "\(openItemCount) offen, \(completedItemCount) erledigt" }
+        return "\(openItemCount - unavailable) offen, \(unavailable) nicht verfügbar, \(completedItemCount) erledigt"
+    }
+}

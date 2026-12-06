@@ -35,5 +35,7 @@ final class ProductsByIdsEndpointTests: XCTestCase {
     func testRetryPolicyAndTimeout() {
         let endpoint = ProductsByIdsEndpoint(ids: [1])
         XCTAssertEqual(endpoint.timeout, .seconds(10))
+        XCTAssertEqual(endpoint.retry, .interactiveRead)
+        XCTAssertEqual(endpoint.method, .get)
     }
 }

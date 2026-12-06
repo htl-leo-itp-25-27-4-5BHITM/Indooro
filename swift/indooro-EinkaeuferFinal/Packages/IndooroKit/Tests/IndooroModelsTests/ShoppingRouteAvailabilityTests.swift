@@ -88,4 +88,24 @@ final class ShoppingRouteAvailabilityTests: XCTestCase {
             }
         }
     }
+
+    // MARK: list row subtitle and section title (task 5.2, pure part)
+
+    func testSectionTitle() {
+        XCTAssertEqual(ShoppingItemNotice.unavailableSectionTitle, "Nicht verfügbar")
+    }
+
+    func testListSubtitleWithoutUnavailableItemsIsUnchanged() {
+        var list = ShoppingList(name: "L")
+        list.items = [item(1), item(2, status: .done)]
+        XCTAssertEqual(list.unavailableItemCount, 0)
+        XCTAssertEqual(list.rowSubtitle, "1 offen, 1 erledigt")
+    }
+
+    func testListSubtitleCountsUnavailableQuantityAndSplitsItFromOpen() {
+        var list = ShoppingList(name: "L")
+        list.items = [item(1), item(2, .unavailable, quantity: 2), item(3, .relocated), item(4, .unavailable, status: .done)]
+        XCTAssertEqual(list.unavailableItemCount, 2, "only open unavailable items")
+        XCTAssertEqual(list.rowSubtitle, "2 offen, 2 nicht verfügbar, 1 erledigt")
+    }
 }
