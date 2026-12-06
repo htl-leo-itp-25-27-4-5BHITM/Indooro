@@ -3,7 +3,7 @@
 Verified state:
 
 - `BeaconEntity` (table `beacons`, extends `AuditableEntity` with `id`, `createdAt`, `updatedAt` maintained by `@PrePersist`/`@PreUpdate`): `beaconCode`, `identityKey`, `uuid` (32 hex), `major`, `minor`, `notes`, `status`. `BeaconAssignmentEntity` links a beacon to a store; at most one active assignment per beacon (`uk_beacon_active_assignment`). `BeaconAdminService.updateBeacon` re-derives `identityKey` and does not look at layouts.
-- Migrations on `main`: `V1` to `V11`, `V15` to `V20` (`V12`..`V14` do not exist); `V20__store_released.sql` is the latest. `quarkus.flyway.migrate-at-start=true` in production, `false` in `%test`.
+- Migrations on `main`: `V1` to `V11`, `V15` to `V20` (`V12`..`V14` do not exist), `V21__catalog_import_sessions.sql` (EP-15, merged on `eng/integration`) is the latest; open PRs reserve `V22` (EP-22), `V23` (EP-48), `V25` (EP-52). `quarkus.flyway.migrate-at-start=true` in production, `false` in `%test`.
 - Layout beacon element keys read by the app (`Packages/IndooroKit/Sources/IndooroModels/LayoutData.swift` lines 47-50, 105-149): `beaconId` (alias `beaconCode`), `beaconUUID` (alias `uuid`, then `identityKey`), `beaconMajor` (alias `major`), `beaconMinor` (alias `minor`). Unknown keys are ignored by decoding. `beaconDbId` is written by the editor (`LayoutEditor.tsx`) and read by no backend code (grep over `backend/indooro_server/src` finds only the full-run IT writing it). The new work makes the registry authoritative on the server for that existing editor reference.
 - Backend validation: `LayoutDocumentValidator.validateBeacon` checks uniqueness and consistency inside one document; `StoreLayoutAdminService.validateAssignedBeacons` (activation only) matches `beaconId`, `beaconCode` or `identityKey` against the store's active assignments; `normalizeLayout` only fills `shopName` and `exportDate`.
 - Mobile read path: `MobileStoreService.getCurrentLayoutWithEtag` returns the stored JSON; the ETag is `LayoutEtag.ofActiveLayout(layoutId, activatedAt)`, i.e. independent of the registry. Consumers: iOS, `scripts/field/fetch_layout.py`, customer web.
@@ -26,7 +26,7 @@ Verified state:
 
 ### 1. Registry columns (AD-8)
 
-Migration (next free version at merge, expected `V21__beacon_radio_configuration.sql`, all nullable, additive):
+Migration (next free version at merge time, file name `V<next>__beacon_radio_configuration.sql`; `V21` is taken by EP-15, `V22`, `V23`, `V25` are reserved by open PRs; all nullable, additive):
 
 | Column | Type | Check (provisional unless noted) | Layout key served to the app |
 |---|---|---|---|
