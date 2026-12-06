@@ -296,7 +296,7 @@ class StoreLayoutDraftLifecycleTest {
         assertEquals("alt", archived.changeNote);
         assertEquals(1, activeCount());
         verify(storeAdminService).lockStore(storeId);
-        verify(adminService.auditLogService).log(eq("LAYOUT"), eq(restored.layoutId()), eq("RESTORE"), any(), any(), any());
+        verify(adminService.auditLogService).log(any(AuditScope.class), eq("LAYOUT"), eq(restored.layoutId()), eq("RESTORE"), any(), any(), any());
     }
 
     @Test

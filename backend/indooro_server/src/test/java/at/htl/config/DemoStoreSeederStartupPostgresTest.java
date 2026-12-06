@@ -53,7 +53,6 @@ class DemoStoreSeederStartupPostgresTest {
         em.createNativeQuery("delete from beacons where beacon_code like 'SYNTH-%'").executeUpdate();
         em.createNativeQuery("delete from stores where store_code like 'SYNTH-%'").executeUpdate();
         em.createNativeQuery("delete from regions where code like 'SYNTH-%'").executeUpdate();
-        em.createNativeQuery("delete from audit_logs where actor_subject = 'system:demo-seed'").executeUpdate();
     }
 
     private long count(String sql) {

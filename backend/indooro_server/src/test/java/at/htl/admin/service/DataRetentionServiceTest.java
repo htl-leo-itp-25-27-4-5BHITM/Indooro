@@ -36,6 +36,7 @@ class DataRetentionServiceTest {
         when(entityManager.createQuery(anyString())).thenReturn(query);
         when(query.setParameter(anyString(), any())).thenReturn(query);
         when(query.executeUpdate()).thenReturn(7);
+        when(entityManager.createNativeQuery(anyString())).thenReturn(query);
     }
 
     @Test
@@ -79,6 +80,10 @@ class DataRetentionServiceTest {
         long changed = service.anonymiseAuditActors(NOW, 365);
 
         assertEquals(5L, changed);
+        // The append-only trigger of audit_logs only lets this transaction rewrite actor and content columns.
+        ArgumentCaptor<String> guard = ArgumentCaptor.forClass(String.class);
+        verify(entityManager).createNativeQuery(guard.capture());
+        assertTrue(guard.getValue().contains("indooro.audit_anonymise"), guard.getValue());
         ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
         verify(entityManager, times(2)).createQuery(captor.capture());
         String first = captor.getAllValues().get(0);

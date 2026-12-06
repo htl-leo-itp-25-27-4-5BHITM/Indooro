@@ -22,6 +22,14 @@ public class AuditLogEntity extends AuditableEntity {
     @Column(nullable = false, length = 40)
     public String action;
 
+    /** Store the entry belongs to; null for global entries. No foreign key, history survives deletes. */
+    @Column(name = "store_id")
+    public UUID storeId;
+
+    /** Region of the store when the entry was written; null for global entries. */
+    @Column(name = "region_id")
+    public UUID regionId;
+
     @Column(name = "actor_role", length = 40)
     public String actorRole;
 

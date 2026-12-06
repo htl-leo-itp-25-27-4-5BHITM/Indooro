@@ -1,6 +1,8 @@
 package at.htl.resource;
 
 import at.htl.admin.service.AdminAccessService;
+import at.htl.admin.service.AuditLogService;
+import at.htl.admin.util.AuditEntityIds;
 import at.htl.resource.admin.ApiErrorCode;
 import at.htl.resource.admin.ApiException;
 import at.htl.service.OpenSearchService;
@@ -29,6 +31,9 @@ public class AdminResource {
     @Inject
     AdminAccessService adminAccessService;
 
+    @Inject
+    AuditLogService auditLogService;
+
     /**
      * Erstellt den Index
      * POST /api/admin/index/create
@@ -41,6 +46,7 @@ public class AdminResource {
         adminAccessService.requireAdmin();
         try {
             openSearchService.createIndex();
+            auditIndex("CREATE", "Produktindex angelegt");
             return Response.ok("{\"message\": \"Index created successfully\"}").build();
         } catch (IOException e) {
             LOG.error("Error creating index", e);
@@ -78,6 +84,7 @@ public class AdminResource {
         adminAccessService.requireAdmin();
         try {
             openSearchService.deleteIndex();
+            auditIndex("DELETE", "Produktindex gelöscht");
             return Response.ok("{\"message\": \"Index deleted successfully\"}").build();
         } catch (IOException e) {
             LOG.error("Error deleting index", e);
@@ -96,7 +103,9 @@ public class AdminResource {
     public Response reindexProducts() {
         adminAccessService.requireAdmin();
         try {
-            return Response.ok(openSearchService.reindexProducts()).build();
+            Object result = openSearchService.reindexProducts();
+            auditIndex("REINDEX", "Produkte in neuen Versionsindex kopiert");
+            return Response.ok(result).build();
         } catch (IOException e) {
             LOG.error("Error reindexing products", e);
             throw new WebApplicationException("Reindex fehlgeschlagen: OpenSearch nicht erreichbar oder Fehler beim Kopieren.",
@@ -117,7 +126,9 @@ public class AdminResource {
                                   @QueryParam("force") @DefaultValue("false") boolean force) {
         adminAccessService.requireAdmin();
         try {
-            return Response.ok(openSearchService.activateIndex(index, force)).build();
+            Object result = openSearchService.activateIndex(index, force);
+            auditIndex("ACTIVATE", "Produktindex " + index + " aktiviert" + (force ? " (force)" : ""));
+            return Response.ok(result).build();
         } catch (IOException e) {
             LOG.error("Error activating index " + index, e);
             throw new WebApplicationException("Alias-Umschaltung fehlgeschlagen: OpenSearch nicht erreichbar oder Fehler beim Schreiben der Aliase.",
@@ -135,5 +146,15 @@ public class AdminResource {
     @RolesAllowed("admin")
     public Response health() {
         return Response.ok("{\"status\": \"UP\"}").build();
+    }
+
+    /** Audit entry for an index operation. OpenSearch is not part of a database transaction: a failure is logged only. */
+    private void auditIndex(String action, String summary) {
+        try {
+            auditLogService.logByAdmin(adminAccessService.currentUser(), "SEARCH_INDEX", AuditEntityIds.searchIndex(),
+                    action, summary, null, null);
+        } catch (RuntimeException exception) {
+            LOG.error("Audit-Eintrag fuer Suchindex-Operation konnte nicht geschrieben werden", exception);
+        }
     }
 }

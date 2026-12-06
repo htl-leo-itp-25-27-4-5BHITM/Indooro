@@ -2,6 +2,7 @@ package at.htl.resource.admin;
 
 import at.htl.admin.service.AdminAccessService;
 import at.htl.admin.service.AuditLogService;
+import at.htl.admin.service.AuditScope;
 import at.htl.admin.service.ErrorLogService;
 import at.htl.service.CatalogBulkResult;
 import at.htl.service.CatalogStoreResolver;
@@ -43,6 +44,7 @@ class AdminProductBulkTest {
     private static final UUID DEMO_ID = UUID.fromString("6f1c2a5e-0000-4000-8000-000000000002");
     private static final String PILOT_CODE = "SPAR-Leonding-001";
     private static final String DEMO_CODE = "demo-store";
+    private static final AuditScope PILOT_SCOPE = new AuditScope(PILOT_ID, UUID.fromString("6f1c2a5e-0000-4000-8000-0000000000aa"));
     private static final ResolvedStore PILOT = new ResolvedStore(PILOT_ID, PILOT_CODE);
     private static final ResolvedStore DEMO = new ResolvedStore(DEMO_ID, DEMO_CODE);
     private static final String TWO = "[{\"id\":101,\"name\":\"Apple\",\"price\":1.2,\"layoutCode\":\"310/1/1/1\"},"
@@ -93,7 +95,7 @@ class AdminProductBulkTest {
 
         post(TWO, DEMO_CODE, null).statusCode(403);
         verify(openSearchService, never()).indexProducts(anyList());
-        verify(audit, never()).logByAdmin(any(), any(), any(), any(), any(), any(), any());
+        verify(audit, never()).logByAdmin(any(AuditScope.class), any(), any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -200,7 +202,7 @@ class AdminProductBulkTest {
                 .body("saved", equalTo(2), "rows[1].id", equalTo("102"));
 
         verify(openSearchService, times(1)).indexProducts(anyList());
-        verify(audit, times(1)).logByAdmin(any(), any(), any(), any(), any(), any(), any());
+        verify(audit, times(1)).logByAdmin(any(AuditScope.class), any(), any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -248,7 +250,7 @@ class AdminProductBulkTest {
         when(openSearchService.indexProducts(anyList())).thenReturn(savedResult(1));
 
         post(ONE, PILOT_CODE, key).statusCode(200);
-        verify(audit, times(1)).logByAdmin(any(), eq("PRODUCT_CATALOG"), eq(PILOT_ID), eq("BULK_IMPORT"),
+        verify(audit, times(1)).logByAdmin(eq(PILOT_SCOPE), any(), eq("PRODUCT_CATALOG"), eq(PILOT_ID), eq("BULK_IMPORT"),
                 eq("1 gespeichert, 0 fehlgeschlagen"), isNull(), argThat(after -> after != null
                         && after.toString().contains(PILOT_CODE) && after.toString().contains(key)));
     }
@@ -259,7 +261,7 @@ class AdminProductBulkTest {
         stubStores();
         when(openSearchService.indexProducts(anyList())).thenReturn(savedResult(2));
         doThrow(new RuntimeException("audit store down")).when(audit)
-                .logByAdmin(any(), any(), any(), any(), any(), any(), any());
+                .logByAdmin(any(AuditScope.class), any(), any(), any(), any(), any(), any(), any());
 
         post(TWO, PILOT_CODE, null).statusCode(200).body("saved", equalTo(2));
     }
@@ -383,6 +385,7 @@ class AdminProductBulkTest {
 
     private void stubStores() throws IOException {
         when(storeResolver.require(isNull(), eq(PILOT_CODE))).thenReturn(PILOT);
+        when(audit.scopeOfStore(PILOT_ID)).thenReturn(PILOT_SCOPE);
         when(storeResolver.require(isNull(), eq(DEMO_CODE))).thenReturn(DEMO);
         when(storeResolver.require(isNull(), isNull()))
                 .thenThrow(new CatalogStoreException(CatalogStoreResolver.MISSING_STORE));

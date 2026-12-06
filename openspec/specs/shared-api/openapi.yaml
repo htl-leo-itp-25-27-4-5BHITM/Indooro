@@ -1042,6 +1042,59 @@ paths:
               schema: { $ref: "#/components/schemas/SystemLogResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/admin/audit-events:
+    get:
+      tags: [admin-logs]
+      operationId: listAuditEvents
+      summary: Audit events in the caller's scope, newest first, with filters and keyset paging.
+      description: >
+        Admin sees all entries, region-manager the entries of the own region, store-manager the entries of the own
+        store. Entries without store or region and entries of entity type USER_ACCESS are admin only. Paging uses an
+        opaque cursor; rows written while paging never duplicate or skip older rows.
+      security: [{ oidcSession: [] }, { bearerAuth: [] }]
+      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-consumers: [admin-ui]
+      parameters:
+        - { name: storeId, in: query, schema: { type: string, format: uuid } }
+        - { name: regionId, in: query, schema: { type: string, format: uuid } }
+        - { name: entityType, in: query, description: Exact entity type, schema: { type: string, maxLength: 40 } }
+        - { name: action, in: query, description: Exact action, schema: { type: string, maxLength: 40 } }
+        - { name: actor, in: query, description: Case-insensitive prefix of the actor label, schema: { type: string, maxLength: 120 } }
+        - { name: from, in: query, description: "ISO-8601 instant, inclusive", schema: { type: string, format: date-time } }
+        - { name: to, in: query, description: "ISO-8601 instant, exclusive, must be after from", schema: { type: string, format: date-time } }
+        - { name: limit, in: query, schema: { type: integer, default: 25, minimum: 1, maximum: 100 } }
+        - { name: cursor, in: query, description: nextCursor of the previous page, schema: { type: string } }
+      responses:
+        "200":
+          description: One page of audit events.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuditEventPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/admin/audit-events/{id}:
+    get:
+      tags: [admin-logs]
+      operationId: getAuditEvent
+      summary: One audit event with before and after snapshots.
+      description: >
+        Each snapshot above 64 KiB serialized is returned as null with the matching truncated flag. The actor subject
+        is returned to admin users only. An entry outside the caller's scope answers 404.
+      security: [{ oidcSession: [] }, { bearerAuth: [] }]
+      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-consumers: [admin-ui]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Audit event detail.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuditEventDetail" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/admin/error-logs:
     get:
       tags: [admin-logs]
@@ -2044,7 +2097,8 @@ paths:
     get:
       tags: [stores]
       operationId: getStoreAudit
-      summary: Audit history of a store, newest first.
+      summary: Audit history of a store, newest 200 entries first.
+      description: Every entry whose store is this store (store, beacon, layout, underlay and catalogue entries).
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
       x-indooro-access: role:admin|region-manager|store-manager
       x-indooro-consumers: [admin-ui]
@@ -3802,6 +3856,39 @@ components:
             regionName: { type: [string, "null"] }
             storeId: { type: [string, "null"], format: uuid }
             storeName: { type: [string, "null"] }
+    AuditEvent:
+      type: object
+      required: [id, createdAt, entityType, entityId, action]
+      properties:
+        id: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+        entityType: { type: string }
+        entityId: { type: string, format: uuid }
+        action: { type: string }
+        summary: { type: [string, "null"] }
+        actorRole: { type: [string, "null"] }
+        actorLabel: { type: [string, "null"] }
+        storeId: { type: [string, "null"], format: uuid }
+        regionId: { type: [string, "null"], format: uuid }
+    AuditEventPage:
+      type: object
+      required: [entries, nextCursor]
+      properties:
+        entries:
+          type: array
+          items: { $ref: "#/components/schemas/AuditEvent" }
+        nextCursor: { type: [string, "null"], description: Null on the last page. }
+    AuditEventDetail:
+      allOf:
+        - { $ref: "#/components/schemas/AuditEvent" }
+        - type: object
+          required: [beforeTruncated, afterTruncated]
+          properties:
+            actorSubject: { type: [string, "null"], description: Admin users only. }
+            before: { description: Snapshot before the change; null when absent or truncated. }
+            after: { description: Snapshot after the change; null when absent or truncated. }
+            beforeTruncated: { type: boolean }
+            afterTruncated: { type: boolean }
     SystemLogResponse:
       type: object
       properties:

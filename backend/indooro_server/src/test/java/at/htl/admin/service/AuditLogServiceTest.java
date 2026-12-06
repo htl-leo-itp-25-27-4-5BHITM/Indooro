@@ -137,6 +137,87 @@ class AuditLogServiceTest {
         assertEquals(120, persistedEntry().actorSubject.length());
     }
 
+    @Test
+    void logWithStoreScopePersistsStoreAndRegion() {
+        UUID storeId = UUID.randomUUID();
+        UUID regionId = UUID.randomUUID();
+        service.log(new AuditScope(storeId, regionId), "STORE", ENTITY_ID, "UPDATE", "Filiale aktualisiert", null, null);
+
+        AuditLogEntity entry = persistedEntry();
+        assertEquals(storeId, entry.storeId);
+        assertEquals(regionId, entry.regionId);
+    }
+
+    @Test
+    void logWithoutScopePersistsNoStoreAndNoRegion() {
+        service.log("CATEGORY", ENTITY_ID, "CREATE", "Kategorie angelegt", null, null);
+
+        AuditLogEntity entry = persistedEntry();
+        assertNull(entry.storeId);
+        assertNull(entry.regionId);
+    }
+
+    @Test
+    void nullScopeIsTreatedAsGlobal() {
+        service.log((AuditScope) null, "CATEGORY", ENTITY_ID, "CREATE", "Kategorie angelegt", null, null);
+
+        AuditLogEntity entry = persistedEntry();
+        assertNull(entry.storeId);
+        assertNull(entry.regionId);
+    }
+
+    @Test
+    void logByAdminWithScopePersistsScopeAndActor() {
+        UUID storeId = UUID.randomUUID();
+        UUID regionId = UUID.randomUUID();
+        service.logByAdmin(new AuditScope(storeId, regionId),
+                new CurrentAdminUser("keycloak-sub-9", "indooro-region", null, AdminRole.REGION_MANAGER, null),
+                "PRODUCT_CATALOG", ENTITY_ID, "BULK_IMPORT", "1 gespeichert", null, null);
+
+        AuditLogEntity entry = persistedEntry();
+        assertEquals(storeId, entry.storeId);
+        assertEquals(regionId, entry.regionId);
+        assertEquals("region-manager", entry.actorRole);
+    }
+
+    @Test
+    void regionScopeSetsOnlyTheRegion() {
+        UUID regionId = UUID.randomUUID();
+        service.log(AuditScope.ofRegion(regionId), "REGION", regionId, "CREATE", "Region angelegt", null, null);
+
+        AuditLogEntity entry = persistedEntry();
+        assertNull(entry.storeId);
+        assertEquals(regionId, entry.regionId);
+    }
+
+    @Test
+    void scopeOfStoreEntityTakesStoreAndRegionIds() {
+        at.htl.admin.entity.RegionEntity region = new at.htl.admin.entity.RegionEntity();
+        region.id = UUID.randomUUID();
+        at.htl.admin.entity.StoreEntity store = new at.htl.admin.entity.StoreEntity();
+        store.id = UUID.randomUUID();
+        store.region = region;
+
+        assertEquals(new AuditScope(store.id, region.id), AuditScope.of(store));
+        assertEquals(AuditScope.NONE, AuditScope.of(null));
+    }
+
+    @Test
+    void scopeOfStoreIdLooksTheStoreUpAndFallsBackToNone() {
+        at.htl.admin.repository.StoreRepository stores = mock(at.htl.admin.repository.StoreRepository.class);
+        service.storeRepository = stores;
+        at.htl.admin.entity.RegionEntity region = new at.htl.admin.entity.RegionEntity();
+        region.id = UUID.randomUUID();
+        at.htl.admin.entity.StoreEntity store = new at.htl.admin.entity.StoreEntity();
+        store.id = UUID.randomUUID();
+        store.region = region;
+        when(stores.findById(store.id)).thenReturn(store);
+
+        assertEquals(new AuditScope(store.id, region.id), service.scopeOfStore(store.id));
+        assertEquals(AuditScope.NONE, service.scopeOfStore(UUID.randomUUID()));
+        assertEquals(AuditScope.NONE, service.scopeOfStore(null));
+    }
+
     private AuditLogEntity persistedEntry() {
         ArgumentCaptor<AuditLogEntity> captor = ArgumentCaptor.forClass(AuditLogEntity.class);
         verify(repository).persist(captor.capture());

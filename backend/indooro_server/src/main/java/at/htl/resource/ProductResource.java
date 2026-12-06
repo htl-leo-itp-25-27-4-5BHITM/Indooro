@@ -6,6 +6,7 @@ import jakarta.ws.rs.core.UriInfo;
 import jakarta.ws.rs.core.Context;
 import at.htl.admin.service.AdminAccessService;
 import at.htl.admin.service.AuditLogService;
+import at.htl.admin.service.AuditScope;
 import at.htl.admin.util.AuditEntityIds;
 import at.htl.model.Product;
 import at.htl.service.CatalogBulkResult;
@@ -164,7 +165,7 @@ public class ProductResource {
 
         try (StoreWriteLock.Ticket ticket = writeLock.acquireWriter(store.id())) {
             String result = openSearchService.indexProduct(product);
-            auditProductWrite(product.getId(), store.storeCode(), "UPSERT", product);
+            auditProductWrite(product.getId(), store, "UPSERT", product);
             URI location = uriInfo.getAbsolutePathBuilder()
                     .path(String.valueOf(product.getId()))
                     .queryParam("storeCode", store.storeCode())
@@ -210,23 +211,25 @@ public class ProductResource {
         if (outcome.transportFailed()) {
             throw new CatalogBulkWriteException(outcome.result(), null);
         }
-        auditProductBulk(parameterStore == null ? null : parameterStore.storeCode(), outcome.result());
+        auditProductBulk(parameterStore, outcome.result());
         return Response.ok(outcome.result()).build();
     }
 
     /** Ein Eintrag pro Einzelschreibvorgang; ein Auditfehler veraendert die Antwort nicht. */
-    private void auditProductWrite(Integer productId, String storeCode, String action, Object after) {
+    private void auditProductWrite(Integer productId, ResolvedStore store, String action, Object after) {
         try {
-            auditLogService.logByAdmin(adminAccessService.currentUser(), "PRODUCT", AuditEntityIds.product(productId),
-                    action, "Produkt " + productId + " gespeichert (Markt " + storeCode + ")", null, after);
+            auditLogService.logByAdmin(auditLogService.scopeOfStore(store.id()), adminAccessService.currentUser(), "PRODUCT",
+                    AuditEntityIds.product(productId), action,
+                    "Produkt " + productId + " gespeichert (Markt " + store.storeCode() + ")", null, after);
         } catch (RuntimeException exception) {
             LOG.warn("Audit-Eintrag fuer Produkt konnte nicht geschrieben werden", exception);
         }
     }
 
     /** Ein Eintrag pro beantwortetem Bulk-Aufruf mit Zaehlern; ohne Markt-Parameter als "*". */
-    private void auditProductBulk(String storeCode, CatalogBulkResult result) {
+    private void auditProductBulk(ResolvedStore store, CatalogBulkResult result) {
         try {
+            String storeCode = store == null ? null : store.storeCode();
             String marketKey = storeCode == null ? "*" : storeCode;
             Map<String, Object> after = new LinkedHashMap<>();
             after.put("storeCode", storeCode);
@@ -234,7 +237,8 @@ public class ProductResource {
             after.put("saved", result.saved());
             after.put("failed", result.failed());
             after.put("unknown", result.unknown());
-            auditLogService.logByAdmin(adminAccessService.currentUser(), "PRODUCT", AuditEntityIds.productBulk(marketKey),
+            auditLogService.logByAdmin(store == null ? AuditScope.NONE : auditLogService.scopeOfStore(store.id()),
+                    adminAccessService.currentUser(), "PRODUCT", AuditEntityIds.productBulk(marketKey),
                     "BULK_UPSERT", "Bulk: " + result.saved() + " gespeichert, " + result.failed() + " fehlgeschlagen (Markt "
                             + marketKey + ")", null, after);
         } catch (RuntimeException exception) {
