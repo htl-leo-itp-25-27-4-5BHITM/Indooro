@@ -1,26 +1,26 @@
 ## 0. Preconditions
 
-- [ ] 0.1 `ls openspec/changes/add-staged-store-readiness openspec/changes/add-floorplan-vector-import`: check whether EP-16 or EP-13 are merged. If `LayoutSaveRequest` or `LayoutVersionSummary` already changed, merge your edits into the current definitions (shared files: `LayoutDtos.java`, `StoreLayoutAdminService.java`, `openapi.yaml`, `EditorRoute.tsx`).
-- [ ] 0.2 Baseline: `cd backend/indooro_server && ./mvnw -B test -Dtest='StoreLayoutDraftLifecycleTest,StoreLayoutAdminResourceRoleTest,StoreLayoutAdminServiceScopeTest'` and `cd admin-ui && npm ci --no-audit --no-fund && npm run typecheck && npm test` pass; note results in the PR.
+- [x] 0.1 `ls openspec/changes/add-staged-store-readiness openspec/changes/add-floorplan-vector-import`: check whether EP-16 or EP-13 are merged. If `LayoutSaveRequest` or `LayoutVersionSummary` already changed, merge your edits into the current definitions (shared files: `LayoutDtos.java`, `StoreLayoutAdminService.java`, `openapi.yaml`, `EditorRoute.tsx`).
+- [x] 0.2 Baseline: `cd backend/indooro_server && ./mvnw -B test -Dtest='StoreLayoutDraftLifecycleTest,StoreLayoutAdminResourceRoleTest,StoreLayoutAdminServiceScopeTest'` and `cd admin-ui && npm ci --no-audit --no-fund && npm run typecheck && npm test` pass; note results in the PR.
 - [ ] 0.3 Branch `eng/add-layout-save-concurrency-and-history` from `eng/integration`; set the backlog status `in-progress`, open a draft PR.
 
 ## 1. Tests first (backend)
 
-- [ ] 1.1 `StoreLayoutDraftLifecycleTest` (same mock setup): restore of an ARCHIVED version creates DRAFT `versionNo` max+1 with copied layout, name and note `Wiederhergestellt aus Version N`; ACTIVE stays unchanged; restore with note (`: <note>`); restore of ACTIVE and DRAFT sources; unknown id and other store give `NotFoundException`; invalid stored document gives `BadRequestException` and `persist` is never called; note of 1501 characters rejected with `BadRequestException` (explicit service check, since service tests bypass bean validation); `auditLogService.log` called with `"LAYOUT"`, new id, `"RESTORE"`.
-- [ ] 1.2 `StoreLayoutDraftLifecycleTest`: `listLayoutVersions` returns `changeNote`, `createdByLabel`, `createdByRole`, `elementCount` (0 when `elements` missing, null note stays null).
-- [ ] 1.3 `StoreLayoutAdminServiceScopeTest`: `restoreLayoutVersion` calls `requireStoreAccess` first and does not touch the repository when it throws `ForbiddenException`.
-- [ ] 1.4 `StoreLayoutAdminResourceRoleTest`: add the restore call to `STORE_CALLS` (path `BASE + "/versions/" + LAYOUT + "/restore"`, body `{}`); the existing matrix asserts 403 per role and that the service is not called.
+- [x] 1.1 `StoreLayoutDraftLifecycleTest` (same mock setup): restore of an ARCHIVED version creates DRAFT `versionNo` max+1 with copied layout, name and note `Wiederhergestellt aus Version N`; ACTIVE stays unchanged; restore with note (`: <note>`); restore of ACTIVE and DRAFT sources; unknown id and other store give `NotFoundException`; invalid stored document gives `BadRequestException` and `persist` is never called; note of 1501 characters rejected with `BadRequestException` (explicit service check, since service tests bypass bean validation); `auditLogService.log` called with `"LAYOUT"`, new id, `"RESTORE"`.
+- [x] 1.2 `StoreLayoutDraftLifecycleTest`: `listLayoutVersions` returns `changeNote`, `createdByLabel`, `createdByRole`, `elementCount` (0 when `elements` missing, null note stays null).
+- [x] 1.3 `StoreLayoutAdminServiceScopeTest`: `restoreLayoutVersion` calls `requireStoreAccess` first and does not touch the repository when it throws `ForbiddenException`.
+- [x] 1.4 `StoreLayoutAdminResourceRoleTest`: add the restore call to `STORE_CALLS` (path `BASE + "/versions/" + LAYOUT + "/restore"`, body `{}`); the existing matrix asserts 403 per role and that the service is not called.
 
 ## 2. Backend implementation
 
-- [ ] 2.1 `admin/dto/LayoutDtos.java`: extend `LayoutVersionSummary` with `changeNote`, `createdByLabel`, `createdByRole`, `elementCount` and add a 6-argument secondary constructor; add `record LayoutRestoreRequest(@Size(max = 1500) String changeNote)`.
-- [ ] 2.2 `admin/service/StoreLayoutAdminService.java`: fill the new fields in `toVersionSummary`; add `@Transactional restoreLayoutVersion(UUID storeId, UUID layoutId, LayoutDtos.LayoutRestoreRequest request)` per design decision 2; make 1.1 to 1.3 green.
-- [ ] 2.3 `resource/admin/StoreLayoutAdminResource.java`: `@POST @Path("/versions/{layoutId}/restore")`, `@Operation(operationId = "restoreStoreLayoutVersion")`, optional `@Valid` body, answer `Response.created(uriInfo.getAbsolutePath().resolve("../" + response.layoutId())).entity(response).build()` (not `AdminApiSupport.created`, which would append the id to the restore path; Location = `.../versions/{newId}`, assert it in the resource test); make 1.4 green.
+- [x] 2.1 `admin/dto/LayoutDtos.java`: extend `LayoutVersionSummary` with `changeNote`, `createdByLabel`, `createdByRole`, `elementCount` and add a 6-argument secondary constructor; add `record LayoutRestoreRequest(@Size(max = 1500) String changeNote)`.
+- [x] 2.2 `admin/service/StoreLayoutAdminService.java`: fill the new fields in `toVersionSummary`; add `@Transactional restoreLayoutVersion(UUID storeId, UUID layoutId, LayoutDtos.LayoutRestoreRequest request)` per design decision 2; make 1.1 to 1.3 green.
+- [x] 2.3 `resource/admin/StoreLayoutAdminResource.java`: `@POST @Path("/versions/{layoutId}/restore")`, `@Operation(operationId = "restoreStoreLayoutVersion")`, optional `@Valid` body, answer `Response.created(uriInfo.getAbsolutePath().resolve("../" + response.layoutId())).entity(response).build()` (not `AdminApiSupport.created`, which would append the id to the restore path; Location = `.../versions/{newId}`, assert it in the resource test); make 1.4 green.
 - [ ] 2.4 `cd backend/indooro_server && ./mvnw -B test` is green.
 
 ## 3. Contract
 
-- [ ] 3.1 `openspec/specs/shared-api/openapi.yaml`: add `changeNote`, `createdByLabel`, `createdByRole` (nullable strings) and `elementCount` (nullable integer) to `LayoutVersionSummary`; add path `/api/stores/{storeId}/layout/versions/{layoutId}/restore` (POST, 201 `StoreLayoutResponse` with `Location`, 400, 403, 404, `x-indooro-access: role:admin|region-manager|store-manager`, `x-indooro-consumers: [admin-ui]`) and schema `LayoutRestoreRequest`.
+- [x] 3.1 `openspec/specs/shared-api/openapi.yaml`: add `changeNote`, `createdByLabel`, `createdByRole` (nullable strings) and `elementCount` (nullable integer) to `LayoutVersionSummary`; add path `/api/stores/{storeId}/layout/versions/{layoutId}/restore` (POST, 201 `StoreLayoutResponse` with `Location`, 400, 403, 404, `x-indooro-access: role:admin|region-manager|store-manager`, `x-indooro-consumers: [admin-ui]`) and schema `LayoutRestoreRequest`.
 - [ ] 3.2 At the repository root: `npm ci --no-audit --no-fund`, `npm run contract:types`, then `npm run contract:lint`, `npm run contract:types:check`, `npm run contract:mobile:check`, `npm run contract:test`; `npm run contract:parity` after a backend build (as in CI).
 
 ## 4. Admin UI tests first
