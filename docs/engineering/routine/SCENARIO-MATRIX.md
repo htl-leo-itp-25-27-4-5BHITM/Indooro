@@ -1,0 +1,608 @@
+# Scenario matrix of merged changes
+
+Owner rule: `docs/engineering/CLOUD-ROUTINE.md` section 3e. One row per `#### Scenario:` of every change with backlog status `merged` or `merged-open-human-tasks`. A `fehlt` row becomes a test task for the lane's next writer. Maintained by the scenario-matrix support agent; the course check samples this file.
+
+Legend: `fehlt` = no test asserts the THEN. Tagged = an open `(Lokal/Geraet/Mensch)` task or another change owns the scenario (task number named). `partial` = a test exists but does not assert the whole THEN. `CI-Schritt` = a workflow step checks it, no test.
+
+Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Java names without a path, `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Tests/` for Swift names without a path; the audit sections abbreviate classes as explained in their header line (source audits under `docs/engineering/review/`).
+
+## Summary
+
+| Change | Scenarios | Covered | Tagged | fehlt | partial |
+|---|---|---|---|---|---|
+| EP-01 port-navigation-core-to-linux | 22 | 16 | 4 | 2 | 0 |
+| EP-02 define-spatial-store-model | 39 | 37 | 1 | 0 | 1 |
+| EP-03 extend-recording-format-provenance | 32 | 32 | 0 | 0 | 0 |
+| EP-05 add-positioning-strategy-interface | 27 | 25 | 2 | 0 | 0 |
+| EP-08 add-simulation-lab-core | 30 | 30 | 0 | 0 | 0 |
+| EP-09 add-positioning-benchmark-harness | 34 | 34 | 0 | 0 | 0 |
+| EP-10 import-external-ble-datasets | 23 | 23 | 0 | 0 | 0 |
+| EP-12 add-layout-reachability-validation | 24 | 21 | 3 | 0 | 0 |
+| EP-13 add-floorplan-vector-import | 22 | 21 | 1 | 0 | 0 |
+| EP-15 add-catalog-import-sessions | 27 | 27 | 0 | 0 | 0 |
+| EP-17 evaluate-beacon-plans-by-simulation | 26 | 26 | 0 | 0 | 0 |
+| EP-20 add-layout-save-concurrency-and-history | 12 | 11 | 0 | 0 | 1 |
+| EP-21 add-catalog-stable-product-key | 20 | 20 | 0 | 0 | 0 |
+| EP-38 optimize-shopping-route-order | 25 | 25 | 0 | 0 | 0 |
+| EP-41 add-offline-store-package | 28 | 25 | 2 | 0 | 1 |
+| EP-42 improve-product-search-relevance | 16 | 13 | 0 | 0 | 3 |
+| EP-47 add-privacy-and-retention-controls | 20 | 20 | 0 | 0 | 0 |
+| EP-64 harden-field-scripts | 22 | 22 | 0 | 0 | 0 |
+| **Total** | 449 | 428 | 13 | 2 | 6 |
+
+Not yet recorded: EP-25, EP-27, EP-28, EP-29, EP-30, EP-50, EP-56, EP-58, EP-63, EP-65, EP-67, EP-68, EP-71, EP-86, EP-97
+
+## EP-01 port-navigation-core-to-linux
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-01 | App logic is covered by an XCTest target and CI | Decoding regression | swift/.../IndooroNetworkingTests/GeneratedContractDecodingTests (decodes `MobileLayoutResponse` from fixtures, fails on a renamed field); run by ios.yaml macOS job |
+| EP-01 | App logic is covered by an XCTest target and CI | Windows contributor | CI-Schritt: `.github/workflows/ios.yaml` macOS job runs `swift test` (workflow, no test) |
+| EP-01 | App logic is covered by an XCTest target and CI | Navigation logic change without a Mac | CI-Schritt: `.github/workflows/swift-linux.yaml` (path filter `Packages/IndooroKit/**`, job `swift-core-linux`) plus ios.yaml; workflow, no test |
+| EP-01 | Portable navigation targets build without Apple-only frameworks | Linux build of the portable set | CI-Schritt: swift-linux.yaml "Build including tests"; manifest `Package.swift` `coreOnly` target list (no test asserts `swift package describe`) |
+| EP-01 | Portable navigation targets build without Apple-only frameworks | Replay parser and core on Linux | IndooroNavigationTests/NavigationReplayTests::testRecordLinesRoundTripThroughJSONLines, ::testWrongAisleCausesExactlyOneReroute (run in swift-linux.yaml) |
+| EP-01 | Portable navigation targets build without Apple-only frameworks | Forbidden import reintroduced | **fehlt** (Linux build fails on an Apple-only import by compiler behaviour; no test or script asserts it) |
+| EP-01 | Portable navigation targets build without Apple-only frameworks | Apple target set unchanged | Lokal 9.2 (macOS `swift test`, count >= 402) |
+| EP-01 | Vector helper functions come from a shim only where the simd module is missing | Equivalence with the system module | IndooroModelsTests/SIMDShimTests::testEquivalenceWithSystemSIMD (compares with `simd` on Apple only) |
+| EP-01 | Vector helper functions come from a shim only where the simd module is missing | Zero vector | IndooroModelsTests/SIMDShimTests::testZeroVector |
+| EP-01 | Vector helper functions come from a shim only where the simd module is missing | Apple build does not compile the shim | IndooroModelsTests/SIMDShimTests::testGlobalFunctionsResolve (partial: resolution is not asserted per module); Lokal 9.2 |
+| EP-01 | Nearest graph node selection is deterministic | Point between two free cells | IndooroNavigationTests/NearestNodeTieBreakTests::testPointBetweenTwoFreeCellsReturnsSmallerId; `swift-linux.yaml` step "Repeat navigation tests in separate processes" |
+| EP-01 | Nearest graph node selection is deterministic | Four equidistant cells | IndooroNavigationTests/NearestNodeTieBreakTests::testCornerSharedByFourCellsReturnsSmallestRowMajorId |
+| EP-01 | Nearest graph node selection is deterministic | Strictly nearer node wins | IndooroNavigationTests/NearestNodeTieBreakTests::testStrictlyNearerNodeWinsRegardlessOfId, ::testNodesInsideToleranceResolveToSmallerIdAndOutsideToNearer |
+| EP-01 | Linux CI job gates the portable package | Failing test | CI-Schritt: swift-linux.yaml "Test summary is present and has no failures" (workflow, no test) |
+| EP-01 | Linux CI job gates the portable package | Silent test loss | CI-Schritt: swift-linux.yaml "Executed test count is at least 200" (workflow, no test) |
+| EP-01 | Linux CI job gates the portable package | Unrelated change | CI-Schritt: swift-linux.yaml `paths:` filter (workflow, no test) |
+| EP-01 | Cross-platform float tolerances are documented and used by baseline tests | Replay determinism stays exact | IndooroNavigationTests/NavigationReplayTests::testReplayingTheSameFixtureTwiceYieldsIdenticalMetrics |
+| EP-01 | Cross-platform float tolerances are documented and used by baseline tests | Cross-platform baseline | IndooroNavigationTests/ReplayToleranceTests::testEqualAndWithinTolerancePass, ::testOutsideToleranceIsReportedWithToleranceClass |
+| EP-01 | Engine sources and test helpers exist once | Duplicate scan | **fehlt** (one-off shasum command in the spec, no script or test) |
+| EP-01 | Engine sources and test helpers exist once | Root package still compares pipelines | Lokal 9.2 (macOS root `swift test`, `IndooroPositioningCompareTests`) |
+| EP-01 | Navigation core behaviour is unchanged by the port | Replay metrics before and after | Lokal 6.2 / 9.2 (macOS before/after comparison of `REPLAY` lines) |
+| EP-01 | Navigation core behaviour is unchanged by the port | App still builds | Lokal 9.2 (`xcodebuild build` on macOS) |
+
+## EP-02 define-spatial-store-model
+
+Status merged. Quelle: Audit scenario-audit-2026-12-06*.md, Stichproben geprueft.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-02 | The spatial model is derived from the layout JSON and never stored | Element order does not matter | DerivationScenarios::test_element_order_does_not_matter |
+| EP-02 | The spatial model is derived from the layout JSON and never stored | No stored graph | DerivationScenarios::test_no_stored_graph |
+| EP-02 | Coordinate frame, unit and grid | Fractional grid size | DerivationScenarios::test_fractional_grid_size |
+| EP-02 | Coordinate frame, unit and grid | Degenerate grid | DerivationScenarios::test_degenerate_grid |
+| EP-02 | Blocking depends on the element type | Types on a 6 by 3 grid | DerivationScenarios::test_types_on_6x3_grid |
+| EP-02 | Blocking depends on the element type | Invalid size | DerivationScenarios::test_invalid_size |
+| EP-02 | Footprint of an element | Unrotated fractional position | DerivationScenarios::test_unrotated_fractional_position |
+| EP-02 | Footprint of an element | Thin wall | DerivationScenarios::test_thin_wall |
+| EP-02 | Footprint of an element | Shelf rotated by 90 degrees | DerivationScenarios::test_shelf_rotated_90 |
+| EP-02 | Footprint of an element | Shelf rotated 45 degrees about a grid corner | DerivationScenarios::test_shelf_rotated_45_about_grid_corner |
+| EP-02 | Footprint of an element | Thin rotated wall between two columns | DerivationScenarios::test_thin_rotated_wall_between_two_columns |
+| EP-02 | Footprint of an element | Diagonal obstacle | DerivationScenarios::test_diagonal_obstacle |
+| EP-02 | Footprint of an element | Exact edge contact | DerivationScenarios::test_exact_edge_contact |
+| EP-02 | Footprint of an element | Element outside the grid | DerivationScenarios::test_element_outside_grid |
+| EP-02 | Walkable cells and graph | Single shelf | DerivationScenarios::test_single_shelf |
+| EP-02 | Walkable cells and graph | Cells outside the store boundary | DerivationScenarios::test_cells_outside_store_boundary |
+| EP-02 | Walkable cells and graph | Partial plan with unfinished walls | DerivationScenarios::test_partial_plan_with_unfinished_walls |
+| EP-02 | Connected components | Wall splits the floor | DerivationScenarios::test_wall_splits_the_floor |
+| EP-02 | Entrance cells | Entrance on free floor | DerivationScenarios::test_entrance_on_free_floor |
+| EP-02 | Entrance cells | Entrance walled in | DerivationScenarios::test_entrance_walled_in |
+| EP-02 | Target elements and shelf access cells | Long side, tie by node id | DerivationScenarios::test_long_side_tie_by_node_id |
+| EP-02 | Target elements and shelf access cells | Access angle selects the side | DerivationScenarios::test_access_angle_selects_side |
+| EP-02 | Target elements and shelf access cells | Shelf behind a wall | DerivationScenarios::test_shelf_behind_wall |
+| EP-02 | Target elements and shelf access cells | Reachable side preferred | DerivationScenarios::test_reachable_side_preferred |
+| EP-02 | Aisle segments | Two shelf blocks form one vertical aisle | DerivationScenarios::test_two_shelf_blocks_form_one_vertical_aisle |
+| EP-02 | Aisle segments | Open room has no aisle | DerivationScenarios::test_open_room_has_no_aisle |
+| EP-02 | Aisle segments | Id stays stable when another aisle is added | DerivationScenarios::test_aisle_id_stays_stable |
+| EP-02 | Conformance vectors are the contract between implementations | Reference runs all vectors | VectorScenarios::test_reference_runs_all_vectors (+ CI step `run_vectors.py --check`) |
+| EP-02 | Conformance vectors are the contract between implementations | Malformed vector file | VectorScenarios::test_malformed_vector_missing_expected_fails, ::test_malformed_vector_unknown_provenance_fails |
+| EP-02 | Conformance vectors are the contract between implementations | Rule change without vector change | VectorScenarios::test_rule_change_without_vector_change_fails |
+| EP-02 | Reference implementation and CI | Pull request touches a vector | VectorScenarios::test_workflow_runs_on_spatial_paths (structural, see Notes) |
+| EP-02 | Divergences of existing implementations are recorded | Divergence scan | DivergenceScenarios::test_divergence_scan_lists_layouts_and_exits_zero |
+| EP-02 | Divergences of existing implementations are recorded | Known defect documented | DivergenceScenarios::test_known_defect_anchor_is_blocked_by_java_rule_only |
+| EP-02 | Layout grid and scale are explicit | Layout is loaded by mobile app | Lokal (Swift): `LayoutGraphSnapshotTests`, `RoutingTests`; not run here |
+| EP-02 | Layout grid and scale are explicit | Physical scale is needed | Documentation rule only (README/spec convention, no behaviour); `spatial/README.md` states the scale |
+| EP-02 | Layout grid and scale are explicit | Distance in metres from layout units | PARTIAL: DerivationScenarios::test_grid_cell_size_is_one_layout_unit (grid has no scale factor); the client distance computation is not tested here — gap stays open |
+| EP-02 | Layout objects include routable access semantics | Product maps to shelf slot | Vectors `components-and-access.json` via Python, Java and TypeScript runners (access cell next to the shelf, never inside); iOS part Lokal (`UnreachableShelfTests`) |
+| EP-02 | Layout objects include routable access semantics | Shelf has access angle metadata | DerivationScenarios::test_access_angle_selects_side + vector `access-angle-0-90-180-270` |
+| EP-02 | Layout objects include routable access semantics | Access cell is derived, not stored | test_no_stored_graph + all three vector runners agree on the same vectors |
+
+## EP-03 extend-recording-format-provenance
+
+Status merged-open-human-tasks. Quelle: Audit scenario-audit-2026-12-06*.md, Stichproben geprueft.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-03 | Recordings carry anonymous session metadata | Recording with scenario, marker and sync mark | RecordingMetadataTests::testSessionSyncAndMarkerRoundTrip, ::testMetadataHelpersProduceFormatConformValues |
+| EP-03 | Recordings carry anonymous session metadata | Old recording without session line | RPT::testV2SessionStillDecodesWithoutProvenance; valid/v2-no-session in all runners |
+| EP-03 | Recordings carry anonymous session metadata | Anonymization check of the new lines | CK::test_session_sync_and_marker_lines_are_accepted, ::test_every_valid_sample_passes |
+| EP-03 | Recordings carry anonymous session metadata | Provenance does not change the replay | RPT::testReplayEqualForV2AndV3SessionVariants; RecordingMetadataTests::testReplayIgnoresSessionAndSyncLines |
+| EP-03 | Version 3 keeps the JSON Lines structure | Minimal valid file | RC::test_every_valid_sample_passes_and_matches_its_summary (valid/v3-measured-minimal) |
+| EP-03 | Version 3 keeps the JSON Lines structure | Session is not the first line | RC::test_every_invalid_sample... (invalid/v3-session-not-first); CK::test_session_must_be_first_and_unique_in_v3 |
+| EP-03 | Version 3 keeps the JSON Lines structure | Two session lines | RC (invalid/v3-two-sessions); CK::test_session_must_be_first_and_unique_in_v3 |
+| EP-03 | Every version 3 recording declares its origin | Missing origin | RC (invalid/v3-missing-origin); CK::test_origin_is_required_and_must_be_known |
+| EP-03 | Every version 3 recording declares its origin | Unknown origin | RC (invalid/v3-unknown-origin); LAB "an unrecognized declared origin is an error and never guessed as real"; RPT::testUnrecognizedOriginRawValueThrows |
+| EP-03 | Provenance block per origin | Simulated recording | RC (valid/v3-simulated); CK::test_session_per_origin_passes; RPT::testSimulatedSessionDecodesSourceEnvironmentAndBeacons |
+| EP-03 | Provenance block per origin | Simulated recording without source | RC (invalid/v3-simulated-without-source); CK::test_provenance_block_rules |
+| EP-03 | Provenance block per origin | External recording without licence | RC (invalid/v3-external-without-licence); CK::test_provenance_block_rules |
+| EP-03 | Provenance block per origin | Measured recording carrying a source | RC (invalid/v3-measured-with-source); CK::test_provenance_block_rules |
+| EP-03 | Provenance block per origin | Bad parameter hash | RC (invalid/v3-bad-parameter-hash); CK::test_provenance_block_rules; AG::test_origin_blocks_agree_on_generated_variants |
+| EP-03 | Receiver and environment | Environment with free text | RC (invalid/v3-environment-extra-key); CK::test_receiver_environment_and_beacons |
+| EP-03 | Declared beacon configuration | Beacon item without position | RC (invalid/v3-beacons-item-without-x); CK::test_receiver_environment_and_beacons |
+| EP-03 | Declared beacon configuration | Replay ignores the declaration | RPT::testReplayIgnoresDeclaredBeaconsThatDifferFromTheLayout |
+| EP-03 | Truth kind | Continuous truth with marker | RC (invalid/v3-truth-continuous-with-marker); CK::test_truth_kind |
+| EP-03 | Truth kind | Marker count | LAB "scenario Marker count..."; RC::test_simulated_sample_counts_markers_not_continuous_truth; RPT::testContinuousTruthLinesDoNotFeedMarkerBasedMetrics |
+| EP-03 | Anonymity holds for every origin | Device name in a measured recording | RC (invalid/v3-denied-key-device-name); CK::test_denied_keys_are_named_in_every_provenance_object; AG::test_denied_keys_are_rejected_by_both |
+| EP-03 | Anonymity holds for every origin | E-mail address in a citation | RC (invalid/v3-citation-with-email); CK::test_citation_is_the_only_free_text_and_is_guarded |
+| EP-03 | Readers accept version 2 and resolve its origin | Renaming a legacy recording | RC::test_file_name_never_changes_the_origin; LAB origin-resolution table; RPT::testOriginResolutionTable; ReplayOutputTests::testIdenticalBytesUnderTwoNamesResolveTheSame |
+| EP-03 | Readers accept version 2 and resolve its origin | Nameless streamed input | origin-resolution.json case `v3-measured-nameless-stream` (RC::test_shared_origin_table_passes, LAB, RPT::testOriginResolutionTable); scripts/field/test_analyze_walk.py (UNBEKANNT in report) |
+| EP-03 | Readers accept version 2 and resolve its origin | File name does not override version 3 | RC::test_file_name_never_changes_the_origin; table case `v3-measured-with-synthetic-prefix` |
+| EP-03 | Readers accept version 2 and resolve its origin | Unknown schema version | LAB "an unknown schema version keeps the warning and is read like version 3"; RC (invalid/v3-schema-version-4) |
+| EP-03 | Conformance samples and runners | All runners agree | RC::test_every_valid_sample_passes_and_matches_its_summary; RCT::testValidSamplesParseAndMatchTheSummary; LAB valid sample tests |
+| EP-03 | Conformance samples and runners | A new rule without a sample | RC::test_every_rule_has_an_invalid_sample |
+| EP-03 | Conformance samples and runners | Reader tolerates what the schema rejects | RCT::testInvalidSamplesFollowTheSwiftReaderExpectation (invalid/v3-unknown-line-type); AG::test_unknown_line_type_is_rejected_by_both |
+| EP-03 | Writers emit the origin that matches their data | Rehearsal generator | scripts/field/test_make_synthetic_recordings.py::test_session_declares_the_simulated_origin_and_a_complete_source, ::test_rerun_is_byte_identical_including_the_hash, ::test_every_file_passes_the_anonymization_check |
+| EP-03 | Writers emit the origin that matches their data | Anonymizing keeps origin | scripts/field/test_anonymize_recording.py::test_v3_sessions_keep_origin_and_source_unchanged |
+| EP-03 | Lab data origin and roles cover all origins | Import of an external recording | LAB "the source of a /3 file is shown in the summary and kept in the provenance"; valid/v3-external |
+| EP-03 | Lab data origin and roles cover all origins | Shadow lines | LAB "shadow lines are counted, produce an info issue and no unknown-type warning" |
+
+## EP-05 add-positioning-strategy-interface
+
+Status merged-open-human-tasks. Quelle: Audit scenario-audit-2026-12-06*.md, Stichproben geprueft.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-05 | Positioning strategies implement one interface | Estimate without observations | TS::testEstimateWithoutObservations; PE::testEstimateWithoutObservationsIsEmptyForEveryStrategy |
+| EP-05 | Positioning strategies implement one interface | Optional uncertainty fields stay empty for the baseline | TS::testOptionalFieldsStayEmpty |
+| EP-05 | Positioning strategies implement one interface | Interface builds on Linux | swift-linux.yaml job (build + 200+ tests); all of the above run in it |
+| EP-05 | The current pipeline is the strategy trilateration without behaviour change | Golden trace of the synthetic test room | GT::testSyntheticTestraumFixture (+ 11 further traces) |
+| EP-05 | The current pipeline is the strategy trilateration without behaviour change | Golden traces on Linux | GT (tolerance policy of TESTING.md), run in swift-linux.yaml |
+| EP-05 | The current pipeline is the strategy trilateration without behaviour change | Layout rebuild keeps measurements | TS::testReconfigureKeepsMeasurementsAndRestartsFilter |
+| EP-05 | The current pipeline is the strategy trilateration without behaviour change | Calibration | TS::testCalibrateEqualsPipelineCalibrate |
+| EP-05 | The strategy is selected by configuration and the default does not change | No configuration | PE::testResolveDefault, ::testResolvePrecedence |
+| EP-05 | The strategy is selected by configuration and the default does not change | Unknown id in the app | PE::testAppFallsBackForUnknownAndReferenceOnly |
+| EP-05 | The strategy is selected by configuration and the default does not change | Unknown id on the command line | RO::testUnknownStrategyErrorListsKnownIDs (library); exit code 2: swift-linux.yaml smoke step; **NEW** CLI::testUnknownStrategyExitsWith2AndNamesTheKnownIDs |
+| EP-05 | The app obtains its strategy from the registry | Device walk with the default strategy | tagged: task 6.5 (Geraet: iPhone + Beacons), 6.6 (Mensch) |
+| EP-05 | The app obtains its strategy from the registry | Debug beacon list | tagged: task 6.2 (Lokal: macOS/Xcode, app wiring); PE::testBeaconObservationFromMeasurementRecord covers the observation type only |
+| EP-05 | Headless replay runs any number of strategies over one recording | One strategy on Linux | swift-linux.yaml smoke + determinism step; **NEW** CLI::testOneStrategyWritesTheFourFileKindsAndExitsWith0 |
+| EP-05 | Headless replay runs any number of strategies over one recording | Two strategies on the same epochs | SR::testTwoStrategiesSeeTheSameObservations; RO::testTwoStrategiesGiveTwoEstimatesPerEpoch; PE::testTestRegistryInstanceHoldsASecondStrategyWithoutTouchingProduction |
+| EP-05 | Headless replay runs any number of strategies over one recording | Existing field script invocation | CP::test_command_runs_indooro_replay_from_the_indoorokit_package, ::test_subprocess_receives_the_command_and_its_exit_code (stub Swift) |
+| EP-05 | Headless replay runs any number of strategies over one recording | Wrong call | **NEW** CLI::testWithoutLayoutTheUsageIsPrintedAndTheExitCodeIs2 |
+| EP-05 | Replay output uses the schema indooro-position-comparison/2 | Example epoch | RO::testEpochShapeOfTheSpecExample |
+| EP-05 | Replay output uses the schema indooro-position-comparison/2 | Origin of a renamed legacy recording | RO::testIdenticalBytesUnderTwoNamesResolveTheSame, ::testLegacyAndNamelessRecordingsAreUnknown |
+| EP-05 | Truth reference and figures of the replay | Hold between equal markers | IndooroReplayTests/TruthTrackTests::testIdenticalConsecutiveMarkersFormAHold |
+| EP-05 | Truth reference and figures of the replay | Missing truth | RO::testRecordingWithoutTruthHasNoFiguresAndNoEvaluableEpochs (library); **NEW** CLI::testRecordingWithoutTruthWritesFilesAndExitsWith3 (exit code 3) |
+| EP-05 | Replay output is deterministic and labelled | Same input twice | RO::testSameInputGivesByteIdenticalOutput; swift-linux.yaml `diff -r` |
+| EP-05 | Replay output is deterministic and labelled | Synthetic label | RO::testSimulatedOriginIsLabelledInEveryOutput |
+| EP-05 | Replay output is deterministic and labelled | SHA-256 without CryptoKit | SHA256Tests::testAbc (+ NIST vectors) |
+| EP-05 | Pre-registered decision rule compares strategies | Fewer than three evaluation runs | PV::test_fewer_than_three_runs_is_exploratory_even_if_the_engine_is_better |
+| EP-05 | Pre-registered decision rule compares strategies | Single strategy in the output | PV::test_single_strategy_prints_figures_and_no_decision_line_and_exits_zero |
+| EP-05 | A weighted-centroid reference strategy exists for benchmarks | Centroid of two equal beacons | WC::testCentroidOfTwoEqualBeaconsIsTheNearestWalkableCellToTheMidpoint |
+| EP-05 | A weighted-centroid reference strategy exists for benchmarks | Not selectable in the app | WC::testAppRejectsWeightedCentroid; PE::testAppFallsBackForUnknownAndReferenceOnly |
+
+## EP-08 add-simulation-lab-core
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-08 | Simulation lab is an installable, offline, pinned Python package | Clean install on Linux | tools/sim-lab/tests/test_packaging.py::test_pyproject_contract, ::test_constraints_pin_runs_numpy_version |
+| EP-08 | Simulation lab is an installable, offline, pinned Python package | Unpinned dependency | tools/sim-lab/tests/test_packaging.py::test_every_dependency_is_pinned_exactly, ::test_unpinned_dependency_is_named |
+| EP-08 | Every model parameter has a value, a range and a source class | Parameter table | tools/sim-lab/tests/test_params.py::test_every_entry_complete; test_cli.py::test_describe_params_json_entries_complete |
+| EP-08 | Every model parameter has a value, a range and a source class | Documentation drift | tools/sim-lab/tests/test_model_doc.py::test_parameter_table_matches_registry, ::test_every_parameter_is_in_the_table |
+| EP-08 | Every model parameter has a value, a range and a source class | Default outside every cited range | tools/sim-lab/tests/test_params.py::test_literature_default_outside_cited_range_is_named |
+| EP-08 | Signal model terms are implemented as specified | Path-loss slope without randomness | tools/sim-lab/tests/test_signal_statistics.py::test_path_loss_slope_without_randomness |
+| EP-08 | Signal model terms are implemented as specified | Shadowing autocorrelation | tools/sim-lab/tests/test_signal_statistics.py::test_shadow_field_autocorrelation_and_variance |
+| EP-08 | Signal model terms are implemented as specified | Packet loss and sensitivity | tools/sim-lab/tests/test_signal_statistics.py::test_packet_loss_binomial_interval, ::test_sensitivity_cut_off |
+| EP-08 | Signal model terms are implemented as specified | Shelf attenuation on the direct line | tools/sim-lab/tests/test_signal_statistics.py::test_shelf_attenuation_on_direct_line; test_layout.py::test_blocked_length_and_crossings_vectorised |
+| EP-08 | Ranging output emulates the iOS observation chain | Pipeline-valid ranging line | tools/sim-lab/tests/test_observation.py::test_every_ranging_line_is_pipeline_valid |
+| EP-08 | Ranging output emulates the iOS observation chain | Silent window | tools/sim-lab/tests/test_recording.py::test_silent_window_for_dead_beacon; test_catalogue.py::test_beacons_dead_events_silence_beacons |
+| EP-08 | Ranging output emulates the iOS observation chain | Wrong declared measured power | tools/sim-lab/tests/test_observation.py::test_wrong_measured_power_changes_accuracy_only |
+| EP-08 | Generation is deterministic and beacon-independent | Byte-identical rerun | tools/sim-lab/tests/test_determinism.py::test_byte_identical_rerun, ::test_byte_identical_via_cli |
+| EP-08 | Generation is deterministic and beacon-independent | Removing a beacon | tools/sim-lab/tests/test_determinism.py::test_removing_a_beacon_leaves_other_beacons_draws_unchanged, ::test_scenario_run_without_one_beacon_keeps_other_measurements |
+| EP-08 | Generation is deterministic and beacon-independent | Seed changes output | tools/sim-lab/tests/test_determinism.py::test_seed_changes_output_but_not_truth |
+| EP-08 | Scenario files are validated and separate what the estimator is told from what the radio does | Mis-placed beacon | tools/sim-lab/tests/test_recording.py::test_misplaced_beacon_declares_offset_but_radiates_from_truth |
+| EP-08 | Scenario files are validated and separate what the estimator is told from what the radio does | Unknown key | tools/sim-lab/tests/test_scenario_schema.py::test_unknown_key_cli_exit_2_and_path |
+| EP-08 | The scenario catalogue covers the defined behaviours | All scenarios generate | tools/sim-lab/tests/test_catalogue.py::test_scenario_generates_and_validates, ::test_catalogue_is_the_defined_set |
+| EP-08 | The scenario catalogue covers the defined behaviours | Pause scenario has standing windows | tools/sim-lab/tests/test_catalogue.py::test_pause_has_standing_windows |
+| EP-08 | Walkers move only on the derived walkable space | Truth stays walkable | tools/sim-lab/tests/test_walker.py::test_every_truth_point_is_walkable_and_speed_in_range; test_catalogue.py::test_truth_is_walkable |
+| EP-08 | Walkers move only on the derived walkable space | Aisle change crosses a connection | tools/sim-lab/tests/test_catalogue.py::test_aisle_change_visits_two_aisles_in_order |
+| EP-08 | Walkers move only on the derived walkable space | Unreachable target | tools/sim-lab/tests/test_walker.py::test_unreachable_waypoint_is_an_error_with_code, ::test_unreachable_target_via_cli |
+| EP-08 | Output is an indooro-recording/3 file labelled simulated | Origin label | tools/sim-lab/tests/test_recording.py::test_origin_label_and_source |
+| EP-08 | Output is an indooro-recording/3 file labelled simulated | Parameter hash changes with the world | tools/sim-lab/tests/test_recording.py::test_parameter_hash_changes_with_n; test_cli.py::test_named_world_changes_the_parameter_hash |
+| EP-08 | Output is an indooro-recording/3 file labelled simulated | Replay layout | tools/sim-lab/tests/test_recording.py::test_replay_layout_has_declared_beacons_matching_measurements |
+| EP-08 | The command line is stable and has defined exit codes | Missing scenario | tools/sim-lab/tests/test_cli.py::test_missing_scenario_lists_ids, ::test_missing_arguments_exit_2 |
+| EP-08 | The command line is stable and has defined exit codes | Limits are printable | tools/sim-lab/tests/test_cli.py::test_describe_limits_markdown_has_the_section |
+| EP-08 | The simulator states what it cannot represent | Limits section present | tools/sim-lab/tests/test_model_doc.py::test_limits_section_present_and_complete, ::test_limits_section_equals_cli_output |
+| EP-08 | Research estimators are labelled prototypes and are not a data source for claims | CLI independence | tools/sim-lab/tests/test_cli.py::test_cli_does_not_import_research_prototypes; test_packaging.py::test_prototype_shadow_field_smoke |
+| EP-08 | Continuous integration runs the package tests on every relevant change | Stale model documentation | tools/sim-lab/tests/test_model_doc.py::test_parameter_table_matches_registry (CI step runs the package tests on relevant changes) |
+
+## EP-09 add-positioning-benchmark-harness
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-09 | The benchmark runs the real Swift estimators on blind recordings | Truth never reaches the estimator | tools/sim-lab/tests/bench/test_runner.py::test_truth_never_reaches_the_estimator, ::test_strip_for_estimator_removes_truth_and_simulator_parameters |
+| EP-09 | The benchmark runs the real Swift estimators on blind recordings | Replay crash | tools/sim-lab/tests/bench/test_runner.py::test_replay_crash_exits_3_and_names_recording_and_strategy, ::test_keep_going_collects_all_failures_and_still_exits_3 |
+| EP-09 | The benchmark runs the real Swift estimators on blind recordings | Unknown strategy | tools/sim-lab/tests/bench/test_runner.py::test_unknown_strategy_exits_2_before_generating; test_real_replay.py::test_real_binary_unknown_strategy_exit_2 |
+| EP-09 | The corpus is versioned and the tuning and scoring suites are disjoint | Disjointness check | tools/sim-lab/tests/bench/test_corpus.py::test_scoring_and_tuning_are_disjoint; test_audit.py::test_shared_seed_fails_held_out_and_audit_exits_2 |
+| EP-09 | The corpus is versioned and the tuning and scoring suites are disjoint | Corpus hash changes with a plan file | tools/sim-lab/tests/bench/test_corpus.py::test_hash_changes_with_a_plan_file; test_regression.py::test_changed_plan_file_changes_the_corpus_hash_and_check_exits_5 |
+| EP-09 | Metrics follow one authoritative definition | Aisle partition with a failure | tools/sim-lab/tests/bench/test_metric_vectors.py::test_metric_vector (vector `aisle-partition-with-failure.json`) |
+| EP-09 | Metrics follow one authoritative definition | Truth outside every aisle | tools/sim-lab/tests/bench/test_metric_vectors.py::test_metric_vector (vectors `truth-outside-aisle.json`, `truth-never-in-aisle.json`) |
+| EP-09 | Metrics follow one authoritative definition | Jump rate | tools/sim-lab/tests/bench/test_metric_vectors.py::test_metric_vector (vector `jump-rate.json`) |
+| EP-09 | Metrics follow one authoritative definition | No fix at all | tools/sim-lab/tests/bench/test_metric_vectors.py::test_metric_vector (vector `no-fix.json`) |
+| EP-09 | Metrics follow one authoritative definition | Jump across an outage | tools/sim-lab/tests/bench/test_metric_vectors.py::test_metric_vector (vector `jump-across-outage.json`) |
+| EP-09 | Metrics follow one authoritative definition | Point emitted in silence | tools/sim-lab/tests/bench/test_metric_vectors.py::test_metric_vector (vector `point-in-silence.json`) |
+| EP-09 | Reported aisle probabilities and spread radii are evaluated for calibration | Overconfident aisle probability | tools/sim-lab/tests/bench/test_metric_vectors.py::test_metric_vector (vector `calibration-overconfident.json`); test_report.py::test_aisle_shares_are_shown_together_and_calibration_counts_appear |
+| EP-09 | Results are aggregated over seeds with uncertainty | Interval reproducibility | tools/sim-lab/tests/bench/test_stats.py::test_interval_is_reproducible_and_depends_on_the_seed |
+| EP-09 | Results are aggregated over seeds with uncertainty | Too few seeds | tools/sim-lab/tests/bench/test_stats.py::test_exploratory_flag_below_ten_seeds; test_report.py::test_exploratory_cells_are_listed |
+| EP-09 | Results are aggregated over seeds with uncertainty | Paired difference | tools/sim-lab/tests/bench/test_stats.py::test_paired_difference_mean_of_per_run_differences, ::test_paired_difference_matches_by_seed; test_report.py::test_paired_differences_section |
+| EP-09 | Result files have a schema and always name their origin | Schema conformance | tools/sim-lab/tests/bench/test_result_schema.py::test_valid_samples_pass, ::test_invalid_samples_fail, ::test_fresh_stub_result_conforms |
+| EP-09 | Result files have a schema and always name their origin | Mixed origins | tools/sim-lab/tests/bench/test_report.py::test_mixed_origins_exit_2 |
+| EP-09 | Result files have a schema and always name their origin | Identical inputs identical output | tools/sim-lab/tests/bench/test_runner.py::test_identical_inputs_give_byte_identical_results |
+| EP-09 | A committed baseline and an explicit update protocol guard quality | Silent baseline edit | tools/sim-lab/tests/bench/test_regression.py::test_silent_baseline_edit_fails |
+| EP-09 | A committed baseline and an explicit update protocol guard quality | Update with reason | tools/sim-lab/tests/bench/test_regression.py::test_edit_with_higher_revision_and_reason_passes, ::test_edit_with_higher_revision_but_empty_reason_fails, ::test_baseline_requires_a_reason_and_refuses_other_origins |
+| EP-09 | Regressions beyond the tolerance fail the check | Regression detected | tools/sim-lab/tests/bench/test_regression.py::test_regression_detected_lists_every_violated_metric, ::test_deliberately_worsened_stub_strategy_makes_check_exit_4 |
+| EP-09 | Regressions beyond the tolerance fail the check | Within tolerance | tools/sim-lab/tests/bench/test_regression.py::test_within_tolerance_passes, ::test_result_equal_to_baseline_passes |
+| EP-09 | Regressions beyond the tolerance fail the check | Stale baseline | tools/sim-lab/tests/bench/test_regression.py::test_stale_corpus_hash_exits_5_and_names_both_hashes |
+| EP-09 | Regressions beyond the tolerance fail the check | Pipeline changed after baseline freeze | tools/sim-lab/tests/bench/test_regression.py::test_pipeline_revision_mismatch_exits_5 |
+| EP-09 | Anti-circularity rules are executable checks stored in every result | Missing estimator defaults | tools/sim-lab/tests/bench/test_audit.py::test_missing_estimator_defaults_fail_no_shared_parameters, ::test_world_value_equal_to_an_estimator_default_fails |
+| EP-09 | Anti-circularity rules are executable checks stored in every result | Matched-only headline is impossible | tools/sim-lab/tests/bench/test_audit.py::test_families_needs_one_matched_and_three_mismatched; test_report.py::test_headline_is_the_worse_family_and_labelled |
+| EP-09 | Anti-circularity rules are executable checks stored in every result | External cross-check missing | tools/sim-lab/tests/bench/test_audit.py::test_external_cross_check_status; test_report.py::test_external_cross_check_present_removes_the_missing_banner |
+| EP-09 | Generated scoring layouts are valid and structurally different from the tuning layouts | Determinism | tools/sim-lab/tests/bench/test_layoutgen.py::test_same_arguments_give_byte_identical_files |
+| EP-09 | Generated scoring layouts are valid and structurally different from the tuning layouts | Unreachable shelf | tools/sim-lab/tests/bench/test_layoutgen.py::test_enclosed_shelf_is_rejected_and_named |
+| EP-09 | Single runs can be kept for inspection | Kept artefacts | tools/sim-lab/tests/bench/test_runner.py::test_keep_replay_writes_three_files_per_run |
+| EP-09 | Single runs can be kept for inspection | Default | tools/sim-lab/tests/bench/test_runner.py::test_default_keeps_nothing_outside_the_work_directory |
+| EP-09 | Reports are generated, labelled and complete | Banner and tables | tools/sim-lab/tests/bench/test_report.py::test_banner_starts_with_the_label_and_the_audit_status, ::test_every_table_row_shows_the_number_of_seeds, ::test_golden_report_of_the_stub_result |
+| EP-09 | Continuous integration gates pull requests with the smoke suite and runs the scoring suite on schedule | Pull request without relevant changes | tools/sim-lab/tests/bench/test_workflow.py::test_path_filters_are_the_specified_ones, ::test_triggers_and_jobs |
+| EP-09 | Continuous integration gates pull requests with the smoke suite and runs the scoring suite on schedule | Regression blocks the pull request | tools/sim-lab/tests/bench/test_workflow.py::test_no_step_swallows_a_failing_exit_code; test_regression.py::test_deliberately_worsened_stub_strategy_makes_check_exit_4 |
+
+## EP-10 import-external-ble-datasets
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-10 | Only datasets with a recorded licence are in scope | Dataset with unclear licence | tools/sim-lab/tests/datasets/test_registry.py::test_unknown_id_is_refused_with_exit_2_for_every_command, ::test_scope_is_exactly_the_three_datasets |
+| EP-10 | Only datasets with a recorded licence are in scope | Licence discrepancy visible | tools/sim-lab/tests/datasets/test_registry.py::test_licence_discrepancy_of_uji_is_visible_in_list_json |
+| EP-10 | Only datasets with a recorded licence are in scope | Table drift | tools/sim-lab/tests/datasets/test_registry_doc.py::test_datasets_md_equals_generated_text, ::test_registry_edit_is_detected_as_drift |
+| EP-10 | Datasets are downloaded by script, never committed | Ignored directory | tools/sim-lab/tests/datasets/test_git_hygiene.py::test_research_data_is_git_ignored |
+| EP-10 | Datasets are downloaded by script, never committed | Tracked dataset file | tools/sim-lab/tests/datasets/test_git_hygiene.py::test_tracked_dataset_file_fails_and_is_named, ::test_no_tracked_dataset_file_in_this_repository |
+| EP-10 | Downloads are restricted, verified and safe to extract | Checksum mismatch | tools/sim-lab/tests/datasets/test_fetch.py::test_checksum_mismatch_deletes_the_file_and_extracts_nothing |
+| EP-10 | Downloads are restricted, verified and safe to extract | Zip slip | tools/sim-lab/tests/datasets/test_extract.py::test_zip_slip_is_refused_and_nothing_is_written, ::test_absolute_and_dotdot_names_are_refused |
+| EP-10 | Downloads are restricted, verified and safe to extract | Foreign host | tools/sim-lab/tests/datasets/test_fetch.py::test_redirect_to_a_foreign_host_is_refused_without_requesting_it |
+| EP-10 | Downloads are restricted, verified and safe to extract | Partial Pascacio extraction | tools/sim-lab/tests/datasets/test_fetch.py::test_partial_pascacio_extraction_reads_only_wanted_members_by_range, ::test_pascacio_crc_mismatch_is_refused |
+| EP-10 | Verification gates conversion and calibration | Changed licence file | tools/sim-lab/tests/datasets/test_fetch.py::test_verify_detects_changed_licence_file_changed_data_and_missing_pins; test_convert_common.py::test_convert_refuses_when_the_licence_file_changed |
+| EP-10 | Converters write indooro-recording/3 with origin external, citation and licence | UJI unit | tools/sim-lab/tests/datasets/test_convert_uji.py::test_units_epochs_roles_and_markers |
+| EP-10 | Converters write indooro-recording/3 with origin external, citation and licence | Out-of-range values counted | tools/sim-lab/tests/datasets/test_convert_uji.py::test_only_detected_beacons_are_written_and_out_of_range_values_are_counted |
+| EP-10 | Converters write indooro-recording/3 with origin external, citation and licence | Determinism | tools/sim-lab/tests/datasets/test_convert_common.py::test_rerun_is_byte_identical |
+| EP-10 | Mapping limits are enforced and documented per dataset | UCI without geometry | tools/sim-lab/tests/datasets/test_convert_uci.py::test_without_sidecar_only_statistics_are_written_and_the_warning_is_printed |
+| EP-10 | Mapping limits are enforced and documented per dataset | Pascacio is not a positioning dataset | tools/sim-lab/tests/datasets/test_static_points.py::test_pascacio_is_refused_with_e_no_positioning; test_convert_pascacio.py::test_report_declares_the_limits |
+| EP-10 | Calibration and evaluation units are separated | Leakage guard | tools/sim-lab/tests/datasets/test_calibrate.py::test_changing_only_evaluation_detections_cannot_change_fitted_parameters, ::test_fit_is_on_calibration_campaign_only_and_says_so; test_static_points.py::test_loader_returns_evaluation_units_only |
+| EP-10 | The calibration report compares the simulator with real data and never changes it | Known-parameter recovery | tools/sim-lab/tests/datasets/test_calibrate.py::test_known_parameters_are_recovered_inside_the_interval |
+| EP-10 | The calibration report compares the simulator with real data and never changes it | Comparison table | tools/sim-lab/tests/datasets/test_calibrate.py::test_comparison_table_has_the_five_rows_with_verdicts |
+| EP-10 | The calibration report compares the simulator with real data and never changes it | Defaults untouched | tools/sim-lab/tests/datasets/test_calibrate.py::test_calibrate_command_writes_reports_and_leaves_defaults_untouched |
+| EP-10 | A static-point benchmark mode runs the real strategies on external evaluation points | Result labelling | tools/sim-lab/tests/datasets/test_static_points.py::test_result_is_external_labelled_and_schema_valid |
+| EP-10 | A static-point benchmark mode runs the real strategies on external evaluation points | Truth stripped | tools/sim-lab/tests/datasets/test_static_points.py::test_truth_stripped_the_replay_saw_zero_truth_lines |
+| EP-10 | A static-point benchmark mode runs the real strategies on external evaluation points | Temporal metrics not applicable | tools/sim-lab/tests/datasets/test_static_points.py::test_metrics_use_the_last_ten_epochs_and_temporal_metrics_are_null |
+| EP-10 | Tests run without network and without dataset content | CI without data | tools/sim-lab/tests/conftest.py (socket blocked; tests run on committed fixtures under tests/datasets/fixtures); real-data tests such as test_calibrate.py::test_real_uji_fit_equals_the_stored_sprint_result skip without data |
+
+## EP-12 add-layout-reachability-validation
+
+Status merged-open-human-tasks. Quelle: Audit scenario-audit-2026-12-06*.md, Stichproben geprueft.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-12 | iOS shows an explicit no-route state for unreachable shelves | Target on an unreachable shelf | Lokal (task 6.x, open) |
+| EP-12 | iOS shows an explicit no-route state for unreachable shelves | Release build | Lokal (task 6.2, open) |
+| EP-12 | iOS shows an explicit no-route state for unreachable shelves | Reachable shelf | Lokal (task 6.x, open) |
+| EP-12 | Readiness reports shelves that cannot be reached from the entrance | Shelf enclosed by other shelves | vector `shelf-enclosed` (Java + TS) |
+| EP-12 | Readiness reports shelves that cannot be reached from the entrance | Wall splits the store | vector `wall-splits-store` |
+| EP-12 | Readiness reports shelves that cannot be reached from the entrance | Order independence | `LayoutReachabilityAnalyzerTest::randomLayoutsAgreeWithNaiveFloodFillAndAreOrderIndependent`; `reachability.test.ts::element order does not change the findings` |
+| EP-12 | Readiness reports isolated walkable regions | Region with a target shelf | vector `wall-splits-store-target`; `StoreReadinessReachabilityTest::productMatchedShelfMakesTheIsolatedRegionBlockingAndTheReportRed` |
+| EP-12 | Readiness reports isolated walkable regions | Empty region outside the building | vector `empty-region-outside-building`; `StoreReadinessReachabilityTest::withoutAMatchingProductTheRegionIsOnlyAWarning` |
+| EP-12 | Readiness reports isolated walkable regions | Three-cell pocket | vector `pocket-three-cells` |
+| EP-12 | Readiness reports a disconnected entrance and unreachable checkouts | Entrance opens into a shelf | vector `entrance-blocked-by-shelf` |
+| EP-12 | Readiness reports a disconnected entrance and unreachable checkouts | Checkout behind a counter | vector `checkout-enclosed` |
+| EP-12 | Readiness warns about corridors narrower than the minimum aisle width | Gap of 0.6 m between two shelf rows | vector `aisle-gap-half-metre` (0.6 m raw gap rounds to 0.5 m) |
+| EP-12 | Readiness warns about corridors narrower than the minimum aisle width | Normal 2 m aisle | vector `aisle-two-metres` |
+| EP-12 | Readiness warns when the designated access side of a shelf is blocked | accessAngle points into a wall | vector `access-angle-into-wall` |
+| EP-12 | Reachability findings carry element ids and coordinates | Location of a shelf finding | vector `location-of-shelf-finding`; `StoreReadinessReachabilityTest::jsonKeepsOldFieldsAndOldClientsCanReadIt` |
+| EP-12 | Reachability findings carry element ids and coordinates | Old client | `StoreReadinessReachabilityTest::jsonKeepsOldFieldsAndOldClientsCanReadIt` |
+| EP-12 | Reachability analysis is bounded and states when it did not run | Oversized grid | vector `grid-too-large`; `LayoutReachabilityAnalyzerTest::largeGridFinishesWithinBudgetAndOversizedGridReturnsImmediately`; browser `editor-reachability.spec.ts::oversized grid says ...` |
+| EP-12 | Reachability analysis is bounded and states when it did not run | Time bound | `LayoutReachabilityAnalyzerTest::largeGridFinishesWithinBudgetAndOversizedGridReturnsImmediately` |
+| EP-12 | Save and activation responses carry reachability findings without blocking | Activation with an unreachable shelf | `StoreLayoutDraftLifecycleTest::activationWithEnclosedShelfSucceedsAndCarriesFindings` |
+| EP-12 | Save and activation responses carry reachability findings without blocking | Draft save | `StoreLayoutDraftLifecycleTest::draftWithEnclosedShelfReturnsReachabilityFindingsAndIsStored` |
+| EP-12 | Reachability rule is checked by shared conformance vectors | Divergence between implementations | vector `rotated-gap-bounding-box-closes` in the Java and TypeScript runners |
+| EP-12 | Editor shows reachability as an overlay | Closing an aisle | `editor-reachability.spec.ts::enclosed shelf is listed ...` loads the enclosed state (panel, overlay, 1 s) but never moves a shelf. ADDED: `reachability.test.ts::closing an aisle by moving a shelf reports the enclosed shelf within one second` (analysis part of the drag; drag gesture itself still untested) |
+| EP-12 | Editor shows reachability as an overlay | Link from the readiness page | `readiness.spec.ts::readiness page shows a red summary ...` (href with elementId) + `editor-reachability.spec.ts::elementId in the URL selects the element on load` |
+| EP-12 | Readiness page shows reachability findings | Unreachable shelf on the page | `readiness.spec.ts::readiness page groups reachability findings with coordinates and says so when not computed`; `readiness.test.ts::reachability findings: location text, grouping ...` |
+
+## EP-13 add-floorplan-vector-import
+
+Status merged-open-human-tasks. Quelle: Audit scenario-audit-2026-12-06*.md, Stichproben geprueft.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-13 | Editor imports vector floor plans as reviewable proposals | Import of a generated plan | RT "round trip <plan>: every element is reproduced within one snap step"; E2E "a generated plan is imported..." (one undo) |
+| EP-13 | Editor imports vector floor plans as reviewable proposals | Unsupported file | A "only svg files are accepted; other formats name SVG as the supported one"; E2E "a DXF file is refused..." |
+| EP-13 | SVG reading is limited to a defined, hardened subset | Entity expansion attack | H "each hostile fixture is rejected with its specific error in under 1 s and without network"; X "rejects DOCTYPE and ENTITY declarations"; E2E hostile |
+| EP-13 | SVG reading is limited to a defined, hardened subset | Oversized or deeply nested file | H "60 nested groups hit the depth limit", "a 6 MiB file hits the size limit" |
+| EP-13 | SVG reading is limited to a defined, hardened subset | Curves | S "unsupported elements, path commands and transforms are listed with counts" (UNSUPPORTED_PATH_COMMAND C and Q) |
+| EP-13 | Scale comes from a confirmed absolute unit or two reference points | Declared millimetres | SC "declared millimetres give metres per user unit" (32 x 25 m); E2E confirm-scale step |
+| EP-13 | Scale comes from a confirmed absolute unit or two reference points | Unitless plan | SC "two-point calibration: distance divided by drawn length"; E2E "a unitless plan needs two calibration points" |
+| EP-13 | Scale comes from a confirmed absolute unit or two reference points | Identical calibration points | SC "calibration rejects identical points and distances outside 0.5 to 500 m"; E2E same test |
+| EP-13 | Shapes are classified by documented, deterministic rules | Layer decides | C "the layer decides over the size (cooler of 6 x 0.9 m in layer Kuehlung)" |
+| EP-13 | Shapes are classified by documented, deterministic rules | Room outline | C "a room outline without layer is ignored as SIZE_OUT_OF_RANGE" |
+| EP-13 | Proposals are snapped to the grid with visible displacement | Shelf of 0.6 m depth | I "a shelf of 0.6 m depth gets 1 m at step 1 and is flagged..." |
+| EP-13 | Proposals are snapped to the grid with visible displacement | Snapping off | I "snapping off leaves the scaled coordinates untouched" |
+| EP-13 | Review decides what is added and everything is undoable | Reject a layer | E2E "reject a layer" (126 -> 125 accepted, 125 elements added) |
+| EP-13 | Review decides what is added and everything is undoable | Element limit | A "the element limit is named and nothing is applied" (4900 + 200) |
+| EP-13 | Imported content is saved as a draft and never published by the import | Publish after import | E2E (publish disabled, hint "Import zuerst als Entwurf speichern") |
+| EP-13 | Imported content is saved as a draft and never published by the import | Save draft | E2E (save with `activate=false` and `importSource`); backend G::draftWithImportSourceKeepsTheActiveVersionAndAuditsTheSource |
+| EP-13 | Shelves can be repeated along a line | Row of 5 modules | R "12 m line with 2.4 m modules gives 5 proposals of width 2.4" |
+| EP-13 | Shelves can be repeated along a line | Too many modules | R "201 modules are refused with the limit named, 200 are fine" |
+| EP-13 | Optional vector PDF stage follows the same rules | PDF with curves | not implemented: section 7 (7.1 to 7.4) is gated by task 0.5 `(Mensch: Team-Entscheid)`; no code exists to test |
+| EP-13 | Imported layouts are saved only as drafts | Activation attempt with import source | G::activationAttemptWithImportSourceIsRejectedWhenActivateIsOmitted, ::...WhenActivateIsTrue |
+| EP-13 | Imported layouts are saved only as drafts | Draft with import source | G::draftWithImportSourceKeepsTheActiveVersionAndAuditsTheSource |
+| EP-13 | Imported layouts are saved only as drafts | Legacy client | G::legacyClientWithoutImportSourceStillActivatesTheFirstSave |
+
+## EP-15 add-catalog-import-sessions
+
+Status merged-open-human-tasks. Quelle: Audit scenario-audit-2026-12-06*.md, Stichproben geprueft.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-15 | Catalogue imports run as sessions with a server-side preview | Preview of an updated file | `ci/CatalogImportApplyTest::createComputesTheSummaryAndWritesNothing`; `CatalogImportPlannerTest::updatedFileHasNewChangedUnchangedMissing`; browser `catalog-import-session.spec.ts::preview shows all five classes ...` |
+| EP-15 | Catalogue imports run as sessions with a server-side preview | Store without layout | `CatalogImportApplyTest::storeWithoutActiveLayoutIsRefusedAndNoSessionExists`; `CatalogImportSessionResourceTest::noActiveLayoutIs409WithCodePrefix` |
+| EP-15 | Catalogue imports run as sessions with a server-side preview | Out-of-scope manager | `CatalogImportSessionResourceTest::foreignStoreIs403`, `::everyEndpointRejectsAForeignStoreWith403` |
+| EP-15 | Catalogue imports run as sessions with a server-side preview | Too many rows | `CatalogImportApplyTest::tooManyRowsAreRefusedAndNothingIsStored` (10 001 -> 400, 10 000 ok) |
+| EP-15 | Import rows are validated with documented reasons | Unknown shelf | `CatalogImportPlannerTest::everyReasonCodeIsReportedWithGermanText`; browser `a row with an unknown shelf is sent to the server ...` |
+| EP-15 | Import rows are validated with documented reasons | Duplicate ids in the file | `CatalogImportPlannerTest::everyReasonCodeIsReportedWithGermanText` (asserts `ID_DUPLICATE_IN_FILE` on both rows) |
+| EP-15 | Import rows are validated with documented reasons | Prefix is not a match | `CatalogImportPlannerTest::prefixOfACategoryIsNotAShelf` |
+| EP-15 | Product identity within an import follows a fixed rule | Re-import without ids | `CatalogImportPlannerTest::rowWithoutIdAdoptsTheUniqueMatchByNameAndLayoutCode`, `::sameFileTwiceIsAllUnchanged`; `CatalogImportSessionOpenSearchTest::importingTheSame205ProductsTwiceWritesNothingTheSecondTime` |
+| EP-15 | Product identity within an import follows a fixed rule | Rejected row does not remove | `CatalogImportPlannerTest::rejectedRowNeverMakesItsProductMissing` |
+| EP-15 | Apply is confirmed, asynchronous, resumable and detects staleness | Apply with removal | `CatalogImportApplyTest::applyWithRemovalLeavesTheExpectedCatalogue`; `CatalogImportSessionOpenSearchTest::missingProductsAreRemovedAndRestoredByRollback` |
+| EP-15 | Apply is confirmed, asynchronous, resumable and detects staleness | Wrong confirmation | `CatalogImportApplyTest::wrongConfirmationIsRefusedAndNothingIsWritten`; `catalogImportSession.test.ts::a wrong typed removal count ...`; browser `a wrong removal confirmation blocks apply ...` |
+| EP-15 | Apply is confirmed, asynchronous, resumable and detects staleness | Catalogue changed meanwhile | `CatalogImportApplyTest::catalogueChangedMeanwhileMarksTheSessionStale`, `::layoutChangedMeanwhileMarksTheSessionStale`; resource `staleSessionIs409` |
+| EP-15 | Apply is confirmed, asynchronous, resumable and detects staleness | Repeat after success | `CatalogImportApplyTest::applyingAnAppliedSessionReplaysWithoutWriting`; resource `applyOfAppliedSessionReplays200` |
+| EP-15 | Apply is confirmed, asynchronous, resumable and detects staleness | Resume after failure | `CatalogImportApplyTest::interruptedApplyResumesWithOnlyTheRemainingRows`; `CatalogImportSessionOpenSearchTest::resumeAfterAForcedFailureCompletesWithoutDuplicates` |
+| EP-15 | Apply is confirmed, asynchronous, resumable and detects staleness | OpenSearch commits before timing out | `CatalogImportApplyTest::writeThatCommittedBeforeTimingOutIsVerifiedNotRewritten` |
+| EP-15 | The newest applied session can be rolled back in one step | Rollback restores prices | `CatalogImportRollbackTest::rollbackRestoresTheCatalogueByHash`; `CatalogImportSessionOpenSearchTest::priceChangeAppliesAndRollbackRestoresTheIdenticalHash` |
+| EP-15 | The newest applied session can be rolled back in one step | Edited after apply | `CatalogImportRollbackTest::productEditedAfterApplyIsPreservedAndReported` |
+| EP-15 | The newest applied session can be rolled back in one step | Older session | `CatalogImportRollbackTest::onlyTheNewestAppliedSessionCanBeRolledBack` |
+| EP-15 | Import sessions are idempotent, audited and retained for a bounded time | Retry of a lost create response | `CatalogImportApplyTest::sameKeyAndRowsReplayDifferentRowsConflict`, `::parallelCreateWithTheSameKeyAnswersWithTheWinnersSession`; resource `createReplayAnswers200WithHeader` |
+| EP-15 | Import sessions are idempotent, audited and retained for a bounded time | Restart | `CatalogImportSessionPostgresTest::sessionRowsAndSnapshotRoundTrip` (state is read from PostgreSQL; no JVM restart, see Notes) |
+| EP-15 | The bulk endpoint validates layout codes against the active layout | Script posts an unknown shelf | `AdminProductBulkLayoutCheckTest` |
+| EP-15 | The bulk endpoint validates layout codes against the active layout | Validation switched off | `AdminProductBulkLayoutCheckOffTest` |
+| EP-15 | Store staff can import product spreadsheets safely | Row without shelf | `catalog-import-session.spec.ts::a row with an unknown shelf ...`, `catalogImportSession.test.ts::rejected rows block apply until they are skipped ...`, `CatalogImportApplyTest::rejectedRowsBlockApplyUntilSkippedExplicitly` |
+| EP-15 | Store staff can import product spreadsheets safely | Retry after network loss | `catalogImportRunner.test.ts::a 503 block is unknown, a retry reuses its key ...`; `CatalogImportApplyTest::writeThatDidNotCommitIsRetriedOnResume` |
+| EP-15 | Store staff can import product spreadsheets safely | Wrong file imported | `CatalogImportRollbackTest::rollbackRestoresTheCatalogueByHash`; browser `apply shows progress, then the result and offers rollback ...` |
+| EP-15 | Product identity within a store is the article id | Same id in two stores | `OpenSearchStoreScopeTest::indexUsesStoreScopedDocumentIdAndSameProductIdInTwoStoresDoesNotCollide`, `::searchWithStoreCodeAddsFilterAndNeverReturnsOtherStore` |
+| EP-15 | Product identity within a store is the article id | Replace by id | `CatalogImportSessionOpenSearchTest::priceChangeAppliesAndRollbackRestoresTheIdenticalHash`; `CatalogImportApplyTest::createComputesTheSummaryAndWritesNothing`/apply tests (CHANGED row keeps id) |
+
+## EP-17 evaluate-beacon-plans-by-simulation
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-17 | Plans are read from planner CSV, Lab export or layout beacon elements and validated | Planner output | tools/sim-lab/tests/plan_eval/test_inputs.py::test_planner_csv_is_read; test_cli.py::test_planner_output_on_the_demo_layout |
+| EP-17 | Plans are read from planner CSV, Lab export or layout beacon elements and validated | Beacon outside the layout | tools/sim-lab/tests/plan_eval/test_inputs.py::test_beacon_outside_the_layout |
+| EP-17 | Plans are read from planner CSV, Lab export or layout beacon elements and validated | Input files unchanged | tools/sim-lab/tests/plan_eval/test_inputs.py::test_files_are_not_modified; test_cli.py::test_input_files_are_unchanged |
+| EP-17 | Coverage by the planner rule matches the planner and readiness vectors | Vector conformance | tools/sim-lab/tests/plan_eval/test_coverage_vectors.py::test_vector, ::test_rule_file_is_read_and_profile_override; test_cli.py::test_rule_coverage_equals_the_planner_value |
+| EP-17 | Coverage by the planner rule matches the planner and readiness vectors | Density figure | tools/sim-lab/tests/plan_eval/test_coverage_vectors.py::test_density_figure |
+| EP-17 | Model coverage is reported per world next to rule coverage | Single beacon | tools/sim-lab/tests/plan_eval/test_model_coverage.py::test_single_beacon_matches_a_hand_calculation |
+| EP-17 | Model coverage is reported per world next to rule coverage | Pessimistic world covers less | tools/sim-lab/tests/plan_eval/test_model_coverage.py::test_pessimistic_world_covers_less |
+| EP-17 | Walking evaluation uses the real strategies on identical walks under swept worlds | Worst world is the headline | tools/sim-lab/tests/plan_eval/test_sweep.py::test_worst_world_is_the_headline_not_nominal |
+| EP-17 | Walking evaluation uses the real strategies on identical walks under swept worlds | Same walks for all plans | tools/sim-lab/tests/plan_eval/test_sweep.py::test_same_walks_for_all_plans_and_blind_input |
+| EP-17 | Walking evaluation uses the real strategies on identical walks under swept worlds | Blind input | tools/sim-lab/tests/plan_eval/test_sweep.py::test_same_walks_for_all_plans_and_blind_input |
+| EP-17 | Wrong-aisle hot spots are mapped with a minimum-sample rule | Insufficient cell | tools/sim-lab/tests/plan_eval/test_hotspots.py::test_insufficient_cell_is_marked_not_zero_and_not_listed |
+| EP-17 | Wrong-aisle hot spots are mapped with a minimum-sample rule | Hot-spot ordering | tools/sim-lab/tests/plan_eval/test_hotspots.py::test_ordering_of_the_top_list |
+| EP-17 | Wrong-aisle hot spots are mapped with a minimum-sample rule | Deterministic map | tools/sim-lab/tests/plan_eval/test_hotspots.py::test_svg_is_deterministic_and_carries_the_label; test_model_coverage.py::test_map_documents_are_labelled_and_deterministic |
+| EP-17 | Robustness is measured by leave-one-beacon-out with dead beacons the app still expects | Dead but declared | tools/sim-lab/tests/plan_eval/test_loo.py::test_dead_but_declared_recording |
+| EP-17 | Robustness is measured by leave-one-beacon-out with dead beacons the app still expects | Critical beacon | tools/sim-lab/tests/plan_eval/test_loo.py::test_critical_beacon_arithmetic, ::test_threshold_is_inclusive_and_provisional_value_is_5pp |
+| EP-17 | Robustness is measured by leave-one-beacon-out with dead beacons the app still expects | Sampling flag | tools/sim-lab/tests/plan_eval/test_loo.py::test_sampling_is_deterministic_and_flagged |
+| EP-17 | Plans are compared with intervals and without a recommendation | Not distinguishable | tools/sim-lab/tests/plan_eval/test_compare.py::test_equal_plans_are_not_distinguishable |
+| EP-17 | Plans are compared with intervals and without a recommendation | No verdict wording | tools/sim-lab/tests/plan_eval/test_compare.py::test_no_verdict_wording_in_generated_text |
+| EP-17 | Every output is labelled as a model prediction and lists the remaining field checks | Labels present | tools/sim-lab/tests/plan_eval/test_cli.py::test_report_labels_everywhere |
+| EP-17 | Every output is labelled as a model prediction and lists the remaining field checks | Field checks section | tools/sim-lab/tests/plan_eval/test_cli.py::test_field_checks_and_limits_sections |
+| EP-17 | The report carries an evidence envelope for staged readiness without a verdict | No verdict field | tools/sim-lab/tests/plan_eval/test_report_schema.py::test_schema_forbids_verdict_fields_in_the_evidence, ::test_evidence_text_never_says_field_verified |
+| EP-17 | The report carries an evidence envelope for staged readiness without a verdict | Stale detection | tools/sim-lab/tests/plan_eval/test_report_schema.py::test_stale_evidence_is_detected_by_hash_comparison |
+| EP-17 | Report files are schema-valid and deterministic | Schema samples | tools/sim-lab/tests/plan_eval/test_report_schema.py::test_valid_samples_pass, ::test_invalid_samples_fail |
+| EP-17 | Report files are schema-valid and deterministic | Rerun | tools/sim-lab/tests/plan_eval/test_cli.py::test_rerun_is_byte_identical; test_report_golden.py::test_coverage_only_report_matches_golden |
+| EP-17 | Modes and failures are explicit | Coverage only | tools/sim-lab/tests/plan_eval/test_cli.py::test_no_replay_mode_needs_no_binary, ::test_two_beacons_are_coverage_only_with_a_warning |
+| EP-17 | Modes and failures are explicit | Replay failure | tools/sim-lab/tests/plan_eval/test_cli.py::test_replay_failure_names_the_combination; test_sweep.py::test_replay_failure_names_plan_scenario_world_seed |
+
+## EP-20 add-layout-save-concurrency-and-history
+
+Status merged-open-human-tasks. Quelle: Audit scenario-audit-2026-12-06*.md, Stichproben geprueft.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-20 | Layout version history shows author, note and size | Summary carries author and note | LC::versionListCarriesAuthorNoteAndElementCount; PW "history lists author, date, note and size and passes an accessibility check" |
+| EP-20 | Layout version history shows author, note and size | Version without note | LC::versionListCarriesAuthorNoteAndElementCount (second entry: changeNote null, elementCount 0) |
+| EP-20 | A layout version can be restored as a new draft | Restore an archived version | LC::restoreOfArchivedVersionCreatesNewDraftAndLeavesActiveUntouched (version 6, note, ACTIVE unchanged, `lockStore`, audit), ::restoreAcceptsActiveAndDraftSources, ::restoreCopiesTheDocumentInsteadOfSharingIt |
+| EP-20 | A layout version can be restored as a new draft | Restore with a note | LC::restoreWithNoteAppendsIt, ::restoreIgnoresABlankNote, ::restoreRejectsANoteOfMoreThan1500Characters |
+| EP-20 | A layout version can be restored as a new draft | Version of another store | partial: LC::restoreOfUnknownOrForeignVersionIsNotFound only uses an unknown id; store scoping is the query `store.id = ?1 and id = ?2` in `LayoutVersionRepository.findByStoreAndId`, which the test mock answers by id alone, so a test with a foreign version through the mock would be tautological. Needs a database test. |
+| EP-20 | A layout version can be restored as a new draft | Caller without access | SCOPE::restoreLayoutVersionIsDeniedWithoutRestoring; ROLE::storeManagerIsForbiddenOnForeignStoreLayout, ::roleWithoutAdminAccessIsForbiddenOnEveryStoreLayoutEndpoint |
+| EP-20 | A layout version can be restored as a new draft | Stored document fails validation | LC::restoreOfInvalidStoredDocumentIsRejectedWithoutWriting (400, no persist, count unchanged) |
+| EP-20 | A layout version can be restored as a new draft | Audit entry | LC::restoreOfArchivedVersionCreatesNewDraftAndLeavesActiveUntouched (`log("LAYOUT", id, "RESTORE", ...)`) |
+| EP-20 | Editor route offers history, comparison and restore | Restore from the history panel | PW "restore as draft asks for confirmation and opens the new draft" |
+| EP-20 | Editor route offers history, comparison and restore | Restore declined | PW same test (first dialog dismissed, `restoreCalls` is 0) |
+| EP-20 | Editor route offers history, comparison and restore | Restore fails | PW "a failing restore shows an alert and keeps the list" |
+| EP-20 | Editor route offers history, comparison and restore | Compare with active version | VD "added, removed and changed elements are matched by id" (1 added "11", 1 removed "1", 1 changed "4"); PW "compare shows added, removed and changed elements against the active version" |
+
+## EP-21 add-catalog-stable-product-key
+
+Status merged-open-human-tasks. Quelle: Audit scenario-audit-2026-12-06*.md, Stichproben geprueft.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-21 | Re-import matches products by stable key | Re-import with unchanged file | PK (UNCHANGED by key, by id and by single row, lines 52, 55, 142) |
+| EP-21 | Re-import matches products by stable key | Product moved to another shelf | KOS::keyedReImportKeepsIdsMovesTheShelfAndTheIdReferenceStillResolves; KA::rollbackRestoresThePreviousKeyOfAMovedProduct |
+| EP-21 | Re-import matches products by stable key | Key adopted by an existing product | PK::noOwnerNoIdAdoptsUniqueKeylessProductByNameAndCode; KA::applyAdoptsKeyKeepsIdAndRollbackRestoresTheKeylessDocument |
+| EP-21 | Re-import matches products by stable key | Ambiguous adoption | PK::noOwnerNoIdWithTwoCandidatesIsAmbiguousAndNotMissing (ID_AMBIGUOUS) |
+| EP-21 | Re-import matches products by stable key | Id and key disagree | PK::ownerWithOtherIdIsKeyIdMismatchAndOwnerIsNotMissing, ::keyIdMismatchAlsoProtectsTheProductNamedByTheRowId |
+| EP-21 | Re-import matches products by stable key | Same key twice in the file | PK::keyTwiceInFileRejectsEveryOccurrence |
+| EP-21 | Re-import matches products by stable key | Row without key keeps the stored key | PK::absentKeyKeepsStoredKeyAndKeyedProductIsNotMissing |
+| EP-21 | Re-import matches products by stable key | Keyed product is not removed as missing | PK::absentKeyKeepsStoredKeyAndKeyedProductIsNotMissing, ::ownerWithOtherIdIs... |
+| EP-21 | Product write endpoints check the product key | Bulk with one conflicting row | ABT::keyOwnedByOtherProductFailsRowAndOthersAreSaved |
+| EP-21 | Product write endpoints check the product key | Invalid key in single upsert | ARC::upsertWithInvalidOrWrongCheckDigitKeyAnswers400 |
+| EP-21 | Product key mapping is added without reindex | Existing index without the field | OpenSearchProductKeyMappingTest::absentFieldIsAddedAsKeyword; KOS::mappingUpdateAddsKeywordFieldToAnIndexCreatedWithoutIt |
+| EP-21 | Product key mapping is added without reindex | Mapping clash | OpenSearchStartupTest::productKeyMappingIsEnsuredAndAClashKeepsReadinessDown |
+| EP-21 | Product documents may carry a stable product key | GTIN is canonicalised | PKT (vector `4006381333931` -> `04006381333931`); ARC::upsertWithOwnKeyOverwritesAndStoresCanonicalKey |
+| EP-21 | Product documents may carry a stable product key | UPC-A and EAN-13 spellings are the same key | PKT (vectors); PBS::normalizeKeyInPlaceCanonicalisesOrReturnsMessage |
+| EP-21 | Product documents may carry a stable product key | Wrong check digit | PKT::checkDigitFailureNamesTheKey; ABT::invalidKeyAndWrongCheckDigitFailOnlyTheirRows |
+| EP-21 | Product documents may carry a stable product key | Retailer article number keeps leading zeros | PKT (vector `001234`) |
+| EP-21 | Product documents may carry a stable product key | Products without key keep working | ProductTest::oldJsonWithoutKeyDeserialises; PBS::productWithoutKeyIsWrittenAsBeforeWithoutLookup; ARC::upsertWithoutKeyIsUnchangedAndSkipsTheKeyIndex |
+| EP-21 | Product keys are unique within a store | Same key in two stores | PBS::sameKeyInTwoStoresIsAllowed; KOS::ownersAreLookedUpPerStoreAndTheSameKeyMayExistInTwoStores |
+| EP-21 | Product keys are unique within a store | Second product with the same key in one store | ARC::upsertWithKeyOwnedByOtherProductAnswers409NamingTheOwner; ABT::keyOwnedByOtherProductFailsRowAndOthersAreSaved |
+| EP-21 | Product keys are unique within a store | Key attribute is searchable only by exact match | ProductIndexDefinitionTest::productKeyIsAKeywordField |
+
+## EP-38 optimize-shopping-route-order
+
+Status merged-open-human-tasks. Quelle: Audit scenario-audit-2026-12-06*.md, Stichproben geprueft.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-38 | The backend orders shopping stops as a tour on the walkable graph | Products are ordered along the walkable graph | VEC route-open-room-order; RES::ordersTheStopsAlongTheWalkableGraph; PL::distanceInAnOpenRoomIsTheManhattanLength |
+| EP-38 | The backend orders shopping stops as a tour on the walkable graph | Two items on the same shelf are one visit | VEC route-two-stops-one-shelf; PL::stopsOnTheSameCellAreOneVisit |
+| EP-38 | The backend orders shopping stops as a tour on the walkable graph | Unknown store | RES::unknownAndInactiveStoresAre404 |
+| EP-38 | The backend orders shopping stops as a tour on the walkable graph | Invalid request is rejected without echoing its content | RES::invalidRequestsAre400AndDoNotEchoSubmittedValues (61 stops, empty, duplicate id, blank id, non-finite start, bad mode); SV::invalidRequestsAreRejectedWithGermanMessagesThatDoNotEchoValues |
+| EP-38 | The backend orders shopping stops as a tour on the walkable graph | Nothing is stored | RES::aSuccessfulRequestWithAStartPointLeavesNoRowBehind (no error-log or audit repository call); no logger exists in the planner, service or resource classes (checked by reading, not by a test) |
+| EP-38 | The tour is built deterministically by nearest neighbour and 2-opt | 2-opt shortens a nearest-neighbour tour | VEC route-two-opt-crossing; PL::twoOptRemovesTheCrossingOfNearestNeighbour |
+| EP-38 | The tour is built deterministically by nearest neighbour and 2-opt | Equal distances keep list order | VEC route-tie-keeps-request-order; PL::equalDistancesKeepTheLowerRequestIndex |
+| EP-38 | The tour is built deterministically by nearest neighbour and 2-opt | Repeated request gives the same body | RES::repeatedRequestsGiveByteIdenticalBodies; PL::theSameInputGivesTheSameOutput |
+| EP-38 | The tour starts at the given point or the entrance and may end at a checkout | Tour ends at the nearest sensible checkout | VEC route-two-checkouts-near-one; PL::theNearerSensibleCheckoutWinsAndTiesKeepTheLowerIndex; RES::theCheckoutLegIsPartOfTheTotal |
+| EP-38 | The tour starts at the given point or the entrance and may end at a checkout | The end influences the order | VEC route-checkout-end-aware; PL::theFixedEndChangesTheOrder |
+| EP-38 | The tour starts at the given point or the entrance and may end at a checkout | Start inside a shelf | VEC route-start-inside-shelf; SV::aStartPointInTheFreeAreaIsUsedAndAStartOutsideTheGridFallsBackToTheEntrance |
+| EP-38 | The tour starts at the given point or the entrance and may end at a checkout | No start and no entrance | VEC route-no-entrance-no-start, route-no-entrance-with-start; SV::withoutStartAndEntranceTheListOrderIsAnsweredWithNoStart; PL::withoutAStartTheListOrderIsReturned |
+| EP-38 | The tour starts at the given point or the entrance and may end at a checkout | Unknown checkout id | VEC route-unknown-checkout-id, route-named-checkout; SV::checkoutSelectionAndIgnoredCheckoutIds |
+| EP-38 | The tour starts at the given point or the entrance and may end at a checkout | Layout without checkout | VEC route-layout-without-checkout; PL::noStopsStillRoutesStartToCheckout |
+| EP-38 | Stops that cannot be visited are reported, never dropped | Shelf behind a wall | VEC route-unreachable-pocket; PL::aDisconnectedPocketIsReportedNotConnectedAndDoesNotChangeTheRest; SV::shelfWithoutAccessCellAndShelfBehindAWallAreReported |
+| EP-38 | Stops that cannot be visited are reported, never dropped | Unknown layout code | VEC route-unknown-layout-code; SV::theFirstShelfInElementOrderWinsAndAShorterBaseNeverMatchesALongerOne |
+| EP-38 | Stops that cannot be visited are reported, never dropped | Every stop is accounted for | PRP::randomLayoutsKeepTheInvariants (every stop exactly once in order or unreachable); SV::everyRepositoryLayoutAnswersTwentyStopsWithoutException |
+| EP-38 | Work is bounded by counted limits and the result says when a limit applied | Budget exhausted | VEC route-budget-exhausted; PL::anExhaustedBudgetReturnsAValidOrderAndSaysSo |
+| EP-38 | Work is bounded by counted limits and the result says when a limit applied | Grid too large | VEC route-grid-too-large; SV::aGrid600By500AnswersTheListOrderWithGridTooLarge; PL::aGridAboveTheLimitGivesTheRequestOrderWithoutDistances |
+| EP-38 | Work is bounded by counted limits and the result says when a limit applied | List order requested | VEC route-list-order-mode; PL::listOrderKeepsTheRequestOrderAndStillReportsTheCheckoutLeg |
+| EP-38 | Work is bounded by counted limits and the result says when a limit applied | Realistic list stays fast | PERF::sixtyStopsOnTheDefaultLayoutStayWithinTheRecordedBudget (60 stops, 2 s budget, determinism) |
+| EP-38 | The route-order request is rate limited | Limit reached | RL::routeOrderOverTheLimitGets429WithRetryAfterAndTheLayoutReadStays200; MobileRateLimitFilterTest::mapsLimitedRoutesToRuleGroups |
+| EP-38 | The route-order request is rate limited | Other mobile routes are unaffected | RL::routeOrderOverTheLimitGets429... (layout read stays 200, other client has its own budget) |
+| EP-38 | Route-order behaviour is verified by shared vectors | All vector cases pass | VEC::everyCaseMatchesItsExpectedValues |
+| EP-38 | Route-order behaviour is verified by shared vectors | Rule drift is caught | VEC::ruleBlockEqualsResource (one assertion per key, message names the key; also fails on a key-count mismatch); RUL::resourceHasTheDocumentedValues |
+
+## EP-41 add-offline-store-package
+
+Status merged-open-human-tasks. Quelle: Audit scenario-audit-2026-12-06*.md, Stichproben geprueft.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-41 | Store offline package manifest | Manifest of an active store | RES::manifestReturns200WithStrongEtagAndNoCache; SVC::beaconAssignmentChange... (counts 1 and 2); OSI::catalogueHoldsExactlyTheOwnProductsSortedById (205) |
+| EP-41 | Store offline package manifest | Nothing changed since the last manifest | RES::manifestAnswers304ForQuotedWeakListAndWildcard; ::manifestWithOtherEtagReturns200 |
+| EP-41 | Store offline package manifest | Identical data gives an identical manifest | SVC::identicalDataGivesIdenticalManifestBytes; BLD::manifestBytesAreStableForIdenticalParts; CAC::reusesWithinTimeToLiveAndRebuildsAfterIt (after expiry) |
+| EP-41 | Store offline package manifest | Unknown or inactive store | RES::unknownStoreIs404; SVC::inactiveOrUnknownStoreGivesNotFound |
+| EP-41 | Offline package parts are canonical and verifiable | Client verifies a part | RES::partReturns200WithBodyHashEqualToVersionAndEtag; BLD::versionIsTheSha256OfTheBytes; CAN::sha256OfFixedDocumentEqualsHandComputedConstant |
+| EP-41 | Offline package parts are canonical and verifiable | Only the changed part differs | SVC::beaconAssignmentChangeChangesOnlyTheBeaconsVersionAndThePackageVersion |
+| EP-41 | Offline package parts are canonical and verifiable | Unknown part name | RES::unknownPartIs404; SVC::unknownPartGivesNotFound |
+| EP-41 | Offline package parts are canonical and verifiable | Key order does not change the version | BLD::layoutKeyOrderDoesNotChangeTheVersion; CAN::keyOrderDoesNotChangeTheBytes |
+| EP-41 | Layout part equals the layout route | Active layout | SVC::layoutPartEqualsTheLayoutRouteBodyForAnActiveStore; BLD::layoutPartForActiveAndDefaultResponses |
+| EP-41 | Layout part equals the layout route | Store without active layout | SVC::layoutPartForADefaultStore |
+| EP-41 | Layout part equals the layout route | Layout content changes behind the same layout id | SVC::sameLayoutIdWithChangedLayoutJsonGivesANewLayoutVersion |
+| EP-41 | Beacons part lists the active beacons of the store | Assigned and archived beacons | partial: SVC::archivedBeaconsAreLeftOut, BLD::beaconsAreSortedWithNullsFirstAndUuidsNormalised, ::beaconTieIsBrokenByBeaconCode cover archive and sort; "beacon of another store" and "released assignment" rest on the query `store.id = ?1 and isActive = true` in `BeaconAssignmentRepository.listActiveByStoreId`, which no test runs (the repository is mocked everywhere, no database test exists in the backend) |
+| EP-41 | Beacons part lists the active beacons of the store | UUID-only registration | BLD::beaconsAreSortedWithNullsFirstAndUuidsNormalised |
+| EP-41 | Beacons part lists the active beacons of the store | Hyphenated UUID in the registry | BLD::beaconsAreSortedWithNullsFirstAndUuidsNormalised; ::invalidUuidIsSkippedAndCounted |
+| EP-41 | Catalogue part contains the store's own products within a limit | Store with its own catalogue | OSI::catalogueHoldsExactlyTheOwnProductsSortedById; RDR::searchAfterIsForwardedAndRequestFiltersByStoreCodeAndSortsById; SVC::cataloguePartIsSortedAndUsesTheStoreCode |
+| EP-41 | Catalogue part contains the store's own products within a limit | Store without own products | OSI::storeWithoutOwnProductsGetsAnEmptyCatalogue; BLD::emptyCatalogueIsValid; RDR::emptyStore |
+| EP-41 | Catalogue part contains the store's own products within a limit | More products than the limit | OSI::oneProductAboveTheLimitIsTruncated; RDR::twentyFullPagesFollowedByNonEmptyProbeIsTruncated; BLD::catalogueExposesOnlyFourFieldsAndPassesTruncatedThrough; BLD::manifestEntryMapsCountAndTruncated |
+| EP-41 | Catalogue part contains the store's own products within a limit | Exactly the limit | OSI::exactlyTheLimitIsNotTruncated; RDR::twentyFullPagesFollowedByEmptyProbeIsNotTruncated |
+| EP-41 | Catalogue part contains the store's own products within a limit | Invalid documents | BLD::catalogueIsSortedByIdAndSkipsInvalidDocuments |
+| EP-41 | Catalogue reads are bounded and cached | Repeated manifest requests | CAC::reusesWithinTimeToLiveAndRebuildsAfterIt (one build inside the time to live) |
+| EP-41 | Catalogue reads are bounded and cached | Concurrent first requests | CAC::concurrentCallersShareOneBuild |
+| EP-41 | Catalogue reads are bounded and cached | Cache store limit | CAC::evictsTheOldestStoreAtTheLimit |
+| EP-41 | Search index failure does not block layout and beacons | Index unreachable | RES::indexOutageAnswers503WithRetryAfterForManifestAndCatalogue; SVC::catalogueFailureDoesNotBlockLayoutAndBeacons; RDR::ioExceptionBecomesCatalogueUnavailable; CAC::failedBuildIsNotCached |
+| EP-41 | Search index failure does not block layout and beacons | Layout during index outage | RES::layoutAndBeaconsAreServedWhileTheCatalogueFails; SVC::catalogueFailureDoesNotBlockLayoutAndBeacons |
+| EP-41 | Offline package routes are anonymous and contain no personal data | Anonymous request | RES::anonymousRequestIsAllowed |
+| EP-41 | Offline package routes are anonymous and contain no personal data | Write method | RES::writeMethodsAre405 |
+| EP-41 | Clients store the package as a verified set | Part changed between manifest and download | deferred: client behaviour, owned by `add-ios-offline-store-package-client` ("Data changed between manifest and part", "Permanent drift"); no Swift client exists yet |
+| EP-41 | Clients store the package as a verified set | Download interrupted | deferred: same change ("Interrupted replacement") |
+
+## EP-42 improve-product-search-relevance
+
+Status merged-open-human-tasks. Quelle: Audit scenario-audit-2026-12-06*.md, Stichproben geprueft.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-42 | Search quality is an enforced gate with per-kind floors | A change makes a kind worse | **NEW** SQB::aKindThatLosesARelevantProductIsNamedWithItsMetric, ::aDropJustBeyondTheToleranceFails, ::aDropWithinTheToleranceAndAnImprovementPass, ::aKindMissingFromTheBaselineIsReportedInsteadOfIgnored, ::theGlobalFloorIsCheckedToo; the failing query list is built in SQT::measureSearchQuality (OpenSearch-gated). Before this audit `SearchQualityBaseline.violations` had no test although its header comment says "unit tested". |
+| EP-42 | Search quality is an enforced gate with per-kind floors | Baseline is raised deliberately | partial (process): the comparison reads `baseline.json`, so a raised file is the new floor (SQB::anEmptySkeletonHasNoValuesAndTheCommittedBaselineHas, ::aKindMissingFromTheBaselineIsReportedInsteadOfIgnored); "in the same commit with a message" is a review rule, not testable |
+| EP-42 | Search quality is an enforced gate with per-kind floors | Ranking position is pinned | SQM::top1HitAndMiss, ::top1MissInSecondPlaceLowersTheQueryMrrToOneHalf; SQB::aPinnedTop1MissLowersTheTop1RateBelowTheFloor (**NEW**) |
+| EP-42 | Search quality is an enforced gate with per-kind floors | Query data is consistent | SQD::everyRelevantAndTop1IdExistsInACatalogueFile, ::everyKindHasAtLeastFiveQueries, ::threeAndFourColumnRowsBothParse, ::extraProductIdsAreUniqueAndStartAt9001 |
+| EP-42 | Search quality is an enforced gate with per-kind floors | OpenSearch is not reachable | partial: skip locally / fail in CI is `SQT.requireOpenSearch` plus `isCi()`; no test drives the two branches (they depend on the environment) |
+| EP-42 | Search quality is an enforced gate with per-kind floors | CI port is used | SQD::portFallsBackToStoreIsolationVariable, ::qualityPortWinsOverFallback, ::defaultPortIs9201AndBlankValuesAreIgnored |
+| EP-42 | German compound words in a query match their parts | Compound query finds separate words | SQT::measureSearchQuality (query "Vollmilchschokolade", kind compound-query, relevant 9001, gated by the per-kind baseline; OpenSearch-gated); IDX::decompoundFilterIsADictionaryDecompounderWithInjectedWordList, ::nameCompoundSubfieldUsesTheCompoundAnalyzers |
+| EP-42 | German compound words in a query match their parts | Part query finds a compound | partial: "wasser" is a baseline query (kind compound) and the product is found; the clause "ranks above a product that matches only through name.parts" is not asserted by any test |
+| EP-42 | German compound words in a query match their parts | Old index without the subfield | QRY::mappingWithPrefixAndPartsButWithoutCompoundOmitsOnlyTheCompoundClause, ::legacyMappingWithoutSubfieldsDropsOnlyPrefixAndPartsClauses |
+| EP-42 | German compound words in a query match their parts | Word list entry is not normalised | IDX::compoundWordFileParsesWithoutCommentsOrBlankLinesAndFoldsUmlauts, ::compoundWordFileInTheRepositoryIsNormalizedAndUnique, ::injectedCompoundWordsReplaceEmptyWordList |
+| EP-42 | Category intent reorders results but never widens them | Shelf-mates of the category rank higher | SQT::shelfMatesOfTheCategoryRankHigher (OpenSearch-gated); QRY::categoryHintAddsPrefixAndTermShouldsOnTheOuterBoolOnly |
+| EP-42 | Category intent reorders results but never widens them | Category alone does not add results | SQT::categoryAloneDoesNotAddResults (OpenSearch-gated); QRY::categoryHintAddsPrefixAndTermShouldsOnTheOuterBoolOnly (hint is outside the required text clause) |
+| EP-42 | Category intent reorders results but never widens them | Category index fails | HNT::ioExceptionGivesEmptyListAndIsNotRetriedWithinTheTtl, ::runtimeExceptionFromTheRepositoryNeverReachesTheSearch; QRY::failingHintSourceGivesTheSameQueryAsWithoutHint |
+| EP-42 | Category intent reorders results but never widens them | No matching category | HNT::queryWithoutCategoryWordMatchesNothing; QRY::withoutHintThereIsNoCategoryClause |
+| EP-42 | Category intent reorders results but never widens them | Store scope is unchanged | QRY::categoryHintAddsPrefixAndTermShouldsOnTheOuterBoolOnly (storeCode filter stays in the filter clauses); QRY::storeFilterStaysInFilterClausesAndQueryKeepsShouldPart |
+| EP-42 | Search response contract stays unchanged by relevance work | Response fields | **NEW** PCT::everyElementHasExactlyTheDocumentedFields, ::aProductKeyIsTheOnlyPossibleAdditionAndOnlyWhenSet (`productKey` is the EP-21 field, serialised only when set) |
+
+## EP-47 add-privacy-and-retention-controls
+
+Status merged-open-human-tasks. Quelle: Audit scenario-audit-2026-12-06*.md, Stichproben geprueft.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-47 | Validated retention configuration | Zero days would delete everything | RP::zeroDaysOfUpsellEventsIsRejectedWithThePropertyName (validate); **NEW** RVT::startFailsAndNamesTheProperty_whenUpsellEventsDaysIsZero (start-up hook) |
+| EP-47 | Validated retention configuration | Defaults are valid | RP::defaultsRegisterEightStepsInOrderWithEffectiveValues; **NEW** RVT::startSucceedsWithTheDefaults |
+| EP-47 | Validated retention configuration | Negative opt-in value | RP::negativeOptInValuesAreRejectedZeroIsAllowed; **NEW** RVT::startFailsAndNamesTheProperty_whenAuditActorDaysIsNegative |
+| EP-47 | Retention policy registry | All steps are registered | RP::defaultsRegisterEightStepsInOrderWithEffectiveValues; RR::adminSeesEightStepsWithDefaults |
+| EP-47 | Retention run status | Failing step is visible | DJ::failingStepIsRecordedFailedAndOthersOk; ErrorLogRetentionJobTest::failureIsRecordedAndNotThrown |
+| EP-47 | Retention run status | No run yet | RL::noRunGivesNull; RR::lastRunIsNullUntilRecordedThenFilled |
+| EP-47 | Admin retention endpoint | Admin reads the policy | RR::adminSeesEightStepsWithDefaults, ::responseContainsOnlyTheSpecifiedKeys |
+| EP-47 | Admin retention endpoint | Non-admin is refused | RR::storeManagerIsForbidden, ::regionManagerIsForbidden |
+| EP-47 | Admin retention endpoint | Anonymous is refused | RR::anonymousIsUnauthorized |
+| EP-47 | Opt-in anonymisation of audit actors | Old human audit entry is anonymised | PG::oldHumanAuditEntryIsAnonymisedAndStructureKept; DataRetentionServiceTest::anonymiseAuditActorsIssuesTwoStatementsAndSumsCounts |
+| EP-47 | Opt-in anonymisation of audit actors | User access entry loses personal content | PG::userAccessEntryLosesPersonalContent |
+| EP-47 | Opt-in anonymisation of audit actors | System and recent rows stay | PG::systemAndRecentRowsStay |
+| EP-47 | Opt-in anonymisation of audit actors | Step is off by default | DJ::optInStepsAreSkippedAtZero |
+| EP-47 | Opt-in anonymisation of audit actors | Idempotent | PG::auditStepIsIdempotent, ::disabledAccessStepIsIdempotent |
+| EP-47 | Opt-in anonymisation of disabled access assignments | Disabled assignment is anonymised | PG::disabledAssignmentIsAnonymisedWithoutChangingScopeOrStatus |
+| EP-47 | Opt-in anonymisation of disabled access assignments | Active assignment is never touched | PG::activeAndRecentlyDisabledAssignmentsAreNeverTouched |
+| EP-47 | Opt-in anonymisation of disabled access assignments | Listing shows anonymised rows | **NEW** AAS::anonymisedAssignmentIsListedWithItsPlaceholderNameAndNoEmailWhileOtherRowsStayUnchanged |
+| EP-47 | Data inventory with coverage check | New table without inventory entry | DI::newTableWithoutInventoryEntryIsReported, ::everyFlywayTableIsInTheInventory |
+| EP-47 | Data inventory with coverage check | Registry step without inventory entry | DI::registryStepWithoutInventoryEntryIsDetectable, ::everyRegistryPropertyIsInTheInventory |
+| EP-47 | Data inventory with coverage check | Legal columns are marked | DI::legalColumnsAreMarkedAndNoComplianceIsClaimed |
+
+## EP-64 harden-field-scripts
+
+Status merged-open-human-tasks. Quelle: Audit scenario-audit-2026-12-06*.md, Stichproben geprueft.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-64 | Field recordings are validated as a timeline | Clock set back during the walk | VR.TimelineRules::test_clock_back_is_error (line 62, message names 990.0 and 1060.0) |
+| EP-64 | Field recordings are validated as a timeline | Clock set forward | VR.TimelineRules::test_clock_forward_is_error, ::test_forward_exactly_at_limit_is_not_error |
+| EP-64 | Field recordings are validated as a timeline | Pedometer steps stamped by interval end | VR.TimelineRules::test_steps_are_excluded_from_ordering, ::test_session_is_excluded_from_ordering |
+| EP-64 | Field recordings are validated as a timeline | Empty file | VR.TimelineRules::test_empty_file; VR.CommandLine::test_empty_file_exit_1; checker unchanged: test_check_recording_anonymized.py |
+| EP-64 | Field recordings are validated as a timeline | Garbage input | VR.TimelineRules::test_garbage_lines_do_not_raise, ::test_non_string_input_does_not_raise |
+| EP-64 | Recording quality problems are reported as warnings | Hole in the measurement stream | VR.TimelineRules::test_measurement_gap, ::test_gap_of_three_second_synthetic_example, ::test_no_gap_at_exactly_ten_seconds; VR.CommandLine::test_warning_only_and_strict (still valid) |
+| EP-64 | Recording quality problems are reported as warnings | Same marker pressed twice at one place | VR.TimelineRules::test_marker_pressed_twice_at_one_place |
+| EP-64 | Recording quality problems are reported as warnings | Marker pressed at two places | VR.TimelineRules::test_marker_at_two_places (names M3 and "Zeile 42") |
+| EP-64 | Recording quality problems are reported as warnings | Continuous simulated truth | VR.TimelineRules::test_continuous_truth_does_not_silence_no_truth_or_move |
+| EP-64 | Recording quality problems are reported as warnings | Calibration run without markers | VR.TimelineRules::test_no_truth_not_for_calibration, ::test_no_truth_for_role_evaluation |
+| EP-64 | Recording quality problems are reported as warnings | Warnings are capped | VR.TimelineRules::test_warning_cap_lists_five_and_counts_all (5 listed, total 40) |
+| EP-64 | The command line has defined exit codes and output | Clean recording | VR.CommandLine::test_clean_recording_exit_0, ::test_committed_fixture_exit_0 |
+| EP-64 | The command line has defined exit codes and output | Warning only, strict mode | VR.CommandLine::test_warning_only_and_strict (0, then 1) |
+| EP-64 | The command line has defined exit codes and output | Unreadable file | VR.CommandLine::test_directory_exit_2_single_line, ::test_missing_and_binary_exit_2 |
+| EP-64 | The command line has defined exit codes and output | Deterministic JSON | VR.CommandLine::test_json_is_deterministic_and_sorted; VR.TimelineRules::test_deterministic |
+| EP-64 | Import and analysis refuse recordings with timeline errors | Import rejects a clock jump | IMP::test_import_rejects_a_clock_jump, ::test_import_rejects_a_clock_set_back, ::test_two_good_and_one_bad_writes_two_and_rejects_one |
+| EP-64 | Import and analysis refuse recordings with timeline errors | Import accepts with a note | IMP::test_import_accepts_with_a_note, ::test_clean_file_has_no_note |
+| EP-64 | Import and analysis refuse recordings with timeline errors | Analysis stops before Swift | AW::test_analysis_stops_before_swift_on_a_timeline_error; EFD::test_a_time_jump_is_listed_like_an_anonymity_violation |
+| EP-64 | Import and analysis refuse recordings with timeline errors | Report shows the warnings | AW::test_report_shows_the_warnings, ::test_clean_recording_report_has_no_quality_section; EFD::test_a_measurement_gap_is_noted_per_recording |
+| EP-64 | Import and analysis refuse recordings with timeline errors | Field day with a missing folder | EFD::test_missing_folder_is_reported_before_swift_is_looked_for, ::test_file_instead_of_folder_is_reported_before_swift_is_looked_for |
+| EP-64 | Committed and generated recordings pass the validator | Generators stay valid | VR.Conformance::test_rehearsal_recordings, ::test_synthetic_walk_generator, ::test_committed_navigation_fixtures (expected warning-code set is `EXPECTED = {}` in the test) |
+| EP-64 | Committed and generated recordings pass the validator | A fixture with a clock jump is added | VR.Conformance::test_fixture_with_clock_jump_would_fail (checks the rule on a synthetic two-hour jump; the subTest message carries the file name) |
