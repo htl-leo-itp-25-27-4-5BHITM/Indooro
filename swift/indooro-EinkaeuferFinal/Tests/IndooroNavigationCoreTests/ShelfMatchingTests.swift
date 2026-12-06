@@ -1,5 +1,6 @@
 import IndooroModels
 import XCTest
+import IndooroNavigationTestKit
 @testable import IndooroNavigationCore
 
 final class ShelfMatchingTests: XCTestCase {

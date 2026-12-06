@@ -33,7 +33,7 @@ export function RunCard({ run, resultCount }: { run: MeasurementRun; resultCount
         <button type="button" className="min-w-0 flex-1 text-left" aria-expanded={open} onClick={() => setOpen((o) => !o)} data-testid="run-toggle">
           <span className="block truncate text-sm font-semibold text-ink">{run.name}</span>
           <span className="block text-xs text-muted">
-            {run.kind === "walk" ? "Gehversuch" : "stationär"} · {run.role === "calibration" ? "Kalibrierung" : "Evaluation"} · {run.samples.length} Samples · {run.references.length} Referenzen
+            {run.kind === "walk" ? "Gehversuch" : "stationär"} · {run.role === "calibration" ? "Kalibrierung" : run.role === "exploration" ? "Exploration" : "Evaluation"} · {run.samples.length} Samples · {run.references.length} Referenzen
           </span>
         </button>
         <OriginBadge origin={run.origin} />
@@ -139,6 +139,7 @@ export function RunCard({ run, resultCount }: { run: MeasurementRun; resultCount
                 <Select value={role} onChange={(e) => setRole(e.target.value as RunRole)} data-testid="run-role">
                   <option value="evaluation">Evaluation</option>
                   <option value="calibration">Kalibrierung</option>
+                  <option value="exploration">Exploration (Schattenvergleich, weder Kalibrierung noch Evaluation)</option>
                 </Select>
               </Field>
             </div>

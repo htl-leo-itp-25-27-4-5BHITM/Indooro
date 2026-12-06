@@ -166,6 +166,23 @@ class ProductIndexDefinitionTest {
     }
 
     @Test
+    void productKeyIsAKeywordField() throws IOException {
+        JsonNode properties = JSON.readTree(ProductIndexDefinition.json()).path("mappings").path("properties");
+
+        assertEquals("keyword", properties.path("productKey").path("type").asText());
+    }
+
+    @Test
+    void availabilityFieldsAreMapped() throws IOException {
+        JsonNode properties = JSON.readTree(ProductIndexDefinition.json()).path("mappings").path("properties");
+
+        assertEquals("keyword", properties.path("availability").path("type").asText());
+        assertEquals("keyword", properties.path("availabilityReason").path("type").asText());
+        assertEquals("keyword", properties.path("relocatedLayoutCode").path("type").asText());
+        assertEquals("date", properties.path("availabilityUpdatedAt").path("type").asText());
+    }
+
+    @Test
     void maxNgramDiffCoversEveryNgramFilterRange() throws IOException {
         JsonNode root = JSON.readTree(ProductIndexDefinition.json());
         int maxDiff = root.path("settings").path("max_ngram_diff").asInt();
@@ -224,6 +241,9 @@ class ProductIndexDefinitionTest {
         assertTrue(rules.contains("cola, coca-cola"));
         assertTrue(rules.contains("h-milch, haltbare milch, haltbarmilch"));
         assertTrue(rules.contains("mineralwasser, sprudel"));
+        // EP-42: multi-word groups added for quality queries "schlag sahne" and "klo papier"
+        assertTrue(rules.contains("schlag sahne, schlagsahne, schlagobers"));
+        assertTrue(rules.contains("klo papier, klopapier, toilettenpapier"));
         assertTrue(rules.contains("spulmittel, geschirrspulmittel"));
         assertTrue(rules.contains("hendl, huhn, hahnchen"));
         assertTrue(rules.contains("schlogel, schlegel, keule"));
@@ -282,6 +302,104 @@ class ProductIndexDefinitionTest {
         IllegalStateException error = assertThrows(IllegalStateException.class,
                 () -> ProductIndexDefinition.parseSynonyms("paradeiser, tomaten\nkeinkomma\n"));
         assertTrue(error.getMessage().contains("Zeile 2"));
+    }
+
+    // ---- EP-42: compound words (filter de_decompound, subfield name.compound) ----
+
+    @Test
+    void decompoundFilterIsADictionaryDecompounderWithInjectedWordList() throws IOException {
+        JsonNode filter = analysis().path("filter").path("de_decompound");
+
+        assertEquals("dictionary_decompounder", filter.path("type").asText());
+        assertTrue(filter.path("word_list").isArray());
+        assertTrue(filter.path("word_list").size() >= 5, "word list injected from compound_words_de.txt");
+        assertEquals(8, filter.path("min_word_size").asInt());
+        assertEquals(4, filter.path("min_subword_size").asInt());
+        assertFalse(filter.path("only_longest_match").asBoolean());
+    }
+
+    @Test
+    void compoundAnalyzersResolveAllReferencedFilters() throws IOException {
+        JsonNode analyzers = analysis().path("analyzer");
+        JsonNode filters = analysis().path("filter");
+
+        for (String name : List.of("de_compound_index", "de_compound_search")) {
+            assertEquals("custom", analyzers.path(name).path("type").asText(), name);
+            assertTrue(filterNames(analyzers.path(name)).contains("de_decompound"), name);
+            for (String filter : filterNames(analyzers.path(name))) {
+                assertTrue(filters.has(filter) || BUILTIN_FILTERS.contains(filter), name + ": filter missing " + filter);
+            }
+        }
+        assertEquals(List.of("lowercase", "de_wdg", "german_normalization", "de_fold", "de_decompound", "de_stem"),
+                filterNames(analyzers.path("de_compound_index")));
+        assertEquals(List.of("lowercase", "german_normalization", "de_fold", "de_decompound", "de_stem"),
+                filterNames(analyzers.path("de_compound_search")));
+        assertEquals("whitespace", analyzers.path("de_compound_index").path("tokenizer").asText());
+        assertEquals("standard", analyzers.path("de_compound_search").path("tokenizer").asText());
+    }
+
+    @Test
+    void nameCompoundSubfieldUsesTheCompoundAnalyzers() throws IOException {
+        JsonNode compound = JSON.readTree(ProductIndexDefinition.json()).path("mappings").path("properties")
+                .path("name").path("fields").path("compound");
+
+        assertEquals("text", compound.path("type").asText());
+        assertEquals("de_compound_index", compound.path("analyzer").asText());
+        assertEquals("de_compound_search", compound.path("search_analyzer").asText());
+    }
+
+    @Test
+    void existingNameAnalyzersAreUnchangedByCompoundWork() throws IOException {
+        JsonNode analyzers = analysis().path("analyzer");
+
+        for (String name : List.of("de_name", "de_name_search", "de_prefix_index", "de_prefix_search",
+                "de_parts_index", "de_parts_search")) {
+            assertFalse(filterNames(analyzers.path(name)).contains("de_decompound"), name);
+        }
+    }
+
+    @Test
+    void compoundWordFileParsesWithoutCommentsOrBlankLinesAndFoldsUmlauts() {
+        List<String> words = ProductIndexDefinition.parseCompoundWords(
+                "# comment\n\n  Käse  \nSchokolade\n# another\nKräuter\nStraße\n");
+
+        assertEquals(List.of("kase", "schokolade", "krauter", "strasse"), words);
+    }
+
+    @Test
+    void compoundWordFileInTheRepositoryIsNormalizedAndUnique() throws IOException {
+        List<String> words = ProductIndexDefinition.parseCompoundWords(readResource("/opensearch/compound_words_de.txt"));
+
+        assertTrue(words.size() >= 5);
+        assertEquals(words.size(), new java.util.HashSet<>(words).size(), "no duplicate words");
+        assertTrue(words.stream().allMatch(w -> w.equals(ProductIndexDefinition.normalizeRule(w))));
+        assertTrue(words.stream().allMatch(w -> w.length() >= 4), "min_subword_size is 4");
+        assertTrue(words.containsAll(List.of("vollmilch", "schokolade", "joghurt", "erdbeer")));
+    }
+
+    @Test
+    void injectedCompoundWordsReplaceEmptyWordList() throws IOException {
+        String json = ProductIndexDefinition.injectCompoundWords(readIndexResource(), List.of("milch", "wasser"));
+
+        JsonNode wordList = JSON.readTree(json).path("settings").path("analysis").path("filter")
+                .path("de_decompound").path("word_list");
+        assertEquals(2, wordList.size());
+        assertEquals("milch", wordList.get(0).asText());
+    }
+
+    @Test
+    void missingDecompoundFilterFailsFast() {
+        assertThrows(IllegalStateException.class,
+                () -> ProductIndexDefinition.injectCompoundWords("{\"settings\":{\"analysis\":{\"filter\":{}}}}", List.of("a")));
+    }
+
+    @Test
+    void compoundDefinitionIsAcceptedByClientModel() throws IOException {
+        CreateIndexRequest request = ProductIndexDefinition.createIndexRequest("products");
+
+        assertTrue(request.settings().analysis().filter().containsKey("de_decompound"));
+        assertTrue(request.settings().analysis().analyzer().containsKey("de_compound_search"));
+        assertTrue(request.mappings().properties().get("name").text().fields().containsKey("compound"));
     }
 
     private static JsonNode analysis() throws IOException {

@@ -1,6 +1,8 @@
 import IndooroModels
 import Foundation
+#if canImport(simd)
 import simd
+#endif
 
 /// QR-Anker-Payload: eine URL `https://<host>/customer/?store=<storeCode>&a=<anchorId>`.
 /// Die Kamera-App oeffnet dieselbe URL im Browser; die App liest sie hier ein.

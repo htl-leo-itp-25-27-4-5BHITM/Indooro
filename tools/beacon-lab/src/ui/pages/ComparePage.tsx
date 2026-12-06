@@ -22,6 +22,7 @@ import {
   presetConfigs,
   type NamedConfig,
 } from "./analysis/presets";
+import { isNotMeasurement } from "../../core/origin";
 
 interface Computed {
   comparison: ComparisonResult;
@@ -62,7 +63,7 @@ export function ComparePage() {
   const scale = campaign.floorPlan.scale;
   const unit = distanceUnit(scale);
   const toDisplay = (u: number) => toDisplayDistance(u, scale);
-  const synthetic = run?.origin === "synthetic";
+  const synthetic = isNotMeasurement(run?.origin);
 
   const updateConfig = (id: string, patch: Partial<NamedConfig>) => setConfigs((cs) => cs.map((c) => (c.id === id ? { ...c, ...patch } : c)));
   const duplicate = (c: NamedConfig) => {
@@ -126,7 +127,7 @@ export function ComparePage() {
   if (evalRuns.length === 0 || !run) {
     return (
       <>
-        <PageHeader title="Algorithmusvergleich" breadcrumbs={[campaign.name, "Analyse"]} />
+        <PageHeader title="Algorithmusvergleich (Lab-Näherung)" breadcrumbs={[campaign.name, "Analyse"]} />
         <EmptyState
           title="Keine Auswertungsläufe"
           description="Der Vergleich läuft nur auf Läufen mit der Rolle „Auswertung“. Kalibrierungsläufe sind ausgeschlossen, um Datenlecks zu verhindern."
@@ -138,7 +139,7 @@ export function ComparePage() {
   return (
     <div className="space-y-6" data-testid="compare-page">
       <PageHeader
-        title="Algorithmusvergleich"
+        title="Algorithmusvergleich (Lab-Näherung)"
         breadcrumbs={[campaign.name, "Analyse"]}
         origin={run.origin}
         description="Mehrere Konfigurationen auf demselben Auswertungslauf. Alle Zahlen werden live berechnet; Fehlschläge werden nie stillschweigend verworfen."

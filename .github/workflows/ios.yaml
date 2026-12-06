@@ -2,9 +2,10 @@ name: iOS Tests
 
 on:
   pull_request:
-    branches: [ "pilot/first-store", "main" ]
+    branches: [ "pilot/first-store", "main", "eng/integration" ]
     paths:
       - 'swift/indooro-EinkaeuferFinal/**'
+      - 'recording/**'
       - 'scripts/dev/mock_mobile_api.py'
       - 'api/openapi/**'
       - 'scripts/export-mobile-openapi.mjs'
@@ -45,8 +46,10 @@ jobs:
       - name: Mobile OpenAPI export is up to date
         run: npm run contract:mobile:check
 
-  # macOS ist der teuerste Runner. Die Paket-Tests bleiben hier: IndooroKit und IndooroNavigationCore importieren
-  # simd, CoreGraphics, CryptoKit und Combine ohne #if-Schutz; diese Module gibt es unter Linux nicht.
+  # macOS ist der teuerste Runner. Die portablen Ziele von IndooroKit (Models, Navigation, Upsell) laufen zusaetzlich
+  # unter Linux, siehe swift-linux.yaml. Die Pakete IndooroNavigationCore (Root) und die uebrigen IndooroKit-Ziele
+  # (Networking, Persistence, Positioning) brauchen Apple-Frameworks (os, CryptoKit, Combine, CoreLocation) und
+  # laufen nur hier.
   swift-tests:
     # Nicht auf Draft-PRs; der Lauf startet, sobald der PR auf "Ready for review" gestellt wird.
     if: github.event.pull_request.draft == false
@@ -72,6 +75,10 @@ jobs:
       - name: IndooroKit package tests (swift test)
         working-directory: swift/indooro-EinkaeuferFinal/Packages/IndooroKit
         run: swift test
+
+      - name: IndooroKit portable target set on Apple (INDOORO_CORE_ONLY=1, same set as Linux)
+        working-directory: swift/indooro-EinkaeuferFinal/Packages/IndooroKit
+        run: INDOORO_CORE_ONLY=1 swift test
 
       - name: Resolve an available iPhone simulator
         id: simulator

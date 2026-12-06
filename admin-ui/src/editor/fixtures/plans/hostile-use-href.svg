@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="20000mm" height="10000mm" viewBox="0 0 20000 10000">
+  <use xlink:href="http://example.invalid/evil.svg#x" x="0" y="0"/>
+  <image href="http://example.invalid/pixel.png" width="10" height="10"/>
+  <rect x="1000" y="1000" width="4000" height="1000"/>
+</svg>

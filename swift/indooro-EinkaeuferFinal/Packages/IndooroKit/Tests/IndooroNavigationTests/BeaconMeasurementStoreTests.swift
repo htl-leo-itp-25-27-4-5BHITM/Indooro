@@ -1,11 +1,19 @@
 import XCTest
+import IndooroModels
+#if canImport(simd)
 import simd
+#endif
 @testable import IndooroNavigation
 
 /// Spec "Each beacon uses one measurement source at a time" und
 /// "Position is solved only on the update tick" (Task 5.6).
 final class BeaconMeasurementStoreTests: XCTestCase {
-    private let config = StabilizedNavigationConfig.default.beacon
+    /// Legacy Kalman filter pinned explicitly: these cases cover the `.kalman` kind (the default is `.timeConstant`).
+    private let config: BeaconPositioningConfig = {
+        var config = StabilizedNavigationConfig.default.beacon
+        config.filterKind = .kalman
+        return config
+    }()
 
     private func makeStore() -> BeaconMeasurementStore {
         let store = BeaconMeasurementStore(config: config)
@@ -113,5 +121,91 @@ final class BeaconMeasurementStoreTests: XCTestCase {
         // Neuer Wert initialisiert den zurueckgesetzten Filter exakt.
         let value = store.recordRanging(beaconName: "B1", accuracy: 7.0, rssi: -60, quality: 1, timestamp: 103)
         XCTAssertEqual(value ?? -1, 7.0, accuracy: 1e-9)
+    }
+}
+
+
+/// Same selection and expiry cases for the default `.timeConstant` filter, plus the spec numbers.
+final class BeaconMeasurementStoreTimeConstantTests: XCTestCase {
+    private let config: BeaconPositioningConfig = {
+        var config = StabilizedNavigationConfig.default.beacon
+        config.filterKind = .timeConstant
+        return config
+    }()
+
+    private func makeStore() -> BeaconMeasurementStore {
+        let store = BeaconMeasurementStore(config: config)
+        store.syncBeacons([
+            (name: "B1", point: SIMD2<Float>(0, 0)),
+            (name: "B2", point: SIMD2<Float>(10, 0)),
+            (name: "B3", point: SIMD2<Float>(0, 10))
+        ])
+        return store
+    }
+
+    func testTimeConstantDefaults() {
+        XCTAssertEqual(config.distanceFilterTimeConstantSeconds, 2.0)
+    }
+
+    func testRangingFirstSampleInitialisesAndSelectionPrefersRanging() {
+        let store = makeStore()
+        let stored = store.recordRanging(beaconName: "B1", accuracy: 2.0, rssi: -60, quality: 0.9, timestamp: 100)
+        XCTAssertEqual(stored ?? -1, 2.0, accuracy: 1e-9)
+        XCTAssertFalse(store.shouldUseRSSI(for: "B1", at: 100.2))
+        XCTAssertEqual(store.selection(for: "B1", at: 100.2)?.source, .ranging)
+        XCTAssertNil(store.measurement(beaconName: "B1", source: .rssi))
+    }
+
+    func testRangingJumpFollowsTheLogDomainTimeConstant() {
+        let store = makeStore()
+        store.recordRanging(beaconName: "B1", accuracy: 2.0, rssi: -60, quality: 1, timestamp: 100)
+        let stored = store.recordRanging(beaconName: "B1", accuracy: 8.0, rssi: -60, quality: 1, timestamp: 101)
+        let gain = 1 - exp(-0.5)
+        let expected = pow(10, (10 * log10(2.0) + gain * (10 * log10(8.0) - 10 * log10(2.0))) / 10)
+        XCTAssertEqual(stored ?? -1, expected, accuracy: 1e-9)
+        XCTAssertEqual(stored ?? -1, 3.45, accuracy: 0.01)
+    }
+
+    func testRSSIStepIsFilteredInDecibelThenConverted() {
+        let store = makeStore()
+        store.recordRSSI(beaconName: "B1", averageRSSI: -70, referenceRSSI: -59, quality: 1, timestamp: 100)
+        let distance = store.recordRSSI(beaconName: "B1", averageRSSI: -80, referenceRSSI: -59, quality: 1, timestamp: 102)
+        let smoothed = -70 - 10 * (1 - exp(-1.0))
+        XCTAssertEqual(smoothed, -76.32, accuracy: 0.01)
+        XCTAssertEqual(distance, pow(10, (-59 - smoothed) / 28.0), accuracy: 1e-5)
+        XCTAssertEqual(store.measurement(beaconName: "B1", source: .rssi)?.rssi, -80)
+    }
+
+    func testRangingFallsBackToRSSIAfterStaleAge() {
+        let store = makeStore()
+        store.recordRanging(beaconName: "B1", accuracy: 2.0, rssi: -60, quality: 0.9, timestamp: 100)
+        store.recordRSSI(beaconName: "B1", rawDistance: 5.0, rssi: -75, quality: 0.6, timestamp: 102.5)
+        XCTAssertTrue(store.shouldUseRSSI(for: "B1", at: 102.5))
+        XCTAssertEqual(store.selection(for: "B1", at: 102.5)?.source, .rssi)
+        XCTAssertEqual(store.selection(for: "B1", at: 102.5)?.measurement.distanceMeters ?? 0, 5.0, accuracy: 1e-9)
+    }
+
+    func testFiltersAreIndependentPerSource() {
+        let store = makeStore()
+        for index in 0..<10 {
+            store.recordRanging(beaconName: "B1", accuracy: 2.0, rssi: -60, quality: 1, timestamp: 100 + Double(index) * 0.1)
+        }
+        let first = store.recordRSSI(beaconName: "B1", rawDistance: 9.0, rssi: -80, quality: 1, timestamp: 101)
+        XCTAssertEqual(first, 9.0, accuracy: 1e-9)
+    }
+
+    func testStaleMeasurementsExpireAndResetFilter() {
+        let store = makeStore()
+        store.recordRanging(beaconName: "B1", accuracy: 2.0, rssi: -60, quality: 1, timestamp: 100)
+        store.expireStaleMeasurements(at: 102.1)
+        XCTAssertNil(store.measurement(beaconName: "B1", source: .ranging))
+        let value = store.recordRanging(beaconName: "B1", accuracy: 7.0, rssi: -60, quality: 1, timestamp: 103)
+        XCTAssertEqual(value ?? -1, 7.0, accuracy: 1e-9)
+    }
+
+    func testInvalidRangingCallbackIsNotFresh() {
+        let store = makeStore()
+        XCTAssertNil(store.recordRanging(beaconName: "B1", accuracy: -1, rssi: 0, quality: 0.1, timestamp: 100))
+        XCTAssertNil(store.selection(for: "B1", at: 100))
     }
 }

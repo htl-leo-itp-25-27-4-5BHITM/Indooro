@@ -1,8 +1,8 @@
 # Integrationsspezifikation: iOS-Messdaten → Positioning Lab
 
-Status: **Format festgelegt (v2)**. Die App-Umsetzung erfolgt in einem separaten PR; dieses Dokument selbst verändert die App nicht. Es beschreibt, was die App heute schon liefert,
-was der Lab direkt importieren kann und welche additiven Erweiterungen eine spätere, separate Änderung bringen sollte.
-Die Umsetzung sollte über eine eigene OpenSpec-Change laufen (`openspec/changes/…`), nicht über diesen Branch.
+Status: **`indooro-recording/2` ist in der App umgesetzt** (DEBUG-Recorder mit `session`, `truth.marker`, `sync`). **`indooro-recording/3`** (Herkunft `origin`, `source`, `receiver`) ist in `recording/README.md` normativ beschrieben;
+Lab, Feldwerkzeuge und der Python-Pruefer lesen es, der iOS-Recorder schreibt es erst nach dem Recorder-Wechsel (Task 7.1 der OpenSpec-Change `extend-recording-format-provenance`, braucht macOS und ein Geraet).
+Dieses Dokument beschreibt das Verhalten des Labs beim Import; das Format selbst steht in `recording/README.md`.
 
 ## 1. Ist-Zustand (geprüft im Repository)
 
@@ -76,10 +76,12 @@ Keine Freitextfelder (Anonymisierung).
   S2–S4 → Gehversuch), `deviceModel`/`os`/`app` als Gerät in der Provenienz.
 - `truth.marker` wird zum Label des Referenzpunkts.
 - `sync`-Zeilen werden gezählt und als Info gemeldet (keine Samples).
-- Measured Power (Byte 24) ist **nicht** Teil von Version 2 (CoreBluetooth liefert iBeacon-Frames auf iOS
+- Herkunft: nur `session.origin` zaehlt (`measured` -> Echtdaten, `simulated`, `external`); `/2`, fehlende Session oder fehlendes `origin` ergibt UNBEKANNT, nie ECHTDATEN. Der Dateiname spielt keine Rolle.
+- `shadow`-Zeilen werden gezaehlt (Info `shadow-lines`) und nicht als Messwerte importiert; Rolle `exploration` wird akzeptiert.
+- Measured Power (Byte 24) ist **nicht** Teil von Version 2 oder 3 (weiterhin offen, Luecke 4) (CoreBluetooth liefert iBeacon-Frames auf iOS
   vermutlich nicht, siehe Review C.7) und bleibt offen.
 
-## 4. Abnahmekriterien für die spätere iOS-Change
+## 4. Abnahmekriterien für den Recorder-Wechsel auf `/3`
 
 - Eine Aufnahme mit allen neuen Zeilen importiert im Lab ohne Fehler; `session.role` setzt die Laufrolle vor.
 - `scripts/field/check_recording_anonymized.py` meldet keine Verstöße.

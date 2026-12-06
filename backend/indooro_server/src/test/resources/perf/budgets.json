@@ -1,0 +1,538 @@
+{
+  "format": "indooro-perf-budgets/1",
+  "revision": 2,
+  "changeReason": "EP-38 route order scenarios added (routing.routeOrder.*); revision 1 values unchanged",
+  "provenance": "synthetic",
+  "headroomPercent": 10,
+  "scenarios": {
+    "routing.access.100x100": {
+      "reachableShelves": {
+        "recorded": 218,
+        "max": 240
+      },
+      "ringCells": {
+        "recorded": 13952,
+        "max": 15348
+      },
+      "ringCellsPer100Shelves": {
+        "recorded": 6400,
+        "max": 7040
+      },
+      "shelves": {
+        "recorded": 218,
+        "max": 240
+      }
+    },
+    "routing.access.300x300": {
+      "reachableShelves": {
+        "recorded": 2198,
+        "max": 2418
+      },
+      "ringCells": {
+        "recorded": 140672,
+        "max": 154740
+      },
+      "ringCellsPer100Shelves": {
+        "recorded": 6400,
+        "max": 7040
+      },
+      "shelves": {
+        "recorded": 2198,
+        "max": 2418
+      }
+    },
+    "routing.derive.1000x1000": {
+      "cells": {
+        "recorded": 1000000,
+        "max": 1100000
+      },
+      "components": {
+        "recorded": 1,
+        "max": 2
+      },
+      "elements": {
+        "recorded": 26076,
+        "max": 28684
+      },
+      "floodPops": {
+        "recorded": 589496,
+        "max": 648446
+      },
+      "footprintCells": {
+        "recorded": 410504,
+        "max": 451555
+      },
+      "neighbourChecks": {
+        "recorded": 2357984,
+        "max": 2593783
+      },
+      "polygonTests": {
+        "recorded": 589496,
+        "max": 648446
+      },
+      "ringCells": {
+        "recorded": 0,
+        "max": 0
+      }
+    },
+    "routing.derive.100x100": {
+      "cells": {
+        "recorded": 10000,
+        "max": 11000
+      },
+      "components": {
+        "recorded": 1,
+        "max": 2
+      },
+      "elements": {
+        "recorded": 236,
+        "max": 260
+      },
+      "floodPops": {
+        "recorded": 6024,
+        "max": 6627
+      },
+      "footprintCells": {
+        "recorded": 3976,
+        "max": 4374
+      },
+      "neighbourChecks": {
+        "recorded": 24096,
+        "max": 26506
+      },
+      "polygonTests": {
+        "recorded": 6024,
+        "max": 6627
+      },
+      "ringCells": {
+        "recorded": 0,
+        "max": 0
+      }
+    },
+    "routing.derive.300x300": {
+      "cells": {
+        "recorded": 90000,
+        "max": 99000
+      },
+      "components": {
+        "recorded": 1,
+        "max": 2
+      },
+      "elements": {
+        "recorded": 2316,
+        "max": 2548
+      },
+      "floodPops": {
+        "recorded": 52744,
+        "max": 58019
+      },
+      "footprintCells": {
+        "recorded": 37256,
+        "max": 40982
+      },
+      "neighbourChecks": {
+        "recorded": 210976,
+        "max": 232074
+      },
+      "polygonTests": {
+        "recorded": 52744,
+        "max": 58019
+      },
+      "ringCells": {
+        "recorded": 0,
+        "max": 0
+      }
+    },
+    "search.queryShape.12words": {
+      "clauses": {
+        "recorded": 9,
+        "max": 9
+      },
+      "fuzzyExpansions": {
+        "recorded": 50,
+        "max": 50
+      },
+      "jsonBytes": {
+        "recorded": 1474,
+        "max": 1622
+      },
+      "maxDepth": {
+        "recorded": 9,
+        "max": 9
+      },
+      "size": {
+        "recorded": 10,
+        "max": 10
+      }
+    },
+    "search.queryShape.1words": {
+      "clauses": {
+        "recorded": 9,
+        "max": 9
+      },
+      "fuzzyExpansions": {
+        "recorded": 50,
+        "max": 50
+      },
+      "jsonBytes": {
+        "recorded": 844,
+        "max": 929
+      },
+      "maxDepth": {
+        "recorded": 9,
+        "max": 9
+      },
+      "size": {
+        "recorded": 10,
+        "max": 10
+      }
+    },
+    "search.queryShape.4words": {
+      "clauses": {
+        "recorded": 9,
+        "max": 9
+      },
+      "fuzzyExpansions": {
+        "recorded": 50,
+        "max": 50
+      },
+      "jsonBytes": {
+        "recorded": 970,
+        "max": 1067
+      },
+      "maxDepth": {
+        "recorded": 9,
+        "max": 9
+      },
+      "size": {
+        "recorded": 10,
+        "max": 10
+      }
+    },
+    "search.analyze.demo": {
+      "maxTokensPerName.parts": {
+        "recorded": 182,
+        "max": 201
+      },
+      "tokens.compound": {
+        "recorded": 725,
+        "max": 798
+      },
+      "tokens.name": {
+        "recorded": 713,
+        "max": 785
+      },
+      "tokens.parts": {
+        "recorded": 8902,
+        "max": 9793
+      },
+      "tokens.prefix": {
+        "recorded": 3158,
+        "max": 3474
+      }
+    },
+    "search.work.10000": {
+      "hitsTotal": {
+        "recorded": 9884,
+        "max": 10873,
+        "min": 8895
+      },
+      "matches.q01": {
+        "recorded": 1549,
+        "max": 1704,
+        "min": 1394
+      },
+      "matches.q02": {
+        "recorded": 464,
+        "max": 511,
+        "min": 417
+      },
+      "matches.q03": {
+        "recorded": 506,
+        "max": 557,
+        "min": 455
+      },
+      "matches.q04": {
+        "recorded": 1007,
+        "max": 1108,
+        "min": 906
+      },
+      "matches.q05": {
+        "recorded": 951,
+        "max": 1047,
+        "min": 855
+      },
+      "matches.q06": {
+        "recorded": 1321,
+        "max": 1454,
+        "min": 1188
+      },
+      "matches.q07": {
+        "recorded": 85,
+        "max": 94,
+        "min": 76
+      },
+      "matches.q08": {
+        "recorded": 0,
+        "max": 0,
+        "min": 0
+      },
+      "matches.q09": {
+        "recorded": 514,
+        "max": 566,
+        "min": 462
+      },
+      "matches.q10": {
+        "recorded": 342,
+        "max": 377,
+        "min": 307
+      },
+      "matches.q11": {
+        "recorded": 3145,
+        "max": 3460,
+        "min": 2830
+      },
+      "matches.q12": {
+        "recorded": 0,
+        "max": 0,
+        "min": 0
+      }
+    },
+    "search.work.153": {
+      "hitsTotal": {
+        "recorded": 154,
+        "max": 170,
+        "min": 138
+      },
+      "matches.q01": {
+        "recorded": 20,
+        "max": 22,
+        "min": 18
+      },
+      "matches.q02": {
+        "recorded": 8,
+        "max": 9,
+        "min": 7
+      },
+      "matches.q03": {
+        "recorded": 7,
+        "max": 8,
+        "min": 6
+      },
+      "matches.q04": {
+        "recorded": 17,
+        "max": 19,
+        "min": 15
+      },
+      "matches.q05": {
+        "recorded": 13,
+        "max": 15,
+        "min": 11
+      },
+      "matches.q06": {
+        "recorded": 24,
+        "max": 27,
+        "min": 21
+      },
+      "matches.q07": {
+        "recorded": 2,
+        "max": 3,
+        "min": 1
+      },
+      "matches.q08": {
+        "recorded": 0,
+        "max": 0,
+        "min": 0
+      },
+      "matches.q09": {
+        "recorded": 6,
+        "max": 7,
+        "min": 5
+      },
+      "matches.q10": {
+        "recorded": 3,
+        "max": 4,
+        "min": 2
+      },
+      "matches.q11": {
+        "recorded": 54,
+        "max": 60,
+        "min": 48
+      },
+      "matches.q12": {
+        "recorded": 0,
+        "max": 0,
+        "min": 0
+      }
+    },
+    "search.work.2000": {
+      "hitsTotal": {
+        "recorded": 2019,
+        "max": 2221,
+        "min": 1817
+      },
+      "matches.q01": {
+        "recorded": 332,
+        "max": 366,
+        "min": 298
+      },
+      "matches.q02": {
+        "recorded": 85,
+        "max": 94,
+        "min": 76
+      },
+      "matches.q03": {
+        "recorded": 114,
+        "max": 126,
+        "min": 102
+      },
+      "matches.q04": {
+        "recorded": 205,
+        "max": 226,
+        "min": 184
+      },
+      "matches.q05": {
+        "recorded": 201,
+        "max": 222,
+        "min": 180
+      },
+      "matches.q06": {
+        "recorded": 293,
+        "max": 323,
+        "min": 263
+      },
+      "matches.q07": {
+        "recorded": 15,
+        "max": 17,
+        "min": 13
+      },
+      "matches.q08": {
+        "recorded": 0,
+        "max": 0,
+        "min": 0
+      },
+      "matches.q09": {
+        "recorded": 89,
+        "max": 98,
+        "min": 80
+      },
+      "matches.q10": {
+        "recorded": 74,
+        "max": 82,
+        "min": 66
+      },
+      "matches.q11": {
+        "recorded": 611,
+        "max": 673,
+        "min": 549
+      },
+      "matches.q12": {
+        "recorded": 0,
+        "max": 0,
+        "min": 0
+      }
+    },
+    "routing.routeOrder.60stops": {
+      "budgetExhausted": {
+        "recorded": 0,
+        "max": 0
+      },
+      "cellVisits": {
+        "recorded": 1411574,
+        "max": 1552732
+      },
+      "moveEvaluations": {
+        "recorded": 3540,
+        "max": 3894
+      },
+      "totalMeters": {
+        "recorded": 1480,
+        "max": 1628
+      },
+      "visits": {
+        "recorded": 60,
+        "max": 60
+      }
+    },
+    "routing.routeOrder.60stops8checkouts": {
+      "budgetExhausted": {
+        "recorded": 0,
+        "max": 0
+      },
+      "cellVisits": {
+        "recorded": 1430582,
+        "max": 1573641
+      },
+      "moveEvaluations": {
+        "recorded": 38940,
+        "max": 42834
+      },
+      "totalMeters": {
+        "recorded": 1505,
+        "max": 1656
+      },
+      "visits": {
+        "recorded": 60,
+        "max": 60
+      }
+    }
+  },
+  "relative": [
+    {
+      "id": "routing.derive.floodPops.linear",
+      "metric": "floodPops",
+      "numerator": "routing.derive.1000x1000",
+      "denominator": "routing.derive.100x100",
+      "expectedRatio": 100.0,
+      "maxRatio": 110.0
+    },
+    {
+      "id": "routing.derive.footprintCells.linear",
+      "metric": "footprintCells",
+      "numerator": "routing.derive.1000x1000",
+      "denominator": "routing.derive.100x100",
+      "expectedRatio": 100.0,
+      "maxRatio": 110.0
+    },
+    {
+      "id": "routing.access.ringCellsPerShelf.flat",
+      "metric": "ringCellsPer100Shelves",
+      "numerator": "routing.access.300x300",
+      "denominator": "routing.access.100x100",
+      "expectedRatio": 1.0,
+      "maxRatio": 1.1
+    },
+    {
+      "id": "search.queryShape.clauses.flat",
+      "metric": "clauses",
+      "numerator": "search.queryShape.12words",
+      "denominator": "search.queryShape.1words",
+      "expectedRatio": 1.0,
+      "maxRatio": 1.0
+    },
+    {
+      "id": "search.queryShape.maxDepth.flat",
+      "metric": "maxDepth",
+      "numerator": "search.queryShape.12words",
+      "denominator": "search.queryShape.1words",
+      "expectedRatio": 1.0,
+      "maxRatio": 1.0
+    },
+    {
+      "id": "search.queryShape.jsonBytes.words",
+      "metric": "jsonBytes",
+      "numerator": "search.queryShape.12words",
+      "denominator": "search.queryShape.1words",
+      "expectedRatio": 1.75,
+      "maxRatio": 1.93
+    },
+    {
+      "id": "search.work.hitsTotal.linear",
+      "metric": "hitsTotal",
+      "numerator": "search.work.10000",
+      "denominator": "search.work.2000",
+      "expectedRatio": 5.0,
+      "maxRatio": 5.75
+    }
+  ]
+}

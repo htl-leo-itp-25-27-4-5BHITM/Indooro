@@ -1,0 +1,12 @@
+{
+ "schema": "indooro-sim-scenario/1",
+ "id": "sample",
+ "layout": {
+  "builtin": "testroom",
+  "file": "x.json"
+ },
+ "walker": {
+  "kind": "aisle_traverse"
+ },
+ "_expectedPath": "layout"
+}

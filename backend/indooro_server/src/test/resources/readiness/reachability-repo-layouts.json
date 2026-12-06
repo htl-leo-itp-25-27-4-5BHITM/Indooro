@@ -1,0 +1,54 @@
+{
+  "admin-ui/src/editor/fixtures/store-layout.json" : {
+    "componentCount" : 1,
+    "computed" : true,
+    "findings" : { }
+  },
+  "app/launch_supermarkt/SparSupermarkt_Posttrasse_layout.json" : {
+    "componentCount" : 1,
+    "computed" : true,
+    "findings" : { }
+  },
+  "backend/indooro_server/src/main/resources/default-layout.json" : {
+    "componentCount" : 1,
+    "computed" : true,
+    "findings" : { }
+  },
+  "docs/pilot-readiness/kit/demo/demo-layout.json" : {
+    "componentCount" : 1,
+    "computed" : true,
+    "findings" : { }
+  },
+  "docs/pilot-readiness/kit/spar-markt/spar-markt-layout.json" : {
+    "componentCount" : 1,
+    "computed" : true,
+    "findings" : { }
+  },
+  "scripts/field/fixtures/synthetic/layout-spar-leonding-002.json" : {
+    "componentCount" : 1,
+    "computed" : true,
+    "findings" : { }
+  },
+  "scripts/pilot-data/fixtures/layout-mini.json" : {
+    "componentCount" : 1,
+    "computed" : true,
+    "findings" : { }
+  },
+  "swift/indooro-EinkaeuferFinal/Fixtures/Layouts/layout-demosupermarkt.json" : {
+    "componentCount" : 1,
+    "computed" : true,
+    "findings" : { }
+  },
+  "swift/indooro-EinkaeuferFinal/Fixtures/store-layout-current.json" : {
+    "componentCount" : 1,
+    "computed" : true,
+    "findings" : {
+      "SHELF_ACCESS_BLOCKED:WARNING" : 8
+    }
+  },
+  "swift/indooro-EinkaeuferFinal/Fixtures/store-layout-rotated-shelf-no-label.json" : {
+    "componentCount" : 1,
+    "computed" : true,
+    "findings" : { }
+  }
+}

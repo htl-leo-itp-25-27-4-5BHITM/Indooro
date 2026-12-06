@@ -1,7 +1,9 @@
 import Foundation
 import IndooroModels
 import IndooroNavigation
+#if canImport(simd)
 import simd
+#endif
 
 /// Layout fuer die Ortung: der gemeinsame Graph-Snapshot und die Beacons des Layouts.
 public struct PositioningLayout: Sendable {
@@ -49,6 +51,7 @@ public actor PositioningEngine {
     private var layout: PositioningLayout?
     private var pipeline: PositioningPipeline?
     private var rssiSamples = RSSISampleBuffer()
+    private var unmatchedBeaconCounts: [BeaconIdentity: Int] = [:]
     private var fusion = HeadingFusion()
 
     private var isTracking = false
@@ -149,7 +152,7 @@ public actor PositioningEngine {
     /// Neues Layout: Messspeicher, Pipeline und Ranging-Constraints werden neu aufgebaut.
     public func setLayout(_ newLayout: PositioningLayout) async {
         layout = newLayout
-        store.syncBeacons(newLayout.beacons.anchors)
+        store.syncBeacons(newLayout.beacons.anchors, referenceRSSI: newLayout.beacons.referenceRSSI)
         clearMeasurements()
         pipeline = PositioningPipeline(
             store: store,
@@ -199,11 +202,16 @@ public actor PositioningEngine {
 
     // MARK: - Eingaenge
 
-    func ingest(_ sample: BeaconSample) {
+    public func ingest(_ sample: BeaconSample) {
         guard isTracking, let catalog = layout?.beacons else { return }
         switch sample.source {
         case let .ranging(accuracy, proximity):
-            guard let identity = sample.identity, let name = catalog.rangingName(for: identity) else { return }
+            guard let identity = sample.identity else { return }
+            let match = catalog.match(identity)
+            guard let name = match.name else {
+                countUnmatched(identity)
+                return
+            }
             store.recordRanging(
                 beaconName: name,
                 accuracy: accuracy,
@@ -217,13 +225,36 @@ public actor PositioningEngine {
                 timestamp: sample.timestamp
             )
         case let .advertisement(txPower):
-            var name = sample.identity.flatMap { catalog.explicitName(for: $0) }
-            if name == nil, let local = sample.localName, local.contains("Indooro") {
+            var name: String?
+            if let identity = sample.identity {
+                // Ein iBeacon-Frame zaehlt nur ueber seine Identitaet; nicht zugeordnet: kein Name-Pfad.
+                name = catalog.match(identity).name
+                if name == nil { countUnmatched(identity) }
+            } else if BeaconCatalog.acceptsNamePath(identity: nil), let local = sample.localName, local.contains("Indooro") {
                 name = local
             }
             guard let name else { return }
-            rssiSamples.record(name: name, rssi: sample.rssi, timestamp: sample.timestamp, txPower: txPower)
+            rssiSamples.record(
+                name: name,
+                rssi: sample.rssi,
+                timestamp: sample.timestamp,
+                txPower: txPower,
+                measuredPower: sample.measuredPowerDBm
+            )
         }
+    }
+
+    /// Zaehler nicht zugeordneter iBeacon-Identitaeten (Diagnose); die haeufigsten stehen in `topUnmatchedBeacons`.
+    private func countUnmatched(_ identity: BeaconIdentity) {
+        unmatchedBeaconCounts[identity, default: 0] += 1
+    }
+
+    /// Die haeufigsten nicht zugeordneten iBeacon-Identitaeten (absteigend nach Anzahl, danach nach Minor), fuer das Debug-Log.
+    public func topUnmatchedBeacons(limit: Int = 5) -> [(identity: BeaconIdentity, count: Int)] {
+        unmatchedBeaconCounts
+            .sorted { $0.value != $1.value ? $0.value > $1.value : ($0.key.major, $0.key.minor) < ($1.key.major, $1.key.minor) }
+            .prefix(limit)
+            .map { (identity: $0.key, count: $0.value) }
     }
 
     func ingest(_ heading: HeadingSample) {
@@ -255,7 +286,7 @@ public actor PositioningEngine {
 
     // MARK: - Tick
 
-    func runTick() {
+    public func runTick() {
         guard isTracking else { return }
         let now = clock.now()
         if now - startedAt < config.beacon.warmupSeconds {
@@ -303,10 +334,17 @@ public actor PositioningEngine {
         } else {
             status = .searching
         }
+        // `lastKnown`: Status bleibt `.searching`, der letzte Punkt wird mit angezeigt; `unknown`: kein Punkt.
+        let displayedPoint: SIMD2<Float>?
+        switch tick.display {
+        case .live: displayedPoint = tick.projectedPoint
+        case let .lastKnown(point, _): displayedPoint = point
+        case .unknown: displayedPoint = nil
+        }
         emit(
             status: status,
             timestamp: tick.timestamp,
-            displayedPoint: tick.projectedPoint,
+            displayedPoint: displayedPoint,
             rawPoint: tick.solvedPoint,
             confidence: tick.confidence,
             wasJumpSuppressed: tick.wasHeld

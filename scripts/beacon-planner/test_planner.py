@@ -20,9 +20,14 @@ from selection import PlanParams, plan_beacons  # noqa: E402
 
 REPO = os.path.normpath(os.path.join(HERE, "..", ".."))
 PLAN = os.path.join(HERE, "plan.py")
-DEMO = os.path.join(REPO, "swift", "indooro-EinkaeuferFinal", "indooroApp", "Resources", "layout-demosupermarkt.json")
+DEMO = os.path.join(REPO, "swift", "indooro-EinkaeuferFinal", "Fixtures", "Layouts", "layout-demosupermarkt.json")
 ROOM = os.path.join(REPO, "swift", "indooro-EinkaeuferFinal", "indooroApp", "Resources", "layout.json")
 RULE_FILE = os.path.join(REPO, "backend", "indooro_server", "src", "main", "resources", "readiness", "coverage-rule.json")
+
+# One clear failure (not a skip) when a layout fixture is moved, instead of many tracebacks.
+for _fixture in (DEMO, ROOM):
+    if not os.path.exists(_fixture):
+        raise AssertionError("Layout fixture missing: " + _fixture)
 
 
 def _read_bytes(path):

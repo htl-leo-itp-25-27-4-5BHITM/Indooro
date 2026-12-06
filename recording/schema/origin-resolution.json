@@ -1,0 +1,166 @@
+{
+ "description": "Shared origin resolution cases. schema null = no session line; origin null = key absent; fileName null = nameless stream. expected: measured|external|simulated|unknown|error. Swift, TypeScript and Python readers must all pass every case; the file name never influences the result.",
+ "cases": [
+  {
+   "id": "v2-with-session-walk-name",
+   "schema": "indooro-recording/2",
+   "origin": null,
+   "fileName": "walk-2026-12-03-1.jsonl",
+   "expected": "unknown"
+  },
+  {
+   "id": "v2-with-session-rehearsal-name",
+   "schema": "indooro-recording/2",
+   "origin": null,
+   "fileName": "rehearsal-eval-1.jsonl",
+   "expected": "unknown"
+  },
+  {
+   "id": "v2-same-bytes-renamed-from-rehearsal-to-walk",
+   "schema": "indooro-recording/2",
+   "origin": null,
+   "fileName": "walk-copy.jsonl",
+   "expected": "unknown"
+  },
+  {
+   "id": "v2-with-session-nameless-stream",
+   "schema": "indooro-recording/2",
+   "origin": null,
+   "fileName": null,
+   "expected": "unknown"
+  },
+  {
+   "id": "v2-no-session-walk-name",
+   "schema": null,
+   "origin": null,
+   "fileName": "walk-copy.jsonl",
+   "expected": "unknown"
+  },
+  {
+   "id": "v2-no-session-synthetic-name",
+   "schema": null,
+   "origin": null,
+   "fileName": "synthetic-testraum.jsonl",
+   "expected": "unknown"
+  },
+  {
+   "id": "no-session-nameless-stream",
+   "schema": null,
+   "origin": null,
+   "fileName": null,
+   "expected": "unknown"
+  },
+  {
+   "id": "v2-session-claiming-origin-measured",
+   "schema": "indooro-recording/2",
+   "origin": "measured",
+   "fileName": "walk.jsonl",
+   "expected": "unknown"
+  },
+  {
+   "id": "v3-without-origin",
+   "schema": "indooro-recording/3",
+   "origin": null,
+   "fileName": "walk.jsonl",
+   "expected": "unknown"
+  },
+  {
+   "id": "v3-without-origin-synthetic-name",
+   "schema": "indooro-recording/3",
+   "origin": null,
+   "fileName": "synthetic-copy.jsonl",
+   "expected": "unknown"
+  },
+  {
+   "id": "v3-measured",
+   "schema": "indooro-recording/3",
+   "origin": "measured",
+   "fileName": "walk.jsonl",
+   "expected": "measured"
+  },
+  {
+   "id": "v3-measured-nameless-stream",
+   "schema": "indooro-recording/3",
+   "origin": "measured",
+   "fileName": null,
+   "expected": "measured"
+  },
+  {
+   "id": "v3-measured-with-synthetic-prefix",
+   "schema": "indooro-recording/3",
+   "origin": "measured",
+   "fileName": "synthetic-copy.jsonl",
+   "expected": "measured"
+  },
+  {
+   "id": "v3-measured-with-rehearsal-prefix",
+   "schema": "indooro-recording/3",
+   "origin": "measured",
+   "fileName": "rehearsal-copy.jsonl",
+   "expected": "measured"
+  },
+  {
+   "id": "v3-simulated",
+   "schema": "indooro-recording/3",
+   "origin": "simulated",
+   "fileName": "walk.jsonl",
+   "expected": "simulated"
+  },
+  {
+   "id": "v3-simulated-named-like-a-field-run",
+   "schema": "indooro-recording/3",
+   "origin": "simulated",
+   "fileName": "messtag-2026-12-03.jsonl",
+   "expected": "simulated"
+  },
+  {
+   "id": "v3-external",
+   "schema": "indooro-recording/3",
+   "origin": "external",
+   "fileName": "dataset-a.jsonl",
+   "expected": "external"
+  },
+  {
+   "id": "v3-unrecognized-origin-estimated",
+   "schema": "indooro-recording/3",
+   "origin": "estimated",
+   "fileName": "walk.jsonl",
+   "expected": "error"
+  },
+  {
+   "id": "v3-declared-reader-only-value-unknown",
+   "schema": "indooro-recording/3",
+   "origin": "unknown",
+   "fileName": "walk.jsonl",
+   "expected": "error"
+  },
+  {
+   "id": "v3-empty-origin",
+   "schema": "indooro-recording/3",
+   "origin": "",
+   "fileName": "walk.jsonl",
+   "expected": "error"
+  },
+  {
+   "id": "v3-origin-wrong-case",
+   "schema": "indooro-recording/3",
+   "origin": "Measured",
+   "fileName": "walk.jsonl",
+   "expected": "error"
+  },
+  {
+   "id": "unrecognized-version-4-measured",
+   "schema": "indooro-recording/4",
+   "origin": "measured",
+   "fileName": "walk.jsonl",
+   "expected": "measured"
+  },
+  {
+   "id": "unrecognized-version-4-without-origin",
+   "schema": "indooro-recording/4",
+   "origin": null,
+   "fileName": "walk.jsonl",
+   "expected": "unknown"
+  }
+ ]
+}

@@ -1,0 +1,931 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://indooro.example/tools/sim-lab/optimize/schema/indooro-plan-proposal-1.schema.json",
+ "title": "indooro-plan-proposal/1",
+ "description": "Beacon placement proposal by simulation. Always origin simulated, advisory and a proposal; never a measurement, never a purchase decision, never readiness evidence. No pass or verdict field, no recommendation, no evidence envelope, no wall-clock time, no absolute paths.",
+ "type": "object",
+ "properties": {
+  "schema": {
+   "const": "indooro-plan-proposal/1"
+  },
+  "origin": {
+   "const": "simulated"
+  },
+  "label": {
+   "const": "Modellvorschlag, keine Messung, keine Kaufentscheidung"
+  },
+  "labelEn": {
+   "const": "SIMULATED: model-based proposal, not a measurement, not a purchase decision"
+  },
+  "advisory": {
+   "const": true
+  },
+  "proposal": {
+   "const": true
+  },
+  "mode": {
+   "enum": [
+    "full",
+    "model-only"
+   ]
+  },
+  "modeNote": {
+   "const": "model coverage only; no estimator run"
+  },
+  "layout": {
+   "type": "object",
+   "properties": {
+    "file": {
+     "type": "string",
+     "minLength": 1
+    },
+    "sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "gridSize": {
+     "type": "object",
+     "properties": {
+      "width": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "height": {
+       "type": "integer",
+       "minimum": 1
+      }
+     },
+     "required": [
+      "width",
+      "height"
+     ],
+     "additionalProperties": false
+    },
+    "walkableCells": {
+     "type": "integer",
+     "minimum": 1
+    }
+   },
+   "required": [
+    "file",
+    "sha256",
+    "gridSize",
+    "walkableCells"
+   ],
+   "additionalProperties": false
+  },
+  "candidates": {
+   "type": "object",
+   "properties": {
+    "source": {
+     "type": "string",
+     "minLength": 1
+    },
+    "count": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "thinned": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "source",
+    "count",
+    "sha256",
+    "thinned"
+   ],
+   "additionalProperties": false
+  },
+  "baseline": {
+   "type": "object",
+   "properties": {
+    "source": {
+     "enum": [
+      "file",
+      "planner"
+     ]
+    },
+    "file": {
+     "type": "string",
+     "minLength": 1
+    },
+    "sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "beaconCount": {
+     "type": "integer",
+     "minimum": 0
+    }
+   },
+   "required": [
+    "source",
+    "file",
+    "sha256",
+    "beaconCount"
+   ],
+   "additionalProperties": false
+  },
+  "fixed": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "minor": {
+      "type": "integer"
+     },
+     "x_m": {
+      "type": "number"
+     },
+     "y_m": {
+      "type": "number"
+     },
+     "mount": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "minor",
+     "x_m",
+     "y_m",
+     "mount"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "suite": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string",
+     "minLength": 1
+    },
+    "sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "scenarios": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "seeds": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "integer",
+      "minimum": 3001,
+      "maximum": 3999
+     }
+    },
+    "worlds": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "minLength": 1
+       },
+       "file": {
+        "type": "string",
+        "minLength": 1
+       },
+       "sha256": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+       },
+       "deviceOffsetDb": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "id",
+       "file",
+       "sha256",
+       "deviceOffsetDb"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "minGainPp": {
+     "type": "number"
+    },
+    "neighbours": {
+     "type": "integer"
+    },
+    "overfitFraction": {
+     "type": "number"
+    },
+    "strategyRegressionPp": {
+     "type": "number"
+    },
+    "heldOut": {
+     "type": [
+      "object",
+      "null"
+     ]
+    }
+   },
+   "required": [
+    "id",
+    "sha256",
+    "scenarios",
+    "seeds",
+    "worlds",
+    "minGainPp",
+    "neighbours",
+    "overfitFraction",
+    "strategyRegressionPp",
+    "heldOut"
+   ],
+   "additionalProperties": false
+  },
+  "simlab": {
+   "type": "string"
+  },
+  "strategies": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1
+   }
+  },
+  "budgets": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "properties": {
+     "n": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+     },
+     "fixedCount": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "startPlan": {
+      "type": "string",
+      "minLength": 1
+     },
+     "startPlans": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "array",
+       "items": {
+        "type": "integer"
+       }
+      }
+     },
+     "plan": {
+      "type": "object",
+      "properties": {
+       "positions": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+         "type": "object",
+         "properties": {
+          "minor": {
+           "type": "integer",
+           "minimum": 1
+          },
+          "x_m": {
+           "type": "number"
+          },
+          "y_m": {
+           "type": "number"
+          },
+          "mount": {
+           "type": "string"
+          },
+          "candidateId": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "minimum": 0
+          }
+         },
+         "required": [
+          "minor",
+          "x_m",
+          "y_m",
+          "mount",
+          "candidateId"
+         ],
+         "additionalProperties": false
+        }
+       }
+      },
+      "required": [
+       "positions"
+      ],
+      "additionalProperties": false
+     },
+     "baselineBeaconCount": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "beaconsPer100m2": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "surrogate": {
+      "type": "object",
+      "properties": {
+       "before": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "after": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "thinned": {
+        "type": "boolean"
+       },
+       "worlds": {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "minLength": 1
+        }
+       }
+      },
+      "required": [
+       "before",
+       "after",
+       "thinned",
+       "worlds"
+      ],
+      "additionalProperties": false
+     },
+     "design": {
+      "type": "object",
+      "properties": {
+       "suiteSha256": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+       },
+       "seeds": {
+        "type": "array",
+        "items": {
+         "type": "integer",
+         "minimum": 3001,
+         "maximum": 3999
+        }
+       },
+       "scoreBaseline": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "scoreProposal": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "scoreUniformGrid": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "scoreBaselineFitted": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "scoreStartPlan": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "gainToBaseline": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "gainToUniformGrid": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "perStrategy": {
+        "type": "object"
+       },
+       "runs": {
+        "type": "integer"
+       }
+      },
+      "additionalProperties": false
+     },
+     "heldOut": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "suite": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string",
+          "minLength": 1
+         },
+         "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+         },
+         "scenarios": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "minLength": 1
+          }
+         },
+         "seeds": {
+          "type": "array",
+          "items": {
+           "type": "integer"
+          }
+         },
+         "worlds": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "minLength": 1
+          }
+         }
+        },
+        "required": [
+         "id",
+         "sha256",
+         "scenarios",
+         "seeds",
+         "worlds"
+        ],
+        "additionalProperties": false
+       },
+       "headline": {
+        "type": "string",
+        "minLength": 1
+       },
+       "plans": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "object",
+         "properties": {
+          "beaconCount": {
+           "type": "integer"
+          },
+          "meanOverStrategies": {
+           "type": "object",
+           "properties": {
+            "worstWorld": {
+             "type": [
+              "string",
+              "null"
+             ]
+            },
+            "aisleCorrect": {
+             "type": [
+              "number",
+              "null"
+             ]
+            },
+            "ci95": {
+             "type": "array",
+             "minItems": 2,
+             "maxItems": 2,
+             "items": {
+              "type": [
+               "number",
+               "null"
+              ]
+             }
+            }
+           },
+           "required": [
+            "worstWorld",
+            "aisleCorrect",
+            "ci95"
+           ],
+           "additionalProperties": false
+          },
+          "strategies": {
+           "type": "object",
+           "additionalProperties": {
+            "type": "object",
+            "properties": {
+             "worstWorld": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "aisleCorrect": {
+              "type": [
+               "number",
+               "null"
+              ]
+             },
+             "ci95": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+               "type": [
+                "number",
+                "null"
+               ]
+              }
+             }
+            },
+            "required": [
+             "worstWorld",
+             "aisleCorrect",
+             "ci95"
+            ],
+            "additionalProperties": false
+           }
+          }
+         },
+         "required": [
+          "beaconCount",
+          "meanOverStrategies",
+          "strategies"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "differences": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "object",
+         "properties": {
+          "meanOverStrategies": {
+           "type": "object",
+           "properties": {
+            "plan": {
+             "type": "string",
+             "minLength": 1
+            },
+            "reference": {
+             "type": "string",
+             "minLength": 1
+            },
+            "gain": {
+             "type": [
+              "number",
+              "null"
+             ]
+            },
+            "ci95": {
+             "type": "array",
+             "minItems": 2,
+             "maxItems": 2,
+             "items": {
+              "type": [
+               "number",
+               "null"
+              ]
+             }
+            },
+            "note": {
+             "type": "string",
+             "minLength": 1
+            }
+           },
+           "required": [
+            "plan",
+            "reference",
+            "gain",
+            "ci95",
+            "note"
+           ],
+           "additionalProperties": false
+          },
+          "strategies": {
+           "type": "object",
+           "additionalProperties": {
+            "type": "object",
+            "properties": {
+             "plan": {
+              "type": "string",
+              "minLength": 1
+             },
+             "reference": {
+              "type": "string",
+              "minLength": 1
+             },
+             "gain": {
+              "type": [
+               "number",
+               "null"
+              ]
+             },
+             "ci95": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+               "type": [
+                "number",
+                "null"
+               ]
+              }
+             },
+             "note": {
+              "type": "string",
+              "minLength": 1
+             }
+            },
+            "required": [
+             "plan",
+             "reference",
+             "gain",
+             "ci95",
+             "note"
+            ],
+            "additionalProperties": false
+           }
+          }
+         },
+         "required": [
+          "meanOverStrategies",
+          "strategies"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "designGainToBaseline": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "designGainToUniformGrid": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "overfitFraction": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false
+     },
+     "search": {
+      "type": "object",
+      "properties": {
+       "evals": {
+        "type": "integer"
+       },
+       "accepted": {
+        "type": "integer"
+       },
+       "converged": {
+        "type": "boolean"
+       },
+       "complete": {
+        "type": "boolean"
+       },
+       "passes": {
+        "type": "integer"
+       },
+       "stop": {
+        "type": "string",
+        "minLength": 1
+       },
+       "trace": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "eval": {
+           "type": "integer"
+          },
+          "pass": {
+           "type": "integer"
+          },
+          "slot": {
+           "type": "integer"
+          },
+          "from": {
+           "type": "integer"
+          },
+          "to": {
+           "type": "integer"
+          },
+          "value": {
+           "type": [
+            "number",
+            "null"
+           ]
+          },
+          "gainPp": {
+           "type": [
+            "number",
+            "null"
+           ]
+          },
+          "ciLowPp": {
+           "type": [
+            "number",
+            "null"
+           ]
+          },
+          "accepted": {
+           "type": "boolean"
+          },
+          "reason": {
+           "type": "string",
+           "minLength": 1
+          }
+         },
+         "required": [
+          "eval",
+          "pass",
+          "slot",
+          "from",
+          "to",
+          "value",
+          "gainPp",
+          "ciLowPp",
+          "accepted",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       }
+      },
+      "required": [
+       "evals",
+       "accepted",
+       "converged",
+       "complete",
+       "trace"
+      ],
+      "additionalProperties": false
+     },
+     "flags": {
+      "type": "object",
+      "properties": {
+       "overfitSuspected": {
+        "type": "boolean"
+       },
+       "strategyConflict": {
+        "type": "boolean"
+       },
+       "notDistinguishableFromUniformGrid": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "overfitSuspected",
+       "strategyConflict",
+       "notDistinguishableFromUniformGrid"
+      ],
+      "additionalProperties": false
+     },
+     "warnings": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      }
+     }
+    },
+    "required": [
+     "n",
+     "fixedCount",
+     "startPlan",
+     "plan",
+     "surrogate",
+     "design",
+     "heldOut",
+     "search",
+     "flags",
+     "warnings"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "audit": {
+   "type": "object",
+   "properties": {
+    "checks": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "minLength": 1
+       },
+       "holds": {
+        "type": "boolean"
+       },
+       "details": {}
+      },
+      "required": [
+       "id",
+       "holds",
+       "details"
+      ],
+      "additionalProperties": false
+     }
+    }
+   },
+   "required": [
+    "checks"
+   ],
+   "additionalProperties": false
+  },
+  "remainingFieldChecks": {
+   "type": "array",
+   "minItems": 6,
+   "items": {
+    "type": "string",
+    "minLength": 1
+   }
+  },
+  "limits": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "string",
+    "minLength": 1
+   }
+  },
+  "noPurchaseDecision": {
+   "type": "string",
+   "minLength": 1
+  },
+  "warnings": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1
+   }
+  },
+  "files": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1
+   }
+  },
+  "replayBinaryIdentity": {
+   "type": "object"
+  }
+ },
+ "required": [
+  "schema",
+  "origin",
+  "label",
+  "labelEn",
+  "advisory",
+  "proposal",
+  "mode",
+  "layout",
+  "candidates",
+  "baseline",
+  "fixed",
+  "suite",
+  "strategies",
+  "budgets",
+  "audit",
+  "remainingFieldChecks",
+  "limits",
+  "noPurchaseDecision",
+  "warnings",
+  "files"
+ ],
+ "additionalProperties": false
+}

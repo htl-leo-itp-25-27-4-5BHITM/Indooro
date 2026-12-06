@@ -3,8 +3,9 @@
  * `prepare-pilot-store-operations` (Vorlage `produkte-vorlage.csv`), bis `csv_to_ndjson.py` existiert.
  */
 import type { ParsedCsv } from "./catalogCsv";
+import { normalizeProductKey } from "./productKeys";
 
-export const SHEET_COLUMNS = ["id", "name", "marke", "menge", "regal_label", "kategorie", "meter", "fach", "reihe", "preis"] as const;
+export const SHEET_COLUMNS = ["id", "name", "marke", "menge", "regal_label", "kategorie", "meter", "fach", "reihe", "preis", "produktschluessel"] as const;
 export type SheetColumn = (typeof SHEET_COLUMNS)[number];
 
 const REQUIRED_COLUMNS: readonly SheetColumn[] = ["name", "kategorie", "meter", "fach", "reihe"];
@@ -20,7 +21,8 @@ const COLUMN_ALIASES: Record<SheetColumn, readonly string[]> = {
   meter: ["meter"],
   fach: ["fach"],
   reihe: ["reihe"],
-  preis: ["preis"]
+  preis: ["preis"],
+  produktschluessel: ["produktschluessel", "produktschlüssel", "ean", "gtin", "artikelnummer", "artikel-nr"]
 };
 
 const headerKey = (value: string): string => value.replace(/\(.*?\)/g, "").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
@@ -40,6 +42,8 @@ export interface SheetLayout {
 }
 
 export interface SheetOptions {
+  /** false: Zeilen ohne Id bekommen keine automatische Id (Server-Abgleich vergibt sie). Standard true. */
+  assignIds?: boolean;
   /** Erste automatisch vergebene Id (Standard 1). */
   startId?: number;
   /** Ids, die bereits im Katalog stehen; sie werden nicht automatisch vergeben und gelten als Überschreibung. */
@@ -53,6 +57,8 @@ export interface SheetProduct {
   name: string;
   price?: number;
   layoutCode: string;
+  /** Kanonischer Produktschlüssel (nur wenn die Zeile einen hat). */
+  productKey?: string;
 }
 
 /** Zeile null = Fehler betrifft die ganze Datei (z. B. fehlende Spalte). */
@@ -62,12 +68,22 @@ export interface RowError {
   message: string;
 }
 
+/**
+ * Regal- und Bezeichnungsfehler prüft der Server gegen das aktive Layout ebenfalls: solche Zeilen gehen trotzdem in den
+ * Abgleich und werden dort abgelehnt, statt den Abgleich zu sperren.
+ */
+export function isServerChecked(error: RowError): boolean {
+  return error.field === "regal_label" || (error.field === "kategorie" && error.message.startsWith("Kein Regal "));
+}
+
 export interface ReviewRow {
   line: number;
   status: "valid" | "invalid" | "excluded";
   id: number | null;
   name: string;
   layoutCode: string;
+  /** Kanonischer Produktschlüssel oder null. */
+  productKey: string | null;
   errors: RowError[];
 }
 
@@ -79,8 +95,22 @@ export interface SheetSummary {
   shelvesWithoutProducts: number;
 }
 
+/** Gültige Zeile für den Server-Abgleich: `id` nur, wenn die Datei eine Id enthält (sonst vergibt der Server sie). */
+export interface ServerRow {
+  line: number;
+  id?: string;
+  name: string;
+  price?: number;
+  layoutCode: string;
+  regalLabel?: string;
+  /** Kanonischer Produktschlüssel; die Datei darf ihn weglassen (Spalte optional). */
+  productKey?: string;
+}
+
 export interface SheetReview {
+  /** Gültige Zeilen mit automatisch vergebenen Ids (nur für die lokale Vorschau; der Server-Abgleich nutzt `serverRows`). */
   products: SheetProduct[];
+  serverRows: ServerRow[];
   rows: ReviewRow[];
   /** Alle Fehler: Dateifehler zuerst bzw. allein, sonst Zeilenfehler in Dateireihenfolge. */
   errors: RowError[];
@@ -135,6 +165,7 @@ export function reviewSheet(parsed: SheetInput, layout: SheetLayout, options: Sh
 
   const fileFailure = (errors: RowError[]): SheetReview => ({
     products: [],
+    serverRows: [],
     rows: [],
     errors,
     summary: { rows: parsed.rows.length, valid: 0, excluded: 0, shelvesUsed: 0, shelvesWithoutProducts: 0 },
@@ -173,12 +204,15 @@ export function reviewSheet(parsed: SheetInput, layout: SheetLayout, options: Sh
   const reviewRows: ReviewRow[] = [];
   const pendingAutoIds: number[] = [];
   const rowPrices = new Map<ReviewRow, number>();
+  const rowLabels = new Map<ReviewRow, string>();
+  const serverCandidates = new Set<ReviewRow>();
+  const rowExplicitId = new Map<ReviewRow, string>();
 
   parsed.rows.forEach((values, index) => {
     const line = parsed.lineNumbers[index];
     const name = [cell(values, "marke"), cell(values, "name"), cell(values, "menge")].map(collapse).filter(Boolean).join(" ");
     if (excludedRows.has(line)) {
-      reviewRows.push({ line, status: "excluded", id: null, name, layoutCode: "", errors: [] });
+      reviewRows.push({ line, status: "excluded", id: null, name, layoutCode: "", productKey: null, errors: [] });
       return;
     }
 
@@ -212,6 +246,9 @@ export function reviewSheet(parsed: SheetInput, layout: SheetLayout, options: Sh
       }
     }
 
+    const keyResult = normalizeProductKey(cell(values, "produktschluessel"));
+    if (!keyResult.ok) fail("produktschluessel", `${keyResult.reasonCode}: ${keyResult.germanText}`);
+
     const idText = cell(values, "id");
     let id: number | null = null;
     if (idText !== "") {
@@ -232,15 +269,36 @@ export function reviewSheet(parsed: SheetInput, layout: SheetLayout, options: Sh
     const layoutCode = kategorie !== null && meter !== null && fach !== null && reihe !== null
       ? `${kategorie}/${meter}/${fach}/${reihe}`
       : "";
-    const row: ReviewRow = { line, status: errors.length ? "invalid" : "valid", id, name, layoutCode, errors };
-    if (errors.length === 0 && idText === "") pendingAutoIds.push(reviewRows.length);
+    const row: ReviewRow = { line, status: errors.length ? "invalid" : "valid", id, name, layoutCode, productKey: keyResult.canonical, errors };
+    if (errors.length === 0 && idText === "" && options.assignIds !== false) pendingAutoIds.push(reviewRows.length);
+    // Zeilen, die nur der Server-Regalprüfung widersprechen, gehen in den Abgleich und werden dort abgelehnt.
+    if (errors.length > 0 && errors.every(isServerChecked) && layoutCode !== "") serverCandidates.add(row);
     if (price !== undefined) rowPrices.set(row, price);
+    const label = cell(values, "regal_label");
+    if (label) rowLabels.set(row, label);
+    if (id !== null) rowExplicitId.set(row, String(id));
     reviewRows.push(row);
   });
+
+  // Derselbe Schlüssel in mehreren Zeilen: jede Zeile ist ein Fehler (Server: KEY_DUPLICATE_IN_FILE).
+  const keyCounts = new Map<string, number>();
+  for (const row of reviewRows) {
+    if (row.status !== "excluded" && row.productKey) keyCounts.set(row.productKey, (keyCounts.get(row.productKey) ?? 0) + 1);
+  }
+  for (const row of reviewRows) {
+    if (row.status === "excluded" || !row.productKey || (keyCounts.get(row.productKey) ?? 0) < 2) continue;
+    row.errors.push({
+      line: row.line,
+      field: "produktschluessel",
+      message: `KEY_DUPLICATE_IN_FILE: Schlüssel "${row.productKey}" kommt mehrfach in der Datei vor.`
+    });
+    row.status = "invalid";
+  }
 
   // Automatische Ids in Dateireihenfolge, übersprungen werden Ids aus der Datei und aus existingIds.
   let next = startId;
   for (const rowIndex of pendingAutoIds) {
+    if (reviewRows[rowIndex].status !== "valid") continue;
     while (reserved.has(next) || existingIds.has(next)) next += 1;
     reviewRows[rowIndex].id = next;
     reserved.add(next);
@@ -251,9 +309,25 @@ export function reviewSheet(parsed: SheetInput, layout: SheetLayout, options: Sh
   for (const row of reviewRows) {
     if (row.status !== "valid" || row.id === null) continue;
     const price = rowPrices.get(row);
-    products.push(price === undefined
+    const product: SheetProduct = price === undefined
       ? { id: row.id, name: row.name, layoutCode: row.layoutCode }
-      : { id: row.id, name: row.name, price, layoutCode: row.layoutCode });
+      : { id: row.id, name: row.name, price, layoutCode: row.layoutCode };
+    if (row.productKey) product.productKey = row.productKey;
+    products.push(product);
+  }
+
+  const serverRows: ServerRow[] = [];
+  for (const row of reviewRows) {
+    if (row.status !== "valid" && !serverCandidates.has(row)) continue;
+    const entry: ServerRow = { line: row.line, name: row.name, layoutCode: row.layoutCode };
+    const explicit = rowExplicitId.get(row);
+    if (explicit !== undefined) entry.id = explicit;
+    const price = rowPrices.get(row);
+    if (price !== undefined) entry.price = price;
+    const label = rowLabels.get(row);
+    if (label !== undefined) entry.regalLabel = label;
+    if (row.productKey) entry.productKey = row.productKey;
+    serverRows.push(entry);
   }
 
   const usedShelves = new Set(products.map((product) => product.layoutCode.split("/").slice(0, 2).join("/")));
@@ -262,6 +336,7 @@ export function reviewSheet(parsed: SheetInput, layout: SheetLayout, options: Sh
 
   return {
     products,
+    serverRows,
     rows: reviewRows,
     errors: reviewRows.flatMap((row) => row.errors),
     summary: {

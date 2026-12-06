@@ -8,6 +8,8 @@ import at.htl.service.CatalogStoreResolver;
 import at.htl.service.CatalogStoreResolver.CatalogStoreException;
 import at.htl.service.CatalogStoreResolver.ResolvedStore;
 import at.htl.service.OpenSearchService;
+import at.htl.service.ProductKeyIndex;
+import java.util.Map;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
@@ -53,6 +55,7 @@ class AdminProductBulkTest {
     @InjectMock CatalogStoreResolver storeResolver;
     @InjectMock AuditLogService audit;
     @InjectMock ErrorLogService errorLogService;
+    @InjectMock ProductKeyIndex productKeyIndex;
 
     @Test
     void anonymousIsRejected() {
@@ -111,7 +114,14 @@ class AdminProductBulkTest {
     void missingStoreIsRejectedInGerman() throws IOException {
         stubStores();
 
-        post(TWO, null, null).statusCode(400).body("error", equalTo(CatalogStoreResolver.MISSING_STORE));
+        post(TWO, null, null).statusCode(400).body("error", equalTo(CatalogStoreResolver.MISSING_STORE))
+                .body("code", equalTo("STORE_REQUIRED"))
+                .body("detail", equalTo(CatalogStoreResolver.MISSING_STORE))
+                .body("method", equalTo("POST"))
+                .body("path", equalTo("/api/admin/products/bulk"))
+                .body("instance", equalTo("/api/admin/products/bulk"))
+                .body("title", equalTo("Ungültige Anfrage"))
+                .body("timestamp", org.hamcrest.Matchers.notNullValue());
         verify(openSearchService, never()).indexProducts(anyList());
     }
 
@@ -202,7 +212,8 @@ class AdminProductBulkTest {
 
         post(TWO, PILOT_CODE, key).statusCode(200);
         post(ONE_OTHER_NAME, PILOT_CODE, key).statusCode(409)
-                .body("error", equalTo("Idempotency-Key wurde bereits fuer eine andere Anfrage (anderer Body oder Markt) verwendet."));
+                .body("error", equalTo("Idempotency-Key wurde bereits fuer eine andere Anfrage (anderer Body oder Markt) verwendet."))
+                .body("code", equalTo("CONFLICT"));
         verify(openSearchService, times(1)).indexProducts(anyList());
     }
 
@@ -251,6 +262,92 @@ class AdminProductBulkTest {
                 .logByAdmin(any(), any(), any(), any(), any(), any(), any());
 
         post(TWO, PILOT_CODE, null).statusCode(200).body("saved", equalTo(2));
+    }
+
+    private static String keyed(int id, String key) {
+        return "{\"id\":" + id + ",\"name\":\"Ware " + id + "\",\"price\":1.0,\"layoutCode\":\"310/1/1/" + id + "\",\"productKey\":"
+                + (key == null ? "null" : "\"" + key + "\"") + "}";
+    }
+
+    private static CatalogBulkResult savedRows(int... ids) {
+        List<CatalogBulkResult.Row> rows = new ArrayList<>();
+        for (int i = 0; i < ids.length; i++) {
+            rows.add(new CatalogBulkResult.Row(i + 1, String.valueOf(ids[i]), "saved", null));
+        }
+        return new CatalogBulkResult("ok", ids.length, ids.length, 0, 0, rows);
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void invalidKeyAndWrongCheckDigitFailOnlyTheirRows() throws IOException {
+        stubStores();
+        when(productKeyIndex.findOwners(eq(PILOT_CODE), any())).thenReturn(Map.of());
+        when(openSearchService.indexProducts(anyList())).thenReturn(savedRows(3));
+
+        post("[" + keyed(1, "a b") + "," + keyed(2, "4006381333932") + "," + keyed(3, "4006381333931") + "]", PILOT_CODE, null)
+                .statusCode(200)
+                .body("saved", equalTo(1), "failed", equalTo(2),
+                        "rows[0].reason", org.hamcrest.Matchers.startsWith("KEY_INVALID: "),
+                        "rows[1].reason", org.hamcrest.Matchers.startsWith("KEY_CHECKDIGIT: "),
+                        "rows[2].status", equalTo("saved"));
+        verify(openSearchService).indexProducts(argThat(list -> list.size() == 1
+                && "04006381333931".equals(list.get(0).getProductKey())));
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void keyOwnedByOtherProductFailsRowAndOthersAreSaved() throws IOException {
+        stubStores();
+        when(productKeyIndex.findOwners(eq(PILOT_CODE), any())).thenReturn(Map.of("AB-1", List.of(77)));
+        when(openSearchService.indexProducts(anyList())).thenReturn(savedRows(2));
+
+        post("[" + keyed(1, "ab-1") + "," + keyed(2, null) + "]", PILOT_CODE, null).statusCode(200)
+                .body("saved", equalTo(1), "failed", equalTo(1),
+                        "rows[0].reason", equalTo("KEY_CONFLICT: Schlüssel ist bereits Produkt 77 zugeordnet."),
+                        "rows[1].status", equalTo("saved"));
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void keyOwnedBySameProductIsAnOrdinaryOverwrite() throws IOException {
+        stubStores();
+        when(productKeyIndex.findOwners(eq(PILOT_CODE), any())).thenReturn(Map.of("AB-1", List.of(1)));
+        when(openSearchService.indexProducts(anyList())).thenReturn(savedRows(1));
+
+        post("[" + keyed(1, "AB-1") + "]", PILOT_CODE, null).statusCode(200).body("saved", equalTo(1));
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void sameKeyTwiceInOneRequestFailsBothRows() throws IOException {
+        stubStores();
+        when(productKeyIndex.findOwners(eq(PILOT_CODE), any())).thenReturn(Map.of());
+        when(openSearchService.indexProducts(anyList())).thenReturn(savedRows(3));
+
+        post("[" + keyed(1, "AB-1") + "," + keyed(2, "ab-1") + "," + keyed(3, "CD-2") + "]", PILOT_CODE, null).statusCode(200)
+                .body("saved", equalTo(1), "failed", equalTo(2),
+                        "rows[0].reason", org.hamcrest.Matchers.startsWith("KEY_DUPLICATE_IN_FILE: "),
+                        "rows[1].reason", org.hamcrest.Matchers.startsWith("KEY_DUPLICATE_IN_FILE: "));
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void productsWithoutKeyNeverQueryTheKeyIndex() throws IOException {
+        stubStores();
+        when(openSearchService.indexProducts(anyList())).thenReturn(savedResult(2));
+
+        post(TWO, PILOT_CODE, null).statusCode(200).body("saved", equalTo(2));
+        verify(productKeyIndex, never()).findOwners(any(), any());
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void keyLookupTransportFailureAnswers503AndWritesNothing() throws IOException {
+        stubStores();
+        when(productKeyIndex.findOwners(eq(PILOT_CODE), any())).thenThrow(new IOException("down"));
+
+        post("[" + keyed(1, "AB-1") + "]", PILOT_CODE, null).statusCode(503).body("unknown", equalTo(1));
+        verify(openSearchService, never()).indexProducts(anyList());
     }
 
     private ValidatableResponse post(String body, String storeCode, String idempotencyKey) {

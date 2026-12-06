@@ -1,0 +1,18 @@
+{
+ "schema": "indooro-sim-world/1",
+ "name": "pessimistic",
+ "description": "every swept parameter at the end of its range that makes positioning harder; simulated, not a forecast",
+ "params": {
+  "p1m_dbm": -72.0,
+  "path_loss_n": 2.6,
+  "sigma_shadow_db": 7.0,
+  "d_corr_m": 1.0,
+  "sigma_fast_db": 5.0,
+  "shelf_loss_db_per_m": 4.0,
+  "body_loss_db": 15.0,
+  "beacon_offset_sigma_db": 3.0,
+  "adv_interval_s": 0.9,
+  "loss_base": 0.2,
+  "sensitivity_dbm": -91.0
+ }
+}

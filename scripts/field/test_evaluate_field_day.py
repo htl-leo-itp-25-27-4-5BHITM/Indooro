@@ -1,6 +1,6 @@
 """Tests für evaluate_field_day.py (Generalprobe des Feldtags).
 
-Die beiden Swift-Schritte (Replay `swift test`, Vergleich `swift run compare-positioning`) sind durch `stub_swift.py`
+Die beiden Swift-Schritte (Replay `swift test`, Replay `swift run indooro-replay`) sind durch `stub_swift.py`
 ersetzt: Getestet werden Anonymisierung, Prüfung, Regel, Bericht, Kommentar, Lab-Übergabe und Exit-Codes auf Linux
 und macOS. Was nur auf macOS läuft (echter Replay und Vergleich), deckt `scripts/field/README.md`
 ("Auswertung mit einem Befehl", Probelauf) ab und nicht dieser Test.
@@ -112,8 +112,48 @@ class VerdictCases(FieldDayCase):
         self.assertIn("ERGEBNIS: GEMISCHT", out)
         report = self.report()
         self.assertIn("### Auffällige Läufe", report)
-        self.assertIn("`rehearsal-eval-3.jsonl`: Engine klar schlechter", report)
+        self.assertIn("`rehearsal-eval-3.jsonl`: Kandidat klar schlechter", report)
         self.assertIn("Bedingung 2: **NICHT erfüllt**", report)
+
+
+class SchemaV2Cases(FieldDayCase):
+    def run_single(self, **kwargs):
+        runner = stub.make_compare_runner({}, (P(2.0), P(2.0)), self.compare_calls, single_strategy=True)
+        argv = [str(self.incoming), "--out", str(self.out), "--layout", str(LAYOUT), "--no-lab-import"]
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = efd.main(argv, replay_runner=stub.stub_replay_runner, compare_runner=runner)
+        return code, out.getvalue(), err.getvalue()
+
+    def test_stub_replay_writes_schema_two_with_two_strategies(self):
+        self.run_day(profiles(P(2.0), [P(1.4)] * 3))
+        data = json.loads((self.out / "work" / "rehearsal-eval-1-comparison.json").read_text(encoding="utf-8"))
+        self.assertEqual(data["schema"], "indooro-position-comparison/2")
+        self.assertEqual([item["id"] for item in data["strategies"]], ["trilateration", "candidate"])
+        self.assertEqual(set(data["summary"]), {"trilateration", "candidate"})
+        self.assertEqual(data["origin"], "simulated", "the rehearsal fixtures declare origin simulated in their /3 header")
+
+    def test_single_strategy_replay_reports_no_candidate_and_no_decision(self):
+        code, out, _ = self.run_single()
+        self.assertEqual(code, 0)
+        self.assertIn("no candidate strategy: no decision applicable", out)
+        self.assertNotIn("ERGEBNIS: BESSER", out)
+        report = self.report()
+        self.assertIn("KEIN KANDIDAT", report)
+        self.assertIn("no candidate strategy: no decision applicable", report)
+
+    def test_strategies_option_is_passed_to_the_replay_command(self):
+        seen = []
+
+        def runner(recording, layout, out_dir, name, warmup, strategies=None):
+            seen.append(strategies)
+            return 3
+
+        argv = [str(self.incoming), "--out", str(self.out), "--layout", str(LAYOUT), "--no-lab-import", "--strategies", "trilateration,weightedCentroid"]
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            efd.main(argv, replay_runner=stub.stub_replay_runner, compare_runner=runner)
+        self.assertTrue(seen)
+        self.assertEqual(set(seen), {"trilateration,weightedCentroid"})
 
 
 class InvalidRuns(FieldDayCase):
@@ -202,6 +242,50 @@ class Safety(FieldDayCase):
                                 replay_runner=stub.stub_replay_runner, compare_runner=stub.make_compare_runner({}, (P(1), P(1))))
             self.assertEqual(code, 2, target)
 
+    def test_missing_folder_is_reported_before_swift_is_looked_for(self):
+        err = io.StringIO()
+        with mock.patch.object(efd, "swift_available", return_value=(False, "`swift` nicht gefunden.")), contextlib.redirect_stderr(err):
+            code = efd.main([str(self.root / "nope"), "--out", str(self.out), "--layout", str(LAYOUT)])
+        self.assertEqual(code, 2)
+        self.assertIn("Ordner nicht gefunden", err.getvalue())
+        self.assertNotIn("swift", err.getvalue().replace("Swift", ""))
+
+    def test_file_instead_of_folder_is_reported_before_swift_is_looked_for(self):
+        err = io.StringIO()
+        target = self.incoming / "rehearsal-eval-1.jsonl"
+        with mock.patch.object(efd, "swift_available", return_value=(False, "`swift` nicht gefunden.")), contextlib.redirect_stderr(err):
+            code = efd.main([str(target), "--out", str(self.out), "--layout", str(LAYOUT)])
+        self.assertEqual(code, 2)
+        self.assertIn("Ordner nicht gefunden", err.getvalue())
+
+    def test_a_time_jump_is_listed_like_an_anonymity_violation(self):
+        path = self.incoming / "rehearsal-eval-2.jsonl"
+        lines = path.read_text(encoding="utf-8").splitlines()
+        last = json.loads(lines[-1])
+        last["t"] = last["t"] + 20000
+        path.write_text("\n".join(lines + [json.dumps(last)]) + "\n", encoding="utf-8")
+        code, _, err = self.run_day(profiles(P(2.0), [P(1.4)] * 3))
+        self.assertEqual(code, 1)
+        self.assertIn("rehearsal-eval-2.jsonl", err)
+        self.assertIn("[time-jump]", err)
+        self.assertEqual(self.compare_calls, [])
+        self.assertFalse((self.out / "BERICHT.md").exists())
+
+    def test_a_measurement_gap_is_noted_per_recording(self):
+        path = self.incoming / "rehearsal-eval-2.jsonl"
+        records = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+        times = [r["t"] for r in records if r["type"] == "measurement"]
+        start = times[0] + 20
+        kept = [r for r in records if not (r["type"] == "measurement" and start < r["t"] < start + 15)]
+        self.assertLess(len(kept), len(records))
+        path.write_text("\n".join(json.dumps(r, sort_keys=True) for r in kept) + "\n", encoding="utf-8")
+        code, _, _ = self.run_day(profiles(P(2.0), [P(1.4)] * 3))
+        self.assertEqual(code, 0)
+        report = self.report()
+        self.assertIn("`rehearsal-eval-2.jsonl`: Aufnahmequalitaet", report)
+        self.assertIn("[measurement-gap]", report)
+        self.assertEqual(report.count("Aufnahmequalitaet"), 1)
+
     def test_offline_fails_without_a_local_layout_and_never_fetches(self):
         fetched = []
         err = io.StringIO()
@@ -225,6 +309,105 @@ class Safety(FieldDayCase):
             code = efd.main([str(self.incoming), "--out", str(self.out), "--layout", str(LAYOUT)])
         self.assertEqual(code, 2)
         self.assertIn("swift", err.getvalue())
+
+
+class Provenance(unittest.TestCase):
+    """Origin comes from the session line, never from the file name (extend-recording-format-provenance)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.incoming = self.root / "incoming"
+        self.out = self.root / "out"
+        msr.write_all(self.root / "generated")
+        self.incoming.mkdir()
+
+    def place(self, source_name, target_name, session):
+        """Copy a generated rehearsal recording under another name with the given session line (None = no session)."""
+        lines = (self.root / "generated" / source_name).read_text(encoding="utf-8").splitlines()
+        body = lines[1:]
+        head = [] if session is None else [json.dumps(session, sort_keys=True, separators=(",", ":"))]
+        (self.incoming / target_name).write_text("\n".join(head + body) + "\n", encoding="utf-8")
+
+    def run_day(self, by_run):
+        runner = stub.make_compare_runner(by_run, (P(2.0), P(2.0)))
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = efd.main([str(self.incoming), "--out", str(self.out), "--layout", str(LAYOUT), "--no-lab-import"],
+                            replay_runner=stub.stub_replay_runner, compare_runner=runner)
+        return code, out.getvalue(), err.getvalue()
+
+    @staticmethod
+    def measured(model="iPhone15,3"):
+        return {"type": "session", "t": 1795000000.0, "schema": "indooro-recording/3", "origin": "measured", "app": "Indooro 1.0",
+                "deviceModel": model, "os": "iOS 18.1", "scenario": "S2", "role": "evaluation"}
+
+    @staticmethod
+    def legacy():
+        return {"type": "session", "t": 1795000000.0, "schema": "indooro-recording/2", "app": "Indooro 1.0",
+                "deviceModel": "iPhone15,3", "os": "iOS 18.1", "scenario": "S2", "role": "evaluation"}
+
+    def report(self):
+        return (self.out / "BERICHT.md").read_text(encoding="utf-8")
+
+    def test_explicitly_measured_recordings_count_whatever_their_names(self):
+        names = ["walk-1.jsonl", "synthetic-copy.jsonl", "rehearsal-copy.jsonl"]
+        for index, name in enumerate(names, start=1):
+            self.place(f"rehearsal-eval-{index}.jsonl", name, self.measured())
+        code, out, _ = self.run_day({n[:-6]: (P(2.0), P(1.4)) for n in names})
+        self.assertEqual(code, 0)
+        self.assertIn("ERGEBNIS: BESSER", out)
+        self.assertNotIn("PROBELAUF", self.report())
+        self.assertIn("gemessen (origin measured)", self.report())
+        self.assertIn("Bewertungsläufe gezählt: **3**", self.report())
+
+    def test_legacy_v2_recordings_are_unknown_and_never_counted_even_when_renamed(self):
+        for index, name in enumerate(["walk-1.jsonl", "walk-2.jsonl", "walk-3.jsonl"], start=1):
+            self.place(f"rehearsal-eval-{index}.jsonl", name, self.legacy())
+        code, out, _ = self.run_day({})
+        self.assertEqual(code, 0)
+        self.assertIn("ERGEBNIS: EXPLORATIV", out)
+        report = self.report()
+        self.assertIn("UNBEKANNT (kein Messnachweis)", report)
+        self.assertIn("Herkunft unknown: kein Messnachweis", report)
+        self.assertIn("Bewertungsläufe gezählt: **0**", report)
+
+    def test_recordings_without_session_are_unknown(self):
+        for index in (1, 2, 3):
+            self.place(f"rehearsal-eval-{index}.jsonl", f"walk-{index}.jsonl", None)
+        code, out, _ = self.run_day({})
+        self.assertEqual(code, 0)
+        self.assertIn("ERGEBNIS: EXPLORATIV", out)
+        self.assertIn("UNBEKANNT", self.report())
+
+    def test_external_recordings_never_count(self):
+        external = {"type": "session", "t": 1795000000.0, "schema": "indooro-recording/3", "origin": "external",
+                    "receiver": "Example Receiver 1", "scenario": "S2", "role": "evaluation",
+                    "source": {"kind": "dataset", "datasetId": "sample", "licence": "CC-BY-4.0", "citation": "Placeholder.", "converter": "c-0.1"}}
+        for index in (1, 2, 3):
+            self.place(f"rehearsal-eval-{index}.jsonl", f"walk-{index}.jsonl", external)
+        code, out, err = self.run_day({})
+        self.assertEqual(code, 0)
+        self.assertIn("ERGEBNIS: EXPLORATIV", out)
+        self.assertIn("Herkunft external", self.report())
+        self.assertIn("Fremddaten", self.report())
+        self.assertIn("PROBELAUF", out)
+
+    def test_simulated_recordings_are_a_rehearsal_whatever_their_names(self):
+        msr.write_all(self.incoming)  # /3 simulated, rehearsal-* names
+        for path in self.incoming.glob("rehearsal-*.jsonl"):
+            path.rename(path.with_name(path.name.replace("rehearsal-", "walk-")))
+        code, out, err = self.run_day({})
+        self.assertEqual(code, 0)
+        self.assertIn("PROBELAUF", out)
+        self.assertIn("SIMULIERT (keine Messung)", self.report())
+        self.assertIn("PROBELAUF", err)
+
+    def test_device_column_falls_back_to_the_receiver_of_a_v3_session(self):
+        msr.write_all(self.incoming)
+        self.run_day({})
+        self.assertIn("profile-iphone15-3", self.report())
 
 
 class Hooks(FieldDayCase):

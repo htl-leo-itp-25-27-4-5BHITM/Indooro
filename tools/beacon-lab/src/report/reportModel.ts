@@ -1,4 +1,5 @@
 import { formatPercent } from "../core/units";
+import { isMeasuredEvidence, isNotMeasurement, ORIGIN_TEXT, originLabel, runOriginLabel } from "../core/origin";
 import type { Campaign, DataIssue, DataOrigin, DynamicMetrics, ErrorMetrics, EvaluationResult, MeasurementRun, PathLossModel } from "../core/types";
 import { DYNAMIC_METRIC_DEFINITIONS, ERROR_METRIC_DEFINITIONS } from "../ui/components/metricDefinitions";
 import { runHolds } from "../positioning/reference";
@@ -105,9 +106,9 @@ export const MIN_RUNS_PER_CONDITION = 3;
 
 const DASH = "–";
 
-export const ORIGIN_TEXT: Record<DataOrigin, string> = { real: "ECHTDATEN", synthetic: "SYNTHETISCH" };
+export { ORIGIN_TEXT };
 const KIND_TEXT = { stationary: "stationär", walk: "Laufweg" } as const;
-const ROLE_TEXT = { calibration: "Kalibrierung", evaluation: "Auswertung" } as const;
+const ROLE_TEXT = { calibration: "Kalibrierung", evaluation: "Auswertung", exploration: "Exploration" } as const;
 const ALGORITHM_TEXT: Record<string, string> = {
   "strongest-beacon": "Stärkster Beacon",
   "weighted-centroid": "Gewichteter Schwerpunkt",
@@ -149,6 +150,24 @@ function pathLossText(m: PathLossModel): string {
   const base = `RSSI(1 m) = ${num(m.rssiAt1m, 1)} dBm, Pfadverlust-Exponent n = ${num(m.pathLossExponent, 2)}`;
   const src = m.source === "fitted" ? "angepasst (Kalibrierung)" : m.source === "manual" ? "manuell eingegeben (nicht verifiziert)" : "Lab-Standardwert (NICHT kalibriert)";
   return `${base}; Quelle: ${src}`;
+}
+
+/** Origin text of an evaluation result; the dataset of external data comes from its run. */
+function resultOrigin(r: { runId: string; origin: DataOrigin }, runs: readonly MeasurementRun[]): string {
+  const run = runs.find((x) => x.id === r.runId);
+  return run && run.origin === r.origin ? runOriginLabel(run) : originLabel(r.origin);
+}
+
+/** Source block of a run that declares one: generator, scenario and seed, or dataset, licence and citation. */
+function sourceBlocks(r: MeasurementRun): ReportBlock[] {
+  const src = r.provenance.recordingSource;
+  if (!src) return [];
+  const pick = (label: string, key: string): string[] => (src[key] !== undefined ? [`${label}: ${String(src[key])}`] : []);
+  const items =
+    src.kind === "dataset"
+      ? [...pick("Datensatz", "datasetId"), ...pick("Lizenz", "licence"), ...pick("Zitat", "citation"), ...pick("Konverter", "converter"), ...pick("DOI", "doi"), ...pick("URL", "url")]
+      : [...pick("Quelle", "kind"), ...pick("Generator", "generator"), ...pick("Szenario", "scenarioId"), ...pick("Seed", "seed"), ...pick("Parameter-Hash", "parameterHash")];
+  return items.length === 0 ? [] : [{ type: "bullets", items: items.map((i) => `Herkunft – ${i}`) }];
 }
 
 function runLabel(r: { runName: string; origin: DataOrigin }): string {
@@ -199,6 +218,22 @@ export function buildLimitations(input: ReportInput): string[] {
   if (synthRuns.length > 0 || synthResults.length > 0) {
     const names = [...new Set([...synthRuns.map((r) => r.name), ...synthResults.map((r) => r.runName)])];
     out.push(`Der Bericht enthält synthetische (simulierte) Daten: ${names.join(", ")}. Diese Werte sind keine Messergebnisse und sagen nichts über das reale Verhalten von Beacons oder Algorithmen aus.`);
+  }
+  const foreignRuns = runs.filter((r) => r.origin === "simulated" || r.origin === "external");
+  const foreignResults = results.filter((r) => r.origin === "simulated" || r.origin === "external");
+  if (foreignRuns.length > 0 || foreignResults.length > 0) {
+    const names = [...new Set([...foreignRuns.map((r) => `${r.name} [${runOriginLabel(r)}]`), ...foreignResults.map((r) => `${r.runName} [${resultOrigin(r, runs)}]`)])];
+    out.push(`Der Bericht enthält simulierte oder externe Daten: ${names.join(", ")}. Diese Daten stammen nicht von echten Messungen und sagen nichts über das reale Verhalten von Beacons oder Algorithmen im Markt aus.`);
+  }
+  const unknownRuns = runs.filter((r) => r.origin === "unknown");
+  const unknownResults = results.filter((r) => r.origin === "unknown");
+  if (unknownRuns.length > 0 || unknownResults.length > 0) {
+    const names = [...new Set([...unknownRuns.map((r) => r.name), ...unknownResults.map((r) => r.runName)])];
+    out.push(`Herkunft unbekannt: ${names.join(", ")}. Die Aufnahme erklärt nicht ausdrücklich, dass sie gemessen wurde; die Werte gelten nicht als Messnachweis.`);
+  }
+  const undeclared = runs.filter((r) => r.origin === "real" && !isMeasuredEvidence(r));
+  if (undeclared.length > 0) {
+    out.push(`Als GEMESSEN übernommen, aber ohne ausdrückliche Erklärung „measured“ in der Aufnahme: ${undeclared.map((r) => r.name).join(", ")}. Diese Läufe zählen nicht als belegte Messaufnahme.`);
   }
   if (!campaign.floorPlan.scale.confirmed) {
     out.push("Maßstab nicht bestätigt: Distanzen und Fehler sind in Layout-Einheiten (LE) angegeben, nicht in Metern. Die Konvention „1 Zelle = 1 m“ wurde vor Ort nicht überprüft.");
@@ -309,7 +344,7 @@ export function buildReportModel(input: ReportInput): ReportModel {
   const { campaign, runs, results, qualityByRun, commonComparison, figures = [], toolVersion, gitCommit, generatedAt } = input;
   const scale = campaign.floorPlan.scale;
   const METRIC_HEADERS = metricHeaders(scale.confirmed ? "m" : "LE");
-  const hasSynthetic = runs.some((r) => r.origin === "synthetic") || results.some((r) => r.origin === "synthetic");
+  const hasSynthetic = runs.some((r) => isNotMeasurement(r.origin)) || results.some((r) => isNotMeasurement(r.origin));
   const sections: ReportSection[] = [];
   const add = (id: string, title: string, blocks: ReportBlock[]) => sections.push({ id, number: sections.length + 1, title, blocks });
 
@@ -342,7 +377,7 @@ export function buildReportModel(input: ReportInput): ReportModel {
         numericColumns: [5, 6],
         rows: runs.map((r) => [
           r.name,
-          ORIGIN_TEXT[r.origin],
+          runOriginLabel(r),
           KIND_TEXT[r.kind],
           ROLE_TEXT[r.role],
           r.deviceId ?? DASH,
@@ -357,7 +392,8 @@ export function buildReportModel(input: ReportInput): ReportModel {
     });
     for (const r of runs) {
       const issues = qualityByRun?.[r.id]?.issues ?? r.provenance.issues;
-      dataBlocks.push({ type: "heading", text: `Lauf „${r.name}“ [${ORIGIN_TEXT[r.origin]}]` });
+      dataBlocks.push({ type: "heading", text: `Lauf „${r.name}“ [${runOriginLabel(r)}]` });
+      dataBlocks.push(...sourceBlocks(r));
       dataBlocks.push({
         type: "bullets",
         items: r.provenance.transformations.length ? r.provenance.transformations.map((t) => `Transformation: ${t}`) : ["Keine Transformationen an den Rohdaten dokumentiert."],
@@ -440,7 +476,7 @@ export function buildReportModel(input: ReportInput): ReportModel {
   const procBlocks: ReportBlock[] = [];
   if (results.length === 0) procBlocks.push({ type: "paragraph", text: "Keine Auswertungen vorhanden." });
   for (const r of results) {
-    procBlocks.push({ type: "heading", text: `${algorithmLabel(r.config.algorithm)} – Lauf „${r.runName}“ [${ORIGIN_TEXT[r.origin]}]` });
+    procBlocks.push({ type: "heading", text: `${algorithmLabel(r.config.algorithm)} – Lauf „${r.runName}“ [${resultOrigin(r, runs)}]` });
     procBlocks.push({
       type: "kv",
       rows: [
@@ -489,7 +525,7 @@ export function buildReportModel(input: ReportInput): ReportModel {
         caption: `Positionsfehler je Lauf und Algorithmus (Einheit: ${sorted[0].metrics.unit})`,
         headers: ["Lauf", "Herkunft", "Algorithmus", ...METRIC_HEADERS],
         numericColumns: Array.from({ length: METRIC_HEADERS.length }, (_, i) => i + 3),
-        rows: sorted.map((r) => metricRow([r.runName, ORIGIN_TEXT[r.origin], algorithmLabel(r.config.algorithm)], r.metrics)),
+        rows: sorted.map((r) => metricRow([r.runName, resultOrigin(r, runs), algorithmLabel(r.config.algorithm)], r.metrics)),
         note: "Sortierung: Lauf (alphabetisch), dann Algorithmus – keine Rangfolge nach Güte. Mittel, Median, RMSE, P90, P95, Maximum: nur gültige Schätzungen. Trefferquoten (≤ 2/3/5 m bzw. LE bei unbestätigtem Maßstab): bezogen auf alle Epochen mit Referenz, Fehlschläge zählen als nicht innerhalb.",
       },
     });
@@ -499,7 +535,7 @@ export function buildReportModel(input: ReportInput): ReportModel {
         caption: "Dynamische Metriken",
         headers: ["Lauf", "Herkunft", "Algorithmus", "Paare", "Sprünge (>2 m/s)", "Sprungrate", "Mittl. Schrittweite", "Verzögerung", "Präzision (stationär)", "Bias (stationär)"],
         numericColumns: [3, 4, 5, 6, 7, 8, 9],
-        rows: sorted.map((r) => dynamicRow([r.runName, ORIGIN_TEXT[r.origin], algorithmLabel(r.config.algorithm)], r.dynamic)),
+        rows: sorted.map((r) => dynamicRow([r.runName, resultOrigin(r, runs), algorithmLabel(r.config.algorithm)], r.dynamic)),
         note: "Sortierung wie oben.",
       },
     });
@@ -525,7 +561,7 @@ export function buildReportModel(input: ReportInput): ReportModel {
         caption: `Median und P95 mit ${Math.round(unc[0].u.level * 100)} %-Block-Bootstrap-Intervall, Trefferquoten mit Wilson-Intervall (Einheit: ${unit})`,
         headers: ["Lauf", "Herkunft", "Algorithmus", "Blöcke", `Median [KI] (${unit})`, `P95 [KI] (${unit})`, `≤ 2 ${unit} [KI]`, `≤ 3 ${unit} [KI]`, `≤ 5 ${unit} [KI]`, "Ausfallrate [KI]"],
         numericColumns: [3, 4, 5, 6, 7, 8, 9],
-        rows: unc.map(({ r, u }) => [r.runName, ORIGIN_TEXT[r.origin], algorithmLabel(r.config.algorithm), String(u.blocks), ciText(u.median), ciText(u.p95), propText(u.within2), propText(u.within3), propText(u.within5), propText(u.failureRate)]),
+        rows: unc.map(({ r, u }) => [r.runName, resultOrigin(r, runs), algorithmLabel(r.config.algorithm), String(u.blocks), ciText(u.median), ciText(u.p95), propText(u.within2), propText(u.within3), propText(u.within5), propText(u.failureRate)]),
         note: `Methode: Block-Bootstrap (Perzentilintervall) über ganze Blöcke statt einzelner Epochen, weil aufeinanderfolgende Epochen autokorreliert sind; Seed ${DEFAULT_SEED}, ${DEFAULT_ITERATIONS} Wiederholungen. Blockdefinition: stationär = ein Halt, Gehversuch = ${DEFAULT_BLOCK_SEC}-s-Segment. Bei weniger als ${MIN_BLOCKS_FOR_CI} Blöcken ist kein Intervall berechenbar (n. b.). Wilson-Intervalle setzen unabhängige Epochen voraus und sind bei autokorrelierten Epochen eher zu eng. Intervalle beschreiben nur die statistische Unsicherheit dieser Messung; überlappende Intervalle belegen keine Gleichheit.${hasSynthetic ? " Bei synthetischen Läufen beschreiben die Intervalle nur die Simulation." : ""}`,
       },
     });

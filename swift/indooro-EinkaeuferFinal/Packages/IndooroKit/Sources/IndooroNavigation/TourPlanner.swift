@@ -1,5 +1,8 @@
 import Foundation
+import IndooroModels
+#if canImport(simd)
 import simd
+#endif
 
 /// Ein Stopp, wie ihn die Tourenplanung sieht (ohne Artikel). Die Einkaufs-Session bildet
 /// ihre `ShoppingStop`s darauf ab.
@@ -8,16 +11,19 @@ public struct TourPlanStop: Equatable, Identifiable {
     public var title: String
     public var mapPoint: SIMD2<Float>
     public var orderSeed: Int
+    /// Zugangszelle des Regals (Routenziel); `nil` = Kartenpunkt.
+    public var routeTarget: SIMD2<Float>?
 
-    public init(id: String, title: String, mapPoint: SIMD2<Float>, orderSeed: Int) {
+    public init(id: String, title: String, mapPoint: SIMD2<Float>, orderSeed: Int, routeTarget: SIMD2<Float>? = nil) {
         self.id = id
         self.title = title
         self.mapPoint = mapPoint
         self.orderSeed = orderSeed
+        self.routeTarget = routeTarget
     }
 
     public var navigationStop: NavigationStop {
-        NavigationStop(id: id, title: title, mapPoint: mapPoint)
+        NavigationStop(id: id, title: title, mapPoint: mapPoint, routeTarget: routeTarget)
     }
 }
 
@@ -134,7 +140,7 @@ public enum TourPlanner {
         var between: [[Float]]
 
         init(start: SIMD2<Float>, stops: [TourPlanStop], graph: IndoorGraph) {
-            let nodeIDs = stops.map { graph.nearestNode(to: $0.mapPoint)?.id }
+            let nodeIDs = stops.map { graph.nearestNode(to: $0.routeTarget ?? $0.mapPoint)?.id }
             let startDistances = graph.distances(from: start)
             fromStart = nodeIDs.map { nodeID in
                 nodeID.flatMap { startDistances[$0] } ?? .infinity

@@ -81,6 +81,38 @@ class ProductStoreReadTest {
         verify(products).getAllProducts(100, null, null);
     }
 
+    @Test
+    void publicReadsReturnTheShopperViewOfRelocatedAndUnavailableProducts() throws Exception {
+        Product relocated = product(12, PILOT_CODE);
+        relocated.setAvailability("RELOCATED");
+        relocated.setRelocatedLayoutCode("520/2/3/1");
+        Product unavailable = product(13, PILOT_CODE);
+        unavailable.setAvailability("UNAVAILABLE");
+        unavailable.setAvailabilityReason("DISCONTINUED");
+        Product plain = product(14, PILOT_CODE);
+        when(products.searchProducts(anyString(), anyInt(), isNull(), any())).thenReturn(List.of(relocated, unavailable, plain));
+        when(products.getAllProducts(anyInt(), isNull(), any())).thenReturn(List.of(relocated, unavailable, plain));
+        when(products.getProductById(12, null, PILOT_CODE)).thenReturn(relocated);
+
+        for (String json : List.of(
+                given().queryParam("q", "x").queryParam("storeCode", PILOT_CODE).when().get("/api/products/search").asString(),
+                given().queryParam("storeCode", PILOT_CODE).when().get("/api/products").asString())) {
+            com.fasterxml.jackson.databind.JsonNode list = new com.fasterxml.jackson.databind.ObjectMapper().readTree(json);
+            org.junit.jupiter.api.Assertions.assertEquals("520/2/3/1", list.get(0).get("layoutCode").asText());
+            org.junit.jupiter.api.Assertions.assertEquals("RELOCATED", list.get(0).get("availability").asText());
+            org.junit.jupiter.api.Assertions.assertFalse(list.get(0).has("relocatedLayoutCode"));
+            org.junit.jupiter.api.Assertions.assertEquals("310/1/1/1", list.get(1).get("layoutCode").asText());
+            org.junit.jupiter.api.Assertions.assertEquals("UNAVAILABLE", list.get(1).get("availability").asText());
+            org.junit.jupiter.api.Assertions.assertEquals("DISCONTINUED", list.get(1).get("availabilityReason").asText());
+            org.junit.jupiter.api.Assertions.assertFalse(list.get(2).has("availability"));
+            org.junit.jupiter.api.Assertions.assertFalse(list.get(2).has("availabilityUpdatedAt"));
+        }
+        given().queryParam("storeCode", PILOT_CODE).when().get("/api/products/12")
+                .then().statusCode(200).body("layoutCode", equalTo("520/2/3/1"), "availability", equalTo("RELOCATED"));
+        // the stored product is not changed by the view (admin reads the raw document)
+        org.junit.jupiter.api.Assertions.assertEquals("310/1/1/1", relocated.getLayoutCode());
+    }
+
     private static Product product(int id, String storeCode) {
         return new Product(id, "Backpulver", 0.89, "310/1/1/1", null, storeCode);
     }

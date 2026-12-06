@@ -1,6 +1,8 @@
 import IndooroModels
 import XCTest
+#if canImport(simd)
 import simd
+#endif
 @testable import IndooroNavigation
 @testable import IndooroPositioning
 
@@ -85,7 +87,14 @@ final class ReplayAgreementTests: XCTestCase {
             let snapshot = try await rig.latest()
 
             XCTAssertEqual(snapshot.timestamp, expected.t, accuracy: 1e-9)
-            XCTAssertEqual(snapshot.displayedPoint, expected.projected, "projizierte Position bei t=\(expected.t)")
+            // Anzeige: `live` = projizierter Punkt, `lastKnown` = letzter Punkt innerhalb der Haltezeit, `unknown` = kein Punkt.
+            let expectedDisplayed: SIMD2<Float>?
+            switch expected.display {
+            case let .live(point): expectedDisplayed = point
+            case let .lastKnown(point, _): expectedDisplayed = point
+            case .unknown: expectedDisplayed = nil
+            }
+            XCTAssertEqual(snapshot.displayedPoint, expectedDisplayed, "angezeigte Position bei t=\(expected.t)")
             XCTAssertEqual(snapshot.rawPoint, expected.solved, "Rohpunkt bei t=\(expected.t)")
             XCTAssertEqual(snapshot.activeBeaconCount, expected.beaconsUsed, "Messungen bei t=\(expected.t)")
             if expected.solved != nil {

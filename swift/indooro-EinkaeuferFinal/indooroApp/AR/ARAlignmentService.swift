@@ -1,6 +1,8 @@
 import Foundation
 import ARKit
+#if canImport(simd)
 import simd
+#endif
 
 struct ARMapAlignment {
     var worldOriginForMapOrigin: SIMD3<Float>

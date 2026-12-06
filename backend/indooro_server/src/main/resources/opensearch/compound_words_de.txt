@@ -1,0 +1,19 @@
+# Kompositaliste fuer die Produktsuche (eigene Liste, UTF-8, ein Wort pro Zeile).
+# Speist den Filter de_decompound (Subfeld name.compound): ein zusammengesetztes Wort in der Suchanfrage
+# ("Vollmilchschokolade") wird in seine Teile zerlegt, die im Produktnamen stehen koennen.
+# Zeilen mit # und Leerzeilen werden ignoriert; Woerter werden wie Suchtext normalisiert
+# (kleingeschrieben, Umlaute und ß aufgeloest), siehe ProductIndexDefinition.
+#
+# Regel: ein Wort nur aufnehmen, wenn eine Qualitaetsanfrage in search-quality/queries.csv es braucht.
+# Mindestlaenge eines Teilworts: 4 Zeichen (min_subword_size).
+
+vollmilch
+zartbitter
+schokolade
+erdbeer
+vanille
+joghurt
+paprika
+chips
+krauter
+frischkase

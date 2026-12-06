@@ -46,19 +46,23 @@ public struct BeaconSample: Sendable, Equatable {
     public let identity: BeaconIdentity?
     /// Lokaler Name des Advertisements (nur Advertisements).
     public let localName: String?
+    /// Measured-Power-Byte des iBeacon-Frames (dBm bei 1 m, roh gelesen; Gueltigkeit prueft `ReferenceRSSI`).
+    public let measuredPowerDBm: Int?
 
     public init(
         source: Source,
         rssi: Int,
         timestamp: TimeInterval,
         identity: BeaconIdentity? = nil,
-        localName: String? = nil
+        localName: String? = nil,
+        measuredPowerDBm: Int? = nil
     ) {
         self.source = source
         self.rssi = rssi
         self.timestamp = timestamp
         self.identity = identity
         self.localName = localName
+        self.measuredPowerDBm = measuredPowerDBm
     }
 }
 

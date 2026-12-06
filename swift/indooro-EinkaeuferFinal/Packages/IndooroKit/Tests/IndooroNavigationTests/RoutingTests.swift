@@ -1,5 +1,9 @@
 import XCTest
+import IndooroModels
+#if canImport(simd)
 import simd
+#endif
+import IndooroNavigationTestKit
 @testable import IndooroNavigation
 
 /// Task 8.6: deterministische, abbiegeaverse Routensuche.

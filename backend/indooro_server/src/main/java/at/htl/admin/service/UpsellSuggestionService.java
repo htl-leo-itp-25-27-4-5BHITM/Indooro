@@ -1,5 +1,7 @@
 package at.htl.admin.service;
 
+import at.htl.resource.admin.ApiErrorCode;
+import at.htl.resource.admin.ApiException;
 import at.htl.admin.dto.UpsellDtos;
 import at.htl.admin.entity.UpsellDismissalEntity;
 import at.htl.admin.entity.UpsellEventEntity;
@@ -9,6 +11,7 @@ import at.htl.admin.repository.UpsellEventRepository;
 import at.htl.admin.repository.UpsellSuggestionCacheRepository;
 import at.htl.model.Product;
 import at.htl.service.OpenSearchService;
+import at.htl.service.ProductAvailability;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -751,10 +754,11 @@ public class UpsellSuggestionService {
             if (product == null || product.getId() == null) {
                 throw new NotFoundException("Produkt nicht gefunden.");
             }
-            return product;
+            // An unavailable checked product is still the trigger (it was in the cart); only its place is shown as shoppers see it.
+            return ProductAvailability.shopperView(product);
         } catch (IOException exception) {
             LOG.warn("Upsell checked product lookup failed", exception);
-            throw new WebApplicationException("Produktkatalog ist nicht erreichbar.", Response.Status.SERVICE_UNAVAILABLE);
+            throw new ApiException(ApiErrorCode.CATALOG_UNAVAILABLE, "Produktkatalog ist nicht erreichbar.", Response.Status.SERVICE_UNAVAILABLE);
         }
     }
 
@@ -858,10 +862,10 @@ public class UpsellSuggestionService {
             if (candidate == null || candidate.getId() == null || candidate.getName() == null || candidate.getName().isBlank()) {
                 continue;
             }
-            if (excluded.contains(candidate.getId())) {
+            if (excluded.contains(candidate.getId()) || ProductAvailability.isUnavailable(candidate)) {
                 continue;
             }
-            unique.putIfAbsent(candidate.getId(), candidate);
+            unique.putIfAbsent(candidate.getId(), ProductAvailability.shopperView(candidate));
         }
 
         return new ArrayList<>(unique.values());
@@ -890,10 +894,10 @@ public class UpsellSuggestionService {
             if (candidate == null || candidate.getId() == null || candidate.getName() == null || candidate.getName().isBlank()) {
                 continue;
             }
-            if (excluded.contains(candidate.getId())) {
+            if (excluded.contains(candidate.getId()) || ProductAvailability.isUnavailable(candidate)) {
                 continue;
             }
-            unique.putIfAbsent(candidate.getId(), candidate);
+            unique.putIfAbsent(candidate.getId(), ProductAvailability.shopperView(candidate));
         }
 
         return new ArrayList<>(unique.values());

@@ -1,6 +1,7 @@
 export * from "./Button";
 export * from "./Spinner";
 export * from "./Badge";
+export { ProvenanceBadge } from "./ProvenanceBadge";
 export * from "./Layout";
 export * from "./Form";
 export * from "./InfoTip";

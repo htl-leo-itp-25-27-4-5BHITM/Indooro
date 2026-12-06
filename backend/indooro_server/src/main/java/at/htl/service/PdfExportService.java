@@ -32,6 +32,14 @@ public class PdfExportService {
     static final int MAX_METER = 999;
     private static final int MAX_NUMBER_DIGITS = 9;
 
+    // Spalten-Offsets der Produktliste (relativ zum linken Rand der Liste).
+    // Die ID-Spalte fasst die laengste Integer-ID (2147483647: 50.04 pt in Helvetica 9 pt) plus Abstand zum Namen;
+    // der Code behaelt 160 pt Namensbreite und das laengste importierbare Code-Format endet noch auf der Seite.
+    static final float COL_POS  = 0;
+    static final float COL_ID   = 45;
+    static final float COL_NAME = 101;
+    static final float COL_CODE = 261;
+
     public byte[] generatePdf(List<Product> products) throws IOException {
         if (products != null && products.size() > MAX_PRODUCTS) {
             throw new PdfInputException("Maximal " + MAX_PRODUCTS + " Produkte pro PDF-Export erlaubt.");
@@ -219,12 +227,6 @@ public class PdfExportService {
         content.moveTo(x, currentY + 5);
         content.lineTo(x + width, currentY + 5);
         content.stroke();
-
-        // Spalten-Offsets (relativ zu x)
-        final float COL_POS  = 0;
-        final float COL_ID   = 45;
-        final float COL_NAME = 85;
-        final float COL_CODE = 245;
 
         // Header: POS | ID | ARTIKELNAME | CODE
         content.beginText();

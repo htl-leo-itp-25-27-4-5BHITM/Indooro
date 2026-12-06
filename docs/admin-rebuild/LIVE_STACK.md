@@ -48,6 +48,8 @@ Run this only on a disposable local database. The smoke check creates regions, s
 
 ## Start
 
+Kuerzerer Weg fuer die lokale Entwicklung: `scripts/dev/stack.sh` (siehe `docs/dev/LOCAL_STACK.md`). Der Ablauf unten bleibt als Abnahmeprotokoll gueltig.
+
 From the repository root:
 
 ```bash

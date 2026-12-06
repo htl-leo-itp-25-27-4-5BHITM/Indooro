@@ -219,9 +219,26 @@ Format: siehe `docs/IOS_INTEGRATION_SPEC.md`, Abschnitt 3. Der Lab liest zusätz
 
 Aufnahmen ohne `session` (Version 1) importieren unverändert.
 
+## Indooro-Aufzeichnung Version 3 (`indooro-recording/3`)
+
+Normativ: `recording/README.md`. Zusaetzlich zu Version 2 liest der Import:
+
+| Zeile / Feld | Verhalten im Lab |
+| --- | --- |
+| `session.origin` | `measured` -> Herkunft Echtdaten (`real`), `simulated` -> SIMULIERT, `external` -> EXTERN. Fehlt `origin` (oder `/2`, oder keine `session`): UNBEKANNT, Info `recording-origin-unknown`. Ein anderer Wert: Fehler `unknown-recording-origin`, kein Import. Der Dateiname spielt nie eine Rolle |
+| `session.receiver` | Messgeraet, wenn `deviceModel` fehlt |
+| `session.source` | Info `recording-source` (Generator, Seed, Szenario bzw. Datensatz, Lizenz), gespeichert in der Provenienz |
+| `session.role` `exploration`, `shadowMode` | Rolle Exploration (weder Kalibrierung noch Evaluation) |
+| `shadow` | gezaehlt, Info `shadow-lines`, nicht als Messwerte importiert, keine Warnung vor unbekanntem Typ |
+| `truth.kind` `continuous` | nur bei Herkunft `simulated` oder `external`: als **Wahrheitsspur** des Laufs (`continuousTruth`, nach Zeit sortiert) uebernommen, nie als Referenzpunkt oder Marker (Marker- und Referenzzahl unabhaengig von der Zahl der Spurzeilen). Info `continuous-truth`, bei gleichen Zeiten Info `continuous-truth-duplicate-time`. Bei `measured`, unbekannter Herkunft, `/2` oder ohne `session`: Zeilen verworfen, `continuous-truth-ignored` (Warnung bei `measured`, sonst Info) |
+| `truth` ohne `kind` | Marker (Referenzpunkt), nie Spurpunkt |
+| andere `schema`-Version | Warnung `unknown-recording-schema`, gelesen wie `/3` |
+
+Nur eine als `real` uebernommene Aufnahme mit ausdruecklichem `origin: measured` gilt als belegte Messaufnahme.
+
 ## Positionsvergleich `indooro-position-comparison/1` (zwei Verfahren)
 
-Kein Messformat, sondern das Ergebnis von `scripts/field/compare_positioning.sh` (Swift-Werkzeug `compare-positioning`):
+Kein Messformat, sondern das Ergebnis von `scripts/field/compare_positioning.sh` (früher das Swift-Werkzeug `compare-positioning`, jetzt `indooro-replay` mit Schema `/2`; das Lab liest bis EP-11 nur `/1`):
 **eine** Aufnahme, durch die aktuelle App-Pipeline und die `PositioningEngine` gespielt. Die Datei enthält fertige Positionen
 je Tick (`epochs[].current` und `epochs[].engine`, Einheit Meter, 1 Rasterzelle = 1 m), die Referenz (`truth`) und die
 Kennzahlen des Werkzeugs (`summary`). Es läuft kein Algorithmus im Lab.

@@ -1,0 +1,51 @@
+{
+ "schema": "indooro-benchmark-metric-vector/1",
+ "id": "recovery-open-area",
+ "description": "truth outside an aisle: recovery is the first run of 5 epochs within 3 m (from t = 8 s, after 3 s)",
+ "layout": {
+  "shopName": "vector-two-aisles",
+  "gridSize": {"width": 12, "height": 16},
+  "elements": [{"id": 1, "type": "shelf", "x": 0, "y": 0, "width": 2, "height": 9}, {"id": 2, "type": "shelf", "x": 5, "y": 0, "width": 2, "height": 9}, {"id": 3, "type": "shelf", "x": 10, "y": 0, "width": 2, "height": 9}]
+ },
+ "config": {"warmupS": 0.0, "freshnessSeconds": 2.0},
+ "tStart": 0.0,
+ "heard": "always",
+ "eventEndS": 5.0,
+ "truth": [
+   [0, 1.0, 12.0],
+   [1, 1.0, 12.0],
+   [2, 1.0, 12.0],
+   [3, 1.0, 12.0],
+   [4, 1.0, 12.0],
+   [5, 1.0, 12.0],
+   [6, 1.0, 12.0],
+   [7, 1.0, 12.0],
+   [8, 1.0, 12.0],
+   [9, 1.0, 12.0],
+   [10, 1.0, 12.0],
+   [11, 1.0, 12.0],
+   [12, 1.0, 12.0],
+   [13, 1.0, 12.0],
+   [14, 1.0, 12.0],
+   [15, 1.0, 12.0]
+ ],
+ "ticks": [
+   {"t": 0, "valid": false},
+   {"t": 1, "valid": false},
+   {"t": 2, "valid": false},
+   {"t": 3, "valid": false},
+   {"t": 4, "valid": false},
+   {"t": 5, "x": 5.0, "y": 12.0},
+   {"t": 6, "x": 5.0, "y": 12.0},
+   {"t": 7, "x": 5.0, "y": 12.0},
+   {"t": 8, "x": 2.0, "y": 12.0},
+   {"t": 9, "x": 2.0, "y": 12.0},
+   {"t": 10, "x": 2.0, "y": 12.0},
+   {"t": 11, "x": 2.0, "y": 12.0},
+   {"t": 12, "x": 2.0, "y": 12.0},
+   {"t": 13, "x": 2.0, "y": 12.0},
+   {"t": 14, "x": 2.0, "y": 12.0},
+   {"t": 15, "x": 2.0, "y": 12.0}
+ ],
+ "expected": {"recovered": true, "recoveryTime": 3.0}
+}

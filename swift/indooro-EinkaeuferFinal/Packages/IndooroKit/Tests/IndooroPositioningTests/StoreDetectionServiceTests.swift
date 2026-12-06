@@ -1,7 +1,7 @@
 import Foundation
 import IndooroModels
 import IndooroNetworking
-import IndooroTestSupport
+import IndooroPositioningTestSupport
 import XCTest
 @testable import IndooroPositioning
 

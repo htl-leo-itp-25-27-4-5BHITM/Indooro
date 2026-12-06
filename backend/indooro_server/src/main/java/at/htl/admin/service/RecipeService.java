@@ -1,5 +1,7 @@
 package at.htl.admin.service;
 
+import at.htl.resource.admin.ApiErrorCode;
+import at.htl.resource.admin.ApiException;
 import at.htl.admin.dto.CommonDtos;
 import at.htl.admin.dto.RecipeDtos;
 import at.htl.admin.entity.RecordStatus;
@@ -22,6 +24,7 @@ import at.htl.admin.repository.recipe.RecipeTagRepository;
 import at.htl.admin.repository.recipe.RecipeUnitRepository;
 import at.htl.model.Product;
 import at.htl.service.OpenSearchService;
+import at.htl.service.ProductAvailability;
 import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -606,7 +609,10 @@ public class RecipeService {
             );
         }
 
+        boolean droppedUnavailable = preferred.stream()
+                .anyMatch(mapping -> ProductAvailability.isUnavailable(products.get(String.valueOf(mapping.productId))));
         List<RecipeDtos.MappedRecipeProduct> candidates = preferred.stream()
+                .filter(mapping -> !ProductAvailability.isUnavailable(products.get(String.valueOf(mapping.productId))))
                 .map(mapping -> mappedProductFor(mapping, products))
                 .filter(Objects::nonNull)
                 .toList();
@@ -619,7 +625,9 @@ public class RecipeService {
                     List.of(),
                     preferred.get(0).confidence,
                     preferred.get(0).manuallyConfirmed,
-                    "Das gemappte Produkt konnte im Katalog nicht aufgeloest werden."
+                    droppedUnavailable
+                            ? "Produkt ist derzeit nicht verfügbar."
+                            : "Das gemappte Produkt konnte im Katalog nicht aufgeloest werden."
             );
         }
         if (candidates.size() > 1) {
@@ -706,7 +714,7 @@ public class RecipeService {
             product = openSearchService.getProductById(productId);
         } catch (IOException exception) {
             LOG.warn("Could not verify recipe mapping product " + productId, exception);
-            throw new WebApplicationException("Produktkatalog nicht erreichbar.", Response.Status.INTERNAL_SERVER_ERROR);
+            throw new ApiException(ApiErrorCode.CATALOG_UNAVAILABLE, "Produktkatalog nicht erreichbar.", Response.Status.INTERNAL_SERVER_ERROR);
         }
         if (product == null) {
             throw new NotFoundException("Produkt nicht gefunden.");
@@ -727,7 +735,8 @@ public class RecipeService {
         }
     }
 
-    private RecipeDtos.MappedRecipeProduct toMappedProduct(Product product) {
+    private RecipeDtos.MappedRecipeProduct toMappedProduct(Product catalogProduct) {
+        Product product = ProductAvailability.shopperView(catalogProduct);
         return new RecipeDtos.MappedRecipeProduct(
                 product.getId(),
                 product.getName(),

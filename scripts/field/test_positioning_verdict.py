@@ -13,14 +13,32 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import positioning_verdict as pv  # noqa: E402
 
 
-def comparison(name, sha, role="evaluation", origin="field", current=None, engine=None, epochs=300):
+def comparison(name, sha, role="evaluation", origin="field", current=None, engine=None, epochs=300, recording_origin="measured"):
+    """Legacy `/1` file. `recordingOrigin` is the explicit provenance of the recording (the `origin` label alone is not)."""
     base = {"epochsWithTruth": epochs, "median": 2.0, "p90": 4.0, "outageRate": 0.02, "jumpRate": 0.03}
     return {
         "schema": pv.SCHEMA,
         "origin": origin,
+        **({"recordingOrigin": recording_origin} if recording_origin else {}),
         "recording": {"name": name, "sha256": sha},
         "session": {"role": role, "scenario": "S2"} if role else None,
         "summary": {"current": {**base, **(current or {})}, "engine": {**base, **(engine or {})}},
+    }
+
+
+def comparison_v2(name, sha, origin="measured", role="evaluation", baseline=None, candidate=None, epochs=300, strategies=("trilateration", "other")):
+    """`/2` file: summary keyed by strategy id."""
+    base = {"epochsWithTruth": epochs, "median": 2.0, "p90": 4.0, "outageRate": 0.02, "jumpRate": 0.03}
+    summary = {strategies[0]: {**base, **(baseline or {})}}
+    for strategy in strategies[1:]:
+        summary[strategy] = {**base, **(candidate or {})}
+    return {
+        "schema": pv.SCHEMA_V2,
+        "origin": origin,
+        "recording": {"name": name, "sha256": sha},
+        "session": {"role": role, "scenario": "S2"} if role else None,
+        "strategies": [{"id": strategy, "label": strategy} for strategy in strategies],
+        "summary": summary,
     }
 
 
@@ -91,12 +109,12 @@ class VerdictTests(unittest.TestCase):
 
     def test_synthetic_calibration_and_unknown_role_runs_do_not_count(self):
         datas = self.runs(3, engine={"median": 1.0, "p90": 2.0})
-        datas[0]["origin"] = "synthetic"
+        datas[0]["recordingOrigin"] = "simulated"
         datas[1]["session"]["role"] = "calibration"
         datas[2]["session"] = None
         out = self.verdict(datas)
         self.assertIn("Bewertungsläufe gezählt: 0", out)
-        self.assertIn("synthetisch", out)
+        self.assertIn("simuliert", out)
         self.assertIn("calibration", out)
         self.assertIn("unbekannt", out)
         self.assertIn("ERGEBNIS: EXPLORATIV", out)
@@ -135,14 +153,34 @@ class VerdictTests(unittest.TestCase):
         self.assertIn("ERGEBNIS: SCHLECHTER", self.verdict(self.runs(3, engine={"outageRate": 0.0301})))
         self.assertIn("ERGEBNIS: GEMISCHT", self.verdict(self.runs(3, engine={"outageRate": 0.0099})))
 
-    def test_recording_named_synthetic_never_counts_even_if_the_origin_claims_field(self):
+    def test_the_file_name_never_decides_the_origin(self):
         datas = self.runs(3, engine={"median": 1.0, "p90": 2.0})
-        datas[0]["recording"]["name"] = "synthetic-testraum-1.jsonl"
+        datas[0]["recording"]["name"] = "synthetic-testraum-1.jsonl"  # explicit measured declaration wins over the name
+        datas[1]["recording"]["name"] = "rehearsal-testraum-2.jsonl"
+        datas[0]["origin"] = "synthetic"  # legacy name-based field of the Swift CLI is ignored
         out = self.verdict(datas)
-        self.assertIn("Bewertungsläufe gezählt: 2", out)
+        self.assertIn("Bewertungsläufe gezählt: 3", out)
 
-    def test_rehearsal_recordings_are_not_field_runs_unless_explicitly_allowed(self):
-        datas = [comparison(f"rehearsal-eval-{i}.jsonl", f"{i:064d}", engine={"median": 1.0, "p90": 2.0}) for i in range(3)]
+    def test_unknown_origin_never_counts_not_even_when_the_name_looks_like_a_field_run(self):
+        datas = self.runs(3, engine={"median": 1.0, "p90": 2.0})
+        datas[0]["recordingOrigin"] = "unknown"
+        del datas[1]["recordingOrigin"]  # comparison files without the key (older tools) are unknown
+        datas[2]["recordingOrigin"] = "field"  # not a recognized value
+        out = self.verdict(datas)
+        self.assertIn("Bewertungsläufe gezählt: 0", out)
+        self.assertIn("Herkunft unknown", out)
+        self.assertIn("ERGEBNIS: EXPLORATIV", out)
+
+    def test_external_and_unknown_runs_never_count_even_with_allow_rehearsal(self):
+        for origin in ("external", "unknown"):
+            datas = self.runs(3, engine={"median": 1.0, "p90": 2.0}, recording_origin=origin)
+            paths = [self.write(i, d) for i, d in enumerate(datas)]
+            result = pv.evaluate(paths, allow_rehearsal=True)
+            self.assertEqual(len(result.accepted), 0, origin)
+            self.assertEqual(result.verdict, "EXPLORATIV", origin)
+
+    def test_simulated_runs_count_only_with_allow_rehearsal(self):
+        datas = [comparison(f"rehearsal-eval-{i}.jsonl", f"{i:064d}", engine={"median": 1.0, "p90": 2.0}, recording_origin="simulated") for i in range(3)]
         paths = [self.write(i, d) for i, d in enumerate(datas)]
         denied = pv.evaluate(paths)
         self.assertEqual(denied.verdict, "EXPLORATIV")
@@ -172,6 +210,90 @@ class VerdictTests(unittest.TestCase):
 
     def test_wrong_schema_is_an_input_error(self):
         path = self.write(0, {"schema": "other/1"})
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(pv.main([str(path)]), 2)
+
+
+class ProvenanceTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
+    def write(self, index, data):
+        path = Path(self.tmp.name) / f"run{index}-comparison.json"
+        path.write_text(json.dumps(data), encoding="utf-8")
+        return path
+
+    def run_main(self, datas, extra=()):
+        paths = [self.write(i, d) for i, d in enumerate(datas)]
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = pv.main([str(p) for p in paths] + list(extra))
+        return code, out.getvalue()
+
+    def v2(self, n, **kwargs):
+        return [comparison_v2(f"testraum-{i}.jsonl", f"{i:064d}", **kwargs) for i in range(n)]
+
+    def test_v2_with_two_strategies_and_explicit_measured_origin_counts(self):
+        code, out = self.run_main(self.v2(3, candidate={"median": 1.5, "p90": 3.0}))
+        self.assertEqual(code, 0)
+        self.assertIn("Bewertungsläufe gezählt: 3", out)
+        self.assertIn("ERGEBNIS: BESSER", out)
+
+    def test_v2_explicit_baseline_and_candidate_options(self):
+        datas = self.v2(3, strategies=("trilateration", "a", "b"))
+        for data in datas:
+            data["summary"]["b"].update({"median": 1.5, "p90": 3.0})
+        _, out = self.run_main(datas, ["--candidate", "a"])
+        self.assertIn("ERGEBNIS: GLEICHWERTIG", out)
+        _, out = self.run_main(datas, ["--candidate", "b"])
+        self.assertIn("ERGEBNIS: BESSER", out)
+        _, out = self.run_main(datas, ["--baseline", "a", "--candidate", "b"])
+        self.assertIn("ERGEBNIS: BESSER", out)
+
+    def test_v2_unknown_origin_does_not_count_toward_the_minimum(self):
+        datas = self.v2(3, candidate={"median": 1.0, "p90": 2.0})
+        datas[0]["origin"] = "unknown"
+        _, out = self.run_main(datas)
+        self.assertIn("Bewertungsläufe gezählt: 2", out)
+        self.assertIn("Herkunft unknown: kein Messnachweis", out)
+        self.assertIn("ERGEBNIS: EXPLORATIV", out)
+
+    def test_v2_simulated_and_external_never_count(self):
+        for origin in ("simulated", "external"):
+            _, out = self.run_main(self.v2(3, origin=origin, candidate={"median": 1.0, "p90": 2.0}))
+            self.assertIn("Bewertungsläufe gezählt: 0", out)
+            self.assertIn("kein Messnachweis", out)
+
+    def test_name_has_no_effect_on_a_v2_measured_origin(self):
+        datas = self.v2(3, candidate={"median": 1.5, "p90": 3.0})
+        datas[0]["recording"]["name"] = "whatever-name.jsonl"
+        _, out = self.run_main(datas)
+        self.assertIn("Bewertungsläufe gezählt: 3", out)
+
+    def test_legacy_v1_label_alone_does_not_qualify_as_measured(self):
+        datas = [comparison(f"testraum-{i}.jsonl", f"{i:064d}", engine={"median": 1.0, "p90": 2.0}, recording_origin=None) for i in range(3)]
+        _, out = self.run_main(datas)
+        self.assertIn("Bewertungsläufe gezählt: 0", out)
+        self.assertIn("Herkunft unknown: kein Messnachweis", out)
+        self.assertIn("ERGEBNIS: EXPLORATIV", out)
+
+    def test_v1_with_explicit_recording_origin_measured_still_counts(self):
+        datas = [comparison(f"testraum-{i}.jsonl", f"{i:064d}", engine={"median": 1.5, "p90": 3.0}) for i in range(3)]
+        _, out = self.run_main(datas)
+        self.assertIn("ERGEBNIS: BESSER", out)
+
+    def test_single_strategy_prints_figures_and_no_decision_line_and_exits_zero(self):
+        datas = self.v2(2, strategies=("trilateration",))
+        code, out = self.run_main(datas)
+        self.assertEqual(code, 0)
+        self.assertIn("no candidate strategy: no decision applicable", out)
+        self.assertIn("testraum-0.jsonl", out)
+        self.assertIn("Median 2.000", out)
+        self.assertNotIn("ERGEBNIS: BESSER", out)
+
+    def test_wrong_schema_exits_two(self):
+        path = self.write(0, {"schema": "indooro-position-comparison/3"})
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(pv.main([str(path)]), 2)
 

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Erzeugt SYNTHETISCHE Aufnahmen im Format `indooro-recording/2` fuer die Generalprobe des Feldtags.
+"""Erzeugt SYNTHETISCHE Aufnahmen im Format `indooro-recording/3` (origin `simulated`) fuer die Generalprobe des Feldtags.
 
 Raum wie `SPAR-Leonding-002`: Raster 5 x 9 m, 8 Regale, 4 Beacons `Indooro1` bis `Indooro4` an den Ecken.
-Fuenf Dateien, deterministisch (fester Seed je Lauf), jede mit `session`-Zeile, Wahrheitsmarken `M<n>` und
+Fuenf Dateien, deterministisch (fester Seed je Lauf), jede mit `session`-Zeile (origin `simulated`, `source` mit
+Generator, Version, Seed, Szenario und Parameter-Hash, kein app/deviceModel/os), Wahrheitsmarken `M<n>` und
 Funkwerten aus einem Log-Distanz-Modell:
 
     rehearsal-eval-1.jsonl          Rolle evaluation, S2, alles in Ordnung
@@ -22,9 +23,11 @@ Aufruf (Repo-Wurzel):
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import random
+import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -32,7 +35,24 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 Point = Tuple[float, float]
 
+
+def _load_channel_profile(profile_id: str) -> Dict[str, float]:
+    """Parameters of a profile of channel/profiles/indooro-channel-profiles.json (EP-25, standard library only)."""
+    path = Path(__file__).resolve().parents[2] / "channel" / "profiles" / "indooro-channel-profiles.json"
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise SystemExit(f"Kanalprofil-Datei nicht lesbar: {path}: {error}")
+    for profile in document.get("profiles", []):
+        if profile.get("id") == profile_id:
+            return profile["params"]
+    raise SystemExit(f"Kanalprofil {profile_id!r} fehlt in {path}")
+
+
+_CHANNEL = _load_channel_profile("field-testroom")
+
 HERE = Path(__file__).resolve().parent
+REPO_ROOT = HERE.parents[1]
 FIXTURE_DIR = HERE / "fixtures" / "synthetic"
 LAYOUT_FIXTURE = FIXTURE_DIR / "layout-spar-leonding-002.json"
 REHEARSAL_PREFIX = "rehearsal-"
@@ -51,10 +71,16 @@ SHELVES: List[Tuple[int, int, int, int]] = [(x, y, 1, 1) for y in (1, 3, 5, 7) f
 TICK_S = 0.35
 SPEED_MPS = 1.2
 RANGING_PERIOD_S = 1.0
-TX_POWER_AT_1M = -59.0
-PATH_LOSS_EXPONENT = 2.2
+TX_POWER_AT_1M = _CHANNEL["p1m_dbm"]
+PATH_LOSS_EXPONENT = _CHANNEL["path_loss_n"]
+DEFAULT_RSSI_SIGMA_DB = _CHANNEL["sigma_fast_db"]
+FLOOR_DISTANCE_M = _CHANNEL["d0_m"]
 HEAR_RANGE_M = 14.0
 START_TIME = 1_795_000_000.0  # fest, nicht echt
+
+SESSION_SCHEMA = "indooro-recording/3"
+GENERATOR_ID = "make_synthetic_recordings"
+GENERATOR_VERSION = "1.0.0"  # bei jeder Aenderung der Konstanten oder des Modells erhoehen
 
 
 @dataclass(frozen=True)
@@ -65,7 +91,7 @@ class RunSpec:
     scenario: str  # S1..S4
     device_model: str
     os: str
-    rssi_sigma_db: float = 2.5
+    rssi_sigma_db: float = DEFAULT_RSSI_SIGMA_DB
     silent_beacons: Tuple[str, ...] = ()
     sync_label: Optional[str] = None
 
@@ -78,6 +104,35 @@ RUN_SPECS: List[RunSpec] = [
             rssi_sigma_db=7.0, silent_beacons=("Indooro4",)),
     RunSpec("rehearsal-calibration-1.jsonl", 55, "calibration", "S1", "iPhone15,3", "iOS 18.1"),
 ]
+
+def receiver_profile(device_model: str) -> str:
+    """Id des simulierten Empfaengerprofils, abgeleitet vom Geraetemodell-Argument (z. B. `profile-iphone15-3`)."""
+    return "profile-" + re.sub(r"[^a-z0-9]+", "-", device_model.lower()).strip("-")
+
+
+def parameter_hash(spec: RunSpec) -> str:
+    """SHA-256 der kanonischen JSON-Darstellung aller Konstanten, die die Messwerte bestimmen (ohne Seed)."""
+    constants = {
+        "grid": GRID, "beacons": BEACONS, "shelves": SHELVES, "tickS": TICK_S, "speedMps": SPEED_MPS,
+        "rangingPeriodS": RANGING_PERIOD_S, "txPowerAt1m": TX_POWER_AT_1M, "pathLossExponent": PATH_LOSS_EXPONENT,
+        "hearRangeM": HEAR_RANGE_M, "startTime": START_TIME, "rssiSigmaDb": spec.rssi_sigma_db,
+        "silentBeacons": list(spec.silent_beacons),
+    }
+    canonical = json.dumps(constants, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def session_line(spec: RunSpec, t: float) -> Dict[str, object]:
+    return {
+        "type": "session", "t": t, "schema": SESSION_SCHEMA, "origin": "simulated",
+        "receiver": receiver_profile(spec.device_model),
+        "source": {
+            "kind": "simulator", "generator": GENERATOR_ID, "version": GENERATOR_VERSION, "seed": spec.seed,
+            "scenarioId": Path(spec.name).stem, "parameterHash": parameter_hash(spec),
+        },
+        "scenario": spec.scenario, "role": spec.role,
+    }
+
 
 # Weg: zweimal um die Regale, dann durch den mittleren Gang hin und zurueck. Marker an jeder Ecke.
 LOOP: List[Point] = [(0.5, 0.5), (4.5, 0.5), (4.5, 8.5), (0.5, 8.5), (0.5, 0.5)]
@@ -142,8 +197,7 @@ class Writer:
         self.next_ranging = self.t
         self.markers = 0
         self.lines: List[Dict[str, object]] = [
-            {"type": "session", "t": self.t, "schema": "indooro-recording/2", "app": "Indooro 1.0 (rehearsal)",
-             "deviceModel": spec.device_model, "os": spec.os, "scenario": spec.scenario, "role": spec.role},
+            session_line(spec, self.t),
             {"type": "layout", "t": self.t, "revision": 1},
         ]
         if spec.sync_label:
@@ -156,7 +210,7 @@ class Writer:
         for name, _minor, beacon in BEACONS:
             if name in self.spec.silent_beacons:
                 continue
-            distance = max(0.3, _distance(position, beacon))
+            distance = max(FLOOR_DISTANCE_M, _distance(position, beacon))
             if distance > HEAR_RANGE_M:
                 continue
             rssi = TX_POWER_AT_1M - 10 * PATH_LOSS_EXPONENT * math.log10(distance) + self.rng.gauss(0, self.spec.rssi_sigma_db)

@@ -119,6 +119,17 @@ export function parseCampaignBundle(text: string): { bundle?: CampaignBundle; is
         coll.add("bundle-reference", "error", i + 1, (n) => `${where}: ${n} ungültige Referenzpunkte.`);
       }
     });
+    if (r.continuousTruth !== undefined) {
+      if (!Array.isArray(r.continuousTruth)) {
+        coll.add("bundle-continuous-truth", "error", undefined, () => `${where}: continuousTruth ist keine Liste.`);
+      } else {
+        r.continuousTruth.forEach((p, i) => {
+          if (!isObj(p) || !isNum(p.t) || !isPoint(p.position)) {
+            coll.add("bundle-continuous-truth", "error", i + 1, (n) => `${where}: ${n} ungültige Punkte der Wahrheitsspur.`);
+          }
+        });
+      }
+    }
     issues.push(...coll.toIssues());
   });
 

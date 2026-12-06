@@ -3,8 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import { ApiClientError, type ApiClient } from "./api/client";
 import { LayoutEditor } from "./editor/LayoutEditor";
 import type { LayoutDocument } from "./editor/model";
+import type { ImportSource } from "./editor/floorplanApply";
 import type { AssignedBeacon } from "./editor/validation";
 import { MobileCurrentPreview } from "./editor/MobileCurrentPreview";
+import { describePublication, type Publication } from "./editor/publications";
+import { firstIds, summarizeLayoutDiff } from "./editor/versionDiff";
 
 interface LayoutVersion {
   layoutId: string;
@@ -12,6 +15,9 @@ interface LayoutVersion {
   layoutName?: string | null;
   status: "DEFAULT" | "DRAFT" | "ACTIVE" | "ARCHIVED";
   createdAt?: string | null;
+  changeNote?: string | null;
+  createdByLabel?: string | null;
+  elementCount?: number | null;
   layout?: LayoutDocument;
 }
 const STATUS_LABELS: Record<LayoutVersion["status"], string> = { DEFAULT: "Vorlage", DRAFT: "Entwurf", ACTIVE: "Aktiv", ARCHIVED: "Archiviert" };
@@ -41,6 +47,11 @@ export function EditorRoute({ api }: { api: ApiClient }) {
   const [versionError, setVersionError] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
   const [versionRevision, setVersionRevision] = useState(0);
+  const [historyBusy, setHistoryBusy] = useState(false);
+  const [historyMessage, setHistoryMessage] = useState<{ error: boolean; text: string } | null>(null);
+  const [note, setNote] = useState("");
+  const [publications, setPublications] = useState<Publication[] | null>(null);
+  const [pubError, setPubError] = useState(false);
   const secondaryRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -73,6 +84,9 @@ export function EditorRoute({ api }: { api: ApiClient }) {
     api.get<LayoutVersion[]>(`/api/stores/${encodeURIComponent(storeId)}/layout/versions`, { signal: controller.signal })
       .then((result) => { if (!controller.signal.aborted) { setVersions(Array.isArray(result) ? result : []); setVersionError(null); } })
       .catch((cause: unknown) => { if (!controller.signal.aborted) setVersionError(describeError(cause, "Versionsliste konnte nicht geladen werden.")); });
+    api.get<Publication[]>(`/api/stores/${encodeURIComponent(storeId)}/layout/publications`, { signal: controller.signal })
+      .then((result) => { if (!controller.signal.aborted) { setPublications(result); setPubError(false); } })
+      .catch(() => { if (!controller.signal.aborted) setPubError(true); });
     return () => controller.abort();
   }, [api, storeId, revision, versionRevision]);
 
@@ -81,12 +95,13 @@ export function EditorRoute({ api }: { api: ApiClient }) {
   if (!context || !version?.layout) return <LoadingState>Layout-Editor wird geladen …</LoadingState>;
 
   const base = `/api/stores/${encodeURIComponent(storeId)}/layout`;
-  const saveDraft = async (document: LayoutDocument) => {
+  const saveDraft = async (document: LayoutDocument, options?: { importSource?: ImportSource }) => {
     const response = await api.post<LayoutVersion>(`${base}/versions`, {
       layoutName: document.shopName || context.store.name,
-      changeNote: "Im neuen Layout-Editor als Entwurf gespeichert",
+      changeNote: options?.importSource ? "Aus Grundrissdatei importiert und als Entwurf gespeichert" : "Im neuen Layout-Editor als Entwurf gespeichert",
       activate: false,
-      layout: document
+      layout: document,
+      ...(options?.importSource ? { importSource: options.importSource } : {})
     });
     if (!response.layoutId || response.status !== "DRAFT") throw new Error("Server hat keinen gültigen Entwurf bestätigt.");
     setSavedDraftId(response.layoutId);
@@ -96,22 +111,58 @@ export function EditorRoute({ api }: { api: ApiClient }) {
   };
   const activationId = version.status === "ARCHIVED" ? version.layoutId : savedDraftId;
   const publish = activationId ? async () => {
-    const response = await api.post<LayoutVersion>(`${base}/versions/${encodeURIComponent(activationId)}/activate`, {});
+    const expectedActiveLayoutId = versions.find((item) => item.status === "ACTIVE")?.layoutId;
+    const response = await api.post<LayoutVersion>(`${base}/versions/${encodeURIComponent(activationId)}/activate`, { note, expectedActiveLayoutId }).catch((cause: unknown) => {
+      throw (cause as ApiClientError).status === 409 ? new Error("Inzwischen wurde eine andere Version veröffentlicht. Bitte neu laden.") : cause;
+    });
     if (response.status !== "ACTIVE") throw new Error("Server hat die Veröffentlichung nicht bestätigt.");
     setVersion(response);
     setSavedDraftId(null);
+    setNote("");
+    setVersionRevision((value) => value + 1);
     setVersions((current) => current.map((item) => ({ ...item, status: item.layoutId === response.layoutId ? "ACTIVE" : item.status === "ACTIVE" ? "ARCHIVED" : item.status })));
   } : undefined;
+
+  const restore = async (item: LayoutVersion) => {
+    if (historyBusy || !window.confirm(`Version ${item.versionNo} als neuen Entwurf wiederherstellen? Nicht gespeicherte Änderungen im Editor gehen verloren. Die aktive Version bleibt unverändert.`)) return;
+    setHistoryBusy(true);
+    try {
+      const created = await api.post<LayoutVersion>(`${base}/versions/${encodeURIComponent(item.layoutId)}/restore`, {});
+      window.location.href = `/admin/next/editor/?storeId=${encodeURIComponent(storeId)}&layoutId=${encodeURIComponent(created.layoutId)}`;
+    } catch (cause) {
+      setHistoryMessage({ error: true, text: describeError(cause, "Wiederherstellen fehlgeschlagen.") });
+      setHistoryBusy(false);
+    }
+  };
+  const compare = async (item: LayoutVersion) => {
+    const baseItem = versions.find((entry) => entry.status === "ACTIVE") ?? versions.find((entry) => entry.status === "DRAFT" && entry.layoutId !== item.layoutId);
+    if (!baseItem || baseItem.layoutId === item.layoutId) { setHistoryMessage({ error: false, text: "Keine andere Version zum Vergleichen vorhanden." }); return; }
+    setHistoryBusy(true);
+    try {
+      const [chosen, other] = await Promise.all([item, baseItem].map((entry) => api.get<LayoutVersion>(`${base}/versions/${encodeURIComponent(entry.layoutId)}`)));
+      if (!validDocument(chosen.layout) || !validDocument(other.layout)) throw new Error("Layout-Daten sind unvollständig.");
+      const diff = summarizeLayoutDiff(other.layout, chosen.layout);
+      const list = (label: string, ids: string[]) => ids.length ? ` ${label}: ${firstIds(ids).join(", ")}${ids.length > firstIds(ids).length ? " …" : ""}.` : "";
+      setHistoryMessage({ error: false, text: `v${item.versionNo} gegenüber v${baseItem.versionNo} (${STATUS_LABELS[baseItem.status]}): +${diff.added.length} hinzugefügt, −${diff.removed.length} entfernt, ${diff.changed.length} geändert${diff.gridChanged ? ", Rastergröße geändert" : ""}.${list("Neu", diff.added)}${list("Entfernt", diff.removed)}${list("Geändert", diff.changed)}` });
+    } catch (cause) {
+      setHistoryMessage({ error: true, text: describeError(cause, "Vergleich fehlgeschlagen.") });
+    }
+    setHistoryBusy(false);
+  };
 
   return <div className="editor-route editor-viewport">
     <div className="editor-fit">
     <div className="editor-route-header"><div className="editor-route-title"><p className="eyebrow">{context.store.storeCode} · {context.store.name}</p><h2>Layout Editor</h2><p>Version {version.versionNo ?? "–"} · {STATUS_LABELS[version.status] ?? version.status}</p></div><div className="editor-route-links"><button type="button" className="button" onClick={() => secondaryRef.current?.scrollIntoView()}>Vorschau & Versionen</button><a className="button" href={`/admin/next/stores/detail/?storeId=${encodeURIComponent(storeId)}`}>Store-Detail öffnen</a></div></div>
+    <label>Notiz zur Veröffentlichung <input value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} /></label>
     <LayoutEditor key={storeId} api={api} initialDocument={version.layout} mode="store" storeId={storeId} storeName={context.store.name} assignedBeacons={context.assignedBeacons ?? []} onSaveDraft={saveDraft} onPublish={publish} publishLabel={version.status === "ARCHIVED" ? "Version wieder aktivieren" : "Veröffentlichen"} publishPrompt={version.status === "ARCHIVED" ? "Diese ältere Version wieder aktivieren? Die mobile Ansicht verwendet danach genau diese gespeicherte Version." : undefined} onBack={() => { window.location.href = `/admin/next/stores/detail/?storeId=${encodeURIComponent(storeId)}`; }} />
     </div>
     <div ref={secondaryRef}><MobileCurrentPreview api={api} storeId={storeId} refreshKey={`${version.layoutId}:${version.status}`} draft={version.status === "DRAFT" ? { layoutId: version.layoutId, layout: version.layout } : null} assignedBeacons={context.assignedBeacons ?? []} /></div>
-    <section className="notice version-history"><div className="section-heading"><h3>Versionen</h3><span>Öffnen lädt die gewählte Version im Editor.</span></div>
-      {versionError && <div role="alert"><p>Versionsliste nicht verfügbar: {versionError}</p><button type="button" className="button" onClick={() => setVersionRevision((value) => value + 1)}>Versionen erneut laden</button></div>}
-      {!versionError && (versions.length ? <ul>{versions.map((item) => <li key={item.layoutId}><span>v{item.versionNo} · {item.layoutName || "Layout"} · {STATUS_LABELS[item.status] ?? item.status}</span><a href={`/admin/next/editor/?storeId=${encodeURIComponent(storeId)}&layoutId=${encodeURIComponent(item.layoutId)}`}>Öffnen</a></li>)}</ul> : <p>Noch keine gespeicherten Versionen.</p>)}
+    <section className="notice version-history"><div className="section-heading"><h3>Versionen</h3><span>Öffnen lädt die gewählte Version im Editor. Vergleichen: mit der aktiven Version.</span></div>
+      {(versionError || pubError) && <div role="alert"><p>{versionError ? `Versionsliste nicht verfügbar: ${versionError}` : "Veröffentlichungen nicht geladen."}</p><button type="button" className="button" onClick={() => setVersionRevision((value) => value + 1)}>Versionen erneut laden</button></div>}
+      {historyMessage && <p role={historyMessage.error ? "alert" : "status"}>{historyMessage.text}</p>}
+      {!versionError && (versions.length ? <ul>{versions.map((item) => <li key={item.layoutId}><span>v{item.versionNo} · {item.layoutName || "Layout"} · {STATUS_LABELS[item.status] ?? item.status} · {item.createdByLabel || "–"} · {item.createdAt ? new Date(item.createdAt).toLocaleString("de-AT") : "–"} · {item.elementCount ?? "–"} Elemente<br />{item.changeNote || "–"}</span><span className="version-actions"><a href={`/admin/next/editor/?storeId=${encodeURIComponent(storeId)}&layoutId=${encodeURIComponent(item.layoutId)}`}>Öffnen</a><button type="button" className="button" aria-disabled={historyBusy} onClick={() => void restore(item)}>Als Entwurf wiederherstellen</button><button type="button" className="button" aria-disabled={historyBusy} onClick={() => void compare(item)}>Vergleichen</button></span></li>)}</ul> : <p>Noch keine gespeicherten Versionen.</p>)}
+      <h3>Veröffentlichungen</h3>
+      {publications?.length ? <ul>{publications.map((item) => <li key={item.publicationId}><span>{describePublication(item)}<br />{item.note}</span></li>)}</ul> : <p>Noch keine Einträge.</p>}
     </section>
   </div>;
 }

@@ -1,0 +1,7 @@
+# header
+# @accepted 2026-10-18 PR #162: layout typing and paging bounds
+GET /api/regions the response property x became nullable for the status `200`
+# @accepted 2026-11-04 PR #204: nine readiness finding codes added
+POST /api/stores removed the success response with the status `200`
+# @accepted 2026-12-10 PR #350: error envelope members
+GET /api/stores the `query` request parameter `size`, the max was set to `100.00`

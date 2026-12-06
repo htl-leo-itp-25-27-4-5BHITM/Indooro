@@ -102,3 +102,17 @@ backups/
 # Layouts, die fetch_layout.py fuer den Feldtag holt (Arbeitskopie; Beacon-Koordinaten koennen vom Maßband abweichen)
 swift/indooro-EinkaeuferFinal/NavigationFixtures/layouts/
 target-full-run/
+
+# Engineering program: external research datasets (see docs/engineering/research/ble-datasets.md)
+/research-data/
+
+# Python packaging output (tools/sim-lab)
+*.egg-info/
+__pycache__/
+.pytest_cache/
+
+# simlab benchmark work directory (generated recordings, never committed)
+/tools/sim-lab/.work/
+
+# local Swift scratch build directories (e.g. --scratch-path .swift-build-<id>)
+.swift-build*/

@@ -4,8 +4,8 @@
 Schritte:
   1. Jede Aufnahme anonymisieren und mit `check_recording_anonymized` prüfen. Bei einem Verstoß Abbruch,
      bevor irgendetwas ausgewertet wird. Die Originale bleiben unverändert.
-  2. Je Aufnahme `analyze_walk` (Replay-Report) und der Vergleich aktuelle Pipeline gegen PositioningEngine
-     (`compare_positioning`, liefert `<name>-comparison.json`).
+  2. Je Aufnahme `analyze_walk` (Replay-Report) und der Replay mit `indooro-replay`
+     (`compare_positioning`, liefert `<name>-comparison.json`, Schema `indooro-position-comparison/2`).
   3. `positioning_verdict` über alle Bewertungsläufe (Rolle `evaluation`), genau nach der Regel im Dokument.
   4. Übergabeordner für das Positioning Lab (`import_recordings`), abschaltbar mit `--no-lab-import`.
   5. `BERICHT.md` (deutsch) und 6. `KOMMENTAR_195.md` (zum Einfuegen als GitHub-Kommentar in #195).
@@ -19,7 +19,9 @@ Aufruf (Repo-Wurzel, über den Wrapper):
 
 Exit: 0 Bericht geschrieben (egal welches Ergebnis, auch SCHLECHTER), 1 Fehler (Anonymisierung, ein Werkzeug
 ist fehlgeschlagen; der Bericht wird, soweit möglich, trotzdem geschrieben), 2 Aufruf- oder Eingabefehler.
-Braucht für echte Auswertungen macOS mit Swift (`swift test`, `swift run`); ohne `swift` Abbruch mit Exit 2.
+Braucht für echte Auswertungen Swift (`swift test`, `swift run indooro-replay`); ohne `swift` Abbruch mit Exit 2.
+Optionen der Regel bei Schema /2: `--baseline ID`, `--candidate ID`; `--strategies a,b` wird an `indooro-replay` weitergegeben.
+Ohne zweite Strategie liefert der Replay nur `trilateration`: dann steht im Bericht "no candidate strategy: no decision applicable".
 """
 
 from __future__ import annotations
@@ -40,8 +42,10 @@ import compare_positioning as cp  # noqa: E402
 import fetch_layout  # noqa: E402
 import field_stats  # noqa: E402
 import positioning_verdict as pv  # noqa: E402
+import recording_origin  # noqa: E402
 import walk_report  # noqa: E402
 from check_recording_anonymized import check_lines, split_lines  # noqa: E402
+from validate_recording import check_timeline, notes_for_report  # noqa: E402
 
 REPO_ROOT = aw.REPO_ROOT
 LAB_DIR = REPO_ROOT / "tools" / "beacon-lab"
@@ -90,7 +94,7 @@ def shadow_comparison(recording: Path, anonymized: Path, out_dir: Path, name: st
 
     Sobald der Recorder je Epoche die alte und die neue Position in dieselbe Aufnahme schreibt und
     `compare_positioning.py` das lesen kann, wertet diese Funktion die Aufnahme aus und gibt den Pfad der
-    `<name>-comparison.json` zurueck (Schema `indooro-position-comparison/1`, Felder `origin`, `recording.name`,
+    `<name>-comparison.json` zurueck (Schema `indooro-position-comparison/1`, Felder `origin` (bei `/2` die Herkunft) oder `recordingOrigin` (bei `/1`), `recording.name`,
     `recording.sha256`, `session`, `summary.current|engine`, wie `positioning_verdict.py` sie liest). Gibt sie
     None zurueck, nimmt der Auswerter den Replay. Alles danach (Regel, Bericht, Kommentar) bleibt unverändert;
     der Bericht nennt als Quelle dann "Schattenbetrieb".
@@ -111,22 +115,27 @@ class Run:
     role: Optional[str] = None
     scenario: Optional[str] = None
     device: Optional[str] = None
+    origin: str = "unknown"  # aus der Kopfzeile (recording_origin), nie aus dem Dateinamen
     layout_beacons_silent: List[str] = field(default_factory=list)
     report_path: Optional[Path] = None
     comparison_path: Optional[Path] = None
     comparison: Optional[Dict[str, object]] = None
     source: str = "Replay"  # Replay | Schattenbetrieb
+    baseline_id: Optional[str] = None  # Schluessel in summary (Basislinie), aus pv.roles
+    candidate_id: Optional[str] = None  # Schluessel in summary (Kandidat), None: keine Kandidaten-Strategie
     errors: List[str] = field(default_factory=list)  # Werkzeugfehler (fuehren zu Exit 1)
     excluded: Optional[str] = None  # Grund, warum der Lauf nicht zählt
     counted: bool = False
 
     @property
     def rehearsal(self) -> bool:
-        return self.path.name.startswith(REHEARSAL_PREFIX)
+        """Simulierte Aufnahme (origin simulated), z. B. aus make_synthetic_recordings.py."""
+        return self.origin == "simulated"
 
     @property
     def synthetic(self) -> bool:
-        return self.path.name.startswith(aw.SYNTHETIC_PREFIX)
+        """Fremddaten (origin external): keine eigene Messung."""
+        return self.origin == "external"
 
 
 @dataclass
@@ -198,8 +207,10 @@ def read_session(run: Run) -> List[Dict[str, object]]:
         if record.get("type") == "session":
             run.role = record.get("role") if isinstance(record.get("role"), str) else None
             run.scenario = record.get("scenario") if isinstance(record.get("scenario"), str) else None
-            run.device = record.get("deviceModel") if isinstance(record.get("deviceModel"), str) else None
+            model = record.get("deviceModel") or record.get("receiver")  # /3 ohne Geraet: Empfaengerprofil
+            run.device = model if isinstance(model, str) else None
             break
+    run.origin = recording_origin.origin_of_records(records)
     return records
 
 
@@ -216,6 +227,9 @@ def process_run(
     replay_runner: aw.ReplayRunner,
     compare_runner: cp.CompareRunner,
     shadow: ShadowHook,
+    baseline: Optional[str] = None,
+    candidate: Optional[str] = None,
+    strategies: Optional[str] = None,
 ) -> None:
     work = out_dir / "work"
     reports = out_dir / "reports"
@@ -254,7 +268,7 @@ def process_run(
         try:
             code = cp.compare(
                 run.anonymized, store=None, layout=layout, site=site, work_dir=work,
-                runner=compare_runner, fetcher=fetch_layout.main,
+                runner=compare_runner, fetcher=fetch_layout.main, strategies=strategies,
             )
         except aw.AnalysisError as error:
             run.errors.append(f"Vergleich (compare_positioning) fehlgeschlagen: {error}")
@@ -275,12 +289,20 @@ def process_run(
         run.errors.append(f"Vergleichsdatei nicht lesbar: {error}")
         return
     run.comparison = data if isinstance(data, dict) else None
+    if run.comparison is not None:
+        if run.comparison.get("schema") in (pv.SCHEMA, pv.SCHEMA_V2):
+            run.baseline_id, run.candidate_id = pv.roles(run.comparison, baseline, candidate)
+        run.comparison[recording_origin.comparison_key(run.comparison)] = run.origin  # auch fuer den Schatten-Hook: Herkunft aus der Kopfzeile
+        try:
+            recording_origin.annotate_comparison(run.comparison_path, run.origin)
+        except OSError as error:
+            run.errors.append(f"Herkunft nicht in die Vergleichsdatei geschrieben: {error}")
 
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Schritt 3: Regel
 
-def apply_rule(runs: Sequence[Run]) -> pv.Evaluation:
+def apply_rule(runs: Sequence[Run], baseline: Optional[str] = None, candidate: Optional[str] = None) -> pv.Evaluation:
     """Alle Läufe mit Vergleichsdatei durch die Regel. Zusaetzliche Ausschlüsse aus Abschnitt 3 (Punkt 5)."""
     candidates: List[Run] = []
     for run in runs:
@@ -295,8 +317,9 @@ def apply_rule(runs: Sequence[Run]) -> pv.Evaluation:
             continue
         candidates.append(run)
     try:
-        # Probeaufnahmen (rehearsal-*) zählen hier mit; der Bericht trägt dann den Kasten PROBELAUF.
-        evaluation = pv.evaluate([run.comparison_path for run in candidates], allow_rehearsal=True)  # type: ignore[misc]
+        # Simulierte Aufnahmen (origin simulated) zählen hier mit; der Bericht trägt dann den Kasten PROBELAUF.
+        # Aufnahmen ohne ausdrückliche Herkunft (unknown) zählen nie.
+        evaluation = pv.evaluate([run.comparison_path for run in candidates], allow_rehearsal=True, baseline=baseline, candidate=candidate)  # type: ignore[misc]
     except pv.InputError as error:
         raise FieldDayError(f"Vergleichsdatei ungültig: {error}")
     counted = {run.path: run for run in evaluation.accepted}
@@ -324,9 +347,9 @@ def lab_import(runs: Sequence[Run], out_dir: Path, site: str, date: str, enabled
         return f"Übersprungen: import_recordings nicht ladbar ({error})."
     target = out_dir / "lab-import"
     incoming = out_dir / "anonymized"
-    # Probe- und synthetische Aufnahmen behalten ihre Kennzeichnung im Dateinamen (rehearsal-/synthetic-), damit sie im
-    # Lab nie wie echte Feldaufnahmen aussehen. import_recordings benennt nach `<site>-<date>-<n>`; die Kennung kommt in `site`.
-    marker = next((p for p in (REHEARSAL_PREFIX, aw.SYNTHETIC_PREFIX) if any(r.path.name.startswith(p) for r in runs)), "")
+    # Simulierte und externe Aufnahmen behalten eine Kennzeichnung im Dateinamen (nur Hinweis; das Lab liest die Herkunft
+    # aus der Kopfzeile). import_recordings benennt nach `<site>-<date>-<n>`; die Kennung kommt in `site`.
+    marker = REHEARSAL_PREFIX if any(r.rehearsal for r in runs) else (aw.SYNTHETIC_PREFIX if any(r.synthetic for r in runs) else "")
     try:
         results = import_recordings.run(incoming, target / "recordings", f"{marker}{site}", date, move=False, dry_run=False)
         (target / "comparisons").mkdir(parents=True, exist_ok=True)
@@ -358,7 +381,9 @@ def pct(value: float, digits: int = 1, sign: bool = False) -> str:
 
 
 def figure(run: Run, method: str, key: str) -> Optional[float]:
+    """`method` ist `current` (Basislinie) oder `engine` (Kandidat); der Schluessel in `summary` kommt aus `pv.roles`."""
     summary = run.comparison.get("summary") if run.comparison else None
+    method = (run.baseline_id if method == "current" else run.candidate_id) or "\0"
     block = summary.get(method) if isinstance(summary, dict) else None
     value = block.get(key) if isinstance(block, dict) else None
     return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
@@ -392,6 +417,7 @@ VERDICT_TEXT = {
     "SCHLECHTER": "Die neue Positionsberechnung war in diesem Test bei mindestens einer Kennzahl schlechter. Das Flag bleibt aus, die Ursache wird untersucht.",
     "GEMISCHT": "Die Regel ist nicht erfüllt (zum Beispiel nur eine Kennzahl besser oder besser und schlechter zugleich). Das Flag bleibt aus.",
     "EXPLORATIV": "Zu wenige Bewertungsläufe für eine Entscheidung: noch nicht entscheiden. Das Flag bleibt aus, weitere Läufe aufnehmen.",
+    "KEIN_KANDIDAT": "Der Replay enthielt nur eine Strategie. Ohne Kandidat gibt es nichts zu vergleichen: no candidate strategy: no decision applicable. Das Flag bleibt aus.",
 }
 VERDICT_SHORT = {
     "BESSER": "BESSER – Vorschlag zum Einschalten möglich (eigener Change)",
@@ -399,25 +425,26 @@ VERDICT_SHORT = {
     "SCHLECHTER": "SCHLECHTER – Flag bleibt aus, Ursache untersuchen",
     "GEMISCHT": "GEMISCHT – Flag bleibt aus",
     "EXPLORATIV": "EXPLORATIV – noch nicht entscheiden, Flag bleibt aus",
+    "KEIN_KANDIDAT": "KEIN KANDIDAT – no candidate strategy: no decision applicable",
 }
-PROBE_LINE = "PROBELAUF / SYNTHETISCH – keine Messung. Diese Zahlen nie zitieren und nicht für die Entscheidung verwenden."
+PROBE_LINE = "PROBELAUF / SIMULIERT oder EXTERN – keine Messung. Diese Zahlen nie zitieren und nicht für die Entscheidung verwenden."
 PROBE_BANNER = (
-    "> **PROBELAUF / SYNTHETISCH – keine Messung.** Diese Aufnahmen sind erzeugt (`rehearsal-*` oder `synthetic-*`). "
+    "> **PROBELAUF / SIMULIERT oder EXTERN – keine Messung.** Diese Aufnahmen erklären in ihrer Kopfzeile `origin` simulated oder external. "
     "Das Ergebnis zeigt nur, dass die Werkzeugkette läuft. Diese Zahlen nie zitieren und nicht für die Entscheidung verwenden."
 )
 
 
 def runs_table(runs: Sequence[Run]) -> List[str]:
     lines = [
-        "| Lauf | Rolle / Szenario | Gerät | Epochen mit Referenz | Median (m) aktuell / Engine | P90 (m) aktuell / Engine "
-        "| Ausfall (%) aktuell / Engine | Sprung (%) aktuell / Engine | Status |",
-        "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |",
+        "| Lauf | Herkunft | Rolle / Szenario | Gerät | Epochen mit Referenz | Median (m) Basis / Kandidat | P90 (m) Basis / Kandidat "
+        "| Ausfall (%) Basis / Kandidat | Sprung (%) Basis / Kandidat | Status |",
+        "| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |",
     ]
     for run in runs:
-        epochs = figure(run, "engine", "epochsWithTruth")
+        epochs = figure(run, "current", "epochsWithTruth")
         status = "gezählt" if run.counted else f"nicht gezählt: {run.excluded or 'unbekannt'}"
         lines.append(
-            f"| `{run.path.name}` | {run.role or 'ohne session'} / {run.scenario or '–'} | {run.device or '–'} "
+            f"| `{run.path.name}` | {recording_origin.LABELS[run.origin]} | {run.role or 'ohne session'} / {run.scenario or '–'} | {run.device or '–'} "
             f"| {int(epochs) if epochs is not None else '–'} | {cell(run, 'median')} | {cell(run, 'p90')} "
             f"| {cell(run, 'outageRate', True)} | {cell(run, 'jumpRate', True)} | {status} |"
         )
@@ -457,7 +484,7 @@ def criteria_lines(result: DayResult) -> List[str]:
 
 
 def conspicuous_lines(result: DayResult) -> List[str]:
-    """Läufe, in denen die Engine um die Toleranz oder mehr schlechter ist (Abschnitt 4: das blockiert BESSER)."""
+    """Läufe, in denen der Kandidat um die Toleranz oder mehr schlechter ist (Abschnitt 4: das blockiert BESSER)."""
     figures = (
         ("median", "Median", pv.EPSILON_ERROR_M, False), ("p90", "P90", pv.EPSILON_ERROR_M, False),
         ("outageRate", "Ausfallrate", pv.DELTA_RATE, True), ("jumpRate", "Sprungrate", pv.DELTA_RATE, True),
@@ -475,7 +502,7 @@ def conspicuous_lines(result: DayResult) -> List[str]:
             if (difference >= tolerance) if not rate else (difference > tolerance):
                 worse.append(f"{label} {delta_cell(run, key, rate)}{' Prozentpunkte' if rate else ' m'}")
         if worse:
-            notes.append(f"- `{run.path.name}`: Engine klar schlechter bei " + ", ".join(worse) + ".")
+            notes.append(f"- `{run.path.name}`: Kandidat klar schlechter bei " + ", ".join(worse) + ".")
     return notes
 
 
@@ -508,11 +535,11 @@ def render_report(result: DayResult) -> str:
         "",
         "## Kennzahlen je Lauf",
         "",
-        "Positionsfehler in Metern (1 Rasterzelle = 1 m). Ausfall in % der Epochen mit Referenz, Sprung in % der Positionspaare. „aktuell“ ist die bisherige App-Pipeline, „Engine“ die PositioningEngine.",
+        "Positionsfehler in Metern (1 Rasterzelle = 1 m). Ausfall in % der Epochen mit Referenz, Sprung in % der Positionspaare. „Basis“ ist die Basislinie (Standard: Strategie `trilateration`, die bisherige App-Pipeline), „Kandidat“ die verglichene Strategie.",
         "",
         *runs_table(result.runs),
         "",
-        "### Differenz Engine minus aktuelle Pipeline (negativ bei Median und P90 = Engine besser)",
+        "### Differenz Kandidat minus Basislinie (negativ bei Median und P90 = Kandidat besser)",
         "",
         *delta_table(result),
         "",
@@ -548,8 +575,8 @@ def render_report(result: DayResult) -> str:
         "",
         "## Grenzen",
         "",
-        "- Der Replay bekommt dieselben Messwerte und nutzt dieselbe `PositioningPipeline`. Er zeigt, dass die Engine die Pipeline nicht "
-        "verschlechtert, nicht wie die Funkschicht der Engine sich im Feld verhält (Schattenbetrieb, Abschnitt 6).",
+        "- Der Replay (`indooro-replay`) gibt allen Strategien dieselben Messwerte, denselben Takt und dasselbe Layout. Er vergleicht Schätzer, "
+        "nicht die Funkschicht; wie sie sich im Feld verhält, zeigt erst ein Lauf auf dem Gerät (Schattenbetrieb, Abschnitt 6).",
         "- Die Aussage gilt nur für diesen Raum, diese Geräte und diese Läufe. Die Referenz (getippte Wahrheitsmarke) ist selbst unsicher.",
         "- Die Regel wird nicht nachträglich angepasst, bis ein Ergebnis passt.",
         "",
@@ -576,7 +603,7 @@ def render_comment(result: DayResult) -> str:
         f"Regel: `{POSITIONING_DECISION}` (Vorschlag, vom Team zu bestätigen). "
         f"Gezählt: {len(counted)} von {len(result.runs)} Aufnahmen (Minimum {pv.MIN_EVALUATION_RUNS} Bewertungsläufe).",
         "",
-        "### Differenz Engine minus aktuelle Pipeline (negativ = Engine besser)",
+        "### Differenz Kandidat minus Basislinie (negativ = Kandidat besser)",
         "",
         *delta_table(result),
         "",
@@ -594,7 +621,7 @@ def render_comment(result: DayResult) -> str:
     lines += [
         "### Grenzen",
         "",
-        "- Replay mit denselben Messwerten und derselben Pipeline: zeigt nicht das Verhalten der Funkschicht der Engine im Feld.",
+        "- Replay mit denselben Messwerten für alle Strategien: zeigt nicht das Verhalten der Funkschicht im Feld.",
         "- Gilt nur für diesen Raum, diese Geräte und diese Läufe. Noch offen: alle Wahrheitsmarken vorhanden, Aufnahmen unverändert, Rolle `evaluation` vor dem Lauf gewählt.",
         "- Es wird nichts eingeschaltet. Die Entscheidung trifft das Team.",
         "",
@@ -622,6 +649,9 @@ def evaluate_field_day(
     compare_runner: cp.CompareRunner = cp.swift_compare,
     shadow: ShadowHook = shadow_comparison,
     fetcher: cp.LayoutFetcher = fetch_layout.main,
+    baseline: Optional[str] = None,
+    candidate: Optional[str] = None,
+    strategies: Optional[str] = None,
 ) -> DayResult:
     recordings = list_recordings(directory)
     if layout is not None:
@@ -651,23 +681,28 @@ def evaluate_field_day(
     for stale in ("anonymized", "lab-import"):  # Altlasten früherer Läufe nie mit neuen mischen (nur innerhalb von --out)
         shutil.rmtree(out_dir / stale, ignore_errors=True)
     runs = anonymize_and_verify(recordings, out_dir / "anonymized")  # Schritt 1, Abbruch bei Verstoß
+    quality = [  # Zeitachsen-Hinweise je Aufnahme (validate_recording); Fehler hat Schritt 1 schon abgelehnt
+        f"`{run.path.name}`: Aufnahmequalitaet: {note}"
+        for run in runs for note in notes_for_report(check_timeline(split_lines(run.anonymized.read_text(encoding="utf-8"))))
+    ]
     for run in runs:  # Schritt 2
         print(f"== {run.path.name}", file=sys.stderr)
         process_run(
             run, layout=layout_path, site=site, markers=markers, out_dir=out_dir,
             replay_runner=replay_runner, compare_runner=compare_runner, shadow=shadow,
+            baseline=baseline, candidate=candidate, strategies=strategies,
         )
-    evaluation = apply_rule(runs)  # Schritt 3
+    evaluation = apply_rule(runs, baseline, candidate)  # Schritt 3
     # Dieselben nicht gezählten Läufe wie im Bericht (inkl. Werkzeug-Ausschlüsse), damit VERDICT.txt und BERICHT.md übereinstimmen.
     not_counted = [(run.path.name, run.excluded or "unbekannt") for run in runs if not run.counted]
-    verdict_text = pv.render(evaluation.accepted, not_counted, evaluation.verdict, evaluation.mean, evaluation.reasons)
+    verdict_text = pv.render(evaluation.accepted, not_counted, evaluation.verdict, evaluation.mean, evaluation.reasons, evaluation.single_strategy)
     if any(run.rehearsal or run.synthetic for run in runs):
         verdict_text = PROBE_LINE + "\n\n" + verdict_text
     (out_dir / "VERDICT.txt").write_text(verdict_text + "\n", encoding="utf-8")
 
     first_date = date or _first_date(runs)
     lab_note = lab_import(runs, out_dir, site, first_date, lab)  # Schritt 4
-    warnings: List[str] = []
+    warnings: List[str] = list(quality)
     if lab_note.startswith("Fehlgeschlagen"):
         warnings.append(f"Lab-Übergabe: {lab_note}")
     result = DayResult(runs, evaluation, verdict_text, out_dir, date or first_date, store, layout_path, lab_note, warnings)
@@ -703,9 +738,15 @@ def main(
     parser.add_argument("--site", default="testraum", help="Standortkennung (Standard: testraum)")
     parser.add_argument("--markers", type=Path, metavar="SITE.md", help="Standort-Datei mit Marker- und Gang-Tabelle")
     parser.add_argument("--date", metavar="JJJJ-MM-TT", help="Messdatum für Bericht und Lab-Namen (Standard: Datum der Aufnahmen)")
+    parser.add_argument("--strategies", metavar="ID,ID", help="Strategien für indooro-replay (Standard: trilateration)")
+    parser.add_argument("--baseline", metavar="ID", help="Basislinie der Regel bei Schema /2 (Standard: trilateration)")
+    parser.add_argument("--candidate", metavar="ID", help="Kandidat der Regel bei Schema /2 (Standard: die erste andere Strategie)")
     args = parser.parse_args(argv)
 
     real_swift = replay_runner is None or compare_runner is None
+    if not args.directory.is_dir():  # vor der Swift-Pruefung: der billigere Fehler zuerst
+        print(f"Fehler: Ordner nicht gefunden: {args.directory}", file=sys.stderr)
+        return 2
     try:
         if real_swift:
             ok, reason = swift_available()
@@ -717,6 +758,7 @@ def main(
             date=args.date, lab=not args.no_lab_import, offline=args.offline,
             replay_runner=replay_runner or aw.swift_replay, compare_runner=compare_runner or cp.swift_compare,
             shadow=shadow, fetcher=fetcher,
+            baseline=args.baseline, candidate=args.candidate, strategies=args.strategies,
         )
     except FieldDayError as error:
         print(f"Fehler: {error}", file=sys.stderr)

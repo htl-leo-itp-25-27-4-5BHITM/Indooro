@@ -11,7 +11,7 @@ import java.time.Instant;
 import java.util.function.LongSupplier;
 
 /**
- * Taegliche Aufbewahrung: Upsell-Cache, Upsell-Events, Upsell-Dismissals und Legacy-Layout-Versionen.
+ * Taegliche Aufbewahrung: Upsell-Cache, Upsell-Events, Upsell-Dismissals, Katalog-Import-Sitzungen und Legacy-Layout-Versionen.
  * Jeder Schritt laeuft isoliert; ein Fehler stoppt die uebrigen nicht.
  */
 @ApplicationScoped
@@ -37,23 +37,45 @@ public class DataRetentionJob {
     @ConfigProperty(name = "indooro.retention.legacy-layout-versions", defaultValue = "50")
     int legacyLayoutVersions;
 
+    @ConfigProperty(name = "indooro.retention.catalog-import-days", defaultValue = "30")
+    int catalogImportDays;
+
+    @ConfigProperty(name = "indooro.retention.audit-actor-days", defaultValue = "0")
+    int auditActorDays;
+
+    @ConfigProperty(name = "indooro.retention.disabled-access-days", defaultValue = "0")
+    int disabledAccessDays;
+
+    @Inject
+    RetentionRunLog runLog = new RetentionRunLog(); // Initialwert nur fuer Unit-Tests ohne CDI
+
     @Scheduled(cron = "0 15 3 * * ?", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void purge() {
         Instant now = Instant.now();
-        runStep("upsell cache", () -> dataRetentionService.purgeUpsellCache(now, upsellCacheDays));
-        runStep("upsell events", () -> dataRetentionService.purgeUpsellEvents(now, upsellEventsDays));
-        runStep("upsell dismissals", () -> dataRetentionService.purgeUpsellDismissals(now, upsellDismissalsDays));
-        runStep("legacy layout versions", () -> layoutService.pruneLegacyVersions(legacyLayoutVersions));
+        runStep("upsell-cache", () -> dataRetentionService.purgeUpsellCache(now, upsellCacheDays));
+        runStep("upsell-events", () -> dataRetentionService.purgeUpsellEvents(now, upsellEventsDays));
+        runStep("upsell-dismissals", () -> dataRetentionService.purgeUpsellDismissals(now, upsellDismissalsDays));
+        runStep("catalog-import-sessions", () -> dataRetentionService.purgeCatalogImports(now, catalogImportDays));
+        runStep("legacy-layout-versions", () -> layoutService.pruneLegacyVersions(legacyLayoutVersions));
+        // Opt-in-Schritte: 0 = aus
+        if (auditActorDays > 0) {
+            runStep("audit-actors", () -> dataRetentionService.anonymiseAuditActors(now, auditActorDays));
+        }
+        if (disabledAccessDays > 0) {
+            runStep("disabled-access", () -> dataRetentionService.anonymiseDisabledAccess(now, disabledAccessDays));
+        }
     }
 
-    private void runStep(String name, LongSupplier step) {
+    private void runStep(String id, LongSupplier step) {
         try {
-            long removed = step.getAsLong();
-            if (removed > 0) {
-                LOG.infof("Data retention removed %d rows from %s", removed, name);
+            long changed = step.getAsLong();
+            if (changed > 0) {
+                LOG.infof("Data retention changed %d rows in step %s", changed, id);
             }
+            runLog.record(id, Instant.now(), changed, true);
         } catch (RuntimeException failure) {
-            LOG.warnf(failure, "Data retention step failed: %s", name);
+            LOG.warnf(failure, "Data retention step failed: %s", id);
+            runLog.record(id, Instant.now(), 0, false);
         }
     }
 }

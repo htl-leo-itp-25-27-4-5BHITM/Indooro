@@ -17,7 +17,9 @@ on:
       - 'package.json'
       - '.github/workflows/ci.yaml'
   pull_request: # Contract-Job läuft auf jedem PR, auch bei reinen Doku-PRs: deshalb kein paths-Filter
-    branches: [ "main", "master" ]
+    # eng/integration: ohne diesen Eintrag lief backend-test (mvn verify) für keinen PR des Engineering-Programms
+    # (Kurskontrolle 2026-12-06). Die schweren Jobs laufen weiterhin nur auf Nicht-Draft-PRs mit passenden Pfaden.
+    branches: [ "main", "master", "eng/integration" ]
     # ready_for_review: ein Draft-PR, der fertig wird, bekommt sofort die schweren Jobs.
     types: [ opened, synchronize, reopened, ready_for_review ]
 
@@ -62,10 +64,12 @@ jobs:
               - 'api-tests/**'
               - 'openspec/specs/shared-api/**'
               - 'scripts/ops/**'
+              - 'spatial/**'
               - 'demoproducts.ndjson'
               - '.github/workflows/ci.yaml'
             admin-ui:
               - 'admin-ui/**'
+              - 'spatial/**'
               - 'design-tokens/**'
               - '.github/workflows/ci.yaml'
             pilot-showcase:
@@ -134,20 +138,14 @@ jobs:
       - name: Generated Quarkus OpenAPI matches the reviewed contract
         run: npm run contract:parity
 
-      # oasdiff runs as a pinned container (v1.33.0). The base spec is exported to a file first,
-      # because the container cannot read git revisions of the workspace ("dubious ownership").
-      # Reviewed, intentional breaking findings are listed in api/openapi/oasdiff-accepted-breaking.txt.
+      # Static compatibility rules plus oasdiff, run by scripts/contract/check-breaking.mjs (the same command
+      # authors run locally: npm run contract:breaking). oasdiff runs as a pinned container (v1.33.0); the image
+      # digest lives in that script. The base spec and ledger are read from git by the script because the
+      # container cannot read git revisions of the workspace ("dubious ownership"). Reviewed, intentional breaking
+      # findings are listed in api/openapi/oasdiff-accepted-breaking.txt.
       - name: Breaking-change check against the target branch
         if: github.event_name == 'pull_request'
-        run: |
-          mkdir -p .oasdiff
-          git show "origin/${{ github.base_ref }}:openspec/specs/shared-api/openapi.yaml" > .oasdiff/base-openapi.yaml
-          docker run --rm -v "$PWD":/w -w /w \
-            tufin/oasdiff@sha256:6263a96dd2ef0726c54e21fea9b8e1607eac4841add0079324b424c1f52b819c \
-            breaking .oasdiff/base-openapi.yaml openspec/specs/shared-api/openapi.yaml \
-            --fail-on ERR \
-            --err-ignore api/openapi/oasdiff-accepted-breaking.txt \
-            --format githubactions
+        run: npm run contract:breaking -- --base-ref "origin/${{ github.base_ref }}" --format githubactions
 
       - name: Validate OpenSpec change and specs (strict)
         run: npx -y @fission-ai/openspec@1.3.1 validate --all --strict
@@ -179,6 +177,21 @@ jobs:
           --health-timeout 5s
           --health-retries 12
           --health-start-period 20s
+      # PostgreSQL fuer CatalogImportSessionPostgresTest (Flyway-Migration, Constraints, partielle Unique-Indizes).
+      # Der Test schlaegt in der CI fehl, wenn die Datenbank nicht erreichbar ist.
+      postgres:
+        image: postgres:16
+        ports:
+          - 5432:5432
+        env:
+          POSTGRES_USER: indooro
+          POSTGRES_PASSWORD: test-only-not-a-secret
+          POSTGRES_DB: indooro
+        options: >-
+          --health-cmd "pg_isready -U indooro -d indooro"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
 
     steps:
       - name: Checkout repository
@@ -218,11 +231,53 @@ jobs:
           npm run check:bundle -- ../backend/indooro_server/src/main/resources/META-INF/resources/showcase
           test -f ../backend/indooro_server/src/main/resources/META-INF/resources/showcase/index.html
 
+      # Coverage reports are informational: no threshold, they never decide pass or fail. The gate steps above stay unchanged.
+      - name: Admin UI coverage report (node:test, informational)
+        working-directory: admin-ui
+        run: npm run test:coverage
+
+      - name: Pilot showcase coverage report (vitest, informational)
+        working-directory: pilot-showcase
+        run: npm run test:coverage
+
       - name: Test with Maven (tests must pass; no -DskipTests)
         working-directory: backend/indooro_server
         env:
           STORE_ISOLATION_OPENSEARCH_PORT: "9200"
         run: mvn -B verify
+
+      # failsafe (mvn verify) runs the *IT.java classes; this step fails when one has no report, no tests or a skipped test.
+      - name: Check that integration tests ran
+        run: python3 -I scripts/ci/check_failsafe_reports.py --manual StoreOnboardingFullRunIT
+
+      - name: Upload backend failsafe reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-failsafe-reports
+          path: backend/indooro_server/target/failsafe-reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload backend JaCoCo report (informational)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-jacoco
+          path: backend/indooro_server/target/site/jacoco/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload Node coverage reports (informational)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: node-coverage
+          path: |
+            admin-ui/coverage/
+            pilot-showcase/coverage/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Test ops scripts
         run: python3 -I -m unittest discover scripts/ops

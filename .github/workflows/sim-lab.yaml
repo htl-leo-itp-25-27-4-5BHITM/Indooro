@@ -1,0 +1,51 @@
+name: Sim lab
+
+# Simulation lab (tools/sim-lab): deterministic BLE simulator, offline tests, MODEL.md must match the registry.
+# Everything it produces is labelled "simulated".
+on:
+  # push only on main/master: on feature branches the PR run checks the same, otherwise everything ran twice.
+  push:
+    branches: [ "main", "master" ]
+    paths:
+      - 'tools/sim-lab/**'
+      - 'spatial/vectors/**'
+      - 'channel/**'
+      - 'recording/schema/**'
+      - '.github/workflows/sim-lab.yaml'
+  pull_request:
+    paths:
+      - 'tools/sim-lab/**'
+      - 'spatial/vectors/**'
+      - 'channel/**'
+      - 'recording/schema/**'
+      - '.github/workflows/sim-lab.yaml'
+
+# A new push to the same PR cancels the old run; on main/master nothing is cancelled.
+concurrency:
+  group: sim-lab-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install (pinned)
+        run: pip install -c tools/sim-lab/constraints.txt -e "tools/sim-lab[dev]"
+
+      - name: Run sim lab tests
+        run: pytest tools/sim-lab/tests -q
+
+      - name: MODEL.md parameter table is up to date
+        run: |
+          simlab describe params --markdown > "$RUNNER_TEMP/params.md"
+          sed -n '/<!-- params:begin -->/,/<!-- params:end -->/p' tools/sim-lab/docs/MODEL.md | sed '1d;$d' | diff -u - "$RUNNER_TEMP/params.md"

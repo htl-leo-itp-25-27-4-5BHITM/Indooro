@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: Indooro API
-  version: 2026.10.12
+  version: 2026.12.06
   summary: Shared HTTP contract of the Indooro backend (Quarkus) for the iOS client, the Admin Platform, and the customer web page.
   description: |
     Hand-reviewed contract for the current implementation in
@@ -258,6 +258,8 @@ paths:
                 $ref: "#/components/schemas/UpsellPlanResponse"
         "400":
           $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
   /api/mobile/upsell/events:
     post:
       tags:
@@ -275,6 +277,8 @@ paths:
           description: Event stored.
         "400":
           $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
   /api/mobile/upsell/dismiss:
     post:
       tags:
@@ -293,6 +297,8 @@ paths:
           description: Dismissal stored.
         "400":
           $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
   /api/products:
     get:
       tags:
@@ -350,6 +356,36 @@ paths:
       responses:
         "200":
           description: Matching products.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/products/by-ids:
+    get:
+      tags:
+        - catalog
+      operationId: getProductsByIds
+      summary: Several products of one store by id, in the shopper view.
+      description: "Returns the products with the given ids in request order; unknown ids are absent. Same store parameters and fail-closed store scope as the other public product reads. Products are in the shopper view: a `RELOCATED` product carries its temporary shelf as `layoutCode`. At most 100 distinct ids; more, or a non-numeric id, is a 400."
+      parameters:
+        - name: ids
+          in: query
+          required: true
+          description: Comma separated positive product ids (at most 100 distinct).
+          schema:
+            type: string
+            minLength: 1
+        - $ref: "#/components/parameters/StoreIdTextQuery"
+        - $ref: "#/components/parameters/StoreCodeQuery"
+      responses:
+        "200":
+          description: The found products in request order.
           content:
             application/json:
               schema:
@@ -428,12 +464,18 @@ components:
   schemas:
     ApiErrorResponse:
       type: object
+      description: "Error body of the JAX-RS layer: the legacy envelope (`status`, `error`, `method`, `path`, `timestamp`, `correlationId`) plus the RFC 9457 members (`type`, `title`, `detail`, `instance`), a stable machine `code` and, for Bean Validation failures, `violations`. Served as `application/problem+json` when the request `Accept` lists it, otherwise as `application/json`; the body is identical."
       required:
         - status
         - error
         - method
         - path
         - timestamp
+        - type
+        - title
+        - detail
+        - instance
+        - code
       properties:
         status:
           type: integer
@@ -441,6 +483,7 @@ components:
             - 404
         error:
           type: string
+          description: Human-readable text. Retained alias of `detail`; new clients read `detail`.
           examples:
             - Filiale nicht gefunden.
         method:
@@ -449,6 +492,7 @@ components:
             - GET
         path:
           type: string
+          description: Request path. Retained alias of `instance`.
           examples:
             - /api/stores/00000000-0000-0000-0000-000000000000
         timestamp:
@@ -457,25 +501,58 @@ components:
         correlationId:
           type: string
           format: uuid
-          description: Identifier for a server error when one is available.
-    ViolationReport:
-      type: object
-      description: Quarkus Hibernate Validator violation report.
-      properties:
+          description: Reference id of a server error (5xx), also written to the server log and the error log.
+        type:
+          type: string
+          const: about:blank
+          description: RFC 9457 problem type. Always `about:blank` (the status code is the type); `code` names the kind.
         title:
           type: string
-        status:
-          type: integer
-          const: 400
+          description: Fixed German phrase per status.
+          examples:
+            - Nicht gefunden
+        detail:
+          type: string
+          description: Same text as `error`.
+        instance:
+          type: string
+          description: Same value as `path`.
+        code:
+          type: string
+          description: Stable machine code. Append-only; a code is never renamed or reused.
+          enum:
+            - BAD_REQUEST
+            - UNAUTHORIZED
+            - FORBIDDEN
+            - NOT_FOUND
+            - METHOD_NOT_ALLOWED
+            - CONFLICT
+            - PAYLOAD_TOO_LARGE
+            - UNSUPPORTED_MEDIA_TYPE
+            - RATE_LIMITED
+            - SERVICE_UNAVAILABLE
+            - CLIENT_ERROR
+            - INTERNAL_ERROR
+            - VALIDATION_FAILED
+            - DUPLICATE
+            - CATALOG_UNAVAILABLE
+            - STORE_REQUIRED
         violations:
           type: array
+          description: Only with `code` `VALIDATION_FAILED`; sorted by `field`, then `message`; at most 100 entries.
+          maxItems: 100
           items:
-            type: object
-            properties:
-              field:
-                type: string
-              message:
-                type: string
+            $ref: "#/components/schemas/Violation"
+    Violation:
+      type: object
+      required:
+        - message
+      properties:
+        field:
+          type: string
+          description: Property name without method or parameter prefix; absent when the path has no property node.
+        message:
+          type: string
     RecordStatus:
       type: string
       enum:
@@ -515,6 +592,40 @@ components:
           type:
             - string
             - "null"
+        productKey:
+          type:
+            - string
+            - "null"
+          description: "Stable external product key in canonical form: a GTIN left-padded to 14 digits, or a retailer article number in upper case (1 to 40 characters of A-Z 0-9 . _ / -). At most one product per store has a given key. Null when the product has none."
+        availability:
+          type:
+            - string
+            - "null"
+          enum:
+            - UNAVAILABLE
+            - RELOCATED
+            - null
+          description: Absent (the key is not sent) means available and in place. Written only by `POST /api/admin/products/availability`; whole-document writes keep the stored value and ignore this field in the request. Public reads show a `RELOCATED` product with its temporary shelf in `layoutCode`; `UNAVAILABLE` products keep their home `layoutCode`.
+        availabilityReason:
+          type:
+            - string
+            - "null"
+          enum:
+            - OUT_OF_STOCK
+            - DISCONTINUED
+            - null
+          description: Only with `UNAVAILABLE`.
+        relocatedLayoutCode:
+          type:
+            - string
+            - "null"
+          description: Temporary shelf, only with `RELOCATED`. Returned by admin reads; public reads move it into `layoutCode` and omit this field.
+        availabilityUpdatedAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Server time (UTC) of the last availability change.
     LayoutElement:
       type: object
       additionalProperties: true
@@ -1300,14 +1411,24 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ApiErrorResponse"
-    ValidationFailed:
-      description: Bean Validation or service validation failed.
+    TooManyRequests:
+      description: Rate limit of the client reached.
+      headers:
+        Retry-After:
+          required: true
+          description: Seconds until the client may retry.
+          schema:
+            type: integer
       content:
         application/json:
           schema:
-            oneOf:
-              - $ref: "#/components/schemas/ApiErrorResponse"
-              - $ref: "#/components/schemas/ViolationReport"
+            $ref: "#/components/schemas/ApiErrorResponse"
+    ValidationFailed:
+      description: Bean Validation (`code` `VALIDATION_FAILED` with `violations`) or service validation failed.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorResponse"
     NotFound:
       description: Entity not found or not visible.
       content:
