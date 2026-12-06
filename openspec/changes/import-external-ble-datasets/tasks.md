@@ -2,7 +2,7 @@
 
 - [x] 0.1 Confirm `add-simulation-lab-core` is merged: `pip install -c tools/sim-lab/constraints.txt -e "tools/sim-lab[dev]" && simlab describe params --format json | head -c 200`.
 - [x] 0.2 Confirm `extend-recording-format-provenance` is merged: `ls recording/schema/indooro-recording-3.schema.json` and read its `origin`, `source`, `receiver`, `truth.kind` definitions; adapt field names in design D3 if they differ.
-- [ ] 0.3 For the static-point part (section 5 only): confirm `add-positioning-benchmark-harness` and `add-positioning-strategy-interface` are merged (`simlab benchmark --help` lists `run`; `indooro-replay --help` works). Sections 1 to 4 do not need them.
+- [x] 0.3 For the static-point part (section 5 only): confirm `add-positioning-benchmark-harness` and `add-positioning-strategy-interface` are merged (`simlab benchmark --help` lists `run`; `indooro-replay --help` works). Sections 1 to 4 do not need them.
 - [x] 0.4 Record the starting state: `git log -1 --format=%H`, `git check-ignore -v research-data/external/x` (expected: matches `/research-data/`), `ls research-data/external 2>&1`, outbound network check `curl -sI https://zenodo.org | head -1` (note the result; without network the pins in 1.4 stay null).
 - [x] 0.5 Create branch `eng/import-external-ble-datasets`; run `npx -y @fission-ai/openspec@1.3.1 validate import-external-ble-datasets --strict`.
 
@@ -41,8 +41,8 @@
 
 ## 5. Static-point benchmark mode (needs section 0.3)
 
-- [ ] 5.1 Implement `indooro_sim/datasets/static_points.py` (hold construction by seeded resampling, evaluation units only, last-10-epoch metrics, null temporal metrics, bootstrap over points) reusing `indooro_sim.bench.replay_adapter` and `bench.metrics`; tests with the stub replay binary of the harness.
-- [ ] 5.2 Add the `external-static` suite to `simlab benchmark run` (dataset option, `E_NO_POSITIONING` for Pascacio), write the result with `origin: external` and label, validate against the harness result schema; if a replication-unit field is needed, raise it with the owner of `add-positioning-benchmark-harness` and record the decision in `design.md`.
+- [x] 5.1 Implement `indooro_sim/datasets/static_points.py` (hold construction by seeded resampling, evaluation units only, last-10-epoch metrics, null temporal metrics, bootstrap over points) reusing `indooro_sim.bench.replay_adapter` and `bench.metrics`; tests with the stub replay binary of the harness.
+- [x] 5.2 Add the `external-static` suite to `simlab benchmark run` (dataset option, `E_NO_POSITIONING` for Pascacio), write the result with `origin: external` and label, validate against the harness result schema; if a replication-unit field is needed, raise it with the owner of `add-positioning-benchmark-harness` and record the decision in `design.md`.
 - [ ] 5.3 (Lokal or Linux with Swift) Run the mode on the converted UJI evaluation units with the real `indooro-replay`, record runtime per unit and strategy, and the resulting table in the PR; if runtime exceeds 20 minutes for 24 units x strategies, open a request for a batch flag.
 
 ## 6. Documentation

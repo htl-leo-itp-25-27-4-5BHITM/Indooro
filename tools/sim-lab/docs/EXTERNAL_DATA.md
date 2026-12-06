@@ -66,5 +66,30 @@ Every report or figure derived from converted data prints `source.citation` and 
 
 ## Static-point benchmark
 
-`simlab benchmark run --suite external-static` (design D5) depends on `add-positioning-benchmark-harness`, which is not merged
-yet; it is not implemented in this change (tasks 5.x).
+```bash
+simlab dataset convert uji-ble-db                      # recordings with role calibration / evaluation
+export INDOORO_REPLAY_BIN=/path/to/indooro-replay      # build: BENCHMARK.md
+simlab benchmark run --suite external-static --dataset uji-ble-db --out out/uji-static [--strategy ID ...] [--converted DIR] \
+    [--hold-epochs 60] [--hold-seed 1] [--jobs N]
+```
+
+What it does (design D5, `indooro_sim/datasets/static_points.py`): every unit with role `evaluation` (UJI campaign 2, one phone at
+one point) becomes a hold of 60 epochs drawn with replacement from the unit's real fingerprints with a seeded generator, so the
+marginal statistics are real and the temporal correlation of the original is lost. The hold goes through the real `indooro-replay`
+with every `truth` line removed (blind copy, neutral file names). Metrics are those of the positioning benchmark
+(`BENCHMARK.md`) on the last 10 epochs of each point: error P50/P90/P95, failure rate, aisle-correct, wrong-aisle (aisle labels from
+the derived spatial model of the converted layout). Jump rate, standing jitter, time to first fix and recovery time are `null`
+(not applicable to a static hold). Intervals are bootstrap intervals over points. Calibration units never load; a directory with
+no evaluation unit is refused (`E_NO_UNITS`).
+
+The result is `indooro-benchmark-result/1` with `origin: external`; its label is `EXTERNAL REAL DATA (<citation>), not a
+measurement by the Indooro team`. Cells are `layout = uji-lib`, `scenario = static-points:<phone>`, `world = external`, the replication
+unit is the point (`runs[].seed` = marker number), `n` = points per phone. It is never merged with simulated results (`report`
+refuses mixed origins) and can be passed to a simulated run as `--external-result` to switch the audit check `external-cross-check` to
+`present`. `pascacio-ble-range` is refused with `E_NO_POSITIONING` (exit 2), as is any dataset outside the registry
+(`E_DATASET_NOT_IN_SCOPE`).
+
+What it cannot show: the receivers are Android phones with a 1 s scan spacing assumed by the converter, the transmitters are library
+beacons, the replay uses the RSSI path (not the ranging path of the app), the data are static, the estimator defaults of the
+benchmark are not fitted on this dataset and the hold is resampled, not recorded. A number from this mode says how the real Swift
+estimators behave on real static Android fingerprints of one library zone; it is not a pilot result.
