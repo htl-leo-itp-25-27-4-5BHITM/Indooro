@@ -28,7 +28,7 @@ Maintained by the routine. Open tasks (`- [ ]`) tagged `(Lokal: …)`, `(Gerät:
 
 ## For the release PR to main (copy as is)
 
-- EP-67: the release PR to main needs a new `# @accepted` block in api/openapi/oasdiff-accepted-breaking.txt for 7 readiness enum values; and `info.version` of the shared contract must be raised (rule R6 warning).
+- EP-67: the release PR to main needs a new `# @accepted` block in api/openapi/oasdiff-accepted-breaking.txt for 7 readiness enum values (planned as EP-97, PR #399, with a (Mensch) approval task). `info.version` is already 2026.12.06 on eng/integration (R6 settled, checked 2026-12-06).
 - EP-03: decide the order of task 7.1 (recorder writes /3 measured) vs. the next field day; until then /2 field recordings count as `unknown`.
 - EP-56 / admin-ui: `page-states.spec.ts` flakes under load (pre-existing).
 - Backend tests hard-code ports 8081 and OpenSearch 9201 (parallel runs collide); `backend/indooro_server/mvnw` is not executable in git (mode 100644).

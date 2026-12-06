@@ -132,3 +132,4 @@ DONE  2026-12-06T09:31Z add-backend-integration-tests-with-postgres-in-ci pr=395
 DONE  2026-12-06T09:38Z add-positioning-benchmark-harness pr=393 tests=sim-lab pytest 637 with real indooro-replay (swift:6.2), bench 143 after review fixes, PR CI: replay-binary+smoke (check vs baseline r1) + pytest green, deterministic across --jobs, openspec 142; review: 5 fixes (estimator file-name leak, missing gated metric now exit 4, gitignore, workflow env, design text); all results simulated; open 5.3 regressed-branch proof (exit 4 unit-tested), Mensch 6.2
 CLAIM 2026-12-06T09:39Z extend-positioning-lab-for-benchmarks session_01HmikhQbv3cETLKxjMXKqdH
 CLAIM 2026-12-06T09:39Z evaluate-beacon-plans-by-simulation session_01HmikhQbv3cETLKxjMXKqdH
+NOTE  2026-12-06T09:43Z planning: EP-97 (#399) and EP-92 (#400) specified, second-agent review running; HUMAN-TODO R6 line corrected (info.version already raised)
