@@ -58,6 +58,7 @@ a:focus-visible { outline: 3px solid var(--focus-on-light); outline-offset: 3px;
 .notice { background: var(--surface); border: 1px solid var(--border); border-radius: var(--ind-radius-0-75rem); padding: var(--ind-space-1-5rem); }
 .notice :is(h1, h2) { margin-top: 0; }
 .notice h1 { font-size: var(--ind-font-size-1-5rem); }
+.notice a:not(.button) { display: inline-block; min-height: 24px; line-height: 24px; }
 .menu-toggle { display: none; }
 .account a { display: inline-flex; align-items: center; min-height: 40px; }
 @media (max-width: 900px) {
