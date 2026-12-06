@@ -277,3 +277,5 @@ NOTE  2026-12-06T17:32Z EP-83 #441 reviewed (approve, 0 blocking: own replay bui
 CLAIM 2026-12-06T17:32Z add-beacon-plan-review-ui session_01HmikhSU26Uc3a8YjPjnd1i (editor lane)
 NOTE  2026-12-06T17:33Z EP-105 planned (#446, second-agent review: 4 fixes, approve; Swift accepts "M5"+U+0301 in swift:6.2-noble, Python/anonymizer/Lab reject) -> merge-ready
 CLAIM 2026-12-06T17:33Z fix-recording-marker-combining-scalars session_01HmikhNpubLswyg77zD2v8Y (recording lane free; Swift file NavigationReplay.swift not touched by #433/#436/#444/EP-102; stacked on plan PR #446)
+DONE  2026-12-06T17:45Z wire-generated-store-families-into-benchmark-corpus pr=441 tests=sim-lab 1225/1skip with real replay, smoke+scoring checks pass vs baseline rev 3 (smoke identical, scoring <=9.2e-7 rel), store-families audit 7/7, verify-families byte-identical, PR CI green, openspec 150; all numbers simulated; open 4.2 (CI runtime on a real runner) and Mensch 4.5
+NOTE  2026-12-06T17:45Z standing PR #284 description refreshed (53 merged changes, human waits, decisions to confirm)
