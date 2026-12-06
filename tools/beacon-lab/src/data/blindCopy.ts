@@ -132,6 +132,12 @@ export function blindCopy(recording: string): string | null {
         const idx = doc.v.findIndex(([k]) => k === "source");
         if (idx >= 0 && doc.v[idx][1].k === "obj") {
           const src = doc.v[idx][1] as { k: "obj"; v: [string, Raw][] };
+          // a `source` of kind "dataset" (external data) is kept as it is, exactly as strip_for_estimator does
+          const kind = src.v.find(([k]) => k === "kind")?.[1];
+          if (kind?.k === "str" && kind.v === "dataset") {
+            out.push(dump(doc));
+            continue;
+          }
           doc.v[idx] = ["source", { k: "obj", v: [...src.v.filter(([k]) => SOURCE_KEEP.includes(k)), ...SOURCE_BLIND] }];
         }
       }

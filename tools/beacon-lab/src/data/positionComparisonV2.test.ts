@@ -162,6 +162,14 @@ describe("kept benchmark run (comparison of the blind copy)", () => {
     expect(r.issues.find((i) => i.code === "recording-hash-mismatch")!.message).toContain(changed.blindSha256!);
   });
 
+  it("keeps a source of kind dataset as it is (external data), like strip_for_estimator", async () => {
+    const { blindCopy } = await import("./blindCopy");
+    const session = '{"type":"session","schema":"indooro-recording/3","origin":"external","source":{"kind":"dataset","datasetId":"uji-ble-db","licence":"CC-BY-4.0","citation":"c","converter":"x"}}';
+    const copy = blindCopy(`${session}\n{"type":"truth","t":0,"x":1,"y":2}\n`)!;
+    expect(copy).toContain('"datasetId":"uji-ble-db"');
+    expect(copy).not.toContain('"blind"');
+    expect(copy).not.toContain("truth");
+  });
   it("the blind copy has no truth line and neutral source values", async () => {
     const { blindCopy } = await import("./blindCopy");
     const copy = blindCopy(fx("kept-run-straight.jsonl"))!;
