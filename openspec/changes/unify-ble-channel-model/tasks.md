@@ -50,7 +50,7 @@
 
 - [x] 6.1 Add `.github/workflows/channel-model.yaml` modelled on `.github/workflows/spatial-model.yaml` (path filter `channel/**` and the workflow file; steps: reference unit tests, `run_vectors.py --check`).
 - [x] 6.2 Add one paragraph to `tools/sim-lab/docs/MODEL.md` (EP-08) pointing to `channel/README.md` as the cross-tool definition; add the generator table to `channel/README.md` if not yet complete.
-- [ ] 6.3 `docs/engineering/backlog.yaml`: set `status: review` for this change in the final commit (as the guide says).
+- [x] 6.3 `docs/engineering/backlog.yaml`: set `status: review` for this change in the final commit (as the guide says).
 
 ## 7. Final verification
 
