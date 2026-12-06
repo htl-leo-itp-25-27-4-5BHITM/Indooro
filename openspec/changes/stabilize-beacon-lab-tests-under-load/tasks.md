@@ -22,7 +22,7 @@
 - [x] 3.1 `src/integration/review-fixes.test.ts` "warns when the epoch cap truncates a run" (line 59): add `, 30_000` as test timeout, comment: 2.6 s alone on 2026-12-06, 500 000 epochs.
 - [x] 3.2 Same file "computeErrorMetrics handles 200k estimates" (line 46): add `, 15_000`.
 - [x] 3.3 `src/data/import.test.ts` line 228: `expect(dt).toBeLessThan(perfBudgetMs(3000))`; `src/positioning/pipeline.test.ts` line 318: `perfBudgetMs(2000)`; `src/planning/planning.test.ts` line 152: `perfBudgetMs(2000)`; `src/positioning/epochs.test.ts` line 86: `perfBudgetMs(500)`; `src/data/synthetic.test.ts` line 243: `perfBudgetMs(300)`. Keep the base numbers unless the alone duration measured in 0.1/1.3 is above 70 percent of the base (expected for `synthetic.test.ts` line 243 and possibly `pipeline.test.ts` line 318): then raise that base once to about 3 times the alone duration and record old base, new base, alone duration in `TESTING.md` (task 4.1). Do not touch any other assertion in these tests.
-- [ ] 3.4 Re-run `npm run test:slow` (exit 0 expected) and the full `npm test` alone.
+- [x] 3.4 Re-run `npm run test:slow` (exit 0 expected) and the full `npm test` alone.
 
 ## 4. Documentation and gates
 
@@ -35,6 +35,6 @@
 
 - [x] 5.1 `cd tools/beacon-lab && npm run typecheck && npm test` green alone.
 - [x] 5.2 `npm run test:load` green three times in a row; quote output in the PR.
-- [ ] 5.3 `npm run test:slow` exit 0.
+- [x] 5.3 `npm run test:slow` exit 0.
 - [x] 5.4 `npx -y @fission-ai/openspec@1.3.1 validate --all --strict` passes.
 - [ ] 5.5 PR to `eng/integration`; wait for the workflow `Positioning Lab` to be green.

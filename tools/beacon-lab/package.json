@@ -15,7 +15,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage --coverage.reporter=text-summary --coverage.reporter=lcov --coverage.reportsDirectory=coverage",
     "test:watch": "vitest",
-    "test:slow": "node scripts/slow-tests.mjs",
+    "test:slow": "tsx scripts/slow-tests.mjs",
     "test:load": "node scripts/test-load.mjs",
     "test:e2e": "playwright test",
     "cli": "tsx src/cli/main.ts",

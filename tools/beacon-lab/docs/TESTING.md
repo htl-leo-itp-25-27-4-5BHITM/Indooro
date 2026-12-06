@@ -83,7 +83,7 @@ Befehle (in `tools/beacon-lab`):
 
 | Befehl | Zweck |
 |---|---|
-| `npm run test:slow` | führt die Suite aus und listet jeden Test über 1000 ms ohne ausdrückliches Timeout (Exit 1, wenn es einen gibt). Statische Prüfung des Quelltexts: ein per `vi.setConfig` oder `describe` gesetztes Timeout sieht sie nicht (die Suite nutzt keines). Auf ruhiger Maschine ausführen: unter Last überschreiten auch sonst schnelle Tests 1000 ms. `SLOW_TEST_MS` ändert die Schwelle, `SLOW_TEST_REPORT=<json>` verwendet einen vorhandenen Vitest-JSON-Bericht. |
+| `npm run test:slow` | führt die Suite aus und listet jeden Test, der **allein** länger als 1000 ms braucht und kein ausdrückliches Timeout hat (Exit 1, wenn es einen gibt). Lastbewusst: Tests über 1000 ms in der Gesamtausführung sind nur Kandidaten; jeder wird einzeln neu gemessen und die Dauer durch den Lastfaktor aus `src/test/perfBudget.ts` (1 bis 5) geteilt. Nur wer danach noch über der Schwelle liegt, ist ein Befund. Statische Prüfung des Quelltexts: ein per `vi.setConfig` oder `describe` gesetztes Timeout sieht sie nicht (die Suite nutzt keines). `SLOW_TEST_MS` ändert die Schwelle, `SLOW_TEST_REPORT=<json>` verwendet einen vorhandenen Vitest-JSON-Bericht. |
 | `npm run test:load` | startet zwei `vitest run` gleichzeitig und endet mit Exit 1, wenn eine der beiden fehlschlägt. |
 
 ### Was jede Wanduhr-Assertion noch erkennt
