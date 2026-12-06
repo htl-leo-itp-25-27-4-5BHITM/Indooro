@@ -22,7 +22,7 @@ import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 @Path("/api/regions")
-@RolesAllowed({"admin", "region-manager", "store-manager"})
+@RolesAllowed({"admin", "region-manager", "store-manager", "store-editor", "store-viewer"})
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 @Tag(name = "regions")

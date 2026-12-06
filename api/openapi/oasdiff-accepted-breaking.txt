@@ -114,6 +114,19 @@ GET /api/stores/{storeId}/readiness added the new `SHELF_ACCESS_BLOCKED` enum va
 GET /api/stores/{storeId}/readiness added the new `SHELF_UNREACHABLE` enum value to the `findings/items/code` response property for the response status `200`
 GET /api/stores/{storeId}/readiness added the new `WALKABLE_DISCONNECTED` enum value to the `findings/items/code` response property for the response status `200`
 #
+# Accepted 2026-12-06 for PR #445 (EP-49): the two store staff roles added to the role enum of the admin access
+# and current-user responses. Only admin-ui (and the legacy admin scripts) read these routes; iOS and customer
+# web do not. Needs the team's confirmation (tasks.md 3.4 of add-store-staff-roles).
+# @accepted 2026-12-06 PR #445: roles store-editor and store-viewer added to the role response enum of the admin access API
+GET /api/admin/access-assignments added the new `store-editor` enum value to the `items/role` response property for the response status `200`
+GET /api/admin/access-assignments added the new `store-viewer` enum value to the `items/role` response property for the response status `200`
+GET /api/admin/access-assignments/{assignmentId} added the new `store-editor` enum value to the `role` response property for the response status `200`
+GET /api/admin/access-assignments/{assignmentId} added the new `store-viewer` enum value to the `role` response property for the response status `200`
+GET /api/admin/me added the new `store-editor` enum value to the `role` response property for the response status `200`
+GET /api/admin/me added the new `store-viewer` enum value to the `role` response property for the response status `200`
+PATCH /api/admin/access-assignments/{assignmentId}/deactivate added the new `store-editor` enum value to the `role` response property for the response status `200`
+PATCH /api/admin/access-assignments/{assignmentId}/deactivate added the new `store-viewer` enum value to the `role` response property for the response status `200`
+#
 # Accepted 2026-12-06 for PR #448 (EP-45): seven offer and placement reason codes added to the ApiErrorResponse.code
 # response enum (admin API). Only admin-ui (and legacy admin scripts) read these errors; iOS and customer web do not.
 # @accepted 2026-12-06 PR #448: seven offer reason codes added to the error code response enum (pending Mensch approval)
