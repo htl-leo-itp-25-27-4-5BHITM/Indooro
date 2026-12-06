@@ -19,19 +19,19 @@ public final class RouteOrderDtos {
     private RouteOrderDtos() {
     }
 
-    public record StopRequest(
+    public record RouteOrderStop(
             @NotBlank @Size(max = 64) String id,
             @NotBlank @Size(max = 64) String layoutCode
     ) {
     }
 
     /** Position in metres of the layout frame. Finiteness is checked by the service. */
-    public record Point(@NotNull Double x, @NotNull Double y) {
+    public record RouteOrderPoint(@NotNull Double x, @NotNull Double y) {
     }
 
     public record RouteOrderRequest(
-            @NotEmpty @Size(max = 60) List<@NotNull @Valid StopRequest> stops,
-            @Valid Point start,
+            @NotEmpty @Size(max = 60) List<@NotNull @Valid RouteOrderStop> stops,
+            @Valid RouteOrderPoint start,
             @Pattern(regexp = "OPTIMIZED|LIST_ORDER") String mode,
             Boolean includeCheckout,
             @Size(max = 64) String checkoutElementId
@@ -39,17 +39,17 @@ public final class RouteOrderDtos {
     }
 
     /** {@code cell} is [x, y] in cell indexes; {@code fromEntrance} is true when the start cell is an entrance cell. */
-    public record StartCell(int[] cell, boolean fromEntrance) {
+    public record RouteOrderStartCell(int[] cell, boolean fromEntrance) {
     }
 
     /** One visit. {@code cell} and {@code legMeters} are null when no distances were computed. */
-    public record OrderEntry(List<String> stopIds, String elementId, int[] cell, Integer legMeters) {
+    public record RouteOrderEntry(List<String> stopIds, String elementId, int[] cell, Integer legMeters) {
     }
 
-    public record CheckoutEntry(String elementId, int[] cell, Integer legMeters) {
+    public record RouteOrderCheckout(String elementId, int[] cell, Integer legMeters) {
     }
 
-    public record UnreachableStop(String id, String reason) {
+    public record RouteOrderUnreachableStop(String id, String reason) {
     }
 
     public record RouteOrderResponse(
@@ -58,11 +58,11 @@ public final class RouteOrderDtos {
             String source,
             String mode,
             String fallbackReason,
-            StartCell start,
-            List<OrderEntry> order,
-            CheckoutEntry checkout,
+            RouteOrderStartCell start,
+            List<RouteOrderEntry> order,
+            RouteOrderCheckout checkout,
             Integer totalMeters,
-            List<UnreachableStop> unreachable,
+            List<RouteOrderUnreachableStop> unreachable,
             List<String> warnings,
             boolean budgetExhausted
     ) {

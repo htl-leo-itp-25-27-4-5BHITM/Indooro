@@ -4,13 +4,13 @@ import at.htl.admin.dto.MobileDtos;
 import at.htl.admin.readiness.ShelfMatching;
 import at.htl.admin.readiness.WalkableGrid;
 import at.htl.admin.service.MobileStoreService;
-import at.htl.service.route.RouteOrderDtos.CheckoutEntry;
-import at.htl.service.route.RouteOrderDtos.OrderEntry;
+import at.htl.service.route.RouteOrderDtos.RouteOrderCheckout;
+import at.htl.service.route.RouteOrderDtos.RouteOrderEntry;
 import at.htl.service.route.RouteOrderDtos.RouteOrderRequest;
 import at.htl.service.route.RouteOrderDtos.RouteOrderResponse;
-import at.htl.service.route.RouteOrderDtos.StartCell;
-import at.htl.service.route.RouteOrderDtos.StopRequest;
-import at.htl.service.route.RouteOrderDtos.UnreachableStop;
+import at.htl.service.route.RouteOrderDtos.RouteOrderStartCell;
+import at.htl.service.route.RouteOrderDtos.RouteOrderStop;
+import at.htl.service.route.RouteOrderDtos.RouteOrderUnreachableStop;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -51,7 +51,7 @@ public class ShoppingRouteOrderService {
     public static RouteOrderResponse compute(UUID storeId, UUID layoutId, String source, JsonNode layout,
                                              RouteOrderRequest request, RouteOrderRule rule) {
         validate(request, rule);
-        List<StopRequest> stops = request.stops();
+        List<RouteOrderStop> stops = request.stops();
         boolean optimized = request.mode() == null || RouteOrderDtos.MODE_OPTIMIZED.equals(request.mode());
         boolean includeCheckout = request.includeCheckout() == null || request.includeCheckout();
         List<String> warnings = new ArrayList<>();
@@ -145,28 +145,28 @@ public class ShoppingRouteOrderService {
             reasons[index] = NOT_CONNECTED;
         }
 
-        List<OrderEntry> order = new ArrayList<>();
+        List<RouteOrderEntry> order = new ArrayList<>();
         for (ShoppingRouteOrderPlanner.Visit visit : result.order()) {
             List<String> ids = new ArrayList<>();
             for (int index : visit.stops()) {
                 ids.add(stops.get(index).id());
             }
             WalkableGrid.ShelfRef shelf = shelfOf[visit.stops()[0]];
-            order.add(new OrderEntry(ids, shelf.id(), cellArray(visit.cell(), grid.cols()), visit.legMeters()));
+            order.add(new RouteOrderEntry(ids, shelf.id(), cellArray(visit.cell(), grid.cols()), visit.legMeters()));
         }
-        CheckoutEntry checkout = null;
+        RouteOrderCheckout checkout = null;
         if (result.endCandidate() >= 0) {
             WalkableGrid.CheckoutRef ref = checkouts.get(result.endCandidate());
-            checkout = new CheckoutEntry(ref.id(), cellArray(endCells[result.endCandidate()], grid.cols()),
+            checkout = new RouteOrderCheckout(ref.id(), cellArray(endCells[result.endCandidate()], grid.cols()),
                     result.endLegMeters());
         }
-        List<UnreachableStop> unreachable = new ArrayList<>();
+        List<RouteOrderUnreachableStop> unreachable = new ArrayList<>();
         for (int i = 0; i < stops.size(); i++) {
             if (reasons[i] != null) {
-                unreachable.add(new UnreachableStop(stops.get(i).id(), reasons[i]));
+                unreachable.add(new RouteOrderUnreachableStop(stops.get(i).id(), reasons[i]));
             }
         }
-        StartCell start = startCell < 0 ? null : new StartCell(cellArray(startCell, grid.cols()), fromEntrance);
+        RouteOrderStartCell start = startCell < 0 ? null : new RouteOrderStartCell(cellArray(startCell, grid.cols()), fromEntrance);
         return new RouteOrderResponse(storeId, layoutId, source,
                 result.optimized() ? RouteOrderDtos.MODE_OPTIMIZED : RouteOrderDtos.MODE_LIST_ORDER,
                 result.fallback() == null ? null : result.fallback().name(), start, order, checkout,
@@ -205,7 +205,7 @@ public class ShoppingRouteOrderService {
             throw new BadRequestException("Zu viele Stopps (maximal " + rule.maxStops() + ").");
         }
         Set<String> ids = new HashSet<>();
-        for (StopRequest stop : request.stops()) {
+        for (RouteOrderStop stop : request.stops()) {
             if (stop == null || stop.id() == null || stop.id().isBlank() || stop.layoutCode() == null
                     || stop.layoutCode().isBlank()) {
                 throw new BadRequestException("Jeder Stopp braucht eine ID und einen Layout-Code.");

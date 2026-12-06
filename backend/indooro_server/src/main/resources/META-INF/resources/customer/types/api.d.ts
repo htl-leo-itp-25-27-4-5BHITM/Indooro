@@ -72,6 +72,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mobile/stores/{storeId}/route-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Order the stops of a shopping list as a tour on the walkable graph of the current layout.
+         * @description Stateless and deterministic. Stops are resolved to the first shelf whose layout code matches; the tour starts at the given point or the entrance, is built by nearest neighbour and 2-opt, and may end at a checkout. Stops that cannot be visited are listed in `unreachable`, never dropped. Work is bounded by counted limits (`budgetExhausted`, `fallbackReason`). Nothing of the request is stored or logged.
+         */
+        post: operations["postMobileRouteOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mobile/recipes": {
         parameters: {
             query?: never;
@@ -1954,6 +1974,76 @@ export interface components {
             fallback: boolean;
             layout: components["schemas"]["LayoutDocument"];
         };
+        RouteOrderStop: {
+            /** @description Unique within the request. */
+            id: string;
+            /** @description Product layout code, for example 520/2/3/1. */
+            layoutCode: string;
+        };
+        /** @description Position in metres of the layout frame (1 unit = 1 m, origin top left, y down). */
+        RouteOrderPoint: {
+            /** Format: double */
+            x: number;
+            /** Format: double */
+            y: number;
+        };
+        RouteOrderRequest: {
+            stops: components["schemas"]["RouteOrderStop"][];
+            start?: components["schemas"]["RouteOrderPoint"];
+            /**
+             * @default OPTIMIZED
+             * @enum {string}
+             */
+            mode: "OPTIMIZED" | "LIST_ORDER";
+            /** @default true */
+            includeCheckout: boolean;
+            /** @description Element id of a checkout; unknown or unconnected ids give the warning CHECKOUT_IGNORED. */
+            checkoutElementId?: string;
+        };
+        RouteOrderStartCell: {
+            /** @description [x, y] cell indexes. */
+            cell: number[];
+            fromEntrance: boolean;
+        };
+        /** @description One visit; stops whose shelves share the access cell are one visit. */
+        RouteOrderEntry: {
+            stopIds: string[];
+            /** @description Shelf of the first stop of the visit. */
+            elementId?: string | null;
+            cell?: number[] | null;
+            /** @description Whole metres from the previous node; null when no distances were computed. */
+            legMeters?: number | null;
+        };
+        RouteOrderCheckout: {
+            elementId?: string | null;
+            cell?: number[] | null;
+            legMeters?: number | null;
+        };
+        RouteOrderUnreachableStop: {
+            id: string;
+            /** @enum {string} */
+            reason: "NO_SHELF" | "NO_ACCESS_CELL" | "NOT_CONNECTED";
+        };
+        RouteOrderResponse: {
+            /** Format: uuid */
+            storeId: string;
+            /** Format: uuid */
+            layoutId?: string | null;
+            /** @enum {string} */
+            source: "ACTIVE" | "DEFAULT";
+            /** @enum {string} */
+            mode: "OPTIMIZED" | "LIST_ORDER";
+            /** @enum {string|null} */
+            fallbackReason?: "REQUESTED" | "NO_START" | "GRID_TOO_LARGE" | null;
+            start?: components["schemas"]["RouteOrderStartCell"] | null;
+            order: components["schemas"]["RouteOrderEntry"][];
+            checkout?: components["schemas"]["RouteOrderCheckout"] | null;
+            /** @description Sum of the legs including the checkout leg; null when no distances were computed. */
+            totalMeters?: number | null;
+            unreachable: components["schemas"]["RouteOrderUnreachableStop"][];
+            warnings: ("START_IGNORED" | "CHECKOUT_IGNORED")[];
+            budgetExhausted: boolean;
+        };
         RecipeTag: {
             /** Format: uuid */
             id?: string;
@@ -2676,6 +2766,17 @@ export interface components {
                 "application/json": components["schemas"]["ApiErrorResponse"];
             };
         };
+        /** @description Rate limit of the client reached. */
+        TooManyRequests: {
+            headers: {
+                /** @description Seconds until the client may retry. */
+                "Retry-After": number;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ApiErrorResponse"];
+            };
+        };
         /** @description Bean Validation or service validation failed. */
         ValidationFailed: {
             headers: {
@@ -2922,6 +3023,35 @@ export interface operations {
                 content?: never;
             };
             404: components["responses"]["NotFound"];
+        };
+    };
+    postMobileRouteOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RouteOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Visit order with leg lengths in whole metres. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteOrderResponse"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     listMobileRecipes: {

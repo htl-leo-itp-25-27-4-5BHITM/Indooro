@@ -1,6 +1,8 @@
 package at.htl.resource.mobile;
 
+import at.htl.admin.dto.MobileDtos;
 import at.htl.admin.service.AdminAccessService;
+import at.htl.admin.service.MobileStoreService;
 import at.htl.admin.service.UpsellSuggestionService;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
@@ -17,6 +19,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -33,6 +36,9 @@ class MobileRateLimitResourceTest {
 
     @InjectMock
     AdminAccessService adminAccessService;
+
+    @InjectMock
+    MobileStoreService mobileStoreService;
 
     @Test
     void returnsTooManyRequestsWithRetryAfterAndJsonError() {
@@ -139,6 +145,35 @@ class MobileRateLimitResourceTest {
                 .header("Retry-After", notNullValue());
     }
 
+    @Test
+    void routeOrderOverTheLimitGets429WithRetryAfterAndTheLayoutReadStays200() throws Exception {
+        String store = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
+        when(mobileStoreService.getCurrentLayoutWithEtag(any(java.util.UUID.class))).thenReturn(
+                new MobileStoreService.LayoutWithEtag(
+                        new MobileDtos.MobileLayoutResponse(java.util.UUID.fromString(store), null, "DEFAULT", true,
+                                new com.fasterxml.jackson.databind.ObjectMapper()
+                                        .readTree("{\"gridSize\":{\"width\":4,\"height\":3},\"elements\":[]}")),
+                        "etag"));
+        String body = "{\"stops\":[{\"id\":\"a\",\"layoutCode\":\"101/1/1/1\"}]}";
+
+        for (int i = 0; i < 2; i++) {
+            given().contentType("application/json").header("X-Forwarded-For", "198.51.100.50").body(body)
+                    .post("/api/mobile/stores/" + store + "/route-order").then().statusCode(200);
+        }
+        given().contentType("application/json").header("X-Forwarded-For", "198.51.100.50").body(body)
+                .post("/api/mobile/stores/" + store + "/route-order")
+                .then()
+                .statusCode(429)
+                .header("Retry-After", notNullValue())
+                .body("path", containsString("/route-order"));
+
+        // other mobile routes are unaffected, and another client has its own budget
+        given().header("X-Forwarded-For", "198.51.100.50")
+                .get("/api/mobile/stores/" + store + "/layout/current").then().statusCode(200);
+        given().contentType("application/json").header("X-Forwarded-For", "198.51.100.51").body(body)
+                .post("/api/mobile/stores/" + store + "/route-order").then().statusCode(200);
+    }
+
     /** Sehr kleine Limits nur für diese Klasse; die Default-Test-Limits bleiben für alle anderen Klassen hoch. */
     public static class TightLimits implements QuarkusTestProfile {
 
@@ -150,7 +185,9 @@ class MobileRateLimitResourceTest {
                     "indooro.ratelimit.upsell-event.max-requests", "2",
                     "indooro.ratelimit.upsell-event.window-seconds", "600",
                     "indooro.ratelimit.heavy.max-requests", "1",
-                    "indooro.ratelimit.heavy.window-seconds", "60"
+                    "indooro.ratelimit.heavy.window-seconds", "60",
+                    "indooro.ratelimit.route-order.max-requests", "2",
+                    "indooro.ratelimit.route-order.window-seconds", "600"
             );
         }
     }
