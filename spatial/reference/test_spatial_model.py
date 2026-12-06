@@ -1,6 +1,7 @@
 """Tests of the spatial model reference: one test per scenario of the capability spatial-store-model."""
 import copy
 import io
+import math
 import json
 import os
 import re
@@ -44,6 +45,12 @@ class DerivationScenarios(unittest.TestCase):
         a, b = derive(layout), derive(reversed_layout)
         for key in ("blockedRows", "components", "aisles"):
             self.assertEqual(a[key], b[key], key)
+
+    def test_distance_in_metres_from_layout_units(self):
+        # Scenario "Distance in metres from layout units": one layout unit is one metre, no scale factor.
+        layout = lay(8, 8)
+        self.assertEqual(derive(layout)["grid"]["cellSize"], 1)
+        self.assertEqual(math.hypot(5.5 - 2.5, 5.5 - 1.5), 5.0)
 
     def test_derive_does_not_mutate_input(self):
         layout = lay(6, 5, el("shelf", 0, 0, 2, 5, rotation=30, accessAngle=90), el("entrance", 3, 4, 1, 1),
