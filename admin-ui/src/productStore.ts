@@ -43,6 +43,8 @@ export function accessibleStores(user: Pick<CurrentUser, "role" | "scope"> | nul
     case "admin":
       return stores;
     case "store-manager":
+    case "store-editor":
+    case "store-viewer":
       return scope?.storeId ? stores.filter((store) => store.id === scope.storeId) : [];
     case "region-manager":
       return scope?.regionId ? stores.filter((store) => store.region?.id === scope.regionId) : [];

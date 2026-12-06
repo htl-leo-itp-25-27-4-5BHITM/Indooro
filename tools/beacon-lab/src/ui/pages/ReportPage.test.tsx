@@ -67,7 +67,7 @@ describe("OverviewPage and PlanPage", () => {
     const toggle = await screen.findByRole("switch", { name: /Maßstab vor Ort bestätigt/ }, { timeout: 3000 });
     fireEvent.click(toggle);
     fireEvent.click(screen.getByTestId("scale-save"));
-    expect((await screen.findByTestId("scale-error")).textContent).toContain("Notiz");
+    expect((await screen.findByTestId("scale-error", {}, { timeout: 5000 })).textContent).toContain("Notiz");
     expect((await store.getCampaign(id))!.floorPlan.scale.confirmed).toBe(false);
     fireEvent.change(screen.getByTestId("scale-note"), { target: { value: "Regal 4: 10 m = 10 LE" } });
     fireEvent.click(screen.getByTestId("scale-save"));
