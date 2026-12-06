@@ -13,8 +13,8 @@
 
 ## 2. Reachability support helper (move, no behaviour change)
 
-- [ ] 2.1 Create `src/test/java/at/htl/admin/readiness/ReachabilityTestSupport.java` (package-private final class) containing `Rect`, `layout(List<Rect>, int, int)` and `naiveUnreachable(List<Rect>, int, int)` moved unchanged from `LayoutReachabilityAnalyzerTest`; make the old class call the helper.
-- [ ] 2.2 Run `./mvnw -B test -Dtest=LayoutReachabilityAnalyzerTest` and `LayoutReachabilityVectorTest`: same pass count as in 0.2, seed `20261205L` untouched.
+- [x] 2.1 Create `src/test/java/at/htl/admin/readiness/ReachabilityTestSupport.java` (package-private final class) containing `Rect`, `layout(List<Rect>, int, int)` and `naiveUnreachable(List<Rect>, int, int)` moved unchanged from `LayoutReachabilityAnalyzerTest`; make the old class call the helper.
+- [x] 2.2 Run `./mvnw -B test -Dtest=LayoutReachabilityAnalyzerTest` and `LayoutReachabilityVectorTest`: same pass count as in 0.2, seed `20261205L` untouched.
 
 ## 3. Layout validation properties (tests only)
 
@@ -44,7 +44,7 @@
 
 ## 7. Final verification
 
-- [ ] 7.1 `cd backend/indooro_server && ./mvnw -B test -Dtest='*PropertyTest'` is green three times in a row (random seeds); note the run time (target: under 30 s together).
-- [ ] 7.2 `cd backend/indooro_server && ./mvnw -B verify` is green with no OpenSearch started by hand beyond what CI provides; test count is the count of 0.2 plus the new properties.
-- [ ] 7.3 `git diff --stat origin/eng/integration -- backend` lists only the files named in 0.3 and `git diff origin/eng/integration -- backend/indooro_server/src/main` is empty unless 6.1 fixed a defect (then exactly those commits).
-- [ ] 7.4 `npx -y @fission-ai/openspec@1.3.1 validate add-backend-property-tests --strict` passes; update `docs/engineering/backlog.yaml` status in the PR.
+- [x] 7.1 `cd backend/indooro_server && ./mvnw -B test -Dtest='*PropertyTest'` is green three times in a row (random seeds); note the run time (target: under 30 s together).
+- [x] 7.2 `cd backend/indooro_server && ./mvnw -B verify` is green with no OpenSearch started by hand beyond what CI provides; test count is the count of 0.2 plus the new properties.
+- [x] 7.3 `git diff --stat origin/eng/integration -- backend` lists only the files named in 0.3 and `git diff origin/eng/integration -- backend/indooro_server/src/main` is empty unless 6.1 fixed a defect (then exactly those commits).
+- [x] 7.4 `npx -y @fission-ai/openspec@1.3.1 validate add-backend-property-tests --strict` passes; update `docs/engineering/backlog.yaml` status in the PR.
