@@ -63,6 +63,14 @@ class ApiThrowableUniqueViolationTest {
         assertEquals(500, ((ErrorLogDtos.ApiErrorResponse) response.getEntity()).status());
     }
 
+    @Test
+    void correlationIdIsAUuidOutsideARequest() {
+        Response response = mapper().toResponse(new IllegalStateException("boom"));
+
+        String correlationId = ((ErrorLogDtos.ApiErrorResponse) response.getEntity()).correlationId();
+        assertEquals(correlationId, java.util.UUID.fromString(correlationId).toString());
+    }
+
     private static ConstraintViolationException uniqueViolation() {
         return new ConstraintViolationException("duplicate key", new SQLException("duplicate key value", "23505"), "insert", "uk_code");
     }
