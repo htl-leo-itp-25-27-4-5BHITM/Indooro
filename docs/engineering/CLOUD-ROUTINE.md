@@ -232,6 +232,24 @@ around it. Only the owner can allow it, by a message in that session.
 - Course check: counts `merge-denied` notes and the age of the oldest `MERGE-READY` PR; older than 3 hours is a
   `Mangel` in question 6 and goes to the top of "Entscheidungen für den Menschen".
 
+## 3g. Branch cleanup (owner's request of 2026-12-06: over 200 branches; nothing may be lost)
+
+Once per run, after the first batch of merges, by one `haiku` agent or the orchestrator itself:
+
+- Candidates: remote branches that start with `eng/`, except `eng/integration`. Never any other branch.
+- Delete (`git push origin --delete <branch>`) only when all hold: the tip is an ancestor of
+  `origin/eng/integration` (`git merge-base --is-ancestor`), no open pull request has it as head or base, the
+  last commit is older than 3 hours, no `CLAIM` of the last 3 hours names its change.
+- Before deleting, append branch name and tip commit to `routine/BRANCH-CLEANUP.md`; commit with `[skip ci]`.
+- A branch with commits that are not in `eng/integration` and without open pull request (`-wip-` branches,
+  abandoned plans): compare its content (`git diff origin/eng/integration...<branch>`, `git cherry`). Content is
+  already in `eng/integration` by another commit: note that in the record with the evidence, then delete. Real
+  unmerged work: open a draft pull request against `eng/integration` with a status note, or continue it. Not
+  sure: keep it and list it in the record. Never delete on doubt.
+- After a pull request is merged, its head branch is deleted in the same step (`gh pr merge --merge
+  --delete-branch`), unless another open pull request is stacked on it.
+- Local worktrees of finished agents are removed (`git worktree remove`, `git worktree prune`).
+
 ## 4. Use the whole usage window
 
 The owner wants every usage window used completely. Therefore:
