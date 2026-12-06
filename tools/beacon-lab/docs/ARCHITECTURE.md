@@ -192,7 +192,10 @@ React-Komponenten. Die Karte rendert per SVG im Layout-Koordinatensystem (`viewB
 | `src/data/estimatorDebug.ts` | Verbraucherseite von `indooro-estimator-debug/1` (Belief-Ebene im Replay) |
 | `src/ui/pages/benchmark/*` | Seiten `#/benchmark`, `/compare`, `/runs` |
 
-Die Gang-Kennzahlen (`aisleMetrics`, `benchmarkMetrics`) fehlen noch: sie brauchen die Gangsegmentierung des TypeScript-Läufers von `define-spatial-store-model`; das Lab bringt keine eigene mit.
+| `src/spatial/spatialModel.ts` | TypeScript-Port der Gangsegmentierung von `spatial/reference/spatial_model.py` (Footprint, Umriss, begehbare Zellen, Komponenten, Gänge, `aisleAt`); keine eigenen Regeln, Konformität gegen `spatial/vectors/*.json` (`spatialModel.test.ts`) |
+| `src/positioning/benchmarkMetrics.ts` | Kennzahlen eines Laufs nach `tools/sim-lab/indooro_sim/bench/metrics.py`, geprüft gegen `tools/sim-lab/benchmark/vectors/metrics/*.json` |
+| `src/positioning/aisleMetrics.ts` | Verwechslungstabelle, Anteile und Epochen im falschen Gang auf Basis der obigen Module |
+| `src/data/blindCopy.ts` | Blinde Kopie einer Aufnahme wie `strip_for_estimator` des Benchmarks (für die Hash-Paarung gehaltener Läufe) |
 
 ## Grundsätze
 

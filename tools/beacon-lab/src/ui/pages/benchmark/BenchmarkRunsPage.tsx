@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { originLabel } from "../../../core/origin";
 import type { DataIssue } from "../../../core/types";
 import { downloadText } from "../../../data/export";
@@ -6,12 +6,14 @@ import { floorPlanFromIndooroLayout } from "../../../data/layout";
 import { runBaseName, parseRecordingForRun, type RecordingForRun } from "../../../data/recordingTruth";
 import { pairRun } from "../../../data/runPairing";
 import { Button, Callout, Card, EmptyState, FileDrop, IssueList, PageHeader, ProvenanceBadge, Select, Field } from "../../components";
-import { LineChart } from "../../charts";
+import { LineChart, seriesColor } from "../../charts";
+import { FloorPlanMap } from "../../../map";
+import { aisleShares, buildConfusion, COLUMN_FAILED, COLUMN_NONE, wrongAisleEpochs } from "../../../positioning/aisleMetrics";
 import { useLab } from "../../state/LabContext";
 import type { LoadedRun } from "../../state/loaded";
 import { readFileText } from "../workflow/files";
 import { ROLE_CALLOUT, formatValue } from "./metrics";
-import { buildErrorSeries, buildRunCsv, buildRunJson, buildTruthSpeed, countFailures, describeSource, summarizeRun } from "./runData";
+import { buildAisleRunView, type AisleRunView, buildErrorSeries, buildRunCsv, buildRunJson, buildTruthSpeed, countFailures, describeSource, summarizeRun } from "./runData";
 
 interface Classified {
   comparisons: { name: string; text: string }[];
@@ -53,6 +55,7 @@ export function BenchmarkRunsPage() {
       else reports.push({ fileName: r.name, issues: parsed.issues });
     }
     let plan: LoadedRun["plan"] = null;
+    let layout: unknown | null = null;
     let layoutFileName: string | null = null;
     for (const l of layouts) {
       try {
@@ -60,6 +63,7 @@ export function BenchmarkRunsPage() {
         if (parsed.issues.some((i) => i.severity === "error")) reports.push({ fileName: l.name, issues: parsed.issues });
         else {
           plan ??= parsed.plan;
+          layout ??= JSON.parse(l.text);
           layoutFileName ??= l.name;
         }
       } catch {
@@ -74,7 +78,7 @@ export function BenchmarkRunsPage() {
         if (recording && base && runBaseName(recording.name) !== base) {
           note.push({ severity: "info", code: "pair-by-hash", message: `Aufnahme „${recording.name}“ und Vergleichsdatei „${c.name}“ haben verschiedene Basisnamen; die Zuordnung beruht auf dem SHA-256.` });
         }
-        const id = lab.addRunFile({ fileName: c.name, comparison: paired.comparison, recording, plan, layoutFileName });
+        const id = lab.addRunFile({ fileName: c.name, comparison: paired.comparison, recording, plan, layout, layoutFileName });
         setChosenId(id);
         if (paired.issues.length + note.length > 0) reports.push({ fileName: c.name, issues: [...paired.issues, ...note] });
       } else {
@@ -88,6 +92,8 @@ export function BenchmarkRunsPage() {
   const comparison = run?.comparison ?? null;
   const dataset = comparison && comparison.dataOrigin === "external" && run?.recording?.source && typeof run.recording.source.datasetId === "string" ? run.recording.source.datasetId : null;
   const exportInput = run && comparison ? { fileName: run.fileName, comparison, source: run.recording?.source ?? null, recordingName: run.recording?.name ?? null, recordingSha256: run.recording?.sha256 ?? comparison.recordingSha256 } : null;
+  const aisleView = useMemo(() => (run && comparison ? buildAisleRunView(comparison, run.recording, run.layout) : null), [run, comparison]);
+  const [aisleStrategy, setAisleStrategy] = useState<string | null>(null);
   const summary = comparison ? summarizeRun(comparison) : [];
   const failures = comparison ? countFailures(comparison) : {};
   const originText = comparison ? originLabel(comparison.dataOrigin, dataset) : "";
@@ -261,11 +267,13 @@ export function BenchmarkRunsPage() {
             </Callout>
           )}
 
-          <Callout tone="warning" title="Gang-Auswertung nicht verfügbar" >
-            <span data-testid="aisle-blocked">
-              Die Gang-Kennzahlen, die Verwechslungstabelle und die Karte falscher Gänge brauchen die Gangsegmentierung des TypeScript-Läufers von define-spatial-store-model. Dieser Läufer existiert noch nicht; das Lab bringt bewusst keine eigene Gangberechnung mit (eine fünfte Implementierung wäre ein Verstoß gegen AD-4). Die Gang-Anteile des Benchmarks stehen unter „Vergleich“.
-            </span>
-          </Callout>
+          {aisleView ? (
+            <AisleSection view={aisleView} plan={run.plan} chosen={aisleStrategy} onChoose={setAisleStrategy} origin={comparison.dataOrigin} originText={originText} />
+          ) : (
+            <Callout tone="warning" title="Gang-Auswertung nicht verfügbar">
+              <span data-testid="aisle-blocked">Für die Gang-Kennzahlen, die Verwechslungstabelle und die Karte falscher Gänge werden die Wahrheit der Aufnahme (continuous truth) und das Layout der Aufnahme (.layout.json) gebraucht; mindestens eines davon fehlt.</span>
+            </Callout>
+          )}
 
           {comparison.warnings.length > 0 && (
             <Callout tone="info" title="Hinweise der Datei">
@@ -279,5 +287,131 @@ export function BenchmarkRunsPage() {
         </>
       )}
     </div>
+  );
+}
+
+function AisleSection({ view, plan, chosen, onChoose, origin, originText }: { view: AisleRunView; plan: LoadedRun["plan"]; chosen: string | null; onChoose: (id: string) => void; origin: LoadedRun["comparison"]["dataOrigin"]; originText: string }) {
+  const current = view.strategies.find((s) => s.id === chosen) ?? view.strategies[0];
+  const confusion = buildConfusion(current.run.epochs);
+  const wrong = wrongAisleEpochs(current.run.epochs);
+  const colLabel = (c: string) => (c === COLUMN_NONE ? "kein Gang (unentschieden)" : c === COLUMN_FAILED ? "ausgefallen" : c);
+  return (
+    <>
+      <Card title="Gang-Anteile je Strategie (alle vier zusammen)" subtitle="Epochen, deren Wahrheit in einem Gang liegt; Gänge nach dem gemeinsamen Raummodell (spatial/reference)." flush>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm" data-testid="run-aisle-shares">
+            <caption className="sr-only">Gang-Anteile je Strategie</caption>
+            <thead>
+              <tr className="border-b border-line bg-page">
+                {["Strategie", "Herkunft", "Gang-Epochen", "Gang korrekt", "Falscher Gang", "Unentschieden", "Ausgefallen", "ECE", "Gang-Wahrscheinlichkeiten (Anzahl / fehlend)", "Radius-Abdeckung (Anzahl / abgedeckt / fehlend)"].map((h) => (
+                  <th key={h} className={th}>
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {view.strategies.map((s) => {
+                const sh = aisleShares(s.run.epochs);
+                const cal = s.run.metrics.calibration;
+                return (
+                  <tr key={s.id} className="border-b border-line" data-testid="run-aisle-row">
+                    <th scope="row" className="px-3 py-2 text-left font-normal">
+                      {s.label}
+                    </th>
+                    <td className="px-3 py-2">
+                      <ProvenanceBadge origin={origin} />
+                    </td>
+                    <td className={td}>{sh.epochs}</td>
+                    <td className={td}>{formatValue(sh.correct, "share")}</td>
+                    <td className={td}>{formatValue(sh.wrong, "share")}</td>
+                    <td className={td}>{formatValue(sh.undecided, "share")}</td>
+                    <td className={td}>{formatValue(sh.failed, "share")}</td>
+                    <td className={td}>{cal.ece === null ? "n/a" : formatValue(cal.ece, "share")}</td>
+                    <td className={td}>
+                      {cal.aisleN} / {cal.aisleMissing}
+                    </td>
+                    <td className={td}>
+                      {cal.coverage.n} / {cal.coverage.covered} / {cal.coverage.missing}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      <Card title="Verwechslungstabelle: Wahrheits-Gang nach geschätztem Gang" subtitle={`${confusion.total} Epochen mit Wahrheit in einem Gang · Herkunft ${originText}`}>
+        <div className="mb-3 max-w-sm">
+          <Field label="Strategie">
+            <Select id="aisle-strategy" value={current.id} onChange={(e) => onChoose(e.target.value)} data-testid="aisle-strategy">
+              {view.strategies.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </div>
+        {confusion.total === 0 ? (
+          <p className="text-sm text-muted">Keine Epoche mit Wahrheit in einem Gang.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm" data-testid="aisle-confusion">
+              <caption className="sr-only">Wahrheits-Gang (Zeilen) nach geschätztem Gang (Spalten)</caption>
+              <thead>
+                <tr className="border-b border-line bg-page">
+                  <th className={th}>Wahrheit \ Schätzung</th>
+                  {confusion.columns.map((c) => (
+                    <th key={c} className={th}>
+                      {colLabel(c)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {confusion.rows.map((r) => (
+                  <tr key={r} className="border-b border-line">
+                    <th scope="row" className="px-3 py-2 text-left font-normal">
+                      {r}
+                    </th>
+                    {confusion.columns.map((c) => (
+                      <td key={c} className={td} data-cell={`${r}|${c}`}>
+                        {confusion.counts[r]?.[c] ?? 0}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      {plan && (
+        <Card title="Karte: Epochen im falschen Gang" subtitle="Je Strategie farbig markiert: Position der Schätzung in einer Epoche, deren Wahrheit in einem anderen Gang lag.">
+          <div data-testid="wrong-aisle-map">
+            <FloorPlanMap
+              plan={plan}
+              height={420}
+              availableLayers={["grid", "elements", "labels"]}
+              overlays={
+                <g data-testid="wrong-aisle-markers" pointerEvents="none">
+                  {view.strategies.map((s, si) =>
+                    wrongAisleEpochs(s.run.epochs).map((e, i) => (
+                      <circle key={`${s.id}-${i}`} cx={e.estimate![0]} cy={e.estimate![1]} r={0.45} fill={seriesColor(si)} fillOpacity={0.8} stroke="#ffffff" strokeWidth={1} vectorEffect="non-scaling-stroke" data-strategy={s.id} data-testid="wrong-aisle-marker" />
+                    )),
+                  )}
+                </g>
+              }
+            />
+          </div>
+          <p className="mt-2 text-xs text-muted" data-testid="wrong-aisle-count">
+            {view.strategies.map((s) => `${s.label}: ${wrongAisleEpochs(s.run.epochs).length}`).join(" · ")} (gewählt: {wrong.length} Epochen)
+          </p>
+        </Card>
+      )}
+    </>
   );
 }

@@ -87,3 +87,26 @@ describe("run source and export", () => {
     expect(csv[1]).toContain("Szenario: straight");
   });
 });
+
+describe("aisle run view", () => {
+  it("recomputes the aisle partition of the kept sample run on the layout's aisle model", async () => {
+    const { buildAisleRunView } = await import("./runData");
+    const rec = parseRecordingForRun(sample("position-comparison-v2-sample.jsonl"), "x.jsonl").recording!;
+    const c = pairRun(sample("position-comparison-v2-sample.comparison.json"), rec).comparison!;
+    const view = buildAisleRunView(c, rec, JSON.parse(sample("position-comparison-v2-sample.layout.json")))!;
+    expect(view.model.aisles.length).toBeGreaterThan(0);
+    expect(view.strategies).toHaveLength(3);
+    for (const s of view.strategies) {
+      const m = s.run.metrics;
+      expect(m.epochs).toBeGreaterThan(0);
+      if (m.aisleEpochs > 0) expect((m.aisleCorrect ?? 0) + (m.wrongAisle ?? 0) + (m.aisleUndecided ?? 0) + (m.aisleFailed ?? 0)).toBeCloseTo(1, 12);
+    }
+  });
+
+  it("is null without a layout or a recording", async () => {
+    const { buildAisleRunView } = await import("./runData");
+    expect(buildAisleRunView(tiny(), null, {})).toBeNull();
+    const rec = parseRecordingForRun(sample("position-comparison-v2-sample.jsonl"), "x.jsonl").recording!;
+    expect(buildAisleRunView(tiny(), rec, null)).toBeNull();
+  });
+});

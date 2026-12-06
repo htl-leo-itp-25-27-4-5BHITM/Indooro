@@ -1,4 +1,7 @@
 import { originLabel } from "../../../core/origin";
+import { computeRunMetrics, type RunMetrics, type Tick } from "../../../positioning/benchmarkMetrics";
+import { deriveAisleModel, type SpatialAisleModel } from "../../../spatial/spatialModel";
+import type { RecordingForRun } from "../../../data/recordingTruth";
 import type { PositionComparison } from "../../../data/positionComparison";
 import type { LinePoint, LineSeries } from "../../charts";
 
@@ -145,4 +148,34 @@ export function buildRunCsv(input: RunExportInput): string {
     [r.id, originLabel(c.dataOrigin, dataset), r.epochsWithTruth, r.valid, r.failed, r.failureRate, r.median, r.p90, r.p95, r.jumpRate, source].map(cell).join(","),
   );
   return [head.join(","), ...rows].join("\n") + "\n";
+}
+
+/* ---------------------------------------------------------------- aisle view */
+
+
+export interface StrategyAisleRun {
+  id: string;
+  label: string;
+  run: RunMetrics;
+}
+
+export interface AisleRunView {
+  model: SpatialAisleModel;
+  strategies: StrategyAisleRun[];
+}
+
+/**
+ * The benchmark metrics of every strategy of a run, recomputed in the Lab from the comparison epochs (ticks), the truth and
+ * heard times of the recording and the aisle model of the layout. Null without layout or continuous truth.
+ */
+export function buildAisleRunView(comparison: PositionComparison, recording: RecordingForRun | null, layout: unknown | null): AisleRunView | null {
+  if (!layout || !recording) return null;
+  const truth = recording.truth.filter((p) => p.continuous).map((p) => [p.t, p.x, p.y] as [number, number, number]);
+  if (truth.length === 0) return null;
+  const model = deriveAisleModel(layout);
+  const strategies = comparison.methods.map((m) => {
+    const ticks: Tick[] = m.details.map((d) => ({ t: d.t, x: d.position?.x ?? null, y: d.position?.y ?? null, valid: d.position !== null, spreadM: d.spreadM, aisleId: d.aisleId, aisleProb: d.aisleProbability }));
+    return { id: m.id, label: m.label, run: computeRunMetrics({ model, truth, ticks, heard: recording.heard.length ? recording.heard : null, tStart: recording.heard[0] ?? null }) };
+  });
+  return { model, strategies };
 }

@@ -70,7 +70,9 @@ Eine **Herkunftsleiste** auf jeder Seite nennt die Herkunft aller geladenen Date
 
 Gemeinsame Dateien (liegen außerhalb des Labs, die Lab-Tests lesen sie): `tools/sim-lab/benchmark/schema/` (Schema und Beispiele), `tools/sim-lab/benchmark/vectors/` (Metrik-Vektoren). Beispieldateien des Labs: `samples/benchmark-result-sample.json`, `samples/position-comparison-v2-sample.{comparison.json,jsonl,layout.json}`, `samples/estimator-debug-sample.jsonl`.
 
-Hinweis zu `--keep-replay`: der Replay läuft auf einer blinden Kopie ohne Wahrheitszeilen; die Vergleichsdatei nennt deren SHA-256, nicht den der gehaltenen `<base>.jsonl`. Das Lab lehnt eine Paarung mit abweichendem Hash ab (siehe Pull Request, offene Frage 1).
+Hinweis zu `--keep-replay`: der Replay läuft auf einer blinden Kopie ohne Wahrheitszeilen; die Vergleichsdatei nennt deren SHA-256. Das Lab berechnet die blinde Kopie aus der gehaltenen `<base>.jsonl` nach (wie `strip_for_estimator`) und akzeptiert die Paarung, wenn der Hash der Datei dem der Aufnahme oder dem ihrer blinden Kopie entspricht; jeder andere Hash wird abgelehnt.
+
+Die Gang-Kennzahlen nutzen `src/spatial/` (TypeScript-Port der Gangsegmentierung des gemeinsamen Raummodells `spatial/reference`, geprüft gegen `spatial/vectors/*.json`) und `src/positioning/benchmarkMetrics.ts` (geprüft gegen `tools/sim-lab/benchmark/vectors/metrics/*.json`).
 
 ## Dokumentation
 

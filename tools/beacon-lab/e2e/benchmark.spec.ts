@@ -44,7 +44,10 @@ test.describe("Benchmark-Ansicht und Herkunftsleiste", () => {
     await expect(page.getByTestId("run-summary-row")).toHaveCount(3);
     await expect(page.getByTestId("run-source")).toContainText("straight");
     await expect(page.getByTestId("provenance-bar")).toContainText("SIMULIERT");
-    await expect(page.getByTestId("aisle-blocked")).toBeVisible();
+    // alle vier Gang-Anteile zusammen, Verwechslungstabelle, Karte
+    for (const label of ["Gang korrekt", "Falscher Gang", "Unentschieden", "Ausgefallen"]) await expect(page.getByTestId("run-aisle-shares")).toContainText(label);
+    await expect(page.getByTestId("aisle-confusion")).toBeVisible();
+    await expect(page.getByTestId("wrong-aisle-map")).toBeVisible();
 
     // Kampagnenseite (Neuladen: geladene Benchmark-Dateien werden nicht gespeichert): Herkunft der Demo
     await loadDemo(page);

@@ -18,6 +18,8 @@ export interface LoadedRun {
   comparison: PositionComparison;
   recording: RecordingForRun | null;
   plan: FloorPlan | null;
+  /** the layout document (`gridSize`, `elements`) the aisle segmentation is derived from */
+  layout: unknown | null;
   /** layout file name, for the export */
   layoutFileName: string | null;
 }

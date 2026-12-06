@@ -116,13 +116,13 @@ describe("recording pairing", () => {
   });
 
   it("does not replace truth the file carries", () => {
-    const r = pairRun(mini(), { ...recording, sha256: "a".repeat(64), truth: [{ t: 0, x: 50, y: 50 }, { t: 1, x: 50, y: 50 }] });
+    const r = pairRun(mini(), { ...recording, sha256: "a".repeat(64), truth: [{ t: 0, x: 50, y: 50, continuous: true }, { t: 1, x: 50, y: 50, continuous: true }] });
     expect(r.ok).toBe(true);
     expect(r.comparison!.methods[0].estimates[0].truth).toEqual({ x: 0, y: 0 });
   });
 
   it("interpolates truth linearly and holds at equal marks", () => {
-    const truth = [{ t: 0, x: 0, y: 0 }, { t: 10, x: 10, y: 0 }, { t: 20, x: 10, y: 0 }];
+    const truth = [{ t: 0, x: 0, y: 0, continuous: true }, { t: 10, x: 10, y: 0, continuous: true }, { t: 20, x: 10, y: 0, continuous: true }];
     expect(truthAtTime(truth, 5)).toEqual({ x: 5, y: 0 });
     expect(truthAtTime(truth, 15)).toEqual({ x: 10, y: 0 });
     expect(truthAtTime(truth, 21)).toBeNull();
@@ -134,5 +134,44 @@ describe("recording pairing", () => {
     expect(runBaseName("s__x__1.jsonl")).toBe("s__x__1");
     expect(runBaseName("s__x__1.layout.json")).toBe("s__x__1");
     expect(runBaseName("other.json")).toBeNull();
+  });
+});
+
+describe("kept benchmark run (comparison of the blind copy)", () => {
+  const fx = (n: string) => readFileSync(new URL(`./fixtures/${n}`, import.meta.url), "utf8");
+  const rec = parseRecordingForRun(fx("kept-run-straight.jsonl"), "kept-run-straight.jsonl").recording!;
+  const comparison = fx("kept-run-straight.comparison.json");
+
+  it("recomputes the hash the harness wrote for the blind copy exactly", () => {
+    expect(JSON.parse(comparison).recording.sha256).toBe(rec.blindSha256);
+    expect(rec.sha256).not.toBe(rec.blindSha256);
+  });
+
+  it("pairs the kept pair and takes the truth of the recording", () => {
+    const r = pairRun(comparison, rec);
+    expect(r.ok).toBe(true);
+    expect(r.issues.map((i) => i.code)).toContain("recording-blind-copy");
+    expect(r.comparison!.hasTruth).toBe(true);
+    expect(r.comparison!.methods[0].metrics.epochsWithTruth).toBeGreaterThan(5);
+  });
+
+  it("still refuses a recording that is neither the file's nor its blind copy", () => {
+    const changed = parseRecordingForRun(fx("kept-run-straight.jsonl").replace(/"rssi":-/, "\"rssi\":-9"), "x.jsonl").recording!;
+    const r = pairRun(comparison, changed);
+    expect(r.ok).toBe(false);
+    expect(r.issues.find((i) => i.code === "recording-hash-mismatch")!.message).toContain(changed.blindSha256!);
+  });
+
+  it("the blind copy has no truth line and neutral source values", async () => {
+    const { blindCopy } = await import("./blindCopy");
+    const copy = blindCopy(fx("kept-run-straight.jsonl"))!;
+    expect(copy).not.toContain('"type":"truth"');
+    expect(copy).toContain('"scenarioId":"blind"');
+    expect(copy).not.toContain('"scenarioId":"straight"');
+  });
+
+  it("escapes like Python json.dumps with ensure_ascii", async () => {
+    const { blindCopy } = await import("./blindCopy");
+    expect(blindCopy('{"b":"ä😀\\n","a":[1.0,2]}')).toBe('{"a":[1.0,2],"b":"\\u00e4\\ud83d\\ude00\\n"}\n');
   });
 });

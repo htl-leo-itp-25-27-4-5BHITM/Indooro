@@ -152,7 +152,29 @@ describe("BenchmarkRunsPage", () => {
     expect(screen.getByTestId("run-source").textContent).toContain("straight");
     expect(screen.getAllByTestId("run-summary-row")).toHaveLength(3);
     expect(screen.getByTestId("provenance-bar").textContent).toContain("SIMULIERT");
-    expect(screen.getByTestId("aisle-blocked")).toBeTruthy();
+    expect(screen.queryByTestId("aisle-blocked")).toBeNull();
+    // all four aisle shares together, confusion table and the map of wrong-aisle epochs
+    const head = within(screen.getByTestId("run-aisle-shares")).getAllByRole("columnheader").map((h) => h.textContent);
+    for (const label of ["Gang korrekt", "Falscher Gang", "Unentschieden", "Ausgefallen", "ECE"]) expect(head).toContain(label);
+    expect(screen.getAllByTestId("run-aisle-row")).toHaveLength(3);
+    expect(screen.getByTestId("aisle-confusion")).toBeTruthy();
+    expect(screen.getByTestId("wrong-aisle-map")).toBeTruthy();
+  });
+
+  it("without a layout the aisle view says what is missing", async () => {
+    await open("#/benchmark/runs");
+    await upload(trio().slice(0, 2));
+    await screen.findByTestId("error-chart");
+    expect(screen.getByTestId("aisle-blocked").textContent).toContain("Layout");
+  });
+
+  it("pairs a run kept by the benchmark harness (comparison of the blind copy)", async () => {
+    const fx = (n: string) => readFileSync(resolve(__dirname, "../../../data/fixtures", n), "utf8");
+    await open("#/benchmark/runs");
+    await upload([{ name: "kept.comparison.json", text: fx("kept-run-straight.comparison.json") }, { name: "kept.jsonl", text: fx("kept-run-straight.jsonl") }]);
+    await screen.findByTestId("error-chart");
+    expect(screen.getByTestId("runs-import-issues").textContent).toContain("recording-blind-copy");
+    expect(screen.getByTestId("run-source").textContent).toContain("straight");
   });
 
   it("refuses a recording with another hash and names both hashes", async () => {
