@@ -44,9 +44,20 @@ let portableTargets: [Target] = [
         name: "IndooroTestSupport",
         resources: [.copy("Resources")]
     ),
+    // Nur fuer Tests: SplitMix64, Property-Runner `forAll`, JSONMutator, Generatoren. Foundation only,
+    // kein XCTest, kein Produkt (add-swift-core-property-and-fuzz-tests).
+    .target(
+        name: "IndooroPropertyKit",
+        swiftSettings: [.swiftLanguageMode(.v5)]
+    ),
+    .testTarget(
+        name: "IndooroPropertyKitTests",
+        dependencies: ["IndooroPropertyKit"],
+        swiftSettings: [.swiftLanguageMode(.v5)]
+    ),
     .testTarget(
         name: "IndooroModelsTests",
-        dependencies: ["IndooroModels", "IndooroTestSupport"]
+        dependencies: ["IndooroModels", "IndooroTestSupport", "IndooroPropertyKit"]
     ),
     // Navigationskern (Phase 5): Graph, Positionierung, Session, Tourplanung, Replay.
     // Die Quellen wurden fuer Swift 5 geschrieben; Umstellung auf Swift 6 folgt in Task 11.1.
@@ -59,13 +70,13 @@ let portableTargets: [Target] = [
     // Nutzt nur oeffentliche API von IndooroNavigation (kein @testable).
     .target(
         name: "IndooroNavigationTestKit",
-        dependencies: ["IndooroNavigation", "IndooroModels"],
+        dependencies: ["IndooroNavigation", "IndooroModels", "IndooroPropertyKit"],
         resources: [.copy("Resources")],
         swiftSettings: [.swiftLanguageMode(.v5)]
     ),
     .testTarget(
         name: "IndooroNavigationTests",
-        dependencies: ["IndooroNavigation", "IndooroModels", "IndooroNavigationTestKit"],
+        dependencies: ["IndooroNavigation", "IndooroModels", "IndooroNavigationTestKit", "IndooroPropertyKit", "IndooroTestSupport"],
         resources: [.copy("Resources")],
         swiftSettings: [.swiftLanguageMode(.v5)]
     ),
