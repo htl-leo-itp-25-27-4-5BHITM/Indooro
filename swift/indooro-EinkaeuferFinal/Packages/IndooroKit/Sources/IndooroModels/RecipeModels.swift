@@ -194,6 +194,14 @@ public struct RecipeIngredient: Codable, Identifiable, Hashable, Sendable {
         }
     }
 
+    /// Ganze Zahlen ohne Nachkommastellen; nicht darstellbare Werte (`1e30`, `inf`) ueber `String(Double)`.
+    private static func format(_ quantity: Double) -> String {
+        if let whole = NumericConversion.int(truncating: quantity), Double(whole) == quantity {
+            return String(whole)
+        }
+        return String(quantity)
+    }
+
     public var amountText: String? {
         if let quantityText, !quantityText.isEmpty {
             if let displayUnitForList {
@@ -202,7 +210,7 @@ public struct RecipeIngredient: Codable, Identifiable, Hashable, Sendable {
             return quantityText
         }
         if let quantity {
-            let formatted = quantity.rounded() == quantity ? String(Int(quantity)) : String(quantity)
+            let formatted = Self.format(quantity)
             if let displayUnitForList {
                 return "\(formatted) \(displayUnitForList)"
             }
@@ -216,7 +224,7 @@ public struct RecipeIngredient: Codable, Identifiable, Hashable, Sendable {
             return quantityText
         }
         if let quantity {
-            return quantity.rounded() == quantity ? String(Int(quantity)) : String(quantity)
+            return Self.format(quantity)
         }
         return nil
     }

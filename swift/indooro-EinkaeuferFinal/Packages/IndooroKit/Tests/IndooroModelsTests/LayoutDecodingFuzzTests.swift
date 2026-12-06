@@ -42,19 +42,20 @@ enum LayoutDecodingProperties {
 
     static let identityKeys = [
         "beaconUUID", "uuid", "beaconMajor", "beaconMinor", "major", "minor", "identityKey",
-        "measuredPowerDbm", "beaconId", "beaconCode", "meter", "category", "rotation", "id", "x", "width",
+        "measuredPowerDbm", "beaconId", "beaconCode", "meter", "category", "rotation", "id", "x", "y", "width", "height",
     ]
 
-    /// Mutated values that stay in the domain this property states.
-    ///
-    /// KNOWN DEFECT (EP-69, found, not fixed, production code is out of scope): a JSON number outside the `Int`
-    /// range that is not an `Int64` (for example `"beaconMajor": 1e30`) reaches `Int(doubleValue)` in
-    /// `decodeFlexibleIntIfPresent` and traps ("Double value cannot be converted to Int"); an integral number outside
-    /// the `Int64` range as `layoutId` (for example `1e30`) reaches `Int64(doubleValue)` in `decodeFlexibleString` and
-    /// traps. Both kill the process, so no in-process test can assert them; the generator therefore only draws
-    /// `Int64.max - k` as the largest integer. Reproduced once in a scratch test on Linux, see the PR.
+    /// Mutated values over the whole numeric range. Numbers outside `Int` or `Int64` used to abort the process
+    /// (`"beaconMajor": 1e30`); since fix-layout-decoding-number-overflow (EP-104) they throw `DecodingError`, so this
+    /// property covers them too.
+    /// Numbers outside the `Int` / `Int64` range, `UInt64.max` arrives as `Double`.
+    static let extremeNumbers: [any Sendable] = [
+        1e30, -1e30, Double(Int.max), 9.3e18, -9.3e18, UInt64.max, Double.greatestFiniteMagnitude,
+        -Double.greatestFiniteMagnitude,
+    ]
+
     static func mutatedValue(_ rng: inout SplitMix64, key: String) -> Any? {
-        switch rng.nextInt(in: 0...9) {
+        switch rng.nextInt(in: 0...10) {
         case 0: return String(rng.nextInt(in: -100_000...100_000))      // number as string
         case 1: return Double(rng.nextInt(in: -1000...1000)) + 0.5       // number with fraction
         case 2: return NSNull()
@@ -64,6 +65,7 @@ enum LayoutDecodingProperties {
         case 6: return rng.nextBool()
         case 7: return Int64.max - Int64(rng.nextInt(in: 0...3))        // huge but representable
         case 8:
+            if rng.nextBool() { return rng.element(of: extremeNumbers) }
             let parts = rng.nextInt(in: 0...5)
             let segments = (0..<parts).map { _ in
                 rng.nextBool() ? String(rng.nextInt(in: 0...70_000)) : randomUnicodeString(&rng, maxLength: 12)
@@ -91,6 +93,11 @@ enum LayoutDecodingProperties {
                 }
             }
             root["elements"] = elements
+            // Root level: `layoutId` and the grid size take the same values.
+            if rng.nextInt(in: 0...3) == 0, let value = mutatedValue(&rng, key: "layoutId") { root["layoutId"] = value }
+            if rng.nextInt(in: 0...3) == 0, let value = mutatedValue(&rng, key: "gridSize") {
+                root["gridSize"] = ["width": value, "height": 10]
+            }
             guard let data = try? JSONSerialization.data(withJSONObject: root) else { return nil }
             let layout: LayoutData
             do { layout = try JSONDecoder().decode(LayoutData.self, from: data) } catch { return nil }
@@ -135,5 +142,36 @@ final class LayoutDecodingFuzzTests: XCTestCase {
             }
             return nil
         })
+    }
+
+    /// Every reproduced out-of-range input decodes in process (no trap) and either throws a `DecodingError` or
+    /// yields a bounded element. These inputs killed the process before EP-104, so they cannot sit in the
+    /// seed-based `property-regressions.json`.
+    func testOutOfRangeNumbersAtEveryNumericKeyNeverTrap() throws {
+        let fixture = try XCTUnwrap(try LayoutDecodingProperties.fixtures().first)
+        var thrown = 0
+        for value in LayoutDecodingProperties.extremeNumbers {
+            for key in ["beaconMajor", "beaconMinor", "measuredPowerDbm", "major", "minor", "x", "y", "width", "height"] {
+                var root = fixture.root
+                var elements = root["elements"] as! [[String: Any]]
+                elements[elements.count - 1][key] = value
+                root["elements"] = elements
+                do {
+                    _ = try JSONDecoder().decode(LayoutData.self, from: JSONSerialization.data(withJSONObject: root))
+                } catch is DecodingError { thrown += 1 }
+            }
+            for patch: (inout [String: Any]) -> Void in [
+                { $0["layoutId"] = value },
+                { $0["gridSize"] = ["width": value, "height": 10] },
+                { $0["gridSize"] = ["width": 10, "height": value] },
+            ] {
+                var root = fixture.root
+                patch(&root)
+                do {
+                    _ = try JSONDecoder().decode(LayoutData.self, from: JSONSerialization.data(withJSONObject: root))
+                } catch is DecodingError { thrown += 1 }
+            }
+        }
+        XCTAssertGreaterThan(thrown, 0)
     }
 }
