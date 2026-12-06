@@ -1,18 +1,18 @@
 ## 0. Preconditions
 
-- [ ] 0.1 Confirm lane `swift`: no other swift-lane change is in progress; if EP-05 (`add-positioning-strategy-interface`) is in progress or merged, rebase on `eng/integration` first (both edit `indooroApp/Managers/BeaconManager.swift`). Create branch `eng/add-store-entrance-detection` from `eng/integration`.
-- [ ] 0.2 Re-read `swift/indooro-EinkaeuferFinal/indooroApp/Managers/BeaconManager.swift` (`handleDetectedStoreBeacon`, `applyDetectedStore`, `clearDetectedStore`, `loadStoreLayout(storeId:)`, `loadStoreLayout(for:identityKey:source:)`, `selectCurrentServerLayout`) and `Packages/IndooroKit/Sources/IndooroPositioning/StoreDetectionService.swift`; note renamed members in the design.
-- [ ] 0.3 Baseline: `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && INDOORO_CORE_ONLY=1 swift test --filter IndooroNavigationTests` is green (Linux or macOS).
+- [x] 0.1 Confirm lane `swift`: no other swift-lane change is in progress; if EP-05 (`add-positioning-strategy-interface`) is in progress or merged, rebase on `eng/integration` first (both edit `indooroApp/Managers/BeaconManager.swift`). Create branch `eng/add-store-entrance-detection` from `eng/integration`.
+- [x] 0.2 Re-read `swift/indooro-EinkaeuferFinal/indooroApp/Managers/BeaconManager.swift` (`handleDetectedStoreBeacon`, `applyDetectedStore`, `clearDetectedStore`, `loadStoreLayout(storeId:)`, `loadStoreLayout(for:identityKey:source:)`, `selectCurrentServerLayout`) and `Packages/IndooroKit/Sources/IndooroPositioning/StoreDetectionService.swift`; note renamed members in the design.
+- [x] 0.3 Baseline: `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && INDOORO_CORE_ONLY=1 swift test --filter IndooroNavigationTests` is green (Linux or macOS).
 
 ## 1. Tests first (core)
 
-- [ ] 1.1 Create `Packages/IndooroKit/Tests/IndooroNavigationTests/StoreEntryTrackerTests.swift` with the scenarios of the spec: three readings confirm (`entered` exactly once), readings 8 s apart, weak readings (-92), non-negative RSSI ignored, two stores heard equally (`none`), rival leads by the margin (`entered` for the leader), switch after 40 s silence, neighbour store while current is fresh (`none`), switch when the candidate leads by the margin, `left` after 130 s then `none`, pinned store gives `suggested` once, pinned store is never `left`, unpin keeps the current store, `reset`, timestamp going backwards is clamped, a jump of 10 000 s forward gives one `left`, determinism (the same observation list twice gives the same decision list).
-- [ ] 1.2 Add a seeded property test in the same file (`SplitMix64` from `IndooroNavigationTestKit`, 200 random observation sequences over 3 stores): decisions never contain `switched` or `left` while pinned; `entered` is never returned while a store is current; `currentStoreId` equals the last `entered` or `switched` target unless `left` or `reset` happened.
+- [x] 1.1 Create `Packages/IndooroKit/Tests/IndooroNavigationTests/StoreEntryTrackerTests.swift` with the scenarios of the spec: three readings confirm (`entered` exactly once), readings 8 s apart, weak readings (-92), non-negative RSSI ignored, two stores heard equally (`none`), rival leads by the margin (`entered` for the leader), switch after 40 s silence, neighbour store while current is fresh (`none`), switch when the candidate leads by the margin, `left` after 130 s then `none`, pinned store gives `suggested` once, pinned store is never `left`, unpin keeps the current store, `reset`, timestamp going backwards is clamped, a jump of 10 000 s forward gives one `left`, determinism (the same observation list twice gives the same decision list).
+- [x] 1.2 Add a seeded property test in the same file (`SplitMix64` from `IndooroNavigationTestKit`, 200 random observation sequences over 3 stores): decisions never contain `switched` or `left` while pinned; `entered` is never returned while a store is current; `currentStoreId` equals the last `entered` or `switched` target unless `left` or `reset` happened.
 
 ## 2. Core implementation
 
-- [ ] 2.1 Create `Packages/IndooroKit/Sources/IndooroNavigation/StoreEntry/StoreEntryConfig.swift` (`StoreEntryConfig` with the defaults of design D2, each with the comment "provisional, not measured").
-- [ ] 2.2 Create `Packages/IndooroKit/Sources/IndooroNavigation/StoreEntry/StoreEntryTracker.swift` (`StoreEntryObservation`, `StoreEntryDecision`, `StoreEntryTracker` per design D2 and D3; Foundation only, no timers, no I/O).
+- [x] 2.1 Create `Packages/IndooroKit/Sources/IndooroNavigation/StoreEntry/StoreEntryConfig.swift` (`StoreEntryConfig` with the defaults of design D2, each with the comment "provisional, not measured").
+- [x] 2.2 Create `Packages/IndooroKit/Sources/IndooroNavigation/StoreEntry/StoreEntryTracker.swift` (`StoreEntryObservation`, `StoreEntryDecision`, `StoreEntryTracker` per design D2 and D3; Foundation only, no timers, no I/O).
 - [ ] 2.3 Run `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && INDOORO_CORE_ONLY=1 swift test --filter StoreEntryTrackerTests`; all green. Run `INDOORO_CORE_ONLY=1 swift test` for the full portable set.
 
 ## 3. App wiring (Lokal)

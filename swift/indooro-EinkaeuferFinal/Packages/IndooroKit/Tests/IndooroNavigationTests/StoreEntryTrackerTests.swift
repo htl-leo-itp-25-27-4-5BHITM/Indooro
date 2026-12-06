@@ -84,7 +84,7 @@ final class StoreEntryTrackerTests: XCTestCase {
         XCTAssertEqual(feed(&tracker, [obs(storeB, -100, at: 0), obs(storeB, -70, at: 1), obs(storeB, -70, at: 2)]).last, .entered(storeB))
         // Same count, mean -88 does not.
         var weak = StoreEntryTracker()
-        XCTAssertEqual(feed(&weak, [obs(storeB, -100, at: 0), obs(storeB, -85, at: 1), obs(storeB, -80, at: 2)]).last, .none)
+        XCTAssertEqual(feed(&weak, [obs(storeB, -100, at: 0), obs(storeB, -85, at: 1), obs(storeB, -80, at: 2)]).last, StoreEntryDecision.none)
     }
 
     // MARK: Rival rule
@@ -136,8 +136,9 @@ final class StoreEntryTrackerTests: XCTestCase {
     }
 
     func testSwitchWhenCandidateLeadsByMargin() {
-        var tracker = trackerInA(lastHeard: 2)
-        _ = tracker.observe(obs(storeA, -80, at: 5))
+        var tracker = StoreEntryTracker()
+        _ = feed(&tracker, [obs(storeA, -80, at: 0), obs(storeA, -80, at: 1), obs(storeA, -80, at: 2)])
+        XCTAssertEqual(tracker.currentStoreId, storeA)
         let decisions = feed(&tracker, [obs(storeB, -60, at: 6), obs(storeB, -60, at: 7), obs(storeB, -60, at: 8)])
         XCTAssertEqual(decisions.last, .switched(from: storeA, to: storeB))
     }
@@ -236,7 +237,7 @@ final class StoreEntryTrackerTests: XCTestCase {
         tracker.pin(storeA)
         XCTAssertEqual(feed(&tracker, (0..<3).map { obs(storeB, -70, at: Double($0)) }).last, .suggested(storeB))
         tracker.pin(storeC)
-        XCTAssertEqual(feed(&tracker, (3..<6).map { obs(storeB, -70, at: Double($0)) }).last, .suggested(storeB))
+        XCTAssertEqual(tracker.observe(obs(storeB, -70, at: 3)), .suggested(storeB))
     }
 
     func testPinnedStoreStillBlocksWeakerSuggestion() {
