@@ -46,10 +46,9 @@ test.describe("Benchmark-Ansicht und Herkunftsleiste", () => {
     await expect(page.getByTestId("provenance-bar")).toContainText("SIMULIERT");
     await expect(page.getByTestId("aisle-blocked")).toBeVisible();
 
-    // Kampagnenseite: die Leiste zeigt die Herkunft der Demo (SYNTHETISCH) neben den Benchmark-Daten nicht; eigene Route
+    // Kampagnenseite (Neuladen: geladene Benchmark-Dateien werden nicht gespeichert): Herkunft der Demo
     await loadDemo(page);
     await expect(page.getByTestId("provenance-bar")).toContainText("SYNTHETISCH");
-    await expect(page.getByTestId("provenance-bar")).toContainText("SIMULIERT");
 
     expectNoErrors(errors);
   });

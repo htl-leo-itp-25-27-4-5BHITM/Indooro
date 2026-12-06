@@ -42,11 +42,11 @@
 - [x] 5.1 Remove `generate:samples` from `tools/beacon-lab/package.json` and add `src/data/packageScripts.test.ts` (every script naming a file under `scripts/` refers to an existing file).
 - [x] 5.2 Update docs: `docs/ALGORITHMS.md` lead paragraph "Rolle" with the required sentence and link to `tools/sim-lab/docs/BENCHMARK.md`; `docs/TESTING.md` without numeric counts (commands only); `docs/ARCHITECTURE.md` new modules; `README.md` section "Benchmark-Ansicht" and the shared file locations; ComparePage title suffix "(Lab-Näherung)"; add a documentation test for the role sentence.
 - [x] 5.3 Add the two path entries to both trigger lists of `.github/workflows/beacon-lab.yaml`; add a small test or workflow-lint step that parses the YAML and checks the paths.
-- [ ] 5.4 Add the Playwright spec `e2e/benchmark.spec.ts` (design D10) and run it locally against `vite preview`; update `e2e/helpers.ts` if needed. Check that all four aisle shares render together and the calibration counts are visible.
+- [x] 5.4 Add the Playwright spec `e2e/benchmark.spec.ts` (design D10) and run it locally against `vite preview`; update `e2e/helpers.ts` if needed. Check that all four aisle shares render together and the calibration counts are visible.
 
 ## 6. Verification and hand-over
 
-- [ ] 6.1 Run `cd tools/beacon-lab && npm run typecheck && npm test && npm run build && npm run test:e2e` and fix failures; confirm no existing test was deleted or weakened (compare test names with the base).
+- [x] 6.1 Run `cd tools/beacon-lab && npm run typecheck && npm test && npm run build && npm run test:e2e` and fix failures; confirm no existing test was deleted or weakened (compare test names with the base).
 - [ ] 6.2 (Mensch: team member) Open the built Lab, import the sample result and the sample run, and check that the provenance bar and the callouts are understandable; note findings in the PR.
-- [ ] 6.3 Run `npx -y @fission-ai/openspec@1.3.1 validate extend-positioning-lab-for-benchmarks --strict` and `validate --all --strict`.
-- [ ] 6.4 Tick finished checkboxes; write the PR status note (confirmed interface names from 0.2, 0.3, 0.5, open questions on the debug-stream producer); small logical commits pushed often on branch `eng/extend-positioning-lab-for-benchmarks`.
+- [x] 6.3 Run `npx -y @fission-ai/openspec@1.3.1 validate extend-positioning-lab-for-benchmarks --strict` and `validate --all --strict`.
+- [x] 6.4 Tick finished checkboxes; write the PR status note (confirmed interface names from 0.2, 0.3, 0.5, open questions on the debug-stream producer); small logical commits pushed often on branch `eng/extend-positioning-lab-for-benchmarks`.
