@@ -13,7 +13,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-01 port-navigation-core-to-linux | 22 | 18 | 4 | 0 | 0 |
 | EP-02 define-spatial-store-model | 39 | 37 | 1 | 0 | 1 |
 | EP-03 extend-recording-format-provenance | 32 | 32 | 0 | 0 | 0 |
-| EP-04 fix-positioning-pipeline-defects | 31 | 23 | 0 | 3 | 5 |
+| EP-04 fix-positioning-pipeline-defects | 31 | 25 | 0 | 3 | 3 |
 | EP-05 add-positioning-strategy-interface | 27 | 25 | 2 | 0 | 0 |
 | EP-08 add-simulation-lab-core | 30 | 30 | 0 | 0 | 0 |
 | EP-09 add-positioning-benchmark-harness | 34 | 34 | 0 | 0 | 0 |
@@ -58,7 +58,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-99 fix-pdf-export-long-product-ids | 8 | 8 | 0 | 0 | 0 |
 | EP-100 split-admin-ui-bundle-by-route | 9 | 6 | 0 | 0 | 3 |
 | EP-103 stabilize-beacon-lab-tests-under-load | 6 | 4 | 0 | 0 | 2 |
-| **Total** | 978 | 909 | 31 | 5 | 33 |
+| **Total** | 978 | 911 | 31 | 5 | 31 |
 
 Not yet recorded: none (all 48 backlog changes with status `merged` or `merged-open-human-tasks` have a section)
 
@@ -183,7 +183,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
 | EP-04 | Blue Dot requires enough fresh beacon data | Three usable beacons are visible | IndooroPositioningTests/PositioningEngineTests::testTrackingAfterWarmupIsTrustedAndNearTruth (4 beacons: status tracking, trusted, within 1 m of truth, confidence >= low threshold) |
-| EP-04 | Blue Dot requires enough fresh beacon data | Fewer than three usable beacons are visible | partial: IndooroPositioningTests/PositioningEngineTests::testTooFewBeaconsGivesNoTrustedPosition asserts not trusted and not tracking for ONE visible beacon; the two-beacon case is not asserted |
+| EP-04 | Blue Dot requires enough fresh beacon data | Fewer than three usable beacons are visible | IndooroPositioningTests/PositioningEngineTests::testTooFewBeaconsGivesNoTrustedPosition (one visible beacon: not trusted, not tracking; macOS-only target, not run on Linux); IndooroNavigationTests/LayoutAndGraphTests::testSolverNeedsThreeUsableBeacons (one and two usable beacons, or a third beacon out of range or without quality, give no solution; three give one) |
 | EP-04 | Blue Dot requires enough fresh beacon data | Single-beacon proximity fallback is shown | **fehlt** (conditional MAY scenario: no proximity fallback is implemented, so no test can assert it; drop the scenario by spec delta or test it when the fallback is built) |
 | EP-04 | Layout beacons are matched by identity with numeric fallback | Layout lacks major and minor | IndooroPositioningTests/BeaconIdentityMatchingTests::testFallbackInsideTheSameUUIDWhenLayoutLacksMajorAndMinor (`.fallback("Beacon 3")`) |
 | EP-04 | Layout beacons are matched by identity with numeric fallback | Foreign UUID with colliding minor | IndooroPositioningTests/BeaconIdentityMatchingTests::testForeignUUIDWithCollidingMinorIsUnmatched; IndooroPositioningTests/PositioningEngineTests::testUnmatchedIBeaconIsCountedAndStoresNoMeasurement (no measurement stored, identity counted in the unmatched list) |
@@ -194,7 +194,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-04 | Routes recalculate when the user leaves the path | Android support is requested | partial (process): rule for future change proposals, no code and no test; checked in review only |
 | EP-04 | Positioning quality targets are explicit | Position estimate is stable enough | partial: IndooroNavigationTests/NavigationReplayTests::testStationaryBetweenTwoEquidistantStopsNeverReroutesOrSwitchesStop replays 60 s standing and asserts reroutes, jumps, low-confidence toggles and p95 lag < 3 m; no stationary-jitter metric is compared with a committed baseline value |
 | EP-04 | Positioning quality targets are explicit | Position quality is insufficient | IndooroPositioningTests/PositioningEngineTests::testLowConfidenceIsPublishedButNotTrusted; IndooroNavigationTests/NavigationSessionTests::testLowConfidenceForTenSecondsAtSixMetersCausesNoReroute |
-| EP-04 | Positioning pipeline parameters have documented defaults | A tuning value is changed | partial (process): only the time constant default is pinned (IndooroNavigationTests/BeaconMeasurementStoreTests::testTimeConstantDefaults, 2.0 s); no test pins the other documented defaults (0.35 s, 1.2 s, 2.0 s, 6.0 s, 3 beacons, 0.35 to 11 m, 2.8, -72 dBm) and the "change in one place plus delta" rule is a review rule |
+| EP-04 | Positioning pipeline parameters have documented defaults | A tuning value is changed | IndooroNavigationTests/BeaconMeasurementStoreTests::testDocumentedPositioningDefaultsArePinned (0.35 s, 1.2 s, 2.0 s stale, 6.0 s hold, 3 beacons, 0.35 to 11 m, 2.8, -72 dBm, 2.0 s time constant, 3 for tracking), ::testTimeConstantDefaults; a changed value fails the test and is the delta; the "one place plus delta" wording is a review rule |
 | EP-04 | Positioning pipeline parameters have documented defaults | Removed tuning values are gone | **fehlt** (no test or script searches `StabilizedNavigationConfig` for the removed values: display smoothing, accuracy blend, jump clamp, map-matcher weight, prediction, reroute cooldown, minimum reroute movement, route replacement relevance) |
 | EP-04 | RSSI samples are windowed and filtered per beacon | Five noisy samples | **fehlt** (no test feeds -70, -72, -90, -71, -55 into `RSSISampleBuffer`/`processRSSIWindow` and asserts that min and max are dropped and the mean of -72, -71, -70 is used; ReferenceRSSITests only records samples for the reference byte) |
 | EP-04 | RSSI samples are windowed and filtered per beacon | Beacon disappears | IndooroNavigationTests/BeaconMeasurementStoreTests::testStaleMeasurementsExpireAndResetFilter (filter re-initialised after expiry); IndooroPositioningTests/PositioningEngineTests::testStaleBeaconsDropOutAndTrustIsLost (activeBeaconCount 0) |
