@@ -136,20 +136,14 @@ jobs:
       - name: Generated Quarkus OpenAPI matches the reviewed contract
         run: npm run contract:parity
 
-      # oasdiff runs as a pinned container (v1.33.0). The base spec is exported to a file first,
-      # because the container cannot read git revisions of the workspace ("dubious ownership").
-      # Reviewed, intentional breaking findings are listed in api/openapi/oasdiff-accepted-breaking.txt.
+      # Static compatibility rules plus oasdiff, run by scripts/contract/check-breaking.mjs (the same command
+      # authors run locally: npm run contract:breaking). oasdiff runs as a pinned container (v1.33.0); the image
+      # digest lives in that script. The base spec and ledger are read from git by the script because the
+      # container cannot read git revisions of the workspace ("dubious ownership"). Reviewed, intentional breaking
+      # findings are listed in api/openapi/oasdiff-accepted-breaking.txt.
       - name: Breaking-change check against the target branch
         if: github.event_name == 'pull_request'
-        run: |
-          mkdir -p .oasdiff
-          git show "origin/${{ github.base_ref }}:openspec/specs/shared-api/openapi.yaml" > .oasdiff/base-openapi.yaml
-          docker run --rm -v "$PWD":/w -w /w \
-            tufin/oasdiff@sha256:6263a96dd2ef0726c54e21fea9b8e1607eac4841add0079324b424c1f52b819c \
-            breaking .oasdiff/base-openapi.yaml openspec/specs/shared-api/openapi.yaml \
-            --fail-on ERR \
-            --err-ignore api/openapi/oasdiff-accepted-breaking.txt \
-            --format githubactions
+        run: npm run contract:breaking -- --base-ref "origin/${{ github.base_ref }}" --format githubactions
 
       - name: Validate OpenSpec change and specs (strict)
         run: npx -y @fission-ai/openspec@1.3.1 validate --all --strict
