@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { LayoutElement } from "./model";
 import { COVERAGE_WORKER_THRESHOLD } from "./coverageView";
-import { clearMissingEndpoints, computeRoutePreview, type RouteEndpoint, type RouteEndpoints, type RoutePreviewResult } from "./routePreview";
+import type { RouteEndpoint, RouteEndpoints, RoutePreviewResult } from "./routePreview";
+
+// The search module is loaded on first use (the preview is off by default) so that it stays out of the shared editor chunk.
+type RouteModule = typeof import("./routePreview");
 import type { RoutePreviewWorkerReply, RoutePreviewWorkerRequest } from "./routePreview.worker";
 
 export interface RoutePreviewState {
@@ -41,12 +44,22 @@ export function useRoutePreview(gridSize: GridSize, elements: LayoutElement[], a
   const [clearedNotice, setClearedNotice] = useState<Array<"start" | "end">>([]);
 
   // An endpoint whose element was deleted is cleared, with a message.
+  const [module, setModule] = useState<RouteModule | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   useEffect(() => {
-    const { endpoints, cleared } = clearMissingEndpoints(chosen, elements);
+    if (!enabled || module || loadFailed) return;
+    let live = true;
+    import("./routePreview").then((loaded) => { if (live) setModule(loaded); }, () => { if (live) setLoadFailed(true); });
+    return () => { live = false; };
+  }, [enabled, module, loadFailed]);
+
+  useEffect(() => {
+    if (!module) return;
+    const { endpoints, cleared } = module.clearMissingEndpoints(chosen, elements);
     if (cleared.length === 0) return;
     setChosen(endpoints);
     setClearedNotice((previous) => [...new Set([...previous, ...cleared])]);
-  }, [chosen, elements]);
+  }, [module, chosen, elements]);
 
   useEffect(() => { if (!enabled) { setWorkerFailed(false); setPicking(null); } }, [enabled]);
 
@@ -54,13 +67,13 @@ export function useRoutePreview(gridSize: GridSize, elements: LayoutElement[], a
   const useWorker = run && gridSize.width * gridSize.height > COVERAGE_WORKER_THRESHOLD;
   const [workerFailed, setWorkerFailed] = useState(false);
   const viaWorker = useWorker && !workerFailed;
-  const failed = useWorker && workerFailed;
+  const failed = run && (loadFailed || (useWorker && workerFailed));
 
   const input = useMemo(() => ({ id: ++inputCounter, gridSize, elements, endpoints: chosen }), [gridSize, elements, chosen]);
   const inline = useMemo<Computed | null>(() => {
-    if (!run || useWorker) return null;
-    try { return { id: input.id, result: computeRoutePreview({ gridSize, elements }, chosen) }; } catch { return null; }
-  }, [run, useWorker, input, gridSize, elements, chosen]);
+    if (!run || useWorker || !module) return null;
+    try { return { id: input.id, result: module.computeRoutePreview({ gridSize, elements }, chosen) }; } catch { return null; }
+  }, [run, useWorker, module, input, gridSize, elements, chosen]);
 
   const [fromWorker, setFromWorker] = useState<Computed | null>(null);
   const worker = useRef<{ instance: Worker | null; inFlight: boolean; pending: RoutePreviewWorkerRequest | null; latest: number }>({ instance: null, inFlight: false, pending: null, latest: 0 });
