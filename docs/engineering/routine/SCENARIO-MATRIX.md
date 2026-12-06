@@ -10,13 +10,14 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 
 | Change | Scenarios | Covered | Tagged | fehlt | partial |
 |---|---|---|---|---|---|
-| EP-01 port-navigation-core-to-linux | 22 | 17 | 4 | 1 | 0 |
+| EP-01 port-navigation-core-to-linux | 22 | 18 | 4 | 0 | 0 |
 | EP-02 define-spatial-store-model | 39 | 37 | 1 | 0 | 1 |
 | EP-03 extend-recording-format-provenance | 32 | 32 | 0 | 0 | 0 |
 | EP-05 add-positioning-strategy-interface | 27 | 25 | 2 | 0 | 0 |
 | EP-08 add-simulation-lab-core | 30 | 30 | 0 | 0 | 0 |
 | EP-09 add-positioning-benchmark-harness | 34 | 34 | 0 | 0 | 0 |
 | EP-10 import-external-ble-datasets | 23 | 23 | 0 | 0 | 0 |
+| EP-11 extend-positioning-lab-for-benchmarks | 24 | 24 | 0 | 0 | 0 |
 | EP-12 add-layout-reachability-validation | 24 | 21 | 3 | 0 | 0 |
 | EP-13 add-floorplan-vector-import | 22 | 21 | 1 | 0 | 0 |
 | EP-15 add-catalog-import-sessions | 27 | 27 | 0 | 0 | 0 |
@@ -24,6 +25,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-20 add-layout-save-concurrency-and-history | 12 | 11 | 0 | 0 | 1 |
 | EP-21 add-catalog-stable-product-key | 20 | 20 | 0 | 0 | 0 |
 | EP-25 unify-ble-channel-model | 18 | 18 | 0 | 0 | 0 |
+| EP-26 add-simulation-sensitivity-studies | 26 | 24 | 0 | 0 | 2 |
 | EP-27 add-motion-simulation-for-pdr | 23 | 23 | 0 | 0 | 0 |
 | EP-28 extend-ci-test-coverage | 15 | 14 | 1 | 0 | 0 |
 | EP-29 add-positioning-lab-headless-cli | 22 | 22 | 0 | 0 | 0 |
@@ -33,19 +35,23 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-42 improve-product-search-relevance | 16 | 13 | 0 | 0 | 3 |
 | EP-47 add-privacy-and-retention-controls | 20 | 20 | 0 | 0 | 0 |
 | EP-50 unify-api-error-model | 19 | 18 | 0 | 0 | 1 |
+| EP-51 add-backend-observability | 28 | 25 | 0 | 0 | 3 |
 | EP-56 add-admin-ui-e2e-suite | 10 | 3 | 6 | 1 | 0 |
 | EP-58 add-synthetic-store-generator | 21 | 21 | 0 | 0 | 0 |
-| EP-63 compare-positioning-technologies-study | 16 | 14 | 0 | 1 | 1 |
+| EP-59 add-crowd-and-body-shadowing-simulation | 19 | 19 | 0 | 0 | 0 |
+| EP-63 compare-positioning-technologies-study | 16 | 15 | 0 | 0 | 1 |
 | EP-64 harden-field-scripts | 22 | 22 | 0 | 0 | 0 |
 | EP-65 add-recording-anonymisation-tool | 18 | 18 | 0 | 0 | 0 |
 | EP-67 add-contract-compatibility-check | 16 | 16 | 0 | 0 | 0 |
-| EP-68 add-backend-property-tests | 16 | 13 | 0 | 3 | 0 |
+| EP-68 add-backend-property-tests | 16 | 14 | 0 | 2 | 0 |
 | EP-71 add-local-dev-stack | 14 | 10 | 3 | 0 | 1 |
 | EP-86 add-backend-integration-tests-with-postgres-in-ci | 15 | 15 | 0 | 0 | 0 |
+| EP-92 make-backend-tests-port-safe | 16 | 10 | 3 | 0 | 3 |
 | EP-97 accept-readiness-enum-additions-in-contract-ledger | 12 | 7 | 5 | 0 | 0 |
-| **Total** | 696 | 653 | 28 | 6 | 9 |
+| EP-99 fix-pdf-export-long-product-ids | 8 | 8 | 0 | 0 | 0 |
+| **Total** | 817 | 766 | 31 | 3 | 17 |
 
-Not yet recorded: none
+Not yet recorded: none (all 39 backlog changes with status `merged` or `merged-open-human-tasks` have a section)
 
 ## EP-01 port-navigation-core-to-linux
 
@@ -58,7 +64,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-01 | App logic is covered by an XCTest target and CI | Navigation logic change without a Mac | CI-Schritt: `.github/workflows/swift-linux.yaml` (path filter `Packages/IndooroKit/**`, job `swift-core-linux`) plus ios.yaml; workflow, no test |
 | EP-01 | Portable navigation targets build without Apple-only frameworks | Linux build of the portable set | CI-Schritt: swift-linux.yaml "Build including tests"; manifest `Package.swift` `coreOnly` target list (no test asserts `swift package describe`) |
 | EP-01 | Portable navigation targets build without Apple-only frameworks | Replay parser and core on Linux | IndooroNavigationTests/NavigationReplayTests::testRecordLinesRoundTripThroughJSONLines, ::testWrongAisleCausesExactlyOneReroute (run in swift-linux.yaml) |
-| EP-01 | Portable navigation targets build without Apple-only frameworks | Forbidden import reintroduced | **fehlt** (Linux build fails on an Apple-only import by compiler behaviour; no test or script asserts it) |
+| EP-01 | Portable navigation targets build without Apple-only frameworks | Forbidden import reintroduced | scripts/ci/test_scenario_gaps.py::SwiftPortableTargetsHaveNoAppleOnlyImports::test_no_portable_source_imports_an_apple_only_module (scans the sources and tests of every portable target of `Package.swift`; an unguarded `import CoreGraphics` or any non-allow-listed module fails and names file and line), ::test_unguarded_core_graphics_import_is_reported (failing fixture); the Linux build itself stays the CI-Schritt swift-linux.yaml |
 | EP-01 | Portable navigation targets build without Apple-only frameworks | Apple target set unchanged | Lokal 9.2 (macOS `swift test`, count >= 402) |
 | EP-01 | Vector helper functions come from a shim only where the simd module is missing | Equivalence with the system module | IndooroModelsTests/SIMDShimTests::testEquivalenceWithSystemSIMD (compares with `simd` on Apple only) |
 | EP-01 | Vector helper functions come from a shim only where the simd module is missing | Zero vector | IndooroModelsTests/SIMDShimTests::testZeroVector |
@@ -303,6 +309,37 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-10 | A static-point benchmark mode runs the real strategies on external evaluation points | Temporal metrics not applicable | tools/sim-lab/tests/datasets/test_static_points.py::test_metrics_use_the_last_ten_epochs_and_temporal_metrics_are_null |
 | EP-10 | Tests run without network and without dataset content | CI without data | tools/sim-lab/tests/conftest.py (socket blocked; tests run on committed fixtures under tests/datasets/fixtures); real-data tests such as test_calibrate.py::test_real_uji_fit_equals_the_stored_sprint_result skip without data |
 
+## EP-11 extend-positioning-lab-for-benchmarks
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-11 | The Lab displays the complete benchmark aisle partition and calibration | A run contains failures and cross-aisle estimates | tools/beacon-lab/src/ui/pages/benchmark/BenchmarkPages.test.tsx "shows all four aisle shares together and the calibration counts" (sample result has nonzero failed and undecided shares; test asserts the four column headers and calibration rows, not the values) |
+| EP-11 | Provenance of loaded data is visible on every page and in every export | Simulated data on the benchmark page | tools/beacon-lab/src/ui/App.test.tsx "shows SIMULIERT and the label of an imported benchmark result on #/benchmark/compare" (bar text and every `compare-row` contain SIMULIERT) |
+| EP-11 | Provenance of loaded data is visible on every page and in every export | External data | tools/beacon-lab/src/ui/components/ProvenanceBadge.test.tsx "shows the dataset name for external data" (`EXTERN: uji-ble-db`), ui/App.test.tsx collectProvenance "names the dataset of external run data"; tools/beacon-lab/src/report/origins.test.ts "an external run names its dataset and citation in the report, the CSV and the JSON" |
+| EP-11 | Provenance of loaded data is visible on every page and in every export | Mixed origins | tools/beacon-lab/src/ui/pages/StatisticsPage.test.tsx "never pools runs of different origins: one badge and one aggregate per origin", "the aggregation itself refuses mixed origins" |
+| EP-11 | Provenance of loaded data is visible on every page and in every export | Every origin has a label | tools/beacon-lab/src/ui/components/ProvenanceBadge.test.tsx "has a non-empty label and title for every origin" |
+| EP-11 | Benchmark result files can be imported and are validated | Valid sample | tools/beacon-lab/src/data/benchmarkResult.test.ts "accepts valid/%s" (every file of schema/samples/valid); tools/beacon-lab/src/ui/pages/benchmark/BenchmarkPages.test.tsx "imports the sample and shows suite, corpus, simulator, binary and the audit table" |
+| EP-11 | Benchmark result files can be imported and are validated | Missing origin | tools/beacon-lab/src/ui/pages/benchmark/BenchmarkPages.test.tsx "rejects a file without origin with the code benchmark-origin-missing and adds nothing"; data/benchmarkResult.test.ts "benchmark-origin-missing without origin and nothing is returned" |
+| EP-11 | Benchmark result files can be imported and are validated | Newer major version | tools/beacon-lab/src/ui/pages/benchmark/BenchmarkPages.test.tsx "rejects a newer major version and names the supported one"; data/benchmarkResult.test.ts "benchmark-version names the supported version for a newer major" |
+| EP-11 | Estimators are compared from the benchmark file with uncertainty and audit status | Interval shown | tools/beacon-lab/src/ui/pages/benchmark/BenchmarkPages.test.tsx "shows mean, interval and n = 10 for both strategies of a cell" |
+| EP-11 | Estimators are compared from the benchmark file with uncertainty and audit status | Exploratory cell | tools/beacon-lab/src/ui/pages/benchmark/BenchmarkPages.test.tsx "marks cells with few seeds as explorativ" |
+| EP-11 | Estimators are compared from the benchmark file with uncertainty and audit status | Role statement | tools/beacon-lab/src/ui/pages/benchmark/BenchmarkPages.test.tsx "shows the fixed role callout and labels strategies iOS-Kern (Swift)" (exact sentence); ui/pages/benchmark/metrics.test.ts "has the role sentence of the spec" |
+| EP-11 | Position comparison files with several strategies can be inspected per run | Three strategies, error over time | tools/beacon-lab/src/ui/pages/benchmark/BenchmarkPages.test.tsx "shows one chart line per strategy, the source and the metrics of the paired run" (three legend labels, `speed-band`); ui/pages/benchmark/runData.test.ts "one line per strategy with failures as gaps and time relative to the first epoch" |
+| EP-11 | Position comparison files with several strategies can be inspected per run | Mismatched recording | tools/beacon-lab/src/ui/pages/benchmark/BenchmarkPages.test.tsx "refuses a recording with another hash and names both hashes"; data/positionComparisonV2.test.ts "refuses a recording with another hash and names both hashes", "still refuses a recording that is neither the file's nor its blind copy" |
+| EP-11 | Position comparison files with several strategies can be inspected per run | Kept benchmark run | tools/beacon-lab/src/data/positionComparisonV2.test.ts "pairs the kept pair and takes the truth of the recording", "recomputes the hash the harness wrote for the blind copy exactly"; ui/pages/benchmark/BenchmarkPages.test.tsx "pairs a run kept by the benchmark harness (comparison of the blind copy)" |
+| EP-11 | Position comparison files with several strategies can be inspected per run | Version 1 file | tools/beacon-lab/src/ui/pages/benchmark/BenchmarkPages.test.tsx "still imports a /1 file and shows its two methods"; data/positionComparisonV2.test.ts "keeps importing /1 files: two methods, field origin counts as unknown" |
+| EP-11 | Aisle metrics use the shared spatial model and the benchmark metric definitions | Vector conformance | tools/beacon-lab/src/positioning/benchmarkMetrics.test.ts "%s" per vector file (tolerances RATE_TOL 1e-9, METRE_TOL 1e-6), "finds all the vectors" |
+| EP-11 | Aisle metrics use the shared spatial model and the benchmark metric definitions | Aisle confusion | tools/beacon-lab/src/positioning/aisleMetrics.test.ts "10 epochs in aisle 3 of which 2 are estimated in aisle 4 give 2 in (3, 4) and two map markers"; ui/pages/benchmark/BenchmarkPages.test.tsx (`aisle-confusion`, `wrong-aisle-map` present) |
+| EP-11 | Aisle metrics use the shared spatial model and the benchmark metric definitions | No second algorithm | tools/beacon-lab/src/positioning/aisleMetrics.test.ts "is defined only in the spatial module", "the aisle metrics modules import the model and contain no ray or run walking of their own" |
+| EP-11 | Replay can show an estimator's belief when a debug stream is loaded | Debug file loaded | tools/beacon-lab/src/map/components.test.tsx "shows cells and the aisle posterior of the epoch at the replay time" (cells of the epoch, posterior sum 90 %); data/estimatorDebug.test.ts "holds the latest epoch at or before the replay time", "checks the probability mass: more than 1 is dropped" |
+| EP-11 | Replay can show an estimator's belief when a debug stream is loaded | No debug file | tools/beacon-lab/src/map/components.test.tsx "is disabled with the text Keine Debug-Daten geladen when no file matches" |
+| EP-11 | Lab algorithms stay approximations and are described as such | Documentation role paragraph | tools/beacon-lab/src/docsAndWorkflow.test.ts "docs/ALGORITHMS.md begins with the role paragraph and links the benchmark documentation" |
+| EP-11 | Package scripts refer to existing files and documentation does not hard-code test counts | Dead script removed | tools/beacon-lab/src/data/packageScripts.test.ts "every script that names a file below scripts/ refers to an existing file", "the dead script generate:samples is gone" |
+| EP-11 | Package scripts refer to existing files and documentation does not hard-code test counts | Counts removed | tools/beacon-lab/src/docsAndWorkflow.test.ts "docs/TESTING.md states no numeric test or file counts" |
+| EP-11 | Schema and vector changes of the benchmark trigger the Lab tests | Vector change | tools/beacon-lab/src/docsAndWorkflow.test.ts "%s trigger lists the benchmark schema and vector paths" (pull_request and push; reads the path filter, does not evaluate a pull request) |
+
 ## EP-12 add-layout-reachability-validation
 
 Status merged-open-human-tasks. Quelle: Audit scenario-audit-2026-12-06*.md, Stichproben geprueft.
@@ -500,6 +537,39 @@ Status merged. Quelle: Suche im Testcode, Test gelesen.
 | EP-25 | Generator and estimator parameters stay separate | Estimator default does not come from a profile | tools/beacon-lab/src/channel/model.test.ts "core/defaults.ts does not import the channel module or read the profile file", "no positioning (estimator) module imports the channel module" |
 | EP-25 | Generator and estimator parameters stay separate | Prototype estimator is independent | tools/sim-lab/tests/test_channel_separation.py::test_estimators_import_neither_registry_nor_channel_module, ::test_estimators_do_not_read_the_profile_file |
 | EP-25 | Simulated data stays labelled | Profile text | channel/reference/test_channel_model.py::Readme::test_profile_table_does_not_call_a_profile_measured; tools/beacon-lab/src/channel/model.test.ts "every profile is simulated and no profile is measured" |
+
+## EP-26 add-simulation-sensitivity-studies
+
+Status merged. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-26 | A study file defines the sweep and is validated before any run | Unknown factor | tools/sim-lab/tests/sensitivity/test_study_validation.py::test_unknown_factor_exits_2_and_lists_the_known_ids |
+| EP-26 | A study file defines the sweep and is validated before any run | Several violations at once | tools/sim-lab/tests/sensitivity/test_study_validation.py::test_several_violations_are_reported_together |
+| EP-26 | A study file defines the sweep and is validated before any run | Grid over three factors | tools/sim-lab/tests/sensitivity/test_study_validation.py::test_grid_over_three_factors_points_to_oat |
+| EP-26 | Factors map to verified simulator inputs | TX power follows | tools/sim-lab/tests/sensitivity/test_factors.py::test_tx_power_follows_shifts_the_world_and_leaves_declared_alone |
+| EP-26 | Factors map to verified simulator inputs | TX power stale | tools/sim-lab/tests/sensitivity/test_factors.py::test_tx_power_stale_keeps_the_declared_value_at_the_base |
+| EP-26 | Factors map to verified simulator inputs | Density level | tools/sim-lab/tests/sensitivity/test_factors.py::test_density_selects_the_grid_plan_with_that_spacing; sensitivity/test_radio_metrics.py::test_layout_counts_beacons_and_walkable_area (beacons per 100 m2; uses the `testroom` layout) |
+| EP-26 | Factors map to verified simulator inputs | Registry drift | tools/sim-lab/tests/sensitivity/test_factors.py::test_registry_drift_names_the_factor |
+| EP-26 | Sweeps use the blind pipeline and reserved seeds | Truth never reaches the estimator | tools/sim-lab/tests/sensitivity/test_runner.py::test_truth_never_reaches_the_estimator |
+| EP-26 | Sweeps use the blind pipeline and reserved seeds | Seed collides with the benchmark range | tools/sim-lab/tests/sensitivity/test_study_validation.py::test_seed_outside_the_reserved_range_names_the_range |
+| EP-26 | Sweeps use the blind pipeline and reserved seeds | Baseline untouched | tools/sim-lab/tests/sensitivity/test_isolation.py::test_runs_with_a_read_only_baseline_and_leaves_it_unchanged, ::test_no_import_of_the_regression_gate_or_the_baseline |
+| EP-26 | Sweeps use the blind pipeline and reserved seeds | Benchmark refuses a study result | tools/sim-lab/tests/sensitivity/test_isolation.py::test_benchmark_check_rejects_study_result; sensitivity/test_result_schema.py::test_benchmark_check_rejects_a_study_result |
+| EP-26 | Run budget and designs are bounded | Budget exceeded | tools/sim-lab/tests/sensitivity/test_design.py::test_budget_exceeded_exits_2_before_any_run (limit 25 against 26 recordings, no recording generated), ::test_check_budget_helper (2500 against 2000) |
+| EP-26 | Run budget and designs are bounded | Shared base point | tools/sim-lab/tests/sensitivity/test_design.py::test_oat_shares_the_base_point (26 recordings) |
+| EP-26 | Radio-only metrics are available without an estimator | Hand-made recording | tools/sim-lab/tests/sensitivity/test_radio_metrics.py::test_three_beacons_then_one (heard3Share 0.5, heardZeroShare 0.0) |
+| EP-26 | Radio-only metrics are available without an estimator | No replay binary | tools/sim-lab/tests/sensitivity/test_runner.py::test_no_replay_gives_radio_metrics_only |
+| EP-26 | Radio-only metrics are available without an estimator | Replay binary missing without opt-out | tools/sim-lab/tests/sensitivity/test_runner.py::test_missing_binary_without_no_replay_exits_2_with_instructions |
+| EP-26 | Aggregation reports uncertainty and effect ranges together with the base point | Reproducible interval | tools/sim-lab/tests/sensitivity/test_aggregate.py::test_bootstrap_is_reproducible_from_the_seed (equal JSON of two aggregations); sensitivity/test_isolation.py::test_results_identical_across_jobs (byte-identical files) |
+| EP-26 | Aggregation reports uncertainty and effect ranges together with the base point | Flat factor | partial: tools/sim-lab/tests/sensitivity/test_aggregate.py::test_flat_when_every_level_is_inside_the_base_interval asserts the class `flat`; the report sentence "no effect was detected within the swept range" (report.py `_direction`) is asserted by no test |
+| EP-26 | Aggregation reports uncertainty and effect ranges together with the base point | Non-monotone response is kept | partial: tools/sim-lab/tests/sensitivity/test_aggregate.py::test_non_monotone_response_is_kept_unsmoothed_in_the_result asserts the class and the three level means in `result.json`; the report line listing the values (report.py `_direction`) is asserted by no test |
+| EP-26 | Aggregation reports uncertainty and effect ranges together with the base point | Few seeds | tools/sim-lab/tests/sensitivity/test_aggregate.py::test_exploratory_below_ten_seeds |
+| EP-26 | Every artefact is labelled as a simulated sensitivity study | Report banner | tools/sim-lab/tests/sensitivity/test_report.py::test_banner_label_and_local_response_come_first |
+| EP-26 | Every artefact is labelled as a simulated sensitivity study | CSV label | tools/sim-lab/tests/sensitivity/test_report.py::test_csv_first_line_is_the_label_and_rows_have_the_key_columns |
+| EP-26 | Every artefact is labelled as a simulated sensitivity study | Single layout wording | tools/sim-lab/tests/sensitivity/test_report.py::test_single_layout_sentence, ::test_two_layouts_have_no_single_layout_sentence |
+| EP-26 | Every artefact is labelled as a simulated sensitivity study | No recommendation | tools/sim-lab/tests/sensitivity/test_report.py::test_no_advice_words_outside_the_exclusion_sentence, ::test_report_text_mentions_no_target_or_pass_fail |
+| EP-26 | Results are deterministic and exclude wall-clock data | Two runs | tools/sim-lab/tests/sensitivity/test_isolation.py::test_results_identical_across_jobs (`--jobs 1` and `--jobs 4`; result.json and levels.csv byte-identical), ::test_result_has_no_wall_clock_or_absolute_paths |
+| EP-26 | Results are deterministic and exclude wall-clock data | Failed run is named | tools/sim-lab/tests/sensitivity/test_runner.py::test_replay_failure_exits_3_and_names_factor_level_layout_scenario_seed_strategy (exit 3; the level is named as `base point`) |
 
 ## EP-27 add-motion-simulation-for-pdr
 
@@ -744,6 +814,41 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-50 | The admin UI shows German texts by error code | Server error with reference | admin-ui/src/api/client.test.ts "a server error shows the reference id and no backend text" |
 | EP-50 | The admin UI shows German texts by error code | Older backend without code | admin-ui/src/api/client.test.ts "an unknown code or an old body keeps the backend text, violations still give field errors" |
 
+## EP-51 add-backend-observability
+
+Status merged-open-human-tasks (reopened fix PR #417 added the guard `openapi/OpenApiExportTest::testClassesDoNotContributeOperations` for the requirement "endpoint not in openapi.yaml", which has no scenario of its own). Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-51 | Every response carries a request id | Valid client id is echoed | config/RequestContextFilterTest::validClientIdIsEchoed |
+| EP-51 | Every response carries a request id | Missing id is generated | config/RequestContextFilterTest::missingIdIsGenerated |
+| EP-51 | Every response carries a request id | Unsafe id is replaced | config/RequestContextFilterTest::unsafeIdsAreReplaced (`short`, 65 characters, space, empty), ::lineBreakInIdIsNotAccepted (tab); config/RequestIdsTest::replacesUnsafeIdsByUuid (includes CR/LF) |
+| EP-51 | Every response carries a request id | Rejected requests carry the id | config/RequestContextFilterTest::rejectedAndUnknownRequestsCarryTheId (anonymous `/q/metrics` and an unknown path) |
+| EP-51 | Log lines of a request carry its request id | Id visible inside a resource method | config/RequestContextFilterTest::idIsVisibleInsideResourceMethods (also the blocking variant) |
+| EP-51 | Log lines of a request carry its request id | Text format shows the id | config/LoggingConfigTest::textFormatContainsRequestId (reads application.properties) |
+| EP-51 | One access log line per request without personal data | Path is normalised and the query is dropped | config/PathTemplatesTest::replacesNumericSegmentsAndDropsQuery; config/RequestContextFilterTest::writesOneAccessLineWithoutQueryOrClientAddress |
+| EP-51 | One access log line per request without personal data | UUID segments are replaced | config/PathTemplatesTest::replacesUuidSegments |
+| EP-51 | One access log line per request without personal data | Long path is bounded | config/PathTemplatesTest::boundsLength |
+| EP-51 | One access log line per request without personal data | Access line for a served request | config/RequestContextFilterTest::writesOneAccessLineWithoutQueryOrClientAddress (exactly one record, `method=GET ... status=404 durationMs=\d+`, MDC equals the response header) |
+| EP-51 | One access log line per request without personal data | Probe traffic is quiet | config/RequestContextFilterTest::probeTrafficIsQuietAtInfo |
+| EP-51 | Structured logging is an opt-in switch | Default stays plain text | config/LoggingConfigTest::textFormatContainsRequestId (asserts the property text `quarkus.log.console.json=${LOG_JSON:false}`, not the resolved value) |
+| EP-51 | Structured logging is an opt-in switch | JSON output contains the request id | config/RequestContextJsonLogTest::accessLineIsJsonWithRequestId |
+| EP-51 | Error records share the request id | Unhandled error reports the request id | partial: resource/ErrorPolicyResourceTest::serverErrorsUseTheRequestIdAsCorrelationId (body `correlationId`, mocked `ErrorLogService.record` argument); "no other body field added or removed" is not asserted as a field set (only `error`, `status`, `correlationId` in neighbouring tests) |
+| EP-51 | Error records share the request id | Mapper used outside a request | resource/admin/ApiThrowableUniqueViolationTest::correlationIdIsAUuidOutsideARequest |
+| EP-51 | Metrics are exposed to operators only | Anonymous scrape is rejected | config/MetricsEndpointTest::anonymousScrapeIsRejected |
+| EP-51 | Metrics are exposed to operators only | Admin scrape lists HTTP meters | config/MetricsEndpointTest::adminScrapeListsHttpAndJvmMeters |
+| EP-51 | Metrics are exposed to operators only | Liveness and readiness stay anonymous | config/MetricsEndpointTest::livenessAndReadinessStayAnonymous |
+| EP-51 | Domain meters have fixed low-cardinality tags | Rate-limit rejection is counted | config/MobileRateLimitFilterTest::countsRejectedRequestsPerGroup (`SimpleMeterRegistry`: first request passes, second 429, `indooro.ratelimit.rejected{group="upsell"}` is 1) |
+| EP-51 | Domain meters have fixed low-cardinality tags | OpenAI outcomes are counted | admin/service/OpenAiRankingClientTest::countsOkHttpErrorIoErrorAndFallbackOutcomes |
+| EP-51 | Domain meters have fixed low-cardinality tags | Gauge follows the cached probe result | config/health/DependencyGaugesTest::gaugeFollowsCachedResultAndNeverStartsAProbe |
+| EP-51 | Dependency health is reported in a separate group | All dependencies up | config/health/DependencyHealthCheckTest::allUp |
+| EP-51 | Dependency health is reported in a separate group | One dependency down keeps readiness unchanged | partial: config/health/DependencyHealthCheckTest::oneDownMakesGroupDownWithDetail (DOWN, `opensearch.detail` unreachable) and config/HealthEndpointTest::liveAndReadyDoNotContainTheDependenciesGroup; the HTTP 503 of the group for that probe is not asserted (config/HealthEndpointTest::dependencyGroupAnswersForAdminWithAllowedKeysOnly accepts 200 or 503) |
+| EP-51 | Dependency health is reported in a separate group | Slow dependency times out | config/health/KeycloakProbeTest::slowAnswerTimesOutWithinTwoAndAHalfSeconds |
+| EP-51 | Dependency health is reported in a separate group | Result is cached | config/health/DependencyProbeCacheTest::resultIsCachedForTtl (fake clock: calls at 0 s, 4 s, 6 s give two probe runs) |
+| EP-51 | Dependency health is reported in a separate group | No secrets or addresses in the response | partial: config/health/DependencyHealthCheckTest::noSecretOrAddressInResponseAndOpenAiConfigured (no `sk-test-secret`, `keycloak.internal`, `8180`; openai `configured`; the Keycloak URL is not an input of that unit, the probes are fakes); config/HealthEndpointTest::dependencyGroupAnswersForAdminWithAllowedKeysOnly restricts the keys of the real response |
+| EP-51 | Dependency health is reported in a separate group | OIDC disabled | config/health/KeycloakProbeTest::disabledOidcIsUpAndDisabled; config/health/DependencyHealthCheckTest::disabledKeycloakDoesNotMakeGroupDown |
+| EP-51 | Dependency health is reported in a separate group | Group checks do not leak into probes | config/HealthEndpointTest::liveAndReadyDoNotContainTheDependenciesGroup, ::aggregateHealthEndpointDoesNotListTheDependenciesGroup |
+
 ## EP-56 add-admin-ui-e2e-suite
 
 Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
@@ -789,6 +894,32 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-58 | The command line has defined exit codes and no side effects outside the output directory | Missing archetype | tools/sim-lab/tests/storegen/test_cli.py::test_unknown_archetype_lists_ids |
 | EP-58 | The generator does not change the benchmark generator or product layouts | Independent of the benchmark package | tools/sim-lab/tests/storegen/test_cli.py::test_works_without_the_benchmark_package, ::test_no_module_imports_the_benchmark_package |
 
+## EP-59 add-crowd-and-body-shadowing-simulation
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-59 | Crowd and carry shadowing are opt-in and leave all other output unchanged | Crowd absent | tools/sim-lab/tests/test_crowd_integration.py::test_no_key_gives_the_ep08_output_and_world_has_no_crowd_section (digest of recording, layout and world equals the EP-08 golden, which includes the parameter hash of the session line) |
+| EP-59 | Crowd and carry shadowing are opt-in and leave all other output unchanged | Crowd does not change other draws | tools/sim-lab/tests/test_crowd_signal.py::test_crowd_on_minus_off_is_exactly_the_crowd_loss_and_no_packet_appears, ::test_difference_equals_the_crowd_loss_plus_carry_loss_term_by_term |
+| EP-59 | Crowd and carry shadowing are opt-in and leave all other output unchanged | Command line overrides the file | tools/sim-lab/tests/test_crowd_integration.py::test_crowd_off_equals_the_scenario_without_the_key, ::test_command_line_profile_wins_over_the_file_profile |
+| EP-59 | Agents are seeded walkers on the walkable grid | Agents stay on walkable cells | tools/sim-lab/tests/test_crowd_agents.py::test_agents_stay_on_walkable_cells_and_respect_the_speed_bound (fixture `ref`) |
+| EP-59 | Agents are seeded walkers on the walkable grid | Raising the density keeps the earlier agents | tools/sim-lab/tests/test_crowd_agents.py::test_raising_the_density_keeps_the_earlier_agents_and_a_longer_run_only_extends |
+| EP-59 | Agents are seeded walkers on the walkable grid | Agent count follows the density | tools/sim-lab/tests/test_crowd_agents.py::test_agent_count_follows_density_and_area (1000 cells, 3.0: 30 agents) |
+| EP-59 | A body on the link adds a bounded, smooth loss | Hand-derived cases | tools/sim-lab/tests/test_crowd_vectors.py::test_case_passes (11 cases of channel/vectors/crowd-shadow.json incl. 10, 5, 0, 0, 0, 0 dB); channel/reference/test_crowd.py::CrowdVectors::test_reference_passes_every_case |
+| EP-59 | A body on the link adds a bounded, smooth loss | Cap | tools/sim-lab/tests/test_crowd_vectors.py::test_case_passes (`crowd-two-on-the-link` 20 dB, `crowd-three-capped` 20 dB) |
+| EP-59 | A body on the link adds a bounded, smooth loss | Blocking is correlated across beacons | tools/sim-lab/tests/test_crowd_signal.py::test_loss_is_correlated_across_aligned_beacons_but_not_for_the_ar1_term (correlation > 0.5 over 100 packets) |
+| EP-59 | A body on the link adds a bounded, smooth loss | Snapshot blocking probability | tools/sim-lab/tests/test_crowd_agents.py::test_snapshot_blocking_probability_matches_the_analytic_value (4000 seeds, 4 standard errors) |
+| EP-59 | Carry mode is a documented constant offset | Pocket offset | tools/sim-lab/tests/test_crowd_signal.py::test_pocket_shifts_every_packet_by_pocket_loss |
+| EP-59 | Carry mode is a documented constant offset | Unknown mode | tools/sim-lab/tests/test_crowd_params.py::test_unknown_crowd_profile_and_carry_mode_name_allowed_values, ::test_cli_exit_code_2_for_out_of_range_unknown_key_and_bad_values |
+| EP-59 | Every crowd parameter has a source class, a range and a reference | Parameter table | tools/sim-lab/tests/test_crowd_params.py::test_every_d5_parameter_is_registered_with_unit_range_and_class, ::test_literature_parameters_cite_sections_and_state_read_versus_snippet |
+| EP-59 | Every crowd parameter has a source class, a range and a reference | Documentation drift | tools/sim-lab/tests/test_model_doc.py::test_parameter_table_matches_registry (fails with a unified diff); test_crowd_params.py::test_model_doc_lists_every_crowd_parameter_and_states_the_labels_and_limits |
+| EP-59 | All crowd output is labelled simulated and its limits are declared | Provenance | tools/sim-lab/tests/test_crowd_integration.py::test_world_provenance_and_parameter_hash |
+| EP-59 | All crowd output is labelled simulated and its limits are declared | Limits text | tools/sim-lab/tests/test_crowd_integration.py::test_describe_limits_names_the_crowd_limits (planar, beacon height, independence) |
+| EP-59 | Channel conformance vectors cover the crowd geometry | Vectors agree | channel/reference/test_crowd.py::CrowdVectors::test_reference_passes_every_case; tools/sim-lab/tests/test_crowd_vectors.py::test_edge_and_quarter_edge_values (5 dB, 8.535534 dB); CI-Schritt: channel-model.yaml `run_vectors.py --check` |
+| EP-59 | Channel conformance vectors cover the crowd geometry | Case without provenance | channel/reference/test_crowd.py::CrowdVectors::test_case_without_provenance_exits_non_zero_and_names_the_id |
+| EP-59 | Channel conformance vectors cover the crowd geometry | Profile drift | tools/sim-lab/tests/test_channel_profile_drift.py::test_drift_names_a_changed_crowd_default |
+
 ## EP-63 compare-positioning-technologies-study
 
 Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
@@ -808,7 +939,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-63 | The study claims no measurement, no price and no purchase | Measurement claim | scripts/docs/check-technology-study.test.mjs "measurement claim" |
 | EP-63 | The study claims no measurement, no price and no purchase | Price or purchase wording | scripts/docs/check-technology-study.test.mjs "price and purchase wording" |
 | EP-63 | The study respects AD-2 and the positioning decision rule | Study without reference to the decision | scripts/docs/check-technology-study.test.mjs "missing anchor reference" |
-| EP-63 | The study respects AD-2 and the positioning decision rule | Decision documents untouched | **fehlt** (no test or CI check asserts that the decision documents are unchanged; reviewed by diff only) |
+| EP-63 | The study respects AD-2 and the positioning decision rule | Decision documents untouched | scripts/ci/test_scenario_gaps.py::StudyLeavesDecisionDocumentsAlone::test_no_commit_of_the_study_touches_decision_documents_or_code (per-commit form of the `git diff --name-only` list: no non-merge commit of the study, its checker or its OpenSpec change touches `ARCHITECTURE-DECISIONS.md`, `POSITIONING_DECISION.md` or a path under `swift/`, `backend/`, `admin-ui/`, `tools/`; skipped in a shallow checkout, extra-tests.yaml fetches full history) |
 | EP-63 | The checker is deterministic and fails closed | Missing argument | scripts/docs/check-technology-study.test.mjs "CLI exit codes" |
 | EP-63 | The checker is deterministic and fails closed | Same input, same output | scripts/docs/check-technology-study.test.mjs "deterministic" |
 
@@ -896,7 +1027,7 @@ Status merged. Quelle: Suche im Testcode, Test gelesen.
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
 | EP-68 | Backend property tests use one pinned library | Library is test scoped and pinned | scripts/ci/test_scenario_gaps.py::JqwikIsTestScopedAndPinned::test_dependency_scope_and_version |
-| EP-68 | Backend property tests use one pinned library | Property classes run with the normal test goal | **fehlt** (surefire discovery of `*PropertyTest`; only exercised by running the build) |
+| EP-68 | Backend property tests use one pinned library | Property classes run with the normal test goal | scripts/ci/test_scenario_gaps.py::PropertyClassesRunWithTheNormalTestGoal (names end in `PropertyTest`, the three specified classes hold jqwik `@Property`/`@Example`, no class carries `@QuarkusTest`/container annotations, surefire has no include/exclude/skip); the run `mvn -B test -Dtest='*PropertyTest'` is the backend CI test step |
 | EP-68 | Layout validation has property tests | Arbitrary JSON never causes an unexpected exception | service/LayoutDocumentValidatorPropertyTest::arbitraryJsonOnlyEverFailsWithBadRequest, ::layoutShapedJsonOnlyEverFailsWithBadRequest, ::mostlyValidLayoutOnlyEverFailsWithBadRequest |
 | EP-68 | Layout validation has property tests | Valid layout is accepted unchanged | service/LayoutDocumentValidatorPropertyTest::validLayoutIsAcceptedAndNotModified |
 | EP-68 | Layout validation has property tests | Single mutation is rejected | service/LayoutDocumentValidatorPropertyTest::singleMutationIsRejected |
@@ -955,6 +1086,29 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-86 | CI proves that the integration tests ran | Manual class is allowed to be absent | scripts/ci/test_check_failsafe_reports.py::test_manual_absent_allowed |
 | EP-86 | CI proves that the integration tests ran | Stale manual name | scripts/ci/test_check_failsafe_reports.py::test_stale_manual_name |
 
+## EP-92 make-backend-tests-port-safe
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-92 | Backend tests start their HTTP server on a random port | Port 8081 is occupied | Lokal 6.1 (listener on 8081 plus single-class runs, open); partial in the suite: config/TestPortConfigTest::serverRunsOnABoundRandomPort asserts the bound test port is > 0 and not 8081, no test occupies 8081 |
+| EP-92 | Backend tests start their HTTP server on a random port | Two runs at the same time | Lokal 6.2 (two concurrent Maven runs, open) |
+| EP-92 | Backend tests start their HTTP server on a random port | Server runs on a bound random port | config/TestPortConfigTest::serverRunsOnABoundRandomPort |
+| EP-92 | Stub servers in tests use a free port chosen at run time | Free port is usable | testsupport/TestPortsTest::freePortIsInRangeAndBindableTwiceInARow |
+| EP-92 | Stub servers in tests use a free port chosen at run time | Stub test with a busy former port | Lokal 6.1 (open); partial in the suite: admin/service/OpenAiRankingClientTimeoutTest takes `STUB_PORT` from `TestPorts.sharedFreePort`, no test occupies 18761 |
+| EP-92 | Stub servers in tests use a free port chosen at run time | Guard rejects a fixed stub port | partial: scripts/ci/test_check_backend_test_ports.py::FixedPortsTest::test_stub_port_constant_fails (finding names the file); the exit code 1 of `main` on a dirty tree is not asserted (MainTest covers exit 0 and exit 2 only) |
+| EP-92 | One rule resolves the OpenSearch port of every test class | Only the CI variable is set | testsupport/TestPortsTest::onlyCiVariableGivesItsValue; the six classes call `TestPorts.configuredOpenSearchPort()` (grep) |
+| EP-92 | One rule resolves the OpenSearch port of every test class | Specific variable wins | testsupport/TestPortsTest::specificVariableWins |
+| EP-92 | One rule resolves the OpenSearch port of every test class | Nothing set | testsupport/TestPortsTest::defaultsTo9201WhenNothingOrBlankIsSet, ::blankSpecificVariableFallsThroughToCiVariable |
+| EP-92 | One rule resolves the OpenSearch port of every test class | Invalid value | testsupport/TestPortsTest::invalidValuesNameTheVariable |
+| EP-92 | One rule resolves the OpenSearch port of every test class | Existing resolver tests stay valid | service/SearchQualityDataTest (unchanged, delegates to `TestPorts`) |
+| EP-92 | The Maven wrapper of the backend is executable in git | Fresh checkout | partial: scripts/ci/test_check_backend_test_ports.py::MainTest::test_real_repository_is_clean asserts git mode 100755 of `mvnw`; no test runs `./mvnw -v` |
+| EP-92 | The Maven wrapper of the backend is executable in git | Mode regression is caught | scripts/ci/test_check_backend_test_ports.py::MvnwModeTest::test_non_executable_fails_and_names_file |
+| EP-92 | A guard keeps the port rules in CI | Repository is clean | scripts/ci/test_check_backend_test_ports.py::MainTest::test_real_repository_is_clean |
+| EP-92 | A guard keeps the port rules in CI | Property removed | partial: scripts/ci/test_check_backend_test_ports.py::TestPortPropertyTest::test_absent_fails, ::test_commented_out_fails (finding reported); the exit code 1 of `main` is not asserted |
+| EP-92 | A guard keeps the port rules in CI | Allow-listed default | scripts/ci/test_check_backend_test_ports.py::FixedPortsTest::test_allow_list_entry_passes |
+
 ## EP-97 accept-readiness-enum-additions-in-contract-ledger
 
 Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
@@ -973,3 +1127,18 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-97 | The check can print the ledger lines for findings that are not accepted yet | Incompatible options | scripts/contract/check-breaking.test.mjs "suggest-ledger together with --static-only is a usage error (3)" |
 | EP-97 | Growth of the shared error code enum is accepted through the ledger | One new error code | Lokal 2.2 (scratch proof with oasdiff and Docker) |
 | EP-97 | Growth of the shared error code enum is accepted through the ledger | Header documents the procedure | scripts/ci/test_scenario_gaps.py::LedgerHeaderDocumentsProcedure (header names `npm run contract:breaking:suggest` and "NEW marker per acceptance") |
+
+## EP-99 fix-pdf-export-long-product-ids
+
+Status merged. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-99 | Exported Belegplan keeps product ids readable up to the largest Integer | Ten-digit id is exported next to its name | service/PdfExportServiceIdColumnTest::idsOfSevenToTenDigitsStaySeparateFromTheName (parameter 2147483647, line `B1-P1 2147483647 Milch 310/1/1/1`) |
+| EP-99 | Exported Belegplan keeps product ids readable up to the largest Integer | Eight-digit id does not touch the name | service/PdfExportServiceIdColumnTest::reportedCounterexampleKeepsIdAndName |
+| EP-99 | Exported Belegplan keeps product ids readable up to the largest Integer | Widest importable layout code stays on the page | service/PdfExportServiceIdColumnTest::widestImportableLayoutCodeEndsOnThePage |
+| EP-99 | Exported Belegplan keeps product ids readable up to the largest Integer | Column geometry keeps a gap for the widest id | service/PdfExportServiceIdColumnTest::idColumnLeavesAGapForTheLongestInteger |
+| EP-99 | PDF import accepts product ids of up to ten digits | Largest Integer id is imported | service/PdfImportServiceBoundsTest::lineParserAcceptsTheLargestIntegerId |
+| EP-99 | PDF import accepts product ids of up to ten digits | Ten-digit id above Integer.MAX_VALUE keeps the item | service/PdfImportServiceBoundsTest::lineParserKeepsItemWithNullIdWhenTenDigitIdOverflowsInteger |
+| EP-99 | PDF import accepts product ids of up to ten digits | Eleven-digit id is not an item line | service/PdfImportServiceBoundsTest::lineParserRejectsElevenDigitId; ::longDigitLineIsRejectedFastWithoutMatches (bounded time) |
+| EP-99 | PDF import accepts product ids of up to ten digits | Export and import round trip over the whole id range | service/PdfImportServicePropertyTest::exportedProductsAreImportedWithTheSameLayoutCodes (ids 1..Integer.MAX_VALUE, compares layout codes, ids and names), ::exportedEightDigitIdIsImported, ::exportedLargestIdIsImported |

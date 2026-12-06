@@ -14,7 +14,7 @@ changes:
   - {id: extend-recording-format-provenance,   ep: EP-03, program: foundation,  wave: 1, cloud: 2, lane: recording, depends_on: [],                    soft: ["PR #226"],          status: merged-open-human-tasks}
   - {id: fix-positioning-pipeline-defects,     ep: EP-04, program: positioning, wave: 3, cloud: 2, lane: swift,    depends_on: [EP-01, EP-02, EP-05],  soft: [],                   status: in-progress}
   - {id: add-positioning-strategy-interface,   ep: EP-05, program: positioning, wave: 2, cloud: 2, lane: swift,    depends_on: [EP-01],                soft: [],                   status: merged-open-human-tasks}
-  - {id: add-grid-bayes-position-estimator,    ep: EP-06, program: positioning, wave: 3, cloud: 2, lane: swift,    depends_on: [EP-01, EP-02, EP-05],  soft: [], needs_to_finish: [EP-09], status: ready-after-deps}
+  - {id: add-grid-bayes-position-estimator,    ep: EP-06, program: positioning, wave: 3, cloud: 2, lane: swift,    depends_on: [EP-01, EP-02, EP-05],  soft: [], needs_to_finish: [EP-09], status: in-progress}
   - {id: use-aisle-confidence-in-navigation,   ep: EP-07, program: positioning, wave: 4, cloud: 3, lane: swift,    depends_on: [EP-02, EP-05],         soft: [EP-04, EP-06],       status: ready-after-deps}
   - {id: add-simulation-lab-core,              ep: EP-08, program: simulation,  wave: 2, cloud: 1, lane: simlab,   depends_on: [EP-02, EP-03],         soft: [],                   status: merged-open-human-tasks}
   - {id: add-positioning-benchmark-harness,    ep: EP-09, program: simulation,  wave: 3, cloud: 1, lane: simlab,   depends_on: [EP-01, EP-03, EP-05, EP-08], soft: [],             status: merged-open-human-tasks}
@@ -97,6 +97,7 @@ changes:
   - {id: fix-pdf-export-long-product-ids, ep: EP-99, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [], soft: [EP-22, EP-68], status: merged}
   - {id: evaluate-continuous-truth-in-positioning-lab, ep: EP-101, program: simulation, wave: 6, cloud: 1, lane: beaconlab, depends_on: [EP-11], soft: [EP-09, EP-29], status: review}
   - {id: add-swift-spatial-conformance-runner, ep: EP-102, program: foundation, wave: 6, cloud: 1, lane: swift, depends_on: [EP-01, EP-02, EP-04], soft: [EP-06], status: ready-after-deps}
+  - {id: stabilize-beacon-lab-tests-under-load, ep: EP-103, program: quality, wave: 6, cloud: 1, lane: beaconlab, depends_on: [], soft: [EP-101], status: in-progress}
 lanes:
   swift: "swift/indooro-EinkaeuferFinal/** : one writing session at a time"
   spatial: "spatial/** plus the conformance runners in each language"
