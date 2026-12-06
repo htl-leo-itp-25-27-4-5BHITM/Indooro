@@ -32,7 +32,7 @@
 
 ## 4. Contract
 
-- [ ] 4.1 Add `/api/admin/retention` and the schemas `RetentionResponse`, `RetentionStep`, `RetentionLastRun` to `openspec/specs/shared-api/openapi.yaml` next to `/api/admin/error-logs`: `x-indooro-access: role:admin`, `x-indooro-consumers: [api-tests]`, `401` and `403` responses, description of the in-memory `lastRun`.
+- [x] 4.1 Add `/api/admin/retention` and the schemas `RetentionResponse`, `RetentionStep`, `RetentionLastRun` to `openspec/specs/shared-api/openapi.yaml` next to `/api/admin/error-logs`: `x-indooro-access: role:admin`, `x-indooro-consumers: [api-tests]`, `401` and `403` responses, description of the in-memory `lastRun`.
 - [ ] 4.2 At the repo root run `npm ci --no-audit --no-fund && npm run contract:types`, then `npm run contract:check` and `npm run contract:test`; commit the regenerated `admin-ui/src/api/generated` files. `npm run contract:mobile:check` must report no change.
 
 ## 5. Documentation

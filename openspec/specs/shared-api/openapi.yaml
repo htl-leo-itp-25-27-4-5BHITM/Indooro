@@ -47,6 +47,8 @@ tags:
     description: Current admin user.
   - name: admin-logs
     description: Audit and error logs.
+  - name: admin-retention
+    description: Data retention policy and last runs (read only).
   - name: admin-access
     description: Admin-UI access assignments (Keycloak subject to role and scope).
   - name: admin-products
@@ -934,6 +936,26 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorLogResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/admin/retention:
+    get:
+      tags: [admin-retention]
+      operationId: getRetentionPolicy
+      summary: Effective retention steps and their last run (read only; periods are deployment configuration).
+      description: |
+        Lists every automatic purge or anonymisation step with its effective value. `lastRun` is kept in memory only:
+        it is null until the step ran since the last application start. The two opt-in steps (`audit-actors`,
+        `disabled-access`) are off at value 0. The response contains no row content of any purged table.
+      security: [{ oidcSession: [] }, { bearerAuth: [] }]
+      x-indooro-access: role:admin
+      x-indooro-consumers: [api-tests]
+      responses:
+        "200":
+          description: Retention policy.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RetentionResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /api/admin/access-assignments:
@@ -3438,6 +3460,35 @@ components:
               actorRole: { type: [string, "null"] }
               actorLabel: { type: [string, "null"] }
               createdAt: { type: string, format: date-time }
+    RetentionResponse:
+      type: object
+      required: [steps]
+      properties:
+        steps:
+          type: array
+          items: { $ref: "#/components/schemas/RetentionStep" }
+    RetentionStep:
+      type: object
+      required: [id, label, target, kind, value, property, enabled]
+      properties:
+        id: { type: string, example: upsell-events }
+        label: { type: string }
+        target: { type: string, description: Affected table or store. }
+        kind: { type: string, enum: [DAYS, COUNT, MAX_ROWS] }
+        value: { type: integer, description: "Effective value; 0 on an opt-in step means off." }
+        property: { type: string, example: indooro.retention.upsell-events-days }
+        enabled: { type: boolean }
+        lastRun:
+          oneOf:
+            - { $ref: "#/components/schemas/RetentionLastRun" }
+            - { type: "null" }
+    RetentionLastRun:
+      type: object
+      required: [at, changed, result]
+      properties:
+        at: { type: string, format: date-time }
+        changed: { type: integer, format: int64 }
+        result: { type: string, enum: [OK, FAILED] }
     ErrorLogResponse:
       type: object
       properties:
