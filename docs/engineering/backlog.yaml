@@ -19,7 +19,7 @@ changes:
   - {id: add-simulation-lab-core,              ep: EP-08, program: simulation,  wave: 2, cloud: 1, lane: simlab,   depends_on: [EP-02, EP-03],         soft: [],                   status: merged-open-human-tasks}
   - {id: add-positioning-benchmark-harness,    ep: EP-09, program: simulation,  wave: 3, cloud: 1, lane: simlab,   depends_on: [EP-01, EP-03, EP-05, EP-08], soft: [],             status: merged-open-human-tasks}
   - {id: import-external-ble-datasets,         ep: EP-10, program: simulation,  wave: 2, cloud: 1, lane: datasets, depends_on: [EP-03, EP-08],         soft: [EP-05, EP-09],              status: merged-open-human-tasks}
-  - {id: extend-positioning-lab-for-benchmarks, ep: EP-11, program: simulation, wave: 4, cloud: 1, lane: beaconlab, depends_on: [EP-03, EP-09],        soft: [],                   status: in-progress}
+  - {id: extend-positioning-lab-for-benchmarks, ep: EP-11, program: simulation, wave: 4, cloud: 1, lane: beaconlab, depends_on: [EP-03, EP-09],        soft: [],                   status: merged-open-human-tasks}
   - {id: add-layout-reachability-validation,   ep: EP-12, program: digitalization, wave: 2, cloud: 1, lane: layout, depends_on: [EP-02],            soft: [],                   status: merged-open-human-tasks}
   - {id: add-floorplan-vector-import,          ep: EP-13, program: digitalization, wave: 1, cloud: 1, lane: layout, depends_on: [],                    soft: [EP-02, EP-12],              status: merged-open-human-tasks}
   - {id: unify-beacon-registry-identity,       ep: EP-14, program: digitalization, wave: 2, cloud: 1, lane: layout, depends_on: [],                   soft: [],                   status: blocked-team}
@@ -91,7 +91,7 @@ changes:
   - {id: add-ios-offer-stop-in-route,          ep: EP-80, program: shopper,        wave: 6, cloud: 2, lane: swift,    depends_on: [EP-45], soft: [EP-38, EP-79, EP-75, EP-74, EP-44], status: ready-after-deps}
   - {id: add-ios-shopping-list-sync-client,    ep: EP-75, program: shopper,        wave: 6, cloud: 2, lane: swift,    depends_on: [EP-43], soft: [EP-74, EP-76], status: blocked-team}
   - {id: add-backend-integration-tests-with-postgres-in-ci, ep: EP-86, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [], soft: [EP-28, EP-92], status: merged-open-human-tasks}
-  - {id: make-backend-tests-port-safe, ep: EP-92, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [], soft: [EP-86, EP-68, EP-93], status: in-progress}
+  - {id: make-backend-tests-port-safe, ep: EP-92, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [], soft: [EP-86, EP-68, EP-93], status: merged-open-human-tasks}
   - {id: accept-readiness-enum-additions-in-contract-ledger, ep: EP-97, program: quality, wave: 6, cloud: 1, lane: contract, depends_on: [EP-67], soft: [EP-50, EP-92], status: merged-open-human-tasks}
   - {id: fix-pdf-export-long-product-ids, ep: EP-99, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [], soft: [EP-22, EP-68], status: in-progress}
 lanes:
