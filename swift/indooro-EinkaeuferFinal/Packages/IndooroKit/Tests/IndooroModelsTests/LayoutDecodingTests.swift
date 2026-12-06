@@ -19,6 +19,16 @@ final class LayoutDecodingTests: XCTestCase {
         XCTAssertEqual(response.layout.elements.filter(\.isBeacon).count, 3)
     }
 
+    func testMeasuredPowerDbmIsOptionalAndTolerant() throws {
+        func element(_ extra: String) throws -> LayoutElement {
+            let json = "{\"id\": 1, \"type\": \"beacon\", \"beaconId\": \"B1\", \"x\": 1, \"y\": 2\(extra)}"
+            return try JSONDecoder().decode(LayoutElement.self, from: Data(json.utf8))
+        }
+        XCTAssertNil(try element("").measuredPowerDbm)
+        XCTAssertNil(try element(", \"measuredPowerDbm\": null").measuredPowerDbm)
+        XCTAssertEqual(try element(", \"measuredPowerDbm\": -59").measuredPowerDbm, -59)
+    }
+
     func testLayoutWithRotatedShelfWithoutLabelDecodes() throws {
         let response = try JSONDecoder().decode(
             MobileLayoutResponse.self,

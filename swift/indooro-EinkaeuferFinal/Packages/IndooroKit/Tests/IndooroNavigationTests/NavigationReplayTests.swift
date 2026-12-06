@@ -159,6 +159,35 @@ final class NavigationReplayTests: XCTestCase {
         XCTAssertEqual(metrics.activeStopChangesWithoutEvent, 0)
     }
 
+    /// fix-positioning-pipeline-defects D1 (simulated input): a 20 s blackout ages out, recovery does not crawl.
+    func testBlackoutAgesOut() throws {
+        let layout = try layout()
+        var recording = SyntheticRecording(layout: layout, seed: 90)
+        recording.event(.startTour, plan: [stop("A", 30.5, 9.5)])
+        recording.walk([SIMD2(2.5, 9.5), SIMD2(16.5, 9.5)], speed: 1.2)
+        recording.blackout(seconds: 20, truth: SIMD2(16.5, 9.5))
+        recording.stand(at: SIMD2(30.5, 9.5), seconds: 10)
+
+        var ticks: [ReplayTick] = []
+        let metrics = NavigationReplay.run(recording: try roundTrip(recording.lines), layout: layout) { ticks.append($0) }
+        report("blackoutAgesOut", metrics)
+        print("REPLAY blackoutAgesOut unknownSeconds=\(metrics.unknownSeconds) maxLastKnown=\(metrics.maxLastKnownSeconds)")
+        // 20 s silence minus 2 s until the measurements are stale minus 6 s hold = 12 s unknown, within one tick.
+        // (tasks.md 2.4 says "about 14 s": that figure forgets the 2 s stale age; see PR Deviations.)
+        XCTAssertEqual(metrics.unknownSeconds, 12, accuracy: 0.35 + 1e-9)
+        XCTAssertLessThanOrEqual(metrics.maxLastKnownSeconds, 6.0)
+        XCTAssertGreaterThan(metrics.maxLastKnownSeconds, 5.0)
+        XCTAssertEqual(metrics.rerouteCount, 0)
+        XCTAssertEqual(metrics.lowConfidenceToggles, 2)
+
+        // First live tick after the unknown phase equals the solved point: no jump-gate hold, no crawl.
+        let firstUnknown = try XCTUnwrap(ticks.firstIndex { $0.display == .unknown })
+        let recovery = try XCTUnwrap(ticks[firstUnknown...].first { if case .live = $0.display { return true } else { return false } })
+        let solved = try XCTUnwrap(recovery.solved)
+        let projected = try XCTUnwrap(recovery.projected)
+        XCTAssertLessThan(simd_length(projected - solved), 1.0)
+    }
+
     // MARK: - Ereignisse
 
     func testEventsDriveTheSessionAndPlanningIsMeasured() throws {
