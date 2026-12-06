@@ -16,6 +16,8 @@ import { useFloorplanImport } from "./useFloorplanImport";
 import type { ApplyPlan, ImportSource } from "./floorplanApply";
 import { ReachabilityLayer, ReachabilityPanel } from "./ReachabilityPanel";
 import { useReachability } from "./useReachability";
+import { PlanReviewLayer, PlanReviewPanel } from "./PlanReviewPanel";
+import { usePlanReview } from "./usePlanReview";
 import { RoutePreviewLayer, RoutePreviewPanel } from "./RoutePreviewPanel";
 import { useRoutePreview } from "./useRoutePreview";
 import type { LayoutUnderlay } from "./underlay";
@@ -167,6 +169,7 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
   const coverage = useCoverageOverlay(document.gridSize, coverageElements);
   const reachability = useReachability(document.gridSize, coverageElements);
   const routePreview = useRoutePreview(document.gridSize, coverageElements, mode === "store");
+  const planReview = usePlanReview(document.gridSize, coverageElements);
 
   useEffect(() => { setNewPosition(""); }, [editor.selectedId]);
   // Nothing unsaved is left (for example after undoing the whole import): there is nothing to protect any more.
@@ -675,6 +678,7 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
         {mode === "store" && api && storeId && <UnderlayPanel api={api} storeId={storeId} underlay={underlay} onChange={setUnderlay} />}
         {mode === "store" && <RepeatLinePanel disabled={!!working} onStart={(a, b, options) => { const failure = floorplan.startRepeat(a, b, options); if (!failure) setFloorplanOpen(true); return failure; }} />}
         <CoveragePanel overlay={coverage} />
+        {mode === "store" && <PlanReviewPanel state={planReview} gridSize={document.gridSize} elements={coverageElements} disabled={!!working} onSelectBeacon={(id) => setEditor((current) => selectElement(current, id))} />}
         {mode === "store" && <RoutePreviewPanel state={routePreview} onSelect={(id) => setEditor((current) => selectElement(current, id))} />}
         <ReachabilityPanel state={reachability} elements={document.elements} onSelect={(id) => setEditor((current) => selectElement(current, id))} />
         {mode === "store" && <PlanImportBlock disabled={!!working} getDocument={() => editorRef.current.document} onImport={importPlan} />}
@@ -711,6 +715,7 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
             {showGrid && <rect x={0} y={0} width={document.gridSize.width} height={document.gridSize.height} fill="url(#le-grid)" pointerEvents="none" />}
             <CoverageLayer result={coverage.result} />
             <ReachabilityLayer result={reachability.result} />
+            {mode === "store" && <PlanReviewLayer state={planReview} gridSize={document.gridSize} elements={coverageElements} />}
             {mode === "store" && <RoutePreviewLayer result={routePreview.result} />}
             {tool === "create" && createType !== "beacon" && <rect className="le-keyboard-preview" x={keyboardPoint.x - (TYPES.find((item) => item.type === createType)?.width || 0) / 2} y={keyboardPoint.y - (TYPES.find((item) => item.type === createType)?.height || 0) / 2} width={TYPES.find((item) => item.type === createType)?.width} height={TYPES.find((item) => item.type === createType)?.height} rx=".2" />}
             {tool === "create" && createType === "beacon" && <circle className="le-keyboard-preview" cx={keyboardPoint.x} cy={keyboardPoint.y} r=".35" />}
