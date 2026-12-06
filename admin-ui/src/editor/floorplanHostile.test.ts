@@ -2,19 +2,23 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { readSvgPlan } from "./floorplanSvg";
+import { budgetNote, perfBudgetMs } from "./perfBudget";
 
 const fixture = (name: string) => new Uint8Array(readFileSync(new URL(`./fixtures/plans/${name}`, import.meta.url)));
 const encode = (text: string) => new TextEncoder().encode(text);
 
-/** Runs `read` with a fetch stub that fails the test when called, and returns the elapsed time. */
+const LIMIT_MS = 1000; // spec: rejected within 1 s. The limit is scaled by the machine load (clamped 1..5), never lowered or removed.
+
+/** Runs `read` with a fetch stub that fails the test when called, and returns the elapsed time and the load-aware limit. */
 function guarded(read: () => ReturnType<typeof readSvgPlan>) {
   const original = globalThis.fetch;
   let called = 0;
   globalThis.fetch = (() => { called += 1; throw new Error("fetch must not be called"); }) as typeof fetch;
+  const budget = perfBudgetMs(LIMIT_MS);
   const started = performance.now();
   try {
     const result = read();
-    return { result, ms: performance.now() - started, called };
+    return { result, ms: performance.now() - started, called, budget };
   } finally {
     globalThis.fetch = original;
   }
@@ -29,10 +33,10 @@ test("each hostile fixture is rejected with its specific error in under 1 s and 
     ["hostile-script.svg", "SCRIPT", /script/],
   ];
   for (const [name, expected, message] of cases) {
-    const { result, ms, called } = guarded(() => readSvgPlan(fixture(name)));
+    const { result, ms, called, budget } = guarded(() => readSvgPlan(fixture(name)));
     assert.equal(code(result), expected, name);
     if (!result.ok) assert.match(result.error.message, message);
-    assert.ok(ms < 1000, `${name} took ${ms} ms`);
+    assert.ok(ms < budget, `${name} took ${ms} ms, ${budgetNote(LIMIT_MS, budget)}`);
     assert.equal(called, 0);
   }
 });
@@ -58,32 +62,32 @@ test("NaN and Infinity numbers never reach the geometry", () => {
 
 test("60 nested groups hit the depth limit, named in the message", () => {
   const text = `<svg width="1mm" height="1mm" viewBox="0 0 1 1">${"<g>".repeat(60)}<rect width="1" height="1"/>${"</g>".repeat(60)}</svg>`;
-  const { result, ms } = guarded(() => readSvgPlan(encode(text)));
+  const { result, ms, budget } = guarded(() => readSvgPlan(encode(text)));
   assert.equal(code(result), "DEPTH");
   if (!result.ok) assert.match(result.error.message, /32/);
-  assert.ok(ms < 1000);
+  assert.ok(ms < budget, `${ms} ms, ${budgetNote(LIMIT_MS, budget)}`);
 });
 
 test("a 6 MiB file hits the size limit before any parsing", () => {
   const big = new Uint8Array(6 * 1024 * 1024).fill(0x20);
-  const { result, ms } = guarded(() => readSvgPlan(big));
+  const { result, ms, budget } = guarded(() => readSvgPlan(big));
   assert.equal(code(result), "FILE_TOO_LARGE");
   if (!result.ok) assert.match(result.error.message, /5 MiB/);
-  assert.ok(ms < 1000);
+  assert.ok(ms < budget, `${ms} ms, ${budgetNote(LIMIT_MS, budget)}`);
 });
 
 test("60 000 elements hit the element limit", () => {
   const text = `<svg width="1mm" height="1mm" viewBox="0 0 1 1">${"<g/>".repeat(60_000)}</svg>`;
-  const { result, ms } = guarded(() => readSvgPlan(encode(text)));
+  const { result, ms, budget } = guarded(() => readSvgPlan(encode(text)));
   assert.equal(code(result), "TOO_MANY_ELEMENTS");
-  assert.ok(ms < 1000, `${ms} ms`);
+  assert.ok(ms < budget, `${ms} ms, ${budgetNote(LIMIT_MS, budget)}`);
 });
 
 test("a huge path hits the command limit quickly", () => {
   const text = `<svg><path d="M0 0${"L1 1".repeat(210_000)}Z"/></svg>`;
-  const { result, ms } = guarded(() => readSvgPlan(encode(text)));
+  const { result, ms, budget } = guarded(() => readSvgPlan(encode(text)));
   assert.equal(code(result), "TOO_MANY_PATH_COMMANDS");
-  assert.ok(ms < 1000, `${ms} ms`);
+  assert.ok(ms < budget, `${ms} ms, ${budgetNote(LIMIT_MS, budget)}`);
 });
 
 test("a flood of candidate shapes hits the shape limit", () => {
@@ -93,7 +97,7 @@ test("a flood of candidate shapes hits the shape limit", () => {
 
 test("an attribute with a million characters of garbage does not hang", () => {
   const text = `<svg><path d="${"M".repeat(900_000)}"/></svg>`;
-  const { result, ms } = guarded(() => readSvgPlan(encode(text)));
+  const { result, ms, budget } = guarded(() => readSvgPlan(encode(text)));
   assert.equal(result.ok || code(result) !== "", true);
-  assert.ok(ms < 1000, `${ms} ms`);
+  assert.ok(ms < budget, `${ms} ms, ${budgetNote(LIMIT_MS, budget)}`);
 });

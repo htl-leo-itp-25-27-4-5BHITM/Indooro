@@ -145,6 +145,8 @@ planners work in parallel on different rows. Dependencies are a first guess; the
 | EP-101 | evaluate-continuous-truth-in-positioning-lab | beaconlab | EP-11 | The lab reads simulated recordings (origin: simulated) but computes no error metrics because truth of kind continuous is not accepted as reference. Source: course check 2026-12-06 section 3; check against merged EP-11 first. | specified |
 | EP-102 | add-swift-spatial-conformance-runner | swift | EP-02 | The spatial conformance vectors run in Python, TypeScript and Java; no Swift runner exists, so Swift spatial code (EP-04/EP-06 adopters) is not checked against the shared vectors. Source: course check 2026-12-06 section 3; check against EP-04 and EP-06 first. | specified |
 | EP-103 | stabilize-beacon-lab-tests-under-load | beaconlab | | 3 timeouts in the beacon-lab suite (714 tests) under parallel load, green alone (42/42). Source: course check 2026-12-06 section 3. | specified |
+| EP-104 | fix-layout-decoding-number-overflow | swift | EP-01 | `LayoutData` decoding traps (process abort) on JSON numbers outside the Int range: `Int(Double)` in `decodeFlexibleIntIfPresent` (`beaconMajor: 1e30`) and `Int64(Double)` in `decodeFlexibleString` (`layoutId: 1e30`); decode must throw a `DecodingError` instead. A layout from the server or a stored offline package can crash the app. Source: "Found, not fixed" of PR 436 (EP-69 fuzz tests, reproduced on Linux Swift 6.2). | planning session_01HmikhNpubLswyg77zD2v8Y |
+| EP-105 | fix-recording-marker-combining-scalars | swift | EP-03 | `RecordingMetadata.isValidMarker` / `isValidSyncLabel` accept an ASCII digit followed by a combining scalar (e.g. `M5` + U+0301) although the recording format allows only ASCII labels; align with the Python and Lab validators and the shared conformance samples. Source: "Found, not fixed" of PR 436 (EP-69 property P4, `known` entry in property-regressions.json). | idea |
 
 ## When the queue runs low
 
@@ -166,3 +168,10 @@ Not allowed: Android app, paid services, hardware purchases, anything that needs
   Source: course check, section 3.
 - Planner rule added: "Impact" names every shared gate the change can hit (admin-ui bundle budget, contract
   ledger, Flyway order, visual baselines) and how the change stays inside it.
+
+## Ideas from the orchestrator run of 2026-12-06 afternoon (findings, not features)
+
+- `refresh-shopping-list-items-after-relocation` (swift, needs EP-44 merged; tags `(Lokal: macOS/Xcode)`): app refresh of list items by `by-ids`, skip of `UNAVAILABLE` items in the tour (`ShoppingListItemStatus.skipped`), text "verlegt". Source: EP-44 task 8.3. Check overlap with EP-79 `add-shopper-list-refresh-by-ids` first.
+- `audit-beacon-moves-between-stores` (backend-platform, after EP-48): a beacon moved from store A to B logs only the ASSIGN entry for B. Source: EP-48 rework report "not fixed".
+- `bound-pdf-parsing-time-and-memory` (catalog): no timeout or stream-cache cap in Belegplan PDF parsing. Source: EP-22 review "not fixed".
+- `record-replay-binary-provenance` (simlab): prebuilt `indooro-replay` binaries carry no tree/commit provenance and the static build is not byte-reproducible, so a stale binary shows only as a regression-gate failure. Source: EP-62 and #430 findings.

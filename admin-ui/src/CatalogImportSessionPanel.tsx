@@ -3,6 +3,7 @@ import type { ApiClient } from "./api/client";
 import { DataTable } from "./DataTable";
 import { LoadingState } from "./PageState";
 import { displayProductKey } from "./productKeys";
+import { isRemovalBlocked, REMOVAL_BLOCKED_TEXT, scopeLabels } from "./belegplanImport";
 import {
   applySession, buildApplyRequest, canApply, discardSession, fetchRows, getSession, isMassRemoval, isTerminal,
   pollSession, progressPercent, rollbackSession, sessionErrorText, tabCounts, TABS, ROW_PAGE_SIZE,
@@ -52,6 +53,8 @@ export function CatalogImportSessionPanel({ api, storeId, initial, onChanged, on
   const counts = tabCounts(session.summary);
   const baseCount = counts.CHANGED + counts.UNCHANGED + counts.MISSING;
   const mass = isMassRemoval(session.summary, baseCount);
+  const removalBlocked = isRemovalBlocked(session);
+  const scope = scopeLabels(session);
 
   const setWorking = useCallback((value: boolean) => { setBusy(value); onBusyChange?.(value); }, [onBusyChange]);
 
@@ -174,7 +177,9 @@ export function CatalogImportSessionPanel({ api, storeId, initial, onChanged, on
       <legend>Anwenden</legend>
       {counts.REJECTED > 0 && <label className="confirm-overwrite"><input type="checkbox" checked={choice.skipRejected}
         onChange={(event) => setChoice({ ...choice, skipRejected: event.currentTarget.checked })} /> Abgelehnte überspringen ({counts.REJECTED})</label>}
-      {counts.MISSING > 0 && <label className="confirm-overwrite"><input type="checkbox" checked={choice.removeMissing}
+      {scope.length > 0 && <p>Fehlende Produkte werden nur in den Regalen des PDFs bestimmt: {scope.join("; ")}.</p>}
+      {removalBlocked && counts.MISSING > 0 && <p role="status" className="notice">{REMOVAL_BLOCKED_TEXT}</p>}
+      {counts.MISSING > 0 && <label className="confirm-overwrite"><input type="checkbox" checked={choice.removeMissing} disabled={removalBlocked}
         onChange={(event) => setChoice({ ...choice, removeMissing: event.currentTarget.checked, removalConfirmation: "", massRemovalConfirmed: false })} /> Fehlende Produkte entfernen ({counts.MISSING})</label>}
       {choice.removeMissing && counts.MISSING > 0 && <div>
         <label htmlFor="import-removal-confirmation">Zur Bestätigung die Anzahl der zu entfernenden Produkte eingeben ({counts.MISSING})</label>

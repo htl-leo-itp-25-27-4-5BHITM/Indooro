@@ -1520,6 +1520,74 @@ class UpsellSuggestionServiceTest {
     }
 
     @Test
+    void unavailableCandidateIsNotSuggested() {
+        List<Integer> before = service.suggestions(suggestionRequest(1, null)).suggestions().stream()
+                .map(suggestion -> suggestion.product().id()).toList();
+        assertFalse(before.isEmpty());
+        for (Integer id : before) {
+            openSearchService.products.get(id).setAvailability("UNAVAILABLE");
+            openSearchService.products.get(id).setAvailabilityReason("OUT_OF_STOCK");
+        }
+        UpsellSuggestionService fresh = new UpsellSuggestionService();
+        configureService(fresh);
+
+        List<Integer> candidateIds = fresh.loadCandidates(suggestionRequest(1, null), openSearchService.products.get(1))
+                .stream().map(Product::getId).toList();
+        List<Integer> after = fresh.suggestions(suggestionRequest(1, null)).suggestions().stream()
+                .map(suggestion -> suggestion.product().id()).toList();
+
+        for (Integer id : before) {
+            assertFalse(candidateIds.contains(id), "candidate set must not contain unavailable " + id);
+            assertFalse(after.contains(id), "response must not contain unavailable " + id);
+        }
+    }
+
+    @Test
+    void relocatedCandidateCarriesTheTemporaryLayoutCode() {
+        Product relocated = openSearchService.products.get(2);
+        relocated.setAvailability("RELOCATED");
+        relocated.setRelocatedLayoutCode("520/2/3/1");
+
+        Product candidate = service.loadCandidates(suggestionRequest(1, null), openSearchService.products.get(1)).stream()
+                .filter(product -> product.getId() == 2).findFirst().orElseThrow();
+
+        assertEquals("520/2/3/1", candidate.getLayoutCode());
+        assertEquals("RELOCATED", candidate.getAvailability());
+        assertEquals("525/1/1/1", relocated.getLayoutCode(), "the stored product is not mutated");
+    }
+
+    @Test
+    void unavailableCheckedProductIsStillResolvedAsTrigger() {
+        Product checked = openSearchService.products.get(1);
+        checked.setAvailability("UNAVAILABLE");
+        checked.setAvailabilityReason("DISCONTINUED");
+
+        Product resolved = service.resolveProduct(1, null, null);
+
+        assertEquals(1, resolved.getId());
+        assertEquals("UNAVAILABLE", resolved.getAvailability());
+        assertEquals("430/1/1/1", resolved.getLayoutCode());
+        assertFalse(service.suggestions(suggestionRequest(1, null)).suggestions().stream()
+                .anyMatch(suggestion -> suggestion.product().id() == 1));
+    }
+
+    @Test
+    void planCandidatesDropUnavailableAndShowRelocatedPlace() {
+        Product unavailable = new Product(500, "Weg", 1.0, "430/1/1/9");
+        unavailable.setAvailability("UNAVAILABLE");
+        Product relocated = new Product(501, "Woanders", 1.0, "430/1/1/8");
+        relocated.setAvailability("RELOCATED");
+        relocated.setRelocatedLayoutCode("520/2/3/1");
+        UpsellDtos.UpsellPlanRequest request = new UpsellDtos.UpsellPlanRequest(null, null, "list", List.of(), List.of(),
+                "shopping_session", List.of(), null);
+
+        List<Product> filtered = service.filterPlanCandidates(request, List.of(), List.of(unavailable, relocated));
+
+        assertEquals(List.of(501), filtered.stream().map(Product::getId).toList());
+        assertEquals("520/2/3/1", filtered.get(0).getLayoutCode());
+    }
+
+    @Test
     void dismissedSuggestionIsNotReturnedAfterDismissal() {
         UpsellDtos.UpsellSuggestionRequest request = suggestionRequest(1, null);
         UpsellDtos.UpsellSuggestionResponse first = service.suggestions(request);

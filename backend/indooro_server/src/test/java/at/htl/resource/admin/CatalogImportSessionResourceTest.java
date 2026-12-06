@@ -20,6 +20,7 @@ import io.restassured.response.ValidatableResponse;
 import jakarta.ws.rs.ForbiddenException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.time.Instant;
 import java.util.List;
@@ -104,6 +105,22 @@ class CatalogImportSessionResourceTest {
         post(BASE, BODY).statusCode(201)
                 .header("Location", endsWith(BASE + "/6f1c2a5e-0000-4000-8000-0000000000c1"))
                 .body("status", equalTo("OPEN"), "summary.new", equalTo(1));
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void publicCreateDropsTheInternalBelegplanOptions() {
+        when(service.create(eq(STORE), any(), isNull(), any()))
+                .thenReturn(new CatalogImportService.Outcome(session(SessionStatus.OPEN), false));
+        post(BASE, "{\"fileName\":\"a.csv\",\"options\":{\"removeMissing\":true,\"missingScope\":[\"310/2\"],"
+                + "\"removeMissingBlockedReason\":\"X\"},\"rows\":[{\"line\":2,\"id\":\"101\",\"name\":\"Milch\","
+                + "\"price\":1.19,\"layoutCode\":\"520/1/1/1\"}]}").statusCode(201);
+        ArgumentCaptor<CatalogImportService.CreateRequest> captor = ArgumentCaptor.forClass(CatalogImportService.CreateRequest.class);
+        verify(service).create(eq(STORE), captor.capture(), isNull(), any());
+        ImportOptions options = captor.getValue().options();
+        org.junit.jupiter.api.Assertions.assertTrue(options.removeMissingOrDefault());
+        org.junit.jupiter.api.Assertions.assertNull(options.missingScope());
+        org.junit.jupiter.api.Assertions.assertNull(options.removeMissingBlockedReason());
     }
 
     @Test

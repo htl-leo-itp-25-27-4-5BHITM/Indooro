@@ -51,6 +51,25 @@ class OpenSearchUpsellCandidateQueryTest {
     }
 
     @Test
+    void unavailableProductsAreExcludedInScopedAndUnscopedRequests() throws IOException {
+        service.findUpsellCandidates(20, null, "SPAR-Leonding-001");
+        assertExcludesUnavailable(capturedRequest());
+
+        org.mockito.Mockito.clearInvocations(client);
+        service.findUnscopedUpsellCandidates(20);
+        assertExcludesUnavailable(capturedRequest());
+    }
+
+    private static void assertExcludesUnavailable(SearchRequest request) {
+        assertTrue(request.query().bool().mustNot().stream().anyMatch(clause -> clause.isTerm()
+                        && "availability".equals(clause.term().field())
+                        && "UNAVAILABLE".equals(clause.term().value().stringValue())),
+                "must_not term availability=UNAVAILABLE expected");
+        assertTrue(request.query().bool().mustNot().stream().noneMatch(clause -> clause.isTerm()
+                && "RELOCATED".equals(clause.term().value().stringValue())), "relocated products stay candidates");
+    }
+
+    @Test
     void triggerAndComplementCategoriesAddPrefixAndTermShouldClausesWithBoosts() throws IOException {
         service.findUpsellCandidates(20, null, "SPAR-Leonding-001", List.of("430"), List.of("420"));
 
@@ -123,7 +142,8 @@ class OpenSearchUpsellCandidateQueryTest {
         service.findUnscopedUpsellCandidates(20, List.of("525"), List.of("445"));
 
         SearchRequest request = capturedRequest();
-        List<Query> excluded = request.query().bool().mustNot();
+        // storeCode and storeId exists exclusions plus the availability exclusion (term)
+        List<Query> excluded = request.query().bool().mustNot().stream().filter(clause -> !clause.isTerm()).toList();
         assertEquals(2, excluded.size());
         assertTrue(excluded.stream().allMatch(Query::isExists));
         assertEquals(3.0f, findPrefix(request.query().bool().should(), "525/").prefix().boost());
