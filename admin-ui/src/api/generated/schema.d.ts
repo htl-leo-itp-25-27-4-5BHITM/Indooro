@@ -595,6 +595,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/audit-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Audit events in the caller's scope, newest first, with filters and keyset paging.
+         * @description Admin sees all entries, region-manager the entries of the own region, store-manager the entries of the own store. Entries without store or region and entries of entity type USER_ACCESS are admin only. Paging uses an opaque cursor; rows written while paging never duplicate or skip older rows.
+         */
+        get: operations["listAuditEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/audit-events/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One audit event with before and after snapshots.
+         * @description Each snapshot above 64 KiB serialized is returned as null with the matching truncated flag. The actor subject is returned to admin users only. An entry outside the caller's scope answers 404.
+         */
+        get: operations["getAuditEvent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/error-logs": {
         parameters: {
             query?: never;
@@ -1191,7 +1231,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Audit history of a store, newest first. */
+        /**
+         * Audit history of a store, newest 200 entries first.
+         * @description Every entry whose store is this store (store, beacon, layout, underlay and catalogue entries).
+         */
         get: operations["getStoreAudit"];
         put?: never;
         post?: never;
@@ -2276,6 +2319,38 @@ export interface components {
                 storeId?: string | null;
                 storeName?: string | null;
             };
+        };
+        AuditEvent: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            createdAt: string;
+            entityType: string;
+            /** Format: uuid */
+            entityId: string;
+            action: string;
+            summary?: string | null;
+            actorRole?: string | null;
+            actorLabel?: string | null;
+            /** Format: uuid */
+            storeId?: string | null;
+            /** Format: uuid */
+            regionId?: string | null;
+        };
+        AuditEventPage: {
+            entries: components["schemas"]["AuditEvent"][];
+            /** @description Null on the last page. */
+            nextCursor: string | null;
+        };
+        AuditEventDetail: components["schemas"]["AuditEvent"] & {
+            /** @description Admin users only. */
+            actorSubject?: string | null;
+            /** @description Snapshot before the change; null when absent or truncated. */
+            before?: unknown;
+            /** @description Snapshot after the change; null when absent or truncated. */
+            after?: unknown;
+            beforeTruncated: boolean;
+            afterTruncated: boolean;
         };
         SystemLogResponse: {
             limit?: number;
@@ -3862,6 +3937,70 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    listAuditEvents: {
+        parameters: {
+            query?: {
+                storeId?: string;
+                regionId?: string;
+                /** @description Exact entity type */
+                entityType?: string;
+                /** @description Exact action */
+                action?: string;
+                /** @description Case-insensitive prefix of the actor label */
+                actor?: string;
+                /** @description ISO-8601 instant, inclusive */
+                from?: string;
+                /** @description ISO-8601 instant, exclusive, must be after from */
+                to?: string;
+                limit?: number;
+                /** @description nextCursor of the previous page */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of audit events. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditEventPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getAuditEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Audit event detail. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditEventDetail"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     listErrorLogs: {

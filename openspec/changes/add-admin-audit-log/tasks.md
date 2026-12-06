@@ -33,8 +33,8 @@
 
 ## 4. Contract
 
-- [ ] 4.1 `openspec/specs/shared-api/openapi.yaml`: paths `/api/admin/audit-events` and `/api/admin/audit-events/{id}` with `x-indooro-access` for the three roles, `x-indooro-consumers: [admin-ui]`, responses 200/400/401/403/404, schemas `AuditEvent`, `AuditEventPage`, `AuditEventDetail`; description of `/api/stores/{storeId}/audit` updated (all entries of the store, newest 200).
-- [ ] 4.2 Repository root: `npm ci --no-audit --no-fund`, `npm run contract:types`, `npm run contract:lint`, `npm run contract:types:check`, `npm run contract:mobile:check`, `npm run contract:test`; `npm run contract:parity` after a backend build (as in CI).
+- [x] 4.1 `openspec/specs/shared-api/openapi.yaml`: paths `/api/admin/audit-events` and `/api/admin/audit-events/{id}` with `x-indooro-access` for the three roles, `x-indooro-consumers: [admin-ui]`, responses 200/400/401/403/404, schemas `AuditEvent`, `AuditEventPage`, `AuditEventDetail`; description of `/api/stores/{storeId}/audit` updated (all entries of the store, newest 200).
+- [x] 4.2 Repository root: `npm ci --no-audit --no-fund`, `npm run contract:types`, `npm run contract:lint`, `npm run contract:types:check`, `npm run contract:mobile:check`, `npm run contract:test`; `npm run contract:parity` after a backend build (as in CI).
 
 ## 5. Admin UI tests first
 
