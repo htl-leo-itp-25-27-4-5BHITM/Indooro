@@ -121,6 +121,17 @@ Every constant has a code comment `// provisional` and appears in the spec requi
 4. Fit the trilateration spread constants so that 80 % of true errors in the benchmark are below the published spread (a calibration check, reported with its interval).
 5. Each change of a value goes through the delta requirement and `BASELINE.md`.
 
+### D8a Tuning runbook and `P_target` (task 5.5, status 2026-12-06)
+
+1. Replay a labelled recording with `ReplayQualityOptions(useQualityInput: true, aisleLookup: <EP-02 lookup>)` and write
+   `NavigationReplay.qualityCSV(ticks:)` per run (columns `t,confidence,spread_m,state,true_aisle,est_aisle`).
+2. `python3 -I scripts/field/tune_quality_thresholds.py <csv> [--state tracking]` prints the reliability table. Same input, same output.
+3. The team reads the table and decides `P_target` (required correct-aisle rate in state `tracking`) and the acceptable degraded share.
+   **No value is chosen in this change.** A chosen value goes through a delta of the requirement „Navigation quality parameters have
+   documented defaults“ and `BASELINE.md`.
+4. First measurement (simulated, `BASELINE.md`): with the placeholders the trilateration spread stays above `spreadExitDegraded`, so
+   the quality rule suppresses the wrong-aisle reroute on `wrongAisle`. Fit step 4 above before the app enables the quality input.
+
 ## Risks / Trade-offs
 
 - The aisle condition can delay a true reroute by up to the aisle switch hold plus the off-route hold (about 4.5 s with the defaults): measured by `wrongAisleDetectionDelays`; if it breaks the relative acceptance, shorten the holds first.

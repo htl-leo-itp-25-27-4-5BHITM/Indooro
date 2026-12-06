@@ -94,4 +94,39 @@ final class ReplayQualityMetricsTests: XCTestCase {
         """)
         XCTAssertEqual(csv, NavigationReplay.qualityCSV(ticks: ticks))
     }
+
+    // MARK: - Relative acceptance (design D7), simulated
+
+    private func compare(_ name: String, _ lines: [NavigationRecordLine], _ layout: LayoutData) -> (ReplayMetrics, ReplayMetrics) {
+        let base = NavigationReplay.run(recording: lines, layout: layout)
+        let quality = NavigationReplay.run(recording: lines, layout: layout, quality: ReplayQualityOptions(useQualityInput: true))
+        func line(_ label: String, _ m: ReplayMetrics) -> String {
+            "reroutes=\(m.rerouteCount) falseReroutes=\(m.falseReroutes) degradedSec=\(String(format: "%.1f", m.degradedSeconds)) "
+                + "unknownSec=\(String(format: "%.1f", m.unknownSeconds)) qualityToggles=\(m.qualityToggles) "
+                + "offRouteDelays=\(m.offRouteDetectionDelays.map { String(format: "%.2f", $0) })"
+        }
+        print("QUALITY \(name) rule=distance+hold \(line("base", base))")
+        print("QUALITY \(name) rule=quality(trilateration) \(line("quality", quality))")
+        return (base, quality)
+    }
+
+    func testQualityInputDoesNotAddFalseReroutesOnTheBaselineScenarios() throws {
+        let layout = try layout()
+        var stationary = SyntheticRecording(layout: layout, seed: 11)
+        stationary.noiseSigmaMeters = 0.5
+        stationary.event(.startTour, plan: [stop("A", 8.5, 9.5), stop("B", 24.5, 9.5)])
+        stationary.stand(at: SIMD2(16.5, 9.5), seconds: 60)
+        var wrong = SyntheticRecording(layout: layout, seed: 55)
+        wrong.event(.startTour, plan: [stop("A", 30.5, 9.5)])
+        wrong.walk([SIMD2(2.5, 9.5), SIMD2(10.5, 9.5)], speed: 1.2)
+        wrong.blackout(seconds: 3, truth: SIMD2(10.5, 26.5))
+        wrong.stand(at: SIMD2(10.5, 26.5), seconds: 25)
+        for (name, recording) in [("stationary60s", stationary), ("wrongAisle", wrong)] {
+            let lines = try NavigationRecordLine.parse(jsonl: NavigationRecordLine.jsonl(recording.lines))
+            let (base, quality) = compare(name, lines, layout)
+            XCTAssertLessThanOrEqual(quality.falseReroutes, base.falseReroutes, name)
+            XCTAssertLessThanOrEqual(quality.rerouteCount, base.rerouteCount, name)
+            XCTAssertEqual(quality.activeStopChangesWithoutEvent, 0, name)
+        }
+    }
 }

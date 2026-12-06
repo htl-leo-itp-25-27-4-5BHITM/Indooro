@@ -11,6 +11,7 @@ Grundlage: `docs/pilot-readiness/hardware/MEASUREMENT_PROTOCOL.md`, Abschnitt 7.
 | `anonymize_recording.py` | Entfernt `shopName` und ersetzt Stopp-Titel durch `stop-<id>` | 4.5 |
 | `validate_recording.py` | Prueft eine Aufnahme als Zeitachse (Uhrspruenge, Luecken, fehlende Marker) und die Anonymitaet | harden-field-scripts |
 | `import_recordings.py` | Anonymisiert, prueft und uebernimmt Aufnahmen nach `NavigationFixtures/recordings/` | 4.5, 5.2 |
+| `tune_quality_thresholds.py` | Reliability table (correct-aisle rate per confidence bin 0.1 and spread bin 1 m) from the replay quality CSV; chooses nothing | EP-07 5.3 |
 | `field_stats.py` | Positionsfehler je Marker, Gang-Anteil, Reroutes, Stoppwechsel, Replay-Tabelle | 4.4 |
 | `analyze_walk.sh` / `analyze_walk.py` | Eine Aufnahme in einem Befehl: anonymisieren, Replay, Statistik, Report | 5.1, 5.2 |
 | `walk_report.py` | Hoerbare Beacons je Position, Spruenge, fremde iBeacons (Baustein von `analyze_walk`) | 5.2 |
