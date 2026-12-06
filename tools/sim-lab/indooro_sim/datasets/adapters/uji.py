@@ -97,9 +97,11 @@ def build_layout(raw: Dict[str, Any]) -> Tuple[dict, List[dict], List[dict]]:
         cov = 0.0
         for cx, cy in zip(xs.tolist(), ys.tolist()):
             cov += max(0.0, min(x1, cx + 1) - max(x0, cx)) * max(0.0, min(y1, cy + 1) - max(y0, cy))
-        share = 1.0 if area <= 0 else min(1.0, cov / area)
+        share = 1.0 if area <= 0 else min(1.0, cov / area)                    # share of the shelf area inside the 1 m raster
+        union = area + len(xs) - cov
+        iou = 1.0 if union <= 0 else min(1.0, cov / union)                    # also penalises raster cells outside the shelf
         fid.append({"shelf": k + 1, "widthM": round(x1 - x0, 3), "heightM": round(y1 - y0, 3), "rasterShare": round(share, 3),
-                    "flag": "below 0.8" if share < 0.8 else ""})
+                    "rasterIoU": round(iou, 3), "flag": "below 0.8" if min(share, iou) < 0.8 else ""})
     return layout, beacons, fid
 
 

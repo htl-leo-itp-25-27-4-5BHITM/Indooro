@@ -95,3 +95,35 @@ def server():
     s = Server()
     yield s
     s.close()
+
+
+import json
+import shutil
+
+
+def copy_fixture(name: str, dest: Path) -> Path:
+    """Copy fixtures/<name> to `dest`, dropping the `.fixture` suffix (the real dataset file names appear only in tmp dirs)."""
+    src = FIXTURES / name
+    for p in sorted(src.rglob("*")):
+        if p.is_file():
+            rel = p.relative_to(src).as_posix()
+            out = dest / (rel[:-len(".fixture")] if rel.endswith(".fixture") else rel)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(p, out)
+    return dest
+
+
+def sealed_registry(tmp_path: Path, dataset_id: str, root: Path) -> Path:
+    """A registry file in which `dataset_id` is pinned to the content of `root` (what a human does after the first download)."""
+    from indooro_sim.datasets import extract as ex, registry
+    reg = registry.load_registry()
+    e = registry.get(dataset_id, reg)
+    e["contentManifestSha256"] = ex.content_manifest(root)
+    for d in e["downloads"]:
+        d["sha256"] = "0" * 64 if d["kind"] == "archive" else d.get("sha256")
+    lf = e["licence"]["archiveLicenceFile"]
+    if lf:
+        e["licence"]["archiveLicenceFileSha256"] = ex.file_sha256(root / lf)
+    p = tmp_path / f"registry-{dataset_id}.json"
+    p.write_text(json.dumps(reg), encoding="utf-8")
+    return p
