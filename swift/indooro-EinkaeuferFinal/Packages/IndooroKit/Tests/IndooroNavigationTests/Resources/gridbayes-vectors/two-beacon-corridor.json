@@ -413,6 +413,7 @@
     "confidence": 0.8890091428884522,
     "estimateIndex": 12,
     "estimateMargin": 0.31458477669905394,
+    "estimateSecondIndex": 13,
     "marginal": [
      0.046497606775164714,
      0.06708800182346464,

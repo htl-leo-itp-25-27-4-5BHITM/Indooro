@@ -1356,6 +1356,7 @@
     "confidence": 0.8528447535542459,
     "estimateIndex": 29,
     "estimateMargin": 0.9916452333701584,
+    "estimateSecondIndex": 41,
     "marginal": [
      0.03393483611600948,
      0.023804220224565284,
@@ -1479,6 +1480,7 @@
     "confidence": 0.8191910967869478,
     "estimateIndex": 41,
     "estimateMargin": 0.3108917065133716,
+    "estimateSecondIndex": 30,
     "marginal": [
      0.040613913164845375,
      0.027915793199066615,
@@ -1602,6 +1604,7 @@
     "confidence": 0.8161929179676429,
     "estimateIndex": 42,
     "estimateMargin": 0.1567478181765738,
+    "estimateSecondIndex": 30,
     "marginal": [
      0.04109426926959309,
      0.032490560121495614,
@@ -1725,6 +1728,7 @@
     "confidence": 0.8274107426968973,
     "estimateIndex": 31,
     "estimateMargin": 0.27827570941100177,
+    "estimateSecondIndex": 43,
     "marginal": [
      0.025415614055395386,
      0.023954282396508333,
@@ -1848,6 +1852,7 @@
     "confidence": 0.9166455012797398,
     "estimateIndex": 31,
     "estimateMargin": 0.03995354187246303,
+    "estimateSecondIndex": 32,
     "marginal": [
      0.011809299735722869,
      0.01323533397051294,
@@ -1971,6 +1976,7 @@
     "confidence": 0.9659605727584454,
     "estimateIndex": 32,
     "estimateMargin": 0.8998453596052158,
+    "estimateSecondIndex": 44,
     "marginal": [
      0.0017688489583229862,
      0.0025059390363895476,
@@ -2094,6 +2100,7 @@
     "confidence": 0.9767493282887464,
     "estimateIndex": 33,
     "estimateMargin": 1.4728335720893089,
+    "estimateSecondIndex": 45,
     "marginal": [
      0.00014190095010128747,
      0.0002503079583305408,
@@ -2217,6 +2224,7 @@
     "confidence": 0.9679079759911405,
     "estimateIndex": 34,
     "estimateMargin": 0.9896486604599821,
+    "estimateSecondIndex": 46,
     "marginal": [
      6.849507827384239e-06,
      1.3669811691419547e-05,
@@ -2340,6 +2348,7 @@
     "confidence": 0.9622881881674777,
     "estimateIndex": 35,
     "estimateMargin": 0.8703446128482217,
+    "estimateSecondIndex": 47,
     "marginal": [
      1.3332906322079188e-06,
      1.474364322285647e-06,
@@ -2463,6 +2472,7 @@
     "confidence": 0.969911704594562,
     "estimateIndex": 37,
     "estimateMargin": 1.0836253616719906,
+    "estimateSecondIndex": 49,
     "marginal": [
      1.2505513697091438e-06,
      1.2509810041768938e-06,

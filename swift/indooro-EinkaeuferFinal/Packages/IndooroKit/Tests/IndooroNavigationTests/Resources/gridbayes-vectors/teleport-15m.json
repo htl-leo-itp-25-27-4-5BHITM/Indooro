@@ -2107,6 +2107,7 @@
     "confidence": 0.8067964161237513,
     "estimateIndex": 58,
     "estimateMargin": 0.6682895684457577,
+    "estimateSecondIndex": 34,
     "marginal": [
      0.032565368310671965,
      0.026992022957675194,
@@ -2278,6 +2279,7 @@
     "confidence": 0.8875862889106322,
     "estimateIndex": 58,
     "estimateMargin": 0.7811208611739309,
+    "estimateSecondIndex": 34,
     "marginal": [
      0.03582109993754479,
      0.027992859936718482,
@@ -2449,6 +2451,7 @@
     "confidence": 0.9114852102272771,
     "estimateIndex": 58,
     "estimateMargin": 0.9708569754457446,
+    "estimateSecondIndex": 34,
     "marginal": [
      0.03547220844279324,
      0.026994542590544356,
@@ -2620,6 +2623,7 @@
     "confidence": 0.9219708814708412,
     "estimateIndex": 58,
     "estimateMargin": 0.7693250227637449,
+    "estimateSecondIndex": 82,
     "marginal": [
      0.03398666255032638,
      0.02548516833342861,
@@ -2791,6 +2795,7 @@
     "confidence": 0.9283532738365866,
     "estimateIndex": 58,
     "estimateMargin": 0.572879547365134,
+    "estimateSecondIndex": 82,
     "marginal": [
      0.03215327558581682,
      0.023911406810443393,
@@ -2962,6 +2967,7 @@
     "confidence": 0.9332450526700179,
     "estimateIndex": 58,
     "estimateMargin": 0.3927364836313272,
+    "estimateSecondIndex": 82,
     "marginal": [
      0.03021815223088223,
      0.022370242865107377,
@@ -3133,6 +3139,7 @@
     "confidence": 0.9275017406868271,
     "estimateIndex": 84,
     "estimateMargin": 0.29249917572089057,
+    "estimateSecondIndex": 60,
     "marginal": [
      0.004818392115285728,
      0.0028313536031274195,
@@ -3304,6 +3311,7 @@
     "confidence": 0.9400872936612407,
     "estimateIndex": 86,
     "estimateMargin": 0.11165274168036188,
+    "estimateSecondIndex": 62,
     "marginal": [
      7.321684505779753e-05,
      5.204941585139471e-05,
@@ -3475,6 +3483,7 @@
     "confidence": 0.8719074519210567,
     "estimateIndex": 87,
     "estimateMargin": 0.018213567542952447,
+    "estimateSecondIndex": 63,
     "marginal": [
      1.2834542994065292e-06,
      1.2890399463682155e-06,
@@ -3646,6 +3655,7 @@
     "confidence": 0.3393255130203915,
     "estimateIndex": 66,
     "estimateMargin": 0.1793263545181889,
+    "estimateSecondIndex": 90,
     "marginal": [
      7.853241124579093e-07,
      7.885838197552144e-07,
@@ -3817,6 +3827,7 @@
     "confidence": 0.466456972477858,
     "estimateIndex": 71,
     "estimateMargin": 0.2812692453143639,
+    "estimateSecondIndex": 95,
     "marginal": [
      7.820572923126954e-07,
      7.819318878342067e-07,
@@ -3988,6 +3999,7 @@
     "confidence": 0.8636120169907499,
     "estimateIndex": 73,
     "estimateMargin": 0.2634622703180223,
+    "estimateSecondIndex": 97,
     "marginal": [
      7.817226015919751e-07,
      7.815743399398605e-07,
@@ -4159,6 +4171,7 @@
     "confidence": 0.9332422010649446,
     "estimateIndex": 73,
     "estimateMargin": 0.26790037616991613,
+    "estimateSecondIndex": 97,
     "marginal": [
      7.816278708543301e-07,
      7.815061549099214e-07,
@@ -4330,6 +4343,7 @@
     "confidence": 0.9522578118358105,
     "estimateIndex": 73,
     "estimateMargin": 0.27218108251124606,
+    "estimateSecondIndex": 97,
     "marginal": [
      7.816013241622577e-07,
      7.814880104541977e-07,
@@ -4501,6 +4515,7 @@
     "confidence": 0.9577165889440757,
     "estimateIndex": 73,
     "estimateMargin": 0.27746641277549333,
+    "estimateSecondIndex": 97,
     "marginal": [
      7.815922135820937e-07,
      7.814818269049617e-07,
@@ -4672,6 +4687,7 @@
     "confidence": 0.9596425138163138,
     "estimateIndex": 73,
     "estimateMargin": 0.2830620405239026,
+    "estimateSecondIndex": 97,
     "marginal": [
      7.81587874181307e-07,
      7.814788853266577e-07,
@@ -4843,6 +4859,7 @@
     "confidence": 0.960545331693042,
     "estimateIndex": 73,
     "estimateMargin": 0.28831289638865476,
+    "estimateSecondIndex": 97,
     "marginal": [
      7.815851953756209e-07,
      7.814770699529204e-07,
@@ -5014,6 +5031,7 @@
     "confidence": 0.9610768134663262,
     "estimateIndex": 73,
     "estimateMargin": 0.2929086035006976,
+    "estimateSecondIndex": 97,
     "marginal": [
      7.815833268098938e-07,
      7.814758037602318e-07,
@@ -5185,6 +5203,7 @@
     "confidence": 0.9614299652504398,
     "estimateIndex": 73,
     "estimateMargin": 0.296765649143921,
+    "estimateSecondIndex": 97,
     "marginal": [
      7.815819678828873e-07,
      7.814748829332973e-07,
@@ -5356,6 +5375,7 @@
     "confidence": 0.9616771355425863,
     "estimateIndex": 73,
     "estimateMargin": 0.29991682792495844,
+    "estimateSecondIndex": 97,
     "marginal": [
      7.815809684270685e-07,
      7.814742056933914e-07,

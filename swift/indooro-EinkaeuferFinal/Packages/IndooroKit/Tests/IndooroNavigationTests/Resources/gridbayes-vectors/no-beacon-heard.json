@@ -1356,6 +1356,7 @@
     "confidence": 0.19656122594958234,
     "estimateIndex": 45,
     "estimateMargin": 0.3326057368390487,
+    "estimateSecondIndex": 44,
     "marginal": [
      0.03151046523102044,
      0.026090669745749178,
@@ -1474,6 +1475,7 @@
     "confidence": 0.4479717916687019,
     "estimateIndex": 59,
     "estimateMargin": 0.32151809675772813,
+    "estimateSecondIndex": 60,
     "marginal": [
      0.028670477538051443,
      0.02256758009591722,
@@ -1592,6 +1594,7 @@
     "confidence": 0.5108509350943844,
     "estimateIndex": 59,
     "estimateMargin": 0.19754666174550217,
+    "estimateSecondIndex": 58,
     "marginal": [
      0.019502151747094555,
      0.014771393089299574,
@@ -1710,6 +1713,7 @@
     "confidence": 0.8023465380547621,
     "estimateIndex": 58,
     "estimateMargin": 0.30036979531396213,
+    "estimateSecondIndex": 70,
     "marginal": [
      0.011373858797503925,
      0.008323553726558828,
@@ -1828,6 +1832,7 @@
     "confidence": 0.8597741197498798,
     "estimateIndex": 69,
     "estimateMargin": 0.13930264648503465,
+    "estimateSecondIndex": 70,
     "marginal": [
      0.00607925403815957,
      0.004326771621859933,

@@ -378,7 +378,7 @@
  "parameters": {
   "conf_radius": 3.0,
   "d0": 0.3,
-  "floor_prob": 0.0001,
+  "floor_prob": 0.0,
   "initialPointMass": [
    5,
    1
@@ -386,9 +386,9 @@
   "initialTime": 0.0,
   "max_shelf_loss_db": 24.0,
   "miss_sigma_db": 6.0,
-  "miss_weight": 1.0,
+  "miss_weight": 0.0,
   "n": 2.3,
-  "offset_diffusion": 0.002,
+  "offset_diffusion": 0.0,
   "offsets": [
    -12.0,
    -9.0,
@@ -416,6 +416,7 @@
     "confidence": 1.0000000000000002,
     "estimateIndex": 15,
     "estimateMargin": 2.5999999999999996,
+    "estimateSecondIndex": 25,
     "marginal": [
      0.0,
      0.0,

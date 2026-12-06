@@ -95,6 +95,7 @@ def readout(filt):
     order = np.argsort(score, kind="stable")
     j = int(order[0])
     margin = float(score[order[1]] - score[order[0]]) if len(order) > 1 else float("inf")
+    second = int(order[1]) if len(order) > 1 else j
     est = xy[j]
     conf = float(b[((xy[:, 0] - est[0]) ** 2 + (xy[:, 1] - est[1]) ** 2) <= filt.conf_radius ** 2].sum())
     aisle_mass = np.bincount(filt.cell_label, weights=b, minlength=filt.n_labels)
@@ -102,7 +103,7 @@ def readout(filt):
     spread = math.sqrt(float((b * dx * dx).sum() + (b * dy * dy).sum()))
     return {
         "marginal": b.tolist(), "offsetMarginal": filt.joint.sum(axis=1).tolist(), "mean": [float(mean[0]), float(mean[1])],
-        "estimateIndex": j, "estimateMargin": margin, "confidence": conf, "aisleMass": aisle_mass.tolist(),
+        "estimateIndex": j, "estimateSecondIndex": second, "estimateMargin": margin, "confidence": conf, "aisleMass": aisle_mass.tolist(),
         "spreadRadius": spread, "offsetMeanDb": float(filt.joint.sum(axis=1) @ filt.offsets),
     }
 
@@ -110,9 +111,11 @@ def readout(filt):
 def run(name, description, layout_name, beacons, trace, extra=None, initial_point_mass=None, params=None):
     """trace: list of (t, observations dict)."""
     grid, filt = build(layout_name, beacons)
+    overrides = {}
     if params:
         for k, v in params.items():
             setattr(filt, k, v)
+            overrides[{"floor": "floor_prob", "odiff": "offset_diffusion"}.get(k, k)] = v
     cells = filt.cells
     steps = []
     if initial_point_mass is not None:
@@ -131,7 +134,7 @@ def run(name, description, layout_name, beacons, trace, extra=None, initial_poin
         "grid": {"width": grid.width, "height": grid.height, "blocked": flat(grid.blocked.astype(np.int64)),
                  "blockedElementId": flat(grid.obstacle_id), "aisleLabel": flat(filt.grid.aisle_labels())},
         "beacons": [{"name": n, "x": x, "y": y} for n, x, y in beacons],
-        "parameters": {**PARAMS, "initialPointMass": initial_point_mass, "initialTime": 0.0 if initial_point_mass is not None else None},
+        "parameters": {**PARAMS, **overrides, "initialPointMass": initial_point_mass, "initialTime": 0.0 if initial_point_mass is not None else None},
         "cells": [[int(c[0]), int(c[1])] for c in cells],
         "mu": filt.mu.tolist(),
         "crossings": [[grid.crossings((float(filt.xy[i, 0]), float(filt.xy[i, 1])), (bx, by))
