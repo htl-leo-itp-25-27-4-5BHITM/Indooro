@@ -4,9 +4,15 @@ import argparse
 import contextlib
 import io
 import json
+import sys
 import unittest
 import urllib.error
+from pathlib import Path
 from unittest import mock
+
+_OPS = str(Path(__file__).resolve().parent.parent)
+if _OPS not in sys.path:
+    sys.path.insert(0, _OPS)
 
 import pilot_smoke as ps
 
