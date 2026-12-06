@@ -44,6 +44,6 @@
 
 ## 7. Final verification
 
-- [ ] 7.1 `cd backend/indooro_server && ./mvnw -B test`, `cd admin-ui && npm test && npm run build`, root `npm run contract:check`.
-- [ ] 7.2 `npx -y @fission-ai/openspec@1.3.1 validate add-beacon-inventory-import --strict`.
+- [x] 7.1 `cd backend/indooro_server && ./mvnw -B test`, `cd admin-ui && npm test && npm run build`, root `npm run contract:check`.
+- [x] 7.2 `npx -y @fission-ai/openspec@1.3.1 validate add-beacon-inventory-import --strict`.
 - [ ] 7.3 PR against `eng/integration` with "Deviations" (EP-14 state, group 6 done or skipped, overlap with EP-49 annotations).
