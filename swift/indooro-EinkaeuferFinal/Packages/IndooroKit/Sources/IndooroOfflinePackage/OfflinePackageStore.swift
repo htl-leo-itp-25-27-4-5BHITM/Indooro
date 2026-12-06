@@ -80,10 +80,11 @@ public struct OfflinePackageStore: Sendable {
         return names.compactMap { UUID(uuidString: $0) }.sorted { $0.uuidString < $1.uuidString }
     }
 
-    /// Only the small manifest file, no hashing.
+    /// Only the small manifest file, no part hashing. The manifest is validated like a downloaded one, so a
+    /// damaged file (for example without a part) is `nil` and never reaches code that expects all three parts.
     public func loadManifest(storeID: UUID) -> OfflineManifest? {
         guard let data = try? Data(contentsOf: directory(for: storeID).appendingPathComponent(Self.manifestFile)) else { return nil }
-        return try? JSONDecoder().decode(OfflineManifest.self, from: data)
+        return try? OfflineManifestValidator(hasher: hasher).validate(data, expectedStoreID: storeID)
     }
 
     public func isComplete(storeID: UUID) -> Bool {
