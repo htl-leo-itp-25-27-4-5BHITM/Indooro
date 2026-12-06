@@ -38,7 +38,7 @@ Alternative: A* per pair as the web does (n^2 calls): rejected, BFS per node is 
 
 ### 3. Start
 
-Request `start {x, y}` in metres (layout frame, EP-02) is optional. The start cell is the walkable cell containing the point; if that cell is blocked or outside the outline the point is ignored and the response carries the warning `START_IGNORED`, and the first entrance cell in element order that is not null is used. No start and no usable entrance: `LIST_ORDER` with `fallbackReason = NO_START`. A start whose component contains none of the stops makes those stops unreachable (they are listed as such), consistent with iOS.
+Request `start {x, y}` in metres (layout frame, EP-02) is optional. The start cell is the walkable cell containing the point; if that cell is blocked or outside the outline the point is ignored and the response carries the warning `START_IGNORED`, and the first entrance cell in element order that is not null is used. No start and no usable entrance: `LIST_ORDER` with `fallbackReason = NO_START`; the stops that resolve to a shelf with an access cell are listed in request order, reachability needs a start cell and is not evaluated, so `NOT_CONNECTED` is not reported and `totalMeters`, `legMeters` and `checkout` are null (spec scenario "No start and no entrance", which is normative). A start whose component contains none of the stops makes those stops unreachable (they are listed as such), consistent with iOS.
 
 ### 4. Ordering algorithm (normative in the spec)
 
