@@ -158,3 +158,6 @@ NOTE  2026-12-06T11:13Z EP-26 #408 done (sim-lab 920, 6 studies with real replay
 NOTE  2026-12-06T11:13Z agents=6 reason=resources (load ~20 on 4 cores, mvn verify OOM-killed twice)
 NOTE  2026-12-06T11:14Z read course check 2026-12-06 10:40 and owner rules (3c/3d/3e, D-10..D-13): co-author hook installed; smoke agent stopped (course check covered it); EP-51 reopened -> fix branch eng/fix-observability-openapi-leak (RequestIdProbeResource leaks into OpenAPI, parity red); running reviewers told to run contract:parity; next admin-ui writer: split-admin-ui-bundle-by-route
 CLAIM 2026-12-06T11:14Z add-backend-observability session_01HmikhQbv3cETLKxjMXKqdH (reopened fix)
+RUN   2026-12-06T11:26Z session=session_01HmikhRyaKA1WmCWcHtJamP mode=full toolchain=node22,py3.13,mvn3.9,no-docker,no-swift,nproc=4,mem=16G
+NOTE  2026-12-06T11:26Z session_01HmikhQbv3cETLKxjMXKqdH active (push 11:14Z, ~6 agents): this run takes only the free admin-ui lane (1-2 agents, total near 7)
+CLAIM 2026-12-06T11:26Z split-admin-ui-bundle-by-route(EP-100, planning) session_01HmikhRyaKA1WmCWcHtJamP
