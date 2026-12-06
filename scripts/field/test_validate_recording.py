@@ -327,6 +327,43 @@ class CommandLine(unittest.TestCase):
             self.assertEqual(code, 2)
             self.assertTrue(err.startswith("Fehler:"))
 
+    FOREIGN_UUID = "1a2b3c4d-1111-2222-3333-444455556666"
+
+    def test_allow_uuid_is_passed_through_to_the_anonymity_check(self):
+        path = self.write("uuid.jsonl", *good_walk([meas(T0 + 20, beacon=self.FOREIGN_UUID)]))
+        code, out, _ = self.run_main(path)
+        self.assertEqual(code, 1)
+        self.assertIn("UUID-aehnlicher Wert", out)
+        self.assertEqual(self.run_main(path, "--allow-uuid", self.FOREIGN_UUID)[0], 0)
+        # a malformed value is a usage error, not a silent pass
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
+            vr.main(["--allow-uuid", "keine-uuid", path])
+        self.assertEqual(raised.exception.code, 2)
+
+    def test_allow_free_text_is_passed_through_to_the_anonymity_check(self):
+        layout = {"type": "layout", "t": T0 + 20, "revision": 1, "shopName": "Mein Laden"}
+        path = self.write("text.jsonl", *good_walk([layout]))
+        code, out, _ = self.run_main(path)
+        self.assertEqual(code, 1)
+        self.assertIn("Freitext in 'shopName'", out)
+        self.assertEqual(self.run_main(path, "--allow-free-text")[0], 0)
+
+    def test_import_and_analysis_do_not_offer_the_allow_options(self):
+        import analyze_walk
+        import import_recordings
+        calls = [
+            (import_recordings.main, ["--site", "testraum", "--date", "2026-10-19", "--allow-uuid", self.FOREIGN_UUID]),
+            (import_recordings.main, ["--site", "testraum", "--date", "2026-10-19", "--allow-free-text"]),
+            (analyze_walk.main, ["--allow-uuid", self.FOREIGN_UUID]),
+            (analyze_walk.main, ["--allow-free-text"]),
+        ]
+        for main, argv in calls:
+            with self.subTest(main.__module__, argv=argv[-1]):
+                with contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit) as raised:
+                    main(argv)
+                self.assertEqual(raised.exception.code, 2)
+                self.assertIn("unrecognized arguments", err.getvalue())
+
     def test_json_is_deterministic_and_sorted(self):
         path = self.write("gap.jsonl", *gap_walk())
         first = self.run_main(path, "--json")
