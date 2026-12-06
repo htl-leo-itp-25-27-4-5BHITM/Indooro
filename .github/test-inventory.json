@@ -32,6 +32,12 @@
       "command": "npm run test:browser"
     },
     {
+      "id": "admin-ui-e2e",
+      "prefix": "admin-ui/tests/e2e/",
+      "workflow": ".github/workflows/admin-e2e.yaml",
+      "command": "npm run test:e2e"
+    },
+    {
       "id": "pilot-showcase-unit",
       "prefix": "pilot-showcase/src/",
       "workflow": ".github/workflows/ci.yaml",
@@ -153,6 +159,10 @@
     }
   ],
   "exempt": [
+    {
+      "prefix": "scripts/dev/test_stack_files.py",
+      "reason": "Local dev stack file checks (python3 -m unittest scripts.dev.test_stack_files); not run in CI yet, see open question 2 of add-local-dev-stack."
+    },
     {
       "prefix": "indooro-motion/",
       "reason": "Remotion film project with a large install and one unit test (npm run routes:test); not run in CI, see open question 5 of extend-ci-test-coverage."
