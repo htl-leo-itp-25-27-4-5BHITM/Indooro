@@ -236,3 +236,5 @@ NOTE  2026-12-06T16:36Z overlap: session_01HmikhSU26Uc3a8YjPjnd1i active (last p
 CLAIM 2026-12-06T16:36Z evaluate-continuous-truth-in-positioning-lab(EP-101 task 1.4 Swift vector test, resume) session_01HmikhNpubLswyg77zD2v8Y
 CLAIM 2026-12-06T16:36Z add-guidance-instructions-model session_01HmikhNpubLswyg77zD2v8Y
 NOTE  2026-12-06T16:38Z container restarted (likely memory pressure: three local mvn verify + Playwright + sim at load ~40); dockerd restarted; resuming EP-44/48/52 rework, EP-83, EP-24 review with full mvn verify left to CI backend-test (local: targeted classes only), at most 2 heavy local builds
+NOTE  2026-12-06T16:40Z EP-101 #416 task 1.4 done (Swift testSharedTruthVectors 8/8 in swift:6.2-noble, 14/16 cases, hold-or-nearest is Lab-only), beacon-lab 998, openspec 150 -> ready, waiting CI; support: scenario matrix for EP-04/19/23/60/62/70/72/100/103 (eng/support-scenario-matrix-3)
+CLAIM 2026-12-06T16:40Z improve-search-compound-query-matching(EP-96, planning) session_01HmikhNpubLswyg77zD2v8Y
