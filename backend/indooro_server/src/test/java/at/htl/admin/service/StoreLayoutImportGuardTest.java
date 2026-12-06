@@ -77,6 +77,7 @@ class StoreLayoutImportGuardTest {
 
         service = new StoreLayoutAdminService();
         service.layoutVersionRepository = repository;
+        service.layoutPublicationRepository = org.mockito.Mockito.mock(at.htl.admin.repository.LayoutPublicationRepository.class);
         service.beaconAssignmentRepository = assignments;
         service.storeAdminService = storeAdmin;
         service.adminAccessService = mock(AdminAccessService.class);
