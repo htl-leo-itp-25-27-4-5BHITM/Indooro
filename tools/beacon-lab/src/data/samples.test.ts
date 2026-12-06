@@ -40,4 +40,16 @@ describe("shipped sample files import cleanly", () => {
     expect(o.references.length).toBeGreaterThanOrEqual(5);
     expect(o.provenance.issues.map((i) => i.code)).toContain("unmatched-ibeacon");
   });
+
+  it("simulated-straight-seed1.jsonl (simlab, origin simulated): 0 references, 21 point truth track", async () => {
+    const layout = floorPlanFromIndooroLayout(JSON.parse(sample("simulated-straight-seed1.layout.json")), "simulated-straight-seed1.layout.json");
+    const ids = layout.beacons.map((b) => b.id);
+    const o = await runImport({ fileName: "simulated-straight-seed1.jsonl", text: sample("simulated-straight-seed1.jsonl"), knownBeaconIds: ids });
+    expect(o.ok).toBe(true);
+    expect(o.references).toHaveLength(0);
+    expect(o.continuousTruth).toHaveLength(21);
+    expect(o.suggested?.origin).toBe("simulated");
+    expect(o.unknownBeaconIds).toEqual([]);
+    expect(o.provenance.issues.map((i) => i.code)).toContain("continuous-truth");
+  });
 });
