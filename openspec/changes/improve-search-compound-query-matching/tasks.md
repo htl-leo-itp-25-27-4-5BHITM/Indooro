@@ -32,7 +32,7 @@
 ## 5. Docs and final verification
 
 - [x] 5.1 `docs/pilot-readiness/operations/SEARCH_REINDEX.md`: in the `name.compound` bullet add one sentence that compound query terms are split in Java with the same word list and need no reindex, and that a changed word list still needs one.
-- [ ] 5.2 `cd backend/indooro_server && ./mvnw -B verify` (Docker, OpenSearch, Postgres as in 0.2). Quote test counts and failures; failures from sandbox ports or missing Postgres are named as such.
-- [ ] 5.3 `npx -y @fission-ai/openspec@1.3.1 validate improve-search-compound-query-matching --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
+- [x] 5.2 `cd backend/indooro_server && ./mvnw -B verify` (Docker, OpenSearch, Postgres as in 0.2). Quote test counts and failures; failures from sandbox ports or missing Postgres are named as such.
+- [x] 5.3 `npx -y @fission-ai/openspec@1.3.1 validate improve-search-compound-query-matching --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
 - [ ] 5.4 (Mensch: Team) Answer the open questions of `design.md` (real shopper queries, ownership of the word list, Fugen elements, strictness).
 - [ ] 5.5 (Mensch: Betrieb) No reindex is needed for this change; after merge, spot check "Erdbeerjoghurt" on the pilot system.
