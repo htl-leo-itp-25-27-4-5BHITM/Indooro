@@ -87,15 +87,9 @@ export function alignFromReferences(pairs: ReferencePair[], size: ImageSize): Al
   let rotationDeg = round(theta, 4);
   if (rotationDeg <= -180) rotationDeg += 360;
   // Offset from point 1 with the unrounded values, then round for storage.
-  const cx = scale * size.widthPx / 2;
-  const cy = scale * size.heightPx / 2;
-  const cos = Math.cos(rad(theta));
-  const sin = Math.sin(rad(theta));
-  const dx = scale * a.pixel.x - cx;
-  const dy = scale * a.pixel.y - cy;
-  const offsetXM = round(a.grid.x - cx - (cos * dx - sin * dy), 6);
-  const offsetYM = round(a.grid.y - cy - (sin * dx + cos * dy), 6);
-  const params = { scaleMPerPx, rotationDeg, offsetXM, offsetYM };
+  // gridOfPixel at zero offset gives the displacement the offset has to cancel.
+  const zero = gridOfPixel({ scaleMPerPx: scale, rotationDeg: theta, offsetXM: 0, offsetYM: 0 }, size, a.pixel);
+  const params = { scaleMPerPx, rotationDeg, offsetXM: round(a.grid.x - zero.x, 6), offsetYM: round(a.grid.y - zero.y, 6) };
 
   let residualM: number | null = null;
   if (check3) {

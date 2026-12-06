@@ -42,8 +42,6 @@ describe("alignFromReferences", () => {
       const p1 = { x: rnd() * sz.widthPx, y: rnd() * sz.heightPx };
       let p2 = { x: rnd() * sz.widthPx, y: rnd() * sz.heightPx };
       if (Math.hypot(p2.x - p1.x, p2.y - p1.y) < 150) p2 = { x: (p1.x + 400) % sz.widthPx, y: (p1.y + 300) % sz.heightPx };
-      const g1 = gridOfPixel(truth, sz, p1);
-      const g2 = gridOfPixel(truth, sz, p2);
       const mid = { x: (gridOfPixel(truth, sz, p1).x + gridOfPixel(truth, sz, p2).x) / 2, y: (gridOfPixel(truth, sz, p1).y + gridOfPixel(truth, sz, p2).y) / 2 };
       truth.offsetXM += 500 - mid.x; truth.offsetYM += 500 - mid.y;
       const pairs = [p1, p2].map((pixel) => ({ pixel, grid: gridOfPixel(truth, sz, pixel) }));
@@ -79,7 +77,7 @@ describe("alignFromReferences", () => {
 
   it("reports the third point residual (0 and 1.2 m)", () => {
     const exact = alignFromReferences([...base, { pixel: { x: 500, y: 300 }, grid: { x: 30, y: 30 } }], size);
-    assert.ok(exact.residualM < 0.01);
+    assert.ok(exact.residualM! < 0.01);
     const off = alignFromReferences([...base, { pixel: { x: 500, y: 300 }, grid: { x: 31.2, y: 30 } }], size);
     assert.ok(Math.abs(off.residualM! - 1.2) < 1e-6);
     assert.ok(off.residualM! > RESIDUAL_WARN_M);
