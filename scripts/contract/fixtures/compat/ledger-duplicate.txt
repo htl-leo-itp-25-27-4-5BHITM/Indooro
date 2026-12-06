@@ -1,0 +1,4 @@
+# header
+# @accepted 2026-10-18 PR #162: layout typing and paging bounds
+GET /api/regions the response property x became nullable for the status `200`
+GET /api/regions the response property x became nullable for the status `200`
