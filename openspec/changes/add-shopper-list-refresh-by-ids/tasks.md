@@ -22,7 +22,7 @@
 
 ## 3. Tour: skip unavailable items (resolver)
 
-- [ ] 3.1 (Lokal: macOS/Xcode) Test first in `MCindooroAppTests/ShoppingStopResolverTests.swift` (new file): layout with three shelves, three open items, one unavailable: two stops, `unavailableItems` has the item, `unresolvedItems` empty, `totalProductCount` excludes it; relocated item grouped at its new shelf.
+- [ ] 3.1 (Lokal: macOS/Xcode) Test first in `MCindooroAppTests/ShoppingStopResolverTests.swift` (new file): layout with three shelves, three open items, one unavailable: two stops, `unavailableItems` has the item, `unresolvedItems` empty, `totalProductCount` and `totalStopCount` exclude it (a shelf with only unavailable items is not counted); relocated item grouped at its new shelf.
 - [ ] 3.2 (Lokal: macOS/Xcode) `ShoppingStopResolver.resolve` in `indooroApp/Managers/ShoppingListManager.swift` uses `ShoppingItemRouting.partition` before grouping; `ResolvedShoppingList` and `makeSnapshot` carry `unavailableItems`. `TourPlanner.swift` is not edited.
 - [ ] 3.3 (Lokal: macOS/Xcode) Tour end: with only unavailable items left the session shows the finished state (existing path of `currentStop == nil`); check `markCurrentStopDone` and `skipCurrentStop` do not touch unavailable items.
 

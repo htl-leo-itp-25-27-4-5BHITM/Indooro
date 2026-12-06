@@ -51,6 +51,11 @@ The iOS app SHALL NOT create a route stop, an unresolved entry or a remaining-pr
 - **WHEN** the route snapshot is built
 - **THEN** there is no current stop, `remainingProductCount` is 0 and `progressFraction` is 1
 
+#### Scenario: Shelf holds only an unavailable item
+- **GIVEN** a list with two shelves where the items of shelf B are all open and unavailable
+- **WHEN** the route snapshot is built and the item of shelf A is done
+- **THEN** `totalStopCount` is 1, `remainingStopCount` is 0 and `currentStopNumber` is nil
+
 #### Scenario: Product returns
 - **GIVEN** an unavailable open item and a refresh answer without availability
 - **WHEN** the route snapshot is built again

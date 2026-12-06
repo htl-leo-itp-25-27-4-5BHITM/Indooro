@@ -54,6 +54,7 @@ public enum ProductUnavailableReason: String, Codable, Sendable { case outOfStoc
 
 `ShoppingListItem.isRoutable` = `status.isRoutable && availability != .unavailable`. `ShoppingItemRouting.partition(openItems:) -> (routable, unavailable)` is the single place that decides. `ShoppingStopResolver.resolve` calls it before grouping: only `routable` items become stops or `unresolvedItems`; `unavailable` goes to `ResolvedShoppingList.unavailableItems` and `ShoppingRouteSnapshot.unavailableItems` (new init parameter with default `[]`). Counts:
 - `totalProductCount` = quantity of all items except unavailable open ones, so `progressFraction` can reach 1 and the tour can finish when only unavailable items remain.
+- `totalStopCount` counts only shelves that hold at least one item that is not an open unavailable item (the existing computation in `ShoppingStopResolver.resolve` looks at all `list.items`; it must skip the unavailable open ones), so `currentStopNumber` ("Stopp k von N") and `completedStopCount` stay consistent with `orderedStops`.
 - `remainingProductCount` unchanged (stops + unresolved); new `unavailableProductCount`.
 - `ShoppingList.openItemCount` is a list screen figure and stays as it is; the list row shows "n offen, m nicht verfügbar" (task 5.2).
 Status is not changed (alternative rejected: set `skipped` automatically: it is irreversible from the shopper's view, would count as "completed" and would hide a product that returns tomorrow). A relocated item is routable and sits at its new shelf, so `TourPlanner` and its order are unaffected.
