@@ -638,6 +638,10 @@ public struct ReplayMetrics: Equatable {
     /// Sekunden von der Wahrheit „ausserhalb der Route“ (> `offRouteDistance`) bis zum Reroute.
     public var offRouteDetectionDelays: [Double] = []
     public var lowConfidenceToggles = 0
+    /// Summe der Tickintervalle im Zustand `PositionDisplay.unknown` (fix-positioning-pipeline-defects D1).
+    public var unknownSeconds: TimeInterval = 0
+    /// Laengste zusammenhaengende Zeit im Zustand `lastKnown` (Sekunden, in Tickintervallen gezaehlt).
+    public var maxLastKnownSeconds: TimeInterval = 0
     /// Wandzeit der Planung je Planungsereignis (Sekunden); nicht deterministisch.
     public var planningSeconds: [Double] = []
     /// Gebaute Routen insgesamt (Start, Ereignisse, Ursprungswechsel, Off-Route); nur Diagnose, nicht Teil der Gleichheit.
@@ -655,6 +659,8 @@ public struct ReplayMetrics: Equatable {
             && lhs.p95LagMeters == rhs.p95LagMeters
             && lhs.offRouteDetectionDelays == rhs.offRouteDetectionDelays
             && lhs.lowConfidenceToggles == rhs.lowConfidenceToggles
+            && lhs.unknownSeconds == rhs.unknownSeconds
+            && lhs.maxLastKnownSeconds == rhs.maxLastKnownSeconds
     }
 }
 
@@ -675,6 +681,8 @@ public struct ReplayTick: Equatable {
     public var routeRebuild: Bool
     /// `core.activeStopID` hat sich in diesem Tick geaendert.
     public var stopChange: Bool
+    /// Anzeigezustand des Ticks (live, lastKnown, unknown).
+    public var display: PositionDisplay
 
     public init(
         t: TimeInterval,
@@ -684,7 +692,8 @@ public struct ReplayTick: Equatable {
         confidence: Float,
         beaconsUsed: Int,
         routeRebuild: Bool,
-        stopChange: Bool
+        stopChange: Bool,
+        display: PositionDisplay? = nil
     ) {
         self.t = t
         self.truth = truth
@@ -694,6 +703,7 @@ public struct ReplayTick: Equatable {
         self.beaconsUsed = beaconsUsed
         self.routeRebuild = routeRebuild
         self.stopChange = stopChange
+        self.display = display ?? projected.map { .live($0) } ?? .unknown
     }
 }
 
@@ -760,6 +770,17 @@ public enum NavigationReplay {
         }
     }
 
+    /// Referenz-RSSI je Beacon-Name aus `measuredPowerDbm` des Layouts (leer, wenn kein Beacon einen Wert traegt).
+    public static func layoutReferenceRSSI(_ layout: LayoutData) -> [String: Double] {
+        var result: [String: Double] = [:]
+        for element in layout.elements where element.type == "beacon" {
+            if let name = element.beaconId, let power = element.measuredPowerDbm {
+                result[name] = Double(power)
+            }
+        }
+        return result
+    }
+
     /// Begehbarer Graph wie in `BeaconManager.rebuildNavigationPipeline` (Regale ohne Beacons).
     public static func makeGraph(_ layout: LayoutData) -> IndoorGraph {
         IndoorGraphBuilder.fromLayout(
@@ -783,6 +804,7 @@ public enum NavigationReplay {
         var truthOffRouteSince: TimeInterval?
         var suppressJumpCheck = false
         var lags: [Double] = []
+        var lastKnownRun: TimeInterval = 0
         let onTick: ((ReplayTick) -> Void)?
 
         init(
@@ -935,7 +957,8 @@ public enum NavigationReplay {
             let activeBefore = core.activeStopID
             let reroutesBefore = core.rerouteCount
             let buildsBefore = core.routeBuildCount
-            core.tickUpdated(projected: result.point, confidence: result.confidence, at: time)
+            let display = result.display ?? result.point.map { PositionDisplay.live($0) } ?? .unknown
+            core.tickUpdated(projected: result.point, confidence: result.confidence, at: time, positionUnknown: display == .unknown)
             let routeRebuild = core.routeBuildCount > buildsBefore
             let stopChange = core.activeStopID != activeBefore
 
@@ -970,6 +993,17 @@ public enum NavigationReplay {
             pendingTruth.removeAll()
             trackTruthOffRoute(at: time)
 
+            switch display {
+            case .live:
+                lastKnownRun = 0
+            case .lastKnown:
+                lastKnownRun += config.beacon.updateIntervalSeconds
+                metrics.maxLastKnownSeconds = max(metrics.maxLastKnownSeconds, lastKnownRun)
+            case .unknown:
+                lastKnownRun = 0
+                metrics.unknownSeconds += config.beacon.updateIntervalSeconds
+            }
+
             var truth: SIMD2<Float>?
             if let latest = latestTruth, time - latest.t <= 2 * config.beacon.updateIntervalSeconds + 1e-6 {
                 truth = latest.point
@@ -982,7 +1016,8 @@ public enum NavigationReplay {
                 confidence: result.confidence,
                 beaconsUsed: beaconsUsed,
                 routeRebuild: routeRebuild,
-                stopChange: stopChange
+                stopChange: stopChange,
+                display: display
             ))
         }
 

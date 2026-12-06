@@ -42,6 +42,8 @@ rssi = p1m - 10 n log10(max(d, d0)) - L_obstacle - L_body + S(x) + F + offsets  
 | `fast_fading` | `sigma_fast_db` | Zero-mean Gaussian term, independent per packet (or per epoch). **Not** `sigma_shadow_db`. |
 | `beacon_offset` | `beacon_offset_sigma_db` | Constant zero-mean offset per beacon unit. |
 | `packet_loss` | `loss_base` | Probability that a packet is lost. |
+| `crowd_shadow` | `crowd_loss_db`, `crowd_loss_cap_db`, `crowd_body_radius_m`, `crowd_edge_m`, `crowd_exclude_radius_m` (opt-in, `crowd_density_per_100m2` 0 = off) | Bystander shadowing (EP-59, **simulated only**). Per packet and agent: `s` = distance from the agent to the segment receiver-beacon (not to the line); weight `w` = 1 for `s <= r`, `0.5 (1 + cos(pi (s - r) / e))` for `r < s < r + e`, 0 beyond (`r` = `crowd_body_radius_m`, `e` = `crowd_edge_m`); loss `crowd_loss_db * w`; agents closer than `crowd_exclude_radius_m` to the receiver are ignored; the sum is capped at `crowd_loss_cap_db`. Subtracted after `body_loss`. |
+| `carry` | `carry_mode` (`hand` default, `pocket`), `pocket_loss_db` | Constant loss for every packet of every beacon: 0 dB for `hand`, `pocket_loss_db` for `pocket` (EP-59, **simulated only**). |
 
 ### Name mapping of legacy parameters
 
@@ -79,10 +81,11 @@ a profile and stays in the generator's scenario table.
 | `lab-synthetic` | `tools/beacon-lab/src/data/synthetic.ts` | assumption | `log_distance`, `fast_fading`, `beacon_offset`, `packet_loss`, `received`, `quantize` |
 | `lab-placement` | `tools/beacon-lab/src/planning/simulate.ts` | assumption | `log_distance`, `obstacle_count`, `fast_fading`, `received` |
 | `field-testroom` | `scripts/field/make_synthetic_walk.py`, `scripts/field/make_synthetic_recordings.py` | assumption | `log_distance`, `fast_fading`, `quantize` |
-| `sim-default` | `tools/sim-lab/indooro_sim/signal.py` | per parameter, see `tools/sim-lab/docs/MODEL.md` | all terms |
+| `sim-default` | `tools/sim-lab/indooro_sim/signal.py` | per parameter, see `tools/sim-lab/docs/MODEL.md` | all terms (crowd off) |
+| `sim-crowd-busy` | `tools/sim-lab/scenarios/crowd-busy.json` | assumption | all terms (crowd on, density of the `busy` profile) |
 <!-- profiles:end -->
 
-`sim-default` is generated from the sim-lab parameter registry by `reference/export_sim_default.py` and checked for
+`sim-default` and `sim-crowd-busy` are generated from the sim-lab parameter registry by `reference/export_sim_default.py` and checked for
 drift by `tools/sim-lab/tests/test_channel_profile_drift.py`. The legacy profiles keep the numbers the generators had
 before this capability, and the reason is "kept so that committed samples, run ids and fixtures do not change".
 
@@ -92,11 +95,13 @@ A generator documents what it does not model.
 
 | Generator | Profile | Modelled terms | Not modelled |
 |---|---|---|---|
-| `tools/sim-lab/indooro_sim/signal.py` | `sim-default` | all terms; plus an optional temporal AR(1) term (`sigma_people_db`) that is outside this registry | |
+| `tools/sim-lab/indooro_sim/signal.py` | `sim-default` | all terms, including the opt-in `crowd_shadow` and `carry` (off by default); plus an optional temporal AR(1) term (`sigma_people_db`) that is outside this registry | |
 | `tools/beacon-lab/src/data/synthetic.ts` | `lab-synthetic` | `log_distance`, `fast_fading`, `beacon_offset`, `packet_loss`, `received`, `quantize` (clipped to [-105, -30]) | shelf and body loss, spatial shadowing, cap; scenario extras (spikes, multipath field, beacon toggling, dropouts) are generator specific and not part of the common model |
 | `tools/beacon-lab/src/planning/simulate.ts` | `lab-placement` | `log_distance`, `obstacle_count`, `fast_fading` (one draw per cell, epoch and beacon, hashed for common random numbers), `received` | cap, body loss, spatial shadowing, quantisation, packet loss |
 | `scripts/field/make_synthetic_walk.py` | `field-testroom` | `log_distance`, `fast_fading`, `quantize` | shelf loss, body loss, spatial shadowing, packet loss, sensitivity. The hear range and silent beacons are scenario settings, not channel terms. |
 | `scripts/field/make_synthetic_recordings.py` | `field-testroom` | as above | as above |
+
+`crowd_shadow` and `carry` are **not modelled** by `tools/beacon-lab/src/data/synthetic.ts`, `tools/beacon-lab/src/planning/simulate.ts`, `scripts/field/make_synthetic_walk.py` and `scripts/field/make_synthetic_recordings.py`; those generators skip the cases of `vectors/crowd-shadow.json`. The two terms exist in simulation only.
 
 ## Conformance
 
@@ -108,6 +113,7 @@ A generator documents what it does not model.
   `std_normal` = sigma / sqrt(2 (n - 1)), `binomial_rate` = sqrt(p (1 - p) / n), `correlation` =
   (1 - rho^2) / sqrt(n). Each language draws with its own seeded generator; no test compares a draw of one language
   with another.
+- `vectors/crowd-shadow.json` (same schema, input kind `crowdLoss`, term `crowd_shadow`): eleven hand-derived geometry cases of the bystander loss. `reference/run_vectors.py` (standard library) and `tools/sim-lab/tests/test_crowd_vectors.py` both evaluate it. `vectors/statistics.json` has one entry `crowd_shadow`: the snapshot blocking probability at t = 0 on an open grid, `1 - (1 - q)^N`.
 - `reference/channel_model.py` is the standard-library reference of the deterministic terms.
 
 ### Declared divergences

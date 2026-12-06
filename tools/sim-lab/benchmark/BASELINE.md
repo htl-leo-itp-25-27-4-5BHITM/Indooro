@@ -7,6 +7,7 @@ SIMULATED: model prediction on synthetic recordings, not a measurement of the re
 | revision | reason | corpus | suites | strategies |
 |---|---|---|---|---|
 | 1 | initial baseline, trilateration and weightedCentroid, simulated, produced locally in swift:6.2-noble (not on the CI runner) | `831d34f4c88b` | smoke, scoring | trilateration, weightedCentroid |
+| 2 | EP-04 fix-positioning-pipeline-defects: trilateration pipeline behaviour changed (beacon identity matching, reference RSSI, position age-out, time constants); trilateration-r1 to r2; simulated | `831d34f4c88b` | smoke, scoring | trilateration, weightedCentroid |
 
 <!-- baseline-report:begin -->
 # Positioning benchmark report: suite smoke
@@ -23,8 +24,8 @@ SIMULATED: model prediction on synthetic recordings, not a measurement of the re
 - origin: `simulated`, suite `smoke`
 - corpus 1.0.0, sha256 `831d34f4c88bfb9315933c035b04f596a28b496429dd00ad1e513ba0c0d30aac`
 - simulator: simlab 0.1.0
-- replay binary: indooro-replay, version not reported, sha256 `c5ab681ebd7e1fdcc561497655a7c607fa02a3f7623280a292fce75d776e8124`
-- strategies: `trilateration` (trilateration-r1)
+- replay binary: indooro-replay, version not reported, sha256 `f852aee23b9e8abdc0de3f86d452ad3b4d331ecfa6413ffa836b6f2965fa928c`
+- strategies: `trilateration` (trilateration-r2)
 - runtime: not recorded (no run.json given)
 
 ## Headline (worst family)
@@ -33,7 +34,7 @@ Each cell is the worse of the `matched` and `mismatched` family value (95 % boot
 
 | strategy | seeds/cell | aisleCorrect | wrongAisle | failureRate | jumpRate | p90 | p95 |
 |---|---|---|---|---|---|---|---|
-| trilateration | 3 | 0.007 [0.000, 0.020] (mismatched) | 0.157 [0.132, 0.188] (matched) | 0.508 [0.456, 0.563] (mismatched) | 0.147 [0.071, 0.211] (mismatched) | 14.484 [13.239, 16.136] (mismatched) | 15.969 [13.424, 16.610] (mismatched) |
+| trilateration | 3 | 0.010 [0.000, 0.023] (mismatched) | 0.114 [0.077, 0.158] (matched) | 0.134 [0.086, 0.182] (mismatched) | 0.177 [0.144, 0.213] (mismatched) | 15.443 [12.888, 16.244] (mismatched) | 16.317 [14.382, 16.900] (mismatched) |
 
 Gated metrics and provisional tolerances: aisleCorrect 0.01, wrongAisle 0.01, failureRate 0.01, jumpRate 0.01, p90 0.15, p95 0.15, standingJitter 0.1, timeToFirstFix 2, recoveryTime 3.
 
@@ -43,12 +44,12 @@ Aisle shares (all four together): correct / wrong / undecided / failed. Calibrat
 
 | scenario | family | seeds | runs | aisle c / w / u / f | p90 | p95 | failureRate | jumpRate | timeToFirstFix | standingJitter | recoveryTime | ECE (n) | spread coverage (n) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| aisle-change | matched | 3 | 3 | 0.119 / 0.310 / 0.238 / 0.333 | 12.261 [11.481, 13.181] | 13.224 [12.304, 13.679] | 0.267 [0.200, 0.325] | 0.231 [0.189, 0.281] | 6.817 [3.200, 10.200] | n/a | n/a | n/a (0) | n/a (0) |
-| beacons-dead | mismatched | 3 | 3 | 0.013 / 0.002 / 0.525 / 0.460 | 14.196 [13.113, 16.004] | 15.334 [13.362, 16.537] | 0.460 [0.406, 0.526] | 0.142 [0.084, 0.184] | 5.900 [4.300, 8.100] | n/a | n/a | n/a (0) | n/a (0) |
-| misplaced-beacon | mismatched | 3 | 3 | 0.000 / 0.000 / 0.444 / 0.556 | 16.841 [13.459, 19.663] | 17.266 [13.467, 19.663] | 0.556 [0.467, 0.667] | 0.151 [0.000, 0.286] | 5.067 [1.100, 7.050] | n/a | n/a | n/a (0) | n/a (0) |
-| pause | matched | 3 | 3 | 0.255 / 0.319 / 0.299 / 0.127 | 9.009 [8.130, 9.484] | 9.622 [8.793, 10.060] | 0.086 [0.020, 0.122] | 0.152 [0.140, 0.164] | 0.633 [0.400, 1.100] | 1.366 [1.047, 1.719] | n/a | n/a (0) | n/a (0) |
-| standing | matched | 3 | 3 | 0.000 / 0.000 / 0.997 / 0.003 | 11.169 [9.343, 11.490] | 11.496 [9.628, 11.989] | 0.003 [0.000, 0.009] | 0.012 [0.000, 0.035] | 1.333 [0.400, 3.200] | 0.956 [0.454, 1.397] | n/a | n/a (0) | n/a (0) |
-| straight | matched | 3 | 3 | 0.000 / 0.000 / 0.444 / 0.556 | 16.841 [13.459, 19.663] | 17.266 [13.467, 19.663] | 0.556 [0.467, 0.667] | 0.151 [0.000, 0.286] | 5.067 [1.100, 7.050] | n/a | n/a | n/a (0) | n/a (0) |
+| aisle-change | matched | 3 | 3 | 0.220 / 0.250 / 0.363 / 0.167 | 11.373 [10.890, 11.779] | 12.757 [11.724, 13.447] | 0.125 [0.075, 0.212] | 0.227 [0.222, 0.233] | 2.617 [0.400, 4.250] | n/a | n/a | n/a (0) | n/a (0) |
+| beacons-dead | mismatched | 3 | 3 | 0.019 / 0.004 / 0.820 / 0.157 | 15.393 [12.721, 16.244] | 16.290 [13.401, 17.025] | 0.157 [0.086, 0.241] | 0.195 [0.176, 0.208] | 1.933 [0.100, 5.300] | n/a | n/a | n/a (0) | n/a (0) |
+| misplaced-beacon | mismatched | 3 | 3 | 0.000 / 0.000 / 0.889 / 0.111 | 16.033 [13.033, 16.412] | 16.347 [13.452, 16.495] | 0.111 [0.067, 0.200] | 0.159 [0.091, 0.231] | 0.867 [0.400, 1.100] | n/a | n/a | n/a (0) | n/a (0) |
+| pause | matched | 3 | 3 | 0.426 / 0.206 / 0.328 / 0.039 | 8.170 [7.029, 8.489] | 8.936 [7.748, 9.528] | 0.018 [0.000, 0.048] | 0.184 [0.164, 0.207] | 0.400 [0.400, 0.400] | 1.694 [1.321, 1.896] | n/a | n/a (0) | n/a (0) |
+| standing | matched | 3 | 3 | 0.072 / 0.000 / 0.928 / 0.000 | 11.030 [8.875, 11.362] | 11.307 [9.264, 11.816] | 0.000 [0.000, 0.000] | 0.050 [0.018, 0.114] | 0.400 [0.400, 0.400] | 2.219 [1.217, 4.200] | n/a | n/a (0) | n/a (0) |
+| straight | matched | 3 | 3 | 0.000 / 0.000 / 0.889 / 0.111 | 16.033 [13.033, 16.412] | 16.347 [13.452, 16.495] | 0.111 [0.067, 0.200] | 0.159 [0.091, 0.231] | 0.867 [0.400, 1.100] | n/a | n/a | n/a (0) | n/a (0) |
 
 ## Exploratory cells
 
@@ -90,8 +91,8 @@ A passing audit is necessary, not sufficient: the numbers above are model predic
 - origin: `simulated`, suite `scoring`
 - corpus 1.0.0, sha256 `831d34f4c88bfb9315933c035b04f596a28b496429dd00ad1e513ba0c0d30aac`
 - simulator: simlab 0.1.0
-- replay binary: indooro-replay, version not reported, sha256 `c5ab681ebd7e1fdcc561497655a7c607fa02a3f7623280a292fce75d776e8124`
-- strategies: `trilateration` (trilateration-r1), `weightedCentroid` (weightedCentroid-r1)
+- replay binary: indooro-replay, version not reported, sha256 `f852aee23b9e8abdc0de3f86d452ad3b4d331ecfa6413ffa836b6f2965fa928c`
+- strategies: `trilateration` (trilateration-r2), `weightedCentroid` (weightedCentroid-r1)
 - runtime: not recorded (no run.json given)
 
 ## Headline (worst family)
@@ -100,7 +101,7 @@ Each cell is the worse of the `matched` and `mismatched` family value (95 % boot
 
 | strategy | seeds/cell | aisleCorrect | wrongAisle | failureRate | jumpRate | p90 | p95 |
 |---|---|---|---|---|---|---|---|
-| trilateration | 10 | 0.252 [0.239, 0.265] (mismatched) | 0.288 [0.265, 0.311] (matched) | 0.442 [0.434, 0.450] (mismatched) | 0.161 [0.149, 0.173] (mismatched) | 9.593 [9.345, 9.850] (mismatched) | 11.217 [11.013, 11.454] (mismatched) |
+| trilateration | 10 | 0.285 [0.270, 0.299] (mismatched) | 0.320 [0.299, 0.342] (matched) | 0.362 [0.354, 0.370] (mismatched) | 0.169 [0.160, 0.179] (mismatched) | 7.446 [7.308, 7.612] (mismatched) | 9.168 [9.004, 9.387] (mismatched) |
 | weightedCentroid | 10 | 0.480 [0.471, 0.489] (mismatched) | 0.326 [0.316, 0.336] (mismatched) | 0.085 [0.077, 0.092] (mismatched) | 0.421 [0.410, 0.433] (mismatched) | 7.890 [7.632, 8.090] (mismatched) | 10.448 [10.004, 10.689] (mismatched) |
 
 Gated metrics and provisional tolerances: aisleCorrect 0.01, wrongAisle 0.01, failureRate 0.01, jumpRate 0.01, p90 0.15, p95 0.15, standingJitter 0.1, timeToFirstFix 2, recoveryTime 3.
@@ -111,19 +112,19 @@ Aisle shares (all four together): correct / wrong / undecided / failed. Calibrat
 
 | scenario | family | seeds | runs | aisle c / w / u / f | p90 | p95 | failureRate | jumpRate | timeToFirstFix | standingJitter | recoveryTime | ECE (n) | spread coverage (n) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| aisle-change | matched | 10 | 60 | 0.412 / 0.249 / 0.018 / 0.320 | 8.273 [7.875, 8.987] | 9.978 [9.355, 10.393] | 0.314 [0.297, 0.333] | 0.184 [0.162, 0.205] | 2.445 [1.987, 2.917] | n/a | n/a | n/a (0) | n/a (0) |
-| beacons-dead | mismatched | 10 | 60 | 0.345 / 0.298 / 0.010 / 0.347 | 9.081 [8.564, 9.593] | 10.440 [10.113, 10.749] | 0.347 [0.330, 0.365] | 0.169 [0.156, 0.182] | 5.267 [3.328, 7.722] | n/a | 8.028 [6.886, 9.214] | n/a (0) | n/a (0) |
-| crowd-body | mismatched | 10 | 60 | 0.328 / 0.303 / 0.065 / 0.304 | 8.795 [8.499, 9.033] | 10.405 [10.017, 10.813] | 0.262 [0.251, 0.273] | 0.178 [0.170, 0.185] | 1.153 [0.861, 1.491] | 1.336 [1.147, 1.531] | n/a | n/a (0) | n/a (0) |
-| device-offset | mismatched | 10 | 60 | 0.086 / 0.230 / 0.001 / 0.682 | 13.061 [12.399, 13.238] | 13.837 [13.257, 14.221] | 0.682 [0.665, 0.700] | 0.116 [0.067, 0.172] | 6.385 [4.629, 8.092] | n/a | n/a | n/a (0) | n/a (0) |
-| misplaced-beacon | mismatched | 10 | 60 | 0.387 / 0.273 / 0.006 / 0.334 | 8.207 [7.643, 9.036] | 9.884 [9.021, 10.199] | 0.334 [0.306, 0.362] | 0.145 [0.125, 0.166] | 2.080 [1.552, 2.634] | n/a | n/a | n/a (0) | n/a (0) |
-| pass-beacon | matched | 10 | 60 | 0.097 / 0.497 / 0.192 / 0.214 | 7.346 [6.222, 8.858] | 8.500 [7.270, 9.608] | 0.214 [0.150, 0.283] | 0.156 [0.000, 0.312] | 1.070 [0.762, 1.445] | n/a | n/a | n/a (0) | n/a (0) |
-| pause | matched | 10 | 60 | 0.338 / 0.297 / 0.059 / 0.306 | 9.001 [8.703, 9.261] | 10.337 [10.025, 10.784] | 0.264 [0.253, 0.275] | 0.163 [0.156, 0.172] | 1.374 [0.995, 1.788] | 1.093 [0.899, 1.299] | n/a | n/a (0) | n/a (0) |
-| slow-interval | mismatched | 10 | 60 | 0.293 / 0.259 / 0.005 / 0.443 | 8.681 [7.961, 9.643] | 10.328 [9.512, 11.310] | 0.443 [0.416, 0.468] | 0.183 [0.155, 0.212] | 2.827 [2.057, 3.661] | n/a | n/a | n/a (0) | n/a (0) |
-| sparse-area | mismatched | 10 | 60 | 0.278 / 0.220 / 0.113 / 0.389 | 10.407 [9.710, 10.967] | 12.379 [11.413, 13.153] | 0.360 [0.339, 0.384] | 0.154 [0.135, 0.173] | 6.093 [5.129, 7.105] | n/a | n/a | n/a (0) | n/a (0) |
-| standing | matched | 10 | 60 | 0.647 / 0.149 / 0.000 / 0.204 | 7.319 [6.316, 8.028] | 8.564 [7.647, 9.429] | 0.204 [0.152, 0.257] | 0.064 [0.047, 0.084] | 4.158 [1.929, 6.767] | 2.030 [1.707, 2.361] | n/a | n/a (0) | n/a (0) |
-| straight | matched | 10 | 60 | 0.391 / 0.269 / 0.006 / 0.334 | 8.227 [7.618, 9.066] | 9.884 [9.024, 10.311] | 0.334 [0.306, 0.361] | 0.145 [0.124, 0.167] | 2.080 [1.575, 2.651] | n/a | n/a | n/a (0) | n/a (0) |
-| u-turn | matched | 10 | 60 | 0.391 / 0.266 / 0.010 / 0.333 | 8.789 [8.064, 9.523] | 10.214 [9.402, 10.641] | 0.333 [0.310, 0.356] | 0.203 [0.154, 0.261] | 3.336 [2.492, 4.190] | n/a | n/a | n/a (0) | n/a (0) |
-| wrong-measured-power | mismatched | 10 | 60 | 0.048 / 0.285 / 0.001 / 0.666 | 15.115 [14.221, 15.442] | 16.207 [15.370, 17.170] | 0.666 [0.645, 0.686] | 0.183 [0.118, 0.254] | 8.767 [7.159, 10.334] | n/a | n/a | n/a (0) | n/a (0) |
+| aisle-change | matched | 10 | 60 | 0.419 / 0.255 / 0.018 / 0.309 | 6.962 [6.580, 7.268] | 8.143 [7.702, 8.721] | 0.302 [0.287, 0.319] | 0.212 [0.188, 0.234] | 2.006 [1.535, 2.468] | n/a | n/a | n/a (0) | n/a (0) |
+| beacons-dead | mismatched | 10 | 60 | 0.307 / 0.349 / 0.014 / 0.330 | 6.945 [6.710, 7.128] | 8.296 [7.905, 8.661] | 0.330 [0.313, 0.347] | 0.189 [0.177, 0.202] | 4.352 [2.493, 6.916] | n/a | 7.251 [6.200, 8.318] | n/a (0) | n/a (0) |
+| crowd-body | mismatched | 10 | 60 | 0.399 / 0.247 / 0.065 / 0.288 | 7.478 [7.229, 7.808] | 9.096 [8.694, 9.478] | 0.248 [0.237, 0.259] | 0.177 [0.169, 0.184] | 1.135 [0.855, 1.473] | 1.327 [1.163, 1.505] | n/a | n/a (0) | n/a (0) |
+| device-offset | mismatched | 10 | 60 | 0.099 / 0.291 / 0.010 / 0.600 | 10.019 [9.459, 10.333] | 10.550 [10.121, 11.308] | 0.600 [0.579, 0.622] | 0.122 [0.078, 0.175] | 5.046 [3.890, 6.289] | n/a | n/a | n/a (0) | n/a (0) |
+| misplaced-beacon | mismatched | 10 | 60 | 0.341 / 0.334 / 0.010 / 0.316 | 6.270 [6.118, 6.702] | 7.299 [6.633, 8.409] | 0.316 [0.290, 0.341] | 0.161 [0.138, 0.184] | 1.706 [1.256, 2.194] | n/a | n/a | n/a (0) | n/a (0) |
+| pass-beacon | matched | 10 | 60 | 0.092 / 0.517 / 0.194 / 0.197 | 7.250 [6.765, 8.366] | 8.295 [7.092, 9.222] | 0.197 [0.142, 0.258] | 0.000 [0.000, 0.000] | 1.060 [0.791, 1.395] | n/a | n/a | n/a (0) | n/a (0) |
+| pause | matched | 10 | 60 | 0.416 / 0.222 / 0.065 / 0.298 | 7.116 [6.821, 7.422] | 8.484 [8.202, 9.007] | 0.257 [0.247, 0.267] | 0.162 [0.155, 0.169] | 1.246 [0.861, 1.666] | 1.078 [0.956, 1.212] | n/a | n/a (0) | n/a (0) |
+| slow-interval | mismatched | 10 | 60 | 0.354 / 0.242 / 0.008 / 0.396 | 6.122 [6.025, 6.387] | 6.922 [6.446, 7.827] | 0.396 [0.371, 0.419] | 0.186 [0.156, 0.215] | 2.709 [1.973, 3.501] | n/a | n/a | n/a (0) | n/a (0) |
+| sparse-area | mismatched | 10 | 60 | 0.322 / 0.244 / 0.078 / 0.355 | 9.126 [8.452, 9.700] | 11.436 [10.689, 12.964] | 0.328 [0.319, 0.337] | 0.202 [0.181, 0.221] | 4.729 [3.990, 5.520] | n/a | n/a | n/a (0) | n/a (0) |
+| standing | matched | 10 | 60 | 0.552 / 0.258 / 0.000 / 0.190 | 7.202 [6.299, 7.891] | 8.544 [7.625, 9.021] | 0.190 [0.141, 0.241] | 0.092 [0.075, 0.110] | 3.581 [1.551, 6.120] | 2.353 [2.001, 2.701] | n/a | n/a (0) | n/a (0) |
+| straight | matched | 10 | 60 | 0.350 / 0.324 / 0.010 / 0.316 | 6.249 [6.095, 6.611] | 7.279 [6.611, 8.369] | 0.316 [0.291, 0.341] | 0.159 [0.137, 0.181] | 1.706 [1.254, 2.216] | n/a | n/a | n/a (0) | n/a (0) |
+| u-turn | matched | 10 | 60 | 0.341 / 0.346 / 0.002 / 0.312 | 6.821 [6.548, 7.230] | 7.911 [7.239, 8.830] | 0.312 [0.290, 0.334] | 0.172 [0.145, 0.201] | 2.664 [1.871, 3.463] | n/a | n/a | n/a (0) | n/a (0) |
+| wrong-measured-power | mismatched | 10 | 60 | 0.170 / 0.509 / 0.005 / 0.316 | 9.488 [8.877, 10.030] | 10.373 [10.111, 10.843] | 0.316 [0.290, 0.340] | 0.147 [0.127, 0.168] | 1.706 [1.253, 2.202] | n/a | n/a | n/a (0) | n/a (0) |
 
 ## Per scenario: weightedCentroid
 
@@ -151,21 +152,21 @@ Per-recording differences (b minus a) over identical recordings, 95 % bootstrap 
 
 | a | b | group | failureRate | aisleCorrect | wrongAisle | p90 | jumpRate |
 |---|---|---|---|---|---|---|---|
-| trilateration | weightedCentroid | family matched | -0.251 [-0.267, -0.235] | 0.188 [0.163, 0.211] | -0.018 [-0.044, 0.008] | -1.220 [-1.456, -0.929] | 0.237 [0.200, 0.275] |
-| trilateration | weightedCentroid | family mismatched | -0.357 [-0.368, -0.347] | 0.228 [0.213, 0.243] | 0.059 [0.044, 0.074] | -1.703 [-2.030, -1.402] | 0.270 [0.249, 0.290] |
-| trilateration | weightedCentroid | aisle-change | -0.266 [-0.282, -0.250] | 0.075 [0.048, 0.100] | 0.138 [0.109, 0.167] | -1.063 [-1.826, -0.573] | 0.223 [0.192, 0.253] |
-| trilateration | weightedCentroid | beacons-dead | -0.311 [-0.326, -0.295] | 0.146 [0.111, 0.181] | 0.089 [0.052, 0.129] | -0.297 [-0.937, 0.347] | 0.237 [0.217, 0.257] |
-| trilateration | weightedCentroid | crowd-body | -0.235 [-0.246, -0.224] | 0.186 [0.164, 0.208] | 0.064 [0.043, 0.084] | -1.909 [-2.259, -1.584] | 0.238 [0.225, 0.251] |
-| trilateration | weightedCentroid | device-offset | -0.465 [-0.496, -0.432] | 0.342 [0.308, 0.377] | 0.058 [0.020, 0.094] | -5.702 [-6.107, -4.858] | 0.271 [0.161, 0.376] |
-| trilateration | weightedCentroid | misplaced-beacon | -0.281 [-0.312, -0.246] | 0.168 [0.117, 0.215] | 0.013 [-0.039, 0.063] | -0.644 [-1.491, 0.164] | 0.297 [0.263, 0.333] |
-| trilateration | weightedCentroid | pass-beacon | -0.214 [-0.278, -0.156] | 0.375 [0.280, 0.472] | -0.386 [-0.494, -0.286] | -4.655 [-6.095, -2.994] | 0.256 [-0.031, 0.531] |
-| trilateration | weightedCentroid | pause | -0.236 [-0.246, -0.225] | 0.214 [0.194, 0.233] | 0.039 [0.019, 0.059] | -2.956 [-3.186, -2.634] | 0.217 [0.202, 0.231] |
-| trilateration | weightedCentroid | slow-interval | -0.351 [-0.386, -0.313] | 0.234 [0.174, 0.289] | 0.039 [-0.011, 0.087] | -1.018 [-2.049, 0.066] | 0.303 [0.256, 0.346] |
-| trilateration | weightedCentroid | sparse-area | -0.246 [-0.279, -0.213] | 0.012 [-0.027, 0.051] | 0.152 [0.116, 0.192] | -0.860 [-1.562, -0.079] | 0.334 [0.303, 0.365] |
-| trilateration | weightedCentroid | standing | -0.200 [-0.250, -0.154] | 0.113 [0.050, 0.176] | 0.019 [-0.051, 0.088] | 1.181 [0.330, 2.105] | 0.237 [0.194, 0.280] |
-| trilateration | weightedCentroid | straight | -0.281 [-0.313, -0.247] | 0.163 [0.114, 0.212] | 0.017 [-0.036, 0.070] | -0.664 [-1.522, 0.150] | 0.297 [0.264, 0.331] |
-| trilateration | weightedCentroid | u-turn | -0.309 [-0.333, -0.285] | 0.186 [0.136, 0.236] | 0.064 [0.006, 0.118] | -2.180 [-2.906, -1.469] | 0.199 [0.128, 0.260] |
-| trilateration | weightedCentroid | wrong-measured-power | -0.613 [-0.639, -0.587] | 0.506 [0.468, 0.544] | 0.002 [-0.040, 0.042] | -7.552 [-8.143, -6.370] | 0.204 [0.108, 0.306] |
+| trilateration | weightedCentroid | family matched | -0.236 [-0.251, -0.222] | 0.205 [0.185, 0.226] | -0.050 [-0.074, -0.025] | 0.107 [-0.168, 0.482] | 0.245 [0.224, 0.267] |
+| trilateration | weightedCentroid | family mismatched | -0.277 [-0.288, -0.267] | 0.195 [0.181, 0.209] | 0.009 [-0.006, 0.024] | 0.444 [0.201, 0.653] | 0.271 [0.257, 0.284] |
+| trilateration | weightedCentroid | aisle-change | -0.254 [-0.268, -0.240] | 0.068 [0.038, 0.098] | 0.132 [0.104, 0.160] | 0.248 [-0.093, 0.636] | 0.192 [0.162, 0.223] |
+| trilateration | weightedCentroid | beacons-dead | -0.293 [-0.308, -0.278] | 0.184 [0.152, 0.217] | 0.038 [0.002, 0.074] | 1.839 [1.431, 2.266] | 0.216 [0.198, 0.235] |
+| trilateration | weightedCentroid | crowd-body | -0.222 [-0.233, -0.210] | 0.115 [0.094, 0.135] | 0.119 [0.102, 0.138] | -0.592 [-0.909, -0.373] | 0.239 [0.226, 0.252] |
+| trilateration | weightedCentroid | device-offset | -0.383 [-0.415, -0.350] | 0.330 [0.288, 0.366] | -0.003 [-0.041, 0.039] | -2.660 [-3.046, -1.980] | 0.288 [0.227, 0.342] |
+| trilateration | weightedCentroid | misplaced-beacon | -0.263 [-0.292, -0.231] | 0.214 [0.176, 0.251] | -0.047 [-0.085, -0.009] | 1.293 [0.766, 1.888] | 0.281 [0.246, 0.317] |
+| trilateration | weightedCentroid | pass-beacon | -0.197 [-0.256, -0.144] | 0.381 [0.305, 0.461] | -0.406 [-0.511, -0.306] | -4.559 [-5.791, -3.310] | 0.399 [0.258, 0.536] |
+| trilateration | weightedCentroid | pause | -0.229 [-0.238, -0.219] | 0.136 [0.117, 0.156] | 0.114 [0.096, 0.134] | -1.071 [-1.316, -0.768] | 0.218 [0.206, 0.230] |
+| trilateration | weightedCentroid | slow-interval | -0.305 [-0.341, -0.269] | 0.173 [0.124, 0.222] | 0.055 [0.012, 0.100] | 1.541 [0.985, 2.376] | 0.301 [0.256, 0.343] |
+| trilateration | weightedCentroid | sparse-area | -0.214 [-0.239, -0.187] | -0.032 [-0.071, 0.008] | 0.127 [0.083, 0.174] | 0.422 [-0.229, 1.148] | 0.286 [0.251, 0.319] |
+| trilateration | weightedCentroid | standing | -0.186 [-0.231, -0.141] | 0.207 [0.134, 0.285] | -0.089 [-0.163, -0.015] | 1.298 [0.461, 2.090] | 0.209 [0.164, 0.254] |
+| trilateration | weightedCentroid | straight | -0.263 [-0.293, -0.231] | 0.204 [0.169, 0.239] | -0.038 [-0.076, 0.000] | 1.314 [0.849, 1.889] | 0.283 [0.249, 0.317] |
+| trilateration | weightedCentroid | u-turn | -0.287 [-0.308, -0.265] | 0.236 [0.192, 0.281] | -0.016 [-0.056, 0.027] | -0.212 [-0.548, 0.092] | 0.222 [0.181, 0.263] |
+| trilateration | weightedCentroid | wrong-measured-power | -0.263 [-0.292, -0.233] | 0.384 [0.347, 0.418] | -0.223 [-0.268, -0.179] | -1.925 [-2.649, -1.090] | 0.295 [0.255, 0.332] |
 
 ## Exploratory cells
 

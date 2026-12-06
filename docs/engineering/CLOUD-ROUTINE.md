@@ -179,12 +179,19 @@ The backlog must never run dry. In every run in mode full, in parallel to the im
 
 ## 3d. Decisions after the course check of 2026-12-06 10:40 UTC
 
-- **Admin UI bundle budget (635000 bytes raw) is not raised.** It blocks EP-19, EP-22, EP-23, EP-44, EP-48,
-  EP-52, EP-55. Next free writer of the `admin-ui` lane, before anything else in that lane: plan and implement a
-  change `split-admin-ui-bundle-by-route` (lazy-loaded routes and editor, the budget then applies to the entry
-  chunk as the existing gate defines it; if the gate measures the total, the change proposes the new gate
-  definition in its spec and marks it as a team decision, without lowering protection of the entry chunk).
-  After it is merged, the seven blocked changes are rebased and merged in EP order.
+- **Admin UI bundle gate (decision D-14 of 2026-12-06, replaces D-12; the owner delegated it).** Measured:
+  lazy-loading all routes lowers the entry chunk from 399851 to 243972 bytes raw but raises the total from 634615
+  to 640876, above the old total budget of 635000. A total budget punishes code splitting; what the user waits
+  for is the entry chunk. New gate, implemented by EP-100 `split-admin-ui-bundle-by-route`:
+  - `initialJS` (entry chunk and everything loaded before the first render): at most **300000 bytes raw**. This
+    is stricter than before and is the gate that protects loading time. It is never raised by the routine.
+  - `totalJS` and the CSS budget: set once, in the PR that merges the last of the seven blocked changes, to the
+    measured value plus 10 percent, rounded up to the next 5000 bytes. Until then EP-100 sets them to the value
+    it measures plus 25 percent, so that the seven changes can merge. Every later raise is a team decision.
+  - No single lazy chunk above 150000 bytes raw without a note in the PR.
+  EP-100 is `ready` and goes first in the `admin-ui` lane. After it is merged, EP-19, EP-22, EP-23, EP-44,
+  EP-48, EP-52, EP-55 are merged with `eng/integration`, re-verified and merged in EP order; their pages are
+  lazy routes. The gate change is listed in the standing PR #284 under "Decisions to confirm by the team".
 - **Visual baselines of the Admin UI** are regenerated only inside a PR that shows the new screenshots, with
   the task tagged `(Mensch: Baselines prüfen)`; the routine does not accept changed baselines silently.
 - The other points of that check (EP-05 comparison tests, EP-13 task 0.5, EP-97 task 3.4) stay with the team:

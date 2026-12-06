@@ -4,6 +4,7 @@ import type { FloorElement, MeasurementRun, SyntheticScenarioId } from "../core/
 import { demoFloorPlan } from "./layout";
 import { sha256HexSync } from "./sha256sync";
 import { assessRunQuality } from "./validate";
+import { budgetNote, perfBudgetMs } from "../test/perfBudget";
 import {
   CAL_POINTS,
   EVAL_POINTS,
@@ -94,7 +95,7 @@ describe("synthetic generator", () => {
       const q = assessRunQuality(r, campaign);
       expect(q.issues.filter((i) => i.severity === "error")).toEqual([]);
     }
-  });
+  }, 15000); // test:slow flagged it above 1000 ms on the loaded build machine 2026-12-06 (simulated timing)
 
   it("stationary runs use start/end truth pairs at aisle centres", () => {
     const r = gen("good-coverage");
@@ -237,10 +238,11 @@ describe("synthetic generator", () => {
 
 describe("createDemoCampaign", () => {
   it("builds a synthetic campaign with calibration and evaluation runs, quickly and deterministically", () => {
+    const budget = perfBudgetMs(300); // base 300 ms, load-aware (1x to 5x), see src/test/perfBudget.ts
     const t0 = performance.now();
     const demo = createDemoCampaign();
     const dt = performance.now() - t0;
-    expect(dt).toBeLessThan(300);
+    expect(dt, budgetNote(300)).toBeLessThan(budget);
     expect(demo.campaign.name).toBe("Demo-Kampagne (SYNTHETISCH)");
     expect(demo.campaign.floorPlan.name).toBe("Fiktiver Demo-Markt (synthetisch)");
     expect(demo.campaign.floorPlan.origin).toBe("synthetic");

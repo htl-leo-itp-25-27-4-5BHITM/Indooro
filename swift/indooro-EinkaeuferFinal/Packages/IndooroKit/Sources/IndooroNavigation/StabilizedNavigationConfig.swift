@@ -31,11 +31,20 @@ public struct BeaconPositioningConfig : Sendable {
     public var updateIntervalSeconds: TimeInterval = 0.35
     public var warmupSeconds: TimeInterval = 1.2
     var staleMeasurementSeconds: TimeInterval = 2.0
+    /// Haltezeit der letzten Position ohne Loesung, danach `PositionDisplay.unknown`.
+    public var positionHoldSeconds: TimeInterval = 6.0 // provisional
     var minBeaconCountForSolution: Int = 3
     var minDistanceMeters: Float = 0.35
     var maxDistanceMeters: Float = 11.0
+    /// Distances within this margin of `minDistanceMeters`/`maxDistanceMeters` snap onto the bound, so the
+    /// `<= maxDistanceMeters` selection does not depend on libm rounding (Glibc vs Darwin `pow`/`log10`).
+    var distanceBoundEpsilonMeters: Float = 1e-6
     var pathLossExponent: Float = 2.8
     var defaultTxPowerDBm: Float = -72
+    /// Time constant of the per-beacon distance filter (`BeaconFilterKind.timeConstant`).
+    public var distanceFilterTimeConstantSeconds: TimeInterval = 2.0 // provisional
+    /// Distance filter; `.kalman` is the legacy filter, kept for replay A/B comparison.
+    public var filterKind: BeaconFilterKind = .timeConstant
     var solverResidualScaleMeters: Float = 0.85
     var solverDamping: Float = 0.55
 }

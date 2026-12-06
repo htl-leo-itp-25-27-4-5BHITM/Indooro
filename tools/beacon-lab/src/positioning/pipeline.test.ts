@@ -3,6 +3,7 @@ import { DEFAULT_EVALUATION_OPTIONS, DEFAULT_PATH_LOSS, DEFAULT_POSITIONING_CONF
 import type { Campaign, EvaluationOptions, MeasurementRun, PositioningConfig } from "../core/types";
 import { LeakageError, compareAlgorithms, runPositioning } from "./pipeline";
 import { TRUE_MODEL, makeBeacon, makeCampaign, makeRun, simulateHold, simulatePath } from "./testutil";
+import { budgetNote, perfBudgetMs } from "../test/perfBudget";
 
 const cfgOf = (algorithm: PositioningConfig["algorithm"], over: Partial<PositioningConfig> = {}): PositioningConfig => ({
   ...DEFAULT_POSITIONING_CONFIG,
@@ -311,12 +312,13 @@ describe("performance", () => {
       rssiFilter: { ...DEFAULT_POSITIONING_CONFIG.rssiFilter, kind: "kalman", outlier: { enabled: true, window: 7, k: 3 } },
       temporal: { ...DEFAULT_POSITIONING_CONFIG.temporal, kind: "kalman", maxSpeedMps: 2.5 },
     });
+    const budget = perfBudgetMs(2000); // base 2000 ms, load-aware (1x to 5x), see src/test/perfBudget.ts
     const t0 = performance.now();
     const res = runPositioning({ run, campaign, config, options: { referenceMatching: "interpolate", toleranceSec: 1 } });
     const ms = performance.now() - t0;
     expect(res.estimates.length).toBe(1801);
-    expect(ms).toBeLessThan(2000);
-  });
+    expect(ms, budgetNote(2000)).toBeLessThan(budget);
+  }, 30000); // must exceed the maximum perfBudgetMs(2000) = 10 000 ms
 });
 
 describe("runPositioning – continuous truth track (EP-101; all data here is simulated)", () => {

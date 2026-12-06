@@ -14,7 +14,8 @@ IDS = ["standing", "straight", "aisle-change", "u-turn", "pass-beacon", "pause",
        "misplaced-beacon", "wrong-measured-power", "device-offset", "crowd-body", "slow-interval"]
 MOTION_IDS = ["motion-straight", "motion-pause-tour", "motion-undercount-cart", "motion-compass-disturbed",
               "motion-north-offset"]
-ALL_IDS = IDS + MOTION_IDS
+CROWD_IDS = ["crowd-light", "crowd-busy", "crowd-pocket"]
+ALL_IDS = IDS + MOTION_IDS + CROWD_IDS
 WORLDS = ["nominal", "pessimistic", "optimistic"]
 
 
@@ -117,3 +118,20 @@ def test_non_motion_scenarios_have_no_motion_key_and_no_motion_lines():
     for sid in ("straight", "pause"):
         assert "motion" not in scenario.load_scenario(sid)
         assert not [l for l in parse(generated(sid, 1, ROOM).recording) if l["type"] in ("step", "heading")]
+
+
+def _mean_rssi(g, beacon=None):
+    vals = {}
+    for l in parse(g.recording):
+        if l["type"] == "measurement":
+            vals.setdefault(l["beacon"]["id"] if isinstance(l.get("beacon"), dict) else l["beacon"], []).append(l["rssi"])
+    return {k: sum(v) / len(v) for k, v in vals.items()}
+
+
+@pytest.mark.parametrize("layout", [DEMO, ROOM])
+def test_crowd_busy_lowers_the_mean_rssi_of_at_least_one_beacon(layout):
+    from indooro_sim import generate
+    busy = _mean_rssi(generated("crowd-busy", 1, layout))
+    without = _mean_rssi(generate.generate("crowd-busy", 1, layout=layout, crowd="off"))
+    common = set(busy) & set(without)
+    assert common and any(busy[b] < without[b] - 0.01 for b in common), (layout, busy, without)

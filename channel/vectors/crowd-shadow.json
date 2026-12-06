@@ -1,0 +1,403 @@
+{
+ "schema": "indooro-channel-vectors/1",
+ "toleranceDb": 0.0001,
+ "cases": [
+  {
+   "id": "crowd-on-the-link",
+   "description": "Agent on the link. s = 0 <= r, weight 1, 10 dB",
+   "terms": [
+    "crowd_shadow"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "crowd_loss_db": 10.0,
+    "crowd_loss_cap_db": 20.0,
+    "crowd_body_radius_m": 0.25,
+    "crowd_edge_m": 0.25,
+    "crowd_exclude_radius_m": 0.4
+   },
+   "input": {
+    "kind": "crowdLoss",
+    "receiver": [
+     0.0,
+     0.0
+    ],
+    "beacon": [
+     10.0,
+     0.0
+    ],
+    "agents": [
+     [
+      5.0,
+      0.0
+     ]
+    ]
+   },
+   "expected": {
+    "lossDb": 10.0
+   }
+  },
+  {
+   "id": "crowd-beside-inside-body",
+   "description": "Agent beside the link, inside the body radius. s = 0.25 <= r = 0.25, weight 1, 10 dB",
+   "terms": [
+    "crowd_shadow"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "crowd_loss_db": 10.0,
+    "crowd_loss_cap_db": 20.0,
+    "crowd_body_radius_m": 0.25,
+    "crowd_edge_m": 0.25,
+    "crowd_exclude_radius_m": 0.4
+   },
+   "input": {
+    "kind": "crowdLoss",
+    "receiver": [
+     0.0,
+     0.0
+    ],
+    "beacon": [
+     10.0,
+     0.0
+    ],
+    "agents": [
+     [
+      5.0,
+      0.25
+     ]
+    ]
+   },
+   "expected": {
+    "lossDb": 10.0
+   }
+  },
+  {
+   "id": "crowd-edge-middle",
+   "description": "Agent in the middle of the soft edge. s - r = 0.125 = e/2, cos(pi/2) = 0, weight 0.5, 5 dB",
+   "terms": [
+    "crowd_shadow"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "crowd_loss_db": 10.0,
+    "crowd_loss_cap_db": 20.0,
+    "crowd_body_radius_m": 0.25,
+    "crowd_edge_m": 0.25,
+    "crowd_exclude_radius_m": 0.4
+   },
+   "input": {
+    "kind": "crowdLoss",
+    "receiver": [
+     0.0,
+     0.0
+    ],
+    "beacon": [
+     10.0,
+     0.0
+    ],
+    "agents": [
+     [
+      5.0,
+      0.375
+     ]
+    ]
+   },
+   "expected": {
+    "lossDb": 5.0
+   }
+  },
+  {
+   "id": "crowd-outside",
+   "description": "Agent outside the soft edge. s = 0.5 = r + e, weight 0",
+   "terms": [
+    "crowd_shadow"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "crowd_loss_db": 10.0,
+    "crowd_loss_cap_db": 20.0,
+    "crowd_body_radius_m": 0.25,
+    "crowd_edge_m": 0.25,
+    "crowd_exclude_radius_m": 0.4
+   },
+   "input": {
+    "kind": "crowdLoss",
+    "receiver": [
+     0.0,
+     0.0
+    ],
+    "beacon": [
+     10.0,
+     0.0
+    ],
+    "agents": [
+     [
+      5.0,
+      0.5
+     ]
+    ]
+   },
+   "expected": {
+    "lossDb": 0.0
+   }
+  },
+  {
+   "id": "crowd-beyond-beacon-end",
+   "description": "Agent on the line but beyond the beacon end of the segment. distance to the segment is 2 (to the end point), weight 0",
+   "terms": [
+    "crowd_shadow"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "crowd_loss_db": 10.0,
+    "crowd_loss_cap_db": 20.0,
+    "crowd_body_radius_m": 0.25,
+    "crowd_edge_m": 0.25,
+    "crowd_exclude_radius_m": 0.4
+   },
+   "input": {
+    "kind": "crowdLoss",
+    "receiver": [
+     0.0,
+     0.0
+    ],
+    "beacon": [
+     10.0,
+     0.0
+    ],
+    "agents": [
+     [
+      12.0,
+      0.0
+     ]
+    ]
+   },
+   "expected": {
+    "lossDb": 0.0
+   }
+  },
+  {
+   "id": "crowd-behind-receiver",
+   "description": "Agent on the line behind the receiver. distance to the segment is 3 (to the start point), weight 0",
+   "terms": [
+    "crowd_shadow"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "crowd_loss_db": 10.0,
+    "crowd_loss_cap_db": 20.0,
+    "crowd_body_radius_m": 0.25,
+    "crowd_edge_m": 0.25,
+    "crowd_exclude_radius_m": 0.4
+   },
+   "input": {
+    "kind": "crowdLoss",
+    "receiver": [
+     0.0,
+     0.0
+    ],
+    "beacon": [
+     10.0,
+     0.0
+    ],
+    "agents": [
+     [
+      -3.0,
+      0.0
+     ]
+    ]
+   },
+   "expected": {
+    "lossDb": 0.0
+   }
+  },
+  {
+   "id": "crowd-excluded-near-receiver",
+   "description": "Agent on the link but inside the exclusion radius of the receiver. |A - R| = 0.3 < 0.4, ignored",
+   "terms": [
+    "crowd_shadow"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "crowd_loss_db": 10.0,
+    "crowd_loss_cap_db": 20.0,
+    "crowd_body_radius_m": 0.25,
+    "crowd_edge_m": 0.25,
+    "crowd_exclude_radius_m": 0.4
+   },
+   "input": {
+    "kind": "crowdLoss",
+    "receiver": [
+     0.0,
+     0.0
+    ],
+    "beacon": [
+     10.0,
+     0.0
+    ],
+    "agents": [
+     [
+      0.3,
+      0.0
+     ]
+    ]
+   },
+   "expected": {
+    "lossDb": 0.0
+   }
+  },
+  {
+   "id": "crowd-two-on-the-link",
+   "description": "Two agents on the link add up. 10 + 10 = 20 dB, equal to the cap",
+   "terms": [
+    "crowd_shadow"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "crowd_loss_db": 10.0,
+    "crowd_loss_cap_db": 20.0,
+    "crowd_body_radius_m": 0.25,
+    "crowd_edge_m": 0.25,
+    "crowd_exclude_radius_m": 0.4
+   },
+   "input": {
+    "kind": "crowdLoss",
+    "receiver": [
+     0.0,
+     0.0
+    ],
+    "beacon": [
+     10.0,
+     0.0
+    ],
+    "agents": [
+     [
+      3.0,
+      0.0
+     ],
+     [
+      7.0,
+      0.0
+     ]
+    ]
+   },
+   "expected": {
+    "lossDb": 20.0
+   }
+  },
+  {
+   "id": "crowd-three-capped",
+   "description": "Three agents on the link are capped. 10 + 10 + 10 = 30 dB, capped at 20 dB",
+   "terms": [
+    "crowd_shadow"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "crowd_loss_db": 10.0,
+    "crowd_loss_cap_db": 20.0,
+    "crowd_body_radius_m": 0.25,
+    "crowd_edge_m": 0.25,
+    "crowd_exclude_radius_m": 0.4
+   },
+   "input": {
+    "kind": "crowdLoss",
+    "receiver": [
+     0.0,
+     0.0
+    ],
+    "beacon": [
+     10.0,
+     0.0
+    ],
+    "agents": [
+     [
+      3.0,
+      0.0
+     ],
+     [
+      5.0,
+      0.0
+     ],
+     [
+      7.0,
+      0.0
+     ]
+    ]
+   },
+   "expected": {
+    "lossDb": 20.0
+   }
+  },
+  {
+   "id": "crowd-quarter-edge",
+   "description": "Agent a quarter of the edge width outside the body. (s - r) / e = 0.25, weight 0.5 (1 + cos(pi/4)) = 0.853553, 8.535534 dB",
+   "terms": [
+    "crowd_shadow"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "crowd_loss_db": 10.0,
+    "crowd_loss_cap_db": 20.0,
+    "crowd_body_radius_m": 0.25,
+    "crowd_edge_m": 0.25,
+    "crowd_exclude_radius_m": 0.4
+   },
+   "input": {
+    "kind": "crowdLoss",
+    "receiver": [
+     0.0,
+     0.0
+    ],
+    "beacon": [
+     10.0,
+     0.0
+    ],
+    "agents": [
+     [
+      5.0,
+      0.3125
+     ]
+    ]
+   },
+   "expected": {
+    "lossDb": 8.535534
+   }
+  },
+  {
+   "id": "crowd-diagonal-link",
+   "description": "Diagonal link, agent at the midpoint of the segment. (3, 4) lies on the segment from (0, 0) to (6, 8), s = 0, |A - R| = 5, 10 dB",
+   "terms": [
+    "crowd_shadow"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "crowd_loss_db": 10.0,
+    "crowd_loss_cap_db": 20.0,
+    "crowd_body_radius_m": 0.25,
+    "crowd_edge_m": 0.25,
+    "crowd_exclude_radius_m": 0.4
+   },
+   "input": {
+    "kind": "crowdLoss",
+    "receiver": [
+     0.0,
+     0.0
+    ],
+    "beacon": [
+     6.0,
+     8.0
+    ],
+    "agents": [
+     [
+      3.0,
+      4.0
+     ]
+    ]
+   },
+   "expected": {
+    "lossDb": 10.0
+   }
+  }
+ ]
+}

@@ -99,6 +99,30 @@ final class NavigationSessionTests: XCTestCase {
         XCTAssertNil(core.offRouteSince)
     }
 
+    func testUnknownPositionShowsMessageAndManualPositionClearsIt() {
+        var (core, clock) = tourOnStraightRoute()
+        clock.advance(tick)
+        core.tickUpdated(projected: nil, confidence: 0, at: clock.now, positionUnknown: true)
+        XCTAssertEqual(core.statusMessage, NavigationSessionCore.positionUnknownMessage)
+        XCTAssertEqual(NavigationSessionCore.positionUnknownMessage, "Position unbekannt - Standort setzen oder QR-Code scannen")
+
+        core.manualCalibration(at: SIMD2(15.5, 21.5))
+        XCTAssertNotEqual(core.statusMessage, NavigationSessionCore.positionUnknownMessage)
+        clock.advance(tick)
+        core.tickUpdated(projected: nil, confidence: 0, at: clock.now, positionUnknown: true)
+        XCTAssertNotEqual(core.statusMessage, NavigationSessionCore.positionUnknownMessage, "manual position holds")
+    }
+
+    func testUnknownMessageDisappearsWhenPositionReturns() {
+        var (core, clock) = tourOnStraightRoute()
+        clock.advance(tick)
+        core.tickUpdated(projected: nil, confidence: 0, at: clock.now, positionUnknown: true)
+        XCTAssertEqual(core.statusMessage, NavigationSessionCore.positionUnknownMessage)
+        clock.advance(tick)
+        core.tickUpdated(projected: SIMD2(15.5, 21.5), confidence: 0.9, at: clock.now)
+        XCTAssertNil(core.statusMessage)
+    }
+
     func testLowConfidenceHysteresis() {
         var core = NavigationSessionCore(graph: openGraph())
         core.confidenceUpdated(0.34)

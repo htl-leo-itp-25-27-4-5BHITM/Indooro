@@ -453,6 +453,19 @@ rewrites the files. Never re-record without a change note (what changed on purpo
 behaviour changed. The current files were recorded on Linux from the unchanged pipeline; re-recording on macOS from the
 same commit (no behaviour change) is open.
 
+Change note (fix-positioning-pipeline-defects, task 6.3): the golden files and `tools/beacon-lab/samples/synthetic-position-comparison-2.json`
+were re-recorded on Linux because the default distance filter changed from `.kalman` to `.timeConstant` (tau 2.0 s). Nothing else
+in the recorded fields changed on purpose (the new display state is not part of the golden lines). Inputs are simulated.
+
+Change note (fix-positioning-pipeline-defects, macOS CI fix): `rssi-only` was re-recorded on Linux; `demo-walk-seed-2` and
+`tour-stop-done` are unchanged and now also pass on macOS. Cause: the `.timeConstant` filter works in the log domain, and
+`pow(10, 10 * log10(11) / 10)` is 10.999999999999996 on Glibc but 11.0 or more on Darwin, while `activeMeasurements` kept a beacon only
+if `distance < maxDistanceMeters`: a saturated (11 m) ranging beacon was used on Linux and dropped on Apple at one tick
+(demo-walk-seed-2 tick 39, tour-stop-done tick 44). Fix: `BeaconMeasurementStore.boundedDistance` snaps distances within
+`distanceBoundEpsilonMeters` (1e-6 m) of the min/max onto the bound, and the selection uses `<= maxDistanceMeters` like the solver, so a
+saturated beacon stays in on every platform. The only recorded difference is `rssi-only`, where RSSI-saturated beacons (already exactly 11
+before) now count too. Tolerances and tests are unchanged. The benchmark baseline (trilateration-r2) still passes.
+
 ### Tolerance policy for cross-platform comparisons
 
 1. Same platform and toolchain: replay and golden comparisons are exact (Float bit patterns or `==`). Determinism tests
@@ -468,3 +481,30 @@ same commit (no behaviour change) is open.
 4. New baseline and golden tests compare floats only through `assertClose(_:_:accuracy:)` and
    `assertReplayMetricsClose` of `IndooroNavigationTestKit` (`ReplayTolerance` holds the three classes; a failure message
    names the class).
+
+## Positioning pipeline defects (fix-positioning-pipeline-defects)
+
+New test classes, all with simulated inputs (regression values, not field accuracy):
+
+| Class (package `IndooroKit`) | Target | Covers |
+| --- | --- | --- |
+| `PositionAgeOutTests` | IndooroNavigationTests | display states live / lastKnown / unknown, hold time 6.0 s, estimator reset on the unknown edge, recovery without crawl |
+| `ReferenceRSSITests` | IndooroNavigationTests | precedence layout value, measured-power byte, advertised level, default; 1.0 m at the reference RSSI |
+| `TimeConstantFilterTests` | IndooroNavigationTests | step response 63.2 %, rate independence, reset, `dt` clamp, determinism |
+| `SyntheticFixtureConstantsTests` | IndooroNavigationTests | generator constants differ from the solver defaults; ranging 55-65 lines per beacon and 60 s |
+| `NavigationReplayTests.testBlackoutAgesOut...` | IndooroNavigationTests | 20 s blackout: `unknownSeconds` about 12 s (20 s minus 2 s stale age minus 6 s hold), `maxLastKnownSeconds <= 6.0` |
+| `BeaconIdentityMatchingTests` | IndooroPositioningTests | exact match, fallback only inside the same UUID, no fallback for layout beacons without UUID, name path closed for unmatched iBeacon frames |
+| `IBeaconMeasuredPowerTests` | IndooroPositioningTests | measured-power byte parsing (0xC5 = -59, 24-byte frame rejected, 0x00 / 0x7F flagged invalid) |
+| `FilterKindComparisonTests` | IndooroReplayTests | prints the `FILTERAB` table of the Kalman / time-constant A/B (no assertions) |
+
+`IndooroPositioningTests` need CoreLocation-adjacent targets that SwiftPM only builds on Apple platforms (see `Package.swift`,
+`coreOnly`). The files `BeaconCatalog`, `BeaconRadio`, `IBeaconAdvertisement`, `PositioningEngine` and their tests contain no
+Apple-only API; they were compiled and run on Linux in a throw-away package that symlinks them (not committed). The macOS job
+runs them in the normal package.
+
+A/B switches for `NavigationReplayTests` (development only): `INDOORO_FILTER_KIND=kalman|timeConstant`,
+`INDOORO_FILTER_TAU=<seconds>`; unset = package default.
+
+Debug line of the live app: when beacons were ranged that match no layout beacon, `BeaconManager` writes the five most frequent
+unmatched identities with counts to the debug log (`Nicht zugeordnete iBeacons (Top 5): ...`, written at most every 10 s;
+`(Lokal: macOS/Xcode)`, unverified here). The post-session checklist asks that this list is empty or explained.

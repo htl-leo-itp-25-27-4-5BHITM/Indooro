@@ -20,12 +20,13 @@ No network access is needed or used.
 ## Quick start
 
 ```bash
-simlab describe scenarios                       # the 18 catalogue scenarios
+simlab describe scenarios                       # the 21 catalogue scenarios
 simlab generate straight --seed 1 --out /tmp/x  # writes straight-seed1.jsonl, .layout.json, .world.json
 simlab generate pause --seed 2 --out /tmp/y --layout builtin:testroom --world pessimistic
 simlab describe params --markdown               # parameter registry with source class
 simlab generate motion-straight --seed 1 --out /tmp/x  # adds step and heading lines (nominal motion profile)
 simlab generate straight --seed 1 --out /tmp/z --motion pessimistic   # motion for any scenario; --motion off disables it
+simlab generate crowd-busy --seed 1 --out /tmp/x   # opt-in bystander crowd; all crowd data is simulated, every parameter except the single-body loss is an assumption
 simlab validate my-scenario.json                # exit 2 with the JSON path of an invalid key
 ```
 
@@ -36,6 +37,8 @@ input). Running estimators and computing accuracy is the job of the follow-up ch
 
 Outputs are simulated and are not an accuracy claim. All motion data (`step`, `heading`) is `simulated` and every motion
 parameter is an assumption (`docs/MODEL.md` section 7). The limits are listed in `docs/MODEL.md`.
+
+Crowd and carry shadowing (opt-in, `--crowd light|normal|busy|off`, `--carry hand|pocket`): [`docs/MODEL.md`](docs/MODEL.md) section 8. All crowd data is `simulated` and every crowd parameter except the single-body loss is an `assumption`.
 
 Synthetic store layouts (`simlab storegen`, all output is synthetic): [`docs/STOREGEN.md`](docs/STOREGEN.md).
 
@@ -51,6 +54,10 @@ export INDOORO_REPLAY_BIN=/path/to/indooro-replay            # build: see docs/B
 simlab benchmark run --suite smoke --out out/smoke && simlab benchmark check --result out/smoke/result.json
 ```
 
+`simlab benchmark html --result result.json [--replay-dir DIR] --out report.html` renders one result as a single self-contained HTML file
+(inline CSS and SVG, no script, no verdict). Every figure and table carries the origin of the result (`simulated`, `external` or `measured`); with the
+files of `simlab benchmark run --keep-replay DIR` it adds the error CDF and the error per zone. See [`docs/BENCHMARK_REPORT.md`](docs/BENCHMARK_REPORT.md).
+
 ## Beacon plan evaluation
 
 `simlab plan-eval` compares candidate beacon plans (planner CSV, Lab export or layout beacon elements) by walking virtual shoppers through the store under
@@ -61,6 +68,18 @@ evidence envelope for staged readiness: [`docs/PLAN_EVALUATION.md`](docs/PLAN_EV
 ```bash
 simlab plan-eval --layout L.json --plan beacons-plan.csv --plan variant.csv --suite quick --out out/eval       # needs INDOORO_REPLAY_BIN
 simlab plan-eval --layout L.json --plan beacons-plan.csv --no-replay --out out/coverage                        # geometry and coverage only
+```
+
+## Beacon placement proposal
+
+`simlab plan-optimize --budget N [N2 ...]` proposes N beacon positions (the planner's admissible mounting positions) with a model-only surrogate and a local search on the
+real estimators over reserved design seeds (3001 to 3999), then compares the proposal with the planner's plan and a uniform grid of the same size on the held-out runs of
+the plan evaluation. Every output is labelled "Modellvorschlag, keine Messung, keine Kaufentscheidung" (simulated, advisory, a proposal, never readiness evidence or a purchase
+decision). Method, outputs, runtime and limits: [`docs/PLAN_OPTIMIZATION.md`](docs/PLAN_OPTIMIZATION.md).
+
+```bash
+simlab plan-optimize --layout L.json --budget 20 --suite quick --out out/proposal       # needs INDOORO_REPLAY_BIN
+simlab plan-optimize --layout L.json --budget 16 24 --no-replay --out out/model-only    # stage 1 only: model coverage, no estimator run
 ```
 
 ## Sensitivity studies

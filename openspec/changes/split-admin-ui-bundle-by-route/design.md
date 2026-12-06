@@ -57,8 +57,12 @@ Measured 243972 / 76532 after the split. Limit = measured + about 3 percent, rou
 
 Planner's view (not a decision): A or B; C leaves the blockage in place. In both A and B, `initialJS` keeps the protection of the entry chunk that D-12 asks for and gets about 39 percent lower than today.
 
-#### Decision TD-17
-Open. The team writes the chosen alternative, the numbers and their measurement (command, date) here. Until then the implementer does not change `totalJS` in `bundle-budget.json`.
+#### Decision D-14 (replaces TD-17)
+Decided 2026-12-06 (`docs/engineering/CLOUD-ROUTINE.md` 3d; the owner delegated it). None of A, B, C verbatim:
+- `initialJS`: at most 300000 bytes raw, never raised by the routine. Measured after the split: 243975 raw / 76520 gzip (`cd admin-ui && npm run build && npm run check:bundle`, 2026-12-06). gzip limit 100000 (below the former 125550).
+- `totalJS` and `css`: measured value plus 25 percent, rounded up to the next 5000, until the PR that merges the last of the seven blocked changes sets them to measured plus 10 percent rounded up. Measured on the split build: totalJS 640879 / 216109, css 93831 / 14240. Limits: totalJS 805000 / 275000, css 120000 / 20000. Every later raise is a team decision.
+- No lazy chunk above 150000 bytes raw without a PR note: implemented as a warning in the gate output (`CHUNK_WARN_RAW`), not as a failure. Largest lazy chunk measured: `contracts` 119220 raw / 41641 gzip.
+- `routeJS` is printed per route (largest: editor 390460 raw / 127945 gzip) and checked only if `bundle-budget.json` has a `routeJS` key; same for `chunkJS`. Neither key is set.
 
 ### 6. Suspense and tests
 The existing fallback `LoadingState` has `role="status"`; a page that also renders its own `LoadingState` for data shows two status regions in sequence, never together. The fallback text differs ("Seite wird geladen …" versus the page text), so `page-states.spec.ts` assertions on the page's own loading text still find it after the chunk arrived; they must be re-run, not assumed (EP-93 notes that spec is already timing-sensitive). `a11y.spec.ts` waits for `networkidle`, which now includes chunk requests.

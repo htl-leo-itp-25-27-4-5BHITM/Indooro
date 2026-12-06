@@ -112,4 +112,19 @@ class ErrorPolicyResourceTest {
                 .statusCode(503)
                 .body("correlationId", equalTo("demo-87654321"));
     }
+
+    @Test
+    void requestIdChangesOnlyTheCorrelationIdValueNotTheBodyFieldSet() {
+        var withoutHeader = given().when().get("/api/test-error-probe/boom").then().statusCode(500).extract();
+        var withHeader = given().header("X-Request-Id", "demo-12345678").when().get("/api/test-error-probe/boom")
+                .then().statusCode(500).extract();
+
+        java.util.Map<String, Object> plain = withoutHeader.jsonPath().getMap("$");
+        java.util.Map<String, Object> reported = withHeader.jsonPath().getMap("$");
+        org.junit.jupiter.api.Assertions.assertTrue(plain.keySet().containsAll(java.util.Set.of("error", "status", "correlationId")));
+        assertEquals(plain.keySet(), reported.keySet());
+        assertEquals("demo-12345678", reported.get("correlationId"));
+        assertEquals(plain.get("error"), reported.get("error"));
+        assertEquals(plain.get("status"), reported.get("status"));
+    }
 }
