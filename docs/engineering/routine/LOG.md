@@ -235,3 +235,4 @@ RUN   2026-12-06T16:36Z session=session_01HmikhNpubLswyg77zD2v8Y mode=full toolc
 NOTE  2026-12-06T16:36Z overlap: session_01HmikhSU26Uc3a8YjPjnd1i active (last push 16:27Z, holds editor/catalog/layout/simlab/admin-ui/backend-platform); this run takes only the free swift lane (non-positioning changes, 3e) and keeps own agents at 2-3
 CLAIM 2026-12-06T16:36Z evaluate-continuous-truth-in-positioning-lab(EP-101 task 1.4 Swift vector test, resume) session_01HmikhNpubLswyg77zD2v8Y
 CLAIM 2026-12-06T16:36Z add-guidance-instructions-model session_01HmikhNpubLswyg77zD2v8Y
+NOTE  2026-12-06T16:38Z container restarted (likely memory pressure: three local mvn verify + Playwright + sim at load ~40); dockerd restarted; resuming EP-44/48/52 rework, EP-83, EP-24 review with full mvn verify left to CI backend-test (local: targeted classes only), at most 2 heavy local builds
