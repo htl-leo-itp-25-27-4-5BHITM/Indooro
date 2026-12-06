@@ -83,4 +83,12 @@ final class ReferenceRSSITests: XCTestCase {
         XCTAssertGreaterThan(withLayout, withByte)
         XCTAssertGreaterThan(withByte, withDefault)
     }
+
+    func testNonRepresentableLayoutPowerIsSkipped() {
+        XCTAssertEqual(select(layout: 1e30, byte: -59), -59)
+        XCTAssertEqual(select(layout: -1e30, byte: -59), -59)
+        XCTAssertEqual(select(layout: .infinity, byte: -59), -59)
+        XCTAssertEqual(select(layout: .nan, byte: -59), -59)
+        XCTAssertEqual(select(layout: -60, byte: -59), -60)
+    }
 }

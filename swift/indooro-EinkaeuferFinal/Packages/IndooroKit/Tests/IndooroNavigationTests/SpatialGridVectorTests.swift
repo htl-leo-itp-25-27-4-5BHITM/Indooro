@@ -137,8 +137,6 @@ final class SpatialGridVectorTests: XCTestCase {
     /// Cases whose difference is documented in `spatial/DIVERGENCES.md`; a listed case must still differ.
     static let knownDivergences: [String: SpatialDivergence] = [
         "blocking-types-6x3": SpatialDivergence(field: "blockedRows", reason: "poi blocks in the iOS graph, not in the model", reference: "DIVERGENCES.md section 1"),
-        // The vector also has an element without `x`/`y`, which `LayoutElement` refuses to decode, so the app cannot load this layout at all.
-        "invalid-size-ignored-and-missing-size": SpatialDivergence(field: "blockedRows", reason: "iOS does not ignore non-positive sizes; element without x/y does not decode", reference: "DIVERGENCES.md section 2", layoutDoesNotDecode: true),
     ]
 
     func testGridBlockedCellsAndComponentsMatchTheConformanceVectors() {
@@ -159,14 +157,15 @@ final class SpatialGridVectorTests: XCTestCase {
         XCTAssertEqual(outcome.compared + outcome.skipped.count, cases.count, "every model case is compared or skipped")
     }
 
-    /// Measured 2026-12-06: 2 layout `boundary` cases (footprints.json) and the 2 listed divergences. Adding a vector with a
+    /// Measured 2026-12-06: 2 layout `boundary` cases (footprints.json) and the listed divergence `blocking-types-6x3`. Adding a vector with a
     /// `boundary` needs an entry here on purpose.
     static let expectedSkippedIDs: Set<String> = [
-        "outside-store-boundary", "boundary-triangle-edge-inclusive", "blocking-types-6x3", "invalid-size-ignored-and-missing-size",
+        "outside-store-boundary", "boundary-triangle-edge-inclusive", "blocking-types-6x3",
     ]
 
     func testUndecodableLayoutOfAnUnflaggedListedCaseFails() {
-        let broken: [String: Any] = ["gridSize": ["width": 3, "height": 2], "elements": [["type": "shelf", "y": 0]]]
+        // A missing coordinate no longer makes a layout undecodable (EP-106); a string coordinate still does.
+        let broken: [String: Any] = ["gridSize": ["width": 3, "height": 2], "elements": [["type": "shelf", "x": "a", "y": 0]]]
         let vector = case_("broken", rows: ["...", "..."], layout: broken)
         let unflagged = ["broken": SpatialDivergence(field: "blockedRows", reason: "test", reference: "synthetic")]
         XCTAssertEqual(SpatialGridComparison.run([vector], divergences: unflagged).failures.count, 1)
@@ -178,8 +177,15 @@ final class SpatialGridVectorTests: XCTestCase {
         XCTAssertTrue(SpatialGridComparison.run([decodes], divergences: stale).failures.first?.contains("stale") == true)
     }
 
-    /// Floor for the compared count. Measured 2026-12-06 on Linux (swift:6.2-noble): 46 model cases, 42 compared, 4 skipped
-    /// (2 layout `boundary`, 2 listed divergences). Floor = 42 minus an allowance of 2; never below the spec minimum of 25.
+    func testLayoutWithElementWithoutCoordinatesBuildsAGraphWithoutIt() throws {
+        let json = #"{"shopName":"T","gridSize":{"width":4,"height":1},"elements":[{"id":1,"type":"shelf","x":1,"y":0,"width":1,"height":1},{"id":2,"type":"shelf","y":0,"width":1,"height":1}]}"#
+        let layout = try JSONDecoder().decode(LayoutData.self, from: Data(json.utf8))
+        XCTAssertEqual(layout.elements.count, 1)
+        XCTAssertEqual(SpatialGridComparison.derive(layout).blockedRows, [".#.."])
+    }
+
+    /// Floor for the compared count. Measured 2026-12-06 on Linux (swift:6.2-noble): 46 model cases, 43 compared, 3 skipped
+    /// (2 layout `boundary`, 1 listed divergence). Floor = 43 minus an allowance of 2; never below the spec minimum of 25.
     static let minimumCompared = 40
 
     private func case_(_ id: String, rows: [String], layout: [String: Any]) -> SpatialVectorCase {
