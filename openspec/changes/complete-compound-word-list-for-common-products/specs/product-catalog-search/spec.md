@@ -42,3 +42,13 @@ For compounds of the committed demo catalogue whose parts are in the word list, 
 - **GIVEN** an index created before the change
 - **WHEN** the word list file changes
 - **THEN** that index is unchanged until a new index version is created and activated
+
+#### Scenario: Perf gate is not loosened
+- **GIVEN** the committed `perf/budgets.json` with `search.analyze.demo.tokens.compound` max 798
+- **WHEN** the extended word list is indexed and `SearchIndexWorkBenchmarkTest` runs against OpenSearch
+- **THEN** the measured value is at most 798 and `budgets.json` is unchanged by this change
+
+#### Scenario: Previously unsplittable compound is split
+- **GIVEN** the extended word list
+- **WHEN** `CompoundQuerySplitterTest` runs
+- **THEN** `Mineralwasser` is asserted as split and a real term with a part shorter than 4 letters is still asserted as not split
