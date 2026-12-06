@@ -1,16 +1,16 @@
 ## 0. Preconditions
 
-- [ ] 0.1 Confirm `define-spatial-store-model` is merged: `ls spatial/vectors/*.json` and `ls openspec/specs/spatial-store-model openspec/changes/define-spatial-store-model 2>/dev/null` (the vectors must exist; the spec exists in one of the two places). If not merged, stop and report BLOCKER (vector and aisle tests cannot be green).
-- [ ] 0.2 Confirm `extend-recording-format-provenance` is merged: `ls recording/schema/indooro-recording-3.schema.json` and `ls recording/schema/samples`. If missing, stop and report BLOCKER.
-- [ ] 0.3 Record the starting state: `git log -1 --format=%H`, `python3 --version` (must be >= 3.11), `ls tools/sim-lab tools/sim-lab/indooro_sim`, `ls docs/engineering/research/beacon-signal` (verify `PARAMETERS.md` and `RESULTS.md` are present).
-- [ ] 0.4 Create branch `eng/add-simulation-lab-core`; run `npx -y @fission-ai/openspec@1.3.1 validate add-simulation-lab-core --strict`.
+- [x] 0.1 Confirm `define-spatial-store-model` is merged: `ls spatial/vectors/*.json` and `ls openspec/specs/spatial-store-model openspec/changes/define-spatial-store-model 2>/dev/null` (the vectors must exist; the spec exists in one of the two places). If not merged, stop and report BLOCKER (vector and aisle tests cannot be green).
+- [x] 0.2 Confirm `extend-recording-format-provenance` is merged: `ls recording/schema/indooro-recording-3.schema.json` and `ls recording/schema/samples`. If missing, stop and report BLOCKER.
+- [x] 0.3 Record the starting state: `git log -1 --format=%H`, `python3 --version` (must be >= 3.11), `ls tools/sim-lab tools/sim-lab/indooro_sim`, `ls docs/engineering/research/beacon-signal` (verify `PARAMETERS.md` and `RESULTS.md` are present).
+- [x] 0.4 Create branch `eng/add-simulation-lab-core`; run `npx -y @fission-ai/openspec@1.3.1 validate add-simulation-lab-core --strict`.
 
 ## 1. Packaging and baseline of the prototype
 
-- [ ] 1.1 Add `tools/sim-lab/pyproject.toml` (name `indooro-sim-lab`, `requires-python >=3.11`, packages `indooro_sim`, console script `simlab = indooro_sim.cli:main`, extras `proto`, `experiments`, `dev`) and `tools/sim-lab/constraints.txt` with exact versions resolved on a clean venv (`pip install numpy pytest jsonschema && pip freeze`). Result: `pip install -c tools/sim-lab/constraints.txt -e "tools/sim-lab[dev]"` works.
-- [ ] 1.2 Add `tools/sim-lab/tests/test_packaging.py` (every dependency pinned, no network: monkeypatch `socket.socket`) and a smoke test that imports `indooro_sim` and runs the existing prototype `ShadowField` (baseline before refactoring).
-- [ ] 1.3 Add `tools/sim-lab/README.md` (purpose, install, `simlab` examples, "all outputs are simulated"); keep it short, details go to `docs/MODEL.md`.
-- [ ] 1.4 Add module notices ("research prototype, not the iOS implementation", `PROTOTYPE = True`) to `indooro_sim/estimators.py` and `indooro_sim/metrics.py`; add `extras` note to both experiments' docstrings.
+- [x] 1.1 Add `tools/sim-lab/pyproject.toml` (name `indooro-sim-lab`, `requires-python >=3.11`, packages `indooro_sim`, console script `simlab = indooro_sim.cli:main`, extras `proto`, `experiments`, `dev`) and `tools/sim-lab/constraints.txt` with exact versions resolved on a clean venv (`pip install numpy pytest jsonschema && pip freeze`). Result: `pip install -c tools/sim-lab/constraints.txt -e "tools/sim-lab[dev]"` works.
+- [x] 1.2 Add `tools/sim-lab/tests/test_packaging.py` (every dependency pinned, no network: monkeypatch `socket.socket`) and a smoke test that imports `indooro_sim` and runs the existing prototype `ShadowField` (baseline before refactoring).
+- [x] 1.3 Add `tools/sim-lab/README.md` (purpose, install, `simlab` examples, "all outputs are simulated"); keep it short, details go to `docs/MODEL.md`.
+- [x] 1.4 Add module notices ("research prototype, not the iOS implementation", `PROTOTYPE = True`) to `indooro_sim/estimators.py` and `indooro_sim/metrics.py`; add `extras` note to both experiments' docstrings.
 
 ## 2. Spatial model and layout (tests first)
 
