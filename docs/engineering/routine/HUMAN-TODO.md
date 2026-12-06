@@ -19,6 +19,9 @@ Maintained by the routine. Open tasks (`- [ ]`) tagged `(Lokal: …)`, `(Gerät:
 - **TD-9** (concerns EP-02 and EP-12, both merged): confirm the spatial model decisions (anchor/poi/checkout/cooler blocking, meaning of `accessAngle`; the editor writes 90 everywhere).
 - **TD-15** (concerns EP-47, merged-open-human-tasks): legal wording, privacy notice, retention justification and data-subject procedure for `docs/privacy/DATA_INVENTORY.md`; periods of the two opt-in steps.
 
+- **Bundle budget (EP-19, blocked, PR #369)**: admin-ui `check:bundle` totalJS raw 636494 B > budget 635000 B (gzip within budget). Decide: raise `totalJS.raw` in `admin-ui/scripts/bundle-budget.json` by about 5 kB (already raised once for EP-13), or require a size cut. The routine does not change the gate by itself.
+- **EP-13 task 0.5 (Mensch)**: PDF stage decision; tasks 7.1-7.4 of add-floorplan-vector-import wait for it.
+
 ## For the release PR to main (copy as is)
 
 - EP-67: the release PR to main needs a new `# @accepted` block in api/openapi/oasdiff-accepted-breaking.txt for 7 readiness enum values; and `info.version` of the shared contract must be raised (rule R6 warning).
