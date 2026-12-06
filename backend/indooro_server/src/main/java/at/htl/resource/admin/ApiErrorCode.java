@@ -20,7 +20,14 @@ public enum ApiErrorCode {
     VALIDATION_FAILED,
     DUPLICATE,
     CATALOG_UNAVAILABLE,
-    STORE_REQUIRED;
+    STORE_REQUIRED,
+    OFFER_PRODUCT_UNKNOWN,
+    OFFER_PERIOD_INVALID,
+    OFFER_PRICE_INVALID,
+    OFFER_LABEL_INVALID,
+    OFFER_OVERLAP,
+    PLACEMENT_NO_SHELF,
+    NO_ACTIVE_LAYOUT;
 
     /** Default code derived from the HTTP status. */
     public static ApiErrorCode forStatus(int status) {
