@@ -215,3 +215,30 @@ Kalman im eingeschwungenen Zustand mit Q = 4.0 und R = 0.02 hat die Verstaerkung
 betraegt rund 14.7 Updates. Die Zeitkonstante des neuen Filters ist in Sekunden definiert (Verstaerkung `1 - exp(-dt / tau)`,
 63.2 % eines Sprungs nach tau, unabhaengig von der Update-Rate); die Replay-Tabelle oben misst den Lag am synthetischen
 Szenario, nicht an echten Aufnahmen.
+
+## Navigation quality metrics (use-aisle-confidence-in-navigation)
+
+Replay with the new quality input is opt-in (`ReplayQualityOptions(useQualityInput: true)`); the default replay and all committed
+traces are unchanged (golden traces not re-recorded). All numbers below are `simulated` (synthetic recordings of
+`NavigationReplayTests`, seeds 11 and 55, tick 0.35 s, strategy `trilateration`, provisional defaults of `NavigationQualityConfig`),
+printed as `QUALITY` lines by `ReplayQualityMetricsTests.testQualityInputDoesNotAddFalseReroutesOnTheBaselineScenarios`.
+
+| Scenario | Rule | reroutes | falseReroutes | degradedSeconds | unknownSeconds | qualityToggles |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `stationary60s` | distance + hold (today) | 0 | 0 | 53.9 | 0.7 | 2 |
+| `stationary60s` | position quality (trilateration spread) | 0 | 0 | 58.8 | 0.7 | 2 |
+| `wrongAisle` | distance + hold (today) | 1 | 0 | 4.9 | 0.7 | 4 |
+| `wrongAisle` | position quality (trilateration spread) | 0 | 0 | 34.3 | 0.7 | 2 |
+
+Reading (not a tuning result): the provisional spread mapping `1.5 + 2.0 * residual + 3.0 * (1 - geometryScore)` has a smallest value
+of about 4.5 m on these recordings, above `spreadExitDegraded` 4.0 m, so the trilateration strategy hardly reaches `tracking` and the
+quality rule suppresses the wrong-aisle reroute (0 instead of 1). The design's relative acceptance (wrong-aisle delay not above the
+baseline) is therefore NOT met for trilateration with these placeholders. The values are not changed here: they are fixed by the
+spec and are tuned only by the procedure of the design (D8, team decision on `P_target`). The app wiring of the quality input stays
+off until then. The Swift aisle lookup (`SpatialAisles`, conformance-tested against `spatial/vectors/aisles.json`) exists now, but no
+aisle metric (`aisleSwitchCount`, `wrongAisleDetectionDelays`) is reported for trilateration: it has no aisle posterior (aisle
+behaviour disabled by design). No field values: no walk exists.
+
+Spread against true error on the same two recordings (simulated, trilateration, review measurement): spread p50 6.7 m / 5.1 m
+(stationary60s / wrongAisle), smallest 4.2 m / 4.3 m; true error p50 1.0 m / 0.8 m, p80 1.6 m / 2.7 m. The published spread is two to
+three times the error it is meant to cover; this is the cause of the suppressed reroute (design D7a).

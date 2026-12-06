@@ -508,3 +508,19 @@ A/B switches for `NavigationReplayTests` (development only): `INDOORO_FILTER_KIN
 Debug line of the live app: when beacons were ranged that match no layout beacon, `BeaconManager` writes the five most frequent
 unmatched identities with counts to the debug log (`Nicht zugeordnete iBeacons (Top 5): ...`, written at most every 10 s;
 `(Lokal: macOS/Xcode)`, unverified here). The post-session checklist asks that this list is empty or explained.
+
+## Navigation quality and aisle confidence (use-aisle-confidence-in-navigation)
+
+All inputs simulated or synthetic; the aisle lookup is injected (`NavigationAisleLookup`), the Swift implementation is `SpatialAisles`, conformance-tested in `SpatialAisleVectorTests`.
+
+| Class (package `IndooroKit`) | Target | Covers |
+| --- | --- | --- |
+| `NavigationQualityTests` | IndooroNavigationTests | documented defaults of `NavigationQualityConfig`, trilateration spread mapping, no quality input = existing path, state machine (hysteresis, hold, manual position, unknown, messages, halo clamp) |
+| `AisleTrackerTests` | IndooroNavigationTests | sustained switch at 2.0 s, oscillating posterior, margin, freeze, loss, tie and id 0 |
+| `RouteAisleEvidenceTests` | IndooroNavigationTests | aisle evidence for off-route: lateral noise, wrong aisle with posterior (switch 2.0 s, reroute 4.5 s), flag off, trilateration, open area, junction, walking away, bounded lock escape |
+| `ReplayQualityMetricsTests` | IndooroNavigationTests | determinism of the new replay metrics, quality CSV, `QUALITY` comparison lines (see `BASELINE.md`) |
+| `SnapshotTickAdapterTests` (additions) | IndooroPositioningTests | tick carries trilateration quality (spread 4.6 m from residual 0.8 and geometry 0.5), absent without solver values (runs on Linux) |
+| `scripts/field/test_tune_quality_thresholds.py` | `python3 -I -m unittest discover scripts/field` | reliability table, deterministic output, bad input |
+
+Replay output of the default path is unchanged: golden traces and `NavigationReplayTests` thresholds were not touched, so no
+re-recording was needed.

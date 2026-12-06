@@ -31,6 +31,11 @@ final class NavigationSession: ObservableObject {
     @Published private(set) var remainingRouteLength: Float = 0
     @Published private(set) var isLowConfidence = false
     @Published private(set) var statusMessage: String?
+    /// Positionsqualitaet und Halo-Radius aus dem Core (use-aisle-confidence-in-navigation 2.3).
+    /// Ohne Qualitaetseingang gilt `degraded`, solange die Konfidenz niedrig ist, und der Halo-Radius ist `nil`.
+    /// (Lokal: macOS/Xcode) Nicht gebaut: in der Cloud nur der Kern auf Linux.
+    @Published private(set) var positionQuality: PositionQualityState = .tracking
+    @Published private(set) var haloRadiusMeters: Float?
     /// Kartenpunkt des aktiven Stopps (Zielmarker im Einzelziel-Modus).
     @Published private(set) var targetPosition: CGPoint?
     /// Herkunft des Routenursprungs (Position, Eingang oder erledigter Stopp).
@@ -348,6 +353,8 @@ final class NavigationSession: ObservableObject {
         assign(\.activeStopID, core.activeStopID)
         assign(\.isLowConfidence, core.isLowConfidence)
         assign(\.statusMessage, core.statusMessage)
+        assign(\.positionQuality, core.positionQuality)
+        assign(\.haloRadiusMeters, core.haloRadiusMeters)
         assign(\.routeProgress, core.routeProgress)
         assign(\.remainingRouteLength, core.remainingRouteLength)
 

@@ -1,0 +1,11 @@
+t,confidence,spread_m,state,true_aisle,est_aisle
+0.350,0.640,2.500,tracking,3,3
+0.700,0.660,2.700,tracking,3,3
+1.050,0.610,3.100,tracking,3,5
+1.400,0.320,4.800,degraded,3,5
+1.750,0.340,5.200,degraded,3,3
+2.100,0.280,6.400,degraded,5,3
+2.450,0.200,,unknown,,
+2.800,0.630,2.200,tracking,5,5
+3.150,0.690,1.900,tracking,5,5
+3.500,0.700,0.400,tracking,,

@@ -85,6 +85,10 @@ public struct PositionEstimate: Equatable, Sendable {
     public var wasHeld: Bool
     /// Display state (live, last known, unknown) when the strategy models it; `nil` = derive from `point`.
     public var display: PositionDisplay?
+    /// Solver residual and geometry score of the tick (trilateration only); input of the provisional spread
+    /// mapping of `NavigationEstimateQuality.make` (use-aisle-confidence-in-navigation D1). `nil` = not modelled.
+    public var solverResidualMeters: Float?
+    public var geometryScore: Float?
 
     public init(
         t: TimeInterval,
@@ -97,7 +101,9 @@ public struct PositionEstimate: Equatable, Sendable {
         aisleProbability: Float? = nil,
         beaconsUsed: Int = 0,
         wasHeld: Bool = false,
-        display: PositionDisplay? = nil
+        display: PositionDisplay? = nil,
+        solverResidualMeters: Float? = nil,
+        geometryScore: Float? = nil
     ) {
         self.t = t
         self.strategy = strategy
@@ -110,6 +116,8 @@ public struct PositionEstimate: Equatable, Sendable {
         self.beaconsUsed = beaconsUsed
         self.wasHeld = wasHeld
         self.display = display
+        self.solverResidualMeters = solverResidualMeters
+        self.geometryScore = geometryScore
     }
 }
 
