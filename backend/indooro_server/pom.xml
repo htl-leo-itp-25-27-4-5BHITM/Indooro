@@ -16,6 +16,7 @@
         <quarkus.platform.version>3.6.0</quarkus.platform.version>
         <opensearch.version>2.9.0</opensearch.version>
         <jacocoArgLine></jacocoArgLine>
+        <jqwik.version>1.8.5</jqwik.version>
     </properties>
 
     <dependencyManagement>
@@ -155,6 +156,12 @@
         <dependency>
             <groupId>io.rest-assured</groupId>
             <artifactId>rest-assured</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>net.jqwik</groupId>
+            <artifactId>jqwik</artifactId>
+            <version>${jqwik.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
