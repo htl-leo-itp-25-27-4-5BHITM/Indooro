@@ -21,10 +21,11 @@ try:  # the benchmark group is optional: `simlab generate` and `simlab storegen`
     from .bench import layoutgen as layoutgen_cli
     from .plan_eval import cli as plan_eval_cli
     from .sensitivity import cli as sensitivity_cli
+    from .optimize import cli as optimize_cli
 except ImportError as _e:  # pragma: no cover - exercised by tests/storegen/test_cli.py with a blocking import hook
     if "indooro_sim.bench" not in f"{getattr(_e, 'name', '')} {_e}":
         raise
-    bench_cli = layoutgen_cli = plan_eval_cli = sensitivity_cli = None
+    bench_cli = layoutgen_cli = plan_eval_cli = sensitivity_cli = optimize_cli = None
 
 EXIT_OK, EXIT_INVALID, EXIT_GENERATION = 0, 2, 3
 
@@ -178,6 +179,7 @@ def build_parser() -> argparse.ArgumentParser:
         bench_cli.register(sub)
         plan_eval_cli.register(sub)
         sensitivity_cli.register(sub)
+        optimize_cli.register(sub)
     return ap
 
 
