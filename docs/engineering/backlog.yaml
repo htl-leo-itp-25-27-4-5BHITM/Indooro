@@ -38,7 +38,7 @@ changes:
   - {id: add-crowd-and-body-shadowing-simulation, ep: EP-59, program: simulation, wave: 6, cloud: 1, lane: simlab, depends_on: [EP-25, EP-08], soft: [EP-26, EP-27, EP-17], status: ready-after-deps}
   - {id: extend-ci-test-coverage,              ep: EP-28, program: quality,     wave: 1, cloud: 1, lane: ci,       depends_on: [],                   soft: [],                   status: merged-open-human-tasks}
   - {id: add-admin-ui-e2e-suite,               ep: EP-56, program: quality,     wave: 5, cloud: 3, lane: admin-ui, depends_on: [],                   soft: [EP-28, EP-55],       status: merged-open-human-tasks}
-  - {id: add-layout-save-concurrency-and-history, ep: EP-20, program: digitalization, wave: 3, cloud: 1, lane: layout, depends_on: [],                    soft: [EP-13, EP-16],      status: in-progress}
+  - {id: add-layout-save-concurrency-and-history, ep: EP-20, program: digitalization, wave: 3, cloud: 1, lane: layout, depends_on: [],                    soft: [EP-13, EP-16],      status: merged-open-human-tasks}
   - {id: add-layout-publish-workflow,          ep: EP-52, program: digitalization, wave: 3, cloud: 1, lane: layout, depends_on: [],                    soft: [EP-12, EP-16, EP-20], status: ready}
   - {id: add-particle-filter-position-estimator, ep: EP-31, program: positioning, wave: 5, cloud: 2, lane: swift, depends_on: [EP-01, EP-02, EP-05, EP-06], soft: [EP-04, EP-27, EP-33], needs_to_finish: [EP-09], status: blocked-team}
   - {id: add-pdr-fusion-strategy,              ep: EP-33, program: positioning, wave: 4, cloud: 2, lane: swift,    depends_on: [EP-05],                soft: [EP-27, EP-09, EP-06], status: ready-after-deps}
