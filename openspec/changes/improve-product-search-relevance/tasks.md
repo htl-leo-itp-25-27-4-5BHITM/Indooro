@@ -58,6 +58,6 @@
 
 ## 8. Final verification
 
-- [ ] 8.1 `cd backend/indooro_server && ./mvnw -q verify` green with OpenSearch available (as CI `backend-test`), and `./mvnw -q test` green without OpenSearch (quality test skipped).
-- [ ] 8.2 `npx -y @fission-ai/openspec@1.3.1 validate improve-product-search-relevance --strict` green.
+- [x] 8.1 `cd backend/indooro_server && ./mvnw -q verify` green with OpenSearch available (as CI `backend-test`), and `./mvnw -q test` green without OpenSearch (quality test skipped).
+- [x] 8.2 `npx -y @fission-ai/openspec@1.3.1 validate improve-product-search-relevance --strict` green.
 - [ ] 8.3 Update the status of EP-42 in `docs/engineering/backlog.yaml` in the PR that merges this change; the PR description carries the per-kind table before and after and says explicitly that the numbers come from self-written queries on a demo catalogue.
