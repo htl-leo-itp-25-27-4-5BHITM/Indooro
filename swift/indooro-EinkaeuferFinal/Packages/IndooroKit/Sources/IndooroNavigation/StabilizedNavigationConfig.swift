@@ -36,6 +36,9 @@ public struct BeaconPositioningConfig : Sendable {
     var minBeaconCountForSolution: Int = 3
     var minDistanceMeters: Float = 0.35
     var maxDistanceMeters: Float = 11.0
+    /// Distances within this margin of `minDistanceMeters`/`maxDistanceMeters` snap onto the bound, so the
+    /// `<= maxDistanceMeters` selection does not depend on libm rounding (Glibc vs Darwin `pow`/`log10`).
+    var distanceBoundEpsilonMeters: Float = 1e-6
     var pathLossExponent: Float = 2.8
     var defaultTxPowerDBm: Float = -72
     /// Time constant of the per-beacon distance filter (`BeaconFilterKind.timeConstant`).

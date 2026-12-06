@@ -457,6 +457,15 @@ Change note (fix-positioning-pipeline-defects, task 6.3): the golden files and `
 were re-recorded on Linux because the default distance filter changed from `.kalman` to `.timeConstant` (tau 2.0 s). Nothing else
 in the recorded fields changed on purpose (the new display state is not part of the golden lines). Inputs are simulated.
 
+Change note (fix-positioning-pipeline-defects, macOS CI fix): `rssi-only` was re-recorded on Linux; `demo-walk-seed-2` and
+`tour-stop-done` are unchanged and now also pass on macOS. Cause: the `.timeConstant` filter works in the log domain, and
+`pow(10, 10 * log10(11) / 10)` is 10.999999999999996 on Glibc but 11.0 or more on Darwin, while `activeMeasurements` kept a beacon only
+if `distance < maxDistanceMeters`: a saturated (11 m) ranging beacon was used on Linux and dropped on Apple at one tick
+(demo-walk-seed-2 tick 39, tour-stop-done tick 44). Fix: `BeaconMeasurementStore.boundedDistance` snaps distances within
+`distanceBoundEpsilonMeters` (1e-6 m) of the min/max onto the bound, and the selection uses `<= maxDistanceMeters` like the solver, so a
+saturated beacon stays in on every platform. The only recorded difference is `rssi-only`, where RSSI-saturated beacons (already exactly 11
+before) now count too. Tolerances and tests are unchanged. The benchmark baseline (trilateration-r2) still passes.
+
 ### Tolerance policy for cross-platform comparisons
 
 1. Same platform and toolchain: replay and golden comparisons are exact (Float bit patterns or `==`). Determinism tests

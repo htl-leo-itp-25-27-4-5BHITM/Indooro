@@ -132,10 +132,7 @@ public final class BeaconMeasurementStore {
             let smoothed = timeFilters[key]?.update(10 * log10(bounded), at: timestamp) ?? 10 * log10(bounded)
             filtered = pow(10, smoothed / 10)
         }
-        let clamped = min(
-            Double(config.maxDistanceMeters),
-            max(Double(config.minDistanceMeters), filtered)
-        )
+        let clamped = boundedDistance(filtered)
         measurements[key] = BeaconSourceMeasurement(
             distanceMeters: clamped,
             quality: quality,
@@ -143,6 +140,20 @@ public final class BeaconMeasurementStore {
             lastSeenAt: timestamp
         )
         return clamped
+    }
+
+    /// Klemmt eine Distanz auf `minDistanceMeters ... maxDistanceMeters`. Werte innerhalb von
+    /// `distanceBoundEpsilonMeters` einer Grenze rasten exakt auf der Grenze ein: der dB-Hin-und-Rueck-Weg
+    /// (`pow(10, 10 * log10(d) / 10)`) liefert fuer d = 11 auf Glibc 10.999999999999996, auf Darwin 11.0 oder mehr.
+    /// Ohne das Einrasten entschiede der Grenzvergleich in `activeMeasurements` je nach libm anders (macOS-CI: ein Beacon
+    /// weniger an genau einem Tick). Eine gesaettigte Messung (== max) bleibt in der Loesung, wie im Solver (`<=`).
+    func boundedDistance(_ distance: Double) -> Double {
+        let lower = Double(config.minDistanceMeters)
+        let upper = Double(config.maxDistanceMeters)
+        let epsilon = Double(config.distanceBoundEpsilonMeters)
+        if distance >= upper - epsilon { return upper }
+        if distance <= lower + epsilon { return lower }
+        return distance
     }
 
     /// RSSI-Samples eines Beacons werden nur verarbeitet, solange kein frisches Ranging vorliegt.
@@ -193,10 +204,10 @@ public final class BeaconMeasurementStore {
         switch config.filterKind {
         case .kalman:
             let raw = PositioningPipeline.rssiDistance(rssi: averageRSSI, txPower: reference, config: config)
-            distance = filters[key]?.filter(raw) ?? raw
+            distance = boundedDistance(filters[key]?.filter(raw) ?? raw)
         case .timeConstant:
             let smoothed = timeFilters[key]?.update(averageRSSI, at: timestamp) ?? averageRSSI
-            distance = PositioningPipeline.rssiDistance(rssi: smoothed, txPower: reference, config: config)
+            distance = boundedDistance(PositioningPipeline.rssiDistance(rssi: smoothed, txPower: reference, config: config))
         }
         measurements[key] = BeaconSourceMeasurement(
             distanceMeters: distance,
@@ -259,7 +270,7 @@ public final class BeaconMeasurementStore {
             }
             let measurement = selected.measurement
             guard measurement.distanceMeters > 0,
-                  measurement.distanceMeters < Double(config.maxDistanceMeters),
+                  measurement.distanceMeters <= Double(config.maxDistanceMeters), // saturated (== max) stays in, like the solver's `<=`
                   measurement.quality > 0 else {
                 return nil
             }
