@@ -6,7 +6,8 @@ tool and estimates a position from the measurements alone: `trilateration` = cen
 `weightedCentroid` = RSSI weighted centroid. It logs which line types it read, so tests can prove that no `truth` line
 arrives. Environment switches (tests only):
   STUB_LOG=<file>          append one JSON line {recording, lineTypes} per call
-  STUB_CRASH_ON=<text>     exit 1 when the recording path contains the text
+  STUB_CRASH_CALLS=<n,..|all>  exit 1 on these 1-based call numbers (file names are neutral on purpose, so a call is
+                           identified by its number; needs STUB_COUNT=<file>, serial runs only)
   STUB_DROP=<strategy>     leave the strategy out of the output
   STUB_BIAS=<id>:<metres>  shift every estimate of the strategy east by this amount (a deliberately worse strategy)
   STUB_EXTRA=<id,...>      additional known strategy ids
@@ -48,10 +49,14 @@ def main(argv):
     if rec is None or layout is None:
         sys.stderr.write("No recording or layout given\n")
         return 2
-    crash = os.environ.get("STUB_CRASH_ON")
-    if crash and crash in rec:
-        sys.stderr.write("stub: simulated crash\n")
-        return 1
+    crash = os.environ.get("STUB_CRASH_CALLS")
+    if crash:
+        counter = Path(os.environ["STUB_COUNT"])
+        n = (int(counter.read_text()) if counter.exists() else 0) + 1
+        counter.write_text(str(n))
+        if crash == "all" or str(n) in crash.split(","):
+            sys.stderr.write("stub: simulated crash\n")
+            return 1
     for s in strategies:
         if s not in KNOWN:
             sys.stderr.write(f"Unknown strategy {s}. Known strategies: {', '.join(KNOWN)}\n")
@@ -63,7 +68,7 @@ def main(argv):
         types[l["type"]] = types.get(l["type"], 0) + 1
     if os.environ.get("STUB_LOG"):
         with open(os.environ["STUB_LOG"], "a", encoding="utf-8") as fh:
-            fh.write(json.dumps({"recording": Path(rec).name, "lineTypes": types}) + "\n")
+            fh.write(json.dumps({"recording": Path(rec).name, "layoutName": Path(layout).name, "outName": name, "lineTypes": types}) + "\n")
     lay = json.loads(Path(layout).read_text(encoding="utf-8"))
     lay = lay.get("layout", lay)
     pos = {e["beaconId"]: (e["x"], e["y"]) for e in lay["elements"] if e.get("type") == "beacon"}

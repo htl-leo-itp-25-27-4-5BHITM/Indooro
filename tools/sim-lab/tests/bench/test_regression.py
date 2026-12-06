@@ -85,6 +85,15 @@ def test_regression_detected_lists_every_violated_metric(tmp_path, mini, capsys)
     assert "metric=p90" in err
 
 
+def test_gated_metric_that_lost_its_value_is_a_regression_not_a_silent_pass(tmp_path, mini, capsys):
+    base = make_baseline(tmp_path, mini[2])
+    scen = next(a["scenario"] for a in mini[2]["aggregates"] if a["scenario"])
+    doc = tweak(mini[2], "trilateration", scen, "p90", None)
+    assert run_cli("benchmark", "check", "--result", write(tmp_path / "x.json", doc), "--baseline", base) == 4
+    err = capsys.readouterr().err
+    assert "metric=p90" in err and "result=missing" in err
+
+
 def test_within_tolerance_passes(tmp_path, mini):
     base = make_baseline(tmp_path, mini[2])
     scen = next(a["scenario"] for a in mini[2]["aggregates"] if a["scenario"])

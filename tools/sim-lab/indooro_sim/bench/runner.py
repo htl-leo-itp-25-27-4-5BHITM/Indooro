@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import tempfile
 import time
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
@@ -81,17 +82,22 @@ def execute(task: Task) -> dict:
     t_gen = time.perf_counter() - t0
     work = Path(task.work) / rid
     work.mkdir(parents=True, exist_ok=True)
+    neutral = None
     try:
         original = work / f"{rid}.jsonl"
         layout_file = work / f"{rid}.layout.json"
-        blind = work / f"{rid}.blind.jsonl"
+        # the estimator sees neutral file names only: no scenario, world or seed in any path or `--name`
+        neutral = Path(tempfile.mkdtemp(prefix="blind-", dir=task.work))
+        blind = neutral / "input.jsonl"
+        blind_layout = neutral / "layout.json"
         original.write_text(g.recording, encoding="utf-8", newline="\n")
         layout_file.write_text(g.layout, encoding="utf-8", newline="\n")
         stripped, removed = R.strip_for_estimator(g.recording)
         assert R.count_truth_lines(stripped) == 0, "blind-input violated: a truth line reached the adapter"
         blind.write_text(stripped, encoding="utf-8", newline="\n")
+        blind_layout.write_text(g.layout, encoding="utf-8", newline="\n")
         t1 = time.perf_counter()
-        ticks, doc = R.run(Path(task.binary), blind, layout_file, task.strategies, work / "replay", rid, rid)
+        ticks, doc = R.run(Path(task.binary), blind, blind_layout, task.strategies, neutral / "replay", "run", rid)
         t_replay = time.perf_counter() - t1
         truth, heard, start = parse_recording(g.recording)
         model = _model(json.loads(g.layout), f"{spec.layout}")
@@ -107,11 +113,13 @@ def execute(task: Task) -> dict:
             keep.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(original, keep / f"{rid}.jsonl")
             shutil.copyfile(layout_file, keep / f"{rid}.layout.json")
-            shutil.copyfile(work / "replay" / f"{rid}-comparison.json", keep / f"{rid}.comparison.json")
+            shutil.copyfile(neutral / "replay" / "run-comparison.json", keep / f"{rid}.comparison.json")
         return {"spec": spec, "strategies": out, "truthLinesPassed": R.count_truth_lines(stripped), "truthLinesRemoved": removed,
                 "config": doc.get("config", {}), "timing": {"generateS": t_gen, "replayS": t_replay, "totalS": time.perf_counter() - t0}}
     finally:
         shutil.rmtree(work, ignore_errors=True)
+        if neutral is not None:
+            shutil.rmtree(neutral, ignore_errors=True)
 
 
 def default_work_dir() -> Path:

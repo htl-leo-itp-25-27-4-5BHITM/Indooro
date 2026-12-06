@@ -23,6 +23,9 @@ def test_truth_never_reaches_the_estimator(tmp_path, stub_bin, monkeypatch):
     assert run_cli(*_args(corpus, stub_bin, tmp_path / "o", tmp_path / "w")) == 0
     calls = [json.loads(l) for l in log.read_text().splitlines()]
     assert calls and all("truth" not in c["lineTypes"] for c in calls)
+    # no file name the estimator sees names the scenario, world, layout or seed
+    assert all(c["recording"] == "input.jsonl" for c in calls)
+    assert all(c["layoutName"] == "layout.json" and c["outName"] == "run" for c in calls)
     result = json.loads((tmp_path / "o" / "result.json").read_text())
     blind = next(c for c in result["audit"]["checks"] if c["id"] == "blind-input")
     assert blind["passed"] is True and blind["details"]["truthLinesPassed"] == 0 and blind["details"]["truthLinesRemoved"] > 0
@@ -41,7 +44,9 @@ def test_strip_for_estimator_removes_truth_and_simulator_parameters():
 
 
 def test_replay_crash_exits_3_and_names_recording_and_strategy(tmp_path, stub_bin, monkeypatch, capsys):
-    monkeypatch.setenv("STUB_CRASH_ON", "aisle-change__nominal__s2")
+    # call order: straight s1..s3, aisle-change s1..s3 -> call 5 is aisle-change seed 2
+    monkeypatch.setenv("STUB_CRASH_CALLS", "5")
+    monkeypatch.setenv("STUB_COUNT", str(tmp_path / "count"))
     corpus = make_corpus(tmp_path / "c")
     rc = run_cli(*_args(corpus, stub_bin, tmp_path / "o", tmp_path / "w"))
     err = capsys.readouterr().err
@@ -58,7 +63,8 @@ def test_strategy_missing_in_the_output_exits_3(tmp_path, stub_bin, monkeypatch,
 
 
 def test_keep_going_collects_all_failures_and_still_exits_3(tmp_path, stub_bin, monkeypatch, capsys):
-    monkeypatch.setenv("STUB_CRASH_ON", "straight__nominal")
+    monkeypatch.setenv("STUB_CRASH_CALLS", "all")
+    monkeypatch.setenv("STUB_COUNT", str(tmp_path / "count"))
     corpus = make_corpus(tmp_path / "c", scenarios=("straight",), seeds=(1, 2))
     assert run_cli(*_args(corpus, stub_bin, tmp_path / "o", tmp_path / "w", "--keep-going")) == 3
     err = capsys.readouterr().err

@@ -97,9 +97,11 @@ jobs:
 
       - name: baseline-revision-check
         if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          git fetch --no-tags origin "${{ github.base_ref }}"
-          python3 tools/sim-lab/benchmark/check_baseline_revision.py --base-ref "origin/${{ github.base_ref }}"
+          git fetch --no-tags origin "$BASE_REF"
+          python3 tools/sim-lab/benchmark/check_baseline_revision.py --base-ref "origin/$BASE_REF"
 
       - name: Report
         if: always()

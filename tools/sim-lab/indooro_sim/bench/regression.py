@@ -97,7 +97,10 @@ def check(result: dict, baseline: dict, rule: dict) -> Tuple[int, List[str]]:
                 continue
             for metric, spec in rule["gated"].items():
                 b, r = base["metrics"].get(metric, {}).get("value"), a["metrics"].get(metric, {}).get("value")
-                if b is None or r is None:
+                if b is None:
+                    continue
+                if r is None:             # a gated metric that had a value and has none now is never a silent pass
+                    violations.append(f"REGRESSION strategy={sid} {where} metric={metric} baseline={b:g} result=missing tolerance={float(spec['tolerance']):g}")
                     continue
                 tol = float(spec["tolerance"])
                 worse = (r - b) if spec["worse"] == "higher" else (b - r)

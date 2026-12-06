@@ -113,3 +113,6 @@ __pycache__/
 
 # simlab benchmark work directory (generated recordings, never committed)
 /tools/sim-lab/.work/
+
+# local Swift scratch build directories (e.g. --scratch-path .swift-build-<id>)
+.swift-build*/
