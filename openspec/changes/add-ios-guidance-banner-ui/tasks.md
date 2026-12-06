@@ -1,22 +1,22 @@
 ## 0. Preconditions
 
-- [ ] 0.1 Hard dependency: `add-guidance-instructions-model` (EP-40) is merged into `eng/integration`. Check: `git log --oneline origin/eng/integration -- swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNavigation/GuidanceInstructions.swift` is not empty and `grep -n "status" docs/engineering/backlog.yaml | grep add-guidance-instructions-model` shows `merged` or `merged-open-human-tasks`. Otherwise stop (the types do not exist).
-- [ ] 0.2 Create branch `eng/add-ios-guidance-banner-ui` from `eng/integration`; the PR targets `eng/integration`. Lane check: no other `swift`-lane change is in progress (`docs/engineering/backlog.yaml`). Open PRs on the app files: list open PRs with `gh api 'repos/htl-leo-itp-25-27-4-5bhitm/indooro/pulls?state=open&per_page=100' --jq '.[] | {number,title}'` (the `gh pr` porcelain is refused in the routine) and check each one that touches `NavigationSession.swift` or `StoreMapPage.swift`.
-- [ ] 0.3 Re-read the merged EP-40 code against design D1 to D5 of this change: exact public names and initialisers of `GuidanceInstruction`, `GuidanceManeuver`, `GuidanceAnnouncementPolicy` (does it have a public `init()`?), the published `NavigationSession.guidance`, and what task 5.2 of EP-40 put into `StoreMapPage.swift` (identifier, placement, `UIAccessibility.post`). Record deviations in the PR description.
-- [ ] 0.4 Baseline: `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift test 2>&1 | tail -5`; paste counts into the PR description.
+- [x] 0.1 Hard dependency: `add-guidance-instructions-model` (EP-40) is merged into `eng/integration`. Check: `git log --oneline origin/eng/integration -- swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNavigation/GuidanceInstructions.swift` is not empty and `grep -n "status" docs/engineering/backlog.yaml | grep add-guidance-instructions-model` shows `merged` or `merged-open-human-tasks`. Otherwise stop (the types do not exist).
+- [x] 0.2 Create branch `eng/add-ios-guidance-banner-ui` from `eng/integration`; the PR targets `eng/integration`. Lane check: no other `swift`-lane change is in progress (`docs/engineering/backlog.yaml`). Open PRs on the app files: list open PRs with `gh api 'repos/htl-leo-itp-25-27-4-5bhitm/indooro/pulls?state=open&per_page=100' --jq '.[] | {number,title}'` (the `gh pr` porcelain is refused in the routine) and check each one that touches `NavigationSession.swift` or `StoreMapPage.swift`.
+- [x] 0.3 Re-read the merged EP-40 code against design D1 to D5 of this change: exact public names and initialisers of `GuidanceInstruction`, `GuidanceManeuver`, `GuidanceAnnouncementPolicy` (does it have a public `init()`?), the published `NavigationSession.guidance`, and what task 5.2 of EP-40 put into `StoreMapPage.swift` (identifier, placement, `UIAccessibility.post`). Record deviations in the PR description.
+- [x] 0.4 Baseline: `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift test 2>&1 | tail -5`; paste counts into the PR description.
 
 ## 1. Tests first (Linux)
 
-- [ ] 1.1 Create `Packages/IndooroKit/Tests/IndooroNavigationTests/GuidanceBannerStateTests.swift`: one test per scenario of "The banner state is a pure mapping of the instruction" (build `GuidanceInstruction` values directly; the symbol table for all five maneuver forms; boundary 3.0 and 2.9; nil cases; determinism by calling twice).
-- [ ] 1.2 Create `GuidanceAnnouncementSchedulerTests.swift`: one test per scenario of "Spoken announcements are spaced and never collide with another announcement", plus a loop with 200 pseudo-random submit/poll sequences from `SplitMix64` (`IndooroNavigationTestKit/SeededRandom.swift`, fixed seed, increasing time): never two results less than `minIntervalSeconds` apart, never a result while `isBlocked`, every result equals the label of the latest submitted instruction at that time.
-- [ ] 1.3 `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift test --filter 'GuidanceBannerState|GuidanceAnnouncementScheduler'` fails to compile (types missing).
+- [x] 1.1 Create `Packages/IndooroKit/Tests/IndooroNavigationTests/GuidanceBannerStateTests.swift`: one test per scenario of "The banner state is a pure mapping of the instruction" (build `GuidanceInstruction` values directly; the symbol table for all five maneuver forms; boundary 3.0 and 2.9; nil cases; determinism by calling twice).
+- [x] 1.2 Create `GuidanceAnnouncementSchedulerTests.swift`: one test per scenario of "Spoken announcements are spaced and never collide with another announcement", plus a loop with 200 pseudo-random submit/poll sequences from `SplitMix64` (`IndooroNavigationTestKit/SeededRandom.swift`, fixed seed, increasing time): never two results less than `minIntervalSeconds` apart, never a result while `isBlocked`, every result equals the label of the latest submitted instruction at that time.
+- [x] 1.3 `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift test --filter 'GuidanceBannerState|GuidanceAnnouncementScheduler'` fails to compile (types missing).
 
 ## 2. Pure implementation (Linux)
 
-- [ ] 2.1 Create `Sources/IndooroNavigation/GuidanceBannerState.swift` (`GuidanceBannerSymbol`, `GuidanceBannerConfig` with `public static let default`, `GuidanceBannerState`) per design D1. Foundation only; every constant commented `// provisional`; no German string literals.
-- [ ] 2.2 Create `Sources/IndooroNavigation/GuidanceAnnouncementScheduler.swift` per design D2. It composes `GuidanceAnnouncementPolicy` and does not edit it.
-- [ ] 2.3 `swift test --filter 'GuidanceBannerState|GuidanceAnnouncementScheduler'` passes; then `swift test` for the whole package passes, and twice more in separate processes: `swift test --skip-build --filter IndooroNavigationTests`.
-- [ ] 2.4 `git diff origin/eng/integration --stat -- swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNavigation/GuidanceInstructions.swift swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNavigation/GuidanceText.swift` is empty (EP-40 files untouched).
+- [x] 2.1 Create `Sources/IndooroNavigation/GuidanceBannerState.swift` (`GuidanceBannerSymbol`, `GuidanceBannerConfig` with `public static let default`, `GuidanceBannerState`) per design D1. Foundation only; every constant commented `// provisional`; no German string literals.
+- [x] 2.2 Create `Sources/IndooroNavigation/GuidanceAnnouncementScheduler.swift` per design D2. It composes `GuidanceAnnouncementPolicy` and does not edit it.
+- [x] 2.3 `swift test --filter 'GuidanceBannerState|GuidanceAnnouncementScheduler'` passes; then `swift test` for the whole package passes, and twice more in separate processes: `swift test --skip-build --filter IndooroNavigationTests`.
+- [x] 2.4 `git diff origin/eng/integration --stat -- swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNavigation/GuidanceInstructions.swift swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNavigation/GuidanceText.swift` is empty (EP-40 files untouched).
 
 ## 3. App: component and wiring (Lokal: macOS/Xcode)
 
@@ -28,7 +28,7 @@
 
 ## 4. Documentation
 
-- [ ] 4.1 `swift/indooro-EinkaeuferFinal/TESTING.md`: one short paragraph naming the new Linux tests and the three-level view testing (no reference images, no snapshot library), and stating that spacing, bounds and placement are provisional.
+- [x] 4.1 `swift/indooro-EinkaeuferFinal/TESTING.md`: one short paragraph naming the new Linux tests and the three-level view testing (no reference images, no snapshot library), and stating that spacing, bounds and placement are provisional.
 
 ## 5. Human and device tasks
 
