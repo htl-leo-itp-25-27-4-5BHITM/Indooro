@@ -244,3 +244,5 @@ NOTE  2026-12-06T16:47Z session_01HmikhNpubLswyg77zD2v8Y cannot merge PRs (gh ap
 NOTE  2026-12-06T16:48Z EP-40 #433 done: IndooroKit 431/0/2skip (swift:6.2-noble), Guidance 48 tests, openspec 150; independent review: 1 blocking fixed (trap on huge coordinates), non-blocking: re-announce on progress jitter (team question); marked ready, merge-ready once CI green (status review; this session cannot merge)
 CLAIM 2026-12-06T16:48Z add-swift-core-property-and-fuzz-tests session_01HmikhNpubLswyg77zD2v8Y (swift lane; disjoint from EP-40 files, branched from eng/integration)
 CLAIM 2026-12-06T16:48Z fix-ops-script-test-discovery(EP-95, planning) session_01HmikhNpubLswyg77zD2v8Y
+NOTE  2026-12-06T16:53Z EP-95 planned (#435, second-agent review: 4 fixes, approve; reproduced: -s scripts/ops/tests 29 tests errors=6 vs CI form 203 OK) -> merge-ready; EP-96 #432 conflict resolved, green
+CLAIM 2026-12-06T16:53Z fix-ops-script-test-discovery session_01HmikhNpubLswyg77zD2v8Y (ci lane free; branch stacked on plan head 0c7be9cf because the plan PR #435 is not merged yet; backlog status set when #435 is merged)
