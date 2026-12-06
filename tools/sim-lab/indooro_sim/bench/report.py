@@ -72,7 +72,9 @@ def render(result: dict, run_info: Optional[dict] = None) -> str:
     rule = G.load_rule()["gated"]
     out += ["", "## Headline (worst family)", "",
             "Each cell is the worse of the `matched` and `mismatched` family value (95 % bootstrap interval), labelled \"worst family\". "
-            "The family that was worse is named in brackets.", "",
+            "The family that was worse is named in brackets." if result["origin"] != "external" else
+            "External data have no simulator family: every point is filed under the schema placeholder `mismatched` (estimator defaults not "
+            "fitted on this dataset), so the values below are over all evaluation points; `seeds/cell` counts points.", "",
             "| strategy | seeds/cell | " + " | ".join(HEADLINE) + " |", "|---|---|" + "---|" * len(HEADLINE)]
     for info in result["strategies"]:
         aggs = _aggs(result, info["id"])
