@@ -192,7 +192,7 @@ export function CampaignListPage() {
                   </a>
                 }
                 subtitle={c.date}
-                actions={c.floorPlan.origin === "synthetic" ? <OriginBadge origin="synthetic" /> : undefined}
+                actions={c.floorPlan.origin !== "real" ? <OriginBadge origin={c.floorPlan.origin} /> : undefined}
               >
                 <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
                   <dt className="text-muted">Markt</dt>

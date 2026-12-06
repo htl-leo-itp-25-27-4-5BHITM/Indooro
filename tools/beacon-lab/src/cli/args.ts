@@ -63,7 +63,7 @@ export const FLAGS: FlagDef[] = [
   { name: "matching", kind: "value", arg: "MODUS", help: "Referenzzuordnung: hold-or-nearest (Standard) oder interpolate." },
   { name: "tolerance-sec", kind: "value", arg: "SEK", help: "Zeittoleranz der Referenzzuordnung in Sekunden (Standard: 1)." },
   { name: "kind", kind: "value", arg: "ART", help: "Laufart: stationary oder walk (Standard: Vorschlag der Datei, sonst walk)." },
-  { name: "origin", kind: "value", arg: "HERKUNFT", help: `Datenherkunft: ${DATA_ORIGINS.join(" oder ")} (Standard: Vorschlag der Datei, dann Dateiname, dann real).` },
+  { name: "origin", kind: "value", arg: "HERKUNFT", help: `Datenherkunft: ${DATA_ORIGINS.join(" oder ")} (Standard: Vorschlag der Datei, dann Dateiname, dann unknown).` },
   { name: "rssi-at-1m", kind: "value", arg: "DBM", help: "Manuelles Pfadverlustmodell: RSSI bei 1 m (nur zusammen mit --exponent)." },
   { name: "exponent", kind: "value", arg: "N", help: "Manuelles Pfadverlustmodell: Exponent (nur zusammen mit --rssi-at-1m)." },
   { name: "meters-per-unit", kind: "value", arg: "ZAHL", help: "Meter pro Layout-Einheit (ersetzt den Standardmaßstab 1; bleibt unbestätigt ohne --confirm-scale)." },

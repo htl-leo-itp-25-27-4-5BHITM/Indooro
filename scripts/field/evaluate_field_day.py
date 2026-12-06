@@ -40,6 +40,7 @@ import compare_positioning as cp  # noqa: E402
 import fetch_layout  # noqa: E402
 import field_stats  # noqa: E402
 import positioning_verdict as pv  # noqa: E402
+import recording_origin  # noqa: E402
 import walk_report  # noqa: E402
 from check_recording_anonymized import check_lines, split_lines  # noqa: E402
 
@@ -111,6 +112,7 @@ class Run:
     role: Optional[str] = None
     scenario: Optional[str] = None
     device: Optional[str] = None
+    origin: str = "unknown"  # aus der Kopfzeile (recording_origin), nie aus dem Dateinamen
     layout_beacons_silent: List[str] = field(default_factory=list)
     report_path: Optional[Path] = None
     comparison_path: Optional[Path] = None
@@ -122,11 +124,13 @@ class Run:
 
     @property
     def rehearsal(self) -> bool:
-        return self.path.name.startswith(REHEARSAL_PREFIX)
+        """Simulierte Aufnahme (origin simulated), z. B. aus make_synthetic_recordings.py."""
+        return self.origin == "simulated"
 
     @property
     def synthetic(self) -> bool:
-        return self.path.name.startswith(aw.SYNTHETIC_PREFIX)
+        """Fremddaten (origin external): keine eigene Messung."""
+        return self.origin == "external"
 
 
 @dataclass
@@ -198,8 +202,10 @@ def read_session(run: Run) -> List[Dict[str, object]]:
         if record.get("type") == "session":
             run.role = record.get("role") if isinstance(record.get("role"), str) else None
             run.scenario = record.get("scenario") if isinstance(record.get("scenario"), str) else None
-            run.device = record.get("deviceModel") if isinstance(record.get("deviceModel"), str) else None
+            model = record.get("deviceModel") or record.get("receiver")  # /3 ohne Geraet: Empfaengerprofil
+            run.device = model if isinstance(model, str) else None
             break
+    run.origin = recording_origin.origin_of_records(records)
     return records
 
 
@@ -275,6 +281,12 @@ def process_run(
         run.errors.append(f"Vergleichsdatei nicht lesbar: {error}")
         return
     run.comparison = data if isinstance(data, dict) else None
+    if run.comparison is not None:
+        run.comparison[recording_origin.KEY] = run.origin  # auch fuer den Schatten-Hook: Herkunft aus der Kopfzeile
+        try:
+            recording_origin.annotate_comparison(run.comparison_path, run.origin)
+        except OSError as error:
+            run.errors.append(f"Herkunft nicht in die Vergleichsdatei geschrieben: {error}")
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -295,7 +307,8 @@ def apply_rule(runs: Sequence[Run]) -> pv.Evaluation:
             continue
         candidates.append(run)
     try:
-        # Probeaufnahmen (rehearsal-*) zählen hier mit; der Bericht trägt dann den Kasten PROBELAUF.
+        # Simulierte Aufnahmen (origin simulated) zählen hier mit; der Bericht trägt dann den Kasten PROBELAUF.
+        # Aufnahmen ohne ausdrückliche Herkunft (unknown) zählen nie.
         evaluation = pv.evaluate([run.comparison_path for run in candidates], allow_rehearsal=True)  # type: ignore[misc]
     except pv.InputError as error:
         raise FieldDayError(f"Vergleichsdatei ungültig: {error}")
@@ -324,9 +337,9 @@ def lab_import(runs: Sequence[Run], out_dir: Path, site: str, date: str, enabled
         return f"Übersprungen: import_recordings nicht ladbar ({error})."
     target = out_dir / "lab-import"
     incoming = out_dir / "anonymized"
-    # Probe- und synthetische Aufnahmen behalten ihre Kennzeichnung im Dateinamen (rehearsal-/synthetic-), damit sie im
-    # Lab nie wie echte Feldaufnahmen aussehen. import_recordings benennt nach `<site>-<date>-<n>`; die Kennung kommt in `site`.
-    marker = next((p for p in (REHEARSAL_PREFIX, aw.SYNTHETIC_PREFIX) if any(r.path.name.startswith(p) for r in runs)), "")
+    # Simulierte und externe Aufnahmen behalten eine Kennzeichnung im Dateinamen (nur Hinweis; das Lab liest die Herkunft
+    # aus der Kopfzeile). import_recordings benennt nach `<site>-<date>-<n>`; die Kennung kommt in `site`.
+    marker = REHEARSAL_PREFIX if any(r.rehearsal for r in runs) else (aw.SYNTHETIC_PREFIX if any(r.synthetic for r in runs) else "")
     try:
         results = import_recordings.run(incoming, target / "recordings", f"{marker}{site}", date, move=False, dry_run=False)
         (target / "comparisons").mkdir(parents=True, exist_ok=True)
@@ -400,24 +413,24 @@ VERDICT_SHORT = {
     "GEMISCHT": "GEMISCHT – Flag bleibt aus",
     "EXPLORATIV": "EXPLORATIV – noch nicht entscheiden, Flag bleibt aus",
 }
-PROBE_LINE = "PROBELAUF / SYNTHETISCH – keine Messung. Diese Zahlen nie zitieren und nicht für die Entscheidung verwenden."
+PROBE_LINE = "PROBELAUF / SIMULIERT oder EXTERN – keine Messung. Diese Zahlen nie zitieren und nicht für die Entscheidung verwenden."
 PROBE_BANNER = (
-    "> **PROBELAUF / SYNTHETISCH – keine Messung.** Diese Aufnahmen sind erzeugt (`rehearsal-*` oder `synthetic-*`). "
+    "> **PROBELAUF / SIMULIERT oder EXTERN – keine Messung.** Diese Aufnahmen erklären in ihrer Kopfzeile `origin` simulated oder external. "
     "Das Ergebnis zeigt nur, dass die Werkzeugkette läuft. Diese Zahlen nie zitieren und nicht für die Entscheidung verwenden."
 )
 
 
 def runs_table(runs: Sequence[Run]) -> List[str]:
     lines = [
-        "| Lauf | Rolle / Szenario | Gerät | Epochen mit Referenz | Median (m) aktuell / Engine | P90 (m) aktuell / Engine "
+        "| Lauf | Herkunft | Rolle / Szenario | Gerät | Epochen mit Referenz | Median (m) aktuell / Engine | P90 (m) aktuell / Engine "
         "| Ausfall (%) aktuell / Engine | Sprung (%) aktuell / Engine | Status |",
-        "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |",
+        "| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |",
     ]
     for run in runs:
         epochs = figure(run, "engine", "epochsWithTruth")
         status = "gezählt" if run.counted else f"nicht gezählt: {run.excluded or 'unbekannt'}"
         lines.append(
-            f"| `{run.path.name}` | {run.role or 'ohne session'} / {run.scenario or '–'} | {run.device or '–'} "
+            f"| `{run.path.name}` | {recording_origin.LABELS[run.origin]} | {run.role or 'ohne session'} / {run.scenario or '–'} | {run.device or '–'} "
             f"| {int(epochs) if epochs is not None else '–'} | {cell(run, 'median')} | {cell(run, 'p90')} "
             f"| {cell(run, 'outageRate', True)} | {cell(run, 'jumpRate', True)} | {status} |"
         )

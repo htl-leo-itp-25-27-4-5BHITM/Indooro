@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="20000mm" height="10000mm" viewBox="0 0 20000 10000">
+  <rect x="NaN" y="0" width="Infinity" height="1e999"/>
+  <path d="M 0 0 L NaN 5 L 5 5 Z"/>
+  <rect x="1000" y="1000" width="4000" height="1000"/>
+</svg>

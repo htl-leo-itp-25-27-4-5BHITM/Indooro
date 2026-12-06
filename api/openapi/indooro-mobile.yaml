@@ -515,6 +515,11 @@ components:
           type:
             - string
             - "null"
+        productKey:
+          type:
+            - string
+            - "null"
+          description: "Stable external product key in canonical form: a GTIN left-padded to 14 digits, or a retailer article number in upper case (1 to 40 characters of A-Z 0-9 . _ / -). At most one product per store has a given key. Null when the product has none."
     LayoutElement:
       type: object
       additionalProperties: true

@@ -18,6 +18,7 @@ import {
 } from "./productStore";
 import type { CurrentUser } from "./routes";
 import { EmptyState } from "./EmptyState";
+import { displayProductKey } from "./productKeys";
 
 export interface Product {
   id: number;
@@ -26,6 +27,7 @@ export interface Product {
   layoutCode: string | null;
   storeId: string | null;
   storeCode: string | null;
+  productKey?: string | null;
 }
 
 export interface Category {
@@ -58,6 +60,8 @@ export interface ProductDraft {
   meter: string;
   shelf: string;
   position: string;
+  /** Kanonischer Produktschlüssel des bearbeiteten Produkts; bleibt beim Speichern erhalten. */
+  productKey?: string;
 }
 
 export interface LayoutLocation {
@@ -156,7 +160,7 @@ export function validateProductDraft(draft: ProductDraft, categories: Category[]
 }
 
 export function productPayload(draft: ProductDraft): Product {
-  return {
+  const payload: Product = {
     id: Number(draft.id),
     name: draft.name.trim(),
     price: parseProductPrice(draft.price),
@@ -164,6 +168,8 @@ export function productPayload(draft: ProductDraft): Product {
     storeId: draft.storeId.trim() || null,
     storeCode: draft.storeCode.trim() || null
   };
+  if (draft.productKey) payload.productKey = draft.productKey;
+  return payload;
 }
 
 function productDraft(product?: Product, store?: AdminStore | null): ProductDraft {
@@ -177,7 +183,8 @@ function productDraft(product?: Product, store?: AdminStore | null): ProductDraf
     categoryCode: location ? String(location.categoryCode) : "",
     meter: location ? String(location.meter) : "1",
     shelf: location ? String(location.shelf) : "1",
-    position: location ? String(location.position) : "1"
+    position: location ? String(location.position) : "1",
+    ...(product?.productKey ? { productKey: product.productKey } : {})
   };
 }
 
@@ -399,9 +406,9 @@ export function ProductsPage({ api, user }: { api: ApiClient; user?: CurrentUser
     {selectedStore && loading && <LoadingState>Produkte werden geladen …</LoadingState>}
     {!loading && !loadError && pageData && <section className="panel" aria-labelledby="product-list-title">
       <div className="panel-header"><h3 id="product-list-title">{pageData.totalElements.toLocaleString("de-AT")} Produkte</h3><span>Seite {pageData.page + 1} von {Math.max(totalPages, 1)}</span></div>
-      {pageItems.length === 0 ? <EmptyState action={!filters.q && !filters.readiness && editor === false ? <button type="button" className="primary" onClick={startCreate}>Erstes Produkt anlegen</button> : <a className="button primary" href={`/admin/next/products/?storeId=${encodeURIComponent(selectedStore?.id ?? "")}`}>Filter zurücksetzen</a>}>{filters.q || filters.readiness ? "Keine Produkte zu Suche oder Filter gefunden." : "Der Produktkatalog ist leer."}</EmptyState> : <DataTable label="Produkt-Tabelle"><thead><tr><th className="col-mid">ID</th><th>Produkt</th><th>Preis</th><th className="col-low">Kategorie</th><th>Regalposition</th><th className="col-low">Store</th><th>Routing</th><th>Aktionen</th></tr></thead><tbody>{pageItems.map((product) => {
+      {pageItems.length === 0 ? <EmptyState action={!filters.q && !filters.readiness && editor === false ? <button type="button" className="primary" onClick={startCreate}>Erstes Produkt anlegen</button> : <a className="button primary" href={`/admin/next/products/?storeId=${encodeURIComponent(selectedStore?.id ?? "")}`}>Filter zurücksetzen</a>}>{filters.q || filters.readiness ? "Keine Produkte zu Suche oder Filter gefunden." : "Der Produktkatalog ist leer."}</EmptyState> : <DataTable label="Produkt-Tabelle"><thead><tr><th className="col-mid">ID</th><th>Produkt</th><th className="col-low">Schlüssel</th><th>Preis</th><th className="col-low">Kategorie</th><th>Regalposition</th><th className="col-low">Store</th><th>Routing</th><th>Aktionen</th></tr></thead><tbody>{pageItems.map((product) => {
         const readiness = productReadiness(product, categories);
-        return <tr key={product.id}><td className="col-mid">{product.id}</td><td><strong>{product.name}</strong></td><td>{product.price == null ? "–" : `${Number(product.price).toLocaleString("de-AT", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`}</td>
+        return <tr key={product.id}><td className="col-mid">{product.id}</td><td><strong>{product.name}</strong></td><td className="col-low cell-code">{product.productKey ? <code>{displayProductKey(product.productKey)}</code> : "–"}</td><td>{product.price == null ? "–" : `${Number(product.price).toLocaleString("de-AT", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`}</td>
           <td className="col-low">{readiness.categoryName}</td><td><code>{product.layoutCode || "–"}</code>{readiness.ready && <small>{readiness.detail}</small>}</td><td className="col-low cell-code">{product.storeCode || product.storeId || "Global"}</td>
           <td><span className={`status-pill ${readiness.ready ? "ready" : "missing"}`}>{readiness.label}</span>{!readiness.ready && <small>{readiness.detail}</small>}</td>
           <td><div className="row-actions"><button type="button" onClick={() => startEdit(product)}>Bearbeiten</button><button type="button" className="danger" onClick={() => deleteProduct(product)} disabled={deletingId !== null}>{deletingId === product.id ? "Löscht …" : "Löschen"}</button></div></td></tr>;

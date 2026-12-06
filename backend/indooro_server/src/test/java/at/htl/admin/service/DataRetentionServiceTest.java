@@ -1,5 +1,6 @@
 package at.htl.admin.service;
 
+import at.htl.admin.entity.UserAccessStatus;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
 import org.junit.jupiter.api.BeforeEach;
@@ -13,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -68,6 +70,45 @@ class DataRetentionServiceTest {
         // NULL suppressedUntil never satisfies "< :cutoff", so open-ended dismissals are kept.
         assertTrue(hql.contains("suppressedUntil < :cutoff"), hql);
         verify(query).setParameter("cutoff", NOW.minusSeconds(30L * 86_400L));
+    }
+
+    @Test
+    void anonymiseAuditActorsIssuesTwoStatementsAndSumsCounts() {
+        when(query.executeUpdate()).thenReturn(3, 2);
+
+        long changed = service.anonymiseAuditActors(NOW, 365);
+
+        assertEquals(5L, changed);
+        ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
+        verify(entityManager, times(2)).createQuery(captor.capture());
+        String first = captor.getAllValues().get(0);
+        String second = captor.getAllValues().get(1);
+        assertTrue(first.contains("AuditLogEntity"), first);
+        assertTrue(first.contains("actorSubject = null"), first);
+        assertTrue(first.contains("actorRole <> 'SYSTEM'"), first);
+        assertTrue(first.contains("createdAt < :cutoff"), first);
+        assertTrue(second.contains("USER_ACCESS"), second);
+        assertTrue(second.contains("beforeJson = null"), second);
+        assertTrue(second.contains("afterJson = null"), second);
+        assertTrue(second.contains("summary = a.action"), second);
+        verify(query, times(2)).setParameter("cutoff", NOW.minusSeconds(365L * 86_400L));
+        verify(query).setParameter("marker", "anonymisiert");
+    }
+
+    @Test
+    void anonymiseDisabledAccessTargetsOnlyDisabledNotYetAnonymisedRows() {
+        long changed = service.anonymiseDisabledAccess(NOW, 90);
+
+        assertEquals(7L, changed);
+        String hql = hql();
+        assertTrue(hql.contains("UserAccessAssignmentEntity"), hql);
+        assertTrue(hql.contains("email = null"), hql);
+        assertTrue(hql.contains("anon-"), hql);
+        assertTrue(hql.contains("not like"), hql);
+        assertTrue(hql.contains("updatedAt < :cutoff"), hql);
+        assertTrue(hql.contains("status = :disabled"), hql);
+        verify(query).setParameter("disabled", UserAccessStatus.DISABLED);
+        verify(query).setParameter("cutoff", NOW.minusSeconds(90L * 86_400L));
     }
 
     private String hql() {

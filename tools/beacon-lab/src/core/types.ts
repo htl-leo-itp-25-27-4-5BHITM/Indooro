@@ -15,7 +15,18 @@
  *     on site. While it is false, the UI shows errors in layout units ("LE") and never as metres.
  */
 
-export type DataOrigin = "real" | "synthetic";
+/**
+ * Where the data of a run comes from.
+ * real      = recording whose session line explicitly declares origin `measured` (stored value of earlier versions too)
+ * synthetic = generated inside the Lab
+ * simulated = written by an external generator (recording origin `simulated`)
+ * external  = converted from a third-party dataset (recording origin `external`)
+ * unknown   = no explicit declaration (recording format /2, no session line, or /3 without origin). Never measured evidence.
+ */
+export type DataOrigin = "real" | "synthetic" | "simulated" | "external" | "unknown";
+
+/** Origin as resolved from a recording's session line (recording/README.md); `measured` maps to DataOrigin `real`. */
+export type RecordingOrigin = "measured" | "external" | "simulated" | "unknown";
 
 export interface Point {
   x: number;
@@ -127,10 +138,11 @@ export type RunKind = "stationary" | "walk";
 /**
  * calibration = may be used to fit path-loss parameters or build fingerprints.
  * evaluation  = may ONLY be used to compute error metrics.
+ * exploration = exploratory field run (shadow comparison); neither calibration nor evaluation input.
  * A run can never be both. The pipeline refuses to evaluate on calibration runs
  * (data leakage) and refuses to calibrate from evaluation runs.
  */
-export type RunRole = "calibration" | "evaluation";
+export type RunRole = "calibration" | "evaluation" | "exploration";
 
 export type IssueSeverity = "error" | "warning" | "info";
 
@@ -163,6 +175,10 @@ export interface ImportProvenance {
   columnMapping?: Record<string, string>;
   /** generator parameters if origin is synthetic */
   synthetic?: SyntheticScenarioConfig;
+  /** origin resolved from the session line of an Indooro recording (never from the file name); absent for CSV/JSON */
+  recordingOrigin?: RecordingOrigin;
+  /** provenance block of a `/3` recording (generator and seed, or dataset id and licence); values are as declared */
+  recordingSource?: Record<string, string | number>;
 }
 
 export interface MeasurementRun {

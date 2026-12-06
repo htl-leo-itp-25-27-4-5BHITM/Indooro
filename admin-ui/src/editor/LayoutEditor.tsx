@@ -7,6 +7,10 @@ import { validateLayout, type AssignedBeacon } from "./validation";
 import { UnderlayPanel } from "./UnderlayPanel";
 import { CoverageLayer, CoveragePanel, PlanImportBlock } from "./CoveragePanel";
 import { useCoverageOverlay } from "./useCoverageOverlay";
+import { FloorplanImportPanel } from "./FloorplanImportPanel";
+import { RepeatLinePanel } from "./RepeatLinePanel";
+import { useFloorplanImport } from "./useFloorplanImport";
+import type { ApplyPlan, ImportSource } from "./floorplanApply";
 import { ReachabilityLayer, ReachabilityPanel } from "./ReachabilityPanel";
 import { useReachability } from "./useReachability";
 import type { LayoutUnderlay } from "./underlay";
@@ -45,7 +49,7 @@ export interface LayoutEditorProps {
   storeName?: string;
   assignedBeacons?: AssignedBeacon[];
   saveMode?: "draft" | "immediate";
-  onSaveDraft?: (document: LayoutDocument) => Promise<unknown>;
+  onSaveDraft?: (document: LayoutDocument, options?: { importSource?: ImportSource }) => Promise<unknown>;
   onSaveCurrent?: (document: LayoutDocument) => Promise<unknown>;
   onPublish?: (document: LayoutDocument) => Promise<unknown>;
   publishLabel?: string;
@@ -98,6 +102,10 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
   const [categoryError, setCategoryError] = useState(false);
   const [categoryRevision, setCategoryRevision] = useState(0);
   const [underlay, setUnderlay] = useState<LayoutUnderlay | null>(null);
+  const floorplan = useFloorplanImport();
+  const [floorplanOpen, setFloorplanOpen] = useState(false);
+  /** Set by "Anwenden"; blocks publishing until the import was saved as a draft with its source. */
+  const [importPending, setImportPending] = useState<ImportSource | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const importRef = useRef<HTMLInputElement>(null);
   const gesture = useRef<Gesture | null>(null);
@@ -130,6 +138,8 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
   const reachability = useReachability(document.gridSize, coverageElements);
 
   useEffect(() => { setNewPosition(""); }, [editor.selectedId]);
+  // Nothing unsaved is left (for example after undoing the whole import): there is nothing to protect any more.
+  useEffect(() => { if (!dirty) setImportPending(null); }, [dirty]);
 
   useEffect(() => {
     if (!api) return;
@@ -371,7 +381,8 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
     const saved = structuredClone(editorRef.current.document);
     setWorking("save"); setMessage(null);
     try {
-      await saveAction(saved);
+      await saveAction(saved, importPending && saveMode === "draft" ? { importSource: importPending } : undefined);
+      if (importPending) setImportPending(null);
       setEditor((current) => markSaved(current, saved));
       setMessage(saveMode === "immediate" ? "Globales Layout veröffentlicht." : "Entwurf gespeichert.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Layout konnte nicht gespeichert werden."); }
@@ -379,7 +390,7 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
   };
 
   const publish = async () => {
-    if (!onPublish || working || dirty || errors) return;
+    if (!onPublish || working || dirty || errors || importPending) return;
     const warningNote = publishWarningNote(issues);
     if (!window.confirm(`${publishPrompt}${warningNote}`)) return;
     setWorking("publish"); setMessage(null);
@@ -424,6 +435,16 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
     setMessage(`${elements.length} Beacons übernommen. Bitte Zuordnung zu echten Beacons prüfen und speichern.${skipped.length ? ` Übersprungen, weil bereits vorhanden: ${skipped.join(", ")}.` : ""}`);
   };
 
+  const applyFloorplan = (plan: Extract<ApplyPlan, { ok: true }>, source: ImportSource) => {
+    dispatch({ type: "importElements", elements: plan.elements, gridSize: plan.gridSize ?? undefined });
+    setImportPending(source);
+    setFloorplanOpen(false);
+    floorplan.reset();
+    setTool("select");
+    const notes = [plan.gridSize ? `Raster auf ${plan.gridSize.width} × ${plan.gridSize.height} m vergrößert.` : "", plan.shift ? `Der Import wurde um ${plan.shift.dx.toFixed(1)} / ${plan.shift.dy.toFixed(1)} m verschoben, damit gedrehte Elemente im Raster liegen.` : ""].filter(Boolean).join(" ");
+    setMessage(`${plan.elements.length} Elemente aus dem Import übernommen (ein Rückgängig-Schritt). Bitte prüfen, Kategorien und Beschriftungen ergänzen und als Entwurf speichern.${notes ? ` ${notes}` : ""}`);
+  };
+
   const startNewLayout = () => {
     if (!window.confirm("Neues Layout starten? Alle aktuellen Elemente werden entfernt. Rückgängig bleibt möglich.")) return;
     setEditor((current) => replaceDocument(current, { ...current.document, elements: [] }));
@@ -452,15 +473,18 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
       <div className="le-heading"><span className="le-kicker">INDOORO · GRUNDRISS</span><h1>{storeName || document.shopName || "Neuer Grundriss"}</h1><span className="le-context">{mode === "store" ? "Filiallayout" : "Globales Legacy-Layout · nur Admin"}</span></div>
       <div className="le-actions">
         {onBack && <button type="button" className="le-button le-quiet" onClick={() => { if (!dirty || window.confirm("Ungespeicherte Änderungen verwerfen?")) onBack(); }}>Zurück</button>}
+        {mode === "store" && <button type="button" className="le-button" onClick={() => { floorplan.reset(); setFloorplanOpen(true); }} disabled={!!working}>Grundriss importieren</button>}
         <button type="button" className="le-button" onClick={exportDocument}>JSON exportieren</button>
         <button type="button" className="le-button" onClick={() => importRef.current?.click()} disabled={!!working}>JSON importieren</button>
         <input ref={importRef} className="le-file-input" type="file" accept=".json,application/json" aria-label="Grundrissdatei importieren" onChange={(event) => void importDocument(event.target.files?.[0])} />
         <span className={`le-save-indicator ${dirty ? "is-dirty" : ""}`}>{dirty ? "● Ungespeicherte Änderungen" : "✓ Gespeichert"}</span>
         <button type="button" className={`le-button ${saveMode === "immediate" ? "le-primary" : ""}`} aria-disabled={!(saveMode === "immediate" ? onSaveCurrent : onSaveDraft) || (!dirty && !allowUnchangedSave) || !!working || (saveMode === "immediate" && errors > 0)} onClick={saveDocument}>{working === "save" ? "Speichert …" : saveMode === "immediate" ? "Global veröffentlichen" : "Entwurf speichern"}</button>
-        {saveMode === "draft" && <button type="button" className="le-button le-primary" disabled={!onPublish || dirty || errors > 0 || !!working} onClick={publish}>{working === "publish" ? "Veröffentlicht …" : publishLabel}</button>}
+        {saveMode === "draft" && <button type="button" className="le-button le-primary" disabled={!onPublish || dirty || errors > 0 || !!working || !!importPending} aria-describedby={importPending ? "le-import-hint" : undefined} onClick={publish}>{working === "publish" ? "Veröffentlicht …" : publishLabel}</button>}
+        {importPending && <span id="le-import-hint" className="le-import-hint">Import zuerst als Entwurf speichern</span>}
       </div>
     </header>
     {message && <p className="le-message" role="status">{message}</p>}
+    {mode === "store" && <FloorplanImportPanel open={floorplanOpen} session={floorplan} document={document} disabled={!!working} onClose={() => setFloorplanOpen(false)} onApply={applyFloorplan} />}
     <div className="le-body">
       <aside className="le-left" aria-label="Werkzeuge und Elemente">
         <h2>Werkzeuge</h2>
@@ -481,6 +505,7 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
         <h2>Vorlagen</h2>
         <div className="le-templates">{TEMPLATES.map((template) => <button type="button" key={template.label} disabled={!!working} onClick={() => applyTemplate(template)}>{template.label}<span>{template.width} × {template.height} m</span></button>)}</div>
         {mode === "store" && api && storeId && <UnderlayPanel api={api} storeId={storeId} underlay={underlay} onChange={setUnderlay} />}
+        {mode === "store" && <RepeatLinePanel disabled={!!working} onStart={(a, b, options) => { const failure = floorplan.startRepeat(a, b, options); if (!failure) setFloorplanOpen(true); return failure; }} />}
         <CoveragePanel overlay={coverage} />
         <ReachabilityPanel state={reachability} elements={document.elements} onSelect={(id) => setEditor((current) => selectElement(current, id))} />
         {mode === "store" && <PlanImportBlock disabled={!!working} getDocument={() => editorRef.current.document} onImport={importPlan} />}

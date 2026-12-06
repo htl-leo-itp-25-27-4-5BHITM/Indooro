@@ -45,6 +45,12 @@ class DerivationScenarios(unittest.TestCase):
         for key in ("blockedRows", "components", "aisles"):
             self.assertEqual(a[key], b[key], key)
 
+    def test_grid_cell_size_is_one_layout_unit(self):
+        # Part of scenario "Distance in metres from layout units": the derived grid has no scale factor
+        # (one layout unit = one metre). The distance computation itself lives in the clients (see audit doc).
+        layout = lay(8, 8)
+        self.assertEqual(derive(layout)["grid"]["cellSize"], 1)
+
     def test_derive_does_not_mutate_input(self):
         layout = lay(6, 5, el("shelf", 0, 0, 2, 5, rotation=30, accessAngle=90), el("entrance", 3, 4, 1, 1),
                      boundary=[[0, 0], [6, 0], [6, 5], [0, 5]])

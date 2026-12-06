@@ -3,17 +3,18 @@ import { useCampaign } from "../state/LabContext";
 import { ImportWizard } from "./workflow/ImportWizard";
 import { RunCard } from "./workflow/RunCard";
 import { SyntheticGenerator } from "./workflow/SyntheticGenerator";
+import { aggregateOrigin } from "../../core/origin";
 
 export function DataPage() {
   const { campaign, runs, results } = useCampaign();
-  const hasSynthetic = campaign.floorPlan.origin === "synthetic" || runs.some((r) => r.origin === "synthetic");
+  const origin = aggregateOrigin([campaign.floorPlan.origin, ...runs.map((r) => r.origin)]);
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Messdaten & Qualität"
         breadcrumbs={["Kampagne", "Messdaten"]}
-        origin={hasSynthetic ? "synthetic" : "real"}
+        origin={origin}
         description="Messreihen importieren, Datenqualität prüfen, Rollen festlegen. Kalibrierungs- und Evaluationsläufe bleiben strikt getrennt."
       />
       {!campaign.floorPlan.scale.confirmed && (

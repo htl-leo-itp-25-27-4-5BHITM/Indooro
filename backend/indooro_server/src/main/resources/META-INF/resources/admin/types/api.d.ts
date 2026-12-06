@@ -632,6 +632,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/retention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Effective retention steps and their last run (read only; periods are deployment configuration).
+         * @description Lists every automatic purge or anonymisation step with its effective value. `lastRun` is kept in memory only:
+         *     it is null until the step ran since the last application start. The two opt-in steps (`audit-actors`,
+         *     `disabled-access`) are off at value 0. The response contains no row content of any purged table.
+         */
+        get: operations["getRetentionPolicy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/access-assignments": {
         parameters: {
             query?: never;
@@ -1655,6 +1677,8 @@ export interface components {
             price?: number | null;
             layoutCode: string;
             regalLabel?: string | null;
+            /** @description Optional product key as typed in the file (GTIN or retailer article number). The server normalises it; refused keys become rows with reason KEY_INVALID, KEY_CHECKDIGIT or KEY_TOO_LONG. */
+            productKey?: string | null;
         };
         ImportOptions: {
             removeMissing?: boolean | null;
@@ -1683,6 +1707,10 @@ export interface components {
              * @enum {string}
              */
             fachReiheChecked?: "format";
+            /** @description Products that receive a product key in this import (CHANGED rows whose stored product had none). */
+            adopted?: number;
+            /** @description CHANGED rows whose layoutCode changes (product moved to another shelf, id kept). */
+            moved?: number;
         };
         ApplyResult: {
             created?: number;
@@ -1739,6 +1767,8 @@ export interface components {
             /** Format: double */
             price?: number;
             layoutCode?: string;
+            /** @description Canonical product key of the row, or the stored key when the file has none. */
+            productKey?: string | null;
         };
         CatalogImportRowResponse: {
             rowNo: number;
@@ -1752,6 +1782,9 @@ export interface components {
             before?: components["schemas"]["Product"] | null;
             /** @enum {string|null} */
             applyStatus?: "PENDING" | "SAVED" | "FAILED" | "UNKNOWN" | null;
+            productKey?: string | null;
+            /** @description CHANGED rows only: the fields that differ from the stored product. */
+            changedFields?: ("name" | "price" | "layoutCode" | "productKey")[] | null;
         };
         CatalogImportRowPage: {
             items: components["schemas"]["CatalogImportRowResponse"][];
@@ -1805,6 +1838,8 @@ export interface components {
             layoutCode?: string | null;
             storeId?: string | null;
             storeCode?: string | null;
+            /** @description Stable external product key in canonical form: a GTIN left-padded to 14 digits, or a retailer article number in upper case (1 to 40 characters of A-Z 0-9 . _ / -). At most one product per store has a given key. Null when the product has none. */
+            productKey?: string | null;
         };
         ProductPageResponse: {
             content: components["schemas"]["Product"][];
@@ -2348,6 +2383,32 @@ export interface components {
                 createdAt?: string;
             }[];
         };
+        RetentionResponse: {
+            steps?: components["schemas"]["RetentionStep"][];
+        };
+        RetentionStep: {
+            /** @example upsell-events */
+            id: string;
+            label: string;
+            /** @description Affected table or store. */
+            target: string;
+            /** @enum {string} */
+            kind: "DAYS" | "COUNT" | "MAX_ROWS";
+            /** @description Effective value; 0 on an opt-in step means off. */
+            value: number;
+            /** @example indooro.retention.upsell-events-days */
+            property: string;
+            enabled: boolean;
+            lastRun?: components["schemas"]["RetentionLastRun"] | null;
+        };
+        RetentionLastRun: {
+            /** Format: date-time */
+            at: string;
+            /** Format: int64 */
+            changed: number;
+            /** @enum {string} */
+            result: "OK" | "FAILED";
+        };
         ErrorLogResponse: {
             limit?: number;
             entries?: {
@@ -2540,7 +2601,17 @@ export interface components {
             changeNote?: string | null;
             /** @description Explicit false saves a draft, including the first version. True activates it. Omitted or null preserves legacy first-save activation. */
             activate?: boolean | null;
+            /** @description Provenance of a layout built from a floor-plan file (EP-13). The file itself is never uploaded. When set, the save must be a draft (activate false); null or true is rejected with 400. */
+            importSource?: components["schemas"]["LayoutImportSource"] | null;
             layout: components["schemas"]["DraftLayoutDocument"];
+        };
+        LayoutImportSource: {
+            /** @enum {string} */
+            kind: "SVG" | "RASTER_TRACE";
+            fileName: string;
+            sha256: string;
+            proposalCount: number;
+            acceptedCount: number;
         };
         StoreLayoutResponse: {
             /** Format: uuid */
@@ -3941,6 +4012,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorLogResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getRetentionPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Retention policy. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetentionResponse"];
                 };
             };
             401: components["responses"]["Unauthorized"];

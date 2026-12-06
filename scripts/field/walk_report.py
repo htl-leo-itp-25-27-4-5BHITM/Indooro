@@ -144,7 +144,8 @@ def summarize_recording(records: Sequence[Dict[str, object]]) -> RecordingSummar
             if name and name not in names:
                 names.append(name)
         elif kind == "truth":
-            summary.truths += 1
+            if record.get("kind") != "continuous":  # continuous truth is a track, not a marker (recording-format spec)
+                summary.truths += 1
         elif kind == "scan":
             summary.scans += 1
         elif kind == "event":
@@ -169,7 +170,8 @@ def layout_beacons(layout: Dict[str, object]) -> Dict[str, Point]:
 
 def truth_visits(records: Sequence[Dict[str, object]]) -> List[Visit]:
     presses = sorted(
-        ((_time(r), (float(r["x"]), float(r["y"]))) for r in records if r["type"] == "truth"),
+        ((_time(r), (float(r["x"]), float(r["y"]))) for r in records
+         if r["type"] == "truth" and r.get("kind") != "continuous"),
         key=lambda item: item[0],
     )
     visits: List[Visit] = []

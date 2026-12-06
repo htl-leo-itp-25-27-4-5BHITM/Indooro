@@ -47,6 +47,8 @@ tags:
     description: Current admin user.
   - name: admin-logs
     description: Audit and error logs.
+  - name: admin-retention
+    description: Data retention policy and last runs (read only).
   - name: admin-access
     description: Admin-UI access assignments (Keycloak subject to role and scope).
   - name: admin-products
@@ -962,6 +964,26 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorLogResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/admin/retention:
+    get:
+      tags: [admin-retention]
+      operationId: getRetentionPolicy
+      summary: Effective retention steps and their last run (read only; periods are deployment configuration).
+      description: |
+        Lists every automatic purge or anonymisation step with its effective value. `lastRun` is kept in memory only:
+        it is null until the step ran since the last application start. The two opt-in steps (`audit-actors`,
+        `disabled-access`) are off at value 0. The response contains no row content of any purged table.
+      security: [{ oidcSession: [] }, { bearerAuth: [] }]
+      x-indooro-access: role:admin
+      x-indooro-consumers: [api-tests]
+      responses:
+        "200":
+          description: Retention policy.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RetentionResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /api/admin/access-assignments:
@@ -2795,6 +2817,9 @@ components:
         price: { type: [number, "null"], format: double }
         layoutCode: { type: string }
         regalLabel: { type: [string, "null"] }
+        productKey:
+          type: [string, "null"]
+          description: "Optional product key as typed in the file (GTIN or retailer article number). The server normalises it; refused keys become rows with reason KEY_INVALID, KEY_CHECKDIGIT or KEY_TOO_LONG."
     ImportOptions:
       type: object
       properties:
@@ -2823,6 +2848,8 @@ components:
           description: Count per reason code.
           additionalProperties: { type: integer }
         fachReiheChecked: { type: string, enum: [format], description: "The layout holds no capacity for fach and reihe, so only the format range is checked." }
+        adopted: { type: integer, minimum: 0, description: "Products that receive a product key in this import (CHANGED rows whose stored product had none)." }
+        moved: { type: integer, minimum: 0, description: "CHANGED rows whose layoutCode changes (product moved to another shelf, id kept)." }
     ApplyResult:
       type: object
       properties:
@@ -2878,6 +2905,7 @@ components:
         name: { type: string }
         price: { type: number, format: double }
         layoutCode: { type: string }
+        productKey: { type: [string, "null"], description: "Canonical product key of the row, or the stored key when the file has none." }
     CatalogImportRowResponse:
       type: object
       required: [rowNo, sourceLine, action]
@@ -2891,6 +2919,11 @@ components:
         payload: { oneOf: [{ $ref: "#/components/schemas/ProductData" }, { type: "null" }] }
         before: { oneOf: [{ $ref: "#/components/schemas/Product" }, { type: "null" }] }
         applyStatus: { type: [string, "null"], enum: [PENDING, SAVED, FAILED, UNKNOWN, null] }
+        productKey: { type: [string, "null"] }
+        changedFields:
+          type: [array, "null"]
+          description: "CHANGED rows only: the fields that differ from the stored product."
+          items: { type: string, enum: [name, price, layoutCode, productKey] }
     CatalogImportRowPage:
       type: object
       required: [items, page, size, total]
@@ -2952,6 +2985,9 @@ components:
           description: Store format `<categoryCode>/<meter>/<level>/<position>`, e.g. `310/1/1/1`.
         storeId: { type: [string, "null"] }
         storeCode: { type: [string, "null"] }
+        productKey:
+          type: [string, "null"]
+          description: "Stable external product key in canonical form: a GTIN left-padded to 14 digits, or a retailer article number in upper case (1 to 40 characters of A-Z 0-9 . _ / -). At most one product per store has a given key. Null when the product has none."
     ProductPageResponse:
       type: object
       required: [content, page, size, totalElements]
@@ -3545,6 +3581,34 @@ components:
               actorRole: { type: [string, "null"] }
               actorLabel: { type: [string, "null"] }
               createdAt: { type: string, format: date-time }
+    RetentionResponse:
+      type: object
+      properties:
+        steps:
+          type: array
+          items: { $ref: "#/components/schemas/RetentionStep" }
+    RetentionStep:
+      type: object
+      required: [id, label, target, kind, value, property, enabled]
+      properties:
+        id: { type: string, example: upsell-events }
+        label: { type: string }
+        target: { type: string, description: Affected table or store. }
+        kind: { type: string, enum: [DAYS, COUNT, MAX_ROWS] }
+        value: { type: integer, description: "Effective value; 0 on an opt-in step means off." }
+        property: { type: string, example: indooro.retention.upsell-events-days }
+        enabled: { type: boolean }
+        lastRun:
+          oneOf:
+            - { $ref: "#/components/schemas/RetentionLastRun" }
+            - { type: "null" }
+    RetentionLastRun:
+      type: object
+      required: [at, changed, result]
+      properties:
+        at: { type: string, format: date-time }
+        changed: { type: integer, format: int64 }
+        result: { type: string, enum: [OK, FAILED] }
     ErrorLogResponse:
       type: object
       properties:
@@ -3737,7 +3801,21 @@ components:
         activate:
           type: [boolean, "null"]
           description: Explicit false saves a draft, including the first version. True activates it. Omitted or null preserves legacy first-save activation.
+        importSource:
+          description: Provenance of a layout built from a floor-plan file (EP-13). The file itself is never uploaded. When set, the save must be a draft (activate false); null or true is rejected with 400.
+          oneOf:
+            - $ref: "#/components/schemas/LayoutImportSource"
+            - type: "null"
         layout: { $ref: "#/components/schemas/DraftLayoutDocument" }
+    LayoutImportSource:
+      type: object
+      required: [kind, fileName, sha256, proposalCount, acceptedCount]
+      properties:
+        kind: { type: string, enum: [SVG, RASTER_TRACE] }
+        fileName: { type: string, minLength: 1, maxLength: 150 }
+        sha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+        proposalCount: { type: integer, minimum: 0 }
+        acceptedCount: { type: integer, minimum: 0 }
     StoreLayoutResponse:
       type: object
       properties:

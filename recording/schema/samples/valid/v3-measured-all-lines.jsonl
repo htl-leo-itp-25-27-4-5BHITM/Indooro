@@ -1,0 +1,12 @@
+{"type":"session","t":1795000000.0,"schema":"indooro-recording/3","origin":"measured","app":"Indooro 1.0","deviceModel":"iPhone15,3","os":"iOS 18.1","scenario":"S1","role":"evaluation","receiver":"iPhone15,3"}
+{"type":"layout","t":1795000000.0,"layoutId":"conformance-room","revision":3}
+{"type":"event","t":1795000000.5,"kind":"startTour","plan":[{"id":"p1","title":"stop-1","x":1.0,"y":2.0}],"optimize":true}
+{"type":"event","t":1795000000.6,"kind":"setTarget","x":3.0,"y":4.0}
+{"type":"measurement","t":1795000001.0,"source":"ranging","beacon":"Indooro1","rssi":-60,"accuracy":1.5,"proximity":"near","txPower":-59}
+{"type":"measurement","t":1795000001.1,"source":"rssi","beacon":"Indooro2","rssi":-70}
+{"type":"scan","t":1795000001.2,"major":7,"minor":9,"rssi":-80}
+{"type":"step","t":1795000001.5,"steps":2,"distance":1.4,"source":"pedometer"}
+{"type":"heading","t":1795000001.6,"degrees":92.5,"accuracy":10.0,"source":"compass"}
+{"type":"sync","t":1795000002.0,"label":"sync-1"}
+{"type":"truth","t":1795000002.5,"x":1.5,"y":2.0,"marker":"M2","kind":"marker"}
+{"type":"event","t":1795000003.0,"kind":"stopTour"}

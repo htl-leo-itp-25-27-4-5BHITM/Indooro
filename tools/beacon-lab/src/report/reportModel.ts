@@ -1,4 +1,5 @@
 import { formatPercent } from "../core/units";
+import { isMeasuredEvidence, isNotMeasurement, ORIGIN_TEXT } from "../core/origin";
 import type { Campaign, DataIssue, DataOrigin, DynamicMetrics, ErrorMetrics, EvaluationResult, MeasurementRun, PathLossModel } from "../core/types";
 import { DYNAMIC_METRIC_DEFINITIONS, ERROR_METRIC_DEFINITIONS } from "../ui/components/metricDefinitions";
 import { runHolds } from "../positioning/reference";
@@ -105,9 +106,9 @@ export const MIN_RUNS_PER_CONDITION = 3;
 
 const DASH = "–";
 
-export const ORIGIN_TEXT: Record<DataOrigin, string> = { real: "ECHTDATEN", synthetic: "SYNTHETISCH" };
+export { ORIGIN_TEXT };
 const KIND_TEXT = { stationary: "stationär", walk: "Laufweg" } as const;
-const ROLE_TEXT = { calibration: "Kalibrierung", evaluation: "Auswertung" } as const;
+const ROLE_TEXT = { calibration: "Kalibrierung", evaluation: "Auswertung", exploration: "Exploration" } as const;
 const ALGORITHM_TEXT: Record<string, string> = {
   "strongest-beacon": "Stärkster Beacon",
   "weighted-centroid": "Gewichteter Schwerpunkt",
@@ -199,6 +200,22 @@ export function buildLimitations(input: ReportInput): string[] {
   if (synthRuns.length > 0 || synthResults.length > 0) {
     const names = [...new Set([...synthRuns.map((r) => r.name), ...synthResults.map((r) => r.runName)])];
     out.push(`Der Bericht enthält synthetische (simulierte) Daten: ${names.join(", ")}. Diese Werte sind keine Messergebnisse und sagen nichts über das reale Verhalten von Beacons oder Algorithmen aus.`);
+  }
+  const foreignRuns = runs.filter((r) => r.origin === "simulated" || r.origin === "external");
+  const foreignResults = results.filter((r) => r.origin === "simulated" || r.origin === "external");
+  if (foreignRuns.length > 0 || foreignResults.length > 0) {
+    const names = [...new Set([...foreignRuns.map((r) => `${r.name} [${ORIGIN_TEXT[r.origin]}]`), ...foreignResults.map((r) => `${r.runName} [${ORIGIN_TEXT[r.origin]}]`)])];
+    out.push(`Der Bericht enthält simulierte oder externe Daten: ${names.join(", ")}. Diese Daten stammen nicht von echten Messungen und sagen nichts über das reale Verhalten von Beacons oder Algorithmen im Markt aus.`);
+  }
+  const unknownRuns = runs.filter((r) => r.origin === "unknown");
+  const unknownResults = results.filter((r) => r.origin === "unknown");
+  if (unknownRuns.length > 0 || unknownResults.length > 0) {
+    const names = [...new Set([...unknownRuns.map((r) => r.name), ...unknownResults.map((r) => r.runName)])];
+    out.push(`Herkunft unbekannt: ${names.join(", ")}. Die Aufnahme erklärt nicht ausdrücklich, dass sie gemessen wurde; die Werte gelten nicht als Messnachweis.`);
+  }
+  const undeclared = runs.filter((r) => r.origin === "real" && !isMeasuredEvidence(r));
+  if (undeclared.length > 0) {
+    out.push(`Als ECHTDATEN übernommen, aber ohne ausdrückliche Erklärung „measured“ in der Aufnahme: ${undeclared.map((r) => r.name).join(", ")}. Diese Läufe zählen nicht als belegte Messaufnahme.`);
   }
   if (!campaign.floorPlan.scale.confirmed) {
     out.push("Maßstab nicht bestätigt: Distanzen und Fehler sind in Layout-Einheiten (LE) angegeben, nicht in Metern. Die Konvention „1 Zelle = 1 m“ wurde vor Ort nicht überprüft.");
@@ -309,7 +326,7 @@ export function buildReportModel(input: ReportInput): ReportModel {
   const { campaign, runs, results, qualityByRun, commonComparison, figures = [], toolVersion, gitCommit, generatedAt } = input;
   const scale = campaign.floorPlan.scale;
   const METRIC_HEADERS = metricHeaders(scale.confirmed ? "m" : "LE");
-  const hasSynthetic = runs.some((r) => r.origin === "synthetic") || results.some((r) => r.origin === "synthetic");
+  const hasSynthetic = runs.some((r) => isNotMeasurement(r.origin)) || results.some((r) => isNotMeasurement(r.origin));
   const sections: ReportSection[] = [];
   const add = (id: string, title: string, blocks: ReportBlock[]) => sections.push({ id, number: sections.length + 1, title, blocks });
 

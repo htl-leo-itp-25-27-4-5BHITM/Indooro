@@ -1,5 +1,6 @@
 package at.htl.model;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 public class Product {
@@ -21,6 +22,11 @@ public class Product {
 
     @JsonProperty("storeCode")
     private String storeCode;
+
+    /** Stable external key (canonical form of {@code at.htl.service.ProductKeys}); null when the product has none. */
+    @JsonProperty("productKey")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String productKey;
 
     public Product() {
     }
@@ -88,5 +94,13 @@ public class Product {
 
     public void setStoreCode(String storeCode) {
         this.storeCode = storeCode;
+    }
+
+    public String getProductKey() {
+        return productKey;
+    }
+
+    public void setProductKey(String productKey) {
+        this.productKey = productKey;
     }
 }

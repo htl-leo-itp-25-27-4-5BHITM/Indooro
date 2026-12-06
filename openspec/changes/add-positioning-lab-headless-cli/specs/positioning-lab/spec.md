@@ -35,6 +35,15 @@ Every headless result SHALL contain, unchanged, the `origin`, `metrics.unit`, `w
 - **WHEN** the command evaluates it without `--origin`
 - **THEN** `cli.resolved.origin` is `"synthetic"`, `cli.resolved.originSource` is `"filename"` or `"file"`, `hasSyntheticData` is `true` and `limitations` contains the synthetic-data statement
 
+#### Scenario: Undeclared origin is unknown
+- **GIVEN** an input file that declares no origin and whose name does not start with `synthetic` or `synthetisch`
+- **WHEN** the command evaluates it without `--origin`
+- **THEN** `cli.resolved.origin` is `"unknown"`, `cli.resolved.originSource` is `"default"` and `cli.resolved.simulated` is `false`; the origin is never defaulted to `"real"` (extend-recording-format-provenance, origin rule for undeclared data)
+
+#### Scenario: Every DataOrigin is accepted and simulated is derived
+- **WHEN** the command is started with `--origin` set to `real`, `synthetic`, `simulated`, `external` or `unknown`
+- **THEN** it accepts the value, `cli.resolved.origin` and `results[0].origin` carry it, and `cli.resolved.simulated` is `true` for `synthetic` and `simulated` and `false` otherwise
+
 #### Scenario: Engine label is always present
 - **WHEN** the command succeeds for any input
 - **THEN** `cli.engine` equals `"lab-approximation"`

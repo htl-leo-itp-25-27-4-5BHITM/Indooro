@@ -14,7 +14,7 @@ Kalibrier-Fit des Pfadverlustmodells, HTML-/PDF-Bericht, Kampagnen-Bundles aus d
 
 ```bash
 cd tools/beacon-lab
-npm run cli -- evaluate --recording samples/synthetic-indooro-recording.jsonl --layout samples/layout-synthetic-testraum.json
+npm run cli -- evaluate --recording samples/synthetic-indooro-recording.jsonl --layout samples/layout-synthetic-testraum.json --origin synthetic
 npm run cli -- evaluate --demo-plan --recording samples/synthetic-example.json --out ergebnis.json
 npm run cli -- --help
 ```
@@ -32,7 +32,7 @@ Hinweis: `npm run` schreibt bei manchen Einstellungen eigene Kopfzeilen auf stdo
 | `--config DATEI` | JSON-Objekt mit Überschreibungen von `PositioningConfig`. Strikt: unbekannte Schlüssel, falsche Typen oder nicht endliche Zahlen sind Exit 1; es wird nichts begrenzt oder korrigiert. |
 | `--matching MODUS`, `--tolerance-sec SEK` | Referenzzuordnung `hold-or-nearest` (Standard) oder `interpolate`; Zeittoleranz (Standard 1 s). |
 | `--kind ART` | `stationary` oder `walk`. Standard: Vorschlag der Datei, sonst `walk` (`cli.resolved.kindSource`). |
-| `--origin HERKUNFT` | `real` oder `synthetic`. Standard: Vorschlag der Datei (`file`), dann Dateiname `synthetic…`/`synthetisch…` (`filename`), sonst `real` (`default`). Die Kommandozeile erfindet keine andere Herkunft. |
+| `--origin HERKUNFT` | `real`, `synthetic`, `simulated`, `external` oder `unknown`. Standard: Herkunft laut session-Zeile der Aufnahme bzw. Vorschlag der Datei (`file`), dann Dateiname `synthetic…`/`synthetisch…` (`filename`), sonst `unknown` (`default`; eine Herkunft ohne ausdrückliche Erklärung gilt nie als `real`). `cli.resolved.simulated` ist `true` bei `synthetic` und `simulated`. Nichts außer `real` wird als gemessen dargestellt. |
 | `--rssi-at-1m DBM`, `--exponent N` | Manuelles Pfadverlustmodell, nur beide zusammen (Quelle `manual`, Lab-Warnung bleibt). |
 | `--meters-per-unit ZAHL` | Meter pro Layout-Einheit. Der Maßstab bleibt **unbestätigt**, solange `--confirm-scale` fehlt. |
 | `--confirm-scale NOTIZ` | Maßstab bestätigen, die Notiz (wie wurde vor Ort geprüft) ist Pflicht und darf nicht leer sein. Nur dann sind Fehler in Metern (`m`), sonst in Layout-Einheiten (`LE`). |
@@ -77,7 +77,7 @@ sind Messwerte; die beiliegenden Beispiele sind es nicht.
 ## CI-Beispiel und Golden-Datei
 
 ```bash
-npm run cli -- evaluate --recording samples/synthetic-indooro-recording.jsonl --layout samples/layout-synthetic-testraum.json \
+npm run cli -- evaluate --recording samples/synthetic-indooro-recording.jsonl --layout samples/layout-synthetic-testraum.json --origin synthetic \
   --max-failure-rate 1 --min-epochs 1 --now 2026-01-01T00:00:00.000Z --out "$RUNNER_TEMP/cli-result.json"
 jq -e '.cli.engine == "lab-approximation" and .hasSyntheticData == true' "$RUNNER_TEMP/cli-result.json"
 ```
