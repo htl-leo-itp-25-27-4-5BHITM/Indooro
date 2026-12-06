@@ -20,6 +20,8 @@ import {
 import type { CurrentUser } from "./routes";
 import { EmptyState } from "./EmptyState";
 import { displayProductKey } from "./productKeys";
+import { availabilityLabel } from "./productAvailability";
+import { ProductAvailabilityDialog } from "./ProductAvailabilityDialog";
 
 export interface Product {
   id: number;
@@ -29,6 +31,9 @@ export interface Product {
   storeId: string | null;
   storeCode: string | null;
   productKey?: string | null;
+  availability?: "UNAVAILABLE" | "RELOCATED" | null;
+  availabilityReason?: "OUT_OF_STOCK" | "DISCONTINUED" | null;
+  relocatedLayoutCode?: string | null;
 }
 
 export interface Category {
@@ -49,6 +54,7 @@ export interface ProductFilters {
   size: number;
   sort: "name" | "id" | "layoutCode";
   readiness: "" | "ready" | "warning";
+  availability?: "AVAILABLE" | "UNAVAILABLE" | "RELOCATED";
 }
 
 export interface ProductDraft {
@@ -76,7 +82,9 @@ export function readProductFilters(search: string): ProductFilters {
   const params = new URLSearchParams(search);
   const rawPage = Number(params.get("page"));
   const rawSize = Number(params.get("size"));
+  const availability = params.get("availability");
   return {
+    ...(availability === "AVAILABLE" || availability === "UNAVAILABLE" || availability === "RELOCATED" ? { availability } : {}),
     q: (params.get("q") ?? "").slice(0, 120),
     page: Number.isInteger(rawPage) && rawPage >= 0 ? rawPage : 0,
     size: Number.isInteger(rawSize) && rawSize >= 1 && rawSize <= 100 ? rawSize : 20,
@@ -90,6 +98,7 @@ export function productListPath(filters: ProductFilters, store?: AdminStore | nu
   if (filters.q.trim()) params.set("q", filters.q.trim());
   params.set("sort", filters.sort);
   if (filters.readiness) params.set("routable", filters.readiness === "ready" ? "true" : "false");
+  if (filters.availability) params.set("availability", filters.availability);
   if (store) storeScopeParams(store).forEach((value, key) => params.set(key, value));
   return `/api/admin/products?${params.toString()}`;
 }
@@ -110,6 +119,7 @@ export function productPageUrl(filters: ProductFilters): string {
   if (filters.size !== 20) params.set("size", String(filters.size));
   if (filters.sort !== "name") params.set("sort", filters.sort);
   if (filters.readiness) params.set("readiness", filters.readiness);
+  if (filters.availability) params.set("availability", filters.availability);
   return `/admin/next/products/${params.size ? `?${params.toString()}` : ""}`;
 }
 
@@ -208,6 +218,7 @@ export function ProductsPage({ api, user }: { api: ApiClient; user?: CurrentUser
   const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(true);
   const [revision, setRevision] = useState(0);
+  const [availabilityOf, setAvailabilityOf] = useState<Product | null>(null);
   const [editor, setEditor] = useState<Product | null | false>(false);
   const [draft, setDraft] = useState<ProductDraft>(productDraft());
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
@@ -390,6 +401,7 @@ export function ProductsPage({ api, user }: { api: ApiClient; user?: CurrentUser
     {deleteError && <p role="alert" className="notice error">{deleteError}</p>}
     {categoryError && <ErrorState title="Kategorien konnten nicht geladen werden" message={categoryError} onRetry={() => { setCategoryError(""); setCategoryRevision((value) => value + 1); }} />}
 
+    {availabilityOf && selectedStore && <ProductAvailabilityDialog api={api} store={selectedStore} product={availabilityOf} onClose={() => setAvailabilityOf(null)} onSaved={() => { setAvailabilityOf(null); setRevision((value) => value + 1); }} />}
     {editor !== false && <section className="panel" aria-labelledby="product-form-title"><div className="panel-header"><h3 id="product-form-title">{editor ? "Produkt bearbeiten" : "Produkt anlegen"}</h3></div>
       {saveError && <p role="alert" className="notice error">{saveError}</p>}
       <form className="form-grid" onSubmit={saveProduct} noValidate>
@@ -408,7 +420,7 @@ export function ProductsPage({ api, user }: { api: ApiClient; user?: CurrentUser
       </form>
     </section>}
 
-    <form className="filters" role="search" onSubmit={submitSearch}><label>Suche<input type="search" value={searchInput} maxLength={120} onChange={(event) => setSearchInput(event.currentTarget.value)} placeholder="Name, ID, Layout-Code oder Store-Code" /></label><label>Routing-Status<select value={filters.readiness} onChange={(event) => changeFilters({ ...filters, readiness: event.currentTarget.value as ProductFilters["readiness"], page: 0 })}><option value="">Alle</option><option value="ready">Routbar</option><option value="warning">Nicht routbar</option></select></label><label>Sortierung<select value={filters.sort} onChange={(event) => changeFilters({ ...filters, sort: event.currentTarget.value as ProductFilters["sort"], page: 0 })}><option value="name">Name</option><option value="id">ID</option><option value="layoutCode">Layout-Code</option></select></label><button type="submit" className="primary">Suchen</button></form>
+    <form className="filters" role="search" onSubmit={submitSearch}><label>Suche<input type="search" value={searchInput} maxLength={120} onChange={(event) => setSearchInput(event.currentTarget.value)} placeholder="Name, ID, Layout-Code oder Store-Code" /></label><label>Routing-Status<select value={filters.readiness} onChange={(event) => changeFilters({ ...filters, readiness: event.currentTarget.value as ProductFilters["readiness"], page: 0 })}><option value="">Alle</option><option value="ready">Routbar</option><option value="warning">Nicht routbar</option></select></label><label>Verfügbarkeit<select value={filters.availability ?? ""} onChange={(event) => changeFilters({ ...filters, availability: event.currentTarget.value as ProductFilters["availability"] || undefined, page: 0 })}><option value="">Alle</option><option value="AVAILABLE">Verfügbar</option><option value="UNAVAILABLE">Nicht verfügbar</option><option value="RELOCATED">Verlegt</option></select></label><label>Sortierung<select value={filters.sort} onChange={(event) => changeFilters({ ...filters, sort: event.currentTarget.value as ProductFilters["sort"], page: 0 })}><option value="name">Name</option><option value="id">ID</option><option value="layoutCode">Layout-Code</option></select></label><button type="submit" className="primary">Suchen</button></form>
     <p className="help-text">Der Routing-Status prüft hier nur das vierteilige Zahlenformat des Layout-Codes. Ob ein Produkt im mobilen Store tatsächlich erreichbar ist, hängt vom veröffentlichten Store-Layout ab.</p>
     {!selectedStore && storesLoaded && accessible.length > 1 && <p role="status" className="empty-state">Bitte einen Markt wählen.</p>}
     {!selectedStore && !storesLoaded && <LoadingState>Märkte werden geladen …</LoadingState>}
@@ -416,12 +428,13 @@ export function ProductsPage({ api, user }: { api: ApiClient; user?: CurrentUser
     {selectedStore && loading && <LoadingState>Produkte werden geladen …</LoadingState>}
     {!loading && !loadError && pageData && <section className="panel" aria-labelledby="product-list-title">
       <div className="panel-header"><h3 id="product-list-title">{pageData.totalElements.toLocaleString("de-AT")} Produkte</h3><span>Seite {pageData.page + 1} von {Math.max(totalPages, 1)}</span></div>
-      {pageItems.length === 0 ? <EmptyState action={!filters.q && !filters.readiness && editor === false ? <button type="button" className="primary" onClick={startCreate}>Erstes Produkt anlegen</button> : <a className="button primary" href={`/admin/next/products/?storeId=${encodeURIComponent(selectedStore?.id ?? "")}`}>Filter zurücksetzen</a>}>{filters.q || filters.readiness ? "Keine Produkte zu Suche oder Filter gefunden." : "Der Produktkatalog ist leer."}</EmptyState> : <DataTable label="Produkt-Tabelle"><thead><tr><th className="col-mid">ID</th><th>Produkt</th><th className="col-low">Schlüssel</th><th>Preis</th><th className="col-low">Kategorie</th><th>Regalposition</th><th className="col-low">Store</th><th>Routing</th><th>Aktionen</th></tr></thead><tbody>{pageItems.map((product) => {
+      {pageItems.length === 0 ? <EmptyState action={!filters.q && !filters.readiness && editor === false ? <button type="button" className="primary" onClick={startCreate}>Erstes Produkt anlegen</button> : <a className="button primary" href={`/admin/next/products/?storeId=${encodeURIComponent(selectedStore?.id ?? "")}`}>Filter zurücksetzen</a>}>{filters.q || filters.readiness ? "Keine Produkte zu Suche oder Filter gefunden." : "Der Produktkatalog ist leer."}</EmptyState> : <DataTable label="Produkt-Tabelle"><thead><tr><th className="col-mid">ID</th><th>Produkt</th><th className="col-low">Schlüssel</th><th>Preis</th><th className="col-low">Kategorie</th><th>Regalposition</th><th className="col-low">Store</th><th>Routing</th><th className="col-low">Verfügbarkeit</th><th>Aktionen</th></tr></thead><tbody>{pageItems.map((product) => {
         const readiness = productReadiness(product, categories);
         return <tr key={product.id}><td className="col-mid">{product.id}</td><td><strong>{product.name}</strong></td><td className="col-low cell-code">{product.productKey ? <code>{displayProductKey(product.productKey)}</code> : "–"}</td><td>{product.price == null ? "–" : `${Number(product.price).toLocaleString("de-AT", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`}</td>
           <td className="col-low">{readiness.categoryName}</td><td><code>{product.layoutCode || "–"}</code>{readiness.ready && <small>{readiness.detail}</small>}</td><td className="col-low cell-code">{product.storeCode || product.storeId || "Global"}</td>
           <td><span className={`status-pill ${readiness.ready ? "ready" : "missing"}`}>{readiness.label}</span>{!readiness.ready && <small>{readiness.detail}</small>}</td>
-          <td><div className="row-actions"><button type="button" onClick={() => startEdit(product)}>Bearbeiten</button><button type="button" className="danger" onClick={() => deleteProduct(product)} disabled={deletingId !== null}>{deletingId === product.id ? "Löscht …" : "Löschen"}</button></div></td></tr>;
+          <td className="col-low">{availabilityLabel(product)}</td>
+          <td><div className="row-actions"><button type="button" onClick={() => startEdit(product)}>Bearbeiten</button><button type="button" onClick={() => setAvailabilityOf(product)}>Verfügbarkeit</button><button type="button" className="danger" onClick={() => deleteProduct(product)} disabled={deletingId !== null}>{deletingId === product.id ? "Löscht …" : "Löschen"}</button></div></td></tr>;
       })}</tbody></DataTable>}
       <div className="pager"><span>{pageData.totalElements ? `${pageData.page * pageData.size + 1}–${Math.min((pageData.page + 1) * pageData.size, pageData.totalElements)} von ${pageData.totalElements}` : "0 Ergebnisse"}</span><div>
         {pageData.page > 0 && <a className="button" href={productPageUrl({ ...filters, page: pageData.page - 1 })} onClick={(event) => { event.preventDefault(); changeFilters({ ...filters, page: pageData.page - 1 }); }}>Zurück</a>}

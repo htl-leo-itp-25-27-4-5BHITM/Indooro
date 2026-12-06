@@ -318,6 +318,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/products/by-ids": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Several products of one store by id, in the shopper view.
+         * @description Returns the products with the given ids in request order; unknown ids are absent. Same store parameters and fail-closed store scope as the other public product reads. Products are in the shopper view: a `RELOCATED` product carries its temporary shelf as `layoutCode`. At most 100 distinct ids; more, or a non-numeric id, is a 400.
+         */
+        get: operations["getProductsByIds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/products/{id}": {
         parameters: {
             query?: never;
@@ -784,6 +804,26 @@ export interface paths {
          * @description Store-scoped variant of `POST /api/products/bulk`. storeId or storeCode is required and the caller needs scope on that store. Items naming another store are reported as failed rows. An identical Idempotency-Key and body replays the stored answer (header `Idempotent-Replay: true`); a reused key with another body or store returns 409.
          */
         post: operations["bulkImportAdminProducts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/products/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record availability or a temporary relocation of up to 500 products of one store.
+         * @description Partial update: only the four availability fields of the addressed products change (never name, price or home `layoutCode`). Each item addresses one product by `id` or by `productKey` (exactly one). `AVAILABLE` removes all four fields. Failed rows carry `REASON_CODE: German text` in `reason` (`ADDRESS_INVALID`, `KEY_INVALID`, `KEY_CHECKDIGIT`, `KEY_TOO_LONG`, `PRODUCT_NOT_FOUND`, `AVAILABILITY_INVALID`, `REASON_REQUIRED`, `REASON_NOT_ALLOWED`, `TARGET_REQUIRED`, `TARGET_NOT_ALLOWED`, `TARGET_INVALID`, `TARGET_SAME_AS_HOME`, `DUPLICATE_ROW`). The operation sets state, so a retry is safe. Without an active layout only the format of the target is checked and the response `message` says so.
+         */
+        post: operations["setAdminProductAvailability"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2009,6 +2049,38 @@ export interface components {
             storeCode?: string | null;
             /** @description Stable external product key in canonical form: a GTIN left-padded to 14 digits, or a retailer article number in upper case (1 to 40 characters of A-Z 0-9 . _ / -). At most one product per store has a given key. Null when the product has none. */
             productKey?: string | null;
+            /**
+             * @description Absent (the key is not sent) means available and in place. Written only by `POST /api/admin/products/availability`; whole-document writes keep the stored value and ignore this field in the request. Public reads show a `RELOCATED` product with its temporary shelf in `layoutCode`; `UNAVAILABLE` products keep their home `layoutCode`.
+             * @enum {string|null}
+             */
+            availability?: "UNAVAILABLE" | "RELOCATED" | null;
+            /**
+             * @description Only with `UNAVAILABLE`.
+             * @enum {string|null}
+             */
+            availabilityReason?: "OUT_OF_STOCK" | "DISCONTINUED" | null;
+            /** @description Temporary shelf, only with `RELOCATED`. Returned by admin reads; public reads move it into `layoutCode` and omit this field. */
+            relocatedLayoutCode?: string | null;
+            /**
+             * Format: date-time
+             * @description Server time (UTC) of the last availability change.
+             */
+            availabilityUpdatedAt?: string | null;
+        };
+        /** @description One availability change. Exactly one of `id` and `productKey`. */
+        ProductAvailabilityItem: {
+            id?: number;
+            /** @description Product key as accepted by the import; normalised to the canonical form. */
+            productKey?: string;
+            /** @enum {string} */
+            availability: "AVAILABLE" | "UNAVAILABLE" | "RELOCATED";
+            /**
+             * @description Required with `UNAVAILABLE`, forbidden otherwise.
+             * @enum {string}
+             */
+            reason?: "OUT_OF_STOCK" | "DISCONTINUED";
+            /** @description Required with `RELOCATED`, forbidden otherwise; must be a shelf of the active layout when the store has one. Must differ from the product's home `layoutCode`. */
+            relocatedLayoutCode?: string;
         };
         ProductPageResponse: {
             content: components["schemas"]["Product"][];
@@ -3742,6 +3814,34 @@ export interface operations {
             500: components["responses"]["ServerError"];
         };
     };
+    getProductsByIds: {
+        parameters: {
+            query: {
+                /** @description Comma separated positive product ids (at most 100 distinct). */
+                ids: string;
+                /** @description Free-text store id matched against the product `storeId` keyword. */
+                storeId?: components["parameters"]["StoreIdTextQuery"];
+                storeCode?: components["parameters"]["StoreCodeQuery"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The found products in request order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Product"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            500: components["responses"]["ServerError"];
+        };
+    };
     getProduct: {
         parameters: {
             query?: {
@@ -4487,6 +4587,8 @@ export interface operations {
                 sort?: "name" | "id" | "layoutCode";
                 /** @description Filter by legacy admin readiness, based only on a trimmed layoutCode matching digits/digits/digits/digits with component widths 1-4/1-3/1-2/1-2. Requires page; this is not a mobile route-reachability guarantee. */
                 routable?: boolean;
+                /** @description Filter by availability. `AVAILABLE` selects products without a stored availability. Requires page; any other value or the un-paged form is a 400. */
+                availability?: "AVAILABLE" | "UNAVAILABLE" | "RELOCATED";
             };
             header?: never;
             path?: never;
@@ -4565,6 +4667,45 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             /** @description Transport outcome is ambiguous; verify affected document IDs before retrying. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogBulkResult"];
+                };
+            };
+        };
+    };
+    setAdminProductAvailability: {
+        parameters: {
+            query?: {
+                storeId?: components["parameters"]["StoreIdQuery"];
+                storeCode?: components["parameters"]["StoreCodeQuery"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductAvailabilityItem"][];
+            };
+        };
+        responses: {
+            /** @description One row per item in request order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogBulkResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description OpenSearch not reachable; rows that were not rejected beforehand are `unknown`. Nothing is cached; retrying the same request is safe. */
             503: {
                 headers: {
                     [name: string]: unknown;

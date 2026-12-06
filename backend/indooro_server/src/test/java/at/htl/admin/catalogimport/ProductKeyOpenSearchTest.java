@@ -122,7 +122,7 @@ class ProductKeyOpenSearchTest {
         org.mockito.Mockito.when(storeResolver.resolveOptional(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(STORE_CODE))).thenReturn(STORE);
         org.mockito.Mockito.when(storeResolver.resolveOptional(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(OTHER_CODE))).thenReturn(OTHER);
         org.mockito.Mockito.when(storeResolver.resolveOptional(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.isNull())).thenReturn(STORE);
-        openSearchService.ensureProductKeyMapping();
+        openSearchService.ensureProductMappings();
         client.deleteByQuery(d -> d.index(INDEX).query(q -> q.matchAll(m -> m)).refresh(true));
     }
 
@@ -150,7 +150,7 @@ class ProductKeyOpenSearchTest {
     void mappingUpdateAddsKeywordFieldToAnIndexCreatedWithoutIt() throws IOException {
         var mapping = client.indices().getMapping(g -> g.index(INDEX)).result().get(INDEX).mappings().properties();
         assertTrue(mapping.get("productKey").isKeyword());
-        openSearchService.ensureProductKeyMapping(); // idempotent
+        openSearchService.ensureProductMappings(); // idempotent
         assertTrue(client.indices().getMapping(g -> g.index(INDEX)).result().get(INDEX).mappings().properties().get("productKey").isKeyword());
     }
 

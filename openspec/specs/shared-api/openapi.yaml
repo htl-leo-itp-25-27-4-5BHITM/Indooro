@@ -534,6 +534,32 @@ paths:
                 items: { $ref: "#/components/schemas/Product" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "500": { $ref: "#/components/responses/ServerError" }
+  /api/products/by-ids:
+    get:
+      tags: [catalog]
+      operationId: getProductsByIds
+      summary: Several products of one store by id, in the shopper view.
+      description: "Returns the products with the given ids in request order; unknown ids are absent. Same store parameters and fail-closed store scope as the other public product reads. Products are in the shopper view: a `RELOCATED` product carries its temporary shelf as `layoutCode`. At most 100 distinct ids; more, or a non-numeric id, is a 400."
+      x-indooro-access: public
+      x-indooro-consumers: [ios]
+      parameters:
+        - name: ids
+          in: query
+          required: true
+          description: Comma separated positive product ids (at most 100 distinct).
+          schema: { type: string, minLength: 1 }
+        - $ref: "#/components/parameters/StoreIdTextQuery"
+        - $ref: "#/components/parameters/StoreCodeQuery"
+      responses:
+        "200":
+          description: The found products in request order.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Product" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "500": { $ref: "#/components/responses/ServerError" }
   /api/products/{id}:
     get:
       tags: [catalog]
@@ -1207,6 +1233,10 @@ paths:
           in: query
           description: Filter by legacy admin readiness, based only on a trimmed layoutCode matching digits/digits/digits/digits with component widths 1-4/1-3/1-2/1-2. Requires page; this is not a mobile route-reachability guarantee.
           schema: { type: boolean }
+        - name: availability
+          in: query
+          description: Filter by availability. `AVAILABLE` selects products without a stored availability. Requires page; any other value or the un-paged form is a 400.
+          schema: { type: string, enum: [AVAILABLE, UNAVAILABLE, RELOCATED] }
       responses:
         "200":
           description: Products.
@@ -1281,6 +1311,41 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
         "503":
           description: Transport outcome is ambiguous; verify affected document IDs before retrying.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CatalogBulkResult" }
+  /api/admin/products/availability:
+    post:
+      tags: [admin-products]
+      operationId: setAdminProductAvailability
+      summary: Record availability or a temporary relocation of up to 500 products of one store.
+      description: "Partial update: only the four availability fields of the addressed products change (never name, price or home `layoutCode`). Each item addresses one product by `id` or by `productKey` (exactly one). `AVAILABLE` removes all four fields. Failed rows carry `REASON_CODE: German text` in `reason` (`ADDRESS_INVALID`, `KEY_INVALID`, `KEY_CHECKDIGIT`, `KEY_TOO_LONG`, `PRODUCT_NOT_FOUND`, `AVAILABILITY_INVALID`, `REASON_REQUIRED`, `REASON_NOT_ALLOWED`, `TARGET_REQUIRED`, `TARGET_NOT_ALLOWED`, `TARGET_INVALID`, `TARGET_SAME_AS_HOME`, `DUPLICATE_ROW`). The operation sets state, so a retry is safe. Without an active layout only the format of the target is checked and the response `message` says so."
+      security: [{ oidcSession: [] }, { bearerAuth: [] }]
+      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-consumers: [admin-ui]
+      parameters:
+        - $ref: "#/components/parameters/StoreIdQuery"
+        - $ref: "#/components/parameters/StoreCodeQuery"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              minItems: 1
+              maxItems: 500
+              items: { $ref: "#/components/schemas/ProductAvailabilityItem" }
+      responses:
+        "200":
+          description: One row per item in request order.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CatalogBulkResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "503":
+          description: OpenSearch not reachable; rows that were not rejected beforehand are `unknown`. Nothing is cached; retrying the same request is safe.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/CatalogBulkResult" }
@@ -3303,6 +3368,38 @@ components:
         productKey:
           type: [string, "null"]
           description: "Stable external product key in canonical form: a GTIN left-padded to 14 digits, or a retailer article number in upper case (1 to 40 characters of A-Z 0-9 . _ / -). At most one product per store has a given key. Null when the product has none."
+        availability:
+          type: [string, "null"]
+          enum: [UNAVAILABLE, RELOCATED, null]
+          description: "Absent (the key is not sent) means available and in place. Written only by `POST /api/admin/products/availability`; whole-document writes keep the stored value and ignore this field in the request. Public reads show a `RELOCATED` product with its temporary shelf in `layoutCode`; `UNAVAILABLE` products keep their home `layoutCode`."
+        availabilityReason:
+          type: [string, "null"]
+          enum: [OUT_OF_STOCK, DISCONTINUED, null]
+          description: Only with `UNAVAILABLE`.
+        relocatedLayoutCode:
+          type: [string, "null"]
+          description: "Temporary shelf, only with `RELOCATED`. Returned by admin reads; public reads move it into `layoutCode` and omit this field."
+        availabilityUpdatedAt:
+          type: [string, "null"]
+          format: date-time
+          description: Server time (UTC) of the last availability change.
+    ProductAvailabilityItem:
+      type: object
+      required: [availability]
+      description: One availability change. Exactly one of `id` and `productKey`.
+      properties:
+        id: { type: integer, minimum: 1 }
+        productKey:
+          type: string
+          description: Product key as accepted by the import; normalised to the canonical form.
+        availability: { type: string, enum: [AVAILABLE, UNAVAILABLE, RELOCATED] }
+        reason:
+          type: string
+          enum: [OUT_OF_STOCK, DISCONTINUED]
+          description: Required with `UNAVAILABLE`, forbidden otherwise.
+        relocatedLayoutCode:
+          type: string
+          description: Required with `RELOCATED`, forbidden otherwise; must be a shelf of the active layout when the store has one. Must differ from the product's home `layoutCode`.
     ProductPageResponse:
       type: object
       required: [content, page, size, totalElements]
