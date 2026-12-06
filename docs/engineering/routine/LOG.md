@@ -275,3 +275,5 @@ NOTE  2026-12-06T17:29Z EP-73 #444 independent review: 0 blocking, 2 fixes (Int.
 CLAIM 2026-12-06T17:29Z add-swift-spatial-conformance-runner session_01HmikhNpubLswyg77zD2v8Y (swift lane; deps EP-01/02/04 merged)
 NOTE  2026-12-06T17:32Z EP-83 #441 reviewed (approve, 0 blocking: own replay build, smoke+scoring checks pass vs baseline rev 3, store-family-held-out audit real, store-families only in scheduled scoring job ~20-25 min estimate, full sim-lab pytest 1225/1skip) -> ready, waiting CI; #284 green on 87d14a3d after merge batch
 CLAIM 2026-12-06T17:32Z add-beacon-plan-review-ui session_01HmikhSU26Uc3a8YjPjnd1i (editor lane)
+NOTE  2026-12-06T17:33Z EP-105 planned (#446, second-agent review: 4 fixes, approve; Swift accepts "M5"+U+0301 in swift:6.2-noble, Python/anonymizer/Lab reject) -> merge-ready
+CLAIM 2026-12-06T17:33Z fix-recording-marker-combining-scalars session_01HmikhNpubLswyg77zD2v8Y (recording lane free; Swift file NavigationReplay.swift not touched by #433/#436/#444/EP-102; stacked on plan PR #446)
