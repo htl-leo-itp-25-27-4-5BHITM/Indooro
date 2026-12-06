@@ -136,7 +136,11 @@ final class ElementGeometryTests: XCTestCase {
                 var json: [String: String] = ["id": "1", "type": "\"shelf\"", "x": "5", "y": "5", "width": "2", "height": "2"]
                 json[field] = "\"\(token)\""
                 let text = "{" + json.map { "\"\($0.key)\":\($0.value)" }.joined(separator: ",") + "}"
-                let decoded = try decoder.decode(LayoutElement.self, from: Data(text.utf8))
+                // With the decode-time bounds of EP-104 (`fix-layout-decoding-number-overflow`) the decoder already rejects a
+                // non-finite number; then no such element can reach the graph and there is nothing left to guard. Without
+                // them the element decodes and `hasUsableGeometry` must ignore it (no trap in `Int(ceil(.nan))`).
+                let decoded: LayoutElement
+                do { decoded = try decoder.decode(LayoutElement.self, from: Data(text.utf8)) } catch is DecodingError { continue }
                 XCTAssertFalse(IndoorGraphBuilder.hasUsableGeometry(decoded), "\(field)=\(token)")
                 XCTAssertTrue(IndoorGraphBuilder.footprintCells(of: decoded, gridWidth: 20, gridHeight: 20).isEmpty, "\(field)=\(token)")
             }
