@@ -2,7 +2,9 @@ import { useMemo, useState } from "react";
 import { DEFAULT_EVALUATION_OPTIONS, DEFAULT_POSITIONING_CONFIG } from "../../core/defaults";
 import type { EvaluationOptions, PositioningConfig } from "../../core/types";
 import { downloadText } from "../../data/export";
-import { aggregateRuns, type Aggregation } from "../../positioning/aggregate";
+import { aggregateRuns, groupByOrigin, type Aggregation } from "../../positioning/aggregate";
+import type { DataOrigin } from "../../core/types";
+import { OriginBadge } from "../components";
 import { MIN_BLOCKS_FOR_CI, type MetricsWithCI } from "../../positioning/uncertainty";
 import { Button, Callout, Card, EmptyState, Field, NumberInput, PageHeader, Select, Spinner, TextInput } from "../components";
 import { ConfigEditor, defaultOptionsFor, describeConfig, runLabel } from "../shared";
@@ -15,7 +17,8 @@ import { CI_LEGEND, fmtBootstrap, fmtProportion, type CellText } from "./statist
 import { aggregateOrigin } from "../../core/origin";
 
 interface Computed {
-  agg: Aggregation;
+  /** one aggregation per origin: results of different origins are never pooled */
+  groups: { origin: DataOrigin; agg: Aggregation }[];
   generatedAt: string;
   condition: string;
 }
@@ -88,11 +91,14 @@ export function StatisticsPage() {
     setTimeout(() => {
       try {
         const needsFp = config.algorithm === "knn-fingerprint";
-        const agg = aggregateRuns(chosen, campaign, config, (run) => defaultOptionsFor(run, options), needsFp ? calRuns : [], {
-          seed: seed ?? 20260101,
-          iterations,
-        });
-        setComputed({ agg, generatedAt: new Date().toISOString(), condition });
+        const groups = groupByOrigin(chosen).map((g) => ({
+          origin: g.origin,
+          agg: aggregateRuns(g.runs, campaign, config, (run) => defaultOptionsFor(run, options), needsFp ? calRuns : [], {
+            seed: seed ?? 20260101,
+            iterations,
+          }),
+        }));
+        setComputed({ groups, generatedAt: new Date().toISOString(), condition });
       } catch (e) {
         setComputed(null);
         setError(e instanceof Error ? e.message : String(e));
@@ -113,20 +119,6 @@ export function StatisticsPage() {
       </>
     );
   }
-
-  const agg = computed?.agg ?? null;
-  const unit = agg?.unit ?? (campaign.floorPlan.scale.confirmed ? "m" : "LE");
-  const pooled = agg ? (agg.primary === "run" ? agg.pooledRunLevel : agg.pooledBlockLevel) : null;
-  const stamp = (computed?.generatedAt ?? "").slice(0, 19).replace(/[:T]/g, "-");
-  const meta = computed ? { campaignName: campaign.name, condition: computed.condition, generatedAt: computed.generatedAt } : null;
-  const walkRuns = agg?.perRun.filter((r) => r.trackError) ?? [];
-
-  const forest: ForestRow[] = agg
-    ? [
-        ...agg.perRun.map((r) => ({ label: r.run.name, estimate: r.uncertainty.median.estimate, lo: r.uncertainty.median.lo, hi: r.uncertainty.median.hi })),
-        { label: "Gepoolt", estimate: pooled!.median.estimate, lo: pooled!.median.lo, hi: pooled!.median.hi, emphasized: true },
-      ]
-    : [];
 
   return (
     <div className="space-y-6" data-testid="statistics-page">
@@ -185,8 +177,33 @@ export function StatisticsPage() {
         </Callout>
       )}
 
-      {agg && pooled && meta && (
-        <>
+      {computed?.groups.map((g) => (
+        <div key={g.origin} className="space-y-6" data-testid={`statistics-group-${g.origin}`}>
+          {computed.groups.length > 1 && (
+            <h2 className="flex items-center gap-2 text-sm font-semibold">
+              Herkunft: <OriginBadge origin={g.origin} />
+            </h2>
+          )}
+          <StatisticsResult agg={g.agg} computed={computed} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function StatisticsResult({ agg, computed }: { agg: Aggregation; computed: Computed }) {
+  const unit = agg.unit;
+  const pooled = agg.primary === "run" ? agg.pooledRunLevel : agg.pooledBlockLevel;
+  const stamp = computed.generatedAt.slice(0, 19).replace(/[:T]/g, "-");
+  const meta = { campaignName: useCampaign().campaign.name, condition: computed.condition, generatedAt: computed.generatedAt };
+  const walkRuns = agg.perRun.filter((r) => r.trackError);
+  const forest: ForestRow[] = [
+    ...agg.perRun.map((r) => ({ label: r.run.name, estimate: r.uncertainty.median.estimate, lo: r.uncertainty.median.lo, hi: r.uncertainty.median.hi })),
+    { label: "Gepoolt", estimate: pooled.median.estimate, lo: pooled.median.lo, hi: pooled.median.hi, emphasized: true },
+  ];
+  return (
+    <>
+      
           {agg.synthetic && (
             <Callout tone="synthetic" title="Synthetische Daten">
               Die Intervalle beschreiben nur die Simulation (angenommene Störungen, fiktiver Raum), nicht reale Hardware oder reale Räume.
@@ -325,8 +342,6 @@ export function StatisticsPage() {
               </ul>
             </Callout>
           )}
-        </>
-      )}
-    </div>
+            </>
   );
 }
