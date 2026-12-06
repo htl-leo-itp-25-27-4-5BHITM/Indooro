@@ -76,6 +76,183 @@ public class PdfImportService {
                 .toList();
     }
 
+
+    // ---------------- Belegplan: detailed parse (add-belegplan-pdf-catalog-import) ----------------
+
+    /** One recognised item line; {@code issueCode}/{@code issueText} are set when a consistency check failed. */
+    public record BelegplanItem(int page, int line, String pos, int level, int position, Integer id, String name,
+                                String layoutCode, String headerCategory, String headerMeter,
+                                String issueCode, String issueText) {}
+
+    public record HeaderInfo(int category, int meter, int page, int itemCount) {}
+
+    public record IgnoredLine(int page, int line, String text) {}
+
+    public record DuplicateLayout(String layoutCode, int count) {}
+
+    public record PriceListIssue(int line, String text) {}
+
+    public record ParseReport(int pages, int textLines, int itemLines, List<HeaderInfo> headers, int unparsedItemLines,
+                              List<IgnoredLine> ignored, int itemsOutsideHeader, List<DuplicateLayout> duplicateLayoutCodes,
+                              int inconsistentItems, List<PriceListIssue> priceListIssues) {
+        public ParseReport withPriceListIssues(List<PriceListIssue> issues) {
+            return new ParseReport(pages, textLines, itemLines, headers, unparsedItemLines, ignored, itemsOutsideHeader,
+                    duplicateLayoutCodes, inconsistentItems, issues);
+        }
+    }
+
+    public record BelegplanParseResult(List<BelegplanItem> items, ParseReport report) {}
+
+    /** The file is not a loadable, unencrypted PDF. */
+    public static class PdfUnreadableException extends RuntimeException {
+        public PdfUnreadableException(String message, Throwable cause) {
+            super(message, cause);
+        }
+    }
+
+    public static final int MAX_IGNORED_LISTED = 200;
+    public static final int MAX_IGNORED_TEXT = 80;
+
+    private static final Pattern ITEM_CANDIDATE = Pattern.compile("^B\\d{1,3}-P\\d{1,3}\\b");
+
+    /**
+     * Parses a Belegplan PDF into items plus a report of everything that was not turned into an item. Unlike
+     * {@link #importFromPdf(byte[])} it keeps several items per layout code and checks every item against its header and
+     * position marker. A PDF without text or without item lines is returned as such (empty items, counts in the report);
+     * the caller decides how to reject it.
+     *
+     * @throws PdfInputException      size or page limit
+     * @throws PdfUnreadableException not a PDF, damaged or encrypted
+     */
+    public BelegplanParseResult parseDetailed(byte[] pdfBytes) {
+        if (pdfBytes == null || pdfBytes.length == 0) {
+            throw new PdfUnreadableException("Leere Datei.", null);
+        }
+        if (pdfBytes.length > MAX_PDF_BYTES) {
+            throw new PdfInputException("PDF-Datei ist zu gross (maximal 10 MB).");
+        }
+        List<String> pages = new ArrayList<>();
+        try (PDDocument doc = Loader.loadPDF(pdfBytes)) {
+            if (doc.isEncrypted()) {
+                throw new PdfUnreadableException("PDF ist verschluesselt.", null);
+            }
+            if (doc.getNumberOfPages() > MAX_PDF_PAGES) {
+                throw new PdfInputException("PDF hat zu viele Seiten (maximal " + MAX_PDF_PAGES + ").");
+            }
+            PDFTextStripper stripper = new PDFTextStripper();
+            stripper.setSortByPosition(true);
+            stripper.setLineSeparator("\n");
+            for (int page = 1; page <= doc.getNumberOfPages(); page++) {
+                stripper.setStartPage(page);
+                stripper.setEndPage(page);
+                pages.add(stripper.getText(doc));
+            }
+        } catch (IOException | RuntimeException e) {
+            if (e instanceof PdfInputException input) {
+                throw input;
+            }
+            if (e instanceof PdfUnreadableException unreadable) {
+                throw unreadable;
+            }
+            throw new PdfUnreadableException("PDF konnte nicht gelesen werden.", e);
+        }
+        return parseDetailedPages(pages);
+    }
+
+    BelegplanParseResult parseDetailedPages(List<String> pageTexts) {
+        List<BelegplanItem> items = new ArrayList<>();
+        List<IgnoredLine> ignored = new ArrayList<>();
+        List<int[]> headerData = new ArrayList<>(); // category, meter, page, itemCount
+        int textLines = 0;
+        int unparsed = 0;
+        int outside = 0;
+        int inconsistent = 0;
+        String curCategory = null;
+        String curMeter = null;
+        int[] curHeader = null;
+
+        for (int p = 0; p < pageTexts.size(); p++) {
+            int page = p + 1;
+            String text = pageTexts.get(p) == null ? "" : pageTexts.get(p);
+            String[] lines = text.replace("\r", "\n").replaceAll("[ \\t\\f\\u00A0]+", " ").split("\n", -1);
+            for (int i = 0; i < lines.length; i++) {
+                String line = lines[i].strip();
+                if (line.isEmpty()) continue;
+                textLines++;
+                int lineNo = i + 1;
+                Matcher mh = HEADER_ANYWHERE.matcher(line);
+                if (mh.find()) {
+                    curCategory = String.valueOf(Long.parseLong(mh.group(1)));
+                    curMeter = String.valueOf(Long.parseLong(mh.group(2)));
+                    curHeader = new int[]{Integer.parseInt(mh.group(1)), Integer.parseInt(mh.group(2)), page, 0};
+                    headerData.add(curHeader);
+                }
+                Matcher mi = ITEM_LINE.matcher(line);
+                boolean matched = mi.find();
+                String name = matched ? cleanupName(mi.group(5)) : null;
+                if (matched && !isGarbageName(name)) {
+                    String layoutCode = mi.group(6);
+                    int level = Integer.parseInt(mi.group(2));
+                    int position = Integer.parseInt(mi.group(3));
+                    String issueCode = null;
+                    String issueText = null;
+                    String where = "Zeile " + lineNo + " (Seite " + page + ")";
+                    String codeCategory = String.valueOf(Long.parseLong(mi.group(7)));
+                    String codeMeter = String.valueOf(Long.parseLong(mi.group(8)));
+                    if (curHeader == null) {
+                        issueCode = "BELEGPLAN_NO_HEADER";
+                        issueText = where + ": Artikel steht vor der ersten Kopfzeile \"BELEGPLAN: KATEGORIE n - METER m\".";
+                        outside++;
+                    } else {
+                        if (!codeCategory.equals(curCategory) || !codeMeter.equals(curMeter)) {
+                            issueCode = "BELEGPLAN_HEADER_MISMATCH";
+                            issueText = where + ": Kopfzeile nennt " + curCategory + "/" + curMeter
+                                    + ", der Layout-Code nennt " + codeCategory + "/" + codeMeter + ".";
+                        } else if (Integer.parseInt(mi.group(9)) != level || Integer.parseInt(mi.group(10)) != position) {
+                            issueCode = "BELEGPLAN_POS_MISMATCH";
+                            issueText = where + ": Positionsmarke " + mi.group(1) + " (Fach " + level + ", Reihe " + position
+                                    + "), der Layout-Code nennt Fach " + Integer.parseInt(mi.group(9)) + ", Reihe "
+                                    + Integer.parseInt(mi.group(10)) + ".";
+                        }
+                        if (issueCode != null) {
+                            inconsistent++;
+                        }
+                        curHeader[3]++;
+                    }
+                    items.add(new BelegplanItem(page, lineNo, mi.group(1), level, position, parseIdOrNull(mi.group(4)), name,
+                            layoutCode, curCategory, curMeter, issueCode, issueText));
+                } else if (ITEM_CANDIDATE.matcher(line).find()) {
+                    unparsed++;
+                    if (ignored.size() < MAX_IGNORED_LISTED) {
+                        ignored.add(new IgnoredLine(page, lineNo,
+                                line.length() > MAX_IGNORED_TEXT ? line.substring(0, MAX_IGNORED_TEXT) : line));
+                    }
+                }
+            }
+        }
+
+        Map<String, Integer> layoutCounts = new LinkedHashMap<>();
+        for (BelegplanItem item : items) {
+            layoutCounts.merge(item.layoutCode(), 1, Integer::sum);
+        }
+        List<DuplicateLayout> duplicates = layoutCounts.entrySet().stream()
+                .filter(e -> e.getValue() > 1)
+                .map(e -> new DuplicateLayout(e.getKey(), e.getValue()))
+                .toList();
+        List<HeaderInfo> headers = headerData.stream().map(h -> new HeaderInfo(h[0], h[1], h[2], h[3])).toList();
+        ParseReport report = new ParseReport(pageTexts.size(), textLines, items.size(), headers, unparsed,
+                List.copyOf(ignored), outside, duplicates, inconsistent, List.of());
+        return new BelegplanParseResult(List.copyOf(items), report);
+    }
+
+    private static Integer parseIdOrNull(String digits) {
+        try {
+            return Integer.parseInt(digits);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
     // ---------------- intern ----------------
 
     private String extractText(byte[] pdfBytes) throws IOException {
