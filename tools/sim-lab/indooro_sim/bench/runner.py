@@ -164,7 +164,7 @@ def assemble(m: dict, suite: str, results: Sequence[dict], strategies: Sequence[
     B = int(resamples or m.get("bootstrapResamples", S.RESAMPLES))
     cells = _runs_by_cell(results, strategies)
     cell_docs = []
-    archetype_of = {l: spec["archetype"] for l, spec in m["layouts"].items() if spec.get("archetype")}
+    archetype_of = {l: spec["archetype"] for l, spec in m.get("layouts", {}).items() if spec.get("archetype")}
     for (layout, scenario, world, sid, family), runs in sorted(cells.items()):
         key = f"{suite}|{layout}|{scenario}|{world}|{sid}"
         summary = S.cell_summary(runs, seed, key, B)
