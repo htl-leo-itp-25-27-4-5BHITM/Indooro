@@ -6,16 +6,17 @@ Neuester Eintrag oben. Regeln: `../CLOUD-ROUTINE.md` Abschnitt 8.
 
 **Stand.** Erste Kontrolle. Zeitraum: Programmstart 2026-12-05 20:45 UTC bis 2026-12-06 11:15 UTC, `eng/integration` @ cdaf6eeb.
 `origin/main` unverändert bei 61a3ab4d (0 Commits seit Start). Repository öffentlich (`private=false`). `mode: full` bleibt.
-Alle Zahlen stammen aus eigenen Befehlen auf frischen Worktrees (`eng/integration`, `origin/main`), nicht aus dem Log.
+Zahlen aus eigenen Befehlen auf frischen Worktrees, nicht aus dem Log. Kein Push auf `main`, keine Datensätze oder
+Geheimnisse im Diff, in der Stichprobe keine als gemessen ausgegebenen Simulationswerte.
 
 ### 1 Echter Fortschritt: ok (mit zwei Einschränkungen)
 - 34 Changes `merged`/`merged-open-human-tasks`, jeder mit gemergtem PR gegen `eng/integration`; 110 gemergte PRs
-  gesamt (Rest: Planung, Support). Tasks gesamt 940 von 1052 angehakt; 81 offene markierte Mensch/Lokal/Gerät-Tasks.
+  gesamt (Rest: Planung, Support). Tasks gesamt 939 von 1040 angehakt; 87 offene markierte Mensch/Lokal/Gerät-Tasks.
 - Vollständig ohne offene Tasks: EP-02 (#287, 41/41), EP-25 (#377, 40/40), EP-30 (#337, 19/19), EP-68 (#398, 27/27).
 - Offene unmarkierte Tasks in gemergten Changes: EP-13 7.1–7.4 (PDF-Stufe, wartet auf Team-Entscheid 0.5),
   EP-10 7.2 (Zenodo vom Proxy gesperrt), EP-17 6.1/6.5 (wartet auf EP-16), EP-50 5.5/5.6 (Archiv-Schritt),
   EP-09 5.3 (Regressionsprobe), EP-03 9.4, EP-12 0.1, EP-15 7.3. Kein Code fehlt, der als erledigt gilt.
-- Szenarien: 810 in den Delta-Specs der 34 Changes. Vollabgleich Szenario zu Test: **nicht prüfbar** in 90 Minuten
+- Szenarien: 724 in den Delta-Specs der 34 Changes. Vollabgleich Szenario zu Test: **nicht prüfbar** in 90 Minuten
   (versucht: Stichprobe). Stichprobe EP-20 (#374): 12 Szenarien, 11 mit eigenem Test, „Version without note" nur indirekt.
 - **EP-51 wieder geöffnet** (siehe 3). **EP-97**: Tasks 2.1, 2.2, 3.3 trugen `(Lokal: Docker)` und waren angehakt.
 - In Arbeit: EP-04 (#387, seit 06:03), EP-11, EP-26, EP-72, EP-92, EP-99 (alle seit ca. 10:00). Review: EP-66 (#385).
@@ -42,7 +43,7 @@ Alle Zahlen stammen aus eigenen Befehlen auf frischen Worktrees (`eng/integratio
 - Aufzeichnungsformat: Python 37 Proben, TypeScript 68 Tests, Swift in IndooroKit grün.
 - Kette: `simlab generate` → `validate_recording.py` ok → `indooro-replay` ok → `beacon-lab evaluate` liest die Datei
   (`origin: simulated`), berechnet aber keine Fehlermaße: Wahrheit `kind: continuous` gilt im Lab nicht als Referenz.
-- Nicht gelaufen: Playwright-Suiten (kein Chromium im Agenten), macOS-Build, Wurzel-Swift-Paket (nur macOS).
+- Nicht gelaufen: Playwright-Suiten, macOS-Build, Wurzel-Swift-Paket (nur macOS).
 
 ### 4 Regressionen: ok (ein Punkt für Menschen)
 - Testzahlen `main` → `eng/integration`: Backend 805 → 1305 (Skips 5 → 4), admin-ui 260 → 404, beacon-lab 530 → 714,
@@ -67,11 +68,6 @@ Alle Zahlen stammen aus eigenen Befehlen auf frischen Worktrees (`eng/integratio
 - 4 Orchestrator-Sitzungen und 1 Planungs-Sitzung. 47 `CLAIM` für 47 Changes, 0 Doppel-Claims, 0 doppelte PRs oder
   Zweige, 0 doppelt beanspruchte Queue-Zeilen. 5 `-wip-`-Zweige, zugehörige Changes alle gemergt. 1 Überschneidung
   (08:51 UTC, pausierte Sitzung kam zurück) mit Übergabe-Notiz sauber gelöst. Verlorene Arbeit: 0 gefunden.
-- Läufe um ca. 01:15 und 06:16 UTC fehlen (Nutzungslimit), kein Übergabefehler.
-
-### Weitere Befunde
-- Kein Push auf `main`, keine Datensätze oder Geheimnisse im Diff, keine als gemessen ausgegebenen Simulationswerte
-  in der Stichprobe (Suche nach „gemessen/measured" in allen neuen Dokumenten).
 
 ### Getroffene Korrekturen
 - `CLOUD-ROUTINE.md` 3c: Buchhaltung strenger gebündelt (höchstens 4 Commits je Stunde, `NOTE` nicht einzeln);
