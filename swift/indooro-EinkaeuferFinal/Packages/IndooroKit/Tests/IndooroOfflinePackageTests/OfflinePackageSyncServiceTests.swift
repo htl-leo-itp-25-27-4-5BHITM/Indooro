@@ -77,6 +77,20 @@ final class OfflinePackageSyncServiceTests: XCTestCase {
         XCTAssertEqual(store.loadVerified(storeID: Fixture.storeID)?.layout, package.layout)
     }
 
+    func testDamagedStoredManifestIsNotTrustedAndDoesNotCrash() async throws {
+        let package = Fixture.package()
+        try install(package)
+        // Valid JSON of the right shape but without the three parts: must be treated as no usable stored manifest.
+        let damaged = Fixture.json(["format": OfflineManifest.format, "storeId": Fixture.storeID.uuidString.lowercased(),
+                                    "packageVersion": String(repeating: "0", count: 64), "parts": [Any]()])
+        try damaged.write(to: store.directory(for: Fixture.storeID).appendingPathComponent("manifest.json"))
+        XCTAssertNil(store.loadManifest(storeID: Fixture.storeID))
+        let transport = FakeOfflineTransport(manifests: [.success(package.manifest)], parts: partResults(package))
+        let outcome = await service(transport).sync(storeID: Fixture.storeID)
+        XCTAssertEqual(outcome, .updated([.layout, .beacons, .catalogue]))
+        XCTAssertNotNil(store.loadVerified(storeID: Fixture.storeID))
+    }
+
     func testWrongHashThenSuccess() async throws {
         let package = Fixture.package()
         var parts = partResults(package)

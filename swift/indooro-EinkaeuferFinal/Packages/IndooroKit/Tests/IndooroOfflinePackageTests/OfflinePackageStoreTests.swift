@@ -89,6 +89,24 @@ final class OfflinePackageStoreTests: XCTestCase {
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.path).count, 1)
     }
 
+    func testCrashBetweenTheTwoRenamesWithCompleteStagingRestoresTheOldSetAndDropsStaging() throws {
+        let s = store()
+        let old = Fixture.package(marker: "old")
+        let new = Fixture.package(marker: "new")
+        try save(s, Fixture.storeID, old)
+        let target = s.directory(for: Fixture.storeID)
+        let id = Fixture.storeID.uuidString.lowercased()
+        let aside = root.appendingPathComponent("\(id).old-\(UUID().uuidString)")
+        try FileManager.default.moveItem(at: target, to: aside)
+        let staging = root.appendingPathComponent("\(id).staging-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
+        for part in OfflinePart.allCases { try new.data(part).write(to: staging.appendingPathComponent(part.fileName)) }
+        try new.manifest.write(to: staging.appendingPathComponent("manifest.json"))
+        s.cleanUp()
+        XCTAssertEqual(s.loadVerified(storeID: Fixture.storeID)?.layout, old.layout)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.path), [id])
+    }
+
     func testCorruptFileDiscardsTheSet() throws {
         let s = store()
         try save(s, Fixture.storeID)
