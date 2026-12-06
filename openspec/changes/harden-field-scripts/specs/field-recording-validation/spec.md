@@ -29,7 +29,7 @@ The field tools SHALL provide a validator in `scripts/field/validate_recording.p
 - **THEN** it returns without exception and reports no timeline finding for the skipped lines
 
 ### Requirement: Recording quality problems are reported as warnings
-The validator SHALL report, without making the recording invalid, the warnings `time-backwards-small` (earlier by more than 1 s and at most 5 s), `t-implausible` (`t` outside 2020-01-01 to 2100-01-01 UTC, once per file with count), `measurement-gap` (more than 10 s between consecutive `measurement` lines, with start line and length), `no-measurement`, `no-truth` (no `truth` line with a `marker`, except in a recording whose session role is `calibration`), `short-recording` (shorter than 30 s, only when there is no timeline error), `marker-moved` (the same marker label on `truth` lines more than 1 m apart) and `rssi-implausible` (`measurement.rssi` outside -110 to -20). All thresholds SHALL be held in one `Limits` record, SHALL be documented as provisional, and SHALL NOT be presented as measured values. A `truth` line without `marker` (continuous truth) SHALL NOT count as a marker for `no-truth` or `marker-moved`.
+The validator SHALL report, without making the recording invalid, the warnings `time-backwards-small` (earlier by more than 1 s and at most 5 s), `t-implausible` (`t` outside 2020-01-01 to 2100-01-01 UTC, once per file with count), `measurement-gap` (more than 10 s between consecutive `measurement` lines, with start line and length), `no-measurement`, `no-truth` (no `truth` line other than kind `continuous`, except in a recording whose session role is `calibration`), `short-recording` (shorter than 30 s, only when there is no timeline error), `marker-moved` (the same marker label on `truth` lines more than 1 m apart) and `rssi-implausible` (`measurement.rssi` outside -110 to -20). All thresholds SHALL be held in one `Limits` record, SHALL be documented as provisional, and SHALL NOT be presented as measured values. A `truth` line of kind `continuous` SHALL NOT count as a marker for `no-truth` or `marker-moved`. A tapped `truth` line without `marker` (format `/2` and older, e.g. the committed synthetic fixture) counts for `no-truth` and is not compared by `marker-moved`.
 
 #### Scenario: Hole in the measurement stream
 - **GIVEN** `measurement` lines at t = 1000, 1001, 1002 and then 1016
@@ -47,12 +47,12 @@ The validator SHALL report, without making the recording invalid, the warnings `
 - **THEN** it reports a warning `marker-moved` naming `M3` and both lines
 
 #### Scenario: Continuous simulated truth
-- **GIVEN** a `/3` simulated recording with one `truth` line per second without `marker`
+- **GIVEN** a `/3` simulated recording with one `truth` line of kind `continuous` per second and no tapped truth
 - **WHEN** the validator runs
-- **THEN** it reports `no-truth` only if it also has no marker truth, and never reports `marker-moved`
+- **THEN** it reports `no-truth` (continuous truth is a track, not a marker press) and never reports `marker-moved`
 
 #### Scenario: Calibration run without markers
-- **GIVEN** a recording whose session has `role` `calibration` and no marker truth
+- **GIVEN** a recording whose session has `role` `calibration` and no tapped truth
 - **WHEN** the validator runs
 - **THEN** it does not report `no-truth`
 
