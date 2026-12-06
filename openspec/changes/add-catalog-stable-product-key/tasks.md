@@ -21,9 +21,9 @@
 
 ## 3. Write paths
 
-- [ ] 3.1 Tests first in `AdminProductBulkTest` and `AdminProductResourceTest`: invalid key, wrong check digit, conflict with another product (bulk row `failed` and others `saved`; single upsert 409), same key in two stores allowed, same key twice in one request both failed, product without key unchanged.
-- [ ] 3.2 Implement key normalisation and the owner check in `ProductBulkService.write` and `AdminProductResource.upsertProduct` (German texts naming the owning id). The legacy `POST /api/products` and `POST /api/products/bulk` paths (`ProductResource`) reject invalid keys but skips the store conflict check (no store).
-- [ ] 3.3 Verify: `./mvnw -q test -Dtest='AdminProductBulkTest,AdminProductResourceTest,ProductBulkServiceTest'` (`ProductBulkServiceTest` is a new class).
+- [x] 3.1 Tests first in `AdminProductBulkTest` and `AdminProductResourceTest`: invalid key, wrong check digit, conflict with another product (bulk row `failed` and others `saved`; single upsert 409), same key in two stores allowed, same key twice in one request both failed, product without key unchanged.
+- [x] 3.2 Implement key normalisation and the owner check in `ProductBulkService.write` and `AdminProductResource.upsertProduct` (German texts naming the owning id). The legacy `POST /api/products` and `POST /api/products/bulk` paths (`ProductResource`) reject invalid keys but skips the store conflict check (no store).
+- [x] 3.3 Verify: `./mvnw -q test -Dtest='AdminProductBulkTest,AdminProductResourceTest,ProductBulkServiceTest'` (`ProductBulkServiceTest` is a new class).
 
 ## 4. Import session identity and diff
 
