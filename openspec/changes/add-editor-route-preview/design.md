@@ -80,7 +80,7 @@ Alternative: port Dijkstra from the beacon planner. Rejected: different rule.
   (EP-02 `entranceSnapMaxMeters`); farther gives "Kein begehbarer Bereich in der Nähe". This limit is an editor
   decision (the app has none) so that a click far out in a wall area does not draw a route from somewhere else.
 
-Default start is the first entrance in `elements` order when there is one; with several entrances the operator
+The default start is the entrance only when there is exactly one (as the spec requires); with several entrances or none the operator
 chooses (EP-02 allows several or none). Alternative: only click-to-pick. Rejected: not usable by keyboard. The panel
 therefore offers selects (entrance, targets listed by label) and, additionally, a pick-on-canvas mode.
 
@@ -97,7 +97,7 @@ the EP-02 target elements (blocking shelf, or blocking non-wall element with a c
 State: `endpoints` (two, in the hook), the current document elements (including the drag preview, like coverage).
 The route result is computed by `useRoutePreview(gridSize, elements, endpoints, enabled)` and carries the input key
 it was computed for; the layer renders only when `result.key === currentKey`, otherwise shows "wird berechnet".
-Worker above 5000 walkable cells (same constant as `COVERAGE_WORKER_THRESHOLD`), at most one request in flight,
+The route module (`routePreview.ts`) is loaded with a dynamic import on first use of the preview, so that it stays out of the shared editor chunk (bundle gate D-14). Worker above 5000 walkable cells (same constant as `COVERAGE_WORKER_THRESHOLD`), at most one request in flight,
 stale replies dropped, same pattern as `useCoverageOverlay.ts`. Above the EP-12 cell limit: "Route nicht berechnet"
 (never "kein Weg"). When an endpoint element no longer exists, the endpoint is cleared and the panel says so.
 
