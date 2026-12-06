@@ -42,6 +42,8 @@ test("numbers: empty is null, text is kept invalid for the server", () => {
   assert.equal(row.minor, null);
   assert.equal(row.txPowerDbm, -1000);
   assert.equal(row.advIntervalMs, -1);
+  // Zahlen jenseits von Java-int duerfen nicht als JSON-Zahl zum Server gehen (sonst generisches 400 fuer die ganze Datei).
+  assert.equal(ok(`beaconCode;uuid;major;minor\nB-1;${UUID};99999999999;1\n`).rows[0].major, -1);
 });
 
 test("empty file and more than 1000 rows are refused before the call", () => {

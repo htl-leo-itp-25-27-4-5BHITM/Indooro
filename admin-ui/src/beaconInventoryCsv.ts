@@ -65,7 +65,7 @@ export function inventoryTemplate(): string {
 function toNumber(value: string | undefined, invalid: number): number | null {
   const text = (value ?? "").trim();
   if (text === "") return null;
-  return /^-?\d+$/.test(text) ? Number(text) : invalid;
+  return /^-?\d{1,9}$/.test(text) ? Number(text) : invalid;
 }
 
 export function parseInventoryCsv(text: string): InventoryParse {
