@@ -9,7 +9,8 @@ Every test module in `scripts/ops/tests/` SHALL be loadable by `python3 -I -m un
 - **THEN** it prints `Ran 203 tests` (or the current total) and `OK`, and no `ModuleNotFoundError` appears
 
 #### Scenario: Both forms agree
-- **WHEN** both discovery forms run
+- **GIVEN** a checkout of the repository
+- **WHEN** both discovery forms run from the repository root
 - **THEN** the reported test counts are equal
 
 #### Scenario: New test module with a bare import
@@ -26,5 +27,6 @@ Compose files in the repository root and in `scripts/ops/` SHALL NOT contain a t
 - **THEN** the compose test fails and names the file
 
 #### Scenario: No warning
+- **GIVEN** `docker-compose.yml` without a `version` key and Docker Compose v2 or later installed
 - **WHEN** `docker compose -f docker-compose.yml config --no-interpolate -q` runs
-- **THEN** its output does not contain `attribute `version` is obsolete`
+- **THEN** its output does not contain the text `is obsolete`

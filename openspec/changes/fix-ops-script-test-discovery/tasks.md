@@ -5,7 +5,7 @@
 
 ## 1. Tests first
 
-- [ ] 1.1 In `scripts/ops/tests/test_safety.py` add `test_compose_files_have_no_version_key`: for `docker-compose.yml`, `docker-compose.dev.yml` (repo root) and `scripts/ops/restore-compose.yml`, fail on any line matching `^version\s*:`; message names the file. Expect it to fail on `docker-compose.yml` until 3.1.
+- [ ] 1.1 In `scripts/ops/tests/test_safety.py` add `test_compose_files_have_no_version_key`: for every `*.yml`/`*.yaml` file directly in the repo root whose name contains `compose` and in `scripts/ops/` (today `docker-compose.yml`, `docker-compose.dev.yml`, `scripts/ops/restore-compose.yml`; assert the list is not empty), fail on any line matching `^version\s*:`; message names the file. Expect it to fail on `docker-compose.yml` until 3.1.
 
 ## 2. Import bootstrap
 
@@ -16,7 +16,7 @@
 
 - [ ] 3.1 Delete line 1 (`version: "3.9"`) and a following blank line if any in `docker-compose.yml`; check `docker compose -f docker-compose.yml config --no-interpolate -q` prints no warning (skip if Docker is missing; the task 1.1 test covers it).
 - [ ] 3.2 In `.github/workflows/ci.yaml` after the step `Test ops scripts` add `Test ops scripts (tests directory form)` with `run: python3 -I -m unittest discover -s scripts/ops/tests -p 'test_*.py'`; keep the existing step unchanged.
-- [ ] 3.3 Run `python3 -I scripts/ci/check_test_inventory.py` (if present on the branch); adjust `.github/test-inventory.json` only if it reports an error.
+- [ ] 3.3 Run `python3 -I scripts/ci/check_test_inventory.py`; it must report no violation with `.github/test-inventory.json` unchanged (it exists on the branch).
 - [ ] 3.4 `scripts/ops/README.md` line 59 area: add the second command in one line.
 
 ## 4. Final verification

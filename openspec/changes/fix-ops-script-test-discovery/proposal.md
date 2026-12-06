@@ -21,7 +21,7 @@ New capability `ops-script-tests` (ADDED only). Related but not modified: `ci-te
 
 ## Impact
 
-- Files: `scripts/ops/tests/test_{backup_postgres,export_products,load_store_catalog,migrate_products_to_store,pilot_smoke,restore_postgres}.py` (2-3 lines each), `scripts/ops/tests/test_safety.py` (about 15 lines), `docker-compose.yml` (1 line), `.github/workflows/ci.yaml` (one step), `.github/test-inventory.json` (second command string for suite `ops-scripts`, only if the checker needs it, see design D3), `scripts/ops/README.md` (one line). Estimate about 60 changed lines (guess).
+- Files (`.github/test-inventory.json` stays unchanged, see design D3): `scripts/ops/tests/test_{backup_postgres,export_products,load_store_catalog,migrate_products_to_store,pilot_smoke,restore_postgres}.py` (2-3 lines each), `scripts/ops/tests/test_safety.py` (about 15 lines), `docker-compose.yml` (1 line), `.github/workflows/ci.yaml` (one step), `scripts/ops/README.md` (one line). Estimate about 60 changed lines (guess).
 - Dependencies: none hard. Soft EP-28 (inventory checker, `ci.yaml` is shared with EP-61 and EP-67: one writing session at a time in lane `ci`) and EP-71 (compose file context).
 - Lane `ci`. The compose one-liner and the `scripts/ops` tests are outside the lane text but small and conflict-free; no other open change lists them (checked 2026-12-06 with `grep` in `docs/engineering/backlog.yaml`).
 - Cloud class 1 (all verifiable on Linux; Docker is not required, the compose check is a text check).
