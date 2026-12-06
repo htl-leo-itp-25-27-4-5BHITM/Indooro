@@ -379,3 +379,5 @@ NOTE  2026-12-06T22:43Z EP-107 #484 independent review approve after fixes (impo
 CLAIM 2026-12-06T22:54Z add-generator-validator-parity-check(EP-94, implementation) session_01HmikhQp34HgMBrRjfmAz4v
 CLAIM 2026-12-06T22:55Z scenario-matrix rows for 17 merged changes without rows (EP-54,78,79,45,49,53,74,80,108,98,106,105,109,104,110,113,111; rule 3h) session_01HmikhQp34HgMBrRjfmAz4v
 DONE  2026-12-06T22:55Z extract-search-quality-availability-decision pr=486 tests=CI backend-test 146279082449 after last integration merge green (earlier run 146274906320: 16 OpenSearch classes Skipped 0, total 1732/0/0), local mvn verify CI=true 1732/0/0/2skip, contract:parity 0 unknown, review approve (mutation fails 2); open Lokal 4.1 (run in cloud), Mensch 4.4
+CLAIM 2026-12-06T22:56Z add-positioning-outlier-and-stale-beacon-handling session_01HmikhSWae26L55rnXdMwrf (swift lane, first of EP-37/35/32 per section 3h; deps EP-04 merged)
+CLAIM 2026-12-06T22:56Z fix beacon-lab ReportPage scale-note flake at the cause (beaconlab lane, section 3h; branch eng/fix-beacon-lab-report-page-scale-note) session_01HmikhSWae26L55rnXdMwrf
