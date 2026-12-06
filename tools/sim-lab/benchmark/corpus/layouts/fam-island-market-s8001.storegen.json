@@ -1,0 +1,124 @@
+{
+  "schema": "indooro-storegen-manifest/1",
+  "origin": "synthetic",
+  "label": "SYNTHETIC store layout: generated, not measured, not a real store",
+  "generator": {
+    "name": "indooro-sim-lab/storegen",
+    "version": "1.0.0"
+  },
+  "archetype": {
+    "id": "island-market",
+    "sha256": "57f3e8a5bb846a32ab2868ced043cd9b465cace6c7e36ec0c050d77f82fd57a3"
+  },
+  "seed": 8001,
+  "resolved": {
+    "pattern": "islands",
+    "orientation": "horizontal",
+    "across": 39,
+    "along": 40,
+    "wallDepthM": 0,
+    "blockDepthM": 3,
+    "blockColumns": 7,
+    "aisleWidthsM": [
+      2,
+      2,
+      2,
+      3,
+      2,
+      2,
+      2,
+      3
+    ],
+    "crossAisleWidthsM": [
+      3,
+      2,
+      3
+    ],
+    "backZoneDepthM": 3,
+    "frontZoneDepthM": 10,
+    "segmentLengthsM": [
+      6,
+      5,
+      4,
+      4
+    ],
+    "entrance": {
+      "widthM": 5,
+      "depthM": 3,
+      "position": "left",
+      "offsetM": 0
+    },
+    "checkoutRow": {
+      "count": 3,
+      "depthM": 4,
+      "widthsM": [
+        2,
+        3,
+        3
+      ],
+      "startM": 20
+    },
+    "shelfPieces": [
+      [
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        1
+      ]
+    ]
+  },
+  "layoutSha256": "a62b6b3215682edf26ae64869dc2f08121a16671afc069b28879f46b89b6634e",
+  "fingerprint": {
+    "walkableCells": 1129,
+    "shelfCount": 28,
+    "verticalAisles": 28,
+    "horizontalAisles": 34,
+    "aisleWidthMean": 2.5077,
+    "aisleWidthMax": 3,
+    "aisleLengthMean": 3.9355,
+    "aisleLengthMax": 6,
+    "deadEndAisles": 2,
+    "meanEntranceToShelfSteps": 36.3571,
+    "maxEntranceToShelfSteps": 63,
+    "checkoutCount": 3,
+    "aspectRatio": 1.0256
+  },
+  "findings": [],
+  "draws": 1
+}
