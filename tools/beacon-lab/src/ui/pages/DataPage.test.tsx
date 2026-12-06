@@ -64,7 +64,7 @@ describe("DataPage", () => {
     const added = (await store.listRuns(id)).find((r) => r.name === "feld-lauf");
     expect(added?.origin).toBe("real");
     expect(added?.provenance.sha256).toMatch(/^[0-9a-f]{64}$/);
-  });
+  }, 15_000); // about 1.0 s alone (2026-12-06, simulated timing), found by npm run test:slow
 
   it("generates a synthetic run", async () => {
     const id = await seedDemo();
