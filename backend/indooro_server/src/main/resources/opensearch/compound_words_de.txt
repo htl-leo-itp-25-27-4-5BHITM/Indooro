@@ -12,13 +12,33 @@
 # Laenge eines Teilworts: 4 bis 15 Zeichen (min_subword_size, max_subword_size).
 # Eine Aenderung wirkt erst in einer neuen Indexversion (docs/pilot-readiness/operations/SEARCH_REINDEX.md).
 
+apfel
+bananen
 chips
+drink
 erdbeer
+fisch
+flocken
 frischkase
+hafer
 joghurt
 krauter
+mineral
+obers
+orangen
+papier
 paprika
+pizza
+rolle
+saft
+schlag
 schokolade
+spinat
+tiefkuhl
+toiletten
+tomaten
+tucher
 vanille
 vollmilch
+wasser
 zartbitter

@@ -100,18 +100,19 @@ final class CompoundFixture {
         Set<String> tokens = new LinkedHashSet<>();
         for (String word : name.split("\\s+")) {
             String[] pieces = NON_ALNUM.split(word.toLowerCase(java.util.Locale.GERMAN));
+            // word_delimiter_graph runs before german_normalization: catenate first, normalise afterwards
             StringBuilder catenated = new StringBuilder();
             int letterPieces = 0;
             for (String piece : pieces) {
                 String folded = ProductIndexDefinition.normalizeRule(piece);
                 if (LETTERS.matcher(folded).matches()) {
                     tokens.add(folded);
-                    catenated.append(folded);
+                    catenated.append(piece);
                     letterPieces++;
                 }
             }
             if (letterPieces > 1) {
-                tokens.add(catenated.toString());
+                tokens.add(ProductIndexDefinition.normalizeRule(catenated.toString()));
             }
         }
         return tokens;

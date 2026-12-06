@@ -38,11 +38,14 @@ def tokens(text):
     """Index tokens, approximated: whitespace split, split on every non letter or digit, plus the catenation of
     the letter parts of a hyphenated word (word_delimiter_graph with catenate_words)."""
     result = []
-    for word in text.split():
-        pieces = [p for p in re.split(r"[^a-z0-9]+", fold(word)) if re.fullmatch(r"[a-z]+", p)]
+    for word in text.lower().split():
+        raw = [p for p in re.split(r"[^\wäöüß]+", word) if p]
+        pieces = [fold(p) for p in raw if re.fullmatch(r"[a-zäöüß]+", p)]
+        letters = [p for p in raw if re.fullmatch(r"[a-zäöüß]+", p)]
         result.extend(pieces)
         if len(pieces) > 1:
-            result.append("".join(pieces))
+            # word_delimiter_graph runs before german_normalization: catenate first, fold afterwards
+            result.append(fold("".join(letters)))
     return result
 
 
