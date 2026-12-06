@@ -1,10 +1,11 @@
-"""Ersatz fuer die beiden Swift-Schritte (`swift test` Replay, `swift run compare-positioning`) in Tests und Linux-CI.
+"""Ersatz fuer die beiden Swift-Schritte (`swift test` Replay, `swift run indooro-replay`) in Tests und Linux-CI.
 
-Nur fuer Tests von `evaluate_field_day.py`. Die Zahlen sind erzeugt: Aus den Wahrheitsmarken einer Aufnahme wird je Weg
-(aktuell, Engine) eine Position mit einem festen, glatten Fehler gebildet und mit den Definitionen aus
-`tools/beacon-lab/docs/METRICS.md` ausgewertet (Perzentile Typ 7, Sprung = mehr als 2 m/s bei Paaren bis 2 s).
-Das Ausgabeformat ist das von `compare-positioning` (`indooro-position-comparison/1`) und das von `NavigationReplay`.
-Sie sagen nichts ueber die echte Pipeline. Der echte Lauf braucht macOS mit Swift.
+Nur fuer Tests von `evaluate_field_day.py`. Die Zahlen sind erzeugt: Aus den Wahrheitsmarken einer Aufnahme wird je
+Strategie (Basislinie `trilateration`, Kandidat `candidate`) eine Position mit einem festen, glatten Fehler gebildet und
+mit den Definitionen aus `tools/beacon-lab/docs/METRICS.md` ausgewertet (Perzentile Typ 7, Sprung = mehr als 2 m/s bei
+Paaren bis 2 s). Der Replay-Schritt schreibt `indooro-position-comparison/2` (`comparison_document_v2`); fuer die
+Schatten-Tests bleibt `comparison_document` bei `/1`. Das Tick-Format ist das von `NavigationReplay`.
+Sie sagen nichts ueber die echte Pipeline. Der echte Lauf braucht Swift (Linux oder macOS).
 """
 
 from __future__ import annotations
@@ -130,8 +131,48 @@ def comparison_document(path: Path, name: str, current: Profile, engine: Profile
     }
 
 
-def make_compare_runner(profiles: Dict[str, Tuple[Profile, Profile]], default: Tuple[Profile, Profile], calls: Optional[List[str]] = None):
-    """Gibt einen `CompareRunner` zurueck. `profiles` ist nach der Aufnahme (Name ohne Endung) geordnet."""
+def stub_origin(records: Sequence[Dict[str, object]]) -> str:
+    """Herkunft wie das echte Werkzeug: nur eine ausdrueckliche Angabe einer Sitzung ab `/3` zaehlt, sonst `unknown`."""
+    session = next((r for r in records if r["type"] == "session"), None)
+    if session and session.get("schema") not in (None, "indooro-recording/1", "indooro-recording/2"):
+        if session.get("origin") in ("measured", "simulated", "external"):
+            return str(session["origin"])
+    return "unknown"
+
+
+def comparison_document_v2(
+    path: Path, name: str, baseline: Profile, candidate: Optional[Profile], records: Sequence[Dict[str, object]]
+) -> Dict[str, object]:
+    """`indooro-position-comparison/2` mit der Basislinie `trilateration` und (ausser bei `candidate=None`) dem Kandidaten."""
+    session = next((r for r in records if r["type"] == "session"), None)
+    strategies = [{"id": "trilateration", "label": "Trilateration (Stub)"}]
+    summary = {"trilateration": metrics(epochs_for(records, baseline, 0.0))}
+    if candidate is not None:
+        strategies.append({"id": "candidate", "label": "Kandidat (Stub)"})
+        summary["candidate"] = metrics(epochs_for(records, candidate, 0.0))
+    return {
+        "schema": "indooro-position-comparison/2",
+        "origin": stub_origin(records),
+        "unit": "m",
+        "recording": {
+            "name": f"{name}.jsonl", "lines": len(records),
+            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        },
+        "session": ({k: v for k, v in session.items() if k != "type"} if session else None),
+        "strategies": strategies,
+        "summary": summary,
+        "warnings": ["STUB: erzeugte Zahlen aus stub_swift.py, keine Pipeline."],
+    }
+
+
+def make_compare_runner(
+    profiles: Dict[str, Tuple[Profile, Profile]],
+    default: Tuple[Profile, Profile],
+    calls: Optional[List[str]] = None,
+    single_strategy: bool = False,
+):
+    """Gibt einen `CompareRunner` zurueck. `profiles` ist nach der Aufnahme (Name ohne Endung) geordnet.
+    `single_strategy`: wie der echte Lauf mit nur `trilateration` (kein Kandidat)."""
 
     def run(recording: Path, layout: Path, out_dir: Path, name: str, warmup: Optional[float]) -> int:
         if calls is not None:
@@ -140,7 +181,7 @@ def make_compare_runner(profiles: Dict[str, Tuple[Profile, Profile]], default: T
         records = read_records(recording)
         if not any(r["type"] == "truth" for r in records):
             return 3
-        document = comparison_document(recording, name, current, engine, records)
+        document = comparison_document_v2(recording, name, current, None if single_strategy else engine, records)
         (out_dir / f"{name}-comparison.json").write_text(json.dumps(document, sort_keys=True) + "\n", encoding="utf-8")
         (out_dir / f"{name}-comparison.txt").write_text("STUB\n", encoding="utf-8")
         return 0
