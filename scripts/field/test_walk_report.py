@@ -56,6 +56,13 @@ class VisitTests(unittest.TestCase):
         self.assertEqual((visits[0].t_start, visits[0].t_end), (0, 30))
         self.assertAlmostEqual(visits[0].point[0], 1.05)
 
+    def test_continuous_truth_lines_are_not_markers(self):
+        """recording-format spec, scenario "Marker count": 60 continuous + 2 marker truth lines count 2."""
+        records = [{**truth(float(i), 0.1 * i, 1.0), "kind": "continuous"} for i in range(60)]
+        records += [{**truth(100, 5, 5), "marker": "M1", "kind": "marker"}, truth(200, 9, 9)]
+        self.assertEqual(wr.summarize_recording(records).truths, 2)
+        self.assertEqual(len(wr.truth_visits(records)), 2)
+
     def test_far_apart_in_time_are_separate_visits(self):
         visits = wr.truth_visits([truth(0, 1, 1), truth(400, 1, 1)])
         self.assertEqual(len(visits), 2)

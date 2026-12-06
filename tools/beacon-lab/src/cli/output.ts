@@ -1,4 +1,5 @@
 /** Result document of the headless CLI: the Lab's results JSON plus `limitations` and the `cli` block. */
+import { isSimulatedOrigin } from "./origins";
 import { TOOL_VERSION } from "../data/export";
 import { resultsToCsv, buildResultsJson } from "../report/exports";
 import { buildLimitations, type ReportInput } from "../report/reportModel";
@@ -40,7 +41,7 @@ export function buildCliOutput(a: CliOutputArgs): string {
     version: 1,
     engine: CLI_ENGINE,
     engineNote: CLI_ENGINE_NOTE,
-    resolved: { ...a.out.resolved, simulated: a.out.resolved.origin === "synthetic" },
+    resolved: { ...a.out.resolved, simulated: isSimulatedOrigin(a.out.resolved.origin) },
     inputs: a.out.runs.map((r) => ({ role: r.role, fileName: baseName(r.provenance.fileName), sha256: r.provenance.sha256 })),
     gates: a.gates,
   };

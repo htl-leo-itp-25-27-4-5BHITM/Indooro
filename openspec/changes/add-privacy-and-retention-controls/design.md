@@ -69,7 +69,7 @@ Response example:
 
 ## Migration
 
-No schema change. New properties default to off. Rollout: deploy, admin opens `GET /api/admin/retention`, checks the seven steps. Before deploying, verify that no environment sets a retention property to a value below 1 (`grep -rn "indooro.retention\|indooro.error-logs" docs/pilot-readiness deploy* k8s* 2>/dev/null` and the environment configuration, `(Mensch: Team)`). Enabling the opt-in steps is a later configuration change after TD-15.
+No schema change. New properties default to off. Rollout: deploy, admin opens `GET /api/admin/retention`, checks the eight steps. Before deploying, verify that no environment sets a retention property to a value below 1 (`grep -rn "indooro.retention\|indooro.error-logs" docs/pilot-readiness deploy* k8s* 2>/dev/null` and the environment configuration, `(Mensch: Team)`). Enabling the opt-in steps is a later configuration change after TD-15.
 
 ## Open questions for the team (named, not decided)
 

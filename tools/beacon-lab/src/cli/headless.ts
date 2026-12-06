@@ -89,7 +89,8 @@ function resolveOrigin(flag: CliOrigin | undefined, outcome: ImportOutcome, file
   const suggested = outcome.suggested?.origin;
   if (suggested && (DATA_ORIGINS as readonly string[]).includes(suggested)) return { origin: suggested as CliOrigin, source: "file" };
   if (/^synthetic|^synthetisch/i.test(fileName.trim())) return { origin: "synthetic", source: "filename" };
-  return { origin: "real", source: "default" };
+  // EP-03: nothing declared means unknown, never real
+  return { origin: "unknown", source: "default" };
 }
 
 async function importOne(file: { fileName: string; text: string }, knownBeaconIds: string[]): Promise<ImportOutcome> {

@@ -5,6 +5,7 @@ import { EstimateLayer, EstimateLegend, ErrorVectorLayer, FloorPlanMap, Referenc
 import { CdfChart, LineChart, type LineSeries } from "../../charts";
 import { Callout, Card, DataTable, DYNAMIC_METRIC_DEFINITIONS, ERROR_METRIC_DEFINITIONS, StatTile, withinLabel, type DataColumn } from "../../components";
 import { useNarrow } from "./useNarrow";
+import { isNotMeasurement } from "../../../core/origin";
 
 function fmt(v: number | null | undefined, digits = 2): string {
   // German number format, consistent with the comparison tables (src/ui/pages/analysis/format.ts)
@@ -119,12 +120,12 @@ export function ResultView({ result, run, campaign }: { result: EvaluationResult
               title="Kumulative Fehlerverteilung"
               series={[{ id: "cdf", label: result.runName, values: errors, total: result.metrics.epochsWithTruth }]}
               unit={unit}
-              synthetic={result.origin === "synthetic"}
+              synthetic={isNotMeasurement(result.origin)}
               height={narrow ? 240 : 300}
             />
           </Card>
           <Card title="Fehler über die Zeit" subtitle="Lücken = Epoche ohne Referenz; Punkte am Boden = Fehlschläge.">
-            <LineChart title="Positionsfehler über die Zeit" series={series} yLabel={`Fehler (${unit})`} unit={unit} synthetic={result.origin === "synthetic"} height={narrow ? 240 : 300} />
+            <LineChart title="Positionsfehler über die Zeit" series={series} yLabel={`Fehler (${unit})`} unit={unit} synthetic={isNotMeasurement(result.origin)} height={narrow ? 240 : 300} />
           </Card>
         </div>
       )}

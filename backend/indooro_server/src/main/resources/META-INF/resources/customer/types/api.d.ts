@@ -72,6 +72,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mobile/stores/{storeId}/route-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Order the stops of a shopping list as a tour on the walkable graph of the current layout.
+         * @description Stateless and deterministic. Stops are resolved to the first shelf whose layout code matches; the tour starts at the given point or the entrance, is built by nearest neighbour and 2-opt, and may end at a checkout. Stops that cannot be visited are listed in `unreachable`, never dropped. Work is bounded by counted limits (`budgetExhausted`, `fallbackReason`). Nothing of the request is stored or logged.
+         */
+        post: operations["postMobileRouteOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mobile/recipes": {
         parameters: {
             query?: never;
@@ -604,6 +624,28 @@ export interface paths {
         };
         /** Most recent error log entries including stack traces. */
         get: operations["listErrorLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/retention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Effective retention steps and their last run (read only; periods are deployment configuration).
+         * @description Lists every automatic purge or anonymisation step with its effective value. `lastRun` is kept in memory only:
+         *     it is null until the step ran since the last application start. The two opt-in steps (`audit-actors`,
+         *     `disabled-access`) are off at value 0. The response contains no row content of any purged table.
+         */
+        get: operations["getRetentionPolicy"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2053,6 +2095,76 @@ export interface components {
             fallback: boolean;
             layout: components["schemas"]["LayoutDocument"];
         };
+        RouteOrderStop: {
+            /** @description Unique within the request. */
+            id: string;
+            /** @description Product layout code, for example 520/2/3/1. */
+            layoutCode: string;
+        };
+        /** @description Position in metres of the layout frame (1 unit = 1 m, origin top left, y down). */
+        RouteOrderPoint: {
+            /** Format: double */
+            x: number;
+            /** Format: double */
+            y: number;
+        };
+        RouteOrderRequest: {
+            stops: components["schemas"]["RouteOrderStop"][];
+            start?: components["schemas"]["RouteOrderPoint"];
+            /**
+             * @default OPTIMIZED
+             * @enum {string}
+             */
+            mode: "OPTIMIZED" | "LIST_ORDER";
+            /** @default true */
+            includeCheckout: boolean;
+            /** @description Element id of a checkout; unknown or unconnected ids give the warning CHECKOUT_IGNORED. */
+            checkoutElementId?: string;
+        };
+        RouteOrderStartCell: {
+            /** @description [x, y] cell indexes. */
+            cell: number[];
+            fromEntrance: boolean;
+        };
+        /** @description One visit; stops whose shelves share the access cell are one visit. */
+        RouteOrderEntry: {
+            stopIds: string[];
+            /** @description Shelf of the first stop of the visit. */
+            elementId?: string | null;
+            cell?: number[] | null;
+            /** @description Whole metres from the previous node; null when no distances were computed. */
+            legMeters?: number | null;
+        };
+        RouteOrderCheckout: {
+            elementId?: string | null;
+            cell?: number[] | null;
+            legMeters?: number | null;
+        };
+        RouteOrderUnreachableStop: {
+            id: string;
+            /** @enum {string} */
+            reason: "NO_SHELF" | "NO_ACCESS_CELL" | "NOT_CONNECTED";
+        };
+        RouteOrderResponse: {
+            /** Format: uuid */
+            storeId: string;
+            /** Format: uuid */
+            layoutId?: string | null;
+            /** @enum {string} */
+            source: "ACTIVE" | "DEFAULT";
+            /** @enum {string} */
+            mode: "OPTIMIZED" | "LIST_ORDER";
+            /** @enum {string|null} */
+            fallbackReason?: "REQUESTED" | "NO_START" | "GRID_TOO_LARGE" | null;
+            start?: components["schemas"]["RouteOrderStartCell"] | null;
+            order: components["schemas"]["RouteOrderEntry"][];
+            checkout?: components["schemas"]["RouteOrderCheckout"] | null;
+            /** @description Sum of the legs including the checkout leg; null when no distances were computed. */
+            totalMeters?: number | null;
+            unreachable: components["schemas"]["RouteOrderUnreachableStop"][];
+            warnings: ("START_IGNORED" | "CHECKOUT_IGNORED")[];
+            budgetExhausted: boolean;
+        };
         RecipeTag: {
             /** Format: uuid */
             id?: string;
@@ -2357,6 +2469,32 @@ export interface components {
                 createdAt?: string;
             }[];
         };
+        RetentionResponse: {
+            steps?: components["schemas"]["RetentionStep"][];
+        };
+        RetentionStep: {
+            /** @example upsell-events */
+            id: string;
+            label: string;
+            /** @description Affected table or store. */
+            target: string;
+            /** @enum {string} */
+            kind: "DAYS" | "COUNT" | "MAX_ROWS";
+            /** @description Effective value; 0 on an opt-in step means off. */
+            value: number;
+            /** @example indooro.retention.upsell-events-days */
+            property: string;
+            enabled: boolean;
+            lastRun?: components["schemas"]["RetentionLastRun"] | null;
+        };
+        RetentionLastRun: {
+            /** Format: date-time */
+            at: string;
+            /** Format: int64 */
+            changed: number;
+            /** @enum {string} */
+            result: "OK" | "FAILED";
+        };
         ErrorLogResponse: {
             limit?: number;
             entries?: {
@@ -2549,7 +2687,17 @@ export interface components {
             changeNote?: string | null;
             /** @description Explicit false saves a draft, including the first version. True activates it. Omitted or null preserves legacy first-save activation. */
             activate?: boolean | null;
+            /** @description Provenance of a layout built from a floor-plan file (EP-13). The file itself is never uploaded. When set, the save must be a draft (activate false); null or true is rejected with 400. */
+            importSource?: components["schemas"]["LayoutImportSource"] | null;
             layout: components["schemas"]["DraftLayoutDocument"];
+        };
+        LayoutImportSource: {
+            /** @enum {string} */
+            kind: "SVG" | "RASTER_TRACE";
+            fileName: string;
+            sha256: string;
+            proposalCount: number;
+            acceptedCount: number;
         };
         StoreLayoutResponse: {
             /** Format: uuid */
@@ -2769,6 +2917,17 @@ export interface components {
         /** @description Request rejected by service validation. */
         BadRequest: {
             headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ApiErrorResponse"];
+            };
+        };
+        /** @description Rate limit of the client reached. */
+        TooManyRequests: {
+            headers: {
+                /** @description Seconds until the client may retry. */
+                "Retry-After": number;
                 [name: string]: unknown;
             };
             content: {
@@ -3021,6 +3180,35 @@ export interface operations {
                 content?: never;
             };
             404: components["responses"]["NotFound"];
+        };
+    };
+    postMobileRouteOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RouteOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Visit order with leg lengths in whole metres. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteOrderResponse"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     listMobileRecipes: {
@@ -3910,6 +4098,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorLogResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getRetentionPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Retention policy. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetentionResponse"];
                 };
             };
             401: components["responses"]["Unauthorized"];

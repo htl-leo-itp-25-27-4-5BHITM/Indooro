@@ -19,6 +19,7 @@ node id `j * cols + i`.
 | Path | Content |
 |---|---|
 | `vectors/*.json` | Conformance vectors (layout in, derived model out), schema `indooro-spatial-vectors/1` |
+| `vectors/route-order.json` | Own format `indooro-route-order-vectors/1` for the shopping route order (see below), executed by Java only |
 | `vectors/vectors.schema.json` | JSON Schema (draft 2020-12) of the vector files |
 | `vectors/README.md` | What each vector file covers, how to add a case |
 | `reference/spatial_model.py` | Reference implementation (Python standard library only): `derive(layout, params)`, `aisle_at(model, x, y)` |
@@ -56,3 +57,11 @@ python3 -I spatial/reference/compare_legacy.py
 
 CI: `.github/workflows/spatial-model.yaml` runs these on pull requests. Swift, Java, TypeScript and Python adopters
 add their own runner over the same files in their adoption change.
+
+## route-order.json
+
+Conformance vectors of the capability `shopping-route-order` (`POST /api/mobile/stores/{storeId}/route-order`, change `optimize-shopping-route-order`). The file is not part of the `indooro-spatial-vectors/1` schema and is skipped by `reference/run_vectors.py`; the Java test `RouteOrderVectorTest` runs it.
+
+- `rule`: the seven limits of `backend/indooro_server/src/main/resources/routing/route-order-rule.json` (`maxStops`, `maxCheckoutCandidates`, `maxPasses`, `minGainMeters`, `nearestTieEpsilon`, `maxMoveEvaluations`, `maxRoutingCells`). The test fails when a value differs from the resource.
+- `cases[]`: `id`, `description` (geometry and the hand derivation), `layout` (layout document, at most 30 elements), `request` (body of the endpoint), optional `ruleOverride` (keys of `rule` replaced for this case, used for the grid-too-large and budget-exhausted cases) and `expected` (`mode`, `fallbackReason`, `start`, `order` with `stopIds`, `elementId`, `cell`, `legMeters`, `checkout`, `totalMeters`, `unreachable`, `warnings`, `budgetExhausted`).
+- Java runs it; other planners (Swift `TourPlanner`, `pilot-showcase` `tour.ts`) may add a runner later. They differ in two documented ways: the list-order tie-break by title and the open end without checkout.

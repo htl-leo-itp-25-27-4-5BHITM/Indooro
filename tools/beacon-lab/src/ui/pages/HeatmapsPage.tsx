@@ -20,6 +20,7 @@ import { useCampaign } from "../state/LabContext";
 import { fmt } from "./analysis/format";
 import { baseConfig, defaultEvalOptions } from "./analysis/presets";
 import { heardBeacons } from "./analysis/signalStats";
+import { isNotMeasurement } from "../../core/origin";
 
 type HeatType = "rssi" | "error" | "coverage" | "density";
 
@@ -283,7 +284,7 @@ export function HeatmapsPage() {
           {points.length > 0 && (
             <p className="text-xs text-muted" data-testid="heatmap-summary">
               {points.length} Messposition(en) · {points.reduce((s, p) => s + (p.n ?? 1), 0)} Beobachtungen · Wertebereich {fmt(points.reduce((a, p) => (p.value < a ? p.value : a), Infinity), digits)} bis {fmt(points.reduce((a, p) => (p.value > a ? p.value : a), -Infinity), digits)} {unitLabel}
-              {run.origin === "synthetic" ? " · SYNTHETISCHE Daten" : ""}
+              {isNotMeasurement(run.origin) ? " · SYNTHETISCHE Daten" : ""}
             </p>
           )}
         </div>
