@@ -23,11 +23,11 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-13 add-floorplan-vector-import | 22 | 21 | 1 | 0 | 0 |
 | EP-15 add-catalog-import-sessions | 27 | 27 | 0 | 0 | 0 |
 | EP-17 evaluate-beacon-plans-by-simulation | 26 | 26 | 0 | 0 | 0 |
-| EP-19 add-layout-underlay-calibration | 8 | 7 | 0 | 0 | 1 |
+| EP-19 add-layout-underlay-calibration | 8 | 8 | 0 | 0 | 0 |
 | EP-20 add-layout-save-concurrency-and-history | 12 | 12 | 0 | 0 | 0 |
 | EP-21 add-catalog-stable-product-key | 20 | 20 | 0 | 0 | 0 |
 | EP-22 add-belegplan-pdf-catalog-import | 27 | 25 | 0 | 2 | 0 |
-| EP-23 add-editor-bulk-editing-and-templates | 25 | 24 | 0 | 0 | 1 |
+| EP-23 add-editor-bulk-editing-and-templates | 25 | 25 | 0 | 0 | 0 |
 | EP-24 add-editor-route-preview | 14 | 13 | 0 | 0 | 1 |
 | EP-25 unify-ble-channel-model | 18 | 18 | 0 | 0 | 0 |
 | EP-26 add-simulation-sensitivity-studies | 26 | 26 | 0 | 0 | 0 |
@@ -59,18 +59,18 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-71 add-local-dev-stack | 14 | 10 | 3 | 0 | 1 |
 | EP-72 add-demo-store-seed | 9 | 9 | 0 | 0 | 0 |
 | EP-73 add-store-entrance-detection | 12 | 9 | 1 | 0 | 2 |
-| EP-83 wire-generated-store-families-into-benchmark-corpus | 16 | 15 | 0 | 0 | 1 |
+| EP-83 wire-generated-store-families-into-benchmark-corpus | 16 | 16 | 0 | 0 | 0 |
 | EP-86 add-backend-integration-tests-with-postgres-in-ci | 15 | 15 | 0 | 0 | 0 |
 | EP-92 make-backend-tests-port-safe | 16 | 12 | 3 | 0 | 1 |
-| EP-95 fix-ops-script-test-discovery | 5 | 3 | 0 | 0 | 2 |
-| EP-96 improve-search-compound-query-matching | 6 | 3 | 0 | 0 | 3 |
+| EP-95 fix-ops-script-test-discovery | 5 | 5 | 0 | 0 | 0 |
+| EP-96 improve-search-compound-query-matching | 6 | 6 | 0 | 0 | 0 |
 | EP-97 accept-readiness-enum-additions-in-contract-ledger | 12 | 7 | 5 | 0 | 0 |
 | EP-99 fix-pdf-export-long-product-ids | 8 | 8 | 0 | 0 | 0 |
-| EP-100 split-admin-ui-bundle-by-route | 9 | 6 | 0 | 0 | 3 |
+| EP-100 split-admin-ui-bundle-by-route | 9 | 8 | 0 | 0 | 1 |
 | EP-101 evaluate-continuous-truth-in-positioning-lab | 16 | 16 | 0 | 0 | 0 |
 | EP-102 add-swift-spatial-conformance-runner | 13 | 13 | 0 | 0 | 0 |
-| EP-103 stabilize-beacon-lab-tests-under-load | 6 | 4 | 0 | 0 | 2 |
-| **Total** | 1200 | 1123 | 36 | 7 | 34 |
+| EP-103 stabilize-beacon-lab-tests-under-load | 6 | 5 | 0 | 0 | 1 |
+| **Total** | 1200 | 1134 | 36 | 7 | 23 |
 
 Not yet recorded: none (all 60 backlog changes with status `merged` or `merged-open-human-tasks` have a section)
 
@@ -534,7 +534,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 |---|---|---|---|
 | EP-19 | Underlay can be aligned to the grid by two reference points | Two reference points place the plan | admin-ui/src/editor/underlayAlignment.test.ts "places an unrotated plan (0 degree scenario)" (scale 0.05, rotation 0, both pixels map to grid (10,20) and (50,20)); admin-ui/tests/browser/editor-underlay.spec.ts "reference alignment saves scale, rotation and offset with one PUT" (other numbers, UI path) |
 | EP-19 | Underlay can be aligned to the grid by two reference points | Rotated plan | admin-ui/src/editor/underlayAlignment.test.ts "computes a 90 degree clockwise rotation" (scale 0.1, 90, (100,0) maps to (0,10)) |
-| EP-19 | Underlay can be aligned to the grid by two reference points | Layout document untouched | partial: admin-ui/tests/browser/editor-underlay.spec.ts "reference alignment saves scale, rotation and offset with one PUT" asserts exactly one underlay PUT body; the route mock answers every layout save with 404 but no test asserts that no layout request or layout version is created |
+| EP-19 | Underlay can be aligned to the grid by two reference points | Layout document untouched | admin-ui/tests/browser/editor-underlay.spec.ts "reference alignment sends no layout write: the layout document and its versions stay untouched" (records every non-GET `/api/` request: exactly `PUT /api/stores/store-1/layout/underlay`, no layout version POST, Rückgängig stays disabled); admin-ui/tests/browser/editor-underlay.spec.ts "reference alignment saves scale, rotation and offset with one PUT" (one underlay PUT body) |
 | EP-19 | Underlay can be aligned to the grid by two reference points | Distance-only calibration unchanged | admin-ui/tests/browser/editor-underlay.spec.ts "store underlay upload, calibration, alignment and reload" (default mode Entfernung, saves scale 0.1 only); admin-ui/src/editor/underlay.test.ts "two-point calibration yields meters per pixel and rejects zero distance" |
 | EP-19 | Reference alignment is validated and checked | Reference points too close | admin-ui/src/editor/underlayAlignment.test.ts "rejects invalid input with German messages" (message text of (5,5) and (5.4,5)); admin-ui/tests/browser/editor-underlay.spec.ts "reference alignment rejects close points and reports the check point" (alert shown, no PUT) |
 | EP-19 | Reference alignment is validated and checked | Check point agrees | admin-ui/tests/browser/editor-underlay.spec.ts "reference alignment rejects close points and reports the check point" ("Abweichung am Kontrollpunkt: 0,00 m", no "Warnung"); admin-ui/src/editor/underlayAlignment.test.ts "reports the third point residual (0 and 1.2 m)" |
@@ -641,7 +641,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-23 | Editor copies and pastes elements without creating invalid duplicates | Product bindings are not copied | admin-ui/src/editor/selection.test.ts "prepareCopies drops product bindings and takes the lowest unused sections per code" (no `layoutCode`/`productPositions` on the copy, original keeps both); admin-ui/tests/browser/editor-multiselect.spec.ts "copy and paste keeps shelf addresses unique and drops product bindings" |
 | EP-23 | Editor copies and pastes elements without creating invalid duplicates | Anchors keep unique ids | admin-ui/src/editor/selection.test.ts "prepareCopies allocates unique A<n> anchors across the batch" (A1, A2 exist: A3, A4; no `anchor-duplicate`); admin-ui/tests/browser/editor-multiselect.spec.ts "Ctrl+D duplicates a group; beacons are skipped with a message, anchors get new ids" |
 | EP-23 | Editor copies and pastes elements without creating invalid duplicates | Beacons are skipped | admin-ui/src/editor/selection.test.ts "prepareCopies skips and counts beacons"; admin-ui/tests/browser/editor-multiselect.spec.ts "Ctrl+D duplicates a group; beacons are skipped with a message, anchors get new ids" ("1 Beacon wurde nicht kopiert.", no beacon added) |
-| EP-23 | Editor copies and pastes elements without creating invalid duplicates | Element limit | partial: admin-ui/src/editor/planImport.test.ts "createMany clamps to the grid and rejects the whole batch on a repeated ID or the 5000 limit" asserts the model rejects a batch at 5000 elements; the paste path (4 999 + 2 copies), the unchanged document and the message "Limit von 5000 Elementen erreicht." (LayoutEditor.tsx line 218) are not asserted |
+| EP-23 | Editor copies and pastes elements without creating invalid duplicates | Element limit | admin-ui/src/editor/planImport.test.ts "createMany clamps to the grid and rejects the whole batch on a repeated ID or the 5000 limit" (model); admin-ui/tests/browser/editor-multiselect.spec.ts "pasting two copies into a layout of 4999 elements is refused with the limit message and changes nothing" (4 999 elements, copy 2 shelves, paste: "Limit von 5000 Elementen erreicht.", Rückgängig and Entwurf speichern disabled, still 4999 layers, no save request) |
 | EP-23 | Editor copies and pastes elements without creating invalid duplicates | Group at the border | admin-ui/src/editor/selection.test.ts "prepareCopies keeps a group inside the grid at the border and at a corner" (x clamped, original relative positions) |
 | EP-23 | Editor inserts numbered shelf rows from templates | Wall shelf with numbering | admin-ui/src/editor/shelfTemplates.test.ts "wall shelf with numbering" (4 shelves 3 x 1, x step 3, 510/1 to 510/4, meter 1 to 4, rotation 0); admin-ui/tests/browser/editor-multiselect.spec.ts "template insertion creates a numbered wall shelf as one undo step" |
 | EP-23 | Editor inserts numbered shelf rows from templates | Gondola numbering across both sides | admin-ui/src/editor/shelfTemplates.test.ts "gondola numbering runs across both rows" (520/5 to 520/10, row 1 at y+1); admin-ui/tests/browser/editor-multiselect.spec.ts "gondola template inserts two numbered rows" |
@@ -1502,7 +1502,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
 | EP-83 | Generated store families are committed corpus data that reproduce byte for byte | Reproduction | tools/sim-lab/tests/bench/test_corpus_families.py::test_committed_families_audit_and_verify (marker `corpus`; `verify_families` on the committed files), tools/sim-lab/tests/bench/test_families.py::test_build_is_deterministic_and_writes_the_documented_files |
-| EP-83 | Generated store families are committed corpus data that reproduce byte for byte | Archetype file changed | partial: tools/sim-lab/tests/bench/test_families.py::test_verify_passes_and_exits_5_after_one_changed_byte and ::test_cli_exit_codes (exit 5, names the changed file) change a committed output file; no test edits an archetype value without rebuilding |
+| EP-83 | Generated store families are committed corpus data that reproduce byte for byte | Archetype file changed | tools/sim-lab/tests/bench/test_families.py::test_verify_exits_5_when_one_archetype_value_is_edited_without_rebuilding (one value `blockLengthM` of the discounter archetype changed in a copied archetype directory, committed outputs untouched: `verify_families` raises exit 5 naming a differing file); ::test_verify_passes_and_exits_5_after_one_changed_byte and ::test_cli_exit_codes (changed committed output file) |
 | EP-83 | Generated store families are committed corpus data that reproduce byte for byte | No silent overwrite | tools/sim-lab/tests/bench/test_families.py::test_build_refuses_to_overwrite_without_force, ::test_cli_exit_codes (exit 2) |
 | EP-83 | Generated store families are committed corpus data that reproduce byte for byte | Planner target not reached | tools/sim-lab/tests/bench/test_families.py::test_planner_exit_2_is_accepted_and_recorded (`planTargetReached` false, coverage 71.4) |
 | EP-83 | The store-families suite is held out from tuning by structure | Shared layout id | tools/sim-lab/tests/bench/test_corpus_families.py::test_shared_layout_id_fails_and_is_named |
@@ -1570,10 +1570,10 @@ Status merged. Quelle: Suche im Testcode, Test gelesen.
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
 | EP-95 | Ops script tests load under both discovery forms | Tests directory form | CI-Schritt: `.github/workflows/ci.yaml` step "Test ops scripts (tests directory form)" runs `python3 -I -m unittest discover -s scripts/ops/tests -p 'test_*.py'`; the six test modules insert `scripts/ops` into `sys.path` (test_backup_postgres.py and five more) |
-| EP-95 | Ops script tests load under both discovery forms | Both forms agree | partial: both forms run as separate CI steps and both must end OK; no step or test compares the two counts |
+| EP-95 | Ops script tests load under both discovery forms | Both forms agree | scripts/ops/tests/test_discovery.py::DiscoveryFormsTest::test_both_discovery_forms_report_the_same_test_count (counts the tests of `discover scripts/ops` and `discover -s scripts/ops/tests -p test_*.py` from the repository root in separate interpreters without running them, counts equal and above 0); both forms also run as separate CI steps |
 | EP-95 | Ops script tests load under both discovery forms | New test module with a bare import | CI-Schritt: the tests directory step fails with `ModuleNotFoundError` for a module without the bootstrap (behaviour of the step, no test) |
 | EP-95 | Compose files carry no obsolete version key | Obsolete key present | scripts/ops/tests/test_safety.py::ScriptSafetyTest::test_compose_files_have_no_version_key (fails per file and line, scans a non-vacuous file list) |
-| EP-95 | Compose files carry no obsolete version key | No warning | partial: scripts/ops/tests/test_safety.py::ScriptSafetyTest::test_compose_files_have_no_version_key asserts the cause (no `version:` line); no test runs `docker compose config` and checks the output for `is obsolete` |
+| EP-95 | Compose files carry no obsolete version key | No warning | scripts/ops/tests/test_discovery.py::ComposeObsoleteWarningTest::test_compose_config_prints_no_obsolete_warning (runs `docker compose -f docker-compose.yml config --no-interpolate -q`, exit 0, no `is obsolete` in stdout or stderr; skipped when Docker Compose v2 is missing); scripts/ops/tests/test_safety.py::ScriptSafetyTest::test_compose_files_have_no_version_key (the cause) |
 
 ## EP-96 improve-search-compound-query-matching
 
@@ -1581,12 +1581,12 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
-| EP-96 | Compound query terms must match all of their parts | One part is not enough | partial: service/OpenSearchSearchQueryTest::splitCompoundTermReplacesClause6cByAnAllPartsBool (one required match each for `erdbeer` and `joghurt`, boost 2 below the 4 of `name`); the top-3 rank is only in the aggregate hit@3 of kind `compound-query` (search-quality/queries.csv row `Erdbeerjoghurt,95`) in service/SearchQualityTest against baseline.json with tolerance 0.02, needs OpenSearch |
-| EP-96 | Compound query terms must match all of their parts | Order of the parts does not matter | partial: service/OpenSearchSearchQueryTest::mixedQueryGivesOneUnitPerPartAndPerUnsplitTerm (AND over parts of `vollmilchschokolade`), service/CompoundQuerySplitterTest::splitsTheCuratedCompoundsIntoTheirParts; no ranking test with "Schokolade Vollmilch 100g" and no row in queries.csv |
+| EP-96 | Compound query terms must match all of their parts | One part is not enough | service/CompoundQueryScenarioRankingTest::onePartIsNotEnoughProductWithBothPartsIsWithinTheFirstThree (real OpenSearch index with distractors: "S-BUDGET Joghurt Erdbeer 500g" is in the top 3 for "Erdbeerjoghurt" and ranks before the Joghurt-only and Erdbeeren-only products; skipped without OpenSearch on localhost, fails instead of skipping when `CI=true`); service/OpenSearchSearchQueryTest::splitCompoundTermReplacesClause6cByAnAllPartsBool (query shape) |
+| EP-96 | Compound query terms must match all of their parts | Order of the parts does not matter | service/CompoundQueryScenarioRankingTest::orderOfThePartsDoesNotMatterProductIsWithinTheFirstThree ("Vollmilchschokolade" finds "Schokolade Vollmilch 100g" within the top 3 on a real OpenSearch index; skipped without OpenSearch, fails when `CI=true`); service/OpenSearchSearchQueryTest::mixedQueryGivesOneUnitPerPartAndPerUnsplitTerm, service/CompoundQuerySplitterTest::splitsTheCuratedCompoundsIntoTheirParts |
 | EP-96 | Compound query terms must match all of their parts | Query without a splittable term is unchanged | service/OpenSearchSearchQueryTest::queryWithoutSplittableTermKeepsTheSingleCompoundMatch (boost 2, `milch 1l`) |
 | EP-96 | Compound query terms must match all of their parts | Term only partly covered by the word list | service/OpenSearchSearchQueryTest::termOnlyPartlyCoveredByTheListIsNotSplit; service/CompoundQuerySplitterTest::doesNotSplitWhatTheListCannotCoverCompletely |
 | EP-96 | Compound query terms must match all of their parts | Old index without the subfield | service/OpenSearchSearchQueryTest::oldIndexWithoutCompoundSubfieldHasNoCompoundClauseForASplitTerm |
-| EP-96 | Compound query terms must match all of their parts | Splitter failure | partial: service/CompoundQuerySplitterTest::loadWordsFailsOpenWithTheEmptySet and service/OpenSearchSearchQueryTest::throwingSplitterFallsBackToClause6cAndTheSearchSucceeds (single `name.compound` match, search succeeds); the one logged warning is not asserted |
+| EP-96 | Compound query terms must match all of their parts | Splitter failure | service/CompoundQuerySplitterFailureLogTest::unreadableWordListLogsExactlyOneWarningAndTheSearchUsesTheSingleCompoundMatch (exactly one WARNING record containing "Kompositaliste nicht lesbar" and the cause, search succeeds with the single `name.compound` match of boost 2); service/CompoundQuerySplitterTest::loadWordsFailsOpenWithTheEmptySet; service/OpenSearchSearchQueryTest::throwingSplitterFallsBackToClause6cAndTheSearchSucceeds |
 
 ## EP-97 accept-readiness-enum-additions-in-contract-ledger
 
@@ -1628,10 +1628,10 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
-| EP-100 | Route modules are loaded on demand | Entry chunk holds no page code | partial: admin-ui/tests/browser/lazy-routes.spec.ts "the Suspense fallback is an accessible status region while a route chunk loads" requests `assets/BeaconsPage-*.js` separately; `src/main.tsx` declares all twelve pages with `lazy(...)` (grep) and CI step `npm run check:bundle` gates `initialJS` at 300000; no test lists the entry's static imports from `dist/.vite/manifest.json` against the twelve page names |
+| EP-100 | Route modules are loaded on demand | Entry chunk holds no page code | admin-ui/src/mainLazyRoutes.test.ts "main.tsx imports none of the twelve pages statically and declares each as a lazy dynamic import" (source of the entry module: none of the twelve page modules is a static import, each is `lazy(() => import("./<Page>"))`; the manifest view of a build is the CI step `npm run check:bundle`); admin-ui/tests/browser/lazy-routes.spec.ts "the Suspense fallback is an accessible status region while a route chunk loads" (separate `assets/BeaconsPage-*.js` request) |
 | EP-100 | Route modules are loaded on demand | Deep link to a lazy route | admin-ui/tests/browser/lazy-routes.spec.ts "deep link to the lazy route beacons renders one heading and no console errors" (also products, store detail; one `h1`, fallback gone), "the Suspense fallback is an accessible status region while a route chunk loads" (fallback "Seite wird geladen" shown while the chunk is held) |
 | EP-100 | Initial JavaScript budget only goes down | Entry chunk grows | admin-ui/src/bundleGateCli.test.ts "exceeding a raw limit names the metric, size and limit and exits 1"; admin-ui/src/bundleGate.test.ts "initialJS and totalJS violations name the metric" |
-| EP-100 | Initial JavaScript budget only goes down | Budget file is edited upwards | partial: admin-ui/src/bundleGateCli.test.ts "bundle-budget.json guard (D-14): initialJS stays at or below 300000 raw and is never raised" fails a raise of the committed value above 300000 raw / 125550 gzip; the review rule "rejected unless a team decision (TD-id) is referenced" and a raise below those caps are not checked |
+| EP-100 | Initial JavaScript budget only goes down | Budget file is edited upwards | admin-ui/src/bundleGateCli.test.ts "bundle-budget.json pins the committed initialJS values 300000 raw and 100000 gzip: a raise fails here until a TD-id is cited" (any raise, also below the older caps, fails this test, so the pull request has to edit it and the reviewer sees it; the human review rule "TD-id required" itself is a review step, not testable), "bundle-budget.json guard (D-14): initialJS stays at or below 300000 raw and is never raised" |
 | EP-100 | Lazy chunks and routes have their own limits | One route grows | partial: admin-ui/src/bundleGate.test.ts "limit exceeded: verdict is exit 1 and names the route / chunk metric" proves the `routeJS` logic; the committed `scripts/bundle-budget.json` has no `routeJS` or `chunkJS` key (D-14: reported, not limited), so growth of a real route is not gated |
 | EP-100 | Lazy chunks and routes have their own limits | Shared lazy chunk | admin-ui/src/bundleGate.test.ts "routeJS: initial set + page chunk + its static imports, shared chunk counted once per route, other page not counted" |
 | EP-100 | Total JavaScript and CSS budgets follow decision D-14 | Split build passes | CI-Schritt: `.github/workflows/ci.yaml` job `backend-test` step "Test and build admin UI into backend resources" runs `npm run check:bundle` (exit 1 on a limit violation); the budgets 805000/275000 and 120000/20000 are in `admin-ui/scripts/bundle-budget.json`; no test builds the app |
@@ -1688,7 +1688,7 @@ Status merged. Quelle: Suche im Testcode, Test gelesen.
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
 | EP-103 | Lab test suite stays green under parallel machine load | Two suites run at the same time | partial: `npm run test:load` (tools/beacon-lab/scripts/test-load.mjs) is the check and ran green three times by hand (task 5.2, PR #423); no test asserts it and no workflow runs it (`beacon-lab.yaml` runs `npm test` once) |
-| EP-103 | Lab test suite stays green under parallel machine load | Slow test declares its timeout | partial: tools/beacon-lab/src/test/slowAudit.test.ts "reports a missing timeout", "sees a numeric last argument", "sees a timeout option" and "divides the measured duration by the load factor" test the helper functions; the exit code and the offender listing of `scripts/slow-tests.mjs` (`npm run test:slow`) are not tested and no workflow runs it |
+| EP-103 | Lab test suite stays green under parallel machine load | Slow test declares its timeout | tools/beacon-lab/src/test/slowTestsScript.test.ts "exits 1 and names a slow test without an explicit timeout" (runs `tsx scripts/slow-tests.mjs` on a synthetic report: exit 1, "1 test(s) over 1000 ms alone without an explicit timeout", the test title listed) and "exits 0 when the slow test declares its timeout"; tools/beacon-lab/src/test/slowAudit.test.ts "reports a missing timeout", "sees a numeric last argument", "sees a timeout option", "divides the measured duration by the load factor" (helpers); no workflow runs `npm run test:slow` |
 | EP-103 | Lab test suite stays green under parallel machine load | Idle machine keeps the base limit | tools/beacon-lab/src/test/perfBudget.test.ts "returns the base on an idle machine" (3000) |
 | EP-103 | Lab test suite stays green under parallel machine load | Busy machine scales the limit within bounds | tools/beacon-lab/src/test/perfBudget.test.ts "returns 3 times the base at factor 3" (6000), "is clamped at 5 times the base for factor 20 and 100" (10000) |
 | EP-103 | Lab test suite stays green under parallel machine load | Real regression still fails | tools/beacon-lab/src/test/perfBudget.test.ts "still fails a real regression: ten times the alone duration of the 200k CSV import (19 000 ms)" |

@@ -366,9 +366,11 @@ class OpenSearchSearchQueryTest {
 
     @Test
     void hyphenSeparatesTermsAndUnsplitLongTermStaysWhole() throws IOException {
-        service.searchProducts("Bio-Erdbeerjoghurt Mineralwasser", 10, null, null);
+        // EP-110 (spec-driven): "Mineralwasser" is split now, so the example of a term the list cannot cover
+        // completely is "Klopapier" (klo is shorter than 4 letters); the intent of the test is unchanged.
+        service.searchProducts("Bio-Erdbeerjoghurt Klopapier", 10, null, null);
 
-        assertEquals(List.of("Bio", "erdbeer", "joghurt", "Mineralwasser"),
+        assertEquals(List.of("Bio", "erdbeer", "joghurt", "Klopapier"),
                 compoundMustTexts(textClauses(capturedQuery()).get(6)));
     }
 
