@@ -23,8 +23,10 @@ The problem analysis and the decisions are done. Do not redo them.
 Base branch for all program work is **`eng/integration`**, not `main`. Work branches `eng/<change-id>` start
 from it and their PRs target it. "merged" below means merged into `eng/integration`. Only humans bring
 `eng/integration` to `main`. The scheduled autonomous routine follows `CLOUD-ROUTINE.md` in addition to this guide.
-CI workflows of the repository run only for PRs against `main`; for PRs against `eng/integration` you run the
-component commands of section 5 yourself and paste the result into the PR.
+Path-filtered CI workflows run for PRs against `eng/integration` (measured 2026-12-05). The backend workflow
+`ci.yaml` did not until PR #409; until that PR is merged, run `mvn -B verify` yourself for backend changes and paste
+the result into the PR. The macOS job runs only on non-draft PRs. Also run `npm run contract:parity` before a
+backend or contract change is merged.
 
 ## 2. Pick a change
 

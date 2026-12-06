@@ -39,7 +39,8 @@ this file on branch `eng/integration`.
 3. Read the newest entry of `routine/COURSE-CHECK.md` (if present) and follow its corrections. Read
    `routine/CONTROL.md`. `mode: pause` → log one line, stop. `mode: light` → at most one change, no
    subagents, stop after it. `mode: full` (default) → section 3.
-4. Read `CLOUD-IMPLEMENTATION-GUIDE.md`, `backlog.yaml`, `IMPLEMENTATION-ROADMAP.md` (lanes), then
+4. Read `routine/ORCHESTRATOR-DECISIONS.md` (decisions and lessons; they explain the rules below). Then read
+   `CLOUD-IMPLEMENTATION-GUIDE.md`, `backlog.yaml`, `IMPLEMENTATION-ROADMAP.md` (lanes), then
    `routine/LOG.md` (last 60 lines) and the open PRs: `gh pr list --state open --search "head:eng/"`.
 5. Toolchain check, once per run, results into the log: `node -v`, `python3 --version`, `mvn -v`, `docker info`,
    `swift --version`. Missing Swift: try to install the official Linux toolchain (swiftly or the swift.org
@@ -175,6 +176,22 @@ The backlog must never run dry. In every run in mode full, in parallel to the im
   the task tagged `(Mensch: Baselines prüfen)`; the routine does not accept changed baselines silently.
 - The other points of that check (EP-05 comparison tests, EP-13 task 0.5, EP-97 task 3.4) stay with the team:
   `routine/HUMAN-TODO.md`.
+
+## 3e. Rules from the lessons of 2026-12-06 (`routine/ORCHESTRATOR-DECISIONS.md`)
+
+- **Same cause twice stops the lane.** When a second change gets `blocked` for the same cause as an earlier one
+  (a budget, a gate, a missing decision, a broken shared file), no further change of that lane is started. The
+  cause becomes the next change of the lane, or a `team_decisions` entry when only humans can decide it.
+- **Planning ceiling.** More than 20 changes specified and not started: 1 planner only, and it works on ideas
+  that come from findings (course check, reviews, "Found, not fixed"), not on new features. Below 12: 2 to 3
+  planners again.
+- **Scenario matrix.** One support agent keeps `routine/SCENARIO-MATRIX.md` current for merged changes: change,
+  requirement, scenario, test file and test name, or `fehlt`. A `fehlt` row becomes a test task for the lane's
+  next writer. The course check samples this file.
+- **Numbers name their source.** A threshold or count written into a rule or a spec says where it comes from:
+  measured (command, date) or guess. Guesses are replaced after the first measurement.
+- **After a batch of merges**: read the checks of the standing PR #284 and run the cross-component commands
+  (section 8 step 3b.3) before the next batch. A red check is fixed before new merges of that component.
 
 ## 4. Use the whole usage window
 
