@@ -162,7 +162,7 @@ class DemoStoreSeederPostgresTest {
         // customer visibility and search
         assertTrue(mobileStores.listStores().stream().anyMatch(s -> CODE.equals(s.storeCode())));
         List<Product> hits = search.searchProducts("Vollmilch", 10, storeId.toString(), CODE);
-        assertTrue(hits.stream().anyMatch(p -> "SPAR Frische Vollmilch 1L".equals(p.getName())
+        assertTrue(hits.stream().anyMatch(p -> "Frische Vollmilch 1L".equals(p.getName())
                 && "210/1/1/1".equals(p.getLayoutCode())), hits.toString());
 
         // second run: nothing changes

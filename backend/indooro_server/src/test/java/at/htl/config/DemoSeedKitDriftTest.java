@@ -18,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <ul>
  *   <li>layout {@code shopName} "Demo-Markt Sprint-Review" becomes "SYNTHETISCH Demo-Markt (keine echte Filiale)"</li>
  *   <li>layout beacon codes {@code DEMO-B1..B4} become {@code SYNTH-B1..B4} (same UUID, major, minor in dataset.json)</li>
+ *   <li>real brand names in product names are dropped (SPAR, Vöslauer, Barilla), the seed carries generic names</li>
  *   <li>store code, names, address and coordinates of dataset.json are replaced by the synthetic ones (checked for
  *       beacons and products only; the store block differs on purpose)</li>
  * </ul>
@@ -40,7 +41,10 @@ class DemoSeedKitDriftTest {
 
     @Test
     void productsEqualKit() throws IOException {
-        String kit = Files.readString(KIT.resolve("demo-markt.csv"), StandardCharsets.UTF_8).replace("\r\n", "\n").strip();
+        String kit = Files.readString(KIT.resolve("demo-markt.csv"), StandardCharsets.UTF_8).replace("\r\n", "\n").strip()
+                .replace("SPAR Frische Vollmilch", "Frische Vollmilch")
+                .replace("Vöslauer Mineralwasser", "Mineralwasser")
+                .replace("Barilla Spaghetti", "Spaghetti");
         String seed = Files.readString(SEED.resolve("products.csv"), StandardCharsets.UTF_8).replace("\r\n", "\n").strip();
         assertEquals(kit, seed, "demo/products.csv differs from kit demo-markt.csv");
     }
@@ -63,5 +67,15 @@ class DemoSeedKitDriftTest {
         JsonNode kit = MAPPER.readTree(Files.readString(KIT.resolve("dataset.json"), StandardCharsets.UTF_8));
         assertEquals(kit.get("expectedProductCount").asInt(), DemoSeedData.loadFromClasspath().products().size());
         assertTrue(kit.get("searchProbes").size() >= 3);
+    }
+
+    @Test
+    void seedContainsNoRealBrandOrChainName() throws IOException {
+        String all = (Files.readString(SEED.resolve("products.csv"), StandardCharsets.UTF_8)
+                + Files.readString(SEED.resolve("store-seed.json"), StandardCharsets.UTF_8)
+                + Files.readString(SEED.resolve("layout.json"), StandardCharsets.UTF_8)).toLowerCase();
+        for (String brand : new String[] {"spar", "vöslauer", "barilla", "billa", "hofer", "lidl", "merkur", "penny", "leonding"}) {
+            assertTrue(!all.contains(brand), "seed resources must not contain real brand/chain name: " + brand);
+        }
     }
 }

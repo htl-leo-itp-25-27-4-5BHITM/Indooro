@@ -28,7 +28,7 @@ class DemoSeedDataTest {
         assertEquals(4, seed.beacons().size());
         seed.beacons().forEach(b -> assertTrue(b.code().startsWith("SYNTH-"), b.code()));
         assertEquals(15, seed.products().size());
-        assertEquals("SPAR Frische Vollmilch 1L", seed.products().get(5).getName());
+        assertEquals("Frische Vollmilch 1L", seed.products().get(5).getName());
         assertEquals("210/1/1/1", seed.products().get(5).getLayoutCode());
         assertEquals(1.59, seed.products().get(5).getPrice());
         assertEquals(15, seed.products().stream().map(p -> p.getId()).collect(java.util.stream.Collectors.toSet()).size());

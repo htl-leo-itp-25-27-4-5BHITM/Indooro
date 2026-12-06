@@ -113,16 +113,25 @@ public class DemoStoreSeeder {
     @Inject
     StoreProductSource storeProductSource;
 
+    private static final int MAX_RETRIES = 20;
+
     private volatile boolean retryNeeded;
+    private volatile int retries;
 
     /** After {@link OpenSearchStartup} (default observer priority), so its ready flag is already set. */
     void onStart(@Observes @Priority(3000) StartupEvent event) {
+        retries = 0;
         run(enabled, ConfigUtils.getProfiles().contains("prod"), allowProd);
     }
 
     @Scheduled(every = "30s", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void retry() {
         if (retryNeeded) {
+            if (++retries > MAX_RETRIES) {
+                retryNeeded = false;
+                LOG.warn("Demo store seed: giving up after " + MAX_RETRIES + " retries, the next start tries again");
+                return;
+            }
             run(enabled, ConfigUtils.getProfiles().contains("prod"), allowProd);
         }
     }
