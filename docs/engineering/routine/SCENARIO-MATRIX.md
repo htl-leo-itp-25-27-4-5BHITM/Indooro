@@ -34,8 +34,8 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-29 add-positioning-lab-headless-cli | 22 | 22 | 0 | 0 | 0 |
 | EP-30 fix-engineering-doc-drift | 12 | 12 | 0 | 0 | 0 |
 | EP-38 optimize-shopping-route-order | 25 | 25 | 0 | 0 | 0 |
-| EP-41 add-offline-store-package | 28 | 25 | 2 | 0 | 1 |
-| EP-42 improve-product-search-relevance | 16 | 13 | 0 | 0 | 3 |
+| EP-41 add-offline-store-package | 28 | 26 | 2 | 0 | 0 |
+| EP-42 improve-product-search-relevance | 16 | 14 | 0 | 0 | 2 |
 | EP-47 add-privacy-and-retention-controls | 20 | 20 | 0 | 0 | 0 |
 | EP-50 unify-api-error-model | 19 | 19 | 0 | 0 | 0 |
 | EP-51 add-backend-observability | 28 | 28 | 0 | 0 | 0 |
@@ -58,7 +58,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-99 fix-pdf-export-long-product-ids | 8 | 8 | 0 | 0 | 0 |
 | EP-100 split-admin-ui-bundle-by-route | 9 | 6 | 0 | 0 | 3 |
 | EP-103 stabilize-beacon-lab-tests-under-load | 6 | 4 | 0 | 0 | 2 |
-| **Total** | 978 | 909 | 31 | 5 | 33 |
+| **Total** | 978 | 911 | 31 | 5 | 31 |
 
 Not yet recorded: none (all 48 backlog changes with status `merged` or `merged-open-human-tasks` have a section)
 
@@ -814,7 +814,7 @@ Status merged-open-human-tasks. Quelle: Audit scenario-audit-2026-12-06*.md, Sti
 | EP-41 | Layout part equals the layout route | Active layout | SVC::layoutPartEqualsTheLayoutRouteBodyForAnActiveStore; BLD::layoutPartForActiveAndDefaultResponses |
 | EP-41 | Layout part equals the layout route | Store without active layout | SVC::layoutPartForADefaultStore |
 | EP-41 | Layout part equals the layout route | Layout content changes behind the same layout id | SVC::sameLayoutIdWithChangedLayoutJsonGivesANewLayoutVersion |
-| EP-41 | Beacons part lists the active beacons of the store | Assigned and archived beacons | partial: SVC::archivedBeaconsAreLeftOut, BLD::beaconsAreSortedWithNullsFirstAndUuidsNormalised, ::beaconTieIsBrokenByBeaconCode cover archive and sort; "beacon of another store" and "released assignment" rest on the query `store.id = ?1 and isActive = true` in `BeaconAssignmentRepository.listActiveByStoreId`, which no test runs (the repository is mocked everywhere, no database test exists in the backend) |
+| EP-41 | Beacons part lists the active beacons of the store | Assigned and archived beacons | SVC::archivedBeaconsAreLeftOut, BLD::beaconsAreSortedWithNullsFirstAndUuidsNormalised, ::beaconTieIsBrokenByBeaconCode (archive and sort); **NEW** service/offline/BeaconsPartStoreScopePostgresTest::beaconsPartOfStoreAListsOnlyItsActiveAssignment (PostgreSQL: active beacon of A, released beacon of A and beacon of B in the database, A lists only its active one; fails without `isActive = true` and without the store condition of `listActiveByStoreId`) |
 | EP-41 | Beacons part lists the active beacons of the store | UUID-only registration | BLD::beaconsAreSortedWithNullsFirstAndUuidsNormalised |
 | EP-41 | Beacons part lists the active beacons of the store | Hyphenated UUID in the registry | BLD::beaconsAreSortedWithNullsFirstAndUuidsNormalised; ::invalidUuidIsSkippedAndCounted |
 | EP-41 | Catalogue part contains the store's own products within a limit | Store with its own catalogue | OSI::catalogueHoldsExactlyTheOwnProductsSortedById; RDR::searchAfterIsForwardedAndRequestFiltersByStoreCodeAndSortsById; SVC::cataloguePartIsSortedAndUsesTheStoreCode |
@@ -842,10 +842,10 @@ Status merged-open-human-tasks. Quelle: Audit scenario-audit-2026-12-06*.md, Sti
 | EP-42 | Search quality is an enforced gate with per-kind floors | Baseline is raised deliberately | partial (process): the comparison reads `baseline.json`, so a raised file is the new floor (SQB::anEmptySkeletonHasNoValuesAndTheCommittedBaselineHas, ::aKindMissingFromTheBaselineIsReportedInsteadOfIgnored); "in the same commit with a message" is a review rule, not testable |
 | EP-42 | Search quality is an enforced gate with per-kind floors | Ranking position is pinned | SQM::top1HitAndMiss, ::top1MissInSecondPlaceLowersTheQueryMrrToOneHalf; SQB::aPinnedTop1MissLowersTheTop1RateBelowTheFloor (**NEW**) |
 | EP-42 | Search quality is an enforced gate with per-kind floors | Query data is consistent | SQD::everyRelevantAndTop1IdExistsInACatalogueFile, ::everyKindHasAtLeastFiveQueries, ::threeAndFourColumnRowsBothParse, ::extraProductIdsAreUniqueAndStartAt9001 |
-| EP-42 | Search quality is an enforced gate with per-kind floors | OpenSearch is not reachable | partial: skip locally / fail in CI is `SQT.requireOpenSearch` plus `isCi()`; no test drives the two branches (they depend on the environment) |
+| EP-42 | Search quality is an enforced gate with per-kind floors | OpenSearch is not reachable | partial: skip locally / fail in CI is `SQT.requireOpenSearch` plus `isCi()`; no test drives the two branches: both are private instance code reading `System.getenv("CI")` and the probe result directly, without a seam (unlike `PostgresAvailabilityCondition.decide`, tested in testsupport/PostgresAvailabilityConditionTest); needs a small extraction in test infrastructure |
 | EP-42 | Search quality is an enforced gate with per-kind floors | CI port is used | SQD::portFallsBackToStoreIsolationVariable, ::qualityPortWinsOverFallback, ::defaultPortIs9201AndBlankValuesAreIgnored |
 | EP-42 | German compound words in a query match their parts | Compound query finds separate words | SQT::measureSearchQuality (query "Vollmilchschokolade", kind compound-query, relevant 9001, gated by the per-kind baseline; OpenSearch-gated); IDX::decompoundFilterIsADictionaryDecompounderWithInjectedWordList, ::nameCompoundSubfieldUsesTheCompoundAnalyzers |
-| EP-42 | German compound words in a query match their parts | Part query finds a compound | partial: "wasser" is a baseline query (kind compound) and the product is found; the clause "ranks above a product that matches only through name.parts" is not asserted by any test |
+| EP-42 | German compound words in a query match their parts | Part query finds a compound | SQT::measureSearchQuality ("wasser" is a baseline query, kind compound); **NEW** PartQueryCompoundRankingTest::mineralwasserIsReturnedAndRanksAboveAProductThatMatchesOnlyThroughNameParts (OpenSearch-gated; index with word list `mineral`, `wasser` as in the GIVEN; fails when the `name.compound` clause is off) |
 | EP-42 | German compound words in a query match their parts | Old index without the subfield | QRY::mappingWithPrefixAndPartsButWithoutCompoundOmitsOnlyTheCompoundClause, ::legacyMappingWithoutSubfieldsDropsOnlyPrefixAndPartsClauses |
 | EP-42 | German compound words in a query match their parts | Word list entry is not normalised | IDX::compoundWordFileParsesWithoutCommentsOrBlankLinesAndFoldsUmlauts, ::compoundWordFileInTheRepositoryIsNormalizedAndUnique, ::injectedCompoundWordsReplaceEmptyWordList |
 | EP-42 | Category intent reorders results but never widens them | Shelf-mates of the category rank higher | SQT::shelfMatesOfTheCategoryRankHigher (OpenSearch-gated); QRY::categoryHintAddsPrefixAndTermShouldsOnTheOuterBoolOnly |
