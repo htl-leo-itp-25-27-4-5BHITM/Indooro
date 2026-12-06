@@ -172,7 +172,8 @@ test("expired, corrupt and invalid records show no notice and are removed", asyn
     await page.reload();
     await expect(page.getByText("✓ Gespeichert")).toBeVisible();
     await expect(banner(page)).toHaveCount(0);
-    expect(await stored(page), name).toBeNull();
+    // The draft logic is a lazy chunk, so the removal can land just after the header first renders.
+    await expect.poll(() => stored(page), { message: name }).toBeNull();
   }
 });
 
