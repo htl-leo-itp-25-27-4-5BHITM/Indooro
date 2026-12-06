@@ -1,0 +1,96 @@
+{
+ "schema": "indooro-sensitivity-study/1",
+ "id": "overview",
+ "description": "Overview: every factor one-at-a-time around the nominal world, with a shared base point.",
+ "base": {
+  "layouts": [
+   "builtin:demo-supermarket",
+   "builtin:testroom"
+  ],
+  "scenarios": [
+   "standing",
+   "straight",
+   "aisle-change",
+   "pause"
+  ],
+  "world": "nominal"
+ },
+ "seeds": [
+  2001,
+  2002,
+  2003,
+  2004,
+  2005,
+  2006,
+  2007,
+  2008,
+  2009,
+  2010
+ ],
+ "strategies": [
+  "trilateration",
+  "weightedCentroid"
+ ],
+ "bootstrapSeed": 20261205,
+ "factors": [
+  {
+   "id": "beaconSpacingM",
+   "levels": [
+    4,
+    6,
+    8,
+    12,
+    16
+   ],
+   "baseLevel": 8
+  },
+  {
+   "id": "txPowerShiftDb",
+   "levels": [
+    -6,
+    -3,
+    0,
+    3,
+    6
+   ],
+   "baseLevel": 0
+  },
+  {
+   "id": "advIntervalS",
+   "levels": [
+    0.1,
+    0.25,
+    0.5,
+    0.7,
+    0.9
+   ],
+   "baseLevel": 0.5
+  },
+  {
+   "id": "sigmaShadowDb",
+   "levels": [
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "baseLevel": 5
+  },
+  {
+   "id": "sigmaFastDb",
+   "levels": [
+    2,
+    2.75,
+    3.5,
+    4.25,
+    5
+   ],
+   "baseLevel": 3.5
+  }
+ ],
+ "design": {
+  "kind": "oat"
+ },
+ "notes": "5 factors x 4 non-base levels + base = 21 conditions x 2 layouts x 4 scenarios x 10 seeds = 1680 recordings, inside the default budget of 2000."
+}

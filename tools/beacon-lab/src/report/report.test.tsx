@@ -100,6 +100,13 @@ describe("exports", () => {
     expect(lines[1]).toContain('"A, ""B"""');
     expect(lines[0].split(",").length).toBe(25);
   });
+  it("CSV with runs adds the column origin_label next to origin", () => {
+    const lines = resultsToCsv([makeResult("r1", "real")], [makeRun("r1", "real")]).trim().split("\n");
+    expect(lines[0].split(",").length).toBe(26);
+    expect(lines[0]).toContain("origin,");
+    expect(lines[0].endsWith("origin_label")).toBe(true);
+    expect(lines[1].endsWith("GEMESSEN")).toBe(true);
+  });
 });
 
 describe("ReportPreview", () => {
