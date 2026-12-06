@@ -2,9 +2,10 @@ package at.htl.db;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import at.htl.testsupport.RequiresPostgres;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -22,11 +23,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Migration V23 (scope columns, backfill, append-only trigger) against a real PostgreSQL database. Not part of
- * {@code mvn verify}; run explicitly against an isolated database (the test creates and drops its own schema):
- * {@code mvn -B test -Dtest=AuditLogGuardPostgresIT -Dit.jdbc.url=jdbc:postgresql://localhost:PORT/DB
- * -Dit.jdbc.user=U -Dit.jdbc.password=P}. Without {@code it.jdbc.url} the test is skipped.
+ * Migration V23 (scope columns, backfill, append-only trigger) against a real PostgreSQL database. Runs in
+ * {@code mvn verify} like the other PostgreSQL ITs ({@link RequiresPostgres}: skipped locally without a reachable
+ * database, failure when {@code CI=true}). The connection comes from {@code DB_HOST}, {@code DB_PORT},
+ * {@code DB_NAME}, {@code DB_USERNAME}, {@code DB_PASSWORD} (CI defaults) or is overridden with
+ * {@code -Dit.jdbc.url/user/password}. The test creates and drops its own schema.
  */
+@RequiresPostgres
 class AuditLogGuardPostgresIT {
 
     private static final UUID REGION = UUID.fromString("a1000000-0000-0000-0000-000000000001");
@@ -43,10 +46,10 @@ class AuditLogGuardPostgresIT {
 
     @BeforeEach
     void migrateToV21AndSeed() throws Exception {
-        url = System.getProperty("it.jdbc.url");
-        Assumptions.assumeTrue(url != null, "it.jdbc.url not set: explicit PostgreSQL test");
-        user = System.getProperty("it.jdbc.user", "indooro");
-        password = System.getProperty("it.jdbc.password", "");
+        url = System.getProperty("it.jdbc.url", "jdbc:postgresql://" + env("DB_HOST", "localhost") + ":"
+                + env("DB_PORT", "5432") + "/" + env("DB_NAME", "indooro"));
+        user = System.getProperty("it.jdbc.user", env("DB_USERNAME", "indooro"));
+        password = System.getProperty("it.jdbc.password", env("DB_PASSWORD", "test-only-not-a-secret"));
         schema = "audit_it_" + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
 
         flyway("21").migrate();
@@ -75,6 +78,11 @@ class AuditLogGuardPostgresIT {
                 s.execute("DROP SCHEMA IF EXISTS " + schema + " CASCADE");
             }
         }
+    }
+
+    private static String env(String name, String fallback) {
+        String value = System.getenv(name);
+        return value == null || value.isBlank() ? fallback : value;
     }
 
     private Flyway flyway(String target) {
