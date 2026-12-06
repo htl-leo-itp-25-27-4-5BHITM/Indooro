@@ -162,3 +162,5 @@ RUN   2026-12-06T11:26Z session=session_01HmikhRyaKA1WmCWcHtJamP mode=full toolc
 NOTE  2026-12-06T11:26Z session_01HmikhQbv3cETLKxjMXKqdH active (push 11:14Z, ~6 agents): this run takes only the free admin-ui lane (1-2 agents, total near 7)
 CLAIM 2026-12-06T11:26Z split-admin-ui-bundle-by-route(EP-100, planning) session_01HmikhRyaKA1WmCWcHtJamP
 DONE  2026-12-06T11:27Z add-simulation-sensitivity-studies pr=408 tests=sim-lab 920/7skip, 6 studies with real replay (simulated, binary sha recorded, results byte-reproducible), bench untouched, PR CI green, openspec 146; review: 1 near-vacuous test fixed; note: committed study results go stale when EP-04 changes trilateration (team question)
+NOTE  2026-12-06T11:30Z SCENARIO-MATRIX.md created and merged (#410): 33 merged changes, 696 scenarios, 647 covered, 28 tagged, 12 fehlt, 9 partial
+CLAIM 2026-12-06T11:30Z add-crowd-and-body-shadowing-simulation session_01HmikhQbv3cETLKxjMXKqdH
