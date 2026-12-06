@@ -25,6 +25,13 @@ class TestPortsTest {
     }
 
     @Test
+    void sharedFreePortIsStablePerKey() throws IOException {
+        int first = TestPorts.sharedFreePort("unit-test-key");
+        assertEquals(first, TestPorts.sharedFreePort("unit-test-key"));
+        assertEquals(first, Integer.parseInt(System.getProperty("indooro.test.port.unit-test-key")));
+    }
+
+    @Test
     void onlyCiVariableGivesItsValue() {
         assertEquals(9200, TestPorts.openSearchPort(Map.of("STORE_ISOLATION_OPENSEARCH_PORT", "9200")));
     }

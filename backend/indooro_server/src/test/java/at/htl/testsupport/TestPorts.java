@@ -30,6 +30,22 @@ public final class TestPorts {
     }
 
     /**
+     * Free port that stays the same for a given key within the JVM, also across class loaders. Needed where a
+     * {@code QuarkusTestProfile} and the test class both read the port: Quarkus loads the profile and the test
+     * class in different class loaders, so a plain static initialiser would run twice and yield two ports.
+     */
+    public static synchronized int sharedFreePort(String key) throws IOException {
+        String property = "indooro.test.port." + key;
+        String existing = System.getProperty(property);
+        if (existing != null) {
+            return Integer.parseInt(existing);
+        }
+        int port = freePort();
+        System.setProperty(property, String.valueOf(port));
+        return port;
+    }
+
+    /**
      * OpenSearch port: {@code SEARCH_QUALITY_PORT}, then {@code STORE_ISOLATION_OPENSEARCH_PORT}, then 9201.
      * Blank values are ignored; a value that is not a number from 1 to 65535 fails with the variable name.
      */
