@@ -23,3 +23,24 @@ With the dedicated local stack running, `npm run test:live` verifies real Keyclo
 The API client is in `src/api/client.ts`; it accepts only same-origin `/api/*` paths and sends session cookies with `credentials: "same-origin"`.
 
 The candidate loads `/api/admin/me` and provides a scoped dashboard; region, store, beacon, product, category, and recipe workflows; diagnostics for admins; and a store layout editor with draft save, version history, and explicit activation. These pages are staged under `/admin/next/`. Browser tests mock API responses; `test:live` exercises the core workflow against PostgreSQL, OpenSearch, Keycloak, and Quarkus. No existing route is cut over until its OpenSpec parity gate passes.
+
+## End-to-end tests
+
+`npm run test:e2e` drives the packaged `/admin/next/` bundle in Chromium against the unmodified Quarkus backend with a real PostgreSQL database. No `/api/` request is mocked. This differs from `test:browser` (mocked API responses, `tests/browser`) and from `test:live` (real Keycloak and the whole local stack). Instead of Keycloak, a small mock identity provider (`tests/e2e/support/mock-idp.mjs`) signs short-lived tokens for the three seeded demo subjects (admin, region manager, store manager); the backend is started with `quarkus.flyway.placeholders.demoAccess=true` so the demo assignments exist.
+
+Flows (`tests/e2e/`): store setup with checklist and role restriction, layout edit with draft save and publish, catalogue CSV import (preview and apply), store release and withdrawal including the anonymous mobile store list. Each flow asserts the visible result and reads the stored result back through the API.
+
+Prerequisites:
+
+1. PostgreSQL 16 on a throwaway database, for example `docker run --rm -p 127.0.0.1:5433:5432 -e POSTGRES_DB=indooro -e POSTGRES_USER=indooro -e POSTGRES_PASSWORD=e2e-only postgres:16`.
+2. OpenSearch 2.9 for the catalogue import (service `opensearch` of `docker-compose.yml`), together with `E2E_WITH_OPENSEARCH=true`.
+3. The backend jar: `cd ../backend/indooro_server && mvn -B package -DskipTests` after `npm run package:candidate` (the bundle is packaged into the jar).
+
+Environment variables: `E2E_DB_HOST` (required; only `127.0.0.1` and `localhost` are accepted unless listed in `E2E_ALLOWED_DB_HOSTS`), `E2E_DB_PORT` (5432), `E2E_DB_NAME` (indooro), `E2E_DB_USER` (indooro), `E2E_DB_PASSWORD` (e2e-only), `E2E_BACKEND_PORT` (8089), `E2E_IDP_PORT` (4191), `E2E_OPENSEARCH_HOST` and `E2E_OPENSEARCH_PORT` (127.0.0.1, 9200), `E2E_WITH_OPENSEARCH` (false), `E2E_BACKEND_JAR` (path of the runner jar), `E2E_RUN_ID` (suffix of all created codes, so runs can share one database), `E2E_CHROMIUM_PATH` (use a preinstalled Chromium).
+
+```bash
+E2E_DB_HOST=127.0.0.1 E2E_DB_PORT=5433 E2E_WITH_OPENSEARCH=true npm run test:e2e
+npm run test:e2e:unit   # mock provider and guard, no database needed
+```
+
+The suite creates its own regions and stores and re-points the demo store manager to a store of the run; never run it against a database with real data. The CI job is `.github/workflows/admin-e2e.yaml`.
