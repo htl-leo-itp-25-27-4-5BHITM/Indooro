@@ -29,7 +29,7 @@ The field tools SHALL provide a validator in `scripts/field/validate_recording.p
 - **THEN** it returns without exception and reports no timeline finding for the skipped lines
 
 ### Requirement: Recording quality problems are reported as warnings
-The validator SHALL report, without making the recording invalid, the warnings `time-backwards-small` (earlier by more than 1 s and at most 5 s), `t-implausible` (`t` outside 2020-01-01 to 2100-01-01 UTC, once per file with count), `measurement-gap` (more than 10 s between consecutive `measurement` lines, with start line and length), `no-measurement`, `no-truth` (no `truth` line with a `marker`, except in a recording whose session role is `calibration`), `short-recording` (shorter than 30 s, only when there is no timeline error), `marker-moved` (the same marker label on `truth` lines more than 1 m apart) and `rssi-implausible` (`measurement.rssi` outside -110 to -20). All thresholds SHALL be held in one `Limits` record, SHALL be documented as provisional, and SHALL NOT be presented as measured values. A `truth` line without `marker` (continuous truth) SHALL NOT count as a marker for `no-truth` or `marker-moved`.
+The validator SHALL report, without making the recording invalid, the warnings `time-backwards-small` (earlier by more than 1 s and at most 5 s), `t-implausible` (`t` outside 2020-01-01 to 2100-01-01 UTC, once per file with count), `measurement-gap` (more than 10 s between consecutive `measurement` lines, with start line and length), `no-measurement`, `no-truth` (no `truth` line other than kind `continuous`, except in a recording whose session role is `calibration`), `short-recording` (shorter than 30 s, only when there is no timeline error), `marker-moved` (the same marker label on `truth` lines more than 1 m apart) and `rssi-implausible` (`measurement.rssi` outside -110 to -20). All thresholds SHALL be held in one `Limits` record, SHALL be documented as provisional, and SHALL NOT be presented as measured values. A `truth` line of kind `continuous` SHALL NOT count as a marker for `no-truth` or `marker-moved`. A tapped `truth` line without `marker` (format `/2` and older, e.g. the committed synthetic fixture) counts for `no-truth` and is not compared by `marker-moved`.
 
 #### Scenario: Hole in the measurement stream
 - **GIVEN** `measurement` lines at t = 1000, 1001, 1002 and then 1016
@@ -47,12 +47,12 @@ The validator SHALL report, without making the recording invalid, the warnings `
 - **THEN** it reports a warning `marker-moved` naming `M3` and both lines
 
 #### Scenario: Continuous simulated truth
-- **GIVEN** a `/3` simulated recording with one `truth` line per second without `marker`
+- **GIVEN** a `/3` simulated recording with one `truth` line of kind `continuous` per second and no tapped truth
 - **WHEN** the validator runs
-- **THEN** it reports `no-truth` only if it also has no marker truth, and never reports `marker-moved`
+- **THEN** it reports `no-truth` (continuous truth is a track, not a marker press) and never reports `marker-moved`
 
 #### Scenario: Calibration run without markers
-- **GIVEN** a recording whose session has `role` `calibration` and no marker truth
+- **GIVEN** a recording whose session has `role` `calibration` and no tapped truth
 - **WHEN** the validator runs
 - **THEN** it does not report `no-truth`
 
@@ -62,7 +62,7 @@ The validator SHALL report, without making the recording invalid, the warnings `
 - **THEN** at most 5 `measurement-gap` findings are listed and the report states the total of 40
 
 ### Requirement: The command line has defined exit codes and output
-The validator SHALL be callable as `python3 -I scripts/field/validate_recording.py FILE... [--strict] [--json]`. It SHALL run the existing anonymity check (`check_lines`) and the timeline check for each file. It SHALL exit 0 when no file has a violation or an error, 1 when a file has an anonymity violation or a timeline error (or a warning with `--strict`), and 2 when a file cannot be read, with a single German line per unreadable file on stderr. With `--json` it SHALL print one JSON document per file with sorted keys and the fields `file`, `ok`, `violations`, `errors`, `warnings` and `stats`. The output SHALL be identical for identical input.
+The validator SHALL be callable as `python3 -I scripts/field/validate_recording.py FILE... [--strict] [--json] [--allow-uuid UUID] [--allow-free-text]`. The two `--allow-*` options SHALL only be passed through to `check_lines` with the meaning they have in `check_recording_anonymized.py` (extra beacon UUID, free text in `layout.shopName` and `event.plan[].title`), and `import_recordings.py` and `analyze_walk.py` SHALL NOT offer them. It SHALL run the existing anonymity check (`check_lines`) and the timeline check for each file. It SHALL exit 0 when no file has a violation or an error, 1 when a file has an anonymity violation or a timeline error (or a warning with `--strict`), and 2 when a file cannot be read, with a single German line per unreadable file on stderr. With `--json` it SHALL print one JSON document per file with sorted keys and the fields `file`, `ok`, `violations`, `errors`, `warnings` and `stats`. The output SHALL be identical for identical input.
 
 #### Scenario: Clean recording
 - **GIVEN** the committed recording `NavigationFixtures/synthetic/synthetic-testraum-2026-10-19-1.jsonl`

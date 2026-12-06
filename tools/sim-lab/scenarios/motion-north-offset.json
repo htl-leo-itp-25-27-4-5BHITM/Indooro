@@ -1,0 +1,30 @@
+{
+ "schema": "indooro-sim-scenario/1",
+ "id": "motion-north-offset",
+ "description": "Layout up is 30 degrees from north: every compass bearing is shifted by 30. Runs 24 s so that the delayed pedometer reports of short walks arrive (standing tail).",
+ "tags": [
+  "motion",
+  "north-offset"
+ ],
+ "layout": {
+  "builtin": "demo-supermarket"
+ },
+ "beacons": {
+  "plan": "auto",
+  "spacingM": 8
+ },
+ "walker": {
+  "kind": "aisle_traverse"
+ },
+ "device": {
+  "profile": "profile-ios-default",
+  "offsetDb": 0,
+  "rangingPeriodS": 1.0,
+  "mode": "ranging"
+ },
+ "motion": {
+  "profile": "nominal",
+  "north_offset_deg": 30
+ },
+ "durationS": 24
+}
