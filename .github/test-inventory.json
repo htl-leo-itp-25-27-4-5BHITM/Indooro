@@ -110,6 +110,12 @@
       "command": "unittest discover scripts/ops"
     },
     {
+      "id": "channel-reference",
+      "prefix": "channel/reference/",
+      "workflow": ".github/workflows/channel-model.yaml",
+      "command": "unittest discover -s channel/reference"
+    },
+    {
       "id": "spatial-reference",
       "prefix": "spatial/reference/",
       "workflow": ".github/workflows/spatial-model.yaml",
@@ -138,6 +144,12 @@
       "prefix": "scripts/ci/",
       "workflow": ".github/workflows/extra-tests.yaml",
       "command": "unittest discover -s scripts/ci"
+    },
+    {
+      "id": "sim-lab",
+      "prefix": "tools/sim-lab/tests/",
+      "workflow": ".github/workflows/sim-lab.yaml",
+      "command": "pytest tools/sim-lab/tests"
     },
     {
       "id": "swift-indooro-kit",

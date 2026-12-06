@@ -1,0 +1,27 @@
+{
+ "schema": "indooro-sim-scenario/1",
+ "id": "slow-interval",
+ "description": "Beacons advertise every 1.0 s instead of 0.5 s.",
+ "tags": [
+  "interval"
+ ],
+ "layout": {
+  "builtin": "demo-supermarket"
+ },
+ "beacons": {
+  "plan": "auto",
+  "spacingM": 8
+ },
+ "walker": {
+  "kind": "aisle_traverse"
+ },
+ "device": {
+  "profile": "profile-ios-default",
+  "offsetDb": 0,
+  "rangingPeriodS": 1.0,
+  "mode": "ranging"
+ },
+ "world": {
+  "adv_interval_s": 1.0
+ }
+}

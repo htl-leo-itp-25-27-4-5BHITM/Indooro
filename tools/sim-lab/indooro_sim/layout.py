@@ -14,20 +14,28 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
+from . import spatial
+
 Point = Tuple[float, float]
 Cell = Tuple[int, int]
-BLOCKING_TYPES = {"shelf", "checkout", "counter", "wall", "cashier"}
 
 
 @dataclass
 class StoreGrid:
+    """Adapter over `spatial.build` (capability spatial-store-model); 1 cell = 1 m.
+
+    blocked      [h, w] bool, True where a customer cannot walk (element or outside the outline)
+    obstacle_id  [h, w] int, index of the layout element that blocks the cell, -1 when none (shelf loss uses it)
+    """
     name: str
     width: int
     height: int
-    blocked: np.ndarray          # [h, w] bool
-    obstacle_id: np.ndarray      # [h, w] int, -1 when free; index of the blocking element
+    blocked: np.ndarray
+    obstacle_id: np.ndarray
     elements: List[dict]
     beacons: List[dict]
+    model: Optional[spatial.SpatialModel] = None
+    layout: Optional[dict] = None
 
     def walkable(self, c: Cell) -> bool:
         x, y = c
@@ -37,87 +45,34 @@ class StoreGrid:
         ys, xs = np.nonzero(~self.blocked)
         return list(zip(xs.tolist(), ys.tolist()))
 
+    def _samples(self, a: Point, b: Point, spacing: float):
+        d = math.hypot(b[0] - a[0], b[1] - a[1])
+        steps = max(2, int(d / spacing))
+        t = np.arange(1, steps) / steps
+        cx = np.floor(a[0] + (b[0] - a[0]) * t).astype(np.int64)
+        cy = np.floor(a[1] + (b[1] - a[1]) * t).astype(np.int64)
+        ok = (cx >= 0) & (cx < self.width) & (cy >= 0) & (cy < self.height)
+        ids = np.full(cx.shape, -1, dtype=np.int64)
+        ids[ok] = self.obstacle_id[cy[ok], cx[ok]]
+        return d, steps, ids
+
     def crossings(self, a: Point, b: Point) -> int:
         """Number of distinct blocking elements on the straight line a-b (sampled every 0.2 m)."""
-        d = math.hypot(b[0] - a[0], b[1] - a[1])
-        steps = max(2, int(d / 0.2))
-        seen = set()
-        for i in range(1, steps):
-            t = i / steps
-            x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
-            cx, cy = int(math.floor(x)), int(math.floor(y))
-            if 0 <= cx < self.width and 0 <= cy < self.height:
-                oid = int(self.obstacle_id[cy, cx])
-                if oid >= 0:
-                    seen.add(oid)
-        return len(seen)
+        _, _, ids = self._samples(a, b, 0.2)
+        return int(np.unique(ids[ids >= 0]).size)
 
     def blocked_length(self, a: Point, b: Point) -> Tuple[float, Tuple[int, ...]]:
-        """Metres of the straight line a-b that lie inside blocking elements, and the ids crossed."""
-        d = math.hypot(b[0] - a[0], b[1] - a[1])
-        steps = max(2, int(d / 0.1))
-        inside, seen = 0, set()
-        for i in range(1, steps):
-            t = i / steps
-            cx, cy = int(math.floor(a[0] + (b[0] - a[0]) * t)), int(math.floor(a[1] + (b[1] - a[1]) * t))
-            if 0 <= cx < self.width and 0 <= cy < self.height and self.obstacle_id[cy, cx] >= 0:
-                inside += 1
-                seen.add(int(self.obstacle_id[cy, cx]))
-        return inside * d / steps, tuple(sorted(seen))
+        """Metres of the straight line a-b inside blocking elements (sampled every 0.1 m), and the ids crossed."""
+        d, steps, ids = self._samples(a, b, 0.1)
+        hit = ids[ids >= 0]
+        return float(hit.size) * d / steps, tuple(int(i) for i in np.unique(hit))
 
     def aisle_labels(self) -> np.ndarray:
-        if getattr(self, "_labels", None) is None:
-            self._labels = self._aisle_labels()
-        return self._labels
+        """Aisle number per cell (0 = no aisle), numbering follows the aisle order of the spatial model."""
+        return self.model.aisle_index
 
-    def _aisle_labels(self) -> np.ndarray:
-        """Label walkable cells by corridor segment.
-
-        A cell belongs to a vertical aisle when blocked cells or the border lie within `reach` cells on
-        both left and right; horizontal likewise. Cells of one orientation are grouped by connectivity.
-        Cells in open areas get label 0. Used for the aisle-correctness metric.
-        """
-        h, w = self.blocked.shape
-        reach = 3
-        kind = np.zeros((h, w), dtype=np.int8)  # 1 vertical aisle, 2 horizontal aisle
-
-        def wall(x, y):
-            return not (0 <= x < w and 0 <= y < h) or self.blocked[y, x]
-
-        def shelf(x, y):
-            return 0 <= x < w and 0 <= y < h and self.blocked[y, x]
-        for y in range(h):
-            for x in range(w):
-                if self.blocked[y, x]:
-                    continue
-                l = next((k for k in range(1, reach + 1) if wall(x - k, y)), None)
-                r = next((k for k in range(1, reach + 1) if wall(x + k, y)), None)
-                u = next((k for k in range(1, reach + 1) if wall(x, y - k)), None)
-                d = next((k for k in range(1, reach + 1) if wall(x, y + k)), None)
-                lr = l is not None and r is not None and (shelf(x - l, y) or shelf(x + r, y))
-                ud = u is not None and d is not None and (shelf(x, y - u) or shelf(x, y + d))
-                if lr and not ud:
-                    kind[y, x] = 1
-                elif ud and not lr:
-                    kind[y, x] = 2
-                elif lr and ud:
-                    kind[y, x] = 1 if (l + r) <= (u + d) else 2
-        labels = np.zeros((h, w), dtype=np.int32)
-        nxt = 1
-        for y in range(h):
-            for x in range(w):
-                if kind[y, x] and not labels[y, x]:
-                    stack = [(x, y)]
-                    labels[y, x] = nxt
-                    while stack:
-                        cx, cy = stack.pop()
-                        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                            nx, ny = cx + dx, cy + dy
-                            if 0 <= nx < w and 0 <= ny < h and kind[ny, nx] == kind[y, x] and not labels[ny, nx]:
-                                labels[ny, nx] = nxt
-                                stack.append((nx, ny))
-                    nxt += 1
-        return labels
+    def aisle_id_at(self, x: float, y: float) -> Optional[str]:
+        return self.model.aisle_id(x, y)
 
     def shortest_path(self, a: Cell, b: Cell) -> List[Cell]:
         """A* on the 4-connected walkable grid with a small turn penalty (deterministic)."""
@@ -150,25 +105,17 @@ class StoreGrid:
         raise ValueError(f"no path {a} -> {b}")
 
 
+def grid_from_layout(data: dict, name: str = "layout") -> StoreGrid:
+    layout = data.get("layout", data)
+    m = spatial.build(layout)
+    elements = list(layout.get("elements", []))
+    beacons = [e for e in elements if isinstance(e, dict) and e.get("type") == "beacon"]
+    return StoreGrid(layout.get("shopName", name), m.cols, m.rows, ~m.walkable, m.obstacle_id, elements, beacons, m, layout)
+
+
 def load_layout(path: str | Path) -> StoreGrid:
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    layout = data.get("layout", data)
-    gs = layout["gridSize"]
-    w, h = int(gs["width"]), int(gs["height"])
-    blocked = np.zeros((h, w), dtype=bool)
-    oid = -np.ones((h, w), dtype=np.int32)
-    beacons = []
-    for i, e in enumerate(layout.get("elements", [])):
-        t = e.get("type")
-        if t == "beacon":
-            beacons.append(e)
-        elif t in BLOCKING_TYPES:
-            x0, y0 = int(math.floor(e["x"])), int(math.floor(e["y"]))
-            x1 = int(math.ceil(e["x"] + e.get("width", 1)))
-            y1 = int(math.ceil(e["y"] + e.get("height", 1)))
-            blocked[max(0, y0):min(h, y1), max(0, x0):min(w, x1)] = True
-            oid[max(0, y0):min(h, y1), max(0, x0):min(w, x1)] = i
-    return StoreGrid(layout.get("shopName", Path(path).stem), w, h, blocked, oid, layout.get("elements", []), beacons)
+    return grid_from_layout(data, Path(path).stem)
 
 
 def plan_beacons_grid(grid: StoreGrid, spacing_m: float, mount: str = "shelf_top") -> List[Tuple[str, float, float]]:

@@ -1,0 +1,9 @@
+{
+  "maxStops": 60,
+  "maxCheckoutCandidates": 8,
+  "maxPasses": 50,
+  "minGainMeters": 0.01,
+  "nearestTieEpsilon": 0.0001,
+  "maxMoveEvaluations": 200000,
+  "maxRoutingCells": 250000
+}

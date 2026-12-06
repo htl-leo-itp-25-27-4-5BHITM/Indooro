@@ -1,0 +1,186 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "indooro-channel-vectors/1",
+ "title": "Indooro channel conformance vectors",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "toleranceDb",
+  "cases"
+ ],
+ "properties": {
+  "schema": {
+   "const": "indooro-channel-vectors/1"
+  },
+  "toleranceDb": {
+   "type": "number",
+   "exclusiveMinimum": 0
+  },
+  "cases": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "description",
+     "terms",
+     "provenance",
+     "params",
+     "input",
+     "expected"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+     },
+     "description": {
+      "type": "string",
+      "minLength": 1
+     },
+     "terms": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "enum": [
+        "log_distance",
+        "obstacle_per_metre",
+        "obstacle_count",
+        "obstacle_cap",
+        "body_loss",
+        "offsets",
+        "received",
+        "quantize",
+        "shadow_field",
+        "fast_fading",
+        "beacon_offset",
+        "packet_loss"
+       ]
+      }
+     },
+     "provenance": {
+      "enum": [
+       "hand-derived"
+      ]
+     },
+     "params": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "p1m_dbm": {
+        "type": "number"
+       },
+       "path_loss_n": {
+        "type": "number"
+       },
+       "d0_m": {
+        "type": "number"
+       },
+       "sigma_shadow_db": {
+        "type": "number"
+       },
+       "d_corr_m": {
+        "type": "number"
+       },
+       "sigma_fast_db": {
+        "type": "number"
+       },
+       "obstacle_model": {
+        "type": "string",
+        "enum": [
+         "none",
+         "per_metre",
+         "count"
+        ]
+       },
+       "shelf_loss_db": {
+        "type": "number"
+       },
+       "max_shelf_loss_db": {
+        "type": "number"
+       },
+       "shelf_loss_db_per_m": {
+        "type": "number"
+       },
+       "body_loss_db": {
+        "type": "number"
+       },
+       "device_offset_db": {
+        "type": "number"
+       },
+       "beacon_offset_sigma_db": {
+        "type": "number"
+       },
+       "loss_base": {
+        "type": "number"
+       },
+       "sensitivity_dbm": {
+        "type": "number"
+       }
+      }
+     },
+     "input": {
+      "type": "object",
+      "required": [
+       "kind"
+      ],
+      "properties": {
+       "kind": {
+        "enum": [
+         "meanRssi",
+         "received",
+         "quantize"
+        ]
+       },
+       "distanceM": {
+        "type": "number",
+        "exclusiveMinimum": 0
+       },
+       "shelfLengthM": {
+        "type": "number",
+        "minimum": 0
+       },
+       "crossings": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "bodyDeltaDeg": {
+        "type": "number",
+        "minimum": 0
+       },
+       "offsetsDb": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        }
+       },
+       "rssiDbm": {
+        "type": "number"
+       },
+       "value": {
+        "type": "number"
+       }
+      }
+     },
+     "expected": {
+      "type": "object",
+      "properties": {
+       "rssiDbm": {
+        "type": "number"
+       },
+       "received": {
+        "type": "boolean"
+       },
+       "int": {
+        "type": "integer"
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

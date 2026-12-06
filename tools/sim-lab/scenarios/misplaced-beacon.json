@@ -1,0 +1,32 @@
+{
+ "schema": "indooro-sim-scenario/1",
+ "id": "misplaced-beacon",
+ "description": "SIM03 is declared 3 m away from where it radiates (estimator is told a wrong position).",
+ "tags": [
+  "mismatch"
+ ],
+ "layout": {
+  "builtin": "demo-supermarket"
+ },
+ "beacons": {
+  "plan": "auto",
+  "spacingM": 8
+ },
+ "walker": {
+  "kind": "aisle_traverse"
+ },
+ "device": {
+  "profile": "profile-ios-default",
+  "offsetDb": 0,
+  "rangingPeriodS": 1.0,
+  "mode": "ranging"
+ },
+ "declared": {
+  "positionOffsetsM": {
+   "SIM03": [
+    3,
+    0
+   ]
+  }
+ }
+}

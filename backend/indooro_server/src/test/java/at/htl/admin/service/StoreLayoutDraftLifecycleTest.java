@@ -259,6 +259,120 @@ class StoreLayoutDraftLifecycleTest {
         assertNull(adminService.getCurrentLayout(storeId).reachability());
     }
 
+    private LayoutVersionEntity seedVersion(int versionNo, LayoutVersionStatus status, String json, String note) throws Exception {
+        LayoutVersionEntity v = new LayoutVersionEntity();
+        v.id = UUID.randomUUID();
+        v.store = store;
+        v.versionNo = versionNo;
+        v.layoutName = "Version " + versionNo;
+        v.layoutJson = mapper.readTree(json);
+        v.status = status;
+        v.changeNote = note;
+        v.createdByLabel = "Max Muster";
+        v.createdByRole = "store-manager";
+        v.createdAt = Instant.now();
+        versions.add(v);
+        return v;
+    }
+
+    private static final String DOC_ONE = "{\"shopName\":\"Testmarkt\",\"gridSize\":{\"width\":40,\"height\":60},\"elements\":[{\"id\":1,\"type\":\"shelf\",\"x\":1,\"y\":2,\"width\":3,\"height\":4}],\"exportDate\":\"2026-10-11\"}";
+
+    @Test
+    void restoreOfArchivedVersionCreatesNewDraftAndLeavesActiveUntouched() throws Exception {
+        LayoutVersionEntity archived = seedVersion(2, LayoutVersionStatus.ARCHIVED, DOC_ONE, "alt");
+        LayoutVersionEntity active = seedVersion(5, LayoutVersionStatus.ACTIVE, "{\"shopName\":\"X\",\"gridSize\":{\"width\":9,\"height\":9},\"elements\":[]}", "live");
+
+        LayoutDtos.StoreLayoutResponse restored = adminService.restoreLayoutVersion(storeId, archived.id, null);
+
+        assertEquals("DRAFT", restored.status());
+        assertEquals(6, restored.versionNo());
+        assertNull(restored.activatedAt());
+        assertEquals(archived.layoutJson, restored.layout());
+        LayoutVersionEntity created = versions.stream().filter(v -> v.id.equals(restored.layoutId())).findFirst().orElseThrow();
+        assertEquals("Version 2", created.layoutName);
+        assertEquals("Wiederhergestellt aus Version 2", created.changeNote);
+        assertEquals(LayoutVersionStatus.ACTIVE, active.status);
+        assertEquals(LayoutVersionStatus.ARCHIVED, archived.status);
+        assertEquals("alt", archived.changeNote);
+        assertEquals(1, activeCount());
+        verify(storeAdminService).lockStore(storeId);
+        verify(adminService.auditLogService).log(eq("LAYOUT"), eq(restored.layoutId()), eq("RESTORE"), any(), any(), any());
+    }
+
+    @Test
+    void restoreCopiesTheDocumentInsteadOfSharingIt() throws Exception {
+        LayoutVersionEntity source = seedVersion(1, LayoutVersionStatus.ARCHIVED, DOC_ONE, null);
+        LayoutDtos.StoreLayoutResponse restored = adminService.restoreLayoutVersion(storeId, source.id, null);
+        assertEquals(source.layoutJson, restored.layout());
+        org.junit.jupiter.api.Assertions.assertNotSame(source.layoutJson, restored.layout());
+    }
+
+    @Test
+    void restoreWithNoteAppendsIt() throws Exception {
+        LayoutVersionEntity source = seedVersion(2, LayoutVersionStatus.ARCHIVED, DOC_ONE, null);
+        adminService.restoreLayoutVersion(storeId, source.id, new LayoutDtos.LayoutRestoreRequest("Rückbau nach Umbau"));
+        assertEquals("Wiederhergestellt aus Version 2: Rückbau nach Umbau", versions.get(1).changeNote);
+    }
+
+    @Test
+    void restoreIgnoresABlankNote() throws Exception {
+        LayoutVersionEntity source = seedVersion(2, LayoutVersionStatus.ARCHIVED, DOC_ONE, null);
+        adminService.restoreLayoutVersion(storeId, source.id, new LayoutDtos.LayoutRestoreRequest("   "));
+        assertEquals("Wiederhergestellt aus Version 2", versions.get(1).changeNote);
+    }
+
+    @Test
+    void restoreAcceptsActiveAndDraftSources() throws Exception {
+        LayoutVersionEntity active = seedVersion(1, LayoutVersionStatus.ACTIVE, DOC_ONE, null);
+        LayoutVersionEntity draft = seedVersion(2, LayoutVersionStatus.DRAFT, DOC_ONE, null);
+        assertEquals(3, adminService.restoreLayoutVersion(storeId, active.id, null).versionNo());
+        assertEquals(4, adminService.restoreLayoutVersion(storeId, draft.id, null).versionNo());
+        assertEquals(1, activeCount());
+        assertEquals(LayoutVersionStatus.ACTIVE, active.status);
+    }
+
+    @Test
+    void restoreOfUnknownOrForeignVersionIsNotFound() throws Exception {
+        assertThrows(jakarta.ws.rs.NotFoundException.class,
+                () -> adminService.restoreLayoutVersion(storeId, UUID.randomUUID(), null));
+        assertEquals(0, versions.size());
+    }
+
+    @Test
+    void restoreOfInvalidStoredDocumentIsRejectedWithoutWriting() throws Exception {
+        LayoutVersionEntity broken = seedVersion(1, LayoutVersionStatus.ARCHIVED, "{\"shopName\":\"X\"}", null);
+        jakarta.ws.rs.WebApplicationException ex = assertThrows(jakarta.ws.rs.WebApplicationException.class,
+                () -> adminService.restoreLayoutVersion(storeId, broken.id, null));
+        assertEquals(400, ex.getResponse().getStatus());
+        verify(adminService.layoutVersionRepository, org.mockito.Mockito.never()).persist(any(LayoutVersionEntity.class));
+        assertEquals(1, versions.size());
+    }
+
+    @Test
+    void restoreRejectsANoteOfMoreThan1500Characters() throws Exception {
+        LayoutVersionEntity source = seedVersion(1, LayoutVersionStatus.ARCHIVED, DOC_ONE, null);
+        assertThrows(BadRequestException.class, () -> adminService.restoreLayoutVersion(storeId, source.id,
+                new LayoutDtos.LayoutRestoreRequest("x".repeat(1501))));
+        adminService.restoreLayoutVersion(storeId, source.id, new LayoutDtos.LayoutRestoreRequest("x".repeat(1500)));
+        assertEquals(2, versions.size());
+    }
+
+    @Test
+    void versionListCarriesAuthorNoteAndElementCount() throws Exception {
+        seedVersion(1, LayoutVersionStatus.ARCHIVED, "{\"shopName\":\"X\",\"gridSize\":{\"width\":9,\"height\":9}}", null);
+        seedVersion(3, LayoutVersionStatus.DRAFT, "{\"shopName\":\"X\",\"gridSize\":{\"width\":9,\"height\":9},\"elements\":[{\"id\":1},{\"id\":2},{\"id\":3}]}", "Regal 4 verschoben");
+
+        List<LayoutDtos.LayoutVersionSummary> list = adminService.listLayoutVersions(storeId);
+
+        assertEquals(3, list.get(0).versionNo());
+        assertEquals("Max Muster", list.get(0).createdByLabel());
+        assertEquals("store-manager", list.get(0).createdByRole());
+        assertEquals("Regal 4 verschoben", list.get(0).changeNote());
+        assertEquals(3, list.get(0).elementCount());
+        assertEquals(0, list.get(1).elementCount());
+        assertNull(list.get(1).changeNote());
+    }
+
     private long activeCount() {
         return versions.stream().filter(v -> v.status == LayoutVersionStatus.ACTIVE).count();
     }
