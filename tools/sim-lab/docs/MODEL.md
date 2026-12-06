@@ -120,6 +120,20 @@ it differs.
 | `heading_accuracy_base_deg` | 10.0 | deg | 5.0 .. 25.0 | assumption | none found | not used | not used | Reported accuracy outside disturbance zones; does not depend on the actual error (as for a real compass). |
 | `heading_dropout_prob` | 0.0 | prob | 0.0 .. 0.2 | assumption | none found | not used | not used | Probability that a heading sample is not delivered. |
 | `north_offset_deg` | 0.0 | deg | 0.0 .. 360.0 | assumption | none found | not used | not used | True bearing of the layout's up direction; 0 equals the app's implicit assumption (no north offset). |
+| `crowd_density_per_100m2` | 0.0 | 1/100 m2 | 0.0 .. 6.0 | assumption | none found | not used | not used | Bystanders per 100 m2 of walkable area; 0 = off. No density value found in the research notes; profiles light 0.5, normal 1.5, busy 3.0 are placeholders, not claims about real stores. |
+| `crowd_loss_db` | 10.0 | dB | 10.0 .. 20.0 | literature | lit:[9], lit:[3], lit:[10] | not used | not used | Loss of one body on the link. Source: ble-signal-literature.md sections 1.3 and 3a (row Koerper/Tasche: [9], [3], secondary snippets). Only the lower bound (more than 10 dB, hand versus trouser pocket, [9]) is a read value; the upper end 20 dB rests on secondary snippets and is not a default. [10] confirms qualitatively that body shadowing hits all three advertising channels, no dB figure. Low end used, as for body_loss_db. |
+| `crowd_loss_cap_db` | 20.0 | dB | 10.0 .. 30.0 | assumption | none found | not used | not used | Cap of the sum over bodies; upper end of the single-body range used as a cap (assumption). |
+| `crowd_body_radius_m` | 0.25 | m | 0.15 .. 0.35 | assumption | none found | not used | not used | Half of a shoulder width of about 0.5 m; not in the research notes. |
+| `crowd_edge_m` | 0.25 | m | 0.1 .. 0.5 | assumption | none found | not used | not used | Width of the soft edge, order of the first Fresnel zone radius at 2.4 GHz (about 0.2 to 0.4 m for 2 to 10 m links); physics, not a fit. |
+| `crowd_exclude_radius_m` | 0.4 | m | 0.2 .. 0.8 | assumption | none found | not used | not used | Agents closer to the receiver are ignored (the user's own body, L_body, covers that space); personal space, assumption. |
+| `crowd_speed_mean_mps` | 0.9 | m/s | 0.5 .. 1.4 | assumption | none found | not used | not used | Mean walking speed of a bystander; shoppers are assumed slower than free-walking pedestrians. No source read. |
+| `crowd_speed_sd_mps` | 0.2 | m/s | 0.05 .. 0.4 | assumption | none found | not used | not used | Std of the per-agent speed. |
+| `crowd_speed_min_mps` | 0.4 | m/s | 0.2 .. 0.8 | assumption | none found | not used | not used | Lower clip of the drawn speed. |
+| `crowd_speed_max_mps` | 1.5 | m/s | 1.0 .. 2.0 | assumption | none found | not used | not used | Upper clip of the drawn speed; no agent moves faster. |
+| `crowd_pause_min_s` | 3.0 | s | 0.0 .. 60.0 | assumption | none found | not used | not used | Shortest pause at a stop (shelf); no data. |
+| `crowd_pause_max_s` | 20.0 | s | 0.0 .. 60.0 | assumption | none found | not used | not used | Longest pause at a stop; no data. |
+| `carry_mode` | hand | enum | hand .. pocket | assumption | none found | not used | not used | Phone carrying: hand (0 dB, default) or pocket (constant extra loss pocket_loss_db). A usage mode, not a device property. |
+| `pocket_loss_db` | 10.0 | dB | 10.0 .. 20.0 | literature | lit:[9], lit:[3], lit:[10] | not used | not used | Extra loss with the phone in a trouser pocket, all beacons alike. Source: ble-signal-literature.md sections 1.3 and 3a (row Koerper/Tasche: [9], [3], secondary snippets). Only the lower bound (more than 10 dB, hand versus trouser pocket, [9]) is a read value; the upper end 20 dB rests on secondary snippets and is not a default. [10] confirms qualitatively that body shadowing hits all three advertising channels, no dB figure. Only an offset: no antenna pattern change. |
 <!-- params:end -->
 
 ## 4. Declared versus world (anti-circularity)
@@ -134,8 +148,8 @@ that differs from the one the estimator assumes.
 ## 5. Scenario catalogue
 
 Generated with `simlab generate <id> --seed N --out DIR [--layout builtin:testroom|FILE] [--plan CSV] [--world NAME]`.
-All 18 run on `builtin:demo-supermarket` (default) and `builtin:testroom`; beacon ids are `SIM01`, `SIM02`, ... The first 13 are
-BLE scenarios; the last 5 add motion lines (section 7).
+All 21 run on `builtin:demo-supermarket` (default) and `builtin:testroom`; beacon ids are `SIM01`, `SIM02`, ... The first 13 are
+BLE scenarios; the next 5 add motion lines (section 7); the last 3 add the opt-in crowd (section 8).
 
 | id | walker | deviation (observable effect) |
 |---|---|---|
@@ -157,6 +171,9 @@ BLE scenarios; the last 5 add motion lines (section 7).
 | `motion-undercount-cart` | pause_tour | `motion.cart`: `cart_p_miss` 0.20 instead of `p_miss` 0.03 |
 | `motion-compass-disturbed` | pause_tour | zone with +25 deg bias and +30 deg accuracy, zone with invalid heading (accuracy -1) |
 | `motion-north-offset` | aisle_traverse, 24 s | `north_offset_deg` 30: layout up is 30 degrees from north |
+| `crowd-light` | pause_tour | bystander crowd profile `light` (0.5 per 100 m2) |
+| `crowd-busy` | pause_tour | bystander crowd profile `busy` (3.0 per 100 m2): shadowing correlated across beacons |
+| `crowd-pocket` | aisle_traverse | profile `normal` (1.5 per 100 m2) and `device.carry` `pocket` (constant `pocket_loss_db`) |
 
 Automatic selections are deterministic: "auto" aisle = the aisle with most cells in the largest walkable component (ties:
 order of the spatial model); `pause_tour` stops are evenly spaced over the shelf-adjacent cells in row-major order.
@@ -209,6 +226,61 @@ a scenario of its own). An override outside the registry range fails with exit c
 class) are in `<id>-seed<N>.world.json` under `motion`, and the parameter hash in the session `source` includes them when
 motion is on. Limits: see the section below ("raw IMU", "real CMPedometer", "magnetic field").
 
+## 8. Crowd and carry shadowing
+
+Opt-in bystander shadowing (EP-59 `add-crowd-and-body-shadowing-simulation`, code `indooro_sim/crowd.py`). All output is
+**simulated**. Every crowd parameter except the single-body loss is an `assumption`; the table of section 3 (group `crowd`)
+holds value, unit, range, class and reference of each. The crowd is **not** a forecast for a real store and no density
+value comes from a measurement.
+
+**Switching.** Scenario key `crowd` (`profile` `light|normal|busy` plus parameter overrides) or `simlab generate ... --crowd
+light|normal|busy|off`; `device.carry` or `--carry hand|pocket` selects the carry mode. The command line wins (`--crowd off`
+disables the object). Without any of these the output is byte-identical to the output without this feature (EP-08 golden
+digest unchanged; the parameter hash and `world.json` get a `crowd` entry only when the crowd is on). With the crowd on, all
+other random draws are unchanged (own stream `crowd`, id 10, keyed by agent index), so a packet received in both runs differs
+by exactly the crowd loss plus the carry loss before quantisation and no packet appears only with crowd.
+`--dump-crowd` also writes `crowd-agents.jsonl` (agent positions at 1 Hz, debug, not hashed).
+
+**Agents (design D1).** Each bystander is a seeded random tour on the largest connected walkable component: start cell
+uniform, speed `N(crowd_speed_mean_mps, crowd_speed_sd_mps)` clipped to `[crowd_speed_min_mps, crowd_speed_max_mps]` once per
+agent, legs along `StoreGrid.shortest_path` (never through shelves) to uniformly drawn cells, pauses `U(crowd_pause_min_s,
+crowd_pause_max_s)`; the first pause is `U(0, crowd_pause_max_s)` so that agents do not start together. Count `N = round(density
+x walkable area / 100)` (1 cell = 1 m2). Agent `k` depends on (seed, `k`) only: raising the density keeps the earlier agents.
+Agents ignore each other and the shopper.
+
+**Link loss (D2).** For a packet at time `t`, `s_k` is the distance from agent `k` to the segment receiver-beacon (not to the
+line); weight `w_k` is 1 for `s_k <= r`, `0.5 (1 + cos(pi (s_k - r) / e))` for `r < s_k < r + e`, 0 beyond, with
+`r = crowd_body_radius_m`, `e = crowd_edge_m`; `L_crowd = min(crowd_loss_cap_db, sum_k crowd_loss_db w_k)`; agents closer than
+`crowd_exclude_radius_m` to the receiver are ignored. `rssi = ... - L_shelf - L_body - L_crowd - L_carry + ...`. The loss is
+evaluated per packet, so a person crossing a link causes a dip of about `(2 r + 2 e) / v` s, shorter than the 1 s ranging
+window, which averages it partly. Conformance: `channel/vectors/crowd-shadow.json` (11 hand-derived cases).
+
+**Carry (D4).** `hand` 0 dB (default), `pocket` constant `pocket_loss_db` for all beacons. Only an offset; no antenna pattern.
+
+**Provenance of the parameters.**
+- `crowd_loss_db` 10 dB and `pocket_loss_db` 10 dB, class `literature`: `ble-signal-literature.md` section 3a row "Koerper/Tasche"
+  gives 10 to 20 dB ([9] Hatke et al., [3] Flueratoru et al., secondary snippets); section 1.3 has only "more than 10 dB" hand versus
+  trouser pocket as a read value from [9]. The 10 dB lower bound is the only read value; the upper end 20 dB rests on secondary
+  snippets, is the end of the registry range and is never a default. [10] Naghdi and O'Keefe confirms qualitatively that body
+  shadowing hits all three advertising channels, without a dB figure. The unverified 19.2 dB snippet is not used.
+- All other crowd parameters are `assumption`: density profiles (0.5, 1.5, 3.0 per 100 m2, about 200, 67, 33 m2 per person,
+  names are not claims about stores); cap 20 dB (upper end of the single-body range, used as a cap); body radius 0.25 m (half of
+  a shoulder width, not in the research notes); edge 0.25 m (order of the first Fresnel zone radius at 2.4 GHz, physics not a
+  fit); exclusion 0.4 m (personal space); speeds 0.9 +- 0.2 m/s clipped to 0.4 to 1.5 (shoppers assumed slower than free-walking
+  pedestrians; no source read); pauses 3 to 20 s (no data).
+
+**Comparison with the AR(1) stand-in** (`experiments/crowd_vs_ar1.py`, output below, SIMULATED, not a statement about which
+model is right): standing receiver, demo supermarket, links of the beacons within 12 m, 600 s, 20 seeds. The AR(1) term is
+zero-mean and independent per beacon; the crowd only lowers the RSSI, is zero most of the time and shows a positive correlation
+between links (a body can hit several links at once, but with these densities rarely does).
+
+| stand-in | agents | mean std over time per link (dB) | share of time with loss > 0 | mean correlation between links |
+|---|---|---|---|---|
+| crowd `light` | 8 | 1.03 | 0.026 | 0.11 |
+| crowd `normal` | 23 | 1.74 | 0.068 | 0.10 |
+| crowd `busy` | 45 | 2.43 | 0.127 | 0.10 |
+| AR(1) `crowd-body` (sigma 4 dB, tau 10 s) | n/a | 3.92 | n/a (zero-mean, both signs) | -0.00 |
+
 ## What the simulator cannot represent
 
 - **ray tracing and per-material propagation**: Shelf loss is a line-integral assumption; there is no ray tracing and no per-material propagation.
@@ -216,10 +288,11 @@ motion is on. Limits: see the section below ("raw IMU", "real CMPedometer", "mag
 - **per-channel (37/38/39) effects**: Only composite fast fading; the literature reports channel offsets of at least 5 dB.
 - **Apple's real accuracy and aggregation algorithm**: CoreLocation `accuracy`, `proximity` and the 1 s aggregation are emulated with a community formula, not Apple's algorithm.
 - **iPhone-model offsets**: No iPhone-model offsets are known; one device offset per run.
-- **phone orientation and carrying position**: Only a back-loss function of the walking direction; no antenna pattern, no hand or pocket carrying.
-- **crowd dynamics beyond an AR(1) term**: People are one optional AR(1) term per beacon, no crowd dynamics.
+- **phone orientation and carrying position**: A back-loss function of the walking direction and, opt-in, a constant pocket offset (`carry_mode`); no antenna pattern, no change of the body-loss shape with the carrying position.
+- **crowd dynamics beyond an AR(1) term**: Without the opt-in crowd, people are one optional AR(1) term per beacon. With the opt-in crowd (EP-59) the bystanders are independent random tours: no avoidance of each other or of the shopper, no queues, flows or clusters at promotions.
+- **crowd geometry (planar model)**: The crowd model is planar (2D): no beacon height (mount height; a ceiling beacon is blocked less often than a shelf beacon, so the crowd result is an upper bound for ceiling mounts), no reflection or diffraction around bodies, one geometric blocking test per link. Every crowd parameter except the single-body loss is an assumption; the crowd density profiles are placeholders, not claims about real stores.
 - **interference**: No Wi-Fi or other 2.4 GHz interference.
-- **moving metal**: No carts or other moving metal.
+- **moving metal**: No carts or other moving metal; bystanders do not carry phones that interfere.
 - **battery and temperature drift**: Beacon power is constant over a run.
 - **real shopper behaviour**: Stops and speeds are scripted, not observed.
 - **multi-floor**: One floor only.
@@ -232,6 +305,14 @@ motion is on. Limits: see the section below ("raw IMU", "real CMPedometer", "mag
 Therefore simulated results rank estimators under stated assumptions and are never an accuracy claim.
 
 ## Changelog
+
+- Unreleased (EP-59 `add-crowd-and-body-shadowing-simulation`), additive, package version unchanged:
+  - New opt-in bystander crowd and pocket carry (section 8): 14 parameters (group `crowd`; `crowd_loss_db` and `pocket_loss_db`
+    `literature` with partial support stated, the rest `assumption`), scenario key `crowd`, `device.carry`, `simlab generate
+    --crowd/--carry/--dump-crowd`, scenarios `crowd-light`, `crowd-busy`, `crowd-pocket`, random stream `crowd` (id 10).
+  - No existing output changes while the crowd is off: EP-08, EP-25 and EP-27 goldens and the benchmark baseline are untouched.
+    The limits text of `simlab describe limits` gained the planar crowd model; the entries on carrying position and crowd
+    dynamics were reworded.
 
 - Unreleased (EP-27 `add-motion-simulation-for-pdr`), additive, package version unchanged:
   - New opt-in `step` and `heading` streams (section 7), 19 motion parameters (all `assumption`), scenario key `motion`,

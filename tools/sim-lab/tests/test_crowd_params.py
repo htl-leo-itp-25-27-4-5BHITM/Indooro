@@ -107,3 +107,16 @@ def test_cli_exit_code_2_for_out_of_range_unknown_key_and_bad_values(tmp_path):
 def test_overrides_must_keep_minimum_below_maximum():
     with pytest.raises(ValueError):
         P.build_crowd({"crowd_pause_min_s": 30.0, "crowd_pause_max_s": 10.0})
+
+
+def test_model_doc_lists_every_crowd_parameter_and_states_the_labels_and_limits():
+    from conftest import SIMLAB_ROOT
+    doc = (SIMLAB_ROOT / "docs" / "MODEL.md").read_text(encoding="utf-8")
+    for name in D5:
+        assert f"| `{name}` |" in doc, name
+    section = doc[doc.index("## 8. Crowd and carry shadowing"):doc.index("## What the simulator cannot represent")]
+    for needle in ("simulated", "assumption", "lower bound", "secondary", "[10]", "19.2 dB", "crowd_vs_ar1.py"):
+        assert needle in section, needle
+    limits = doc[doc.index("## What the simulator cannot represent"):].lower()
+    for needle in ("planar", "beacon height", "independent random tours", "reflection or diffraction"):
+        assert needle in limits, needle
