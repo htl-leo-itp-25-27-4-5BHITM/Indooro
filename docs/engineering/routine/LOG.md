@@ -107,3 +107,4 @@ CLAIM 2026-12-06T05:54Z add-backend-observability session_01HmikhP2QQHjTYHNvqA58
 NOTE  2026-12-06T05:55Z EP-19 #369 and EP-55 #376 independently reviewed: mergeable except bundle budget; all 6 budget-blocked PRs now reviewed; HUMAN-TODO updated with per-PR bundle numbers
 CLAIM 2026-12-06T05:55Z add-beacon-inventory-import session_01HmikhP2QQHjTYHNvqA58tp
 BLOCK 2026-12-06T06:00Z add-product-availability-and-relocation reason=task 7.2 (admin dialog wiring, +2676 B raw) needs the admin-ui bundle budget decision; everything else reviewed and green (PR #379, 22 backend classes incl. real OpenSearch, contract ok). Follow-up for EP-41: offline catalogue excerpt should apply ProductAvailability.shopperView
+DONE  2026-12-06T06:04Z add-recording-anonymisation-tool pr=386 tests=field 487 ok, conformance ok, golden default output byte-identical to pre-change tool, adversarial PII inputs refused, inventory ok, openspec 142; review 0 blocking; open Lokal 5.4, Mensch 5.5
