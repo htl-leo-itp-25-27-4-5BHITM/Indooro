@@ -66,3 +66,5 @@ DONE  2026-12-06T04:28Z extend-recording-format-provenance pr=285 tests=macOS sw
 CLAIM 2026-12-06T04:28Z add-simulation-lab-core session_01HmikhP2QQHjTYHNvqA58tp
 CLAIM 2026-12-06T04:28Z add-editor-bulk-editing-and-templates session_01HmikhP2QQHjTYHNvqA58tp
 CLAIM 2026-12-06T04:28Z add-admin-audit-log session_01HmikhP2QQHjTYHNvqA58tp
+NOTE  2026-12-06T04:30Z support PR #367 (scenario audit EP-02/12/15: 90 scenarios, 84 covered, 2 tests added, 0 defects) reviewed by orchestrator (1 tautological test replaced) and merged
+CLAIM 2026-12-06T04:30Z add-layout-underlay-calibration session_01HmikhP2QQHjTYHNvqA58tp
