@@ -153,7 +153,7 @@ def test_contradicting_reason_exits_3(tmp_path, corpus, monkeypatch):
 def test_declared_exclusion_with_a_matching_failure_is_accepted_and_recorded(tmp_path, corpus, monkeypatch):
     failing(monkeypatch, "convenience", "aisle-change")
     declare(corpus, "fam-convenience-s8001", [{"id": "aisle-change", "reason": "NOT_GENERATABLE", "note": "planted"}])
-    out, m = build(tmp_path, corpus, archetypes=("convenience",))
+    out, m = build(tmp_path, corpus, archetypes=("convenience",), count=1)
     row = next(k for k in m["kept"] if k["layoutId"] == "fam-convenience-s8001")
     assert [x["id"] for x in row["excludeScenarios"]] == ["aisle-change"] and "aisle-change" not in row["applicableScenarios"]
 

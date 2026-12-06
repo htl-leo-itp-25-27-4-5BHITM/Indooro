@@ -119,7 +119,7 @@ def test_report_names_the_worst_archetype_next_to_the_worst_family(family_run):
             a["metrics"]["wrongAisle"]["value"] = 0.42
     text = RP.render(doc)
     assert "worst family" in text.lower() and "worst archetype" in text.lower()
-    sec = text.split("worst archetype")[1].split("\n## ")[0]
+    sec = text.split("worst archetype", 1)[1].split("\n## ")[0]
     row = next(l for l in sec.splitlines() if l.startswith("| trilateration | "))
     assert "0.420" in row and "(discounter" in row
 

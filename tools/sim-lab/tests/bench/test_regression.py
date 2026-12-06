@@ -269,27 +269,28 @@ def _archetype_agg(doc, archetype, strategy="trilateration"):
     return next(a for a in doc["aggregates"] if a["strategy"] == strategy and a.get("archetype") == archetype)
 
 
-def _family_baseline(tmp_path, family_run):
+def _family_baseline(tmp_path, family_run, archetype):
+    """Baseline in which the archetype's aisleCorrect was high; the stub result then shows a drop."""
     result = family_run[2]
-    return result, make_baseline(tmp_path, result)
+    better = copy.deepcopy(result)
+    for a in better["aggregates"]:
+        if a.get("archetype") == archetype:
+            a["metrics"]["aisleCorrect"]["value"] = 0.9
+    return result, make_baseline(tmp_path, better)
 
 
 def test_regression_in_a_multi_store_stratum_exits_4(tmp_path, family_run, capsys):
-    result, base = _family_baseline(tmp_path, family_run)
+    result, base = _family_baseline(tmp_path, family_run, "convenience")
     assert _archetype_agg(result, "convenience")["stores"] == 2
-    bad = copy.deepcopy(result)
-    _archetype_agg(bad, "convenience")["metrics"]["aisleCorrect"]["value"] = (_archetype_agg(result, "convenience")["metrics"]["aisleCorrect"]["value"] or 0.5) - 0.5
-    rc = run_cli("benchmark", "check", "--result", write(tmp_path / "bad.json", bad), "--baseline", base)
+    rc = run_cli("benchmark", "check", "--result", write(tmp_path / "r2.json", result), "--baseline", base)
     err = capsys.readouterr().err
-    assert rc == 4 and "archetype=convenience" in err and "aisleCorrect" in err and "trilateration" in err
+    assert rc == 4 and "archetype=convenience" in err and "aisleCorrect" in err and "strategy=trilateration" in err
 
 
 def test_single_store_stratum_is_reported_but_not_gated(tmp_path, family_run, capsys):
-    result, base = _family_baseline(tmp_path, family_run)
+    result, base = _family_baseline(tmp_path, family_run, "discounter")
     assert _archetype_agg(result, "discounter")["stores"] == 1
-    bad = copy.deepcopy(result)
-    _archetype_agg(bad, "discounter")["metrics"]["aisleCorrect"]["value"] = -5.0
-    rc = run_cli("benchmark", "check", "--result", write(tmp_path / "bad.json", bad), "--baseline", base)
+    rc = run_cli("benchmark", "check", "--result", write(tmp_path / "r2.json", result), "--baseline", base)
     out = capsys.readouterr().out
     assert rc == 0 and "exploratory" in out and "archetype=discounter" in out
 
