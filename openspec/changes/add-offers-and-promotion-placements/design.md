@@ -82,7 +82,7 @@ Every create, update and withdraw writes `AuditLogService.log("OFFER", id, "CREA
 
 ### 9. Availability (EP-44)
 
-If EP-44 later marks a product unavailable or relocated, the mobile read must not show the offer for an unavailable product and must use the relocated place. This change defines the single hook: `StoreOfferService.isOfferable(Product)` returns true; EP-44 replaces its body. No code dependency, no field is invented here.
+EP-44 (`add-product-availability-and-relocation`) is merged, so the hook is filled: `StoreOfferService.isOfferable(Product)` returns false for a product with availability `UNAVAILABLE` (`ProductAvailability.isUnavailable`); such an offer is not shown to shoppers but stays in the admin list. For an offer without placement the mobile place is resolved from `ProductAvailability.shopperView(product).getLayoutCode()`, i.e. the temporary shelf of a `RELOCATED` product; an explicit placement of the offer wins. No new field.
 
 ### 10. Admin UI
 

@@ -323,6 +323,23 @@ class SampleTests(unittest.TestCase):
             violations, _ = rc.check_text(schema, rc.sample_files()[key].read_text(encoding="utf-8"))
             self.assertEqual({x.rule for x in violations}, {expected["rule"]}, key)
 
+    def test_label_grammar_is_ascii_only(self):
+        marker = SCHEMA["$defs"]["truth"]["properties"]["marker"]
+        label = SCHEMA["$defs"]["sync"]["properties"]["label"]
+        for text in ("M5\u0301", "M1\u20E3", "M5\u200D", "M\uFF15", "M\u0663", "M5\n"):
+            self.assertTrue(v(marker, text), repr(text))
+        for text in ("M0", "M999"):
+            self.assertEqual(v(marker, text), [], text)
+        self.assertTrue(v(label, "sync-5\u0301"))
+        self.assertEqual(v(label, "sync-9999"), [])
+
+    def test_combining_samples_keep_the_escape(self):
+        for name in ("v3-truth-marker-combining-scalar", "v3-sync-label-combining-scalar"):
+            raw = (rc.sample_files()["invalid/" + name]).read_bytes()
+            self.assertIn(b"\\u0301", raw, name)
+            self.assertNotIn("\u0301".encode("utf-8"), raw, name)
+            self.assertTrue(raw.isascii(), name)
+
     def test_every_rule_has_an_invalid_sample(self):
         used = set(rc.rule_ids(SCHEMA)) | RUNNER_RULES
         covered = {e["rule"] for e in EXPECTATIONS.values() if not e["valid"]}
