@@ -145,3 +145,5 @@ NOTE  2026-12-06T09:57Z planning: EP-99 fix-pdf-export-long-product-ids specifie
 NOTE  2026-12-06T09:58Z planning: #403 (EP-99 spec, review fixed page-fit of column offsets; EP-91 dropped) merged
 CLAIM 2026-12-06T09:58Z fix-pdf-export-long-product-ids session_01HmikhQbv3cETLKxjMXKqdH
 DONE  2026-12-06T10:01Z import-external-ble-datasets pr=375 tests=sim-lab 715-725 with real replay, external-static suite labelled external, PR CI green (pytest, replay-binary, smoke vs baseline), no dataset files committed, openspec 143; reviews 0 blocking (2x); open: 1.4, 2.5 (download; zenodo blocked by proxy), 3.6, 4.5, 5.3, 7.2 (need real converted dataset files) -> local tasks, Mensch 3.7
+NOTE  2026-12-06T10:19Z EP-04 #387 macOS swift-tests: 2 GoldenTraceTests diverge on Apple vs Linux-recorded goldens (one tick each, beaconsUsed differs by 1) -> platform-sensitive boundary introduced by EP-04; fix agent working (no tolerance loosening)
+NOTE  2026-12-06T10:19Z EP-17 #401 cloud tasks done (sim-lab 798, real replay quick 72 rec / default 558 rec, all labelled Modellprognose); 6.1/6.5 wait on EP-16 (blocked-team); independent review running
