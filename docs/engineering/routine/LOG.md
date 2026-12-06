@@ -74,3 +74,4 @@ BLOCK 2026-12-06T04:45Z add-layout-underlay-calibration reason=admin-ui check:bu
 CLAIM 2026-12-06T04:46Z add-layout-save-concurrency-and-history session_01HmikhP2QQHjTYHNvqA58tp
 NOTE  2026-12-06T04:48Z HUMAN-TODO regenerated (#372: 49 open tagged tasks of merged changes + team decisions incl. EP-19 bundle budget)
 CLAIM 2026-12-06T04:48Z improve-admin-ui-accessibility session_01HmikhP2QQHjTYHNvqA58tp
+DONE  2026-12-06T04:52Z add-simulation-lab-core pr=368 tests=sim-lab pytest 210 (clean venv), deterministic generate, recordings pass /3 schema+conformance+anonymisation (origin simulated), inventory ok, openspec 142, PR CI green; review: docs-only fixes (no measured class), 7.2/8.3 ticked; open Mensch 8.4
