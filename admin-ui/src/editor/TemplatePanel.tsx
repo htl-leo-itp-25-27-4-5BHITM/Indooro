@@ -25,7 +25,7 @@ export function TemplatePanel({ disabled, onInsert }: Props) {
     const failure = onInsert({ id, count: parse(count), length: parse(length), depth: parse(depth), orientation, code: code.trim(), firstSection: first.trim() === "" ? null : parse(first) });
     setError(failure);
   };
-  return <section className="le-plan-import le-template-panel" aria-label="Regalreihen einfügen">
+  return <section className="le-plan-import le-inspector" aria-label="Regalreihen einfügen">
     <h2>Regalreihen</h2>
     <p className="le-hint">Fügt nummerierte Regalmodule in der Mitte der Ansicht ein. Die Vorgaben sind Editor-Standardwerte, keine Messwerte eines Marktes.</p>
     <label>Vorlage<select value={id} onChange={(event) => { setId(event.target.value as ShelfTemplateId); setError(null); }}>{SHELF_TEMPLATES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
