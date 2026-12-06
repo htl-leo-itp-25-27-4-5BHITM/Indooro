@@ -32,7 +32,7 @@ public struct RecordedStop: Codable, Equatable {
     }
 }
 
-public enum MeasurementSourceKind: String, Codable, Equatable {
+public enum MeasurementSourceKind: String, Codable, Equatable, Sendable {
     case rssi
     case ranging
 }
@@ -619,7 +619,7 @@ extension NavigationReplay {
 
 /// Kennzahlen eines Replays. Alle Felder ausser `planningSeconds` (Wandzeit) sind deterministisch;
 /// die Gleichheit ignoriert deshalb `planningSeconds`.
-struct ReplayMetrics: Equatable {
+public struct ReplayMetrics: Equatable {
     public var tickCount = 0
     public var durationSeconds: TimeInterval = 0
     /// Neu gebaute Routen durch die Off-Route-Regel (Routenbau mit bestehender Route, ausserhalb von Ereignissen).
@@ -638,12 +638,16 @@ struct ReplayMetrics: Equatable {
     /// Sekunden von der Wahrheit „ausserhalb der Route“ (> `offRouteDistance`) bis zum Reroute.
     public var offRouteDetectionDelays: [Double] = []
     public var lowConfidenceToggles = 0
+    /// Summe der Tickintervalle im Zustand `PositionDisplay.unknown` (fix-positioning-pipeline-defects D1).
+    public var unknownSeconds: TimeInterval = 0
+    /// Laengste zusammenhaengende Zeit im Zustand `lastKnown` (Sekunden, in Tickintervallen gezaehlt).
+    public var maxLastKnownSeconds: TimeInterval = 0
     /// Wandzeit der Planung je Planungsereignis (Sekunden); nicht deterministisch.
     public var planningSeconds: [Double] = []
     /// Gebaute Routen insgesamt (Start, Ereignisse, Ursprungswechsel, Off-Route); nur Diagnose, nicht Teil der Gleichheit.
     public var routeBuildCount = 0
 
-    static func == (lhs: ReplayMetrics, rhs: ReplayMetrics) -> Bool {
+    public static func == (lhs: ReplayMetrics, rhs: ReplayMetrics) -> Bool {
         lhs.tickCount == rhs.tickCount
             && lhs.durationSeconds == rhs.durationSeconds
             && lhs.rerouteCount == rhs.rerouteCount
@@ -655,6 +659,8 @@ struct ReplayMetrics: Equatable {
             && lhs.p95LagMeters == rhs.p95LagMeters
             && lhs.offRouteDetectionDelays == rhs.offRouteDetectionDelays
             && lhs.lowConfidenceToggles == rhs.lowConfidenceToggles
+            && lhs.unknownSeconds == rhs.unknownSeconds
+            && lhs.maxLastKnownSeconds == rhs.maxLastKnownSeconds
     }
 }
 
@@ -675,6 +681,8 @@ public struct ReplayTick: Equatable {
     public var routeRebuild: Bool
     /// `core.activeStopID` hat sich in diesem Tick geaendert.
     public var stopChange: Bool
+    /// Anzeigezustand des Ticks (live, lastKnown, unknown).
+    public var display: PositionDisplay
 
     public init(
         t: TimeInterval,
@@ -684,7 +692,8 @@ public struct ReplayTick: Equatable {
         confidence: Float,
         beaconsUsed: Int,
         routeRebuild: Bool,
-        stopChange: Bool
+        stopChange: Bool,
+        display: PositionDisplay? = nil
     ) {
         self.t = t
         self.truth = truth
@@ -694,6 +703,7 @@ public struct ReplayTick: Equatable {
         self.beaconsUsed = beaconsUsed
         self.routeRebuild = routeRebuild
         self.stopChange = stopChange
+        self.display = display ?? projected.map { .live($0) } ?? .unknown
     }
 }
 
@@ -702,12 +712,39 @@ public struct ReplayTick: Equatable {
 /// Die virtuelle Uhr tickt alle `updateIntervalSeconds` ab der ersten Zeile.
 public enum NavigationReplay {
     /// `entrance`: Eingangspunkt fuer den Routenstart ohne vertraute Position (Default nil = kein Eingang).
-    static func run(
+    /// Laeuft mit der Strategie `trilateration` (die bisherige Pipeline).
+    public static func run(
         recording: [NavigationRecordLine],
         layout: LayoutData,
         config: StabilizedNavigationConfig = .default,
         entrance: SIMD2<Float>? = nil,
         onTick: ((ReplayTick) -> Void)? = nil
+    ) -> ReplayMetrics {
+        let strategy = TrilaterationStrategy(context: PositioningStrategyContext(layout: layout, config: config))
+        return run(recording: recording, layout: layout, config: config, entrance: entrance, using: strategy, onTick: onTick)
+    }
+
+    /// Wie `run`, mit einer Strategie aus der Registry (Default `trilateration`); wirft bei unbekannter Id.
+    public static func run(
+        recording: [NavigationRecordLine],
+        layout: LayoutData,
+        config: StabilizedNavigationConfig = .default,
+        entrance: SIMD2<Float>? = nil,
+        strategy id: PositioningStrategyID,
+        registry: PositioningStrategyRegistryInstance = PositioningStrategyRegistry.shared,
+        onTick: ((ReplayTick) -> Void)? = nil
+    ) throws -> ReplayMetrics {
+        let strategy = try registry.make(id: id, context: PositioningStrategyContext(layout: layout, config: config))
+        return run(recording: recording, layout: layout, config: config, entrance: entrance, using: strategy, onTick: onTick)
+    }
+
+    static func run(
+        recording: [NavigationRecordLine],
+        layout: LayoutData,
+        config: StabilizedNavigationConfig,
+        entrance: SIMD2<Float>?,
+        using strategy: any PositionEstimating,
+        onTick: ((ReplayTick) -> Void)?
     ) -> ReplayMetrics {
         // Ohne motionAided werden Bewegungszeilen vor dem Sortieren entfernt: sie duerfen weder Tickraster
         // noch Dauer beeinflussen. Mit Flag bleiben sie in der Zeitleiste und speisen den Tracker.
@@ -719,7 +756,7 @@ public enum NavigationReplay {
             case .scan, .session, .sync: return false
             }
         }
-        var replay = Replay(layout: layout, config: config, entrance: entrance, onTick: onTick)
+        var replay = Replay(layout: layout, config: config, entrance: entrance, strategy: strategy, onTick: onTick)
         return replay.run(timeline.enumerated().sorted {
             $0.element.timestamp == $1.element.timestamp ? $0.offset < $1.offset : $0.element.timestamp < $1.element.timestamp
         }.map(\.element))
@@ -731,6 +768,17 @@ public enum NavigationReplay {
             guard element.type == "beacon", let name = element.beaconId else { return nil }
             return (name: name, point: SIMD2<Float>(Float(element.x), Float(element.y)))
         }
+    }
+
+    /// Referenz-RSSI je Beacon-Name aus `measuredPowerDbm` des Layouts (leer, wenn kein Beacon einen Wert traegt).
+    public static func layoutReferenceRSSI(_ layout: LayoutData) -> [String: Double] {
+        var result: [String: Double] = [:]
+        for element in layout.elements where element.type == "beacon" {
+            if let name = element.beaconId, let power = element.measuredPowerDbm {
+                result[name] = Double(power)
+            }
+        }
+        return result
     }
 
     /// Begehbarer Graph wie in `BeaconManager.rebuildNavigationPipeline` (Regale ohne Beacons).
@@ -745,11 +793,8 @@ public enum NavigationReplay {
     private struct Replay {
         let config: StabilizedNavigationConfig
         let graph: IndoorGraph
-        let store: BeaconMeasurementStore
-        let pipeline: PositioningPipeline
-        let beaconNames: [String]
+        let strategy: any PositionEstimating
         var core: NavigationSessionCore
-        var samples = RSSISampleBuffer()
         var metrics = ReplayMetrics()
 
         var lastProjected: SIMD2<Float>?
@@ -759,22 +804,20 @@ public enum NavigationReplay {
         var truthOffRouteSince: TimeInterval?
         var suppressJumpCheck = false
         var lags: [Double] = []
+        var lastKnownRun: TimeInterval = 0
         let onTick: ((ReplayTick) -> Void)?
 
-        init(layout: LayoutData, config: StabilizedNavigationConfig, entrance: SIMD2<Float>?, onTick: ((ReplayTick) -> Void)?) {
+        init(
+            layout: LayoutData,
+            config: StabilizedNavigationConfig,
+            entrance: SIMD2<Float>?,
+            strategy: any PositionEstimating,
+            onTick: ((ReplayTick) -> Void)?
+        ) {
             self.config = config
             self.onTick = onTick
             graph = NavigationReplay.makeGraph(layout)
-            let beacons = NavigationReplay.layoutBeacons(layout)
-            beaconNames = beacons.map(\.name)
-            store = BeaconMeasurementStore(config: config.beacon)
-            store.syncBeacons(beacons)
-            pipeline = PositioningPipeline(
-                store: store,
-                graph: graph,
-                bounds: CGRect(x: 0, y: 0, width: layout.gridSize.width, height: layout.gridSize.height),
-                config: config
-            )
+            self.strategy = strategy
             core = NavigationSessionCore(
                 graph: graph,
                 entrancePoint: entrance,
@@ -837,34 +880,16 @@ public enum NavigationReplay {
             case .event(let record):
                 apply(event: record)
             case .step(let record):
-                pipeline.recordStep(cumulativeSteps: record.steps, at: record.t)
+                strategy.observe(.steps(cumulative: record.steps, t: record.t))
             case .heading(let record):
-                pipeline.recordHeading(bearingDegrees: record.degrees, accuracy: record.accuracy, at: record.t)
+                strategy.observe(.heading(degrees: record.degrees, accuracy: record.accuracy, t: record.t))
             case .scan, .session, .sync:
                 break
             }
         }
 
         private mutating func applyMeasurement(_ record: MeasurementRecord) {
-            switch record.source {
-            case .rssi:
-                guard record.rssi != 0, record.rssi != 127 else { return }
-                samples.record(name: record.beacon, rssi: record.rssi, timestamp: record.t, txPower: record.txPower)
-            case .ranging:
-                let quality = PositioningPipeline.rangingQuality(
-                    rssi: record.rssi,
-                    accuracy: record.accuracy ?? 0,
-                    proximity: record.proximity ?? .unknown,
-                    config: config.beacon
-                )
-                store.recordRanging(
-                    beaconName: record.beacon,
-                    accuracy: record.accuracy ?? 0,
-                    rssi: record.rssi,
-                    quality: quality,
-                    timestamp: record.t
-                )
-            }
+            strategy.observe(BeaconObservation(record))
         }
 
         // MARK: Ereignisse
@@ -889,7 +914,7 @@ public enum NavigationReplay {
                 core.stopSkipped()
             case .calibrate:
                 guard let x = event.x, let y = event.y else { return }
-                let effective = pipeline.calibrate(to: SIMD2(x, y), at: event.t)
+                let effective = strategy.calibrate(to: SIMD2(x, y), at: event.t)
                 lastProjected = effective
                 suppressJumpCheck = true
                 core.manualCalibration(at: effective)
@@ -925,16 +950,15 @@ public enum NavigationReplay {
         // MARK: Tick
 
         private mutating func tick(at time: TimeInterval) {
-            let result = pipeline.tick(beaconNames: beaconNames, samples: samples, at: time)
-            samples.removeSamples()
+            let result = strategy.estimate(at: time)
             metrics.tickCount += 1
-            // Reine Lesung nach dem Tick: dieselben frischen Messungen, die der Solver gesehen hat.
-            let beaconsUsed = store.activeMeasurements(at: time).count
+            let beaconsUsed = result.beaconsUsed
 
             let activeBefore = core.activeStopID
             let reroutesBefore = core.rerouteCount
             let buildsBefore = core.routeBuildCount
-            core.tickUpdated(projected: result.projectedPoint, confidence: result.confidence, at: time)
+            let display = result.display ?? result.point.map { PositionDisplay.live($0) } ?? .unknown
+            core.tickUpdated(projected: result.point, confidence: result.confidence, at: time, positionUnknown: display == .unknown)
             let routeRebuild = core.routeBuildCount > buildsBefore
             let stopChange = core.activeStopID != activeBefore
 
@@ -950,7 +974,7 @@ public enum NavigationReplay {
                 }
             }
 
-            if let projected = result.projectedPoint {
+            if let projected = result.point {
                 if let previous = lastProjected, !suppressJumpCheck {
                     let step = simd_length(projected - previous)
                     let dt = Float(time - (lastProjectedTime ?? time))
@@ -969,6 +993,17 @@ public enum NavigationReplay {
             pendingTruth.removeAll()
             trackTruthOffRoute(at: time)
 
+            switch display {
+            case .live:
+                lastKnownRun = 0
+            case .lastKnown:
+                lastKnownRun += config.beacon.updateIntervalSeconds
+                metrics.maxLastKnownSeconds = max(metrics.maxLastKnownSeconds, lastKnownRun)
+            case .unknown:
+                lastKnownRun = 0
+                metrics.unknownSeconds += config.beacon.updateIntervalSeconds
+            }
+
             var truth: SIMD2<Float>?
             if let latest = latestTruth, time - latest.t <= 2 * config.beacon.updateIntervalSeconds + 1e-6 {
                 truth = latest.point
@@ -976,12 +1011,13 @@ public enum NavigationReplay {
             onTick?(ReplayTick(
                 t: time,
                 truth: truth,
-                solved: result.solvedPoint,
-                projected: result.projectedPoint,
+                solved: result.rawPoint,
+                projected: result.point,
                 confidence: result.confidence,
                 beaconsUsed: beaconsUsed,
                 routeRebuild: routeRebuild,
-                stopChange: stopChange
+                stopChange: stopChange,
+                display: display
             ))
         }
 

@@ -1,0 +1,6 @@
+[
+  {"id": "response-property-enum-value-added", "text": "added the new `ZETA` enum value to the `code` response property for the response status `400`", "level": 3, "operation": "POST", "path": "/api/zeta"},
+  {"id": "response-property-enum-value-added", "text": "added the new `ALPHA` enum value to the `code` response property for the response status `400`", "level": 3, "operation": "GET", "path": "/api/alpha"},
+  {"id": "response-property-enum-value-added", "text": "added the new `ZETA` enum value to the `code` response property for the response status `400`", "level": 3, "operation": "POST", "path": "/api/zeta"},
+  {"id": "api-deprecated-sunset-parse", "text": "note only, not an error", "level": 2, "operation": "GET", "path": "/api/warn"}
+]

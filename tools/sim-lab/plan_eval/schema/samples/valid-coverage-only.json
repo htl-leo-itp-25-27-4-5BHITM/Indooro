@@ -1,0 +1,242 @@
+{
+ "advisory": true,
+ "audit": {
+  "checks": [
+   {
+    "details": {
+     "label": "Modellprognose, keine Messung",
+     "origin": "simulated"
+    },
+    "id": "labels",
+    "passed": true
+   }
+  ]
+ },
+ "comparison": {
+  "note": "coverage only; no estimator run",
+  "referencePlan": "mini-plan-a",
+  "rows": [],
+  "sortKey": "aisleCorrectWorstWorld",
+  "sortOrder": "not applicable"
+ },
+ "coverage": {
+  "perPlan": [
+   {
+    "beaconCount": 8,
+    "beaconsPer100m2": 2.209945,
+    "lowCoverageShare": 0.629834,
+    "modelCoverage": [
+     {
+      "share": 1.0,
+      "world": "nominal"
+     },
+     {
+      "share": 0.0,
+      "world": "pessimistic"
+     },
+     {
+      "share": 1.0,
+      "world": "optimistic"
+     },
+     {
+      "share": 0.0,
+      "world": "device-low"
+     }
+    ],
+    "modelCoverageWorst": 0.0,
+    "plan": "mini-plan-a",
+    "ruleCoverage": 0.370166,
+    "ruleWalkableCells": 362
+   }
+  ],
+  "rule": {
+   "file": "coverage-rule.json",
+   "maxLowCoverageShare": 0.05,
+   "minBeaconsPerCell": 3,
+   "profile": "market",
+   "radiusMeters": 8.0
+  }
+ },
+ "coverageOnlyNote": "coverage only; no estimator run",
+ "evidence": {
+  "advisory": true,
+  "generator": {
+   "name": "indooro-sim-lab",
+   "version": "0.1.0"
+  },
+  "kind": "coverage-planned",
+  "label": "Modellprognose, keine Messung",
+  "layoutSha256": "0da14f72518ff900be0f590d75a1c45efe54eea146faa39c29308bd146276455",
+  "origin": "simulated",
+  "planSha256": {
+   "mini-plan-a": "bca1e393015c73adf761e3ec48b9b274c8ed842a9c1249482bdde44ac7f4666e"
+  },
+  "suiteSha256": "175bcb8f93fce1e01aa494bdb9c63f431651c53b05dbb4d00684f0177fdd241e",
+  "summary": {
+   "perPlan": {
+    "mini-plan-a": {
+     "aisleCorrectWorstWorld": null,
+     "beaconsPer100m2": 2.209945,
+     "minAisleCorrectLoo": null,
+     "modelCoverageWorst": 0.0,
+     "ruleCoverage": 0.370166
+    }
+   },
+   "strategy": null
+  }
+ },
+ "files": [
+  "model-coverage.mini-plan-a.device-low.json",
+  "model-coverage.mini-plan-a.device-low.svg",
+  "model-coverage.mini-plan-a.nominal.json",
+  "model-coverage.mini-plan-a.nominal.svg",
+  "model-coverage.mini-plan-a.optimistic.json",
+  "model-coverage.mini-plan-a.optimistic.svg",
+  "model-coverage.mini-plan-a.pessimistic.json",
+  "model-coverage.mini-plan-a.pessimistic.svg",
+  "plan-comparison.csv",
+  "plan-report.md"
+ ],
+ "hotspots": [],
+ "label": "Modellprognose, keine Messung",
+ "labelEn": "SIMULATED: model prediction, not a measurement",
+ "layout": {
+  "aisleCount": 9,
+  "file": "mini-layout.json",
+  "gridSize": {
+   "height": 16,
+   "width": 26
+  },
+  "sha256": "0da14f72518ff900be0f590d75a1c45efe54eea146faa39c29308bd146276455",
+  "walkableCells": 362
+ },
+ "limits": [
+  "Two-dimensional model: mount height and ceiling versus shelf mounting are not modelled; the mount column is carried into the report only.",
+  "Shelf loss is an assumption (the UJI fit of about 1 dB per crossed shelf is for library stacks, not for supermarket shelving).",
+  "The radio parameters are literature, external or assumption values (see docs/MODEL.md), swept over ranges but not measured in this store.",
+  "The walkers are scripted, not shoppers; no moving carts, no interference and no crowd beyond the world files.",
+  "CoreLocation `accuracy` and the 1 s aggregation are emulated; Android versus iOS is not distinguished.",
+  "Plans that share beacon ids share random noise streams at different positions; paired intervals account for this only partly.",
+  "The result can reveal weak plans and compare plans under the same assumptions. It cannot promise accuracy."
+ ],
+ "mode": "coverage-only",
+ "origin": "simulated",
+ "plans": [
+  {
+   "beaconCount": 8,
+   "file": "mini-plan-a.csv",
+   "id": "mini-plan-a",
+   "kind": "planner-csv",
+   "mountSummary": {
+    "shelf-top": 8
+   },
+   "positions": [
+    {
+     "minor": 1,
+     "mount": "shelf-top",
+     "x": 3.0,
+     "y": 2.0
+    },
+    {
+     "minor": 2,
+     "mount": "shelf-top",
+     "x": 9.0,
+     "y": 2.0
+    },
+    {
+     "minor": 3,
+     "mount": "shelf-top",
+     "x": 15.0,
+     "y": 2.0
+    },
+    {
+     "minor": 4,
+     "mount": "shelf-top",
+     "x": 21.0,
+     "y": 2.0
+    },
+    {
+     "minor": 5,
+     "mount": "shelf-top",
+     "x": 3.0,
+     "y": 14.0
+    },
+    {
+     "minor": 6,
+     "mount": "shelf-top",
+     "x": 9.0,
+     "y": 14.0
+    },
+    {
+     "minor": 7,
+     "mount": "shelf-top",
+     "x": 15.0,
+     "y": 14.0
+    },
+    {
+     "minor": 8,
+     "mount": "shelf-top",
+     "x": 21.0,
+     "y": 14.0
+    }
+   ],
+   "sha256": "bca1e393015c73adf761e3ec48b9b274c8ed842a9c1249482bdde44ac7f4666e",
+   "warnings": []
+  }
+ ],
+ "remainingFieldChecks": [
+  "Beacons heard at their planned places and their identities verified by a commissioning walk (add-store-commissioning-walk).",
+  "Reference RSSI at 1 m and path-loss exponent measured on site per docs/pilot-readiness/hardware/MEASUREMENT_PROTOCOL.md.",
+  "TX power and advertising interval set per docs/pilot-readiness/hardware/BEACON_STANDARD.md and read back from the beacons.",
+  "Mounting height and shelf material checked at the listed hot spots.",
+  "A marker walk through every hot-spot aisle.",
+  "Power supply and mounting practicalities (cables, batteries, ceiling or shelf fixing) checked."
+ ],
+ "results": [],
+ "robustness": [],
+ "schema": "indooro-plan-evaluation/1",
+ "strategies": [],
+ "suite": {
+  "id": "default",
+  "scenarios": [
+   "coverage-tour",
+   "aisle-change",
+   "pause"
+  ],
+  "seeds": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "sha256": "175bcb8f93fce1e01aa494bdb9c63f431651c53b05dbb4d00684f0177fdd241e",
+  "worlds": [
+   {
+    "deviceOffsetDb": 0.0,
+    "file": "tools/sim-lab/scenarios/worlds/nominal.json",
+    "id": "nominal",
+    "sha256": "7e4635b7e9e21f61234e6ec852d2639b48ea7d9cc149a1aed437837c339580d3"
+   },
+   {
+    "deviceOffsetDb": 0.0,
+    "file": "tools/sim-lab/scenarios/worlds/pessimistic.json",
+    "id": "pessimistic",
+    "sha256": "61925c3a60d6dab3bcf06ecaa6948872127b50647968946601509b80544e470d"
+   },
+   {
+    "deviceOffsetDb": 0.0,
+    "file": "tools/sim-lab/scenarios/worlds/optimistic.json",
+    "id": "optimistic",
+    "sha256": "7bfe5ca3f4cbc3feb7e54183206f5e8e791e87b7055b95c368c1202030d61d4e"
+   },
+   {
+    "deviceOffsetDb": -8.0,
+    "file": "tools/sim-lab/plan_eval/worlds/device-low.json",
+    "id": "device-low",
+    "sha256": "9cdbbc6c667f812903cb7ecde802f3a131cab2543a1499ca5a677bdfaaea4d5e"
+   }
+  ]
+ },
+ "warnings": []
+}

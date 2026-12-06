@@ -1,0 +1,179 @@
+{
+ "schema": "indooro-benchmark-corpus/1",
+ "corpusVersion": "1.0.0",
+ "origin": "simulated",
+ "bootstrapSeed": 20260101,
+ "bootstrapResamples": 2000,
+ "warmupS": 5.0,
+ "epochHz": 1,
+ "freshnessSeconds": 2.0,
+ "jumpSpeedMps": 2.0,
+ "layouts": {
+  "demo-supermarket": {
+   "builtin": "demo-supermarket"
+  },
+  "testroom": {
+   "builtin": "testroom"
+  },
+  "gen-a": {
+   "file": "corpus/layouts/gen-a.json",
+   "plan": "corpus/plans/gen-a-planner.csv",
+   "scoringOnly": true
+  },
+  "gen-b": {
+   "file": "corpus/layouts/gen-b.json",
+   "plan": "corpus/plans/gen-b-planner.csv",
+   "scoringOnly": true
+  },
+  "gen-c": {
+   "file": "corpus/layouts/gen-c.json",
+   "plan": "corpus/plans/gen-c-planner.csv",
+   "scoringOnly": true
+  }
+ },
+ "worlds": {
+  "nominal": {
+   "file": "../scenarios/worlds/nominal.json"
+  },
+  "pessimistic": {
+   "file": "../scenarios/worlds/pessimistic.json"
+  },
+  "heldout-1": {
+   "file": "worlds/heldout-1.json"
+  },
+  "heldout-2": {
+   "file": "worlds/heldout-2.json"
+  }
+ },
+ "families": {
+  "standing": "matched",
+  "straight": "matched",
+  "aisle-change": "matched",
+  "pause": "matched",
+  "beacons-dead": "mismatched",
+  "misplaced-beacon": "mismatched",
+  "crowd-body": "mismatched",
+  "device-offset": "mismatched",
+  "pass-beacon": "matched",
+  "slow-interval": "mismatched",
+  "sparse-area": "mismatched",
+  "u-turn": "matched",
+  "wrong-measured-power": "mismatched"
+ },
+ "suites": {
+  "smoke": {
+   "description": "PR gate, minutes not hours; not a score",
+   "layouts": [
+    "demo-supermarket"
+   ],
+   "scenarios": [
+    "standing",
+    "straight",
+    "aisle-change",
+    "pause",
+    "beacons-dead",
+    "misplaced-beacon"
+   ],
+   "worlds": [
+    "nominal"
+   ],
+   "seeds": [
+    1,
+    2,
+    3
+   ],
+   "strategies": [
+    "trilateration"
+   ]
+  },
+  "tuning": {
+   "description": "developers may look at and tune against this suite",
+   "layouts": [
+    "demo-supermarket",
+    "testroom"
+   ],
+   "scenarios": [
+    "standing",
+    "straight",
+    "aisle-change",
+    "pause",
+    "beacons-dead",
+    "misplaced-beacon",
+    "crowd-body",
+    "device-offset",
+    "pass-beacon",
+    "slow-interval",
+    "sparse-area",
+    "u-turn",
+    "wrong-measured-power"
+   ],
+   "worlds": [
+    "nominal",
+    "pessimistic"
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "strategies": [
+    "trilateration",
+    "weightedCentroid"
+   ]
+  },
+  "scoring": {
+   "description": "gates and decisions; nobody tunes against it",
+   "layouts": [
+    "gen-a",
+    "gen-b",
+    "gen-c"
+   ],
+   "scenarios": [
+    "standing",
+    "straight",
+    "aisle-change",
+    "pause",
+    "beacons-dead",
+    "misplaced-beacon",
+    "crowd-body",
+    "device-offset",
+    "pass-beacon",
+    "slow-interval",
+    "sparse-area",
+    "u-turn",
+    "wrong-measured-power"
+   ],
+   "worlds": [
+    "heldout-1",
+    "heldout-2"
+   ],
+   "seeds": [
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009,
+    1010
+   ],
+   "strategies": [
+    "trilateration",
+    "weightedCentroid"
+   ]
+  }
+ },
+ "gatedSuites": [
+  "smoke",
+  "scoring"
+ ]
+}

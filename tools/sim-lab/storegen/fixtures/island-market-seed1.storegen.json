@@ -1,0 +1,117 @@
+{
+  "schema": "indooro-storegen-manifest/1",
+  "origin": "synthetic",
+  "label": "SYNTHETIC store layout: generated, not measured, not a real store",
+  "generator": {
+    "name": "indooro-sim-lab/storegen",
+    "version": "1.0.0"
+  },
+  "archetype": {
+    "id": "island-market",
+    "sha256": "57f3e8a5bb846a32ab2868ced043cd9b465cace6c7e36ec0c050d77f82fd57a3"
+  },
+  "seed": 1,
+  "resolved": {
+    "pattern": "islands",
+    "orientation": "horizontal",
+    "across": 34,
+    "along": 38,
+    "wallDepthM": 0,
+    "blockDepthM": 3,
+    "blockColumns": 6,
+    "aisleWidthsM": [
+      2,
+      3,
+      3,
+      2,
+      2,
+      2,
+      2
+    ],
+    "crossAisleWidthsM": [
+      3,
+      3,
+      3
+    ],
+    "backZoneDepthM": 2,
+    "frontZoneDepthM": 10,
+    "segmentLengthsM": [
+      4,
+      5,
+      4,
+      4
+    ],
+    "entrance": {
+      "widthM": 5,
+      "depthM": 5,
+      "position": "centre",
+      "offsetM": 14
+    },
+    "checkoutRow": {
+      "count": 3,
+      "depthM": 3,
+      "widthsM": [
+        2,
+        2,
+        2
+      ],
+      "startM": 25
+    },
+    "shelfPieces": [
+      [
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        1,
+        1,
+        1
+      ]
+    ]
+  },
+  "layoutSha256": "3cc8efefe726dbdb18ccff55e9b8bbd7513336b6311122f86176cd9726c73c13",
+  "fingerprint": {
+    "walkableCells": 968,
+    "shelfCount": 24,
+    "verticalAisles": 24,
+    "horizontalAisles": 31,
+    "aisleWidthMean": 2.5324,
+    "aisleWidthMax": 3,
+    "aisleLengthMean": 3.6364,
+    "aisleLengthMax": 5,
+    "deadEndAisles": 3,
+    "meanEntranceToShelfSteps": 28.75,
+    "maxEntranceToShelfSteps": 47,
+    "checkoutCount": 3,
+    "aspectRatio": 1.1176
+  },
+  "findings": [],
+  "draws": 1
+}

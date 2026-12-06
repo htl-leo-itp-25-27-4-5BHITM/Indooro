@@ -1,0 +1,26 @@
+{
+ "schema": "indooro-sim-motion-profile/1",
+ "name": "optimistic",
+ "description": "Favourable end of every directional range; simulated, not a forecast.",
+ "params": {
+  "step_length_m": 0.7,
+  "step_length_person_sd": 0.0,
+  "step_length_within_sd": 0.0,
+  "p_miss": 0.0,
+  "cart_p_miss": 0.05,
+  "false_step_rate_hz": 0.0,
+  "step_latency_s": 0.2,
+  "step_latency_sd": 0.0,
+  "step_report_period_s": 0.5,
+  "distance_bias": -0.2,
+  "heading_rate_hz": 10.0,
+  "heading_lag_s": 0.1,
+  "heading_bias_sd_deg": 0.0,
+  "heading_drift_sd_deg": 0.0,
+  "heading_drift_tau_s": 5.0,
+  "heading_noise_sd_deg": 0.5,
+  "heading_accuracy_base_deg": 5.0,
+  "heading_dropout_prob": 0.0,
+  "north_offset_deg": 0.0
+ }
+}

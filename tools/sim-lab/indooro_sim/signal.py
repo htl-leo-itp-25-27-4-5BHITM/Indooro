@@ -2,13 +2,15 @@
 
 Model (all terms in dB, distance in metres):
 
-    rssi = p1m - 10 n log10(max(d, d0)) - L_obstacle - L_body + S(x) + T(t) + F + offset_device + offset_beacon + extra
+    rssi = p1m - 10 n log10(max(d, d0)) - L_obstacle - L_body - L_crowd - L_carry + S(x) + T(t) + F + offset_device + offset_beacon + extra
 
     p1m            mean RSSI at 1 m in free line of sight
     n              path-loss exponent
     L_obstacle     attenuation by shelving on the direct line: default dB per metre inside shelving
                    plus a constant random extra per shelf element; alternative: dB per crossed element
     L_body         loss when the user's body is between phone and beacon (smooth function of angle)
+    L_crowd        opt-in (EP-59): bystander bodies on the receiver-beacon segment, per packet time (crowd.py)
+    L_carry        opt-in (EP-59): constant loss with the phone in a pocket (carry_mode)
     S(x)           slow shadowing: zero-mean Gaussian field, std sigma_shadow, exponential spatial
                    correlation with decorrelation distance d_corr (Gudmundson model), one field per beacon
     T(t)           optional AR(1) temporal term per beacon (std sigma_people_db, time constant tau_people_s), off by default
@@ -130,10 +132,11 @@ class SignalSimulator:
     the draws of any other beacon (design D5).
     """
 
-    def __init__(self, beacons: Sequence[Beacon], params: SignalParams, seed: int, grid=None):
+    def __init__(self, beacons: Sequence[Beacon], params: SignalParams, seed: int, grid=None, crowd=None):
         self.beacons = list(beacons)
         self.p = params
         self.grid = grid
+        self.crowd = crowd                      # crowd.CrowdModel or None (off: no code path of this term runs)
         self.seed = int(seed)
         self._elem_extra: Dict[Tuple[str, int], float] = {}
         self._loss_cache: Dict[Tuple[str, float, float], float] = {}
@@ -167,7 +170,7 @@ class SignalSimulator:
         self._loss_cache[key] = float(loss)
         return float(loss)
 
-    def mean_rssi(self, b: Beacon, pos: Point, heading: Optional[float]) -> float:
+    def mean_rssi(self, b: Beacon, pos: Point, heading: Optional[float], t: Optional[float] = None) -> float:
         """Mean RSSI without fast fading and temporal term (path loss, shelves, body, shadowing, offsets)."""
         p = self.p
         d = math.hypot(pos[0] - b.x, pos[1] - b.y)
@@ -175,6 +178,9 @@ class SignalSimulator:
         rssi -= self.obstacle_loss(pos, (b.x, b.y), b.name)
         if heading is not None:
             rssi -= body_loss(heading, pos, (b.x, b.y), p)
+        if self.crowd is not None and t is not None:
+            rssi -= float(self.crowd.loss_series(np.asarray([pos], dtype=float), (b.x, b.y), np.asarray([t]))[0])
+            rssi -= self.crowd.carry_loss_db
         rssi += self.fields[b.name].at(*pos)
         rssi += p.device_offset_db + self.unit_offset[b.name] + b.extra_offset_db
         return rssi
@@ -206,7 +212,7 @@ class SignalSimulator:
                 continue
             t = t[idx]
             xy, heading = pose_many(t)
-            rssi = self._mean_many(b, xy, heading) + fast[idx]
+            rssi = self._mean_many(b, xy, heading, t) + fast[idx]
             if p.sigma_people_db > 0:
                 rssi = rssi + self._temporal(b, t, run)
             ok = rssi >= p.sensitivity_dbm
@@ -214,7 +220,7 @@ class SignalSimulator:
         out.sort(key=lambda r: (r[0], r[1]))
         return out
 
-    def _mean_many(self, b: Beacon, xy: np.ndarray, heading: np.ndarray) -> np.ndarray:
+    def _mean_many(self, b: Beacon, xy: np.ndarray, heading: np.ndarray, t: Optional[np.ndarray] = None) -> np.ndarray:
         p = self.p
         dx, dy = xy[:, 0] - b.x, xy[:, 1] - b.y
         d = np.maximum(np.hypot(dx, dy), p.d0_m)
@@ -227,6 +233,8 @@ class SignalSimulator:
             loss = p.body_loss_db * 0.5 * (1 - np.cos(2 * (delta - np.pi / 2)))
             loss = np.where(np.isnan(heading) | (delta <= np.pi / 2), 0.0, loss)
             rssi = rssi - loss
+        if self.crowd is not None and t is not None:
+            rssi = rssi - self.crowd.loss_series(xy, (b.x, b.y), t) - self.crowd.carry_loss_db
         rssi = rssi + self.fields[b.name].at_many(xy[:, 0], xy[:, 1])
         return rssi + p.device_offset_db + self.unit_offset[b.name] + b.extra_offset_db
 

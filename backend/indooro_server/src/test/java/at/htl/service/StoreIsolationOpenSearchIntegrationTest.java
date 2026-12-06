@@ -1,5 +1,6 @@
 package at.htl.service;
 
+import at.htl.testsupport.TestPorts;
 import at.htl.model.Product;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.QuarkusTestProfile;
@@ -54,8 +55,6 @@ import static org.junit.jupiter.api.Assertions.fail;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class StoreIsolationOpenSearchIntegrationTest {
 
-    private static final String ENV_PORT = "STORE_ISOLATION_OPENSEARCH_PORT";
-    private static final int DEFAULT_PORT = 9201;
     private static final String INDEX = "qiso_products";
 
     private static final String STORE_A = "SPAR-Iso-A";
@@ -82,7 +81,7 @@ class StoreIsolationOpenSearchIntegrationTest {
         public Map<String, String> getConfigOverrides() {
             return Map.of(
                     "opensearch.host", "localhost",
-                    "opensearch.port", String.valueOf(configuredPort()),
+                    "opensearch.port", String.valueOf(TestPorts.configuredOpenSearchPort()),
                     "opensearch.index", INDEX,
                     "opensearch.index-prefix", "qiso_v",
                     "opensearch.alias", "qiso_live");
@@ -91,7 +90,7 @@ class StoreIsolationOpenSearchIntegrationTest {
 
     @BeforeAll
     void setUp() throws IOException {
-        reachable = isReachable("localhost", configuredPort());
+        reachable = isReachable("localhost", TestPorts.configuredOpenSearchPort());
         if (!reachable) {
             return;
         }
@@ -110,12 +109,12 @@ class StoreIsolationOpenSearchIntegrationTest {
     @BeforeEach
     void requireOpenSearch() {
         if (!reachable && isCi()) {
-            fail("OpenSearch nicht erreichbar auf localhost:" + configuredPort()
+            fail("OpenSearch nicht erreichbar auf localhost:" + TestPorts.configuredOpenSearchPort()
                     + " – in der CI darf StoreIsolationOpenSearchIntegrationTest nicht uebersprungen werden."
                     + " Service-Container im Job backend-test pruefen.");
         }
         Assumptions.assumeTrue(reachable,
-                "OpenSearch nicht erreichbar – StoreIsolationOpenSearchIntegrationTest übersprungen (localhost:" + configuredPort() + ")");
+                "OpenSearch nicht erreichbar – StoreIsolationOpenSearchIntegrationTest übersprungen (localhost:" + TestPorts.configuredOpenSearchPort() + ")");
     }
 
     @AfterAll
@@ -224,12 +223,6 @@ class StoreIsolationOpenSearchIntegrationTest {
 
     private static boolean isCi() {
         return "true".equalsIgnoreCase(System.getenv("CI"));
-    }
-
-    private static int configuredPort() {
-        String raw = System.getenv(ENV_PORT);
-        if (raw == null || raw.isBlank()) raw = System.getProperty(ENV_PORT);
-        return (raw == null || raw.isBlank()) ? DEFAULT_PORT : Integer.parseInt(raw.trim());
     }
 
     private static boolean isReachable(String host, int port) {

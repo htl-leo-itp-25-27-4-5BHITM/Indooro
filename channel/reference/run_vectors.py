@@ -19,6 +19,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 CHANNEL_DIR = os.path.dirname(HERE)
 VECTORS_PATH = os.path.join(CHANNEL_DIR, "vectors", "mean-model.json")
+CROWD_PATH = os.path.join(CHANNEL_DIR, "vectors", "crowd-shadow.json")
 VECTORS_SCHEMA = os.path.join(CHANNEL_DIR, "vectors", "indooro-channel-vectors.schema.json")
 STATISTICS_PATH = os.path.join(CHANNEL_DIR, "vectors", "statistics.json")
 STATISTICS_SCHEMA = os.path.join(CHANNEL_DIR, "vectors", "indooro-channel-statistics.schema.json")
@@ -136,6 +137,12 @@ def vector_errors(document):
             for name in cm.REQUIRED_PARAMS.get(term, ()):
                 if name not in case.get("params", {}):
                     errors.append(f"case {cid}: params missing {name!r} needed by term {term!r}")
+        if kind == "crowdLoss":
+            for key in ("receiver", "beacon", "agents"):
+                if key not in case["input"]:
+                    errors.append(f"case {cid}: crowdLoss needs input.{key}")
+            if "lossDb" not in case.get("expected", {}):
+                errors.append(f"case {cid}: crowdLoss needs expected.lossDb")
         need = {"meanRssi": ("distanceM", "rssiDbm"), "received": ("rssiDbm", "received"), "quantize": ("value", "int")}
         if kind in need:
             inp, exp = need[kind]
@@ -184,28 +191,52 @@ def run_case(case, tolerance):
         got = cm.quantize(inp["value"])
         if got != exp["int"]:
             return [f"expected {exp['int']}, got {got}"]
+    elif kind == "crowdLoss":
+        got = cm.crowd_link_loss(inp["receiver"], inp["beacon"], inp["agents"], p)
+        if abs(got - exp["lossDb"]) > tolerance:
+            return [f"expected {exp['lossDb']}, got {got:.6f} (tolerance {tolerance})"]
     else:
         return [f"unknown input kind {kind!r}"]
     return []
 
 
+def check_vector_file(path, name):
+    """Schema, semantic checks and all cases of one vector file. Returns (problems, case count)."""
+    document = load(path)
+    problems = schema_errors(document, load(VECTORS_SCHEMA), name)
+    if not problems:
+        problems += vector_errors(document)
+    if problems:
+        return problems, 0
+    for case in document["cases"]:
+        problems += [f"case {case['id']}: {m}" for m in run_case(case, document["toleranceDb"])]
+    return problems, len(document["cases"])
+
+
+def statistics_errors(document):
+    """The crowd entry states an analytic expectation: it must equal the reference computation."""
+    errors = []
+    for entry in document.get("terms", []):
+        if entry.get("term") == "crowd_shadow":
+            want = cm.snapshot_blocking_probability(entry["setup"], entry["params"])
+            got = entry["checks"][0]["expected"]
+            if abs(got - want) > 1e-9:
+                errors.append(f"statistics.json crowd_shadow: expected {got}, reference gives {want:.12f}")
+    return errors
+
+
 def check_all():
-    problems = []
-    vectors = load(VECTORS_PATH)
-    problems += schema_errors(vectors, load(VECTORS_SCHEMA), "mean-model.json")
-    problems += schema_errors(load(STATISTICS_PATH), load(STATISTICS_SCHEMA), "statistics.json")
+    problems, count = [], 0
+    for path, name in ((VECTORS_PATH, "mean-model.json"), (CROWD_PATH, "crowd-shadow.json")):
+        found, n = check_vector_file(path, name)
+        problems += found
+        count += n
+    statistics = load(STATISTICS_PATH)
+    problems += schema_errors(statistics, load(STATISTICS_SCHEMA), "statistics.json")
+    problems += statistics_errors(statistics)
     profiles = load(PROFILES_PATH)
     problems += schema_errors(profiles, load(PROFILES_SCHEMA), "indooro-channel-profiles.json")
     problems += profile_errors(profiles)
-    if not problems:
-        problems += vector_errors(vectors)
-    if problems:
-        return problems, 0
-    tol = vectors["toleranceDb"]
-    count = 0
-    for case in vectors["cases"]:
-        count += 1
-        problems += [f"case {case['id']}: {m}" for m in run_case(case, tol)]
     return problems, count
 
 
@@ -213,16 +244,24 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     parser.add_argument("--check", action="store_true", help="validate all files and run all cases")
     parser.add_argument("--case", metavar="ID", help="run one case")
+    parser.add_argument("--file", metavar="PATH", help="validate and run one vector file (exit 1 names the case)")
     args = parser.parse_args(argv)
-    if args.case:
-        vectors = load(VECTORS_PATH)
-        match = [c for c in vectors["cases"] if c["id"] == args.case]
-        if not match:
-            print(f"unknown case {args.case}")
-            return 1
-        problems = [f"case {args.case}: {m}" for m in run_case(match[0], vectors["toleranceDb"])]
-        print("\n".join(problems) if problems else f"case {args.case}: ok")
+    if args.file:
+        problems, count = check_vector_file(args.file, os.path.basename(args.file))
+        for line in problems:
+            print(line)
+        print(f"FAILED: {len(problems)} problem(s)" if problems else f"ok: {count} cases")
         return 1 if problems else 0
+    if args.case:
+        for path in (VECTORS_PATH, CROWD_PATH):
+            vectors = load(path)
+            match = [c for c in vectors["cases"] if c["id"] == args.case]
+            if match:
+                problems = [f"case {args.case}: {m}" for m in run_case(match[0], vectors["toleranceDb"])]
+                print("\n".join(problems) if problems else f"case {args.case}: ok")
+                return 1 if problems else 0
+        print(f"unknown case {args.case}")
+        return 1
     if not args.check:
         parser.print_help()
         return 2

@@ -1,8 +1,8 @@
 name: Field tools
 
 # Python-Werkzeuge fuer den Feldtag (scripts/field). Reine Standardbibliothek, kein Swift: Die Swift-Schritte
-# (Replay, compare-positioning) sind in den Tests durch scripts/field/stub_swift.py ersetzt und laufen nur auf macOS
-# mit Xcode (siehe scripts/field/README.md, "Auswertung mit einem Befehl").
+# (Replay, indooro-replay) sind in den Tests durch scripts/field/stub_swift.py ersetzt; der echte Lauf braucht Swift
+# (macOS oder Linux, siehe swift-linux.yaml) (siehe scripts/field/README.md, "Auswertung mit einem Befehl").
 on:
   # push nur auf main/master: auf Feature-Branches prüft der PR-Lauf dasselbe, sonst lief alles doppelt.
   push:

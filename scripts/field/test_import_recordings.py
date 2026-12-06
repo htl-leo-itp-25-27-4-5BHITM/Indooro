@@ -59,6 +59,55 @@ class ImportTestCase(unittest.TestCase):
         return sorted(entry.name for entry in self.recordings.iterdir())
 
 
+def timeline_text(extra, count=40):
+    """Gueltige synthetische Aufnahme: Messung jede Sekunde, truth am Anfang und Ende, dazu `extra` am Ende."""
+    lines = ['{"t":1795000000,"type":"truth","x":1.0,"y":2.0,"marker":"M1"}']
+    lines += [f'{{"beacon":"Indooro1","rssi":-60,"source":"ranging","t":{1795000000 + i},"type":"measurement"}}'
+              for i in range(1, count)]
+    lines.append(f'{{"t":{1795000000 + count},"type":"truth","x":3.0,"y":2.0,"marker":"M2"}}')
+    return "\n".join(lines + list(extra)) + "\n"
+
+
+class ImportTimelineTests(ImportTestCase):
+    def test_import_rejects_a_clock_jump(self):
+        self.write_incoming("a.jsonl", timeline_text(['{"t":1795007200,"type":"truth","x":1.0,"y":2.0,"marker":"M3"}']))
+        code, out, _ = self.run_import()
+        self.assertEqual(code, 1)
+        self.assertEqual(self.recorded_names(), [])
+        self.assertIn("abgelehnt: a.jsonl (nicht geschrieben)", out)
+        self.assertIn("[time-jump]", out)
+        self.assertRegex(out, r"Zeile \d+: \[time-jump\]")
+
+    def test_import_rejects_a_clock_set_back(self):
+        self.write_incoming("a.jsonl", timeline_text(['{"t":1794999000,"type":"truth","x":1.0,"y":2.0,"marker":"M3"}']))
+        code, out, _ = self.run_import()
+        self.assertEqual(code, 1)
+        self.assertEqual(self.recorded_names(), [])
+        self.assertIn("[time-backwards]", out)
+
+    def test_import_accepts_with_a_note(self):
+        text = "\n".join(line for line in timeline_text([]).splitlines()
+                         if not any(f'"t":{1795000000 + i},' in line and "measurement" in line for i in range(11, 26))) + "\n"
+        self.write_incoming("a.jsonl", text)
+        code, out, _ = self.run_import()
+        self.assertEqual(code, 0)
+        self.assertEqual(self.recorded_names(), [f"{SITE}-{DATE}-1.jsonl"])
+        self.assertIn("Hinweis: ", out)
+        self.assertIn("[measurement-gap]", out)
+
+    def test_clean_file_has_no_note(self):
+        self.write_incoming("a.jsonl", timeline_text([]))
+        code, out, _ = self.run_import()
+        self.assertEqual(code, 0)
+        self.assertNotIn("Hinweis", out)
+
+    def test_empty_file_is_still_rejected_as_empty(self):
+        self.write_incoming("a.jsonl", "")
+        code, out, _ = self.run_import()
+        self.assertEqual(code, 1)
+        self.assertIn("Datei ist leer", out)
+
+
 class ImportAcceptanceTests(ImportTestCase):
     def test_two_good_and_one_bad_writes_two_and_rejects_one(self):
         self.write_incoming("a.jsonl", GOOD_WITH_SHOP)

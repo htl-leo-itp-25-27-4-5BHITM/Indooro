@@ -7,7 +7,7 @@ import jakarta.annotation.Priority;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Priorities;
 import jakarta.ws.rs.core.Context;
-import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.Request;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
@@ -18,7 +18,6 @@ import org.jboss.logging.Logger;
 import org.hibernate.JDBCException;
 
 import java.sql.SQLException;
-import java.time.Instant;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Set;
@@ -42,6 +41,9 @@ public class ApiThrowableExceptionMapper implements ExceptionMapper<Throwable> {
     @Context
     Request request;
 
+    @Context
+    HttpHeaders headers;
+
     static final String UNIQUE_VIOLATION_SQL_STATE = "23505";
     static final String UNIQUE_VIOLATION_MESSAGE = "Ein Datensatz mit diesen Angaben existiert bereits.";
 
@@ -56,7 +58,7 @@ public class ApiThrowableExceptionMapper implements ExceptionMapper<Throwable> {
         String message = exception == null || exception.getMessage() == null || exception.getMessage().isBlank()
                 ? ErrorLogService.SERVER_ERROR_MESSAGE
                 : exception.getMessage();
-        String correlationId = UUID.randomUUID().toString();
+        String correlationId = at.htl.config.RequestIds.current().orElseGet(() -> UUID.randomUUID().toString());
 
         if (uniqueViolation) {
             LOG.debugf(exception, "Unique violation correlationId=%s method=%s path=%s", correlationId, method, path);
@@ -69,19 +71,16 @@ public class ApiThrowableExceptionMapper implements ExceptionMapper<Throwable> {
             // Persistence failure must not change the response; the correlationId is in the log line above.
         }
 
-        ErrorLogDtos.ApiErrorResponse payload = new ErrorLogDtos.ApiErrorResponse(
+        ErrorLogDtos.ApiErrorResponse payload = ApiProblems.build(
                 status,
+                uniqueViolation ? ApiErrorCode.DUPLICATE : null,
                 uniqueViolation ? UNIQUE_VIOLATION_MESSAGE : ErrorLogService.SERVER_ERROR_MESSAGE,
                 method,
                 path,
-                Instant.now(),
-                uniqueViolation ? null : correlationId
-        );
+                uniqueViolation ? null : correlationId,
+                null);
 
-        return Response.status(status)
-                .type(MediaType.APPLICATION_JSON)
-                .entity(payload)
-                .build();
+        return ApiProblems.response(payload, ApiProblems.mediaTypeFor(headers)).build();
     }
 
     /**
