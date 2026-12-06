@@ -148,3 +148,17 @@ Fewer than 10 rows with `state: idea`: a planner adds new ideas at the bottom (n
 named in `../audit/*.md`, "Found, not fixed" sections of merged `eng/*` PRs, open questions in design documents,
 `../research/**`, missing tests named by reviews. Each new row needs a one-line reason that points to its source.
 Not allowed: Android app, paid services, hardware purchases, anything that needs team measurements to exist.
+
+## Ideas from the course check of 2026-12-06 (take these before feature ideas; give each the next free EP number)
+
+- `split-admin-ui-bundle-by-route`: lazy-loaded routes and editor so that the bundle gate passes without
+  raising the budget. First in the `admin-ui` lane (`../CLOUD-ROUTINE.md` 3d). Source: seven blocked changes.
+- `evaluate-continuous-truth-in-positioning-lab`: the lab reads simulated recordings (`origin: simulated`) but
+  computes no error metrics because truth of `kind: continuous` is not accepted as reference. Source: course
+  check, section 3. Check against EP-11 first.
+- `add-swift-spatial-conformance-runner`: the spatial vectors run in Python, TypeScript and Java; no Swift
+  runner exists. Source: course check, section 3. Check against EP-04 and EP-06 first.
+- `stabilize-beacon-lab-tests-under-load`: 3 timeouts in the beacon-lab suite when run in parallel, green alone.
+  Source: course check, section 3.
+- Planner rule added: "Impact" names every shared gate the change can hit (admin-ui bundle budget, contract
+  ledger, Flyway order, visual baselines) and how the change stays inside it.
