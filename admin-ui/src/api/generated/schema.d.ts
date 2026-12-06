@@ -1600,6 +1600,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/beacons/inventory-import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate (dry run) or create a beacon inventory, all or nothing. */
+        post: operations["importBeaconInventory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/beacons/{beaconId}": {
         parameters: {
             query?: never;
@@ -2861,6 +2878,42 @@ export interface components {
                 beaconCode: string;
                 minor?: number | null;
             }[];
+        };
+        BeaconInventoryRow: {
+            line: number;
+            beaconCode?: string | null;
+            uuid?: string | null;
+            major?: number | null;
+            minor?: number | null;
+            notes?: string | null;
+            txPowerDbm?: number | null;
+            advIntervalMs?: number | null;
+        };
+        BeaconInventoryImportRequest: {
+            dryRun?: boolean;
+            rows: components["schemas"]["BeaconInventoryRow"][];
+        };
+        BeaconInventoryResultRow: {
+            line?: number;
+            beaconCode?: string | null;
+            identityKey?: string | null;
+            /** @enum {string} */
+            status?: "NEW" | "UNCHANGED" | "REJECTED";
+            /** @description Rejection code, e.g. CODE_MISSING, CODE_TOO_LONG, CODE_DUPLICATE_IN_FILE, CODE_TAKEN, UUID_INVALID, IDENTITY_INCOMPLETE, NUMBER_OUT_OF_RANGE, IDENTITY_DUPLICATE_IN_FILE, IDENTITY_TAKEN, NOTES_TOO_LONG, RADIO_OUT_OF_RANGE. */
+            code?: string | null;
+            message?: string;
+            warnings?: string[];
+            existingStatus?: string | null;
+        };
+        BeaconInventoryImportResponse: {
+            dryRun?: boolean;
+            applied?: boolean;
+            total?: number;
+            newCount?: number;
+            unchangedCount?: number;
+            rejectedCount?: number;
+            rows?: components["schemas"]["BeaconInventoryResultRow"][];
+            created?: components["schemas"]["BeaconResponse"][];
         };
         BeaconStoreSummary: {
             /** Format: uuid */
@@ -6051,6 +6104,32 @@ export interface operations {
             400: components["responses"]["ValidationFailed"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    importBeaconInventory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BeaconInventoryImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Report of every row; beacons are created only when applied is true. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BeaconInventoryImportResponse"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            403: components["responses"]["Forbidden"];
         };
     };
     getBeacon: {

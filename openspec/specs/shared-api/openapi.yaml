@@ -2586,6 +2586,27 @@ paths:
         "400": { $ref: "#/components/responses/ValidationFailed" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { $ref: "#/components/responses/Conflict" }
+  /api/beacons/inventory-import:
+    post:
+      tags: [beacons]
+      operationId: importBeaconInventory
+      summary: Validate (dry run) or create a beacon inventory, all or nothing.
+      security: [{ oidcSession: [] }, { bearerAuth: [] }]
+      x-indooro-access: role:admin
+      x-indooro-consumers: [admin-ui]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BeaconInventoryImportRequest" }
+      responses:
+        "200":
+          description: Report of every row; beacons are created only when applied is true.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BeaconInventoryImportResponse" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /api/beacons/{beaconId}:
     parameters:
       - $ref: "#/components/parameters/BeaconIdPath"
@@ -4174,6 +4195,58 @@ components:
             properties:
               beaconCode: { type: string, maxLength: 60 }
               minor: { type: [integer, "null"], minimum: 0, maximum: 65535 }
+    BeaconInventoryRow:
+      type: object
+      required: [line]
+      properties:
+        line: { type: integer, minimum: 1 }
+        beaconCode: { type: [string, "null"] }
+        uuid: { type: [string, "null"] }
+        major: { type: [integer, "null"] }
+        minor: { type: [integer, "null"] }
+        notes: { type: [string, "null"] }
+        txPowerDbm: { type: [integer, "null"] }
+        advIntervalMs: { type: [integer, "null"] }
+    BeaconInventoryImportRequest:
+      type: object
+      required: [rows]
+      properties:
+        dryRun: { type: boolean }
+        rows:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items: { $ref: "#/components/schemas/BeaconInventoryRow" }
+    BeaconInventoryResultRow:
+      type: object
+      properties:
+        line: { type: integer }
+        beaconCode: { type: [string, "null"] }
+        identityKey: { type: [string, "null"] }
+        status: { type: string, enum: [NEW, UNCHANGED, REJECTED] }
+        code:
+          type: [string, "null"]
+          description: Rejection code, e.g. CODE_MISSING, CODE_TOO_LONG, CODE_DUPLICATE_IN_FILE, CODE_TAKEN, UUID_INVALID, IDENTITY_INCOMPLETE, NUMBER_OUT_OF_RANGE, IDENTITY_DUPLICATE_IN_FILE, IDENTITY_TAKEN, NOTES_TOO_LONG, RADIO_OUT_OF_RANGE.
+        message: { type: string }
+        warnings:
+          type: array
+          items: { type: string, description: "RADIO_NOT_STORED or UUID_ALL_ZERO." }
+        existingStatus: { type: [string, "null"] }
+    BeaconInventoryImportResponse:
+      type: object
+      properties:
+        dryRun: { type: boolean }
+        applied: { type: boolean }
+        total: { type: integer }
+        newCount: { type: integer }
+        unchangedCount: { type: integer }
+        rejectedCount: { type: integer }
+        rows:
+          type: array
+          items: { $ref: "#/components/schemas/BeaconInventoryResultRow" }
+        created:
+          type: array
+          items: { $ref: "#/components/schemas/BeaconResponse" }
     BeaconStoreSummary:
       type: object
       properties:

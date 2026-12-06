@@ -193,6 +193,51 @@ public class BeaconAdminService {
         return new BeaconDtos.BeaconBulkCreateResponse(created.size(), created);
     }
 
+    /**
+     * Beacon inventory import: validates all rows with {@link BeaconInventoryPlanner} and, unless {@code dryRun} or
+     * any row is rejected, creates the NEW rows in this one transaction. UNCHANGED rows are never written.
+     * The plan is recomputed here, so a preview never authorises an apply; the unique constraints are the last guard.
+     */
+    @Transactional
+    public BeaconDtos.BeaconInventoryImportResponse importInventory(BeaconDtos.BeaconInventoryImportRequest request) {
+        adminAccessService.requireAdmin();
+        if (request == null || request.rows() == null || request.rows().isEmpty()) {
+            throw new WebApplicationException("Mindestens eine Zeile ist erforderlich.", Response.Status.BAD_REQUEST);
+        }
+        if (request.rows().size() > BeaconInventoryPlanner.MAX_ROWS) {
+            throw new WebApplicationException("Höchstens " + BeaconInventoryPlanner.MAX_ROWS
+                    + " Zeilen pro Import erlaubt.", Response.Status.BAD_REQUEST);
+        }
+
+        BeaconInventoryPlanner.Plan plan = BeaconInventoryPlanner.plan(request.rows(), beaconRepository.listAllForInventory());
+        boolean apply = !request.dryRun() && plan.rejectedCount() == 0;
+        List<BeaconDtos.BeaconResponse> created = new ArrayList<>();
+        if (apply) {
+            for (BeaconInventoryPlanner.PlannedBeacon planned : plan.toCreate()) {
+                BeaconEntity beacon = new BeaconEntity();
+                beacon.beaconCode = planned.beaconCode();
+                beacon.uuid = planned.uuid();
+                beacon.major = planned.major();
+                beacon.minor = planned.minor();
+                beacon.identityKey = planned.identityKey();
+                beacon.notes = planned.notes();
+                beacon.status = RecordStatus.ACTIVE;
+                beaconRepository.persist(beacon);
+                created.add(toResponse(beacon, null));
+            }
+            try {
+                beaconRepository.flush();
+            } catch (jakarta.persistence.PersistenceException e) {
+                throw conflict("Ein Beacon mit diesem Code oder dieser Beacon-ID wurde inzwischen angelegt. Bitte erneut prüfen.");
+            }
+            for (BeaconDtos.BeaconResponse response : created) {
+                auditLogService.log("BEACON", response.id(), "CREATE", "Beacon angelegt", null, response);
+            }
+        }
+        return new BeaconDtos.BeaconInventoryImportResponse(request.dryRun(), apply, plan.rows().size(),
+                plan.newCount(), plan.unchangedCount(), plan.rejectedCount(), plan.rows(), created);
+    }
+
     @Transactional
     public BeaconDtos.BeaconAssignmentResponse assignBeacon(UUID beaconId, UUID storeId) {
         BeaconEntity beacon = requireActiveBeacon(beaconId);

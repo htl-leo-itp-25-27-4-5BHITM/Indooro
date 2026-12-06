@@ -21,7 +21,7 @@ Grundregel: **Eintragen darf nur, was jemand am Gerät abgelesen hat.** Keine UU
 ## Schritt 1: Beacons anlegen oder korrigieren
 
 1. Admin öffnen: `https://it220209.cloud.htl-leonding.ac.at/admin/next/`. Anmelden. In der Navigation **Beacons** wählen.
-2. Neues Beacon: **Beacon anlegen**. Mehrere gleichzeitig mit gemeinsamer UUID: **Bulk anlegen** (Zeilen im Format `Beacon-Code,Minor`, dann **Review** und **Review bestätigen und … anlegen**).
+2. Neues Beacon: **Beacon anlegen**. Mehrere gleichzeitig mit gemeinsamer UUID: **Bulk anlegen** (Zeilen im Format `Beacon-Code,Minor`, dann **Review** und **Review bestätigen und … anlegen**). Gemischte Inventare aus einer CSV-Datei (alles oder nichts, mit Vorschau): siehe `docs/pilot-readiness/operations/STORE_DATA_ENTRY.md`, Schritt 5.
 3. Im Formular **Beacon anlegen** (oder **Beacon bearbeiten**) ausfüllen:
    - **Beacon-Code**: der Admin-Name aus der Werte-Datei, zum Beispiel `Indooro1`.
    - **UUID**: genau die UUID vom Gerät. Keine Platzhalter aus Nullen.
