@@ -59,6 +59,7 @@ changes:
   - {id: add-privacy-and-retention-controls,   ep: EP-47, program: platform,       wave: 5, cloud: 1, lane: backend-platform, depends_on: [],            soft: [EP-46, EP-48],   status: ready}
   - {id: improve-product-search-relevance,     ep: EP-42, program: shopper,        wave: 5, cloud: 1, lane: backend-shopper, depends_on: [],                  soft: [EP-21],              status: ready}
   - {id: add-product-availability-and-relocation, ep: EP-44, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-21], soft: [], status: ready-after-deps}
+  - {id: add-shopper-list-refresh-by-ids,      ep: EP-79, program: shopper,      wave: 6, cloud: 2, lane: swift,    depends_on: [EP-44], soft: [EP-38, EP-74, EP-75], status: ready-after-deps}
   - {id: add-offers-and-promotion-placements,  ep: EP-45, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-21], soft: [EP-44], status: ready-after-deps}
   - {id: add-anonymous-path-analytics,         ep: EP-46, program: platform,     wave: 5, cloud: 1, lane: backend-platform, depends_on: [], soft: [EP-47], status: blocked-team}
   - {id: add-backend-observability,            ep: EP-51, program: platform,     wave: 5, cloud: 1, lane: backend-platform, depends_on: [], soft: [EP-50, EP-47], status: ready}
