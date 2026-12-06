@@ -119,7 +119,8 @@ final class ShoppingListDecodingTests: XCTestCase {
     }
 
     func testEffectiveSortOrderUnchangedForOrdinaryInput() throws {
-        XCTAssertEqual(try item(addedAt: "1.5").effectiveSortOrder, 1500)
+        // Foundation default date strategy: seconds since the 2001 reference date (+ 978307200 s to Unix time).
+        XCTAssertEqual(try item(addedAt: "1.5").effectiveSortOrder, 978_307_201_500)
         XCTAssertEqual(try item(addedAt: "1e30", extra: ", \"sortOrder\": 4").effectiveSortOrder, 4)
     }
 }
