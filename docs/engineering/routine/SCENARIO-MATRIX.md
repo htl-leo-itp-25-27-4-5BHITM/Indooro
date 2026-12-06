@@ -34,13 +34,18 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-47 add-privacy-and-retention-controls | 20 | 20 | 0 | 0 | 0 |
 | EP-50 unify-api-error-model | 19 | 18 | 0 | 0 | 1 |
 | EP-56 add-admin-ui-e2e-suite | 10 | 3 | 6 | 1 | 0 |
+| EP-58 add-synthetic-store-generator | 21 | 21 | 0 | 0 | 0 |
 | EP-63 compare-positioning-technologies-study | 16 | 14 | 0 | 1 | 1 |
 | EP-64 harden-field-scripts | 22 | 22 | 0 | 0 | 0 |
 | EP-65 add-recording-anonymisation-tool | 18 | 18 | 0 | 0 | 0 |
+| EP-67 add-contract-compatibility-check | 16 | 16 | 0 | 0 | 0 |
+| EP-68 add-backend-property-tests | 16 | 11 | 0 | 5 | 0 |
 | EP-71 add-local-dev-stack | 14 | 10 | 3 | 0 | 1 |
-| **Total** | 616 | 579 | 23 | 5 | 9 |
+| EP-86 add-backend-integration-tests-with-postgres-in-ci | 15 | 14 | 0 | 1 | 0 |
+| EP-97 accept-readiness-enum-additions-in-contract-ledger | 12 | 6 | 5 | 1 | 0 |
+| **Total** | 696 | 647 | 28 | 12 | 9 |
 
-Not yet recorded: EP-58, EP-67, EP-68, EP-86, EP-97
+Not yet recorded: none
 
 ## EP-01 port-navigation-core-to-linux
 
@@ -544,7 +549,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-28 | Script and legacy admin suites run in CI | Legacy admin tests run with their dependencies | CI-Schritt: extra-tests.yaml job `legacy-admin-node` (`npm ci` before tests); no test |
 | EP-28 | Coverage reports are produced and never gate | Backend report is uploaded | CI-Schritt: `.github/workflows/ci.yaml` artifact `backend-jacoco`; no test |
 | EP-28 | Coverage reports are produced and never gate | Low coverage does not fail the build | CI-Schritt: ci.yaml / extra-tests.yaml coverage steps carry no threshold ("informational"); no test |
-| EP-28 | Coverage reports are produced and never gate | Existing gate unchanged | Lokal 5.5 (review of the workflow diff in the PR, Mensch task); no test |
+| EP-28 | Coverage reports are produced and never gate | Existing gate unchanged | Mensch 5.5 (review of the workflow diff in the PR); no test |
 | EP-28 | Coverage tooling is pinned, free and development-only | Vitest coverage package matches vitest | **fehlt** (versions `@vitest/coverage-v8` 3.2.4 pinned in pilot-showcase and tools/beacon-lab package.json; no check compares them with vitest) |
 | EP-28 | Coverage tooling is pinned, free and development-only | Bundle unchanged | CI-Schritt: `npm run check:bundle` in pilot-showcase (scripts/check-bundle-budget.mjs); build output not asserted by a test |
 
@@ -747,14 +752,42 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 |---|---|---|---|
 | EP-56 | End-to-end suite against the real backend | A UI-to-API contract break is detected | Lokal 6.3 (run `npm run test:e2e` against PostgreSQL and OpenSearch); specs exist: admin-ui/tests/e2e/store-setup.spec.ts, layout-edit.spec.ts, release.spec.ts, catalog-import.spec.ts; none has run in the cloud |
 | EP-56 | End-to-end suite against the real backend | Mocked suites are unchanged | admin-ui/playwright.config.ts (`testDir: "tests/browser"`) versus playwright.e2e.config.ts (`testDir: "tests/e2e"`); configuration only, no test |
-| EP-56 | Identity in the end-to-end environment | Role check is real | Lokal 6.3: admin-ui/tests/e2e/store-setup.spec.ts "store manager is denied in the UI and by the API", release.spec.ts "store manager has no release button and the API answers 403" (written, not run) |
+| EP-56 | Identity in the end-to-end environment | Role check is real | Lokal 6.3 (not run in the cloud): admin-ui/tests/e2e/store-setup.spec.ts "store manager is denied in the UI and by the API", release.spec.ts "store manager has no release button and the API answers 403" (written, not run) |
 | EP-56 | Identity in the end-to-end environment | Missing demo access is reported | **fehlt** (check lives in tests/e2e/support/global-setup.ts, no test of it); Lokal 0.4 spike would exercise it |
-| EP-56 | Required admin flows | Release reaches customers | Lokal 6.3: admin-ui/tests/e2e/release.spec.ts "admin releases and withdraws a store; customers see it only while released" (written, not run) |
-| EP-56 | Required admin flows | Layout publish survives reload | Lokal 6.3: admin-ui/tests/e2e/layout-edit.spec.ts "admin edits a shelf in the editor, saves a draft and publishes it to the mobile layout" (written, not run) |
+| EP-56 | Required admin flows | Release reaches customers | Lokal 6.3 (not run in the cloud): admin-ui/tests/e2e/release.spec.ts "admin releases and withdraws a store; customers see it only while released" (written, not run) |
+| EP-56 | Required admin flows | Layout publish survives reload | Lokal 6.3 (not run in the cloud): admin-ui/tests/e2e/layout-edit.spec.ts "admin edits a shelf in the editor, saves a draft and publishes it to the mobile layout" (written, not run) |
 | EP-56 | Required admin flows | Catalogue import | Lokal 3.4 / 6.3: admin-ui/tests/e2e/catalog-import.spec.ts "admin imports a three-row CSV into a store and the products are stored" (written, not run) |
 | EP-56 | Isolation and honesty of the suite | Foreign database is refused | admin-ui/tests/e2e/support/guard.test.ts "a foreign host is refused and the message names host and allow variable", "a missing host is refused and names the variable" |
 | EP-56 | Isolation and honesty of the suite | Two runs on one database | Lokal 3.5 (two runs with different E2E_RUN_ID, needs PostgreSQL) |
 | EP-56 | Continuous integration of the suite | Failure leaves evidence | CI-Schritt: `.github/workflows/admin-e2e.yaml` upload of `admin-e2e-report` with `if: always()`; Mensch 5.2 confirms the first run |
+
+## EP-58 add-synthetic-store-generator
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-58 | Archetype files are validated, versioned data | Valid archetype passes | tools/sim-lab/tests/storegen/test_archetype_schema.py::test_the_five_archetypes_exist_and_validate, ::test_valid_samples_pass; test_cli.py::test_describe_archetypes |
+| EP-58 | Archetype files are validated, versioned data | Unknown key is rejected | tools/sim-lab/tests/storegen/test_archetype_schema.py::test_unknown_key_is_named; test_cli.py::test_unknown_key_in_archetype_file |
+| EP-58 | Archetype files are validated, versioned data | Aisle width outside the spatial model reach is rejected | tools/sim-lab/tests/storegen/test_archetype_schema.py::test_aisle_width_4_message |
+| EP-58 | Generation is deterministic | Same input gives identical bytes | tools/sim-lab/tests/storegen/test_build.py::test_same_input_gives_identical_bytes; test_cli.py::test_generate_twice_equal_hash |
+| EP-58 | Generation is deterministic | Seed changes the store | tools/sim-lab/tests/storegen/test_build.py::test_seed_changes_the_store |
+| EP-58 | Generation is deterministic | Committed fixtures are current | tools/sim-lab/tests/storegen/test_fixtures.py::test_regeneration_equals_committed_bytes, ::test_exactly_the_expected_files_are_committed |
+| EP-58 | Generated layouts use only the existing layout format | Backend rules hold | tools/sim-lab/tests/storegen/test_validate.py::test_backend_positive, ::test_rule_document_size, ::test_rule_element_count, ::test_rule_unique_id, ::test_rule_meter_equals_section; test_drift.py::test_backend_constants_match_java_source |
+| EP-58 | Generated layouts use only the existing layout format | Duplicate category is detected | tools/sim-lab/tests/storegen/test_cli.py::test_check_duplicate_category_exit_3; test_validate.py::test_rule_category_unique_names_both_ids |
+| EP-58 | Generated layouts use only the existing layout format | Overlap is detected | tools/sim-lab/tests/storegen/test_cli.py::test_check_overlap_exit_3; test_validate.py::test_overlap_names_both_ids |
+| EP-58 | Every generated store is valid under the spatial model | Reachability of all shelves | tools/sim-lab/tests/storegen/test_archetypes_batch.py::test_reachability_and_intended_aisles; test_validate.py::test_unreachable_shelf_enclosed_by_shelves |
+| EP-58 | Every generated store is valid under the spatial model | Intended aisle width recovered | tools/sim-lab/tests/storegen/test_archetypes_batch.py::test_fixed_width_archetype_recovers_exactly_three, ::test_reachability_and_intended_aisles |
+| EP-58 | Every generated store is valid under the spatial model | Exhausted redraws fail loudly | tools/sim-lab/tests/storegen/test_validate.py::test_exhausted_redraws_fail_loudly; test_cli.py::test_no_fit_exits_3_and_writes_nothing |
+| EP-58 | Generated stores are labelled synthetic | Labels present | tools/sim-lab/tests/storegen/test_build.py::test_labels_and_manifest; test_fixtures.py::test_fixture_validates_and_is_labelled |
+| EP-58 | Generated stores are labelled synthetic | No real names | tools/sim-lab/tests/storegen/test_fixtures.py::test_deny_list_scan |
+| EP-58 | Structural fingerprint and family selection | Distance properties | tools/sim-lab/tests/storegen/test_fingerprint.py::test_equal_layouts_distance_zero_and_features_complete, ::test_symmetry_and_bounds, ::test_distance_is_capped_per_feature |
+| EP-58 | Structural fingerprint and family selection | Family honours the threshold | tools/sim-lab/tests/storegen/test_family.py::test_threshold_is_honoured_for_every_pair, ::test_deterministic |
+| EP-58 | Structural fingerprint and family selection | Exhaustion | tools/sim-lab/tests/storegen/test_family.py::test_exhaustion; test_cli.py::test_family_exhaustion_exit_4 |
+| EP-58 | Structural fingerprint and family selection | Fingerprint works on any layout | tools/sim-lab/tests/storegen/test_fingerprint.py::test_demo_layout_yields_a_fingerprint; test_cli.py::test_check_demo_layout_without_archetype |
+| EP-58 | The command line has defined exit codes and no side effects outside the output directory | Output confined to --out | tools/sim-lab/tests/storegen/test_cli.py::test_generate_writes_exactly_two_files, ::test_family_writes_only_inside_out_and_is_repeatable |
+| EP-58 | The command line has defined exit codes and no side effects outside the output directory | Missing archetype | tools/sim-lab/tests/storegen/test_cli.py::test_unknown_archetype_lists_ids |
+| EP-58 | The generator does not change the benchmark generator or product layouts | Independent of the benchmark package | tools/sim-lab/tests/storegen/test_cli.py::test_works_without_the_benchmark_package, ::test_no_module_imports_the_benchmark_package |
 
 ## EP-63 compare-positioning-technologies-study
 
@@ -833,6 +866,52 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-65 | Every anonymised file gets a manifest without identifying data | Manifest write fails | scripts/field/test_anonymize_options.py::ManifestTests::test_manifest_write_failure_removes_the_output |
 | EP-65 | Failure leaves no partial result | Remaining violation | scripts/field/test_anonymize_options.py::FailureTests::test_remaining_violation_writes_nothing; scripts/field/test_anonymize_recording.py::CommandLineTests::test_does_not_write_when_check_still_fails |
 
+## EP-67 add-contract-compatibility-check
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-67 | The breaking-change check can be run locally and in CI with one command | Author runs the check before pushing | scripts/contract/check-breaking.test.mjs "oasdiff stub exit 0 gives 0, stub exit 1 gives 2", "the oasdiff arguments are breaking, base, head, --fail-on ERR and a ledger copy without comments"; real oasdiff run: Lokal 4.3 |
+| EP-67 | The breaking-change check can be run locally and in CI with one command | Static rules without Docker | scripts/contract/check-breaking.test.mjs "static-only with clean fixtures exits 0", "static error <rule> exits 1 and prints the rule id" |
+| EP-67 | The check never succeeds when oasdiff did not run | Docker missing | scripts/contract/check-breaking.test.mjs "a missing oasdiff executable gives 3 and says oasdiff did not run" |
+| EP-67 | The check never succeeds when oasdiff did not run | oasdiff reports a breaking change | scripts/contract/check-breaking.test.mjs "oasdiff stub exit 0 gives 0, stub exit 1 gives 2", "a static error wins over a passing oasdiff stub" (stub, real oasdiff: Lokal 4.3) |
+| EP-67 | Accepted breaking changes are attributed and existing blocks are closed | Entry without a marker | scripts/contract/compat-rules.test.mjs "R2: an entry above the first marker is an error naming the line" |
+| EP-67 | Accepted breaking changes are attributed and existing blocks are closed | Entry appended to an old block | scripts/contract/compat-rules.test.mjs "R3: an entry appended to a block that exists at the base is an error asking for a new marker" |
+| EP-67 | Accepted breaking changes are attributed and existing blocks are closed | New block with a new entry | scripts/contract/compat-rules.test.mjs "R3: a new block with a new entry is accepted" |
+| EP-67 | Accepted breaking changes are attributed and existing blocks are closed | Impossible date | scripts/contract/compat-rules.test.mjs "R2: the impossible date 2026-02-30 is an error" |
+| EP-67 | Operations are removed only after they were deprecated | Removing a live operation | scripts/contract/compat-rules.test.mjs "R4: removing a live operation is an error that names it, whatever the ledger says" |
+| EP-67 | Operations are removed only after they were deprecated | Removing a deprecated operation | scripts/contract/compat-rules.test.mjs "R4: removing a deprecated operation is not an error" |
+| EP-67 | Versions are expressed by path prefix without documenting the v1 alias | Alias path written out | scripts/contract/compat-rules.test.mjs "R5: /api/v1/stores is an error that says v1 is documented without prefix" |
+| EP-67 | Versions are expressed by path prefix without documenting the v1 alias | Explicit second version | scripts/contract/compat-rules.test.mjs "R5: /api/v2/stores is accepted" |
+| EP-67 | The contract revision does not go backwards and follows changes | Version lowered | scripts/contract/compat-rules.test.mjs "R6: a lowered version is an error" |
+| EP-67 | The contract revision does not go backwards and follows changes | Changed contract, same version | scripts/contract/compat-rules.test.mjs "R6: changed contract with the same version is a warning, an error with strict" |
+| EP-67 | The contract revision does not go backwards and follows changes | Changed contract, same version, strict | scripts/contract/compat-rules.test.mjs "R6: changed contract with the same version is a warning, an error with strict"; scripts/contract/check-breaking.test.mjs "R6 warning does not change the exit code, --strict-version does" |
+| EP-67 | The contract revision does not go backwards and follows changes | Comment-only edit | scripts/contract/compat-rules.test.mjs "R6: a comment-only edit reports nothing, even strict" |
+
+## EP-68 add-backend-property-tests
+
+Status merged. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-68 | Backend property tests use one pinned library | Library is test scoped and pinned | **fehlt** (pom.xml `jqwik.version` 1.8.5, scope test; no test or check reads it) |
+| EP-68 | Backend property tests use one pinned library | Property classes run with the normal test goal | **fehlt** (surefire discovery of `*PropertyTest`; only exercised by running the build) |
+| EP-68 | Layout validation has property tests | Arbitrary JSON never causes an unexpected exception | service/LayoutDocumentValidatorPropertyTest::arbitraryJsonOnlyEverFailsWithBadRequest, ::layoutShapedJsonOnlyEverFailsWithBadRequest, ::mostlyValidLayoutOnlyEverFailsWithBadRequest |
+| EP-68 | Layout validation has property tests | Valid layout is accepted unchanged | service/LayoutDocumentValidatorPropertyTest::validLayoutIsAcceptedAndNotModified |
+| EP-68 | Layout validation has property tests | Single mutation is rejected | service/LayoutDocumentValidatorPropertyTest::singleMutationIsRejected |
+| EP-68 | Layout validation has property tests | Element order does not change the outcome | service/LayoutDocumentValidatorPropertyTest::elementOrderDoesNotChangeTheOutcome, ::elementOrderDoesNotChangeTheOutcomeOfMostlyValidDocuments |
+| EP-68 | Reachability analysis has property tests | Findings agree with an independent flood fill | admin/readiness/LayoutReachabilityAnalyzerPropertyTest::unreachableShelvesEqualIndependentFloodFill |
+| EP-68 | Reachability analysis has property tests | Failure shrinks to a small layout | **fehlt** (jqwik library behaviour: shrinking and seed in the report; no test provokes a failure) |
+| EP-68 | Reachability analysis has property tests | Empty floor has no blocking finding | admin/readiness/LayoutReachabilityAnalyzerPropertyTest::emptyFloorHasNoBlockingFinding |
+| EP-68 | Reachability analysis has property tests | Analysis failure is contained | admin/readiness/LayoutReachabilityAnalyzerPropertyTest::arbitraryJsonNeverThrows, ::layoutWithInjectedGarbageNeverThrows |
+| EP-68 | Import parsing has property tests | Arbitrary text is parsed in bounded time | service/PdfImportServicePropertyTest::arbitraryTextParsesQuicklyWithoutDuplicateLayoutCodes, ::arbitraryUnicodeTextNeverThrows |
+| EP-68 | Import parsing has property tests | Rendered items round trip | service/PdfImportServicePropertyTest::renderedItemsParseBackInOrder, ::renderedItemsWithWindowsLineEndingsParseBack, ::exportedProductsAreImportedWithTheSameLayoutCodes |
+| EP-68 | Import parsing has property tests | Noise lines are ignored | service/PdfImportServicePropertyTest::linesWithoutDigitsDoNotChangeTheResult |
+| EP-68 | Import parsing has property tests | Random bytes end in a known outcome | service/PdfImportServicePropertyTest::randomBytesEndInAListOrAKnownException, ::validPdfWithCutOffTailEndsInAListOrAKnownException, ::validPdfWithOneCorruptedByteEndsInAListOrAKnownException |
+| EP-68 | Property failures are reproducible and become example tests | Replay of a failed property | **fehlt** (jqwik seed replay is library behaviour; `jqwik.database` in src/test/resources/junit-platform.properties, no test) |
+| EP-68 | Property failures are reproducible and become example tests | Database file stays out of the repository | **fehlt** (database path is `target/jqwik-database`, covered by the ignored target directory; no test) |
+
 ## EP-71 add-local-dev-stack
 
 Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
@@ -853,3 +932,44 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-71 | Stopping keeps data and reset is explicit | Unknown command | scripts/dev/test_stack_files.py::StackScript::test_usage_exit_code |
 | EP-71 | The local stack is documented once | Paths in the document exist | scripts/dev/test_stack_files.py::Documentation::test_doc_paths_exist |
 | EP-71 | The local stack is documented once | No password in the document | scripts/dev/test_stack_files.py::Documentation::test_doc_has_no_env_values |
+
+## EP-86 add-backend-integration-tests-with-postgres-in-ci
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-86 | Backend integration tests run in the verify phase | Verify runs the PostgreSQL integration tests | CI-Schritt: `mvn -B verify` in ci.yaml followed by scripts/ci/check_failsafe_reports.py (reports of UnderlayPostgresIT and RetentionAnonymisationPostgresIT must exist); failsafe `**/*IT.java` in pom.xml; no unit test |
+| EP-86 | Backend integration tests run in the verify phase | A failing integration test fails the build | CI-Schritt: failsafe `verify` goal in pom.xml; no test |
+| EP-86 | Backend integration tests run in the verify phase | Test phase does not run integration tests | **fehlt** (surefire/failsafe split in pom.xml; no test asserts that `mvn test` skips `*IT`) |
+| EP-86 | Backend integration tests run in the verify phase | The full-run test stays manual | backend pom.xml failsafe `<exclude>**/StoreOnboardingFullRunIT.java</exclude>`; scripts/ci/test_check_failsafe_reports.py::test_manual_absent_allowed (checker side); the `run_full_local.sh` path is not tested |
+| EP-86 | PostgreSQL integration tests skip locally and fail in CI when the database is missing | Database reachable | at/htl/testsupport/PostgresAvailabilityConditionTest::reachableEnablesWithAnyCiValue |
+| EP-86 | PostgreSQL integration tests skip locally and fail in CI when the database is missing | Database unreachable on a developer machine | at/htl/testsupport/PostgresAvailabilityConditionTest::unreachableWithoutCiIsSkippedWithGermanReason, ::unreachableWithCiFalseIsStillSkipped |
+| EP-86 | PostgreSQL integration tests skip locally and fail in CI when the database is missing | Database unreachable in CI | at/htl/testsupport/PostgresAvailabilityConditionTest::unreachableInCiFails |
+| EP-86 | PostgreSQL integration tests skip locally and fail in CI when the database is missing | Defaults for host and port | at/htl/testsupport/PostgresAvailabilityConditionTest::defaultsAreLocalhostAndPort5432, ::explicitHostAndPortAreProbed |
+| EP-86 | CI proves that the integration tests ran | All integration tests ran | scripts/ci/test_check_failsafe_reports.py::test_all_ran, ::test_cli_exit_code |
+| EP-86 | CI proves that the integration tests ran | Report directory missing | scripts/ci/test_check_failsafe_reports.py::test_report_directory_missing |
+| EP-86 | CI proves that the integration tests ran | Integration test without report | scripts/ci/test_check_failsafe_reports.py::test_it_without_report, ::test_missing_tests_attribute, ::test_missing_skipped_attribute |
+| EP-86 | CI proves that the integration tests ran | Skipped integration test | scripts/ci/test_check_failsafe_reports.py::test_skipped |
+| EP-86 | CI proves that the integration tests ran | Zero tests | scripts/ci/test_check_failsafe_reports.py::test_zero_tests |
+| EP-86 | CI proves that the integration tests ran | Manual class is allowed to be absent | scripts/ci/test_check_failsafe_reports.py::test_manual_absent_allowed |
+| EP-86 | CI proves that the integration tests ran | Stale manual name | scripts/ci/test_check_failsafe_reports.py::test_stale_manual_name |
+
+## EP-97 accept-readiness-enum-additions-in-contract-ledger
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-97 | Accepted enum growth is recorded as a new attributed ledger block | Seven readiness codes accepted against main | Lokal 2.1 / 3.3 (needs Docker and oasdiff; entries written in api/openapi/oasdiff-accepted-breaking.txt, task 3.1 ticked) |
+| EP-97 | Accepted enum growth is recorded as a new attributed ledger block | Block is new against the integration branch | Lokal 3.3 (`npm run contract:breaking:static -- --base-ref origin/eng/integration` on the real ledger is an open task); rule R3 itself: scripts/contract/compat-rules.test.mjs "R3: a new block with a new entry is accepted" |
+| EP-97 | Accepted enum growth is recorded as a new attributed ledger block | Entry text matches oasdiff | Lokal 2.1 (compare printed lines with the ledger, needs oasdiff) |
+| EP-97 | Accepted enum growth is recorded as a new attributed ledger block | Missing entry is still reported | Lokal 3.3 (remove one entry, run with Docker) |
+| EP-97 | The check can print the ledger lines for findings that are not accepted yet | Findings become ledger lines | scripts/contract/check-breaking.test.mjs "suggest-ledger prints sorted unique level-3 lines under a marker template and exits 2", "suggestLedger is pure: level 3 only, unique, code-unit order" |
+| EP-97 | The check can print the ledger lines for findings that are not accepted yet | Nothing to accept | scripts/contract/check-breaking.test.mjs "suggest-ledger with an empty findings array prints no ledger line and exits 0" |
+| EP-97 | The check can print the ledger lines for findings that are not accepted yet | Duplicate findings are listed once | scripts/contract/check-breaking.test.mjs "suggest-ledger lists a duplicate finding once" |
+| EP-97 | The check can print the ledger lines for findings that are not accepted yet | oasdiff did not run | scripts/contract/check-breaking.test.mjs "suggest-ledger with a missing oasdiff executable exits 3 and says oasdiff did not run" |
+| EP-97 | The check can print the ledger lines for findings that are not accepted yet | Not JSON | scripts/contract/check-breaking.test.mjs "suggest-ledger with plain text output exits 3 and says the output was not JSON" |
+| EP-97 | The check can print the ledger lines for findings that are not accepted yet | Incompatible options | scripts/contract/check-breaking.test.mjs "suggest-ledger together with --static-only is a usage error (3)" |
+| EP-97 | Growth of the shared error code enum is accepted through the ledger | One new error code | Lokal 2.2 (scratch proof with oasdiff and Docker) |
+| EP-97 | Growth of the shared error code enum is accepted through the ledger | Header documents the procedure | **fehlt** (header of api/openapi/oasdiff-accepted-breaking.txt written in task 3.2, no test reads it) |
