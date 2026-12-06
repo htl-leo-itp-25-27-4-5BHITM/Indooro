@@ -366,3 +366,6 @@ NOTE  2026-12-06T22:20Z branch-delete-denied session=session_01HmikhSWae26L55rnX
 CLAIM 2026-12-06T22:20Z record-replay-binary-provenance session_01HmikhSWae26L55rnXdMwrf (simlab lane free; deps EP-05, EP-09 merged)
 NOTE  2026-12-06T22:30Z EP-93 dropped (planner, #481 one queue row): fixed by 7b69157a (page-states waits for lazy chunk h1, ancestor of eng/integration, verified); measured 2026-12-06: 10/10 idle, 105/105 under 8 busy loops on 4 cores; Chromium mismatch only local (CI installs its own). merge-denied pr=481 session=session_01HmikhSWae26L55rnXdMwrf (ready+merge refused by session permission check, not retried)
 MERGE-READY 2026-12-06T22:30Z 481
+DONE  2026-12-06T21:56Z plan extract-search-quality-availability-decision(EP-115) pr=482 merged by session_01HmikhSWae26L55rnXdMwrf (second-agent review approve after 3 fixes: PerfOpenSearch boundary, CI evidence run 47703101302 Skipped 0, task 3.2 quotes Skipped 0 before merge; CI contract green)
+CLAIM 2026-12-06T21:56Z extract-search-quality-availability-decision session_01HmikhSWae26L55rnXdMwrf (ci lane free)
+NOTE  2026-12-06T21:56Z correction by session_01HmikhSWae26L55rnXdMwrf: my lines stamped 22:20Z and 22:30Z were written at about 21:52Z and 21:53Z (wrong clock in my head, not date -u)
