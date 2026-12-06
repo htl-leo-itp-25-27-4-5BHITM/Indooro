@@ -52,7 +52,7 @@
 
 ## 7. Verification and hand-over
 
-- [ ] 7.1 Run `pytest tools/sim-lab/tests/datasets -q` without `research-data/` (dataset tests skipped) and, locally with data, with `-m dataset`.
+- [x] 7.1 Run `pytest tools/sim-lab/tests/datasets -q` without `research-data/` (dataset tests skipped) and, locally with data, with `-m dataset`.
 - [ ] 7.2 Run `simlab dataset list`, `verify` for all three datasets and one full `convert` + `calibrate` cycle for UJI; confirm `git status` shows no dataset or converted file.
-- [ ] 7.3 Run `npx -y @fission-ai/openspec@1.3.1 validate import-external-ble-datasets --strict` and `validate --all --strict`.
+- [x] 7.3 Run `npx -y @fission-ai/openspec@1.3.1 validate import-external-ble-datasets --strict` and `validate --all --strict`.
 - [ ] 7.4 Tick finished checkboxes; write the PR status note (pins set or blocked, units converted, calibration comparison table, static-point status, open questions); small logical commits pushed often on branch `eng/import-external-ble-datasets`.
