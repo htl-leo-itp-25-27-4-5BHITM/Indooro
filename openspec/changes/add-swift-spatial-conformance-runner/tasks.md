@@ -31,8 +31,8 @@
 
 ## 5. CI path filter (lane `ci`)
 
-- [ ] 5.1 Check that no other session holds the `ci` lane (`docs/engineering/routine/LOG.md`, open PRs touching `.github/workflows/`). Edit `.github/workflows/swift-linux.yaml`: add `- 'spatial/vectors/**'` to `on.pull_request.paths` and `on.push.paths`, nothing else. If the lane is busy, leave the workflow unchanged, list the requirement "Vector changes start the Swift Linux job" as open in the PR and in `backlog.yaml` notes.
-- [ ] 5.2 `python3 -I -c "import yaml,sys;d=yaml.safe_load(open('.github/workflows/swift-linux.yaml'));print(d[True]['pull_request']['paths'])"` (PyYAML if present, else `grep -n "spatial/vectors" .github/workflows/swift-linux.yaml` shows two lines).
+- [x] 5.1 Check that no other session holds the `ci` lane (`docs/engineering/routine/LOG.md`, open PRs touching `.github/workflows/`). Edit `.github/workflows/swift-linux.yaml`: add `- 'spatial/vectors/**'` to `on.pull_request.paths` and `on.push.paths`, nothing else. If the lane is busy, leave the workflow unchanged, list the requirement "Vector changes start the Swift Linux job" as open in the PR and in `backlog.yaml` notes.
+- [x] 5.2 `python3 -I -c "import yaml,sys;d=yaml.safe_load(open('.github/workflows/swift-linux.yaml'));print(d[True]['pull_request']['paths'])"` (PyYAML if present, else `grep -n "spatial/vectors" .github/workflows/swift-linux.yaml` shows two lines).
 
 ## 6. Final verification
 
