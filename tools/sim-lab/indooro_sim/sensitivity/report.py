@@ -121,6 +121,8 @@ def render(result: dict, run_info: Optional[dict] = None) -> str:
         L.append("")
         for s in strategies:
             L += [f"- {_direction(fd, s, m)}" for m in ("aisleCorrect", "wrongAisle")]
+        if strategies:
+            L.append("- Read the four aisle shares together: a falling wrong-aisle share can come from epochs that get no estimate at all (the failed share rises).")
         if not fd["commonRandomNumbers"]:
             L.append("- Differences to the base level are not common random numbers; independent bootstrap intervals are used.")
         for n in fd["estimatorDefaultNotes"]:

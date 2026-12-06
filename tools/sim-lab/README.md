@@ -63,6 +63,19 @@ simlab plan-eval --layout L.json --plan beacons-plan.csv --plan variant.csv --su
 simlab plan-eval --layout L.json --plan beacons-plan.csv --no-replay --out out/coverage                        # geometry and coverage only
 ```
 
+## Sensitivity studies
+
+`simlab sensitivity list|validate|run|report` varies one design or hardware parameter (beacon density, transmit power, advertising interval, shadowing and fading noise) over a
+range, or two on a grid, through the benchmark's blind pipeline, and writes `result.json`, `levels.csv` and a Markdown report. Every output is labelled "SIMULATED sensitivity study:
+model prediction on synthetic recordings, not a measurement"; it shows a local response around a base point, never a target or a recommendation. Study seeds are reserved (2001 to 2999) and the
+command never touches `benchmark/baseline.json`. Factors, ranges, assumptions and how to read the report: [`docs/SENSITIVITY.md`](docs/SENSITIVITY.md).
+
+```bash
+simlab sensitivity validate studies/*.json
+simlab sensitivity run studies/density.json --no-replay --out out/density && simlab sensitivity report out/density          # radio-only, no Swift
+simlab sensitivity run studies/density.json --replay-bin "$INDOORO_REPLAY_BIN" --jobs 2 --out out/density-replay             # real estimators
+```
+
 ## External datasets
 
 `simlab dataset list|fetch|verify|convert|calibrate <id>` handles three public BLE datasets (UJI library, Pascacio Subset A,

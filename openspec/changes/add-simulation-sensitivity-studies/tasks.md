@@ -41,19 +41,19 @@
 
 - [x] 5.1 Write `tools/sim-lab/studies/{density,tx-power,adv-interval,noise,overview,density-x-txpower}.json` with layouts `builtin:demo-supermarket` and `builtin:testroom`, scenarios `standing`, `straight`, `aisle-change`, `pause`, base world `nominal`, 10 seeds from 2001, strategy list from the EP-09 corpus default, levels inside the registry `low` and `high` of EP-08; base levels equal to the nominal world. Validate all with `simlab sensitivity validate`.
 - [x] 5.2 Write `tests/sensitivity/test_model_plausibility.py` (no Swift): on `demo-supermarket`, 5 seeds, scenario `straight`, `heard3Share` is non-increasing as `beaconSpacingM` grows over `[4, 6, 8, 12, 16]` and as `txPowerShiftDb` falls over `[0, -6, -12, -18]`, and `heardZeroShare` is at least 0.9 at -18 dB or the range limit is lowered with a note. These are model checks; a failure points to a simulator or factor defect.
-- [ ] 5.3 Run `simlab sensitivity run tools/sim-lab/studies/density.json --no-replay --out $SIMLAB_WORK/density` and `overview.json --no-replay`; record the recording counts and runtimes in `docs/SENSITIVITY.md`; confirm `overview.json` stays within the default budget of 2000 or set the study's seeds or levels so that it does.
-- [ ] 5.4 If a replay binary is available (`INDOORO_REPLAY_BIN`), run `density.json` once with the real strategies and add the integration test `tests/sensitivity/test_real_replay.py` (skipped without the variable).
+- [x] 5.3 Run `simlab sensitivity run tools/sim-lab/studies/density.json --no-replay --out $SIMLAB_WORK/density` and `overview.json --no-replay`; record the recording counts and runtimes in `docs/SENSITIVITY.md`; confirm `overview.json` stays within the default budget of 2000 or set the study's seeds or levels so that it does.
+- [x] 5.4 If a replay binary is available (`INDOORO_REPLAY_BIN`), run `density.json` once with the real strategies and add the integration test `tests/sensitivity/test_real_replay.py` (skipped without the variable).
 
 ## 6. Documentation
 
-- [ ] 6.1 Write `tools/sim-lab/docs/SENSITIVITY.md`: purpose, factors with units and ranges and their evidence class, the TX power mapping assumption and the `stale` variant, how to write a study, how to read the report (local response, range effect depends on range, no targets), what the tool does not show, boundary to `benchmark` and `plan-eval`, commands.
-- [ ] 6.2 Add one paragraph with the commands to `tools/sim-lab/README.md` and a "see also" line to `docs/MODEL.md` (if EP-08 created it) pointing to `SENSITIVITY.md`.
-- [ ] 6.3 Add the study ids to the output of `simlab describe` only if EP-08's command supports a plug-in section; otherwise skip and note it in the PR.
+- [x] 6.1 Write `tools/sim-lab/docs/SENSITIVITY.md`: purpose, factors with units and ranges and their evidence class, the TX power mapping assumption and the `stale` variant, how to write a study, how to read the report (local response, range effect depends on range, no targets), what the tool does not show, boundary to `benchmark` and `plan-eval`, commands.
+- [x] 6.2 Add one paragraph with the commands to `tools/sim-lab/README.md` and a "see also" line to `docs/MODEL.md` (if EP-08 created it) pointing to `SENSITIVITY.md`.
+- [x] 6.3 Add the study ids to the output of `simlab describe` only if EP-08's command supports a plug-in section; otherwise skip and note it in the PR.
 
 ## 7. Verification and hand-over
 
-- [ ] 7.1 `pytest tools/sim-lab/tests -q` green without Swift; `pytest tools/sim-lab/tests/sensitivity -q` green with the stub replay.
-- [ ] 7.2 `simlab sensitivity validate tools/sim-lab/studies/*.json` exits 0; the same command on every file in `studies/schema/samples/invalid/` exits 2.
-- [ ] 7.3 `simlab benchmark audit --suite scoring` and `simlab benchmark check` still behave as before (no shared file was edited); `git diff --stat origin/eng/integration -- tools/sim-lab/benchmark tools/sim-lab/indooro_sim/bench` is empty.
-- [ ] 7.4 `npx -y @fission-ai/openspec@1.3.1 validate add-simulation-sensitivity-studies --strict` and `validate --all --strict` pass.
-- [ ] 7.5 Tick finished checkboxes; write the PR status note: recording counts and runtimes per study, adapter assumptions confirmed or changed, open questions touched (TX mapping, global methods); small logical commits.
+- [x] 7.1 `pytest tools/sim-lab/tests -q` green without Swift; `pytest tools/sim-lab/tests/sensitivity -q` green with the stub replay.
+- [x] 7.2 `simlab sensitivity validate tools/sim-lab/studies/*.json` exits 0; the same command on every file in `studies/schema/samples/invalid/` exits 2.
+- [x] 7.3 `simlab benchmark audit --suite scoring` and `simlab benchmark check` still behave as before (no shared file was edited); `git diff --stat origin/eng/integration -- tools/sim-lab/benchmark tools/sim-lab/indooro_sim/bench` is empty.
+- [x] 7.4 `npx -y @fission-ai/openspec@1.3.1 validate add-simulation-sensitivity-studies --strict` and `validate --all --strict` pass.
+- [x] 7.5 Tick finished checkboxes; write the PR status note: recording counts and runtimes per study, adapter assumptions confirmed or changed, open questions touched (TX mapping, global methods); small logical commits.
