@@ -32,3 +32,11 @@ CLAIM 2026-12-05T23:20Z add-floorplan-vector-import session_01HmikhP3xuch7u6m99N
 DONE  2026-12-05T23:32Z add-catalog-import-sessions pr=288 tests=mvn verify 912/0 (OpenSearch+Postgres), admin-ui 281 + catalog/a11y browser 118, contract ok, openspec ok; Flyway V21; open Mensch 0.4,7.3,8.4 Lokal 6.4
 CLAIM 2026-12-05T23:32Z add-catalog-stable-product-key session_01HmikhP3xuch7u6m99NHniL
 CLAIM 2026-12-05T23:32Z fix-engineering-doc-drift session_01HmikhP3xuch7u6m99NHniL
+NOTE  2026-12-05T23:35Z EP-03 #285: macOS swift tests green (IndooroKit 246, root incl. Compare); one app UI test failed (AnchorScanUITests mock store card not shown, unrelated to diff) -> one rerun requested. Writers now: EP-13, EP-21, EP-30; EP-05/EP-08 wait for EP-03
+CLAIM 2026-12-05T23:35Z add-positioning-strategy-interface session_01HmikhP3xuch7u6m99NHniL
+NOTE  2026-12-05T23:36Z planning: merged through EP-72 minus open reviews; new ideas EP-74..88 added; 5 blocked-team (TD-11..15)
+CLAIM 2026-12-05T23:36Z add-admin-ui-e2e-suite session_01HmikhP3xuch7u6m99NHniL
+DONE  2026-12-05T23:39Z fix-engineering-doc-drift pr=337 tests=doc checker 20/20 + exit 0, docs-check CI green, openspec ok
+CLAIM 2026-12-05T23:39Z compare-positioning-technologies-study session_01HmikhP3xuch7u6m99NHniL
+RUN   2026-12-06T03:41Z session=session_01HmikhP2QQHjTYHNvqA58tp mode=full toolchain=node22,py3.13,mvn+jdk,docker(started dockerd),no-native-swift(swift-via-docker),nproc=4,mem=16G
+NOTE  2026-12-06T03:41Z no COURSE-CHECK.md yet; last push 2026-12-05T23:41Z (4 h) -> resuming abandoned in-progress EP-03(#285) EP-05(#346) EP-13(#318) EP-21(#339) EP-56(#347) EP-63; 55 ready/ready-after-deps -> 1 planner for stale plan-s2257 rows
