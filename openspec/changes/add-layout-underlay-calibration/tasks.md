@@ -1,15 +1,15 @@
 ## 0. Preconditions
 
-- [ ] 0.1 Confirm the underlay code is as designed: `grep -n "rotate(" admin-ui/src/editor/LayoutEditor.tsx` shows the centre-pivot transform and `grep -n "calibratedScale" admin-ui/src/editor/UnderlayPanel.tsx` shows the existing dialog. If the transform changed, adapt design decision 1 first.
-- [ ] 0.2 Baseline: `cd admin-ui && npm ci --no-audit --no-fund && npm run typecheck && npm test`; note the result in the PR.
-- [ ] 0.3 Check whether `add-floorplan-vector-import` (EP-13) is merged or in progress and whether it edits `UnderlayPanel.tsx`; if yes, rebase and keep both changes.
-- [ ] 0.4 Create branch `eng/add-layout-underlay-calibration` from `eng/integration`.
+- [x] 0.1 Confirm the underlay code is as designed: `grep -n "rotate(" admin-ui/src/editor/LayoutEditor.tsx` shows the centre-pivot transform and `grep -n "calibratedScale" admin-ui/src/editor/UnderlayPanel.tsx` shows the existing dialog. If the transform changed, adapt design decision 1 first.
+- [x] 0.2 Baseline: `cd admin-ui && npm ci --no-audit --no-fund && npm run typecheck && npm test`; note the result in the PR.
+- [x] 0.3 Check whether `add-floorplan-vector-import` (EP-13) is merged or in progress and whether it edits `UnderlayPanel.tsx`; if yes, rebase and keep both changes.
+- [x] 0.4 Create branch `eng/add-layout-underlay-calibration` from `eng/integration`.
 
 ## 1. Pure alignment module (tests first)
 
-- [ ] 1.1 Write `admin-ui/src/editor/underlayAlignment.test.ts` (flat file) with: the 0 degree and 90 degree scenarios of the spec; a round trip over 200 seeded random `(s, theta, offset, W, H)` where reference pairs are generated with `gridOf(p)` and the solver recovers the parameters within 1e-6; the third-point residual (0 and 1.2 m cases); every rejection case with its German message; rounding to 10/6/4 decimals; theta normalisation at +/-180.
-- [ ] 1.2 Implement `admin-ui/src/editor/underlayAlignment.ts` exporting `ReferencePair`, `alignFromReferences(pairs, size)`, `gridOfPixel(params, size, point)`, `pixelOfGrid(params, size, point)` per design decisions 1 to 3. Pure, no DOM.
-- [ ] 1.3 `cd admin-ui && npm test` until green.
+- [x] 1.1 Write `admin-ui/src/editor/underlayAlignment.test.ts` (flat file) with: the 0 degree and 90 degree scenarios of the spec; a round trip over 200 seeded random `(s, theta, offset, W, H)` where reference pairs are generated with `gridOf(p)` and the solver recovers the parameters within 1e-6; the third-point residual (0 and 1.2 m cases); every rejection case with its German message; rounding to 10/6/4 decimals; theta normalisation at +/-180.
+- [x] 1.2 Implement `admin-ui/src/editor/underlayAlignment.ts` exporting `ReferencePair`, `alignFromReferences(pairs, size)`, `gridOfPixel(params, size, point)`, `pixelOfGrid(params, size, point)` per design decisions 1 to 3. Pure, no DOM.
+- [x] 1.3 `cd admin-ui && npm test` until green.
 
 ## 2. Dialog
 
