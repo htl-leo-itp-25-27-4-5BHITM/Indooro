@@ -142,3 +142,5 @@ DONE  2026-12-06T09:52Z accept-readiness-enum-additions-in-contract-ledger pr=40
 NOTE  2026-12-06T09:57Z EP-04 #387 re-baselined (trilateration-r2, baseline rev 2, check exit 0; simulated: scoring failureRate 44.2->36.2 %, P90 9.59->7.45 m, but wrongAisle 26.7->31.7 % and jumpRate 16.1->16.9 % worse -> team question in PR), marked ready once for macOS CI; waiting for CI
 NOTE  2026-12-06T09:57Z EP-10 #375 section 5 implemented (external-static suite, labelled external) and reviewed (0 blocking, no truth leak, EP-09 smoke byte-identical); open untagged 1.4, 2.5, 3.6, 4.5, 5.3, 7.2 need zenodo download/real dataset files (proxy blocks zenodo) -> treated as local tasks; merge after PR CI
 NOTE  2026-12-06T09:57Z planning: EP-99 fix-pdf-export-long-product-ids specified (#403, review running); EP-91 dropped (already fixed by 1c7961c1)
+NOTE  2026-12-06T09:58Z planning: #403 (EP-99 spec, review fixed page-fit of column offsets; EP-91 dropped) merged
+CLAIM 2026-12-06T09:58Z fix-pdf-export-long-product-ids session_01HmikhQbv3cETLKxjMXKqdH
