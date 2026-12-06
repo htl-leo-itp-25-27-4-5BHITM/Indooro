@@ -24,11 +24,11 @@
 
 ## 3. Geometry
 
-- [ ] 3.1 `Tests/IndooroModelsTests/PortableSIMDPropertyTests.swift`: G1 for Float and Double using the tolerance helpers of `IndooroNavigationTestKit/AssertClose.swift` only if the Models target may depend on it; otherwise local relative-tolerance helper with the same numbers documented in `TESTING.md`.
-- [ ] 3.2 `Tests/IndooroNavigationTests/SegmentProjectionPropertyTests.swift`: G2 (`@testable import IndooroNavigation`; build `IndoorGraphEdge` and `IndoorGraph(nodes:edges:)` with two nodes per polyline) and G3 (`nearestNode` against brute force over `graph.nodes`).
-- [ ] 3.3 `Tests/IndooroNavigationTests/GraphRoutingPropertyTests.swift`: G4 (order independence, compare sorted tuples), G5 (symmetry with `turnPenalty: 0`, triangle inequality over `distances(fromNodeID:)`, route adjacency, penalty monotonicity), G6 (`unreachableShelves` against a flood fill written in the test over `distances(from:)`).
-- [ ] 3.4 `Tests/IndooroNavigationTests/TourOrderPropertyTests.swift`: G7 on `RandomLayouts` graphs; keep `TourPlannerTests` unchanged.
-- [ ] 3.5 Run `swift test --filter 'PortableSIMDPropertyTests|SegmentProjectionPropertyTests|GraphRoutingPropertyTests|TourOrderPropertyTests'`; handle failures as in 2.5.
+- [x] 3.1 `Tests/IndooroModelsTests/PortableSIMDPropertyTests.swift`: G1 for Float and Double using the tolerance helpers of `IndooroNavigationTestKit/AssertClose.swift` only if the Models target may depend on it; otherwise local relative-tolerance helper with the same numbers documented in `TESTING.md`.
+- [x] 3.2 `Tests/IndooroNavigationTests/SegmentProjectionPropertyTests.swift`: G2 (`@testable import IndooroNavigation`; build `IndoorGraphEdge` and `IndoorGraph(nodes:edges:)` with two nodes per polyline) and G3 (`nearestNode` against brute force over `graph.nodes`).
+- [x] 3.3 `Tests/IndooroNavigationTests/GraphRoutingPropertyTests.swift`: G4 (order independence, compare sorted tuples), G5 (symmetry with `turnPenalty: 0`, triangle inequality over `distances(fromNodeID:)`, route adjacency, penalty monotonicity), G6 (`unreachableShelves` against a flood fill written in the test over `distances(from:)`).
+- [x] 3.4 `Tests/IndooroNavigationTests/TourOrderPropertyTests.swift`: G7 on `RandomLayouts` graphs; keep `TourPlannerTests` unchanged.
+- [x] 3.5 Run `swift test --filter 'PortableSIMDPropertyTests|SegmentProjectionPropertyTests|GraphRoutingPropertyTests|TourOrderPropertyTests'`; handle failures as in 2.5.
 
 ## 4. Filters
 
