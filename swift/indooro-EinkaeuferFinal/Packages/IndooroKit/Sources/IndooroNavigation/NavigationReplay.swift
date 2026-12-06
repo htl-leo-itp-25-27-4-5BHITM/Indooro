@@ -351,8 +351,14 @@ public enum RecordingMetadata {
     /// Schema-Versionen, die dieser Leser kennt (der Schreiber bleibt bis Task 7.1 bei `/2`).
     public static let supportedSchemas = ["indooro-recording/2", "indooro-recording/3"]
 
-    private static func isDigits(_ text: Substring, maxCount: Int) -> Bool {
-        !text.isEmpty && text.count <= maxCount && text.allSatisfy { $0 >= "0" && $0 <= "9" }
+    /// ASCII digits U+0030...U+0039 only, judged on Unicode scalars (not `Character`s: `5` + U+0301 is one
+    /// grapheme that sorts between "0" and "9").
+    private static func isDigits(_ scalars: Substring.UnicodeScalarView, maxCount: Int) -> Bool {
+        !scalars.isEmpty && scalars.count <= maxCount && scalars.allSatisfy { (0x30...0x39).contains($0.value) }
+    }
+
+    private static func hasScalarPrefix(_ text: String, _ prefix: String) -> Bool {
+        text.unicodeScalars.starts(with: prefix.unicodeScalars)
     }
 
     /// `M<n>` fuer 0...999, sonst `nil`.
@@ -368,11 +374,11 @@ public enum RecordingMetadata {
     }
 
     public static func isValidMarker(_ text: String) -> Bool {
-        text.hasPrefix("M") && isDigits(text.dropFirst(), maxCount: 3)
+        hasScalarPrefix(text, "M") && isDigits(Substring(text).unicodeScalars.dropFirst(1), maxCount: 3)
     }
 
     public static func isValidSyncLabel(_ text: String) -> Bool {
-        text.hasPrefix("sync-") && isDigits(text.dropFirst(5), maxCount: 4)
+        hasScalarPrefix(text, "sync-") && isDigits(Substring(text).unicodeScalars.dropFirst(5), maxCount: 4)
     }
 
     /// `CFBundleShortVersionString (CFBundleVersion)`, auf erlaubte Zeichen `[0-9A-Za-z .()_-]` und 32 Zeichen begrenzt.

@@ -288,6 +288,7 @@
     },
     "marker": {
      "type": "string",
+     "x-rule": "marker-grammar",
      "pattern": "^M[0-9]{1,3}$"
     },
     "kind": {
@@ -503,6 +504,7 @@
     },
     "label": {
      "type": "string",
+     "x-rule": "sync-label-grammar",
      "pattern": "^sync-[0-9]{1,4}$"
     }
    }
