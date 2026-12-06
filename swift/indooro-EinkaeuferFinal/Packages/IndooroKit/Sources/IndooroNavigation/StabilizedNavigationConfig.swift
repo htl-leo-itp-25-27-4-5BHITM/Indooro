@@ -76,3 +76,11 @@ public struct PlanningConfig : Sendable {
     var twoOptMinimumGainMeters: Float = 0.01 // provisional
     var twoOptMaxPasses: Int = 50 // provisional
 }
+
+extension StabilizedNavigationConfig {
+    /// Motion model (steps and heading) switched on; default off. Public view of the internal motion settings.
+    public var motionAided: Bool {
+        get { motion.motionAided }
+        set { motion.motionAided = newValue }
+    }
+}

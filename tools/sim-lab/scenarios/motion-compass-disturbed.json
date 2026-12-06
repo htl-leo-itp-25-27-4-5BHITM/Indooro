@@ -1,0 +1,48 @@
+{
+ "schema": "indooro-sim-scenario/1",
+ "id": "motion-compass-disturbed",
+ "description": "Tour through a biased compass zone (+25 deg, accuracy +30) and a zone with invalid heading (accuracy -1).",
+ "tags": [
+  "motion",
+  "compass"
+ ],
+ "layout": {
+  "builtin": "demo-supermarket"
+ },
+ "beacons": {
+  "plan": "auto",
+  "spacingM": 8
+ },
+ "walker": {
+  "kind": "pause_tour",
+  "nStops": 6,
+  "pauseS": 8
+ },
+ "device": {
+  "profile": "profile-ios-default",
+  "offsetDb": 0,
+  "rangingPeriodS": 1.0,
+  "mode": "ranging"
+ },
+ "motion": {
+  "profile": "nominal",
+  "disturbanceZones": [
+   {
+    "x": 5,
+    "y": 4,
+    "w": 4,
+    "h": 4,
+    "biasDeg": 25,
+    "extraNoiseDeg": 4,
+    "accuracyAddDeg": 30
+   },
+   {
+    "x": 5,
+    "y": 2,
+    "w": 4,
+    "h": 2,
+    "invalid": true
+   }
+  ]
+ }
+}

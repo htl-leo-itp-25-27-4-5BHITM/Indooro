@@ -8,7 +8,7 @@ from typing import Dict, List, Optional
 
 import numpy as np
 
-from . import recording, rng, walker
+from . import motion, recording, rng, walker
 from .observation import measurement_lines
 from .scenario import Resolved, ScenarioError, load_scenario, resolve
 from .signal import Beacon, SignalSimulator
@@ -82,6 +82,8 @@ def run(r: Resolved, seed: int) -> Generated:
         for k, (t, x, y) in enumerate(walk.stops, 1):
             if t <= duration:
                 lines.append({"type": "truth", "t": r.start_epoch + t, "x": x, "y": y, "marker": f"M{k}", "kind": "marker"})
+    if r.motion is not None:
+        lines += motion.motion_lines(walk, r.motion, seed, duration, r.start_epoch)
     summary = {"kind": r.scenario["walker"]["kind"], "label": walk.label, "durationS": duration,
                "packets": len(packets), "aisleIds": _aisle_sequence(r, xy)}
     stem = f"{r.scenario['id']}-seed{seed}"
@@ -99,9 +101,9 @@ def _aisle_sequence(r: Resolved, xy: np.ndarray) -> List[str]:
 
 
 def generate(ref_or_scenario, seed: int, layout: Optional[str] = None, plan: Optional[str] = None,
-             world: Optional[str] = None) -> Generated:
+             world: Optional[str] = None, motion: Optional[str] = None) -> Generated:
     scenario = load_scenario(ref_or_scenario) if isinstance(ref_or_scenario, str) else ref_or_scenario
-    return run(resolve(scenario, layout, plan, world), seed)
+    return run(resolve(scenario, layout, plan, world, motion), seed)
 
 
 def write(gen: Generated, out_dir: str | Path) -> List[Path]:

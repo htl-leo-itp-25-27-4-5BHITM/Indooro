@@ -14,6 +14,7 @@ from typing import Dict, Iterable, Optional
 
 SCHEMA_V2 = "indooro-recording/2"
 DECLARABLE_ORIGINS = ("measured", "external", "simulated")
+COMPARISON_SCHEMA_V2 = "indooro-position-comparison/2"
 KEY = "recordingOrigin"  # Schluessel in `<name>-comparison.json`
 
 # Anzeige in Berichten (Deutsch). `unknown` wird nie als Messung dargestellt.
@@ -78,9 +79,21 @@ def is_measured_evidence(origin: object) -> bool:
     return origin == "measured"
 
 
+def comparison_key(data: Dict[str, object]) -> str:
+    """Schluessel der Herkunft in einer Vergleichsdatei: `/2` fuehrt sie in `origin`, das aeltere `/1` in `recordingOrigin`
+    (bei `/1` bezeichnet `origin` nur das alte Namens-Label `field`/`synthetic` und belegt nichts)."""
+    return "origin" if data.get("schema") == COMPARISON_SCHEMA_V2 else KEY
+
+
+def origin_of_comparison(data: Dict[str, object]) -> str:
+    """Herkunft aus einer Vergleichsdatei; alles ausser measured/simulated/external ist `unknown`."""
+    value = data.get(comparison_key(data))
+    return value if isinstance(value, str) and value in DECLARABLE_ORIGINS else "unknown"
+
+
 def annotate_comparison(path: Path, origin: str) -> None:
-    """Schreibt die Herkunft der Aufnahme in eine `*-comparison.json` (Schluessel `recordingOrigin`)."""
+    """Schreibt die Herkunft der Aufnahme in eine `*-comparison.json` (Schluessel siehe `comparison_key`)."""
     data = json.loads(path.read_text(encoding="utf-8"))
     if isinstance(data, dict):
-        data[KEY] = origin
+        data[comparison_key(data)] = origin
         path.write_text(json.dumps(data, sort_keys=True) + "\n", encoding="utf-8")

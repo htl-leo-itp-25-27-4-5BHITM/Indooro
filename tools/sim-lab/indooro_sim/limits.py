@@ -17,6 +17,9 @@ LIMITS = [
     ("real shopper behaviour", "Stops and speeds are scripted, not observed."),
     ("multi-floor", "One floor only."),
     ("clock error", "Perfect timestamps; no clock drift between phone and reference."),
+    ("raw IMU and gait physics (motion streams)", "Motion output is only `step` and `heading` lines: no accelerometer or gyroscope signal, no gait model, no turning-in-place steps, no step counting on stairs."),
+    ("real CMPedometer algorithm", "Step counts are a thinned (`p_miss`), delayed and batched version of true steps; update latency and batching of real devices are not documented and all motion parameters are assumptions."),
+    ("magnetic field and phone orientation (motion streams)", "No magnetic field map (disturbance zones are hand-placed rectangles), no carrying modes except the cart flag, and the heading error does not correlate with BLE noise."),
     ("iOS scan throttling", "iOS scan throttling and background behaviour are not modelled."),
 ]
 

@@ -28,6 +28,9 @@ let portableProducts: [Product] = [
     .library(name: "IndooroUpsell", type: .static, targets: ["IndooroUpsell"]),
     // Nur fuer Tests: synthetische Aufzeichnungen, Layouts und assertClose-Helfer (auch vom Root-Paket genutzt).
     .library(name: "IndooroNavigationTestKit", targets: ["IndooroNavigationTestKit"]),
+    // Headless replay of recordings through N positioning strategies (add-positioning-strategy-interface).
+    .library(name: "IndooroReplay", targets: ["IndooroReplay"]),
+    .executable(name: "indooro-replay", targets: ["IndooroReplayCLI"]),
 ]
 
 let portableTargets: [Target] = [
@@ -64,6 +67,23 @@ let portableTargets: [Target] = [
         name: "IndooroNavigationTests",
         dependencies: ["IndooroNavigation", "IndooroModels", "IndooroNavigationTestKit"],
         resources: [.copy("Resources")],
+        swiftSettings: [.swiftLanguageMode(.v5)]
+    ),
+    // Replay-Bibliothek: Wahrheitsspur, Kennzahlen, Strategielauf, Schema indooro-position-comparison/2.
+    // Nur Foundation und IndooroNavigation; baut auf Linux und macOS.
+    .target(
+        name: "IndooroReplay",
+        dependencies: ["IndooroNavigation", "IndooroModels"],
+        swiftSettings: [.swiftLanguageMode(.v5)]
+    ),
+    .executableTarget(
+        name: "IndooroReplayCLI",
+        dependencies: ["IndooroReplay", "IndooroNavigation"],
+        swiftSettings: [.swiftLanguageMode(.v5)]
+    ),
+    .testTarget(
+        name: "IndooroReplayTests",
+        dependencies: ["IndooroReplay", "IndooroNavigation", "IndooroModels", "IndooroNavigationTestKit"],
         swiftSettings: [.swiftLanguageMode(.v5)]
     ),
     // Reine Upsell-Plan-Logik (kanonischer Einkaufszustand, Opportunity-Identitaet, Retry-Regel); Foundation only.

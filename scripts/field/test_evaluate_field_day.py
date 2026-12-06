@@ -1,6 +1,6 @@
 """Tests für evaluate_field_day.py (Generalprobe des Feldtags).
 
-Die beiden Swift-Schritte (Replay `swift test`, Vergleich `swift run compare-positioning`) sind durch `stub_swift.py`
+Die beiden Swift-Schritte (Replay `swift test`, Replay `swift run indooro-replay`) sind durch `stub_swift.py`
 ersetzt: Getestet werden Anonymisierung, Prüfung, Regel, Bericht, Kommentar, Lab-Übergabe und Exit-Codes auf Linux
 und macOS. Was nur auf macOS läuft (echter Replay und Vergleich), deckt `scripts/field/README.md`
 ("Auswertung mit einem Befehl", Probelauf) ab und nicht dieser Test.
@@ -112,8 +112,48 @@ class VerdictCases(FieldDayCase):
         self.assertIn("ERGEBNIS: GEMISCHT", out)
         report = self.report()
         self.assertIn("### Auffällige Läufe", report)
-        self.assertIn("`rehearsal-eval-3.jsonl`: Engine klar schlechter", report)
+        self.assertIn("`rehearsal-eval-3.jsonl`: Kandidat klar schlechter", report)
         self.assertIn("Bedingung 2: **NICHT erfüllt**", report)
+
+
+class SchemaV2Cases(FieldDayCase):
+    def run_single(self, **kwargs):
+        runner = stub.make_compare_runner({}, (P(2.0), P(2.0)), self.compare_calls, single_strategy=True)
+        argv = [str(self.incoming), "--out", str(self.out), "--layout", str(LAYOUT), "--no-lab-import"]
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = efd.main(argv, replay_runner=stub.stub_replay_runner, compare_runner=runner)
+        return code, out.getvalue(), err.getvalue()
+
+    def test_stub_replay_writes_schema_two_with_two_strategies(self):
+        self.run_day(profiles(P(2.0), [P(1.4)] * 3))
+        data = json.loads((self.out / "work" / "rehearsal-eval-1-comparison.json").read_text(encoding="utf-8"))
+        self.assertEqual(data["schema"], "indooro-position-comparison/2")
+        self.assertEqual([item["id"] for item in data["strategies"]], ["trilateration", "candidate"])
+        self.assertEqual(set(data["summary"]), {"trilateration", "candidate"})
+        self.assertEqual(data["origin"], "simulated", "the rehearsal fixtures declare origin simulated in their /3 header")
+
+    def test_single_strategy_replay_reports_no_candidate_and_no_decision(self):
+        code, out, _ = self.run_single()
+        self.assertEqual(code, 0)
+        self.assertIn("no candidate strategy: no decision applicable", out)
+        self.assertNotIn("ERGEBNIS: BESSER", out)
+        report = self.report()
+        self.assertIn("KEIN KANDIDAT", report)
+        self.assertIn("no candidate strategy: no decision applicable", report)
+
+    def test_strategies_option_is_passed_to_the_replay_command(self):
+        seen = []
+
+        def runner(recording, layout, out_dir, name, warmup, strategies=None):
+            seen.append(strategies)
+            return 3
+
+        argv = [str(self.incoming), "--out", str(self.out), "--layout", str(LAYOUT), "--no-lab-import", "--strategies", "trilateration,weightedCentroid"]
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            efd.main(argv, replay_runner=stub.stub_replay_runner, compare_runner=runner)
+        self.assertTrue(seen)
+        self.assertEqual(set(seen), {"trilateration,weightedCentroid"})
 
 
 class InvalidRuns(FieldDayCase):

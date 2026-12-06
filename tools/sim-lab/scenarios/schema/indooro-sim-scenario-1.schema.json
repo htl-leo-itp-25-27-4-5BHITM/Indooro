@@ -315,15 +315,14 @@
     "type": "object",
     "additionalProperties": false,
     "required": [
-     "kind",
-     "beacon",
-     "fromS"
+     "kind"
     ],
     "properties": {
      "kind": {
       "enum": [
        "beacon_dead",
-       "beacon_flaky"
+       "beacon_flaky",
+       "step_counter_reset"
       ]
      },
      "beacon": {
@@ -342,9 +341,34 @@
       "type": "number",
       "minimum": 0,
       "maximum": 1
+     },
+     "atS": {
+      "type": "number",
+      "minimum": 0
      }
     },
     "allOf": [
+     {
+      "if": {
+       "properties": {
+        "kind": {
+         "enum": [
+          "beacon_dead",
+          "beacon_flaky"
+         ]
+        }
+       },
+       "required": [
+        "kind"
+       ]
+      },
+      "then": {
+       "required": [
+        "beacon",
+        "fromS"
+       ]
+      }
+     },
      {
       "if": {
        "properties": {
@@ -361,8 +385,145 @@
         "lossProb"
        ]
       }
+     },
+     {
+      "if": {
+       "properties": {
+        "kind": {
+         "const": "step_counter_reset"
+        }
+       },
+       "required": [
+        "kind"
+       ]
+      },
+      "then": {
+       "required": [
+        "atS"
+       ]
+      }
      }
     ]
+   }
+  },
+  "motion": {
+   "type": "object",
+   "additionalProperties": false,
+   "description": "Optional motion simulation (EP-27): step and heading lines. Parameter overrides must lie inside the registry range (checked at generation, exit code 2). All values are assumptions; output is simulated.",
+   "properties": {
+    "profile": {
+     "enum": [
+      "nominal",
+      "pessimistic",
+      "optimistic"
+     ]
+    },
+    "cart": {
+     "type": "boolean"
+    },
+    "facingBearingDeg": {
+     "type": "number"
+    },
+    "disturbanceZones": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "x",
+       "y",
+       "w",
+       "h"
+      ],
+      "properties": {
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       },
+       "w": {
+        "type": "number",
+        "exclusiveMinimum": 0
+       },
+       "h": {
+        "type": "number",
+        "exclusiveMinimum": 0
+       },
+       "biasDeg": {
+        "type": "number"
+       },
+       "extraNoiseDeg": {
+        "type": "number",
+        "minimum": 0
+       },
+       "accuracyAddDeg": {
+        "type": "number",
+        "minimum": 0
+       },
+       "invalid": {
+        "type": "boolean"
+       }
+      }
+     }
+    },
+    "step_length_m": {
+     "type": "number"
+    },
+    "step_length_person_sd": {
+     "type": "number"
+    },
+    "step_length_within_sd": {
+     "type": "number"
+    },
+    "p_miss": {
+     "type": "number"
+    },
+    "cart_p_miss": {
+     "type": "number"
+    },
+    "false_step_rate_hz": {
+     "type": "number"
+    },
+    "step_latency_s": {
+     "type": "number"
+    },
+    "step_latency_sd": {
+     "type": "number"
+    },
+    "step_report_period_s": {
+     "type": "number"
+    },
+    "distance_bias": {
+     "type": "number"
+    },
+    "heading_rate_hz": {
+     "type": "number"
+    },
+    "heading_lag_s": {
+     "type": "number"
+    },
+    "heading_bias_sd_deg": {
+     "type": "number"
+    },
+    "heading_drift_sd_deg": {
+     "type": "number"
+    },
+    "heading_drift_tau_s": {
+     "type": "number"
+    },
+    "heading_noise_sd_deg": {
+     "type": "number"
+    },
+    "heading_accuracy_base_deg": {
+     "type": "number"
+    },
+    "heading_dropout_prob": {
+     "type": "number"
+    },
+    "north_offset_deg": {
+     "type": "number"
+    }
    }
   }
  }
