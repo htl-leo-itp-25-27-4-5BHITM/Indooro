@@ -1,16 +1,16 @@
 ## 0. Preconditions
 
-- [ ] 0.1 Confirm `add-simulation-lab-core` is merged: `pip install -c tools/sim-lab/constraints.txt -e "tools/sim-lab[dev]" && simlab describe params --format json | head -c 200`.
-- [ ] 0.2 Confirm `extend-recording-format-provenance` is merged: `ls recording/schema/indooro-recording-3.schema.json` and read its `origin`, `source`, `receiver`, `truth.kind` definitions; adapt field names in design D3 if they differ.
+- [x] 0.1 Confirm `add-simulation-lab-core` is merged: `pip install -c tools/sim-lab/constraints.txt -e "tools/sim-lab[dev]" && simlab describe params --format json | head -c 200`.
+- [x] 0.2 Confirm `extend-recording-format-provenance` is merged: `ls recording/schema/indooro-recording-3.schema.json` and read its `origin`, `source`, `receiver`, `truth.kind` definitions; adapt field names in design D3 if they differ.
 - [ ] 0.3 For the static-point part (section 5 only): confirm `add-positioning-benchmark-harness` and `add-positioning-strategy-interface` are merged (`simlab benchmark --help` lists `run`; `indooro-replay --help` works). Sections 1 to 4 do not need them.
-- [ ] 0.4 Record the starting state: `git log -1 --format=%H`, `git check-ignore -v research-data/external/x` (expected: matches `/research-data/`), `ls research-data/external 2>&1`, outbound network check `curl -sI https://zenodo.org | head -1` (note the result; without network the pins in 1.4 stay null).
-- [ ] 0.5 Create branch `eng/import-external-ble-datasets`; run `npx -y @fission-ai/openspec@1.3.1 validate import-external-ble-datasets --strict`.
+- [x] 0.4 Record the starting state: `git log -1 --format=%H`, `git check-ignore -v research-data/external/x` (expected: matches `/research-data/`), `ls research-data/external 2>&1`, outbound network check `curl -sI https://zenodo.org | head -1` (note the result; without network the pins in 1.4 stay null).
+- [x] 0.5 Create branch `eng/import-external-ble-datasets`; run `npx -y @fission-ai/openspec@1.3.1 validate import-external-ble-datasets --strict`.
 
 ## 1. Registry, licence table, git hygiene
 
-- [ ] 1.1 Write `tests/datasets/test_git_hygiene.py` (no tracked dataset patterns, `git check-ignore` succeeds, no file below `research-data/` tracked) and `tests/datasets/test_registry.py` (schema of `registry.json`, scope list is exactly the three ids, every entry cites `ble-datasets.md`, unknown id exits 2); expect failures.
-- [ ] 1.2 Create `tools/sim-lab/datasets/registry.json` and its JSON Schema with the three entries; fill DOI, URLs, licences and notes from `docs/engineering/research/ble-datasets.md` (UJI note records Zenodo "MIT" versus archive CC BY 4.0), citation strings, receivers, capability flags; leave `sha256` null until 1.4.
-- [ ] 1.3 Implement `indooro_sim/datasets/registry.py` and `simlab dataset list [--format json|markdown]`; generate `tools/sim-lab/docs/DATASETS.md` (licence table, citation, mapping limits per dataset, "checksums are trust-on-first-use" note) with a drift test.
+- [x] 1.1 Write `tests/datasets/test_git_hygiene.py` (no tracked dataset patterns, `git check-ignore` succeeds, no file below `research-data/` tracked) and `tests/datasets/test_registry.py` (schema of `registry.json`, scope list is exactly the three ids, every entry cites `ble-datasets.md`, unknown id exits 2); expect failures.
+- [x] 1.2 Create `tools/sim-lab/datasets/registry.json` and its JSON Schema with the three entries; fill DOI, URLs, licences and notes from `docs/engineering/research/ble-datasets.md` (UJI note records Zenodo "MIT" versus archive CC BY 4.0), citation strings, receivers, capability flags; leave `sha256` null until 1.4.
+- [x] 1.3 Implement `indooro_sim/datasets/registry.py` and `simlab dataset list [--format json|markdown]`; generate `tools/sim-lab/docs/DATASETS.md` (licence table, citation, mapping limits per dataset, "checksums are trust-on-first-use" note) with a drift test.
 - [ ] 1.4 (Mensch or network session) Download each dataset once with the fetcher of section 2, compute SHA-256, compare with the MD5 from `https://zenodo.org/api/records/<id>` (`files[].checksum`) for UJI and Pascacio, write the pins into `registry.json` (member manifest hash for Pascacio, licence-file hashes for all three), commit. If no network is available, leave the pins null and record that `fetch` is blocked with `E_CHECKSUM_UNPINNED`.
 
 ## 2. Fetch and verify

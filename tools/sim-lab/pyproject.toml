@@ -20,8 +20,8 @@ dev = ["pytest", "jsonschema"]
 simlab = "indooro_sim.cli:main"
 
 [tool.setuptools]
-packages = ["indooro_sim"]
+packages = ["indooro_sim", "indooro_sim.datasets", "indooro_sim.datasets.adapters"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["performance: provisional run-time budget, measured on the CI runner"]
+markers = ["performance: provisional run-time budget, measured on the CI runner", "dataset: needs real files under research-data/external (skipped when absent)"]
