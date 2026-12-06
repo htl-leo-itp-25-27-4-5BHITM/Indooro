@@ -4,16 +4,33 @@ import at.htl.model.Product;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.annotation.PreDestroy;
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.io.MemoryUsageSetting;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
 
 import java.io.File;
+import java.time.Duration;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.*;
 import java.util.regex.Matcher;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Future;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.SynchronousQueue;
+import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.LongSupplier;
 import java.util.regex.Pattern;
 
 @ApplicationScoped
@@ -32,6 +49,87 @@ public class PdfImportService {
 
     static final long MAX_PDF_BYTES = 10L * 1024 * 1024;
     static final int MAX_PDF_PAGES = 50;
+    static final int MAX_PAGE_CHARS = 200_000;
+    static final int MAX_TEXT_CHARS = 2_000_000;
+    static final Duration PARSE_BUDGET = Duration.ofSeconds(20);
+
+    private static final String SCRATCH_EXCEEDED = "Maximum allowed scratch file memory exceeded";
+
+    private final PdfParseLimits limits;
+    private final LongSupplier clock;
+    private final Object poolLock = new Object();
+    private ThreadPoolExecutor pool;
+
+    public PdfImportService() {
+        this(PdfParseLimits.DEFAULT, System::nanoTime);
+    }
+
+    PdfImportService(PdfParseLimits limits, LongSupplier clock) {
+        this.limits = limits;
+        this.clock = clock;
+    }
+
+    PdfParseLimits limits() {
+        return limits;
+    }
+
+    @PreDestroy
+    void shutdown() {
+        synchronized (poolLock) {
+            if (pool != null) {
+                pool.shutdownNow();
+                pool = null;
+            }
+        }
+    }
+
+    private ExecutorService pool() {
+        synchronized (poolLock) {
+            if (pool == null) {
+                BlockingQueue<Runnable> queue = limits.poolQueue() <= 0
+                        ? new SynchronousQueue<>() : new ArrayBlockingQueue<>(limits.poolQueue());
+                AtomicInteger n = new AtomicInteger();
+                ThreadFactory tf = r -> {
+                    Thread t = new Thread(r, "pdf-parse-" + n.incrementAndGet());
+                    t.setDaemon(true);
+                    return t;
+                };
+                pool = new ThreadPoolExecutor(limits.poolThreads(), limits.poolThreads(), 30, TimeUnit.SECONDS, queue, tf,
+                        new ThreadPoolExecutor.AbortPolicy());
+                pool.allowCoreThreadTimeOut(true);
+            }
+            return pool;
+        }
+    }
+
+    /**
+     * Runs {@code body} on the parse pool and waits at most budget + grace. The cooperative checks inside the body stop
+     * normal work earlier; this is the hard bound for a body that does not return (PDFBox does not react to interrupts).
+     */
+    <T> T runBounded(Callable<T> body, PdfParseLimits lim) throws IOException {
+        Future<T> future;
+        try {
+            future = pool().submit(body);
+        } catch (RejectedExecutionException busy) {
+            throw new PdfBudgetExceededException(PdfBudgetExceededException.Reason.BUSY, busy);
+        }
+        try {
+            return future.get(lim.budget().plus(lim.hardGrace()).toNanos(), TimeUnit.NANOSECONDS);
+        } catch (TimeoutException timeout) {
+            future.cancel(true);
+            throw new PdfBudgetExceededException(PdfBudgetExceededException.Reason.TIME, timeout);
+        } catch (InterruptedException interrupted) {
+            future.cancel(true);
+            Thread.currentThread().interrupt();
+            throw new PdfBudgetExceededException(PdfBudgetExceededException.Reason.TIME, interrupted);
+        } catch (ExecutionException failed) {
+            Throwable cause = failed.getCause();
+            if (cause instanceof IOException io) throw io;
+            if (cause instanceof RuntimeException re) throw re;
+            if (cause instanceof Error err) throw err;
+            throw new IllegalStateException(cause);
+        }
+    }
 
     // Header (überall im Text), Zahlen begrenzt
     private static final Pattern HEADER_ANYWHERE =
@@ -136,29 +234,12 @@ public class PdfImportService {
         if (pdfBytes.length > MAX_PDF_BYTES) {
             throw new PdfInputException("PDF-Datei ist zu gross (maximal 10 MB).");
         }
-        List<String> pages = new ArrayList<>();
-        try (PDDocument doc = Loader.loadPDF(pdfBytes)) {
-            if (doc.isEncrypted()) {
-                throw new PdfUnreadableException("PDF ist verschluesselt.", null);
-            }
-            if (doc.getNumberOfPages() > MAX_PDF_PAGES) {
-                throw new PdfInputException("PDF hat zu viele Seiten (maximal " + MAX_PDF_PAGES + ").");
-            }
-            PDFTextStripper stripper = new PDFTextStripper();
-            stripper.setSortByPosition(true);
-            stripper.setLineSeparator("\n");
-            for (int page = 1; page <= doc.getNumberOfPages(); page++) {
-                stripper.setStartPage(page);
-                stripper.setEndPage(page);
-                pages.add(stripper.getText(doc));
-            }
+        List<String> pages;
+        try {
+            pages = runBounded(() -> loadAndExtract(pdfBytes, true), limits);
+        } catch (PdfInputException | PdfUnreadableException | PdfBudgetExceededException e) {
+            throw e;
         } catch (IOException | RuntimeException e) {
-            if (e instanceof PdfInputException input) {
-                throw input;
-            }
-            if (e instanceof PdfUnreadableException unreadable) {
-                throw unreadable;
-            }
             throw new PdfUnreadableException("PDF konnte nicht gelesen werden.", e);
         }
         return parseDetailedPages(pages);
@@ -262,14 +343,74 @@ public class PdfImportService {
 
     private String extractText(byte[] pdfBytes) throws IOException {
         if (pdfBytes == null || pdfBytes.length == 0) return "";
-        try (PDDocument doc = Loader.loadPDF(pdfBytes)) {
-            if (doc.getNumberOfPages() > MAX_PDF_PAGES) {
-                throw new PdfInputException("PDF hat zu viele Seiten (maximal " + MAX_PDF_PAGES + ").");
+        List<String> pages = runBounded(() -> loadAndExtract(pdfBytes, false), limits);
+        return String.join("", pages);
+    }
+
+    /**
+     * Loads with a bounded stream cache and extracts the text page by page under the budget. API verified against
+     * pdfbox 3.0.1 / pdfbox-io 3.0.1: {@code Loader.loadPDF(byte[], String, InputStream, String,
+     * StreamCacheCreateFunction)} and {@code MemoryUsageSetting.setupMixed(long, long).streamCache}.
+     */
+    private List<String> loadAndExtract(byte[] pdfBytes, boolean rejectEncrypted) throws IOException {
+        PdfParseBudget budget = new PdfParseBudget(limits, clock);
+        try (PDDocument doc = Loader.loadPDF(pdfBytes, "", null, null,
+                MemoryUsageSetting.setupMixed(4L << 20, limits.maxScratchBytes()).streamCache)) {
+            if (rejectEncrypted && doc.isEncrypted()) {
+                throw new PdfUnreadableException("PDF ist verschluesselt.", null);
             }
-            PDFTextStripper stripper = new PDFTextStripper();
+            if (doc.getNumberOfPages() > limits.maxPages()) {
+                throw new PdfInputException("PDF hat zu viele Seiten (maximal " + limits.maxPages() + ").");
+            }
+            BudgetedStripper stripper = new BudgetedStripper(budget);
             stripper.setSortByPosition(true);
             stripper.setLineSeparator("\n");
-            return stripper.getText(doc);
+            List<String> pages = new ArrayList<>();
+            for (int page = 1; page <= doc.getNumberOfPages(); page++) {
+                budget.checkTime();
+                stripper.setStartPage(page);
+                stripper.setEndPage(page);
+                pages.add(stripper.getText(doc));
+            }
+            return pages;
+        } catch (IOException e) {
+            if (isScratchExceeded(e)) {
+                throw new PdfBudgetExceededException(PdfBudgetExceededException.Reason.MEMORY, e);
+            }
+            throw e;
+        } catch (RuntimeException e) {
+            if (!(e instanceof PdfBudgetExceededException) && isScratchExceeded(e)) {
+                throw new PdfBudgetExceededException(PdfBudgetExceededException.Reason.MEMORY, e);
+            }
+            throw e;
+        }
+    }
+
+    static boolean isScratchExceeded(Throwable t) {
+        String text = SCRATCH_EXCEEDED;
+        for (int i = 0; t != null && i < 20; i++, t = t.getCause()) {
+            if (t.getMessage() != null && t.getMessage().contains(text)) return true;
+        }
+        return false;
+    }
+
+    private static final class BudgetedStripper extends PDFTextStripper {
+        private final PdfParseBudget budget;
+
+        BudgetedStripper(PdfParseBudget budget) throws IOException {
+            this.budget = budget;
+        }
+
+        @Override
+        protected void startPage(org.apache.pdfbox.pdmodel.PDPage page) throws IOException {
+            budget.startPage();
+            super.startPage(page);
+        }
+
+        @Override
+        protected void writeString(String text, java.util.List<org.apache.pdfbox.text.TextPosition> textPositions) throws IOException {
+            budget.addChars(text.length());
+            super.writeString(text, textPositions);
         }
     }
 

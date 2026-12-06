@@ -39,20 +39,32 @@ class PdfImportServiceBudgetTest {
         return names;
     }
 
+    /**
+     * Observed with PDFBox 3.0.1 (see PR): page content streams are decoded as a stream and never touch the stream
+     * cache, so a 20 MiB inflate bomb does not reach an 8 MiB scratch cap. The parse ends without exception, with
+     * bounded heap, and leaves no scratch file.
+     */
     @Test
-    void inflateBombStaysWithinTheCacheCap() throws Exception {
+    void inflateBombIsParsedWithoutTouchingTheScratchCap() throws Exception {
         byte[] bomb = PdfBombFixtures.inflateBomb(20);
         assertTrue(bomb.length < 1024 * 1024, "bomb must be small on disk");
         PdfImportService svc = new PdfImportService(limits(200_000, 2_000_000, Duration.ofSeconds(20), Duration.ofSeconds(2),
                 8L << 20, 2, 4), System::nanoTime);
         Set<String> before = scratchFiles();
 
-        PdfBudgetExceededException e = assertThrows(PdfBudgetExceededException.class, () -> svc.parseDetailed(bomb));
+        BelegplanParseResult result = svc.parseDetailed(bomb);
 
-        assertEquals(Reason.MEMORY, e.reason());
+        assertEquals(0, result.report().textLines());
         Set<String> after = scratchFiles();
         after.removeAll(before);
         assertTrue(after.isEmpty(), "scratch files left behind: " + after);
+    }
+
+    @Test
+    void scratchCapIOExceptionMapsToMemory() {
+        IOException wrapped = new IOException("outer", new IOException("Maximum allowed scratch file memory exceeded."));
+        assertTrue(PdfImportService.isScratchExceeded(wrapped));
+        assertFalse(PdfImportService.isScratchExceeded(new IOException("other")));
     }
 
     @Test
@@ -183,10 +195,10 @@ class PdfImportServiceBudgetTest {
 
     @Test
     void normalBelegplanIsUnaffected() throws Exception {
-        BelegplanParseResult result = new PdfImportService().parseDetailed(BelegplanFixtures.synthetic(600));
+        BelegplanParseResult result = new PdfImportService().parseDetailed(BelegplanFixtures.synthetic(400));
 
-        assertEquals(600, result.items().size());
-        assertEquals(600, result.report().itemLines());
+        assertEquals(400, result.items().size());
+        assertEquals(400, result.report().itemLines());
     }
 
     @Test

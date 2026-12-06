@@ -111,3 +111,7 @@ Ein Produkt kann „nicht verfügbar“ (ausverkauft oder ausgelistet) oder „v
 - **Bestätigung passt nicht:** Seite neu laden und neu abgleichen.
 
 (Mensch: Erster Import mit einer echten Händlerdatei, Dauer und Ablehnungsgründe notieren; offen: Passen die echten Artikelnummern in eine ganze Zahl?)
+
+## PDF zu aufwendig (Belegplan-Import)
+
+Meldet der Belegplan-Import `422 PDF_TOO_COMPLEX`, hat das PDF eine Verarbeitungsgrenze überschritten, obwohl es unter 10 MB und 50 Seiten liegt: mehr als 20 Sekunden Verarbeitungszeit, mehr als 200000 Zeichen Text auf einer Seite oder 2000000 Zeichen insgesamt, die Speichergrenze des PDF-Parsers (Scratch-Datei höchstens 256 MiB, liegt im Temp-Verzeichnis `java.io.tmpdir` und wird nach dem Parsen entfernt) oder beide Parser-Threads sind belegt (kurz später erneut versuchen). Die Meldung nennt die Grenze bewusst nicht. Ein echter Belegplan liegt weit darunter; ein kleineres oder neu exportiertes PDF verwenden. Der Server braucht für den Parser bis zu 256 MiB freien Platz pro laufendem Parse im Temp-Verzeichnis. Dasselbe gilt für `POST /api/convert/pdf-to-json`.

@@ -3,11 +3,16 @@
 ### Requirement: PDF parsing uses a bounded stream cache
 The backend SHALL parse every uploaded PDF (Belegplan import and `POST /api/import/pdf-to-json`) with a PDFBox stream cache that keeps decoded stream data out of the unbounded heap and caps its total size. It SHALL keep rejecting files over 10 MiB and documents over 50 pages before any text extraction.
 
-#### Scenario: Inflate bomb stays within the cache cap
-- **GIVEN** a generated PDF below 10 MiB whose compressed content stream inflates to more than the scratch cap, and a service with a scratch cap of 8 MiB
+#### Scenario: Inflate bomb is parsed without touching the scratch cap
+- **GIVEN** a generated PDF below 10 MiB whose compressed page content stream inflates to 20 MiB, and a service with a scratch cap of 8 MiB
 - **WHEN** it is parsed with `parseDetailed`
-- **THEN** a `PdfBudgetExceededException` with reason `MEMORY` is thrown
+- **THEN** the parse ends without exception and without text (PDFBox 3.0.1 decodes page content as a stream and does not use the stream cache for it)
 - **AND** no temporary scratch file of the parse is left in `java.io.tmpdir`
+
+#### Scenario: Scratch cap overflow maps to MEMORY
+- **GIVEN** an `IOException` whose cause chain contains "Maximum allowed scratch file memory exceeded."
+- **WHEN** the service classifies it
+- **THEN** it is treated as a memory budget violation (`PdfBudgetExceededException` with reason `MEMORY`)
 
 #### Scenario: Page limit is checked before extraction
 - **GIVEN** a generated PDF with 51 pages
