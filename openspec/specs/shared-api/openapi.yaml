@@ -2128,6 +2128,77 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/stores/{storeId}/catalog/import-sessions/belegplan:
+    parameters:
+      - $ref: "#/components/parameters/StoreIdPath"
+    post:
+      tags: [catalog-import]
+      operationId: createBelegplanImportSession
+      summary: Turn a Belegplan PDF into a catalogue import session with a parse report (nothing is written).
+      description: "Parses the PDF (text layer only, no OCR), maps every item line to an import row and creates an OPEN session classified by the same planner as CSV rows. Prices come from the optional `prices` list (`id;preis`), else from the store's product with that id, else the row is rejected PRICE_MISSING. Products are MISSING only inside the category/meter blocks found in the PDF; applying with removal is refused (409 BELEGPLAN_UNPARSED_LINES) while the report has unparsed item lines or items outside any header. The PDF is not stored, only its SHA-256 and the report. Errors carry `CODE: text`: PDF_UNREADABLE, PDF_NO_TEXT_LAYER, BELEGPLAN_NO_ITEMS (report attached) and TOO_MANY_ROWS are 422; size and page limits and PRICES_TOO_LARGE/PRICES_TOO_MANY_LINES are 400. The same PDF and price list while a session is OPEN answers 200 with `Idempotent-Replay: true`."
+      security: [{ oidcSession: [] }, { bearerAuth: [] }]
+      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-consumers: [admin-ui]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  contentMediaType: application/pdf
+                  description: Belegplan PDF, at most 10 MB and 50 pages.
+                prices:
+                  type: string
+                  contentMediaType: text/csv
+                  description: Optional price list `id;preis`, at most 256 KiB and 10000 lines.
+      responses:
+        "200":
+          description: Replay of an existing OPEN session.
+          headers:
+            Idempotent-Replay:
+              schema: { type: string, enum: ["true"] }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BelegplanParseResponse" }
+        "201":
+          description: Session created.
+          headers:
+            Location:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BelegplanParseResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /api/stores/{storeId}/catalog/import-sessions/{sessionId}/belegplan-report:
+    parameters:
+      - $ref: "#/components/parameters/StoreIdPath"
+      - $ref: "#/components/parameters/ImportSessionIdPath"
+    get:
+      tags: [catalog-import]
+      operationId: getBelegplanImportReport
+      summary: The stored parse report of a session that was created from a Belegplan PDF.
+      security: [{ oidcSession: [] }, { bearerAuth: [] }]
+      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-consumers: [admin-ui]
+      responses:
+        "200":
+          description: Parse report.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ParseReport" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/stores/{storeId}/catalog/import-sessions/{sessionId}:
     parameters:
       - $ref: "#/components/parameters/StoreIdPath"
@@ -2765,6 +2836,70 @@ components:
       properties:
         removeMissing: { type: [boolean, "null"] }
         skipRejected: { type: [boolean, "null"] }
+        missingScope:
+          type: [array, "null"]
+          description: "Set by the Belegplan import only (ignored on create): `category/meter` entries; only products below them can be MISSING."
+          items: { type: string }
+        removeMissingBlockedReason:
+          type: [string, "null"]
+          description: "Set by the Belegplan import only (ignored on create): when present, applying with removal is refused with this code (BELEGPLAN_UNPARSED_LINES)."
+    BelegplanParseResponse:
+      type: object
+      required: [session, report]
+      properties:
+        session: { $ref: "#/components/schemas/CatalogImportSessionResponse" }
+        report: { $ref: "#/components/schemas/ParseReport" }
+    ParseReport:
+      type: object
+      required: [pages, textLines, itemLines, headers, unparsedItemLines, ignored, itemsOutsideHeader, duplicateLayoutCodes, inconsistentItems, priceListIssues]
+      properties:
+        pages: { type: integer, minimum: 0 }
+        textLines: { type: integer, minimum: 0, description: Non-blank text lines of all pages. }
+        itemLines: { type: integer, minimum: 0, description: Recognised item lines. }
+        headers:
+          type: array
+          items: { $ref: "#/components/schemas/BelegplanHeaderInfo" }
+        unparsedItemLines: { type: integer, minimum: 0, description: "Lines that start with B<digits>-P<digits> but do not match the item pattern." }
+        ignored:
+          type: array
+          maxItems: 200
+          description: The first unparsed item lines, text cut to 80 characters.
+          items: { $ref: "#/components/schemas/BelegplanIgnoredLine" }
+        itemsOutsideHeader: { type: integer, minimum: 0 }
+        duplicateLayoutCodes:
+          type: array
+          items: { $ref: "#/components/schemas/BelegplanDuplicateLayout" }
+        inconsistentItems: { type: integer, minimum: 0, description: Items whose layout code disagrees with their header or position marker. }
+        priceListIssues:
+          type: array
+          items: { $ref: "#/components/schemas/BelegplanPriceListIssue" }
+    BelegplanHeaderInfo:
+      type: object
+      required: [category, meter, page, itemCount]
+      properties:
+        category: { type: integer }
+        meter: { type: integer }
+        page: { type: integer, minimum: 1 }
+        itemCount: { type: integer, minimum: 0 }
+    BelegplanIgnoredLine:
+      type: object
+      required: [page, line, text]
+      properties:
+        page: { type: integer, minimum: 1 }
+        line: { type: integer, minimum: 1 }
+        text: { type: string, maxLength: 80 }
+    BelegplanDuplicateLayout:
+      type: object
+      required: [layoutCode, count]
+      properties:
+        layoutCode: { type: string }
+        count: { type: integer, minimum: 2 }
+    BelegplanPriceListIssue:
+      type: object
+      required: [line, text]
+      properties:
+        line: { type: integer, minimum: 1 }
+        text: { type: string }
     ApplyRequest:
       type: object
       properties:

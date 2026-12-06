@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import jakarta.enterprise.context.ApplicationScoped;
 import org.apache.pdfbox.Loader;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
 
@@ -84,17 +85,21 @@ public class PdfImportService {
                                 String layoutCode, String headerCategory, String headerMeter,
                                 String issueCode, String issueText) {}
 
-    public record HeaderInfo(int category, int meter, int page, int itemCount) {}
+    public record HeaderInfo(@Schema(required = true) int category, @Schema(required = true) int meter, @Schema(required = true) int page, @Schema(required = true) int itemCount) {}
 
-    public record IgnoredLine(int page, int line, String text) {}
+    public record IgnoredLine(@Schema(required = true) int page, @Schema(required = true) int line, @Schema(required = true) String text) {}
 
-    public record DuplicateLayout(String layoutCode, int count) {}
+    public record DuplicateLayout(@Schema(required = true) String layoutCode, @Schema(required = true) int count) {}
 
-    public record PriceListIssue(int line, String text) {}
+    public record PriceListIssue(@Schema(required = true) int line, @Schema(required = true) String text) {}
 
-    public record ParseReport(int pages, int textLines, int itemLines, List<HeaderInfo> headers, int unparsedItemLines,
-                              List<IgnoredLine> ignored, int itemsOutsideHeader, List<DuplicateLayout> duplicateLayoutCodes,
-                              int inconsistentItems, List<PriceListIssue> priceListIssues) {
+    public record ParseReport(@Schema(required = true) int pages, @Schema(required = true) int textLines,
+                              @Schema(required = true) int itemLines, @Schema(required = true) List<HeaderInfo> headers,
+                              @Schema(required = true) int unparsedItemLines, @Schema(required = true) List<IgnoredLine> ignored,
+                              @Schema(required = true) int itemsOutsideHeader,
+                              @Schema(required = true) List<DuplicateLayout> duplicateLayoutCodes,
+                              @Schema(required = true) int inconsistentItems,
+                              @Schema(required = true) List<PriceListIssue> priceListIssues) {
         public ParseReport withPriceListIssues(List<PriceListIssue> issues) {
             return new ParseReport(pages, textLines, itemLines, headers, unparsedItemLines, ignored, itemsOutsideHeader,
                     duplicateLayoutCodes, inconsistentItems, issues);

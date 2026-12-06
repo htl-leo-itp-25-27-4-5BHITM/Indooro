@@ -1335,6 +1335,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stores/{storeId}/catalog/import-sessions/belegplan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn a Belegplan PDF into a catalogue import session with a parse report (nothing is written).
+         * @description Parses the PDF (text layer only, no OCR), maps every item line to an import row and creates an OPEN session classified by the same planner as CSV rows. Prices come from the optional `prices` list (`id;preis`), else from the store's product with that id, else the row is rejected PRICE_MISSING. Products are MISSING only inside the category/meter blocks found in the PDF; applying with removal is refused (409 BELEGPLAN_UNPARSED_LINES) while the report has unparsed item lines or items outside any header. The PDF is not stored, only its SHA-256 and the report. Errors carry `CODE: text`: PDF_UNREADABLE, PDF_NO_TEXT_LAYER, BELEGPLAN_NO_ITEMS (report attached) and TOO_MANY_ROWS are 422; size and page limits and PRICES_TOO_LARGE/PRICES_TOO_MANY_LINES are 400. The same PDF and price list while a session is OPEN answers 200 with `Idempotent-Replay: true`.
+         */
+        post: operations["createBelegplanImportSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stores/{storeId}/catalog/import-sessions/{sessionId}/belegplan-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+                sessionId: components["parameters"]["ImportSessionIdPath"];
+            };
+            cookie?: never;
+        };
+        /** The stored parse report of a session that was created from a Belegplan PDF. */
+        get: operations["getBelegplanImportReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stores/{storeId}/catalog/import-sessions/{sessionId}": {
         parameters: {
             query?: never;
@@ -1641,6 +1683,50 @@ export interface components {
         ImportOptions: {
             removeMissing?: boolean | null;
             skipRejected?: boolean | null;
+            /** @description Set by the Belegplan import only (ignored on create): `category/meter` entries; only products below them can be MISSING. */
+            missingScope?: string[] | null;
+            /** @description Set by the Belegplan import only (ignored on create): when present, applying with removal is refused with this code (BELEGPLAN_UNPARSED_LINES). */
+            removeMissingBlockedReason?: string | null;
+        };
+        BelegplanParseResponse: {
+            session: components["schemas"]["CatalogImportSessionResponse"];
+            report: components["schemas"]["ParseReport"];
+        };
+        ParseReport: {
+            pages: number;
+            /** @description Non-blank text lines of all pages. */
+            textLines: number;
+            /** @description Recognised item lines. */
+            itemLines: number;
+            headers: components["schemas"]["BelegplanHeaderInfo"][];
+            /** @description Lines that start with B<digits>-P<digits> but do not match the item pattern. */
+            unparsedItemLines: number;
+            /** @description The first unparsed item lines, text cut to 80 characters. */
+            ignored: components["schemas"]["BelegplanIgnoredLine"][];
+            itemsOutsideHeader: number;
+            duplicateLayoutCodes: components["schemas"]["BelegplanDuplicateLayout"][];
+            /** @description Items whose layout code disagrees with their header or position marker. */
+            inconsistentItems: number;
+            priceListIssues: components["schemas"]["BelegplanPriceListIssue"][];
+        };
+        BelegplanHeaderInfo: {
+            category: number;
+            meter: number;
+            page: number;
+            itemCount: number;
+        };
+        BelegplanIgnoredLine: {
+            page: number;
+            line: number;
+            text: string;
+        };
+        BelegplanDuplicateLayout: {
+            layoutCode: string;
+            count: number;
+        };
+        BelegplanPriceListIssue: {
+            line: number;
+            text: string;
         };
         ApplyRequest: {
             removeMissing?: boolean | null;
@@ -5215,6 +5301,81 @@ export interface operations {
                 content?: never;
             };
             422: components["responses"]["ValidationFailed"];
+        };
+    };
+    createBelegplanImportSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** @description Belegplan PDF, at most 10 MB and 50 pages. */
+                    file: string;
+                    /** @description Optional price list `id;preis`, at most 256 KiB and 10000 lines. */
+                    prices?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Replay of an existing OPEN session. */
+            200: {
+                headers: {
+                    "Idempotent-Replay"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BelegplanParseResponse"];
+                };
+            };
+            /** @description Session created. */
+            201: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BelegplanParseResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getBelegplanImportReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+                sessionId: components["parameters"]["ImportSessionIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Parse report. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParseReport"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     getCatalogImportSession: {
