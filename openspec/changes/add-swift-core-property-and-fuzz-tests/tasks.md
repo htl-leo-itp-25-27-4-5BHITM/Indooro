@@ -32,14 +32,14 @@
 
 ## 4. Filters
 
-- [ ] 4.1 `Tests/IndooroNavigationTests/KalmanFilterPropertyTests.swift`: F1 including the characterisation test for NaN and infinite input (assert today's observed behaviour, comment: "documents current behaviour, not a requirement").
-- [ ] 4.2 `Tests/IndooroNavigationTests/PoseFusionPropertyTests.swift`: F2 using `PoseFusionConfig()` defaults and a randomised config in the ranges of `StabilizedNavigationConfig.swift` lines 43 to 53.
-- [ ] 4.3 Run `swift test --filter 'KalmanFilterPropertyTests|PoseFusionPropertyTests'`.
+- [x] 4.1 `Tests/IndooroNavigationTests/KalmanFilterPropertyTests.swift`: F1 including the characterisation test for NaN and infinite input (assert today's observed behaviour, comment: "documents current behaviour, not a requirement").
+- [x] 4.2 `Tests/IndooroNavigationTests/PoseFusionPropertyTests.swift`: F2 using `PoseFusionConfig()` defaults and a randomised config in the ranges of `StabilizedNavigationConfig.swift` lines 43 to 53.
+- [x] 4.3 Run `swift test --filter 'KalmanFilterPropertyTests|PoseFusionPropertyTests'`.
 
 ## 5. Regression seeds
 
-- [ ] 5.1 Create `Tests/IndooroNavigationTests/Resources/property-regressions.json` (`[]` at first) and `Tests/IndooroNavigationTests/PropertyRegressionTests.swift` with the registry of design D7; each property file from groups 2 to 4 registers its closure under its id (P1 to P5, G1 to G7, F1, F2). Tests: unknown id fails, empty file passes, a temporary in-test entry replays exactly one case.
-- [ ] 5.2 For every failure recorded under 2.5, 3.5, 4.3 add an entry with `status` and `reason`; list the same items in the PR under "Found, not fixed".
+- [x] 5.1 Create `Tests/IndooroNavigationTests/Resources/property-regressions.json` (`[]` at first) and `Tests/IndooroNavigationTests/PropertyRegressionTests.swift` with the registry of design D7; each property file from groups 2 to 4 registers its closure under its id (P1 to P5, G1 to G7, F1, F2). Tests: unknown id fails, empty file passes, a temporary in-test entry replays exactly one case.
+- [x] 5.2 For every failure recorded under 2.5, 3.5, 4.3 add an entry with `status` and `reason`; list the same items in the PR under "Found, not fixed".
 
 ## 6. Documentation
 
