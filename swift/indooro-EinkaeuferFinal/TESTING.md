@@ -622,3 +622,11 @@ offline catalogue search, the schedule, the layout source choice and the "Stand 
 of the target imports `CryptoKit`, `Security`, `os`, `UIKit` or `SwiftUI`. Offline behaviour check on a device (open a
 store online, wait for the sync, enable flight mode, restart: "Offline-Paket vom ...", search and routing work) is a manual
 task (`tasks.md` 6.2); the Apple adapter and app wiring are tagged `(Lokal: macOS/Xcode)`.
+
+## Offers and optional offer stops (EP-80)
+
+Linux (`swift test` in `Packages/IndooroKit`): `StoreOfferDecodingTests` (tolerant decoding of `GET /mobile/stores/{id}/offers`),
+`OfferStopRulesTests` (stop decision, `OfferValidity`, `OfferCachePolicy`, `OffersSchedule`, German `OfferTexts`) and
+`OfferItemCodingTests` (offer item fields, old stored lists, transfer). Not run on Linux and unverified until a macOS run:
+`StoreOffersEndpointTests` (Apple-only target). The offer UI (section "Aktionen in diesem Markt", card, button
+"Als Stopp hinzufügen", coordinator, trigger points) is not implemented yet; its checks are tasks 4.x of the change.
