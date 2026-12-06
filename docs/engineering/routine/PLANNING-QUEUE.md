@@ -144,7 +144,7 @@ planners work in parallel on different rows. Dependencies are a first guess; the
 | EP-100 | split-admin-ui-bundle-by-route | admin-ui | | Lazy-loaded routes so the entry chunk shrinks; the bundle gate (admin-ui/scripts/check-bundle-budget.mjs) measures totalJS too, so splitting alone cannot pass it: the change proposes the new gate definition as a team decision without lowering entry-chunk protection. Source: course check 2026-12-06, CLOUD-ROUTINE 3d, seven blocked changes. | specified |
 | EP-101 | evaluate-continuous-truth-in-positioning-lab | beaconlab | EP-11 | The lab reads simulated recordings (origin: simulated) but computes no error metrics because truth of kind continuous is not accepted as reference. Source: course check 2026-12-06 section 3; check against merged EP-11 first. | specified |
 | EP-102 | add-swift-spatial-conformance-runner | swift | EP-02 | The spatial conformance vectors run in Python, TypeScript and Java; no Swift runner exists, so Swift spatial code (EP-04/EP-06 adopters) is not checked against the shared vectors. Source: course check 2026-12-06 section 3; check against EP-04 and EP-06 first. | planning session_01HmikhRyaKA1WmCWcHtJamP |
-| EP-103 | stabilize-beacon-lab-tests-under-load | beaconlab | | 3 timeouts in the beacon-lab suite (714 tests) under parallel load, green alone (42/42). Source: course check 2026-12-06 section 3. | planning session_01HmikhSU26Uc3a8YjPjnd1i |
+| EP-103 | stabilize-beacon-lab-tests-under-load | beaconlab | | 3 timeouts in the beacon-lab suite (714 tests) under parallel load, green alone (42/42). Source: course check 2026-12-06 section 3. | specified |
 
 ## When the queue runs low
 
