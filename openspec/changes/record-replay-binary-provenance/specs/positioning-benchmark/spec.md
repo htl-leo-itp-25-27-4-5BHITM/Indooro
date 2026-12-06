@@ -28,7 +28,7 @@ Every sim-lab command that runs `indooro-replay` (`benchmark run` including `--s
 - **THEN** the command exits with code 2 and names `warn`, `require`, `off`
 
 ### Requirement: The result and the reports record the provenance
-`indooro-benchmark-result/1` SHALL accept an optional `replay.provenance` (object or null) with `tree`, `commit`, `dirty`, `swift`, `platform`, `checkoutTree`, `policy`, `problems`; the schema id and every existing required field SHALL stay unchanged, `baseline.json` SHALL NOT change, and `simlab benchmark check` SHALL ignore the field. The Markdown report and the HTML report SHALL print one provenance line under "Run identity".
+`indooro-benchmark-result/1` SHALL accept an optional `replay.provenance` (object or null) with `tree`, `commit`, `dirty`, `swift`, `platform`, `checkoutTree`, `policy`, `problems`; the schema id and every existing required field SHALL stay unchanged, `baseline.json` SHALL NOT change, and `simlab benchmark check` SHALL ignore the field. The Markdown report and the HTML report SHALL print one provenance line under "Run identity". The plan-evaluation result (`strategies[].replayBinaryIdentity`) and the sensitivity result (`replay`) SHALL carry the same optional `provenance` and keep validating against their schemas.
 
 #### Scenario: Old result still valid
 - **GIVEN** a committed sample result without `replay.provenance`

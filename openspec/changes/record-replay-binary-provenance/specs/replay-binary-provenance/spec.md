@@ -18,7 +18,7 @@
 - **THEN** it prints the usage and exits with code 2 as before
 
 ### Requirement: The stamp script describes the checkout and ignores its own file
-`scripts/ci/stamp-replay-build.sh` SHALL write `Sources/IndooroReplayCLI/BuildStamp.swift` with the values of D3 for the repository it runs in, SHALL compute `dirty` from tracked changes under the IndooroKit directory excluding `BuildStamp.swift`, SHALL write `unknown` for values it cannot determine (no git, not a work tree) and still exit 0, and SHALL be idempotent.
+`scripts/ci/stamp-replay-build.sh` SHALL write `Sources/IndooroReplayCLI/BuildStamp.swift` with the values of D3 for the repository it runs in, SHALL compute `dirty` from changes (tracked or untracked, not ignored) under the IndooroKit directory excluding `BuildStamp.swift`, SHALL write `unknown` for values it cannot determine (no git, not a work tree) and still exit 0, and SHALL be idempotent.
 
 #### Scenario: Dirty tree
 - **GIVEN** a tracked file under `Packages/IndooroKit/Sources` with an uncommitted change
