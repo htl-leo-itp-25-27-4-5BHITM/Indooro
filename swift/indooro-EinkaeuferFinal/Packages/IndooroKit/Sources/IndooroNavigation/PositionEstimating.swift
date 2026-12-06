@@ -83,6 +83,8 @@ public struct PositionEstimate: Equatable, Sendable {
     public var aisleProbability: Float?
     public var beaconsUsed: Int
     public var wasHeld: Bool
+    /// Display state (live, last known, unknown) when the strategy models it; `nil` = derive from `point`.
+    public var display: PositionDisplay?
 
     public init(
         t: TimeInterval,
@@ -94,7 +96,8 @@ public struct PositionEstimate: Equatable, Sendable {
         aisleID: String? = nil,
         aisleProbability: Float? = nil,
         beaconsUsed: Int = 0,
-        wasHeld: Bool = false
+        wasHeld: Bool = false,
+        display: PositionDisplay? = nil
     ) {
         self.t = t
         self.strategy = strategy
@@ -106,6 +109,7 @@ public struct PositionEstimate: Equatable, Sendable {
         self.aisleProbability = aisleProbability
         self.beaconsUsed = beaconsUsed
         self.wasHeld = wasHeld
+        self.display = display
     }
 }
 
@@ -115,13 +119,17 @@ public struct PositioningStrategyContext {
     public var graph: IndoorGraph
     public var bounds: CGRect
     public var config: StabilizedNavigationConfig
+    /// Reference RSSI at 1 m per beacon name from the layout or registry (`measuredPowerDbm`); empty = none.
+    public var referenceRSSI: [String: Double]
 
     public init(
         beacons: [(name: String, point: SIMD2<Float>)],
         graph: IndoorGraph,
         bounds: CGRect,
-        config: StabilizedNavigationConfig = .default
+        config: StabilizedNavigationConfig = .default,
+        referenceRSSI: [String: Double] = [:]
     ) {
+        self.referenceRSSI = referenceRSSI
         self.beacons = beacons
         self.graph = graph
         self.bounds = bounds
@@ -134,7 +142,8 @@ public struct PositioningStrategyContext {
             beacons: NavigationReplay.layoutBeacons(layout),
             graph: NavigationReplay.makeGraph(layout),
             bounds: CGRect(x: 0, y: 0, width: layout.gridSize.width, height: layout.gridSize.height),
-            config: config
+            config: config,
+            referenceRSSI: NavigationReplay.layoutReferenceRSSI(layout)
         )
     }
 }
