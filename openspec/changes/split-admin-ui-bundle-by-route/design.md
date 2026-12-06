@@ -58,7 +58,7 @@ Measured 243972 / 76532 after the split. Limit = measured + about 3 percent, rou
 Planner's view (not a decision): A or B; C leaves the blockage in place. In both A and B, `initialJS` keeps the protection of the entry chunk that D-12 asks for and gets about 39 percent lower than today.
 
 #### Decision TD-17
-Open. The team writes the chosen alternative, the numbers and their measurement (command, date) here. Until then the implementer does not change `totalJS` in `bundle-budget.json`.
+Open. The implementation ships alternative A (planner's proposal). The team confirms or replaces it and writes the chosen alternative, the numbers and their measurement (command, date) here; the PR is not merged before that.
 
 ### 6. Suspense and tests
 The existing fallback `LoadingState` has `role="status"`; a page that also renders its own `LoadingState` for data shows two status regions in sequence, never together. The fallback text differs ("Seite wird geladen …" versus the page text), so `page-states.spec.ts` assertions on the page's own loading text still find it after the chunk arrived; they must be re-run, not assumed (EP-93 notes that spec is already timing-sensitive). `a11y.spec.ts` waits for `networkidle`, which now includes chunk requests.

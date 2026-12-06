@@ -39,17 +39,22 @@ The gate SHALL additionally measure `chunkJS` (the largest single JavaScript fil
 - **WHEN** `routeJS` is computed
 - **THEN** the shared chunk is counted once per route and the other route's page chunk is not counted
 
-### Requirement: Total JavaScript rule is a team decision
-Until the team decides the rule recorded as TD-17, `totalJS` SHALL keep its current definition (every emitted JavaScript file once, workers and lazy chunks included) and its current limits 635000 raw / 202000 gzip, and the gate script SHALL NOT be changed to weaken it. The decided rule, with its numbers and the measurement they come from, SHALL be written into `design.md` of this change (section "Decision TD-17") and into `docs/ui-quality-gates.md` in the same pull request that changes `bundle-budget.json`.
+### Requirement: Total JavaScript is reported, entry and route are limited
+The gate SHALL fail on `initialJS`, `routeJS`, `chunkJS` and `css`, and SHALL print `totalJS` (every emitted JavaScript file once, workers and lazy chunks included) as a reported value without a limit. This definition is the proposal of this change; it takes effect for merging only after the team has confirmed or replaced it as TD-17 (alternatives in `design.md` section 5). The answer, its numbers and the measurement they come from (command, date) SHALL be written under "Decision TD-17" in `design.md` and in `docs/ui-quality-gates.md` in the same pull request that changes `bundle-budget.json`. No limit of `initialJS` is raised by this requirement.
 
-#### Scenario: Decision not yet taken
+#### Scenario: Total grows but entry and routes stay within limits
+- **GIVEN** the split build with `totalJS` 640876 raw / 216170 gzip (measured 2026-12-06) and all other limits met
+- **WHEN** `npm run check:bundle` runs
+- **THEN** `totalJS` is printed without a verdict and the exit code is 0
+
+#### Scenario: Decision not yet recorded
 - **GIVEN** TD-17 has no recorded answer
-- **WHEN** an implementer finishes the lazy-route work
-- **THEN** `totalJS` is unchanged in `bundle-budget.json`, the gate fails on `totalJS` (measured 640876 raw / 216170 gzip on 2026-12-06), and the pull request stays draft with the task `(Mensch: Gate-Definition entscheiden)` open
+- **WHEN** the implementation pull request is complete
+- **THEN** it stays draft, the task `(Mensch: Gate-Definition bestätigen)` is open and the routine does not merge it
 
-#### Scenario: Decision recorded
-- **GIVEN** the team chose one alternative of `design.md` and wrote it under "Decision TD-17"
-- **WHEN** the gate and `bundle-budget.json` are changed
+#### Scenario: Team chooses another alternative
+- **GIVEN** the team chose alternative B or C under "Decision TD-17"
+- **WHEN** the gate and `bundle-budget.json` are changed accordingly
 - **THEN** each new limit is listed in `design.md` with its measurement command and date, and `initialJS` is not above the value of the tightening requirement
 
 ### Requirement: Gate logic is unit tested

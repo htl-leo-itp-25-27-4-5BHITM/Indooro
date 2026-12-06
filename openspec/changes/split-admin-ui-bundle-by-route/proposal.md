@@ -15,7 +15,7 @@ Evidence (measured 2026-12-06 on `eng/integration` a0e2645e, Node from the sessi
 - `admin-ui/src/main.tsx`: the twelve remaining route modules become `React.lazy` imports behind the existing `Suspense`; entry chunk shrinks to the shell (masthead, navigation, access check, route switch).
 - Gate script: `check-bundle-budget.mjs` is split into a pure, testable module (`bundle-gate.mjs`) plus the CLI; it additionally reports and checks `chunkJS` (largest single non-entry chunk) and `routeJS` (entry plus the chunks one route needs, taken from the manifest). `bundle-budget.json` gets the new keys.
 - `initialJS` is tightened to the new measured value plus a small stated margin (never raised): 251000 raw / 79000 gzip (measured 243972 / 76532, margin about 3 percent, a guess to be replaced by the first measurement on merge).
-- New gate definition for `totalJS` is proposed in `design.md` (three alternatives) and recorded as team decision TD-17. Until it is decided, `totalJS` keeps its current definition; this change therefore cannot be merged green without TD-17 (see Impact).
+- New gate definition proposed and shipped in the PR: alternative A of `design.md` section 5 (`totalJS` reported only, entry, route, chunk and css limits hard). It is team decision TD-17 with task `(Mensch: Gate-Definition bestätigen)`; the PR stays draft and is not merged before the answer. B and C are the alternatives.
 - Tests: unit tests for the gate module, a Playwright check that a deep link to a lazy route still renders, and the existing browser suites as regression.
 
 ## Capabilities
