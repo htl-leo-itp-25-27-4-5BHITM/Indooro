@@ -49,7 +49,7 @@ changes:
   - {id: optimize-shopping-route-order,        ep: EP-38, program: shopper,        wave: 5, cloud: 1, lane: backend-shopper, depends_on: [EP-02, EP-12], soft: [EP-04, EP-43], status: merged-open-human-tasks}
   - {id: add-shopping-list-sync-api,           ep: EP-43, program: shopper,        wave: 5, cloud: 1, lane: backend-shopper, depends_on: [], soft: [EP-38, EP-47, EP-50], status: blocked-team}
   - {id: add-reroute-on-deviation,             ep: EP-39, program: positioning, wave: 5, cloud: 2, lane: swift,    depends_on: [EP-07],                soft: [EP-02, EP-04],       status: ready-after-deps}
-  - {id: add-positioning-outlier-and-stale-beacon-handling, ep: EP-37, program: positioning, wave: 4, cloud: 2, lane: swift, depends_on: [EP-04], soft: [EP-05, EP-09], status: ready-after-deps}
+  - {id: add-positioning-outlier-and-stale-beacon-handling, ep: EP-37, program: positioning, wave: 4, cloud: 2, lane: swift, depends_on: [EP-04], soft: [EP-05, EP-09], status: in-progress}
   - {id: add-positioning-quality-indicator,    ep: EP-34, program: positioning, wave: 4, cloud: 2, lane: swift,    depends_on: [EP-05],                soft: [EP-04, EP-06, EP-07], status: ready-after-deps}
   - {id: add-device-rssi-offset-calibration,   ep: EP-35, program: positioning, wave: 4, cloud: 2, lane: swift,    depends_on: [EP-03, EP-05],         soft: [EP-06, EP-08, EP-09, EP-10, EP-18], status: ready-after-deps}
   - {id: add-fingerprint-radio-map-estimator,  ep: EP-36, program: positioning, wave: 5, cloud: 2, lane: swift,    depends_on: [EP-05, EP-10],         soft: [EP-08, EP-09, EP-18],  status: blocked-team}
@@ -108,7 +108,7 @@ changes:
   - {id: fix-layout-decoding-number-overflow, ep: EP-104, program: quality, wave: 6, cloud: 1, lane: swift, depends_on: [EP-01], soft: [EP-69], status: merged-open-human-tasks}
   - {id: complete-compound-word-list-for-common-products, ep: EP-110, program: shopper, wave: 6, cloud: 1, lane: backend-shopper, depends_on: [EP-42, EP-96], soft: [EP-70, EP-44], status: merged-open-human-tasks}
   - {id: bound-code-built-element-geometry-in-ios-graph, ep: EP-113, program: quality, wave: 6, cloud: 1, lane: swift, depends_on: [EP-104, EP-109], soft: [EP-06, EP-32], status: merged-open-human-tasks}
-  - {id: extract-search-quality-availability-decision, ep: EP-115, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [EP-42], soft: [EP-86, EP-110], status: in-progress}
+  - {id: extract-search-quality-availability-decision, ep: EP-115, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [EP-42], soft: [EP-86, EP-110], status: merged-open-human-tasks}
   - {id: split-editor-shared-contracts-chunk, ep: EP-111, program: quality, wave: 6, cloud: 1, lane: admin-ui, depends_on: [EP-100], soft: [EP-54, EP-112], status: merged}
   - {id: lazy-load-store-only-editor-panels, ep: EP-112, program: quality, wave: 6, cloud: 1, lane: editor, depends_on: [EP-111], soft: [EP-54, EP-55], status: in-progress}
   - {id: record-replay-binary-provenance, ep: EP-107, program: simulation, wave: 6, cloud: 1, lane: simlab, depends_on: [EP-05, EP-09], soft: [EP-26, EP-17, EP-60, EP-62], status: in-progress}
