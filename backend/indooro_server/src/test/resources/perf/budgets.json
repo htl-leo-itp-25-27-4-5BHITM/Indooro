@@ -4,6 +4,170 @@
   "changeReason": "initial budgets, values from the first recorded run",
   "provenance": "synthetic",
   "headroomPercent": 10,
-  "scenarios": {},
-  "relative": []
+  "scenarios": {
+    "routing.access.100x100": {
+      "reachableShelves": {
+        "recorded": 218,
+        "max": 240
+      },
+      "ringCells": {
+        "recorded": 13952,
+        "max": 15348
+      },
+      "ringCellsPer100Shelves": {
+        "recorded": 6400,
+        "max": 7040
+      },
+      "shelves": {
+        "recorded": 218,
+        "max": 240
+      }
+    },
+    "routing.access.300x300": {
+      "reachableShelves": {
+        "recorded": 2198,
+        "max": 2418
+      },
+      "ringCells": {
+        "recorded": 140672,
+        "max": 154740
+      },
+      "ringCellsPer100Shelves": {
+        "recorded": 6400,
+        "max": 7040
+      },
+      "shelves": {
+        "recorded": 2198,
+        "max": 2418
+      }
+    },
+    "routing.derive.1000x1000": {
+      "cells": {
+        "recorded": 1000000,
+        "max": 1100000
+      },
+      "components": {
+        "recorded": 1,
+        "max": 2
+      },
+      "elements": {
+        "recorded": 26076,
+        "max": 28684
+      },
+      "floodPops": {
+        "recorded": 589496,
+        "max": 648446
+      },
+      "footprintCells": {
+        "recorded": 410504,
+        "max": 451555
+      },
+      "neighbourChecks": {
+        "recorded": 2357984,
+        "max": 2593783
+      },
+      "polygonTests": {
+        "recorded": 589496,
+        "max": 648446
+      },
+      "ringCells": {
+        "recorded": 0,
+        "max": 0
+      }
+    },
+    "routing.derive.100x100": {
+      "cells": {
+        "recorded": 10000,
+        "max": 11000
+      },
+      "components": {
+        "recorded": 1,
+        "max": 2
+      },
+      "elements": {
+        "recorded": 236,
+        "max": 260
+      },
+      "floodPops": {
+        "recorded": 6024,
+        "max": 6627
+      },
+      "footprintCells": {
+        "recorded": 3976,
+        "max": 4374
+      },
+      "neighbourChecks": {
+        "recorded": 24096,
+        "max": 26506
+      },
+      "polygonTests": {
+        "recorded": 6024,
+        "max": 6627
+      },
+      "ringCells": {
+        "recorded": 0,
+        "max": 0
+      }
+    },
+    "routing.derive.300x300": {
+      "cells": {
+        "recorded": 90000,
+        "max": 99000
+      },
+      "components": {
+        "recorded": 1,
+        "max": 2
+      },
+      "elements": {
+        "recorded": 2316,
+        "max": 2548
+      },
+      "floodPops": {
+        "recorded": 52744,
+        "max": 58019
+      },
+      "footprintCells": {
+        "recorded": 37256,
+        "max": 40982
+      },
+      "neighbourChecks": {
+        "recorded": 210976,
+        "max": 232074
+      },
+      "polygonTests": {
+        "recorded": 52744,
+        "max": 58019
+      },
+      "ringCells": {
+        "recorded": 0,
+        "max": 0
+      }
+    }
+  },
+  "relative": [
+    {
+      "id": "routing.derive.floodPops.linear",
+      "metric": "floodPops",
+      "numerator": "routing.derive.1000x1000",
+      "denominator": "routing.derive.100x100",
+      "expectedRatio": 100.0,
+      "maxRatio": 110.0
+    },
+    {
+      "id": "routing.derive.footprintCells.linear",
+      "metric": "footprintCells",
+      "numerator": "routing.derive.1000x1000",
+      "denominator": "routing.derive.100x100",
+      "expectedRatio": 100.0,
+      "maxRatio": 110.0
+    },
+    {
+      "id": "routing.access.ringCellsPerShelf.flat",
+      "metric": "ringCellsPer100Shelves",
+      "numerator": "routing.access.300x300",
+      "denominator": "routing.access.100x100",
+      "expectedRatio": 1.0,
+      "maxRatio": 1.1
+    }
+  ]
 }
