@@ -23,9 +23,9 @@
 
 ## 3. Hot spots, robustness, comparison
 
-- [ ] 3.1 Implement `hotspots.py` (per-cell shares, `insufficient` rule, top-ten list, grid JSON, deterministic SVG with label footer); tests for the three spec scenarios.
-- [ ] 3.2 Implement `loo.py` (dead beacons from 0 s with declared configuration unchanged, deltas versus intact on the same walks, worst and critical beacons, `minAisleCorrect`, deterministic subset when N exceeds `looMaxBeacons`, `sampled` flag); tests with the stub and a recording check that the replay layout still lists the dead beacon.
-- [ ] 3.3 Implement `compare.py` (table, paired differences to the reference plan with bootstrap, "not distinguishable", named sort key, `plan-comparison.csv`); test that the words "recommended" and "best" never appear in generated text.
+- [x] 3.1 Implement `hotspots.py` (per-cell shares, `insufficient` rule, top-ten list, grid JSON, deterministic SVG with label footer); tests for the three spec scenarios.
+- [x] 3.2 Implement `loo.py` (dead beacons from 0 s with declared configuration unchanged, deltas versus intact on the same walks, worst and critical beacons, `minAisleCorrect`, deterministic subset when N exceeds `looMaxBeacons`, `sampled` flag); tests with the stub and a recording check that the replay layout still lists the dead beacon.
+- [x] 3.3 Implement `compare.py` (table, paired differences to the reference plan with bootstrap, "not distinguishable", named sort key, `plan-comparison.csv`); test that the words "recommended" and "best" never appear in generated text.
 
 ## 4. Report, schema, CLI
 
