@@ -181,7 +181,7 @@ eng/plan-split-admin-ui-bundle-by-route e6416f90ce83da2950ad9e1f9f297293ef4852e5
 eng/support-plan-drafts 9f5142045f12d24d763e28213f8ec0603ddae37a 1
 ```
 
-## 2026-12-06 21:17 UTC, by session_01HmikhQp34HgMBrRjfmAz4v: head branches of PRs merged this run (rule 3g, merged-PR step; all ancestors of eng/integration, no open PR)
+## 2026-12-06 21:17 UTC, by session_01HmikhQp34HgMBrRjfmAz4v: 21 head branches of PRs merged this run, NOT YET DELETED (deletion refused by this session's permission check, both `git push --delete` and the REST ref delete; all are ancestors of eng/integration with no open PR, so a session that may delete can remove them as listed)
 
 ```
 eng/fix-remaining-doc-path-drift 364615ff43ea05226c2dcc12f9ccd5a868f6b255
