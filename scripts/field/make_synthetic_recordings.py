@@ -35,7 +35,24 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 Point = Tuple[float, float]
 
+
+def _load_channel_profile(profile_id: str) -> Dict[str, float]:
+    """Parameters of a profile of channel/profiles/indooro-channel-profiles.json (EP-25, standard library only)."""
+    path = Path(__file__).resolve().parents[2] / "channel" / "profiles" / "indooro-channel-profiles.json"
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise SystemExit(f"Kanalprofil-Datei nicht lesbar: {path}: {error}")
+    for profile in document.get("profiles", []):
+        if profile.get("id") == profile_id:
+            return profile["params"]
+    raise SystemExit(f"Kanalprofil {profile_id!r} fehlt in {path}")
+
+
+_CHANNEL = _load_channel_profile("field-testroom")
+
 HERE = Path(__file__).resolve().parent
+REPO_ROOT = HERE.parents[1]
 FIXTURE_DIR = HERE / "fixtures" / "synthetic"
 LAYOUT_FIXTURE = FIXTURE_DIR / "layout-spar-leonding-002.json"
 REHEARSAL_PREFIX = "rehearsal-"
@@ -54,8 +71,10 @@ SHELVES: List[Tuple[int, int, int, int]] = [(x, y, 1, 1) for y in (1, 3, 5, 7) f
 TICK_S = 0.35
 SPEED_MPS = 1.2
 RANGING_PERIOD_S = 1.0
-TX_POWER_AT_1M = -59.0
-PATH_LOSS_EXPONENT = 2.2
+TX_POWER_AT_1M = _CHANNEL["p1m_dbm"]
+PATH_LOSS_EXPONENT = _CHANNEL["path_loss_n"]
+DEFAULT_RSSI_SIGMA_DB = _CHANNEL["sigma_fast_db"]
+FLOOR_DISTANCE_M = _CHANNEL["d0_m"]
 HEAR_RANGE_M = 14.0
 START_TIME = 1_795_000_000.0  # fest, nicht echt
 
@@ -72,7 +91,7 @@ class RunSpec:
     scenario: str  # S1..S4
     device_model: str
     os: str
-    rssi_sigma_db: float = 2.5
+    rssi_sigma_db: float = DEFAULT_RSSI_SIGMA_DB
     silent_beacons: Tuple[str, ...] = ()
     sync_label: Optional[str] = None
 
@@ -191,7 +210,7 @@ class Writer:
         for name, _minor, beacon in BEACONS:
             if name in self.spec.silent_beacons:
                 continue
-            distance = max(0.3, _distance(position, beacon))
+            distance = max(FLOOR_DISTANCE_M, _distance(position, beacon))
             if distance > HEAR_RANGE_M:
                 continue
             rssi = TX_POWER_AT_1M - 10 * PATH_LOSS_EXPONENT * math.log10(distance) + self.rng.gauss(0, self.spec.rssi_sigma_db)

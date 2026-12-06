@@ -64,6 +64,19 @@ Layout-Effekte und kein Würfelglück. Beacon-IDs sind Teil des Hashs: Umbenenne
   ausgegeben und mit Warnung versehen (App-Richtlinie).
 - Die Hörbarkeitsgrenze ist hart (kein Paketverlust-Modell, keine Advertising-Intervalle).
 
+## Gemeinsames Kanalmodell (Profil `lab-placement`)
+
+Der Mittelwertterm `A − 10·n·log10(d_m)` mit Mindestabstand 0,1 m und die Hindernisdämpfung je durchquertem Element
+folgen der gemeinsamen Definition in [`channel/README.md`](../../../channel/README.md). Das Profil heißt
+**`lab-placement`** (Herkunft `simulated`, Quelle „assumption“): `p1m_dbm` −72, `path_loss_n` 2,8, `d0_m` 0,1,
+`sigma_fast_db` 3, Empfindlichkeit −100, `obstacle_model` `count` mit `shelf_loss_db` 0. Gemeinsame Namen:
+`rssiAt1m` → `p1m_dbm`, `pathLossExponent` → `path_loss_n`, `shadowingStdDb` → `sigma_fast_db` (je Epoche und
+Beacon unabhängig, **nicht** `sigma_shadow_db`), `sensitivityDbm` → `sensitivity_dbm`, `obstaclePenaltyDb` →
+`shelf_loss_db`. Der Standard −72 dBm / 2,8 entspricht absichtlich dem Standard-Schätzmodell des Labs
+(`DEFAULT_PATH_LOSS`); der Code liest ihn **nicht** aus dem Profil (Trennung von Generator und Schätzer, AD-6).
+**Nicht modelliert**: Dämpfungs-Obergrenze, Körperabschattung, räumlich korrelierte Schattierung,
+Quantisierung, Paketverlust. Tests: `src/channel/model.test.ts`, `src/channel/golden.test.ts`.
+
 ## Parameter
 
 | Parameter | Standard | Bemerkung |

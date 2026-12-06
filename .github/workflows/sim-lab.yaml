@@ -9,12 +9,14 @@ on:
     paths:
       - 'tools/sim-lab/**'
       - 'spatial/vectors/**'
+      - 'channel/**'
       - 'recording/schema/**'
       - '.github/workflows/sim-lab.yaml'
   pull_request:
     paths:
       - 'tools/sim-lab/**'
       - 'spatial/vectors/**'
+      - 'channel/**'
       - 'recording/schema/**'
       - '.github/workflows/sim-lab.yaml'
 

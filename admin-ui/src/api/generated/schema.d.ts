@@ -72,6 +72,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mobile/stores/{storeId}/offline-package/manifest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Versions of the three parts of the offline store package.
+         * @description The manifest lists layout, beacons and catalogue with a content version (SHA-256 of the part body) each, and a `packageVersion` over all three. It has no timestamp: identical data gives identical bytes. The catalogue part is cached on the server for a short time, so the manifest is "at least this fresh". 503 (with `Retry-After`) when the search index is not reachable; no manifest with a made-up catalogue entry is ever returned.
+         */
+        get: operations["getOfflinePackageManifest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mobile/stores/{storeId}/offline-package/parts/{part}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One part of the offline store package as canonical JSON.
+         * @description Canonical JSON: object keys sorted, arrays in their defined order, compact, UTF-8. The SHA-256 of the body equals the part `version` of the manifest and the quoted `ETag`. `layout` has the shape of `MobileLayoutResponse`, `beacons` of `OfflineBeaconsPart`, `catalogue` of `OfflineCataloguePart`. Only `catalogue` can answer 503.
+         */
+        get: operations["getOfflinePackagePart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mobile/stores/{storeId}/route-order": {
         parameters: {
             query?: never;
@@ -2101,6 +2141,66 @@ export interface components {
             fallback: boolean;
             layout: components["schemas"]["LayoutDocument"];
         };
+        OfflinePackageManifest: {
+            /** @enum {string} */
+            format: "indooro-offline-store-package/1";
+            /** Format: uuid */
+            storeId: string;
+            /** @description Hex SHA-256 of the UTF-8 text `indooro-offline-store-package/1\nlayout:<v>\nbeacons:<v>\ncatalogue:<v>\n`. */
+            packageVersion: string;
+            /** @description Exactly layout, beacons, catalogue in this order. */
+            parts: components["schemas"]["OfflinePackageManifestPart"][];
+        };
+        OfflinePackageManifestPart: {
+            /** @enum {string} */
+            name: "layout" | "beacons" | "catalogue";
+            /** @description Hex SHA-256 of the part body. */
+            version: string;
+            /**
+             * Format: int32
+             * @description Length of the part body in bytes.
+             */
+            bytes: number;
+            /**
+             * Format: int32
+             * @description Number of entries; null for layout.
+             */
+            count: number | null;
+            /** @description True when the catalogue hit the limit of 10000 products. */
+            truncated: boolean;
+        };
+        OfflineBeaconsPart: {
+            /** Format: uuid */
+            storeId: string;
+            /** @description Sorted by uuid, major, minor (null first), beaconCode. */
+            beacons: components["schemas"]["OfflineBeaconEntry"][];
+        };
+        OfflineBeaconEntry: {
+            beaconCode: string;
+            /** @description Lowercase 32-character hexadecimal UUID without hyphens. */
+            uuid: string;
+            /** Format: int32 */
+            major: number | null;
+            /** Format: int32 */
+            minor: number | null;
+        };
+        OfflineCataloguePart: {
+            /** Format: uuid */
+            storeId: string;
+            storeCode: string | null;
+            /** @description True when more than 10000 products exist; the part holds the 10000 with the lowest ids. */
+            truncated: boolean;
+            /** @description Sorted by id ascending. */
+            products: components["schemas"]["OfflineCatalogueProduct"][];
+        };
+        OfflineCatalogueProduct: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            /** Format: double */
+            price: number | null;
+            layoutCode: string | null;
+        };
         RouteOrderStop: {
             /** @description Unique within the request. */
             id: string;
@@ -3008,6 +3108,17 @@ export interface components {
                 "application/json": components["schemas"]["ApiErrorResponse"];
             };
         };
+        /** @description The search index is not reachable. Retry later; layout and beacons parts are still served. */
+        OfflinePackageUnavailable: {
+            headers: {
+                /** @description Seconds until the client may retry (30). */
+                "Retry-After": number;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ApiErrorResponse"];
+            };
+        };
         /** @description The category write could not be confirmed. */
         CatalogBulkUnavailable: {
             headers: {
@@ -3193,6 +3304,91 @@ export interface operations {
                 content?: never;
             };
             404: components["responses"]["NotFound"];
+        };
+    };
+    getOfflinePackageManifest: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description ETag from an earlier response. Quoted, weak (W/) or a comma-separated list; `*` matches any current manifest. A match answers 304 without body. */
+                "If-None-Match"?: string;
+            };
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Manifest of the offline store package. */
+            200: {
+                headers: {
+                    /** @description Strong entity tag, the quoted `packageVersion`. */
+                    ETag?: string;
+                    /** @description Always `no-cache`; clients revalidate with If-None-Match. */
+                    "Cache-Control"?: "no-cache";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfflinePackageManifest"];
+                };
+            };
+            /** @description Not modified. The packageVersion named in If-None-Match is still current; no body. */
+            304: {
+                headers: {
+                    /** @description Current entity tag. */
+                    ETag?: string;
+                    /** @description Always `no-cache`. */
+                    "Cache-Control"?: "no-cache";
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["OfflinePackageUnavailable"];
+        };
+    };
+    getOfflinePackagePart: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description ETag from an earlier response. Quoted, weak (W/) or a comma-separated list; `*` matches any current part. A match answers 304 without body. */
+                "If-None-Match"?: string;
+            };
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+                part: "layout" | "beacons" | "catalogue";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Canonical JSON of the requested part. */
+            200: {
+                headers: {
+                    /** @description Strong entity tag, the quoted part version (SHA-256 hex of the body). */
+                    ETag?: string;
+                    /** @description Always `no-cache`; clients revalidate with If-None-Match. */
+                    "Cache-Control"?: "no-cache";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileLayoutResponse"] | components["schemas"]["OfflineBeaconsPart"] | components["schemas"]["OfflineCataloguePart"];
+                };
+            };
+            /** @description Not modified. The version named in If-None-Match is still current; no body. */
+            304: {
+                headers: {
+                    /** @description Current entity tag. */
+                    ETag?: string;
+                    /** @description Always `no-cache`. */
+                    "Cache-Control"?: "no-cache";
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["OfflinePackageUnavailable"];
         };
     };
     postMobileRouteOrder: {
