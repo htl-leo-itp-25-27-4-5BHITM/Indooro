@@ -233,8 +233,15 @@ function checkTop(o: Obj, p: Problems): void {
         if (!isObj(pv)) p.add(code, "replay.provenance", "replay.provenance: Objekt oder null erwartet");
         else {
           noExtra(pv, ["tree", "commit", "dirty", "swift", "platform", "checkoutTree", "policy", "problems"], "replay.provenance", code, p);
-          if (typeof pv.tree !== "string" || !/^([0-9a-f]{40}|unstamped)$/.test(pv.tree)) p.add(code, "replay.provenance.tree", "replay.provenance.tree: 40 Hex-Zeichen oder unstamped erwartet");
-          if (!Array.isArray(pv.problems)) p.add(code, "replay.provenance.problems", "replay.provenance.problems: Liste erwartet");
+          const bad = (field: string, expected: string): void => p.add(code, `replay.provenance.${field}`, `replay.provenance.${field}: ${expected} erwartet`);
+          if (typeof pv.tree !== "string" || !/^([0-9a-f]{40}|unstamped)$/.test(pv.tree)) bad("tree", "40 Hex-Zeichen oder unstamped");
+          if ("commit" in pv && (typeof pv.commit !== "string" || !/^([0-9a-f]{40}|unknown)$/.test(pv.commit))) bad("commit", "40 Hex-Zeichen oder unknown");
+          if ("dirty" in pv && !["true", "false", "unknown"].includes(pv.dirty as string)) bad("dirty", "true, false oder unknown");
+          if ("swift" in pv && (typeof pv.swift !== "string" || pv.swift === "")) bad("swift", "nicht leerer Text");
+          if ("platform" in pv && !["linux", "macos"].includes(pv.platform as string)) bad("platform", "linux oder macos");
+          if (!("checkoutTree" in pv) || (pv.checkoutTree !== null && (typeof pv.checkoutTree !== "string" || !/^[0-9a-f]{40}$/.test(pv.checkoutTree)))) bad("checkoutTree", "40 Hex-Zeichen oder null");
+          if (!["warn", "require", "off"].includes(pv.policy as string)) bad("policy", "warn, require oder off");
+          if (!Array.isArray(pv.problems) || !pv.problems.every((x) => typeof x === "string")) bad("problems", "Liste von Texten");
         }
       }
       if (!isStr(r.binary)) p.add(code, "replay.binary", "replay.binary: Text erwartet");
