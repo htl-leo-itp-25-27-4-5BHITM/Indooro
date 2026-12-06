@@ -100,6 +100,7 @@ test("deleting the end element clears the end and says so", async ({ page }) => 
   await panel(page).getByLabel("B: Element").selectOption({ label: "Regal B" });
   await expect(page.locator(".le-route-path")).toHaveCount(1);
   await page.locator(".le-layers button").filter({ hasText: "Regal B" }).click();
+  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Löschen", exact: true }).click();
   await expect(panel(page)).toContainText("Das Ziel-Element existiert nicht mehr.");
   await expect(page.locator(".le-route-path")).toHaveCount(0);
