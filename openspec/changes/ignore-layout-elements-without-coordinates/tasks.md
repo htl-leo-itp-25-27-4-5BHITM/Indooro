@@ -25,12 +25,12 @@
 
 - [x] 3.1 Targeted (includes the synthetic tests of `SpatialGridVectorTests`, 7 tests): `docker run --rm -v "$PWD":/src -w /src/swift/indooro-EinkaeuferFinal/Packages/IndooroKit swift:6.2-noble swift test --scratch-path /tmp/build --filter 'LayoutDecodingTests|SpatialGridVectorTests|SpatialAccessVectorTests|LayoutDecodingFuzzTests'`; 0 failures.
 - [x] 3.2 Delete check: temporarily put the flag back on the entry (do not commit) and confirm the runner fails with "stale divergence entry (layoutDoesNotDecode ...): the layout now decodes, remove the flag"; this proves the removal is required and correct. Record the message in the PR.
-- [ ] 3.3 Full suite: same command without `--filter`; executed count is baseline plus the new tests, 0 failures; the `SPATIAL grid vectors compared=... skipped=...` line is the same as the baseline (case still skipped as a listed divergence).
-- [ ] 3.4 `git diff --stat origin/eng/integration...HEAD`: only the files of the proposal's Impact list; no file under `indooroApp/`, `IndooroNavigation/`, `spatial/vectors/`, `.github/`, `api/`, `backend/`; changed lines between 100 and 300.
-- [ ] 3.5 `npx -y @fission-ai/openspec@1.3.1 validate ignore-layout-elements-without-coordinates --strict` and `... validate --all --strict`.
+- [x] 3.3 Full suite: same command without `--filter`; executed count is baseline plus the new tests, 0 failures; the `SPATIAL grid vectors compared=... skipped=...` line is the same as the baseline (case still skipped as a listed divergence).
+- [x] 3.4 `git diff --stat origin/eng/integration...HEAD`: only the files of the proposal's Impact list; no file under `indooroApp/`, `IndooroNavigation/`, `spatial/vectors/`, `.github/`, `api/`, `backend/`; changed lines between 100 and 300.
+- [x] 3.5 `npx -y @fission-ai/openspec@1.3.1 validate ignore-layout-elements-without-coordinates --strict` and `... validate --all --strict`.
 
 ## 4. Handoff
 
-- [ ] 4.1 If EP-104 is already merged, run its tests too (`--filter 'NumericConversionTests|LayoutDecodingTests'`) and add one test: an element with `"x": 1e30` still makes the layout throw `DecodingError.dataCorrupted` (the wrapper must not swallow it). If EP-104 is not merged, add this test to EP-104's task list in the PR as a note under "Found, not fixed" instead.
-- [ ] 4.2 PR description with the fixed sections of the guide; "Found, not fixed": non-positive sizes (design D5; ask the orchestrator to queue a follow-up row), the two legacy `LayoutData.swift` copies outside the package.
+- [x] 4.1 If EP-104 is already merged, run its tests too (`--filter 'NumericConversionTests|LayoutDecodingTests'`) and add one test: an element with `"x": 1e30` still makes the layout throw `DecodingError.dataCorrupted` (the wrapper must not swallow it). If EP-104 is not merged, add this test to EP-104's task list in the PR as a note under "Found, not fixed" instead.
+- [x] 4.2 PR description with the fixed sections of the guide; "Found, not fixed": non-positive sizes (design D5; ask the orchestrator to queue a follow-up row), the two legacy `LayoutData.swift` copies outside the package.
 - [ ] 4.3 (Lokal: macOS/Xcode) Run `swift test` in `swift/indooro-EinkaeuferFinal/Packages/IndooroKit` on macOS; the change uses only Foundation API that exists on both platforms.
