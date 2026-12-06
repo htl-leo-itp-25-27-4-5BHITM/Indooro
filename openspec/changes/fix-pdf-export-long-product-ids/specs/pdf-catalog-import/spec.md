@@ -16,6 +16,12 @@ The Belegplan PDF written by the export SHALL draw the product id in a column th
 - **WHEN** the backend generates the Belegplan PDF and extracts its text
 - **THEN** the text contains the line `B1-P1 10000000 a 1/1/1/1`
 
+#### Scenario: Widest importable layout code stays on the page
+
+- **GIVEN** the code column of the exported list on the A4 landscape page
+- **WHEN** the width of the string `999999999/999/50/50` in Courier 9 pt is added to the left edge of the code column
+- **THEN** the sum is not larger than the page width
+
 #### Scenario: Column geometry keeps a gap for the widest id
 
 - **GIVEN** the id column and the name column of the exported list

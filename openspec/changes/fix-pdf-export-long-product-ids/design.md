@@ -21,7 +21,7 @@ Non-goals: new columns, a different PDF format, auto-sizing columns to the data,
 
 ### D1. Fixed wider columns instead of dynamic widths
 
-`COL_ID` stays 45. The id column needs `50.04 pt` for ten digits and a gap of at least one space (Helvetica space at 9 pt is 2.5 pt; use a gap of 8 pt so that the stripper always inserts a word break). `COL_NAME = 105` leaves 60 pt (9.96 pt gap). `COL_CODE = 265` keeps the 160 pt that the name column has today (85 to 245). The code column ends at about `265 + 15 * 5.4 = 346` pt for a code like `99999/999/50/50`, i.e. x = 823 on a page that is 842 pt wide; ordinary codes (`310/12/3/4`, 10 characters) end at 319 pt.
+`COL_ID` stays 45. The id column needs `50.04 pt` for ten digits and a gap of at least one space (Helvetica space at 9 pt is 2.5 pt; use a gap of 8 pt so that the stripper always inserts a word break). `COL_NAME = 101` leaves 56 pt (5.96 pt gap, about two space widths; verified: the stripper returns single spaces). `COL_CODE = 261` keeps the 160 pt that the name column has today (85 to 245). Page check (A4 landscape 841.89 pt, list starts at x = 477, Courier 9 pt is 5.4 pt per character): the longest code the importer accepts is `999999999/999/50/50` (19 characters, 102.6 pt) and ends at 477 + 261 + 102.6 = 840.6 pt, inside the page (with 105/265 it would end at 844.6 pt, off the page). Ordinary codes (`310/12/3/4`, 10 characters) end at 792 pt, inside the 40 pt margin (801.9 pt). Codes longer than 11 characters already run past the margin and the list rule today (old layout: 19 characters end at 824.6 pt); that is unchanged in kind and not part of this change.
 
 Alternatives:
 - Compute widths per page from the data (`getStringWidth` of the longest id). More code, the layout would differ per page, and a fixed layout is easier to read on paper. Rejected.
@@ -58,7 +58,7 @@ Unchanged: `PdfImportService.ImportItem(Integer id, String category, String mete
 
 ## Risks / Trade-offs
 
-- The layout moves two columns by 20 pt. A consumer that parses the exported PDF by absolute coordinates would break; none exists in the repository (`grep -rn "COL_NAME\|COL_CODE" backend admin-ui scripts` finds only `PdfExportService`), and the importer uses text, not coordinates.
+- The layout moves two columns by 16 pt. A consumer that parses the exported PDF by absolute coordinates would break; none exists in the repository (`grep -rn "COL_NAME\|COL_CODE" backend admin-ui scripts` finds only `PdfExportService`), and the importer uses text, not coordinates.
 - Names of 30 uppercase wide characters (Helvetica `W` is 8.5 pt) can already run into the code column (160 pt available); the new layout does not change that margin.
 - The PDF text order test depends on PDFBox 3.0.1 text stripping; pinned in `pom.xml` through the Quarkus BOM or a direct version (verify in task 0).
 
