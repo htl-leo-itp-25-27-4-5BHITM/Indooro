@@ -1,0 +1,24 @@
+{
+ "schema": "indooro-sim-scenario/1",
+ "id": "device-offset",
+ "description": "The receiver reads 8 dB lower than the nominal device.",
+ "tags": [
+  "mismatch"
+ ],
+ "layout": {
+  "builtin": "demo-supermarket"
+ },
+ "beacons": {
+  "plan": "auto",
+  "spacingM": 8
+ },
+ "walker": {
+  "kind": "aisle_traverse"
+ },
+ "device": {
+  "profile": "profile-ios-default",
+  "offsetDb": -8,
+  "rangingPeriodS": 1.0,
+  "mode": "ranging"
+ }
+}
