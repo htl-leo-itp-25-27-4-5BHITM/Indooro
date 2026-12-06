@@ -10,6 +10,7 @@ import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
+import at.htl.service.OpenSearchService;
 import org.opensearch.client.opensearch.OpenSearchClient;
 import org.opensearch.client.opensearch._types.OpenSearchException;
 import org.opensearch.client.opensearch.indices.CreateIndexRequest;
@@ -32,6 +33,9 @@ public class OpenSearchStartup {
 
     @Inject
     OpenSearchClient client;
+
+    @Inject
+    OpenSearchService openSearchService;
 
     @Inject
     CategoryRepository categoryRepository;
@@ -80,6 +84,7 @@ public class OpenSearchStartup {
             ensureCategoryIndex();
             categoryService.seedIfEmpty();
             ensureProductIndex();
+            openSearchService.ensureProductKeyMapping();
             prepared = true;
             LOG.info("OpenSearch indices are prepared");
         } catch (IOException | OpenSearchException e) {

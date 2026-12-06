@@ -142,6 +142,9 @@
       },
       "storeCode": {
         "type": "keyword"
+      },
+      "productKey": {
+        "type": "keyword"
       }
     }
   }

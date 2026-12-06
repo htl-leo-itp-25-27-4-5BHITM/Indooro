@@ -2,6 +2,7 @@ package at.htl.config;
 
 import at.htl.repository.CategoryRepository;
 import at.htl.service.CategoryService;
+import at.htl.service.OpenSearchService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -43,6 +44,7 @@ class OpenSearchStartupTest {
     private OpenSearchIndicesClient indices;
     private CategoryRepository categoryRepository;
     private CategoryService categoryService;
+    private OpenSearchService openSearchService;
     private OpenSearchStartup startup;
 
     @BeforeEach
@@ -56,11 +58,13 @@ class OpenSearchStartupTest {
 
         categoryRepository = mock(CategoryRepository.class);
         categoryService = mock(CategoryService.class);
+        openSearchService = mock(OpenSearchService.class);
 
         startup = new OpenSearchStartup();
         startup.client = client;
         startup.categoryRepository = categoryRepository;
         startup.categoryService = categoryService;
+        startup.openSearchService = openSearchService;
         startup.productIndexName = "products";
         startup.productIndexPrefix = "products_v";
         startup.productAlias = "products_live";
@@ -75,6 +79,18 @@ class OpenSearchStartupTest {
         assertTrue(startup.isReady());
         assertEquals(List.of("layouts", "products"), createdIndexNames());
         verify(categoryRepository).ensureIndex();
+    }
+
+    @Test
+    void productKeyMappingIsEnsuredAndAClashKeepsReadinessDown() throws IOException {
+        assertTrue(startup.prepare());
+        verify(openSearchService).ensureProductKeyMapping();
+
+        org.mockito.Mockito.doThrow(new IOException("Field productKey of index products is not mapped as keyword"))
+                .when(openSearchService).ensureProductKeyMapping();
+
+        assertFalse(startup.prepare());
+        assertFalse(startup.isReady());
     }
 
     @Test

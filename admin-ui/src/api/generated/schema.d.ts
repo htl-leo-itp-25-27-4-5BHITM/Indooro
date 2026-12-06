@@ -1657,6 +1657,8 @@ export interface components {
             price?: number | null;
             layoutCode: string;
             regalLabel?: string | null;
+            /** @description Optional product key as typed in the file (GTIN or retailer article number). The server normalises it; refused keys become rows with reason KEY_INVALID, KEY_CHECKDIGIT or KEY_TOO_LONG. */
+            productKey?: string | null;
         };
         ImportOptions: {
             removeMissing?: boolean | null;
@@ -1685,6 +1687,10 @@ export interface components {
              * @enum {string}
              */
             fachReiheChecked?: "format";
+            /** @description Products that receive a product key in this import (CHANGED rows whose stored product had none). */
+            adopted?: number;
+            /** @description CHANGED rows whose layoutCode changes (product moved to another shelf, id kept). */
+            moved?: number;
         };
         ApplyResult: {
             created?: number;
@@ -1741,6 +1747,8 @@ export interface components {
             /** Format: double */
             price?: number;
             layoutCode?: string;
+            /** @description Canonical product key of the row, or the stored key when the file has none. */
+            productKey?: string | null;
         };
         CatalogImportRowResponse: {
             rowNo: number;
@@ -1754,6 +1762,9 @@ export interface components {
             before?: components["schemas"]["Product"] | null;
             /** @enum {string|null} */
             applyStatus?: "PENDING" | "SAVED" | "FAILED" | "UNKNOWN" | null;
+            productKey?: string | null;
+            /** @description CHANGED rows only: the fields that differ from the stored product. */
+            changedFields?: ("name" | "price" | "layoutCode" | "productKey")[] | null;
         };
         CatalogImportRowPage: {
             items: components["schemas"]["CatalogImportRowResponse"][];
@@ -1807,6 +1818,8 @@ export interface components {
             layoutCode?: string | null;
             storeId?: string | null;
             storeCode?: string | null;
+            /** @description Stable external product key in canonical form: a GTIN left-padded to 14 digits, or a retailer article number in upper case (1 to 40 characters of A-Z 0-9 . _ / -). At most one product per store has a given key. Null when the product has none. */
+            productKey?: string | null;
         };
         ProductPageResponse: {
             content: components["schemas"]["Product"][];

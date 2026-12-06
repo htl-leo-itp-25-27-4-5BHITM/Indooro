@@ -163,3 +163,48 @@ test("the regal label must match a shelf of that category, case and spacing asid
   assert.match(review.errors[0].message, /Regal-Bezeichnung passt nicht \(Layout: Gang 1 · links · Obst & Gemüse\)/);
   assert.deepEqual(review.products.map((product) => product.name), ["B"]);
 });
+
+const KEY_HEADER = "id;name;kategorie;meter;fach;reihe;preis;EAN";
+const keyed = (...lines: string[]) => parseCsv(`${KEY_HEADER}\n${lines.join("\n")}\n`);
+
+test("the key column is optional and accepts the aliases ean, gtin, artikelnummer, produktschluessel", () => {
+  for (const alias of ["EAN", "GTIN", "Artikelnummer", "Artikel-Nr", "Produktschlüssel", "produktschluessel"]) {
+    const sheet = parseCsv(`name;kategorie;meter;fach;reihe;preis;${alias}\nApfel;310;1;1;1;1,0;4006381333931\n`);
+    const review = reviewSheet(sheet, loadLayout(), { assignIds: false });
+    assert.deepEqual(review.errors, [], alias);
+    assert.equal(review.serverRows[0].productKey, "04006381333931", alias);
+  }
+  const without = reviewSheet(parseCsv(`name;kategorie;meter;fach;reihe;preis\nApfel;310;1;1;1;1,0\n`), loadLayout(), { assignIds: false });
+  assert.deepEqual(without.errors, []);
+  assert.equal(without.serverRows[0].productKey, undefined);
+});
+
+test("key problems are reported per row with the KEY_ code", () => {
+  const review = reviewSheet(
+    keyed(";A;310;1;1;1;1,0;a b", ";B;310;1;1;2;1,0;4006381333932", `;C;310;1;2;1;1,0;${"x".repeat(41)}`, ";D;310;1;2;2;1,0;4006381333931"),
+    loadLayout(),
+    { assignIds: false }
+  );
+  const messages = review.errors.map((error) => [error.line, error.field, error.message.split(":")[0]]);
+  assert.deepEqual(messages, [
+    [2, "produktschluessel", "KEY_INVALID"],
+    [3, "produktschluessel", "KEY_CHECKDIGIT"],
+    [4, "produktschluessel", "KEY_TOO_LONG"]
+  ]);
+  assert.equal(review.serverRows.length, 1);
+  assert.equal(review.serverRows[0].line, 5);
+});
+
+test("the same key twice in a file fails both rows", () => {
+  const review = reviewSheet(keyed(";A;310;1;1;1;1,0;ab-1", ";B;310;1;1;2;1,0;AB-1"), loadLayout(), { assignIds: false });
+  assert.deepEqual(review.errors.map((error) => error.message.split(":")[0]), ["KEY_DUPLICATE_IN_FILE", "KEY_DUPLICATE_IN_FILE"]);
+  assert.equal(review.serverRows.length, 0);
+});
+
+test("keyed rows get no automatic id for the server match and keep their key", () => {
+  const review = reviewSheet(keyed(";A;310;1;1;1;1,0;AB-1", "7;B;310;1;1;2;1,0;AB-2"), loadLayout(), { assignIds: false });
+  assert.deepEqual(review.errors, []);
+  assert.equal(review.serverRows[0].id, undefined);
+  assert.equal(review.serverRows[0].productKey, "AB-1");
+  assert.equal(review.serverRows[1].id, "7");
+});

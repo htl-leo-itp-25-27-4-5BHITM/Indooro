@@ -2779,6 +2779,9 @@ components:
         price: { type: [number, "null"], format: double }
         layoutCode: { type: string }
         regalLabel: { type: [string, "null"] }
+        productKey:
+          type: [string, "null"]
+          description: "Optional product key as typed in the file (GTIN or retailer article number). The server normalises it; refused keys become rows with reason KEY_INVALID, KEY_CHECKDIGIT or KEY_TOO_LONG."
     ImportOptions:
       type: object
       properties:
@@ -2807,6 +2810,8 @@ components:
           description: Count per reason code.
           additionalProperties: { type: integer }
         fachReiheChecked: { type: string, enum: [format], description: "The layout holds no capacity for fach and reihe, so only the format range is checked." }
+        adopted: { type: integer, minimum: 0, description: "Products that receive a product key in this import (CHANGED rows whose stored product had none)." }
+        moved: { type: integer, minimum: 0, description: "CHANGED rows whose layoutCode changes (product moved to another shelf, id kept)." }
     ApplyResult:
       type: object
       properties:
@@ -2862,6 +2867,7 @@ components:
         name: { type: string }
         price: { type: number, format: double }
         layoutCode: { type: string }
+        productKey: { type: [string, "null"], description: "Canonical product key of the row, or the stored key when the file has none." }
     CatalogImportRowResponse:
       type: object
       required: [rowNo, sourceLine, action]
@@ -2875,6 +2881,11 @@ components:
         payload: { oneOf: [{ $ref: "#/components/schemas/ProductData" }, { type: "null" }] }
         before: { oneOf: [{ $ref: "#/components/schemas/Product" }, { type: "null" }] }
         applyStatus: { type: [string, "null"], enum: [PENDING, SAVED, FAILED, UNKNOWN, null] }
+        productKey: { type: [string, "null"] }
+        changedFields:
+          type: [array, "null"]
+          description: "CHANGED rows only: the fields that differ from the stored product."
+          items: { type: string, enum: [name, price, layoutCode, productKey] }
     CatalogImportRowPage:
       type: object
       required: [items, page, size, total]
@@ -2936,6 +2947,9 @@ components:
           description: Store format `<categoryCode>/<meter>/<level>/<position>`, e.g. `310/1/1/1`.
         storeId: { type: [string, "null"] }
         storeCode: { type: [string, "null"] }
+        productKey:
+          type: [string, "null"]
+          description: "Stable external product key in canonical form: a GTIN left-padded to 14 digits, or a retailer article number in upper case (1 to 40 characters of A-Z 0-9 . _ / -). At most one product per store has a given key. Null when the product has none."
     ProductPageResponse:
       type: object
       required: [content, page, size, totalElements]

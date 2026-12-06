@@ -86,3 +86,8 @@ test("readiness shows named category and distinguishes global from store-scoped 
   assert.equal(productReadiness({ ...product, layoutCode: "999/1/1/1" }, categories).categoryName, "Kategorie 999");
   assert.equal(productReadiness({ ...product, layoutCode: "bad" }, categories).ready, false);
 });
+
+test("editing a keyed product keeps its product key in the payload", () => {
+  assert.equal(productPayload({ ...baseDraft, productKey: "04006381333931" }).productKey, "04006381333931");
+  assert.equal("productKey" in productPayload(baseDraft), false);
+});
