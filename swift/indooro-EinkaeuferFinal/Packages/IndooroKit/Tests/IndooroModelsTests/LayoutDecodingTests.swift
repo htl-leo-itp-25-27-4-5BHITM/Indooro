@@ -101,4 +101,69 @@ final class LayoutDecodingTests: XCTestCase {
 
         XCTAssertEqual(decoded[0], built)
     }
+
+    // MARK: Elements without coordinates are ignored (spatial-store-model, EP-106)
+
+    private func layout(elements: String) -> Data {
+        Data("{\"shopName\": \"T\", \"gridSize\": {\"width\": 4, \"height\": 1}, \"elements\": [\(elements)]}".utf8)
+    }
+
+    func testElementWithoutXIsDroppedAndOthersKeepTheirOrder() throws {
+        let data = layout(elements: """
+        {"id":1,"type":"shelf","x":0,"y":0},
+        {"id":2,"type":"shelf","y":0,"width":1,"height":1},
+        {"id":3,"type":"shelf","x":2,"y":0}
+        """)
+        let decoded = try JSONDecoder().decode(LayoutData.self, from: data)
+        XCTAssertEqual(decoded.elements.map(\.id), [1, 3])
+    }
+
+    func testElementWithNullYIsDropped() throws {
+        let data = layout(elements: """
+        {"id":1,"type":"shelf","x":1,"y":null},
+        {"id":2,"type":"shelf","x":2,"y":0}
+        """)
+        let decoded = try JSONDecoder().decode(LayoutData.self, from: data)
+        XCTAssertEqual(decoded.elements.map(\.id), [2])
+    }
+
+    func testLayoutWhereEveryElementLacksACoordinateDecodesEmpty() throws {
+        let data = layout(elements: #"{"id":1,"type":"shelf","y":0},{"id":2,"type":"shelf","x":1}"#)
+        let decoded = try JSONDecoder().decode(LayoutData.self, from: data)
+        XCTAssertTrue(decoded.elements.isEmpty)
+    }
+
+    func testStringCoordinateIsNotMissingAndFailsTheLayout() {
+        let data = layout(elements: #"{"id":1,"type":"shelf","x":"3","y":0}"#)
+        XCTAssertThrowsError(try JSONDecoder().decode(LayoutData.self, from: data)) { error in
+            guard case DecodingError.typeMismatch = error else { return XCTFail("expected typeMismatch, got \(error)") }
+        }
+    }
+
+    func testElementWithCoordinatesButWithoutTypeStillFailsTheLayout() {
+        let data = layout(elements: #"{"id":1,"x":0,"y":0}"#)
+        XCTAssertThrowsError(try JSONDecoder().decode(LayoutData.self, from: data)) { error in
+            guard case DecodingError.keyNotFound = error else { return XCTFail("expected keyNotFound, got \(error)") }
+        }
+    }
+
+    func testElementWithoutCoordinatesAndWithoutIdIsDropped() throws {
+        let data = layout(elements: #"{"type":"shelf"},{"id":2,"type":"shelf","x":2,"y":0}"#)
+        let decoded = try JSONDecoder().decode(LayoutData.self, from: data)
+        XCTAssertEqual(decoded.elements.map(\.id), [2])
+    }
+
+    func testNonObjectElementStillFailsTheLayout() {
+        let data = layout(elements: "5")
+        XCTAssertThrowsError(try JSONDecoder().decode(LayoutData.self, from: data)) { error in
+            guard case DecodingError.typeMismatch = error else { return XCTFail("expected typeMismatch, got \(error)") }
+        }
+    }
+
+    func testSingleElementWithoutXStillThrowsWhenDecodedDirectly() {
+        let json = Data(#"{"id":1,"type":"shelf","y":0}"#.utf8)
+        XCTAssertThrowsError(try JSONDecoder().decode(LayoutElement.self, from: json)) { error in
+            guard case DecodingError.keyNotFound = error else { return XCTFail("expected keyNotFound, got \(error)") }
+        }
+    }
 }

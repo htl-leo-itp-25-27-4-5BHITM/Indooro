@@ -178,6 +178,13 @@ final class SpatialGridVectorTests: XCTestCase {
         XCTAssertTrue(SpatialGridComparison.run([decodes], divergences: stale).failures.first?.contains("stale") == true)
     }
 
+    func testLayoutWithElementWithoutCoordinatesBuildsAGraphWithoutIt() throws {
+        let json = #"{"shopName":"T","gridSize":{"width":4,"height":1},"elements":[{"id":1,"type":"shelf","x":1,"y":0,"width":1,"height":1},{"id":2,"type":"shelf","y":0,"width":1,"height":1}]}"#
+        let layout = try JSONDecoder().decode(LayoutData.self, from: Data(json.utf8))
+        XCTAssertEqual(layout.elements.count, 1)
+        XCTAssertEqual(SpatialGridComparison.derive(layout).blockedRows, [".#.."])
+    }
+
     /// Floor for the compared count. Measured 2026-12-06 on Linux (swift:6.2-noble): 46 model cases, 42 compared, 4 skipped
     /// (2 layout `boundary`, 2 listed divergences). Floor = 42 minus an allowance of 2; never below the spec minimum of 25.
     static let minimumCompared = 40
