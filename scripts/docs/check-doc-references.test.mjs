@@ -160,3 +160,9 @@ test('real repository: zero findings and no stale allow entry with the real conf
   assert.equal(r.configError, null);
   assert.deepEqual(fmt(r), []);
 });
+
+test('real repository: RUNBOOK snapshot carries a history banner in its first ten lines', () => {
+  const head = fs.readFileSync(path.join(repoRoot, 'docs/RUNBOOK.md'), 'utf8').split('\n').slice(0, 10).join('\n');
+  assert.match(head, /Historie/);
+  assert.match(head, /docs\/engineering\/STATUS\.md/);
+});
