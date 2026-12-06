@@ -48,4 +48,4 @@
 - [x] 6.1 `cd tools/sim-lab && python -m pytest tests/optimize -q` (no Swift needed) and the whole `python -m pytest tests -q` pass.
 - [x] 6.2 `python3 -m unittest discover -s scripts/beacon-planner -p "test_*.py"` still passes: the planner is unchanged (`git diff --stat -- scripts/beacon-planner tools/beacon-lab` is empty).
 - [x] 6.3 Run the command twice on the same inputs and `diff -r` the output directories: no difference.
-- [ ] 6.4 `npx -y @fission-ai/openspec@1.3.1 validate add-beacon-placement-optimizer --strict` passes; update the status of EP-60 in `docs/engineering/backlog.yaml` in the implementing PR.
+- [x] 6.4 `npx -y @fission-ai/openspec@1.3.1 validate add-beacon-placement-optimizer --strict` passes; update the status of EP-60 in `docs/engineering/backlog.yaml` in the implementing PR. _Validated 2026-12-06; status set by the orchestrator in the merge bookkeeping commit (PR #419)._
