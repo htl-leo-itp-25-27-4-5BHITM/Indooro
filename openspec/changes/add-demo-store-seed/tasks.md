@@ -20,7 +20,7 @@
 
 - [x] 3.1 `at/htl/config/DemoSeedData.java` (loader + validation) and `DemoStoreSeeder.java` (`@Observes StartupEvent`, after OpenSearch ready, `@ActivateRequestContext`, synthetic admin identity per decision 1) implementing design decisions 1-6.
 - [x] 3.2 `application.properties`: `indooro.demo-seed.enabled=false`, `indooro.demo-seed.allow-prod=false`.
-- [ ] 3.3 Run `./mvnw -B test -Dtest='DemoSeed*Test,DemoStoreSeeder*Test'` until green.
+- [x] 3.3 Run `./mvnw -B test -Dtest='DemoSeed*Test,DemoStoreSeeder*Test'` until green.
 
 ## 4. Docs
 
@@ -28,7 +28,7 @@
 
 ## 5. Final verification
 
-- [ ] 5.1 `cd backend/indooro_server && ./mvnw -B test`.
-- [ ] 5.2 `npx -y @fission-ai/openspec@1.3.1 validate add-demo-store-seed --strict`.
-- [ ] 5.3 `git grep -n "SYNTH-DEMO-001"` shows only seed, tests and docs; no Flyway file touched.
+- [x] 5.1 `cd backend/indooro_server && ./mvnw -B test`.
+- [x] 5.2 `npx -y @fission-ai/openspec@1.3.1 validate add-demo-store-seed --strict`.
+- [x] 5.3 `git grep -n "SYNTH-DEMO-001"` shows only seed, tests and docs; no Flyway file touched.
 - [ ] 5.4 (Mensch: Team) Answer the open questions in design.md.
