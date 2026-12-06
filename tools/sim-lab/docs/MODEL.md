@@ -5,6 +5,8 @@ document or in a generated file was measured by the Indooro team, and no output 
 are class `external_data`. The registry has no `measured` class: no parameter is a measurement by the Indooro team; only
 recordings made by the team with real devices could become one in a later change.
 
+See also: [`SENSITIVITY.md`](SENSITIVITY.md) for sweeps of beacon density, transmit power, advertising interval and noise over these parameters.
+
 Contents: model equations, observation chain, parameters with source class, scenario catalogue, declared versus world,
 what the simulator cannot represent, changelog. Entry points: `simlab describe params|scenarios|limits`.
 

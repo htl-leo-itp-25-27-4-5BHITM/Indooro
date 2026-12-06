@@ -25,9 +25,6 @@ import java.util.stream.Collectors;
  */
 final class SearchQualityData {
 
-    static final String ENV_PORT = "SEARCH_QUALITY_PORT";
-    static final String ENV_FALLBACK_PORT = "STORE_ISOLATION_OPENSEARCH_PORT";
-    static final int DEFAULT_PORT = 9201;
     static final int MIN_QUERIES_PER_KIND = 5;
 
     static final Path DEMO_CATALOG = Path.of("../../demoproducts.ndjson");
@@ -40,29 +37,14 @@ final class SearchQualityData {
     /** One judged query. {@code top1} is the product id that must be ranked first, or null. */
     record QueryCase(String query, Set<Integer> relevantIds, String kind, Integer top1) {}
 
-    /**
-     * Port of the OpenSearch used by the quality test: {@code SEARCH_QUALITY_PORT}, then
-     * {@code STORE_ISOLATION_OPENSEARCH_PORT} (the variable CI already sets), then 9201.
-     */
+    /** Port rule shared by all OpenSearch tests, see {@link at.htl.testsupport.TestPorts#openSearchPort}. */
     static int resolvePort(Map<String, String> env) {
-        for (String key : List.of(ENV_PORT, ENV_FALLBACK_PORT)) {
-            String raw = env.get(key);
-            if (raw != null && !raw.isBlank()) {
-                return Integer.parseInt(raw.trim());
-            }
-        }
-        return DEFAULT_PORT;
+        return at.htl.testsupport.TestPorts.openSearchPort(env);
     }
 
     /** Environment first, then system properties of the same name. */
     static int configuredPort() {
-        java.util.HashMap<String, String> merged = new java.util.HashMap<>();
-        for (String key : List.of(ENV_PORT, ENV_FALLBACK_PORT)) {
-            String value = System.getenv(key);
-            if (value == null || value.isBlank()) value = System.getProperty(key);
-            if (value != null) merged.put(key, value);
-        }
-        return resolvePort(merged);
+        return at.htl.testsupport.TestPorts.configuredOpenSearchPort();
     }
 
     /** Columns: {@code query,relevantIds,kind[,top1]}; the old three-column rows keep working. */

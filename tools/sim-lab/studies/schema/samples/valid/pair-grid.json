@@ -1,0 +1,16 @@
+{
+ "schema": "indooro-sensitivity-study/1",
+ "id": "sample-grid",
+ "description": "Sample pair grid, density x transmit power (valid).",
+ "base": {"layouts": ["builtin:demo-supermarket", "builtin:testroom"], "scenarios": ["straight", "pause"], "world": "nominal"},
+ "seeds": [2001, 2002, 2003],
+ "strategies": ["trilateration", "weightedCentroid"],
+ "bootstrapSeed": 7,
+ "factors": [
+  {"id": "beaconSpacingM", "levels": [6, 8, 12], "baseLevel": 8},
+  {"id": "txPowerShiftDb", "levels": [-6, 0, 6], "baseLevel": 0}
+ ],
+ "design": {"kind": "grid", "factors": ["beaconSpacingM", "txPowerShiftDb"]},
+ "thresholds": [{"metric": "aisleCorrect", "op": ">=", "value": 0.9}],
+ "notes": "sample"
+}
