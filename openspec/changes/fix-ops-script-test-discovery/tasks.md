@@ -23,4 +23,4 @@
 
 - [x] 4.1 `python3 -I -m unittest discover scripts/ops`, the `-s` form, and `python3 -I -m unittest discover -s scripts/dev -p 'test_*.py'` all OK.
 - [x] 4.2 `npx -y @fission-ai/openspec@1.3.1 validate fix-ops-script-test-discovery --strict` and `validate --all --strict` pass.
-- [ ] 4.3 PR description quotes before/after counts; set `docs/engineering/backlog.yaml` status for EP-95.
+- [x] 4.3 PR description quotes before/after counts; set `docs/engineering/backlog.yaml` status for EP-95. _Set in the merge bookkeeping commit (PR #437)._
