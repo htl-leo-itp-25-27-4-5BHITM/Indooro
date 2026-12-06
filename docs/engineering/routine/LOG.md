@@ -80,3 +80,4 @@ BLOCK 2026-12-06T04:58Z add-belegplan-pdf-catalog-import reason=admin-ui check:b
 CLAIM 2026-12-06T04:58Z unify-ble-channel-model session_01HmikhP2QQHjTYHNvqA58tp
 BLOCK 2026-12-06T05:10Z add-editor-bulk-editing-and-templates reason=admin-ui check:bundle totalJS 645068 raw / 204815 gzip > 635000 / 202000 (+13.9 kB raw for spec'd features); tests 422 + editor Playwright 142 green (PR #370). Same team decision as EP-19/EP-22: bundle budget. NOTE: admin-ui budget now blocks EP-19, EP-22, EP-23; no further admin-ui-heavy change started until decided
 CLAIM 2026-12-06T05:10Z harden-field-scripts session_01HmikhP2QQHjTYHNvqA58tp
+NOTE  2026-12-06T05:12Z EP-41 #373 and EP-10 #375 cloud tasks done, reviews running (EP-10 section 5 waits for EP-09); EP-20 #374 review running; EP-05 #346 waits for macOS swift-tests; admin-e2e on #373 rerun once (Maven Central 429); writers: EP-48, EP-55, EP-25, EP-64
