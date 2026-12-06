@@ -76,7 +76,7 @@ let portableTargets: [Target] = [
     ),
     .testTarget(
         name: "IndooroNavigationTests",
-        dependencies: ["IndooroNavigation", "IndooroModels", "IndooroNavigationTestKit", "IndooroPropertyKit", "IndooroTestSupport"],
+        dependencies: ["IndooroNavigation", "IndooroModels", "IndooroNavigationTestKit", "IndooroPropertyKit"],
         resources: [.copy("Resources")],
         swiftSettings: [.swiftLanguageMode(.v5)]
     ),
