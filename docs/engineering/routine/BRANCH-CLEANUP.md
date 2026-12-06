@@ -218,3 +218,11 @@ eng/add-ios-offer-stop-in-route 8fa95699bd5dafce19cc3771d3f88c4ecce2e1f6
 eng/support-scenario-tests-batch10 2e606d2b651e8d3d009bd50438639a12bce9ba43
 eng/plan-lazy-load-store-only-editor-panels 7f0cab2caefe87166aa7c9550aacafc4a8dab9e8
 ```
+
+## 2026-12-06 22:41 UTC, by session_01HmikhQp34HgMBrRjfmAz4v: further merged head branches, NOT YET DELETED (deletion refused by this session's permission check; ancestor of origin/eng/integration verified, no open PR)
+
+```
+eng/bound-code-built-element-geometry-in-ios-graph 5c638055bac54db98594f56340bd91d9effa34c0
+eng/bound-pdf-parsing-time-and-memory 63574a3866a5b70e914d6bd671dc2b5733569eb2
+eng/support-scenario-tests-batch11 ba413a8e214b411b8291a508a811258736e8eb14
+```

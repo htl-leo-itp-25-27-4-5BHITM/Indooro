@@ -109,6 +109,13 @@ class SpatialModelWorkBenchmarkTest {
         assertTrue(!counts(120, 90, SEED).equals(counts(120, 90, SEED + 1)), "another seed changes the layout");
     }
 
+    /** Counts pinned as literals: the same seed gives the same counts in every JVM run, not only twice inside one. */
+    @Test
+    void sameSeedGivesTheCountsPinnedAsLiterals() {
+        assertEquals(new TreeMap<>(Map.of("floodPops", 6324L, "footprintCells", 4476L, "neighbourChecks", 25296L,
+                "polygonTests", 6324L, "ringCells", 0L)), new TreeMap<>(counts(120, 90, SEED)));
+    }
+
     @Test
     void layoutWithoutBoundaryHasNoPolygonTests() {
         WorkCounter counter = new WorkCounter();
