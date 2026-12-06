@@ -33,7 +33,9 @@ for (const list of lists) {
     await page.route(`**${list.api}?*`, async (route) => { await pending; await route.fallback(); });
     await page.goto(`/admin/next/${list.path}`);
     await expect(page.locator(".loading-state")).toBeVisible();
-    const headingBefore = await page.getByRole("heading", { level: 1 }).boundingBox();
+    // The route chunk is lazy: wait until the page's own h1 exists (not just the Suspense fallback) before measuring.
+    let headingBefore: { y: number } | null = null;
+    await expect.poll(async () => (headingBefore = await page.getByRole("heading", { level: 1 }).boundingBox())).not.toBeNull();
     release();
     await expect(page.getByText(list.empty, { exact: true })).toBeVisible();
     await expect(page.locator(".empty-state").getByRole("button").or(page.locator(".empty-state").getByRole("link"))).toBeVisible();
