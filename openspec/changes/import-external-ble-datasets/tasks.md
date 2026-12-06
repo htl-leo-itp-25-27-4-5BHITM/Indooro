@@ -15,10 +15,10 @@
 
 ## 2. Fetch and verify
 
-- [ ] 2.1 Write tests with a local `http.server` fixture (range support, redirect to a foreign host, oversized body, wrong checksum) and archive fixtures built in the test (zip-slip, symlink member, member-count and size caps); expect failures.
-- [ ] 2.2 Implement `indooro_sim/datasets/fetch.py`: host allow-list, redirect check, size cap, streaming SHA-256 and MD5, resume rules, target directory creation (refuse non-empty without `--resume`), exit codes 2/3, `E_CHECKSUM_UNPINNED`.
-- [ ] 2.3 Implement the safe extractor (`indooro_sim/datasets/extract.py`) and the Pascacio range reader (zip central directory via HTTP Range, extract only `Processed-Data/Subset-A/` and `Code/Readme.txt`, CRC-32 check, member-manifest hash).
-- [ ] 2.4 Implement `simlab dataset verify <id>` and the pre-check used by `convert` and `calibrate` (checksums plus licence-file hash); test the changed-licence-file case.
+- [x] 2.1 Write tests with a local `http.server` fixture (range support, redirect to a foreign host, oversized body, wrong checksum) and archive fixtures built in the test (zip-slip, symlink member, member-count and size caps); expect failures.
+- [x] 2.2 Implement `indooro_sim/datasets/fetch.py`: host allow-list, redirect check, size cap, streaming SHA-256 and MD5, resume rules, target directory creation (refuse non-empty without `--resume`), exit codes 2/3, `E_CHECKSUM_UNPINNED`.
+- [x] 2.3 Implement the safe extractor (`indooro_sim/datasets/extract.py`) and the Pascacio range reader (zip central directory via HTTP Range, extract only `Processed-Data/Subset-A/` and `Code/Readme.txt`, CRC-32 check, member-manifest hash).
+- [x] 2.4 Implement `simlab dataset verify <id>` and the pre-check used by `convert` and `calibrate` (checksums plus licence-file hash); test the changed-licence-file case.
 - [ ] 2.5 (Gerät/Netz: any session with network) Run `simlab dataset fetch uji-ble-db`, `uci-ibeacon-waldo`, `pascacio-ble-range` once; run `verify`; note sizes and runtimes in the PR description; do not commit the data.
 
 ## 3. Converters
