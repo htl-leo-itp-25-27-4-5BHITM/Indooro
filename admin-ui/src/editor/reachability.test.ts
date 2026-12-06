@@ -46,3 +46,17 @@ test("element order does not change the findings", () => {
     assert.deepEqual(a, b, vector.id);
   }
 });
+
+test("closing an aisle by moving a shelf reports the enclosed shelf within one second (scenario: Closing an aisle)", () => {
+  const enclosed = vectors.cases.find((c) => c.id === "shelf-enclosed");
+  assert.ok(enclosed, "vector case shelf-enclosed exists");
+  // Before the drag: the four walls stand far away from shelf 10, nothing is enclosed.
+  const away: Record<string, [number, number]> = { "11": [1, 1], "12": [10, 1], "13": [1, 9], "14": [10, 9] };
+  const before = { ...enclosed.layout, elements: enclosed.layout.elements.map((e) => { const to = away[e.id ?? ""]; return to ? { ...e, x: to[0], y: to[1] } : e; }) };
+  assert.deepEqual(analyzeReachability(before, new Set(["10"])).findings.map((f) => f.code), []);
+  // The user drags the walls next to the shelf (the draft is the original enclosed layout again).
+  const started = performance.now();
+  const after = analyzeReachability(enclosed.layout, new Set(["10"]));
+  assert.ok(performance.now() - started < 1000, "analysis within 1 s");
+  assert.ok(after.findings.some((f) => f.code === "SHELF_UNREACHABLE" && f.elementId === "10"));
+});

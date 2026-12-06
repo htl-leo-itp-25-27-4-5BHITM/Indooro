@@ -72,6 +72,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mobile/stores/{storeId}/offline-package/manifest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Versions of the three parts of the offline store package.
+         * @description The manifest lists layout, beacons and catalogue with a content version (SHA-256 of the part body) each, and a `packageVersion` over all three. It has no timestamp: identical data gives identical bytes. The catalogue part is cached on the server for a short time, so the manifest is "at least this fresh". 503 (with `Retry-After`) when the search index is not reachable; no manifest with a made-up catalogue entry is ever returned.
+         */
+        get: operations["getOfflinePackageManifest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mobile/stores/{storeId}/offline-package/parts/{part}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One part of the offline store package as canonical JSON.
+         * @description Canonical JSON: object keys sorted, arrays in their defined order, compact, UTF-8. The SHA-256 of the body equals the part `version` of the manifest and the quoted `ETag`. `layout` has the shape of `MobileLayoutResponse`, `beacons` of `OfflineBeaconsPart`, `catalogue` of `OfflineCataloguePart`. Only `catalogue` can answer 503.
+         */
+        get: operations["getOfflinePackagePart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mobile/stores/{storeId}/route-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Order the stops of a shopping list as a tour on the walkable graph of the current layout.
+         * @description Stateless and deterministic. Stops are resolved to the first shelf whose layout code matches; the tour starts at the given point or the entrance, is built by nearest neighbour and 2-opt, and may end at a checkout. Stops that cannot be visited are listed in `unreachable`, never dropped. Work is bounded by counted limits (`budgetExhausted`, `fallbackReason`). Nothing of the request is stored or logged.
+         */
+        post: operations["postMobileRouteOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mobile/recipes": {
         parameters: {
             query?: never;
@@ -1295,6 +1355,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stores/{storeId}/layout/versions/{layoutId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copy a version of the store into a new DRAFT.
+         * @description Works for DRAFT, ACTIVE and ARCHIVED sources. Never changes an existing version or the active version. The change note is "Wiederhergestellt aus Version N", followed by a colon and the optional request note.
+         */
+        post: operations["restoreStoreLayoutVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stores/{storeId}/layout/editor-context": {
         parameters: {
             query?: never;
@@ -1989,6 +2069,136 @@ export interface components {
             fallback: boolean;
             layout: components["schemas"]["LayoutDocument"];
         };
+        OfflinePackageManifest: {
+            /** @enum {string} */
+            format: "indooro-offline-store-package/1";
+            /** Format: uuid */
+            storeId: string;
+            /** @description Hex SHA-256 of the UTF-8 text `indooro-offline-store-package/1\nlayout:<v>\nbeacons:<v>\ncatalogue:<v>\n`. */
+            packageVersion: string;
+            /** @description Exactly layout, beacons, catalogue in this order. */
+            parts: components["schemas"]["OfflinePackageManifestPart"][];
+        };
+        OfflinePackageManifestPart: {
+            /** @enum {string} */
+            name: "layout" | "beacons" | "catalogue";
+            /** @description Hex SHA-256 of the part body. */
+            version: string;
+            /**
+             * Format: int32
+             * @description Length of the part body in bytes.
+             */
+            bytes: number;
+            /**
+             * Format: int32
+             * @description Number of entries; null for layout.
+             */
+            count: number | null;
+            /** @description True when the catalogue hit the limit of 10000 products. */
+            truncated: boolean;
+        };
+        OfflineBeaconsPart: {
+            /** Format: uuid */
+            storeId: string;
+            /** @description Sorted by uuid, major, minor (null first), beaconCode. */
+            beacons: components["schemas"]["OfflineBeaconEntry"][];
+        };
+        OfflineBeaconEntry: {
+            beaconCode: string;
+            /** @description Lowercase 32-character hexadecimal UUID without hyphens. */
+            uuid: string;
+            /** Format: int32 */
+            major: number | null;
+            /** Format: int32 */
+            minor: number | null;
+        };
+        OfflineCataloguePart: {
+            /** Format: uuid */
+            storeId: string;
+            storeCode: string | null;
+            /** @description True when more than 10000 products exist; the part holds the 10000 with the lowest ids. */
+            truncated: boolean;
+            /** @description Sorted by id ascending. */
+            products: components["schemas"]["OfflineCatalogueProduct"][];
+        };
+        OfflineCatalogueProduct: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            /** Format: double */
+            price: number | null;
+            layoutCode: string | null;
+        };
+        RouteOrderStop: {
+            /** @description Unique within the request. */
+            id: string;
+            /** @description Product layout code, for example 520/2/3/1. */
+            layoutCode: string;
+        };
+        /** @description Position in metres of the layout frame (1 unit = 1 m, origin top left, y down). */
+        RouteOrderPoint: {
+            /** Format: double */
+            x: number;
+            /** Format: double */
+            y: number;
+        };
+        RouteOrderRequest: {
+            stops: components["schemas"]["RouteOrderStop"][];
+            start?: components["schemas"]["RouteOrderPoint"];
+            /**
+             * @default OPTIMIZED
+             * @enum {string}
+             */
+            mode: "OPTIMIZED" | "LIST_ORDER";
+            /** @default true */
+            includeCheckout: boolean;
+            /** @description Element id of a checkout; unknown or unconnected ids give the warning CHECKOUT_IGNORED. */
+            checkoutElementId?: string;
+        };
+        RouteOrderStartCell: {
+            /** @description [x, y] cell indexes. */
+            cell: number[];
+            fromEntrance: boolean;
+        };
+        /** @description One visit; stops whose shelves share the access cell are one visit. */
+        RouteOrderEntry: {
+            stopIds: string[];
+            /** @description Shelf of the first stop of the visit. */
+            elementId?: string | null;
+            cell?: number[] | null;
+            /** @description Whole metres from the previous node; null when no distances were computed. */
+            legMeters?: number | null;
+        };
+        RouteOrderCheckout: {
+            elementId?: string | null;
+            cell?: number[] | null;
+            legMeters?: number | null;
+        };
+        RouteOrderUnreachableStop: {
+            id: string;
+            /** @enum {string} */
+            reason: "NO_SHELF" | "NO_ACCESS_CELL" | "NOT_CONNECTED";
+        };
+        RouteOrderResponse: {
+            /** Format: uuid */
+            storeId: string;
+            /** Format: uuid */
+            layoutId?: string | null;
+            /** @enum {string} */
+            source: "ACTIVE" | "DEFAULT";
+            /** @enum {string} */
+            mode: "OPTIMIZED" | "LIST_ORDER";
+            /** @enum {string|null} */
+            fallbackReason?: "REQUESTED" | "NO_START" | "GRID_TOO_LARGE" | null;
+            start?: components["schemas"]["RouteOrderStartCell"] | null;
+            order: components["schemas"]["RouteOrderEntry"][];
+            checkout?: components["schemas"]["RouteOrderCheckout"] | null;
+            /** @description Sum of the legs including the checkout leg; null when no distances were computed. */
+            totalMeters?: number | null;
+            unreachable: components["schemas"]["RouteOrderUnreachableStop"][];
+            warnings: ("START_IGNORED" | "CHECKOUT_IGNORED")[];
+            budgetExhausted: boolean;
+        };
         RecipeTag: {
             /** Format: uuid */
             id?: string;
@@ -2584,6 +2794,13 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             activatedAt?: string | null;
+            changeNote?: string | null;
+            createdByLabel?: string | null;
+            createdByRole?: string | null;
+            elementCount?: number | null;
+        };
+        LayoutRestoreRequest: {
+            changeNote?: string | null;
         };
         EditorContextResponse: {
             store?: {
@@ -2747,6 +2964,17 @@ export interface components {
                 "application/json": components["schemas"]["ApiErrorResponse"];
             };
         };
+        /** @description Rate limit of the client reached. */
+        TooManyRequests: {
+            headers: {
+                /** @description Seconds until the client may retry. */
+                "Retry-After": number;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ApiErrorResponse"];
+            };
+        };
         /** @description Bean Validation or service validation failed. */
         ValidationFailed: {
             headers: {
@@ -2802,6 +3030,17 @@ export interface components {
         /** @description Product catalog not reachable. */
         ServiceUnavailable: {
             headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ApiErrorResponse"];
+            };
+        };
+        /** @description The search index is not reachable. Retry later; layout and beacons parts are still served. */
+        OfflinePackageUnavailable: {
+            headers: {
+                /** @description Seconds until the client may retry (30). */
+                "Retry-After": number;
                 [name: string]: unknown;
             };
             content: {
@@ -2993,6 +3232,120 @@ export interface operations {
                 content?: never;
             };
             404: components["responses"]["NotFound"];
+        };
+    };
+    getOfflinePackageManifest: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description ETag from an earlier response. Quoted, weak (W/) or a comma-separated list; `*` matches any current manifest. A match answers 304 without body. */
+                "If-None-Match"?: string;
+            };
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Manifest of the offline store package. */
+            200: {
+                headers: {
+                    /** @description Strong entity tag, the quoted `packageVersion`. */
+                    ETag?: string;
+                    /** @description Always `no-cache`; clients revalidate with If-None-Match. */
+                    "Cache-Control"?: "no-cache";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfflinePackageManifest"];
+                };
+            };
+            /** @description Not modified. The packageVersion named in If-None-Match is still current; no body. */
+            304: {
+                headers: {
+                    /** @description Current entity tag. */
+                    ETag?: string;
+                    /** @description Always `no-cache`. */
+                    "Cache-Control"?: "no-cache";
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["OfflinePackageUnavailable"];
+        };
+    };
+    getOfflinePackagePart: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description ETag from an earlier response. Quoted, weak (W/) or a comma-separated list; `*` matches any current part. A match answers 304 without body. */
+                "If-None-Match"?: string;
+            };
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+                part: "layout" | "beacons" | "catalogue";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Canonical JSON of the requested part. */
+            200: {
+                headers: {
+                    /** @description Strong entity tag, the quoted part version (SHA-256 hex of the body). */
+                    ETag?: string;
+                    /** @description Always `no-cache`; clients revalidate with If-None-Match. */
+                    "Cache-Control"?: "no-cache";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileLayoutResponse"] | components["schemas"]["OfflineBeaconsPart"] | components["schemas"]["OfflineCataloguePart"];
+                };
+            };
+            /** @description Not modified. The version named in If-None-Match is still current; no body. */
+            304: {
+                headers: {
+                    /** @description Current entity tag. */
+                    ETag?: string;
+                    /** @description Always `no-cache`. */
+                    "Cache-Control"?: "no-cache";
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["OfflinePackageUnavailable"];
+        };
+    };
+    postMobileRouteOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RouteOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Visit order with leg lengths in whole metres. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteOrderResponse"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     listMobileRecipes: {
@@ -5162,6 +5515,38 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: components["responses"]["StoreLayoutOk"];
+            400: components["responses"]["ValidationFailed"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    restoreStoreLayoutVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+                layoutId: components["parameters"]["LayoutIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LayoutRestoreRequest"];
+            };
+        };
+        responses: {
+            /** @description New DRAFT version. */
+            201: {
+                headers: {
+                    /** @description URL of the new version (GET /api/stores/{storeId}/layout/versions/{layoutId}). */
+                    Location: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreLayoutResponse"];
+                };
+            };
             400: components["responses"]["ValidationFailed"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];

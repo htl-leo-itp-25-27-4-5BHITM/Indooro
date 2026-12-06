@@ -1,0 +1,1776 @@
+{
+ "format": "indooro-route-order-vectors/1",
+ "description": "Conformance vectors of the capability shopping-route-order. The response fields of expected are compared one by one with ShoppingRouteOrderService.compute; ruleOverride replaces keys of rule for one case. Provenance of every case: hand-derived (see description).",
+ "rule": {
+  "maxStops": 60,
+  "maxCheckoutCandidates": 8,
+  "maxPasses": 50,
+  "minGainMeters": 0.01,
+  "nearestTieEpsilon": 0.0001,
+  "maxMoveEvaluations": 200000,
+  "maxRoutingCells": 250000
+ },
+ "cases": [
+  {
+   "id": "route-open-room-order",
+   "description": "Grid 10 x 4, entrance cell (0,3), 1 x 1 shelves s1 (8,1), s2 (2,1), s3 (5,1) with access cells (8,0), (2,0), (5,0) (the top cell wins the tie of the four equally near ring cells). Stops a, b, c request s1, s2, s3. Distances: start to b 2+3=5, c 8, a 11; b to c 3, b to a 6; c to a 3. Nearest neighbour gives b, c, a with legs 5, 3, 3 = 11; 2-opt finds no gain.",
+   "layout": {
+    "gridSize": {
+     "width": 10,
+     "height": 4
+    },
+    "elements": [
+     {
+      "id": "e",
+      "type": "entrance",
+      "x": 0,
+      "y": 3,
+      "width": 1,
+      "height": 1
+     },
+     {
+      "id": "s1",
+      "type": "shelf",
+      "x": 8,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "category": "101/1"
+     },
+     {
+      "id": "s2",
+      "type": "shelf",
+      "x": 2,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "category": "102/1"
+     },
+     {
+      "id": "s3",
+      "type": "shelf",
+      "x": 5,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "category": "103/1"
+     }
+    ]
+   },
+   "request": {
+    "stops": [
+     {
+      "id": "a",
+      "layoutCode": "101/1/1/1"
+     },
+     {
+      "id": "b",
+      "layoutCode": "102/1/1/1"
+     },
+     {
+      "id": "c",
+      "layoutCode": "103/1/1/1"
+     }
+    ],
+    "includeCheckout": false
+   },
+   "expected": {
+    "mode": "OPTIMIZED",
+    "fallbackReason": null,
+    "start": {
+     "cell": [
+      0,
+      3
+     ],
+     "fromEntrance": true
+    },
+    "order": [
+     {
+      "stopIds": [
+       "b"
+      ],
+      "elementId": "s2",
+      "cell": [
+       2,
+       0
+      ],
+      "legMeters": 5
+     },
+     {
+      "stopIds": [
+       "c"
+      ],
+      "elementId": "s3",
+      "cell": [
+       5,
+       0
+      ],
+      "legMeters": 3
+     },
+     {
+      "stopIds": [
+       "a"
+      ],
+      "elementId": "s1",
+      "cell": [
+       8,
+       0
+      ],
+      "legMeters": 3
+     }
+    ],
+    "checkout": null,
+    "totalMeters": 11,
+    "unreachable": [],
+    "warnings": [],
+    "budgetExhausted": false
+   }
+  },
+  {
+   "id": "route-two-opt-crossing",
+   "description": "Grid 9 x 6, entrance cell (0,5), 1 x 1 shelves with the access cells a (4,0), b (3,2), c (1,0), d (7,2). Start distances a 9, b 6, c 6, d 10: nearest neighbour takes b (tie with c, lower request index), then a (3), c (3), d (8) = 20. 2-opt: reversing positions 0..2 removes d(start,b)=6 and d(c,d)=8 and adds d(start,c)=6 and d(b,d)=4, gain 4, giving c, a, b, d with legs 6, 3, 3, 4 = 16.",
+   "layout": {
+    "gridSize": {
+     "width": 9,
+     "height": 6
+    },
+    "elements": [
+     {
+      "id": "e",
+      "type": "entrance",
+      "x": 0,
+      "y": 5,
+      "width": 1,
+      "height": 1
+     },
+     {
+      "id": "s0",
+      "type": "shelf",
+      "x": 4,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "category": "100/1"
+     },
+     {
+      "id": "s1",
+      "type": "shelf",
+      "x": 3,
+      "y": 3,
+      "width": 1,
+      "height": 1,
+      "category": "101/1"
+     },
+     {
+      "id": "s2",
+      "type": "shelf",
+      "x": 1,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "category": "102/1"
+     },
+     {
+      "id": "s3",
+      "type": "shelf",
+      "x": 7,
+      "y": 3,
+      "width": 1,
+      "height": 1,
+      "category": "103/1"
+     }
+    ]
+   },
+   "request": {
+    "stops": [
+     {
+      "id": "a",
+      "layoutCode": "100/1/1/1"
+     },
+     {
+      "id": "b",
+      "layoutCode": "101/1/1/1"
+     },
+     {
+      "id": "c",
+      "layoutCode": "102/1/1/1"
+     },
+     {
+      "id": "d",
+      "layoutCode": "103/1/1/1"
+     }
+    ],
+    "includeCheckout": false
+   },
+   "expected": {
+    "mode": "OPTIMIZED",
+    "fallbackReason": null,
+    "start": {
+     "cell": [
+      0,
+      5
+     ],
+     "fromEntrance": true
+    },
+    "order": [
+     {
+      "stopIds": [
+       "c"
+      ],
+      "elementId": "s2",
+      "cell": [
+       1,
+       0
+      ],
+      "legMeters": 6
+     },
+     {
+      "stopIds": [
+       "a"
+      ],
+      "elementId": "s0",
+      "cell": [
+       4,
+       0
+      ],
+      "legMeters": 3
+     },
+     {
+      "stopIds": [
+       "b"
+      ],
+      "elementId": "s1",
+      "cell": [
+       3,
+       2
+      ],
+      "legMeters": 3
+     },
+     {
+      "stopIds": [
+       "d"
+      ],
+      "elementId": "s3",
+      "cell": [
+       7,
+       2
+      ],
+      "legMeters": 4
+     }
+    ],
+    "checkout": null,
+    "totalMeters": 16,
+    "unreachable": [],
+    "warnings": [],
+    "budgetExhausted": false
+   }
+  },
+  {
+   "id": "route-tie-keeps-request-order",
+   "description": "Grid 9 x 4, entrance cell (4,3), shelves with access cells (6,0) and (2,0), both 2+3=5 from the start. Stop q (request index 0) is on the right shelf, p (index 1) on the left one: equal distances keep the lower index, so q, p with legs 5, 4 = 9; 2-opt has no gain (5+4 against 5+4).",
+   "layout": {
+    "gridSize": {
+     "width": 9,
+     "height": 4
+    },
+    "elements": [
+     {
+      "id": "e",
+      "type": "entrance",
+      "x": 4,
+      "y": 3,
+      "width": 1,
+      "height": 1
+     },
+     {
+      "id": "s1",
+      "type": "shelf",
+      "x": 6,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "category": "101/1"
+     },
+     {
+      "id": "s2",
+      "type": "shelf",
+      "x": 2,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "category": "102/1"
+     }
+    ]
+   },
+   "request": {
+    "stops": [
+     {
+      "id": "q",
+      "layoutCode": "101/1/1/1"
+     },
+     {
+      "id": "p",
+      "layoutCode": "102/1/1/1"
+     }
+    ],
+    "includeCheckout": false
+   },
+   "expected": {
+    "mode": "OPTIMIZED",
+    "fallbackReason": null,
+    "start": {
+     "cell": [
+      4,
+      3
+     ],
+     "fromEntrance": true
+    },
+    "order": [
+     {
+      "stopIds": [
+       "q"
+      ],
+      "elementId": "s1",
+      "cell": [
+       6,
+       0
+      ],
+      "legMeters": 5
+     },
+     {
+      "stopIds": [
+       "p"
+      ],
+      "elementId": "s2",
+      "cell": [
+       2,
+       0
+      ],
+      "legMeters": 4
+     }
+    ],
+    "checkout": null,
+    "totalMeters": 9,
+    "unreachable": [],
+    "warnings": [],
+    "budgetExhausted": false
+   }
+  },
+  {
+   "id": "route-two-stops-one-shelf",
+   "description": "Grid 10 x 4, entrance cell (0,3), shelves s1 (8,1) and s2 (2,1). Stops a and d match s1, b matches s2. Access cells (8,0) and (2,0); a and d share one visit with stopIds [a,d] and one leg. Order: s2 (5), then s1 (6) = 11.",
+   "layout": {
+    "gridSize": {
+     "width": 10,
+     "height": 4
+    },
+    "elements": [
+     {
+      "id": "e",
+      "type": "entrance",
+      "x": 0,
+      "y": 3,
+      "width": 1,
+      "height": 1
+     },
+     {
+      "id": "s1",
+      "type": "shelf",
+      "x": 8,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "category": "101/1"
+     },
+     {
+      "id": "s2",
+      "type": "shelf",
+      "x": 2,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "category": "102/1"
+     }
+    ]
+   },
+   "request": {
+    "stops": [
+     {
+      "id": "a",
+      "layoutCode": "101/1/1/1"
+     },
+     {
+      "id": "b",
+      "layoutCode": "102/1/1/1"
+     },
+     {
+      "id": "d",
+      "layoutCode": "101/1/2/2"
+     }
+    ],
+    "includeCheckout": false
+   },
+   "expected": {
+    "mode": "OPTIMIZED",
+    "fallbackReason": null,
+    "start": {
+     "cell": [
+      0,
+      3
+     ],
+     "fromEntrance": true
+    },
+    "order": [
+     {
+      "stopIds": [
+       "b"
+      ],
+      "elementId": "s2",
+      "cell": [
+       2,
+       0
+      ],
+      "legMeters": 5
+     },
+     {
+      "stopIds": [
+       "a",
+       "d"
+      ],
+      "elementId": "s1",
+      "cell": [
+       8,
+       0
+      ],
+      "legMeters": 6
+     }
+    ],
+    "checkout": null,
+    "totalMeters": 11,
+    "unreachable": [],
+    "warnings": [],
+    "budgetExhausted": false
+   }
+  },
+  {
+   "id": "route-unreachable-pocket",
+   "description": "Grid 12 x 6, entrance cell (0,5). Walls enclose the interior cells x 8..10, y 1..3 (3 x 3); shelf s9 (9,2) stands in the middle, so every ring cell of s9 lies in a component without the start. Stops z (s9), a (s1 (2,1), access (2,0), 2+5=7 from the start). z is NOT_CONNECTED and does not change the order or length of the rest: a with leg 7.",
+   "layout": {
+    "gridSize": {
+     "width": 12,
+     "height": 6
+    },
+    "elements": [
+     {
+      "id": "e",
+      "type": "entrance",
+      "x": 0,
+      "y": 5,
+      "width": 1,
+      "height": 1
+     },
+     {
+      "id": "s1",
+      "type": "shelf",
+      "x": 2,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "category": "101/1"
+     },
+     {
+      "id": "w1",
+      "type": "wall",
+      "x": 7,
+      "y": 0,
+      "width": 5,
+      "height": 1
+     },
+     {
+      "id": "w2",
+      "type": "wall",
+      "x": 7,
+      "y": 4,
+      "width": 5,
+      "height": 1
+     },
+     {
+      "id": "w3",
+      "type": "wall",
+      "x": 7,
+      "y": 1,
+      "width": 1,
+      "height": 3
+     },
+     {
+      "id": "w4",
+      "type": "wall",
+      "x": 11,
+      "y": 1,
+      "width": 1,
+      "height": 3
+     },
+     {
+      "id": "s9",
+      "type": "shelf",
+      "x": 9,
+      "y": 2,
+      "width": 1,
+      "height": 1,
+      "category": "109/1"
+     }
+    ]
+   },
+   "request": {
+    "stops": [
+     {
+      "id": "z",
+      "layoutCode": "109/1/1/1"
+     },
+     {
+      "id": "a",
+      "layoutCode": "101/1/1/1"
+     }
+    ],
+    "includeCheckout": false
+   },
+   "expected": {
+    "mode": "OPTIMIZED",
+    "fallbackReason": null,
+    "start": {
+     "cell": [
+      0,
+      5
+     ],
+     "fromEntrance": true
+    },
+    "order": [
+     {
+      "stopIds": [
+       "a"
+      ],
+      "elementId": "s1",
+      "cell": [
+       2,
+       0
+      ],
+      "legMeters": 7
+     }
+    ],
+    "checkout": null,
+    "totalMeters": 7,
+    "unreachable": [
+     {
+      "id": "z",
+      "reason": "NOT_CONNECTED"
+     }
+    ],
+    "warnings": [],
+    "budgetExhausted": false
+   }
+  },
+  {
+   "id": "route-no-entrance-no-start",
+   "description": "Grid 9 x 4 without an entrance element and a request without start. The answer is the list order with fallbackReason NO_START; reachability is not evaluated. Stops a (s1, access (6,0)), b (s2, access (2,0)) and x (no matching shelf, NO_SHELF).",
+   "layout": {
+    "gridSize": {
+     "width": 9,
+     "height": 4
+    },
+    "elements": [
+     {
+      "id": "s1",
+      "type": "shelf",
+      "x": 6,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "category": "101/1"
+     },
+     {
+      "id": "s2",
+      "type": "shelf",
+      "x": 2,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "category": "102/1"
+     }
+    ]
+   },
+   "request": {
+    "stops": [
+     {
+      "id": "a",
+      "layoutCode": "101/1/1/1"
+     },
+     {
+      "id": "x",
+      "layoutCode": "999/9/9/9"
+     },
+     {
+      "id": "b",
+      "layoutCode": "102/1/1/1"
+     }
+    ]
+   },
+   "expected": {
+    "mode": "LIST_ORDER",
+    "fallbackReason": "NO_START",
+    "start": null,
+    "order": [
+     {
+      "stopIds": [
+       "a"
+      ],
+      "elementId": "s1",
+      "cell": [
+       6,
+       0
+      ],
+      "legMeters": null
+     },
+     {
+      "stopIds": [
+       "b"
+      ],
+      "elementId": "s2",
+      "cell": [
+       2,
+       0
+      ],
+      "legMeters": null
+     }
+    ],
+    "checkout": null,
+    "totalMeters": null,
+    "unreachable": [
+     {
+      "id": "x",
+      "reason": "NO_SHELF"
+     }
+    ],
+    "warnings": [],
+    "budgetExhausted": false
+   }
+  },
+  {
+   "id": "route-no-entrance-with-start",
+   "description": "Same layout as route-no-entrance-no-start, request start (3.5, 3.2): start cell (3,3), not from an entrance. Distances: a (6,0) 3+3=6, b (2,0) 1+3=4. Order b (4), then a ((2,0) to (6,0) is 4): legs 4, 4 = 8; 2-opt compares 4+4 with the reversed 6+4 and keeps b, a.",
+   "layout": {
+    "gridSize": {
+     "width": 9,
+     "height": 4
+    },
+    "elements": [
+     {
+      "id": "s1",
+      "type": "shelf",
+      "x": 6,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "category": "101/1"
+     },
+     {
+      "id": "s2",
+      "type": "shelf",
+      "x": 2,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "category": "102/1"
+     }
+    ]
+   },
+   "request": {
+    "stops": [
+     {
+      "id": "a",
+      "layoutCode": "101/1/1/1"
+     },
+     {
+      "id": "b",
+      "layoutCode": "102/1/1/1"
+     }
+    ],
+    "start": {
+     "x": 3.5,
+     "y": 3.2
+    },
+    "includeCheckout": false
+   },
+   "expected": {
+    "mode": "OPTIMIZED",
+    "fallbackReason": null,
+    "start": {
+     "cell": [
+      3,
+      3
+     ],
+     "fromEntrance": false
+    },
+    "order": [
+     {
+      "stopIds": [
+       "b"
+      ],
+      "elementId": "s2",
+      "cell": [
+       2,
+       0
+      ],
+      "legMeters": 4
+     },
+     {
+      "stopIds": [
+       "a"
+      ],
+      "elementId": "s1",
+      "cell": [
+       6,
+       0
+      ],
+      "legMeters": 4
+     }
+    ],
+    "checkout": null,
+    "totalMeters": 8,
+    "unreachable": [],
+    "warnings": [],
+    "budgetExhausted": false
+   }
+  },
+  {
+   "id": "route-start-inside-shelf",
+   "description": "Grid 10 x 4, entrance cell (0,3), shelves s1 (8,1) and s2 (2,1). The request start (2.5, 1.5) lies inside shelf s2, a blocked cell: START_IGNORED and the entrance cell (0,3) is the start with fromEntrance true. Order b (s2, access (2,0), 5), a (s1, access (8,0), 6) = 11.",
+   "layout": {
+    "gridSize": {
+     "width": 10,
+     "height": 4
+    },
+    "elements": [
+     {
+      "id": "e",
+      "type": "entrance",
+      "x": 0,
+      "y": 3,
+      "width": 1,
+      "height": 1
+     },
+     {
+      "id": "s1",
+      "type": "shelf",
+      "x": 8,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "category": "101/1"
+     },
+     {
+      "id": "s2",
+      "type": "shelf",
+      "x": 2,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "category": "102/1"
+     }
+    ]
+   },
+   "request": {
+    "stops": [
+     {
+      "id": "a",
+      "layoutCode": "101/1/1/1"
+     },
+     {
+      "id": "b",
+      "layoutCode": "102/1/1/1"
+     }
+    ],
+    "start": {
+     "x": 2.5,
+     "y": 1.5
+    },
+    "includeCheckout": false
+   },
+   "expected": {
+    "mode": "OPTIMIZED",
+    "fallbackReason": null,
+    "start": {
+     "cell": [
+      0,
+      3
+     ],
+     "fromEntrance": true
+    },
+    "order": [
+     {
+      "stopIds": [
+       "b"
+      ],
+      "elementId": "s2",
+      "cell": [
+       2,
+       0
+      ],
+      "legMeters": 5
+     },
+     {
+      "stopIds": [
+       "a"
+      ],
+      "elementId": "s1",
+      "cell": [
+       8,
+       0
+      ],
+      "legMeters": 6
+     }
+    ],
+    "checkout": null,
+    "totalMeters": 11,
+    "unreachable": [],
+    "warnings": [
+     "START_IGNORED"
+    ],
+    "budgetExhausted": false
+   }
+  },
+  {
+   "id": "route-two-checkouts-near-one",
+   "description": "Grid 10 x 8, entrance cell (0,7), shelves s1 (2,1) and s2 (7,1) with access cells (2,0), (7,0). Checkouts c1 (0,4) and c2 (9,4), 1 x 1, with end cells (0,3) and (9,3) (equally near ring cells, the top one has the smallest id). Open order: s1 (2+7=9), s2 (5) = 14. With c1 as end: 14 + d((7,0),(0,3))=10 = 24; with c2: 14 + d((7,0),(9,3))=5 = 19. The reverse order s2, s1 with c2 would be 12 + 5 + 10 = 27. c2 wins at 19; the order is s1, s2.",
+   "layout": {
+    "gridSize": {
+     "width": 10,
+     "height": 8
+    },
+    "elements": [
+     {
+      "id": "e",
+      "type": "entrance",
+      "x": 0,
+      "y": 7,
+      "width": 1,
+      "height": 1
+     },
+     {
+      "id": "s1",
+      "type": "shelf",
+      "x": 2,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "category": "101/1"
+     },
+     {
+      "id": "s2",
+      "type": "shelf",
+      "x": 7,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "category": "102/1"
+     },
+     {
+      "id": "c1",
+      "type": "checkout",
+      "x": 0,
+      "y": 4,
+      "width": 1,
+      "height": 1
+     },
+     {
+      "id": "c2",
+      "type": "checkout",
+      "x": 9,
+      "y": 4,
+      "width": 1,
+      "height": 1
+     }
+    ]
+   },
+   "request": {
+    "stops": [
+     {
+      "id": "a",
+      "layoutCode": "101/1/1/1"
+     },
+     {
+      "id": "b",
+      "layoutCode": "102/1/1/1"
+     }
+    ]
+   },
+   "expected": {
+    "mode": "OPTIMIZED",
+    "fallbackReason": null,
+    "start": {
+     "cell": [
+      0,
+      7
+     ],
+     "fromEntrance": true
+    },
+    "order": [
+     {
+      "stopIds": [
+       "a"
+      ],
+      "elementId": "s1",
+      "cell": [
+       2,
+       0
+      ],
+      "legMeters": 9
+     },
+     {
+      "stopIds": [
+       "b"
+      ],
+      "elementId": "s2",
+      "cell": [
+       7,
+       0
+      ],
+      "legMeters": 5
+     }
+    ],
+    "checkout": {
+     "elementId": "c2",
+     "cell": [
+      9,
+      3
+     ],
+     "legMeters": 5
+    },
+    "totalMeters": 19,
+    "unreachable": [],
+    "warnings": [],
+    "budgetExhausted": false
+   }
+  },
+  {
+   "id": "route-checkout-end-aware",
+   "description": "Grid 9 x 6, entrance cell (0,5), shelves with access cells a (3,3), b (5,2), c (1,1), checkout c1 (8,5) with end cell (8,4) (ring cells (7,5) and (8,4) are equally near, smaller id 44 against 52). Start distances a 5, b 8, c 5; nearest neighbour gives a, b, c (5+3+5 = 13) and the open 2-opt keeps it, but its end is 10 from the checkout: 23. With the end fixed, 2-opt moves to c, a, b (legs 5, 4, 3 = 12) whose last stop is 5 from the checkout: 17 < 23.",
+   "layout": {
+    "gridSize": {
+     "width": 9,
+     "height": 6
+    },
+    "elements": [
+     {
+      "id": "e",
+      "type": "entrance",
+      "x": 0,
+      "y": 5,
+      "width": 1,
+      "height": 1
+     },
+     {
+      "id": "c1",
+      "type": "checkout",
+      "x": 8,
+      "y": 5,
+      "width": 1,
+      "height": 1
+     },
+     {
+      "id": "s0",
+      "type": "shelf",
+      "x": 3,
+      "y": 4,
+      "width": 1,
+      "height": 1,
+      "category": "100/1"
+     },
+     {
+      "id": "s1",
+      "type": "shelf",
+      "x": 5,
+      "y": 3,
+      "width": 1,
+      "height": 1,
+      "category": "101/1"
+     },
+     {
+      "id": "s2",
+      "type": "shelf",
+      "x": 1,
+      "y": 2,
+      "width": 1,
+      "height": 1,
+      "category": "102/1"
+     }
+    ]
+   },
+   "request": {
+    "stops": [
+     {
+      "id": "a",
+      "layoutCode": "100/1/1/1"
+     },
+     {
+      "id": "b",
+      "layoutCode": "101/1/1/1"
+     },
+     {
+      "id": "c",
+      "layoutCode": "102/1/1/1"
+     }
+    ]
+   },
+   "expected": {
+    "mode": "OPTIMIZED",
+    "fallbackReason": null,
+    "start": {
+     "cell": [
+      0,
+      5
+     ],
+     "fromEntrance": true
+    },
+    "order": [
+     {
+      "stopIds": [
+       "c"
+      ],
+      "elementId": "s2",
+      "cell": [
+       1,
+       1
+      ],
+      "legMeters": 5
+     },
+     {
+      "stopIds": [
+       "a"
+      ],
+      "elementId": "s0",
+      "cell": [
+       3,
+       3
+      ],
+      "legMeters": 4
+     },
+     {
+      "stopIds": [
+       "b"
+      ],
+      "elementId": "s1",
+      "cell": [
+       5,
+       2
+      ],
+      "legMeters": 3
+     }
+    ],
+    "checkout": {
+     "elementId": "c1",
+     "cell": [
+      8,
+      4
+     ],
+     "legMeters": 5
+    },
+    "totalMeters": 17,
+    "unreachable": [],
+    "warnings": [],
+    "budgetExhausted": false
+   }
+  },
+  {
+   "id": "route-list-order-mode",
+   "description": "Grid 10 x 4, entrance cell (0,3), shelves s1 (8,1), s2 (2,1), s3 (5,1). Mode LIST_ORDER, no checkout: the visits are in request order a, b, c with legs 11, 6, 3 = 20, fallbackReason REQUESTED and no 2-opt.",
+   "layout": {
+    "gridSize": {
+     "width": 10,
+     "height": 4
+    },
+    "elements": [
+     {
+      "id": "e",
+      "type": "entrance",
+      "x": 0,
+      "y": 3,
+      "width": 1,
+      "height": 1
+     },
+     {
+      "id": "s1",
+      "type": "shelf",
+      "x": 8,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "category": "101/1"
+     },
+     {
+      "id": "s2",
+      "type": "shelf",
+      "x": 2,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "category": "102/1"
+     },
+     {
+      "id": "s3",
+      "type": "shelf",
+      "x": 5,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "category": "103/1"
+     }
+    ]
+   },
+   "request": {
+    "stops": [
+     {
+      "id": "a",
+      "layoutCode": "101/1/1/1"
+     },
+     {
+      "id": "b",
+      "layoutCode": "102/1/1/1"
+     },
+     {
+      "id": "c",
+      "layoutCode": "103/1/1/1"
+     }
+    ],
+    "mode": "LIST_ORDER",
+    "includeCheckout": false
+   },
+   "expected": {
+    "mode": "LIST_ORDER",
+    "fallbackReason": "REQUESTED",
+    "start": {
+     "cell": [
+      0,
+      3
+     ],
+     "fromEntrance": true
+    },
+    "order": [
+     {
+      "stopIds": [
+       "a"
+      ],
+      "elementId": "s1",
+      "cell": [
+       8,
+       0
+      ],
+      "legMeters": 11
+     },
+     {
+      "stopIds": [
+       "b"
+      ],
+      "elementId": "s2",
+      "cell": [
+       2,
+       0
+      ],
+      "legMeters": 6
+     },
+     {
+      "stopIds": [
+       "c"
+      ],
+      "elementId": "s3",
+      "cell": [
+       5,
+       0
+      ],
+      "legMeters": 3
+     }
+    ],
+    "checkout": null,
+    "totalMeters": 20,
+    "unreachable": [],
+    "warnings": [],
+    "budgetExhausted": false
+   }
+  },
+  {
+   "id": "route-unknown-layout-code",
+   "description": "Grid 10 x 4, entrance cell (0,3), shelves s1 (8,1) and s2 (2,1). Stop x has the layout code 999/9/9/9, which no shelf matches: NO_SHELF, status 200, the other stops ordered b (5), a (6).",
+   "layout": {
+    "gridSize": {
+     "width": 10,
+     "height": 4
+    },
+    "elements": [
+     {
+      "id": "e",
+      "type": "entrance",
+      "x": 0,
+      "y": 3,
+      "width": 1,
+      "height": 1
+     },
+     {
+      "id": "s1",
+      "type": "shelf",
+      "x": 8,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "category": "101/1"
+     },
+     {
+      "id": "s2",
+      "type": "shelf",
+      "x": 2,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "category": "102/1"
+     }
+    ]
+   },
+   "request": {
+    "stops": [
+     {
+      "id": "a",
+      "layoutCode": "101/1/1/1"
+     },
+     {
+      "id": "x",
+      "layoutCode": "999/9/9/9"
+     },
+     {
+      "id": "b",
+      "layoutCode": "102/1/1/1"
+     }
+    ],
+    "includeCheckout": false
+   },
+   "expected": {
+    "mode": "OPTIMIZED",
+    "fallbackReason": null,
+    "start": {
+     "cell": [
+      0,
+      3
+     ],
+     "fromEntrance": true
+    },
+    "order": [
+     {
+      "stopIds": [
+       "b"
+      ],
+      "elementId": "s2",
+      "cell": [
+       2,
+       0
+      ],
+      "legMeters": 5
+     },
+     {
+      "stopIds": [
+       "a"
+      ],
+      "elementId": "s1",
+      "cell": [
+       8,
+       0
+      ],
+      "legMeters": 6
+     }
+    ],
+    "checkout": null,
+    "totalMeters": 11,
+    "unreachable": [
+     {
+      "id": "x",
+      "reason": "NO_SHELF"
+     }
+    ],
+    "warnings": [],
+    "budgetExhausted": false
+   }
+  },
+  {
+   "id": "route-grid-too-large",
+   "description": "Grid 10 x 4 = 40 cells with the rule value maxRoutingCells lowered to 20: the answer is the request order with mode LIST_ORDER, fallbackReason GRID_TOO_LARGE, no cells, no legs, no total. Stops a and d match the same shelf and are one entry.",
+   "layout": {
+    "gridSize": {
+     "width": 10,
+     "height": 4
+    },
+    "elements": [
+     {
+      "id": "e",
+      "type": "entrance",
+      "x": 0,
+      "y": 3,
+      "width": 1,
+      "height": 1
+     },
+     {
+      "id": "s1",
+      "type": "shelf",
+      "x": 8,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "category": "101/1"
+     },
+     {
+      "id": "s2",
+      "type": "shelf",
+      "x": 2,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "category": "102/1"
+     }
+    ]
+   },
+   "request": {
+    "stops": [
+     {
+      "id": "a",
+      "layoutCode": "101/1/1/1"
+     },
+     {
+      "id": "b",
+      "layoutCode": "102/1/1/1"
+     },
+     {
+      "id": "d",
+      "layoutCode": "101/1/2/2"
+     }
+    ]
+   },
+   "ruleOverride": {
+    "maxRoutingCells": 20
+   },
+   "expected": {
+    "mode": "LIST_ORDER",
+    "fallbackReason": "GRID_TOO_LARGE",
+    "start": null,
+    "order": [
+     {
+      "stopIds": [
+       "a",
+       "d"
+      ],
+      "elementId": "s1",
+      "cell": null,
+      "legMeters": null
+     },
+     {
+      "stopIds": [
+       "b"
+      ],
+      "elementId": "s2",
+      "cell": null,
+      "legMeters": null
+     }
+    ],
+    "checkout": null,
+    "totalMeters": null,
+    "unreachable": [],
+    "warnings": [],
+    "budgetExhausted": false
+   }
+  },
+  {
+   "id": "route-budget-exhausted",
+   "description": "Same layout and stops as route-two-opt-crossing with maxMoveEvaluations lowered to 1: only the pair (0,1) is evaluated (no gain), then the budget ends. The result is the nearest-neighbour order b, a, c, d with legs 6, 3, 3, 8 = 20 and budgetExhausted true.",
+   "layout": {
+    "gridSize": {
+     "width": 9,
+     "height": 6
+    },
+    "elements": [
+     {
+      "id": "e",
+      "type": "entrance",
+      "x": 0,
+      "y": 5,
+      "width": 1,
+      "height": 1
+     },
+     {
+      "id": "s0",
+      "type": "shelf",
+      "x": 4,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "category": "100/1"
+     },
+     {
+      "id": "s1",
+      "type": "shelf",
+      "x": 3,
+      "y": 3,
+      "width": 1,
+      "height": 1,
+      "category": "101/1"
+     },
+     {
+      "id": "s2",
+      "type": "shelf",
+      "x": 1,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "category": "102/1"
+     },
+     {
+      "id": "s3",
+      "type": "shelf",
+      "x": 7,
+      "y": 3,
+      "width": 1,
+      "height": 1,
+      "category": "103/1"
+     }
+    ]
+   },
+   "request": {
+    "stops": [
+     {
+      "id": "a",
+      "layoutCode": "100/1/1/1"
+     },
+     {
+      "id": "b",
+      "layoutCode": "101/1/1/1"
+     },
+     {
+      "id": "c",
+      "layoutCode": "102/1/1/1"
+     },
+     {
+      "id": "d",
+      "layoutCode": "103/1/1/1"
+     }
+    ],
+    "includeCheckout": false
+   },
+   "ruleOverride": {
+    "maxMoveEvaluations": 1
+   },
+   "expected": {
+    "mode": "OPTIMIZED",
+    "fallbackReason": null,
+    "start": {
+     "cell": [
+      0,
+      5
+     ],
+     "fromEntrance": true
+    },
+    "order": [
+     {
+      "stopIds": [
+       "b"
+      ],
+      "elementId": "s1",
+      "cell": [
+       3,
+       2
+      ],
+      "legMeters": 6
+     },
+     {
+      "stopIds": [
+       "a"
+      ],
+      "elementId": "s0",
+      "cell": [
+       4,
+       0
+      ],
+      "legMeters": 3
+     },
+     {
+      "stopIds": [
+       "c"
+      ],
+      "elementId": "s2",
+      "cell": [
+       1,
+       0
+      ],
+      "legMeters": 3
+     },
+     {
+      "stopIds": [
+       "d"
+      ],
+      "elementId": "s3",
+      "cell": [
+       7,
+       2
+      ],
+      "legMeters": 8
+     }
+    ],
+    "checkout": null,
+    "totalMeters": 20,
+    "unreachable": [],
+    "warnings": [],
+    "budgetExhausted": true
+   }
+  },
+  {
+   "id": "route-unknown-checkout-id",
+   "description": "Grid 10 x 8, entrance (0,7), shelf s1 (2,1) access (2,0), checkouts c1 (0,4) end cell (0,3) and c2 (9,4) end cell (9,3). checkoutElementId names no checkout: warning CHECKOUT_IGNORED and the automatic choice. Start to s1 9; s1 to c1 end 2+3=5, to c2 end 7+3=10: c1, total 14.",
+   "layout": {
+    "gridSize": {
+     "width": 10,
+     "height": 8
+    },
+    "elements": [
+     {
+      "id": "e",
+      "type": "entrance",
+      "x": 0,
+      "y": 7,
+      "width": 1,
+      "height": 1
+     },
+     {
+      "id": "s1",
+      "type": "shelf",
+      "x": 2,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "category": "101/1"
+     },
+     {
+      "id": "c1",
+      "type": "checkout",
+      "x": 0,
+      "y": 4,
+      "width": 1,
+      "height": 1
+     },
+     {
+      "id": "c2",
+      "type": "checkout",
+      "x": 9,
+      "y": 4,
+      "width": 1,
+      "height": 1
+     }
+    ]
+   },
+   "request": {
+    "stops": [
+     {
+      "id": "a",
+      "layoutCode": "101/1/1/1"
+     }
+    ],
+    "checkoutElementId": "zz"
+   },
+   "expected": {
+    "mode": "OPTIMIZED",
+    "fallbackReason": null,
+    "start": {
+     "cell": [
+      0,
+      7
+     ],
+     "fromEntrance": true
+    },
+    "order": [
+     {
+      "stopIds": [
+       "a"
+      ],
+      "elementId": "s1",
+      "cell": [
+       2,
+       0
+      ],
+      "legMeters": 9
+     }
+    ],
+    "checkout": {
+     "elementId": "c1",
+     "cell": [
+      0,
+      3
+     ],
+     "legMeters": 5
+    },
+    "totalMeters": 14,
+    "unreachable": [],
+    "warnings": [
+     "CHECKOUT_IGNORED"
+    ],
+    "budgetExhausted": false
+   }
+  },
+  {
+   "id": "route-named-checkout",
+   "description": "Same layout as route-unknown-checkout-id; checkoutElementId c2 names a connected checkout, so only c2 is evaluated although c1 is nearer: end cell (9,3), leg 10, total 9+10 = 19, no warning.",
+   "layout": {
+    "gridSize": {
+     "width": 10,
+     "height": 8
+    },
+    "elements": [
+     {
+      "id": "e",
+      "type": "entrance",
+      "x": 0,
+      "y": 7,
+      "width": 1,
+      "height": 1
+     },
+     {
+      "id": "s1",
+      "type": "shelf",
+      "x": 2,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "category": "101/1"
+     },
+     {
+      "id": "c1",
+      "type": "checkout",
+      "x": 0,
+      "y": 4,
+      "width": 1,
+      "height": 1
+     },
+     {
+      "id": "c2",
+      "type": "checkout",
+      "x": 9,
+      "y": 4,
+      "width": 1,
+      "height": 1
+     }
+    ]
+   },
+   "request": {
+    "stops": [
+     {
+      "id": "a",
+      "layoutCode": "101/1/1/1"
+     }
+    ],
+    "checkoutElementId": "c2"
+   },
+   "expected": {
+    "mode": "OPTIMIZED",
+    "fallbackReason": null,
+    "start": {
+     "cell": [
+      0,
+      7
+     ],
+     "fromEntrance": true
+    },
+    "order": [
+     {
+      "stopIds": [
+       "a"
+      ],
+      "elementId": "s1",
+      "cell": [
+       2,
+       0
+      ],
+      "legMeters": 9
+     }
+    ],
+    "checkout": {
+     "elementId": "c2",
+     "cell": [
+      9,
+      3
+     ],
+     "legMeters": 10
+    },
+    "totalMeters": 19,
+    "unreachable": [],
+    "warnings": [],
+    "budgetExhausted": false
+   }
+  },
+  {
+   "id": "route-layout-without-checkout",
+   "description": "Grid 10 x 4, entrance (0,3), shelf s1 (8,1) access (8,0). includeCheckout defaults to true but the layout has no checkout element: checkout is null and the path is open, a with leg 11.",
+   "layout": {
+    "gridSize": {
+     "width": 10,
+     "height": 4
+    },
+    "elements": [
+     {
+      "id": "e",
+      "type": "entrance",
+      "x": 0,
+      "y": 3,
+      "width": 1,
+      "height": 1
+     },
+     {
+      "id": "s1",
+      "type": "shelf",
+      "x": 8,
+      "y": 1,
+      "width": 1,
+      "height": 1,
+      "category": "101/1"
+     }
+    ]
+   },
+   "request": {
+    "stops": [
+     {
+      "id": "a",
+      "layoutCode": "101/1/1/1"
+     }
+    ]
+   },
+   "expected": {
+    "mode": "OPTIMIZED",
+    "fallbackReason": null,
+    "start": {
+     "cell": [
+      0,
+      3
+     ],
+     "fromEntrance": true
+    },
+    "order": [
+     {
+      "stopIds": [
+       "a"
+      ],
+      "elementId": "s1",
+      "cell": [
+       8,
+       0
+      ],
+      "legMeters": 11
+     }
+    ],
+    "checkout": null,
+    "totalMeters": 11,
+    "unreachable": [],
+    "warnings": [],
+    "budgetExhausted": false
+   }
+  }
+ ]
+}

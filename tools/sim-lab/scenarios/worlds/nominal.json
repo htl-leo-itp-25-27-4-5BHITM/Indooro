@@ -1,0 +1,18 @@
+{
+ "schema": "indooro-sim-world/1",
+ "name": "nominal",
+ "description": "middle of every registry range (equals the registry defaults); simulated, not a forecast",
+ "params": {
+  "p1m_dbm": -66.0,
+  "path_loss_n": 2.3,
+  "sigma_shadow_db": 5.0,
+  "d_corr_m": 3.0,
+  "sigma_fast_db": 3.5,
+  "shelf_loss_db_per_m": 2.0,
+  "body_loss_db": 10.0,
+  "beacon_offset_sigma_db": 1.5,
+  "adv_interval_s": 0.5,
+  "loss_base": 0.1,
+  "sensitivity_dbm": -95.0
+ }
+}

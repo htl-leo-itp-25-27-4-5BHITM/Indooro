@@ -19,7 +19,7 @@ No number in this design is a result. Defaults are provisional rules with an evi
 
 ### D1 Inputs
 
-- Recordings in `indooro-recording/3` (EP-03) with `session.origin`, optional `session.beacons[]` and `truth.kind`; format `/2` is accepted with `origin: measured` only when the caller passes `--assume-measured`. Without it the tool refuses (a recording must say what it is).
+- Recordings in `indooro-recording/3` (EP-03) with `session.origin`, optional `session.beacons[]` and `truth.kind`; format `/2` resolves to origin `unknown` (EP-03, `recording/README.md` section Origin resolution; the file name never counts) and is always refused: `unknown` is never measured evidence and there is no flag that upgrades it. Field recordings are usable only after the iOS recorder writes `/3` with `origin: measured` (EP-03 task 7.1, macOS).
 - Layout JSON (`layout-<site>.json`) via the spatial-model reader of EP-02/EP-08: beacon positions (x, y), shelf elements.
 - Site file `sites/<site>.md` marker table (`| Marker | x_m | y_m | Beschreibung |`); a truth line with `marker` is matched by name, a truth line without `marker` by coordinate within 0.5 m of a marker, otherwise it is used as a free truth point and marked `free`.
 - Receiver: the report records the device model from the session header. A fit is valid for that receiver only (D4). Use `--validation-recording` for the separate walk, or specify validation time ranges. Reject overlapping fit and validation samples or mismatched receiver models.
@@ -84,7 +84,7 @@ Refusal rule: `insufficient-data` when fewer than 4 markers have a window of at 
 
 ### D11 Positioning profile resource (backend)
 
-Table `store_positioning_profile` (store id, receiver model, version number, status `DRAFT` | `ACTIVE` | `RETIRED`, origin, created at/by, source report hash, values: reference RSSI, path loss exponent, shelf loss per element, detection threshold, miss sigma, `per_beacon_reference_rssi` as a JSON object keyed by beacon identity, override reason nullable). Migration takes the next free Flyway version at implementation time (V20 is latest today; EP-14 may take V21 first).
+Table `store_positioning_profile` (store id, receiver model, version number, status `DRAFT` | `ACTIVE` | `RETIRED`, origin, created at/by, source report hash, values: reference RSSI, path loss exponent, shelf loss per element, detection threshold, miss sigma, `per_beacon_reference_rssi` as a JSON object keyed by beacon identity, override reason nullable). Migration takes the next free Flyway version at implementation time (V21 is latest on `eng/integration` as of 2026-12-06; V22, V23, V25 are reserved by open PRs; EP-14 and EP-16 also add one).
 
 - `PUT /api/stores/{storeId}/positioning-profile` (`@RolesAllowed` as in `StoreReadinessResource`: admin, region-manager, store-manager) creates a `DRAFT` from a report-derived payload. Server validation: ranges (provisional: reference RSSI −90..−30, exponent 1.2..4.0, shelf loss 0..8, threshold −110..−70, miss sigma 1..15), origin `measured` required for activation, `status ok` of the source report required unless an override reason is given.
 - `POST /api/stores/{storeId}/positioning-profile/{version}/activate` makes it `ACTIVE` and retires the previous one for the same store and receiver model. Activation is an explicit human step (`(Mensch: ...)`) with an audit entry; the tool never activates.

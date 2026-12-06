@@ -10,11 +10,13 @@ on:
     paths:
       - 'scripts/field/**'
       - 'recording/**'
+      - 'channel/**'
       - '.github/workflows/field-tools.yaml'
   pull_request:
     paths:
       - 'scripts/field/**'
       - 'recording/**'
+      - 'channel/**'
       - '.github/workflows/field-tools.yaml'
 
 # Neuer Push auf denselben PR bricht den alten Lauf ab; auf main/master wird nichts abgebrochen.
