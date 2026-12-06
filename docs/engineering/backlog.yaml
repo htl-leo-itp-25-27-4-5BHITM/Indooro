@@ -46,7 +46,7 @@ changes:
   - {id: add-simulation-sensitivity-studies,   ep: EP-26, program: simulation,  wave: 4, cloud: 1, lane: simlab,   depends_on: [EP-08, EP-09],         soft: [EP-17, EP-25],       status: ready-after-deps}
   - {id: add-positioning-lab-headless-cli,     ep: EP-29, program: simulation,  wave: 4, cloud: 1, lane: beaconlab, depends_on: [],                   soft: [EP-11],              status: merged-open-human-tasks}
   - {id: fix-engineering-doc-drift,            ep: EP-30, program: quality,        wave: 1, cloud: 1, lane: docs,     depends_on: [],                     soft: [],                   status: merged}
-  - {id: optimize-shopping-route-order,        ep: EP-38, program: shopper,        wave: 5, cloud: 1, lane: backend-shopper, depends_on: [EP-02, EP-12], soft: [EP-04, EP-43], status: ready-after-deps}
+  - {id: optimize-shopping-route-order,        ep: EP-38, program: shopper,        wave: 5, cloud: 1, lane: backend-shopper, depends_on: [EP-02, EP-12], soft: [EP-04, EP-43], status: in-progress}
   - {id: add-shopping-list-sync-api,           ep: EP-43, program: shopper,        wave: 5, cloud: 1, lane: backend-shopper, depends_on: [], soft: [EP-38, EP-47, EP-50], status: blocked-team}
   - {id: add-reroute-on-deviation,             ep: EP-39, program: positioning, wave: 5, cloud: 2, lane: swift,    depends_on: [EP-07],                soft: [EP-02, EP-04],       status: ready-after-deps}
   - {id: add-positioning-outlier-and-stale-beacon-handling, ep: EP-37, program: positioning, wave: 4, cloud: 2, lane: swift, depends_on: [EP-04], soft: [EP-05, EP-09], status: ready-after-deps}
