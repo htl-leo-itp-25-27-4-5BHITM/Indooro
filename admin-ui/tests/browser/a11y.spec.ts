@@ -35,7 +35,7 @@ async function mockRoutes(page: Page) {
       "/api/admin/recipes": paged([recipe]), "/api/admin/recipes/recipe-1": recipe, "/api/admin/recipe-tags": [],
       "/api/layout/current": layout, "/api/layout/history": [],
       "/api/stores/store-1/beacons": [{ beaconId: beacon.id, beaconCode: beacon.beaconCode, identityKey: beacon.identityKey, assignedAt: region.createdAt }],
-      "/api/stores/store-1/layout/current": version, "/api/stores/store-1/layout/versions": [version],
+      "/api/stores/store-1/layout/current": version, "/api/stores/store-1/layout/versions": [version], "/api/stores/store-1/layout/publications": [],
       "/api/stores/store-1/layout/editor-context": { store, currentLayout: version, assignedBeacons: [beacon] },
       "/api/mobile/stores/store-1/layout/current": { storeId: store.id, layoutId: version.layoutId, source: "ACTIVE", fallback: false, layout },
       "/api/stores/store-1/readiness": readiness,

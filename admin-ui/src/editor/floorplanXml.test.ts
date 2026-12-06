@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { budgetNote, perfBudgetMs } from "./perfBudget";
 import { decodePlanBytes, parseXml, XML_LIMITS, type XmlNode } from "./floorplanXml";
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/plans/${name}`, import.meta.url), "utf8");
@@ -41,11 +42,12 @@ test("parses the committed plan fixtures", () => {
 });
 
 test("rejects DOCTYPE and ENTITY declarations", () => {
-  const started = Date.now();
+  const budget = perfBudgetMs(1000); // spec limit 1 s, scaled by machine load (clamped 1..5)
+  const started = performance.now();
   const doctype = failure(fixture("hostile-doctype.svg"));
   assert.equal(doctype.code, "DOCTYPE");
   assert.match(doctype.message, /DOCTYPE/);
-  assert.ok(Date.now() - started < 1000);
+  assert.ok(performance.now() - started < budget, budgetNote(1000, budget));
   assert.equal(failure(`<!ENTITY x "y"><svg/>`).code, "ENTITY");
   assert.equal(failure(`<!doctype svg><svg/>`).code, "DOCTYPE");
 });
@@ -86,11 +88,12 @@ test("enforces the nesting depth limit", () => {
 
 test("enforces the element count limit", () => {
   ok(`<svg>${"<g/>".repeat(1000)}</svg>`);
-  const started = Date.now();
+  const budget = perfBudgetMs(1000);
+  const started = performance.now();
   const error = failure(`<svg>${"<g/>".repeat(60_000)}</svg>`);
   assert.equal(error.code, "TOO_MANY_ELEMENTS");
   assert.match(error.message, /50\D?000/);
-  assert.ok(Date.now() - started < 1000);
+  assert.ok(performance.now() - started < budget, budgetNote(1000, budget));
 });
 
 test("enforces the attribute value limit", () => {

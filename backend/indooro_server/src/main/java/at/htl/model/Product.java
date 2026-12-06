@@ -28,6 +28,26 @@ public class Product {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private String productKey;
 
+    /** Availability state ({@code UNAVAILABLE} or {@code RELOCATED}); absent = available. Written only by the availability endpoint. */
+    @JsonProperty("availability")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String availability;
+
+    /** {@code OUT_OF_STOCK} or {@code DISCONTINUED}, only with {@code UNAVAILABLE}. */
+    @JsonProperty("availabilityReason")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String availabilityReason;
+
+    /** Temporary shelf, only with {@code RELOCATED}; the home shelf stays in {@code layoutCode}. */
+    @JsonProperty("relocatedLayoutCode")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String relocatedLayoutCode;
+
+    /** ISO-8601 UTC time of the last availability change, set by the server. */
+    @JsonProperty("availabilityUpdatedAt")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String availabilityUpdatedAt;
+
     public Product() {
     }
 
@@ -102,5 +122,37 @@ public class Product {
 
     public void setProductKey(String productKey) {
         this.productKey = productKey;
+    }
+
+    public String getAvailability() {
+        return availability;
+    }
+
+    public void setAvailability(String availability) {
+        this.availability = availability;
+    }
+
+    public String getAvailabilityReason() {
+        return availabilityReason;
+    }
+
+    public void setAvailabilityReason(String availabilityReason) {
+        this.availabilityReason = availabilityReason;
+    }
+
+    public String getRelocatedLayoutCode() {
+        return relocatedLayoutCode;
+    }
+
+    public void setRelocatedLayoutCode(String relocatedLayoutCode) {
+        this.relocatedLayoutCode = relocatedLayoutCode;
+    }
+
+    public String getAvailabilityUpdatedAt() {
+        return availabilityUpdatedAt;
+    }
+
+    public void setAvailabilityUpdatedAt(String availabilityUpdatedAt) {
+        this.availabilityUpdatedAt = availabilityUpdatedAt;
     }
 }

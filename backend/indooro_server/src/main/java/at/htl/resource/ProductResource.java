@@ -14,6 +14,7 @@ import at.htl.service.CatalogStoreResolver.CatalogStoreException;
 import at.htl.service.CatalogStoreResolver.ResolvedStore;
 import at.htl.service.LegacyDocumentGuard;
 import at.htl.service.OpenSearchService;
+import at.htl.service.ProductAvailability;
 import at.htl.service.ProductBulkService;
 import at.htl.service.StoreWriteLock;
 import jakarta.annotation.security.PermitAll;
@@ -27,7 +28,10 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -90,7 +94,7 @@ public class ProductResource {
             List<Product> products = openSearchService.searchProducts(query, clamp(size, 1, 100), storeId,
                     effectiveStoreCode(storeId, storeCode));
             LOG.info("Search for '" + query + "' returned " + products.size() + " results");
-            return Response.ok(products).build();
+            return Response.ok(shopperView(products)).build();
         } catch (IOException e) {
             throw new WebApplicationException("Error searching products", e, Response.Status.INTERNAL_SERVER_ERROR);
         }
@@ -109,10 +113,77 @@ public class ProductResource {
         try {
             List<Product> products = openSearchService.getAllProducts(clamp(size, 1, 500), storeId,
                     effectiveStoreCode(storeId, storeCode));
-            return Response.ok(products).build();
+            return Response.ok(shopperView(products)).build();
         } catch (IOException e) {
             throw new WebApplicationException("Error getting all products", e, Response.Status.INTERNAL_SERVER_ERROR);
         }
+    }
+
+    /**
+     * Holt mehrere Produkte eines Marktes per Produkt-ID (Shopper-Sicht), z. B. um die Regale einer Einkaufsliste mit
+     * einer Anfrage aufzufrischen. Fehlende IDs fehlen im Ergebnis.
+     * GET /api/products/by-ids?ids=1,2,3&storeCode=SPAR-Leonding-001
+     */
+    @Operation(operationId = "getProductsByIds")
+    @GET
+    @Path("/by-ids")
+    @PermitAll
+    public Response getProductsByIds(@Parameter(required = true) @QueryParam("ids") String ids,
+                                     @QueryParam("storeId") String storeId,
+                                     @QueryParam("storeCode") String storeCode) {
+        Set<Integer> requested = parseIds(ids);
+        try {
+            Map<Integer, Product> found = new LinkedHashMap<>();
+            for (Product product : openSearchService.getProductsByIdsInStore(requested, storeId,
+                    effectiveStoreCode(storeId, storeCode))) {
+                found.putIfAbsent(product.getId(), product);
+            }
+            List<Product> ordered = new ArrayList<>();
+            for (Integer id : requested) {
+                if (found.containsKey(id)) {
+                    ordered.add(found.get(id));
+                }
+            }
+            return Response.ok(shopperView(ordered)).build();
+        } catch (IOException e) {
+            throw new WebApplicationException("Error getting products by ids", e, Response.Status.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    static final int MAX_BY_IDS = 100;
+
+    private static Set<Integer> parseIds(String raw) {
+        if (raw == null || raw.isBlank()) {
+            throw new WebApplicationException("Query parameter 'ids' is required", Response.Status.BAD_REQUEST);
+        }
+        Set<Integer> ids = new LinkedHashSet<>();
+        for (String token : raw.split(",", -1)) {
+            String trimmed = token.trim();
+            if (trimmed.isEmpty()) {
+                continue;
+            }
+            try {
+                int id = Integer.parseInt(trimmed);
+                if (id < 1) {
+                    throw new NumberFormatException(trimmed);
+                }
+                ids.add(id);
+            } catch (NumberFormatException e) {
+                throw new WebApplicationException("Query parameter 'ids' must be comma separated positive integers",
+                        Response.Status.BAD_REQUEST);
+            }
+        }
+        if (ids.isEmpty()) {
+            throw new WebApplicationException("Query parameter 'ids' is required", Response.Status.BAD_REQUEST);
+        }
+        if (ids.size() > MAX_BY_IDS) {
+            throw new WebApplicationException("At most " + MAX_BY_IDS + " ids per request", Response.Status.BAD_REQUEST);
+        }
+        return ids;
+    }
+
+    private static List<Product> shopperView(List<Product> products) {
+        return products.stream().map(ProductAvailability::shopperView).toList();
     }
 
     /**
@@ -129,7 +200,7 @@ public class ProductResource {
         try {
             Product product = openSearchService.getProductById(id, storeId, effectiveStoreCode(storeId, storeCode));
             if (product != null) {
-                return Response.ok(product).build();
+                return Response.ok(ProductAvailability.shopperView(product)).build();
             } else {
                 throw new WebApplicationException("Product not found", Response.Status.NOT_FOUND);
             }

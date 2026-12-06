@@ -19,6 +19,19 @@ Implementierung: `src/positioning/metrics.ts`, Referenzen: `src/positioning/refe
   **Annahme: konstante Gehgeschwindigkeit** auf der Geraden zwischen zwei Referenzpunkten. Die interpolierte Referenz ist selbst unsicher (Kurven, Stehenbleiben);
   Fehler bis zu dieser Unsicherheit sind nicht dem Verfahren anzulasten.
 
+## Referenz bei kontinuierlicher Wahrheit
+
+Eine Aufnahme mit Herkunft `simulated` oder `external` kann `truth`-Zeilen der Art `continuous` enthalten (eine Position je Zeitschritt, vom Simulator oder
+Datensatzkonverter geschrieben). Das Lab uebernimmt sie als **Wahrheitsspur** des Laufs, getrennt von den Referenzpunkten (Marker). Wahrheit zur Zeit `t`:
+
+- `t` liegt in [erster, letzter Spurpunkt] (beide eingeschlossen): **lineare Interpolation** zwischen den beiden Nachbarpunkten (untere Schranke, bei genauem Treffer dieser Punkt, bei gleichen Zeiten der erste, dazwischen der naechste Punkt). Die Spur hat dort Vorrang vor Markern, unabhaengig von `referenceMatching`.
+- ausserhalb: keine Extrapolation, kein Klemmen; es gelten die Regeln der Marker oben (kann `null` ergeben).
+- Dieselbe Regel wie Swift `TruthTrack.position(at:)` (`swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroReplay/TruthTrack.swift`) und, bei streng steigender Zeit, `np.interp` in `tools/sim-lab/indooro_sim/bench/metrics.py`. Gemeinsame Vektoren: `recording/schema/truth-at-time-vectors.json` (TypeScript, Python, Swift).
+- Haltepunkte (Stillstand) bleiben marker-basiert. Längs-/Querfehler und Verzögerung (`lagSec`) nutzen dieselbe Wahrheit.
+- Eine Spur wird nur bei Lauf-Herkunft `simulated` oder `external` verwendet. Wird eine simulierte Datei mit `--origin real` ausgewertet, bleibt die Spur ungenutzt (Warnung `continuous-truth-unused-origin`).
+
+**Lab-Kennzahlen sind keine Benchmark-Kennzahlen.** Der Wahrheitswert ist derselbe wie im Benchmark, die Epochenmenge nicht: Das Lab wertet an den Schaetzzeitpunkten seiner eigenen Pipeline aus, ohne Warm-up und ohne Frische-Regel; der Benchmark nutzt ein 1-Hz-Raster nach 5 s Warm-up. Entscheidungen beruhen auf dem Benchmark (AD-6). Lab-Ergebnis und Benchmark-Ergebnis werden nie zu einem Aggregat zusammengefasst. Zahlen auf Simulator-Wahrheit sind `simulated`.
+
 ## Fehlermetriken (`ErrorMetrics`)
 
 Fehler einer Epoche: `e = |Position − Truth|` (euklidisch, in Anzeigeeinheit). **Position = Endposition nach zeitlichem Filter.**

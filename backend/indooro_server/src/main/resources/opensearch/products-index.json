@@ -181,6 +181,18 @@
       },
       "productKey": {
         "type": "keyword"
+      },
+      "availability": {
+        "type": "keyword"
+      },
+      "availabilityReason": {
+        "type": "keyword"
+      },
+      "relocatedLayoutCode": {
+        "type": "keyword"
+      },
+      "availabilityUpdatedAt": {
+        "type": "date"
       }
     }
   }
