@@ -48,10 +48,10 @@
 
 ## 7. Final verification
 
-- [ ] 7.1 `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift build --build-tests && (set -o pipefail; swift test 2>&1 | tee /tmp/after.log)`; `grep -E "Executed [0-9]+ tests" /tmp/after.log | tail -1` shows the baseline count plus at least 24 and 0 failures.
-- [ ] 7.2 Run time: `time swift test --skip-build --filter 'PropertyTests|FuzzTests'` below 20 seconds in debug on Linux; otherwise lower the iteration counts of design D5 (not the number of properties) and record the numbers.
-- [ ] 7.3 Determinism: run `for i in 1 2 3; do swift test --skip-build --filter 'PropertyTests|FuzzTests'; done` and confirm identical results; run the replay diff of task 1.4 once more.
-- [ ] 7.4 `INDOORO_PROPERTY_ITERATIONS=2000 swift test --skip-build --filter 'PropertyTests|FuzzTests'` once; new failures go through D6.
-- [ ] 7.5 `git diff --stat origin/eng/integration -- . ':!swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Tests' ':!swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Package.swift' ':!swift/indooro-EinkaeuferFinal/TESTING.md'` shows only `Sources/IndooroPropertyKit`, `Sources/IndooroNavigationTestKit` and `openspec` files; no file under `Sources/IndooroModels`, `Sources/IndooroNavigation` or `Sources/IndooroUpsell` changed.
+- [x] 7.1 `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift build --build-tests && (set -o pipefail; swift test 2>&1 | tee /tmp/after.log)`; `grep -E "Executed [0-9]+ tests" /tmp/after.log | tail -1` shows the baseline count plus at least 24 and 0 failures.
+- [x] 7.2 Run time: `time swift test --skip-build --filter 'PropertyTests|FuzzTests'` below 20 seconds in debug on Linux; otherwise lower the iteration counts of design D5 (not the number of properties) and record the numbers.
+- [x] 7.3 Determinism: run `for i in 1 2 3; do swift test --skip-build --filter 'PropertyTests|FuzzTests'; done` and confirm identical results; run the replay diff of task 1.4 once more.
+- [x] 7.4 `INDOORO_PROPERTY_ITERATIONS=2000 swift test --skip-build --filter 'PropertyTests|FuzzTests'` once; new failures go through D6.
+- [x] 7.5 `git diff --stat origin/eng/integration -- . ':!swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Tests' ':!swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Package.swift' ':!swift/indooro-EinkaeuferFinal/TESTING.md'` shows only `Sources/IndooroPropertyKit`, `Sources/IndooroNavigationTestKit` and `openspec` files; no file under `Sources/IndooroModels`, `Sources/IndooroNavigation` or `Sources/IndooroUpsell` changed.
 - [ ] 7.6 `(Lokal: macOS/Xcode)` `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && INDOORO_CORE_ONLY=1 swift test` and full `swift test` pass; the Apple-only equivalence test in `SIMDShimTests` still passes; root package `cd swift/indooro-EinkaeuferFinal && swift test` unchanged.
-- [ ] 7.7 `npx -y @fission-ai/openspec@1.3.1 validate add-swift-core-property-and-fuzz-tests --strict`.
+- [x] 7.7 `npx -y @fission-ai/openspec@1.3.1 validate add-swift-core-property-and-fuzz-tests --strict`.
