@@ -156,3 +156,5 @@ CHECK 2026-12-06T10:57Z result=corrected
 NOTE  2026-12-06T10:58Z course check addendum: first CI run of ci.yaml against eng/integration (PR #409): backend-test green, contract red (EP-51), admin-ui visual tests 11/51 red (stale baselines, team decision)
 NOTE  2026-12-06T11:13Z EP-26 #408 done (sim-lab 920, 6 studies with real replay, simulated, binary sha recorded) review running; EP-92 #405 done (verify without test-port flag and with 8081 occupied: 1305/0/1 + 8 ITs; full verify needs >1.5 GB heap, 2 runs OOM-killed on this machine) review running; EP-72 #407 review running
 NOTE  2026-12-06T11:13Z agents=6 reason=resources (load ~20 on 4 cores, mvn verify OOM-killed twice)
+NOTE  2026-12-06T11:14Z read course check 2026-12-06 10:40 and owner rules (3c/3d/3e, D-10..D-13): co-author hook installed; smoke agent stopped (course check covered it); EP-51 reopened -> fix branch eng/fix-observability-openapi-leak (RequestIdProbeResource leaks into OpenAPI, parity red); running reviewers told to run contract:parity; next admin-ui writer: split-admin-ui-bundle-by-route
+CLAIM 2026-12-06T11:14Z add-backend-observability session_01HmikhQbv3cETLKxjMXKqdH (reopened fix)
