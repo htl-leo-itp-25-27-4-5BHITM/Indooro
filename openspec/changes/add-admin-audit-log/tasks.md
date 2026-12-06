@@ -29,7 +29,7 @@
 - [x] 3.3 `AuditEntityIds.searchIndex()` and the four `SEARCH_INDEX` audit calls in `AdminResource` (try/catch around the audit call, `LOG.error`); make 1.4 green.
 - [x] 3.4 New `admin/dto/AuditEventDtos.java` (`AuditEvent`, `AuditEventPage`, `AuditEventDetail`), `admin/service/AuditEventService.java` (scope, validation, cursor, snapshot cap constant `MAX_SNAPSHOT_BYTES = 64 * 1024`), `resource/admin/AuditEventResource.java` (`@Path("/api/admin/audit-events")`, `@RolesAllowed({"admin","region-manager","store-manager"})`, operationIds `listAuditEvents`, `getAuditEvent`, tag `admin-logs`); make 1.2 and 1.6 green.
 - [x] 3.5 `StoreAdminService.getStoreAudit` uses `listForStore(storeId, 200)`; keep `requireStoreAccess` first; update `StoreAdminServiceTest`.
-- [ ] 3.6 `cd backend/indooro_server && ./mvnw -B test` is green.
+- [x] 3.6 `cd backend/indooro_server && ./mvnw -B test` is green. (Independent run 2026-12-06 with PostgreSQL 16 and OpenSearch 2.9.0 up: `mvn -B verify` 1145 tests, 0 failures, 2 errors `Port(s) already bound: 8081` from a parallel session; both classes rerun green, 9/9.)
 
 ## 4. Contract
 
@@ -46,11 +46,11 @@
 
 - [x] 6.1 `admin-ui/src/auditLog.ts` (pure helpers of 5.1) and `AuditLogPage.tsx` (filters, table with `DataTable`, `LoadingState`/`EmptyState`/error pattern of `DiagnosticsPage.tsx`, detail panel with `<pre>` text, never `dangerouslySetInnerHTML`).
 - [x] 6.2 `routes.ts` (entry "Änderungsprotokoll", path `/admin/audit/`, three roles; `candidateAccess`), `main.tsx` (branch `pathname.includes("/audit")` rendering `AuditLogPage`; check that no earlier branch matches `/admin/next/audit/`), `scripts/candidate-paths.mjs` (`"audit"` in `nestedEntries`), `StoreDetailPage.tsx` link "Alle Änderungen" to `/admin/next/audit/?storeId=<id>`.
-- [x] 6.3 `cd admin-ui && npm run typecheck && npm run lint && npm test && npm run build`; `npm run test:browser` for the new spec (Playwright browsers needed; if not installed, tag the run `(Lokal: Playwright-Browser)` and leave it unticked).
+- [ ] 6.3 `(Lokal: Playwright-Browser)` `cd admin-ui && npm run typecheck && npm run lint && npm test && npm run build`; `npm run test:browser` for the new spec (Playwright browsers needed; if not installed, tag the run `(Lokal: Playwright-Browser)` and leave it unticked).
 
 ## 7. Final verification
 
-- [ ] 7.1 `cd backend/indooro_server && ./mvnw -B test` and the contract commands of 4.2 are green; `git diff --stat` stays within the files named in the proposal.
+- [x] 7.1 `cd backend/indooro_server && ./mvnw -B test` and the contract commands of 4.2 are green (backend as in 3.6; `contract:breaking:static`, `contract:types:check`, `contract:test` 55/55 green); `git diff --stat` stays within the files named in the proposal.
 - [ ] 7.2 `(Lokal: PostgreSQL)` Run `AuditLogGuardPostgresIT` and `UnderlayPostgresIT` against an isolated database with Flyway enabled; record the result in the PR (nobody on Linux without a database may tick this task).
 - [ ] 7.3 `(Mensch: Team)` Decide the open questions in `design.md` (retention, fail-fast for unscoped store entities, export, actor visibility); no task above depends on the answers.
 - [ ] 7.4 Set the status in `docs/engineering/backlog.yaml` for EP-48 and run `npx -y @fission-ai/openspec@1.3.1 validate add-admin-audit-log --strict`.
