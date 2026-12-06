@@ -1,4 +1,4 @@
-import { ORIGIN_PRESENTATION } from "../../core/origin";
+import { ORIGIN_PRESENTATION, originLabel } from "../../core/origin";
 import type { ProvenanceEntry } from "../state/provenance";
 import { ProvenanceBadge } from "./ProvenanceBadge";
 
@@ -33,34 +33,39 @@ export function provenanceNotice(entries: readonly ProvenanceEntry[]): string | 
 export function ProvenanceBar({ entries }: { entries: readonly ProvenanceEntry[] }) {
   const notice = provenanceNotice(entries);
   const warn = notice !== null;
+  const all = entries.map((e) => `${originLabel(e.origin, e.dataset)}: ${e.notes.join(", ")}`).join(" | ");
+  // Fixed height (33 px = the former synthetic banner): the bar never wraps, so fonts and loaded data cannot shift the
+  // pages below it (map pages and their e2e tests depend on stable geometry). Long text is cut with an ellipsis and
+  // stays complete in the title attribute and the DOM text.
   return (
     <div
-      className={`border-b px-6 py-1.5 text-xs ${warn ? "border-synthetic/30 bg-synthetic/10 text-synthetic" : "border-line bg-page text-muted"}`}
+      className={`box-border flex h-[33px] items-center gap-x-4 overflow-hidden whitespace-nowrap border-b px-6 text-xs ${warn ? "border-synthetic/30 bg-synthetic/10 text-synthetic" : "border-line bg-page text-muted"}`}
       role="note"
       aria-label="Herkunft der geladenen Daten"
+      title={all || undefined}
       data-testid="provenance-bar"
     >
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-        <span className="font-semibold uppercase tracking-wider">Herkunft der Daten</span>
-        {entries.length === 0 ? (
-          <span data-testid="provenance-empty">keine Daten geladen</span>
-        ) : (
-          entries.map((e) => (
-            <span key={`${e.origin}|${e.dataset ?? ""}`} className="inline-flex flex-wrap items-center gap-1.5" data-testid="provenance-entry">
-              <ProvenanceBadge origin={e.origin} dataset={e.dataset} />
-              <span className="font-normal text-ink" data-testid="provenance-notes">
-                {e.notes.slice(0, 3).join(" · ")}
-                {e.notes.length > 3 ? ` · +${e.notes.length - 3}` : ""}
-              </span>
+      <span className="shrink-0 font-semibold uppercase tracking-wider">Herkunft der Daten</span>
+      {entries.length === 0 ? (
+        <span data-testid="provenance-empty">keine Daten geladen</span>
+      ) : (
+        entries.map((e) => (
+          <span key={`${e.origin}|${e.dataset ?? ""}`} className="flex min-w-0 shrink items-center gap-1.5" data-testid="provenance-entry">
+            <span className="shrink-0">
+              <ProvenanceBadge origin={e.origin} dataset={e.dataset} className="!py-0 !text-[11px] !ring-0" />
             </span>
-          ))
-        )}
-        {notice && (
-          <span className="min-w-0 flex-1 basis-[28rem] font-medium" data-testid="synthetic-banner">
-            {notice}
+            <span className="min-w-0 truncate font-normal text-ink" data-testid="provenance-notes">
+              {e.notes.slice(0, 3).join(" · ")}
+              {e.notes.length > 3 ? ` · +${e.notes.length - 3}` : ""}
+            </span>
           </span>
-        )}
-      </div>
+        ))
+      )}
+      {notice && (
+        <span className="min-w-[10rem] flex-1 truncate font-medium" data-testid="synthetic-banner" title={notice}>
+          {notice}
+        </span>
+      )}
     </div>
   );
 }
