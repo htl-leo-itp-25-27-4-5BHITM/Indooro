@@ -66,7 +66,7 @@ describe("blockBootstrapCI", () => {
     const small = blockBootstrapCI(blocksOf(8, 20, 3), stat, { seed: 1, iterations: 500 });
     const large = blockBootstrapCI(blocksOf(120, 20, 3), stat, { seed: 1, iterations: 500 });
     expect(large.hi! - large.lo!).toBeLessThan(small.hi! - small.lo!);
-  });
+  }, 15000); // test:slow flagged it above 1000 ms on the loaded build machine 2026-12-06 (simulated timing)
   it("returns no interval for fewer than 5 blocks", () => {
     const r = blockBootstrapCI(blocksOf(4, 50, 4), stat);
     expect(r.lo).toBeNull();

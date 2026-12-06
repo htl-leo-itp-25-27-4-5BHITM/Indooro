@@ -31,5 +31,5 @@ describe("PositioningPage", () => {
     await waitFor(async () => expect((await store.listResults(id)).length).toBe(1));
     const saved = (await store.listResults(id))[0];
     expect(saved.result.metrics.epochsWithTruth).toBe(Number(values[0]));
-  });
+  }, 20000); // test:slow flagged it above 1000 ms on the loaded build machine 2026-12-06 (simulated timing)
 });
