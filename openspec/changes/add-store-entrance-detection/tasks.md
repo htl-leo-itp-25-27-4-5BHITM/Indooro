@@ -13,7 +13,7 @@
 
 - [x] 2.1 Create `Packages/IndooroKit/Sources/IndooroNavigation/StoreEntry/StoreEntryConfig.swift` (`StoreEntryConfig` with the defaults of design D2, each with the comment "provisional, not measured").
 - [x] 2.2 Create `Packages/IndooroKit/Sources/IndooroNavigation/StoreEntry/StoreEntryTracker.swift` (`StoreEntryObservation`, `StoreEntryDecision`, `StoreEntryTracker` per design D2 and D3; Foundation only, no timers, no I/O).
-- [ ] 2.3 Run `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && INDOORO_CORE_ONLY=1 swift test --filter StoreEntryTrackerTests`; all green. Run `INDOORO_CORE_ONLY=1 swift test` for the full portable set.
+- [x] 2.3 Run `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && INDOORO_CORE_ONLY=1 swift test --filter StoreEntryTrackerTests`; all green. Run `INDOORO_CORE_ONLY=1 swift test` for the full portable set.
 
 ## 3. App wiring (Lokal)
 
