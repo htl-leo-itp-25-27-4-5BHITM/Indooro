@@ -26,6 +26,8 @@ let portableProducts: [Product] = [
     .library(name: "IndooroModels", type: .static, targets: ["IndooroModels"]),
     .library(name: "IndooroNavigation", type: .static, targets: ["IndooroNavigation"]),
     .library(name: "IndooroUpsell", type: .static, targets: ["IndooroUpsell"]),
+    // Offline store package: sync, verified storage, offline catalogue search (EP-74). Foundation only.
+    .library(name: "IndooroOfflinePackage", type: .static, targets: ["IndooroOfflinePackage"]),
     // Nur fuer Tests: synthetische Aufzeichnungen, Layouts und assertClose-Helfer (auch vom Root-Paket genutzt).
     .library(name: "IndooroNavigationTestKit", targets: ["IndooroNavigationTestKit"]),
     // Headless replay of recordings through N positioning strategies (add-positioning-strategy-interface).
@@ -105,6 +107,16 @@ let portableTargets: [Target] = [
     .testTarget(
         name: "IndooroUpsellTests",
         dependencies: ["IndooroUpsell", "IndooroModels"]
+    ),
+    // Offline-Paket eines Marktes (add-ios-offline-store-package-client): SHA-256, Manifest, Speicher, Sync, Suche.
+    // Nur Foundation; Transport, Uhr und Dateiwurzel werden injiziert.
+    .target(
+        name: "IndooroOfflinePackage",
+        dependencies: ["IndooroModels"]
+    ),
+    .testTarget(
+        name: "IndooroOfflinePackageTests",
+        dependencies: ["IndooroOfflinePackage", "IndooroModels"]
     ),
 ]
 

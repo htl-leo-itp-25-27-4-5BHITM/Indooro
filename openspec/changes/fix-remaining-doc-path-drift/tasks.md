@@ -23,4 +23,4 @@
 - [x] 3.2 Mutation check: change one token in `HANDOFF.md` to a missing path, confirm exit 1 and the line, restore it.
 - [x] 3.3 `git diff --stat` touches only the files of `proposal.md` Impact.
 - [x] 3.4 `npx -y @fission-ai/openspec@1.3.1 validate fix-remaining-doc-path-drift --strict` and `validate --all --strict` pass.
-- [ ] 3.5 Set the backlog status in `docs/engineering/backlog.yaml`, tick this file, open the PR against `eng/integration` listing every allow and exclude entry with its reason under "Deviations".
+- [x] 3.5 Set the backlog status in `docs/engineering/backlog.yaml`, tick this file, open the PR against `eng/integration` listing every allow and exclude entry with its reason under "Deviations".

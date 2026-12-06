@@ -23,7 +23,7 @@ public struct LayoutData: Codable, Sendable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         shopName = try container.decode(String.self, forKey: .shopName)
         gridSize = try container.decode(GridSize.self, forKey: .gridSize)
-        elements = try container.decode([LayoutElement].self, forKey: .elements)
+        elements = try container.decode([LayoutElementSlot].self, forKey: .elements).compactMap(\.element)
         exportDate = try container.decodeIfPresent(String.self, forKey: .exportDate)
         layoutId = try container.decodeFlexibleStringIfPresent(forKey: .layoutId)
         savedAt = try container.decodeIfPresent(String.self, forKey: .savedAt)
