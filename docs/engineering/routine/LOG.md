@@ -151,3 +151,5 @@ DONE  2026-12-06T10:23Z evaluate-beacon-plans-by-simulation pr=401 tests=sim-lab
 CLAIM 2026-12-06T10:23Z add-simulation-sensitivity-studies session_01HmikhQbv3cETLKxjMXKqdH
 NOTE  2026-12-06T10:40Z EP-11 #404 most cloud tasks done (beacon-lab 818, Playwright 26), e2e planning.spec failure caused by provenance bar height -> fixed; blocker 0.2 (no TS aisle segmentation) resolved by orchestrator decision: TS port conformance-tested against spatial/reference vectors (as EP-04 did in Swift), docs(openspec) amendment in the change; hash-pairing contradiction with EP-09 --keep-replay to be fixed by a documented pairing rule; writer continuing
 CHECK 2026-12-06T10:40Z result=started
+NOTE  2026-12-06T10:57Z course check: EP-51 add-backend-observability reopened (contract:parity red: test resource RequestIdProbeResource adds GET /api/test-request-id/mdc and /mdc-blocking to the generated OpenAPI); EP-97 tasks 2.1/2.2/3.3 unticked (Lokal tag); rules 0 and 3c tightened; PR #409 (ci.yaml for PRs against eng/integration) to be merged by the orchestrator after the EP-51 fix
+CHECK 2026-12-06T10:57Z result=corrected
