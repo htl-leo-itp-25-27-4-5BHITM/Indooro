@@ -36,10 +36,10 @@
 
 ## 5. Real run
 
-- [ ] 5.1 Run the planner on the demo layout, create a variant plan by hand (one beacon moved by 3 m, one removed), and run `simlab plan-eval` with `--suite quick` using the real `indooro-replay` in the CI container; confirm that `ruleCoverage` equals the planner's reported coverage for the unmodified plan.
+- [x] 5.1 Run the planner on the demo layout, create a variant plan by hand (one beacon moved by 3 m, one removed), and run `simlab plan-eval` with `--suite quick` using the real `indooro-replay` in the CI container; confirm that `ruleCoverage` equals the planner's reported coverage for the unmodified plan.
 - [ ] 5.2 Run the default suite for the same two plans; inspect the hot-spot SVG and the comparison table; record in the PR description the headline numbers, the label check and whether the variant is distinguishable from the reference (do not call any plan best).
 - [ ] 5.3 Measure runtimes (quick, default, leave-one-out part) on the CI runner with `--jobs 4`; adjust the suite sizes within the spec (quick fixed by the spec) and write the numbers into `design.md` and `PLAN_EVALUATION.md`.
-- [ ] 5.4 Add a CI job step (in `.github/workflows/benchmark.yaml` created by the harness change, or a new `plan-eval.yaml` if that file is not owned by this change) that runs `simlab plan-eval --suite quick` on the demo layout with the stub binary on pull requests touching `tools/sim-lab/indooro_sim/plan_eval/**`, and the real binary nightly.
+- [x] 5.4 Add a CI job step (in `.github/workflows/benchmark.yaml` created by the harness change, or a new `plan-eval.yaml` if that file is not owned by this change) that runs `simlab plan-eval --suite quick` on the demo layout with the stub binary on pull requests touching `tools/sim-lab/indooro_sim/plan_eval/**`, and the real binary nightly.
 
 ## 6. Interfaces and hand-over
 
