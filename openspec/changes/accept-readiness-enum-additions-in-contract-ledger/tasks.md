@@ -1,0 +1,32 @@
+## 0. Preconditions
+
+- [ ] 0.1 Branch `eng/accept-readiness-enum-additions-in-contract-ledger` from `eng/integration`. In `docs/engineering/backlog.yaml` no change with `lane: contract` is `in-progress` (the contract rule: one at a time).
+- [ ] 0.2 Record the start state: `npm ci --no-audit --no-fund && npm run contract:lint && npm run contract:test` is green; `grep -vc '^#' api/openapi/oasdiff-accepted-breaking.txt` prints the entry count (74 at planning time; use the real number below).
+- [ ] 0.3 Confirm the failure the change removes (needs a Docker daemon; if it is missing, say so in the PR and use the stub tests only): `git fetch origin main && npm run contract:breaking -- --base-ref origin/main` exits `2` with seven `response-property-enum-value-added` errors on `GET /api/stores/{storeId}/readiness`. Compare the seven codes with `git log -S<CODE> -- openspec/specs/shared-api/openapi.yaml` (PR #289). If the list differs (another change added or removed codes), use the real list in groups 3 and 4 and in the spec scenario.
+- [ ] 0.4 `npm run contract:breaking:static -- --base-ref origin/main` prints `0 errors, 0 warnings` (R6 is settled: `info.version` `2026.12.06` against `2026.10.12`). If it prints an R6 warning or error, stop and report; raising `info.version` is then part of this change.
+
+## 1. `--suggest-ledger`, tests first
+
+- [ ] 1.1 Add fixtures `scripts/contract/fixtures/compat/oasdiff-findings.json` (array with two level-3 findings for different operations and paths, one duplicate of the first, one level-2 finding; fields `id`, `text`, `level`, `operation`, `path`) and `oasdiff-findings-empty.json` (`[]`).
+- [ ] 1.2 In `scripts/contract/check-breaking.test.mjs` add one test per scenario of the requirement "The check can print the ledger lines for findings that are not accepted yet": findings become sorted unique lines plus marker template and exit `2`; empty array exits `0` and prints no line; duplicate listed once; `INDOORO_OASDIFF_CMD=/nonexistent` exits `3` and says "oasdiff did not run"; plain text output exits `3` with "not JSON"; `--suggest-ledger --static-only` exits `3`; the stub records its arguments and the test asserts `--format json` and the ledger copy passed to `--err-ignore`; the ledger file and the working tree are unchanged after the run (compare file bytes). Run `node --test scripts/contract/check-breaking.test.mjs`: the new tests fail.
+- [ ] 1.3 Edit `scripts/contract/check-breaking.mjs`: option `--suggest-ledger`, pure exported `suggestLedger(findings)` (filter `level === 3`, map to `${operation} ${path} ${text}`, unique, sort by code-unit order), a `runOasdiff` variant that passes `--format json`, prints the template ``# @accepted <YYYY-MM-DD> PR #<n>: <reason>`` with today's UTC date followed by the lines, and the exit codes of the requirement. Update the usage comment at the top of the file. Run the test file until green.
+- [ ] 1.4 `package.json`: add `"contract:breaking:suggest": "node scripts/contract/check-breaking.mjs --suggest-ledger"`. Do not add it to `contract:check`.
+
+## 2. Real-container check of the suggestion (tests of reality)
+
+- [ ] 2.1 (Lokal: Docker) `npm run contract:breaking:suggest -- --base-ref origin/main` prints exactly the seven lines of task 0.3 (exit `2`). Paste the output into the PR. Compare it byte for byte with the lines of group 3 before committing them.
+- [ ] 2.2 (Lokal: Docker) Scratch proof for the error enum, outside the repository: copy the contract to a scratch path, append one value after `STORE_REQUIRED` in `ApiErrorResponse.code`, run `node scripts/contract/check-breaking.mjs --suggest-ledger --base-ref origin/eng/integration --head-file <scratch>` and note the line count (270 at planning time) in the PR. Do not commit the scratch copy.
+
+## 3. The acceptance block
+
+- [ ] 3.1 Edit `api/openapi/oasdiff-accepted-breaking.txt`: append a `#` separator line, two comment lines, the marker ``# @accepted <today> PR #289: seven readiness finding codes for reachability validation added to the response enum`` and the seven entries (text from task 2.1, alphabetical). Keep every existing line byte-identical: `diff <(git show origin/eng/integration:api/openapi/oasdiff-accepted-breaking.txt | grep -v '^#' | sort) <(grep -v '^#' api/openapi/oasdiff-accepted-breaking.txt | sort)` shows only the seven added lines.
+- [ ] 3.2 Update the header comment of the same file (at most five added lines): how to produce entries (`npm run contract:breaking:suggest -- --base-ref origin/main`), that every acceptance needs a new marker, and that additions to the `ApiErrorResponse.code` enum are accepted in one block with a reason naming the code.
+- [ ] 3.3 `npm run contract:breaking:static -- --base-ref origin/eng/integration` exits `0` (R3: the new block is new). (Lokal: Docker) `npm run contract:breaking -- --base-ref origin/main` exits `0`; paste the last lines of the output into the PR. With one of the seven entries removed from a scratch copy of the ledger (`--head-ledger <copy>`), the same command exits `2`.
+- [ ] 3.4 (Mensch: approve the acceptance) In the pull request a team member confirms: only admin-ui and the legacy admin scripts read `GET /api/stores/{storeId}/readiness` (the legacy scripts `backend/indooro_server/src/main/resources/META-INF/resources/admin/core.js` and `app.js` are checked for unknown-code handling), the marker names the right reference (design open question 1), and the block may go to `main` with the release. Not ticked by the routine.
+
+## 4. Verification
+
+- [ ] 4.1 `npm run contract:test` green (all existing tests plus the new ones, count in the PR); `npm run contract:lint`, `npm run contract:types:check` and `npm run contract:mobile:check` unchanged and green.
+- [ ] 4.2 `python3 scripts/ci/check_test_inventory.py` is consistent (the new tests live in an already listed file).
+- [ ] 4.3 `npx -y @fission-ai/openspec@1.3.1 validate accept-readiness-enum-additions-in-contract-ledger --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict` pass.
+- [ ] 4.4 PR description: the start-state output (task 0.3), the suggest output (2.1), the 270-line count (2.2), the final exit codes (3.3), and under "Questions for the team" the open questions of `design.md`. Note that `docs/engineering/routine/HUMAN-TODO.md` line 31 is out of date for the `info.version` part (not edited by this change: the orchestrator owns that file).
