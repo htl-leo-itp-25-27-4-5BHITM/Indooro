@@ -1,5 +1,6 @@
 package at.htl.admin.service;
 
+import at.htl.testsupport.TestPorts;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.QuarkusTestProfile;
 import io.quarkus.test.junit.TestProfile;
@@ -9,6 +10,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -30,7 +32,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @TestProfile(OpenAiRankingBulkheadTest.SlowStubProfile.class)
 class OpenAiRankingBulkheadTest {
 
-    static final int STUB_PORT = 18762;
+    static final int STUB_PORT = freeStubPort();
+
+    private static int freeStubPort() {
+        try {
+            // Shared across class loaders: the test profile and the test class must see the same port.
+            return TestPorts.sharedFreePort("openai-bulkhead-stub");
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
     private static OpenAiStubServer stub;
 
     @Inject

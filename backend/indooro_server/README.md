@@ -22,7 +22,7 @@ The backend uses JaCoCo to generate report-only Java coverage for Maven test run
 ./mvnw test
 ```
 
-If the wrapper is not executable on your local checkout, use `sh ./mvnw test`.
+The wrapper is executable in git (mode 100755). Only on a Windows checkout, or when the mode was lost, use `sh ./mvnw test`.
 
 The generated reports are:
 
@@ -53,6 +53,30 @@ Repositories are not excluded as a package because some of them contain custom q
 JaCoCo does not measure Swift, Admin JavaScript, Playwright tests, httpYac/manual API checks, Flyway SQL migrations, static resources, Docker/Kubernetes manifests, or deployed production usage. It also does not prove test quality, functional correctness, dead-code status, mutation resistance, or OpenSpec requirement coverage.
 
 Future threshold enforcement should be handled as a separate OpenSpec change after reviewing the generated Indooro baseline. A conservative follow-up can start with low bundle/package thresholds and only later raise expectations for critical services such as recipe, upsell, product/search, and admin access boundary code.
+
+## Running the tests next to other runs
+
+Two Maven runs on one machine (other developers, agents, a second worktree) must not collide on a port. The repository chooses its own ports at random; only the external services that you start yourself have a fixed port, and for each of them one setting is enough.
+
+- **HTTP test port**: `%test.quarkus.http.test-port=0` in `application.properties`, so every `@QuarkusTest` binds a free port. No `-Dquarkus.http.test-port=0` flag is needed. Stub servers in tests take `TestPorts.freePort()`.
+- **PostgreSQL**: `DB_HOST` and `DB_PORT` (default `localhost:5432`), the same variables the application and `@RequiresPostgres` read. Tests that need it skip locally when it is not reachable.
+- **OpenSearch**: `SEARCH_QUALITY_PORT`, then `STORE_ISOLATION_OPENSEARCH_PORT`, then 9201 (one rule for all test classes, `at.htl.testsupport.TestPorts`). CI sets `STORE_ISOLATION_OPENSEARCH_PORT=9200` for its service container. A blank value is ignored, a non-numeric one fails with the variable name.
+
+Recipe with free ports (same images and settings as the `backend-test` job of `.github/workflows/ci.yaml`):
+
+```shell script
+free_port() { python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])'; }
+PG=$(free_port); OS=$(free_port)
+docker run -d --name my-pg -p 127.0.0.1:$PG:5432 -e POSTGRES_USER=indooro \
+  -e POSTGRES_PASSWORD=test-only-not-a-secret -e POSTGRES_DB=indooro postgres:16
+docker run -d --name my-os -p 127.0.0.1:$OS:9200 -e discovery.type=single-node \
+  -e plugins.security.disabled=true -e OPENSEARCH_JAVA_OPTS="-Xms512m -Xmx512m" \
+  opensearchproject/opensearch:2.9.0
+DB_PORT=$PG STORE_ISOLATION_OPENSEARCH_PORT=$OS ./mvnw -B verify
+docker rm -f my-pg my-os
+```
+
+`scripts/ci/check_backend_test_ports.py` (run by the `scripts/ci` unit tests) fails when `mvnw` loses its mode, the `%test.quarkus.http.test-port=0` line disappears, or a test source declares a fixed port constant again.
 
 ## Property tests
 

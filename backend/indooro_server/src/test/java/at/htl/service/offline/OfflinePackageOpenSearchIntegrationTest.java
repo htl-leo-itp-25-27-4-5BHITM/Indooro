@@ -1,5 +1,6 @@
 package at.htl.service.offline;
 
+import at.htl.testsupport.TestPorts;
 import at.htl.model.Product;
 import at.htl.service.ProductIndexDefinition;
 import at.htl.service.offline.OfflinePackageBuilder.BuiltPart;
@@ -52,8 +53,6 @@ import static org.junit.jupiter.api.Assertions.fail;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class OfflinePackageOpenSearchIntegrationTest {
 
-    private static final String ENV_PORT = "STORE_ISOLATION_OPENSEARCH_PORT";
-    private static final int DEFAULT_PORT = 9201;
     private static final String INDEX = "offpkg_products";
     private static final String STORE_A = "OFFPKG-A";
     private static final String STORE_B = "OFFPKG-B";
@@ -75,7 +74,7 @@ class OfflinePackageOpenSearchIntegrationTest {
         public Map<String, String> getConfigOverrides() {
             return Map.of(
                     "opensearch.host", "localhost",
-                    "opensearch.port", String.valueOf(configuredPort()),
+                    "opensearch.port", String.valueOf(TestPorts.configuredOpenSearchPort()),
                     "opensearch.index", INDEX,
                     "opensearch.index-prefix", "offpkg_v",
                     "opensearch.alias", "offpkg_live");
@@ -84,7 +83,7 @@ class OfflinePackageOpenSearchIntegrationTest {
 
     @BeforeAll
     void setUp() throws IOException {
-        reachable = isReachable("localhost", configuredPort());
+        reachable = isReachable("localhost", TestPorts.configuredOpenSearchPort());
         if (!reachable) {
             return;
         }
@@ -114,11 +113,11 @@ class OfflinePackageOpenSearchIntegrationTest {
     @BeforeEach
     void requireOpenSearch() {
         if (!reachable && isCi()) {
-            fail("OpenSearch nicht erreichbar auf localhost:" + configuredPort()
+            fail("OpenSearch nicht erreichbar auf localhost:" + TestPorts.configuredOpenSearchPort()
                     + " – in der CI darf OfflinePackageOpenSearchIntegrationTest nicht uebersprungen werden.");
         }
         Assumptions.assumeTrue(reachable,
-                "OpenSearch nicht erreichbar – OfflinePackageOpenSearchIntegrationTest übersprungen (localhost:" + configuredPort() + ")");
+                "OpenSearch nicht erreichbar – OfflinePackageOpenSearchIntegrationTest übersprungen (localhost:" + TestPorts.configuredOpenSearchPort() + ")");
     }
 
     @AfterAll
@@ -245,12 +244,6 @@ class OfflinePackageOpenSearchIntegrationTest {
 
     private static boolean isCi() {
         return "true".equalsIgnoreCase(System.getenv("CI"));
-    }
-
-    private static int configuredPort() {
-        String raw = System.getenv(ENV_PORT);
-        if (raw == null || raw.isBlank()) raw = System.getProperty(ENV_PORT);
-        return (raw == null || raw.isBlank()) ? DEFAULT_PORT : Integer.parseInt(raw.trim());
     }
 
     private static boolean isReachable(String host, int port) {
