@@ -98,7 +98,7 @@ changes:
   - {id: evaluate-continuous-truth-in-positioning-lab, ep: EP-101, program: simulation, wave: 6, cloud: 1, lane: beaconlab, depends_on: [EP-11], soft: [EP-09, EP-29], status: merged-open-human-tasks}
   - {id: add-swift-spatial-conformance-runner, ep: EP-102, program: foundation, wave: 6, cloud: 1, lane: swift, depends_on: [EP-01, EP-02, EP-04], soft: [EP-06], status: ready-after-deps}
   - {id: stabilize-beacon-lab-tests-under-load, ep: EP-103, program: quality, wave: 6, cloud: 1, lane: beaconlab, depends_on: [], soft: [EP-101], status: merged}
-  - {id: improve-search-compound-query-matching, ep: EP-96, program: shopper, wave: 6, cloud: 1, lane: backend-shopper, depends_on: [EP-42], soft: [EP-44, EP-70, EP-21], status: ready}
+  - {id: improve-search-compound-query-matching, ep: EP-96, program: shopper, wave: 6, cloud: 1, lane: backend-shopper, depends_on: [EP-42], soft: [EP-44, EP-70, EP-21], status: in-progress}
 lanes:
   swift: "swift/indooro-EinkaeuferFinal/** : one writing session at a time"
   spatial: "spatial/** plus the conformance runners in each language"
