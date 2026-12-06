@@ -1,5 +1,7 @@
 # Indooro – Runbook: Stand und nächste Schritte
 
+> **Historie:** Stand 2026-09-21, wird nicht mehr gepflegt. Aktueller Stand: `docs/engineering/STATUS.md` und `docs/pilot-readiness/`.
+
 | Feld | Wert |
 | --- | --- |
 | Stand | 2026-09-21 |
@@ -147,3 +149,16 @@ npx -y @fission-ai/openspec@1.3.1 validate --all --strict
 | `backend/indooro_server/` | Quarkus-Backend inkl. Admin-Plattform unter `src/main/resources/META-INF/resources/admin` |
 | `api-tests/httpyac/` | API- und Rollen-Tests |
 | `k8s/` | LeoCloud-Manifeste (Namespace `student-it220209`) |
+
+---
+
+## 6. Angebote (Aktionen) pflegen
+
+Seite „Angebote“ im Admin: Store öffnen, Schaltfläche **Angebote** (`/admin/next/stores/offers/?storeId=…`). Zugriff haben `admin`, `region-manager` und `store-manager` im eigenen Bereich.
+
+- **Anlegen:** „Neues Angebot“, Produkt suchen und aus der Trefferliste wählen, Titel (1 bis 80 Zeichen), Angebotspreis (Komma oder Punkt, höchstens 2 Nachkommastellen), Zeitraum von/bis (beide Tage zählen mit, höchstens 366 Tage, Ende nicht vor heute). Ein Produkt kann nicht zwei Angebote mit überlappendem Zeitraum haben (Meldung nennt den anderen Zeitraum); zurückgezogene Angebote zählen nicht.
+- **Zweiter Platz (optional):** Layout-Code wie bei Produkten, z. B. `520/2/1/1`. Er muss zu einem Regal des aktiven Layouts passen (Kategorie-Basis wird exakt verglichen, `31` passt nicht auf `310`). Ohne Angabe liegt das Angebot am normalen Regal des Produkts. „Routenstopp erlauben“ speichert nur die Erlaubnis des Marktes; die App entscheidet selbst.
+- **Zurückziehen:** mit Bestätigung; das Angebot verschwindet sofort aus der Kunden-Liste. Ein zurückgezogenes Angebot lässt sich nicht mehr ändern, ein neues kann denselben Zeitraum belegen.
+- **Gültigkeit** richtet sich nach dem Kalendertag in `Europe/Vienna`: Geplant, Gültig (von bis bis einschließlich), Abgelaufen, Zurückgezogen. Kunden sehen nur „Gültig“ (`GET /api/mobile/stores/{storeId}/offers`, nur freigegebene aktive Märkte).
+- **Hinweise** (blockieren nichts): *Angebotspreis nicht unter dem regulären Preis* (`OFFER_NOT_CHEAPER`), *Produkt nicht mehr vorhanden* (`PRODUCT_MISSING`, z. B. nach einem Import; Kunden sehen das Angebot dann nicht), *Platz passt zu keinem Regal* (`PLACEMENT_NO_SHELF`, z. B. nach einer Layout-Änderung).
+- **Der Angebotspreis wird nicht geprüft.** Er ist, was der Marktleiter eingibt, und wird nicht mit dem Kassensystem abgeglichen. Der reguläre Preis des Produkts bleibt unverändert, auch bei einem Katalog-Import. Rechtliche Preisangaben (Bezugspreis, Wortlaut in der App) sind eine Team-Entscheidung.
