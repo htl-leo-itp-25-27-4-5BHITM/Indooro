@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; style-src &#x27;unsafe-inline&#x27;">
+<title>Positioning benchmark report: suite smoke</title>
+<style>
+:root{--bg:#ffffff;--ink:#1a1a1a;--muted:#555555;--line:#c8c8c8;--panel:#f4f4f4;--alarm:#b00020;--warn:#7a5200}
+@media (prefers-color-scheme: dark){:root{--bg:#161616;--ink:#ececec;--muted:#b0b0b0;--line:#444444;--panel:#222222;--alarm:#ff7a8a;--warn:#e0b050}}
+body{margin:0;padding:16px;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:960px;margin:0 auto}
+h1{font-size:1.5rem;margin:.2em 0}h2{font-size:1.25rem;margin-top:1.6em;border-bottom:1px solid var(--line)}h3{font-size:1.05rem}
+.banner{border:2px solid var(--ink);padding:12px 16px;background:var(--panel)}
+.alarm{color:var(--alarm);font-weight:bold}.warn{color:var(--warn)}.note{color:var(--muted);font-size:.9rem}
+.badge{display:inline-block;border:1px solid var(--ink);padding:0 6px;font-size:.8rem;font-weight:bold;white-space:nowrap}
+figure{margin:1em 0;overflow-x:auto}figure svg{max-width:100%;height:auto}figcaption{font-size:.9rem;color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:.85rem;margin:.5em 0}caption{text-align:left;font-size:.85rem;color:var(--muted);padding:4px 0}
+th,td{border:1px solid var(--line);padding:3px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:var(--panel)}
+details{margin:.4em 0;overflow-x:auto}summary{cursor:pointer}code{overflow-wrap:anywhere}nav ul{padding-left:1.2em}
+@page{size:A4;margin:14mm}@media print{body{padding:0;font-size:11pt}figure,table,.banner{break-inside:avoid}details>summary{display:none}}
+</style>
+</head>
+<body data-origin="simulated">
+<main>
+<section id="sec-banner" class="banner">
+<h1>Positioning benchmark report: suite smoke</h1>
+<p class="origin"><span class="badge" data-origin="simulated">■ SIMULATED | corpus 47a4a2b4 | smoke</span> <strong>SIMULATED: model prediction on synthetic recordings, not a measurement of the real system.</strong> Modellprognose, keine Messung</p>
+<p>audit 6/6 checks passed; external cross-check missing</p>
+<p>smoke suite: not a score</p>
+<dl><dt>Suite</dt><dd>smoke</dd><dt>Corpus</dt><dd>version 1.0.0, sha256 <code>47a4a2b427bf88049532d7cfd6b0c78235a3885cc8362fd83b8ae0274981c2ff</code></dd><dt>Simulator and tools</dt><dd>simlab 0.1.0</dd><dt>Replay binary</dt><dd>indooro-replay, version not reported, sha256 <code>92a3475c1b75d8b624fd2846ad3ac3207ef9f07d89417c9022bb06646d8f8fd9</code></dd><dt>Seeds per cell</dt><dd>3</dd></dl>
+<p><strong>This report shows one run. It contains no pass or fail verdict.</strong></p></section>
+<nav aria-label="Sections"><ul><li><a href="#sec-headline">Headline</a></li><li><a href="#sec-differences">Strategy differences</a></li><li><a href="#sec-distribution">Error distribution and zones</a></li><li><a href="#sec-calibration">Calibration</a></li><li><a href="#exploratory">Exploratory cells, warnings, audit</a></li><li><a href="#sec-identity">Run identity</a></li><li><a href="#sec-limits">What this report does not show</a></li></ul></nav>
+<section id="sec-headline">
+<h2>Headline: aisle shares, failures and error per strategy</h2>
+<figure id="f1-shares" data-origin="simulated">
+<svg viewBox="0 0 680 166" width="680" height="166" role="img" data-origin="simulated" aria-label="Aisle shares per strategy and family (SIMULATED | corpus 47a4a2b4 | smoke)">
+<title>Aisle shares per strategy and family (SIMULATED | corpus 47a4a2b4 | smoke)</title>
+<rect x="0" y="0" width="680" height="166" fill="#ffffff"/>
+<defs><pattern id="f1-h1" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#ffffff"/><rect width="3" height="6" fill="#c0392b"/></pattern><pattern id="f1-h2" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#ffffff"/><circle cx="2.5" cy="2.5" r="1.4" fill="#b8860b"/></pattern><pattern id="f1-h3" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#ffffff"/><path d="M0,0 L6,6 M6,0 L0,6" stroke="#555555" stroke-width="1.2"/></pattern></defs>
+<rect x="8.00" y="12" width="14" height="12" fill="#23834f" stroke="#23834f"/>
+<text x="26.00" y="22.00" font-size="11" text-anchor="start" font-weight="normal" fill="#1a1a1a">aisleCorrect</text>
+<rect x="118.00" y="12" width="14" height="12" fill="url(#f1-h1)" stroke="#c0392b"/>
+<text x="136.00" y="22.00" font-size="11" text-anchor="start" font-weight="normal" fill="#1a1a1a">wrongAisle</text>
+<rect x="214.00" y="12" width="14" height="12" fill="url(#f1-h2)" stroke="#b8860b"/>
+<text x="232.00" y="22.00" font-size="11" text-anchor="start" font-weight="normal" fill="#1a1a1a">aisleUndecided</text>
+<rect x="338.00" y="12" width="14" height="12" fill="url(#f1-h3)" stroke="#555555"/>
+<text x="356.00" y="22.00" font-size="11" text-anchor="start" font-weight="normal" fill="#1a1a1a">aisleFailed</text>
+<text x="8.00" y="67.00" font-size="12" text-anchor="start" font-weight="normal" fill="#1a1a1a"><title>trilateration / matched</title>trilateration / matched</text>
+<rect x="200.00" y="56" width="31.82" height="18" fill="#23834f" stroke="#23834f" stroke-width="0.8"/>
+<rect x="231.82" y="56" width="20.04" height="18" fill="url(#f1-h1)" stroke="#c0392b" stroke-width="0.8"/>
+<rect x="251.86" y="56" width="289.14" height="18" fill="url(#f1-h2)" stroke="#b8860b" stroke-width="0.8"/>
+<rect x="541.00" y="56" width="55.00" height="18" fill="url(#f1-h3)" stroke="#555555" stroke-width="0.8"/>
+<text x="602.00" y="69.00" font-size="11" text-anchor="start" font-weight="normal" fill="#1a1a1a">n=3</text>
+<text x="8.00" y="97.00" font-size="12" text-anchor="start" font-weight="normal" fill="#1a1a1a"><title>weightedCentroid / matched</title>weightedCentroid / matched</text>
+<rect x="200.00" y="86" width="23.57" height="18" fill="#23834f" stroke="#23834f" stroke-width="0.8"/>
+<rect x="223.57" y="86" width="5.89" height="18" fill="url(#f1-h1)" stroke="#c0392b" stroke-width="0.8"/>
+<rect x="229.46" y="86" width="311.54" height="18" fill="url(#f1-h2)" stroke="#b8860b" stroke-width="0.8"/>
+<rect x="541.00" y="86" width="55.00" height="18" fill="url(#f1-h3)" stroke="#555555" stroke-width="0.8"/>
+<text x="602.00" y="99.00" font-size="11" text-anchor="start" font-weight="normal" fill="#1a1a1a">n=3</text>
+<path d="M200,112 H596" stroke="#1a1a1a" stroke-width="1"/>
+<path d="M200.00,112 v4" stroke="#1a1a1a"/>
+<text x="200.00" y="128.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">0</text>
+<path d="M299.00,112 v4" stroke="#1a1a1a"/>
+<text x="299.00" y="128.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">0.25</text>
+<path d="M398.00,112 v4" stroke="#1a1a1a"/>
+<text x="398.00" y="128.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">0.5</text>
+<path d="M497.00,112 v4" stroke="#1a1a1a"/>
+<text x="497.00" y="128.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">0.75</text>
+<path d="M596.00,112 v4" stroke="#1a1a1a"/>
+<text x="596.00" y="128.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">1</text>
+<text x="398.00" y="144.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">share of aisle epochs</text>
+<rect x="0" y="146" width="680" height="20" fill="#eeeeee"/>
+<text x="8" y="160" font-size="12" font-weight="bold" fill="#1a1a1a">SIMULATED | corpus 47a4a2b4 | smoke</text>
+</svg>
+<figcaption><span class="badge" data-origin="simulated">■ SIMULATED | corpus 47a4a2b4 | smoke</span> The four aisle shares of every strategy and family, always together (fixed order: correct, wrong, undecided, failed). n is the number of seeds per cell.</figcaption>
+</figure>
+<details open><summary>Data of the figure</summary>
+<table id="t-headline" data-origin="simulated">
+<caption><span class="badge" data-origin="simulated">■ SIMULATED | corpus 47a4a2b4 | smoke</span> Aisle shares with 95 percent intervals (n = seeds)</caption>
+<thead><tr><th scope="col">strategy</th><th scope="col">family</th><th scope="col">seeds</th><th scope="col">aisleCorrect</th><th scope="col">wrongAisle</th><th scope="col">aisleUndecided</th><th scope="col">aisleFailed</th></tr></thead>
+<tbody>
+<tr><td>trilateration</td><td>matched</td><td>3</td><td>0.0804 [0.0685, 0.0982] (n=3)</td><td>0.0506 [0.0357, 0.0701] (n=3)</td><td>0.7302 [0.6603, 0.7844] (n=3)</td><td>0.1389 [0.0810, 0.1827] (n=3)</td></tr>
+<tr><td>weightedCentroid</td><td>matched</td><td>3</td><td>0.0595 [0.0506, 0.0708] (n=3)</td><td>0.0149 [0.0119, 0.0179] (n=3)</td><td>0.7867 [0.7084, 0.8463] (n=3)</td><td>0.1389 [0.0839, 0.2073] (n=3)</td></tr>
+</tbody>
+</table>
+</details>
+<figure id="f1b-rates" data-origin="simulated">
+<svg viewBox="0 0 680 180" width="680" height="180" role="img" data-origin="simulated" aria-label="rate per strategy and family (SIMULATED | corpus 47a4a2b4 | smoke)">
+<title>rate per strategy and family (SIMULATED | corpus 47a4a2b4 | smoke)</title>
+<rect x="0" y="0" width="680" height="180" fill="#ffffff"/>
+<circle cx="14.00" cy="18.00" r="5.00" fill="#1f6fb4" stroke="#1f6fb4" stroke-width="1.5"/>
+<text x="24.00" y="22.00" font-size="11" text-anchor="start" font-weight="normal" fill="#1a1a1a"><title>trilateration</title>trilateration</text>
+<rect x="121.50" y="13.00" width="10.00" height="10.00" fill="#c2610c" stroke="#c2610c" stroke-width="1.5"/>
+<text x="136.50" y="22.00" font-size="11" text-anchor="start" font-weight="normal" fill="#1a1a1a"><title>weightedCentroid</title>weightedCentroid</text>
+<path d="M200.00,40 V124" stroke="#d0d0d0" stroke-width="0.8"/>
+<text x="200.00" y="140.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">0</text>
+<path d="M337.60,40 V124" stroke="#d0d0d0" stroke-width="0.8"/>
+<text x="337.60" y="140.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">0.2</text>
+<path d="M475.21,40 V124" stroke="#d0d0d0" stroke-width="0.8"/>
+<text x="475.21" y="140.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">0.4</text>
+<path d="M612.81,40 V124" stroke="#d0d0d0" stroke-width="0.8"/>
+<text x="612.81" y="140.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">0.6</text>
+<text x="8.00" y="55.00" font-size="12" text-anchor="start" font-weight="normal" fill="#1a1a1a"><title>failure rate / matched</title>failure rate / matched</text>
+<path d="M249.06,48.00 H312.07 M249.06,44.00 v8 M312.07,44.00 v8" stroke="#1f6fb4" stroke-width="1.5"/>
+<circle cx="281.22" cy="48.00" r="4.50" fill="#1f6fb4" stroke="#1f6fb4" stroke-width="1.5"/>
+<path d="M250.17,64.00 H323.23 M250.17,60.00 v8 M323.23,60.00 v8" stroke="#c2610c" stroke-width="1.5"/>
+<rect x="276.72" y="59.50" width="9.00" height="9.00" fill="#c2610c" stroke="#c2610c" stroke-width="1.5"/>
+<text x="8.00" y="97.00" font-size="12" text-anchor="start" font-weight="normal" fill="#1a1a1a"><title>jump rate / matched</title>jump rate / matched</text>
+<path d="M587.14,90.00 H634.29 M587.14,86.00 v8 M634.29,86.00 v8" stroke="#1f6fb4" stroke-width="1.5"/>
+<circle cx="610.62" cy="90.00" r="4.50" fill="#1f6fb4" stroke="#1f6fb4" stroke-width="1.5"/>
+<path d="M404.46,106.00 H576.99 M404.46,102.00 v8 M576.99,102.00 v8" stroke="#c2610c" stroke-width="1.5"/>
+<rect x="492.91" y="101.50" width="9.00" height="9.00" fill="#c2610c" stroke="#c2610c" stroke-width="1.5"/>
+<path d="M200,124 H656" stroke="#1a1a1a" stroke-width="1"/>
+<text x="428.00" y="156.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">share</text>
+<rect x="0" y="160" width="680" height="20" fill="#eeeeee"/>
+<text x="8" y="174" font-size="12" font-weight="bold" fill="#1a1a1a">SIMULATED | corpus 47a4a2b4 | smoke</text>
+</svg>
+<figcaption><span class="badge" data-origin="simulated">■ SIMULATED | corpus 47a4a2b4 | smoke</span> Point and 95 percent interval over seeds (rate, per strategy and family).</figcaption>
+</figure>
+<details open><summary>Data of the figure</summary>
+<table id="t-rates" data-origin="simulated">
+<caption><span class="badge" data-origin="simulated">■ SIMULATED | corpus 47a4a2b4 | smoke</span> rate with 95 percent intervals</caption>
+<thead><tr><th scope="col">strategy</th><th scope="col">family</th><th scope="col">metric</th><th scope="col">value [95 percent interval] (n = seeds)</th></tr></thead>
+<tbody>
+<tr><td>trilateration</td><td>matched</td><td>failure rate</td><td>0.1181 [0.0713, 0.1629] (n=3)</td></tr>
+<tr><td>weightedCentroid</td><td>matched</td><td>failure rate</td><td>0.1181 [0.0729, 0.1791] (n=3)</td></tr>
+<tr><td>trilateration</td><td>matched</td><td>jump rate</td><td>0.5968 [0.5627, 0.6312] (n=3)</td></tr>
+<tr><td>weightedCentroid</td><td>matched</td><td>jump rate</td><td>0.4323 [0.2972, 0.5479] (n=3)</td></tr>
+</tbody>
+</table>
+</details>
+<figure id="f1c-errors" data-origin="simulated">
+<svg viewBox="0 0 680 180" width="680" height="180" role="img" data-origin="simulated" aria-label="metres per strategy and family (SIMULATED | corpus 47a4a2b4 | smoke)">
+<title>metres per strategy and family (SIMULATED | corpus 47a4a2b4 | smoke)</title>
+<rect x="0" y="0" width="680" height="180" fill="#ffffff"/>
+<circle cx="14.00" cy="18.00" r="5.00" fill="#1f6fb4" stroke="#1f6fb4" stroke-width="1.5"/>
+<text x="24.00" y="22.00" font-size="11" text-anchor="start" font-weight="normal" fill="#1a1a1a"><title>trilateration</title>trilateration</text>
+<rect x="121.50" y="13.00" width="10.00" height="10.00" fill="#c2610c" stroke="#c2610c" stroke-width="1.5"/>
+<text x="136.50" y="22.00" font-size="11" text-anchor="start" font-weight="normal" fill="#1a1a1a"><title>weightedCentroid</title>weightedCentroid</text>
+<path d="M200.00,40 V124" stroke="#d0d0d0" stroke-width="0.8"/>
+<text x="200.00" y="140.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">0</text>
+<path d="M361.42,40 V124" stroke="#d0d0d0" stroke-width="0.8"/>
+<text x="361.42" y="140.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">5</text>
+<path d="M522.84,40 V124" stroke="#d0d0d0" stroke-width="0.8"/>
+<text x="522.84" y="140.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">10</text>
+<text x="8.00" y="55.00" font-size="12" text-anchor="start" font-weight="normal" fill="#1a1a1a"><title>P90 error (m) / matched</title>P90 error (m) / matched</text>
+<path d="M547.26,48.00 H618.20 M547.26,44.00 v8 M618.20,44.00 v8" stroke="#1f6fb4" stroke-width="1.5"/>
+<circle cx="575.73" cy="48.00" r="4.50" fill="#1f6fb4" stroke="#1f6fb4" stroke-width="1.5"/>
+<path d="M515.80,64.00 H556.33 M515.80,60.00 v8 M556.33,60.00 v8" stroke="#c2610c" stroke-width="1.5"/>
+<rect x="531.72" y="59.50" width="9.00" height="9.00" fill="#c2610c" stroke="#c2610c" stroke-width="1.5"/>
+<text x="8.00" y="97.00" font-size="12" text-anchor="start" font-weight="normal" fill="#1a1a1a"><title>P95 error (m) / matched</title>P95 error (m) / matched</text>
+<path d="M575.74,90.00 H634.29 M575.74,86.00 v8 M634.29,86.00 v8" stroke="#1f6fb4" stroke-width="1.5"/>
+<circle cx="622.55" cy="90.00" r="4.50" fill="#1f6fb4" stroke="#1f6fb4" stroke-width="1.5"/>
+<path d="M546.98,106.00 H598.51 M546.98,102.00 v8 M598.51,102.00 v8" stroke="#c2610c" stroke-width="1.5"/>
+<rect x="575.67" y="101.50" width="9.00" height="9.00" fill="#c2610c" stroke="#c2610c" stroke-width="1.5"/>
+<path d="M200,124 H656" stroke="#1a1a1a" stroke-width="1"/>
+<text x="428.00" y="156.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">error in metres</text>
+<rect x="0" y="160" width="680" height="20" fill="#eeeeee"/>
+<text x="8" y="174" font-size="12" font-weight="bold" fill="#1a1a1a">SIMULATED | corpus 47a4a2b4 | smoke</text>
+</svg>
+<figcaption><span class="badge" data-origin="simulated">■ SIMULATED | corpus 47a4a2b4 | smoke</span> Point and 95 percent interval over seeds (metres, per strategy and family).</figcaption>
+</figure>
+<details open><summary>Data of the figure</summary>
+<table id="t-errors" data-origin="simulated">
+<caption><span class="badge" data-origin="simulated">■ SIMULATED | corpus 47a4a2b4 | smoke</span> metres with 95 percent intervals</caption>
+<thead><tr><th scope="col">strategy</th><th scope="col">family</th><th scope="col">metric</th><th scope="col">value [95 percent interval] (n = seeds)</th></tr></thead>
+<tbody>
+<tr><td>trilateration</td><td>matched</td><td>P90 error (m)</td><td>11.64 [10.76, 12.95] (n=3)</td></tr>
+<tr><td>weightedCentroid</td><td>matched</td><td>P90 error (m)</td><td>10.41 [9.78, 11.04] (n=3)</td></tr>
+<tr><td>trilateration</td><td>matched</td><td>P95 error (m)</td><td>13.09 [11.64, 13.45] (n=3)</td></tr>
+<tr><td>weightedCentroid</td><td>matched</td><td>P95 error (m)</td><td>11.78 [10.75, 12.34] (n=3)</td></tr>
+</tbody>
+</table>
+</details>
+<h3>Per scenario</h3>
+<table id="t-scenarios" data-origin="simulated">
+<caption><span class="badge" data-origin="simulated">■ SIMULATED | corpus 47a4a2b4 | smoke</span> Per scenario: all four aisle shares together, with seeds</caption>
+<thead><tr><th scope="col">strategy</th><th scope="col">scenario</th><th scope="col">family</th><th scope="col">seeds</th><th scope="col">aisleCorrect</th><th scope="col">wrongAisle</th><th scope="col">aisleUndecided</th><th scope="col">aisleFailed</th><th scope="col">failureRate</th><th scope="col">p90 (m)</th><th scope="col">p95 (m)</th><th scope="col">jumpRate</th></tr></thead>
+<tbody>
+<tr><td>trilateration</td><td>aisle-change</td><td>matched</td><td>3</td><td>0.1607 [0.1250, 0.1845] (n=3)</td><td>0.1012 [0.0714, 0.1402] (n=3)</td><td>0.5714 [0.4464, 0.6369] (n=3)</td><td>0.1667 [0.0952, 0.3036] (n=3)</td><td>0.1250 [0.0792, 0.2031] (n=3)</td><td>10.84 [9.41, 12.00] (n=3)</td><td>12.14 [10.84, 12.90] (n=3)</td><td>0.6528 [0.5864, 0.7193] (n=3)</td></tr>
+<tr><td>trilateration</td><td>straight</td><td>matched</td><td>3</td><td>0.0000 [0.0000, 0.0000] (n=3)</td><td>0.0000 [0.0000, 0.0000] (n=3)</td><td>0.8889 [0.8100, 0.9333] (n=3)</td><td>0.1111 [0.0667, 0.1556] (n=3)</td><td>0.1111 [0.0667, 0.1556] (n=3)</td><td>13.43 [10.76, 14.28] (n=3)</td><td>13.70 [10.91, 19.47] (n=3)</td><td>0.5408 [0.5385, 0.5455] (n=3)</td></tr>
+<tr><td>weightedCentroid</td><td>aisle-change</td><td>matched</td><td>3</td><td>0.1190 [0.1012, 0.1415] (n=3)</td><td>0.0298 [0.0192, 0.0357] (n=3)</td><td>0.6845 [0.5353, 0.7738] (n=3)</td><td>0.1667 [0.0952, 0.3036] (n=3)</td><td>0.1250 [0.0750, 0.2125] (n=3)</td><td>9.40 [8.67, 10.67] (n=3)</td><td>10.70 [9.54, 13.27] (n=3)</td><td>0.4823 [0.4677, 0.4953] (n=3)</td></tr>
+<tr><td>weightedCentroid</td><td>straight</td><td>matched</td><td>3</td><td>0.0000 [0.0000, 0.0000] (n=3)</td><td>0.0000 [0.0000, 0.0000] (n=3)</td><td>0.8889 [0.8000, 0.9333] (n=3)</td><td>0.1111 [0.0667, 0.1900] (n=3)</td><td>0.1111 [0.0667, 0.1556] (n=3)</td><td>12.17 [11.25, 12.34] (n=3)</td><td>12.35 [11.81, 12.53] (n=3)</td><td>0.3823 [0.2028, 0.6033] (n=3)</td></tr>
+</tbody>
+</table>
+</section>
+<section id="sec-differences">
+<h2>Strategy differences (paired)</h2>
+<p class="note">Difference b minus a over identical recordings, 95 percent bootstrap interval. A hollow marker means the interval contains zero: no clear difference.</p>
+<figure id="f4a-differences-shares" data-origin="simulated">
+<svg viewBox="0 0 680 222" width="680" height="222" role="img" data-origin="simulated" aria-label="Paired differences of aisle shares (SIMULATED | corpus 47a4a2b4 | smoke)">
+<title>Paired differences of aisle shares (SIMULATED | corpus 47a4a2b4 | smoke)</title>
+<rect x="0" y="0" width="680" height="222" fill="#ffffff"/>
+<rect x="9.00" y="13.00" width="10.00" height="10.00" fill="#c2610c" stroke="#c2610c" stroke-width="1.5"/>
+<text x="24.00" y="22.00" font-size="11" text-anchor="start" font-weight="normal" fill="#1a1a1a"><title>weightedCentroid</title>weightedCentroid</text>
+<path d="M303.64,40 V166" stroke="#d0d0d0" stroke-width="0.8"/>
+<text x="303.64" y="182.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">-0.1</text>
+<path d="M469.45,40 V166" stroke="#d0d0d0" stroke-width="0.8"/>
+<text x="469.45" y="182.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">-0.05</text>
+<path d="M635.27,40 V166" stroke="#d0d0d0" stroke-width="0.8"/>
+<text x="635.27" y="182.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">0</text>
+<path d="M635.27,40 V166" stroke="#1a1a1a" stroke-width="1.4"/>
+<text x="8.00" y="55.00" font-size="12" text-anchor="start" font-weight="normal" fill="#1a1a1a"><title>family matched (aisleCorrect/wrongAisle)</title>family matched (aisleCorrect/…</text>
+<path d="M548.66,48.00 H576.05 M548.66,44.00 v8 M576.05,44.00 v8" stroke="#c2610c" stroke-width="1.5"/>
+<rect x="561.68" y="43.50" width="9.00" height="9.00" fill="#c2610c" stroke="#c2610c" stroke-width="1.5"/>
+<path d="M434.66,64.00 H576.05 M434.66,60.00 v8 M576.05,60.00 v8" stroke="#c2610c" stroke-width="1.5"/>
+<rect x="512.33" y="59.50" width="9.00" height="9.00" fill="#c2610c" stroke="#c2610c" stroke-width="1.5"/>
+<text x="8.00" y="97.00" font-size="12" text-anchor="start" font-weight="normal" fill="#1a1a1a"><title>aisle-change (aisleCorrect/wrongAisle)</title>aisle-change (aisleCorrect/wr…</text>
+<path d="M462.05,90.00 H516.83 M462.05,86.00 v8 M516.83,86.00 v8" stroke="#c2610c" stroke-width="1.5"/>
+<rect x="492.59" y="85.50" width="9.00" height="9.00" fill="#c2610c" stroke="#c2610c" stroke-width="1.5"/>
+<path d="M220.73,106.00 H562.73 M220.73,102.00 v8 M562.73,102.00 v8" stroke="#c2610c" stroke-width="1.5"/>
+<rect x="393.89" y="101.50" width="9.00" height="9.00" fill="#c2610c" stroke="#c2610c" stroke-width="1.5"/>
+<text x="8.00" y="139.00" font-size="12" text-anchor="start" font-weight="normal" fill="#1a1a1a"><title>straight (aisleCorrect/wrongAisle)</title>straight (aisleCorrect/wrongA…</text>
+<path d="M635.27,132.00 H635.27 M635.27,128.00 v8 M635.27,128.00 v8" stroke="#c2610c" stroke-width="1.5"/>
+<rect x="630.77" y="127.50" width="9.00" height="9.00" fill="#ffffff" stroke="#c2610c" stroke-width="1.5"/>
+<path d="M635.27,148.00 H635.27 M635.27,144.00 v8 M635.27,144.00 v8" stroke="#c2610c" stroke-width="1.5"/>
+<rect x="630.77" y="143.50" width="9.00" height="9.00" fill="#ffffff" stroke="#c2610c" stroke-width="1.5"/>
+<path d="M200,166 H656" stroke="#1a1a1a" stroke-width="1"/>
+<text x="428.00" y="198.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">difference of share (b minus a)</text>
+<rect x="0" y="202" width="680" height="20" fill="#eeeeee"/>
+<text x="8" y="216" font-size="12" font-weight="bold" fill="#1a1a1a">SIMULATED | corpus 47a4a2b4 | smoke</text>
+</svg>
+<figcaption><span class="badge" data-origin="simulated">■ SIMULATED | corpus 47a4a2b4 | smoke</span> Paired differences of aisle shares: point and 95 percent interval; hollow means no clear difference.</figcaption>
+</figure>
+<details open><summary>Data of the figure</summary>
+<table id="t-f4a" data-origin="simulated">
+<caption><span class="badge" data-origin="simulated">■ SIMULATED | corpus 47a4a2b4 | smoke</span> Paired differences of aisle shares</caption>
+<thead><tr><th scope="col">pair</th><th scope="col">group</th><th scope="col">metric</th><th scope="col">difference [95 percent interval] (n = seeds)</th><th scope="col">reading</th></tr></thead>
+<tbody>
+<tr><td>weightedCentroid minus trilateration</td><td>family matched</td><td>aisleCorrect</td><td>-0.0208 [-0.0261, -0.0179] (n=3)</td><td>interval excludes zero</td></tr>
+<tr><td>weightedCentroid minus trilateration</td><td>family matched</td><td>wrongAisle</td><td>-0.0357 [-0.0605, -0.0179] (n=3)</td><td>interval excludes zero</td></tr>
+<tr><td>weightedCentroid minus trilateration</td><td>aisle-change</td><td>aisleCorrect</td><td>-0.0417 [-0.0522, -0.0357] (n=3)</td><td>interval excludes zero</td></tr>
+<tr><td>weightedCentroid minus trilateration</td><td>aisle-change</td><td>wrongAisle</td><td>-0.0714 [-0.1250, -0.0219] (n=3)</td><td>interval excludes zero</td></tr>
+<tr><td>weightedCentroid minus trilateration</td><td>straight</td><td>aisleCorrect</td><td>0.0000 [0.0000, 0.0000] (n=3)</td><td>no clear difference</td></tr>
+<tr><td>weightedCentroid minus trilateration</td><td>straight</td><td>wrongAisle</td><td>0.0000 [0.0000, 0.0000] (n=3)</td><td>no clear difference</td></tr>
+</tbody>
+</table>
+</details>
+<figure id="f4b-differences-p90" data-origin="simulated">
+<svg viewBox="0 0 680 174" width="680" height="174" role="img" data-origin="simulated" aria-label="Paired differences of P90 error (SIMULATED | corpus 47a4a2b4 | smoke)">
+<title>Paired differences of P90 error (SIMULATED | corpus 47a4a2b4 | smoke)</title>
+<rect x="0" y="0" width="680" height="174" fill="#ffffff"/>
+<rect x="9.00" y="13.00" width="10.00" height="10.00" fill="#c2610c" stroke="#c2610c" stroke-width="1.5"/>
+<text x="24.00" y="22.00" font-size="11" text-anchor="start" font-weight="normal" fill="#1a1a1a"><title>weightedCentroid</title>weightedCentroid</text>
+<path d="M226.03,40 V118" stroke="#d0d0d0" stroke-width="0.8"/>
+<text x="226.03" y="134.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">-2</text>
+<path d="M328.34,40 V118" stroke="#d0d0d0" stroke-width="0.8"/>
+<text x="328.34" y="134.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">-1.5</text>
+<path d="M430.65,40 V118" stroke="#d0d0d0" stroke-width="0.8"/>
+<text x="430.65" y="134.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">-1</text>
+<path d="M532.96,40 V118" stroke="#d0d0d0" stroke-width="0.8"/>
+<text x="532.96" y="134.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">-0.5</text>
+<path d="M635.27,40 V118" stroke="#d0d0d0" stroke-width="0.8"/>
+<text x="635.27" y="134.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">0</text>
+<path d="M635.27,40 V118" stroke="#1a1a1a" stroke-width="1.4"/>
+<text x="8.00" y="55.00" font-size="12" text-anchor="start" font-weight="normal" fill="#1a1a1a"><title>family matched (p90)</title>family matched (p90)</text>
+<path d="M263.53,48.00 H500.73 M263.53,44.00 v8 M500.73,44.00 v8" stroke="#c2610c" stroke-width="1.5"/>
+<rect x="380.34" y="43.50" width="9.00" height="9.00" fill="#c2610c" stroke="#c2610c" stroke-width="1.5"/>
+<text x="8.00" y="81.00" font-size="12" text-anchor="start" font-weight="normal" fill="#1a1a1a"><title>aisle-change (p90)</title>aisle-change (p90)</text>
+<path d="M341.31,74.00 H484.22 M341.31,70.00 v8 M484.22,70.00 v8" stroke="#c2610c" stroke-width="1.5"/>
+<rect x="336.81" y="69.50" width="9.00" height="9.00" fill="#c2610c" stroke="#c2610c" stroke-width="1.5"/>
+<text x="8.00" y="107.00" font-size="12" text-anchor="start" font-weight="normal" fill="#1a1a1a"><title>straight (p90)</title>straight (p90)</text>
+<path d="M220.73,100.00 H633.53 M220.73,96.00 v8 M633.53,96.00 v8" stroke="#c2610c" stroke-width="1.5"/>
+<rect x="372.58" y="95.50" width="9.00" height="9.00" fill="#c2610c" stroke="#c2610c" stroke-width="1.5"/>
+<path d="M200,118 H656" stroke="#1a1a1a" stroke-width="1"/>
+<text x="428.00" y="150.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">difference in metres (b minus a)</text>
+<rect x="0" y="154" width="680" height="20" fill="#eeeeee"/>
+<text x="8" y="168" font-size="12" font-weight="bold" fill="#1a1a1a">SIMULATED | corpus 47a4a2b4 | smoke</text>
+</svg>
+<figcaption><span class="badge" data-origin="simulated">■ SIMULATED | corpus 47a4a2b4 | smoke</span> Paired differences of P90 error: point and 95 percent interval; hollow means no clear difference.</figcaption>
+</figure>
+<details open><summary>Data of the figure</summary>
+<table id="t-f4b" data-origin="simulated">
+<caption><span class="badge" data-origin="simulated">■ SIMULATED | corpus 47a4a2b4 | smoke</span> Paired differences of P90 error</caption>
+<thead><tr><th scope="col">pair</th><th scope="col">group</th><th scope="col">metric</th><th scope="col">difference [95 percent interval] (n = seeds)</th><th scope="col">reading</th></tr></thead>
+<tbody>
+<tr><td>weightedCentroid minus trilateration</td><td>family matched</td><td>p90</td><td>-1.22 [-1.82, -0.66] (n=3)</td><td>interval excludes zero</td></tr>
+<tr><td>weightedCentroid minus trilateration</td><td>aisle-change</td><td>p90</td><td>-1.44 [-1.44, -0.74] (n=3)</td><td>interval excludes zero</td></tr>
+<tr><td>weightedCentroid minus trilateration</td><td>straight</td><td>p90</td><td>-1.26 [-2.03, -0.01] (n=3)</td><td>interval excludes zero</td></tr>
+</tbody>
+</table>
+</details>
+<table id="t-differences" data-origin="simulated">
+<caption><span class="badge" data-origin="simulated">■ SIMULATED | corpus 47a4a2b4 | smoke</span> All paired differences</caption>
+<thead><tr><th scope="col">pair</th><th scope="col">group</th><th scope="col">metric</th><th scope="col">difference [95 percent interval] (n = seeds)</th><th scope="col">reading</th></tr></thead>
+<tbody>
+<tr><td>weightedCentroid minus trilateration</td><td>family matched</td><td>failureRate</td><td>0.0000 [0.0000, 0.0000] (n=3)</td><td>no clear difference</td></tr>
+<tr><td>weightedCentroid minus trilateration</td><td>family matched</td><td>aisleCorrect</td><td>-0.0208 [-0.0261, -0.0179] (n=3)</td><td>interval excludes zero</td></tr>
+<tr><td>weightedCentroid minus trilateration</td><td>family matched</td><td>wrongAisle</td><td>-0.0357 [-0.0605, -0.0179] (n=3)</td><td>interval excludes zero</td></tr>
+<tr><td>weightedCentroid minus trilateration</td><td>family matched</td><td>p90</td><td>-1.22 [-1.82, -0.66] (n=3)</td><td>interval excludes zero</td></tr>
+<tr><td>weightedCentroid minus trilateration</td><td>family matched</td><td>jumpRate</td><td>-0.1645 [-0.2770, -0.0478] (n=3)</td><td>interval excludes zero</td></tr>
+<tr><td>weightedCentroid minus trilateration</td><td>aisle-change</td><td>failureRate</td><td>0.0000 [0.0000, 0.0000] (n=3)</td><td>no clear difference</td></tr>
+<tr><td>weightedCentroid minus trilateration</td><td>aisle-change</td><td>aisleCorrect</td><td>-0.0417 [-0.0522, -0.0357] (n=3)</td><td>interval excludes zero</td></tr>
+<tr><td>weightedCentroid minus trilateration</td><td>aisle-change</td><td>wrongAisle</td><td>-0.0714 [-0.1250, -0.0219] (n=3)</td><td>interval excludes zero</td></tr>
+<tr><td>weightedCentroid minus trilateration</td><td>aisle-change</td><td>p90</td><td>-1.44 [-1.44, -0.74] (n=3)</td><td>interval excludes zero</td></tr>
+<tr><td>weightedCentroid minus trilateration</td><td>aisle-change</td><td>jumpRate</td><td>-0.1706 [-0.2790, -0.1056] (n=3)</td><td>interval excludes zero</td></tr>
+<tr><td>weightedCentroid minus trilateration</td><td>straight</td><td>failureRate</td><td>0.0000 [0.0000, 0.0000] (n=3)</td><td>no clear difference</td></tr>
+<tr><td>weightedCentroid minus trilateration</td><td>straight</td><td>aisleCorrect</td><td>0.0000 [0.0000, 0.0000] (n=3)</td><td>no clear difference</td></tr>
+<tr><td>weightedCentroid minus trilateration</td><td>straight</td><td>wrongAisle</td><td>0.0000 [0.0000, 0.0000] (n=3)</td><td>no clear difference</td></tr>
+<tr><td>weightedCentroid minus trilateration</td><td>straight</td><td>p90</td><td>-1.26 [-2.03, -0.01] (n=3)</td><td>interval excludes zero</td></tr>
+<tr><td>weightedCentroid minus trilateration</td><td>straight</td><td>jumpRate</td><td>-0.1585 [-0.3380, 0.0769] (n=3)</td><td>no clear difference</td></tr>
+</tbody>
+</table>
+</section>
+<section id="sec-distribution">
+<h2>Error distribution and zones</h2>
+<p class="note">The error CDF and the zone view need the per-epoch files of `simlab benchmark run --keep-replay DIR` and `--replay-dir DIR`. Without them only the percentile markers from the aggregates are shown. Four points do not define a curve, so no line joins them.</p>
+<figure id="f2b-markers" data-origin="simulated">
+<svg viewBox="0 0 680 264" width="680" height="264" role="img" data-origin="simulated" aria-label="Error percentiles per strategy and family (SIMULATED | corpus 47a4a2b4 | smoke)">
+<title>Error percentiles per strategy and family (SIMULATED | corpus 47a4a2b4 | smoke)</title>
+<rect x="0" y="0" width="680" height="264" fill="#ffffff"/>
+<circle cx="14.00" cy="18.00" r="5.00" fill="#1f6fb4" stroke="#1f6fb4" stroke-width="1.5"/>
+<text x="24.00" y="22.00" font-size="11" text-anchor="start" font-weight="normal" fill="#1a1a1a"><title>trilateration</title>trilateration</text>
+<rect x="121.50" y="13.00" width="10.00" height="10.00" fill="#c2610c" stroke="#c2610c" stroke-width="1.5"/>
+<text x="136.50" y="22.00" font-size="11" text-anchor="start" font-weight="normal" fill="#1a1a1a"><title>weightedCentroid</title>weightedCentroid</text>
+<path d="M200.00,40 V208" stroke="#d0d0d0" stroke-width="0.8"/>
+<text x="200.00" y="224.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">0</text>
+<path d="M361.42,40 V208" stroke="#d0d0d0" stroke-width="0.8"/>
+<text x="361.42" y="224.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">5</text>
+<path d="M522.84,40 V208" stroke="#d0d0d0" stroke-width="0.8"/>
+<text x="522.84" y="224.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">10</text>
+<text x="8.00" y="55.00" font-size="12" text-anchor="start" font-weight="normal" fill="#1a1a1a"><title>P50 / matched</title>P50 / matched</text>
+<path d="M382.94,48.00 H411.67 M382.94,44.00 v8 M411.67,44.00 v8" stroke="#1f6fb4" stroke-width="1.5"/>
+<circle cx="398.13" cy="48.00" r="4.50" fill="#1f6fb4" stroke="#1f6fb4" stroke-width="1.5"/>
+<path d="M362.34,64.00 H378.29 M362.34,60.00 v8 M378.29,60.00 v8" stroke="#c2610c" stroke-width="1.5"/>
+<rect x="364.60" y="59.50" width="9.00" height="9.00" fill="#c2610c" stroke="#c2610c" stroke-width="1.5"/>
+<text x="8.00" y="97.00" font-size="12" text-anchor="start" font-weight="normal" fill="#1a1a1a"><title>P75 / matched</title>P75 / matched</text>
+<path d="M481.69,90.00 H531.60 M481.69,86.00 v8 M531.60,86.00 v8" stroke="#1f6fb4" stroke-width="1.5"/>
+<circle cx="512.34" cy="90.00" r="4.50" fill="#1f6fb4" stroke="#1f6fb4" stroke-width="1.5"/>
+<path d="M463.75,106.00 H479.28 M463.75,102.00 v8 M479.28,102.00 v8" stroke="#c2610c" stroke-width="1.5"/>
+<rect x="468.71" y="101.50" width="9.00" height="9.00" fill="#c2610c" stroke="#c2610c" stroke-width="1.5"/>
+<text x="8.00" y="139.00" font-size="12" text-anchor="start" font-weight="normal" fill="#1a1a1a"><title>P90 / matched</title>P90 / matched</text>
+<path d="M547.26,132.00 H618.20 M547.26,128.00 v8 M618.20,128.00 v8" stroke="#1f6fb4" stroke-width="1.5"/>
+<circle cx="575.73" cy="132.00" r="4.50" fill="#1f6fb4" stroke="#1f6fb4" stroke-width="1.5"/>
+<path d="M515.80,148.00 H556.33 M515.80,144.00 v8 M556.33,144.00 v8" stroke="#c2610c" stroke-width="1.5"/>
+<rect x="531.72" y="143.50" width="9.00" height="9.00" fill="#c2610c" stroke="#c2610c" stroke-width="1.5"/>
+<text x="8.00" y="181.00" font-size="12" text-anchor="start" font-weight="normal" fill="#1a1a1a"><title>P95 / matched</title>P95 / matched</text>
+<path d="M575.74,174.00 H634.29 M575.74,170.00 v8 M634.29,170.00 v8" stroke="#1f6fb4" stroke-width="1.5"/>
+<circle cx="622.55" cy="174.00" r="4.50" fill="#1f6fb4" stroke="#1f6fb4" stroke-width="1.5"/>
+<path d="M546.98,190.00 H598.51 M546.98,186.00 v8 M598.51,186.00 v8" stroke="#c2610c" stroke-width="1.5"/>
+<rect x="575.67" y="185.50" width="9.00" height="9.00" fill="#c2610c" stroke="#c2610c" stroke-width="1.5"/>
+<path d="M200,208 H656" stroke="#1a1a1a" stroke-width="1"/>
+<text x="428.00" y="240.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">error in metres</text>
+<rect x="0" y="244" width="680" height="20" fill="#eeeeee"/>
+<text x="8" y="258" font-size="12" font-weight="bold" fill="#1a1a1a">SIMULATED | corpus 47a4a2b4 | smoke</text>
+</svg>
+<figcaption><span class="badge" data-origin="simulated">■ SIMULATED | corpus 47a4a2b4 | smoke</span> Percentile markers with 95 percent intervals (no connecting line).</figcaption>
+</figure>
+<details open><summary>Data of the figure</summary>
+<table id="t-markers" data-origin="simulated">
+<caption><span class="badge" data-origin="simulated">■ SIMULATED | corpus 47a4a2b4 | smoke</span> Error percentiles with 95 percent intervals</caption>
+<thead><tr><th scope="col">strategy</th><th scope="col">family</th><th scope="col">percentile</th><th scope="col">metres [95 percent interval] (n = seeds)</th></tr></thead>
+<tbody>
+<tr><td>trilateration</td><td>matched</td><td>P50</td><td>6.14 [5.67, 6.56] (n=3)</td></tr>
+<tr><td>weightedCentroid</td><td>matched</td><td>P50</td><td>5.24 [5.03, 5.52] (n=3)</td></tr>
+<tr><td>trilateration</td><td>matched</td><td>P75</td><td>9.67 [8.73, 10.27] (n=3)</td></tr>
+<tr><td>weightedCentroid</td><td>matched</td><td>P75</td><td>8.46 [8.17, 8.65] (n=3)</td></tr>
+<tr><td>trilateration</td><td>matched</td><td>P90</td><td>11.64 [10.76, 12.95] (n=3)</td></tr>
+<tr><td>weightedCentroid</td><td>matched</td><td>P90</td><td>10.41 [9.78, 11.04] (n=3)</td></tr>
+<tr><td>trilateration</td><td>matched</td><td>P95</td><td>13.09 [11.64, 13.45] (n=3)</td></tr>
+<tr><td>weightedCentroid</td><td>matched</td><td>P95</td><td>11.78 [10.75, 12.34] (n=3)</td></tr>
+</tbody>
+</table>
+</details>
+</section>
+<section id="sec-calibration">
+<h2>Calibration of the aisle probability</h2>
+<figure id="f5-calibration" data-origin="simulated">
+<svg viewBox="0 0 680 380" width="680" height="380" role="img" data-origin="simulated" aria-label="Calibration of the aisle probability (SIMULATED | corpus 47a4a2b4 | smoke)">
+<title>Calibration of the aisle probability (SIMULATED | corpus 47a4a2b4 | smoke)</title>
+<rect x="0" y="0" width="680" height="380" fill="#ffffff"/>
+<rect x="9.00" y="13.00" width="10.00" height="10.00" fill="#c2610c" stroke="#c2610c" stroke-width="1.5"/>
+<text x="24.00" y="22.00" font-size="11" text-anchor="start" font-weight="normal" fill="#1a1a1a"><title>weightedCentroid</title>weightedCentroid</text>
+<path d="M56.00,40 V310 M56,310.00 H356" stroke="#d0d0d0" stroke-width="0.8"/>
+<text x="56.00" y="326.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">0</text>
+<text x="50.00" y="314.00" font-size="11" text-anchor="end" font-weight="normal" fill="#1a1a1a">0</text>
+<path d="M131.00,40 V310 M56,242.50 H356" stroke="#d0d0d0" stroke-width="0.8"/>
+<text x="131.00" y="326.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">0.25</text>
+<text x="50.00" y="246.50" font-size="11" text-anchor="end" font-weight="normal" fill="#1a1a1a">0.25</text>
+<path d="M206.00,40 V310 M56,175.00 H356" stroke="#d0d0d0" stroke-width="0.8"/>
+<text x="206.00" y="326.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">0.5</text>
+<text x="50.00" y="179.00" font-size="11" text-anchor="end" font-weight="normal" fill="#1a1a1a">0.5</text>
+<path d="M281.00,40 V310 M56,107.50 H356" stroke="#d0d0d0" stroke-width="0.8"/>
+<text x="281.00" y="326.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">0.75</text>
+<text x="50.00" y="111.50" font-size="11" text-anchor="end" font-weight="normal" fill="#1a1a1a">0.75</text>
+<path d="M356.00,40 V310 M56,40.00 H356" stroke="#d0d0d0" stroke-width="0.8"/>
+<text x="356.00" y="326.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">1</text>
+<text x="50.00" y="44.00" font-size="11" text-anchor="end" font-weight="normal" fill="#1a1a1a">1</text>
+<path d="M56,310 L356,40" stroke="#1a1a1a" stroke-width="1" stroke-dasharray="4 4"><title>ideal calibration</title></path>
+<rect x="153.50" y="211.00" width="9.00" height="9.00" fill="#c2610c" stroke="#c2610c" stroke-width="1.5"/>
+<rect x="246.50" y="170.50" width="9.00" height="9.00" fill="#c2610c" stroke="#c2610c" stroke-width="1.5"/>
+<rect x="333.50" y="76.00" width="9.00" height="9.00" fill="#c2610c" stroke="#c2610c" stroke-width="1.5"/>
+<text x="206.00" y="344.00" font-size="11" text-anchor="middle" font-weight="normal" fill="#1a1a1a">mean reported probability</text>
+<text x="370.00" y="175.00" font-size="11" text-anchor="start" font-weight="normal" fill="#1a1a1a">observed share correct</text>
+<text x="370.00" y="191.00" font-size="11" text-anchor="start" font-weight="normal" fill="#1a1a1a">hollow: fewer than 30 epochs</text>
+<rect x="0" y="360" width="680" height="20" fill="#eeeeee"/>
+<text x="8" y="374" font-size="12" font-weight="bold" fill="#1a1a1a">SIMULATED | corpus 47a4a2b4 | smoke</text>
+</svg>
+<figcaption><span class="badge" data-origin="simulated">■ SIMULATED | corpus 47a4a2b4 | smoke</span> Mean reported probability against observed correctness per bin of 0.1, pooled over all runs of the strategy; hollow markers have fewer than 30 epochs.</figcaption>
+</figure>
+<details open><summary>Data of the figure</summary>
+<table id="t-calibration" data-origin="simulated">
+<caption><span class="badge" data-origin="simulated">■ SIMULATED | corpus 47a4a2b4 | smoke</span> Calibration bins</caption>
+<thead><tr><th scope="col">strategy</th><th scope="col">bin from</th><th scope="col">epochs</th><th scope="col">mean probability</th><th scope="col">observed share correct</th><th scope="col">remark</th></tr></thead>
+<tbody>
+<tr><td>weightedCentroid</td><td>0.3</td><td>240</td><td>0.3400</td><td>0.3500</td><td></td></tr>
+<tr><td>weightedCentroid</td><td>0.6</td><td>72</td><td>0.6500</td><td>0.5000</td><td></td></tr>
+<tr><td>weightedCentroid</td><td>0.9</td><td>360</td><td>0.9400</td><td>0.8500</td><td></td></tr>
+</tbody>
+</table>
+</details>
+</section>
+<section id="exploratory">
+<h2>Exploratory cells, warnings and audit</h2>
+<p class="note">Cells with fewer than 10 seeds: their intervals are exploratory only.</p>
+<table id="t-exploratory" data-origin="simulated">
+<caption><span class="badge" data-origin="simulated">■ SIMULATED | corpus 47a4a2b4 | smoke</span> Exploratory cells</caption>
+<thead><tr><th scope="col">layout</th><th scope="col">scenario</th><th scope="col">world</th><th scope="col">strategy</th><th scope="col">seeds</th></tr></thead>
+<tbody>
+<tr><td>demo-supermarket</td><td>aisle-change</td><td>nominal</td><td>trilateration</td><td>3</td></tr>
+<tr><td>demo-supermarket</td><td>aisle-change</td><td>nominal</td><td>weightedCentroid</td><td>3</td></tr>
+<tr><td>demo-supermarket</td><td>straight</td><td>nominal</td><td>trilateration</td><td>3</td></tr>
+<tr><td>demo-supermarket</td><td>straight</td><td>nominal</td><td>weightedCentroid</td><td>3</td></tr>
+</tbody>
+</table>
+<h3>Warnings of the result</h3>
+<ul><li>SENSITIVITY STUDY ONLY: this run covers one layout and is not a score</li><li>some cells have fewer than 10 seeds and are exploratory</li><li>fixture: calibration bins of weightedCentroid are synthetic test data</li></ul>
+<table id="t-audit" data-origin="simulated">
+<caption><span class="badge" data-origin="simulated">■ SIMULATED | corpus 47a4a2b4 | smoke</span> Audit checks stored in the result</caption>
+<thead><tr><th scope="col">check</th><th scope="col">result</th><th scope="col">details</th></tr></thead>
+<tbody>
+<tr><td>blind-input</td><td>passed</td><td>runs=6, truthLinesPassed=0, truthLinesRemoved=321</td></tr>
+<tr><td>no-shared-parameters</td><td>passed</td><td>strategies=[&#x27;trilateration&#x27;, &#x27;weightedCentroid&#x27;]</td></tr>
+<tr><td>mismatch-margin</td><td>passed</td><td></td></tr>
+<tr><td>held-out</td><td>passed</td><td>scoringLayouts=3, scoringOnlyLayouts=[&#x27;gen-a&#x27;, &#x27;gen-b&#x27;, &#x27;gen-c&#x27;], sharedLayouts=[], sharedParameterValues={}, sharedSeeds=[]</td></tr>
+<tr><td>families</td><td>passed</td><td>headline=worse of the two families, never matched alone, matched=[&#x27;standing&#x27;, &#x27;straight&#x27;, &#x27;aisle-change&#x27;, &#x27;pause&#x27;, &#x27;pass-beacon&#x27;, &#x27;u-turn&#x27;], mismatched=[&#x27;beacons-dead&#x27;, &#x27;misplaced-beacon&#x27;, &#x27;crowd-body&#x27;, &#x27;device-offset&#x27;, &#x27;slow-interval&#x27;, &#x27;sparse-area&#x27;, &#x27;wrong-measured-power&#x27;]</td></tr>
+<tr><td>external-cross-check</td><td>missing</td><td>No external real-data cross-check attached</td></tr>
+<tr><td>labels</td><td>passed</td><td>label=SIMULATED: model prediction on synthetic recordings, not a measurement of the real system., origin=simulated</td></tr>
+</tbody>
+</table>
+<p class="note">A passing audit is necessary, not sufficient.</p>
+</section>
+<section id="sec-identity">
+<h2>Run identity</h2>
+<table id="t-identity" data-origin="simulated">
+<caption><span class="badge" data-origin="simulated">■ SIMULATED | corpus 47a4a2b4 | smoke</span> Run identity</caption>
+<thead><tr><th scope="col">item</th><th scope="col">value</th></tr></thead>
+<tbody>
+<tr><td>origin</td><td>simulated</td></tr>
+<tr><td>suite</td><td>smoke</td></tr>
+<tr><td>corpus version</td><td>1.0.0</td></tr>
+<tr><td>corpus sha256</td><td>47a4a2b427bf88049532d7cfd6b0c78235a3885cc8362fd83b8ae0274981c2ff</td></tr>
+<tr><td>simlab</td><td>0.1.0</td></tr>
+<tr><td>replay binary</td><td>indooro-replay version not reported</td></tr>
+<tr><td>replay sha256</td><td>92a3475c1b75d8b624fd2846ad3ac3207ef9f07d89417c9022bb06646d8f8fd9</td></tr>
+<tr><td>strategy trilateration</td><td>pipeline revision trilateration-r1, config sha256 fcd3597f2c08</td></tr>
+<tr><td>strategy weightedCentroid</td><td>pipeline revision weightedCentroid-r1, config sha256 c5418ec1a48d</td></tr>
+<tr><td>job run time</td><td>not provided (no run.json given)</td></tr>
+</tbody>
+</table>
+</section>
+<section id="sec-limits">
+<h2>What this report does not show</h2>
+<ul>
+<li>No statement about the real store: every number is a model prediction on synthetic recordings.</li>
+<li>The simulator and the estimators come from the same team; agreement with the simulator&#x27;s model is not accuracy in a store.</li>
+<li>Zones are per layout; zone ids of different layouts are not comparable.</li>
+<li>Epochs of one walk are strongly autocorrelated; intervals are over seeds, not over epochs.</li>
+<li>This is the smoke suite: a quick check on a small corpus, not a score.</li>
+<li>No pass or fail verdict, no target and no comparison with a baseline: the regression gate is a separate command (`simlab benchmark check`).</li>
+</ul>
+</section>
+</main>
+</body>
+</html>

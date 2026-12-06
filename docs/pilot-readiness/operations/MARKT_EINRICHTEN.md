@@ -38,6 +38,17 @@ Editor → **„Grundriss importieren“**. Der Import ist eine Hilfe, kein Auto
 - **Bleibt Handarbeit:** Kategorie, Meter, Bezeichnung, Zugriffswinkel, Beacons, QR-Anker und Produkte; der Eingang, falls er nicht erkannt wurde (Ebene `Eingang` benennen oder von Hand setzen). Die Prüfung im Editor listet fehlende Angaben.
 - **Regalreihe:** „Regal entlang Linie wiederholen“ (linke Spalte) erzeugt Regalmodule entlang einer Strecke zwischen zwei Punkten, zum Beispiel beim Nachzeichnen einer Unterlage; es durchläuft dieselbe Prüfung.
 
+## Grundriss mit Referenzpunkten ausrichten
+
+Für ein PNG/JPEG-Hintergrundbild: Editor → **„Mit zwei Punkten kalibrieren“** → Auswahl **„Referenzpunkte“**. Die Auswahl „Entfernung“ (nur Maßstab) bleibt die Voreinstellung.
+
+1. Zwei Punkte im Bild wählen (anklicken oder Pixelwerte eintippen), deren Position im Raster du kennst, zum Beispiel zwei Wandecken. Sie sollten weit auseinander liegen, mindestens 1 m.
+2. Für jeden Punkt die **Rasterposition X/Y in Metern** eingeben (Ursprung oben links, y nach unten, 1 Zelle = 1 m).
+3. Optional einen **Kontrollpunkt** eintragen. Der Dialog zeigt die Abweichung in Metern und warnt ab 0,5 m. Speichern bleibt trotzdem möglich.
+4. **„Ausrichtung speichern“** setzt Maßstab, Drehung und Versatz in einem Schritt. Das Layout selbst bleibt unverändert; es wird nur das Hintergrundbild gespeichert.
+
+Die Genauigkeit hängt davon ab, wie genau du die Rasterpositionen kennst. Die Referenzpunkte selbst werden nicht gespeichert; bei einem neuen Bild ist die Ausrichtung zu wiederholen.
+
 ## Befunde lesen
 
 Jeder Befund hat einen Code, einen Satz und, wo möglich, einen Link. **Blockierend** (Ampel rot) muss weg, **Warnung** (gelb) darf bleiben.
