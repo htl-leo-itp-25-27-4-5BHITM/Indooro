@@ -1,0 +1,12 @@
+{
+  "status": 400,
+  "error": "Query parameter 'q' is required",
+  "method": "GET",
+  "path": "/api/products/search",
+  "timestamp": "2026-12-05T10:00:00Z",
+  "type": "about:blank",
+  "title": "Ungültige Anfrage",
+  "detail": "Query parameter 'q' is required",
+  "instance": "/api/products/search",
+  "code": "BAD_REQUEST"
+}

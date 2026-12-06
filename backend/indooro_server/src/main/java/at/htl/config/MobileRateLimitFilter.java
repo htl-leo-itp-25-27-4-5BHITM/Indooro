@@ -1,6 +1,7 @@
 package at.htl.config;
 
-import at.htl.admin.dto.ErrorLogDtos;
+import at.htl.resource.admin.ApiErrorCode;
+import at.htl.resource.admin.ApiProblems;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.quarkus.vertx.http.runtime.CurrentVertxRequest;
 import io.vertx.ext.web.RoutingContext;
@@ -9,14 +10,12 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.core.HttpHeaders;
-import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.resteasy.reactive.server.ServerRequestFilter;
 
 import java.net.URI;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.Map;
 
 /**
@@ -105,15 +104,11 @@ public class MobileRateLimitFilter {
         if (meterRegistry != null && MetricsConfig.RATELIMIT_GROUPS.contains(group)) {
             meterRegistry.counter(MetricsConfig.RATELIMIT_REJECTED, MetricsConfig.TAG_GROUP, group).increment();
         }
-        return Response.status(Response.Status.TOO_MANY_REQUESTS)
-                .type(MediaType.APPLICATION_JSON)
+        return ApiProblems.response(
+                        ApiProblems.build(Response.Status.TOO_MANY_REQUESTS.getStatusCode(), ApiErrorCode.RATE_LIMITED,
+                                TOO_MANY_REQUESTS_MESSAGE, requestContext.getMethod(), path, null, null),
+                        ApiProblems.mediaTypeFor(requestContext.getAcceptableMediaTypes()))
                 .header(HttpHeaders.RETRY_AFTER, decision.retryAfterSeconds())
-                .entity(new ErrorLogDtos.ApiErrorResponse(
-                        Response.Status.TOO_MANY_REQUESTS.getStatusCode(),
-                        TOO_MANY_REQUESTS_MESSAGE,
-                        requestContext.getMethod(),
-                        path,
-                        Instant.now()))
                 .build();
     }
 

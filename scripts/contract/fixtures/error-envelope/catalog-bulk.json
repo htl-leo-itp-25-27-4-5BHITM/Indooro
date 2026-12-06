@@ -1,0 +1,21 @@
+{
+  "status": 503,
+  "error": "Interner Serverfehler",
+  "method": "POST",
+  "path": "/api/admin/products/bulk",
+  "timestamp": "2026-12-05T10:00:00Z",
+  "type": "about:blank",
+  "title": "Dienst nicht erreichbar",
+  "detail": "Interner Serverfehler",
+  "instance": "/api/admin/products/bulk",
+  "code": "SERVICE_UNAVAILABLE",
+  "correlationId": "00000000-0000-4000-8000-000000000000",
+  "message": "Produkte konnten nicht gespeichert werden.",
+  "count": 1,
+  "saved": 0,
+  "failed": 0,
+  "unknown": 1,
+  "rows": [
+    { "row": 1, "id": "A-1", "status": "unknown", "reason": "Transportfehler" }
+  ]
+}
