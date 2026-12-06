@@ -394,6 +394,14 @@ Guidance instructions (`GuidanceInstructions.swift`, `GuidanceText.swift` in `In
 (30, 60, 120, 165 degrees), the distances (2 m, 5 m, 10 m, 3 m, 15 m, 2.5 m) and the German wording are provisional
 prototype values: they are not measured and not tested with customers or a German-speaking reviewer.
 
+Guidance banner display (change `add-ios-guidance-banner-ui`): `GuidanceBannerStateTests` and
+`GuidanceAnnouncementSchedulerTests` cover the pure banner state and the announcement spacing on Linux
+(`swift test --filter 'GuidanceBannerState|GuidanceAnnouncementScheduler'`). The view is verified on three levels and with
+no snapshot library and no reference images: (1) these Linux tests, (2) a planned `ImageRenderer` layout smoke test in
+`MCindooroAppTests` (size bounds at default and accessibility sizes, light and dark), (3) planned UI tests with
+`XCTAttachment` screenshots. Levels 2 and 3 need macOS/Xcode and are not yet written or run. Spacing, size bounds, the
+4 s announcement interval and the banner placement are provisional.
+
 ### Not yet portable
 
 | Blocker | Where | Why it stays |
@@ -603,3 +611,14 @@ aisle derivation), `reachability.json` and `route-order.json` (other schemas, ot
 `boundary` (no outline rule in the iOS graph).
 
 The vector `invalid-size-ignored-and-missing-size` is conformant in both runners (elements without `x`/`y` are dropped at decode time, non-positive sizes are ignored by `IndoorGraphBuilder.hasUsableGeometry`); `blocking-types-6x3` (`poi`) stays the only listed divergence.
+
+## Offline store package (add-ios-offline-store-package-client)
+
+`IndooroOfflinePackageTests` (Linux and macOS, `swift test --filter IndooroOfflinePackageTests`) cover the portable core
+of the per-store offline package: `OfflineSHA256` against the NIST vectors (empty, `abc`, the 448-bit message, one million
+`a`, lengths 55 to 65), manifest validation, the verified set store with its staging swap and eviction, the sync engine
+with a scripted fake transport (version drift, 404, 503, interrupted writes leave the stored set byte-identical), the
+offline catalogue search, the schedule, the layout source choice and the "Stand vom" text. A source scan fails when a file
+of the target imports `CryptoKit`, `Security`, `os`, `UIKit` or `SwiftUI`. Offline behaviour check on a device (open a
+store online, wait for the sync, enable flight mode, restart: "Offline-Paket vom ...", search and routing work) is a manual
+task (`tasks.md` 6.2); the Apple adapter and app wiring are tagged `(Lokal: macOS/Xcode)`.

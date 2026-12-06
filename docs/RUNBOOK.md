@@ -1,5 +1,7 @@
 # Indooro – Runbook: Stand und nächste Schritte
 
+> **Historie:** Stand 2026-09-21, wird nicht mehr gepflegt. Aktueller Stand: `docs/engineering/STATUS.md` und `docs/pilot-readiness/`.
+
 | Feld | Wert |
 | --- | --- |
 | Stand | 2026-09-21 |

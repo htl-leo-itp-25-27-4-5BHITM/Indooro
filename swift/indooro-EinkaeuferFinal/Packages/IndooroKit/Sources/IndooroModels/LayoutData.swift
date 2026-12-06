@@ -32,8 +32,22 @@ public struct LayoutData: Codable, Sendable {
 }
 
 public struct GridSize: Codable, Sendable {
+    /// Obergrenze je Seite; entspricht `LayoutDocumentValidator.MAX_GRID_DIMENSION` des Backends.
+    public static let maxGridDimension: Double = 1000
+
     public let width: Double
     public let height: Double
+
+    private enum CodingKeys: String, CodingKey {
+        case width
+        case height
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        width = try container.decodeBounded(.width, lower: 0, upper: Self.maxGridDimension)
+        height = try container.decodeBounded(.height, lower: 0, upper: Self.maxGridDimension)
+    }
 
     public init(width: Double, height: Double) {
         self.width = width
@@ -42,6 +56,10 @@ public struct GridSize: Codable, Sendable {
 }
 
 public struct LayoutElement: Codable, Identifiable, Sendable {
+    /// Betragsgrenze fuer `x`, `y`, `width`, `height`: das Doppelte von `GridSize.maxGridDimension`
+    /// (Planer-Spielraum, nicht aus dem Backend uebernommen; alte Versionen duerfen leicht ausserhalb liegen).
+    public static let maxElementMagnitude: Double = 2000
+
     public let id: Int64
     public let type: String
     public let beaconId: String?
@@ -151,10 +169,13 @@ public struct LayoutElement: Codable, Identifiable, Sendable {
             ?? aliasContainer.decodeFlexibleIntIfPresent(forKey: .minor)
             ?? identityParts.minor
         measuredPowerDbm = try container.decodeFlexibleIntIfPresent(forKey: .measuredPowerDbm)
-        x = try container.decode(Double.self, forKey: .x)
-        y = try container.decode(Double.self, forKey: .y)
-        width = try container.decodeIfPresent(Double.self, forKey: .width)
-        height = try container.decodeIfPresent(Double.self, forKey: .height)
+        let bound = Self.maxElementMagnitude
+        x = try container.decodeBounded(.x, lower: -bound, upper: bound)
+        y = try container.decodeBounded(.y, lower: -bound, upper: bound)
+        width = try container.contains(.width) && !container.decodeNil(forKey: .width)
+            ? container.decodeBounded(.width, lower: -bound, upper: bound) : nil
+        height = try container.contains(.height) && !container.decodeNil(forKey: .height)
+            ? container.decodeBounded(.height, lower: -bound, upper: bound) : nil
         color = try container.decodeIfPresent(String.self, forKey: .color)
         label = try container.decodeIfPresent(String.self, forKey: .label)
         category = try container.decodeIfPresent(String.self, forKey: .category)
@@ -278,6 +299,17 @@ public enum LayoutTimestampFormatter {
 }
 
 private extension KeyedDecodingContainer {
+    /// Endliche Zahl innerhalb von `lower...upper`, sonst `DecodingError.dataCorrupted`.
+    func decodeBounded(_ key: Key, lower: Double, upper: Double) throws -> Double {
+        let value = try decode(Double.self, forKey: key)
+        guard value.isFinite, value >= lower, value <= upper else {
+            throw DecodingError.dataCorruptedError(
+                forKey: key, in: self, debugDescription: "Number is not finite or outside \(lower)...\(upper)"
+            )
+        }
+        return value
+    }
+
     func decodeFlexibleString(forKey key: Key) throws -> String {
         if let stringValue = try? decode(String.self, forKey: key) {
             return stringValue
@@ -289,8 +321,14 @@ private extension KeyedDecodingContainer {
             return String(int64Value)
         }
         if let doubleValue = try? decode(Double.self, forKey: key) {
-            if doubleValue.rounded(.towardZero) == doubleValue {
-                return String(Int64(doubleValue))
+            if doubleValue.isNaN || doubleValue.isInfinite || doubleValue.rounded(.towardZero) == doubleValue {
+                // Ganzzahlig (oder nicht endlich): nur im Int64-Bereich darstellbar, sonst kein Abbruch, sondern Fehler.
+                guard let int64Value = NumericConversion.int64(truncating: doubleValue) else {
+                    throw DecodingError.dataCorruptedError(
+                        forKey: key, in: self, debugDescription: "Number is not a finite Int64"
+                    )
+                }
+                return String(int64Value)
             }
             return String(doubleValue)
         }
@@ -324,7 +362,12 @@ private extension KeyedDecodingContainer {
             return Int(clamping: int64Value)
         }
         if let doubleValue = try? decode(Double.self, forKey: key) {
-            return Int(doubleValue)
+            guard let intValue = NumericConversion.int(truncating: doubleValue) else {
+                throw DecodingError.dataCorruptedError(
+                    forKey: key, in: self, debugDescription: "Number is not a finite Int"
+                )
+            }
+            return intValue
         }
         if let stringValue = try? decode(String.self, forKey: key) {
             return Int(stringValue.trimmingCharacters(in: .whitespacesAndNewlines))
