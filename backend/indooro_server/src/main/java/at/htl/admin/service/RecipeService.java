@@ -22,6 +22,7 @@ import at.htl.admin.repository.recipe.RecipeTagRepository;
 import at.htl.admin.repository.recipe.RecipeUnitRepository;
 import at.htl.model.Product;
 import at.htl.service.OpenSearchService;
+import at.htl.service.ProductAvailability;
 import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -606,7 +607,10 @@ public class RecipeService {
             );
         }
 
+        boolean droppedUnavailable = preferred.stream()
+                .anyMatch(mapping -> ProductAvailability.isUnavailable(products.get(String.valueOf(mapping.productId))));
         List<RecipeDtos.MappedRecipeProduct> candidates = preferred.stream()
+                .filter(mapping -> !ProductAvailability.isUnavailable(products.get(String.valueOf(mapping.productId))))
                 .map(mapping -> mappedProductFor(mapping, products))
                 .filter(Objects::nonNull)
                 .toList();
@@ -619,7 +623,9 @@ public class RecipeService {
                     List.of(),
                     preferred.get(0).confidence,
                     preferred.get(0).manuallyConfirmed,
-                    "Das gemappte Produkt konnte im Katalog nicht aufgeloest werden."
+                    droppedUnavailable
+                            ? "Produkt ist derzeit nicht verfügbar."
+                            : "Das gemappte Produkt konnte im Katalog nicht aufgeloest werden."
             );
         }
         if (candidates.size() > 1) {
@@ -727,7 +733,8 @@ public class RecipeService {
         }
     }
 
-    private RecipeDtos.MappedRecipeProduct toMappedProduct(Product product) {
+    private RecipeDtos.MappedRecipeProduct toMappedProduct(Product catalogProduct) {
+        Product product = ProductAvailability.shopperView(catalogProduct);
         return new RecipeDtos.MappedRecipeProduct(
                 product.getId(),
                 product.getName(),

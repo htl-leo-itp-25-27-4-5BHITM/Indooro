@@ -61,6 +61,7 @@ class OpenSearchStoreScopeTest {
     @Test
     void indexUsesStoreScopedDocumentIdAndSameProductIdInTwoStoresDoesNotCollide() throws IOException {
         when(client.index(any(IndexRequest.class))).thenReturn(indexResponse());
+        stubAvailabilityLookup();
 
         service.indexProduct(product(101, PILOT_ID, PILOT_CODE));
         service.indexProduct(product(101, null, DEMO_CODE));
@@ -86,6 +87,7 @@ class OpenSearchStoreScopeTest {
     void bulkWriteUsesStoreScopedDocumentIds() throws IOException {
         BulkResponse bulkResponse = BulkResponse.of(b -> b.took(1L).errors(false).items(List.of()));
         when(client.bulk(any(BulkRequest.class))).thenReturn(bulkResponse);
+        stubAvailabilityLookup();
 
         service.indexProducts(List.of(product(101, PILOT_ID, PILOT_CODE), product(101, null, DEMO_CODE)));
 
@@ -231,7 +233,8 @@ class OpenSearchStoreScopeTest {
 
         ArgumentCaptor<SearchRequest> captor = ArgumentCaptor.forClass(SearchRequest.class);
         verify(client).search(captor.capture(), org.mockito.ArgumentMatchers.eq(Product.class));
-        List<Query> excluded = captor.getValue().query().bool().mustNot();
+        // besides the availability exclusion (term) the exists exclusions of storeCode and storeId must remain
+        List<Query> excluded = captor.getValue().query().bool().mustNot().stream().filter(clause -> !clause.isTerm()).toList();
         assertFalse(excluded.isEmpty());
         assertTrue(excluded.stream().allMatch(Query::isExists));
     }
@@ -253,6 +256,12 @@ class OpenSearchStoreScopeTest {
         assertEquals(1, excluded.size());
         assertTrue(excluded.get(0).isExists());
         assertEquals("storeCode", excluded.get(0).exists().field());
+    }
+
+    /** Whole-document writes look up the stored availability first (carry-over); no stored document here. */
+    private void stubAvailabilityLookup() throws IOException {
+        when(client.search(any(SearchRequest.class), org.mockito.ArgumentMatchers.eq(Product.class)))
+                .thenReturn(searchResponse(List.of()));
     }
 
     static Product product(int id, String storeId, String storeCode) {

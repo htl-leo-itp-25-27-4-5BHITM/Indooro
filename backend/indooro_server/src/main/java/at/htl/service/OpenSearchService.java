@@ -372,10 +372,17 @@ public class OpenSearchService {
     public CommonDtos.PageResponse<Product> searchAdminProductsPage(String query, int page, int size,
                                                                      String sort, Boolean routable,
                                                                      String storeId, String storeCode) throws IOException {
+        return searchAdminProductsPage(query, page, size, sort, routable, null, storeId, storeCode);
+    }
+
+    /** Like above with an optional availability filter ({@code AVAILABLE}, {@code UNAVAILABLE}, {@code RELOCATED}; AVAILABLE = no value stored). */
+    public CommonDtos.PageResponse<Product> searchAdminProductsPage(String query, int page, int size,
+                                                                     String sort, Boolean routable, String availability,
+                                                                     String storeId, String storeCode) throws IOException {
         String q = query == null ? "" : query.trim();
         long offset = (long) Math.max(page, 0) * Math.max(size, 1);
         String normalizedSort = sort == null ? "id" : sort;
-        Query productQuery = buildAdminProductQuery(q, routable,
+        Query productQuery = buildAdminProductQuery(q, routable, availability,
                 normalizeOptionalFilter(storeId), normalizeOptionalFilter(storeCode));
         List<Product> allProducts = new ArrayList<>();
         long total = 0;
@@ -404,8 +411,12 @@ public class OpenSearchService {
         return new CommonDtos.PageResponse<>(allProducts.subList(start, end), page, size, total);
     }
 
-    private Query buildAdminProductQuery(String q, Boolean routable, String storeId, String storeCode) {
-        if (q.isEmpty() && routable == null && storeId == null && storeCode == null) {
+    Query buildAdminProductQuery(String q, Boolean routable, String storeId, String storeCode) {
+        return buildAdminProductQuery(q, routable, null, storeId, storeCode);
+    }
+
+    Query buildAdminProductQuery(String q, Boolean routable, String availability, String storeId, String storeCode) {
+        if (q.isEmpty() && routable == null && availability == null && storeId == null && storeCode == null) {
             return Query.of(query -> query.matchAll(matchAll -> matchAll));
         }
         return Query.of(query -> query.bool(bool -> {
@@ -428,6 +439,7 @@ public class OpenSearchService {
             }
             applyStoreFilter(bool, storeId, storeCode);
             applyRoutableFilter(bool, routable);
+            applyAvailabilityFilter(bool, availability);
             return bool;
         }));
     }
@@ -505,6 +517,15 @@ public class OpenSearchService {
         return end;
     }
 
+    private void applyAvailabilityFilter(BoolQuery.Builder bool, String availability) {
+        if (availability == null) return;
+        if (ProductAvailability.Status.AVAILABLE.name().equals(availability)) {
+            bool.mustNot(mn -> mn.exists(e -> e.field(ProductAvailability.FIELD_AVAILABILITY)));
+        } else {
+            bool.filter(f -> f.term(t -> t.field(ProductAvailability.FIELD_AVAILABILITY).value(v -> v.stringValue(availability))));
+        }
+    }
+
     private void applyRoutableFilter(BoolQuery.Builder bool,
                                      Boolean routable) {
         if (routable == null) return;
@@ -568,6 +589,8 @@ public class OpenSearchService {
                 .index(indexName)
                 .query(q -> q.bool(b -> {
                     scope.accept(b);
+                    b.mustNot(mn -> mn.term(t -> t.field(ProductAvailability.FIELD_AVAILABILITY)
+                            .value(v -> v.stringValue(ProductAvailability.Status.UNAVAILABLE.name()))));
                     b.should(should -> should.matchAll(ma -> ma.boost(UPSELL_BASE_BOOST)));
                     triggers.forEach(category -> addCategoryShoulds(b, category, UPSELL_TRIGGER_BOOST));
                     complements.forEach(category -> addCategoryShoulds(b, category, UPSELL_COMPLEMENT_BOOST));
@@ -639,6 +662,7 @@ public class OpenSearchService {
      * damit die Admin-Liste direkt nach dem Speichern neu geladen werden kann und das Produkt enthaelt.
      */
     public String indexProduct(Product product) throws IOException {
+        carryOverAvailability(List.of(product));
         IndexRequest<Product> request = IndexRequest.of(i -> i
                 .index(indexName)
                 .id(documentId(product))
@@ -732,6 +756,7 @@ public class OpenSearchService {
      * Indexiert mehrere Produkte in einem Bulk-Request
      */
     public CatalogBulkResult indexProducts(List<Product> products) throws IOException {
+        carryOverAvailability(products);
         BulkRequest.Builder bulkBuilder = new BulkRequest.Builder().refresh(Refresh.WaitFor);
         List<String> productIds = new ArrayList<>(products.size());
         List<String> docIds = new ArrayList<>(products.size());
@@ -751,6 +776,102 @@ public class OpenSearchService {
 
         BulkResponse response = client.bulk(bulkBuilder.build());
         return CatalogBulkResult.fromResponse(productIds, docIds, response);
+    }
+
+    /**
+     * Whole-document writes keep the stored availability (it is operational state, written only by
+     * {@link #updateAvailability}). Sets the four stored values (or null) on every product that names a store and
+     * ignores whatever the request carried. Products without storeCode (legacy documents) are skipped. One search per
+     * store; a failing lookup fails the write, so nothing is ever written without the carry-over.
+     */
+    private void carryOverAvailability(List<Product> products) throws IOException {
+        Map<String, List<Product>> byStore = new LinkedHashMap<>();
+        for (Product product : products) {
+            if (product == null || product.getId() == null) {
+                continue;
+            }
+            String code = product.getStoreCode() == null ? "" : product.getStoreCode().trim();
+            if (code.isEmpty()) {
+                continue;
+            }
+            byStore.computeIfAbsent(code, k -> new ArrayList<>()).add(product);
+        }
+        for (Map.Entry<String, List<Product>> entry : byStore.entrySet()) {
+            List<Product> group = entry.getValue();
+            List<FieldValue> ids = group.stream().map(Product::getId).distinct().map(id -> FieldValue.of(id.intValue())).toList();
+            SearchResponse<Product> response = client.search(SearchRequest.of(s -> s
+                    .index(indexName)
+                    .size(ids.size())
+                    .source(src -> src.filter(f -> f.includes(List.of("id", ProductAvailability.FIELD_AVAILABILITY,
+                            ProductAvailability.FIELD_REASON, ProductAvailability.FIELD_TARGET,
+                            ProductAvailability.FIELD_UPDATED_AT))))
+                    .query(q -> q.bool(b -> b
+                            .filter(f -> f.term(t -> t.field("storeCode").value(FieldValue.of(entry.getKey()))))
+                            .filter(f -> f.terms(t -> t.field("id").terms(v -> v.value(ids))))))), Product.class);
+            Map<Integer, Product> stored = new LinkedHashMap<>();
+            for (Hit<Product> hit : response.hits().hits()) {
+                if (hit.source() != null && hit.source().getId() != null) {
+                    stored.putIfAbsent(hit.source().getId(), hit.source());
+                }
+            }
+            for (Product product : group) {
+                Product current = stored.get(product.getId());
+                product.setAvailability(current == null ? null : current.getAvailability());
+                product.setAvailabilityReason(current == null ? null : current.getAvailabilityReason());
+                product.setRelocatedLayoutCode(current == null ? null : current.getRelocatedLayoutCode());
+                product.setAvailabilityUpdatedAt(current == null ? null : current.getAvailabilityUpdatedAt());
+            }
+        }
+    }
+
+    /**
+     * Partial update of the availability fields of existing products of one store: one bulk of {@code update}
+     * operations with a partial {@code doc} (name, price and shelf are never touched), {@code refresh=wait_for}. A
+     * missing document yields a failed row. Result rows are numbered by position in {@code ids}.
+     */
+    public CatalogBulkResult updateAvailability(String storeCode, List<Integer> ids, List<Map<String, Object>> partialDocs)
+            throws IOException {
+        BulkRequest.Builder bulkBuilder = new BulkRequest.Builder().refresh(Refresh.WaitFor);
+        List<String> productIds = new ArrayList<>(ids.size());
+        List<String> docIds = new ArrayList<>(ids.size());
+        for (int i = 0; i < ids.size(); i++) {
+            String docId = documentId(storeCode, ids.get(i));
+            Map<String, Object> doc = partialDocs.get(i);
+            productIds.add(String.valueOf(ids.get(i)));
+            docIds.add(docId);
+            bulkBuilder.operations(op -> op.update(u -> u.index(indexName).id(docId).document(doc)));
+        }
+        BulkResponse response = client.bulk(bulkBuilder.build());
+        return CatalogBulkResult.fromResponse(productIds, docIds, response);
+    }
+
+    /**
+     * Public read of several products by product id inside one store scope (fail-closed like the other public
+     * reads). Missing ids are absent; the order is by id ascending.
+     */
+    public List<Product> getProductsByIdsInStore(Collection<Integer> ids, String storeId, String storeCode) throws IOException {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        final String normalizedStoreId = normalizeOptionalFilter(storeId);
+        final String normalizedStoreCode = normalizeOptionalFilter(storeCode);
+        List<FieldValue> values = ids.stream().filter(Objects::nonNull).distinct()
+                .map(id -> FieldValue.of(id.intValue())).toList();
+        if (values.isEmpty()) {
+            return List.of();
+        }
+        SearchRequest request = SearchRequest.of(s -> s
+                .index(indexName)
+                .size(values.size())
+                .query(q -> q.bool(b -> {
+                    b.filter(f -> f.terms(t -> t.field("id").terms(v -> v.value(values))));
+                    applyReadScope(b, normalizedStoreId, normalizedStoreCode);
+                    return b;
+                }))
+                .sort(sort -> sort.field(field -> field.field("id").order(SortOrder.Asc)
+                        .unmappedType(FieldType.Integer))));
+        return client.search(request, Product.class).hits().hits().stream()
+                .map(Hit::source).filter(Objects::nonNull).collect(Collectors.toList());
     }
 
     /** Fields added to an existing product index without a reindex; value = true for keyword, false for date. */
