@@ -1,0 +1,102 @@
+{
+  "shopName": "SYNTHETISCH convenience seed 8001 (keine Messung)",
+  "gridSize": {
+    "width": 14,
+    "height": 16
+  },
+  "exportDate": "2026-01-01T00:00:00.000Z",
+  "elements": [
+    {
+      "id": 9100000001,
+      "type": "shelf",
+      "x": 2,
+      "y": 0,
+      "width": 2,
+      "height": 4,
+      "label": "Regal 1",
+      "color": "#FF9800",
+      "category": "501/1",
+      "meter": 1
+    },
+    {
+      "id": 9100000002,
+      "type": "shelf",
+      "x": 6,
+      "y": 0,
+      "width": 2,
+      "height": 4,
+      "label": "Regal 2",
+      "color": "#2196F3",
+      "category": "502/1",
+      "meter": 1
+    },
+    {
+      "id": 9100000003,
+      "type": "shelf",
+      "x": 10,
+      "y": 0,
+      "width": 2,
+      "height": 4,
+      "label": "Regal 3",
+      "color": "#4CAF50",
+      "category": "503/1",
+      "meter": 1
+    },
+    {
+      "id": 9100000004,
+      "type": "shelf",
+      "x": 2,
+      "y": 6,
+      "width": 2,
+      "height": 3,
+      "label": "Regal 4",
+      "color": "#FF9800",
+      "category": "501/2",
+      "meter": 2
+    },
+    {
+      "id": 9100000005,
+      "type": "shelf",
+      "x": 6,
+      "y": 6,
+      "width": 2,
+      "height": 3,
+      "label": "Regal 5",
+      "color": "#2196F3",
+      "category": "502/2",
+      "meter": 2
+    },
+    {
+      "id": 9100000006,
+      "type": "shelf",
+      "x": 10,
+      "y": 6,
+      "width": 2,
+      "height": 3,
+      "label": "Regal 6",
+      "color": "#4CAF50",
+      "category": "503/2",
+      "meter": 2
+    },
+    {
+      "id": 9100000007,
+      "type": "checkout",
+      "x": 10,
+      "y": 14,
+      "width": 3,
+      "height": 2,
+      "label": "Kasse 1",
+      "color": "#E5E7EB"
+    },
+    {
+      "id": 9100000008,
+      "type": "entrance",
+      "x": 0,
+      "y": 13,
+      "width": 4,
+      "height": 3,
+      "label": "Eingang",
+      "color": "#E5E7EB"
+    }
+  ]
+}

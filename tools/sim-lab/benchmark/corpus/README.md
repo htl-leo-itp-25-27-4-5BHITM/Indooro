@@ -32,3 +32,29 @@ done
 ```
 
 Run from the repository root; `simlab` from the `tools/sim-lab` directory with the package installed.
+
+## Store families (`layouts/fam-*`, `families/`, `plans/fam-*-default.csv`)
+
+Eight generated stores of the suite `store-families` (EP-83): layout `layouts/fam-<archetype>-s<seed>.json`, its generator
+manifest `layouts/fam-<archetype>-s<seed>.storegen.json` (origin `synthetic`), the beacon plan
+`plans/fam-<archetype>-s<seed>-default.csv` and the family manifest `families/store-families-v1.json` (selection, skipped
+seeds with reason, distances, planner result per store, sha256 of every file). Synthetic: generated, not measured, no real store.
+
+```bash
+# from the repository root, simlab from tools/sim-lab; the exact command is also stored in the family manifest
+simlab benchmark corpus build-families --out tools/sim-lab/benchmark/corpus --archetype convenience --archetype discounter \
+  --archetype supermarket --archetype large-store --archetype island-market --count 8 --base-seed 8001 --min-distance 0.12 \
+  --max-tries 500 --min-applicable 11
+simlab benchmark corpus verify-families      # regenerates in memory, exit 5 on any differing byte
+```
+
+- Existing files are never overwritten without `--force`. A rebuild changes the corpus hash: bump `corpusVersion`, record a
+  baseline revision (`simlab benchmark baseline`) and say so in `BASELINE.md`, in the same reviewed commit.
+- Plans: `python3 -I scripts/beacon-planner/plan.py <layout> --out <dir>` with the planner defaults (target 0.95, max 200 beacons,
+  HDOP 2.5); `beacons-plan.csv` is copied as `<layout>-default.csv`. Planner version: git blob hash of `plan.py`
+  `59543045fc082dc663d033866c28a2c213136254` (also in the family manifest). Exit 2 (target not reached) is accepted and recorded as `planTargetReached: false`.
+- Scenario applicability: `build-families` generates every (layout, scenario) with the nominal world and seed 1. A failure needs an
+  entry `excludeScenarios` (reason `NO_CROSS_AISLE`, `FEWER_THAN_TWO_AISLES` or `NOT_GENERATABLE`, plus a note) of the layout in
+  `corpus.json`; the build names every unexplained failure and prints the entry to add. At least 11 of 13 scenarios must apply.
+- Seeds 8001 and up (generation) are disjoint from the simulation seeds 1 to 10 (tuning) and 1001 to 1010 (scoring, families) and from
+  the `layoutgen` seeds 9001 to 9003.
