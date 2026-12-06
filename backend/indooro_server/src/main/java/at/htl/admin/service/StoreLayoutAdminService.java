@@ -134,10 +134,10 @@ public class StoreLayoutAdminService {
 
         LayoutDtos.StoreLayoutResponse response = toLayoutResponse(entity);
         if (importSource != null) {
-            auditLogService.log("LAYOUT", entity.id, "CREATE", "Layout-Entwurf aus Grundrissdatei importiert", null,
+            auditLogService.log(AuditScope.of(store), "LAYOUT", entity.id, "CREATE", "Layout-Entwurf aus Grundrissdatei importiert", null,
                     new LayoutDtos.ImportedLayoutAudit(response, importSource));
         } else {
-            auditLogService.log("LAYOUT", entity.id, shouldActivate ? "ACTIVATE" : "CREATE", "Layout-Version gespeichert", null, response);
+            auditLogService.log(AuditScope.of(store), "LAYOUT", entity.id, shouldActivate ? "ACTIVATE" : "CREATE", "Layout-Version gespeichert", null, response);
         }
         return response.withReachability(LayoutReachabilityAnalyzer.forLayoutResponse(entity.layoutJson));
     }
@@ -157,7 +157,7 @@ public class StoreLayoutAdminService {
     @Transactional
     public LayoutDtos.StoreLayoutResponse activateLayoutVersion(UUID storeId, UUID layoutId) {
         adminAccessService.requireStoreAccess(storeId);
-        storeAdminService.lockStore(storeId);
+        StoreEntity store = storeAdminService.lockStore(storeId);
         LayoutVersionEntity entity = layoutVersionRepository.findByStoreAndId(storeId, layoutId)
                 .orElseThrow(() -> new NotFoundException("Layout-Version nicht gefunden."));
         layoutDocumentValidator.validate(entity.layoutJson);
@@ -176,7 +176,7 @@ public class StoreLayoutAdminService {
         entity.status = LayoutVersionStatus.ACTIVE;
         entity.activatedAt = Instant.now();
         LayoutDtos.StoreLayoutResponse response = toLayoutResponse(entity);
-        auditLogService.log("LAYOUT", entity.id, "ACTIVATE", "Layout-Version aktiviert", null, response);
+        auditLogService.log(AuditScope.of(store), "LAYOUT", entity.id, "ACTIVATE", "Layout-Version aktiviert", null, response);
         return response.withReachability(LayoutReachabilityAnalyzer.forLayoutResponse(entity.layoutJson));
     }
 

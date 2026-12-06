@@ -17,6 +17,6 @@ public class AuditLogImportSink implements ImportAuditSink {
 
     @Override
     public void record(CurrentAdminUser actor, UUID storeId, String action, String summary, Map<String, Object> after) {
-        auditLogService.logByAdmin(actor, "PRODUCT_CATALOG", storeId, action, summary, null, after);
+        auditLogService.logByAdmin(auditLogService.scopeOfStore(storeId), actor, "PRODUCT_CATALOG", storeId, action, summary, null, after);
     }
 }
