@@ -1,10 +1,10 @@
 ## 0. Preconditions
 
 - [x] 0.1 Confirm `add-simulation-lab-core` is merged: `pip install -c tools/sim-lab/constraints.txt -e "tools/sim-lab[dev]" && simlab describe scenarios` lists the 13 catalogue scenarios.
-- [ ] 0.2 Confirm `port-navigation-core-to-linux` and `add-positioning-strategy-interface` are merged: `ls openspec/specs | grep -i -E "positioning|spatial"`, then in a `swift:6.x` container `swift build -c release --product indooro-replay` (command as documented by the merged EP-05) and `.build/release/indooro-replay --help`. If any step fails, stop and report BLOCKER.
+- [x] 0.2 Confirm `port-navigation-core-to-linux` and `add-positioning-strategy-interface` are merged: `ls openspec/specs | grep -i -E "positioning|spatial"`, then in a `swift:6.x` container `swift build -c release --product indooro-replay` (command as documented by the merged EP-05) and `.build/release/indooro-replay --help`. If any step fails, stop and report BLOCKER.
 - [x] 0.3 Confirm `extend-recording-format-provenance` and `define-spatial-store-model` are merged: `ls recording/schema/indooro-recording-3.schema.json spatial/vectors/*.json`.
 - [x] 0.4 Record the starting state: `git log -1 --format=%H`, `ls tools/sim-lab/benchmark 2>&1` (expected: absent), `python3 --version`.
-- [ ] 0.5 Read the merged `indooro-replay` documentation and write down in the PR description the exact flags, `--version` behaviour, strategy ids, and the field names of `indooro-position-comparison/2` that the adapter will use (design D3); adjust D3 assumptions in this change's `design.md` if they differ.
+- [x] 0.5 Read the merged `indooro-replay` documentation and write down in the PR description the exact flags, `--version` behaviour, strategy ids, and the field names of `indooro-position-comparison/2` that the adapter will use (design D3); adjust D3 assumptions in this change's `design.md` if they differ.
 - [x] 0.6 Create branch `eng/add-positioning-benchmark-harness`; run `npx -y @fission-ai/openspec@1.3.1 validate add-positioning-benchmark-harness --strict`.
 
 ## 1. Metric core (tests first, no Swift)
