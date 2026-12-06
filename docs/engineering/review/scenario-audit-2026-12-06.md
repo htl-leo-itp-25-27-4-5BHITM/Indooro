@@ -59,7 +59,7 @@ Python tests: `spatial/reference/test_spatial_model.py` (class::test). Vector ru
 | Known defect documented | DivergenceScenarios::test_known_defect_anchor_is_blocked_by_java_rule_only |
 | Layout is loaded by mobile app (store-layout-management) | Lokal (Swift): `LayoutGraphSnapshotTests`, `RoutingTests`; not run here |
 | Physical scale is needed (store-layout-management) | Documentation rule only (README/spec convention, no behaviour); `spatial/README.md` states the scale |
-| Distance in metres from layout units | ADDED: DerivationScenarios::test_distance_in_metres_from_layout_units |
+| Distance in metres from layout units | PARTIAL: DerivationScenarios::test_grid_cell_size_is_one_layout_unit (grid has no scale factor); the client distance computation is not tested here — gap stays open |
 | Product maps to shelf slot | Vectors `components-and-access.json` via Python, Java and TypeScript runners (access cell next to the shelf, never inside); iOS part Lokal (`UnreachableShelfTests`) |
 | Shelf has access angle metadata | DerivationScenarios::test_access_angle_selects_side + vector `access-angle-0-90-180-270` |
 | Access cell is derived, not stored | test_no_stored_graph + all three vector runners agree on the same vectors |
