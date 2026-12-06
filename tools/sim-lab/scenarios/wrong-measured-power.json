@@ -1,0 +1,29 @@
+{
+ "schema": "indooro-sim-scenario/1",
+ "id": "wrong-measured-power",
+ "description": "All beacons declare a measured power 6 dB higher than their radio: moves accuracy, not RSSI.",
+ "tags": [
+  "mismatch"
+ ],
+ "layout": {
+  "builtin": "demo-supermarket"
+ },
+ "beacons": {
+  "plan": "auto",
+  "spacingM": 8
+ },
+ "walker": {
+  "kind": "aisle_traverse"
+ },
+ "device": {
+  "profile": "profile-ios-default",
+  "offsetDb": 0,
+  "rangingPeriodS": 1.0,
+  "mode": "ranging"
+ },
+ "declared": {
+  "measuredPowerDeltaDb": {
+   "*": 6
+  }
+ }
+}

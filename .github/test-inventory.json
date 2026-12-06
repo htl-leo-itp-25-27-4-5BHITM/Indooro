@@ -140,6 +140,12 @@
       "command": "unittest discover -s scripts/ci"
     },
     {
+      "id": "sim-lab",
+      "prefix": "tools/sim-lab/tests/",
+      "workflow": ".github/workflows/sim-lab.yaml",
+      "command": "pytest tools/sim-lab/tests"
+    },
+    {
       "id": "swift-indooro-kit",
       "prefix": "swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Tests/",
       "workflow": ".github/workflows/swift-linux.yaml",

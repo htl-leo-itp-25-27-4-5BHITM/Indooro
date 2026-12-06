@@ -1,0 +1,10 @@
+{
+ "schema": "indooro-sim-scenario/1",
+ "id": "sample",
+ "layout": {
+  "builtin": "testroom"
+ },
+ "walker": {
+  "kind": "aisle_traverse"
+ }
+}
