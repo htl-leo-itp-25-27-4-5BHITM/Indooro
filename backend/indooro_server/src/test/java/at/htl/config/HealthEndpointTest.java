@@ -48,7 +48,8 @@ class HealthEndpointTest {
         var response = given().get("/q/health/group/dependencies").then().extract();
         org.junit.jupiter.api.Assertions.assertTrue(response.statusCode() == 503 || response.statusCode() == 200);
         java.util.Map<String, Object> data = response.path("checks[0].data");
-        org.junit.jupiter.api.Assertions.assertEquals("DOWN", data.get("opensearch"));
+        // OpenSearch is DOWN locally, but UP in CI where a service container listens on 9200.
+        org.junit.jupiter.api.Assertions.assertTrue(java.util.List.of("UP", "DOWN").contains(data.get("opensearch")));
         org.junit.jupiter.api.Assertions.assertEquals("disabled", data.get("keycloak.detail"));
         for (String key : data.keySet()) {
             org.junit.jupiter.api.Assertions.assertTrue(key.matches("(postgres|opensearch|keycloak)(\\.latencyMs|\\.detail)?|openai"), key);

@@ -26,6 +26,7 @@ class RequestContextJsonLogTest {
         @Override
         public Map<String, String> getConfigOverrides() {
             return Map.of(
+                    "quarkus.flyway.migrate-at-start", "false",
                     "quarkus.log.file.enable", "true",
                     "quarkus.log.file.path", LOG.toString(),
                     "quarkus.log.file.json", "true",

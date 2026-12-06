@@ -10,7 +10,7 @@
 - [x] 1.2 Add `quarkus.datasource.metrics.enabled=true` (verify the exact key in the Quarkus 3.6 datasource and micrometer guides; use the documented key if it differs) and write `MetricsEndpointTest` first with a failing assertion that `/q/metrics` (as `@TestSecurity(user="ops", roles="admin")`) contains `http_server_requests_seconds_count` and `jvm_memory_used_bytes`.
 - [x] 1.3 Add to `application.properties`: `quarkus.log.console.json=${LOG_JSON:false}`, `%test.quarkus.log.console.json=false`, and the console format with `[%X{requestId}]` (design decision 3). Write a throwaway check that a `@QuarkusTest` with `quarkus.log.console.json=true` starts; if the property is build-time in 3.6.0, stop and report it as a design correction instead of switching to a build profile.
 - [x] 1.4 Write `RequestContextFilterTest` skeleton with the test-only resource `RequestIdProbeResource` (`src/test/java/at/htl/resource/`, `@PermitAll`, `@GET /api/test-request-id/mdc` returning `org.jboss.logging.MDC.get("requestId")`, plus a `@Blocking` variant) to decide the MDC question of design decision 1 by test.
-- [ ] 1.5 Run `./mvnw -B test`; fix start-up or `OpenApiExportTest` fallout caused by the new extensions (see design Risks). No other change in this group.
+- [x] 1.5 Run `./mvnw -B test`; fix start-up or `OpenApiExportTest` fallout caused by the new extensions (see design Risks). No other change in this group.
 
 ## 2. Request id and access log (tests first)
 
@@ -47,8 +47,8 @@
 
 ## 7. Verification
 
-- [ ] 7.1 `cd backend/indooro_server && ./mvnw -B verify` passes (needs no OpenSearch container for the new tests; integration tests that already need one run as in CI with `STORE_ISOLATION_OPENSEARCH_PORT`).
-- [ ] 7.2 `git diff --stat origin/eng/integration -- k8s docker-compose.yml DEPLOYMENT.md .github openspec/specs api` is empty.
-- [ ] 7.3 `git grep -n "X-Forwarded-For\|remoteAddress\|getQuery\|rawQuery" backend/indooro_server/src/main/java/at/htl/config/RequestContextFilter.java` is empty (privacy rule of the spec).
+- [x] 7.1 `cd backend/indooro_server && ./mvnw -B verify` passes (needs no OpenSearch container for the new tests; integration tests that already need one run as in CI with `STORE_ISOLATION_OPENSEARCH_PORT`).
+- [x] 7.2 `git diff --stat origin/eng/integration -- k8s docker-compose.yml DEPLOYMENT.md .github openspec/specs api` is empty.
+- [x] 7.3 `git grep -n "X-Forwarded-For\|remoteAddress\|getQuery\|rawQuery" backend/indooro_server/src/main/java/at/htl/config/RequestContextFilter.java` is empty (privacy rule of the spec).
 - [ ] 7.4 Manual local check (`(Lokal: Docker)` for the compose Keycloak): start the backend, `curl -i` shows `X-Request-Id`, the console line carries the id, `LOG_JSON=true` prints JSON with `mdc.requestId`, `/q/metrics` with an admin token lists the three custom meters after provoking a 429.
-- [ ] 7.5 `npx -y @fission-ai/openspec@1.3.1 validate add-backend-observability --strict` and `validate --all --strict`; tick finished tasks; write the PR status note (what was verified, answers found for design decisions 1 and 3, open questions 1 to 5 unchanged).
+- [x] 7.5 `npx -y @fission-ai/openspec@1.3.1 validate add-backend-observability --strict` and `validate --all --strict`; tick finished tasks; write the PR status note (what was verified, answers found for design decisions 1 and 3, open questions 1 to 5 unchanged).
