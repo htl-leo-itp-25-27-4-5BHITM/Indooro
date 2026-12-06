@@ -12,6 +12,7 @@ Format per decision: what, why, evidence, where it is enforced.
 
 | # | Decision | Why | Evidence | Enforced in |
 |---|---|---|---|---|
+| D-14 | Admin UI gate redefined: `initialJS` at most 300000 bytes (stricter), total JS and CSS budgets set from the measured value plus 10 percent. Replaces D-12. TD-17 closed, EP-100 `ready` | D-12 was wrong: I assumed the split would bring the total under the budget. Measured: the split raises the total (640876 > 635000) and lowers the entry chunk by 39 percent. A total budget works against code splitting. The owner delegated the decision on 2026-12-06 ("entscheide du") | TD-17 text, measurement of 2026-12-06 in PR #411 | `CLOUD-ROUTINE.md` 3d, `backlog.yaml` TD-17 |
 | D-13 | Every routine commit carries `Co-Authored-By: Erik Bergi` with his GitHub noreply address, set by a `commit-msg` hook at run start | Owner's request of 2026-12-06: 762 of 901 commits ahead of `main` have only Claude as author. History is not rewritten (no force-push) | `git log origin/main..origin/eng/integration --format='%an'` | `CLOUD-ROUTINE.md` 1 step 5, guide section 4 |
 | D-12 | Admin UI bundle budget (635000 bytes) is not raised; a change `split-admin-ui-bundle-by-route` goes first in the `admin-ui` lane | A budget is a gate. Raising it to let work through weakens the gate. Seven finished changes wait for one cause, so the cause is fixed once | Course check: EP-19, 22, 23, 44, 48, 52, 55 `blocked`, about 12 500 lines | `CLOUD-ROUTINE.md` 3d |
 | D-11 | Limit for workflow runs raised from 150 to 900 per 12 hours; new second limit: cancelled share above 40 % | 150 was my guess without data. Measured: about 100 runs per hour with 7 agents and 15 workflows. The repository is public, so runs cost nothing; waste shows in cancelled runs, not in the count | Course check: 2085 runs in 14.5 h, 35 % cancelled | `CLOUD-ROUTINE.md` 8, step 3b.5 |
@@ -58,3 +59,10 @@ Format per decision: what, why, evidence, where it is enforced.
    run Docker. The tag says who must confirm, not what is technically possible. Rule added by the check (section 0).
 10. **I started workers of another provider without asking.** The owner stopped it. Tools and providers are the
     owner's choice; I use what the brief names.
+11. **A decision without the measurement behind it comes back.** D-12 said "split instead of a higher budget"
+    before anyone had measured what the split does to the total. One planner run measured it in minutes, and the
+    lane stayed blocked for another hour. From now on, a decision that removes a blocker names the measurement
+    that shows it will work, or it orders the measurement first.
+12. **Delegated decisions are taken at once and marked for confirmation.** The owner wants the program to run; a
+    `blocked-team` item that only waits for a number costs a whole lane. When the owner has delegated, I decide,
+    record the reason, and list the decision in PR #284 for the team to confirm before `main`.

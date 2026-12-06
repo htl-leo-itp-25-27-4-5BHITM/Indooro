@@ -8,6 +8,7 @@ from typing import Dict, List, Optional
 
 import numpy as np
 
+from . import crowd as crowd_mod
 from . import motion, recording, rng, walker
 from .observation import measurement_lines
 from .scenario import Resolved, ScenarioError, load_scenario, resolve
@@ -20,6 +21,7 @@ class Generated:
     layout: str
     world: str
     stem: str
+    crowd_dump: Optional[str] = None      # crowd-agents.jsonl text (`--dump-crowd` only)
 
 
 def build_walk(r: Resolved, seed: int) -> walker.Walk:
@@ -65,10 +67,20 @@ def _beacons(r: Resolved) -> List[Beacon]:
     return out
 
 
-def run(r: Resolved, seed: int) -> Generated:
+def _dump_crowd(model, duration: float) -> str:
+    """Debug output: agent id, t, x, y at 1 Hz, not part of any hash."""
+    times = np.arange(0, int(math.floor(duration + 1e-9)) + 1, dtype=float)
+    pos = crowd_mod.agent_positions(model.agents, times)
+    rows = [recording.canonical({"agent": k, "t": float(t), "x": round(float(pos[k, i, 0]), 3), "y": round(float(pos[k, i, 1]), 3)})
+            for k in range(len(model.agents)) for i, t in enumerate(times)]
+    return "\n".join(rows) + ("\n" if rows else "")
+
+
+def run(r: Resolved, seed: int, dump_crowd: bool = False) -> Generated:
     walk = build_walk(r, seed)
     duration = float(r.scenario.get("durationS", walk.duration))
-    sim = SignalSimulator(_beacons(r), r.signal, seed, grid=r.grid)
+    model = crowd_mod.build_model(r.grid, r.crowd, seed, duration + 1.0) if r.crowd is not None else None
+    sim = SignalSimulator(_beacons(r), r.signal, seed, grid=r.grid, crowd=model)
     packets = sim.packets_vec(walk.pose_many, 0.0, duration)
     declared_power = {d["id"]: d["measuredPower"] for d in r.declared}
     lines: List[dict] = measurement_lines(packets, 0.0, r.device["mode"], declared_power, r.obs, r.start_epoch)
@@ -88,7 +100,8 @@ def run(r: Resolved, seed: int) -> Generated:
                "packets": len(packets), "aisleIds": _aisle_sequence(r, xy)}
     stem = f"{r.scenario['id']}-seed{seed}"
     return Generated(recording.recording_text(r, seed, lines), recording.layout_text(r),
-                     recording.world_text(r, seed, summary), stem)
+                     recording.world_text(r, seed, summary, model), stem,
+                     _dump_crowd(model, duration) if (dump_crowd and model is not None) else None)
 
 
 def _aisle_sequence(r: Resolved, xy: np.ndarray) -> List[str]:
@@ -101,15 +114,20 @@ def _aisle_sequence(r: Resolved, xy: np.ndarray) -> List[str]:
 
 
 def generate(ref_or_scenario, seed: int, layout: Optional[str] = None, plan: Optional[str] = None,
-             world: Optional[str] = None, motion: Optional[str] = None) -> Generated:
+             world: Optional[str] = None, motion: Optional[str] = None, crowd: Optional[str] = None,
+             carry: Optional[str] = None, dump_crowd: bool = False) -> Generated:
     scenario = load_scenario(ref_or_scenario) if isinstance(ref_or_scenario, str) else ref_or_scenario
-    return run(resolve(scenario, layout, plan, world, motion), seed)
+    return run(resolve(scenario, layout, plan, world, motion, crowd, carry), seed, dump_crowd)
 
 
 def write(gen: Generated, out_dir: str | Path) -> List[Path]:
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     paths = [out / f"{gen.stem}.jsonl", out / f"{gen.stem}.layout.json", out / f"{gen.stem}.world.json"]
-    for p, text in zip(paths, (gen.recording, gen.layout, gen.world)):
+    texts = [gen.recording, gen.layout, gen.world]
+    if gen.crowd_dump is not None:
+        paths.append(out / "crowd-agents.jsonl")
+        texts.append(gen.crowd_dump)
+    for p, text in zip(paths, texts):
         p.write_text(text, encoding="utf-8", newline="\n")
     return paths

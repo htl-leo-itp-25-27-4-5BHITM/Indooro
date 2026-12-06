@@ -20,12 +20,13 @@ No network access is needed or used.
 ## Quick start
 
 ```bash
-simlab describe scenarios                       # the 18 catalogue scenarios
+simlab describe scenarios                       # the 21 catalogue scenarios
 simlab generate straight --seed 1 --out /tmp/x  # writes straight-seed1.jsonl, .layout.json, .world.json
 simlab generate pause --seed 2 --out /tmp/y --layout builtin:testroom --world pessimistic
 simlab describe params --markdown               # parameter registry with source class
 simlab generate motion-straight --seed 1 --out /tmp/x  # adds step and heading lines (nominal motion profile)
 simlab generate straight --seed 1 --out /tmp/z --motion pessimistic   # motion for any scenario; --motion off disables it
+simlab generate crowd-busy --seed 1 --out /tmp/x   # opt-in bystander crowd; all crowd data is simulated, every parameter except the single-body loss is an assumption
 simlab validate my-scenario.json                # exit 2 with the JSON path of an invalid key
 ```
 
@@ -36,6 +37,8 @@ input). Running estimators and computing accuracy is the job of the follow-up ch
 
 Outputs are simulated and are not an accuracy claim. All motion data (`step`, `heading`) is `simulated` and every motion
 parameter is an assumption (`docs/MODEL.md` section 7). The limits are listed in `docs/MODEL.md`.
+
+Crowd and carry shadowing (opt-in, `--crowd light|normal|busy|off`, `--carry hand|pocket`): [`docs/MODEL.md`](docs/MODEL.md) section 8. All crowd data is `simulated` and every crowd parameter except the single-body loss is an `assumption`.
 
 Synthetic store layouts (`simlab storegen`, all output is synthetic): [`docs/STOREGEN.md`](docs/STOREGEN.md).
 

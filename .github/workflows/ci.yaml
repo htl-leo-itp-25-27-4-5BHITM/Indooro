@@ -17,7 +17,9 @@ on:
       - 'package.json'
       - '.github/workflows/ci.yaml'
   pull_request: # Contract-Job läuft auf jedem PR, auch bei reinen Doku-PRs: deshalb kein paths-Filter
-    branches: [ "main", "master" ]
+    # eng/integration: ohne diesen Eintrag lief backend-test (mvn verify) für keinen PR des Engineering-Programms
+    # (Kurskontrolle 2026-12-06). Die schweren Jobs laufen weiterhin nur auf Nicht-Draft-PRs mit passenden Pfaden.
+    branches: [ "main", "master", "eng/integration" ]
     # ready_for_review: ein Draft-PR, der fertig wird, bekommt sofort die schweren Jobs.
     types: [ opened, synchronize, reopened, ready_for_review ]
 
