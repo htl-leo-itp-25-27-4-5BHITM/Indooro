@@ -5,7 +5,7 @@
  */
 import { ApiClientError, type ApiClient } from "./api/client";
 import type { ApiSchemas } from "./api/types";
-import { sessionErrorText, sessionsPath, type ImportSession } from "./catalogImportSession";
+import { sessionsPath, type ImportSession } from "./catalogImportSession";
 
 export type ParseReport = ApiSchemas["ParseReport"];
 export type BelegplanParseResponse = ApiSchemas["BelegplanParseResponse"];
@@ -38,35 +38,23 @@ export function checkFiles(pdf: { name: string; size: number } | null, prices: {
   return "";
 }
 
-export interface ReportCounters {
-  recognised: number;
-  ignored: number;
-  inconsistent: number;
-  withoutHeader: number;
-  duplicates: number;
-  priceIssues: number;
-}
-
-export function reportCounters(report: ParseReport): ReportCounters {
-  return {
-    recognised: report.itemLines,
-    ignored: report.unparsedItemLines,
-    inconsistent: report.inconsistentItems,
-    withoutHeader: report.itemsOutsideHeader,
-    duplicates: report.duplicateLayoutCodes.reduce((sum, entry) => sum + entry.count, 0),
-    priceIssues: report.priceListIssues.length
-  };
-}
+export const reportCounters = (report: ParseReport) => ({
+  recognised: report.itemLines,
+  ignored: report.unparsedItemLines,
+  inconsistent: report.inconsistentItems,
+  withoutHeader: report.itemsOutsideHeader
+});
 
 /** Warnungen zum Bericht in Reihenfolge der Schwere; leer, wenn alles gelesen wurde. */
 export function reportWarnings(report: ParseReport): string[] {
-  const warnings: string[] = [];
-  if (report.unparsedItemLines > 0) warnings.push(`${report.unparsedItemLines} Artikelzeilen konnten nicht gelesen werden und fehlen im Abgleich.`);
-  if (report.itemsOutsideHeader > 0) warnings.push(`${report.itemsOutsideHeader} Artikel stehen vor der ersten Kopfzeile und werden abgelehnt.`);
-  if (report.inconsistentItems > 0) warnings.push(`${report.inconsistentItems} Artikel passen nicht zu Kopfzeile oder Positionsmarke und werden abgelehnt.`);
-  if (report.duplicateLayoutCodes.length > 0) warnings.push(`${report.duplicateLayoutCodes.length} Layout-Codes kommen mehrfach vor: ${report.duplicateLayoutCodes.map((entry) => `${entry.layoutCode} (${entry.count}×)`).join(", ")}.`);
-  if (report.priceListIssues.length > 0) warnings.push(`${report.priceListIssues.length} Zeilen der Preisliste wurden ignoriert.`);
-  return warnings;
+  const dup = report.duplicateLayoutCodes;
+  return ([
+    [report.unparsedItemLines, "Artikelzeilen konnten nicht gelesen werden und fehlen im Abgleich."],
+    [report.itemsOutsideHeader, "Artikel stehen vor der ersten Kopfzeile und werden abgelehnt."],
+    [report.inconsistentItems, "Artikel passen nicht zu Kopfzeile oder Positionsmarke und werden abgelehnt."],
+    [dup.length, `Layout-Codes kommen mehrfach vor: ${dup.map((entry) => `${entry.layoutCode} (${entry.count}×)`).join(", ")}.`],
+    [report.priceListIssues.length, "Zeilen der Preisliste wurden ignoriert."]
+  ] as const).filter(([count]) => count > 0).map(([count, text]) => `${count} ${text}`);
 }
 
 /** Ob das Entfernen fehlender Produkte gesperrt ist (Server und Bericht stimmen überein). */
@@ -85,33 +73,10 @@ export function scopeLabels(session: Pick<ImportSession, "options"> | null | und
   });
 }
 
-const BELEGPLAN_TEXT: Record<string, string> = {
-  PDF_UNREADABLE: "Die Datei ist kein lesbares, unverschlüsseltes PDF.",
-  PDF_NO_TEXT_LAYER: "Das PDF enthält keinen Text (vermutlich ein Scan). OCR wird nicht unterstützt.",
-  BELEGPLAN_NO_ITEMS: "Im PDF wurde keine Artikelzeile gefunden. Ist es ein Belegplan im erwarteten Format?",
-  TOO_MANY_ROWS: "Zu viele Artikel: höchstens 10.000 pro Import.",
-  PRICES_TOO_LARGE: "Die Preisliste ist größer als 256 KiB.",
-  PRICES_TOO_MANY_LINES: "Die Preisliste hat mehr als 10.000 Zeilen.",
-  BELEGPLAN_UNPARSED_LINES: REMOVAL_BLOCKED_TEXT
-};
-
-/** Deutscher Hinweis zu einem Fehler des Belegplan-Uploads. */
-export function belegplanErrorText(error: unknown): string {
-  if (error instanceof ApiClientError && (error.kind === "validation" || error.kind === "conflict")) {
-    const match = /^([A-Z][A-Z_]+): ?/.exec(error.message);
-    if (match && BELEGPLAN_TEXT[match[1]]) return BELEGPLAN_TEXT[match[1]];
-    if (/zu gross|zu viele Seiten/.test(error.message)) return error.message;
-  }
-  return sessionErrorText(error);
-}
-
 /** Der Bericht, den der Server einer abgelehnten Datei (BELEGPLAN_NO_ITEMS, PDF_NO_TEXT_LAYER) mitgibt. */
 export function rejectionReport(error: unknown): ParseReport | null {
-  if (!(error instanceof ApiClientError) || !error.payload || typeof error.payload !== "object") return null;
-  const report = (error.payload as { report?: unknown }).report;
-  if (!report || typeof report !== "object") return null;
-  const candidate = report as Partial<ParseReport>;
-  return typeof candidate.pages === "number" && Array.isArray(candidate.ignored) && Array.isArray(candidate.headers) ? candidate as ParseReport : null;
+  const report = error instanceof ApiClientError ? (error.payload as { report?: Partial<ParseReport> } | undefined)?.report : undefined;
+  return typeof report?.pages === "number" && Array.isArray(report.ignored) && Array.isArray(report.headers) ? report as ParseReport : null;
 }
 
 /** SHA-256 der Datei als Hex, dieselbe Zahl, die der Server in der Sitzung festhält. null, wenn der Browser es nicht kann. */

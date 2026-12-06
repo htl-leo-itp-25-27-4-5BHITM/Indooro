@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ApiClientError, createApiClient } from "./api/client";
+import { sessionErrorText } from "./catalogImportSession";
 import {
-  belegplanErrorText, belegplanPath, checkFiles, isRemovalBlocked, rejectionReport, reportCounters, reportPath,
+  belegplanPath, checkFiles, isRemovalBlocked, rejectionReport, reportCounters, reportPath,
   reportWarnings, scopeLabels, sha256Hex, uploadBelegplan, type ParseReport
 } from "./belegplanImport";
 
@@ -19,7 +20,7 @@ test("paths are store scoped and encoded", () => {
 test("counters sum the duplicate layout codes", () => {
   const counters = reportCounters(report({ unparsedItemLines: 2, inconsistentItems: 1, itemsOutsideHeader: 3,
     duplicateLayoutCodes: [{ layoutCode: "310/2/1/2", count: 2 }, { layoutCode: "310/2/1/3", count: 3 }], priceListIssues: [{ line: 2, text: "x" }] }));
-  assert.deepEqual(counters, { recognised: 40, ignored: 2, inconsistent: 1, withoutHeader: 3, duplicates: 5, priceIssues: 1 });
+  assert.deepEqual(counters, { recognised: 40, ignored: 2, inconsistent: 1, withoutHeader: 3 });
 });
 
 test("a clean report has no warnings, a damaged one names every problem", () => {
@@ -54,11 +55,10 @@ test("file check mirrors the server limits", () => {
 
 test("server codes become German hints", () => {
   const validation = (message: string) => new ApiClientError("validation", 422, message);
-  assert.match(belegplanErrorText(validation("PDF_NO_TEXT_LAYER: egal")), /Scan.*OCR/);
-  assert.match(belegplanErrorText(validation("PDF_UNREADABLE: egal")), /kein lesbares/);
-  assert.match(belegplanErrorText(validation("BELEGPLAN_NO_ITEMS: egal")), /keine Artikelzeile/);
-  assert.match(belegplanErrorText(new ApiClientError("validation", 400, "PDF-Datei ist zu gross (maximal 10 MB).")), /zu gross/);
-  assert.equal(belegplanErrorText(new ApiClientError("conflict", 409, "SESSION_STALE: x")), "Der Markt wurde seit der Vorschau geändert. Bitte die Datei erneut abgleichen.");
+  assert.match(sessionErrorText(validation("PDF_NO_TEXT_LAYER: Das PDF enthält keinen Text (vermutlich ein Scan). OCR wird nicht unterstützt.")), /Scan.*OCR/);
+  assert.match(sessionErrorText(validation("PDF_UNREADABLE: Die Datei ist kein lesbares, unverschlüsseltes PDF.")), /kein lesbares/);
+  assert.match(sessionErrorText(new ApiClientError("validation", 400, "PDF-Datei ist zu gross (maximal 10 MB).")), /zu gross/);
+  assert.equal(sessionErrorText(new ApiClientError("conflict", 409, "SESSION_STALE: x")), "Der Markt wurde seit der Vorschau geändert. Bitte die Datei erneut abgleichen.");
 });
 
 test("a rejection carries the report of the server", () => {

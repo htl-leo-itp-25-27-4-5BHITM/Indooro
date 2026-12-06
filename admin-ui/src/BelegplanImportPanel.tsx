@@ -5,8 +5,9 @@ import { DataTable } from "./DataTable";
 import type { AdminStore } from "./productStore";
 import type { ImportSession } from "./catalogImportSession";
 import { CatalogImportSessionPanel } from "./CatalogImportSessionPanel";
+import { sessionErrorText } from "./catalogImportSession";
 import {
-  belegplanErrorText, checkFiles, isRemovalBlocked, rejectionReport, REMOVAL_BLOCKED_TEXT, reportCounters, reportWarnings,
+  checkFiles, isRemovalBlocked, rejectionReport, REMOVAL_BLOCKED_TEXT, reportCounters, reportWarnings,
   sha256Hex, uploadBelegplan, type ParseReport
 } from "./belegplanImport";
 
@@ -39,23 +40,16 @@ export function BelegplanImportPanel({ api, store, onImported, onBusyChange }: {
     setError("");
   }
 
-  async function choosePdf(event: ChangeEvent<HTMLInputElement>) {
+  const choose = (set: (file: File | null) => void) => (event: ChangeEvent<HTMLInputElement>) => {
     const input = event.currentTarget;
     const file = input.files?.[0] ?? null;
     input.value = "";
     reset();
-    setPdf(file);
-    setFileHash(null);
-    if (file) setFileHash(await sha256Hex(file).catch(() => null));
-  }
-
-  function choosePrices(event: ChangeEvent<HTMLInputElement>) {
-    const input = event.currentTarget;
-    const file = input.files?.[0] ?? null;
-    input.value = "";
-    reset();
-    setPrices(file);
-  }
+    set(file);
+    return file;
+  };
+  const choosePrices = choose(setPrices);
+  const choosePdf = choose((file) => { setPdf(file); setFileHash(null); });
 
   async function upload() {
     if (!store || uploading) return;
@@ -74,7 +68,7 @@ export function BelegplanImportPanel({ api, store, onImported, onBusyChange }: {
       if (controller.signal.aborted) {
         setError("Der Upload wurde abgebrochen. Es wurde nichts angelegt.");
       } else {
-        setError(belegplanErrorText(failure));
+        setError(sessionErrorText(failure));
         setReport(rejectionReport(failure));
       }
     } finally {
@@ -86,13 +80,14 @@ export function BelegplanImportPanel({ api, store, onImported, onBusyChange }: {
 
   const blocked = isRemovalBlocked(session, report);
   const warnings = report ? reportWarnings(report) : [];
+  const counters = report ? reportCounters(report) : null;
 
   return <section className="catalog-import panel belegplan-import" aria-labelledby="belegplan-import-title">
     <div className="panel-header"><h3 id="belegplan-import-title">Belegplan (PDF) importieren</h3></div>
     <p>Belegplan-PDF mit Textebene wählen (kein Scan, keine OCR). Das PDF enthält keine Preise: neue Produkte brauchen eine Preisliste mit Zeilen <code>id;preis</code>, bekannte Produkte behalten ihren Preis. Zuerst entsteht nur eine Vorschau; geschrieben wird erst nach deiner Bestätigung.</p>
     <div className="inline-action">
       <label htmlFor="belegplan-pdf-file">Belegplan-PDF wählen</label>
-      <input id="belegplan-pdf-file" type="file" accept=".pdf,application/pdf" disabled={!store || uploading} onChange={(event) => void choosePdf(event)} />
+      <input id="belegplan-pdf-file" type="file" accept=".pdf,application/pdf" disabled={!store || uploading} onChange={(event) => { const file = choosePdf(event); if (file) void sha256Hex(file).then(setFileHash, () => null); }} />
     </div>
     <div className="inline-action">
       <label htmlFor="belegplan-prices-file">Preisliste (CSV, optional)</label>
@@ -107,33 +102,25 @@ export function BelegplanImportPanel({ api, store, onImported, onBusyChange }: {
     {uploading && <LoadingState>PDF wird hochgeladen und gelesen …</LoadingState>}
     {error && <p role="alert" className="notice error">{error}</p>}
 
-    {report && <div className="catalog-review belegplan-report" aria-live="polite">
+    {report && counters && <div className="catalog-review belegplan-report" aria-live="polite">
       <h4>Bericht zum PDF</h4>
       <ul className="import-counters" aria-label="Berichtszähler">
-        {(() => {
-          const counters = reportCounters(report);
-          return <>
-            <li>Seiten: {report.pages}</li>
-            <li>Erkannt: {counters.recognised}</li>
-            <li>Ignoriert: {counters.ignored}</li>
-            <li>Uneinheitlich: {counters.inconsistent}</li>
-            <li>Ohne Kopfzeile: {counters.withoutHeader}</li>
-          </>;
-        })()}
+        {([["Seiten", report.pages], ["Erkannt", counters.recognised], ["Ignoriert", counters.ignored], ["Uneinheitlich", counters.inconsistent], ["Ohne Kopfzeile", counters.withoutHeader]] as const)
+          .map(([label, value]) => <li key={label}>{label}: {value}</li>)}
       </ul>
-      {report.headers.length > 0 && <DataTable label="Kopfzeilen des PDFs"><thead><tr><th>Kategorie</th><th>Meter</th><th>Seite</th><th>Artikel</th></tr></thead><tbody>
-        {report.headers.map((header, index) => <tr key={`${header.category}-${header.meter}-${index}`}><td>{header.category}</td><td>{header.meter}</td><td>{header.page}</td><td>{header.itemCount}</td></tr>)}
+      {report.headers.length > 0 && <DataTable label="Kopfzeilen des PDFs"><thead><tr>{["Kategorie", "Meter", "Seite", "Artikel"].map((name) => <th key={name}>{name}</th>)}</tr></thead><tbody>
+        {report.headers.map((header, index) => <tr key={index}>{[header.category, header.meter, header.page, header.itemCount].map((value, cell) => <td key={cell}>{value}</td>)}</tr>)}
       </tbody></DataTable>}
       {warnings.length > 0 && <ul className="notice" aria-label="Warnungen">{warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>}
       {report.ignored.length > 0 && <details>
         <summary>Ignorierte Zeilen ({report.unparsedItemLines}{report.unparsedItemLines > report.ignored.length ? `, die ersten ${report.ignored.length} gelistet` : ""})</summary>
         <DataTable label="Ignorierte Zeilen"><thead><tr><th>Seite</th><th>Zeile</th><th>Text</th></tr></thead><tbody>
-          {report.ignored.map((line, index) => <tr key={`${line.page}-${line.line}-${index}`}><td>{line.page}</td><td>{line.line}</td><td><code className="cell-wrap">{line.text}</code></td></tr>)}
+          {report.ignored.map((line, index) => <tr key={index}><td>{line.page}</td><td>{line.line}</td><td><code className="cell-wrap">{line.text}</code></td></tr>)}
         </tbody></DataTable>
       </details>}
       {report.priceListIssues.length > 0 && <details>
         <summary>Preisliste: ignorierte Zeilen ({report.priceListIssues.length})</summary>
-        <ul>{report.priceListIssues.map((issue, index) => <li key={`${issue.line}-${index}`}>Zeile {issue.line}: <code>{issue.text}</code></li>)}</ul>
+        <ul>{report.priceListIssues.map((issue, index) => <li key={index}>Zeile {issue.line}: <code>{issue.text}</code></li>)}</ul>
       </details>}
       {session && blocked && <p role="status" className="notice limit-notice"><strong>Entfernen gesperrt.</strong> {REMOVAL_BLOCKED_TEXT}</p>}
       {session && !preview && <div className="toolbar">
