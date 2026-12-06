@@ -235,5 +235,10 @@ of about 4.5 m on these recordings, above `spreadExitDegraded` 4.0 m, so the tri
 quality rule suppresses the wrong-aisle reroute (0 instead of 1). The design's relative acceptance (wrong-aisle delay not above the
 baseline) is therefore NOT met for trilateration with these placeholders. The values are not changed here: they are fixed by the
 spec and are tuned only by the procedure of the design (D8, team decision on `P_target`). The app wiring of the quality input stays
-off until then. No aisle metric (`aisleSwitchCount`, `wrongAisleDetectionDelays`) is reported: the aisle lookup of EP-02 has no Swift
-implementation yet, tests inject a synthetic lookup. No field values: no walk exists.
+off until then. The Swift aisle lookup (`SpatialAisles`, conformance-tested against `spatial/vectors/aisles.json`) exists now, but no
+aisle metric (`aisleSwitchCount`, `wrongAisleDetectionDelays`) is reported for trilateration: it has no aisle posterior (aisle
+behaviour disabled by design). No field values: no walk exists.
+
+Spread against true error on the same two recordings (simulated, trilateration, review measurement): spread p50 6.7 m / 5.1 m
+(stationary60s / wrongAisle), smallest 4.2 m / 4.3 m; true error p50 1.0 m / 0.8 m, p80 1.6 m / 2.7 m. The published spread is two to
+three times the error it is meant to cover; this is the cause of the suppressed reroute (design D7a).

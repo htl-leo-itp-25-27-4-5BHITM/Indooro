@@ -5,7 +5,7 @@ import simd
 @testable import IndooroNavigation
 
 /// use-aisle-confidence-in-navigation group 4: aisle evidence for off-route, driven through the session core with a
-/// synthetic aisle lookup (the EP-02 lookup is injected; there is no Swift implementation of it yet).
+/// synthetic aisle lookup (the lookup is injected; the real one is `SpatialAisles`, see `SpatialAisleVectorTests`).
 final class RouteAisleEvidenceTests: XCTestCase {
     /// Horizontal route along y = 5.5 from x = 5.5 to x = 35.5 on an open 40 x 30 grid.
     /// Aisle bands: y < 11 -> 3 (the route's aisle), 11 <= y < 20 -> 5, y >= 20 -> 0 (open); x in 20..<23 -> 0 (cross-aisle).

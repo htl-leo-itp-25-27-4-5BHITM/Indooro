@@ -511,7 +511,7 @@ unmatched identities with counts to the debug log (`Nicht zugeordnete iBeacons (
 
 ## Navigation quality and aisle confidence (use-aisle-confidence-in-navigation)
 
-All inputs simulated or synthetic; the aisle lookup is injected (`NavigationAisleLookup`), EP-02 has no Swift implementation yet.
+All inputs simulated or synthetic; the aisle lookup is injected (`NavigationAisleLookup`), the Swift implementation is `SpatialAisles`, conformance-tested in `SpatialAisleVectorTests`.
 
 | Class (package `IndooroKit`) | Target | Covers |
 | --- | --- | --- |
