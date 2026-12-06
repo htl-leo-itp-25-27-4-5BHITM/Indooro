@@ -5,7 +5,7 @@ A new session continues from this file. Entry for implementers: `CLOUD-IMPLEMENT
 
 ## Done
 - Audits: `audit/01`–`04` (iOS positioning, lab and field tools, backend and digitalisation, tests/CI/OpenSpec).
-- Research: `research/positioning-methods.md`, `ble-signal-literature.md`, `ble-datasets.md`.
+- Research: `research/positioning-methods.md`, `ble-signal-literature.md`, `ble-datasets.md`, `research/positioning-technologies-comparison.md`.
 - Beacon signal research: prototype `tools/sim-lab`, experiments, `research/beacon-signal/{PARAMETERS,RESULTS}.md`, figures, raw JSON.
 - Sprint interim report (German): `SPRINT-BEACON-RESULTS.md`.
 - Decisions: `ARCHITECTURE-DECISIONS.md` (AD-1 … AD-12).
