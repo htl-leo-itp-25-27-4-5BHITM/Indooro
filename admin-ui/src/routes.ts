@@ -17,6 +17,11 @@ export function canManageStore(role: string | null | undefined): boolean {
   return canWrite(role) && role !== "store-editor";
 }
 
+/** Offers are maintained by the managers only; the two staff roles get 403 from the backend (EP-49 keeps new endpoints closed). */
+export function canManageOffers(role: string | null | undefined): boolean {
+  return role === "admin" || role === "region-manager" || role === "store-manager";
+}
+
 const staffRoles: readonly string[] = ["admin", "region-manager", ...STORE_ROLES];
 
 export interface CurrentUser {
@@ -72,6 +77,11 @@ export function candidateAccess(pathname: string, role: string, requestedStoreId
   if (pathname === "/admin/next/stores/readiness/" || pathname === "/admin/next/stores/readiness") {
     if (isStoreScoped(role) && (!requestedStoreId || requestedStoreId !== scopeStoreId)) return "forbidden";
     return staffRoles.includes(role) ? "allowed" : "forbidden";
+  }
+  if (pathname === "/admin/next/stores/offers/" || pathname === "/admin/next/stores/offers") {
+    if (!canManageOffers(role)) return "forbidden";
+    if (role === "store-manager" && (!requestedStoreId || requestedStoreId !== scopeStoreId)) return "forbidden";
+    return "allowed";
   }
   if (pathname === "/admin/next/stores/new/" || pathname === "/admin/next/stores/new") {
     return role === "admin" || role === "region-manager" ? "allowed" : "forbidden";

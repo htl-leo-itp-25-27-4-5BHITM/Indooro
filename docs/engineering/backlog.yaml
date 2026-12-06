@@ -54,20 +54,20 @@ changes:
   - {id: add-device-rssi-offset-calibration,   ep: EP-35, program: positioning, wave: 4, cloud: 2, lane: swift,    depends_on: [EP-03, EP-05],         soft: [EP-06, EP-08, EP-09, EP-10, EP-18], status: ready-after-deps}
   - {id: add-fingerprint-radio-map-estimator,  ep: EP-36, program: positioning, wave: 5, cloud: 2, lane: swift,    depends_on: [EP-05, EP-10],         soft: [EP-08, EP-09, EP-18],  status: blocked-team}
   - {id: add-offline-store-package,            ep: EP-41, program: shopper,      wave: 5, cloud: 1, lane: backend-shopper, depends_on: [], soft: [EP-14, EP-15, EP-21], status: merged-open-human-tasks}
-  - {id: add-guidance-instructions-model,      ep: EP-40, program: positioning, wave: 4, cloud: 2, lane: swift,    depends_on: [],                     soft: [EP-07, EP-39, EP-38], status: review}
+  - {id: add-guidance-instructions-model,      ep: EP-40, program: positioning, wave: 4, cloud: 2, lane: swift,    depends_on: [],                     soft: [EP-07, EP-39, EP-38], status: merged-open-human-tasks}
   - {id: add-ios-guidance-banner-ui,           ep: EP-78, program: positioning, wave: 6, cloud: 2, lane: swift,    depends_on: [EP-40],               soft: [EP-07, EP-39], status: ready-after-deps}
   - {id: add-privacy-and-retention-controls,   ep: EP-47, program: platform,       wave: 5, cloud: 1, lane: backend-platform, depends_on: [],            soft: [EP-46, EP-48],   status: merged-open-human-tasks}
   - {id: improve-product-search-relevance,     ep: EP-42, program: shopper,        wave: 5, cloud: 1, lane: backend-shopper, depends_on: [],                  soft: [EP-21],              status: merged-open-human-tasks}
   - {id: add-product-availability-and-relocation, ep: EP-44, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-21], soft: [], status: merged-open-human-tasks}
   - {id: add-shopper-list-refresh-by-ids,      ep: EP-79, program: shopper,      wave: 6, cloud: 2, lane: swift,    depends_on: [EP-44], soft: [EP-38, EP-74, EP-75], status: ready-after-deps}
-  - {id: add-offers-and-promotion-placements,  ep: EP-45, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-21], soft: [EP-44], status: in-progress}
+  - {id: add-offers-and-promotion-placements,  ep: EP-45, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-21], soft: [EP-44], status: merged-open-human-tasks}
   - {id: add-anonymous-path-analytics,         ep: EP-46, program: platform,     wave: 5, cloud: 1, lane: backend-platform, depends_on: [], soft: [EP-47], status: blocked-team}
   - {id: add-backend-observability,            ep: EP-51, program: platform,     wave: 5, cloud: 1, lane: backend-platform, depends_on: [], soft: [EP-50, EP-47], status: merged-open-human-tasks}
   - {id: add-admin-audit-log,                  ep: EP-48, program: platform,      wave: 5, cloud: 1, lane: backend-platform, depends_on: [],                soft: [EP-15, EP-20, EP-45, EP-47], status: blocked}
   - {id: unify-api-error-model,                ep: EP-50, program: quality,        wave: 5, cloud: 1, lane: contract, depends_on: [],                  soft: [EP-67],              status: merged-open-human-tasks}
-  - {id: add-store-staff-roles,                ep: EP-49, program: platform,     wave: 5, cloud: 1, lane: backend-platform, depends_on: [],          soft: [EP-14, EP-16, EP-20, EP-48], status: in-progress}
+  - {id: add-store-staff-roles,                ep: EP-49, program: platform,     wave: 5, cloud: 1, lane: backend-platform, depends_on: [],          soft: [EP-14, EP-16, EP-20, EP-48], status: review}
   - {id: add-benchmark-report-generator,      ep: EP-62, program: simulation,  wave: 5, cloud: 1, lane: simlab,   depends_on: [EP-09],                soft: [EP-26, EP-11],        status: merged-open-human-tasks}
-  - {id: add-beacon-plan-review-ui,            ep: EP-53, program: integration, wave: 5, cloud: 1, lane: editor,   depends_on: [EP-17],                soft: [EP-12, EP-23, EP-24], status: in-progress}
+  - {id: add-beacon-plan-review-ui,            ep: EP-53, program: integration, wave: 5, cloud: 1, lane: editor,   depends_on: [EP-17],                soft: [EP-12, EP-23, EP-24], status: merged-open-human-tasks}
   - {id: compare-positioning-technologies-study, ep: EP-63, program: positioning, wave: 6, cloud: 1, lane: docs, depends_on: [], soft: [EP-30, EP-09], status: merged-open-human-tasks}
   - {id: improve-admin-ui-accessibility,       ep: EP-55, program: quality,        wave: 5, cloud: 1, lane: admin-ui, depends_on: [], soft: [EP-23, EP-48], status: review}
   - {id: add-beacon-inventory-import,          ep: EP-66, program: digitalization, wave: 5, cloud: 1, lane: layout, depends_on: [],                   soft: [EP-14, EP-49],    status: review}
@@ -75,17 +75,17 @@ changes:
   - {id: add-synthetic-store-generator,        ep: EP-58, program: simulation,  wave: 5, cloud: 1, lane: simlab,   depends_on: [EP-08],                soft: [EP-09, EP-17, EP-26], status: merged-open-human-tasks}
   - {id: add-beacon-placement-optimizer,       ep: EP-60, program: simulation,  wave: 5, cloud: 1, lane: simlab,   depends_on: [EP-08, EP-09, EP-17], soft: [EP-25, EP-58, EP-16], status: merged-open-human-tasks}
   - {id: add-demo-store-seed,                  ep: EP-72, program: quality,     wave: 5, cloud: 1, lane: backend-platform, depends_on: [EP-02], soft: [EP-12, EP-71, EP-58], status: merged-open-human-tasks}
-  - {id: add-store-entrance-detection,         ep: EP-73, program: shopper,      wave: 5, cloud: 2, lane: swift,    depends_on: [],                     soft: [EP-05, EP-14, EP-41], status: review}
+  - {id: add-store-entrance-detection,         ep: EP-73, program: shopper,      wave: 5, cloud: 2, lane: swift,    depends_on: [],                     soft: [EP-05, EP-14, EP-41], status: merged-open-human-tasks}
   - {id: add-local-dev-stack,                  ep: EP-71, program: quality,        wave: 5, cloud: 1, lane: docs,     depends_on: [],                     soft: [EP-72, EP-56, EP-51], status: merged-open-human-tasks}
   - {id: harden-field-scripts,                 ep: EP-64, program: quality,     wave: 5, cloud: 1, lane: field,    depends_on: [EP-03],              soft: [EP-25],             status: merged-open-human-tasks}
   - {id: add-contract-compatibility-check,     ep: EP-67, program: quality,        wave: 5, cloud: 1, lane: ci,       depends_on: [],                  soft: [EP-28],             status: merged-open-human-tasks}
   - {id: add-app-path-analytics-collector,    ep: EP-76, program: platform,     wave: 6, cloud: 2, lane: swift,    depends_on: [EP-46], soft: [EP-05, EP-34, EP-47], status: blocked-team}
-  - {id: add-swift-core-property-and-fuzz-tests, ep: EP-69, program: foundation, wave: 5, cloud: 1, lane: swift, depends_on: [EP-01], soft: [EP-04, EP-05, EP-32, EP-34, EP-37], status: review}
+  - {id: add-swift-core-property-and-fuzz-tests, ep: EP-69, program: foundation, wave: 5, cloud: 1, lane: swift, depends_on: [EP-01], soft: [EP-04, EP-05, EP-32, EP-34, EP-37], status: merged-open-human-tasks}
   - {id: add-routing-and-search-performance-benchmarks, ep: EP-70, program: quality, wave: 6, cloud: 1, lane: backend-platform, depends_on: [], soft: [EP-38, EP-42, EP-51], status: merged-open-human-tasks}
   - {id: add-backend-property-tests,           ep: EP-68, program: quality,        wave: 5, cloud: 1, lane: backend-platform, depends_on: [],                  soft: [EP-15, EP-22, EP-38], status: merged}
   - {id: add-admin-path-heatmap-page,          ep: EP-77, program: platform,     wave: 6, cloud: 1, lane: admin-ui, depends_on: [EP-46], soft: [EP-55, EP-56, EP-76, EP-81, EP-82], status: blocked-team}
   - {id: add-store-list-readiness-overview,    ep: EP-81, program: digitalization, wave: 6, cloud: 1, lane: layout, depends_on: [EP-16], soft: [EP-49, EP-48, EP-52], status: ready-after-deps}
-  - {id: add-ios-offline-store-package-client, ep: EP-74, program: shopper,        wave: 6, cloud: 2, lane: swift,    depends_on: [EP-41], soft: [EP-75, EP-76, EP-79, EP-14, EP-21, EP-44], status: ready-after-deps}
+  - {id: add-ios-offline-store-package-client, ep: EP-74, program: shopper,        wave: 6, cloud: 2, lane: swift,    depends_on: [EP-41], soft: [EP-75, EP-76, EP-79, EP-14, EP-21, EP-44], status: in-progress}
   - {id: add-admin-form-error-accessibility,   ep: EP-82, program: quality,        wave: 6, cloud: 1, lane: admin-ui, depends_on: [EP-55], soft: [EP-14, EP-21, EP-44, EP-56], status: ready-after-deps}
   - {id: split-admin-ui-bundle-by-route,       ep: EP-100, program: quality, wave: 6, cloud: 1, lane: admin-ui, depends_on: [], soft: [EP-19, EP-22, EP-23, EP-44, EP-48, EP-52, EP-55, EP-66], status: merged-open-human-tasks}
   - {id: wire-generated-store-families-into-benchmark-corpus, ep: EP-83, program: simulation, wave: 6, cloud: 1, lane: simlab, depends_on: [EP-58, EP-09], soft: [EP-62, EP-26, EP-17, EP-84], status: merged-open-human-tasks}
@@ -96,11 +96,13 @@ changes:
   - {id: accept-readiness-enum-additions-in-contract-ledger, ep: EP-97, program: quality, wave: 6, cloud: 1, lane: contract, depends_on: [EP-67], soft: [EP-50, EP-92], status: merged-open-human-tasks}
   - {id: fix-pdf-export-long-product-ids, ep: EP-99, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [], soft: [EP-22, EP-68], status: merged}
   - {id: evaluate-continuous-truth-in-positioning-lab, ep: EP-101, program: simulation, wave: 6, cloud: 1, lane: beaconlab, depends_on: [EP-11], soft: [EP-09, EP-29], status: merged-open-human-tasks}
-  - {id: add-swift-spatial-conformance-runner, ep: EP-102, program: foundation, wave: 6, cloud: 1, lane: swift, depends_on: [EP-01, EP-02, EP-04], soft: [EP-06], status: review}
+  - {id: add-swift-spatial-conformance-runner, ep: EP-102, program: foundation, wave: 6, cloud: 1, lane: swift, depends_on: [EP-01, EP-02, EP-04], soft: [EP-06], status: merged-open-human-tasks}
   - {id: stabilize-beacon-lab-tests-under-load, ep: EP-103, program: quality, wave: 6, cloud: 1, lane: beaconlab, depends_on: [], soft: [EP-101], status: merged}
   - {id: fix-remaining-doc-path-drift, ep: EP-98, program: quality, wave: 6, cloud: 1, lane: docs, depends_on: [], soft: [EP-30], status: ready}
-  - {id: fix-ops-script-test-discovery,        ep: EP-95, program: quality,     wave: 6, cloud: 1, lane: ci,       depends_on: [],                   soft: [EP-28, EP-71],      status: ready}
-  - {id: improve-search-compound-query-matching, ep: EP-96, program: shopper, wave: 6, cloud: 1, lane: backend-shopper, depends_on: [EP-42], soft: [EP-44, EP-70, EP-21], status: review}
+  - {id: fix-ops-script-test-discovery,        ep: EP-95, program: quality,     wave: 6, cloud: 1, lane: ci,       depends_on: [],                   soft: [EP-28, EP-71],      status: merged}
+  - {id: improve-search-compound-query-matching, ep: EP-96, program: shopper, wave: 6, cloud: 1, lane: backend-shopper, depends_on: [EP-42], soft: [EP-44, EP-70, EP-21], status: merged-open-human-tasks}
+  - {id: fix-recording-marker-combining-scalars, ep: EP-105, program: quality, wave: 6, cloud: 1, lane: recording, depends_on: [EP-03], soft: [EP-69], status: merged-open-human-tasks}
+  - {id: fix-layout-decoding-number-overflow, ep: EP-104, program: quality, wave: 6, cloud: 1, lane: swift, depends_on: [EP-01], soft: [EP-69], status: in-progress}
 lanes:
   swift: "swift/indooro-EinkaeuferFinal/** : one writing session at a time"
   spatial: "spatial/** plus the conformance runners in each language"
@@ -119,6 +121,7 @@ lanes:
   admin-ui: "admin-ui/src/*.tsx, *.ts and style.css outside admin-ui/src/editor/** (lane editor, layout) and outside the catalogue pages CatalogImport.tsx, ProductCsvImport.tsx, ProductsPage.tsx (lane catalog), plus admin-ui/tests/browser/** and admin-ui/playwright.config.ts: one writing change at a time; BeaconsPage.tsx follows EP-14 (layout lane) first"
   field: "scripts/field/** : one writing change at a time (EP-64 harden-field-scripts, EP-65 add-recording-anonymisation-tool; EP-03 and EP-25 touch single files there, see lane_notes)"
 lane_notes:
+  - "EP-105 (fix-recording-marker-combining-scalars, lane recording) edits only RecordingMetadata (NavigationReplay.swift lines 354-375), RecordingMetadataTests and RecordingConformanceTests. It may run beside a swift-lane change that touches none of these files (checked 2026-12-06: PRs 433, 436, 444 do not; EP-69 only flips its known-defect test afterwards, see its task 3.3); otherwise it waits."
   - "EP-01, EP-03 and EP-05 all edit NavigationReplay.swift; EP-01 and EP-05 edit Packages/IndooroKit/Package.swift. Tasks of EP-03 under swift/ run only while no swift-lane change is in progress, and after EP-01 is merged."
   - "EP-06 adds benchmark entries under tools/sim-lab; EP-10 touches the benchmark interface. Both do this only when no simlab-lane change is in progress."
   - "Flyway: take the next free number at merge time (latest on main: V20)."

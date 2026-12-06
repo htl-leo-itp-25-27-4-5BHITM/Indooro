@@ -18,6 +18,14 @@ test("candidate direct links deny unknown roles and unknown paths", () => {
   assert.equal(candidateAccess("/admin/next/stores/readiness/", "store-manager"), "forbidden");
   assert.equal(candidateAccess("/admin/next/stores/readiness/", "region-manager", "store-2", null), "allowed");
   assert.equal(candidateAccess("/admin/next/stores/readiness/", "viewer", "store-1", "store-1"), "forbidden");
+  assert.equal(candidateAccess("/admin/next/stores/offers/", "store-manager", "store-1", "store-1"), "allowed");
+  assert.equal(candidateAccess("/admin/next/stores/offers/", "store-manager", "store-2", "store-1"), "forbidden");
+  assert.equal(candidateAccess("/admin/next/stores/offers/", "store-manager"), "forbidden");
+  assert.equal(candidateAccess("/admin/next/stores/offers", "region-manager", "store-2", null), "allowed");
+  assert.equal(candidateAccess("/admin/next/stores/offers/", "admin", "store-1", null), "allowed");
+  assert.equal(candidateAccess("/admin/next/stores/offers/", "viewer", "store-1", "store-1"), "forbidden");
+  assert.equal(candidateAccess("/admin/next/stores/offers/", "store-editor", "store-1", "store-1"), "forbidden");
+  assert.equal(candidateAccess("/admin/next/stores/offers/", "store-viewer", "store-1", "store-1"), "forbidden");
   assert.equal(candidateAccess("/admin/next/stores/", "region-manager"), "allowed");
   assert.equal(candidateAccess("/admin/next/regions/", "region-manager"), "allowed");
   assert.equal(candidateAccess("/admin/next/regions/", "store-manager"), "forbidden");

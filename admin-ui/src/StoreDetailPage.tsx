@@ -2,7 +2,7 @@ import { EmptyState } from "./EmptyState";
 import { ErrorState, describeError, LoadingState } from "./PageState";
 import { useEffect, useState, type FormEvent } from "react";
 import { ApiClientError, type ApiClient } from "./api/client";
-import { canManageStore, canWrite, isStoreScoped, type CurrentUser } from "./routes";
+import { canManageOffers, canManageStore, canWrite, isStoreScoped, type CurrentUser } from "./routes";
 import { READINESS_PROFILE_OPTIONS, profileLabel } from "./readiness";
 import { StoreSetupSection } from "./StoreSetupSection";
 
@@ -120,7 +120,7 @@ export function StoreDetailPage({ api, user }: { api: ApiClient; user: CurrentUs
   const released = store.released ?? true;
 
   return <div className="store-detail-page">
-    <div className="page-intro"><div><p className="eyebrow">{store.region.code} · {store.storeCode}</p><h1>{store.name}</h1><p>{store.street}, {store.zipCode} {store.city} · {store.status === "ACTIVE" ? "Aktiv" : "Archiviert"}</p></div><div className="form-actions"><a className="button" href={`/admin/next/stores/readiness/?storeId=${encodeURIComponent(store.id)}`}>Pilot-Bereitschaft</a><a className="button" href={`/admin/next/stores/anchors/?storeId=${encodeURIComponent(store.id)}`}>QR-Codes drucken</a><a className="button" href="/admin/next/stores/">Zur Store-Liste</a></div></div>
+    <div className="page-intro"><div><p className="eyebrow">{store.region.code} · {store.storeCode}</p><h1>{store.name}</h1><p>{store.street}, {store.zipCode} {store.city} · {store.status === "ACTIVE" ? "Aktiv" : "Archiviert"}</p></div><div className="form-actions"><a className="button" href={`/admin/next/stores/readiness/?storeId=${encodeURIComponent(store.id)}`}>Pilot-Bereitschaft</a>{canManageOffers(user.role) && <a className="button" href={`/admin/next/stores/offers/?storeId=${encodeURIComponent(store.id)}`}>Angebote</a>}<a className="button" href={`/admin/next/stores/anchors/?storeId=${encodeURIComponent(store.id)}`}>QR-Codes drucken</a><a className="button" href="/admin/next/stores/">Zur Store-Liste</a></div></div>
     {created && !notice && <p className="notice success-state" role="status">Store „{store.name}“ wurde angelegt.</p>}
     {notice && <p className="notice success-state" role="status">{notice}</p>}
     {mutationError && <div className="notice error-state" role="alert"><strong>Änderung nicht gespeichert</strong><p>{mutationError}</p></div>}
