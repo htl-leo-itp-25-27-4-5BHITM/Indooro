@@ -1,0 +1,97 @@
+{
+ "id": "jump-across-outage",
+ "description": "Valid estimates 8 m apart at t=0 and t=3 with two failed epochs between: one pair, one jump. Layout: two vertical aisles (V2_0 = label 1 at x 2..3, V6_0 = label 2 at x 6..7, y 0..9), open area y >= 10 (label 0), shelves label 0.",
+ "layout": {
+  "shopName": "vector-two-aisles",
+  "gridSize": {
+   "width": 10,
+   "height": 20
+  },
+  "elements": [
+   {
+    "type": "shelf",
+    "x": 0,
+    "y": 0,
+    "width": 2,
+    "height": 10
+   },
+   {
+    "type": "shelf",
+    "x": 4,
+    "y": 0,
+    "width": 2,
+    "height": 10
+   },
+   {
+    "type": "shelf",
+    "x": 8,
+    "y": 0,
+    "width": 2,
+    "height": 10
+   }
+  ]
+ },
+ "config": {
+  "warmupS": 0.0
+ },
+ "tStart": 0.0,
+ "truth": [
+  [
+   0.0,
+   2.5,
+   2.0
+  ],
+  [
+   1.0,
+   2.5,
+   2.0
+  ],
+  [
+   2.0,
+   2.5,
+   2.0
+  ],
+  [
+   3.0,
+   2.5,
+   2.0
+  ]
+ ],
+ "ticks": [
+  {
+   "t": 0.0,
+   "position": {
+    "x": 2.5,
+    "y": 2.0
+   }
+  },
+  {
+   "t": 1.0,
+   "position": null
+  },
+  {
+   "t": 2.0,
+   "position": null
+  },
+  {
+   "t": 3.0,
+   "position": {
+    "x": 2.5,
+    "y": 10.0
+   }
+  }
+ ],
+ "heard": [
+  0.0,
+  1.0,
+  2.0,
+  3.0
+ ],
+ "eventWindow": null,
+ "expected": {
+  "epochs": 4,
+  "failureRate": 0.5,
+  "jumpPairs": 1,
+  "jumpRate": 1.0
+ }
+}

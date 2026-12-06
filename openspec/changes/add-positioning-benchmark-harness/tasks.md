@@ -1,18 +1,18 @@
 ## 0. Preconditions
 
-- [ ] 0.1 Confirm `add-simulation-lab-core` is merged: `pip install -c tools/sim-lab/constraints.txt -e "tools/sim-lab[dev]" && simlab describe scenarios` lists the 13 catalogue scenarios.
-- [ ] 0.2 Confirm `port-navigation-core-to-linux` and `add-positioning-strategy-interface` are merged: `ls openspec/specs | grep -i -E "positioning|spatial"`, then in a `swift:6.x` container `swift build -c release --product indooro-replay` (command as documented by the merged EP-05) and `.build/release/indooro-replay --help`. If any step fails, stop and report BLOCKER.
-- [ ] 0.3 Confirm `extend-recording-format-provenance` and `define-spatial-store-model` are merged: `ls recording/schema/indooro-recording-3.schema.json spatial/vectors/*.json`.
-- [ ] 0.4 Record the starting state: `git log -1 --format=%H`, `ls tools/sim-lab/benchmark 2>&1` (expected: absent), `python3 --version`.
+- [x] 0.1 Confirm `add-simulation-lab-core` is merged: `pip install -c tools/sim-lab/constraints.txt -e "tools/sim-lab[dev]" && simlab describe scenarios` lists the 13 catalogue scenarios.
+- [x] 0.2 Confirm `port-navigation-core-to-linux` and `add-positioning-strategy-interface` are merged: `ls openspec/specs | grep -i -E "positioning|spatial"`, then in a `swift:6.x` container `swift build -c release --product indooro-replay` (command as documented by the merged EP-05) and `.build/release/indooro-replay --help`. If any step fails, stop and report BLOCKER.
+- [x] 0.3 Confirm `extend-recording-format-provenance` and `define-spatial-store-model` are merged: `ls recording/schema/indooro-recording-3.schema.json spatial/vectors/*.json`.
+- [x] 0.4 Record the starting state: `git log -1 --format=%H`, `ls tools/sim-lab/benchmark 2>&1` (expected: absent), `python3 --version`.
 - [ ] 0.5 Read the merged `indooro-replay` documentation and write down in the PR description the exact flags, `--version` behaviour, strategy ids, and the field names of `indooro-position-comparison/2` that the adapter will use (design D3); adjust D3 assumptions in this change's `design.md` if they differ.
-- [ ] 0.6 Create branch `eng/add-positioning-benchmark-harness`; run `npx -y @fission-ai/openspec@1.3.1 validate add-positioning-benchmark-harness --strict`.
+- [x] 0.6 Create branch `eng/add-positioning-benchmark-harness`; run `npx -y @fission-ai/openspec@1.3.1 validate add-positioning-benchmark-harness --strict`.
 
 ## 1. Metric core (tests first, no Swift)
 
-- [ ] 1.1 Create `tools/sim-lab/benchmark/vectors/metrics/*.json` with hand-made truth and estimate tracks and expected values for every metric of design D4 (aisle partition with failures, invalid points in silence, calibration, jumps including across outages, jitter windows, no-fix run, recovery time, truth outside aisle); each vector states the layout it uses (small inline layout with two parallel aisles).
-- [ ] 1.2 Write `tests/bench/test_metric_vectors.py` that loads the vectors and calls `indooro_sim.bench.metrics.compute_run_metrics`; expect failure until 1.3.
+- [x] 1.1 Create `tools/sim-lab/benchmark/vectors/metrics/*.json` with hand-made truth and estimate tracks and expected values for every metric of design D4 (aisle partition with failures, invalid points in silence, calibration, jumps including across outages, jitter windows, no-fix run, recovery time, truth outside aisle); each vector states the layout it uses (small inline layout with two parallel aisles).
+- [x] 1.2 Write `tests/bench/test_metric_vectors.py` that loads the vectors and calls `indooro_sim.bench.metrics.compute_run_metrics`; expect failure until 1.3.
 - [ ] 1.3 Implement `indooro_sim/bench/metrics.py` per D4 (epoch grid, zero-order hold, truth interpolation, aisle labels from `indooro_sim.spatial`, partition, along/cross error, jump, jitter, TTFF on raw ticks, recovery); make the vector test pass; add a test that the per-epoch records returned by `compute_run_metrics` sum to the run's epoch counts.
-- [ ] 1.4 Implement `indooro_sim/bench/stats.py` (per-cell summary, percentile bootstrap with `bootstrapSeed`, stratified aggregate bootstrap, paired differences, `exploratory` flag) with `tests/bench/test_stats.py` (known small inputs, reproducible intervals, equal-weight aggregation for non-percentiles, pooled percentiles and paired whole-run resampling).
+- [x] 1.4 Implement `indooro_sim/bench/stats.py` (per-cell summary, percentile bootstrap with `bootstrapSeed`, stratified aggregate bootstrap, paired differences, `exploratory` flag) with `tests/bench/test_stats.py` (known small inputs, reproducible intervals, equal-weight aggregation for non-percentiles, pooled percentiles and paired whole-run resampling).
 - [ ] 1.5 Mark `indooro_sim/metrics.py` (prototype) as superseded in its docstring; do not delete it (experiments import it).
 
 ## 2. Corpus, layouts, plans

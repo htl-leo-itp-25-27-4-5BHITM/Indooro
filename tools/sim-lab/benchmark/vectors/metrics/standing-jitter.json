@@ -1,0 +1,235 @@
+{
+ "id": "standing-jitter",
+ "description": "Truth stands 12 s; estimates alternate +-0.5 m in x; after dropping 3 s the RMS about the mean is 0.5 m. Spread radius 0.4 m covers only error 0. Layout: two vertical aisles (V2_0 = label 1 at x 2..3, V6_0 = label 2 at x 6..7, y 0..9), open area y >= 10 (label 0), shelves label 0.",
+ "layout": {
+  "shopName": "vector-two-aisles",
+  "gridSize": {
+   "width": 10,
+   "height": 20
+  },
+  "elements": [
+   {
+    "type": "shelf",
+    "x": 0,
+    "y": 0,
+    "width": 2,
+    "height": 10
+   },
+   {
+    "type": "shelf",
+    "x": 4,
+    "y": 0,
+    "width": 2,
+    "height": 10
+   },
+   {
+    "type": "shelf",
+    "x": 8,
+    "y": 0,
+    "width": 2,
+    "height": 10
+   }
+  ]
+ },
+ "config": {
+  "warmupS": 1.0
+ },
+ "tStart": 0.0,
+ "truth": [
+  [
+   0.0,
+   2.5,
+   5.0
+  ],
+  [
+   1.0,
+   2.5,
+   5.0
+  ],
+  [
+   2.0,
+   2.5,
+   5.0
+  ],
+  [
+   3.0,
+   2.5,
+   5.0
+  ],
+  [
+   4.0,
+   2.5,
+   5.0
+  ],
+  [
+   5.0,
+   2.5,
+   5.0
+  ],
+  [
+   6.0,
+   2.5,
+   5.0
+  ],
+  [
+   7.0,
+   2.5,
+   5.0
+  ],
+  [
+   8.0,
+   2.5,
+   5.0
+  ],
+  [
+   9.0,
+   2.5,
+   5.0
+  ],
+  [
+   10.0,
+   2.5,
+   5.0
+  ],
+  [
+   11.0,
+   2.5,
+   5.0
+  ],
+  [
+   12.0,
+   2.5,
+   5.0
+  ]
+ ],
+ "ticks": [
+  {
+   "t": 0.0,
+   "position": {
+    "x": 2.5,
+    "y": 5.0
+   }
+  },
+  {
+   "t": 1.0,
+   "position": {
+    "x": 3.0,
+    "y": 5.0
+   },
+   "spreadMeters": 0.4
+  },
+  {
+   "t": 2.0,
+   "position": {
+    "x": 2.0,
+    "y": 5.0
+   },
+   "spreadMeters": 0.4
+  },
+  {
+   "t": 3.0,
+   "position": {
+    "x": 3.0,
+    "y": 5.0
+   },
+   "spreadMeters": 0.4
+  },
+  {
+   "t": 4.0,
+   "position": {
+    "x": 2.0,
+    "y": 5.0
+   },
+   "spreadMeters": 0.4
+  },
+  {
+   "t": 5.0,
+   "position": {
+    "x": 3.0,
+    "y": 5.0
+   },
+   "spreadMeters": 0.4
+  },
+  {
+   "t": 6.0,
+   "position": {
+    "x": 2.0,
+    "y": 5.0
+   },
+   "spreadMeters": 0.4
+  },
+  {
+   "t": 7.0,
+   "position": {
+    "x": 3.0,
+    "y": 5.0
+   },
+   "spreadMeters": 0.4
+  },
+  {
+   "t": 8.0,
+   "position": {
+    "x": 2.0,
+    "y": 5.0
+   },
+   "spreadMeters": 0.4
+  },
+  {
+   "t": 9.0,
+   "position": {
+    "x": 3.0,
+    "y": 5.0
+   },
+   "spreadMeters": 0.4
+  },
+  {
+   "t": 10.0,
+   "position": {
+    "x": 2.0,
+    "y": 5.0
+   },
+   "spreadMeters": 0.4
+  },
+  {
+   "t": 11.0,
+   "position": {
+    "x": 3.0,
+    "y": 5.0
+   },
+   "spreadMeters": 0.4
+  },
+  {
+   "t": 12.0,
+   "position": {
+    "x": 2.0,
+    "y": 5.0
+   },
+   "spreadMeters": 0.4
+  }
+ ],
+ "heard": [
+  0.0,
+  1.0,
+  2.0,
+  3.0,
+  4.0,
+  5.0,
+  6.0,
+  7.0,
+  8.0,
+  9.0,
+  10.0,
+  11.0,
+  12.0
+ ],
+ "eventWindow": null,
+ "expected": {
+  "epochs": 12,
+  "standingJitter": 0.5,
+  "spreadCoverage": {
+   "n": 12,
+   "missing": 0,
+   "coverage": 0.0
+  }
+ }
+}

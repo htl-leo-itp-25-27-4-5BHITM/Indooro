@@ -1,0 +1,202 @@
+{
+ "id": "truth-outside-aisle",
+ "description": "Truth stands in the open area: no aisle epochs, errors still counted. Layout: two vertical aisles (V2_0 = label 1 at x 2..3, V6_0 = label 2 at x 6..7, y 0..9), open area y >= 10 (label 0), shelves label 0.",
+ "layout": {
+  "shopName": "vector-two-aisles",
+  "gridSize": {
+   "width": 10,
+   "height": 20
+  },
+  "elements": [
+   {
+    "type": "shelf",
+    "x": 0,
+    "y": 0,
+    "width": 2,
+    "height": 10
+   },
+   {
+    "type": "shelf",
+    "x": 4,
+    "y": 0,
+    "width": 2,
+    "height": 10
+   },
+   {
+    "type": "shelf",
+    "x": 8,
+    "y": 0,
+    "width": 2,
+    "height": 10
+   }
+  ]
+ },
+ "config": {
+  "warmupS": 1.0
+ },
+ "tStart": 0.0,
+ "truth": [
+  [
+   0.0,
+   5.0,
+   15.0
+  ],
+  [
+   1.0,
+   5.0,
+   15.0
+  ],
+  [
+   2.0,
+   5.0,
+   15.0
+  ],
+  [
+   3.0,
+   5.0,
+   15.0
+  ],
+  [
+   4.0,
+   5.0,
+   15.0
+  ],
+  [
+   5.0,
+   5.0,
+   15.0
+  ],
+  [
+   6.0,
+   5.0,
+   15.0
+  ],
+  [
+   7.0,
+   5.0,
+   15.0
+  ],
+  [
+   8.0,
+   5.0,
+   15.0
+  ],
+  [
+   9.0,
+   5.0,
+   15.0
+  ],
+  [
+   10.0,
+   5.0,
+   15.0
+  ]
+ ],
+ "ticks": [
+  {
+   "t": 0.0,
+   "position": {
+    "x": 5.0,
+    "y": 15.0
+   }
+  },
+  {
+   "t": 1.0,
+   "position": {
+    "x": 5.0,
+    "y": 15.0
+   }
+  },
+  {
+   "t": 2.0,
+   "position": {
+    "x": 5.0,
+    "y": 15.0
+   }
+  },
+  {
+   "t": 3.0,
+   "position": {
+    "x": 5.0,
+    "y": 15.0
+   }
+  },
+  {
+   "t": 4.0,
+   "position": {
+    "x": 5.0,
+    "y": 15.0
+   }
+  },
+  {
+   "t": 5.0,
+   "position": {
+    "x": 5.0,
+    "y": 15.0
+   }
+  },
+  {
+   "t": 6.0,
+   "position": {
+    "x": 5.0,
+    "y": 15.0
+   }
+  },
+  {
+   "t": 7.0,
+   "position": {
+    "x": 5.0,
+    "y": 15.0
+   }
+  },
+  {
+   "t": 8.0,
+   "position": {
+    "x": 5.0,
+    "y": 15.0
+   }
+  },
+  {
+   "t": 9.0,
+   "position": {
+    "x": 5.0,
+    "y": 17.0
+   }
+  },
+  {
+   "t": 10.0,
+   "position": {
+    "x": 5.0,
+    "y": 17.0
+   }
+  }
+ ],
+ "heard": [
+  0.0,
+  1.0,
+  2.0,
+  3.0,
+  4.0,
+  5.0,
+  6.0,
+  7.0,
+  8.0,
+  9.0,
+  10.0
+ ],
+ "eventWindow": null,
+ "expected": {
+  "epochs": 10,
+  "failureRate": 0.0,
+  "aisleEpochs": 0,
+  "aisleCorrect": null,
+  "wrongAisle": null,
+  "aisleUndecided": null,
+  "aisleFailed": null,
+  "alongErrorMean": null,
+  "mean": 0.4,
+  "p50": 0.0,
+  "p90": 2.0,
+  "jumpPairs": 9
+ }
+}

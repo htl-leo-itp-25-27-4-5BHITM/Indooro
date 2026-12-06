@@ -1,0 +1,183 @@
+{
+ "id": "point-in-silence",
+ "description": "Every tick carries a point but no known beacon was heard: every epoch fails for every strategy. Layout: two vertical aisles (V2_0 = label 1 at x 2..3, V6_0 = label 2 at x 6..7, y 0..9), open area y >= 10 (label 0), shelves label 0.",
+ "layout": {
+  "shopName": "vector-two-aisles",
+  "gridSize": {
+   "width": 10,
+   "height": 20
+  },
+  "elements": [
+   {
+    "type": "shelf",
+    "x": 0,
+    "y": 0,
+    "width": 2,
+    "height": 10
+   },
+   {
+    "type": "shelf",
+    "x": 4,
+    "y": 0,
+    "width": 2,
+    "height": 10
+   },
+   {
+    "type": "shelf",
+    "x": 8,
+    "y": 0,
+    "width": 2,
+    "height": 10
+   }
+  ]
+ },
+ "config": {
+  "warmupS": 1.0
+ },
+ "tStart": 0.0,
+ "truth": [
+  [
+   0.0,
+   2.5,
+   5.0
+  ],
+  [
+   1.0,
+   2.5,
+   5.0
+  ],
+  [
+   2.0,
+   2.5,
+   5.0
+  ],
+  [
+   3.0,
+   2.5,
+   5.0
+  ],
+  [
+   4.0,
+   2.5,
+   5.0
+  ],
+  [
+   5.0,
+   2.5,
+   5.0
+  ],
+  [
+   6.0,
+   2.5,
+   5.0
+  ],
+  [
+   7.0,
+   2.5,
+   5.0
+  ],
+  [
+   8.0,
+   2.5,
+   5.0
+  ],
+  [
+   9.0,
+   2.5,
+   5.0
+  ],
+  [
+   10.0,
+   2.5,
+   5.0
+  ]
+ ],
+ "ticks": [
+  {
+   "t": 0.0,
+   "position": {
+    "x": 2.5,
+    "y": 5.0
+   }
+  },
+  {
+   "t": 1.0,
+   "position": {
+    "x": 2.5,
+    "y": 5.0
+   }
+  },
+  {
+   "t": 2.0,
+   "position": {
+    "x": 2.5,
+    "y": 5.0
+   }
+  },
+  {
+   "t": 3.0,
+   "position": {
+    "x": 2.5,
+    "y": 5.0
+   }
+  },
+  {
+   "t": 4.0,
+   "position": {
+    "x": 2.5,
+    "y": 5.0
+   }
+  },
+  {
+   "t": 5.0,
+   "position": {
+    "x": 2.5,
+    "y": 5.0
+   }
+  },
+  {
+   "t": 6.0,
+   "position": {
+    "x": 2.5,
+    "y": 5.0
+   }
+  },
+  {
+   "t": 7.0,
+   "position": {
+    "x": 2.5,
+    "y": 5.0
+   }
+  },
+  {
+   "t": 8.0,
+   "position": {
+    "x": 2.5,
+    "y": 5.0
+   }
+  },
+  {
+   "t": 9.0,
+   "position": {
+    "x": 2.5,
+    "y": 5.0
+   }
+  },
+  {
+   "t": 10.0,
+   "position": {
+    "x": 2.5,
+    "y": 5.0
+   }
+  }
+ ],
+ "heard": [],
+ "eventWindow": null,
+ "expected": {
+  "epochs": 10,
+  "failureRate": 1.0,
+  "noFix": true,
+  "timeToFirstFix": null,
+  "aisleFailed": 1.0
+ }
+}
