@@ -144,3 +144,4 @@ NOTE  2026-12-06T09:57Z EP-10 #375 section 5 implemented (external-static suite,
 NOTE  2026-12-06T09:57Z planning: EP-99 fix-pdf-export-long-product-ids specified (#403, review running); EP-91 dropped (already fixed by 1c7961c1)
 NOTE  2026-12-06T09:58Z planning: #403 (EP-99 spec, review fixed page-fit of column offsets; EP-91 dropped) merged
 CLAIM 2026-12-06T09:58Z fix-pdf-export-long-product-ids session_01HmikhQbv3cETLKxjMXKqdH
+DONE  2026-12-06T10:01Z import-external-ble-datasets pr=375 tests=sim-lab 715-725 with real replay, external-static suite labelled external, PR CI green (pytest, replay-binary, smoke vs baseline), no dataset files committed, openspec 143; reviews 0 blocking (2x); open: 1.4, 2.5 (download; zenodo blocked by proxy), 3.6, 4.5, 5.3, 7.2 (need real converted dataset files) -> local tasks, Mensch 3.7

@@ -18,7 +18,7 @@ changes:
   - {id: use-aisle-confidence-in-navigation,   ep: EP-07, program: positioning, wave: 4, cloud: 3, lane: swift,    depends_on: [EP-02, EP-05],         soft: [EP-04, EP-06],       status: ready-after-deps}
   - {id: add-simulation-lab-core,              ep: EP-08, program: simulation,  wave: 2, cloud: 1, lane: simlab,   depends_on: [EP-02, EP-03],         soft: [],                   status: merged-open-human-tasks}
   - {id: add-positioning-benchmark-harness,    ep: EP-09, program: simulation,  wave: 3, cloud: 1, lane: simlab,   depends_on: [EP-01, EP-03, EP-05, EP-08], soft: [],             status: merged-open-human-tasks}
-  - {id: import-external-ble-datasets,         ep: EP-10, program: simulation,  wave: 2, cloud: 1, lane: datasets, depends_on: [EP-03, EP-08],         soft: [EP-05, EP-09],              status: review}
+  - {id: import-external-ble-datasets,         ep: EP-10, program: simulation,  wave: 2, cloud: 1, lane: datasets, depends_on: [EP-03, EP-08],         soft: [EP-05, EP-09],              status: merged-open-human-tasks}
   - {id: extend-positioning-lab-for-benchmarks, ep: EP-11, program: simulation, wave: 4, cloud: 1, lane: beaconlab, depends_on: [EP-03, EP-09],        soft: [],                   status: in-progress}
   - {id: add-layout-reachability-validation,   ep: EP-12, program: digitalization, wave: 2, cloud: 1, lane: layout, depends_on: [EP-02],            soft: [],                   status: merged-open-human-tasks}
   - {id: add-floorplan-vector-import,          ep: EP-13, program: digitalization, wave: 1, cloud: 1, lane: layout, depends_on: [],                    soft: [EP-02, EP-12],              status: merged-open-human-tasks}
