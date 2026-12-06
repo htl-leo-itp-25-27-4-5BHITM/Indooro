@@ -2,7 +2,8 @@
 
 **Everything described here is simulated.** The package writes recordings with `origin: simulated`; no number in this
 document or in a generated file was measured by the Indooro team, and no output is an accuracy claim. Public datasets
-are class `external`, only recordings made by the team with real devices are `measured`.
+are class `external_data`. The registry has no `measured` class: no parameter is a measurement by the Indooro team; only
+recordings made by the team with real devices could become one in a later change.
 
 Contents: model equations, observation chain, parameters with source class, scenario catalogue, declared versus world,
 what the simulator cannot represent, changelog. Entry points: `simlab describe params|scenarios|limits`.

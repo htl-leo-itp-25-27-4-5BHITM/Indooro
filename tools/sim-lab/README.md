@@ -38,3 +38,7 @@ Outputs are simulated and are not an accuracy claim. The limits are listed in `d
 
 `indooro_sim/estimators.py`, `indooro_sim/metrics.py` and `experiments/` are research prototypes from the sprint
 report. They are not the iOS implementation and `simlab` never imports them.
+
+## Dependency licences
+
+All runtime and test dependencies are pinned in `constraints.txt` and permissively licensed: numpy, scipy, pandas (BSD-3-Clause), jsonschema, pytest (MIT), matplotlib (PSF-based matplotlib licence). `experiments` extras are research-only.

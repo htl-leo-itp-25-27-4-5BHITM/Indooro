@@ -51,11 +51,11 @@
 ## 7. CI
 
 - [x] 7.1 Add `.github/workflows/sim-lab.yaml` (ubuntu-24.04, Python 3.12, paths `tools/sim-lab/**`, `spatial/vectors/**`, `recording/schema/**`, `.github/workflows/sim-lab.yaml`; install with constraints; `pytest tools/sim-lab/tests`; MODEL.md drift step; concurrency group like `field-tools.yaml`).
-- [ ] 7.2 Push the branch, open the PR, confirm the workflow is green on the PR.
+- [x] 7.2 Push the branch, open the PR, confirm the workflow is green on the PR.
 
 ## 8. Verification and hand-over
 
 - [x] 8.1 Run `pytest tools/sim-lab/tests -q` and `simlab generate straight --seed 1 --out $(mktemp -d)` twice and diff the outputs.
 - [x] 8.2 Run `npx -y @fission-ai/openspec@1.3.1 validate add-simulation-lab-core --strict` and `validate --all --strict`.
-- [ ] 8.3 Tick the finished checkboxes in this file; write the PR status note (what was built, measured generation time, tolerances chosen, defaults changed in task 3.2, open questions); commit in small logical steps on branch `eng/add-simulation-lab-core` and push after each step.
+- [x] 8.3 Tick the finished checkboxes in this file; write the PR status note (what was built, measured generation time, tolerances chosen, defaults changed in task 3.2, open questions); commit in small logical steps on branch `eng/add-simulation-lab-core` and push after each step.
 - [ ] 8.4 (Mensch: team) Review the parameter classification in `docs/MODEL.md`; decide whether the first real recording from the field day is used to check the `accuracy` emulation (see design Open Questions).
