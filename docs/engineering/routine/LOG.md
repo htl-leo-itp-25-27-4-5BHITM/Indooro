@@ -341,3 +341,4 @@ NOTE  2026-12-06T20:45Z EP-80 #470 independent review APPROVE (587/0/2skip, 4 mu
 NOTE  2026-12-06T20:45Z integration merged into #455, #460, #464, #466 (docs conflicts only), #453, #456; merging after CI: #460, #455, #456 -> #462, #453, #464, #466
 CLAIM 2026-12-06T20:34Z split-editor-shared-contracts-chunk(EP-111, planning) session_01HmikhQp34HgMBrRjfmAz4v
 DONE  2026-12-06T20:34Z fix-remaining-doc-path-drift pr=440 merged 20:28Z by bico37 (merge 31174b5b); bookkeeping by session_01HmikhSU26Uc3a8YjPjnd1i
+NOTE  2026-12-06T20:58Z merged into eng/integration: #455 (EP-104), #460 (EP-106), #464 (EP-74), #466 (EP-78) -> merged-open-human-tasks (only Lokal/Mensch tasks open); plans #453 (EP-108), #456 (EP-109); EP-98 (#440) -> merged. Fixed CHANGE-BACKLOG position of EP-109 entry. Next: #462 (EP-109 impl) after integration merge; #470 EP-80 after CI; #468 EP-79 after second review
