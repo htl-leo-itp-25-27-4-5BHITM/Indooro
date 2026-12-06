@@ -2,4 +2,4 @@
 {"type":"layout","t":1795000000.0,"revision":1}
 {"type":"measurement","t":1795000001.0,"source":"ranging","beacon":"Indooro1","rssi":-62,"accuracy":2.1,"proximity":"near"}
 {"type":"measurement","t":1795000001.0,"source":"ranging","beacon":"Indooro2","rssi":-71}
-{"type":"sync","t":1795000002.0,"label":"sync-5́"}
+{"type":"sync","t":1795000002.0,"label":"sync-5\u0301"}
