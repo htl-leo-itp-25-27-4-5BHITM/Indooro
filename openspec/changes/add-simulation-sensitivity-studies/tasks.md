@@ -31,16 +31,16 @@
 
 ## 4. CLI, report, labels, isolation
 
-- [ ] 4.1 Add the group `simlab sensitivity list|validate|run|report` in `indooro_sim/cli.py` with the exit codes of D1 (new subcommand group only; do not touch `generate` or `benchmark`). Test: `--help` output, exit codes 0, 2, 3, `list` shows the committed studies.
-- [ ] 4.2 Write `tests/sensitivity/test_report.py`: banner with label and local-response sentence, single-layout sentence, evidence class per varied parameter, ranking table with ranges, four aisle shares together, no words "recommend" or "verdict" outside the fixed exclusion sentence, CSV first line is the label comment.
-- [ ] 4.3 Implement `indooro_sim/sensitivity/report.py` (D7) and the `levels.csv` writer until 4.2 passes; the report text is English like the other documents under `tools/sim-lab/docs`.
-- [ ] 4.4 Write `tests/sensitivity/test_isolation.py`: no import of `bench.regression` or `bench.baseline` in `indooro_sim/sensitivity/` (AST scan), run with a read-only `benchmark/baseline.json`, `simlab benchmark check` rejects a study result with exit 2, determinism across `--jobs 1` and `--jobs 4`.
-- [ ] 4.5 Add the informational estimator-default note (D7) reading `benchmark/estimator-defaults.json`; test with a fixture where a level equals the default and one where none does.
+- [x] 4.1 Add the group `simlab sensitivity list|validate|run|report` in `indooro_sim/cli.py` with the exit codes of D1 (new subcommand group only; do not touch `generate` or `benchmark`). Test: `--help` output, exit codes 0, 2, 3, `list` shows the committed studies.
+- [x] 4.2 Write `tests/sensitivity/test_report.py`: banner with label and local-response sentence, single-layout sentence, evidence class per varied parameter, ranking table with ranges, four aisle shares together, no words "recommend" or "verdict" outside the fixed exclusion sentence, CSV first line is the label comment.
+- [x] 4.3 Implement `indooro_sim/sensitivity/report.py` (D7) and the `levels.csv` writer until 4.2 passes; the report text is English like the other documents under `tools/sim-lab/docs`.
+- [x] 4.4 Write `tests/sensitivity/test_isolation.py`: no import of `bench.regression` or `bench.baseline` in `indooro_sim/sensitivity/` (AST scan), run with a read-only `benchmark/baseline.json`, `simlab benchmark check` rejects a study result with exit 2, determinism across `--jobs 1` and `--jobs 4`.
+- [x] 4.5 Add the informational estimator-default note (D7) reading `benchmark/estimator-defaults.json`; test with a fixture where a level equals the default and one where none does.
 
 ## 5. Committed studies and model self-checks
 
 - [x] 5.1 Write `tools/sim-lab/studies/{density,tx-power,adv-interval,noise,overview,density-x-txpower}.json` with layouts `builtin:demo-supermarket` and `builtin:testroom`, scenarios `standing`, `straight`, `aisle-change`, `pause`, base world `nominal`, 10 seeds from 2001, strategy list from the EP-09 corpus default, levels inside the registry `low` and `high` of EP-08; base levels equal to the nominal world. Validate all with `simlab sensitivity validate`.
-- [ ] 5.2 Write `tests/sensitivity/test_model_plausibility.py` (no Swift): on `demo-supermarket`, 5 seeds, scenario `straight`, `heard3Share` is non-increasing as `beaconSpacingM` grows over `[4, 6, 8, 12, 16]` and as `txPowerShiftDb` falls over `[0, -6, -12, -18]`, and `heardZeroShare` is at least 0.9 at -18 dB or the range limit is lowered with a note. These are model checks; a failure points to a simulator or factor defect.
+- [x] 5.2 Write `tests/sensitivity/test_model_plausibility.py` (no Swift): on `demo-supermarket`, 5 seeds, scenario `straight`, `heard3Share` is non-increasing as `beaconSpacingM` grows over `[4, 6, 8, 12, 16]` and as `txPowerShiftDb` falls over `[0, -6, -12, -18]`, and `heardZeroShare` is at least 0.9 at -18 dB or the range limit is lowered with a note. These are model checks; a failure points to a simulator or factor defect.
 - [ ] 5.3 Run `simlab sensitivity run tools/sim-lab/studies/density.json --no-replay --out $SIMLAB_WORK/density` and `overview.json --no-replay`; record the recording counts and runtimes in `docs/SENSITIVITY.md`; confirm `overview.json` stays within the default budget of 2000 or set the study's seeds or levels so that it does.
 - [ ] 5.4 If a replay binary is available (`INDOORO_REPLAY_BIN`), run `density.json` once with the real strategies and add the integration test `tests/sensitivity/test_real_replay.py` (skipped without the variable).
 
