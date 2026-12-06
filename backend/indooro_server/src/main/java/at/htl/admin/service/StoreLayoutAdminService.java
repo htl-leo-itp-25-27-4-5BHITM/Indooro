@@ -180,6 +180,41 @@ public class StoreLayoutAdminService {
         return response.withReachability(LayoutReachabilityAnalyzer.forLayoutResponse(entity.layoutJson));
     }
 
+    /**
+     * Copies any version of the store into a new DRAFT (next version number). Never touches an existing row and
+     * never changes the ACTIVE version; only the basic document validation runs, as for a draft save.
+     */
+    @Transactional
+    public LayoutDtos.StoreLayoutResponse restoreLayoutVersion(UUID storeId, UUID layoutId,
+                                                               LayoutDtos.LayoutRestoreRequest request) {
+        adminAccessService.requireStoreAccess(storeId);
+        String note = request == null ? null : trimToNull(request.changeNote());
+        if (note != null && note.length() > 1_500) {
+            throw new BadRequestException("Die Notiz darf höchstens 1500 Zeichen lang sein.");
+        }
+        StoreEntity store = storeAdminService.lockStore(storeId);
+        LayoutVersionEntity source = layoutVersionRepository.findByStoreAndId(storeId, layoutId)
+                .orElseThrow(() -> new NotFoundException("Layout-Version nicht gefunden."));
+        layoutDocumentValidator.validate(source.layoutJson);
+
+        LayoutVersionEntity entity = new LayoutVersionEntity();
+        entity.store = store;
+        entity.versionNo = layoutVersionRepository.nextVersionNo(storeId);
+        entity.layoutName = source.layoutName;
+        entity.changeNote = "Wiederhergestellt aus Version " + source.versionNo + (note == null ? "" : ": " + note);
+        entity.layoutJson = normalizeLayout(source.layoutJson, store.name);
+        entity.status = LayoutVersionStatus.DRAFT;
+        AuditLogService.Actor actor = auditLogService.currentActor();
+        entity.createdByRole = actor.role();
+        entity.createdByLabel = actor.label();
+        entity.activatedAt = null;
+        layoutVersionRepository.persist(entity);
+
+        LayoutDtos.StoreLayoutResponse response = toLayoutResponse(entity);
+        auditLogService.log("LAYOUT", entity.id, "RESTORE", "Layout-Version wiederhergestellt", null, response);
+        return response;
+    }
+
     public LayoutDtos.EditorContextResponse getEditorContext(UUID storeId) {
         adminAccessService.requireStoreAccess(storeId);
         StoreEntity store = storeAdminService.requireStore(storeId);
@@ -241,7 +276,11 @@ public class StoreLayoutAdminService {
                 entity.layoutName,
                 entity.status.name(),
                 entity.createdAt,
-                entity.activatedAt
+                entity.activatedAt,
+                entity.changeNote,
+                entity.createdByLabel,
+                entity.createdByRole,
+                entity.layoutJson == null ? 0 : entity.layoutJson.path("elements").size()
         );
     }
 

@@ -1,0 +1,26 @@
+{
+ "schema": "indooro-sim-scenario/1",
+ "id": "pause",
+ "description": "Shopping tour with 6 stops of 8 s: standing windows inside a walk.",
+ "tags": [
+  "pause"
+ ],
+ "layout": {
+  "builtin": "demo-supermarket"
+ },
+ "beacons": {
+  "plan": "auto",
+  "spacingM": 8
+ },
+ "walker": {
+  "kind": "pause_tour",
+  "nStops": 6,
+  "pauseS": 8
+ },
+ "device": {
+  "profile": "profile-ios-default",
+  "offsetDb": 0,
+  "rangingPeriodS": 1.0,
+  "mode": "ranging"
+ }
+}

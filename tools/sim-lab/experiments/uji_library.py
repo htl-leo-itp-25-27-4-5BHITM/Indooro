@@ -6,6 +6,9 @@ phones, static fingerprints at surveyed points. NOT measured by the Indooro team
 no iPhone. Used to (1) estimate signal parameters in an aisle environment with real shelving and
 (2) compare positioning methods on real RSSI, calibrated on one campaign and tested on another.
 
+Install: pip install -c tools/sim-lab/constraints.txt -e "tools/sim-lab[experiments]" (extra `experiments`: scipy, pandas, matplotlib).
+All output of the simulator parts is SIMULATED; the UJI numbers are EXTERNAL.
+
 Usage: python experiments/uji_library.py --data ../../research-data/external/uji-ble-db/data --out ../../docs/engineering/research/beacon-signal
 Prints one JSON line; writes uji_library_results.json and figures/uji_*.png.
 """

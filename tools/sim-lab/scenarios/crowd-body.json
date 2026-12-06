@@ -1,0 +1,31 @@
+{
+ "schema": "indooro-sim-scenario/1",
+ "id": "crowd-body",
+ "description": "Pause tour with slow temporal fading (people, AR(1) 4 dB, 10 s) and 15 dB body loss.",
+ "tags": [
+  "crowd"
+ ],
+ "layout": {
+  "builtin": "demo-supermarket"
+ },
+ "beacons": {
+  "plan": "auto",
+  "spacingM": 8
+ },
+ "walker": {
+  "kind": "pause_tour",
+  "nStops": 6,
+  "pauseS": 8
+ },
+ "device": {
+  "profile": "profile-ios-default",
+  "offsetDb": 0,
+  "rangingPeriodS": 1.0,
+  "mode": "ranging"
+ },
+ "world": {
+  "sigma_people_db": 4,
+  "tau_people_s": 10,
+  "body_loss_db": 15
+ }
+}

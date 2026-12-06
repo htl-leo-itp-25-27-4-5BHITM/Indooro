@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Indooro API
-  version: "2026.10.12"
+  version: "2026.12.06"
   summary: Shared HTTP contract of the Indooro backend (Quarkus) for the iOS client, the Admin Platform, and the customer web page.
   description: |
     Hand-reviewed contract for the current implementation in
@@ -174,6 +174,127 @@ paths:
               description: Always `no-cache`.
               schema: { type: string, enum: ["no-cache"] }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/mobile/stores/{storeId}/offline-package/manifest:
+    get:
+      tags: [mobile-stores]
+      operationId: getOfflinePackageManifest
+      summary: Versions of the three parts of the offline store package.
+      description: >
+        The manifest lists layout, beacons and catalogue with a content version (SHA-256 of the part body) each, and a
+        `packageVersion` over all three. It has no timestamp: identical data gives identical bytes. The catalogue part
+        is cached on the server for a short time, so the manifest is "at least this fresh". 503 (with `Retry-After`)
+        when the search index is not reachable; no manifest with a made-up catalogue entry is ever returned.
+      x-indooro-access: public
+      x-indooro-consumers: [none]
+      parameters:
+        - $ref: "#/components/parameters/StoreIdPath"
+        - name: If-None-Match
+          in: header
+          required: false
+          description: ETag from an earlier response. Quoted, weak (W/) or a comma-separated list; `*` matches any current manifest. A match answers 304 without body.
+          schema: { type: string }
+      responses:
+        "200":
+          description: Manifest of the offline store package.
+          headers:
+            ETag:
+              description: Strong entity tag, the quoted `packageVersion`.
+              schema: { type: string }
+            Cache-Control:
+              description: Always `no-cache`; clients revalidate with If-None-Match.
+              schema: { type: string, enum: ["no-cache"] }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OfflinePackageManifest" }
+        "304":
+          description: Not modified. The packageVersion named in If-None-Match is still current; no body.
+          headers:
+            ETag:
+              description: Current entity tag.
+              schema: { type: string }
+            Cache-Control:
+              description: Always `no-cache`.
+              schema: { type: string, enum: ["no-cache"] }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/OfflinePackageUnavailable" }
+  /api/mobile/stores/{storeId}/offline-package/parts/{part}:
+    get:
+      tags: [mobile-stores]
+      operationId: getOfflinePackagePart
+      summary: One part of the offline store package as canonical JSON.
+      description: >
+        Canonical JSON: object keys sorted, arrays in their defined order, compact, UTF-8. The SHA-256 of the body equals
+        the part `version` of the manifest and the quoted `ETag`. `layout` has the shape of `MobileLayoutResponse`,
+        `beacons` of `OfflineBeaconsPart`, `catalogue` of `OfflineCataloguePart`. Only `catalogue` can answer 503.
+      x-indooro-access: public
+      x-indooro-consumers: [none]
+      parameters:
+        - $ref: "#/components/parameters/StoreIdPath"
+        - name: part
+          in: path
+          required: true
+          schema: { type: string, enum: [layout, beacons, catalogue] }
+        - name: If-None-Match
+          in: header
+          required: false
+          description: ETag from an earlier response. Quoted, weak (W/) or a comma-separated list; `*` matches any current part. A match answers 304 without body.
+          schema: { type: string }
+      responses:
+        "200":
+          description: Canonical JSON of the requested part.
+          headers:
+            ETag:
+              description: Strong entity tag, the quoted part version (SHA-256 hex of the body).
+              schema: { type: string }
+            Cache-Control:
+              description: Always `no-cache`; clients revalidate with If-None-Match.
+              schema: { type: string, enum: ["no-cache"] }
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/MobileLayoutResponse"
+                  - $ref: "#/components/schemas/OfflineBeaconsPart"
+                  - $ref: "#/components/schemas/OfflineCataloguePart"
+        "304":
+          description: Not modified. The version named in If-None-Match is still current; no body.
+          headers:
+            ETag:
+              description: Current entity tag.
+              schema: { type: string }
+            Cache-Control:
+              description: Always `no-cache`.
+              schema: { type: string, enum: ["no-cache"] }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/OfflinePackageUnavailable" }
+  /api/mobile/stores/{storeId}/route-order:
+    post:
+      tags: [mobile-stores]
+      operationId: postMobileRouteOrder
+      summary: Order the stops of a shopping list as a tour on the walkable graph of the current layout.
+      description: >
+        Stateless and deterministic. Stops are resolved to the first shelf whose layout code matches; the tour starts at
+        the given point or the entrance, is built by nearest neighbour and 2-opt, and may end at a checkout. Stops that
+        cannot be visited are listed in `unreachable`, never dropped. Work is bounded by counted limits
+        (`budgetExhausted`, `fallbackReason`). Nothing of the request is stored or logged.
+      x-indooro-access: public
+      x-indooro-consumers: [none]
+      parameters:
+        - $ref: "#/components/parameters/StoreIdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RouteOrderRequest" }
+      responses:
+        "200":
+          description: Visit order with leg lengths in whole metres.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RouteOrderResponse" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
 
   /api/mobile/recipes:
     get:
@@ -2096,6 +2217,37 @@ paths:
         "400": { $ref: "#/components/responses/ValidationFailed" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/stores/{storeId}/layout/versions/{layoutId}/restore:
+    post:
+      tags: [store-layouts]
+      operationId: restoreStoreLayoutVersion
+      summary: Copy a version of the store into a new DRAFT.
+      description: Works for DRAFT, ACTIVE and ARCHIVED sources. Never changes an existing version or the active version. The change note is "Wiederhergestellt aus Version N", followed by a colon and the optional request note.
+      security: [{ oidcSession: [] }, { bearerAuth: [] }]
+      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-consumers: [admin-ui]
+      parameters:
+        - $ref: "#/components/parameters/StoreIdPath"
+        - $ref: "#/components/parameters/LayoutIdPath"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LayoutRestoreRequest" }
+      responses:
+        "201":
+          description: New DRAFT version.
+          headers:
+            Location:
+              required: true
+              description: URL of the new version (GET /api/stores/{storeId}/layout/versions/{layoutId}).
+              schema: { type: string, format: uri }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoreLayoutResponse" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/stores/{storeId}/layout/editor-context:
     get:
       tags: [store-layouts]
@@ -2692,6 +2844,16 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/ApiErrorResponse" }
+    TooManyRequests:
+      description: Rate limit of the client reached.
+      headers:
+        Retry-After:
+          required: true
+          description: Seconds until the client may retry.
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ApiErrorResponse" }
     ValidationFailed:
       description: Bean Validation or service validation failed.
       content:
@@ -2724,6 +2886,16 @@ components:
           schema: { $ref: "#/components/schemas/ApiErrorResponse" }
     ServiceUnavailable:
       description: Product catalog not reachable.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ApiErrorResponse" }
+    OfflinePackageUnavailable:
+      description: The search index is not reachable. Retry later; layout and beacons parts are still served.
+      headers:
+        Retry-After:
+          required: true
+          description: Seconds until the client may retry (30).
+          schema: { type: integer }
       content:
         application/json:
           schema: { $ref: "#/components/schemas/ApiErrorResponse" }
@@ -3167,6 +3339,133 @@ components:
         source: { type: string, enum: [ACTIVE, DEFAULT] }
         fallback: { type: boolean }
         layout: { $ref: "#/components/schemas/LayoutDocument" }
+    OfflinePackageManifest:
+      type: object
+      required: [format, storeId, packageVersion, parts]
+      properties:
+        format: { type: string, enum: [indooro-offline-store-package/1] }
+        storeId: { type: string, format: uuid }
+        packageVersion:
+          type: string
+          description: Hex SHA-256 of the UTF-8 text `indooro-offline-store-package/1\nlayout:<v>\nbeacons:<v>\ncatalogue:<v>\n`.
+        parts:
+          type: array
+          description: Exactly layout, beacons, catalogue in this order.
+          items: { $ref: "#/components/schemas/OfflinePackageManifestPart" }
+    OfflinePackageManifestPart:
+      type: object
+      required: [name, version, bytes, count, truncated]
+      properties:
+        name: { type: string, enum: [layout, beacons, catalogue] }
+        version: { type: string, description: Hex SHA-256 of the part body. }
+        bytes: { type: integer, format: int32, description: Length of the part body in bytes. }
+        count: { type: [integer, "null"], format: int32, description: Number of entries; null for layout. }
+        truncated: { type: boolean, description: True when the catalogue hit the limit of 10000 products. }
+    OfflineBeaconsPart:
+      type: object
+      required: [storeId, beacons]
+      properties:
+        storeId: { type: string, format: uuid }
+        beacons:
+          type: array
+          description: Sorted by uuid, major, minor (null first), beaconCode.
+          items: { $ref: "#/components/schemas/OfflineBeaconEntry" }
+    OfflineBeaconEntry:
+      type: object
+      required: [beaconCode, uuid, major, minor]
+      properties:
+        beaconCode: { type: string }
+        uuid: { type: string, description: Lowercase 32-character hexadecimal UUID without hyphens. }
+        major: { type: [integer, "null"], format: int32 }
+        minor: { type: [integer, "null"], format: int32 }
+    OfflineCataloguePart:
+      type: object
+      required: [storeId, storeCode, truncated, products]
+      properties:
+        storeId: { type: string, format: uuid }
+        storeCode: { type: [string, "null"] }
+        truncated: { type: boolean, description: True when more than 10000 products exist; the part holds the 10000 with the lowest ids. }
+        products:
+          type: array
+          description: Sorted by id ascending.
+          items: { $ref: "#/components/schemas/OfflineCatalogueProduct" }
+    OfflineCatalogueProduct:
+      type: object
+      required: [id, name, price, layoutCode]
+      properties:
+        id: { type: integer, format: int32 }
+        name: { type: string }
+        price: { type: [number, "null"], format: double }
+        layoutCode: { type: [string, "null"] }
+    RouteOrderStop:
+      type: object
+      required: [id, layoutCode]
+      properties:
+        id: { type: string, minLength: 1, maxLength: 64, description: Unique within the request. }
+        layoutCode: { type: string, minLength: 1, maxLength: 64, description: "Product layout code, for example 520/2/3/1." }
+    RouteOrderPoint:
+      type: object
+      description: Position in metres of the layout frame (1 unit = 1 m, origin top left, y down).
+      required: [x, y]
+      properties:
+        x: { type: number, format: double }
+        y: { type: number, format: double }
+    RouteOrderRequest:
+      type: object
+      required: [stops]
+      properties:
+        stops:
+          type: array
+          minItems: 1
+          maxItems: 60
+          items: { $ref: "#/components/schemas/RouteOrderStop" }
+        start: { $ref: "#/components/schemas/RouteOrderPoint" }
+        mode: { type: string, enum: [OPTIMIZED, LIST_ORDER], default: OPTIMIZED }
+        includeCheckout: { type: boolean, default: true }
+        checkoutElementId: { type: string, maxLength: 64, description: Element id of a checkout; unknown or unconnected ids give the warning CHECKOUT_IGNORED. }
+    RouteOrderStartCell:
+      type: object
+      required: [cell, fromEntrance]
+      properties:
+        cell: { type: array, items: { type: integer }, minItems: 2, maxItems: 2, description: "[x, y] cell indexes." }
+        fromEntrance: { type: boolean }
+    RouteOrderEntry:
+      type: object
+      description: One visit; stops whose shelves share the access cell are one visit.
+      required: [stopIds]
+      properties:
+        stopIds: { type: array, items: { type: string } }
+        elementId: { type: [string, "null"], description: Shelf of the first stop of the visit. }
+        cell: { type: [array, "null"], items: { type: integer }, minItems: 2, maxItems: 2 }
+        legMeters: { type: [integer, "null"], description: Whole metres from the previous node; null when no distances were computed. }
+    RouteOrderCheckout:
+      type: object
+      properties:
+        elementId: { type: [string, "null"] }
+        cell: { type: [array, "null"], items: { type: integer }, minItems: 2, maxItems: 2 }
+        legMeters: { type: [integer, "null"] }
+    RouteOrderUnreachableStop:
+      type: object
+      required: [id, reason]
+      properties:
+        id: { type: string }
+        reason: { type: string, enum: [NO_SHELF, NO_ACCESS_CELL, NOT_CONNECTED] }
+    RouteOrderResponse:
+      type: object
+      required: [storeId, source, mode, order, unreachable, warnings, budgetExhausted]
+      properties:
+        storeId: { type: string, format: uuid }
+        layoutId: { type: [string, "null"], format: uuid }
+        source: { type: string, enum: [ACTIVE, DEFAULT] }
+        mode: { type: string, enum: [OPTIMIZED, LIST_ORDER] }
+        fallbackReason: { type: [string, "null"], enum: [REQUESTED, NO_START, GRID_TOO_LARGE, null] }
+        start: { oneOf: [{ $ref: "#/components/schemas/RouteOrderStartCell" }, { type: "null" }] }
+        order: { type: array, items: { $ref: "#/components/schemas/RouteOrderEntry" } }
+        checkout: { oneOf: [{ $ref: "#/components/schemas/RouteOrderCheckout" }, { type: "null" }] }
+        totalMeters: { type: [integer, "null"], description: Sum of the legs including the checkout leg; null when no distances were computed. }
+        unreachable: { type: array, items: { $ref: "#/components/schemas/RouteOrderUnreachableStop" } }
+        warnings: { type: array, items: { type: string, enum: [START_IGNORED, CHECKOUT_IGNORED] } }
+        budgetExhausted: { type: boolean }
 
     # ---------- recipes
     RecipeTag:
@@ -3860,6 +4159,14 @@ components:
         status: { type: string, enum: [DRAFT, ACTIVE, ARCHIVED] }
         createdAt: { type: string, format: date-time }
         activatedAt: { type: [string, "null"], format: date-time }
+        changeNote: { type: [string, "null"] }
+        createdByLabel: { type: [string, "null"] }
+        createdByRole: { type: [string, "null"] }
+        elementCount: { type: [integer, "null"] }
+    LayoutRestoreRequest:
+      type: object
+      properties:
+        changeNote: { type: [string, "null"], maxLength: 1500 }
     EditorContextResponse:
       type: object
       properties:

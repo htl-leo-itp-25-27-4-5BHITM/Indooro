@@ -20,7 +20,8 @@ import java.util.Map;
 
 /**
  * Begrenzt POST-Anfragen pro Client (erster X-Forwarded-For-Hop, sonst Remote-Adresse):
- * Upsell plan/suggestions, Upsell events/dismiss sowie Export und Konvertierung.
+ * Upsell plan/suggestions, Upsell events/dismiss, Export und Konvertierung sowie die Routenreihenfolge
+ * ({@code POST /api/mobile/stores/{storeId}/route-order}).
  */
 @ApplicationScoped
 public class MobileRateLimitFilter {
@@ -28,6 +29,9 @@ public class MobileRateLimitFilter {
     static final String UPSELL = "upsell";
     static final String UPSELL_EVENT = "upsell-event";
     static final String HEAVY = "heavy";
+    static final String ROUTE_ORDER = "route-order";
+    private static final java.util.regex.Pattern ROUTE_ORDER_PATH = java.util.regex.Pattern.compile(
+            "/api/mobile/stores/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/route-order");
     static final String TOO_MANY_REQUESTS_MESSAGE = "Zu viele Anfragen. Bitte später erneut versuchen.";
 
     @ConfigProperty(name = "indooro.ratelimit.upsell.max-requests", defaultValue = "20")
@@ -48,6 +52,12 @@ public class MobileRateLimitFilter {
     @ConfigProperty(name = "indooro.ratelimit.heavy.window-seconds", defaultValue = "60")
     int heavyWindowSeconds;
 
+    @ConfigProperty(name = "indooro.ratelimit.route-order.max-requests", defaultValue = "60")
+    int routeOrderMaxRequests;
+
+    @ConfigProperty(name = "indooro.ratelimit.route-order.window-seconds", defaultValue = "600")
+    int routeOrderWindowSeconds;
+
     @ConfigProperty(name = "indooro.ratelimit.max-keys", defaultValue = "10000")
     int maxKeys;
 
@@ -64,7 +74,9 @@ public class MobileRateLimitFilter {
                 UPSELL, new RateLimiter.Policy(UPSELL, upsellMaxRequests, Duration.ofSeconds(upsellWindowSeconds)),
                 UPSELL_EVENT, new RateLimiter.Policy(UPSELL_EVENT, upsellEventMaxRequests,
                         Duration.ofSeconds(upsellEventWindowSeconds)),
-                HEAVY, new RateLimiter.Policy(HEAVY, heavyMaxRequests, Duration.ofSeconds(heavyWindowSeconds))
+                HEAVY, new RateLimiter.Policy(HEAVY, heavyMaxRequests, Duration.ofSeconds(heavyWindowSeconds)),
+                ROUTE_ORDER, new RateLimiter.Policy(ROUTE_ORDER, routeOrderMaxRequests,
+                        Duration.ofSeconds(routeOrderWindowSeconds))
         );
     }
 
@@ -111,6 +123,9 @@ public class MobileRateLimitFilter {
         }
         if (path.startsWith("/api/export/") || path.startsWith("/api/convert/")) {
             return HEAVY;
+        }
+        if (ROUTE_ORDER_PATH.matcher(path).matches()) {
+            return ROUTE_ORDER;
         }
         return null;
     }

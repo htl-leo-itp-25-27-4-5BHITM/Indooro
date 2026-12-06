@@ -442,3 +442,4 @@ a:focus-visible { outline: 3px solid var(--focus-on-light); outline-offset: 3px;
 .audit-page .pager { display: flex; justify-content: center; margin-top: var(--ind-space-1rem); }
 .audit-page .audit-detail { margin-top: var(--ind-space-1rem); }
 .audit-page .audit-snapshot { max-height: 24rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: var(--ind-space-0-75rem); border: 1px solid var(--border-input); border-radius: var(--ind-radius-0-5rem); background: var(--surface); }
+.version-history .version-actions { display: flex; flex-wrap: wrap; gap: var(--ind-space-0-65rem); align-items: center; }

@@ -15,6 +15,8 @@ class MobileRateLimitFilterTest {
         assertEquals("upsell-event", MobileRateLimitFilter.routeGroup("/api/mobile/upsell/dismiss"));
         assertEquals("heavy", MobileRateLimitFilter.routeGroup("/api/export/pdf"));
         assertEquals("heavy", MobileRateLimitFilter.routeGroup("/api/convert/pdf-to-json"));
+        assertEquals("route-order", MobileRateLimitFilter.routeGroup(
+                "/api/mobile/stores/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb/route-order"));
     }
 
     @Test
@@ -23,6 +25,11 @@ class MobileRateLimitFilterTest {
         assertNull(MobileRateLimitFilter.routeGroup("/api/mobile/upsell/unknown"));
         assertNull(MobileRateLimitFilter.routeGroup("/api/products"));
         assertNull(MobileRateLimitFilter.routeGroup(null));
+        // route-order: only the UUID segment form, nothing else under /api/mobile/stores
+        assertNull(MobileRateLimitFilter.routeGroup("/api/mobile/stores/not-a-uuid/route-order"));
+        assertNull(MobileRateLimitFilter.routeGroup("/api/mobile/stores/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb/layout/current"));
+        assertNull(MobileRateLimitFilter.routeGroup("/api/mobile/stores/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb/route-order/extra"));
+        assertNull(MobileRateLimitFilter.routeGroup("/api/mobile/stores/route-order"));
     }
 
     @Test
