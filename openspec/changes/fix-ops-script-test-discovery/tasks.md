@@ -14,13 +14,13 @@
 
 ## 3. Compose and CI
 
-- [ ] 3.1 Delete line 1 (`version: "3.9"`) and a following blank line if any in `docker-compose.yml`; check `docker compose -f docker-compose.yml config --no-interpolate -q` prints no warning (skip if Docker is missing; the task 1.1 test covers it).
-- [ ] 3.2 In `.github/workflows/ci.yaml` after the step `Test ops scripts` add `Test ops scripts (tests directory form)` with `run: python3 -I -m unittest discover -s scripts/ops/tests -p 'test_*.py'`; keep the existing step unchanged.
-- [ ] 3.3 Run `python3 -I scripts/ci/check_test_inventory.py`; it must report no violation with `.github/test-inventory.json` unchanged (it exists on the branch).
-- [ ] 3.4 `scripts/ops/README.md` line 59 area: add the second command in one line.
+- [x] 3.1 Delete line 1 (`version: "3.9"`) and a following blank line if any in `docker-compose.yml`; check `docker compose -f docker-compose.yml config --no-interpolate -q` prints no warning (skip if Docker is missing; the task 1.1 test covers it).
+- [x] 3.2 In `.github/workflows/ci.yaml` after the step `Test ops scripts` add `Test ops scripts (tests directory form)` with `run: python3 -I -m unittest discover -s scripts/ops/tests -p 'test_*.py'`; keep the existing step unchanged.
+- [x] 3.3 Run `python3 -I scripts/ci/check_test_inventory.py`; it must report no violation with `.github/test-inventory.json` unchanged (it exists on the branch).
+- [x] 3.4 `scripts/ops/README.md` line 59 area: add the second command in one line.
 
 ## 4. Final verification
 
-- [ ] 4.1 `python3 -I -m unittest discover scripts/ops`, the `-s` form, and `python3 -I -m unittest discover -s scripts/dev -p 'test_*.py'` all OK.
-- [ ] 4.2 `npx -y @fission-ai/openspec@1.3.1 validate fix-ops-script-test-discovery --strict` and `validate --all --strict` pass.
+- [x] 4.1 `python3 -I -m unittest discover scripts/ops`, the `-s` form, and `python3 -I -m unittest discover -s scripts/dev -p 'test_*.py'` all OK.
+- [x] 4.2 `npx -y @fission-ai/openspec@1.3.1 validate fix-ops-script-test-discovery --strict` and `validate --all --strict` pass.
 - [ ] 4.3 PR description quotes before/after counts; set `docs/engineering/backlog.yaml` status for EP-95.
