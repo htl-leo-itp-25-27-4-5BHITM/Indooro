@@ -27,7 +27,7 @@
 
 ## 4. Documentation
 
-- [ ] 4.1 Append a section "Spatial conformance vectors (Swift)" to `swift/indooro-EinkaeuferFinal/TESTING.md`: commands, `INDOORO_SPATIAL_VECTORS_DIR`, how to add or remove a divergence entry, what is not covered (`entrances`, `aisles`, `aisleAt`, `reachability.json`, `route-order.json`), "vectors are never edited from the Swift side".
+- [x] 4.1 Append a section "Spatial conformance vectors (Swift)" to `swift/indooro-EinkaeuferFinal/TESTING.md`: commands, `INDOORO_SPATIAL_VECTORS_DIR`, how to add or remove a divergence entry, what is not covered (`entrances`, `aisles`, `aisleAt`, `reachability.json`, `route-order.json`), "vectors are never edited from the Swift side".
 
 ## 5. CI path filter (lane `ci`)
 
