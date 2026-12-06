@@ -21,7 +21,7 @@ The system SHALL provide a pure function `GuidanceRoute.make(polyline:stopTitle:
 #### Scenario: Small bend is not a maneuver
 - **GIVEN** the polyline (0,0), (10,0), (20,2), a bend of about 11 degrees
 - **WHEN** the route is built
-- **THEN** the only step is the arrival at the arc length of the polyline (about 20.40)
+- **THEN** the only step is the arrival at the arc length of the polyline (about 20.20, 10 + sqrt(104))
 
 #### Scenario: Zigzag around one cell gives no instruction
 - **GIVEN** the polyline (0,0), (10,0), (10,0.4), (20,0.4)
