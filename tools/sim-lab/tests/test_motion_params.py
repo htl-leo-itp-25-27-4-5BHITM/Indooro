@@ -38,7 +38,7 @@ def test_every_d5_parameter_is_registered_as_assumption():
 def test_registry_self_check_covers_motion_and_ble_registry_is_unchanged():
     assert P.check_registry() == []
     assert not set(P.MOTION_FIELDS) & set(P.PARAMS), "world keys of the scenario schema must stay BLE-only"
-    assert all(e["group"] in ("signal", "motion") for e in P.registry_json())
+    assert all(e["group"] in ("signal", "motion", "crowd") for e in P.registry_json())  # crowd: EP-59
     assert {e["name"] for e in P.registry_json() if e["group"] == "motion"} == set(D5)
 
 
