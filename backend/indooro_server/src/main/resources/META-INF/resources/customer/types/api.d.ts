@@ -1307,8 +1307,31 @@ export interface paths {
         /**
          * Activate a version and archive the previously active one.
          * @description Rejects layouts whose element IDs cannot be decoded by iOS as positive numeric IDs at most 9007199254740991 or whose shelf layoutCode disagrees with its category and section.
+         *     Each activation that changes the ACTIVE version appends one publication record (kind ROLLBACK when the version was ARCHIVED, else PUBLISH). Activating the version that is already ACTIVE changes nothing (200, no record, `activatedAt` and the mobile ETag unchanged). The optional body carries a note and `expectedActiveLayoutId`; when that id differs from the current ACTIVE version (or there is none) the answer is 409 with an error text starting `PUBLISH_BASE_CONFLICT:`.
          */
         post: operations["activateStoreLayoutVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stores/{storeId}/layout/publications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Publication history of the store layout, newest first.
+         * @description Append-only records of every activation that changed the ACTIVE version. History starts at deployment (no backfill).
+         */
+        get: operations["listStoreLayoutPublications"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2701,6 +2724,28 @@ export interface components {
         };
         LayoutRestoreRequest: {
             changeNote?: string | null;
+        };
+        LayoutPublishRequest: {
+            note?: string | null;
+            /** Format: uuid */
+            expectedActiveLayoutId?: string | null;
+        };
+        LayoutPublicationResponse: {
+            /** Format: uuid */
+            publicationId?: string;
+            /** Format: uuid */
+            layoutId?: string;
+            versionNo?: number;
+            /** Format: uuid */
+            previousLayoutId?: string | null;
+            previousVersionNo?: number | null;
+            /** @enum {string} */
+            kind?: "PUBLISH" | "ROLLBACK";
+            note?: string | null;
+            publishedByRole?: string | null;
+            publishedByLabel?: string | null;
+            /** Format: date-time */
+            publishedAt?: string;
         };
         EditorContextResponse: {
             store?: {
@@ -5316,10 +5361,41 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LayoutPublishRequest"];
+            };
+        };
         responses: {
             200: components["responses"]["StoreLayoutOk"];
             400: components["responses"]["ValidationFailed"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listStoreLayoutPublications: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Publication records. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayoutPublicationResponse"][];
+                };
+            };
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
         };
