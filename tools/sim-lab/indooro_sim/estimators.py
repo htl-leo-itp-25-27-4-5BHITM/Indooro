@@ -1,4 +1,7 @@
-"""Research estimators (Python). They are NOT the iOS implementation.
+"""RESEARCH PROTOTYPE, not the iOS implementation. Research estimators (Python).
+
+The `simlab` command line never imports this module (tests/test_cli.py). Needs the extra `proto` (scipy).
+The real metric and estimator definitions of the program live in the benchmark harness and the Swift pipeline.
 
 `TrilaterationBaseline` approximates the structure of the current app pipeline (per-beacon RSSI
 Kalman filter -> log-distance inversion -> weighted least squares -> exponential smoothing with a
@@ -9,6 +12,8 @@ study failure modes; numbers for the real app pipeline come from the Swift repla
 (hidden Markov model) over walkable cells with an RSSI likelihood. No distance inversion.
 """
 from __future__ import annotations
+
+PROTOTYPE = True  # research prototype, see the module notice
 
 import math
 from dataclasses import dataclass, field

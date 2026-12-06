@@ -51,7 +51,8 @@ class StoreLayoutAdminResourceRoleTest {
             new Call("GET", BASE + "/versions/" + LAYOUT, null),
             new Call("POST", BASE + "/versions", SAVE_BODY),
             new Call("POST", BASE + "/versions/" + LAYOUT + "/activate", "{}"),
-            new Call("GET", BASE + "/editor-context", null)
+            new Call("GET", BASE + "/editor-context", null),
+            new Call("POST", BASE + "/versions/" + LAYOUT + "/restore", "{}")
     );
 
     private static Response send(Call call) {
@@ -67,19 +68,28 @@ class StoreLayoutAdminResourceRoleTest {
                 new ObjectMapper().readTree(LAYOUT_JSON));
     }
 
+    private static final UUID RESTORED = UUID.fromString("85858585-8585-8585-8585-858585858585");
+
+    private static LayoutDtos.StoreLayoutResponse restoredResponse() throws IOException {
+        return new LayoutDtos.StoreLayoutResponse(RESTORED, STORE, 2, "DRAFT", Instant.parse("2026-10-11T00:00:00Z"), null,
+                new ObjectMapper().readTree(LAYOUT_JSON));
+    }
+
     private void stubStoreService() throws IOException {
         when(service.getCurrentLayout(STORE)).thenReturn(layoutResponse());
         when(service.listLayoutVersions(STORE)).thenReturn(List.of());
         when(service.getLayoutVersion(STORE, LAYOUT)).thenReturn(layoutResponse());
         when(service.saveLayoutVersion(eq(STORE), any())).thenReturn(layoutResponse());
         when(service.activateLayoutVersion(STORE, LAYOUT)).thenReturn(layoutResponse());
+        when(service.restoreLayoutVersion(eq(STORE), eq(LAYOUT), any())).thenReturn(restoredResponse());
         when(service.getEditorContext(STORE)).thenReturn(new LayoutDtos.EditorContextResponse(
                 new LayoutDtos.StoreEditorReference(STORE, "LINZ-01", "Indooro Linz"), layoutResponse(), List.of()));
     }
 
     private static void assertAllowedOnEveryStoreCall() {
         for (Call call : STORE_CALLS) {
-            send(call).then().statusCode(call.method().equals("POST") && call.path().endsWith("/versions") ? 201 : 200);
+            send(call).then().statusCode(call.method().equals("POST")
+                    && (call.path().endsWith("/versions") || call.path().endsWith("/restore")) ? 201 : 200);
         }
     }
 
@@ -88,6 +98,7 @@ class StoreLayoutAdminResourceRoleTest {
         send(call).then().statusCode(status);
         verify(service, never()).saveLayoutVersion(any(), any());
         verify(service, never()).activateLayoutVersion(any(), any());
+        verify(service, never()).restoreLayoutVersion(any(), any(), any());
     }
 
     @Test
@@ -163,6 +174,22 @@ class StoreLayoutAdminResourceRoleTest {
 
         verify(service, times(1)).saveLayoutVersion(eq(STORE), any());
         verify(service, times(1)).activateLayoutVersion(STORE, LAYOUT);
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void restoreAnswers201WithLocationOfTheNewVersionAndBody() throws IOException {
+        stubStoreService();
+        given().contentType("application/json").body("{\"changeNote\":\"Rückbau\"}")
+                .post(BASE + "/versions/" + LAYOUT + "/restore")
+                .then().statusCode(201)
+                .header("Location", org.hamcrest.Matchers.endsWith(BASE + "/versions/" + RESTORED))
+                .body("layoutId", equalTo(RESTORED.toString()))
+                .body("status", equalTo("DRAFT"));
+        given().contentType("application/json")
+                .post(BASE + "/versions/" + LAYOUT + "/restore").then().statusCode(201);
+        given().contentType("application/json").body("{\"changeNote\":\"" + "x".repeat(1501) + "\"}")
+                .post(BASE + "/versions/" + LAYOUT + "/restore").then().statusCode(400);
     }
 
     @Test

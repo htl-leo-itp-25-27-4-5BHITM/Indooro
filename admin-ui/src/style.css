@@ -437,3 +437,4 @@ a:focus-visible { outline: 3px solid var(--focus-on-light); outline-offset: 3px;
 :root:not([data-theme=dark]) { color-scheme: light; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { color-scheme: dark; } }
 :root[data-theme=dark] { color-scheme: dark; }
+.version-history .version-actions { display: flex; flex-wrap: wrap; gap: var(--ind-space-0-65rem); align-items: center; }

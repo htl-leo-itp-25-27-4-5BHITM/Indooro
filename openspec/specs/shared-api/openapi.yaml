@@ -2070,6 +2070,37 @@ paths:
         "400": { $ref: "#/components/responses/ValidationFailed" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/stores/{storeId}/layout/versions/{layoutId}/restore:
+    post:
+      tags: [store-layouts]
+      operationId: restoreStoreLayoutVersion
+      summary: Copy a version of the store into a new DRAFT.
+      description: Works for DRAFT, ACTIVE and ARCHIVED sources. Never changes an existing version or the active version. The change note is "Wiederhergestellt aus Version N", followed by a colon and the optional request note.
+      security: [{ oidcSession: [] }, { bearerAuth: [] }]
+      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-consumers: [admin-ui]
+      parameters:
+        - $ref: "#/components/parameters/StoreIdPath"
+        - $ref: "#/components/parameters/LayoutIdPath"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LayoutRestoreRequest" }
+      responses:
+        "201":
+          description: New DRAFT version.
+          headers:
+            Location:
+              required: true
+              description: URL of the new version (GET /api/stores/{storeId}/layout/versions/{layoutId}).
+              schema: { type: string, format: uri }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoreLayoutResponse" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/stores/{storeId}/layout/editor-context:
     get:
       tags: [store-layouts]
@@ -3880,6 +3911,14 @@ components:
         status: { type: string, enum: [DRAFT, ACTIVE, ARCHIVED] }
         createdAt: { type: string, format: date-time }
         activatedAt: { type: [string, "null"], format: date-time }
+        changeNote: { type: [string, "null"] }
+        createdByLabel: { type: [string, "null"] }
+        createdByRole: { type: [string, "null"] }
+        elementCount: { type: [integer, "null"] }
+    LayoutRestoreRequest:
+      type: object
+      properties:
+        changeNote: { type: [string, "null"], maxLength: 1500 }
     EditorContextResponse:
       type: object
       properties:
