@@ -1,0 +1,11 @@
+{
+ "schema": "indooro-sim-scenario/1",
+ "id": "Bad Id",
+ "layout": {
+  "builtin": "testroom"
+ },
+ "walker": {
+  "kind": "aisle_traverse"
+ },
+ "_expectedPath": "id"
+}

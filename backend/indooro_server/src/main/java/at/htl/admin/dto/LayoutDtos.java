@@ -77,8 +77,22 @@ public final class LayoutDtos {
             String layoutName,
             String status,
             Instant createdAt,
-            Instant activatedAt
+            Instant activatedAt,
+            String changeNote,
+            String createdByLabel,
+            String createdByRole,
+            Integer elementCount
     ) {
+
+        /** Summary without author, note and size (callers that predate EP-20). */
+        public LayoutVersionSummary(UUID layoutId, Integer versionNo, String layoutName, String status,
+                                    Instant createdAt, Instant activatedAt) {
+            this(layoutId, versionNo, layoutName, status, createdAt, activatedAt, null, null, null, null);
+        }
+    }
+
+    /** Optional body of the restore call; the note is appended to the generated restore note. */
+    public record LayoutRestoreRequest(@Size(max = 1500) String changeNote) {
     }
 
     public record StoreEditorReference(

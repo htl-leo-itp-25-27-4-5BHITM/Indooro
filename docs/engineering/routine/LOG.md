@@ -66,3 +66,23 @@ DONE  2026-12-06T04:28Z extend-recording-format-provenance pr=285 tests=macOS sw
 CLAIM 2026-12-06T04:28Z add-simulation-lab-core session_01HmikhP2QQHjTYHNvqA58tp
 CLAIM 2026-12-06T04:28Z add-editor-bulk-editing-and-templates session_01HmikhP2QQHjTYHNvqA58tp
 CLAIM 2026-12-06T04:28Z add-admin-audit-log session_01HmikhP2QQHjTYHNvqA58tp
+NOTE  2026-12-06T04:30Z support PR #367 (scenario audit EP-02/12/15: 90 scenarios, 84 covered, 2 tests added, 0 defects) reviewed by orchestrator (1 tautological test replaced) and merged
+CLAIM 2026-12-06T04:30Z add-layout-underlay-calibration session_01HmikhP2QQHjTYHNvqA58tp
+DONE  2026-12-06T04:36Z optimize-shopping-route-order pr=365 tests=mvn verify 950/0/0 (own PG+OS), route tests 50 after merge, spatial 48 + vectors 46, contract static/types/test ok, openspec 142; review 0 blocking (design NO_START text aligned); open Lokal 5.3, Mensch 5.4
+CLAIM 2026-12-06T04:36Z add-offline-store-package session_01HmikhP2QQHjTYHNvqA58tp
+BLOCK 2026-12-06T04:45Z add-layout-underlay-calibration reason=admin-ui check:bundle totalJS raw 636494 > budget 635000 (gzip ok); all other checks green (PR #369 draft). Raising the budget is a gate change the routine does not make on its own (budget was already raised once by EP-13): team decision needed (raise totalJS.raw by ~5 kB, or ask for a size cut)
+CLAIM 2026-12-06T04:46Z add-layout-save-concurrency-and-history session_01HmikhP2QQHjTYHNvqA58tp
+NOTE  2026-12-06T04:48Z HUMAN-TODO regenerated (#372: 49 open tagged tasks of merged changes + team decisions incl. EP-19 bundle budget)
+CLAIM 2026-12-06T04:48Z improve-admin-ui-accessibility session_01HmikhP2QQHjTYHNvqA58tp
+DONE  2026-12-06T04:52Z add-simulation-lab-core pr=368 tests=sim-lab pytest 210 (clean venv), deterministic generate, recordings pass /3 schema+conformance+anonymisation (origin simulated), inventory ok, openspec 142, PR CI green; review: docs-only fixes (no measured class), 7.2/8.3 ticked; open Mensch 8.4
+CLAIM 2026-12-06T04:52Z import-external-ble-datasets session_01HmikhP2QQHjTYHNvqA58tp
+BLOCK 2026-12-06T04:58Z add-belegplan-pdf-catalog-import reason=admin-ui check:bundle totalJS 638979 raw / 202473 gzip > 635000 / 202000 after one compaction attempt; review otherwise mergeable (PR #366). Same team decision as EP-19: raise budget (~4.5 kB raw / 0.6 kB gzip for EP-22, ~1.5 kB for EP-19) or cut spec'd UI
+CLAIM 2026-12-06T04:58Z unify-ble-channel-model session_01HmikhP2QQHjTYHNvqA58tp
+BLOCK 2026-12-06T05:10Z add-editor-bulk-editing-and-templates reason=admin-ui check:bundle totalJS 645068 raw / 204815 gzip > 635000 / 202000 (+13.9 kB raw for spec'd features); tests 422 + editor Playwright 142 green (PR #370). Same team decision as EP-19/EP-22: bundle budget. NOTE: admin-ui budget now blocks EP-19, EP-22, EP-23; no further admin-ui-heavy change started until decided
+CLAIM 2026-12-06T05:10Z harden-field-scripts session_01HmikhP2QQHjTYHNvqA58tp
+NOTE  2026-12-06T05:12Z EP-41 #373 and EP-10 #375 cloud tasks done, reviews running (EP-10 section 5 waits for EP-09); EP-20 #374 review running; EP-05 #346 waits for macOS swift-tests; admin-e2e on #373 rerun once (Maven Central 429); writers: EP-48, EP-55, EP-25, EP-64
+DONE  2026-12-06T05:13Z add-layout-save-concurrency-and-history pr=374 tests=mvn verify 1044 (1 port-conflict error, rerun 9/9), layout tests 37, admin-ui 399 + editor-route Playwright 12, bundle 634045/635000 raw (955 B headroom left), contract ok, openspec 142; review 0 blocking. NOTE: optimistic concurrency (409 on save) is NOT in this change — the proposal assigns it to EP-16 (blocked-team); open Mensch 6.5
+NOTE  2026-12-06T05:13Z EP-10 #375 reviewed (0 blocking, hostile-archive tests ok); status review: section 5 (benchmark) waits for EP-09, then merge
+CLAIM 2026-12-06T05:13Z add-layout-publish-workflow session_01HmikhP2QQHjTYHNvqA58tp
+CLAIM 2026-12-06T05:13Z add-product-availability-and-relocation session_01HmikhP2QQHjTYHNvqA58tp
+BLOCK 2026-12-06T05:13Z improve-admin-ui-accessibility reason=admin-ui check:bundle totalJS 635609 raw > 635000 (+609 B; gzip fits) after EP-20 merge; all cloud tasks done (PR #376), independent review pending. Bundle budget now blocks EP-19, EP-22, EP-23, EP-55

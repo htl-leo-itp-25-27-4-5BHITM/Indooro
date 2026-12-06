@@ -174,6 +174,34 @@ paths:
               description: Always `no-cache`.
               schema: { type: string, enum: ["no-cache"] }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/mobile/stores/{storeId}/route-order:
+    post:
+      tags: [mobile-stores]
+      operationId: postMobileRouteOrder
+      summary: Order the stops of a shopping list as a tour on the walkable graph of the current layout.
+      description: >
+        Stateless and deterministic. Stops are resolved to the first shelf whose layout code matches; the tour starts at
+        the given point or the entrance, is built by nearest neighbour and 2-opt, and may end at a checkout. Stops that
+        cannot be visited are listed in `unreachable`, never dropped. Work is bounded by counted limits
+        (`budgetExhausted`, `fallbackReason`). Nothing of the request is stored or logged.
+      x-indooro-access: public
+      x-indooro-consumers: [none]
+      parameters:
+        - $ref: "#/components/parameters/StoreIdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RouteOrderRequest" }
+      responses:
+        "200":
+          description: Visit order with leg lengths in whole metres.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RouteOrderResponse" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
 
   /api/mobile/recipes:
     get:
@@ -2042,6 +2070,37 @@ paths:
         "400": { $ref: "#/components/responses/ValidationFailed" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/stores/{storeId}/layout/versions/{layoutId}/restore:
+    post:
+      tags: [store-layouts]
+      operationId: restoreStoreLayoutVersion
+      summary: Copy a version of the store into a new DRAFT.
+      description: Works for DRAFT, ACTIVE and ARCHIVED sources. Never changes an existing version or the active version. The change note is "Wiederhergestellt aus Version N", followed by a colon and the optional request note.
+      security: [{ oidcSession: [] }, { bearerAuth: [] }]
+      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-consumers: [admin-ui]
+      parameters:
+        - $ref: "#/components/parameters/StoreIdPath"
+        - $ref: "#/components/parameters/LayoutIdPath"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LayoutRestoreRequest" }
+      responses:
+        "201":
+          description: New DRAFT version.
+          headers:
+            Location:
+              required: true
+              description: URL of the new version (GET /api/stores/{storeId}/layout/versions/{layoutId}).
+              schema: { type: string, format: uri }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoreLayoutResponse" }
+        "400": { $ref: "#/components/responses/ValidationFailed" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/stores/{storeId}/layout/editor-context:
     get:
       tags: [store-layouts]
@@ -2638,6 +2697,16 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/ApiErrorResponse" }
+    TooManyRequests:
+      description: Rate limit of the client reached.
+      headers:
+        Retry-After:
+          required: true
+          description: Seconds until the client may retry.
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ApiErrorResponse" }
     ValidationFailed:
       description: Bean Validation or service validation failed.
       content:
@@ -3113,6 +3182,75 @@ components:
         source: { type: string, enum: [ACTIVE, DEFAULT] }
         fallback: { type: boolean }
         layout: { $ref: "#/components/schemas/LayoutDocument" }
+    RouteOrderStop:
+      type: object
+      required: [id, layoutCode]
+      properties:
+        id: { type: string, minLength: 1, maxLength: 64, description: Unique within the request. }
+        layoutCode: { type: string, minLength: 1, maxLength: 64, description: "Product layout code, for example 520/2/3/1." }
+    RouteOrderPoint:
+      type: object
+      description: Position in metres of the layout frame (1 unit = 1 m, origin top left, y down).
+      required: [x, y]
+      properties:
+        x: { type: number, format: double }
+        y: { type: number, format: double }
+    RouteOrderRequest:
+      type: object
+      required: [stops]
+      properties:
+        stops:
+          type: array
+          minItems: 1
+          maxItems: 60
+          items: { $ref: "#/components/schemas/RouteOrderStop" }
+        start: { $ref: "#/components/schemas/RouteOrderPoint" }
+        mode: { type: string, enum: [OPTIMIZED, LIST_ORDER], default: OPTIMIZED }
+        includeCheckout: { type: boolean, default: true }
+        checkoutElementId: { type: string, maxLength: 64, description: Element id of a checkout; unknown or unconnected ids give the warning CHECKOUT_IGNORED. }
+    RouteOrderStartCell:
+      type: object
+      required: [cell, fromEntrance]
+      properties:
+        cell: { type: array, items: { type: integer }, minItems: 2, maxItems: 2, description: "[x, y] cell indexes." }
+        fromEntrance: { type: boolean }
+    RouteOrderEntry:
+      type: object
+      description: One visit; stops whose shelves share the access cell are one visit.
+      required: [stopIds]
+      properties:
+        stopIds: { type: array, items: { type: string } }
+        elementId: { type: [string, "null"], description: Shelf of the first stop of the visit. }
+        cell: { type: [array, "null"], items: { type: integer }, minItems: 2, maxItems: 2 }
+        legMeters: { type: [integer, "null"], description: Whole metres from the previous node; null when no distances were computed. }
+    RouteOrderCheckout:
+      type: object
+      properties:
+        elementId: { type: [string, "null"] }
+        cell: { type: [array, "null"], items: { type: integer }, minItems: 2, maxItems: 2 }
+        legMeters: { type: [integer, "null"] }
+    RouteOrderUnreachableStop:
+      type: object
+      required: [id, reason]
+      properties:
+        id: { type: string }
+        reason: { type: string, enum: [NO_SHELF, NO_ACCESS_CELL, NOT_CONNECTED] }
+    RouteOrderResponse:
+      type: object
+      required: [storeId, source, mode, order, unreachable, warnings, budgetExhausted]
+      properties:
+        storeId: { type: string, format: uuid }
+        layoutId: { type: [string, "null"], format: uuid }
+        source: { type: string, enum: [ACTIVE, DEFAULT] }
+        mode: { type: string, enum: [OPTIMIZED, LIST_ORDER] }
+        fallbackReason: { type: [string, "null"], enum: [REQUESTED, NO_START, GRID_TOO_LARGE, null] }
+        start: { oneOf: [{ $ref: "#/components/schemas/RouteOrderStartCell" }, { type: "null" }] }
+        order: { type: array, items: { $ref: "#/components/schemas/RouteOrderEntry" } }
+        checkout: { oneOf: [{ $ref: "#/components/schemas/RouteOrderCheckout" }, { type: "null" }] }
+        totalMeters: { type: [integer, "null"], description: Sum of the legs including the checkout leg; null when no distances were computed. }
+        unreachable: { type: array, items: { $ref: "#/components/schemas/RouteOrderUnreachableStop" } }
+        warnings: { type: array, items: { type: string, enum: [START_IGNORED, CHECKOUT_IGNORED] } }
+        budgetExhausted: { type: boolean }
 
     # ---------- recipes
     RecipeTag:
@@ -3773,6 +3911,14 @@ components:
         status: { type: string, enum: [DRAFT, ACTIVE, ARCHIVED] }
         createdAt: { type: string, format: date-time }
         activatedAt: { type: [string, "null"], format: date-time }
+        changeNote: { type: [string, "null"] }
+        createdByLabel: { type: [string, "null"] }
+        createdByRole: { type: [string, "null"] }
+        elementCount: { type: [integer, "null"] }
+    LayoutRestoreRequest:
+      type: object
+      properties:
+        changeNote: { type: [string, "null"], maxLength: 1500 }
     EditorContextResponse:
       type: object
       properties:

@@ -1,6 +1,11 @@
-"""Benchmark metrics. Definitions follow tools/beacon-lab/docs/METRICS.md where they overlap
+"""RESEARCH PROTOTYPE, not the iOS implementation, and superseded by the benchmark harness change
+(`add-positioning-benchmark-harness`) once that is merged. Needs the extra `proto` (scipy via estimators).
+
+Benchmark metrics. Definitions follow tools/beacon-lab/docs/METRICS.md where they overlap
 (failed epochs count as outside every threshold; percentiles type 7)."""
 from __future__ import annotations
+
+PROTOTYPE = True  # research prototype, see the module notice
 
 from typing import Dict, List, Sequence
 
