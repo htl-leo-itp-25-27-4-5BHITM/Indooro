@@ -11,6 +11,7 @@ import at.htl.admin.catalogimport.ImportSession;
 import at.htl.admin.service.CurrentAdminUser;
 import at.htl.model.Product;
 import at.htl.service.CatalogStoreResolver.ResolvedStore;
+import at.htl.service.PdfBudgetExceededException;
 import at.htl.service.PdfImportService;
 import at.htl.service.PdfImportService.BelegplanParseResult;
 import at.htl.service.PdfImportService.ParseReport;
@@ -66,6 +67,10 @@ public class BelegplanImportService {
             parsed = parser.parseDetailed(pdf);
         } catch (PdfImportService.PdfUnreadableException unreadable) {
             throw ImportException.unprocessable("PDF_UNREADABLE", "Die Datei ist kein lesbares, unverschlüsseltes PDF.");
+        } catch (PdfBudgetExceededException tooComplex) {
+            LOG.warnf("PDF budget exceeded: %s", tooComplex.reason());
+            throw ImportException.unprocessable("PDF_TOO_COMPLEX",
+                    "Das PDF ist zu aufwendig zu verarbeiten (Zeit-, Text- oder Speichergrenze). Bitte ein kleineres oder einfacheres PDF verwenden.");
         }
         ParseReport report = parsed.report();
         if (report.textLines() == 0) {

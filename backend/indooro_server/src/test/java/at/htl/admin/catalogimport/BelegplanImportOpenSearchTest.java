@@ -1,5 +1,6 @@
 package at.htl.admin.catalogimport;
 
+import at.htl.testsupport.OpenSearchAvailability;
 import at.htl.admin.catalogimport.belegplan.BelegplanImportService;
 import at.htl.admin.catalogimport.belegplan.InMemoryBelegplanReportStore;
 import at.htl.model.Product;
@@ -15,7 +16,6 @@ import io.quarkus.test.junit.QuarkusTestProfile;
 import io.quarkus.test.junit.TestProfile;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,7 +36,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * Belegplan import against a REAL OpenSearch with the repo mapping: 40 synthetic products twice (second run writes
@@ -114,11 +113,7 @@ class BelegplanImportOpenSearchTest {
 
     @BeforeEach
     void reset() throws IOException {
-        if (!reachable && "true".equalsIgnoreCase(System.getenv("CI"))) {
-            fail("OpenSearch nicht erreichbar auf localhost:" + configuredPort()
-                    + " - in der CI darf BelegplanImportOpenSearchTest nicht uebersprungen werden.");
-        }
-        Assumptions.assumeTrue(reachable, "OpenSearch nicht erreichbar - BelegplanImportOpenSearchTest uebersprungen");
+        OpenSearchAvailability.require(reachable, configuredPort(), getClass().getSimpleName());
         org.mockito.Mockito.when(storeResolver.resolveOptional(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).thenReturn(STORE);
         client.deleteByQuery(d -> d.index(INDEX).query(q -> q.matchAll(m -> m)).refresh(true));
         sessions = new InMemoryImportSessionStore();

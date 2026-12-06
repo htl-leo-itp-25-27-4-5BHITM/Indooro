@@ -38,7 +38,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-38 optimize-shopping-route-order | 25 | 25 | 0 | 0 | 0 |
 | EP-40 add-guidance-instructions-model | 40 | 32 | 4 | 2 | 2 |
 | EP-41 add-offline-store-package | 28 | 26 | 2 | 0 | 0 |
-| EP-42 improve-product-search-relevance | 16 | 14 | 0 | 0 | 2 |
+| EP-42 improve-product-search-relevance | 16 | 15 | 0 | 0 | 1 |
 | EP-44 add-product-availability-and-relocation | 39 | 39 | 0 | 0 | 0 |
 | EP-47 add-privacy-and-retention-controls | 20 | 20 | 0 | 0 | 0 |
 | EP-50 unify-api-error-model | 19 | 19 | 0 | 0 | 0 |
@@ -70,9 +70,10 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-101 evaluate-continuous-truth-in-positioning-lab | 16 | 16 | 0 | 0 | 0 |
 | EP-102 add-swift-spatial-conformance-runner | 13 | 13 | 0 | 0 | 0 |
 | EP-103 stabilize-beacon-lab-tests-under-load | 6 | 5 | 0 | 0 | 1 |
-| **Total** | 1200 | 1139 | 36 | 7 | 18 |
+| EP-115 extract-search-quality-availability-decision | 5 | 4 | 0 | 0 | 1 |
+| **Total** | 1205 | 1144 | 36 | 7 | 18 |
 
-Not yet recorded: none (all 60 backlog changes with status `merged` or `merged-open-human-tasks` have a section)
+Not yet recorded: none of this run's changes (60 backlog changes plus EP-115 with status `merged` or `merged-open-human-tasks` have a section)
 
 ## EP-01 port-navigation-core-to-linux
 
@@ -956,7 +957,7 @@ Status merged-open-human-tasks. Quelle: Audit scenario-audit-2026-12-06*.md, Sti
 | EP-42 | Search quality is an enforced gate with per-kind floors | Baseline is raised deliberately | partial (process): the comparison reads `baseline.json`, so a raised file is the new floor (SQB::anEmptySkeletonHasNoValuesAndTheCommittedBaselineHas, ::aKindMissingFromTheBaselineIsReportedInsteadOfIgnored); "in the same commit with a message" is a review rule, not testable |
 | EP-42 | Search quality is an enforced gate with per-kind floors | Ranking position is pinned | SQM::top1HitAndMiss, ::top1MissInSecondPlaceLowersTheQueryMrrToOneHalf; SQB::aPinnedTop1MissLowersTheTop1RateBelowTheFloor (**NEW**) |
 | EP-42 | Search quality is an enforced gate with per-kind floors | Query data is consistent | SQD::everyRelevantAndTop1IdExistsInACatalogueFile, ::everyKindHasAtLeastFiveQueries, ::threeAndFourColumnRowsBothParse, ::extraProductIdsAreUniqueAndStartAt9001 |
-| EP-42 | Search quality is an enforced gate with per-kind floors | OpenSearch is not reachable | partial: skip locally / fail in CI is `SQT.requireOpenSearch` plus `isCi()`; no test drives the two branches (private instance code without a seam); closed by EP-115 (planned) |
+| EP-42 | Search quality is an enforced gate with per-kind floors | OpenSearch is not reachable | **NEW** (EP-115) testsupport/OpenSearchAvailabilityTest::reachableRunsWithAnyCiValue, ::unreachableWithoutCiIsSkippedWithReasonNamingThePort, ::unreachableInCiFailsWithPortAndClassName, ::requireFailsForFailDecisionAsAssertionFailure, ::requireAbortsForSkipDecision, ::requireReturnsForRunDecision; SQT and the 15 other OpenSearch classes call `OpenSearchAvailability.require` |
 | EP-42 | Search quality is an enforced gate with per-kind floors | CI port is used | SQD::portFallsBackToStoreIsolationVariable, ::qualityPortWinsOverFallback, ::defaultPortIs9201AndBlankValuesAreIgnored |
 | EP-42 | German compound words in a query match their parts | Compound query finds separate words | SQT::measureSearchQuality (query "Vollmilchschokolade", kind compound-query, relevant 9001, gated by the per-kind baseline; OpenSearch-gated); IDX::decompoundFilterIsADictionaryDecompounderWithInjectedWordList, ::nameCompoundSubfieldUsesTheCompoundAnalyzers |
 | EP-42 | German compound words in a query match their parts | Part query finds a compound | SQT::measureSearchQuality ("wasser" is a baseline query, kind compound); **NEW** PartQueryCompoundRankingTest::mineralwasserIsReturnedAndRanksAboveAProductThatMatchesOnlyThroughNameParts (OpenSearch-gated; index with word list `mineral`, `wasser` as in the GIVEN; fails when the `name.compound` clause is off) |
@@ -1693,3 +1694,16 @@ Status merged. Quelle: Suche im Testcode, Test gelesen.
 | EP-103 | Lab test suite stays green under parallel machine load | Busy machine scales the limit within bounds | tools/beacon-lab/src/test/perfBudget.test.ts "returns 3 times the base at factor 3" (6000), "is clamped at 5 times the base for factor 20 and 100" (10000) |
 | EP-103 | Lab test suite stays green under parallel machine load | Real regression still fails | tools/beacon-lab/src/test/perfBudget.test.ts "still fails a real regression: ten times the alone duration of the 200k CSV import (19 000 ms)" |
 | EP-103 | Lab test suite stays green under parallel machine load | Slack never exceeds five times the base | tools/beacon-lab/src/test/perfBudget.test.ts "never exceeds 5 * base and never goes below base", "clamps at 5" |
+
+## EP-115 extract-search-quality-availability-decision
+
+Status merged-open-human-tasks. Quelle: Test gelesen, CI-Lauf `backend-test` 146274906320 von PR #486.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-115 | OpenSearch integration tests skip locally and fail in CI when the service is missing | OpenSearch reachable | testsupport/OpenSearchAvailabilityTest::reachableRunsWithAnyCiValue, ::requireReturnsForRunDecision |
+| EP-115 | OpenSearch integration tests skip locally and fail in CI when the service is missing | OpenSearch unreachable on a developer machine | testsupport/OpenSearchAvailabilityTest::unreachableWithoutCiIsSkippedWithReasonNamingThePort, ::requireAbortsForSkipDecision |
+| EP-115 | OpenSearch integration tests skip locally and fail in CI when the service is missing | OpenSearch unreachable in CI | testsupport/OpenSearchAvailabilityTest::unreachableInCiFailsWithPortAndClassName, ::requireFailsForFailDecisionAsAssertionFailure |
+| EP-115 | OpenSearch integration tests skip locally and fail in CI when the service is missing | Every OpenSearch test class uses the shared decision | partial (one-time check, task 3.1 grep; CI job 146274906320 ran all 16 classes with `Skipped: 0`); no persistent test fails when a new class copies the inline block |
+| EP-115 | OpenSearch integration tests skip locally and fail in CI when the service is missing | Tests do not change the REST contract | CI `contract` job (`npm run contract:parity`, 0 unknown) on PR #486; task 3.3 diff of `api/` and `src/main` empty |
+

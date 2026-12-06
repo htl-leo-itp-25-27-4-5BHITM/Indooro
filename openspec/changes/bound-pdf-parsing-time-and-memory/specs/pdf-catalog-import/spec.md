@@ -3,11 +3,31 @@
 ### Requirement: PDF parsing uses a bounded stream cache
 The backend SHALL parse every uploaded PDF (Belegplan import and `POST /api/import/pdf-to-json`) with a PDFBox stream cache that keeps decoded stream data out of the unbounded heap and caps its total size. It SHALL keep rejecting files over 10 MiB and documents over 50 pages before any text extraction.
 
-#### Scenario: Inflate bomb stays within the cache cap
-- **GIVEN** a generated PDF below 10 MiB whose compressed content stream inflates to more than the scratch cap, and a service with a scratch cap of 8 MiB
-- **WHEN** it is parsed with `parseDetailed`
-- **THEN** a `PdfBudgetExceededException` with reason `MEMORY` is thrown
-- **AND** no temporary scratch file of the parse is left in `java.io.tmpdir`
+#### Scenario: Decoded page content over the cap is rejected before extraction
+- **GIVEN** generated PDFs below 2 MiB on disk whose deflate-compressed page content stream (or a form XObject reachable from the page) inflates to 200 MiB of repeated `q Q ` or of repeated text operators without font
+- **WHEN** each is parsed with `parseDetailed` or `importFromPdf` and the default limits (32 MiB decoded per page, 128 MiB per document)
+- **THEN** a `PdfBudgetExceededException` with reason `MEMORY` is thrown, without decoding the stream into the heap
+- **AND** a decoded total over the document cap across several pages, and a 2 MiB stream of unbalanced `q` (graphics-state stack over 256), are `MEMORY` too
+
+#### Scenario: Self-referencing or deeply chained forms are rejected
+- **GIVEN** a generated PDF whose form XObject references itself in its resources with 5 MiB of `/F Do ` content, and another with 16 distinct nested forms of 3 MiB each
+- **WHEN** each is parsed with the default limits
+- **THEN** a `PdfBudgetExceededException` with reason `MEMORY` is thrown (cycle, or decoded total over the page cap)
+
+#### Scenario: Large legitimate stream below the cap is parsed
+- **GIVEN** a generated PDF whose page content stream inflates to 20 MiB of zero bytes
+- **WHEN** it is parsed with the default limits
+- **THEN** the parse ends without exception and without text, and no temporary scratch file of the parse is left in `java.io.tmpdir`
+
+#### Scenario: Millions of tiny text operators hit the text cap early
+- **GIVEN** a generated PDF with 2 MiB of repeated `BT /F1 1 Tf (A) Tj ET ` and a page cap of 5000 characters
+- **WHEN** it is parsed
+- **THEN** a `PdfBudgetExceededException` with reason `TEXT` is thrown (characters are counted per glyph, not when the page text is written)
+
+#### Scenario: Scratch cap overflow maps to MEMORY
+- **GIVEN** an `IOException` whose cause chain contains "Maximum allowed scratch file memory exceeded."
+- **WHEN** the service classifies it
+- **THEN** it is treated as a memory budget violation (`PdfBudgetExceededException` with reason `MEMORY`)
 
 #### Scenario: Page limit is checked before extraction
 - **GIVEN** a generated PDF with 51 pages
@@ -31,6 +51,11 @@ The backend SHALL stop parsing a PDF when the wall-clock budget (default 20 s), 
 - **GIVEN** a parse body that blocks and a budget of 50 ms with a grace of 50 ms
 - **WHEN** it is run through the bounded executor
 - **THEN** a `PdfBudgetExceededException` with reason `TIME` is thrown after the grace and the blocked task was cancelled
+
+#### Scenario: Body that ignores the interrupt
+- **GIVEN** a pool of one thread without queue and a body that swallows interrupts
+- **WHEN** it times out and a second call follows while the first body is still running
+- **THEN** the first call throws `TIME` and the second `BUSY`
 
 #### Scenario: Parser pool exhausted
 - **GIVEN** a pool of one thread without queue whose thread is blocked
