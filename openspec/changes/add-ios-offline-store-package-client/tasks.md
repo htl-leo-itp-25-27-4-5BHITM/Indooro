@@ -45,18 +45,18 @@
 
 ## 5. Contract (own small group, after EP-41 is merged)
 
-- [ ] 5.1 Check that no other change holds the contract lane (`docs/engineering/backlog.yaml`; open PRs touching `api/openapi` or `shared-api/openapi.yaml` via the `gh api` command of 0.3).
-- [ ] 5.2 `openspec/specs/shared-api/openapi.yaml`: set `x-indooro-consumers: [ios]` on `getOfflinePackageManifest` and `getOfflinePackagePart` (EP-41 task 4.1 created them with `[none]`); then `npm run contract:types` and `npm run contract:check` at the repo root; commit the regenerated `api/openapi/indooro-mobile.yaml` (symlinked as `IndooroNetworking/openapi.yaml`) and generated types only if the generator output changed.
+- [x] 5.1 Check that no other change holds the contract lane (`docs/engineering/backlog.yaml`; open PRs touching `api/openapi` or `shared-api/openapi.yaml` via the `gh api` command of 0.3).
+- [x] 5.2 `openspec/specs/shared-api/openapi.yaml`: set `x-indooro-consumers: [ios]` on `getOfflinePackageManifest` and `getOfflinePackagePart` (EP-41 task 4.1 created them with `[none]`); then `npm run contract:types` and `npm run contract:check` at the repo root; commit the regenerated `api/openapi/indooro-mobile.yaml` (symlinked as `IndooroNetworking/openapi.yaml`) and generated types only if the generator output changed.
 
 ## 6. Documentation and human tasks
 
-- [ ] 6.1 `swift/indooro-EinkaeuferFinal/TESTING.md`: one short paragraph naming the new Linux tests, the SHA-256 vectors and the offline behaviour check.
+- [x] 6.1 `swift/indooro-EinkaeuferFinal/TESTING.md`: one short paragraph naming the new Linux tests, the SHA-256 vectors and the offline behaviour check.
 - [ ] 6.2 (Gerät: iPhone) Optional: install, open a store online, wait for the sync, enable flight mode, restart the app: the store opens with "Offline-Paket vom ...", search finds products, a list routes to shelves. Not claimed by the routine.
 - [ ] 6.3 (Mensch: Team) Answer the open questions of `design.md` (which stores, Wi-Fi only, interval, label threshold, optional price) and review the German texts of `OfflinePackageText.swift`.
 
 ## 7. Final verification
 
-- [ ] 7.1 `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift build --build-tests && swift test` passes on Linux.
-- [ ] 7.2 `git diff origin/eng/integration --stat` lists only the files of `proposal.md` Impact; no backend file, no `LayoutRepository.swift`, `StoreDetectionService.swift`, `Endpoint.swift`.
-- [ ] 7.3 `npx -y @fission-ai/openspec@1.3.1 validate add-ios-offline-store-package-client --strict` and `validate --all --strict` pass.
+- [x] 7.1 `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift build --build-tests && swift test` passes on Linux.
+- [x] 7.2 `git diff origin/eng/integration --stat` lists only the files of `proposal.md` Impact; no backend file, no `LayoutRepository.swift`, `StoreDetectionService.swift`, `Endpoint.swift`.
+- [x] 7.3 `npx -y @fission-ai/openspec@1.3.1 validate add-ios-offline-store-package-client --strict` and `validate --all --strict` pass.
 - [ ] 7.4 Update `docs/engineering/backlog.yaml` (`status: in-progress`, then `merged` or `merged-open-human-tasks` in the merge PR) per the routine.

@@ -608,3 +608,14 @@ ignored and block nothing. Swift `LayoutElement.init(from:)` (`IndooroModels/Lay
 forKey: .x/.y)`, so the whole layout fails to decode instead of ignoring that element. The case is therefore listed with
 `layoutDoesNotDecode: true`; it also shows the non-positive-size divergence (`DIVERGENCES.md` section 2, which does not yet
 mention the missing-`x`/`y` behaviour of iOS).
+
+## Offline store package (add-ios-offline-store-package-client)
+
+`IndooroOfflinePackageTests` (Linux and macOS, `swift test --filter IndooroOfflinePackageTests`) cover the portable core
+of the per-store offline package: `OfflineSHA256` against the NIST vectors (empty, `abc`, the 448-bit message, one million
+`a`, lengths 55 to 65), manifest validation, the verified set store with its staging swap and eviction, the sync engine
+with a scripted fake transport (version drift, 404, 503, interrupted writes leave the stored set byte-identical), the
+offline catalogue search, the schedule, the layout source choice and the "Stand vom" text. A source scan fails when a file
+of the target imports `CryptoKit`, `Security`, `os`, `UIKit` or `SwiftUI`. Offline behaviour check on a device (open a
+store online, wait for the sync, enable flight mode, restart: "Offline-Paket vom ...", search and routing work) is a manual
+task (`tasks.md` 6.2); the Apple adapter and app wiring are tagged `(Lokal: macOS/Xcode)`.

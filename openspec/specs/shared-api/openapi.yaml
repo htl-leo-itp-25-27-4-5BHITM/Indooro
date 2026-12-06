@@ -185,7 +185,7 @@ paths:
         is cached on the server for a short time, so the manifest is "at least this fresh". 503 (with `Retry-After`)
         when the search index is not reachable; no manifest with a made-up catalogue entry is ever returned.
       x-indooro-access: public
-      x-indooro-consumers: [none]
+      x-indooro-consumers: [ios]
       parameters:
         - $ref: "#/components/parameters/StoreIdPath"
         - name: If-None-Match
@@ -227,7 +227,7 @@ paths:
         the part `version` of the manifest and the quoted `ETag`. `layout` has the shape of `MobileLayoutResponse`,
         `beacons` of `OfflineBeaconsPart`, `catalogue` of `OfflineCataloguePart`. Only `catalogue` can answer 503.
       x-indooro-access: public
-      x-indooro-consumers: [none]
+      x-indooro-consumers: [ios]
       parameters:
         - $ref: "#/components/parameters/StoreIdPath"
         - name: part
