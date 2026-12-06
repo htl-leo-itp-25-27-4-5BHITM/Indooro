@@ -544,6 +544,9 @@ public enum IndoorGraphBuilder {
         return IndoorGraph(nodes: nodes, edges: edges)
     }
 
+    // RED-PHASE STUB (task 1.2), replaced in task 2.1.
+    static func hasUsableGeometry(_ element: LayoutElement) -> Bool { true }
+
     /// Zellen, die ein Element im Graphen blockiert (leer fuer Beacons, Eingaenge und QR-Anker). Eine Implementierung
     /// fuer den Graphbau und die Zugangszellen (`ShelfAccessCells`).
     static func footprintCells(of element: LayoutElement, gridWidth: Int, gridHeight: Int) -> Set<GridPoint> {
