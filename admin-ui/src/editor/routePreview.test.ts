@@ -195,3 +195,11 @@ test("clearMissingEndpoints drops endpoints whose element is gone and names them
   const point = clearMissingEndpoints({ start: { kind: "point", x: 1, y: 1 }, end: null }, []);
   assert.deepEqual(point.cleared, []);
 });
+
+test("a changed turn penalty makes fixture cases fail by id (the fixture pins the rule)", () => {
+  const failing = vectors.cases.filter((c) => {
+    const r = findRoute(gridFromDocument(c.layout)!, c.start, c.end, 0.5);
+    return r.status === "route" && r.cost !== c.expected.cost;
+  });
+  assert.ok(failing.length >= 3, failing.map((c) => c.id).join(","));
+});
