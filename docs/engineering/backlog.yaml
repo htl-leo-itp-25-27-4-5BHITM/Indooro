@@ -109,7 +109,7 @@ changes:
   - {id: complete-compound-word-list-for-common-products, ep: EP-110, program: shopper, wave: 6, cloud: 1, lane: backend-shopper, depends_on: [EP-42, EP-96], soft: [EP-70, EP-44], status: review}
   - {id: bound-code-built-element-geometry-in-ios-graph, ep: EP-113, program: quality, wave: 6, cloud: 1, lane: swift, depends_on: [EP-104, EP-109], soft: [EP-06, EP-32], status: in-progress}
   - {id: split-editor-shared-contracts-chunk, ep: EP-111, program: quality, wave: 6, cloud: 1, lane: admin-ui, depends_on: [EP-100], soft: [EP-54, EP-112], status: review}
-  - {id: record-replay-binary-provenance, ep: EP-107, program: simulation, wave: 6, cloud: 1, lane: simlab, depends_on: [EP-05, EP-09], soft: [EP-26, EP-17, EP-60, EP-62], status: ready}
+  - {id: record-replay-binary-provenance, ep: EP-107, program: simulation, wave: 6, cloud: 1, lane: simlab, depends_on: [EP-05, EP-09], soft: [EP-26, EP-17, EP-60, EP-62], status: in-progress}
 lanes:
   swift: "swift/indooro-EinkaeuferFinal/** : one writing session at a time"
   spatial: "spatial/** plus the conformance runners in each language"
