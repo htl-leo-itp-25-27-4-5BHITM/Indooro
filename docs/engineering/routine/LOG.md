@@ -359,3 +359,4 @@ NOTE  2026-12-06T21:17Z branch-delete-denied session=session_01HmikhQp34HgMBrRjf
 RUN   2026-12-06T21:50Z session=session_01HmikhSWae26L55rnXdMwrf mode=full toolchain=no-swift(docker ok) merge=untested; session Qp34 active (push 21:43Z) -> this run takes only free work, small agent count
 CLAIM 2026-12-06T21:50Z stabilise-admin-ui-browser-tests(EP-93, planning) session_01HmikhSWae26L55rnXdMwrf
 NOTE  2026-12-06T21:50Z session_01HmikhSWae26L55rnXdMwrf takes #450 (EP-107 plan, conflicted since 19:15Z, left by SU26): merge-up, re-review, merge; queue row EP-105 planning -> specified (stale, merged as #449); #284 checks on 05e16582 green
+CLAIM 2026-12-06T21:58Z extract-search-quality-availability-decision(EP-115, planning) session_01HmikhSWae26L55rnXdMwrf (queue: +EP-114..116 from findings; refresh-after-relocation idea covered by EP-79)
