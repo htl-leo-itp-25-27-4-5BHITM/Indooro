@@ -1,12 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 import { Replay } from "../../map";
-import { Callout, Card, EmptyState, PageHeader } from "../components";
+import { Callout, Card, EmptyState, FileDrop, PageHeader } from "../components";
+import { beliefAt, parseEstimatorDebug } from "../../data/estimatorDebug";
+import { readFileText } from "./workflow/files";
+import type { DataIssue } from "../../core/types";
 import { RunSelect, evaluate } from "../shared";
 import { useCampaign } from "../state/LabContext";
 import { defaultEvalOptions, presetConfigs } from "./analysis/presets";
 
 export function ReplayPage() {
-  const { campaign, runs, results } = useCampaign();
+  const lab = useCampaign();
+  const { campaign, runs, results } = lab;
+  const [debugIssues, setDebugIssues] = useState<DataIssue[]>([]);
   const calRuns = useMemo(() => runs.filter((r) => r.role === "calibration"), [runs]);
   const initial = runs.find((r) => r.role === "evaluation") ?? runs[0];
   const [runId, setRunId] = useState<string | null>(initial?.id ?? null);
@@ -34,6 +39,20 @@ export function ReplayPage() {
     return { result: ev.result, error: ev.error, fromSaved: false };
   }, [run, algorithmId, saved, presets, campaign, calRuns]);
 
+  const matching = run ? lab.debugStreams.find((d) => d.stream.recordingSha256 === run.provenance.sha256) ?? null : null;
+  const belief = useMemo(
+    () => (matching ? { available: true, at: (t: number) => beliefAt(matching.stream, t), cellSize: matching.stream.cellSizeM, strategy: matching.stream.strategy } : { available: false, at: () => null, cellSize: 1 }),
+    [matching],
+  );
+  const onDebugFile = async (files: File[]) => {
+    const text = await readFileText(files[0]);
+    const res = parseEstimatorDebug(text);
+    if (res.ok && res.stream) {
+      lab.addDebugStream({ fileName: files[0].name, stream: res.stream });
+      setDebugIssues(res.issues);
+    } else setDebugIssues(res.issues);
+  };
+
   if (runs.length === 0 || !run) {
     return (
       <>
@@ -54,6 +73,22 @@ export function ReplayPage() {
       <Card>
         <RunSelect runs={runs} value={run.id} onChange={setRunId} id="replay-run" />
         <p className="mt-2 text-xs text-muted">Auswertungsläufe sind vorausgewählt. Kalibrierungsläufe können nicht abgespielt werden, weil die Positionsschätzung darauf einen Datenleck-Fehler auslöst.</p>
+      </Card>
+
+      <Card title="Belief (optional)" subtitle="Debug-Datei eines Schätzers (indooro-estimator-debug/1) laden, deren recordingSha256 zu dieser Messreihe passt.">
+        <FileDrop accept=".jsonl" multiple={false} onFiles={(f) => void onDebugFile(f)}>
+          Debug-Datei (.jsonl) hierher ziehen
+        </FileDrop>
+        {lab.debugStreams.length > 0 && !matching && (
+          <p className="mt-2 text-sm text-muted" data-testid="debug-mismatch">
+            Die geladene Debug-Datei gehört zu einer anderen Aufnahme (SHA-256 passt nicht); die Belief-Ebene bleibt aus.
+          </p>
+        )}
+        {debugIssues.map((i) => (
+          <p key={i.code} className="mt-2 text-sm text-muted">
+            {i.code}: {i.message}
+          </p>
+        ))}
       </Card>
 
       {state?.error ? (
@@ -87,6 +122,7 @@ export function ReplayPage() {
               algorithmOptions={options}
               algorithmId={algorithmId}
               onAlgorithmChange={setAlgId}
+              belief={belief}
             />
           </div>
         </>

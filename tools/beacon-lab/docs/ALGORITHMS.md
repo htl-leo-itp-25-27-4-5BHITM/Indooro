@@ -1,5 +1,11 @@
 # Algorithmen – Indooro Positioning Lab
 
+## Rolle
+
+Die Algorithmen dieses Labs sind **Näherungen auf Prinzip-Ebene** (Lab-Näherung): Sie spiegeln die iOS-Implementierung nicht und sind **nicht Grundlage von Entscheidungen**. Entscheidungen über die App-Verfahren beruhen auf dem Benchmark, der die echten Swift-Schätzer misst ([`tools/sim-lab/docs/BENCHMARK.md`](../../sim-lab/docs/BENCHMARK.md)). Das Lab zeigt Benchmark-Ergebnisse unter „Benchmark“ an (`#/benchmark`), rechnet sie aber nicht nach. Alle Benchmark-Zahlen sind `simulated`.
+
+## Überblick
+
 Alle Verfahren liegen in `src/positioning/`. Sie sind reine Funktionen (keine Mutation der Eingaben) und liefern bei leeren oder
 degenerierten Daten **einen Fehlschlag mit Grund** statt einer Ausnahme. Einzige beabsichtigte Ausnahme: `LeakageError`
 (Datenleck, siehe unten).

@@ -1,0 +1,5 @@
+# Modellprognose, keine Messung
+# origin=simulated; advisory=true; sort key aisleCorrectWorstWorld; reference plan mini-plan-a
+plan,strategy,reference,beaconCount,beaconsPer100m2,ruleCoverage,modelCoverageNominal,modelCoveragePessimistic,aisleCorrectWorstWorld,aisleCorrectCiLow,aisleCorrectCiHigh,worstWorld,aisleCorrectNominal,wrongAisleWorstWorld,hotspotCells,minAisleCorrectLoo,criticalBeacons,differenceToReference,differenceCiLow,differenceCiHigh,differenceNote
+mini-plan-b,trilateration,,7,1.934,0.2818,0.7320,0.0000,0.0244,0.0000,0.0488,pessimistic,0.1951,0.0122,0,0.0427,4,0.0122,0.0000,0.0244,not distinguishable
+mini-plan-a,trilateration,yes,8,2.210,0.3702,1.0000,0.0000,0.0122,0.0000,0.0244,pessimistic,0.0732,0.0244,0,0.0061,0,,,,

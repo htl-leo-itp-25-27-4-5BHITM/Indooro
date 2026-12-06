@@ -68,7 +68,9 @@
         "shadow_field",
         "fast_fading",
         "beacon_offset",
-        "packet_loss"
+        "packet_loss",
+        "crowd_shadow",
+        "carry"
        ]
       }
      },
@@ -125,6 +127,41 @@
        },
        "sensitivity_dbm": {
         "type": "number"
+       },
+       "crowd_loss_db": {
+        "type": "number",
+        "minimum": 0
+       },
+       "crowd_loss_cap_db": {
+        "type": "number",
+        "minimum": 0
+       },
+       "crowd_body_radius_m": {
+        "type": "number",
+        "minimum": 0
+       },
+       "crowd_edge_m": {
+        "type": "number",
+        "exclusiveMinimum": 0
+       },
+       "crowd_exclude_radius_m": {
+        "type": "number",
+        "minimum": 0
+       },
+       "pocket_loss_db": {
+        "type": "number",
+        "minimum": 0
+       },
+       "crowd_density_per_100m2": {
+        "type": "number",
+        "minimum": 0
+       },
+       "carry_mode": {
+        "type": "string",
+        "enum": [
+         "hand",
+         "pocket"
+        ]
        }
       }
      }

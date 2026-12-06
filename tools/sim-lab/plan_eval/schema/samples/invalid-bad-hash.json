@@ -1,0 +1,644 @@
+{
+ "advisory": true,
+ "audit": {
+  "checks": [
+   {
+    "details": {
+     "runs": 68,
+     "truthLinesPassed": 0,
+     "truthLinesRemoved": 5372
+    },
+    "id": "blind-input",
+    "passed": true
+   },
+   {
+    "details": {
+     "runs": 60,
+     "violations": []
+    },
+    "id": "dead-but-declared",
+    "passed": true
+   },
+   {
+    "details": {
+     "groups": 4,
+     "mismatching": []
+    },
+    "id": "identical-walks",
+    "passed": true
+   },
+   {
+    "details": {
+     "label": "Modellprognose, keine Messung",
+     "origin": "simulated"
+    },
+    "id": "labels",
+    "passed": true
+   },
+   {
+    "details": {
+     "checkedPairs": 1,
+     "margins": {
+      "device.offsetDb": 3.0,
+      "p1m_dbm": 4.0,
+      "path_loss_n": 0.3
+     },
+     "problems": [
+      "world pessimistic is within the margins of the defaults of trilateration"
+     ]
+    },
+    "id": "world-mismatch",
+    "passed": false
+   }
+  ]
+ },
+ "comparison": {
+  "note": "The reference is the first plan given. The table is sorted by the named key; it is not a ranking verdict. A difference whose 95 percent interval contains 0 is marked 'not distinguishable'.",
+  "referencePlan": "mini-plan-a",
+  "rows": [
+   {
+    "aisleCorrectCi95": [
+     0.0,
+     0.04878
+    ],
+    "aisleCorrectNominal": 0.1951219512195122,
+    "aisleCorrectWorstWorld": 0.02439,
+    "beaconCount": 7,
+    "beaconsPer100m2": 1.933702,
+    "criticalBeacons": 4,
+    "differenceCi95": [
+     0.0,
+     0.02439
+    ],
+    "differenceNote": "not distinguishable",
+    "differenceToReference": 0.012195,
+    "hotspotCells": 0,
+    "minAisleCorrectLoo": 0.042683,
+    "modelCoverageNominal": 0.732044,
+    "modelCoveragePessimistic": 0.0,
+    "plan": "mini-plan-b",
+    "reference": false,
+    "ruleCoverage": 0.281768,
+    "strategy": "trilateration",
+    "worstWorld": "pessimistic",
+    "wrongAisleWorstWorld": 0.012195
+   },
+   {
+    "aisleCorrectCi95": [
+     0.0,
+     0.02439
+    ],
+    "aisleCorrectNominal": 0.07317073170731707,
+    "aisleCorrectWorstWorld": 0.012195,
+    "beaconCount": 8,
+    "beaconsPer100m2": 2.209945,
+    "criticalBeacons": 0,
+    "differenceCi95": [
+     null,
+     null
+    ],
+    "differenceNote": "",
+    "differenceToReference": null,
+    "hotspotCells": 0,
+    "minAisleCorrectLoo": 0.006098,
+    "modelCoverageNominal": 1.0,
+    "modelCoveragePessimistic": 0.0,
+    "plan": "mini-plan-a",
+    "reference": true,
+    "ruleCoverage": 0.370166,
+    "strategy": "trilateration",
+    "worstWorld": "pessimistic",
+    "wrongAisleWorstWorld": 0.02439
+   }
+  ],
+  "sortKey": "aisleCorrectWorstWorld",
+  "sortOrder": "descending, per strategy"
+ },
+ "coverage": {
+  "perPlan": [
+   {
+    "beaconCount": 8,
+    "beaconsPer100m2": 2.209945,
+    "lowCoverageShare": 0.629834,
+    "modelCoverage": [
+     {
+      "share": 1.0,
+      "world": "nominal"
+     },
+     {
+      "share": 0.0,
+      "world": "pessimistic"
+     }
+    ],
+    "modelCoverageWorst": 0.0,
+    "plan": "mini-plan-a",
+    "ruleCoverage": 0.370166,
+    "ruleWalkableCells": 362
+   },
+   {
+    "beaconCount": 7,
+    "beaconsPer100m2": 1.933702,
+    "lowCoverageShare": 0.718232,
+    "modelCoverage": [
+     {
+      "share": 0.732044,
+      "world": "nominal"
+     },
+     {
+      "share": 0.0,
+      "world": "pessimistic"
+     }
+    ],
+    "modelCoverageWorst": 0.0,
+    "plan": "mini-plan-b",
+    "ruleCoverage": 0.281768,
+    "ruleWalkableCells": 362
+   }
+  ],
+  "rule": {
+   "file": "coverage-rule.json",
+   "maxLowCoverageShare": 0.05,
+   "minBeaconsPerCell": 3,
+   "profile": "market",
+   "radiusMeters": 8.0
+  }
+ },
+ "evidence": {
+  "advisory": true,
+  "generator": {
+   "name": "indooro-sim-lab",
+   "version": "0.1.0"
+  },
+  "kind": "coverage-planned",
+  "label": "Modellprognose, keine Messung",
+  "layoutSha256": "0da14f72518ff900be0f590d75a1c45efe54eea146faa39c29308bd146276455",
+  "origin": "simulated",
+  "planSha256": {
+   "mini-plan-a": "bca1e393015c73adf761e3ec48b9b274c8ed842a9c1249482bdde44ac7f4666e",
+   "mini-plan-b": "1820805987e25889344213693ffbf4fbfa24c1c618042f16c8032176c346b46a"
+  },
+  "suiteSha256": "bca8bcf0777453473e562509e1bf84caff398ba49ce6b1a45954e62ab11b567e",
+  "summary": {
+   "perPlan": {
+    "mini-plan-a": {
+     "aisleCorrectWorstWorld": 0.012195,
+     "beaconsPer100m2": 2.209945,
+     "minAisleCorrectLoo": 0.006098,
+     "modelCoverageWorst": 0.0,
+     "ruleCoverage": 0.370166
+    },
+    "mini-plan-b": {
+     "aisleCorrectWorstWorld": 0.02439,
+     "beaconsPer100m2": 1.933702,
+     "minAisleCorrectLoo": 0.042683,
+     "modelCoverageWorst": 0.0,
+     "ruleCoverage": 0.281768
+    }
+   },
+   "strategy": "trilateration"
+  }
+ },
+ "files": [
+  "hotspots.mini-plan-a.trilateration.json",
+  "hotspots.mini-plan-a.trilateration.svg",
+  "hotspots.mini-plan-b.trilateration.json",
+  "hotspots.mini-plan-b.trilateration.svg",
+  "model-coverage.mini-plan-a.nominal.json",
+  "model-coverage.mini-plan-a.nominal.svg",
+  "model-coverage.mini-plan-a.pessimistic.json",
+  "model-coverage.mini-plan-a.pessimistic.svg",
+  "model-coverage.mini-plan-b.nominal.json",
+  "model-coverage.mini-plan-b.nominal.svg",
+  "model-coverage.mini-plan-b.pessimistic.json",
+  "model-coverage.mini-plan-b.pessimistic.svg",
+  "plan-comparison.csv",
+  "plan-report.md"
+ ],
+ "hotspots": [
+  {
+   "files": {
+    "json": "hotspots.mini-plan-a.trilateration.json",
+    "svg": "hotspots.mini-plan-a.trilateration.svg"
+   },
+   "hotspotCells": 0,
+   "hotspotShare": 0.25,
+   "insufficientCells": 84,
+   "minSamples": 10,
+   "plan": "mini-plan-a",
+   "strategy": "trilateration",
+   "topAisles": [],
+   "topCells": []
+  },
+  {
+   "files": {
+    "json": "hotspots.mini-plan-b.trilateration.json",
+    "svg": "hotspots.mini-plan-b.trilateration.svg"
+   },
+   "hotspotCells": 0,
+   "hotspotShare": 0.25,
+   "insufficientCells": 84,
+   "minSamples": 10,
+   "plan": "mini-plan-b",
+   "strategy": "trilateration",
+   "topAisles": [],
+   "topCells": []
+  }
+ ],
+ "label": "Modellprognose, keine Messung",
+ "labelEn": "SIMULATED: model prediction, not a measurement",
+ "layout": {
+  "aisleCount": 9,
+  "file": "mini-layout.json",
+  "gridSize": {
+   "height": 16,
+   "width": 26
+  },
+  "sha256": "abc",
+  "walkableCells": 362
+ },
+ "limits": [
+  "Two-dimensional model: mount height and ceiling versus shelf mounting are not modelled; the mount column is carried into the report only.",
+  "Shelf loss is an assumption (the UJI fit of about 1 dB per crossed shelf is for library stacks, not for supermarket shelving).",
+  "The radio parameters are literature, external or assumption values (see docs/MODEL.md), swept over ranges but not measured in this store.",
+  "The walkers are scripted, not shoppers; no moving carts, no interference and no crowd beyond the world files.",
+  "CoreLocation `accuracy` and the 1 s aggregation are emulated; Android versus iOS is not distinguished.",
+  "Plans that share beacon ids share random noise streams at different positions; paired intervals account for this only partly.",
+  "The result can reveal weak plans and compare plans under the same assumptions. It cannot promise accuracy."
+ ],
+ "mode": "full",
+ "origin": "simulated",
+ "plans": [
+  {
+   "beaconCount": 8,
+   "file": "mini-plan-a.csv",
+   "id": "mini-plan-a",
+   "kind": "planner-csv",
+   "mountSummary": {
+    "shelf-top": 8
+   },
+   "positions": [
+    {
+     "minor": 1,
+     "mount": "shelf-top",
+     "x": 3.0,
+     "y": 2.0
+    },
+    {
+     "minor": 2,
+     "mount": "shelf-top",
+     "x": 9.0,
+     "y": 2.0
+    },
+    {
+     "minor": 3,
+     "mount": "shelf-top",
+     "x": 15.0,
+     "y": 2.0
+    },
+    {
+     "minor": 4,
+     "mount": "shelf-top",
+     "x": 21.0,
+     "y": 2.0
+    },
+    {
+     "minor": 5,
+     "mount": "shelf-top",
+     "x": 3.0,
+     "y": 14.0
+    },
+    {
+     "minor": 6,
+     "mount": "shelf-top",
+     "x": 9.0,
+     "y": 14.0
+    },
+    {
+     "minor": 7,
+     "mount": "shelf-top",
+     "x": 15.0,
+     "y": 14.0
+    },
+    {
+     "minor": 8,
+     "mount": "shelf-top",
+     "x": 21.0,
+     "y": 14.0
+    }
+   ],
+   "sha256": "bca1e393015c73adf761e3ec48b9b274c8ed842a9c1249482bdde44ac7f4666e",
+   "warnings": []
+  },
+  {
+   "beaconCount": 7,
+   "file": "mini-plan-b.csv",
+   "id": "mini-plan-b",
+   "kind": "planner-csv",
+   "mountSummary": {
+    "shelf-top": 7
+   },
+   "positions": [
+    {
+     "minor": 1,
+     "mount": "shelf-top",
+     "x": 3.0,
+     "y": 2.0
+    },
+    {
+     "minor": 2,
+     "mount": "shelf-top",
+     "x": 9.0,
+     "y": 2.0
+    },
+    {
+     "minor": 3,
+     "mount": "shelf-top",
+     "x": 15.0,
+     "y": 2.0
+    },
+    {
+     "minor": 4,
+     "mount": "shelf-top",
+     "x": 21.0,
+     "y": 2.0
+    },
+    {
+     "minor": 5,
+     "mount": "shelf-top",
+     "x": 3.0,
+     "y": 14.0
+    },
+    {
+     "minor": 6,
+     "mount": "shelf-top",
+     "x": 9.0,
+     "y": 14.0
+    },
+    {
+     "minor": 7,
+     "mount": "shelf-top",
+     "x": 15.0,
+     "y": 14.0
+    }
+   ],
+   "sha256": "1820805987e25889344213693ffbf4fbfa24c1c618042f16c8032176c346b46a",
+   "warnings": []
+  }
+ ],
+ "remainingFieldChecks": [
+  "Beacons heard at their planned places and their identities verified by a commissioning walk (add-store-commissioning-walk).",
+  "Reference RSSI at 1 m and path-loss exponent measured on site per docs/pilot-readiness/hardware/MEASUREMENT_PROTOCOL.md.",
+  "TX power and advertising interval set per docs/pilot-readiness/hardware/BEACON_STANDARD.md and read back from the beacons.",
+  "Mounting height and shelf material checked at the listed hot spots.",
+  "A marker walk through every hot-spot aisle.",
+  "Power supply and mounting practicalities (cables, batteries, ceiling or shelf fixing) checked."
+ ],
+ "results": [
+  {
+   "headline": {
+    "aisleCorrect": 0.012195,
+    "ci95": [
+     0.0,
+     0.02439
+    ],
+    "failureRate": 0.869863,
+    "label": "worst world: pessimistic",
+    "world": "pessimistic",
+    "wrongAisle": 0.02439
+   },
+   "nominal": {
+    "aisleCorrect": 0.07317073170731707,
+    "wrongAisle": 0.08536585365853658
+   },
+   "perWorld": [
+    {
+     "aisleCorrect": 0.073171,
+     "aisleFailed": 0.02439,
+     "aisleUndecided": 0.817073,
+     "failureRate": 0.013699,
+     "p90": 6.339145,
+     "runs": 2,
+     "world": "nominal",
+     "wrongAisle": 0.085366
+    },
+    {
+     "aisleCorrect": 0.012195,
+     "aisleFailed": 0.878049,
+     "aisleUndecided": 0.085366,
+     "failureRate": 0.869863,
+     "p90": 4.77557,
+     "runs": 2,
+     "world": "pessimistic",
+     "wrongAisle": 0.02439
+    }
+   ],
+   "plan": "mini-plan-a",
+   "strategy": "trilateration"
+  },
+  {
+   "headline": {
+    "aisleCorrect": 0.02439,
+    "ci95": [
+     0.0,
+     0.04878
+    ],
+    "failureRate": 0.924658,
+    "label": "worst world: pessimistic",
+    "world": "pessimistic",
+    "wrongAisle": 0.012195
+   },
+   "nominal": {
+    "aisleCorrect": 0.1951219512195122,
+    "wrongAisle": 0.10975609756097561
+   },
+   "perWorld": [
+    {
+     "aisleCorrect": 0.195122,
+     "aisleFailed": 0.02439,
+     "aisleUndecided": 0.670732,
+     "failureRate": 0.013699,
+     "p90": 6.169588,
+     "runs": 2,
+     "world": "nominal",
+     "wrongAisle": 0.109756
+    },
+    {
+     "aisleCorrect": 0.02439,
+     "aisleFailed": 0.939024,
+     "aisleUndecided": 0.02439,
+     "failureRate": 0.924658,
+     "p90": 3.702801,
+     "runs": 2,
+     "world": "pessimistic",
+     "wrongAisle": 0.012195
+    }
+   ],
+   "plan": "mini-plan-b",
+   "strategy": "trilateration"
+  }
+ ],
+ "robustness": [
+  {
+   "beacons": [
+    {
+     "aisleCorrect": 0.012195,
+     "deltaAisleCorrect": -0.030488,
+     "minor": 1,
+     "runs": 4
+    },
+    {
+     "aisleCorrect": 0.006098,
+     "deltaAisleCorrect": -0.036585,
+     "minor": 2,
+     "runs": 4
+    },
+    {
+     "aisleCorrect": 0.042683,
+     "deltaAisleCorrect": 0.0,
+     "minor": 3,
+     "runs": 4
+    },
+    {
+     "aisleCorrect": 0.054878,
+     "deltaAisleCorrect": 0.012195,
+     "minor": 4,
+     "runs": 4
+    },
+    {
+     "aisleCorrect": 0.042683,
+     "deltaAisleCorrect": 0.0,
+     "minor": 5,
+     "runs": 4
+    },
+    {
+     "aisleCorrect": 0.018293,
+     "deltaAisleCorrect": -0.02439,
+     "minor": 6,
+     "runs": 4
+    },
+    {
+     "aisleCorrect": 0.054878,
+     "deltaAisleCorrect": 0.012195,
+     "minor": 7,
+     "runs": 4
+    },
+    {
+     "aisleCorrect": 0.109756,
+     "deltaAisleCorrect": 0.067073,
+     "minor": 8,
+     "runs": 4
+    }
+   ],
+   "criticalBeacons": [],
+   "criticalDropPp": 5.0,
+   "evaluated": 8,
+   "intactAisleCorrect": 0.042683,
+   "minAisleCorrect": 0.006098,
+   "plan": "mini-plan-a",
+   "sampled": false,
+   "strategy": "trilateration",
+   "total": 8,
+   "worstBeacon": 2
+  },
+  {
+   "beacons": [
+    {
+     "aisleCorrect": 0.079268,
+     "deltaAisleCorrect": -0.030488,
+     "minor": 1,
+     "runs": 4
+    },
+    {
+     "aisleCorrect": 0.04878,
+     "deltaAisleCorrect": -0.060976,
+     "minor": 2,
+     "runs": 4
+    },
+    {
+     "aisleCorrect": 0.04878,
+     "deltaAisleCorrect": -0.060976,
+     "minor": 3,
+     "runs": 4
+    },
+    {
+     "aisleCorrect": 0.128049,
+     "deltaAisleCorrect": 0.018293,
+     "minor": 4,
+     "runs": 4
+    },
+    {
+     "aisleCorrect": 0.128049,
+     "deltaAisleCorrect": 0.018293,
+     "minor": 5,
+     "runs": 4
+    },
+    {
+     "aisleCorrect": 0.042683,
+     "deltaAisleCorrect": -0.067073,
+     "minor": 6,
+     "runs": 4
+    },
+    {
+     "aisleCorrect": 0.04878,
+     "deltaAisleCorrect": -0.060976,
+     "minor": 7,
+     "runs": 4
+    }
+   ],
+   "criticalBeacons": [
+    2,
+    3,
+    6,
+    7
+   ],
+   "criticalDropPp": 5.0,
+   "evaluated": 7,
+   "intactAisleCorrect": 0.109756,
+   "minAisleCorrect": 0.042683,
+   "plan": "mini-plan-b",
+   "sampled": false,
+   "strategy": "trilateration",
+   "total": 7,
+   "worstBeacon": 6
+  }
+ ],
+ "schema": "indooro-plan-evaluation/1",
+ "strategies": [
+  {
+   "id": "trilateration",
+   "replayBinaryIdentity": {
+    "binary": "indooro-replay",
+    "sha256": "92a3475c1b75d8b624fd2846ad3ac3207ef9f07d89417c9022bb06646d8f8fd9",
+    "version": null
+   }
+  }
+ ],
+ "suite": {
+  "id": "quick",
+  "scenarios": [
+   "coverage-tour"
+  ],
+  "seeds": [
+   1,
+   2
+  ],
+  "sha256": "bca8bcf0777453473e562509e1bf84caff398ba49ce6b1a45954e62ab11b567e",
+  "worlds": [
+   {
+    "deviceOffsetDb": 0.0,
+    "file": "tools/sim-lab/scenarios/worlds/nominal.json",
+    "id": "nominal",
+    "sha256": "7e4635b7e9e21f61234e6ec852d2639b48ea7d9cc149a1aed437837c339580d3"
+   },
+   {
+    "deviceOffsetDb": 0.0,
+    "file": "tools/sim-lab/scenarios/worlds/pessimistic.json",
+    "id": "pessimistic",
+    "sha256": "61925c3a60d6dab3bcf06ecaa6948872127b50647968946601509b80544e470d"
+   }
+  ]
+ },
+ "warnings": [
+  "audit check world-mismatch did not pass"
+ ]
+}

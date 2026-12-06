@@ -174,3 +174,42 @@ describe("Replay", () => {
     expect(play.getAttribute("aria-pressed")).toBe("false");
   });
 });
+
+describe("Replay belief layer", () => {
+  const plan = makePlan();
+  const estimates: PositionEstimate[] = [0, 1, 2].map((i) => ({
+    t: 100 + i,
+    position: { x: 3 + i, y: 5 },
+    rawPosition: null,
+    inputs: [],
+    truth: { x: 3 + i, y: 5 },
+    errorUnits: 0,
+  }));
+  const epoch = { t: 101, cells: [[4.5, 5.5, 0.6], [5.5, 5.5, 0.4]] as [number, number, number][], aisles: [["V2_0", 0.7], ["V7_0", 0.2]] as [string, number][], offsetDb: null };
+  const props = { plan, beacons: [], estimates, references: [], samples: [] };
+
+  it("is disabled with the text Keine Debug-Daten geladen when no file matches", () => {
+    render(<Replay {...props} belief={{ available: false, at: () => null, cellSize: 1 }} />);
+    expect((screen.getByLabelText("Belief anzeigen") as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByTestId("belief-none").textContent).toBe("Keine Debug-Daten geladen");
+    expect(screen.queryByTestId("belief-cells")).toBeNull();
+  });
+
+  it("has no belief control when the page offers none", () => {
+    render(<Replay {...props} />);
+    expect(screen.queryByTestId("belief-control")).toBeNull();
+  });
+
+  it("shows cells and the aisle posterior of the epoch at the replay time", () => {
+    render(<Replay {...props} belief={{ available: true, at: (t) => (t >= 101 ? epoch : null), cellSize: 1, strategy: "gridBayes" }} />);
+    const box = screen.getByLabelText("Belief anzeigen") as HTMLInputElement;
+    expect(box.disabled).toBe(false);
+    fireEvent.click(box);
+    expect(screen.queryByTestId("belief-cells")).toBeNull(); // epoch 0 is before the first belief epoch
+    fireEvent.click(screen.getByLabelText("Eine Epoche vor"));
+    expect(screen.getByTestId("belief-cells").querySelectorAll("rect")).toHaveLength(2);
+    expect(screen.getAllByTestId("belief-aisle")).toHaveLength(2);
+    expect(screen.getByTestId("belief-aisle-sum").textContent).toContain("90 %");
+  });
+});
+

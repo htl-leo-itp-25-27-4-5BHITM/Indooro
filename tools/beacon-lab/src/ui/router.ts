@@ -1,4 +1,4 @@
-/** Minimal hash router (no dependency): #/ , #/c/<campaignId>/<page> */
+/** Minimal hash router (no dependency): #/ , #/c/<campaignId>/<page> , #/benchmark , #/benchmark/<page> */
 import { useEffect, useState } from "react";
 
 export type PageId =
@@ -16,9 +16,20 @@ export type PageId =
   | "planning"
   | "report";
 
+export type BenchmarkPageId = "overview" | "compare" | "runs";
+
+export const BENCHMARK_PAGES: { id: BenchmarkPageId; label: string }[] = [
+  { id: "overview", label: "Ergebnis-Übersicht" },
+  { id: "compare", label: "Vergleich" },
+  { id: "runs", label: "Einzelläufe" },
+];
+
 export interface Route {
+  /** `campaign`: `#/` and `#/c/...`; `benchmark`: `#/benchmark...` (no campaign needed) */
+  section: "campaign" | "benchmark";
   campaignId: string | null;
   page: PageId;
+  benchmarkPage: BenchmarkPageId;
 }
 
 export const PAGES: { id: PageId; label: string; group: string }[] = [
@@ -39,11 +50,19 @@ export const PAGES: { id: PageId; label: string; group: string }[] = [
 
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
+  if (parts[0] === "benchmark") {
+    const benchmarkPage = BENCHMARK_PAGES.some((p) => p.id === parts[1]) ? (parts[1] as BenchmarkPageId) : "overview";
+    return { section: "benchmark", campaignId: null, page: "overview", benchmarkPage };
+  }
   if (parts[0] === "c" && parts[1]) {
     const page = PAGES.some((p) => p.id === parts[2]) ? (parts[2] as PageId) : "overview";
-    return { campaignId: parts[1], page };
+    return { section: "campaign", campaignId: parts[1], page, benchmarkPage: "overview" };
   }
-  return { campaignId: null, page: "overview" };
+  return { section: "campaign", campaignId: null, page: "overview", benchmarkPage: "overview" };
+}
+
+export function benchmarkHref(page: BenchmarkPageId = "overview"): string {
+  return page === "overview" ? "#/benchmark" : `#/benchmark/${page}`;
 }
 
 export function href(campaignId: string | null, page: PageId = "overview"): string {
