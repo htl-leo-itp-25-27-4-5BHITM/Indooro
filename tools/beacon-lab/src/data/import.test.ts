@@ -228,7 +228,7 @@ describe("CSV import", () => {
     expect(o.ok).toBe(true);
     expect(o.samples).toHaveLength(n);
     expect(dt, budgetNote(3000)).toBeLessThan(budget);
-  }, 15000);
+  }, 30_000); // must exceed the maximum perfBudgetMs(3000) = 15 000 ms
 });
 
 describe("JSON import", () => {

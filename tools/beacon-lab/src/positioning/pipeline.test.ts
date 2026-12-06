@@ -318,5 +318,5 @@ describe("performance", () => {
     const ms = performance.now() - t0;
     expect(res.estimates.length).toBe(1801);
     expect(ms, budgetNote(2000)).toBeLessThan(budget);
-  });
+  }, 30000); // must exceed the maximum perfBudgetMs(2000) = 10 000 ms
 });

@@ -153,7 +153,7 @@ describe("simulate", () => {
     expect(res.cells.length).toBe(600);
     expect(ms, budgetNote(2000)).toBeLessThan(budget);
     console.info(`[perf] weighted-centroid 600 cells x K30: ${ms} ms`);
-  });
+  }, 20000); // must exceed the maximum perfBudgetMs(2000) = 10 000 ms
 });
 
 describe("variants", () => {

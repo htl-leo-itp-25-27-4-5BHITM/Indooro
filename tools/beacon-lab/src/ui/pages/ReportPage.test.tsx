@@ -40,7 +40,7 @@ describe("ReportPage", () => {
     expect(frame.getAttribute("srcdoc")).toContain(result.configHash);
     fireEvent.click(screen.getByTestId("result-check"));
     await waitFor(() => expect(screen.queryByTestId("report-preview")).toBeNull());
-  });
+  }, 20000); // test:slow flagged it above 1000 ms on the loaded build machine 2026-12-06 (simulated timing)
 });
 
 describe("OverviewPage and PlanPage", () => {
@@ -72,5 +72,5 @@ describe("OverviewPage and PlanPage", () => {
     fireEvent.change(screen.getByTestId("scale-note"), { target: { value: "Regal 4: 10 m = 10 LE" } });
     fireEvent.click(screen.getByTestId("scale-save"));
     await waitFor(async () => expect((await store.getCampaign(id))!.floorPlan.scale.confirmed).toBe(true));
-  });
+  }, 20000); // test:slow flagged it above 1000 ms on the loaded build machine 2026-12-06 (simulated timing)
 });

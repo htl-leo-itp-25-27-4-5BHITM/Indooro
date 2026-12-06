@@ -95,7 +95,7 @@ describe("synthetic generator", () => {
       const q = assessRunQuality(r, campaign);
       expect(q.issues.filter((i) => i.severity === "error")).toEqual([]);
     }
-  });
+  }, 15000); // test:slow flagged it above 1000 ms on the loaded build machine 2026-12-06 (simulated timing)
 
   it("stationary runs use start/end truth pairs at aisle centres", () => {
     const r = gen("good-coverage");
