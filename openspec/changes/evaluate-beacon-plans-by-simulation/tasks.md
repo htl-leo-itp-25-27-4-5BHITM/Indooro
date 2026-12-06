@@ -1,18 +1,18 @@
 ## 0. Preconditions
 
-- [ ] 0.1 Confirm `add-simulation-lab-core` is merged: `pip install -c tools/sim-lab/constraints.txt -e "tools/sim-lab[dev]" && simlab describe scenarios`; check that the scenario schema accepts `beacons.plan: "csv"` and the event `beacon_dead`, and that the world sets `nominal`, `pessimistic`, `optimistic` exist under `tools/sim-lab/scenarios/worlds/`.
-- [ ] 0.2 Confirm `add-positioning-benchmark-harness` is merged: `simlab benchmark --help`, `ls tools/sim-lab/benchmark/corpus.json`, and read the public functions of `indooro_sim/bench/{replay_adapter,metrics,stats,audit}.py` (names used in design D4 to D7); list the actual names in the PR description.
-- [ ] 0.3 Confirm `define-spatial-store-model` is merged (`ls spatial/vectors/*.json`) and `indooro_sim.spatial` exposes walkable cells, aisle segments with ids and aisle labels per cell.
-- [ ] 0.4 Confirm the replay binary builds and runs: `INDOORO_REPLAY_BIN=... $INDOORO_REPLAY_BIN --help` (container as in the benchmark workflow); without it only the `--no-replay` parts can be tested locally.
-- [ ] 0.5 Record the starting state: `git log -1 --format=%H`, `ls tools/sim-lab/indooro_sim`, `python3 -I scripts/beacon-planner/plan.py backend/indooro_server/src/main/resources/default-layout.json --out $(mktemp -d)` (note beacon count and exit code).
-- [ ] 0.6 Create branch `eng/evaluate-beacon-plans-by-simulation`; run `npx -y @fission-ai/openspec@1.3.1 validate evaluate-beacon-plans-by-simulation --strict`.
+- [x] 0.1 Confirm `add-simulation-lab-core` is merged: `pip install -c tools/sim-lab/constraints.txt -e "tools/sim-lab[dev]" && simlab describe scenarios`; check that the scenario schema accepts `beacons.plan: "csv"` and the event `beacon_dead`, and that the world sets `nominal`, `pessimistic`, `optimistic` exist under `tools/sim-lab/scenarios/worlds/`.
+- [x] 0.2 Confirm `add-positioning-benchmark-harness` is merged: `simlab benchmark --help`, `ls tools/sim-lab/benchmark/corpus.json`, and read the public functions of `indooro_sim/bench/{replay_adapter,metrics,stats,audit}.py` (names used in design D4 to D7); list the actual names in the PR description.
+- [x] 0.3 Confirm `define-spatial-store-model` is merged (`ls spatial/vectors/*.json`) and `indooro_sim.spatial` exposes walkable cells, aisle segments with ids and aisle labels per cell.
+- [x] 0.4 Confirm the replay binary builds and runs: `INDOORO_REPLAY_BIN=... $INDOORO_REPLAY_BIN --help` (container as in the benchmark workflow); without it only the `--no-replay` parts can be tested locally.
+- [x] 0.5 Record the starting state: `git log -1 --format=%H`, `ls tools/sim-lab/indooro_sim`, `python3 -I scripts/beacon-planner/plan.py backend/indooro_server/src/main/resources/default-layout.json --out $(mktemp -d)` (note beacon count and exit code).
+- [x] 0.6 Create branch `eng/evaluate-beacon-plans-by-simulation`; run `npx -y @fission-ai/openspec@1.3.1 validate evaluate-beacon-plans-by-simulation --strict`.
 
 ## 1. Inputs and geometry (tests first)
 
-- [ ] 1.1 Write `tests/plan_eval/test_inputs.py`: planner CSV (copy the header and rows of `scripts/beacon-planner/fixtures/beacons-plan.sample.csv` into a test fixture), Lab export header with `x_le,y_le`, layout with beacon elements, errors `E_PLAN_OUTSIDE_LAYOUT` and `E_PLAN_DUPLICATE_ID`, duplicate plan ids, file hashes, input files unchanged; expect failures.
-- [ ] 1.2 Implement `indooro_sim/plan_eval/inputs.py` (parsers, validation, hashes, exit code 2 mapping) until green.
-- [ ] 1.3 Write `tests/plan_eval/test_coverage_vectors.py` running every entry of `scripts/beacon-planner/fixtures/vectors.json` through `plan_eval.coverage.rule_coverage` and comparing with `expected`; implement `coverage.py` (`beaconCount`, `beaconsPer100m2`, `ruleCoverage` with `coverage-rule.json` and `--rule`).
-- [ ] 1.4 Implement `model_coverage` in `coverage.py` (design D3) with the hand-checkable single-beacon test and the nominal-versus-pessimistic monotonicity test; write the per-cell map as JSON and SVG (shared SVG helper with fixed number formats).
+- [x] 1.1 Write `tests/plan_eval/test_inputs.py`: planner CSV (copy the header and rows of `scripts/beacon-planner/fixtures/beacons-plan.sample.csv` into a test fixture), Lab export header with `x_le,y_le`, layout with beacon elements, errors `E_PLAN_OUTSIDE_LAYOUT` and `E_PLAN_DUPLICATE_ID`, duplicate plan ids, file hashes, input files unchanged; expect failures.
+- [x] 1.2 Implement `indooro_sim/plan_eval/inputs.py` (parsers, validation, hashes, exit code 2 mapping) until green.
+- [x] 1.3 Write `tests/plan_eval/test_coverage_vectors.py` running every entry of `scripts/beacon-planner/fixtures/vectors.json` through `plan_eval.coverage.rule_coverage` and comparing with `expected`; implement `coverage.py` (`beaconCount`, `beaconsPer100m2`, `ruleCoverage` with `coverage-rule.json` and `--rule`).
+- [x] 1.4 Implement `model_coverage` in `coverage.py` (design D3) with the hand-checkable single-beacon test and the nominal-versus-pessimistic monotonicity test; write the per-cell map as JSON and SVG (shared SVG helper with fixed number formats).
 
 ## 2. Suites and walking evaluation
 
