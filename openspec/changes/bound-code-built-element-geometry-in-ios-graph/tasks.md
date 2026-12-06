@@ -1,0 +1,39 @@
+Paths are relative to `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/` unless they start with `spatial/`, `swift/` or `openspec/`. Test command (Docker, local): `docker run --rm -v "$PWD":/src -w /src/swift/indooro-EinkaeuferFinal/Packages/IndooroKit swift:6.2-noble swift test --scratch-path /tmp/build`. A crash shows as `Fatal error` and `Exited with unexpected signal code 4`; run crash reproductions one test at a time with `--filter`.
+
+## 0. Preconditions
+
+- [ ] 0.1 EP-104 and EP-109 merged: `grep -n "enum NumericConversion" Sources/IndooroModels/NumericConversion.swift` and `grep -n "static func hasUsableGeometry" Sources/IndooroNavigation/IndoorGraph.swift` each print a line. If not, stop.
+- [ ] 0.2 Problem still present: `grep -n "Int(layout.gridSize.width)" -r Sources` prints the sites of the proposal and `grep -n "Int(floor(xs.min()" Sources/IndooroNavigation/IndoorGraph.swift` prints the rotated conversion.
+- [ ] 0.3 Baseline: run the test command, note executed tests and 0 failures for the PR.
+- [ ] 0.4 Branch `eng/bound-code-built-element-geometry-in-ios-graph` from `eng/integration`. Check `git ls-remote --heads origin 'eng/*'` for an open change editing `IndoorGraph.swift` (EP-06, EP-32); note the order in the PR if one exists.
+
+## 1. Tests first (red)
+
+- [ ] 1.1 New `Tests/IndooroNavigationTests/GraphTotalityTests.swift`. One test per crash, small so each can run alone: (a) `testRotationInfinityDoesNotCrash` (JSON shelf with `"rotation": "inf"`, `JSONDecoder` with `nonConformingFloatDecodingStrategy = .convertFromString(positiveInfinity: "inf", negativeInfinity: "-inf", nan: "nan")`; `fromLayout` and `ShelfAccessCells` complete; the shelf blocks nothing; same for `"nan"` and `"-inf"`); (b) `testGridSizeFromCodeDoesNotCrash` (`LayoutData` cannot be built in code, so test `GridSize(width:height:).columns`/`rows` directly: assert 1000 and 0 for `(1e300, .nan)`, 0 for `-5`, 1000 for `.infinity`, exact values for 0, 1, 999.9, 1000, 1001); (c) `testIntegerGridOutOfRangeDoesNotCrash` (`fromLayout(gridWidth: Int.max, gridHeight: 2, elements: [])` and `(gridWidth: -3, gridHeight: 4)` return a graph with no nodes; `ShelfAccessCells(gridWidth: Int.max, gridHeight: -1, elements: [])` has no targets); (d) `testHugeElementNumbersThroughDoubleCore`: for every value in `[1e300, -1e300, .greatestFiniteMagnitude, -.greatestFiniteMagnitude, .infinity, -.infinity, .nan, 2000.5, -2000.5, 9.3e18]` and every position (x, y, width, height, rotation) the Double-level functions `IndoorGraphBuilder.hasUsableGeometry(x:y:width:height:rotation:)` (false) and `IndoorGraphBuilder.axisAlignedCells(...)` (empty) and `RotatedRectGeometry.blockedCells` (empty or inside the grid) return without trapping; (e) boundary table: `x` = 2000 and -2000, `width` = 2000, `rotation` = 1e300 and -1e300 are usable; (f) `testDecodeStillRejectsHugeX`: `x: 1e300` as JSON throws `DecodingError` (pins that EP-104 is the first layer), `accessAngle` 1e300 builds `ShelfAccessCells` without crash.
+- [ ] 1.2 Extend `Tests/IndooroNavigationTests/ElementGeometryTests.swift` (EP-109): the golden table and exempt-type tests must stay green; add `testWidth2000AtOriginBlocksOnlyGridCells` (width 2000 at (0,0) on a 20 x 20 grid blocks all 400 cells and nothing outside; no iteration beyond the grid).
+- [ ] 1.3 Extend `Tests/IndooroModelsTests/NumericConversionTests.swift`: `gridDimension` for NaN, -1, 0, 0.9, 1000, 1000.5, 1e300, `.infinity`, `-.infinity`.
+- [ ] 1.4 Run `--filter 'GraphTotalityTests|NumericConversionTests'` one test at a time for the crash cases. Expected: red (compile errors for the new API are fine for the first run; then add empty stubs) and the crash messages of the proposal table for (a), (b), (c). Record the output in the PR.
+
+## 2. Implementation
+
+- [ ] 2.1 `Sources/IndooroModels/NumericConversion.swift`: add `public static func gridDimension(_ value: Double) -> Int` (design D4) with a German doc comment; `Sources/IndooroModels/LayoutData.swift`: add `public var columns: Int` and `public var rows: Int` to `GridSize` (no stored property, `Codable` unchanged: they are computed).
+- [ ] 2.2 `Sources/IndooroNavigation/IndoorGraph.swift`: add the Double-level `hasUsableGeometry(x:y:width:height:rotation:)` (finite plus abs <= `LayoutElement.maxElementMagnitude`; sizes > 0) and make the element version call it with `element.rotation`; add `axisAlignedCells` (design D3) and make `footprintCells` call it for the unrotated branch; `RotatedRectGeometry.blockedCells`: convert the four extremes through `NumericConversion.int(truncating:)`, return `[]` on nil, clamp the loop bounds to the grid. Update the doc comment of `hasUsableGeometry` (bound and rotation). `fromLayout`: clamp `gridWidth`/`gridHeight` first (private helper `clampedGridDimension(_:)` in `IndoorGraphBuilder`, `min(max(value, 0), Int(GridSize.maxGridDimension))`).
+- [ ] 2.3 `Sources/IndooroNavigation/AccessCells.swift`: use the same clamp at the top of `ShelfAccessCells.init` (2 lines). Nothing else: `blocks` and the entrance loop already call `hasUsableGeometry`.
+- [ ] 2.4 Replace `Int(layout.gridSize.width)` and `Int(layout.gridSize.height)` by `layout.gridSize.columns` and `.rows` in `Sources/IndooroNavigation/LayoutGraphSnapshot.swift`, `Sources/IndooroNavigation/NavigationReplay.swift` (`makeGraph`), `Sources/IndooroNavigationTestKit/TestLayouts.swift` and `Sources/IndooroReplay/ReplayComparisonOutput.swift` (line 164, display text), and in `Sources/IndooroPositioning/PositioningEngine.swift` (Apple-only target: see task 3.6).
+- [ ] 2.5 Run `--filter 'GraphTotalityTests|ElementGeometryTests|NumericConversionTests'`: green.
+- [ ] 2.6 Delete check (do not commit): make the Double-level `hasUsableGeometry` ignore the bound and the rotation check; tests (d) and (a) must fail or crash. Revert and record in the PR.
+- [ ] 2.7 If a golden or vector test changes: stop and report under "Found, not fixed"; do not edit the expected values.
+- [ ] 2.8 `spatial/DIVERGENCES.md` section 2, iOS row: add one sentence "finite sizes and positions above 2000 and a non-finite `rotation` are ignored in code-built input (decode rejects them anyway)"; edit only that row.
+
+## 3. Verification
+
+- [ ] 3.1 Targeted: `--filter 'GraphTotalityTests|ElementGeometryTests|NumericConversionTests|SpatialGridVectorTests|SpatialAccessVectorTests|RotatedShelfTests|UnreachableShelfTests|LayoutAndGraphTests|LayoutGraphSnapshotTests'`; 0 failures; the `SPATIAL grid vectors compared=...` and access lines are the same as in the baseline of 0.3.
+- [ ] 3.2 Full suite (test command without `--filter`): executed count is the baseline plus the new tests, 0 failures; `GoldenTraceTests`, `NavigationReplayTests`, `GraphRoutingPropertyTests`, `RandomLayoutsTests` unchanged.
+- [ ] 3.3 `grep -rn "Int(layout.gridSize" Sources` prints nothing; `grep -rn "Int(floor(\|Int(ceil(" Sources/IndooroNavigation/IndoorGraph.swift` prints nothing (only `AccessCells.swift` line `Int(floor(wrapped / 90 + 0.5))` remains, guarded by `isFinite` and the modulo, pinned by test (f)).
+- [ ] 3.4 `git diff --stat origin/eng/integration...HEAD`: only files named in the proposal's Impact list; nothing under `indooroApp/`, `spatial/vectors/`, `spatial/reference/`, `api/`, `backend/`, `.github/`; 250 to 450 changed lines.
+- [ ] 3.5 `npx -y @fission-ai/openspec@1.3.1 validate bound-code-built-element-geometry-in-ios-graph --strict` and `... validate --all --strict`.
+- [ ] 3.6 (Lokal: macOS/Xcode) `swift test` in `swift/indooro-EinkaeuferFinal/Packages/IndooroKit` on macOS (compiles the Apple-only `IndooroPositioning` with the changed `PositioningEngine.swift`), then build the app target once. Do not tick on Linux.
+
+## 4. Handoff
+
+- [ ] 4.1 PR description with the sections of the guide, the reproduction output of 1.4, the delete check of 2.6, and "Found, not fixed" (only what was really found; the decode bound for `rotation` is open question 3).
