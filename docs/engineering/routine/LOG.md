@@ -71,3 +71,4 @@ CLAIM 2026-12-06T04:30Z add-layout-underlay-calibration session_01HmikhP2QQHjTYH
 DONE  2026-12-06T04:36Z optimize-shopping-route-order pr=365 tests=mvn verify 950/0/0 (own PG+OS), route tests 50 after merge, spatial 48 + vectors 46, contract static/types/test ok, openspec 142; review 0 blocking (design NO_START text aligned); open Lokal 5.3, Mensch 5.4
 CLAIM 2026-12-06T04:36Z add-offline-store-package session_01HmikhP2QQHjTYHNvqA58tp
 BLOCK 2026-12-06T04:45Z add-layout-underlay-calibration reason=admin-ui check:bundle totalJS raw 636494 > budget 635000 (gzip ok); all other checks green (PR #369 draft). Raising the budget is a gate change the routine does not make on its own (budget was already raised once by EP-13): team decision needed (raise totalJS.raw by ~5 kB, or ask for a size cut)
+CLAIM 2026-12-06T04:46Z add-layout-save-concurrency-and-history session_01HmikhP2QQHjTYHNvqA58tp
