@@ -27,12 +27,12 @@
 
 - [ ] 3.1 Tests first: `admin-ui/src/storeReadinessOverview.test.ts` (stage labels, age text "vor 5 Min.", "vor 3 Std.", "vor 2 Tg.", future time, stale and null handling) and additions to `admin-ui/src/StoresPage.test.ts` (`readStoreQuery`/`storeQueryString`/`storeApiPath` round trip for `stage` and `blocking`, invalid values dropped).
 - [ ] 3.2 `admin-ui/src/storeReadinessOverview.ts` (label map, `describeSnapshotAge(computedAt, now)`), `StoresPage.tsx`: `StoreSummary.readiness`, column "Bereitschaft", two filters in the form, refresh button with result line and disabled state, link to the store's readiness page.
-- [ ] 3.3 Playwright (existing config): one functional test with a mocked list containing a fresh, a stale and a `null` readiness row and the refresh call (`admin-ui/tests/`, follow the neighbouring stores test); a11y project passes (button has a label, status not by color alone).
+- [ ] 3.3 Playwright (existing config): one functional test with a mocked list containing a fresh, a stale and a `null` readiness row and the refresh call (`admin-ui/tests/browser/`, follow the neighbouring stores test); a11y project passes (button has a label, status not by color alone).
 
 ## 4. Contract and docs
 
 - [ ] 4.1 `openspec/specs/shared-api/openapi.yaml`: `readiness` object on `StoreSummary`, the two query parameters (description: "Stand der letzten Berechnung"), the refresh path and schemas; then `npm run contract:types` and `npm run contract:check` at the repo root.
-- [ ] 4.2 Add a short note to `docs/MARKT_EINRICHTEN.md` (or the runbook that names the readiness page): "Bereitschaft in der Storeliste ist ein gespeicherter Stand; Beacon- und Produktänderungen erscheinen erst nach Aktualisierung."
+- [ ] 4.2 Add a short note to `docs/RUNBOOK.md` (no store setup runbook exists; no readiness text there yet, add a short section): "Bereitschaft in der Storeliste ist ein gespeicherter Stand; Beacon- und Produktänderungen erscheinen erst nach Aktualisierung."
 
 ## 5. Verification
 
