@@ -126,3 +126,4 @@ DONE  2026-12-06T09:13Z add-backend-observability pr=388 tests=mvn verify 1215/0
 NOTE  2026-12-06T09:15Z HUMAN-TODO refreshed (#397: 73 open tagged tasks, +24 from newly merged changes; team decisions unchanged)
 NOTE  2026-12-06T09:15Z agents=5 reason=resources (4 cores; 5 writers EP-04/09/50/68/86 all need heavy builds, 2 heavy slots)
 NOTE  2026-12-06T09:16Z EP-50 #392 cloud tasks done except full-suite 2.8/5.1 (writer had no PG/OS; 1169 run, 14 env errors); admin-ui bundle 634615/635000 raw after EP-50 (385 B left); independent review + full verify with containers running
+NOTE  2026-12-06T09:27Z EP-86 #395 done (failsafe 8 ITs, verify 1177/0/0/27skip), review running; EP-09 #393 cloud tasks done except CI-only 5.2/5.3 (pytest 637 with real indooro-replay built in swift:6.2-noble; swift:6.0 fails on ShoppingStop Hashable; baseline r1 committed, simulated), review running; EP-04 must bump trilateration revision + re-baseline after #393
