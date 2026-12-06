@@ -25,10 +25,10 @@
 
 ## 4. Reachability properties (tests only)
 
-- [ ] 4.1 Create `src/test/java/at/htl/admin/readiness/LayoutReachabilityAnalyzerPropertyTest.java` with the layout generator of decision 5 (use `ReachabilityTestSupport.Rect`); property 1 (oracle agreement).
-- [ ] 4.2 Properties 2 and 3 (result invariants, determinism); read the constants in `LayoutReachabilityAnalyzer` (`CODE_ORDER`, code strings) and use the strings, not reflection.
-- [ ] 4.3 Properties 4 and 5 (empty floor, fenced shelf): run each on one concrete example by hand first; if the analyzer disagrees with the assumption, check `SpatialModel.access` before deciding whether the property or the code is wrong (design Error cases).
-- [ ] 4.4 Property 6 (`forLayoutResponse` totality with garbage input). Keep `tries` so that the class runs in well under 10 s.
+- [x] 4.1 Create `src/test/java/at/htl/admin/readiness/LayoutReachabilityAnalyzerPropertyTest.java` with the layout generator of decision 5 (use `ReachabilityTestSupport.Rect`); property 1 (oracle agreement).
+- [x] 4.2 Properties 2 and 3 (result invariants, determinism); read the constants in `LayoutReachabilityAnalyzer` (`CODE_ORDER`, code strings) and use the strings, not reflection.
+- [x] 4.3 Properties 4 and 5 (empty floor, fenced shelf): run each on one concrete example by hand first; if the analyzer disagrees with the assumption, check `SpatialModel.access` before deciding whether the property or the code is wrong (design Error cases).
+- [x] 4.4 Property 6 (`forLayoutResponse` totality with garbage input). Keep `tries` so that the class runs in well under 10 s.
 
 ## 5. Import parsing properties (tests only)
 
