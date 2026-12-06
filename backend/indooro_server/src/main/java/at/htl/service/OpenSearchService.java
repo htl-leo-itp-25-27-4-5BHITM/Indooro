@@ -44,8 +44,11 @@ import java.util.Locale;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -135,6 +138,7 @@ public class OpenSearchService {
         final NameSubfieldSupport subfieldSupport = nameSubfieldSupport();
         final boolean withNameSubfields = subfieldSupport.supported();
         final boolean withCompound = subfieldSupport.compound();
+        final List<String> compoundUnits = withCompound ? compoundUnits(q) : List.of();
 
         SearchRequest searchRequest = SearchRequest.of(s -> s
                 .index(indexName)
@@ -194,13 +198,25 @@ public class OpenSearchService {
                     }
                     // 6c) Komposita ("Vollmilchschokolade" findet "Schokolade Vollmilch"), nur mit Subfeld name.compound.
                     // Boost 2: unter Wortvolltreffer (4) und Praefix (3), ueber den Zeichen-n-Grammen (1).
-                    if (withCompound) {
+                    // 6d) EP-96: ist ein Suchbegriff zerlegbar, ersetzt eine Klausel mit allen Teilen als must 6c
+                    // (Boost 2, unter Wortvolltreffer 4): die Teile eines Begriffs liegen im Index auf einer Position
+                    // und waeren sonst Alternativen, ein Teil allein genuegte.
+                    if (withCompound && compoundUnits.isEmpty()) {
                         b.should(sh -> sh.match(m -> m
                                 .field("name.compound")
                                 .query(FieldValue.of(q))
                                 .operator(Operator.And)
                                 .boost(2f)
                         ));
+                    } else if (withCompound) {
+                        b.should(sh -> sh.bool(parts -> {
+                            compoundUnits.forEach(unit -> parts.must(mu -> mu.match(m -> m
+                                    .field("name.compound")
+                                    .query(FieldValue.of(unit))
+                                    .operator(Operator.And)
+                            )));
+                            return parts.boost(COMPOUND_PARTS_BOOST);
+                        }));
                     }
                     b
                             // 6b) Entspannt: bei mehreren Suchwoertern genuegen 75 % ("frische milch" findet "Frischmilch")
@@ -234,6 +250,43 @@ public class OpenSearchService {
                 .map(Hit::source)
                 .filter(p -> p != null)
                 .collect(Collectors.toList());
+    }
+
+    /** Boost der Teile-Klausel 6d (EP-96): wie 6c, unter dem Wortvolltreffer (4); 2 und 3 messen gleich (Qualitaetstest). */
+    static final float COMPOUND_PARTS_BOOST = 2f;
+
+    /** Zerlegt einen Suchbegriff in Teile (EP-96); Test-Naht: ein Test ersetzt sie durch eine werfende Funktion. */
+    Function<String, List<String>> compoundSplitter = CompoundQuerySplitter::split;
+
+    private final Set<String> warnedSplitterCauses = ConcurrentHashMap.newKeySet();
+
+    /**
+     * Einheiten fuer Klausel 6d: je Teil eines zerlegten Begriffs und je unzerlegtem Begriff eine. Leer, wenn kein
+     * Begriff zerlegbar ist (dann bleibt Klausel 6c) oder die Zerlegung fehlschlaegt (eine Warnung je Ursache).
+     */
+    private List<String> compoundUnits(String query) {
+        try {
+            List<String> units = new ArrayList<>();
+            boolean anySplit = false;
+            for (String term : query.split("[\\s\\-]+")) {
+                if (term.isEmpty()) {
+                    continue;
+                }
+                List<String> parts = compoundSplitter.apply(term);
+                if (parts != null && parts.size() >= 2) {
+                    anySplit = true;
+                    units.addAll(parts);
+                } else {
+                    units.add(term);
+                }
+            }
+            return anySplit ? units : List.of();
+        } catch (RuntimeException e) {
+            if (warnedSplitterCauses.add(e.getClass().getName())) {
+                LOG.warn("Zerlegung der Suchbegriffe fehlgeschlagen, Suche mit Klausel 6c: " + e);
+            }
+            return List.of();
+        }
     }
 
     /** Kategorie-Codes fuer den Hint; jeder Fehler ergibt keinen Hint (die Suche laeuft normal weiter). */
