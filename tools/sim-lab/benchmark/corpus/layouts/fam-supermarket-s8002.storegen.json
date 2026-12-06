@@ -1,0 +1,120 @@
+{
+  "schema": "indooro-storegen-manifest/1",
+  "origin": "synthetic",
+  "label": "SYNTHETIC store layout: generated, not measured, not a real store",
+  "generator": {
+    "name": "indooro-sim-lab/storegen",
+    "version": "1.0.0"
+  },
+  "archetype": {
+    "id": "supermarket",
+    "sha256": "7a6cb8ff01d720b3d84a4b721af370e46984f28bf53d0b08672cf8be37cbe07b"
+  },
+  "seed": 8002,
+  "resolved": {
+    "pattern": "grid",
+    "orientation": "vertical",
+    "across": 36,
+    "along": 61,
+    "wallDepthM": 2,
+    "blockDepthM": 3,
+    "blockColumns": 6,
+    "aisleWidthsM": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+    ],
+    "crossAisleWidthsM": [
+      2,
+      3
+    ],
+    "backZoneDepthM": 3,
+    "frontZoneDepthM": 14,
+    "segmentLengthsM": [
+      24,
+      5,
+      10
+    ],
+    "entrance": {
+      "widthM": 10,
+      "depthM": 4,
+      "position": "right",
+      "offsetM": 26
+    },
+    "checkoutRow": {
+      "count": 4,
+      "depthM": 6,
+      "widthsM": [
+        2,
+        2,
+        3,
+        3
+      ],
+      "startM": 7
+    },
+    "shelfPieces": [
+      [
+        5,
+        1,
+        2
+      ],
+      [
+        2,
+        1,
+        1
+      ],
+      [
+        6,
+        1,
+        1
+      ],
+      [
+        6,
+        1,
+        2
+      ],
+      [
+        3,
+        1,
+        1
+      ],
+      [
+        3,
+        1,
+        2
+      ],
+      [
+        6,
+        1,
+        2
+      ],
+      [
+        2,
+        1,
+        1
+      ]
+    ]
+  },
+  "layoutSha256": "84c67bef2d6dc826e75a11694d7a6b96df8474def007d8b361b9e26964badfc0",
+  "fingerprint": {
+    "walkableCells": 1278,
+    "shelfCount": 53,
+    "verticalAisles": 24,
+    "horizontalAisles": 24,
+    "aisleWidthMean": 2.1541,
+    "aisleWidthMax": 3,
+    "aisleLengthMean": 7.4375,
+    "aisleLengthMax": 24,
+    "deadEndAisles": 9,
+    "meanEntranceToShelfSteps": 50.3019,
+    "maxEntranceToShelfSteps": 82,
+    "checkoutCount": 4,
+    "aspectRatio": 1.6944
+  },
+  "findings": [],
+  "draws": 1
+}

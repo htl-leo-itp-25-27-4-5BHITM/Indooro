@@ -59,6 +59,26 @@ Grundlage: OpenSpec `add-catalog-stable-product-key`. Die optionale Spalte `prod
 
 „Fehlende Produkte entfernen“ ist aus. Wer es einschaltet, muss die angezeigte Anzahl eintippen. Würde mehr als die Hälfte des Sortiments entfernt, kommt eine zweite Bestätigung. Entfernte Produkte kommen mit „Rückgängig machen“ zurück.
 
+## Belegplan-PDF importieren
+
+Ein Belegplan-PDF kann statt einer CSV-Datei in denselben Abgleich geführt werden: Seite „Produkte“, Reiter **Belegplan (PDF)**. Das PDF wird nicht gespeichert, nur sein SHA-256 und der Bericht. Zuerst entsteht eine Vorschau; geschrieben wird erst nach der Bestätigung, genau wie beim CSV-Import (gleiche Tabs, gleiches Anwenden und Rückgängigmachen).
+
+**Was das PDF enthalten muss.** Ein PDF mit Textebene im Aufbau des Belegplan-Exports: je Kategorie und Meter eine Kopfzeile `BELEGPLAN: KATEGORIE n - METER m`, darunter Artikelzeilen `B<Fach>-P<Reihe> <Artikelnummer> <Name> <Layout-Code>`. Ein Scan ohne Textebene wird abgelehnt (`PDF_NO_TEXT_LAYER`); OCR gibt es nicht. Dann den Belegplan als PDF mit Text beim Händler anfordern oder die Daten als CSV importieren. Ein Dokument mit anderem Aufbau (zum Beispiel eine Liste ALT/NEU) liefert `BELEGPLAN_NO_ITEMS`; der Bericht zeigt die gesehenen Zeilen. Eine Datei, die kein PDF ist oder verschlüsselt ist, meldet `PDF_UNREADABLE`. Grenzen: 10 MB, 50 Seiten, 10.000 Artikel.
+
+**Preise.** Das PDF enthält keine Preise und es wird nie ein Preis erfunden. Der Preis einer Zeile kommt (1) aus der optionalen Preisliste, (2) sonst vom vorhandenen Produkt des Markts mit derselben Artikelnummer, (3) sonst wird die Zeile mit `PRICE_MISSING` abgelehnt. Neue Produkte brauchen also eine Preisliste. Format: eine Zeile je Produkt `id;preis` (Semikolon oder Komma als Trenner, Dezimalkomma erlaubt, Kopfzeile optional, höchstens 256 KiB und 10.000 Zeilen). Ungültige Zeilen werden im Bericht aufgeführt und ignoriert; bei doppelter Artikelnummer gilt die erste Zeile.
+
+**Bericht lesen.** Nach „PDF prüfen“ zeigt der Bericht Seiten, erkannte Artikelzeilen, die gefundenen Kopfzeilen (Kategorie, Meter, Seite, Artikel), die ignorierten Zeilen und Warnungen.
+- *Ignoriert:* Zeilen, die mit `B<Zahl>-P<Zahl>` beginnen, aber nicht als Artikel lesbar sind (zum Beispiel ein abgeschnittener Layout-Code). Sie fehlen im Abgleich. Gelistet werden die ersten 200, je höchstens 80 Zeichen.
+- *Uneinheitlich:* Der Layout-Code passt nicht zur Kopfzeile (`BELEGPLAN_HEADER_MISMATCH`) oder nicht zur Marke `B<Fach>-P<Reihe>` (`BELEGPLAN_POS_MISMATCH`). Solche Artikel erscheinen im Tab „Abgelehnt“ mit beiden verglichenen Werten und werden nicht geschrieben, damit kein Produkt im falschen Regal landet.
+- *Ohne Kopfzeile:* Artikel vor der ersten Kopfzeile werden mit `BELEGPLAN_NO_HEADER` abgelehnt.
+- *Mehrfache Layout-Codes:* Zwei Produkte auf demselben Layout-Code bleiben beide erhalten und werden hier genannt; ob das gewollt ist, entscheidest du in der Vorschau.
+
+**Warum „Fehlende Produkte entfernen“ gesperrt sein kann.** Ein Belegplan deckt oft nur einzelne Kategorien und Meter ab. Als „Fehlt im Import“ zählen deshalb nur Produkte in den Kategorie/Meter-Blöcken, die im PDF vorkommen; der Rest des Markts bleibt unberührt. Gab es ignorierte Zeilen oder Artikel ohne Kopfzeile, ist das Entfernen ganz gesperrt (`BELEGPLAN_UNPARSED_LINES`), weil ein nicht gelesenes Produkt sonst fälschlich als fehlend gälte. Anwenden ohne Entfernen bleibt möglich; oder das PDF korrigieren und neu hochladen.
+
+**Derselbe Upload zweimal.** Dasselbe PDF mit derselben Preisliste, solange eine offene Vorschau existiert, liefert diese Vorschau erneut. Der Eintrag im Änderungsprotokoll enthält Datei-Hash, Seitenzahl und Zählwerte, keine Produktnamen oder Preise. Der Bericht einer Sitzung bleibt abrufbar (`GET .../import-sessions/{id}/belegplan-report`).
+
+(Mensch: Erstes echtes Händler-PDF erst nach Klärung von Herkunft und Erlaubnis durch die Route schicken; nicht gelesene Zeilen und Ablehnungsgründe notieren.)
+
 ## Rückgängig machen
 
 - Nur der **zuletzt angewendete** Import ist zurücknehmbar.
@@ -70,6 +90,18 @@ Grundlage: OpenSpec `add-catalog-stable-product-key`. Die optionale Spalte `prod
 - Fach und Reihe werden nur auf das Format geprüft (1 bis 99); das Layout kennt keine Fachanzahl pro Regal.
 - Pro Markt läuft nur ein Import gleichzeitig. Währenddessen sind andere Schreibzugriffe auf das Sortiment dieses Markts gesperrt (Meldung „Das Sortiment wird gerade geändert“); kurz warten und wiederholen.
 - Abgeschlossene Vorschauen werden nach 30 Tagen gelöscht, der zuletzt angewendete Import bleibt, bis ein neuer angewendet wurde.
+
+## Verfügbarkeit und Verlegung
+
+Ein Produkt kann „nicht verfügbar“ (ausverkauft oder ausgelistet) oder „verlegt“ (vorübergehend an einem anderen Regal) sein, ohne dass es gelöscht wird. Das Stammregal (`layoutCode`) bleibt dabei erhalten.
+
+- **Setzen:** `POST /api/admin/products/availability` (Markt per `storeId` oder `storeCode`, 1 bis 500 Einträge, je Produkt `id` oder `productKey`). Status `UNAVAILABLE` braucht den Grund `OUT_OF_STOCK` oder `DISCONTINUED`, `RELOCATED` braucht das Zielregal `relocatedLayoutCode` (muss im aktiven Layout vorkommen und vom Stammregal abweichen). Jede Zeile wird einzeln gemeldet; ein Fehler stoppt die anderen nicht.
+- **Zurücksetzen:** Status `AVAILABLE` löscht alle vier Felder; Kundinnen und Kunden sehen wieder das Stammregal.
+- **Import und Rückgängig machen ändern die Verfügbarkeit nicht.** Eine Tabelle, ein erneuter Import oder ein Rollback übernimmt Name, Preis und Stammregal, aber nie „nicht verfügbar“ oder „verlegt“; Angaben dazu in der Datei oder im Produkt-Body werden ignoriert. Ein Rollback stellt die Verfügbarkeit bewusst nicht wieder her, und eine Änderung der Verfügbarkeit nach der Vorschau macht die Sitzung nicht „veraltet“.
+- **Was Kundinnen und Kunden sehen:** Ein verlegtes Produkt erscheint mit dem Zielregal als Regalposition (der Zusatz `availability: RELOCATED` steht dabei). Ein nicht verfügbares Produkt bleibt auffindbar (mit `availability` und `availabilityReason`) und behält sein Stammregal; es wird nicht als Zusatzvorschlag angeboten, und eine Rezeptzutat, die nur dieses Produkt als Zuordnung hat, zeigt „Produkt ist derzeit nicht verfügbar.“.
+- **Installierte App:** Eine bereits angelegte Einkaufsliste behält die alte Regalposition, bis eine spätere App-Änderung die Liste mit `GET /api/products/by-ids` auffrischt. Neu geladene Produkte zeigen das Zielregal sofort.
+- **Admin-Liste:** Spalte „Verfügbarkeit“ und Filter „Verfügbarkeit“ (Alle, Verfügbar, Nicht verfügbar, Verlegt). Die Verfügbarkeit wird derzeit nur über die API gesetzt; eine Schaltfläche in der Oberfläche folgt, sobald das Bundle-Budget der Admin-Oberfläche es zulässt.
+- Es gibt kein Ablaufdatum: Eine Verlegung oder Nichtverfügbarkeit gilt, bis sie zurückgesetzt wird.
 
 ## Wenn etwas nicht klappt
 
