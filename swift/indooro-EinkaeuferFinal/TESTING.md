@@ -394,6 +394,14 @@ Guidance instructions (`GuidanceInstructions.swift`, `GuidanceText.swift` in `In
 (30, 60, 120, 165 degrees), the distances (2 m, 5 m, 10 m, 3 m, 15 m, 2.5 m) and the German wording are provisional
 prototype values: they are not measured and not tested with customers or a German-speaking reviewer.
 
+Guidance banner display (change `add-ios-guidance-banner-ui`): `GuidanceBannerStateTests` and
+`GuidanceAnnouncementSchedulerTests` cover the pure banner state and the announcement spacing on Linux
+(`swift test --filter 'GuidanceBannerState|GuidanceAnnouncementScheduler'`). The view is verified on three levels and with
+no snapshot library and no reference images: (1) these Linux tests, (2) a planned `ImageRenderer` layout smoke test in
+`MCindooroAppTests` (size bounds at default and accessibility sizes, light and dark), (3) planned UI tests with
+`XCTAttachment` screenshots. Levels 2 and 3 need macOS/Xcode and are not yet written or run. Spacing, size bounds, the
+4 s announcement interval and the banner placement are provisional.
+
 ### Not yet portable
 
 | Blocker | Where | Why it stays |
