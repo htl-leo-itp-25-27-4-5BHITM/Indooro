@@ -9,6 +9,7 @@ Grundlage: `docs/pilot-readiness/hardware/MEASUREMENT_PROTOCOL.md`, Abschnitt 7.
 | --- | --- | --- |
 | `check_recording_anonymized.py` | Prueft Aufnahmen (JSON Lines) auf Geraete-, Personen- und Freitext-Kennungen | 4.5 |
 | `anonymize_recording.py` | Entfernt `shopName` und ersetzt Stopp-Titel durch `stop-<id>` | 4.5 |
+| `validate_recording.py` | Prueft eine Aufnahme als Zeitachse (Uhrspruenge, Luecken, fehlende Marker) und die Anonymitaet | harden-field-scripts |
 | `import_recordings.py` | Anonymisiert, prueft und uebernimmt Aufnahmen nach `NavigationFixtures/recordings/` | 4.5, 5.2 |
 | `field_stats.py` | Positionsfehler je Marker, Gang-Anteil, Reroutes, Stoppwechsel, Replay-Tabelle | 4.4 |
 | `analyze_walk.sh` / `analyze_walk.py` | Eine Aufnahme in einem Befehl: anonymisieren, Replay, Statistik, Report | 5.1, 5.2 |
@@ -112,6 +113,61 @@ Format `indooro-recording/3` (`recording/README.md`): Der Pruefer akzeptiert die
 - `--allow-free-text` erlaubt `shopName` und Stopp-Titel. Fuer Import und Anonymisierung nicht noetig.
 - Exit 1 bei Verstoessen, Ausgabe `<datei>:<zeile>: <grund>`. Exit 2, wenn eine Datei nicht lesbar ist.
 - `anonymize_recording.py` schreibt die Ausgabe nur, wenn die Pruefung danach keinen Verstoss meldet.
+
+## Aufnahme auf Zeitachse pruefen
+
+`check_recording_anonymized.py` prueft jede Zeile fuer sich. `validate_recording.py` prueft zusaetzlich, ob die Zeilenfolge
+als Aufnahme brauchbar ist (Change `harden-field-scripts`). Es aendert, sortiert oder repariert die Aufnahme nie; der Replay
+sortiert weiterhin nach `t`.
+
+```text
+python3 -I scripts/field/validate_recording.py [--strict] [--json] DATEI...
+python3 -I scripts/field/validate_recording.py swift/indooro-EinkaeuferFinal/NavigationFixtures/synthetic/synthetic-testraum-2026-10-19-1.jsonl
+```
+
+Ausgabe (echter Lauf auf der committed Probe-Aufnahme):
+
+```text
+swift/indooro-EinkaeuferFinal/NavigationFixtures/synthetic/synthetic-testraum-2026-10-19-1.jsonl: in Ordnung (1002 Zeilen, 206 s, 788 Messungen)
+```
+
+Beispiele fuer Befunde (Form, je Zeile `<datei>:<zeile>: <Schwere> [<code>] <Meldung>`):
+
+```text
+aufnahme.jsonl:57: Fehler [time-backwards] t=1000.0 liegt 62.0 s vor dem bisherigen Maximum 1062.0 (Uhr zurueckgestellt?)
+aufnahme.jsonl:121: Warnung [measurement-gap] 14.2 s ohne Messung (Zeile 120 bis 121)
+```
+
+| Code | Schwere | Bedeutung | Schwelle (vorlaeufig) |
+| --- | --- | --- | --- |
+| `empty` | Fehler | keine nicht-leere Zeile | – |
+| `time-backwards` | Fehler | Zeile liegt mehr als 5 s vor dem bisherigen Maximum von `t` (einmal je Ausreisser) | 5 s |
+| `time-jump` | Fehler | mehr als 3600 s zwischen zwei aufeinanderfolgenden Zeilen | 3600 s |
+| `time-backwards-small` | Hinweis | 1 s bis 5 s zu frueh (zwei Schreib-Threads oder Uhr) | 1 s |
+| `t-implausible` | Hinweis | `t` ausserhalb 2020-01-01 bis 2100-01-01 UTC (einmal je Datei mit Anzahl) | – |
+| `measurement-gap` | Hinweis | mehr als 10 s zwischen zwei `measurement`-Zeilen | 10 s |
+| `no-measurement` | Hinweis | keine `measurement`-Zeile | – |
+| `no-truth` | Hinweis | keine getippte `truth`-Zeile (`kind: continuous` zaehlt nicht); nicht bei Rolle `calibration` | – |
+| `short-recording` | Hinweis | kuerzer als 30 s (nur ohne Zeitachsenfehler) | 30 s |
+| `marker-moved` | Hinweis | derselbe `marker` auf `truth`-Zeilen mehr als 1 m auseinander | 1 m |
+| `rssi-implausible` | Hinweis | `measurement.rssi` ausserhalb -110 bis -20 (0 heisst meist unbekannt) | -110 / -20 |
+
+`step`- und `session`-Zeilen zaehlen nicht fuer die Reihenfolge (der Schrittzaehler stempelt das Intervallende). Je Code werden
+hoechstens 5 Vorkommen aufgelistet, der Rest wird gezaehlt (`... und N weitere`).
+
+**Alle Schwellen sind vorlaeufige Schaetzwerte, keine Messwerte.** Sie stehen in `validate_recording.Limits`. Echte Werte
+brauchen die ersten Feldaufnahmen des Teams; ein Hinweis ist ein Anlass zum Nachsehen, kein Urteil ueber die Aufnahme.
+
+Exit: 0 kein Verstoss und kein Fehler (Hinweise stoeren nicht), 1 Verstoss der Anonymitaetspruefung oder Zeitachsenfehler
+(mit `--strict` auch ein Hinweis), 2 Datei nicht lesbar (eine Zeile `Fehler: ...` auf stderr). `--json` schreibt ein Dokument je Datei
+und Zeile mit sortierten Schluesseln (`file`, `ok`, `violations`, `errors`, `warnings`, `stats`, `totals`), bei gleicher Eingabe
+byte-gleich.
+
+Wo die Pruefung laeuft: `import_recordings.py` lehnt eine Datei mit Zeitachsenfehler ab (`Zeile N: [code] ...`) und druckt
+Hinweise als `Hinweis:` unter der uebernommenen Datei (Exit-Code unveraendert). `analyze_walk.sh`, `compare_positioning.sh` und
+`evaluate_field_day.sh` brechen bei einem Zeitachsenfehler vor dem Swift-Schritt ab; der Report von `analyze_walk` hat bei
+Hinweisen den Abschnitt „Aufnahmequalitaet“, der Feldtag-Bericht nennt sie je Aufnahme unter „Fehler und Hinweise der Werkzeuge“.
+`evaluate_field_day.sh` prueft zuerst, ob der Ordner existiert (Exit 2), dann ob Swift da ist.
 
 ## Statistik
 
