@@ -326,3 +326,4 @@ NOTE  2026-12-06T20:03Z EP-74 #464 implemented (portable IndooroOfflinePackage c
 CLAIM 2026-12-06T20:03Z add-ios-guidance-banner-ui session_01HmikhQp34HgMBrRjfmAz4v (swift lane, non-positioning; EP-40 merged)
 NOTE  2026-12-06T20:25Z #445 (EP-49) merged eng/integration after EP-45: offers admin API and page stay closed to store-editor/store-viewer (matrix test pins StoreOfferAdminResource; Angebote link hidden via canManageOffers), ledger blocks #448+#445 both kept, contract:breaking exit 0; waiting CI on a9725682
 NOTE  2026-12-06T20:09Z #465 support EP-41/EP-42 scenario tests (beacons part store scope on Postgres, part-query ranking on OpenSearch, 3 mutations caught); Swift chain #452 #455 #456 #460 #462 merged up with eng/integration (docs-only conflicts), #452/#456 CI green; 3 finding-based queue ideas added
+CLAIM 2026-12-06T20:09Z complete-compound-word-list-for-common-products(EP-110, planning) session_01HmikhQp34HgMBrRjfmAz4v
