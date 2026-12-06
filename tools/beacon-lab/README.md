@@ -43,7 +43,7 @@ Im Browser auf **„Demo-Kampagne laden (synthetisch)“** klicken. Die Demo-Kam
 | --- | --- |
 | Messkampagnen | Anlegen, Metadaten (Markt, Gerät, Bedingungen), Export/Import als JSON-Bundle, Demo-Kampagne |
 | Grundriss & Beacons | Indooro-Layout-JSON importieren, fiktiver Demo-Markt, Maßstab konfigurieren und bestätigen, Beacon-Positionen und -Status |
-| Messdaten | Import von CSV, JSON und Indooro-JSONL mit Spaltenzuordnung, Validierung mit Zeilennummern und protokollierten Transformationen; Rollen *Kalibrierung* und *Evaluation*; deterministischer Generator für synthetische Daten (8 Szenarien) |
+| Messdaten | Import von CSV, JSON und Indooro-JSONL mit Spaltenzuordnung, Validierung mit Zeilennummern und protokollierten Transformationen; Rollen *Kalibrierung* und *Evaluation*; deterministischer Generator für synthetische Daten (8 Szenarien); kontinuierliche Wahrheit simulierter oder externer Aufnahmen (`kind: continuous`) wird als Wahrheitsspur genutzt (Beispiel `samples/simulated-straight-seed1.jsonl`, Zahlen simuliert) |
 | RSSI-Analyse | Statistik je Beacon, Zeitverlauf roh vs. gefiltert, Histogramme, Lücken und Ausreißer, Signal je Messposition, Filterwirkung |
 | Kalibrierung | Fit des Log-Distance-Pfadverlustmodells (A, n) aus Kalibrierungsläufen, je Beacon, mit Erkennung von Zensierung durch die Empfangsgrenze |
 | Positionierung | Stärkster Beacon, gewichteter Schwerpunkt, Trilateration (robust, Levenberg-Marquardt), kNN-Fingerprinting; RSSI-Filter; zeitliche Stabilisierung (EMA, Kalman, Geschwindigkeitsgrenze) |

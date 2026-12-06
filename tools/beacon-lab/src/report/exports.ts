@@ -56,6 +56,7 @@ export function buildResultsJson(input: ReportInput, opts: { includeEstimates?: 
       metrics: r.metrics,
       dynamic: r.dynamic,
       warnings: r.warnings,
+      ...(r.reference ? { reference: r.reference } : {}),
       computedAt: r.computedAt,
       ...(opts.includeEstimates ? { estimates: r.estimates } : {}),
     })),

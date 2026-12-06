@@ -1,0 +1,23 @@
+{
+ "schema": "indooro-truth-at-time-vectors/1",
+ "description": "Shared truth-at-time cases. track and markers are [t, x, y] triples (a null coordinate marks a non-finite point that readers ignore). Rule: inside [first t, last t] of the continuous track the truth is the linear interpolation between neighbouring track points (track wins over markers); outside, or without a track, the marker rules of `matching` apply (hold between identical consecutive markers, then interpolate or hold-or-nearest within toleranceSec). No extrapolation, no clamping. queries are [t, [x, y] or null]; tolerance 1e-9. Expected values are hand calculations (see note), not output of an implementation. Swift (TruthTrack), TypeScript (Positioning Lab) and Python (conformance) must pass every case.",
+ "tolerance": 1e-9,
+ "cases": [
+  {"id": "midpoint", "note": "(0,0)-(10,4): at t 5 half way = (5,2)", "track": [[0,0,0],[10,10,4]], "markers": [], "queries": [[5,[5,2]],[2.5,[2.5,1]]]},
+  {"id": "exact-vertex", "note": "vertices return their own position", "track": [[0,0,0],[10,10,4]], "markers": [], "queries": [[0,[0,0]],[10,[10,4]]]},
+  {"id": "outside-range", "note": "no extrapolation and no clamping before the first or after the last point", "track": [[0,0,0],[10,10,4]], "markers": [], "queries": [[-0.01,null],[10.01,null]]},
+  {"id": "single-point", "note": "one point: truth only at exactly its time", "track": [[3,1,2]], "markers": [], "queries": [[3,[1,2]],[2.5,null],[3.5,null]]},
+  {"id": "unsorted-input", "note": "sorted by t first: (0,0),(5,5),(10,10) on a line y=0; t 2 -> 2, t 7.5 -> 7.5", "track": [[10,10,0],[0,0,0],[5,5,0]], "markers": [], "queries": [[2,[2,0]],[7.5,[7.5,0]]]},
+  {"id": "equal-times", "note": "two points at t 5 ((2,0) then (4,0)): exact hit returns the first (lower bound); t 2.5 half way (0,0)-(2,0) = (1,0); t 7.5 half way (4,0)-(10,0) = (7,0)", "track": [[0,0,0],[5,2,0],[5,4,0],[10,10,0]], "markers": [], "queries": [[5,[2,0]],[2.5,[1,0]],[7.5,[7,0]]]},
+  {"id": "non-finite-point-ignored", "note": "the point with null coordinates is dropped; the remaining segment (0,0)-(10,0) gives t 5 -> 5", "track": [[0,0,0],[5,null,null],[10,10,0]], "markers": [], "queries": [[5,[5,0]],[2.5,[2.5,0]]]},
+  {"id": "track-over-markers", "note": "inside t 0..10 the track wins (t 4 -> (4,0), also against the marker at t 5); outside, markers interpolate: t 25 half way (20,0)-(30,0) = (25,0); t 35 after the last marker -> null", "track": [[0,0,0],[10,10,0]], "markers": [[5,0,5],[20,20,0],[30,30,0]], "matching": "interpolate", "queries": [[4,[4,0]],[5,[5,0]],[25,[25,0]],[20,[20,0]],[35,null]]},
+  {"id": "track-over-markers-hold-or-nearest", "note": "track wins inside regardless of matching; at t 25 the nearest marker is 5 s away, tolerance 1 -> null; t 20.5 is 0.5 s from the marker at 20 -> (20,0)", "track": [[0,0,0],[10,10,0]], "markers": [[20,20,0],[30,30,0]], "matching": "hold-or-nearest", "toleranceSec": 1, "queries": [[5,[5,0]],[25,null],[20.5,[20,0]]]},
+  {"id": "markers-hold-or-nearest", "note": "tolerance 1: t 0.5 -> marker 0; t 1 (distance exactly 1) -> marker 0; t 5 -> null; t 9.2 -> marker at 10", "track": [], "markers": [[0,0,0],[10,10,0]], "matching": "hold-or-nearest", "toleranceSec": 1, "queries": [[0.5,[0,0]],[1,[0,0]],[5,null],[9.2,[10,0]]]},
+  {"id": "markers-interpolate", "note": "(0,0)-(10,0): t 5 -> (5,0); before the first and after the last marker null", "track": [], "markers": [[0,0,0],[10,10,0]], "matching": "interpolate", "queries": [[5,[5,0]],[11,null],[-1,null]]},
+  {"id": "markers-hold", "note": "two identical consecutive markers form a hold 0..10 at (1,1); outside null", "track": [], "markers": [[0,1,1],[10,1,1]], "matching": "interpolate", "queries": [[5,[1,1]],[10,[1,1]],[10.5,null]]},
+  {"id": "standing-track", "note": "equal consecutive positions: the truth stays (2,3)", "track": [[0,2,3],[10,2,3]], "markers": [], "queries": [[4,[2,3]],[10,[2,3]]]},
+  {"id": "epoch-seconds", "note": "t around 1.8e9 s (unix time): 2.5 s into a 10 s segment of 10 units = (2.5,0); the offset 1.8e9+2.5 is exact in binary", "track": [[1800000000,0,0],[1800000010,10,0]], "markers": [], "queries": [[1800000002.5,[2.5,0]],[1800000010,[10,0]],[1799999999,null]]},
+  {"id": "negative-times", "note": "(-10,0,0)-(-5,5,10): t -7.5 half way = (2.5,5)", "track": [[-10,0,0],[-5,5,10]], "markers": [], "queries": [[-7.5,[2.5,5]],[-10,[0,0]],[-4,null]]},
+  {"id": "diagonal-3-4-5", "note": "(0,0)-(3,4) in 5 s: t 1 -> 1/5 of it = (0.6,0.8); t 5 -> (3,4)", "track": [[0,0,0],[5,3,4]], "markers": [], "queries": [[1,[0.6,0.8]],[5,[3,4]]]}
+ ]
+}
