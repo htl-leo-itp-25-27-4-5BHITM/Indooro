@@ -26,6 +26,37 @@ test("admin product list pages through server results and opens a validated edit
   await expect(page.getByRole("textbox", { name: "Name" })).toHaveValue("Apfel 1");
 });
 
+test("admin opens the availability dialog, validates the target shelf and saves with a reload", async ({ page }) => {
+  const posts: string[] = [];
+  let listCalls = 0;
+  await mockSingleStore(page);
+  await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "admin-1", username: "admin", role: "admin", scope: null } }));
+  await page.route("**/api/categories?*", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/admin/products?*", (route) => {
+    listCalls += 1;
+    const moved = posts.length > 0;
+    return route.fulfill({ json: { content: [{ id: 7, name: "Apfel", price: 1, layoutCode: "310/1/1/1", storeId: null, storeCode: null, ...(moved ? { availability: "RELOCATED", relocatedLayoutCode: "310/2/1/1" } : {}) }], page: 0, size: 20, totalElements: 1 } });
+  });
+  await page.route("**/api/admin/products/availability?*", (route) => {
+    posts.push(route.request().postData() ?? "");
+    return route.fulfill({ json: { total: 1, succeeded: 1, failed: 0, rows: [{ id: 7, status: "saved" }] } });
+  });
+
+  await page.goto("/admin/next/products/");
+  await page.getByRole("button", { name: "Verfügbarkeit", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Verfügbarkeit: Apfel" })).toBeVisible();
+  await page.getByRole("region", { name: "Verfügbarkeit: Apfel" }).getByRole("combobox").first().selectOption("RELOCATED");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByRole("alert")).toContainText("Zielregal");
+  expect(posts).toHaveLength(0);
+  await page.getByLabel("Zielregal").fill("310/2/1/1");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Verlegt nach 310/2/1/1")).toBeVisible();
+  expect(JSON.parse(posts[0])).toEqual([{ id: 7, availability: "RELOCATED", relocatedLayoutCode: "310/2/1/1" }]);
+  expect(listCalls).toBeGreaterThan(1);
+  await expect(page.getByRole("heading", { name: "Verfügbarkeit: Apfel" })).toHaveCount(0);
+});
+
 test("product search submits with the keyboard and list failures can be retried", async ({ page }) => {
   const queries: string[] = [];
   let listCalls = 0;

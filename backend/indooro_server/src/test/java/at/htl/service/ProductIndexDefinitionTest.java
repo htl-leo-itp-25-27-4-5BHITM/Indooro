@@ -173,6 +173,16 @@ class ProductIndexDefinitionTest {
     }
 
     @Test
+    void availabilityFieldsAreMapped() throws IOException {
+        JsonNode properties = JSON.readTree(ProductIndexDefinition.json()).path("mappings").path("properties");
+
+        assertEquals("keyword", properties.path("availability").path("type").asText());
+        assertEquals("keyword", properties.path("availabilityReason").path("type").asText());
+        assertEquals("keyword", properties.path("relocatedLayoutCode").path("type").asText());
+        assertEquals("date", properties.path("availabilityUpdatedAt").path("type").asText());
+    }
+
+    @Test
     void maxNgramDiffCoversEveryNgramFilterRange() throws IOException {
         JsonNode root = JSON.readTree(ProductIndexDefinition.json());
         int maxDiff = root.path("settings").path("max_ngram_diff").asInt();

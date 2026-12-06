@@ -7,6 +7,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -49,6 +50,17 @@ public final class CatalogImportPlanner {
     }
 
     public static ImportPlan plan(List<IncomingRow> rows, List<Product> existing, LayoutCodeChecker checker) {
+        return plan(rows, existing, checker, Map.of(), null);
+    }
+
+    /**
+     * @param preRejections reasons raised by the row source (key = index in {@code rows}); such a row is REJECTED
+     *                      unless an identity problem of the row came first, and its id still counts as seen
+     * @param missingScope  {@code "category/meter"} entries: only own products below one of them can be MISSING;
+     *                      null = the whole store
+     */
+    public static ImportPlan plan(List<IncomingRow> rows, List<Product> existing, LayoutCodeChecker checker,
+                                  Map<Integer, Reason> preRejections, Collection<String> missingScope) {
         Map<Integer, Product> byId = new HashMap<>();
         Map<String, List<Product>> byNameAndCode = new HashMap<>();
         for (Product product : existing) {
@@ -110,6 +122,9 @@ public final class CatalogImportPlanner {
             Identity identity = identities.get(index);
             Reason reason = identity.keyReason() != null ? identity.keyReason() : identityReason(row, identity, idOccurrences);
             if (reason == null) {
+                reason = preRejections.get(index);
+            }
+            if (reason == null) {
                 reason = validate(row, checker).orElse(null);
             }
             reasons.add(reason);
@@ -164,6 +179,7 @@ public final class CatalogImportPlanner {
         // 5. MISSING: own products whose id occurs in no row, valid or rejected
         List<Product> missing = existing.stream()
                 .filter(product -> !seenIds.contains(product.getId()))
+                .filter(product -> inScope(product, missingScope))
                 .sorted(Comparator.comparing(Product::getId))
                 .toList();
         int rowNo = rows.size();
@@ -173,6 +189,14 @@ public final class CatalogImportPlanner {
             planned.add(new PlannedRow(++rowNo, 0, product.getId(), ImportAction.MISSING, null, data, product));
         }
         return new ImportPlan(List.copyOf(planned), summarize(rows.size(), planned));
+    }
+
+    private static boolean inScope(Product product, Collection<String> missingScope) {
+        if (missingScope == null) {
+            return true;
+        }
+        String code = product.getLayoutCode() == null ? "" : product.getLayoutCode().trim();
+        return missingScope.stream().anyMatch(scope -> code.startsWith(scope + "/"));
     }
 
     static ImportSummary summarize(int rowCount, List<PlannedRow> planned) {
