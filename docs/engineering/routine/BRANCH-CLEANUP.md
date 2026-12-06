@@ -207,3 +207,14 @@ eng/plan-bound-code-built-element-geometry-in-ios-graph 493d374cc3a4911f44b90af6
 eng/add-editor-undo-redo-and-autosave 3307cb8abeaa3db59f8644312e2ca47607b6f1d9
 eng/plan-record-replay-binary-provenance 0c137c71e917884e71004f0facaf0a8e1153276e
 ```
+
+## 2026-12-06 22:04 UTC, by session_01HmikhQp34HgMBrRjfmAz4v: further merged head branches, NOT YET DELETED (deletion refused by this session's permission check; ancestor of origin/eng/integration verified, no open PR)
+
+```
+eng/complete-compound-word-list-for-common-products 66671b1f18808d42b837418179fbf8c628395fa0
+eng/split-editor-shared-contracts-chunk 7dc877c2262348b322f3a44936bdae81e0f78cd7
+eng/add-shopper-list-refresh-by-ids 0232c80b2fba49eb79eb1ddb2e65d903c1d2ae1d
+eng/add-ios-offer-stop-in-route 8fa95699bd5dafce19cc3771d3f88c4ecce2e1f6
+eng/support-scenario-tests-batch10 2e606d2b651e8d3d009bd50438639a12bce9ba43
+eng/plan-lazy-load-store-only-editor-panels 7f0cab2caefe87166aa7c9550aacafc4a8dab9e8
+```

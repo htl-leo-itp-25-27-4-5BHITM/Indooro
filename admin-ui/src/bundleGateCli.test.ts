@@ -209,3 +209,11 @@ test("bundle-budget.json guard (D-14): initialJS stays at or below 300000 raw an
     for (const value of Object.values(group)) assert.ok(Number.isSafeInteger(value) && value > 0);
   }
 });
+
+// EP-100 scenario "Budget file is edited upwards": the review rule (a raise needs a team decision, TD-id) is a human
+// step, but any raise, also below the caps above, must change this test in the same pull request, so the reviewer sees
+// it and the TD-id requirement. Lower the numbers freely; raise them only with a TD-id named in the pull request.
+test("bundle-budget.json pins the committed initialJS values 300000 raw and 100000 gzip: a raise fails here until a TD-id is cited", () => {
+  assert.ok(budgets.initialJS.raw <= 300000, `initialJS.raw ${budgets.initialJS.raw} was raised above 300000; needs a TD-id`);
+  assert.ok(budgets.initialJS.gzip <= 100000, `initialJS.gzip ${budgets.initialJS.gzip} was raised above 100000; needs a TD-id`);
+});
