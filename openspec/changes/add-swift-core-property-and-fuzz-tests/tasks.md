@@ -43,8 +43,8 @@
 
 ## 6. Documentation
 
-- [ ] 6.1 `swift/indooro-EinkaeuferFinal/TESTING.md`: section "Property and fuzz tests" with commands (`swift test --filter PropertyTests`, `INDOORO_PROPERTY_ITERATIONS=2000 swift test --filter KalmanFilterPropertyTests`, `INDOORO_PROPERTY_SEED=<seed> swift test --filter <Test>`), the property table (ids P1 to F2), how to add a property, and the boundary to EP-37 (solver and store properties live there).
-- [ ] 6.2 Keep the change out of `.github/workflows/**`. Record in the PR that the count guard of `swift-linux.yaml` is unchanged and the new executed count.
+- [x] 6.1 `swift/indooro-EinkaeuferFinal/TESTING.md`: section "Property and fuzz tests" with commands (`swift test --filter PropertyTests`, `INDOORO_PROPERTY_ITERATIONS=2000 swift test --filter KalmanFilterPropertyTests`, `INDOORO_PROPERTY_SEED=<seed> swift test --filter <Test>`), the property table (ids P1 to F2), how to add a property, and the boundary to EP-37 (solver and store properties live there).
+- [x] 6.2 Keep the change out of `.github/workflows/**`. Record in the PR that the count guard of `swift-linux.yaml` is unchanged and the new executed count.
 
 ## 7. Final verification
 
