@@ -85,3 +85,4 @@ DONE  2026-12-06T05:13Z add-layout-save-concurrency-and-history pr=374 tests=mvn
 NOTE  2026-12-06T05:13Z EP-10 #375 reviewed (0 blocking, hostile-archive tests ok); status review: section 5 (benchmark) waits for EP-09, then merge
 CLAIM 2026-12-06T05:13Z add-layout-publish-workflow session_01HmikhP2QQHjTYHNvqA58tp
 CLAIM 2026-12-06T05:13Z add-product-availability-and-relocation session_01HmikhP2QQHjTYHNvqA58tp
+BLOCK 2026-12-06T05:13Z improve-admin-ui-accessibility reason=admin-ui check:bundle totalJS 635609 raw > 635000 (+609 B; gzip fits) after EP-20 merge; all cloud tasks done (PR #376), independent review pending. Bundle budget now blocks EP-19, EP-22, EP-23, EP-55
