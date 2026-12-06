@@ -142,6 +142,72 @@
         "recorded": 0,
         "max": 0
       }
+    },
+    "search.queryShape.12words": {
+      "clauses": {
+        "recorded": 9,
+        "max": 9
+      },
+      "fuzzyExpansions": {
+        "recorded": 50,
+        "max": 50
+      },
+      "jsonBytes": {
+        "recorded": 1474,
+        "max": 1622
+      },
+      "maxDepth": {
+        "recorded": 9,
+        "max": 9
+      },
+      "size": {
+        "recorded": 10,
+        "max": 10
+      }
+    },
+    "search.queryShape.1words": {
+      "clauses": {
+        "recorded": 9,
+        "max": 9
+      },
+      "fuzzyExpansions": {
+        "recorded": 50,
+        "max": 50
+      },
+      "jsonBytes": {
+        "recorded": 844,
+        "max": 929
+      },
+      "maxDepth": {
+        "recorded": 9,
+        "max": 9
+      },
+      "size": {
+        "recorded": 10,
+        "max": 10
+      }
+    },
+    "search.queryShape.4words": {
+      "clauses": {
+        "recorded": 9,
+        "max": 9
+      },
+      "fuzzyExpansions": {
+        "recorded": 50,
+        "max": 50
+      },
+      "jsonBytes": {
+        "recorded": 970,
+        "max": 1067
+      },
+      "maxDepth": {
+        "recorded": 9,
+        "max": 9
+      },
+      "size": {
+        "recorded": 10,
+        "max": 10
+      }
     }
   },
   "relative": [
@@ -168,6 +234,30 @@
       "denominator": "routing.access.100x100",
       "expectedRatio": 1.0,
       "maxRatio": 1.1
+    },
+    {
+      "id": "search.queryShape.clauses.flat",
+      "metric": "clauses",
+      "numerator": "search.queryShape.12words",
+      "denominator": "search.queryShape.1words",
+      "expectedRatio": 1.0,
+      "maxRatio": 1.0
+    },
+    {
+      "id": "search.queryShape.maxDepth.flat",
+      "metric": "maxDepth",
+      "numerator": "search.queryShape.12words",
+      "denominator": "search.queryShape.1words",
+      "expectedRatio": 1.0,
+      "maxRatio": 1.0
+    },
+    {
+      "id": "search.queryShape.jsonBytes.words",
+      "metric": "jsonBytes",
+      "numerator": "search.queryShape.12words",
+      "denominator": "search.queryShape.1words",
+      "expectedRatio": 1.75,
+      "maxRatio": 1.93
     }
   ]
 }
