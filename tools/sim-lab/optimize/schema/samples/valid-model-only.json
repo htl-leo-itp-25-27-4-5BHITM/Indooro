@@ -1,0 +1,214 @@
+{
+ "advisory": true,
+ "audit": {
+  "checks": [
+   {
+    "details": {
+     "designSeeds": [
+      3001,
+      3002,
+      3003
+     ],
+     "heldOutSeeds": [],
+     "reservedRange": [
+      3001,
+      3999
+     ]
+    },
+    "holds": true,
+    "id": "design-held-out"
+   },
+   {
+    "details": {
+     "label": "Modellvorschlag, keine Messung, keine Kaufentscheidung",
+     "origin": "simulated"
+    },
+    "holds": true,
+    "id": "labels"
+   }
+  ]
+ },
+ "baseline": {
+  "beaconCount": 15,
+  "file": "planner (in process)",
+  "sha256": "84be6d47fef1e2296c747ad46295a1193f87f41420b498f3956b76da4670700c",
+  "source": "planner"
+ },
+ "budgets": [
+  {
+   "baselineBeaconCount": 15,
+   "beaconsPer100m2": 1.381215,
+   "design": {},
+   "fixedCount": 0,
+   "flags": {
+    "notDistinguishableFromUniformGrid": false,
+    "overfitSuspected": false,
+    "strategyConflict": false
+   },
+   "heldOut": null,
+   "n": 5,
+   "plan": {
+    "positions": [
+     {
+      "candidateId": 34,
+      "minor": 1,
+      "mount": "wall",
+      "x_m": 17.0,
+      "y_m": 0.0
+     },
+     {
+      "candidateId": 26,
+      "minor": 2,
+      "mount": "shelf-top",
+      "x_m": 11.0,
+      "y_m": 7.5
+     },
+     {
+      "candidateId": 37,
+      "minor": 3,
+      "mount": "shelf-top",
+      "x_m": 17.0,
+      "y_m": 7.5
+     },
+     {
+      "candidateId": 18,
+      "minor": 4,
+      "mount": "wall",
+      "x_m": 5.0,
+      "y_m": 16.0
+     },
+     {
+      "candidateId": 40,
+      "minor": 5,
+      "mount": "wall",
+      "x_m": 17.0,
+      "y_m": 16.0
+     }
+    ]
+   },
+   "search": {
+    "accepted": 0,
+    "complete": true,
+    "converged": false,
+    "evals": 0,
+    "passes": 0,
+    "stop": "no estimator run",
+    "trace": []
+   },
+   "startPlan": "surrogate-greedy",
+   "startPlans": {
+    "baseline-fitted": [
+     16,
+     20,
+     40,
+     41,
+     52
+    ],
+    "surrogate-greedy": [
+     18,
+     26,
+     34,
+     37,
+     40
+    ]
+   },
+   "surrogate": {
+    "after": 0.470823,
+    "before": 0.447659,
+    "thinned": false,
+    "worlds": [
+     "nominal",
+     "pessimistic"
+    ]
+   },
+   "warnings": []
+  }
+ ],
+ "candidates": {
+  "count": 57,
+  "sha256": "e7c2040a8e2d26a4f79d3a5af596bde3fd9a4bb6a117f8fcd87c9304bebd4fb4",
+  "source": "planner",
+  "thinned": false
+ },
+ "files": [
+  "beacons-proposal.csv",
+  "plan-proposal.json",
+  "plan-proposal.md",
+  "proposal-map.svg",
+  "search-trace.csv"
+ ],
+ "fixed": [],
+ "label": "Modellvorschlag, keine Messung, keine Kaufentscheidung",
+ "labelEn": "SIMULATED: model-based proposal, not a measurement, not a purchase decision",
+ "layout": {
+  "file": "mini-layout.json",
+  "gridSize": {
+   "height": 16,
+   "width": 26
+  },
+  "sha256": "0da14f72518ff900be0f590d75a1c45efe54eea146faa39c29308bd146276455",
+  "walkableCells": 362
+ },
+ "limits": [
+  "Two-dimensional model: mount height and ceiling versus shelf mounting are not modelled; the mount column is carried into the report only.",
+  "Shelf loss is an assumption (the UJI fit of about 1 dB per crossed shelf is for library stacks, not for supermarket shelving).",
+  "The radio parameters are literature, external or assumption values (see docs/MODEL.md), swept over ranges but not measured in this store.",
+  "The walkers are scripted, not shoppers; no moving carts, no interference and no crowd beyond the world files.",
+  "CoreLocation `accuracy` and the 1 s aggregation are emulated; Android versus iOS is not distinguished.",
+  "Plans that share beacon ids share random noise streams at different positions; paired intervals account for this only partly.",
+  "The result can reveal weak plans and compare plans under the same assumptions. It cannot promise accuracy.",
+  "The search finds a local optimum from two start plans; a different start or a global method can give other positions.",
+  "The surrogate used for the start plans is a model heuristic; it does not predict aisle correctness.",
+  "The simulator and the estimators share assumptions (path-loss model family): a gain found on simulated runs may not exist in the store.",
+  "Only candidate positions admitted by the planner's rules are used; mounting height, power and shelf material are not modelled."
+ ],
+ "mode": "model-only",
+ "modeNote": "model coverage only; no estimator run",
+ "noPurchaseDecision": "Die Zahl der zu kaufenden oder zu montierenden Beacons ist eine Entscheidung des Teams. Dieser Vorschlag ist weder ein Messergebnis noch ein Nachweis fuer eine Readiness-Stufe.",
+ "origin": "simulated",
+ "proposal": true,
+ "remainingFieldChecks": [
+  "Beacons heard at their planned places and their identities verified by a commissioning walk (add-store-commissioning-walk).",
+  "Reference RSSI at 1 m and path-loss exponent measured on site per docs/pilot-readiness/hardware/MEASUREMENT_PROTOCOL.md.",
+  "TX power and advertising interval set per docs/pilot-readiness/hardware/BEACON_STANDARD.md and read back from the beacons.",
+  "Mounting height and shelf material checked at the listed hot spots.",
+  "A marker walk through every hot-spot aisle.",
+  "Power supply and mounting practicalities (cables, batteries, ceiling or shelf fixing) checked."
+ ],
+ "schema": "indooro-plan-proposal/1",
+ "simlab": "0.1.0",
+ "strategies": [],
+ "suite": {
+  "heldOut": null,
+  "id": "default",
+  "minGainPp": 0.5,
+  "neighbours": 6,
+  "overfitFraction": 0.5,
+  "scenarios": [
+   "coverage-tour",
+   "aisle-change"
+  ],
+  "seeds": [
+   3001,
+   3002,
+   3003
+  ],
+  "sha256": "113a306d26821068073d395519e4f67a088aa1a68e91d6879299e2c2b8a04223",
+  "strategyRegressionPp": 1.0,
+  "worlds": [
+   {
+    "deviceOffsetDb": 0.0,
+    "file": "tools/sim-lab/scenarios/worlds/nominal.json",
+    "id": "nominal",
+    "sha256": "7e4635b7e9e21f61234e6ec852d2639b48ea7d9cc149a1aed437837c339580d3"
+   },
+   {
+    "deviceOffsetDb": 0.0,
+    "file": "tools/sim-lab/scenarios/worlds/pessimistic.json",
+    "id": "pessimistic",
+    "sha256": "61925c3a60d6dab3bcf06ecaa6948872127b50647968946601509b80544e470d"
+   }
+  ]
+ },
+ "warnings": []
+}

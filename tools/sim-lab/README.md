@@ -66,6 +66,18 @@ simlab plan-eval --layout L.json --plan beacons-plan.csv --plan variant.csv --su
 simlab plan-eval --layout L.json --plan beacons-plan.csv --no-replay --out out/coverage                        # geometry and coverage only
 ```
 
+## Beacon placement proposal
+
+`simlab plan-optimize --budget N [N2 ...]` proposes N beacon positions (the planner's admissible mounting positions) with a model-only surrogate and a local search on the
+real estimators over reserved design seeds (3001 to 3999), then compares the proposal with the planner's plan and a uniform grid of the same size on the held-out runs of
+the plan evaluation. Every output is labelled "Modellvorschlag, keine Messung, keine Kaufentscheidung" (simulated, advisory, a proposal, never readiness evidence or a purchase
+decision). Method, outputs, runtime and limits: [`docs/PLAN_OPTIMIZATION.md`](docs/PLAN_OPTIMIZATION.md).
+
+```bash
+simlab plan-optimize --layout L.json --budget 20 --suite quick --out out/proposal       # needs INDOORO_REPLAY_BIN
+simlab plan-optimize --layout L.json --budget 16 24 --no-replay --out out/model-only    # stage 1 only: model coverage, no estimator run
+```
+
 ## Sensitivity studies
 
 `simlab sensitivity list|validate|run|report` varies one design or hardware parameter (beacon density, transmit power, advertising interval, shadowing and fading noise) over a
