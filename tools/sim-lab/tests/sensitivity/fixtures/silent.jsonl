@@ -1,0 +1,19 @@
+{"origin": "simulated", "schema": "indooro-recording/3", "t": 1800000000.0, "type": "session"}
+{"beacon": "SIM01", "rssi": -70, "source": "ranging", "t": 1800000000.0, "type": "measurement"}
+{"beacon": "SIM01", "rssi": -70, "source": "ranging", "t": 1800000001.0, "type": "measurement"}
+{"beacon": "SIM01", "rssi": -70, "source": "ranging", "t": 1800000002.0, "type": "measurement"}
+{"kind": "continuous", "t": 1800000000.0, "type": "truth", "x": 1.0, "y": 2.0}
+{"kind": "continuous", "t": 1800000001.0, "type": "truth", "x": 1.0, "y": 2.0}
+{"kind": "continuous", "t": 1800000002.0, "type": "truth", "x": 1.0, "y": 2.0}
+{"kind": "continuous", "t": 1800000003.0, "type": "truth", "x": 1.0, "y": 2.0}
+{"kind": "continuous", "t": 1800000004.0, "type": "truth", "x": 1.0, "y": 2.0}
+{"kind": "continuous", "t": 1800000005.0, "type": "truth", "x": 1.0, "y": 2.0}
+{"kind": "continuous", "t": 1800000006.0, "type": "truth", "x": 1.0, "y": 2.0}
+{"kind": "continuous", "t": 1800000007.0, "type": "truth", "x": 1.0, "y": 2.0}
+{"kind": "continuous", "t": 1800000008.0, "type": "truth", "x": 1.0, "y": 2.0}
+{"kind": "continuous", "t": 1800000009.0, "type": "truth", "x": 1.0, "y": 2.0}
+{"kind": "continuous", "t": 1800000010.0, "type": "truth", "x": 1.0, "y": 2.0}
+{"kind": "continuous", "t": 1800000011.0, "type": "truth", "x": 1.0, "y": 2.0}
+{"kind": "continuous", "t": 1800000012.0, "type": "truth", "x": 1.0, "y": 2.0}
+{"kind": "continuous", "t": 1800000013.0, "type": "truth", "x": 1.0, "y": 2.0}
+{"kind": "continuous", "t": 1800000014.0, "type": "truth", "x": 1.0, "y": 2.0}

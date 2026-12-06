@@ -1,0 +1,853 @@
+{
+ "baseCondition": "sigmaFastDb=3.5",
+ "blindInput": {
+  "truthLinesPassed": 0,
+  "truthLinesRemoved": 726
+ },
+ "bootstrap": {
+  "resamples": 100,
+  "seed": 11
+ },
+ "corpus": {
+  "sha256": "0738280881582d8cd9609f8f85897e99de66ba51f88891d3156f2af24e967cdd",
+  "version": "indooro-sensitivity-study/1"
+ },
+ "design": {
+  "factors": [],
+  "kind": "oat"
+ },
+ "factors": [
+  {
+   "assumptionNote": "Fast part of the channel noise.",
+   "base": 3.5,
+   "commonRandomNumbers": true,
+   "effects": {
+    "radio": {
+     "heard3Share": {
+      "levelMeans": [
+       0.5,
+       0.847826,
+       0.986957
+      ],
+      "monotone": "increasing",
+      "rangeEffect": 0.486957
+     },
+     "heardMedian": {
+      "levelMeans": [
+       3.0,
+       4.5,
+       5.5
+      ],
+      "monotone": "flat",
+      "rangeEffect": 2.5
+     },
+     "heardZeroShare": {
+      "levelMeans": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "monotone": "flat",
+      "rangeEffect": 0.0
+     }
+    },
+    "trilateration": {
+     "aisleCorrect": {
+      "levelMeans": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "monotone": "flat",
+      "rangeEffect": 0.0
+     },
+     "failureRate": {
+      "levelMeans": [
+       0.547826,
+       0.226087,
+       0.030435
+      ],
+      "monotone": "decreasing",
+      "rangeEffect": 0.517391
+     },
+     "jumpRate": {
+      "levelMeans": [
+       0.311881,
+       0.53589,
+       0.728603
+      ],
+      "monotone": "flat",
+      "rangeEffect": 0.416722
+     },
+     "p90": {
+      "levelMeans": [
+       11.252457,
+       12.566024,
+       14.038235
+      ],
+      "monotone": "flat",
+      "rangeEffect": 2.785778
+     },
+     "wrongAisle": {
+      "levelMeans": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "monotone": "flat",
+      "rangeEffect": 0.0
+     }
+    }
+   },
+   "estimatorDefaultNotes": [],
+   "evidenceClass": "literature",
+   "id": "sigmaFastDb",
+   "kind": "world",
+   "levels": [
+    2.0,
+    3.5,
+    5.0
+   ],
+   "points": [
+    {
+     "beacons": {
+      "builtin:demo-supermarket": {
+       "count": 41,
+       "per100m2": 2.717031
+      }
+     },
+     "beaconsPer100m2": 2.717031,
+     "exploratory": true,
+     "isBase": false,
+     "level": 2.0,
+     "metrics": {
+      "trilateration": {
+       "aisleCorrect": {
+        "ci95": [
+         0.0,
+         0.0
+        ],
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "n": 2,
+        "sd": 0.0
+       },
+       "aisleFailed": {
+        "ci95": [
+         0.113043,
+         0.982609
+        ],
+        "max": 0.982609,
+        "mean": 0.547826,
+        "min": 0.113043,
+        "n": 2,
+        "sd": 0.614875
+       },
+       "aisleUndecided": {
+        "ci95": [
+         0.017391,
+         0.886957
+        ],
+        "max": 0.886957,
+        "mean": 0.452174,
+        "min": 0.017391,
+        "n": 2,
+        "sd": 0.614875
+       },
+       "failureRate": {
+        "ci95": [
+         0.113043,
+         0.982609
+        ],
+        "max": 0.982609,
+        "mean": 0.547826,
+        "min": 0.113043,
+        "n": 2,
+        "sd": 0.614875
+       },
+       "jumpRate": {
+        "ci95": [
+         0.0,
+         0.623762
+        ],
+        "max": 0.623762,
+        "mean": 0.311881,
+        "min": 0.0,
+        "n": 2,
+        "sd": 0.441067
+       },
+       "noFix": {
+        "ci95": [
+         0.0,
+         0.0
+        ],
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "n": 2,
+        "sd": 0.0
+       },
+       "p90": {
+        "ci95": [
+         7.861538,
+         14.643376
+        ],
+        "max": 14.643376,
+        "mean": 11.252457,
+        "min": 7.861538,
+        "n": 2,
+        "sd": 4.795483
+       },
+       "timeToFirstFix": {
+        "ci95": [
+         1.2,
+         101.299973
+        ],
+        "max": 101.299973,
+        "mean": 51.249987,
+        "min": 1.2,
+        "n": 2,
+        "sd": 70.78137
+       },
+       "wrongAisle": {
+        "ci95": [
+         0.0,
+         0.0
+        ],
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "n": 2,
+        "sd": 0.0
+       }
+      }
+     },
+     "pairedToBase": {
+      "radio": {
+       "heard3Share": {
+        "ci95": [
+         -0.669565,
+         -0.026087
+        ],
+        "mean": -0.347826
+       },
+       "heardMedian": {
+        "ci95": [
+         -2.0,
+         -1.0
+        ],
+        "mean": -1.5
+       },
+       "heardZeroShare": {
+        "ci95": [
+         0.0,
+         0.0
+        ],
+        "mean": 0.0
+       }
+      },
+      "trilateration": {
+       "aisleCorrect": {
+        "ci95": [
+         0.0,
+         0.0
+        ],
+        "mean": 0.0
+       },
+       "aisleFailed": {
+        "ci95": [
+         0.104348,
+         0.53913
+        ],
+        "mean": 0.321739
+       },
+       "aisleUndecided": {
+        "ci95": [
+         -0.53913,
+         -0.104348
+        ],
+        "mean": -0.321739
+       },
+       "failureRate": {
+        "ci95": [
+         0.104348,
+         0.53913
+        ],
+        "mean": 0.321739
+       },
+       "jumpRate": {
+        "ci95": [
+         -0.225795,
+         -0.222222
+        ],
+        "mean": -0.224009
+       },
+       "noFix": {
+        "ci95": [
+         0.0,
+         0.0
+        ],
+        "mean": 0.0
+       },
+       "p90": {
+        "ci95": [
+         -1.382078,
+         -1.245055
+        ],
+        "mean": -1.313567
+       },
+       "timeToFirstFix": {
+        "ci95": [
+         0.0,
+         100.099973
+        ],
+        "mean": 50.049986
+       },
+       "wrongAisle": {
+        "ci95": [
+         0.0,
+         0.0
+        ],
+        "mean": 0.0
+       }
+      }
+     },
+     "radio": {
+      "heard3Share": {
+       "ci95": [
+        0.026087,
+        0.973913
+       ],
+       "max": 0.973913,
+       "mean": 0.5,
+       "min": 0.026087,
+       "n": 2,
+       "sd": 0.670214
+      },
+      "heardMedian": {
+       "ci95": [
+        2.0,
+        4.0
+       ],
+       "max": 4.0,
+       "mean": 3.0,
+       "min": 2.0,
+       "n": 2,
+       "sd": 1.414214
+      },
+      "heardZeroShare": {
+       "ci95": [
+        0.0,
+        0.0
+       ],
+       "max": 0.0,
+       "mean": 0.0,
+       "min": 0.0,
+       "n": 2,
+       "sd": 0.0
+      }
+     }
+    },
+    {
+     "beacons": {
+      "builtin:demo-supermarket": {
+       "count": 41,
+       "per100m2": 2.717031
+      }
+     },
+     "beaconsPer100m2": 2.717031,
+     "exploratory": true,
+     "isBase": true,
+     "level": 3.5,
+     "metrics": {
+      "trilateration": {
+       "aisleCorrect": {
+        "ci95": [
+         0.0,
+         0.0
+        ],
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "n": 2,
+        "sd": 0.0
+       },
+       "aisleFailed": {
+        "ci95": [
+         0.008696,
+         0.443478
+        ],
+        "max": 0.443478,
+        "mean": 0.226087,
+        "min": 0.008696,
+        "n": 2,
+        "sd": 0.307438
+       },
+       "aisleUndecided": {
+        "ci95": [
+         0.556522,
+         0.991304
+        ],
+        "max": 0.991304,
+        "mean": 0.773913,
+        "min": 0.556522,
+        "n": 2,
+        "sd": 0.307438
+       },
+       "failureRate": {
+        "ci95": [
+         0.008696,
+         0.443478
+        ],
+        "max": 0.443478,
+        "mean": 0.226087,
+        "min": 0.008696,
+        "n": 2,
+        "sd": 0.307438
+       },
+       "jumpRate": {
+        "ci95": [
+         0.222222,
+         0.849558
+        ],
+        "max": 0.849558,
+        "mean": 0.53589,
+        "min": 0.222222,
+        "n": 2,
+        "sd": 0.443593
+       },
+       "noFix": {
+        "ci95": [
+         0.0,
+         0.0
+        ],
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "n": 2,
+        "sd": 0.0
+       },
+       "p90": {
+        "ci95": [
+         9.243616,
+         15.888431
+        ],
+        "max": 15.888431,
+        "mean": 12.566024,
+        "min": 9.243616,
+        "n": 2,
+        "sd": 4.698593
+       },
+       "timeToFirstFix": {
+        "ci95": [
+         1.2,
+         1.2
+        ],
+        "max": 1.2,
+        "mean": 1.2,
+        "min": 1.2,
+        "n": 2,
+        "sd": 0.0
+       },
+       "wrongAisle": {
+        "ci95": [
+         0.0,
+         0.0
+        ],
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "n": 2,
+        "sd": 0.0
+       }
+      }
+     },
+     "pairedToBase": null,
+     "radio": {
+      "heard3Share": {
+       "ci95": [
+        0.695652,
+        1.0
+       ],
+       "max": 1.0,
+       "mean": 0.847826,
+       "min": 0.695652,
+       "n": 2,
+       "sd": 0.215206
+      },
+      "heardMedian": {
+       "ci95": [
+        3.0,
+        6.0
+       ],
+       "max": 6.0,
+       "mean": 4.5,
+       "min": 3.0,
+       "n": 2,
+       "sd": 2.12132
+      },
+      "heardZeroShare": {
+       "ci95": [
+        0.0,
+        0.0
+       ],
+       "max": 0.0,
+       "mean": 0.0,
+       "min": 0.0,
+       "n": 2,
+       "sd": 0.0
+      }
+     }
+    },
+    {
+     "beacons": {
+      "builtin:demo-supermarket": {
+       "count": 41,
+       "per100m2": 2.717031
+      }
+     },
+     "beaconsPer100m2": 2.717031,
+     "exploratory": true,
+     "isBase": false,
+     "level": 5.0,
+     "metrics": {
+      "trilateration": {
+       "aisleCorrect": {
+        "ci95": [
+         0.0,
+         0.0
+        ],
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "n": 2,
+        "sd": 0.0
+       },
+       "aisleFailed": {
+        "ci95": [
+         0.0,
+         0.06087
+        ],
+        "max": 0.06087,
+        "mean": 0.030435,
+        "min": 0.0,
+        "n": 2,
+        "sd": 0.043041
+       },
+       "aisleUndecided": {
+        "ci95": [
+         0.93913,
+         1.0
+        ],
+        "max": 1.0,
+        "mean": 0.969565,
+        "min": 0.93913,
+        "n": 2,
+        "sd": 0.043041
+       },
+       "failureRate": {
+        "ci95": [
+         0.0,
+         0.06087
+        ],
+        "max": 0.06087,
+        "mean": 0.030435,
+        "min": 0.0,
+        "n": 2,
+        "sd": 0.043041
+       },
+       "jumpRate": {
+        "ci95": [
+         0.588785,
+         0.868421
+        ],
+        "max": 0.868421,
+        "mean": 0.728603,
+        "min": 0.588785,
+        "n": 2,
+        "sd": 0.197733
+       },
+       "noFix": {
+        "ci95": [
+         0.0,
+         0.0
+        ],
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "n": 2,
+        "sd": 0.0
+       },
+       "p90": {
+        "ci95": [
+         9.637241,
+         18.439229
+        ],
+        "max": 18.439229,
+        "mean": 14.038235,
+        "min": 9.637241,
+        "n": 2,
+        "sd": 6.223945
+       },
+       "timeToFirstFix": {
+        "ci95": [
+         1.2,
+         1.2
+        ],
+        "max": 1.2,
+        "mean": 1.2,
+        "min": 1.2,
+        "n": 2,
+        "sd": 0.0
+       },
+       "wrongAisle": {
+        "ci95": [
+         0.0,
+         0.0
+        ],
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "n": 2,
+        "sd": 0.0
+       }
+      }
+     },
+     "pairedToBase": {
+      "radio": {
+       "heard3Share": {
+        "ci95": [
+         0.0,
+         0.278261
+        ],
+        "mean": 0.13913
+       },
+       "heardMedian": {
+        "ci95": [
+         1.0,
+         1.0
+        ],
+        "mean": 1.0
+       },
+       "heardZeroShare": {
+        "ci95": [
+         0.0,
+         0.0
+        ],
+        "mean": 0.0
+       }
+      },
+      "trilateration": {
+       "aisleCorrect": {
+        "ci95": [
+         0.0,
+         0.0
+        ],
+        "mean": 0.0
+       },
+       "aisleFailed": {
+        "ci95": [
+         -0.382609,
+         -0.008696
+        ],
+        "mean": -0.195652
+       },
+       "aisleUndecided": {
+        "ci95": [
+         0.008696,
+         0.382609
+        ],
+        "mean": 0.195652
+       },
+       "failureRate": {
+        "ci95": [
+         -0.382609,
+         -0.008696
+        ],
+        "mean": -0.195652
+       },
+       "jumpRate": {
+        "ci95": [
+         0.018864,
+         0.366563
+        ],
+        "mean": 0.192713
+       },
+       "noFix": {
+        "ci95": [
+         0.0,
+         0.0
+        ],
+        "mean": 0.0
+       },
+       "p90": {
+        "ci95": [
+         0.393625,
+         2.550798
+        ],
+        "mean": 1.472211
+       },
+       "timeToFirstFix": {
+        "ci95": [
+         0.0,
+         0.0
+        ],
+        "mean": 0.0
+       },
+       "wrongAisle": {
+        "ci95": [
+         0.0,
+         0.0
+        ],
+        "mean": 0.0
+       }
+      }
+     },
+     "radio": {
+      "heard3Share": {
+       "ci95": [
+        0.973913,
+        1.0
+       ],
+       "max": 1.0,
+       "mean": 0.986957,
+       "min": 0.973913,
+       "n": 2,
+       "sd": 0.018446
+      },
+      "heardMedian": {
+       "ci95": [
+        4.0,
+        7.0
+       ],
+       "max": 7.0,
+       "mean": 5.5,
+       "min": 4.0,
+       "n": 2,
+       "sd": 2.12132
+      },
+      "heardZeroShare": {
+       "ci95": [
+        0.0,
+        0.0
+       ],
+       "max": 0.0,
+       "mean": 0.0,
+       "min": 0.0,
+       "n": 2,
+       "sd": 0.0
+      }
+     }
+    }
+   ],
+   "registryRef": "sigma_fast_db",
+   "thresholdCrossings": [],
+   "unit": "dB",
+   "validRange": [
+    0.0,
+    8.0
+   ],
+   "variant": null
+  }
+ ],
+ "grid": [],
+ "kind": "sensitivity-study",
+ "label": "SIMULATED sensitivity study: model prediction on synthetic recordings, not a measurement of the real system or of a real store.",
+ "layoutCount": 1,
+ "layouts": [
+  "builtin:demo-supermarket"
+ ],
+ "origin": "measured",
+ "ranking": [
+  {
+   "basis": "radio",
+   "orderedBy": [
+    "heard3Share"
+   ],
+   "rows": [
+    {
+     "base": 3.5,
+     "factor": "sigmaFastDb",
+     "monotone": {
+      "heard3Share": "increasing",
+      "heardMedian": "flat",
+      "heardZeroShare": "flat"
+     },
+     "range": [
+      2.0,
+      5.0
+     ],
+     "rangeEffect": {
+      "heard3Share": 0.486957,
+      "heardMedian": 2.5,
+      "heardZeroShare": 0.0
+     },
+     "unit": "dB"
+    }
+   ]
+  },
+  {
+   "basis": "trilateration",
+   "orderedBy": [
+    "wrongAisle",
+    "aisleCorrect"
+   ],
+   "rows": [
+    {
+     "base": 3.5,
+     "factor": "sigmaFastDb",
+     "monotone": {
+      "aisleCorrect": "flat",
+      "failureRate": "decreasing",
+      "jumpRate": "flat",
+      "p90": "flat",
+      "wrongAisle": "flat"
+     },
+     "range": [
+      2.0,
+      5.0
+     ],
+     "rangeEffect": {
+      "aisleCorrect": 0.0,
+      "failureRate": 0.517391,
+      "jumpRate": 0.416722,
+      "p90": 2.785778,
+      "wrongAisle": 0.0
+     },
+     "unit": "dB"
+    }
+   ]
+  }
+ ],
+ "recordings": 6,
+ "replay": {
+  "binary": "indooro-replay",
+  "sha256": "92a3475c1b75d8b624fd2846ad3ac3207ef9f07d89417c9022bb06646d8f8fd9",
+  "version": null
+ },
+ "scenarios": [
+  "standing"
+ ],
+ "schema": "indooro-sensitivity-result/1",
+ "seeds": [
+  2001,
+  2002
+ ],
+ "simlab": {
+  "version": "0.1.0"
+ },
+ "strategies": [
+  "trilateration"
+ ],
+ "study": {
+  "description": "Tiny study run with the stub replay binary (sample result, simulated).",
+  "id": "stub-sample",
+  "sha256": "48a7ac6c90c8b4e5794c98f7b7f35ec99652a4039b3b5f242819cf317aec25c2"
+ },
+ "warnings": [
+  "SENSITIVITY STUDY ONLY: This study covers one layout: it is a sensitivity study only, and conclusions need several layouts.",
+  "every level has 2 seeds (fewer than 10): all cells are exploratory"
+ ],
+ "world": "nominal"
+}

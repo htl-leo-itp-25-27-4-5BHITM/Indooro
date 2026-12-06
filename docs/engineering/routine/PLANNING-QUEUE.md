@@ -141,6 +141,9 @@ planners work in parallel on different rows. Dependencies are a first guess; the
 | EP-97 | accept-readiness-enum-additions-in-contract-ledger | contract | EP-67 | The OpenAPI contract has 7 readiness enum additions not covered by the compatibility ledger, so the release PR to main will fail the oasdiff step; add the `# @accepted` block with reasons and resolve the R6 `info.version` question. Source: "Found, not fixed" of PR 362. | specified |
 | EP-98 | fix-remaining-doc-path-drift | docs | EP-30 | Living documents that still name files that no longer exist (`docs/RUNBOOK.md`, `scripts/pilot-data/README.md`) corrected or marked as history, and added to the reference check of EP-30. Source: "Found, not fixed" of PR 337. | idea |
 | EP-99 | fix-pdf-export-long-product-ids | catalog | | PdfExportService draws the product id in a 40 pt column; ids with 8+ digits (Integer allows 10) overflow into the name and the PDF re-import loses the item. Source: PR #398 "Found, not fixed" (EP-68 property test, shrunk counterexample id=10000000, seed 80907520791222022); the export round-trip property is limited to 7 digits until fixed. | specified |
+| EP-100 | split-admin-ui-bundle-by-route | admin-ui | | Lazy-loaded routes so the entry chunk shrinks; the bundle gate (admin-ui/scripts/check-bundle-budget.mjs) measures totalJS too, so splitting alone cannot pass it: the change proposes the new gate definition as a team decision without lowering entry-chunk protection. Source: course check 2026-12-06, CLOUD-ROUTINE 3d, seven blocked changes. | specified |
+| EP-101 | evaluate-continuous-truth-in-positioning-lab | beaconlab | EP-11 | The lab reads simulated recordings (origin: simulated) but computes no error metrics because truth of kind continuous is not accepted as reference. Source: course check 2026-12-06 section 3; check against merged EP-11 first. | specified |
+| EP-102 | add-swift-spatial-conformance-runner | swift | EP-02 | The spatial conformance vectors run in Python, TypeScript and Java; no Swift runner exists, so Swift spatial code (EP-04/EP-06 adopters) is not checked against the shared vectors. Source: course check 2026-12-06 section 3; check against EP-04 and EP-06 first. | planning session_01HmikhRyaKA1WmCWcHtJamP |
 
 ## When the queue runs low
 
@@ -148,3 +151,17 @@ Fewer than 10 rows with `state: idea`: a planner adds new ideas at the bottom (n
 named in `../audit/*.md`, "Found, not fixed" sections of merged `eng/*` PRs, open questions in design documents,
 `../research/**`, missing tests named by reviews. Each new row needs a one-line reason that points to its source.
 Not allowed: Android app, paid services, hardware purchases, anything that needs team measurements to exist.
+
+## Ideas from the course check of 2026-12-06 (take these before feature ideas; give each the next free EP number)
+
+- `split-admin-ui-bundle-by-route`: lazy-loaded routes and editor so that the bundle gate passes without
+  raising the budget. First in the `admin-ui` lane (`../CLOUD-ROUTINE.md` 3d). Source: seven blocked changes.
+- `evaluate-continuous-truth-in-positioning-lab`: the lab reads simulated recordings (`origin: simulated`) but
+  computes no error metrics because truth of `kind: continuous` is not accepted as reference. Source: course
+  check, section 3. Check against EP-11 first.
+- `add-swift-spatial-conformance-runner`: the spatial vectors run in Python, TypeScript and Java; no Swift
+  runner exists. Source: course check, section 3. Check against EP-04 and EP-06 first.
+- `stabilize-beacon-lab-tests-under-load`: 3 timeouts in the beacon-lab suite when run in parallel, green alone.
+  Source: course check, section 3.
+- Planner rule added: "Impact" names every shared gate the change can hit (admin-ui bundle budget, contract
+  ledger, Flyway order, visual baselines) and how the change stays inside it.

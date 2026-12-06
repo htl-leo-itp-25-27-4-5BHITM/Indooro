@@ -38,9 +38,9 @@ public class PdfImportService {
 
     // Item-Zeile: POS + ID + Name + LayoutCode. Wird zeilenweise mit find() angewendet (ohne DOTALL);
     // die Zeile kann durch Shelf-Beschriftungen davor verunreinigt sein, daher kein ^-Anker.
-    // Alle Zahlengruppen sind in der Laenge begrenzt, Name ist auf 200 Zeichen begrenzt.
+    // ID bis zu 10 Stellen (= Integer.MAX_VALUE). Alle Zahlengruppen sind in der Laenge begrenzt, Name ist auf 200 Zeichen begrenzt.
     private static final Pattern ITEM_LINE =
-            Pattern.compile("(B(\\d{1,3})-P(\\d{1,3}))\\s+(\\d{1,9})\\s+(.{1,200}?)\\s+((\\d{1,9})/(\\d{1,3})/(\\d{1,3})/(\\d{1,3}))\\s*$");
+            Pattern.compile("(B(\\d{1,3})-P(\\d{1,3}))\\s+(\\d{1,10})\\s+(.{1,200}?)\\s+((\\d{1,9})/(\\d{1,3})/(\\d{1,3})/(\\d{1,3}))\\s*$");
 
     public List<ImportItem> parsePdf(File pdfFile) throws IOException {
         if (pdfFile == null || !pdfFile.exists()) return List.of();
