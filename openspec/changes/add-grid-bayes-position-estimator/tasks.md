@@ -63,6 +63,6 @@
 
 - [x] 9.1 Run `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift test` (Linux, swift:6.2-noble), `python -I -m pytest tools/sim-lab` (the suite is pytest based).
 - [ ] 9.1a Run `cd swift/indooro-EinkaeuferFinal && swift test` (macOS). (Lokal: macOS/Xcode)
-- [ ] 9.2 Run `npx -y @fission-ai/openspec@1.3.1 validate add-grid-bayes-position-estimator --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
+- [x] 9.2 Run `npx -y @fission-ai/openspec@1.3.1 validate add-grid-bayes-position-estimator --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
 - [ ] 9.3 Update task checkboxes; write a short status note in the PR description (merged dependencies, vector tolerances observed, scored benchmark report, open device measurement); small logical commits pushed often on branch `eng/add-grid-bayes-position-estimator`.
 - [ ] 9.4 Archive after the scored report is committed and the team has reviewed the gate and device measurement: `npx -y @fission-ai/openspec@1.3.1 archive add-grid-bayes-position-estimator`. (Mensch: Entscheidung ueber Gate und Archivierung)
