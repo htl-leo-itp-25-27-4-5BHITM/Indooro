@@ -123,3 +123,6 @@ NOTE  2026-12-06T09:08Z session_01HmikhP2QQHjTYHNvqA58tp pushed final WIP at 08:
 NOTE  2026-12-06T09:12Z support PR #396 (scenario audit 3: EP-41/38/42/20/64, 103 scenarios, 95 covered, 2 deferred to EP-74, 5 partial, 12 tests added, 0 defects) reviewed by orchestrator (field 490 ok) and merged
 CLAIM 2026-12-06T09:12Z add-backend-property-tests session_01HmikhQbv3cETLKxjMXKqdH
 DONE  2026-12-06T09:13Z add-backend-observability pr=388 tests=mvn verify 1215/0/0/4skip (PG16+OS2.9 containers), observability tests 37 on review, openspec 142; review 0 blocking (notes: route-order ratelimit group not in spec; dependency gauge NaN until admin group called); open Lokal 7.4
+NOTE  2026-12-06T09:15Z HUMAN-TODO refreshed (#397: 73 open tagged tasks, +24 from newly merged changes; team decisions unchanged)
+NOTE  2026-12-06T09:15Z agents=5 reason=resources (4 cores; 5 writers EP-04/09/50/68/86 all need heavy builds, 2 heavy slots)
+NOTE  2026-12-06T09:16Z EP-50 #392 cloud tasks done except full-suite 2.8/5.1 (writer had no PG/OS; 1169 run, 14 env errors); admin-ui bundle 634615/635000 raw after EP-50 (385 B left); independent review + full verify with containers running
