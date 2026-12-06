@@ -753,18 +753,29 @@ public class OpenSearchService {
         return CatalogBulkResult.fromResponse(productIds, docIds, response);
     }
 
+    /** Fields added to an existing product index without a reindex; value = true for keyword, false for date. */
+    private static final Map<String, Boolean> ADDITIVE_PRODUCT_FIELDS = new LinkedHashMap<>();
+    static {
+        ADDITIVE_PRODUCT_FIELDS.put(PRODUCT_KEY_FIELD, true);
+        ADDITIVE_PRODUCT_FIELDS.put(ProductAvailability.FIELD_AVAILABILITY, true);
+        ADDITIVE_PRODUCT_FIELDS.put(ProductAvailability.FIELD_REASON, true);
+        ADDITIVE_PRODUCT_FIELDS.put(ProductAvailability.FIELD_TARGET, true);
+        ADDITIVE_PRODUCT_FIELDS.put(ProductAvailability.FIELD_UPDATED_AT, false);
+    }
+
     /**
-     * Makes sure every product index behind {@code indexName} maps {@code productKey} as keyword: adds the mapping when
-     * the field is absent (additive, no reindex), leaves a keyword mapping alone and throws an IOException naming the
-     * field when it exists with another type (the caller then reports "not ready"; fix is a reindex).
+     * Makes sure every product index behind {@code indexName} maps {@code productKey} and the four availability fields
+     * (keyword, {@code availabilityUpdatedAt} date): adds missing fields with one additive {@code putMapping} (no
+     * reindex), leaves correctly typed fields alone and throws an IOException naming the field when one exists with
+     * another type (the caller then reports "not ready"; fix is a reindex).
      */
-    public void ensureProductKeyMapping() throws IOException {
+    public void ensureProductMappings() throws IOException {
         GetMappingResponse response;
         try {
             response = client.indices().getMapping(GetMappingRequest.of(g -> g.index(indexName)));
         } catch (org.opensearch.client.opensearch._types.OpenSearchException e) {
             if (e.status() == 404) {
-                return; // no index yet: it is created from the current definition, which maps the field
+                return; // no index yet: it is created from the current definition, which maps the fields
             }
             throw e;
         }
@@ -774,15 +785,31 @@ public class OpenSearchService {
         }
         for (Map.Entry<String, IndexMappingRecord> entry : mappings.entrySet()) {
             var properties = entry.getValue().mappings() == null ? null : entry.getValue().mappings().properties();
-            var existing = properties == null ? null : properties.get(PRODUCT_KEY_FIELD);
-            if (existing == null) {
+            List<String> missing = new ArrayList<>();
+            for (Map.Entry<String, Boolean> field : ADDITIVE_PRODUCT_FIELDS.entrySet()) {
+                var existing = properties == null ? null : properties.get(field.getKey());
+                if (existing == null) {
+                    missing.add(field.getKey());
+                } else if (field.getValue() ? !existing.isKeyword() : !existing.isDate()) {
+                    throw new IOException("Field " + field.getKey() + " of index " + entry.getKey()
+                            + " is not mapped as " + (field.getValue() ? "keyword" : "date") + " (" + existing._kind()
+                            + "); reindex with the current index definition");
+                }
+            }
+            if (!missing.isEmpty()) {
                 String target = entry.getKey();
-                client.indices().putMapping(PutMappingRequest.of(p -> p.index(target)
-                        .properties(PRODUCT_KEY_FIELD, prop -> prop.keyword(k -> k))));
-                LOG.info("Added mapping " + PRODUCT_KEY_FIELD + " (keyword) to index " + target);
-            } else if (!existing.isKeyword()) {
-                throw new IOException("Field " + PRODUCT_KEY_FIELD + " of index " + entry.getKey()
-                        + " is not mapped as keyword (" + existing._kind() + "); reindex with the current index definition");
+                client.indices().putMapping(PutMappingRequest.of(p -> {
+                    p.index(target);
+                    for (String field : missing) {
+                        if (ADDITIVE_PRODUCT_FIELDS.get(field)) {
+                            p.properties(field, prop -> prop.keyword(k -> k));
+                        } else {
+                            p.properties(field, prop -> prop.date(d -> d));
+                        }
+                    }
+                    return p;
+                }));
+                LOG.info("Added mappings " + missing + " to index " + target);
             }
         }
     }
