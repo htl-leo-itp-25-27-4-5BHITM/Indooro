@@ -29,7 +29,7 @@ changes:
   - {id: add-store-commissioning-walk,         ep: EP-18, program: integration, wave: 4, cloud: 3, lane: simlab,   depends_on: [EP-06, EP-08, EP-10],  soft: [EP-09, EP-14, EP-16],       status: ready-after-deps}
   - {id: unify-ble-channel-model,              ep: EP-25, program: simulation,  wave: 5, cloud: 1, lane: simlab,   depends_on: [EP-08],                soft: [EP-03, EP-11],       status: merged}
   - {id: add-editor-bulk-editing-and-templates, ep: EP-23, program: digitalization, wave: 2, cloud: 1, lane: editor, depends_on: [], soft: [EP-12, EP-13], status: in-progress}
-  - {id: add-editor-route-preview,             ep: EP-24, program: digitalization, wave: 3, cloud: 1, lane: editor,   depends_on: [EP-12],            soft: [EP-13, EP-23, EP-04], status: ready-after-deps}
+  - {id: add-editor-route-preview,             ep: EP-24, program: digitalization, wave: 3, cloud: 1, lane: editor,   depends_on: [EP-12],            soft: [EP-13, EP-23, EP-04], status: in-progress}
   - {id: add-editor-undo-redo-and-autosave,    ep: EP-54, program: digitalization, wave: 3, cloud: 1, lane: editor,   depends_on: [],                   soft: [EP-20, EP-23, EP-52], status: ready}
   - {id: add-catalog-stable-product-key,        ep: EP-21, program: digitalization, wave: 5, cloud: 1, lane: catalog, depends_on: [EP-15],            soft: [],                   status: merged-open-human-tasks}
   - {id: add-belegplan-pdf-catalog-import,     ep: EP-22, program: digitalization, wave: 2, cloud: 1, lane: catalog, depends_on: [EP-15],           soft: [EP-21],              status: in-progress}

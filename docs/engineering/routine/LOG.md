@@ -219,3 +219,5 @@ NOTE  2026-12-06T15:47Z merged support #428 (pilot-showcase planRoute perf test:
 CLAIM 2026-12-06T15:47Z add-layout-publish-workflow session_01HmikhSU26Uc3a8YjPjnd1i (rework after EP-100)
 NOTE  2026-12-06T15:52Z EP-55 #376 reworked (initialJS 244953, totalJS 642611, css 93908; npm test 436; Playwright functional+a11y 414/0) -> ready, waiting CI (visual: one CSS rule may shift a forbidden-notice screenshot -> check, D-10)
 CLAIM 2026-12-06T15:52Z wire-generated-store-families-into-benchmark-corpus session_01HmikhSU26Uc3a8YjPjnd1i
+NOTE  2026-12-06T15:58Z EP-23 #370 reworked (initialJS 243975, totalJS 654690, css 94258; npm test 461; Playwright functional+a11y 421/0) -> ready, waiting CI; visual check open (Mensch 6.7 Baselines)
+CLAIM 2026-12-06T15:58Z add-editor-route-preview session_01HmikhSU26Uc3a8YjPjnd1i (editor lane)
