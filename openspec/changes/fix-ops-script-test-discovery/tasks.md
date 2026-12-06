@@ -1,16 +1,16 @@
 ## 0. Preconditions
 
-- [ ] 0.1 Record the start state (quote in the PR): `python3 -m unittest discover -s scripts/ops/tests 2>&1 | tail -3` (expect `errors=6`), `python3 -I -m unittest discover scripts/ops 2>&1 | tail -3` (expect `Ran 203 tests`, `OK`).
-- [ ] 0.2 Confirm no open change edits the same files: `grep -rn 'scripts/ops/tests\|docker-compose.yml' openspec/changes/*/tasks.md` and read hits (EP-28 and EP-71 are expected).
+- [x] 0.1 Record the start state (quote in the PR): `python3 -m unittest discover -s scripts/ops/tests 2>&1 | tail -3` (expect `errors=6`), `python3 -I -m unittest discover scripts/ops 2>&1 | tail -3` (expect `Ran 203 tests`, `OK`).
+- [x] 0.2 Confirm no open change edits the same files: `grep -rn 'scripts/ops/tests\|docker-compose.yml' openspec/changes/*/tasks.md` and read hits (EP-28 and EP-71 are expected).
 
 ## 1. Tests first
 
-- [ ] 1.1 In `scripts/ops/tests/test_safety.py` add `test_compose_files_have_no_version_key`: for every `*.yml`/`*.yaml` file directly in the repo root whose name contains `compose` and in `scripts/ops/` (today `docker-compose.yml`, `docker-compose.dev.yml`, `scripts/ops/restore-compose.yml`; assert the list is not empty), fail on any line matching `^version\s*:`; message names the file. Expect it to fail on `docker-compose.yml` until 3.1.
+- [x] 1.1 In `scripts/ops/tests/test_safety.py` add `test_compose_files_have_no_version_key`: for every `*.yml`/`*.yaml` file directly in the repo root whose name contains `compose` and in `scripts/ops/` (today `docker-compose.yml`, `docker-compose.dev.yml`, `scripts/ops/restore-compose.yml`; assert the list is not empty), fail on any line matching `^version\s*:`; message names the file. Expect it to fail on `docker-compose.yml` until 3.1.
 
 ## 2. Import bootstrap
 
-- [ ] 2.1 In `test_backup_postgres.py`, `test_export_products.py`, `test_load_store_catalog.py`, `test_migrate_products_to_store.py`, `test_pilot_smoke.py`, `test_restore_postgres.py` add `import sys`, `from pathlib import Path`, and before the script import: `_OPS = str(Path(__file__).resolve().parent.parent)` and `if _OPS not in sys.path: sys.path.insert(0, _OPS)`.
-- [ ] 2.2 Verify: `python3 -I -m unittest discover -s scripts/ops/tests -p 'test_*.py'` and `python3 -I -m unittest discover scripts/ops` both end `OK` with the same count; also run the form without `-I`.
+- [x] 2.1 In `test_backup_postgres.py`, `test_export_products.py`, `test_load_store_catalog.py`, `test_migrate_products_to_store.py`, `test_pilot_smoke.py`, `test_restore_postgres.py` add `import sys`, `from pathlib import Path`, and before the script import: `_OPS = str(Path(__file__).resolve().parent.parent)` and `if _OPS not in sys.path: sys.path.insert(0, _OPS)`.
+- [x] 2.2 Verify: `python3 -I -m unittest discover -s scripts/ops/tests -p 'test_*.py'` and `python3 -I -m unittest discover scripts/ops` both end `OK` with the same count; also run the form without `-I`.
 
 ## 3. Compose and CI
 
