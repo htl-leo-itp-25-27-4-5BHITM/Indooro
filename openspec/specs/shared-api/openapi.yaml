@@ -2219,7 +2219,9 @@ paths:
       tags: [store-layouts]
       operationId: activateStoreLayoutVersion
       summary: Activate a version and archive the previously active one.
-      description: Rejects layouts whose element IDs cannot be decoded by iOS as positive numeric IDs at most 9007199254740991 or whose shelf layoutCode disagrees with its category and section.
+      description: |
+        Rejects layouts whose element IDs cannot be decoded by iOS as positive numeric IDs at most 9007199254740991 or whose shelf layoutCode disagrees with its category and section.
+        Each activation that changes the ACTIVE version appends one publication record (kind ROLLBACK when the version was ARCHIVED, else PUBLISH). Activating the version that is already ACTIVE changes nothing (200, no record, `activatedAt` and the mobile ETag unchanged). The optional body carries a note and `expectedActiveLayoutId`; when that id differs from the current ACTIVE version (or there is none) the answer is 409 with an error text starting `PUBLISH_BASE_CONFLICT:`.
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
       x-indooro-access: role:admin|region-manager|store-manager
       x-indooro-consumers: [admin-ui]
@@ -2227,9 +2229,40 @@ paths:
       parameters:
         - $ref: "#/components/parameters/StoreIdPath"
         - $ref: "#/components/parameters/LayoutIdPath"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LayoutPublishRequest" }
       responses:
         "200": { $ref: "#/components/responses/StoreLayoutOk" }
         "400": { $ref: "#/components/responses/ValidationFailed" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/stores/{storeId}/layout/publications:
+    parameters:
+      - $ref: "#/components/parameters/StoreIdPath"
+    get:
+      tags: [store-layouts]
+      operationId: listStoreLayoutPublications
+      summary: Publication history of the store layout, newest first.
+      description: Append-only records of every activation that changed the ACTIVE version. History starts at deployment (no backfill).
+      security: [{ oidcSession: [] }, { bearerAuth: [] }]
+      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-consumers: [admin-ui]
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, default: 50, minimum: 1, maximum: 200 }
+      responses:
+        "200":
+          description: Publication records.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/LayoutPublicationResponse" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
   /api/stores/{storeId}/layout/versions/{layoutId}/restore:
@@ -4358,6 +4391,24 @@ components:
       type: object
       properties:
         changeNote: { type: [string, "null"], maxLength: 1500 }
+    LayoutPublishRequest:
+      type: object
+      properties:
+        note: { type: [string, "null"], maxLength: 500 }
+        expectedActiveLayoutId: { type: [string, "null"], format: uuid }
+    LayoutPublicationResponse:
+      type: object
+      properties:
+        publicationId: { type: string, format: uuid }
+        layoutId: { type: string, format: uuid }
+        versionNo: { type: integer }
+        previousLayoutId: { type: [string, "null"], format: uuid }
+        previousVersionNo: { type: [integer, "null"] }
+        kind: { type: string, enum: [PUBLISH, ROLLBACK] }
+        note: { type: [string, "null"] }
+        publishedByRole: { type: [string, "null"] }
+        publishedByLabel: { type: [string, "null"] }
+        publishedAt: { type: string, format: date-time }
     EditorContextResponse:
       type: object
       properties:
