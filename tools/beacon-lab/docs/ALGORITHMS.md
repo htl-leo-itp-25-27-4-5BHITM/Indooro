@@ -9,6 +9,9 @@ degenerierten Daten **einen Fehlschlag mit Grund** statt einer Ausnahme. Einzige
 > Startwerte des Labs. Sie dürfen nirgends als allgemeingültig dargestellt werden. Ergebnisse mit
 > `PathLossModel.source === "default"` tragen die Warnung „unkalibriertes Pfadverlustmodell“.
 
+> **Grenze der Kommandozeile.** `npm run cli -- evaluate` (siehe `CLI.md`) rechnet genau diese Lab-Näherungen ohne Browser und kennzeichnet sie
+> als `lab-approximation`. Sie ist kein Benchmark der iOS-Schätzer; Entscheidungen über die App-Verfahren stützen sich auf den Benchmark des Swift-Replay-Werkzeugs (EP-09).
+
 ## Koordinaten und Einheiten
 
 - Positionen sind **Layout-Einheiten (LE)**: x nach rechts, y nach unten (siehe `core/types.ts`).
