@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
-import { EDITOR_GROUPS, EDITOR_GROUP_RANK, editorChunk } from "../scripts/chunk-groups.mjs";
+import { EDITOR_FOUNDATION, EDITOR_GROUPS, EDITOR_GROUP_RANK, editorChunk } from "../scripts/chunk-groups.mjs";
 
 const editorDir = new URL("./editor/", import.meta.url);
 
@@ -54,6 +54,8 @@ function staticImports(file: string): string[] {
   return found.filter((spec) => spec.startsWith("."));
 }
 
+const rank: Record<string, number> = EDITOR_GROUP_RANK;
+
 function groupOf(name: string): string | undefined {
   return editorChunk(`/repo/admin-ui/src/editor/${name}.ts`);
 }
@@ -69,15 +71,26 @@ test("dependency order: a module imports only its own group or editor-base, noth
         const imported = spec.replace(/^\.\//, "").replace(/\.[a-z]+$/, "");
         if (imported === "LayoutEditor") problems.push(`${name} imports LayoutEditor`);
         const importedGroup = groupOf(imported);
+        if (!importedGroup && EDITOR_FOUNDATION.includes(imported)) continue;
         if (!importedGroup) {
           problems.push(`${name} (${group}) imports ${imported}, which is in no group`);
-        } else if (importedGroup !== group && EDITOR_GROUP_RANK[importedGroup] >= EDITOR_GROUP_RANK[group]) {
+        } else if (importedGroup !== group && rank[importedGroup] >= rank[group]) {
           problems.push(`${name} (${group}) imports ${imported} (${importedGroup}), which is not a lower group`);
         }
       }
     }
   }
   assert.deepEqual(problems, []);
+});
+
+test("foundation modules are in no group and import only each other", () => {
+  for (const name of EDITOR_FOUNDATION) {
+    assert.equal(groupOf(name), undefined, `${name} must not be in a group`);
+    const file = existsSync(new URL(`${name}.ts`, editorDir)) ? `${name}.ts` : `${name}.tsx`;
+    for (const spec of staticImports(file)) {
+      assert.ok(EDITOR_FOUNDATION.includes(spec.replace(/^\.\//, "")), `${name} imports ${spec}, which is not a foundation module`);
+    }
+  }
 });
 
 test("the scan sees the editor sources (guards against an empty directory)", () => {
