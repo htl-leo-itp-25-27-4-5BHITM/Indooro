@@ -156,12 +156,7 @@ class SearchQualityTest {
 
     @BeforeEach
     void requireOpenSearch() {
-        decideAvailability(reachable, System.getenv("CI"));
-    }
-
-    /** Pure decision (tested in SearchQualityAvailabilityTest): fail in CI, skip locally, run when reachable. */
-    static void decideAvailability(boolean reachable, String ci) {
-        if (!reachable && "true".equalsIgnoreCase(ci)) {
+        if (!reachable && isCi()) {
             fail("OpenSearch not reachable on localhost:" + SearchQualityData.configuredPort()
                     + " - SearchQualityTest must not be skipped in CI. Check the OpenSearch service of job backend-test.");
         }
@@ -314,6 +309,10 @@ class SearchQualityTest {
         } catch (Exception ignored) {
             // Testindex existiert nicht oder OpenSearch ist nicht erreichbar: nichts zu loeschen.
         }
+    }
+
+    private static boolean isCi() {
+        return "true".equalsIgnoreCase(System.getenv("CI"));
     }
 
     private static boolean isReachable(String host, int port) {
