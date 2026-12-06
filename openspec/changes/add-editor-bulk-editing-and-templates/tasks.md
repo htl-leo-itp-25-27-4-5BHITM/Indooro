@@ -21,25 +21,25 @@
 
 ## 3. Editor UI
 
-- [ ] 3.1 `admin-ui/src/editor/LayoutEditor.tsx`: derive `selectedIds`, `selected` (only when exactly one), `selectionCount` from `editor`; render selection highlight for every selected element; show resize and rotate handles only for a single non-locked selection.
-- [ ] 3.2 Pointer: modifier click toggles (canvas and layer list), `moveMany` gesture with preview offset from `clampGroupDelta` (also fed into `coverageElements`), `marquee` gesture with a visible dashed rectangle (`LayoutEditor.css`), 4 px click threshold, modifier extends selection. Keep `onBackgroundDown` behaviour for create, pan and space.
-- [ ] 3.3 Keyboard in the existing `keyDown` handler: Ctrl/Cmd+A, Ctrl/Cmd+C, Ctrl/Cmd+V, Ctrl/Cmd+D (two or more selected: copy plus paste; one selected: unchanged `duplicate`), arrows and Delete act on the group (one confirmation text from design.md), Escape clears. Keep the early return for inputs and buttons.
-- [ ] 3.4 Clipboard ref `{ elements, pastes }`; messages of design.md (`Zwischenablage ist leer.`, skipped beacons, locked untouched, limit). Buttons `Kopieren` and `Einfügen` in the left column.
-- [ ] 3.5 Create `admin-ui/src/editor/TemplatePanel.tsx` ("Regalreihen": template select, count, length, depth, orientation, category code, first section, `Einfügen`) with labelled inputs, `aria-describedby` for the error message (`role="status"`), insertion at the canvas centre via `screenToWorld`, dispatch `createMany` with `select: true`. Mount it in the left column below the size presets ("Vorlagen").
-- [ ] 3.6 Multi-selection panel in the right column (count, six align buttons with the accessible names of design.md, `Kopieren`, `Duplizieren`, `Löschen`, `Auswahl aufheben`); disable align below two elements. Single-element inspector unchanged.
-- [ ] 3.7 `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.
+- [x] 3.1 `admin-ui/src/editor/LayoutEditor.tsx`: derive `selectedIds`, `selected` (only when exactly one), `selectionCount` from `editor`; render selection highlight for every selected element; show resize and rotate handles only for a single non-locked selection.
+- [x] 3.2 Pointer: modifier click toggles (canvas and layer list), `moveMany` gesture with preview offset from `clampGroupDelta` (also fed into `coverageElements`), `marquee` gesture with a visible dashed rectangle (`LayoutEditor.css`), 4 px click threshold, modifier extends selection. Keep `onBackgroundDown` behaviour for create, pan and space.
+- [x] 3.3 Keyboard in the existing `keyDown` handler: Ctrl/Cmd+A, Ctrl/Cmd+C, Ctrl/Cmd+V, Ctrl/Cmd+D (two or more selected: copy plus paste; one selected: unchanged `duplicate`), arrows and Delete act on the group (one confirmation text from design.md), Escape clears. Keep the early return for inputs and buttons.
+- [x] 3.4 Clipboard ref `{ elements, pastes }`; messages of design.md (`Zwischenablage ist leer.`, skipped beacons, locked untouched, limit). Buttons `Kopieren` and `Einfügen` in the left column.
+- [x] 3.5 Create `admin-ui/src/editor/TemplatePanel.tsx` ("Regalreihen": template select, count, length, depth, orientation, category code, first section, `Einfügen`) with labelled inputs, `aria-describedby` for the error message (`role="status"`), insertion at the canvas centre via `screenToWorld`, dispatch `createMany` with `select: true`. Mount it in the left column below the size presets ("Vorlagen").
+- [x] 3.6 Multi-selection panel in the right column (count, six align buttons with the accessible names of design.md, `Kopieren`, `Duplizieren`, `Löschen`, `Auswahl aufheben`); disable align below two elements. Single-element inspector unchanged.
+- [x] 3.7 `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.
 
 ## 4. Browser tests
 
-- [ ] 4.1 Create `admin-ui/tests/browser/editor-multiselect.spec.ts` in the style of `editor-keyboard-matrix.spec.ts` (mocked `/api/stores/store-1/layout/**`, fixture `src/editor/fixtures/store-layout.json`): modifier selection, marquee, group arrow move and undo, align left, copy/paste with shelf addresses, Ctrl+D on two elements, group delete with confirmation dialog, template insertion (wall shelf, gondola) and undo, invalid template input message, save draft body contains no `selectedIds`, `clipboard`, `template` keys and all ids are positive safe integers, legacy mode paste.
-- [ ] 4.2 Same file: keyboard-only path (Tab to the canvas, Ctrl+A, arrow move, Ctrl+C, Ctrl+V) and an axe check of the editor with a multi-selection and the template panel (use the helper pattern of `editor-accessibility.spec.ts`).
-- [ ] 4.3 Same file: smoke test with a generated layout of 500 shelves, select all, move by arrow, paste; the test fails only on a functional error, the elapsed time is printed into the log (no budget promised).
+- [x] 4.1 Create `admin-ui/tests/browser/editor-multiselect.spec.ts` in the style of `editor-keyboard-matrix.spec.ts` (mocked `/api/stores/store-1/layout/**`, fixture `src/editor/fixtures/store-layout.json`): modifier selection, marquee, group arrow move and undo, align left, copy/paste with shelf addresses, Ctrl+D on two elements, group delete with confirmation dialog, template insertion (wall shelf, gondola) and undo, invalid template input message, save draft body contains no `selectedIds`, `clipboard`, `template` keys and all ids are positive safe integers, legacy mode paste.
+- [x] 4.2 Same file: keyboard-only path (Tab to the canvas, Ctrl+A, arrow move, Ctrl+C, Ctrl+V) and an axe check of the editor with a multi-selection and the template panel (use the helper pattern of `editor-accessibility.spec.ts`).
+- [x] 4.3 Same file: smoke test with a generated layout of 500 shelves, select all, move by arrow, paste; the test fails only on a functional error, the elapsed time is printed into the log (no budget promised).
 - [ ] 4.4 Run `cd admin-ui && npx playwright install chromium` if needed, then `npx playwright test tests/browser/editor-multiselect.spec.ts --project=functional` and the existing editor specs: `npx playwright test tests/browser/editor --project=functional` (pattern runs every `editor*.spec.ts`). Existing visual baselines must not change; if a baseline of the editor changes, stop and fix the cause instead of updating baselines.
 
 ## 5. Documentation
 
-- [ ] 5.1 Add a short German section "Mehrfachauswahl und Regalreihen" to `docs/pilot-readiness/operations/MARKT_EINRICHTEN.md` (shortcuts, template parameters, note that default sizes are editor defaults and that copies need product assignment again). Check the file exists first with `ls docs/pilot-readiness/operations/`; if the name differs, use the file that describes layout drawing.
-- [ ] 5.2 Update the keyboard hint text `le-keyboard-help` in `LayoutEditor.tsx` with the new shortcuts.
+- [x] 5.1 Add a short German section "Mehrfachauswahl und Regalreihen" to `docs/pilot-readiness/operations/MARKT_EINRICHTEN.md` (shortcuts, template parameters, note that default sizes are editor defaults and that copies need product assignment again). Check the file exists first with `ls docs/pilot-readiness/operations/`; if the name differs, use the file that describes layout drawing.
+- [x] 5.2 Update the keyboard hint text `le-keyboard-help` in `LayoutEditor.tsx` with the new shortcuts.
 
 ## 6. Final verification
 
