@@ -154,7 +154,7 @@ npx -y @fission-ai/openspec@1.3.1 validate --all --strict
 
 ## 6. Angebote (Aktionen) pflegen
 
-Seite „Angebote“ im Admin: Store öffnen, Schaltfläche **Angebote** (`/admin/next/stores/offers/?storeId=…`). Zugriff haben `admin`, `region-manager` und `store-manager` im eigenen Bereich.
+Seite „Angebote“ im Admin: Store öffnen, Schaltfläche **Angebote** (`/admin/next/stores/offers/?storeId=…`). Zugriff haben `admin`, `region-manager` und `store-manager` im eigenen Bereich (`store-editor` und `store-viewer` nicht: kein Link, Seite und API antworten mit 403).
 
 - **Anlegen:** „Neues Angebot“, Produkt suchen und aus der Trefferliste wählen, Titel (1 bis 80 Zeichen), Angebotspreis (Komma oder Punkt, höchstens 2 Nachkommastellen), Zeitraum von/bis (beide Tage zählen mit, höchstens 366 Tage, Ende nicht vor heute). Ein Produkt kann nicht zwei Angebote mit überlappendem Zeitraum haben (Meldung nennt den anderen Zeitraum); zurückgezogene Angebote zählen nicht.
 - **Zweiter Platz (optional):** Layout-Code wie bei Produkten, z. B. `520/2/1/1`. Er muss zu einem Regal des aktiven Layouts passen (Kategorie-Basis wird exakt verglichen, `31` passt nicht auf `310`). Ohne Angabe liegt das Angebot am normalen Regal des Produkts. „Routenstopp erlauben“ speichert nur die Erlaubnis des Marktes; die App entscheidet selbst.
@@ -162,3 +162,19 @@ Seite „Angebote“ im Admin: Store öffnen, Schaltfläche **Angebote** (`/admi
 - **Gültigkeit** richtet sich nach dem Kalendertag in `Europe/Vienna`: Geplant, Gültig (von bis bis einschließlich), Abgelaufen, Zurückgezogen. Kunden sehen nur „Gültig“ (`GET /api/mobile/stores/{storeId}/offers`, nur freigegebene aktive Märkte).
 - **Hinweise** (blockieren nichts): *Angebotspreis nicht unter dem regulären Preis* (`OFFER_NOT_CHEAPER`), *Produkt nicht mehr vorhanden* (`PRODUCT_MISSING`, z. B. nach einem Import; Kunden sehen das Angebot dann nicht), *Platz passt zu keinem Regal* (`PLACEMENT_NO_SHELF`, z. B. nach einer Layout-Änderung).
 - **Der Angebotspreis wird nicht geprüft.** Er ist, was der Marktleiter eingibt, und wird nicht mit dem Kassensystem abgeglichen. Der reguläre Preis des Produkts bleibt unverändert, auch bei einem Katalog-Import. Rechtliche Preisangaben (Bezugspreis, Wortlaut in der App) sind eine Team-Entscheidung.
+
+---
+
+## 7. Admin-Rollen (fünf Rollen)
+
+Jede Person hat genau eine aktive Zeile in `user_access_assignments` (Rolle plus Region oder Markt) und dieselbe Realm-Rolle in Keycloak. Stimmen beide nicht überein, antwortet die API mit 403 („Keycloak-Rolle und Indooro-Zugriffsrolle stimmen nicht überein“).
+
+| Aktion (Markt = zugewiesener Markt) | `store-viewer` | `store-editor` | `store-manager` | `region-manager` | `admin` |
+| --- | --- | --- | --- | --- | --- |
+| Lesen (Märkte, Layout, Beacons, Produkte, Readiness, `/api/admin/me`) | ja | ja | ja | Region | alles |
+| Layout speichern/aktivieren, Grundrissbild setzen/löschen | nein | ja | ja | Region | alles |
+| Beacon ändern, zuordnen, freigeben; Produkte anlegen/ändern/löschen/Bulk | nein | ja | ja | Region | alles |
+| Markt ändern, Markt archivieren, Beacon archivieren | nein | nein | ja | Region | alles |
+| Beacon anlegen, Markt freigeben/zurücknehmen, Regionen, Zugänge, Logs | nein | nein | nein | nein (Markt anlegen: eigene Region) | ja |
+
+Reihenfolge beim Ausrollen: Backend mit Migration `V27__store_staff_roles.sql` (neue Rollen werden akzeptiert), dann die Realm-Rollen `store-editor` und `store-viewer` in Keycloak anlegen (`keycloak/realm/indooro-realm.json`, `k8s/keycloak-realm-prod.json` enthalten nur die Rollen, keine Benutzer), dann Zugänge unter „Zugänge“ im Admin-UI vergeben. Die Rollen in Produktion anlegen und echte Benutzer erstellen ist ein manueller Schritt in der Keycloak-Konsole.
