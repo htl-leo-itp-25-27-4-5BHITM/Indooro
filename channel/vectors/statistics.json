@@ -1,0 +1,85 @@
+{
+ "schema": "indooro-channel-statistics/1",
+ "terms": [
+  {
+   "term": "fast_fading",
+   "description": "Per-packet i.i.d. Gaussian term: draw `draws` values with sigma_fast_db.",
+   "params": {
+    "sigma_fast_db": 3.5
+   },
+   "draws": 20000,
+   "toleranceStdErrors": 4,
+   "checks": [
+    {
+     "quantity": "mean",
+     "expected": 0.0,
+     "standardError": "mean_normal"
+    },
+    {
+     "quantity": "std",
+     "expected": 3.5,
+     "standardError": "std_normal"
+    }
+   ]
+  },
+  {
+   "term": "shadow_field",
+   "description": "Spatially correlated shadowing, only for generators that model it: `draws` independent fields (one per seed); std at one point, and the correlation of the values at two points one d_corr_m apart equals exp(-1).",
+   "params": {
+    "sigma_shadow_db": 5.0,
+    "d_corr_m": 3.0
+   },
+   "draws": 4000,
+   "toleranceStdErrors": 4,
+   "checks": [
+    {
+     "quantity": "std",
+     "expected": 5.0,
+     "standardError": "std_normal"
+    },
+    {
+     "quantity": "correlation",
+     "expected": 0.36787944117144233,
+     "standardError": "correlation"
+    }
+   ]
+  },
+  {
+   "term": "packet_loss",
+   "description": "Bernoulli loss per packet: `draws` packets, loss rate equals loss_base.",
+   "params": {
+    "loss_base": 0.1
+   },
+   "draws": 20000,
+   "toleranceStdErrors": 4,
+   "checks": [
+    {
+     "quantity": "rate",
+     "expected": 0.1,
+     "standardError": "binomial_rate"
+    }
+   ]
+  },
+  {
+   "term": "beacon_offset",
+   "description": "Constant per-beacon offset: `draws` beacons, zero mean, std beacon_offset_sigma_db.",
+   "params": {
+    "beacon_offset_sigma_db": 1.5
+   },
+   "draws": 5000,
+   "toleranceStdErrors": 4,
+   "checks": [
+    {
+     "quantity": "mean",
+     "expected": 0.0,
+     "standardError": "mean_normal"
+    },
+    {
+     "quantity": "std",
+     "expected": 1.5,
+     "standardError": "std_normal"
+    }
+   ]
+  }
+ ]
+}

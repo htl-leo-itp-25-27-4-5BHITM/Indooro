@@ -1,0 +1,87 @@
+{
+ "schema": "indooro-channel-profiles/1",
+ "profiles": [
+  {
+   "id": "lab-synthetic",
+   "origin": "simulated",
+   "usedBy": [
+    "tools/beacon-lab/src/data/synthetic.ts"
+   ],
+   "sourceClass": "assumption",
+   "reason": "Kept from the lab generator so that committed samples and run ids do not change.",
+   "modelledTerms": [
+    "log_distance",
+    "fast_fading",
+    "beacon_offset",
+    "packet_loss",
+    "received",
+    "quantize"
+   ],
+   "params": {
+    "p1m_dbm": -70.0,
+    "path_loss_n": 2.6,
+    "d0_m": 0.1,
+    "sigma_fast_db": 3.0,
+    "beacon_offset_sigma_db": 1.5,
+    "loss_base": 0.05,
+    "sensitivity_dbm": -100.0
+   }
+  },
+  {
+   "id": "lab-placement",
+   "origin": "simulated",
+   "usedBy": [
+    "tools/beacon-lab/src/planning/simulate.ts"
+   ],
+   "sourceClass": "assumption",
+   "reason": "Kept from the placement simulation (equals the lab's default estimator model by intent, see design open question 3).",
+   "modelledTerms": [
+    "log_distance",
+    "obstacle_count",
+    "fast_fading",
+    "received"
+   ],
+   "params": {
+    "p1m_dbm": -72.0,
+    "path_loss_n": 2.8,
+    "d0_m": 0.1,
+    "sigma_fast_db": 3.0,
+    "obstacle_model": "count",
+    "shelf_loss_db": 0.0,
+    "sensitivity_dbm": -100.0
+   }
+  },
+  {
+   "id": "field-testroom",
+   "origin": "simulated",
+   "usedBy": [
+    "scripts/field/make_synthetic_walk.py",
+    "scripts/field/make_synthetic_recordings.py"
+   ],
+   "sourceClass": "assumption",
+   "reason": "Kept from the field-script generators so that the committed Swift replay fixtures stay byte-identical.",
+   "modelledTerms": [
+    "log_distance",
+    "fast_fading",
+    "quantize"
+   ],
+   "params": {
+    "p1m_dbm": -59.0,
+    "path_loss_n": 2.2,
+    "d0_m": 0.3,
+    "sigma_fast_db": 2.5
+   }
+  },
+  {
+   "id": "sim-default",
+   "origin": "simulated",
+   "usedBy": [
+    "tools/sim-lab/indooro_sim/signal.py"
+   ],
+   "sourceClass": "assumption",
+   "reason": "Generated from the sim-lab parameter registry by channel/reference/export_sim_default.py (placeholder until task 3.2).",
+   "modelledTerms": [],
+   "params": {}
+  }
+ ]
+}

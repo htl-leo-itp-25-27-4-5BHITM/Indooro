@@ -1,0 +1,661 @@
+{
+ "schema": "indooro-channel-vectors/1",
+ "toleranceDb": 0.0001,
+ "cases": [
+  {
+   "id": "ref-1m-n2-0",
+   "description": "At 1 m the RSSI equals p1m for n 2.0",
+   "terms": [
+    "log_distance"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "p1m_dbm": -60.0,
+    "path_loss_n": 2.0,
+    "d0_m": 0.3
+   },
+   "input": {
+    "kind": "meanRssi",
+    "distanceM": 1.0
+   },
+   "expected": {
+    "rssiDbm": -60.0
+   }
+  },
+  {
+   "id": "ref-1m-n2-6",
+   "description": "At 1 m the RSSI equals p1m for n 2.6",
+   "terms": [
+    "log_distance"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "p1m_dbm": -60.0,
+    "path_loss_n": 2.6,
+    "d0_m": 0.3
+   },
+   "input": {
+    "kind": "meanRssi",
+    "distanceM": 1.0
+   },
+   "expected": {
+    "rssiDbm": -60.0
+   }
+  },
+  {
+   "id": "ref-1m-n3-1",
+   "description": "At 1 m the RSSI equals p1m for n 3.1",
+   "terms": [
+    "log_distance"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "p1m_dbm": -60.0,
+    "path_loss_n": 3.1,
+    "d0_m": 0.3
+   },
+   "input": {
+    "kind": "meanRssi",
+    "distanceM": 1.0
+   },
+   "expected": {
+    "rssiDbm": -60.0
+   }
+  },
+  {
+   "id": "distance-10m",
+   "description": "10 m: -60 - 20 log10(10) = -80",
+   "terms": [
+    "log_distance"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "p1m_dbm": -60.0,
+    "path_loss_n": 2.0,
+    "d0_m": 0.3
+   },
+   "input": {
+    "kind": "meanRssi",
+    "distanceM": 10.0
+   },
+   "expected": {
+    "rssiDbm": -80.0
+   }
+  },
+  {
+   "id": "distance-100m",
+   "description": "100 m: -60 - 20 log10(100) = -100",
+   "terms": [
+    "log_distance"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "p1m_dbm": -60.0,
+    "path_loss_n": 2.0,
+    "d0_m": 0.3
+   },
+   "input": {
+    "kind": "meanRssi",
+    "distanceM": 100.0
+   },
+   "expected": {
+    "rssiDbm": -100.0
+   }
+  },
+  {
+   "id": "floor-0-1m-d0-0-3",
+   "description": "0.1 m is clamped to d0 0.3 m: -60 - 20 log10(0.3) = -49.542425",
+   "terms": [
+    "log_distance"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "p1m_dbm": -60.0,
+    "path_loss_n": 2.0,
+    "d0_m": 0.3
+   },
+   "input": {
+    "kind": "meanRssi",
+    "distanceM": 0.1
+   },
+   "expected": {
+    "rssiDbm": -49.542425
+   }
+  },
+  {
+   "id": "floor-equal-d0",
+   "description": "Distance equal to d0 gives the same value as the clamped case",
+   "terms": [
+    "log_distance"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "p1m_dbm": -60.0,
+    "path_loss_n": 2.0,
+    "d0_m": 0.3
+   },
+   "input": {
+    "kind": "meanRssi",
+    "distanceM": 0.3
+   },
+   "expected": {
+    "rssiDbm": -49.542425
+   }
+  },
+  {
+   "id": "floor-0-05m-d0-0-1",
+   "description": "Floor 0.1 m (lab value): 0.05 m clamps to 0.1 m: -60 - 20 log10(0.1) = -40",
+   "terms": [
+    "log_distance"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "p1m_dbm": -60.0,
+    "path_loss_n": 2.0,
+    "d0_m": 0.1
+   },
+   "input": {
+    "kind": "meanRssi",
+    "distanceM": 0.05
+   },
+   "expected": {
+    "rssiDbm": -40.0
+   }
+  },
+  {
+   "id": "distance-4m-n2-3",
+   "description": "p1m -65, n 2.3, 4 m: -65 - 23 log10(4) = -78.847380",
+   "terms": [
+    "log_distance"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "p1m_dbm": -65.0,
+    "path_loss_n": 2.3,
+    "d0_m": 0.3
+   },
+   "input": {
+    "kind": "meanRssi",
+    "distanceM": 4.0
+   },
+   "expected": {
+    "rssiDbm": -78.84738
+   }
+  },
+  {
+   "id": "per-metre-0m",
+   "description": "No length inside shelving: no loss",
+   "terms": [
+    "log_distance",
+    "obstacle_per_metre"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "p1m_dbm": -60.0,
+    "path_loss_n": 2.0,
+    "d0_m": 0.3,
+    "obstacle_model": "per_metre",
+    "shelf_loss_db_per_m": 2.0,
+    "max_shelf_loss_db": 24.0
+   },
+   "input": {
+    "kind": "meanRssi",
+    "distanceM": 1.0,
+    "shelfLengthM": 0.0
+   },
+   "expected": {
+    "rssiDbm": -60.0
+   }
+  },
+  {
+   "id": "per-metre-1-5m",
+   "description": "2.0 dB/m over 1.5 m is 3.0 dB",
+   "terms": [
+    "log_distance",
+    "obstacle_per_metre"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "p1m_dbm": -60.0,
+    "path_loss_n": 2.0,
+    "d0_m": 0.3,
+    "obstacle_model": "per_metre",
+    "shelf_loss_db_per_m": 2.0,
+    "max_shelf_loss_db": 24.0
+   },
+   "input": {
+    "kind": "meanRssi",
+    "distanceM": 1.0,
+    "shelfLengthM": 1.5
+   },
+   "expected": {
+    "rssiDbm": -63.0
+   }
+  },
+  {
+   "id": "per-metre-capped-15m",
+   "description": "2.0 dB/m over 15 m is 30 dB, capped at 24 dB",
+   "terms": [
+    "log_distance",
+    "obstacle_per_metre",
+    "obstacle_cap"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "p1m_dbm": -60.0,
+    "path_loss_n": 2.0,
+    "d0_m": 0.3,
+    "obstacle_model": "per_metre",
+    "shelf_loss_db_per_m": 2.0,
+    "max_shelf_loss_db": 24.0
+   },
+   "input": {
+    "kind": "meanRssi",
+    "distanceM": 1.0,
+    "shelfLengthM": 15.0
+   },
+   "expected": {
+    "rssiDbm": -84.0
+   }
+  },
+  {
+   "id": "count-0-crossings",
+   "description": "No crossing: no loss",
+   "terms": [
+    "log_distance",
+    "obstacle_count"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "p1m_dbm": -60.0,
+    "path_loss_n": 2.0,
+    "d0_m": 0.3,
+    "obstacle_model": "count",
+    "shelf_loss_db": 6.0,
+    "max_shelf_loss_db": 24.0
+   },
+   "input": {
+    "kind": "meanRssi",
+    "distanceM": 1.0,
+    "crossings": 0
+   },
+   "expected": {
+    "rssiDbm": -60.0
+   }
+  },
+  {
+   "id": "count-2-crossings",
+   "description": "6 dB x 2 crossings = 12 dB",
+   "terms": [
+    "log_distance",
+    "obstacle_count"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "p1m_dbm": -60.0,
+    "path_loss_n": 2.0,
+    "d0_m": 0.3,
+    "obstacle_model": "count",
+    "shelf_loss_db": 6.0,
+    "max_shelf_loss_db": 24.0
+   },
+   "input": {
+    "kind": "meanRssi",
+    "distanceM": 1.0,
+    "crossings": 2
+   },
+   "expected": {
+    "rssiDbm": -72.0
+   }
+  },
+  {
+   "id": "count-5-crossings-capped",
+   "description": "6 dB x 5 crossings = 30 dB, capped at 24 dB",
+   "terms": [
+    "log_distance",
+    "obstacle_count",
+    "obstacle_cap"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "p1m_dbm": -60.0,
+    "path_loss_n": 2.0,
+    "d0_m": 0.3,
+    "obstacle_model": "count",
+    "shelf_loss_db": 6.0,
+    "max_shelf_loss_db": 24.0
+   },
+   "input": {
+    "kind": "meanRssi",
+    "distanceM": 1.0,
+    "crossings": 5
+   },
+   "expected": {
+    "rssiDbm": -84.0
+   }
+  },
+  {
+   "id": "body-0-deg",
+   "description": "Beacon straight ahead",
+   "terms": [
+    "log_distance",
+    "body_loss"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "p1m_dbm": -60.0,
+    "path_loss_n": 2.0,
+    "d0_m": 0.3,
+    "body_loss_db": 10.0
+   },
+   "input": {
+    "kind": "meanRssi",
+    "distanceM": 1.0,
+    "bodyDeltaDeg": 0.0
+   },
+   "expected": {
+    "rssiDbm": -60.0
+   }
+  },
+  {
+   "id": "body-90-deg",
+   "description": "Beacon to the side (90 deg is the start of the loss)",
+   "terms": [
+    "log_distance",
+    "body_loss"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "p1m_dbm": -60.0,
+    "path_loss_n": 2.0,
+    "d0_m": 0.3,
+    "body_loss_db": 10.0
+   },
+   "input": {
+    "kind": "meanRssi",
+    "distanceM": 1.0,
+    "bodyDeltaDeg": 90.0
+   },
+   "expected": {
+    "rssiDbm": -60.0
+   }
+  },
+  {
+   "id": "body-100-deg",
+   "description": "10 deg past 90: 10 * 0.5 * (1 - cos 20 deg) = 0.301537 dB",
+   "terms": [
+    "log_distance",
+    "body_loss"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "p1m_dbm": -60.0,
+    "path_loss_n": 2.0,
+    "d0_m": 0.3,
+    "body_loss_db": 10.0
+   },
+   "input": {
+    "kind": "meanRssi",
+    "distanceM": 1.0,
+    "bodyDeltaDeg": 100.0
+   },
+   "expected": {
+    "rssiDbm": -60.301537
+   }
+  },
+  {
+   "id": "body-135-deg",
+   "description": "135 deg: 10 * 0.5 * (1 - cos 90 deg) = 5 dB",
+   "terms": [
+    "log_distance",
+    "body_loss"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "p1m_dbm": -60.0,
+    "path_loss_n": 2.0,
+    "d0_m": 0.3,
+    "body_loss_db": 10.0
+   },
+   "input": {
+    "kind": "meanRssi",
+    "distanceM": 1.0,
+    "bodyDeltaDeg": 135.0
+   },
+   "expected": {
+    "rssiDbm": -65.0
+   }
+  },
+  {
+   "id": "body-180-deg",
+   "description": "Directly behind: full body_loss_db",
+   "terms": [
+    "log_distance",
+    "body_loss"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "p1m_dbm": -60.0,
+    "path_loss_n": 2.0,
+    "d0_m": 0.3,
+    "body_loss_db": 10.0
+   },
+   "input": {
+    "kind": "meanRssi",
+    "distanceM": 1.0,
+    "bodyDeltaDeg": 180.0
+   },
+   "expected": {
+    "rssiDbm": -70.0
+   }
+  },
+  {
+   "id": "offsets-sum",
+   "description": "Constant offsets add: 2.0 - 1.5 + 0.5 = +1.0 dB",
+   "terms": [
+    "log_distance",
+    "offsets"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "p1m_dbm": -60.0,
+    "path_loss_n": 2.0,
+    "d0_m": 0.3
+   },
+   "input": {
+    "kind": "meanRssi",
+    "distanceM": 1.0,
+    "offsetsDb": [
+     2.0,
+     -1.5,
+     0.5
+    ]
+   },
+   "expected": {
+    "rssiDbm": -59.0
+   }
+  },
+  {
+   "id": "combined",
+   "description": "p1m -62, n 2.5, 8 m (-84.577250), 1 m shelf at 2 dB/m (-2), body 135 deg (-5), offsets +1.5 = -90.077250",
+   "terms": [
+    "log_distance",
+    "obstacle_per_metre",
+    "body_loss",
+    "offsets"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "p1m_dbm": -62.0,
+    "path_loss_n": 2.5,
+    "d0_m": 0.3,
+    "obstacle_model": "per_metre",
+    "shelf_loss_db_per_m": 2.0,
+    "max_shelf_loss_db": 24.0,
+    "body_loss_db": 10.0
+   },
+   "input": {
+    "kind": "meanRssi",
+    "distanceM": 8.0,
+    "shelfLengthM": 1.0,
+    "bodyDeltaDeg": 135.0,
+    "offsetsDb": [
+     1.5
+    ]
+   },
+   "expected": {
+    "rssiDbm": -90.07725
+   }
+  },
+  {
+   "id": "received-at-limit",
+   "description": "Equality at the limit is received",
+   "terms": [
+    "received"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "sensitivity_dbm": -95.0
+   },
+   "input": {
+    "kind": "received",
+    "rssiDbm": -95.0
+   },
+   "expected": {
+    "received": true
+   }
+  },
+  {
+   "id": "received-below-limit",
+   "description": "0.1 dB below the limit is not received",
+   "terms": [
+    "received"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "sensitivity_dbm": -95.0
+   },
+   "input": {
+    "kind": "received",
+    "rssiDbm": -95.1
+   },
+   "expected": {
+    "received": false
+   }
+  },
+  {
+   "id": "received-above-limit",
+   "description": "Above the limit is received",
+   "terms": [
+    "received"
+   ],
+   "provenance": "hand-derived",
+   "params": {
+    "sensitivity_dbm": -95.0
+   },
+   "input": {
+    "kind": "received",
+    "rssiDbm": -94.9
+   },
+   "expected": {
+    "received": true
+   }
+  },
+  {
+   "id": "quantize-minus-70-5",
+   "description": "Tie goes to the even neighbour -70",
+   "terms": [
+    "quantize"
+   ],
+   "provenance": "hand-derived",
+   "params": {},
+   "input": {
+    "kind": "quantize",
+    "value": -70.5
+   },
+   "expected": {
+    "int": -70
+   }
+  },
+  {
+   "id": "quantize-minus-71-5",
+   "description": "Tie goes to the even neighbour -72",
+   "terms": [
+    "quantize"
+   ],
+   "provenance": "hand-derived",
+   "params": {},
+   "input": {
+    "kind": "quantize",
+    "value": -71.5
+   },
+   "expected": {
+    "int": -72
+   }
+  },
+  {
+   "id": "quantize-minus-70-4",
+   "description": "No tie",
+   "terms": [
+    "quantize"
+   ],
+   "provenance": "hand-derived",
+   "params": {},
+   "input": {
+    "kind": "quantize",
+    "value": -70.4
+   },
+   "expected": {
+    "int": -70
+   }
+  },
+  {
+   "id": "quantize-minus-70-6",
+   "description": "No tie",
+   "terms": [
+    "quantize"
+   ],
+   "provenance": "hand-derived",
+   "params": {},
+   "input": {
+    "kind": "quantize",
+    "value": -70.6
+   },
+   "expected": {
+    "int": -71
+   }
+  },
+  {
+   "id": "quantize-plus-0-5",
+   "description": "Tie 0.5 goes to 0",
+   "terms": [
+    "quantize"
+   ],
+   "provenance": "hand-derived",
+   "params": {},
+   "input": {
+    "kind": "quantize",
+    "value": 0.5
+   },
+   "expected": {
+    "int": 0
+   }
+  },
+  {
+   "id": "quantize-plus-1-5",
+   "description": "Tie 1.5 goes to 2",
+   "terms": [
+    "quantize"
+   ],
+   "provenance": "hand-derived",
+   "params": {},
+   "input": {
+    "kind": "quantize",
+    "value": 1.5
+   },
+   "expected": {
+    "int": 2
+   }
+  }
+ ]
+}
