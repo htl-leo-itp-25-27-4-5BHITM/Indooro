@@ -118,3 +118,4 @@ NOTE  2026-12-06T08:54Z session_01HmikhP2QQHjTYHNvqA58tp was paused by the usage
 END   2026-12-06T08:54Z session_01HmikhP2QQHjTYHNvqA58tp handover to the newer run
 NOTE  2026-12-06T08:59Z support PRs #389 (scenario audit 2: 3 backend + 4 Swift CLI tests, swift-core-linux green) and #390 (integration smoke doc, claims spot-checked) independently reviewed and merged
 NOTE  2026-12-06T09:06Z planning: #391 (ideas EP-90..98) and #394 (EP-86 add-backend-integration-tests-with-postgres-in-ci, ready) reviewed by a second agent (1 design fix) and merged
+CLAIM 2026-12-06T09:06Z add-backend-integration-tests-with-postgres-in-ci session_01HmikhQbv3cETLKxjMXKqdH
