@@ -1,6 +1,6 @@
 import XCTest
 @testable import IndooroNavigation
-@testable import IndooroNavigationCore
+@testable import IndooroReplay
 
 /// The expected values are the worked examples of `tools/beacon-lab/docs/METRICS.md`.
 final class ComparisonMetricsTests: XCTestCase {
