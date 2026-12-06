@@ -1,0 +1,51 @@
+{
+ "schema": "indooro-sim-scenario/1",
+ "id": "beacons-dead",
+ "description": "Walks aisles back and forth for 180 s. SIM01 is dead from the start, SIM02 to SIM04 are dead from 90 s to 150 s (outage with recovery).",
+ "tags": [
+  "failure"
+ ],
+ "layout": {
+  "builtin": "demo-supermarket"
+ },
+ "beacons": {
+  "plan": "auto",
+  "spacingM": 8
+ },
+ "walker": {
+  "kind": "aisle_traverse",
+  "untilS": 180
+ },
+ "device": {
+  "profile": "profile-ios-default",
+  "offsetDb": 0,
+  "rangingPeriodS": 1.0,
+  "mode": "ranging"
+ },
+ "durationS": 180,
+ "events": [
+  {
+   "kind": "beacon_dead",
+   "beacon": "SIM01",
+   "fromS": 0
+  },
+  {
+   "kind": "beacon_dead",
+   "beacon": "SIM02",
+   "fromS": 90,
+   "toS": 150
+  },
+  {
+   "kind": "beacon_dead",
+   "beacon": "SIM03",
+   "fromS": 90,
+   "toS": 150
+  },
+  {
+   "kind": "beacon_dead",
+   "beacon": "SIM04",
+   "fromS": 90,
+   "toS": 150
+  }
+ ]
+}

@@ -1,0 +1,369 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://indooro.example/tools/sim-lab/scenarios/schema/indooro-sim-scenario-1.schema.json",
+ "title": "indooro-sim-scenario/1",
+ "description": "Simulation scenario. `declared` is what the estimator is told (beacon positions, measured power), `world` is what the radio does. Unknown keys are errors. Everything generated from it is simulated.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "id",
+  "layout",
+  "walker"
+ ],
+ "properties": {
+  "schema": {
+   "const": "indooro-sim-scenario/1"
+  },
+  "id": {
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+  },
+  "description": {
+   "type": "string"
+  },
+  "tags": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "startEpoch": {
+   "type": "number"
+  },
+  "durationS": {
+   "type": "number",
+   "exclusiveMinimum": 0
+  },
+  "layout": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "builtin": {
+     "enum": [
+      "demo-supermarket",
+      "testroom"
+     ]
+    },
+    "file": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "oneOf": [
+    {
+     "required": [
+      "builtin"
+     ]
+    },
+    {
+     "required": [
+      "file"
+     ]
+    }
+   ]
+  },
+  "beacons": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "plan": {
+     "enum": [
+      "auto",
+      "grid",
+      "csv",
+      "layout"
+     ]
+    },
+    "spacingM": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    },
+    "path": {
+     "type": "string",
+     "minLength": 1
+    },
+    "maxCount": {
+     "type": "integer",
+     "minimum": 1
+    }
+   }
+  },
+  "declared": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "positionOffsetsM": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+       "type": "number"
+      }
+     }
+    },
+    "measuredPowerDeltaDb": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "number"
+     }
+    }
+   }
+  },
+  "walker": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "kind"
+   ],
+   "properties": {
+    "kind": {
+     "enum": [
+      "stand",
+      "route",
+      "aisle_traverse",
+      "aisle_change",
+      "u_turn",
+      "pass_beacon",
+      "pause_tour",
+      "random_tour",
+      "sparse_area_walk"
+     ]
+    },
+    "cell": {
+     "type": "array",
+     "minItems": 2,
+     "maxItems": 2,
+     "items": {
+      "type": "integer"
+     }
+    },
+    "waypoints": {
+     "type": "array",
+     "minItems": 2,
+     "items": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+       "type": "integer"
+      }
+     }
+    },
+    "aisleId": {
+     "type": "string"
+    },
+    "from": {
+     "type": "string"
+    },
+    "to": {
+     "type": "string"
+    },
+    "beaconId": {
+     "type": "string"
+    },
+    "side": {
+     "enum": [
+      "left",
+      "right"
+     ]
+    },
+    "nStops": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "pauseS": {
+     "type": "number",
+     "minimum": 0
+    },
+    "durationS": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    },
+    "untilS": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    },
+    "speedMps": {
+     "type": "number",
+     "minimum": 0.1,
+     "maximum": 3.0
+    },
+    "maxBeaconsAudible": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "audibleRadiusM": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    }
+   }
+  },
+  "device": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "profile": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9._:-]{1,64}$"
+    },
+    "offsetDb": {
+     "type": "number"
+    },
+    "rangingPeriodS": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    },
+    "mode": {
+     "enum": [
+      "ranging",
+      "rssi_packets"
+     ]
+    }
+   }
+  },
+  "world": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "p1m_dbm": {
+     "type": "number"
+    },
+    "path_loss_n": {
+     "type": "number"
+    },
+    "d0_m": {
+     "type": "number"
+    },
+    "sigma_shadow_db": {
+     "type": "number"
+    },
+    "d_corr_m": {
+     "type": "number"
+    },
+    "sigma_fast_db": {
+     "type": "number"
+    },
+    "obstacle_model": {
+     "enum": [
+      "none",
+      "per_metre",
+      "count"
+     ]
+    },
+    "shelf_loss_db_per_m": {
+     "type": "number"
+    },
+    "shelf_loss_db": {
+     "type": "number"
+    },
+    "max_shelf_loss_db": {
+     "type": "number"
+    },
+    "shelf_loss_var_db": {
+     "type": "number"
+    },
+    "body_loss_db": {
+     "type": "number"
+    },
+    "beacon_offset_sigma_db": {
+     "type": "number"
+    },
+    "adv_interval_s": {
+     "type": "number"
+    },
+    "loss_base": {
+     "type": "number"
+    },
+    "sensitivity_dbm": {
+     "type": "number"
+    },
+    "sigma_people_db": {
+     "type": "number"
+    },
+    "tau_people_s": {
+     "type": "number"
+    },
+    "acc_a": {
+     "type": "number"
+    },
+    "acc_b": {
+     "type": "number"
+    },
+    "acc_c": {
+     "type": "number"
+    },
+    "acc_near_exp": {
+     "type": "number"
+    },
+    "acc_floor": {
+     "type": "number"
+    },
+    "prox_immediate_m": {
+     "type": "number"
+    },
+    "prox_near_m": {
+     "type": "number"
+    }
+   }
+  },
+  "events": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "kind",
+     "beacon",
+     "fromS"
+    ],
+    "properties": {
+     "kind": {
+      "enum": [
+       "beacon_dead",
+       "beacon_flaky"
+      ]
+     },
+     "beacon": {
+      "type": "string",
+      "minLength": 1
+     },
+     "fromS": {
+      "type": "number",
+      "minimum": 0
+     },
+     "toS": {
+      "type": "number",
+      "minimum": 0
+     },
+     "lossProb": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     }
+    },
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "kind": {
+         "const": "beacon_flaky"
+        }
+       },
+       "required": [
+        "kind"
+       ]
+      },
+      "then": {
+       "required": [
+        "lossProb"
+       ]
+      }
+     }
+    ]
+   }
+  }
+ }
+}

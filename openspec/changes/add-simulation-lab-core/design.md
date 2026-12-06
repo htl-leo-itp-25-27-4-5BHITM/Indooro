@@ -150,3 +150,11 @@ Additive: the prototype modules remain importable under the same names; experime
 - Does CoreLocation `accuracy` on the target iPhones follow the community formula? Needs the first real recording with `accuracy` (field day, `establish-pilot-field-measurement`); non-blocking, the emulation is labelled assumption.
 - What are the installed beacons' TX power and advertising interval (audit 02 section 8: unknown)? The registry holds ranges; non-blocking.
 - BLOCKER for merge: `define-spatial-store-model` vectors and `extend-recording-format-provenance` schema must exist (preconditions); until then development can proceed against the prototype grid but the vector and schema tests cannot be green.
+
+## Implementation notes (review 2026-12-06)
+
+Deviations from the text above, accepted because no spec requirement is contradicted:
+- D3: shelf loss is cached per exact receiver position, not per 0.25 m bucket; it is exact and the 10 s budget is met with a wide margin.
+- D7: scenario keys beyond the sketch (`beacons.plan: auto`, `untilS`, `maxCount`) are additive and covered by the scenario schema; unknown keys remain errors.
+- D9: `p1m_dbm` default -65 moved to -66 dBm (task 3.2 requires a literature default inside a cited range; -65 lay between the cited -66 to -68 and -56 to -59 dBm ranges); `loss_base` plausible range is 0 to 0.2 (literature 0 to 0.6 stems from other hardware and is documented as a stress range); both are `literature`/`assumption` classes, never `measured`.
+- D14/D1: extra modules `generate.py` (orchestration) and `limits.py` (limits text for `simlab describe limits`).

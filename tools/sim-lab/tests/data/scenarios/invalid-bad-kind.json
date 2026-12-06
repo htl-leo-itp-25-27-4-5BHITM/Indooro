@@ -1,0 +1,11 @@
+{
+ "schema": "indooro-sim-scenario/1",
+ "id": "sample",
+ "layout": {
+  "builtin": "testroom"
+ },
+ "walker": {
+  "kind": "teleport"
+ },
+ "_expectedPath": "walker.kind"
+}
