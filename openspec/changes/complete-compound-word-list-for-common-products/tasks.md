@@ -21,9 +21,9 @@
 ## 3. Quality gate
 
 - [x] 3.1 Run `SEARCH_QUALITY_PORT=9201 ./mvnw -B test -Dtest=SearchQualityTest`. Quote the per-kind table before (0.2) and after. No kind and not the global block may fall below baseline minus 0.02; the aim is no change downwards at all. On a fall, remove the questionable lines (design D5) and measure again; do not edit `baseline.json` downwards, do not raise `tolerance`.
-- [ ] 3.2 Mixed-state check (design D6): run 3.1 once more with the old 10-word list in the index and the new list in the splitter (temporarily revert only `ProductIndexDefinition`'s resource read in a scratch copy, not committed); quote that no floor falls. If it does, say so in the PR and in `SEARCH_REINDEX.md` as an ordering requirement.
-- [ ] 3.3 Append at most 6 rows to `search-quality/queries.csv` (kinds `compound-query`, `compound`) for new parts, ids checked in `demoproducts.ndjson` (candidates: `Toilettenpapier`, `Küchenrolle`, `Sonnenblumenöl`, `saft`, `papier`, `wasser` stays). Existing rows are not changed. `./mvnw -B test -Dtest='SearchQualityDataTest,SearchQualityTest'`.
-- [ ] 3.4 Copy only improved values from `target/search-quality-baseline-candidate.json` into `baseline.json` (kinds whose measured value rose, tolerance unchanged; origin line unchanged). State in the PR which values changed and that they are measured on the test set, self-written queries, not production relevance. If nothing improved, leave `baseline.json` unchanged.
+- [x] 3.2 Mixed-state check (design D6): run 3.1 once more with the old 10-word list in the index and the new list in the splitter (temporarily revert only `ProductIndexDefinition`'s resource read in a scratch copy, not committed); quote that no floor falls. If it does, say so in the PR and in `SEARCH_REINDEX.md` as an ordering requirement.
+- [x] 3.3 Append at most 6 rows to `search-quality/queries.csv` (kinds `compound-query`, `compound`) for new parts, ids checked in `demoproducts.ndjson` (candidates: `Toilettenpapier`, `Küchenrolle`, `Sonnenblumenöl`, `saft`, `papier`, `wasser` stays). Existing rows are not changed. `./mvnw -B test -Dtest='SearchQualityDataTest,SearchQualityTest'`.
+- [x] 3.4 Copy only improved values from `target/search-quality-baseline-candidate.json` into `baseline.json` (kinds whose measured value rose, tolerance unchanged; origin line unchanged). State in the PR which values changed and that they are measured on the test set, self-written queries, not production relevance. If nothing improved, leave `baseline.json` unchanged.
 
 ## 4. Perf budgets
 
@@ -33,7 +33,7 @@
 
 ## 5. Docs and final verification
 
-- [ ] 5.1 `docs/pilot-readiness/operations/SEARCH_REINDEX.md`: in the `name.compound` bullet and in the sentence on synonyms, add that `compound_words_de.txt` is baked into the index settings like `synonyms_de.txt`, that every change needs a new index version, and the rollout order of design D6 (with the result of task 3.2).
+- [x] 5.1 `docs/pilot-readiness/operations/SEARCH_REINDEX.md`: in the `name.compound` bullet and in the sentence on synonyms, add that `compound_words_de.txt` is baked into the index settings like `synonyms_de.txt`, that every change needs a new index version, and the rollout order of design D6 (with the result of task 3.2).
 - [ ] 5.2 `cd backend/indooro_server && ./mvnw -B verify` with Docker, OpenSearch and Postgres as in 0.2. Quote test counts; name sandbox-caused failures as such.
 - [ ] 5.3 `npx -y @fission-ai/openspec@1.3.1 validate complete-compound-word-list-for-common-products --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
 - [ ] 5.4 (Mensch: Betrieb) On the pilot after the backend release: build a new index version (`POST /api/admin/index/reindex`), compare counts, check `wasser`, `Mineralwasser`, `Toilettenpapier` in the shopper search, activate the alias, keep the old index until accepted (`SEARCH_REINDEX.md` steps 1 to 4). Combine with the reindex of any other change that alters index settings (EP-44) in the same release if it is due.
