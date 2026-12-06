@@ -55,6 +55,6 @@
 
 ## 9. Final verification
 
-- [ ] 9.1 `cd backend/indooro_server && ./mvnw -q verify` and `cd admin-ui && npm test` green.
-- [ ] 9.2 `npx -y @fission-ai/openspec@1.3.1 validate add-catalog-stable-product-key --strict` green.
+- [x] 9.1 `cd backend/indooro_server && ./mvnw -q verify` and `cd admin-ui && npm test` green.
+- [x] 9.2 `npx -y @fission-ai/openspec@1.3.1 validate add-catalog-stable-product-key --strict` green.
 - [ ] 9.3 Update `docs/engineering/backlog.yaml` status of EP-21 and the queue row in the PR that merges this change.
