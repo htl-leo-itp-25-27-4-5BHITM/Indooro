@@ -120,3 +120,5 @@ NOTE  2026-12-06T08:59Z support PRs #389 (scenario audit 2: 3 backend + 4 Swift 
 NOTE  2026-12-06T09:06Z planning: #391 (ideas EP-90..98) and #394 (EP-86 add-backend-integration-tests-with-postgres-in-ci, ready) reviewed by a second agent (1 design fix) and merged
 CLAIM 2026-12-06T09:06Z add-backend-integration-tests-with-postgres-in-ci session_01HmikhQbv3cETLKxjMXKqdH
 NOTE  2026-12-06T09:08Z session_01HmikhP2QQHjTYHNvqA58tp pushed final WIP at 08:53-08:54Z on EP-04/EP-09/EP-50/EP-51 (no END line); this session's writers merged that WIP, nothing lost. EP-51 #388 cloud tasks done (mvn verify 1215/0/0/4 skip with PG16+OS), independent review running
+NOTE  2026-12-06T09:12Z support PR #396 (scenario audit 3: EP-41/38/42/20/64, 103 scenarios, 95 covered, 2 deferred to EP-74, 5 partial, 12 tests added, 0 defects) reviewed by orchestrator (field 490 ok) and merged
+CLAIM 2026-12-06T09:12Z add-backend-property-tests session_01HmikhQbv3cETLKxjMXKqdH
