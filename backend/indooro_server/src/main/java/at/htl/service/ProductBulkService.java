@@ -35,6 +35,7 @@ public class ProductBulkService {
 
     public static final int MAX_PRODUCTS_PER_REQUEST = 500;
     public static final String TOO_MANY_PRODUCTS = "Maximal 500 Produkte pro Anfrage.";
+    static final String KEY_CHECK_FAILURE = "Schlüsselprüfung fehlgeschlagen; es wurde nichts geschrieben. Bitte später erneut versuchen.";
     static final String TRANSPORT_FAILURE = "Transport failed; some writes may have persisted. Verify before retrying.";
 
     /** Request-level problem with a German message for the client (answered as HTTP 400 JSON error). */
@@ -59,6 +60,9 @@ public class ProductBulkService {
 
     @Inject
     ActiveLayoutPort activeLayouts;
+
+    @Inject
+    ProductKeyIndex productKeyIndex;
 
     /** {@code enforce} (default) or {@code off}: layout code validation of the admin bulk endpoint. */
     @ConfigProperty(name = "indooro.catalog.layout-code-validation", defaultValue = "enforce")
@@ -92,7 +96,7 @@ public class ProductBulkService {
      * Expects the request to have passed {@link #validateRequest(List)}.
      */
     public Outcome write(List<Product> products, ResolvedStore parameterStore) {
-        return write(products, parameterStore, null, null);
+        return write(products, parameterStore, null, null, false);
     }
 
     /**
@@ -102,33 +106,35 @@ public class ProductBulkService {
      */
     public Outcome writeChecked(List<Product> products, ResolvedStore store) {
         if (!"enforce".equalsIgnoreCase(layoutCodeValidation == null ? "enforce" : layoutCodeValidation.trim())) {
-            return write(products, store, null, NOT_CHECKED_OFF);
+            return write(products, store, null, NOT_CHECKED_OFF, true);
         }
         Optional<ActiveLayoutPort.ActiveLayout> layout = activeLayouts.find(store.id());
         if (layout.isEmpty()) {
-            return write(products, store, null, NOT_CHECKED_NO_LAYOUT);
+            return write(products, store, null, NOT_CHECKED_NO_LAYOUT, true);
         }
-        return write(products, store, LayoutCodeChecker.fromLayout(layout.get().layoutJson()), null);
+        return write(products, store, LayoutCodeChecker.fromLayout(layout.get().layoutJson()), null, true);
     }
 
     /** Write for import sessions: the caller already holds the exclusive store lock, so no writer ticket is taken. */
     public Outcome writeAsImportSession(List<Product> products, ResolvedStore store) {
-        return doWrite(products, store, null, null, null);
+        return doWrite(products, store, null, null, null, true);
     }
 
-    private Outcome write(List<Product> products, ResolvedStore parameterStore, LayoutCodeChecker checker, String note) {
+    private Outcome write(List<Product> products, ResolvedStore parameterStore, LayoutCodeChecker checker, String note,
+                          boolean checkKeyOwners) {
         Map<UUID, StoreWriteLock.Ticket> tickets = new HashMap<>();
         try {
-            return doWrite(products, parameterStore, checker, note, tickets);
+            return doWrite(products, parameterStore, checker, note, tickets, checkKeyOwners);
         } finally {
             tickets.values().forEach(StoreWriteLock.Ticket::close);
         }
     }
 
     private Outcome doWrite(List<Product> products, ResolvedStore parameterStore, LayoutCodeChecker checker, String note,
-                            Map<UUID, StoreWriteLock.Ticket> tickets) {
+                            Map<UUID, StoreWriteLock.Ticket> tickets, boolean checkKeyOwners) {
         Map<Integer, String> rejectedRows = new HashMap<>();
         List<Product> writable = new ArrayList<>();
+        Map<Product, ResolvedStore> targets = new java.util.IdentityHashMap<>();
         for (int index = 0; index < products.size(); index++) {
             Product product = products.get(index);
             try {
@@ -140,6 +146,11 @@ public class ProductBulkService {
                 if (tickets != null && target != null && !tickets.containsKey(target.id())) {
                     tickets.put(target.id(), writeLock.acquireWriter(target.id()));
                 }
+                String keyProblem = normalizeKey(product);
+                if (keyProblem != null) {
+                    rejectedRows.put(index, keyProblem);
+                    continue;
+                }
                 if (checker != null) {
                     Optional<Reason> problem = checker.checkLayoutCode(product.getLayoutCode());
                     if (problem.isPresent()) {
@@ -149,8 +160,22 @@ public class ProductBulkService {
                 }
                 applyStore(product, target);
                 writable.add(product);
+                targets.put(product, target);
             } catch (CatalogStoreException exception) {
                 rejectedRows.put(index, exception.getMessage());
+            }
+        }
+
+        String keyCheckFailure = null;
+        if (!writable.isEmpty()) {
+            try {
+                checkKeys(products, writable, targets, rejectedRows, checkKeyOwners);
+            } catch (IOException e) {
+                LOG.error("Error checking product keys", e);
+                keyCheckFailure = KEY_CHECK_FAILURE;
+            }
+            if (keyCheckFailure == null) {
+                writable.removeIf(product -> rejectedRows.containsKey(indexOfIdentity(products, product)));
             }
         }
 
@@ -164,7 +189,9 @@ public class ProductBulkService {
 
         CatalogBulkResult written = null;
         String transportFailure = null;
-        if (!writable.isEmpty()) {
+        if (keyCheckFailure != null) {
+            transportFailure = keyCheckFailure;
+        } else if (!writable.isEmpty()) {
             try {
                 written = openSearchService.indexProducts(writable);
             } catch (IOException e) {
@@ -195,6 +222,74 @@ public class ProductBulkService {
                     result.unknown(), result.rows());
         }
         return new Outcome(result, transportFailure != null);
+    }
+
+    /**
+     * Normalises the key in place (canonical form, null when blank). Returns the "CODE: text" message of a refused key.
+     */
+    public static String normalizeKey(Product product) {
+        ProductKeys.Result result = ProductKeys.normalize(product.getProductKey());
+        if (!result.ok()) {
+            return result.reasonCode().name() + ": " + result.germanText();
+        }
+        product.setProductKey(result.canonical());
+        return null;
+    }
+
+    /** German text of {@code KEY_CONFLICT} for a key owned by the given products (the first one is named). */
+    public static String conflictMessage(List<Integer> owners) {
+        return "KEY_CONFLICT: Schlüssel ist bereits Produkt " + owners.get(0) + " zugeordnet.";
+    }
+
+    private static int indexOfIdentity(List<Product> products, Product product) {
+        for (int i = 0; i < products.size(); i++) {
+            if (products.get(i) == product) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * Rejects rows whose key repeats inside the request (same store) or is owned by another product of the store.
+     * Rows without key are never looked up. Owner lookup only when {@code checkKeyOwners}.
+     */
+    private void checkKeys(List<Product> all, List<Product> writable, Map<Product, ResolvedStore> targets,
+                           Map<Integer, String> rejectedRows, boolean checkKeyOwners) throws IOException {
+        Map<String, List<Product>> byStoreAndKey = new java.util.LinkedHashMap<>();
+        for (Product product : writable) {
+            if (product.getProductKey() == null) {
+                continue;
+            }
+            ResolvedStore target = targets.get(product);
+            String scope = target == null ? "" : target.storeCode();
+            byStoreAndKey.computeIfAbsent(scope + "\u0000" + product.getProductKey(), k -> new ArrayList<>()).add(product);
+        }
+        Map<String, List<String>> keysByStore = new java.util.LinkedHashMap<>();
+        for (List<Product> group : byStoreAndKey.values()) {
+            if (group.size() > 1) {
+                for (Product product : group) {
+                    rejectedRows.put(indexOfIdentity(all, product), "KEY_DUPLICATE_IN_FILE: Schlüssel "
+                            + ProductKeys.displayForm(product.getProductKey()) + " kommt mehrfach in der Anfrage vor.");
+                }
+            } else if (checkKeyOwners && targets.get(group.get(0)) != null) {
+                keysByStore.computeIfAbsent(targets.get(group.get(0)).storeCode(), k -> new ArrayList<>())
+                        .add(group.get(0).getProductKey());
+            }
+        }
+        for (Map.Entry<String, List<String>> entry : keysByStore.entrySet()) {
+            Map<String, List<Integer>> owners = productKeyIndex.findOwners(entry.getKey(), entry.getValue());
+            for (Product product : writable) {
+                ResolvedStore target = targets.get(product);
+                List<Integer> found = product.getProductKey() == null || target == null
+                        || !target.storeCode().equals(entry.getKey()) ? null : owners.get(product.getProductKey());
+                if (found != null && (found.size() > 1 || !found.get(0).equals(product.getId()))
+                        && !rejectedRows.containsKey(indexOfIdentity(all, product))) {
+                    List<Integer> others = found.stream().filter(id -> !id.equals(product.getId())).toList();
+                    rejectedRows.put(indexOfIdentity(all, product), conflictMessage(others.isEmpty() ? found : others));
+                }
+            }
+        }
     }
 
     /** Store of a product that names no store itself (storeId and storeCode both blank). */

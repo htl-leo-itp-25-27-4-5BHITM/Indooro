@@ -8,6 +8,7 @@ import at.htl.service.CatalogStoreResolver;
 import at.htl.service.CatalogStoreResolver.CatalogStoreException;
 import at.htl.service.CatalogStoreResolver.ResolvedStore;
 import at.htl.service.OpenSearchService;
+import at.htl.service.ProductKeyIndex;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
@@ -53,6 +54,7 @@ class AdminProductBulkTest {
     @InjectMock CatalogStoreResolver storeResolver;
     @InjectMock AuditLogService audit;
     @InjectMock ErrorLogService errorLogService;
+    @InjectMock ProductKeyIndex productKeyIndex;
 
     @Test
     void anonymousIsRejected() {
@@ -251,6 +253,35 @@ class AdminProductBulkTest {
                 .logByAdmin(any(), any(), any(), any(), any(), any(), any());
 
         post(TWO, PILOT_CODE, null).statusCode(200).body("saved", equalTo(2));
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void conflictingKeyFailsOnlyItsRowAndNamesTheOwner() throws IOException {
+        stubStores();
+        when(productKeyIndex.findOwners(eq(PILOT_CODE), any())).thenReturn(java.util.Map.of("04006381333931", List.of(1)));
+        when(openSearchService.indexProducts(anyList())).thenReturn(savedResult(2));
+        String body = "[{\"id\":3,\"name\":\"A\",\"price\":1.0,\"layoutCode\":\"310/1/1/1\"},"
+                + "{\"id\":2,\"name\":\"B\",\"price\":1.0,\"layoutCode\":\"310/1/1/1\",\"productKey\":\"4006381333931\"},"
+                + "{\"id\":4,\"name\":\"C\",\"price\":1.0,\"layoutCode\":\"310/1/1/1\"}]";
+
+        post(body, PILOT_CODE, null).statusCode(200)
+                .body("saved", equalTo(2), "failed", equalTo(1), "rows[1].status", equalTo("failed"),
+                        "rows[1].reason", org.hamcrest.Matchers.containsString("Produkt 1"));
+        verify(openSearchService).indexProducts(argThat(list -> list.size() == 2));
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void invalidKeyFailsOnlyItsRow() throws IOException {
+        stubStores();
+        when(openSearchService.indexProducts(anyList())).thenReturn(savedResult(1));
+        String body = "[{\"id\":3,\"name\":\"A\",\"price\":1.0,\"layoutCode\":\"310/1/1/1\"},"
+                + "{\"id\":2,\"name\":\"B\",\"price\":1.0,\"layoutCode\":\"310/1/1/1\",\"productKey\":\"4006381333932\"}]";
+
+        post(body, PILOT_CODE, null).statusCode(200)
+                .body("saved", equalTo(1), "failed", equalTo(1),
+                        "rows[1].reason", org.hamcrest.Matchers.startsWith("KEY_CHECKDIGIT: "));
     }
 
     private ValidatableResponse post(String body, String storeCode, String idempotencyKey) {

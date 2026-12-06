@@ -7,6 +7,7 @@ import at.htl.model.Product;
 import at.htl.service.CatalogStoreResolver;
 import at.htl.service.CatalogStoreResolver.ResolvedStore;
 import at.htl.service.OpenSearchService;
+import at.htl.service.ProductKeyIndex;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
@@ -36,6 +37,9 @@ class AdminProductResourceTest {
 
     @InjectMock
     CatalogStoreResolver storeResolver;
+
+    @InjectMock
+    ProductKeyIndex productKeyIndex;
 
     static final UUID STORE_ID = UUID.fromString("6f1c2a5e-0000-4000-8000-000000000001");
     static final String STORE_CODE = "SPAR-Leonding-001";
@@ -147,6 +151,66 @@ class AdminProductResourceTest {
                         + "before writing store-scoped products."));
 
         verify(openSearchService, never()).indexProduct(any());
+    }
+
+    private String upsertBody(int id, String key) {
+        return "{\"id\":" + id + ",\"name\":\"Milch\",\"price\":1.0,\"layoutCode\":\"310/1/1/1\",\"storeCode\":\""
+                + STORE_CODE + "\"" + (key == null ? "" : ",\"productKey\":\"" + key + "\"") + "}";
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void upsertWithKeyOwnedByAnotherProductAnswers409AndWritesNothing() throws Exception {
+        stubStore();
+        when(productKeyIndex.findOwners(any(), any())).thenReturn(java.util.Map.of("04006381333931", List.of(1)));
+
+        given().contentType("application/json").body(upsertBody(2, "4006381333931"))
+                .when().post("/api/admin/products")
+                .then().statusCode(409)
+                .body("error", org.hamcrest.Matchers.startsWith("KEY_CONFLICT: Schlüssel ist bereits Produkt 1"));
+
+        verify(openSearchService, never()).indexProduct(any());
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void upsertWithWrongCheckDigitAnswers400AndWritesNothing() throws Exception {
+        stubStore();
+
+        given().contentType("application/json").body(upsertBody(2, "4006381333932"))
+                .when().post("/api/admin/products")
+                .then().statusCode(400)
+                .body("error", org.hamcrest.Matchers.startsWith("KEY_CHECKDIGIT: "));
+
+        verify(openSearchService, never()).indexProduct(any());
+        verify(productKeyIndex, never()).findOwners(any(), any());
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void upsertOfTheOwnerWithItsKeyStoresTheCanonicalKey() throws Exception {
+        stubStore();
+        when(productKeyIndex.findOwners(any(), any())).thenReturn(java.util.Map.of("04006381333931", List.of(2)));
+        when(openSearchService.indexProduct(any())).thenReturn("updated");
+
+        given().contentType("application/json").body(upsertBody(2, "4006381333931"))
+                .when().post("/api/admin/products")
+                .then().statusCode(204);
+
+        verify(openSearchService).indexProduct(org.mockito.ArgumentMatchers.argThat(p -> "04006381333931".equals(p.getProductKey())));
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void upsertWithoutKeyNeverAsksTheKeyIndex() throws Exception {
+        stubStore();
+        when(openSearchService.indexProduct(any())).thenReturn("created");
+
+        given().contentType("application/json").body(upsertBody(2, null))
+                .when().post("/api/admin/products")
+                .then().statusCode(201);
+
+        verify(productKeyIndex, never()).findOwners(any(), any());
     }
 
     private static Product product(int id, String name) {

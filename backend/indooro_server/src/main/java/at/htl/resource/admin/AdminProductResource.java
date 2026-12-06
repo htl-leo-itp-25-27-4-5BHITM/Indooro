@@ -16,6 +16,7 @@ import at.htl.service.CatalogStoreResolver.ResolvedStore;
 import at.htl.service.LegacyDocumentGuard;
 import at.htl.service.OpenSearchService;
 import at.htl.service.ProductBulkService;
+import at.htl.service.ProductKeyIndex;
 import at.htl.service.StoreWriteLock;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -66,6 +67,9 @@ public class AdminProductResource extends AdminApiSupport {
 
     @Inject
     CatalogStoreResolver storeResolver;
+
+    @Inject
+    ProductKeyIndex productKeyIndex;
 
     @Inject
     ProductBulkService bulkService;
@@ -141,6 +145,10 @@ public class AdminProductResource extends AdminApiSupport {
 
         product.setName(product.getName().trim());
         product.setLayoutCode(product.getLayoutCode().trim());
+        String keyProblem = ProductBulkService.normalizeKey(product);
+        if (keyProblem != null) {
+            throw badRequest(keyProblem);
+        }
         ResolvedStore store = requireStoreAccess(product.getStoreId(), product.getStoreCode());
         product.setStoreId(store.id().toString());
         product.setStoreCode(store.storeCode());
@@ -148,6 +156,15 @@ public class AdminProductResource extends AdminApiSupport {
 
         String result;
         try (StoreWriteLock.Ticket ticket = writeLock.acquireWriter(store.id())) {
+            if (product.getProductKey() != null) {
+                List<Integer> owners = productKeyIndex.findOwners(store.storeCode(), List.of(product.getProductKey()))
+                        .get(product.getProductKey());
+                if (owners != null && (owners.size() > 1 || !owners.get(0).equals(product.getId()))) {
+                    List<Integer> others = owners.stream().filter(id -> !id.equals(product.getId())).toList();
+                    throw new WebApplicationException(
+                            ProductBulkService.conflictMessage(others.isEmpty() ? owners : others), Response.Status.CONFLICT);
+                }
+            }
             result = openSearchService.indexProduct(product);
         } catch (IOException exception) {
             LOG.error("Error indexing admin product", exception);
