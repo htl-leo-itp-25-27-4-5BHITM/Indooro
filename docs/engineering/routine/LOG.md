@@ -153,3 +153,4 @@ NOTE  2026-12-06T10:40Z EP-11 #404 most cloud tasks done (beacon-lab 818, Playwr
 CHECK 2026-12-06T10:40Z result=started
 NOTE  2026-12-06T10:57Z course check: EP-51 add-backend-observability reopened (contract:parity red: test resource RequestIdProbeResource adds GET /api/test-request-id/mdc and /mdc-blocking to the generated OpenAPI); EP-97 tasks 2.1/2.2/3.3 unticked (Lokal tag); rules 0 and 3c tightened; PR #409 (ci.yaml for PRs against eng/integration) to be merged by the orchestrator after the EP-51 fix
 CHECK 2026-12-06T10:57Z result=corrected
+NOTE  2026-12-06T10:58Z course check addendum: first CI run of ci.yaml against eng/integration (PR #409): backend-test green, contract red (EP-51), admin-ui visual tests 11/51 red (stale baselines, team decision)

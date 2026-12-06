@@ -41,6 +41,8 @@ Geheimnisse im Diff, in der Stichprobe keine als gemessen ausgegebenen Simulatio
   OpenSpec 146/146; Feld-Skripte 490; sim-lab 803 + 1 Skip (150 s); Swift Linux (6.2) 336 Tests, 2 Skips.
 - Spatial-Vektoren: Python 46/46, TypeScript 46 + 17, Java in `mvn verify`; kein Swift-Runner vorhanden.
 - Aufzeichnungsformat: Python 37 Proben, TypeScript 68 Tests, Swift in IndooroKit grün.
+- **Visuelle Tests rot**: 11 von 51 in `admin-ui/tests/browser/visual/screens.spec.ts` (Produkte, Editor) im ersten
+  CI-Lauf von `admin-ui-browser` gegen `eng/integration` (PR #409, Lauf 47640482044); 398 Funktionstests grün.
 - Kette: `simlab generate` → `validate_recording.py` ok → `indooro-replay` ok → `beacon-lab evaluate` liest die Datei
   (`origin: simulated`), berechnet aber keine Fehlermaße: Wahrheit `kind: continuous` gilt im Lab nicht als Referenz.
 - Nicht gelaufen: Playwright-Suiten, macOS-Build, Wurzel-Swift-Paket (nur macOS).
@@ -83,3 +85,4 @@ Geheimnisse im Diff, in der Stichprobe keine als gemessen ausgegebenen Simulatio
    Entweder Grenze anheben oder die Workflows auf Arbeits-PRs erst bei „ready" laufen lassen.
 3. EP-05 hat den Tick-für-Tick-Vergleich alter gegen neuer Pfad entfernt: bestätigen, dass das gewollt ist.
 4. EP-13 Task 0.5 (PDF-Stufe, `pdfjs-dist`) und EP-97 Task 3.4 (Ledger-Freigabe) entscheiden.
+5. Visuelle Baselines der Admin-UI: neue Ansichten (Produkte, Editor) prüfen und Baselines neu erzeugen lassen.
