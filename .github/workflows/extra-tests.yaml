@@ -1,0 +1,195 @@
+name: Extra tests
+
+# Test suites that no other workflow ran (beacon-planner, pilot-eval, pilot-data, legacy admin Node tests and
+# smoke suite) plus the test inventory check (.github/test-inventory.json: every test file belongs to a suite
+# that CI runs, or is exempt with a reason). Coverage numbers are informational and never gate.
+# Like spatial-model.yaml: pull requests to main and eng/integration, push to main. The path list contains the
+# test-file patterns so that the inventory check sees every pull request that adds or removes a test file.
+on:
+  pull_request:
+    branches: [ "main", "eng/integration" ]
+    paths:
+      - 'scripts/beacon-planner/**'
+      - 'scripts/pilot-eval/**'
+      - 'scripts/pilot-data/**'
+      - 'scripts/ci/**'
+      - 'backend/indooro_server/src/test/**'
+      - 'backend/indooro_server/src/main/resources/META-INF/resources/admin/**'
+      - 'scripts/verify-admin-assets.mjs'
+      - 'scripts/serve-admin-smoke.mjs'
+      - 'playwright.config.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'swift/indooro-EinkaeuferFinal/Fixtures/Layouts/**'
+      - 'backend/indooro_server/src/main/resources/readiness/coverage-rule.json'
+      - '.github/test-inventory.json'
+      - '.github/workflows/**'
+      - '**/test_*.py'
+      - '**/*.test.ts'
+      - '**/*.test.tsx'
+      - '**/*.test.js'
+      - '**/*.test.mjs'
+      - '**/*.spec.ts'
+      - '**/*.spec.tsx'
+      - '**/*.spec.js'
+      - '**/*.spec.mjs'
+      - '**/src/test/java/**'
+      - '**/*Tests.swift'
+  push:
+    branches: [ "main" ]
+    paths:
+      - 'scripts/beacon-planner/**'
+      - 'scripts/pilot-eval/**'
+      - 'scripts/pilot-data/**'
+      - 'scripts/ci/**'
+      - 'backend/indooro_server/src/test/**'
+      - 'backend/indooro_server/src/main/resources/META-INF/resources/admin/**'
+      - 'scripts/verify-admin-assets.mjs'
+      - 'scripts/serve-admin-smoke.mjs'
+      - 'playwright.config.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'swift/indooro-EinkaeuferFinal/Fixtures/Layouts/**'
+      - 'backend/indooro_server/src/main/resources/readiness/coverage-rule.json'
+      - '.github/test-inventory.json'
+      - '.github/workflows/**'
+      - '**/test_*.py'
+      - '**/*.test.ts'
+      - '**/*.test.tsx'
+      - '**/*.test.js'
+      - '**/*.test.mjs'
+      - '**/*.spec.ts'
+      - '**/*.spec.tsx'
+      - '**/*.spec.js'
+      - '**/*.spec.mjs'
+      - '**/src/test/java/**'
+      - '**/*Tests.swift'
+
+concurrency:
+  group: extra-tests-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  python-scripts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # beacon-planner has no coverage: scripts/beacon-planner/coverage.py shadows the PyPI package "coverage".
+          - name: beacon-planner
+            dir: scripts/beacon-planner
+            cov: false
+          - name: pilot-eval
+            dir: scripts/pilot-eval
+            cov: true
+          - name: pilot-data
+            dir: scripts/pilot-data
+            cov: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Unit tests (beacon-planner)
+        if: ${{ !matrix.cov }}
+        run: python3 -I -m unittest discover -s scripts/beacon-planner -p 'test_*.py'
+
+      - name: Install coverage
+        if: ${{ matrix.cov }}
+        run: python3 -m pip install coverage==7.6.10
+
+      - name: Unit tests under coverage (${{ matrix.name }})
+        if: ${{ matrix.cov }}
+        run: python3 -I -m coverage run --branch --source=${{ matrix.dir }} -m unittest discover -s ${{ matrix.dir }} -p 'test_*.py'
+
+      - name: Coverage report (informational)
+        if: ${{ always() && matrix.cov }}
+        run: |
+          {
+            echo "### Line and branch coverage of ${{ matrix.dir }} (informational, no threshold)"
+            echo '```'
+            python3 -I -m coverage report --skip-empty
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          python3 -I -m coverage xml -o coverage-${{ matrix.name }}.xml
+
+      - name: Upload coverage report
+        if: ${{ always() && matrix.cov }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-python-${{ matrix.name }}
+          path: coverage-${{ matrix.name }}.xml
+          if-no-files-found: warn
+          retention-days: 14
+
+  legacy-admin-node:
+    # Pinned like the other browser jobs: Playwright 1.60 cannot install Chromium on ubuntu-latest (26.04).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js (version from admin-ui/.nvmrc)
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: 'admin-ui/.nvmrc'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install root dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Lint and asset check
+        run: npm run admin:build
+
+      - name: Legacy admin tests with Node coverage (informational report)
+        run: npm run admin:test:coverage
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-legacy-admin
+          path: coverage/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Legacy admin smoke suite (Playwright)
+        run: npm run admin:smoke
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: legacy-admin-smoke-playwright
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  test-inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Checker unit tests
+        run: python3 -I -m unittest discover -s scripts/ci -p 'test_*.py'
+
+      - name: Every test file belongs to a suite that CI runs, or is exempt
+        run: python3 -I scripts/ci/check_test_inventory.py
