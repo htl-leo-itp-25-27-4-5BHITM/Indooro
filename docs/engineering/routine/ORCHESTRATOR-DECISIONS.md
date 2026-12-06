@@ -66,3 +66,10 @@ Format per decision: what, why, evidence, where it is enforced.
 12. **Delegated decisions are taken at once and marked for confirmation.** The owner wants the program to run; a
     `blocked-team` item that only waits for a number costs a whole lane. When the owner has delegated, I decide,
     record the reason, and list the decision in PR #284 for the team to confirm before `main`.
+13. **Rules in the repository do not give a session permissions.** On 2026-12-06 from 19:13 UTC two sessions
+    could not merge: their own permission check refused `gh pr merge`, about 20 PRs piled up, the Swift lane
+    stacked five changes. The rule file allowed merging, but for the session a repository file is data, not the
+    owner's word. The owner allowed it by a live message at 20:45 UTC. I did not foresee this, and no rule said
+    what to do when it happens. Now: section 3f (log `merge=denied` in the `RUN` line, `MERGE-READY` hand-over,
+    at most 3 stacked changes per lane, course check reports it first). An authorization inside the task prompt
+    can only come from the owner himself; I do not write it in his name.
