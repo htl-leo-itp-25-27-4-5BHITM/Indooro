@@ -33,7 +33,8 @@
 ## 5. Browser tests
 
 - [x] 5.1 `admin-ui/tests/browser/editor-route-preview.spec.ts` (new name: `editor-route.spec.ts` already tests the URL route cutover): enable preview, choose entrance and a shelf, see path and length text; close an aisle by moving a shelf, see "Kein Weg zwischen A und B"; unreachable list; keyboard-only selection; axe check as in `editor-accessibility.spec.ts`; legacy mode has no panel.
-- [ ] 5.2 Run `cd admin-ui && npm run test:browser`; update visual baselines only through the documented workflow if screenshots change.
+- [x] 5.2 Run `cd admin-ui && npm run test:browser`; update visual baselines only through the documented workflow if screenshots change.
+- [ ] 5.3 (Mensch: Baselines prüfen) Die fünf Visual-Tests `layout-editor` (390, 768, 1440, dark 390, dark 1440) weichen in der Cloud von den Baselines ab, schon vor dieser Änderung (Fonts/Layout der Cloud-Umgebung). Die neue Route-Vorschau-Karte im linken Panel verändert das Bild zusätzlich; Baselines nicht regeneriert, bitte lokal prüfen und über den dokumentierten Workflow aktualisieren.
 
 ## 6. Optional parity with the app
 
@@ -41,7 +42,7 @@
 
 ## 7. Verification
 
-- [ ] 7.1 `cd admin-ui && npm test && npm run lint && npm run typecheck && npm run build && npm run test:browser`.
-- [ ] 7.2 `npx -y @fission-ai/openspec@1.3.1 validate add-editor-route-preview --strict` and `validate --all --strict`.
+- [x] 7.1 `cd admin-ui && npm test && npm run lint && npm run typecheck && npm run build && npm run test:browser`.
+- [x] 7.2 `npx -y @fission-ai/openspec@1.3.1 validate add-editor-route-preview --strict` and `validate --all --strict`.
 - [ ] 7.3 (Mensch) Operator look at three real or demo layouts: is the drawn route what a person would walk? Note surprises for EP-04.
-- [ ] 7.4 Tick completed checkboxes, write the status note (open questions answered, measured worst-case time) and push on branch `eng/add-editor-route-preview`.
+- [x] 7.4 Tick completed checkboxes, write the status note (open questions answered, measured worst-case time) and push on branch `eng/add-editor-route-preview`.
