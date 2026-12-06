@@ -91,4 +91,16 @@ final class LayoutDecodingTests: XCTestCase {
 
         XCTAssertEqual(decoded[0], built)
     }
+
+    /// fix-positioning-pipeline-defects task 4.2: optional `measuredPowerDbm` (key `measuredPowerDbm`).
+    func testBeaconMeasuredPowerDbmIsAbsentNullOrInteger() throws {
+        func element(_ power: String?) throws -> LayoutElement {
+            let field = power.map { ", \"measuredPowerDbm\": \($0)" } ?? ""
+            let json = "{\"id\": 1, \"type\": \"beacon\", \"beaconId\": \"Indooro1\", \"x\": 1, \"y\": 2\(field)}"
+            return try JSONDecoder().decode(LayoutElement.self, from: Data(json.utf8))
+        }
+        XCTAssertNil(try element(nil).measuredPowerDbm)
+        XCTAssertNil(try element("null").measuredPowerDbm)
+        XCTAssertEqual(try element("-59").measuredPowerDbm, -59)
+    }
 }
