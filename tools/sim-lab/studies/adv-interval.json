@@ -1,0 +1,52 @@
+{
+ "schema": "indooro-sensitivity-study/1",
+ "id": "adv-interval",
+ "description": "Advertising interval 0.1 to 0.9 s around the nominal 0.5 s.",
+ "base": {
+  "layouts": [
+   "builtin:demo-supermarket",
+   "builtin:testroom"
+  ],
+  "scenarios": [
+   "standing",
+   "straight",
+   "aisle-change",
+   "pause"
+  ],
+  "world": "nominal"
+ },
+ "seeds": [
+  2001,
+  2002,
+  2003,
+  2004,
+  2005,
+  2006,
+  2007,
+  2008,
+  2009,
+  2010
+ ],
+ "strategies": [
+  "trilateration",
+  "weightedCentroid"
+ ],
+ "bootstrapSeed": 20261205,
+ "factors": [
+  {
+   "id": "advIntervalS",
+   "levels": [
+    0.1,
+    0.25,
+    0.5,
+    0.7,
+    0.9
+   ],
+   "baseLevel": 0.5
+  }
+ ],
+ "design": {
+  "kind": "oat"
+ },
+ "notes": "Levels inside the registry range of adv_interval_s. Acts through averaging and freshness only; collisions are not modelled."
+}
