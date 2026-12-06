@@ -47,12 +47,12 @@
 
 ## 6. Contract and regression checks
 
-- [ ] 6.1 Run the existing search and scope tests: `./mvnw -q test -Dtest='ProductStoreReadTest,ProductSizeClampTest,ProductDefaultStoreTest,StoreIsolationOpenSearchIntegrationTest,AdminIndexResourceTest,OpenSearchStartupTest'`.
-- [ ] 6.2 Confirm no contract change: `git diff --stat origin/eng/integration -- openspec/specs/shared-api api` is empty.
+- [x] 6.1 Run the existing search and scope tests: `./mvnw -q test -Dtest='ProductStoreReadTest,ProductSizeClampTest,ProductDefaultStoreTest,StoreIsolationOpenSearchIntegrationTest,AdminIndexResourceTest,OpenSearchStartupTest'`.
+- [x] 6.2 Confirm no contract change: `git diff --stat origin/eng/integration -- openspec/specs/shared-api api` is empty.
 
 ## 7. Docs and rollout note
 
-- [ ] 7.1 Extend `docs/pilot-readiness/operations/SEARCH_REINDEX.md` (its section on `SearchQualityTest`; the gate text "hit@3 >= 0,85" is replaced by the per-kind baseline): how to add a query, how to read the per-kind table, how to update the baseline, the reindex and activate steps from `design.md` D6, rollback by re-activating the previous version.
+- [x] 7.1 Extend `docs/pilot-readiness/operations/SEARCH_REINDEX.md` (its section on `SearchQualityTest`; the gate text "hit@3 >= 0,85" is replaced by the per-kind baseline): how to add a query, how to read the per-kind table, how to update the baseline, the reindex and activate steps from `design.md` D6, rollback by re-activating the previous version.
 - [ ] 7.2 `(Mensch: Team)` Answer the open questions in `design.md` (real shopper queries, ownership of the word lists, category boost).
 - [ ] 7.3 `(Mensch: Betrieb)` Run reindex and activate on the pilot system after merge; not part of this change's verification.
 
