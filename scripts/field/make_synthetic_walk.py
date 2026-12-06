@@ -28,6 +28,22 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 Point = Tuple[float, float]
 
+
+def _load_channel_profile(profile_id: str) -> Dict[str, float]:
+    """Parameters of a profile of channel/profiles/indooro-channel-profiles.json (EP-25, standard library only)."""
+    path = Path(__file__).resolve().parents[2] / "channel" / "profiles" / "indooro-channel-profiles.json"
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise SystemExit(f"Kanalprofil-Datei nicht lesbar: {path}: {error}")
+    for profile in document.get("profiles", []):
+        if profile.get("id") == profile_id:
+            return profile["params"]
+    raise SystemExit(f"Kanalprofil {profile_id!r} fehlt in {path}")
+
+
+_CHANNEL = _load_channel_profile("field-testroom")
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUT_DIR = REPO_ROOT / "swift" / "indooro-EinkaeuferFinal" / "NavigationFixtures" / "synthetic"
 RECORDING_NAME = "synthetic-testraum-2026-10-19-1.jsonl"
@@ -38,9 +54,10 @@ START_TIME = 1_792_000_000.0  # fest, Aufnahmezeit ist nicht echt
 SPEED_MPS = 1.2
 TICK_S = 0.35
 RANGING_PERIOD_S = 1.0
-TX_POWER_AT_1M = -59.0
-PATH_LOSS_EXPONENT = 2.2
-RSSI_SIGMA_DB = 2.5
+TX_POWER_AT_1M = _CHANNEL["p1m_dbm"]
+PATH_LOSS_EXPONENT = _CHANNEL["path_loss_n"]
+RSSI_SIGMA_DB = _CHANNEL["sigma_fast_db"]
+FLOOR_DISTANCE_M = _CHANNEL["d0_m"]
 HEAR_RANGE_M = 14.0
 STAND_SECONDS = 30.0
 
@@ -122,7 +139,7 @@ class Writer:
             return
         self.next_ranging = self.t + RANGING_PERIOD_S
         for name, _minor, position in BEACONS:
-            distance = max(0.3, _distance(truth, position))
+            distance = max(FLOOR_DISTANCE_M, _distance(truth, position))
             if distance > HEAR_RANGE_M:
                 continue
             rssi = TX_POWER_AT_1M - 10 * PATH_LOSS_EXPONENT * math.log10(distance) + self.rng.gauss(0, RSSI_SIGMA_DB)
@@ -135,7 +152,7 @@ class Writer:
         major, minor, position = FOREIGN_BEACON
         distance = _distance(truth, position)
         if distance <= HEAR_RANGE_M + 8:
-            rssi = TX_POWER_AT_1M - 10 * PATH_LOSS_EXPONENT * math.log10(max(distance, 0.3)) + self.rng.gauss(0, RSSI_SIGMA_DB)
+            rssi = TX_POWER_AT_1M - 10 * PATH_LOSS_EXPONENT * math.log10(max(distance, FLOOR_DISTANCE_M)) + self.rng.gauss(0, RSSI_SIGMA_DB)
             self.lines.append({"type": "scan", "t": round(self.t, 3), "major": major, "minor": minor, "rssi": int(round(rssi))})
 
     def truth(self, point: Point) -> None:

@@ -45,6 +45,16 @@ class GeneratorTests(unittest.TestCase):
         written = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in msr.write_all(self.out)}
         self.assertEqual(written, GOLDEN_SHA256)
 
+    def test_channel_constants_equal_the_field_testroom_profile(self):
+        # EP-25 task 5.1: the generator constants come from channel/profiles (profile field-testroom).
+        profile = json.loads((msr.REPO_ROOT / "channel" / "profiles" / "indooro-channel-profiles.json").read_text(encoding="utf-8"))
+        params = next(p for p in profile["profiles"] if p["id"] == "field-testroom")["params"]
+        self.assertEqual(msr.TX_POWER_AT_1M, params["p1m_dbm"])
+        self.assertEqual(msr.PATH_LOSS_EXPONENT, params["path_loss_n"])
+        self.assertEqual(msr.DEFAULT_RSSI_SIGMA_DB, params["sigma_fast_db"])
+        self.assertEqual(msr.RunSpec.__dataclass_fields__["rssi_sigma_db"].default, params["sigma_fast_db"])
+        self.assertEqual(msr.FLOOR_DISTANCE_M, params["d0_m"])
+
     def test_committed_layout_fixture_matches_the_generator(self):
         self.assertEqual(msr.LAYOUT_FIXTURE.read_text(encoding="utf-8"), msr.dump_layout(msr.build_layout()))
 

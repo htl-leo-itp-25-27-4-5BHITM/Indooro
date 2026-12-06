@@ -42,14 +42,14 @@
 
 ## 5. Field-script adoption (`scripts/field`; lane check of 0.2)
 
-- [ ] 5.1 Add a test in `scripts/field/test_make_synthetic_recordings.py` that the module constants `TX_POWER_AT_1M`, `PATH_LOSS_EXPONENT` and the default sigma equal the `field-testroom` profile, and the same in `test_make_synthetic_walk.py`.
-- [ ] 5.2 In both generator scripts replace the three literals by values read from `channel/profiles/indooro-channel-profiles.json` (path from `Path(__file__).resolve().parents[2] / "channel" / "profiles"`; standard library `json` only; fail with a clear error if the file or the profile is missing). Keep `HEAR_RANGE_M`, `SPEED_MPS`, tick and seed constants and the random streams as they are.
-- [ ] 5.3 Run `python3 -I -m unittest discover -s scripts/field -p 'test_*.py'`; the golden tests of task 1.3 must pass unchanged. Add `'channel/**'` to the path filters of `.github/workflows/field-tools.yaml`.
+- [x] 5.1 Add a test in `scripts/field/test_make_synthetic_recordings.py` that the module constants `TX_POWER_AT_1M`, `PATH_LOSS_EXPONENT` and the default sigma equal the `field-testroom` profile, and the same in `test_make_synthetic_walk.py`.
+- [x] 5.2 In both generator scripts replace the three literals by values read from `channel/profiles/indooro-channel-profiles.json` (path from `Path(__file__).resolve().parents[2] / "channel" / "profiles"`; standard library `json` only; fail with a clear error if the file or the profile is missing). Keep `HEAR_RANGE_M`, `SPEED_MPS`, tick and seed constants and the random streams as they are.
+- [x] 5.3 Run `python3 -I -m unittest discover -s scripts/field -p 'test_*.py'`; the golden tests of task 1.3 must pass unchanged. Add `'channel/**'` to the path filters of `.github/workflows/field-tools.yaml`.
 
 ## 6. Workflow and docs
 
 - [x] 6.1 Add `.github/workflows/channel-model.yaml` modelled on `.github/workflows/spatial-model.yaml` (path filter `channel/**` and the workflow file; steps: reference unit tests, `run_vectors.py --check`).
-- [ ] 6.2 Add one paragraph to `tools/sim-lab/docs/MODEL.md` (EP-08) pointing to `channel/README.md` as the cross-tool definition; add the generator table to `channel/README.md` if not yet complete.
+- [x] 6.2 Add one paragraph to `tools/sim-lab/docs/MODEL.md` (EP-08) pointing to `channel/README.md` as the cross-tool definition; add the generator table to `channel/README.md` if not yet complete.
 - [ ] 6.3 `docs/engineering/backlog.yaml`: set `status: review` for this change in the final commit (as the guide says).
 
 ## 7. Final verification

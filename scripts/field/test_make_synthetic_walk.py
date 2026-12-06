@@ -2,6 +2,7 @@
 
 import contextlib
 import io
+import json
 import sys
 import tempfile
 import unittest
@@ -13,6 +14,16 @@ import make_synthetic_walk as msw  # noqa: E402
 
 
 class WalkGeneratorTests(unittest.TestCase):
+    def test_channel_constants_equal_the_field_testroom_profile(self):
+        # EP-25 task 5.1: the generator constants come from channel/profiles (profile field-testroom).
+        path = msw.REPO_ROOT / "channel" / "profiles" / "indooro-channel-profiles.json"
+        profile = json.loads(path.read_text(encoding="utf-8"))
+        params = next(p for p in profile["profiles"] if p["id"] == "field-testroom")["params"]
+        self.assertEqual(msw.TX_POWER_AT_1M, params["p1m_dbm"])
+        self.assertEqual(msw.PATH_LOSS_EXPONENT, params["path_loss_n"])
+        self.assertEqual(msw.RSSI_SIGMA_DB, params["sigma_fast_db"])
+        self.assertEqual(msw.FLOOR_DISTANCE_M, params["d0_m"])
+
     def test_output_is_byte_identical_to_the_committed_fixtures(self):
         # Golden test of EP-25 (task 1.3): the generator output must not change when it adopts the channel profile.
         with tempfile.TemporaryDirectory() as tmp:
