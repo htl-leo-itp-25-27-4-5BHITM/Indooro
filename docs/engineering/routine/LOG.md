@@ -176,3 +176,5 @@ NOTE  2026-12-06T11:44Z planning: EP-101 specified (#415; second-agent review: 6
 CLAIM 2026-12-06T11:44Z evaluate-continuous-truth-in-positioning-lab session_01HmikhRyaKA1WmCWcHtJamP
 DONE  2026-12-06T11:59Z add-backend-observability pr=417 (reopened fix) tests=contract:parity 116 ops, 0 unknown; verify 1306/0/0/1 (PG16+OS2.9); guard OpenApiExportTest.testClassesDoNotContributeOperations; parity script no longer hides probe paths; open Lokal 7.4
 DONE  2026-12-06T11:59Z fix-pdf-export-long-product-ids pr=406 tests=verify 1317/0/0/1 + 8 ITs after last merge, Pdf* 39/0, property 1..Integer.MAX 3x + 1500 tries green, parity only EP-51 (now fixed), openspec 146; review 0 blocking
+NOTE  2026-12-06T11:59Z EP-101 #416 cloud tasks done (beacon-lab 976, e2e 27, golden byte-identical, simulated), independent review running
+CLAIM 2026-12-06T11:59Z add-swift-spatial-conformance-runner(EP-102, planning) session_01HmikhRyaKA1WmCWcHtJamP
