@@ -73,9 +73,14 @@ The Lab SHALL import `indooro-position-comparison/2` (and keep importing `/1`) w
 - **THEN** the chart contains one line per strategy, gaps where the estimate is null, and the truth speed as a band
 
 #### Scenario: Mismatched recording
-- **GIVEN** a comparison file whose `recordingSha256` differs from the loaded recording
+- **GIVEN** a comparison file whose `recordingSha256` equals neither the SHA-256 of the loaded recording nor the SHA-256 of its blind copy (truth lines removed and simulator `source` values replaced as the benchmark harness does before replay)
 - **WHEN** both are imported as a pair
 - **THEN** the pairing is refused with an error naming both hashes
+
+#### Scenario: Kept benchmark run
+- **GIVEN** a run kept by `simlab benchmark run --keep-replay` whose comparison file names the hash of the blind copy
+- **WHEN** it is imported together with the kept recording
+- **THEN** the pairing is accepted and the truth of the recording is used
 
 #### Scenario: Version 1 file
 - **WHEN** `samples/synthetic-position-comparison.json` is imported
