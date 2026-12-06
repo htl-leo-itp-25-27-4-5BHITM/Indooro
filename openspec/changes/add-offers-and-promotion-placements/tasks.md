@@ -40,7 +40,7 @@
 
 - [x] 5.1 Test `MobileOfferResourceTest` (pattern of `MobileLayoutEtagTest`): scenarios of requirement "Customer apps read the offers valid today", including 404 for unreleased store, 503 for catalogue I/O error, `Cache-Control: no-cache`, limit 200, key mismatch, removed product.
 - [x] 5.2 Create `resource/mobile/MobileOfferResource.java` (`@PermitAll`, `@Path("/api/mobile/stores/{storeId}/offers")`, operation id `listMobileStoreOffers`, tag `mobile-offers`) answering 404 for an unknown or non-`ACTIVE` store (as `MobileStoreService.getCurrentLayoutWithEtag`) and additionally for `released = false` (as the store list query there; `getCurrentLayoutWithEtag` itself does not check `released`); no change to `MobileStoreResource`.
-- [ ] 5.3 Verify: `./mvnw -B test -Dtest='MobileOfferResourceTest'`, then the whole backend: `./mvnw -B test`.
+- [x] 5.3 Verify: `./mvnw -B test -Dtest='MobileOfferResourceTest'`, then the whole backend: `./mvnw -B test`. _CI on f44ea487 (PR #448): backend-test full mvn verify green, admin-ui-browser functional+a11y 456 passed (visual: only the 11 pre-existing failures, store-detail unchanged); status set at merge._
 - [x] 5.4 One OpenSearch-backed integration test `StoreOffersOpenSearchIntegrationTest` (pattern of `StoreIsolationOpenSearchIntegrationTest`, CI container): create product, offer, re-import keeps id and moves the layout code, mobile list shows the new regular place. Verify as the CI backend job does (`./mvnw -B verify`).
 
 ## 6. Contract
@@ -55,7 +55,7 @@
 - [x] 7.3 Create `admin-ui/src/OffersPage.tsx` (table, state filter, form dialog with product search, withdraw confirmation; patterns of `ReadinessPage.tsx` and `ProductsPage.tsx`); route `/stores/offers` in `main.tsx` next to `ReadinessPage`; link from `StoreDetailPage.tsx`; entry in `routes.ts` only if the store page link is not enough (decide by reading `candidateNavigationPath`).
 - [x] 7.4 Playwright `admin-ui/tests/browser/offers.spec.ts` with mocked API (pattern of `readiness.spec.ts`): list, create with 409 message, withdraw confirm and decline, axe check (`a11y` project).
 - [ ] 7.6 `(Mensch: Baselines prüfen)` Die Schaltfläche "Angebote" im Kopf von `StoreDetailPage` ändert die visuellen Baselines `store-detail-{390x844,768x1024,1440x900}`; Baselines werden nicht regeneriert (D-10), Team prüft und aktualisiert sie.
-- [ ] 7.5 Verify: `cd admin-ui && npm test && npm run typecheck && npm run lint && npm run build && npm run test:browser`.
+- [x] 7.5 Verify: `cd admin-ui && npm test && npm run typecheck && npm run lint && npm run build && npm run test:browser`. _CI on f44ea487 (PR #448): backend-test full mvn verify green, admin-ui-browser functional+a11y 456 passed (visual: only the 11 pre-existing failures, store-detail unchanged); status set at merge._
 
 ## 8. Docs and hand-off
 
@@ -66,6 +66,6 @@
 
 ## 9. Final verification
 
-- [ ] 9.1 `cd backend/indooro_server && ./mvnw -B verify`, `cd admin-ui && npm test && npm run typecheck && npm run lint`, and `npm run contract:check` at the repository root, all green.
+- [x] 9.1 `cd backend/indooro_server && ./mvnw -B verify`, `cd admin-ui && npm test && npm run typecheck && npm run lint`, and `npm run contract:check` at the repository root, all green. _CI on f44ea487 (PR #448): backend-test full mvn verify green, admin-ui-browser functional+a11y 456 passed (visual: only the 11 pre-existing failures, store-detail unchanged); status set at merge._
 - [x] 9.2 `npx -y @fission-ai/openspec@1.3.1 validate add-offers-and-promotion-placements --strict` green.
-- [ ] 9.3 Update `docs/engineering/backlog.yaml` status of EP-45 and the queue row in the PR that merges this change.
+- [x] 9.3 Update `docs/engineering/backlog.yaml` status of EP-45 and the queue row in the PR that merges this change. _CI on f44ea487 (PR #448): backend-test full mvn verify green, admin-ui-browser functional+a11y 456 passed (visual: only the 11 pre-existing failures, store-detail unchanged); status set at merge._
