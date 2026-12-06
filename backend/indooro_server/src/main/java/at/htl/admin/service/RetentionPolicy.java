@@ -22,6 +22,7 @@ public class RetentionPolicy {
     static final String P_UPSELL_CACHE = "indooro.retention.upsell-cache-days";
     static final String P_UPSELL_EVENTS = "indooro.retention.upsell-events-days";
     static final String P_UPSELL_DISMISSALS = "indooro.retention.upsell-dismissals-days";
+    static final String P_CATALOG_IMPORT = "indooro.retention.catalog-import-days";
     static final String P_LEGACY_LAYOUTS = "indooro.retention.legacy-layout-versions";
     static final String P_AUDIT_ACTOR = "indooro.retention.audit-actor-days";
     static final String P_DISABLED_ACCESS = "indooro.retention.disabled-access-days";
@@ -41,6 +42,9 @@ public class RetentionPolicy {
     @ConfigProperty(name = P_UPSELL_DISMISSALS, defaultValue = "30")
     int upsellDismissalsDays;
 
+    @ConfigProperty(name = P_CATALOG_IMPORT, defaultValue = "30")
+    int catalogImportDays;
+
     @ConfigProperty(name = P_LEGACY_LAYOUTS, defaultValue = "50")
     int legacyLayoutVersions;
 
@@ -56,12 +60,14 @@ public class RetentionPolicy {
 
     /** Fuer Tests: alle Werte direkt setzen. */
     RetentionPolicy(int errorLogDays, int errorLogMaxRows, int upsellCacheDays, int upsellEventsDays,
-                    int upsellDismissalsDays, int legacyLayoutVersions, int auditActorDays, int disabledAccessDays) {
+                    int upsellDismissalsDays, int catalogImportDays, int legacyLayoutVersions, int auditActorDays,
+                    int disabledAccessDays) {
         this.errorLogDays = errorLogDays;
         this.errorLogMaxRows = errorLogMaxRows;
         this.upsellCacheDays = upsellCacheDays;
         this.upsellEventsDays = upsellEventsDays;
         this.upsellDismissalsDays = upsellDismissalsDays;
+        this.catalogImportDays = catalogImportDays;
         this.legacyLayoutVersions = legacyLayoutVersions;
         this.auditActorDays = auditActorDays;
         this.disabledAccessDays = disabledAccessDays;
@@ -69,7 +75,7 @@ public class RetentionPolicy {
 
     /** Standardwerte, wie sie ohne Ueberschreibung gelten. */
     static RetentionPolicy defaults() {
-        return new RetentionPolicy(30, 50_000, 1, 180, 30, 50, 0, 0);
+        return new RetentionPolicy(30, 50_000, 1, 180, 30, 30, 50, 0, 0);
     }
 
     /** Alle Schritte in fester Reihenfolge. */
@@ -84,6 +90,8 @@ public class RetentionPolicy {
                 RetentionKind.DAYS, upsellEventsDays, P_UPSELL_EVENTS, true));
         steps.add(new RetentionStep("upsell-dismissals", "Upsell-Ablehnungen", "upsell_dismissals",
                 RetentionKind.DAYS, upsellDismissalsDays, P_UPSELL_DISMISSALS, true));
+        steps.add(new RetentionStep("catalog-import-sessions", "Katalog-Import-Sitzungen", "catalog_import_sessions",
+                RetentionKind.DAYS, catalogImportDays, P_CATALOG_IMPORT, true));
         steps.add(new RetentionStep("legacy-layout-versions", "Alte Layout-Versionen (Legacy)", "layout_versions",
                 RetentionKind.COUNT, legacyLayoutVersions, P_LEGACY_LAYOUTS, true));
         steps.add(new RetentionStep("audit-actors", "Anonymisierung der Akteure im Audit-Protokoll", "audit_logs",
@@ -110,6 +118,7 @@ public class RetentionPolicy {
         require(P_UPSELL_CACHE, upsellCacheDays, 1);
         require(P_UPSELL_EVENTS, upsellEventsDays, 1);
         require(P_UPSELL_DISMISSALS, upsellDismissalsDays, 1);
+        require(P_CATALOG_IMPORT, catalogImportDays, 1);
         require(P_LEGACY_LAYOUTS, legacyLayoutVersions, 1);
         require(P_AUDIT_ACTOR, auditActorDays, 0);
         require(P_DISABLED_ACCESS, disabledAccessDays, 0);
