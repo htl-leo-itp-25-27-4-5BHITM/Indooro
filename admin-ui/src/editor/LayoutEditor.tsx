@@ -16,6 +16,8 @@ import { useFloorplanImport } from "./useFloorplanImport";
 import type { ApplyPlan, ImportSource } from "./floorplanApply";
 import { ReachabilityLayer, ReachabilityPanel } from "./ReachabilityPanel";
 import { useReachability } from "./useReachability";
+import { RoutePreviewLayer, RoutePreviewPanel } from "./RoutePreviewPanel";
+import { useRoutePreview } from "./useRoutePreview";
 import type { LayoutUnderlay } from "./underlay";
 import "./LayoutEditor.css";
 
@@ -164,6 +166,7 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
   }, [document.elements, preview, groupDelta, selectedSet]);
   const coverage = useCoverageOverlay(document.gridSize, coverageElements);
   const reachability = useReachability(document.gridSize, coverageElements);
+  const routePreview = useRoutePreview(document.gridSize, coverageElements, mode === "store");
 
   useEffect(() => { setNewPosition(""); }, [editor.selectedId]);
   // Nothing unsaved is left (for example after undoing the whole import): there is nothing to protect any more.
@@ -398,6 +401,7 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
 
   const onBackgroundDown = (event: ReactPointerEvent<SVGSVGElement>) => {
     const at = localPoint(event);
+    if (routePreview.picking) { routePreview.pickAt(screenToWorld(at, viewport)); event.preventDefault(); return; }
     if (tool === "pan" || spaceHeld.current || event.button === 1) {
       startGesture(event, { kind: "pan", start: at, viewport });
       return;
@@ -419,6 +423,7 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
   };
 
   const onElementDown = (event: ReactPointerEvent<SVGElement>, element: LayoutElement) => {
+    if (routePreview.picking) { routePreview.pickAt(screenToWorld(localPoint(event), viewport)); event.stopPropagation(); event.preventDefault(); return; }
     if (tool === "pan" || spaceHeld.current || event.button === 1) { startGesture(event, { kind: "pan", start: localPoint(event), viewport }); return; }
     if (tool === "create") return;
     focusCanvas();
@@ -670,6 +675,7 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
         {mode === "store" && api && storeId && <UnderlayPanel api={api} storeId={storeId} underlay={underlay} onChange={setUnderlay} />}
         {mode === "store" && <RepeatLinePanel disabled={!!working} onStart={(a, b, options) => { const failure = floorplan.startRepeat(a, b, options); if (!failure) setFloorplanOpen(true); return failure; }} />}
         <CoveragePanel overlay={coverage} />
+        {mode === "store" && <RoutePreviewPanel state={routePreview} onSelect={(id) => setEditor((current) => selectElement(current, id))} />}
         <ReachabilityPanel state={reachability} elements={document.elements} onSelect={(id) => setEditor((current) => selectElement(current, id))} />
         {mode === "store" && <PlanImportBlock disabled={!!working} getDocument={() => editorRef.current.document} onImport={importPlan} />}
         <h2>Elemente</h2><p id="le-keyboard-help" className="le-hint">Tastatur: Element wählen, Tab zum Grundriss, Pfeile positionieren, Enter platzieren. Bei ausgewählter Ebene bewegen Pfeile das Element; Umschalt + Pfeil bewegt schneller. Escape beendet das Werkzeug. Eigenschaften stehen rechts. Mehrfachauswahl: Umschalt, Strg oder ⌘ + Klick, Rahmen auf leerer Fläche aufziehen, Strg/⌘ + A wählt alles; Pfeile, Entf, Strg/⌘ + C, V und D wirken auf die ganze Auswahl.</p>
@@ -705,6 +711,7 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
             {showGrid && <rect x={0} y={0} width={document.gridSize.width} height={document.gridSize.height} fill="url(#le-grid)" pointerEvents="none" />}
             <CoverageLayer result={coverage.result} />
             <ReachabilityLayer result={reachability.result} />
+            {mode === "store" && <RoutePreviewLayer result={routePreview.result} />}
             {tool === "create" && createType !== "beacon" && <rect className="le-keyboard-preview" x={keyboardPoint.x - (TYPES.find((item) => item.type === createType)?.width || 0) / 2} y={keyboardPoint.y - (TYPES.find((item) => item.type === createType)?.height || 0) / 2} width={TYPES.find((item) => item.type === createType)?.width} height={TYPES.find((item) => item.type === createType)?.height} rx=".2" />}
             {tool === "create" && createType === "beacon" && <circle className="le-keyboard-preview" cx={keyboardPoint.x} cy={keyboardPoint.y} r=".35" />}
             {[...document.elements, ...(preview && !document.elements.some((item) => item.id === preview.id) ? [preview] : [])].map((stored, index) => {
