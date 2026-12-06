@@ -15,7 +15,9 @@ export class ApiClientError extends Error {
     public readonly status: number | null,
     message: string,
     public readonly fieldErrors: FieldErrors = {},
-    cause?: unknown
+    cause?: unknown,
+    /** Parsed JSON body of a failed response (validation errors only), for callers that need more than the message. */
+    public readonly payload?: unknown
   ) {
     super(message, { cause });
     this.name = "ApiClientError";
@@ -104,7 +106,9 @@ function errorForStatus(status: number, payload: unknown): ApiClientError {
       "validation",
       status,
       messageFrom(payload) ?? "Bitte die Eingaben prüfen.",
-      fieldErrorsFrom(payload)
+      fieldErrorsFrom(payload),
+      undefined,
+      payload
     );
   }
   return new ApiClientError("server", status, status >= 500 ? "Serverfehler. Bitte später erneut versuchen." : messageFrom(payload) ?? "Anfrage fehlgeschlagen.");

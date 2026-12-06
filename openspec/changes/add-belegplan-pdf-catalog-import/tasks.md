@@ -30,10 +30,10 @@
 
 ## 4. Admin UI
 
-- [ ] 4.1 `admin-ui/src/belegplanImport.ts`: typed client for the two endpoints (multipart upload with abort), pure helpers for report counters and the blocked-removal banner; unit tests `admin-ui/src/belegplanImport.test.ts` (flat in `src/`, matched by the `npm test` glob).
-- [ ] 4.2 `admin-ui/src/BelegplanImportPanel.tsx` and the entry "Belegplan (PDF)" in `admin-ui/src/CatalogImport.tsx` (design decision 8); the returned session opens EP-15's session panel. German texts, keyboard operable, labels on file inputs.
-- [ ] 4.3 Playwright `admin-ui/tests/browser/belegplan-import.spec.ts` with mocked API: upload, report with ignored lines, 422 `PDF_NO_TEXT_LAYER` message, blocked-removal banner, continue to preview; axe check as in `accessibility.spec.ts`.
-- [ ] 4.4 `cd admin-ui && npm run lint && npm run typecheck && npm run build && npm test && npm run test:browser`.
+- [x] 4.1 `admin-ui/src/belegplanImport.ts`: typed client for the two endpoints (multipart upload with abort), pure helpers for report counters and the blocked-removal banner; unit tests `admin-ui/src/belegplanImport.test.ts` (flat in `src/`, matched by the `npm test` glob).
+- [x] 4.2 `admin-ui/src/BelegplanImportPanel.tsx` and the entry "Belegplan (PDF)" in `admin-ui/src/CatalogImport.tsx` (design decision 8); the returned session opens EP-15's session panel. German texts, keyboard operable, labels on file inputs.
+- [x] 4.3 Playwright `admin-ui/tests/browser/belegplan-import.spec.ts` with mocked API: upload, report with ignored lines, 422 `PDF_NO_TEXT_LAYER` message, blocked-removal banner, continue to preview; axe check as in `accessibility.spec.ts`.
+- [x] 4.4 `cd admin-ui && npm run lint && npm run typecheck && npm run build && npm test && npm run test:browser`.
 
 ## 5. Integration with services
 
@@ -41,8 +41,8 @@
 
 ## 6. Documentation
 
-- [ ] 6.1 German section "Belegplan-PDF importieren" in `docs/pilot-readiness/operations/CATALOG_REIMPORT.md` (created by EP-15; create it if missing): what the PDF must contain, price list format, how to read the report, why removal can be blocked, what to do with a scan.
-- [ ] 6.2 Update `openspec/specs/pdf-catalog-import` only through this change's delta (archive is a human step). Add a note to `scripts/pilot-data/README.md` that Belegplan import exists and still needs prices.
+- [x] 6.1 German section "Belegplan-PDF importieren" in `docs/pilot-readiness/operations/CATALOG_REIMPORT.md` (created by EP-15; create it if missing): what the PDF must contain, price list format, how to read the report, why removal can be blocked, what to do with a scan.
+- [x] 6.2 Update `openspec/specs/pdf-catalog-import` only through this change's delta (archive is a human step). Add a note to `scripts/pilot-data/README.md` that Belegplan import exists and still needs prices.
 
 ## 7. Verification and hand-over
 
