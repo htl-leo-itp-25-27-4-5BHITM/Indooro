@@ -19,11 +19,11 @@ describe("loadFactor", () => {
     expect(loadFactor(at(20))).toBe(5);
     expect(loadFactor(at(100))).toBe(5);
   });
-  it("takes the fastest of three calibrations (a spike in one does not count)", () => {
-    const seq = [REFERENCE_MS * 9, REFERENCE_MS * 2, REFERENCE_MS * 7];
+  it("takes the median of five calibrations (one lucky or one spiked sample does not decide)", () => {
+    const seq = [REFERENCE_MS * 9, REFERENCE_MS * 1, REFERENCE_MS * 4, REFERENCE_MS * 3, REFERENCE_MS * 20];
     let i = 0;
-    expect(loadFactor(() => seq[i++])).toBeCloseTo(2, 10);
-    expect(i).toBe(3);
+    expect(loadFactor(() => seq[i++])).toBeCloseTo(4, 10);
+    expect(i).toBe(5);
   });
 });
 

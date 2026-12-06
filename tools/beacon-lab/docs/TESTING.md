@@ -76,7 +76,7 @@ Eine zweite Suite auf derselben Maschine (andere Agenten, CI-Runner, zweiter `np
 Regeln:
 
 1. Jeder Test, der allein länger als 1000 ms braucht, trägt ein eigenes Timeout von etwa dem Zehnfachen der Laufzeit allein (`it("...", () => {...}, 30_000)`). Ein Test über 1000 ms ohne Timeout ist ein Defekt. Kein globales `testTimeout` (es würde auch echte Hänger bei allen übrigen Tests 30 s lang verdecken), kein `--retry`.
-2. Wanduhr-Assertions verwenden `perfBudgetMs(base)` aus `src/test/perfBudget.ts`. Ein fester CPU-Loop (etwa 12 ms auf ruhiger Maschine) wird dreimal gemessen, der schnellste Wert geteilt durch `REFERENCE_MS` ergibt den Lastfaktor, begrenzt auf 1 bis 5. Ruhige Maschine: Faktor 1, Budget = Basiswert. Das Budget ist nie größer als das Fünffache der Basis. `budgetNote(base)` gibt Faktor und Budget in der Fehlermeldung aus. Der Aufruf steht direkt vor dem gemessenen Abschnitt; das Test-Timeout muss über `5 * base` liegen.
+2. Wanduhr-Assertions verwenden `perfBudgetMs(base)` aus `src/test/perfBudget.ts`. Ein fester CPU-Loop (etwa 12 ms auf ruhiger Maschine) wird fünfmal gemessen, der Median geteilt durch `REFERENCE_MS` ergibt den Lastfaktor, begrenzt auf 1 bis 5. Ruhige Maschine: Faktor 1, Budget = Basiswert. Das Budget ist nie größer als das Fünffache der Basis. `budgetNote(base)` gibt Faktor und Budget in der Fehlermeldung aus. Der Aufruf steht direkt vor dem gemessenen Abschnitt; das Test-Timeout muss über `5 * base` liegen.
 3. Die Verhaltens-Assertions der Tests bleiben unverändert.
 
 Befehle (in `tools/beacon-lab`):
@@ -107,7 +107,7 @@ Eine Verlangsamung um eine Größenordnung wird also auf ruhiger Maschine und in
 | `review-fixes.test.ts` epoch cap truncates a run | 3172 ms allein, 6130 und 7344 ms unter Last | 30 s |
 | `review-fixes.test.ts` computeErrorMetrics 200k | 527 bis 1226 ms | 15 s |
 | `DataPage.test.tsx` imports a CSV through the wizard | 1048 ms | 15 s |
-| `synthetic`, `uncertainty`, `PositioningPage`, `ReportPage` (2 Tests) | je 1000 bis 1250 ms auf der ausgelasteten Maschine | 15 bis 20 s |
+| `synthetic`, `uncertainty`, `PositioningPage`, `ReportPage` (zwei Tests) | je 1000 bis 1250 ms auf der ausgelasteten Maschine | 15 bis 20 s |
 | `pipeline.test.ts`, `planning.test.ts` Performance-Tests | Budget bis 10 s | 30 s bzw. 20 s |
 
 ## Umgebung
