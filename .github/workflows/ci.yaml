@@ -235,11 +235,40 @@ jobs:
           npm run check:bundle -- ../backend/indooro_server/src/main/resources/META-INF/resources/showcase
           test -f ../backend/indooro_server/src/main/resources/META-INF/resources/showcase/index.html
 
+      # Coverage reports are informational: no threshold, they never decide pass or fail. The gate steps above stay unchanged.
+      - name: Admin UI coverage report (node:test, informational)
+        working-directory: admin-ui
+        run: npm run test:coverage
+
+      - name: Pilot showcase coverage report (vitest, informational)
+        working-directory: pilot-showcase
+        run: npm run test:coverage
+
       - name: Test with Maven (tests must pass; no -DskipTests)
         working-directory: backend/indooro_server
         env:
           STORE_ISOLATION_OPENSEARCH_PORT: "9200"
         run: mvn -B verify
+
+      - name: Upload backend JaCoCo report (informational)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-jacoco
+          path: backend/indooro_server/target/site/jacoco/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload Node coverage reports (informational)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: node-coverage
+          path: |
+            admin-ui/coverage/
+            pilot-showcase/coverage/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Test ops scripts
         run: python3 -I -m unittest discover scripts/ops
