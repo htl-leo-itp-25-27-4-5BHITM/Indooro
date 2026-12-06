@@ -51,3 +51,5 @@ DONE  2026-12-06T04:02Z add-positioning-lab-headless-cli pr=358 tests=beacon-lab
 CLAIM 2026-12-06T04:02Z optimize-shopping-route-order session_01HmikhP2QQHjTYHNvqA58tp
 DONE  2026-12-06T04:04Z extend-ci-test-coverage pr=357 tests=scripts/ci 13 ok, inventory consistent, beacon-planner 59 ok, coverage scripts admin-ui 281/pilot-showcase 166/beacon-lab 594, PR CI jobs green; merge conflict beacon-lab.yaml resolved (kept EP-28 coverage + EP-29 CLI step); review 0 blocking; open Mensch 5.5
 CLAIM 2026-12-06T04:04Z add-privacy-and-retention-controls session_01HmikhP2QQHjTYHNvqA58tp
+CLAIM 2026-12-06T04:04Z add-contract-compatibility-check session_01HmikhP2QQHjTYHNvqA58tp
+NOTE  2026-12-06T04:04Z planning: EP-74,80,82,83 reviewed by a second agent and merged (#356,#359,#360,#361); EP-74 documented as two-session split
