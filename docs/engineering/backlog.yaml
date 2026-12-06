@@ -85,6 +85,7 @@ changes:
   - {id: add-backend-property-tests,           ep: EP-68, program: quality,        wave: 5, cloud: 1, lane: backend-platform, depends_on: [],                  soft: [EP-15, EP-22, EP-38], status: ready}
   - {id: add-admin-path-heatmap-page,          ep: EP-77, program: platform,     wave: 6, cloud: 1, lane: admin-ui, depends_on: [EP-46], soft: [EP-55, EP-56, EP-76, EP-81, EP-82], status: blocked-team}
   - {id: add-store-list-readiness-overview,    ep: EP-81, program: digitalization, wave: 6, cloud: 1, lane: layout, depends_on: [EP-16], soft: [EP-49, EP-48, EP-52], status: ready-after-deps}
+  - {id: add-admin-form-error-accessibility,   ep: EP-82, program: quality,        wave: 6, cloud: 1, lane: admin-ui, depends_on: [EP-55], soft: [EP-14, EP-21, EP-44, EP-56], status: ready-after-deps}
   - {id: wire-generated-store-families-into-benchmark-corpus, ep: EP-83, program: simulation, wave: 6, cloud: 1, lane: simlab, depends_on: [EP-58, EP-09], soft: [EP-62, EP-26, EP-17, EP-84], status: ready-after-deps}
   - {id: add-ios-shopping-list-sync-client,    ep: EP-75, program: shopper,        wave: 6, cloud: 2, lane: swift,    depends_on: [EP-43], soft: [EP-74, EP-76], status: blocked-team}
 lanes:

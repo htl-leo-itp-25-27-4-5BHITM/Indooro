@@ -46,3 +46,4 @@ END   2026-12-06T03:43Z session=session_01HmikhP3xuch7u6m99NHniL reason=limit (h
 DONE  2026-12-06T03:48Z compare-positioning-technologies-study pr=351 tests=node docs tests 36/0, study checker exit 0, doc refs ok, openspec 138 ok; review: 5 wording fixes + currency check, 2 non-blocking left; open Mensch 6.1,6.2
 CLAIM 2026-12-06T03:48Z extend-ci-test-coverage session_01HmikhP2QQHjTYHNvqA58tp
 CLAIM 2026-12-06T03:48Z add-positioning-lab-headless-cli session_01HmikhP2QQHjTYHNvqA58tp
+NOTE  2026-12-06T04:00Z EP-03 #285 reviewed (no blocking), waits for macOS swift-tests; EP-56 #347, EP-29 #358, EP-28 #357 cloud tasks done, independent reviews running; EP-56: Lokal-tagged 3.1/3.4/3.5 unticked again; planning: EP-75,76,78,79,81 merged (#349-355, post-hoc review #355), EP-74,80,82,83 (#360,#361,#356,#359) in review
