@@ -25,14 +25,14 @@
 
 ## 4. Admin UI tests first
 
-- [ ] 4.1 `admin-ui/src/editor/versionDiff.test.ts` (flat file, the glob is `src/editor/*.test.ts`): identical documents; added, removed, changed by id; key order irrelevant (canonical JSON); numeric and string ids; elements without id (multiset); grid size change; first-20 limit helper; empty documents.
-- [ ] 4.2 Playwright `admin-ui/tests/browser/editor-route.spec.ts` (extend, mocked API as in that file): list shows author, date, note and count; restore confirm accepted opens the new draft URL; confirm declined sends nothing; 404 on restore shows an alert and the list stays; compare shows the summary; axe check of the panel.
+- [x] 4.1 `admin-ui/src/editor/versionDiff.test.ts` (flat file, the glob is `src/editor/*.test.ts`): identical documents; added, removed, changed by id; key order irrelevant (canonical JSON); numeric and string ids; elements without id (multiset); grid size change; first-20 limit helper; empty documents.
+- [x] 4.2 Playwright `admin-ui/tests/browser/editor-route.spec.ts` (extend, mocked API as in that file): list shows author, date, note and count; restore confirm accepted opens the new draft URL; confirm declined sends nothing; 404 on restore shows an alert and the list stays; compare shows the summary; axe check of the panel.
 
 ## 5. Admin UI implementation
 
-- [ ] 5.1 New `admin-ui/src/editor/versionDiff.ts` with `summarizeLayoutDiff` per design decision 4 (pure, no dependency); make 4.1 green.
-- [ ] 5.2 `admin-ui/src/EditorRoute.tsx`: extend `LayoutVersion` with the new optional fields; history rows with the buttons of design decision 5; restore via `api.post` to `${base}/versions/${id}/restore` and navigation to the new draft; compare via two `api.get` calls, result in a `role="status"` region; German texts; keep `versionError` and retry behaviour. Update the `candidate:version-history` entry in `admin-ui/src/editor/legacy-parity-map.json` (its note already says "Öffnen und Wiederherstellen", which today means activating an ARCHIVED version) so it names the new labels, and keep `legacy-parity-map.test.ts` green. Add styles next to the existing `.version-history` rules (grep `version-history` in `admin-ui/src`).
-- [ ] 5.3 Make 4.2 green.
+- [x] 5.1 New `admin-ui/src/editor/versionDiff.ts` with `summarizeLayoutDiff` per design decision 4 (pure, no dependency); make 4.1 green.
+- [x] 5.2 `admin-ui/src/EditorRoute.tsx`: extend `LayoutVersion` with the new optional fields; history rows with the buttons of design decision 5; restore via `api.post` to `${base}/versions/${id}/restore` and navigation to the new draft; compare via two `api.get` calls, result in a `role="status"` region; German texts; keep `versionError` and retry behaviour. Update the `candidate:version-history` entry in `admin-ui/src/editor/legacy-parity-map.json` (its note already says "Öffnen und Wiederherstellen", which today means activating an ARCHIVED version) so it names the new labels, and keep `legacy-parity-map.test.ts` green. Add styles next to the existing `.version-history` rules (grep `version-history` in `admin-ui/src`).
+- [x] 5.3 Make 4.2 green.
 
 ## 6. Final verification
 
