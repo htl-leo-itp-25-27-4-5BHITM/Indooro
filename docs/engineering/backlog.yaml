@@ -95,7 +95,7 @@ changes:
   - {id: make-backend-tests-port-safe, ep: EP-92, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [], soft: [EP-86, EP-68, EP-93], status: merged-open-human-tasks}
   - {id: accept-readiness-enum-additions-in-contract-ledger, ep: EP-97, program: quality, wave: 6, cloud: 1, lane: contract, depends_on: [EP-67], soft: [EP-50, EP-92], status: merged-open-human-tasks}
   - {id: fix-pdf-export-long-product-ids, ep: EP-99, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [], soft: [EP-22, EP-68], status: merged}
-  - {id: evaluate-continuous-truth-in-positioning-lab, ep: EP-101, program: simulation, wave: 6, cloud: 1, lane: beaconlab, depends_on: [EP-11], soft: [EP-09, EP-29], status: in-progress}
+  - {id: evaluate-continuous-truth-in-positioning-lab, ep: EP-101, program: simulation, wave: 6, cloud: 1, lane: beaconlab, depends_on: [EP-11], soft: [EP-09, EP-29], status: review}
 lanes:
   swift: "swift/indooro-EinkaeuferFinal/** : one writing session at a time"
   spatial: "spatial/** plus the conformance runners in each language"
