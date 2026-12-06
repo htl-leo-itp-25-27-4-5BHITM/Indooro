@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
-import { EDITOR_FOUNDATION, EDITOR_GROUPS, EDITOR_GROUP_RANK, editorChunk } from "../scripts/chunk-groups.mjs";
+import { EDITOR_FOUNDATION, EDITOR_GROUPS, EDITOR_GROUP_RANK, EDITOR_LAZY_GROUPS, editorChunk } from "../scripts/chunk-groups.mjs";
 
 const editorDir = new URL("./editor/", import.meta.url);
 
@@ -96,4 +96,32 @@ test("foundation modules are in no group and import only each other", () => {
 test("the scan sees the editor sources (guards against an empty directory)", () => {
   assert.ok(readdirSync(editorDir).includes("FloorplanImportPanel.tsx"));
   assert.ok(staticImports("FloorplanImportPanel.tsx").includes("./reachability"));
+});
+
+test("the two lazy store-only groups hold exactly the store-only modules", () => {
+  assert.deepEqual([...EDITOR_LAZY_GROUPS], ["editor-import", "editor-store"]);
+  assert.deepEqual([...EDITOR_GROUPS["editor-import"]].sort(), [
+    "FloorplanImportPanel", "RepeatLinePanel", "StoreImportHost", "UnderlayPanel",
+    "floorplanApply", "floorplanClassify", "floorplanImport", "floorplanRepeat", "floorplanScale", "floorplanSvg", "floorplanXml",
+    "underlay", "underlayAlignment", "useFloorplanImport"
+  ].sort());
+  assert.deepEqual([...EDITOR_GROUPS["editor-store"]].sort(), ["PlanImportBlock", "RoutePreviewPanel", "planImport", "routePreviewView"]);
+  for (const group of EDITOR_LAZY_GROUPS) assert.ok(group in EDITOR_GROUPS, group);
+});
+
+test("no module outside a lazy group imports a module of a lazy group statically (LayoutEditor uses import())", () => {
+  const lazy = new Set(EDITOR_LAZY_GROUPS.flatMap((group: string) => (EDITOR_GROUPS as Record<string, string[]>)[group]));
+  const problems: string[] = [];
+  for (const file of readdirSync(editorDir).filter((name) => /\.tsx?$/.test(name) && !/\.test\./.test(name))) {
+    const name = file.replace(/\.tsx?$/, "");
+    if (lazy.has(name)) continue;
+    for (const spec of staticImports(file)) {
+      const imported = spec.replace(/^\.\//, "").replace(/\.[a-z]+$/, "");
+      if (lazy.has(imported)) problems.push(`${name} imports ${imported} statically`);
+    }
+  }
+  // planReport imports planImport and floorplanWorker imports floorplanSvg: the first is itself reached only through import()
+  // (planReviewLazy.test.ts), the second is a Worker entry created by useFloorplanImport, so both load only with the group.
+  const allowed = ["planReport imports planImport statically", "floorplanWorker imports floorplanSvg statically"];
+  assert.deepEqual(problems.filter((problem) => !allowed.includes(problem)), []);
 });
