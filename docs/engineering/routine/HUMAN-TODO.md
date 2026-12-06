@@ -249,3 +249,8 @@ add-simulation-sensitivity-studies (EP-26)
 fix-engineering-doc-drift (EP-30)
 add-backend-property-tests (EP-68)
 fix-pdf-export-long-product-ids (EP-99)
+
+## Added 2026-12-06 16:35 UTC by the orchestrator run (session_01HmikhSU26Uc3a8YjPjnd1i)
+
+- **EP-55 improve-admin-ui-accessibility, PR #376 (Mensch: Baselines prüfen):** CI run 47671858817 (head 3bd881de): functional+a11y 436/0, but 6 visual screenshots differ beyond the 11 already red on eng/integration: dashboard (390x844, 768x1024, 1440x900, dark 390, dark 1440) and store-detail 390x844. The cloud session cannot download CI artifacts (blob storage host blocked by the egress policy), so the routine could not inspect them. Step: open the `admin-ui-playwright` artifact of that run, compare expected/actual/diff; if intended (a11y focus/heading/layout fixes of EP-55), commit the CI actual images as new baselines in #376 and merge; otherwise report the regression. EP-82 waits on EP-55.
+- **EP-06 gridBayes (TD-18) and EP-07 aisle confidence (TD-19):** team decisions in backlog.yaml; both PRs (#427, #429) stay draft.
