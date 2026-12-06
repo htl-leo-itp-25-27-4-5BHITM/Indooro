@@ -103,6 +103,7 @@ changes:
   - {id: improve-search-compound-query-matching, ep: EP-96, program: shopper, wave: 6, cloud: 1, lane: backend-shopper, depends_on: [EP-42], soft: [EP-44, EP-70, EP-21], status: merged-open-human-tasks}
   - {id: ignore-layout-elements-without-coordinates, ep: EP-106, program: quality, wave: 6, cloud: 1, lane: swift, depends_on: [EP-02], soft: [EP-104], status: review}
   - {id: fix-layout-decoding-number-overflow, ep: EP-104, program: quality, wave: 6, cloud: 1, lane: swift, depends_on: [EP-01], soft: [EP-69], status: in-progress}
+  - {id: ignore-non-positive-element-sizes-in-ios-graph, ep: EP-109, program: quality, wave: 6, cloud: 1, lane: swift, depends_on: [EP-02, EP-106], soft: [EP-104, EP-06], status: ready-after-deps}
 lanes:
   swift: "swift/indooro-EinkaeuferFinal/** : one writing session at a time"
   spatial: "spatial/** plus the conformance runners in each language"
