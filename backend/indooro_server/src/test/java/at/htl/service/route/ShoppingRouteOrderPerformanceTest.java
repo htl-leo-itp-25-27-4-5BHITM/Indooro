@@ -17,15 +17,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Recorded budget of the CI machine, not a production figure: 60 stops on the bundled default layout
- * (40 x 60 grid, 6 checkouts) must finish within 2 seconds. The measured time is printed, not asserted lower.
+ * 60 stops on the bundled default layout (40 x 60 grid, 6 checkouts): deterministic answer, checkout chosen, 2-opt
+ * budget not exhausted. The former 2 second wall-clock assertion is replaced by the work-count budgets of
+ * {@link ShoppingRouteOrderWorkBenchmarkTest} (EP-70 task 6.1); this class asserts no elapsed time.
  */
 class ShoppingRouteOrderPerformanceTest {
 
-    private static final long BUDGET_MILLIS = 2000;
-
     @Test
-    void sixtyStopsOnTheDefaultLayoutStayWithinTheRecordedBudget() throws IOException {
+    void sixtyStopsOnTheDefaultLayoutGiveAStableAnswer() throws IOException {
         JsonNode layout;
         try (InputStream input = getClass().getResourceAsStream("/default-layout.json")) {
             layout = new ObjectMapper().readTree(input);
@@ -45,16 +44,13 @@ class ShoppingRouteOrderPerformanceTest {
         RouteOrderRequest request = new RouteOrderRequest(stops, null, null, null, null);
         UUID store = UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
 
-        ShoppingRouteOrderService.compute(store, null, "DEFAULT", layout, request, RouteOrderRule.DEFAULT); // warm-up
-        long started = System.nanoTime();
         RouteOrderResponse first = ShoppingRouteOrderService.compute(store, null, "DEFAULT", layout, request, RouteOrderRule.DEFAULT);
-        long millis = (System.nanoTime() - started) / 1_000_000;
-        System.out.println("route-order 60 stops, default layout: " + millis + " ms, visits " + first.order().size()
+        System.out.println("route-order 60 stops, default layout: visits " + first.order().size()
                 + ", total " + first.totalMeters() + " m, budgetExhausted " + first.budgetExhausted());
 
         RouteOrderResponse second = ShoppingRouteOrderService.compute(store, null, "DEFAULT", layout, request, RouteOrderRule.DEFAULT);
         assertEquals(new ObjectMapper().valueToTree(first), new ObjectMapper().valueToTree(second));
-        assertTrue(millis <= BUDGET_MILLIS, "took " + millis + " ms, recorded budget " + BUDGET_MILLIS + " ms");
+        assertTrue(!first.budgetExhausted());
         assertTrue(first.checkout() != null);
     }
 }

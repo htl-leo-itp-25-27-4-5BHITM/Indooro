@@ -58,9 +58,12 @@ public final class ShoppingRouteOrderPlanner {
      * @param totalMeters     length of the tour including the checkout leg, null when distances were not computed
      * @param notConnected    request indexes of stops whose cell is not connected to the start, ascending
      * @param budgetExhausted true when the 2-opt budget ended the improvement
+     * @param moveEvaluations 2-opt moves evaluated (0 in list order and in the unmeasured fallbacks)
+     * @param cellVisits      cells taken from the breadth-first queues of all searches (work count, no behaviour)
      */
     public record Result(boolean optimized, Fallback fallback, List<Visit> order, int endCandidate,
-                         Integer endLegMeters, Integer totalMeters, int[] notConnected, boolean budgetExhausted) {
+                         Integer endLegMeters, Integer totalMeters, int[] notConnected, boolean budgetExhausted,
+                         long moveEvaluations, long cellVisits) {
     }
 
     public static Result plan(Input input, RouteOrderRule rule) {
@@ -82,6 +85,7 @@ public final class ShoppingRouteOrderPlanner {
         }
 
         int cells = input.cols() * input.rows();
+        long[] visits = {0};
         int m = groups.size();
         int[] vcell = new int[m];
         int[][] vstops = new int[m][];
@@ -98,7 +102,7 @@ public final class ShoppingRouteOrderPlanner {
         int[] dist = new int[cells];
         boolean[] target = new boolean[cells];
         markTargets(target, vcell, ends);
-        bfs(input, input.startCell(), dist, queue, target);
+        bfs(input, input.startCell(), dist, queue, target, visits);
         int[] dStart = new int[m];
         List<Integer> reachable = new ArrayList<>();
         List<Integer> disconnected = new ArrayList<>();
@@ -139,7 +143,7 @@ public final class ShoppingRouteOrderPlanner {
         Arrays.fill(target, false);
         markTargets(target, rcell, candidates.stream().mapToInt(k -> ends[k]).toArray());
         for (int a = 0; a < r; a++) {
-            bfs(input, rcell[a], dist, queue, target);
+            bfs(input, rcell[a], dist, queue, target, visits);
             for (int b = 0; b < r; b++) {
                 dm[a][b] = dist[rcell[b]];
             }
@@ -151,6 +155,7 @@ public final class ShoppingRouteOrderPlanner {
         int[] path = new int[r];
         int chosenEnd = -1;
         boolean exhausted = false;
+        long moveEvaluations = 0;
         if (!input.optimized()) {
             for (int a = 0; a < r; a++) {
                 path[a] = a;
@@ -186,6 +191,7 @@ public final class ShoppingRouteOrderPlanner {
                 }
             }
             exhausted = cut[0];
+            moveEvaluations = budget[0];
         }
 
         List<Visit> order = new ArrayList<>();
@@ -204,7 +210,7 @@ public final class ShoppingRouteOrderPlanner {
             endCandidate = candidates.get(chosenEnd);
         }
         return new Result(input.optimized(), input.optimized() ? null : Fallback.REQUESTED, order, endCandidate,
-                endLeg, (int) total, notConnected, exhausted);
+                endLeg, (int) total, notConnected, exhausted, moveEvaluations, visits[0]);
     }
 
     /** List order without distances: grid too large or no start. */
@@ -214,7 +220,7 @@ public final class ShoppingRouteOrderPlanner {
             order.add(new Visit(entry.getValue().stream().mapToInt(Integer::intValue).toArray(),
                     knownCells ? entry.getKey() : -1, null));
         }
-        return new Result(false, fallback, order, -1, null, null, new int[0], false);
+        return new Result(false, fallback, order, -1, null, null, new int[0], false, 0, 0);
     }
 
     private static void markTargets(boolean[] target, int[] first, int[] second) {
@@ -235,7 +241,7 @@ public final class ShoppingRouteOrderPlanner {
      * when every marked target cell has been reached (cells not reached before that stay -1 only if they are not
      * targets, so target distances are exact).
      */
-    private static void bfs(Input input, int source, int[] dist, int[] queue, boolean[] target) {
+    private static void bfs(Input input, int source, int[] dist, int[] queue, boolean[] target, long[] visits) {
         int cols = input.cols();
         int rows = input.rows();
         boolean[] walkable = input.walkable();
@@ -258,6 +264,7 @@ public final class ShoppingRouteOrderPlanner {
         }
         while (head < tail && remaining > 0) {
             int cell = queue[head++];
+            visits[0]++;
             int cx = cell % cols;
             int cy = cell / cols;
             for (int[] step : STEPS) {
