@@ -12,11 +12,11 @@
 
 ## 2. Tests first, then the splitter
 
-- [ ] 2.1 Write `backend/indooro_server/src/test/java/at/htl/service/CompoundQuerySplitterTest.java` with the cases of design D5 (split, no split, umlaut spelling, length limits, null and empty, at most 4 parts, determinism, fewest parts preferred). Expect failure (class missing).
-- [ ] 2.2 Add to `OpenSearchSearchQueryTest.java` the four structure cases of design D5 using the existing capture helper (`SearchRequestCapture`); the existing assertions on clause 6c stay unchanged. Expect failure.
-- [ ] 2.3 Add `backend/indooro_server/src/main/java/at/htl/service/CompoundQuerySplitter.java` per design D2 (pure, package `at.htl.service`, word list from `ProductIndexDefinition.COMPOUND_WORDS_RESOURCE` through `parseCompoundWords`, cached, fail open with one warning). Run `./mvnw -B test -Dtest=CompoundQuerySplitterTest`.
-- [ ] 2.4 In `CompoundQuerySplitterTest` add a test that reads `min_word_size`, `min_subword_size`, `max_subword_size` of `de_decompound` from `products-index.json` (`ProductIndexDefinition.json()`) and asserts the splitter constants are equal.
-- [ ] 2.5 Edit `OpenSearchService.searchProducts`: split the trimmed query on `[\s\-]+`, call the splitter, build clause 6d (design D2) instead of 6c when at least one term is split and `withCompound`; catch `RuntimeException` and fall back to 6c. Run `./mvnw -B test -Dtest='OpenSearchSearchQueryTest,CompoundQuerySplitterTest'`.
+- [ ] 2.1 Write `backend/indooro_server/src/test/java/at/htl/service/CompoundQuerySplitterTest.java` with the cases of design D5 (split, no split, umlaut spelling, length limits, null and empty, at most 4 parts, determinism, fewest parts preferred, `loadWords` with a throwing reader, and the index-constants test: read `min_word_size`, `min_subword_size`, `max_subword_size` of `de_decompound` from `ProductIndexDefinition.json()` and assert the splitter constants are equal). Expect failure (class missing).
+- [ ] 2.2 Add to `OpenSearchSearchQueryTest.java` the five structure cases of design D5 (split term, no split term, old index, mixed query, throwing `compoundSplitter`) using the existing capture helper (`SearchRequestCapture`); the existing assertions on clause 6c stay unchanged. Expect failure.
+- [ ] 2.3 Add `backend/indooro_server/src/main/java/at/htl/service/CompoundQuerySplitter.java` per design D2 (pure, package `at.htl.service`, word list from `ProductIndexDefinition.COMPOUND_WORDS_RESOURCE` through `parseCompoundWords`, cached, fail open with one warning, `loadWords` seam of design D2). Run `./mvnw -B test -Dtest=CompoundQuerySplitterTest`.
+- [ ] 2.4 Run `./mvnw -B test -Dtest=CompoundQuerySplitterTest` again: the index-constants test of 2.1 must be green (failing means the splitter limits drifted from `products-index.json`).
+- [ ] 2.5 Edit `OpenSearchService.searchProducts`: split the trimmed query on `[\s\-]+`, call the splitter, build clause 6d (design D2) instead of 6c when at least one term is split and `withCompound`; catch `RuntimeException` and fall back to 6c; add the package-private `compoundSplitter` field of design D2. Run `./mvnw -B test -Dtest='OpenSearchSearchQueryTest,CompoundQuerySplitterTest'`.
 
 ## 3. Quality rows and floors
 
@@ -26,7 +26,7 @@
 
 ## 4. Gates that read the request shape
 
-- [ ] 4.1 `./mvnw -B test -Dtest='SearchQueryShapeBenchmarkTest,SearchIndexWorkBenchmarkTest,PerfBudgetsTest'`. The budgets in `src/test/resources/perf/budgets.json` (`search.queryShape.*` `clauses` max 9) must stay green without edit, because the benchmark queries contain no splittable term. If a benchmark query is split, do not loosen a budget silently: raise `revision`, set `changeReason` and say so in the PR.
+- [ ] 4.1 `./mvnw -B test -Dtest='SearchQueryShapeBenchmarkTest,SearchIndexWorkBenchmarkTest,PerfBudgetsTest'`. The budgets in `src/test/resources/perf/budgets.json` (`search.queryShape.*` `clauses` max 9) must stay green without edit, because the benchmark queries contain no splittable term (`Vollmilch` and `Schokolade` in the 12-word query are single words of the list, not splittable; check with `CompoundQuerySplitterTest` or a quick `jshell` call). `maxDepth` and `jsonBytes` budgets are also unchanged for the same reason. If a benchmark query is split, do not loosen a budget silently: raise `revision`, set `changeReason` and say so in the PR.
 - [ ] 4.2 Confirm no contract change: `git diff origin/eng/integration -- openspec/specs/shared-api api` is empty.
 
 ## 5. Docs and final verification

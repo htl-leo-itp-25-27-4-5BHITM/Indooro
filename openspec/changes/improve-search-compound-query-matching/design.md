@@ -25,11 +25,11 @@ Non-goals: words, inflection and Fugen-s, a hyphenation decompounder, index-side
 
 Algorithm (dynamic programming over character positions, O(n * maxWordLen)):
 1. Normalise the term with `ProductIndexDefinition.normalizeRule` (lowercase, umlauts and ß, the same chain as the index; `normalizeRule` is package-private in `at.htl.service`, the splitter lives in the same package).
-2. Skip the term (no split) if its length is below 8 or above 40, or if it is itself in the word list and no split into two or more words exists.
-3. `best[i]` = fewest parts that cover `term[0..i)` with words from the list, each part of length 4 to 15; tie: prefer the longest first part. Reconstruct. Require at least two parts and full coverage, at most 4 parts.
+2. Skip the term (no split) if its length is below 8 (equals `min_word_size` of `products-index.json`) or above 40 (guess: bounds the work, no real catalogue word is longer), or if it is itself in the word list and no split into two or more words exists.
+3. `best[i]` = fewest parts that cover `term[0..i)` with words from the list, each part of length 4 to 15; tie: prefer the longest first part. Reconstruct. Require at least two parts and full coverage, at most 4 parts (guess: keeps the `must` list short; the 10-word list cannot produce more than 3 parts of 4 letters anyway).
 4. Return the parts in their order; the caller analyses each part by sending it as `match` query text (the analyzer folds and stems it).
 
-Word list source: `ProductIndexDefinition.parseCompoundWords(resource text)`, read once and cached in the splitter (`static` holder, same resource `COMPOUND_WORDS_RESOURCE`). Failing to read: the splitter returns no split (fail open) and logs a warning once.
+Word list source: `ProductIndexDefinition.parseCompoundWords(resource text)`, read once and cached in the splitter (`static` holder, same resource `COMPOUND_WORDS_RESOURCE`). Failing to read: the splitter returns no split (fail open) and logs a warning once. Test seam: package-private `static Set<String> loadWords(Callable<String> reader)` (returns the empty set and logs on exception; the production holder calls it with the resource reader), and `OpenSearchService` keeps a package-private, non-final field `Function<String, List<String>> compoundSplitter` (default: the splitter with the cached list) that a test replaces by a throwing function.
 
 Query terms: the trimmed query is split on whitespace and hyphen (`[\s\-]+`); the unit list is built per term.
 
@@ -56,8 +56,8 @@ Alternatives:
 Any `RuntimeException` in the splitter: log at WARN once per cause, build the query with clause 6c as today. A query term with no match in the list: unchanged behaviour.
 
 ### D5. Where tests live
-- `CompoundQuerySplitterTest` (pure): `erdbeerjoghurt` splits into `erdbeer`, `joghurt`; `Kräuterfrischkäse` into `krauter`, `frischkase`; `Paprikachips`; `Vollmilchschokolade` into `vollmilch`, `schokolade`; no split: `Mineralwasser` (`mineral` and `wasser` are not in the list), `Joghurt` (short), a term only partly covered (`erdbeerxyz`), an over-long term (41 letters), umlaut spelling `Kraeuterfrischkaese`; empty and null input; determinism; at most 4 parts.
-- `OpenSearchSearchQueryTest` (mocked client, existing style with `SearchRequestCapture`): split term produces 6d with two `must` matches on `name.compound` and no 6c; no split term keeps 6c (existing assertions unchanged); old index without `name.compound` has neither; mixed query `milka vollmilchschokolade` gives three units.
+- `CompoundQuerySplitterTest` (pure): `erdbeerjoghurt` splits into `erdbeer`, `joghurt`; `Kräuterfrischkäse` into `krauter`, `frischkase`; `Paprikachips`; `Vollmilchschokolade` into `vollmilch`, `schokolade`; no split: `Mineralwasser` (`mineral` and `wasser` are not in the list), `Joghurt` (short), a term only partly covered (`erdbeerxyz`), an over-long term (41 letters), umlaut spelling `Kraeuterfrischkaese`; empty and null input; `loadWords` with a throwing reader returns the empty set; determinism; at most 4 parts.
+- `OpenSearchSearchQueryTest` (mocked client, existing style with `SearchRequestCapture`): split term produces 6d with two `must` matches on `name.compound` and no 6c; no split term keeps 6c (existing assertions unchanged); old index without `name.compound` has neither; mixed query `milka vollmilchschokolade` gives three units; a `compoundSplitter` that throws gives clause 6c and no exception.
 - `SearchQualityTest` against real OpenSearch: the quality rows below.
 
 ## Data shapes
