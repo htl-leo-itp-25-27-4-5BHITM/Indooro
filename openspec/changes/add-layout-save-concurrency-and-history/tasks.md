@@ -2,7 +2,7 @@
 
 - [x] 0.1 `ls openspec/changes/add-staged-store-readiness openspec/changes/add-floorplan-vector-import`: check whether EP-16 or EP-13 are merged. If `LayoutSaveRequest` or `LayoutVersionSummary` already changed, merge your edits into the current definitions (shared files: `LayoutDtos.java`, `StoreLayoutAdminService.java`, `openapi.yaml`, `EditorRoute.tsx`).
 - [x] 0.2 Baseline: `cd backend/indooro_server && ./mvnw -B test -Dtest='StoreLayoutDraftLifecycleTest,StoreLayoutAdminResourceRoleTest,StoreLayoutAdminServiceScopeTest'` and `cd admin-ui && npm ci --no-audit --no-fund && npm run typecheck && npm test` pass; note results in the PR.
-- [ ] 0.3 Branch `eng/add-layout-save-concurrency-and-history` from `eng/integration`; set the backlog status `in-progress`, open a draft PR.
+- [x] 0.3 Branch `eng/add-layout-save-concurrency-and-history` from `eng/integration`; set the backlog status `in-progress`, open a draft PR.
 
 ## 1. Tests first (backend)
 
@@ -39,5 +39,5 @@
 - [x] 6.1 `cd admin-ui && npm run typecheck && npm run lint && npm test && npm run build` and `npm run test:browser -- tests/browser/editor-route.spec.ts`.
 - [x] 6.2 `cd backend/indooro_server && ./mvnw -B verify` (needs Docker for dev services). Run with Postgres 16 + OpenSearch 2.9: 1044 tests, 0 failures, 0 errors after ApiVersionResourceTest rerun; `verify -DskipTests` BUILD SUCCESS.
 - [x] 6.3 `npx -y @fission-ai/openspec@1.3.1 validate add-layout-save-concurrency-and-history --strict` and `validate --all --strict`.
-- [ ] 6.4 Update `docs/engineering/backlog.yaml` status; PR body lists "Found, not fixed" (for example: no retention for `layout_versions`).
+- [x] 6.4 Update `docs/engineering/backlog.yaml` status; PR body lists "Found, not fixed" (for example: no retention for `layout_versions`).
 - [ ] 6.5 (Mensch: team answers open questions 1 to 4 of `design.md`; none blocks the implementation.)
