@@ -1,0 +1,17 @@
+{
+ "schema": "indooro-benchmark-metric-vector/1",
+ "id": "along-cross-horizontal",
+ "description": "horizontal aisle: along = x, cross = y; same errors as the vertical vector",
+ "layout": {
+  "shopName": "vector-two-aisles-h",
+  "gridSize": {"width": 16, "height": 12},
+  "elements": [{"id": 1, "type": "shelf", "x": 0, "y": 0, "width": 9, "height": 2}, {"id": 2, "type": "shelf", "x": 0, "y": 5, "width": 9, "height": 2}, {"id": 3, "type": "shelf", "x": 0, "y": 10, "width": 9, "height": 2}]
+ },
+ "config": {"warmupS": 0.0, "freshnessSeconds": 2.0},
+ "tStart": 0.0,
+ "heard": "always",
+ "eventEndS": null,
+ "truth": [[0, 4.5, 3.5], [1, 4.5, 3.5], [2, 4.5, 3.5]],
+ "ticks": [{"t": 0, "x": 6.5, "y": 4.5}, {"t": 1, "x": 5.5, "y": 4.0}, {"t": 2, "x": 5.0, "y": 3.5}],
+ "expected": {"alongMean": 1.1666667, "alongP90": 1.8, "crossMean": 0.5, "crossP90": 0.9, "aisleCorrect": 1.0}
+}
