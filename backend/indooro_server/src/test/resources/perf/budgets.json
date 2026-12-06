@@ -1,7 +1,7 @@
 {
   "format": "indooro-perf-budgets/1",
-  "revision": 1,
-  "changeReason": "initial budgets, values from the first recorded run",
+  "revision": 2,
+  "changeReason": "EP-38 route order scenarios added (routing.routeOrder.*); revision 1 values unchanged",
   "provenance": "synthetic",
   "headroomPercent": 10,
   "scenarios": {
@@ -430,6 +430,50 @@
         "recorded": 0,
         "max": 0,
         "min": 0
+      }
+    },
+    "routing.routeOrder.60stops": {
+      "budgetExhausted": {
+        "recorded": 0,
+        "max": 0
+      },
+      "cellVisits": {
+        "recorded": 1411574,
+        "max": 1552732
+      },
+      "moveEvaluations": {
+        "recorded": 3540,
+        "max": 3894
+      },
+      "totalMeters": {
+        "recorded": 1480,
+        "max": 1628
+      },
+      "visits": {
+        "recorded": 60,
+        "max": 60
+      }
+    },
+    "routing.routeOrder.60stops8checkouts": {
+      "budgetExhausted": {
+        "recorded": 0,
+        "max": 0
+      },
+      "cellVisits": {
+        "recorded": 1430582,
+        "max": 1573641
+      },
+      "moveEvaluations": {
+        "recorded": 38940,
+        "max": 42834
+      },
+      "totalMeters": {
+        "recorded": 1505,
+        "max": 1656
+      },
+      "visits": {
+        "recorded": 60,
+        "max": 60
       }
     }
   },

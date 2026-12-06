@@ -21,7 +21,9 @@ class NoWallClockInGatesTest {
     private static final List<Path> BENCHMARK_CLASSES = List.of(
             TEST_SOURCES.resolve("at/htl/admin/readiness/SpatialModelWorkBenchmarkTest.java"),
             TEST_SOURCES.resolve("at/htl/service/SearchQueryShapeBenchmarkTest.java"),
-            TEST_SOURCES.resolve("at/htl/service/SearchIndexWorkBenchmarkTest.java"));
+            TEST_SOURCES.resolve("at/htl/service/SearchIndexWorkBenchmarkTest.java"),
+            TEST_SOURCES.resolve("at/htl/service/route/ShoppingRouteOrderWorkBenchmarkTest.java"),
+            TEST_SOURCES.resolve("at/htl/service/route/ShoppingRouteOrderPerformanceTest.java"));
 
     @Test
     void benchmarkSourcesContainNoClockOrTimeout() throws IOException {

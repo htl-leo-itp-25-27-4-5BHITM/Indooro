@@ -63,12 +63,14 @@ to `recorded`, so a new clause is always visible.
 Return a `Map<String, Long>` of integer metrics, call `PerfBudgets.committed().check(id, metrics)` and add the
 numbers (from the proposal file) and, if the scenario scales with input, a relative rule to `budgets.json`.
 Inputs come from `SyntheticLayouts` and `SyntheticCatalogue` (seeded `java.util.Random`, axis-aligned elements,
-generated in memory, never stored as data files). A planned EP-38 route-order scenario is added after that
-change is merged.
+generated in memory, never stored as data files). The EP-38 route-order scenarios
+(`routing.routeOrder.60stops`, `...60stops8checkouts`, 200 x 200 cells, work counts `moveEvaluations` and `cellVisits`)
+are in `ShoppingRouteOrderWorkBenchmarkTest`.
 
 ## What the numbers do not mean
 
-The first budgets come from one recorded run on a shared 4-core cloud build machine (see the PR of EP-70 for
-command, date and machine); the work counts do not depend on the machine, the choice of 10 percent headroom and of the
+The first budgets (revision 1) were measured on 2026-12-06 on a shared 4-core cloud build machine with
+`./mvnw -B test -Dperf.proposeBudgets=true -Dtest='*Benchmark*Test'` (OpenSearch 2.9.0 in Docker for the search
+scenarios) and repeated until identical; revision 2 (route order) was measured the same way on the same day; the work counts do not depend on the machine, the choice of 10 percent headroom and of the
 sizes 100, 300 and 1000 cells per side is a guess without production data. Work counts do not show memory,
 cache or allocation effects: a regression that keeps the counts equal is invisible here.
