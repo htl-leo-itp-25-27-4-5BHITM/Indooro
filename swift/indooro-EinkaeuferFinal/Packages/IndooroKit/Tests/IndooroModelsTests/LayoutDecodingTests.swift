@@ -83,6 +83,118 @@ final class LayoutDecodingTests: XCTestCase {
         XCTAssertEqual(summary.detailText, "Eurospar • 48 Elemente")
     }
 
+    // MARK: - Zahlen ausserhalb des Bereichs (fix-layout-decoding-number-overflow)
+
+    /// Decoding must throw `DecodingError.dataCorrupted` whose coding path ends in `key`.
+    private func assertDataCorrupted<T: Decodable>(
+        _ type: T.Type, _ json: String, key: String,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        XCTAssertThrowsError(try JSONDecoder().decode(type, from: Data(json.utf8)), json, file: file, line: line) { error in
+            guard case DecodingError.dataCorrupted(let context) = error else {
+                return XCTFail("expected dataCorrupted, got \(error) for \(json)", file: file, line: line)
+            }
+            XCTAssertEqual(context.codingPath.last?.stringValue, key, json, file: file, line: line)
+        }
+    }
+
+    private func elementJSON(_ extra: String) -> String {
+        "{\"id\": 1, \"type\": \"beacon\", \"beaconId\": \"B1\", \"x\": 1, \"y\": 2\(extra)}"
+    }
+
+    private func decodeElement(_ extra: String) throws -> LayoutElement {
+        try JSONDecoder().decode(LayoutElement.self, from: Data(elementJSON(extra).utf8))
+    }
+
+    private func layoutJSON(layoutId: String = "\"L1\"", grid: String = "{\"width\": 10, \"height\": 10}", elements: String = "[]") -> String {
+        "{\"shopName\": \"S\", \"gridSize\": \(grid), \"elements\": \(elements), \"layoutId\": \(layoutId)}"
+    }
+
+    private static let overflowValues = ["1e30", "-1e30", "9.3e18", "18446744073709551615"]
+
+    func testBeaconMajorAndMinorOutsideIntThrowDataCorrupted() {
+        for key in ["beaconMajor", "beaconMinor"] {
+            for value in Self.overflowValues {
+                assertDataCorrupted(LayoutElement.self, elementJSON(", \"\(key)\": \(value)"), key: key)
+            }
+        }
+    }
+
+    func testMeasuredPowerAndAliasesOutsideIntThrowDataCorrupted() {
+        assertDataCorrupted(LayoutElement.self, elementJSON(", \"measuredPowerDbm\": 1e30"), key: "measuredPowerDbm")
+        assertDataCorrupted(LayoutElement.self, elementJSON(", \"major\": 1e30"), key: "major")
+        assertDataCorrupted(LayoutElement.self, elementJSON(", \"minor\": 1e30"), key: "minor")
+    }
+
+    func testLayoutIdOutsideInt64ThrowsDataCorrupted() {
+        for value in ["1e30", "18446744073709551615"] {
+            assertDataCorrupted(LayoutData.self, layoutJSON(layoutId: value), key: "layoutId")
+            let summary = "{\"layoutId\": \(value), \"shopName\": \"S\"}"
+            assertDataCorrupted(LayoutVersionSummary.self, summary, key: "layoutId")
+        }
+    }
+
+    func testValidNumbersAreUnchanged() throws {
+        let element = try decodeElement(", \"beaconMajor\": 65535, \"beaconMinor\": \"7\", \"measuredPowerDbm\": -59.0")
+        XCTAssertEqual(element.beaconMajor, 65535)
+        XCTAssertEqual(element.beaconMinor, 7)
+        XCTAssertEqual(element.measuredPowerDbm, -59)
+        let layout = try JSONDecoder().decode(LayoutData.self, from: Data(layoutJSON(layoutId: "1718000000000").utf8))
+        XCTAssertEqual(layout.layoutId, "1718000000000")
+    }
+
+    func testFractionAndUnparsableStringKeepTheirBehaviour() throws {
+        XCTAssertEqual(try decodeElement(", \"beaconMajor\": 1.5").beaconMajor, 1)
+        XCTAssertNil(try decodeElement(", \"beaconMajor\": \"abc\"").beaconMajor)
+    }
+
+    func testTokenFoundationCannotHoldNeverTraps() {
+        // swift-corelibs-foundation and Apple Foundation may differ: absent or a DecodingError, never a trap.
+        do {
+            let element = try decodeElement(", \"beaconMajor\": 1e999")
+            XCTAssertNil(element.beaconMajor)
+        } catch {
+            XCTAssertTrue(error is DecodingError, "\(error)")
+        }
+    }
+
+    func testGridSizeOutsideBackendLimitThrowsDataCorrupted() throws {
+        for grid in [
+            "{\"width\": 1e30, \"height\": 10}", "{\"width\": -1, \"height\": 10}", "{\"width\": 1001, \"height\": 10}",
+            "{\"width\": 10, \"height\": 1e30}", "{\"width\": 10, \"height\": -1}", "{\"width\": 10, \"height\": 1001}",
+        ] {
+            XCTAssertThrowsError(try JSONDecoder().decode(LayoutData.self, from: Data(layoutJSON(grid: grid).utf8)), grid) { error in
+                guard case DecodingError.dataCorrupted = error else { return XCTFail("\(error) for \(grid)") }
+            }
+        }
+        let edge = try JSONDecoder().decode(LayoutData.self, from: Data(layoutJSON(grid: "{\"width\": 1000, \"height\": 0}").utf8))
+        XCTAssertEqual(edge.gridSize.width, 1000)
+        XCTAssertEqual(edge.gridSize.height, 0)
+    }
+
+    func testElementGeometryBeyondBoundThrowsDataCorrupted() throws {
+        assertDataCorrupted(LayoutElement.self, "{\"id\": 1, \"type\": \"shelf\", \"x\": 1e30, \"y\": 2}", key: "x")
+        assertDataCorrupted(LayoutElement.self, "{\"id\": 1, \"type\": \"shelf\", \"x\": 1, \"y\": -2001}", key: "y")
+        assertDataCorrupted(LayoutElement.self, "{\"id\": 1, \"type\": \"shelf\", \"x\": 1, \"y\": 2, \"width\": 5000}", key: "width")
+        assertDataCorrupted(LayoutElement.self, "{\"id\": 1, \"type\": \"shelf\", \"x\": 1, \"y\": 2, \"height\": 1e30}", key: "height")
+        let edge = try JSONDecoder().decode(
+            LayoutElement.self,
+            from: Data("{\"id\": 1, \"type\": \"shelf\", \"x\": -2000, \"y\": 2000, \"width\": 2000, \"height\": 2000}".utf8)
+        )
+        XCTAssertEqual(edge.width, 2000)
+        XCTAssertEqual(edge.x, -2000)
+    }
+
+    func testAllBundledLayoutFixturesStillDecode() throws {
+        struct Envelope: Decodable { let layout: LayoutData }
+        let plain = try JSONDecoder().decode(LayoutData.self, from: ModelFixtures.data("Layouts/layout-demosupermarkt.json"))
+        XCTAssertEqual(plain.elements.count, 55)
+        let current = try JSONDecoder().decode(Envelope.self, from: ModelFixtures.data("store-layout-current.json")).layout
+        XCTAssertEqual(current.elements.count, 48)
+        let rotated = try JSONDecoder().decode(Envelope.self, from: ModelFixtures.data("store-layout-rotated-shelf-no-label.json")).layout
+        XCTAssertEqual(rotated.elements.count, 4)
+    }
+
     // MARK: - Produkte
 
     func testProductsSearchMilchDecodes() throws {
