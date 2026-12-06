@@ -346,3 +346,5 @@ NOTE  2026-12-06T21:08Z merged #462 (EP-109, integration merge verified: Indooro
 NOTE  2026-12-06T21:08Z EP-111 split-editor-shared-contracts-chunk planned, PR #473 (contracts chunk 149342 of 150000; hard chunkJS 120000 proposed), plan review running; new idea EP-112 lazy-load-store-only-editor-panels queued by planner
 CLAIM 2026-12-06T20:41Z bound-pdf-parsing-time-and-memory session_01HmikhQp34HgMBrRjfmAz4v (catalog lane free; plan #453 merged)
 CLAIM 2026-12-06T20:41Z bound-code-built-element-geometry-in-ios-graph(EP-113, planning) session_01HmikhQp34HgMBrRjfmAz4v
+NOTE  2026-12-06T20:45Z EP-111 plan #473 review APPROVE (fixed group cycle: reachability moved to editor-base; prototype chunks 57300/31660/23260/47440 raw) -> merged; EP-54 implemented, draft #474 (autosave only, undo/redo pre-existing; lazy LocalDraftController keeps editor core 149778), independent review running; #470 integration merge verified (IndooroKit 727/0/3skip)
+CLAIM 2026-12-06T20:45Z split-editor-shared-contracts-chunk session_01HmikhQp34HgMBrRjfmAz4v (admin-ui lane; plan #473 merged)
