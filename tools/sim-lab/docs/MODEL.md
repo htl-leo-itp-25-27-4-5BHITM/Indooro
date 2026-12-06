@@ -1,0 +1,172 @@
+# Simulation model (`indooro-sim-lab`)
+
+**Everything described here is simulated.** The package writes recordings with `origin: simulated`; no number in this
+document or in a generated file was measured by the Indooro team, and no output is an accuracy claim. Public datasets
+are class `external`, only recordings made by the team with real devices are `measured`.
+
+Contents: model equations, observation chain, parameters with source class, scenario catalogue, declared versus world,
+what the simulator cannot represent, changelog. Entry points: `simlab describe params|scenarios|limits`.
+
+## 1. Model equations
+
+For every packet from beacon *b* at time *t*, receiver position *p* and heading:
+
+```
+rssi = p1m - 10 n log10(max(d, d0)) - L_shelf - L_body + S_b(p) + T_b(t) + F + offset_device + offset_unit(b) + extra_b
+```
+
+| Term | Meaning | Implementation |
+|---|---|---|
+| `p1m`, `n`, `d0` | log-distance path loss, RSSI at 1 m, exponent, near-field clamp | `signal.path_loss_rssi` |
+| `L_shelf` | shelving on the direct line, from the derived blocked cells (`spatial.py`): `per_metre` (default: `shelf_loss_db_per_m` times the metres of the line inside blocking elements, plus a constant random extra per (beacon, element) with std `shelf_loss_var_db`), `count` (`shelf_loss_db` per crossed element) or `none`; capped at `max_shelf_loss_db`. The line is sampled every 0.1 m (0.2 m for `count`). | `layout.StoreGrid.blocked_length`, `signal.SignalSimulator.obstacle_loss` |
+| `L_body` | raised-cosine loss up to `body_loss_db` when the beacon is behind the walking direction | `signal.body_loss` |
+| `S_b(p)` | Gudmundson shadowing: Gaussian field per beacon, std `sigma_shadow_db`, exponential correlation with `d_corr_m` (sum of 64 sinusoids) | `signal.ShadowField` |
+| `T_b(t)` | optional AR(1) temporal term per beacon, std `sigma_people_db`, time constant `tau_people_s`; **off by default** | `signal.SignalSimulator._temporal` |
+| `F` | fast fading, independent Gaussian per packet, std `sigma_fast_db` | `signal.SignalSimulator.packets_vec` |
+| offsets | `device_offset_db` (one per run), `offset_unit(b)` ~ N(0, `beacon_offset_sigma_db`) once per beacon, `extra_b` a scenario offset | |
+
+Packets are sent every `adv_interval_s` plus a uniform delay of 0 to 10 ms. A packet is dropped when a Bernoulli draw with
+probability `loss_base` succeeds, when the beacon is dead (or flaky) at that time, or when the value is below
+`sensitivity_dbm`.
+
+Randomness: `rng.stream(seed, name, *key)` (stream names `walker, shadow, unit, packets, failures, people, layout, element`;
+key = beacon id, run, element id). Adding or removing a beacon never changes the draws of the other beacons; changing the
+walker does not change the shadow fields. No wall clock, no global numpy state. Determinism holds for the same package
+version and the same pinned numpy; `tests/test_golden_and_performance.py` pins a digest.
+
+## 2. Observation chain (iOS receiver, emulated)
+
+1. `ranging` mode: per beacon and 1 s window the mean RSSI of the window's packets, rounded half up to an integer dBm;
+   no line for an empty window.
+2. `accuracy` (m) from the aggregated RSSI `r` and the beacon's **declared** measured power `m`: `ratio = r / m`;
+   `ratio^acc_near_exp` for `ratio < 1`, else `acc_a * ratio^acc_b + acc_c`, at least `acc_floor`.
+   This is the widely used community approximation, **not** Apple's algorithm (class assumption).
+3. `proximity`: `immediate` below `prox_immediate_m`, `near` below `prox_near_m`, else `far`.
+4. `rssi_packets` mode: one `source: rssi` line per received packet, no accuracy.
+
+The declared measured power defaults to `round(p1m)` of the world; the scenario `wrong-measured-power` shifts only the
+declared value.
+
+## 3. Parameters
+
+Source classes: `literature` (publication or datasheet number), `external_data` (computed by us from a public dataset),
+`assumption` (no evidence; replace with own measurements). References: `lit:[n]` = numbered reference of
+`docs/engineering/research/ble-signal-literature.md`, `ds:<id>` = dataset of `ble-datasets.md`. The parameter source table
+is `docs/engineering/research/beacon-signal/PARAMETERS.md`; the last two columns record, checked against
+`experiments/sprint_beacon_signal.py` and `experiments/uji_library.py` (and `RESULTS.md`), whether that experiment
+sweeps the parameter (`swept`), keeps the default (`fixed`), or fits it from the public dataset (`fitted`; the UJI
+experiment does not run the simulator). Named worlds `nominal`, `pessimistic`, `optimistic` (`scenarios/worlds/*.json`)
+hold the middle, the harder end and the easier end of the ranges for the parameters that have a direction; `nominal`
+equals the registry defaults.
+
+The table is generated: `simlab describe params --markdown`. `tests/test_model_doc.py` and the CI workflow fail when
+it differs.
+
+<!-- params:begin -->
+| Parameter | Default | Unit | Range | Class | Refs | Sprint experiment | UJI experiment | Note |
+|---|---|---|---|---|---|---|---|---|
+| `p1m_dbm` | -66.0 | dBm | -72.0 .. -60.0 | literature | lit:[1] | fixed | fitted | iBKS105 datasheet: TX -12 dBm gives -66 to -68 dBm at 1 m, 0 dBm gives -56 to -59 dBm; installed TX power unknown. Default moved from -65 to the edge of the cited -12 dBm range. |
+| `path_loss_n` | 2.3 | 1 | 2.0 .. 2.6 | literature | lit:[1], lit:[2], lit:[3] | swept | fitted | Open aisles 2.0 to 2.4, corridor 2.2 to 2.6. |
+| `d0_m` | 0.3 | m | 0.1 .. 0.5 | assumption | none found | fixed | not used | Near-field clamp, avoids the singularity at d = 0. |
+| `sigma_shadow_db` | 5.0 | dB | 3.0 .. 7.0 | external_data | ds:uji-ble-db, lit:[3] | swept | fitted | Slow part of the UJI library total residual 6.1 to 6.5 dB: sqrt(5.0^2 + 3.5^2) = 6.1. The split slow/fast is an assumption. |
+| `d_corr_m` | 3.0 | m | 1.0 .. 5.0 | assumption | none found | fixed | not used | Gudmundson decorrelation distance; typical indoor values 1 to 5 m, no BLE supermarket value found. |
+| `sigma_fast_db` | 3.5 | dB | 2.0 .. 5.0 | literature | lit:[6], ds:uji-ble-db | fixed | not used | Composite channel std 3 to 6 dB (lit:[6]); UJI static std median 3.8 dB. |
+| `obstacle_model` | per_metre | enum | none .. count | assumption | none found | fixed | not used | per_metre (loss per metre inside shelving), count (loss per crossed element), none. |
+| `shelf_loss_db_per_m` | 2.0 | dB/m | 0.0 .. 4.0 | assumption | none found | swept | fitted | No measurement for filled supermarket shelves found; UJI library stacks give about 1 dB per shelf (CI 0.9 to 1.4). |
+| `shelf_loss_db` | 6.0 | dB | 3.0 .. 9.0 | assumption | none found | fixed | not used | Obstacle model `count`: loss per crossed element. |
+| `max_shelf_loss_db` | 24.0 | dB | 12.0 .. 36.0 | assumption | none found | fixed | not used | Cap: diffraction over and around shelves limits the loss. |
+| `shelf_loss_var_db` | 1.5 | dB | 0.0 .. 3.0 | assumption | none found | fixed | not used | Std of a constant extra loss per crossed element (stock differs). |
+| `body_loss_db` | 10.0 | dB | 5.0 .. 15.0 | literature | lit:[9], lit:[3] | fixed | not used | Body in the path 10 to 20 dB; low end used (only a back-loss function, no carrying position). |
+| `device_offset_db` | 0.0 | dB | -6.5 .. 6.5 | assumption | none found | swept | fitted | Android spread 13 dB (lit:[4]); no iPhone value found. |
+| `beacon_offset_sigma_db` | 1.5 | dB | 0.0 .. 3.0 | assumption | none found | fixed | not used | Same-model units differ by up to 5 dB median (lit:[3]); the std is an assumption. |
+| `adv_interval_s` | 0.5 | s | 0.1 .. 0.9 | assumption | none found | swept | not used | Project start value 500 ms, dry-run not confirmed; installed hardware unknown. |
+| `loss_base` | 0.1 | 1 | 0.0 .. 0.2 | assumption | none found | swept | not used | Literature values (lit:[12]) come from other hardware and reach 0.6 (scan range 0 to 0.6 as a stress parameter). |
+| `sensitivity_dbm` | -95.0 | dBm | -99.0 .. -91.0 | assumption | none found | fixed | not used | Datasheet shows reception to -99 dBm; phone sensitivity unknown. |
+| `ranging_period_s` | 1.0 | s | 1.0 .. 1.0 | literature | lit:[17] | fixed | not used | Apple sample code comment (AirLocate), not guaranteed. |
+| `sigma_people_db` | 0.0 | dB | 0.0 .. 6.0 | assumption | none found | fixed | not used | AR(1) temporal term std; off by default (scenario crowd-body). |
+| `tau_people_s` | 10.0 | s | 5.0 .. 30.0 | assumption | none found | fixed | not used | AR(1) time constant, 5 to 30 s is an assumption. |
+| `acc_a` | 0.89976 | 1 | 0.72 .. 1.08 | assumption | none found | fixed | not used | Community approximation of CoreLocation accuracy (ratio >= 1): a * ratio^b + c. Not Apple's documented algorithm. |
+| `acc_b` | 7.7095 | 1 | 6.2 .. 9.3 | assumption | none found | fixed | not used | Exponent of the community accuracy formula. |
+| `acc_c` | 0.111 | m | 0.09 .. 0.13 | assumption | none found | fixed | not used | Offset of the community accuracy formula. |
+| `acc_near_exp` | 10.0 | 1 | 8.0 .. 12.0 | assumption | none found | fixed | not used | Exponent for ratio < 1: accuracy = ratio^acc_near_exp. |
+| `acc_floor` | 0.01 | m | 0.001 .. 0.1 | assumption | none found | fixed | not used | Smallest accuracy written, so that the pipeline accepts the line (accuracy > 0). |
+| `prox_immediate_m` | 0.5 | m | 0.3 .. 0.7 | assumption | none found | fixed | not used | proximity immediate if accuracy < this. |
+| `prox_near_m` | 3.0 | m | 2.0 .. 4.0 | assumption | none found | fixed | not used | proximity near if accuracy < this, else far. |
+<!-- params:end -->
+
+## 4. Declared versus world (anti-circularity)
+
+A scenario has two separate blocks. `declared` is what the estimator is told: beacon positions in the replay layout and
+the measured power in `session.beacons`. `world` is what the radio does. They diverge in the mismatch scenarios
+(`misplaced-beacon`, `wrong-measured-power`, `device-offset`). The simulator knows no estimator, and `<id>-seed<N>.world.json`
+(actual positions, resolved parameters) is for debugging and the benchmark manifest, never an estimator input. A
+benchmark that tunes an estimator on the same world parameters it is evaluated on measures nothing: use a named world
+that differs from the one the estimator assumes.
+
+## 5. Scenario catalogue
+
+Generated with `simlab generate <id> --seed N --out DIR [--layout builtin:testroom|FILE] [--plan CSV] [--world NAME]`.
+All 13 run on `builtin:demo-supermarket` (default) and `builtin:testroom`; beacon ids are `SIM01`, `SIM02`, ...
+
+| id | walker | deviation (observable effect) |
+|---|---|---|
+| `standing` | stand in an aisle, 120 s | none; baseline jitter |
+| `straight` | aisle_traverse | none |
+| `aisle-change` | aisle_change | none; aisle switch through a cross aisle |
+| `u-turn` | u_turn | heading reverses, body loss flips |
+| `pass-beacon` | pass_beacon | passes within 1 m of the beacon a walker can get closest to |
+| `pause` | pause_tour 6 stops x 8 s | standing windows inside a walk, truth markers `M1`... |
+| `sparse-area` | sparse_area_walk | 14 m grid plan; endpoints hear at most 2 beacons within 10 m |
+| `beacons-dead` | aisle_traverse for 180 s | `SIM01` dead from 0 s, `SIM02` to `SIM04` dead 90 s to 150 s |
+| `misplaced-beacon` | straight | `SIM03` declared 3 m in x away from where it radiates |
+| `wrong-measured-power` | straight | declared measured power +6 dB for all |
+| `device-offset` | straight | `device.offsetDb` -8 dB |
+| `crowd-body` | pause_tour | `sigma_people_db` 4, `tau_people_s` 10, `body_loss_db` 15 |
+| `slow-interval` | straight | `adv_interval_s` 1.0 |
+
+Automatic selections are deterministic: "auto" aisle = the aisle with most cells in the largest walkable component (ties:
+order of the spatial model); `pause_tour` stops are evenly spaced over the shelf-adjacent cells in row-major order.
+
+## 6. Recording output
+
+`<id>-seed<N>.jsonl` is `indooro-recording/3`, `origin: simulated`, `source` = generator `indooro-sim-lab`, version, seed,
+scenario id, SHA-256 of the canonical JSON of the resolved parameters, declared block, walker, events, device, beacon plan
+and package version. `truth` lines (`kind: continuous`) once per second, marker truth at the start of each pause. Measurement
+lines carry no coordinates. `<id>-seed<N>.layout.json` is the replay layout with beacon elements at the declared positions.
+
+## What the simulator cannot represent
+
+- **ray tracing and per-material propagation**: Shelf loss is a line-integral assumption; there is no ray tracing and no per-material propagation.
+- **measured supermarket shelf attenuation**: No measured supermarket shelf attenuation exists in the model; the default is an assumption (UJI library stacks give about 1 dB per shelf).
+- **per-channel (37/38/39) effects**: Only composite fast fading; the literature reports channel offsets of at least 5 dB.
+- **Apple's real accuracy and aggregation algorithm**: CoreLocation `accuracy`, `proximity` and the 1 s aggregation are emulated with a community formula, not Apple's algorithm.
+- **iPhone-model offsets**: No iPhone-model offsets are known; one device offset per run.
+- **phone orientation and carrying position**: Only a back-loss function of the walking direction; no antenna pattern, no hand or pocket carrying.
+- **crowd dynamics beyond an AR(1) term**: People are one optional AR(1) term per beacon, no crowd dynamics.
+- **interference**: No Wi-Fi or other 2.4 GHz interference.
+- **moving metal**: No carts or other moving metal.
+- **battery and temperature drift**: Beacon power is constant over a run.
+- **real shopper behaviour**: Stops and speeds are scripted, not observed.
+- **multi-floor**: One floor only.
+- **clock error**: Perfect timestamps; no clock drift between phone and reference.
+- **iOS scan throttling**: iOS scan throttling and background behaviour are not modelled.
+
+Therefore simulated results rank estimators under stated assumptions and are never an accuracy claim.
+
+## Changelog
+
+- 0.1.0 (EP-08 `add-simulation-lab-core`):
+  - Random streams keyed by (seed, name, beacon id): the draws for a given seed differ from the sprint prototype (same
+    distributions); research results under `docs/engineering/research/beacon-signal/` are not rewritten.
+  - Default `p1m_dbm` moved from -65 to -66 dBm (edge of the cited -66 to -68 dBm range for TX -12 dBm; -65 lay between the
+    two cited ranges). All other defaults were re-checked against `ble-signal-literature.md` sections 1 and 3: `path_loss_n`
+    2.3, `sigma_fast_db` 3.5, `body_loss_db` 10 and `ranging_period_s` 1.0 lie inside cited ranges; `sigma_shadow_db` 5.0 is
+    `external_data` (UJI), the rest are `assumption`.
+  - Spatial model: the grid derivation now follows `spatial-store-model` (rotated elements, every type except
+    `beacon, entrance, anchor, poi` blocks, so coolers and freezers block; shelf loss uses the blocking element of each
+    cell). Re-running `experiments/sprint_beacon_signal.py --quick` on the demo supermarket before and after only this
+    change gave identical numbers in E1 to E4 (the demo layout has shelves, checkouts and an entrance only). The UJI experiment
+    needs `research-data/`, which is not in the repository; it was not re-run.
+  - New: AR(1) temporal term (off), observation chain with `accuracy` and `proximity`, scenario files, CLI.
+  - Shelf loss is computed at the exact receiver position (cached per position), not per 0.25 m bucket as the design
+    proposed; the run time budget is met without bucketing.

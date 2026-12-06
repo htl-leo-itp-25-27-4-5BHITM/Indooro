@@ -67,7 +67,7 @@ PARAMS: Dict[str, ParamSpec] = {s.name: s for s in [
        "Body in the path 10 to 20 dB; low end used (only a back-loss function, no carrying position).",
        cited=((10.0, 20.0),), bad_end="high"),
     _p("device_offset_db", 0.0, "dB", -6.5, 6.5, "assumption", ("none found",),
-       "Android spread 13 dB (lit:[4]); no iPhone value found.", uji="fitted"),
+       "Android spread 13 dB (lit:[4]); no iPhone value found.", sprint="swept", uji="fitted"),
     _p("beacon_offset_sigma_db", 1.5, "dB", 0.0, 3.0, "assumption", ("none found",),
        "Same-model units differ by up to 5 dB median (lit:[3]); the std is an assumption.", bad_end="high"),
     _p("adv_interval_s", 0.5, "s", 0.1, 0.9, "assumption", ("none found",),

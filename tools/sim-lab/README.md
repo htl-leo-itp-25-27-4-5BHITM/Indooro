@@ -17,6 +17,23 @@ pytest tools/sim-lab/tests -q                                                   
 Python 3.11 or newer. Extras: `proto` (scipy, research estimators), `experiments` (scipy, pandas, matplotlib).
 No network access is needed or used.
 
+## Quick start
+
+```bash
+simlab describe scenarios                       # the 13 catalogue scenarios
+simlab generate straight --seed 1 --out /tmp/x  # writes straight-seed1.jsonl, .layout.json, .world.json
+simlab generate pause --seed 2 --out /tmp/y --layout builtin:testroom --world pessimistic
+simlab describe params --markdown               # parameter registry with source class
+simlab validate my-scenario.json                # exit 2 with the JSON path of an invalid key
+```
+
+Exit codes: 0 ok, 2 invalid input, 3 generation error. The same arguments always give byte-identical files.
+`<id>-seed<N>.jsonl` is an `indooro-recording/3` file (`origin: simulated`), `.layout.json` the replay layout with the
+declared beacon positions, `.world.json` the actual positions and resolved parameters (debugging, never an estimator
+input). Running estimators and computing accuracy is the job of the follow-up change `add-positioning-benchmark-harness`.
+
+Outputs are simulated and are not an accuracy claim. The limits are listed in `docs/MODEL.md`.
+
 ## Research prototypes
 
 `indooro_sim/estimators.py`, `indooro_sim/metrics.py` and `experiments/` are research prototypes from the sprint
