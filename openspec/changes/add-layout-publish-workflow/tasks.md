@@ -21,12 +21,12 @@
 - [x] 2.3 `admin/dto/LayoutDtos.java`: `LayoutPublishRequest(@Size(max = 500) String note, UUID expectedActiveLayoutId)` and `LayoutPublicationResponse`.
 - [x] 2.4 `admin/service/StoreLayoutAdminService.java`: `activateLayoutVersion(UUID, UUID, LayoutPublishRequest)` per design decision 3 (keep a 2-argument overload delegating with null so existing callers and tests compile); record insertion in `saveLayoutVersion`; new `listPublications(UUID storeId, Integer limit)`. Keep the EP-12 `reachability` field on the activate response when present. Make 1.1 to 1.4 and 1.7 green.
 - [x] 2.5 `resource/admin/StoreLayoutAdminResource.java`: optional `@Valid LayoutDtos.LayoutPublishRequest` body on `activateLayoutVersion` (not `@NotNull`), `@GET @Path("/publications")` with `@Operation(operationId = "listStoreLayoutPublications")` and `@QueryParam("limit")`. Make 1.5 and 1.6 green.
-- [ ] 2.6 `cd backend/indooro_server && ./mvnw -B test` is green.
+- [x] 2.6 `cd backend/indooro_server && ./mvnw -B test` is green.
 
 ## 3. Contract
 
 - [x] 3.1 `openspec/specs/shared-api/openapi.yaml`: optional `requestBody` (`required: false`) on `activateStoreLayoutVersion` with schema `LayoutPublishRequest`, response `"409": { $ref: "#/components/responses/Conflict" }` and `"400"`; path `/api/stores/{storeId}/layout/publications` (GET, `x-indooro-access: role:admin|region-manager|store-manager`, `x-indooro-consumers: [admin-ui]`, query `limit` integer 1..200 default 50); schemas `LayoutPublishRequest`, `LayoutPublicationResponse`.
-- [ ] 3.2 At the repository root: `npm ci --no-audit --no-fund`, `npm run contract:types`, then `npm run contract:lint`, `npm run contract:types:check`, `npm run contract:mobile:check`, `npm run contract:test`; `npm run contract:parity` after a backend build (as in CI).
+- [x] 3.2 At the repository root: `npm ci --no-audit --no-fund`, `npm run contract:types`, then `npm run contract:lint`, `npm run contract:types:check`, `npm run contract:mobile:check`, `npm run contract:test`; `npm run contract:parity` after a backend build (as in CI).
 
 ## 4. Admin UI tests first
 
@@ -45,8 +45,8 @@
 
 ## 7. Final verification
 
-- [ ] 7.1 `cd admin-ui && npm run typecheck && npm run lint && npm test && npm run build` and `npm run test:browser -- tests/browser/editor-route.spec.ts`.
-- [ ] 7.2 `cd backend/indooro_server && ./mvnw -B verify` (needs Docker for dev services; runs the Flyway migration).
-- [ ] 7.3 `npx -y @fission-ai/openspec@1.3.1 validate add-layout-publish-workflow --strict` and `validate --all --strict`.
+- [x] 7.1 `cd admin-ui && npm run typecheck && npm run lint && npm test && npm run build` and `npm run test:browser -- tests/browser/editor-route.spec.ts`.
+- [x] 7.2 `cd backend/indooro_server && ./mvnw -B verify` (needs Docker for dev services; runs the Flyway migration).
+- [x] 7.3 `npx -y @fission-ai/openspec@1.3.1 validate add-layout-publish-workflow --strict` and `validate --all --strict`.
 - [ ] 7.4 Update `docs/engineering/backlog.yaml` status; PR body lists "Found, not fixed" (for example: any role may publish to customers, no retention for versions or publications).
 - [ ] 7.5 (Mensch: team answers open questions 1 to 3 of `design.md`; none blocks the implementation.)
