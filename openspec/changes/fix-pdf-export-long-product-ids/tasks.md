@@ -23,7 +23,7 @@
 
 ## 4. Verification
 
-- [ ] 4.1 `cd backend/indooro_server && /tmp/claude-0/heavy.sh mvn -B verify -Dquarkus.http.test-port=0 > /tmp/claude-0/ep99-verify.log 2>&1`; read only the tail: BUILD SUCCESS, no test of the `Pdf*` classes skipped, counts recorded in the PR (needs Docker for dev services; if Docker is not available run the four classes of 2.3 and list the full run as `(Lokal: Docker)`).
-- [ ] 4.2 `npx -y @fission-ai/openspec@1.3.1 validate fix-pdf-export-long-product-ids --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict` pass.
-- [ ] 4.3 Run `mvn -B test -Dtest=PdfImportServicePropertyTest -Dquarkus.http.test-port=0` three times in a row (jqwik picks a new random seed each run; the database file `.jqwik-database` is not committed) and record that all three are green. A failing run: keep its seed from the output and name it in the PR.
-- [ ] 4.4 PR description (guide section 7) names the PR #398 counterexample, the measured widths, and "Found, not fixed": null, zero and negative ids are still lost on re-import (design open question 1).
+- [x] 4.1 `cd backend/indooro_server && /tmp/claude-0/heavy.sh mvn -B verify -Dquarkus.http.test-port=0 > /tmp/claude-0/ep99-verify.log 2>&1`; read only the tail: BUILD SUCCESS, no test of the `Pdf*` classes skipped, counts recorded in the PR (needs Docker for dev services; if Docker is not available run the four classes of 2.3 and list the full run as `(Lokal: Docker)`).
+- [x] 4.2 `npx -y @fission-ai/openspec@1.3.1 validate fix-pdf-export-long-product-ids --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict` pass.
+- [x] 4.3 Run `mvn -B test -Dtest=PdfImportServicePropertyTest -Dquarkus.http.test-port=0` three times in a row (jqwik picks a new random seed each run; the database file `.jqwik-database` is not committed) and record that all three are green. A failing run: keep its seed from the output and name it in the PR.
+- [x] 4.4 PR description (guide section 7) names the PR #398 counterexample, the measured widths, and "Found, not fixed": null, zero and negative ids are still lost on re-import (design open question 1).
