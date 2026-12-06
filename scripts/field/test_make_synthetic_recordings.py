@@ -17,6 +17,18 @@ def read(path):
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
+# sha256 of every file written by write_all, recorded BEFORE the channel-model adoption (EP-25, task 1.3).
+# A changed hash means the generator output changed. Fix the code, not the table; a table change needs a
+# recorded decision in the PR.
+GOLDEN_SHA256 = {
+    "rehearsal-eval-1.jsonl": "c1a857d5f56dfb911d7cdfb7b9cd9cebef1ba87dd818c7d0404aa06c73301f08",
+    "rehearsal-eval-2.jsonl": "65d4c59e74c8b6b566062f62390d02e5585c833067e279fb8d6ad373648b5812",
+    "rehearsal-eval-3.jsonl": "1428f60f89ec21f17b851e3adae28ad6ca84c1576272a433823692216144344f",
+    "rehearsal-eval-bad-beacon4.jsonl": "115016539e75fd30ca80d1e9c9b88bfe9e1ee730ece935c4e9f31bf34347dded",
+    "rehearsal-calibration-1.jsonl": "9b6fc1d63e5053c2e22cffe2a3ae06f3ffac04987105020bb6c016856fddd457",
+}
+
+
 class GeneratorTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -28,6 +40,20 @@ class GeneratorTests(unittest.TestCase):
         second = msr.write_all(self.out / "b")
         for a, b in zip(first, second):
             self.assertEqual(a.read_bytes(), b.read_bytes(), a.name)
+
+    def test_output_matches_the_recorded_golden_hashes(self):
+        written = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in msr.write_all(self.out)}
+        self.assertEqual(written, GOLDEN_SHA256)
+
+    def test_channel_constants_equal_the_field_testroom_profile(self):
+        # EP-25 task 5.1: the generator constants come from channel/profiles (profile field-testroom).
+        profile = json.loads((msr.REPO_ROOT / "channel" / "profiles" / "indooro-channel-profiles.json").read_text(encoding="utf-8"))
+        params = next(p for p in profile["profiles"] if p["id"] == "field-testroom")["params"]
+        self.assertEqual(msr.TX_POWER_AT_1M, params["p1m_dbm"])
+        self.assertEqual(msr.PATH_LOSS_EXPONENT, params["path_loss_n"])
+        self.assertEqual(msr.DEFAULT_RSSI_SIGMA_DB, params["sigma_fast_db"])
+        self.assertEqual(msr.RunSpec.__dataclass_fields__["rssi_sigma_db"].default, params["sigma_fast_db"])
+        self.assertEqual(msr.FLOOR_DISTANCE_M, params["d0_m"])
 
     def test_committed_layout_fixture_matches_the_generator(self):
         self.assertEqual(msr.LAYOUT_FIXTURE.read_text(encoding="utf-8"), msr.dump_layout(msr.build_layout()))

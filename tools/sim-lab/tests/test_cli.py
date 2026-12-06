@@ -63,7 +63,7 @@ def test_describe_limits_markdown_has_the_section():
 
 def test_describe_scenarios_lists_all():
     ids = [e["id"] for e in json.loads(run("describe", "scenarios").stdout)]
-    assert len(ids) == 13 and "crowd-body" in ids
+    assert len(ids) == 21 and "crowd-body" in ids and "crowd-busy" in ids  # 13 BLE + 5 motion + 3 crowd (EP-59)
 
 
 def test_validate_ok_and_invalid(tmp_path):

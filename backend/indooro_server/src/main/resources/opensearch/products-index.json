@@ -37,6 +37,14 @@
           "type": "ngram",
           "min_gram": 3,
           "max_gram": 12
+        },
+        "de_decompound": {
+          "type": "dictionary_decompounder",
+          "word_list": [],
+          "min_word_size": 8,
+          "min_subword_size": 4,
+          "max_subword_size": 15,
+          "only_longest_match": false
         }
       },
       "analyzer": {
@@ -101,6 +109,29 @@
             "german_normalization",
             "de_fold"
           ]
+        },
+        "de_compound_index": {
+          "type": "custom",
+          "tokenizer": "whitespace",
+          "filter": [
+            "lowercase",
+            "de_wdg",
+            "german_normalization",
+            "de_fold",
+            "de_decompound",
+            "de_stem"
+          ]
+        },
+        "de_compound_search": {
+          "type": "custom",
+          "tokenizer": "standard",
+          "filter": [
+            "lowercase",
+            "german_normalization",
+            "de_fold",
+            "de_decompound",
+            "de_stem"
+          ]
         }
       }
     }
@@ -128,6 +159,11 @@
             "type": "text",
             "analyzer": "de_parts_index",
             "search_analyzer": "de_parts_search"
+          },
+          "compound": {
+            "type": "text",
+            "analyzer": "de_compound_index",
+            "search_analyzer": "de_compound_search"
           }
         }
       },

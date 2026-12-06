@@ -55,6 +55,31 @@ class PdfImportServiceBoundsTest {
     }
 
     @Test
+    void lineParserAcceptsTheLargestIntegerId() {
+        List<ImportItem> items = importService.parseExtractedText("B1-P1 2147483647 Milch 1/1/1/1");
+
+        assertEquals(1, items.size());
+        assertEquals(2147483647, items.get(0).id());
+        assertEquals("Milch", items.get(0).name());
+        assertEquals("1/1/1/1", items.get(0).layoutCode());
+    }
+
+    @Test
+    void lineParserKeepsItemWithNullIdWhenTenDigitIdOverflowsInteger() {
+        List<ImportItem> items = importService.parseExtractedText("B1-P1 9999999999 Milch 1/1/1/1");
+
+        assertEquals(1, items.size());
+        assertEquals(null, items.get(0).id());
+        assertEquals("Milch", items.get(0).name());
+        assertEquals("1/1/1/1", items.get(0).layoutCode());
+    }
+
+    @Test
+    void lineParserRejectsElevenDigitId() {
+        assertEquals(List.of(), importService.parseExtractedText("B1-P1 12345678901 Milch 1/1/1/1"));
+    }
+
+    @Test
     void rejectsFileLargerThan10Mb() {
         byte[] tooLarge = new byte[10 * 1024 * 1024 + 1];
         assertThrows(PdfInputException.class, () -> importService.importFromPdf(tooLarge));

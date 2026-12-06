@@ -31,6 +31,7 @@ class ParamSpec:
     bad_end: Optional[str] = None                 # "low" or "high": the end that makes positioning harder
     sprint: str = "fixed"         # use in experiments/sprint_beacon_signal.py: swept | fixed
     uji: str = "not used"         # use in experiments/uji_library.py: fitted | not used
+    group: str = "signal"         # signal | motion (EP-27) | crowd (EP-59)
 
 
 def _p(*a, **k) -> ParamSpec:
@@ -92,6 +93,86 @@ PARAMS: Dict[str, ParamSpec] = {s.name: s for s in [
     _p("prox_near_m", 3.0, "m", 2.0, 4.0, "assumption", ("none found",), "proximity near if accuracy < this, else far."),
 ]}
 
+
+def _m(name, value, unit, low, high, note, bad_end=None) -> ParamSpec:
+    """Motion parameter (EP-27 add-motion-simulation-for-pdr): always `assumption`, no sprint or UJI use."""
+    return ParamSpec(name, value, unit, low, high, "assumption", ("none found",), note, bad_end=bad_end,
+                     sprint="not used", uji="not used", group="motion")
+
+
+MOTION_PARAMS: Dict[str, ParamSpec] = {s.name: s for s in [
+    _m("step_length_m", 0.72, "m", 0.55, 0.85,
+       "Mean true step length of a person. Differs from the app's stepLengthMeters 0.7 on purpose (no shared constants)."),
+    _m("step_length_person_sd", 0.06, "relative", 0.0, 0.15, "Std of the per-run step length factor (people differ).", "high"),
+    _m("step_length_within_sd", 0.05, "relative", 0.0, 0.15, "Std of the per-step length factor within a run.", "high"),
+    _m("p_miss", 0.03, "prob", 0.0, 0.15, "Probability that the pedometer does not count a true step.", "high"),
+    _m("cart_p_miss", 0.20, "prob", 0.05, 0.50, "p_miss when the scenario flag motion.cart is true (arm rests on a shopping cart).", "high"),
+    _m("false_step_rate_hz", 0.0, "1/s", 0.0, 0.1, "Poisson rate of counted steps while standing (hand movement); off by default.", "high"),
+    _m("step_latency_s", 0.8, "s", 0.2, 2.0, "Delay between a true step and the pedometer update that shows it; not documented by Apple.", "high"),
+    _m("step_latency_sd", 0.2, "s", 0.0, 0.5, "Jitter of the step latency.", "high"),
+    _m("step_report_period_s", 1.0, "s", 0.5, 3.0, "Pedometer updates are batched on this period (per-run phase).", "high"),
+    _m("distance_bias", 0.0, "relative", -0.2, 0.2, "Relative error of the pedometer distance; positive = too long.", "high"),
+    _m("heading_rate_hz", 5.0, "Hz", 1.0, 10.0, "Compass update rate.", "low"),
+    _m("heading_lag_s", 0.5, "s", 0.1, 2.0, "Time constant of the circular first-order lag of the device heading.", "high"),
+    _m("heading_bias_sd_deg", 8.0, "deg", 0.0, 25.0, "Std of the per-run compass bias (calibration, carrying).", "high"),
+    _m("heading_drift_sd_deg", 4.0, "deg", 0.0, 10.0, "Std of the bounded Ornstein-Uhlenbeck heading drift.", "high"),
+    _m("heading_drift_tau_s", 30.0, "s", 5.0, 120.0, "Time constant of the heading drift; longer means a more persistent error.", "high"),
+    _m("heading_noise_sd_deg", 3.0, "deg", 0.5, 8.0, "Std of white heading noise per sample.", "high"),
+    _m("heading_accuracy_base_deg", 10.0, "deg", 5.0, 25.0,
+       "Reported accuracy outside disturbance zones; does not depend on the actual error (as for a real compass).", "high"),
+    _m("heading_dropout_prob", 0.0, "prob", 0.0, 0.2, "Probability that a heading sample is not delivered.", "high"),
+    _m("north_offset_deg", 0.0, "deg", 0.0, 360.0,
+       "True bearing of the layout's up direction; 0 equals the app's implicit assumption (no north offset)."),
+]}
+_LIT = ("lit:[9]", "lit:[3]", "lit:[10]")
+_LIT_NOTE = ("Source: ble-signal-literature.md sections 1.3 and 3a (row Koerper/Tasche: [9], [3], secondary snippets). Only the lower bound "
+             "(more than 10 dB, hand versus trouser pocket, [9]) is a read value; the upper end 20 dB rests on secondary snippets and is "
+             "not a default. [10] confirms qualitatively that body shadowing hits all three advertising channels, no dB figure.")
+
+
+def _c(name, value, unit, low, high, note, bad_end=None) -> ParamSpec:
+    """Crowd parameter (EP-59): `assumption` unless stated, no sprint or UJI use."""
+    return ParamSpec(name, value, unit, low, high, "assumption", ("none found",), note, bad_end=bad_end,
+                     sprint="not used", uji="not used", group="crowd")
+
+
+CROWD_PARAMS: Dict[str, ParamSpec] = {s.name: s for s in [
+    _c("crowd_density_per_100m2", 0.0, "1/100 m2", 0.0, 6.0,
+       "Bystanders per 100 m2 of walkable area; 0 = off. No density value found in the research notes; profiles light 0.5, normal 1.5, "
+       "busy 3.0 are placeholders, not claims about real stores.", "high"),
+    ParamSpec("crowd_loss_db", 10.0, "dB", 10.0, 20.0, "literature", _LIT,
+              "Loss of one body on the link. " + _LIT_NOTE + " Low end used, as for body_loss_db.",
+              cited=((10.0, 20.0),), bad_end="high", sprint="not used", uji="not used", group="crowd"),
+    _c("crowd_loss_cap_db", 20.0, "dB", 10.0, 30.0,
+       "Cap of the sum over bodies; upper end of the single-body range used as a cap (assumption).", "high"),
+    _c("crowd_body_radius_m", 0.25, "m", 0.15, 0.35, "Half of a shoulder width of about 0.5 m; not in the research notes.", "high"),
+    _c("crowd_edge_m", 0.25, "m", 0.1, 0.5,
+       "Width of the soft edge, order of the first Fresnel zone radius at 2.4 GHz (about 0.2 to 0.4 m for 2 to 10 m links); physics, not a fit."),
+    _c("crowd_exclude_radius_m", 0.4, "m", 0.2, 0.8,
+       "Agents closer to the receiver are ignored (the user's own body, L_body, covers that space); personal space, assumption."),
+    _c("crowd_speed_mean_mps", 0.9, "m/s", 0.5, 1.4,
+       "Mean walking speed of a bystander; shoppers are assumed slower than free-walking pedestrians. No source read."),
+    _c("crowd_speed_sd_mps", 0.2, "m/s", 0.05, 0.4, "Std of the per-agent speed."),
+    _c("crowd_speed_min_mps", 0.4, "m/s", 0.2, 0.8, "Lower clip of the drawn speed."),
+    _c("crowd_speed_max_mps", 1.5, "m/s", 1.0, 2.0, "Upper clip of the drawn speed; no agent moves faster."),
+    _c("crowd_pause_min_s", 3.0, "s", 0.0, 60.0, "Shortest pause at a stop (shelf); no data."),
+    _c("crowd_pause_max_s", 20.0, "s", 0.0, 60.0, "Longest pause at a stop; no data."),
+    _c("carry_mode", "hand", "enum", "hand", "pocket",
+       "Phone carrying: hand (0 dB, default) or pocket (constant extra loss pocket_loss_db). A usage mode, not a device property."),
+    ParamSpec("pocket_loss_db", 10.0, "dB", 10.0, 20.0, "literature", _LIT,
+              "Extra loss with the phone in a trouser pocket, all beacons alike. " + _LIT_NOTE + " Only an offset: no antenna pattern change.",
+              cited=((10.0, 20.0),), bad_end="high", sprint="not used", uji="not used", group="crowd"),
+]}
+
+# `PARAMS` keeps the BLE parameters (scenario `world` keys, EP-08 contract); `all_params()` adds the motion group.
+
+
+def all_params() -> Dict[str, ParamSpec]:
+    return {**PARAMS, **MOTION_PARAMS, **CROWD_PARAMS}
+
+MOTION_FIELDS = tuple(MOTION_PARAMS)
+CROWD_FIELDS = tuple(CROWD_PARAMS)
+
 SIGNAL_FIELDS = ("p1m_dbm", "path_loss_n", "d0_m", "sigma_shadow_db", "d_corr_m", "sigma_fast_db", "obstacle_model",
                  "shelf_loss_db_per_m", "shelf_loss_db", "max_shelf_loss_db", "shelf_loss_var_db", "body_loss_db",
                  "device_offset_db", "beacon_offset_sigma_db", "adv_interval_s", "loss_base", "sensitivity_dbm",
@@ -101,7 +182,7 @@ OBSERVATION_FIELDS = ("ranging_period_s", "acc_a", "acc_b", "acc_c", "acc_near_e
 
 
 def default(name: str):
-    return PARAMS[name].value
+    return all_params()[name].value
 
 
 @dataclass(frozen=True)
@@ -145,10 +226,97 @@ class ObservationParams:
         return replace(self, **kw)
 
 
+@dataclass(frozen=True)
+class MotionParams:
+    step_length_m: float = default("step_length_m")
+    step_length_person_sd: float = default("step_length_person_sd")
+    step_length_within_sd: float = default("step_length_within_sd")
+    p_miss: float = default("p_miss")
+    cart_p_miss: float = default("cart_p_miss")
+    false_step_rate_hz: float = default("false_step_rate_hz")
+    step_latency_s: float = default("step_latency_s")
+    step_latency_sd: float = default("step_latency_sd")
+    step_report_period_s: float = default("step_report_period_s")
+    distance_bias: float = default("distance_bias")
+    heading_rate_hz: float = default("heading_rate_hz")
+    heading_lag_s: float = default("heading_lag_s")
+    heading_bias_sd_deg: float = default("heading_bias_sd_deg")
+    heading_drift_sd_deg: float = default("heading_drift_sd_deg")
+    heading_drift_tau_s: float = default("heading_drift_tau_s")
+    heading_noise_sd_deg: float = default("heading_noise_sd_deg")
+    heading_accuracy_base_deg: float = default("heading_accuracy_base_deg")
+    heading_dropout_prob: float = default("heading_dropout_prob")
+    north_offset_deg: float = default("north_offset_deg")
+
+    def with_(self, **kw) -> "MotionParams":
+        return replace(self, **kw)
+
+
+@dataclass(frozen=True)
+class CrowdParams:
+    crowd_density_per_100m2: float = default("crowd_density_per_100m2")
+    crowd_loss_db: float = default("crowd_loss_db")
+    crowd_loss_cap_db: float = default("crowd_loss_cap_db")
+    crowd_body_radius_m: float = default("crowd_body_radius_m")
+    crowd_edge_m: float = default("crowd_edge_m")
+    crowd_exclude_radius_m: float = default("crowd_exclude_radius_m")
+    crowd_speed_mean_mps: float = default("crowd_speed_mean_mps")
+    crowd_speed_sd_mps: float = default("crowd_speed_sd_mps")
+    crowd_speed_min_mps: float = default("crowd_speed_min_mps")
+    crowd_speed_max_mps: float = default("crowd_speed_max_mps")
+    crowd_pause_min_s: float = default("crowd_pause_min_s")
+    crowd_pause_max_s: float = default("crowd_pause_max_s")
+    carry_mode: str = default("carry_mode")
+    pocket_loss_db: float = default("pocket_loss_db")
+
+    def with_(self, **kw) -> "CrowdParams":
+        return replace(self, **kw)
+
+    @property
+    def carry_loss_db(self) -> float:
+        return self.pocket_loss_db if self.carry_mode == "pocket" else 0.0
+
+
+def check_range(name: str, value) -> None:
+    """Raise ValueError naming the parameter and its range when `value` lies outside the registry range."""
+    s = all_params()[name]
+    if name == "carry_mode":
+        if value not in ("hand", "pocket"):
+            raise ValueError(f"parameter carry_mode={value!r} is not allowed; allowed values: hand, pocket")
+        return
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not (s.low <= value <= s.high):
+        raise ValueError(f"parameter {name}={value!r} is outside its range [{s.low}, {s.high}] {s.unit}")
+
+
+def build_motion(values: Optional[dict] = None) -> "MotionParams":
+    """MotionParams from registry defaults plus `values`; unknown names and out-of-range values raise ValueError."""
+    values = dict(values or {})
+    unknown = sorted(set(values) - set(MOTION_FIELDS))
+    if unknown:
+        raise ValueError(f"unknown motion parameter(s): {unknown}")
+    for k, v in values.items():
+        check_range(k, v)
+    return MotionParams(**{k: float(v) for k, v in values.items()})
+
+
+def build_crowd(values: Optional[dict] = None) -> "CrowdParams":
+    """CrowdParams from registry defaults plus `values`; unknown names and out-of-range values raise ValueError."""
+    values = dict(values or {})
+    unknown = sorted(set(values) - set(CROWD_FIELDS))
+    if unknown:
+        raise ValueError(f"unknown crowd parameter(s): {unknown}")
+    for k, v in values.items():
+        check_range(k, v)
+    cp = CrowdParams(**{k: (v if k == "carry_mode" else float(v)) for k, v in values.items()})
+    if cp.crowd_speed_min_mps > cp.crowd_speed_max_mps or cp.crowd_pause_min_s > cp.crowd_pause_max_s:
+        raise ValueError("crowd speed or pause minimum exceeds its maximum")
+    return cp
+
+
 def check_registry() -> list[str]:
     """Self-check. Returns problems (empty = ok): class, refs, range, literature default inside a cited range."""
     problems = []
-    for s in PARAMS.values():
+    for s in all_params().values():
         if s.source_class not in SOURCE_CLASSES:
             problems.append(f"{s.name}: source class {s.source_class!r} not in {SOURCE_CLASSES}")
         if not s.refs or not all(isinstance(r, str) and r for r in s.refs):
@@ -162,9 +330,9 @@ def check_registry() -> list[str]:
         if s.source_class == "literature":
             if not s.cited or not any(lo <= s.value <= hi for lo, hi in s.cited):
                 problems.append(f"{s.name}: literature default {s.value} lies outside every cited range {list(s.cited)}")
-    grouped = set(SIGNAL_FIELDS) | set(OBSERVATION_FIELDS)
-    if grouped != set(PARAMS):
-        problems.append(f"registry and parameter dataclasses differ: {sorted(grouped ^ set(PARAMS))}")
+    grouped = set(SIGNAL_FIELDS) | set(OBSERVATION_FIELDS) | set(MOTION_FIELDS) | set(CROWD_FIELDS)
+    if grouped != set(all_params()):
+        problems.append(f"registry and parameter dataclasses differ: {sorted(grouped ^ set(all_params()))}")
     return problems
 
 
@@ -180,9 +348,9 @@ def build(cls, overrides: Optional[dict] = None):
 
 def registry_json() -> list[dict]:
     out = []
-    for s in PARAMS.values():
+    for s in all_params().values():
         out.append({"name": s.name, "value": s.value, "unit": s.unit, "low": s.low, "high": s.high,
-                    "sourceClass": s.source_class, "refs": list(s.refs), "note": s.note,
+                    "group": s.group, "sourceClass": s.source_class, "refs": list(s.refs), "note": s.note,
                     "sprintExperiment": s.sprint, "ujiExperiment": s.uji})
     return out
 
@@ -191,7 +359,7 @@ def markdown_table() -> str:
     """Parameter table of docs/MODEL.md (generated; tests/test_model_doc.py detects drift)."""
     lines = ["| Parameter | Default | Unit | Range | Class | Refs | Sprint experiment | UJI experiment | Note |",
              "|---|---|---|---|---|---|---|---|---|"]
-    for s in PARAMS.values():
+    for s in all_params().values():
         rng = f"{s.low} .. {s.high}"
         lines.append(f"| `{s.name}` | {s.value} | {s.unit} | {rng} | {s.source_class} | {', '.join(s.refs)} | "
                      f"{s.sprint} | {s.uji} | {s.note.replace('|', '/')} |")

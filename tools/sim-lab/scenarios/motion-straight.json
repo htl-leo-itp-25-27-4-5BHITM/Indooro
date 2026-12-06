@@ -1,0 +1,29 @@
+{
+ "schema": "indooro-sim-scenario/1",
+ "id": "motion-straight",
+ "description": "Straight aisle walk with nominal step and heading streams (assumption values, simulated). Runs 24 s so that the delayed pedometer reports of short walks arrive (standing tail).",
+ "tags": [
+  "motion",
+  "baseline"
+ ],
+ "layout": {
+  "builtin": "demo-supermarket"
+ },
+ "beacons": {
+  "plan": "auto",
+  "spacingM": 8
+ },
+ "walker": {
+  "kind": "aisle_traverse"
+ },
+ "device": {
+  "profile": "profile-ios-default",
+  "offsetDb": 0,
+  "rangingPeriodS": 1.0,
+  "mode": "ranging"
+ },
+ "motion": {
+  "profile": "nominal"
+ },
+ "durationS": 24
+}

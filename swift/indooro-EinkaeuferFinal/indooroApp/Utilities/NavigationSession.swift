@@ -270,7 +270,8 @@ final class NavigationSession: ObservableObject {
             projected: sample.projectedPosition,
             confidence: sample.confidence,
             at: sample.timestamp,
-            trusted: sample.isTrusted
+            trusted: sample.isTrusted,
+            positionUnknown: sample.isPositionUnknown
         )
         lastTickTimestamp = sample.timestamp
         updateArrivalSuggestion(with: sample)

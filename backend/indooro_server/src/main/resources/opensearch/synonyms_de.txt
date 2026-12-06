@@ -23,6 +23,7 @@ topfen, quark
 kase, käse
 obers, sahne, rahm
 schlagobers, schlagsahne
+schlag sahne, schlagsahne, schlagobers
 jogurt, joghurt, yoghurt
 dotter, eigelb
 eiweiß, eiklar
@@ -56,6 +57,7 @@ eis, speiseeis
 
 # Haushalt und Drogerie
 klopapier, toilettenpapier, wc-papier
+klo papier, klopapier, toilettenpapier
 küchenrolle, küchenpapier, haushaltspapier
 taschentücher, papiertaschentücher
 müllbeutel, müllsack, mistsackerl

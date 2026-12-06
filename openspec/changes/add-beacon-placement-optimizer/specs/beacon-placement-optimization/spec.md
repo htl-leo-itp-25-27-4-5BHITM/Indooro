@@ -61,7 +61,7 @@ The command SHALL compute, per design world, the expected audible probability of
 - **THEN** the report states "model coverage only; no estimator run", contains no aisle-correct figures and does not require the replay binary
 
 ### Requirement: Stage 2 searches with the real strategies on reserved design runs
-Unless `--no-replay` is given, the command SHALL score candidate plans by the mean aisle-correct rate (EP-09 four-way partition) of the selected strategies over a design suite of scenarios, worlds and seeds identical for every plan, SHALL use first-improvement local search that moves one non-fixed beacon to a nearby unused candidate and accepts a move only when the paired gain is at least `minGainPp` and its bootstrap interval lower bound is above 0, and SHALL stop when a pass accepts nothing, when `--max-evals` is reached or when `--time-limit-min` elapses. The design seeds SHALL be 3001 to 3999 and SHALL be disjoint from the benchmark tuning and scoring seeds, the sensitivity seeds and the plan-evaluation seeds.
+Unless `--no-replay` is given, the command SHALL score candidate plans by the mean aisle-correct rate (EP-09 four-way partition) of the selected strategies over a design suite of scenarios, worlds and seeds identical for every plan, SHALL use first-improvement local search that moves one non-fixed beacon to a nearby unused candidate and accepts a move only when the paired gain is at least `minGainPp` and its bootstrap interval lower bound is above 0, and SHALL stop when a pass accepts nothing, when `--max-evals` is reached or when `--time-limit-min` elapses. The design seeds SHALL be 3001 to 3999 and SHALL be disjoint from the benchmark tuning and scoring seeds, the sensitivity seeds and the plan-evaluation seeds and from the seeds of the held-out suite (`E_SEED_OVERLAP`, exit 2).
 
 #### Scenario: Move accepted only above the minimum gain
 - **GIVEN** a stub objective in which a move improves the mean aisle-correct by 0.2 percentage points and `minGainPp` is 0.5
@@ -89,7 +89,7 @@ Unless `--no-replay` is given, the command SHALL score candidate plans by the me
 - **THEN** scenario, world and seed lists are identical and the beacons present in both plans at the same id produce identical packet streams
 
 ### Requirement: The proposal is compared with reference plans on held-out runs
-For every budget the command SHALL evaluate the proposal, the baseline plan and a uniform-grid plan with the same number of beacons on the design runs and on the held-out runs of the plan-evaluation suite (other seeds, other worlds including `device-low`, other scenarios), SHALL report the worst-world aisle-correct headline with a bootstrap interval and the paired differences of the proposal to the baseline and to the uniform grid, SHALL mark a difference whose interval contains 0 as "not distinguishable", and SHALL set `overfitSuspected` when the held-out gain is below `overfitFraction` times a positive design gain.
+For every budget the command SHALL evaluate the proposal, the baseline plan and a uniform-grid plan with the same number of beacons on the design runs and on the held-out runs of the plan-evaluation suite (other seeds, other worlds, other scenarios; the `default` plan-evaluation suite includes `device-low`, the `quick` design suite uses the reduced `quick` plan-evaluation suite, and the report lists the held-out scenarios, worlds and seeds), SHALL report the worst-world aisle-correct headline with a bootstrap interval and the paired differences of the proposal to the baseline and to the uniform grid, SHALL mark a difference whose interval contains 0 as "not distinguishable", and SHALL set `overfitSuspected` when the held-out gain is below `overfitFraction` times a positive design gain.
 
 #### Scenario: Gain on design runs does not carry over
 - **GIVEN** a design gain of 4.0 percentage points and a held-out gain of 1.0 percentage point with `overfitFraction` 0.5
@@ -138,7 +138,7 @@ Every output file SHALL carry the label "Modellvorschlag, keine Messung, keine K
 - **THEN** `remainingFieldChecks` is non-empty and includes the commissioning walk and the check of mounting height and shelf material
 
 ### Requirement: The proposal file is usable by the existing tools and deterministic
-`beacons-proposal.csv` SHALL use the planner header `minor,x_m,y_m,mount,notes`, SHALL number minors from 1 in `(y, x)` order after the minors of fixed beacons, and SHALL be accepted unchanged by `simlab plan-eval` and by the planner's CSV reader. Identical inputs, options and replay binary SHALL produce byte-identical output files, and a generation or replay failure SHALL stop the run with exit code 3 naming plan, scenario, world and seed.
+`beacons-proposal.csv` (with several budgets one file `beacons-proposal-N.csv` and one map `proposal-map-N.svg` per budget) SHALL use the planner header `minor,x_m,y_m,mount,notes`, SHALL number minors from 1 in `(y, x)` order after the minors of fixed beacons, and SHALL be accepted unchanged by `simlab plan-eval` and by the planner's CSV reader. Identical inputs, options and replay binary SHALL produce byte-identical output files, and a generation or replay failure SHALL stop the run with exit code 3 naming plan, scenario, world and seed.
 
 #### Scenario: Proposal can be evaluated
 - **GIVEN** a completed run

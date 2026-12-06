@@ -1,12 +1,12 @@
 import type { MeasurementRun, RunRole } from "../../core/types";
-import { originSuffix } from "../../core/origin";
+import { datasetOf, originSuffix } from "../../core/origin";
 import { Field, Select } from "../components";
 
 const ROLE_LABEL: Record<RunRole, string> = { calibration: "Kalibrierung", evaluation: "Evaluation", exploration: "Exploration" };
 const KIND_LABEL = { stationary: "stationär", walk: "Gehversuch" } as const;
 
 export function runLabel(r: MeasurementRun): string {
-  return `${r.name} · ${KIND_LABEL[r.kind]} · ${ROLE_LABEL[r.role]}${originSuffix(r.origin)}`;
+  return `${r.name} · ${KIND_LABEL[r.kind]} · ${ROLE_LABEL[r.role]}${originSuffix(r.origin, datasetOf(r))}`;
 }
 
 /** Select for one run. `roles` restricts the choice (e.g. evaluation only, to prevent leakage). */

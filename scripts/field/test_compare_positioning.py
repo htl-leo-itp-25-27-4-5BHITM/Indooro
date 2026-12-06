@@ -23,6 +23,43 @@ def run_main(argv, runner, fetcher=None):
     return code, out.getvalue(), err.getvalue()
 
 
+class SwiftCommandTests(unittest.TestCase):
+    """The real subprocess argument list: `indooro-replay` of IndooroKit, not the removed `compare-positioning`."""
+
+    def test_command_runs_indooro_replay_from_the_indoorokit_package(self):
+        command = cp.swift_replay_command(Path("rec.jsonl"), Path("layout.json"), Path("out"), "walk", None)
+        self.assertEqual(command[:5], ["swift", "run", "--package-path", str(cp.SWIFT_PACKAGE_DIR), "indooro-replay"])
+        self.assertTrue(str(cp.SWIFT_PACKAGE_DIR).endswith("swift/indooro-EinkaeuferFinal/Packages/IndooroKit"))
+        self.assertEqual(command[5], str(Path("rec.jsonl").resolve()))
+        self.assertEqual(command[6:], ["--layout", str(Path("layout.json").resolve()), "--out", str(Path("out").resolve()), "--name", "walk"])
+        self.assertNotIn("compare-positioning", command)
+
+    def test_warmup_is_passed_on(self):
+        command = cp.swift_replay_command(Path("rec.jsonl"), Path("layout.json"), Path("out"), "walk", 0.0)
+        self.assertEqual(command[-2:], ["--warmup", "0.0"])
+
+    def test_subprocess_receives_the_command_and_its_exit_code(self):
+        seen = {}
+
+        def fake_run(command, cwd, check):
+            seen["command"], seen["cwd"] = command, cwd
+
+            class Done:
+                returncode = 3
+
+            return Done()
+
+        original = cp.subprocess.run
+        cp.subprocess.run = fake_run
+        try:
+            code = cp.swift_compare(Path("rec.jsonl"), Path("layout.json"), Path("out"), "walk", 0.5)
+        finally:
+            cp.subprocess.run = original
+        self.assertEqual(code, 3)
+        self.assertEqual(seen["command"][:5], ["swift", "run", "--package-path", str(cp.SWIFT_PACKAGE_DIR), "indooro-replay"])
+        self.assertEqual(seen["command"][-2:], ["--warmup", "0.5"])
+
+
 class CompareTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

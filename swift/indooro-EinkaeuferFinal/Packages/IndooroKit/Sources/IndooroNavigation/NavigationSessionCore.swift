@@ -9,12 +9,22 @@ import simd
 public struct NavigationStop: Equatable, Identifiable {
     public let id: String
     public var title: String
+    /// Kartenpunkt der Haltestelle (Anzeige; bei Regalen der Mittelpunkt).
     public var mapPoint: SIMD2<Float>
+    /// Zielpunkt der Route, wenn er vom Kartenpunkt abweicht: die Zugangszelle eines Regals (`ShelfAccessCells`).
+    /// `nil` = die Route endet am Kartenpunkt.
+    public var routeTarget: SIMD2<Float>?
 
-    public init(id: String, title: String, mapPoint: SIMD2<Float>) {
+    public init(id: String, title: String, mapPoint: SIMD2<Float>, routeTarget: SIMD2<Float>? = nil) {
         self.id = id
         self.title = title
         self.mapPoint = mapPoint
+        self.routeTarget = routeTarget
+    }
+
+    /// Punkt, auf den die Route zielt.
+    public var routeEndpoint: SIMD2<Float> {
+        routeTarget ?? mapPoint
     }
 }
 
@@ -125,6 +135,8 @@ extension IndoorGraph {
 /// Positions-Updates aendern nur Fortschritt und Off-Route-Evidenz, nie den Plan.
 public struct NavigationSessionCore {
     static let lowConfidenceMessage = "Signal schwach - Kalibrierung empfohlen"
+    /// Status ohne Position laenger als die Haltezeit (`PositionDisplay.unknown`).
+    public static let positionUnknownMessage = "Position unbekannt - Standort setzen oder QR-Code scannen"
     static let singleTargetStopID = "single-target"
 
     public private(set) var mode: NavigationSessionMode = .idle
@@ -154,6 +166,7 @@ public struct NavigationSessionCore {
     private var fallbackOriginKind: NavigationRouteOriginKind?
     /// Manuell gesetzte Position gilt, bis ein vertrauter Tick eintrifft oder Tour/Layout endet.
     private var manualPositionHolds = false
+    private var positionUnknown = false
     private var entrancePoint: SIMD2<Float>?
     private var graph: IndoorGraph?
     private var needsRoute = false
@@ -227,7 +240,16 @@ public struct NavigationSessionCore {
 
     /// Ein Positionierungs-Tick: mit Position wie `positionUpdated`, ohne Loesung nur die Konfidenz
     /// (ohne Position bleibt nur eine noch gueltige manuelle Kalibrierung vertraut).
-    public mutating func tickUpdated(projected: SIMD2<Float>?, confidence: Float, at now: TimeInterval, trusted: Bool = true) {
+    /// `positionUnknown`: der Tick liegt im Zustand `PositionDisplay.unknown`; eine manuelle Position hat Vorrang.
+    public mutating func tickUpdated(
+        projected: SIMD2<Float>?,
+        confidence: Float,
+        at now: TimeInterval,
+        trusted: Bool = true,
+        positionUnknown unknown: Bool = false
+    ) {
+        positionUnknown = unknown
+        defer { refreshUnknownMessage() }
         let stopBefore = activeStopID
         if let projected {
             applyPosition(projected, confidence: confidence, at: now, trusted: trusted)
@@ -236,6 +258,16 @@ public struct NavigationSessionCore {
             applyConfidence(confidence)
         }
         countStopChangeWithoutEvent(since: stopBefore)
+    }
+
+    /// Setzt die Meldung „Position unbekannt“ solange der Zustand gilt und keine manuelle Position haelt;
+    /// danach gilt wieder die Meldung der Konfidenz.
+    private mutating func refreshUnknownMessage() {
+        if positionUnknown && !manualPositionHolds {
+            statusMessage = Self.positionUnknownMessage
+        } else if statusMessage == Self.positionUnknownMessage {
+            statusMessage = isLowConfidence ? Self.lowConfidenceMessage : nil
+        }
     }
 
     /// `trusted: false`: nur die Konfidenz wird aktualisiert; Position, Fortschritt und Off-Route bleiben unberuehrt.
@@ -276,7 +308,7 @@ public struct NavigationSessionCore {
             ordered.remove(at: index)
             ordered.insert(updated, at: 0)
             plan = ordered
-            if updated.mapPoint != active.mapPoint {
+            if updated.mapPoint != active.mapPoint || updated.routeTarget != active.routeTarget {
                 beginRoute()
             }
             return
@@ -339,6 +371,7 @@ public struct NavigationSessionCore {
         lastPosition = projected
         hasTrustedPosition = true
         manualPositionHolds = true
+        refreshUnknownMessage()
         fallbackOrigin = nil
         fallbackOriginKind = nil
         offRouteSince = nil
@@ -515,7 +548,7 @@ public struct NavigationSessionCore {
         guard let graph, let stop = activeStop,
               let route = graph.shortestRoute(
                 from: start,
-                to: stop.mapPoint,
+                to: stop.routeEndpoint,
                 floor: 0,
                 turnPenalty: routeConfig.turnPenaltyMeters
               ),

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Indooro API
-  version: "2026.10.12"
+  version: "2026.12.06"
   summary: Shared HTTP contract of the Indooro backend (Quarkus) for the iOS client, the Admin Platform, and the customer web page.
   description: |
     Hand-reviewed contract for the current implementation in
@@ -174,6 +174,99 @@ paths:
               description: Always `no-cache`.
               schema: { type: string, enum: ["no-cache"] }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/mobile/stores/{storeId}/offline-package/manifest:
+    get:
+      tags: [mobile-stores]
+      operationId: getOfflinePackageManifest
+      summary: Versions of the three parts of the offline store package.
+      description: >
+        The manifest lists layout, beacons and catalogue with a content version (SHA-256 of the part body) each, and a
+        `packageVersion` over all three. It has no timestamp: identical data gives identical bytes. The catalogue part
+        is cached on the server for a short time, so the manifest is "at least this fresh". 503 (with `Retry-After`)
+        when the search index is not reachable; no manifest with a made-up catalogue entry is ever returned.
+      x-indooro-access: public
+      x-indooro-consumers: [none]
+      parameters:
+        - $ref: "#/components/parameters/StoreIdPath"
+        - name: If-None-Match
+          in: header
+          required: false
+          description: ETag from an earlier response. Quoted, weak (W/) or a comma-separated list; `*` matches any current manifest. A match answers 304 without body.
+          schema: { type: string }
+      responses:
+        "200":
+          description: Manifest of the offline store package.
+          headers:
+            ETag:
+              description: Strong entity tag, the quoted `packageVersion`.
+              schema: { type: string }
+            Cache-Control:
+              description: Always `no-cache`; clients revalidate with If-None-Match.
+              schema: { type: string, enum: ["no-cache"] }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OfflinePackageManifest" }
+        "304":
+          description: Not modified. The packageVersion named in If-None-Match is still current; no body.
+          headers:
+            ETag:
+              description: Current entity tag.
+              schema: { type: string }
+            Cache-Control:
+              description: Always `no-cache`.
+              schema: { type: string, enum: ["no-cache"] }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/OfflinePackageUnavailable" }
+  /api/mobile/stores/{storeId}/offline-package/parts/{part}:
+    get:
+      tags: [mobile-stores]
+      operationId: getOfflinePackagePart
+      summary: One part of the offline store package as canonical JSON.
+      description: >
+        Canonical JSON: object keys sorted, arrays in their defined order, compact, UTF-8. The SHA-256 of the body equals
+        the part `version` of the manifest and the quoted `ETag`. `layout` has the shape of `MobileLayoutResponse`,
+        `beacons` of `OfflineBeaconsPart`, `catalogue` of `OfflineCataloguePart`. Only `catalogue` can answer 503.
+      x-indooro-access: public
+      x-indooro-consumers: [none]
+      parameters:
+        - $ref: "#/components/parameters/StoreIdPath"
+        - name: part
+          in: path
+          required: true
+          schema: { type: string, enum: [layout, beacons, catalogue] }
+        - name: If-None-Match
+          in: header
+          required: false
+          description: ETag from an earlier response. Quoted, weak (W/) or a comma-separated list; `*` matches any current part. A match answers 304 without body.
+          schema: { type: string }
+      responses:
+        "200":
+          description: Canonical JSON of the requested part.
+          headers:
+            ETag:
+              description: Strong entity tag, the quoted part version (SHA-256 hex of the body).
+              schema: { type: string }
+            Cache-Control:
+              description: Always `no-cache`; clients revalidate with If-None-Match.
+              schema: { type: string, enum: ["no-cache"] }
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/MobileLayoutResponse"
+                  - $ref: "#/components/schemas/OfflineBeaconsPart"
+                  - $ref: "#/components/schemas/OfflineCataloguePart"
+        "304":
+          description: Not modified. The version named in If-None-Match is still current; no body.
+          headers:
+            ETag:
+              description: Current entity tag.
+              schema: { type: string }
+            Cache-Control:
+              description: Always `no-cache`.
+              schema: { type: string, enum: ["no-cache"] }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/OfflinePackageUnavailable" }
   /api/mobile/stores/{storeId}/route-order:
     post:
       tags: [mobile-stores]
@@ -303,6 +396,7 @@ paths:
               schema: { $ref: "#/components/schemas/UpsellSuggestionResponse" }
         "400": { $ref: "#/components/responses/ValidationFailed" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
   /api/mobile/upsell/plan:
     post:
@@ -324,6 +418,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/UpsellPlanResponse" }
         "400": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
   /api/mobile/upsell/events:
     post:
       tags: [mobile-upsell]
@@ -340,6 +435,7 @@ paths:
       responses:
         "202": { description: Event stored. }
         "400": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
   /api/mobile/upsell/dismiss:
     post:
       tags: [mobile-upsell]
@@ -357,6 +453,7 @@ paths:
       responses:
         "202": { description: Dismissal stored. }
         "400": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
 
   # ---------------------------------------------------------------- catalog
   /api/products:
@@ -2708,13 +2805,10 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/ApiErrorResponse" }
     ValidationFailed:
-      description: Bean Validation or service validation failed.
+      description: Bean Validation (`code` `VALIDATION_FAILED` with `violations`) or service validation failed.
       content:
         application/json:
-          schema:
-            oneOf:
-              - $ref: "#/components/schemas/ApiErrorResponse"
-              - $ref: "#/components/schemas/ViolationReport"
+          schema: { $ref: "#/components/schemas/ApiErrorResponse" }
     Unauthorized:
       description: Not authenticated. Browser requests to `/admin/**` are redirected to Keycloak instead.
     Forbidden:
@@ -2739,6 +2833,16 @@ components:
           schema: { $ref: "#/components/schemas/ApiErrorResponse" }
     ServiceUnavailable:
       description: Product catalog not reachable.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ApiErrorResponse" }
+    OfflinePackageUnavailable:
+      description: The search index is not reachable. Retry later; layout and beacons parts are still served.
+      headers:
+        Retry-After:
+          required: true
+          description: Seconds until the client may retry (30).
+          schema: { type: integer }
       content:
         application/json:
           schema: { $ref: "#/components/schemas/ApiErrorResponse" }
@@ -2772,30 +2876,75 @@ components:
     # ---------- shared
     ApiErrorResponse:
       type: object
-      required: [status, error, method, path, timestamp]
+      description: >-
+        Error body of the JAX-RS layer: the legacy envelope (`status`, `error`, `method`, `path`, `timestamp`,
+        `correlationId`) plus the RFC 9457 members (`type`, `title`, `detail`, `instance`), a stable machine
+        `code` and, for Bean Validation failures, `violations`. Served as `application/problem+json` when the
+        request `Accept` lists it, otherwise as `application/json`; the body is identical.
+      required: [status, error, method, path, timestamp, type, title, detail, instance, code]
       properties:
         status: { type: integer, examples: [404] }
-        error: { type: string, examples: [Filiale nicht gefunden.] }
+        error:
+          type: string
+          description: Human-readable text. Retained alias of `detail`; new clients read `detail`.
+          examples: [Filiale nicht gefunden.]
         method: { type: string, examples: [GET] }
-        path: { type: string, examples: [/api/stores/00000000-0000-0000-0000-000000000000] }
+        path:
+          type: string
+          description: Request path. Retained alias of `instance`.
+          examples: [/api/stores/00000000-0000-0000-0000-000000000000]
         timestamp: { type: string, format: date-time }
         correlationId:
           type: string
           format: uuid
-          description: Identifier for a server error when one is available.
-    ViolationReport:
-      type: object
-      description: Quarkus Hibernate Validator violation report.
-      properties:
-        title: { type: string }
-        status: { type: integer, const: 400 }
+          description: Reference id of a server error (5xx), also written to the server log and the error log.
+        type:
+          type: string
+          const: "about:blank"
+          description: RFC 9457 problem type. Always `about:blank` (the status code is the type); `code` names the kind.
+        title:
+          type: string
+          description: Fixed German phrase per status.
+          examples: [Nicht gefunden]
+        detail:
+          type: string
+          description: Same text as `error`.
+        instance:
+          type: string
+          description: Same value as `path`.
+        code:
+          type: string
+          description: Stable machine code. Append-only; a code is never renamed or reused.
+          enum:
+            - BAD_REQUEST
+            - UNAUTHORIZED
+            - FORBIDDEN
+            - NOT_FOUND
+            - METHOD_NOT_ALLOWED
+            - CONFLICT
+            - PAYLOAD_TOO_LARGE
+            - UNSUPPORTED_MEDIA_TYPE
+            - RATE_LIMITED
+            - SERVICE_UNAVAILABLE
+            - CLIENT_ERROR
+            - INTERNAL_ERROR
+            - VALIDATION_FAILED
+            - DUPLICATE
+            - CATALOG_UNAVAILABLE
+            - STORE_REQUIRED
         violations:
           type: array
-          items:
-            type: object
-            properties:
-              field: { type: string }
-              message: { type: string }
+          description: Only with `code` `VALIDATION_FAILED`; sorted by `field`, then `message`; at most 100 entries.
+          maxItems: 100
+          items: { $ref: "#/components/schemas/Violation" }
+    Violation:
+      type: object
+      required: [message]
+      properties:
+        field:
+          type: string
+          description: Property name without method or parameter prefix; absent when the path has no property node.
+        message: { type: string }
     MessageResponse:
       type: object
       required: [message]
@@ -3182,6 +3331,64 @@ components:
         source: { type: string, enum: [ACTIVE, DEFAULT] }
         fallback: { type: boolean }
         layout: { $ref: "#/components/schemas/LayoutDocument" }
+    OfflinePackageManifest:
+      type: object
+      required: [format, storeId, packageVersion, parts]
+      properties:
+        format: { type: string, enum: [indooro-offline-store-package/1] }
+        storeId: { type: string, format: uuid }
+        packageVersion:
+          type: string
+          description: Hex SHA-256 of the UTF-8 text `indooro-offline-store-package/1\nlayout:<v>\nbeacons:<v>\ncatalogue:<v>\n`.
+        parts:
+          type: array
+          description: Exactly layout, beacons, catalogue in this order.
+          items: { $ref: "#/components/schemas/OfflinePackageManifestPart" }
+    OfflinePackageManifestPart:
+      type: object
+      required: [name, version, bytes, count, truncated]
+      properties:
+        name: { type: string, enum: [layout, beacons, catalogue] }
+        version: { type: string, description: Hex SHA-256 of the part body. }
+        bytes: { type: integer, format: int32, description: Length of the part body in bytes. }
+        count: { type: [integer, "null"], format: int32, description: Number of entries; null for layout. }
+        truncated: { type: boolean, description: True when the catalogue hit the limit of 10000 products. }
+    OfflineBeaconsPart:
+      type: object
+      required: [storeId, beacons]
+      properties:
+        storeId: { type: string, format: uuid }
+        beacons:
+          type: array
+          description: Sorted by uuid, major, minor (null first), beaconCode.
+          items: { $ref: "#/components/schemas/OfflineBeaconEntry" }
+    OfflineBeaconEntry:
+      type: object
+      required: [beaconCode, uuid, major, minor]
+      properties:
+        beaconCode: { type: string }
+        uuid: { type: string, description: Lowercase 32-character hexadecimal UUID without hyphens. }
+        major: { type: [integer, "null"], format: int32 }
+        minor: { type: [integer, "null"], format: int32 }
+    OfflineCataloguePart:
+      type: object
+      required: [storeId, storeCode, truncated, products]
+      properties:
+        storeId: { type: string, format: uuid }
+        storeCode: { type: [string, "null"] }
+        truncated: { type: boolean, description: True when more than 10000 products exist; the part holds the 10000 with the lowest ids. }
+        products:
+          type: array
+          description: Sorted by id ascending.
+          items: { $ref: "#/components/schemas/OfflineCatalogueProduct" }
+    OfflineCatalogueProduct:
+      type: object
+      required: [id, name, price, layoutCode]
+      properties:
+        id: { type: integer, format: int32 }
+        name: { type: string }
+        price: { type: [number, "null"], format: double }
+        layoutCode: { type: [string, "null"] }
     RouteOrderStop:
       type: object
       required: [id, layoutCode]
