@@ -13,6 +13,10 @@ info:
     - `x-indooro-access`: effective access class today
       (`public`, `authenticated`, `role:admin`, `role:admin|region-manager`, `role:admin|region-manager|store-manager`).
       Region and store scope is enforced additionally by `AdminAccessService` for non-admin roles.
+      The roles `store-editor` and `store-viewer` are store-scoped like `store-manager`: `store-viewer` may call
+      read operations only, `store-editor` may not update or archive the store or archive a beacon
+      (matrix in `docs/RUNBOOK.md`); operations classed `role:admin|region-manager|store-manager` are open to
+      them only where the resource annotation lists them.
     - `x-indooro-consumers`: known shipped consumers (`ios`, `admin-ui`, `customer-web`, `api-tests`, `none`).
     - `x-indooro-findings` (optional): audit finding ids from `docs/audit/CODE_AUDIT.md`.
 

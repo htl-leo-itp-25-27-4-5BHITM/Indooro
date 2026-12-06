@@ -94,6 +94,7 @@ public class StoreLayoutAdminService {
 
     @Transactional
     public LayoutDtos.StoreLayoutResponse saveLayoutVersion(UUID storeId, LayoutDtos.LayoutSaveRequest request) {
+        adminAccessService.requireWrite();
         adminAccessService.requireStoreAccess(storeId);
         LayoutDtos.ImportSource importSource = request == null ? null : request.importSource();
         if (importSource != null) {
@@ -175,6 +176,7 @@ public class StoreLayoutAdminService {
     @Transactional
     public LayoutDtos.StoreLayoutResponse activateLayoutVersion(UUID storeId, UUID layoutId,
                                                                 LayoutDtos.LayoutPublishRequest request) {
+        adminAccessService.requireWrite();
         adminAccessService.requireStoreAccess(storeId);
         String note = request == null ? null : trimToNull(request.note());
         if (note != null && note.length() > 500) {
@@ -263,6 +265,7 @@ public class StoreLayoutAdminService {
     @Transactional
     public LayoutDtos.StoreLayoutResponse restoreLayoutVersion(UUID storeId, UUID layoutId,
                                                                LayoutDtos.LayoutRestoreRequest request) {
+        adminAccessService.requireWrite();
         adminAccessService.requireStoreAccess(storeId);
         String note = request == null ? null : trimToNull(request.changeNote());
         if (note != null && note.length() > 1_500) {
