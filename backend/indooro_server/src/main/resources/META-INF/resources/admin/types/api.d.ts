@@ -1698,32 +1698,55 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description Error body of the JAX-RS layer: the legacy envelope (`status`, `error`, `method`, `path`, `timestamp`, `correlationId`) plus the RFC 9457 members (`type`, `title`, `detail`, `instance`), a stable machine `code` and, for Bean Validation failures, `violations`. Served as `application/problem+json` when the request `Accept` lists it, otherwise as `application/json`; the body is identical. */
         ApiErrorResponse: {
             /** @example 404 */
             status: number;
-            /** @example Filiale nicht gefunden. */
+            /**
+             * @description Human-readable text. Retained alias of `detail`; new clients read `detail`.
+             * @example Filiale nicht gefunden.
+             */
             error: string;
             /** @example GET */
             method: string;
-            /** @example /api/stores/00000000-0000-0000-0000-000000000000 */
+            /**
+             * @description Request path. Retained alias of `instance`.
+             * @example /api/stores/00000000-0000-0000-0000-000000000000
+             */
             path: string;
             /** Format: date-time */
             timestamp: string;
             /**
              * Format: uuid
-             * @description Identifier for a server error when one is available.
+             * @description Reference id of a server error (5xx), also written to the server log and the error log.
              */
             correlationId?: string;
+            /**
+             * @description RFC 9457 problem type. Always `about:blank` (the status code is the type); `code` names the kind.
+             * @constant
+             */
+            type: "about:blank";
+            /**
+             * @description Fixed German phrase per status.
+             * @example Nicht gefunden
+             */
+            title: string;
+            /** @description Same text as `error`. */
+            detail: string;
+            /** @description Same value as `path`. */
+            instance: string;
+            /**
+             * @description Stable machine code. Append-only; a code is never renamed or reused.
+             * @enum {string}
+             */
+            code: "BAD_REQUEST" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "CLIENT_ERROR" | "INTERNAL_ERROR" | "VALIDATION_FAILED" | "DUPLICATE" | "CATALOG_UNAVAILABLE" | "STORE_REQUIRED";
+            /** @description Only with `code` `VALIDATION_FAILED`; sorted by `field`, then `message`; at most 100 entries. */
+            violations?: components["schemas"]["Violation"][];
         };
-        /** @description Quarkus Hibernate Validator violation report. */
-        ViolationReport: {
-            title?: string;
-            /** @constant */
-            status?: 400;
-            violations?: {
-                field?: string;
-                message?: string;
-            }[];
+        Violation: {
+            /** @description Property name without method or parameter prefix; absent when the path has no property node. */
+            field?: string;
+            message: string;
         };
         MessageResponse: {
             message: string;
@@ -3020,13 +3043,13 @@ export interface components {
                 "application/json": components["schemas"]["ApiErrorResponse"];
             };
         };
-        /** @description Bean Validation or service validation failed. */
+        /** @description Bean Validation (`code` `VALIDATION_FAILED` with `violations`) or service validation failed. */
         ValidationFailed: {
             headers: {
                 [name: string]: unknown;
             };
             content: {
-                "application/json": components["schemas"]["ApiErrorResponse"] | components["schemas"]["ViolationReport"];
+                "application/json": components["schemas"]["ApiErrorResponse"];
             };
         };
         /** @description Not authenticated. Browser requests to `/admin/**` are redirected to Keycloak instead. */
@@ -3524,6 +3547,7 @@ export interface operations {
             };
             400: components["responses"]["ValidationFailed"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };
@@ -3550,6 +3574,7 @@ export interface operations {
                 };
             };
             400: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     postUpsellEvent: {
@@ -3573,6 +3598,7 @@ export interface operations {
                 content?: never;
             };
             400: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     postUpsellDismiss: {
@@ -3596,6 +3622,7 @@ export interface operations {
                 content?: never;
             };
             400: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     listProducts: {

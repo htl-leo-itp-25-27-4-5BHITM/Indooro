@@ -111,10 +111,10 @@ export function ReportPage() {
         actions={
           results.length > 0 ? (
             <div className="flex flex-wrap gap-2">
-              <Button onClick={() => downloadText(`ergebnisse-${base}.json`, buildResultsJson(allResultsInput), "application/json")} data-testid="export-results-json">
+              <Button onClick={() => downloadText(`ergebnisse-${base}.json`, buildResultsJson(allResultsInput, { originLabels: true }), "application/json")} data-testid="export-results-json">
                 Alle Ergebnisse (JSON)
               </Button>
-              <Button onClick={() => downloadText(`ergebnisse-${base}.csv`, resultsToCsv(results.map((r) => r.result)), "text/csv")} data-testid="export-results-csv">
+              <Button onClick={() => downloadText(`ergebnisse-${base}.csv`, resultsToCsv(results.map((r) => r.result), runs), "text/csv")} data-testid="export-results-csv">
                 Alle Ergebnisse (CSV)
               </Button>
             </div>

@@ -6,9 +6,22 @@ import { formatAbsTime, formatRelTime } from "./format";
 import { normalize } from "./heatmap";
 import { useMap } from "./MapContext";
 import { ReferenceLayer } from "./overlays";
+import type { BeliefEpoch } from "../data/estimatorDebug";
 import { SPEEDS, advance, durationMsOf, epochIndexAt, latestInWindow, stepEpoch } from "./replayClock";
 
+/** Optional belief layer fed by an estimator debug stream (`indooro-estimator-debug/1`). */
+export interface ReplayBelief {
+  /** false: no matching debug file loaded, the control is disabled */
+  available: boolean;
+  /** belief epoch active at time `t` (absolute epoch seconds as in the estimates) */
+  at: (t: number) => BeliefEpoch | null;
+  /** edge length of a cell in layout units */
+  cellSize: number;
+  strategy?: string;
+}
+
 export interface ReplayProps {
+  belief?: ReplayBelief;
   plan: FloorPlan;
   beacons: Beacon[];
   estimates: PositionEstimate[];
@@ -41,7 +54,18 @@ interface FrameData {
   heard: Map<string, number>;
 }
 
-function ReplayOverlay({ frame, beacons, trailSec }: { frame: FrameData; beacons: Beacon[]; trailSec: number }) {
+function BeliefCells({ belief, cellSize }: { belief: BeliefEpoch; cellSize: number }) {
+  const max = Math.max(...belief.cells.map((c) => c[2]), 1e-9);
+  return (
+    <g data-testid="belief-cells">
+      {belief.cells.map(([x, y, p], i) => (
+        <rect key={i} x={x - cellSize / 2} y={y - cellSize / 2} width={cellSize} height={cellSize} fill="#7c3aed" fillOpacity={0.12 + 0.6 * (p / max)} data-p={p} />
+      ))}
+    </g>
+  );
+}
+
+function ReplayOverlay({ frame, beacons, trailSec, belief }: { frame: FrameData; beacons: Beacon[]; trailSec: number; belief?: { epoch: BeliefEpoch; cellSize: number } | null }) {
   const { layers, pxPerUnit } = useMap();
   const px = (n: number) => n / pxPerUnit;
   const e = frame.estimate;
@@ -69,6 +93,7 @@ function ReplayOverlay({ frame, beacons, trailSec }: { frame: FrameData; beacons
 
   return (
     <g data-testid="replay-overlay" pointerEvents="none">
+      {belief && <BeliefCells belief={belief.epoch} cellSize={belief.cellSize} />}
       {layers.trajectories && (
         <g>
           {trail(frame.trailTruth, INK, "4 3")}
@@ -137,6 +162,7 @@ function ReplayOverlay({ frame, beacons, trailSec }: { frame: FrameData; beacons
 }
 
 export function Replay({
+  belief,
   plan,
   beacons,
   estimates,
@@ -156,6 +182,7 @@ export function Replay({
   const [posMs, setPosMs] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<number>(1);
+  const [showBelief, setShowBelief] = useState(false);
   const posRef = useRef(0);
   posRef.current = posMs;
 
@@ -255,6 +282,7 @@ export function Replay({
   };
 
   const est = frame.estimate;
+  const beliefEpoch = belief?.available && showBelief && est ? belief.at(est.t) : null;
   const abs = est ? formatAbsTime(est.t) : null;
   const relT = est && times.length ? est.t - times[0] : 0;
   const empty = estimates.length === 0;
@@ -293,6 +321,13 @@ export function Replay({
             SYNTHETISCH
           </span>
         )}
+        {belief && (
+          <label className={`flex items-center gap-1.5 text-muted ${belief.available ? "" : "opacity-60"}`} data-testid="belief-control">
+            <input type="checkbox" checked={showBelief && belief.available} disabled={!belief.available} onChange={(e) => setShowBelief(e.target.checked)} aria-label="Belief anzeigen" />
+            Belief{belief.strategy ? ` (${belief.strategy})` : ""}
+            {!belief.available && <span data-testid="belief-none">Keine Debug-Daten geladen</span>}
+          </label>
+        )}
         {est && !est.position && (
           <span
             className="rounded border border-danger/40 bg-danger/10 px-2 py-0.5 text-xs font-medium text-danger"
@@ -314,7 +349,7 @@ export function Replay({
             overlays={
               <>
                 <ReferenceLayer references={references} />
-                <ReplayOverlay frame={frame} beacons={beacons} trailSec={trailSec} />
+                <ReplayOverlay frame={frame} beacons={beacons} trailSec={trailSec} belief={beliefEpoch && belief ? { epoch: beliefEpoch, cellSize: belief.cellSize } : null} />
               </>
             }
           />
@@ -394,6 +429,29 @@ export function Replay({
             {!plan.scale.confirmed && <div className="text-[11px] text-[#7a5410]">LE – Maßstab nicht bestätigt</div>}
             {est && !est.truth && <div className="text-[11px] text-muted">keine Referenz in dieser Epoche</div>}
           </div>
+          {beliefEpoch && (
+            <div data-testid="belief-aisles">
+              <div className="mb-1 text-xs uppercase tracking-wide text-muted">Gang-Posterior (Belief)</div>
+              {beliefEpoch.aisles.length === 0 ? (
+                <div className="text-xs text-muted">keine Gänge in dieser Epoche</div>
+              ) : (
+                <ul className="flex flex-col gap-1">
+                  {beliefEpoch.aisles.map(([id, prob]) => (
+                    <li key={id} className="text-xs" data-testid="belief-aisle">
+                      <div className="flex justify-between">
+                        <span className="tabular font-medium text-brand">{id}</span>
+                        <span className="tabular text-muted">{(prob * 100).toFixed(0)} %</span>
+                      </div>
+                      <div className="mt-0.5 h-1.5 w-full rounded-full bg-page" role="presentation">
+                        <div className="h-full rounded-full" style={{ width: `${prob * 100}%`, background: "#7c3aed" }} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="mt-1 text-[11px] text-muted" data-testid="belief-aisle-sum">Summe {(beliefEpoch.aisles.reduce((a, x) => a + x[1], 0) * 100).toFixed(0)} % (Rest: andere Gänge)</div>
+            </div>
+          )}
           <div>
             <div className="mb-1 text-xs uppercase tracking-wide text-muted">Beacons (letzte {rssiWindowSec} s)</div>
             <ul className="flex flex-col gap-1.5">

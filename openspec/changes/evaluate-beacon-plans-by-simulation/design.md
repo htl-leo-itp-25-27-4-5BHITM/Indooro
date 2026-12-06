@@ -60,6 +60,20 @@ JSON fields: `schema`, `origin: "simulated"`, `label: "Modellprognose, keine Mes
 ### D11 Modes, runtime, determinism
 `--no-replay` skips D4 to D7 (and the audit), reports only D3 and the limits, and labels the report "coverage only; no estimator run". Runtime budget (provisional, measured in task 5.3): default suite per plan and strategy about 60 recordings plus the LOO set; target under 30 minutes per plan on the CI runner with 4 jobs; `quick` under 5 minutes. Output order and numbers do not depend on scheduling (sorted before writing). Failures in generation or replay stop the run with exit 3 and name the plan, scenario, world and seed.
 
+### Measured runtimes (task 5.3)
+
+Measured on a shared 4-core machine under load (load average about 15), `--jobs 2`, real `indooro-replay`, demo layout (40 x 60 m, 37 aisle segments), planner plan
+(73 beacons) and a hand variant (one beacon moved by 3 m, one removed); recording about 5 s each (generation about 1 s, replay and metrics the rest):
+
+| run | recordings | wall time |
+|---|---|---|
+| `quick`, 2 plans (leave-one-out sampled to 8 beacons) | 72 | 3 min 49 s |
+| `default`, 2 plans (leave-one-out sampled to 40 beacons; 60 walking and 240 leave-one-out recordings per plan) | 558 | 19 min 32 s |
+| `--no-replay`, 1 plan of 73 beacons (4 worlds) | 0 | about 7 s |
+
+About 10 min per plan for `default` and about 2 min per plan for `quick` with 2 jobs; the budget (under 30 and 5 minutes per plan with 4 jobs) holds. The leave-one-out set is
+about 86 percent of the `default` recordings. Numbers of the CI runner with 4 jobs are expected to be lower; they are provisional until measured there.
+
 ## Risks / Trade-offs
 
 - A plan that scores well in the model may fail in the store because shelf loss, mounting and RF environment differ. Mitigation: worst-world headline, remaining-field-checks section, label, no verdict, evidence flagged advisory.

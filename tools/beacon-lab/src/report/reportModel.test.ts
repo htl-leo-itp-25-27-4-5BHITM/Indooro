@@ -26,7 +26,7 @@ describe("synthetic vs real", () => {
   it("has no banner for real-only data", () => {
     const m = buildReportModel(makeInput());
     expect(m.syntheticBanner).toBeNull();
-    expect(text(m, "data")).toContain("ECHTDATEN");
+    expect(text(m, "data")).toContain("GEMESSEN");
     expect(text(m, "limitations")).not.toContain("synthetische (simulierte)");
   });
   it("flags a mixed report", () => {

@@ -178,6 +178,38 @@ class AnalyzeTests(unittest.TestCase):
         self.assertEqual(calls, [])
         self.assertFalse((self.tmp / "work" / "bad.anon.jsonl").exists())
 
+    def fixture_lines(self):
+        return SYNTHETIC_RECORDING.read_text(encoding="utf-8").splitlines()
+
+    def test_analysis_stops_before_swift_on_a_timeline_error(self):
+        bad = self.tmp / "jump.jsonl"
+        bad.write_text("\n".join(self.fixture_lines() + ['{"t":1792009999,"type":"truth","x":1,"y":1}']) + "\n", encoding="utf-8")
+        calls = []
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            code = aw.main([str(bad), "--layout", str(SYNTHETIC_LAYOUT), "--work-dir", str(self.tmp / "work")],
+                           runner=stub_runner(calls))
+        self.assertEqual(code, 1)
+        self.assertEqual(calls, [])
+        self.assertIn("[time-jump]", err.getvalue())
+        self.assertFalse((self.tmp / "work" / "jump.anon.jsonl").exists())
+
+    def test_report_shows_the_warnings(self):
+        t0 = 1_792_000_000.0
+        lines = [line for line in self.fixture_lines()
+                 if not ('"measurement"' in line and t0 + 20 < float(line.split('"t":')[1].split(",")[0].rstrip("}")) < t0 + 40)]
+        gap = self.tmp / "gap.jsonl"
+        gap.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        (_, report), calls = self.analyze(gap)
+        self.assertEqual(len(calls), 1)
+        self.assertIn("## Aufnahmequalitaet", report)
+        self.assertIn("[measurement-gap]", report)
+        self.assertLess(report.index("## Aufnahmequalitaet"), report.index("## Auffälligkeiten"))
+
+    def test_clean_recording_report_has_no_quality_section(self):
+        (_, report), _ = self.analyze(SYNTHETIC_RECORDING)
+        self.assertNotIn("Aufnahmequalitaet", report)
+
     def test_missing_layout_gives_fetch_hint(self):
         original = self.tmp / "2026-10-20T08-12-33Z.jsonl"
         original.write_text(SYNTHETIC_RECORDING.read_text(encoding="utf-8"), encoding="utf-8")

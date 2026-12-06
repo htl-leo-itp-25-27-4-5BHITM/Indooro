@@ -12,6 +12,9 @@ Aufruf (Repo-Wurzel):
     python -I scripts/field/import_recordings.py --site testraum --date 2026-10-20 [--incoming DIR]
         [--recordings DIR] [--move] [--dry-run]
 
+Zusaetzlich zur Anonymitaetspruefung gilt die Zeitachsenpruefung `validate_recording.py`: Fehler lehnen die Datei ab,
+Hinweise werden unter der Datei ausgegeben und aendern den Exit-Code nicht.
+
 Exit: 0 alles uebernommen, 1 mindestens eine Datei abgelehnt (oder Original nicht entfernbar), 2 Aufrufsfehler.
 """
 
@@ -30,6 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from anonymize_recording import anonymize_lines  # noqa: E402
 from check_recording_anonymized import check_lines, split_lines  # noqa: E402
+from validate_recording import check_timeline, error_lines, notes_for_report  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_INCOMING = REPO_ROOT / "swift" / "indooro-EinkaeuferFinal" / "NavigationFixtures" / "incoming"
@@ -46,6 +50,7 @@ class FileResult:
     accepted: bool = False
     moved: bool = False
     warnings: List[str] = field(default_factory=list)
+    notes: List[str] = field(default_factory=list)  # Zeitachsen-Hinweise (validate_recording), aendern den Exit-Code nicht
     reasons: List[str] = field(default_factory=list)
 
 
@@ -113,6 +118,12 @@ def process_file(
     if violations:
         result.reasons.extend(f"Zeile {violation.line}: {violation.reason}" for violation in violations)
         return result
+
+    timeline = check_timeline(anonymized)
+    if timeline.errors:
+        result.reasons.extend(error_lines(timeline))
+        return result
+    result.notes.extend(notes_for_report(timeline))
 
     content = "\n".join(anonymized) + "\n"
     name = next_free_name(site, date, taken)
@@ -184,6 +195,8 @@ def print_summary(results: List[FileResult], site: str, date: str, move: bool, d
         print(f"  {disposition}: {result.source.name} -> {result.target}")
         for warning in result.warnings:
             print(f"    Warnung: {warning}")
+        for note in result.notes:
+            print(f"    Hinweis: {note}")
     for result in rejected:
         print(f"  abgelehnt: {result.source.name} (nicht geschrieben)")
         for reason in result.reasons:

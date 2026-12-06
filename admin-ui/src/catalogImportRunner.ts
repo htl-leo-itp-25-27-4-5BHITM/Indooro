@@ -110,8 +110,9 @@ function allRows(slice: SheetProduct[], status: RowStatus, reason: string | null
 }
 
 function errorText(body: unknown, status: number): string {
-  if (body && typeof body === "object" && "error" in body && typeof body.error === "string" && body.error.trim()) {
-    return body.error;
+  for (const key of ["detail", "error"] as const) {
+    const text = (body as Record<string, unknown> | null)?.[key];
+    if (typeof text === "string" && text.trim()) return text;
   }
   return `Anfrage abgelehnt (HTTP ${status}).`;
 }

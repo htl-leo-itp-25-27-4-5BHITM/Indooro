@@ -17,15 +17,20 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PROFILES_PATH = os.path.join(os.path.dirname(HERE), "profiles", "indooro-channel-profiles.json")
 PROFILE_ID = "sim-default"
 MODELLED_TERMS = ["log_distance", "obstacle_per_metre", "obstacle_count", "obstacle_cap", "body_loss", "offsets",
-                  "received", "quantize", "shadow_field", "fast_fading", "beacon_offset", "packet_loss"]
+                  "received", "quantize", "shadow_field", "fast_fading", "beacon_offset", "packet_loss", "crowd_shadow", "carry"]
 # Registry parameters that carry a common name of the profile schema (the others, e.g. timing and observation, do not).
 EXPORTED = ("p1m_dbm", "path_loss_n", "d0_m", "sigma_shadow_db", "d_corr_m", "sigma_fast_db", "obstacle_model",
             "shelf_loss_db", "max_shelf_loss_db", "shelf_loss_db_per_m", "body_loss_db", "device_offset_db",
-            "beacon_offset_sigma_db", "loss_base", "sensitivity_dbm")
+            "beacon_offset_sigma_db", "loss_base", "sensitivity_dbm",
+            # EP-59 crowd group (crowd off: density 0, carry hand)
+            "crowd_density_per_100m2", "crowd_loss_db", "crowd_loss_cap_db", "crowd_body_radius_m", "crowd_edge_m",
+            "crowd_exclude_radius_m", "carry_mode", "pocket_loss_db")
+CROWD_BUSY_ID = "sim-crowd-busy"
 
 
 def build_profile() -> dict:
-    from indooro_sim.params import PARAMS
+    from indooro_sim.params import all_params
+    PARAMS = all_params()
     params = {name: PARAMS[name].value for name in EXPORTED}
     classes = ", ".join(f"{n} {PARAMS[n].source_class}" for n in EXPORTED)
     return {
@@ -38,6 +43,21 @@ def build_profile() -> dict:
         "modelledTerms": MODELLED_TERMS,
         "params": params,
     }
+
+
+def build_crowd_busy() -> dict:
+    """Profile `sim-crowd-busy`: sim-default with the density of the `busy` crowd profile (the term in use)."""
+    import json as _json
+    profile = build_profile()
+    busy = _json.loads(open(os.path.join(os.path.dirname(os.path.dirname(HERE)), "tools", "sim-lab", "scenarios", "crowd", "busy.json"), encoding="utf-8").read())["params"]
+    profile.update({
+        "id": CROWD_BUSY_ID,
+        "usedBy": ["tools/sim-lab/scenarios/crowd-busy.json"],
+        "reason": ("sim-default with the crowd switched on at the density of the `busy` profile (EP-59). Density, radius, edge, exclusion, "
+                   "cap are assumptions; crowd_loss_db and pocket_loss_db are literature (lower bound only). Simulated, not a claim about a real store."),
+    })
+    profile["params"] = {**profile["params"], **busy}
+    return profile
 
 
 def dump(document: dict) -> str:
@@ -67,19 +87,25 @@ def main(argv=None) -> int:
     parser.add_argument("--check", action="store_true", help="compare without writing")
     args = parser.parse_args(argv)
     document = load()
-    generated = build_profile()
-    current = next((p for p in document["profiles"] if p["id"] == PROFILE_ID), None)
+    wanted = ((PROFILE_ID, build_profile()), (CROWD_BUSY_ID, build_crowd_busy()))
     if args.check:
-        if current is None:
-            print(f"profile {PROFILE_ID} missing")
-            return 1
-        diffs = differences(current, generated)
-        for line in diffs:
-            print(f"{PROFILE_ID}: {line}")
-        return 1 if diffs else 0
-    document["profiles"] = [generated if p["id"] == PROFILE_ID else p for p in document["profiles"]]
-    if current is None:
-        document["profiles"].append(generated)
+        bad = 0
+        for pid, generated in wanted:
+            current = next((p for p in document["profiles"] if p["id"] == pid), None)
+            if current is None:
+                print(f"profile {pid} missing")
+                bad = 1
+                continue
+            diffs = differences(current, generated)
+            for line in diffs:
+                print(f"{pid}: {line}")
+            bad |= bool(diffs)
+        return 1 if bad else 0
+    for pid, generated in wanted:
+        if any(p["id"] == pid for p in document["profiles"]):
+            document["profiles"] = [generated if p["id"] == pid else p for p in document["profiles"]]
+        else:
+            document["profiles"].append(generated)
     with open(PROFILES_PATH, "w", encoding="utf-8") as handle:
         handle.write(dump(document))
     return 0

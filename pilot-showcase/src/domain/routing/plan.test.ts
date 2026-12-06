@@ -75,6 +75,9 @@ describe("tour ordering", () => {
   });
 });
 
+const WARMUP_RUNS = 20;
+const TIMED_RUNS = 9;
+
 describe("planRoute", () => {
   const layout = shelfLayout();
   const grid = buildGrid(layout);
@@ -150,13 +153,21 @@ describe("planRoute", () => {
     const g = buildGrid(l);
     const stops: RouteStop[] = [];
     for (let i = 0; i < 20; i++) stops.push(stop(`s${i}`, 3 + ((i * 17) % 54), 3 + ((i * 7) % 34)));
-    const t0 = performance.now();
-    planRoute(g, { x: 1, y: 39 }, stops, { x: 52, y: 38 });
-    const first = performance.now() - t0;
-    const t1 = performance.now();
-    const r = planRoute(g, { x: 1, y: 39 }, stops, { x: 52, y: 38 });
-    const second = performance.now() - t1;
+    const run = () => planRoute(g, { x: 1, y: 39 }, stops, { x: 52, y: 38 });
+    // Budget stays 30 ms, but it is a steady-state figure: the first ~15 calls run 5 to 10 times slower while the JIT
+    // warms up (measured 10 to 25 ms locally, steady state about 2 ms), and a shared CI runner adds GC pauses on top.
+    // So: warm up, then judge the median of several timed runs, which ignores a single GC pause or scheduling blip.
+    for (let i = 0; i < WARMUP_RUNS; i++) run();
+    const samples: number[] = [];
+    let r!: ReturnType<typeof planRoute>;
+    for (let i = 0; i < TIMED_RUNS; i++) {
+      const t0 = performance.now();
+      r = run();
+      samples.push(performance.now() - t0);
+    }
+    samples.sort((x, y) => x - y);
+    const median = samples[Math.floor(samples.length / 2)];
     expect(r.order.length + r.unreachable.length).toBe(20);
-    expect(Math.min(first, second)).toBeLessThan(30);
+    expect(median, `median of ${TIMED_RUNS} warm runs; samples ms: ${samples.map((x) => x.toFixed(1)).join(" ")}`).toBeLessThan(30);
   });
 });

@@ -15,6 +15,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from . import crowd as C
+from . import motion as M
 from . import params as P
 from .layout import StoreGrid, grid_from_layout, plan_beacons_grid
 
@@ -163,6 +165,79 @@ def load_world(name: str) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))["params"]
 
 
+def motion_profile_names() -> List[str]:
+    return sorted(p.stem for p in (SCENARIO_DIR / "motion").glob("*.json"))
+
+
+def load_motion_profile(name: str) -> dict:
+    path = SCENARIO_DIR / "motion" / f"{name}.json"
+    if not path.is_file():
+        raise ScenarioError(f"unknown motion profile {name!r}; available: {', '.join(motion_profile_names())}, off",
+                            "motion.profile")
+    return json.loads(path.read_text(encoding="utf-8"))["params"]
+
+
+def resolve_motion(scenario: dict, cli_motion: Optional[str]) -> Optional[M.MotionSpec]:
+    """Motion off (None) unless the scenario has a `motion` object or the command line names a profile.
+    The command line wins: `off` disables the object, a profile name replaces the object's profile."""
+    block = scenario.get("motion")
+    if cli_motion == "off" or (cli_motion is None and block is None):
+        return None
+    block = dict(block or {})
+    profile = cli_motion if cli_motion is not None else block.get("profile", "nominal")
+    values = load_motion_profile(profile)
+    overrides = {k: v for k, v in block.items() if k in P.MOTION_FIELDS}
+    try:
+        params = P.build_motion({**values, **overrides})
+    except ValueError as e:
+        raise ScenarioError(str(e), "motion") from e
+    zones = tuple(M.Zone(float(z["x"]), float(z["y"]), float(z["w"]), float(z["h"]), float(z.get("biasDeg", 0.0)),
+                         float(z.get("extraNoiseDeg", 0.0)), float(z.get("accuracyAddDeg", 0.0)),
+                         bool(z.get("invalid", False))) for z in block.get("disturbanceZones", []))
+    resets = tuple(sorted(float(e["atS"]) for e in scenario.get("events", []) if e["kind"] == "step_counter_reset"))
+    return M.MotionSpec(profile, params, {k: float(v) for k, v in overrides.items()}, bool(block.get("cart", False)),
+                        float(block.get("facingBearingDeg", 0.0)), zones, resets)
+
+
+def crowd_profile_names() -> List[str]:
+    return sorted(p.stem for p in (SCENARIO_DIR / "crowd").glob("*.json"))
+
+
+def load_crowd_profile(name: str) -> dict:
+    path = SCENARIO_DIR / "crowd" / f"{name}.json"
+    if not path.is_file():
+        raise ScenarioError(f"unknown crowd profile {name!r}; allowed: {', '.join(crowd_profile_names())}, off", "crowd.profile")
+    return json.loads(path.read_text(encoding="utf-8"))["params"]
+
+
+CARRY_MODES = ("hand", "pocket")
+
+
+def resolve_crowd(scenario: dict, cli_crowd: Optional[str], cli_carry: Optional[str]) -> Optional[C.CrowdSpec]:
+    """Crowd off (None) unless the scenario has a `crowd` object with density > 0, the command line names a profile, or
+    a carry mode other than `hand` is selected (`device.carry`, `--carry`). The command line wins: `--crowd off`
+    disables the object, `--crowd PROFILE` replaces its profile, `--carry` replaces `device.carry`."""
+    block = dict(scenario.get("crowd") or {})
+    carry = cli_carry if cli_carry is not None else scenario.get("device", {}).get("carry", "hand")
+    if carry not in CARRY_MODES:
+        raise ScenarioError(f"unknown carry mode {carry!r}; allowed: {', '.join(CARRY_MODES)}", "device.carry")
+    if cli_crowd == "off":
+        block = {}
+        profile = "off"
+    else:
+        profile = cli_crowd if cli_crowd is not None else block.get("profile", "")
+    values = load_crowd_profile(profile) if profile and profile != "off" else {}
+    overrides = {k: v for k, v in block.items() if k in P.CROWD_FIELDS} if cli_crowd != "off" else {}
+    if carry != "hand":
+        overrides["carry_mode"] = carry
+    try:
+        params = P.build_crowd({**values, **overrides})
+    except ValueError as e:
+        raise ScenarioError(str(e), "crowd") from e
+    spec = C.CrowdSpec(profile if profile != "off" else "", params, overrides)
+    return spec if spec.active else None
+
+
 # ---------------------------------------------------------------- resolution
 
 @dataclass
@@ -188,6 +263,8 @@ class Resolved:
     start_epoch: float
     world_name: str
     world_overrides: dict = field(default_factory=dict)
+    motion: Optional[M.MotionSpec] = None     # None = motion off: no step and heading lines (EP-27)
+    crowd: Optional[C.CrowdSpec] = None       # None = crowd and carry off: output unchanged (EP-59)
 
 
 def _read_layout(ref: Optional[str], block: dict) -> Tuple[str, dict]:
@@ -236,7 +313,8 @@ def _plan(grid: StoreGrid, block: dict, plan_file: Optional[str]) -> List[PlanBe
 
 
 def resolve(scenario: dict, layout: Optional[str] = None, plan: Optional[str] = None,
-            world: Optional[str] = None) -> Resolved:
+            world: Optional[str] = None, motion: Optional[str] = None, crowd: Optional[str] = None,
+            carry: Optional[str] = None) -> Resolved:
     layout_id, doc = _read_layout(layout, scenario["layout"])
     grid = grid_from_layout(doc, layout_id)
     beacons = _plan(grid, scenario.get("beacons", {}), plan)
@@ -266,7 +344,8 @@ def resolve(scenario: dict, layout: Optional[str] = None, plan: Optional[str] = 
                          "intervalMs": int(round(signal.adv_interval_s * 1000))})
     events = scenario.get("events", [])
     for i, ev in enumerate(events):
-        if ev["beacon"] not in ids:
+        if ev["kind"] != "step_counter_reset" and ev["beacon"] not in ids:
             raise ScenarioError(f"unknown beacon {ev['beacon']!r}", f"events[{i}].beacon")
     return Resolved(scenario, layout_id, doc, grid, beacons, declared, signal, obs, device, list(events),
-                    float(scenario.get("startEpoch", DEFAULT_START_EPOCH)), world or "", overrides)
+                    float(scenario.get("startEpoch", DEFAULT_START_EPOCH)), world or "", overrides,
+                    resolve_motion(scenario, motion), resolve_crowd(scenario, crowd, carry))

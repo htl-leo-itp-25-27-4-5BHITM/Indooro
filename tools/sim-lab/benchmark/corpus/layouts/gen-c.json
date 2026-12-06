@@ -1,0 +1,95 @@
+{
+ "elements": [
+  {
+   "category": "G01",
+   "height": 35,
+   "id": 1,
+   "label": "Regal 1.1",
+   "type": "shelf",
+   "width": 4,
+   "x": 1,
+   "y": 2
+  },
+  {
+   "category": "G02",
+   "height": 35,
+   "id": 2,
+   "label": "Regal 2.1",
+   "type": "shelf",
+   "width": 3,
+   "x": 7,
+   "y": 2
+  },
+  {
+   "category": "G03",
+   "height": 35,
+   "id": 3,
+   "label": "Regal 3.1",
+   "type": "shelf",
+   "width": 5,
+   "x": 12,
+   "y": 2
+  },
+  {
+   "category": "G04",
+   "height": 35,
+   "id": 4,
+   "label": "Regal 4.1",
+   "type": "shelf",
+   "width": 5,
+   "x": 19,
+   "y": 2
+  },
+  {
+   "category": "G05",
+   "height": 35,
+   "id": 5,
+   "label": "Regal 5.1",
+   "type": "shelf",
+   "width": 5,
+   "x": 26,
+   "y": 2
+  },
+  {
+   "height": 2,
+   "id": 6,
+   "label": "Kasse 1",
+   "type": "checkout",
+   "width": 3,
+   "x": 1,
+   "y": 39
+  },
+  {
+   "height": 2,
+   "id": 7,
+   "label": "Kasse 2",
+   "type": "checkout",
+   "width": 3,
+   "x": 6,
+   "y": 39
+  },
+  {
+   "height": 2,
+   "id": 8,
+   "label": "Kasse 3",
+   "type": "checkout",
+   "width": 3,
+   "x": 11,
+   "y": 39
+  },
+  {
+   "height": 2,
+   "id": 9,
+   "label": "Eingang",
+   "type": "entrance",
+   "width": 6,
+   "x": 13,
+   "y": 42
+  }
+ ],
+ "gridSize": {
+  "height": 44,
+  "width": 32
+ },
+ "shopName": "gen-c"
+}

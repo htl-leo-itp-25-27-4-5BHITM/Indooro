@@ -96,4 +96,20 @@ class ErrorPolicyResourceTest {
                 .body("error", equalTo("Interner Serverfehler"))
                 .body("correlationId", matchesPattern(UUID_PATTERN));
     }
+
+    @Test
+    void serverErrorsUseTheRequestIdAsCorrelationId() {
+        given().header("X-Request-Id", "demo-12345678").when().get("/api/test-error-probe/boom")
+                .then()
+                .statusCode(500)
+                .header("X-Request-Id", "demo-12345678")
+                .body("correlationId", equalTo("demo-12345678"));
+        verify(errorLogService).record(eq(500), eq("GET"), anyString(), anyString(), any(),
+                eq("demo-12345678"), eq(false));
+
+        given().header("X-Request-Id", "demo-87654321").when().get("/api/test-error-probe/status/503")
+                .then()
+                .statusCode(503)
+                .body("correlationId", equalTo("demo-87654321"));
+    }
 }

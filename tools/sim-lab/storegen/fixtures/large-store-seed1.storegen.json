@@ -1,0 +1,164 @@
+{
+  "schema": "indooro-storegen-manifest/1",
+  "origin": "synthetic",
+  "label": "SYNTHETIC store layout: generated, not measured, not a real store",
+  "generator": {
+    "name": "indooro-sim-lab/storegen",
+    "version": "1.0.0"
+  },
+  "archetype": {
+    "id": "large-store",
+    "sha256": "3af646d3c1005186f524a2e71a0cc98486e361295a531c5583056c37f780865d"
+  },
+  "seed": 1,
+  "resolved": {
+    "pattern": "grid",
+    "orientation": "vertical",
+    "across": 72,
+    "along": 76,
+    "wallDepthM": 2,
+    "blockDepthM": 3,
+    "blockColumns": 12,
+    "aisleWidthsM": [
+      2,
+      3,
+      2,
+      3,
+      2,
+      3,
+      2,
+      2,
+      2,
+      3,
+      3,
+      3,
+      2
+    ],
+    "crossAisleWidthsM": [
+      3,
+      3
+    ],
+    "backZoneDepthM": 3,
+    "frontZoneDepthM": 12,
+    "segmentLengthsM": [
+      21,
+      12,
+      22
+    ],
+    "entrance": {
+      "widthM": 9,
+      "depthM": 4,
+      "position": "right",
+      "offsetM": 63
+    },
+    "checkoutRow": {
+      "count": 12,
+      "depthM": 6,
+      "widthsM": [
+        3,
+        2,
+        2,
+        3,
+        2,
+        2,
+        2,
+        3,
+        2,
+        2,
+        2,
+        3
+      ],
+      "startM": 18
+    },
+    "shelfPieces": [
+      [
+        2,
+        2,
+        3
+      ],
+      [
+        2,
+        2,
+        2
+      ],
+      [
+        2,
+        1,
+        3
+      ],
+      [
+        3,
+        1,
+        2
+      ],
+      [
+        3,
+        1,
+        3
+      ],
+      [
+        3,
+        2,
+        3
+      ],
+      [
+        2,
+        1,
+        2
+      ],
+      [
+        3,
+        1,
+        3
+      ],
+      [
+        2,
+        1,
+        2
+      ],
+      [
+        3,
+        2,
+        2
+      ],
+      [
+        2,
+        1,
+        2
+      ],
+      [
+        2,
+        1,
+        2
+      ],
+      [
+        3,
+        1,
+        3
+      ],
+      [
+        3,
+        1,
+        2
+      ]
+    ]
+  },
+  "layoutSha256": "c6844459301b630c2f80d3b135c53189596d2cce9177b33dfd51cf133c771493",
+  "fingerprint": {
+    "walkableCells": 3104,
+    "shelfCount": 87,
+    "verticalAisles": 50,
+    "horizontalAisles": 42,
+    "aisleWidthMean": 2.5874,
+    "aisleWidthMax": 3,
+    "aisleLengthMean": 9.7935,
+    "aisleLengthMax": 22,
+    "deadEndAisles": 17,
+    "meanEntranceToShelfSteps": 75.2644,
+    "maxEntranceToShelfSteps": 132,
+    "checkoutCount": 12,
+    "aspectRatio": 1.0556
+  },
+  "findings": [],
+  "draws": 1
+}

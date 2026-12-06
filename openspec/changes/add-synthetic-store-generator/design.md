@@ -44,7 +44,8 @@ JSON, unknown keys are errors, all geometry integers in metres (grid unit = 1 m,
   "backZoneDepthM": [lo, hi],
   "entrance": {"widthM": [lo, hi], "depthM": [lo, hi], "position": ["left","centre","right"]},
   "checkouts": {"count": [lo, hi], "widthM": [2, 3], "depthM": [3, 6]},
-  "wallShelving": {"probability": 0..1, "depthM": [1, 2]} }
+  "wallShelving": {"probability": 0..1, "depthM": [1, 2]},
+  "shelfCount": [lo, hi] }       // plausibility range checked on every candidate (E_RANGE); added during implementation
 ```
 Aisle widths are limited to 2 and 3 m because the spatial model recognises an aisle cell only when both side distances are at most `aisleReach` (3). Checked with the reference implementation on parallel 3 m blocks: aisles of 2 and 3 m are recognised on every cell of the strip with `minWidth = maxWidth` equal to the width; a 4 m aisle is recognised on about half of its cells (the central columns), a 5 m aisle on about one fifth, and 6 m or more not at all (the only aisles left are the horizontal ones). Wider aisles would therefore be only partly segmented and could not be checked. Archetype defaults (all `assumption` except `supermarket`, whose size range contains the demo's 40 x 60 m and whose checkout count range contains its 6 checkouts and whose entrance range contains its 11 x 7 m; `origin: demo-layout` means only this, block depth and length, aisle width, cross aisle count and every other value stay assumptions and the archetype `description` says so):
 
