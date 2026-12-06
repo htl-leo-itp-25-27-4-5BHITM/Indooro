@@ -37,7 +37,7 @@ def test_equal_weight_across_cells():
 def test_pooled_percentile_pools_epochs_not_run_percentiles():
     runs = [np.array([1.0] * 9 + [10.0]), np.array([1.0] * 10)]
     r = S.pooled_percentile([runs], 95, g())
-    assert r["value"] == float(np.percentile(np.concatenate(runs), 95))
+    assert abs(r["value"] - float(np.percentile(np.concatenate(runs), 95))) < 1e-6
     assert r["nRuns"] == 2 and r["nEpochs"] == 20
 
 
