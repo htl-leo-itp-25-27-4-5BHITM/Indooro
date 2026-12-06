@@ -15,13 +15,13 @@
 
 ## 2. Generator and validation (tests first)
 
-- [ ] 2.1 Write `tests/storegen/test_build.py`: determinism (two runs equal bytes, other seed differs, other archetype differs), only types `shelf`/`checkout`/`entrance`, integer geometry, ids and categories per spec, `shopName` label, constant `exportDate`, no wall-clock use (monkeypatch `time.time` to raise), no absolute path in manifest.
-- [ ] 2.2 Write `tests/storegen/test_validate.py`: one positive case and one negative case per finding code (`E_OVERLAP`, `E_OUTSIDE_GRID`, `E_UNREACHABLE_SHELF`, `E_POCKET`, `E_AISLE_WIDTH`, `E_BACKEND_RULE`, `E_RANGE`), including a backend-rule negative test per rule of D4 item 4.
-- [ ] 2.3 Implement `indooro_sim/storegen/build.py` (D3: structure draw, grid computation, patterns `parallel`, `grid`, `islands`, front zone, entrance, checkouts, wall shelving, element emission, canonical JSON writer) using `indooro_sim.rng.stream`.
-- [ ] 2.4 Implement `indooro_sim/storegen/validate.py` (D4) using `indooro_sim.spatial.derive`; implement the redraw loop (at most 50 draws) and `E_STOREGEN_NO_FIT`.
+- [x] 2.1 Write `tests/storegen/test_build.py`: determinism (two runs equal bytes, other seed differs, other archetype differs), only types `shelf`/`checkout`/`entrance`, integer geometry, ids and categories per spec, `shopName` label, constant `exportDate`, no wall-clock use (monkeypatch `time.time` to raise), no absolute path in manifest.
+- [x] 2.2 Write `tests/storegen/test_validate.py`: one positive case and one negative case per finding code (`E_OVERLAP`, `E_OUTSIDE_GRID`, `E_UNREACHABLE_SHELF`, `E_POCKET`, `E_AISLE_WIDTH`, `E_BACKEND_RULE`, `E_RANGE`), including a backend-rule negative test per rule of D4 item 4.
+- [x] 2.3 Implement `indooro_sim/storegen/build.py` (D3: structure draw, grid computation, patterns `parallel`, `grid`, `islands`, front zone, entrance, checkouts, wall shelving, element emission, canonical JSON writer) using `indooro_sim.rng.stream`.
+- [x] 2.4 Implement `indooro_sim/storegen/validate.py` (D4) using `indooro_sim.spatial.derive`; implement the redraw loop (at most 50 draws) and `E_STOREGEN_NO_FIT`.
 - [ ] 2.5 Calibrate the aisle probe (D4 item 3) on the first generated fixtures: confirm with `indooro_sim.spatial` that probe cells in the middle of block segments return the intended aisle; if a pattern needs a different probe rule, write it down in `STOREGEN.md` and in design D4 (a documented adjustment, not a loosened check).
-- [ ] 2.6 Write `tests/storegen/test_archetypes_batch.py`: seeds 1 to 200 for each archetype produce no finding and mean `draws` at most 5; size, shelf count and checkout count lie in the archetype ranges. Measure runtime; keep the batch under 60 s on the CI runner (reduce seeds per archetype, in a recorded edit of this task, if not).
-- [ ] 2.7 Verification: `pytest tools/sim-lab/tests/storegen`.
+- [x] 2.6 Write `tests/storegen/test_archetypes_batch.py`: seeds 1 to 200 for each archetype produce no finding and mean `draws` at most 5; size, shelf count and checkout count lie in the archetype ranges. Measure runtime; keep the batch under 60 s on the CI runner (reduce seeds per archetype, in a recorded edit of this task, if not).
+- [x] 2.7 Verification: `pytest tools/sim-lab/tests/storegen`.
 
 ## 3. Fingerprint and family (tests first)
 
