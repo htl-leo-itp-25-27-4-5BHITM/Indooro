@@ -4,6 +4,7 @@
 """
 
 import json
+import math
 import sys
 import unittest
 from pathlib import Path
@@ -164,6 +165,123 @@ class OriginTests(unittest.TestCase):
         for needed in ("v2-same-bytes-renamed-from-rehearsal-to-walk", "v2-with-session-nameless-stream",
                        "v3-without-origin", "v3-measured-with-synthetic-prefix", "v3-unrecognized-origin-estimated"):
             self.assertIn(needed, ids)
+
+
+class TruthAtTimeVectorTests(unittest.TestCase):
+    """Shared truth-at-time vectors (recording/schema/truth-at-time-vectors.json), same table as TypeScript and Swift."""
+
+    PATH = Path(__file__).resolve().parents[1] / "schema" / "truth-at-time-vectors.json"
+    DOC = json.loads(PATH.read_text(encoding="utf-8"))
+
+    @staticmethod
+    def _clean(points):
+        """Finite points sorted by t, stable for equal t."""
+        ok = [(float(t), float(x), float(y)) for t, x, y in points
+              if all(isinstance(v, (int, float)) and math.isfinite(v) for v in (t, x, y))]
+        return sorted(ok, key=lambda p: p[0])  # sorted() is stable
+
+    @staticmethod
+    def _lower_bound(pts, t):
+        lo, hi = 0, len(pts)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if pts[mid][0] < t:
+                lo = mid + 1
+            else:
+                hi = mid
+        return lo
+
+    @classmethod
+    def track_at(cls, track, t):
+        if not track or t < track[0][0] or t > track[-1][0]:
+            return None
+        low = cls._lower_bound(track, t)
+        nxt = track[low]
+        if nxt[0] == t or low == 0:
+            return (nxt[1], nxt[2])
+        prev = track[low - 1]
+        span = nxt[0] - prev[0]
+        if span <= 0:
+            return (nxt[1], nxt[2])
+        f = (t - prev[0]) / span
+        return (prev[1] + f * (nxt[1] - prev[1]), prev[2] + f * (nxt[2] - prev[2]))
+
+    @classmethod
+    def marker_at(cls, markers, t, matching, tol):
+        if not markers:
+            return None
+        i = 0
+        while i < len(markers):  # holds: consecutive identical positions
+            j = i
+            while j + 1 < len(markers) and abs(markers[j + 1][1] - markers[i][1]) < 1e-6 and abs(markers[j + 1][2] - markers[i][2]) < 1e-6:
+                j += 1
+            if j > i and markers[i][0] <= t <= markers[j][0]:
+                return (markers[i][1], markers[i][2])
+            i = j + 1
+        idx = cls._lower_bound(markers, t)
+        if matching == "interpolate":
+            if idx >= len(markers):
+                return None
+            nxt = markers[idx]
+            if nxt[0] == t:
+                return (nxt[1], nxt[2])
+            if idx == 0:
+                return None
+            prev = markers[idx - 1]
+            span = nxt[0] - prev[0]
+            if not span > 0:
+                return None
+            f = (t - prev[0]) / span
+            return (prev[1] + f * (nxt[1] - prev[1]), prev[2] + f * (nxt[2] - prev[2]))
+        best, best_d = None, math.inf
+        for c in (markers[idx - 1] if idx > 0 else None, markers[idx] if idx < len(markers) else None):
+            if c is not None and abs(c[0] - t) < best_d:
+                best, best_d = c, abs(c[0] - t)
+        return (best[1], best[2]) if best is not None and best_d <= tol else None
+
+    @classmethod
+    def truth_at(cls, case, t):
+        track = cls._clean(case["track"])
+        markers = cls._clean(case["markers"])
+        got = cls.track_at(track, t)
+        if got is not None:
+            return got
+        return cls.marker_at(markers, t, case.get("matching", "interpolate"), case.get("toleranceSec", 1))
+
+    def test_truth_at_time_vectors(self):
+        self.assertEqual(self.DOC["schema"], "indooro-truth-at-time-vectors/1")
+        self.assertGreaterEqual(len(self.DOC["cases"]), 12)
+        tol = self.DOC["tolerance"]
+        for case in self.DOC["cases"]:
+            for t, expected in case["queries"]:
+                got = self.truth_at(case, t)
+                label = f"{case['id']} @ {t}"
+                if expected is None:
+                    self.assertIsNone(got, label)
+                else:
+                    self.assertIsNotNone(got, label)
+                    self.assertLessEqual(abs(got[0] - expected[0]), tol, label)
+                    self.assertLessEqual(abs(got[1] - expected[1]), tol, label)
+
+    def test_strictly_increasing_tracks_equal_numpy_interp(self):
+        try:
+            import numpy as np
+        except ImportError:  # numpy is optional for this stdlib runner
+            self.skipTest("numpy not installed")
+        checked = 0
+        for case in self.DOC["cases"]:
+            track = self._clean(case["track"])
+            if len(track) < 2 or any(b[0] <= a[0] for a, b in zip(track, track[1:])):
+                continue
+            tt = [p[0] for p in track]
+            for t, _ in case["queries"]:
+                if t < tt[0] or t > tt[-1]:
+                    continue
+                got = self.track_at(track, t)
+                self.assertAlmostEqual(got[0], float(np.interp(t, tt, [p[1] for p in track])), places=6, msg=case["id"])
+                self.assertAlmostEqual(got[1], float(np.interp(t, tt, [p[2] for p in track])), places=6, msg=case["id"])
+                checked += 1
+        self.assertGreater(checked, 5)
 
 
 class SampleTests(unittest.TestCase):

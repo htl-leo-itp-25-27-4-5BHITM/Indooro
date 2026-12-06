@@ -90,6 +90,8 @@ export interface DynamicOptions {
   lag?: boolean;
   /** holds to use for stationary precision/bias; default: derived from refs (identical consecutive refs). */
   holds?: Hold[];
+  /** usable continuous truth track; when non-empty the lag uses it (range, path length, truth) instead of the references */
+  track?: readonly ReferencePoint[];
 }
 
 /**
@@ -157,15 +159,15 @@ export function computeDynamicMetrics(
     jumpRate: pairs === 0 ? null : jumps / pairs,
     jumpSpeedThreshold: jumpThr,
     meanStepDistance: mean(steps),
-    lagSec: opts.lag ? estimateLag(valid, refs) : null,
+    lagSec: opts.lag ? estimateLag(valid, refs, opts.track) : null,
     stationaryPrecision: nPooled === 0 ? null : Math.sqrt(sumSq / nPooled),
     stationaryBias: mean(biases),
   };
 }
 
-function estimateLag(valid: readonly PositionEstimate[], refs: readonly ReferencePoint[]): number | null {
-  const truth = makeTruthResolver(refs, { referenceMatching: "interpolate", toleranceSec: 0 });
-  const rs = refs.filter((r) => Number.isFinite(r.t)).sort((a, b) => a.t - b.t);
+function estimateLag(valid: readonly PositionEstimate[], refs: readonly ReferencePoint[], track: readonly ReferencePoint[] = []): number | null {
+  const truth = makeTruthResolver(refs, { referenceMatching: "interpolate", toleranceSec: 0 }, undefined, track);
+  const rs = (track.length > 0 ? track : refs).filter((r) => Number.isFinite(r.t)).sort((a, b) => a.t - b.t);
   if (rs.length < 2) return null;
   // references must actually move
   let path = 0;

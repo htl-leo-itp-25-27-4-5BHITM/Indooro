@@ -224,3 +224,48 @@ describe("runCli", () => {
     expect(r.json().results[0].metrics.unit).toBe("LE");
   });
 });
+
+describe("runCli: simulated recording with continuous truth (EP-101; all figures are simulated, not benchmark figures)", () => {
+  const SIM = "simulated-straight-seed1.jsonl";
+  const SIM_LAYOUT = "simulated-straight-seed1.layout.json";
+  const SIM_ARGS = ["evaluate", "--recording", SIM, "--layout", SIM_LAYOUT, "--now", "2026-12-06T00:00:00.000Z"];
+  const simIo = () => memIo({ [SIM]: sample(SIM), [SIM_LAYOUT]: sample(SIM_LAYOUT) });
+
+  it("default run: error metrics exist, origin simulated, reference continuous-track", async () => {
+    const r = await run(SIM_ARGS, simIo());
+    expect(r.code).toBe(EXIT.ok);
+    const doc = r.json();
+    expect(doc.results[0].metrics.epochsWithTruth).toBeGreaterThan(0);
+    expect(Number.isFinite(doc.results[0].metrics.median)).toBe(true);
+    expect(doc.cli.resolved).toMatchObject({ origin: "simulated", simulated: true, reference: "continuous-track" });
+    expect(doc.results[0].origin).toBe("simulated");
+    expect(doc.results[0].reference).toMatchObject({ source: "continuous-track", trackPoints: 21, markerPoints: 0, interpolation: "linear", originOfTruth: "simulated" });
+    expect(doc.results[0].warnings.some((w: string) => /keine Benchmark-Kennzahlen/.test(w))).toBe(true);
+  });
+
+  it("--max-median 100: gate evaluated with the computed median, exit 0", async () => {
+    const r = await run([...SIM_ARGS, "--max-median", "100"], simIo());
+    expect(r.code).toBe(EXIT.ok);
+    const g = r.json().cli.gates.evaluated[0];
+    expect(g.metric).toBe("median");
+    expect(Number.isFinite(g.value)).toBe(true);
+    expect(g.passed).toBe(true);
+  });
+
+  it("--origin real: the track is not used, epochsWithTruth 0, warning, origin real", async () => {
+    const r = await run([...SIM_ARGS, "--origin", "real"], simIo());
+    expect(r.code).toBe(EXIT.ok);
+    const doc = r.json();
+    expect(doc.results[0].metrics.epochsWithTruth).toBe(0);
+    expect(doc.results[0].origin).toBe("real");
+    expect(doc.results[0].reference).toBeUndefined();
+    expect(doc.cli.resolved.reference).toBeUndefined();
+    expect(doc.results[0].warnings.some((w: string) => w.includes("continuous-truth-unused-origin"))).toBe(true);
+  });
+
+  it("output without a track has no reference key anywhere (golden stays byte-identical)", async () => {
+    const doc = (await run(BASE_ARGS)).json();
+    expect("reference" in doc.results[0]).toBe(false);
+    expect("reference" in doc.cli.resolved).toBe(false);
+  });
+});

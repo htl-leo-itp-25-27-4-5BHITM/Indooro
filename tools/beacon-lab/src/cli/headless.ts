@@ -69,6 +69,8 @@ export interface HeadlessResolved {
   pathLossSource: PathLossModel["source"];
   referenceMatching: EvaluationOptions["referenceMatching"];
   toleranceSec: number;
+  /** only present when a continuous truth track was used; never written as "markers" or "none" (golden stays byte-identical) */
+  reference?: "continuous-track" | "markers+continuous-track";
 }
 
 export interface HeadlessOutput {
@@ -121,6 +123,7 @@ function buildRun(
     createdAt: iso,
     samples: outcome.samples,
     references: outcome.references,
+    ...(outcome.continuousTruth ? { continuousTruth: outcome.continuousTruth } : {}),
     provenance: { ...outcome.provenance, importedAt: iso },
   };
 }
@@ -237,6 +240,7 @@ export async function evaluateHeadless(input: HeadlessInput): Promise<HeadlessOu
       pathLossSource: pathLoss.source,
       referenceMatching: result.options.referenceMatching,
       toleranceSec: result.options.toleranceSec,
+      ...(result.reference ? { reference: result.reference.source } : {}),
     },
   };
 }

@@ -9,12 +9,14 @@ on:
     paths:
       - 'swift/indooro-EinkaeuferFinal/Packages/IndooroKit/**'
       - 'swift/indooro-EinkaeuferFinal/Package.swift'
+      - 'recording/schema/truth-at-time-vectors.json'
       - '.github/workflows/swift-linux.yaml'
   push:
     branches: [ "main" ]
     paths:
       - 'swift/indooro-EinkaeuferFinal/Packages/IndooroKit/**'
       - 'swift/indooro-EinkaeuferFinal/Package.swift'
+      - 'recording/schema/truth-at-time-vectors.json'
       - '.github/workflows/swift-linux.yaml'
 
 concurrency:
