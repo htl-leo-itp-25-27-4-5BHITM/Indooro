@@ -248,6 +248,56 @@ final class StoreEntryTrackerTests: XCTestCase {
         XCTAssertEqual(decisions, [.none, .none, .none])
     }
 
+    func testPinAfterSwitchStartsFreshSilenceClock() {
+        // A was heard at t=2, B replaced it at t=50. Pinning A at t=60 and unpinning at t=61 must not make
+        // A look silent since t=2: the silence clock starts at the pin, not at the stale reading.
+        var tracker = trackerInA(lastHeard: 2)
+        XCTAssertEqual(feed(&tracker, [obs(storeB, -70, at: 50), obs(storeB, -70, at: 51), obs(storeB, -70, at: 52)]).last,
+                       .switched(from: storeA, to: storeB))
+        _ = tracker.tick(now: 60)
+        tracker.pin(storeA)
+        _ = tracker.tick(now: 61)
+        tracker.pin(nil)
+        XCTAssertEqual(tracker.tick(now: 130), .none)
+        XCTAssertEqual(tracker.tick(now: 61 + 121), .left(storeA))
+    }
+
+    // MARK: Hostile input
+
+    func testNonFiniteTimestampsAreIgnored() {
+        var tracker = trackerInA(lastHeard: 2)
+        XCTAssertEqual(tracker.observe(obs(storeB, -60, at: .nan)), .none)
+        XCTAssertEqual(tracker.observe(obs(storeB, -60, at: .infinity)), .none)
+        XCTAssertEqual(tracker.tick(now: .nan), .none)
+        XCTAssertEqual(tracker.tick(now: .infinity), .none)
+        XCTAssertEqual(tracker.currentStoreId, storeA)
+        // The clock was not poisoned: normal time still works.
+        XCTAssertEqual(tracker.tick(now: 2 + 121), .left(storeA))
+    }
+
+    func testExtremeRSSIDoesNotTrap() {
+        var tracker = StoreEntryTracker()
+        let decisions = feed(&tracker, (0..<3).map { obs(storeB, Int.min, at: Double($0)) })
+        XCTAssertEqual(decisions, [.none, .none, .none])
+        XCTAssertNil(tracker.currentStoreId)
+    }
+
+    func testExactlyEqualScoresNeverPickAStore() {
+        var tracker = StoreEntryTracker()
+        let decisions = feed(&tracker, (0..<8).map { obs($0 % 2 == 0 ? storeB : storeC, -70, at: Double($0)) })
+        XCTAssertEqual(decisions, Array(repeating: .none, count: 8))
+        XCTAssertNil(tracker.currentStoreId)
+    }
+
+    func testFreshTrackerHasNoMemoryOfEarlierRuns() {
+        // Spec "App restart": a new tracker starts empty; one reading never activates.
+        var tracker = StoreEntryTracker()
+        XCTAssertNil(tracker.currentStoreId)
+        XCTAssertNil(tracker.pinnedStoreId)
+        XCTAssertEqual(tracker.tick(now: 1_000), .none)
+        XCTAssertEqual(tracker.observe(obs(storeB, -60, at: 1_001)), .none)
+    }
+
     // MARK: Reset and determinism
 
     func testResetClearsEverything() {

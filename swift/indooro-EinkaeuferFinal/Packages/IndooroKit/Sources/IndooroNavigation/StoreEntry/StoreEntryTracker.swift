@@ -74,8 +74,10 @@ public struct StoreEntryTracker {
         if storeId != pinnedStoreId { suggested.removeAll() }
         pinnedStoreId = storeId
         if let storeId {
+            // A store that becomes current by the pin gets a fresh silence clock; a stale reading from
+            // before must not make it look silent. Without any clock yet, the first tick starts it.
+            if storeId != currentStoreId { lastHeard[storeId] = newestTime }
             currentStoreId = storeId
-            lastHeard[storeId] = lastHeard[storeId] ?? newestTime
         }
     }
 
@@ -105,8 +107,9 @@ public struct StoreEntryTracker {
     }
 
     private func score(_ list: [(time: TimeInterval, rssi: Int)]) -> Double {
-        let top = list.map(\.rssi).sorted(by: >).prefix(3)
-        return Double(top.reduce(0, +)) / Double(top.count)
+        // Summed as Double so an absurd RSSI (for example Int.min) cannot overflow and trap.
+        let top = list.map(\.rssi).sorted(by: >).prefix(3).map(Double.init)
+        return top.reduce(0, +) / Double(top.count)
     }
 
     private mutating func decide(now: TimeInterval) -> StoreEntryDecision {
@@ -137,6 +140,7 @@ public struct StoreEntryTracker {
         guard silentLongEnough || (leads && scores[current] != nil) else { return .none }
         currentStoreId = candidate.key
         readings[current] = nil
+        lastHeard[current] = nil
         return .switched(from: current, to: candidate.key)
     }
 }
