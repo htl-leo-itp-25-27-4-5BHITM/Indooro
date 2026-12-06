@@ -6,6 +6,7 @@
  *
  * Model per sample:
  *   RSSI = trueRssiAt1m - 10 * n * log10(max(d, 0.1))      d in metres (layout units * metersPerUnit)
+ *   (the mean term is channel/model.ts `meanPathLossRssi`, profile lab-synthetic; see channel/README.md)
  *          + staticBias(beacon) + scenarioBias(position, time) + N(0, shadowingStd) [+ spike]
  *   quantised to integer dBm (as iOS delivers), clipped to [-105, -30]; values weaker than the receiver
  *   sensitivity (extra.sensitivityDbm, default -100) are not received at all.
@@ -15,6 +16,8 @@
  */
 import { DEFAULT_PATH_LOSS, defaultScale } from "../core/defaults";
 import { fnv1aHex, stableStringify } from "../core/hash";
+import { meanPathLossRssi, quantizeRssi } from "../channel/model";
+import { profileNumber } from "../channel/profiles";
 import { gaussian, mulberry32 } from "../core/random";
 import type {
   Beacon,
@@ -388,6 +391,9 @@ export function generateSyntheticRun(campaign: Campaign, cfg: SyntheticScenarioC
   const spikeProb = getNum(ex, "spikeProb", 0);
   const spikeDb = getNum(ex, "spikeDb", 0);
 
+  // Mean model of the profile lab-synthetic (channel/README.md): the config keeps its field names (run ids are hashed from them).
+  const channel = { p1m_dbm: cfg.trueRssiAt1m, path_loss_n: cfg.truePathLossExponent, d0_m: profileNumber("lab-synthetic", "d0_m") };
+
   const raw: RssiSample[] = [];
   for (const pb of perBeacon) {
     const id = pb.beacon.id;
@@ -407,7 +413,7 @@ export function generateSyntheticRun(campaign: Campaign, cfg: SyntheticScenarioC
 
       const pos = timeline.positionAt(t);
       const d = Math.hypot(pos.x - pb.beacon.position.x, pos.y - pb.beacon.position.y) * mpu;
-      let value = cfg.trueRssiAt1m - 10 * cfg.truePathLossExponent * Math.log10(Math.max(d, 0.1)) + pb.bias + shadow + spike;
+      let value = meanPathLossRssi(d, channel) + pb.bias + shadow + spike;
       if (pb.comps.length > 0) {
         let f = 0;
         for (const c of pb.comps) f += Math.sin(c.k * (pos.x * c.dirX + pos.y * c.dirY) + c.phase);
@@ -418,7 +424,7 @@ export function generateSyntheticRun(campaign: Campaign, cfg: SyntheticScenarioC
         value += (id === toggleA ? sign : -sign) * toggleBias;
       }
       if (value < sens) continue; // below receiver sensitivity: not received
-      const rssi = Math.min(-30, Math.max(-105, Math.round(value)));
+      const rssi = Math.min(-30, Math.max(-105, quantizeRssi(value)));
       raw.push({ t: round3(t), beaconId: id, rssi, deviceId: SYNTHETIC_DEVICE_ID, source: "synthetic" });
     }
   }
