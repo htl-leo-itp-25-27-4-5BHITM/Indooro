@@ -98,7 +98,7 @@ changes:
   - {id: evaluate-continuous-truth-in-positioning-lab, ep: EP-101, program: simulation, wave: 6, cloud: 1, lane: beaconlab, depends_on: [EP-11], soft: [EP-09, EP-29], status: merged-open-human-tasks}
   - {id: add-swift-spatial-conformance-runner, ep: EP-102, program: foundation, wave: 6, cloud: 1, lane: swift, depends_on: [EP-01, EP-02, EP-04], soft: [EP-06], status: merged-open-human-tasks}
   - {id: stabilize-beacon-lab-tests-under-load, ep: EP-103, program: quality, wave: 6, cloud: 1, lane: beaconlab, depends_on: [], soft: [EP-101], status: merged}
-  - {id: bound-pdf-parsing-time-and-memory, ep: EP-108, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-22], soft: [EP-50, EP-45], status: review}
+  - {id: bound-pdf-parsing-time-and-memory, ep: EP-108, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-22], soft: [EP-50, EP-45], status: merged-open-human-tasks}
   - {id: fix-remaining-doc-path-drift, ep: EP-98, program: quality, wave: 6, cloud: 1, lane: docs, depends_on: [], soft: [EP-30], status: merged}
   - {id: fix-ops-script-test-discovery,        ep: EP-95, program: quality,     wave: 6, cloud: 1, lane: ci,       depends_on: [],                   soft: [EP-28, EP-71],      status: merged}
   - {id: improve-search-compound-query-matching, ep: EP-96, program: shopper, wave: 6, cloud: 1, lane: backend-shopper, depends_on: [EP-42], soft: [EP-44, EP-70, EP-21], status: merged-open-human-tasks}
@@ -107,7 +107,7 @@ changes:
   - {id: ignore-non-positive-element-sizes-in-ios-graph, ep: EP-109, program: quality, wave: 6, cloud: 1, lane: swift, depends_on: [EP-02, EP-106], soft: [EP-104, EP-06], status: merged-open-human-tasks}
   - {id: fix-layout-decoding-number-overflow, ep: EP-104, program: quality, wave: 6, cloud: 1, lane: swift, depends_on: [EP-01], soft: [EP-69], status: merged-open-human-tasks}
   - {id: complete-compound-word-list-for-common-products, ep: EP-110, program: shopper, wave: 6, cloud: 1, lane: backend-shopper, depends_on: [EP-42, EP-96], soft: [EP-70, EP-44], status: merged-open-human-tasks}
-  - {id: bound-code-built-element-geometry-in-ios-graph, ep: EP-113, program: quality, wave: 6, cloud: 1, lane: swift, depends_on: [EP-104, EP-109], soft: [EP-06, EP-32], status: review}
+  - {id: bound-code-built-element-geometry-in-ios-graph, ep: EP-113, program: quality, wave: 6, cloud: 1, lane: swift, depends_on: [EP-104, EP-109], soft: [EP-06, EP-32], status: merged-open-human-tasks}
   - {id: extract-search-quality-availability-decision, ep: EP-115, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [EP-42], soft: [EP-86, EP-110], status: in-progress}
   - {id: split-editor-shared-contracts-chunk, ep: EP-111, program: quality, wave: 6, cloud: 1, lane: admin-ui, depends_on: [EP-100], soft: [EP-54, EP-112], status: merged}
   - {id: lazy-load-store-only-editor-panels, ep: EP-112, program: quality, wave: 6, cloud: 1, lane: editor, depends_on: [EP-111], soft: [EP-54, EP-55], status: in-progress}
