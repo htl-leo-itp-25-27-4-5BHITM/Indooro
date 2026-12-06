@@ -63,6 +63,15 @@ simlab plan-eval --layout L.json --plan beacons-plan.csv --plan variant.csv --su
 simlab plan-eval --layout L.json --plan beacons-plan.csv --no-replay --out out/coverage                        # geometry and coverage only
 ```
 
+## External datasets
+
+`simlab dataset list|fetch|verify|convert|calibrate <id>` handles three public BLE datasets (UJI library, Pascacio Subset A,
+UCI Waldo). Everything derived from them is `origin: external`, never a measurement by the Indooro team, and nothing under
+`research-data/` is ever committed. Licences, citations and limits: [`docs/DATASETS.md`](docs/DATASETS.md), usage and the leakage
+rule: [`docs/EXTERNAL_DATA.md`](docs/EXTERNAL_DATA.md). Dataset tests need no data and no network (`pytest tools/sim-lab/tests/datasets`);
+tests marked `dataset` run only when the files exist locally. With the converted UJI evaluation units and `indooro-replay`,
+`simlab benchmark run --suite external-static --dataset uji-ble-db --out DIR` writes an `origin: external` static-point result.
+
 ## Research prototypes
 
 `indooro_sim/estimators.py`, `indooro_sim/metrics.py` and `experiments/` are research prototypes from the sprint
