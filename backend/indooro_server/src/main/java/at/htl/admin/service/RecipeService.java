@@ -1,5 +1,7 @@
 package at.htl.admin.service;
 
+import at.htl.resource.admin.ApiErrorCode;
+import at.htl.resource.admin.ApiException;
 import at.htl.admin.dto.CommonDtos;
 import at.htl.admin.dto.RecipeDtos;
 import at.htl.admin.entity.RecordStatus;
@@ -712,7 +714,7 @@ public class RecipeService {
             product = openSearchService.getProductById(productId);
         } catch (IOException exception) {
             LOG.warn("Could not verify recipe mapping product " + productId, exception);
-            throw new WebApplicationException("Produktkatalog nicht erreichbar.", Response.Status.INTERNAL_SERVER_ERROR);
+            throw new ApiException(ApiErrorCode.CATALOG_UNAVAILABLE, "Produktkatalog nicht erreichbar.", Response.Status.INTERNAL_SERVER_ERROR);
         }
         if (product == null) {
             throw new NotFoundException("Produkt nicht gefunden.");

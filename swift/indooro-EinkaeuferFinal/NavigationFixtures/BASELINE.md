@@ -132,3 +132,86 @@ Synthetische Kennzahlen des Bewegungsmodells (Flag an, Seeds fest, **keine Evide
 | Tick der Uebernahme eines BLE-Sprungs beim Gehen | gleich | gleich (0 Ticks Verzoegerung) |
 
 Die Auswertung mit echten Aufnahmen (Task 4.1) steht aus und braucht >= 5 Aufnahmen mit Truth-Markern aus zwei Orten.
+
+## Fixtures ohne Zirkularitaet (fix-positioning-pipeline-defects, Tasks 5.1-5.4, 6.3, 6.4)
+
+Regressionswerte, keine Feldgenauigkeit. Alle Zahlen stammen aus synthetischen Aufzeichnungen (`simulated`), erzeugt mit
+festen Seeds; sie sagen nichts ueber echte Beacons, Telefone oder Maerkte.
+
+Der Generator `SyntheticRecording` hat jetzt zwei Modelle (`signalModel`):
+
+- `.signalTruth(SignalTruth())` (Standard): Signalkonstanten, die bewusst nicht die des Loesers sind. Referenz-RSSI -65 dBm
+  (Loeser -72), Exponent 2.3 (Loeser 2.8), je Beacon ein fester Offset N(0; 1.5 dB), je Paket Fading N(0; 3.5 dB),
+  Pakete alle 0.5 s mit 10 % Verlust, Empfindlichkeit -95 dBm. Ranging-Zeilen entstehen einmal pro Sekunde aus dem Mittel
+  der Pakete des Fensters (nicht einmal je 0.35-s-Tick). `SyntheticFixtureConstantsTests` schlaegt fehl, wenn die
+  Generatorkonstanten den Loeserdefaults gleichen oder Ranging nicht 55-65 Zeilen je Beacon und 60 s liefert.
+- `.legacyCircular`: der alte Generator (Distanz plus Gauss in Metern, RSSI mit den Konstanten des Loesers). Nur fuer die
+  Golden Traces und fuer den Vergleich in dieser Tabelle.
+
+### Alt gegen neu je Szenario (`REPLAY`-Zeilen von `NavigationReplayTests`, Tick 0.35 s)
+
+Spalten: mittlerer Lag in m / projizierte Spruenge / groesster Schritt in m / Low-Confidence-Wechsel / Reroutes.
+"alt" = `.legacyCircular` mit Kalman (Zustand vor dieser Aenderung), "neu, Kalman" = `.signalTruth` mit `filterKind = .kalman`,
+"neu, Zeitkonstante" = `.signalTruth` mit `filterKind = .timeConstant`, tau 2.0 s (neuer Standard).
+
+| Szenario | alt | neu, Kalman | neu, Zeitkonstante |
+| --- | --- | --- | --- |
+| `stationary60s` (Stand, Jitter) | 0.09 / 0 / 0.14 / 0 / 0 | 0.91 / 0 / 0.79 / 1 / 0 | 0.98 / 0 / 1.02 / 2 / 0 |
+| `walkClean` | 3.22 / 2 / 3.91 / 0 / 0 | 6.65 / 4 / 8.55 / 3 / 0 | 3.89 / 3 / 6.68 / 2 / 0 |
+| `walkOutliers` | 3.08 / 2 / 3.97 / 0 / 0 | 6.28 / 3 / 9.43 / 1 / 0 | 4.20 / 3 / 6.63 / 2 / 0 |
+| `dropout` | 3.60 / 1 / 5.64 / 2 / 0 | 5.21 / 4 / 8.60 / 3 / 0 | 3.86 / 4 / 5.06 / 4 / 0 |
+| `longBlackout` (5 s) | 2.76 / 0 / 1.48 / 2 / 0 | 5.25 / 2 / 5.68 / 1 / 0 | 3.31 / 5 / 5.10 / 4 / 0 |
+| `entranceStart` | 0.12 / 0 / 0.13 / 2 / 0 | 1.62 / 0 / 1.00 / 1 / 0 | 2.09 / 0 / 1.06 / 2 / 1 |
+| `wrongAisle` | 1.50 / 1 / 17.16 / 2 / 1 | 2.70 / 1 / 18.63 / 2 / 1 | 2.31 / 2 / 16.00 / 4 / 1 |
+| `determinism` | 2.41 / 1 / 17.13 / 2 / 1 | 3.29 / 1 / 14.23 / 2 / 1 | 3.68 / 2 / 17.39 / 2 / 1 |
+| `events` | 1.00 / 1 / 3.77 / 0 / 0 | 1.46 / 1 / 6.51 / 2 / 1 | 0.96 / 2 / 4.90 / 2 / 0 |
+| `rssiOnly` | 0.12 / 0 / 0.13 / 0 / 0 | 0.84 / 0 / 0.76 / 0 / 0 | 0.79 / 0 / 1.01 / 0 / 0 |
+
+Lesart: Mit realistischem Rauschen (3.5 dB Fading statt 0.3 m) ist der Stand-Jitter rund zehnmal so gross wie im alten
+Generator; der alte Wert war ein Artefakt. Der Kalman-Filter liegt beim Gehen mit dem 1-Hz-Ranging um 3-4 m hinter der
+Wahrheit, die Zeitkonstante halbiert das, bei etwas mehr Spruengen.
+
+### Geaenderte Schwellen auf den neuen Fixtures (Task 5.3)
+
+Die Originalschwellen gelten unveraendert weiter: `testOriginalStrictThresholdsStillHoldOnTheLegacyGenerator` fuehrt vier der
+Szenarien mit `.legacyCircular` und dem neuen Standardfilter mit den alten, strengen Erwartungen aus (gruen).
+Auf `.signalTruth` gelten diese Werte (Szenarioparameter nur, wo der Generator die Semantik aendert):
+
+| Test | alt | neu | Grund |
+| --- | --- | --- | --- |
+| `entranceStart` | `rerouteCount == 0`, `routeBuildCount == 2` | `rerouteCount <= 1`, `routeBuildCount in 2...3` | 3.5 dB Fading kann die Schaetzung im Stand einmal aus dem 4-m-Korridor tragen |
+| `stationary60s` | `lowConfidenceToggles == 0` | `<= 2` | Konvergenzphase am Anfang schaltet einmal hin und zurueck |
+| `wrongAisle` | `projectedJumps == 1`, `maxStep = 17.0 +/- 0.5` | `projectedJumps in 1...2`, `maxStep in (10, 18]` | zusaetzlicher Sprung durch Rauschen; Schritt bleibt unter Wahrheitssprung + 1 m |
+| `longBlackout` | `lowConfidenceToggles == 2` | `>= 2` und gerade | Rauschen schaltet um die 5-s-Luecke herum mehrfach |
+| `testRecordLinesRoundTripThroughJSONLines` | 1 s Stand | 3 s Stand | Ranging kommt jetzt einmal je Sekunde, 1 s ergibt keine Messzeile |
+
+### A/B der Distanzfilter (Task 6.3)
+
+Auf der committeten synthetischen Fixture `synthetic-testraum-2026-10-19-1` (`FilterKindComparisonTests`, Zeilen `FILTERAB`,
+Strategie `trilateration`; Fehler gegen die Referenzspur in m, simulated):
+
+| Filter | median | p90 | p95 | within2 | within3 | jumpRate |
+| --- | --- | --- | --- | --- | --- | --- |
+| Kalman (alt) | 3.09 | 5.67 | 6.15 | 0.31 | 0.48 | 0.019 |
+| tau 0.5 s | 0.59 | 2.44 | 3.12 | 0.82 | 0.94 | 0.082 |
+| tau 1.0 s | 0.57 | 2.62 | 3.27 | 0.78 | 0.93 | 0.068 |
+| **tau 2.0 s (Standard)** | 0.60 | 3.20 | 3.67 | 0.69 | 0.87 | 0.073 |
+| tau 3.0 s | 0.60 | 3.61 | 4.15 | 0.65 | 0.77 | 0.060 |
+
+Stand-Jitter in `stationary60s` (groesster Schritt / Low-Confidence-Wechsel, ein Seed): Kalman 0.79 m / 1; tau 1.0 s 4.41 m / 4;
+tau 2.0 s 1.02 m / 2; tau 3.0 s 1.12 m / 2; tau 4.0 s 1.01 m / 2.
+
+Entscheidung: Standard `.timeConstant`, tau 2.0 s. Der Kalman-Filter ist auf der Fixture klar schlechter (Median 3.09 m
+statt 0.60 m). Im Stand ist die Zeitkonstante etwas unruhiger als Kalman (1.02 gegen 0.79 m groesster Schritt), ein
+groesseres tau (3.0 s, 4.0 s) aendert das kaum (1.12 m, 1.01 m), kostet aber Lag (walkClean 4.46 m, 4.59 m gegen 3.89 m) und
+Genauigkeit auf der Fixture; ein kleineres tau (1.0 s) ist im Stand deutlich schlechter. tau 2.0 s ist zugleich der Wert der
+Spezifikation und bleibt provisional bis zur Kalibrierung mit echten Aufnahmen. Ein Seed je Szenario, die Unterschiede
+von wenigen Zehntelmetern liegen im Rauschen der Seeds.
+
+### Hinweis zum Lag der Distanzfilter (Task 6.4)
+
+Die Werte "ca. 5 s" (RSSI-Tick, 0.35 s) und "ca. 15 s" (Ranging, ca. 1 Hz) im Audit sind Rechnung, keine Messung:
+Kalman im eingeschwungenen Zustand mit Q = 4.0 und R = 0.02 hat die Verstaerkung K = 0.068 je Update, die Zeitkonstante
+betraegt rund 14.7 Updates. Die Zeitkonstante des neuen Filters ist in Sekunden definiert (Verstaerkung `1 - exp(-dt / tau)`,
+63.2 % eines Sprungs nach tau, unabhaengig von der Update-Rate); die Replay-Tabelle oben misst den Lag am synthetischen
+Szenario, nicht an echten Aufnahmen.

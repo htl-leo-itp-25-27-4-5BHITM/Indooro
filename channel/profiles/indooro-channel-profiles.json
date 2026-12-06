@@ -85,12 +85,21 @@
     "shadow_field",
     "fast_fading",
     "beacon_offset",
-    "packet_loss"
+    "packet_loss",
+    "crowd_shadow",
+    "carry"
    ],
    "origin": "simulated",
    "params": {
     "beacon_offset_sigma_db": 1.5,
     "body_loss_db": 10.0,
+    "carry_mode": "hand",
+    "crowd_body_radius_m": 0.25,
+    "crowd_density_per_100m2": 0.0,
+    "crowd_edge_m": 0.25,
+    "crowd_exclude_radius_m": 0.4,
+    "crowd_loss_cap_db": 20.0,
+    "crowd_loss_db": 10.0,
     "d0_m": 0.3,
     "d_corr_m": 3.0,
     "device_offset_db": 0.0,
@@ -99,16 +108,67 @@
     "obstacle_model": "per_metre",
     "p1m_dbm": -66.0,
     "path_loss_n": 2.3,
+    "pocket_loss_db": 10.0,
     "sensitivity_dbm": -95.0,
     "shelf_loss_db": 6.0,
     "shelf_loss_db_per_m": 2.0,
     "sigma_fast_db": 3.5,
     "sigma_shadow_db": 5.0
    },
-   "reason": "Generated from tools/sim-lab/indooro_sim/params.py. The profile carries the weakest class because the parameters differ; per parameter: p1m_dbm literature, path_loss_n literature, d0_m assumption, sigma_shadow_db external_data, d_corr_m assumption, sigma_fast_db literature, obstacle_model assumption, shelf_loss_db assumption, max_shelf_loss_db assumption, shelf_loss_db_per_m assumption, body_loss_db literature, device_offset_db assumption, beacon_offset_sigma_db assumption, loss_base assumption, sensitivity_dbm assumption. See tools/sim-lab/docs/MODEL.md.",
+   "reason": "Generated from tools/sim-lab/indooro_sim/params.py. The profile carries the weakest class because the parameters differ; per parameter: p1m_dbm literature, path_loss_n literature, d0_m assumption, sigma_shadow_db external_data, d_corr_m assumption, sigma_fast_db literature, obstacle_model assumption, shelf_loss_db assumption, max_shelf_loss_db assumption, shelf_loss_db_per_m assumption, body_loss_db literature, device_offset_db assumption, beacon_offset_sigma_db assumption, loss_base assumption, sensitivity_dbm assumption, crowd_density_per_100m2 assumption, crowd_loss_db literature, crowd_loss_cap_db assumption, crowd_body_radius_m assumption, crowd_edge_m assumption, crowd_exclude_radius_m assumption, carry_mode assumption, pocket_loss_db literature. See tools/sim-lab/docs/MODEL.md.",
    "sourceClass": "assumption",
    "usedBy": [
     "tools/sim-lab/indooro_sim/signal.py"
+   ]
+  },
+  {
+   "id": "sim-crowd-busy",
+   "modelledTerms": [
+    "log_distance",
+    "obstacle_per_metre",
+    "obstacle_count",
+    "obstacle_cap",
+    "body_loss",
+    "offsets",
+    "received",
+    "quantize",
+    "shadow_field",
+    "fast_fading",
+    "beacon_offset",
+    "packet_loss",
+    "crowd_shadow",
+    "carry"
+   ],
+   "origin": "simulated",
+   "params": {
+    "beacon_offset_sigma_db": 1.5,
+    "body_loss_db": 10.0,
+    "carry_mode": "hand",
+    "crowd_body_radius_m": 0.25,
+    "crowd_density_per_100m2": 3.0,
+    "crowd_edge_m": 0.25,
+    "crowd_exclude_radius_m": 0.4,
+    "crowd_loss_cap_db": 20.0,
+    "crowd_loss_db": 10.0,
+    "d0_m": 0.3,
+    "d_corr_m": 3.0,
+    "device_offset_db": 0.0,
+    "loss_base": 0.1,
+    "max_shelf_loss_db": 24.0,
+    "obstacle_model": "per_metre",
+    "p1m_dbm": -66.0,
+    "path_loss_n": 2.3,
+    "pocket_loss_db": 10.0,
+    "sensitivity_dbm": -95.0,
+    "shelf_loss_db": 6.0,
+    "shelf_loss_db_per_m": 2.0,
+    "sigma_fast_db": 3.5,
+    "sigma_shadow_db": 5.0
+   },
+   "reason": "sim-default with the crowd switched on at the density of the `busy` profile (EP-59). Density, radius, edge, exclusion, cap are assumptions; crowd_loss_db and pocket_loss_db are literature (lower bound only). Simulated, not a claim about a real store.",
+   "sourceClass": "assumption",
+   "usedBy": [
+    "tools/sim-lab/scenarios/crowd-busy.json"
    ]
   }
  ],

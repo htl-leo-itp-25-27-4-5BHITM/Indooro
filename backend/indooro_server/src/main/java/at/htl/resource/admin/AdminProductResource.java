@@ -32,7 +32,9 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Request;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.BadRequestException;
 import org.jboss.logging.Logger;
@@ -262,27 +264,32 @@ public class AdminProductResource extends AdminApiSupport {
     public Response bulkImport(@QueryParam("storeId") String storeId,
                                @QueryParam("storeCode") String storeCode,
                                @HeaderParam(IDEMPOTENCY_KEY_HEADER) String idempotencyKey,
-                               List<Product> products) {
+                               List<Product> products,
+                               @Context UriInfo uriInfo,
+                               @Context Request request,
+                               @Context HttpHeaders headers) {
         if (isBlank(storeId) && isBlank(storeCode)) {
-            return errorResponse(Response.Status.BAD_REQUEST, CatalogStoreResolver.MISSING_STORE);
+            return errorResponse(Response.Status.BAD_REQUEST, ApiErrorCode.STORE_REQUIRED,
+                    CatalogStoreResolver.MISSING_STORE, uriInfo, request, headers);
         }
         if (idempotencyKey != null && !IDEMPOTENCY_KEY.matcher(idempotencyKey).matches()) {
-            return errorResponse(Response.Status.BAD_REQUEST,
-                    "Idempotency-Key muss 1 bis 100 Zeichen aus A-Z, a-z, 0-9, Punkt, Unterstrich oder Bindestrich haben.");
+            return errorResponse(Response.Status.BAD_REQUEST, null,
+                    "Idempotency-Key muss 1 bis 100 Zeichen aus A-Z, a-z, 0-9, Punkt, Unterstrich oder Bindestrich haben.",
+                    uriInfo, request, headers);
         }
 
         ResolvedStore store;
         try {
             store = storeResolver.require(storeId, storeCode);
         } catch (CatalogStoreException exception) {
-            return errorResponse(Response.Status.BAD_REQUEST, exception.getMessage());
+            return errorResponse(Response.Status.BAD_REQUEST, null, exception.getMessage(), uriInfo, request, headers);
         }
         adminAccessService.requireStoreAccess(store.id());
 
         try {
             bulkService.validateRequest(products);
         } catch (ProductBulkService.CatalogBulkRequestException exception) {
-            return errorResponse(Response.Status.BAD_REQUEST, exception.getMessage());
+            return errorResponse(Response.Status.BAD_REQUEST, null, exception.getMessage(), uriInfo, request, headers);
         }
 
         // Fingerprint before the write, because the write stamps storeId/storeCode onto the products.
@@ -297,8 +304,9 @@ public class AdminProductResource extends AdminApiSupport {
                             .entity(entry.result())
                             .build();
                 }
-                return errorResponse(Response.Status.CONFLICT,
-                        "Idempotency-Key wurde bereits fuer eine andere Anfrage (anderer Body oder Markt) verwendet.");
+                return errorResponse(Response.Status.CONFLICT, ApiErrorCode.CONFLICT,
+                        "Idempotency-Key wurde bereits fuer eine andere Anfrage (anderer Body oder Markt) verwendet.",
+                        uriInfo, request, headers);
             }
         }
 
@@ -374,11 +382,14 @@ public class AdminProductResource extends AdminApiSupport {
         }
     }
 
-    private Response errorResponse(Response.Status status, String message) {
-        return Response.status(status)
-                .type(MediaType.APPLICATION_JSON)
-                .entity(Map.of("error", message))
-                .build();
+    /** Error answer in the shared envelope ({@link ApiProblems}); {@code code} null means the status default. */
+    private Response errorResponse(Response.Status status, ApiErrorCode code, String message, UriInfo uriInfo,
+                                   Request request, HttpHeaders headers) {
+        return ApiProblems.response(
+                ApiProblems.build(status.getStatusCode(), code, message,
+                        request == null ? "UNKNOWN" : request.getMethod(),
+                        uriInfo == null ? "unknown" : uriInfo.getPath(), null, null),
+                ApiProblems.mediaTypeFor(headers)).build();
     }
 
     private static boolean isBlank(String value) {

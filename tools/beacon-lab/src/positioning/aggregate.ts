@@ -18,6 +18,25 @@ import {
 
 export const MIN_RUNS_FOR_CONFIDENCE = 3;
 
+/** Thrown when runs of different origins would be pooled into one aggregate (never allowed, AD-5). */
+export class MixedOriginError extends Error {
+  constructor(public readonly origins: DataOrigin[]) {
+    super(`Läufe verschiedener Herkunft (${origins.join(", ")}) werden nicht zusammengefasst; je Herkunft einzeln auswerten.`);
+    this.name = "MixedOriginError";
+  }
+}
+
+/** Splits runs by origin, in the order of first appearance. */
+export function groupByOrigin<T extends { origin: DataOrigin }>(runs: readonly T[]): { origin: DataOrigin; runs: T[] }[] {
+  const groups: { origin: DataOrigin; runs: T[] }[] = [];
+  for (const r of runs) {
+    const g = groups.find((x) => x.origin === r.origin);
+    if (g) g.runs.push(r);
+    else groups.push({ origin: r.origin, runs: [r] });
+  }
+  return groups;
+}
+
 export interface AggregateOptions {
   seed?: number;
   iterations?: number;
@@ -84,6 +103,8 @@ export function aggregateRuns(
   calibrationRuns: readonly MeasurementRun[] = [],
   agg: AggregateOptions = {},
 ): Aggregation {
+  const distinct = [...new Set(runs.map((r) => r.origin))];
+  if (distinct.length > 1) throw new MixedOriginError(distinct);
   const seed = agg.seed ?? DEFAULT_SEED;
   const iterations = agg.iterations ?? DEFAULT_ITERATIONS;
   const level = agg.level ?? DEFAULT_LEVEL;

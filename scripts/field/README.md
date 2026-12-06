@@ -114,6 +114,33 @@ Format `indooro-recording/3` (`recording/README.md`): Der Pruefer akzeptiert die
 - Exit 1 bei Verstoessen, Ausgabe `<datei>:<zeile>: <grund>`. Exit 2, wenn eine Datei nicht lesbar ist.
 - `anonymize_recording.py` schreibt die Ausgabe nur, wenn die Pruefung danach keinen Verstoss meldet.
 
+## Anonymisierung
+
+`anonymize_recording.py [Optionen] IN OUT` (Details: `openspec/changes/add-recording-anonymisation-tool/`).
+
+**Ohne Optionen** (wie bisher, Ausgabe byteidentisch): `layout.shopName` wird entfernt, Stopp-Titel werden zu `stop-<id>`, Zeilen werden
+sortiert und kompakt neu geschrieben. **Bleibt bewusst:** Layout-Beacon-Kennungen (`Indooro1`, Teil des Ladenlayouts), Wahrheitspositionen
+und Wegpunkte, `scenario`, `role` und die gesamte Herkunft (`schema`, `origin`, `source`, `beacons`, `environment`, `shadowMode`).
+Kein Schritt aendert die Herkunft; ein Waechter bricht sonst mit Exit 1 ab, ein `/2` wird nie zu `/3` und bekommt nie ein `origin`.
+
+| Option | Wirkung | Beispiel |
+| --- | --- | --- |
+| `--time relative` | kleinstes `t` wird `0.0`, Abstaende bleiben (auf 1e-6 s). Besuchstag und -uhrzeit entfallen. Ein Verweis ueber die Uhrzeit (Papiernotiz zu `sync`) geht verloren, nur das `label` bleibt. `validate_recording.py` meldet danach den Hinweis `t-implausible` (nur Hinweis, Exit 0). | `... --time relative roh.jsonl anonym.jsonl` |
+| `--scan-ids pseudonymise` | jedes fremde (`major`, `minor`) der `scan`-Zeilen wird durch ein anderes zufaelliges Paar ersetzt (gleiches Paar, gleiches Ergebnis; nie ein Paar der Eingabe). Die Zuordnung wird weder gespeichert noch ausgegeben. | `--scan-ids pseudonymise` |
+| `--scan-ids drop` | alle `scan`-Zeilen entfernen | `--scan-ids drop` |
+| `--seed N` | nur mit `pseudonymise`, fuer Tests. **Warnung:** ein veroeffentlichter Seed erlaubt, die Paare bei kleinem Kennungsraum zurueckzurechnen; im Betrieb weglassen. | `--scan-ids pseudonymise --seed 1` |
+| `--coarsen-session` | `deviceModel` auf die Familie (`iPhone15,3` wird `iPhone`), `os` auf die Hauptversion (`iOS 18.1.1` wird `iOS 18`), bei `measured` /3 folgt `receiver`. `simulated` und `external` bleiben unveraendert. **Nicht fuer Kalibrierungsdaten** (Kalibrierung je Geraet braucht das exakte Modell). | `--coarsen-session` |
+| `--drop-denied-keys` | verbotene Schluessel der Pruefung (`deviceName`, `udid`, ...) in jeder Tiefe entfernen, nie hashen. Ohne die Option lehnt die Pruefung die Datei weiter ab. | `--drop-denied-keys` |
+| `--manifest PATH` | Manifestpfad statt `OUT.anonymisation.json` | |
+
+Manifest `indooro-anonymisation-manifest/1` (neben jeder Ausgabe): SHA-256 und Zeilenzahl je Typ von Eingabe und Ausgabe, `schema`,
+aufgeloeste `origin`, angewendete `steps` mit Zaehlern (bei `drop-denied-keys` die Schluesselnamen), `checker: passed`. Nie enthalten:
+Dateinamen, Pfade, Seed, Zuordnungen, entfernte Werte, Zeitstempel des Laufs. Das Manifest ist kein Beleg fuer die Herkunft; das ist die
+Kopfzeile. `import_recordings.py` und `analyze_walk.py` nutzen weiter nur die Standardschritte und schreiben kein Manifest.
+
+Exit: 0 geschrieben (Ausgabe und Manifest); 1 Pruefung oder Herkunftswaechter lehnt ab, nichts geschrieben; 2 Aufruf oder Ein-/Ausgabe
+(gleiche Datei, Ausgabe oder Manifest existiert, `--seed` ohne `pseudonymise`, Manifest nicht schreibbar: die Ausgabe wird wieder entfernt).
+
 ## Aufnahme auf Zeitachse pruefen
 
 `check_recording_anonymized.py` prueft jede Zeile fuer sich. `validate_recording.py` prueft zusaetzlich, ob die Zeilenfolge

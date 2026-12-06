@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { DataIssue } from "../core/types";
+import { budgetNote, perfBudgetMs } from "../test/perfBudget";
 import { detectFormat, prepareImport, runImport, suggestColumnMapping } from "./import";
 
 const KNOWN = ["A", "B", "C"];
@@ -220,13 +221,14 @@ describe("CSV import", () => {
     const parts: string[] = ["t,beacon,rssi,deviceId"];
     for (let i = 0; i < n; i++) parts.push(`${(i * 0.01).toFixed(2)},${["A", "B", "C"][i % 3]},${-50 - (i % 40)},dev`);
     const text = parts.join("\n");
+    const budget = perfBudgetMs(3000); // base 3000 ms, load-aware (1x to 5x), see src/test/perfBudget.ts
     const t0 = performance.now();
     const o = await runImport({ fileName: "big.csv", text, knownBeaconIds: KNOWN });
     const dt = performance.now() - t0;
     expect(o.ok).toBe(true);
     expect(o.samples).toHaveLength(n);
-    expect(dt).toBeLessThan(3000);
-  }, 15000);
+    expect(dt, budgetNote(3000)).toBeLessThan(budget);
+  }, 30_000); // must exceed the maximum perfBudgetMs(3000) = 15 000 ms
 });
 
 describe("JSON import", () => {

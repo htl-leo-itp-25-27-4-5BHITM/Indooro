@@ -1,5 +1,6 @@
 package at.htl.admin.catalogimport;
 
+import at.htl.testsupport.TestPorts;
 import at.htl.model.Product;
 import at.htl.service.CatalogStoreResolver;
 import at.htl.service.CatalogStoreResolver.ResolvedStore;
@@ -48,7 +49,6 @@ import static org.junit.jupiter.api.Assertions.fail;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ProductKeyOpenSearchTest {
 
-    private static final String ENV_PORT = "STORE_ISOLATION_OPENSEARCH_PORT";
     private static final String INDEX = "qpk_products";
     private static final UUID STORE_ID = UUID.fromString("6f1c2a5e-0000-4000-8000-0000000000f1");
     private static final String STORE_CODE = "KEY-OS-001";
@@ -63,7 +63,7 @@ class ProductKeyOpenSearchTest {
         public Map<String, String> getConfigOverrides() {
             return Map.of(
                     "opensearch.host", "localhost",
-                    "opensearch.port", String.valueOf(configuredPort()),
+                    "opensearch.port", String.valueOf(TestPorts.configuredOpenSearchPort()),
                     "opensearch.index", INDEX,
                     "opensearch.index-prefix", "qpk_v",
                     "opensearch.alias", "qpk_live");
@@ -81,7 +81,7 @@ class ProductKeyOpenSearchTest {
 
     @BeforeAll
     void setUp() throws IOException {
-        reachable = isReachable(configuredPort());
+        reachable = isReachable(TestPorts.configuredOpenSearchPort());
         if (!reachable) {
             return;
         }
@@ -115,7 +115,7 @@ class ProductKeyOpenSearchTest {
     @BeforeEach
     void reset() throws IOException {
         if (!reachable && "true".equalsIgnoreCase(System.getenv("CI"))) {
-            fail("OpenSearch nicht erreichbar auf localhost:" + configuredPort()
+            fail("OpenSearch nicht erreichbar auf localhost:" + TestPorts.configuredOpenSearchPort()
                     + " - in der CI darf ProductKeyOpenSearchTest nicht uebersprungen werden.");
         }
         Assumptions.assumeTrue(reachable, "OpenSearch nicht erreichbar - ProductKeyOpenSearchTest uebersprungen");
@@ -207,12 +207,6 @@ class ProductKeyOpenSearchTest {
         } catch (IOException | RuntimeException ignored) {
             // index absent
         }
-    }
-
-    private static int configuredPort() {
-        String raw = System.getenv(ENV_PORT);
-        if (raw == null || raw.isBlank()) raw = System.getProperty(ENV_PORT);
-        return (raw == null || raw.isBlank()) ? 9200 : Integer.parseInt(raw.trim());
     }
 
     private static boolean isReachable(int port) {

@@ -32,6 +32,9 @@ Stand: Branch `codex/stabilize-ios-navigation`. Die Befunde unten beschreiben de
 | C.11 Nur Nearest Neighbor, kein gespeichertes aktives Ziel | behoben | 9.1–9.10 | `910bf50` (Distanzmatrix, NN plus 2-opt, gespeicherter Plan) |
 | C.12 Regal-Zuordnung per Präfix | behoben | 4.1–4.5 | `59c8d22` (`matchesProductLayoutCode`) |
 | C.13 Kleinere Punkte | Kompass-Ausrichtung, Kalman-Benennung: offen; Demo-Layout ohne Beacons: durch Testhelfer gelöst | 2.3 | `72ba0f4` (`TestLayouts` injiziert Beacons). Offen: Kompass-Heading zum Layout-Norden ausrichten, `KalmanFilter` R/Q umbenennen (Folge-Change); Stale-Result-Schutz entfällt, weil alles synchron läuft |
+| D1 Position friert ohne Zeitlimit ein (Audit `01-ios-positioning.md`) | behoben in der Pipeline (Anzeigezustand live / lastKnown / unknown, Haltezeit 6.0 s provisional); Host-Verdrahtung in `BeaconManager` ungeprueft | `fix-positioning-pipeline-defects` 2.1-2.5 | PR #387; Commit-Ids nach dem Merge ergaenzen. Offen: 2.6, 2.7 (macOS/Xcode) |
+| D6 Lockere numerische Beacon-Zuordnung | behoben (`BeaconCatalog.match`, Fallback nur innerhalb derselben UUID) | `fix-positioning-pipeline-defects` 3.1, 3.2 | PR #387; Commit-Ids nach dem Merge ergaenzen. Offen: 3.3 (macOS/Xcode) |
+| D7 Measured-Power-Byte ignoriert | behoben (Parser, `ReferenceRSSI.select`, Layout-Schluessel `measuredPowerDbm`) | `fix-positioning-pipeline-defects` 4.1-4.3, 4.5 | PR #387; Commit-Ids nach dem Merge ergaenzen. Offen: 4.4 (macOS/Xcode) |
 
 Weitere Verweise:
 

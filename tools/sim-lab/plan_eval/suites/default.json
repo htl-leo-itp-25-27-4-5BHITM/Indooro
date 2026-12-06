@@ -1,0 +1,65 @@
+{
+ "schema": "indooro-plan-eval-suite/1",
+ "id": "default",
+ "description": "coverage tour, aisle change and pause under four radio worlds, 5 seeds",
+ "scenarios": [
+  "coverage-tour",
+  "aisle-change",
+  "pause"
+ ],
+ "worlds": [
+  {
+   "id": "nominal",
+   "file": "../../scenarios/worlds/nominal.json"
+  },
+  {
+   "id": "pessimistic",
+   "file": "../../scenarios/worlds/pessimistic.json"
+  },
+  {
+   "id": "optimistic",
+   "file": "../../scenarios/worlds/optimistic.json"
+  },
+  {
+   "id": "device-low",
+   "file": "../worlds/device-low.json"
+  }
+ ],
+ "seeds": [
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "speedMps": 1.0,
+ "strategies": [
+  "trilateration"
+ ],
+ "optionalStrategies": [
+  "gridBayes"
+ ],
+ "loo": {
+  "scenario": "coverage-tour",
+  "worlds": [
+   "nominal",
+   "pessimistic"
+  ],
+  "seeds": [
+   1,
+   2,
+   3
+  ],
+  "looMaxBeacons": 40,
+  "criticalDropPp": 5.0
+ },
+ "hotspot": {
+  "wrongAisleShare": 0.25,
+  "minSamples": 10
+ },
+ "bootstrap": {
+  "seed": 20261206,
+  "resamples": 1000
+ },
+ "provisional": "all thresholds, seeds and sizes of this file are provisional (design D4, D6, D7)"
+}

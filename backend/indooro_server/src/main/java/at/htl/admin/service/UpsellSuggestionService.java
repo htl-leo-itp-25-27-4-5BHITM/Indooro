@@ -1,5 +1,7 @@
 package at.htl.admin.service;
 
+import at.htl.resource.admin.ApiErrorCode;
+import at.htl.resource.admin.ApiException;
 import at.htl.admin.dto.UpsellDtos;
 import at.htl.admin.entity.UpsellDismissalEntity;
 import at.htl.admin.entity.UpsellEventEntity;
@@ -756,7 +758,7 @@ public class UpsellSuggestionService {
             return ProductAvailability.shopperView(product);
         } catch (IOException exception) {
             LOG.warn("Upsell checked product lookup failed", exception);
-            throw new WebApplicationException("Produktkatalog ist nicht erreichbar.", Response.Status.SERVICE_UNAVAILABLE);
+            throw new ApiException(ApiErrorCode.CATALOG_UNAVAILABLE, "Produktkatalog ist nicht erreichbar.", Response.Status.SERVICE_UNAVAILABLE);
         }
     }
 

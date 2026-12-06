@@ -24,6 +24,12 @@ export function shelfMetadataChanges(element: LayoutElement, changes: Partial<Sh
 }
 
 /** Choosing a catalog category gives a shelf its first free routable section. */
+/** Sections already taken by shelves with this category code. */
+export function usedSections(document: LayoutDocument, code: string): Set<number> {
+  return new Set(document.elements.filter((element) => element.type === "shelf" && shelfMetadata(element).code === code)
+    .map((element) => shelfMetadata(element).section).filter((section): section is number => section !== null));
+}
+
 export function chooseShelfCategory(document: LayoutDocument, element: LayoutElement, code: string): Pick<LayoutElement, "category" | "meter"> {
   const used = new Set(document.elements.filter((other) => other !== element && other.id !== element.id && other.type === "shelf")
     .filter((other) => shelfMetadata(other).code === code)

@@ -93,7 +93,7 @@ The benchmark SHALL capture the `SearchRequest` that `OpenSearchService.searchPr
 - **THEN** it fails on `clauses` until the budget file is revised with a reason
 
 ### Requirement: Index token amplification and search work are budgeted on a real OpenSearch
-Against a real OpenSearch the benchmark SHALL use only the index `products_perf_test` (never `products`), created from `ProductIndexDefinition`, with one shard and no replica. It SHALL budget the token counts that the index analyzers of `name`, `name.parts` and `name.prefix` produce for the 153 product names of the demo catalogue, and for synthetic catalogues of 153, 2 000 and 10 000 products SHALL, only if the determinism check of the profile counters passed (three fresh indices and a restarted container give identical values), budget `luceneWork` (the sum of the profile counters `next_doc_count`, `advance_count`, `score_count` and `match_count` over a fixed list of 12 queries, after `refresh` and `forcemerge` to one segment) and `hitsTotal`. A relative rule SHALL bound `luceneWork` of 10 000 over 2 000 products. When the determinism check fails, `luceneWork` SHALL NOT be a gate, the scenario SHALL budget `hitsTotal` and the matching-document count per query only, and the README and report SHALL state that Lucene work is not measured. A scenario whose `hitsTotal` falls more than 10 percent below the recorded value SHALL fail, so reduced work by lost results cannot pass. When OpenSearch is unreachable the scenarios SHALL be skipped with a message locally and SHALL fail when the environment variable `CI` is `true`.
+Against a real OpenSearch the benchmark SHALL use only the index `products_perf_test` (never `products`), created from `ProductIndexDefinition`, with one shard and no replica. It SHALL budget the token counts that the index analyzers of `name`, `name.parts` and `name.prefix` produce for the 153 product names of the demo catalogue, and for synthetic catalogues of 153, 2 000 and 10 000 products SHALL, only if the determinism check of the profile counters passed (three fresh indices and a restarted container give identical values), budget `luceneWork` (the sum of the profile counters `next_doc_count`, `advance_count`, `score_count` and `match_count` over a fixed list of 12 queries, after `refresh` and `forcemerge` to one segment) and `hitsTotal`. A relative rule SHALL bound `luceneWork` of 10 000 over 2 000 products (or, in the fallback below, `hitsTotal` of 10 000 over 2 000 products). When the determinism check fails, `luceneWork` SHALL NOT be a gate, the scenario SHALL budget `hitsTotal` and the matching-document count per query only, and the README and report SHALL state that Lucene work is not measured. A scenario whose `hitsTotal` falls more than 10 percent below the recorded value SHALL fail, so reduced work by lost results cannot pass. When OpenSearch is unreachable the scenarios SHALL be skipped with a message locally and SHALL fail when the environment variable `CI` is `true`.
 
 #### Scenario: Extra n-gram subfield
 - **GIVEN** a change that adds a subfield with 3 to 15 character n-grams
@@ -124,6 +124,28 @@ Against a real OpenSearch the benchmark SHALL use only the index `products_perf_
 - **GIVEN** `CI` unset and no OpenSearch
 - **WHEN** the scenarios run
 - **THEN** they are skipped with a message and the pure scenarios still run
+
+### Requirement: Route order work is counted by the planner result and budgeted
+`ShoppingRouteOrderPlanner.Result` SHALL carry `moveEvaluations` (2-opt moves evaluated, 0 in list order and in the unmeasured fallbacks) and `cellVisits` (cells taken from the queues of all breadth-first searches); both are work counts that do not change the planned order, the lengths or any other field. Benchmark scenarios `routing.routeOrder.60stops` (no checkout candidate) and `routing.routeOrder.60stops8checkouts` (8 candidates) SHALL plan 60 stops on a seeded synthetic layout of 200 x 200 cells and SHALL budget `moveEvaluations`, `cellVisits`, `visits`, `totalMeters` and `budgetExhausted`. The planner performance test SHALL NOT assert elapsed time.
+
+#### Scenario: Counts are deterministic
+- **WHEN** the same input is planned twice
+- **THEN** `moveEvaluations`, `cellVisits` and `totalMeters` are equal
+
+#### Scenario: 2-opt budget is visible
+- **GIVEN** a rule with `maxMoveEvaluations` 100
+- **WHEN** 60 stops with 8 checkout candidates are planned
+- **THEN** `moveEvaluations` is 100 and `budgetExhausted` is true
+
+#### Scenario: Fallback does no search
+- **GIVEN** a grid that exceeds the routing limit or has no walkable mask
+- **WHEN** the planner runs
+- **THEN** `cellVisits` and `moveEvaluations` are 0
+
+#### Scenario: Route order regression
+- **GIVEN** a change that doubles the searches or the 2-opt evaluations
+- **WHEN** the route order scenarios run
+- **THEN** `cellVisits` or `moveEvaluations` exceeds its budget and the test fails
 
 ### Requirement: Benchmark inputs are synthetic, seeded and labelled
 Benchmark layouts and catalogues SHALL be generated in memory from a fixed seed with `java.util.Random`, SHALL use only axis-aligned elements (`rotation` 0) so footprints use integer arithmetic, SHALL NOT contain real catalogue rows, store data or measurements, and SHALL NOT be written to the repository as data files. The report `target/perf-report.json` SHALL carry `origin` `synthetic`, `measure` `work-count` and the text "no production numbers", and the README of the budget file SHALL state that budgets are gates against change and not targets or capacity claims.

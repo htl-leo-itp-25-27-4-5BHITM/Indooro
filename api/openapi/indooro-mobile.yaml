@@ -258,6 +258,8 @@ paths:
                 $ref: "#/components/schemas/UpsellPlanResponse"
         "400":
           $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
   /api/mobile/upsell/events:
     post:
       tags:
@@ -275,6 +277,8 @@ paths:
           description: Event stored.
         "400":
           $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
   /api/mobile/upsell/dismiss:
     post:
       tags:
@@ -293,6 +297,8 @@ paths:
           description: Dismissal stored.
         "400":
           $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
   /api/products:
     get:
       tags:
@@ -458,12 +464,18 @@ components:
   schemas:
     ApiErrorResponse:
       type: object
+      description: "Error body of the JAX-RS layer: the legacy envelope (`status`, `error`, `method`, `path`, `timestamp`, `correlationId`) plus the RFC 9457 members (`type`, `title`, `detail`, `instance`), a stable machine `code` and, for Bean Validation failures, `violations`. Served as `application/problem+json` when the request `Accept` lists it, otherwise as `application/json`; the body is identical."
       required:
         - status
         - error
         - method
         - path
         - timestamp
+        - type
+        - title
+        - detail
+        - instance
+        - code
       properties:
         status:
           type: integer
@@ -471,6 +483,7 @@ components:
             - 404
         error:
           type: string
+          description: Human-readable text. Retained alias of `detail`; new clients read `detail`.
           examples:
             - Filiale nicht gefunden.
         method:
@@ -479,6 +492,7 @@ components:
             - GET
         path:
           type: string
+          description: Request path. Retained alias of `instance`.
           examples:
             - /api/stores/00000000-0000-0000-0000-000000000000
         timestamp:
@@ -487,25 +501,58 @@ components:
         correlationId:
           type: string
           format: uuid
-          description: Identifier for a server error when one is available.
-    ViolationReport:
-      type: object
-      description: Quarkus Hibernate Validator violation report.
-      properties:
+          description: Reference id of a server error (5xx), also written to the server log and the error log.
+        type:
+          type: string
+          const: about:blank
+          description: RFC 9457 problem type. Always `about:blank` (the status code is the type); `code` names the kind.
         title:
           type: string
-        status:
-          type: integer
-          const: 400
+          description: Fixed German phrase per status.
+          examples:
+            - Nicht gefunden
+        detail:
+          type: string
+          description: Same text as `error`.
+        instance:
+          type: string
+          description: Same value as `path`.
+        code:
+          type: string
+          description: Stable machine code. Append-only; a code is never renamed or reused.
+          enum:
+            - BAD_REQUEST
+            - UNAUTHORIZED
+            - FORBIDDEN
+            - NOT_FOUND
+            - METHOD_NOT_ALLOWED
+            - CONFLICT
+            - PAYLOAD_TOO_LARGE
+            - UNSUPPORTED_MEDIA_TYPE
+            - RATE_LIMITED
+            - SERVICE_UNAVAILABLE
+            - CLIENT_ERROR
+            - INTERNAL_ERROR
+            - VALIDATION_FAILED
+            - DUPLICATE
+            - CATALOG_UNAVAILABLE
+            - STORE_REQUIRED
         violations:
           type: array
+          description: Only with `code` `VALIDATION_FAILED`; sorted by `field`, then `message`; at most 100 entries.
+          maxItems: 100
           items:
-            type: object
-            properties:
-              field:
-                type: string
-              message:
-                type: string
+            $ref: "#/components/schemas/Violation"
+    Violation:
+      type: object
+      required:
+        - message
+      properties:
+        field:
+          type: string
+          description: Property name without method or parameter prefix; absent when the path has no property node.
+        message:
+          type: string
     RecordStatus:
       type: string
       enum:
@@ -1364,14 +1411,24 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ApiErrorResponse"
-    ValidationFailed:
-      description: Bean Validation or service validation failed.
+    TooManyRequests:
+      description: Rate limit of the client reached.
+      headers:
+        Retry-After:
+          required: true
+          description: Seconds until the client may retry.
+          schema:
+            type: integer
       content:
         application/json:
           schema:
-            oneOf:
-              - $ref: "#/components/schemas/ApiErrorResponse"
-              - $ref: "#/components/schemas/ViolationReport"
+            $ref: "#/components/schemas/ApiErrorResponse"
+    ValidationFailed:
+      description: Bean Validation (`code` `VALIDATION_FAILED` with `violations`) or service validation failed.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorResponse"
     NotFound:
       description: Entity not found or not visible.
       content:

@@ -1,0 +1,29 @@
+{
+ "schema": "indooro-sim-scenario/1",
+ "id": "crowd-busy",
+ "description": "Pause tour with a busy bystander crowd (3.0 per 100 m2, assumption, simulated): shadowing correlated across beacons.",
+ "tags": [
+  "crowd"
+ ],
+ "layout": {
+  "builtin": "demo-supermarket"
+ },
+ "beacons": {
+  "plan": "auto",
+  "spacingM": 8
+ },
+ "walker": {
+  "kind": "pause_tour",
+  "nStops": 6,
+  "pauseS": 8
+ },
+ "device": {
+  "profile": "profile-ios-default",
+  "offsetDb": 0,
+  "rangingPeriodS": 1.0,
+  "mode": "ranging"
+ },
+ "crowd": {
+  "profile": "busy"
+ }
+}

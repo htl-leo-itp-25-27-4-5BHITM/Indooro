@@ -57,6 +57,8 @@ export interface ChartCommonProps {
   width?: number;
   /** renders a visible "SYNTHETISCH" tag in the chart corner */
   synthetic?: boolean;
+  /** origin text of the data in the corner tag (any origin that is not a measurement); implies the tag */
+  originLabel?: string;
   className?: string;
 }
 
@@ -128,9 +130,12 @@ export interface ChartFrameProps extends ChartCommonProps {
  * Shared chart shell: responsive width, accessible <svg role="img">, legend, synthetic tag and the hover
  * crosshair + tooltip. The result is a self-contained SVG (inline fonts/colours) so it can be exported.
  */
-export function ChartFrame({ title, description, height = 280, width: fixedWidth, synthetic, className, margin, legend = [], children, hover }: ChartFrameProps) {
+export function ChartFrame({ title, description, height = 280, width: fixedWidth, synthetic: syntheticFlag, originLabel, className, margin, legend = [], children, hover }: ChartFrameProps) {
   const { ref, width } = useContainerWidth(fixedWidth);
   const [h, setH] = useState<{ px: number; py: number } | null>(null);
+  const synthetic = Boolean(syntheticFlag || originLabel);
+  const tagText = originLabel ?? "SYNTHETISCH";
+  const tagWidth = Math.max(96, tagText.length * 7 + 16);
   const lg = legendLayout(legend, Math.max(100, width - 24));
   const m: Margin = {
     top: (margin?.top ?? 14) + (lg.height ? lg.height + 6 : 0) + (synthetic && !lg.height ? 4 : 0),
@@ -173,10 +178,10 @@ export function ChartFrame({ title, description, height = 280, width: fixedWidth
           </g>
         )}
         {synthetic && (
-          <g data-testid="synthetic-tag" transform={`translate(${width - 104},6)`}>
-            <rect width={96} height={20} rx={4} fill={CHART_THEME.synthetic} />
-            <text x={48} y={14} textAnchor="middle" fill="#ffffff" fontSize={10.5} fontWeight={700} letterSpacing={1}>
-              SYNTHETISCH
+          <g data-testid="synthetic-tag" transform={`translate(${width - tagWidth - 8},6)`}>
+            <rect width={tagWidth} height={20} rx={4} fill={CHART_THEME.synthetic} />
+            <text x={tagWidth / 2} y={14} textAnchor="middle" fill="#ffffff" fontSize={10.5} fontWeight={700} letterSpacing={1}>
+              {tagText}
             </text>
           </g>
         )}

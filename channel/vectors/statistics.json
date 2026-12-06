@@ -80,6 +80,41 @@
      "standardError": "std_normal"
     }
    ]
+  },
+  {
+   "term": "crowd_shadow",
+   "description": "Snapshot blocking probability at t = 0: on an open, shelf-free grid, `seeds` independent draws of `agents` bystanders, each standing on a uniformly drawn walkable 1 m cell (centre at x + 0.5, y + 0.5). The fraction of draws with at least one agent closer than crowd_body_radius_m + crowd_edge_m to the link segment equals 1 - (1 - q)^agents, q being the share of cell centres inside that stadium (6 of 1200 here). Valid for t = 0 only: later positions of random tours are not uniform. Simulated, assumption-class parameters.",
+   "params": {
+    "crowd_density_per_100m2": 6.0,
+    "crowd_loss_db": 10.0,
+    "crowd_loss_cap_db": 20.0,
+    "crowd_body_radius_m": 0.25,
+    "crowd_edge_m": 0.25,
+    "crowd_exclude_radius_m": 0.4
+   },
+   "setup": {
+    "gridWidthM": 40,
+    "gridHeightM": 30,
+    "receiver": [
+     17.0,
+     15.2
+    ],
+    "beacon": [
+     23.0,
+     15.2
+    ],
+    "agents": 72,
+    "seeds": 4000
+   },
+   "draws": 4000,
+   "toleranceStdErrors": 4,
+   "checks": [
+    {
+     "quantity": "rate",
+     "expected": 0.30295339916450514,
+     "standardError": "binomial_rate"
+    }
+   ]
   }
  ]
 }

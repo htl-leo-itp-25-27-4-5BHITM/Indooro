@@ -1,0 +1,44 @@
+{
+ "schema": "indooro-optimize-suite/1",
+ "id": "default",
+ "description": "design runs: coverage tour and aisle change under nominal and pessimistic world, seeds 3001 to 3003",
+ "scenarios": [
+  "coverage-tour",
+  "aisle-change"
+ ],
+ "worlds": [
+  {
+   "id": "nominal",
+   "file": "../../scenarios/worlds/nominal.json"
+  },
+  {
+   "id": "pessimistic",
+   "file": "../../scenarios/worlds/pessimistic.json"
+  }
+ ],
+ "seeds": [
+  3001,
+  3002,
+  3003
+ ],
+ "speedMps": 1.0,
+ "strategies": [
+  "trilateration"
+ ],
+ "optionalStrategies": [
+  "gridBayes"
+ ],
+ "minGainPp": 0.5,
+ "neighbours": 6,
+ "strategyRegressionPp": 1.0,
+ "overfitFraction": 0.5,
+ "maxMatrixCells": 2000000,
+ "maxEvals": 120,
+ "timeLimitMin": 45,
+ "heldOutSuite": "default",
+ "bootstrap": {
+  "seed": 20261207,
+  "resamples": 1000
+ },
+ "provisional": "all thresholds, seeds and sizes of this file are provisional (design D5, D6)"
+}
