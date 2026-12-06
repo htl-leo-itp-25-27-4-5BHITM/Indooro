@@ -544,8 +544,16 @@ public enum IndoorGraphBuilder {
         return IndoorGraph(nodes: nodes, edges: edges)
     }
 
-    // RED-PHASE STUB (task 1.2), replaced in task 2.1.
-    static func hasUsableGeometry(_ element: LayoutElement) -> Bool { true }
+    /// Hat das Element nutzbare Geometrie im Sinne von `spatial-store-model` (Requirement "Blocking depends on the
+    /// element type")? `x` und `y` muessen endlich sein; eine vorhandene `width`/`height` muss endlich und > 0 sein,
+    /// eine fehlende zaehlt als 1. Andere Elemente werden ignoriert: sie blockieren nichts, sind kein Ziel und kein Eingang.
+    static func hasUsableGeometry(_ element: LayoutElement) -> Bool {
+        guard element.x.isFinite, element.y.isFinite else { return false }
+        for size in [element.width, element.height] {
+            if let size, !(size.isFinite && size > 0) { return false }
+        }
+        return true
+    }
 
     /// Zellen, die ein Element im Graphen blockiert (leer fuer Beacons, Eingaenge und QR-Anker). Eine Implementierung
     /// fuer den Graphbau und die Zugangszellen (`ShelfAccessCells`).
@@ -554,6 +562,7 @@ public enum IndoorGraphBuilder {
         if element.type == "beacon" || element.type == "entrance" || element.isAnchor {
             return []
         }
+        guard hasUsableGeometry(element) else { return [] }
 
         // Gedrehte Elemente blockieren nur die Zellen, die das gedrehte Rechteck wirklich ueberdeckt.
         if let rotation = element.rotation, !RotatedRectGeometry.isAxisAligned(rotation) {
@@ -780,7 +789,8 @@ extension IndoorGraph {
     /// nil bedeutet: keine Route. Reine Funktion fuer die DEBUG-Diagnose.
     public func unreachableShelves(in elements: [LayoutElement], from entrance: SIMD2<Float>) -> [LayoutElement] {
         elements.filter { element in
-            guard element.type != "beacon", element.type != "entrance", !element.isAnchor else { return false }
+            guard element.type != "beacon", element.type != "entrance", !element.isAnchor,
+                  IndoorGraphBuilder.hasUsableGeometry(element) else { return false }
             let center = SIMD2<Float>(
                 Float(element.x + (element.width ?? 1) / 2),
                 Float(element.y + (element.height ?? 1) / 2)

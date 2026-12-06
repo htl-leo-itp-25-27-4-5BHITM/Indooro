@@ -602,9 +602,4 @@ Not covered by passing these runners: `expected.entrances`, `expected.aisles`, `
 aisle derivation), `reachability.json` and `route-order.json` (other schemas, other runners), cases with a layout
 `boundary` (no outline rule in the iOS graph).
 
-Known finding (not fixed here, product code is out of scope): the vector `invalid-size-ignored-and-missing-size` has an
-element without `x`. `spatial-store-model` (requirement on footprints) says an element whose `x` or `y` is missing SHALL be
-ignored and block nothing. Swift `LayoutElement.init(from:)` (`IndooroModels/LayoutData.swift`) uses `decode(Double.self,
-forKey: .x/.y)`, so the whole layout fails to decode instead of ignoring that element. The case is therefore listed with
-`layoutDoesNotDecode: true`; it also shows the non-positive-size divergence (`DIVERGENCES.md` section 2, which does not yet
-mention the missing-`x`/`y` behaviour of iOS).
+The vector `invalid-size-ignored-and-missing-size` is conformant in both runners (elements without `x`/`y` are dropped at decode time, non-positive sizes are ignored by `IndoorGraphBuilder.hasUsableGeometry`); `blocking-types-6x3` (`poi`) stays the only listed divergence.
