@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { checkRepo } from './check-doc-references.mjs';
 
 function makeTree(files) {
@@ -133,4 +134,35 @@ test('glob question mark matches one character', () => {
   const root = makeTree({ 'docs/01_x.md': '`docs/gone.md`\n', 'docs/b.md': '' });
   const cfg = { ...baseConfig, exclude: [{ glob: 'docs/0?_*.md', reason: 'dated' }] };
   assert.deepEqual(fmt(checkRepo(root, cfg)), []);
+});
+
+// EP-98 fix-remaining-doc-path-drift: guards on the real configuration and the real repository.
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const realConfig = () => JSON.parse(fs.readFileSync(path.join(repoRoot, 'scripts/docs/doc-reference-check.json'), 'utf8'));
+
+test('real configuration: snapshots are excluded with a reason, wrong paths are not allowed', () => {
+  const cfg = realConfig();
+  assert.equal(cfg.allow.some((a) => a.doc === 'docs/RUNBOOK.md'), false);
+  assert.equal(cfg.allow.some((a) => a.token === 'backend/indooro_server/demoproducts.ndjson'), false);
+  for (const glob of ['docs/RUNBOOK.md', 'docs/admin-rebuild/VERIFICATION_REPORT.md']) {
+    const e = cfg.exclude.find((x) => x.glob === glob);
+    assert.ok(e, `exclude entry for ${glob}`);
+    assert.ok(typeof e.reason === 'string' && e.reason.trim().length > 0, `reason for ${glob}`);
+  }
+  for (const inc of ['README.md', 'HANDOFF.md', 'DEPLOYMENT.md', 'recording/README.md', 'pilot-showcase/README.md', 'docs/admin-rebuild/*.md', 'tools/sim-lab/docs/*.md']) {
+    assert.ok(cfg.include.includes(inc), `include covers ${inc}`);
+  }
+  for (const a of cfg.allow) assert.ok(a.reason && a.reason.trim(), `allow reason for ${a.doc} ${a.token}`);
+});
+
+test('real repository: zero findings and no stale allow entry with the real configuration', () => {
+  const r = checkRepo(repoRoot, realConfig());
+  assert.equal(r.configError, null);
+  assert.deepEqual(fmt(r), []);
+});
+
+test('real repository: RUNBOOK snapshot carries a history banner in its first ten lines', () => {
+  const head = fs.readFileSync(path.join(repoRoot, 'docs/RUNBOOK.md'), 'utf8').split('\n').slice(0, 10).join('\n');
+  assert.match(head, /Historie/);
+  assert.match(head, /docs\/engineering\/STATUS\.md/);
 });
