@@ -36,6 +36,8 @@ tags:
     description: Anonymous published recipe catalog.
   - name: mobile-upsell
     description: Anonymous upsell planning, telemetry, and dismissals.
+  - name: mobile-offers
+    description: Anonymous list of the offers valid today in a released store.
   - name: catalog
     description: Product and category catalog (OpenSearch).
   - name: legacy-layout
@@ -157,6 +159,33 @@ paths:
                   - no-cache
         "404":
           $ref: "#/components/responses/NotFound"
+  /api/mobile/stores/{storeId}/offers:
+    get:
+      tags:
+        - mobile-offers
+      operationId: listMobileStoreOffers
+      summary: Offers valid today (store-local day, Europe/Vienna) of an active, released store.
+      description: Only offers whose state is VALID and whose product still exists in the store (and whose stored productKey, if any, equals the product's key). At most 200 entries, sorted by validTo, then productName. `placement` is null when no place resolves against the active layout; `routeStop` is true only when the offer is flagged and a place was resolved. Unknown, inactive or unreleased stores answer 404. When the product catalogue is unreachable the answer is 503 (no list without product names).
+      parameters:
+        - $ref: "#/components/parameters/StoreIdPath"
+      responses:
+        "200":
+          description: Offers valid today.
+          headers:
+            Cache-Control:
+              description: Always `no-cache`.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MobileOffersResponse"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /api/mobile/recipes:
     get:
       tags:
@@ -507,6 +536,13 @@ components:
             - DUPLICATE
             - CATALOG_UNAVAILABLE
             - STORE_REQUIRED
+            - OFFER_PRODUCT_UNKNOWN
+            - OFFER_PERIOD_INVALID
+            - OFFER_PRICE_INVALID
+            - OFFER_LABEL_INVALID
+            - OFFER_OVERLAP
+            - PLACEMENT_NO_SHELF
+            - NO_ACTIVE_LAYOUT
         violations:
           type: array
           description: Only with `code` `VALIDATION_FAILED`; sorted by `field`, then `message`; at most 100 entries.
@@ -1345,6 +1381,78 @@ components:
           minimum: 1
           maximum: 30
           description: Default 240 when null. The iOS client sends 1440, which is rejected (finding API-01).
+    MobilePlacement:
+      type: object
+      required:
+        - layoutCode
+        - shelfElementId
+      properties:
+        layoutCode:
+          type: string
+        shelfElementId:
+          type: string
+          description: Id of the shelf element of the active layout; smallest id in string order when several match.
+    MobileOffer:
+      type: object
+      required:
+        - id
+        - productId
+        - offerPrice
+        - label
+        - validTo
+        - routeStop
+      properties:
+        id:
+          type: string
+          format: uuid
+        productId:
+          type: integer
+          format: int32
+        productKey:
+          type:
+            - string
+            - "null"
+        productName:
+          type: string
+        regularPrice:
+          type:
+            - number
+            - "null"
+          format: double
+        offerPrice:
+          type: number
+          description: EUR with 2 decimals. Show as Angebot only, no legal price statement.
+        label:
+          type: string
+          description: Plain text; clients must not render HTML.
+        validTo:
+          type: string
+          format: date
+        placement:
+          oneOf:
+            - $ref: "#/components/schemas/MobilePlacement"
+            - type: "null"
+        routeStop:
+          type: boolean
+    MobileOffersResponse:
+      type: object
+      required:
+        - storeId
+        - date
+        - offers
+      properties:
+        storeId:
+          type: string
+          format: uuid
+        date:
+          type: string
+          format: date
+          description: Store-local day (Europe/Vienna) the list is valid for.
+        offers:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/MobileOffer"
   responses:
     BadRequest:
       description: Request rejected by service validation.
@@ -1384,6 +1492,12 @@ components:
             $ref: "#/components/schemas/ApiErrorResponse"
     ServerError:
       description: Unexpected error.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorResponse"
+    ServiceUnavailable:
+      description: Product catalog not reachable.
       content:
         application/json:
           schema:

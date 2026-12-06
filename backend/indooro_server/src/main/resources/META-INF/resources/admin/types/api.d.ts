@@ -72,6 +72,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mobile/stores/{storeId}/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Offers valid today (store-local day, Europe/Vienna) of an active, released store.
+         * @description Only offers whose state is VALID and whose product still exists in the store (and whose stored productKey, if any, equals the product's key). At most 200 entries, sorted by validTo, then productName. `placement` is null when no place resolves against the active layout; `routeStop` is true only when the offer is flagged and a place was resolved. Unknown, inactive or unreleased stores answer 404. When the product catalogue is unreachable the answer is 503 (no list without product names).
+         */
+        get: operations["listMobileStoreOffers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mobile/stores/{storeId}/offline-package/manifest": {
         parameters: {
             query?: never;
@@ -1414,6 +1434,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stores/{storeId}/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Offers of the store, sorted by validTo ascending, then id.
+         * @description `state` is derived on the store-local day (Europe/Vienna): upcoming before validFrom, valid from validFrom to validTo inclusive, expired after validTo, withdrawn by status. `warnings` never block anything: OFFER_NOT_CHEAPER, PRODUCT_MISSING, PLACEMENT_NO_SHELF.
+         */
+        get: operations["listStoreOffers"];
+        put?: never;
+        /**
+         * Create an offer.
+         * @description 400 reason codes (ApiErrorResponse.code): OFFER_LABEL_INVALID, OFFER_PRICE_INVALID, OFFER_PERIOD_INVALID (validTo before validFrom or before today, more than 366 days), OFFER_PRODUCT_UNKNOWN, NO_ACTIVE_LAYOUT (placement without active layout), PLACEMENT_NO_SHELF (placement or routeStop without a matching shelf). 409 OFFER_OVERLAP names the id and period of the other offer. The product document and its regular price are never changed. Audit entry OFFER/CREATE.
+         */
+        post: operations["createStoreOffer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stores/{storeId}/offers/{offerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+                offerId: components["parameters"]["OfferIdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace an ACTIVE offer (same rules as create; the offer itself is ignored by the overlap check).
+         * @description An offer id of another store answers 404. A withdrawn offer answers 409. Audit entry OFFER/UPDATE.
+         */
+        put: operations["updateStoreOffer"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stores/{storeId}/offers/{offerId}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+                offerId: components["parameters"]["OfferIdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw an offer. Idempotent; withdrawing twice writes one audit entry (OFFER/WITHDRAW). */
+        post: operations["withdrawStoreOffer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stores/{storeId}/catalog/import-sessions": {
         parameters: {
             query?: never;
@@ -1716,7 +1805,7 @@ export interface components {
              * @description Stable machine code. Append-only; a code is never renamed or reused.
              * @enum {string}
              */
-            code: "BAD_REQUEST" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "CLIENT_ERROR" | "INTERNAL_ERROR" | "VALIDATION_FAILED" | "DUPLICATE" | "CATALOG_UNAVAILABLE" | "STORE_REQUIRED";
+            code: "BAD_REQUEST" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "CLIENT_ERROR" | "INTERNAL_ERROR" | "VALIDATION_FAILED" | "DUPLICATE" | "CATALOG_UNAVAILABLE" | "STORE_REQUIRED" | "OFFER_PRODUCT_UNKNOWN" | "OFFER_PERIOD_INVALID" | "OFFER_PRICE_INVALID" | "OFFER_LABEL_INVALID" | "OFFER_OVERLAP" | "PLACEMENT_NO_SHELF" | "NO_ACTIVE_LAYOUT";
             /** @description Only with `code` `VALIDATION_FAILED`; sorted by `field`, then `message`; at most 100 entries. */
             violations?: components["schemas"]["Violation"][];
         };
@@ -2894,6 +2983,103 @@ export interface components {
             /** Format: uuid */
             storeId: string;
         };
+        /** @description Body of POST and PUT. Malformed values answer a reason code, not a parse error. */
+        OfferRequest: {
+            /**
+             * Format: int32
+             * @description Product id within the store.
+             */
+            productId: number;
+            /** @description Plain text, 1 to 80 characters after trimming, no control characters. */
+            label: string;
+            /** @description EUR, greater than 0, at most 99999.99, at most 2 fraction digits. A JSON number is accepted too. */
+            offerPrice: string;
+            /**
+             * Format: date
+             * @description Inclusive store-local day.
+             */
+            validFrom: string;
+            /**
+             * Format: date
+             * @description Inclusive store-local day; not before validFrom or today; period at most 366 days.
+             */
+            validTo: string;
+            /** @description Second place; null = at the product's own shelf. */
+            placementLayoutCode?: string | null;
+            /** @description Retailer permits an optional route stop; default false. */
+            routeStop?: boolean | null;
+        };
+        OfferResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            storeId: string;
+            /** Format: int32 */
+            productId: number;
+            productKey?: string | null;
+            /** @description Null when the product is missing. */
+            productName?: string | null;
+            /** Format: double */
+            regularPrice?: number | null;
+            label: string;
+            /** @description EUR with 2 decimals; typed in by staff, not verified against a till system. */
+            offerPrice: number;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo: string;
+            placementLayoutCode?: string | null;
+            routeStop: boolean;
+            /** @enum {string} */
+            status: "ACTIVE" | "WITHDRAWN";
+            /** @enum {string} */
+            state: "UPCOMING" | "VALID" | "EXPIRED" | "WITHDRAWN";
+            warnings: ("OFFER_NOT_CHEAPER" | "PRODUCT_MISSING" | "PLACEMENT_NO_SHELF")[];
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        OfferPage: {
+            content: components["schemas"]["OfferResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+        };
+        MobilePlacement: {
+            layoutCode: string;
+            /** @description Id of the shelf element of the active layout; smallest id in string order when several match. */
+            shelfElementId: string;
+        };
+        MobileOffer: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            productId: number;
+            productKey?: string | null;
+            productName?: string;
+            /** Format: double */
+            regularPrice?: number | null;
+            /** @description EUR with 2 decimals. Show as Angebot only, no legal price statement. */
+            offerPrice: number;
+            /** @description Plain text; clients must not render HTML. */
+            label: string;
+            /** Format: date */
+            validTo: string;
+            placement?: components["schemas"]["MobilePlacement"] | null;
+            routeStop: boolean;
+        };
+        MobileOffersResponse: {
+            /** Format: uuid */
+            storeId: string;
+            /**
+             * Format: date
+             * @description Store-local day (Europe/Vienna) the list is valid for.
+             */
+            date: string;
+            offers: components["schemas"]["MobileOffer"][];
+        };
         ReadinessReport: {
             /** Format: uuid */
             storeId: string;
@@ -3118,6 +3304,7 @@ export interface components {
     };
     parameters: {
         StoreIdPath: string;
+        OfferIdPath: string;
         ImportSessionIdPath: string;
         RecipeIdPath: string;
         IngredientIdPath: string;
@@ -3255,6 +3442,32 @@ export interface operations {
                 content?: never;
             };
             404: components["responses"]["NotFound"];
+        };
+    };
+    listMobileStoreOffers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Offers valid today. */
+            200: {
+                headers: {
+                    /** @description Always `no-cache`. */
+                    "Cache-Control"?: "no-cache";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileOffersResponse"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     getOfflinePackageManifest: {
@@ -5627,6 +5840,133 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listStoreOffers: {
+        parameters: {
+            query?: {
+                state?: "valid" | "upcoming" | "expired" | "withdrawn" | "all";
+                /** @description Zero-based page. */
+                page?: number;
+                /** @description Page size, clamped to 1..100. */
+                size?: number;
+            };
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of offers. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createStoreOffer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfferRequest"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    /** @description URL of the new offer. */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateStoreOffer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+                offerId: components["parameters"]["OfferIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfferRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated offer. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    withdrawStoreOffer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+                offerId: components["parameters"]["OfferIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The withdrawn offer. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferResponse"];
+                };
+            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
