@@ -10,6 +10,7 @@ import at.htl.admin.catalogimport.ImportOptions;
 import at.htl.admin.catalogimport.ImportRow;
 import at.htl.admin.catalogimport.ImportSession;
 import at.htl.admin.catalogimport.ImportSessionStore;
+import at.htl.admin.catalogimport.CatalogImportPlanner;
 import at.htl.admin.catalogimport.ImportSummary;
 import at.htl.admin.catalogimport.IncomingRow;
 import at.htl.admin.catalogimport.ProductData;
@@ -78,7 +79,8 @@ public class CatalogImportSessionResource {
     }
 
     public record CatalogImportRowResponse(@Schema(required = true) int rowNo, @Schema(required = true) int sourceLine, Integer productId, @Schema(required = true) ImportAction action, String reasonCode,
-                              String reasonText, ProductData payload, Product before, String applyStatus) {
+                              String reasonText, ProductData payload, Product before, String applyStatus,
+                              String productKey, List<String> changedFields) {
     }
 
     public record CatalogImportRowPage(@Schema(required = true) List<CatalogImportRowResponse> items, @Schema(required = true) int page, @Schema(required = true) int size, @Schema(required = true) long total) {
@@ -203,6 +205,8 @@ public class CatalogImportSessionResource {
 
     private static CatalogImportRowResponse toRow(ImportRow r) {
         return new CatalogImportRowResponse(r.rowNo, r.sourceLine, r.productId, r.action, r.reasonCode == null ? null : r.reasonCode.name(),
-                r.reasonText, r.payload, r.before, r.applyStatus == null ? null : r.applyStatus.name());
+                r.reasonText, r.payload, r.before, r.applyStatus == null ? null : r.applyStatus.name(),
+                r.payload == null ? null : r.payload.productKey(),
+                r.action == ImportAction.CHANGED ? CatalogImportPlanner.changedFields(r.before, r.payload) : null);
     }
 }

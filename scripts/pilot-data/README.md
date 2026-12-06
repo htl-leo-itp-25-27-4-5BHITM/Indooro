@@ -28,6 +28,10 @@ endet mit Code `1`. Eine bereits vorhandene Ausgabedatei bleibt unverändert.
 Das Layout wird nur minimal geprüft: Ein fehlender oder doppelter Eingang
 (`type: entrance`) erzeugt eine Warnung, kein Fehler.
 
+Hinweis: Die optionale Spalte `produktschluessel` (EAN/GTIN/Artikelnummer) kennt dieses
+Skript nicht und meldet sie als unbekannte Spalte. Sie wird nur vom CSV-Import im Admin
+verarbeitet (`docs/pilot-readiness/operations/CATALOG_REIMPORT.md`, Abschnitt „Produktschlüssel“).
+
 ## Zuordnungsregel: Zeile zu Regal
 
 In der Layout-JSON hat jedes Regal (`type: "shelf"`) eine `category` im Format

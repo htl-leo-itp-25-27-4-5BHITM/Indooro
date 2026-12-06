@@ -166,6 +166,13 @@ class ProductIndexDefinitionTest {
     }
 
     @Test
+    void productKeyIsAKeywordField() throws IOException {
+        JsonNode properties = JSON.readTree(ProductIndexDefinition.json()).path("mappings").path("properties");
+
+        assertEquals("keyword", properties.path("productKey").path("type").asText());
+    }
+
+    @Test
     void maxNgramDiffCoversEveryNgramFilterRange() throws IOException {
         JsonNode root = JSON.readTree(ProductIndexDefinition.json());
         int maxDiff = root.path("settings").path("max_ngram_diff").asInt();

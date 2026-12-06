@@ -54,3 +54,7 @@ CLAIM 2026-12-06T04:04Z add-privacy-and-retention-controls session_01HmikhP2QQHj
 CLAIM 2026-12-06T04:04Z add-contract-compatibility-check session_01HmikhP2QQHjTYHNvqA58tp
 NOTE  2026-12-06T04:04Z planning: EP-74,80,82,83 reviewed by a second agent and merged (#356,#359,#360,#361); EP-74 documented as two-session split
 CLAIM 2026-12-06T04:12Z add-local-dev-stack session_01HmikhP2QQHjTYHNvqA58tp
+DONE  2026-12-06T04:15Z add-catalog-stable-product-key pr=339 tests=mvn verify 955 (1 port-conflict error, rerun 16/0), new key tests incl. OpenSearch green, admin-ui 289, contract lint/types/mobile ok, openspec 142 ok; review: 1 fix (KEY_ID_MISMATCH missing-product), no Flyway; open Mensch 8.2
+DONE  2026-12-06T04:15Z add-contract-compatibility-check pr=362 tests=contract:test 55/0, breaking:static ok (R6 warn: info.version not raised after EP-21), inventory ok, openspec 142 ok; review 0 blocking; open Lokal 4.3, Mensch 4.4; release PR to main needs @accepted block for 7 readiness enum values
+CLAIM 2026-12-06T04:15Z add-belegplan-pdf-catalog-import session_01HmikhP2QQHjTYHNvqA58tp
+NOTE  2026-12-06T04:16Z EP-03 #285 macOS swift-tests green; merge of eng/integration exposes 2 integration gaps (test-inventory lacks recording/conformance; EP-29 CLI origin union vs EP-03 DataOrigin) -> fixing on EP-03 branch before merge; EP-05 waits for EP-03; CLAIM EP-22 done above; agents=7

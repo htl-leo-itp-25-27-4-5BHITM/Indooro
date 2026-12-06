@@ -22,6 +22,18 @@ export interface SessionInputRow {
   price?: number;
   layoutCode: string;
   regalLabel?: string;
+  productKey?: string;
+}
+
+/** German label of what a CHANGED row changes (key adopted, shelf moved, other fields). */
+export function changeLabels(row: Pick<ImportSessionRow, "changedFields" | "before">): string[] {
+  const fields = row.changedFields ?? [];
+  const labels: string[] = [];
+  if (fields.includes("productKey")) labels.push(row.before?.productKey ? "Schlüssel geändert" : "Schlüssel übernommen");
+  if (fields.includes("layoutCode")) labels.push("Regal geändert");
+  if (fields.includes("name")) labels.push("Name");
+  if (fields.includes("price")) labels.push("Preis");
+  return labels;
 }
 
 export const TABS: ReadonlyArray<{ action: ImportAction; label: string }> = [
