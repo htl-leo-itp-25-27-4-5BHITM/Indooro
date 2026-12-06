@@ -1,0 +1,39 @@
+## 0. Preconditions
+
+- [ ] 0.1 Confirm EP-42 and EP-96 are on the base: `git log --oneline -1 -- backend/indooro_server/src/main/resources/opensearch/compound_words_de.txt` and `test -f backend/indooro_server/src/main/java/at/htl/service/CompoundQuerySplitter.java`. If not, stop.
+- [ ] 0.2 Record the starting state. Start OpenSearch 2.9.0 (`docker run -d -p 9201:9200 -e discovery.type=single-node -e DISABLE_SECURITY_PLUGIN=true opensearchproject/opensearch:2.9.0`) and Postgres as CI does, then `cd backend/indooro_server && SEARCH_QUALITY_PORT=9201 ./mvnw -B test -Dtest='SearchQualityTest,SearchQualityDataTest,CompoundQuerySplitterTest,ProductIndexDefinitionTest,SearchIndexWorkBenchmarkTest,PerfBudgetsTest'`. Quote the per-kind table of `target/search-quality-report.txt` and keep `target/search-quality-baseline-candidate.json` as `before.json` outside the repository.
+- [ ] 0.3 Check no other open change edits `compound_words_de.txt`, `budgets.json` or `baseline.json` at the same time: `gh api repos/htl-leo-itp-25-27-4-5bhitm/indooro/pulls?state=open -q '.[].title'` and `git diff origin/eng/integration --stat -- backend/indooro_server/src/main/resources/opensearch backend/indooro_server/src/test/resources`. Rebase on whichever merges first.
+- [ ] 0.4 Create branch `eng/complete-compound-word-list-for-common-products` from `eng/integration`.
+
+## 1. Reproduce first
+
+- [ ] 1.1 Show the finding with the real index: create the index from `ProductIndexDefinition.json()` (the `SearchQualityTest` setup), call `_analyze` with `{"field":"name.compound","text":"Mineralwasser"}`. Expect the single token `mineralwasser` (stemmed). Quote the output in the PR.
+- [ ] 1.2 Quote that `CompoundQuerySplitter.split("Mineralwasser")` is empty with the committed list (`CompoundQuerySplitterTest.doesNotSplitWhatTheListCannotCoverCompletely` asserts it today).
+
+## 2. Tests and fixture first, then the list
+
+- [ ] 2.1 Add `scripts/search/derive_compound_candidates.py` (design D7, Python 3 standard library only) and run `python3 scripts/search/derive_compound_candidates.py`; quote the candidate section in the PR.
+- [ ] 2.2 Write `backend/indooro_server/src/test/java/at/htl/service/DictionaryDecompounderModel.java` (design D4) and `CompoundWordListTest.java` with the cases of the spec scenarios: no word without fixture line, no fixture part missing from the file, parts 4 to 15 letters and normalised, file sorted and unique, fixture tokens exist in `demoproducts.ndjson` / `extra-products.ndjson` / `queries.csv` (load through `SearchQualityData.DEMO_CATALOG` and `EXTRA_PRODUCTS_RESOURCE`), parts concatenate to the folded token, no sub-word outside the fixture for any catalogue token, plus a test of the model itself (whole token not emitted, 4 and 15 letter limits, tokens shorter than 8 give nothing, overlapping words all emitted). Create `search-quality/compound-parts.csv` with the 10 existing words' lines only and run `./mvnw -B test -Dtest=CompoundWordListTest`; expect green for the current list (the guard already holds) and red once step 2.3 adds a word without a line.
+- [ ] 2.3 Review each candidate line (the team confirms in PR review): read each candidate line of design D3 against the catalogue, delete `kuchen`, `hand`, `mark`, `weich`, `frisch`, `mittel`, `fertig` lines if in doubt (a missing line is always safe). Add the reviewed lines to `compound-parts.csv`; regenerate the word list as the sorted union of parts and update the file header (rule: a word needs a fixture line; limits 4 to 15; own list, no external dictionary). List the lines you are unsure about in the PR body.
+- [ ] 2.4 Update `CompoundQuerySplitterTest.doesNotSplitWhatTheListCannotCoverCompletely`: `Mineralwasser` now splits to `mineral`, `wasser` (move it to `splitsTheCuratedCompoundsIntoTheirParts`), keep the other no-split assertions, add one still-unsplittable real term (for example `Klopapier`, `klo` is shorter than 4). Run `./mvnw -B test -Dtest='CompoundWordListTest,CompoundQuerySplitterTest,ProductIndexDefinitionTest'`.
+- [ ] 2.5 Add the gated `CompoundWordListAnalysisTest.java` (design D4): skip locally without OpenSearch, fail with `CI=true`, same pattern as `SearchQualityTest.requireOpenSearch`; compare `_analyze` of every fixture token with `DictionaryDecompounderModel`. Run with OpenSearch up.
+
+## 3. Quality gate
+
+- [ ] 3.1 Run `SEARCH_QUALITY_PORT=9201 ./mvnw -B test -Dtest=SearchQualityTest`. Quote the per-kind table before (0.2) and after. No kind and not the global block may fall below baseline minus 0.02; the aim is no change downwards at all. On a fall, remove the questionable lines (design D5) and measure again; do not edit `baseline.json` downwards, do not raise `tolerance`.
+- [ ] 3.2 Mixed-state check (design D6): run 3.1 once more with the old 10-word list in the index and the new list in the splitter (temporarily revert only `ProductIndexDefinition`'s resource read in a scratch copy, not committed); quote that no floor falls. If it does, say so in the PR and in `SEARCH_REINDEX.md` as an ordering requirement.
+- [ ] 3.3 Append at most 6 rows to `search-quality/queries.csv` (kinds `compound-query`, `compound`) for new parts, ids checked in `demoproducts.ndjson` (candidates: `Toilettenpapier`, `Küchenrolle`, `Sonnenblumenöl`, `saft`, `papier`, `wasser` stays). Existing rows are not changed. `./mvnw -B test -Dtest='SearchQualityDataTest,SearchQualityTest'`.
+- [ ] 3.4 Copy only improved values from `target/search-quality-baseline-candidate.json` into `baseline.json` (kinds whose measured value rose, tolerance unchanged; origin line unchanged). State in the PR which values changed and that they are measured on the test set, self-written queries, not production relevance. If nothing improved, leave `baseline.json` unchanged.
+
+## 4. Perf budgets
+
+- [ ] 4.1 `./mvnw -B test -Dtest='SearchIndexWorkBenchmarkTest,SearchQueryShapeBenchmarkTest,PerfBudgetsTest'`. Expect `search.analyze.demo.tokens.compound` above its `max` 798 (model estimate: about 845). Take the measured values from `target/perf-budgets.proposed.json`, copy the changed numbers by hand into `src/test/resources/perf/budgets.json`, raise `revision`, set `changeReason` ("EP-110 more compound words add sub-tokens to name.compound"), and keep `max` within twice `headroomPercent` of `recorded`. If `search.work.*` or `queryShape` entries move, treat each the same way and name them in the PR. Do not loosen any structure count.
+- [ ] 4.2 Confirm no contract change: `git diff origin/eng/integration -- openspec/specs/shared-api api` is empty.
+
+## 5. Docs and final verification
+
+- [ ] 5.1 `docs/pilot-readiness/operations/SEARCH_REINDEX.md`: in the `name.compound` bullet and in the sentence on synonyms, add that `compound_words_de.txt` is baked into the index settings like `synonyms_de.txt`, that every change needs a new index version, and the rollout order of design D6 (with the result of task 3.2).
+- [ ] 5.2 `cd backend/indooro_server && ./mvnw -B verify` with Docker, OpenSearch and Postgres as in 0.2. Quote test counts; name sandbox-caused failures as such.
+- [ ] 5.3 `npx -y @fission-ai/openspec@1.3.1 validate complete-compound-word-list-for-common-products --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
+- [ ] 5.4 (Mensch: Betrieb) On the pilot after the backend release: build a new index version (`POST /api/admin/index/reindex`), compare counts, check `wasser`, `Mineralwasser`, `Toilettenpapier` in the shopper search, activate the alias, keep the old index until accepted (`SEARCH_REINDEX.md` steps 1 to 4). Combine with the reindex of any other change that alters index settings (EP-44) in the same release if it is due.
+- [ ] 5.5 (Mensch: Team) Answer the open questions of `design.md` (pilot product names, ownership of list and fixture, `kuchen`).
