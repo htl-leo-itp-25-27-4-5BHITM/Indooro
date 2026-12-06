@@ -64,13 +64,13 @@ The criteria come from the questions the repository already asks (columns of the
 
 | Criterion | BLE RSSI | BLE direction finding | UWB | Wi-Fi round-trip time |
 |---|---|---|---|---|
-| iPhone support | CoreLocation delivers an averaged `rssi` per beacon; iBeacon frames are hidden from CoreBluetooth [R1, R3] | What iPhone exposes to apps: [source needed] | What iPhone exposes to apps: [source needed] | What iPhone exposes to apps: [source needed] |
-| Accuracy reported in literature | Fingerprinting with one beacon per 30 m2 (19 beacons, about 600 m2): below 2.6 m at the 95th percentile; one beacon per 100 m2: below 4.8 m; abstract level. Path-loss multilateration on an industrial shop floor: median 19.41 m at unseen positions, abstract level, single author, retrospective [R4, R7] | [source needed] | [source needed] | [source needed] |
+| iPhone support | CoreLocation delivers an averaged `rssi` per beacon; iBeacon frames are hidden from CoreBluetooth according to an Apple staff remark in a visionOS forum thread, not official documentation [R1, R3] | What iPhone exposes to apps: [source needed] | What iPhone exposes to apps: [source needed] | What iPhone exposes to apps: [source needed] |
+| Accuracy reported in literature | Fingerprinting with one beacon per 30 m2 (19 beacons, about 600 m2): below 2.6 m at the 95th percentile; one beacon per 100 m2: below 4.8 m; abstract level. Path-loss multilateration on an industrial shop floor: median 19.41 m at unseen positions, no better than the mean-position baseline of 19.62 m, abstract level, single author, retrospective [R4, R7] | [source needed] | [source needed] | [source needed] |
 | Infrastructure per store | Beacons in the store (the program's existing setup); no further source in the notes [source needed] | [source needed] | [source needed] | [source needed] |
 | Setup and calibration effort | Fingerprinting needs a per-store survey, which the decision log lists as rejected for now; effort of path-loss parameters: [source needed] | [source needed] | [source needed] | [source needed] |
 | Device heterogeneity | Large variance across brands in a 15-model study, qualitative only; no iPhone-specific offset table in the notes [R6] | [source needed] | [source needed] | [source needed] |
 | Body and shelf effects | Hand versus trouser pocket: more than 10 dB path-loss difference, two iPhones, contact-tracing setting [R5]; shelf attenuation: [source needed] | [source needed] | [source needed] | [source needed] |
-| Power | Apple states that ranging consumes more power than region monitoring, no numeric value; one beacon datasheet estimates 16 to 48 months battery life under its stated assumptions [R9, R12] | [source needed] | [source needed] | [source needed] |
+| Power | Apple states that ranging consumes more power than region monitoring, no numeric value; one beacon datasheet estimates 16 to 48 months battery life under its stated assumptions (the note marks the row-to-configuration assignment as uncertain) [R9, R12] | [source needed] | [source needed] | [source needed] |
 | Cost class | No class stated in the notes; no price is given here [source needed] | [source needed] | [source needed] | [source needed] |
 | Privacy | [source needed] | [source needed] | [source needed] | [source needed] |
 | Fit with averaged RSSI | Average since the last report, about 1 Hz according to a 2014 sample code comment, not guaranteed in current documentation [R1, R2] | Needs other measurements than an averaged RSSI: [source needed] | Needs other measurements than an averaged RSSI: [source needed] | Needs other measurements than an averaged RSSI: [source needed] |
@@ -90,7 +90,7 @@ Reading the matrix: all columns except BLE RSSI are almost entirely `source need
 Each line names the kind of evidence, never a result.
 
 - BLE direction finding, all criteria: peer-reviewed literature or vendor documentation read in full, and an Apple platform statement on whether an iPhone app can obtain direction-finding data at all.
-- UWB, all technical criteria: peer-reviewed literature or vendor documentation read in full, and an Apple platform statement on what an app can do with the chip in a supermarket without extra accessories per shopper.
+- UWB, all technical criteria: peer-reviewed literature or vendor documentation read in full, and an Apple platform statement on what an app can do with the chip of an iPhone in a supermarket.
 - Wi-Fi round-trip time, all criteria: peer-reviewed literature or vendor documentation read in full, and an Apple platform statement on iPhone support, since the decision log lists Android as rejected.
 - Infrastructure, cost class and privacy for all four columns: documentation of what a store would have to install and operate, stated as classes without prices.
 - Shelf attenuation, iPhone-specific offsets and path-loss parameters for BLE RSSI: gaps that `ble-signal-literature.md` and `positioning-methods.md` already name; they are closed by the team's recordings with real iPhones under the rule in `POSITIONING_DECISION.md`, not by this study.
@@ -101,7 +101,7 @@ Each line names the kind of evidence, never a result.
 | Id | Citation (as given in the repository note) | Found in | Status in repo note |
 |---|---|---|---|
 | R1 | Apple, CLBeacon.rssi (developer.apple.com/documentation/corelocation/clbeacon/rssi) | `docs/engineering/research/ble-signal-literature.md` section 1.6 and list item 13 | yes |
-| R2 | Apple, sample code AirLocate, APLRangingViewController.m (2014) | `docs/engineering/research/ble-signal-literature.md` section 1.6 and list item 17 | yes (Legacy-Beispielcode) |
+| R2 | Apple, sample code AirLocate, APLRangingViewController.m (2014) | `docs/engineering/research/ble-signal-literature.md` section 1.6 and list item 17 | yes (Legacy-Beispielcode); `positioning-methods.md` section 1.1 marks the same remark [S], source not opened |
 | R3 | Apple Developer Forums, "Scan IBeacons on VisionPro", Aug 2025 (developer.apple.com/forums/thread/797505) | `docs/engineering/research/ble-signal-literature.md` section 1.6 and list item 18 | yes (Forumsbeitrag, keine offizielle Doku) |
 | R4 | Faragher, R.; Harle, R. (2015). Location Fingerprinting With Bluetooth Low Energy Beacons. IEEE JSAC 33(11), DOI 10.1109/JSAC.2015.2430281 | `docs/engineering/research/ble-signal-literature.md` section 1.7 and list item 8 | abstract |
 | R5 | Hatke, G. F. et al., BLE signal strength estimation for contact tracing, MIT Lincoln Laboratory, arXiv 2006.15711 | `docs/engineering/research/ble-signal-literature.md` section 1.3 and list item 9 | yes |

@@ -114,7 +114,7 @@ test("measurement claim", () => {
 
 test("price and purchase wording", () => {
   const root = makeRoot();
-  for (const s of ["Buy UWB anchors for 50 EUR each", "It costs $20 [R2]", "About €5 [R2]", "We should buy UWB anchors [R2]", "purchase tags [R2]", "Cost 50 EUR [R2]"]) {
+  for (const s of ["Buy UWB anchors for 50 EUR each", "It costs $20 [R2]", "About €5 [R2]", "We should buy UWB anchors [R2]", "purchase tags [R2]", "Cost 50 EUR [R2]", "Costs 50 euros [R2]", "About £5 [R2]", "40 CHF each [R2]"]) {
     const res = checkStudy(study({ s3: s + (s.includes("[R2]") ? "" : " [R2]") }), { repoRoot: root });
     assert.ok(codes(res).includes("PURCHASE_OR_PRICE"), s);
   }

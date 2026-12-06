@@ -26,7 +26,7 @@ const TAG_END_RE = /\[(?:R\d+(?:, R\d+)*|source needed)\]\s*$/;
 const REF_USE_RE = /\[(R\d+(?:, R\d+)*)\]/g;
 const FIGURE_RE = /(?<![\w.])\d+(?:[.,]\d+)?\s?(?:m2|cm|dBm|dB|GHz|MHz|Hz|ms|m|s|%)(?![\w])/;
 const MEASUREMENT_RE = /\b(we measured|our measurements?|measured by the team|our field tests?)\b/i;
-const CURRENCY_RE = /[€$]\s?\d|\d\s?(?:EUR|USD)\b|\b(?:EUR|USD)\s?\d/i;
+const CURRENCY_RE = /[€$£]\s?\d|\d\s?(?:EUR|USD|GBP|CHF|euros?|dollars?)\b|\b(?:EUR|USD|GBP|CHF)\s?\d/i;
 const PURCHASE_RE =
   /\b(?:buy|buys|buying|purchase|purchases|purchasing|order|orders|ordering|procure|procures|procuring)\s+(?:[\w-]+\s+){0,2}(?:anchors?|tags?|beacons?|modules?|devices?|hardware)\b/i;
 
