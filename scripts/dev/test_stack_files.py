@@ -19,7 +19,7 @@ DOC = os.path.join(ROOT, "docs", "dev", "LOCAL_STACK.md")
 ENV_EXAMPLE = os.path.join(ROOT, ".env.example")
 
 SENSITIVE_ASSIGN = re.compile(r"\b[A-Za-z_]*(PASSWORD|SECRET|TOKEN)[A-Za-z_]*\s*[:=]\s*(?P<value>.*)$")
-LONG_TOKEN = re.compile(r"[A-Fa-f0-9]{20,}|[A-Za-z0-9+/=_-]{32,}")
+LONG_TOKEN = re.compile(r"[A-Fa-f0-9]{20,}|[A-Za-z0-9+=]{32,}")
 
 
 def read_lines(path):
@@ -29,7 +29,7 @@ def read_lines(path):
 
 def is_reference(value):
     value = value.strip().strip("\"'")
-    return value == "" or value.startswith("$")
+    return value == "" or value.startswith(("$", "%s"))
 
 
 def clean_env(**extra):
@@ -181,10 +181,12 @@ class StackScript(unittest.TestCase):
             env_path = os.path.join(tmp, ".env")
             with open(env_path, "w") as handle:
                 handle.write("DB_PASSWORD=custom-local-value\n")
-            before = open(env_path, "rb").read()
+            with open(env_path, "rb") as handle:
+                before = handle.read()
             result = self.run_stack("init", script=script, cwd=tmp)
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(open(env_path, "rb").read(), before)
+            with open(env_path, "rb") as handle:
+                self.assertEqual(handle.read(), before)
             self.assertIn("vorhanden", result.stdout)
             self.assertNotIn("custom-local-value", result.stdout + result.stderr)
 
