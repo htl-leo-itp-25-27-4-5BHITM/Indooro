@@ -154,6 +154,10 @@
   ],
   "exempt": [
     {
+      "prefix": "scripts/dev/test_stack_files.py",
+      "reason": "Local dev stack file checks (python3 -m unittest scripts.dev.test_stack_files); not run in CI yet, see open question 2 of add-local-dev-stack."
+    },
+    {
       "prefix": "indooro-motion/",
       "reason": "Remotion film project with a large install and one unit test (npm run routes:test); not run in CI, see open question 5 of extend-ci-test-coverage."
     }

@@ -1,14 +1,14 @@
 ## 0. Preconditions
 
-- [ ] 0.1 Confirm the gap is still open: `git grep -n "postgres" docker-compose.yml` is empty, `ls docker-compose.dev.yml scripts/dev/stack.sh docs/dev 2>&1` shows nothing, and `ls openspec/changes | grep -i "dev-stack\|demo-store"` shows only this change (and `add-demo-store-seed` if EP-72 was specified meanwhile: read it and adapt design decision 5).
-- [ ] 0.2 Read `docker-compose.yml`, `.env.example`, `scripts/dev/seed_readiness_demo.py` (docstring and `main`), `docs/admin-rebuild/LIVE_STACK.md` section "Start", `k8s/postgres.yaml` (image tag).
-- [ ] 0.3 Create branch `eng/add-local-dev-stack` from `eng/integration`. Do not touch `docker-compose.yml`, `.env.example`, `k8s/**`, `DEPLOYMENT.md`, `.github/**`, `keycloak/**`.
+- [x] 0.1 Confirm the gap is still open: `git grep -n "postgres" docker-compose.yml` is empty, `ls docker-compose.dev.yml scripts/dev/stack.sh docs/dev 2>&1` shows nothing, and `ls openspec/changes | grep -i "dev-stack\|demo-store"` shows only this change (and `add-demo-store-seed` if EP-72 was specified meanwhile: read it and adapt design decision 5).
+- [x] 0.2 Read `docker-compose.yml`, `.env.example`, `scripts/dev/seed_readiness_demo.py` (docstring and `main`), `docs/admin-rebuild/LIVE_STACK.md` section "Start", `k8s/postgres.yaml` (image tag).
+- [x] 0.3 Create branch `eng/add-local-dev-stack` from `eng/integration`. Do not touch `docker-compose.yml`, `.env.example`, `k8s/**`, `DEPLOYMENT.md`, `.github/**`, `keycloak/**`.
 
 ## 1. Tests first: static checks
 
-- [ ] 1.1 Create `scripts/dev/test_stack_files.py` (`unittest`, stdlib only, repository root found from `__file__`) with the checks of design decision 6: secret-value scan, loopback ports, `.env` ignored via `git check-ignore`, `.env.example` placeholders, `bash -n`, usage exit code 2, optional `docker compose config -q` (skipped when `docker` is missing). They fail at first because the files do not exist.
-- [ ] 1.2 Add the `init` tests: copy `.env.example` and `scripts/dev/stack.sh` into a temporary directory laid out like the repository (the script resolves the root relative to itself), run `init`, assert mode 600, equal client secrets, no generated value in captured output, existing `.env` untouched on a second run.
-- [ ] 1.3 Run `python3 -m unittest scripts.dev.test_stack_files -v` from the repository root: expected red (files missing).
+- [x] 1.1 Create `scripts/dev/test_stack_files.py` (`unittest`, stdlib only, repository root found from `__file__`) with the checks of design decision 6: secret-value scan, loopback ports, `.env` ignored via `git check-ignore`, `.env.example` placeholders, `bash -n`, usage exit code 2, optional `docker compose config -q` (skipped when `docker` is missing). They fail at first because the files do not exist.
+- [x] 1.2 Add the `init` tests: copy `.env.example` and `scripts/dev/stack.sh` into a temporary directory laid out like the repository (the script resolves the root relative to itself), run `init`, assert mode 600, equal client secrets, no generated value in captured output, existing `.env` untouched on a second run.
+- [x] 1.3 Run `python3 -m unittest scripts.dev.test_stack_files -v` from the repository root: expected red (files missing).
 
 ## 2. Compose override
 
