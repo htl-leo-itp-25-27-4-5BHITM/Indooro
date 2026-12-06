@@ -32,10 +32,10 @@
 
 ## 5. Import parsing properties (tests only)
 
-- [ ] 5.1 Create `src/test/java/at/htl/service/PdfImportServicePropertyTest.java` with the `items` generator and renderer of design decision 6; properties 2 (round trip) and 3 (noise).
-- [ ] 5.2 Properties 1 (totality and 2 s bound with `Assertions.assertTimeout`) and 4 (idempotence).
-- [ ] 5.3 Property 5 (random bytes, valid PDF with cut-off tail; build the PDF with `PdfExportService.generatePdf` as `PdfImportServiceBoundsTest` does; `tries = 100`) and property 6 (export round trip, restricted generator).
-- [ ] 5.4 Sanity check that the properties can fail (not committed): in a scratch copy change `x > gridWidth` in `LayoutDocumentValidator` to `x > gridWidth + 1`, change `\\d{1,3}` of `ITEM_LINE` group 2 to `\\d{1,2}`, and drop `dedupByLayout`; confirm each is caught by the named property and revert with `git checkout -- backend/indooro_server/src/main`.
+- [x] 5.1 Create `src/test/java/at/htl/service/PdfImportServicePropertyTest.java` with the `items` generator and renderer of design decision 6; properties 2 (round trip) and 3 (noise).
+- [x] 5.2 Properties 1 (totality and 2 s bound with `Assertions.assertTimeout`) and 4 (idempotence).
+- [x] 5.3 Property 5 (random bytes, valid PDF with cut-off tail; build the PDF with `PdfExportService.generatePdf` as `PdfImportServiceBoundsTest` does; `tries = 100`) and property 6 (export round trip, restricted generator).
+- [x] 5.4 Sanity check that the properties can fail (not committed): in a scratch copy change `x > gridWidth` in `LayoutDocumentValidator` to `x > gridWidth + 1`, change `\\d{1,3}` of `ITEM_LINE` group 2 to `\\d{1,2}`, and drop `dedupByLayout`; confirm each is caught by the named property and revert with `git checkout -- backend/indooro_server/src/main`.
 
 ## 6. Findings and documentation
 
