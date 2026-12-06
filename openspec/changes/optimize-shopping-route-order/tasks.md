@@ -43,7 +43,7 @@
 
 ## 6. Verification
 
-- [ ] 6.1 `cd backend/indooro_server && ./mvnw -B verify` (Docker needed for dev services; if Docker is not available write that in the PR and run `./mvnw -B test -Dtest='ShoppingRouteOrder*,RouteOrder*,MobileRoute*,MobileRateLimit*,ShelfMatchingTest,ResourceAnnotationCoverageTest,OpenApiExportTest'`).
-- [ ] 6.2 `npm ci --no-audit --no-fund && npm run contract:lint && npm run contract:types:check && npm run contract:mobile:check && npm run contract:test` at the repository root.
-- [ ] 6.3 `npx -y @fission-ai/openspec@1.3.1 validate --all --strict` and `npx -y @fission-ai/openspec@1.3.1 validate optimize-shopping-route-order --strict`.
-- [ ] 6.4 Walk through every scenario of `specs/shopping-route-order/spec.md` and name the test that covers it in the PR description; tick nothing tagged `(Lokal: ...)` or `(Mensch: ...)`.
+- [x] 6.1 `cd backend/indooro_server && ./mvnw -B verify` (Docker needed for dev services; if Docker is not available write that in the PR and run `./mvnw -B test -Dtest='ShoppingRouteOrder*,RouteOrder*,MobileRoute*,MobileRateLimit*,ShelfMatchingTest,ResourceAnnotationCoverageTest,OpenApiExportTest'`).
+- [x] 6.2 `npm ci --no-audit --no-fund && npm run contract:lint && npm run contract:types:check && npm run contract:mobile:check && npm run contract:test` at the repository root.
+- [x] 6.3 `npx -y @fission-ai/openspec@1.3.1 validate --all --strict` and `npx -y @fission-ai/openspec@1.3.1 validate optimize-shopping-route-order --strict`.
+- [x] 6.4 Walk through every scenario of `specs/shopping-route-order/spec.md` and name the test that covers it in the PR description; tick nothing tagged `(Lokal: ...)` or `(Mensch: ...)`.

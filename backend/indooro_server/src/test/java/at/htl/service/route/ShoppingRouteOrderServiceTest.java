@@ -209,6 +209,21 @@ class ShoppingRouteOrderServiceTest {
     }
 
     @Test
+    void aGrid600By500AnswersTheListOrderWithGridTooLarge() {
+        JsonNode huge = layout("""
+                {"gridSize":{"width":600,"height":500},"elements":[
+                  {"id":"e","type":"entrance","x":0,"y":499,"width":1,"height":1},
+                  {"id":"s1","type":"shelf","x":300,"y":100,"width":1,"height":1,"category":"101/1"},
+                  {"id":"s2","type":"shelf","x":20,"y":100,"width":1,"height":1,"category":"102/1"}]}""");
+        RouteOrderResponse response = run(huge, request("a", "101/1/1/1", "b", "102/1/1/1", "x", "999/9/9/9"));
+        assertEquals("LIST_ORDER", response.mode());
+        assertEquals("GRID_TOO_LARGE", response.fallbackReason());
+        assertEquals(List.of(List.of("a"), List.of("b")), response.order().stream().map(o -> o.stopIds()).toList());
+        assertNull(response.totalMeters());
+        assertEquals("NO_SHELF", response.unreachable().get(0).reason());
+    }
+
+    @Test
     void aLayoutWithoutAGridAnswersWithoutException() {
         RouteOrderResponse response = run(layout("{\"elements\":[]}"), request("a", "101/1/1/1"));
         assertEquals("NO_START", response.fallbackReason());
