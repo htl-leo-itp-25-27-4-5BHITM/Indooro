@@ -195,6 +195,11 @@ export interface MeasurementRun {
   samples: RssiSample[];
   /** sorted ascending by t */
   references: ReferencePoint[];
+  /**
+   * Continuous truth track of a simulated or external recording (`truth` lines of kind `continuous`), sorted by t.
+   * Never part of `references` (markers). Only used when `origin` is `simulated` or `external`.
+   */
+  continuousTruth?: ReferencePoint[];
   provenance: ImportProvenance;
 }
 
@@ -389,6 +394,20 @@ export interface DynamicMetrics {
   stationaryBias: number | null;
 }
 
+/** How the truth of a result was taken from a continuous track (present only when a track was used). */
+export interface ReferenceInfo {
+  source: "continuous-track" | "markers+continuous-track";
+  trackPoints: number;
+  markerPoints: number;
+  /** seconds, as in the file */
+  trackStart: number;
+  trackEnd: number;
+  interpolation: "linear";
+  /** equals the run origin */
+  originOfTruth: "simulated" | "external";
+  note: string;
+}
+
 export interface EvaluationResult {
   runId: string;
   runName: string;
@@ -402,5 +421,7 @@ export interface EvaluationResult {
   dynamic: DynamicMetrics;
   /** warnings that limit validity (uncalibrated model, unconfirmed scale, few samples...) */
   warnings: string[];
+  /** present only when a continuous truth track was used; results without a track carry no such key */
+  reference?: ReferenceInfo;
   computedAt: string;
 }

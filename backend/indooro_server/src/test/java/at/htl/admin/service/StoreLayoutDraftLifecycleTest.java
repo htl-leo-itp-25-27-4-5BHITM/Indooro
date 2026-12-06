@@ -2,12 +2,14 @@ package at.htl.admin.service;
 
 import at.htl.admin.dto.LayoutDtos;
 import at.htl.admin.dto.MobileDtos;
+import at.htl.admin.entity.LayoutPublicationEntity;
 import at.htl.admin.entity.LayoutVersionEntity;
 import at.htl.admin.entity.BeaconAssignmentEntity;
 import at.htl.admin.entity.BeaconEntity;
 import at.htl.admin.entity.LayoutVersionStatus;
 import at.htl.admin.entity.RecordStatus;
 import at.htl.admin.entity.StoreEntity;
+import at.htl.admin.repository.LayoutPublicationRepository;
 import at.htl.admin.repository.LayoutVersionRepository;
 import at.htl.admin.repository.BeaconAssignmentRepository;
 import at.htl.admin.repository.StoreRepository;
@@ -16,6 +18,7 @@ import at.htl.service.LayoutDocumentValidator;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.WebApplicationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -39,6 +42,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.never;
 
 class StoreLayoutDraftLifecycleTest {
 
@@ -50,6 +54,7 @@ class StoreLayoutDraftLifecycleTest {
     private MobileStoreService mobileService;
     private StoreEntity store;
     private StoreAdminService storeAdminService;
+    private final List<LayoutPublicationEntity> publications = new ArrayList<>();
 
     @BeforeEach
     void setUp() {
@@ -77,12 +82,28 @@ class StoreLayoutDraftLifecycleTest {
             return null;
         }).when(versionsRepository).persist(any(LayoutVersionEntity.class));
 
+        LayoutPublicationRepository publicationRepository = mock(LayoutPublicationRepository.class);
+        doAnswer(call -> {
+            LayoutPublicationEntity record = call.getArgument(0, LayoutPublicationEntity.class);
+            record.id = UUID.randomUUID();
+            publications.add(record);
+            return null;
+        }).when(publicationRepository).persist(any(LayoutPublicationEntity.class));
+        when(publicationRepository.listByStore(eq(storeId), org.mockito.ArgumentMatchers.anyInt()))
+                .thenAnswer(call -> {
+                    List<LayoutPublicationEntity> newestFirst = new ArrayList<>(publications);
+                    java.util.Collections.reverse(newestFirst);
+                    return newestFirst.stream().limit(call.getArgument(1, Integer.class)).toList();
+                });
+        when(publicationRepository.latestByStore(storeId))
+                .thenAnswer(call -> publications.isEmpty() ? null : publications.get(publications.size() - 1));
         storeAdminService = mock(StoreAdminService.class);
         when(storeAdminService.requireStore(storeId)).thenReturn(store);
         when(storeAdminService.lockStore(storeId)).thenReturn(store);
 
         adminService = new StoreLayoutAdminService();
         adminService.layoutVersionRepository = versionsRepository;
+        adminService.layoutPublicationRepository = publicationRepository;
         BeaconAssignmentRepository beaconAssignments = mock(BeaconAssignmentRepository.class);
         when(beaconAssignments.listActiveByStoreId(storeId)).thenReturn(List.of());
         adminService.beaconAssignmentRepository = beaconAssignments;
@@ -375,6 +396,207 @@ class StoreLayoutDraftLifecycleTest {
 
     private long activeCount() {
         return versions.stream().filter(v -> v.status == LayoutVersionStatus.ACTIVE).count();
+    }
+
+    // ---- add-layout-publish-workflow ----
+
+    private static final String DOC_EMPTY = "{\"shopName\":\"X\",\"gridSize\":{\"width\":9,\"height\":9},\"elements\":[]}";
+
+    @Test
+    void activatingADraftOverAnActiveVersionRecordsPublish() throws Exception {
+        LayoutVersionEntity active = seedVersion(3, LayoutVersionStatus.ACTIVE, DOC_EMPTY, "live");
+        LayoutVersionEntity draft = seedVersion(4, LayoutVersionStatus.DRAFT, DOC_ONE, "neu");
+        when(adminService.auditLogService.currentActor())
+                .thenReturn(new AuditLogService.Actor("store-manager", "Max Muster", "sub"));
+
+        adminService.activateLayoutVersion(storeId, draft.id, new LayoutDtos.LayoutPublishRequest("  Regal 7 verschoben ", active.id));
+
+        assertEquals(1, publications.size());
+        LayoutPublicationEntity record = publications.get(0);
+        assertEquals("PUBLISH", record.kind);
+        assertEquals(4, record.versionNo);
+        assertEquals(draft.id, record.layout.id);
+        assertEquals(active.id, record.previousLayoutId);
+        assertEquals(3, record.previousVersionNo);
+        assertEquals("Regal 7 verschoben", record.note);
+        assertEquals("store-manager", record.publishedByRole);
+        assertEquals("Max Muster", record.publishedByLabel);
+        assertNotNull(record.publishedAt);
+        assertEquals(LayoutVersionStatus.ARCHIVED, active.status);
+        verify(adminService.auditLogService).log(eq("LAYOUT"), eq(draft.id), eq("ACTIVATE"),
+                eq("Layout-Version veröffentlicht"), any(), any());
+    }
+
+    @Test
+    void activatingAnArchivedVersionRecordsRollback() throws Exception {
+        LayoutVersionEntity archived = seedVersion(3, LayoutVersionStatus.ARCHIVED, DOC_ONE, "alt");
+        LayoutVersionEntity active = seedVersion(4, LayoutVersionStatus.ACTIVE, DOC_EMPTY, "live");
+
+        adminService.activateLayoutVersion(storeId, archived.id);
+
+        assertEquals(1, publications.size());
+        assertEquals("ROLLBACK", publications.get(0).kind);
+        assertEquals(3, publications.get(0).versionNo);
+        assertEquals(4, publications.get(0).previousVersionNo);
+        assertNull(publications.get(0).note);
+        assertEquals(LayoutVersionStatus.ARCHIVED, active.status);
+        verify(adminService.auditLogService).log(eq("LAYOUT"), eq(archived.id), eq("ACTIVATE"),
+                eq("Layout-Version zurückgerollt"), any(), any());
+    }
+
+    @Test
+    void activationWithoutPreviousActiveRowHasNullPrevious() throws Exception {
+        LayoutVersionEntity draft = seedVersion(1, LayoutVersionStatus.DRAFT, DOC_ONE, null);
+
+        adminService.activateLayoutVersion(storeId, draft.id);
+
+        assertEquals(1, publications.size());
+        assertNull(publications.get(0).previousLayoutId);
+        assertNull(publications.get(0).previousVersionNo);
+    }
+
+    @Test
+    void saveWithActivationRecordsPublishWithChangeNoteAndDraftSaveRecordsNothing() throws Exception {
+        LayoutVersionEntity active = seedVersion(2, LayoutVersionStatus.ACTIVE, DOC_EMPTY, "live");
+
+        adminService.saveLayoutVersion(storeId, request("Draft", false));
+        assertEquals(0, publications.size());
+
+        LayoutDtos.StoreLayoutResponse saved = adminService.saveLayoutVersion(storeId, request("Live", true));
+        assertEquals(1, publications.size());
+        LayoutPublicationEntity record = publications.get(0);
+        assertEquals("PUBLISH", record.kind);
+        assertEquals(saved.layoutId(), record.layout.id);
+        assertEquals(2, record.previousVersionNo);
+        assertEquals(active.id, record.previousLayoutId);
+        assertEquals("Test", record.note);
+    }
+
+    @Test
+    void legacyFirstSaveRecordsPublishWithoutPrevious() throws Exception {
+        LayoutDtos.LayoutSaveRequest base = request("Legacy", false);
+        adminService.saveLayoutVersion(storeId,
+                new LayoutDtos.LayoutSaveRequest(base.layoutName(), base.changeNote(), null, base.layout()));
+        assertEquals(1, publications.size());
+        assertNull(publications.get(0).previousLayoutId);
+    }
+
+    @Test
+    void validatorFailurePersistsNoRecord() throws Exception {
+        LayoutVersionEntity active = seedVersion(1, LayoutVersionStatus.ACTIVE, DOC_EMPTY, "live");
+        LayoutVersionEntity bad = seedVersion(2, LayoutVersionStatus.DRAFT,
+                "{\"shopName\":\"X\",\"gridSize\":{\"width\":20,\"height\":20},\"elements\":[{\"id\":1,\"type\":\"beacon\",\"x\":5,\"y\":5,\"beaconId\":\"B-404\"}]}", null);
+
+        assertThrows(BadRequestException.class, () -> adminService.activateLayoutVersion(storeId, bad.id));
+
+        assertEquals(0, publications.size());
+        assertEquals(LayoutVersionStatus.ACTIVE, active.status);
+    }
+
+    @Test
+    void activatingTheActiveVersionIsANoOp() throws Exception {
+        LayoutVersionEntity active = seedVersion(1, LayoutVersionStatus.ACTIVE, DOC_EMPTY, "live");
+        Instant since = Instant.parse("2026-10-01T10:00:00Z");
+        active.activatedAt = since;
+
+        LayoutDtos.StoreLayoutResponse response = adminService.activateLayoutVersion(storeId, active.id,
+                new LayoutDtos.LayoutPublishRequest("x", UUID.randomUUID()));
+
+        assertEquals("ACTIVE", response.status());
+        assertEquals(since, active.activatedAt);
+        assertEquals(since, response.activatedAt());
+        assertEquals(0, publications.size());
+        verify(adminService.auditLogService, never()).log(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void mismatchingExpectedActiveIdAnswers409AndWritesNothing() throws Exception {
+        LayoutVersionEntity active = seedVersion(3, LayoutVersionStatus.ACTIVE, DOC_EMPTY, "live");
+        LayoutVersionEntity draft = seedVersion(4, LayoutVersionStatus.DRAFT, DOC_ONE, null);
+
+        WebApplicationException conflict = assertThrows(WebApplicationException.class, () ->
+                adminService.activateLayoutVersion(storeId, draft.id,
+                        new LayoutDtos.LayoutPublishRequest(null, UUID.randomUUID())));
+
+        assertEquals(409, conflict.getResponse().getStatus());
+        assertTrue(conflict.getMessage().startsWith("PUBLISH_BASE_CONFLICT:"));
+        assertEquals(0, publications.size());
+        assertEquals(LayoutVersionStatus.ACTIVE, active.status);
+        assertEquals(LayoutVersionStatus.DRAFT, draft.status);
+        verify(adminService.auditLogService, never()).log(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void matchingExpectedIdSucceedsAndStoreWithoutActiveRowConflictsOnAnyExpectedId() throws Exception {
+        LayoutVersionEntity active = seedVersion(3, LayoutVersionStatus.ACTIVE, DOC_EMPTY, "live");
+        LayoutVersionEntity draft = seedVersion(4, LayoutVersionStatus.DRAFT, DOC_ONE, null);
+        adminService.activateLayoutVersion(storeId, draft.id, new LayoutDtos.LayoutPublishRequest(null, active.id));
+        assertEquals(LayoutVersionStatus.ACTIVE, draft.status);
+
+        versions.clear();
+        LayoutVersionEntity lonely = seedVersion(1, LayoutVersionStatus.DRAFT, DOC_ONE, null);
+        WebApplicationException conflict = assertThrows(WebApplicationException.class, () ->
+                adminService.activateLayoutVersion(storeId, lonely.id,
+                        new LayoutDtos.LayoutPublishRequest(null, UUID.randomUUID())));
+        assertEquals(409, conflict.getResponse().getStatus());
+        assertTrue(conflict.getMessage().startsWith("PUBLISH_BASE_CONFLICT:"));
+    }
+
+    @Test
+    void nullRequestAndNullFieldSkipThePreconditionAndLongNoteIsRejected() throws Exception {
+        seedVersion(3, LayoutVersionStatus.ACTIVE, DOC_EMPTY, "live");
+        LayoutVersionEntity a = seedVersion(4, LayoutVersionStatus.DRAFT, DOC_ONE, null);
+        adminService.activateLayoutVersion(storeId, a.id, new LayoutDtos.LayoutPublishRequest("ok", null));
+        assertEquals(LayoutVersionStatus.ACTIVE, a.status);
+        LayoutVersionEntity b = seedVersion(5, LayoutVersionStatus.DRAFT, DOC_ONE, null);
+        adminService.activateLayoutVersion(storeId, b.id, null);
+        assertEquals(LayoutVersionStatus.ACTIVE, b.status);
+        assertEquals(2, publications.size());
+
+        LayoutVersionEntity c = seedVersion(6, LayoutVersionStatus.DRAFT, DOC_ONE, null);
+        assertThrows(BadRequestException.class, () ->
+                adminService.activateLayoutVersion(storeId, c.id, new LayoutDtos.LayoutPublishRequest("x".repeat(501), null)));
+        assertEquals(2, publications.size());
+        assertEquals(LayoutVersionStatus.DRAFT, c.status);
+    }
+
+    @Test
+    void listPublicationsIsNewestFirstClampedAndEmptyForNewStores() throws Exception {
+        assertTrue(adminService.listPublications(storeId, null).isEmpty());
+        seedVersion(1, LayoutVersionStatus.ACTIVE, DOC_EMPTY, null);
+        for (int i = 2; i <= 4; i++) {
+            LayoutVersionEntity v = seedVersion(i, LayoutVersionStatus.DRAFT, DOC_ONE, null);
+            adminService.activateLayoutVersion(storeId, v.id);
+        }
+        List<LayoutDtos.LayoutPublicationResponse> two = adminService.listPublications(storeId, 2);
+        assertEquals(2, two.size());
+        assertEquals(4, two.get(0).versionNo());
+        assertEquals(3, two.get(1).versionNo());
+        assertEquals(1, adminService.listPublications(storeId, 0).size());
+        assertEquals(3, adminService.listPublications(storeId, 500).size());
+        assertEquals(3, adminService.listPublications(storeId, null).size());
+        assertEquals("PUBLISH", two.get(0).kind());
+        assertEquals(3, two.get(0).previousVersionNo());
+    }
+
+    @Test
+    void listPublicationsOfUnknownStoreIsNotFound() {
+        UUID other = UUID.randomUUID();
+        when(storeAdminService.requireStore(other)).thenThrow(new jakarta.ws.rs.NotFoundException("x"));
+        assertThrows(jakarta.ws.rs.NotFoundException.class, () -> adminService.listPublications(other, null));
+    }
+
+    @Test
+    void draftSaveAndNoOpActivationLeaveTheMobileLayoutUnchanged() throws Exception {
+        LayoutDtos.StoreLayoutResponse first = adminService.saveLayoutVersion(storeId, request("Live", true));
+        MobileDtos.MobileLayoutResponse before = mobileService.getCurrentLayout(storeId);
+        String etagBefore = mobileService.getCurrentLayoutWithEtag(storeId).etag();
+
+        adminService.saveLayoutVersion(storeId, request("Draft", false));
+        adminService.activateLayoutVersion(storeId, first.layoutId());
+
+        assertEquals(before, mobileService.getCurrentLayout(storeId));
+        assertEquals(etagBefore, mobileService.getCurrentLayoutWithEtag(storeId).etag());
     }
 
     private LayoutDtos.LayoutSaveRequest request(String name, boolean activate) throws Exception {

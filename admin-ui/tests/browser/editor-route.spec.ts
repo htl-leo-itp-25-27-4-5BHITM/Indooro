@@ -225,6 +225,7 @@ async function mockHistory(page: import("@playwright/test").Page, restore: (rout
     if (path.endsWith("/editor-context")) return route.fulfill({ json: { store: { id: "store-1", storeCode: "LINZ-01", name: "Indooro Linz" }, currentLayout: { ...list[0], layout: docs.v2 }, assignedBeacons: [] } });
     if (path.endsWith("/versions")) return route.fulfill({ json: list });
     if (path.endsWith("/restore")) return restore(route);
+    if (path.endsWith("/publications")) return route.fulfill({ json: [] });
     const id = path.split("/").pop()!;
     if (id === "v3") return route.fulfill({ json: { layoutId: "v3", versionNo: 3, status: "DRAFT", layout: docs.v1 } });
     return docs[id] ? route.fulfill({ json: { ...list.find((v) => v.layoutId === id), layout: docs[id] } }) : route.fulfill({ status: 404 });
@@ -277,4 +278,88 @@ test("compare shows added, removed and changed elements against the active versi
   await expect(status).toContainText("+1 hinzugefügt, −1 entfernt, 0 geändert");
   await expect(status).toContainText("Neu: 101");
   await expect(status).toContainText("Entfernt: 105");
+});
+
+const publicationList = [
+  { publicationId: "p2", layoutId: "v2", versionNo: 2, previousLayoutId: "v1", previousVersionNo: 1, kind: "PUBLISH", note: "Regal 7 verschoben", publishedByRole: "admin", publishedByLabel: "Max Muster", publishedAt: "2026-10-11T10:00:00Z" },
+  { publicationId: "p1", layoutId: "v1", versionNo: 1, previousLayoutId: null, previousVersionNo: null, kind: "ROLLBACK", note: null, publishedByRole: "admin", publishedByLabel: "Erika Test", publishedAt: "2026-10-10T10:00:00Z" }
+];
+
+async function mockPublish(page: import("@playwright/test").Page, options: { activeId: string | null; target: { id: string; status: string }; activate: (route: import("@playwright/test").Route) => Promise<void> | void; publications: (route: import("@playwright/test").Route) => Promise<void> | void }) {
+  const target = { layoutId: options.target.id, versionNo: 3, status: options.target.status, layout: document };
+  const list = [...(options.activeId ? [{ layoutId: options.activeId, versionNo: 2, status: "ACTIVE" }] : []), { layoutId: target.layoutId, versionNo: 3, status: target.status }];
+  await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "admin-1", username: "admin", role: "admin", scope: null } }));
+  await page.route("**/api/mobile/stores/store-1/layout/current", (route) => route.fulfill({ json: { storeId: "store-1", layoutId: options.activeId, source: "ACTIVE", fallback: false, layout: document } }));
+  await page.route("**/api/stores/store-1/layout/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/editor-context")) return route.fulfill({ json: { store: { id: "store-1", storeCode: "LINZ-01", name: "Indooro Linz" }, currentLayout: target, assignedBeacons: [] } });
+    if (path.endsWith("/publications")) return options.publications(route);
+    if (path.endsWith("/activate")) return options.activate(route);
+    if (path.endsWith("/versions")) return route.fulfill({ json: list });
+    if (path.endsWith(`/versions/${target.layoutId}`)) return route.fulfill({ json: target });
+    return route.fulfill({ status: 404 });
+  });
+}
+
+test("publish sends the note and the loaded active version id and lists the history", async ({ page }) => {
+  let body: Record<string, unknown> | null = null;
+  await mockPublish(page, {
+    activeId: "v2", target: { id: "draft-3", status: "DRAFT" },
+    activate: (route) => { body = route.request().postDataJSON(); return route.fulfill({ json: { layoutId: "draft-3", versionNo: 3, status: "ACTIVE", layout: document } }); },
+    publications: (route) => route.fulfill({ json: publicationList })
+  });
+  await page.goto("/admin/next/editor/?storeId=store-1&layoutId=draft-3");
+  const rows = page.locator(".version-history li", { hasText: /Veröffentlicht|Zurückgerollt/ });
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText("v2 · Veröffentlicht · Max Muster · ersetzt v1");
+  await expect(rows.nth(0)).toContainText("Regal 7 verschoben");
+  await expect(rows.nth(1)).toContainText("Zurückgerollt");
+  await page.getByLabel("Notiz zur Veröffentlichung").fill("Neue Kasse");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Veröffentlichen" }).click();
+  await expect.poll(() => body).toEqual({ note: "Neue Kasse", expectedActiveLayoutId: "v2" });
+  const results = await new AxeBuilder({ page }).include(".version-history").analyze();
+  expect(results.violations).toEqual([]);
+});
+
+test("publish without an active version omits the expected id; reactivating an archived version sends the same body shape", async ({ page }) => {
+  let body: Record<string, unknown> | null = null;
+  await mockPublish(page, {
+    activeId: null, target: { id: "old-1", status: "ARCHIVED" },
+    activate: (route) => { body = route.request().postDataJSON(); return route.fulfill({ json: { layoutId: "old-1", versionNo: 3, status: "ACTIVE", layout: document } }); },
+    publications: (route) => route.fulfill({ json: [] })
+  });
+  await page.goto("/admin/next/editor/?storeId=store-1&layoutId=old-1");
+  await expect(page.getByText("Noch keine Einträge.")).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Version wieder aktivieren" }).click();
+  await expect.poll(() => body).toEqual({ note: "" });
+});
+
+test("a PUBLISH_BASE_CONFLICT shows the reload hint and keeps the editor content", async ({ page }) => {
+  await mockPublish(page, {
+    activeId: "v2", target: { id: "draft-3", status: "DRAFT" },
+    activate: (route) => route.fulfill({ status: 409, json: { error: "PUBLISH_BASE_CONFLICT: Seit dem Laden wurde Version 4 veröffentlicht. Bitte neu laden." } }),
+    publications: (route) => route.fulfill({ json: [] })
+  });
+  await page.goto("/admin/next/editor/?storeId=store-1&layoutId=draft-3");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Veröffentlichen" }).click();
+  await expect(page.locator(".le-message")).toContainText("Bitte neu laden");
+  await expect(page.getByRole("textbox", { name: "Filialname" })).toHaveValue("Indooro Linz");
+  await expect(page.getByRole("button", { name: "Veröffentlichen" })).toBeEnabled();
+});
+
+test("the publication list can be retried after an error", async ({ page }) => {
+  let fail = true;
+  await mockPublish(page, {
+    activeId: "v2", target: { id: "draft-3", status: "DRAFT" },
+    activate: (route) => route.fulfill({ status: 500 }),
+    publications: (route) => fail ? route.fulfill({ status: 503, json: { error: "Unavailable" } }) : route.fulfill({ json: publicationList })
+  });
+  await page.goto("/admin/next/editor/?storeId=store-1&layoutId=draft-3");
+  await expect(page.getByRole("alert")).toContainText("Veröffentlichungen nicht geladen");
+  fail = false;
+  await page.getByRole("button", { name: "Versionen erneut laden" }).click();
+  await expect(page.getByText("Max Muster")).toBeVisible();
 });

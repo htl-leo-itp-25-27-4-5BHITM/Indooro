@@ -320,3 +320,84 @@ describe("performance", () => {
     expect(ms, budgetNote(2000)).toBeLessThan(budget);
   }, 30000); // must exceed the maximum perfBudgetMs(2000) = 10 000 ms
 });
+
+describe("runPositioning – continuous truth track (EP-101; all data here is simulated)", () => {
+  const campaign = makeCampaign({ beacons });
+  // simulated straight walk along y = 5 from x 2 to x 10 in 40 s, truth track one point per second
+  const posAt = (t: number) => ({ x: 2 + (8 * t) / 40, y: 5 });
+  const track = Array.from({ length: 41 }, (_, t) => ({ t, position: posAt(t) }));
+  const walk = (extra: Partial<MeasurementRun> = {}): MeasurementRun => ({
+    ...makeRun({ id: "sim", role: "evaluation", kind: "walk", samples: simulatePath(campaign, posAt, 0, 40), references: [], origin: "simulated" }),
+    continuousTruth: track,
+    ...extra,
+  });
+  const interp: EvaluationOptions = { referenceMatching: "interpolate", toleranceSec: 1 };
+
+  it("computes error metrics from the track although there are no references", () => {
+    const r = runPositioning({ run: walk(), campaign, config: cfgOf("weighted-centroid"), options: interp });
+    expect(r.metrics.epochsWithTruth).toBeGreaterThan(10);
+    expect(Number.isFinite(r.metrics.median!)).toBe(true);
+    expect(r.origin).toBe("simulated");
+    expect(r.reference).toMatchObject({ source: "continuous-track", trackPoints: 41, markerPoints: 0, trackStart: 0, trackEnd: 40, interpolation: "linear", originOfTruth: "simulated" });
+    expect(r.reference!.note).toMatch(/keine Messung/);
+    expect(r.warnings.some((w) => /Simulators\/Datensatzes/.test(w))).toBe(true);
+    expect(r.warnings.some((w) => /keine Benchmark-Kennzahlen/.test(w))).toBe(true);
+    expect(r.warnings.some((w) => w.startsWith("Keine Referenzpunkte"))).toBe(false);
+  });
+
+  it("truth of every epoch is the interpolated track, independent of the matching mode", () => {
+    for (const o of [interp, { referenceMatching: "hold-or-nearest", toleranceSec: 0 } as EvaluationOptions]) {
+      const r = runPositioning({ run: walk(), campaign, config: cfgOf("weighted-centroid"), options: o });
+      for (const e of r.estimates) {
+        if (e.t < 0 || e.t > 40) expect(e.truth).toBeNull();
+        else expect(e.truth!.x).toBeCloseTo(posAt(e.t).x, 9);
+      }
+    }
+  });
+
+  it("median error equals a known offset of the truth (noise-free trilateration)", () => {
+    const exact = runPositioning({ run: walk(), campaign, config: cfgOf("trilateration"), options: interp });
+    const shifted = runPositioning({
+      run: walk({ continuousTruth: track.map((p) => ({ t: p.t, position: { x: p.position.x + 3, y: p.position.y } })) }),
+      campaign,
+      config: cfgOf("trilateration"),
+      options: interp,
+    });
+    expect(exact.metrics.median!).toBeLessThan(0.5);
+    expect(Math.abs(shifted.metrics.median! - 3)).toBeLessThan(0.5);
+    expect(shifted.metrics.median!).toBeGreaterThan(exact.metrics.median! + 2);
+  });
+
+  it("track plus markers: source markers+continuous-track and marker count", () => {
+    const run = walk({ references: [{ t: 100, position: { x: 1, y: 1 } }, { t: 110, position: { x: 2, y: 2 } }] });
+    const r = runPositioning({ run, campaign, config: cfgOf("weighted-centroid"), options: interp });
+    expect(r.reference).toMatchObject({ source: "markers+continuous-track", markerPoints: 2 });
+  });
+
+  it("origin override: a real run never uses the track, warns, and has no reference object", () => {
+    const r = runPositioning({ run: walk({ origin: "real" }), campaign, config: cfgOf("weighted-centroid"), options: interp });
+    expect(r.metrics.epochsWithTruth).toBe(0);
+    expect(r.origin).toBe("real");
+    expect(r.reference).toBeUndefined();
+    expect("reference" in r).toBe(false);
+    expect(r.warnings.some((w) => w.includes("continuous-truth-unused-origin") && w.includes("real"))).toBe(true);
+  });
+
+  it("a run without a track has no reference key and the old warning", () => {
+    const r = runPositioning({ run: makeRun({ samples: simulateHold(campaign, { x: 6, y: 5 }, 0, 20), references: [] }), campaign, config: cfgOf("weighted-centroid"), options: interp });
+    expect("reference" in r).toBe(false);
+    expect(r.warnings.some((w) => w.startsWith("Keine Referenzpunkte"))).toBe(true);
+  });
+
+  it("track that starts after the last epoch gives no error metrics", () => {
+    const late = track.map((p) => ({ ...p, t: p.t + 1000 }));
+    const r = runPositioning({ run: walk({ continuousTruth: late }), campaign, config: cfgOf("weighted-centroid"), options: interp });
+    expect(r.metrics.epochsWithTruth).toBe(0);
+    expect(r.warnings.some((w) => w.startsWith("Kein Epochen-Zeitpunkt"))).toBe(true);
+  });
+
+  it("dynamic lag is computed for a walk run with a track", () => {
+    const r = runPositioning({ run: walk(), campaign, config: cfgOf("weighted-centroid"), options: { referenceMatching: "hold-or-nearest", toleranceSec: 1 } });
+    expect(r.dynamic.lagSec === null || Number.isFinite(r.dynamic.lagSec)).toBe(true);
+  });
+});

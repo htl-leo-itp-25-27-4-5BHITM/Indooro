@@ -230,7 +230,8 @@ Normativ: `recording/README.md`. Zusaetzlich zu Version 2 liest der Import:
 | `session.source` | Info `recording-source` (Generator, Seed, Szenario bzw. Datensatz, Lizenz), gespeichert in der Provenienz |
 | `session.role` `exploration`, `shadowMode` | Rolle Exploration (weder Kalibrierung noch Evaluation) |
 | `shadow` | gezaehlt, Info `shadow-lines`, nicht als Messwerte importiert, keine Warnung vor unbekanntem Typ |
-| `truth.kind` `continuous` | als Referenzpunkt ohne Marker uebernommen, Info `continuous-truth`, nicht als Marker gezaehlt |
+| `truth.kind` `continuous` | nur bei Herkunft `simulated` oder `external`: als **Wahrheitsspur** des Laufs (`continuousTruth`, nach Zeit sortiert) uebernommen, nie als Referenzpunkt oder Marker (Marker- und Referenzzahl unabhaengig von der Zahl der Spurzeilen). Info `continuous-truth`, bei gleichen Zeiten Info `continuous-truth-duplicate-time`. Bei `measured`, unbekannter Herkunft, `/2` oder ohne `session`: Zeilen verworfen, `continuous-truth-ignored` (Warnung bei `measured`, sonst Info) |
+| `truth` ohne `kind` | Marker (Referenzpunkt), nie Spurpunkt |
 | andere `schema`-Version | Warnung `unknown-recording-schema`, gelesen wie `/3` |
 
 Nur eine als `real` uebernommene Aufnahme mit ausdruecklichem `origin: measured` gilt als belegte Messaufnahme.
