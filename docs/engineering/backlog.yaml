@@ -88,7 +88,7 @@ changes:
   - {id: add-ios-offline-store-package-client, ep: EP-74, program: shopper,        wave: 6, cloud: 2, lane: swift,    depends_on: [EP-41], soft: [EP-75, EP-76, EP-79, EP-14, EP-21, EP-44], status: ready-after-deps}
   - {id: add-admin-form-error-accessibility,   ep: EP-82, program: quality,        wave: 6, cloud: 1, lane: admin-ui, depends_on: [EP-55], soft: [EP-14, EP-21, EP-44, EP-56], status: ready-after-deps}
   - {id: split-admin-ui-bundle-by-route,       ep: EP-100, program: quality, wave: 6, cloud: 1, lane: admin-ui, depends_on: [], soft: [EP-19, EP-22, EP-23, EP-44, EP-48, EP-52, EP-55, EP-66], status: merged-open-human-tasks}
-  - {id: wire-generated-store-families-into-benchmark-corpus, ep: EP-83, program: simulation, wave: 6, cloud: 1, lane: simlab, depends_on: [EP-58, EP-09], soft: [EP-62, EP-26, EP-17, EP-84], status: ready-after-deps}
+  - {id: wire-generated-store-families-into-benchmark-corpus, ep: EP-83, program: simulation, wave: 6, cloud: 1, lane: simlab, depends_on: [EP-58, EP-09], soft: [EP-62, EP-26, EP-17, EP-84], status: in-progress}
   - {id: add-ios-offer-stop-in-route,          ep: EP-80, program: shopper,        wave: 6, cloud: 2, lane: swift,    depends_on: [EP-45], soft: [EP-38, EP-79, EP-75, EP-74, EP-44], status: ready-after-deps}
   - {id: add-ios-shopping-list-sync-client,    ep: EP-75, program: shopper,        wave: 6, cloud: 2, lane: swift,    depends_on: [EP-43], soft: [EP-74, EP-76], status: blocked-team}
   - {id: add-backend-integration-tests-with-postgres-in-ci, ep: EP-86, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [], soft: [EP-28, EP-92], status: merged-open-human-tasks}

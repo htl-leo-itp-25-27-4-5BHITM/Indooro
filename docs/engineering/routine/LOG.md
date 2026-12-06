@@ -217,3 +217,5 @@ BLOCK 2026-12-06T15:42Z add-grid-bayes-position-estimator reason=own acceptance 
 CLAIM 2026-12-06T15:42Z use-aisle-confidence-in-navigation session_01HmikhSU26Uc3a8YjPjnd1i (swift lane; works with trilateration alone per its proposal, EP-06 soft)
 NOTE  2026-12-06T15:47Z merged support #428 (pilot-showcase planRoute perf test: warm-up + median of 9, 30 ms budget unchanged; old test measured cold JIT); EP-19 #369 reworked (check:bundle initialJS 243975, totalJS 646218, css 93831; Playwright 405 passed; npm test 439) -> ready, waiting CI
 CLAIM 2026-12-06T15:47Z add-layout-publish-workflow session_01HmikhSU26Uc3a8YjPjnd1i (rework after EP-100)
+NOTE  2026-12-06T15:52Z EP-55 #376 reworked (initialJS 244953, totalJS 642611, css 93908; npm test 436; Playwright functional+a11y 414/0) -> ready, waiting CI (visual: one CSS rule may shift a forbidden-notice screenshot -> check, D-10)
+CLAIM 2026-12-06T15:52Z wire-generated-store-families-into-benchmark-corpus session_01HmikhSU26Uc3a8YjPjnd1i
