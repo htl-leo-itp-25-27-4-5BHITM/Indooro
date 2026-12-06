@@ -29,6 +29,44 @@ cdaf6eeb). `origin/main` unverändert bei 61a3ab4d (0 Commits). Repository öffe
 - Nur geplant, kein Fortschritt: 9 `ready-after-deps` (194 Szenarien), 11 `blocked-team` (333 Szenarien; EP-06
   und EP-07 haben Entwurfs-PRs #427/#429 mit Code, warten auf Team). Kein Change steht auf `ready`.
 
+### 2 Commit-Qualität: Mangel (Buchhaltung unverändert kleinteilig, Produkt-Commits gut)
+- `eng/integration` seit cdaf6eeb: 448 Nicht-Merge-Commits, 222 Merges. Produkt 118 (26 %, Median 279 Zeilen, Summe
+  153 217), Tests 93 (21 %, Median 95), Spezifikation 94 (21 %, Median 18), Doku 8, CI 2,
+  Buchhaltung 133 = 30 % (Median 3 Zeilen, Summe 2327).
+- 132 Commits (29 %) unter 5 Zeilen, davon 100 Buchhaltung. Buchhaltung im Mittel 12 je Stunde, Spitzen 22 (17 Uhr)
+  und 20 (20 Uhr) bei 2 bis 3 Sitzungen; Regel: höchstens 4 je Stunde und Sitzung. 2 ohne `[skip ci]`.
+  Häufigste Sorte: einzelne `claim … planning`-Commits (Queue-Zeilen).
+- Offene `eng/*`-Zweige: 46 Commits, Produkt 25 (54 %, Median 365 Zeilen), Tests 11, Spezifikation 10.
+- 10 zufällige Produkt-Commits gelesen: alle sinnvolle Schritte (Beispiele cedf1eca 606 Zeilen Autosave,
+  8c1d37b3 102 Zeilen Graph-Härtung). 0 Reverts. 2 Produkt-Commits unter 5 Zeilen, beide begründet.
+
+### 5 GitHub Actions: Mangel
+- 2173 Läufe in 11,7 h (Grenze 900 je 12 h), 5327 Laufminuten. Erfolg 1446 (67 %), abgebrochen 651 (30 %, unter
+  der Grenze von 40 %), Fehler 62 (2,9 %), 14 laufend. Ereignis: 2173 `pull_request`. Repository öffentlich.
+- Nach Workflow (Läufe/Minuten): Backend 332/1174, Docs check 301/201, Extra tests 258/470, iOS Tests 195/1484,
+  Benchmark 164/466, Admin E2E 143/297, Swift Linux 140/400, Sim lab 111/334, Positioning Lab 109/190,
+  Recording 97/78, Field tools 94/60, Spatial 82/36, Plan evaluation 74/102, Channel model 73/35.
+- 980 Läufe über den stehenden PR #284 (70 Köpfe): 728 nach Code-Merges, **224 nach 16 Merges, die nur
+  `openspec/**` oder `docs/**` ändern** (Plan-PRs), 28 nach 2 reinen Matrix-Merges. Buchhaltungs-Commits mit
+  `[skip ci]`: 0 Läufe. Arbeits-PRs: 1193 Läufe auf 88 Zweigen.
+- macOS: 60 Job-Ausführungen (28 Erfolg, 28 abgebrochen, 1 Fehler, 3 laufend), 1197 Minuten = 22 % der Minuten;
+  134-mal wegen Entwurf übersprungen.
+- Fehler: Backend 44 (41 auf Arbeits-PRs), Positioning Lab 8 (6 auf #284, siehe 3).
+
+### 6 Übergabe: Mangel (3 Fälle)
+- 5 `RUN`-Zeilen, 4 `END`; 68 `CLAIM` für 55 Vorgänge. Wiederaufnahmen mit Notiz: EP-26-Nachfolger (12:01 → 14:05),
+  EP-101, EP-104, EP-106. Verlorene Arbeit am Sitzungsende: 0 gefunden.
+- Fall 1: **Doppel-Claim EP-104** (Sitzung SU26 um ca. 19:30 gegen Qp34, CLAIM 19:13). Ursache laut eigener Notiz:
+  `LOG.md` nach der Limit-Pause nicht neu gelesen. Lokale Doppelarbeit verworfen, nichts gepusht.
+- Fall 2: **EP-Nummer doppelt vergeben** (EP-106 von Npub 17:40 und von SU26 für #450; umnummeriert auf EP-107).
+- Fall 3: Planer pushte 2 Commits auf den bereits gemergten Zweig `eng/plan-split-admin-ui-bundle-by-route`
+  (11:42); nicht gemergt, durch die andere Sitzung überholt.
+- Zusätzlich: 2 Sitzungen schrieben Log-Zeiten aus dem Kopf (20:02 statt ca. 19:30; 22:20/22:30 statt 21:52).
+- `merge-denied`: 3 Sitzungen (Npub 16:47, Qp34 19:13, SWae 22:30); `branch-delete-denied`: 2 (21 + 1 Zweige
+  warten in `BRANCH-CLEANUP.md`). Älteste `MERGE-READY`-Zeile: #481 von 22:30 (unter 3 h).
+- Seit über 17 h offen: #376 (EP-55), #385 (EP-66), #371 (EP-48); laut `END`-Zeile 21:03 warten sie auf die
+  Prüfung der visuellen Baselines durch einen Menschen.
+
 ## 2026-12-06 10:40 UTC, Ergebnis: corrected
 
 **Stand.** Erste Kontrolle. Zeitraum: Programmstart 2026-12-05 20:45 UTC bis 2026-12-06 11:15 UTC, `eng/integration` @ cdaf6eeb.
