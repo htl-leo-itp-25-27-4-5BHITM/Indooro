@@ -1,0 +1,139 @@
+# Planning queue: next OpenSpec changes
+
+Owner's decision of 2026-12-05 (late evening): the program gets much more planned work, so that every run has
+enough to do. Planning is done by `sonnet` planner agents of the cloud routine (never by Codex or other providers).
+The Android app is out of scope: plan nothing for it.
+
+This file is the list of change **ideas**. An idea is not a fact. The planner verifies every idea against the real
+code and the existing changes before writing anything. Rules for the routine: `../CLOUD-ROUTINE.md` section 3b.
+
+## How a planner writes one change
+
+1. Read `../CLOUD-IMPLEMENTATION-GUIDE.md`, `../CHANGE-BACKLOG.md`, `../backlog.yaml`,
+   `../ARCHITECTURE-DECISIONS.md` (binding, including the amendments), `../FACTS.md`, the audit sections that
+   concern the idea (`../audit/*.md`), and two reference changes for format and depth:
+   `openspec/changes/add-catalog-import-sessions/` and `openspec/changes/add-layout-reachability-validation/`.
+2. Run `ls openspec/changes openspec/changes/archive openspec/specs` and read every proposal that touches the same
+   area. Overlap: narrow the idea and state the boundary under "Impact". Already covered, contradicts a decision
+   (AD-x), or not sensible for this code base: do not write it. Set `state: dropped` with the reason in one line.
+3. Read the real source files the change touches. Verify every path, class, function, field and command you name.
+4. Create `openspec/changes/<change-id>/` with:
+   - `proposal.md`: Why (evidence: file paths, audit finding ids), What Changes, Capabilities (real capability
+     names from `openspec/specs/`, or a new one), Impact (files, API, migrations, dependencies by EP id, shared
+     files that can conflict, cloud class 1-4, what is NOT in the change).
+   - `design.md`: context, goals and non-goals, decisions with alternatives, data shapes, algorithms, error cases,
+     risks, migration, open questions for the team (name them, do not decide them).
+   - `specs/<capability>/spec.md`: `## ADDED|MODIFIED|REMOVED Requirements`, `### Requirement:` with SHALL/MUST,
+     each with at least one `#### Scenario:` in GIVEN/WHEN/THEN form. MODIFIED copies the full current
+     requirement text from `openspec/specs/<capability>/spec.md` and then changes it.
+   - `tasks.md`: `## 0. Preconditions`, then numbered groups with `- [ ] N.M` tasks in implementation order, tests
+     first, exact file paths, exact verification commands, a final verification group. Tag tasks that cannot run
+     on Linux: `(Lokal: macOS/Xcode)`, `(Gerät: iPhone + Beacons)`, `(Mensch: …)`. No task ticked.
+5. Size: one implementation session (about 300-900 changed lines). Larger: split, and add the split-off part to
+   this queue as a new idea. Prefer cloud class 1 (implementable and testable on Linux).
+6. Data honesty and limits as in `../CLOUD-ROUTINE.md` section 0. No paid services, no new accounts, no secrets.
+   New dependencies only with reason, licence and pinned version. Flyway: "next free number at merge time".
+7. `npx -y @fission-ai/openspec@1.3.1 validate <change-id> --strict` must pass.
+8. Branch `eng/plan-<change-id>` from `eng/integration`, commit `docs(openspec): add <change-id>`, push, PR against
+   `eng/integration`. A second planner agent that did not write it reviews: every named path exists, no
+   contradiction with AD-x or with another change, scenarios testable, tasks complete. Fix findings, then merge.
+9. In the same PR: add the change to `../backlog.yaml` (next free EP number as given below, lane, `depends_on`,
+   `soft`, `cloud`, `status: ready` or `ready-after-deps`, or `blocked-team` with a new `team_decisions` entry),
+   add one section to `../CHANGE-BACKLOG.md`, and set `state: specified` here.
+
+Unverified partial drafts for EP-20 and EP-23 to EP-30 exist on branch `eng/support-plan-drafts` (written by
+another tool, stopped half-way, not reviewed). A planner may use them as raw material. Nothing in them is verified.
+
+## Lanes for new changes
+
+Existing lanes: `../backlog.yaml` → `lanes`. New lanes (add them to `backlog.yaml` with the first change that uses
+them): `editor` (admin-ui/src/editor/** only, after EP-12 and EP-13 left the layout lane), `admin-ui` (other
+admin-ui pages), `backend-platform` (cross-cutting backend: auth, errors, observability), `backend-shopper`
+(mobile API: search, lists, routes, offers), `ci` (.github/workflows/**, test configuration), `docs`
+(docs/** outside `routine/`), `field` (scripts/field/**), `contract` (api/openapi, generated types: one change at
+a time, whatever the lane). The planner decides the lane from the files the change really touches.
+
+## Queue
+
+`state`: `idea` | `planning <session>` | `specified` | `dropped <reason>`. Take ideas from the top; several
+planners work in parallel on different rows. Dependencies are a first guess; the planner corrects them.
+
+| EP | change-id | lane | depends on (guess) | idea | state |
+|---|---|---|---|---|---|
+| EP-19 | add-layout-underlay-calibration | layout | soft EP-13 | Optional metadata that maps a floor-plan underlay image (pixels) to the fixed 1 m top-left grid (reference points, rotation). No scale field in layout JSON (EP-02, AD-4). Drop if EP-13 covers it. | specified |
+| EP-20 | add-layout-save-concurrency-and-history | layout | | Optimistic concurrency on layout save (version or ETag, 409 on conflict), version history with restore, conflict message in the editor. | specified |
+| EP-21 | add-catalog-stable-product-key | catalog | EP-15 | Stable product key across imports (EAN/GTIN or retailer key), so re-imports update instead of duplicate and shelf assignments survive. | specified |
+| EP-22 | add-belegplan-pdf-catalog-import | catalog | EP-15 | Import of shelf plans (Belegplan) from PDF or table export into an import session with review step. Only with test fixtures the team may use; no invented real documents. | specified |
+| EP-23 | add-editor-bulk-editing-and-templates | editor | | Multi-select, move, copy, align in the layout editor; shelf templates (gondola, wall shelf, cooler). | specified |
+| EP-24 | add-editor-route-preview | editor | EP-12 | Route preview in the editor between two points with the same routing rules as the app; shows unreachable targets. | specified |
+| EP-25 | unify-ble-channel-model | simlab | EP-08 | One BLE channel model (path loss, shadowing, fading) used by simulator, benchmark and lab instead of several copies. | specified |
+| EP-26 | add-simulation-sensitivity-studies | simlab | EP-09 | Parameter sweeps (beacon density, TX power, advertising interval, noise) with reports labelled `simulated`. | specified |
+| EP-27 | add-motion-simulation-for-pdr | simlab | EP-08 | Simulated step and heading sensor streams with documented noise models for dead-reckoning tests. | specified |
+| EP-28 | extend-ci-test-coverage | ci | | CI jobs for components that have tests but no CI job; coverage reports; no weakened gates. | specified |
+| EP-29 | add-positioning-lab-headless-cli | beaconlab | soft EP-11 | Command-line entry for the Positioning Lab: replay a recording, write metrics as JSON, usable in CI. | specified |
+| EP-30 | fix-engineering-doc-drift | docs | | Documentation that contradicts the code (audit findings): fix, add a link and path check. | specified |
+| EP-31 | add-particle-filter-position-estimator | swift | EP-05, EP-06, soft EP-09 (needs to finish) | Particle filter strategy behind the strategy interface, constrained to walkable cells; benchmark comparison with gridBayes. | specified |
+| EP-32 | add-map-matching-to-walkable-graph | swift | EP-05, EP-02 | Snap estimated positions to the walkable graph with hysteresis; no jumps through shelves. Boundary to EP-07. | specified |
+| EP-33 | add-pdr-fusion-strategy | swift | EP-05, soft EP-27 | Fuse step and heading (pure Swift core, sensor input as protocol) with BLE estimates. Device tasks tagged. | specified |
+| EP-34 | add-positioning-quality-indicator | swift | EP-05 | Quality value per estimate (number of beacons, residual, age) in the core API; UI part tagged local. | specified |
+| EP-35 | add-device-rssi-offset-calibration | swift | EP-03, EP-05, soft EP-09 | Per-device-model RSSI offset: data format, estimator from recordings, use in the pipeline. Only `simulated` and `external` data until the team measures. | specified |
+| EP-36 | add-fingerprint-radio-map-estimator | swift | EP-05, EP-10 | Fingerprint strategy (weighted k-NN on a radio map); radio map built from simulator or commissioning walk. | specified |
+| EP-37 | add-positioning-outlier-and-stale-beacon-handling | swift | EP-04 | Robust handling of stale readings, single-beacon spikes and missing beacons; property tests. Check against EP-04 first. | specified |
+| EP-38 | optimize-shopping-route-order | backend-shopper | EP-02, EP-12 | Order of the shopping list as a tour (entrance → products → checkout) on the walkable graph: heuristic plus 2-opt, deterministic, time limit. | specified |
+| EP-39 | add-reroute-on-deviation | swift | EP-07 | Recalculate the route when the shopper leaves it or an aisle is marked blocked; hysteresis against flapping. | specified |
+| EP-40 | add-guidance-instructions-model | swift | EP-07 | Turn instructions as a pure model (German strings, distance, aisle name) for display and VoiceOver; UI part tagged local. | specified |
+| EP-41 | add-offline-store-package | backend-shopper | none (soft EP-14, EP-15, EP-21) | Versioned store package (layout, beacons, catalogue excerpt) with ETag and delta check, so the app works without network in the store. | specified |
+| EP-42 | improve-product-search-relevance | backend-shopper | | Synonyms, typo tolerance, German compound words, category boost in the OpenSearch query; relevance tests with a fixed judgement list. | specified |
+| EP-43 | add-shopping-list-sync-api | backend-shopper | | Server-side shopping lists with sync and conflict rule. Check what exists first; drop if present. | specified |
+| EP-44 | add-product-availability-and-relocation | catalog | EP-21 | Mark products as not available or moved; app routes to the new place or skips. | specified |
+| EP-45 | add-offers-and-promotion-placements | catalog | EP-21 | Offers with validity period and place in the store; optional stop in the route. | specified |
+| EP-46 | add-anonymous-path-analytics | backend-platform | soft EP-47 | Aggregated, anonymous heat map of walked cells per store (k-anonymity threshold, no device id). Admin view as separate idea if large. | specified |
+| EP-47 | add-privacy-and-retention-controls | backend-platform | | Retention periods and deletion for telemetry and recordings, documented data inventory. Legal wording is a team task. | specified |
+| EP-48 | add-admin-audit-log | backend-platform | | Who changed layout, catalogue, beacons, release state: append-only audit log with admin view. | specified |
+| EP-49 | add-store-staff-roles | backend-platform | | Roles per store (owner, editor, viewer). Check the existing auth model first; narrow to the gap. | specified |
+| EP-50 | unify-api-error-model | contract | | One error format (problem details) for all endpoints, contract tests, admin-ui error mapping in German. | specified |
+| EP-51 | add-backend-observability | backend-platform | | Metrics, structured logs with request id, health checks for dependencies. Local and test only, no deployment change. | specified |
+| EP-52 | add-layout-publish-workflow | layout | EP-20, soft EP-16 | Draft and published layout, publish action, rollback to a published version; app reads only published. | specified |
+| EP-53 | add-beacon-plan-review-ui | editor | EP-17 | Show the simulated evaluation of a beacon plan in the editor (coverage, weak zones), labelled `simulated`. | specified |
+| EP-54 | add-editor-undo-redo-and-autosave | editor | | Undo/redo stack and local draft autosave in the editor. Check what exists; narrow to the gap. | specified |
+| EP-55 | improve-admin-ui-accessibility | admin-ui | | Keyboard operation, focus order, labels, contrast; automated axe checks in tests. | specified |
+| EP-56 | add-admin-ui-e2e-suite | admin-ui | | Playwright end-to-end flows for store setup, layout edit, import, release, against a local backend. | specified |
+| EP-57 | add-store-setup-dashboard | admin-ui | EP-16 | One page per store: readiness stages, open tasks, last changes. | dropped already covered: StoreDetailPage already shows setup steps (add-store-setup-checklist), release (add-store-release-gate), layout versions and store history; stage (EP-16) and complete history (EP-48) extend it. A cross-store overview is a different idea and needs a backend aggregate |
+| EP-58 | add-synthetic-store-generator | simlab | EP-08 (soft EP-09) | Generator for plausible supermarket layouts (sizes, aisle patterns) with seeds, for benchmark variety. Labelled synthetic. | specified |
+| EP-59 | add-crowd-and-body-shadowing-simulation | simlab | EP-25 | Moving people and body shadowing in the channel model; parameters from cited literature, labelled `simulated`. | specified |
+| EP-60 | add-beacon-placement-optimizer | simlab | EP-17 | Search for beacon positions that improve the simulated error under a beacon budget; output as plan proposal. | specified |
+| EP-61 | add-benchmark-regression-gate | ci | EP-09 | CI job that runs a small fixed benchmark and fails on regression beyond a tolerance; baseline update is an explicit commit. | dropped already covered by EP-09 add-positioning-benchmark-harness: design D7/D11 and spec requirements (smoke suite gate in .github/workflows/benchmark.yaml, regression-rule.json tolerances, exit 4/5, baseline.json revision + changeReason, CI step baseline-revision-check, all artefacts labelled simulated); the other changes (EP-17, EP-26, EP-29) already point to that gate. A separate gate for other simulated outputs (Lab CLI EP-29, plan-eval EP-17) is better added by those changes or as a new idea once EP-09 is merged |
+| EP-62 | add-benchmark-report-generator | simlab | EP-09 | HTML report of benchmark runs (CDF, per-zone error, strategy comparison) with provenance labels on every figure. | specified |
+| EP-63 | compare-positioning-technologies-study | docs | EP-09 | Study document: BLE RSSI, BLE direction finding, UWB, Wi-Fi RTT for this use case, from literature with sources; no measurements claimed, no purchase. | specified |
+| EP-64 | harden-field-scripts | field | EP-03 | Recording validator (schema, gaps, clock jumps), clear error messages, tests for the field scripts. | specified |
+| EP-65 | add-recording-anonymisation-tool | field | EP-03 | Remove or hash device identifiers and names from recordings before sharing; provenance kept. | specified |
+| EP-66 | add-beacon-inventory-import | layout | soft EP-14 | Import and validate a beacon configuration list (UUID, major, minor, TX power, interval) as CSV. Blocked by TD-1 if it changes identity rules. | specified |
+| EP-67 | add-contract-compatibility-check | contract | | Breaking-change check of the OpenAPI contract in CI against the base branch; versioning rule. | specified |
+| EP-68 | add-backend-property-tests | backend-platform | | Property-based tests for layout validation, routing and import parsing (jqwik or the library already used). | specified |
+| EP-69 | add-swift-core-property-and-fuzz-tests | swift | EP-01 | Property and fuzz tests for the pure Swift core (parsers, geometry, filters) on Linux. | specified |
+| EP-70 | add-routing-and-search-performance-benchmarks | backend-platform | | Repeatable performance benchmarks (routing on large layouts, search) with budget values; no production numbers claimed. | specified |
+| EP-71 | add-local-dev-stack | docs | | One command for the local stack (compose file, seed data, README), no secrets in the repository. | specified |
+| EP-72 | add-demo-store-seed | backend-platform | EP-02 | Seeded demo store (clearly synthetic) with layout, catalogue and beacons for demos and e2e tests. | specified |
+| EP-73 | add-store-entrance-detection | swift | EP-05 | Detect which store the shopper enters from beacon identities and select it; no location permission change without a tagged task. | specified |
+| EP-74 | add-ios-offline-store-package-client | swift | EP-41 | iOS client for the offline store package: store, atomic replace, offline search and route, "Stand vom" label. Source: design.md of add-offline-store-package (split-off `add-ios-offline-store-package-client`). `(Lokal: macOS/Xcode)`. | planning plan-s2257 |
+| EP-75 | add-ios-shopping-list-sync-client | swift | EP-43 | iOS sync engine for server-side shopping lists, conflict handling in the app, migration of the local list. Source: design.md of add-shopping-list-sync-api (iOS excluded there). `(Lokal: macOS/Xcode)`. | planning plan-s2257 |
+| EP-76 | add-app-path-analytics-collector | swift | EP-46 | App-side collector that sends anonymous walked-cell aggregates to the path-analytics endpoint, opt-in, no per-device id. Source: proposal.md of add-anonymous-path-analytics ("any iOS code" excluded). `(Lokal: macOS/Xcode)`. | planning plan-s2257 |
+| EP-77 | add-admin-path-heatmap-page | admin-ui | EP-46 | Admin page that draws the k-anonymous heat map of walked cells over the released layout. Source: design.md of add-anonymous-path-analytics ("admin-ui heat map page", separate idea). | specified |
+| EP-78 | add-ios-guidance-banner-ui | swift | EP-40 | SwiftUI banner that shows the turn instruction model (German text, distance, aisle name) and accessibility labels. Source: design.md of add-guidance-instructions-model (UI excluded). `(Lokal: macOS/Xcode)`. | planning plan-s2257 |
+| EP-79 | add-shopper-list-refresh-by-ids | swift | EP-44 | App refreshes list items through the by-ids lookup, skips UNAVAILABLE items in the tour, shows "verlegt". Source: proposal.md of add-product-availability-and-relocation (suggested split-off). `(Lokal: macOS/Xcode)`. | planning plan-s2257 |
+| EP-80 | add-ios-offer-stop-in-route | swift | EP-45, EP-38 | Show offers in the app and add an optional stop to the route. Source: proposal.md of add-offers-and-promotion-placements (split-off idea, cloud 2). `(Lokal: macOS/Xcode)`. | planning plan-s2257 |
+| EP-81 | add-store-list-readiness-overview | admin-ui | EP-16, EP-57 | Cross-store readiness column and filter in the admin store list (stage, blocking findings count). Source: design.md of add-store-setup-dashboard / add-staged-store-readiness (single-store only). | planning plan-s2257 |
+| EP-82 | add-admin-form-error-accessibility | admin-ui | EP-55 | Error association (aria-invalid, aria-describedby, focus on first error) for the Beacons, Products and Categories forms. Source: design.md of improve-admin-ui-accessibility (follow-up for those pages). | planning plan-s2257 |
+| EP-83 | wire-generated-store-families-into-benchmark-corpus | simlab | EP-58, EP-09 | Add generated store families (synthetic store generator) to the benchmark corpus as a seeded, versioned set. Source: design.md of add-synthetic-store-generator (follow-up edit of EP-09 corpus). | planning plan-s2257 |
+| EP-84 | add-ci-gates-for-simulated-outputs | ci | EP-61, EP-62 | CI check that regenerated simulated outputs (research results, reports, generated stores) match the committed files. Source: docs/engineering/research/beacon-signal/RESULTS.md and audit 02 section 9 (four generators, no gate). | idea |
+| EP-85 | add-read-only-editor-mode-for-viewers | editor | EP-49 | Layout editor in read-only mode for the viewer role: no drag, no save, visible reason. Source: design.md of add-store-staff-roles (viewer role has no editor behaviour). | idea |
+| EP-86 | add-backend-integration-tests-with-postgres-in-ci | ci | soft EP-28 | Postgres service in the backend CI job and failsafe plugin so `*IT.java` (UnderlayPostgresIT, StoreOnboardingFullRunIT) run. Source: audit 04 key findings 1 and 2; extend-ci-test-coverage design lists it as open. | idea |
+| EP-87 | add-lab-aisle-correctness-metric | simlab | EP-09 | Aisle correctness metric in the Positioning Lab and benchmark output, like the Python tick-CSV one. Source: audit 02 section 9 ("aisle correctness exists only in Python"). | idea |
+| EP-88 | add-pdf-page-to-underlay-in-browser | editor | soft EP-13 | Render one PDF page to an image in the browser (PDF.js, pinned, Apache-2.0) as underlay source. Source: audit 03 section 10 item 7 ("PDF page to image in the browser"). Drop if EP-13 covers it. | idea |
+
+## When the queue runs low
+
+Fewer than 10 rows with `state: idea`: a planner adds new ideas at the bottom (next free EP number). Sources: gaps
+named in `../audit/*.md`, "Found, not fixed" sections of merged `eng/*` PRs, open questions in design documents,
+`../research/**`, missing tests named by reviews. Each new row needs a one-line reason that points to its source.
+Not allowed: Android app, paid services, hardware purchases, anything that needs team measurements to exist.

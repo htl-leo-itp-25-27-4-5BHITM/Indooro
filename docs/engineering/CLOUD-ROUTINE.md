@@ -1,8 +1,14 @@
 # Autonomous cloud routine: rules
 
-A scheduled cloud session (https://claude.ai/code/routines/trig_013rSadMyZai1yXEsh6bSxEF, cron `42 */2 * * *` UTC) runs every 2 hours from 2026-12-05 until **2026-12-10 19:00 UTC**. Each run implements
-the Engineering Program backlog. This file is the routine's instruction set. The owner (Erik) changes behaviour by
-editing `routine/CONTROL.md` or this file on branch `eng/integration`.
+Scheduled cloud sessions run the Engineering Program backlog until **2026-12-10 19:00 UTC**. Schedule (owner's
+decision of 2026-12-05, chosen so that every second run starts right after the 5-hour usage window resets):
+
+- 2026-12-05 23:37 to 2026-12-08 00:35 Europe/Vienna: fixed one-off runs every 2 h 35 min (02:05, 04:40, 07:15, ...).
+- From 2026-12-08 00:42 UTC: https://claude.ai/code/routines/trig_013rSadMyZai1yXEsh6bSxEF, cron `42 */2 8-10 12 *`.
+
+A run usually ends abruptly when the usage window is exhausted. The next run resumes its work (section 3 step 1).
+This file is the routine's instruction set. The owner (Erik) changes behaviour by editing `routine/CONTROL.md` or
+this file on branch `eng/integration`.
 
 ## Roles
 
@@ -27,7 +33,8 @@ editing `routine/CONTROL.md` or this file on branch `eng/integration`.
 
 1. `date -u`. After 2026-12-10 19:00 UTC: write one line to `routine/LOG.md`, push, stop.
 2. `git fetch origin && git switch eng/integration && git pull --ff-only`.
-3. Read `routine/CONTROL.md`. `mode: pause` → log one line, stop. `mode: light` → at most one change, no
+3. Read the newest entry of `routine/COURSE-CHECK.md` (if present) and follow its corrections. Read
+   `routine/CONTROL.md`. `mode: pause` → log one line, stop. `mode: light` → at most one change, no
    subagents, stop after it. `mode: full` (default) → section 3.
 4. Read `CLOUD-IMPLEMENTATION-GUIDE.md`, `backlog.yaml`, `IMPLEMENTATION-ROADMAP.md` (lanes), then
    `routine/LOG.md` (last 60 lines) and the open PRs: `gh pr list --state open --search "head:eng/"`.
@@ -69,7 +76,8 @@ Repeat until the session cannot continue:
 1. **Resume first.** A change with `status: in-progress` whose claim in `routine/LOG.md` is older than 3 hours,
    or whose branch has no commit for 3 hours, is abandoned work: continue it (guide section 6).
 2. **Else pick** in this order of value: EP-01, EP-03, EP-02, EP-15, EP-05, EP-08, EP-12, EP-09, EP-04, EP-10,
-   EP-06, EP-13, EP-07, EP-11, EP-17, EP-18, EP-16, EP-14. Take the first one that is `ready`
+   EP-06, EP-13, EP-07, EP-11, EP-17, EP-18, EP-16, EP-14, then every further change in `backlog.yaml`
+   (EP-19 and higher) in ascending EP order. Take the first one that is `ready`
    or `ready-after-deps` with all `depends_on` at `merged`, whose lane is free, and that is not `blocked-team`.
 3. **Claim**: set `status: in-progress`, append `CLAIM <utc> <change-id> <session>` to `routine/LOG.md`, commit
    and push to `eng/integration` at once (pull --rebase on conflict; lost the race → pick another).
@@ -86,9 +94,47 @@ Repeat until the session cannot continue:
    write the reason in the PR and the log, leave the PR draft, take the next change.
 8. Go to 1.
 
-Parallelism: up to **3 subagents at the same time, each on a different lane**, each with one change, each in its
-own git worktree (`git worktree add ../wt-<change-id> eng/<change-id>`). The main agent coordinates, reviews and
-integrates. Never two writers in one lane. Swift lane order is fixed (roadmap).
+Parallelism (owner's correction of 2026-12-05, late evening: not 25 agents; **about 7 agents in parallel**, kept
+busy without gaps for the whole 5-hour window, cleanly orchestrated):
+
+- At most about **7 `sonnet` agents at the same time** in one run, all kinds together. Typical split: 4 writers,
+  2 planners (section 3b), 1 reviewer. The orchestrator shifts the split to where work is.
+- **Writers**: one per free lane, each with one change, each in its own git worktree
+  (`git worktree add ../wt-<change-id> eng/<change-id>`). Never two writers in one lane. Swift lane order is
+  fixed (roadmap).
+- **Support agents** fill the remaining slots, each in its own worktree and branch `eng/support-<topic>` (PR
+  against `eng/integration`) or read-only. Work, in this order: independent review of every open `eng/*` PR;
+  planning (section 3b); scenario-to-test audit of merged changes and missing tests; tests and fixtures written
+  ahead for the next change of a lane (no product code); simulation and benchmark runs (labelled `simulated`);
+  cross-change consistency; section 5 items.
+- Continuity matters more than width: a slot is refilled the moment an agent finishes. Every agent gets a task
+  that is complete in itself, with a clear end and a short report. Before starting an agent, the orchestrator
+  checks that no other agent or session holds the same lane, queue row or PR.
+- Several runs overlap (a new run starts every 2 h 35 min). A new run first reads `routine/LOG.md` and the open
+  PRs. If another session pushed during the last 30 minutes, the new run takes only free lanes and free queue
+  rows and keeps the total of both sessions near 7 agents.
+- Start agents in the background and keep starting new ones as others finish. Never wait for one agent while
+  others could run. The main agent only coordinates, reviews results and integrates.
+- Limits of the machine count: watch `free -m` and `nproc`. Builds that need much memory (`mvn verify`, Docker,
+  Swift) run at most 3 at a time; if the container gets slow or processes are killed, lower the agent count and
+  log `NOTE ... agents=<n> reason=resources`.
+- The rule against busy work (section 4) stays: an agent without a concrete, useful task is not started.
+
+## 3b. Planning lane (owner's decision of 2026-12-05: much more planned work, no idle runs)
+
+The backlog must never run dry. In every run in mode full, in parallel to the implementation lanes:
+
+- Keep **2 to 3 `sonnet` planner agents** (inside the limit of about 7 agents) working on `routine/PLANNING-QUEUE.md` (rules for one change are in
+  that file). One planner per row. Claim a row by setting `state: planning <session>` and pushing at once.
+  Reviews of planned changes are done by another `sonnet` agent that did not write the change.
+- Planners are read-only on product code and write only `openspec/changes/<new id>/`, `backlog.yaml`,
+  `CHANGE-BACKLOG.md` and the queue. They count as support agents, not as lane writers.
+- Target: at least 12 changes with status `ready` or `ready-after-deps` that are not in progress. Below that,
+  planning has priority over section 5 work. Above 30, reduce to 1 planner.
+- Fewer than 10 ideas left in the queue: a planner adds new ideas (section "When the queue runs low").
+- Only `sonnet`, `haiku` and the one Opus orchestrator. No other AI provider, no Codex. No Android app work.
+- New changes follow the same hard limits (section 0). A change that needs a human decision gets
+  `status: blocked-team` and a `team_decisions` entry; the routine does not decide it.
 
 ## 4. Use the whole usage window
 

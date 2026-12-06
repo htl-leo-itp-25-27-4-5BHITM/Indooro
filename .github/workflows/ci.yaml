@@ -62,10 +62,12 @@ jobs:
               - 'api-tests/**'
               - 'openspec/specs/shared-api/**'
               - 'scripts/ops/**'
+              - 'spatial/**'
               - 'demoproducts.ndjson'
               - '.github/workflows/ci.yaml'
             admin-ui:
               - 'admin-ui/**'
+              - 'spatial/**'
               - 'design-tokens/**'
               - '.github/workflows/ci.yaml'
             pilot-showcase:
@@ -179,6 +181,21 @@ jobs:
           --health-timeout 5s
           --health-retries 12
           --health-start-period 20s
+      # PostgreSQL fuer CatalogImportSessionPostgresTest (Flyway-Migration, Constraints, partielle Unique-Indizes).
+      # Der Test schlaegt in der CI fehl, wenn die Datenbank nicht erreichbar ist.
+      postgres:
+        image: postgres:16
+        ports:
+          - 5432:5432
+        env:
+          POSTGRES_USER: indooro
+          POSTGRES_PASSWORD: test-only-not-a-secret
+          POSTGRES_DB: indooro
+        options: >-
+          --health-cmd "pg_isready -U indooro -d indooro"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
 
     steps:
       - name: Checkout repository

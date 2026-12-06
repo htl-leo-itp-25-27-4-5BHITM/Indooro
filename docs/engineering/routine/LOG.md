@@ -16,3 +16,27 @@ NOTE  2026-12-05T21:01Z CI workflows DO run for PRs against eng/integration (pat
 RUN   2026-12-05T22:40Z session=session_01HmikhP3xuch7u6m99NHniL mode=full toolchain=node22,py3.13,mvn+jdk21,docker(starting dockerd),swift-via-docker
 NOTE  2026-12-05T22:40Z previous session silent since 21:07Z (no push for 90 min, 30-min rule broken) -> treated as ended; resuming its in-progress changes EP-01/EP-03/EP-15/EP-12; will back off if foreign commits appear
 DONE  2026-12-05T22:37Z port-navigation-core-to-linux pr=286 tests=swift linux 226 ok/2 skip, macOS swift-tests CI green, openspec 79/79; open Lokal 0.2,4.1b,5.2,5.3,6.2,9.2,9.2a
+NOTE  2026-12-05T22:38Z session_01HmikhS5WW9pANhhNceTBiw: subagents stopped at the usage limit (~21:07Z); handover to session_01HmikhP3xuch7u6m99NHniL accepted. Uncommitted, unverified subagent work saved on eng/add-catalog-import-sessions-wip-s1 and eng/add-layout-reachability-validation-wip-s1 (base = tip of the respective eng/<id> branch); EP-03 had nothing unpushed
+END   2026-12-05T22:38Z session=session_01HmikhS5WW9pANhhNceTBiw reason=limit (handover to the newer run, avoids two writers per lane)
+NOTE  2026-12-05T22:39Z subagents started: EP-03 swift tasks (swift lane reserved until EP-03 done), EP-15 resume, EP-12 start; EP-05 waits for swift lane
+NOTE  2026-12-05T22:45Z EP-03 swift tasks done (243 swift tests), independent review started; EP-05 starts after EP-03 merge (shared NavigationReplay.swift)
+RUN   2026-12-05T22:57Z session=plan-s2257 mode=full lane=planning toolchain=node22
+NOTE  2026-12-05T23:01Z planning: EP-19 merged (PR 290); EP-20,21,24 in review; EP-26..28 claimed
+NOTE  2026-12-05T23:02Z planning: merged EP-19(#290) EP-20(#291) EP-24(#292) EP-21
+NOTE  2026-12-05T23:05Z EP-12 cloud tasks done (PR #289), independent review started; EP-03 #285 ready, macOS CI rerun after test compile fix
+NOTE  2026-12-05T23:07Z planning: merged EP-19..EP-30 (PRs 290-301); EP-31..39 in planning
+NOTE  2026-12-05T23:14Z planning: merged EP-19..EP-39 except EP-40..42 (in progress); EP-31 blocked-team TD-11, EP-36 blocked-team TD-12 (conflict with AD-2)
+NOTE  2026-12-05T23:14Z EP-15 cloud tasks done (PR #288, mvn verify 887/0 fail with OpenSearch+Postgres), independent review started; EP-12 fixing review findings
+DONE  2026-12-05T23:20Z add-layout-reachability-validation pr=289 tests=mvn verify 824/0 (OpenSearch), admin-ui 266 + browser 381/1 (pre-existing page-states flake), contract ok, openspec 79/79; open Lokal 0.1b,0.6,4.3,6.1-6.4
+CLAIM 2026-12-05T23:20Z add-floorplan-vector-import session_01HmikhP3xuch7u6m99NHniL
+DONE  2026-12-05T23:32Z add-catalog-import-sessions pr=288 tests=mvn verify 912/0 (OpenSearch+Postgres), admin-ui 281 + catalog/a11y browser 118, contract ok, openspec ok; Flyway V21; open Mensch 0.4,7.3,8.4 Lokal 6.4
+CLAIM 2026-12-05T23:32Z add-catalog-stable-product-key session_01HmikhP3xuch7u6m99NHniL
+CLAIM 2026-12-05T23:32Z fix-engineering-doc-drift session_01HmikhP3xuch7u6m99NHniL
+NOTE  2026-12-05T23:35Z EP-03 #285: macOS swift tests green (IndooroKit 246, root incl. Compare); one app UI test failed (AnchorScanUITests mock store card not shown, unrelated to diff) -> one rerun requested. Writers now: EP-13, EP-21, EP-30; EP-05/EP-08 wait for EP-03
+CLAIM 2026-12-05T23:35Z add-positioning-strategy-interface session_01HmikhP3xuch7u6m99NHniL
+NOTE  2026-12-05T23:36Z planning: merged through EP-72 minus open reviews; new ideas EP-74..88 added; 5 blocked-team (TD-11..15)
+CLAIM 2026-12-05T23:36Z add-admin-ui-e2e-suite session_01HmikhP3xuch7u6m99NHniL
+DONE  2026-12-05T23:39Z fix-engineering-doc-drift pr=337 tests=doc checker 20/20 + exit 0, docs-check CI green, openspec ok
+CLAIM 2026-12-05T23:39Z compare-positioning-technologies-study session_01HmikhP3xuch7u6m99NHniL
+RUN   2026-12-06T03:41Z session=session_01HmikhP2QQHjTYHNvqA58tp mode=full toolchain=node22,py3.13,mvn+jdk,docker(started dockerd),no-native-swift(swift-via-docker),nproc=4,mem=16G
+NOTE  2026-12-06T03:41Z no COURSE-CHECK.md yet; last push 2026-12-05T23:41Z (4 h) -> resuming abandoned in-progress EP-03(#285) EP-05(#346) EP-13(#318) EP-21(#339) EP-56(#347) EP-63; 55 ready/ready-after-deps -> 1 planner for stale plan-s2257 rows

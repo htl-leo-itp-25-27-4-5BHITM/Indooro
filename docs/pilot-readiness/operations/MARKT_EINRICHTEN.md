@@ -21,7 +21,7 @@ Soll die Marktleitung selbst im Admin arbeiten, braucht sie einen Keycloak-Benut
 2. **Layout aktiv.** Im Editor das Layout zeichnen (genau ein Eingang), speichern und **veröffentlichen**. Solange kein Layout aktiv ist, sehen Kundinnen und Kunden nur das Standard-Layout. Die Checkliste meldet „Problem“, wenn die App trotz aktivem Layout das Standard-Layout liefert.
 3. **Regale beschriftet.** Im Editor jedes Regal mit Kategorie, Meter und Bezeichnung `Gang <n> · <links|rechts> · <Warengruppe>` versehen. Ein Regal, das Produkte ansteuern, aber keine Bezeichnung hat, ist ein Problem.
 4. **Beacons registriert und platziert.** Seite „Beacons“: Beacons mit UUID, Major und Minor anlegen und dem Markt zuordnen. Dann im Editor jedes Beacon an seiner Montageposition setzen. „Problem“ heißt: UUID/Major/Minor fehlt, ist doppelt oder passt nicht zum Layout. „Offen“ heißt: Beacon fehlt oder ist noch nicht im Layout.
-5. **Sortiment importiert.** Admin → Produkte → CSV-Import (Administrator, Regionsleitung und Marktleitung; die Märkte zur Auswahl sind auf die eigenen begrenzt). Zuerst die Vorschau lesen, erst dann importieren. Die Checkliste zählt nur Produkte, die diesem Markt gehören.
+5. **Sortiment importiert.** Admin → Produkte → CSV-Import (Administrator, Regionsleitung und Marktleitung; die Märkte zur Auswahl sind auf die eigenen begrenzt). Nach der lokalen Prüfung „Mit Markt abgleichen“: Der Server zeigt in fünf Tabs, was neu, geändert, unverändert, abgelehnt ist und was im Markt fehlt. Erst nach „Änderungen anwenden“ wird geschrieben; „Rückgängig machen“ nimmt den letzten Import zurück. Erneuter Import und Bedeutung der Tabs: `CATALOG_REIMPORT.md`. Die Checkliste zählt nur Produkte, die diesem Markt gehören.
 6. **Suche findet Produkte des Markts.** Die Checkliste sucht nach dem ersten Produkt des Markts. „Problem“ heißt: Das Produkt ist importiert, die Suche findet es nicht. Dann Admin → Suchindex (nur Administrator), Index prüfen und neu aufbauen; Ablauf in `SEARCH_REINDEX.md`.
 7. **Bereitschaftsprüfung ohne blockierende Befunde.** Seite „Pilot-Bereitschaft“. Ziel: Ampel nicht rot. Warnungen bleiben erlaubt, gehören aber in die Checkliste des Termins.
 8. **Für Kunden freigeben.** Ein neuer Markt ist in der Marktliste der App und der Kundenseite (`/customer/`) erst sichtbar, nachdem ein Administrator ihn freigegeben hat. Store-Seite → „Kundenansicht“ → „Für Kunden freigeben“; „Freigabe zurücknehmen“ blendet ihn wieder aus. Die Freigabe ist manuell und hängt nicht an der Ampel. Der Smoke-Check (`scripts/ops/smoke_check.sh`) meldet gelistete Märkte ohne eigene Produkte als `WARN`.
@@ -46,6 +46,15 @@ Jeder Befund hat einen Code, einen Satz und, wo möglich, einen Link. **Blockier
 | `SHELF_WITHOUT_PRODUCTS` (Warnung) | Regal ohne Produkte | Prüfen, ob die CSV das Regal vergessen hat |
 | `LOW_BEACON_COVERAGE` (Warnung) | Zu wenige Beacons in Reichweite | Zusätzliche Beacons einplanen |
 | `COVERAGE_NOT_COMPUTED` (Warnung) | Abdeckung nicht berechnet (Gittergröße fehlt) | Gittergröße im Editor setzen |
+| `SHELF_UNREACHABLE` | Ein Regal ist vom Eingang aus nicht zu Fuß erreichbar (zugestellt von anderen Regalen oder Wänden) | Einen Gang öffnen oder das Regal verschieben; der Befund nennt Regal und Koordinaten, „Im Editor öffnen“ wählt es aus |
+| `WALKABLE_DISCONNECTED` | Ein begehbarer Bereich ist vom Eingang abgeschnitten. Blockierend, wenn dort ein Regal liegt, zu dem Produkte führen, sonst Warnung | Wand oder Regal verschieben, damit der Bereich anschließt. Liegt der Bereich außerhalb des Gebäudes (Gitterrand), das Gitter auf das Gebäude zuschneiden (Gittergröße im Editor) |
+| `ENTRANCE_NOT_CONNECTED` | Der Eingang ist zugestellt oder führt in einen Bereich ohne Regale | Regal vor dem Eingang entfernen oder den Eingang verschieben |
+| `SHELF_ACCESS_BLOCKED` (Warnung) | Die vorgesehene Zugangsseite (`accessAngle`) des Regals ist blockiert; die App routet zu einer anderen Seite | Zugangsseite im Editor ändern oder die Seite freimachen |
+| `CHECKOUT_NOT_CONNECTED` (Warnung) | Eine Kasse ist vom Eingang nicht erreichbar | Weg zur Kasse freimachen |
+| `AISLE_TOO_NARROW` (Warnung) | Ein Gang ist schmaler als 1 m (vorläufiger Planungswert) | Regale auseinanderschieben oder den Gang bewusst schmal lassen |
+| `REACHABILITY_NOT_COMPUTED` (Warnung) | Erreichbarkeit nicht berechnet (Gitter fehlt, kleiner als 1 m oder mehr als 1 000 000 Zellen) | Gittergröße im Editor korrigieren. „Nicht berechnet“ heißt nicht „in Ordnung“ |
+
+Die Erreichbarkeitsbefunde erscheinen auf der Bereitschaftsseite unter „Erreichbarkeit“ und nach dem Speichern oder Aktivieren in der Antwort der Layout-Version. Sie blockieren weder das Speichern noch das Aktivieren. Der Editor zeigt dieselben Befunde live als Überlagerung (Regal gestrichelt umrandet, isolierter Bereich schraffiert, schmaler Gang gepunktet).
 
 ## Wenn du nicht weiterkommst
 
