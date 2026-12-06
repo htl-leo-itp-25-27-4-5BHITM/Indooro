@@ -24,6 +24,11 @@ The Lab unit and integration suite (`npm test` in `tools/beacon-lab`) SHALL pass
 - **THEN** it returns 6000; for a calibration of twenty times the reference it returns 10000 (factor clamped at 5)
 
 #### Scenario: Real regression still fails
-- **GIVEN** the 200k-row CSV import made ten times slower than its alone duration
-- **WHEN** the import performance test runs on an idle machine
-- **THEN** it fails because its duration exceeds the base limit
+- **GIVEN** a calibration at the reference time (factor 1) and a measured duration of ten times the alone duration of the 200k-row CSV import (about 19 000 ms)
+- **WHEN** the duration is compared with `perfBudgetMs(3000)`
+- **THEN** the comparison fails (19 000 is not below 3000)
+
+#### Scenario: Slack never exceeds five times the base
+- **GIVEN** any calibration result, including one hundred times the reference time
+- **WHEN** `perfBudgetMs(base)` is called
+- **THEN** it returns at most `5 * base`, and a calibration below the reference returns `base`
