@@ -340,3 +340,4 @@ NOTE  2026-12-06T20:45Z owner granted merge rights to session_01HmikhQp34HgMBrRj
 NOTE  2026-12-06T20:45Z EP-80 #470 independent review APPROVE (587/0/2skip, 4 mutants killed), marked ready; EP-79 #468 reviewer moved portable logic into packages (+17 tests, 590/0/2skip), second review of reviewer commits running; support #471 (EP-04 two partial rows) opened, review running
 NOTE  2026-12-06T20:45Z integration merged into #455, #460, #464, #466 (docs conflicts only), #453, #456; merging after CI: #460, #455, #456 -> #462, #453, #464, #466
 CLAIM 2026-12-06T20:34Z split-editor-shared-contracts-chunk(EP-111, planning) session_01HmikhQp34HgMBrRjfmAz4v
+DONE  2026-12-06T20:34Z fix-remaining-doc-path-drift pr=440 merged 20:28Z by bico37 (merge 31174b5b); bookkeeping by session_01HmikhSU26Uc3a8YjPjnd1i
