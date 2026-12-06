@@ -257,3 +257,4 @@ CLAIM 2026-12-06T17:20Z add-offers-and-promotion-placements session_01HmikhSU26U
 CLAIM 2026-12-06T17:20Z add-store-staff-roles session_01HmikhSU26Uc3a8YjPjnd1i (backend-platform lane; Flyway V27 if needed)
 NOTE  2026-12-06T17:01Z EP-98 planned (#438, second-agent review: 5 fixes, approve; reproduced 21 dead refs with empty allow list, +11 in living docs outside include) -> merge-ready; EP-95 #435/#437 conflicts with #432 resolved (merge order #435 then #437)
 CLAIM 2026-12-06T17:01Z fix-remaining-doc-path-drift session_01HmikhNpubLswyg77zD2v8Y (docs lane free; stacked on plan head 9e963317, plan PR #438 not merged yet)
+NOTE  2026-12-06T17:04Z EP-98 #440 implemented (stacked on plan #438): checker 0 findings with widened include (11 fixed), docs tests 39/39, openspec 152; independent review: +1 test (RUNBOOK banner), approve -> ready; merge order #438 then #440; backlog status task 3.5 goes with the merge
