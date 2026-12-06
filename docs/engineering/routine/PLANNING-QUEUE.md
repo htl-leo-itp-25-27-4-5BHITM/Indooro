@@ -142,6 +142,7 @@ planners work in parallel on different rows. Dependencies are a first guess; the
 | EP-98 | fix-remaining-doc-path-drift | docs | EP-30 | Living documents that still name files that no longer exist (`docs/RUNBOOK.md`, `scripts/pilot-data/README.md`) corrected or marked as history, and added to the reference check of EP-30. Source: "Found, not fixed" of PR 337. | idea |
 | EP-99 | fix-pdf-export-long-product-ids | catalog | | PdfExportService draws the product id in a 40 pt column; ids with 8+ digits (Integer allows 10) overflow into the name and the PDF re-import loses the item. Source: PR #398 "Found, not fixed" (EP-68 property test, shrunk counterexample id=10000000, seed 80907520791222022); the export round-trip property is limited to 7 digits until fixed. | specified |
 | EP-100 | split-admin-ui-bundle-by-route | admin-ui | | Lazy-loaded routes so the entry chunk shrinks; the bundle gate (admin-ui/scripts/check-bundle-budget.mjs) measures totalJS too, so splitting alone cannot pass it: the change proposes the new gate definition as a team decision without lowering entry-chunk protection. Source: course check 2026-12-06, CLOUD-ROUTINE 3d, seven blocked changes. | specified |
+| EP-101 | evaluate-continuous-truth-in-positioning-lab | beaconlab | EP-11 | The lab reads simulated recordings (origin: simulated) but computes no error metrics because truth of kind continuous is not accepted as reference. Source: course check 2026-12-06 section 3; check against merged EP-11 first. | planning session_01HmikhRyaKA1WmCWcHtJamP |
 
 ## When the queue runs low
 
