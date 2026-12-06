@@ -30,7 +30,7 @@
 - [x] 4.1 `tools/sim-lab/indooro_sim/bench/replay_adapter.py`: `parse_version`, `checkout_tree(repo_root)`, `check_provenance`, `PROVENANCE_POLICIES`, extend `identity()` with `provenance`; update the module docstring (the "has no --version" sentence).
 - [x] 4.2 Option `--replay-provenance` and env handling in `bench/cli.py` (run, both code paths: suites and `--suite external-static`), `sensitivity/cli.py`, `plan_eval/cli.py`, `optimize/cli.py`; the check runs right after `discover`, before generation; write `replay.provenance` into the results (`bench/runner.py assemble`, `sensitivity/aggregate.py assemble`, plan-eval and optimize identity blocks).
 - [x] 4.3 Schemas: optional `provenance` in `tools/sim-lab/benchmark/schema/indooro-benchmark-result-1.schema.json` (`replay`), `tools/sim-lab/plan_eval/schema/indooro-plan-evaluation-1.schema.json` (`replayBinaryIdentity`) and `tools/sim-lab/studies/schema/indooro-sensitivity-result-1.schema.json` (`replay`); samples of task 1.4. `identity()` itself keeps its three keys; `attach_provenance` adds the block. `bench/report.py`, `bench/htmlreport/sections.py identity_and_limits` (line 351), `sensitivity/report.py` (line 98), `plan_eval/report.py` (line 84): one provenance line (regenerate golden files in `tests/bench/golden` only where the line appears; review the diff).
-- [ ] 4.4 `pytest tools/sim-lab/tests -q` green (all of 1.1 to 1.4, 1.6 with the stub; 1.6 skipped without `INDOORO_REPLAY_BIN`).
+- [x] 4.4 `pytest tools/sim-lab/tests -q` green (all of 1.1 to 1.4, 1.6 with the stub; 1.6 skipped without `INDOORO_REPLAY_BIN`).
 
 ## 5. CI and docs
 
@@ -41,5 +41,5 @@
 ## 6. Final verification
 
 - [ ] 6.1 `npx -y @fission-ai/openspec@1.3.1 validate record-replay-binary-provenance --strict` and `validate --all --strict`.
-- [ ] 6.2 `swift test` (IndooroKit, Linux), `pytest tools/sim-lab/tests -q`, `python3 tools/sim-lab/benchmark/check_baseline_revision.py --base-ref origin/eng/integration` exit 0 (baseline untouched).
-- [ ] 6.3 `git status` shows `BuildStamp.swift` with the committed default `unstamped` values.
+- [x] 6.2 `swift test` (IndooroKit, Linux), `pytest tools/sim-lab/tests -q`, `python3 tools/sim-lab/benchmark/check_baseline_revision.py --base-ref origin/eng/integration` exit 0 (baseline untouched).
+- [x] 6.3 `git status` shows `BuildStamp.swift` with the committed default `unstamped` values.

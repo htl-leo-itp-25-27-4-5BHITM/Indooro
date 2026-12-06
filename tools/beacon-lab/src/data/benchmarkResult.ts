@@ -81,7 +81,7 @@ export interface BenchmarkResult {
   suite: string;
   corpus: { version: string; sha256: string };
   simlab: { version: string };
-  replay: { binary: string; version?: string | null; sha256: string };
+  replay: { binary: string; version?: string | null; sha256: string; provenance?: Record<string, unknown> | null };
   strategies: { id: string; pipelineRevision: string; configSha256: string }[];
   cells: BenchmarkCell[];
   aggregates: BenchmarkAggregate[];
@@ -227,7 +227,16 @@ function checkTop(o: Obj, p: Problems): void {
     const r = o.replay;
     if (!isObj(r)) p.add(code, "replay", "replay: Objekt erwartet");
     else {
-      noExtra(r, ["binary", "version", "sha256"], "replay", code, p);
+      noExtra(r, ["binary", "version", "sha256", "provenance"], "replay", code, p);
+      if ("provenance" in r && r.provenance !== null) {
+        const pv = r.provenance;
+        if (!isObj(pv)) p.add(code, "replay.provenance", "replay.provenance: Objekt oder null erwartet");
+        else {
+          noExtra(pv, ["tree", "commit", "dirty", "swift", "platform", "checkoutTree", "policy", "problems"], "replay.provenance", code, p);
+          if (typeof pv.tree !== "string" || !/^([0-9a-f]{40}|unstamped)$/.test(pv.tree)) p.add(code, "replay.provenance.tree", "replay.provenance.tree: 40 Hex-Zeichen oder unstamped erwartet");
+          if (!Array.isArray(pv.problems)) p.add(code, "replay.provenance.problems", "replay.provenance.problems: Liste erwartet");
+        }
+      }
       if (!isStr(r.binary)) p.add(code, "replay.binary", "replay.binary: Text erwartet");
       if ("version" in r && r.version !== null && !isStr(r.version)) p.add(code, "replay.version", "replay.version: Text oder null erwartet");
       if (!isStr(r.sha256) || !SHA.test(r.sha256)) p.add(code, "replay.sha256", "replay.sha256: 64 Hex-Zeichen erwartet");

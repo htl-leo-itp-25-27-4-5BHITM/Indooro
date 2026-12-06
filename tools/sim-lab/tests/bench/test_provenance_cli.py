@@ -10,6 +10,7 @@ import pytest
 
 from indooro_sim import cli
 from indooro_sim.bench import replay_adapter as R
+from indooro_sim.datasets import static_points as SP      # imported at collection time: the no-network fixture breaks a late `import ssl`
 
 from .conftest import make_corpus, run_cli
 from .test_provenance import COMMIT, TREE_A, TREE_B, version_line
@@ -88,7 +89,6 @@ def test_help_lists_the_option(capsys):
 def test_external_static_path_is_checked_too(tmp_path, stub_bin, monkeypatch, capsys):
     """`--suite external-static` takes the other code path; the check runs before the dataset is read."""
     monkeypatch.setenv("STUB_VERSION_LINE", version_line(tree=TREE_A))
-    from indooro_sim.datasets import static_points as SP
     monkeypatch.setattr(SP, "refuse_unless_positioning", lambda dataset: None)
     rc = run_cli("benchmark", "run", "--suite", "external-static", "--dataset", "x", "--replay-bin", stub_bin,
                  "--replay-provenance", "require", "--out", tmp_path / "o", "--converted", tmp_path / "none")
