@@ -168,5 +168,211 @@ class SwiftDuplicateScan(unittest.TestCase):
                          duplicate_groups(files))
 
 
+KIT = "swift/indooro-EinkaeuferFinal/Packages/IndooroKit"
+PORTABLE_ALLOWED = {"Foundation", "XCTest", "Testing", "simd", "CoreGraphics", "Dispatch", "FoundationNetworking"}
+PORTABLE_CONDITIONAL = {"simd", "CoreGraphics"}  # exist on Apple only; must sit inside `#if canImport(...)`
+IMPORT_RE = re.compile(r"^\s*(?:@\w+\s+)*import\s+(?:(?:struct|class|enum|protocol|func|var|let|typealias)\s+)?([A-Za-z_]\w*)")
+
+
+def portable_target_names(manifest_text):
+    """Target names between `let portableTargets` and the Apple-only marker of Package.swift."""
+    start = manifest_text.index("let portableTargets")
+    end = manifest_text.index("// MARK: Apple-only targets")
+    return re.findall(r'name:\s*"([A-Za-z0-9_]+)"', manifest_text[start:end])
+
+
+def forbidden_imports(source):
+    """(line number, module) of imports a Linux build cannot resolve: a module outside the portable allow-list,
+    or simd/CoreGraphics outside an `#if canImport(<module>)` block."""
+    stack, found = [], []
+    for number, line in enumerate(source.splitlines(), 1):
+        stripped = line.strip()
+        if stripped.startswith("#if"):
+            stack.append(stripped)
+        elif stripped.startswith("#endif"):
+            if stack:
+                stack.pop()
+        elif stripped.startswith("#else") or stripped.startswith("#elseif"):
+            if stack:
+                stack[-1] = "#else-branch of " + stack[-1]
+        match = IMPORT_RE.match(line)
+        if not match:
+            continue
+        module = match.group(1)
+        if module.startswith("Indooro"):
+            continue
+        guarded = any(f"canImport({module})" in c and not c.startswith("#else-branch") for c in stack)
+        if module not in PORTABLE_ALLOWED or (module in PORTABLE_CONDITIONAL and not guarded):
+            found.append((number, module))
+    return found
+
+
+class SwiftPortableTargetsHaveNoAppleOnlyImports(unittest.TestCase):
+    """EP-01 port-navigation-core-to-linux: Forbidden import reintroduced.
+
+    The Linux job fails on `import CoreGraphics` (or any Apple-only framework) in a portable target because the
+    compiler cannot resolve the module. This test makes the same check without a Swift toolchain, so it also runs
+    in the cheap scripts/ci job and names the file and line."""
+
+    def portable_files(self):
+        manifest = (ROOT / KIT / "Package.swift").read_text(encoding="utf-8")
+        names = portable_target_names(manifest)
+        files = []
+        for name in names:
+            for base in ("Sources", "Tests"):
+                files += sorted((ROOT / KIT / base / name).rglob("*.swift"))
+        return names, files
+
+    def test_manifest_lists_the_portable_targets(self):
+        names, _ = self.portable_files()
+        for expected in ("IndooroModels", "IndooroNavigation", "IndooroUpsell", "IndooroReplay"):
+            self.assertIn(expected, names)
+        for apple_only in ("IndooroNetworking", "IndooroPersistence", "IndooroPositioning"):
+            self.assertNotIn(apple_only, names)
+
+    def test_no_portable_source_imports_an_apple_only_module(self):
+        _, files = self.portable_files()
+        self.assertGreater(len(files), 50)
+        bad = []
+        for path in files:
+            for number, module in forbidden_imports(path.read_text(encoding="utf-8")):
+                bad.append(f"{path.relative_to(ROOT)}:{number} import {module}")
+        self.assertEqual([], bad)
+
+    def test_unguarded_core_graphics_import_is_reported(self):
+        self.assertEqual([(2, "CoreGraphics")], forbidden_imports("import Foundation\nimport CoreGraphics\n"))
+
+    def test_other_apple_frameworks_are_reported_even_when_guarded_for_another_module(self):
+        source = "#if canImport(simd)\nimport simd\nimport UIKit\n#endif\nimport CoreLocation\n"
+        self.assertEqual([(3, "UIKit"), (5, "CoreLocation")], forbidden_imports(source))
+
+    def test_guarded_imports_and_package_modules_pass(self):
+        source = ("import Foundation\nimport IndooroModels\n#if canImport(CoreGraphics)\nimport CoreGraphics\n#endif\n"
+                  "#if canImport(simd)\nimport simd\n#endif\n@testable import IndooroNavigation\nimport XCTest\n")
+        self.assertEqual([], forbidden_imports(source))
+
+    def test_import_in_the_else_branch_of_a_guard_is_reported(self):
+        source = "#if canImport(CoreGraphics)\n#else\nimport CoreGraphics\n#endif\n"
+        self.assertEqual([(3, "CoreGraphics")], forbidden_imports(source))
+
+
+STUDY_PATHS = ["openspec/changes/compare-positioning-technologies-study",
+               "openspec/changes/archive/*compare-positioning-technologies-study",
+               "scripts/docs/check-technology-study.mjs", "scripts/docs/check-technology-study.test.mjs",
+               "docs/engineering/research/positioning-technologies-comparison.md"]
+DECISION_FILES = {"docs/engineering/ARCHITECTURE-DECISIONS.md", "docs/pilot-readiness/hardware/POSITIONING_DECISION.md"}
+CODE_PREFIXES = ("swift/", "backend/", "admin-ui/", "tools/")
+
+
+def decision_touching(changed_files):
+    """Paths a study commit must not touch: the two decision documents and the code trees."""
+    return sorted(f for f in changed_files if f in DECISION_FILES or f.startswith(CODE_PREFIXES))
+
+
+def git_lines(*args):
+    out = subprocess.run(["git", "-C", str(ROOT), *args], check=True, capture_output=True).stdout
+    return [line for line in out.decode("utf-8").splitlines() if line]
+
+
+class StudyLeavesDecisionDocumentsAlone(unittest.TestCase):
+    """EP-63 compare-positioning-technologies-study: Decision documents untouched.
+
+    The scenario lists `git diff --name-only <base>...HEAD` of the change. The base is not known to a later checkout,
+    so the same statement is checked per commit: no non-merge commit that touches the study, its checker or its
+    OpenSpec change also touches a decision document or a path under swift/, backend/, admin-ui/ or tools/. Needs
+    the history (the extra-tests job checks out with fetch-depth 0); a shallow checkout skips instead of passing."""
+
+    def study_commits(self):
+        return git_lines("log", "--no-merges", "--format=%H", "--", *STUDY_PATHS)
+
+    def test_no_commit_of_the_study_touches_decision_documents_or_code(self):
+        commits = self.study_commits()
+        shallow = git_lines("rev-parse", "--is-shallow-repository") == ["true"]
+        if shallow and len(commits) < 6:
+            self.skipTest("shallow checkout: history of the study is incomplete")
+        self.assertGreaterEqual(len(commits), 6, "the study's commit history is missing")
+        offenders = {}
+        for sha in commits:
+            touched = decision_touching(git_lines("show", "--name-only", "--format=", sha))
+            if touched:
+                offenders[sha[:8]] = touched
+        self.assertEqual({}, offenders)
+
+    def test_decision_files_exist_so_the_check_is_not_vacuous(self):
+        for name in DECISION_FILES:
+            self.assertTrue((ROOT / name).is_file(), name)
+
+    def test_the_filter_flags_both_documents_and_every_code_tree(self):
+        sample = ["docs/engineering/ARCHITECTURE-DECISIONS.md", "docs/pilot-readiness/hardware/POSITIONING_DECISION.md",
+                  "swift/a.swift", "backend/b.java", "admin-ui/c.ts", "tools/d.py"]
+        self.assertEqual(sorted(sample), decision_touching(sample))
+
+    def test_the_filter_passes_the_files_a_study_commit_may_touch(self):
+        ok = ["docs/engineering/research/positioning-technologies-comparison.md", "docs/engineering/STATUS.md",
+              "scripts/docs/check-technology-study.mjs", "openspec/changes/compare-positioning-technologies-study/tasks.md"]
+        self.assertEqual([], decision_touching(ok))
+
+
+BACKEND_TESTS = ROOT / "backend" / "indooro_server" / "src" / "test" / "java"
+
+
+SPECIFIED_PROPERTY_CLASSES = ("LayoutDocumentValidatorPropertyTest.java", "LayoutReachabilityAnalyzerPropertyTest.java",
+                              "PdfImportServicePropertyTest.java")
+
+
+def property_test_problems(name, text):
+    """Reasons a class would not be run by `mvn test -Dtest='*PropertyTest'` or would need a running service."""
+    problems = []
+    if not name.endswith("PropertyTest.java"):
+        problems.append("name does not end in PropertyTest")
+    if name in SPECIFIED_PROPERTY_CLASSES and not re.search(r"@(Property|Example)\b", text):
+        problems.append("no jqwik @Property or @Example")
+    for annotation in ("QuarkusTest", "QuarkusIntegrationTest", "Testcontainers", "TestProfile"):
+        if re.search(r"@" + annotation + r"\b", text):
+            problems.append("needs a running application or container (@" + annotation + ")")
+    return problems
+
+
+class PropertyClassesRunWithTheNormalTestGoal(unittest.TestCase):
+    """EP-68 add-backend-property-tests: Property classes run with the normal test goal.
+
+    `mvn test -Dtest='*PropertyTest'` runs only what surefire selects. This test checks the static preconditions:
+    every *PropertyTest class is discoverable by the default surefire patterns, the three specified ones hold jqwik
+    properties, none carries a Quarkus or container annotation (so no OpenSearch or PostgreSQL is needed), and the pom adds no surefire
+    include or exclude that could hide it. The actual run is a build step, not a unit test."""
+
+    def classes(self):
+        return sorted(BACKEND_TESTS.rglob("*PropertyTest.java"))
+
+    def test_at_least_the_three_specified_classes_exist(self):
+        names = {p.name for p in self.classes()}
+        for expected in SPECIFIED_PROPERTY_CLASSES:
+            self.assertIn(expected, names)
+
+    def test_every_class_is_plain_jqwik_without_a_running_service(self):
+        problems = {p.name: property_test_problems(p.name, p.read_text(encoding="utf-8")) for p in self.classes()}
+        self.assertEqual({}, {k: v for k, v in problems.items() if v})
+
+    def test_surefire_has_no_include_or_exclude_and_no_skip(self):
+        root = ET.parse(ROOT / "backend" / "indooro_server" / "pom.xml").getroot()
+        for plugin in root.iterfind(".//m:build/m:plugins/m:plugin", POM_NS):
+            if plugin.findtext("m:artifactId", namespaces=POM_NS) != "maven-surefire-plugin":
+                continue
+            self.assertEqual([], plugin.findall("m:configuration/m:includes", POM_NS))
+            self.assertEqual([], plugin.findall("m:configuration/m:excludes", POM_NS))
+            self.assertIsNone(plugin.find("m:configuration/m:skipTests", POM_NS))
+
+    def test_jqwik_engine_is_on_the_test_classpath(self):
+        root = ET.parse(ROOT / "backend" / "indooro_server" / "pom.xml").getroot()
+        artifacts = {d.findtext("m:artifactId", namespaces=POM_NS) for d in root.iterfind("m:dependencies/m:dependency", POM_NS)
+                     if d.findtext("m:scope", namespaces=POM_NS) == "test"}
+        self.assertIn("jqwik", artifacts)
+
+    def test_checker_flags_a_misnamed_quarkus_class_without_properties(self):
+        problems = property_test_problems("PdfImportServicePropertyTest.java", "@QuarkusTest\nclass X {}")
+        self.assertEqual(2, len(problems), problems)
+        self.assertEqual(2, len(property_test_problems("LayoutThing.java", "@QuarkusTest\nclass LayoutThing {}")))
+
+
 if __name__ == "__main__":
     unittest.main()
