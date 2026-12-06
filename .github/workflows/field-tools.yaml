@@ -9,10 +9,12 @@ on:
     branches: [ "main", "master" ]
     paths:
       - 'scripts/field/**'
+      - 'recording/**'
       - '.github/workflows/field-tools.yaml'
   pull_request:
     paths:
       - 'scripts/field/**'
+      - 'recording/**'
       - '.github/workflows/field-tools.yaml'
 
 # Neuer Push auf denselben PR bricht den alten Lauf ab; auf main/master wird nichts abgebrochen.

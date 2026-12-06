@@ -9,6 +9,7 @@ import { useCampaign } from "../state/LabContext";
 import { fileSlug } from "./workflow/files";
 import type { MeasurementRun } from "../../core/types";
 import type { SavedEvaluation } from "../../data/store";
+import { aggregateOrigin, isNotMeasurement } from "../../core/origin";
 
 const STEPS: { n: number; title: string; text: string; page: "plan" | "data" | "calibration" | "positioning" | "compare" | "report" }[] = [
   { n: 1, title: "Grundriss & Maßstab", text: "Layout prüfen, Beacons kontrollieren, Maßstab vor Ort bestätigen.", page: "plan" },
@@ -46,8 +47,8 @@ export function OverviewPage() {
   const evalRuns = runs.filter((r) => r.role === "evaluation");
   const pl = campaign.pathLoss;
   const scale = campaign.floorPlan.scale;
-  const hasSynthetic = campaign.floorPlan.origin === "synthetic" || runs.some((r) => r.origin === "synthetic");
-  const origin = hasSynthetic ? "synthetic" : "real";
+  const origin = aggregateOrigin([campaign.floorPlan.origin, ...runs.map((r) => r.origin)]);
+  const hasSynthetic = isNotMeasurement(origin);
   const runsById = new Map(runs.map((r) => [r.id, r]));
 
   const runColumns: DataColumn<MeasurementRun>[] = [

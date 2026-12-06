@@ -8,6 +8,7 @@ import { runLabel } from "../shared";
 import { useCampaign } from "../state/LabContext";
 import { SOURCE_LABEL, modelCurve } from "./analysis/calibrationData";
 import { decimate, fmt } from "./analysis/format";
+import { aggregateOrigin, isNotMeasurement } from "../../core/origin";
 
 const MAX_POINTS = 3000;
 
@@ -34,7 +35,8 @@ export function CalibrationPage() {
   const [manualN, setManualN] = useState<number | null>(campaign.pathLoss.pathLossExponent);
 
   const selectedRuns = calRuns.filter((r) => selected.includes(r.id));
-  const synthetic = selectedRuns.some((r) => r.origin === "synthetic") || campaign.floorPlan.origin === "synthetic";
+  const origin = aggregateOrigin([...selectedRuns.map((r) => r.origin), campaign.floorPlan.origin]);
+  const synthetic = isNotMeasurement(origin);
   const cfg = DEFAULT_POSITIONING_CONFIG;
 
   const calibrate = (limit: number | null = maxDistance) => {
@@ -132,7 +134,7 @@ export function CalibrationPage() {
       <PageHeader
         title="Kalibrierung des Pfadverlustmodells"
         breadcrumbs={[campaign.name, "Analyse"]}
-        origin={synthetic ? "synthetic" : "real"}
+        origin={origin}
         description="Anpassung von RSSI(d) = A − 10·n·log₁₀(d) an stationäre Kalibrierungsläufe (kleinste Quadrate)."
       />
 

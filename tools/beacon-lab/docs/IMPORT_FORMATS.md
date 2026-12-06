@@ -219,6 +219,22 @@ Format: siehe `docs/IOS_INTEGRATION_SPEC.md`, Abschnitt 3. Der Lab liest zusätz
 
 Aufnahmen ohne `session` (Version 1) importieren unverändert.
 
+## Indooro-Aufzeichnung Version 3 (`indooro-recording/3`)
+
+Normativ: `recording/README.md`. Zusaetzlich zu Version 2 liest der Import:
+
+| Zeile / Feld | Verhalten im Lab |
+| --- | --- |
+| `session.origin` | `measured` -> Herkunft Echtdaten (`real`), `simulated` -> SIMULIERT, `external` -> EXTERN. Fehlt `origin` (oder `/2`, oder keine `session`): UNBEKANNT, Info `recording-origin-unknown`. Ein anderer Wert: Fehler `unknown-recording-origin`, kein Import. Der Dateiname spielt nie eine Rolle |
+| `session.receiver` | Messgeraet, wenn `deviceModel` fehlt |
+| `session.source` | Info `recording-source` (Generator, Seed, Szenario bzw. Datensatz, Lizenz), gespeichert in der Provenienz |
+| `session.role` `exploration`, `shadowMode` | Rolle Exploration (weder Kalibrierung noch Evaluation) |
+| `shadow` | gezaehlt, Info `shadow-lines`, nicht als Messwerte importiert, keine Warnung vor unbekanntem Typ |
+| `truth.kind` `continuous` | als Referenzpunkt ohne Marker uebernommen, Info `continuous-truth`, nicht als Marker gezaehlt |
+| andere `schema`-Version | Warnung `unknown-recording-schema`, gelesen wie `/3` |
+
+Nur eine als `real` uebernommene Aufnahme mit ausdruecklichem `origin: measured` gilt als belegte Messaufnahme.
+
 ## Positionsvergleich `indooro-position-comparison/1` (zwei Verfahren)
 
 Kein Messformat, sondern das Ergebnis von `scripts/field/compare_positioning.sh` (früher das Swift-Werkzeug `compare-positioning`, jetzt `indooro-replay` mit Schema `/2`; das Lab liest bis EP-11 nur `/1`):

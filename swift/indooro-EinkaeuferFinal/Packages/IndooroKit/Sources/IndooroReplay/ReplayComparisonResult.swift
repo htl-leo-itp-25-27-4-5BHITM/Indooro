@@ -26,7 +26,7 @@ public struct ReplayComparisonResult {
     let layout: LayoutData
     /// Raw JSON object of the session line (all fields as available), `nil` without one.
     let session: [String: Any]?
-    public let origin: ReplayOrigin
+    public let origin: RecordingOrigin
     let config: StabilizedNavigationConfig
     let truth: TruthTrack
     public let strategies: [ReplayStrategyInfo]
@@ -39,7 +39,7 @@ public struct ReplayComparisonResult {
         recordingSHA256: String,
         layout: LayoutData,
         session: [String: Any]?,
-        origin: ReplayOrigin,
+        origin: RecordingOrigin,
         config: StabilizedNavigationConfig,
         truth: TruthTrack,
         strategies: [ReplayStrategyInfo],

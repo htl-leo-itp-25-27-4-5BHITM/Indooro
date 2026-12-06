@@ -77,13 +77,17 @@ public enum ReplayComparison {
             if case .truth(let record) = $0 { return record }
             return nil
         }
+        let sessionRecord: SessionRecord? = lines.lazy.compactMap {
+            if case .session(let record) = $0 { return record }
+            return nil
+        }.first
         return ReplayComparisonResult(
             recordingName: recordingName,
             recordingLineCount: lines.count,
             recordingSHA256: sha256Hex(Array(recordingJSONL.utf8)),
             layout: layout,
-            session: ReplayOrigin.sessionObject(recordingJSONL: recordingJSONL),
-            origin: ReplayOrigin.resolve(recordingJSONL: recordingJSONL),
+            session: rawSessionObject(recordingJSONL: recordingJSONL),
+            origin: RecordingOrigin.resolve(session: sessionRecord, fileName: recordingName),
             config: config,
             truth: TruthTrack(records: truthRecords),
             strategies: unique.map { ReplayStrategyInfo(id: $0, label: registry.label(for: $0) ?? $0.rawValue) },

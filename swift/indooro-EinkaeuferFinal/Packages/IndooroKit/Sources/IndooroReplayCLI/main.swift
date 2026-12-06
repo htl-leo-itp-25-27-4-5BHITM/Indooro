@@ -15,8 +15,7 @@ Usage: indooro-replay <recording.jsonl> --layout <layout.json> [--strategies <id
 
   <recording.jsonl>  recording in format indooro-recording/1, /2 or /3 (anonymised copy recommended)
   --layout           layout JSON (LayoutData, or the answer of layout/current)
-  --strategies       comma separated strategy ids (alias --strategy), default: trilateration, or the value of
-                     INDOORO_POSITIONING_STRATEGY; known: \(knownIDs)
+  --strategies       comma separated strategy ids (alias --strategy), default: trilateration; known: \(knownIDs)
   --out              directory for <name>-comparison.csv/.json/.txt and <name>-<strategy>-ticks.csv;
                      without --out only the summary is printed and nothing is written
   --name             output name, default: file name without extension
@@ -67,13 +66,10 @@ while !arguments.isEmpty {
 guard let recordingPath else { fail("No recording given\n\n\(usage)") }
 guard let layoutPath else { fail("No --layout given\n\n\(usage)") }
 
-// Option, then INDOORO_POSITIONING_STRATEGY (always honoured in the tool), then the default.
-let strategyList = PositioningStrategyID.resolve(
-    option: strategyOption,
-    environment: ProcessInfo.processInfo.environment,
-    infoValue: nil,
-    debug: true
-).rawValue
+// The command line decides alone: option, else the default. The environment variable of the app (DEBUG builds)
+// does not apply here (spec "The strategy is selected by configuration"), so a replay never changes with the shell.
+let strategyList = strategyOption.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
+    ?? PositioningStrategyID.trilateration.rawValue
 let strategies = strategyList
     .split(separator: ",")
     .map { PositioningStrategyID(rawValue: $0.trimmingCharacters(in: .whitespaces)) }

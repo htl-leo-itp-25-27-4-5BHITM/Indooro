@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "./cn";
+import { ORIGIN_TEXT } from "../../core/origin";
 import type { DataOrigin } from "../../core/types";
 
 export type BadgeVariant = "neutral" | "success" | "warning" | "danger" | "synthetic" | "real";
@@ -32,16 +33,24 @@ export function Badge({
   );
 }
 
-export const ORIGIN_LABEL: Record<DataOrigin, string> = { synthetic: "SYNTHETISCH", real: "ECHTDATEN" };
+export const ORIGIN_LABEL: Record<DataOrigin, string> = ORIGIN_TEXT;
+
+const ORIGIN_TITLE: Record<DataOrigin, string> = {
+  real: "Im Feld erfasste Messdaten",
+  synthetic: "Simulierte Daten – keine Messergebnisse",
+  simulated: "Simulierte Daten eines Generators – nicht von echten Messungen",
+  external: "Daten eines Fremddatensatzes – nicht von eigenen Messungen",
+  unknown: "Herkunft nicht erklärt – kein Messnachweis",
+};
 
 /** Origin marker. Synthetic data must be unmistakable: solid burnt orange with a warning mark and ring. */
 export function OriginBadge({ origin, className }: { origin: DataOrigin; className?: string }) {
-  const synthetic = origin === "synthetic";
+  const synthetic = origin !== "real"; // synthetic, simulated, external and unknown share the warning style
   return (
     <Badge
       variant={synthetic ? "synthetic" : "real"}
       className={cn(synthetic && "px-2.5 py-1 text-xs ring-2 ring-synthetic/30", className)}
-      title={synthetic ? "Simulierte Daten – keine Messergebnisse" : "Im Feld erfasste Messdaten"}
+      title={ORIGIN_TITLE[origin]}
     >
       {synthetic && <span aria-hidden="true">⚠</span>}
       <span data-testid="origin-label">{ORIGIN_LABEL[origin]}</span>

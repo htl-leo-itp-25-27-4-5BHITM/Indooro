@@ -73,7 +73,10 @@
       "references": 7,
       "fileName": "synthetic-indooro-recording.jsonl",
       "sha256": "b5de9034aeca4d3526fcfb55b08a6af2924e090b3c65287e85cb35358be20f9f",
-      "synthetic": null
+      "synthetic": null,
+      "recordingOrigin": "unknown",
+      "recordingSource": null,
+      "measuredEvidence": false
     }
   ],
   "results": [
@@ -176,7 +179,7 @@
     "resolved": {
       "algorithm": "weighted-centroid",
       "origin": "synthetic",
-      "originSource": "filename",
+      "originSource": "flag",
       "kind": "walk",
       "kindSource": "default",
       "scaleConfirmed": false,

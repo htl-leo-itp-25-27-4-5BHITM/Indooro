@@ -82,7 +82,8 @@ class CompareTests(unittest.TestCase):
         self.assertTrue(recording.is_file())
         self.assertTrue(name.startswith("synthetic-"), "the name keeps the synthetic prefix so the tool labels the result")
         self.assertIsNone(warmup)
-        self.assertIn("synthetische Aufnahme", err)
+        self.assertIn("UNBEKANNT (kein Messnachweis)", err, "a fixture without a session line has no explicit origin")
+        self.assertIn("kein Messnachweis", err)
 
     def test_store_uses_a_cached_layout_without_network(self):
         layouts = Path(self.tmp.name) / "layouts"

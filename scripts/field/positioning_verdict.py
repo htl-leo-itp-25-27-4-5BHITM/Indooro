@@ -25,6 +25,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import recording_origin  # noqa: E402
+
 SCHEMA = "indooro-position-comparison/1"  # Legacy: `current` gegen `engine`
 SCHEMA_V2 = "indooro-position-comparison/2"
 DEFAULT_BASELINE = "trilateration"
@@ -37,8 +41,8 @@ MIN_EPOCHS_WITH_TRUTH = 100
 EPSILON_ERROR_M = 0.3  # Median und P90: Unterschiede unter 0,3 m (Genauigkeit der Referenz) gelten als gleich
 DELTA_RATE = 0.01  # Ausfall- und Sprungrate: Unterschiede bis 1 Prozentpunkt gelten als gleich
 
-SYNTHETIC_PREFIX = "synthetic-"  # Abschnitt 3, Punkt 1: Dateiname nicht synthetic-...
-REHEARSAL_PREFIX = "rehearsal-"  # Generalprobe (make_synthetic_recordings.py): kein Feldlauf, außer mit allow_rehearsal
+# Herkunft kommt aus der Kopfzeile der Aufnahme (`origin` bei `/2`, `recordingOrigin` bei `/1`; gelesen ueber `recording_origin.origin_of_comparison`), nie aus dem Dateinamen.
+# Nur `measured` zaehlt. `simulated` (z. B. make_synthetic_recordings.py) zaehlt nur mit allow_rehearsal (Generalprobe).
 ROUND_DIGITS = 9  # Grenzfälle (genau -0,3 m, genau 1 Prozentpunkt) duerfen nicht an Fliesskomma-Rauschen scheitern
 
 ERROR_FIGURES = ("median", "p90")
@@ -88,13 +92,6 @@ def roles(data: Dict[str, object], baseline: Optional[str] = None, candidate: Op
     return base, (others[0] if others else None)
 
 
-def provenance(data: Dict[str, object]) -> str:
-    """Herkunft der Aufnahme: bei `/2` das Feld `origin`; bei `/1` nur die ausdrueckliche Angabe `recordingOrigin`
-    (das alte Label `origin: field` benennt nur den Modus des Vergleichs und belegt keine Messung)."""
-    value = data.get("origin") if data.get("schema") == SCHEMA_V2 else data.get("recordingOrigin")
-    return value if value in ("measured", "simulated", "external") else "unknown"
-
-
 def qualify(
     path: Path,
     allow_rehearsal: bool = False,
@@ -108,21 +105,15 @@ def qualify(
     name = str(recording.get("name") or path.name)
     if candidate_id is None:
         return None, NO_CANDIDATE_REASON
-    rehearsal = name.startswith(REHEARSAL_PREFIX)
-    if rehearsal and not allow_rehearsal:
-        return None, "Probeaufnahme (rehearsal-), kein Feldlauf (nur mit --allow-rehearsal)"
-    if name.startswith(SYNTHETIC_PREFIX) or (data.get("schema") == SCHEMA and data.get("origin") != "field"):
-        return None, "synthetisch oder ohne Feldherkunft"
-    origin = provenance(data)
-    if not (rehearsal and allow_rehearsal):  # Probelaeufe sind nie Evidenz; sie laufen nur mit --allow-rehearsal durch
-        if origin in ("simulated", "external"):
-            return None, f"synthetisch oder ohne Feldherkunft (Herkunft {origin})"
-        if origin != "measured":
-            return None, "Herkunft unbekannt: keine ausdrückliche Angabe measured in der Aufnahme (zählt nicht als gemessen)"
     session = data.get("session")
     role = session.get("role") if isinstance(session, dict) else None
     if role != "evaluation":
         return None, f"Rolle ist {role or 'unbekannt'}, nicht evaluation"
+    origin = recording_origin.origin_of_comparison(data)
+    if origin == "simulated" and not allow_rehearsal:
+        return None, "Herkunft simuliert (Probeaufnahme), kein Messnachweis (nur mit --allow-rehearsal)"
+    if not recording_origin.is_measured_evidence(origin) and not (origin == "simulated" and allow_rehearsal):
+        return None, f"Herkunft {origin}: kein Messnachweis (nur origin measured zählt)"
     summary = data.get("summary")
     if not isinstance(summary, dict):
         return None, "keine summary"
@@ -342,7 +333,7 @@ def render(
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Entscheidungsregel für die Positionsberechnung anwenden.")
     parser.add_argument("comparisons", nargs="+", type=Path, metavar="LAUF-comparison.json")
-    parser.add_argument("--allow-rehearsal", action="store_true", help="rehearsal-*-Aufnahmen (Generalprobe) mitzählen; nie für eine echte Entscheidung")
+    parser.add_argument("--allow-rehearsal", action="store_true", help="simulierte Aufnahmen (origin simulated, Generalprobe) mitzählen; nie für eine echte Entscheidung")
     parser.add_argument("--baseline", metavar="ID", help=f"Basislinie bei Schema /2 (Standard: {DEFAULT_BASELINE})")
     parser.add_argument("--candidate", metavar="ID", help="Kandidat bei Schema /2 (Standard: die erste andere Strategie der Datei)")
     args = parser.parse_args(argv)

@@ -106,6 +106,8 @@ python -I scripts/field/anonymize_recording.py roh.jsonl anonym.jsonl
 
 Format `indooro-recording/2`: Die Pruefung akzeptiert zusaetzlich `session` (Schema, App, Hardware-Modell, iOS-Version, optional Szenario/Rolle), `sync` (`label` = `sync-<n>`) und das optionale Feld `marker` (`M<n>`) in `truth`. Alle drei haben feste Muster und keinen Freitext; `session` mit weiteren Feldern wird abgelehnt. Die Analyse-Skripte ignorieren `session` und `sync`.
 
+Format `indooro-recording/3` (`recording/README.md`): Der Pruefer akzeptiert die Sitzungszeile mit `origin` (`measured`, `simulated`, `external`), `receiver`, `environment`, `beacons` und `source` mit herkunftsabhaengigen Pflichtfeldern, `truth.kind`, `shadow`-Zeilen und prueft, dass die `/3`-Sitzungszeile die erste und einzige ist. `/2` verhaelt sich wie zuvor. `make_synthetic_recordings.py` schreibt `/3` mit `origin: simulated`. Die Herkunft einer Auswertung kommt aus der Kopfzeile (`recording_origin.py`), nie aus dem Dateinamen: `/2`-Aufnahmen und Aufnahmen ohne `origin` sind UNBEKANNT und zaehlen in `positioning_verdict.py` nicht als Messnachweis; nur `origin: measured` zaehlt, simulierte Aufnahmen nur mit `--allow-rehearsal` (Generalprobe).
+
 - `--allow-uuid` erlaubt zusaetzliche Beacon-UUIDs. Standardmaessig erlaubt ist die Projekt-UUID aus `BEACON_STANDARD.md`.
 - `--allow-free-text` erlaubt `shopName` und Stopp-Titel. Fuer Import und Anonymisierung nicht noetig.
 - Exit 1 bei Verstoessen, Ausgabe `<datei>:<zeile>: <grund>`. Exit 2, wenn eine Datei nicht lesbar ist.

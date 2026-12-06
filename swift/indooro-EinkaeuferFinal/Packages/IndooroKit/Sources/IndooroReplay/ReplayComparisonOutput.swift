@@ -119,7 +119,7 @@ extension ReplayComparisonResult {
         if isSynthetic {
             list.append("SYNTHETIC (origin \(origin.rawValue)): generated or public data, not a measurement. The numbers only show that the chain runs.")
         } else if origin == .unknown {
-            list.append("Herkunft unbekannt (origin: unknown): keine explizite Herkunftsangabe in der Aufnahme; zaehlt nicht als gemessene Evidenz.")
+            list.append("Herkunft \(origin.label): keine explizite Herkunftsangabe in der Aufnahme; zaehlt nicht als Messnachweis.")
         }
         list.append(
             "Alle Strategien sehen dieselben Beobachtungen, denselben Tick-Takt und dieselbe Aufwaermphase. Verglichen werden die "
@@ -160,7 +160,7 @@ extension ReplayComparisonResult {
         out.append("POSITIONSVERGLEICH: \(strategies.map(\.id.rawValue).joined(separator: ", "))")
         out.append("")
         out.append("Aufnahme: \(recordingName) (\(recordingLineCount) Zeilen, SHA-256 \(recordingSHA256.prefix(12)))")
-        out.append("Herkunft: \(origin.rawValue)\(origin == .unknown ? " (keine explizite Angabe; zaehlt nicht als gemessen)" : "")")
+        out.append("Herkunft: \(origin.label)")
         out.append("Layout:   \(layout.shopName), Raster \(Int(layout.gridSize.width)) x \(Int(layout.gridSize.height)), Einheit m (1 Zelle = 1 m)")
         if let session {
             let scenario = sessionField("scenario") ?? "unbekannt"

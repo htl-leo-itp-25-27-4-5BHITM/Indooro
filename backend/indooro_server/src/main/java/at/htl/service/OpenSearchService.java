@@ -28,6 +28,7 @@ import org.opensearch.client.opensearch.indices.GetIndexResponse;
 import org.opensearch.client.opensearch.indices.GetMappingRequest;
 import org.opensearch.client.opensearch.indices.GetMappingResponse;
 import org.opensearch.client.opensearch.indices.IndexState;
+import org.opensearch.client.opensearch.indices.PutMappingRequest;
 import org.opensearch.client.opensearch.indices.RefreshRequest;
 import org.opensearch.client.opensearch.indices.UpdateAliasesRequest;
 import org.opensearch.client.opensearch.indices.get_mapping.IndexMappingRecord;
@@ -53,6 +54,7 @@ import java.util.stream.Collectors;
 public class OpenSearchService {
 
     private static final Logger LOG = Logger.getLogger(OpenSearchService.class);
+    static final String PRODUCT_KEY_FIELD = "productKey";
     private static final float UPSELL_TRIGGER_BOOST = 3.0f;
     private static final float UPSELL_COMPLEMENT_BOOST = 2.0f;
     private static final float UPSELL_BASE_BOOST = 0.1f;
@@ -749,6 +751,40 @@ public class OpenSearchService {
 
         BulkResponse response = client.bulk(bulkBuilder.build());
         return CatalogBulkResult.fromResponse(productIds, docIds, response);
+    }
+
+    /**
+     * Makes sure every product index behind {@code indexName} maps {@code productKey} as keyword: adds the mapping when
+     * the field is absent (additive, no reindex), leaves a keyword mapping alone and throws an IOException naming the
+     * field when it exists with another type (the caller then reports "not ready"; fix is a reindex).
+     */
+    public void ensureProductKeyMapping() throws IOException {
+        GetMappingResponse response;
+        try {
+            response = client.indices().getMapping(GetMappingRequest.of(g -> g.index(indexName)));
+        } catch (org.opensearch.client.opensearch._types.OpenSearchException e) {
+            if (e.status() == 404) {
+                return; // no index yet: it is created from the current definition, which maps the field
+            }
+            throw e;
+        }
+        Map<String, IndexMappingRecord> mappings = response == null ? null : response.result();
+        if (mappings == null || mappings.isEmpty()) {
+            return;
+        }
+        for (Map.Entry<String, IndexMappingRecord> entry : mappings.entrySet()) {
+            var properties = entry.getValue().mappings() == null ? null : entry.getValue().mappings().properties();
+            var existing = properties == null ? null : properties.get(PRODUCT_KEY_FIELD);
+            if (existing == null) {
+                String target = entry.getKey();
+                client.indices().putMapping(PutMappingRequest.of(p -> p.index(target)
+                        .properties(PRODUCT_KEY_FIELD, prop -> prop.keyword(k -> k))));
+                LOG.info("Added mapping " + PRODUCT_KEY_FIELD + " (keyword) to index " + target);
+            } else if (!existing.isKeyword()) {
+                throw new IOException("Field " + PRODUCT_KEY_FIELD + " of index " + entry.getKey()
+                        + " is not mapped as keyword (" + existing._kind() + "); reindex with the current index definition");
+            }
+        }
     }
 
     /**

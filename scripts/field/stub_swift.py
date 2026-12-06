@@ -17,6 +17,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
+import recording_origin
+
 TICK_S = 0.35
 WARMUP_S = 1.2
 JUMP_SPEED_MPS = 2.0
@@ -131,15 +133,6 @@ def comparison_document(path: Path, name: str, current: Profile, engine: Profile
     }
 
 
-def stub_origin(records: Sequence[Dict[str, object]]) -> str:
-    """Herkunft wie das echte Werkzeug: nur eine ausdrueckliche Angabe einer Sitzung ab `/3` zaehlt, sonst `unknown`."""
-    session = next((r for r in records if r["type"] == "session"), None)
-    if session and session.get("schema") not in (None, "indooro-recording/1", "indooro-recording/2"):
-        if session.get("origin") in ("measured", "simulated", "external"):
-            return str(session["origin"])
-    return "unknown"
-
-
 def comparison_document_v2(
     path: Path, name: str, baseline: Profile, candidate: Optional[Profile], records: Sequence[Dict[str, object]]
 ) -> Dict[str, object]:
@@ -152,7 +145,7 @@ def comparison_document_v2(
         summary["candidate"] = metrics(epochs_for(records, candidate, 0.0))
     return {
         "schema": "indooro-position-comparison/2",
-        "origin": stub_origin(records),
+        "origin": recording_origin.origin_of_records(records),
         "unit": "m",
         "recording": {
             "name": f"{name}.jsonl", "lines": len(records),

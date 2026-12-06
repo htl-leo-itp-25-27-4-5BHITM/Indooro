@@ -410,9 +410,9 @@ implements `PositionEstimating`, an entry in `PositioningStrategyRegistryInstanc
 policy (below) and tests; test-only strategies live in `IndooroNavigationTestKit` and are registered in a test registry
 instance only.
 
-Selecting a strategy (first non-empty wins): command line `--strategy`/`--strategies`, DEBUG environment variable
-`INDOORO_POSITIONING_STRATEGY` (always honoured by the command line tool), Info.plist key `IndooroPositioningStrategy`
-(absent means default), default `trilateration`. An unknown or reference-only value in the app falls back to
+Selecting a strategy in the app (first non-empty wins): DEBUG environment variable `INDOORO_POSITIONING_STRATEGY`,
+Info.plist key `IndooroPositioningStrategy` (absent means default), default `trilateration`. The command line tool
+takes only `--strategy`/`--strategies` (default `trilateration`) and ignores the environment variable. An unknown or reference-only value in the app falls back to
 `trilateration` and logs one line; the tool exits with 2 and lists the known ids.
 
 ```text

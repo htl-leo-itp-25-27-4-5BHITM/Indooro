@@ -58,7 +58,27 @@ describe("evaluateHeadless", () => {
     expect([name.resolved.origin, name.resolved.originSource]).toEqual(["synthetic", "filename"]);
 
     const def = await evaluateHeadless(input({ recording: { fileName: "field.csv", text: csv } }));
-    expect([def.resolved.origin, def.resolved.originSource]).toEqual(["real", "default"]);
+    // EP-03: an undeclared origin is `unknown`, never `real`
+    expect([def.resolved.origin, def.resolved.originSource]).toEqual(["unknown", "default"]);
+  });
+
+  it("uses the session-line origin of an Indooro recording as file suggestion and never presents non-measured data as real", async () => {
+    const rec = (origin?: string): { fileName: string; text: string } => ({
+      fileName: "synthetic-looking.jsonl",
+      text:
+        JSON.stringify({ type: "session", schema: "indooro-recording/3", ...(origin ? { origin } : {}) }) + "\n" +
+        JSON.stringify({ type: "measurement", t: 0, beacon: "Indooro1", rssi: -70, source: "ranging" }) + "\n" +
+        JSON.stringify({ type: "measurement", t: 1, beacon: "Indooro1", rssi: -71, source: "ranging" }) + "\n",
+    });
+    const cases: [string | undefined, string][] = [["measured", "real"], ["simulated", "simulated"], ["external", "external"], [undefined, "unknown"]];
+    for (const [declared, expected] of cases) {
+      const out = await evaluateHeadless(input({ recording: rec(declared) }));
+      expect([declared, out.resolved.origin, out.resolved.originSource]).toEqual([declared, expected, "file"]);
+    }
+    for (const origin of ["simulated", "external", "unknown"] as const) {
+      const out = await evaluateHeadless(input({ origin }));
+      expect([out.resolved.origin, out.resolved.originSource, out.result.origin]).toEqual([origin, "flag", origin]);
+    }
   });
 
   it("resolves the kind: flag, file, default", async () => {

@@ -56,7 +56,7 @@ final class ReplayOutputTests: XCTestCase {
             let result = try ReplayFixtures.run(recording: recording)
             XCTAssertEqual(result.origin, .unknown)
             XCTAssertFalse(result.isSynthetic)
-            XCTAssertTrue(result.summaryText().contains("Herkunft: unknown"))
+            XCTAssertTrue(result.summaryText().contains("Herkunft: UNBEKANNT (kein Messnachweis)"), "same wording as LABELS in scripts/field/recording_origin.py")
             let json = try XCTUnwrap(JSONSerialization.jsonObject(with: result.json()) as? [String: Any])
             XCTAssertEqual(json["origin"] as? String, "unknown")
         }
@@ -67,9 +67,50 @@ final class ReplayOutputTests: XCTestCase {
         XCTAssertEqual(try ReplayFixtures.run(recording: recording).origin, .unknown)
     }
 
-    func testUnrecognizedOriginValueIsUnknown() throws {
-        let recording = session(origin: "field") + "\n" + (try ReplayFixtures.recordingText())
-        XCTAssertEqual(try ReplayFixtures.run(recording: recording).origin, .unknown)
+    /// EP-03 rule (shared table `recording/schema/origin-resolution.json`, expected `error`): a /3 session that declares an
+    /// unrecognised origin is not guessed at; the reader rejects the recording.
+    func testUnrecognizedOriginValueIsRejectedLikeTheSharedTable() throws {
+        for value in ["field", "estimated", "unknown", ""] {
+            let recording = session(origin: value) + "\n" + (try ReplayFixtures.recordingText())
+            XCTAssertThrowsError(try ReplayFixtures.run(recording: recording), "origin '\(value)'") {
+                guard case ReplayComparisonError.recordingUnreadable = $0 else { return XCTFail("\($0)") }
+            }
+        }
+    }
+
+    func testOriginLabelsUseTheWordingOfTheFieldTools() {
+        XCTAssertEqual(RecordingOrigin.measured.label, "gemessen (origin measured)")
+        XCTAssertEqual(RecordingOrigin.simulated.label, "SIMULIERT (keine Messung)")
+        XCTAssertEqual(RecordingOrigin.external.label, "EXTERN (Fremddaten, keine eigene Messung)")
+        XCTAssertEqual(RecordingOrigin.unknown.label, "UNBEKANNT (kein Messnachweis)")
+    }
+
+    /// recording-format spec "Marker count": continuous truth lines are not markers; outside their time range they change nothing.
+    func testContinuousTruthLinesAreNoMarkers() throws {
+        let text = try ReplayFixtures.recordingText()
+        let base = try ReplayFixtures.run(recording: text)
+        var extra = ""
+        // 60 lines inside the warm-up (no epoch there), so the marker-based figures must stay as they are.
+        for index in 0..<60 {
+            extra += #"{"kind":"continuous","t":\#(1792000000.0 + Double(index) * 0.01),"type":"truth","x":99.0,"y":99.0}"# + "\n"
+        }
+        let withTrack = try ReplayFixtures.run(recording: extra + text)
+        XCTAssertEqual(withTrack.truth.markers, base.truth.markers)
+        XCTAssertEqual(withTrack.truth.continuous.count, 60)
+        XCTAssertEqual(withTrack.metrics(.trilateration).epochsWithTruth, base.metrics(.trilateration).epochsWithTruth)
+        XCTAssertEqual(withTrack.metrics(.trilateration).median, base.metrics(.trilateration).median)
+    }
+
+    /// positioning-strategy spec "Truth reference": continuous lines are used by position inside their range.
+    func testContinuousTruthLinesAreUsedByPosition() throws {
+        let text = try ReplayFixtures.recordingText()
+        let base = try ReplayFixtures.run(recording: text)
+        let first = try XCTUnwrap(base.epochs.first?.t)
+        let last = try XCTUnwrap(base.epochs.last?.t)
+        let lines = [first, last].map { #"{"kind":"continuous","t":\#($0),"type":"truth","x":99.0,"y":99.0}"# }
+        let result = try ReplayFixtures.run(recording: text + "\n" + lines.joined(separator: "\n"))
+        XCTAssertEqual(result.metrics(.trilateration).epochsWithTruth, base.epochCount)
+        XCTAssertGreaterThan(try XCTUnwrap(result.metrics(.trilateration).median), 50)
     }
 
     func testIdenticalBytesUnderTwoNamesResolveTheSame() throws {
