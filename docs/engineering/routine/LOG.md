@@ -221,3 +221,5 @@ NOTE  2026-12-06T15:52Z EP-55 #376 reworked (initialJS 244953, totalJS 642611, c
 CLAIM 2026-12-06T15:52Z wire-generated-store-families-into-benchmark-corpus session_01HmikhSU26Uc3a8YjPjnd1i
 NOTE  2026-12-06T15:58Z EP-23 #370 reworked (initialJS 243975, totalJS 654690, css 94258; npm test 461; Playwright functional+a11y 421/0) -> ready, waiting CI; visual check open (Mensch 6.7 Baselines)
 CLAIM 2026-12-06T15:58Z add-editor-route-preview session_01HmikhSU26Uc3a8YjPjnd1i (editor lane)
+DONE  2026-12-06T16:05Z add-layout-underlay-calibration pr=369 tests=after EP-100: check:bundle initialJS 243975 / totalJS 646218 / css 93831 (largest lazy chunk 124559), admin-ui npm test 439, Playwright functional+a11y 405/0 local and in CI, visual only the 11 pre-existing failures, openspec 150; admin-e2e CI re-run once (Maven Central 429); earlier review 0 blocking; open Mensch 5.4
+NOTE  2026-12-06T16:05Z merged support #426 (8 partial + 1 fehlt scenario rows closed with tests: matrix covered 775, fehlt 2, partial 9; CI backend-test green after #428)
