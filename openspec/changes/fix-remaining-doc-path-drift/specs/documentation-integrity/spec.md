@@ -25,3 +25,8 @@ The `include` list SHALL cover the root documents `README.md`, `HANDOFF.md`, `DE
 - **GIVEN** `tools/sim-lab/docs/BENCHMARK.md` names `tools/sim-lab/.work`, which `.gitignore` lists
 - **WHEN** the checker runs
 - **THEN** no finding is printed because an `allow` entry with a reason names the ignore rule
+
+#### Scenario: Dated verification report
+- **GIVEN** `docs/admin-rebuild/VERIFICATION_REPORT.md` (header "Stand: 2026-10-16") names `backend/.../resources/admin/`
+- **WHEN** the checker runs
+- **THEN** no finding is printed because the file is listed in `exclude` with a reason and its text is unchanged
