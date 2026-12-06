@@ -44,7 +44,9 @@ class ScriptSafetyTest(unittest.TestCase):
             [p for p in REPO_ROOT.glob("*compose*.y*ml") if p.suffix in (".yml", ".yaml")]
             + [p for p in OPS_DIR.glob("*.y*ml") if p.suffix in (".yml", ".yaml")]
         )
-        self.assertTrue(files, "no compose files found")
+        names = {str(p.relative_to(REPO_ROOT)) for p in files}
+        for expected in ("docker-compose.yml", "docker-compose.dev.yml", "scripts/ops/restore-compose.yml"):
+            self.assertIn(expected, names, f"{expected} not scanned (guard would pass vacuously)")
         for path in files:
             for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
                 with self.subTest(file=str(path.relative_to(REPO_ROOT)), line=number):
