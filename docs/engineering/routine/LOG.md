@@ -360,3 +360,9 @@ RUN   2026-12-06T21:50Z session=session_01HmikhSWae26L55rnXdMwrf mode=full toolc
 CLAIM 2026-12-06T21:50Z stabilise-admin-ui-browser-tests(EP-93, planning) session_01HmikhSWae26L55rnXdMwrf
 NOTE  2026-12-06T21:50Z session_01HmikhSWae26L55rnXdMwrf takes #450 (EP-107 plan, conflicted since 19:15Z, left by SU26): merge-up, re-review, merge; queue row EP-105 planning -> specified (stale, merged as #449); #284 checks on 05e16582 green
 CLAIM 2026-12-06T21:58Z extract-search-quality-availability-decision(EP-115, planning) session_01HmikhSWae26L55rnXdMwrf (queue: +EP-114..116 from findings; refresh-after-relocation idea covered by EP-79)
+CLAIM 2026-12-06T22:00Z lazy-load-store-only-editor-panels(EP-112, planning) session_01HmikhQp34HgMBrRjfmAz4v
+DONE  2026-12-06T22:20Z plan record-replay-binary-provenance(EP-107) pr=450 merged by session_01HmikhSWae26L55rnXdMwrf (merge-up 0c137c71, docs-only conflicts, CI contract incl. openspec validate green; reviewed earlier at 2fb1e838); merge=ok for this session
+NOTE  2026-12-06T22:20Z branch-delete-denied session=session_01HmikhSWae26L55rnXdMwrf (git push --delete refused by session permission check; eng/plan-record-replay-binary-provenance added to BRANCH-CLEANUP pending list); local install of openspec CLI refused too -> openspec validate relies on CI job contract
+CLAIM 2026-12-06T22:20Z record-replay-binary-provenance session_01HmikhSWae26L55rnXdMwrf (simlab lane free; deps EP-05, EP-09 merged)
+NOTE  2026-12-06T22:30Z EP-93 dropped (planner, #481 one queue row): fixed by 7b69157a (page-states waits for lazy chunk h1, ancestor of eng/integration, verified); measured 2026-12-06: 10/10 idle, 105/105 under 8 busy loops on 4 cores; Chromium mismatch only local (CI installs its own). merge-denied pr=481 session=session_01HmikhSWae26L55rnXdMwrf (ready+merge refused by session permission check, not retried)
+MERGE-READY 2026-12-06T22:30Z 481
