@@ -43,3 +43,14 @@ export function overlaps(first: LayoutElement, second: LayoutElement): boolean {
   const b = elementBounds(second);
   return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 }
+
+export interface Bounds { left: number; top: number; right: number; bottom: number }
+
+/** Union of the rotated bounds of several elements (callers pass at least one). */
+export function unionBounds(elements: LayoutElement[]): Bounds {
+  const boxes = elements.map(elementBounds);
+  return {
+    left: Math.min(...boxes.map((box) => box.left)), top: Math.min(...boxes.map((box) => box.top)),
+    right: Math.max(...boxes.map((box) => box.right)), bottom: Math.max(...boxes.map((box) => box.bottom)),
+  };
+}
