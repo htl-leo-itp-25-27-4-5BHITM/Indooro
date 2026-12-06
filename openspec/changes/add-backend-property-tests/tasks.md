@@ -39,8 +39,8 @@
 
 ## 6. Findings and documentation
 
-- [ ] 6.1 For every counterexample that revealed a defect: add a plain example test to `LayoutDocumentValidatorTest`, `LayoutReachabilityAnalyzerTest` or `PdfImportServiceBoundsTest`, quote the jqwik seed in the commit message, and fix it in its own commit when the fix is local to the unit; otherwise list it under "Found, not fixed" in the PR.
-- [ ] 6.2 Add a section "Property tests" to `backend/indooro_server/README.md`: command `./mvnw -B test -Dtest='*PropertyTest'`, how to replay (`@Property(seed = "...")` or the seed printed in the output), where the database lives, the rule of 6.1.
+- [x] 6.1 For every counterexample that revealed a defect: add a plain example test to `LayoutDocumentValidatorTest`, `LayoutReachabilityAnalyzerTest` or `PdfImportServiceBoundsTest`, quote the jqwik seed in the commit message, and fix it in its own commit when the fix is local to the unit; otherwise list it under "Found, not fixed" in the PR.
+- [x] 6.2 Add a section "Property tests" to `backend/indooro_server/README.md`: command `./mvnw -B test -Dtest='*PropertyTest'`, how to replay (`@Property(seed = "...")` or the seed printed in the output), where the database lives, the rule of 6.1.
 
 ## 7. Final verification
 

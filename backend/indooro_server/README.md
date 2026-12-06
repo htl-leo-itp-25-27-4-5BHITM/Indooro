@@ -54,6 +54,20 @@ JaCoCo does not measure Swift, Admin JavaScript, Playwright tests, httpYac/manua
 
 Future threshold enforcement should be handled as a separate OpenSpec change after reviewing the generated Indooro baseline. A conservative follow-up can start with low bundle/package thresholds and only later raise expectations for critical services such as recipe, upsell, product/search, and admin access boundary code.
 
+## Property tests
+
+The input-facing rule units (`LayoutDocumentValidator`, `LayoutReachabilityAnalyzer`, `PdfImportService.parseExtractedText`/`importFromPdf`) have property tests with [jqwik](https://jqwik.net/) (test scope only, version in the `jqwik.version` property of `pom.xml`). They are plain unit tests: no application start, no PostgreSQL, no OpenSearch. The classes are `*PropertyTest`:
+
+```shell script
+./mvnw -B test -Dtest='*PropertyTest'
+```
+
+Settings live in `src/test/resources/junit-platform.properties` (jqwik 1.6 and later no longer read `jqwik.properties`): 200 tries per property by default, failures only in the report, and the database of failed seeds in `target/jqwik-database` (it is removed by `mvn clean`; CI starts without it). A property with heavier work sets its own `@Property(tries = N)`.
+
+CI runs with the random default seed on purpose, so every run explores new inputs. A failing property prints the jqwik report with the shrunk counterexample and a `seed`. Replay it locally with `@Property(seed = "<seed>")` on the failing method (remove the attribute afterwards) or just rerun the class: jqwik tries the previously failed sample first as long as `target/jqwik-database` exists.
+
+Rule for a counterexample that shows a real defect: add a plain example test with the shrunk input to the example class of the unit (`LayoutDocumentValidatorTest`, `LayoutReachabilityAnalyzerTest`, `PdfImportServiceBoundsTest`), because a property alone may not hit the case again; quote the seed in the commit message; fix the defect in its own commit, or list it in the PR under "Found, not fixed" when the fix belongs to another change. Never weaken a property to make it pass without saying why in the commit message.
+
 ## Packaging and running the application
 
 The application can be packaged using:
