@@ -1,0 +1,384 @@
+{
+  "schema": "indooro-route-preview-vectors/1",
+  "turnPenaltyM": 1.5,
+  "cases": [
+    {
+      "id": "open-straight",
+      "description": "6x3 open room, (0,1) to (5,1): five steps along row 1, no turn, cost 5. Any other path needs at least two turns (cost >= 8), so the path is unique.",
+      "layout": {
+        "gridSize": {
+          "width": 6,
+          "height": 3
+        },
+        "elements": []
+      },
+      "start": [
+        0,
+        1
+      ],
+      "end": [
+        5,
+        1
+      ],
+      "expected": {
+        "status": "route",
+        "lengthM": 5,
+        "turns": 0,
+        "cost": 5,
+        "path": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            5,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "id": "open-diagonal",
+      "description": "4x4 open room, (0,0) to (3,3): Manhattan length 6 is the minimum, one turn is the minimum (right 3 then down 3, or down 3 then right 3), cost 6 + 1.5 = 7.5. Two equal paths, so no path is given.",
+      "layout": {
+        "gridSize": {
+          "width": 4,
+          "height": 4
+        },
+        "elements": []
+      },
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        3,
+        3
+      ],
+      "expected": {
+        "status": "route",
+        "lengthM": 6,
+        "turns": 1,
+        "cost": 7.5
+      }
+    },
+    {
+      "id": "detour-around-wall",
+      "description": "5x3 room, wall at x=2 in rows 0 and 1, (0,0) to (4,0). Row 2 is the only way across: length 8 (2 down, 4 right, 2 up). Down first, right along row 2, up at x=4 has 2 turns, cost 8 + 3 = 11. Every other length-8 path has more turns, so the path is unique.",
+      "layout": {
+        "gridSize": {
+          "width": 5,
+          "height": 3
+        },
+        "elements": [
+          {
+            "id": 1,
+            "type": "wall",
+            "x": 2,
+            "y": 0,
+            "width": 1,
+            "height": 2
+          }
+        ]
+      },
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        4,
+        0
+      ],
+      "expected": {
+        "status": "route",
+        "lengthM": 8,
+        "turns": 2,
+        "cost": 11,
+        "path": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            4,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "id": "one-cell-gap",
+      "description": "5x3 room, wall column x=2 with walls at rows 0 and 2 and a one-cell gap at row 1, (0,0) to (4,2). The gap (2,1) must be used: down 1, right 4 along row 1, down 1; length 6, 2 turns, cost 9. Any path through the gap with the same length and fewer turns does not exist, so it is unique.",
+      "layout": {
+        "gridSize": {
+          "width": 5,
+          "height": 3
+        },
+        "elements": [
+          {
+            "id": 1,
+            "type": "wall",
+            "x": 2,
+            "y": 0,
+            "width": 1,
+            "height": 1
+          },
+          {
+            "id": 2,
+            "type": "wall",
+            "x": 2,
+            "y": 2,
+            "width": 1,
+            "height": 1
+          }
+        ]
+      },
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        4,
+        2
+      ],
+      "expected": {
+        "status": "route",
+        "lengthM": 6,
+        "turns": 2,
+        "cost": 9,
+        "path": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            4,
+            1
+          ],
+          [
+            4,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "id": "enclosed-target",
+      "description": "5x5 room, ring of four walls around (2,2), start (0,0), end (2,2): the end cell is walkable but not connected to the start, so there is no route.",
+      "layout": {
+        "gridSize": {
+          "width": 5,
+          "height": 5
+        },
+        "elements": [
+          {
+            "id": 1,
+            "type": "wall",
+            "x": 1,
+            "y": 1,
+            "width": 3,
+            "height": 1
+          },
+          {
+            "id": 2,
+            "type": "wall",
+            "x": 1,
+            "y": 3,
+            "width": 3,
+            "height": 1
+          },
+          {
+            "id": 3,
+            "type": "wall",
+            "x": 1,
+            "y": 2,
+            "width": 1,
+            "height": 1
+          },
+          {
+            "id": 4,
+            "type": "wall",
+            "x": 3,
+            "y": 2,
+            "width": 1,
+            "height": 1
+          }
+        ]
+      },
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        2,
+        2
+      ],
+      "expected": {
+        "status": "no-route"
+      }
+    },
+    {
+      "id": "same-cell",
+      "description": "3x3 open room, start and end are (1,1): no step, status same-cell.",
+      "layout": {
+        "gridSize": {
+          "width": 3,
+          "height": 3
+        },
+        "elements": []
+      },
+      "start": [
+        1,
+        1
+      ],
+      "end": [
+        1,
+        1
+      ],
+      "expected": {
+        "status": "same-cell"
+      }
+    },
+    {
+      "id": "start-on-blocked-cell",
+      "description": "4x1 room with a wall on (1,0), start (1,0), end (3,0): the start cell is not walkable, so there is no route.",
+      "layout": {
+        "gridSize": {
+          "width": 4,
+          "height": 1
+        },
+        "elements": [
+          {
+            "id": 1,
+            "type": "wall",
+            "x": 1,
+            "y": 0,
+            "width": 1,
+            "height": 1
+          }
+        ]
+      },
+      "start": [
+        1,
+        0
+      ],
+      "end": [
+        3,
+        0
+      ],
+      "expected": {
+        "status": "no-route"
+      }
+    },
+    {
+      "id": "tie-equal-cost",
+      "description": "3x3 open room, (0,0) to (2,2): length 4, one turn, cost 5.5; right 2 then down 2 and down 2 then right 2 cost the same. The path is decided by the tie rule (estimate, cost, node id, direction) and is therefore not given here; the Swift comparison checks cost and path.",
+      "layout": {
+        "gridSize": {
+          "width": 3,
+          "height": 3
+        },
+        "elements": []
+      },
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        2,
+        2
+      ],
+      "expected": {
+        "status": "route",
+        "lengthM": 4,
+        "turns": 1,
+        "cost": 5.5
+      }
+    },
+    {
+      "id": "turn-penalty-beats-staircase",
+      "description": "4x4 open room, (0,0) to (3,3): a staircase has the same length 6 but 5 turns (cost 13.5); the minimum is one turn (cost 7.5). This case fixes that the penalty is applied per direction change; the minimum is again not unique.",
+      "layout": {
+        "gridSize": {
+          "width": 4,
+          "height": 4
+        },
+        "elements": []
+      },
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        3,
+        3
+      ],
+      "expected": {
+        "status": "route",
+        "lengthM": 6,
+        "turns": 1,
+        "cost": 7.5
+      }
+    }
+  ]
+}
