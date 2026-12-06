@@ -87,3 +87,4 @@ CLAIM 2026-12-06T05:13Z add-layout-publish-workflow session_01HmikhP2QQHjTYHNvqA
 CLAIM 2026-12-06T05:13Z add-product-availability-and-relocation session_01HmikhP2QQHjTYHNvqA58tp
 BLOCK 2026-12-06T05:13Z improve-admin-ui-accessibility reason=admin-ui check:bundle totalJS 635609 raw > 635000 (+609 B; gzip fits) after EP-20 merge; all cloud tasks done (PR #376), independent review pending. Bundle budget now blocks EP-19, EP-22, EP-23, EP-55
 DONE  2026-12-06T05:15Z add-offline-store-package pr=373 tests=mvn verify 1093 (2 startup errors on reused local PG, both green alone), new classes 54 + OpenSearch IT 5, offline+layout+OpenApiExport after merge ok, contract all ok (info.version 2026.12.06, R6 resolved), openspec 142; review 0 blocking; team (7.4): ACTIVE-but-unreleased stores' beacons/catalogue readable by UUID, new GET routes not rate-limited
+CLAIM 2026-12-06T05:15Z improve-product-search-relevance session_01HmikhP2QQHjTYHNvqA58tp
