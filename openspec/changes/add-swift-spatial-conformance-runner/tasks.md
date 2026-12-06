@@ -14,16 +14,16 @@
 
 ## 2. Grid, blocked cells and components
 
-- [ ] 2.1 Write `Tests/IndooroNavigationTests/SpatialGridVectorTests.swift` with the comparison of design D3 and D4 and the table of design D6 initially containing `blocking-types-6x3` and `invalid-size-ignored-and-missing-size`. Expected to fail or to list differences until the first run is evaluated.
-- [ ] 2.2 Run `swift test --filter SpatialGridVectorTests 2>&1 | tee /tmp/spatial-grid.log` on Linux. For every reported difference: documented in `spatial/DIVERGENCES.md` sections 1 to 4 -> add a table entry with the section; not documented -> add an entry with reason "undocumented, see PR" and put the case id, field, expected and actual into the PR section "Found, not fixed". Do not edit vectors, the reference or product code.
-- [ ] 2.3 Stale guard: temporarily remove one listed case's divergence in a scratch copy of the layout (or unit-test the comparison function with a matching case) and show that the stale-entry failure message appears (test `testStaleDivergenceEntryFails` with an injected table).
-- [ ] 2.4 Threshold check: read the `compared` count from the log; set the minimum in the test to that count minus a small allowance (guess in design D2, replaced by the measurement) and write the measured numbers into the test comment.
-- [ ] 2.5 Print the coverage line of design D7.
+- [x] 2.1 Write `Tests/IndooroNavigationTests/SpatialGridVectorTests.swift` with the comparison of design D3 and D4 and the table of design D6 initially containing `blocking-types-6x3` and `invalid-size-ignored-and-missing-size`. Expected to fail or to list differences until the first run is evaluated.
+- [x] 2.2 Run `swift test --filter SpatialGridVectorTests 2>&1 | tee /tmp/spatial-grid.log` on Linux. For every reported difference: documented in `spatial/DIVERGENCES.md` sections 1 to 4 -> add a table entry with the section; not documented -> add an entry with reason "undocumented, see PR" and put the case id, field, expected and actual into the PR section "Found, not fixed". Do not edit vectors, the reference or product code.
+- [x] 2.3 Stale guard: temporarily remove one listed case's divergence in a scratch copy of the layout (or unit-test the comparison function with a matching case) and show that the stale-entry failure message appears (test `testStaleDivergenceEntryFails` with an injected table).
+- [x] 2.4 Threshold check: read the `compared` count from the log; set the minimum in the test to that count minus a small allowance (guess in design D2, replaced by the measurement) and write the measured numbers into the test comment.
+- [x] 2.5 Print the coverage line of design D7.
 
 ## 3. Failure instead of skip
 
-- [ ] 3.1 Test `testMissingVectorsDirectoryFails` using an injected override pointing to an empty temporary directory; it asserts the failure through the helper function (not by letting the whole test fail).
-- [ ] 3.2 Verify by hand that `INDOORO_SPATIAL_VECTORS_DIR=/nonexistent swift test --filter 'SpatialGridVectorTests|SpatialAccessVectorTests'` fails and does not report skipped tests; paste the summary line into the PR.
+- [x] 3.1 Test `testMissingVectorsDirectoryFails` using an injected override pointing to an empty temporary directory; it asserts the failure through the helper function (not by letting the whole test fail).
+- [x] 3.2 Verify by hand that `INDOORO_SPATIAL_VECTORS_DIR=/nonexistent swift test --filter 'SpatialGridVectorTests|SpatialAccessVectorTests'` fails and does not report skipped tests; paste the summary line into the PR.
 
 ## 4. Documentation
 
