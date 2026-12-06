@@ -36,6 +36,7 @@ final class PositioningPipelineScenarioTests: XCTestCase {
     }
 
     /// Scenario "Removed tuning values are gone": no property of the config tree names a removed tuning value.
+    /// Name-based: it checks property names by reflection, so a removed value re-added under an unrelated name is not caught.
     func testNoRemovedTuningValueExistsInTheConfigTree() {
         var labels: [String] = []
         func collect(_ value: Any, path: String) {
