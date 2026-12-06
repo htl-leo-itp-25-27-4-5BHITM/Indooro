@@ -47,7 +47,7 @@
 ## 7. Admin UI
 
 - [x] 7.1 Tests first: `admin-ui/src/productAvailability.test.ts` (labels, `buildAvailabilityRequest` for each status, `validateAvailabilityDraft` for missing reason and target and a malformed code) and extend `admin-ui/src/ProductsPage.test.ts` (`readProductFilters`/`productListPath` carry `availability`).
-- [ ] 7.2 (partly done, see PR: column and filter are in; the dialog exists but its button is not wired because of the bundle budget) Create `admin-ui/src/productAvailability.ts` and `admin-ui/src/ProductAvailabilityDialog.tsx`; change `admin-ui/src/ProductsPage.tsx` (type `Product` gets the four optional fields, column "Verfügbarkeit", filter, row button, reload after save) and `admin-ui/src/productStore.ts` (path helper for the new endpoint with the store scope params).
+- [x] 7.2 Create `admin-ui/src/productAvailability.ts` and `admin-ui/src/ProductAvailabilityDialog.tsx`; change `admin-ui/src/ProductsPage.tsx` (type `Product` gets the four optional fields, column "Verfügbarkeit", filter, row button, reload after save) and `admin-ui/src/productStore.ts` (path helper for the new endpoint with the store scope params).
 - [x] 7.3 Verify: `cd admin-ui && npm run typecheck && npm run lint && npm test`.
 - [ ] 7.4 `(Lokal: Browser)` Open the dialog in `npm run dev` against a local backend with a store that has a layout; check keyboard use and the German texts. Not ticked by the routine.
 

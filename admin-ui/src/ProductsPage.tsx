@@ -20,6 +20,7 @@ import type { CurrentUser } from "./routes";
 import { EmptyState } from "./EmptyState";
 import { displayProductKey } from "./productKeys";
 import { availabilityLabel } from "./productAvailability";
+import { ProductAvailabilityDialog } from "./ProductAvailabilityDialog";
 
 export interface Product {
   id: number;
@@ -216,6 +217,7 @@ export function ProductsPage({ api, user }: { api: ApiClient; user?: CurrentUser
   const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(true);
   const [revision, setRevision] = useState(0);
+  const [availabilityOf, setAvailabilityOf] = useState<Product | null>(null);
   const [editor, setEditor] = useState<Product | null | false>(false);
   const [draft, setDraft] = useState<ProductDraft>(productDraft());
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
@@ -389,6 +391,7 @@ export function ProductsPage({ api, user }: { api: ApiClient; user?: CurrentUser
     {deleteError && <p role="alert" className="notice error">{deleteError}</p>}
     {categoryError && <ErrorState title="Kategorien konnten nicht geladen werden" message={categoryError} onRetry={() => { setCategoryError(""); setCategoryRevision((value) => value + 1); }} />}
 
+    {availabilityOf && selectedStore && <ProductAvailabilityDialog api={api} store={selectedStore} product={availabilityOf} onClose={() => setAvailabilityOf(null)} onSaved={() => { setAvailabilityOf(null); setRevision((value) => value + 1); }} />}
     {editor !== false && <section className="panel" aria-labelledby="product-form-title"><div className="panel-header"><h3 id="product-form-title">{editor ? "Produkt bearbeiten" : "Produkt anlegen"}</h3></div>
       {saveError && <p role="alert" className="notice error">{saveError}</p>}
       <form className="form-grid" onSubmit={saveProduct} noValidate>
@@ -421,7 +424,7 @@ export function ProductsPage({ api, user }: { api: ApiClient; user?: CurrentUser
           <td className="col-low">{readiness.categoryName}</td><td><code>{product.layoutCode || "–"}</code>{readiness.ready && <small>{readiness.detail}</small>}</td><td className="col-low cell-code">{product.storeCode || product.storeId || "Global"}</td>
           <td><span className={`status-pill ${readiness.ready ? "ready" : "missing"}`}>{readiness.label}</span>{!readiness.ready && <small>{readiness.detail}</small>}</td>
           <td className="col-low">{availabilityLabel(product)}</td>
-          <td><div className="row-actions"><button type="button" onClick={() => startEdit(product)}>Bearbeiten</button><button type="button" className="danger" onClick={() => deleteProduct(product)} disabled={deletingId !== null}>{deletingId === product.id ? "Löscht …" : "Löschen"}</button></div></td></tr>;
+          <td><div className="row-actions"><button type="button" onClick={() => startEdit(product)}>Bearbeiten</button><button type="button" onClick={() => setAvailabilityOf(product)}>Verfügbarkeit</button><button type="button" className="danger" onClick={() => deleteProduct(product)} disabled={deletingId !== null}>{deletingId === product.id ? "Löscht …" : "Löschen"}</button></div></td></tr>;
       })}</tbody></DataTable>}
       <div className="pager"><span>{pageData.totalElements ? `${pageData.page * pageData.size + 1}–${Math.min((pageData.page + 1) * pageData.size, pageData.totalElements)} von ${pageData.totalElements}` : "0 Ergebnisse"}</span><div>
         {pageData.page > 0 && <a className="button" href={productPageUrl({ ...filters, page: pageData.page - 1 })} onClick={(event) => { event.preventDefault(); changeFilters({ ...filters, page: pageData.page - 1 }); }}>Zurück</a>}
