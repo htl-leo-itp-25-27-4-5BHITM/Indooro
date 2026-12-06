@@ -44,9 +44,9 @@
 
 ## 7. Admin UI
 
-- [ ] 7.1 Tests first: `admin-ui/src/catalogSheet.test.ts` (column `produktschluessel` and aliases `ean`, `gtin`, `artikelnummer`; optional; per-row `KEY_*` errors; no automatic id for keyed rows), new `admin-ui/src/productKeys.test.ts` (same vectors as task 1.1 as a literal list).
-- [ ] 7.2 Create `admin-ui/src/productKeys.ts` (port of `ProductKeys`); change `catalogSheet.ts` and `ProductCsvImport.tsx`; show key, "Schlüssel übernommen" and "Regal geändert" in `CatalogImportSessionPanel.tsx`; add column "Schlüssel" in `ProductsPage.tsx`.
-- [ ] 7.3 Verify: `cd admin-ui && npm test && npm run typecheck && npm run lint` (scripts in `admin-ui/package.json`).
+- [x] 7.1 Tests first: `admin-ui/src/catalogSheet.test.ts` (column `produktschluessel` and aliases `ean`, `gtin`, `artikelnummer`; optional; per-row `KEY_*` errors; no automatic id for keyed rows), new `admin-ui/src/productKeys.test.ts` (same vectors as task 1.1 as a literal list).
+- [x] 7.2 Create `admin-ui/src/productKeys.ts` (port of `ProductKeys`); change `catalogSheet.ts` and `ProductCsvImport.tsx`; show key, "Schlüssel übernommen" and "Regal geändert" in `CatalogImportSessionPanel.tsx`; add column "Schlüssel" in `ProductsPage.tsx`.
+- [x] 7.3 Verify: `cd admin-ui && npm test && npm run typecheck && npm run lint` (scripts in `admin-ui/package.json`).
 
 ## 8. Docs
 
