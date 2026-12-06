@@ -28,7 +28,7 @@
 
 ## 5. Final verification
 
-- [ ] 5.1 `cd admin-ui && npm run lint && npm run typecheck && npm test && npm run build && npm run check:bundle`.
+- [x] 5.1 `cd admin-ui && npm run lint && npm run typecheck && npm test && npm run build && npm run check:bundle`.
 - [x] 5.2 `npx -y @fission-ai/openspec@1.3.1 validate add-layout-underlay-calibration --strict` and `validate --all --strict` at the repository root.
 - [x] 5.3 Confirm no backend, `openapi.yaml` or migration file changed: `git diff --stat origin/eng/integration...HEAD`.
 - [ ] 5.4 (Mensch: test with a real store plan and two measured wall corners once the team has one.)
