@@ -27,7 +27,7 @@ $ python3 scripts/field/validate_recording.py rec/straight-seed1.jsonl
 $ cd tools/beacon-lab
 $ npm run -s cli -- evaluate --recording rec/straight-seed1.jsonl --layout rec/straight-seed1.layout.json \
     --matching interpolate --now 2026-12-06T00:00:00.000Z --out out.json
-Hinweis: info [continuous-truth] 21 kontinuierliche Referenzpositionen (kind continuous) werden nicht als Referenzpunkte oder Marker uebernommen ...
+Hinweis: info [continuous-truth] 21 kontinuierliche Referenzpositionen (kind continuous) werden nicht als Referenzpunkte oder Marker übernommen ...
 Hinweis: info [recording-origin] Herkunft laut session-Zeile: SIMULIERT, nicht von echten Messungen.
 Hinweis: warning [no-references] Keine Referenzpositionen vorhanden - keine Ground Truth, Fehlermetriken nicht berechenbar. ...
 Warnung: Keine Referenzpunkte: Genauigkeit kann nicht bestimmt werden (nur Verfuegbarkeit und Dynamik).
@@ -122,12 +122,12 @@ interface EvaluationResult { /* ... */ reference?: ReferenceInfo; }
 
 - `ImportOutcome.continuousTruth?: ReferencePoint[]`; `buildRunFromOutcome` (`ui/pages/workflow/importRun.ts`), `buildRun` (`cli/headless.ts`) copy it.
 - Bundle export/import (`data/export.ts`): the field is written when present and validated like references (`isNum(t)`, `isPoint`) with issue code `bundle-continuous-truth`; bundles without it import as before. Bundle run origins are `real` or `synthetic` today, so a simulated run only reaches a bundle when `bundle-run` origin validation is widened by another change; this change does not widen it (open question 3) and the field is simply tolerated.
-- CLI JSON: `results[i].reference` (above) and `cli.resolved.reference` (`"markers" | "continuous-track" | "markers+continuous-track" | "none"`). Both keys are absent/`"markers"` for inputs without a track, so `samples/cli/expected-weighted-centroid.json` (golden) stays byte-identical; a unit test asserts the key is absent.
+- CLI JSON: `results[i].reference` (above) and `cli.resolved.reference` (`"continuous-track" | "markers+continuous-track"`, present only when a track was used). Both keys are absent for inputs without a track (`cli.resolved.reference` is omitted, not written as `"markers"`, and the value `"none"` is not used; a key added to the golden would break byte identity), so `samples/cli/expected-weighted-centroid.json` (golden) stays byte-identical; a unit test asserts the key is absent.
 - Warnings added (German, fixed text, one per condition): `Referenz: kontinuierliche Wahrheit eines Simulators/Datensatzes (N Punkte, t0 bis t1), linear interpolierte Positionen; keine Messung.` plus the existing interpolation warning. Issue codes: `continuous-truth` (info, now "als Wahrheitsspur uebernommen, nicht als Marker"), `continuous-truth-ignored`, `continuous-truth-duplicate-time`.
 
 ### 6. Fixes inside the same function area
 
-- `recordingTruth.ts`: `continuous: doc.kind === "continuous"` (a line without `kind` is a marker). Existing tests in `positionComparisonV2.test.ts` use generator output with explicit `kind`; a new test pins the default. The sim-lab runner `bench/runner.py` `parse_recording` defaults a missing `kind` to continuous; it is simlab lane and harmless (sim-lab always writes `kind`), so it is only listed as open question 4.
+- `recordingTruth.ts`: `continuous: doc.kind === "continuous"` (a line without `kind` is a marker; today the code treats it as continuous, `src/data/recordingTruth.ts` line 66, and the header and field comments on lines 8 and 15 say so and are corrected too). Existing tests in `positionComparisonV2.test.ts` use generator output with explicit `kind`; a new test pins the default. The sim-lab runner `bench/runner.py` `parse_recording` defaults a missing `kind` to continuous; it is simlab lane and harmless (sim-lab always writes `kind`), so it is only listed as open question 4.
 - `IMPORT_FORMATS.md` line 233 is corrected to the new behaviour.
 
 ### 7. Shared vectors
@@ -177,7 +177,7 @@ None. Optional fields only; old bundles, old runs and old result files are valid
 
 - Unit (Vitest): `reference.test.ts` (track resolver incl. precedence and hold interplay), `pipeline.test.ts` (metrics on a built simulated run), `import.test.ts` / `recordingConformance.test.ts` (origin gate, marker count 2 stays), `truthVectors.test.ts`, `recordingTruth` default kind, `headless.test.ts` + `golden.test.ts` (golden unchanged, `reference` key absent), `main.test.ts` (end-to-end CLI on the committed sample, deterministic with `--now`).
 - Cross-language: Python `recording/conformance`, Swift `TruthTrackTests` (Linux under AD-7, ordering-gated).
-- Playwright (`e2e/continuous-truth.spec.ts`, Desktop + Mobile projects): import `samples/simulated-straight-seed1.jsonl` with its layout, evaluate, see median error and the text SIMULIERT; no number is asserted except that it is finite and > 0 (the sample is simulated, expected values are not a claim).
+- Playwright (`e2e/continuous-truth.spec.ts`, project `desktop`; the `mobile` project of `playwright.config.ts` only matches `mobile.spec.ts`): import `samples/simulated-straight-seed1.jsonl` with its layout, evaluate, see median error and the text SIMULIERT; no number is asserted except that it is finite and > 0 (the sample is simulated, expected values are not a claim).
 - Property test: random monotone tracks, `trackTruthAt` at the vertices returns the vertex, between two vertices the point lies on the segment, and the value is monotone in `t` along a straight track.
 
 ## Gates (shared, named)

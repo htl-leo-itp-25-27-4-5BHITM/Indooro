@@ -84,7 +84,7 @@ A Lab evaluation of a run that has a usable continuous truth track SHALL compute
 - **THEN** the provenance bar and the result show "SIMULIERT" next to the error figures
 
 ### Requirement: Lab figures on continuous truth are not benchmark figures
-The Lab SHALL state, in the result warning and in `docs/METRICS.md`, that its epochs are the estimate times of the Lab pipeline without warm-up and freshness rules, that the truth value is the one of the benchmark but the epoch set is not, and that decisions rest on the benchmark. The Lab SHALL NOT merge a Lab result with a benchmark result into one aggregate.
+The Lab SHALL state, in the result warning and in `tools/beacon-lab/docs/METRICS.md`, that its epochs are the estimate times of the Lab pipeline without warm-up and freshness rules, that the truth value is the one of the benchmark but the epoch set is not, and that decisions rest on the benchmark. The Lab SHALL NOT merge a Lab result with a benchmark result into one aggregate.
 
 #### Scenario: Warning text present
 - **WHEN** a result with a track is produced
