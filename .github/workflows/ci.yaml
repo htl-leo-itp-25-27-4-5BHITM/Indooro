@@ -244,6 +244,19 @@ jobs:
           STORE_ISOLATION_OPENSEARCH_PORT: "9200"
         run: mvn -B verify
 
+      # failsafe (mvn verify) runs the *IT.java classes; this step fails when one has no report, no tests or a skipped test.
+      - name: Check that integration tests ran
+        run: python3 -I scripts/ci/check_failsafe_reports.py --manual StoreOnboardingFullRunIT
+
+      - name: Upload backend failsafe reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-failsafe-reports
+          path: backend/indooro_server/target/failsafe-reports/
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Upload backend JaCoCo report (informational)
         if: always()
         uses: actions/upload-artifact@v4
