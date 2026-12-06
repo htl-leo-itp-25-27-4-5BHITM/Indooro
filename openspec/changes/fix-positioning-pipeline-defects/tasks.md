@@ -1,9 +1,9 @@
 ## 0. Preconditions
 
-- [ ] 0.1 Check that `stabilize-ios-navigation-pipeline` code is on `main` (its tasks 1 to 11 and 13.x except 13.6 are done): `git log --oneline origin/main | head` and `grep -c "\[x\]" openspec/changes/stabilize-ios-navigation-pipeline/tasks.md`. Its delta is archived before this change is archived (see 10.3).
-- [ ] 0.2 Check the starting state: `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift test` is green (402 tests, 2 skipped on macOS at audit time) and `cd .. && swift test` is green. Record the counts in the PR description. (Lokal: macOS/Xcode, or Linux once `port-navigation-core-to-linux` is merged: `git log --oneline origin/main | grep -i linux`.)
-- [ ] 0.3 Check whether `port-navigation-core-to-linux` (EP-01) is merged. If not, rebase on it before touching `SyntheticRecording.swift` (the duplicate under `Tests/IndooroNavigationCoreTests/` is deleted there). Command: `ls swift/indooro-EinkaeuferFinal/Positioning/Engine 2>&1` must say "No such file" after EP-01.
-- [ ] 0.4 Check which of `define-spatial-store-model` (EP-02) and `unify-beacon-registry-identity` (EP-14) are merged: `ls openspec/specs/spatial-store-model openspec/changes/archive | grep -i "spatial\|registry"`. Groups 1 to 7 do not need them; group 8 needs EP-02.
+- [x] 0.1 Check that `stabilize-ios-navigation-pipeline` code is on `main` (its tasks 1 to 11 and 13.x except 13.6 are done): `git log --oneline origin/main | head` and `grep -c "\[x\]" openspec/changes/stabilize-ios-navigation-pipeline/tasks.md`. Its delta is archived before this change is archived (see 10.3).
+- [x] 0.2 Check the starting state: `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift test` is green (402 tests, 2 skipped on macOS at audit time) and `cd .. && swift test` is green. Record the counts in the PR description. (Lokal: macOS/Xcode, or Linux once `port-navigation-core-to-linux` is merged: `git log --oneline origin/main | grep -i linux`.)
+- [x] 0.3 Check whether `port-navigation-core-to-linux` (EP-01) is merged. If not, rebase on it before touching `SyntheticRecording.swift` (the duplicate under `Tests/IndooroNavigationCoreTests/` is deleted there). Command: `ls swift/indooro-EinkaeuferFinal/Positioning/Engine 2>&1` must say "No such file" after EP-01.
+- [x] 0.4 Check which of `define-spatial-store-model` (EP-02) and `unify-beacon-registry-identity` (EP-14) are merged: `ls openspec/specs/spatial-store-model openspec/changes/archive | grep -i "spatial\|registry"`. Groups 1 to 7 do not need them; group 8 needs EP-02.
 
 - [ ] 0.5 Before proceeding, confirm `stabilize-ios-navigation-pipeline` is archived. Compare the full blocks (requirement text and scenarios) for `Positioning pipeline parameters have documented defaults`, `RSSI samples are windowed and filtered per beacon`, and `iBeacon ranging measurements are stabilized` in `openspec/specs/mobile-positioning-navigation/spec.md` against the archived stabilize delta from which this change copied its starting text. If any block differs, or the archive is missing, stop and report the blocker.
 
@@ -17,9 +17,9 @@
 
 ## 2. Position ages out (D1)
 
-- [ ] 2.1 `Nav/StabilizedNavigationConfig.swift`: add `positionHoldSeconds: TimeInterval = 6.0 // provisional` to `BeaconPositioningConfig`.
-- [ ] 2.2 `Nav/PositioningPipeline.swift`: add `PositionDisplay` and `PositioningTick.display`; track `lastLiveAt`/`lastLivePoint`; edge rule resets estimator (`PoseFusionService.reset(to: nil)`) and `clearSolverSeed()` once; clear state in `clearSolverSeed`-adjacent reset paths. `swift test --filter PositionAgeOutTests` green.
-- [ ] 2.3 `Nav/NavigationReplay.swift`: `ReplayMetrics.unknownSeconds` and `maxLastKnownSeconds`, included in `==`; `ReplayTick.display`; extend the CSV only if `FieldExportTests` pins the header (then add the column at the end and update the test).
+- [x] 2.1 `Nav/StabilizedNavigationConfig.swift`: add `positionHoldSeconds: TimeInterval = 6.0 // provisional` to `BeaconPositioningConfig`.
+- [x] 2.2 `Nav/PositioningPipeline.swift`: add `PositionDisplay` and `PositioningTick.display`; track `lastLiveAt`/`lastLivePoint`; edge rule resets estimator (`PoseFusionService.reset(to: nil)`) and `clearSolverSeed()` once; clear state in `clearSolverSeed`-adjacent reset paths. `swift test --filter PositionAgeOutTests` green.
+- [x] 2.3 `Nav/NavigationReplay.swift`: `ReplayMetrics.unknownSeconds` and `maxLastKnownSeconds`, included in `==`; `ReplayTick.display`; extend the CSV only if `FieldExportTests` pins the header (then add the column at the end and update the test).
 - [ ] 2.4 Add the scenario `blackoutAgesOut` to `NavigationReplayTests` (20 s blackout, expect `unknownSeconds` about 14 s within one tick, `maxLastKnownSeconds <= 6.0`, 0 reroutes, first solution after the blackout equals the solved point, i.e. recovery without crawl); keep `longBlackout` expectations (`lowConfidenceToggles == 2`).
 - [ ] 2.5 `Pos/PositioningEngine.swift` (`handle(tick:)` around line 285): map `.lastKnown` to status `.searching` with the last point as `displayedPoint`, `.unknown` to `.searching` with nil; extend `PositioningEngineTests`.
 - [ ] 2.6 `indooroApp/Managers/BeaconManager.swift` `publish(_:)`: switch on `tick.display`; `.unknown` sets `userPosition = nil` and `rawUserPosition = nil` (main thread; `MapView.swift:34` draws `userPosition ?? rawUserPosition`), `isTrusted` false for non-live; status text „Position unbekannt - Standort setzen oder QR-Code scannen“ via the existing status message path used by `untrustedPositionBanner` (`StoreMapPage.swift:774`). (Lokal: macOS/Xcode)
@@ -27,14 +27,14 @@
 
 ## 3. Identity matching (D6)
 
-- [ ] 3.1 `Pos/BeaconCatalog.swift`: add `BeaconMatch` and `match(_:)` with the restricted fallback; keep `explicitName(for:)` and `rangingName(for:)` as wrappers; add `acceptsNamePath(identity:)`. `swift test --filter BeaconIdentityMatchingTests` green.
+- [x] 3.1 `Pos/BeaconCatalog.swift`: add `BeaconMatch` and `match(_:)` with the restricted fallback; keep `explicitName(for:)` and `rangingName(for:)` as wrappers; add `acceptsNamePath(identity:)`. `swift test --filter BeaconIdentityMatchingTests` green.
 - [ ] 3.2 `Pos/PositioningEngine.swift`: use `match` for ranged beacons and `acceptsNamePath` before the name sample (line about 221); unmatched counter exposed on the engine for debug.
 - [ ] 3.3 `indooroApp/Managers/BeaconManager.swift`: delete the private `matchingBeaconName(for:)`/`matchingBeaconName(uuid:major:minor:)` copies, call `BeaconCatalog(beacons: beacons).match(...)`; add `unmatchedBeaconCounts` and write the top five into `appendDebugLog`; apply `acceptsNamePath` in `didDiscover` (the frame with an unmatched iBeacon identity returns before the name path). (Lokal: macOS/Xcode)
 - [ ] 3.4 Extend `FieldExportTests`/`walk_report.py` expectations only if they depend on fallback matches: `grep -n "scan" scripts/field/walk_report.py` and run `python -I -m unittest discover scripts/field`. No change expected; record the result.
 
 ## 4. Measured power and reference RSSI (D7)
 
-- [ ] 4.1 `Pos/IBeaconAdvertisement.swift`: add `parse(_:)` returning identity and `measuredPowerDBm` (Int8 at index 24, valid −100...−20); `identity(fromManufacturerData:)` calls `parse`. Tests 1.3 green.
+- [x] 4.1 `Pos/IBeaconAdvertisement.swift`: add `parse(_:)` returning identity and `measuredPowerDBm` (Int8 at index 24, valid −100...−20); `identity(fromManufacturerData:)` calls `parse`. Tests 1.3 green.
 - [ ] 4.2 `IndooroModels/LayoutData.swift`: optional `measuredPowerDbm: Int?` (`CodingKeys` key `measuredPowerDbm`); decoding tests in `LayoutDecodingTests` (absent, null, integer). `IndooroBeacon` gets `referenceRSSIDBm: Double?`; `BeaconCatalog(elements:)` fills it.
 - [ ] 4.3 `Nav/PositioningPipeline.swift`: pure `ReferenceRSSI.select(layout:advertisedByte:advertisedLevel:default:)`; `processRSSIWindow` uses it with the per-beacon dictionary from `BeaconMeasurementStore.syncBeacons` (extend its signature with an optional reference list; existing call sites keep compiling). Tests 1.4 green.
 - [ ] 4.4 `BeaconManager.didDiscover` and `PositioningEngine.ingest`: pass the byte of the parsed frame into `RSSISampleBuffer.record(... txPower:)` (precedence 2 over the advertised level 3). Replace the private `DetectedStoreBeacon.init(manufacturerData:)` by the shared parser. (Lokal: macOS/Xcode)
@@ -50,7 +50,7 @@
 
 ## 6. Time-constant filter (D2)
 
-- [ ] 6.1 `Nav/TimeConstantFilter.swift` (new) and `BeaconPositioningConfig.distanceFilterTimeConstantSeconds = 2.0 // provisional`, `filterKind` (`.timeConstant` default, `.kalman` legacy). Tests 1.5 green.
+- [x] 6.1 `Nav/TimeConstantFilter.swift` (new) and `BeaconPositioningConfig.distanceFilterTimeConstantSeconds = 2.0 // provisional`, `filterKind` (`.timeConstant` default, `.kalman` legacy). Tests 1.5 green.
 - [ ] 6.2 `Nav/BeaconMeasurementStore.swift`: per (beacon, source) filter selection by `filterKind`; RSSI path filters dB then converts, ranging path filters `10·log10(accuracy)`; `expireStaleMeasurements` resets. Keep `BeaconMeasurementStoreTests` green for `.kalman`; add the same cases for `.timeConstant`.
 - [ ] 6.3 Replay A/B: run `NavigationReplayTests` scenarios with both kinds, print `REPLAY` reports for both, and write the comparison (lag, jumps, stationary jitter, reroutes) into `NavigationFixtures/BASELINE.md`. Decide the default only from this table; if `.timeConstant` is worse on `stationary60s` jitter, change `tau` and record why.
 - [ ] 6.4 Update the audit-derived lag note in `NavigationFixtures/BASELINE.md`: the 5 s and 15 s figures are arithmetic, not measurements.
