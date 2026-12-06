@@ -54,10 +54,10 @@
 
 ## 7. Final verification
 
-- [ ] 7.1 `npx -y @fission-ai/openspec@1.3.1 validate unify-ble-channel-model --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
-- [ ] 7.2 `python3 -I -m unittest discover -s channel/reference -p 'test_*.py' -v` and `python3 -I channel/reference/run_vectors.py --check`.
-- [ ] 7.3 `cd tools/sim-lab && python -m pytest -q`.
-- [ ] 7.4 `cd tools/beacon-lab && npm ci --no-audit --no-fund && npm run typecheck && npm test && npm run build`.
-- [ ] 7.5 `python3 -I -m unittest discover -s scripts/field -p 'test_*.py'`.
-- [ ] 7.6 `git diff --stat origin/eng/integration -- swift backend admin-ui api` is empty (no product code touched); `git diff origin/eng/integration -- swift/indooro-EinkaeuferFinal/NavigationFixtures` is empty (fixtures byte-identical).
-- [ ] 7.7 PR description: golden hashes unchanged (state it), skipped vector cases per implementation, declared divergences found in 3.1, open questions 1 to 4 of `design.md`.
+- [x] 7.1 `npx -y @fission-ai/openspec@1.3.1 validate unify-ble-channel-model --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
+- [x] 7.2 `python3 -I -m unittest discover -s channel/reference -p 'test_*.py' -v` and `python3 -I channel/reference/run_vectors.py --check`.
+- [x] 7.3 `cd tools/sim-lab && python -m pytest -q`.
+- [x] 7.4 `cd tools/beacon-lab && npm ci --no-audit --no-fund && npm run typecheck && npm test && npm run build`.
+- [x] 7.5 `python3 -I -m unittest discover -s scripts/field -p 'test_*.py'`.
+- [x] 7.6 `git diff --stat origin/eng/integration -- swift backend admin-ui api` is empty (no product code touched); `git diff origin/eng/integration -- swift/indooro-EinkaeuferFinal/NavigationFixtures` is empty (fixtures byte-identical).
+- [x] 7.7 PR description: golden hashes unchanged (state it), skipped vector cases per implementation, declared divergences found in 3.1, open questions 1 to 4 of `design.md`.
