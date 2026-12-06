@@ -71,6 +71,18 @@ Grundlage: OpenSpec `add-catalog-stable-product-key`. Die optionale Spalte `prod
 - Pro Markt läuft nur ein Import gleichzeitig. Währenddessen sind andere Schreibzugriffe auf das Sortiment dieses Markts gesperrt (Meldung „Das Sortiment wird gerade geändert“); kurz warten und wiederholen.
 - Abgeschlossene Vorschauen werden nach 30 Tagen gelöscht, der zuletzt angewendete Import bleibt, bis ein neuer angewendet wurde.
 
+## Verfügbarkeit und Verlegung
+
+Ein Produkt kann „nicht verfügbar“ (ausverkauft oder ausgelistet) oder „verlegt“ (vorübergehend an einem anderen Regal) sein, ohne dass es gelöscht wird. Das Stammregal (`layoutCode`) bleibt dabei erhalten.
+
+- **Setzen:** `POST /api/admin/products/availability` (Markt per `storeId` oder `storeCode`, 1 bis 500 Einträge, je Produkt `id` oder `productKey`). Status `UNAVAILABLE` braucht den Grund `OUT_OF_STOCK` oder `DISCONTINUED`, `RELOCATED` braucht das Zielregal `relocatedLayoutCode` (muss im aktiven Layout vorkommen und vom Stammregal abweichen). Jede Zeile wird einzeln gemeldet; ein Fehler stoppt die anderen nicht.
+- **Zurücksetzen:** Status `AVAILABLE` löscht alle vier Felder; Kundinnen und Kunden sehen wieder das Stammregal.
+- **Import und Rückgängig machen ändern die Verfügbarkeit nicht.** Eine Tabelle, ein erneuter Import oder ein Rollback übernimmt Name, Preis und Stammregal, aber nie „nicht verfügbar“ oder „verlegt“; Angaben dazu in der Datei oder im Produkt-Body werden ignoriert. Ein Rollback stellt die Verfügbarkeit bewusst nicht wieder her, und eine Änderung der Verfügbarkeit nach der Vorschau macht die Sitzung nicht „veraltet“.
+- **Was Kundinnen und Kunden sehen:** Ein verlegtes Produkt erscheint mit dem Zielregal als Regalposition (der Zusatz `availability: RELOCATED` steht dabei). Ein nicht verfügbares Produkt bleibt auffindbar (mit `availability` und `availabilityReason`) und behält sein Stammregal; es wird nicht als Zusatzvorschlag angeboten, und eine Rezeptzutat, die nur dieses Produkt als Zuordnung hat, zeigt „Produkt ist derzeit nicht verfügbar.“.
+- **Installierte App:** Eine bereits angelegte Einkaufsliste behält die alte Regalposition, bis eine spätere App-Änderung die Liste mit `GET /api/products/by-ids` auffrischt. Neu geladene Produkte zeigen das Zielregal sofort.
+- **Admin-Liste:** Spalte „Verfügbarkeit“ und Filter „Verfügbarkeit“ (Alle, Verfügbar, Nicht verfügbar, Verlegt). Die Verfügbarkeit wird derzeit nur über die API gesetzt; eine Schaltfläche in der Oberfläche folgt, sobald das Bundle-Budget der Admin-Oberfläche es zulässt.
+- Es gibt kein Ablaufdatum: Eine Verlegung oder Nichtverfügbarkeit gilt, bis sie zurückgesetzt wird.
+
 ## Wenn etwas nicht klappt
 
 - **„Der Markt wurde seit der Vorschau geändert“** (veraltet): Jemand hat Produkte oder das Layout geändert. Es wurde nichts geschrieben. Datei erneut abgleichen.

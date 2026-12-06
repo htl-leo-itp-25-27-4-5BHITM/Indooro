@@ -91,3 +91,11 @@ test("editing a keyed product keeps its product key in the payload", () => {
   assert.equal(productPayload({ ...baseDraft, productKey: "04006381333931" }).productKey, "04006381333931");
   assert.equal("productKey" in productPayload(baseDraft), false);
 });
+
+test("the availability filter is read, sent to the list and kept in the page url; invalid values are dropped", () => {
+  assert.deepEqual(readProductFilters("?availability=UNAVAILABLE"), { q: "", page: 0, size: 20, sort: "name", readiness: "", availability: "UNAVAILABLE" });
+  assert.equal("availability" in readProductFilters("?availability=SOLD"), false);
+  const filters = { q: "", page: 0, size: 20, sort: "name" as const, readiness: "" as const, availability: "RELOCATED" as const };
+  assert.equal(productListPath(filters), "/api/admin/products?page=0&size=20&sort=name&availability=RELOCATED");
+  assert.equal(productPageUrl(filters), "/admin/next/products/?availability=RELOCATED");
+});

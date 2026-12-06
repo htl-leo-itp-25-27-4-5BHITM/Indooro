@@ -46,14 +46,14 @@
 
 ## 7. Admin UI
 
-- [ ] 7.1 Tests first: `admin-ui/src/productAvailability.test.ts` (labels, `buildAvailabilityRequest` for each status, `validateAvailabilityDraft` for missing reason and target and a malformed code) and extend `admin-ui/src/ProductsPage.test.ts` (`readProductFilters`/`productListPath` carry `availability`).
-- [ ] 7.2 Create `admin-ui/src/productAvailability.ts` and `admin-ui/src/ProductAvailabilityDialog.tsx`; change `admin-ui/src/ProductsPage.tsx` (type `Product` gets the four optional fields, column "Verfügbarkeit", filter, row button, reload after save) and `admin-ui/src/productStore.ts` (path helper for the new endpoint with the store scope params).
-- [ ] 7.3 Verify: `cd admin-ui && npm run typecheck && npm run lint && npm test`.
+- [x] 7.1 Tests first: `admin-ui/src/productAvailability.test.ts` (labels, `buildAvailabilityRequest` for each status, `validateAvailabilityDraft` for missing reason and target and a malformed code) and extend `admin-ui/src/ProductsPage.test.ts` (`readProductFilters`/`productListPath` carry `availability`).
+- [ ] 7.2 (partly done, see PR: column and filter are in; the dialog exists but its button is not wired because of the bundle budget) Create `admin-ui/src/productAvailability.ts` and `admin-ui/src/ProductAvailabilityDialog.tsx`; change `admin-ui/src/ProductsPage.tsx` (type `Product` gets the four optional fields, column "Verfügbarkeit", filter, row button, reload after save) and `admin-ui/src/productStore.ts` (path helper for the new endpoint with the store scope params).
+- [x] 7.3 Verify: `cd admin-ui && npm run typecheck && npm run lint && npm test`.
 - [ ] 7.4 `(Lokal: Browser)` Open the dialog in `npm run dev` against a local backend with a store that has a layout; check keyboard use and the German texts. Not ticked by the routine.
 
 ## 8. Docs
 
-- [ ] 8.1 Add a section "Verfügbarkeit und Verlegung" to the re-import runbook written by EP-15 (what the fields mean, that imports and rollbacks do not change them, how to clear them, what the shopper sees, that the list in an already installed app is refreshed only by the follow-up change).
+- [x] 8.1 Add a section "Verfügbarkeit und Verlegung" to the re-import runbook written by EP-15 (what the fields mean, that imports and rollbacks do not change them, how to clear them, what the shopper sees, that the list in an already installed app is refreshed only by the follow-up change).
 - [ ] 8.2 `(Mensch: Team-Entscheid)` Answer the open questions of `design.md` (home shelf of unavailable products in the shopper view, expiry date, stock list as import source, role of the "ALT / NEU" list).
 - [ ] 8.3 Note the suggested follow-up in `docs/engineering/routine/PLANNING-QUEUE.md` "queue" idea list when the orchestrator accepts it: app refresh of list items by `by-ids`, skip of `UNAVAILABLE` items in the tour (`ShoppingListItemStatus.skipped`), text "verlegt" (lane `swift`, needs EP-44 merged, tags `(Lokal: macOS/Xcode)`).
 
