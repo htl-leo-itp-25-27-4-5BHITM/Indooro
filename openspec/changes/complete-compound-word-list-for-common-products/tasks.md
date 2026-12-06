@@ -35,6 +35,6 @@
 
 - [x] 5.1 `docs/pilot-readiness/operations/SEARCH_REINDEX.md`: in the `name.compound` bullet and in the sentence on synonyms, add that `compound_words_de.txt` is baked into the index settings like `synonyms_de.txt`, that every change needs a new index version, and the rollout order of design D6 (with the result of task 3.2).
 - [ ] 5.2 `cd backend/indooro_server && ./mvnw -B verify` with Docker, OpenSearch and Postgres as in 0.2. Quote test counts; name sandbox-caused failures as such.
-- [ ] 5.3 `npx -y @fission-ai/openspec@1.3.1 validate complete-compound-word-list-for-common-products --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
+- [x] 5.3 `npx -y @fission-ai/openspec@1.3.1 validate complete-compound-word-list-for-common-products --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
 - [ ] 5.4 (Mensch: Betrieb) On the pilot after the backend release: build a new index version (`POST /api/admin/index/reindex`), compare counts, check `wasser`, `Mineralwasser`, `Toilettenpapier` in the shopper search, activate the alias, keep the old index until accepted (`SEARCH_REINDEX.md` steps 1 to 4). Combine with the reindex of any other change that alters index settings (EP-44) in the same release if it is due.
 - [ ] 5.5 (Mensch: Team) Answer the open questions of `design.md` (pilot product names, ownership of list and fixture, `kuchen` and the other left-out ambiguous words, the budget TD-20).
