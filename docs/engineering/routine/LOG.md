@@ -373,3 +373,4 @@ NOTE  2026-12-06T22:04Z session_01HmikhQp34HgMBrRjfmAz4v merged #469 (EP-110), #
 CLAIM 2026-12-06T22:05Z lazy-load-store-only-editor-panels(EP-112, implementation) session_01HmikhQp34HgMBrRjfmAz4v
 CHECK 2026-12-06T22:40Z result=started
 NOTE  2026-12-06T22:41Z session_01HmikhQp34HgMBrRjfmAz4v merged #485 (scenario batch 11; EP-42 extraction left to EP-115), #478 (EP-113; docs-only merge-up after green macOS CI), #477 (EP-108; build-and-push 429 from Maven Central re-run once -> green); statuses EP-108/EP-113 merged-open-human-tasks; #479 (batch 9) merged up (local swift 797 green), CI running; EP-112 implemented as #487 (legacy route -66.5 KB raw / -24.7 KB gzip, editor-store fallback applied), review running
+CLAIM 2026-12-06T22:42Z add-generator-validator-parity-check(EP-94, planning) session_01HmikhQp34HgMBrRjfmAz4v
