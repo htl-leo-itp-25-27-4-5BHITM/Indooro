@@ -12,16 +12,19 @@ from indooro_sim.layout import grid_from_layout
 
 IDS = ["standing", "straight", "aisle-change", "u-turn", "pass-beacon", "pause", "sparse-area", "beacons-dead",
        "misplaced-beacon", "wrong-measured-power", "device-offset", "crowd-body", "slow-interval"]
+MOTION_IDS = ["motion-straight", "motion-pause-tour", "motion-undercount-cart", "motion-compass-disturbed",
+              "motion-north-offset"]
+ALL_IDS = IDS + MOTION_IDS
 WORLDS = ["nominal", "pessimistic", "optimistic"]
 
 
 def test_catalogue_is_the_defined_set():
-    assert sorted(scenario.catalogue_ids()) == sorted(IDS)
+    assert sorted(scenario.catalogue_ids()) == sorted(ALL_IDS)
     assert scenario.world_names() == sorted(WORLDS)
 
 
 @pytest.mark.parametrize("layout", [DEMO, ROOM])
-@pytest.mark.parametrize("sid", IDS)
+@pytest.mark.parametrize("sid", ALL_IDS)
 def test_scenario_generates_and_validates(sid, layout, conformance, recording_schema, anonymized):
     g = generated(sid, 1, layout)
     text = g.recording
@@ -35,7 +38,7 @@ def test_scenario_generates_and_validates(sid, layout, conformance, recording_sc
 
 
 @pytest.mark.parametrize("layout", [DEMO, ROOM])
-@pytest.mark.parametrize("sid", IDS)
+@pytest.mark.parametrize("sid", ALL_IDS)
 def test_truth_is_walkable(sid, layout):
     g = generated(sid, 1, layout)
     grid = grid_from_layout(json.loads(g.layout))
@@ -94,3 +97,23 @@ def test_beacons_dead_events_silence_beacons():
     assert not [l for l in m if l["beacon"] == "SIM01"]
     for b in ("SIM02", "SIM03", "SIM04"):
         assert not [l for l in m if l["beacon"] == b and 90 < l["t"] - t0 <= 150]
+
+
+@pytest.mark.parametrize("layout", [DEMO, ROOM])
+@pytest.mark.parametrize("sid", MOTION_IDS)
+def test_motion_scenarios_have_heading_and_step_lines(sid, layout):
+    lines = parse(generated(sid, 1, layout).recording)
+    assert [l for l in lines if l["type"] == "heading"]
+    steps = [l for l in lines if l["type"] == "step"]
+    assert steps[0]["steps"] == 0 and steps[-1]["steps"] > 0, (sid, layout)
+
+
+def test_motion_scenarios_are_motion_scenarios():
+    for sid in MOTION_IDS:
+        assert scenario.load_scenario(sid)["motion"]["profile"] == "nominal"
+
+
+def test_non_motion_scenarios_have_no_motion_key_and_no_motion_lines():
+    for sid in ("straight", "pause"):
+        assert "motion" not in scenario.load_scenario(sid)
+        assert not [l for l in parse(generated(sid, 1, ROOM).recording) if l["type"] in ("step", "heading")]

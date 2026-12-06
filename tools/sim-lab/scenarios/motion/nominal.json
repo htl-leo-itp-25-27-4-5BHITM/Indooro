@@ -1,0 +1,26 @@
+{
+ "schema": "indooro-sim-motion-profile/1",
+ "name": "nominal",
+ "description": "Registry nominal values (design D5 table); every value is an assumption, simulated.",
+ "params": {
+  "step_length_m": 0.72,
+  "step_length_person_sd": 0.06,
+  "step_length_within_sd": 0.05,
+  "p_miss": 0.03,
+  "cart_p_miss": 0.2,
+  "false_step_rate_hz": 0.0,
+  "step_latency_s": 0.8,
+  "step_latency_sd": 0.2,
+  "step_report_period_s": 1.0,
+  "distance_bias": 0.0,
+  "heading_rate_hz": 5.0,
+  "heading_lag_s": 0.5,
+  "heading_bias_sd_deg": 8.0,
+  "heading_drift_sd_deg": 4.0,
+  "heading_drift_tau_s": 30.0,
+  "heading_noise_sd_deg": 3.0,
+  "heading_accuracy_base_deg": 10.0,
+  "heading_dropout_prob": 0.0,
+  "north_offset_deg": 0.0
+ }
+}
