@@ -17,25 +17,25 @@
 
 ## 3. Write the study
 
-- [ ] 3.1 Create `docs/engineering/research/positioning-technologies-comparison.md` with the title, the banner line and the eight sections of design decision 2. Section 1 restates the constraints (iOS only, about 1 Hz averaged RSSI, 6-10 m spacing, no survey, 1 m grid). `positioning-methods.md` section 6 is headed "author's reasoning, NOT cited evidence", so it is named as the scope statement of the program, not given a reference id; any figure there is tagged `[source needed]` unless section 1.1 or `ble-signal-literature.md` table 1.6 carries it.
-- [ ] 3.2 Section 8 first: one row per source actually used, columns id, citation as written in the repository note, `Found in` (backticked existing path plus section), `Status in repo note` copied verbatim (`abstract`, `secondary`, `[S]`, `[V]`, `yes`, ...). Sources `[B]` or `[U]` in the note do not get a row; their statements are `[source needed]`.
-- [ ] 3.3 Sections 3 to 5: fill the matrix from section 8 only. BLE RSSI column from the BLE notes; UWB decision-status cell from AD-2 (cite `docs/engineering/ARCHITECTURE-DECISIONS.md`); BLE direction finding and Wi-Fi round-trip time columns `[source needed]` unless task 0.3 found a repository source. Wi-Fi fingerprinting figures, if used, are labelled "Wi-Fi fingerprinting, not round-trip time" in the cell.
-- [ ] 3.4 Section 6: the AD-2 relation text of design decision 6 (estimator versus radio technology, UWB "Rejected for now" neither confirmed nor overturned, no replacement of `POSITIONING_DECISION.md` or of the benchmark and real-recording evidence). Name `AD-2` and `docs/pilot-readiness/hardware/POSITIONING_DECISION.md`.
-- [ ] 3.5 Section 7: list each gap with the kind of evidence that would close it (peer-reviewed or vendor documentation read in full, an Apple platform statement on iPhone support, a measurement protocol the team would run). No result, no number, no price, no vendor.
-- [ ] 3.6 Add the link in `docs/engineering/STATUS.md` line 8 ("Research:" list): `research/positioning-technologies-comparison.md`. One line, no other edit in that file.
+- [x] 3.1 Create `docs/engineering/research/positioning-technologies-comparison.md` with the title, the banner line and the eight sections of design decision 2. Section 1 restates the constraints (iOS only, about 1 Hz averaged RSSI, 6-10 m spacing, no survey, 1 m grid). `positioning-methods.md` section 6 is headed "author's reasoning, NOT cited evidence", so it is named as the scope statement of the program, not given a reference id; any figure there is tagged `[source needed]` unless section 1.1 or `ble-signal-literature.md` table 1.6 carries it.
+- [x] 3.2 Section 8 first: one row per source actually used, columns id, citation as written in the repository note, `Found in` (backticked existing path plus section), `Status in repo note` copied verbatim (`abstract`, `secondary`, `[S]`, `[V]`, `yes`, ...). Sources `[B]` or `[U]` in the note do not get a row; their statements are `[source needed]`.
+- [x] 3.3 Sections 3 to 5: fill the matrix from section 8 only. BLE RSSI column from the BLE notes; UWB decision-status cell from AD-2 (cite `docs/engineering/ARCHITECTURE-DECISIONS.md`); BLE direction finding and Wi-Fi round-trip time columns `[source needed]` unless task 0.3 found a repository source. Wi-Fi fingerprinting figures, if used, are labelled "Wi-Fi fingerprinting, not round-trip time" in the cell.
+- [x] 3.4 Section 6: the AD-2 relation text of design decision 6 (estimator versus radio technology, UWB "Rejected for now" neither confirmed nor overturned, no replacement of `POSITIONING_DECISION.md` or of the benchmark and real-recording evidence). Name `AD-2` and `docs/pilot-readiness/hardware/POSITIONING_DECISION.md`.
+- [x] 3.5 Section 7: list each gap with the kind of evidence that would close it (peer-reviewed or vendor documentation read in full, an Apple platform statement on iPhone support, a measurement protocol the team would run). No result, no number, no price, no vendor.
+- [x] 3.6 Add the link in `docs/engineering/STATUS.md` line 8 ("Research:" list): `research/positioning-technologies-comparison.md`. One line, no other edit in that file.
 
 ## 4. Verify the study
 
-- [ ] 4.1 `node scripts/docs/check-technology-study.mjs docs/engineering/research/positioning-technologies-comparison.md; echo $?` prints nothing and `0`.
-- [ ] 4.2 Mutation check in a scratch copy under the session scratchpad: remove one tag, add "we measured", add "50 EUR", delete the section 7 heading; each gives exit 1 with the matching code. The repository file stays unchanged (`git diff --stat`).
-- [ ] 4.3 Manual read-through against the sources: for every `R<n>`, open the "Found in" file and confirm the figure, the condition and the status word are the same as in the study. Fix the study, not the source note.
+- [x] 4.1 `node scripts/docs/check-technology-study.mjs docs/engineering/research/positioning-technologies-comparison.md; echo $?` prints nothing and `0`.
+- [x] 4.2 Mutation check in a scratch copy under the session scratchpad: remove one tag, add "we measured", add "50 EUR", delete the section 7 heading; each gives exit 1 with the matching code. The repository file stays unchanged (`git diff --stat`).
+- [x] 4.3 Manual read-through against the sources: for every `R<n>`, open the "Found in" file and confirm the figure, the condition and the status word are the same as in the study. Fix the study, not the source note.
 
 ## 5. Final verification
 
-- [ ] 5.1 `node --test scripts/docs/check-technology-study.test.mjs` passes.
-- [ ] 5.2 `git diff --name-only origin/eng/integration...HEAD` lists only the study, the two scripts, the one line in `docs/engineering/STATUS.md`, and this change's OpenSpec files and backlog entries. It contains no path under `swift/`, `backend/`, `admin-ui/`, `tools/`, and neither `ARCHITECTURE-DECISIONS.md` nor `POSITIONING_DECISION.md`.
-- [ ] 5.3 `grep -nEi "we measured|our measurement|[$€]\s?[0-9]|[0-9]\s?(EUR|USD)" docs/engineering/research/positioning-technologies-comparison.md` prints nothing.
-- [ ] 5.4 `npx -y @fission-ai/openspec@1.3.1 validate compare-positioning-technologies-study --strict` passes.
+- [x] 5.1 `node --test scripts/docs/check-technology-study.test.mjs` passes.
+- [x] 5.2 `git diff --name-only origin/eng/integration...HEAD` lists only the study, the two scripts, the one line in `docs/engineering/STATUS.md`, and this change's OpenSpec files and backlog entries. It contains no path under `swift/`, `backend/`, `admin-ui/`, `tools/`, and neither `ARCHITECTURE-DECISIONS.md` nor `POSITIONING_DECISION.md`.
+- [x] 5.3 `grep -nEi "we measured|our measurement|[$€]\s?[0-9]|[0-9]\s?(EUR|USD)" docs/engineering/research/positioning-technologies-comparison.md` prints nothing.
+- [x] 5.4 `npx -y @fission-ai/openspec@1.3.1 validate compare-positioning-technologies-study --strict` passes.
 - [ ] 5.5 Update `docs/engineering/backlog.yaml` (status) and tick the completed boxes; open the PR against `eng/integration` listing the number of `[source needed]` cells per column under "Deviations".
 
 ## 6. Human follow-up (not run by the routine)

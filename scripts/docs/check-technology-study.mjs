@@ -123,11 +123,11 @@ export function checkStudy(text, { repoRoot = process.cwd() } = {}) {
     const id = `R${m[1]}`;
     if (defs.has(id)) add(i + 1, "DUPLICATE_REF", id);
     else defs.set(id, i + 1);
-    const bt = /`([^`]+)`/.exec(cells[2] ?? "");
-    if (!bt) {
+    const paths = [...(cells[2] ?? "").matchAll(/`([^`]+)`/g)].map((m) => m[1].split(/[\s#]/)[0]);
+    if (paths.length === 0) {
       add(i + 1, "REF_FILE_MISSING", `${id}: no backticked path in "Found in"`);
-    } else {
-      const p = bt[1].split(/[\s#]/)[0];
+    }
+    for (const p of paths) {
       if (!fs.existsSync(path.join(repoRoot, p))) add(i + 1, "REF_FILE_MISSING", p);
     }
   }
