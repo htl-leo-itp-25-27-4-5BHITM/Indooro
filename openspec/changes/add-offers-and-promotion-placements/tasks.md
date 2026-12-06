@@ -61,6 +61,7 @@
 
 - [x] 8.1 Add a short section "Angebote" to `docs/RUNBOOK.md` (read it first, keep its style): how to create an offer, what the warnings mean, that the offer price is not verified. Docs lane: only this section, no other doc edits.
 - [ ] 8.2 `(Mensch: Team-Entscheid)` Answer the open questions in `design.md` (time zone, roles, retention, price display rules) before the first real offer is shown to shoppers.
+- [ ] 8.2b `(Mensch: Contract-Ledger-Freigabe)` Team approves the block `@accepted 2026-12-06 PR #448` in `api/openapi/oasdiff-accepted-breaking.txt` (seven new `ApiErrorResponse.code` values count as response-enum additions for oasdiff against `eng/integration`; EP-97 procedure).
 - [ ] 8.3 `(Lokal: macOS/Xcode)` Hand-off for the split-off app change: decode `MobileOffersResponse`, show offers, optional stop. Not part of this change; do not edit `swift/**` here.
 
 ## 9. Final verification
