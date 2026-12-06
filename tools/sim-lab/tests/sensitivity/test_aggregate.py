@@ -7,7 +7,7 @@ import random
 import numpy as np
 import pytest
 
-from indooro_sim.sensitivity import aggregate as AG, design as D, study as ST
+from indooro_sim.sensitivity import aggregate as AG, design as D, report as RP, study as ST
 
 from .conftest import tiny_doc
 
@@ -122,6 +122,26 @@ def test_non_monotone_response_is_kept_unsmoothed_in_the_result():
     eff = r["factors"][0]["effects"]["trilateration"]["aisleCorrect"]
     assert eff["monotone"] == "non-monotone" and [round(x, 2) for x in eff["levelMeans"]] == [0.80, 0.92, 0.85]
     assert abs(eff["rangeEffect"] - 0.12) < 0.02
+
+
+def test_flat_factor_report_says_no_effect_was_detected_within_the_swept_range():
+    s = study_of([2.0, 3.5, 5.0])
+    r = assemble(s, fake_results(s, noisy({2.0: 0.900, 3.5: 0.900, 5.0: 0.900})))
+    assert r["factors"][0]["effects"]["trilateration"]["aisleCorrect"]["monotone"] == "flat"
+    text = RP.render(r)
+    assert ("aisleCorrect (trilateration): no effect was detected within the swept range (2 to 5 dB); "
+            "every level mean lies inside the base interval.") in text
+
+
+def test_non_monotone_report_lists_the_unsmoothed_level_means_in_level_order():
+    s = study_of([2.0, 3.5, 5.0])
+    r = assemble(s, fake_results(s, noisy({2.0: 0.80, 3.5: 0.92, 5.0: 0.85})))
+    eff = r["factors"][0]["effects"]["trilateration"]["aisleCorrect"]
+    assert eff["monotone"] == "non-monotone"
+    text = RP.render(r)
+    line = next(x for x in text.splitlines() if "aisleCorrect (trilateration): non-monotone response over 2 to 5 dB" in x)
+    listed = line.split("(unsmoothed, in level order): ")[1].rstrip(".").split(", ")
+    assert len(listed) == 3 and [round(float(x), 2) for x in listed] == [0.80, 0.92, 0.85]
 
 
 def test_range_effect_and_ranking_with_ranges():
