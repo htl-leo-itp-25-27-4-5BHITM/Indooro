@@ -32,7 +32,9 @@ class FakeCatalog implements CatalogReadPort, CatalogWritePort {
     }
 
     static Product copy(Product p) {
-        return new Product(p.getId(), p.getName(), p.getPrice(), p.getLayoutCode(), p.getStoreId(), p.getStoreCode());
+        Product copy = new Product(p.getId(), p.getName(), p.getPrice(), p.getLayoutCode(), p.getStoreId(), p.getStoreCode());
+        copy.setProductKey(p.getProductKey());
+        return copy;
     }
 
     @Override

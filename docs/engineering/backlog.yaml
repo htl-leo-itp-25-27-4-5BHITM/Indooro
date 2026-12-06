@@ -31,8 +31,8 @@ changes:
   - {id: add-editor-bulk-editing-and-templates, ep: EP-23, program: digitalization, wave: 2, cloud: 1, lane: editor, depends_on: [], soft: [EP-12, EP-13], status: ready}
   - {id: add-editor-route-preview,             ep: EP-24, program: digitalization, wave: 3, cloud: 1, lane: editor,   depends_on: [EP-12],            soft: [EP-13, EP-23, EP-04], status: ready-after-deps}
   - {id: add-editor-undo-redo-and-autosave,    ep: EP-54, program: digitalization, wave: 3, cloud: 1, lane: editor,   depends_on: [],                   soft: [EP-20, EP-23, EP-52], status: ready}
-  - {id: add-catalog-stable-product-key,        ep: EP-21, program: digitalization, wave: 5, cloud: 1, lane: catalog, depends_on: [EP-15],            soft: [],                   status: in-progress}
-  - {id: add-belegplan-pdf-catalog-import,     ep: EP-22, program: digitalization, wave: 2, cloud: 1, lane: catalog, depends_on: [EP-15],           soft: [EP-21],              status: ready-after-deps}
+  - {id: add-catalog-stable-product-key,        ep: EP-21, program: digitalization, wave: 5, cloud: 1, lane: catalog, depends_on: [EP-15],            soft: [],                   status: merged-open-human-tasks}
+  - {id: add-belegplan-pdf-catalog-import,     ep: EP-22, program: digitalization, wave: 2, cloud: 1, lane: catalog, depends_on: [EP-15],           soft: [EP-21],              status: in-progress}
   - {id: add-layout-underlay-calibration,      ep: EP-19, program: digitalization, wave: 2, cloud: 1, lane: layout, depends_on: [],                   soft: [EP-13],              status: ready}
   - {id: add-motion-simulation-for-pdr,        ep: EP-27, program: simulation,  wave: 4, cloud: 1, lane: simlab,   depends_on: [EP-08],                   soft: [EP-09, EP-33],       status: ready-after-deps}
   - {id: add-crowd-and-body-shadowing-simulation, ep: EP-59, program: simulation, wave: 6, cloud: 1, lane: simlab, depends_on: [EP-25, EP-08], soft: [EP-26, EP-27, EP-17], status: ready-after-deps}
@@ -56,7 +56,7 @@ changes:
   - {id: add-offline-store-package,            ep: EP-41, program: shopper,      wave: 5, cloud: 1, lane: backend-shopper, depends_on: [], soft: [EP-14, EP-15, EP-21], status: ready}
   - {id: add-guidance-instructions-model,      ep: EP-40, program: positioning, wave: 4, cloud: 2, lane: swift,    depends_on: [],                     soft: [EP-07, EP-39, EP-38], status: ready}
   - {id: add-ios-guidance-banner-ui,           ep: EP-78, program: positioning, wave: 6, cloud: 2, lane: swift,    depends_on: [EP-40],               soft: [EP-07, EP-39], status: ready-after-deps}
-  - {id: add-privacy-and-retention-controls,   ep: EP-47, program: platform,       wave: 5, cloud: 1, lane: backend-platform, depends_on: [],            soft: [EP-46, EP-48],   status: ready}
+  - {id: add-privacy-and-retention-controls,   ep: EP-47, program: platform,       wave: 5, cloud: 1, lane: backend-platform, depends_on: [],            soft: [EP-46, EP-48],   status: in-progress}
   - {id: improve-product-search-relevance,     ep: EP-42, program: shopper,        wave: 5, cloud: 1, lane: backend-shopper, depends_on: [],                  soft: [EP-21],              status: ready}
   - {id: add-product-availability-and-relocation, ep: EP-44, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-21], soft: [], status: ready-after-deps}
   - {id: add-shopper-list-refresh-by-ids,      ep: EP-79, program: shopper,      wave: 6, cloud: 2, lane: swift,    depends_on: [EP-44], soft: [EP-38, EP-74, EP-75], status: ready-after-deps}
@@ -76,9 +76,9 @@ changes:
   - {id: add-beacon-placement-optimizer,       ep: EP-60, program: simulation,  wave: 5, cloud: 1, lane: simlab,   depends_on: [EP-08, EP-09, EP-17], soft: [EP-25, EP-58, EP-16], status: ready-after-deps}
   - {id: add-demo-store-seed,                  ep: EP-72, program: quality,     wave: 5, cloud: 1, lane: backend-platform, depends_on: [EP-02], soft: [EP-12, EP-71, EP-58], status: ready}
   - {id: add-store-entrance-detection,         ep: EP-73, program: shopper,      wave: 5, cloud: 2, lane: swift,    depends_on: [],                     soft: [EP-05, EP-14, EP-41], status: ready}
-  - {id: add-local-dev-stack,                  ep: EP-71, program: quality,        wave: 5, cloud: 1, lane: docs,     depends_on: [],                     soft: [EP-72, EP-56, EP-51], status: ready}
+  - {id: add-local-dev-stack,                  ep: EP-71, program: quality,        wave: 5, cloud: 1, lane: docs,     depends_on: [],                     soft: [EP-72, EP-56, EP-51], status: merged-open-human-tasks}
   - {id: harden-field-scripts,                 ep: EP-64, program: quality,     wave: 5, cloud: 1, lane: field,    depends_on: [EP-03],              soft: [EP-25],             status: ready-after-deps}
-  - {id: add-contract-compatibility-check,     ep: EP-67, program: quality,        wave: 5, cloud: 1, lane: ci,       depends_on: [],                  soft: [EP-28],             status: ready}
+  - {id: add-contract-compatibility-check,     ep: EP-67, program: quality,        wave: 5, cloud: 1, lane: ci,       depends_on: [],                  soft: [EP-28],             status: merged-open-human-tasks}
   - {id: add-app-path-analytics-collector,    ep: EP-76, program: platform,     wave: 6, cloud: 2, lane: swift,    depends_on: [EP-46], soft: [EP-05, EP-34, EP-47], status: blocked-team}
   - {id: add-swift-core-property-and-fuzz-tests, ep: EP-69, program: foundation, wave: 5, cloud: 1, lane: swift, depends_on: [EP-01], soft: [EP-04, EP-05, EP-32, EP-34, EP-37], status: ready}
   - {id: add-routing-and-search-performance-benchmarks, ep: EP-70, program: quality, wave: 6, cloud: 1, lane: backend-platform, depends_on: [], soft: [EP-38, EP-42, EP-51], status: ready}
@@ -88,6 +88,7 @@ changes:
   - {id: add-ios-offline-store-package-client, ep: EP-74, program: shopper,        wave: 6, cloud: 2, lane: swift,    depends_on: [EP-41], soft: [EP-75, EP-76, EP-79, EP-14, EP-21, EP-44], status: ready-after-deps}
   - {id: add-admin-form-error-accessibility,   ep: EP-82, program: quality,        wave: 6, cloud: 1, lane: admin-ui, depends_on: [EP-55], soft: [EP-14, EP-21, EP-44, EP-56], status: ready-after-deps}
   - {id: wire-generated-store-families-into-benchmark-corpus, ep: EP-83, program: simulation, wave: 6, cloud: 1, lane: simlab, depends_on: [EP-58, EP-09], soft: [EP-62, EP-26, EP-17, EP-84], status: ready-after-deps}
+  - {id: add-ios-offer-stop-in-route,          ep: EP-80, program: shopper,        wave: 6, cloud: 2, lane: swift,    depends_on: [EP-45], soft: [EP-38, EP-79, EP-75, EP-74, EP-44], status: ready-after-deps}
   - {id: add-ios-shopping-list-sync-client,    ep: EP-75, program: shopper,        wave: 6, cloud: 2, lane: swift,    depends_on: [EP-43], soft: [EP-74, EP-76], status: blocked-team}
 lanes:
   swift: "swift/indooro-EinkaeuferFinal/** : one writing session at a time"
