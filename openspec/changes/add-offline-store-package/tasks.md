@@ -43,7 +43,7 @@
 
 ## 7. Verification and hand-over
 
-- [ ] 7.1 Run `cd backend/indooro_server && ./mvnw -B verify` (OpenSearch reachable as in CI).
-- [ ] 7.2 Run at the repo root `npm run contract:check` and `npx -y @fission-ai/openspec@1.3.1 validate add-offline-store-package --strict`.
-- [ ] 7.3 Check that no file outside the paths of the Impact section changed: `git diff --stat origin/eng/integration...HEAD`.
+- [x] 7.1 Run `cd backend/indooro_server && ./mvnw -B verify` (OpenSearch reachable as in CI).
+- [x] 7.2 Run at the repo root `npm run contract:check` and `npx -y @fission-ai/openspec@1.3.1 validate add-offline-store-package --strict`.
+- [x] 7.3 Check that no file outside the paths of the Impact section changed: `git diff --stat origin/eng/integration...HEAD`.
 - [ ] 7.4 (Mensch: Team) Answer the open questions in `design.md` (released rule, offline store detection directory, cache time to live, GET rate limit, 10 000 product limit against the pilot store) before the Swift client change starts.
