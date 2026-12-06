@@ -1,13 +1,13 @@
 package at.htl.service;
 
 import at.htl.model.Product;
+import at.htl.testsupport.OpenSearchAvailability;
 import at.htl.testsupport.TestPorts;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -29,7 +29,6 @@ import java.util.TreeSet;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * EP-110: the AUTHORITY for the decompounder behaviour. The index is created from
@@ -65,13 +64,7 @@ class CompoundWordListAnalysisTest {
     void setUp() throws IOException, InterruptedException {
         int port = TestPorts.configuredOpenSearchPort();
         reachable = isReachable(port);
-        if (!reachable) {
-            if ("true".equalsIgnoreCase(System.getenv("CI"))) {
-                fail("OpenSearch not reachable on localhost:" + port
-                        + " - CompoundWordListAnalysisTest must not be skipped in CI. Check the OpenSearch service of job backend-test.");
-            }
-            Assumptions.assumeTrue(false, "OpenSearch not reachable - CompoundWordListAnalysisTest skipped (localhost:" + port + ")");
-        }
+        OpenSearchAvailability.require(reachable, port, getClass().getSimpleName());
         base = "http://localhost:" + port;
         send("DELETE", "/" + INDEX, null);
         JsonNode created = JSON.readTree(send("PUT", "/" + INDEX, ProductIndexDefinition.json()));
