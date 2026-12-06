@@ -14,7 +14,7 @@ public enum PositioningStrategyError: Error, Equatable, CustomStringConvertible 
 /// A set of creatable strategies. Production code uses `PositioningStrategyRegistry.shared`; tests build their own
 /// instance and register further strategies there, so nothing half-built ever reaches the production registry.
 public final class PositioningStrategyRegistryInstance {
-    public typealias Factory = (PositioningStrategyContext, BeaconMeasurementStore?) -> any PositionEstimating
+    public typealias Factory = (PositioningStrategyContext, BeaconMeasurementStore?) throws -> any PositionEstimating
 
     private struct Entry {
         var label: String
@@ -43,6 +43,11 @@ public final class PositioningStrategyRegistryInstance {
         }
         add(.weightedCentroid, label: "Gewichteter Schwerpunkt (Referenz)", appSelectable: false) { context, _ in
             WeightedCentroidStrategy(context: context)
+        }
+        // Candidate behind a flag (`add-grid-bayes-position-estimator`); not selectable in the app until the DEBUG
+        // wiring of the app exists (tasks 7.x). The replay command and the benchmark can run it.
+        add(.gridBayes, label: "Gitter-Bayes (Test)", appSelectable: false) { context, _ in
+            try GridBayesEstimator(context: context)
         }
     }
 
@@ -79,7 +84,7 @@ public final class PositioningStrategyRegistryInstance {
         guard let entry = entries[id] else {
             throw PositioningStrategyError.unknown(id: id.rawValue, known: order.map(\.rawValue))
         }
-        return entry.factory(context, store)
+        return try entry.factory(context, store)
     }
 }
 

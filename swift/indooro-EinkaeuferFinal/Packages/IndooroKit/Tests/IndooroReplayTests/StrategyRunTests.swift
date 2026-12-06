@@ -65,7 +65,7 @@ final class StrategyRunTests: XCTestCase {
         XCTAssertThrowsError(
             try StrategyRun.run(plan: plan, layout: layout, config: .default, strategyID: PositioningStrategyID("kalman2"))
         ) { error in
-            XCTAssertEqual(error as? PositioningStrategyError, .unknown(id: "kalman2", known: ["trilateration", "weightedCentroid"]))
+            XCTAssertEqual(error as? PositioningStrategyError, .unknown(id: "kalman2", known: ["trilateration", "weightedCentroid", "gridBayes"]))
         }
     }
 }

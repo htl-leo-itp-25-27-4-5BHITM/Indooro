@@ -7,6 +7,12 @@ public struct StabilizedNavigationConfig : Sendable {
     public var confidence = ConfidenceConfig()
     public var planning = PlanningConfig()
     var motion = MotionConfig()
+    /// Strategy the app and the replay use when nothing else is chosen. The default is `trilateration`; `gridBayes` is
+    /// a candidate behind this flag (`add-grid-bayes-position-estimator`). Selection at run time:
+    /// `PositioningStrategyID.resolve`.
+    public var positioningStrategy: PositioningStrategyID = .trilateration
+    /// Constants of the `gridBayes` strategy (all provisional).
+    public var gridBayes = GridBayesConfig()
 
     public static let `default` = StabilizedNavigationConfig()
 }
