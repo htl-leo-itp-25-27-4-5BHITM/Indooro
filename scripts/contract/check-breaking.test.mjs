@@ -117,3 +117,81 @@ test("a missing head ledger exits 3", () => {
   assert.equal(code, 3);
   assert.ok(!existsSync(join(scratch, "absent.txt")));
 });
+
+// --suggest-ledger
+function jsonStub(name, jsonFile, exitCode) {
+  const file = join(scratch, name);
+  const record = join(scratch, `${name}.args`);
+  writeFileSync(file, `#!/bin/sh\nfor a in "$@"; do printf '%s\\n' "$a"; done > "${record}"\ncp "$7" "${record}.ledger" 2>/dev/null\ncat "${jsonFile}"\nexit ${exitCode}\n`);
+  chmodSync(file, 0o755);
+  return { file, record };
+}
+
+test("suggest-ledger prints sorted unique level-3 lines under a marker template and exits 2", () => {
+  // The pinned oasdiff image exits non-zero with --fail-on ERR when findings exist; the exit follows the findings.
+  const s = jsonStub("sug1.sh", fx("oasdiff-findings.json"), 1);
+  const ledgerBefore = readFileSync(fx("ledger-ok.txt"));
+  const { code, out } = run(clean(["--suggest-ledger"]), { INDOORO_OASDIFF_CMD: s.file });
+  assert.equal(code, 2, out);
+  assert.match(out, /^# @accepted \d{4}-\d{2}-\d{2} PR #<n>: <reason/m);
+  const lines = out.split("\n").filter(line => /^(GET|POST) \//.test(line));
+  assert.deepEqual(lines, [
+    "GET /api/alpha added the new `ALPHA` enum value to the `code` response property for the response status `400`",
+    "POST /api/zeta added the new `ZETA` enum value to the `code` response property for the response status `400`",
+  ]);
+  assert.ok(!out.includes("note only"));
+  assert.ok(readFileSync(fx("ledger-ok.txt")).equals(ledgerBefore));
+});
+
+test("suggest-ledger passes --format json and the comment-free ledger copy to oasdiff", () => {
+  const s = jsonStub("sug2.sh", fx("oasdiff-findings.json"), 1);
+  run(clean(["--suggest-ledger"]), { INDOORO_OASDIFF_CMD: s.file });
+  const args = readFileSync(s.record, "utf8").trim().split("\n");
+  assert.deepEqual(args.slice(3, 6), ["--fail-on", "ERR", "--err-ignore"]);
+  assert.deepEqual(args.slice(7), ["--format", "json"]);
+  const copy = readFileSync(`${s.record}.ledger`, "utf8").split("\n").filter(Boolean);
+  assert.equal(copy.length, 2);
+  assert.ok(copy.every(line => !line.startsWith("#")));
+});
+
+test("suggest-ledger with an empty findings array prints no ledger line and exits 0", () => {
+  const s = jsonStub("sug3.sh", fx("oasdiff-findings-empty.json"), 0);
+  const { code, out } = run(clean(["--suggest-ledger"]), { INDOORO_OASDIFF_CMD: s.file });
+  assert.equal(code, 0, out);
+  assert.ok(!out.split("\n").some(line => /^(GET|POST|PUT|PATCH|DELETE) \//.test(line)));
+  assert.ok(!/@accepted/.test(out.replace(/^static rules.*$/m, "")));
+});
+
+test("suggest-ledger lists a duplicate finding once", () => {
+  const s = jsonStub("sug4.sh", fx("oasdiff-findings.json"), 1);
+  const { out } = run(clean(["--suggest-ledger"]), { INDOORO_OASDIFF_CMD: s.file });
+  assert.equal(out.split("\n").filter(line => line.startsWith("POST /api/zeta")).length, 1);
+});
+
+test("suggest-ledger with a missing oasdiff executable exits 3 and says oasdiff did not run", () => {
+  const { code, out } = run(clean(["--suggest-ledger"]), { INDOORO_OASDIFF_CMD: "/nonexistent" });
+  assert.equal(code, 3, out);
+  assert.match(out, /oasdiff did not run/);
+});
+
+test("suggest-ledger with plain text output exits 3 and says the output was not JSON", () => {
+  const plain = join(scratch, "plain.txt");
+  writeFileSync(plain, "Error: something broke\n");
+  const s = jsonStub("sug5.sh", plain, 0);
+  const { code, out } = run(clean(["--suggest-ledger"]), { INDOORO_OASDIFF_CMD: s.file });
+  assert.equal(code, 3, out);
+  assert.match(out, /not JSON/);
+});
+
+test("suggest-ledger together with --static-only is a usage error (3)", () => {
+  const { code, out } = run(clean(["--suggest-ledger", "--static-only"]));
+  assert.equal(code, 3, out);
+  assert.match(out, /--suggest-ledger/);
+});
+
+test("suggestLedger is pure: level 3 only, unique, code-unit order", async () => {
+  const { suggestLedger } = await import("./check-breaking.mjs");
+  const findings = JSON.parse(readFileSync(fx("oasdiff-findings.json"), "utf8"));
+  assert.equal(suggestLedger(findings).length, 2);
+  assert.deepEqual(suggestLedger([]), []);
+});
