@@ -18,7 +18,7 @@ Non-Goals: decode rules; clamping elements into the grid; a new `LayoutElement` 
 - Alternative: only convert safely (`NumericConversion.int`, nil gives no cells) and keep `hasUsableGeometry` unchanged. Rejected as the sole fix: access cells compute a centre `x + width / 2` in `Double` and compare distances (`AccessCells.swift` lines 84-85 and 200-201); a value near `greatestFiniteMagnitude` overflows to infinity there (no trap, but a meaningless target). One definition of usable geometry keeps the three consumers equal. The safe conversion is still added as the second layer (D3) so totality does not depend on the guard.
 - Spatial-model divergence: the reference (`spatial/reference/spatial_model.py`) treats a finite size above 2000 as valid. After this change Swift ignores such elements, but only code-built ones can contain them (decode rejects them), so no vector is affected; one sentence in `spatial/DIVERGENCES.md` section 2 (task 2.8) records it. Open question 1.
 
-**D2. Non-finite `rotation`: element unusable, not "unrotated".** Alternative: treat NaN/infinity as no rotation. Rejected: guessing the user's intent; for infinity the decoder only produces it with a non-default `nonConformingFloatDecodingStrategy`, i.e. a deliberately lenient reader, and ignoring the element is the same outcome the model gives for other non-finite numbers. A finite huge rotation (1e300) stays valid: `rotationDegrees * .pi / 180`, `cos` and `sin` are finite. `accessAngle` is unchanged: `ShelfAccessCells` already ignores it when not finite and `truncatingRemainder(dividingBy: 360)` makes the rest safe; a test pins 1e300.
+**D2. Non-finite `rotation`, and a finite one whose radians overflow: element unusable, not "unrotated".** `Double.greatestFiniteMagnitude * .pi / 180` is infinite, so `cos`/`sin` are NaN and `Int(floor(NaN))` traps; this variant needs no lenient decoder (reviewer scratch run with `rotation: 1.7e308`, default `JSONDecoder`) and is the reachable one. `hasUsableGeometry` therefore tests `rotation.isFinite && (rotation * .pi / 180).isFinite`. Alternative: treat NaN/infinity as no rotation. Rejected: guessing the user's intent; for infinity the decoder only produces it with a non-default `nonConformingFloatDecodingStrategy`, i.e. a deliberately lenient reader, and ignoring the element is the same outcome the model gives for other non-finite numbers. A finite `rotation` up to about 5.7e307 (for example 1e300) stays valid: `rotationDegrees * .pi / 180`, `cos` and `sin` are finite. Alternative: reduce `rotation` modulo 360 before the multiplication. Rejected: it changes the floating-point result of ordinary rotations such as 450 by rounding and could move golden cells for no gain. `accessAngle` is unchanged: `ShelfAccessCells` already ignores it when not finite and `truncatingRemainder(dividingBy: 360)` makes the rest safe; a test pins 1e300.
 
 **D3. Safe conversion at the conversion sites (second layer).** In the unrotated branch:
 
@@ -49,8 +49,8 @@ static func axisAlignedCells(x: Double, y: Double, width: Double?, height: Doubl
 | Input | Result |
 |---|---|
 | `x`, `y`, `width`, `height` NaN, infinite, or abs > 2000 | element ignored (no cells, no target, no entrance) |
-| `rotation` NaN or infinite | element ignored |
-| `rotation` finite, any size | as before |
+| `rotation` NaN, infinite, or finite with `rotation * .pi / 180` infinite (abs above about 5.7e307) | element ignored |
+| `rotation` finite, radians finite | as before |
 | `GridSize` NaN, negative, infinite, > 1000 | `columns`/`rows` saturate to 0...1000 |
 | `fromLayout`/`ShelfAccessCells` with negative or huge `Int` grid | normalised to 0...1000, empty graph for 0 |
 
