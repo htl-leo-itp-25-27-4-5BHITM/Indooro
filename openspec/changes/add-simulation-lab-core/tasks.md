@@ -17,7 +17,7 @@
 - [x] 2.1 Write `tests/test_spatial_vectors.py` that loads every `spatial/vectors/*.json` and compares blocked cells, walkable cells, components and aisle segments (ids, orientation, cells) with `indooro_sim.spatial.derive(layout, cell_size)`; expect failure until 2.2 exists.
 - [x] 2.2 Implement `indooro_sim/spatial.py` following `spatial-store-model` exactly (rotated elements by exact rectangle at cell centres, per-type blocking rule, shelf access cells, aisle segments). Make the vector test pass.
 - [x] 2.3 Turn `layout.py::StoreGrid` into an adapter over `spatial.derive` (keep `walkable`, `walkable_cells`, `shortest_path`, `aisle_labels`, `crossings`, `blocked_length`); make `blocked_length` and `crossings` numpy-vectorised; add `tests/test_layout.py` (demo supermarket 40 x 60 loads, test room loads, A* deterministic tie-break).
-- [ ] 2.4 Re-run `experiments/sprint_beacon_signal.py --quick` and `experiments/uji_library.py` (if data present) and record in MODEL.md changelog whether the vector-derived aisles change any reported number; do not rewrite committed research results in this change.
+- [x] 2.4 Re-run `experiments/sprint_beacon_signal.py --quick` and `experiments/uji_library.py` (if data present) and record in MODEL.md changelog whether the vector-derived aisles change any reported number; do not rewrite committed research results in this change.
 
 ## 3. Parameters, randomness, signal model
 

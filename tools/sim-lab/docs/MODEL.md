@@ -167,6 +167,10 @@ Therefore simulated results rank estimators under stated assumptions and are nev
     cell). Re-running `experiments/sprint_beacon_signal.py --quick` on the demo supermarket before and after only this
     change gave identical numbers in E1 to E4 (the demo layout has shelves, checkouts and an entrance only). The UJI experiment
     needs `research-data/`, which is not in the repository; it was not re-run.
+  - After the whole refactor (keyed random streams, p1m -66) the same quick run gives different numbers for the same seed:
+    mean absolute change of the median error over the 28 E4 cells 0.47 m, maximum 1.7 m (quick mode has few runs per cell;
+    the ranking of the estimators in the Standard world at 8 m spacing is unchanged: the Bayes filters 1.6 to 1.7 m, the
+    trilateration variants 5.1 to 6.2 m). Committed research results are not rewritten.
   - New: AR(1) temporal term (off), observation chain with `accuracy` and `proximity`, scenario files, CLI.
   - Shelf loss is computed at the exact receiver position (cached per position), not per 0.25 m bucket as the design
     proposed; the run time budget is met without bucketing.
