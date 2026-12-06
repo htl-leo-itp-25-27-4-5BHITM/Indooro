@@ -102,20 +102,26 @@ public class AdminProductResource extends AdminApiSupport {
                                @QueryParam("q") String query,
                                @QueryParam("sort") String sort,
                                @QueryParam("routable") Boolean routable,
+                               @QueryParam("availability") String availability,
                                @QueryParam("storeId") String storeId,
                                @QueryParam("storeCode") String storeCode) {
         ResolvedStore store = requireStoreAccess(storeId, storeCode);
+        String availabilityFilter = normalizeAvailabilityFilter(availability);
 
         try {
             if (page != null) {
                 int normalizedPage = normalizePage(page);
                 int normalizedSize = normalizePageSize(size);
                 String normalizedSort = normalizeProductSort(sort);
+                if (availabilityFilter != null) {
+                    return openSearchService.searchAdminProductsPage(query, normalizedPage, normalizedSize, normalizedSort,
+                            routable, availabilityFilter, store.id().toString(), store.storeCode());
+                }
                 return openSearchService.searchAdminProductsPage(query, normalizedPage, normalizedSize, normalizedSort,
                         routable, store.id().toString(), store.storeCode());
             }
-            if (sort != null || routable != null) {
-                throw new BadRequestException("Sortierung und Routbar-Filter erfordern paginierte Produktlisten.");
+            if (sort != null || routable != null || availabilityFilter != null) {
+                throw new BadRequestException("Sortierung, Routbar- und Verfügbarkeitsfilter erfordern paginierte Produktlisten.");
             }
             // Preserve the array response for existing clients that have not adopted paging yet.
             int legacySize = normalizeProductListSize(size);
@@ -130,6 +136,14 @@ public class AdminProductResource extends AdminApiSupport {
                     Response.Status.INTERNAL_SERVER_ERROR
             );
         }
+    }
+
+    private String normalizeAvailabilityFilter(String availability) {
+        if (availability == null || availability.isBlank()) return null;
+        return switch (availability) {
+            case "AVAILABLE", "UNAVAILABLE", "RELOCATED" -> availability;
+            default -> throw new BadRequestException("availability muss AVAILABLE, UNAVAILABLE oder RELOCATED sein.");
+        };
     }
 
     private String normalizeProductSort(String sort) {

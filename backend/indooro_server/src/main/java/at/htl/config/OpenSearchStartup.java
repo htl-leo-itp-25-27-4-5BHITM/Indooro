@@ -84,7 +84,7 @@ public class OpenSearchStartup {
             ensureCategoryIndex();
             categoryService.seedIfEmpty();
             ensureProductIndex();
-            openSearchService.ensureProductKeyMapping();
+            openSearchService.ensureProductMappings();
             prepared = true;
             LOG.info("OpenSearch indices are prepared");
         } catch (IOException | OpenSearchException e) {
