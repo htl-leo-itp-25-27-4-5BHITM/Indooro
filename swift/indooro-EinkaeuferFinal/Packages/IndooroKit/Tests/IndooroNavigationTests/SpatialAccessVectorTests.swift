@@ -65,4 +65,22 @@ final class SpatialAccessVectorTests: XCTestCase {
                        ["blocking-types-6x3", "boundary-triangle-edge-inclusive", "outside-store-boundary"],
                        "skipped cases: a new silent skip must be listed here")
     }
+
+    /// Scenario "Access-cell runner uses the same locator": both runners resolve the vectors through
+    /// `SpatialVectorFiles.directory()` and turn a lookup error into `XCTFail`, never into a skip; the locator itself fails
+    /// for a missing directory (SpatialVectorFilesTests, SpatialGridVectorTests::testMissingVectorsDirectoryFailsThroughTheHelper).
+    func testBothRunnersUseTheSharedLocatorAndFailInsteadOfSkipping() throws {
+        let tests = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        for name in ["SpatialAccessVectorTests.swift", "SpatialGridVectorTests.swift"] {
+            let source = try String(contentsOf: tests.appendingPathComponent(name), encoding: .utf8)
+            XCTAssertTrue(source.contains("try SpatialVectorFiles.modelCases(in: SpatialVectorFiles.directory())"), "\(name) must use the shared locator")
+            XCTAssertTrue(source.contains("XCTFail(\"\\(error)\")"), "\(name) must fail on a locator error")
+            XCTAssertFalse(source.contains("XCTSkip" + "("), "\(name) must not skip when vectors are missing")
+            XCTAssertFalse(source.contains("throw " + "XCTSkip"), "\(name) must not skip when vectors are missing")
+        }
+        let missing = "/nonexistent-indooro-vectors-\(UUID().uuidString)"
+        XCTAssertThrowsError(try SpatialVectorFiles.directory(override: missing)) { error in
+            XCTAssertTrue("\(error)".contains(missing), "\(error)")
+        }
+    }
 }
