@@ -250,6 +250,48 @@ Once per run, after the first batch of merges, by one `haiku` agent or the orche
   --delete-branch`), unless another open pull request is stacked on it.
 - Local worktrees of finished agents are removed (`git worktree remove`, `git worktree prune`).
 
+## 3h. Rules from the course check of 2026-12-06 22:40 UTC
+
+Hand-over (3 cases in 12 hours: double claim of EP-104 after a limit pause, EP number 106 given twice, planner
+commits pushed to an already merged branch):
+
+- **Re-read after every pause.** A session that was paused by the usage limit, or that made no push of its own for
+  more than 20 minutes, repeats section 1 steps 2 and 4 (pull, last 60 log lines, open PRs) before its next
+  `CLAIM`, before it starts an agent and before it pushes to a branch. A `CLAIM` is valid only if the line is on
+  `origin/eng/integration` after the push and no older `CLAIM` of another session for the same change follows the
+  last `DONE`/`END`/hand-over note of that change.
+- **EP numbers are reserved by a push.** A planner takes the next free EP number by pushing the queue row with
+  that number first (the planning `CLAIM` commit). Push rejected or number present after `pull --rebase`: take the
+  next number before any file of the change is written.
+- **Log times come from the clock.** Every log line is appended by a command that calls `date -u` itself
+  (`echo "NOTE  $(date -u +%Y-%m-%dT%H:%MZ) …"`), never with a time typed from memory.
+- **No push to a merged branch.** Before pushing to an `eng/*` branch, check that its pull request is not merged
+  or closed (`gh api repos/<owner>/<repo>/pulls?head=<owner>:<branch>&state=all`). Merged: new branch from
+  `eng/integration`, new pull request.
+
+Actions use (2173 runs in 11.7 hours, limit 900 per 12 hours; measured with the Actions API on 2026-12-06):
+
+- **Merges without code carry `[skip ci]`.** A pull request whose diff changes only `openspec/**`, `docs/**` or
+  `*.md` (plans, scenario matrix, documents) is merged with `[skip ci]` in the merge commit title (REST:
+  `gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=merge -f commit_title="Merge #<n> <id>
+  [skip ci]"`). Its own checks ran on the pull request. 16 such merges caused 224 runs on #284 in this period.
+- **Two merge slots per hour.** Code merges into `eng/integration` are collected and done in one batch at about
+  minute 00 and minute 30, by whichever session can merge. Between the slots, ready pull requests wait in the
+  `MERGE-READY` line. This replaces "within the same 20 minutes" in section 3c.
+- **A red check on #284 that fails twice is not a flake.** The test `ReportPage.test.tsx › plan page requires a
+  note to confirm the scale` of `tools/beacon-lab` failed on #284 again after its fix #472 (runs 47707156676 and
+  47710458993). No further merge that touches `tools/beacon-lab/**` until it is fixed at the cause (not by a
+  longer timeout) and has passed 20 repeated runs under load; this is the next change of the `beaconlab` lane.
+- **A known-red job must be read, not waved through.** While `admin-ui-browser` is red because of the 11 visual
+  baselines (products, layout editor), every pull request that touches `admin-ui/**` quotes the list of failed
+  tests of its last run in the pull request and compares it with these 11 names. Any other failed test blocks
+  the merge.
+- **Verification tasks proven by CI are ticked.** A task whose command ran green in CI on the last head of the
+  pull request is ticked with the run number before the merge (EP-54 tasks 4.3 and 5.1 were merged unticked
+  although CI had run them).
+- **Scenario matrix before `DONE`.** The rows of a change are added to `routine/SCENARIO-MATRIX.md` in the same
+  bookkeeping commit as its `DONE` line (15 merged changes with 244 scenarios had no rows at this check).
+
 ## 4. Use the whole usage window
 
 The owner wants every usage window used completely. Therefore:
