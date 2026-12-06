@@ -168,9 +168,10 @@ final class GridBayesOutputTests: XCTestCase {
         for value in e.cellMarginal { XCTAssertEqual(value, uniform, accuracy: 1e-15) }
     }
 
-    /// Spec scenario "Five epochs of silence". Longer silence is different: the censored term of the silent beacons then
-    /// pulls the belief toward cells far from every beacon and the spread shrinks again (finding in the implementation
-    /// note), so the test pins five epochs and records that the estimate keeps being published for ten.
+    /// Characterisation test, NOT the spec scenario "Ten epochs of silence" (that scenario is not met, task 3.6 stays
+    /// open): after about five silent epochs the censored term of the silent beacons pulls the belief toward cells far
+    /// from every beacon and the spread shrinks again (finding in the implementation note). This pins five epochs and
+    /// that the estimate keeps being published for ten.
     func testFiveSilentEpochsWidenTheBeliefAndTheEstimateIsStillPublished() throws {
         let model = try GridBayesFixtures.model(
             GridBayesFixtures.grid(["............", "..AAAA.BBBB.", "............", "............", "..CCCC.DDDD.", "............"]),

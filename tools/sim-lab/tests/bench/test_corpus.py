@@ -72,7 +72,7 @@ def test_expand_counts_and_order(manifest):
 def test_world_is_applied_below_the_scenario_and_offset_is_added(manifest):
     spec = C.RunSpec("scoring", "gen-a", "crowd-body", "heldout-1", 1001, "mismatched")
     doc = C.resolved_scenario(manifest, spec)
-    assert doc["world"]["p1m_dbm"] == -60.5 and doc["world"]["body_loss_db"] == 15      # the scenario's own value wins
+    assert doc["world"]["p1m_dbm"] == -63.0 and doc["world"]["body_loss_db"] == 15      # the scenario's own value wins
     assert doc["device"]["offsetDb"] == 1.5
     off = C.RunSpec("scoring", "gen-a", "device-offset", "heldout-2", 1001, "mismatched")
     assert C.resolved_scenario(manifest, off)["device"]["offsetDb"] == -8 - 2.0

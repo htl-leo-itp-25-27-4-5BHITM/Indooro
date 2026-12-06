@@ -3,7 +3,7 @@
  "name": "heldout-1",
  "description": "held-out scoring world 1: optimistic-side values inside the registry ranges, never used for tuning; simulated, not a forecast",
  "params": {
-  "p1m_dbm": -60.5,
+  "p1m_dbm": -63.0,
   "path_loss_n": 2.1,
   "sigma_shadow_db": 4.0,
   "d_corr_m": 2.0,

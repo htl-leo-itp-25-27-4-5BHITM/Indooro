@@ -155,10 +155,10 @@ The belief SHALL start uniform over all `(o, i)`. `reset(to: point)` SHALL set `
 - **WHEN** the outputs are read after the next update without observations
 - **THEN** the point is within 1 m of A and `confidence` is above 0.5
 
-#### Scenario: Five epochs of silence
+#### Scenario: Ten epochs of silence
 - **GIVEN** a converged belief with confidence above 0.8
-- **WHEN** five epochs without any heard beacon follow
-- **THEN** `spreadRadiusMeters` is larger than before, `confidence` is smaller than before, and the estimate is still published (the prototype shows the same: with longer silence the censored term of the silent beacons moves the belief toward cells far from every beacon and the spread shrinks again, see the implementation note)
+- **WHEN** ten epochs without any heard beacon follow
+- **THEN** `spreadRadiusMeters` is larger than before, `confidence` is smaller than before, and the estimate is still published
 
 #### Scenario: Relocation
 - **GIVEN** a converged belief and then clean model observations of a position 15 m away

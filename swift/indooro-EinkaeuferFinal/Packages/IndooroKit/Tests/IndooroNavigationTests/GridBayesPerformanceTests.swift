@@ -3,9 +3,6 @@ import IndooroModels
 import IndooroNavigation
 import IndooroNavigationTestKit
 import XCTest
-#if canImport(Darwin)
-import Darwin
-#endif
 
 /// Information values only (no assertion on timing): P50/P95 of one update and the memory delta for the demo layout
 /// with 40 beacons and 17 offsets. The binding measurement is Instruments on a device (task 6.3, open).
@@ -13,18 +10,13 @@ import Darwin
 /// numbers are not representative).
 final class GridBayesPerformanceTests: XCTestCase {
     private func residentBytes() -> Int? {
-        #if canImport(Darwin)
-        var info = mach_task_basic_info()
-        var count = mach_msg_type_number_t(MemoryLayout<mach_task_basic_info>.size / MemoryLayout<natural_t>.size)
-        let result = withUnsafeMutablePointer(to: &info) {
-            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { task_info(mach_task_self_, task_flavor_t(MACH_TASK_BASIC_INFO), $0, &count) }
-        }
-        return result == KERN_SUCCESS ? Int(info.resident_size) : nil
-        #else
+        #if os(Linux)
         guard let text = try? String(contentsOfFile: "/proc/self/statm", encoding: .utf8) else { return nil }
         let fields = text.split(separator: " ")
         guard fields.count > 1, let pages = Int(fields[1]) else { return nil }
         return pages * 4096
+        #else
+        return nil // no Apple-only import in a portable target; the delta is reported as NaN there
         #endif
     }
 

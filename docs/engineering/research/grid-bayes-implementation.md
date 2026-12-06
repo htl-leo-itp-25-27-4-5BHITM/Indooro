@@ -67,11 +67,10 @@ The teleport vector: after the 15 m jump the mass within 3 m of the new position
 
 ## Findings (not fixed here)
 
-- **Long silence collapses the belief.** With every beacon silent for several epochs the censored term pushes the belief
+- **Long silence collapses the belief (spec scenario "Ten epochs of silence" NOT met, task 3.6 open).** With every beacon silent for several epochs the censored term pushes the belief
   to cells far from all beacons: spread first grows (store layout, 4 beacons: 1.5 m, 2.7 m, 4.6 m), then shrinks again
   (2.9 m after 5 further epochs, 1.5 m after 11) and confidence returns to about 0.95. The prototype behaves the same (see the `silence-5-epochs` and `no-beacon-heard` vectors), so the scenario text
-  "ten epochs of silence: spread larger and confidence smaller than before" did not hold; the delta spec now says five
-  epochs (deviation, see the PR) and the test pins five. Candidates for a later change: a smaller `missWeight` for
+  "ten epochs of silence: spread larger and confidence smaller than before" does not hold. The spec text is unchanged and the requirement is open; the test pins five epochs only as a characterisation. Candidates for a later change: a smaller `missWeight` for
   repeated silence, or a silence budget after which the belief diffuses without the censored term.
 - **Reachable set after a long hold.** The reachable radius grows with the time since the position was adopted
   (spec text). A user who stands for 20 s therefore has a radius of 26 cells; the rule then no longer prevents a jump

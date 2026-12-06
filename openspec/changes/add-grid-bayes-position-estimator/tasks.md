@@ -28,7 +28,8 @@
 - [x] 3.3 Outputs (D7): point, covariance, spread radius, confidence, aisle posterior, top-3, open-area mass, offset mean; nil before the first valid observation. Tests `GridBayesOutputTests`: two-beacon corridor (point (2.5, 1.5), confidence 0.889 ± 0.005), bimodal belief, aisle masses sum to 1. Test blocked-edge and speed-bound read-outs, hold-time accumulation, relocalisation after sustained fresh contradictory evidence, and timer reset on silence.
 - [x] 3.4 Epoch scheduler (D6) and the `PositionEstimating` adapter: converts `PositionEstimate` fields, `strategy id "gridBayes"`, age of the last update, `parametersOrigin`. Test `GridBayesSchedulerTests` (ticks at 0.35 s, silence epochs, first update waits for an observation).
 - [x] 3.5 Registration: factory case, config enum value, replay CLI option `--strategy gridBayes` (through the registry; the DEBUG selection in the app is task 7.2); test that the default is `trilateration` and that `gridBayes` is rejected only if the model cannot be built (no beacons, no walkable cells) with a clear error.
-- [x] 3.6 Initialisation tests: `reset(to:)` seed (within 1 m of the cell, confidence > 0.5), `reset(to: nil)` uniform, ten silent epochs widen the spread, relocation epoch count equals the `teleport-15m` vector.
+- [ ] 3.6 Initialisation tests: `reset(to:)` seed (within 1 m of the cell, confidence > 0.5), `reset(to: nil)` uniform, ten silent epochs widen the spread, relocation epoch count equals the `teleport-15m` vector.
+  - NOT MET (open, Found-not-fixed): the spec scenario "Ten epochs of silence" does not hold, because after about five silent epochs the censored term moves the belief toward cells far from every beacon and the spread shrinks again (see `docs/engineering/research/grid-bayes-implementation.md`, Findings). The scenario text is unchanged; `GridBayesOutputTests` pins only the five-epoch behaviour as a characterisation test, not as the requirement. Needs a design decision (smaller `missWeight` for repeated silence or a silence budget).
 
 ## 4. Cross-check and determinism
 
@@ -39,7 +40,8 @@
 ## 5. Replay and benchmark
 
 - [x] 5.1 Run `indooro-replay --strategy gridBayes` on `NavigationFixtures/synthetic/synthetic-testraum-2026-10-19-1.jsonl` and on one recording from `add-simulation-lab-core` if merged; check that the output file is identical across two runs and write the command lines into the PR.
-- [x] 5.2 Add `gridBayes` to the benchmark strategy list of `add-positioning-benchmark-harness` (`tools/sim-lab`, strategy names from `indooro-replay`); run the first scoring-suite run, commit the report labelled simulated with the gate table of `design.md` D12. Needs to finish: EP-09 merged and the scored report committed with metre error, wrong-aisle, jump rate and calibration gates. This task does not block implementation start.
+- [ ] 5.2 Add `gridBayes` to the benchmark strategy list of `add-positioning-benchmark-harness` (`tools/sim-lab`, strategy names from `indooro-replay`); run the first scoring-suite run, commit the report labelled simulated with the gate table of `design.md` D12. Needs to finish: EP-09 merged and the scored report committed with metre error, wrong-aisle, jump rate and calibration gates. This task does not block implementation start.
+  - Gate NOT MET and no valid scored run: the audit (`mismatch-margin`, `no-shared-parameters`) rejects the gridBayes defaults against `heldout-1` and `nominal`; the held-out world was not changed. `gridBayes` is therefore not in the corpus strategy lists. See the PR body, section "Gate not met".
 - [ ] 5.3 Write the proposal of numeric tolerances for the gate from the first run into the PR and `docs/engineering/research/` note; the team confirms. (Mensch: Team bestaetigt Toleranzen)
 
 ## 6. Performance and memory
