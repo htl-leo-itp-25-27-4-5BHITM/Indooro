@@ -5,7 +5,8 @@ name: Positioning benchmark
 # prediction on synthetic recordings, not a measurement of the real system. Docs: tools/sim-lab/docs/BENCHMARK.md.
 #
 # smoke    pull requests that touch the estimators, the simulator, the recording format or the spatial model
-# scoring  nightly, on manual dispatch and on pull requests labelled `run-benchmark` (the paths filter below still applies)
+# scoring  nightly, on manual dispatch and on pull requests labelled `run-benchmark` (the paths filter below still applies);
+#          the same job also runs the suite store-families (generated stores, EP-83) and uploads it as a separate artefact
 #
 # Exit codes of `simlab benchmark`: 2 invalid input or schema, 3 replay or generation failure, 4 regression,
 # 5 baseline stale. Every one of them fails the job.
@@ -148,6 +149,9 @@ jobs:
       - name: Anti-circularity audit (no replay)
         run: simlab benchmark audit --suite scoring
 
+      - name: Anti-circularity audit of the store families (no replay, verifies the committed families)
+        run: simlab benchmark audit --suite store-families
+
       - name: Run the scoring suite
         run: simlab benchmark run --suite scoring --jobs 2 --out "$RUNNER_TEMP/bench/scoring" --work "$RUNNER_TEMP/bench/work"
 
@@ -172,4 +176,27 @@ jobs:
         with:
           name: benchmark-scoring
           path: ${{ runner.temp }}/bench/scoring
+          if-no-files-found: ignore
+
+      - name: Run the store-families suite
+        if: ${{ !cancelled() }}
+        run: simlab benchmark run --suite store-families --jobs 2 --out "$RUNNER_TEMP/bench/store-families" --work "$RUNNER_TEMP/bench/work"
+
+      - name: Check the store families against the baseline (exit 4 regression, 5 stale)
+        if: ${{ !cancelled() }}
+        run: simlab benchmark check --result "$RUNNER_TEMP/bench/store-families/result.json"
+
+      - name: Report (store families)
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/bench/store-families/result.json" ]; then
+            simlab benchmark report --result "$RUNNER_TEMP/bench/store-families/result.json" --run-info "$RUNNER_TEMP/bench/store-families/run.json" --out "$RUNNER_TEMP/bench/store-families/report.md"
+            head -40 "$RUNNER_TEMP/bench/store-families/report.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-store-families
+          path: ${{ runner.temp }}/bench/store-families
           if-no-files-found: ignore
