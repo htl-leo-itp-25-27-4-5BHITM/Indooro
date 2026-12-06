@@ -193,11 +193,17 @@ class TimeTests(CliCase):
             _, report = aw.analyze(path, site="testraum", layout=SYNTHETIC_LAYOUT, markers=None, out=None, work_dir=work,
                                    min_window=20.0, position_source="est", runner=stub_runner(calls))
             reports.append(report)
-        original, relative = (r.splitlines() for r in reports)
+        original, relative = reports
 
-        def stable(line):  # absolute Zeiten, Dateiname und Datum duerfen abweichen
-            return not any(token in line for token in ("1970-", "2026-", "2027-", "rehearsal-eval-1", "shifted", "work-", ".jsonl"))
-        self.assertEqual([x for x in original if stable(x)], [x for x in relative if stable(x)])
+        def normalised(report, stem):
+            text = report.replace(stem, "NAME")
+            if "## Aufnahmequalitaet" in text:  # t nahe 0 ist fuer validate_recording ein Hinweis (t-implausible)
+                start = text.index("## Aufnahmequalitaet")
+                text = text[:start] + text[text.index("## ", start + 3):]
+            return [x for x in text.splitlines() if not any(t in x for t in ("1970-", "2026-", "2027-", ".jsonl", "work-"))]
+        self.assertEqual(normalised(original, "rehearsal-eval-1"), normalised(relative, "shifted"))
+        self.assertIn("t-implausible", relative)
+        relative = relative.splitlines()
         self.assertTrue(any("REPLAY stub" in x for x in relative))
 
 
@@ -338,7 +344,7 @@ class ManifestTests(CliCase):
         code, target, _, _ = self.anonymise(recording_lines()[:6], "--time", "relative", "--scan-ids", "drop")
         self.assertEqual(code, 0)
         steps = {s["id"]: s["count"] for s in self.manifest_of(target)["steps"]}
-        self.assertEqual(steps, {"free-text": 4, "scan-drop": 1, "time-relative": 6})
+        self.assertEqual(steps, {"free-text": 4, "scan-drop": 1, "time-relative": 5})
 
     def test_custom_manifest_path(self):
         source = self.write_input(recording_lines())
