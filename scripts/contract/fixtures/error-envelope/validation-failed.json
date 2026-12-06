@@ -1,0 +1,15 @@
+{
+  "status": 400,
+  "error": "Eingaben ungültig.",
+  "method": "POST",
+  "path": "/api/regions",
+  "timestamp": "2026-12-05T10:00:00Z",
+  "type": "about:blank",
+  "title": "Ungültige Anfrage",
+  "detail": "Eingaben ungültig.",
+  "instance": "/api/regions",
+  "code": "VALIDATION_FAILED",
+  "violations": [
+    { "field": "name", "message": "must not be blank" }
+  ]
+}

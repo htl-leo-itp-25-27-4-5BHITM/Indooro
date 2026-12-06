@@ -107,6 +107,14 @@ final class SpatialModel {
      * without a usable grid yields a model without cells.
      */
     static SpatialModel derive(JsonNode layout) {
+        return derive(layout, null);
+    }
+
+    /**
+     * Same as {@link #derive(JsonNode)}; when {@code counter} is not null, the work of the loops is added to it
+     * (locals are summed once after the loops, the derived model is identical).
+     */
+    static SpatialModel derive(JsonNode layout, WorkCounter counter) {
         JsonNode grid = layout == null ? null : layout.get("gridSize");
         int cols = grid == null ? 0 : gridDimension(grid.get("width"));
         int rows = grid == null ? 0 : gridDimension(grid.get("height"));
@@ -124,17 +132,31 @@ final class SpatialModel {
         }
         int cells = cols * rows;
         boolean[] blocked = new boolean[cells];
+        long[] marked = {0};
+        IntConsumer mark = counter == null ? cell -> blocked[cell] = true : cell -> {
+            blocked[cell] = true;
+            marked[0]++;
+        };
         for (Element element : elements) {
             if (element.blocks()) {
-                forEachFootprintCell(element, cols, rows, cell -> blocked[cell] = true);
+                forEachFootprintCell(element, cols, rows, mark);
             }
         }
         double[][] polygon = boundary(layout);
         boolean[] walkable = new boolean[cells];
+        long polygonTests = 0;
         for (int j = 0; j < rows; j++) {
             for (int i = 0; i < cols; i++) {
                 int cell = j * cols + i;
-                walkable[cell] = !blocked[cell] && (polygon == null || inPolygon(i + 0.5, j + 0.5, polygon));
+                if (blocked[cell]) {
+                    continue;
+                }
+                if (polygon == null) {
+                    walkable[cell] = true;
+                } else {
+                    polygonTests++;
+                    walkable[cell] = inPolygon(i + 0.5, j + 0.5, polygon);
+                }
             }
         }
 
@@ -142,6 +164,8 @@ final class SpatialModel {
         Arrays.fill(componentOf, -1);
         List<Component> components = new ArrayList<>();
         int[] queue = new int[cells];
+        long pops = 0;
+        long neighbourChecks = 0;
         for (int start = 0; start < cells; start++) {
             if (!walkable[start] || componentOf[start] >= 0) {
                 continue;
@@ -153,9 +177,11 @@ final class SpatialModel {
             queue[tail++] = start;
             while (head < tail) {
                 int cell = queue[head++];
+                pops++;
                 int cx = cell % cols;
                 int cy = cell / cols;
                 for (int[] step : STEPS) {
+                    neighbourChecks++;
                     int nx = cx + step[0];
                     int ny = cy + step[1];
                     if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) {
@@ -169,6 +195,13 @@ final class SpatialModel {
                 }
             }
             components.add(new Component(number, tail, start));
+        }
+
+        if (counter != null) {
+            counter.footprintCells += marked[0];
+            counter.polygonTests += polygonTests;
+            counter.floodPops += pops;
+            counter.neighbourChecks += neighbourChecks;
         }
 
         List<Integer> entranceCells = new ArrayList<>();
@@ -198,11 +231,21 @@ final class SpatialModel {
      * sides, else all; nearest to the element centre, ties by cell id.
      */
     Access access(Element element, Set<Integer> preferredComponents) {
+        return access(element, preferredComponents, null);
+    }
+
+    /** As {@link #access(Element, Set)}; a non-null counter receives {@code ringCells}. */
+    Access access(Element element, Set<Integer> preferredComponents, WorkCounter counter) {
         int[] footprint = footprint(element);
-        return access(element, footprint, preferredComponents);
+        return access(element, footprint, preferredComponents, counter);
     }
 
     Access access(Element element, int[] footprint, Set<Integer> preferredComponents) {
+        return access(element, footprint, preferredComponents, null);
+    }
+
+    Access access(Element element, int[] footprint, Set<Integer> preferredComponents, WorkCounter counter) {
+        long examined = 0;
         java.util.TreeSet<Integer> ringSet = new java.util.TreeSet<>();
         java.util.HashSet<Integer> footprintSet = new java.util.HashSet<>();
         for (int cell : footprint) {
@@ -217,11 +260,15 @@ final class SpatialModel {
                 if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) {
                     continue;
                 }
+                examined++;
                 int next = ny * cols + nx;
                 if (walkable[next] && !footprintSet.contains(next)) {
                     ringSet.add(next);
                 }
             }
+        }
+        if (counter != null) {
+            counter.ringCells += examined;
         }
         int[] ring = ringSet.stream().mapToInt(Integer::intValue).toArray();
         boolean reachable = false;

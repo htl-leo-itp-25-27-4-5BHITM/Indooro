@@ -4,7 +4,10 @@ import at.htl.admin.service.AdminAccessService;
 import at.htl.admin.service.AdminRole;
 import at.htl.admin.service.CurrentAdminUser;
 import io.quarkus.test.InjectMock;
+import at.htl.testsupport.PostgresMigrateProfile;
+import at.htl.testsupport.RequiresPostgres;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.TestProfile;
 import io.quarkus.test.security.TestSecurity;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.AfterEach;
@@ -24,8 +27,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.Mockito.when;
 
-/** Run explicitly against an isolated PostgreSQL database with Flyway enabled. */
+/**
+ * Integration test against PostgreSQL with Flyway enabled. Run by {@code mvn -B verify} (failsafe); needs PostgreSQL
+ * ({@code DB_HOST}, {@code DB_PORT}), skipped locally when it is unreachable, failure when {@code CI=true}.
+ */
+@RequiresPostgres
 @QuarkusTest
+@TestProfile(PostgresMigrateProfile.class)
 class UnderlayPostgresIT {
     private static final UUID REGION = UUID.fromString("71717171-7171-7171-7171-717171717171");
     private static final UUID STORE = UUID.fromString("72727272-7272-7272-7272-727272727272");

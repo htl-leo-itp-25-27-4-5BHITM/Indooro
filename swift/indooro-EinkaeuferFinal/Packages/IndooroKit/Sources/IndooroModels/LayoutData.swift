@@ -48,6 +48,8 @@ public struct LayoutElement: Codable, Identifiable, Sendable {
     public let beaconUUID: String?
     public let beaconMajor: Int?
     public let beaconMinor: Int?
+    /// Referenz-RSSI des Beacons bei 1 m in dBm (optional; TD-8: Schluessel `measuredPowerDbm`). In allen heutigen Layouts abwesend.
+    public let measuredPowerDbm: Int?
     public let x: Double
     public let y: Double
     public let width: Double?
@@ -106,6 +108,7 @@ public struct LayoutElement: Codable, Identifiable, Sendable {
         case beaconUUID
         case beaconMajor
         case beaconMinor
+        case measuredPowerDbm
         case x
         case y
         case width
@@ -147,6 +150,7 @@ public struct LayoutElement: Codable, Identifiable, Sendable {
         beaconMinor = try container.decodeFlexibleIntIfPresent(forKey: .beaconMinor)
             ?? aliasContainer.decodeFlexibleIntIfPresent(forKey: .minor)
             ?? identityParts.minor
+        measuredPowerDbm = try container.decodeFlexibleIntIfPresent(forKey: .measuredPowerDbm)
         x = try container.decode(Double.self, forKey: .x)
         y = try container.decode(Double.self, forKey: .y)
         width = try container.decodeIfPresent(Double.self, forKey: .width)

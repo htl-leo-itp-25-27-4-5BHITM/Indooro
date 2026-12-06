@@ -1,0 +1,13 @@
+{
+  "status": 500,
+  "error": "Interner Serverfehler",
+  "method": "GET",
+  "path": "/api/test-error-probe/boom",
+  "timestamp": "2026-12-05T10:00:00Z",
+  "type": "about:blank",
+  "title": "Interner Serverfehler",
+  "detail": "Interner Serverfehler",
+  "instance": "/api/test-error-probe/boom",
+  "code": "INTERNAL_ERROR",
+  "correlationId": "00000000-0000-4000-8000-000000000000"
+}

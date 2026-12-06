@@ -8,12 +8,18 @@ on:
     paths:
       - 'tools/beacon-lab/**'
       - 'recording/**'
+      - 'channel/**'
+      - 'tools/sim-lab/benchmark/schema/**'
+      - 'tools/sim-lab/benchmark/vectors/**'
       - '.github/workflows/beacon-lab.yaml'
   push:
     branches: [ "main", "master" ]
     paths:
       - 'tools/beacon-lab/**'
       - 'recording/**'
+      - 'channel/**'
+      - 'tools/sim-lab/benchmark/schema/**'
+      - 'tools/sim-lab/benchmark/vectors/**'
       - '.github/workflows/beacon-lab.yaml'
 
 concurrency:

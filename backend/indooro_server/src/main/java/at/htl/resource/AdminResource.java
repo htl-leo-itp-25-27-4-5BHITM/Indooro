@@ -3,6 +3,8 @@ package at.htl.resource;
 import at.htl.admin.service.AdminAccessService;
 import at.htl.admin.service.AuditLogService;
 import at.htl.admin.util.AuditEntityIds;
+import at.htl.resource.admin.ApiErrorCode;
+import at.htl.resource.admin.ApiException;
 import at.htl.service.OpenSearchService;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -48,7 +50,7 @@ public class AdminResource {
             return Response.ok("{\"message\": \"Index created successfully\"}").build();
         } catch (IOException e) {
             LOG.error("Error creating index", e);
-            throw new WebApplicationException("OpenSearch ist nicht erreichbar.", e, Response.Status.SERVICE_UNAVAILABLE);
+            throw new ApiException(ApiErrorCode.CATALOG_UNAVAILABLE, "OpenSearch ist nicht erreichbar.", e, Response.Status.SERVICE_UNAVAILABLE);
         }
     }
 
@@ -66,7 +68,7 @@ public class AdminResource {
             return Response.ok(openSearchService.describeIndices()).build();
         } catch (IOException e) {
             LOG.error("Error reading index overview", e);
-            throw new WebApplicationException("OpenSearch ist nicht erreichbar.", e, Response.Status.SERVICE_UNAVAILABLE);
+            throw new ApiException(ApiErrorCode.CATALOG_UNAVAILABLE, "OpenSearch ist nicht erreichbar.", e, Response.Status.SERVICE_UNAVAILABLE);
         }
     }
 
@@ -86,7 +88,7 @@ public class AdminResource {
             return Response.ok("{\"message\": \"Index deleted successfully\"}").build();
         } catch (IOException e) {
             LOG.error("Error deleting index", e);
-            throw new WebApplicationException("OpenSearch ist nicht erreichbar.", e, Response.Status.SERVICE_UNAVAILABLE);
+            throw new ApiException(ApiErrorCode.CATALOG_UNAVAILABLE, "OpenSearch ist nicht erreichbar.", e, Response.Status.SERVICE_UNAVAILABLE);
         }
     }
 

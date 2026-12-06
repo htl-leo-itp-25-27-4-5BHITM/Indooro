@@ -1,0 +1,42 @@
+minor,x_m,y_m,mount,notes
+1,5.00,0.00,wall,Rasterrand
+2,17.00,0.00,wall,Rasterrand
+3,25.00,0.00,wall,Rasterrand
+4,0.00,3.00,wall,Rasterrand
+5,3.00,4.92,shelf-top,Regal G01 (Regal 1.1)
+6,14.50,4.92,shelf-top,Regal G03 (Regal 3.1)
+7,21.50,4.92,shelf-top,Regal G04 (Regal 4.1)
+8,14.50,6.86,shelf-top,Regal G03 (Regal 3.1)
+9,21.50,6.86,shelf-top,Regal G04 (Regal 4.1)
+10,28.50,6.86,shelf-top,Regal G05 (Regal 5.1)
+11,32.00,7.00,wall,Rasterrand
+12,3.00,8.81,shelf-top,Regal G01 (Regal 1.1)
+13,28.50,8.81,shelf-top,Regal G05 (Regal 5.1)
+14,8.50,12.69,shelf-top,Regal G02 (Regal 2.1)
+15,8.50,14.64,shelf-top,Regal G02 (Regal 2.1)
+16,14.50,14.64,shelf-top,Regal G03 (Regal 3.1)
+17,28.50,14.64,shelf-top,Regal G05 (Regal 5.1)
+18,3.00,16.58,shelf-top,Regal G01 (Regal 1.1)
+19,3.00,18.53,shelf-top,Regal G01 (Regal 1.1)
+20,28.50,20.47,shelf-top,Regal G05 (Regal 5.1)
+21,3.00,22.42,shelf-top,Regal G01 (Regal 1.1)
+22,14.50,22.42,shelf-top,Regal G03 (Regal 3.1)
+23,21.50,22.42,shelf-top,Regal G04 (Regal 4.1)
+24,28.50,22.42,shelf-top,Regal G05 (Regal 5.1)
+25,28.50,24.36,shelf-top,Regal G05 (Regal 5.1)
+26,28.50,28.25,shelf-top,Regal G05 (Regal 5.1)
+27,3.00,30.19,shelf-top,Regal G01 (Regal 1.1)
+28,3.00,32.14,shelf-top,Regal G01 (Regal 1.1)
+29,21.50,34.08,shelf-top,Regal G04 (Regal 4.1)
+30,3.00,36.03,shelf-top,Regal G01 (Regal 1.1)
+31,14.50,36.03,shelf-top,Regal G03 (Regal 3.1)
+32,21.50,36.03,shelf-top,Regal G04 (Regal 4.1)
+33,28.50,36.03,shelf-top,Regal G05 (Regal 5.1)
+34,0.00,37.00,wall,Rasterrand
+35,32.00,39.00,wall,Rasterrand
+36,11.75,40.00,checkout-top,Kasse Kasse 3
+37,13.25,40.00,checkout-top,Kasse Kasse 3
+38,5.00,44.00,wall,Rasterrand
+39,11.00,44.00,wall,Rasterrand
+40,27.00,44.00,wall,Rasterrand
+41,29.00,44.00,wall,Rasterrand

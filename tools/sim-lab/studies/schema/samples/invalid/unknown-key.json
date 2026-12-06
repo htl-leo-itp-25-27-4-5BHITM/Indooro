@@ -1,0 +1,55 @@
+{
+ "schema": "indooro-sensitivity-study/1",
+ "id": "sample-oat",
+ "description": "Sample one-at-a-time study (valid).",
+ "base": {
+  "layouts": [
+   "builtin:demo-supermarket"
+  ],
+  "scenarios": [
+   "standing"
+  ],
+  "world": "nominal"
+ },
+ "seeds": [
+  2001,
+  2002
+ ],
+ "strategies": [
+  "trilateration"
+ ],
+ "factors": [
+  {
+   "id": "beaconSpacingM",
+   "levels": [
+    6,
+    8,
+    12
+   ],
+   "baseLevel": 8
+  },
+  {
+   "id": "txPowerShiftDb",
+   "levels": [
+    -6,
+    0,
+    6
+   ],
+   "baseLevel": 0,
+   "variant": "stale"
+  },
+  {
+   "id": "sigmaFastDb",
+   "levels": [
+    2,
+    3.5,
+    5
+   ],
+   "baseLevel": 3.5
+  }
+ ],
+ "design": {
+  "kind": "oat"
+ },
+ "colour": "red"
+}

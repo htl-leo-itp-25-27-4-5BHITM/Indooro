@@ -2,6 +2,8 @@
 // Breaking-change check for the shared API contract: static rules R1-R6 (compat-rules.mjs), then oasdiff.
 // Usage: node scripts/contract/check-breaking.mjs [--base-ref REF] [--static-only] [--strict-version]
 //        [--format text|githubactions] [--base-file PATH --base-ledger PATH] [--head-file PATH --head-ledger PATH]
+//        [--suggest-ledger]   print ledger lines (and a marker template) for findings the ledger does not accept yet;
+//                             writes nothing; exit 0 nothing to accept, 2 lines printed, 3 oasdiff did not run / not JSON.
 // Exit codes: 0 ok, 1 static rule violation, 2 oasdiff reported breaking changes, 3 oasdiff did not run or usage error.
 // INDOORO_OASDIFF_CMD: path of an executable taking the oasdiff arguments (tests, local oasdiff binary).
 import { spawnSync } from "node:child_process";
@@ -20,11 +22,12 @@ const DOCKER_FAILURE = /Cannot connect to the Docker daemon|error during connect
 class UsageError extends Error {}
 
 function parseArgs(argv) {
-  const options = { baseRef: null, baseFile: null, baseLedger: null, headFile: CONTRACT, headLedger: LEDGER, staticOnly: false, strict: false, format: "text" };
+  const options = { baseRef: null, baseFile: null, baseLedger: null, headFile: CONTRACT, headLedger: LEDGER, staticOnly: false, suggest: false, strict: false, format: "text" };
   const valued = { "--base-ref": "baseRef", "--base-file": "baseFile", "--base-ledger": "baseLedger", "--head-file": "headFile", "--head-ledger": "headLedger", "--format": "format" };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--static-only") options.staticOnly = true;
+    else if (arg === "--suggest-ledger") options.suggest = true;
     else if (arg === "--strict-version") options.strict = true;
     else if (valued[arg]) {
       if (i + 1 >= argv.length) throw new UsageError(`${arg} needs a value`);
@@ -32,6 +35,8 @@ function parseArgs(argv) {
     } else throw new UsageError(`unknown option ${arg}`);
   }
   if (!["text", "githubactions"].includes(options.format)) throw new UsageError(`--format must be text or githubactions`);
+  if (options.suggest && options.staticOnly) throw new UsageError("--suggest-ledger cannot be combined with --static-only");
+  if (options.suggest && options.format !== "text") throw new UsageError("--suggest-ledger cannot be combined with --format");
   if (!options.baseRef && !options.baseFile) options.baseRef = "origin/main";
   return options;
 }
@@ -75,19 +80,26 @@ function report(problems, options) {
   }
 }
 
+// Ledger lines for oasdiff findings of level ERR (3): "METHOD path text", unique, code-unit order.
+export function suggestLedger(findings) {
+  const lines = findings.filter(finding => finding.level === 3).map(finding => `${finding.operation} ${finding.path} ${finding.text}`);
+  return [...new Set(lines)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
 function runOasdiff(options, headFile, ledgerCopy) {
-  const oasdiffArgs = ["breaking", `${WORK_DIR}/base-openapi.yaml`, headFile, "--fail-on", "ERR", "--err-ignore", ledgerCopy, "--format", options.format];
+  const format = options.suggest ? "json" : options.format;
+  const oasdiffArgs = ["breaking", `${WORK_DIR}/base-openapi.yaml`, headFile, "--fail-on", "ERR", "--err-ignore", ledgerCopy, "--format", format];
   const custom = process.env.INDOORO_OASDIFF_CMD;
   const [command, args] = custom
     ? [custom, oasdiffArgs]
     : ["docker", ["run", "--rm", "-v", `${process.cwd()}:/w`, "-w", "/w", OASDIFF_IMAGE, ...oasdiffArgs]];
   const result = spawnSync(command, args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
-  if (result.stdout) process.stdout.write(result.stdout);
+  if (result.stdout && !options.suggest) process.stdout.write(result.stdout);
   if (result.stderr) process.stderr.write(result.stderr);
   if (result.error) return { ran: false, reason: result.error.message };
   const dockerFailed = !custom && ([125, 126, 127].includes(result.status) || (result.status !== 0 && DOCKER_FAILURE.test(result.stderr ?? "")));
   if (dockerFailed) return { ran: false, reason: `docker exited with ${result.status}` };
-  return { ran: true, status: result.status };
+  return { ran: true, status: result.status, stdout: result.stdout ?? "" };
 }
 
 export function main(argv) {
@@ -130,6 +142,24 @@ export function main(argv) {
     if (!oasdiff.ran) {
       console.error(`oasdiff did not run, result incomplete (${oasdiff.reason}). Use --static-only to skip it on purpose.`);
       return 3;
+    }
+    if (options.suggest) {
+      let findings;
+      try {
+        findings = JSON.parse(oasdiff.stdout);
+        if (!Array.isArray(findings)) throw new Error("not an array");
+      } catch {
+        console.error(`oasdiff output was not JSON: ${oasdiff.stdout.slice(0, 200)}`);
+        return 3;
+      }
+      const lines = suggestLedger(findings);
+      if (lines.length > 0) {
+        const today = new Date().toISOString().slice(0, 10);
+        console.log(`# @accepted ${today} PR #<n>: <reason, at least 10 characters>`);
+        for (const line of lines) console.log(line);
+      }
+      if (staticFailed) return 1;
+      return lines.length > 0 ? 2 : 0;
     }
     if (staticFailed) return 1;
     return oasdiff.status === 0 ? 0 : 2;

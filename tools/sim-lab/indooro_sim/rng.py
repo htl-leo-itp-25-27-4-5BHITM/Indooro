@@ -12,7 +12,7 @@ import zlib
 import numpy as np
 
 STREAM_ID = {"walker": 1, "shadow": 2, "unit": 3, "packets": 4, "failures": 5, "people": 6, "layout": 7,
-             "element": 8}
+             "element": 8, "motion": 9, "crowd": 10}
 
 
 def key_int(part: int | str) -> int:

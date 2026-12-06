@@ -1,0 +1,56 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "indooro-sensitivity-study-1.schema.json",
+ "title": "indooro-sensitivity-study/1",
+ "description": "Sensitivity study file. Beyond this schema `simlab sensitivity validate` checks: levels strictly increasing and inside the factor's valid range, baseLevel among the levels, variants, grid factors named in `factors`, and reports every violation.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["schema", "id", "description", "base", "seeds", "strategies", "factors", "design"],
+ "properties": {
+  "schema": {"const": "indooro-sensitivity-study/1"},
+  "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"},
+  "description": {"type": "string", "minLength": 1},
+  "base": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["layouts", "scenarios", "world"],
+   "properties": {
+    "layouts": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+    "scenarios": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+    "world": {"type": "string", "minLength": 1},
+    "device": {"type": "object"}
+   }
+  },
+  "seeds": {"type": "array", "minItems": 1, "maxItems": 30, "items": {"type": "integer", "minimum": 2001, "maximum": 2999}},
+  "strategies": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+  "bootstrapSeed": {"type": "integer", "minimum": 0},
+  "factors": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "levels", "baseLevel"],
+    "properties": {
+     "id": {"enum": ["beaconSpacingM", "txPowerShiftDb", "advIntervalS", "sigmaShadowDb", "sigmaFastDb"]},
+     "levels": {"type": "array", "minItems": 3, "maxItems": 9, "items": {"type": "number"}},
+     "baseLevel": {"type": "number"},
+     "variant": {"enum": ["follows", "stale"]}
+    }
+   }
+  },
+  "design": {
+   "oneOf": [
+    {"type": "object", "additionalProperties": false, "required": ["kind"], "properties": {"kind": {"const": "oat"}}},
+    {"type": "object", "additionalProperties": false, "required": ["kind", "factors"],
+     "properties": {"kind": {"const": "grid"}, "factors": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "string"}}}}
+   ]
+  },
+  "thresholds": {
+   "type": "array",
+   "items": {"type": "object", "additionalProperties": false, "required": ["metric", "op", "value"],
+             "properties": {"metric": {"type": "string"}, "op": {"enum": [">=", "<=", ">", "<"]}, "value": {"type": "number"}}}
+  },
+  "notes": {"type": "string"}
+ }
+}

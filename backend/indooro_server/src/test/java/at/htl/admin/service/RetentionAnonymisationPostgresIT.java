@@ -1,6 +1,9 @@
 package at.htl.admin.service;
 
+import at.htl.testsupport.PostgresMigrateProfile;
+import at.htl.testsupport.RequiresPostgres;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.TestProfile;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,12 +20,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
- * Run explicitly against an isolated PostgreSQL database with Flyway enabled (not part of {@code mvn verify}):
- * {@code mvn -B test -Dtest=RetentionAnonymisationPostgresIT -Dquarkus.flyway.migrate-at-start=true
- * -Dquarkus.datasource.jdbc.url=jdbc:postgresql://localhost:PORT/DB -Dquarkus.datasource.username=U
- * -Dquarkus.datasource.password=P}.
+ * Integration test against PostgreSQL with Flyway enabled. Run by {@code mvn -B verify} (failsafe); needs PostgreSQL
+ * ({@code DB_HOST}, {@code DB_PORT}), skipped locally when it is unreachable, failure when {@code CI=true}.
  */
+@RequiresPostgres
 @QuarkusTest
+@TestProfile(PostgresMigrateProfile.class)
 class RetentionAnonymisationPostgresIT {
 
     private static final Instant NOW = Instant.parse("2026-12-06T03:15:00Z");

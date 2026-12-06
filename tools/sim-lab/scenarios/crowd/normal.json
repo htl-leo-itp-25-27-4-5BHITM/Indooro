@@ -1,0 +1,8 @@
+{
+ "schema": "indooro-sim-crowd-profile/1",
+ "name": "normal",
+ "description": "1.5 bystanders per 100 m2 of walkable area (about 67 m2 per person). Assumption, simulated; the name is not a claim about a real store.",
+ "params": {
+  "crowd_density_per_100m2": 1.5
+ }
+}

@@ -37,6 +37,9 @@ public final class BeaconMeasurementStore {
 
     private var anchors: [String: SIMD2<Float>] = [:]
     private var filters: [BeaconSourceKey: KalmanFilter] = [:]
+    private var timeFilters: [BeaconSourceKey: TimeConstantFilter] = [:]
+    /// Referenz-RSSI je Beacon aus Layout/Registry (`measuredPowerDbm`), Vorrang 1 in `ReferenceRSSI.select`.
+    private var referenceRSSI: [String: Double] = [:]
     private var measurements: [BeaconSourceKey: BeaconSourceMeasurement] = [:]
 
     /// Ranging-Callbacks seit dem letzten Tick (nur Diagnose / Test des Vertrags).
@@ -51,8 +54,13 @@ public final class BeaconMeasurementStore {
     // MARK: - Layout
 
     /// Legt fuer jeden Beacon beide Filter lazy an und verwirft Filter/Messungen entfernter Beacons.
-    public func syncBeacons(_ beacons: [(name: String, point: SIMD2<Float>)]) {
+    /// `referenceRSSI`: optionale Referenz-RSSI (dBm bei 1 m) je Beacon-Name aus Layout oder Registry.
+    public func syncBeacons(
+        _ beacons: [(name: String, point: SIMD2<Float>)],
+        referenceRSSI references: [String: Double] = [:]
+    ) {
         var updatedAnchors: [String: SIMD2<Float>] = [:]
+        var updatedTimeFilters: [BeaconSourceKey: TimeConstantFilter] = [:]
         var updatedFilters: [BeaconSourceKey: KalmanFilter] = [:]
         var updatedMeasurements: [BeaconSourceKey: BeaconSourceMeasurement] = [:]
 
@@ -61,19 +69,33 @@ public final class BeaconMeasurementStore {
             for source in BeaconMeasurementSource.allCases {
                 let key = BeaconSourceKey(beaconName: beacon.name, source: source)
                 updatedFilters[key] = filters[key] ?? KalmanFilter(processNoise: 0.02, measurementNoise: 4.0)
+                updatedTimeFilters[key] = timeFilters[key] ?? TimeConstantFilter(
+                    tau: config.distanceFilterTimeConstantSeconds,
+                    maxDt: config.staleMeasurementSeconds
+                )
                 updatedMeasurements[key] = measurements[key]
             }
         }
 
         anchors = updatedAnchors
         filters = updatedFilters
+        timeFilters = updatedTimeFilters
         measurements = updatedMeasurements
+        referenceRSSI = references.filter { anchors[$0.key] != nil }
+    }
+
+    /// Referenz-RSSI des Layouts/der Registry fuer einen Beacon (`nil` = keine hinterlegt).
+    func layoutReferenceRSSI(for beaconName: String) -> Double? {
+        referenceRSSI[beaconName]
     }
 
     public func clearMeasurements() {
         measurements.removeAll()
         for filter in filters.values {
             filter.reset()
+        }
+        for key in Array(timeFilters.keys) {
+            timeFilters[key]?.reset()
         }
         callbacksSinceLastTick = 0
     }
@@ -101,11 +123,16 @@ public final class BeaconMeasurementStore {
             Double(config.maxDistanceMeters),
             max(Double(config.minDistanceMeters), accuracy)
         )
-        let filtered = filters[key]?.filter(bounded) ?? bounded
-        let clamped = min(
-            Double(config.maxDistanceMeters),
-            max(Double(config.minDistanceMeters), filtered)
-        )
+        let filtered: Double
+        switch config.filterKind {
+        case .kalman:
+            filtered = filters[key]?.filter(bounded) ?? bounded
+        case .timeConstant:
+            // Im logarithmischen Gebiet filtern: relativer Distanzfehler = konstanter dB-Fehler.
+            let smoothed = timeFilters[key]?.update(10 * log10(bounded), at: timestamp) ?? 10 * log10(bounded)
+            filtered = pow(10, smoothed / 10)
+        }
+        let clamped = boundedDistance(filtered)
         measurements[key] = BeaconSourceMeasurement(
             distanceMeters: clamped,
             quality: quality,
@@ -113,6 +140,20 @@ public final class BeaconMeasurementStore {
             lastSeenAt: timestamp
         )
         return clamped
+    }
+
+    /// Klemmt eine Distanz auf `minDistanceMeters ... maxDistanceMeters`. Werte innerhalb von
+    /// `distanceBoundEpsilonMeters` einer Grenze rasten exakt auf der Grenze ein: der dB-Hin-und-Rueck-Weg
+    /// (`pow(10, 10 * log10(d) / 10)`) liefert fuer d = 11 auf Glibc 10.999999999999996, auf Darwin 11.0 oder mehr.
+    /// Ohne das Einrasten entschiede der Grenzvergleich in `activeMeasurements` je nach libm anders (macOS-CI: ein Beacon
+    /// weniger an genau einem Tick). Eine gesaettigte Messung (== max) bleibt in der Loesung, wie im Solver (`<=`).
+    func boundedDistance(_ distance: Double) -> Double {
+        let lower = Double(config.minDistanceMeters)
+        let upper = Double(config.maxDistanceMeters)
+        let epsilon = Double(config.distanceBoundEpsilonMeters)
+        if distance >= upper - epsilon { return upper }
+        if distance <= lower + epsilon { return lower }
+        return distance
     }
 
     /// RSSI-Samples eines Beacons werden nur verarbeitet, solange kein frisches Ranging vorliegt.
@@ -131,7 +172,14 @@ public final class BeaconMeasurementStore {
         timestamp: TimeInterval
     ) -> Double {
         let key = BeaconSourceKey(beaconName: beaconName, source: .rssi)
-        let filtered = filters[key]?.filter(rawDistance) ?? rawDistance
+        let filtered: Double
+        switch config.filterKind {
+        case .kalman:
+            filtered = filters[key]?.filter(rawDistance) ?? rawDistance
+        case .timeConstant:
+            let log = 10 * log10(max(rawDistance, 1e-6))
+            filtered = pow(10, (timeFilters[key]?.update(log, at: timestamp) ?? log) / 10)
+        }
         measurements[key] = BeaconSourceMeasurement(
             distanceMeters: filtered,
             quality: quality,
@@ -139,6 +187,35 @@ public final class BeaconMeasurementStore {
             lastSeenAt: timestamp
         )
         return filtered
+    }
+
+    /// RSSI-Pfad der Pipeline: `.timeConstant` glaettet den Fenstermittelwert in dB und rechnet erst danach in
+    /// Meter um; `.kalman` rechnet zuerst um und filtert die Distanz (Altverhalten). Liefert die Distanz.
+    @discardableResult
+    func recordRSSI(
+        beaconName: String,
+        averageRSSI: Double,
+        referenceRSSI reference: Double,
+        quality: Float,
+        timestamp: TimeInterval
+    ) -> Double {
+        let key = BeaconSourceKey(beaconName: beaconName, source: .rssi)
+        let distance: Double
+        switch config.filterKind {
+        case .kalman:
+            let raw = PositioningPipeline.rssiDistance(rssi: averageRSSI, txPower: reference, config: config)
+            distance = boundedDistance(filters[key]?.filter(raw) ?? raw)
+        case .timeConstant:
+            let smoothed = timeFilters[key]?.update(averageRSSI, at: timestamp) ?? averageRSSI
+            distance = boundedDistance(PositioningPipeline.rssiDistance(rssi: smoothed, txPower: reference, config: config))
+        }
+        measurements[key] = BeaconSourceMeasurement(
+            distanceMeters: distance,
+            quality: quality,
+            rssi: Int(averageRSSI.rounded()),
+            lastSeenAt: timestamp
+        )
+        return distance
     }
 
     // MARK: - Selection
@@ -175,6 +252,7 @@ public final class BeaconMeasurementStore {
         where timestamp - measurement.lastSeenAt >= config.staleMeasurementSeconds {
             measurements[key] = nil
             filters[key]?.reset()
+            timeFilters[key]?.reset()
         }
     }
 
@@ -192,7 +270,7 @@ public final class BeaconMeasurementStore {
             }
             let measurement = selected.measurement
             guard measurement.distanceMeters > 0,
-                  measurement.distanceMeters < Double(config.maxDistanceMeters),
+                  measurement.distanceMeters <= Double(config.maxDistanceMeters), // saturated (== max) stays in, like the solver's `<=`
                   measurement.quality > 0 else {
                 return nil
             }

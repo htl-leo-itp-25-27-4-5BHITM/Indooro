@@ -116,7 +116,14 @@ class AdminProductBulkTest {
     void missingStoreIsRejectedInGerman() throws IOException {
         stubStores();
 
-        post(TWO, null, null).statusCode(400).body("error", equalTo(CatalogStoreResolver.MISSING_STORE));
+        post(TWO, null, null).statusCode(400).body("error", equalTo(CatalogStoreResolver.MISSING_STORE))
+                .body("code", equalTo("STORE_REQUIRED"))
+                .body("detail", equalTo(CatalogStoreResolver.MISSING_STORE))
+                .body("method", equalTo("POST"))
+                .body("path", equalTo("/api/admin/products/bulk"))
+                .body("instance", equalTo("/api/admin/products/bulk"))
+                .body("title", equalTo("Ungültige Anfrage"))
+                .body("timestamp", org.hamcrest.Matchers.notNullValue());
         verify(openSearchService, never()).indexProducts(anyList());
     }
 
@@ -207,7 +214,8 @@ class AdminProductBulkTest {
 
         post(TWO, PILOT_CODE, key).statusCode(200);
         post(ONE_OTHER_NAME, PILOT_CODE, key).statusCode(409)
-                .body("error", equalTo("Idempotency-Key wurde bereits fuer eine andere Anfrage (anderer Body oder Markt) verwendet."));
+                .body("error", equalTo("Idempotency-Key wurde bereits fuer eine andere Anfrage (anderer Body oder Markt) verwendet."))
+                .body("code", equalTo("CONFLICT"));
         verify(openSearchService, times(1)).indexProducts(anyList());
     }
 

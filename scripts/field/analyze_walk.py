@@ -36,6 +36,7 @@ import recording_origin  # noqa: E402
 import walk_report  # noqa: E402
 from anonymize_recording import anonymize_lines  # noqa: E402
 from check_recording_anonymized import check_lines, split_lines  # noqa: E402
+from validate_recording import check_timeline, error_lines, notes_for_report  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SWIFT_DIR = REPO_ROOT / "swift" / "indooro-EinkaeuferFinal"
@@ -127,6 +128,12 @@ def anonymize_to(source: Path, target: Path) -> int:
         detail = "\n".join(f"  {source.name}:{v.line}: {v.reason}" for v in violations[:20])
         more = f"\n  ... und {len(violations) - 20} weitere" if len(violations) > 20 else ""
         raise AnalysisError(f"Anonymisierungspruefung fehlgeschlagen, es wird nichts ausgewertet:\n{detail}{more}")
+    timeline = check_timeline(lines)
+    if timeline.errors:
+        shown = error_lines(timeline)
+        detail = "\n".join(f"  {source.name}: {line}" for line in shown[:20])
+        more = f"\n  ... und {len(shown) - 20} weitere" if len(shown) > 20 else ""
+        raise AnalysisError(f"Zeitachsenpruefung fehlgeschlagen, es wird nichts ausgewertet:\n{detail}{more}")
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return len([line for line in lines if line.strip()])
@@ -228,6 +235,7 @@ def build_report(
     min_window: float,
     position_source: str,
     command: str,
+    quality_notes: Sequence[str] = (),
 ) -> str:
     summary = walk_report.summarize_recording(records)
     layout_beacons = walk_report.layout_beacons(layout)
@@ -313,6 +321,13 @@ def build_report(
         "",
         *walk_report.render_unmatched(unmatched),
         "",
+    ]
+    if quality_notes:
+        lines += ["## Aufnahmequalitaet", "",
+                  "Zeitachsenpruefung (`validate_recording.py`, Schwellen vorlaeufig); die Aufnahme ist gueltig, die Hinweise "
+                  "betreffen die Brauchbarkeit der Zahlen:", "",
+                  *[f"- {note}" for note in quality_notes], ""]
+    lines += [
         "## Auffälligkeiten",
         "",
     ]
@@ -389,6 +404,7 @@ def analyze(
             origin=recording_origin.origin_of_records(records), records=records, ticks_path=ticks_path, replay_text=replay_text, markers_path=markers,
             layout=layout_data, min_window=min_window, position_source=position_source,
             command=command or f"scripts/field/analyze_walk.sh {recording} --site {site}",
+            quality_notes=notes_for_report(check_timeline(split_lines(anonymized.read_text(encoding="utf-8")))),
         )
     except (walk_report.ReportInputError, field_stats.InputError) as error:
         raise AnalysisError(f"Auswertung nicht moeglich: {error}", 2)

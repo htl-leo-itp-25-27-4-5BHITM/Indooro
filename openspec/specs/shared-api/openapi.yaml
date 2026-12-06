@@ -396,6 +396,7 @@ paths:
               schema: { $ref: "#/components/schemas/UpsellSuggestionResponse" }
         "400": { $ref: "#/components/responses/ValidationFailed" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
   /api/mobile/upsell/plan:
     post:
@@ -417,6 +418,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/UpsellPlanResponse" }
         "400": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
   /api/mobile/upsell/events:
     post:
       tags: [mobile-upsell]
@@ -433,6 +435,7 @@ paths:
       responses:
         "202": { description: Event stored. }
         "400": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
   /api/mobile/upsell/dismiss:
     post:
       tags: [mobile-upsell]
@@ -450,6 +453,7 @@ paths:
       responses:
         "202": { description: Dismissal stored. }
         "400": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
 
   # ---------------------------------------------------------------- catalog
   /api/products:
@@ -2855,13 +2859,10 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/ApiErrorResponse" }
     ValidationFailed:
-      description: Bean Validation or service validation failed.
+      description: Bean Validation (`code` `VALIDATION_FAILED` with `violations`) or service validation failed.
       content:
         application/json:
-          schema:
-            oneOf:
-              - $ref: "#/components/schemas/ApiErrorResponse"
-              - $ref: "#/components/schemas/ViolationReport"
+          schema: { $ref: "#/components/schemas/ApiErrorResponse" }
     Unauthorized:
       description: Not authenticated. Browser requests to `/admin/**` are redirected to Keycloak instead.
     Forbidden:
@@ -2929,30 +2930,75 @@ components:
     # ---------- shared
     ApiErrorResponse:
       type: object
-      required: [status, error, method, path, timestamp]
+      description: >-
+        Error body of the JAX-RS layer: the legacy envelope (`status`, `error`, `method`, `path`, `timestamp`,
+        `correlationId`) plus the RFC 9457 members (`type`, `title`, `detail`, `instance`), a stable machine
+        `code` and, for Bean Validation failures, `violations`. Served as `application/problem+json` when the
+        request `Accept` lists it, otherwise as `application/json`; the body is identical.
+      required: [status, error, method, path, timestamp, type, title, detail, instance, code]
       properties:
         status: { type: integer, examples: [404] }
-        error: { type: string, examples: [Filiale nicht gefunden.] }
+        error:
+          type: string
+          description: Human-readable text. Retained alias of `detail`; new clients read `detail`.
+          examples: [Filiale nicht gefunden.]
         method: { type: string, examples: [GET] }
-        path: { type: string, examples: [/api/stores/00000000-0000-0000-0000-000000000000] }
+        path:
+          type: string
+          description: Request path. Retained alias of `instance`.
+          examples: [/api/stores/00000000-0000-0000-0000-000000000000]
         timestamp: { type: string, format: date-time }
         correlationId:
           type: string
           format: uuid
-          description: Identifier for a server error when one is available.
-    ViolationReport:
-      type: object
-      description: Quarkus Hibernate Validator violation report.
-      properties:
-        title: { type: string }
-        status: { type: integer, const: 400 }
+          description: Reference id of a server error (5xx), also written to the server log and the error log.
+        type:
+          type: string
+          const: "about:blank"
+          description: RFC 9457 problem type. Always `about:blank` (the status code is the type); `code` names the kind.
+        title:
+          type: string
+          description: Fixed German phrase per status.
+          examples: [Nicht gefunden]
+        detail:
+          type: string
+          description: Same text as `error`.
+        instance:
+          type: string
+          description: Same value as `path`.
+        code:
+          type: string
+          description: Stable machine code. Append-only; a code is never renamed or reused.
+          enum:
+            - BAD_REQUEST
+            - UNAUTHORIZED
+            - FORBIDDEN
+            - NOT_FOUND
+            - METHOD_NOT_ALLOWED
+            - CONFLICT
+            - PAYLOAD_TOO_LARGE
+            - UNSUPPORTED_MEDIA_TYPE
+            - RATE_LIMITED
+            - SERVICE_UNAVAILABLE
+            - CLIENT_ERROR
+            - INTERNAL_ERROR
+            - VALIDATION_FAILED
+            - DUPLICATE
+            - CATALOG_UNAVAILABLE
+            - STORE_REQUIRED
         violations:
           type: array
-          items:
-            type: object
-            properties:
-              field: { type: string }
-              message: { type: string }
+          description: Only with `code` `VALIDATION_FAILED`; sorted by `field`, then `message`; at most 100 entries.
+          maxItems: 100
+          items: { $ref: "#/components/schemas/Violation" }
+    Violation:
+      type: object
+      required: [message]
+      properties:
+        field:
+          type: string
+          description: Property name without method or parameter prefix; absent when the path has no property node.
+        message: { type: string }
     MessageResponse:
       type: object
       required: [message]

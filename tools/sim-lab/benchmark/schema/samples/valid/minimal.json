@@ -1,0 +1,35 @@
+{
+ "aggregates": [],
+ "audit": {
+  "checks": [
+   {
+    "id": "external-cross-check",
+    "status": "present"
+   }
+  ]
+ },
+ "cells": [],
+ "corpus": {
+  "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "version": "1"
+ },
+ "label": "EXTERNAL: public dataset, not a measurement of this system.",
+ "origin": "external",
+ "replay": {
+  "binary": "indooro-replay",
+  "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+  "version": null
+ },
+ "schema": "indooro-benchmark-result/1",
+ "simlab": {
+  "version": "0"
+ },
+ "strategies": [
+  {
+   "configSha256": "2222222222222222222222222222222222222222222222222222222222222222",
+   "id": "trilateration",
+   "pipelineRevision": "r1"
+  }
+ ],
+ "suite": "x"
+}

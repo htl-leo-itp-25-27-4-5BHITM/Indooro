@@ -1,0 +1,41 @@
+name: Channel model
+
+# Conformance vectors, profiles and Python reference of the generator-side BLE channel model (channel/README.md).
+# The consumers run in their own workflows: sim-lab.yaml, beacon-lab.yaml, field-tools.yaml (they list channel/** too).
+# Workflows run for pull requests against main; the branch eng/integration is included so that program
+# branches are checked as well once this file is on them.
+on:
+  pull_request:
+    branches: [ "main", "eng/integration" ]
+    paths:
+      - 'channel/**'
+      - '.github/workflows/channel-model.yaml'
+  push:
+    branches: [ "main" ]
+    paths:
+      - 'channel/**'
+      - '.github/workflows/channel-model.yaml'
+
+concurrency:
+  group: channel-model-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Unit tests
+        run: python3 -I -m unittest discover -s channel/reference -p 'test_*.py' -v
+
+      - name: Conformance vectors
+        run: python3 -I channel/reference/run_vectors.py --check

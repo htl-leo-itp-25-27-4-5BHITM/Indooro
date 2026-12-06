@@ -17,7 +17,9 @@ on:
       - 'package.json'
       - '.github/workflows/ci.yaml'
   pull_request: # Contract-Job läuft auf jedem PR, auch bei reinen Doku-PRs: deshalb kein paths-Filter
-    branches: [ "main", "master" ]
+    # eng/integration: ohne diesen Eintrag lief backend-test (mvn verify) für keinen PR des Engineering-Programms
+    # (Kurskontrolle 2026-12-06). Die schweren Jobs laufen weiterhin nur auf Nicht-Draft-PRs mit passenden Pfaden.
+    branches: [ "main", "master", "eng/integration" ]
     # ready_for_review: ein Draft-PR, der fertig wird, bekommt sofort die schweren Jobs.
     types: [ opened, synchronize, reopened, ready_for_review ]
 
@@ -243,6 +245,19 @@ jobs:
         env:
           STORE_ISOLATION_OPENSEARCH_PORT: "9200"
         run: mvn -B verify
+
+      # failsafe (mvn verify) runs the *IT.java classes; this step fails when one has no report, no tests or a skipped test.
+      - name: Check that integration tests ran
+        run: python3 -I scripts/ci/check_failsafe_reports.py --manual StoreOnboardingFullRunIT
+
+      - name: Upload backend failsafe reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-failsafe-reports
+          path: backend/indooro_server/target/failsafe-reports/
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Upload backend JaCoCo report (informational)
         if: always()
