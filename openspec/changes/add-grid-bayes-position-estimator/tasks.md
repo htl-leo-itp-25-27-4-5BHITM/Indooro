@@ -38,8 +38,8 @@
 
 ## 5. Replay and benchmark
 
-- [ ] 5.1 Run `indooro-replay --strategy gridBayes` on `NavigationFixtures/synthetic/synthetic-testraum-2026-10-19-1.jsonl` and on one recording from `add-simulation-lab-core` if merged; check that the output file is identical across two runs and write the command lines into the PR.
-- [ ] 5.2 Add `gridBayes` to the benchmark strategy list of `add-positioning-benchmark-harness` (`tools/sim-lab`, strategy names from `indooro-replay`); run the first scoring-suite run, commit the report labelled simulated with the gate table of `design.md` D12. Needs to finish: EP-09 merged and the scored report committed with metre error, wrong-aisle, jump rate and calibration gates. This task does not block implementation start.
+- [x] 5.1 Run `indooro-replay --strategy gridBayes` on `NavigationFixtures/synthetic/synthetic-testraum-2026-10-19-1.jsonl` and on one recording from `add-simulation-lab-core` if merged; check that the output file is identical across two runs and write the command lines into the PR.
+- [x] 5.2 Add `gridBayes` to the benchmark strategy list of `add-positioning-benchmark-harness` (`tools/sim-lab`, strategy names from `indooro-replay`); run the first scoring-suite run, commit the report labelled simulated with the gate table of `design.md` D12. Needs to finish: EP-09 merged and the scored report committed with metre error, wrong-aisle, jump rate and calibration gates. This task does not block implementation start.
 - [ ] 5.3 Write the proposal of numeric tolerances for the gate from the first run into the PR and `docs/engineering/research/` note; the team confirms. (Mensch: Team bestaetigt Toleranzen)
 
 ## 6. Performance and memory
@@ -61,7 +61,7 @@
 
 ## 9. Verification and hand-over
 
-- [ ] 9.1 Run `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift test` (Linux, swift:6.2-noble), `python -I -m pytest tools/sim-lab` (the suite is pytest based).
+- [x] 9.1 Run `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift test` (Linux, swift:6.2-noble), `python -I -m pytest tools/sim-lab` (the suite is pytest based).
 - [ ] 9.1a Run `cd swift/indooro-EinkaeuferFinal && swift test` (macOS). (Lokal: macOS/Xcode)
 - [ ] 9.2 Run `npx -y @fission-ai/openspec@1.3.1 validate add-grid-bayes-position-estimator --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
 - [ ] 9.3 Update task checkboxes; write a short status note in the PR description (merged dependencies, vector tolerances observed, scored benchmark report, open device measurement); small logical commits pushed often on branch `eng/add-grid-bayes-position-estimator`.

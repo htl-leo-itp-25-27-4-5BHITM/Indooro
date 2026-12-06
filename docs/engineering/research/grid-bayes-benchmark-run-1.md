@@ -40,4 +40,4 @@ regardless (no field recordings, no device measurement).
 Keep the harness tolerances of `regression-rule.json` for the non-regression gates. For calibration keep ECE <= 0.10
 and coverage >= 0.68 as the targets; the first run shows the spread radius needs a calibration factor or a different
 definition before coverage can pass (the radius is the root of the covariance trace, which for a 2-D Gaussian covers
-about 0.39 of the mass at one radius). Per-class wrong-aisle comparison should use paired intervals, not point values.
+about 0.63 of the mass at one radius when isotropic). Per-class wrong-aisle comparison should use paired intervals, not point values.

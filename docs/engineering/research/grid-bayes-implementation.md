@@ -81,3 +81,12 @@ The teleport vector: after the 15 m jump the mass within 3 m of the new position
 
 See the section at the end of this note (filled in from `GridBayesPerformanceTests`; the binding measurement on the
 oldest supported iPhone is open, `(Gerät: iPhone)`).
+
+### Host measurement (information only)
+
+`GridBayesPerformanceTests`, release build (`swift test -c release -Xswiftc -enable-testing`), swift:6.2-noble on a
+shared 4-core x86_64 host under load (not a device): demo layout N = 1509 cells, 40 beacons (8 heard per update, 32
+silent), 17 offsets, 1000 updates: P50 32.3 ms, P95 42.8 ms, max 67.8 ms per update, model build 87 ms, resident
+memory delta 1.6 MB. Debug build: P50 130 ms (not representative). The provisional budget (P95 <= 50 ms, 15 MB) is met on
+this host, which says nothing about the oldest supported iPhone: the Instruments measurement (task 6.3) is open, so no
+budget is claimed. Thirty-two silent beacons dominate the cost (`logPhi` per silent beacon, offset and cell).
