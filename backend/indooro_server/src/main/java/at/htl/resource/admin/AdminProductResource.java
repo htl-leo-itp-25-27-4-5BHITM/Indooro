@@ -53,7 +53,7 @@ import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 @Path("/api/admin/products")
-@RolesAllowed({"admin", "region-manager", "store-manager"})
+@RolesAllowed({"admin", "region-manager", "store-manager", "store-editor", "store-viewer"})
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 @Tag(name = "admin-products")
@@ -142,7 +142,9 @@ public class AdminProductResource extends AdminApiSupport {
 
     @Operation(operationId = "upsertAdminProduct")
     @POST
+    @RolesAllowed({"admin", "region-manager", "store-manager", "store-editor"})
     public Response upsertProduct(Product product, @Context UriInfo uriInfo) {
+        adminAccessService.requireWrite();
         validateProduct(product);
         String keyProblem = ProductBulkService.normalizeKeyInPlace(product);
         if (keyProblem != null) {
@@ -210,9 +212,11 @@ public class AdminProductResource extends AdminApiSupport {
     @Operation(operationId = "deleteAdminProduct")
     @DELETE
     @Path("/{id}")
+    @RolesAllowed({"admin", "region-manager", "store-manager", "store-editor"})
     public Response deleteProduct(@PathParam("id") Integer id,
                                   @QueryParam("storeId") String storeId,
                                   @QueryParam("storeCode") String storeCode) {
+        adminAccessService.requireWrite();
         if (id == null || id < 1) {
             throw badRequest("Produkt-ID muss eine positive ganze Zahl sein.");
         }
@@ -247,6 +251,7 @@ public class AdminProductResource extends AdminApiSupport {
     @Operation(operationId = "bulkImportAdminProducts")
     @POST
     @Path("/bulk")
+    @RolesAllowed({"admin", "region-manager", "store-manager", "store-editor"})
     public Response bulkImport(@QueryParam("storeId") String storeId,
                                @QueryParam("storeCode") String storeCode,
                                @HeaderParam(IDEMPOTENCY_KEY_HEADER) String idempotencyKey,
@@ -254,6 +259,7 @@ public class AdminProductResource extends AdminApiSupport {
                                @Context UriInfo uriInfo,
                                @Context Request request,
                                @Context HttpHeaders headers) {
+        adminAccessService.requireWrite();
         if (isBlank(storeId) && isBlank(storeCode)) {
             return errorResponse(Response.Status.BAD_REQUEST, ApiErrorCode.STORE_REQUIRED,
                     CatalogStoreResolver.MISSING_STORE, uriInfo, request, headers);
