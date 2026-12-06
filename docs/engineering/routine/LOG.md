@@ -50,3 +50,4 @@ NOTE  2026-12-06T04:00Z EP-03 #285 reviewed (no blocking), waits for macOS swift
 DONE  2026-12-06T04:02Z add-positioning-lab-headless-cli pr=358 tests=beacon-lab typecheck ok, 594 tests (55 files), build ok, CLI exit codes 0-4 checked, openspec 139 ok; review: 0 blocking (CI step verified locally only: beacon-lab workflow not triggered for eng/integration); open Mensch 4.5
 CLAIM 2026-12-06T04:02Z optimize-shopping-route-order session_01HmikhP2QQHjTYHNvqA58tp
 DONE  2026-12-06T04:04Z extend-ci-test-coverage pr=357 tests=scripts/ci 13 ok, inventory consistent, beacon-planner 59 ok, coverage scripts admin-ui 281/pilot-showcase 166/beacon-lab 594, PR CI jobs green; merge conflict beacon-lab.yaml resolved (kept EP-28 coverage + EP-29 CLI step); review 0 blocking; open Mensch 5.5
+CLAIM 2026-12-06T04:04Z add-privacy-and-retention-controls session_01HmikhP2QQHjTYHNvqA58tp
