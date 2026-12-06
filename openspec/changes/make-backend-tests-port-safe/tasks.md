@@ -10,7 +10,7 @@
 
 - [ ] 1.1 Create `backend/indooro_server/src/test/java/at/htl/testsupport/TestPortsTest.java` (JUnit 5, no Quarkus): `freePort` result in range and bindable twice in a row; `openSearchPort` cases (only `STORE_ISOLATION_OPENSEARCH_PORT=9200` gives 9200, both set gives the `SEARCH_QUALITY_PORT` value, empty and blank map give 9201, `abc` and `70000` and `0` throw `IllegalArgumentException` whose message contains the variable name). Run `mvn -B test -Dtest=TestPortsTest -Dquarkus.http.test-port=0`: fails (class missing).
 - [ ] 1.2 Create `backend/indooro_server/src/test/java/at/htl/testsupport/TestPorts.java` as in design D2 (`freePort`, `openSearchPort(Map)`, `configuredOpenSearchPort()`). Run the test of 1.1 until green.
-- [ ] 1.3 `SearchQualityData.resolvePort` and `configuredPort` delegate to `TestPorts`; run `mvn -B test -Dtest=SearchQualityDataTest -Dquarkus.http.test-port=0`: green without editing that test.
+- [ ] 1.3 `SearchQualityData.resolvePort` and `configuredPort` delegate to `TestPorts`; run `mvn -B test -Dtest=SearchQualityDataTest -Dquarkus.http.test-port=0`: green without editing that test. Remove `SearchQualityData.DEFAULT_PORT` (the guard of group 4 flags fixed port constants outside `TestPorts.java`).
 
 ## 2. Switch the test classes
 
@@ -20,7 +20,7 @@
 
 ## 3. Port property and wrapper mode
 
-- [ ] 3.1 Add a test `backend/indooro_server/src/test/java/at/htl/config/TestPortConfigTest.java` (`@QuarkusTest`): `ConfigProvider.getConfig().getValue("quarkus.http.test-port", Integer.class)` equals `0`. Run it without the `-D` flag: fails.
+- [ ] 3.1 Add a test `backend/indooro_server/src/test/java/at/htl/config/TestPortConfigTest.java` (`@QuarkusTest`): the port in `ConfigProvider.getConfig().getValue("quarkus.http.test-port", Integer.class)` is greater than 0 and not 8081 (verified at planning time: with `%test.quarkus.http.test-port=0` Quarkus rewrites this config value and the system property to the port it actually bound, e.g. 41311, so a test cannot read back `0`; the property line itself is guarded by `check_backend_test_ports.py`, task 4.2). Run it without the `-D` flag before 3.2: it fails (value 8081).
 - [ ] 3.2 `backend/indooro_server/src/main/resources/application.properties`: add `%test.quarkus.http.test-port=0` with a one-line comment next to the other `%test.` lines. Run `mvn -B test -Dtest='TestPortConfigTest,CorsPolicyTest'` (no `-D` flag): green, log shows a random port.
 - [ ] 3.3 `git update-index --chmod=+x backend/indooro_server/mvnw`; `git ls-files -s backend/indooro_server/mvnw` prints `100755`; `git diff --cached --stat` shows a mode change only (no content change).
 
@@ -38,6 +38,6 @@
 
 - [ ] 6.1 `(Lokal: Docker)` proof of the claim: start a listener on 8081 (`python3 -c "import socket,time; s=socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); s.bind(('127.0.0.1', 8081)); s.listen(); time.sleep(600)"` in a second shell), then run `mvn -B test -Dtest=CorsPolicyTest` and `-Dtest=OpenAiRankingClientTimeoutTest` without any `-D` flag: both green. Record in the PR.
 - [ ] 6.2 Two full runs at the same time: `/tmp/claude-0/heavy.sh` is a two-slot lock, so run `cd backend/indooro_server && mvn -B verify > /tmp/claude-0/ep92-a.log 2>&1` and the same into `-b.log` from a second worktree started within one minute of the first, each with its own Postgres on a free `DB_PORT` and OpenSearch on a free `STORE_ISOLATION_OPENSEARCH_PORT`. Neither log contains "already bound" or "Address already in use"; both end with the same test counts as a single run (record the counts). If Docker or the slots are not available, run the single `mvn -B verify` and list 6.2 as `(Lokal: Docker)`.
-- [ ] 6.3 `python3 -I -m unittest discover -s scripts/ci -p 'test_*.py'` green (counts in the PR); `cd backend/indooro_server && mvn -B verify` (CI=true as in `ci.yaml`) green with the counts of the start state plus the new tests.
+- [ ] 6.3 `python3 -I -m unittest discover -s scripts/ci -p 'test_*.py'` green (counts in the PR); `cd backend/indooro_server && mvn -B verify` (CI=true as in `ci.yaml`) green with the counts of the start state plus the new tests. Side effect to confirm in the pull request's own CI run (job `backend-test`, `target/surefire-reports`): `ProductWriteVisibilityIntegrationTest` and `ProductReindexIntegrationTest` now report tests run (not skipped) because they resolve 9200 there; say so under "Deviations" in the PR description (D3).
 - [ ] 6.4 `npx -y @fission-ai/openspec@1.3.1 validate make-backend-tests-port-safe --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict` pass.
 - [ ] 6.5 PR description: start-state output (0.2), D3 result (0.5, 2.3), the proof of 6.1 and 6.2, "Found, not fixed" (`build.sh` mode, any class that kept its old resolution), questions of `design.md`. Mention that the agent brief advice `-Dquarkus.http.test-port=0` is redundant after merge (the orchestrator owns that text).

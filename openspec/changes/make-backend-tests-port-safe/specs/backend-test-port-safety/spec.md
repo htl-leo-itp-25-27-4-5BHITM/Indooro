@@ -16,10 +16,10 @@ The test profile of the backend SHALL set `quarkus.http.test-port=0` so that eve
 - **WHEN** both finish
 - **THEN** neither failed with "Port ... already bound"
 
-#### Scenario: Property is present
+#### Scenario: Server runs on a bound random port
 
-- **WHEN** the configuration value `quarkus.http.test-port` is read in the `test` profile
-- **THEN** it equals `0`
+- **WHEN** a `@QuarkusTest` class reads the configuration value `quarkus.http.test-port` after start-up
+- **THEN** it is greater than 0 and not 8081 (Quarkus replaces the configured `0` by the port it bound)
 
 ### Requirement: Stub servers in tests use a free port chosen at run time
 
