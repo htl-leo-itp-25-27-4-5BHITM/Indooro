@@ -3462,7 +3462,6 @@ components:
               createdAt: { type: string, format: date-time }
     RetentionResponse:
       type: object
-      required: [steps]
       properties:
         steps:
           type: array

@@ -2281,7 +2281,7 @@ export interface components {
             }[];
         };
         RetentionResponse: {
-            steps: components["schemas"]["RetentionStep"][];
+            steps?: components["schemas"]["RetentionStep"][];
         };
         RetentionStep: {
             /** @example upsell-events */
