@@ -18,10 +18,10 @@
 
 ## 3. Layout validation properties (tests only)
 
-- [ ] 3.1 Create `src/test/java/at/htl/service/LayoutDocumentValidatorPropertyTest.java` with the generators `validLayout` and `anyJson` of design decision 4 (Jackson `ObjectNode`/`ArrayNode`, `JsonNodeFactory`; include `DoubleNode(Double.NaN)` and `LongNode(Long.MAX_VALUE)`).
-- [ ] 3.2 Properties 1 and 2 (totality, accept unchanged). Run `./mvnw -B test -Dtest=LayoutDocumentValidatorPropertyTest`.
-- [ ] 3.3 Property 3 (one mutation rejected): first check each mutation of decision 4 by hand on one fixed document in a scratch test; a mutation the validator accepts is a finding (see 6.2), not a reason to drop it silently.
-- [ ] 3.4 Properties 4, 5, 6 (order independence, beacon identity spellings, anchors and shelf routing).
+- [x] 3.1 Create `src/test/java/at/htl/service/LayoutDocumentValidatorPropertyTest.java` with the generators `validLayout` and `anyJson` of design decision 4 (Jackson `ObjectNode`/`ArrayNode`, `JsonNodeFactory`; include `DoubleNode(Double.NaN)` and `LongNode(Long.MAX_VALUE)`).
+- [x] 3.2 Properties 1 and 2 (totality, accept unchanged). Run `./mvnw -B test -Dtest=LayoutDocumentValidatorPropertyTest`.
+- [x] 3.3 Property 3 (one mutation rejected): first check each mutation of decision 4 by hand on one fixed document in a scratch test; a mutation the validator accepts is a finding (see 6.2), not a reason to drop it silently.
+- [x] 3.4 Properties 4, 5, 6 (order independence, beacon identity spellings, anchors and shelf routing).
 
 ## 4. Reachability properties (tests only)
 
