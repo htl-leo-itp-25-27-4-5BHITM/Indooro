@@ -41,7 +41,7 @@
 
 ## 5. CI
 
-- [ ] 5.1 Add `.github/workflows/benchmark.yaml` (D11): job `replay-binary` in the Swift container (static stdlib, upload artefact), job `smoke` (run, check, baseline-revision-check), job `scoring` (schedule, `workflow_dispatch`, label `run-benchmark`), artefact upload of result and report, path filters from the spec; `concurrency` as in `field-tools.yaml`.
+- [x] 5.1 Add `.github/workflows/benchmark.yaml` (D11): job `replay-binary` in the Swift container (static stdlib, upload artefact), job `smoke` (run, check, baseline-revision-check), job `scoring` (schedule, `workflow_dispatch`, label `run-benchmark`), artefact upload of result and report, path filters from the spec; `concurrency` as in `field-tools.yaml`.
 - [ ] 5.2 Verify the static-stdlib artefact runs on a plain `ubuntu-24.04` runner; if not, switch to the single-container fallback of D11 and note it in `design.md` Open Questions.
 - [ ] 5.3 Push the branch and confirm both jobs on the pull request; confirm a deliberately regressed branch (temporary, not merged) makes the smoke job fail with exit 4.
 
@@ -52,8 +52,8 @@
 
 ## 7. Documentation
 
-- [ ] 7.1 Write `tools/sim-lab/docs/BENCHMARK.md`: how to run suites, how to read the report, metric definitions (link to the spec), baseline update protocol, anti-circularity checklist, what a benchmark number does and does not mean.
-- [ ] 7.2 Update `tools/sim-lab/README.md` with the benchmark commands and link to `BENCHMARK.md`.
+- [x] 7.1 Write `tools/sim-lab/docs/BENCHMARK.md`: how to run suites, how to read the report, metric definitions (link to the spec), baseline update protocol, anti-circularity checklist, what a benchmark number does and does not mean.
+- [x] 7.2 Update `tools/sim-lab/README.md` with the benchmark commands and link to `BENCHMARK.md`.
 - [ ] 7.3 Add a note for `add-grid-bayes-position-estimator` and `extend-positioning-lab-for-benchmarks` to the PR description: required `estimator-defaults.json` entry, metric vectors path, result schema path.
 
 ## 8. Verification and hand-over

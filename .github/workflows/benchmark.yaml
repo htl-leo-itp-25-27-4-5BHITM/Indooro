@@ -1,0 +1,173 @@
+name: Positioning benchmark
+
+# Runs the real Swift estimators (headless indooro-replay) on simulated recordings and compares the metrics with the
+# committed baseline (tools/sim-lab/benchmark/baseline.json). Everything it produces is labelled SIMULATED: a model
+# prediction on synthetic recordings, not a measurement of the real system. Docs: tools/sim-lab/docs/BENCHMARK.md.
+#
+# smoke    pull requests that touch the estimators, the simulator, the recording format or the spatial model
+# scoring  nightly, on manual dispatch and on pull requests labelled `run-benchmark` (the paths filter below still applies)
+#
+# Exit codes of `simlab benchmark`: 2 invalid input or schema, 3 replay or generation failure, 4 regression,
+# 5 baseline stale. Every one of them fails the job.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths:
+      - 'swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/**'
+      - 'swift/indooro-EinkaeuferFinal/Positioning/**'
+      - 'tools/sim-lab/**'
+      - 'recording/**'
+      - 'spatial/**'
+      - '.github/workflows/benchmark.yaml'
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: benchmark-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  replay-binary:
+    runs-on: ubuntu-24.04
+    container: swift:6.2-noble
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build indooro-replay (release, static Swift stdlib)
+        working-directory: swift/indooro-EinkaeuferFinal/Packages/IndooroKit
+        run: |
+          swift --version
+          swift build -c release --product indooro-replay --static-swift-stdlib
+          sha256sum .build/release/indooro-replay
+          .build/release/indooro-replay --help | head -3
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: indooro-replay
+          path: swift/indooro-EinkaeuferFinal/Packages/IndooroKit/.build/release/indooro-replay
+          if-no-files-found: error
+          retention-days: 7
+
+  smoke:
+    needs: replay-binary
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install simlab (pinned)
+        run: pip install -c tools/sim-lab/constraints.txt -e "tools/sim-lab[dev]"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: indooro-replay
+          path: ${{ runner.temp }}/replay
+
+      - name: Make the replay binary executable
+        run: |
+          chmod +x "$RUNNER_TEMP/replay/indooro-replay"
+          echo "INDOORO_REPLAY_BIN=$RUNNER_TEMP/replay/indooro-replay" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/replay/indooro-replay" --help | head -3
+
+      - name: Benchmark tests with the real replay binary
+        run: pytest tools/sim-lab/tests/bench -q
+
+      - name: Run the smoke suite
+        run: simlab benchmark run --suite smoke --jobs 2 --out "$RUNNER_TEMP/bench/smoke" --work "$RUNNER_TEMP/bench/work"
+
+      - name: Check against the baseline (exit 4 regression, 5 stale)
+        run: |
+          if [ -f tools/sim-lab/benchmark/baseline.json ]; then
+            simlab benchmark check --result "$RUNNER_TEMP/bench/smoke/result.json"
+          else
+            echo "::notice::tools/sim-lab/benchmark/baseline.json does not exist yet (first baseline pending): the regression gate is inactive"
+          fi
+
+      - name: baseline-revision-check
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          python3 tools/sim-lab/benchmark/check_baseline_revision.py --base-ref "origin/${{ github.base_ref }}"
+
+      - name: Report
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/bench/smoke/result.json" ]; then
+            simlab benchmark report --result "$RUNNER_TEMP/bench/smoke/result.json" --run-info "$RUNNER_TEMP/bench/smoke/run.json" --out "$RUNNER_TEMP/bench/smoke/report.md"
+            head -40 "$RUNNER_TEMP/bench/smoke/report.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-smoke
+          path: ${{ runner.temp }}/bench/smoke
+          if-no-files-found: ignore
+
+  scoring:
+    needs: replay-binary
+    if: >-
+      github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'run-benchmark'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install simlab (pinned)
+        run: pip install -c tools/sim-lab/constraints.txt -e "tools/sim-lab[dev]"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: indooro-replay
+          path: ${{ runner.temp }}/replay
+
+      - name: Make the replay binary executable
+        run: |
+          chmod +x "$RUNNER_TEMP/replay/indooro-replay"
+          echo "INDOORO_REPLAY_BIN=$RUNNER_TEMP/replay/indooro-replay" >> "$GITHUB_ENV"
+
+      - name: Anti-circularity audit (no replay)
+        run: simlab benchmark audit --suite scoring
+
+      - name: Run the scoring suite
+        run: simlab benchmark run --suite scoring --jobs 2 --out "$RUNNER_TEMP/bench/scoring" --work "$RUNNER_TEMP/bench/work"
+
+      - name: Check against the baseline (exit 4 regression, 5 stale)
+        run: |
+          if [ -f tools/sim-lab/benchmark/baseline.json ]; then
+            simlab benchmark check --result "$RUNNER_TEMP/bench/scoring/result.json"
+          else
+            echo "::notice::tools/sim-lab/benchmark/baseline.json does not exist yet (first baseline pending): the regression gate is inactive"
+          fi
+
+      - name: Report
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/bench/scoring/result.json" ]; then
+            simlab benchmark report --result "$RUNNER_TEMP/bench/scoring/result.json" --run-info "$RUNNER_TEMP/bench/scoring/run.json" --out "$RUNNER_TEMP/bench/scoring/report.md"
+            head -40 "$RUNNER_TEMP/bench/scoring/report.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-scoring
+          path: ${{ runner.temp }}/bench/scoring
+          if-no-files-found: ignore
