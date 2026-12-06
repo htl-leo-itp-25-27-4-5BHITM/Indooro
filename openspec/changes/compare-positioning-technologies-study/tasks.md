@@ -36,7 +36,7 @@
 - [x] 5.2 `git diff --name-only origin/eng/integration...HEAD` lists only the study, the two scripts, the one line in `docs/engineering/STATUS.md`, and this change's OpenSpec files and backlog entries. It contains no path under `swift/`, `backend/`, `admin-ui/`, `tools/`, and neither `ARCHITECTURE-DECISIONS.md` nor `POSITIONING_DECISION.md`.
 - [x] 5.3 `grep -nEi "we measured|our measurement|[$€]\s?[0-9]|[0-9]\s?(EUR|USD)" docs/engineering/research/positioning-technologies-comparison.md` prints nothing.
 - [x] 5.4 `npx -y @fission-ai/openspec@1.3.1 validate compare-positioning-technologies-study --strict` passes.
-- [ ] 5.5 Update `docs/engineering/backlog.yaml` (status) and tick the completed boxes; open the PR against `eng/integration` listing the number of `[source needed]` cells per column under "Deviations".
+- [x] 5.5 Update `docs/engineering/backlog.yaml` (status) and tick the completed boxes; open the PR against `eng/integration` listing the number of `[source needed]` cells per column under "Deviations".
 
 ## 6. Human follow-up (not run by the routine)
 
