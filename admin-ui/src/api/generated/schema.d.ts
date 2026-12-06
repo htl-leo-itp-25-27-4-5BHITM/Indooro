@@ -612,6 +612,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/retention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Effective retention steps and their last run (read only; periods are deployment configuration).
+         * @description Lists every automatic purge or anonymisation step with its effective value. `lastRun` is kept in memory only:
+         *     it is null until the step ran since the last application start. The two opt-in steps (`audit-actors`,
+         *     `disabled-access`) are off at value 0. The response contains no row content of any purged table.
+         */
+        get: operations["getRetentionPolicy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/access-assignments": {
         parameters: {
             query?: never;
@@ -2271,6 +2293,32 @@ export interface components {
                 createdAt?: string;
             }[];
         };
+        RetentionResponse: {
+            steps?: components["schemas"]["RetentionStep"][];
+        };
+        RetentionStep: {
+            /** @example upsell-events */
+            id: string;
+            label: string;
+            /** @description Affected table or store. */
+            target: string;
+            /** @enum {string} */
+            kind: "DAYS" | "COUNT" | "MAX_ROWS";
+            /** @description Effective value; 0 on an opt-in step means off. */
+            value: number;
+            /** @example indooro.retention.upsell-events-days */
+            property: string;
+            enabled: boolean;
+            lastRun?: components["schemas"]["RetentionLastRun"] | null;
+        };
+        RetentionLastRun: {
+            /** Format: date-time */
+            at: string;
+            /** Format: int64 */
+            changed: number;
+            /** @enum {string} */
+            result: "OK" | "FAILED";
+        };
         ErrorLogResponse: {
             limit?: number;
             entries?: {
@@ -3834,6 +3882,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorLogResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getRetentionPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Retention policy. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetentionResponse"];
                 };
             };
             401: components["responses"]["Unauthorized"];

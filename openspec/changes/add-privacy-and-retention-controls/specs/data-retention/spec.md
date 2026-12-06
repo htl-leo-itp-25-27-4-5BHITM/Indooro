@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Validated retention configuration
-The backend SHALL validate every retention property at application start. Each period or count of the steps `error-logs` (days and max rows), `upsell-cache`, `upsell-events`, `upsell-dismissals` and `legacy-layout-versions` MUST be an integer greater than or equal to 1. The opt-in steps `audit-actors` and `disabled-access` MUST be an integer greater than or equal to 0, where 0 means the step is off. An invalid value SHALL stop the start with an error message that names the property and the value. The property names and default values that exist today SHALL NOT change.
+The backend SHALL validate every retention property at application start. Each period or count of the steps `error-logs` (days and max rows), `upsell-cache`, `upsell-events`, `upsell-dismissals`, `catalog-import-sessions` and `legacy-layout-versions` MUST be an integer greater than or equal to 1. The opt-in steps `audit-actors` and `disabled-access` MUST be an integer greater than or equal to 0, where 0 means the step is off. An invalid value SHALL stop the start with an error message that names the property and the value. The property names and default values that exist today SHALL NOT change.
 
 #### Scenario: Zero days would delete everything
 - **GIVEN** `indooro.retention.upsell-events-days=0`
@@ -11,7 +11,7 @@ The backend SHALL validate every retention property at application start. Each p
 #### Scenario: Defaults are valid
 - **GIVEN** no retention property is overridden
 - **WHEN** the application starts
-- **THEN** it starts, the opt-in steps are off, and the effective values are 1, 180, 30 and 50 for the four `indooro.retention.*` steps and 30 days and 50 000 rows for `error-logs`
+- **THEN** it starts, the opt-in steps are off, and the effective values are 1, 180, 30, 30 and 50 for the five `indooro.retention.*` steps and 30 days and 50 000 rows for `error-logs`
 
 #### Scenario: Negative opt-in value
 - **GIVEN** `indooro.retention.audit-actor-days=-5`
@@ -24,7 +24,7 @@ The backend SHALL expose all automatic purge and anonymisation steps through one
 #### Scenario: All steps are registered
 - **GIVEN** the default configuration
 - **WHEN** the registry is read
-- **THEN** it contains exactly the ids `error-logs`, `upsell-cache`, `upsell-events`, `upsell-dismissals`, `legacy-layout-versions`, `audit-actors` and `disabled-access`, and the last two are not enabled
+- **THEN** it contains exactly the ids `error-logs`, `upsell-cache`, `upsell-events`, `upsell-dismissals`, `catalog-import-sessions`, `legacy-layout-versions`, `audit-actors` and `disabled-access`, and the last two are not enabled
 
 ### Requirement: Retention run status
 The backend SHALL record, in memory, the last run of every step: time, number of changed rows and result `OK` or `FAILED`. A step that throws SHALL be recorded as `FAILED`, SHALL NOT stop the other steps, and SHALL NOT change the recorded result of other steps. The record is lost at restart; steps without a run since start SHALL report no last run.
@@ -32,7 +32,7 @@ The backend SHALL record, in memory, the last run of every step: time, number of
 #### Scenario: Failing step is visible
 - **GIVEN** the purge of upsell events throws
 - **WHEN** `DataRetentionJob.purge` runs
-- **THEN** `upsell-events` is recorded as `FAILED`, the other three `DataRetentionJob` steps are recorded as `OK`, and the job does not throw
+- **THEN** `upsell-events` is recorded as `FAILED`, the other `DataRetentionJob` steps (`upsell-cache`, `upsell-dismissals`, `catalog-import-sessions`, `legacy-layout-versions`) are recorded as `OK`, and the job does not throw
 
 #### Scenario: No run yet
 - **GIVEN** the application just started and no job ran
@@ -45,7 +45,7 @@ The system SHALL expose `GET /api/admin/retention`, restricted to the role `admi
 #### Scenario: Admin reads the policy
 - **GIVEN** an authenticated user with role `admin`
 - **WHEN** the user calls `GET /api/admin/retention`
-- **THEN** the response is 200 and lists seven steps with `id`, `label`, `target`, `kind`, `value`, `property`, `enabled` and `lastRun` (null before the first run)
+- **THEN** the response is 200 and lists eight steps with `id`, `label`, `target`, `kind`, `value`, `property`, `enabled` and `lastRun` (null before the first run)
 
 #### Scenario: Non-admin is refused
 - **GIVEN** a user with role `store-manager`

@@ -56,7 +56,7 @@ changes:
   - {id: add-offline-store-package,            ep: EP-41, program: shopper,      wave: 5, cloud: 1, lane: backend-shopper, depends_on: [], soft: [EP-14, EP-15, EP-21], status: ready}
   - {id: add-guidance-instructions-model,      ep: EP-40, program: positioning, wave: 4, cloud: 2, lane: swift,    depends_on: [],                     soft: [EP-07, EP-39, EP-38], status: ready}
   - {id: add-ios-guidance-banner-ui,           ep: EP-78, program: positioning, wave: 6, cloud: 2, lane: swift,    depends_on: [EP-40],               soft: [EP-07, EP-39], status: ready-after-deps}
-  - {id: add-privacy-and-retention-controls,   ep: EP-47, program: platform,       wave: 5, cloud: 1, lane: backend-platform, depends_on: [],            soft: [EP-46, EP-48],   status: in-progress}
+  - {id: add-privacy-and-retention-controls,   ep: EP-47, program: platform,       wave: 5, cloud: 1, lane: backend-platform, depends_on: [],            soft: [EP-46, EP-48],   status: merged-open-human-tasks}
   - {id: improve-product-search-relevance,     ep: EP-42, program: shopper,        wave: 5, cloud: 1, lane: backend-shopper, depends_on: [],                  soft: [EP-21],              status: ready}
   - {id: add-product-availability-and-relocation, ep: EP-44, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-21], soft: [], status: ready-after-deps}
   - {id: add-shopper-list-refresh-by-ids,      ep: EP-79, program: shopper,      wave: 6, cloud: 2, lane: swift,    depends_on: [EP-44], soft: [EP-38, EP-74, EP-75], status: ready-after-deps}
