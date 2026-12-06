@@ -92,8 +92,9 @@ persistence, system preference and responsive access. They complement the
 specific dark screenshots/axe widths listed above; they do not establish every
 screen at every theme/width.
 
-PR #259 adds `scripts/check-bundle-budget.mjs` and `scripts/bundle-budget.json`
-in admin/showcase. After `npm run build` (or admin `npm run package:candidate`),
+PR #259 adds `admin-ui/scripts/check-bundle-budget.mjs` and `admin-ui/scripts/bundle-budget.json`
+(admin) and `pilot-showcase/scripts/check-bundle-budget.mjs` and
+`pilot-showcase/scripts/bundle-budget.json` (showcase). After `npm run build` (or admin `npm run package:candidate`),
 run `npm run check:bundle` in each package. CI uses the same command and checks
 the packaged showcase directory during integration packaging. Logs show per-chunk
 and aggregate raw/gzip initial JS, total JS (including lazy chunks/workers), and
