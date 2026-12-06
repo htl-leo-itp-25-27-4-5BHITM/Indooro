@@ -2,6 +2,7 @@ package at.htl.admin.catalogimport;
 
 import at.htl.model.Product;
 
+import at.htl.service.ProductKeys;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.Normalizer;
@@ -31,10 +32,20 @@ public final class CatalogImportPlanner {
     }
 
     /** Resolved identity of a row before validation. */
-    private record Identity(Integer id, boolean adopted, boolean ambiguous, boolean invalid, List<Integer> candidates) {
+    private record Identity(Integer id, boolean adopted, boolean ambiguous, boolean invalid, List<Integer> candidates,
+                            Reason keyReason) {
         Identity(Integer id, boolean adopted, boolean ambiguous, boolean invalid) {
-            this(id, adopted, ambiguous, invalid, List.of());
+            this(id, adopted, ambiguous, invalid, List.of(), null);
         }
+
+        Identity(Integer id, boolean adopted, boolean ambiguous, boolean invalid, List<Integer> candidates) {
+            this(id, adopted, ambiguous, invalid, candidates, null);
+        }
+    }
+
+    /** Normalised key of a row: canonical key, a refusal, or neither (row without key). */
+    private record KeyState(String canonical, Reason refusal) {
+        static final KeyState NONE = new KeyState(null, null);
     }
 
     public static ImportPlan plan(List<IncomingRow> rows, List<Product> existing, LayoutCodeChecker checker) {
@@ -46,11 +57,45 @@ public final class CatalogImportPlanner {
                     .add(product);
         }
 
+        Map<String, List<Product>> byKey = new HashMap<>();
+        Map<String, List<Product>> keylessByNameAndCode = new HashMap<>();
+        for (Product product : existing) {
+            if (product.getProductKey() != null && !product.getProductKey().isBlank()) {
+                byKey.computeIfAbsent(product.getProductKey(), key -> new ArrayList<>()).add(product);
+            } else {
+                keylessByNameAndCode.computeIfAbsent(identityKey(product.getName(), product.getLayoutCode()), key -> new ArrayList<>())
+                        .add(product);
+            }
+        }
+
+        // 0. product key of every row (decision 5, step 1)
+        List<KeyState> keys = new ArrayList<>(rows.size());
+        Map<String, Integer> keyOccurrences = new HashMap<>();
+        for (IncomingRow row : rows) {
+            KeyState state = keyState(row);
+            keys.add(state);
+            if (state.canonical() != null) {
+                keyOccurrences.merge(state.canonical(), 1, Integer::sum);
+            }
+        }
+
         // 1. identity of every row
         List<Identity> identities = new ArrayList<>(rows.size());
         Map<Integer, Integer> idOccurrences = new HashMap<>();
-        for (IncomingRow row : rows) {
-            Identity identity = resolveIdentity(row, byNameAndCode);
+        for (int index = 0; index < rows.size(); index++) {
+            IncomingRow row = rows.get(index);
+            KeyState key = keys.get(index);
+            Identity identity = key.canonical() != null
+                    ? resolveKeyedIdentity(row, key.canonical(), byKey, byId, keylessByNameAndCode)
+                    : resolveIdentity(row, byNameAndCode);
+            if (key.refusal() != null) {
+                identity = new Identity(identity.id(), identity.adopted(), identity.ambiguous(), identity.invalid(),
+                        identity.candidates(), key.refusal());
+            } else if (key.canonical() != null && keyOccurrences.get(key.canonical()) > 1) {
+                identity = new Identity(identity.id(), identity.adopted(), identity.ambiguous(), identity.invalid(),
+                        identity.candidates(), new Reason(ReasonCode.KEY_DUPLICATE_IN_FILE,
+                        "Schlüssel \"" + key.canonical() + "\" kommt mehrfach in der Datei vor."));
+            }
             identities.add(identity);
             if (identity.id() != null) {
                 idOccurrences.merge(identity.id(), 1, Integer::sum);
@@ -63,12 +108,12 @@ public final class CatalogImportPlanner {
         for (int index = 0; index < rows.size(); index++) {
             IncomingRow row = rows.get(index);
             Identity identity = identities.get(index);
-            Reason reason = identityReason(row, identity, idOccurrences);
+            Reason reason = identity.keyReason() != null ? identity.keyReason() : identityReason(row, identity, idOccurrences);
             if (reason == null) {
                 reason = validate(row, checker).orElse(null);
             }
             reasons.add(reason);
-            payloads.add(normalize(row, identity.id()));
+            payloads.add(normalize(row, identity.id(), keys.get(index).canonical()));
         }
 
         // 3. new ids for valid id-less rows, in row order
@@ -103,8 +148,10 @@ public final class CatalogImportPlanner {
                 planned.add(new PlannedRow(index + 1, row.line(), id, ImportAction.REJECTED, reason, payload, null));
                 continue;
             }
-            ProductData withId = new ProductData(id, payload.name(), payload.price(), payload.layoutCode());
             Product current = byId.get(id);
+            // an absent key in the file never clears a stored key
+            String key = payload.productKey() != null ? payload.productKey() : current == null ? null : current.getProductKey();
+            ProductData withId = new ProductData(id, payload.name(), payload.price(), payload.layoutCode(), key);
             if (current == null) {
                 planned.add(new PlannedRow(index + 1, row.line(), id, ImportAction.NEW, null, withId, null));
             } else if (sameContent(current, withId)) {
@@ -121,7 +168,8 @@ public final class CatalogImportPlanner {
                 .toList();
         int rowNo = rows.size();
         for (Product product : missing) {
-            ProductData data = new ProductData(product.getId(), product.getName(), product.getPrice(), product.getLayoutCode());
+            ProductData data = new ProductData(product.getId(), product.getName(), product.getPrice(), product.getLayoutCode(),
+                    product.getProductKey());
             planned.add(new PlannedRow(++rowNo, 0, product.getId(), ImportAction.MISSING, null, data, product));
         }
         return new ImportPlan(List.copyOf(planned), summarize(rows.size(), planned));
@@ -130,8 +178,18 @@ public final class CatalogImportPlanner {
     static ImportSummary summarize(int rowCount, List<PlannedRow> planned) {
         EnumMap<ImportAction, Integer> counts = new EnumMap<>(ImportAction.class);
         Map<String, Integer> reasons = new LinkedHashMap<>();
+        int adopted = 0;
+        int moved = 0;
         for (PlannedRow row : planned) {
             counts.merge(row.action(), 1, Integer::sum);
+            if (row.action() == ImportAction.CHANGED && row.before() != null && row.payload() != null) {
+                if (row.before().getProductKey() == null && row.payload().productKey() != null) {
+                    adopted++;
+                }
+                if (!java.util.Objects.equals(trimmed(row.before().getLayoutCode()), row.payload().layoutCode())) {
+                    moved++;
+                }
+            }
             if (row.reason() != null) {
                 reasons.merge(row.reason().code().name(), 1, Integer::sum);
             }
@@ -143,7 +201,7 @@ public final class CatalogImportPlanner {
                 counts.getOrDefault(ImportAction.MISSING, 0),
                 counts.getOrDefault(ImportAction.REJECTED, 0),
                 Map.copyOf(new java.util.TreeMap<>(reasons)),
-                ImportSummary.FACH_REIHE_FORMAT_ONLY);
+                ImportSummary.FACH_REIHE_FORMAT_ONLY, adopted, moved);
     }
 
     private static Identity resolveIdentity(IncomingRow row, Map<String, List<Product>> byNameAndCode) {
@@ -162,6 +220,70 @@ public final class CatalogImportPlanner {
             return new Identity(matches.get(0).getId(), true, false, false);
         }
         return new Identity(null, false, matches.size() > 1, false, matches.size() > 1 ? matches.stream().map(Product::getId).toList() : List.of());
+    }
+
+    private static KeyState keyState(IncomingRow row) {
+        ProductKeys.Result result = ProductKeys.normalize(row.productKey());
+        if (!result.ok()) {
+            return new KeyState(null, new Reason(ReasonCode.valueOf(result.reasonCode().name()), result.germanText()));
+        }
+        return result.hasKey() ? new KeyState(result.canonical(), null) : KeyState.NONE;
+    }
+
+    /** Decision 5, steps 2 and 3: identity of a row that carries a valid canonical key. */
+    private static Identity resolveKeyedIdentity(IncomingRow row, String key, Map<String, List<Product>> byKey,
+                                                 Map<Integer, Product> byId, Map<String, List<Product>> keylessByNameAndCode) {
+        String rawId = row.id() == null ? "" : row.id().trim();
+        Integer parsed = null;
+        if (!rawId.isEmpty()) {
+            parsed = parseId(rawId);
+            if (parsed == null) {
+                return new Identity(null, false, false, true);
+            }
+        }
+        List<Product> owners = byKey.getOrDefault(key, List.of());
+        if (owners.size() > 1) {
+            List<Integer> ids = owners.stream().map(Product::getId).sorted().toList();
+            return new Identity(null, false, false, false, ids, new Reason(ReasonCode.KEY_CONFLICT,
+                    "Schlüssel ist mehreren Produkten zugeordnet: " + joinIds(ids) + "."));
+        }
+        if (owners.size() == 1) {
+            Product owner = owners.get(0);
+            if (parsed == null || parsed.equals(owner.getId())) {
+                return new Identity(owner.getId(), false, false, false);
+            }
+            // the product named by the row id occurs in the file too, so it must not be reported as missing
+            return new Identity(null, false, false, false, List.of(owner.getId(), parsed), new Reason(ReasonCode.KEY_ID_MISMATCH,
+                    "Schlüssel gehört zu Produkt " + owner.getId() + ", die Zeile nennt Artikelnummer " + parsed + "."));
+        }
+        if (parsed != null) {
+            Product byGivenId = byId.get(parsed);
+            if (byGivenId != null && byGivenId.getProductKey() != null && !byGivenId.getProductKey().isBlank()) {
+                return new Identity(null, false, false, false, List.of(parsed), new Reason(ReasonCode.KEY_ID_MISMATCH,
+                        "Produkt " + parsed + " hat bereits den Schlüssel " + byGivenId.getProductKey()
+                                + ", die Zeile nennt \"" + key + "\"."));
+            }
+            return new Identity(parsed, false, false, false);
+        }
+        String name = normalizeText(row.name());
+        String layoutCode = row.layoutCode() == null ? "" : row.layoutCode().trim();
+        if (name.isEmpty() || layoutCode.isEmpty()) {
+            return new Identity(null, false, false, false);
+        }
+        List<Product> matches = keylessByNameAndCode.getOrDefault(identityKey(name, layoutCode), List.of());
+        if (matches.size() == 1) {
+            return new Identity(matches.get(0).getId(), true, false, false);
+        }
+        return new Identity(null, false, matches.size() > 1, false,
+                matches.size() > 1 ? matches.stream().map(Product::getId).toList() : List.of());
+    }
+
+    private static String joinIds(List<Integer> ids) {
+        return ids.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(", "));
+    }
+
+    private static String trimmed(String value) {
+        return value == null ? null : value.trim();
     }
 
     private static Reason identityReason(IncomingRow row, Identity identity, Map<Integer, Integer> occurrences) {
@@ -200,15 +322,41 @@ public final class CatalogImportPlanner {
         return checker.check(layoutCode, row.regalLabel());
     }
 
-    private static ProductData normalize(IncomingRow row, Integer id) {
+    private static ProductData normalize(IncomingRow row, Integer id, String key) {
         Double price = row.price() != null && Double.isFinite(row.price()) ? cents(row.price()).doubleValue() : null;
-        return new ProductData(id, normalizeText(row.name()), price, row.layoutCode() == null ? null : row.layoutCode().trim());
+        return new ProductData(id, normalizeText(row.name()), price, row.layoutCode() == null ? null : row.layoutCode().trim(), key);
     }
 
     private static boolean sameContent(Product current, ProductData incoming) {
         return normalizeText(current.getName()).equals(incoming.name())
                 && current.getPrice() != null && cents(current.getPrice()).compareTo(cents(incoming.price())) == 0
-                && current.getLayoutCode() != null && current.getLayoutCode().trim().equals(incoming.layoutCode());
+                && current.getLayoutCode() != null && current.getLayoutCode().trim().equals(incoming.layoutCode())
+                && java.util.Objects.equals(blankToNull(current.getProductKey()), incoming.productKey());
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value;
+    }
+
+    /** Names of the fields in which a CHANGED row differs from the stored document (name, price, layoutCode, productKey). */
+    public static List<String> changedFields(Product before, ProductData after) {
+        List<String> fields = new ArrayList<>(4);
+        if (before == null || after == null) {
+            return fields;
+        }
+        if (!normalizeText(before.getName()).equals(after.name())) {
+            fields.add("name");
+        }
+        if (before.getPrice() == null || after.price() == null || cents(before.getPrice()).compareTo(cents(after.price())) != 0) {
+            fields.add("price");
+        }
+        if (!java.util.Objects.equals(trimmed(before.getLayoutCode()), after.layoutCode())) {
+            fields.add("layoutCode");
+        }
+        if (!java.util.Objects.equals(blankToNull(before.getProductKey()), after.productKey())) {
+            fields.add("productKey");
+        }
+        return fields;
     }
 
     static BigDecimal cents(double price) {

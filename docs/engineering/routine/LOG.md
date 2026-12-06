@@ -53,3 +53,5 @@ DONE  2026-12-06T04:04Z extend-ci-test-coverage pr=357 tests=scripts/ci 13 ok, i
 CLAIM 2026-12-06T04:04Z add-privacy-and-retention-controls session_01HmikhP2QQHjTYHNvqA58tp
 CLAIM 2026-12-06T04:04Z add-contract-compatibility-check session_01HmikhP2QQHjTYHNvqA58tp
 NOTE  2026-12-06T04:04Z planning: EP-74,80,82,83 reviewed by a second agent and merged (#356,#359,#360,#361); EP-74 documented as two-session split
+CLAIM 2026-12-06T04:12Z add-local-dev-stack session_01HmikhP2QQHjTYHNvqA58tp
+DONE  2026-12-06T04:15Z add-catalog-stable-product-key pr=339 tests=mvn verify 955 (1 port-conflict error, rerun 16/0), new key tests incl. OpenSearch green, admin-ui 289, contract lint/types/mobile ok, openspec 142 ok; review: 1 fix (KEY_ID_MISMATCH missing-product), no Flyway; open Mensch 8.2

@@ -20,11 +20,12 @@ public final class CatalogHash {
     private CatalogHash() {
     }
 
-    /** Canonical text of one stored document: every field of {@link Product}, price without trailing zeros. */
+    /** Canonical text of one stored document: every field of {@link Product}, price without trailing zeros. The product key is appended only when set, so hashes of keyless documents stay as before. */
     public static String canonical(Product product) {
         return nullToEmpty(product.getId()) + "|" + nullToEmpty(product.getName()) + "|" + price(product.getPrice())
                 + "|" + nullToEmpty(product.getLayoutCode()) + "|" + nullToEmpty(product.getStoreId())
-                + "|" + nullToEmpty(product.getStoreCode());
+                + "|" + nullToEmpty(product.getStoreCode())
+                + (product.getProductKey() == null ? "" : "|key=" + product.getProductKey());
     }
 
     /** Hash of one stored document, or {@link #ABSENT} for null. */
@@ -49,7 +50,8 @@ public final class CatalogHash {
         MessageDigest digest = digest();
         for (IncomingRow row : rows) {
             String line = row.line() + "|" + nullToEmpty(row.id()) + "|" + nullToEmpty(row.name()) + "|"
-                    + nullToEmpty(row.price()) + "|" + nullToEmpty(row.layoutCode()) + "|" + nullToEmpty(row.regalLabel()) + "\n";
+                    + nullToEmpty(row.price()) + "|" + nullToEmpty(row.layoutCode()) + "|" + nullToEmpty(row.regalLabel())
+                    + (row.productKey() == null ? "" : "|key=" + row.productKey()) + "\n";
             digest.update(line.getBytes(StandardCharsets.UTF_8));
         }
         return HexFormat.of().formatHex(digest.digest());

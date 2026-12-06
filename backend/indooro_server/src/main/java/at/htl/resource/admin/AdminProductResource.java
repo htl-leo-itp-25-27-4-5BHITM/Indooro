@@ -16,6 +16,7 @@ import at.htl.service.CatalogStoreResolver.ResolvedStore;
 import at.htl.service.LegacyDocumentGuard;
 import at.htl.service.OpenSearchService;
 import at.htl.service.ProductBulkService;
+import at.htl.service.ProductKeyIndex;
 import at.htl.service.StoreWriteLock;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -69,6 +70,9 @@ public class AdminProductResource extends AdminApiSupport {
 
     @Inject
     ProductBulkService bulkService;
+
+    @Inject
+    ProductKeyIndex productKeyIndex;
 
     @Inject
     BulkIdempotencyCache idempotencyCache;
@@ -138,6 +142,10 @@ public class AdminProductResource extends AdminApiSupport {
     @POST
     public Response upsertProduct(Product product, @Context UriInfo uriInfo) {
         validateProduct(product);
+        String keyProblem = ProductBulkService.normalizeKeyInPlace(product);
+        if (keyProblem != null) {
+            throw badRequest(keyProblem);
+        }
 
         product.setName(product.getName().trim());
         product.setLayoutCode(product.getLayoutCode().trim());
@@ -148,6 +156,15 @@ public class AdminProductResource extends AdminApiSupport {
 
         String result;
         try (StoreWriteLock.Ticket ticket = writeLock.acquireWriter(store.id())) {
+            if (product.getProductKey() != null) {
+                List<Integer> others = productKeyIndex.findOwners(store.storeCode(), List.of(product.getProductKey()))
+                        .getOrDefault(product.getProductKey(), List.of()).stream()
+                        .filter(id -> !id.equals(product.getId())).toList();
+                if (!others.isEmpty()) {
+                    throw new WebApplicationException(ProductBulkService.keyConflictMessage(others),
+                            Response.Status.CONFLICT);
+                }
+            }
             result = openSearchService.indexProduct(product);
         } catch (IOException exception) {
             LOG.error("Error indexing admin product", exception);
