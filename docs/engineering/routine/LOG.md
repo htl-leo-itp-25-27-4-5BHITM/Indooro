@@ -111,3 +111,4 @@ DONE  2026-12-06T06:04Z add-recording-anonymisation-tool pr=386 tests=field 487 
 DONE  2026-12-06T06:11Z add-synthetic-store-generator pr=384 tests=sim-lab 480 (+15 drift tests vs EP-12 shared vectors and LayoutDocumentValidator constants), deterministic families, EP-08 goldens unchanged, openspec 142, CI green; review: wording fix (computed from synthetic stores); open Mensch 4.8
 CLAIM 2026-12-06T06:11Z add-positioning-benchmark-harness session_01HmikhP2QQHjTYHNvqA58tp
 - 2026-12-06T06:15:05Z CLAIM unify-api-error-model (EP-50) lane contract, orchestrator run
+- 2026-12-06T06:15:34Z NOTE add-beacon-inventory-import (EP-66) #385 independently reviewed (APPROVE, 1 fix 3047889e); 5.2/5.3 panel mount waits for the admin-ui bundle budget decision; status review
