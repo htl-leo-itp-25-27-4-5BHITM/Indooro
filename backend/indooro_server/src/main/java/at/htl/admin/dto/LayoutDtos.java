@@ -3,7 +3,10 @@ package at.htl.admin.dto;
 import at.htl.admin.readiness.ReadinessDtos;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.JsonNode;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
@@ -19,8 +22,31 @@ public final class LayoutDtos {
             @Size(max = 150) String layoutName,
             @Size(max = 2_000) String changeNote,
             Boolean activate,
-            @NotNull JsonNode layout
+            @NotNull JsonNode layout,
+            @Valid ImportSource importSource
     ) {
+
+        /** Request without an import source (legacy clients and every manual save). */
+        public LayoutSaveRequest(String layoutName, String changeNote, Boolean activate, JsonNode layout) {
+            this(layoutName, changeNote, activate, layout, null);
+        }
+    }
+
+    /**
+     * Provenance of a layout that was built from a floor-plan file (EP-13). The file itself is never uploaded.
+     * Presence of this field forces DRAFT status; {@code PDF} stays out until the optional PDF stage exists.
+     */
+    public record ImportSource(
+            @NotNull @Pattern(regexp = "SVG|RASTER_TRACE") String kind,
+            @NotNull @Size(min = 1, max = 150) String fileName,
+            @NotNull @Pattern(regexp = "^[0-9a-f]{64}$") String sha256,
+            @NotNull @Min(0) Integer proposalCount,
+            @NotNull @Min(0) Integer acceptedCount
+    ) {
+    }
+
+    /** Audit payload of a draft saved from an import: the stored version plus where it came from. */
+    public record ImportedLayoutAudit(StoreLayoutResponse layout, ImportSource importSource) {
     }
 
     public record StoreLayoutResponse(

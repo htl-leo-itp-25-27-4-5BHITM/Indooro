@@ -88,6 +88,14 @@ public class StoreLayoutAdminService {
     @Transactional
     public LayoutDtos.StoreLayoutResponse saveLayoutVersion(UUID storeId, LayoutDtos.LayoutSaveRequest request) {
         adminAccessService.requireStoreAccess(storeId);
+        LayoutDtos.ImportSource importSource = request == null ? null : request.importSource();
+        if (importSource != null) {
+            // Enforced here as well as by bean validation: an import must never reach an ACTIVE version.
+            validateImportSource(importSource);
+            if (request.activate() == null || Boolean.TRUE.equals(request.activate())) {
+                throw new BadRequestException("Importierte Layouts werden nur als Entwurf gespeichert.");
+            }
+        }
         layoutDocumentValidator.validate(request == null ? null : request.layout());
         // Serialize version numbering and active-version transitions for this store.
         StoreEntity store = storeAdminService.lockStore(storeId);
@@ -125,8 +133,25 @@ public class StoreLayoutAdminService {
         layoutVersionRepository.persist(entity);
 
         LayoutDtos.StoreLayoutResponse response = toLayoutResponse(entity);
-        auditLogService.log("LAYOUT", entity.id, shouldActivate ? "ACTIVATE" : "CREATE", "Layout-Version gespeichert", null, response);
+        if (importSource != null) {
+            auditLogService.log("LAYOUT", entity.id, "CREATE", "Layout-Entwurf aus Grundrissdatei importiert", null,
+                    new LayoutDtos.ImportedLayoutAudit(response, importSource));
+        } else {
+            auditLogService.log("LAYOUT", entity.id, shouldActivate ? "ACTIVATE" : "CREATE", "Layout-Version gespeichert", null, response);
+        }
         return response.withReachability(LayoutReachabilityAnalyzer.forLayoutResponse(entity.layoutJson));
+    }
+
+    private static void validateImportSource(LayoutDtos.ImportSource source) {
+        boolean valid = source.kind() != null && (source.kind().equals("SVG") || source.kind().equals("RASTER_TRACE"))
+                && source.fileName() != null && !source.fileName().isEmpty() && source.fileName().length() <= 150
+                && source.sha256() != null && source.sha256().matches("[0-9a-f]{64}")
+                && source.proposalCount() != null && source.proposalCount() >= 0
+                && source.acceptedCount() != null && source.acceptedCount() >= 0
+                && source.acceptedCount() <= source.proposalCount();
+        if (!valid) {
+            throw new BadRequestException("Die Importquelle ist ungültig.");
+        }
     }
 
     @Transactional

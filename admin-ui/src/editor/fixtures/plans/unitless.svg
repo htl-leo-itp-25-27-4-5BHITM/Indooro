@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+  <g inkscape:label="Regale" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape">
+    <rect x="100" y="100" width="200" height="40"/>
+    <rect x="100" y="200" width="200" height="40"/>
+  </g>
+  <rect id="outline" x="0" y="0" width="800" height="600"/>
+</svg>

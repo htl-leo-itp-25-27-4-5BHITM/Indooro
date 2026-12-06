@@ -2463,7 +2463,17 @@ export interface components {
             changeNote?: string | null;
             /** @description Explicit false saves a draft, including the first version. True activates it. Omitted or null preserves legacy first-save activation. */
             activate?: boolean | null;
+            /** @description Provenance of a layout built from a floor-plan file (EP-13). The file itself is never uploaded. When set, the save must be a draft (activate false); null or true is rejected with 400. */
+            importSource?: components["schemas"]["LayoutImportSource"] | null;
             layout: components["schemas"]["DraftLayoutDocument"];
+        };
+        LayoutImportSource: {
+            /** @enum {string} */
+            kind: "SVG" | "RASTER_TRACE";
+            fileName: string;
+            sha256: string;
+            proposalCount: number;
+            acceptedCount: number;
         };
         StoreLayoutResponse: {
             /** Format: uuid */
