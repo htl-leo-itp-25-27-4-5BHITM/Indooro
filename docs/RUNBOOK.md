@@ -147,3 +147,19 @@ npx -y @fission-ai/openspec@1.3.1 validate --all --strict
 | `backend/indooro_server/` | Quarkus-Backend inkl. Admin-Plattform unter `src/main/resources/META-INF/resources/admin` |
 | `api-tests/httpyac/` | API- und Rollen-Tests |
 | `k8s/` | LeoCloud-Manifeste (Namespace `student-it220209`) |
+
+---
+
+## 6. Admin-Rollen (fünf Rollen)
+
+Jede Person hat genau eine aktive Zeile in `user_access_assignments` (Rolle plus Region oder Markt) und dieselbe Realm-Rolle in Keycloak. Stimmen beide nicht überein, antwortet die API mit 403 („Keycloak-Rolle und Indooro-Zugriffsrolle stimmen nicht überein“).
+
+| Aktion (Markt = zugewiesener Markt) | `store-viewer` | `store-editor` | `store-manager` | `region-manager` | `admin` |
+| --- | --- | --- | --- | --- | --- |
+| Lesen (Märkte, Layout, Beacons, Produkte, Readiness, `/api/admin/me`) | ja | ja | ja | Region | alles |
+| Layout speichern/aktivieren, Grundrissbild setzen/löschen | nein | ja | ja | Region | alles |
+| Beacon ändern, zuordnen, freigeben; Produkte anlegen/ändern/löschen/Bulk | nein | ja | ja | Region | alles |
+| Markt ändern, Markt archivieren, Beacon archivieren | nein | nein | ja | Region | alles |
+| Beacon anlegen, Markt freigeben/zurücknehmen, Regionen, Zugänge, Logs | nein | nein | nein | nein (Markt anlegen: eigene Region) | ja |
+
+Reihenfolge beim Ausrollen: Backend mit Migration `V27__store_staff_roles.sql` (neue Rollen werden akzeptiert), dann die Realm-Rollen `store-editor` und `store-viewer` in Keycloak anlegen (`keycloak/realm/indooro-realm.json`, `k8s/keycloak-realm-prod.json` enthalten nur die Rollen, keine Benutzer), dann Zugänge unter „Zugänge“ im Admin-UI vergeben. Die Rollen in Produktion anlegen und echte Benutzer erstellen ist ein manueller Schritt in der Keycloak-Konsole.
