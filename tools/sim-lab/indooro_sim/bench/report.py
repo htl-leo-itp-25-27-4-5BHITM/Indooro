@@ -127,5 +127,9 @@ def render(result: dict, run_info: Optional[dict] = None) -> str:
         details = c.get("details")
         text = details if isinstance(details, str) else ", ".join(f"{k}={v}" for k, v in (details or {}).items() if k != "margins")
         out.append(f"| {c['id']} | {res} | {text[:300].replace('|', '/')} |")
-    out += ["", "A passing audit is necessary, not sufficient: the numbers above are model predictions on synthetic recordings.", ""]
+    if result["origin"] == "external":
+        out += ["", "A passing audit is necessary, not sufficient: the numbers above come from a public dataset (static points, Android "
+                "receivers), not from the Indooro team's own measurements. Quote the label with every number.", ""]
+    else:
+        out += ["", "A passing audit is necessary, not sufficient: the numbers above are model predictions on synthetic recordings.", ""]
     return "\n".join(out)

@@ -85,7 +85,10 @@ _SOURCE_BLIND = {"seed": 0, "scenarioId": "blind", "parameterHash": "blind"}
 
 
 def strip_for_estimator(recording_text: str) -> Tuple[str, int]:
-    """(text without truth lines and simulator parameters, number of truth lines removed)."""
+    """(text without truth lines and simulator parameters, number of truth lines removed).
+
+    A `source` of kind `dataset` (external data, `import-external-ble-datasets`) is kept as it is: the replay requires its
+    provenance keys (`datasetId`, `licence`, `citation`, `converter`), and it holds no simulator parameter and no truth."""
     out, removed = [], 0
     for line in recording_text.splitlines():
         if not line.strip():
@@ -94,7 +97,7 @@ def strip_for_estimator(recording_text: str) -> Tuple[str, int]:
         if doc.get("type") == "truth":
             removed += 1
             continue
-        if doc.get("type") == "session" and isinstance(doc.get("source"), dict):
+        if doc.get("type") == "session" and isinstance(doc.get("source"), dict) and doc["source"].get("kind") != "dataset":
             doc["source"] = {**{k: v for k, v in doc["source"].items() if k in _SOURCE_KEEP}, **_SOURCE_BLIND}
         out.append(json.dumps(doc, sort_keys=True, separators=(",", ":")))
     return "\n".join(out) + "\n", removed
