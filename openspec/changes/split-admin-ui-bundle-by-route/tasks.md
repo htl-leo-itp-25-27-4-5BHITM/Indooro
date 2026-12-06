@@ -40,4 +40,4 @@
 - [ ] 6.1 `cd admin-ui && npm ci --no-audit --no-fund && npm run typecheck && npm run lint && npm test && npm run build && npm run check:bundle`: with 5.1 open the expected result is exit 1 on `totalJS` only (draft PR stays draft); after 5.2 exit 0.
 - [ ] 6.2 `cd admin-ui && npm run test:browser && npm run test:visual`.
 - [ ] 6.3 `npx -y @fission-ai/openspec@1.3.1 validate split-admin-ui-bundle-by-route --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
-- [ ] 6.4 Run `/opsx:verify` equivalent: every requirement of `specs/admin-ui-bundle-gate/spec.md` has a test or a command above; list them in the PR.
+- [ ] 6.4 Run `/opsx:verify` equivalent: every requirement of `specs/admin-ui-bundle-gate/spec.md` has a test or a command above; list them in the PR. The scenario "Budget file is edited upwards" is a review rule without an automated test; state in the PR that `git diff origin/eng/integration -- admin-ui/scripts/bundle-budget.json` shows no raised `initialJS` value.
