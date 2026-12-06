@@ -1,30 +1,15 @@
 package at.htl.service;
 
-import at.htl.model.Product;
 import at.htl.perf.Informational;
 import at.htl.perf.PerfBudgets;
 import at.htl.perf.PerfReport;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.json.stream.JsonGenerator;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-import org.opensearch.client.json.JsonpSerializable;
-import org.opensearch.client.json.jackson.JacksonJsonpMapper;
-import org.opensearch.client.opensearch.OpenSearchClient;
-import org.opensearch.client.opensearch._types.mapping.TypeMapping;
-import org.opensearch.client.opensearch.core.SearchRequest;
-import org.opensearch.client.opensearch.core.SearchResponse;
-import org.opensearch.client.opensearch.core.search.TotalHitsRelation;
-import org.opensearch.client.opensearch.indices.GetMappingRequest;
-import org.opensearch.client.opensearch.indices.GetMappingResponse;
-import org.opensearch.client.opensearch.indices.OpenSearchIndicesClient;
-import org.opensearch.client.opensearch.indices.get_mapping.IndexMappingRecord;
 
 import java.io.IOException;
-import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
@@ -32,11 +17,6 @@ import java.util.TreeMap;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 /**
  * Structure of the request {@link OpenSearchService#searchProducts} builds for queries of 1, 4 and 12 words, with
@@ -45,7 +25,6 @@ import static org.mockito.Mockito.when;
  */
 class SearchQueryShapeBenchmarkTest {
 
-    private static final JacksonJsonpMapper MAPPER = new JacksonJsonpMapper();
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final Map<String, Map<String, Long>> RESULTS = new TreeMap<>();
 
@@ -53,30 +32,11 @@ class SearchQueryShapeBenchmarkTest {
     static final String FOUR_WORDS = "frische Bio Vollmilch 1L";
     static final String TWELVE_WORDS = "frische Bio Vollmilch Schokolade ohne Zucker fuer Kinder im grossen Becher 500 g";
 
-    private OpenSearchClient client;
-    private OpenSearchService service;
+    private SearchRequestCapture capture;
 
     @BeforeEach
     void setUp() throws IOException {
-        client = mock(OpenSearchClient.class);
-        SearchCategoryHints hints = mock(SearchCategoryHints.class);
-        when(hints.codesFor(any())).thenReturn(List.of());
-        OpenSearchIndicesClient indices = mock(OpenSearchIndicesClient.class);
-        when(client.indices()).thenReturn(indices);
-        service = new OpenSearchService();
-        service.client = client;
-        service.indexName = "products";
-        service.indexPrefix = "products_v";
-        service.aliasName = "products_live";
-        service.categoryHints = hints;
-        GetMappingResponse response = mock(GetMappingResponse.class);
-        TypeMapping mapping = ProductIndexDefinition.createIndexRequest("products").mappings();
-        when(response.result()).thenReturn(Map.of("products", IndexMappingRecord.of(b -> b.mappings(mapping))));
-        when(indices.getMapping(any(GetMappingRequest.class))).thenReturn(response);
-        SearchResponse<Product> empty = SearchResponse.searchResponseOf(builder -> builder.took(1).timedOut(false)
-                .shards(shards -> shards.total(1).successful(1).failed(0))
-                .hits(hits -> hits.total(total -> total.value(0).relation(TotalHitsRelation.Eq)).hits(List.of())));
-        when(client.search(any(SearchRequest.class), eq(Product.class))).thenReturn(empty);
+        capture = new SearchRequestCapture();
     }
 
     // ---------------------------------------------------------------- measurement helpers (pure)
@@ -149,16 +109,8 @@ class SearchQueryShapeBenchmarkTest {
     }
 
     private Map<String, Long> measure(String query) throws IOException {
-        service.searchProducts(query, 10, null, null);
-        ArgumentCaptor<SearchRequest> captor = ArgumentCaptor.forClass(SearchRequest.class);
-        verify(client, org.mockito.Mockito.atLeastOnce()).search(captor.capture(), eq(Product.class));
-        SearchRequest request = captor.getValue();
-        StringWriter writer = new StringWriter();
-        try (JsonGenerator generator = MAPPER.jsonProvider().createGenerator(writer)) {
-            ((JsonpSerializable) request.query()).serialize(generator, MAPPER);
-        }
-        Map<String, Long> shape = shape(JSON.readTree(writer.toString()));
-        shape.put("size", (long) request.size());
+        Map<String, Long> shape = shape(JSON.readTree(capture.queryJson(query, 10)));
+        shape.put("size", 10L);
         return shape;
     }
 

@@ -37,9 +37,7 @@ class NoWallClockInGatesTest {
             if (WallClockScan.isExempt(name)) {
                 continue;
             }
-            if (!Files.exists(file)) {
-                continue; // benchmark class not written yet
-            }
+            assertTrue(Files.exists(file), "benchmark source missing: " + file);
             found.addAll(WallClockScan.violations(file.toString(), Files.readString(file)));
             scanned++;
         }

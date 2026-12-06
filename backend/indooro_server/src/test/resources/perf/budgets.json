@@ -208,6 +208,229 @@
         "recorded": 10,
         "max": 10
       }
+    },
+    "search.analyze.demo": {
+      "maxTokensPerName.parts": {
+        "recorded": 182,
+        "max": 201
+      },
+      "tokens.compound": {
+        "recorded": 725,
+        "max": 798
+      },
+      "tokens.name": {
+        "recorded": 713,
+        "max": 785
+      },
+      "tokens.parts": {
+        "recorded": 8902,
+        "max": 9793
+      },
+      "tokens.prefix": {
+        "recorded": 3158,
+        "max": 3474
+      }
+    },
+    "search.work.10000": {
+      "hitsTotal": {
+        "recorded": 9884,
+        "max": 10873,
+        "min": 8895
+      },
+      "matches.q01": {
+        "recorded": 1549,
+        "max": 1704,
+        "min": 1394
+      },
+      "matches.q02": {
+        "recorded": 464,
+        "max": 511,
+        "min": 417
+      },
+      "matches.q03": {
+        "recorded": 506,
+        "max": 557,
+        "min": 455
+      },
+      "matches.q04": {
+        "recorded": 1007,
+        "max": 1108,
+        "min": 906
+      },
+      "matches.q05": {
+        "recorded": 951,
+        "max": 1047,
+        "min": 855
+      },
+      "matches.q06": {
+        "recorded": 1321,
+        "max": 1454,
+        "min": 1188
+      },
+      "matches.q07": {
+        "recorded": 85,
+        "max": 94,
+        "min": 76
+      },
+      "matches.q08": {
+        "recorded": 0,
+        "max": 0,
+        "min": 0
+      },
+      "matches.q09": {
+        "recorded": 514,
+        "max": 566,
+        "min": 462
+      },
+      "matches.q10": {
+        "recorded": 342,
+        "max": 377,
+        "min": 307
+      },
+      "matches.q11": {
+        "recorded": 3145,
+        "max": 3460,
+        "min": 2830
+      },
+      "matches.q12": {
+        "recorded": 0,
+        "max": 0,
+        "min": 0
+      }
+    },
+    "search.work.153": {
+      "hitsTotal": {
+        "recorded": 154,
+        "max": 170,
+        "min": 138
+      },
+      "matches.q01": {
+        "recorded": 20,
+        "max": 22,
+        "min": 18
+      },
+      "matches.q02": {
+        "recorded": 8,
+        "max": 9,
+        "min": 7
+      },
+      "matches.q03": {
+        "recorded": 7,
+        "max": 8,
+        "min": 6
+      },
+      "matches.q04": {
+        "recorded": 17,
+        "max": 19,
+        "min": 15
+      },
+      "matches.q05": {
+        "recorded": 13,
+        "max": 15,
+        "min": 11
+      },
+      "matches.q06": {
+        "recorded": 24,
+        "max": 27,
+        "min": 21
+      },
+      "matches.q07": {
+        "recorded": 2,
+        "max": 3,
+        "min": 1
+      },
+      "matches.q08": {
+        "recorded": 0,
+        "max": 0,
+        "min": 0
+      },
+      "matches.q09": {
+        "recorded": 6,
+        "max": 7,
+        "min": 5
+      },
+      "matches.q10": {
+        "recorded": 3,
+        "max": 4,
+        "min": 2
+      },
+      "matches.q11": {
+        "recorded": 54,
+        "max": 60,
+        "min": 48
+      },
+      "matches.q12": {
+        "recorded": 0,
+        "max": 0,
+        "min": 0
+      }
+    },
+    "search.work.2000": {
+      "hitsTotal": {
+        "recorded": 2019,
+        "max": 2221,
+        "min": 1817
+      },
+      "matches.q01": {
+        "recorded": 332,
+        "max": 366,
+        "min": 298
+      },
+      "matches.q02": {
+        "recorded": 85,
+        "max": 94,
+        "min": 76
+      },
+      "matches.q03": {
+        "recorded": 114,
+        "max": 126,
+        "min": 102
+      },
+      "matches.q04": {
+        "recorded": 205,
+        "max": 226,
+        "min": 184
+      },
+      "matches.q05": {
+        "recorded": 201,
+        "max": 222,
+        "min": 180
+      },
+      "matches.q06": {
+        "recorded": 293,
+        "max": 323,
+        "min": 263
+      },
+      "matches.q07": {
+        "recorded": 15,
+        "max": 17,
+        "min": 13
+      },
+      "matches.q08": {
+        "recorded": 0,
+        "max": 0,
+        "min": 0
+      },
+      "matches.q09": {
+        "recorded": 89,
+        "max": 98,
+        "min": 80
+      },
+      "matches.q10": {
+        "recorded": 74,
+        "max": 82,
+        "min": 66
+      },
+      "matches.q11": {
+        "recorded": 611,
+        "max": 673,
+        "min": 549
+      },
+      "matches.q12": {
+        "recorded": 0,
+        "max": 0,
+        "min": 0
+      }
     }
   },
   "relative": [
@@ -258,6 +481,14 @@
       "denominator": "search.queryShape.1words",
       "expectedRatio": 1.75,
       "maxRatio": 1.93
+    },
+    {
+      "id": "search.work.hitsTotal.linear",
+      "metric": "hitsTotal",
+      "numerator": "search.work.10000",
+      "denominator": "search.work.2000",
+      "expectedRatio": 5.0,
+      "maxRatio": 5.75
     }
   ]
 }
