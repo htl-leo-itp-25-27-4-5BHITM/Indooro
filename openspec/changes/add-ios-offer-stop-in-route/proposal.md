@@ -1,0 +1,37 @@
+## Why
+
+`add-offers-and-promotion-placements` (EP-45, backend and admin UI, `ready-after-deps`) adds store-scoped offers (label, offer price, validity, optional second place in the store, flag `routeStop`) and the public read route `GET /api/mobile/stores/{storeId}/offers`. Its proposal excludes the app ("NOT in this change: the iOS UI and route insertion (app shows offers and adds an optional stop; split-off idea, cloud 2, lane `swift`)") and its design leaves the shopper side to a split-off ("`routeStop` is the retailer's permission; the shopper side is the split-off app change", open question 5). This change is that split-off. Verified in the code:
+
+- The app knows no offers (a search for `offer`, `Angebot`, `Aktion` in `indooroApp/` and `Packages/IndooroKit/Sources` finds only unrelated words; the existing "Upsell" feature suggests products from a server plan and is a different concept).
+- A tour is built from list items: `ShoppingStopResolver.resolve` (`indooroApp/Managers/ShoppingListManager.swift`) groups open items by the shelf that `ShoppingListItem.layoutCode` resolves to (`LayoutElement.matchesProductLayoutCode`, `IndooroModels/LayoutData.swift`), `TourPlanner` orders the stops, `markItems(currentStop.itemIDs, ...)` completes a stop, and any list change replans through `ShoppingSyncEvent.listChanged`. `ShoppingListItem.layoutCode` is a mutable copy (`public var layoutCode: String?`), `productID` is `let` and optional.
+- Therefore an optional offer stop needs no second kind of stop: an accepted offer can be a list item whose `layoutCode` is the offer place, and the whole existing machinery (stops, ordering, completion, progress counts, VoiceOver text) applies unchanged.
+- The route order of EP-38 (`optimize-shopping-route-order`, server endpoint) is not used by the app (its own design leaves adoption open); the app orders locally with `TourPlanner`, so EP-38 is not a hard dependency (the queue row listed it as one).
+- `add-shopper-list-refresh-by-ids` (EP-79) refreshes open items that have a `productID` from `GET /products/by-ids` and would overwrite `layoutCode` with the regular place. An offer item must not be touched by that refresh.
+
+## What Changes
+
+- Models (`IndooroModels`, pure, Linux): `StoreOffer` and `StoreOffersResponse` (tolerant decoding of the EP-45 mobile response, unknown keys ignored, an offer with an unreadable field is dropped and counted), `OfferValidity` (valid on a given calendar day in the store zone `Europe/Vienna`), `OfferStopRules` (which offers can become a stop, list limits, duplicates), `ShoppingListItem.init(offer:)` and three optional item fields `offerID`, `offerLabel`, `offerValidTo` (decoded with `decodeIfPresent`, so stored lists and `.indoorolist` files of older versions stay valid). An offer item has `productID == nil`, the offer price as `price`, `layoutCode` = the offer place, quantity 1.
+- Rules: an offer becomes a stop only if the server says `routeStop` is true, a `placement` exists, and the loaded layout contains an element with that `shelfElementId` that matches the placement code; at most 5 open offer items per list (provisional); one item per offer id and list; a withdrawn or ended offer keeps its item (the shopper decided), which shows "Aktion beendet" and is never refreshed or repriced.
+- Network and app `(Lokal: macOS/Xcode)`: `StoreOffersEndpoint` (`GET /mobile/stores/{storeId}/offers`) in `IndooroNetworking`, an `OffersService` and `OffersCoordinator` (fetch after a store layout was applied, when a tour starts and when the app becomes active, at most every 10 minutes per store, in-memory only, silent on failure, discard on store change or date change), UI: section "Aktionen in diesem Markt" in the list view and tour preview with cards (label, product name, regular price struck through, offer price, "bis <date>", place) and the button "Als Stopp hinzufügen" only for offers that can be a stop; offers without a stop are information only. VoiceOver labels.
+- Contract: operation `getMobileStoreOffers` (name as defined by EP-45; task 0.2 verifies) gets consumer `ios`; `ios-backend-integration` route list gains the route (MODIFIED).
+
+## Capabilities
+
+### New Capabilities
+
+- `ios-shopper-offers`: reading offers, deciding which can be an optional stop, creating and keeping the offer item, and showing offers in the list and tour views.
+
+### Modified Capabilities
+
+- `ios-backend-integration`: the fixed list of consumed routes gains `GET /mobile/stores/{storeId}/offers`.
+
+## Impact
+
+- Swift, new: `Packages/IndooroKit/Sources/IndooroModels/StoreOffer.swift`, `OfferStopRules.swift`, `Sources/IndooroNetworking/StoreOffersEndpoint.swift`, tests `Tests/IndooroModelsTests/StoreOfferDecodingTests.swift`, `OfferStopRulesTests.swift`, `OfferItemCodingTests.swift`, `Tests/IndooroNetworkingTests/StoreOffersEndpointTests.swift`, app files `indooroApp/Managers/OffersService.swift`, `OffersCoordinator.swift`, `indooroApp/Views/Components/OfferCardView.swift`, `MCindooroAppTests/OffersCoordinatorTests.swift`.
+- Swift, edited: `IndooroModels/ShoppingModels.swift` (item fields, `init(offer:)`; also edited by EP-75 and EP-79: whoever merges second rebases), `indooroApp/Managers/ShoppingListManager.swift` (one add method, no change of the resolver), `indooroApp/Views/Main/ShoppingFeatureViews.swift` (offers section, note on offer items), `ContentView.swift` (scene phase trigger), `BeaconManager.swift` (one call after a store layout was applied), `TESTING.md`.
+- Not edited: `TourPlanner.swift`, `IndooroNavigation/**`, `ShoppingStopResolver.resolve` (the offer item is an ordinary item), the transfer format (`.indoorolist` does not carry offer fields; an imported offer item keeps its name, price and layout code and is an ordinary item).
+- Backend and contract: no change here; consumes EP-45's mobile route. Contract lane: consumer flag `ios` in `openspec/specs/shared-api/openapi.yaml` and regeneration (own small group, one contract change at a time).
+- Dependencies by EP id: hard EP-45 (the route and its response; this change cannot be implemented before EP-45 is merged). Soft EP-38 (not used: local planner), EP-79 (offer items have no `productID`, so the by-ids refresh skips them; stated in both directions), EP-75 (sync client: the offer fields are local only and not in the wire format; the item itself syncs as a normal item), EP-74 (offline package: offers are not part of it; offline no offers are shown), EP-44 (an unavailable product could be offered; EP-45 design decision 9 hides it server side).
+- Archive note: three unarchived changes (`add-shopper-list-refresh-by-ids`, `add-ios-offline-store-package-client`, this one) each MODIFY the requirement "iOS app consumes a fixed set of anonymous routes" with their own route; the human who archives them merges the three route additions.
+- Cloud class 2: model, rules and decoding run on Linux (`swift test`); endpoint test, service, coordinator and views are `(Lokal: macOS/Xcode)`. Size about 500 to 700 changed lines including tests.
+- NOT in this change: backend or admin UI (EP-45), push or proximity prompts ("you are near an offer"), coupons, quantity scales, loyalty prices, offer images, price history, repricing or removal of an offer item when the offer ends, persisting the offers, showing offers offline, the Upsell plan (separate server logic), customer web, Android, any statement about legal price indication rules (team task).
