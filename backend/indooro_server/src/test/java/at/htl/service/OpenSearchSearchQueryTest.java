@@ -48,10 +48,13 @@ class OpenSearchSearchQueryTest {
     private OpenSearchClient client;
     private OpenSearchIndicesClient indices;
     private OpenSearchService service;
+    private SearchCategoryHints hints;
 
     @BeforeEach
     void setUp() throws IOException {
         client = mock(OpenSearchClient.class);
+        hints = mock(SearchCategoryHints.class);
+        when(hints.codesFor(any())).thenReturn(List.of());
         indices = mock(OpenSearchIndicesClient.class);
         when(client.indices()).thenReturn(indices);
         service = newService();
@@ -67,7 +70,7 @@ class OpenSearchSearchQueryTest {
     void shouldClausesContainSixGermanClausesRelaxedClauseAndLayoutCode() throws IOException {
         service.searchProducts("Backpulver", 10, null, null);
 
-        List<Query> should = capturedQuery().bool().should();
+        List<Query> should = textClauses(capturedQuery());
         assertEquals(9, should.size());
 
         Query exact = should.get(0);
@@ -131,7 +134,8 @@ class OpenSearchSearchQueryTest {
     void searchRequiresAtLeastOneShouldClause() throws IOException {
         service.searchProducts("milch", 10, null, null);
 
-        assertEquals("1", capturedQuery().bool().minimumShouldMatch());
+        // EP-42: minimum_should_match 1 now sits on the inner text bool (the only MUST of the outer bool)
+        assertEquals("1", capturedQuery().bool().must().get(0).bool().minimumShouldMatch());
     }
 
     @Test
@@ -139,7 +143,7 @@ class OpenSearchSearchQueryTest {
         service.searchProducts("SPAR", 10, null, null);
 
         // Wortweise Treffer im Namen hoechstens Boost 4 (Phrase 6 nur fuer ganze Phrasen, exakter Name 10).
-        List<Query> should = capturedQuery().bool().should();
+        List<Query> should = textClauses(capturedQuery());
         assertTrue(should.stream().filter(Query::isMatch)
                 .allMatch(clause -> clause.match().boost() <= 4f));
     }
@@ -152,8 +156,8 @@ class OpenSearchSearchQueryTest {
         assertTrue(bool.bool().filter().stream().anyMatch(clause -> clause.isTerm()
                 && "storeCode".equals(clause.term().field())
                 && PILOT_CODE.equals(clause.term().value().stringValue())));
-        assertEquals(9, bool.bool().should().size());
-        assertTrue(bool.bool().should().stream().noneMatch(clause -> clause.isTerm()
+        assertEquals(9, textClauses(bool).size());
+        assertTrue(textClauses(bool).stream().noneMatch(clause -> clause.isTerm()
                 && "storeCode".equals(clause.term().field())));
     }
 
@@ -195,8 +199,8 @@ class OpenSearchSearchQueryTest {
         Query withSubfields = requests.get(0).query();
         Query legacy = requests.get(1).query();
 
-        assertEquals(9, withSubfields.bool().should().size());
-        assertEquals(6, legacy.bool().should().size());
+        assertEquals(9, textClauses(withSubfields).size());
+        assertEquals(6, textClauses(legacy).size());
         assertTrue(json(withSubfields).contains("name.prefix"));
         assertTrue(json(withSubfields).contains("name.parts"));
         assertFalse(json(legacy).contains("name.prefix"));
@@ -204,11 +208,11 @@ class OpenSearchSearchQueryTest {
         assertFalse(json(legacy).contains("name.compound"));
 
         // Alle uebrigen Klauseln bleiben identisch und in gleicher Reihenfolge.
-        List<String> expected = withSubfields.bool().should().stream()
+        List<String> expected = textClauses(withSubfields).stream()
                 .filter(clause -> !isSubfieldClause(clause))
                 .map(OpenSearchSearchQueryTest::json)
                 .toList();
-        List<String> actual = legacy.bool().should().stream()
+        List<String> actual = textClauses(legacy).stream()
                 .map(OpenSearchSearchQueryTest::json)
                 .toList();
         assertEquals(expected, actual);
@@ -221,7 +225,7 @@ class OpenSearchSearchQueryTest {
         cached.searchProducts("milch", 10, null, null);
 
         verify(indices, times(1)).getMapping(any(GetMappingRequest.class));
-        assertEquals(9, capturedRequest().query().bool().should().size());
+        assertEquals(9, textClauses(capturedRequest().query()).size());
     }
 
     @Test
@@ -230,14 +234,14 @@ class OpenSearchSearchQueryTest {
         OpenSearchService retrying = newService();
 
         retrying.searchProducts("milch", 10, null, null);
-        assertEquals(6, capturedRequest().query().bool().should().size());
+        assertEquals(6, textClauses(capturedRequest().query()).size());
 
         retrying.searchProducts("milch", 10, null, null);
         verify(indices, times(2)).getMapping(any(GetMappingRequest.class));
 
         stubMapping(ProductIndexDefinition.createIndexRequest("products").mappings());
         retrying.searchProducts("milch", 10, null, null);
-        assertEquals(9, capturedRequest().query().bool().should().size());
+        assertEquals(9, textClauses(capturedRequest().query()).size());
     }
 
     @Test
@@ -246,7 +250,7 @@ class OpenSearchSearchQueryTest {
 
         newService().searchProducts("milch", 10, null, null);
 
-        assertEquals(6, capturedRequest().query().bool().should().size());
+        assertEquals(6, textClauses(capturedRequest().query()).size());
     }
 
     @Test
@@ -278,18 +282,18 @@ class OpenSearchSearchQueryTest {
         Query full = requests.get(0).query();
         Query withoutCompound = requests.get(1).query();
 
-        assertEquals(9, full.bool().should().size());
-        assertEquals(8, withoutCompound.bool().should().size());
+        assertEquals(9, textClauses(full).size());
+        assertEquals(8, textClauses(withoutCompound).size());
         assertTrue(json(full).contains("name.compound"));
         assertFalse(json(withoutCompound).contains("name.compound"));
         assertTrue(json(withoutCompound).contains("name.prefix"));
         assertTrue(json(withoutCompound).contains("name.parts"));
 
-        List<String> expected = full.bool().should().stream()
+        List<String> expected = textClauses(full).stream()
                 .filter(clause -> !(clause.isMatch() && "name.compound".equals(clause.match().field())))
                 .map(OpenSearchSearchQueryTest::json)
                 .toList();
-        assertEquals(expected, withoutCompound.bool().should().stream().map(OpenSearchSearchQueryTest::json).toList());
+        assertEquals(expected, textClauses(withoutCompound).stream().map(OpenSearchSearchQueryTest::json).toList());
     }
 
     @Test
@@ -309,12 +313,88 @@ class OpenSearchSearchQueryTest {
                 .fields("parts", f -> f.text(x -> x)))));
     }
 
+    /** The text clauses: one inner bool that is the only MUST of the outer bool. */
+    private static List<Query> textClauses(Query root) {
+        assertEquals(1, root.bool().must().size(), "text clauses live in one inner bool");
+        Query inner = root.bool().must().get(0);
+        assertTrue(inner.isBool());
+        assertEquals("1", inner.bool().minimumShouldMatch());
+        return inner.bool().should();
+    }
+
+    // ---- EP-42: category hint outside the text MUST ----
+
+    @Test
+    void categoryHintAddsPrefixAndTermShouldsOnTheOuterBoolOnly() throws IOException {
+        when(hints.codesFor("nudeln")).thenReturn(List.of(430));
+
+        service.searchProducts("nudeln", 10, null, PILOT_CODE);
+
+        Query root = capturedQuery();
+        assertEquals(9, textClauses(root).size());
+        assertEquals(1, root.bool().must().size());
+        List<Query> outerShould = root.bool().should();
+        assertEquals(2, outerShould.size());
+        assertTrue(outerShould.get(0).isPrefix());
+        assertEquals("layoutCode", outerShould.get(0).prefix().field());
+        assertEquals("430/", outerShould.get(0).prefix().value());
+        assertEquals(2f, outerShould.get(0).prefix().boost());
+        assertTrue(outerShould.get(1).isTerm());
+        assertEquals("layoutCode", outerShould.get(1).term().field());
+        assertEquals("430", outerShould.get(1).term().value().stringValue());
+        assertEquals(2f, outerShould.get(1).term().boost());
+        // the hint is no required clause and no part of the text clauses
+        assertFalse(json(root.bool().must().get(0)).contains("430"));
+        assertTrue(root.bool().minimumShouldMatch() == null || "0".equals(root.bool().minimumShouldMatch()));
+        assertTrue(root.bool().filter().stream().anyMatch(clause -> clause.isTerm()
+                && "storeCode".equals(clause.term().field())));
+    }
+
+    @Test
+    void twoHintCodesGiveFourShoulds() throws IOException {
+        when(hints.codesFor("getranke")).thenReturn(List.of(510, 515));
+
+        service.searchProducts("getranke", 10, null, null);
+
+        assertEquals(4, capturedQuery().bool().should().size());
+    }
+
+    @Test
+    void withoutHintThereIsNoCategoryClause() throws IOException {
+        service.searchProducts("nutella", 10, null, null);
+
+        assertTrue(capturedQuery().bool().should().isEmpty());
+        assertFalse(json(capturedQuery()).contains("prefix\":{\"layoutCode"));
+    }
+
+    @Test
+    void failingHintSourceGivesTheSameQueryAsWithoutHint() throws IOException {
+        service.searchProducts("nudeln", 10, null, PILOT_CODE);
+        when(hints.codesFor("nudeln")).thenThrow(new IllegalStateException("categories down"));
+        service.searchProducts("nudeln", 10, null, PILOT_CODE);
+
+        List<SearchRequest> requests = captureAll().getAllValues();
+        assertEquals(json(requests.get(0).query()), json(requests.get(1).query()));
+        assertTrue(requests.get(1).query().bool().should().isEmpty());
+    }
+
+    @Test
+    void serviceWithoutHintBeanBehavesLikeNoHint() throws IOException {
+        OpenSearchService plain = newService();
+        plain.categoryHints = null;
+
+        plain.searchProducts("nudeln", 10, null, null);
+
+        assertTrue(capturedQuery().bool().should().isEmpty());
+    }
+
     private OpenSearchService newService() {
         OpenSearchService created = new OpenSearchService();
         created.client = client;
         created.indexName = "products";
         created.indexPrefix = "products_v";
         created.aliasName = "products_live";
+        created.categoryHints = hints;
         return created;
     }
 

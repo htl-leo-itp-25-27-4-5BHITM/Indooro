@@ -1,6 +1,8 @@
 package at.htl.service;
 
+import at.htl.model.Category;
 import at.htl.model.Product;
+import at.htl.repository.CategoryRepository;
 import at.htl.service.SearchQualityData.QueryCase;
 import at.htl.service.SearchQualityMetrics.KindMetrics;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -38,6 +40,8 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -71,7 +75,9 @@ class SearchQualityTest {
 
     private static final String ENV_MIN_HIT = "SEARCH_QUALITY_MIN_HIT";
     private static final String TEST_INDEX = "products_quality_test";
+    private static final String TEST_CATEGORY_INDEX = "categories_quality_test";
     private static final String PRODUCTION_INDEX = "products";
+    private static final Path CATEGORIES = Path.of("../../app/assets/data/categories.json");
     private static final int TOP_K = SearchQualityMetrics.TOP_K;
     private static final int SEARCH_SIZE = 10;
     private static final Path REPORT = Path.of("target/search-quality-report.txt");
@@ -83,8 +89,14 @@ class SearchQualityTest {
     @Inject
     OpenSearchClient client;
 
+    @Inject
+    CategoryRepository categoryRepository;
+
     @ConfigProperty(name = "opensearch.index")
     String indexName;
+
+    @ConfigProperty(name = "opensearch.category-index")
+    String categoryIndexName;
 
     private boolean reachable;
     private Map<Integer, String> productNames;
@@ -108,7 +120,8 @@ class SearchQualityTest {
             return Map.of(
                     "opensearch.host", "localhost",
                     "opensearch.port", String.valueOf(SearchQualityData.configuredPort()),
-                    "opensearch.index", TEST_INDEX);
+                    "opensearch.index", TEST_INDEX,
+                    "opensearch.category-index", TEST_CATEGORY_INDEX);
         }
     }
 
@@ -119,9 +132,14 @@ class SearchQualityTest {
             return; // @BeforeEach skips the test (or fails it in CI)
         }
         assertNotEquals(PRODUCTION_INDEX, indexName, "Testindex darf nicht der Produktindex 'products' sein");
+        assertEquals(TEST_CATEGORY_INDEX, categoryIndexName, "own category index, never the real one");
 
         deleteTestIndexQuietly();
         service.createIndex();
+        categoryRepository.ensureIndex();
+        List<Category> categories = new ObjectMapper().readValue(Files.readString(CATEGORIES, StandardCharsets.UTF_8),
+                new com.fasterxml.jackson.core.type.TypeReference<List<Category>>() {});
+        categoryRepository.bulkIndex(categories);
 
         List<Product> catalog = SearchQualityData.loadCatalog();
         productNames = catalog.stream().collect(Collectors.toMap(Product::getId, Product::getName, (a, b) -> a));
@@ -198,6 +216,29 @@ class SearchQualityTest {
         }
     }
 
+    /** Spec scenario "Shelf-mates of the category rank higher": same text match, layout code 430 vs 470. */
+    @Test
+    void shelfMatesOfTheCategoryRankHigher() throws IOException {
+        List<Integer> ids = service.searchProducts("nudeln", 50, null, null).stream().map(Product::getId).toList();
+
+        assertTrue(ids.contains(9010) && ids.contains(9011), "both Nudeln products match the text query: " + ids);
+        assertTrue(ids.indexOf(9010) < ids.indexOf(9011),
+                "9010 (430/...) must rank before 9011 (470/...): " + ids);
+        Product first = service.searchProducts("nudeln", 1, null, null).get(0);
+        assertTrue(first.getLayoutCode().startsWith("430/"), "first result is on the 430 shelf: " + first.getLayoutCode());
+    }
+
+    /** Spec scenario "Category alone does not add results": Zahnpasta on a 430 layout code is no "nudeln" hit. */
+    @Test
+    void categoryAloneDoesNotAddResults() throws IOException {
+        List<Integer> ids = service.searchProducts("nudeln", 100, null, null).stream().map(Product::getId).toList();
+
+        assertFalse(ids.contains(9004), "Zahnpasta (430/9/1/1) must not be returned for nudeln: " + ids);
+        for (Product p : service.searchProducts("nudeln", 100, null, null)) {
+            assertFalse(p.getName().toLowerCase(Locale.ROOT).contains("zahnpasta"), p.getName());
+        }
+    }
+
     private static String failingQueries(List<Outcome> outcomes) {
         return outcomes.stream().filter(o -> !o.hit() || o.top1Miss())
                 .map(o -> "  - \"" + o.queryCase().query() + "\" [" + o.queryCase().kind() + "]"
@@ -261,6 +302,9 @@ class SearchQualityTest {
         try {
             if (client.indices().exists(e -> e.index(indexName)).value()) {
                 client.indices().delete(d -> d.index(indexName));
+            }
+            if (client.indices().exists(e -> e.index(categoryIndexName)).value()) {
+                client.indices().delete(d -> d.index(categoryIndexName));
             }
         } catch (Exception ignored) {
             // Testindex existiert nicht oder OpenSearch ist nicht erreichbar: nichts zu loeschen.

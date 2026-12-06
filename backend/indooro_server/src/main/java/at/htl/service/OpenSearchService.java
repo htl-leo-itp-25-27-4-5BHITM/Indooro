@@ -99,6 +99,12 @@ public class OpenSearchService {
     @Inject
     OpenSearchClient client;
 
+    /** Boost des Kategorie-Hints: unter Wortvolltreffer (4) und exaktem Namen (10). */
+    static final float CATEGORY_HINT_BOOST = 2f;
+
+    @Inject
+    SearchCategoryHints categoryHints;
+
     @ConfigProperty(name = "opensearch.index")
     String indexName;
 
@@ -125,6 +131,7 @@ public class OpenSearchService {
         final String normalizedStoreCode = normalizeOptionalFilter(storeCode);
         // Subfelder name.prefix / name.parts existieren nur in Indizes mit neuem Mapping. In einem Altindex
         // wuerden diese Klauseln still nichts treffen; deshalb nur dann ins Query aufnehmen, wenn das Mapping sie hat.
+        final List<String> categoryCodes = categoryHintCodes(q);
         final NameSubfieldSupport subfieldSupport = nameSubfieldSupport();
         final boolean withNameSubfields = subfieldSupport.supported();
         final boolean withCompound = subfieldSupport.compound();
@@ -132,7 +139,10 @@ public class OpenSearchService {
         SearchRequest searchRequest = SearchRequest.of(s -> s
                 .index(indexName)
                 .size(finalSize)
-                .query(qry -> qry.bool(b -> {
+                .query(qry -> qry.bool(outer -> {
+                    // Aeusseres bool: die Textklauseln stehen in einem inneren bool als MUST. Der Kategorie-Hint
+                    // (should, boost 2) kann damit nur umsortieren und nie Treffer hinzufuegen.
+                    outer.must(textMust -> textMust.bool(b -> {
                     b
                             // 1) Exakter Name in Originalschreibweise (z.B. "Nutella") => maximaler Boost
                             .should(sh -> sh.term(t -> t
@@ -208,9 +218,13 @@ public class OpenSearchService {
                                     .boost(6f)
                             ))
                             .minimumShouldMatch("1");
-
-                    applyReadScope(b, normalizedStoreId, normalizedStoreCode);
                     return b;
+                    }));
+                    // Kategorie-Hint: Produkte im Regal der erkannten Kategorie weiter nach oben (nur Umsortierung)
+                    categoryCodes.forEach(code -> addCategoryShoulds(outer, code, CATEGORY_HINT_BOOST));
+
+                    applyReadScope(outer, normalizedStoreId, normalizedStoreCode);
+                    return outer;
                 }))
         );
 
@@ -220,6 +234,19 @@ public class OpenSearchService {
                 .map(Hit::source)
                 .filter(p -> p != null)
                 .collect(Collectors.toList());
+    }
+
+    /** Kategorie-Codes fuer den Hint; jeder Fehler ergibt keinen Hint (die Suche laeuft normal weiter). */
+    private List<String> categoryHintCodes(String query) {
+        if (categoryHints == null) {
+            return List.of();
+        }
+        try {
+            return categoryHints.codesFor(query).stream().map(String::valueOf).toList();
+        } catch (RuntimeException e) {
+            LOG.warn("Kategorie-Hint nicht verfuegbar, Suche ohne Hint: " + e.getMessage());
+            return List.of();
+        }
     }
 
     /**

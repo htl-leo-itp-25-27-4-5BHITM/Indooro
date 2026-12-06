@@ -4,8 +4,8 @@
   "global" : {
     "hitAt3" : 0.991,
     "precisionAt3" : 0.94,
-    "mrr" : 0.953,
-    "top1Rate" : 0.929
+    "mrr" : 0.958,
+    "top1Rate" : 1.0
   },
   "kinds" : {
     "austrian" : {
@@ -24,8 +24,8 @@
       "queries" : 6,
       "hitAt3" : 1.0,
       "precisionAt3" : 0.944,
-      "mrr" : 0.917,
-      "top1Rate" : 0.833
+      "mrr" : 1.0,
+      "top1Rate" : 1.0
     },
     "compound" : {
       "queries" : 9,
