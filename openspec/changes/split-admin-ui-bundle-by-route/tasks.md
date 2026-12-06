@@ -1,7 +1,7 @@
 ## 0. Preconditions
 
-- [ ] 0.1 `git fetch origin && git switch -c eng/split-admin-ui-bundle-by-route origin/eng/integration`; confirm no other `admin-ui` lane change is `in-progress` (`docs/engineering/backlog.yaml`).
-- [ ] 0.2 Record the starting state: `cd admin-ui && npm ci --no-audit --no-fund && npm test && npm run build && npm run check:bundle`; quote the three `**` lines in the PR (planner measured 399851 / 634615 / 93831 raw on 2026-12-06; the numbers on the current base replace them).
+- [x] 0.1 `git fetch origin && git switch -c eng/split-admin-ui-bundle-by-route origin/eng/integration`; confirm no other `admin-ui` lane change is `in-progress` (`docs/engineering/backlog.yaml`).
+- [x] 0.2 Record the starting state: `cd admin-ui && npm ci --no-audit --no-fund && npm test && npm run build && npm run check:bundle`; quote the three `**` lines in the PR (planner measured 399851 / 634615 / 93831 raw on 2026-12-06; the numbers on the current base replace them).
 - [x] 0.3 TD-17 is closed by decision D-14 (`docs/engineering/CLOUD-ROUTINE.md` 3d): `initialJS` at most 300000 raw (never raised), `totalJS` and `css` = measured + 25 percent rounded up to 5000 until the last blocked change merges, lazy chunk above 150000 raw needs a PR note.
 
 ## 1. Tests first: gate module
@@ -20,7 +20,7 @@
 - [x] 3.1 Write `admin-ui/tests/browser/lazy-routes.spec.ts` (fixture API as in `beacons.spec.ts`): open `/admin/next/beacons/`, `/admin/next/products/`, `/admin/next/stores/detail?...` directly, expect exactly one `h1` with the page heading after load and no console errors. Expected to pass before and after (regression guard).
 - [x] 3.2 In `admin-ui/src/main.tsx` replace the twelve eager imports (`Dashboard`, `StoresPage`, `StoreDetailPage`, `ReadinessPage`, `RegionsPage`, `StoreCreatePage`, `BeaconsPage`, `DiagnosticsPage`, `ProductsPage`, `CategoriesPage`, `SearchIndexPage`, `AccessAssignmentsPage`) by `lazy(...)` like the existing four. Keep `ForbiddenIdentity` and all CSS imports as they are. Do not edit any page file.
 - [x] 3.3 `cd admin-ui && npm run build && npm run check:bundle`: record initial, route, chunk, total and css values in the PR (planner experiment: 243972 / 76532 initial, 640876 / 216170 total).
-- [ ] 3.4 `cd admin-ui && npm run test:browser` (functional and a11y projects). Fix timing only inside new code; a failing existing spec is reported in the PR with the reason ("Found, not fixed" if it is `page-states.spec.ts` timing, see EP-93), not weakened.
+- [x] 3.4 `cd admin-ui && npm run test:browser` (functional and a11y projects). Fix timing only inside new code; a failing existing spec is reported in the PR with the reason ("Found, not fixed" if it is `page-states.spec.ts` timing, see EP-93), not weakened. _Independent review 2026-12-06: functional+a11y 402 passed, 0 failed (page-states fixed by waiting for the lazy page h1, assertions unchanged)._
 - [ ] 3.5 `cd admin-ui && npm run test:visual`. Expected: no baseline change. If a screenshot differs, do not regenerate; list the differing tests in the PR and tag the next task.
 - [ ] 3.6 `(Mensch: Baselines prüfen)` Only if 3.5 shows differences: review the new screenshots and approve or fix the cause. Not ticked by the routine.
 
@@ -37,7 +37,7 @@
 
 ## 6. Verification
 
-- [ ] 6.1 `cd admin-ui && npm ci --no-audit --no-fund && npm run typecheck && npm run lint && npm test && npm run build && npm run check:bundle`: exit 0.
+- [x] 6.1 `cd admin-ui && npm ci --no-audit --no-fund && npm run typecheck && npm run lint && npm test && npm run build && npm run check:bundle`: exit 0.
 - [ ] 6.2 `cd admin-ui && npm run test:browser && npm run test:visual`.
 - [x] 6.3 `npx -y @fission-ai/openspec@1.3.1 validate split-admin-ui-bundle-by-route --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
-- [ ] 6.4 Run `/opsx:verify` equivalent: every requirement of `specs/admin-ui-bundle-gate/spec.md` has a test or a command above; list them in the PR. The scenario "Budget file is edited upwards" is a review rule without an automated test; state in the PR that `git diff origin/eng/integration -- admin-ui/scripts/bundle-budget.json` shows no raised `initialJS` value.
+- [x] 6.4 Run `/opsx:verify` equivalent: every requirement of `specs/admin-ui-bundle-gate/spec.md` has a test or a command above; list them in the PR. The scenario "Budget file is edited upwards" is a review rule without an automated test; state in the PR that `git diff origin/eng/integration -- admin-ui/scripts/bundle-budget.json` shows no raised `initialJS` value.

@@ -1,6 +1,6 @@
-// Characterisation tests of `scripts/check-bundle-budget.mjs` as it works today (EP-100 task group 1).
+// CLI tests of `scripts/check-bundle-budget.mjs` (EP-100): the reader and printer around `scripts/bundle-gate.mjs` (decision D-14 gate).
 // The script is a CLI, so each case writes a tiny synthetic `dist/` (manifest + files of known size) to a temp
-// directory and runs the script against it. No build is needed. Gate behaviour is not changed by this file.
+// directory and runs the script against it. No build is needed.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
