@@ -1,10 +1,10 @@
 import type { ElementId, LayoutElement } from "./model";
+import { REVIEW_FIRST_LINE, REVIEW_HEADLINE } from "./planReportText";
 import { PLAN_REPORT_LABEL, type DraftMatch, type HotCell, type PlanReview, type PlanReviewModel, type StrategyReview } from "./planReport";
 
 /** Pure German view texts and layer geometry for the plan review. Every figure is a simulated model prediction. */
 
-export const REVIEW_HEADLINE = "Plan-Prüfung (simuliert)";
-export const REVIEW_FIRST_LINE = `${PLAN_REPORT_LABEL}. Kein Feldnachweis.`;
+export { REVIEW_FIRST_LINE, REVIEW_HEADLINE };
 export const COVERAGE_ONLY_TEXT = "Nur Abdeckung; kein Schätzer ausgeführt.";
 export const MATCH_LIMIT_TEXT = "Geänderte Regale, Wände und Gänge erkennt die Prüfung nicht.";
 /** A cell is a hot spot above this wrong-aisle share (EP-17). Cells at or below are listed, not drawn. */

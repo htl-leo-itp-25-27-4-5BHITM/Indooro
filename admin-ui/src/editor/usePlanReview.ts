@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LayoutElement } from "./model";
-import { matchDraft, parsePlanReport, type DraftMatch, type PlanReview, type PlanReviewModel, type StrategyReview } from "./planReport";
+import type { DraftMatch, PlanReview, PlanReviewModel, StrategyReview } from "./planReport";
+
+// The reader is loaded when the first report is opened, so that it stays out of the shared editor chunk.
+type ReaderModule = typeof import("./planReport");
 
 const HIGHLIGHT_MS = 2000;
 
@@ -18,7 +21,7 @@ export interface PlanReviewState {
   highlight: { x: number; y: number } | null;
   highlightCell: (cell: { x: number; y: number }) => void;
   /** Parses report text; a failure keeps the previous report. */
-  load: (text: string) => boolean;
+  load: (text: string) => Promise<boolean>;
   setErrors: (errors: string[]) => void;
   clear: () => void;
 }
@@ -35,18 +38,25 @@ export function usePlanReview(gridSize: { width: number; height: number }, eleme
   const [strategyId, setStrategyId] = useState<string | null>(null);
   const [layerChoice, setLayerChoice] = useState<boolean | null>(null);
   const [highlight, setHighlight] = useState<{ x: number; y: number } | null>(null);
+  const [reader, setReader] = useState<ReaderModule | null>(null);
+  const loadSeq = useRef(0);
   const timer = useRef<number | null>(null);
   useEffect(() => () => { if (timer.current !== null) window.clearTimeout(timer.current); }, []);
 
   const plan = useMemo(() => model?.plans.find((p) => p.id === planId) ?? model?.plans[0] ?? null, [model, planId]);
   const strategy = useMemo(() => plan?.strategies.find((s) => s.strategy === strategyId) ?? plan?.strategies[0] ?? null, [plan, strategyId]);
-  const match = useMemo(() => (model && plan ? matchDraft(model.gridSize, plan, { gridSize, elements }) : null), [model, plan, gridSize, elements]);
+  const match = useMemo(() => (model && plan && reader ? reader.matchDraft(model.gridSize, plan, { gridSize, elements }) : null), [model, plan, reader, gridSize, elements]);
   const layerOn = !!strategy && (layerChoice ?? match?.fits ?? false);
 
-  const load = useCallback((text: string) => {
-    const out = parsePlanReport(text);
+  const load = useCallback(async (text: string) => {
+    const seq = ++loadSeq.current;
+    let module: ReaderModule;
+    try { module = await import("./planReport"); } catch { setErrors(["Der Bericht konnte nicht geöffnet werden."]); return false; }
+    if (seq !== loadSeq.current) return false;
+    const out = module.parsePlanReport(text);
     if (!out.report) { setErrors(out.errors); return false; }
     setErrors([]);
+    setReader(module);
     setModel(out.report);
     setWarnings(out.warnings);
     setPlanId(out.report.plans[0]?.id ?? null);
@@ -55,7 +65,7 @@ export function usePlanReview(gridSize: { width: number; height: number }, eleme
     setHighlight(null);
     return true;
   }, []);
-  const clear = useCallback(() => { setModel(null); setWarnings([]); setErrors([]); setPlanId(null); setStrategyId(null); setLayerChoice(null); setHighlight(null); }, []);
+  const clear = useCallback(() => { loadSeq.current += 1; setModel(null); setWarnings([]); setErrors([]); setPlanId(null); setStrategyId(null); setLayerChoice(null); setHighlight(null); }, []);
   const highlightCell = useCallback((cell: { x: number; y: number }) => {
     setLayerChoice(true);
     setHighlight(cell);

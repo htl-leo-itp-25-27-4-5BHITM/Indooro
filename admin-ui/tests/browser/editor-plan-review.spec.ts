@@ -41,7 +41,7 @@ test("the label comes first and a valid report shows simulated figures without t
   await expect(panel(page)).toContainText("Modellprognose, keine Messung. Kein Feldnachweis.");
   stray.length = 0;
   const requests: string[] = [];
-  page.on("request", (request) => { if (!request.url().startsWith("data:")) requests.push(request.url()); });
+  page.on("request", (request) => { if (!request.url().startsWith("data:") && !/\/admin\/next\/assets\/[^/]+\.js$/.test(request.url())) requests.push(request.url()); });
   await upload(page, reportText);
   await expect(panel(page).getByRole("table")).toBeVisible();
   await expect(panel(page).locator("caption")).toContainText("Plan plan-a, Strategie trilateration – simuliert");
@@ -55,6 +55,7 @@ test("the label comes first and a valid report shows simulated figures without t
   await expect(indicator(page)).toHaveText("✓ Gespeichert");
   await expect(page.getByRole("button", { name: "Rückgängig" })).toBeDisabled();
   expect(stray).toEqual([]);
+  // Only the lazily loaded editor chunks (static scripts) may be fetched; no request carries or fetches report data.
   expect(requests).toEqual([]);
   await panel(page).getByRole("button", { name: "Bericht entfernen" }).click();
   await expect(panel(page).getByRole("table")).toHaveCount(0);

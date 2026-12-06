@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { ApiClient } from "../api/client";
 import { elementBounds, fitViewport, screenToWorld, unionBounds, zoomAt, type Bounds, type Point, type Viewport } from "./geometry";
 import { assignShelfSections, chooseShelfCategory, elementFill, nextAnchorId, shelfMetadata, shelfMetadataChanges } from "./metadata";
@@ -16,12 +16,15 @@ import { useFloorplanImport } from "./useFloorplanImport";
 import type { ApplyPlan, ImportSource } from "./floorplanApply";
 import { ReachabilityLayer, ReachabilityPanel } from "./ReachabilityPanel";
 import { useReachability } from "./useReachability";
-import { PlanReviewLayer, PlanReviewPanel } from "./PlanReviewPanel";
+import { PlanReviewPanel } from "./PlanReviewPanel";
 import { usePlanReview } from "./usePlanReview";
 import { RoutePreviewLayer, RoutePreviewPanel } from "./RoutePreviewPanel";
 import { useRoutePreview } from "./useRoutePreview";
 import type { LayoutUnderlay } from "./underlay";
 import "./LayoutEditor.css";
+
+// The weak-zone layer is loaded when it is first switched on (a report is loaded and the layer is on).
+const PlanReviewLayer = lazy(() => import("./PlanReviewLayer"));
 
 const TYPES = [
   { type: "shelf", label: "Regal", color: "#557b8f", width: 4, height: 2 },
@@ -715,7 +718,7 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
             {showGrid && <rect x={0} y={0} width={document.gridSize.width} height={document.gridSize.height} fill="url(#le-grid)" pointerEvents="none" />}
             <CoverageLayer result={coverage.result} />
             <ReachabilityLayer result={reachability.result} />
-            {mode === "store" && <PlanReviewLayer state={planReview} gridSize={document.gridSize} elements={coverageElements} />}
+            {mode === "store" && planReview.layerOn && <Suspense fallback={null}><PlanReviewLayer state={planReview} gridSize={document.gridSize} elements={coverageElements} /></Suspense>}
             {mode === "store" && <RoutePreviewLayer result={routePreview.result} />}
             {tool === "create" && createType !== "beacon" && <rect className="le-keyboard-preview" x={keyboardPoint.x - (TYPES.find((item) => item.type === createType)?.width || 0) / 2} y={keyboardPoint.y - (TYPES.find((item) => item.type === createType)?.height || 0) / 2} width={TYPES.find((item) => item.type === createType)?.width} height={TYPES.find((item) => item.type === createType)?.height} rx=".2" />}
             {tool === "create" && createType === "beacon" && <circle className="le-keyboard-preview" cx={keyboardPoint.x} cy={keyboardPoint.y} r=".35" />}

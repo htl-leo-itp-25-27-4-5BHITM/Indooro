@@ -1,5 +1,8 @@
 import type { LayoutElement } from "./model";
 import { PLAN_MAX_ROWS } from "./planImport";
+import { PLAN_REPORT_LABEL, PLAN_REPORT_LABEL_EN, PLAN_REPORT_MAX_BYTES } from "./planReportText";
+
+export { PLAN_REPORT_LABEL, PLAN_REPORT_LABEL_EN, PLAN_REPORT_MAX_BYTES };
 
 /**
  * Reader for `plan-report.json` (`indooro-plan-evaluation/1`, written by tools/sim-lab plan-eval). The only module
@@ -7,9 +10,6 @@ import { PLAN_MAX_ROWS } from "./planImport";
  */
 
 export const PLAN_REPORT_SCHEMA = "indooro-plan-evaluation/1";
-export const PLAN_REPORT_LABEL = "Modellprognose, keine Messung";
-export const PLAN_REPORT_LABEL_EN = "SIMULATED: model prediction, not a measurement";
-export const PLAN_REPORT_MAX_BYTES = 5_000_000;
 export const PLAN_REPORT_MAX_PLANS = 8;
 export const PLAN_REPORT_MAX_POSITIONS = PLAN_MAX_ROWS;
 export const PLAN_REPORT_MAX_HOT = 10;
