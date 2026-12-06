@@ -13,6 +13,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-01 port-navigation-core-to-linux | 22 | 18 | 4 | 0 | 0 |
 | EP-02 define-spatial-store-model | 39 | 37 | 1 | 0 | 1 |
 | EP-03 extend-recording-format-provenance | 32 | 32 | 0 | 0 | 0 |
+| EP-04 fix-positioning-pipeline-defects | 31 | 23 | 0 | 3 | 5 |
 | EP-05 add-positioning-strategy-interface | 27 | 25 | 2 | 0 | 0 |
 | EP-08 add-simulation-lab-core | 30 | 30 | 0 | 0 | 0 |
 | EP-09 add-positioning-benchmark-harness | 34 | 34 | 0 | 0 | 0 |
@@ -22,8 +23,10 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-13 add-floorplan-vector-import | 22 | 21 | 1 | 0 | 0 |
 | EP-15 add-catalog-import-sessions | 27 | 27 | 0 | 0 | 0 |
 | EP-17 evaluate-beacon-plans-by-simulation | 26 | 26 | 0 | 0 | 0 |
+| EP-19 add-layout-underlay-calibration | 8 | 7 | 0 | 0 | 1 |
 | EP-20 add-layout-save-concurrency-and-history | 12 | 11 | 0 | 0 | 1 |
 | EP-21 add-catalog-stable-product-key | 20 | 20 | 0 | 0 | 0 |
+| EP-23 add-editor-bulk-editing-and-templates | 25 | 24 | 0 | 0 | 1 |
 | EP-25 unify-ble-channel-model | 18 | 18 | 0 | 0 | 0 |
 | EP-26 add-simulation-sensitivity-studies | 26 | 26 | 0 | 0 | 0 |
 | EP-27 add-motion-simulation-for-pdr | 23 | 23 | 0 | 0 | 0 |
@@ -39,19 +42,25 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-56 add-admin-ui-e2e-suite | 10 | 4 | 6 | 0 | 0 |
 | EP-58 add-synthetic-store-generator | 21 | 21 | 0 | 0 | 0 |
 | EP-59 add-crowd-and-body-shadowing-simulation | 19 | 19 | 0 | 0 | 0 |
+| EP-60 add-beacon-placement-optimizer | 26 | 22 | 0 | 0 | 4 |
+| EP-62 add-benchmark-report-generator | 19 | 17 | 0 | 0 | 2 |
 | EP-63 compare-positioning-technologies-study | 16 | 15 | 0 | 0 | 1 |
 | EP-64 harden-field-scripts | 22 | 22 | 0 | 0 | 0 |
 | EP-65 add-recording-anonymisation-tool | 18 | 18 | 0 | 0 | 0 |
 | EP-67 add-contract-compatibility-check | 16 | 16 | 0 | 0 | 0 |
 | EP-68 add-backend-property-tests | 16 | 14 | 0 | 2 | 0 |
+| EP-70 add-routing-and-search-performance-benchmarks | 28 | 25 | 0 | 0 | 3 |
 | EP-71 add-local-dev-stack | 14 | 10 | 3 | 0 | 1 |
+| EP-72 add-demo-store-seed | 9 | 6 | 0 | 0 | 3 |
 | EP-86 add-backend-integration-tests-with-postgres-in-ci | 15 | 15 | 0 | 0 | 0 |
 | EP-92 make-backend-tests-port-safe | 16 | 12 | 3 | 0 | 1 |
 | EP-97 accept-readiness-enum-additions-in-contract-ledger | 12 | 7 | 5 | 0 | 0 |
 | EP-99 fix-pdf-export-long-product-ids | 8 | 8 | 0 | 0 | 0 |
-| **Total** | 817 | 775 | 31 | 2 | 9 |
+| EP-100 split-admin-ui-bundle-by-route | 9 | 6 | 0 | 0 | 3 |
+| EP-103 stabilize-beacon-lab-tests-under-load | 6 | 4 | 0 | 0 | 2 |
+| **Total** | 978 | 909 | 31 | 5 | 33 |
 
-Not yet recorded: none (all 39 backlog changes with status `merged` or `merged-open-human-tasks` have a section)
+Not yet recorded: none (all 48 backlog changes with status `merged` or `merged-open-human-tasks` have a section)
 
 ## EP-01 port-navigation-core-to-linux
 
@@ -166,6 +175,44 @@ Status merged-open-human-tasks. Quelle: Audit scenario-audit-2026-12-06*.md, Sti
 | EP-03 | Writers emit the origin that matches their data | Anonymizing keeps origin | scripts/field/test_anonymize_recording.py::test_v3_sessions_keep_origin_and_source_unchanged |
 | EP-03 | Lab data origin and roles cover all origins | Import of an external recording | LAB "the source of a /3 file is shown in the summary and kept in the provenance"; valid/v3-external |
 | EP-03 | Lab data origin and roles cover all origins | Shadow lines | LAB "shadow lines are counted, produce an info issue and no unknown-type warning" |
+
+## EP-04 fix-positioning-pipeline-defects
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-04 | Blue Dot requires enough fresh beacon data | Three usable beacons are visible | IndooroPositioningTests/PositioningEngineTests::testTrackingAfterWarmupIsTrustedAndNearTruth (4 beacons: status tracking, trusted, within 1 m of truth, confidence >= low threshold) |
+| EP-04 | Blue Dot requires enough fresh beacon data | Fewer than three usable beacons are visible | partial: IndooroPositioningTests/PositioningEngineTests::testTooFewBeaconsGivesNoTrustedPosition asserts not trusted and not tracking for ONE visible beacon; the two-beacon case is not asserted |
+| EP-04 | Blue Dot requires enough fresh beacon data | Single-beacon proximity fallback is shown | **fehlt** (conditional MAY scenario: no proximity fallback is implemented, so no test can assert it; drop the scenario by spec delta or test it when the fallback is built) |
+| EP-04 | Layout beacons are matched by identity with numeric fallback | Layout lacks major and minor | IndooroPositioningTests/BeaconIdentityMatchingTests::testFallbackInsideTheSameUUIDWhenLayoutLacksMajorAndMinor (`.fallback("Beacon 3")`) |
+| EP-04 | Layout beacons are matched by identity with numeric fallback | Foreign UUID with colliding minor | IndooroPositioningTests/BeaconIdentityMatchingTests::testForeignUUIDWithCollidingMinorIsUnmatched; IndooroPositioningTests/PositioningEngineTests::testUnmatchedIBeaconIsCountedAndStoresNoMeasurement (no measurement stored, identity counted in the unmatched list) |
+| EP-04 | Layout beacons are matched by identity with numeric fallback | Layout beacon without UUID | IndooroPositioningTests/BeaconIdentityMatchingTests::testLayoutBeaconWithoutUUIDIsNeverAFallbackCandidate |
+| EP-04 | Layout beacons are matched by identity with numeric fallback | Foreign beacon advertises a layout name | IndooroPositioningTests/PositioningEngineTests::testNamePathIsClosedForFramesWithUnmatchedIBeaconIdentity (also positive control without identity) |
+| EP-04 | Routes recalculate when the user leaves the path | User deviates from route | IndooroNavigationTests/NavigationSessionTests::testWrongAisleForTwoAndAHalfSecondsCausesExactlyOneRerouteToSameStop; IndooroNavigationTests/NavigationReplayTests::testWrongAisleCausesExactlyOneReroute |
+| EP-04 | Routes recalculate when the user leaves the path | User briefly jitters off route | IndooroNavigationTests/NavigationSessionTests::testShortDetourOfTwoSecondsCausesNoReroute (route build count unchanged, `offRouteSince` nil) |
+| EP-04 | Routes recalculate when the user leaves the path | Android support is requested | partial (process): rule for future change proposals, no code and no test; checked in review only |
+| EP-04 | Positioning quality targets are explicit | Position estimate is stable enough | partial: IndooroNavigationTests/NavigationReplayTests::testStationaryBetweenTwoEquidistantStopsNeverReroutesOrSwitchesStop replays 60 s standing and asserts reroutes, jumps, low-confidence toggles and p95 lag < 3 m; no stationary-jitter metric is compared with a committed baseline value |
+| EP-04 | Positioning quality targets are explicit | Position quality is insufficient | IndooroPositioningTests/PositioningEngineTests::testLowConfidenceIsPublishedButNotTrusted; IndooroNavigationTests/NavigationSessionTests::testLowConfidenceForTenSecondsAtSixMetersCausesNoReroute |
+| EP-04 | Positioning pipeline parameters have documented defaults | A tuning value is changed | partial (process): only the time constant default is pinned (IndooroNavigationTests/BeaconMeasurementStoreTests::testTimeConstantDefaults, 2.0 s); no test pins the other documented defaults (0.35 s, 1.2 s, 2.0 s, 6.0 s, 3 beacons, 0.35 to 11 m, 2.8, -72 dBm) and the "change in one place plus delta" rule is a review rule |
+| EP-04 | Positioning pipeline parameters have documented defaults | Removed tuning values are gone | **fehlt** (no test or script searches `StabilizedNavigationConfig` for the removed values: display smoothing, accuracy blend, jump clamp, map-matcher weight, prediction, reroute cooldown, minimum reroute movement, route replacement relevance) |
+| EP-04 | RSSI samples are windowed and filtered per beacon | Five noisy samples | **fehlt** (no test feeds -70, -72, -90, -71, -55 into `RSSISampleBuffer`/`processRSSIWindow` and asserts that min and max are dropped and the mean of -72, -71, -70 is used; ReferenceRSSITests only records samples for the reference byte) |
+| EP-04 | RSSI samples are windowed and filtered per beacon | Beacon disappears | IndooroNavigationTests/BeaconMeasurementStoreTests::testStaleMeasurementsExpireAndResetFilter (filter re-initialised after expiry); IndooroPositioningTests/PositioningEngineTests::testStaleBeaconsDropOutAndTrustIsLost (activeBeaconCount 0) |
+| EP-04 | RSSI samples are windowed and filtered per beacon | Step response does not depend on the update rate | IndooroNavigationTests/TimeConstantFilterTests::testStepResponseIs632PercentAfterOneTau (-76.32 within 0.01), ::testRateIndependence (1 x 2.0 s versus 4 x 0.5 s) |
+| EP-04 | iBeacon ranging measurements are stabilized | Accuracy jumps from 2 m to 8 m | IndooroNavigationTests/BeaconMeasurementStoreTimeConstantTests::testRangingJumpFollowsTheLogDomainTimeConstant (formula and 3.45 m within 0.01; defined in BeaconMeasurementStoreTests.swift), ::testRangingJumpHasNoStepLimitOrSecondBlend |
+| EP-04 | Position without a solution ages out to an unknown state | Short dropout stays last known | IndooroNavigationTests/PositionAgeOutTests::testShortDropoutStaysLastKnownWithAge (every tick lastKnown with the live point, age <= 6.0) |
+| EP-04 | Position without a solution ages out to an unknown state | Long dropout becomes unknown | IndooroNavigationTests/PositionAgeOutTests::testLongDropoutBecomesUnknownAfterHoldTime (max age <= 6.0, then unknown); IndooroPositioningTests/PositioningEngineTests::testSilenceKeepsLastKnownPointThenClearsItAfterHoldTime (displayedPoint nil). The app wiring that clears `userPosition` in BeaconManager is open: tasks 2.6, 2.7 (Lokal: macOS/Xcode) |
+| EP-04 | Position without a solution ages out to an unknown state | Recovery after unknown | IndooroNavigationTests/PositionAgeOutTests::testRecoveryAfterUnknownAcceptsFirstSolutionWithoutCrawl (estimate within 1 m of the solved point on the same tick, display live, not held); ::testStaleEstimateWouldHoldWithoutTheEdgeReset (control) |
+| EP-04 | Position without a solution ages out to an unknown state | Manual position during unknown | IndooroNavigationTests/NavigationSessionTests::testUnknownPositionShowsMessageAndManualPositionClearsIt (status text gone after manual calibration, stays gone). The UI banner check is task 2.7 (Lokal) |
+| EP-04 | Per-beacon reference RSSI has a defined precedence | Registry value wins | IndooroNavigationTests/ReferenceRSSITests::testPrecedenceTable (row layout -59, byte -65: -59) |
+| EP-04 | Per-beacon reference RSSI has a defined precedence | Byte is used when the layout has no value | IndooroNavigationTests/ReferenceRSSITests::testPrecedenceTable (nil, -59: -59), ::testReferenceRSSIConvertsToOneMeter (-59 dBm at reference -59 gives 1.0 m) |
+| EP-04 | Per-beacon reference RSSI has a defined precedence | Invalid byte | IndooroNavigationTests/ReferenceRSSITests::testInvalidBytesAreIgnored (0, 127, -19, -101 give -72), ::testBufferKeepsOnlyValidMeasuredPower |
+| EP-04 | iBeacon advertisements expose their measured power | Frame with measured power | IndooroPositioningTests/IBeaconMeasuredPowerTests::testFrameWithC5GivesMinus59 (major 1, minor 2, -59) |
+| EP-04 | iBeacon advertisements expose their measured power | Short frame | IndooroPositioningTests/IBeaconMeasuredPowerTests::testShortFrameIsRejected (24 bytes: nil for `parse` and `identity(fromManufacturerData:)`) |
+| EP-04 | Synthetic test fixtures do not share constants with the solver | Generator constants are checked | IndooroNavigationTests/SyntheticFixtureConstantsTests::testGeneratorConstantsDifferFromSolverDefaults (>= 5 dB, exponent differs, guard fires for a circular generator) |
+| EP-04 | Synthetic test fixtures do not share constants with the solver | Ranging rate | IndooroNavigationTests/SyntheticFixtureConstantsTests::testRangingRateIsOncePerSecond (55 to 65 lines per beacon in 60 s, at least 4 beacons) |
+| EP-04 | Route destination uses the shelf access cell | Access angle selects the aisle side | IndooroNavigationTests/AccessCellRouteTests::testAccessAngleSelectsTheSouthSide (access cell row 4, route from the north ends at y 4.5) |
+| EP-04 | Route destination uses the shelf access cell | Shelf without access cell | partial: IndooroNavigationTests/AccessCellRouteTests::testShelfWithoutAccessCellIsUnreachable and IndooroNavigationTests/UnreachableShelfTests assert `access` nil, `reachable` false and `unreachableElementIDs`; that the app builds no route and lists the stop as unreachable (ShoppingListManager wiring) is open: task 8.1a |
 
 ## EP-05 add-positioning-strategy-interface
 
@@ -467,6 +514,21 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-17 | Modes and failures are explicit | Coverage only | tools/sim-lab/tests/plan_eval/test_cli.py::test_no_replay_mode_needs_no_binary, ::test_two_beacons_are_coverage_only_with_a_warning |
 | EP-17 | Modes and failures are explicit | Replay failure | tools/sim-lab/tests/plan_eval/test_cli.py::test_replay_failure_names_the_combination; test_sweep.py::test_replay_failure_names_plan_scenario_world_seed |
 
+## EP-19 add-layout-underlay-calibration
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-19 | Underlay can be aligned to the grid by two reference points | Two reference points place the plan | admin-ui/src/editor/underlayAlignment.test.ts "places an unrotated plan (0 degree scenario)" (scale 0.05, rotation 0, both pixels map to grid (10,20) and (50,20)); admin-ui/tests/browser/editor-underlay.spec.ts "reference alignment saves scale, rotation and offset with one PUT" (other numbers, UI path) |
+| EP-19 | Underlay can be aligned to the grid by two reference points | Rotated plan | admin-ui/src/editor/underlayAlignment.test.ts "computes a 90 degree clockwise rotation" (scale 0.1, 90, (100,0) maps to (0,10)) |
+| EP-19 | Underlay can be aligned to the grid by two reference points | Layout document untouched | partial: admin-ui/tests/browser/editor-underlay.spec.ts "reference alignment saves scale, rotation and offset with one PUT" asserts exactly one underlay PUT body; the route mock answers every layout save with 404 but no test asserts that no layout request or layout version is created |
+| EP-19 | Underlay can be aligned to the grid by two reference points | Distance-only calibration unchanged | admin-ui/tests/browser/editor-underlay.spec.ts "store underlay upload, calibration, alignment and reload" (default mode Entfernung, saves scale 0.1 only); admin-ui/src/editor/underlay.test.ts "two-point calibration yields meters per pixel and rejects zero distance" |
+| EP-19 | Reference alignment is validated and checked | Reference points too close | admin-ui/src/editor/underlayAlignment.test.ts "rejects invalid input with German messages" (message text of (5,5) and (5.4,5)); admin-ui/tests/browser/editor-underlay.spec.ts "reference alignment rejects close points and reports the check point" (alert shown, no PUT) |
+| EP-19 | Reference alignment is validated and checked | Check point agrees | admin-ui/tests/browser/editor-underlay.spec.ts "reference alignment rejects close points and reports the check point" ("Abweichung am Kontrollpunkt: 0,00 m", no "Warnung"); admin-ui/src/editor/underlayAlignment.test.ts "reports the third point residual (0 and 1.2 m)" |
+| EP-19 | Reference alignment is validated and checked | Check point disagrees | admin-ui/tests/browser/editor-underlay.spec.ts "reference alignment rejects close points and reports the check point" (warning with 1,2 m, save button enabled) |
+| EP-19 | Reference alignment is validated and checked | Locked underlay | admin-ui/tests/browser/editor-underlay.spec.ts "reference alignment controls are disabled while the underlay is locked" (calibrate button, mode fieldset and save button disabled) |
+
 ## EP-20 add-layout-save-concurrency-and-history
 
 Status merged-open-human-tasks. Quelle: Audit scenario-audit-2026-12-06*.md, Stichproben geprueft.
@@ -512,6 +574,38 @@ Status merged-open-human-tasks. Quelle: Audit scenario-audit-2026-12-06*.md, Sti
 | EP-21 | Product keys are unique within a store | Same key in two stores | PBS::sameKeyInTwoStoresIsAllowed; KOS::ownersAreLookedUpPerStoreAndTheSameKeyMayExistInTwoStores |
 | EP-21 | Product keys are unique within a store | Second product with the same key in one store | ARC::upsertWithKeyOwnedByOtherProductAnswers409NamingTheOwner; ABT::keyOwnedByOtherProductFailsRowAndOthersAreSaved |
 | EP-21 | Product keys are unique within a store | Key attribute is searchable only by exact match | ProductIndexDefinitionTest::productKeyIsAKeywordField |
+
+## EP-23 add-editor-bulk-editing-and-templates
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-23 | Editor supports multi-selection | Toggle with modifier key | admin-ui/tests/browser/editor-multiselect.spec.ts "Shift click toggles elements on the canvas and in the layer list" ("2 Elemente ausgewählt", then single inspector); admin-ui/src/editor/selection.test.ts "selectedId follows the last of selectedIds and unknown ids are dropped" |
+| EP-23 | Editor supports multi-selection | Rubber-band selection | admin-ui/tests/browser/editor-multiselect.spec.ts "rubber band selects intersecting elements without a history step, plain click clears" (Rückgängig stays disabled) |
+| EP-23 | Editor supports multi-selection | Plain click on background | admin-ui/tests/browser/editor-multiselect.spec.ts "rubber band selects intersecting elements without a history step, plain click clears" (second half) |
+| EP-23 | Editor supports multi-selection | Locked element in selection | admin-ui/tests/browser/editor-multiselect.spec.ts "a locked element is selectable but shows no handles" (`.le-handle` count 0) |
+| EP-23 | Editor applies group operations as single undo steps | Group move keeps shape | admin-ui/src/editor/selection.test.ts "moveMany keeps the shape, snaps the delta and is one history step" (A 2 to 3, B 6 to 7, undo restores); admin-ui/tests/browser/editor-multiselect.spec.ts "group arrow move keeps the shape and one undo restores it" |
+| EP-23 | Editor applies group operations as single undo steps | Group stops at the boundary | admin-ui/src/editor/selection.test.ts "moveMany stops the whole group at every border" (20 x 20 grid, A at 0 and B at 16 stay, state unchanged) |
+| EP-23 | Editor applies group operations as single undo steps | Align left | admin-ui/src/editor/selection.test.ts "align covers six modes with locked elements as reference only" (y unchanged, one undo); admin-ui/tests/browser/editor-multiselect.spec.ts "align left moves unlocked elements to the union edge and one undo restores them" |
+| EP-23 | Editor applies group operations as single undo steps | Locked element is a reference only | admin-ui/src/editor/selection.test.ts "align treats locked elements as reference and ignores no-ops and small groups" (locked x 4 stays, other moves to 4) |
+| EP-23 | Editor applies group operations as single undo steps | Nothing to change | admin-ui/src/editor/selection.test.ts "align treats locked elements as reference and ignores no-ops and small groups" (same state, `past.length` 0); admin-ui/tests/browser/editor-multiselect.spec.ts "align without a change creates no history step" |
+| EP-23 | Editor applies group operations as single undo steps | Group delete | admin-ui/src/editor/selection.test.ts "deleteMany removes unlocked elements in one step and skips locked ones"; admin-ui/tests/browser/editor-multiselect.spec.ts "group delete asks once, skips locked elements and is one undo step" (one confirm dialog) |
+| EP-23 | Editor copies and pastes elements without creating invalid duplicates | Paste a shelf row | admin-ui/tests/browser/editor-multiselect.spec.ts "copy and paste keeps shelf addresses unique and drops product bindings" (510/4 to 510/6, meter 4 to 6, offset (1,1), pasted shelves selected, no duplicate warning, one undo); admin-ui/src/editor/selection.test.ts "prepareCopies drops product bindings and takes the lowest unused sections per code" |
+| EP-23 | Editor copies and pastes elements without creating invalid duplicates | Product bindings are not copied | admin-ui/src/editor/selection.test.ts "prepareCopies drops product bindings and takes the lowest unused sections per code" (no `layoutCode`/`productPositions` on the copy, original keeps both); admin-ui/tests/browser/editor-multiselect.spec.ts "copy and paste keeps shelf addresses unique and drops product bindings" |
+| EP-23 | Editor copies and pastes elements without creating invalid duplicates | Anchors keep unique ids | admin-ui/src/editor/selection.test.ts "prepareCopies allocates unique A<n> anchors across the batch" (A1, A2 exist: A3, A4; no `anchor-duplicate`); admin-ui/tests/browser/editor-multiselect.spec.ts "Ctrl+D duplicates a group; beacons are skipped with a message, anchors get new ids" |
+| EP-23 | Editor copies and pastes elements without creating invalid duplicates | Beacons are skipped | admin-ui/src/editor/selection.test.ts "prepareCopies skips and counts beacons"; admin-ui/tests/browser/editor-multiselect.spec.ts "Ctrl+D duplicates a group; beacons are skipped with a message, anchors get new ids" ("1 Beacon wurde nicht kopiert.", no beacon added) |
+| EP-23 | Editor copies and pastes elements without creating invalid duplicates | Element limit | partial: admin-ui/src/editor/planImport.test.ts "createMany clamps to the grid and rejects the whole batch on a repeated ID or the 5000 limit" asserts the model rejects a batch at 5000 elements; the paste path (4 999 + 2 copies), the unchanged document and the message "Limit von 5000 Elementen erreicht." (LayoutEditor.tsx line 218) are not asserted |
+| EP-23 | Editor copies and pastes elements without creating invalid duplicates | Group at the border | admin-ui/src/editor/selection.test.ts "prepareCopies keeps a group inside the grid at the border and at a corner" (x clamped, original relative positions) |
+| EP-23 | Editor inserts numbered shelf rows from templates | Wall shelf with numbering | admin-ui/src/editor/shelfTemplates.test.ts "wall shelf with numbering" (4 shelves 3 x 1, x step 3, 510/1 to 510/4, meter 1 to 4, rotation 0); admin-ui/tests/browser/editor-multiselect.spec.ts "template insertion creates a numbered wall shelf as one undo step" |
+| EP-23 | Editor inserts numbered shelf rows from templates | Gondola numbering across both sides | admin-ui/src/editor/shelfTemplates.test.ts "gondola numbering runs across both rows" (520/5 to 520/10, row 1 at y+1); admin-ui/tests/browser/editor-multiselect.spec.ts "gondola template inserts two numbered rows" |
+| EP-23 | Editor inserts numbered shelf rows from templates | Used sections are skipped | admin-ui/src/editor/shelfTemplates.test.ts "used sections are skipped" (510/1, 510/4, 510/5) |
+| EP-23 | Editor inserts numbered shelf rows from templates | Vertical orientation | admin-ui/src/editor/shelfTemplates.test.ts "vertical orientation stacks along y" (1 x 3, stacked, rotation 0) |
+| EP-23 | Editor inserts numbered shelf rows from templates | Cooler has no address | admin-ui/src/editor/shelfTemplates.test.ts "cooler has no address" (type cooler, no `category`/`meter`) |
+| EP-23 | Editor inserts numbered shelf rows from templates | Footprint does not fit | admin-ui/src/editor/shelfTemplates.test.ts "footprint, count and parameter bounds" (15 x 20 grid, count 8: error "passt nicht in das Layout"); admin-ui/tests/browser/editor-multiselect.spec.ts "invalid template input shows a German message and leaves the layout unchanged" |
+| EP-23 | Editor inserts numbered shelf rows from templates | Invalid category code | admin-ui/src/editor/shelfTemplates.test.ts "category code patterns" (0510, 12345, abc rejected); admin-ui/tests/browser/editor-multiselect.spec.ts "invalid template input shows a German message and leaves the layout unchanged" (0510: message, no history step) |
+| EP-23 | Group editing keeps the persisted layout contract | Saved document | admin-ui/tests/browser/editor-multiselect.spec.ts "saved drafts contain no selection, clipboard or template keys and only positive safe integer ids" (keys exactly elements, gridSize, shopName) |
+| EP-23 | Group editing keeps the persisted layout contract | Legacy mode | admin-ui/tests/browser/editor-multiselect.spec.ts "legacy mode pastes the same way and keeps the raw layout format" |
 
 ## EP-25 unify-ble-channel-model
 
@@ -920,6 +1014,65 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-59 | Channel conformance vectors cover the crowd geometry | Case without provenance | channel/reference/test_crowd.py::CrowdVectors::test_case_without_provenance_exits_non_zero_and_names_the_id |
 | EP-59 | Channel conformance vectors cover the crowd geometry | Profile drift | tools/sim-lab/tests/test_channel_profile_drift.py::test_drift_names_a_changed_crowd_default |
 
+## EP-60 add-beacon-placement-optimizer
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-60 | Inputs, budget and fixed beacons are validated | Budget below the number of fixed beacons | tools/sim-lab/tests/optimize/test_cli.py::test_budget_below_fixed_exits_2_and_writes_nothing (exit 2, `E_BUDGET_BELOW_FIXED`, output directory absent); tools/sim-lab/tests/optimize/test_inputs.py::test_budget_below_fixed_beacons |
+| EP-60 | Inputs, budget and fixed beacons are validated | Position outside the layout | tools/sim-lab/tests/optimize/test_cli.py::test_position_outside_the_layout_exits_2 (exit 2, `E_PLAN_OUTSIDE_LAYOUT`, "minor 9"); tools/sim-lab/tests/optimize/test_inputs.py::test_position_outside_layout_names_the_minor |
+| EP-60 | Inputs, budget and fixed beacons are validated | Inputs are not modified | tools/sim-lab/tests/optimize/test_cli.py::test_inputs_are_not_modified_and_only_new_files_appear (SHA-256 of layout and plan, only the output directory is new); tools/sim-lab/tests/optimize/test_inputs.py::test_input_files_are_not_modified |
+| EP-60 | Inputs, budget and fixed beacons are validated | Default baseline from the planner | partial: tools/sim-lab/tests/optimize/test_inputs.py::test_default_baseline_comes_from_the_planner asserts the baseline source `planner` and its beacon count; that the report shows the count next to the budget is not asserted |
+| EP-60 | Proposed positions come from the planner's admissible mounting positions | Every proposed beacon is a candidate | tools/sim-lab/tests/optimize/test_pipeline.py::test_every_proposed_beacon_is_a_candidate (candidateId exists, x, y and mount equal; mini layout budget 7, not the demo layout with 20) |
+| EP-60 | Proposed positions come from the planner's admissible mounting positions | Planner module unavailable | tools/sim-lab/tests/optimize/test_cli.py::test_no_candidates_exits_2 (exit 2, `E_NO_CANDIDATES`); tools/sim-lab/tests/optimize/test_candidates.py::test_no_candidates_without_planner_and_csv |
+| EP-60 | Proposed positions come from the planner's admissible mounting positions | Planner candidate list changes | tools/sim-lab/tests/optimize/test_candidates.py::test_demo_layout_conformance_with_the_planner (pinned count and first 10 rows, message names the changed count or rows) |
+| EP-60 | Stage 1 builds a start plan from a model-only surrogate | Greedy start plan prefers the candidate that covers more cells | tools/sim-lab/tests/optimize/test_surrogate.py::test_centre_candidate_beats_dead_end_corner |
+| EP-60 | Stage 1 builds a start plan from a model-only surrogate | Baseline fitted to a smaller budget | tools/sim-lab/tests/optimize/test_surrogate.py::test_baseline_fitted_trims_by_smallest_surrogate_loss (30 to 20, 10 removed, first removal has the smallest loss), ::test_baseline_fitted_extends_when_smaller_than_the_budget |
+| EP-60 | Stage 1 builds a start plan from a model-only surrogate | No estimator run | tools/sim-lab/tests/optimize/test_pipeline.py::test_no_replay_stops_after_stage_one (mode note in JSON and Markdown, no "aisle-correct" in the Markdown, no replay binary) |
+| EP-60 | Stage 2 searches with the real strategies on reserved design runs | Move accepted only above the minimum gain | tools/sim-lab/tests/optimize/test_search.py::test_move_below_minimum_gain_is_rejected_and_traced (0.2 pp below 0.5 pp: not accepted, trace row `accepted` false), ::test_move_above_minimum_gain_is_accepted, ::test_interval_must_exclude_zero |
+| EP-60 | Stage 2 searches with the real strategies on reserved design runs | Stop at the evaluation limit | tools/sim-lab/tests/optimize/test_search.py::test_stop_at_max_evals_with_incomplete_result (exactly 10 evaluations, `complete` false); tools/sim-lab/tests/optimize/test_pipeline.py::test_two_budgets_are_independent_and_tabled (`--max-evals 5` still writes the proposal) |
+| EP-60 | Stage 2 searches with the real strategies on reserved design runs | Convergence | tools/sim-lab/tests/optimize/test_search.py::test_convergence_returns_the_start_plan |
+| EP-60 | Stage 2 searches with the real strategies on reserved design runs | Seed overlap is rejected | tools/sim-lab/tests/optimize/test_cli.py::test_invalid_budget_and_seed_overlap_exit_2 (seed 1001: exit 2, `E_SEED_OVERLAP`), ::test_design_seeds_must_not_overlap_the_held_out_suite; tools/sim-lab/tests/optimize/test_suites.py::test_overlapping_or_out_of_range_seed_is_rejected |
+| EP-60 | Stage 2 searches with the real strategies on reserved design runs | Same walks for every plan | tools/sim-lab/tests/optimize/test_objective.py::test_same_walks_and_blind_input (one scenario/world/seed list for every plan), ::test_a_moved_beacon_keeps_its_slot_and_the_others_their_packets |
+| EP-60 | The proposal is compared with reference plans on held-out runs | Gain on design runs does not carry over | partial: tools/sim-lab/tests/optimize/test_heldout.py::test_overfit_flag_arithmetic asserts `overfit_suspected(0.04, 0.01, 0.5)`; tools/sim-lab/tests/optimize/test_pipeline.py::test_held_out_gain_is_reported_beside_the_design_gain asserts the flag key exists; the Markdown sentence next to both figures (report.py line 116) is not asserted |
+| EP-60 | The proposal is compared with reference plans on held-out runs | Not distinguishable from the even grid | partial: tools/sim-lab/tests/optimize/test_heldout.py::test_headline_table_pairs_and_not_distinguishable and test_pipeline.py::test_held_out_gain_is_reported_beside_the_design_gain assert the `notDistinguishableFromUniformGrid` flag from the interval; the report sentence is not asserted |
+| EP-60 | The proposal is compared with reference plans on held-out runs | Uniform grid has the budget count | tools/sim-lab/tests/optimize/test_surrogate.py::test_uniform_grid_has_exactly_the_budget_count |
+| EP-60 | Several budgets give a table and never a recommendation | Two budgets | tools/sim-lab/tests/optimize/test_pipeline.py::test_two_budgets_are_independent_and_tabled (one row per budget and plan, budget 8 equals a run without budget 6); tools/sim-lab/tests/optimize/test_report.py::test_no_forbidden_words_in_any_output (empfohlen, recommended, best, Preis, price, cost) |
+| EP-60 | Several budgets give a table and never a recommendation | Monotonic table is not interpreted | partial: tools/sim-lab/tests/optimize/test_report.py::test_budget_table_is_listed_but_not_interpreted asserts the sort note, the team-decision text and no knee, elbow, optimal-budget wording for two budgets; the fixture is not built with held-out values that rise with the budget |
+| EP-60 | Every output is labelled as a simulated proposal and lists the remaining field checks | Label in every format | tools/sim-lab/tests/optimize/test_report.py::test_label_in_every_format, ::test_every_csv_and_the_curve_carry_the_label |
+| EP-60 | Every output is labelled as a simulated proposal and lists the remaining field checks | Not usable as readiness evidence | tools/sim-lab/tests/optimize/test_schema.py::test_top_level_verdict_and_evidence_fields_are_rejected (passed, recommended, evidence, verdict, ok), ::test_invalid_samples_fail |
+| EP-60 | Every output is labelled as a simulated proposal and lists the remaining field checks | Remaining field checks present | tools/sim-lab/tests/optimize/test_report.py::test_field_checks_and_limits_are_imported_from_plan_evaluation (commissioning walk, mounting height and shelf material) |
+| EP-60 | The proposal file is usable by the existing tools and deterministic | Proposal can be evaluated | tools/sim-lab/tests/optimize/test_report.py::test_proposal_csv_is_accepted_by_plan_eval_and_the_planner_header (`plan-eval --no-replay` returns 0) |
+| EP-60 | The proposal file is usable by the existing tools and deterministic | Byte-identical rerun | tools/sim-lab/tests/optimize/test_report.py::test_byte_identical_rerun (every file, SHA-256), ::test_json_has_no_wall_clock_time_or_absolute_path |
+| EP-60 | The proposal file is usable by the existing tools and deterministic | Replay failure | tools/sim-lab/tests/optimize/test_cli.py::test_replay_failure_exits_3_and_names_plan_scenario_world_seed (exit 3, plan b5-e0001, scenario, world, seed 3001) |
+
+## EP-62 add-benchmark-report-generator
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-62 | A command renders one benchmark result as a self-contained HTML report | Valid result | tools/sim-lab/tests/htmlreport/test_cli.py::test_valid_result_twice_is_byte_identical (exit 0, byte-identical) |
+| EP-62 | A command renders one benchmark result as a self-contained HTML report | Self-contained | tools/sim-lab/tests/htmlreport/test_report.py::test_self_contained (no `<script`, `http://`, `https://`, `<img`; plain and full report) |
+| EP-62 | A command renders one benchmark result as a self-contained HTML report | Unknown schema | tools/sim-lab/tests/htmlreport/test_cli.py::test_unknown_schema_exit_2_without_file (exit 2, names `indooro-benchmark-result/2`, no file); tools/sim-lab/tests/htmlreport/test_load.py::test_unknown_schema_names_the_value |
+| EP-62 | A command renders one benchmark result as a self-contained HTML report | Input text is escaped | tools/sim-lab/tests/htmlreport/test_report.py::test_hostile_strategy_id_only_escaped (no raw `<b>x`, only `&lt;b&gt;x&lt;/b&gt;&quot;`), ::test_hostile_title_escaped; tools/sim-lab/tests/htmlreport/test_svg.py::test_hostile_label_is_escaped |
+| EP-62 | Every figure and table carries the data origin | Simulated figure keeps its label | tools/sim-lab/tests/htmlreport/test_report.py::test_every_element_has_origin_and_label (every SVG contains "SIMULATED \| corpus " and "\| smoke"); tools/sim-lab/tests/htmlreport/test_provenance.py::test_label_text_table (corpus hash prefix, suite) |
+| EP-62 | Every figure and table carries the data origin | Builder without provenance | tools/sim-lab/tests/htmlreport/test_provenance.py::test_builders_refuse_without_provenance (`MissingProvenance` for figure, table and four SVG builders) |
+| EP-62 | Every figure and table carries the data origin | Self-check fails on a stripped label | tools/sim-lab/tests/htmlreport/test_provenance.py::test_check_finds_removed_data_origin (table, figure, svg); tools/sim-lab/tests/htmlreport/test_cli.py::test_self_check_failure_exit_3_and_no_file |
+| EP-62 | Every figure and table carries the data origin | Mixed origins | tools/sim-lab/tests/htmlreport/test_cli.py::test_mixed_origins_exit_2 (message "mixed origins", no file); tools/sim-lab/tests/htmlreport/test_report.py::test_mixed_origins_and_unknown_schema |
+| EP-62 | Every figure and table carries the data origin | External result | tools/sim-lab/tests/htmlreport/test_report.py::test_external_result_has_no_simulated (banner "EXTERNAL: public dataset fixture-dataset", no "SIMULATED") |
+| EP-62 | The report shows the primary metrics completely and without verdicts | Four shares together | tools/sim-lab/tests/htmlreport/test_report.py::test_four_shares_together_in_every_row (7 cells per row: strategy, family, seeds, four shares with n) |
+| EP-62 | The report shows the primary metrics completely and without verdicts | Failed audit stays visible | tools/sim-lab/tests/htmlreport/test_report.py::test_failed_audit_stays_visible ("AUDIT FAILED" then "held-out"); tools/sim-lab/tests/htmlreport/test_cli.py::test_failed_audit_still_exit_0 |
+| EP-62 | The report shows the primary metrics completely and without verdicts | Smoke suite | tools/sim-lab/tests/htmlreport/test_report.py::test_smoke_tuning_scoring_wording ("smoke suite: not a score"), ::test_banner |
+| EP-62 | The report shows the primary metrics completely and without verdicts | No verdict wording | tools/sim-lab/tests/htmlreport/test_report.py::test_banner (sentence "It contains no pass or fail verdict", no "PASS", no "REGRESSION"; asserted on the plain report only) |
+| EP-62 | Error distribution and zone figures come from kept replay files and are cross-checked | CDF from kept runs | partial: tools/sim-lab/tests/htmlreport/test_report.py::test_cdf_from_kept_runs asserts the `f2a-cdf` figure, `<path` elements and the table row with the pooled epoch count for trilateration; that there is one curve per strategy is not counted; tools/sim-lab/tests/htmlreport/test_epochs.py::test_pooled_errors_equal_per_run_recomputation |
+| EP-62 | Error distribution and zone figures come from kept replay files and are cross-checked | Zone with little data | tools/sim-lab/tests/htmlreport/test_report.py::test_zone_with_little_data_is_marked (regex "insufficient data (n=...)" in the report); tools/sim-lab/tests/htmlreport/test_epochs.py::test_zone_stats_and_insufficient_flag (29 epochs flagged, 30 not); tools/sim-lab/tests/htmlreport/test_tables.py::test_formatting ("insufficient data (n=12)") |
+| EP-62 | Error distribution and zone figures come from kept replay files and are cross-checked | Inconsistent replay files | tools/sim-lab/tests/htmlreport/test_report.py::test_inconsistent_replay_files_exit; tools/sim-lab/tests/htmlreport/test_cli.py::test_inconsistent_replay_dir_exit_2 (exit 2, run id `smoke__demo-supermarket__...`, no file); tools/sim-lab/tests/htmlreport/test_epochs.py::test_inconsistent_metric_names_the_run |
+| EP-62 | Error distribution and zone figures come from kept replay files and are cross-checked | No replay directory | tools/sim-lab/tests/htmlreport/test_report.py::test_no_replay_dir_shows_markers_and_notice (P50, P75, P90, P95, `--keep-replay`, no CDF figure) |
+| EP-62 | Figures are readable without colour and every figure has its data table | Table beside figure | tools/sim-lab/tests/htmlreport/test_report.py::test_at_least_one_table_per_figure_directly_after; ::test_every_element_has_origin_and_label (`check_provenance` finds no origin problem) |
+| EP-62 | Figures are readable without colour and every figure has its data table | Interval contains zero | partial: tools/sim-lab/tests/htmlreport/test_tables.py::test_no_clear_difference_rule (0.01 with [-0.02, 0.04]: "no clear difference") and test_report.py::test_differences_rule_in_table assert the row text; the hollow marker (svg.py `hollow` flag) is asserted only for calibration bins by name, no test checks the hollow difference marker |
+
 ## EP-63 compare-positioning-technologies-study
 
 Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
@@ -1043,6 +1196,41 @@ Status merged. Quelle: Suche im Testcode, Test gelesen.
 | EP-68 | Property failures are reproducible and become example tests | Replay of a failed property | **fehlt** (jqwik seed replay is library behaviour; `jqwik.database` in src/test/resources/junit-platform.properties, no test) |
 | EP-68 | Property failures are reproducible and become example tests | Database file stays out of the repository | scripts/ci/test_scenario_gaps.py::JqwikIsTestScopedAndPinned::test_database_file_stays_out_of_the_repository (`git check-ignore` on the configured jqwik.database path, no tracked jqwik-database file) |
 
+## EP-70 add-routing-and-search-performance-benchmarks
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-70 | Performance gates use deterministic work counts and never wall-clock time | Slow runner does not fail the gate | perf/NoWallClockInGatesTest::benchmarkSourcesContainNoClockOrTimeout (structural: no clock or timeout token in any gate source, so no gate reads a time; counts are deterministic: service/route/ShoppingRouteOrderWorkBenchmarkTest::countersAreDeterministicForTheSameInput); no test runs the suite on a slowed runner |
+| EP-70 | Performance gates use deterministic work counts and never wall-clock time | Time assertion is rejected | perf/NoWallClockInGatesTest::scanRejectsEveryToken (finding names file and token), ::scanRejectsNanoTimeCall, ::informationalIsTheOnlyExemptSourceBesidesTheScanItself |
+| EP-70 | Performance gates use deterministic work counts and never wall-clock time | Informational timing | perf/PerfReportTest::reportCarriesLabelsRevisionAndStatusPerScenario (`informational.a.wallMillis`, note "not a gate"), ::tableMentionsTheScenariosAndTheLabel (table has no wallMillis) |
+| EP-70 | Budgets are a committed file with revision, reason and bounded headroom | Measured value within the budget | perf/PerfBudgetsTest::measuredValueWithinBudgetPasses (1080 of 1000/1100 passes) |
+| EP-70 | Budgets are a committed file with revision, reason and bounded headroom | Regression above the budget | perf/PerfBudgetsTest::regressionMessageNamesScenarioMetricAndNumbers (1101: scenario, metric, 1101, 1000, 1100) |
+| EP-70 | Budgets are a committed file with revision, reason and bounded headroom | Unbudgeted metric | perf/PerfBudgetsTest::unbudgetedMetricFails ("no budget for tokens.compound") |
+| EP-70 | Budgets are a committed file with revision, reason and bounded headroom | Inflated headroom | perf/PerfBudgetsTest::inflatedHeadroomIsRejected (max 5000, recorded 1000, 10 percent: "exceeds 1200"), ::committedFileIsValid |
+| EP-70 | Budgets are a committed file with revision, reason and bounded headroom | Proposal does not touch the committed file | perf/PerfBudgetsTest::proposalHasMaxWithHeadroomAndNeverTouchesCommittedFile (committed `budgets.json` text unchanged) |
+| EP-70 | Relative budgets bound the growth of work with input size | Linear growth passes | perf/PerfBudgetsTest::linearGrowthPasses (8 000 and 800 000: ratio 100) |
+| EP-70 | Relative budgets bound the growth of work with input size | Super-linear growth fails | perf/PerfBudgetsTest::superLinearGrowthFailsAndNamesBothScenarios (ratio 200, both scenarios named) |
+| EP-70 | Routing substrate work is counted by an optional counter without behaviour change | Counter does not change the model | admin/readiness/SpatialModelWorkBenchmarkTest::counterDoesNotChangeTheModelForEveryVectorLayout (blocked, walkable, components, entrance cells; at least 40 vector layouts), ::accessWithCounterEqualsAccessWithout |
+| EP-70 | Routing substrate work is counted by an optional counter without behaviour change | Flood fill visits each walkable cell once | admin/readiness/SpatialModelWorkBenchmarkTest::floodFillVisitsEachWalkableCellOnce (`floodPops` = W, `neighbourChecks` = 4 W) |
+| EP-70 | Routing substrate work is counted by an optional counter without behaviour change | Same seed, same counts | partial: admin/readiness/SpatialModelWorkBenchmarkTest::sameSeedGivesSameCountsInOneJvm compares two derivations inside one JVM; two separate JVM runs are not compared (the committed `budgets.json` values being met in CI runs is indirect evidence) |
+| EP-70 | Routing substrate work is counted by an optional counter without behaviour change | Accidental quadratic step | admin/readiness/SpatialModelWorkBenchmarkTest::derive100x100 / derive300x300 / derive1000x1000 gate absolute budgets, relative rules `routing.derive.floodPops.linear` and `routing.derive.footprintCells.linear` in `src/test/resources/perf/budgets.json` run in `@AfterAll`; rule logic: perf/PerfBudgetsTest::superLinearGrowthFailsAndNamesBothScenarios; no test injects a quadratic step |
+| EP-70 | Search request structure is budgeted independent of the query length | Clause count does not depend on the number of words | service/SearchQueryShapeBenchmarkTest::clausesAndDepthDoNotDependOnTheNumberOfWords (1, 4, 12 words equal `clauses` and `maxDepth`); budget rules `search.queryShape.clauses.flat`, `.maxDepth.flat` |
+| EP-70 | Search request structure is budgeted independent of the query length | New clause is visible | service/SearchQueryShapeBenchmarkTest::oneWord / fourWords / twelveWords gate `clauses` with `max` equal to `recorded` in `budgets.json`; mechanism: perf/PerfBudgetsTest::regressionMessageNamesScenarioMetricAndNumbers; no test adds a clause |
+| EP-70 | Index token amplification and search work are budgeted on a real OpenSearch | Extra n-gram subfield | service/SearchIndexWorkBenchmarkTest::analyzeDemoCatalogue (needs OpenSearch, runs in CI) with perf/PerfBudgetsTest::unbudgetedMetricFails (a new subfield metric has no budget and fails); `search.analyze.demo` budgets only tokens.name, .parts, .prefix, .compound |
+| EP-70 | Index token amplification and search work are budgeted on a real OpenSearch | Work grows faster than the catalogue | partial: relative rule `search.work.hitsTotal.linear` (10 000 over 2 000, max 5.75) exists and service/SearchIndexWorkBenchmarkTest::work2000/work10000 run it; the rule bounds result counts, not scoring work (`luceneWork` is not measured, see the next row), so a quadratic scoring change is not detected; task 4.5 (Mensch, values recorded in the cloud on 2026-12-06) stays open |
+| EP-70 | Index token amplification and search work are budgeted on a real OpenSearch | Profile counters not deterministic | service/SearchIndexWorkBenchmarkTest::connect (writes the note `search.work.luceneWork` "not measured" into the report; perf/PerfReportTest::noteIsKept); `budgets.json` holds `hitsTotal` and `matches.qNN` only and the stale-budget rule (perf/PerfBudgetsTest::staleBudgetEntryFails) keeps file and code equal; README section "Lucene work is not measured" (no test reads the README) |
+| EP-70 | Index token amplification and search work are budgeted on a real OpenSearch | Faster because nothing is found | perf/PerfBudgetsTest::minimumGuardsAgainstLostResults (89 below `min` 90: "below minimum"); `budgets.json` carries `min` for `hitsTotal` and `matches.qNN` of `search.work.*` |
+| EP-70 | Index token amplification and search work are budgeted on a real OpenSearch | OpenSearch missing in CI | perf/PerfOpenSearchTest::unreachableInCiFails, ::failureMessageNamesThePort (port and `STORE_ISOLATION_OPENSEARCH_PORT`) |
+| EP-70 | Index token amplification and search work are budgeted on a real OpenSearch | OpenSearch missing on a developer machine | perf/PerfOpenSearchTest::unreachableOnDeveloperMachineSkips (pure scenarios are separate classes) |
+| EP-70 | Route order work is counted by the planner result and budgeted | Counts are deterministic | service/route/ShoppingRouteOrderWorkBenchmarkTest::countersAreDeterministicForTheSameInput (`moveEvaluations`, `cellVisits`, `totalMeters`) |
+| EP-70 | Route order work is counted by the planner result and budgeted | 2-opt budget is visible | service/route/ShoppingRouteOrderWorkBenchmarkTest::moveEvaluationsStopAtTheRuleBudgetAndSaySo (60 stops, 8 checkouts, limit 100: 100 and `budgetExhausted`) |
+| EP-70 | Route order work is counted by the planner result and budgeted | Fallback does no search | service/route/ShoppingRouteOrderWorkBenchmarkTest::unmeasuredFallbackDoesNoSearch (`cellVisits` and `moveEvaluations` 0 without walkable mask) |
+| EP-70 | Route order work is counted by the planner result and budgeted | Route order regression | service/route/ShoppingRouteOrderWorkBenchmarkTest::routeOrder60Stops / routeOrder60Stops8Checkouts gate `cellVisits` and `moveEvaluations` against `routing.routeOrder.*` in `budgets.json` (revision 2) |
+| EP-70 | Benchmark inputs are synthetic, seeded and labelled | Report labels | perf/PerfReportTest::reportCarriesLabelsRevisionAndStatusPerScenario (`origin` synthetic, `measure` work-count, `budgetRevision`, status per scenario) |
+| EP-70 | Benchmark inputs are synthetic, seeded and labelled | No production claim in text | partial: perf/PerfReportTest asserts `claims` contains "no production numbers" and the table carries the label; no test scans README.md or the report for latency, throughput or capacity statements |
+
 ## EP-71 add-local-dev-stack
 
 Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
@@ -1063,6 +1251,22 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-71 | Stopping keeps data and reset is explicit | Unknown command | scripts/dev/test_stack_files.py::StackScript::test_usage_exit_code |
 | EP-71 | The local stack is documented once | Paths in the document exist | scripts/dev/test_stack_files.py::Documentation::test_doc_paths_exist |
 | EP-71 | The local stack is documented once | No password in the document | scripts/dev/test_stack_files.py::Documentation::test_doc_has_no_env_values |
+
+## EP-72 add-demo-store-seed
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-72 | Demo seed is opt-in and safe by default | Flag off | config/DemoStoreSeederPostgresTest::flagOffWritesNothing (no SYNTH store, region, beacon), ::bootWithDefaultFlagSeededNothing (both flags false by default); needs OpenSearch, else skipped by `Assumptions` |
+| EP-72 | Demo seed is opt-in and safe by default | Prod profile without second flag | partial: config/DemoStoreSeederPostgresTest::prodProfileWithoutSecondFlagIsRefused asserts `REFUSED_IN_PROD` and no store written; the log line that the seeder was refused is not asserted |
+| EP-72 | Seeded data is labelled synthetic | Labels present | config/DemoStoreSeederPostgresTest::seedsLabelledCompleteGreenStoreAndIsIdempotent (name "SYNTHETISCH Demo-Markt (keine echte Filiale)", notes contain "Keine Messung"; read from the database, not through `GET /api/stores/{id}`); config/DemoSeedDataTest::shippedSeedIsSyntheticAndComplete, ::unlabelledStoreIsRejected |
+| EP-72 | Seeded data is labelled synthetic | Wrong origin | partial: config/DemoSeedDataTest::wrongOriginIsRejected asserts that `DemoSeedData.parse` rejects origin `measured` (message names "synthetic"); that nothing is written by the seeder and one ERROR line is logged is not asserted |
+| EP-72 | Seeding is idempotent and never overwrites | Second start | config/DemoStoreSeederPostgresTest::seedsLabelledCompleteGreenStoreAndIsIdempotent (second run `ALREADY_COMPLETE`, audit, layout version, beacon and product counts equal), ::partialStoreIsCompletedOnNextRun; config/DemoStoreSeederStartupPostgresTest::startUpHookSeededRegionStoreBeaconsAndLayout |
+| EP-72 | Seeding is idempotent and never overwrites | Foreign store with same code | partial: config/DemoStoreSeederPostgresTest::foreignStoreWithSameCodeIsLeftUntouched asserts `FOREIGN_DATA`, name "Echter Markt", no layout and no beacon written; the warning log line is not asserted |
+| EP-72 | Seeded store is complete and valid | Readiness green | config/DemoStoreSeederPostgresTest::seedsLabelledCompleteGreenStoreAndIsIdempotent (`ReadinessReport` status GREEN, no findings, 4 layout beacons with identity) |
+| EP-72 | Seeded store is complete and valid | Customer visibility and search | config/DemoStoreSeederPostgresTest::seedsLabelledCompleteGreenStoreAndIsIdempotent (`listStores` contains the store, search "Vollmilch" returns "Frische Vollmilch 1L" at 210/1/1/1; service level, not HTTP) |
+| EP-72 | Seed data matches the pilot demo kit | Drift detected | config/DemoSeedKitDriftTest::layoutEqualsKitAfterLabelSubstitution, ::productsEqualKit, ::beaconsEqualKitAfterCodeSubstitution (failure text names `demo/layout.json` or `demo/products.csv` and the kit file) |
 
 ## EP-86 add-backend-integration-tests-with-postgres-in-ci
 
@@ -1142,3 +1346,32 @@ Status merged. Quelle: Suche im Testcode, Test gelesen.
 | EP-99 | PDF import accepts product ids of up to ten digits | Ten-digit id above Integer.MAX_VALUE keeps the item | service/PdfImportServiceBoundsTest::lineParserKeepsItemWithNullIdWhenTenDigitIdOverflowsInteger |
 | EP-99 | PDF import accepts product ids of up to ten digits | Eleven-digit id is not an item line | service/PdfImportServiceBoundsTest::lineParserRejectsElevenDigitId; ::longDigitLineIsRejectedFastWithoutMatches (bounded time) |
 | EP-99 | PDF import accepts product ids of up to ten digits | Export and import round trip over the whole id range | service/PdfImportServicePropertyTest::exportedProductsAreImportedWithTheSameLayoutCodes (ids 1..Integer.MAX_VALUE, compares layout codes, ids and names), ::exportedEightDigitIdIsImported, ::exportedLargestIdIsImported |
+
+## EP-100 split-admin-ui-bundle-by-route
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-100 | Route modules are loaded on demand | Entry chunk holds no page code | partial: admin-ui/tests/browser/lazy-routes.spec.ts "the Suspense fallback is an accessible status region while a route chunk loads" requests `assets/BeaconsPage-*.js` separately; `src/main.tsx` declares all twelve pages with `lazy(...)` (grep) and CI step `npm run check:bundle` gates `initialJS` at 300000; no test lists the entry's static imports from `dist/.vite/manifest.json` against the twelve page names |
+| EP-100 | Route modules are loaded on demand | Deep link to a lazy route | admin-ui/tests/browser/lazy-routes.spec.ts "deep link to the lazy route beacons renders one heading and no console errors" (also products, store detail; one `h1`, fallback gone), "the Suspense fallback is an accessible status region while a route chunk loads" (fallback "Seite wird geladen" shown while the chunk is held) |
+| EP-100 | Initial JavaScript budget only goes down | Entry chunk grows | admin-ui/src/bundleGateCli.test.ts "exceeding a raw limit names the metric, size and limit and exits 1"; admin-ui/src/bundleGate.test.ts "initialJS and totalJS violations name the metric" |
+| EP-100 | Initial JavaScript budget only goes down | Budget file is edited upwards | partial: admin-ui/src/bundleGateCli.test.ts "bundle-budget.json guard (D-14): initialJS stays at or below 300000 raw and is never raised" fails a raise of the committed value above 300000 raw / 125550 gzip; the review rule "rejected unless a team decision (TD-id) is referenced" and a raise below those caps are not checked |
+| EP-100 | Lazy chunks and routes have their own limits | One route grows | partial: admin-ui/src/bundleGate.test.ts "limit exceeded: verdict is exit 1 and names the route / chunk metric" proves the `routeJS` logic; the committed `scripts/bundle-budget.json` has no `routeJS` or `chunkJS` key (D-14: reported, not limited), so growth of a real route is not gated |
+| EP-100 | Lazy chunks and routes have their own limits | Shared lazy chunk | admin-ui/src/bundleGate.test.ts "routeJS: initial set + page chunk + its static imports, shared chunk counted once per route, other page not counted" |
+| EP-100 | Total JavaScript and CSS budgets follow decision D-14 | Split build passes | CI-Schritt: `.github/workflows/ci.yaml` job `backend-test` step "Test and build admin UI into backend resources" runs `npm run check:bundle` (exit 1 on a limit violation); the budgets 805000/275000 and 120000/20000 are in `admin-ui/scripts/bundle-budget.json`; no test builds the app |
+| EP-100 | Total JavaScript and CSS budgets follow decision D-14 | Large lazy chunk | admin-ui/src/bundleGate.test.ts "a lazy chunk above the warning size warns but does not fail the gate" (names `assets/shared.js`, exit code 0) |
+| EP-100 | Gate logic is unit tested | Synthetic manifest | admin-ui/src/bundleGate.test.ts "synthetic manifest: initial, route, chunk and total equal the hand-computed numbers"; admin-ui/src/bundleGateCli.test.ts "small fixture: initialJS is the entry and its static imports, totalJS is every js file once, css separate" |
+
+## EP-103 stabilize-beacon-lab-tests-under-load
+
+Status merged. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-103 | Lab test suite stays green under parallel machine load | Two suites run at the same time | partial: `npm run test:load` (tools/beacon-lab/scripts/test-load.mjs) is the check and ran green three times by hand (task 5.2, PR #423); no test asserts it and no workflow runs it (`beacon-lab.yaml` runs `npm test` once) |
+| EP-103 | Lab test suite stays green under parallel machine load | Slow test declares its timeout | partial: tools/beacon-lab/src/test/slowAudit.test.ts "reports a missing timeout", "sees a numeric last argument", "sees a timeout option" and "divides the measured duration by the load factor" test the helper functions; the exit code and the offender listing of `scripts/slow-tests.mjs` (`npm run test:slow`) are not tested and no workflow runs it |
+| EP-103 | Lab test suite stays green under parallel machine load | Idle machine keeps the base limit | tools/beacon-lab/src/test/perfBudget.test.ts "returns the base on an idle machine" (3000) |
+| EP-103 | Lab test suite stays green under parallel machine load | Busy machine scales the limit within bounds | tools/beacon-lab/src/test/perfBudget.test.ts "returns 3 times the base at factor 3" (6000), "is clamped at 5 times the base for factor 20 and 100" (10000) |
+| EP-103 | Lab test suite stays green under parallel machine load | Real regression still fails | tools/beacon-lab/src/test/perfBudget.test.ts "still fails a real regression: ten times the alone duration of the 200k CSV import (19 000 ms)" |
+| EP-103 | Lab test suite stays green under parallel machine load | Slack never exceeds five times the base | tools/beacon-lab/src/test/perfBudget.test.ts "never exceeds 5 * base and never goes below base", "clamps at 5" |

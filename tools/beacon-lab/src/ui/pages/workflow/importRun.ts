@@ -30,6 +30,7 @@ export function buildRunFromOutcome(outcome: ImportOutcome, meta: NewRunMeta, no
     createdAt: now.toISOString(),
     samples: outcome.samples,
     references: outcome.references,
+    ...(outcome.continuousTruth ? { continuousTruth: outcome.continuousTruth } : {}),
     provenance: outcome.provenance,
   };
 }

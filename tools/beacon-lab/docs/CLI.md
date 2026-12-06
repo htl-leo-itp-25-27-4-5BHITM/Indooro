@@ -70,6 +70,12 @@ Das Format `indooro-positioning-lab-results/1` des Labs bleibt unverändert. Neu
 - `cli`: `engine`, `engineNote`, `resolved` (Algorithmus, Herkunft und Quelle, Art und Quelle, Maßstab bestätigt, Einheit, Pfadverlust-Quelle,
   Referenzzuordnung, `simulated`), `inputs` (nur Dateiname und SHA-256) und `gates`.
 
+Kontinuierliche Wahrheit (Aufnahme `/3` mit Herkunft `simulated` oder `external` und `truth`-Zeilen `kind: continuous`, Regel in `docs/METRICS.md`): Das Ergebnis
+bekommt `results[i].reference` (`source` `continuous-track` oder `markers+continuous-track`, `trackPoints`, `markerPoints`, `trackStart`, `trackEnd`,
+`interpolation` `linear`, `originOfTruth`, `note`) und `cli.resolved.reference` (derselbe `source`-Wert). Ohne Spur fehlen beide Schluessel (nicht `none`), die Ausgabe
+bleibt unveraendert. Mit `--origin real` oder `synthetic` auf einer simulierten Datei wird die Spur nicht verwendet (Warnung `continuous-truth-unused-origin`, `epochsWithTruth` 0).
+Die Zahlen sind `simulated` und keine Benchmark-Kennzahlen.
+
 `origin`, `metrics.unit`, `warnings` und `configHash` jedes Ergebnisses stammen unverändert aus der Pipeline. **Zahlen auf synthetischen Daten
 sind simuliert** (`cli.resolved.simulated: true`), Zahlen auf Fremddaten sind extern. Nur mit echten Geräten vom Team aufgenommene Daten
 sind Messwerte; die beiliegenden Beispiele sind es nicht.
