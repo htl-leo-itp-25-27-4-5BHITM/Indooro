@@ -10,6 +10,7 @@ Format `indooro-spatial-vectors/1`, described by `vectors.schema.json` and in `.
 | `components-and-access.json` | Components, entrance snapping, targets by type and category, unreachable shelves, access cells, `accessAngle` sides and tie-breaks |
 | `aisles.json` | Aisle segmentation, widths, stable ids, orientation ties, `aisleAt` probes |
 | `reachability.json` | Own schema `indooro-reachability-vectors/1` (layout, target shelf ids, expected findings), consumed by `LayoutReachabilityAnalyzer` (Java) and `reachability.ts` (admin-ui), not by `run_vectors.py`; `rule` equals `readiness/reachability-rule.json` |
+| `route-order.json` | Own format `indooro-route-order-vectors/1` (layout, request, expected route order), consumed by the Java `RouteOrderVectorTest`, not by `run_vectors.py`; `rule` equals `routing/route-order-rule.json` |
 | `real-layouts.json` | Generated from `default-layout.json`, `store-layout-current.json` (layout member of the mobile response) and `spar-markt-layout.json` |
 
 ## Provenance
