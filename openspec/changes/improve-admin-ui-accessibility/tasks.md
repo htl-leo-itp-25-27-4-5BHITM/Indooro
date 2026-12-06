@@ -1,6 +1,6 @@
 ## 0. Preconditions
 
-- [ ] 0.1 Record the starting state: `cd admin-ui && npm ci --no-audit --no-fund && npm run typecheck && npm test && npx playwright install --with-deps chromium && npm run test:browser` pass; note the result in the PR description.
+- [x] 0.1 Record the starting state: `cd admin-ui && npm ci --no-audit --no-fund && npm run typecheck && npm test && npx playwright install --with-deps chromium && npm run test:browser` pass; note the result in the PR description.
 - [x] 0.2 Re-check the gap: `grep -rn "document.title" admin-ui/src` is empty and `StoreCreatePage.tsx` / `StoreDetailPage.tsx` still render `<small role="alert">` without `aria-invalid`. If another change already did one of them, drop that group and say so in the PR.
 - [x] 0.3 Confirm axe knows the 2.2 tag: `cd admin-ui && node -e "const a=require('axe-core');console.log(a.getRules(['wcag22aa']).map(r=>r.ruleId))"` lists `target-size` (axe-core is the dependency of `@axe-core/playwright` 4.14.1; no new dependency). If not, drop `wcag22aa` and the target-size part and report.
 - [x] 0.4 Create branch `eng/improve-admin-ui-accessibility` from `eng/integration`; check `docs/engineering/backlog.yaml` shows no other `admin-ui` lane change in progress.
@@ -35,9 +35,9 @@
 
 ## 5. Final verification
 
-- [ ] 5.1 `cd admin-ui && npm run typecheck && npm run lint && npm test` pass.
-- [ ] 5.2 `cd admin-ui && npm run test:browser` (functional and a11y projects) passes; `npm run test:visual` is unchanged (no snapshot update; if a CSS fix moves a screenshot, regenerate only through the CI baseline workflow, see `docs/engineering/FACTS.md` on ubuntu-24.04 baselines).
-- [ ] 5.3 `npx -y @fission-ai/openspec@1.3.1 validate improve-admin-ui-accessibility --strict` passes.
+- [x] 5.1 `cd admin-ui && npm run typecheck && npm run lint && npm test` pass.
+- [x] 5.2 `cd admin-ui && npm run test:browser` (functional and a11y projects) passes; `npm run test:visual` is unchanged (no snapshot update; if a CSS fix moves a screenshot, regenerate only through the CI baseline workflow, see `docs/engineering/FACTS.md` on ubuntu-24.04 baselines).
+- [x] 5.3 `npx -y @fission-ai/openspec@1.3.1 validate improve-admin-ui-accessibility --strict` passes.
 - [ ] 5.4 `docs/engineering/backlog.yaml` status updated in the PR.
 
 ## 6. Not on Linux
