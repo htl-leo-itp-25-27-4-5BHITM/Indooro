@@ -41,4 +41,4 @@
 ## 6. Verification
 
 - [x] 6.1 `npx -y @fission-ai/openspec@1.3.1 validate lazy-load-store-only-editor-panels --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
-- [ ] 6.2 PR body: baseline and result table, lazy member table (1.2), the legacy fetch measurement (4.2, labelled local), the circular-warning count, the open questions of the design, and "EP-55 overlap: whichever merges second re-runs `npm test` and `check:bundle`".
+- [x] 6.2 PR body: baseline and result table, lazy member table (1.2), the legacy fetch measurement (4.2, labelled local), the circular-warning count, the open questions of the design, and "EP-55 overlap: whichever merges second re-runs `npm test` and `check:bundle`".
