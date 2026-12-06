@@ -54,11 +54,9 @@ enum RecordingMetadataProperties {
     /// selector, keycap).
     static let extenders: [Unicode.Scalar] = ["\u{0300}", "\u{0301}", "\u{036F}", "\u{200D}", "\u{FE0F}", "\u{20E3}"]
 
-    /// KNOWN DEFECT (EP-69, found, not fixed): `isDigits` compares `Character`s with `>= "0" && <= "9"`, which orders by
-    /// Unicode collation, so an ASCII digit followed by a combining or extending scalar is still "a digit":
-    /// `isValidMarker("M5\u{301}")` is `true` (not for a last digit 9) although the documented format is `^M[0-9]{1,3}$`. This characterises
-    /// today's behaviour (documents current behaviour, not a requirement); the property fails, and must be updated
-    /// together with the fix, once production code rejects such input.
+    /// Fixed by EP-105 (fix-recording-marker-combining-scalars): the grammar is judged on Unicode scalars, so an ASCII
+    /// digit followed by a combining or extending scalar is not a digit. Both validators must reject every such string
+    /// (including after a last digit 9), as the oracle does.
     static func p4Combining(environment: PropertyEnvironment = .current) -> PropertyFailure? {
         forAll("P4.combining", iterations: 100, environment: environment) { rng, _ in
             let digits = String((0..<rng.nextInt(in: 1...3)).map { _ in Character(Unicode.Scalar(UInt8(48 + rng.nextInt(in: 0...9)))) })
@@ -69,11 +67,8 @@ enum RecordingMetadataProperties {
             if oracle(marker, prefix: "M", maxDigits: 3) || oracle(sync, prefix: "sync-", maxDigits: 4) {
                 return "the oracle accepts a string with an extender scalar"
             }
-            // "9" + extender sorts after "9", so only a last digit below 9 is accepted today.
-            let markerExpected = digits.last != "9"
-            let syncExpected = syncDigits.last != "9"
-            if RecordingMetadata.isValidMarker(marker) != markerExpected || RecordingMetadata.isValidSyncLabel(sync) != syncExpected {
-                return "behaviour changed for \(marker.debugDescription) / \(sync.debugDescription); update the characterisation"
+            if RecordingMetadata.isValidMarker(marker) || RecordingMetadata.isValidSyncLabel(sync) {
+                return "accepted \(marker.debugDescription) / \(sync.debugDescription)"
             }
             return nil
         }
@@ -121,9 +116,10 @@ final class RecordingMetadataPropertyTests: XCTestCase {
         XCTAssertTrue(RecordingMetadata.isValidSyncLabel("sync-0012"))
     }
 
-    func testKnownDefectDigitWithCombiningScalarIsAcceptedAsMarker() {
-        XCTAssertTrue(RecordingMetadata.isValidMarker("M5\u{301}"), "documents current behaviour, not a requirement")
-        XCTAssertTrue(RecordingMetadata.isValidMarker("M1\u{20E3}"), "documents current behaviour, not a requirement")
+    func testDigitWithCombiningScalarIsNotAMarker() {
+        XCTAssertFalse(RecordingMetadata.isValidMarker("M5\u{301}"))
+        XCTAssertFalse(RecordingMetadata.isValidMarker("M1\u{20E3}"))
+        XCTAssertFalse(RecordingMetadata.isValidMarker("M9\u{301}"))
         XCTAssertFalse(RecordingMetadataProperties.oracle("M5\u{301}", prefix: "M", maxDigits: 3))
         assertProperty(RecordingMetadataProperties.p4Combining())
     }

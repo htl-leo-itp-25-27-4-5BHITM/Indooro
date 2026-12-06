@@ -62,7 +62,7 @@ a position per time step of a simulator or dataset; it carries `t`, `x`, `y` onl
 | R2 | exactly one `session` line (`/3`) | runner, checker |
 | R3 | every line has a known `type` and a finite numeric `t`; known keys only | schema, checker |
 | R4 | `session.schema` is `indooro-recording/2` or `/3` | schema, checker |
-| R5 | origin and provenance rules of the table above (rule ids `origin-required`, `origin-enum`, `measured-*`, `simulated-*`, `external-*`, `licence-required`, `source-keys`, `parameter-hash`, `doi-pattern`, `citation-content`, `environment-keys`, `beacon-item`, `session-keys`, `v2-session-keys`, `receiver-matches-device`) | schema, checker |
+| R5 | origin and provenance rules of the table above (rule ids `origin-required`, `origin-enum`, `measured-*`, `simulated-*`, `external-*`, `licence-required`, `source-keys`, `parameter-hash`, `doi-pattern`, `citation-content`, `environment-keys`, `beacon-item`, `session-keys`, `v2-session-keys`, `receiver-matches-device`, `marker-grammar`, `sync-label-grammar`) | schema, checker |
 | R6 | a `truth` with `marker` has `kind` `marker` or none | schema, checker |
 | R7 | warning only: every `measurement.beacon` appears in `session.beacons` when declared | runner |
 
@@ -108,6 +108,9 @@ python3 -I -m unittest discover -s scripts/field -p 'test_*.py'
 for f in recording/schema/samples/valid/*.jsonl; do python3 -I scripts/field/check_recording_anonymized.py "$f" || exit 1; done
 (cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift test --filter "RecordingProvenanceTests|RecordingConformanceTests")
 ```
+
+Label grammar (`marker-grammar`, `sync-label-grammar`) is judged on Unicode scalars, never on grapheme clusters: a digit followed by a
+combining scalar (U+0301, U+20E3, U+200D) is invalid in every parser.
 
 Ownership: the Python runner and checker own patterns and the anonymity rules; the Swift and Lab readers check
 structure and behaviour only (what they accept, reject or skip), as listed in `expectations.json` under `readers`.
