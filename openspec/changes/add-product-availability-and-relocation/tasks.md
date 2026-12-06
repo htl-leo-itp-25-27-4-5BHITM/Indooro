@@ -42,7 +42,7 @@
 ## 6. Contract
 
 - [x] 6.1 In `openspec/specs/shared-api/openapi.yaml`: four nullable properties on `Product` with descriptions (enum values, shopper-view semantics); `POST /api/admin/products/availability` (request schema `ProductAvailabilityItem`, response the existing bulk result schema, 400/403/503); `GET /api/products/by-ids` with `x-indooro-consumers: [ios]` like the other public product reads; `availability` query parameter on `GET /api/admin/products`. Regenerate `npm run contract:types` and `npm run contract:mobile`.
-- [ ] 6.2 Verify: `npm run contract:check` (repository root; `contract:parity` needs the exported backend OpenAPI, see `package.json`).
+- [x] 6.2 Verify: `npm run contract:check` (repository root; `contract:parity` needs the exported backend OpenAPI, see `package.json`).
 
 ## 7. Admin UI
 
@@ -59,6 +59,6 @@
 
 ## 9. Final verification
 
-- [ ] 9.1 `cd backend/indooro_server && ./mvnw -q verify` and `cd admin-ui && npm test && npm run typecheck && npm run lint` green; `npm run contract:check` green at the repository root.
-- [ ] 9.2 `npx -y @fission-ai/openspec@1.3.1 validate add-product-availability-and-relocation --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict` green.
+- [x] 9.1 `cd backend/indooro_server && ./mvnw -q verify` and `cd admin-ui && npm test && npm run typecheck && npm run lint` green; `npm run contract:check` green at the repository root.
+- [x] 9.2 `npx -y @fission-ai/openspec@1.3.1 validate add-product-availability-and-relocation --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict` green.
 - [ ] 9.3 Update `docs/engineering/backlog.yaml` status of EP-44 and the queue row in the PR that merges this change.
