@@ -292,6 +292,17 @@ Actions use (2173 runs in 11.7 hours, limit 900 per 12 hours; measured with the 
 - **Scenario matrix before `DONE`.** The rows of a change are added to `routine/SCENARIO-MATRIX.md` in the same
   bookkeeping commit as its `DONE` line (15 merged changes with 244 scenarios had no rows at this check).
 
+Direction (the `swift` lane has 5 changes with all dependencies merged and none started since 16:15 UTC):
+
+- **The stop of section 3e covers the cause, not the lane's name.** The cause of TD-18 and TD-19 is the published
+  position spread, which is not calibrated. Stopped until the team decides: changes whose acceptance reads the
+  spread or the aisle probability (EP-34, EP-39, EP-33, and EP-06, EP-07 themselves). Not stopped: EP-37
+  `add-positioning-outlier-and-stale-beacon-handling` (its change text does not use the spread; `grep -ri spread
+  openspec/changes/add-positioning-outlier-and-stale-beacon-handling` gives 0 lines, 2026-12-06) and EP-35
+  `add-device-rssi-offset-calibration` (3 mentions, none in an acceptance criterion; the writer confirms this in
+  task 0 and stops if it is wrong). EP-32: the writer reads its acceptance first; if it compares against the
+  spread, it stays stopped. They go in this order: EP-37, EP-35, EP-32.
+
 ## 4. Use the whole usage window
 
 The owner wants every usage window used completely. Therefore:
