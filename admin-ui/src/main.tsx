@@ -22,6 +22,7 @@ import { ProductsPage } from "./ProductsPage";
 import { CategoriesPage } from "./CategoriesPage";
 import { SearchIndexPage } from "./SearchIndexPage";
 import { AccessAssignmentsPage } from "./AccessAssignmentsPage";
+import { AuditLogPage } from "./AuditLogPage";
 import { ForbiddenIdentity } from "./ForbiddenIdentity";
 import { candidateAccess, candidateNavigationPath, visibleRoutes, type CurrentUser } from "./routes";
 import "./style.css";
@@ -110,6 +111,7 @@ function AdminCandidate() {
             : window.location.pathname.includes("/search-index") ? <SearchIndexPage api={api} user={user} />
             : window.location.pathname.includes("/server-logs") ? <DiagnosticsPage api={api} user={user} />
             : window.location.pathname.includes("/access") ? <AccessAssignmentsPage api={api} user={user} />
+            : window.location.pathname.includes("/audit") ? <AuditLogPage api={api} user={user} />
             : <Dashboard api={api} user={user} />)}
           </Suspense>
         </main>

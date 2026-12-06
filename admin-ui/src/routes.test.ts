@@ -3,9 +3,9 @@ import { test } from "node:test";
 import { candidateAccess, candidateNavigationPath, visibleRoutes } from "./routes.ts";
 
 test("navigation follows current staff roles", () => {
-  assert.equal(visibleRoutes("admin").length, 11);
-  assert.deepEqual(visibleRoutes("region-manager").map((route) => route.label), ["Dashboard", "Regionen", "Stores", "Beacons", "Produkte", "Layout Editor"]);
-  assert.deepEqual(visibleRoutes("store-manager").map((route) => route.label), ["Dashboard", "Stores", "Beacons", "Produkte", "Layout Editor"]);
+  assert.equal(visibleRoutes("admin").length, 12);
+  assert.deepEqual(visibleRoutes("region-manager").map((route) => route.label), ["Dashboard", "Regionen", "Stores", "Beacons", "Produkte", "Layout Editor", "Änderungsprotokoll"]);
+  assert.deepEqual(visibleRoutes("store-manager").map((route) => route.label), ["Dashboard", "Stores", "Beacons", "Produkte", "Layout Editor", "Änderungsprotokoll"]);
   assert.deepEqual(visibleRoutes("unknown"), []);
 });
 
@@ -74,4 +74,17 @@ test("access assignments are an admin-only entry inside the new shell", () => {
   assert.equal(candidateAccess("/admin/next/access/", "region-manager"), "forbidden");
   assert.equal(candidateAccess("/admin/next/access/", "store-manager"), "forbidden");
   assert.equal(candidateAccess("/admin/next/access/", "viewer"), "forbidden");
+});
+
+test("the audit page is open to all three staff roles inside the new shell", () => {
+  for (const role of ["admin", "region-manager", "store-manager"]) {
+    assert.ok(visibleRoutes(role).some((route) => route.label === "Änderungsprotokoll"), role);
+    assert.equal(candidateAccess("/admin/next/audit/", role), "allowed", role);
+    assert.equal(candidateAccess("/admin/next/audit", role), "allowed", role);
+  }
+  assert.equal(candidateAccess("/admin/next/audit/", "viewer"), "forbidden");
+  assert.equal(candidateAccess("/admin/next/audit/", "unknown"), "forbidden");
+  const route = visibleRoutes("store-manager").find((entry) => entry.label === "Änderungsprotokoll")!;
+  assert.equal(route.path, "/admin/audit/");
+  assert.equal(candidateNavigationPath(route, { subject: "s", username: "m", email: null, role: "store-manager", scope: null }), "/admin/next/audit/");
 });

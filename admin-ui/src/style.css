@@ -436,3 +436,9 @@ a:focus-visible { outline: 3px solid var(--focus-on-light); outline-offset: 3px;
 :root:not([data-theme=dark]) { color-scheme: light; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { color-scheme: dark; } }
 :root[data-theme=dark] { color-scheme: dark; }
+
+.audit-page .store-filters .toolbar { display: flex; gap: var(--ind-space-0-5rem); align-items: end; }
+.audit-page .field-error { grid-column: 1 / -1; margin: 0; color: var(--danger, #b3261e); font-weight: 700; }
+.audit-page .pager { display: flex; justify-content: center; margin-top: var(--ind-space-1rem); }
+.audit-page .audit-detail { margin-top: var(--ind-space-1rem); }
+.audit-page .audit-snapshot { max-height: 24rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: var(--ind-space-0-75rem); border: 1px solid var(--border-input); border-radius: var(--ind-radius-0-5rem); background: var(--surface); }

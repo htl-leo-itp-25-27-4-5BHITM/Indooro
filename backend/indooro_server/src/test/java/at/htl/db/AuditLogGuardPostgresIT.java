@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Migration V22 (scope columns, backfill, append-only trigger) against a real PostgreSQL database. Not part of
+ * Migration V23 (scope columns, backfill, append-only trigger) against a real PostgreSQL database. Not part of
  * {@code mvn verify}; run explicitly against an isolated database (the test creates and drops its own schema):
  * {@code mvn -B test -Dtest=AuditLogGuardPostgresIT -Dit.jdbc.url=jdbc:postgresql://localhost:PORT/DB
  * -Dit.jdbc.user=U -Dit.jdbc.password=P}. Without {@code it.jdbc.url} the test is skipped.

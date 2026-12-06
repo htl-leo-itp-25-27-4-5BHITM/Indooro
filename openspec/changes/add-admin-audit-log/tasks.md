@@ -38,15 +38,15 @@
 
 ## 5. Admin UI tests first
 
-- [ ] 5.1 `admin-ui/src/auditLog.test.ts` (flat file, glob `src/*.test.ts`): query string building (empty filters omitted, ISO instants, `limit`), cursor appended for the next page, German labels for known entity types and actions with a fallback to the raw value, truncation notice text, date range validation (`from` not before `to`).
-- [ ] 5.2 `admin-ui/src/routes.test.ts`: `audit` route visible for all three roles; `candidateAccess("/admin/next/audit/", role)` is `allowed` for all three, `missing` for an unknown role; nav label and path.
-- [ ] 5.3 Playwright `admin-ui/tests/browser/audit-log.spec.ts` (mocked API as in `search-index.spec.ts`): list renders; filter by entity type sends the query; "Mehr laden" appends; detail shows escaped before/after and the truncation notice; 500 shows the error and retry; empty state; store manager has no store selector for other stores.
+- [x] 5.1 `admin-ui/src/auditLog.test.ts` (flat file, glob `src/*.test.ts`): query string building (empty filters omitted, ISO instants, `limit`), cursor appended for the next page, German labels for known entity types and actions with a fallback to the raw value, truncation notice text, date range validation (`from` not before `to`).
+- [x] 5.2 `admin-ui/src/routes.test.ts`: `audit` route visible for all three roles; `candidateAccess("/admin/next/audit/", role)` is `allowed` for all three, `missing` for an unknown role; nav label and path.
+- [x] 5.3 Playwright `admin-ui/tests/browser/audit-log.spec.ts` (mocked API as in `search-index.spec.ts`): list renders; filter by entity type sends the query; "Mehr laden" appends; detail shows escaped before/after and the truncation notice; 500 shows the error and retry; empty state; store manager has no store selector for other stores.
 
 ## 6. Admin UI implementation
 
-- [ ] 6.1 `admin-ui/src/auditLog.ts` (pure helpers of 5.1) and `AuditLogPage.tsx` (filters, table with `DataTable`, `LoadingState`/`EmptyState`/error pattern of `DiagnosticsPage.tsx`, detail panel with `<pre>` text, never `dangerouslySetInnerHTML`).
-- [ ] 6.2 `routes.ts` (entry "Änderungsprotokoll", path `/admin/audit/`, three roles; `candidateAccess`), `main.tsx` (branch `pathname.includes("/audit")` rendering `AuditLogPage`; check that no earlier branch matches `/admin/next/audit/`), `scripts/candidate-paths.mjs` (`"audit"` in `nestedEntries`), `StoreDetailPage.tsx` link "Alle Änderungen" to `/admin/next/audit/?storeId=<id>`.
-- [ ] 6.3 `cd admin-ui && npm run typecheck && npm run lint && npm test && npm run build`; `npm run test:browser` for the new spec (Playwright browsers needed; if not installed, tag the run `(Lokal: Playwright-Browser)` and leave it unticked).
+- [x] 6.1 `admin-ui/src/auditLog.ts` (pure helpers of 5.1) and `AuditLogPage.tsx` (filters, table with `DataTable`, `LoadingState`/`EmptyState`/error pattern of `DiagnosticsPage.tsx`, detail panel with `<pre>` text, never `dangerouslySetInnerHTML`).
+- [x] 6.2 `routes.ts` (entry "Änderungsprotokoll", path `/admin/audit/`, three roles; `candidateAccess`), `main.tsx` (branch `pathname.includes("/audit")` rendering `AuditLogPage`; check that no earlier branch matches `/admin/next/audit/`), `scripts/candidate-paths.mjs` (`"audit"` in `nestedEntries`), `StoreDetailPage.tsx` link "Alle Änderungen" to `/admin/next/audit/?storeId=<id>`.
+- [x] 6.3 `cd admin-ui && npm run typecheck && npm run lint && npm test && npm run build`; `npm run test:browser` for the new spec (Playwright browsers needed; if not installed, tag the run `(Lokal: Playwright-Browser)` and leave it unticked).
 
 ## 7. Final verification
 
