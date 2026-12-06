@@ -78,3 +78,4 @@ DONE  2026-12-06T04:52Z add-simulation-lab-core pr=368 tests=sim-lab pytest 210 
 CLAIM 2026-12-06T04:52Z import-external-ble-datasets session_01HmikhP2QQHjTYHNvqA58tp
 BLOCK 2026-12-06T04:58Z add-belegplan-pdf-catalog-import reason=admin-ui check:bundle totalJS 638979 raw / 202473 gzip > 635000 / 202000 after one compaction attempt; review otherwise mergeable (PR #366). Same team decision as EP-19: raise budget (~4.5 kB raw / 0.6 kB gzip for EP-22, ~1.5 kB for EP-19) or cut spec'd UI
 CLAIM 2026-12-06T04:58Z unify-ble-channel-model session_01HmikhP2QQHjTYHNvqA58tp
+BLOCK 2026-12-06T05:10Z add-editor-bulk-editing-and-templates reason=admin-ui check:bundle totalJS 645068 raw / 204815 gzip > 635000 / 202000 (+13.9 kB raw for spec'd features); tests 422 + editor Playwright 142 green (PR #370). Same team decision as EP-19/EP-22: bundle budget. NOTE: admin-ui budget now blocks EP-19, EP-22, EP-23; no further admin-ui-heavy change started until decided
