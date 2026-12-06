@@ -17,10 +17,10 @@
 ## 2. Parsers (tests are the deliverable; no production change)
 
 - [x] 2.1 `Tests/IndooroModelsTests/UUIDNormalizerPropertyTests.swift`: P1 (spellings, idempotence, arbitrary Unicode, wrong lengths, `uuid(from: nil)`).
-- [ ] 2.2 `Tests/IndooroNavigationTests/RecordingParserPropertyTests.swift`: P2 round trip and unknown/blank/CRLF insertion, P3 fuzz with the 2 s limit (measure with `ContinuousClock` or `Date`, assert after the call returns), nesting bomb, one 1 MB line (3 runs). Generator for all line kinds from `NavigationRecordLine` cases (`grep -n "case " Sources/IndooroNavigation/NavigationReplay.swift` lines 313 to 345).
-- [ ] 2.3 `Tests/IndooroNavigationTests/RecordingMetadataPropertyTests.swift`: P4 oracle comparison (implement the oracle as plain `Character` checks `"0"..."9"` on `unicodeScalars`, not by calling the production helper), label ranges, `appString`, `deviceModelString`, `osString` format.
+- [x] 2.2 `Tests/IndooroNavigationTests/RecordingParserPropertyTests.swift`: P2 round trip and unknown/blank/CRLF insertion, P3 fuzz with the 2 s limit (measure with `ContinuousClock` or `Date`, assert after the call returns), nesting bomb, one 1 MB line (3 runs). Generator for all line kinds from `NavigationRecordLine` cases (`grep -n "case " Sources/IndooroNavigation/NavigationReplay.swift` lines 313 to 345).
+- [x] 2.3 `Tests/IndooroNavigationTests/RecordingMetadataPropertyTests.swift`: P4 oracle comparison (implement the oracle as plain `Character` checks `"0"..."9"` on `unicodeScalars`, not by calling the production helper), label ranges, `appString`, `deviceModelString`, `osString` format.
 - [x] 2.4 `Tests/IndooroModelsTests/LayoutDecodingFuzzTests.swift`: P5 using `TestFixtures.data("Layouts/<name>")` (list `Sources/IndooroTestSupport/Resources/Layouts`) and `store-layout-current.json`; mutate with `JSONSerialization` into a dictionary, change one value, write back, decode.
-- [ ] 2.5 Run `swift test --filter 'UUIDNormalizerPropertyTests|RecordingParserPropertyTests|RecordingMetadataPropertyTests|LayoutDecodingFuzzTests'` on Linux. Every failure goes through the handling order of design D6 (record, do not fix production code).
+- [x] 2.5 Run `swift test --filter 'UUIDNormalizerPropertyTests|RecordingParserPropertyTests|RecordingMetadataPropertyTests|LayoutDecodingFuzzTests'` on Linux. Every failure goes through the handling order of design D6 (record, do not fix production code).
 
 ## 3. Geometry
 
