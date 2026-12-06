@@ -121,8 +121,8 @@ The generators agree with the vectors for the terms they model, except:
   (it would change the sim-lab golden digest); `tools/sim-lab/tests/test_channel_vectors.py` asserts that the two cases
   really differ, so the declaration cannot go stale. Open question 4 of the change design.
 
-Skipped cases of the lab (terms it does not model): `obstacle_per_metre`, `obstacle_cap`, `body_loss`, `offsets`.
-The lab models offsets only per beacon inside its own generator; the vector cases for them are skipped, not failed.
+
+The lab's shared functions contain no offsets (its generator adds the per-beacon bias itself); those cases are skipped by id, not failed. `tools/beacon-lab/src/channel/model.test.ts` prints the skipped ids.
 
 ## Commands
 
