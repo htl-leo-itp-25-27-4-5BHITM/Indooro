@@ -41,6 +41,6 @@
 ## 6. Verification and hand-over
 
 - [x] 6.1 Run `pytest tools/sim-lab/tests -q`; run `simlab generate motion-straight --seed 1 --out $(mktemp -d)` twice and diff the outputs; run `npx -y @fission-ai/openspec@1.3.1 validate add-motion-simulation-for-pdr --strict` and `validate --all --strict`.
-- [ ] 6.2 Tick finished tasks; write the PR note (names mapped in 0.3, tolerances chosen, measured generation times, open questions); set `status: review` in `docs/engineering/backlog.yaml`.
+- [x] 6.2 Tick finished tasks; write the PR note (names mapped in 0.3, tolerances chosen, measured generation times, open questions); set `status: review` in `docs/engineering/backlog.yaml`.
 - [ ] 6.3 (Lokal: macOS/Xcode) Replay one generated file (`motion-straight`, seed 1) with the Swift replay once with `motionAided` off and once on, to confirm the app decodes the lines; do not report accuracy as a result, the data is `simulated` and the flag stays off.
 - [ ] 6.4 (Mensch: team) Decide open question 1 (which real recordings calibrate latency, batching and compass accuracy) and check the parameter table in `docs/MODEL.md`.
