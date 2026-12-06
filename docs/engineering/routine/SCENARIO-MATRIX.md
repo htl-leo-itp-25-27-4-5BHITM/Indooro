@@ -32,10 +32,15 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-41 add-offline-store-package | 28 | 25 | 2 | 0 | 1 |
 | EP-42 improve-product-search-relevance | 16 | 13 | 0 | 0 | 3 |
 | EP-47 add-privacy-and-retention-controls | 20 | 20 | 0 | 0 | 0 |
+| EP-50 unify-api-error-model | 19 | 18 | 0 | 0 | 1 |
+| EP-56 add-admin-ui-e2e-suite | 10 | 3 | 6 | 1 | 0 |
+| EP-63 compare-positioning-technologies-study | 16 | 14 | 0 | 1 | 1 |
 | EP-64 harden-field-scripts | 22 | 22 | 0 | 0 | 0 |
-| **Total** | 539 | 516 | 14 | 3 | 6 |
+| EP-65 add-recording-anonymisation-tool | 18 | 18 | 0 | 0 | 0 |
+| EP-71 add-local-dev-stack | 14 | 10 | 3 | 0 | 1 |
+| **Total** | 616 | 579 | 23 | 5 | 9 |
 
-Not yet recorded: EP-50, EP-56, EP-58, EP-63, EP-65, EP-67, EP-68, EP-71, EP-86, EP-97
+Not yet recorded: EP-58, EP-67, EP-68, EP-86, EP-97
 
 ## EP-01 port-navigation-core-to-linux
 
@@ -557,7 +562,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-29 | Headless results keep origin, unit, warnings and the engine label | Synthetic data is labelled | tools/beacon-lab/src/cli/main.test.ts "labels synthetic input" |
 | EP-29 | Headless results keep origin, unit, warnings and the engine label | Undeclared origin is unknown | tools/beacon-lab/src/cli/main.test.ts "an undeclared recording is unknown, not real, whatever its file name says (EP-03)" |
 | EP-29 | Headless results keep origin, unit, warnings and the engine label | Every DataOrigin is accepted and simulated is derived | tools/beacon-lab/src/cli/args.test.ts "accepts every DataOrigin for --origin"; main.test.ts "sets simulated for synthetic and simulated only; no non-measured origin reads as real" |
-| EP-29 | Headless results keep origin, unit, warnings and the engine label | Engine label is always present | tools/beacon-lab/src/cli/main.test.ts "--algorithm and manual path loss show up in the result", "exit 0: stdout holds exactly the JSON" |
+| EP-29 | Headless results keep origin, unit, warnings and the engine label | Engine label is always present | tools/beacon-lab/src/cli/main.test.ts "exit 0: stdout holds exactly the JSON" (`cli.engine` equals lab-approximation, line 17), "--out writes the file ...", "--demo-plan with the synthetic lab example" |
 | EP-29 | Headless evaluation is deterministic when the clock is fixed | Two runs with a fixed clock | tools/beacon-lab/src/cli/headless.test.ts "is deterministic with a fixed clock (ids, timestamps, result)"; main.test.ts "two runs with the same --now are byte-identical; without --now only timestamps differ" |
 | EP-29 | Headless evaluation is deterministic when the clock is fixed | Golden file | tools/beacon-lab/src/cli/golden.test.ts "weighted-centroid on the synthetic sample matches samples/cli/expected-weighted-centroid.json" |
 | EP-29 | Exit codes and streams are fixed | Blocking import issue | tools/beacon-lab/src/cli/headless.test.ts "raises CliDataError for a blocking import issue"; main.test.ts "exit 2: unreadable and invalid inputs, nothing on stdout" |
@@ -708,6 +713,72 @@ Status merged-open-human-tasks. Quelle: Audit scenario-audit-2026-12-06*.md, Sti
 | EP-47 | Data inventory with coverage check | Registry step without inventory entry | DI::registryStepWithoutInventoryEntryIsDetectable, ::everyRegistryPropertyIsInTheInventory |
 | EP-47 | Data inventory with coverage check | Legal columns are marked | DI::legalColumnsAreMarkedAndNoComplianceIsClaimed |
 
+## EP-50 unify-api-error-model
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-50 | Mapped errors share one envelope | A client requests an unknown recipe | partial: resource/mobile/MobileRecipeResourceTest::hidesUnpublishedRecipesThroughService404 (status 404 only); resource/admin/ApiProblemsTest::buildAliasesDetailAndInstanceAndUsesAboutBlank (asserts `error` "Rezept nicht gefunden." on the builder); resource/ApiErrorEnvelopeContractTest::notFound (envelope of a 404) |
+| EP-50 | Mapped errors share one envelope | A client sends an invalid dismissal | resource/mobile/MobileUpsellResourceTest::rejectsDismissalSuppressionAboveThirtyDays, ::validatesNestedOpportunityFields (400) |
+| EP-50 | Error bodies are problem details with the existing envelope members | Catalog write rejected for a missing store | resource/ProductResourceBulkTest (Markt fehlt ..., line 97 and 142, `error` text); resource/admin/ApiErrorShapeTest::catalogBulkErrorSerialisesWithoutDuplicateMemberNames; ApiErrorEnvelopeContractTest::catalogBulk |
+| EP-50 | Error bodies are problem details with the existing envelope members | Existing readers keep working | resource/ApiErrorEnvelopeContractTest (`compare`: `error` equals `detail`, same member names as fixtures); resource/admin/ApiErrorShapeTest::legacyConstructorFillsProblemMembersAndOmitsAbsentOnes |
+| EP-50 | Error bodies are problem details with the existing envelope members | Unexpected exception | resource/ApiErrorEnvelopeContractTest::serverError; resource/admin/ApiProblemsTest::serverErrorTextIsGenericAndViolationsAreIgnoredOutsideValidation; ApiThrowableUniqueViolationTest::otherErrorsKeepTheInternalServerErrorStatus, ::correlationIdIsAUuidOutsideARequest |
+| EP-50 | Errors carry a stable machine code | Unique violation | ApiThrowableUniqueViolationTest::uniqueViolationIsMappedToConflictWithGenericMessage; ApiErrorEnvelopeContractTest::conflictDuplicate |
+| EP-50 | Errors carry a stable machine code | Unknown entity | resource/ApiErrorEnvelopeContractTest::notFound; resource/admin/ApiProblemsTest::codeDefaultsFollowTheStatus |
+| EP-50 | Errors carry a stable machine code | Code list is complete | resource/ApiErrorEnvelopeContractTest::everyErrorCodeIsInTheContractEnumeration; admin-ui/src/api/errorMessages.test.ts "the message table holds exactly the codes marked as table" |
+| EP-50 | Bean Validation failures list their violations | Invalid region request | ApiViolationExceptionMapperTest::emptyRegionNameIsAValidationFailedEnvelope; ApiErrorEnvelopeContractTest::validationFailed |
+| EP-50 | Bean Validation failures list their violations | Deterministic order | ApiViolationExceptionMapperTest::violationsHaveAStableOrder; ApiProblemsTest::violationsAreSortedByFieldThenMessage |
+| EP-50 | Bean Validation failures list their violations | Too many violations | ApiViolationExceptionMapperTest::moreThanOneHundredViolationsAreCut; ApiProblemsTest::violationsAreCutAtOneHundredAndDetailSaysSo |
+| EP-50 | Problem media type is offered by content negotiation | Client asks for problem details | ApiViolationExceptionMapperTest::problemJsonIsOfferedOnRequest, ::notFoundAnswersProblemJsonWhenOnlyProblemJsonIsAccepted; ApiProblemsTest::mediaTypeFollowsAccept |
+| EP-50 | Problem media type is offered by content negotiation | Client sends no Accept header | ApiProblemsTest::mediaTypeFollowsAccept (default media type) |
+| EP-50 | Rate limiting uses the same error builder | Limit exceeded | resource/ApiErrorEnvelopeContractTest::rateLimited (code RATE_LIMITED, Retry-After positive); config/MobileRateLimitFilterTest |
+| EP-50 | Error bodies are covered by contract tests | Member added to the record only | resource/ApiErrorEnvelopeContractTest::compare ("member names differ" against the fixtures, names the members) |
+| EP-50 | Error bodies are covered by contract tests | Fixture drifts from the schema | resource/ApiErrorEnvelopeContractTest::compare, ::everyErrorCodeIsInTheContractEnumeration; admin-ui/src/api/contract-types.test.ts (type level) |
+| EP-50 | The admin UI shows German texts by error code | Known code | admin-ui/src/api/client.test.ts "a known error code gives the German table text and keeps the kind" |
+| EP-50 | The admin UI shows German texts by error code | Server error with reference | admin-ui/src/api/client.test.ts "a server error shows the reference id and no backend text" |
+| EP-50 | The admin UI shows German texts by error code | Older backend without code | admin-ui/src/api/client.test.ts "an unknown code or an old body keeps the backend text, violations still give field errors" |
+
+## EP-56 add-admin-ui-e2e-suite
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-56 | End-to-end suite against the real backend | A UI-to-API contract break is detected | Lokal 6.3 (run `npm run test:e2e` against PostgreSQL and OpenSearch); specs exist: admin-ui/tests/e2e/store-setup.spec.ts, layout-edit.spec.ts, release.spec.ts, catalog-import.spec.ts; none has run in the cloud |
+| EP-56 | End-to-end suite against the real backend | Mocked suites are unchanged | admin-ui/playwright.config.ts (`testDir: "tests/browser"`) versus playwright.e2e.config.ts (`testDir: "tests/e2e"`); configuration only, no test |
+| EP-56 | Identity in the end-to-end environment | Role check is real | Lokal 6.3: admin-ui/tests/e2e/store-setup.spec.ts "store manager is denied in the UI and by the API", release.spec.ts "store manager has no release button and the API answers 403" (written, not run) |
+| EP-56 | Identity in the end-to-end environment | Missing demo access is reported | **fehlt** (check lives in tests/e2e/support/global-setup.ts, no test of it); Lokal 0.4 spike would exercise it |
+| EP-56 | Required admin flows | Release reaches customers | Lokal 6.3: admin-ui/tests/e2e/release.spec.ts "admin releases and withdraws a store; customers see it only while released" (written, not run) |
+| EP-56 | Required admin flows | Layout publish survives reload | Lokal 6.3: admin-ui/tests/e2e/layout-edit.spec.ts "admin edits a shelf in the editor, saves a draft and publishes it to the mobile layout" (written, not run) |
+| EP-56 | Required admin flows | Catalogue import | Lokal 3.4 / 6.3: admin-ui/tests/e2e/catalog-import.spec.ts "admin imports a three-row CSV into a store and the products are stored" (written, not run) |
+| EP-56 | Isolation and honesty of the suite | Foreign database is refused | admin-ui/tests/e2e/support/guard.test.ts "a foreign host is refused and the message names host and allow variable", "a missing host is refused and names the variable" |
+| EP-56 | Isolation and honesty of the suite | Two runs on one database | Lokal 3.5 (two runs with different E2E_RUN_ID, needs PostgreSQL) |
+| EP-56 | Continuous integration of the suite | Failure leaves evidence | CI-Schritt: `.github/workflows/admin-e2e.yaml` upload of `admin-e2e-report` with `if: always()`; Mensch 5.2 confirms the first run |
+
+## EP-63 compare-positioning-technologies-study
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-63 | The study compares four candidate technologies for the Indooro use case | Complete study passes | scripts/docs/check-technology-study.test.mjs "complete study is clean" |
+| EP-63 | The study compares four candidate technologies for the Indooro use case | Missing section | scripts/docs/check-technology-study.test.mjs "missing section" |
+| EP-63 | The study compares four candidate technologies for the Indooro use case | Missing banner | scripts/docs/check-technology-study.test.mjs "missing banner" |
+| EP-63 | Every matrix cell is traceable to a repository source or marked source needed | Untagged cell | scripts/docs/check-technology-study.test.mjs "untagged cell" |
+| EP-63 | Every matrix cell is traceable to a repository source or marked source needed | Reference id not defined | scripts/docs/check-technology-study.test.mjs "unknown ref" |
+| EP-63 | Every matrix cell is traceable to a repository source or marked source needed | Reference defined but unused or duplicated | scripts/docs/check-technology-study.test.mjs "unused and duplicate ref" |
+| EP-63 | Every matrix cell is traceable to a repository source or marked source needed | Cited repository file does not exist | scripts/docs/check-technology-study.test.mjs "cited file missing" |
+| EP-63 | Every matrix cell is traceable to a repository source or marked source needed | Gap stays a gap | partial: scripts/docs/check-technology-study.test.mjs "negative controls" (partial reading; "matrix with wrong column count" covers the cell shape), Mensch 6.1 closes the `source needed` cells |
+| EP-63 | Figures carry a tag and no figure is invented | Untagged figure | scripts/docs/check-technology-study.test.mjs "untagged figure" |
+| EP-63 | Figures carry a tag and no figure is invented | Figure with condition and tag | scripts/docs/check-technology-study.test.mjs "tagged figure with condition is clean" |
+| EP-63 | The study claims no measurement, no price and no purchase | Measurement claim | scripts/docs/check-technology-study.test.mjs "measurement claim" |
+| EP-63 | The study claims no measurement, no price and no purchase | Price or purchase wording | scripts/docs/check-technology-study.test.mjs "price and purchase wording" |
+| EP-63 | The study respects AD-2 and the positioning decision rule | Study without reference to the decision | scripts/docs/check-technology-study.test.mjs "missing anchor reference" |
+| EP-63 | The study respects AD-2 and the positioning decision rule | Decision documents untouched | **fehlt** (no test or CI check asserts that the decision documents are unchanged; reviewed by diff only) |
+| EP-63 | The checker is deterministic and fails closed | Missing argument | scripts/docs/check-technology-study.test.mjs "CLI exit codes" |
+| EP-63 | The checker is deterministic and fails closed | Same input, same output | scripts/docs/check-technology-study.test.mjs "deterministic" |
+
 ## EP-64 harden-field-scripts
 
 Status merged-open-human-tasks. Quelle: Audit scenario-audit-2026-12-06*.md, Stichproben geprueft.
@@ -736,3 +807,49 @@ Status merged-open-human-tasks. Quelle: Audit scenario-audit-2026-12-06*.md, Sti
 | EP-64 | Import and analysis refuse recordings with timeline errors | Field day with a missing folder | EFD::test_missing_folder_is_reported_before_swift_is_looked_for, ::test_file_instead_of_folder_is_reported_before_swift_is_looked_for |
 | EP-64 | Committed and generated recordings pass the validator | Generators stay valid | VR.Conformance::test_rehearsal_recordings, ::test_synthetic_walk_generator, ::test_committed_navigation_fixtures (expected warning-code set is `EXPECTED = {}` in the test) |
 | EP-64 | Committed and generated recordings pass the validator | A fixture with a clock jump is added | VR.Conformance::test_fixture_with_clock_jump_would_fail (checks the rule on a synthetic two-hour jump; the subTest message carries the file name) |
+
+## EP-65 add-recording-anonymisation-tool
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-65 | Default anonymisation output does not change | Golden synthetic recording | scripts/field/test_anonymize_options.py::DefaultUnchangedTests::test_golden_synthetic_recordings_without_options, ::test_default_output_equals_the_pre_ep65_function |
+| EP-65 | Default anonymisation output does not change | Import keeps working | scripts/field/test_anonymize_options.py::DefaultUnchangedTests::test_import_unchanged_and_no_manifest |
+| EP-65 | Provenance survives anonymisation | Simulated stays simulated | scripts/field/test_anonymize_recording.py::AnonymizeLinesTests::test_v3_sessions_keep_origin_and_source_unchanged; scripts/field/test_anonymize_options.py::V3SampleTests::test_origin_source_and_checker_survive_all_options |
+| EP-65 | Provenance survives anonymisation | Old recording stays unknown | scripts/field/test_anonymize_options.py::ProvenanceTests::test_old_recording_stays_unknown_and_is_not_upgraded |
+| EP-65 | Provenance survives anonymisation | Guard rejects a damaging step | scripts/field/test_anonymize_options.py::FailureTests::test_guard_rejection_writes_nothing_and_exits_one |
+| EP-65 | Visit time can be removed from a recording | Epoch times become relative | scripts/field/test_anonymize_options.py::TimeTests::test_epoch_times_become_relative_with_the_same_spacing, ::test_second_run_changes_nothing; scripts/field/test_anonymise_steps.py::ShiftTimeTests::test_minimum_becomes_zero_and_spacing_is_kept |
+| EP-65 | Visit time can be removed from a recording | Analysis result is unchanged | scripts/field/test_anonymize_options.py::TimeTests::test_analysis_result_is_unchanged_by_the_shift, ::test_output_passes_checker_and_timeline_validator |
+| EP-65 | Foreign beacon identities can be hidden | Pseudonymised scan identities | scripts/field/test_anonymize_options.py::ScanTests::test_pseudonymise_hides_original_pairs_and_keeps_structure, ::test_layout_beacon_ids_stay, ::test_same_seed_same_output_different_seed_differs |
+| EP-65 | Foreign beacon identities can be hidden | Dropped scan lines | scripts/field/test_anonymize_options.py::ScanTests::test_drop_removes_all_scan_lines; scripts/field/test_anonymise_steps.py::ScanIdTests::test_drop_scan_lines |
+| EP-65 | Foreign beacon identities can be hidden | Seed without pseudonymisation | scripts/field/test_anonymize_options.py::ScanTests::test_seed_without_pseudonymise_is_a_usage_error |
+| EP-65 | Session detail can be reduced for measured recordings | Hardware model and OS reduced | scripts/field/test_anonymize_options.py::SessionTests::test_hardware_model_and_os_are_reduced; V3SampleTests::test_measured_receiver_equals_coarse_device_model |
+| EP-65 | Session detail can be reduced for measured recordings | Simulated session untouched | scripts/field/test_anonymize_options.py::SessionTests::test_simulated_session_is_untouched; V3SampleTests::test_simulated_and_external_sessions_identical_with_coarsen_only |
+| EP-65 | Denied keys can be removed, never hashed | Device name field | scripts/field/test_anonymize_options.py::DeniedKeyTests::test_without_option_the_key_is_rejected_and_named |
+| EP-65 | Denied keys can be removed, never hashed | Device name removed on request | scripts/field/test_anonymize_options.py::DeniedKeyTests::test_with_option_the_key_is_removed_not_hashed |
+| EP-65 | Every anonymised file gets a manifest without identifying data | Manifest content | scripts/field/test_anonymize_options.py::ManifestTests::test_content_and_no_removed_value, ::test_selected_step_with_nothing_to_do_has_count_zero_and_unselected_is_absent |
+| EP-65 | Every anonymised file gets a manifest without identifying data | Existing manifest | scripts/field/test_anonymize_options.py::ManifestTests::test_existing_manifest_exits_two_and_changes_nothing |
+| EP-65 | Every anonymised file gets a manifest without identifying data | Manifest write fails | scripts/field/test_anonymize_options.py::ManifestTests::test_manifest_write_failure_removes_the_output |
+| EP-65 | Failure leaves no partial result | Remaining violation | scripts/field/test_anonymize_options.py::FailureTests::test_remaining_violation_writes_nothing; scripts/field/test_anonymize_recording.py::CommandLineTests::test_does_not_write_when_check_still_fails |
+
+## EP-71 add-local-dev-stack
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-71 | One command starts the local dependencies | Clean machine | Lokal 5.1 (stack.sh up needs Docker); script parts: scripts/dev/test_stack_files.py::StackScript::test_init_generates_env, ::test_status_exit_code_follows_services |
+| EP-71 | One command starts the local dependencies | Service does not become ready | scripts/dev/test_stack_files.py::StackScript::test_up_timeout_names_service_and_log_command |
+| EP-71 | One command starts the local dependencies | Base compose file still works alone | partial: scripts/dev/test_stack_files.py::ComposeOverride::test_compose_config_valid (override file); the unchanged base docker-compose.yml is not asserted |
+| EP-71 | No secret is stored in the repository | Init does not overwrite | scripts/dev/test_stack_files.py::StackScript::test_init_keeps_existing_env |
+| EP-71 | No secret is stored in the repository | Init output is value-free | scripts/dev/test_stack_files.py::StackScript::test_init_generates_env |
+| EP-71 | No secret is stored in the repository | A literal secret is caught | scripts/dev/test_stack_files.py::SecretFreeFiles::test_scan_catches_a_literal, ::test_no_literal_secret_values |
+| EP-71 | Published ports are bound to the loopback interface | Override ports | scripts/dev/test_stack_files.py::ComposeOverride::test_ports_bound_to_loopback |
+| EP-71 | Backend and seed use the stack without manual variable mapping | Backend not running | scripts/dev/test_stack_files.py::StackScript::test_seed_without_backend_exits_1_and_skips_seed_script |
+| EP-71 | Backend and seed use the stack without manual variable mapping | Seed twice | Lokal 5.1 (needs the running stack and backend) |
+| EP-71 | Stopping keeps data and reset is explicit | Reset needs confirmation | scripts/dev/test_stack_files.py::StackScript::test_reset_needs_confirmation, ::test_reset_yes_and_down_scope_to_project |
+| EP-71 | Stopping keeps data and reset is explicit | Down keeps the database | Lokal 5.1 (needs Docker); script side: scripts/dev/test_stack_files.py::StackScript::test_reset_yes_and_down_scope_to_project |
+| EP-71 | Stopping keeps data and reset is explicit | Unknown command | scripts/dev/test_stack_files.py::StackScript::test_usage_exit_code |
+| EP-71 | The local stack is documented once | Paths in the document exist | scripts/dev/test_stack_files.py::Documentation::test_doc_paths_exist |
+| EP-71 | The local stack is documented once | No password in the document | scripts/dev/test_stack_files.py::Documentation::test_doc_has_no_env_values |
