@@ -50,7 +50,7 @@
 
 ## 8. Docs
 
-- [ ] 8.1 Add a section "Produktschlüssel" to the re-import runbook written by EP-15 (key formats, adoption, what happens on `KEY_ID_MISMATCH`, how to fix a mapping clash by reindex), and the new column to `scripts/pilot-data/README.md` if it documents the CSV columns.
+- [x] 8.1 Add a section "Produktschlüssel" to the re-import runbook written by EP-15 (key formats, adoption, what happens on `KEY_ID_MISMATCH`, how to fix a mapping clash by reindex), and the new column to `scripts/pilot-data/README.md` if it documents the CSV columns.
 - [ ] 8.2 `(Mensch: Team-Entscheid)` Answer the open questions in `design.md` (retailer key type, check-digit strictness) before the first real retailer file is imported.
 
 ## 9. Final verification
