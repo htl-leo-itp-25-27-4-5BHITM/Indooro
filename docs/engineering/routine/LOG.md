@@ -317,3 +317,4 @@ NOTE  2026-12-06T19:48Z EP-106 #460 independent review: 0 blocking, IndooroKit 5
 CLAIM 2026-12-06T19:48Z ignore-non-positive-element-sizes-in-ios-graph session_01HmikhQp34HgMBrRjfmAz4v (swift lane; stacked on #460 + plan #456, none merged yet)
 NOTE  2026-12-06T19:53Z EP-109 #462 implemented (stacked on #460 + plan #456; IndooroKit 549/0/2skip, +7 tests, both vector runners compared=43, NaN size no longer traps), independent review running; #461 support sim-lab EP-60/EP-62 scenario tests (9 tests, sim-lab 1229/8skip, 11 mutations caught); backend EP-20/EP-72 scenario tests running
 CLAIM 2026-12-06T19:53Z add-ios-offline-store-package-client session_01HmikhQp34HgMBrRjfmAz4v (swift lane, non-positioning; EP-41 merged)
+NOTE  2026-12-06T19:58Z #445 (EP-49) macOS swift-tests: AccessibilityUITests XXL failed (store map not shown after 196 s), same test failed on #387 earlier and passed on re-run -> re-run once; queue idea added
