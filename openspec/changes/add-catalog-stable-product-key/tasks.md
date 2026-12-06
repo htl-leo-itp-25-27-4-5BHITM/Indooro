@@ -27,10 +27,10 @@
 
 ## 4. Import session identity and diff
 
-- [ ] 4.1 Tests first in the EP-15 diff test class: one test per branch of `design.md` decision 5 (owner same id, owner other id, no owner with id, no owner without id adopt, ambiguous, key twice in file, absent key keeps stored key, keyed product not missing, `changedFields` for moved shelf, `summary.adopted` and `summary.moved`).
-- [ ] 4.2 Implement the key step in the EP-15 identity code before the id/name step; add reason codes `KEY_INVALID`, `KEY_CHECKDIGIT`, `KEY_TOO_LONG`, `KEY_ID_MISMATCH`, `KEY_DUPLICATE_IN_FILE`, `KEY_CONFLICT` with German texts; add `productKey` and `changedFields` to the row DTO and `adopted`/`moved` to the summary.
-- [ ] 4.3 Apply: re-check key owners under the store writer lock before each batch; extend `CatalogHash` (EP-15 task 2.1 hashes `id|name|priceCents|layoutCode`) and the per-row post-apply hash with `productKey` so base_hash, STALE detection and rollback cover the key; rollback restores the previous document including key (add a test).
-- [ ] 4.4 Verify: `./mvnw -q test -Dtest='CatalogImport*'`.
+- [x] 4.1 Tests first in the EP-15 diff test class: one test per branch of `design.md` decision 5 (owner same id, owner other id, no owner with id, no owner without id adopt, ambiguous, key twice in file, absent key keeps stored key, keyed product not missing, `changedFields` for moved shelf, `summary.adopted` and `summary.moved`).
+- [x] 4.2 Implement the key step in the EP-15 identity code before the id/name step; add reason codes `KEY_INVALID`, `KEY_CHECKDIGIT`, `KEY_TOO_LONG`, `KEY_ID_MISMATCH`, `KEY_DUPLICATE_IN_FILE`, `KEY_CONFLICT` with German texts; add `productKey` and `changedFields` to the row DTO and `adopted`/`moved` to the summary.
+- [x] 4.3 Apply: re-check key owners under the store writer lock before each batch; extend `CatalogHash` (EP-15 task 2.1 hashes `id|name|priceCents|layoutCode`) and the per-row post-apply hash with `productKey` so base_hash, STALE detection and rollback cover the key; rollback restores the previous document including key (add a test).
+- [x] 4.4 Verify: `./mvnw -q test -Dtest='CatalogImport*'`.
 
 ## 5. OpenSearch integration test (class 1 with service container)
 
