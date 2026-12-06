@@ -1,4 +1,4 @@
-"""`simlab benchmark run|check|baseline|report|audit` (design D1).
+"""`simlab benchmark run|check|baseline|report|audit|html` (design D1; `html` lives in `htmlreport/cli.py`).
 
 Exit codes: 0 ok, 2 invalid input or schema (also a failed hard audit check of a run), 3 generation or replay failure,
 4 regression, 5 baseline stale. Everything written here is labelled SIMULATED.
@@ -205,7 +205,7 @@ def cmd_audit(a) -> int:
 
 
 def register(sub) -> None:
-    b = sub.add_parser("benchmark", help="positioning benchmark: run|check|baseline|report|audit (all output is simulated)")
+    b = sub.add_parser("benchmark", help="positioning benchmark: run|check|baseline|report|audit|html (all output is simulated)")
     bs = b.add_subparsers(dest="bench_command", required=True)
     r = bs.add_parser("run", help="run a suite through the real indooro-replay and write result.json and run.json")
     r.add_argument("--suite", required=True)
@@ -247,3 +247,5 @@ def register(sub) -> None:
     u.add_argument("--strategy", action="append")
     u.add_argument("--corpus")
     u.set_defaults(fn=cmd_audit)
+    from .htmlreport import cli as html_cli
+    html_cli.register(bs)
