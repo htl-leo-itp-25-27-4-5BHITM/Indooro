@@ -1,7 +1,7 @@
 ## 0. Preconditions
 
 - [x] 0.1 EP-05 (`indooro-replay`), EP-09 (benchmark harness) and EP-62 (report generator) are merged on `eng/integration`; `ls tools/sim-lab/indooro_sim/bench/replay_adapter.py swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroReplayCLI/main.swift` succeeds.
-- [ ] 0.2 No swift-lane change is in progress (`docs/engineering/backlog.yaml` lanes) and no simlab-lane change edits `replay_adapter.py` (check open PRs).
+- [x] 0.2 No swift-lane change is in progress (`docs/engineering/backlog.yaml` lanes) and no simlab-lane change edits `replay_adapter.py` (check open PRs). Deviation (orchestrator, 2026-12-06): EP-80 #470 and EP-113 #478 are in progress in the swift lane but touch other IndooroKit files (no overlap with `IndooroReplayCLI`, `BuildStamp.swift`, `replay_adapter.py`; reviewer check on #484); no other open PR edits `replay_adapter.py`.
 - [x] 0.3 `git rev-parse HEAD:swift/indooro-EinkaeuferFinal/Packages/IndooroKit` prints a 40 hex id and `grep -c replay tools/sim-lab/benchmark/baseline.json` is 0.
 
 ## 1. Tests first (red)
