@@ -14,7 +14,7 @@ The Admin UI SHALL import every route page module in `admin-ui/src/main.tsx` thr
 - **THEN** the loading state "Seite wird geladen …" may show briefly and the beacons heading is rendered afterwards, with one `h1` only
 
 ### Requirement: Initial JavaScript budget only goes down
-`admin-ui/scripts/bundle-budget.json` SHALL hold `initialJS` limits that are the measured value of the entry chunk and its static imports plus a stated margin of at most 5 percent, and a change SHALL NOT raise `initialJS` above the value in the base branch. A larger value SHALL require a documented team decision.
+`admin-ui/scripts/bundle-budget.json` SHALL hold `initialJS.raw` of at most 300000 bytes (decision D-14, `docs/engineering/CLOUD-ROUTINE.md` 3d), where `initialJS` is the entry chunk and every file loaded before the first render (static imports of the entry in `dist/.vite/manifest.json`). A change SHALL NOT raise `initialJS.raw` or `initialJS.gzip` above the value in the base branch. A larger value SHALL require a documented team decision.
 
 #### Scenario: Entry chunk grows
 - **GIVEN** a change adds eager code so that `initialJS.raw` exceeds the budget
@@ -39,18 +39,18 @@ The gate SHALL additionally measure `chunkJS` (the largest single JavaScript fil
 - **WHEN** `routeJS` is computed
 - **THEN** the shared chunk is counted once per route and the other route's page chunk is not counted
 
-### Requirement: Total JavaScript rule is a team decision
-Until the team decides the rule recorded as TD-17, `totalJS` SHALL keep its current definition (every emitted JavaScript file once, workers and lazy chunks included) and its current limits 635000 raw / 202000 gzip, and the gate script SHALL NOT be changed to weaken it. The decided rule, with its numbers and the measurement they come from, SHALL be written into `design.md` of this change (section "Decision TD-17") and into `docs/ui-quality-gates.md` in the same pull request that changes `bundle-budget.json`.
+### Requirement: Total JavaScript and CSS budgets follow decision D-14
+`totalJS` (every emitted JavaScript file once, workers and lazy chunks included) and `css` SHALL be budgets of the measured value of the split build plus 25 percent, rounded up to the next 5000 bytes, set by this change. The pull request that merges the last of the seven blocked changes (EP-19, EP-22, EP-23, EP-44, EP-48, EP-52, EP-55) SHALL reset them to the measured value plus 10 percent, rounded up to the next 5000 bytes. Every later raise SHALL be a team decision. A lazy chunk larger than 150000 bytes raw SHALL produce a warning in the gate output (not a failure) and a note in the pull request.
 
-#### Scenario: Decision not yet taken
-- **GIVEN** TD-17 has no recorded answer
-- **WHEN** an implementer finishes the lazy-route work
-- **THEN** `totalJS` is unchanged in `bundle-budget.json`, the gate fails on `totalJS` (measured 640876 raw / 216170 gzip on 2026-12-06), and the pull request stays draft with the task `(Mensch: Gate-Definition entscheiden)` open
+#### Scenario: Split build passes
+- **GIVEN** the lazy-route build with `totalJS` 640879 raw and `css` 93831 raw
+- **WHEN** `npm run check:bundle` runs with the D-14 budgets
+- **THEN** it exits with code 0
 
-#### Scenario: Decision recorded
-- **GIVEN** the team chose one alternative of `design.md` and wrote it under "Decision TD-17"
-- **WHEN** the gate and `bundle-budget.json` are changed
-- **THEN** each new limit is listed in `design.md` with its measurement command and date, and `initialJS` is not above the value of the tightening requirement
+#### Scenario: Large lazy chunk
+- **GIVEN** a lazy chunk of more than 150000 bytes raw
+- **WHEN** `npm run check:bundle` runs
+- **THEN** a warning names the file and the exit code is not changed by the warning
 
 ### Requirement: Gate logic is unit tested
 The pure functions that compute initial set, per-route set, totals and verdicts SHALL live in `admin-ui/scripts/bundle-gate.mjs` and be covered by tests that run with `npm test` using a synthetic manifest and synthetic file sizes, without a build.
