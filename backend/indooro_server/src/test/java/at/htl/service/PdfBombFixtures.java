@@ -66,6 +66,73 @@ final class PdfBombFixtures {
         }
     }
 
+    /**
+     * One page whose FlateDecode content stream inflates to {@code inflatedMegabytes} MiB made of the repeated
+     * {@code unit} (for example {@code "q Q "} or {@code "BT (A) Tj ET "}); a realistic bomb, in contrast to
+     * {@link #inflateBomb(int)}. Streamed into the deflater, so generating it needs no large heap.
+     */
+    static byte[] operatorBomb(int inflatedMegabytes, String unit) throws IOException {
+        try (PDDocument doc = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            PDPage page = new PDPage();
+            doc.addPage(page);
+            page.setContents(new PDStream(repeated(doc, inflatedMegabytes, unit)));
+            doc.save(out);
+            return out.toByteArray();
+        }
+    }
+
+    /** One small page content stream that paints a form XObject whose stream inflates to {@code inflatedMegabytes} MiB. */
+    static byte[] formXObjectBomb(int inflatedMegabytes, String unit) throws IOException {
+        try (PDDocument doc = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            PDPage page = new PDPage();
+            doc.addPage(page);
+            COSStream form = repeated(doc, inflatedMegabytes, unit);
+            form.setItem(COSName.TYPE, COSName.getPDFName("XObject"));
+            form.setItem(COSName.SUBTYPE, COSName.getPDFName("Form"));
+            form.setItem(COSName.BBOX, new org.apache.pdfbox.cos.COSArray());
+            org.apache.pdfbox.pdmodel.PDResources res = new org.apache.pdfbox.pdmodel.PDResources();
+            res.put(COSName.getPDFName("Fm0"), new org.apache.pdfbox.pdmodel.graphics.form.PDFormXObject(form));
+            page.setResources(res);
+            COSStream content = doc.getDocument().createCOSStream();
+            try (OutputStream os = content.createOutputStream()) {
+                os.write("/Fm0 Do".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            }
+            page.setContents(new PDStream(content));
+            doc.save(out);
+            return out.toByteArray();
+        }
+    }
+
+    /** {@code pages} pages, each with a content stream of {@code inflatedMegabytes} MiB of repeated {@code unit}. */
+    static byte[] manyBigPages(int pages, int inflatedMegabytes, String unit) throws IOException {
+        try (PDDocument doc = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            for (int p = 0; p < pages; p++) {
+                PDPage page = new PDPage();
+                doc.addPage(page);
+                page.setContents(new PDStream(repeated(doc, inflatedMegabytes, unit)));
+            }
+            doc.save(out);
+            return out.toByteArray();
+        }
+    }
+
+    private static COSStream repeated(PDDocument doc, int megabytes, String unit) throws IOException {
+        // PDFBox encodes at close and would buffer the whole decoded data, so deflate here and store the raw bytes.
+        byte[] block = new byte[1 << 20];
+        byte[] u = unit.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        for (int i = 0; i < block.length; i++) block[i] = u[i % u.length];
+        java.io.ByteArrayOutputStream deflated = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.DeflaterOutputStream dos = new java.util.zip.DeflaterOutputStream(deflated)) {
+            for (int i = 0; i < megabytes; i++) dos.write(block);
+        }
+        COSStream stream = doc.getDocument().createCOSStream();
+        try (OutputStream os = stream.createRawOutputStream()) {
+            os.write(deflated.toByteArray());
+        }
+        stream.setItem(COSName.FILTER, COSName.FLATE_DECODE);
+        return stream;
+    }
+
     /** {@code bytes} bytes starting with a PDF header followed by seeded random data. */
     static byte[] damaged(int bytes) {
         byte[] data = new byte[bytes];

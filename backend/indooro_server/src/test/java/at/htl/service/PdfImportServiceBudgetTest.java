@@ -28,7 +28,8 @@ class PdfImportServiceBudgetTest {
     private static PdfParseLimits limits(int maxPageChars, int maxTotalChars, Duration budget, Duration grace,
                                          long scratch, int threads, int queue) {
         PdfParseLimits d = PdfParseLimits.DEFAULT;
-        return new PdfParseLimits(d.maxBytes(), d.maxPages(), maxPageChars, maxTotalChars, budget, grace, scratch, threads, queue);
+        return new PdfParseLimits(d.maxBytes(), d.maxPages(), maxPageChars, maxTotalChars, budget, grace, scratch, threads, queue,
+                d.maxDecodedPageBytes(), d.maxDecodedTotalBytes());
     }
 
     private static Set<String> scratchFiles() throws IOException {
@@ -39,25 +40,107 @@ class PdfImportServiceBudgetTest {
         return names;
     }
 
-    /**
-     * Observed with PDFBox 3.0.1 (see PR): page content streams are decoded as a stream and never touch the stream
-     * cache, so a 20 MiB inflate bomb does not reach an 8 MiB scratch cap. The parse ends without exception, with
-     * bounded heap, and leaves no scratch file.
-     */
+    /** A large but legitimate decoded stream below the decoded-size cap is still parsed (and leaves no scratch file). */
     @Test
-    void inflateBombIsParsedWithoutTouchingTheScratchCap() throws Exception {
-        byte[] bomb = PdfBombFixtures.inflateBomb(20);
-        assertTrue(bomb.length < 1024 * 1024, "bomb must be small on disk");
-        PdfImportService svc = new PdfImportService(limits(200_000, 2_000_000, Duration.ofSeconds(20), Duration.ofSeconds(2),
-                8L << 20, 2, 4), System::nanoTime);
+    void largeStreamWithinTheDecodedCapIsParsed() throws Exception {
+        byte[] pdf = PdfBombFixtures.inflateBomb(20);
+        assertTrue(pdf.length < 1024 * 1024, "must be small on disk");
         Set<String> before = scratchFiles();
 
-        BelegplanParseResult result = svc.parseDetailed(bomb);
+        BelegplanParseResult result = new PdfImportService().parseDetailed(pdf);
 
         assertEquals(0, result.report().textLines());
         Set<String> after = scratchFiles();
         after.removeAll(before);
         assertTrue(after.isEmpty(), "scratch files left behind: " + after);
+    }
+
+    /**
+     * Real deflate bombs (200 MiB decoded, a few hundred KB on disk) through the real parse path with the default
+     * limits. PDFBox 3.0.1 would hold the decoded page content in the heap; the decoded-size guard rejects it first.
+     */
+    @Test
+    void repeatedOperatorBombIsRejectedAsMemory() throws Exception {
+        byte[] bomb = PdfBombFixtures.operatorBomb(200, "q Q ");
+        assertTrue(bomb.length < 2 * 1024 * 1024, "bomb must be small on disk: " + bomb.length);
+
+        PdfBudgetExceededException e = assertThrows(PdfBudgetExceededException.class,
+                () -> new PdfImportService().parseDetailed(bomb));
+
+        assertEquals(Reason.MEMORY, e.reason());
+    }
+
+    @Test
+    void textOperatorBombWithoutFontIsRejectedAsMemory() throws Exception {
+        byte[] bomb = PdfBombFixtures.operatorBomb(200, "BT (A) Tj ET ");
+
+        PdfBudgetExceededException e = assertThrows(PdfBudgetExceededException.class,
+                () -> new PdfImportService().parseDetailed(bomb));
+
+        assertEquals(Reason.MEMORY, e.reason());
+    }
+
+    /** Far below the decoded-size cap, but every unbalanced "q" clones the graphics state: OOM at 256 MiB heap without the depth guard. */
+    @Test
+    void unbalancedGraphicsStateSaveBombIsRejectedAsMemory() throws Exception {
+        byte[] bomb = PdfBombFixtures.operatorBomb(2, "q ");
+
+        PdfBudgetExceededException e = assertThrows(PdfBudgetExceededException.class,
+                () -> new PdfImportService().parseDetailed(bomb));
+
+        assertEquals(Reason.MEMORY, e.reason());
+    }
+
+    /** Millions of tiny Tj: PDFBox keeps a TextPosition per glyph until the page ends, so the text cap counts per glyph. */
+    @Test
+    void manyTinyTextOperatorsHitTheTextCapEarly() throws Exception {
+        byte[] bomb = PdfBombFixtures.operatorBomb(2, "BT /F1 1 Tf (A) Tj ET ");
+        PdfImportService svc = new PdfImportService(limits(5000, 2_000_000, Duration.ofSeconds(20), Duration.ofSeconds(2),
+                256L << 20, 2, 4), System::nanoTime);
+
+        assertEquals(Reason.TEXT, assertThrows(PdfBudgetExceededException.class, () -> svc.parseDetailed(bomb)).reason());
+    }
+
+    @Test
+    void legacyImportRejectsTheBombToo() throws Exception {
+        byte[] bomb = PdfBombFixtures.operatorBomb(200, "q Q ");
+
+        assertEquals(Reason.MEMORY, assertThrows(PdfBudgetExceededException.class,
+                () -> new PdfImportService().importFromPdf(bomb)).reason());
+    }
+
+    @Test
+    void formXObjectBombIsRejectedAsMemory() throws Exception {
+        byte[] bomb = PdfBombFixtures.formXObjectBomb(200, "q Q ");
+
+        PdfBudgetExceededException e = assertThrows(PdfBudgetExceededException.class,
+                () -> new PdfImportService().parseDetailed(bomb));
+
+        assertEquals(Reason.MEMORY, e.reason());
+    }
+
+    @Test
+    void totalDecodedCapAcrossPagesIsEnforced() throws Exception {
+        byte[] pdf = PdfBombFixtures.manyBigPages(4, 2, "q Q ");
+        PdfParseLimits d = PdfParseLimits.DEFAULT;
+        // each page 2 MiB (below the page cap of 3 MiB), together 8 MiB over the total cap of 5 MiB
+        PdfImportService svc = new PdfImportService(new PdfParseLimits(d.maxBytes(), d.maxPages(), d.maxPageChars(),
+                d.maxTotalChars(), d.budget(), d.hardGrace(), d.maxScratchBytes(), 2, 4, 3L << 20, 5L << 20), System::nanoTime);
+
+        assertEquals(Reason.MEMORY, assertThrows(PdfBudgetExceededException.class, () -> svc.parseDetailed(pdf)).reason());
+    }
+
+    @Test
+    void decodedCapHasAnObservedExactBoundary() throws Exception {
+        byte[] pdf = PdfBombFixtures.operatorBomb(2, "q Q ");
+        PdfParseLimits d = PdfParseLimits.DEFAULT;
+        PdfImportService within = new PdfImportService(new PdfParseLimits(d.maxBytes(), d.maxPages(), d.maxPageChars(),
+                d.maxTotalChars(), d.budget(), d.hardGrace(), d.maxScratchBytes(), 2, 4, 2L << 20, 2L << 20), System::nanoTime);
+        PdfImportService over = new PdfImportService(new PdfParseLimits(d.maxBytes(), d.maxPages(), d.maxPageChars(),
+                d.maxTotalChars(), d.budget(), d.hardGrace(), d.maxScratchBytes(), 2, 4, (2L << 20) - 1, 2L << 20), System::nanoTime);
+
+        within.parseDetailed(pdf);
+        assertEquals(Reason.MEMORY, assertThrows(PdfBudgetExceededException.class, () -> over.parseDetailed(pdf)).reason());
     }
 
     @Test
@@ -167,6 +250,41 @@ class PdfImportServiceBudgetTest {
             t.join(5000);
         }
         assertEquals(null, first.get());
+    }
+
+    /** The body ignores the interrupt: the call times out, the thread stays busy, the next call is answered BUSY. */
+    @Test
+    void interruptIgnoringBodyTimesOutAndNextCallIsBusy() throws Exception {
+        PdfImportService svc = new PdfImportService(limits(1000, 1000, Duration.ofMillis(50), Duration.ofMillis(50),
+                1 << 20, 1, 0), System::nanoTime);
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        CountDownLatch finished = new CountDownLatch(1);
+        try {
+            PdfBudgetExceededException first = assertThrows(PdfBudgetExceededException.class, () -> svc.runBounded(() -> {
+                started.countDown();
+                boolean done = false;
+                while (!done) {
+                    try {
+                        done = release.await(10, TimeUnit.MINUTES);
+                    } catch (InterruptedException ignored) {
+                        // swallow, like a parser that does not react to interrupts
+                    }
+                }
+                finished.countDown();
+                return "late";
+            }, svc.limits()));
+            assertEquals(Reason.TIME, first.reason());
+            assertTrue(started.await(5, TimeUnit.SECONDS));
+
+            PdfBudgetExceededException second = assertThrows(PdfBudgetExceededException.class,
+                    () -> svc.runBounded(() -> "next", svc.limits()));
+
+            assertEquals(Reason.BUSY, second.reason());
+        } finally {
+            release.countDown();
+            assertTrue(finished.await(5, TimeUnit.SECONDS));
+        }
     }
 
     @Test

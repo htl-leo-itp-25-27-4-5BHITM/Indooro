@@ -18,6 +18,13 @@
 - [x] 2.4 `openspec/specs/shared-api/openapi.yaml`: add `PDF_TOO_COMPLEX` to the list of 422 codes in the description of `createBelegplanImportSession`, and add `"422": { $ref: "#/components/responses/ValidationFailed" }` to `convertPdfToJson` (path `/api/convert/pdf-to-json`). Then at the repo root `npm run contract:types` (regenerates `admin-ui/src/api/generated/schema.d.ts` and the two `api.d.ts`), `npm run contract:mobile:check` (expected: no change), and commit the regenerated files.
 - [x] 2.5 `docs/pilot-readiness/operations/CATALOG_REIMPORT.md`: one paragraph "PDF zu aufwendig" (what 422 `PDF_TOO_COMPLEX` means, limits, scratch disk need). If a scenario matrix or test inventory is required for new test classes, run `python3 scripts/ci/check_test_inventory.py` and add rows to `docs/engineering/routine/SCENARIO-MATRIX.md` only if that script or the guide requires it (do not edit `routine/LOG.md`).
 
+## 2b. Review follow-up: decoded-size guard
+
+- [x] 2b.1 `service/PdfDecodedSizeGuard.java`: per page, count decoded bytes of content streams and reachable form XObjects through the filter chain into a counting sink (no `createInputStream()`, it buffers); `PdfParseLimits` gets `maxDecodedPageBytes` (32 MiB) and `maxDecodedTotalBytes` (128 MiB); overrun gives `MEMORY`. Called in `PdfImportService.loadAndExtract` before extraction.
+- [x] 2b.2 `BudgetedStripper`: graphics-state depth cap 256 and time check in `processOperator`; text cap counted per glyph in `processTextPosition`.
+- [x] 2b.3 Tests: real 200 MiB deflate bombs (`q Q `, text operators, form XObject, unbalanced `q `, multi-page total) generated in the test through the real parse path; interrupt-ignoring body then BUSY. Fixtures deflate by hand (PDFBox would buffer the decoded data while generating). Checked by hand: the bombs are rejected at -Xmx64m.
+- [x] 2b.4 Docs made truthful (design.md, this spec delta, `CATALOG_REIMPORT.md`): no claim that OOM is unreachable.
+
 ## 3. Final verification
 
 - [x] 3.1 `cd backend/indooro_server && ./mvnw -B test -Dtest='PdfImportService*Test,PdfBudget*Test,Belegplan*Test,PdfBoundsResourceTest,LegacyWriteSecurityMatrixTest,ResourceAnnotationCoverageTest'` green; run `PdfImportServiceBudgetTest` three times in a row.

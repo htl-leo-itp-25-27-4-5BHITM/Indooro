@@ -51,6 +51,9 @@ public class PdfImportService {
     static final int MAX_PDF_PAGES = 50;
     static final int MAX_PAGE_CHARS = 200_000;
     static final int MAX_TEXT_CHARS = 2_000_000;
+    static final long MAX_DECODED_PAGE_BYTES = 32L << 20;
+    static final long MAX_DECODED_TOTAL_BYTES = 128L << 20;
+    static final int MAX_GRAPHICS_STACK = 256;
     static final Duration PARSE_BUDGET = Duration.ofSeconds(20);
 
     private static final String SCRATCH_EXCEEDED = "Maximum allowed scratch file memory exceeded";
@@ -362,6 +365,7 @@ public class PdfImportService {
             if (doc.getNumberOfPages() > limits.maxPages()) {
                 throw new PdfInputException("PDF hat zu viele Seiten (maximal " + limits.maxPages() + ").");
             }
+            PdfDecodedSizeGuard.check(doc, limits, budget);
             BudgetedStripper stripper = new BudgetedStripper(budget);
             stripper.setSortByPosition(true);
             stripper.setLineSeparator("\n");
@@ -402,14 +406,35 @@ public class PdfImportService {
         }
 
         @Override
+        protected void processOperator(org.apache.pdfbox.contentstream.operator.Operator operator,
+                                       java.util.List<org.apache.pdfbox.cos.COSBase> operands) throws IOException {
+            // every "q" clones the whole graphics state; unbalanced saves are a heap bomb that the byte cap cannot bound
+            budget.checkTime();
+            if (getGraphicsStackSize() > MAX_GRAPHICS_STACK) {
+                throw new PdfBudgetExceededException(PdfBudgetExceededException.Reason.MEMORY);
+            }
+            super.processOperator(operator, operands);
+        }
+
+        @Override
         protected void startPage(org.apache.pdfbox.pdmodel.PDPage page) throws IOException {
             budget.startPage();
             super.startPage(page);
         }
 
+        /**
+         * PDFBox keeps one TextPosition per glyph until the page ends, long before writeString runs, so the text cap
+         * has to count here to bound the heap of a page with millions of tiny Tj operators.
+         */
+        @Override
+        protected void processTextPosition(org.apache.pdfbox.text.TextPosition text) {
+            budget.addChars(Math.max(1, text.getUnicode() == null ? 0 : text.getUnicode().length()));
+            super.processTextPosition(text);
+        }
+
         @Override
         protected void writeString(String text, java.util.List<org.apache.pdfbox.text.TextPosition> textPositions) throws IOException {
-            budget.addChars(text.length());
+            budget.checkTime();
             super.writeString(text, textPositions);
         }
     }
