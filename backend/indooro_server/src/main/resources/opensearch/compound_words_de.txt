@@ -1,19 +1,24 @@
-# Kompositaliste fuer die Produktsuche (eigene Liste, UTF-8, ein Wort pro Zeile).
-# Speist den Filter de_decompound (Subfeld name.compound): ein zusammengesetztes Wort in der Suchanfrage
-# ("Vollmilchschokolade") wird in seine Teile zerlegt, die im Produktnamen stehen koennen.
+# Kompositaliste fuer die Produktsuche (eigene Liste, UTF-8, ein Wort pro Zeile, sortiert, ohne Duplikate).
+# Speist den Filter de_decompound (Subfeld name.compound): ein zusammengesetztes Wort ("Vollmilchschokolade")
+# wird in seine Teile zerlegt, die im Produktnamen stehen koennen. Dieselbe Datei liest CompoundQuerySplitter.
 # Zeilen mit # und Leerzeilen werden ignoriert; Woerter werden wie Suchtext normalisiert
 # (kleingeschrieben, Umlaute und ß aufgeloest), siehe ProductIndexDefinition.
 #
-# Regel: ein Wort nur aufnehmen, wenn eine Qualitaetsanfrage in search-quality/queries.csv es braucht.
-# Mindestlaenge eines Teilworts: 4 Zeichen (min_subword_size).
+# Regel (EP-110): ein Wort nur aufnehmen, wenn es Teil einer Zeile der geprueften Fixture
+# src/test/resources/search-quality/compound-parts.csv ist (Token aus dem eingecheckten Katalog oder aus einer
+# compound-query-Zeile von queries.csv). Diese Datei ist die sortierte Vereinigung aller aufgefuehrten Teile;
+# CompoundWordListTest haelt beides gleich und prueft, dass kein Katalogname ein Teilwort ausserhalb seiner
+# Fixture-Zeile bekommt. Eigene Liste, kein externes Woerterbuch.
+# Laenge eines Teilworts: 4 bis 15 Zeichen (min_subword_size, max_subword_size).
+# Eine Aenderung wirkt erst in einer neuen Indexversion (docs/pilot-readiness/operations/SEARCH_REINDEX.md).
 
+chips
+erdbeer
+frischkase
+joghurt
+krauter
+paprika
+schokolade
+vanille
 vollmilch
 zartbitter
-schokolade
-erdbeer
-vanille
-joghurt
-paprika
-chips
-krauter
-frischkase
