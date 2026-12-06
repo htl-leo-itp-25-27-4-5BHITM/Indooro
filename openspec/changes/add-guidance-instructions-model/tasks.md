@@ -41,4 +41,4 @@
 
 - [x] 6.1 `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift build --build-tests && swift test` passes on Linux.
 - [x] 6.2 `npx -y @fission-ai/openspec@1.3.1 validate add-guidance-instructions-model --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict` pass.
-- [ ] 6.3 Update `docs/engineering/backlog.yaml` (`status: in-progress`, then `merged` or `merged-open-human-tasks` in the merge PR) per the routine.
+- [x] 6.3 Update `docs/engineering/backlog.yaml` (`status: in-progress`, then `merged` or `merged-open-human-tasks` in the merge PR) per the routine. _Set in the merge bookkeeping commit (PR #433)._
