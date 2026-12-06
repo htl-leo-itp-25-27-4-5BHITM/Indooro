@@ -20,7 +20,7 @@ dev = ["pytest", "jsonschema"]
 simlab = "indooro_sim.cli:main"
 
 [tool.setuptools]
-packages = ["indooro_sim", "indooro_sim.storegen", "indooro_sim.bench"]
+packages = ["indooro_sim", "indooro_sim.storegen", "indooro_sim.bench", "indooro_sim.plan_eval"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
