@@ -40,3 +40,4 @@ DONE  2026-12-05T23:39Z fix-engineering-doc-drift pr=337 tests=doc checker 20/20
 CLAIM 2026-12-05T23:39Z compare-positioning-technologies-study session_01HmikhP3xuch7u6m99NHniL
 RUN   2026-12-06T03:41Z session=session_01HmikhP2QQHjTYHNvqA58tp mode=full toolchain=node22,py3.13,mvn+jdk,docker(started dockerd),no-native-swift(swift-via-docker),nproc=4,mem=16G
 NOTE  2026-12-06T03:41Z no COURSE-CHECK.md yet; last push 2026-12-05T23:41Z (4 h) -> resuming abandoned in-progress EP-03(#285) EP-05(#346) EP-13(#318) EP-21(#339) EP-56(#347) EP-63; 55 ready/ready-after-deps -> 1 planner for stale plan-s2257 rows
+NOTE  2026-12-06T03:42Z agents=7 (sonnet): writers EP-03 finish(6.4), EP-05, EP-13, EP-21, EP-56, EP-63; planner for stale rows EP-74..83; heavy builds limited to 3 slots
