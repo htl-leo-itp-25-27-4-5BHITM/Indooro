@@ -175,6 +175,25 @@ def test_verify_passes_and_exits_5_after_one_changed_byte(tmp_path, corpus):
     assert e.value.code == 5 and plan.name in str(e.value)
 
 
+def test_verify_exits_5_when_one_archetype_value_is_edited_without_rebuilding(tmp_path, corpus, monkeypatch):
+    """Scenario "Archetype file changed": the committed outputs stay as built, one archetype value changes."""
+    out, _ = build(tmp_path, corpus)
+    F.verify_families(out, corpus=corpus)
+    edited = tmp_path / "archetypes"
+    edited.mkdir()
+    for path in F.AR.ARCHETYPE_DIR.glob("*.json"):
+        (edited / path.name).write_bytes(path.read_bytes())
+    doc = json.loads((edited / "discounter.json").read_text())
+    doc["blockLengthM"] = [8, 14]  # one value of the discounter archetype, the committed files are not rebuilt
+    (edited / "discounter.json").write_text(json.dumps(doc, indent=2))
+    monkeypatch.setattr(F.AR, "ARCHETYPE_DIR", edited)
+    with pytest.raises(F.FamilyError) as e:
+        F.verify_families(out, corpus=corpus)
+    assert e.value.code == 5
+    assert "differs from the regenerated file" in str(e.value) or "not committed" in str(e.value) or "does not produce" in str(e.value)
+    assert ".json" in str(e.value) or ".csv" in str(e.value)
+
+
 def test_verify_detects_an_extra_committed_family_file(tmp_path, corpus):
     out, _ = build(tmp_path, corpus)
     (out / "layouts" / "fam-extra-s1.json").write_text("{}")
