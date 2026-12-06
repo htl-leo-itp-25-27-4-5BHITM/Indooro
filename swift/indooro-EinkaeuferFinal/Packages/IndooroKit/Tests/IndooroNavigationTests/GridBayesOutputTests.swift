@@ -168,11 +168,10 @@ final class GridBayesOutputTests: XCTestCase {
         for value in e.cellMarginal { XCTAssertEqual(value, uniform, accuracy: 1e-15) }
     }
 
-    /// The spec scenario says "ten epochs of silence: spread larger, confidence smaller than before". The prototype (and
-    /// this port) widens the belief during the first silent epochs; with longer silence the censored term of the silent
-    /// beacons pulls it toward cells far from every beacon and the spread shrinks again (finding in the PR). The test
-    /// states what holds: the belief widens, confidence falls, and the estimate is still published.
-    func testSilenceWidensTheBeliefAndKeepsPublishing() throws {
+    /// Spec scenario "Five epochs of silence". Longer silence is different: the censored term of the silent beacons then
+    /// pulls the belief toward cells far from every beacon and the spread shrinks again (finding in the implementation
+    /// note), so the test pins five epochs and records that the estimate keeps being published for ten.
+    func testFiveSilentEpochsWidenTheBeliefAndTheEstimateIsStillPublished() throws {
         let model = try GridBayesFixtures.model(
             GridBayesFixtures.grid(["............", "..AAAA.BBBB.", "............", "............", "..CCCC.DDDD.", "............"]),
             beacons: [("B1", 0.5, 3.5), ("B2", 11.5, 3.5), ("B3", 5.5, 0.5), ("B4", 5.5, 5.5)]
@@ -182,15 +181,16 @@ final class GridBayesOutputTests: XCTestCase {
         var converged = e.step(t: 0, observations: GridBayesFixtures.observation(model, cell: cell))
         for k in 1..<6 { converged = e.step(t: Double(k), observations: GridBayesFixtures.observation(model, cell: cell)) }
         XCTAssertGreaterThan(converged.confidence, 0.8)
-        var widest = 0.0, lowest = 1.0
-        for k in 6..<16 {
-            let out = e.step(t: Double(k), observations: [:])
-            widest = max(widest, out.spreadRadiusMeters)
-            lowest = min(lowest, out.confidence)
+        var out = converged
+        for k in 6..<11 {
+            out = e.step(t: Double(k), observations: [:])
             XCTAssertEqual(out.heardCount, 0)
         }
-        XCTAssertGreaterThan(widest, converged.spreadRadiusMeters)
-        XCTAssertLessThan(lowest, converged.confidence)
+        XCTAssertGreaterThan(out.spreadRadiusMeters, converged.spreadRadiusMeters)
+        XCTAssertLessThan(out.confidence, converged.confidence)
         XCTAssertNotNil(e.output, "the estimate is still published")
+        for k in 11..<16 { out = e.step(t: Double(k), observations: [:]) }
+        XCTAssertNotNil(e.output)
+        XCTAssertEqual(e.joint.reduce(0, +), 1.0, accuracy: 1e-12)
     }
 }

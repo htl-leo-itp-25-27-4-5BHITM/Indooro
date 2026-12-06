@@ -1,6 +1,6 @@
 {
  "schema": "indooro-benchmark-corpus/1",
- "corpusVersion": "1.0.0",
+ "corpusVersion": "1.1.0",
  "origin": "simulated",
  "bootstrapSeed": 20260101,
  "bootstrapResamples": 2000,
@@ -168,7 +168,8 @@
    ],
    "strategies": [
     "trilateration",
-    "weightedCentroid"
+    "weightedCentroid",
+    "gridBayes"
    ]
   }
  },

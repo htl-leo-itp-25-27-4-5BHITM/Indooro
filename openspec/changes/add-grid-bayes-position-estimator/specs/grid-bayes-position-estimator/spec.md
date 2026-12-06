@@ -86,7 +86,7 @@ For every offset hypothesis `o` and cell `i` the estimator SHALL add `−0.5·Σ
 - **THEN** none of them changes the belief and the counter of dropped observations is 4
 
 ### Requirement: Silent beacons score with a censored likelihood
-For every offset hypothesis `o` and cell `i` the estimator SHALL add `missWeight · Σ_{s silent} logPhi((threshold − o − mu[s][i]) / missSigma)`, where silent beacons are all layout beacons without a valid observation in the epoch, `threshold = −95` dBm, `missSigma = 6` dB, `missWeight = 1.0`, and `logPhi` is the natural logarithm of the standard normal distribution function, evaluated for `x ≤ −5` with the asymptotic series and otherwise with `erfc`. An epoch without any heard beacon SHALL apply only this term and the prediction.
+For every offset hypothesis `o` and cell `i` the estimator SHALL add `missWeight · Σ_{s silent} logPhi((threshold − o − mu[s][i]) / missSigma)`, where silent beacons are all layout beacons without a valid observation in the epoch, `threshold = −95` dBm, `missSigma = 6` dB, `missWeight = 1.0`, and `logPhi` is the natural logarithm of the standard normal distribution function, evaluated for `x ≤ −20` with the five-term asymptotic series and otherwise with `erfc` (the three-term series at `x = −5` is accurate only to about 3e-4, which would violate the 1e-9 tolerance below). An epoch without any heard beacon SHALL apply only this term and the prediction.
 
 #### Scenario: Silent beacon penalises nearby cells
 - **GIVEN** one silent beacon, offset 0, a cell with `mu = −70` and a cell with `mu = −100`
@@ -155,10 +155,10 @@ The belief SHALL start uniform over all `(o, i)`. `reset(to: point)` SHALL set `
 - **WHEN** the outputs are read after the next update without observations
 - **THEN** the point is within 1 m of A and `confidence` is above 0.5
 
-#### Scenario: Ten epochs of silence
+#### Scenario: Five epochs of silence
 - **GIVEN** a converged belief with confidence above 0.8
-- **WHEN** ten epochs without any heard beacon follow
-- **THEN** `spreadRadiusMeters` is larger than before, `confidence` is smaller than before, and the estimate is still published
+- **WHEN** five epochs without any heard beacon follow
+- **THEN** `spreadRadiusMeters` is larger than before, `confidence` is smaller than before, and the estimate is still published (the prototype shows the same: with longer silence the censored term of the silent beacons moves the belief toward cells far from every beacon and the spread shrinks again, see the implementation note)
 
 #### Scenario: Relocation
 - **GIVEN** a converged belief and then clean model observations of a position 15 m away
