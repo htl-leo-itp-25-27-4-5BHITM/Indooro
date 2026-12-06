@@ -68,7 +68,7 @@ class OpenSearchSearchQueryTest {
         service.searchProducts("Backpulver", 10, null, null);
 
         List<Query> should = capturedQuery().bool().should();
-        assertEquals(8, should.size());
+        assertEquals(9, should.size());
 
         Query exact = should.get(0);
         assertTrue(exact.isTerm());
@@ -106,15 +106,22 @@ class OpenSearchSearchQueryTest {
         assertEquals(Operator.And, parts.match().operator());
         assertEquals(1f, parts.match().boost());
 
+        // 6c) EP-42: Kompositazerlegung, nur mit Subfeld name.compound; Boost 2 unter Wortvolltreffer (4)
+        Query compound = should.get(6);
+        assertTrue(compound.isMatch());
+        assertEquals("name.compound", compound.match().field());
+        assertEquals(Operator.And, compound.match().operator());
+        assertEquals(2f, compound.match().boost());
+
         // 6b) Entspannte Wortsuche: OR mit minimum_should_match 75 %, niedriger Boost 0.6
-        Query relaxed = should.get(6);
+        Query relaxed = should.get(7);
         assertTrue(relaxed.isMatch());
         assertEquals("name", relaxed.match().field());
         assertEquals(Operator.Or, relaxed.match().operator());
         assertEquals("75%", relaxed.match().minimumShouldMatch());
         assertEquals(0.6f, relaxed.match().boost());
 
-        Query layoutCode = should.get(7);
+        Query layoutCode = should.get(8);
         assertTrue(layoutCode.isTerm());
         assertEquals("layoutCode", layoutCode.term().field());
         assertEquals(6f, layoutCode.term().boost());
@@ -145,7 +152,7 @@ class OpenSearchSearchQueryTest {
         assertTrue(bool.bool().filter().stream().anyMatch(clause -> clause.isTerm()
                 && "storeCode".equals(clause.term().field())
                 && PILOT_CODE.equals(clause.term().value().stringValue())));
-        assertEquals(8, bool.bool().should().size());
+        assertEquals(9, bool.bool().should().size());
         assertTrue(bool.bool().should().stream().noneMatch(clause -> clause.isTerm()
                 && "storeCode".equals(clause.term().field())));
     }
@@ -188,12 +195,13 @@ class OpenSearchSearchQueryTest {
         Query withSubfields = requests.get(0).query();
         Query legacy = requests.get(1).query();
 
-        assertEquals(8, withSubfields.bool().should().size());
+        assertEquals(9, withSubfields.bool().should().size());
         assertEquals(6, legacy.bool().should().size());
         assertTrue(json(withSubfields).contains("name.prefix"));
         assertTrue(json(withSubfields).contains("name.parts"));
         assertFalse(json(legacy).contains("name.prefix"));
         assertFalse(json(legacy).contains("name.parts"));
+        assertFalse(json(legacy).contains("name.compound"));
 
         // Alle uebrigen Klauseln bleiben identisch und in gleicher Reihenfolge.
         List<String> expected = withSubfields.bool().should().stream()
@@ -213,7 +221,7 @@ class OpenSearchSearchQueryTest {
         cached.searchProducts("milch", 10, null, null);
 
         verify(indices, times(1)).getMapping(any(GetMappingRequest.class));
-        assertEquals(8, capturedRequest().query().bool().should().size());
+        assertEquals(9, capturedRequest().query().bool().should().size());
     }
 
     @Test
@@ -229,7 +237,7 @@ class OpenSearchSearchQueryTest {
 
         stubMapping(ProductIndexDefinition.createIndexRequest("products").mappings());
         retrying.searchProducts("milch", 10, null, null);
-        assertEquals(8, capturedRequest().query().bool().should().size());
+        assertEquals(9, capturedRequest().query().bool().should().size());
     }
 
     @Test
@@ -258,6 +266,49 @@ class OpenSearchSearchQueryTest {
         verify(indices, times(2)).getMapping(any(GetMappingRequest.class));
     }
 
+    // ---- EP-42: name.compound nur mit passendem Mapping ----
+
+    @Test
+    void mappingWithPrefixAndPartsButWithoutCompoundOmitsOnlyTheCompoundClause() throws IOException {
+        service.searchProducts("Vollmilchschokolade", 10, null, null);
+        stubMapping(mappingWithoutCompound());
+        newService().searchProducts("Vollmilchschokolade", 10, null, null);
+
+        List<SearchRequest> requests = captureAll().getAllValues();
+        Query full = requests.get(0).query();
+        Query withoutCompound = requests.get(1).query();
+
+        assertEquals(9, full.bool().should().size());
+        assertEquals(8, withoutCompound.bool().should().size());
+        assertTrue(json(full).contains("name.compound"));
+        assertFalse(json(withoutCompound).contains("name.compound"));
+        assertTrue(json(withoutCompound).contains("name.prefix"));
+        assertTrue(json(withoutCompound).contains("name.parts"));
+
+        List<String> expected = full.bool().should().stream()
+                .filter(clause -> !(clause.isMatch() && "name.compound".equals(clause.match().field())))
+                .map(OpenSearchSearchQueryTest::json)
+                .toList();
+        assertEquals(expected, withoutCompound.bool().should().stream().map(OpenSearchSearchQueryTest::json).toList());
+    }
+
+    @Test
+    void compoundProbeIsReportedSeparately() throws IOException {
+        assertTrue(service.nameSubfieldsAvailable());
+        assertTrue(service.nameCompoundAvailable());
+
+        stubMapping(mappingWithoutCompound());
+        OpenSearchService old = newService();
+        assertTrue(old.nameSubfieldsAvailable(), "prefix/parts behaviour unchanged");
+        assertFalse(old.nameCompoundAvailable());
+    }
+
+    private static TypeMapping mappingWithoutCompound() {
+        return TypeMapping.of(m -> m.properties("name", p -> p.text(t -> t
+                .fields("prefix", f -> f.text(x -> x))
+                .fields("parts", f -> f.text(x -> x)))));
+    }
+
     private OpenSearchService newService() {
         OpenSearchService created = new OpenSearchService();
         created.client = client;
@@ -280,7 +331,8 @@ class OpenSearchSearchQueryTest {
 
     private static boolean isSubfieldClause(Query clause) {
         return clause.isMatch()
-                && ("name.prefix".equals(clause.match().field()) || "name.parts".equals(clause.match().field()));
+                && ("name.prefix".equals(clause.match().field()) || "name.parts".equals(clause.match().field())
+                || "name.compound".equals(clause.match().field()));
     }
 
     private static String json(Query query) {
