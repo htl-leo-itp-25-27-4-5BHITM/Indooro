@@ -84,6 +84,33 @@ final class PositioningEngineTests: XCTestCase {
         await rig.engine.stop()
     }
 
+    /// fix-positioning-pipeline-defects D1: last known point inside the hold time, then no point.
+    func testSilenceShowsLastKnownThenUnknown() async throws {
+        let rig = try EngineRig()
+        await rig.prepare()
+        await rig.finishWarmup(truth: center)
+        for _ in 0..<6 { await rig.tick(truth: center) }
+        let tracking = try await rig.latest()
+        let livePoint = try XCTUnwrap(tracking.displayedPoint)
+
+        var sawLastKnown = false
+        var last = tracking
+        // 10 s of silence at 0.35 s ticks.
+        for _ in 0..<29 {
+            last = try await rig.requireTick(truth: nil)
+            if last.status == .searching, let point = last.displayedPoint {
+                sawLastKnown = true
+                XCTAssertEqual(simd_length(point - livePoint), 0, accuracy: 1.0)
+                XCTAssertFalse(last.isTrusted)
+            }
+        }
+        XCTAssertTrue(sawLastKnown)
+        XCTAssertEqual(last.status, .searching)
+        XCTAssertNil(last.displayedPoint)
+        XCTAssertFalse(last.isTrusted)
+        await rig.engine.stop()
+    }
+
     func testTooFewBeaconsGivesNoTrustedPosition() async throws {
         let rig = try EngineRig()
         await rig.prepare()
@@ -284,6 +311,100 @@ final class PositioningEngineTests: XCTestCase {
         XCTAssertEqual(received.count, 2)
         XCTAssertLessThan(received[0].sequence, received[1].sequence)
         await rig.engine.stop()
+    }
+
+    // MARK: - fix-positioning-pipeline-defects: age-out (D1) and identity matching (D6)
+
+    func testSilenceKeepsLastKnownPointThenClearsItAfterHoldTime() async throws {
+        let rig = try EngineRig()
+        await rig.prepare()
+        await rig.finishWarmup(truth: center)
+        for _ in 0..<6 { await rig.tick(truth: center) }
+        let live = try await rig.latest()
+        let livePoint = try XCTUnwrap(live.displayedPoint)
+        XCTAssertTrue(live.isTrusted)
+
+        let hold = rig.config.beacon.positionHoldSeconds
+        let interval = rig.config.beacon.updateIntervalSeconds
+        var sawLastKnown = false
+        var elapsed = 0.0
+        var last = live
+        while elapsed < hold + rig.config.beacon.staleMeasurementSeconds + 3 {
+            last = try await rig.requireTick(truth: nil)
+            elapsed += interval
+            if last.status == .searching, last.displayedPoint != nil {
+                sawLastKnown = true
+                XCTAssertEqual(try XCTUnwrap(last.displayedPoint), livePoint, "last known keeps the last live point")
+                XCTAssertFalse(last.isTrusted, "a last-known position is never trusted")
+            }
+            if last.activeBeaconCount == 0 {
+                XCTAssertNotEqual(last.status, .tracking, "silence must not stay tracking")
+            }
+        }
+        XCTAssertTrue(sawLastKnown)
+        XCTAssertEqual(last.status, .searching)
+        XCTAssertNil(last.displayedPoint, "unknown after the hold time clears the point")
+        XCTAssertFalse(last.isTrusted)
+        await rig.engine.stop()
+    }
+
+    func testUnmatchedIBeaconIsCountedAndStoresNoMeasurement() async throws {
+        let rig = try EngineRig()
+        await rig.prepare()
+        let foreign = BeaconIdentity(uuid: UUID(uuidString: "99999999-2222-3333-4444-555555555555")!, major: 1, minor: 3)
+        for _ in 0..<3 {
+            await rig.engine.ingest(BeaconSample(
+                source: .ranging(accuracy: 2, proximity: .near), rssi: -60, timestamp: rig.clock.now(), identity: foreign
+            ))
+        }
+        let top = await rig.engine.topUnmatchedBeacons()
+        XCTAssertEqual(top.count, 1)
+        XCTAssertEqual(top.first?.identity, foreign)
+        XCTAssertEqual(top.first?.count, 3)
+        let active = await rig.engine.activeMeasurementCount()
+        XCTAssertEqual(active, 0)
+        await rig.engine.stop()
+    }
+
+    /// Spec scenario "Foreign beacon advertises a layout name": a frame with an unmatched iBeacon identity records
+    /// nothing under the local name; a frame without iBeacon identity still does (positive control).
+    func testNamePathIsClosedForFramesWithUnmatchedIBeaconIdentity() async throws {
+        let beacons: [(Int, Double, Double)] = [(1, 1, 1), (2, 11, 1), (3, 1, 11), (4, 11, 11)]
+        let elements = beacons.map { id, x, y in
+            "{\"id\": \(id), \"type\": \"beacon\", \"beaconId\": \"Indooro\(id)\", \"beaconUUID\": \"\(testBeaconUUID.uuidString)\", \"beaconMajor\": 1, \"beaconMinor\": \(id), \"x\": \(x), \"y\": \(y)}"
+        }
+        let json = "{\"shopName\": \"Test\", \"gridSize\": {\"width\": 12, \"height\": 12}, \"elements\": [\(elements.joined(separator: ","))]}"
+        let layout = try JSONDecoder().decode(LayoutData.self, from: Data(json.utf8))
+        let foreign = BeaconIdentity(uuid: UUID(uuidString: "99999999-2222-3333-4444-555555555555")!, major: 9, minor: 3)
+
+        func activeCount(identity: BeaconIdentity?) async throws -> (active: Int, unmatched: Int) {
+            let clock = TestClock()
+            let engine = PositioningEngine(radio: FakeBeaconRadio(), headingProvider: nil, motionProvider: nil, clock: clock, config: .default)
+            await engine.setLayout(PositioningLayout(layout: layout, revision: 1))
+            await engine.start()
+            for _ in 0..<6 {
+                for id in 1...4 {
+                    await engine.ingest(BeaconSample(
+                        source: .advertisement(txPower: nil), rssi: -60, timestamp: clock.now(),
+                        identity: identity, localName: "Indooro\(id)"
+                    ))
+                }
+            }
+            await clock.advance(by: 2)
+            await clock.advance(by: StabilizedNavigationConfig.default.beacon.updateIntervalSeconds)
+            let latest = await engine.latestSnapshot
+            let snapshot = try XCTUnwrap(latest)
+            let unmatched = await engine.topUnmatchedBeacons().count
+            await engine.stop()
+            return (snapshot.activeBeaconCount, unmatched)
+        }
+
+        let control = try await activeCount(identity: nil)
+        XCTAssertEqual(control.active, 4, "frames without iBeacon identity use the name path")
+        XCTAssertEqual(control.unmatched, 0)
+        let foreignResult = try await activeCount(identity: foreign)
+        XCTAssertEqual(foreignResult.active, 0, "frames with an unmatched identity record nothing under the name")
+        XCTAssertEqual(foreignResult.unmatched, 1)
     }
 }
 

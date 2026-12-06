@@ -1,0 +1,52 @@
+{
+ "schema": "indooro-sensitivity-study/1",
+ "id": "tx-power",
+ "description": "Transmit power: shift of the 1 m RSSI by -6 to +6 dB (declared power follows), around the nominal world.",
+ "base": {
+  "layouts": [
+   "builtin:demo-supermarket",
+   "builtin:testroom"
+  ],
+  "scenarios": [
+   "standing",
+   "straight",
+   "aisle-change",
+   "pause"
+  ],
+  "world": "nominal"
+ },
+ "seeds": [
+  2001,
+  2002,
+  2003,
+  2004,
+  2005,
+  2006,
+  2007,
+  2008,
+  2009,
+  2010
+ ],
+ "strategies": [
+  "trilateration",
+  "weightedCentroid"
+ ],
+ "bootstrapSeed": 20261205,
+ "factors": [
+  {
+   "id": "txPowerShiftDb",
+   "levels": [
+    -6,
+    -3,
+    0,
+    3,
+    6
+   ],
+   "baseLevel": 0
+  }
+ ],
+ "design": {
+  "kind": "oat"
+ },
+ "notes": "Levels inside the registry range of p1m_dbm (-72 to -60 dBm around the nominal -66). The 1 dB per dB mapping is an assumption; see docs/SENSITIVITY.md."
+}

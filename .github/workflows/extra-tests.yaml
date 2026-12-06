@@ -183,6 +183,9 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          # StudyLeavesDecisionDocumentsAlone (scripts/ci/test_scenario_gaps.py) reads the history of EP-63
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:

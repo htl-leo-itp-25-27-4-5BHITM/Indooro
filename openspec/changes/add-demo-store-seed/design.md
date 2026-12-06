@@ -17,6 +17,10 @@ Non-goals: production seeding, Flyway data, new users or roles, realistic retail
 6. Products carry `storeId`/`storeCode` (fields of `at.htl.model.Product`) and go through `ProductBulkService.write` so layout codes are checked against the active layout.
 7. Audit: `AuditLogService.log` takes the actor from the identity of decision 1 (role `admin`, subject `system:demo-seed`); the fallback `Actor.SYSTEM` exists for anonymous callers but is not reached.
 
+## Implementation notes (task 0.2, 0.3)
+
+Task 0.2: names verified; `StoreUpsertRequest` has two more fields than the design lists (`notes`, `readinessProfile`, passed as given/null); `EditorBeaconResponse` fields are `beaconId, beaconCode, identityKey, uuid, major, minor` and the layout beacon keys are `beaconDbId, identityKey, uuid, major, minor`. `ProductBulkService.writeChecked` (layout code check against the active layout) is used instead of `write`. Task 0.3: all ADMIN branches of `AdminAccessService` (`requireAdmin`, `requireStoreAccess`, `requireStoreCreateAccess`, `effectiveRegionFilter`) return before touching `assignment()`; `AuditLogService.currentActor` resolves the synthetic user (role `admin`, label `demo-seed`, subject `system:demo-seed`), so no fallback to repositories was needed. Reads in the seeder that must see the committed `released` flag run in their own transaction, because a request-scoped Hibernate session caches entities read outside a transaction.
+
 ## Data shape
 
 `demo/store-seed.json`: `{ "schema": "indooro-demo-seed/1", "origin": "synthetic", "region": {code,name,description}, "store": {storeCode,name,street,zipCode,city,country,notes}, "beacons": [{code,uuid,major,minor}], "layoutFile": "layout.json", "productsFile": "products.csv" }`. Address: fictitious (`Beispielgasse 1`, `0000`, city `Beispielstadt`), no coordinates. `origin: synthetic` is checked by the loader; any other value aborts.

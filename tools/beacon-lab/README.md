@@ -56,6 +56,24 @@ Im Browser auf **„Demo-Kampagne laden (synthetisch)“** klicken. Die Demo-Kam
 | Beacon-Diagnose | Leave-one-out-Wirkung je Beacon, Residuen gegen das Pfadverlustmodell, „nicht empfangen obwohl nah“, neutrale Befunde mit Belegen |
 | Platzierung (Simulation) | MODELLPROGNOSE je begehbarer Zelle (Medianfehler, P90, Ausfall, hörbare Beacons, HDOP), Varianten mit Beacons hinzufügen/entfernen/verschieben, Vorschlag für einen zusätzlichen Beacon |
 
+## Benchmark-Ansicht
+
+Unter `#/benchmark` zeigt das Lab Ergebnisse des Positionierungs-Benchmarks (`tools/sim-lab`, siehe [`tools/sim-lab/docs/BENCHMARK.md`](../sim-lab/docs/BENCHMARK.md)). Das Lab rechnet keine Statistik nach und bringt keine Schätzer der App mit; **Lab-Algorithmen sind Näherungen und nicht Grundlage von Entscheidungen, Entscheidungen beruhen auf dem Benchmark.** Alle Zahlen dort sind `simulated`.
+
+| Seite | Inhalt |
+| --- | --- |
+| `#/benchmark` | Import von `indooro-benchmark-result/1` (Datei `result.json`), Suite, Korpus, Simulator, Replay-Programm, Audit-Tabelle, Hinweise |
+| `#/benchmark/compare` | Strategien je Szenario-Familie und Szenario mit Mittelwert, 95-%-Intervall und Seeds, alle vier Gang-Anteile, Kalibrierung, gepaarte Unterschiede |
+| `#/benchmark/runs` | Ein Lauf aus `simlab benchmark run --keep-replay`: Vergleichsdatei (`indooro-position-comparison/2`, `/1` bleibt lesbar) mit Aufnahme und Layout, Fehler über die Zeit je Strategie |
+
+Eine **Herkunftsleiste** auf jeder Seite nennt die Herkunft aller geladenen Daten (GEMESSEN, EXTERN mit Datensatz, SIMULIERT, SYNTHETISCH, HERKUNFT UNBEKANNT); sie lässt sich nicht ausblenden.
+
+Gemeinsame Dateien (liegen außerhalb des Labs, die Lab-Tests lesen sie): `tools/sim-lab/benchmark/schema/` (Schema und Beispiele), `tools/sim-lab/benchmark/vectors/` (Metrik-Vektoren). Beispieldateien des Labs: `samples/benchmark-result-sample.json`, `samples/position-comparison-v2-sample.{comparison.json,jsonl,layout.json}`, `samples/estimator-debug-sample.jsonl`.
+
+Hinweis zu `--keep-replay`: der Replay läuft auf einer blinden Kopie ohne Wahrheitszeilen; die Vergleichsdatei nennt deren SHA-256. Das Lab berechnet die blinde Kopie aus der gehaltenen `<base>.jsonl` nach (wie `strip_for_estimator`) und akzeptiert die Paarung, wenn der Hash der Datei dem der Aufnahme oder dem ihrer blinden Kopie entspricht; jeder andere Hash wird abgelehnt.
+
+Die Gang-Kennzahlen nutzen `src/spatial/` (TypeScript-Port der Gangsegmentierung des gemeinsamen Raummodells `spatial/reference`, geprüft gegen `spatial/vectors/*.json`) und `src/positioning/benchmarkMetrics.ts` (geprüft gegen `tools/sim-lab/benchmark/vectors/metrics/*.json`).
+
 ## Dokumentation
 
 | Dokument | Inhalt |

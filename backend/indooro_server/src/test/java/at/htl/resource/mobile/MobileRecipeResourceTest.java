@@ -132,6 +132,20 @@ class MobileRecipeResourceTest {
     }
 
     @Test
+    void unknownRecipeAnswersWithTheSharedEnvelopeAndTheGermanMessage() {
+        when(recipeService.getMobileRecipe(RECIPE_ID))
+                .thenThrow(new WebApplicationException("Rezept nicht gefunden.", Response.Status.NOT_FOUND));
+
+        given()
+                .when().get("/api/mobile/recipes/{recipeId}", RECIPE_ID)
+                .then()
+                .statusCode(404)
+                .body("error", equalTo("Rezept nicht gefunden."))
+                .body("status", equalTo(404))
+                .body("path", equalTo("/api/mobile/recipes/" + RECIPE_ID));
+    }
+
+    @Test
     void returnsStoreAwareMappingStatuses() {
         when(recipeService.mappingStatus(RECIPE_ID, STORE_ID, "demo-store", true))
                 .thenReturn(mapping());

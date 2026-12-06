@@ -96,4 +96,35 @@ class ErrorPolicyResourceTest {
                 .body("error", equalTo("Interner Serverfehler"))
                 .body("correlationId", matchesPattern(UUID_PATTERN));
     }
+
+    @Test
+    void serverErrorsUseTheRequestIdAsCorrelationId() {
+        given().header("X-Request-Id", "demo-12345678").when().get("/api/test-error-probe/boom")
+                .then()
+                .statusCode(500)
+                .header("X-Request-Id", "demo-12345678")
+                .body("correlationId", equalTo("demo-12345678"));
+        verify(errorLogService).record(eq(500), eq("GET"), anyString(), anyString(), any(),
+                eq("demo-12345678"), eq(false));
+
+        given().header("X-Request-Id", "demo-87654321").when().get("/api/test-error-probe/status/503")
+                .then()
+                .statusCode(503)
+                .body("correlationId", equalTo("demo-87654321"));
+    }
+
+    @Test
+    void requestIdChangesOnlyTheCorrelationIdValueNotTheBodyFieldSet() {
+        var withoutHeader = given().when().get("/api/test-error-probe/boom").then().statusCode(500).extract();
+        var withHeader = given().header("X-Request-Id", "demo-12345678").when().get("/api/test-error-probe/boom")
+                .then().statusCode(500).extract();
+
+        java.util.Map<String, Object> plain = withoutHeader.jsonPath().getMap("$");
+        java.util.Map<String, Object> reported = withHeader.jsonPath().getMap("$");
+        org.junit.jupiter.api.Assertions.assertTrue(plain.keySet().containsAll(java.util.Set.of("error", "status", "correlationId")));
+        assertEquals(plain.keySet(), reported.keySet());
+        assertEquals("demo-12345678", reported.get("correlationId"));
+        assertEquals(plain.get("error"), reported.get("error"));
+        assertEquals(plain.get("status"), reported.get("status"));
+    }
 }

@@ -23,7 +23,7 @@ public final class TrilaterationStrategy: PositionEstimating {
         self.context = context
         let store = store ?? BeaconMeasurementStore(config: context.config.beacon)
         self.store = store
-        store.syncBeacons(context.beacons)
+        store.syncBeacons(context.beacons, referenceRSSI: context.referenceRSSI)
         beaconNames = context.beacons.map(\.name)
         pipeline = PositioningPipeline(store: store, graph: context.graph, bounds: context.bounds, config: context.config)
     }
@@ -71,7 +71,8 @@ public final class TrilaterationStrategy: PositionEstimating {
             rawPoint: tick.solvedPoint,
             confidence: tick.confidence,
             beaconsUsed: beaconsUsed,
-            wasHeld: tick.wasHeld
+            wasHeld: tick.wasHeld,
+            display: tick.display
         )
     }
 
@@ -81,7 +82,7 @@ public final class TrilaterationStrategy: PositionEstimating {
 
     public func reconfigure(_ context: PositioningStrategyContext) {
         self.context = context
-        store.syncBeacons(context.beacons)
+        store.syncBeacons(context.beacons, referenceRSSI: context.referenceRSSI)
         beaconNames = context.beacons.map(\.name)
         pipeline = PositioningPipeline(store: store, graph: context.graph, bounds: context.bounds, config: context.config)
     }

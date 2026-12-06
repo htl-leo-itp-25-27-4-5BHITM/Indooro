@@ -1,0 +1,58 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "indooro-sensitivity-result-1.schema.json",
+ "title": "indooro-sensitivity-result/1",
+ "description": "Result of `simlab sensitivity run`. Always origin simulated, kind sensitivity-study, never a benchmark result (simlab benchmark check rejects it by its schema id). No wall-clock time.",
+ "type": "object",
+ "required": ["schema", "origin", "label", "kind", "study", "corpus", "simlab", "replay", "layoutCount", "layouts", "scenarios", "world", "seeds", "strategies", "design", "bootstrap", "factors", "ranking", "grid", "warnings"],
+ "properties": {
+  "schema": {"const": "indooro-sensitivity-result/1"},
+  "origin": {"const": "simulated"},
+  "kind": {"const": "sensitivity-study"},
+  "label": {"const": "SIMULATED sensitivity study: model prediction on synthetic recordings, not a measurement of the real system or of a real store."},
+  "study": {"type": "object", "required": ["id", "sha256"], "properties": {"id": {"type": "string"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}},
+  "corpus": {"type": "object", "required": ["version", "sha256"], "properties": {"version": {"type": "string"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}},
+  "simlab": {"type": "object", "required": ["version"]},
+  "replay": {"oneOf": [{"type": "null"}, {"type": "object", "required": ["binary", "sha256"], "properties": {"binary": {"type": "string"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}}]},
+  "layoutCount": {"type": "integer", "minimum": 1},
+  "layouts": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+  "scenarios": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+  "world": {"type": "string"},
+  "seeds": {"type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 2001, "maximum": 2999}},
+  "strategies": {"type": "array", "items": {"type": "string"}},
+  "design": {"type": "object", "required": ["kind"], "properties": {"kind": {"enum": ["oat", "grid"]}}},
+  "bootstrap": {"type": "object", "required": ["seed", "resamples"]},
+  "factors": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "required": ["id", "unit", "base", "levels", "evidenceClass", "points", "effects"],
+    "properties": {
+     "id": {"enum": ["beaconSpacingM", "txPowerShiftDb", "advIntervalS", "sigmaShadowDb", "sigmaFastDb"]},
+     "levels": {"type": "array", "minItems": 3, "maxItems": 9, "items": {"type": "number"}},
+     "points": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+       "type": "object",
+       "required": ["level", "isBase", "exploratory", "metrics", "radio", "pairedToBase"],
+       "properties": {
+        "exploratory": {"type": "boolean"},
+        "metrics": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": {"$ref": "#/$defs/stat"}}},
+        "radio": {"type": "object", "properties": {"heardMedian": {"$ref": "#/$defs/stat"}, "heard3Share": {"$ref": "#/$defs/stat"}, "heardZeroShare": {"$ref": "#/$defs/stat"}}}
+       }
+      }
+     },
+     "effects": {"type": "object"}
+    }
+   }
+  },
+  "ranking": {"type": "array", "items": {"type": "object", "required": ["basis", "rows"]}},
+  "grid": {"type": "array"},
+  "warnings": {"type": "array", "items": {"type": "string"}}
+ },
+ "$defs": {
+  "stat": {"type": "object", "required": ["mean", "sd", "min", "max", "n", "ci95"], "properties": {"n": {"type": "integer", "minimum": 1}, "ci95": {"type": "array", "minItems": 2, "maxItems": 2}}}
+ }
+}
