@@ -608,3 +608,11 @@ ignored and block nothing. Swift `LayoutElement.init(from:)` (`IndooroModels/Lay
 forKey: .x/.y)`, so the whole layout fails to decode instead of ignoring that element. The case is therefore listed with
 `layoutDoesNotDecode: true`; it also shows the non-positive-size divergence (`DIVERGENCES.md` section 2, which does not yet
 mention the missing-`x`/`y` behaviour of iOS).
+
+## Offers and optional offer stops (EP-80)
+
+Linux (`swift test` in `Packages/IndooroKit`): `StoreOfferDecodingTests` (tolerant decoding of `GET /mobile/stores/{id}/offers`),
+`OfferStopRulesTests` (stop decision, `OfferValidity`, `OfferCachePolicy`, `OffersSchedule`, German `OfferTexts`) and
+`OfferItemCodingTests` (offer item fields, old stored lists, transfer). Not run on Linux and unverified until a macOS run:
+`StoreOffersEndpointTests` (Apple-only target). The offer UI (section "Aktionen in diesem Markt", card, button
+"Als Stopp hinzufügen", coordinator, trigger points) is not implemented yet; its checks are tasks 4.x of the change.

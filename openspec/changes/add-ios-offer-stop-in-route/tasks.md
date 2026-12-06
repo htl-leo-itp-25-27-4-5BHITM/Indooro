@@ -14,11 +14,11 @@
 
 ## 2. Implementation (Linux)
 
-- [ ] 2.1 Create `Sources/IndooroModels/StoreOffer.swift` (`StoreOffer`, `OfferPlacement`, `StoreOffersResponse` with `droppedCount`, `OfferValidity`, `OfferCachePolicy`; `Europe/Vienna` through `TimeZone(identifier:)`; no `DateFormatter` of the device locale), tests of 1.1 and the validity and cache tests of 1.2 pass.
-- [ ] 2.2 Create `Sources/IndooroModels/OfferStopRules.swift` (`StopDecision`, `NotOfferedReason`, `maxOpenOfferItems = 5` commented `// provisional`); tests of 1.2 pass.
-- [ ] 2.3 Edit `Sources/IndooroModels/ShoppingModels.swift`: three optional `var` fields `offerID`, `offerLabel`, `offerValidTo` with `decodeIfPresent` and encode-if-present (follow the pattern of the existing optional keys), `init(offer:now:)`; no change of the other initialisers; tests of 1.3 pass.
-- [ ] 2.4 `swift test --filter IndooroModelsTests` passes, then `swift test` for the whole package, then twice more in separate processes (`swift test --skip-build --filter IndooroModelsTests`).
-- [ ] 2.5 `git diff origin/eng/integration --stat -- swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNavigation` is empty (planner untouched).
+- [x] 2.1 Create `Sources/IndooroModels/StoreOffer.swift` (`StoreOffer`, `OfferPlacement`, `StoreOffersResponse` with `droppedCount`, `OfferValidity`, `OfferCachePolicy`; `Europe/Vienna` through `TimeZone(identifier:)`; no `DateFormatter` of the device locale), tests of 1.1 and the validity and cache tests of 1.2 pass.
+- [x] 2.2 Create `Sources/IndooroModels/OfferStopRules.swift` (`StopDecision`, `NotOfferedReason`, `maxOpenOfferItems = 5` commented `// provisional`); tests of 1.2 pass.
+- [x] 2.3 Edit `Sources/IndooroModels/ShoppingModels.swift`: three optional `var` fields `offerID`, `offerLabel`, `offerValidTo` with `decodeIfPresent` and encode-if-present (follow the pattern of the existing optional keys), `init(offer:now:)`; no change of the other initialisers; tests of 1.3 pass.
+- [x] 2.4 `swift test --filter IndooroModelsTests` passes, then `swift test` for the whole package, then twice more in separate processes (`swift test --skip-build --filter IndooroModelsTests`).
+- [x] 2.5 `git diff origin/eng/integration --stat -- swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNavigation` is empty (planner untouched).
 
 ## 3. Networking (Lokal: macOS/Xcode)
 
@@ -37,18 +37,18 @@
 
 ## 5. Contract (own small group, after EP-45 is merged)
 
-- [ ] 5.1 Check that no other change holds the contract lane (`docs/engineering/backlog.yaml`; open PRs touching `api/openapi` or `shared-api/openapi.yaml`, command of 0.3).
-- [ ] 5.2 `openspec/specs/shared-api/openapi.yaml`: add `ios` to `x-indooro-consumers` of the mobile offers operation (name from task 0.2); `npm run contract:types` and `npm run contract:check` at the repo root; commit the regenerated `api/openapi/indooro-mobile.yaml` and generated types only if the generator output changed.
+- [x] 5.1 Check that no other change holds the contract lane (`docs/engineering/backlog.yaml`; open PRs touching `api/openapi` or `shared-api/openapi.yaml`, command of 0.3).
+- [x] 5.2 `openspec/specs/shared-api/openapi.yaml`: add `ios` to `x-indooro-consumers` of the mobile offers operation (name from task 0.2); `npm run contract:types` and `npm run contract:check` at the repo root; commit the regenerated `api/openapi/indooro-mobile.yaml` and generated types only if the generator output changed. Done by verification, no edit needed: `listMobileStoreOffers` already has `x-indooro-consumers: [ios]` in `openspec/specs/shared-api/openapi.yaml` (set by EP-45) and in `api/openapi/indooro-mobile.yaml`; `ios-backend-integration` delta keeps the route list change.
 
 ## 6. Documentation and human tasks
 
-- [ ] 6.1 `swift/indooro-EinkaeuferFinal/TESTING.md`: one short paragraph naming the new Linux tests and the offer UI checks.
+- [x] 6.1 `swift/indooro-EinkaeuferFinal/TESTING.md`: one short paragraph naming the new Linux tests and the offer UI checks.
 - [ ] 6.2 (Gerät: iPhone + Beacons) Optional: with a test store that has one valid offer with a place, open the list, add the stop, start the tour and check that the route passes the offer shelf; end the offer on the server and check the note after the next fetch of a new list. Not claimed by the routine.
 - [ ] 6.3 (Mensch: Team) Answer the open questions of `design.md` (limit of 5, detour display, auto removal, wording "Aktion", offers without a list) and review the German texts of `OfferTexts`; check price display against the legal price indication requirements (team task, not decided here).
 
 ## 7. Final verification
 
-- [ ] 7.1 `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift build --build-tests && swift test` passes on Linux.
-- [ ] 7.2 `git diff origin/eng/integration --stat` lists only the files of `proposal.md` Impact; no `TourPlanner.swift`, `ShoppingStopResolver.resolve`, `Endpoint.swift`, backend file.
-- [ ] 7.3 `npx -y @fission-ai/openspec@1.3.1 validate add-ios-offer-stop-in-route --strict` and `validate --all --strict` pass.
-- [ ] 7.4 Update `docs/engineering/backlog.yaml` (`status: in-progress`, then `merged` or `merged-open-human-tasks` in the merge PR) per the routine.
+- [x] 7.1 `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift build --build-tests && swift test` passes on Linux.
+- [x] 7.2 `git diff origin/eng/integration --stat` lists only the files of `proposal.md` Impact; no `TourPlanner.swift`, `ShoppingStopResolver.resolve`, `Endpoint.swift`, backend file.
+- [x] 7.3 `npx -y @fission-ai/openspec@1.3.1 validate add-ios-offer-stop-in-route --strict` and `validate --all --strict` pass.
+- [x] 7.4 Update `docs/engineering/backlog.yaml` (`status: in-progress`, then `merged` or `merged-open-human-tasks` in the merge PR) per the routine.

@@ -104,6 +104,11 @@ public struct ShoppingListItem: Codable, Identifiable, Hashable, Sendable {
     public var mappingConfidence: Double?
     public var manuallyConfirmed: Bool?
     public var addedFromUpsell: Bool
+    /// Local only (EP-80): set on an item created from an offer; not part of the sync or transfer formats.
+    public var offerID: String?
+    public var offerLabel: String?
+    /// Last valid day of the offer, `YYYY-MM-DD` in the store zone.
+    public var offerValidTo: String?
 
     public init(
         product: Product,
@@ -191,6 +196,9 @@ public struct ShoppingListItem: Codable, Identifiable, Hashable, Sendable {
         case mappingConfidence
         case manuallyConfirmed
         case addedFromUpsell
+        case offerID
+        case offerLabel
+        case offerValidTo
     }
 
     public init(from decoder: Decoder) throws {
@@ -214,6 +222,9 @@ public struct ShoppingListItem: Codable, Identifiable, Hashable, Sendable {
         mappingConfidence = try container.decodeIfPresent(Double.self, forKey: .mappingConfidence)
         manuallyConfirmed = try container.decodeIfPresent(Bool.self, forKey: .manuallyConfirmed)
         addedFromUpsell = try container.decodeIfPresent(Bool.self, forKey: .addedFromUpsell) ?? false
+        offerID = try container.decodeIfPresent(String.self, forKey: .offerID)
+        offerLabel = try container.decodeIfPresent(String.self, forKey: .offerLabel)
+        offerValidTo = try container.decodeIfPresent(String.self, forKey: .offerValidTo)
     }
 
     public var effectiveSortOrder: Int {
@@ -411,5 +422,31 @@ public struct ShoppingSessionBanner: Sendable {
         self.remainingStopCount = remainingStopCount
         self.remainingProductCount = remainingProductCount
         self.unresolvedProductCount = unresolvedProductCount
+    }
+}
+
+extension ShoppingListItem {
+    /// An accepted offer: an ordinary item at the offer place. No product id, so no refresh by product id
+    /// and no upsell logic touches its place or price.
+    public init(offer: StoreOffer, now: Date = Date()) {
+        self.id = UUID()
+        self.productID = nil
+        self.name = offer.productName
+        self.price = offer.offerPrice
+        self.layoutCode = offer.placement?.layoutCode
+        self.quantity = 1
+        self.status = .open
+        self.addedAt = now
+        self.updatedAt = now
+        self.addedFromUpsell = false
+        self.offerID = offer.id
+        self.offerLabel = offer.label
+        self.offerValidTo = offer.validTo
+    }
+
+    /// True for an offer item whose last valid day lies before the current day in the store zone.
+    public func isOfferEnded(on date: Date, timeZone: TimeZone = OfferValidity.storeTimeZone) -> Bool {
+        guard offerID != nil, let offerValidTo else { return false }
+        return OfferValidity.hasEnded(validTo: offerValidTo, on: date, timeZone: timeZone)
     }
 }
