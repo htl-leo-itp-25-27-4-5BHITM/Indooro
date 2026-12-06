@@ -132,7 +132,7 @@ planners work in parallel on different rows. Dependencies are a first guess; the
 | EP-88 | add-pdf-page-to-underlay-in-browser | editor | soft EP-13 | Render one PDF page to an image in the browser (PDF.js, pinned, Apache-2.0) as underlay source. Source: audit 03 section 10 item 7 ("PDF page to image in the browser"). Drop if EP-13 covers it. | idea |
 | EP-89 | add-ios-offline-store-detection-from-stored-packages | swift | EP-74 | Resolve a heard beacon (UUID, major, minor) to a store from the `beacons` parts of the stored offline packages when `by-beacon` is unreachable (`StoreDetectionBackend` implementation over `OfflinePackageStore`); needs the store summary kept with the package. Source: design.md of add-ios-offline-store-package-client (split-off, `beacons` part stored but unused). `(Lokal: macOS/Xcode)`. | idea |
 | EP-90 | add-layout-version-retention | backend-platform | EP-20, soft EP-47, EP-52 | Retention for `layout_versions`: keep the newest N versions per store plus restored and published ones, purge older ones through the EP-47 retention job; no deletion endpoint. Source: "Found, not fixed" of PR 374 ("No retention for layout_versions (restore adds rows)") and open question 3 of the designs of add-layout-save-concurrency-and-history and add-layout-publish-workflow. | idea |
-| EP-91 | add-catalog-import-retention-step | backend-platform | EP-47, EP-15 | Eighth retention step for `catalog_import_sessions` with validated configuration (`indooro.retention.catalog-import-days` rejects 0 or negative), registry entry, spec edit. Source: "Found, not fixed" of PR 363 (property not validated, not in the seven-step registry; 0 purges everything). | idea |
+| EP-91 | add-catalog-import-retention-step | backend-platform | EP-47, EP-15 | Eighth retention step for `catalog_import_sessions` with validated configuration (`indooro.retention.catalog-import-days` rejects 0 or negative), registry entry, spec edit. Source: "Found, not fixed" of PR 363 (property not validated, not in the seven-step registry; 0 purges everything). | dropped already covered: commit 1c7961c1 (`fix(privacy): register and validate indooro.retention.catalog-import-days`) is on `eng/integration`: `RetentionPolicy` has `P_CATALOG_IMPORT` in the registry (step `catalog-import-sessions`, eight steps), `validate()` requires >= 1, `RetentionStartupValidator` calls it at start, `RetentionPolicyTest` rejects 0 and -7, the EP-47 spec lists the step, `docs/privacy/DATA_INVENTORY.md` names it |
 | EP-92 | make-backend-tests-port-safe | ci | | Backend tests bind fixed ports (8081, OpenSearch 9200/9201), so concurrent runs collide; use random test ports and dev-service ports, make `backend/indooro_server/mvnw` executable (git mode 100644). Source: "Found, not fixed" of PRs 318, 365 and 373. | specified |
 | EP-93 | stabilise-admin-ui-browser-tests | ci | EP-56 | Fix the timing-sensitive Playwright test `page-states.spec.ts` ("delayed loading and empty action", heading y position) and make the Chromium path robust against version mismatch (pinned 1.60 wants chromium-1223, images ship 1243); tests and test configuration only, no bundle change. Source: "Found, not fixed" of PRs 347, 357 and 289. | idea |
 | EP-94 | add-generator-validator-parity-check | simlab | EP-58 | Automatic drift check between the generator's copy of the layout rules and backend `LayoutDocumentValidator` (shared fixture set accepted or rejected identically by both, run in CI). Source: "Found, not fixed" of PR 384 ("drift is not detected automatically"). | idea |
@@ -140,6 +140,7 @@ planners work in parallel on different rows. Dependencies are a first guess; the
 | EP-96 | improve-search-compound-query-matching | backend-shopper | EP-42 | Query `Erdbeerjoghurt` still misses the top 3 because decompounded sub-words share one token position; Java-side split of compound query terms into an `And` of parts, with relevance cases added to the judgement list. Backend only. Source: "Found, not fixed" of PR 380 (accepted limitation). | idea |
 | EP-97 | accept-readiness-enum-additions-in-contract-ledger | contract | EP-67 | The OpenAPI contract has 7 readiness enum additions not covered by the compatibility ledger, so the release PR to main will fail the oasdiff step; add the `# @accepted` block with reasons and resolve the R6 `info.version` question. Source: "Found, not fixed" of PR 362. | specified |
 | EP-98 | fix-remaining-doc-path-drift | docs | EP-30 | Living documents that still name files that no longer exist (`docs/RUNBOOK.md`, `scripts/pilot-data/README.md`) corrected or marked as history, and added to the reference check of EP-30. Source: "Found, not fixed" of PR 337. | idea |
+| EP-99 | fix-pdf-export-long-product-ids | catalog | | PdfExportService draws the product id in a 40 pt column; ids with 8+ digits (Integer allows 10) overflow into the name and the PDF re-import loses the item. Source: PR #398 "Found, not fixed" (EP-68 property test, shrunk counterexample id=10000000, seed 80907520791222022); the export round-trip property is limited to 7 digits until fixed. | specified |
 
 ## When the queue runs low
 
@@ -147,3 +148,17 @@ Fewer than 10 rows with `state: idea`: a planner adds new ideas at the bottom (n
 named in `../audit/*.md`, "Found, not fixed" sections of merged `eng/*` PRs, open questions in design documents,
 `../research/**`, missing tests named by reviews. Each new row needs a one-line reason that points to its source.
 Not allowed: Android app, paid services, hardware purchases, anything that needs team measurements to exist.
+
+## Ideas from the course check of 2026-12-06 (take these before feature ideas; give each the next free EP number)
+
+- `split-admin-ui-bundle-by-route`: lazy-loaded routes and editor so that the bundle gate passes without
+  raising the budget. First in the `admin-ui` lane (`../CLOUD-ROUTINE.md` 3d). Source: seven blocked changes.
+- `evaluate-continuous-truth-in-positioning-lab`: the lab reads simulated recordings (`origin: simulated`) but
+  computes no error metrics because truth of `kind: continuous` is not accepted as reference. Source: course
+  check, section 3. Check against EP-11 first.
+- `add-swift-spatial-conformance-runner`: the spatial vectors run in Python, TypeScript and Java; no Swift
+  runner exists. Source: course check, section 3. Check against EP-04 and EP-06 first.
+- `stabilize-beacon-lab-tests-under-load`: 3 timeouts in the beacon-lab suite when run in parallel, green alone.
+  Source: course check, section 3.
+- Planner rule added: "Impact" names every shared gate the change can hit (admin-ui bundle budget, contract
+  ledger, Flyway order, visual baselines) and how the change stays inside it.

@@ -40,7 +40,55 @@ def _manifest(a) -> dict:
     return C.load_manifest(Path(a.corpus) if getattr(a, "corpus", None) else None)
 
 
+def cmd_run_external(a) -> int:
+    """`--suite external-static --dataset <id>`: static points of an external dataset (indooro_sim.datasets.static_points)."""
+    from ..datasets import DatasetError, static_points as SP
+    from ..datasets.convert import DEFAULT_OUT_ROOT
+    try:
+        if not a.dataset:
+            raise DatasetError("E_INVALID", "--suite external-static needs --dataset <id>", EXIT_INVALID)
+        SP.refuse_unless_positioning(a.dataset)                       # E_NO_POSITIONING before anything else
+        binary = R.discover(a.replay_bin)
+        known = R.known_strategies(binary)
+        strategies = a.strategy or None
+        unknown = [s for s in (strategies or []) if s not in known]
+        if unknown:
+            raise R.ReplayUsageError(f"unknown strategy {', '.join(unknown)}; the replay binary knows: {', '.join(known)}")
+        converted = Path(a.converted) if a.converted else DEFAULT_OUT_ROOT / a.dataset
+        progress = (lambda i, n: print(f"\r{i}/{n} units", end="", file=sys.stderr, flush=True)) if a.progress else None
+        result, info, failures = SP.run(a.dataset, converted, binary, strategies, seed=a.hold_seed, hold=a.hold_epochs, jobs=a.jobs,
+                                        work=Path(a.work) if a.work else None, resamples=a.resamples, progress=progress)
+    except DatasetError as e:
+        _err(f"error: {e}")
+        return e.exit_code
+    except (R.ReplayUsageError, OSError, ValueError) as e:
+        _err(f"error: {e}")
+        return EXIT_INVALID
+    if a.progress:
+        print(file=sys.stderr)
+    if failures:
+        for f in failures:
+            _err(f"error: {f}")
+        return EXIT_FAILED
+    hard = A.failed_hard(result["audit"]["checks"])
+    if hard:
+        _err(f"error: audit check failed: {', '.join(hard)}")
+        return EXIT_INVALID
+    problems = validate_result(result)
+    if problems:
+        _err("error: result does not conform to the schema: " + "; ".join(problems[:5]))
+        return EXIT_INVALID
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "result.json").write_text(dumps(result), encoding="utf-8", newline="\n")
+    (out / "run.json").write_text(dumps(info), encoding="utf-8", newline="\n")
+    print(f"{a.suite}: {info['recordings']} units, {A.summary(result['audit']['checks'])}, written to {out / 'result.json'}")
+    return EXIT_OK
+
+
 def cmd_run(a) -> int:
+    if a.suite == "external-static":
+        return cmd_run_external(a)
     try:
         m = _manifest(a)
         if a.suite not in m["suites"]:
@@ -173,6 +221,10 @@ def register(sub) -> None:
     r.add_argument("--corpus", help="corpus manifest (default: benchmark/corpus.json)")
     r.add_argument("--resamples", type=int, help="bootstrap resamples (default: the manifest's 2000; lower only for quick local tries)")
     r.add_argument("--progress", action="store_true")
+    r.add_argument("--dataset", help="external-static only: dataset id of the registry (converted evaluation units, origin external)")
+    r.add_argument("--converted", help="external-static only: conversion directory (default research-data/converted/<dataset>)")
+    r.add_argument("--hold-epochs", type=int, default=60, help="external-static only: epochs per point drawn with replacement")
+    r.add_argument("--hold-seed", type=int, default=1, help="external-static only: seed of the resampling")
     r.set_defaults(fn=cmd_run)
     c = bs.add_parser("check", help="compare a result with the baseline (exit 4 regression, 5 stale)")
     c.add_argument("--result", required=True)

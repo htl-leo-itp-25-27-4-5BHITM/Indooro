@@ -1,0 +1,129 @@
+{
+ "schema": "indooro-dataset-registry/1",
+ "note": "Only datasets with a recorded licence verification are listed. SHA-256 pins are null until the first controlled download (trust on first use); fetch refuses an unpinned dataset with E_CHECKSUM_UNPINNED.",
+ "datasets": [
+  {
+   "id": "uji-ble-db",
+   "title": "BLE RSS measurements database and supporting materials (UJI library, Universitat Jaume I)",
+   "authors": ["G. M. Mendoza-Silva", "M. Matey-Sanz", "J. Torres-Sospedra", "J. Huerta"],
+   "year": 2018,
+   "doi": "10.5281/zenodo.1618692",
+   "recordUrl": "https://zenodo.org/records/1618692",
+   "approxBytes": 451000,
+   "downloads": [
+    {
+     "url": "https://zenodo.org/api/records/1618692/files/UJI_BLE_DB.zip/content",
+     "kind": "archive",
+     "file": "UJI_BLE_DB.zip",
+     "bytes": null,
+     "sha256": null,
+     "md5": null
+    }
+   ],
+   "contentManifestSha256": null,
+   "licence": {
+    "id": "CC-BY-4.0",
+    "note": "Zenodo record metadata says \"MIT\"; the archive Readme.txt says data CC BY 4.0, scripts MIT, documentation CC0. The two statements disagree, so the data is treated conservatively as CC BY 4.0 (attribution required). The licence file pin makes a changed archive visible.",
+    "archiveLicenceFile": "Readme.txt",
+    "archiveLicenceFileSha256": null
+   },
+   "citation": "Mendoza-Silva, G. M., Matey-Sanz, M., Torres-Sospedra, J., Huerta, J. (2018). BLE RSS measurements database and supporting materials. Zenodo, DOI 10.5281/zenodo.1618692. Paper: Data 4(1):12 (2019). CC BY 4.0.",
+   "receiver": "Galaxy A5 (2017), bq Aquaris X5 Plus, Galaxy S6 (library zone; Android)",
+   "beaconHardware": "Accent Systems iBKS105, -12 dBm in the library",
+   "environment": "university library between book stacks (shelf and pillar polygons)",
+   "motion": "static fingerprints at surveyed points",
+   "groundTruth": "coordinates (m)",
+   "sourceType": "rssi",
+   "capabilities": {"positioning": true, "calibration": true, "detection": true},
+   "mappingLimits": [
+    "Android receivers, no iPhone; static fingerprints, not a walk",
+    "per-beacon timestamps are not a reliable scan clock, so epochs are spaced 1 s in row order",
+    "decoding of the 8-digit fingerprint id (phone, campaign) is not verified by the dataset notes",
+    "obstacle polygons are rasterised to 1 m cells; narrow shelves are approximated (fidelity report per shelf)"
+   ],
+   "verifiedIn": "docs/engineering/research/ble-datasets.md, section 2A (UJI BLE Library/Geotec)"
+  },
+  {
+   "id": "pascacio-ble-range",
+   "title": "Mobile device-based Bluetooth Low Energy Database for range estimation in indoor environments (Subset A)",
+   "authors": ["P. Pascacio", "J. Torres-Sospedra", "A. R. Jimenez", "S. Casteleyn"],
+   "year": 2022,
+   "doi": "10.5281/zenodo.6463354",
+   "recordUrl": "https://zenodo.org/records/6463354",
+   "approxBytes": 1420000000,
+   "downloads": [
+    {
+     "url": "https://zenodo.org/api/records/6463354/files/collaborative_dataset.zip/content",
+     "kind": "zip-range",
+     "file": "collaborative_dataset.zip",
+     "members": ["Processed-Data/Subset-A/", "Code/Readme.txt"],
+     "bytes": null,
+     "sha256": null,
+     "md5": null
+    }
+   ],
+   "contentManifestSha256": null,
+   "licence": {
+    "id": "CC-BY-4.0",
+    "note": "Data CC BY 4.0, code MIT (ble-datasets.md section 2B). Only Subset A and the readme are fetched; the 1.42 GB archive is never downloaded in full.",
+    "archiveLicenceFile": "Code/Readme.txt",
+    "archiveLicenceFileSha256": null
+   },
+   "citation": "Pascacio, P., Torres-Sospedra, J., Jimenez, A. R., Casteleyn, S. Mobile device-based Bluetooth Low Energy Database for range estimation in indoor environments. Sci. Data 9:281 (2022), DOI 10.1038/s41597-022-01406-2. Data: Zenodo DOI 10.5281/zenodo.6463354. CC BY 4.0.",
+   "receiver": "six Android phones (Galaxy S8, Lenovo Yoga Book, Galaxy A7 Duos, Galaxy S6, Honor 20 Lite, Galaxy A5)",
+   "beaconHardware": "none: the transmitters are phones advertising iBeacon frames at 10 Hz",
+   "environment": "office building, Subset A: line-of-sight corridor, 1 to 11 m",
+   "motion": "static, 90 s per distance",
+   "groundTruth": "transmitter-receiver distance (m)",
+   "sourceType": "rssi",
+   "capabilities": {"positioning": false, "calibration": true, "detection": false},
+   "mappingLimits": [
+    "transmitters are phones, not beacons; Android receivers; one transmitter per unit",
+    "geometry is constructed (one-dimensional corridor), so the dataset is refused by the static-point benchmark (E_NO_POSITIONING)",
+    "path-loss exponent of about 1 to 1.5 reflects phone transmitters and multipath and does not transfer to beacons",
+    "units are grouped by (receiver, transmitter, distance); the TestID encoding is not decoded"
+   ],
+   "verifiedIn": "docs/engineering/research/ble-datasets.md, section 2B (Pascacio et al.)"
+  },
+  {
+   "id": "uci-ibeacon-waldo",
+   "title": "BLE RSSI Dataset for Indoor localization and Navigation (UCI 435, Waldo Library)",
+   "authors": ["M. Mohammadi", "A. Al-Fuqaha"],
+   "year": 2018,
+   "doi": "10.24432/C54G80",
+   "recordUrl": "https://archive.ics.uci.edu/static/public/435/ble+rssi+dataset+for+indoor+localization+and+navigation.zip",
+   "approxBytes": 148000,
+   "downloads": [
+    {
+     "url": "https://archive.ics.uci.edu/static/public/435/ble+rssi+dataset+for+indoor+localization+and+navigation.zip",
+     "kind": "archive",
+     "file": "ble-rssi-dataset.zip",
+     "bytes": null,
+     "sha256": null,
+     "md5": null
+    }
+   ],
+   "contentManifestSha256": null,
+   "licence": {
+    "id": "CC-BY-4.0",
+    "note": "CC BY 4.0 per the UCI repository metadata (ble-datasets.md section 2C). UCI publishes no checksum, so the pin is trust on first use only. No licence file in the archive is known, so none is pinned.",
+    "archiveLicenceFile": null,
+    "archiveLicenceFileSha256": null
+   },
+   "citation": "Mohammadi, M., Al-Fuqaha, A. BLE RSSI Dataset for Indoor localization and Navigation. UCI Machine Learning Repository, DOI 10.24432/C54G80. CC BY 4.0.",
+   "receiver": "iPhone 6S",
+   "beaconHardware": "13 iBeacons (transmit power and interval unknown)",
+   "environment": "first floor of Waldo Library, Western Michigan University",
+   "motion": "static, grid cells",
+   "groundTruth": "cell labels (zones); beacon and cell coordinates exist only as the picture iBeacon_Layout.jpg",
+   "sourceType": "rssi",
+   "capabilities": {"positioning": true, "calibration": false, "detection": true},
+   "mappingLimits": [
+    "only 11 percent (labelled) of the beacon-cell values are detections: no path-loss fit",
+    "ground truth are zone labels; coordinates need a hand-made geometry sidecar (indooro-dataset-geometry/1)",
+    "without the sidecar only fingerprints.csv and detection-stats.json are written (W_GEOMETRY_MISSING)"
+   ],
+   "verifiedIn": "docs/engineering/research/ble-datasets.md, section 2C (UCI BLE RSSI)"
+  }
+ ]
+}

@@ -1,0 +1,40 @@
+{
+ "caveats": [
+  "synthetic schema sample, not a result"
+ ],
+ "comparison": [
+  {
+   "fittedEstimate": 2.0,
+   "fittedHigh": 2.4,
+   "fittedLow": 1.8,
+   "note": "synthetic schema sample",
+   "parameter": "path_loss_n",
+   "simulatorDefault": 2.3,
+   "unit": "1",
+   "verdict": "inside"
+  }
+ ],
+ "dataset": {
+  "doi": "10.5281/zenodo.1618692",
+  "id": "uji-ble-db",
+  "licence": "CC-BY-4.0",
+  "receiver": "Sample Receiver"
+ },
+ "fit": {
+  "campaign": "3",
+  "role": "calibration"
+ },
+ "label": "EXTERNAL REAL DATA, not a measurement by the Indooro team",
+ "origin": "external",
+ "parameters": {
+  "n": {
+   "estimate": 2.0,
+   "high": 2.2,
+   "low": 1.8
+  }
+ },
+ "proposals": [],
+ "report": "uji-library-calibration",
+ "schema": "indooro-model-calibration/1",
+ "tool": "indooro-sim-lab-0.1.0"
+}

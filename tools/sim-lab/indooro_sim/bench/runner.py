@@ -154,8 +154,12 @@ PAIRED_METRICS = ("failureRate", "aisleCorrect", "wrongAisle", "p90", "jumpRate"
 
 
 def assemble(m: dict, suite: str, results: Sequence[dict], strategies: Sequence[str], binary_identity: dict,
-             audit_checks: List[dict], resamples: Optional[int] = None, strategy_info: Optional[List[dict]] = None) -> dict:
-    """Deterministic result document (`indooro-benchmark-result/1`) from the per-run results."""
+             audit_checks: List[dict], resamples: Optional[int] = None, strategy_info: Optional[List[dict]] = None,
+             origin: str = ORIGIN, label: str = LABEL, corpus: Optional[dict] = None, warnings: Optional[List[str]] = None) -> dict:
+    """Deterministic result document (`indooro-benchmark-result/1`) from the per-run results.
+
+    `origin`, `label`, `corpus` and `warnings` are overridden only by the `external-static` suite of the dataset import
+    (`indooro_sim.datasets.static_points`), whose recordings do not come from a corpus manifest."""
     seed = int(m["bootstrapSeed"])
     B = int(resamples or m.get("bootstrapResamples", S.RESAMPLES))
     cells = _runs_by_cell(results, strategies)
@@ -201,11 +205,13 @@ def assemble(m: dict, suite: str, results: Sequence[dict], strategies: Sequence[
     infos = strategy_info or [{"id": s, "pipelineRevision": defaults["strategies"].get(s, {}).get("pipelineRevision"),
                                "configSha256": A.config_hash(s, defaults, results[0]["config"] if results else {})}
                               for s in strategies]
-    doc = {"schema": "indooro-benchmark-result/1", "origin": ORIGIN, "label": LABEL, "suite": suite,
-           "corpus": {"version": m["corpusVersion"], "sha256": C.corpus_hash(m)}, "simlab": {"version": __version__},
+    doc = {"schema": "indooro-benchmark-result/1", "origin": origin, "label": label, "suite": suite,
+           "corpus": corpus or {"version": m["corpusVersion"], "sha256": C.corpus_hash(m)}, "simlab": {"version": __version__},
            "replay": binary_identity, "strategies": infos, "cells": cell_docs, "aggregates": aggregates,
            "comparisons": comparisons, "audit": {"checks": audit_checks}, "warnings": []}
-    if len({c["layout"] for c in cell_docs}) == 1:
+    if warnings is not None:
+        doc["warnings"].extend(warnings)
+    elif len({c["layout"] for c in cell_docs}) == 1:
         doc["warnings"].append("SENSITIVITY STUDY ONLY: this run covers one layout and is not a score")
     if any(c["exploratory"] for c in cell_docs):
         doc["warnings"].append("some cells have fewer than 10 seeds and are exploratory")
