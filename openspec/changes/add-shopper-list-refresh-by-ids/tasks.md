@@ -1,24 +1,24 @@
 ## 0. Preconditions
 
-- [ ] 0.1 Confirm `add-product-availability-and-relocation` (EP-44) is merged: `grep -n "by-ids" api/openapi/indooro-mobile.yaml` finds `/products/by-ids` and `grep -n "availabilityReason" api/openapi/indooro-mobile.yaml` finds the field. If not, stop; do not invent the contract.
-- [ ] 0.2 Record the starting state: `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift test` (Linux builds only the portable targets) and `cd swift/indooro-EinkaeuferFinal && swift test` pass; note results in the PR description.
-- [ ] 0.3 Check no other `swift` lane change is in progress on `ShoppingModels.swift`, `ShoppingListManager.swift`, `ShoppingFeatureViews.swift` (`docs/engineering/backlog.yaml`, EP-74, EP-75, EP-78). If one is, wait.
-- [ ] 0.4 Check how `Packages/IndooroKit/Sources/IndooroNetworking/openapi.yaml` is kept in line with `api/openapi/indooro-mobile.yaml` (script or manual copy) and whether the generated `Components.Schemas.Product` must carry the two new fields; adapt task 4.3 to the result. (Lokal: macOS/Xcode for the generator build.)
-- [ ] 0.5 Create branch `eng/add-shopper-list-refresh-by-ids` from `eng/integration`.
+- [x] 0.1 Confirm `add-product-availability-and-relocation` (EP-44) is merged: `grep -n "by-ids" api/openapi/indooro-mobile.yaml` finds `/products/by-ids` and `grep -n "availabilityReason" api/openapi/indooro-mobile.yaml` finds the field. If not, stop; do not invent the contract.
+- [x] 0.2 Record the starting state: `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift test` (Linux builds only the portable targets) and `cd swift/indooro-EinkaeuferFinal && swift test` pass; note results in the PR description.
+- [x] 0.3 Check no other `swift` lane change is in progress on `ShoppingModels.swift`, `ShoppingListManager.swift`, `ShoppingFeatureViews.swift` (`docs/engineering/backlog.yaml`, EP-74, EP-75, EP-78). If one is, wait.
+- [x] 0.4 Check how `Packages/IndooroKit/Sources/IndooroNetworking/openapi.yaml` is kept in line with `api/openapi/indooro-mobile.yaml` (script or manual copy) and whether the generated `Components.Schemas.Product` must carry the two new fields; adapt task 4.3 to the result. (Lokal: macOS/Xcode for the generator build.)
+- [x] 0.5 Create branch `eng/add-shopper-list-refresh-by-ids` from `eng/integration`.
 
 ## 1. Tests first: models
 
-- [ ] 1.1 `Packages/IndooroKit/Tests/IndooroModelsTests/ProductAvailabilityDecodingTests.swift`: product JSON without the fields, with known values, with `"PAUSED"`, with a number as value, with `null`; encode of a product without availability has exactly the keys `id`, `name`, `price`, `layoutCode`; `Product(id:name:price:layoutCode:)` still compiles. Expected to fail until 2.1.
-- [ ] 1.2 Extend `ShoppingListDecodingTests.swift`: stored item without the four new keys decodes as available; item with the keys round-trips; encoded available item has no new keys.
-- [ ] 1.3 `ShoppingListRefreshTests.swift`: `productIDs` (open only, distinct, ascending, free-text excluded, empty list), `batches` (0, 1, 100, 101, 230 ids), every table row of design decision 3 including relocation chain (relocated twice, relocated to the place it already has, back to available), `updatedAt` unchanged when nothing changed but `availabilityCheckedAt` set, item no longer open at apply time, absent product reported in `unknownProductIDs`, repeated id in the answer (first wins), blank answered `layoutCode` keeps the stored place, `isDue` (never checked, 299 s, 301 s, mixed items).
-- [ ] 1.4 `ShoppingRouteAvailabilityTests.swift`: `ShoppingItemRouting.partition`, `ShoppingListItem.isRoutable`, `ShoppingRouteSnapshot` with `unavailableItems` (default empty keeps existing initialiser calls valid, `unavailableProductCount`, `progressFraction` 1 when only unavailable items remain, `remainingProductCount` excludes them), `ShoppingItemNotice` texts and VoiceOver labels for the four cases (no layout code in any text).
+- [x] 1.1 `Packages/IndooroKit/Tests/IndooroModelsTests/ProductAvailabilityDecodingTests.swift`: product JSON without the fields, with known values, with `"PAUSED"`, with a number as value, with `null`; encode of a product without availability has exactly the keys `id`, `name`, `price`, `layoutCode`; `Product(id:name:price:layoutCode:)` still compiles. Expected to fail until 2.1.
+- [x] 1.2 Extend `ShoppingListDecodingTests.swift`: stored item without the four new keys decodes as available; item with the keys round-trips; encoded available item has no new keys.
+- [x] 1.3 `ShoppingListRefreshTests.swift`: `productIDs` (open only, distinct, ascending, free-text excluded, empty list), `batches` (0, 1, 100, 101, 230 ids), every table row of design decision 3 including relocation chain (relocated twice, relocated to the place it already has, back to available), `updatedAt` unchanged when nothing changed but `availabilityCheckedAt` set, item no longer open at apply time, absent product reported in `unknownProductIDs`, repeated id in the answer (first wins), blank answered `layoutCode` keeps the stored place, `isDue` (never checked, 299 s, 301 s, mixed items).
+- [x] 1.4 `ShoppingRouteAvailabilityTests.swift`: `ShoppingItemRouting.partition`, `ShoppingListItem.isRoutable`, `ShoppingRouteSnapshot` with `unavailableItems` (default empty keeps existing initialiser calls valid, `unavailableProductCount`, `progressFraction` 1 when only unavailable items remain, `remainingProductCount` excludes them), `ShoppingItemNotice` texts and VoiceOver labels for the four cases (no layout code in any text).
 
 ## 2. Model implementation (Linux)
 
-- [ ] 2.1 `IndooroModels/ProductAvailability.swift`: enums of design decision 1 with `init(wire:)`; `Product` gets the two optional fields, a default-valued initialiser and tolerant `init(from:)` / `encode(to:)` (keys only when set).
-- [ ] 2.2 `IndooroModels/ShoppingModels.swift`: four optional item fields with `CodingKeys` and `decodeIfPresent`, `isRoutable`, `ShoppingRouteSnapshot.unavailableItems` (init parameter with default `[]`) and `unavailableProductCount`.
-- [ ] 2.3 `IndooroModels/ShoppingListRefresh.swift`: `productIDs`, `batches`, `apply` (design decision 3, blank answered layout code keeps the stored one), `isDue`, `ShoppingItemRouting.partition`, `ShoppingItemNotice`.
-- [ ] 2.4 Run `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift test --filter IndooroModelsTests`; all of group 1 passes.
+- [x] 2.1 `IndooroModels/ProductAvailability.swift`: enums of design decision 1 with `init(wire:)`; `Product` gets the two optional fields, a default-valued initialiser and tolerant `init(from:)` / `encode(to:)` (keys only when set).
+- [x] 2.2 `IndooroModels/ShoppingModels.swift`: four optional item fields with `CodingKeys` and `decodeIfPresent`, `isRoutable`, `ShoppingRouteSnapshot.unavailableItems` (init parameter with default `[]`) and `unavailableProductCount`.
+- [x] 2.3 `IndooroModels/ShoppingListRefresh.swift`: `productIDs`, `batches`, `apply` (design decision 3, blank answered layout code keeps the stored one), `isDue`, `ShoppingItemRouting.partition`, `ShoppingItemNotice`.
+- [x] 2.4 Run `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift test --filter IndooroModelsTests`; all of group 1 passes.
 
 ## 3. Tour: skip unavailable items (resolver)
 
