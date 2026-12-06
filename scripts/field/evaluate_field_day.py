@@ -45,6 +45,7 @@ import positioning_verdict as pv  # noqa: E402
 import recording_origin  # noqa: E402
 import walk_report  # noqa: E402
 from check_recording_anonymized import check_lines, split_lines  # noqa: E402
+from validate_recording import check_timeline, notes_for_report  # noqa: E402
 
 REPO_ROOT = aw.REPO_ROOT
 LAB_DIR = REPO_ROOT / "tools" / "beacon-lab"
@@ -680,6 +681,10 @@ def evaluate_field_day(
     for stale in ("anonymized", "lab-import"):  # Altlasten früherer Läufe nie mit neuen mischen (nur innerhalb von --out)
         shutil.rmtree(out_dir / stale, ignore_errors=True)
     runs = anonymize_and_verify(recordings, out_dir / "anonymized")  # Schritt 1, Abbruch bei Verstoß
+    quality = [  # Zeitachsen-Hinweise je Aufnahme (validate_recording); Fehler hat Schritt 1 schon abgelehnt
+        f"`{run.path.name}`: Aufnahmequalitaet: {note}"
+        for run in runs for note in notes_for_report(check_timeline(split_lines(run.anonymized.read_text(encoding="utf-8"))))
+    ]
     for run in runs:  # Schritt 2
         print(f"== {run.path.name}", file=sys.stderr)
         process_run(
@@ -697,7 +702,7 @@ def evaluate_field_day(
 
     first_date = date or _first_date(runs)
     lab_note = lab_import(runs, out_dir, site, first_date, lab)  # Schritt 4
-    warnings: List[str] = []
+    warnings: List[str] = list(quality)
     if lab_note.startswith("Fehlgeschlagen"):
         warnings.append(f"Lab-Übergabe: {lab_note}")
     result = DayResult(runs, evaluation, verdict_text, out_dir, date or first_date, store, layout_path, lab_note, warnings)
@@ -739,6 +744,9 @@ def main(
     args = parser.parse_args(argv)
 
     real_swift = replay_runner is None or compare_runner is None
+    if not args.directory.is_dir():  # vor der Swift-Pruefung: der billigere Fehler zuerst
+        print(f"Fehler: Ordner nicht gefunden: {args.directory}", file=sys.stderr)
+        return 2
     try:
         if real_swift:
             ok, reason = swift_available()

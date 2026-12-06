@@ -242,6 +242,50 @@ class Safety(FieldDayCase):
                                 replay_runner=stub.stub_replay_runner, compare_runner=stub.make_compare_runner({}, (P(1), P(1))))
             self.assertEqual(code, 2, target)
 
+    def test_missing_folder_is_reported_before_swift_is_looked_for(self):
+        err = io.StringIO()
+        with mock.patch.object(efd, "swift_available", return_value=(False, "`swift` nicht gefunden.")), contextlib.redirect_stderr(err):
+            code = efd.main([str(self.root / "nope"), "--out", str(self.out), "--layout", str(LAYOUT)])
+        self.assertEqual(code, 2)
+        self.assertIn("Ordner nicht gefunden", err.getvalue())
+        self.assertNotIn("swift", err.getvalue().replace("Swift", ""))
+
+    def test_file_instead_of_folder_is_reported_before_swift_is_looked_for(self):
+        err = io.StringIO()
+        target = self.incoming / "rehearsal-eval-1.jsonl"
+        with mock.patch.object(efd, "swift_available", return_value=(False, "`swift` nicht gefunden.")), contextlib.redirect_stderr(err):
+            code = efd.main([str(target), "--out", str(self.out), "--layout", str(LAYOUT)])
+        self.assertEqual(code, 2)
+        self.assertIn("Ordner nicht gefunden", err.getvalue())
+
+    def test_a_time_jump_is_listed_like_an_anonymity_violation(self):
+        path = self.incoming / "rehearsal-eval-2.jsonl"
+        lines = path.read_text(encoding="utf-8").splitlines()
+        last = json.loads(lines[-1])
+        last["t"] = last["t"] + 20000
+        path.write_text("\n".join(lines + [json.dumps(last)]) + "\n", encoding="utf-8")
+        code, _, err = self.run_day(profiles(P(2.0), [P(1.4)] * 3))
+        self.assertEqual(code, 1)
+        self.assertIn("rehearsal-eval-2.jsonl", err)
+        self.assertIn("[time-jump]", err)
+        self.assertEqual(self.compare_calls, [])
+        self.assertFalse((self.out / "BERICHT.md").exists())
+
+    def test_a_measurement_gap_is_noted_per_recording(self):
+        path = self.incoming / "rehearsal-eval-2.jsonl"
+        records = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+        times = [r["t"] for r in records if r["type"] == "measurement"]
+        start = times[0] + 20
+        kept = [r for r in records if not (r["type"] == "measurement" and start < r["t"] < start + 15)]
+        self.assertLess(len(kept), len(records))
+        path.write_text("\n".join(json.dumps(r, sort_keys=True) for r in kept) + "\n", encoding="utf-8")
+        code, _, _ = self.run_day(profiles(P(2.0), [P(1.4)] * 3))
+        self.assertEqual(code, 0)
+        report = self.report()
+        self.assertIn("`rehearsal-eval-2.jsonl`: Aufnahmequalitaet", report)
+        self.assertIn("[measurement-gap]", report)
+        self.assertEqual(report.count("Aufnahmequalitaet"), 1)
+
     def test_offline_fails_without_a_local_layout_and_never_fetches(self):
         fetched = []
         err = io.StringIO()
