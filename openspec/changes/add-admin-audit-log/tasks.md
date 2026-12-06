@@ -51,6 +51,7 @@
 ## 7. Final verification
 
 - [x] 7.1 `cd backend/indooro_server && ./mvnw -B test` and the contract commands of 4.2 are green (backend as in 3.6; `contract:breaking:static`, `contract:types:check`, `contract:test` 55/55 green); `git diff --stat` stays within the files named in the proposal.
+- [ ] 6.4 `(Mensch: Baselines prüfen)` Visual screenshots of store detail (390x844, 768x1024, 1440x900) differ because EP-48 adds the "Alle Änderungen" link to the audit section heading and the page now wraps at narrow widths; check and regenerate in a PR that shows them (D-10, not done in the cloud).
 - [ ] 7.2 `(Lokal: PostgreSQL)` Run `AuditLogGuardPostgresIT` and `UnderlayPostgresIT` against an isolated database with Flyway enabled; record the result in the PR (nobody on Linux without a database may tick this task).
 - [ ] 7.3 `(Mensch: Team)` Decide the open questions in `design.md` (retention, fail-fast for unscoped store entities, export, actor visibility); no task above depends on the answers.
 - [ ] 7.4 Set the status in `docs/engineering/backlog.yaml` for EP-48 and run `npx -y @fission-ai/openspec@1.3.1 validate add-admin-audit-log --strict`.
