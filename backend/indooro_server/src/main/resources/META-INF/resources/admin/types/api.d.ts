@@ -726,7 +726,7 @@ export interface paths {
         put?: never;
         /**
          * Give a Keycloak user admin-UI access with a role and scope.
-         * @description store-manager needs storeId, region-manager needs regionId, admin has neither. Region and store must be active. One active assignment per Keycloak subject (409 otherwise). Writes an audit entry USER_ACCESS/CREATE.
+         * @description store-manager, store-editor and store-viewer need storeId, region-manager needs regionId, admin has neither. Region and store must be active. One active assignment per Keycloak subject (409 otherwise). Writes an audit entry USER_ACCESS/CREATE.
          */
         post: operations["createAccessAssignment"];
         delete?: never;
@@ -2681,7 +2681,7 @@ export interface components {
             username?: string;
             email?: string | null;
             /** @enum {string} */
-            role?: "admin" | "region-manager" | "store-manager";
+            role?: "admin" | "region-manager" | "store-manager" | "store-editor" | "store-viewer";
             scope?: {
                 /** Format: uuid */
                 regionId?: string | null;
@@ -2760,7 +2760,7 @@ export interface components {
             /** Format: email */
             email?: string | null;
             /** @enum {string} */
-            role: "admin" | "region-manager" | "store-manager";
+            role: "admin" | "region-manager" | "store-manager" | "store-editor" | "store-viewer";
             /**
              * Format: uuid
              * @description Required for region-manager, otherwise null.
@@ -2779,7 +2779,7 @@ export interface components {
             username?: string;
             email?: string | null;
             /** @enum {string} */
-            role?: "admin" | "region-manager" | "store-manager";
+            role?: "admin" | "region-manager" | "store-manager" | "store-editor" | "store-viewer";
             /** Format: uuid */
             regionId?: string | null;
             regionName?: string | null;

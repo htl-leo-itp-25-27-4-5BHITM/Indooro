@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { candidateAccess, candidateNavigationPath, visibleRoutes } from "./routes.ts";
+import { candidateAccess, candidateNavigationPath, canManageStore, canWrite, isStoreScoped, visibleRoutes } from "./routes.ts";
 
 test("navigation follows current staff roles", () => {
   assert.equal(visibleRoutes("admin").length, 11);
@@ -74,4 +74,55 @@ test("access assignments are an admin-only entry inside the new shell", () => {
   assert.equal(candidateAccess("/admin/next/access/", "region-manager"), "forbidden");
   assert.equal(candidateAccess("/admin/next/access/", "store-manager"), "forbidden");
   assert.equal(candidateAccess("/admin/next/access/", "viewer"), "forbidden");
+});
+
+test("store staff roles see the routes of the store manager", () => {
+  const labels = visibleRoutes("store-manager").map((route) => route.label);
+  assert.deepEqual(visibleRoutes("store-editor").map((route) => route.label), labels);
+  assert.deepEqual(visibleRoutes("store-viewer").map((route) => route.label), labels);
+});
+
+test("store staff roles are scoped to their own store in direct links", () => {
+  for (const role of ["store-editor", "store-viewer"]) {
+    assert.equal(candidateAccess("/admin/next/stores/detail/", role, "store-1", "store-1"), "allowed");
+    assert.equal(candidateAccess("/admin/next/stores/detail/", role, "store-2", "store-1"), "forbidden");
+    assert.equal(candidateAccess("/admin/next/stores/detail/", role), "forbidden");
+    assert.equal(candidateAccess("/admin/next/stores/readiness/", role, "store-1", "store-1"), "allowed");
+    assert.equal(candidateAccess("/admin/next/stores/anchors/", role, "store-2", "store-1"), "forbidden");
+    assert.equal(candidateAccess("/admin/next/editor/", role, "store-1", "store-1"), "allowed");
+    assert.equal(candidateAccess("/admin/next/editor/", role, "store-2", "store-1"), "forbidden");
+    assert.equal(candidateAccess("/admin/next/editor/", role), "forbidden");
+    assert.equal(candidateAccess("/admin/next/stores/", role), "allowed");
+    assert.equal(candidateAccess("/admin/next/beacons/", role), "allowed");
+    assert.equal(candidateAccess("/admin/next/products/", role), "allowed");
+    assert.equal(candidateAccess("/admin/next/stores/new/", role), "forbidden");
+    assert.equal(candidateAccess("/admin/next/regions/", role), "forbidden");
+    assert.equal(candidateAccess("/admin/next/access/", role), "forbidden");
+    assert.equal(candidateAccess("/admin/next/categories/", role), "forbidden");
+  }
+});
+
+test("editor link of store staff roles carries the store id", () => {
+  for (const role of ["store-editor", "store-viewer"]) {
+    const editor = visibleRoutes(role).find((route) => route.label === "Layout Editor")!;
+    assert.equal(candidateNavigationPath(editor, { subject: "s", username: "u", email: null, role, scope: { regionId: null, regionName: null, storeId: "store-1", storeName: "Linz" } }), "/admin/next/editor/?storeId=store-1");
+  }
+});
+
+test("capability helpers mirror the backend role matrix", () => {
+  const table: Array<[string, boolean, boolean, boolean]> = [
+    ["admin", false, true, true],
+    ["region-manager", false, true, true],
+    ["store-manager", true, true, true],
+    ["store-editor", true, true, false],
+    ["store-viewer", true, false, false],
+    ["unknown", false, false, false]
+  ];
+  for (const [role, scoped, write, manage] of table) {
+    assert.equal(isStoreScoped(role), scoped, `${role} isStoreScoped`);
+    assert.equal(canWrite(role), write, `${role} canWrite`);
+    assert.equal(canManageStore(role), manage, `${role} canManageStore`);
+  }
+  assert.equal(canWrite(null), false);
+  assert.equal(isStoreScoped(undefined), false);
 });
