@@ -12,8 +12,8 @@
 - [x] 1.1 Write failing tests first: `src/ui/components/ProvenanceBadge.test.tsx` (exhaustive over the origin union, label and title per origin, dataset name for `external`), `src/ui/App.test.tsx` addition (bar present on `#/`, a campaign page and `#/benchmark`; neutral text without data; no dismiss control).
 - [x] 1.2 Implement the single origin table (`ORIGIN_PRESENTATION`) in `src/ui/components/Badge.tsx` replacing `ORIGIN_LABEL`, add `ProvenanceBadge.tsx`, and make `OriginBadge` a thin wrapper so existing call sites keep compiling.
 - [x] 1.3 Add the persistent provenance bar to `Shell` in `src/ui/App.tsx` (replaces the `hasSynthetic` banner logic, same test ids kept where e2e tests use them); derive the origin set from campaign floor plan, runs and loaded benchmark/comparison files.
-- [ ] 1.4 Carry the origin text into `RunSelect`, `PageHeader` users, metric tables, `src/report/reportModel.ts` / `renderHtml.ts` (text and dataset citation) and `src/report/exports.ts` (CSV column `origin`, JSON field `origin`); extend `report.test.tsx` and `reportModel.test.ts`.
-- [ ] 1.5 Add a statistics-page test that mixed origins never produce a pooled aggregate (`src/ui/pages/StatisticsPage.test.tsx`), and implement the guard in the aggregation call site.
+- [x] 1.4 Carry the origin text into `RunSelect`, `PageHeader` users, metric tables, `src/report/reportModel.ts` / `renderHtml.ts` (text and dataset citation) and `src/report/exports.ts` (CSV column `origin`, JSON field `origin`); extend `report.test.tsx` and `reportModel.test.ts`.
+- [x] 1.5 Add a statistics-page test that mixed origins never produce a pooled aggregate (`src/ui/pages/StatisticsPage.test.tsx`), and implement the guard in the aggregation call site.
 
 ## 2. Benchmark result import and pages
 
@@ -30,18 +30,18 @@
 - [ ] 3.3 Write `src/positioning/benchmarkMetrics.test.ts` that loads every `../sim-lab/benchmark/vectors/metrics/*.json` and expects the documented values; implement `src/positioning/benchmarkMetrics.ts` (epoch grid, zero-order hold, interpolation, partition, jump, jitter, time to first fix, recovery) until green.
 - [ ] 3.4 Implement `src/positioning/aisleMetrics.ts` on top of the spatial runner found in 0.2 (no own segmentation) with the confusion table builder; add the scan test "aisle segmentation defined only in the spatial module".
 - [ ] 3.5 Implement `src/ui/pages/benchmark/BenchmarkRunsPage.tsx`: import of comparison file plus recording plus layout, error-over-time chart (failures as gaps, speed band), aisle confusion table, floor plan with wrong-aisle markers (reuse `src/map`), summary mismatch callout; Testing Library tests with the v2 sample.
-- [ ] 3.6 Show the recording's `source` (scenario and seed, or dataset citation and licence) on the run page and in its export.
+- [x] 3.6 Show the recording's `source` (scenario and seed, or dataset citation and licence) on the run page and in its export.
 
 ## 4. Belief view
 
-- [ ] 4.1 Add `samples/estimator-debug-sample.jsonl` (header plus 5 belief epochs matching the v2 sample) and `src/data/estimatorDebug.test.ts` (valid, wrong hash, malformed lines, mass check).
-- [ ] 4.2 Implement `src/data/estimatorDebug.ts` and the optional "Belief" layer in `src/ui/pages/ReplayPage.tsx` / `src/map` (cell heat, aisle posterior bar, disabled state with "Keine Debug-Daten geladen"); test the enabled and disabled states.
+- [x] 4.1 Add `samples/estimator-debug-sample.jsonl` (header plus 5 belief epochs matching the v2 sample) and `src/data/estimatorDebug.test.ts` (valid, wrong hash, malformed lines, mass check).
+- [x] 4.2 Implement `src/data/estimatorDebug.ts` and the optional "Belief" layer in `src/ui/pages/ReplayPage.tsx` / `src/map` (cell heat, aisle posterior bar, disabled state with "Keine Debug-Daten geladen"); test the enabled and disabled states.
 
 ## 5. Cleanup, docs, CI
 
-- [ ] 5.1 Remove `generate:samples` from `tools/beacon-lab/package.json` and add `src/data/packageScripts.test.ts` (every script naming a file under `scripts/` refers to an existing file).
-- [ ] 5.2 Update docs: `docs/ALGORITHMS.md` lead paragraph "Rolle" with the required sentence and link to `tools/sim-lab/docs/BENCHMARK.md`; `docs/TESTING.md` without numeric counts (commands only); `docs/ARCHITECTURE.md` new modules; `README.md` section "Benchmark-Ansicht" and the shared file locations; ComparePage title suffix "(Lab-Näherung)"; add a documentation test for the role sentence.
-- [ ] 5.3 Add the two path entries to both trigger lists of `.github/workflows/beacon-lab.yaml`; add a small test or workflow-lint step that parses the YAML and checks the paths.
+- [x] 5.1 Remove `generate:samples` from `tools/beacon-lab/package.json` and add `src/data/packageScripts.test.ts` (every script naming a file under `scripts/` refers to an existing file).
+- [x] 5.2 Update docs: `docs/ALGORITHMS.md` lead paragraph "Rolle" with the required sentence and link to `tools/sim-lab/docs/BENCHMARK.md`; `docs/TESTING.md` without numeric counts (commands only); `docs/ARCHITECTURE.md` new modules; `README.md` section "Benchmark-Ansicht" and the shared file locations; ComparePage title suffix "(Lab-Näherung)"; add a documentation test for the role sentence.
+- [x] 5.3 Add the two path entries to both trigger lists of `.github/workflows/beacon-lab.yaml`; add a small test or workflow-lint step that parses the YAML and checks the paths.
 - [ ] 5.4 Add the Playwright spec `e2e/benchmark.spec.ts` (design D10) and run it locally against `vite preview`; update `e2e/helpers.ts` if needed. Check that all four aisle shares render together and the calibration counts are visible.
 
 ## 6. Verification and hand-over

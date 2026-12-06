@@ -180,6 +180,20 @@ export interface ComparisonResult { results: EvaluationResult[]; commonEpochs: n
 React-Komponenten. Die Karte rendert per SVG im Layout-Koordinatensystem (`viewBox` in Layout-Einheiten,
 `preserveAspectRatio="xMidYMid meet"`, also keine Verzerrung). Zoomen und Verschieben erfolgen über eine viewBox-Transformation.
 
+## Benchmark-Ansicht (EP-11)
+
+| Modul | Aufgabe |
+| --- | --- |
+| `src/core/origin.ts` | `ORIGIN_PRESENTATION`: einzige Tabelle der Herkunftstexte (`measured` als `real`, `external`, `simulated`, `synthetic`, `unknown`) |
+| `src/ui/components/ProvenanceBadge.tsx`, `ProvenanceBar.tsx` | Badge je Herkunft; nicht ausblendbare Leiste im Shell auf jeder Route |
+| `src/ui/state/provenance.ts`, `loaded.ts` | Herkunftsmenge aus Kampagne, Benchmark-Ergebnissen und Einzelläufen; im Speicher gehaltene Dateien (nicht persistiert) |
+| `src/data/benchmarkResult.ts` | handgeschriebener Validator für `indooro-benchmark-result/1` (Codes `benchmark-json`, `-schema`, `-version`, `-origin-missing`, `-cell`) |
+| `src/data/positionComparison.ts`, `recordingTruth.ts`, `runPairing.ts` | `indooro-position-comparison/1` und `/2`, Wahrheit aus der Aufnahme, Paarung über SHA-256 |
+| `src/data/estimatorDebug.ts` | Verbraucherseite von `indooro-estimator-debug/1` (Belief-Ebene im Replay) |
+| `src/ui/pages/benchmark/*` | Seiten `#/benchmark`, `/compare`, `/runs` |
+
+Die Gang-Kennzahlen (`aisleMetrics`, `benchmarkMetrics`) fehlen noch: sie brauchen die Gangsegmentierung des TypeScript-Läufers von `define-spatial-store-model`; das Lab bringt keine eigene mit.
+
 ## Grundsätze
 
 1. **Rohdaten sind unveränderlich.** Filter erzeugen neue Arrays. Jede Transformation beim Import steht in

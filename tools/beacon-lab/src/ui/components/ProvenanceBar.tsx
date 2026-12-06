@@ -35,7 +35,7 @@ export function ProvenanceBar({ entries }: { entries: readonly ProvenanceEntry[]
   const warn = notice !== null;
   return (
     <div
-      className={`border-b px-6 py-2 text-xs ${warn ? "border-synthetic/30 bg-synthetic/10 text-synthetic" : "border-line bg-page text-muted"}`}
+      className={`border-b px-6 py-1.5 text-xs ${warn ? "border-synthetic/30 bg-synthetic/10 text-synthetic" : "border-line bg-page text-muted"}`}
       role="note"
       aria-label="Herkunft der geladenen Daten"
       data-testid="provenance-bar"
@@ -55,12 +55,12 @@ export function ProvenanceBar({ entries }: { entries: readonly ProvenanceEntry[]
             </span>
           ))
         )}
+        {notice && (
+          <span className="min-w-0 flex-1 basis-[28rem] font-medium" data-testid="synthetic-banner">
+            {notice}
+          </span>
+        )}
       </div>
-      {notice && (
-        <p className="mt-1 font-medium" data-testid="synthetic-banner">
-          {notice}
-        </p>
-      )}
     </div>
   );
 }
