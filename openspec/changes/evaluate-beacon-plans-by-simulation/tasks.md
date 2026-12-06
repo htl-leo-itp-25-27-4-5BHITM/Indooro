@@ -32,19 +32,19 @@
 - [x] 4.1 Write `plan_eval/schema/indooro-plan-evaluation-1.schema.json` (forbid `passed`, `ok`, `verdict` in `evidence`) with valid and invalid samples and `tests/plan_eval/test_report_schema.py`.
 - [x] 4.2 Implement `report.py` and `evidence.py`: JSON assembly (design D9, D10), Markdown with German and English label banner, sections "Remaining field checks" and "Limits", determinism (sorted, fixed formats, no timestamps or absolute paths); golden-file test with the stub.
 - [x] 4.3 Add the `plan-eval` subcommand to `indooro_sim/cli.py` (options of design D1, exit codes 0/2/3, `--no-replay`, `--suite`, `--jobs`) and tests via `subprocess` (coverage-only mode without a replay binary, failure message naming plan/scenario/world/seed).
-- [ ] 4.4 Write `tools/sim-lab/docs/PLAN_EVALUATION.md` (inputs, how to read each table and map, why the headline is the worst world, limits, remaining field checks, how the evidence envelope is meant to be consumed, relation to the planner and the Lab's placement simulation) and link it from `tools/sim-lab/README.md`.
+- [x] 4.4 Write `tools/sim-lab/docs/PLAN_EVALUATION.md` (inputs, how to read each table and map, why the headline is the worst world, limits, remaining field checks, how the evidence envelope is meant to be consumed, relation to the planner and the Lab's placement simulation) and link it from `tools/sim-lab/README.md`.
 
 ## 5. Real run
 
 - [x] 5.1 Run the planner on the demo layout, create a variant plan by hand (one beacon moved by 3 m, one removed), and run `simlab plan-eval` with `--suite quick` using the real `indooro-replay` in the CI container; confirm that `ruleCoverage` equals the planner's reported coverage for the unmodified plan.
-- [ ] 5.2 Run the default suite for the same two plans; inspect the hot-spot SVG and the comparison table; record in the PR description the headline numbers, the label check and whether the variant is distinguishable from the reference (do not call any plan best).
-- [ ] 5.3 Measure runtimes (quick, default, leave-one-out part) on the CI runner with `--jobs 4`; adjust the suite sizes within the spec (quick fixed by the spec) and write the numbers into `design.md` and `PLAN_EVALUATION.md`.
+- [x] 5.2 Run the default suite for the same two plans; inspect the hot-spot SVG and the comparison table; record in the PR description the headline numbers, the label check and whether the variant is distinguishable from the reference (do not call any plan best).
+- [x] 5.3 Measure runtimes (quick, default, leave-one-out part) on the CI runner with `--jobs 4`; adjust the suite sizes within the spec (quick fixed by the spec) and write the numbers into `design.md` and `PLAN_EVALUATION.md`.
 - [x] 5.4 Add a CI job step (in `.github/workflows/benchmark.yaml` created by the harness change, or a new `plan-eval.yaml` if that file is not owned by this change) that runs `simlab plan-eval --suite quick` on the demo layout with the stub binary on pull requests touching `tools/sim-lab/indooro_sim/plan_eval/**`, and the real binary nightly.
 
 ## 6. Interfaces and hand-over
 
 - [ ] 6.1 Send the evidence envelope field names (design D10) to the owner of `add-staged-store-readiness` through a PR comment on that change and record any change request in `design.md` Open Questions; do not edit that change.
 - [ ] 6.2 (Mensch: team) Review the report wording ("Modellprognose, keine Messung", remaining field checks, limits) with the person who talks to the store contact; record edits.
-- [ ] 6.3 Run `pytest tools/sim-lab/tests/plan_eval -q` (no Swift needed) and the integration run of 5.1; run `npx -y @fission-ai/openspec@1.3.1 validate evaluate-beacon-plans-by-simulation --strict` and `validate --all --strict`.
-- [ ] 6.4 Tick finished checkboxes; write the PR status note (interfaces confirmed in 0.2 and 0.3, runtimes, headline numbers for the demo plan with the explicit statement that they are simulated, open questions); small logical commits pushed often on branch `eng/evaluate-beacon-plans-by-simulation`.
+- [x] 6.3 Run `pytest tools/sim-lab/tests/plan_eval -q` (no Swift needed) and the integration run of 5.1; run `npx -y @fission-ai/openspec@1.3.1 validate evaluate-beacon-plans-by-simulation --strict` and `validate --all --strict`.
+- [x] 6.4 Tick finished checkboxes; write the PR status note (interfaces confirmed in 0.2 and 0.3, runtimes, headline numbers for the demo plan with the explicit statement that they are simulated, open questions); small logical commits pushed often on branch `eng/evaluate-beacon-plans-by-simulation`.
 - [ ] 6.5 (Integration, needs `add-staged-store-readiness` merged) Verify an advisory report can be attached through its evidence endpoint as `COVERAGE_PLAN`. Report and envelope work can finish independently.
