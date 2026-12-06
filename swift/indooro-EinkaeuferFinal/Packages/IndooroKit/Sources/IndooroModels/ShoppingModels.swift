@@ -217,7 +217,7 @@ public struct ShoppingListItem: Codable, Identifiable, Hashable, Sendable {
     }
 
     public var effectiveSortOrder: Int {
-        sortOrder ?? Int(addedAt.timeIntervalSince1970 * 1000)
+        sortOrder ?? NumericConversion.clampedInt(addedAt.timeIntervalSince1970 * 1000)
     }
 
     public var trimmedNote: String? {
