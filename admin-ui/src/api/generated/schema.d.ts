@@ -1355,6 +1355,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stores/{storeId}/layout/versions/{layoutId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copy a version of the store into a new DRAFT.
+         * @description Works for DRAFT, ACTIVE and ARCHIVED sources. Never changes an existing version or the active version. The change note is "Wiederhergestellt aus Version N", followed by a colon and the optional request note.
+         */
+        post: operations["restoreStoreLayoutVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stores/{storeId}/layout/editor-context": {
         parameters: {
             query?: never;
@@ -2774,6 +2794,13 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             activatedAt?: string | null;
+            changeNote?: string | null;
+            createdByLabel?: string | null;
+            createdByRole?: string | null;
+            elementCount?: number | null;
+        };
+        LayoutRestoreRequest: {
+            changeNote?: string | null;
         };
         EditorContextResponse: {
             store?: {
@@ -5488,6 +5515,38 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: components["responses"]["StoreLayoutOk"];
+            400: components["responses"]["ValidationFailed"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    restoreStoreLayoutVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+                layoutId: components["parameters"]["LayoutIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LayoutRestoreRequest"];
+            };
+        };
+        responses: {
+            /** @description New DRAFT version. */
+            201: {
+                headers: {
+                    /** @description URL of the new version (GET /api/stores/{storeId}/layout/versions/{layoutId}). */
+                    Location: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreLayoutResponse"];
+                };
+            };
             400: components["responses"]["ValidationFailed"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
