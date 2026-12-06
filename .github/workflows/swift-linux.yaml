@@ -84,6 +84,11 @@ jobs:
             --layout "$FIX/layout-synthetic-testraum.json" --strategies trilateration,kalman2
           test $? -eq 2
 
+      - name: indooro-replay exit codes (tests must run, not skip)
+        run: |
+          swift test --skip-build --filter ReplayCLIExitCodeTests 2>&1 | tee /tmp/replay-cli.log
+          grep -E "Executed 4 tests, with 0 failures" /tmp/replay-cli.log
+
       - name: Repeat navigation tests in separate processes (hash seed differs per process)
         run: |
           for run in 1 2; do

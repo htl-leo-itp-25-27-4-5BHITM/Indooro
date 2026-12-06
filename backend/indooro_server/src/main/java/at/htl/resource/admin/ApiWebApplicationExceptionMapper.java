@@ -46,7 +46,9 @@ public class ApiWebApplicationExceptionMapper implements ExceptionMapper<WebAppl
         String path = uriInfo == null ? "unknown" : uriInfo.getPath();
         String message = normalizeMessage(exception, status);
         boolean serverError = status >= 500;
-        String correlationId = serverError ? UUID.randomUUID().toString() : null;
+        String correlationId = serverError
+                ? at.htl.config.RequestIds.current().orElseGet(() -> UUID.randomUUID().toString())
+                : null;
 
         try {
             errorLogService.record(status, method, path, message, exception, correlationId, isAuthenticated());
