@@ -101,6 +101,7 @@ changes:
   - {id: fix-remaining-doc-path-drift, ep: EP-98, program: quality, wave: 6, cloud: 1, lane: docs, depends_on: [], soft: [EP-30], status: ready}
   - {id: fix-ops-script-test-discovery,        ep: EP-95, program: quality,     wave: 6, cloud: 1, lane: ci,       depends_on: [],                   soft: [EP-28, EP-71],      status: merged}
   - {id: improve-search-compound-query-matching, ep: EP-96, program: shopper, wave: 6, cloud: 1, lane: backend-shopper, depends_on: [EP-42], soft: [EP-44, EP-70, EP-21], status: merged-open-human-tasks}
+  - {id: fix-recording-marker-combining-scalars, ep: EP-105, program: quality, wave: 6, cloud: 1, lane: recording, depends_on: [EP-03], soft: [EP-69], status: ready}
   - {id: fix-layout-decoding-number-overflow, ep: EP-104, program: quality, wave: 6, cloud: 1, lane: swift, depends_on: [EP-01], soft: [EP-69], status: in-progress}
 lanes:
   swift: "swift/indooro-EinkaeuferFinal/** : one writing session at a time"
@@ -120,6 +121,7 @@ lanes:
   admin-ui: "admin-ui/src/*.tsx, *.ts and style.css outside admin-ui/src/editor/** (lane editor, layout) and outside the catalogue pages CatalogImport.tsx, ProductCsvImport.tsx, ProductsPage.tsx (lane catalog), plus admin-ui/tests/browser/** and admin-ui/playwright.config.ts: one writing change at a time; BeaconsPage.tsx follows EP-14 (layout lane) first"
   field: "scripts/field/** : one writing change at a time (EP-64 harden-field-scripts, EP-65 add-recording-anonymisation-tool; EP-03 and EP-25 touch single files there, see lane_notes)"
 lane_notes:
+  - "EP-105 (fix-recording-marker-combining-scalars, lane recording) edits only RecordingMetadata (NavigationReplay.swift lines 354-375), RecordingMetadataTests and RecordingConformanceTests. It may run beside a swift-lane change that touches none of these files (checked 2026-12-06: PRs 433, 436, 444 do not; EP-69 only flips its known-defect test afterwards, see its task 3.3); otherwise it waits."
   - "EP-01, EP-03 and EP-05 all edit NavigationReplay.swift; EP-01 and EP-05 edit Packages/IndooroKit/Package.swift. Tasks of EP-03 under swift/ run only while no swift-lane change is in progress, and after EP-01 is merged."
   - "EP-06 adds benchmark entries under tools/sim-lab; EP-10 touches the benchmark interface. Both do this only when no simlab-lane change is in progress."
   - "Flyway: take the next free number at merge time (latest on main: V20)."
