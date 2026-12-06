@@ -146,6 +146,67 @@ class StackScript(unittest.TestCase):
         shutil.copy(STACK_SH, script)
         return script
 
+
+    def fake_bin(self, tmp, docker_exit=0, curl_out="000"):
+        """Fake docker/curl recording calls, so stack.sh runs without Docker or network."""
+        log = os.path.join(tmp, "calls.log")
+        for name, body in (("docker", 'echo "docker $@" >> "%s"\nexit %d\n' % (log, docker_exit)),
+                           ("curl", 'echo "curl $@" >> "%s"\nprintf %s\n' % (log, curl_out))):
+            path = os.path.join(tmp, name)
+            with open(path, "w") as handle:
+                handle.write("#!/bin/sh\n" + body)
+            os.chmod(path, 0o755)
+        return log, clean_env(PATH=tmp + os.pathsep + os.environ["PATH"])
+
+    def test_reset_yes_and_down_scope_to_project(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            script = self.make_tree(tmp)
+            open(os.path.join(tmp, ".env"), "w").close()
+            log, env = self.fake_bin(tmp)
+            self.assertEqual(self.run_stack("down", script=script, cwd=tmp, env=env).returncode, 0)
+            self.assertEqual(self.run_stack("reset", "--yes", script=script, cwd=tmp, env=env).returncode, 0)
+            calls = read_lines(log)
+            self.assertEqual(len(calls), 2, calls)
+            for call in calls:
+                self.assertIn("compose -p indooro-dev -f docker-compose.yml -f docker-compose.dev.yml", call)
+            self.assertNotIn(" -v", calls[0])
+            self.assertTrue(calls[1].endswith("down -v --remove-orphans"), calls[1])
+
+    def test_seed_without_backend_exits_1_and_skips_seed_script(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            script = self.make_tree(tmp)
+            open(os.path.join(tmp, ".env"), "w").close()
+            marker = os.path.join(tmp, "seed_ran")
+            seed = os.path.join(tmp, "fake_seed.py")
+            with open(seed, "w") as handle:
+                handle.write("open(%r, 'w').close()\n" % marker)
+            _, env = self.fake_bin(tmp)
+            env["STACK_SEED_SCRIPT"] = seed
+            result = self.run_stack("seed", script=script, cwd=tmp, env=env)
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertIn("stack.sh backend", result.stderr)
+            self.assertFalse(os.path.exists(marker))
+
+    def test_up_timeout_names_service_and_log_command(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            script = self.make_tree(tmp)
+            _, env = self.fake_bin(tmp)  # docker succeeds (postgres ready), curl answers 000 (Keycloak never ready)
+            env["STACK_WAIT_SECONDS"] = "0"
+            result = self.run_stack("up", script=script, cwd=tmp, env=env)
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertIn("Keycloak", result.stderr)
+            self.assertIn("docker compose -p indooro-dev logs keycloak", result.stderr)
+
+    def test_status_exit_code_follows_services(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            script = self.make_tree(tmp)
+            open(os.path.join(tmp, ".env"), "w").close()
+            _, env = self.fake_bin(tmp)
+            result = self.run_stack("status", script=script, cwd=tmp, env=env)
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(len(result.stdout.strip().splitlines()), 3)
+            self.assertIn("keycloak", result.stdout)
+
     @staticmethod
     def parse_env(path):
         values = {}
