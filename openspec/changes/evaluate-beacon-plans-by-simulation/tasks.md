@@ -29,9 +29,9 @@
 
 ## 4. Report, schema, CLI
 
-- [ ] 4.1 Write `plan_eval/schema/indooro-plan-evaluation-1.schema.json` (forbid `passed`, `ok`, `verdict` in `evidence`) with valid and invalid samples and `tests/plan_eval/test_report_schema.py`.
-- [ ] 4.2 Implement `report.py` and `evidence.py`: JSON assembly (design D9, D10), Markdown with German and English label banner, sections "Remaining field checks" and "Limits", determinism (sorted, fixed formats, no timestamps or absolute paths); golden-file test with the stub.
-- [ ] 4.3 Add the `plan-eval` subcommand to `indooro_sim/cli.py` (options of design D1, exit codes 0/2/3, `--no-replay`, `--suite`, `--jobs`) and tests via `subprocess` (coverage-only mode without a replay binary, failure message naming plan/scenario/world/seed).
+- [x] 4.1 Write `plan_eval/schema/indooro-plan-evaluation-1.schema.json` (forbid `passed`, `ok`, `verdict` in `evidence`) with valid and invalid samples and `tests/plan_eval/test_report_schema.py`.
+- [x] 4.2 Implement `report.py` and `evidence.py`: JSON assembly (design D9, D10), Markdown with German and English label banner, sections "Remaining field checks" and "Limits", determinism (sorted, fixed formats, no timestamps or absolute paths); golden-file test with the stub.
+- [x] 4.3 Add the `plan-eval` subcommand to `indooro_sim/cli.py` (options of design D1, exit codes 0/2/3, `--no-replay`, `--suite`, `--jobs`) and tests via `subprocess` (coverage-only mode without a replay binary, failure message naming plan/scenario/world/seed).
 - [ ] 4.4 Write `tools/sim-lab/docs/PLAN_EVALUATION.md` (inputs, how to read each table and map, why the headline is the worst world, limits, remaining field checks, how the evidence envelope is meant to be consumed, relation to the planner and the Lab's placement simulation) and link it from `tools/sim-lab/README.md`.
 
 ## 5. Real run

@@ -8,6 +8,7 @@ import csv
 import hashlib
 import json
 import math
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Optional, Sequence, Tuple
@@ -15,6 +16,13 @@ from typing import List, Optional, Sequence, Tuple
 PLANNER_HEADER = ("minor", "x_m", "y_m", "mount", "notes")
 LAB_HEADER = ("minor", "x_le", "y_le", "mount", "notes")
 MIN_BEACONS_WALKING = 3
+PLAN_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
+
+
+def default_plan_id(path) -> str:
+    """File stem with every character outside `[A-Za-z0-9_.-]` replaced by `-` (ids are used in output file names)."""
+    stem = re.sub(r"[^A-Za-z0-9_.-]", "-", Path(path).stem).strip("-.") or "plan"
+    return stem[:64]
 
 
 class PlanEvalError(ValueError):
@@ -109,7 +117,7 @@ def load_plan(path, plan_id: Optional[str] = None) -> Plan:
         except ValueError as e:
             raise PlanEvalError("E_PLAN_UNREADABLE", f"{p.name}: minor is not an integer: {row[0]!r}") from e
         beacons.append(PlanBeacon(minor, _number(row[1], "x", p.name), _number(row[2], "y", p.name), row[3], row[4]))
-    return Plan(plan_id or p.stem, p.name, kind, tuple(beacons), sha256_bytes(raw))
+    return Plan(plan_id or default_plan_id(p), p.name, kind, tuple(beacons), sha256_bytes(raw))
 
 
 def load_plan_layout(path, plan_id: Optional[str] = None) -> Plan:
@@ -125,7 +133,7 @@ def load_plan_layout(path, plan_id: Optional[str] = None) -> Plan:
                                           str(e.get("mount", "")), ""))
             except (KeyError, TypeError, ValueError) as ex:
                 raise PlanEvalError("E_PLAN_UNREADABLE", f"{p.name}: beacon element without usable x, y or minor") from ex
-    return Plan(plan_id or p.stem, p.name, "layout", tuple(beacons), layout.sha256)
+    return Plan(plan_id or default_plan_id(p), p.name, "layout", tuple(beacons), layout.sha256)
 
 
 def load_plans(plan_files: Sequence, layout_files: Sequence, ids: Sequence[str]) -> List[Plan]:
@@ -138,6 +146,8 @@ def load_plans(plan_files: Sequence, layout_files: Sequence, ids: Sequence[str])
     plans: List[Plan] = []
     for i, (p, is_layout) in enumerate(sources):
         pid = ids[i] if i < len(ids) else None
+        if pid is not None and not PLAN_ID_RE.match(pid):
+            raise PlanEvalError("E_PLAN_ID", f"plan id {pid!r} must match {PLAN_ID_RE.pattern}")
         plans.append(load_plan_layout(p, pid) if is_layout else load_plan(p, pid))
     seen = set()
     for plan in plans:

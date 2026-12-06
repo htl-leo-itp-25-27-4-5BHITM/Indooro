@@ -88,9 +88,9 @@ def load_suite(ref: str, seeds_limit: Optional[int] = None) -> Suite:
     seeds = [int(s) for s in doc["seeds"]]
     if seeds_limit:
         seeds = seeds[:int(seeds_limit)]
-    if any(wid not in ids for wid in loo["worlds"]):
+    if loo.get("enabled", True) and any(wid not in ids for wid in loo["worlds"]):
         raise PlanEvalError("E_SUITE_INVALID", f"suite {ref}: loo.worlds must be worlds of the suite")
-    if loo["scenario"] not in doc["scenarios"] or not set(loo["seeds"]) <= set(seeds):
+    if loo.get("enabled", True) and (loo["scenario"] not in doc["scenarios"] or not set(loo["seeds"]) <= set(seeds)):
         # the intact baseline of the leave-one-out comparison is taken from the main sweep (same walks)
         loo = {**loo, "enabled": False, "disabledReason": "loo scenario or seeds are not part of the sweep"}
     return Suite(doc["id"], doc, tuple(worlds), tuple(doc["scenarios"]), tuple(seeds), tuple(doc["strategies"]),
