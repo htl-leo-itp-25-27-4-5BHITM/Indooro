@@ -1,0 +1,488 @@
+{
+ "archetypes": [
+  {
+   "id": "convenience",
+   "sha256": "baa66cfa7fc4c1de28324bd878f73076d0b7210cf89ed72f8f34145fddc70c62"
+  },
+  {
+   "id": "discounter",
+   "sha256": "e5b6d2273307de847d4b44ab1c4e900f0e368883b866451835190ea4ffcdb66b"
+  },
+  {
+   "id": "supermarket",
+   "sha256": "7a6cb8ff01d720b3d84a4b721af370e46984f28bf53d0b08672cf8be37cbe07b"
+  },
+  {
+   "id": "large-store",
+   "sha256": "3af646d3c1005186f524a2e71a0cc98486e361295a531c5583056c37f780865d"
+  },
+  {
+   "id": "island-market",
+   "sha256": "57f3e8a5bb846a32ab2868ced043cd9b465cace6c7e36ec0c050d77f82fd57a3"
+  }
+ ],
+ "command": "simlab benchmark corpus build-families --out tools/sim-lab/benchmark/corpus --archetype convenience --archetype discounter --archetype supermarket --archetype large-store --archetype island-market --count 8 --base-seed 8001 --min-distance 0.12 --max-tries 500 --min-applicable 11",
+ "complete": true,
+ "distanceMatrix": [
+  [
+   0.0,
+   0.366111,
+   0.582869,
+   0.762428,
+   0.478853,
+   0.433117,
+   0.598209,
+   0.788665
+  ],
+  [
+   0.366111,
+   0.0,
+   0.352528,
+   0.734967,
+   0.380118,
+   0.181311,
+   0.435592,
+   0.676119
+  ],
+  [
+   0.582869,
+   0.352528,
+   0.0,
+   0.628445,
+   0.432642,
+   0.427076,
+   0.259514,
+   0.6276
+  ],
+  [
+   0.762428,
+   0.734967,
+   0.628445,
+   0.0,
+   0.65032,
+   0.719062,
+   0.476933,
+   0.215551
+  ],
+  [
+   0.478853,
+   0.380118,
+   0.432642,
+   0.65032,
+   0.0,
+   0.390906,
+   0.327192,
+   0.557625
+  ],
+  [
+   0.433117,
+   0.181311,
+   0.427076,
+   0.719062,
+   0.390906,
+   0.0,
+   0.416472,
+   0.663932
+  ],
+  [
+   0.598209,
+   0.435592,
+   0.259514,
+   0.476933,
+   0.327192,
+   0.416472,
+   0.0,
+   0.482321
+  ],
+  [
+   0.788665,
+   0.676119,
+   0.6276,
+   0.215551,
+   0.557625,
+   0.663932,
+   0.482321,
+   0.0
+  ]
+ ],
+ "existingLayouts": [
+  "demo-supermarket",
+  "gen-a",
+  "gen-b",
+  "gen-c",
+  "testroom"
+ ],
+ "generator": {
+  "name": "indooro-sim-lab/storegen",
+  "version": "1.0.0"
+ },
+ "id": "store-families-v1",
+ "kept": [
+  {
+   "applicableScenarios": [
+    "standing",
+    "straight",
+    "aisle-change",
+    "pause",
+    "beacons-dead",
+    "misplaced-beacon",
+    "crowd-body",
+    "device-offset",
+    "pass-beacon",
+    "slow-interval",
+    "u-turn",
+    "wrong-measured-power"
+   ],
+   "archetype": "convenience",
+   "excludeScenarios": [
+    {
+     "id": "sparse-area",
+     "note": "no region with at most 2 audible beacons in the default plan (E_WALK_NOT_WALKABLE)",
+     "reason": "NOT_GENERATABLE"
+    }
+   ],
+   "layout": "layouts/fam-convenience-s8001.json",
+   "layoutId": "fam-convenience-s8001",
+   "layoutSha256": "87d2923c77b633211bb7315153aab5bf0c4e5038f5e0c48269c1b7d36684f4ba",
+   "manifest": "layouts/fam-convenience-s8001.storegen.json",
+   "nearestDistance": 0.201994,
+   "nearestId": "testroom",
+   "plan": {
+    "beacons": 8,
+    "coveragePercent": 95.5,
+    "file": "plans/fam-convenience-s8001-default.csv",
+    "planTargetReached": true,
+    "plannerExit": 0
+   },
+   "seed": 8001,
+   "sha256": {
+    "layout": "87d2923c77b633211bb7315153aab5bf0c4e5038f5e0c48269c1b7d36684f4ba",
+    "manifest": "fd0ef4b5eae8372af4e7d6581e1036736dfcb90fc503b84185288e4cfcc70a70",
+    "plan": "a2e8bacd10374f779718b3f6598ae7daf0c88faf38c08744733e43b025a27b97"
+   }
+  },
+  {
+   "applicableScenarios": [
+    "standing",
+    "straight",
+    "aisle-change",
+    "pause",
+    "beacons-dead",
+    "misplaced-beacon",
+    "crowd-body",
+    "device-offset",
+    "pass-beacon",
+    "slow-interval",
+    "u-turn",
+    "wrong-measured-power"
+   ],
+   "archetype": "discounter",
+   "excludeScenarios": [
+    {
+     "id": "sparse-area",
+     "note": "no region with at most 2 audible beacons in the default plan (E_WALK_NOT_WALKABLE)",
+     "reason": "NOT_GENERATABLE"
+    }
+   ],
+   "layout": "layouts/fam-discounter-s8001.json",
+   "layoutId": "fam-discounter-s8001",
+   "layoutSha256": "6a9610d5d36e67ac3750a986bef1168943c80f5c35aa836e4344f7d99897ef9a",
+   "manifest": "layouts/fam-discounter-s8001.storegen.json",
+   "nearestDistance": 0.277786,
+   "nearestId": "gen-c",
+   "plan": {
+    "beacons": 35,
+    "coveragePercent": 95.1,
+    "file": "plans/fam-discounter-s8001-default.csv",
+    "planTargetReached": true,
+    "plannerExit": 0
+   },
+   "seed": 8001,
+   "sha256": {
+    "layout": "6a9610d5d36e67ac3750a986bef1168943c80f5c35aa836e4344f7d99897ef9a",
+    "manifest": "0aabb8fdb813916c5de16e7ec50212c9ace9b5767595a7a403a117858b0549f3",
+    "plan": "fd213e6032f4c351723e1a4db1066abac41d714c97bf3ee11f94596b8e7a4367"
+   }
+  },
+  {
+   "applicableScenarios": [
+    "standing",
+    "straight",
+    "aisle-change",
+    "pause",
+    "beacons-dead",
+    "misplaced-beacon",
+    "crowd-body",
+    "device-offset",
+    "pass-beacon",
+    "slow-interval",
+    "sparse-area",
+    "u-turn",
+    "wrong-measured-power"
+   ],
+   "archetype": "supermarket",
+   "excludeScenarios": [],
+   "layout": "layouts/fam-supermarket-s8001.json",
+   "layoutId": "fam-supermarket-s8001",
+   "layoutSha256": "50ec2e2b5d4e5d469c03bb90b01353f15ccdc1ff89715b25ef9a023e8675ddff",
+   "manifest": "layouts/fam-supermarket-s8001.storegen.json",
+   "nearestDistance": 0.23068,
+   "nearestId": "demo-supermarket",
+   "plan": {
+    "beacons": 73,
+    "coveragePercent": 95.1,
+    "file": "plans/fam-supermarket-s8001-default.csv",
+    "planTargetReached": true,
+    "plannerExit": 0
+   },
+   "seed": 8001,
+   "sha256": {
+    "layout": "50ec2e2b5d4e5d469c03bb90b01353f15ccdc1ff89715b25ef9a023e8675ddff",
+    "manifest": "d2dd170d334903ec902737fb282b332b7913213c980396f424df34ee7ac57c35",
+    "plan": "884e8ef235c89adbf6b8f2c4c4ae3a132ffc4ade4c0371b95e2ddb5da87ec823"
+   }
+  },
+  {
+   "applicableScenarios": [
+    "standing",
+    "straight",
+    "aisle-change",
+    "pause",
+    "beacons-dead",
+    "misplaced-beacon",
+    "crowd-body",
+    "device-offset",
+    "pass-beacon",
+    "slow-interval",
+    "sparse-area",
+    "u-turn",
+    "wrong-measured-power"
+   ],
+   "archetype": "large-store",
+   "excludeScenarios": [],
+   "layout": "layouts/fam-large-store-s8001.json",
+   "layoutId": "fam-large-store-s8001",
+   "layoutSha256": "6fbe2c70faff8a728bb38a6db9d0c0cefde19ae9bafe655ad7bd7eb81e46a5a9",
+   "manifest": "layouts/fam-large-store-s8001.storegen.json",
+   "nearestDistance": 0.55128,
+   "nearestId": "demo-supermarket",
+   "plan": {
+    "beacons": 125,
+    "coveragePercent": 95.0,
+    "file": "plans/fam-large-store-s8001-default.csv",
+    "planTargetReached": true,
+    "plannerExit": 0
+   },
+   "seed": 8001,
+   "sha256": {
+    "layout": "6fbe2c70faff8a728bb38a6db9d0c0cefde19ae9bafe655ad7bd7eb81e46a5a9",
+    "manifest": "f7f6a1097423818f6945b7388ab2bd34d34b08f9964e1b7e59ad8025da7a6a0d",
+    "plan": "e97a3b33eccfeba1e62f877e6a841d72a88ba1d27324eb084739d32d4e8f7421"
+   }
+  },
+  {
+   "applicableScenarios": [
+    "standing",
+    "straight",
+    "aisle-change",
+    "pause",
+    "beacons-dead",
+    "misplaced-beacon",
+    "crowd-body",
+    "device-offset",
+    "pass-beacon",
+    "slow-interval",
+    "sparse-area",
+    "u-turn",
+    "wrong-measured-power"
+   ],
+   "archetype": "island-market",
+   "excludeScenarios": [],
+   "layout": "layouts/fam-island-market-s8001.json",
+   "layoutId": "fam-island-market-s8001",
+   "layoutSha256": "a62b6b3215682edf26ae64869dc2f08121a16671afc069b28879f46b89b6634e",
+   "manifest": "layouts/fam-island-market-s8001.storegen.json",
+   "nearestDistance": 0.166442,
+   "nearestId": "gen-b",
+   "plan": {
+    "beacons": 45,
+    "coveragePercent": 95.0,
+    "file": "plans/fam-island-market-s8001-default.csv",
+    "planTargetReached": true,
+    "plannerExit": 0
+   },
+   "seed": 8001,
+   "sha256": {
+    "layout": "a62b6b3215682edf26ae64869dc2f08121a16671afc069b28879f46b89b6634e",
+    "manifest": "290aeed9a9821bae2c98146e0e9371d89ccfdc87a5ef484f8674961aa4846e01",
+    "plan": "5f03f7298b5f7466c46af0fe0c751749844ca1a1a643b83389dc6c3370eb6322"
+   }
+  },
+  {
+   "applicableScenarios": [
+    "standing",
+    "straight",
+    "aisle-change",
+    "pause",
+    "beacons-dead",
+    "misplaced-beacon",
+    "crowd-body",
+    "device-offset",
+    "pass-beacon",
+    "slow-interval",
+    "sparse-area",
+    "u-turn",
+    "wrong-measured-power"
+   ],
+   "archetype": "discounter",
+   "excludeScenarios": [],
+   "layout": "layouts/fam-discounter-s8002.json",
+   "layoutId": "fam-discounter-s8002",
+   "layoutSha256": "dca22a5ba783fdd108184972c87bfa66688b72e68bf47f5ec76227c3e418b02b",
+   "manifest": "layouts/fam-discounter-s8002.storegen.json",
+   "nearestDistance": 0.181311,
+   "nearestId": "fam-discounter-s8001",
+   "plan": {
+    "beacons": 31,
+    "coveragePercent": 95.0,
+    "file": "plans/fam-discounter-s8002-default.csv",
+    "planTargetReached": true,
+    "plannerExit": 0
+   },
+   "seed": 8002,
+   "sha256": {
+    "layout": "dca22a5ba783fdd108184972c87bfa66688b72e68bf47f5ec76227c3e418b02b",
+    "manifest": "ba9d10432fd2eaba4446ba3e509a79462ccb45791db11512b93f7118ad1abb6c",
+    "plan": "823de524c8fdb218b676349db75201c8196fc246a70d4a46892093ec8a3e5b2b"
+   }
+  },
+  {
+   "applicableScenarios": [
+    "standing",
+    "straight",
+    "aisle-change",
+    "pause",
+    "beacons-dead",
+    "misplaced-beacon",
+    "crowd-body",
+    "device-offset",
+    "pass-beacon",
+    "slow-interval",
+    "u-turn",
+    "wrong-measured-power"
+   ],
+   "archetype": "supermarket",
+   "excludeScenarios": [
+    {
+     "id": "sparse-area",
+     "note": "no region with at most 2 audible beacons in the default plan (E_WALK_NOT_WALKABLE)",
+     "reason": "NOT_GENERATABLE"
+    }
+   ],
+   "layout": "layouts/fam-supermarket-s8002.json",
+   "layoutId": "fam-supermarket-s8002",
+   "layoutSha256": "84c67bef2d6dc826e75a11694d7a6b96df8474def007d8b361b9e26964badfc0",
+   "manifest": "layouts/fam-supermarket-s8002.storegen.json",
+   "nearestDistance": 0.238691,
+   "nearestId": "demo-supermarket",
+   "plan": {
+    "beacons": 59,
+    "coveragePercent": 95.1,
+    "file": "plans/fam-supermarket-s8002-default.csv",
+    "planTargetReached": true,
+    "plannerExit": 0
+   },
+   "seed": 8002,
+   "sha256": {
+    "layout": "84c67bef2d6dc826e75a11694d7a6b96df8474def007d8b361b9e26964badfc0",
+    "manifest": "320f3f7fce021c8155e20d428f194e6521e534e97d90894884f32c8277f00c24",
+    "plan": "82279e5a6b0487d37c996ddcb85d0bcc1bfba70174d2903c38c44b2b96b5016a"
+   }
+  },
+  {
+   "applicableScenarios": [
+    "standing",
+    "straight",
+    "aisle-change",
+    "pause",
+    "beacons-dead",
+    "misplaced-beacon",
+    "crowd-body",
+    "device-offset",
+    "pass-beacon",
+    "slow-interval",
+    "sparse-area",
+    "u-turn",
+    "wrong-measured-power"
+   ],
+   "archetype": "large-store",
+   "excludeScenarios": [],
+   "layout": "layouts/fam-large-store-s8002.json",
+   "layoutId": "fam-large-store-s8002",
+   "layoutSha256": "3dd3fabdbc77dd7eeea41b749322b71f784d16ad46327d0d7bcfddb3878c3d83",
+   "manifest": "layouts/fam-large-store-s8002.storegen.json",
+   "nearestDistance": 0.215551,
+   "nearestId": "fam-large-store-s8001",
+   "plan": {
+    "beacons": 99,
+    "coveragePercent": 95.0,
+    "file": "plans/fam-large-store-s8002-default.csv",
+    "planTargetReached": true,
+    "plannerExit": 0
+   },
+   "seed": 8002,
+   "sha256": {
+    "layout": "3dd3fabdbc77dd7eeea41b749322b71f784d16ad46327d0d7bcfddb3878c3d83",
+    "manifest": "838c8becbad5d3ac2826945726b067251fb159c8b7dc4f825f778ed9eb376269",
+    "plan": "326b7f27490a0fca439b71467375cb08ffa2945fa7415f299b79d5d6f1587eda"
+   }
+  }
+ ],
+ "label": "SYNTHETIC store layout: generated, not measured, not a real store",
+ "origin": "synthetic",
+ "planner": {
+  "gitBlobSha1": "59543045fc082dc663d033866c28a2c213136254",
+  "options": "defaults (target 0.95, max-beacons 200, HDOP 2.5)",
+  "path": "scripts/beacon-planner/plan.py"
+ },
+ "request": {
+  "archetypes": [
+   "convenience",
+   "discounter",
+   "supermarket",
+   "large-store",
+   "island-market"
+  ],
+  "baseSeed": 8001,
+  "count": 8,
+  "maxTries": 500,
+  "minApplicable": 11,
+  "minDistance": 0.12,
+  "scenarios": [
+   "standing",
+   "straight",
+   "aisle-change",
+   "pause",
+   "beacons-dead",
+   "misplaced-beacon",
+   "crowd-body",
+   "device-offset",
+   "pass-beacon",
+   "slow-interval",
+   "sparse-area",
+   "u-turn",
+   "wrong-measured-power"
+  ]
+ },
+ "schema": "indooro-benchmark-store-families/1",
+ "skipped": [
+  {
+   "archetype": "convenience",
+   "nearestDistance": 0.089809,
+   "nearestId": "fam-convenience-s8001",
+   "reason": "NEAR_EXISTING",
+   "seed": 8002
+  }
+ ],
+ "tries": 9
+}

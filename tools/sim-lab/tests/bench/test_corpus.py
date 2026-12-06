@@ -17,8 +17,8 @@ def manifest():
     return C.load_manifest()
 
 
-def test_manifest_has_the_three_suites_and_a_version(manifest):
-    assert set(manifest["suites"]) == {"smoke", "tuning", "scoring"} and manifest["corpusVersion"]
+def test_manifest_has_the_suites_and_a_version(manifest):
+    assert set(manifest["suites"]) == {"smoke", "tuning", "scoring", "store-families"} and manifest["corpusVersion"]
     assert manifest["suites"]["smoke"]["scenarios"] == ["standing", "straight", "aisle-change", "pause", "beacons-dead", "misplaced-beacon"]
     assert len(manifest["suites"]["tuning"]["scenarios"]) == 13 and len(manifest["suites"]["scoring"]["scenarios"]) == 13
 

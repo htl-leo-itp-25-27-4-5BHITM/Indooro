@@ -27,9 +27,12 @@ def make_corpus(dest: Path, scenarios=("straight", "aisle-change"), seeds=(1, 2,
     """Copy of corpus.json whose paths are absolute and whose `smoke` suite is tiny. Returns the manifest path."""
     m = json.loads((BENCH_ROOT / "corpus.json").read_text(encoding="utf-8"))
     for spec in m["layouts"].values():
-        for key in ("file", "plan"):
+        for key in ("file", "plan", "manifest"):
             if key in spec:
                 spec[key] = str((BENCH_ROOT / spec[key]).resolve())
+    for suite in m["suites"].values():
+        if "familyManifest" in suite:
+            suite["familyManifest"] = str((BENCH_ROOT / suite["familyManifest"]).resolve())
     for spec in m["worlds"].values():
         spec["file"] = str((BENCH_ROOT / spec["file"]).resolve())
     m["suites"]["smoke"].update({"scenarios": list(scenarios), "seeds": list(seeds), "strategies": list(strategies)})

@@ -1,0 +1,74 @@
+minor,x_m,y_m,mount,notes
+1,11.00,0.00,wall,Rasterrand
+2,23.00,0.00,wall,Rasterrand
+3,25.00,0.00,wall,Rasterrand
+4,8.50,4.75,shelf-top,Regal 502/1 (Regal 2)
+5,3.50,5.00,shelf-top,Regal 501/1 (Regal 1)
+6,23.50,5.00,shelf-top,Regal 505/1 (Regal 5)
+7,13.50,7.00,shelf-top,Regal 503/1 (Regal 3)
+8,23.50,7.00,shelf-top,Regal 505/2 (Regal 9)
+9,38.50,7.00,shelf-top,Regal 508/1 (Regal 8)
+10,3.50,9.00,shelf-top,Regal 501/1 (Regal 1)
+11,38.50,10.88,shelf-top,Regal 508/2 (Regal 14)
+12,3.50,11.00,shelf-top,Regal 501/1 (Regal 1)
+13,23.50,11.00,shelf-top,Regal 505/3 (Regal 13)
+14,8.50,12.08,shelf-top,Regal 502/1 (Regal 2)
+15,38.50,12.62,shelf-top,Regal 508/2 (Regal 14)
+16,23.50,13.00,shelf-top,Regal 505/3 (Regal 13)
+17,18.50,14.00,shelf-top,Regal 504/3 (Regal 15)
+18,3.50,15.00,shelf-top,Regal 501/2 (Regal 17)
+19,3.50,17.00,shelf-top,Regal 501/2 (Regal 17)
+20,23.50,17.00,shelf-top,Regal 505/4 (Regal 20)
+21,28.50,17.70,shelf-top,Regal 506/3 (Regal 19)
+22,38.50,17.88,shelf-top,Regal 508/3 (Regal 21)
+23,3.50,21.00,shelf-top,Regal 501/2 (Regal 17)
+24,38.50,21.38,shelf-top,Regal 508/3 (Regal 21)
+25,28.50,23.10,shelf-top,Regal 506/3 (Regal 19)
+26,18.50,23.17,shelf-top,Regal 504/4 (Regal 23)
+27,13.50,24.12,shelf-top,Regal 503/3 (Regal 22)
+28,8.50,24.88,shelf-top,Regal 502/3 (Regal 25)
+29,38.50,25.00,shelf-top,Regal 508/4 (Regal 28)
+30,13.50,27.70,shelf-top,Regal 503/4 (Regal 29)
+31,33.50,28.06,shelf-top,Regal 507/2 (Regal 18)
+32,0.00,29.00,wall,Rasterrand
+33,3.50,29.00,shelf-top,Regal 501/3 (Regal 30)
+34,28.50,30.30,shelf-top,Regal 506/4 (Regal 27)
+35,28.50,32.10,shelf-top,Regal 506/4 (Regal 27)
+36,23.50,33.00,shelf-top,Regal 505/7 (Regal 34)
+37,8.50,33.70,shelf-top,Regal 502/4 (Regal 36)
+38,3.50,35.00,shelf-top,Regal 501/3 (Regal 30)
+39,28.50,35.62,shelf-top,Regal 506/5 (Regal 37)
+40,38.50,35.83,shelf-top,Regal 508/6 (Regal 40)
+41,42.00,37.00,wall,Rasterrand
+42,38.50,37.50,shelf-top,Regal 508/6 (Regal 40)
+43,13.50,39.00,shelf-top,Regal 503/5 (Regal 38)
+44,18.50,39.00,shelf-top,Regal 504/7 (Regal 41)
+45,28.50,39.12,shelf-top,Regal 506/5 (Regal 37)
+46,28.50,42.83,shelf-top,Regal 506/6 (Regal 47)
+47,0.00,43.00,wall,Rasterrand
+48,13.50,43.00,shelf-top,Regal 503/6 (Regal 44)
+49,3.50,44.50,shelf-top,Regal 501/4 (Regal 42)
+50,33.50,44.75,shelf-top,Regal 507/4 (Regal 48)
+51,3.50,48.00,shelf-top,Regal 501/5 (Regal 51)
+52,18.50,50.25,shelf-top,Regal 504/8 (Regal 45)
+53,38.50,50.25,shelf-top,Regal 508/7 (Regal 49)
+54,3.50,52.00,shelf-top,Regal 501/5 (Regal 51)
+55,8.50,52.08,shelf-top,Regal 502/5 (Regal 43)
+56,18.50,52.08,shelf-top,Regal 504/8 (Regal 45)
+57,33.50,52.08,shelf-top,Regal 507/4 (Regal 48)
+58,38.50,52.08,shelf-top,Regal 508/7 (Regal 49)
+59,23.50,52.12,shelf-top,Regal 505/10 (Regal 50)
+60,13.50,52.17,shelf-top,Regal 503/7 (Regal 53)
+61,42.00,53.00,wall,Rasterrand
+62,0.00,59.00,wall,Rasterrand
+63,42.00,59.00,wall,Rasterrand
+64,27.50,59.83,checkout-top,Kasse Kasse 1
+65,31.00,59.83,checkout-top,Kasse Kasse 2
+66,34.00,59.83,checkout-top,Kasse Kasse 3
+67,3.00,64.00,wall,Rasterrand
+68,7.00,64.00,wall,Rasterrand
+69,9.00,64.00,wall,Rasterrand
+70,13.00,64.00,wall,Rasterrand
+71,15.00,64.00,wall,Rasterrand
+72,19.00,64.00,wall,Rasterrand
+73,25.00,64.00,wall,Rasterrand

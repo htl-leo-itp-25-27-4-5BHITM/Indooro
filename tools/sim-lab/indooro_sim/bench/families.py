@@ -94,10 +94,12 @@ def reason_problem(reason: str, layout_manifest: dict) -> Optional[str]:
     return None if reason == "NOT_GENERATABLE" else f"unknown reason code {reason!r}"
 
 
-def suggested_reason(layout_manifest: dict) -> str:
-    for r in ("NO_CROSS_AISLE", "FEWER_THAN_TWO_AISLES"):
-        if reason_problem(r, layout_manifest) is None:
-            return r
+def suggested_reason(layout_manifest: dict, scenario: str) -> str:
+    """`aisle-change` needs a cross aisle and two aisles (EP-08 D8); every other failure is a plan-dependent NOT_GENERATABLE."""
+    if scenario == "aisle-change":
+        for r in ("NO_CROSS_AISLE", "FEWER_THAN_TWO_AISLES"):
+            if reason_problem(r, layout_manifest) is None:
+                return r
     return "NOT_GENERATABLE"
 
 
@@ -218,16 +220,16 @@ def plan_family(*, corpus: Optional[Path] = None, archetypes: Sequence[str] = AR
                     if scenario not in declared:
                         errors.append(f"{lid}: scenario {scenario} fails to generate ({failures[scenario]}) and has no exclusion; add to "
                                       f"corpus.json layouts.{lid}.excludeScenarios: "
-                                      + json.dumps({"id": scenario, "reason": suggested_reason(store.manifest), "note": "<why>"}))
+                                      + json.dumps({"id": scenario, "reason": suggested_reason(store.manifest, scenario), "note": "<why>"}))
                 for scenario, e in sorted(declared.items()):
                     if scenario not in scenarios:
-                        errors.append(f"{lid}: exclusion of unknown scenario {scenario}")
-                    elif scenario not in failures:
+                        continue                                   # a partial build (--scenario) does not look at it
+                    if scenario not in failures:
                         errors.append(f"{lid}: scenario {scenario} is excluded ({e['reason']}) but generates; remove the exclusion")
-                    else:
-                        why = reason_problem(e["reason"], store.manifest)
-                        if why:
-                            errors.append(f"{lid}: exclusion {e['reason']} for {scenario} contradicts the layout: {why}")
+                        continue
+                    why = reason_problem(e["reason"], store.manifest)
+                    if why:
+                        errors.append(f"{lid}: exclusion {e['reason']} for {scenario} contradicts the layout: {why}")
                 names = {"layout": f"layouts/{lid}.json", "manifest": f"layouts/{lid}.storegen.json", "plan": f"plans/{lid}-default.csv"}
                 files[names["layout"]] = store.layout_text.encode("utf-8")
                 files[names["manifest"]] = store.manifest_text.encode("utf-8")
