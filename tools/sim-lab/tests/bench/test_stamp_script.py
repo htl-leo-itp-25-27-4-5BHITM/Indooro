@@ -12,13 +12,7 @@ import pytest
 SCRIPT = Path(__file__).resolve().parents[4] / "scripts" / "ci" / "stamp-replay-build.sh"
 KIT = "swift/indooro-EinkaeuferFinal/Packages/IndooroKit"
 STAMP = f"{KIT}/Sources/IndooroReplayCLI/BuildStamp.swift"
-DEFAULT_STAMP = '''enum BuildStamp {
-    static let tree = "unstamped"
-    static let commit = "unknown"
-    static let dirty = "unknown"
-    static let swift = "unknown"
-}
-'''
+DEFAULT_STAMP = (SCRIPT.parents[2] / STAMP).read_text()
 GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.com",
            "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
 
@@ -117,3 +111,14 @@ def test_without_git_everything_is_unknown_and_exit_is_0(tmp_path, repo):
     assert r.returncode == 0, r.stderr
     f = fields(copy)
     assert (f["tree"], f["commit"], f["dirty"]) == ("unstamped", "unknown", "unknown")
+
+
+def test_unstamped_output_equals_the_committed_default(tmp_path, repo):
+    """The committed BuildStamp.swift is exactly what the script writes when it knows nothing (no drift between the two)."""
+    copy = tmp_path / "copy"
+    shutil.copytree(repo, copy, ignore=shutil.ignore_patterns(".git"))
+    assert run_script(copy, {"GIT_CEILING_DIRECTORIES": str(tmp_path)}).returncode == 0
+    swift_unknown = fields(copy)["swift"]
+    text = (copy / STAMP).read_text()
+    assert swift_unknown in ("unknown",) or shutil.which("swift")
+    assert text.replace(f'"{swift_unknown}"', '"unknown"') == DEFAULT_STAMP

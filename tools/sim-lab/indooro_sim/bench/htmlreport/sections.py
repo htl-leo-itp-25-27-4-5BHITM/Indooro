@@ -9,7 +9,7 @@ import math
 import re
 from typing import Dict, List, Optional, Sequence, Tuple
 
-from .. import audit as A
+from .. import audit as A, replay_adapter as RA
 from ..metrics import percentile7
 from . import provenance as P, svg as S, tables as T
 from .epochs import EpochData, OPEN_AREA
@@ -350,6 +350,8 @@ def identity_and_limits(ld: Loaded, run_json: Optional[dict]) -> str:
             ("corpus sha256", doc["corpus"]["sha256"]), ("simlab", doc["simlab"]["version"]),
             ("replay binary", f"{doc['replay']['binary']} {doc['replay'].get('version') or 'version not reported'}"),
             ("replay sha256", doc["replay"]["sha256"])]
+    if "provenance" in doc["replay"]:
+        rows.append(("replay provenance", RA.provenance_line(doc["replay"]["provenance"]).removeprefix("replay provenance: ")))
     for s in doc["strategies"]:
         rows.append((f"strategy {s['id']}", f"pipeline revision {s['pipelineRevision']}, config sha256 {s['configSha256'][:12]}"))
     if run_json:
