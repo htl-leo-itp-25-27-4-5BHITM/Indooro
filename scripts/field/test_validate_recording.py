@@ -353,7 +353,8 @@ class Conformance(unittest.TestCase):
         return sorted({f.code for f in report.warnings})
 
     def test_committed_navigation_fixtures(self):
-        files = sorted(FIXTURES.rglob("*.jsonl"))
+        # Golden traces (EP-05, NavigationFixtures/golden/*.golden.jsonl) are replay outputs, not recordings.
+        files = sorted(p for p in FIXTURES.rglob("*.jsonl") if not p.name.endswith(".golden.jsonl"))
         self.assertTrue(files)
         for path in files:
             with self.subTest(path.name):
