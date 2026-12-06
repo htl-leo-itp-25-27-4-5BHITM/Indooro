@@ -1,0 +1,13 @@
+{
+  "status": 500,
+  "error": "Interner Serverfehler",
+  "method": "GET",
+  "path": "/api/example",
+  "timestamp": "2026-12-05T10:00:00Z",
+  "correlationId": "00000000-0000-4000-8000-000000000000",
+  "type": "about:blank",
+  "title": "Interner Serverfehler",
+  "detail": "Interner Serverfehler",
+  "instance": "/api/example",
+  "code": "INTERNAL_ERROR"
+}

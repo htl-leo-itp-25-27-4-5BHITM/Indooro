@@ -1,0 +1,12 @@
+{
+  "status": 400,
+  "error": "Request rejected.",
+  "method": "GET",
+  "path": "/api/example",
+  "timestamp": "2026-12-05T10:00:00Z",
+  "type": "about:blank",
+  "title": "Ungültige Anfrage",
+  "detail": "Request rejected.",
+  "instance": "/api/example",
+  "code": "BAD_REQUEST"
+}

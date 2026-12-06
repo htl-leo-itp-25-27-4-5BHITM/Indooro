@@ -1,0 +1,21 @@
+{
+  "status": 503,
+  "error": "Interner Serverfehler",
+  "method": "POST",
+  "path": "/api/products/bulk",
+  "timestamp": "2026-12-05T10:00:00Z",
+  "correlationId": "00000000-0000-4000-8000-000000000000",
+  "type": "about:blank",
+  "title": "Dienst nicht erreichbar",
+  "detail": "Interner Serverfehler",
+  "instance": "/api/products/bulk",
+  "code": "SERVICE_UNAVAILABLE",
+  "message": "Katalog nicht erreichbar.",
+  "count": 1,
+  "saved": 0,
+  "failed": 0,
+  "unknown": 1,
+  "rows": [
+    { "row": 1, "id": "p1", "status": "unknown", "reason": "OpenSearch returned no matching row result." }
+  ]
+}

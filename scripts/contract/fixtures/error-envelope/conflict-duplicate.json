@@ -1,0 +1,12 @@
+{
+  "status": 409,
+  "error": "Ein Datensatz mit diesen Angaben existiert bereits.",
+  "method": "POST",
+  "path": "/api/example",
+  "timestamp": "2026-12-05T10:00:00Z",
+  "type": "about:blank",
+  "title": "Konflikt",
+  "detail": "Ein Datensatz mit diesen Angaben existiert bereits.",
+  "instance": "/api/example",
+  "code": "DUPLICATE"
+}
