@@ -1,0 +1,86 @@
+{
+ "schema": "indooro-storegen-archetype/1",
+ "id": "discounter",
+ "description": "Discount store: 24-32 x 34-46 m, long parallel 3 m aisles. All values are assumptions (order of magnitude), none comes from default-layout.json.",
+ "origin": "assumption",
+ "pattern": "parallel",
+ "orientation": "vertical",
+ "size": {
+  "widthM": [
+   24,
+   32
+  ],
+  "heightM": [
+   34,
+   46
+  ]
+ },
+ "aisleWidthM": [
+  3,
+  3
+ ],
+ "crossAisleWidthM": [
+  3,
+  3
+ ],
+ "blockDepthM": [
+  2,
+  2
+ ],
+ "blockLengthM": [
+  8,
+  16
+ ],
+ "crossAisles": [
+  0,
+  1
+ ],
+ "frontZoneDepthM": [
+  8,
+  10
+ ],
+ "backZoneDepthM": [
+  2,
+  3
+ ],
+ "entrance": {
+  "widthM": [
+   4,
+   6
+  ],
+  "depthM": [
+   2,
+   4
+  ],
+  "position": [
+   "left",
+   "centre",
+   "right"
+  ]
+ },
+ "checkouts": {
+  "count": [
+   2,
+   4
+  ],
+  "widthM": [
+   2,
+   3
+  ],
+  "depthM": [
+   3,
+   4
+  ]
+ },
+ "wallShelving": {
+  "probability": 0.3,
+  "depthM": [
+   1,
+   2
+  ]
+ },
+ "shelfCount": [
+  4,
+  80
+ ]
+}

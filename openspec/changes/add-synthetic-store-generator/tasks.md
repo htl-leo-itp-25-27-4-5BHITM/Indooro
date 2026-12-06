@@ -1,17 +1,17 @@
 ## 0. Preconditions
 
-- [ ] 0.1 Confirm `add-simulation-lab-core` (EP-08) is merged: `ls tools/sim-lab/pyproject.toml tools/sim-lab/indooro_sim/{spatial,rng,cli}.py` and `grep -n "layout" tools/sim-lab/indooro_sim/rng.py`. If missing, stop and report BLOCKER (no private generator or private spatial code is written here).
-- [ ] 0.2 Confirm the spatial reference and vectors exist: `ls spatial/reference/spatial_model.py spatial/vectors/*.json` and that `python3 -I -m pytest tools/sim-lab/tests/test_spatial_vectors.py` passes.
-- [ ] 0.3 Record the starting state: `git log -1 --format=%H`, `python3 --version` (>= 3.11), `ls tools/sim-lab/indooro_sim tools/sim-lab/benchmark 2>/dev/null` (EP-09 may or may not be merged; if `simlab layoutgen` exists, read it and keep its names untouched), `grep -n "storegen" tools/sim-lab/indooro_sim/cli.py` (must be empty).
-- [ ] 0.4 Check the backend rules in `backend/indooro_server/src/main/java/at/htl/service/LayoutDocumentValidator.java` (methods `validate`, `validateMobileElementIds`, `validatePublishedShelfRouting`, constants) still match design D4 item 4; adapt design and spec if they changed.
-- [ ] 0.5 Create branch `eng/add-synthetic-store-generator` from `eng/integration`; run `npx -y @fission-ai/openspec@1.3.1 validate add-synthetic-store-generator --strict`.
+- [x] 0.1 Confirm `add-simulation-lab-core` (EP-08) is merged: `ls tools/sim-lab/pyproject.toml tools/sim-lab/indooro_sim/{spatial,rng,cli}.py` and `grep -n "layout" tools/sim-lab/indooro_sim/rng.py`. If missing, stop and report BLOCKER (no private generator or private spatial code is written here).
+- [x] 0.2 Confirm the spatial reference and vectors exist: `ls spatial/reference/spatial_model.py spatial/vectors/*.json` and that `python3 -I -m pytest tools/sim-lab/tests/test_spatial_vectors.py` passes.
+- [x] 0.3 Record the starting state: `git log -1 --format=%H`, `python3 --version` (>= 3.11), `ls tools/sim-lab/indooro_sim tools/sim-lab/benchmark 2>/dev/null` (EP-09 may or may not be merged; if `simlab layoutgen` exists, read it and keep its names untouched), `grep -n "storegen" tools/sim-lab/indooro_sim/cli.py` (must be empty).
+- [x] 0.4 Check the backend rules in `backend/indooro_server/src/main/java/at/htl/service/LayoutDocumentValidator.java` (methods `validate`, `validateMobileElementIds`, `validatePublishedShelfRouting`, constants) still match design D4 item 4; adapt design and spec if they changed.
+- [x] 0.5 Create branch `eng/add-synthetic-store-generator` from `eng/integration`; run `npx -y @fission-ai/openspec@1.3.1 validate add-synthetic-store-generator --strict`.
 
 ## 1. Schemas, archetypes, samples (tests first)
 
-- [ ] 1.1 Write `tools/sim-lab/tests/storegen/test_archetype_schema.py`: valid and invalid samples (unknown key, `lo > hi`, aisle width 4, non-integer size, missing field, unknown pattern); expect failure until 1.2.
-- [ ] 1.2 Add `tools/sim-lab/storegen/schema/indooro-storegen-archetype-1.schema.json`, `...manifest-1...`, `...family-1...` and samples under `tools/sim-lab/storegen/schema/samples/{valid,invalid}/`; implement `indooro_sim/storegen/archetype.py` (`load`, `validate`, `sha256`) with canonical JSON hashing (sorted keys, no whitespace).
-- [ ] 1.3 Add the five archetype files from design D2 under `tools/sim-lab/storegen/archetypes/`; each value is class `assumption` except `supermarket` (`origin: demo-layout`); record in each file's `description` which numbers come from `default-layout.json`.
-- [ ] 1.4 Verification: `pytest tools/sim-lab/tests/storegen/test_archetype_schema.py`.
+- [x] 1.1 Write `tools/sim-lab/tests/storegen/test_archetype_schema.py`: valid and invalid samples (unknown key, `lo > hi`, aisle width 4, non-integer size, missing field, unknown pattern); expect failure until 1.2.
+- [x] 1.2 Add `tools/sim-lab/storegen/schema/indooro-storegen-archetype-1.schema.json`, `...manifest-1...`, `...family-1...` and samples under `tools/sim-lab/storegen/schema/samples/{valid,invalid}/`; implement `indooro_sim/storegen/archetype.py` (`load`, `validate`, `sha256`) with canonical JSON hashing (sorted keys, no whitespace).
+- [x] 1.3 Add the five archetype files from design D2 under `tools/sim-lab/storegen/archetypes/`; each value is class `assumption` except `supermarket` (`origin: demo-layout`); record in each file's `description` which numbers come from `default-layout.json`.
+- [x] 1.4 Verification: `pytest tools/sim-lab/tests/storegen/test_archetype_schema.py`.
 
 ## 2. Generator and validation (tests first)
 

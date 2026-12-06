@@ -1,0 +1,167 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://indooro.example/tools/sim-lab/storegen/schema/indooro-storegen-manifest-1.schema.json",
+ "title": "indooro-storegen-manifest/1",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "origin",
+  "label",
+  "generator",
+  "archetype",
+  "seed",
+  "resolved",
+  "layoutSha256",
+  "fingerprint",
+  "findings",
+  "draws"
+ ],
+ "properties": {
+  "schema": {
+   "const": "indooro-storegen-manifest/1"
+  },
+  "origin": {
+   "const": "synthetic"
+  },
+  "label": {
+   "type": "string",
+   "minLength": 1
+  },
+  "generator": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "version"
+   ],
+   "properties": {
+    "name": {
+     "const": "indooro-sim-lab/storegen"
+    },
+    "version": {
+     "type": "string"
+    }
+   }
+  },
+  "archetype": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "sha256"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    }
+   }
+  },
+  "seed": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "resolved": {
+   "type": "object"
+  },
+  "layoutSha256": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "fingerprint": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "walkableCells",
+    "shelfCount",
+    "verticalAisles",
+    "horizontalAisles",
+    "aisleWidthMean",
+    "aisleWidthMax",
+    "aisleLengthMean",
+    "aisleLengthMax",
+    "deadEndAisles",
+    "meanEntranceToShelfSteps",
+    "maxEntranceToShelfSteps",
+    "checkoutCount",
+    "aspectRatio"
+   ],
+   "properties": {
+    "walkableCells": {
+     "type": "number"
+    },
+    "shelfCount": {
+     "type": "number"
+    },
+    "verticalAisles": {
+     "type": "number"
+    },
+    "horizontalAisles": {
+     "type": "number"
+    },
+    "aisleWidthMean": {
+     "type": "number"
+    },
+    "aisleWidthMax": {
+     "type": "number"
+    },
+    "aisleLengthMean": {
+     "type": "number"
+    },
+    "aisleLengthMax": {
+     "type": "number"
+    },
+    "deadEndAisles": {
+     "type": "number"
+    },
+    "meanEntranceToShelfSteps": {
+     "type": "number"
+    },
+    "maxEntranceToShelfSteps": {
+     "type": "number"
+    },
+    "checkoutCount": {
+     "type": "number"
+    },
+    "aspectRatio": {
+     "type": "number"
+    }
+   }
+  },
+  "findings": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "code",
+     "message"
+    ],
+    "properties": {
+     "code": {
+      "type": "string",
+      "pattern": "^E_[A-Z_]+$"
+     },
+     "message": {
+      "type": "string"
+     },
+     "elementIds": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      }
+     }
+    }
+   }
+  },
+  "draws": {
+   "type": "integer",
+   "minimum": 1
+  }
+ },
+ "description": "Sidecar of a generated store. Synthetic: generated, not measured, not a real store. No timestamp, no absolute path."
+}
