@@ -142,7 +142,7 @@ public struct GuidanceRoute: Equatable, Sendable {
             points.append(p)
         }
         let total = arcs.last ?? 0
-        guard points.count >= 2, total >= config.minRouteMeters else {
+        guard points.count >= 2, total.isFinite, total >= config.minRouteMeters else {
             let step = GuidanceStep(index: 0, maneuver: .arrive, arcMeters: 0, legLengthMeters: 0, legAreaName: nil)
             return GuidanceRoute(steps: [step], totalLengthMeters: 0, stopTitle: stopTitle)
         }

@@ -5,7 +5,8 @@ import Foundation
 public enum GuidanceText {
     /// Whole metres, rounded half away from zero, at least 1: "1 Meter", "12 Meter".
     public static func distance(_ meters: Float) -> String {
-        let value = meters.isFinite ? Int(max(1, meters.rounded(.toNearestOrAwayFromZero))) : 1
+        // Clamp before converting: Int(Float) traps for values beyond the Int range.
+        let value = meters.isFinite ? Int(min(max(1, meters.rounded(.toNearestOrAwayFromZero)), 1_000_000_000)) : 1
         return "\(value) Meter"
     }
 
