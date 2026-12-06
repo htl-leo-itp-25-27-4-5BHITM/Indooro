@@ -100,7 +100,7 @@ class DemoStoreSeederPostgresTest {
 
     @BeforeEach
     void reset() throws IOException {
-        OpenSearchAvailability.require(openSearchUp, configuredPort(), getClass().getSimpleName());
+        OpenSearchAvailability.require(openSearchUp, configuredPort(), "DemoStoreSeederPostgresTest"); // literal: Quarkus instance is a generated _Subclass
         cleanup();
         client.deleteByQuery(d -> d.index(INDEX).query(q -> q.matchAll(m -> m)).refresh(true));
     }
