@@ -110,6 +110,8 @@ struct ResolvedShoppingList {
     let completedItems: [ShoppingListItem]
     let totalStopCount: Int
     let totalProductCount: Int
+    /// Offene Artikel, deren Produkt nicht verfuegbar ist (kein Stopp, nicht in den Zaehlern).
+    var unavailableItems: [ShoppingListItem] = []
 }
 
 extension ShoppingRouteMode {
@@ -139,9 +141,11 @@ enum ShoppingStopResolver {
             .filter { $0.status.isCompleted }
             .sorted { $0.updatedAt > $1.updatedAt }
 
-        let openItems = list.items
+        let allOpenItems = list.items
             .filter { $0.status == .open }
             .sorted(by: ShoppingListItem.sortByListOrder)
+        // add-shopper-list-refresh-by-ids: nicht verfuegbare Artikel werden weder Stopp noch "unaufgeloest".
+        let (openItems, unavailableItems) = ShoppingItemRouting.partition(openItems: allOpenItems)
 
         var grouped: [String: (shelf: ResolvedShoppingShelf, items: [ShoppingListItem])] = [:]
         var unresolvedItems: [ShoppingListItem] = []
@@ -174,7 +178,8 @@ enum ShoppingStopResolver {
 
         let totalStopCount = Set<Int64>(
             list.items.compactMap { item in
-                guard let layoutCode = item.layoutCode else {
+                guard item.status != .open || item.availability != .unavailable,
+                      let layoutCode = item.layoutCode else {
                     return nil
                 }
                 return resolveShelf(for: layoutCode, elements: layoutElements)?.id
@@ -188,7 +193,10 @@ enum ShoppingStopResolver {
             unresolvedItems: unresolvedItems,
             completedItems: completedItems,
             totalStopCount: totalStopCount,
-            totalProductCount: list.items.reduce(0) { $0 + $1.quantity }
+            totalProductCount: list.items
+                .filter { $0.status != .open || $0.availability != .unavailable }
+                .reduce(0) { $0 + $1.quantity },
+            unavailableItems: unavailableItems
         )
     }
 
@@ -246,7 +254,8 @@ enum ShoppingStopResolver {
             unresolvedItems: resolved.unresolvedItems,
             completedItems: resolved.completedItems,
             totalStopCount: resolved.totalStopCount,
-            totalProductCount: resolved.totalProductCount
+            totalProductCount: resolved.totalProductCount,
+            unavailableItems: resolved.unavailableItems
         )
     }
 
