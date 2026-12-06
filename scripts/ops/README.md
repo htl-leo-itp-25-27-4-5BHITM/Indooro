@@ -59,6 +59,8 @@ Aus dem Repo-Root, ohne Netzwerk, ohne kubectl, ohne docker:
 python3 -I -m unittest discover scripts/ops -v
 ```
 
+Die Tests laufen auch mit `python3 -I -m unittest discover -s scripts/ops/tests -p 'test_*.py'` (gleiche Anzahl).
+
 ## Regeln
 
 - `backups/` ist in `.gitignore` eingetragen. Dumps und NDJSON-Exporte enthalten echte Daten:

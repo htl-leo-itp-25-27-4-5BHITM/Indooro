@@ -145,6 +145,11 @@ The backend SHALL provide `GET /api/mobile/stores/{storeId}/offers` without logi
 - **WHEN** the app reads the list
 - **THEN** the first has `routeStop` true and a `shelfElementId`, the second has `routeStop` false and `placement` null
 
+#### Scenario: Unavailable or relocated product (EP-44)
+- **GIVEN** a valid offer for a product marked `UNAVAILABLE`, and another for a product marked `RELOCATED` to a temporary shelf
+- **WHEN** the app reads the list
+- **THEN** the first offer is not returned, and the second resolves to the temporary shelf unless the offer has its own placement
+
 #### Scenario: Store not released
 - **GIVEN** a store with `released = false`
 - **WHEN** the app reads its offers

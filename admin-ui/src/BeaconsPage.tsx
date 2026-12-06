@@ -2,7 +2,7 @@ import { describeError, ErrorState, LoadingState } from "./PageState";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { DataTable } from "./DataTable";
 import { ApiClientError, type ApiClient } from "./api/client";
-import type { CurrentUser } from "./routes";
+import { isStoreScoped, type CurrentUser } from "./routes";
 import { CopyableId } from "./CopyableId";
 import { EmptyState } from "./EmptyState";
 import { RowMenu } from "./RowMenu";
@@ -142,7 +142,7 @@ export function parseBulkBeacons(uuidValue: string, majorValue: string, text: st
 export function canManageBeacon(user: CurrentUser, beacon: Beacon, stores: BeaconStore[]): boolean {
   if (user.role === "admin") return true;
   if (!beacon.currentStore) return false;
-  if (user.role === "store-manager") return user.scope?.storeId === beacon.currentStore.id;
+  if (isStoreScoped(user.role)) return user.scope?.storeId === beacon.currentStore.id;
   if (user.role === "region-manager" && beacon.currentStore.regionId) return user.scope?.regionId === beacon.currentStore.regionId;
   const store = stores.find((candidate) => candidate.id === beacon.currentStore?.id);
   if (!store) return false;
@@ -152,7 +152,7 @@ export function canManageBeacon(user: CurrentUser, beacon: Beacon, stores: Beaco
 
 export function assignableStores(user: CurrentUser, stores: BeaconStore[]): BeaconStore[] {
   if (user.role === "admin") return stores.filter((store) => store.status === "ACTIVE");
-  if (user.role === "store-manager") return stores.filter((store) => store.status === "ACTIVE" && store.id === user.scope?.storeId);
+  if (isStoreScoped(user.role)) return stores.filter((store) => store.status === "ACTIVE" && store.id === user.scope?.storeId);
   if (user.role === "region-manager") return stores.filter((store) => store.status === "ACTIVE" && store.region?.id === user.scope?.regionId);
   return [];
 }

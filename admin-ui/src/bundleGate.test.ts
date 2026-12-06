@@ -1,5 +1,6 @@
 // Gate logic of EP-100 (decision D-14): pure functions of scripts/bundle-gate.mjs on a synthetic manifest, no build.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { CHUNK_WARN_RAW, computeSets, measure, verdicts, type Manifest, type Size } from "../scripts/bundle-gate.mjs";
 
@@ -104,4 +105,24 @@ test("initialJS and totalJS violations name the metric", async () => {
   const { measure, verdicts } = await gate();
   const result = verdicts(measure(manifest, sizes), { initialJS: { raw: 3999, gzip: 2000 }, totalJS: { raw: 7799, gzip: 4000 }, css: { raw: 200, gzip: 100 } });
   assert.deepEqual(result.messages, ["initialJS.raw: 4000 exceeds budget 3999 bytes", "totalJS.raw: 7800 exceeds budget 7799 bytes"]);
+});
+
+// EP-111 (spec "No lazy chunk above 120000 bytes raw"): the committed budget file holds a hard per-chunk limit.
+const committed = JSON.parse(readFileSync(new URL("../scripts/bundle-budget.json", import.meta.url), "utf8")) as Record<string, Size>;
+
+test("committed bundle-budget.json limits the largest lazy chunk to 120000 raw and 45000 gzip at most", () => {
+  assert.ok(committed.chunkJS, "chunkJS is missing in bundle-budget.json");
+  assert.ok(committed.chunkJS.raw <= 120000, `chunkJS.raw ${committed.chunkJS.raw} above 120000`);
+  assert.ok(committed.chunkJS.gzip <= 45000, `chunkJS.gzip ${committed.chunkJS.gzip} above 45000`);
+});
+
+test("a lazy chunk of 120001 bytes raw fails with the exact message, 120000 passes", async () => {
+  const { measure, verdicts } = await gate();
+  const budgets = { initialJS: { raw: 5000, gzip: 2000 }, totalJS: { raw: 999999, gzip: 99999 }, css: { raw: 200, gzip: 100 }, chunkJS: { raw: 120000, gzip: 45000 } };
+  const over = verdicts(measure(manifest, { ...sizes, "assets/shared.js": { raw: 120001, gzip: 800 } }), budgets);
+  assert.equal(over.exitCode, 1);
+  assert.deepEqual(over.messages, ["chunkJS.raw: 120001 exceeds budget 120000 bytes (assets/shared.js)"]);
+  const at = verdicts(measure(manifest, { ...sizes, "assets/shared.js": { raw: 120000, gzip: 800 } }), budgets);
+  assert.equal(at.exitCode, 0);
+  assert.deepEqual(at.messages, []);
 });

@@ -1,0 +1,9 @@
+[
+  {
+    "property": "P4.combining",
+    "seed": 11029575675064998939,
+    "status": "fixed",
+    "expect": "pass",
+    "reason": "fixed by fix-recording-marker-combining-scalars (EP-105): RecordingMetadata.isValidMarker/isValidSyncLabel judge Unicode scalars"
+  }
+]

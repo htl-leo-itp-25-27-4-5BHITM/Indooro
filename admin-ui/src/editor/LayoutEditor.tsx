@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { ApiClient } from "../api/client";
 import { elementBounds, fitViewport, screenToWorld, unionBounds, zoomAt, type Bounds, type Point, type Viewport } from "./geometry";
 import { assignShelfSections, chooseShelfCategory, elementFill, nextAnchorId, shelfMetadata, shelfMetadataChanges } from "./metadata";
@@ -16,10 +16,16 @@ import { useFloorplanImport } from "./useFloorplanImport";
 import type { ApplyPlan, ImportSource } from "./floorplanApply";
 import { ReachabilityLayer, ReachabilityPanel } from "./ReachabilityPanel";
 import { useReachability } from "./useReachability";
+import { PlanReviewPanel } from "./PlanReviewPanel";
+import { usePlanReview } from "./usePlanReview";
 import { RoutePreviewLayer, RoutePreviewPanel } from "./RoutePreviewPanel";
 import { useRoutePreview } from "./useRoutePreview";
 import type { LayoutUnderlay } from "./underlay";
 import "./LayoutEditor.css";
+
+// The weak-zone layer is loaded when it is first switched on (a report is loaded and the layer is on).
+const PlanReviewLayer = lazy(() => import("./PlanReviewLayer"));
+const LocalDraftController = lazy(() => import("./LocalDraftController"));
 
 const TYPES = [
   { type: "shelf", label: "Regal", color: "#557b8f", width: 4, height: 2 },
@@ -74,6 +80,8 @@ export interface LayoutEditorProps {
   publishPrompt?: string;
   allowUnchangedSave?: boolean;
   onBack?: () => void;
+  /** Scope of the local draft autosave (`store:<id>` or `legacy`). Without it nothing is kept locally. */
+  draftScope?: string;
 }
 
 // Legacy global editor numbering: the smallest free Indooro<n> (n >= 1) that no other beacon uses yet.
@@ -96,7 +104,7 @@ const publishWarningNote = (issues: ReturnType<typeof validateLayout>) => {
   return `\n\n${warnings.length} Hinweis${warnings.length === 1 ? "" : "e"} bleiben offen:\n${details}${remaining}`;
 };
 
-export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, assignedBeacons = [], saveMode = "draft", onSaveDraft, onSaveCurrent, onPublish, publishLabel = "Veröffentlichen", publishPrompt = "Diesen gespeicherten Entwurf veröffentlichen? Die mobile Ansicht verwendet danach diese Version.", allowUnchangedSave = false, onBack }: LayoutEditorProps) {
+export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, assignedBeacons = [], saveMode = "draft", onSaveDraft, onSaveCurrent, onPublish, publishLabel = "Veröffentlichen", publishPrompt = "Diesen gespeicherten Entwurf veröffentlichen? Die mobile Ansicht verwendet danach diese Version.", allowUnchangedSave = false, onBack, draftScope }: LayoutEditorProps) {
   const [editor, setEditor] = useState<EditorState>(() => createEditorState(initialDocument));
   // Deep link from the readiness page: ?elementId=... selects the element once on load.
   useEffect(() => {
@@ -105,6 +113,8 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
   }, []);
   const editorRef = useRef(editor);
   editorRef.current = editor;
+  const clearLocalDraft = useRef<(() => void) | null>(null);
+  const [draftStatusSlot, setDraftStatusSlot] = useState<HTMLElement | null>(null);
   const [tool, setTool] = useState<Tool>("select");
   const [createType, setCreateType] = useState<(typeof TYPES)[number]["type"]>("shelf");
   const [snapping, setSnapping] = useState(true);
@@ -167,6 +177,7 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
   const coverage = useCoverageOverlay(document.gridSize, coverageElements);
   const reachability = useReachability(document.gridSize, coverageElements);
   const routePreview = useRoutePreview(document.gridSize, coverageElements, mode === "store");
+  const planReview = usePlanReview(document.gridSize, coverageElements);
 
   useEffect(() => { setNewPosition(""); }, [editor.selectedId]);
   // Nothing unsaved is left (for example after undoing the whole import): there is nothing to protect any more.
@@ -639,18 +650,20 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
     <header className="le-header">
       <div className="le-heading"><span className="le-kicker">INDOORO · GRUNDRISS</span><h1>{storeName || document.shopName || "Neuer Grundriss"}</h1><span className="le-context">{mode === "store" ? "Filiallayout" : "Globales Legacy-Layout · nur Admin"}</span></div>
       <div className="le-actions">
-        {onBack && <button type="button" className="le-button le-quiet" onClick={() => { if (!dirty || window.confirm("Ungespeicherte Änderungen verwerfen?")) onBack(); }}>Zurück</button>}
+        {onBack && <button type="button" className="le-button le-quiet" onClick={() => { if (!dirty || window.confirm("Ungespeicherte Änderungen verwerfen?")) { clearLocalDraft.current?.(); onBack(); } }}>Zurück</button>}
         {mode === "store" && <button type="button" className="le-button" onClick={() => { floorplan.reset(); setFloorplanOpen(true); }} disabled={!!working}>Grundriss importieren</button>}
         <button type="button" className="le-button" onClick={exportDocument}>JSON exportieren</button>
         <button type="button" className="le-button" onClick={() => importRef.current?.click()} disabled={!!working}>JSON importieren</button>
         <input ref={importRef} className="le-file-input" type="file" accept=".json,application/json" aria-label="Grundrissdatei importieren" onChange={(event) => void importDocument(event.target.files?.[0])} />
         <span className={`le-save-indicator ${dirty ? "is-dirty" : ""}`}>{dirty ? "● Ungespeicherte Änderungen" : "✓ Gespeichert"}</span>
+        <span ref={setDraftStatusSlot} className="le-draft-status" aria-live="polite"></span>
         <button type="button" className={`le-button ${saveMode === "immediate" ? "le-primary" : ""}`} aria-disabled={!(saveMode === "immediate" ? onSaveCurrent : onSaveDraft) || (!dirty && !allowUnchangedSave) || !!working || (saveMode === "immediate" && errors > 0)} onClick={saveDocument}>{working === "save" ? "Speichert …" : saveMode === "immediate" ? "Global veröffentlichen" : "Entwurf speichern"}</button>
         {saveMode === "draft" && <button type="button" className="le-button le-primary" disabled={!onPublish || dirty || errors > 0 || !!working || !!importPending} aria-describedby={importPending ? "le-import-hint" : undefined} onClick={publish}>{working === "publish" ? "Veröffentlicht …" : publishLabel}</button>}
         {importPending && <span id="le-import-hint" className="le-import-hint">Import zuerst als Entwurf speichern</span>}
       </div>
     </header>
     {message && <p className="le-message" role="status">{message}</p>}
+    {draftScope && <Suspense fallback={null}><LocalDraftController scope={draftScope} editor={editor} statusSlot={draftStatusSlot} clearRef={clearLocalDraft} onRestore={(restored) => setEditor((current) => replaceDocument(current, restored))} /></Suspense>}
     {mode === "store" && <FloorplanImportPanel open={floorplanOpen} session={floorplan} document={document} disabled={!!working} onClose={() => setFloorplanOpen(false)} onApply={applyFloorplan} />}
     <div className="le-body">
       <aside className="le-left" aria-label="Werkzeuge und Elemente">
@@ -675,6 +688,7 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
         {mode === "store" && api && storeId && <UnderlayPanel api={api} storeId={storeId} underlay={underlay} onChange={setUnderlay} />}
         {mode === "store" && <RepeatLinePanel disabled={!!working} onStart={(a, b, options) => { const failure = floorplan.startRepeat(a, b, options); if (!failure) setFloorplanOpen(true); return failure; }} />}
         <CoveragePanel overlay={coverage} />
+        {mode === "store" && <PlanReviewPanel state={planReview} gridSize={document.gridSize} elements={coverageElements} disabled={!!working} onSelectBeacon={(id) => setEditor((current) => selectElement(current, id))} />}
         {mode === "store" && <RoutePreviewPanel state={routePreview} onSelect={(id) => setEditor((current) => selectElement(current, id))} />}
         <ReachabilityPanel state={reachability} elements={document.elements} onSelect={(id) => setEditor((current) => selectElement(current, id))} />
         {mode === "store" && <PlanImportBlock disabled={!!working} getDocument={() => editorRef.current.document} onImport={importPlan} />}
@@ -711,6 +725,7 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
             {showGrid && <rect x={0} y={0} width={document.gridSize.width} height={document.gridSize.height} fill="url(#le-grid)" pointerEvents="none" />}
             <CoverageLayer result={coverage.result} />
             <ReachabilityLayer result={reachability.result} />
+            {mode === "store" && planReview.layerOn && <Suspense fallback={null}><PlanReviewLayer state={planReview} gridSize={document.gridSize} elements={coverageElements} /></Suspense>}
             {mode === "store" && <RoutePreviewLayer result={routePreview.result} />}
             {tool === "create" && createType !== "beacon" && <rect className="le-keyboard-preview" x={keyboardPoint.x - (TYPES.find((item) => item.type === createType)?.width || 0) / 2} y={keyboardPoint.y - (TYPES.find((item) => item.type === createType)?.height || 0) / 2} width={TYPES.find((item) => item.type === createType)?.width} height={TYPES.find((item) => item.type === createType)?.height} rx=".2" />}
             {tool === "create" && createType === "beacon" && <circle className="le-keyboard-preview" cx={keyboardPoint.x} cy={keyboardPoint.y} r=".35" />}

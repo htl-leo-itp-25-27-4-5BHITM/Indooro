@@ -12,6 +12,10 @@ info:
     - `x-indooro-access`: effective access class today
       (`public`, `authenticated`, `role:admin`, `role:admin|region-manager`, `role:admin|region-manager|store-manager`).
       Region and store scope is enforced additionally by `AdminAccessService` for non-admin roles.
+      The roles `store-editor` and `store-viewer` are store-scoped like `store-manager`: `store-viewer` may call
+      read operations only, `store-editor` may not update or archive the store or archive a beacon
+      (matrix in `docs/RUNBOOK.md`); operations classed `role:admin|region-manager|store-manager` are open to
+      them only where the resource annotation lists them.
     - `x-indooro-consumers`: known shipped consumers (`ios`, `admin-ui`, `customer-web`, `api-tests`, `none`).
     - `x-indooro-findings` (optional): audit finding ids from `docs/audit/CODE_AUDIT.md`.
 
@@ -35,6 +39,8 @@ tags:
     description: Anonymous published recipe catalog.
   - name: mobile-upsell
     description: Anonymous upsell planning, telemetry, and dismissals.
+  - name: mobile-offers
+    description: Anonymous list of the offers valid today in a released store.
   - name: catalog
     description: Product and category catalog (OpenSearch).
   - name: legacy-layout
@@ -67,6 +73,8 @@ tags:
     description: Pilot readiness report per store (layout, products, beacons).
   - name: catalog-import
     description: Server-side catalogue import sessions (preview, apply, rollback).
+  - name: store-offers
+    description: Time-limited offers per store with optional second place.
   - name: beacons
     description: Beacon inventory and assignments.
 
@@ -174,6 +182,28 @@ paths:
               description: Always `no-cache`.
               schema: { type: string, enum: ["no-cache"] }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/mobile/stores/{storeId}/offers:
+    get:
+      tags: [mobile-offers]
+      operationId: listMobileStoreOffers
+      summary: Offers valid today (store-local day, Europe/Vienna) of an active, released store.
+      description: "Only offers whose state is VALID and whose product still exists in the store (and whose stored productKey, if any, equals the product's key). At most 200 entries, sorted by validTo, then productName. `placement` is null when no place resolves against the active layout; `routeStop` is true only when the offer is flagged and a place was resolved. Unknown, inactive or unreleased stores answer 404. When the product catalogue is unreachable the answer is 503 (no list without product names)."
+      x-indooro-access: public
+      x-indooro-consumers: [ios]
+      parameters:
+        - $ref: "#/components/parameters/StoreIdPath"
+      responses:
+        "200":
+          description: Offers valid today.
+          headers:
+            Cache-Control:
+              description: Always `no-cache`.
+              schema: { type: string, enum: ["no-cache"] }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MobileOffersResponse" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
   /api/mobile/stores/{storeId}/offline-package/manifest:
     get:
       tags: [mobile-stores]
@@ -185,7 +215,7 @@ paths:
         is cached on the server for a short time, so the manifest is "at least this fresh". 503 (with `Retry-After`)
         when the search index is not reachable; no manifest with a made-up catalogue entry is ever returned.
       x-indooro-access: public
-      x-indooro-consumers: [none]
+      x-indooro-consumers: [ios]
       parameters:
         - $ref: "#/components/parameters/StoreIdPath"
         - name: If-None-Match
@@ -227,7 +257,7 @@ paths:
         the part `version` of the manifest and the quoted `ETag`. `layout` has the shape of `MobileLayoutResponse`,
         `beacons` of `OfflineBeaconsPart`, `catalogue` of `OfflineCataloguePart`. Only `catalogue` can answer 503.
       x-indooro-access: public
-      x-indooro-consumers: [none]
+      x-indooro-consumers: [ios]
       parameters:
         - $ref: "#/components/parameters/StoreIdPath"
         - name: part
@@ -1137,7 +1167,7 @@ paths:
       operationId: createAccessAssignment
       summary: Give a Keycloak user admin-UI access with a role and scope.
       description: >-
-        store-manager needs storeId, region-manager needs regionId, admin has neither. Region and store must be
+        store-manager, store-editor and store-viewer need storeId, region-manager needs regionId, admin has neither. Region and store must be
         active. One active assignment per Keycloak subject (409 otherwise). Writes an audit entry USER_ACCESS/CREATE.
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
       x-indooro-access: role:admin
@@ -2342,6 +2372,122 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /api/stores/{storeId}/offers:
+    parameters:
+      - $ref: "#/components/parameters/StoreIdPath"
+    get:
+      tags: [store-offers]
+      operationId: listStoreOffers
+      summary: Offers of the store, sorted by validTo ascending, then id.
+      description: "`state` is derived on the store-local day (Europe/Vienna): upcoming before validFrom, valid from validFrom to validTo inclusive, expired after validTo, withdrawn by status. `warnings` never block anything: OFFER_NOT_CHEAPER, PRODUCT_MISSING, PLACEMENT_NO_SHELF."
+      security: [{ oidcSession: [] }, { bearerAuth: [] }]
+      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-consumers: [admin-ui]
+      parameters:
+        - name: state
+          in: query
+          required: false
+          schema: { type: string, enum: [valid, upcoming, expired, withdrawn, all], default: all }
+        - name: page
+          in: query
+          required: false
+          description: Zero-based page.
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: size
+          in: query
+          required: false
+          description: Page size, clamped to 1..100.
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+      responses:
+        "200":
+          description: Page of offers.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OfferPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+    post:
+      tags: [store-offers]
+      operationId: createStoreOffer
+      summary: Create an offer.
+      description: "400 reason codes (ApiErrorResponse.code): OFFER_LABEL_INVALID, OFFER_PRICE_INVALID, OFFER_PERIOD_INVALID (validTo before validFrom or before today, more than 366 days), OFFER_PRODUCT_UNKNOWN, NO_ACTIVE_LAYOUT (placement without active layout), PLACEMENT_NO_SHELF (placement or routeStop without a matching shelf). 409 OFFER_OVERLAP names the id and period of the other offer. The product document and its regular price are never changed. Audit entry OFFER/CREATE."
+      security: [{ oidcSession: [] }, { bearerAuth: [] }]
+      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-consumers: [admin-ui]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OfferRequest" }
+      responses:
+        "201":
+          description: Created.
+          headers:
+            Location:
+              description: URL of the new offer.
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OfferResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /api/stores/{storeId}/offers/{offerId}:
+    parameters:
+      - $ref: "#/components/parameters/StoreIdPath"
+      - $ref: "#/components/parameters/OfferIdPath"
+    put:
+      tags: [store-offers]
+      operationId: updateStoreOffer
+      summary: Replace an ACTIVE offer (same rules as create; the offer itself is ignored by the overlap check).
+      description: "An offer id of another store answers 404. A withdrawn offer answers 409. Audit entry OFFER/UPDATE."
+      security: [{ oidcSession: [] }, { bearerAuth: [] }]
+      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-consumers: [admin-ui]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OfferRequest" }
+      responses:
+        "200":
+          description: Updated offer.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OfferResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+  /api/stores/{storeId}/offers/{offerId}/withdraw:
+    parameters:
+      - $ref: "#/components/parameters/StoreIdPath"
+      - $ref: "#/components/parameters/OfferIdPath"
+    post:
+      tags: [store-offers]
+      operationId: withdrawStoreOffer
+      summary: Withdraw an offer. Idempotent; withdrawing twice writes one audit entry (OFFER/WITHDRAW).
+      security: [{ oidcSession: [] }, { bearerAuth: [] }]
+      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-consumers: [admin-ui]
+      responses:
+        "200":
+          description: The withdrawn offer.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OfferResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
   /api/stores/{storeId}/catalog/import-sessions:
     parameters:
       - $ref: "#/components/parameters/StoreIdPath"
@@ -2869,6 +3015,11 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    OfferIdPath:
+      name: offerId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     ImportSessionIdPath:
       name: sessionId
       in: path
@@ -3101,6 +3252,13 @@ components:
             - DUPLICATE
             - CATALOG_UNAVAILABLE
             - STORE_REQUIRED
+            - OFFER_PRODUCT_UNKNOWN
+            - OFFER_PERIOD_INVALID
+            - OFFER_PRICE_INVALID
+            - OFFER_LABEL_INVALID
+            - OFFER_OVERLAP
+            - PLACEMENT_NO_SHELF
+            - NO_ACTIVE_LAYOUT
         violations:
           type: array
           description: Only with `code` `VALIDATION_FAILED`; sorted by `field`, then `message`; at most 100 entries.
@@ -4059,7 +4217,7 @@ components:
         subject: { type: string }
         username: { type: string }
         email: { type: [string, "null"] }
-        role: { type: string, enum: [admin, region-manager, store-manager] }
+        role: { type: string, enum: [admin, region-manager, store-manager, store-editor, store-viewer] }
         scope:
           type: object
           properties:
@@ -4142,7 +4300,7 @@ components:
         keycloakSubject: { type: string, maxLength: 120, description: "Keycloak user id (claim sub)." }
         username: { type: string, maxLength: 120 }
         email: { type: [string, "null"], format: email, maxLength: 254 }
-        role: { type: string, enum: [admin, region-manager, store-manager] }
+        role: { type: string, enum: [admin, region-manager, store-manager, store-editor, store-viewer] }
         regionId: { type: [string, "null"], format: uuid, description: "Required for region-manager, otherwise null." }
         storeId: { type: [string, "null"], format: uuid, description: "Required for store-manager, otherwise null." }
     AccessAssignmentResponse:
@@ -4152,7 +4310,7 @@ components:
         keycloakSubject: { type: string }
         username: { type: string }
         email: { type: [string, "null"] }
-        role: { type: string, enum: [admin, region-manager, store-manager] }
+        role: { type: string, enum: [admin, region-manager, store-manager, store-editor, store-viewer] }
         regionId: { type: [string, "null"], format: uuid }
         regionName: { type: [string, "null"] }
         storeId: { type: [string, "null"], format: uuid }
@@ -4490,6 +4648,86 @@ components:
       required: [storeId]
       properties:
         storeId: { type: string, format: uuid }
+    OfferRequest:
+      type: object
+      description: "Body of POST and PUT. Malformed values answer a reason code, not a parse error."
+      required: [productId, label, offerPrice, validFrom, validTo]
+      properties:
+        productId: { type: integer, format: int32, description: "Product id within the store." }
+        label: { type: string, maxLength: 80, description: "Plain text, 1 to 80 characters after trimming, no control characters." }
+        offerPrice:
+          type: string
+          pattern: '^[0-9]{1,5}(\.[0-9]{1,2})?$'
+          description: "EUR, greater than 0, at most 99999.99, at most 2 fraction digits. A JSON number is accepted too."
+        validFrom: { type: string, format: date, description: "Inclusive store-local day." }
+        validTo: { type: string, format: date, description: "Inclusive store-local day; not before validFrom or today; period at most 366 days." }
+        placementLayoutCode: { type: [string, "null"], maxLength: 40, description: "Second place; null = at the product's own shelf." }
+        routeStop: { type: [boolean, "null"], description: "Retailer permits an optional route stop; default false." }
+    OfferResponse:
+      type: object
+      required: [id, storeId, productId, label, offerPrice, validFrom, validTo, routeStop, status, state, warnings]
+      properties:
+        id: { type: string, format: uuid }
+        storeId: { type: string, format: uuid }
+        productId: { type: integer, format: int32 }
+        productKey: { type: [string, "null"] }
+        productName: { type: [string, "null"], description: "Null when the product is missing." }
+        regularPrice: { type: [number, "null"], format: double }
+        label: { type: string }
+        offerPrice: { type: number, description: "EUR with 2 decimals; typed in by staff, not verified against a till system." }
+        validFrom: { type: string, format: date }
+        validTo: { type: string, format: date }
+        placementLayoutCode: { type: [string, "null"] }
+        routeStop: { type: boolean }
+        status: { type: string, enum: [ACTIVE, WITHDRAWN] }
+        state: { type: string, enum: [UPCOMING, VALID, EXPIRED, WITHDRAWN] }
+        warnings:
+          type: array
+          items: { type: string, enum: [OFFER_NOT_CHEAPER, PRODUCT_MISSING, PLACEMENT_NO_SHELF] }
+        updatedAt: { type: string, format: date-time }
+    OfferPage:
+      type: object
+      required: [content, page, size, totalElements]
+      properties:
+        content:
+          type: array
+          items: { $ref: "#/components/schemas/OfferResponse" }
+        page: { type: integer, format: int32 }
+        size: { type: integer, format: int32 }
+        totalElements: { type: integer, format: int64 }
+    MobilePlacement:
+      type: object
+      required: [layoutCode, shelfElementId]
+      properties:
+        layoutCode: { type: string }
+        shelfElementId: { type: string, description: "Id of the shelf element of the active layout; smallest id in string order when several match." }
+    MobileOffer:
+      type: object
+      required: [id, productId, offerPrice, label, validTo, routeStop]
+      properties:
+        id: { type: string, format: uuid }
+        productId: { type: integer, format: int32 }
+        productKey: { type: [string, "null"] }
+        productName: { type: string }
+        regularPrice: { type: [number, "null"], format: double }
+        offerPrice: { type: number, description: "EUR with 2 decimals. Show as Angebot only, no legal price statement." }
+        label: { type: string, description: "Plain text; clients must not render HTML." }
+        validTo: { type: string, format: date }
+        placement:
+          oneOf:
+            - { $ref: "#/components/schemas/MobilePlacement" }
+            - { type: "null" }
+        routeStop: { type: boolean }
+    MobileOffersResponse:
+      type: object
+      required: [storeId, date, offers]
+      properties:
+        storeId: { type: string, format: uuid }
+        date: { type: string, format: date, description: "Store-local day (Europe/Vienna) the list is valid for." }
+        offers:
+          type: array
+          maxItems: 200
+          items: { $ref: "#/components/schemas/MobileOffer" }
     ReadinessReport:
       type: object
       required: [storeId, radius, status, blockingCount, warningCount, counts, findings]
