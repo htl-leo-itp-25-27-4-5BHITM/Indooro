@@ -67,6 +67,17 @@ final class RecordingMetadataTests: XCTestCase {
         XCTAssertFalse(RecordingMetadata.isValidSyncLabel("sync-12345"))
         XCTAssertFalse(RecordingMetadata.isValidSyncLabel("Sync-1"))
 
+        // Grammar is judged on Unicode scalars, not grapheme clusters (EP-105).
+        for text in ["M5\u{301}", "M1\u{20E3}", "M12\u{301}", "M5\u{200D}", "M5\n", "M\u{FF15}", "M\u{663}"] {
+            XCTAssertFalse(RecordingMetadata.isValidMarker(text), text.unicodeScalars.map { String($0.value, radix: 16) }.joined(separator: " "))
+        }
+        for text in ["sync-5\u{301}", "sync-1\u{20E3}", "sync-5\n", "sync-\u{FF15}"] {
+            XCTAssertFalse(RecordingMetadata.isValidSyncLabel(text), text.unicodeScalars.map { String($0.value, radix: 16) }.joined(separator: " "))
+        }
+        for text in ["M0", "M999"] { XCTAssertTrue(RecordingMetadata.isValidMarker(text), text) }
+        for text in ["sync-0", "sync-9999"] { XCTAssertTrue(RecordingMetadata.isValidSyncLabel(text), text) }
+        XCTAssertFalse(RecordingMetadata.isValidMarker("M1000"))
+
         XCTAssertEqual(RecordingMetadata.appString(shortVersion: "1.4.0", build: "123"), "1.4.0 (123)")
         XCTAssertEqual(RecordingMetadata.appString(shortVersion: nil, build: nil), "0 (0)")
         XCTAssertEqual(RecordingMetadata.appString(shortVersion: String(repeating: "9", count: 50), build: "1").count, 32)
