@@ -23,14 +23,19 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-17 evaluate-beacon-plans-by-simulation | 26 | 26 | 0 | 0 | 0 |
 | EP-20 add-layout-save-concurrency-and-history | 12 | 11 | 0 | 0 | 1 |
 | EP-21 add-catalog-stable-product-key | 20 | 20 | 0 | 0 | 0 |
+| EP-25 unify-ble-channel-model | 18 | 18 | 0 | 0 | 0 |
+| EP-27 add-motion-simulation-for-pdr | 23 | 23 | 0 | 0 | 0 |
+| EP-28 extend-ci-test-coverage | 15 | 13 | 1 | 1 | 0 |
+| EP-29 add-positioning-lab-headless-cli | 22 | 22 | 0 | 0 | 0 |
+| EP-30 fix-engineering-doc-drift | 12 | 12 | 0 | 0 | 0 |
 | EP-38 optimize-shopping-route-order | 25 | 25 | 0 | 0 | 0 |
 | EP-41 add-offline-store-package | 28 | 25 | 2 | 0 | 1 |
 | EP-42 improve-product-search-relevance | 16 | 13 | 0 | 0 | 3 |
 | EP-47 add-privacy-and-retention-controls | 20 | 20 | 0 | 0 | 0 |
 | EP-64 harden-field-scripts | 22 | 22 | 0 | 0 | 0 |
-| **Total** | 449 | 428 | 13 | 2 | 6 |
+| **Total** | 539 | 516 | 14 | 3 | 6 |
 
-Not yet recorded: EP-25, EP-27, EP-28, EP-29, EP-30, EP-50, EP-56, EP-58, EP-63, EP-65, EP-67, EP-68, EP-71, EP-86, EP-97
+Not yet recorded: EP-50, EP-56, EP-58, EP-63, EP-65, EP-67, EP-68, EP-71, EP-86, EP-97
 
 ## EP-01 port-navigation-core-to-linux
 
@@ -460,6 +465,131 @@ Status merged-open-human-tasks. Quelle: Audit scenario-audit-2026-12-06*.md, Sti
 | EP-21 | Product keys are unique within a store | Same key in two stores | PBS::sameKeyInTwoStoresIsAllowed; KOS::ownersAreLookedUpPerStoreAndTheSameKeyMayExistInTwoStores |
 | EP-21 | Product keys are unique within a store | Second product with the same key in one store | ARC::upsertWithKeyOwnedByOtherProductAnswers409NamingTheOwner; ABT::keyOwnedByOtherProductFailsRowAndOthersAreSaved |
 | EP-21 | Product keys are unique within a store | Key attribute is searchable only by exact match | ProductIndexDefinitionTest::productKeyIsAKeywordField |
+
+## EP-25 unify-ble-channel-model
+
+Status merged. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-25 | One written channel model with common parameter names | Legacy name is mapped | channel/reference/test_channel_model.py::Readme::test_legacy_names_map_to_sigma_fast_db |
+| EP-25 | One written channel model with common parameter names | Every generator constant has a home | channel/reference/test_channel_model.py::DataFiles::test_legacy_profiles_keep_the_legacy_numbers; tools/beacon-lab/src/channel/model.test.ts "lab-synthetic equals the base values of defaultScenarioConfig", "DEFAULT_SIM_MODEL equals lab-placement"; tools/sim-lab/tests/test_channel_profile_drift.py::test_sim_default_profile_matches_the_registry |
+| EP-25 | Named parameter profiles | Profile file is valid | channel/reference/test_channel_model.py::DataFiles::test_profile_file_is_valid_and_simulated, ::test_profile_without_origin_or_not_simulated_fails |
+| EP-25 | Named parameter profiles | Registry drift is detected | tools/sim-lab/tests/test_channel_profile_drift.py::test_drift_names_the_changed_parameter, ::test_export_check_exits_zero_on_the_committed_file |
+| EP-25 | Named parameter profiles | A term that is not modelled is declared | channel/reference/test_channel_model.py::DataFiles::test_field_profile_declares_unmodelled_terms; tools/beacon-lab/src/channel/model.test.ts "does not model spatially correlated shadowing" |
+| EP-25 | Conformance vectors for the deterministic mean model | Path loss at reference and clamped distances | channel/reference/test_channel_model.py::MeanModelScenarios::test_path_loss_at_reference_and_clamped_distances (+ vector runner in Python, sim-lab test_channel_vectors.py::test_case_passes, beacon-lab model.test.ts "case <id>") |
+| EP-25 | Conformance vectors for the deterministic mean model | Obstacle loss is capped | channel/reference/test_channel_model.py::MeanModelScenarios::test_obstacle_loss_is_capped |
+| EP-25 | Conformance vectors for the deterministic mean model | Body loss rises smoothly behind the user | channel/reference/test_channel_model.py::MeanModelScenarios::test_body_loss_rises_smoothly_behind_the_user |
+| EP-25 | Conformance vectors for the deterministic mean model | Equality at the sensitivity limit is received | channel/reference/test_channel_model.py::MeanModelScenarios::test_equality_at_the_sensitivity_limit_is_received |
+| EP-25 | Conformance vectors for the deterministic mean model | Quantisation rounds half to even | channel/reference/test_channel_model.py::MeanModelScenarios::test_quantisation_rounds_half_to_even; tools/beacon-lab/src/channel/model.test.ts "rounds half to even" |
+| EP-25 | Statistical conformance for random terms | Fast fading moments | tools/sim-lab/tests/test_channel_statistics.py::test_fast_fading_moments; tools/beacon-lab/src/channel/model.test.ts "fast fading: mean 0 and standard deviation sigma_fast_db" |
+| EP-25 | Statistical conformance for random terms | No cross-language draw comparison | tools/sim-lab/tests/test_channel_statistics.py::test_no_cross_language_draw_comparison; channel/reference/test_channel_model.py::Readme::test_no_cross_language_draw_comparison_in_reference |
+| EP-25 | Adoption preserves generator output | Lab synthetic runs are unchanged | tools/beacon-lab/src/channel/golden.test.ts "scenario <id> produces the recorded samples", "the six demo campaign runs are unchanged" |
+| EP-25 | Adoption preserves generator output | Field fixtures are unchanged | scripts/field/test_make_synthetic_walk.py::test_output_is_byte_identical_to_the_committed_fixtures; test_make_synthetic_recordings.py::test_committed_layout_fixture_matches_the_generator |
+| EP-25 | Adoption preserves generator output | Placement simulation is unchanged | tools/beacon-lab/src/channel/golden.test.ts "golden: placement simulation on the demo plan" (default model, obstacle penalty 4 dB) |
+| EP-25 | Generator and estimator parameters stay separate | Estimator default does not come from a profile | tools/beacon-lab/src/channel/model.test.ts "core/defaults.ts does not import the channel module or read the profile file", "no positioning (estimator) module imports the channel module" |
+| EP-25 | Generator and estimator parameters stay separate | Prototype estimator is independent | tools/sim-lab/tests/test_channel_separation.py::test_estimators_import_neither_registry_nor_channel_module, ::test_estimators_do_not_read_the_profile_file |
+| EP-25 | Simulated data stays labelled | Profile text | channel/reference/test_channel_model.py::Readme::test_profile_table_does_not_call_a_profile_measured; tools/beacon-lab/src/channel/model.test.ts "every profile is simulated and no profile is measured" |
+
+## EP-27 add-motion-simulation-for-pdr
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-27 | Motion synthesis is opt-in and leaves BLE output unchanged | Motion absent | tools/sim-lab/tests/test_motion_integration.py::test_no_motion_key_is_byte_identical_to_the_ep08_output; test_catalogue.py::test_non_motion_scenarios_have_no_motion_key_and_no_motion_lines |
+| EP-27 | Motion synthesis is opt-in and leaves BLE output unchanged | Motion does not change BLE draws | tools/sim-lab/tests/test_motion_integration.py::test_motion_leaves_ble_and_truth_lines_byte_identical; test_rng.py::test_motion_stream_is_independent_of_ble_streams |
+| EP-27 | Motion synthesis is opt-in and leaves BLE output unchanged | Command line overrides the file | tools/sim-lab/tests/test_motion_integration.py::test_cli_off_overrides_the_file_and_profile_overrides_the_profile, ::test_cli_motion_flag |
+| EP-27 | Step lines follow the pedometer contract | Standing produces no steps | tools/sim-lab/tests/test_motion_steps.py::test_standing_gives_only_the_zero_line |
+| EP-27 | Step lines follow the pedometer contract | Step count follows path length | tools/sim-lab/tests/test_motion_steps.py::test_mean_count_follows_path_length |
+| EP-27 | Step lines follow the pedometer contract | Cumulative and monotone | tools/sim-lab/tests/test_motion_steps.py::test_steps_and_distance_are_monotone_and_lines_only_on_change |
+| EP-27 | Step lines follow the pedometer contract | Counter reset | tools/sim-lab/tests/test_motion_steps.py::test_counter_reset_restarts_the_count; test_motion_integration.py::test_counter_reset_event_through_the_scenario |
+| EP-27 | Step error model is explicit and parameterised | Missed steps | tools/sim-lab/tests/test_motion_steps.py::test_cart_p_miss_undercounts |
+| EP-27 | Step error model is explicit and parameterised | Latency and batching | tools/sim-lab/tests/test_motion_steps.py::test_latency_and_batching_with_zero_jitter |
+| EP-27 | Step error model is explicit and parameterised | Out-of-range parameter | tools/sim-lab/tests/test_motion_params.py::test_out_of_range_override_names_parameter_and_range, ::test_cli_exit_code_2_for_out_of_range_and_unknown_motion_key |
+| EP-27 | Heading lines follow the compass contract | Bearing convention | tools/sim-lab/tests/test_motion_heading.py::test_bearing_convention_plus_x_is_90_and_up_is_0 |
+| EP-27 | Heading lines follow the compass contract | North offset | tools/sim-lab/tests/test_motion_heading.py::test_north_offset_shifts_every_bearing |
+| EP-27 | Heading lines follow the compass contract | Invalid zone | tools/sim-lab/tests/test_motion_heading.py::test_invalid_zone_gives_accuracy_minus_one |
+| EP-27 | Heading error model is explicit, bounded and lagged | Turn response | tools/sim-lab/tests/test_motion_heading.py::test_turn_response_of_the_lag_filter, ::test_turn_takes_the_short_way_around_north |
+| EP-27 | Heading error model is explicit, bounded and lagged | Bounded drift | tools/sim-lab/tests/test_motion_heading.py::test_drift_is_bounded_with_the_set_standard_deviation |
+| EP-27 | Heading error model is explicit, bounded and lagged | Disturbance zone | tools/sim-lab/tests/test_motion_heading.py::test_disturbance_zone_bias_and_accuracy |
+| EP-27 | Motion generation is deterministic and independent of other streams | Rerun | tools/sim-lab/tests/test_motion_integration.py::test_rerun_is_byte_identical_and_seed_changes_motion |
+| EP-27 | Motion generation is deterministic and independent of other streams | BLE plan change | tools/sim-lab/tests/test_motion_integration.py::test_ble_plan_change_leaves_motion_lines_unchanged |
+| EP-27 | Provenance and labels of motion data | Hash changes with parameters | tools/sim-lab/tests/test_motion_integration.py::test_hash_changes_with_a_motion_parameter |
+| EP-27 | Provenance and labels of motion data | Documentation drift | tools/sim-lab/tests/test_motion_params.py::test_model_doc_lists_every_motion_parameter_and_states_the_labels |
+| EP-27 | Catalogue scenarios with motion validate and are walkable | Catalogue generation | tools/sim-lab/tests/test_catalogue.py::test_motion_scenarios_have_heading_and_step_lines, ::test_motion_scenarios_are_motion_scenarios; test_motion_integration.py::test_motion_recordings_pass_conformance_and_anonymization |
+| EP-27 | Catalogue scenarios with motion validate and are walkable | Unknown motion key | tools/sim-lab/tests/test_motion_integration.py::test_unknown_motion_key_and_out_of_range_are_invalid_input |
+| EP-27 | Catalogue scenarios with motion validate and are walkable | Field names match the app records | tools/sim-lab/tests/test_motion_integration.py::test_motion_lines_use_the_app_record_keys; test_motion_steps.py::test_step_keys_equal_app_record_keys |
+
+## EP-28 extend-ci-test-coverage
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-28 | Every automated test suite is run by CI or exempt with a reason | New test file without a suite | scripts/ci/test_check_test_inventory.py::test_file_without_suite |
+| EP-28 | Every automated test suite is run by CI or exempt with a reason | Command missing from the workflow | scripts/ci/test_check_test_inventory.py::test_command_missing_in_workflow, ::test_missing_workflow_file |
+| EP-28 | Every automated test suite is run by CI or exempt with a reason | Stale entry | scripts/ci/test_check_test_inventory.py::test_stale_suite_prefix, ::test_stale_exempt_prefix |
+| EP-28 | Every automated test suite is run by CI or exempt with a reason | Exempt entry needs a reason | scripts/ci/test_check_test_inventory.py::test_exempt_reason_empty, ::test_exempt_reason_19_characters, ::test_exempt_reason_20_characters_is_valid |
+| EP-28 | Every automated test suite is run by CI or exempt with a reason | Repository is consistent | scripts/ci/test_check_test_inventory.py::test_consistent_repository_returns_0; CI job `test-inventory` runs the checker on the repository |
+| EP-28 | Script and legacy admin suites run in CI | Planner test fails | CI-Schritt: `.github/workflows/extra-tests.yaml` job `python-scripts` (matrix entry, coverage step with `if: always()`); workflow structure, no test |
+| EP-28 | Script and legacy admin suites run in CI | Beacon-planner test fails | CI-Schritt: extra-tests.yaml `python-scripts` matrix entry without coverage (comment on coverage.py shadowing); no test |
+| EP-28 | Script and legacy admin suites run in CI | Beacon-planner suite is green on the committed layout | scripts/beacon-planner/test_planner.py, test_units.py (run by `python-scripts`) |
+| EP-28 | Script and legacy admin suites run in CI | Missing layout fixture is reported once | scripts/beacon-planner/test_planner.py module-level `AssertionError("Layout fixture missing: ...")` (import-time check, itself not tested) |
+| EP-28 | Script and legacy admin suites run in CI | Legacy admin tests run with their dependencies | CI-Schritt: extra-tests.yaml job `legacy-admin-node` (`npm ci` before tests); no test |
+| EP-28 | Coverage reports are produced and never gate | Backend report is uploaded | CI-Schritt: `.github/workflows/ci.yaml` artifact `backend-jacoco`; no test |
+| EP-28 | Coverage reports are produced and never gate | Low coverage does not fail the build | CI-Schritt: ci.yaml / extra-tests.yaml coverage steps carry no threshold ("informational"); no test |
+| EP-28 | Coverage reports are produced and never gate | Existing gate unchanged | Lokal 5.5 (review of the workflow diff in the PR, Mensch task); no test |
+| EP-28 | Coverage tooling is pinned, free and development-only | Vitest coverage package matches vitest | **fehlt** (versions `@vitest/coverage-v8` 3.2.4 pinned in pilot-showcase and tools/beacon-lab package.json; no check compares them with vitest) |
+| EP-28 | Coverage tooling is pinned, free and development-only | Bundle unchanged | CI-Schritt: `npm run check:bundle` in pilot-showcase (scripts/check-bundle-budget.mjs); build output not asserted by a test |
+
+## EP-29 add-positioning-lab-headless-cli
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-29 | Lab offers a headless evaluation command | Evaluate the synthetic sample recording | tools/beacon-lab/src/cli/main.test.ts "exit 0: stdout holds exactly the JSON"; smoke.test.ts "evaluates the synthetic sample in a real process" |
+| EP-29 | Lab offers a headless evaluation command | Same numbers as the pipeline | tools/beacon-lab/src/cli/headless.test.ts "equals a direct runPositioning call" |
+| EP-29 | Lab offers a headless evaluation command | Browser-only code is not loaded | tools/beacon-lab/src/cli/closure.test.ts "reaches no browser-only module", "imports no react and no DOM-bound package", "touches no browser globals in src/cli" |
+| EP-29 | Headless results keep origin, unit, warnings and the engine label | Unconfirmed scale stays in layout units | tools/beacon-lab/src/cli/headless.test.ts "keeps the scale unconfirmed without a note and reports layout units"; main.test.ts "--confirm-scale switches the unit to metres" |
+| EP-29 | Headless results keep origin, unit, warnings and the engine label | Confirmation needs a note | tools/beacon-lab/src/cli/args.test.ts "rejects an empty --confirm-scale note" |
+| EP-29 | Headless results keep origin, unit, warnings and the engine label | Synthetic data is labelled | tools/beacon-lab/src/cli/main.test.ts "labels synthetic input" |
+| EP-29 | Headless results keep origin, unit, warnings and the engine label | Undeclared origin is unknown | tools/beacon-lab/src/cli/main.test.ts "an undeclared recording is unknown, not real, whatever its file name says (EP-03)" |
+| EP-29 | Headless results keep origin, unit, warnings and the engine label | Every DataOrigin is accepted and simulated is derived | tools/beacon-lab/src/cli/args.test.ts "accepts every DataOrigin for --origin"; main.test.ts "sets simulated for synthetic and simulated only; no non-measured origin reads as real" |
+| EP-29 | Headless results keep origin, unit, warnings and the engine label | Engine label is always present | tools/beacon-lab/src/cli/main.test.ts "--algorithm and manual path loss show up in the result", "exit 0: stdout holds exactly the JSON" |
+| EP-29 | Headless evaluation is deterministic when the clock is fixed | Two runs with a fixed clock | tools/beacon-lab/src/cli/headless.test.ts "is deterministic with a fixed clock (ids, timestamps, result)"; main.test.ts "two runs with the same --now are byte-identical; without --now only timestamps differ" |
+| EP-29 | Headless evaluation is deterministic when the clock is fixed | Golden file | tools/beacon-lab/src/cli/golden.test.ts "weighted-centroid on the synthetic sample matches samples/cli/expected-weighted-centroid.json" |
+| EP-29 | Exit codes and streams are fixed | Blocking import issue | tools/beacon-lab/src/cli/headless.test.ts "raises CliDataError for a blocking import issue"; main.test.ts "exit 2: unreadable and invalid inputs, nothing on stdout" |
+| EP-29 | Exit codes and streams are fixed | Unknown flag | tools/beacon-lab/src/cli/args.test.ts "rejects unknown flags, commands and stray arguments"; smoke.test.ts "exits 1 for an unknown flag and prints nothing on stdout"; main.test.ts "exit 1: usage errors write only to stderr" |
+| EP-29 | Exit codes and streams are fixed | Calibration overlaps evaluation | tools/beacon-lab/src/cli/main.test.ts "exit 3: calibration overlapping the evaluation file"; headless.test.ts "overlapping calibration raises LeakageError" |
+| EP-29 | Exit codes and streams are fixed | Fingerprint algorithm without calibration | tools/beacon-lab/src/cli/main.test.ts "exit 2: knn-fingerprint without calibration, no result"; headless.test.ts "knn-fingerprint without calibration raises CliDataError" |
+| EP-29 | Quality gates fail on bad or missing values | Gate passes | tools/beacon-lab/src/cli/gates.test.ts "passes and records value and unit (LE)"; main.test.ts "exit 0: passing gates are recorded" |
+| EP-29 | Quality gates fail on bad or missing values | Gate fails | tools/beacon-lab/src/cli/gates.test.ts "fails when the limit is violated and keeps the unit m"; main.test.ts "exit 4: failed gate still writes the result and records every gate" |
+| EP-29 | Quality gates fail on bad or missing values | No reference points | tools/beacon-lab/src/cli/gates.test.ts "no epoch with reference: rates and distances never pass"; main.test.ts "exit 4: a recording without reference points fails the gate with value null" |
+| EP-29 | Quality gates fail on bad or missing values | Several failing gates | tools/beacon-lab/src/cli/gates.test.ts "evaluates every gate, not only the first failing one" |
+| EP-29 | Configuration overrides are strict | Unknown key | tools/beacon-lab/src/cli/args.test.ts "names unknown keys with their path"; main.test.ts "--config: override applied and visible; strict errors exit 1" |
+| EP-29 | Configuration overrides are strict | Override is applied and visible | tools/beacon-lab/src/cli/headless.test.ts "applies config overrides and an explicit algorithm"; main.test.ts "--config: override applied and visible; strict errors exit 1" |
+| EP-29 | Configuration overrides are strict | Half a path-loss model | tools/beacon-lab/src/cli/args.test.ts "rejects half a path-loss model"; headless.test.ts "uses a manual path-loss model only as a pair" |
+
+## EP-30 fix-engineering-doc-drift
+
+Status merged. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-30 | Living documents reference only existing repository paths | Moved file is named with its old path | scripts/docs/check-doc-references.test.mjs "moved file named with its old path is reported" |
+| EP-30 | Living documents reference only existing repository paths | Relative reference inside the documented folder | scripts/docs/check-doc-references.test.mjs "relative reference resolves through an ancestor directory" |
+| EP-30 | Living documents reference only existing repository paths | Line and symbol suffixes | scripts/docs/check-doc-references.test.mjs "line and symbol suffixes are stripped" |
+| EP-30 | Living documents reference only existing repository paths | Placeholders, globs and code fences are skipped | scripts/docs/check-doc-references.test.mjs "placeholders, globs and code fences are skipped" |
+| EP-30 | Markdown links in living documents resolve | Broken relative link | scripts/docs/check-doc-references.test.mjs "broken relative link is reported, fragment stripped" |
+| EP-30 | Markdown links in living documents resolve | External link and anchor | scripts/docs/check-doc-references.test.mjs "external links and anchors are ignored" |
+| EP-30 | Exceptions are explicit, justified and cannot rot | Allowed branch name | scripts/docs/check-doc-references.test.mjs "allow entry silences a token" |
+| EP-30 | Exceptions are explicit, justified and cannot rot | Allow entry no longer needed | scripts/docs/check-doc-references.test.mjs "unused allow entry is STALE_ALLOW" |
+| EP-30 | Exceptions are explicit, justified and cannot rot | Entry without reason | scripts/docs/check-doc-references.test.mjs "empty reason is a config error", "exclude entry without reason is a config error" |
+| EP-30 | Check output is deterministic and offline | Two runs on the same tree | scripts/docs/check-doc-references.test.mjs "output is deterministic and sorted" |
+| EP-30 | Pull requests that change documentation run the check | Pull request breaks a path | CI-Schritt: `.github/workflows/docs-check.yaml` step `node scripts/docs/check-doc-references.mjs` (workflow, no test) |
+| EP-30 | Known contradictions stay fixed | Regression of a fixed sentence | scripts/docs/known-contradictions.test.mjs (4 tests: STORE_DATA_ENTRY.md, spar-markt README, IOS_INTEGRATION_SPEC.md, TESTING.md counts) |
 
 ## EP-38 optimize-shopping-route-order
 
