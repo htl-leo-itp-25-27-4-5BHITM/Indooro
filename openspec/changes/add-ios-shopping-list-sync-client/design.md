@@ -71,7 +71,7 @@ Transport errors (`ListSyncTransportError`, mapped from `APIError` in the Apple 
 | Error | Meaning | Status and behaviour |
 |---|---|---|
 | offline, timeout, 5xx | transient | `.offline`; retry with back-off (D8); local data untouched |
-| 429 | rate limit | `.waiting(until)` from `Retry-After`, at least the back-off |
+| 429 | rate limit | `.waiting(until)` with the fixed wait of D12 (60 s default; reading `Retry-After` is open question 5), at least the back-off |
 | 401 | header missing | programming error: `.paused(.rejected)`, no retry |
 | 404 | list gone, token rotated or revoked, or server switch `indooro.shopping-lists.enabled=false` | `.paused(.serverCopyMissing)`; local list kept; one retry per app activation; user can stop syncing or enable again (new remote id) |
 | 400 on pull (`since` too high) | server restored from older state | one reset to `since = 0` (snapshot) |
