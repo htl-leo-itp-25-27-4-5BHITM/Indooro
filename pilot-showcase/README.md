@@ -21,8 +21,8 @@ eingerichtet wird – und was ein gemeinsamer Pilotversuch bedeutet.
 ## Wiederverwendete Indooro-Bausteine
 
 - **Routing:** A* (4-Nachbarschaft, Manhattan-Heuristik, Min-Heap) und Nearest-Neighbour-Reihenfolge aus
-  `backend/.../META-INF/resources/customer/route.js`, 2-opt-Verbesserung aus
-  `swift/indooro-EinkaeuferFinal/indooroApp/Utilities/TourPlanner.swift`, Abbiege-Strafe nach `IndoorGraph.swift`.
+  `backend/indooro_server/src/main/resources/META-INF/resources/customer/route.js`, 2-opt-Verbesserung aus
+  `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNavigation/TourPlanner.swift`, Abbiege-Strafe nach `IndoorGraph.swift`.
 - **Datenmodell:** Layout-JSON (Elemente auf Metergitter) wie `admin-ui/src/editor/model.ts`;
   Produkt ↔ Regal über `layoutCode` `<Kategorie>/<Meter>/<Boden>/<Fach>` wie `ShelfMatching.java`.
 - **Bereitschaftsprüfung:** Ampel (Bereit / Bereit mit Hinweisen / Nicht bereit) und Befund-Codes aus
