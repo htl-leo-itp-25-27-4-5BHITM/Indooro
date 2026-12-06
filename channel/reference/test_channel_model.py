@@ -82,7 +82,7 @@ class DataFiles(unittest.TestCase):
     def test_statistics_file_is_valid_and_has_no_seeds(self):
         doc = rv.load(rv.STATISTICS_PATH)
         self.assertEqual(rv.schema_errors(doc, rv.load(rv.STATISTICS_SCHEMA), "s"), [])
-        self.assertEqual({t["term"] for t in doc["terms"]}, {"fast_fading", "shadow_field", "packet_loss", "beacon_offset"})
+        self.assertEqual({t["term"] for t in doc["terms"]}, {"fast_fading", "shadow_field", "packet_loss", "beacon_offset", "crowd_shadow"})  # crowd_shadow: EP-59
 
         def keys(node):
             if isinstance(node, dict):
@@ -93,7 +93,7 @@ class DataFiles(unittest.TestCase):
                 for v in node:
                     yield from keys(v)
 
-        self.assertFalse([k for k in keys(doc) if "seed" in k.lower()])
+        self.assertFalse([k for k in keys(doc) if "seed" in k.lower() and k != "seeds"])  # `seeds`: count of draws (EP-59 crowd entry)
 
     def test_malformed_vector_fails(self):
         schema = rv.load(rv.VECTORS_SCHEMA)

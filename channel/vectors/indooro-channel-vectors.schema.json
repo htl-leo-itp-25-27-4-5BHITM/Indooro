@@ -57,7 +57,9 @@
         "shadow_field",
         "fast_fading",
         "beacon_offset",
-        "packet_loss"
+        "packet_loss",
+        "crowd_shadow",
+        "carry"
        ]
       }
      },
@@ -119,6 +121,30 @@
        },
        "sensitivity_dbm": {
         "type": "number"
+       },
+       "crowd_loss_db": {
+        "type": "number",
+        "minimum": 0
+       },
+       "crowd_loss_cap_db": {
+        "type": "number",
+        "minimum": 0
+       },
+       "crowd_body_radius_m": {
+        "type": "number",
+        "minimum": 0
+       },
+       "crowd_edge_m": {
+        "type": "number",
+        "exclusiveMinimum": 0
+       },
+       "crowd_exclude_radius_m": {
+        "type": "number",
+        "minimum": 0
+       },
+       "pocket_loss_db": {
+        "type": "number",
+        "minimum": 0
        }
       }
      },
@@ -132,7 +158,8 @@
         "enum": [
          "meanRssi",
          "received",
-         "quantize"
+         "quantize",
+         "crowdLoss"
         ]
        },
        "distanceM": {
@@ -162,6 +189,33 @@
        },
        "value": {
         "type": "number"
+       },
+       "receiver": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": {
+         "type": "number"
+        }
+       },
+       "beacon": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": {
+         "type": "number"
+        }
+       },
+       "agents": {
+        "type": "array",
+        "items": {
+         "type": "array",
+         "minItems": 2,
+         "maxItems": 2,
+         "items": {
+          "type": "number"
+         }
+        }
        }
       }
      },
@@ -176,6 +230,9 @@
        },
        "int": {
         "type": "integer"
+       },
+       "lossDb": {
+        "type": "number"
        }
       }
      }
