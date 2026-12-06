@@ -24,7 +24,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-15 add-catalog-import-sessions | 27 | 27 | 0 | 0 | 0 |
 | EP-17 evaluate-beacon-plans-by-simulation | 26 | 26 | 0 | 0 | 0 |
 | EP-19 add-layout-underlay-calibration | 8 | 7 | 0 | 0 | 1 |
-| EP-20 add-layout-save-concurrency-and-history | 12 | 11 | 0 | 0 | 1 |
+| EP-20 add-layout-save-concurrency-and-history | 12 | 12 | 0 | 0 | 0 |
 | EP-21 add-catalog-stable-product-key | 20 | 20 | 0 | 0 | 0 |
 | EP-22 add-belegplan-pdf-catalog-import | 27 | 25 | 0 | 2 | 0 |
 | EP-23 add-editor-bulk-editing-and-templates | 25 | 24 | 0 | 0 | 1 |
@@ -57,7 +57,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-69 add-swift-core-property-and-fuzz-tests | 20 | 18 | 0 | 0 | 2 |
 | EP-70 add-routing-and-search-performance-benchmarks | 28 | 25 | 0 | 0 | 3 |
 | EP-71 add-local-dev-stack | 14 | 10 | 3 | 0 | 1 |
-| EP-72 add-demo-store-seed | 9 | 6 | 0 | 0 | 3 |
+| EP-72 add-demo-store-seed | 9 | 9 | 0 | 0 | 0 |
 | EP-73 add-store-entrance-detection | 12 | 9 | 1 | 0 | 2 |
 | EP-83 wire-generated-store-families-into-benchmark-corpus | 16 | 15 | 0 | 0 | 1 |
 | EP-86 add-backend-integration-tests-with-postgres-in-ci | 15 | 15 | 0 | 0 | 0 |
@@ -70,7 +70,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-101 evaluate-continuous-truth-in-positioning-lab | 16 | 16 | 0 | 0 | 0 |
 | EP-102 add-swift-spatial-conformance-runner | 13 | 11 | 0 | 0 | 2 |
 | EP-103 stabilize-beacon-lab-tests-under-load | 6 | 4 | 0 | 0 | 2 |
-| **Total** | 1200 | 1110 | 36 | 11 | 43 |
+| **Total** | 1200 | 1114 | 36 | 11 | 39 |
 
 Not yet recorded: none (all 60 backlog changes with status `merged` or `merged-open-human-tasks` have a section)
 
@@ -551,7 +551,7 @@ Status merged-open-human-tasks. Quelle: Audit scenario-audit-2026-12-06*.md, Sti
 | EP-20 | Layout version history shows author, note and size | Version without note | LC::versionListCarriesAuthorNoteAndElementCount (second entry: changeNote null, elementCount 0) |
 | EP-20 | A layout version can be restored as a new draft | Restore an archived version | LC::restoreOfArchivedVersionCreatesNewDraftAndLeavesActiveUntouched (version 6, note, ACTIVE unchanged, `lockStore`, audit), ::restoreAcceptsActiveAndDraftSources, ::restoreCopiesTheDocumentInsteadOfSharingIt |
 | EP-20 | A layout version can be restored as a new draft | Restore with a note | LC::restoreWithNoteAppendsIt, ::restoreIgnoresABlankNote, ::restoreRejectsANoteOfMoreThan1500Characters |
-| EP-20 | A layout version can be restored as a new draft | Version of another store | partial: LC::restoreOfUnknownOrForeignVersionIsNotFound only uses an unknown id; store scoping is the query `store.id = ?1 and id = ?2` in `LayoutVersionRepository.findByStoreAndId`, which the test mock answers by id alone, so a test with a foreign version through the mock would be tautological. Needs a database test. |
+| EP-20 | A layout version can be restored as a new draft | Version of another store | admin/repository/LayoutVersionStoreScopePostgresTest::restoreOfAVersionOfAnotherStoreIsNotFoundAndChangesNothing (two stores in PostgreSQL, version of store B restored through the path of store A: HTTP 404, version counts and rows of both stores unchanged, nothing audited); control ::restoreOfAVersionThroughItsOwnStoreCreatesADraftOnlyThere; LC::restoreOfUnknownOrForeignVersionIsNotFound (unknown id) |
 | EP-20 | A layout version can be restored as a new draft | Caller without access | SCOPE::restoreLayoutVersionIsDeniedWithoutRestoring; ROLE::storeManagerIsForbiddenOnForeignStoreLayout, ::roleWithoutAdminAccessIsForbiddenOnEveryStoreLayoutEndpoint |
 | EP-20 | A layout version can be restored as a new draft | Stored document fails validation | LC::restoreOfInvalidStoredDocumentIsRejectedWithoutWriting (400, no persist, count unchanged) |
 | EP-20 | A layout version can be restored as a new draft | Audit entry | LC::restoreOfArchivedVersionCreatesNewDraftAndLeavesActiveUntouched (`log("LAYOUT", id, "RESTORE", ...)`) |
@@ -1467,11 +1467,11 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
 | EP-72 | Demo seed is opt-in and safe by default | Flag off | config/DemoStoreSeederPostgresTest::flagOffWritesNothing (no SYNTH store, region, beacon), ::bootWithDefaultFlagSeededNothing (both flags false by default); needs OpenSearch, else skipped by `Assumptions` |
-| EP-72 | Demo seed is opt-in and safe by default | Prod profile without second flag | partial: config/DemoStoreSeederPostgresTest::prodProfileWithoutSecondFlagIsRefused asserts `REFUSED_IN_PROD` and no store written; the log line that the seeder was refused is not asserted |
+| EP-72 | Demo seed is opt-in and safe by default | Prod profile without second flag | config/DemoStoreSeederPostgresTest::prodProfileWithoutSecondFlagIsRefused (`REFUSED_IN_PROD`, no store written); ::prodProfileWithoutSecondFlagLogsTheRefusalAndWritesNothing (exactly one INFO line "refused", no region, store, beacon or layout version) |
 | EP-72 | Seeded data is labelled synthetic | Labels present | config/DemoStoreSeederPostgresTest::seedsLabelledCompleteGreenStoreAndIsIdempotent (name "SYNTHETISCH Demo-Markt (keine echte Filiale)", notes contain "Keine Messung"; read from the database, not through `GET /api/stores/{id}`); config/DemoSeedDataTest::shippedSeedIsSyntheticAndComplete, ::unlabelledStoreIsRejected |
-| EP-72 | Seeded data is labelled synthetic | Wrong origin | partial: config/DemoSeedDataTest::wrongOriginIsRejected asserts that `DemoSeedData.parse` rejects origin `measured` (message names "synthetic"); that nothing is written by the seeder and one ERROR line is logged is not asserted |
+| EP-72 | Seeded data is labelled synthetic | Wrong origin | config/DemoSeedDataTest::wrongOriginIsRejected (parse rejects origin `measured`); config/DemoStoreSeederPostgresTest::seedFileWithWrongOriginIsRejectedWritesNothingAndLogsOneError (seeder run on a seed file with origin `measured`: `INVALID_SEED`, exactly one ERROR line, nothing written, no audit rows) |
 | EP-72 | Seeding is idempotent and never overwrites | Second start | config/DemoStoreSeederPostgresTest::seedsLabelledCompleteGreenStoreAndIsIdempotent (second run `ALREADY_COMPLETE`, audit, layout version, beacon and product counts equal), ::partialStoreIsCompletedOnNextRun; config/DemoStoreSeederStartupPostgresTest::startUpHookSeededRegionStoreBeaconsAndLayout |
-| EP-72 | Seeding is idempotent and never overwrites | Foreign store with same code | partial: config/DemoStoreSeederPostgresTest::foreignStoreWithSameCodeIsLeftUntouched asserts `FOREIGN_DATA`, name "Echter Markt", no layout and no beacon written; the warning log line is not asserted |
+| EP-72 | Seeding is idempotent and never overwrites | Foreign store with same code | config/DemoStoreSeederPostgresTest::foreignStoreWithSameCodeIsLeftUntouched (`FOREIGN_DATA`, name "Echter Markt", no layout, no beacon); ::foreignStoreWithSameCodeLogsAWarningNamingTheStore (exactly one WARN naming the store code and "left untouched") |
 | EP-72 | Seeded store is complete and valid | Readiness green | config/DemoStoreSeederPostgresTest::seedsLabelledCompleteGreenStoreAndIsIdempotent (`ReadinessReport` status GREEN, no findings, 4 layout beacons with identity) |
 | EP-72 | Seeded store is complete and valid | Customer visibility and search | config/DemoStoreSeederPostgresTest::seedsLabelledCompleteGreenStoreAndIsIdempotent (`listStores` contains the store, search "Vollmilch" returns "Frische Vollmilch 1L" at 210/1/1/1; service level, not HTTP) |
 | EP-72 | Seed data matches the pilot demo kit | Drift detected | config/DemoSeedKitDriftTest::layoutEqualsKitAfterLabelSubstitution, ::productsEqualKit, ::beaconsEqualKitAfterCodeSubstitution (failure text names `demo/layout.json` or `demo/products.csv` and the kit file) |
