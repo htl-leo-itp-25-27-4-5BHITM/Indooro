@@ -6,7 +6,7 @@ import os
 
 import pytest
 
-from indooro_sim.bench import replay_adapter as R
+from indooro_sim.bench import BENCH_ROOT, replay_adapter as R
 
 from .conftest import make_corpus, run_cli
 
@@ -39,3 +39,11 @@ def test_real_binary_unknown_strategy_exit_2(tmp_path):
     corpus = make_corpus(tmp_path / "c")
     assert run_cli("benchmark", "run", "--suite", "smoke", "--corpus", corpus, "--strategy", "doesNotExist", "--out", tmp_path / "o",
                    "--work", tmp_path / "w") == 2
+
+
+def test_committed_baseline_accepts_a_fresh_smoke_run(tmp_path):
+    """What the CI smoke job does: the committed corpus through the real binary, then `check` against baseline.json."""
+    if not (BENCH_ROOT / "baseline.json").is_file():
+        pytest.skip("no committed baseline yet")
+    assert run_cli("benchmark", "run", "--suite", "smoke", "--out", tmp_path / "o", "--work", tmp_path / "w", "--jobs", 2) == 0
+    assert run_cli("benchmark", "check", "--result", tmp_path / "o" / "result.json") == 0

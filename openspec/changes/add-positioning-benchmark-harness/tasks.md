@@ -37,7 +37,7 @@
 - [x] 4.2 Implement `indooro_sim/bench/regression.py` and `benchmark/regression-rule.json` (D7); tests for regression (exit 4), within tolerance, improvement notice, stale corpus hash and pipeline revision mismatch (exit 5), new strategy not gated, and a deliberately worsened stub strategy.
 - [x] 4.3 Implement `baseline` command (revision increment, `changeReason`, `BASELINE.md` history row) and the script `tools/sim-lab/benchmark/check_baseline_revision.py` used by CI (compares against `git show origin/main:...`); tests with temporary git repositories. Key baseline entries by strategy id and pipeline revision and require a reviewed re-baselining commit.
 - [x] 4.4 Implement `indooro_sim/bench/report.py` (D10) with the banner, headline table (worst family), per-scenario tables with all four aisle shares together and calibration with counts, paired differences, exploratory cells, run identity; golden-file test on the stub result.
-- [ ] 4.5 Run `simlab benchmark run --suite smoke` and `--suite scoring` with the real `indooro-replay` in a Linux container; record runtimes, measured recording generation time and the number of recordings in the PR description; adjust suite sizes only within the limits of the spec (>= 10 seeds in scoring).
+- [x] 4.5 Run `simlab benchmark run --suite smoke` and `--suite scoring` with the real `indooro-replay` in a Linux container; record runtimes, measured recording generation time and the number of recordings in the PR description; adjust suite sizes only within the limits of the spec (>= 10 seeds in scoring).
 
 ## 5. CI
 
@@ -47,18 +47,18 @@
 
 ## 6. First baseline
 
-- [ ] 6.1 Run the scoring and smoke suites on the CI runner; commit `benchmark/baseline.json` (revision 1) and `benchmark/BASELINE.md` via `simlab benchmark baseline --reason "initial baseline, trilateration"`.
+- [x] 6.1 Run the scoring and smoke suites on the CI runner; commit `benchmark/baseline.json` (revision 1) and `benchmark/BASELINE.md` via `simlab benchmark baseline --reason "initial baseline, trilateration"`.
 - [ ] 6.2 (Mensch: team) Review the first report together: provisional tolerances, `jumpSpeedMps`, headline definition, and whether the audit banner is understandable; record decisions in the PR.
 
 ## 7. Documentation
 
 - [x] 7.1 Write `tools/sim-lab/docs/BENCHMARK.md`: how to run suites, how to read the report, metric definitions (link to the spec), baseline update protocol, anti-circularity checklist, what a benchmark number does and does not mean.
 - [x] 7.2 Update `tools/sim-lab/README.md` with the benchmark commands and link to `BENCHMARK.md`.
-- [ ] 7.3 Add a note for `add-grid-bayes-position-estimator` and `extend-positioning-lab-for-benchmarks` to the PR description: required `estimator-defaults.json` entry, metric vectors path, result schema path.
+- [x] 7.3 Add a note for `add-grid-bayes-position-estimator` and `extend-positioning-lab-for-benchmarks` to the PR description: required `estimator-defaults.json` entry, metric vectors path, result schema path.
 
 ## 8. Verification and hand-over
 
-- [ ] 8.1 Run `pytest tools/sim-lab/tests -q` (all green without Swift) and the integration test with `INDOORO_REPLAY_BIN` set.
-- [ ] 8.2 Run `simlab benchmark audit --suite scoring` and confirm all checks pass; run `simlab benchmark check` on the baseline run.
-- [ ] 8.3 Run `npx -y @fission-ai/openspec@1.3.1 validate add-positioning-benchmark-harness --strict` and `validate --all --strict`.
-- [ ] 8.4 Tick finished checkboxes; write the PR status note (suite sizes and runtimes, tolerances, adapter assumptions confirmed or changed, audit status, `external-cross-check` status); small logical commits pushed often on branch `eng/add-positioning-benchmark-harness`.
+- [x] 8.1 Run `pytest tools/sim-lab/tests -q` (all green without Swift) and the integration test with `INDOORO_REPLAY_BIN` set.
+- [x] 8.2 Run `simlab benchmark audit --suite scoring` and confirm all checks pass; run `simlab benchmark check` on the baseline run.
+- [x] 8.3 Run `npx -y @fission-ai/openspec@1.3.1 validate add-positioning-benchmark-harness --strict` and `validate --all --strict`.
+- [x] 8.4 Tick finished checkboxes; write the PR status note (suite sizes and runtimes, tolerances, adapter assumptions confirmed or changed, audit status, `external-cross-check` status); small logical commits pushed often on branch `eng/add-positioning-benchmark-harness`.
