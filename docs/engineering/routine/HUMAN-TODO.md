@@ -19,7 +19,10 @@ Maintained by the routine. Open tasks (`- [ ]`) tagged `(Lokal: …)`, `(Gerät:
 - **TD-9** (concerns EP-02 and EP-12, both merged): confirm the spatial model decisions (anchor/poi/checkout/cooler blocking, meaning of `accessAngle`; the editor writes 90 everywhere).
 - **TD-15** (concerns EP-47, merged-open-human-tasks): legal wording, privacy notice, retention justification and data-subject procedure for `docs/privacy/DATA_INVENTORY.md`; periods of the two opt-in steps.
 
-- **Bundle budget (EP-19, blocked, PR #369)**: admin-ui `check:bundle` totalJS raw 636494 B > budget 635000 B (gzip within budget). Decide: raise `totalJS.raw` in `admin-ui/scripts/bundle-budget.json` by about 5 kB (already raised once for EP-13), or require a size cut. The routine does not change the gate by itself.
+- **Bundle budget (blocks EP-19 #369, EP-22 #366, EP-23 #370, EP-55 #376)**: admin-ui `check:bundle` totalJS on eng/integration is 634045 B raw / 201380 B gzip against 635000 / 202000. Over by: EP-19 ~1.5 kB, EP-22 ~4 kB, EP-23 ~14 kB, EP-55 ~0.6 kB (raw). Decide: raise `totalJS` in `admin-ui/scripts/bundle-budget.json` (all four together about +21 kB raw / +6 kB gzip), or cut features. The routine does not change the gate by itself.
+- **EP-41 offline store package (7.4)**: new mobile GET routes check only that a store is ACTIVE (like the layout route); beacons and catalogue of an ACTIVE but not yet released store are readable by UUID. The new GET routes are not rate-limited (out of scope in the proposal). Decide whether to require release state and/or add limits.
+- **Layout save concurrency**: EP-20 delivered history and restore only; optimistic concurrency (version check, 409 on conflicting save) is assigned to EP-16 (blocked-team, TD-2). Until then concurrent editor saves overwrite each other.
+- (previous entry) **Bundle budget (EP-19, blocked, PR #369)**: admin-ui `check:bundle` totalJS raw 636494 B > budget 635000 B (gzip within budget). Decide: raise `totalJS.raw` in `admin-ui/scripts/bundle-budget.json` by about 5 kB (already raised once for EP-13), or require a size cut. The routine does not change the gate by itself.
 - **EP-13 task 0.5 (Mensch)**: PDF stage decision; tasks 7.1-7.4 of add-floorplan-vector-import wait for it.
 
 ## For the release PR to main (copy as is)

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import { fulfillCreatedVersion } from "./support/created";
 
 const document = {
@@ -206,4 +207,74 @@ test("store version history retries without replacing unsaved editor work", asyn
   await expect(page.getByRole("link", { name: "Öffnen", exact: true })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Filialname" })).toHaveValue("Ungespeicherter Name");
   expect(contextReads).toBe(1);
+});
+
+const historyElements = (ids: number[]) => ids.map((id) => ({ id: id + 100, type: "shelf", x: id, y: 4, width: 1, height: 1, category: "310/1" }));
+const historyDoc = (ids: number[]) => ({ ...document, elements: [document.elements[0], ...historyElements(ids)] });
+
+async function mockHistory(page: import("@playwright/test").Page, restore: (route: import("@playwright/test").Route) => Promise<void> | void) {
+  const docs: Record<string, unknown> = { "v1": historyDoc([1, 2, 3, 4]), "v2": historyDoc([2, 3, 4, 5]) };
+  const list = [
+    { layoutId: "v2", versionNo: 2, layoutName: "Indooro Linz", status: "ACTIVE", createdAt: "2026-10-11T10:00:00Z", createdByLabel: "Max Muster", changeNote: "Regal 4 verschoben", elementCount: 5 },
+    { layoutId: "v1", versionNo: 1, layoutName: "Indooro Linz", status: "ARCHIVED", createdAt: "2026-10-10T10:00:00Z", createdByLabel: "Erika Test", changeNote: null, elementCount: 5 }
+  ];
+  await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "admin-1", username: "admin", role: "admin", scope: null } }));
+  await page.route("**/api/mobile/stores/store-1/layout/current", (route) => route.fulfill({ json: { storeId: "store-1", layoutId: "v2", source: "ACTIVE", fallback: false, layout: docs.v2 } }));
+  await page.route("**/api/stores/store-1/layout/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/editor-context")) return route.fulfill({ json: { store: { id: "store-1", storeCode: "LINZ-01", name: "Indooro Linz" }, currentLayout: { ...list[0], layout: docs.v2 }, assignedBeacons: [] } });
+    if (path.endsWith("/versions")) return route.fulfill({ json: list });
+    if (path.endsWith("/restore")) return restore(route);
+    const id = path.split("/").pop()!;
+    if (id === "v3") return route.fulfill({ json: { layoutId: "v3", versionNo: 3, status: "DRAFT", layout: docs.v1 } });
+    return docs[id] ? route.fulfill({ json: { ...list.find((v) => v.layoutId === id), layout: docs[id] } }) : route.fulfill({ status: 404 });
+  });
+}
+
+test("history lists author, date, note and size and passes an accessibility check", async ({ page }) => {
+  await mockHistory(page, (route) => route.fulfill({ status: 500 }));
+  await page.goto("/admin/next/editor/?storeId=store-1");
+  const panel = page.locator(".version-history");
+  await expect(panel).toContainText("Max Muster");
+  await expect(panel).toContainText("Regal 4 verschoben");
+  await expect(panel).toContainText("5 Elemente");
+  await expect(panel).toContainText("Erika Test");
+  const results = await new AxeBuilder({ page }).include(".version-history").withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(results.violations).toEqual([]);
+});
+
+test("restore as draft asks for confirmation and opens the new draft", async ({ page }) => {
+  let restoreCalls = 0;
+  await mockHistory(page, (route) => {
+    restoreCalls += 1;
+    return route.fulfill({ status: 201, headers: { Location: "/api/stores/store-1/layout/versions/v3" }, json: { layoutId: "v3", versionNo: 3, status: "DRAFT", layout: historyDoc([1, 2, 3, 4]) } });
+  });
+  await page.goto("/admin/next/editor/?storeId=store-1");
+  const row = page.locator(".version-history li").nth(1);
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await row.getByRole("button", { name: "Als Entwurf wiederherstellen" }).click();
+  expect(restoreCalls).toBe(0);
+  page.once("dialog", (dialog) => { expect(dialog.message()).toContain("Version 1"); return dialog.accept(); });
+  await row.getByRole("button", { name: "Als Entwurf wiederherstellen" }).click();
+  await expect(page).toHaveURL(/layoutId=v3/);
+  expect(restoreCalls).toBe(1);
+});
+
+test("a failing restore shows an alert and keeps the list", async ({ page }) => {
+  await mockHistory(page, (route) => route.fulfill({ status: 404, json: { error: "Layout-Version nicht gefunden." } }));
+  await page.goto("/admin/next/editor/?storeId=store-1");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.locator(".version-history li").nth(1).getByRole("button", { name: "Als Entwurf wiederherstellen" }).click();
+  await expect(page.locator(".version-history [role=alert]")).toContainText("nicht gefunden");
+  await expect(page.locator(".version-history li")).toHaveCount(2);
+});
+
+test("compare shows added, removed and changed elements against the active version", async ({ page }) => {
+  await mockHistory(page, (route) => route.fulfill({ status: 500 }));
+  await page.goto("/admin/next/editor/?storeId=store-1");
+  await page.locator(".version-history li").nth(1).getByRole("button", { name: "Vergleichen" }).click();
+  const status = page.locator(".version-history [role=status]");
+  await expect(status).toContainText("+1 hinzugefügt, −1 entfernt, 0 geändert");
+  await expect(status).toContainText("Neu: 101");
+  await expect(status).toContainText("Entfernt: 105");
 });
