@@ -96,7 +96,8 @@ class OpenSearchSearchQueryTest {
         assertTrue(typo.isMatch());
         assertEquals("name", typo.match().field());
         assertEquals("AUTO", typo.match().fuzziness());
-        assertEquals(1, typo.match().prefixLength());
+        // EP-42: 0 (was 1) so that an error in the first letter ("Koghurt") is tolerated; measured by kind typo-first
+        assertEquals(0, typo.match().prefixLength());
         assertEquals(1.5f, typo.match().boost());
 
         Query parts = should.get(5);

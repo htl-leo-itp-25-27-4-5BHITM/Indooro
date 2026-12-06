@@ -23,8 +23,8 @@
 
 ## 3. Fixes from measured misses: synonyms and typos
 
-- [ ] 3.1 For each miss of kind `synonym-multi` or `austrian` add a group to `backend/indooro_server/src/main/resources/opensearch/synonyms_de.txt` (same format; one quality query per new group) and extend `ProductIndexDefinitionTest.mandatorySynonymGroupsArePresentInNormalizedForm`-style assertions for the new groups.
-- [ ] 3.2 For each miss of kind `typo` or `typo-first`: change a fuzziness parameter in `OpenSearchService.searchProducts` clause 5 only if a quality query fails because of it; otherwise record "accepted limitation" in the PR description (for example a first-letter error). Update `OpenSearchSearchQueryTest.shouldClausesContainSixGermanClausesRelaxedClauseAndLayoutCode` if a parameter changes.
+- [x] 3.1 For each miss of kind `synonym-multi` or `austrian` add a group to `backend/indooro_server/src/main/resources/opensearch/synonyms_de.txt` (same format; one quality query per new group) and extend `ProductIndexDefinitionTest.mandatorySynonymGroupsArePresentInNormalizedForm`-style assertions for the new groups.
+- [x] 3.2 For each miss of kind `typo` or `typo-first`: change a fuzziness parameter in `OpenSearchService.searchProducts` clause 5 only if a quality query fails because of it; otherwise record "accepted limitation" in the PR description (for example a first-letter error). Update `OpenSearchSearchQueryTest.shouldClausesContainSixGermanClausesRelaxedClauseAndLayoutCode` if a parameter changes.
 - [ ] 3.3 Re-run: `./mvnw -q test -Dtest='ProductIndexDefinitionTest,OpenSearchSearchQueryTest,SearchQualityTest'`; raise `baseline.json` for improved kinds in the same commit.
 
 ## 4. Compound words

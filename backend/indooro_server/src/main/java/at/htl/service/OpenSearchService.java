@@ -162,7 +162,7 @@ public class OpenSearchService {
                                     .field("name")
                                     .query(FieldValue.of(q))
                                     .fuzziness("AUTO")
-                                    .prefixLength(1)
+                                    .prefixLength(0)
                                     .maxExpansions(50)
                                     .operator(Operator.And)
                                     .boost(1.5f)

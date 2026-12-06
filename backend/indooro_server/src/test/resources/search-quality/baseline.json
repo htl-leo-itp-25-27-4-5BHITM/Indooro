@@ -2,9 +2,9 @@
   "origin" : "demo-catalogue plus invented extra products, self-written queries",
   "tolerance" : 0.02,
   "global" : {
-    "hitAt3" : 0.897,
-    "precisionAt3" : 0.845,
-    "mrr" : 0.856,
+    "hitAt3" : 0.948,
+    "precisionAt3" : 0.897,
+    "mrr" : 0.908,
     "top1Rate" : 0.929
   },
   "kinds" : {
@@ -60,9 +60,9 @@
     },
     "synonym-multi" : {
       "queries" : 6,
-      "hitAt3" : 0.667,
-      "precisionAt3" : 0.667,
-      "mrr" : 0.667
+      "hitAt3" : 1.0,
+      "precisionAt3" : 1.0,
+      "mrr" : 1.0
     },
     "typo" : {
       "queries" : 6,
@@ -72,9 +72,9 @@
     },
     "typo-first" : {
       "queries" : 5,
-      "hitAt3" : 0.2,
-      "precisionAt3" : 0.133,
-      "mrr" : 0.2
+      "hitAt3" : 1.0,
+      "precisionAt3" : 0.933,
+      "mrr" : 1.0
     },
     "umlaut" : {
       "queries" : 16,

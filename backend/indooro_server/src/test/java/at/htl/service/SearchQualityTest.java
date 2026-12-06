@@ -61,8 +61,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * </pre>
  * Port: {@code SEARCH_QUALITY_PORT}, then {@code STORE_ISOLATION_OPENSEARCH_PORT} (set by CI), then 9201.
  * {@code SEARCH_QUALITY_MIN_HIT} (optional) is an additional global minimum for hit@3.
- * While {@code baseline.json} holds no values the test writes {@code target/search-quality-baseline-candidate.json}
- * and fails with the instruction to commit it.
+ * Every run writes the measured values to {@code target/search-quality-baseline-candidate.json}; while
+ * {@code baseline.json} holds no values the test fails with the instruction to commit that file.
  */
 @QuarkusTest
 @TestProfile(SearchQualityTest.QualityIndexProfile.class)
@@ -184,9 +184,10 @@ class SearchQualityTest {
                     "hit@3 %.3f is below the gate %.3f (%s)", global.hitAt3(), min, REPORT));
         }
 
+        // Always written, so an improvement can be copied into baseline.json (measured values, not typed by hand).
+        Files.writeString(CANDIDATE, SearchQualityBaseline.candidateJson(byKind, global), StandardCharsets.UTF_8);
         JsonNode baseline = loadBaseline();
         if (!SearchQualityBaseline.hasValues(baseline)) {
-            Files.writeString(CANDIDATE, SearchQualityBaseline.candidateJson(byKind, global), StandardCharsets.UTF_8);
             fail("baseline.json has no values yet. Commit " + CANDIDATE
                     + " as src/test/resources/search-quality/baseline.json (measured values, never typed by hand).");
         }

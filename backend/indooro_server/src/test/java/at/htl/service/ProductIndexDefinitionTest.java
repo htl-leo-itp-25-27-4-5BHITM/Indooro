@@ -231,6 +231,9 @@ class ProductIndexDefinitionTest {
         assertTrue(rules.contains("cola, coca-cola"));
         assertTrue(rules.contains("h-milch, haltbare milch, haltbarmilch"));
         assertTrue(rules.contains("mineralwasser, sprudel"));
+        // EP-42: multi-word groups added for quality queries "schlag sahne" and "klo papier"
+        assertTrue(rules.contains("schlag sahne, schlagsahne, schlagobers"));
+        assertTrue(rules.contains("klo papier, klopapier, toilettenpapier"));
         assertTrue(rules.contains("spulmittel, geschirrspulmittel"));
         assertTrue(rules.contains("hendl, huhn, hahnchen"));
         assertTrue(rules.contains("schlogel, schlegel, keule"));
