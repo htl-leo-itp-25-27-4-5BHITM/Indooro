@@ -1,7 +1,7 @@
 # Recording format `indooro-recording`
 
 Normative description of the JSON Lines recording format shared by the iOS app, the field tools, the Positioning Lab,
-the simulator and the dataset converters. Capability spec: `openspec/specs/recording-format` (after archiving; until then
+the simulator and the dataset converters. Capability spec: openspec/specs/recording-format (after archiving; until then
 `openspec/changes/extend-recording-format-provenance/specs/recording-format/spec.md`). Where this file and the JSON
 Schema differ on a field name, the schema wins.
 

@@ -27,7 +27,7 @@ Goal: make every Indooro platform polished, consistent and production-ready. Ope
 - D1: create = 201 + Location + empty body; upsert = 201 create / 204 update, both with Location; action endpoints unchanged.
 - D2: clients read only path and query of `Location` (same-origin behind the proxy) and still accept a JSON body.
 - Browser CI jobs pin `ubuntu-24.04` because Playwright 1.60 cannot install Chromium on Ubuntu 26.04.
-- `app/**` is not deployed; served static web lives in `backend/.../META-INF/resources/`.
+- `app/**` is not deployed; served static web lives in `backend/indooro_server/src/main/resources/META-INF/resources/`.
 
 ## Remaining limits
 - iOS 26.2 simulator runtime is not installed on the dev Mac: `xcodebuild` build/test ran only in CI. iOS screenshots come from iOS 18.6 simulators (iPhone SE 3, iPhone 16 Pro).
