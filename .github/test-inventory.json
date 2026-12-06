@@ -32,6 +32,12 @@
       "command": "npm run test:browser"
     },
     {
+      "id": "admin-ui-e2e",
+      "prefix": "admin-ui/tests/e2e/",
+      "workflow": ".github/workflows/admin-e2e.yaml",
+      "command": "npm run test:e2e"
+    },
+    {
       "id": "pilot-showcase-unit",
       "prefix": "pilot-showcase/src/",
       "workflow": ".github/workflows/ci.yaml",

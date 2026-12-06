@@ -1,0 +1,119 @@
+name: Admin E2E
+
+# Admin UI against the real Quarkus backend, PostgreSQL and OpenSearch (admin-ui/README.md, "End-to-end tests").
+# Workflows run for pull requests against main; eng/integration is included so program branches are checked too.
+on:
+  pull_request:
+    branches: [ "main", "eng/integration" ]
+    paths:
+      - 'admin-ui/**'
+      - 'backend/indooro_server/**'
+      - 'keycloak/realm/**'
+      - '.github/workflows/admin-e2e.yaml'
+  push:
+    branches: [ "main" ]
+    paths:
+      - 'admin-ui/**'
+      - 'backend/indooro_server/**'
+      - 'keycloak/realm/**'
+      - '.github/workflows/admin-e2e.yaml'
+
+concurrency:
+  group: admin-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  admin-e2e:
+    # Pinned: Playwright 1.60 (admin-ui) cannot install Chromium on Ubuntu 26.04 (ubuntu-latest).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    services:
+      opensearch:
+        image: opensearchproject/opensearch:2.9.0
+        ports:
+          - 9200:9200
+        env:
+          discovery.type: single-node
+          plugins.security.disabled: "true"
+          DISABLE_INSTALL_DEMO_CONFIG: "true"
+          OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+        options: >-
+          --health-cmd "curl -fsS http://localhost:9200/_cluster/health || exit 1"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+          --health-start-period 20s
+      postgres:
+        image: postgres:16
+        ports:
+          - 5432:5432
+        env:
+          POSTGRES_USER: indooro
+          POSTGRES_PASSWORD: e2e-only
+          POSTGRES_DB: indooro
+        options: >-
+          --health-cmd "pg_isready -U indooro -d indooro"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Set up Node.js (version from admin-ui/.nvmrc)
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: 'admin-ui/.nvmrc'
+          cache: 'npm'
+          cache-dependency-path: 'admin-ui/package-lock.json'
+
+      - name: Install admin UI dependencies
+        working-directory: admin-ui
+        run: npm ci --no-audit --no-fund
+
+      - name: Install Chromium
+        working-directory: admin-ui
+        run: npx playwright install --with-deps chromium
+
+      - name: Package the admin bundle into the backend resources
+        working-directory: admin-ui
+        run: npm run package:candidate
+
+      # Backend tests run in ci.yaml; this job only needs the runnable uber-jar.
+      - name: Build the backend jar
+        working-directory: backend/indooro_server
+        run: mvn -B package -DskipTests
+
+      - name: E2E support unit tests
+        working-directory: admin-ui
+        run: npm run test:e2e:unit
+
+      - name: E2E tests (the package:candidate step already ran, so skip the pretest hook)
+        working-directory: admin-ui
+        env:
+          E2E_WITH_OPENSEARCH: "true"
+          E2E_DB_HOST: 127.0.0.1
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-e2e-report
+        run: npm run test:e2e --ignore-scripts -- --reporter=list,html --trace=retain-on-failure
+
+      - name: Upload E2E report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: admin-e2e-report
+          path: |
+            admin-ui/playwright-e2e-report
+            admin-ui/test-results
+          if-no-files-found: ignore
