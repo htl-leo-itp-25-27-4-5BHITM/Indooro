@@ -1,26 +1,9 @@
-// EP-100 (blocked on TD-17): tests for gate behaviour that does not exist yet. They FAIL on purpose until
-// task 2.1 / 2.2 creates `scripts/bundle-gate.mjs`. This file is outside the default `npm test` glob
-// (`src/*.test.ts`), so CI stays green. Run it by hand:
-//   cd admin-ui && node --import tsx --test tests/bundle-gate/bundle-gate.pending.test.ts
-// ASSUMED API (design.md decision 4 names only the function names; shapes below are the test author's guess and
-// may be adapted by the implementer of 2.1):
-//   measure(manifest, sizes) -> { initialJS, totalJS, css, routeJS: { [routeKey]: Size }, chunkJS: { file, ...Size } }
-//   verdicts(measured, budgets) -> { exitCode: 0 | 1, messages: string[] }
-//   sizes: { [emittedFile]: { raw, gzip } }; Size = { raw, gzip }
+// Gate logic of EP-100 (decision D-14): pure functions of scripts/bundle-gate.mjs on a synthetic manifest, no build.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { CHUNK_WARN_RAW, computeSets, measure, verdicts, type Manifest, type Size } from "../scripts/bundle-gate.mjs";
 
-type Size = { raw: number; gzip: number };
-type Manifest = Record<string, { file: string; isEntry?: boolean; imports?: string[]; dynamicImports?: string[] }>;
-type Gate = {
-  measure(manifest: Manifest, sizes: Record<string, Size>): {
-    initialJS: Size; totalJS: Size; css: Size;
-    routeJS: Record<string, Size>; chunkJS: { file: string } & Size;
-  };
-  verdicts(measured: unknown, budgets: Record<string, Size>): { exitCode: number; messages: string[] };
-};
-const modulePath = "../../scripts/bundle-gate.mjs"; // variable specifier: tsc and eslint do not resolve it
-const gate = (): Promise<Gate> => import(modulePath) as Promise<Gate>;
+const gate = async () => ({ computeSets, measure, verdicts });
 
 // Spec scenario "Synthetic manifest": one entry, two dynamic pages, one shared lazy chunk, one worker.
 const manifest: Manifest = {
@@ -92,4 +75,33 @@ test("routeJS and chunkJS limits are optional: absent keys are not checked", asy
     initialJS: { raw: 5000, gzip: 2000 }, totalJS: { raw: 9000, gzip: 4000 }, css: { raw: 200, gzip: 100 }
   });
   assert.equal(result.exitCode, 0);
+});
+
+test("computeSets: initial set holds the entry and static imports, each page is a route, worker-free", async () => {
+  const { initial, routes } = (await gate()).computeSets(manifest);
+  assert.deepEqual([...initial].sort(), ["assets/index.js", "assets/vendor.js"]);
+  assert.deepEqual(Object.keys(routes).sort(), ["src/A.tsx", "src/B.tsx"]);
+  assert.ok(routes["src/A.tsx"].has("assets/shared.js") && !routes["src/A.tsx"].has("assets/B.js"));
+});
+
+test("a lazy chunk above the warning size warns but does not fail the gate", async () => {
+  const { measure, verdicts } = await gate();
+  const big = measure(manifest, { ...sizes, "assets/shared.js": { raw: CHUNK_WARN_RAW + 1, gzip: 800 } });
+  const result = verdicts(big, { initialJS: { raw: 5000, gzip: 2000 }, totalJS: { raw: 999999, gzip: 4000 }, css: { raw: 200, gzip: 100 } });
+  assert.equal(result.exitCode, 0);
+  assert.equal(result.warnings.length, 1);
+  assert.match(result.warnings[0], /assets\/shared\.js/);
+});
+
+test("missing size of an initial file throws Missing initial asset", async () => {
+  const { measure } = await gate();
+  const rest = { ...sizes };
+  delete rest["assets/vendor.js"];
+  assert.throws(() => measure(manifest, rest), /Missing initial asset: assets\/vendor\.js/);
+});
+
+test("initialJS and totalJS violations name the metric", async () => {
+  const { measure, verdicts } = await gate();
+  const result = verdicts(measure(manifest, sizes), { initialJS: { raw: 3999, gzip: 2000 }, totalJS: { raw: 7799, gzip: 4000 }, css: { raw: 200, gzip: 100 } });
+  assert.deepEqual(result.messages, ["initialJS.raw: 4000 exceeds budget 3999 bytes", "totalJS.raw: 7800 exceeds budget 7799 bytes"]);
 });

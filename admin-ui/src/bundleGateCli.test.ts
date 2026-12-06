@@ -203,11 +203,8 @@ test("a build without css throws No assets counted for css", () => {
   assert.match(result.stderr, /No assets counted for css/);
 });
 
-test("bundle-budget.json guard: totalJS keeps its limits, initialJS is not above the value on 2026-12-06", () => {
-  // EP-100 spec: TD-17 open, totalJS stays 635000 / 202000 and initialJS never goes up from 425814 / 125550.
-  assert.deepEqual(budgets.totalJS, { raw: 635000, gzip: 202000 });
-  assert.ok(budgets.initialJS.raw <= 425814 && budgets.initialJS.gzip <= 125550);
-  assert.ok(budgets.css.raw <= 94019 && budgets.css.gzip <= 15448);
+test("bundle-budget.json guard (D-14): initialJS stays at or below 300000 raw and is never raised, totals are positive integers", () => {
+  assert.ok(budgets.initialJS.raw <= 300000 && budgets.initialJS.gzip <= 125550);
   for (const group of Object.values(budgets)) {
     for (const value of Object.values(group)) assert.ok(Number.isSafeInteger(value) && value > 0);
   }

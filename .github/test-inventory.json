@@ -184,10 +184,6 @@
     {
       "prefix": "indooro-motion/",
       "reason": "Remotion film project with a large install and one unit test (npm run routes:test); not run in CI, see open question 5 of extend-ci-test-coverage."
-    },
-    {
-      "prefix": "admin-ui/tests/bundle-gate/",
-      "reason": "Pending tests of EP-100 split-admin-ui-bundle-by-route for the not-yet-existing scripts/bundle-gate.mjs; fail on purpose until TD-17 is decided and the module is implemented, then move into npm test."
     }
   ]
 }
