@@ -63,8 +63,8 @@ public enum TestLayouts {
 
     public static func demoGraph(layout: LayoutData) -> IndoorGraph {
         IndoorGraphBuilder.fromLayout(
-            gridWidth: Int(layout.gridSize.width),
-            gridHeight: Int(layout.gridSize.height),
+            gridWidth: layout.gridSize.columns,
+            gridHeight: layout.gridSize.rows,
             elements: layout.elements
         )
     }

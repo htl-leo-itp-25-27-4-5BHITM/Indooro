@@ -39,7 +39,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-40 add-guidance-instructions-model | 40 | 32 | 4 | 2 | 2 |
 | EP-41 add-offline-store-package | 28 | 26 | 2 | 0 | 0 |
 | EP-42 improve-product-search-relevance | 16 | 14 | 0 | 0 | 2 |
-| EP-44 add-product-availability-and-relocation | 39 | 37 | 0 | 0 | 2 |
+| EP-44 add-product-availability-and-relocation | 39 | 39 | 0 | 0 | 0 |
 | EP-47 add-privacy-and-retention-controls | 20 | 20 | 0 | 0 | 0 |
 | EP-50 unify-api-error-model | 19 | 19 | 0 | 0 | 0 |
 | EP-51 add-backend-observability | 28 | 28 | 0 | 0 | 0 |
@@ -55,13 +55,13 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-67 add-contract-compatibility-check | 16 | 16 | 0 | 0 | 0 |
 | EP-68 add-backend-property-tests | 16 | 14 | 0 | 2 | 0 |
 | EP-69 add-swift-core-property-and-fuzz-tests | 20 | 18 | 0 | 0 | 2 |
-| EP-70 add-routing-and-search-performance-benchmarks | 28 | 25 | 0 | 0 | 3 |
-| EP-71 add-local-dev-stack | 14 | 10 | 3 | 0 | 1 |
+| EP-70 add-routing-and-search-performance-benchmarks | 28 | 26 | 0 | 0 | 2 |
+| EP-71 add-local-dev-stack | 14 | 11 | 3 | 0 | 0 |
 | EP-72 add-demo-store-seed | 9 | 9 | 0 | 0 | 0 |
 | EP-73 add-store-entrance-detection | 12 | 9 | 1 | 0 | 2 |
 | EP-83 wire-generated-store-families-into-benchmark-corpus | 16 | 16 | 0 | 0 | 0 |
 | EP-86 add-backend-integration-tests-with-postgres-in-ci | 15 | 15 | 0 | 0 | 0 |
-| EP-92 make-backend-tests-port-safe | 16 | 12 | 3 | 0 | 1 |
+| EP-92 make-backend-tests-port-safe | 16 | 13 | 3 | 0 | 0 |
 | EP-95 fix-ops-script-test-discovery | 5 | 5 | 0 | 0 | 0 |
 | EP-96 improve-search-compound-query-matching | 6 | 6 | 0 | 0 | 0 |
 | EP-97 accept-readiness-enum-additions-in-contract-ledger | 12 | 7 | 5 | 0 | 0 |
@@ -70,7 +70,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-101 evaluate-continuous-truth-in-positioning-lab | 16 | 16 | 0 | 0 | 0 |
 | EP-102 add-swift-spatial-conformance-runner | 13 | 13 | 0 | 0 | 0 |
 | EP-103 stabilize-beacon-lab-tests-under-load | 6 | 5 | 0 | 0 | 1 |
-| **Total** | 1200 | 1134 | 36 | 7 | 23 |
+| **Total** | 1200 | 1139 | 36 | 7 | 18 |
 
 Not yet recorded: none (all 60 backlog changes with status `merged` or `merged-open-human-tasks` have a section)
 
@@ -956,7 +956,7 @@ Status merged-open-human-tasks. Quelle: Audit scenario-audit-2026-12-06*.md, Sti
 | EP-42 | Search quality is an enforced gate with per-kind floors | Baseline is raised deliberately | partial (process): the comparison reads `baseline.json`, so a raised file is the new floor (SQB::anEmptySkeletonHasNoValuesAndTheCommittedBaselineHas, ::aKindMissingFromTheBaselineIsReportedInsteadOfIgnored); "in the same commit with a message" is a review rule, not testable |
 | EP-42 | Search quality is an enforced gate with per-kind floors | Ranking position is pinned | SQM::top1HitAndMiss, ::top1MissInSecondPlaceLowersTheQueryMrrToOneHalf; SQB::aPinnedTop1MissLowersTheTop1RateBelowTheFloor (**NEW**) |
 | EP-42 | Search quality is an enforced gate with per-kind floors | Query data is consistent | SQD::everyRelevantAndTop1IdExistsInACatalogueFile, ::everyKindHasAtLeastFiveQueries, ::threeAndFourColumnRowsBothParse, ::extraProductIdsAreUniqueAndStartAt9001 |
-| EP-42 | Search quality is an enforced gate with per-kind floors | OpenSearch is not reachable | partial: skip locally / fail in CI is `SQT.requireOpenSearch` plus `isCi()`; no test drives the two branches: both are private instance code reading `System.getenv("CI")` and the probe result directly, without a seam (unlike `PostgresAvailabilityCondition.decide`, tested in testsupport/PostgresAvailabilityConditionTest); needs a small extraction in test infrastructure |
+| EP-42 | Search quality is an enforced gate with per-kind floors | OpenSearch is not reachable | partial: skip locally / fail in CI is `SQT.requireOpenSearch` plus `isCi()`; no test drives the two branches (private instance code without a seam); closed by EP-115 (planned) |
 | EP-42 | Search quality is an enforced gate with per-kind floors | CI port is used | SQD::portFallsBackToStoreIsolationVariable, ::qualityPortWinsOverFallback, ::defaultPortIs9201AndBlankValuesAreIgnored |
 | EP-42 | German compound words in a query match their parts | Compound query finds separate words | SQT::measureSearchQuality (query "Vollmilchschokolade", kind compound-query, relevant 9001, gated by the per-kind baseline; OpenSearch-gated); IDX::decompoundFilterIsADictionaryDecompounderWithInjectedWordList, ::nameCompoundSubfieldUsesTheCompoundAnalyzers |
 | EP-42 | German compound words in a query match their parts | Part query finds a compound | SQT::measureSearchQuality ("wasser" is a baseline query, kind compound); **NEW** PartQueryCompoundRankingTest::mineralwasserIsReturnedAndRanksAboveAProductThatMatchesOnlyThroughNameParts (OpenSearch-gated; index with word list `mineral`, `wasser` as in the GIVEN; fails when the `name.compound` clause is off) |
@@ -990,7 +990,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-44 | Availability changes are audited and tolerate transport failure | OpenSearch down | resource/admin/AdminProductAvailabilityResourceTest::openSearchDownAnswers503WithUnknownRows, ::lookupFailureAnswers503 |
 | EP-44 | Whole-document product writes keep availability | Spreadsheet re-import | service/ProductAvailabilityOpenSearchTest::wholeDocumentWritesKeepAvailabilityAndIgnoreRequestValues (bulk import: price updated, still UNAVAILABLE); service/OpenSearchCarryOverAvailabilityTest::indexProductsCopiesPerProductInOneLookup |
 | EP-44 | Whole-document product writes keep availability | Request body tries to set availability | service/ProductAvailabilityOpenSearchTest::wholeDocumentWritesKeepAvailabilityAndIgnoreRequestValues; service/OpenSearchCarryOverAvailabilityTest::indexProductCopiesStoredFieldsAndIgnoresRequestValues, ::productWithoutStoredAvailabilityStaysWithoutIt |
-| EP-44 | Whole-document product writes keep availability | Rollback after an availability change | partial: admin/catalogimport/CatalogHashAvailabilityTest::documentHashIgnoresTheFourAvailabilityFields, ::catalogHashIgnoresTheFourAvailabilityFields (so rollback does not skip the row as edited); no test rolls a session back over a product marked UNAVAILABLE |
+| EP-44 | Whole-document product writes keep availability | Rollback after an availability change | admin/catalogimport/CatalogImportRollbackAvailabilityOpenSearchTest::rollbackRestoresThePriceAndKeepsTheProductUnavailableWithoutSkippingTheRow (real OpenSearch: price restored, product still UNAVAILABLE, row not skipped), ::rollbackOfACreatedProductThatWasMarkedUnavailableDeletesItAndDoesNotSkipIt; admin/catalogimport/CatalogHashAvailabilityTest::documentHashIgnoresTheFourAvailabilityFields, ::catalogHashIgnoresTheFourAvailabilityFields |
 | EP-44 | Whole-document product writes keep availability | Shelf change by import keeps the relocation | service/ProductAvailabilityOpenSearchTest::reimportThatMovesTheHomeShelfKeepsTheRelocation |
 | EP-44 | The index mapping contains the availability fields | Existing index without the fields | service/ProductAvailabilityOpenSearchTest::mappingIsAddedToAnIndexCreatedWithoutTheFields; service/ProductIndexDefinitionTest::availabilityFieldsAreMapped |
 | EP-44 | The index mapping contains the availability fields | Type clash | service/OpenSearchProductMappingTest::clashingTypeOfAnAvailabilityFieldFailsNamingTheField, ::dateFieldWithKeywordTypeClashes |
@@ -1002,7 +1002,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-44 | Product documents may record availability and a temporary relocation | Available product has no new response keys | model/ProductAvailabilityJsonTest::untouchedProductSerialisesWithoutTheFourKeys; resource/ProductStoreReadTest::publicReadsReturnTheShopperViewOfRelocatedAndUnavailableProducts (list entry 2 has no `availability`, no `availabilityUpdatedAt`) |
 | EP-44 | Product documents may record availability and a temporary relocation | Unknown stored status is treated as available | service/ProductAvailabilityTest::shopperViewOfUnknownStatusIsAvailable |
 | EP-44 | Public product reads show relocated products at their current place | Relocated product in a public read | resource/ProductStoreReadTest::publicReadsReturnTheShopperViewOfRelocatedAndUnavailableProducts (`GET /api/products/12`, search and list); service/ProductAvailabilityTest::shopperViewOfRelocatedSwapsLayoutCodeAndDoesNotMutateTheInput |
-| EP-44 | Public product reads show relocated products at their current place | Relocated product in the admin read | partial: model/ProductAvailabilityJsonTest::roundTripWithTheFourFields keeps home code and `relocatedLayoutCode` in the stored document; no test calls `GET /api/admin/products/{id}` and asserts the unchanged fields |
+| EP-44 | Public product reads show relocated products at their current place | Relocated product in the admin read | resource/admin/AdminProductRelocatedReadOpenSearchTest::adminReadReturnsTheStoredHomeShelfAndTheRelocationTarget (`GET /api/admin/products/12`: `layoutCode` 310/1/1/1, `relocatedLayoutCode` 520/2/3/1, availability RELOCATED, real OpenSearch); ::publicReadOfTheSameProductShowsTheRelocationTargetAsLayoutCode |
 | EP-44 | Public product reads show relocated products at their current place | Unavailable product is still found | resource/ProductStoreReadTest::publicReadsReturnTheShopperViewOfRelocatedAndUnavailableProducts (search result with UNAVAILABLE, DISCONTINUED, home code) |
 | EP-44 | Public product reads show relocated products at their current place | Damaged relocation | service/ProductAvailabilityTest::shopperViewOfRelocatedWithoutTargetIsAvailableAtHome |
 | EP-44 | Public product reads can fetch several products by id | Refresh the places of a list | resource/ProductByIdsTest::returnsTheShopperViewAndOmitsUnknownIdsInRequestOrder; service/ProductAvailabilityOpenSearchTest::adminFilterTotalsAndShopperByIds (ids 4, 5, 99) |
@@ -1422,7 +1422,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-70 | Relative budgets bound the growth of work with input size | Super-linear growth fails | perf/PerfBudgetsTest::superLinearGrowthFailsAndNamesBothScenarios (ratio 200, both scenarios named) |
 | EP-70 | Routing substrate work is counted by an optional counter without behaviour change | Counter does not change the model | admin/readiness/SpatialModelWorkBenchmarkTest::counterDoesNotChangeTheModelForEveryVectorLayout (blocked, walkable, components, entrance cells; at least 40 vector layouts), ::accessWithCounterEqualsAccessWithout |
 | EP-70 | Routing substrate work is counted by an optional counter without behaviour change | Flood fill visits each walkable cell once | admin/readiness/SpatialModelWorkBenchmarkTest::floodFillVisitsEachWalkableCellOnce (`floodPops` = W, `neighbourChecks` = 4 W) |
-| EP-70 | Routing substrate work is counted by an optional counter without behaviour change | Same seed, same counts | partial: admin/readiness/SpatialModelWorkBenchmarkTest::sameSeedGivesSameCountsInOneJvm compares two derivations inside one JVM; two separate JVM runs are not compared (the committed `budgets.json` values being met in CI runs is indirect evidence) |
+| EP-70 | Routing substrate work is counted by an optional counter without behaviour change | Same seed, same counts | admin/readiness/SpatialModelWorkBenchmarkTest::sameSeedGivesTheCountsPinnedAsLiterals (counts of the 120 by 90 layout with the fixed seed pinned as literals, so every JVM run must reproduce the same numbers), ::sameSeedGivesSameCountsInOneJvm |
 | EP-70 | Routing substrate work is counted by an optional counter without behaviour change | Accidental quadratic step | admin/readiness/SpatialModelWorkBenchmarkTest::derive100x100 / derive300x300 / derive1000x1000 gate absolute budgets, relative rules `routing.derive.floodPops.linear` and `routing.derive.footprintCells.linear` in `src/test/resources/perf/budgets.json` run in `@AfterAll`; rule logic: perf/PerfBudgetsTest::superLinearGrowthFailsAndNamesBothScenarios; no test injects a quadratic step |
 | EP-70 | Search request structure is budgeted independent of the query length | Clause count does not depend on the number of words | service/SearchQueryShapeBenchmarkTest::clausesAndDepthDoNotDependOnTheNumberOfWords (1, 4, 12 words equal `clauses` and `maxDepth`); budget rules `search.queryShape.clauses.flat`, `.maxDepth.flat` |
 | EP-70 | Search request structure is budgeted independent of the query length | New clause is visible | service/SearchQueryShapeBenchmarkTest::oneWord / fourWords / twelveWords gate `clauses` with `max` equal to `recorded` in `budgets.json`; mechanism: perf/PerfBudgetsTest::regressionMessageNamesScenarioMetricAndNumbers; no test adds a clause |
@@ -1447,7 +1447,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 |---|---|---|---|
 | EP-71 | One command starts the local dependencies | Clean machine | Lokal 5.1 (stack.sh up needs Docker); script parts: scripts/dev/test_stack_files.py::StackScript::test_init_generates_env, ::test_status_exit_code_follows_services |
 | EP-71 | One command starts the local dependencies | Service does not become ready | scripts/dev/test_stack_files.py::StackScript::test_up_timeout_names_service_and_log_command |
-| EP-71 | One command starts the local dependencies | Base compose file still works alone | partial: scripts/dev/test_stack_files.py::ComposeOverride::test_compose_config_valid (override file); the unchanged base docker-compose.yml is not asserted |
+| EP-71 | One command starts the local dependencies | Base compose file still works alone | scripts/dev/test_stack_files.py::ComposeOverride::test_base_compose_config_valid_alone (`docker compose -f docker-compose.yml config -q` succeeds; skipped without docker), ::test_base_compose_has_no_dev_override_content (base file defines neither the override postgres service nor `STACK_PG_PORT`); the literal `git diff --stat` clause is a review check of the original change, not a test |
 | EP-71 | No secret is stored in the repository | Init does not overwrite | scripts/dev/test_stack_files.py::StackScript::test_init_keeps_existing_env |
 | EP-71 | No secret is stored in the repository | Init output is value-free | scripts/dev/test_stack_files.py::StackScript::test_init_generates_env |
 | EP-71 | No secret is stored in the repository | A literal secret is caught | scripts/dev/test_stack_files.py::SecretFreeFiles::test_scan_catches_a_literal, ::test_no_literal_secret_values |
@@ -1557,7 +1557,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-92 | One rule resolves the OpenSearch port of every test class | Nothing set | testsupport/TestPortsTest::defaultsTo9201WhenNothingOrBlankIsSet, ::blankSpecificVariableFallsThroughToCiVariable |
 | EP-92 | One rule resolves the OpenSearch port of every test class | Invalid value | testsupport/TestPortsTest::invalidValuesNameTheVariable |
 | EP-92 | One rule resolves the OpenSearch port of every test class | Existing resolver tests stay valid | service/SearchQualityDataTest (unchanged, delegates to `TestPorts`) |
-| EP-92 | The Maven wrapper of the backend is executable in git | Fresh checkout | partial: scripts/ci/test_check_backend_test_ports.py::MainTest::test_real_repository_is_clean asserts git mode 100755 of `mvnw`; no test runs `./mvnw -v` |
+| EP-92 | The Maven wrapper of the backend is executable in git | Fresh checkout | scripts/ci/test_check_backend_test_ports.py::MainTest::test_mvnw_is_executable_and_runs (`os.access` X_OK and `./mvnw -v` exits 0 printing "Maven home"; skipped when the Maven distribution is neither cached nor downloadable), ::test_real_repository_is_clean (git mode 100755) |
 | EP-92 | The Maven wrapper of the backend is executable in git | Mode regression is caught | scripts/ci/test_check_backend_test_ports.py::MvnwModeTest::test_non_executable_fails_and_names_file |
 | EP-92 | A guard keeps the port rules in CI | Repository is clean | scripts/ci/test_check_backend_test_ports.py::MainTest::test_real_repository_is_clean |
 | EP-92 | A guard keeps the port rules in CI | Property removed | scripts/ci/test_check_backend_test_ports.py::TestPortPropertyTest::test_absent_fails, ::test_commented_out_fails (finding), ::MainExitCodeOnDirtyTreeTest::test_removed_test_port_property_exits_1_and_reports_it, ::test_commented_out_test_port_property_exits_1 (exit code 1 of `main`) |

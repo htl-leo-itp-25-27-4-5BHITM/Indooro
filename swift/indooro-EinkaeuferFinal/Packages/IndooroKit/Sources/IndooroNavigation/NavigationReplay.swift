@@ -790,8 +790,8 @@ public enum NavigationReplay {
     /// Begehbarer Graph wie in `BeaconManager.rebuildNavigationPipeline` (Regale ohne Beacons).
     public static func makeGraph(_ layout: LayoutData) -> IndoorGraph {
         IndoorGraphBuilder.fromLayout(
-            gridWidth: Int(layout.gridSize.width),
-            gridHeight: Int(layout.gridSize.height),
+            gridWidth: layout.gridSize.columns,
+            gridHeight: layout.gridSize.rows,
             elements: layout.elements.filter { $0.type != "beacon" }
         )
     }
