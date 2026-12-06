@@ -47,6 +47,17 @@ Im Editor lassen sich mehrere Elemente gemeinsam bearbeiten. Jede Gruppenaktion 
 - **Kopieren und Einfügen:** Strg/⌘ + C und V oder die Knöpfe „Kopieren“ und „Einfügen“ links; Strg/⌘ + D dupliziert eine Auswahl ab zwei Elementen. Jede Kopie liegt 1 m versetzt, bekommt eine neue ID und einen neuen QR-Anker (`A<n>`) und erhält bei Regalen mit Kategorie den nächsten freien Abschnitt. **Produktzuordnung (Layout-Code, Produktpositionen) wird nicht mitkopiert und muss für Kopien neu vergeben werden.** Beacons werden nicht kopiert; der Editor nennt die Anzahl.
 - **Regalreihen (Vorlagen):** Linke Spalte, Bereich „Regalreihen“: „Gondel (zweiseitig)“, „Wandregal“ oder „Kühlregal“ mit Anzahl der Module, Modullänge (0,5 bis 10 m), Tiefe (0,5 bis 3 m), Ausrichtung, optionalem Kategorie-Code (1 bis 4 Ziffern, nicht mit 0 beginnend) und optional erster Nummer. Die Reihe wird in der Mitte der Ansicht eingefügt, höchstens 60 Elemente pro Vorgang, und ist danach ausgewählt. Mit Kategorie-Code erhalten die Regale fortlaufende, noch freie Abschnitte (`CODE/ABSCHNITT`); das Kühlregal bekommt keine Adresse. **Die Vorgaben (4 Module, 3 m × 1 m) sind Editor-Standardwerte und keine Messwerte eines Marktes;** Maße am echten Markt prüfen und anpassen.
 
+## Grundriss mit Referenzpunkten ausrichten
+
+Für ein PNG/JPEG-Hintergrundbild: Editor → **„Mit zwei Punkten kalibrieren“** → Auswahl **„Referenzpunkte“**. Die Auswahl „Entfernung“ (nur Maßstab) bleibt die Voreinstellung.
+
+1. Zwei Punkte im Bild wählen (anklicken oder Pixelwerte eintippen), deren Position im Raster du kennst, zum Beispiel zwei Wandecken. Sie sollten weit auseinander liegen, mindestens 1 m.
+2. Für jeden Punkt die **Rasterposition X/Y in Metern** eingeben (Ursprung oben links, y nach unten, 1 Zelle = 1 m).
+3. Optional einen **Kontrollpunkt** eintragen. Der Dialog zeigt die Abweichung in Metern und warnt ab 0,5 m. Speichern bleibt trotzdem möglich.
+4. **„Ausrichtung speichern“** setzt Maßstab, Drehung und Versatz in einem Schritt. Das Layout selbst bleibt unverändert; es wird nur das Hintergrundbild gespeichert.
+
+Die Genauigkeit hängt davon ab, wie genau du die Rasterpositionen kennst. Die Referenzpunkte selbst werden nicht gespeichert; bei einem neuen Bild ist die Ausrichtung zu wiederholen.
+
 ## Befunde lesen
 
 Jeder Befund hat einen Code, einen Satz und, wo möglich, einen Link. **Blockierend** (Ampel rot) muss weg, **Warnung** (gelb) darf bleiben.

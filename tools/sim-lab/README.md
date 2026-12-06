@@ -54,6 +54,10 @@ export INDOORO_REPLAY_BIN=/path/to/indooro-replay            # build: see docs/B
 simlab benchmark run --suite smoke --out out/smoke && simlab benchmark check --result out/smoke/result.json
 ```
 
+`simlab benchmark html --result result.json [--replay-dir DIR] --out report.html` renders one result as a single self-contained HTML file
+(inline CSS and SVG, no script, no verdict). Every figure and table carries the origin of the result (`simulated`, `external` or `measured`); with the
+files of `simlab benchmark run --keep-replay DIR` it adds the error CDF and the error per zone. See [`docs/BENCHMARK_REPORT.md`](docs/BENCHMARK_REPORT.md).
+
 ## Beacon plan evaluation
 
 `simlab plan-eval` compares candidate beacon plans (planner CSV, Lab export or layout beacon elements) by walking virtual shoppers through the store under
