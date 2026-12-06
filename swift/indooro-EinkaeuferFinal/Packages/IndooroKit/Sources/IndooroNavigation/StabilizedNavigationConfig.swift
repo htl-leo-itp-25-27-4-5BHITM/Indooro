@@ -6,6 +6,8 @@ public struct StabilizedNavigationConfig : Sendable {
     public var route = RouteStabilityConfig()
     public var confidence = ConfidenceConfig()
     public var planning = PlanningConfig()
+    /// Positionsqualitaet und Gangvertrauen (use-aisle-confidence-in-navigation); alle Werte provisional.
+    public var quality = NavigationQualityConfig()
     var motion = MotionConfig()
 
     public static let `default` = StabilizedNavigationConfig()
@@ -91,5 +93,78 @@ extension StabilizedNavigationConfig {
     public var motionAided: Bool {
         get { motion.motionAided }
         set { motion.motionAided = newValue }
+    }
+}
+
+/// Schwellen der Positionsqualitaet je Strategie. Alle Werte sind provisional und nicht validiert.
+public struct NavigationQualityThresholds: Equatable, Sendable {
+    public var confidenceEnterDegraded: Float
+    public var confidenceExitDegraded: Float
+    public var spreadEnterDegraded: Float
+    public var spreadExitDegraded: Float
+
+    public init(confidenceEnterDegraded: Float, confidenceExitDegraded: Float, spreadEnterDegraded: Float, spreadExitDegraded: Float) {
+        self.confidenceEnterDegraded = confidenceEnterDegraded
+        self.confidenceExitDegraded = confidenceExitDegraded
+        self.spreadEnterDegraded = spreadEnterDegraded
+        self.spreadExitDegraded = spreadExitDegraded
+    }
+}
+
+/// Alle Konstanten der Positionsqualitaet, des Gang-Trackers und der Gang-Evidenz fuer Off-Route
+/// (Spec „Navigation quality parameters have documented defaults“). Jede Aenderung eines Werts braucht ein Delta
+/// dieser Anforderung und einen Eintrag in `BASELINE.md`; kein Wert ist validiert.
+public struct NavigationQualityConfig: Equatable, Sendable {
+    public static let `default` = NavigationQualityConfig()
+    /// Id der Strategie `gridBayes` (EP-06); hier nur als Zeichenkette, damit diese Aenderung ohne EP-06 baut.
+    public static let gridBayesID = "gridBayes"
+
+    /// Strategie `trilateration` (Konfidenz 0.35 / 0.55 wie `ConfidenceConfig`).
+    public var trilateration = NavigationQualityThresholds(
+        confidenceEnterDegraded: 0.35, // provisional
+        confidenceExitDegraded: 0.55, // provisional
+        spreadEnterDegraded: 5.0, // provisional
+        spreadExitDegraded: 4.0 // provisional
+    )
+    /// Strategie `gridBayes` (Konfidenz ist Wahrscheinlichkeitsmasse innerhalb von 3 m).
+    public var gridBayes = NavigationQualityThresholds(
+        confidenceEnterDegraded: 0.50, // provisional
+        confidenceExitDegraded: 0.70, // provisional
+        spreadEnterDegraded: 4.0, // provisional
+        spreadExitDegraded: 3.0 // provisional
+    )
+    public var qualityHoldSeconds: TimeInterval = 1.0 // provisional
+    /// Schaltet Gang-Tracker, Off-Route-Gangbedingung und alles, was dem Posterior vertraut. Default AUS.
+    public var aislePosteriorEnabled = false // provisional (Flag, Default AUS bis zur Kalibrierung)
+    public var aisleSwitchEnterProbability: Float = 0.6 // provisional
+    public var aisleSwitchMargin: Float = 0.2 // provisional
+    public var aisleSwitchHoldSeconds: TimeInterval = 2.0 // provisional
+    public var aisleLostProbability: Float = 0.15 // provisional
+    public var offRouteAisleProbability: Float = 0.25 // provisional
+    public var routeAisleLookaheadMeters: Float = 10.0 // provisional
+    public var routeAisleSampleStepMeters: Float = 1.0 // provisional
+    public var awayMotionSeconds: TimeInterval = 2.5 // provisional
+    public var awayMotionMeters: Float = 2.0 // provisional
+    public var aisleLockEscapeSeconds: TimeInterval = 5.0 // provisional
+    public var aisleLockEscapeMeters: Float = 2.0 // provisional
+    public var haloMinRadiusMeters: Float = 2.0 // provisional
+    public var haloMaxRadiusMeters: Float = 10.0 // provisional
+    /// Spread der Trilateration: floor + perResidual * residual + perGeometry * (1 - geometryScore); angenommene Form.
+    public var trilaterationSpreadFloorMeters: Float = 1.5 // provisional
+    public var trilaterationSpreadPerResidual: Float = 2.0 // provisional
+    public var trilaterationSpreadPerGeometry: Float = 3.0 // provisional
+
+    public init() {}
+
+    /// Schwellen der Strategie; unbekannte Ids nutzen die Zeile `trilateration`.
+    public func thresholds(for strategyID: String) -> NavigationQualityThresholds {
+        strategyID == Self.gridBayesID ? gridBayes : trilateration
+    }
+
+    /// Spread der Trilateration in Metern aus Solver-Residuum und Geometriewert (0...1).
+    public func trilaterationSpread(residualMeters: Float, geometryScore: Float) -> Float {
+        trilaterationSpreadFloorMeters
+            + trilaterationSpreadPerResidual * residualMeters
+            + trilaterationSpreadPerGeometry * (1 - geometryScore)
     }
 }

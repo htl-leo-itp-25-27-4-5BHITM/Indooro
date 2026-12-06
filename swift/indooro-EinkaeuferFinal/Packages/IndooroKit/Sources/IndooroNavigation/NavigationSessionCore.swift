@@ -28,6 +28,10 @@ public struct NavigationStop: Equatable, Identifiable {
     }
 }
 
+/// Gang-Label einer Kartenposition (spatial-store-model, EP-02): Id > 0, 0 = offene Flaeche oder Kreuzung.
+/// Die Session kennt keinen eigenen Gangbegriff; ohne Lookup bleibt jedes Gangverhalten aus.
+public typealias NavigationAisleLookup = @Sendable (SIMD2<Float>) -> Int
+
 public enum NavigationSessionMode: Equatable {
     case idle
     case singleTarget
@@ -135,6 +139,7 @@ extension IndoorGraph {
 /// Positions-Updates aendern nur Fortschritt und Off-Route-Evidenz, nie den Plan.
 public struct NavigationSessionCore {
     static let lowConfidenceMessage = "Signal schwach - Kalibrierung empfohlen"
+    static let wideSpreadMessage = "Position ungenau"
     /// Status ohne Position laenger als die Haltezeit (`PositionDisplay.unknown`).
     public static let positionUnknownMessage = "Position unbekannt - Standort setzen oder QR-Code scannen"
     static let singleTargetStopID = "single-target"
@@ -172,17 +177,76 @@ public struct NavigationSessionCore {
     private var needsRoute = false
     private let routeConfig: RouteStabilityConfig
     private let confidenceConfig: ConfidenceConfig
+    private let qualityConfig: NavigationQualityConfig
+    private let aisleLookup: NavigationAisleLookup?
+
+    // Positionsqualitaet und Gang (use-aisle-confidence-in-navigation). Ohne Qualitaetseingang bleibt alles aus.
+    private var qualityMachine: PositionQualityMachine
+    private var aisleTracker: AisleTracker
+    /// `true`, sobald ein Tick mit Qualitaet oder Anzeigezustand kam: der Automat ersetzt `isLowConfidence`.
+    private var qualityActive = false
+    /// Waehrend eines Ticks mit Qualitaet: `applyConfidence` ist Sache des Automaten.
+    private var qualityDriven = false
+    /// Posterior ist nach einer geloesten Gangsperre ausgesetzt, bis er mit der Projektion uebereinstimmt.
+    private var posteriorSuspended = false
+    private var suspendAgreeSince: TimeInterval?
+    private var conflict: (aisle: Int, since: TimeInterval, start: SIMD2<Float>)?
+    private var awayHistory: [(t: TimeInterval, remaining: Float)] = []
+    private var lastQuality: NavigationEstimateQuality?
 
     public init(
         graph: IndoorGraph? = nil,
         entrancePoint: SIMD2<Float>? = nil,
         routeConfig: RouteStabilityConfig = StabilizedNavigationConfig.default.route,
-        confidenceConfig: ConfidenceConfig = StabilizedNavigationConfig.default.confidence
+        confidenceConfig: ConfidenceConfig = StabilizedNavigationConfig.default.confidence,
+        qualityConfig: NavigationQualityConfig = StabilizedNavigationConfig.default.quality,
+        aisleLookup: NavigationAisleLookup? = nil
     ) {
         self.graph = graph
         self.entrancePoint = entrancePoint
         self.routeConfig = routeConfig
         self.confidenceConfig = confidenceConfig
+        self.qualityConfig = qualityConfig
+        self.aisleLookup = aisleLookup
+        qualityMachine = PositionQualityMachine(config: qualityConfig)
+        aisleTracker = AisleTracker(config: qualityConfig)
+    }
+
+    // MARK: - Positionsqualitaet (abgeleitete Werte)
+
+    /// Zustand der Positionsqualitaet; ohne Qualitaetseingang `tracking`, solange die Konfidenz nicht niedrig ist.
+    public var positionQuality: PositionQualityState {
+        qualityActive ? qualityMachine.state : (isLowConfidence ? .degraded(.lowConfidence) : .tracking)
+    }
+
+    /// Halo-Radius (begrenzter Spread), nur im Zustand degraded mit Qualitaetseingang.
+    public var haloRadiusMeters: Float? {
+        qualityActive ? qualityMachine.haloRadiusMeters : nil
+    }
+
+    /// Aktueller Gang (nur mit Flag, Lookup und Posterior), sonst `nil`.
+    public var currentAisleID: Int? { aisleTracker.currentAisleID }
+    public var aisleSwitchCount: Int { aisleTracker.switchCount }
+
+    /// Gang-Label der Position; 0 ohne Lookup.
+    func aisleLabel(at point: SIMD2<Float>) -> Int {
+        aisleLookup?(point) ?? 0
+    }
+
+    /// Gangmenge der Route ab dem Fortschritt (naechste `routeAisleLookaheadMeters`, Schritt
+    /// `routeAisleSampleStepMeters`, Label 0 ignoriert; bei kuerzerer Route bis zum Ende).
+    func routeAisleSet() -> Set<Int> {
+        guard let aisleLookup, let route = activeRoute else { return [] }
+        var result = Set<Int>()
+        let end = min(route.totalLength, routeProgress + qualityConfig.routeAisleLookaheadMeters)
+        let step = max(0.1, qualityConfig.routeAisleSampleStepMeters)
+        var arc = routeProgress
+        while arc < end + 1e-4 {
+            let label = aisleLookup(route.point(atArc: min(arc, route.totalLength)))
+            if label > 0 { result.insert(label) }
+            arc += step
+        }
+        return result
     }
 
     // MARK: - Abgeleitete Werte
@@ -260,9 +324,138 @@ public struct NavigationSessionCore {
         countStopChangeWithoutEvent(since: stopBefore)
     }
 
+    /// Tick mit Qualitaet (Spread, Konfidenz, Gang) und/oder Anzeigezustand der Pipeline. Mit `quality == nil` und
+    /// `display == nil` ist das genau `tickUpdated(projected:confidence:at:trusted:positionUnknown:)`.
+    public mutating func tickUpdated(
+        projected: SIMD2<Float>?,
+        confidence: Float,
+        at now: TimeInterval,
+        trusted: Bool,
+        quality: NavigationEstimateQuality?,
+        display: PositionDisplay?
+    ) {
+        guard quality != nil || display != nil else {
+            tickUpdated(projected: projected, confidence: confidence, at: now, trusted: trusted)
+            return
+        }
+        let unknown = display == .unknown
+        positionUnknown = unknown
+        qualityActive = true
+        qualityDriven = true
+        defer { qualityDriven = false }
+        let stopBefore = activeStopID
+
+        if let quality {
+            qualityMachine.update(quality, at: now)
+            lastQuality = quality
+        } else if unknown {
+            qualityMachine.markUnknown()
+        }
+        publishQuality()
+        updateAisle(quality: quality, projected: trusted ? projected : nil, at: now)
+
+        if let projected {
+            applyPosition(projected, confidence: confidence, at: now, trusted: trusted)
+        } else {
+            hasTrustedPosition = manualPositionHolds
+        }
+        countStopChangeWithoutEvent(since: stopBefore)
+    }
+
+    /// `isLowConfidence` und Statusmeldung aus dem Zustand der Positionsqualitaet.
+    private mutating func publishQuality() {
+        switch qualityMachine.state {
+        case .tracking:
+            isLowConfidence = false
+            statusMessage = nil
+        case .degraded(let cause):
+            isLowConfidence = true
+            statusMessage = cause == .lowConfidence ? Self.lowConfidenceMessage : Self.wideSpreadMessage
+            offRouteSince = nil
+        case .unknown:
+            isLowConfidence = true
+            statusMessage = Self.positionUnknownMessage
+            offRouteSince = nil
+        }
+    }
+
+    /// Gang-Tracker, Kreuzungs-Regel, Sperrenausstieg. Nur mit Flag, Lookup und Posterior; sonst keine Wirkung.
+    private mutating func updateAisle(quality: NavigationEstimateQuality?, projected: SIMD2<Float>?, at now: TimeInterval) {
+        guard qualityConfig.aislePosteriorEnabled, aisleLookup != nil else { return }
+        switch qualityMachine.state {
+        case .unknown:
+            aisleTracker.clear()
+            conflict = nil
+            awayHistory.removeAll()
+            posteriorSuspended = false
+            suspendAgreeSince = nil
+            return
+        case .degraded:
+            // Ein breiter Posterior ist kein Beleg fuer einen neuen Gang: einfrieren.
+            return
+        case .tracking:
+            break
+        }
+        guard let posterior = quality?.aislePosterior else { return }
+
+        if posteriorSuspended {
+            resumePosteriorIfAgreeing(posterior: posterior, projected: projected, at: now)
+            return
+        }
+        aisleTracker.update(posterior: posterior, at: now, frozen: false)
+
+        guard let projected else { return }
+        let label = aisleLabel(at: projected)
+        if label == 0 {
+            // Unmarkierte Kreuzung oder Querweg: Gang und anstehender Wechsel verwerfen.
+            aisleTracker.clear()
+            conflict = nil
+            return
+        }
+        trackLockEscape(label: label, projected: projected, at: now)
+    }
+
+    /// Sicher gesperrter Gang: anhaltende Bewegung in einem anderen markierten Gang loest die Sperre.
+    private mutating func trackLockEscape(label: Int, projected: SIMD2<Float>, at now: TimeInterval) {
+        guard let current = aisleTracker.currentAisleID, label != current else {
+            conflict = nil
+            return
+        }
+        if let existing = conflict, existing.aisle == label {
+            if now - existing.since >= qualityConfig.aisleLockEscapeSeconds,
+               simd_length(projected - existing.start) >= qualityConfig.aisleLockEscapeMeters {
+                aisleTracker.clear()
+                conflict = nil
+                posteriorSuspended = true
+                suspendAgreeSince = nil
+            }
+        } else {
+            conflict = (label, now, projected)
+        }
+    }
+
+    private mutating func resumePosteriorIfAgreeing(posterior: [AisleProbability], projected: SIMD2<Float>?, at now: TimeInterval) {
+        guard let projected else { return }
+        let label = aisleLabel(at: projected)
+        let top = posterior.filter { $0.id > 0 }.max { lhs, rhs in
+            lhs.probability != rhs.probability ? lhs.probability < rhs.probability : lhs.id > rhs.id
+        }
+        if label > 0, top?.id == label {
+            let since = suspendAgreeSince ?? now
+            suspendAgreeSince = since
+            if now - since >= qualityConfig.aisleSwitchHoldSeconds {
+                posteriorSuspended = false
+                suspendAgreeSince = nil
+            }
+        } else {
+            suspendAgreeSince = nil
+        }
+    }
+
     /// Setzt die Meldung „Position unbekannt“ solange der Zustand gilt und keine manuelle Position haelt;
     /// danach gilt wieder die Meldung der Konfidenz.
     private mutating func refreshUnknownMessage() {
+        guard !qualityActive else { return }
         if positionUnknown && !manualPositionHolds {
             statusMessage = Self.positionUnknownMessage
         } else if statusMessage == Self.positionUnknownMessage {
@@ -371,6 +564,14 @@ public struct NavigationSessionCore {
         lastPosition = projected
         hasTrustedPosition = true
         manualPositionHolds = true
+        if qualityActive {
+            qualityMachine.manualPosition()
+            publishQuality()
+            posteriorSuspended = false
+            suspendAgreeSince = nil
+            conflict = nil
+            aisleTracker.clear()
+        }
         refreshUnknownMessage()
         fallbackOrigin = nil
         fallbackOriginKind = nil
@@ -456,6 +657,7 @@ public struct NavigationSessionCore {
     }
 
     private mutating func clearRoute() {
+        awayHistory.removeAll()
         activeRoute = nil
         routeProgress = 0
         maxRouteProgress = 0
@@ -520,11 +722,14 @@ public struct NavigationSessionCore {
         guard let route = activeRoute else { return }
 
         let closest = route.closestPoint(to: projected, preferredArc: maxRouteProgress)
+        recordAwayMotion(remaining: route.totalLength - closest.arc, at: now)
         updateProgress(arc: closest.arc)
         evaluateOffRoute(distance: closest.distance, position: projected, at: now)
     }
 
     private mutating func applyConfidence(_ confidence: Float) {
+        // Mit Qualitaetseingang entscheidet der Zustandsautomat (`publishQuality`).
+        guard !qualityDriven else { return }
         if isLowConfidence {
             if confidence >= confidenceConfig.recoverThreshold {
                 isLowConfidence = false
@@ -564,6 +769,7 @@ public struct NavigationSessionCore {
         routeOriginKind = origin
         routeProgress = 0
         maxRouteProgress = 0
+        awayHistory.removeAll()
         routeBuildCount += 1
     }
 
@@ -577,8 +783,37 @@ public struct NavigationSessionCore {
         }
     }
 
+    /// Restweg aus der rohen Projektion (vor der monotonen Klammerung des Fortschritts), nur mit Qualitaetseingang.
+    private mutating func recordAwayMotion(remaining: Float, at now: TimeInterval) {
+        guard qualityActive else { return }
+        awayHistory.append((now, remaining))
+        // Ein Eintrag vor dem Fenster bleibt als Vergleichswert erhalten.
+        while awayHistory.count > 2, awayHistory[1].t <= now - qualityConfig.awayMotionSeconds {
+            awayHistory.removeFirst()
+        }
+    }
+
+    /// Vertraute Bewegung vom Ziel weg: der Restweg ist ueber das Fenster um mindestens `awayMotionMeters` gewachsen.
+    private var isWalkingAway: Bool {
+        guard let latest = awayHistory.last,
+              let reference = awayHistory.last(where: { $0.t <= latest.t - qualityConfig.awayMotionSeconds }) else { return false }
+        return latest.remaining - reference.remaining >= qualityConfig.awayMotionMeters
+    }
+
+    /// Gangbedingung der Off-Route-Evidenz (Spec „Off-route evidence requires aisle evidence“).
+    private func aisleEvidenceHolds(at position: SIMD2<Float>) -> Bool {
+        guard qualityConfig.aislePosteriorEnabled, aisleLookup != nil, qualityActive,
+              !posteriorSuspended, let quality = lastQuality, quality.aislePosterior != nil else { return true }
+        guard aisleLabel(at: position) > 0 else { return true }
+        let routeAisles = routeAisleSet()
+        if routeAisles.isEmpty || isWalkingAway { return true }
+        guard let current = aisleTracker.currentAisleID, !routeAisles.contains(current) else { return false }
+        let mass = routeAisles.reduce(Float(0)) { $0 + quality.probability(of: $1) }
+        return mass < qualityConfig.offRouteAisleProbability
+    }
+
     private mutating func evaluateOffRoute(distance: Float, position: SIMD2<Float>, at now: TimeInterval) {
-        guard distance > routeConfig.offRouteDistanceMeters, !isLowConfidence else {
+        guard distance > routeConfig.offRouteDistanceMeters, !isLowConfidence, aisleEvidenceHolds(at: position) else {
             offRouteSince = nil
             return
         }

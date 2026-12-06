@@ -347,7 +347,9 @@ public actor PositioningEngine {
             displayedPoint: displayedPoint,
             rawPoint: tick.solvedPoint,
             confidence: tick.confidence,
-            wasJumpSuppressed: tick.wasHeld
+            wasJumpSuppressed: tick.wasHeld,
+            solverResidualMeters: tick.solverResidualMeters,
+            geometryScore: tick.geometryScore
         )
     }
 
@@ -371,7 +373,9 @@ public actor PositioningEngine {
         displayedPoint: SIMD2<Float>? = nil,
         rawPoint: SIMD2<Float>? = nil,
         confidence: Float = 0,
-        wasJumpSuppressed: Bool = false
+        wasJumpSuppressed: Bool = false,
+        solverResidualMeters: Float? = nil,
+        geometryScore: Float? = nil
     ) {
         sequence += 1
         let isTrusted = status == .tracking || manualHold
@@ -389,7 +393,9 @@ public actor PositioningEngine {
             activeBeaconCount: store.activeMeasurementCount(at: timestamp),
             wasJumpSuppressed: wasJumpSuppressed,
             lastCalibration: lastCalibration,
-            radio: radioStatus
+            radio: radioStatus,
+            solverResidualMeters: solverResidualMeters,
+            geometryScore: geometryScore
         )
         latestSnapshot = snapshot
         continuation.yield(snapshot)

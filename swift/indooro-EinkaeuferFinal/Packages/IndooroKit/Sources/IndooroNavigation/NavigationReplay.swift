@@ -609,7 +609,7 @@ extension NavigationReplay {
         return lines.joined(separator: "\n") + "\n"
     }
 
-    private static func csvField<T: BinaryFloatingPoint>(_ value: T?) -> String {
+    static func csvField<T: BinaryFloatingPoint>(_ value: T?) -> String {
         guard let value else { return "" }
         return String(format: "%.3f", Double(value))
     }
@@ -642,6 +642,16 @@ public struct ReplayMetrics: Equatable {
     public var unknownSeconds: TimeInterval = 0
     /// Laengste zusammenhaengende Zeit im Zustand `lastKnown` (Sekunden, in Tickintervallen gezaehlt).
     public var maxLastKnownSeconds: TimeInterval = 0
+    /// Reroutes, waehrend die Bodenwahrheit innerhalb von `offRouteDistance` der aktiven Route liegt.
+    public var falseReroutes = 0
+    /// Sekunden von der Wahrheit „ausserhalb der Gangmenge der Route“ bis zum Reroute (nur mit Gang-Lookup).
+    public var wrongAisleDetectionDelays: [Double] = []
+    /// Summe der Tickintervalle, in denen die Positionsqualitaet nicht tracking und nicht unknown ist.
+    public var degradedSeconds: TimeInterval = 0
+    /// Wechsel der Art der Positionsqualitaet (tracking, degraded, unknown); ein Ursachenwechsel zaehlt nicht.
+    public var qualityToggles = 0
+    /// Wechsel des aktuellen Gangs im Gang-Tracker.
+    public var aisleSwitchCount = 0
     /// Wandzeit der Planung je Planungsereignis (Sekunden); nicht deterministisch.
     public var planningSeconds: [Double] = []
     /// Gebaute Routen insgesamt (Start, Ereignisse, Ursprungswechsel, Off-Route); nur Diagnose, nicht Teil der Gleichheit.
@@ -661,6 +671,11 @@ public struct ReplayMetrics: Equatable {
             && lhs.lowConfidenceToggles == rhs.lowConfidenceToggles
             && lhs.unknownSeconds == rhs.unknownSeconds
             && lhs.maxLastKnownSeconds == rhs.maxLastKnownSeconds
+            && lhs.falseReroutes == rhs.falseReroutes
+            && lhs.wrongAisleDetectionDelays == rhs.wrongAisleDetectionDelays
+            && lhs.degradedSeconds == rhs.degradedSeconds
+            && lhs.qualityToggles == rhs.qualityToggles
+            && lhs.aisleSwitchCount == rhs.aisleSwitchCount
     }
 }
 
@@ -683,6 +698,13 @@ public struct ReplayTick: Equatable {
     public var stopChange: Bool
     /// Anzeigezustand des Ticks (live, lastKnown, unknown).
     public var display: PositionDisplay
+    /// Spread der Qualitaetseingabe (nur im Replay mit Qualitaet).
+    public var spreadMeters: Float?
+    /// Positionsqualitaet nach dem Tick: `tracking`, `degraded` oder `unknown`.
+    public var qualityState: String = "tracking"
+    /// Gang der Bodenwahrheit und der Schaetzung (nur mit Gang-Lookup; 0 = offene Flaeche).
+    public var trueAisle: Int?
+    public var estimatedAisle: Int?
 
     public init(
         t: TimeInterval,
@@ -707,9 +729,60 @@ public struct ReplayTick: Equatable {
     }
 }
 
+extension ReplayTick {
+    func withQuality(spread: Float?, state: PositionQualityState, trueAisle: Int?, estimatedAisle: Int?) -> ReplayTick {
+        var copy = self
+        copy.spreadMeters = spread
+        switch state {
+        case .tracking: copy.qualityState = "tracking"
+        case .degraded: copy.qualityState = "degraded"
+        case .unknown: copy.qualityState = "unknown"
+        }
+        copy.trueAisle = trueAisle
+        copy.estimatedAisle = estimatedAisle
+        return copy
+    }
+}
+
+extension NavigationReplay {
+    static let qualityCSVHeader = "t,confidence,spread_m,state,true_aisle,est_aisle"
+
+    /// Eingabe fuer `scripts/field/tune_quality_thresholds.py`: je Tick Konfidenz, Spread, Zustand, wahrer und
+    /// geschaetzter Gang (leer ohne Wert). Dezimalpunkt, 3 Nachkommastellen, endet mit Zeilenumbruch.
+    public static func qualityCSV(ticks: [ReplayTick]) -> String {
+        var lines = [qualityCSVHeader]
+        for tick in ticks {
+            lines.append([
+                csvField(tick.t),
+                csvField(tick.confidence),
+                csvField(tick.spreadMeters),
+                tick.qualityState,
+                tick.trueAisle.map(String.init) ?? "",
+                tick.estimatedAisle.map(String.init) ?? "",
+            ].joined(separator: ","))
+        }
+        return lines.joined(separator: "\n") + "\n"
+    }
+}
+
 /// Spielt eine Aufzeichnung durch dieselbe Kette wie die App: `PositioningPipeline`
 /// (Messspeicher -> Solver -> Schaetzer -> Projektion) und `NavigationSessionCore` (+ `TourPlanner`).
 /// Die virtuelle Uhr tickt alle `updateIntervalSeconds` ab der ersten Zeile.
+/// Optionen des Replays fuer Positionsqualitaet und Gang. Default: wie bisher, ohne Qualitaetseingang.
+public struct ReplayQualityOptions {
+    /// Die Qualitaet der Strategie (`NavigationEstimateQuality.make`) und der Anzeigezustand gehen in die Session.
+    public var useQualityInput = false
+    /// Gang-Label einer Kartenposition (EP-02); fuer Gang-Tracker, Gangbedingung und die Gangmetriken.
+    public var aisleLookup: NavigationAisleLookup?
+
+    public init(useQualityInput: Bool = false, aisleLookup: NavigationAisleLookup? = nil) {
+        self.useQualityInput = useQualityInput
+        self.aisleLookup = aisleLookup
+    }
+
+    public static let none = ReplayQualityOptions()
+}
+
 public enum NavigationReplay {
     /// `entrance`: Eingangspunkt fuer den Routenstart ohne vertraute Position (Default nil = kein Eingang).
     /// Laeuft mit der Strategie `trilateration` (die bisherige Pipeline).
@@ -718,10 +791,11 @@ public enum NavigationReplay {
         layout: LayoutData,
         config: StabilizedNavigationConfig = .default,
         entrance: SIMD2<Float>? = nil,
+        quality: ReplayQualityOptions = .none,
         onTick: ((ReplayTick) -> Void)? = nil
     ) -> ReplayMetrics {
         let strategy = TrilaterationStrategy(context: PositioningStrategyContext(layout: layout, config: config))
-        return run(recording: recording, layout: layout, config: config, entrance: entrance, using: strategy, onTick: onTick)
+        return run(recording: recording, layout: layout, config: config, entrance: entrance, using: strategy, quality: quality, onTick: onTick)
     }
 
     /// Wie `run`, mit einer Strategie aus der Registry (Default `trilateration`); wirft bei unbekannter Id.
@@ -732,10 +806,11 @@ public enum NavigationReplay {
         entrance: SIMD2<Float>? = nil,
         strategy id: PositioningStrategyID,
         registry: PositioningStrategyRegistryInstance = PositioningStrategyRegistry.shared,
+        quality: ReplayQualityOptions = .none,
         onTick: ((ReplayTick) -> Void)? = nil
     ) throws -> ReplayMetrics {
         let strategy = try registry.make(id: id, context: PositioningStrategyContext(layout: layout, config: config))
-        return run(recording: recording, layout: layout, config: config, entrance: entrance, using: strategy, onTick: onTick)
+        return run(recording: recording, layout: layout, config: config, entrance: entrance, using: strategy, quality: quality, onTick: onTick)
     }
 
     static func run(
@@ -744,6 +819,7 @@ public enum NavigationReplay {
         config: StabilizedNavigationConfig,
         entrance: SIMD2<Float>?,
         using strategy: any PositionEstimating,
+        quality: ReplayQualityOptions = .none,
         onTick: ((ReplayTick) -> Void)?
     ) -> ReplayMetrics {
         // Ohne motionAided werden Bewegungszeilen vor dem Sortieren entfernt: sie duerfen weder Tickraster
@@ -756,7 +832,7 @@ public enum NavigationReplay {
             case .scan, .session, .sync: return false
             }
         }
-        var replay = Replay(layout: layout, config: config, entrance: entrance, strategy: strategy, onTick: onTick)
+        var replay = Replay(layout: layout, config: config, entrance: entrance, strategy: strategy, quality: quality, onTick: onTick)
         return replay.run(timeline.enumerated().sorted {
             $0.element.timestamp == $1.element.timestamp ? $0.offset < $1.offset : $0.element.timestamp < $1.element.timestamp
         }.map(\.element))
@@ -805,6 +881,9 @@ public enum NavigationReplay {
         var suppressJumpCheck = false
         var lags: [Double] = []
         var lastKnownRun: TimeInterval = 0
+        let qualityOptions: ReplayQualityOptions
+        var wrongAisleSince: TimeInterval?
+        var lastQualityKind = 0
         let onTick: ((ReplayTick) -> Void)?
 
         init(
@@ -812,9 +891,11 @@ public enum NavigationReplay {
             config: StabilizedNavigationConfig,
             entrance: SIMD2<Float>?,
             strategy: any PositionEstimating,
+            quality: ReplayQualityOptions,
             onTick: ((ReplayTick) -> Void)?
         ) {
             self.config = config
+            self.qualityOptions = quality
             self.onTick = onTick
             graph = NavigationReplay.makeGraph(layout)
             self.strategy = strategy
@@ -822,7 +903,9 @@ public enum NavigationReplay {
                 graph: graph,
                 entrancePoint: entrance,
                 routeConfig: config.route,
-                confidenceConfig: config.confidence
+                confidenceConfig: config.confidence,
+                qualityConfig: config.quality,
+                aisleLookup: quality.aisleLookup
             )
         }
 
@@ -958,7 +1041,19 @@ public enum NavigationReplay {
             let reroutesBefore = core.rerouteCount
             let buildsBefore = core.routeBuildCount
             let display = result.display ?? result.point.map { PositionDisplay.live($0) } ?? .unknown
-            core.tickUpdated(projected: result.point, confidence: result.confidence, at: time, positionUnknown: display == .unknown)
+            let routeBefore = core.activeRoute
+            let maxProgressBefore = core.maxRouteProgress
+            let aislesBefore = qualityOptions.aisleLookup == nil ? Set<Int>() : core.routeAisleSet()
+            var quality: NavigationEstimateQuality?
+            if qualityOptions.useQualityInput {
+                quality = NavigationEstimateQuality.make(from: result, config: config.quality)
+                core.tickUpdated(
+                    projected: result.point, confidence: result.confidence, at: time, trusted: true,
+                    quality: quality, display: display
+                )
+            } else {
+                core.tickUpdated(projected: result.point, confidence: result.confidence, at: time, positionUnknown: display == .unknown)
+            }
             let routeRebuild = core.routeBuildCount > buildsBefore
             let stopChange = core.activeStopID != activeBefore
 
@@ -972,7 +1067,17 @@ public enum NavigationReplay {
                     metrics.offRouteDetectionDelays.append(time - since)
                     truthOffRouteSince = nil
                 }
+                if let since = wrongAisleSince {
+                    metrics.wrongAisleDetectionDelays.append(time - since)
+                    wrongAisleSince = nil
+                }
+                if let route = routeBefore, let truth = latestTruth,
+                   time - truth.t <= 2 * config.beacon.updateIntervalSeconds + 1e-6,
+                   route.closestPoint(to: truth.point, preferredArc: maxProgressBefore).distance <= config.route.offRouteDistanceMeters {
+                    metrics.falseReroutes += 1
+                }
             }
+            trackQuality(quality: quality, aislesBefore: aislesBefore, at: time)
 
             if let projected = result.point {
                 if let previous = lastProjected, !suppressJumpCheck {
@@ -1018,7 +1123,43 @@ public enum NavigationReplay {
                 routeRebuild: routeRebuild,
                 stopChange: stopChange,
                 display: display
+            )
+            .withQuality(
+                spread: quality?.spreadRadiusMeters,
+                state: core.positionQuality,
+                trueAisle: truth.flatMap { t in qualityOptions.aisleLookup.map { $0(t) } },
+                estimatedAisle: result.point.flatMap { p in qualityOptions.aisleLookup.map { $0(p) } }
             ))
+        }
+
+        /// Qualitaetsmetriken: Sekunden, Wechsel der Art, Gangwechsel, Beginn der Wahrheit ausserhalb der Routengaenge.
+        private mutating func trackQuality(quality: NavigationEstimateQuality?, aislesBefore: Set<Int>, at time: TimeInterval) {
+            let interval = config.beacon.updateIntervalSeconds
+            let kind: Int
+            switch core.positionQuality {
+            case .tracking: kind = 0
+            case .degraded:
+                kind = 1
+                metrics.degradedSeconds += interval
+            case .unknown: kind = 2
+            }
+            if kind != lastQualityKind {
+                metrics.qualityToggles += 1
+                lastQualityKind = kind
+            }
+            metrics.aisleSwitchCount = core.aisleSwitchCount
+
+            guard let lookup = qualityOptions.aisleLookup else { return }
+            if let truth = latestTruth, time - truth.t <= 2 * interval + 1e-6 {
+                let label = lookup(truth.point)
+                if label > 0, !aislesBefore.isEmpty, !aislesBefore.contains(label) {
+                    if wrongAisleSince == nil { wrongAisleSince = truth.t }
+                } else {
+                    wrongAisleSince = nil
+                }
+            } else {
+                wrongAisleSince = nil
+            }
         }
 
         /// Beginn der Zeit, in der die Wahrheit weiter als `offRouteDistance` von der aktiven Route entfernt ist.
