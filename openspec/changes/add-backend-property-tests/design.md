@@ -25,7 +25,7 @@ Non-goals: change product behaviour; reach a coverage number; test OpenSearch, P
 - Reason: shrinking, built-in generators (`Arbitraries`), reproducible seeds, runs as a JUnit Platform engine next to Jupiter, so no Quarkus or surefire plugin change is needed beyond the dependency. The existing hand-rolled loops show the need but lose shrinking.
 - Licence: Eclipse Public License 2.0 (test scope only, not shipped in the Quarkus runner; team to confirm EPL-2.0 is acceptable, see open question 1).
 - Coordinates: `net.jqwik:jqwik:1.8.5` (the aggregate artifact brings `jqwik-api`, `jqwik-engine`, `jqwik-time`, `jqwik-web`). Version 1.8.5 declares JUnit Platform 1.10.2; the Quarkus 3.6.0 BOM pins Jupiter 5.10.0 and `junit-platform-*` 1.10.0, so Maven resolves 1.10.0 (same minor line). 1.9.x targets a newer platform.
-- Checked during plan review (2026-12-05, with network access): `jqwik-1.8.5.pom` on Maven Central names the licence "Eclipse Public License - v 2.0"; a scratch project outside the repository (`quarkus-bom` 3.6.0 import, `quarkus-junit5`, surefire 3.2.5, `net.jqwik:jqwik:1.8.5` test scope, Java 17) resolved `junit-platform-engine`/`commons`/`launcher` 1.10.0 and ran two `@Property` methods (1000 tries each, seed printed) plus one Jupiter test with `mvn test`. Not yet checked inside `backend/indooro_server` itself (JaCoCo argLine, its profiles); that stays task 1.1/1.2. Note the jqwik default is 1000 tries; `jqwik.properties` lowers it to 200.
+- Checked during plan review (2026-12-05, with network access): `jqwik-1.8.5.pom` on Maven Central names the licence "Eclipse Public License - v 2.0"; a scratch project outside the repository (`quarkus-bom` 3.6.0 import, `quarkus-junit5`, surefire 3.2.5, `net.jqwik:jqwik:1.8.5` test scope, Java 17) resolved `junit-platform-engine`/`commons`/`launcher` 1.10.0 and ran two `@Property` methods (1000 tries each, seed printed) plus one Jupiter test with `mvn test`. Not yet checked inside `backend/indooro_server` itself (JaCoCo argLine, its profiles); that stays task 1.1/1.2. Note the jqwik default is 1000 tries; `junit-platform.properties` lowers it to 200.
 - Verification left to implementation (task 1.1, 1.2): repeat the resolution and a one-property smoke test inside `backend/indooro_server` (`./mvnw -B dependency:tree -Dincludes=org.junit.platform,net.jqwik`). If 1.8.5 does not resolve or the engine does not start there, use the newest 1.8.x that does and record it; if no version works, stop and report (fallback: seeded loops as in EP-12, no new dependency).
 - Alternatives: seeded `java.util.Random` loops (no shrinking, already used, kept as fallback); `junit-quickcheck` and `QuickTheories` (little maintenance, JUnit 4 style); `vavr-test` (small, no integration). Not chosen.
 - Version is a property `<jqwik.version>1.8.5</jqwik.version>` next to the other plugin and library versions in `pom.xml`.
@@ -36,7 +36,7 @@ All properties construct the classes directly. No application start, no database
 
 ### 3. Configuration and reproducibility
 
-`src/test/resources/jqwik.properties`: `database = target/jqwik-database` (default would write `.jqwik-database` into `backend/indooro_server`; if the file still appears, add it to `.gitignore`), `defaultTries = 200`, `reporting.onlyFailures = true`. Heavy properties override with `@Property(tries = N)`. A failure prints the seed in the surefire output; the task list requires that the PR description or commit message of a fix quotes it. Every counterexample that was a real defect becomes an example test in the existing example class (a property alone is not the regression test, because random runs may not hit it again).
+`src/test/resources/junit-platform.properties` (jqwik 1.6 and later ignore `jqwik.properties`; verified in the 1.8.5 engine, which logs "a jqwik.properties file is no longer supported"): `jqwik.database = target/jqwik-database` (default would write `.jqwik-database` into `backend/indooro_server`), `jqwik.tries.default = 200`, `jqwik.reporting.onlyfailures = true`. Heavy properties override with `@Property(tries = N)`. A failure prints the seed in the surefire output; the task list requires that the PR description or commit message of a fix quotes it. Every counterexample that was a real defect becomes an example test in the existing example class (a property alone is not the regression test, because random runs may not hit it again).
 
 CI uses the default random seed on purpose: a fixed seed would explore the same 200 inputs forever. A failed CI run is a real finding. If flakiness comes from generator mistakes it is fixed in the generator, not by raising `maxDiscardRatio` or lowering tries.
 
@@ -103,7 +103,7 @@ No production data shapes change. Test-side: `Rect(String id, String type, int x
 
 ## Migration
 
-None. Remove by deleting the three classes, the helper, `jqwik.properties` and the dependency.
+None. Remove by deleting the three classes, the helper, the jqwik lines of `junit-platform.properties` and the dependency.
 
 ## Test Strategy
 

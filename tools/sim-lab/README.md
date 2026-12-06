@@ -51,6 +51,27 @@ export INDOORO_REPLAY_BIN=/path/to/indooro-replay            # build: see docs/B
 simlab benchmark run --suite smoke --out out/smoke && simlab benchmark check --result out/smoke/result.json
 ```
 
+## Beacon plan evaluation
+
+`simlab plan-eval` compares candidate beacon plans (planner CSV, Lab export or layout beacon elements) by walking virtual shoppers through the store under
+varied radio worlds with the real estimators, and writes `plan-report.json` / `plan-report.md`, wrong-aisle and model-coverage maps and a comparison table. Every
+output is labelled "Modellprognose, keine Messung" (simulated, advisory, never a field verification). Inputs, how to read the tables and maps, limits and the
+evidence envelope for staged readiness: [`docs/PLAN_EVALUATION.md`](docs/PLAN_EVALUATION.md).
+
+```bash
+simlab plan-eval --layout L.json --plan beacons-plan.csv --plan variant.csv --suite quick --out out/eval       # needs INDOORO_REPLAY_BIN
+simlab plan-eval --layout L.json --plan beacons-plan.csv --no-replay --out out/coverage                        # geometry and coverage only
+```
+
+## External datasets
+
+`simlab dataset list|fetch|verify|convert|calibrate <id>` handles three public BLE datasets (UJI library, Pascacio Subset A,
+UCI Waldo). Everything derived from them is `origin: external`, never a measurement by the Indooro team, and nothing under
+`research-data/` is ever committed. Licences, citations and limits: [`docs/DATASETS.md`](docs/DATASETS.md), usage and the leakage
+rule: [`docs/EXTERNAL_DATA.md`](docs/EXTERNAL_DATA.md). Dataset tests need no data and no network (`pytest tools/sim-lab/tests/datasets`);
+tests marked `dataset` run only when the files exist locally. With the converted UJI evaluation units and `indooro-replay`,
+`simlab benchmark run --suite external-static --dataset uji-ble-db --out DIR` writes an `origin: external` static-point result.
+
 ## Research prototypes
 
 `indooro_sim/estimators.py`, `indooro_sim/metrics.py` and `experiments/` are research prototypes from the sprint

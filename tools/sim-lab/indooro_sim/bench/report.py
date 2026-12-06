@@ -72,7 +72,9 @@ def render(result: dict, run_info: Optional[dict] = None) -> str:
     rule = G.load_rule()["gated"]
     out += ["", "## Headline (worst family)", "",
             "Each cell is the worse of the `matched` and `mismatched` family value (95 % bootstrap interval), labelled \"worst family\". "
-            "The family that was worse is named in brackets.", "",
+            "The family that was worse is named in brackets." if result["origin"] != "external" else
+            "External data have no simulator family: every point is filed under the schema placeholder `mismatched` (estimator defaults not "
+            "fitted on this dataset), so the values below are over all evaluation points; `seeds/cell` counts points.", "",
             "| strategy | seeds/cell | " + " | ".join(HEADLINE) + " |", "|---|---|" + "---|" * len(HEADLINE)]
     for info in result["strategies"]:
         aggs = _aggs(result, info["id"])
@@ -127,5 +129,9 @@ def render(result: dict, run_info: Optional[dict] = None) -> str:
         details = c.get("details")
         text = details if isinstance(details, str) else ", ".join(f"{k}={v}" for k, v in (details or {}).items() if k != "margins")
         out.append(f"| {c['id']} | {res} | {text[:300].replace('|', '/')} |")
-    out += ["", "A passing audit is necessary, not sufficient: the numbers above are model predictions on synthetic recordings.", ""]
+    if result["origin"] == "external":
+        out += ["", "A passing audit is necessary, not sufficient: the numbers above come from a public dataset (static points, Android "
+                "receivers), not from the Indooro team's own measurements. Quote the label with every number.", ""]
+    else:
+        out += ["", "A passing audit is necessary, not sufficient: the numbers above are model predictions on synthetic recordings.", ""]
     return "\n".join(out)

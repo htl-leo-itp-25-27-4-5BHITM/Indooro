@@ -19,10 +19,11 @@ from .storegen import cli as storegen_cli
 try:  # the benchmark group is optional: `simlab generate` and `simlab storegen` must work without it
     from .bench import cli as bench_cli
     from .bench import layoutgen as layoutgen_cli
+    from .plan_eval import cli as plan_eval_cli
 except ImportError as _e:  # pragma: no cover - exercised by tests/storegen/test_cli.py with a blocking import hook
     if "indooro_sim.bench" not in f"{getattr(_e, 'name', '')} {_e}":
         raise
-    bench_cli = layoutgen_cli = None
+    bench_cli = layoutgen_cli = plan_eval_cli = None
 
 EXIT_OK, EXIT_INVALID, EXIT_GENERATION = 0, 2, 3
 
@@ -90,6 +91,48 @@ def _cmd_describe(a) -> int:
     return EXIT_OK
 
 
+def _cmd_dataset(a) -> int:
+    """`simlab dataset ...` (EP-10). Imported lazily; `calibrate` is the only path that needs scipy."""
+    from pathlib import Path
+    from .datasets import DatasetError, registry
+    try:
+        reg = registry.load_registry(Path(a.registry)) if a.registry else registry.load_registry()
+        if a.action == "list":
+            if a.format == "markdown":
+                print(registry.markdown(reg), end="")
+            else:
+                print(json.dumps(registry.as_json(reg), indent=1))
+            return EXIT_OK
+        entry = registry.get(a.dataset, reg)
+        from .datasets import convert as cv, fetch as fe
+        root = Path(a.data_root or cv.DEFAULT_DATA_ROOT) / entry["id"]
+        if a.action == "fetch":
+            proposal = fe.fetch(entry, root, resume=a.resume, first_download=a.first_download)
+            print(fe.pins_text(proposal) if a.first_download else f"ok {entry['id']}")
+        elif a.action == "verify":
+            info = fe.verify(entry, root, a.allow_unpinned)
+            for w in info["warnings"]:
+                _err(w)
+            print(f"ok {entry['id']}")
+        elif a.action == "convert":
+            names, res = cv.run(entry["id"], a.data_root, a.out, reg=reg, allow_unpinned=a.allow_unpinned)
+            for w in res.warnings:
+                _err(w)
+            for n in names:
+                print(n)
+        else:
+            from .datasets import calibrate as cal
+            names, warnings = cal.run(entry["id"], a.data_root, a.out, reg=reg, allow_unpinned=a.allow_unpinned, n_boot=a.bootstrap)
+            for w in warnings:
+                _err(w)
+            for n in names:
+                print(n)
+        return EXIT_OK
+    except DatasetError as e:
+        _err(f"error: {e}")
+        return e.exit_code
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="simlab", description="Indooro simulation lab. All output is simulated.")
     ap.add_argument("--version", action="version", version=f"simlab {__version__}")
@@ -112,10 +155,23 @@ def build_parser() -> argparse.ArgumentParser:
     v = sub.add_parser("validate", help="validate a scenario file against indooro-sim-scenario/1")
     v.add_argument("scenario")
     v.set_defaults(fn=_cmd_validate)
+    ds = sub.add_parser("dataset", help="external BLE datasets: list, fetch, verify, convert, calibrate (all output is external data)")
+    ds.add_argument("action", choices=["list", "fetch", "verify", "convert", "calibrate"])
+    ds.add_argument("dataset", nargs="?", help="dataset id from the registry (not needed for list)")
+    ds.add_argument("--format", choices=["json", "markdown"], default="json", help="list only")
+    ds.add_argument("--out", help="output directory (convert, calibrate)")
+    ds.add_argument("--data-root", help="directory holding <id>/ (default research-data/external)")
+    ds.add_argument("--registry", help="alternative registry file (tests)")
+    ds.add_argument("--resume", action="store_true", help="fetch: continue into a non-empty target")
+    ds.add_argument("--first-download", action="store_true", help="fetch: allow an unpinned registry and print the pins to enter (human, controlled)")
+    ds.add_argument("--bootstrap", type=int, default=100, help="calibrate: bootstrap replicates over points")
+    ds.add_argument("--allow-unpinned", action="store_true", help="verify, convert, calibrate: use data although checksum pins are missing (warns)")
+    ds.set_defaults(fn=_cmd_dataset)
     storegen_cli.register(sub)
     if bench_cli is not None:
         layoutgen_cli.register(sub)
         bench_cli.register(sub)
+        plan_eval_cli.register(sub)
     return ap
 
 
