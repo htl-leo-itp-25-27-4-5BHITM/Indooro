@@ -172,4 +172,22 @@ class StoreStaffRoleMatrixTest {
         }
         assertEquals(new TreeSet<>(contentWrites), found);
     }
+
+    /**
+     * Import and availability resources are not part of the staff role scope: every endpoint stays closed to both
+     * new roles. A later change that opens one has to update this test and the spec on purpose.
+     */
+    @Test
+    void importAndAvailabilityResourcesStayClosedToTheStaffRoles() throws Exception {
+        Set<String> closed = Set.of("AdminProductAvailabilityResource", "BelegplanImportResource", "CatalogImportSessionResource");
+        Set<String> found = new TreeSet<>();
+        for (Endpoint endpoint : endpoints()) {
+            if (closed.contains(endpoint.type().getSimpleName())) {
+                found.add(endpoint.type().getSimpleName());
+                assertFalse(endpoint.roles().contains("store-viewer"), endpoint.label() + " lists store-viewer");
+                assertFalse(endpoint.roles().contains("store-editor"), endpoint.label() + " lists store-editor");
+            }
+        }
+        assertEquals(new TreeSet<>(closed), found);
+    }
 }
