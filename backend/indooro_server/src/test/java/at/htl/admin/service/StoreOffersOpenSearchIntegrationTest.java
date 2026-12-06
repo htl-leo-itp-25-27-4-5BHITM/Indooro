@@ -8,13 +8,13 @@ import at.htl.admin.service.OfferTestFixtures.RecordingAudit;
 import at.htl.model.Product;
 import at.htl.service.OpenSearchService;
 import at.htl.service.ProductIndexDefinition;
+import at.htl.testsupport.OpenSearchAvailability;
 import at.htl.testsupport.TestPorts;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.QuarkusTestProfile;
 import io.quarkus.test.junit.TestProfile;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,7 +32,6 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * Offers against a REAL OpenSearch (own index {@code qoffer_products}): the store-scoped lookup of the catalogue
@@ -94,11 +93,7 @@ class StoreOffersOpenSearchIntegrationTest {
 
     @BeforeEach
     void requireOpenSearch() {
-        if (!reachable && "true".equalsIgnoreCase(System.getenv("CI"))) {
-            fail("OpenSearch nicht erreichbar auf localhost:" + TestPorts.configuredOpenSearchPort()
-                    + " – in der CI darf StoreOffersOpenSearchIntegrationTest nicht uebersprungen werden.");
-        }
-        Assumptions.assumeTrue(reachable, "OpenSearch nicht erreichbar – StoreOffersOpenSearchIntegrationTest uebersprungen");
+        OpenSearchAvailability.require(reachable, TestPorts.configuredOpenSearchPort(), getClass().getSimpleName());
     }
 
     @AfterAll

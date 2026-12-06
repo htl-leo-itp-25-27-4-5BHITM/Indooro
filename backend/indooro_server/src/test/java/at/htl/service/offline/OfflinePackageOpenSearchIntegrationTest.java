@@ -1,5 +1,6 @@
 package at.htl.service.offline;
 
+import at.htl.testsupport.OpenSearchAvailability;
 import at.htl.testsupport.TestPorts;
 import at.htl.model.Product;
 import at.htl.service.ProductIndexDefinition;
@@ -11,7 +12,6 @@ import io.quarkus.test.junit.QuarkusTestProfile;
 import io.quarkus.test.junit.TestProfile;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,7 +35,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * Catalogue part of the offline store package against a REAL OpenSearch with the repo mapping. Own index
@@ -112,12 +111,7 @@ class OfflinePackageOpenSearchIntegrationTest {
 
     @BeforeEach
     void requireOpenSearch() {
-        if (!reachable && isCi()) {
-            fail("OpenSearch nicht erreichbar auf localhost:" + TestPorts.configuredOpenSearchPort()
-                    + " – in der CI darf OfflinePackageOpenSearchIntegrationTest nicht uebersprungen werden.");
-        }
-        Assumptions.assumeTrue(reachable,
-                "OpenSearch nicht erreichbar – OfflinePackageOpenSearchIntegrationTest übersprungen (localhost:" + TestPorts.configuredOpenSearchPort() + ")");
+        OpenSearchAvailability.require(reachable, TestPorts.configuredOpenSearchPort(), getClass().getSimpleName());
     }
 
     @AfterAll
@@ -240,10 +234,6 @@ class OfflinePackageOpenSearchIntegrationTest {
         } catch (Exception ignored) {
             // Nothing to delete or OpenSearch not reachable.
         }
-    }
-
-    private static boolean isCi() {
-        return "true".equalsIgnoreCase(System.getenv("CI"));
     }
 
     private static boolean isReachable(String host, int port) {
