@@ -1,7 +1,7 @@
 ## 0. Preconditions
 
 - [x] 0.1 Confirm `add-catalog-stable-product-key` (EP-21) is merged: `grep -n "productKey" backend/indooro_server/src/main/java/at/htl/model/Product.java` finds the field and `ls backend/indooro_server/src/main/java/at/htl/service/ProductKeyIndex.java` exists. If not, stop; do not add keys here.
-- [ ] 0.2 Record the starting state: `cd backend/indooro_server && ./mvnw -B test -Dtest='StoreReadinessResourceTest,MobileLayoutEtagTest'` and `cd admin-ui && npm ci --no-audit --no-fund && npm test` pass; put the result in the PR description.
+- [x] 0.2 Record the starting state: `cd backend/indooro_server && ./mvnw -B test -Dtest='StoreReadinessResourceTest,MobileLayoutEtagTest'` and `cd admin-ui && npm ci --no-audit --no-fund && npm test` pass; put the result in the PR description.
 - [x] 0.3 Find the next free Flyway number: `ls backend/indooro_server/src/main/resources/db/migration | sort -V | tail -3` (latest at planning time `V20__store_released.sql`; take the next number at merge time, TD-7).
 - [x] 0.4 Check that no other open change edits the same files in parallel (`OpenSearchService.java`, `openapi.yaml`, `main.tsx`, `routes.ts`); one contract change at a time (`lane_notes` in `docs/engineering/backlog.yaml`).
 - [x] 0.5 Create branch `eng/add-offers-and-promotion-placements` from `eng/integration`; commit small, push often.
@@ -66,5 +66,5 @@
 ## 9. Final verification
 
 - [ ] 9.1 `cd backend/indooro_server && ./mvnw -B verify`, `cd admin-ui && npm test && npm run typecheck && npm run lint`, and `npm run contract:check` at the repository root, all green.
-- [ ] 9.2 `npx -y @fission-ai/openspec@1.3.1 validate add-offers-and-promotion-placements --strict` green.
+- [x] 9.2 `npx -y @fission-ai/openspec@1.3.1 validate add-offers-and-promotion-placements --strict` green.
 - [ ] 9.3 Update `docs/engineering/backlog.yaml` status of EP-45 and the queue row in the PR that merges this change.

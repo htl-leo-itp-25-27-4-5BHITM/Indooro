@@ -11,6 +11,7 @@ import at.htl.admin.entity.StoreOfferEntity;
 import at.htl.model.Product;
 import at.htl.resource.admin.ApiErrorCode;
 import at.htl.resource.admin.ApiException;
+import at.htl.service.ProductAvailability;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -162,7 +163,9 @@ public class StoreOfferService {
             if (!found(offer, product) || !isOfferable(product)) {
                 continue;
             }
-            String code = offer.placementLayoutCode != null ? offer.placementLayoutCode : product.getLayoutCode();
+            // A relocated product stands at its temporary shelf (EP-44); an explicit placement of the offer wins.
+            String code = offer.placementLayoutCode != null
+                    ? offer.placementLayoutCode : ProductAvailability.shopperView(product).getLayoutCode();
             OfferPlacementResolver.Resolution place = OfferPlacementResolver.resolve(layout, code);
             offers.add(new MobileOffer(offer.id, offer.productId, offer.productKey, product.getName(),
                     product.getPrice(), offer.offerPrice, offer.label, offer.validTo,
@@ -176,12 +179,9 @@ public class StoreOfferService {
         return new MobileOffersResponse(storeId, today, List.copyOf(limited));
     }
 
-    /**
-     * Hook of EP-44 (product availability and relocation): an unavailable product must not be offered. Returns true
-     * here; EP-44 replaces the body. No field is invented in this change.
-     */
+    /** Hook of EP-44 (product availability): an unavailable product is not shown to shoppers. */
     public boolean isOfferable(Product product) {
-        return true;
+        return !ProductAvailability.isUnavailable(product);
     }
 
     // ------------------------------------------------------------------ internals

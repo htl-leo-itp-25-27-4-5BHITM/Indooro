@@ -462,5 +462,31 @@ class StoreOfferServiceTest {
     void isOfferableIsTheEp44Hook() {
         Product any = product(1, "x", 1.0, "1/1", null);
         assertTrue(service.isOfferable(any));
+        any.setAvailability("UNAVAILABLE");
+        assertFalse(service.isOfferable(any));
+        any.setAvailability("RELOCATED");
+        assertTrue(service.isOfferable(any));
+    }
+
+    @Test
+    void unavailableProductIsNotShownToShoppersButStaffStillSeeTheOffer() {
+        service.create(STORE, week(17));
+        catalog.products.get("S1:17").setAvailability("UNAVAILABLE");
+        assertTrue(service.listForMobile(STORE).offers().isEmpty());
+        assertEquals(1, service.list(STORE, "all", 0, 50).content().size());
+    }
+
+    @Test
+    void relocatedProductUsesTheTemporaryShelfUnlessTheOfferHasItsOwnPlacement() {
+        stores.layouts.put(STORE, layoutOf("s-1", "120/1", "s-2", "130/1", "s-9", "520/2"));
+        service.create(STORE, request(17, "1.49", "2026-12-07", "2026-12-13", null, true));
+        Product moved = catalog.products.get("S1:17");
+        moved.setAvailability("RELOCATED");
+        moved.setRelocatedLayoutCode("130/1/1/1");
+        assertEquals("s-2", service.listForMobile(STORE).offers().get(0).placement().shelfElementId());
+
+        OfferResponse own = service.list(STORE, "all", 0, 50).content().get(0);
+        service.update(STORE, own.id(), request(17, "1.49", "2026-12-07", "2026-12-13", "520/2/1/1", true));
+        assertEquals("s-9", service.listForMobile(STORE).offers().get(0).placement().shelfElementId());
     }
 }
