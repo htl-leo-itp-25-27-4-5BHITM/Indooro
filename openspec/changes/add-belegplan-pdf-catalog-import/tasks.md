@@ -1,6 +1,6 @@
 ## 0. Preconditions
 
-- [ ] 0.1 Check the starting state: `cd backend/indooro_server && ./mvnw -B test -Dtest='PdfImportServiceBoundsTest,PdfBoundsResourceTest,LegacyWriteSecurityMatrixTest'` and `cd admin-ui && npm ci --no-audit --no-fund && npm test` pass.
+- [x] 0.1 Check the starting state: `cd backend/indooro_server && ./mvnw -B test -Dtest='PdfImportServiceBoundsTest,PdfBoundsResourceTest,LegacyWriteSecurityMatrixTest'` and `cd admin-ui && npm ci --no-audit --no-fund && npm test` pass.
 - [x] 0.2 EP-15 `add-catalog-import-sessions` is merged into `eng/integration`. Verify the real names this change uses: `ls backend/indooro_server/src/main/java/at/htl/admin/catalogimport`, then read `CatalogImportPlanner`, `CatalogImportService`, the read port, the row input type, the resource and the `ImportSessionStore` interface; adapt the class names in tasks 2.x and 3.x. If EP-15 is not merged, stop and set the change back to `ready-after-deps`.
 - [x] 0.3 `ls backend/indooro_server/src/main/resources/db/migration | sort -V | tail -3`: take the next free Flyway number (TD-7). Check `openspec/changes` and `git log` for changes to `openapi.yaml` and `CatalogImport.tsx` that are in flight (EP-21, EP-20) and rebase on them.
 - [x] 0.4 Create branch `eng/add-belegplan-pdf-catalog-import` from `eng/integration`; commit small, push often.
@@ -46,8 +46,8 @@
 
 ## 7. Verification and hand-over
 
-- [ ] 7.1 `cd backend/indooro_server && ./mvnw -B verify` (OpenSearch and Postgres reachable as in CI).
-- [ ] 7.2 `cd admin-ui && npm test && npm run test:browser`, then at the repo root `npm run contract:check`.
-- [ ] 7.3 `npx -y @fission-ai/openspec@1.3.1 validate add-belegplan-pdf-catalog-import --strict` and `validate --all --strict`.
+- [x] 7.1 `cd backend/indooro_server && ./mvnw -B verify` (OpenSearch and Postgres reachable as in CI).
+- [x] 7.2 `cd admin-ui && npm test && npm run test:browser`, then at the repo root `npm run contract:check`.
+- [x] 7.3 `npx -y @fission-ai/openspec@1.3.1 validate add-belegplan-pdf-catalog-import --strict` and `validate --all --strict`.
 - [ ] 7.4 (Mensch) First real retailer Belegplan through the route when provenance and permission are confirmed; record unparsed lines and rejected reasons in the PR.
-- [ ] 7.5 Tick completed checkboxes; PR description with migration number used, EP-15 hook names, open decisions.
+- [x] 7.5 Tick completed checkboxes; PR description with migration number used, EP-15 hook names, open decisions.
