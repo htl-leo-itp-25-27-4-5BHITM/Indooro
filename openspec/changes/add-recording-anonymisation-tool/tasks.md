@@ -33,6 +33,6 @@
 
 - [x] 5.1 `python3 -I -m unittest discover -s scripts/field -p 'test_*.py'` green.
 - [x] 5.2 `git diff --stat origin/eng/integration -- scripts/field` shows only `anonymize_recording.py`, `anonymise_steps.py`, the two new test files and `README.md`; `git diff origin/eng/integration -- scripts/field/check_recording_anonymized.py scripts/field/import_recordings.py` is empty.
-- [ ] 5.3 `npx -y @fission-ai/openspec@1.3.1 validate add-recording-anonymisation-tool --strict` passes.
+- [x] 5.3 `npx -y @fission-ai/openspec@1.3.1 validate add-recording-anonymisation-tool --strict` passes.
 - [ ] 5.4 (Lokal: macOS/Xcode) Replay one shifted and one original synthetic recording with `swift test --filter FieldExportTests/testFieldReplayOfSingleRecording` and compare the metrics (design risk 1).
 - [ ] 5.5 (Mensch: team) Answer open questions Q1 to Q3 of `design.md`; no code waits for them.
