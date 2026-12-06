@@ -138,3 +138,10 @@ DONE  2026-12-06T09:48Z add-backend-property-tests pr=398 tests=39 jqwik propert
 CLAIM 2026-12-06T09:48Z make-backend-tests-port-safe session_01HmikhQbv3cETLKxjMXKqdH
 CLAIM 2026-12-06T09:48Z accept-readiness-enum-additions-in-contract-ledger session_01HmikhQbv3cETLKxjMXKqdH
 CLAIM 2026-12-06T09:48Z add-demo-store-seed session_01HmikhQbv3cETLKxjMXKqdH
+DONE  2026-12-06T09:52Z accept-readiness-enum-additions-in-contract-ledger pr=402 tests=contract:test 76/0, breaking vs origin/main exit 0 with block (exit 2 without), suggest prints exactly the 7 lines, lint/types/mobile/static ok, openspec 145; review 0 blocking; open Mensch 3.4: approve the @accepted block before release to main (also check legacy admin/core.js, admin/app.js with unknown readiness codes)
+NOTE  2026-12-06T09:57Z EP-04 #387 re-baselined (trilateration-r2, baseline rev 2, check exit 0; simulated: scoring failureRate 44.2->36.2 %, P90 9.59->7.45 m, but wrongAisle 26.7->31.7 % and jumpRate 16.1->16.9 % worse -> team question in PR), marked ready once for macOS CI; waiting for CI
+NOTE  2026-12-06T09:57Z EP-10 #375 section 5 implemented (external-static suite, labelled external) and reviewed (0 blocking, no truth leak, EP-09 smoke byte-identical); open untagged 1.4, 2.5, 3.6, 4.5, 5.3, 7.2 need zenodo download/real dataset files (proxy blocks zenodo) -> treated as local tasks; merge after PR CI
+NOTE  2026-12-06T09:57Z planning: EP-99 fix-pdf-export-long-product-ids specified (#403, review running); EP-91 dropped (already fixed by 1c7961c1)
+NOTE  2026-12-06T09:58Z planning: #403 (EP-99 spec, review fixed page-fit of column offsets; EP-91 dropped) merged
+CLAIM 2026-12-06T09:58Z fix-pdf-export-long-product-ids session_01HmikhQbv3cETLKxjMXKqdH
+DONE  2026-12-06T10:01Z import-external-ble-datasets pr=375 tests=sim-lab 715-725 with real replay, external-static suite labelled external, PR CI green (pytest, replay-binary, smoke vs baseline), no dataset files committed, openspec 143; reviews 0 blocking (2x); open: 1.4, 2.5 (download; zenodo blocked by proxy), 3.6, 4.5, 5.3, 7.2 (need real converted dataset files) -> local tasks, Mensch 3.7

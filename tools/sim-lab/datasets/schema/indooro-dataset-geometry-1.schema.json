@@ -1,0 +1,17 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "indooro-dataset-geometry/1",
+ "description": "Hand-made geometry sidecar for a dataset without coordinates (UCI Waldo): beacon and cell positions in metres, transcribed by a person from the dataset's layout picture. Positions carry the transcription uncertainty.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["schema", "beacons", "cells"],
+ "properties": {
+  "schema": {"const": "indooro-dataset-geometry/1"},
+  "note": {"type": "string"},
+  "beacons": {"type": "object", "minProperties": 1, "additionalProperties": {"$ref": "#/$defs/xy"}},
+  "cells": {"type": "object", "minProperties": 1, "additionalProperties": {"$ref": "#/$defs/xy"}}
+ },
+ "$defs": {
+  "xy": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number", "minimum": 0}}
+ }
+}
