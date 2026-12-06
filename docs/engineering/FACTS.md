@@ -38,6 +38,7 @@ Detailed audit reports: `docs/engineering/audit/`. Research: `docs/engineering/r
 - Backend: no reachability validation anywhere; beacon identity stored twice (layout JSON and table); readiness has 20 codes with BLOCKING/WARNING only; release is not tied to readiness. `mvn -B verify` runs on plain Linux. (audit 03)
 - Recording format `indooro-recording/2` has three parsers (Swift, TypeScript, Python) and no schema file. (audit 02)
 - OpenSpec: pinned `@fission-ai/openspec@1.3.1`, schema `spec-driven`, CI runs `validate --all --strict`. (audit 04)
+- Extra tests: `.github/workflows/extra-tests.yaml` runs beacon-planner, pilot-eval, pilot-data, the legacy admin Node tests, the root admin smoke suite and the test inventory check. `.github/test-inventory.json` assigns every test file to a CI suite or an exempt entry (checker `scripts/ci/check_test_inventory.py`); a new test suite needs a new inventory entry. Coverage reports are informational artifacts, never a gate.
 
 - Positioning input: the preferred path feeds CoreLocation `accuracy` (Apple's distance estimate) into the pipeline; the RSSI formula (−72 dBm, n 2.8) is the fallback (`BeaconMeasurementStore.swift:84-113`, `PositioningPipeline.swift:272-290`). A simulator must emit `accuracy` too, and that emulation is an assumption.
 
