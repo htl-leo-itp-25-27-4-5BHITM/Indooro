@@ -22,9 +22,13 @@ Which inputs belong to `identity`: `validateBeaconDraft` sets `identity` for "on
 
 Remove `role="alert"` from every per-field `<small>`. The existing summary element (`formError` on Beacons, `saveError` on Products, `formError` on Categories) is the live region. When the client validation fails and the summary is empty, the page sets it to `errorSummary(n)` with `n` = number of distinct invalid fields (`identity` counts as one). When the server answers with field errors, the summary shows the existing message from `errorMessage` / `productErrorMessage`; unknown keys are appended as `<key>: <message>` (decision 4). A message is never only in the live region: it is also in the field's error element, which is read on focus through `aria-describedby`.
 
+### 2a. Error element stays inside the label
+
+The `<small id=...>` stays inside its `<label>` (as today). `products.spec.ts` locates the field by its accessible name including the error (`getByRole("textbox", { name: "Name Name ist erforderlich." })`); moving the message out of the label would break that test. The change keeps those locators unchanged.
+
 ### 3. Focus
 
-`focusFirstInvalid(form)` (EP-55) focuses the first `[aria-invalid="true"]` in document order. Each page keeps a `ref` on its `<form>` and an effect keyed on the error object that runs when the object changes from empty to non-empty or to a different non-empty object (new reference per failed save, as `setFormErrors(errors)` already creates). No effect run on re-render without a new failed save (the EP-55 scenario "No second focus steal"). Selects are focusable like inputs. On Products the Markt input is read-only and never invalid.
+`focusFirstInvalid(form)` (EP-55) focuses the first `[aria-invalid="true"]` in document order. Each page keeps a `ref` on its `<form>` and an effect keyed on the error object that runs when the object changes from empty to non-empty or to a different non-empty object (new reference per failed save, as `setFormErrors(errors)` already creates). No effect run on re-render without a new failed save (the EP-55 scenario "No second focus steal"). Selects are focusable like inputs. On Products the Markt select sits outside the form (filters group) and is never invalid; a missing Markt keeps the summary text "Bitte einen Markt wählen." without field.
 
 ### 4. Unknown server keys
 
@@ -32,7 +36,7 @@ Remove `role="alert"` from every per-field `<small>`. The existing summary eleme
 
 ### 5. Categories
 
-State becomes `fieldErrors: { code?: string; name?: string }`. `validateCategoryDraft(code: string, name: string)` (exported, pure) returns the messages: code empty or not an integer 1 to 999: "Kategorie-Code muss eine ganze Zahl von 1 bis 999 sein."; name empty after trim: "Name ist erforderlich."; name longer than 180: "Der Name darf höchstens 180 Zeichen enthalten." The duplicate check result sets `fieldErrors.code` to the existing text ("Kategorie-Code 310 existiert bereits. ...") and the summary to the same text so the existing browser tests that look for "existiert bereits" in the alert keep passing; a 409 from the server (existing test "Code existiert bereits") stays a summary message without field. The form gets `noValidate` like the Beacons and Products forms; the `required`, `min` and `max` attributes stay for assistive technology. Behaviour change: the browser's native bubble no longer appears for an empty field; the page message replaces it.
+State becomes `fieldErrors: { code?: string; name?: string }`. `validateCategoryDraft(code: string, name: string)` (exported, pure) returns the messages: code empty or not an integer 1 to 999: "Kategorie-Code muss eine ganze Zahl von 1 bis 999 sein." (replaces the single message "Kategorie-Code (1–999) und Name sind erforderlich."; no existing test asserts the old text); name empty after trim: "Name ist erforderlich."; name longer than 180: "Der Name darf höchstens 180 Zeichen enthalten." The duplicate check result sets `fieldErrors.code` to the existing text ("Kategorie-Code 310 existiert bereits. ...") and the summary to the same text so the existing browser tests that look for "existiert bereits" in the alert keep passing; a 409 from the server (existing test "Code existiert bereits") stays a summary message without field. The form gets `noValidate` like the Beacons and Products forms; the `required`, `min` and `max` attributes stay for assistive technology. Behaviour change: the browser's native bubble no longer appears for an empty field; the page message replaces it.
 
 ### 6. Tests
 
