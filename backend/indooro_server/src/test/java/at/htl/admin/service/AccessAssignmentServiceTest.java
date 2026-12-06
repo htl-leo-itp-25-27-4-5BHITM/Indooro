@@ -303,6 +303,27 @@ class AccessAssignmentServiceTest {
         assertEquals("SPAR-Leonding-002", result.get(0).storeCode());
     }
 
+    @Test
+    void anonymisedAssignmentIsListedWithItsPlaceholderNameAndNoEmailWhileOtherRowsStayUnchanged() {
+        UserAccessAssignmentEntity anonymised = assignment("anon-1", UserAccessStatus.DISABLED);
+        anonymised.username = "anonymisiert";
+        anonymised.email = null;
+        UserAccessAssignmentEntity normal = assignment("someone-else", UserAccessStatus.ACTIVE);
+        normal.email = "someone@example.test";
+        when(assignments.listWithScope(null)).thenReturn(List.of(anonymised, normal));
+
+        var result = service.listAssignments(null);
+
+        assertEquals(2, result.size());
+        assertEquals("anonymisiert", result.get(0).username());
+        assertNull(result.get(0).email());
+        assertEquals("DISABLED", result.get(0).status());
+        assertEquals("store-manager", result.get(0).role());
+        assertEquals("SPAR-Leonding-002", result.get(0).storeCode());
+        assertEquals("user-someone-else", result.get(1).username());
+        assertEquals("someone@example.test", result.get(1).email());
+    }
+
     private AccessAssignmentDtos.AccessAssignmentCreateRequest request(String role, UUID region, UUID storeIdValue) {
         return new AccessAssignmentDtos.AccessAssignmentCreateRequest(NEW_SUBJECT, "marta", "marta@example.test", role, region, storeIdValue);
     }

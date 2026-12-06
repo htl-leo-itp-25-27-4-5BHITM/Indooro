@@ -58,7 +58,7 @@ public class ApiThrowableExceptionMapper implements ExceptionMapper<Throwable> {
         String message = exception == null || exception.getMessage() == null || exception.getMessage().isBlank()
                 ? ErrorLogService.SERVER_ERROR_MESSAGE
                 : exception.getMessage();
-        String correlationId = UUID.randomUUID().toString();
+        String correlationId = at.htl.config.RequestIds.current().orElseGet(() -> UUID.randomUUID().toString());
 
         if (uniqueViolation) {
             LOG.debugf(exception, "Unique violation correlationId=%s method=%s path=%s", correlationId, method, path);

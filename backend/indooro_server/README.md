@@ -54,6 +54,40 @@ JaCoCo does not measure Swift, Admin JavaScript, Playwright tests, httpYac/manua
 
 Future threshold enforcement should be handled as a separate OpenSpec change after reviewing the generated Indooro baseline. A conservative follow-up can start with low bundle/package thresholds and only later raise expectations for critical services such as recipe, upsell, product/search, and admin access boundary code.
 
+## Observability (local)
+
+All commands run against `./mvnw quarkus:dev` and, for the admin-only parts, the local Keycloak of `docker-compose.yml`.
+
+**Request id.** Every response carries `X-Request-Id`. A client value is used only if it matches `[A-Za-z0-9._-]{8,64}`, otherwise the server generates a UUID.
+
+```shell script
+curl -i localhost:8080/api/stores -H 'X-Request-Id: demo-12345678'
+```
+
+The id appears in the console line (`[demo-12345678]`), in the access line of the logger `indooro.access`
+(`method=GET path=/api/stores status=401 durationMs=3`; ids in the path are replaced by `{id}`; no query string,
+client address or user name is logged) and, after a 5xx, as `correlationId` in the response body and in the
+`error_logs` page of the admin UI. Probe traffic (`/q/health`, `/q/metrics`) is logged at DEBUG.
+
+**JSON logs.** Off by default. `LOG_JSON=true ./mvnw quarkus:dev` prints one JSON object per line; the id is the field `mdc.requestId`.
+
+**Metrics (admin only).** `GET /q/metrics` needs the role `admin`. The admin web client of the local realm has
+direct grants disabled, so there is no password-grant token: log in at `http://localhost:8080/admin` in a browser
+and pass that session (the `q_session*` cookies) to curl, or use a token from your own Keycloak client that has the
+`admin` role.
+
+```shell script
+curl -H "Authorization: Bearer $TOKEN" localhost:8080/q/metrics | grep indooro_
+```
+
+Custom meters (fixed low-cardinality tags): `indooro_ratelimit_rejected_total{group}`,
+`indooro_openai_ranking_total{outcome}`, `indooro_dependency_up{dependency}` (NaN until the dependency group was
+called once; a scrape never starts a probe). HTTP, JVM and datasource pool meters are the Quarkus defaults.
+
+**Dependency health (admin only).** `GET /q/health/group/dependencies` checks PostgreSQL, OpenSearch and the Keycloak
+discovery document (2 s deadline, results cached for 5 s) and reports OpenAI only as `configured` or `not-configured`.
+It answers 503 when a dependency is down; `/q/health/live` and `/q/health/ready` are not affected and stay anonymous.
+
 ## Packaging and running the application
 
 The application can be packaged using:

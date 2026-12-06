@@ -2,6 +2,7 @@ package at.htl.config;
 
 import at.htl.resource.admin.ApiErrorCode;
 import at.htl.resource.admin.ApiProblems;
+import io.micrometer.core.instrument.MeterRegistry;
 import io.quarkus.vertx.http.runtime.CurrentVertxRequest;
 import io.vertx.ext.web.RoutingContext;
 import jakarta.annotation.PostConstruct;
@@ -63,6 +64,9 @@ public class MobileRateLimitFilter {
     @Inject
     CurrentVertxRequest currentVertxRequest;
 
+    @Inject
+    MeterRegistry meterRegistry;
+
     private RateLimiter limiter;
     private Map<String, RateLimiter.Policy> policies;
 
@@ -97,6 +101,9 @@ public class MobileRateLimitFilter {
             return null;
         }
 
+        if (meterRegistry != null && MetricsConfig.RATELIMIT_GROUPS.contains(group)) {
+            meterRegistry.counter(MetricsConfig.RATELIMIT_REJECTED, MetricsConfig.TAG_GROUP, group).increment();
+        }
         return ApiProblems.response(
                         ApiProblems.build(Response.Status.TOO_MANY_REQUESTS.getStatusCode(), ApiErrorCode.RATE_LIMITED,
                                 TOO_MANY_REQUESTS_MESSAGE, requestContext.getMethod(), path, null, null),
