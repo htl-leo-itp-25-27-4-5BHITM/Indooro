@@ -465,41 +465,8 @@ public final class IndoorGraph: Sendable {
 public enum IndoorGraphBuilder {
     public static func fromLayout(gridWidth: Int, gridHeight: Int, elements: [LayoutElement]) -> IndoorGraph {
         var blockedCells: Set<GridPoint> = []
-
         for element in elements {
-            // QR-Anker sind Positionsmarken auf dem Boden und blockieren keine Zellen.
-            if element.type == "beacon" || element.type == "entrance" || element.isAnchor {
-                continue
-            }
-
-            // Gedrehte Elemente blockieren nur die Zellen, die das gedrehte Rechteck wirklich ueberdeckt.
-            if let rotation = element.rotation, !RotatedRectGeometry.isAxisAligned(rotation) {
-                blockedCells.formUnion(
-                    RotatedRectGeometry.blockedCells(
-                        x: element.x,
-                        y: element.y,
-                        width: element.width,
-                        height: element.height,
-                        rotationDegrees: rotation,
-                        gridWidth: gridWidth,
-                        gridHeight: gridHeight
-                    )
-                )
-                continue
-            }
-
-            let ex = Int(floor(element.x))
-            let ey = Int(floor(element.y))
-            let ew = max(1, Int(ceil(element.width ?? 1)))
-            let eh = max(1, Int(ceil(element.height ?? 1)))
-
-            for x in ex..<(ex + ew) {
-                for y in ey..<(ey + eh) {
-                    if x >= 0, x < gridWidth, y >= 0, y < gridHeight {
-                        blockedCells.insert(GridPoint(x: x, y: y))
-                    }
-                }
-            }
+            blockedCells.formUnion(footprintCells(of: element, gridWidth: gridWidth, gridHeight: gridHeight))
         }
 
         var nodes: [IndoorGraphNode] = []
@@ -575,6 +542,43 @@ public enum IndoorGraphBuilder {
         }
 
         return IndoorGraph(nodes: nodes, edges: edges)
+    }
+
+    /// Zellen, die ein Element im Graphen blockiert (leer fuer Beacons, Eingaenge und QR-Anker). Eine Implementierung
+    /// fuer den Graphbau und die Zugangszellen (`ShelfAccessCells`).
+    static func footprintCells(of element: LayoutElement, gridWidth: Int, gridHeight: Int) -> Set<GridPoint> {
+        // QR-Anker sind Positionsmarken auf dem Boden und blockieren keine Zellen.
+        if element.type == "beacon" || element.type == "entrance" || element.isAnchor {
+            return []
+        }
+
+        // Gedrehte Elemente blockieren nur die Zellen, die das gedrehte Rechteck wirklich ueberdeckt.
+        if let rotation = element.rotation, !RotatedRectGeometry.isAxisAligned(rotation) {
+            return RotatedRectGeometry.blockedCells(
+                x: element.x,
+                y: element.y,
+                width: element.width,
+                height: element.height,
+                rotationDegrees: rotation,
+                gridWidth: gridWidth,
+                gridHeight: gridHeight
+            )
+        }
+
+        let ex = Int(floor(element.x))
+        let ey = Int(floor(element.y))
+        let ew = max(1, Int(ceil(element.width ?? 1)))
+        let eh = max(1, Int(ceil(element.height ?? 1)))
+
+        var cells: Set<GridPoint> = []
+        for x in ex..<(ex + ew) {
+            for y in ey..<(ey + eh) {
+                if x >= 0, x < gridWidth, y >= 0, y < gridHeight {
+                    cells.insert(GridPoint(x: x, y: y))
+                }
+            }
+        }
+        return cells
     }
 }
 

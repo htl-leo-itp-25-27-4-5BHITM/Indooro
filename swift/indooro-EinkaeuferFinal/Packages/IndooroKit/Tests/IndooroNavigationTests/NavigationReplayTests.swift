@@ -19,11 +19,14 @@ final class NavigationReplayTests: XCTestCase {
             + "planning=\(metrics.planningSeconds.count)x")
     }
 
-    /// Dev switch for the A/B runs (`INDOORO_FILTER_KIND=kalman|timeConstant`); unset = package default.
+    /// Dev switch for the A/B runs (`INDOORO_FILTER_KIND=kalman|timeConstant`, `INDOORO_FILTER_TAU=<seconds>`); unset = package default.
     static var config: StabilizedNavigationConfig {
         var config = StabilizedNavigationConfig.default
         if let raw = ProcessInfo.processInfo.environment["INDOORO_FILTER_KIND"], let kind = BeaconFilterKind(rawValue: raw) {
             config.beacon.filterKind = kind
+        }
+        if let raw = ProcessInfo.processInfo.environment["INDOORO_FILTER_TAU"], let tau = Double(raw) {
+            config.beacon.distanceFilterTimeConstantSeconds = tau
         }
         return config
     }
@@ -204,6 +207,68 @@ final class NavigationReplayTests: XCTestCase {
         let solved = try XCTUnwrap(recovery.solved)
         let projected = try XCTUnwrap(recovery.projected)
         XCTAssertLessThan(simd_length(projected - solved), 1.0)
+    }
+
+    // MARK: - Original thresholds on the legacy generator (fix-positioning-pipeline-defects 5.3)
+
+    /// The thresholds of the scenarios below were relaxed on the non-circular `SignalTruth` generator (see BASELINE.md,
+    /// "Fixtures ohne Zirkularitaet"). This test keeps the ORIGINAL strict thresholds, unchanged, on the legacy
+    /// generator with the package-default filter, so that no replay expectation was dropped, only moved.
+    func testOriginalStrictThresholdsStillHoldOnTheLegacyGenerator() throws {
+        let layout = try layout()
+        let config = Self.config
+
+        // stationary60s
+        var stand = SyntheticRecording(layout: layout, seed: 11)
+        stand.signalModel = .legacyCircular
+        stand.noiseSigmaMeters = 0.5
+        stand.event(.startTour, plan: [stop("A", 8.5, 9.5), stop("B", 24.5, 9.5)])
+        stand.stand(at: SIMD2(16.5, 9.5), seconds: 60)
+        let stationary = NavigationReplay.run(recording: try roundTrip(stand.lines), layout: layout, config: config)
+        report("legacy.stationary60s", stationary)
+        XCTAssertEqual(stationary.rerouteCount, 0)
+        XCTAssertEqual(stationary.activeStopChangesWithoutEvent, 0)
+        XCTAssertEqual(stationary.projectedJumps, 0)
+        XCTAssertEqual(stationary.lowConfidenceToggles, 0)
+        XCTAssertLessThan(try XCTUnwrap(stationary.p95LagMeters), 3.0)
+
+        // entranceStart
+        let entrance = SIMD2<Float>(5.5, 56.5)
+        var start = SyntheticRecording(layout: layout, seed: 61)
+        start.signalModel = .legacyCircular
+        start.event(.startTour, plan: [stop("A", 30.5, 9.5)])
+        start.blackout(seconds: 10, truth: entrance)
+        start.stand(at: entrance, seconds: 20)
+        let entranceStart = NavigationReplay.run(recording: try roundTrip(start.lines), layout: layout, config: config, entrance: entrance)
+        report("legacy.entranceStart", entranceStart)
+        XCTAssertEqual(entranceStart.rerouteCount, 0)
+        XCTAssertEqual(entranceStart.routeBuildCount, 2)
+
+        // wrongAisle
+        var wrong = SyntheticRecording(layout: layout, seed: 55)
+        wrong.signalModel = .legacyCircular
+        wrong.event(.startTour, plan: [stop("A", 30.5, 9.5)])
+        wrong.walk([SIMD2(2.5, 9.5), SIMD2(10.5, 9.5)], speed: 1.2)
+        let wrongAisle = SIMD2<Float>(10.5, 26.5)
+        wrong.blackout(seconds: 3, truth: wrongAisle)
+        wrong.stand(at: wrongAisle, seconds: 25)
+        let wrongMetrics = NavigationReplay.run(recording: try roundTrip(wrong.lines), layout: layout, config: config)
+        report("legacy.wrongAisle", wrongMetrics)
+        XCTAssertEqual(wrongMetrics.rerouteCount, 1)
+        XCTAssertEqual(wrongMetrics.projectedJumps, 1)
+        XCTAssertEqual(wrongMetrics.maxProjectedStepMeters, 17.0, accuracy: 0.5)
+
+        // longBlackout
+        var blackout = SyntheticRecording(layout: layout, seed: 89)
+        blackout.signalModel = .legacyCircular
+        blackout.event(.startTour, plan: [stop("A", 30.5, 9.5)])
+        blackout.walk([SIMD2(2.5, 9.5), SIMD2(16.5, 9.5)], speed: 1.2)
+        blackout.blackout(seconds: 5, truth: SIMD2(16.5, 9.5))
+        blackout.walk([SIMD2(16.5, 9.5), SIMD2(30.5, 9.5)], speed: 1.2)
+        let long = NavigationReplay.run(recording: try roundTrip(blackout.lines), layout: layout, config: config)
+        report("legacy.longBlackout", long)
+        XCTAssertEqual(long.lowConfidenceToggles, 2)
+        XCTAssertEqual(long.rerouteCount, 0)
     }
 
     // MARK: - Ereignisse

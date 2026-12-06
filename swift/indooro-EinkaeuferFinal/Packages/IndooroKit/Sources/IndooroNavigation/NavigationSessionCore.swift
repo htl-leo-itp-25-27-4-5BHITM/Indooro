@@ -9,12 +9,22 @@ import simd
 public struct NavigationStop: Equatable, Identifiable {
     public let id: String
     public var title: String
+    /// Kartenpunkt der Haltestelle (Anzeige; bei Regalen der Mittelpunkt).
     public var mapPoint: SIMD2<Float>
+    /// Zielpunkt der Route, wenn er vom Kartenpunkt abweicht: die Zugangszelle eines Regals (`ShelfAccessCells`).
+    /// `nil` = die Route endet am Kartenpunkt.
+    public var routeTarget: SIMD2<Float>?
 
-    public init(id: String, title: String, mapPoint: SIMD2<Float>) {
+    public init(id: String, title: String, mapPoint: SIMD2<Float>, routeTarget: SIMD2<Float>? = nil) {
         self.id = id
         self.title = title
         self.mapPoint = mapPoint
+        self.routeTarget = routeTarget
+    }
+
+    /// Punkt, auf den die Route zielt.
+    public var routeEndpoint: SIMD2<Float> {
+        routeTarget ?? mapPoint
     }
 }
 
@@ -298,7 +308,7 @@ public struct NavigationSessionCore {
             ordered.remove(at: index)
             ordered.insert(updated, at: 0)
             plan = ordered
-            if updated.mapPoint != active.mapPoint {
+            if updated.mapPoint != active.mapPoint || updated.routeTarget != active.routeTarget {
                 beginRoute()
             }
             return
@@ -538,7 +548,7 @@ public struct NavigationSessionCore {
         guard let graph, let stop = activeStop,
               let route = graph.shortestRoute(
                 from: start,
-                to: stop.mapPoint,
+                to: stop.routeEndpoint,
                 floor: 0,
                 turnPenalty: routeConfig.turnPenaltyMeters
               ),
