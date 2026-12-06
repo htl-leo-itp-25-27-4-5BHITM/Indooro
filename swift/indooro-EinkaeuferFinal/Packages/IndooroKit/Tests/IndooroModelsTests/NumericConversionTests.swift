@@ -52,4 +52,14 @@ final class NumericConversionTests: XCTestCase {
             XCTAssertEqual(NumericConversion.clampedInt(value), expected, "clampedInt(\(value))")
         }
     }
+
+    func testGridDimension() {
+        let rows: [(Double, Int)] = [
+            (.nan, 0), (-1, 0), (0, 0), (0.9, 0), (1000, 1000), (1000.5, 1000), (1e300, 1000),
+            (.infinity, 1000), (-.infinity, 0),
+        ]
+        for (value, expected) in rows {
+            XCTAssertEqual(NumericConversion.gridDimension(value), expected, "gridDimension(\(value))")
+        }
+    }
 }
