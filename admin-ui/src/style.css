@@ -437,3 +437,20 @@ a:focus-visible { outline: 3px solid var(--focus-on-light); outline-offset: 3px;
 @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { color-scheme: dark; } }
 :root[data-theme=dark] { color-scheme: dark; }
 .version-history .version-actions { display: flex; flex-wrap: wrap; gap: var(--ind-space-0-65rem); align-items: center; }
+
+/* Offers page (EP-45): form reuses .detail-form; the page never scrolls sideways. */
+.offers-page { min-width: 0; }
+.offers-page .offers-search { display: flex; flex-wrap: wrap; gap: var(--ind-space-0-6rem); align-items: end; margin-bottom: var(--ind-space-0-75rem); }
+.offers-page .offers-search label { display: grid; gap: var(--ind-space-0-3rem); flex: 1 1 14rem; min-width: 0; font-size: var(--ind-font-size-0-88rem); font-weight: 700; color: var(--text-muted); }
+.offers-page .offers-search input { width: 100%; min-height: 42px; border: 1px solid var(--border-input); border-radius: var(--ind-radius-0-5rem); padding: var(--ind-space-0-55rem) var(--ind-space-0-65rem); color: var(--text); background: var(--surface); font: inherit; }
+.offers-page .offers-search button { min-height: 42px; }
+.offers-page .offers-filter { margin: var(--ind-space-0-75rem) 0; }
+.offers-page .offers-filter label { display: grid; gap: var(--ind-space-0-3rem); max-width: 16rem; font-size: var(--ind-font-size-0-88rem); font-weight: 700; color: var(--text-muted); }
+.offers-page .offers-filter select { min-height: 42px; }
+.offers-page .offers-form label.check { display: flex; align-items: center; gap: var(--ind-space-0-5rem); font-weight: 600; }
+.offers-page .offers-form label.check input { width: auto; min-height: 0; }
+.offers-page .offers-form .form-error { color: var(--danger-text, inherit); font-weight: 700; overflow-wrap: anywhere; }
+.offers-page .offers-warnings { margin: 0; padding-left: var(--ind-space-1rem); font-size: var(--ind-font-size-0-85rem); }
+.offers-page .status-pill.info { background: var(--info-surface); color: var(--info-text); }
+.offers-page .data-table td, .offers-page .data-table th { overflow-wrap: anywhere; }
+@media (max-width: 530px) { .offers-page .offers-form { grid-template-columns: 1fr; } }

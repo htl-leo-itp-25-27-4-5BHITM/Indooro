@@ -103,6 +103,14 @@ class RecordingV2Tests(unittest.TestCase):
             line = '{"marker":%s,"t":1,"type":"truth","x":1,"y":2}' % json.dumps(marker)
             self.assertTrue(reasons([line]), marker)
 
+    def test_label_with_combining_scalar_is_rejected(self):
+        # json.dumps escapes the scalar, so the checker sees the same text as the shared samples.
+        for marker in ("M5\u0301", "M1\u20e3"):
+            line = '{"marker":%s,"t":1,"type":"truth","x":1,"y":2}' % json.dumps(marker)
+            self.assertTrue(reasons([line]), marker)
+        line = '{"label":%s,"t":1,"type":"sync"}' % json.dumps("sync-5\u0301")
+        self.assertTrue(reasons([line]))
+
     def test_bad_sync_label_or_extra_key_is_rejected(self):
         for line in (
             '{"label":"sync-","t":1,"type":"sync"}',
