@@ -1,15 +1,15 @@
 ## 0. Preconditions
 
-- [ ] 0.1 Confirm nothing else provides this: `git grep -n -i "jqwik\|quickcheck\|quicktheories" -- backend` is empty, `ls openspec/changes | grep -i property` shows only this change, and `ls backend/indooro_server/src/test/java/at/htl/service | grep -i Property` is empty. If EP-22 or EP-15 already added a property library, use that one and drop task 1.1 (record it in the PR).
-- [ ] 0.2 Record the starting state: `cd backend/indooro_server && ./mvnw -B test` passes; note the test count in the PR description.
-- [ ] 0.3 Create branch `eng/add-backend-property-tests` from `eng/integration`. Touch only `backend/indooro_server/pom.xml` (two lines), `backend/indooro_server/src/test/**`, `backend/indooro_server/README.md` and, if needed, `.gitignore`. No file under `src/main`.
+- [x] 0.1 Confirm nothing else provides this: `git grep -n -i "jqwik\|quickcheck\|quicktheories" -- backend` is empty, `ls openspec/changes | grep -i property` shows only this change, and `ls backend/indooro_server/src/test/java/at/htl/service | grep -i Property` is empty. If EP-22 or EP-15 already added a property library, use that one and drop task 1.1 (record it in the PR).
+- [x] 0.2 Record the starting state: `cd backend/indooro_server && ./mvnw -B test` passes; note the test count in the PR description.
+- [x] 0.3 Create branch `eng/add-backend-property-tests` from `eng/integration`. Touch only `backend/indooro_server/pom.xml` (two lines), `backend/indooro_server/src/test/**`, `backend/indooro_server/README.md` and, if needed, `.gitignore`. No file under `src/main`.
 
 ## 1. Dependency and smoke test
 
-- [ ] 1.1 Verify at implementation: `./mvnw -B -q dependency:get -Dartifact=net.jqwik:jqwik:1.8.5` resolves (Maven Central) and EPL-2.0 is the licence in its POM. Add `<jqwik.version>1.8.5</jqwik.version>` to `<properties>` and `net.jqwik:jqwik` with `<scope>test</scope>` to `backend/indooro_server/pom.xml`. If 1.8.5 does not resolve or conflicts, use the newest 1.8.x that works and note it; if none works stop and report (design decision 1 fallback).
-- [ ] 1.2 Check the platform line: `./mvnw -B dependency:tree -Dincludes=org.junit.platform,org.junit.jupiter,net.jqwik` shows one `junit-platform-engine` version and no duplicates; the build still passes `./mvnw -B test`.
-- [ ] 1.3 Add `backend/indooro_server/src/test/resources/junit-platform.properties` with `jqwik.database = target/jqwik-database`, `jqwik.tries.default = 200`, `jqwik.reporting.onlyfailures = true` (jqwik 1.6+ ignores `jqwik.properties`, so the file named here earlier is not used).
-- [ ] 1.4 Write a throwaway `SmokePropertyTest` in `at/htl/service/` with `@Property boolean reverseTwice(@ForAll List<Integer> l)`; run `./mvnw -B test -Dtest=SmokePropertyTest` and check that surefire reports one test run by the jqwik engine, then delete the class. Run `git status` in the repository root and add `.jqwik-database` to `.gitignore` only if the file appears outside `target/`.
+- [x] 1.1 Verify at implementation: `./mvnw -B -q dependency:get -Dartifact=net.jqwik:jqwik:1.8.5` resolves (Maven Central) and EPL-2.0 is the licence in its POM. Add `<jqwik.version>1.8.5</jqwik.version>` to `<properties>` and `net.jqwik:jqwik` with `<scope>test</scope>` to `backend/indooro_server/pom.xml`. If 1.8.5 does not resolve or conflicts, use the newest 1.8.x that works and note it; if none works stop and report (design decision 1 fallback).
+- [x] 1.2 Check the platform line: `./mvnw -B dependency:tree -Dincludes=org.junit.platform,org.junit.jupiter,net.jqwik` shows one `junit-platform-engine` version and no duplicates; the build still passes `./mvnw -B test`.
+- [x] 1.3 Add `backend/indooro_server/src/test/resources/junit-platform.properties` with `jqwik.database = target/jqwik-database`, `jqwik.tries.default = 200`, `jqwik.reporting.onlyfailures = true` (jqwik 1.6+ ignores `jqwik.properties`, so the file named here earlier is not used).
+- [x] 1.4 Write a throwaway `SmokePropertyTest` in `at/htl/service/` with `@Property boolean reverseTwice(@ForAll List<Integer> l)`; run `./mvnw -B test -Dtest=SmokePropertyTest` and check that surefire reports one test run by the jqwik engine, then delete the class. Run `git status` in the repository root and add `.jqwik-database` to `.gitignore` only if the file appears outside `target/`.
 
 ## 2. Reachability support helper (move, no behaviour change)
 
