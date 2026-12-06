@@ -488,6 +488,60 @@ before) now count too. Tolerances and tests are unchanged. The benchmark baselin
    `assertReplayMetricsClose` of `IndooroNavigationTestKit` (`ReplayTolerance` holds the three classes; a failure message
    names the class).
 
+## Property and fuzz tests (add-swift-core-property-and-fuzz-tests)
+
+The portable core has seeded property and fuzz tests next to the example tests. They need no package: the runner is the
+test-only target `IndooroPropertyKit` (Foundation only, no XCTest, not a product). It holds `SplitMix64`, `forAll`,
+`JSONMutator` (byte flip, truncation, line duplication and swap, `"type"` token swap, control characters, nesting bomb,
+long line) and generators (random Unicode, UUID spellings, polylines). `IndooroNavigationTestKit` re-exports it and adds
+`RandomLayouts` (seeded store layouts, 6 to 40 cells per side) and `assertProperty`; `IndooroModelsTests` has its own copy of
+`assertProperty` because it must not import the TestKit (which depends on Navigation).
+
+```text
+cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit
+swift test --filter PropertyTests                                   # all property tests
+swift test --filter 'PropertyTests|FuzzTests'                        # plus the layout fuzz test
+INDOORO_PROPERTY_ITERATIONS=2000 swift test --filter KalmanFilterPropertyTests
+INDOORO_PROPERTY_SEED=<seed> swift test --filter <TestClass>        # replay exactly one case
+```
+
+Rules: the base seed is fixed (`0x1D000001`) and the seed of case `i` is derived from the base seed, the property name and `i`
+(own FNV-1a and SplitMix64 step, never `hashValue`), so the same cases run on macOS and Linux. Generators use only
+`SplitMix64`; no `Double.random`, no `Set` or dictionary iteration order, no clock. `INDOORO_PROPERTY_ITERATIONS` overrides the
+per-property count (default 200; graph properties use 60, parser properties 100); an invalid or non-positive value is ignored with
+one line on stderr. A failure reads `<property> case <i> seed <s>: <detail>`; run it again with `INDOORO_PROPERTY_SEED=<s>`.
+Early cases are small (`growingSize`), which is the only shrinking.
+
+| Id | Subject | Where |
+| --- | --- | --- |
+| P1 | `BeaconUUIDNormalizer`: spellings, idempotence, arbitrary text | `IndooroModelsTests/UUIDNormalizerPropertyTests` |
+| P2, P3 | `NavigationRecordLine`: round trip with unknown, blank and CRLF lines; mutated input, nesting bomb, 1 MB line | `RecordingParserPropertyTests` |
+| P4 | `RecordingMetadata` against an ASCII oracle, label ranges, `appString`, `deviceModelString`, `osString` | `RecordingMetadataPropertyTests` |
+| P5 | `LayoutData` decoding of mutated fixtures | `IndooroModelsTests/LayoutDecodingFuzzTests` |
+| G1 | `PortableSIMD` algebra | `IndooroModelsTests/PortableSIMDPropertyTests` |
+| G2, G3 | `IndoorGraph.project`, `nearestNode` against brute force | `SegmentProjectionPropertyTests` |
+| G4, G5, G6 | graph independent of element order, route symmetry and triangle inequality, `unreachableShelves` | `GraphRoutingPropertyTests` |
+| G7 | `TourPlanner.order` on obstacle layouts | `TourOrderPropertyTests` |
+| F1 | `KalmanFilter` bounds, convergence, `reset`, characterisation of non-finite input | `KalmanFilterPropertyTests` |
+| F2 | `PoseFusionService` finiteness, smoothing, non-finite input, jump confirmations | `PoseFusionPropertyTests` |
+
+Added properties are registered under their id in `PropertyRegistry` (`PropertyRegressionTests.swift`; `P1`, `G1`, `P5` are
+replayed by `ModelsPropertyRegressionTests`). `IndooroNavigationTests/Resources/property-regressions.json` lists seeds that
+every run replays (`property`, `seed`, `status` `fixed` or `known`, `expect` `pass` or `fail`, `reason`); an unknown property
+id fails the test. A property that fails on production code is not weakened silently: write the narrowest true statement, add
+a characterisation test whose comment says "documents current behaviour, not a requirement", add a `known` entry and list the
+defect in the PR. Two defects whose symptom is a trap (`decodeFlexibleIntIfPresent`, `decodeFlexibleString` in
+`LayoutData.swift`) cannot be replayed in process; they are described in the comment of `LayoutDecodingFuzzTests`.
+
+To add a property: write `static func xN(environment: PropertyEnvironment = .current) -> PropertyFailure?` around
+`forAll("XN", iterations:, environment:) { rng, caseIndex in ... return nil or "detail" }`, call it from a test with
+`assertProperty(...)`, register the closure in `PropertyRegistry`. Pick a small iteration count when each case builds a graph.
+
+Boundary: the properties of `BeaconPositionSolver`, `BeaconMeasurementStore` and `PositioningPipeline` belong to
+`add-positioning-outlier-and-stale-beacon-handling` (EP-37), `MapMatcher` to EP-32, `EstimateQuality` to EP-34. Those changes may
+use `forAll` or plain `SplitMix64` loops. Property tests are Linux and macOS portable; a macOS confirmation run
+(`INDOORO_CORE_ONLY=1 swift test`) is still open (`(Lokal: macOS/Xcode)`).
+
 ## Positioning pipeline defects (fix-positioning-pipeline-defects)
 
 New test classes, all with simulated inputs (regression values, not field accuracy):
