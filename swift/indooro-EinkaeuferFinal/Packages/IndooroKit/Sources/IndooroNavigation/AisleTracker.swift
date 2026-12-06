@@ -37,7 +37,28 @@ public struct AisleTracker: Equatable, Sendable {
             return
         }
 
-        // Verlust: der aktuelle Gang bleibt unter der Verlustschwelle.
+        // Wechsel: der Kandidat liegt ueber der Eintrittsschwelle und dem Abstand zum aktuellen Gang.
+        if let candidate, candidate.id != current,
+           candidate.probability >= config.aisleSwitchEnterProbability,
+           candidate.probability - p(current) >= config.aisleSwitchMargin {
+            if candidateID != candidate.id {
+                candidateID = candidate.id
+                candidateSince = now
+            }
+            if let since = candidateSince, now - since >= config.aisleSwitchHoldSeconds {
+                currentAisleID = candidate.id
+                switchCount += 1
+                candidateID = nil
+                candidateSince = nil
+                lostSince = nil
+                return
+            }
+        } else {
+            candidateID = nil
+            candidateSince = nil
+        }
+
+        // Verlust: der aktuelle Gang bleibt unter der Verlustschwelle (ein fertiger Wechsel hat Vorrang, s. oben).
         if p(current) < config.aisleLostProbability {
             let since = lostSince ?? now
             lostSince = since
@@ -46,28 +67,8 @@ public struct AisleTracker: Equatable, Sendable {
                 lostSince = nil
                 candidateID = nil
                 candidateSince = nil
-                return
             }
         } else {
-            lostSince = nil
-        }
-
-        guard let candidate, candidate.id != current,
-              candidate.probability >= config.aisleSwitchEnterProbability,
-              candidate.probability - p(current) >= config.aisleSwitchMargin else {
-            candidateID = nil
-            candidateSince = nil
-            return
-        }
-        if candidateID != candidate.id {
-            candidateID = candidate.id
-            candidateSince = now
-        }
-        if let since = candidateSince, now - since >= config.aisleSwitchHoldSeconds {
-            currentAisleID = candidate.id
-            switchCount += 1
-            candidateID = nil
-            candidateSince = nil
             lostSince = nil
         }
     }
