@@ -33,10 +33,10 @@
 
 ## 4. Calibration report
 
-- [ ] 4.1 Move `load`, `crossing` and `fit_model` from `experiments/uji_library.py` into `indooro_sim/datasets/calibrate.py` (extra `proto`/`experiments` for scipy); keep the experiment CLI and output keys; `tests/datasets/test_calibrate.py`: recovery of known parameters on simulator-generated static data (interval contains truth), and a `dataset`-marked test that the real UJI fit equals `uji_library_results.json` `main_fit` within 1e-6 point estimates.
-- [ ] 4.2 Implement detection-by-distance/shelves, static standard deviation and the comparison table "simulator default vs fitted interval" (D4) including the shelf-per-metre to shelf-per-crossing conversion (document the formula in the report). Fit estimator detection rates on calibration campaign `3` only. Test that changing only evaluation detections cannot change fitted detection parameters, and record fit provenance in conversion and calibration reports.
-- [ ] 4.3 Implement Pascacio (per-receiver fit, per-sender std, message rate, spread of `p1m`) and UCI (detection rates) report sections; add `schema/indooro-model-calibration-1.schema.json` plus valid/invalid samples.
-- [ ] 4.4 Implement `simlab dataset calibrate <id> --out DIR` writing JSON and Markdown; test that `git status` of `params.py` and `MODEL.md` is unchanged after a run.
+- [x] 4.1 Move `load`, `crossing` and `fit_model` from `experiments/uji_library.py` into `indooro_sim/datasets/calibrate.py` (extra `proto`/`experiments` for scipy); keep the experiment CLI and output keys; `tests/datasets/test_calibrate.py`: recovery of known parameters on simulator-generated static data (interval contains truth), and a `dataset`-marked test that the real UJI fit equals `uji_library_results.json` `main_fit` within 1e-6 point estimates.
+- [x] 4.2 Implement detection-by-distance/shelves, static standard deviation and the comparison table "simulator default vs fitted interval" (D4) including the shelf-per-metre to shelf-per-crossing conversion (document the formula in the report). Fit estimator detection rates on calibration campaign `3` only. Test that changing only evaluation detections cannot change fitted detection parameters, and record fit provenance in conversion and calibration reports.
+- [x] 4.3 Implement Pascacio (per-receiver fit, per-sender std, message rate, spread of `p1m`) and UCI (detection rates) report sections; add `schema/indooro-model-calibration-1.schema.json` plus valid/invalid samples.
+- [x] 4.4 Implement `simlab dataset calibrate <id> --out DIR` writing JSON and Markdown; test that `git status` of `params.py` and `MODEL.md` is unchanged after a run.
 - [ ] 4.5 (Lokal or network session) Run the three calibration reports on the real data; paste the UJI comparison table into the PR description and list the rows marked `outside` as input for a separate reviewed parameter edit.
 
 ## 5. Static-point benchmark mode (needs section 0.3)
@@ -47,8 +47,8 @@
 
 ## 6. Documentation
 
-- [ ] 6.1 Write `tools/sim-lab/docs/EXTERNAL_DATA.md`: what each dataset can and cannot show (receiver, hardware, static/walking, source type, label type), how to fetch, verify, convert, calibrate, how to cite, the leakage rule, and the statement that external results are never shown as measured by the Indooro team.
-- [ ] 6.2 Update `tools/sim-lab/README.md` with the dataset commands; update the docstring of `experiments/uji_library.py` to point to the library code.
+- [x] 6.1 Write `tools/sim-lab/docs/EXTERNAL_DATA.md`: what each dataset can and cannot show (receiver, hardware, static/walking, source type, label type), how to fetch, verify, convert, calibrate, how to cite, the leakage rule, and the statement that external results are never shown as measured by the Indooro team.
+- [x] 6.2 Update `tools/sim-lab/README.md` with the dataset commands; update the docstring of `experiments/uji_library.py` to point to the library code.
 
 ## 7. Verification and hand-over
 

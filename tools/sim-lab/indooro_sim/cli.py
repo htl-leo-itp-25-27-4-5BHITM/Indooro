@@ -112,7 +112,7 @@ def _cmd_dataset(a) -> int:
                 print(n)
         else:
             from .datasets import calibrate as cal
-            names, warnings = cal.run(entry["id"], a.data_root, a.out, reg=reg, allow_unpinned=a.allow_unpinned)
+            names, warnings = cal.run(entry["id"], a.data_root, a.out, reg=reg, allow_unpinned=a.allow_unpinned, n_boot=a.bootstrap)
             for w in warnings:
                 _err(w)
             for n in names:
@@ -152,6 +152,7 @@ def build_parser() -> argparse.ArgumentParser:
     ds.add_argument("--registry", help="alternative registry file (tests)")
     ds.add_argument("--resume", action="store_true", help="fetch: continue into a non-empty target")
     ds.add_argument("--first-download", action="store_true", help="fetch: allow an unpinned registry and print the pins to enter (human, controlled)")
+    ds.add_argument("--bootstrap", type=int, default=100, help="calibrate: bootstrap replicates over points")
     ds.add_argument("--allow-unpinned", action="store_true", help="verify, convert, calibrate: use data although checksum pins are missing (warns)")
     ds.set_defaults(fn=_cmd_dataset)
     return ap
