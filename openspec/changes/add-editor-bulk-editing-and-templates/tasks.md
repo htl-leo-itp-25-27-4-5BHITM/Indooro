@@ -43,9 +43,10 @@
 
 ## 6. Final verification
 
-- [ ] 6.1 `cd admin-ui && npm test && npm run typecheck && npm run lint && npm run build && npm run check:bundle` (bundle budget unchanged or the PR explains the delta).
-- [ ] 6.2 `cd admin-ui && npm run test:browser` (functional and a11y projects) passes.
+- [x] 6.1 `cd admin-ui && npm test && npm run typecheck && npm run lint && npm run build && npm run check:bundle` (bundle budget unchanged or the PR explains the delta).
+- [x] 6.2 `cd admin-ui && npm run test:browser` (functional and a11y projects) passes.
 - [x] 6.3 From the repository root: `npx -y @fission-ai/openspec@1.3.1 validate add-editor-bulk-editing-and-templates --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
 - [x] 6.4 Verify `git diff --stat` touches only `admin-ui/`, `docs/pilot-readiness/operations/`, `openspec/changes/add-editor-bulk-editing-and-templates/` and `docs/engineering/backlog.yaml`/`CHANGE-BACKLOG.md` status lines; no backend, contract or generated files.
 - [ ] 6.5 (Mensch: Betreiber des Pilotmarkts) Draw one aisle of the real store with the templates and report whether default sizes and numbering fit; adjust defaults in `shelfTemplates.ts` only with that result.
 - [ ] 6.6 Set `status` in `docs/engineering/backlog.yaml` for EP-23 and open the PR against `eng/integration` with the test output pasted.
+- [ ] 6.7 (Mensch: Baselines prüfen) Visual project in the cloud sandbox: 49 of 51 screenshot tests differ (all pages, not only the editor; 11 were already red on eng/integration). Not verified against a clean baseline here; baselines are not regenerated (D-10). Check on the team machine.
