@@ -1,0 +1,9 @@
+{
+  "format": "indooro-perf-budgets/1",
+  "revision": 1,
+  "changeReason": "initial budgets, values from the first recorded run",
+  "provenance": "synthetic",
+  "headroomPercent": 10,
+  "scenarios": {},
+  "relative": []
+}
