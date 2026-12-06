@@ -168,3 +168,10 @@ Not allowed: Android app, paid services, hardware purchases, anything that needs
   Source: course check, section 3.
 - Planner rule added: "Impact" names every shared gate the change can hit (admin-ui bundle budget, contract
   ledger, Flyway order, visual baselines) and how the change stays inside it.
+
+## Ideas from the orchestrator run of 2026-12-06 afternoon (findings, not features)
+
+- `refresh-shopping-list-items-after-relocation` (swift, needs EP-44 merged; tags `(Lokal: macOS/Xcode)`): app refresh of list items by `by-ids`, skip of `UNAVAILABLE` items in the tour (`ShoppingListItemStatus.skipped`), text "verlegt". Source: EP-44 task 8.3. Check overlap with EP-79 `add-shopper-list-refresh-by-ids` first.
+- `audit-beacon-moves-between-stores` (backend-platform, after EP-48): a beacon moved from store A to B logs only the ASSIGN entry for B. Source: EP-48 rework report "not fixed".
+- `bound-pdf-parsing-time-and-memory` (catalog): no timeout or stream-cache cap in Belegplan PDF parsing. Source: EP-22 review "not fixed".
+- `record-replay-binary-provenance` (simlab): prebuilt `indooro-replay` binaries carry no tree/commit provenance and the static build is not byte-reproducible, so a stale binary shows only as a regression-gate failure. Source: EP-62 and #430 findings.

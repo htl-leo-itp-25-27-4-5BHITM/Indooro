@@ -1,8 +1,8 @@
 ## 0. Preconditions
 
-- [ ] 0.1 `ls ../add-layout-save-concurrency-and-history ../add-staged-store-readiness ../add-layout-reachability-validation` and check on `eng/integration` whether EP-12, EP-16 or EP-20 merged. If `activateLayoutVersion`, `LayoutDtos`, `EditorRoute.tsx` or the Flyway folder changed, merge your edits into the current definitions. If EP-48 merged, pass `AuditScope.of(store)` on the audit calls this change touches. Align the 409 error text convention (`CODE: text`) with EP-16's `LAYOUT_BASE_CONFLICT` if it is merged.
+- [x] 0.1 `ls ../add-layout-save-concurrency-and-history ../add-staged-store-readiness ../add-layout-reachability-validation` and check on `eng/integration` whether EP-12, EP-16 or EP-20 merged. If `activateLayoutVersion`, `LayoutDtos`, `EditorRoute.tsx` or the Flyway folder changed, merge your edits into the current definitions. If EP-48 merged, pass `AuditScope.of(store)` on the audit calls this change touches. Align the 409 error text convention (`CODE: text`) with EP-16's `LAYOUT_BASE_CONFLICT` if it is merged. _Done in the rework 2026-12-06 (merged eng/integration three times; EP-48 not merged, so no AuditScope calls)._
 - [x] 0.2 `grep -rn "/activate" admin-ui/src api-tests scripts` : confirm no caller relies on re-activating the ACTIVE version to change `activatedAt` or the ETag (design, Risks). Baseline: `cd backend/indooro_server && ./mvnw -B test -Dtest='StoreLayoutDraftLifecycleTest,StoreLayoutAdminResourceRoleTest,StoreLayoutAdminServiceScopeTest,MobileLayoutEtagServiceTest'` and `cd admin-ui && npm ci --no-audit --no-fund && npm run typecheck && npm test` pass.
-- [ ] 0.3 Branch `eng/add-layout-publish-workflow` from `eng/integration`; set the backlog status `in-progress`, open a draft PR. Flyway number: next free at merge time (TD-7); use the current next number while developing and renumber on conflict.
+- [x] 0.3 Branch `eng/add-layout-publish-workflow` from `eng/integration`; set the backlog status `in-progress`, open a draft PR. Flyway number: next free at merge time (TD-7); use the current next number while developing and renumber on conflict. _Flyway V25, next free at merge (V22 is the highest merged before it)._
 
 ## 1. Tests first (backend)
 
@@ -48,5 +48,5 @@
 - [x] 7.1 `cd admin-ui && npm run typecheck && npm run lint && npm test && npm run build` and `npm run test:browser -- tests/browser/editor-route.spec.ts`.
 - [x] 7.2 `cd backend/indooro_server && ./mvnw -B verify` (needs Docker for dev services; runs the Flyway migration).
 - [x] 7.3 `npx -y @fission-ai/openspec@1.3.1 validate add-layout-publish-workflow --strict` and `validate --all --strict`.
-- [ ] 7.4 Update `docs/engineering/backlog.yaml` status; PR body lists "Found, not fixed" (for example: any role may publish to customers, no retention for versions or publications).
+- [x] 7.4 Update `docs/engineering/backlog.yaml` status; PR body lists "Found, not fixed" (for example: any role may publish to customers, no retention for versions or publications). _Done in the merge bookkeeping commit (PR #381)._
 - [ ] 7.5 (Mensch: team answers open questions 1 to 3 of `design.md`; none blocks the implementation.)

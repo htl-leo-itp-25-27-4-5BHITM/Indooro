@@ -55,10 +55,10 @@
 
 - [x] 8.1 Add a section "Verfügbarkeit und Verlegung" to the re-import runbook written by EP-15 (what the fields mean, that imports and rollbacks do not change them, how to clear them, what the shopper sees, that the list in an already installed app is refreshed only by the follow-up change).
 - [ ] 8.2 `(Mensch: Team-Entscheid)` Answer the open questions of `design.md` (home shelf of unavailable products in the shopper view, expiry date, stock list as import source, role of the "ALT / NEU" list).
-- [ ] 8.3 Note the suggested follow-up in `docs/engineering/routine/PLANNING-QUEUE.md` "queue" idea list when the orchestrator accepts it: app refresh of list items by `by-ids`, skip of `UNAVAILABLE` items in the tour (`ShoppingListItemStatus.skipped`), text "verlegt" (lane `swift`, needs EP-44 merged, tags `(Lokal: macOS/Xcode)`).
+- [x] 8.3 Note the suggested follow-up in `docs/engineering/routine/PLANNING-QUEUE.md` "queue" idea list when the orchestrator accepts it: app refresh of list items by `by-ids`, skip of `UNAVAILABLE` items in the tour (`ShoppingListItemStatus.skipped`), text "verlegt" (lane `swift`, needs EP-44 merged, tags `(Lokal: macOS/Xcode)`). _Added to PLANNING-QUEUE ideas 2026-12-06._
 
 ## 9. Final verification
 
 - [x] 9.1 `cd backend/indooro_server && ./mvnw -q verify` and `cd admin-ui && npm test && npm run typecheck && npm run lint` green; `npm run contract:check` green at the repository root.
 - [x] 9.2 `npx -y @fission-ai/openspec@1.3.1 validate add-product-availability-and-relocation --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict` green.
-- [ ] 9.3 Update `docs/engineering/backlog.yaml` status of EP-44 and the queue row in the PR that merges this change.
+- [x] 9.3 Update `docs/engineering/backlog.yaml` status of EP-44 and the queue row in the PR that merges this change. _Done in the merge bookkeeping commit (PR #379)._
