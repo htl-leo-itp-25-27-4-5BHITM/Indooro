@@ -178,3 +178,5 @@ DONE  2026-12-06T11:59Z add-backend-observability pr=417 (reopened fix) tests=co
 DONE  2026-12-06T11:59Z fix-pdf-export-long-product-ids pr=406 tests=verify 1317/0/0/1 + 8 ITs after last merge, Pdf* 39/0, property 1..Integer.MAX 3x + 1500 tries green, parity only EP-51 (now fixed), openspec 146; review 0 blocking
 NOTE  2026-12-06T11:59Z EP-101 #416 cloud tasks done (beacon-lab 976, e2e 27, golden byte-identical, simulated), independent review running
 CLAIM 2026-12-06T11:59Z add-swift-spatial-conformance-runner(EP-102, planning) session_01HmikhRyaKA1WmCWcHtJamP
+NOTE  2026-12-06T11:59Z merged support PR #409 (ci.yaml runs for PRs against eng/integration; course check 3b.5) after the EP-51 parity fix; admin-ui-browser visual baselines stay red (pre-existing, D-10: human must check baselines)
+NOTE  2026-12-06T12:00Z EP-72 #407: merged eng/integration (EP-92/EP-51 fix), marked ready so the now-enabled ci.yaml backend-test runs mvn verify in CI (local verify was blocked by memory/port issues)
