@@ -53,6 +53,10 @@ Then set `status: in-progress` for your change in `backlog.yaml`, commit, push, 
 - Work through `tasks.md` in order. Tick a task (`- [x]`) in the same commit that completes it.
 - Small commits, one logical step each, pushed often. Message style: `feat(scope): …`, `fix(scope): …`,
   `test(scope): …`, `docs(scope): …`.
+- Every commit message ends with the trailer
+  `Co-Authored-By: Erik Bergi <155442809+bico37@users.noreply.github.com>` (in addition to the model trailer).
+  The routine installs a `commit-msg` hook for this (`CLOUD-ROUTINE.md` section 1); check with
+  `git log -1 --format=%B`. Never rewrite existing commits to add it.
 - Tests first where the tasks say so. Never weaken or delete an existing test to get green. If an existing test
   is wrong, say so in the PR and fix the test with a reason.
 - Stay inside the scope of your change. Something else is broken: note it in the PR under "Found, not fixed".

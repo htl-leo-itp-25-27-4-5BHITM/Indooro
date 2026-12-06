@@ -12,6 +12,7 @@ Format per decision: what, why, evidence, where it is enforced.
 
 | # | Decision | Why | Evidence | Enforced in |
 |---|---|---|---|---|
+| D-13 | Every routine commit carries `Co-Authored-By: Erik Bergi` with his GitHub noreply address, set by a `commit-msg` hook at run start | Owner's request of 2026-12-06: 762 of 901 commits ahead of `main` have only Claude as author. History is not rewritten (no force-push) | `git log origin/main..origin/eng/integration --format='%an'` | `CLOUD-ROUTINE.md` 1 step 5, guide section 4 |
 | D-12 | Admin UI bundle budget (635000 bytes) is not raised; a change `split-admin-ui-bundle-by-route` goes first in the `admin-ui` lane | A budget is a gate. Raising it to let work through weakens the gate. Seven finished changes wait for one cause, so the cause is fixed once | Course check: EP-19, 22, 23, 44, 48, 52, 55 `blocked`, about 12 500 lines | `CLOUD-ROUTINE.md` 3d |
 | D-11 | Limit for workflow runs raised from 150 to 900 per 12 hours; new second limit: cancelled share above 40 % | 150 was my guess without data. Measured: about 100 runs per hour with 7 agents and 15 workflows. The repository is public, so runs cost nothing; waste shows in cancelled runs, not in the count | Course check: 2085 runs in 14.5 h, 35 % cancelled | `CLOUD-ROUTINE.md` 8, step 3b.5 |
 | D-10 | Visual baselines change only in a PR with a task `(Mensch: Baselines prüfen)` | A regenerated baseline hides a real visual regression | 11 of 51 visual tests red on `eng/integration` | `CLOUD-ROUTINE.md` 3d |

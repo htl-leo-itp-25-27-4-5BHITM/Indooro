@@ -42,7 +42,20 @@ this file on branch `eng/integration`.
 4. Read `routine/ORCHESTRATOR-DECISIONS.md` (decisions and lessons; they explain the rules below). Then read
    `CLOUD-IMPLEMENTATION-GUIDE.md`, `backlog.yaml`, `IMPLEMENTATION-ROADMAP.md` (lanes), then
    `routine/LOG.md` (last 60 lines) and the open PRs: `gh pr list --state open --search "head:eng/"`.
-5. Toolchain check, once per run, results into the log: `node -v`, `python3 --version`, `mvn -v`, `docker info`,
+5. Co-author hook, once per run, before the first commit (owner's request of 2026-12-06: he is co-author of
+   every commit of the routine). It covers all worktrees and subagents of the session:
+
+   ```bash
+   H="$(git rev-parse --git-common-dir)/hooks/commit-msg"
+   printf '%s\n' '#!/bin/sh' 'git interpret-trailers --in-place --if-exists addIfDifferent --trailer "Co-Authored-By: Erik Bergi <155442809+bico37@users.noreply.github.com>" "$1"' > "$H"
+   chmod +x "$H"
+   ```
+
+   Check after the first commit: `git log -1 --format=%B | grep "Erik Bergi"`. No hit: add the trailer by hand
+   to every commit message and tell every subagent to do so. Use exactly this address (the GitHub noreply
+   address; no other e-mail address of the owner is written anywhere). The model trailer
+   (`Co-Authored-By: Claude …`) stays as well. Commits that exist already are not rewritten.
+6. Toolchain check, once per run, results into the log: `node -v`, `python3 --version`, `mvn -v`, `docker info`,
    `swift --version`. Missing Swift: try to install the official Linux toolchain (swiftly or the swift.org
    tarball) for at most 15 minutes. Not possible → the `swift` lane is closed for this run.
 
