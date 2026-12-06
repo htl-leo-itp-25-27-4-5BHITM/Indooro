@@ -16,7 +16,7 @@
 - [x] 2.1 `admin/dto/LayoutDtos.java`: extend `LayoutVersionSummary` with `changeNote`, `createdByLabel`, `createdByRole`, `elementCount` and add a 6-argument secondary constructor; add `record LayoutRestoreRequest(@Size(max = 1500) String changeNote)`.
 - [x] 2.2 `admin/service/StoreLayoutAdminService.java`: fill the new fields in `toVersionSummary`; add `@Transactional restoreLayoutVersion(UUID storeId, UUID layoutId, LayoutDtos.LayoutRestoreRequest request)` per design decision 2; make 1.1 to 1.3 green.
 - [x] 2.3 `resource/admin/StoreLayoutAdminResource.java`: `@POST @Path("/versions/{layoutId}/restore")`, `@Operation(operationId = "restoreStoreLayoutVersion")`, optional `@Valid` body, answer `Response.created(uriInfo.getAbsolutePath().resolve("../" + response.layoutId())).entity(response).build()` (not `AdminApiSupport.created`, which would append the id to the restore path; Location = `.../versions/{newId}`, assert it in the resource test); make 1.4 green.
-- [ ] 2.4 `cd backend/indooro_server && ./mvnw -B test` is green.
+- [x] 2.4 `cd backend/indooro_server && ./mvnw -B test` is green (orchestrator run 2026-12-06: 1044 tests, 0 failures; 1 error ApiVersionResourceTest from port 8081 clash with another job, rerun 9/9 green).
 
 ## 3. Contract
 
@@ -37,7 +37,7 @@
 ## 6. Final verification
 
 - [x] 6.1 `cd admin-ui && npm run typecheck && npm run lint && npm test && npm run build` and `npm run test:browser -- tests/browser/editor-route.spec.ts`.
-- [ ] 6.2 `cd backend/indooro_server && ./mvnw -B verify` (needs Docker for dev services).
+- [x] 6.2 `cd backend/indooro_server && ./mvnw -B verify` (needs Docker for dev services). Run with Postgres 16 + OpenSearch 2.9: 1044 tests, 0 failures, 0 errors after ApiVersionResourceTest rerun; `verify -DskipTests` BUILD SUCCESS.
 - [x] 6.3 `npx -y @fission-ai/openspec@1.3.1 validate add-layout-save-concurrency-and-history --strict` and `validate --all --strict`.
 - [ ] 6.4 Update `docs/engineering/backlog.yaml` status; PR body lists "Found, not fixed" (for example: no retention for `layout_versions`).
 - [ ] 6.5 (Mensch: team answers open questions 1 to 4 of `design.md`; none blocks the implementation.)
