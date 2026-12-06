@@ -13,6 +13,11 @@ The Swift test suite SHALL run every case of every file of `spatial/vectors/` wi
 - **WHEN** the runner builds the snapshot
 - **THEN** the grid is 5 columns by 4 rows, equal to `expected.grid`
 
+#### Scenario: Grid below one cell
+- **GIVEN** the case `degenerate-grid` with `gridSize` 0.9 x 3 (expected `cols` 0, `rows` 0, `blockedRows` `[]`, no components)
+- **WHEN** the runner builds the snapshot and compares
+- **THEN** the derived grid is 0 x 0, `blockedRows` is `[]` and the components are empty, equal to `expected`
+
 #### Scenario: Rotated footprint
 - **GIVEN** the cases of `footprints.json` with rotations of 90, 45 and 180 degrees
 - **WHEN** the runner compares `blockedRows`

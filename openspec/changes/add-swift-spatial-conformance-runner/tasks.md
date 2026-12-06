@@ -36,7 +36,7 @@
 
 ## 6. Final verification
 
-- [ ] 6.1 Full Linux run: `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift test 2>&1 | tail -5`: 0 failures, executed count above the baseline of 0.4 by the new tests, no new skips (`grep -c "skipped" /tmp/...`).
+- [ ] 6.1 Full Linux run: `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && (set -o pipefail; swift test 2>&1 | tee /tmp/swift-full.log | tail -5)`: 0 failures, executed count above the baseline of 0.4 by the new tests, no new skips (`grep -c "skipped" /tmp/swift-full.log` equals the count of the baseline log `/tmp/baseline.log`).
 - [ ] 6.2 `git diff --stat origin/eng/integration -- spatial/ swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources` is empty (no vector, reference or product change).
 - [ ] 6.3 `python3 -I spatial/reference/run_vectors.py --check` still passes.
 - [ ] 6.4 `npx -y @fission-ai/openspec@1.3.1 validate add-swift-spatial-conformance-runner --strict`.
