@@ -137,8 +137,8 @@ final class SpatialGridVectorTests: XCTestCase {
     /// Cases whose difference is documented in `spatial/DIVERGENCES.md`; a listed case must still differ.
     static let knownDivergences: [String: SpatialDivergence] = [
         "blocking-types-6x3": SpatialDivergence(field: "blockedRows", reason: "poi blocks in the iOS graph, not in the model", reference: "DIVERGENCES.md section 1"),
-        // The vector also has an element without `x`/`y`, which `LayoutElement` refuses to decode, so the app cannot load this layout at all.
-        "invalid-size-ignored-and-missing-size": SpatialDivergence(field: "blockedRows", reason: "iOS does not ignore non-positive sizes; element without x/y does not decode", reference: "DIVERGENCES.md section 2", layoutDoesNotDecode: true),
+        // The element without `x`/`y` is ignored since EP-106; only the non-positive sizes (width 0, height -1) still block cells.
+        "invalid-size-ignored-and-missing-size": SpatialDivergence(field: "blockedRows", reason: "iOS does not ignore non-positive sizes (width 0, height -1)", reference: "DIVERGENCES.md section 2"),
     ]
 
     func testGridBlockedCellsAndComponentsMatchTheConformanceVectors() {
@@ -166,7 +166,8 @@ final class SpatialGridVectorTests: XCTestCase {
     ]
 
     func testUndecodableLayoutOfAnUnflaggedListedCaseFails() {
-        let broken: [String: Any] = ["gridSize": ["width": 3, "height": 2], "elements": [["type": "shelf", "y": 0]]]
+        // A missing coordinate no longer makes a layout undecodable (EP-106); a string coordinate still does.
+        let broken: [String: Any] = ["gridSize": ["width": 3, "height": 2], "elements": [["type": "shelf", "x": "a", "y": 0]]]
         let vector = case_("broken", rows: ["...", "..."], layout: broken)
         let unflagged = ["broken": SpatialDivergence(field: "blockedRows", reason: "test", reference: "synthetic")]
         XCTAssertEqual(SpatialGridComparison.run([vector], divergences: unflagged).failures.count, 1)
