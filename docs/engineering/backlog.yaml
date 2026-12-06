@@ -30,7 +30,7 @@ changes:
   - {id: unify-ble-channel-model,              ep: EP-25, program: simulation,  wave: 5, cloud: 1, lane: simlab,   depends_on: [EP-08],                soft: [EP-03, EP-11],       status: merged}
   - {id: add-editor-bulk-editing-and-templates, ep: EP-23, program: digitalization, wave: 2, cloud: 1, lane: editor, depends_on: [], soft: [EP-12, EP-13], status: merged-open-human-tasks}
   - {id: add-editor-route-preview,             ep: EP-24, program: digitalization, wave: 3, cloud: 1, lane: editor,   depends_on: [EP-12],            soft: [EP-13, EP-23, EP-04], status: merged-open-human-tasks}
-  - {id: add-editor-undo-redo-and-autosave,    ep: EP-54, program: digitalization, wave: 3, cloud: 1, lane: editor,   depends_on: [],                   soft: [EP-20, EP-23, EP-52], status: review}
+  - {id: add-editor-undo-redo-and-autosave,    ep: EP-54, program: digitalization, wave: 3, cloud: 1, lane: editor,   depends_on: [],                   soft: [EP-20, EP-23, EP-52], status: merged-open-human-tasks}
   - {id: add-catalog-stable-product-key,        ep: EP-21, program: digitalization, wave: 5, cloud: 1, lane: catalog, depends_on: [EP-15],            soft: [],                   status: merged-open-human-tasks}
   - {id: add-belegplan-pdf-catalog-import,     ep: EP-22, program: digitalization, wave: 2, cloud: 1, lane: catalog, depends_on: [EP-15],           soft: [EP-21],              status: merged-open-human-tasks}
   - {id: add-layout-underlay-calibration,      ep: EP-19, program: digitalization, wave: 2, cloud: 1, lane: layout, depends_on: [],                   soft: [EP-13],              status: merged-open-human-tasks}
@@ -59,7 +59,7 @@ changes:
   - {id: add-privacy-and-retention-controls,   ep: EP-47, program: platform,       wave: 5, cloud: 1, lane: backend-platform, depends_on: [],            soft: [EP-46, EP-48],   status: merged-open-human-tasks}
   - {id: improve-product-search-relevance,     ep: EP-42, program: shopper,        wave: 5, cloud: 1, lane: backend-shopper, depends_on: [],                  soft: [EP-21],              status: merged-open-human-tasks}
   - {id: add-product-availability-and-relocation, ep: EP-44, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-21], soft: [], status: merged-open-human-tasks}
-  - {id: add-shopper-list-refresh-by-ids,      ep: EP-79, program: shopper,      wave: 6, cloud: 2, lane: swift,    depends_on: [EP-44], soft: [EP-38, EP-74, EP-75], status: in-progress}
+  - {id: add-shopper-list-refresh-by-ids,      ep: EP-79, program: shopper,      wave: 6, cloud: 2, lane: swift,    depends_on: [EP-44], soft: [EP-38, EP-74, EP-75], status: review}
   - {id: add-offers-and-promotion-placements,  ep: EP-45, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-21], soft: [EP-44], status: merged-open-human-tasks}
   - {id: add-anonymous-path-analytics,         ep: EP-46, program: platform,     wave: 5, cloud: 1, lane: backend-platform, depends_on: [], soft: [EP-47], status: blocked-team}
   - {id: add-backend-observability,            ep: EP-51, program: platform,     wave: 5, cloud: 1, lane: backend-platform, depends_on: [], soft: [EP-50, EP-47], status: merged-open-human-tasks}

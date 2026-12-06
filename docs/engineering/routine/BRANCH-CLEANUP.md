@@ -180,3 +180,29 @@ eng/plan-queue-ideas 25e6fb34cc3e349ef20465ed6ebf93604e84dd53 1
 eng/plan-split-admin-ui-bundle-by-route e6416f90ce83da2950ad9e1f9f297293ef4852e5 3
 eng/support-plan-drafts 9f5142045f12d24d763e28213f8ec0603ddae37a 1
 ```
+
+## 2026-12-06 21:17 UTC, by session_01HmikhQp34HgMBrRjfmAz4v: 21 head branches of PRs merged this run, NOT YET DELETED (deletion refused by this session's permission check, both `git push --delete` and the REST ref delete; all are ancestors of eng/integration with no open PR, so a session that may delete can remove them as listed)
+
+```
+eng/fix-remaining-doc-path-drift 364615ff43ea05226c2dcc12f9ccd5a868f6b255
+eng/plan-ignore-layout-elements-without-coordinates f6bab63bbc1f38751e535340506c9df77d01873b
+eng/plan-complete-compound-word-list-for-common-products 0515a0a744c6362bdadcbdd44a33b626647a5d2e
+eng/support-scenario-matrix-4 f7f85620ebda2a89ed8fa3923143c60dd15b9f4e
+eng/support-ep96-scenario-tests 36ddc85565320cd08817d2074735c322773154fb
+eng/support-ep44-scenario-tests f29bd31cc75127fe5c450e2b1776b2203cc93f99
+eng/support-simlab-scenario-tests 2082f7066aee0b668f77f2c8ec91c95038e3f3b4
+eng/support-backend-scenario-tests-2 e97a6f4eaba88f2472818f4e36c80b80d3cd53c5
+eng/support-backend-scenario-tests-3 c4f7ee83c7ede4afd359e751e87beb190019a70e
+eng/support-ep24-scenario-tests 83b70d518835ef0f71ea76d0bb43caf38dd9aaf4
+eng/ignore-layout-elements-without-coordinates 552f12815d337ea12248b237cd259662e153920d
+eng/add-ios-offline-store-package-client cc14682ff1f240fcdc8908b0d23a64e78a296766
+eng/add-ios-guidance-banner-ui afa069db93b70091243886d782cc404e97081032
+eng/fix-layout-decoding-number-overflow 8f5ed068b71735842f824182cac187b093cc9e69
+eng/plan-bound-pdf-parsing-time-and-memory a968313770b37e4c6136b6dd122a6f94c94c71da
+eng/plan-ignore-non-positive-element-sizes-in-ios-graph 05cd9a09de2c17a839ae4e9b50d35302e2ec160a
+eng/ignore-non-positive-element-sizes-in-ios-graph 37cfc108ac3e3fa6b51ea77ccd0fa6bc314a1e31
+eng/support-scenario-tests-batch8 b96b4ee3b9710bdd4e776c6d615e9e33ad54c635
+eng/plan-split-editor-shared-contracts-chunk b10b6b72076620191d9470456f33b601565de531
+eng/plan-bound-code-built-element-geometry-in-ios-graph 493d374cc3a4911f44b90af63563575befb97db9
+eng/add-editor-undo-redo-and-autosave 3307cb8abeaa3db59f8644312e2ca47607b6f1d9
+```
