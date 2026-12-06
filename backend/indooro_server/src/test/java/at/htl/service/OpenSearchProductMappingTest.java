@@ -23,7 +23,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-class OpenSearchProductKeyMappingTest {
+class OpenSearchProductMappingTest {
 
     private OpenSearchIndicesClient indices;
     private OpenSearchService service;
@@ -48,19 +48,69 @@ class OpenSearchProductKeyMappingTest {
     void absentFieldIsAddedAsKeyword() throws IOException {
         stubMapping("products_v2", TypeMapping.of(m -> m.properties("name", p -> p.text(t -> t))));
 
-        service.ensureProductKeyMapping();
+        service.ensureProductMappings();
 
         ArgumentCaptor<PutMappingRequest> captor = ArgumentCaptor.forClass(PutMappingRequest.class);
         verify(indices).putMapping(captor.capture());
         assertEquals(java.util.List.of("products_v2"), captor.getValue().index());
         assertTrue(captor.getValue().properties().get("productKey").isKeyword());
+        assertTrue(captor.getValue().properties().get("availability").isKeyword());
+        assertTrue(captor.getValue().properties().get("availabilityReason").isKeyword());
+        assertTrue(captor.getValue().properties().get("relocatedLayoutCode").isKeyword());
+        assertTrue(captor.getValue().properties().get("availabilityUpdatedAt").isDate());
+        assertEquals(5, captor.getValue().properties().size());
+    }
+
+    @Test
+    void onlyMissingFieldsAreAdded() throws IOException {
+        stubMapping("products", TypeMapping.of(m -> m
+                .properties("productKey", p -> p.keyword(k -> k))
+                .properties("availability", p -> p.keyword(k -> k))));
+
+        service.ensureProductMappings();
+
+        ArgumentCaptor<PutMappingRequest> captor = ArgumentCaptor.forClass(PutMappingRequest.class);
+        verify(indices).putMapping(captor.capture());
+        assertEquals(java.util.Set.of("availabilityReason", "relocatedLayoutCode", "availabilityUpdatedAt"),
+                captor.getValue().properties().keySet());
+    }
+
+    @Test
+    void clashingTypeOfAnAvailabilityFieldFailsNamingTheField() throws IOException {
+        stubMapping("products", TypeMapping.of(m -> m
+                .properties("productKey", p -> p.keyword(k -> k))
+                .properties("availability", p -> p.text(t -> t))));
+
+        IOException failure = assertThrows(IOException.class, () -> service.ensureProductMappings());
+
+        assertTrue(failure.getMessage().contains("availability"));
+        verify(indices, never()).putMapping(any(PutMappingRequest.class));
+    }
+
+    @Test
+    void dateFieldWithKeywordTypeClashes() throws IOException {
+        stubMapping("products", TypeMapping.of(m -> m
+                .properties("productKey", p -> p.keyword(k -> k))
+                .properties("availability", p -> p.keyword(k -> k))
+                .properties("availabilityReason", p -> p.keyword(k -> k))
+                .properties("relocatedLayoutCode", p -> p.keyword(k -> k))
+                .properties("availabilityUpdatedAt", p -> p.keyword(k -> k))));
+
+        IOException failure = assertThrows(IOException.class, () -> service.ensureProductMappings());
+
+        assertTrue(failure.getMessage().contains("availabilityUpdatedAt"));
     }
 
     @Test
     void presentKeywordIsLeftAlone() throws IOException {
-        stubMapping("products", TypeMapping.of(m -> m.properties("productKey", p -> p.keyword(k -> k))));
+        stubMapping("products", TypeMapping.of(m -> m
+                .properties("productKey", p -> p.keyword(k -> k))
+                .properties("availability", p -> p.keyword(k -> k))
+                .properties("availabilityReason", p -> p.keyword(k -> k))
+                .properties("relocatedLayoutCode", p -> p.keyword(k -> k))
+                .properties("availabilityUpdatedAt", p -> p.date(d -> d))));
 
-        service.ensureProductKeyMapping();
+        service.ensureProductMappings();
 
         verify(indices, never()).putMapping(any(PutMappingRequest.class));
     }
@@ -69,7 +119,7 @@ class OpenSearchProductKeyMappingTest {
     void presentTextFailsPreparationNamingTheField() throws IOException {
         stubMapping("products", TypeMapping.of(m -> m.properties("productKey", p -> p.text(t -> t))));
 
-        IOException failure = assertThrows(IOException.class, () -> service.ensureProductKeyMapping());
+        IOException failure = assertThrows(IOException.class, () -> service.ensureProductMappings());
 
         assertTrue(failure.getMessage().contains("productKey"));
         verify(indices, never()).putMapping(any(PutMappingRequest.class));
@@ -81,7 +131,7 @@ class OpenSearchProductKeyMappingTest {
         when(response.result()).thenReturn(Map.of());
         when(indices.getMapping(any(GetMappingRequest.class))).thenReturn(response);
 
-        service.ensureProductKeyMapping();
+        service.ensureProductMappings();
 
         verify(indices, never()).putMapping(any(PutMappingRequest.class));
     }

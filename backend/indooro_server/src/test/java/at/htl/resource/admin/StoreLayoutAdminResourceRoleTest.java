@@ -51,6 +51,8 @@ class StoreLayoutAdminResourceRoleTest {
             new Call("GET", BASE + "/versions/" + LAYOUT, null),
             new Call("POST", BASE + "/versions", SAVE_BODY),
             new Call("POST", BASE + "/versions/" + LAYOUT + "/activate", "{}"),
+            new Call("POST", BASE + "/versions/" + LAYOUT + "/activate", null),
+            new Call("GET", BASE + "/publications", null),
             new Call("GET", BASE + "/editor-context", null),
             new Call("POST", BASE + "/versions/" + LAYOUT + "/restore", "{}")
     );
@@ -80,7 +82,8 @@ class StoreLayoutAdminResourceRoleTest {
         when(service.listLayoutVersions(STORE)).thenReturn(List.of());
         when(service.getLayoutVersion(STORE, LAYOUT)).thenReturn(layoutResponse());
         when(service.saveLayoutVersion(eq(STORE), any())).thenReturn(layoutResponse());
-        when(service.activateLayoutVersion(STORE, LAYOUT)).thenReturn(layoutResponse());
+        when(service.activateLayoutVersion(eq(STORE), eq(LAYOUT), any())).thenReturn(layoutResponse());
+        when(service.listPublications(eq(STORE), any())).thenReturn(List.of());
         when(service.restoreLayoutVersion(eq(STORE), eq(LAYOUT), any())).thenReturn(restoredResponse());
         when(service.getEditorContext(STORE)).thenReturn(new LayoutDtos.EditorContextResponse(
                 new LayoutDtos.StoreEditorReference(STORE, "LINZ-01", "Indooro Linz"), layoutResponse(), List.of()));
@@ -97,7 +100,7 @@ class StoreLayoutAdminResourceRoleTest {
         // Denied requests must never reach the write methods.
         send(call).then().statusCode(status);
         verify(service, never()).saveLayoutVersion(any(), any());
-        verify(service, never()).activateLayoutVersion(any(), any());
+        verify(service, never()).activateLayoutVersion(any(), any(), any());
         verify(service, never()).restoreLayoutVersion(any(), any(), any());
     }
 
@@ -107,7 +110,7 @@ class StoreLayoutAdminResourceRoleTest {
             send(call).then().statusCode(401);
         }
         verify(service, never()).saveLayoutVersion(any(), any());
-        verify(service, never()).activateLayoutVersion(any(), any());
+        verify(service, never()).activateLayoutVersion(any(), any(), any());
     }
 
     @Test
@@ -124,7 +127,7 @@ class StoreLayoutAdminResourceRoleTest {
         stubStoreService();
         assertAllowedOnEveryStoreCall();
         verify(service).saveLayoutVersion(eq(STORE), any());
-        verify(service).activateLayoutVersion(STORE, LAYOUT);
+        verify(service, times(2)).activateLayoutVersion(eq(STORE), eq(LAYOUT), any());
     }
 
     @Test
@@ -133,7 +136,7 @@ class StoreLayoutAdminResourceRoleTest {
         stubStoreService();
         assertAllowedOnEveryStoreCall();
         verify(service).saveLayoutVersion(eq(STORE), any());
-        verify(service).activateLayoutVersion(STORE, LAYOUT);
+        verify(service, times(2)).activateLayoutVersion(eq(STORE), eq(LAYOUT), any());
     }
 
     @Test
@@ -142,7 +145,7 @@ class StoreLayoutAdminResourceRoleTest {
         stubStoreService();
         assertAllowedOnEveryStoreCall();
         verify(service).saveLayoutVersion(eq(STORE), any());
-        verify(service).activateLayoutVersion(STORE, LAYOUT);
+        verify(service, times(2)).activateLayoutVersion(eq(STORE), eq(LAYOUT), any());
     }
 
     @Test
@@ -166,14 +169,14 @@ class StoreLayoutAdminResourceRoleTest {
         String message = "Kein Zugriff auf diese Filiale.";
         doThrow(new ForbiddenException(message)).when(service).getEditorContext(STORE);
         doThrow(new ForbiddenException(message)).when(service).saveLayoutVersion(eq(STORE), any());
-        doThrow(new ForbiddenException(message)).when(service).activateLayoutVersion(STORE, LAYOUT);
+        doThrow(new ForbiddenException(message)).when(service).activateLayoutVersion(eq(STORE), eq(LAYOUT), any());
 
-        send(STORE_CALLS.get(5)).then().statusCode(403);
+        send(STORE_CALLS.get(7)).then().statusCode(403);
         send(STORE_CALLS.get(3)).then().statusCode(403);
         send(STORE_CALLS.get(4)).then().statusCode(403);
 
         verify(service, times(1)).saveLayoutVersion(eq(STORE), any());
-        verify(service, times(1)).activateLayoutVersion(STORE, LAYOUT);
+        verify(service, times(1)).activateLayoutVersion(eq(STORE), eq(LAYOUT), any());
     }
 
     @Test
@@ -190,6 +193,16 @@ class StoreLayoutAdminResourceRoleTest {
                 .post(BASE + "/versions/" + LAYOUT + "/restore").then().statusCode(201);
         given().contentType("application/json").body("{\"changeNote\":\"" + "x".repeat(1501) + "\"}")
                 .post(BASE + "/versions/" + LAYOUT + "/restore").then().statusCode(400);
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void bodylessActivateStillReachesTheService() throws IOException {
+        stubStoreService();
+        given().contentType("application/json").post(BASE + "/versions/" + LAYOUT + "/activate").then().statusCode(200);
+        verify(service).activateLayoutVersion(eq(STORE), eq(LAYOUT), org.mockito.ArgumentMatchers.isNull());
+        given().contentType("application/json").body("{\"note\":\"" + "x".repeat(501) + "\"}")
+                .post(BASE + "/versions/" + LAYOUT + "/activate").then().statusCode(400);
     }
 
     @Test

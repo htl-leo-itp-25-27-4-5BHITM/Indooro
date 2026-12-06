@@ -84,10 +84,10 @@ class OpenSearchStartupTest {
     @Test
     void productKeyMappingIsEnsuredAndAClashKeepsReadinessDown() throws IOException {
         assertTrue(startup.prepare());
-        verify(openSearchService).ensureProductKeyMapping();
+        verify(openSearchService).ensureProductMappings();
 
         org.mockito.Mockito.doThrow(new IOException("Field productKey of index products is not mapped as keyword"))
-                .when(openSearchService).ensureProductKeyMapping();
+                .when(openSearchService).ensureProductMappings();
 
         assertFalse(startup.prepare());
         assertFalse(startup.isReady());

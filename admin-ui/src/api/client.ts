@@ -19,7 +19,9 @@ export class ApiClientError extends Error {
     public readonly fieldErrors: FieldErrors = {},
     cause?: unknown,
     public readonly code?: string,
-    public readonly correlationId?: string
+    public readonly correlationId?: string,
+    /** Parsed JSON body of a failed response (validation errors only), for callers that need more than the message. */
+    public readonly payload?: unknown
   ) {
     super(message, { cause });
     this.name = "ApiClientError";
@@ -108,7 +110,11 @@ function statusError(status: number, payload: unknown): ApiClientError {
       "validation",
       status,
       messageFrom(payload) ?? "Bitte die Eingaben prüfen.",
-      fieldErrorsFrom(payload)
+      fieldErrorsFrom(payload),
+      undefined,
+      undefined,
+      undefined,
+      payload
     );
   }
   return new ApiClientError("server", status, status >= 500 ? "Serverfehler. Bitte später erneut versuchen." : messageFrom(payload) ?? "Anfrage fehlgeschlagen.");
@@ -119,7 +125,7 @@ function errorForStatus(status: number, payload: unknown): ApiClientError {
   const { code, correlationId } = (isRecord(payload) ? payload : {}) as Record<string, string | undefined>;
   const known = typeof code === "string" && Object.hasOwn(errorMessages, code) ? errorMessages[code] : base.message;
   const message = status >= 500 && correlationId ? `${known} (Referenz: ${correlationId})` : known;
-  return new ApiClientError(base.kind, status, message, base.fieldErrors, undefined, code, correlationId);
+  return new ApiClientError(base.kind, status, message, base.fieldErrors, undefined, code, correlationId, base.payload);
 }
 
 export function createApiClient(options: ApiClientOptions = {}): ApiClient {

@@ -49,7 +49,12 @@ public class CatalogImportService {
     private static final Set<ApplyStatus> UNKNOWN = EnumSet.of(ApplyStatus.UNKNOWN);
     private static final Set<ApplyStatus> SAVED = EnumSet.of(ApplyStatus.SAVED);
 
-    public record CreateRequest(String fileName, String fileSha256, List<IncomingRow> rows, ImportOptions options) {
+    /** {@code preRejections}: reasons raised by the row source, key = index in {@code rows} (Belegplan import). */
+    public record CreateRequest(String fileName, String fileSha256, List<IncomingRow> rows, ImportOptions options,
+                                Map<Integer, Reason> preRejections) {
+        public CreateRequest(String fileName, String fileSha256, List<IncomingRow> rows, ImportOptions options) {
+            this(fileName, fileSha256, rows, options, Map.of());
+        }
     }
 
     /** replay = the response repeats an existing session (HTTP 200, Idempotent-Replay: true). */
@@ -117,7 +122,9 @@ public class CatalogImportService {
         ActiveLayout layout = layouts.find(target.id()).orElseThrow(() -> ImportException.conflict("NO_ACTIVE_LAYOUT",
                 "Der Markt hat kein aktives Layout. Zuerst ein Layout veröffentlichen."));
         List<Product> existing = readCatalog(target);
-        ImportPlan plan = CatalogImportPlanner.plan(rows, existing, LayoutCodeChecker.fromLayout(layout.layoutJson()));
+        ImportOptions options = request.options() == null ? ImportOptions.NONE : request.options();
+        ImportPlan plan = CatalogImportPlanner.plan(rows, existing, LayoutCodeChecker.fromLayout(layout.layoutJson()),
+                request.preRejections() == null ? Map.of() : request.preRejections(), options.missingScope());
 
         // at most MAX_OPEN_SESSIONS stay open: discard the oldest ones to make room
         List<ImportSession> open = store.listOpen(target.id());
@@ -140,7 +147,7 @@ public class CatalogImportService {
         session.layoutVersionId = layout.versionId();
         session.baseHash = CatalogHash.catalog(existing);
         session.baseProductCount = existing.size();
-        session.options = request.options() == null ? ImportOptions.NONE : request.options();
+        session.options = options;
         session.summary = plan.summary();
         session.createdByRole = actor == null ? null : actor.role().value();
         session.createdByLabel = actor == null ? null : actor.username();
@@ -244,6 +251,11 @@ public class CatalogImportService {
                     "confirmChanged muss der Anzahl geänderter Produkte (" + summary.changed() + ") entsprechen.");
         }
         boolean remove = Boolean.TRUE.equals(effective.removeMissing());
+        if (remove && session.options.removeMissingBlockedReason() != null) {
+            throw ImportException.conflict(session.options.removeMissingBlockedReason(),
+                    "Das PDF enthielt Zeilen, die nicht gelesen werden konnten oder ohne Kopfzeile standen. "
+                            + "Entfernen fehlender Produkte ist gesperrt; ohne Entfernen anwenden oder die Datei korrigieren.");
+        }
         if (remove) {
             int confirmed = request.confirmRemoved() == null ? 0 : request.confirmRemoved();
             if (confirmed != summary.missing()) {
