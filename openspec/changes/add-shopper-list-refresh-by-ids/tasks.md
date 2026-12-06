@@ -49,4 +49,4 @@
 - [x] 6.1 `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift test` passes on Linux (the root package `swift/indooro-EinkaeuferFinal` cannot be built on Linux because `coreOnly` omits `IndooroPositioning`, also on `eng/integration` without this change; it moves to 6.2).
 - [ ] 6.2 (Lokal: macOS/Xcode) `cd swift/indooro-EinkaeuferFinal && swift test` and `xcodebuild test` for `MCindooroApp` including the new test files; simulator check of the three states (relocated, unavailable, back available) against a stubbed backend.
 - [x] 6.3 `npx -y @fission-ai/openspec@1.3.1 validate add-shopper-list-refresh-by-ids --strict` passes.
-- [ ] 6.4 Do not archive the change before the `(Lokal)` and `(Mensch)` tasks are done by a human.
+- [ ] 6.4 (Mensch: Team-Entscheid, Archivierung) Do not archive the change before the `(Lokal)` and `(Mensch)` tasks are done by a human.
