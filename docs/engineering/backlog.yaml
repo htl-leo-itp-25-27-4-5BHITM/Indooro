@@ -78,7 +78,7 @@ changes:
   - {id: add-store-entrance-detection,         ep: EP-73, program: shopper,      wave: 5, cloud: 2, lane: swift,    depends_on: [],                     soft: [EP-05, EP-14, EP-41], status: ready}
   - {id: add-local-dev-stack,                  ep: EP-71, program: quality,        wave: 5, cloud: 1, lane: docs,     depends_on: [],                     soft: [EP-72, EP-56, EP-51], status: ready}
   - {id: harden-field-scripts,                 ep: EP-64, program: quality,     wave: 5, cloud: 1, lane: field,    depends_on: [EP-03],              soft: [EP-25],             status: ready-after-deps}
-  - {id: add-contract-compatibility-check,     ep: EP-67, program: quality,        wave: 5, cloud: 1, lane: ci,       depends_on: [],                  soft: [EP-28],             status: ready}
+  - {id: add-contract-compatibility-check,     ep: EP-67, program: quality,        wave: 5, cloud: 1, lane: ci,       depends_on: [],                  soft: [EP-28],             status: in-progress}
   - {id: add-app-path-analytics-collector,    ep: EP-76, program: platform,     wave: 6, cloud: 2, lane: swift,    depends_on: [EP-46], soft: [EP-05, EP-34, EP-47], status: blocked-team}
   - {id: add-swift-core-property-and-fuzz-tests, ep: EP-69, program: foundation, wave: 5, cloud: 1, lane: swift, depends_on: [EP-01], soft: [EP-04, EP-05, EP-32, EP-34, EP-37], status: ready}
   - {id: add-routing-and-search-performance-benchmarks, ep: EP-70, program: quality, wave: 6, cloud: 1, lane: backend-platform, depends_on: [], soft: [EP-38, EP-42, EP-51], status: ready}
