@@ -28,6 +28,8 @@ import org.mockito.Mockito;
 import org.opensearch.client.opensearch.OpenSearchClient;
 
 import java.io.IOException;
+import java.util.logging.Handler;
+import java.util.logging.LogRecord;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.util.List;
@@ -202,7 +204,87 @@ class DemoStoreSeederPostgresTest {
         assertEquals(0L, count("select count(*) from beacons where beacon_code like 'SYNTH-B%'"));
     }
 
+    @Test
+    void prodProfileWithoutSecondFlagLogsTheRefusalAndWritesNothing() {
+        List<LogRecord> logs = captureLogs(() -> assertEquals(Result.REFUSED_IN_PROD, seeder.run(true, true, false)));
+        assertEquals(1, logs.size(), logs.toString());
+        assertEquals(java.util.logging.Level.INFO, logs.get(0).getLevel());
+        assertTrue(message(logs.get(0)).contains("refused") && message(logs.get(0)).contains("allow-prod"), message(logs.get(0)));
+        assertEquals(0L, count("select count(*) from stores where store_code like 'SYNTH-%'"));
+        assertEquals(0L, count("select count(*) from regions where code like 'SYNTH-%'"));
+        assertEquals(0L, count("select count(*) from beacons where beacon_code like 'SYNTH-%'"));
+        assertEquals(0L, count("select count(*) from layout_versions"));
+    }
+
+    @Test
+    void seedFileWithWrongOriginIsRejectedWritesNothingAndLogsOneError() throws Exception {
+        String seedJson;
+        try (var in = getClass().getClassLoader().getResourceAsStream(DemoSeedData.SEED_RESOURCE)) {
+            seedJson = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        }
+        assertTrue(seedJson.contains("\"origin\": \"synthetic\"") || seedJson.contains("\"origin\":\"synthetic\""));
+        String measured = seedJson.replaceFirst("\"origin\"\\s*:\\s*\"synthetic\"", "\"origin\": \"measured\"");
+        ClassLoader original = Thread.currentThread().getContextClassLoader();
+        ClassLoader serving = new ClassLoader(original) {
+            @Override
+            public java.io.InputStream getResourceAsStream(String name) {
+                return DemoSeedData.SEED_RESOURCE.equals(name)
+                        ? new java.io.ByteArrayInputStream(measured.getBytes(java.nio.charset.StandardCharsets.UTF_8))
+                        : super.getResourceAsStream(name);
+            }
+        };
+        Thread.currentThread().setContextClassLoader(serving);
+        List<LogRecord> logs;
+        try {
+            logs = captureLogs(() -> assertEquals(Result.INVALID_SEED, seeder.run(true, false, false)));
+        } finally {
+            Thread.currentThread().setContextClassLoader(original);
+        }
+        List<LogRecord> errors = logs.stream().filter(r -> r.getLevel().intValue() >= java.util.logging.Level.SEVERE.intValue()).toList();
+        assertEquals(1, errors.size(), logs.toString());
+        assertTrue(message(errors.get(0)).contains("nothing written") && message(errors.get(0)).contains("synthetic"),
+                message(errors.get(0)));
+        assertEquals(0L, count("select count(*) from stores where store_code like 'SYNTH-%'"));
+        assertEquals(0L, count("select count(*) from regions where code like 'SYNTH-%'"));
+        assertEquals(0L, count("select count(*) from beacons where beacon_code like 'SYNTH-%'"));
+        assertEquals(0L, count("select count(*) from layout_versions"));
+        assertEquals(0L, count("select count(*) from audit_logs where actor_subject = 'system:demo-seed'"));
+    }
+
+    @Test
+    void foreignStoreWithSameCodeLogsAWarningNamingTheStore() {
+        insertForeignStore();
+        List<LogRecord> logs = captureLogs(() -> assertEquals(Result.FOREIGN_DATA, seeder.run(true, false, false)));
+        List<LogRecord> warnings = logs.stream().filter(r -> r.getLevel().intValue() == java.util.logging.Level.WARNING.intValue()).toList();
+        assertEquals(1, warnings.size(), logs.toString());
+        String text = message(warnings.get(0));
+        assertTrue(text.contains("SYNTH-DEMO-001") && text.contains("left untouched"), text);
+        assertEquals("Echter Markt", em.createNativeQuery("select name from stores where store_code = 'SYNTH-DEMO-001'")
+                .getSingleResult());
+    }
+
     // helpers
+
+    private static List<LogRecord> captureLogs(Runnable action) {
+        List<LogRecord> records = new java.util.concurrent.CopyOnWriteArrayList<>();
+        Handler handler = new Handler() {
+            @Override public void publish(LogRecord record) { records.add(record); }
+            @Override public void flush() { }
+            @Override public void close() { }
+        };
+        java.util.logging.Logger logger = java.util.logging.Logger.getLogger(DemoStoreSeeder.class.getName());
+        logger.addHandler(handler);
+        try {
+            action.run();
+        } finally {
+            logger.removeHandler(handler);
+        }
+        return records;
+    }
+
+    private static String message(LogRecord record) {
+        return record instanceof org.jboss.logmanager.ExtLogRecord ext ? ext.getFormattedMessage() : record.getMessage();
+    }
 
     private UUID storeId() {
         return (UUID) em.createNativeQuery("select id from stores where store_code = 'SYNTH-DEMO-001'").getSingleResult();
