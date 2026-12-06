@@ -37,3 +37,23 @@ def test_invalid_keys():
         rng.stream(1, "walker", 1.5)
     with pytest.raises(ValueError):
         rng.stream(-1, "walker")
+
+
+def test_motion_stream_is_deterministic_and_has_its_own_id():
+    assert rng.STREAM_ID["motion"] == 9 and len(set(rng.STREAM_ID.values())) == len(rng.STREAM_ID)
+    for key in ("person", "step", "heading"):
+        a = rng.stream(5, "motion", key).random(6)
+        assert np.array_equal(a, rng.stream(5, "motion", key).random(6))
+    keys = [rng.stream(5, "motion", k).random(4).tolist() for k in ("person", "step", "heading")]
+    assert len({tuple(k) for k in keys}) == 3
+    assert not np.array_equal(rng.stream(5, "motion", "step").random(4), rng.stream(6, "motion", "step").random(4))
+
+
+def test_motion_stream_is_independent_of_ble_streams():
+    before = {k: rng.stream(9, "motion", k).normal(size=5) for k in ("person", "step", "heading")}
+    for name in ("shadow", "unit", "packets", "failures"):       # BLE streams, any beacon key set
+        for beacon in ("SIM01", "SIM02", "SIM99"):
+            rng.stream(9, name, beacon).random(100)
+    after = {k: rng.stream(9, "motion", k).normal(size=5) for k in ("person", "step", "heading")}
+    assert all(np.array_equal(before[k], after[k]) for k in before)
+    assert not np.array_equal(rng.stream(9, "motion", "step").random(5), rng.stream(9, "packets", "step").random(5))

@@ -1,10 +1,10 @@
 ## ADDED Requirements
 
 ### Requirement: Commissioning accepts only labelled recordings with known truth
-`simlab commission` SHALL accept recordings in `indooro-recording/3` that carry `session.origin`, SHALL refuse recordings of format `/2` unless `--assume-measured` is given, SHALL refuse a run that mixes origins, and SHALL match each truth line to a marker of the site file by marker name, else by coordinate within 0.5 m, else keep it as a free truth point. Windows of free truth points SHALL NOT enter the parameter fit.
+`simlab commission` SHALL accept recordings in `indooro-recording/3` that carry `session.origin`, SHALL refuse every recording whose origin resolves to `unknown` (format `/2`, no session line, or no `origin`; the file name never influences the origin) and SHALL NOT offer an option that treats such a recording as measured, SHALL refuse a run that mixes origins, and SHALL match each truth line to a marker of the site file by marker name, else by coordinate within 0.5 m, else keep it as a free truth point. Windows of free truth points SHALL NOT enter the parameter fit.
 
 #### Scenario: Missing origin
-- **GIVEN** a recording of format `/2` and no `--assume-measured`
+- **GIVEN** a recording of format `/2` (origin `unknown`)
 - **WHEN** the tool starts
 - **THEN** it exits with an error that names the missing origin and writes no report
 

@@ -1,0 +1,31 @@
+{
+ "schema": "indooro-sim-scenario/1",
+ "id": "motion-undercount-cart",
+ "description": "Shopping tour with a cart: pedometer undercounts (cart_p_miss 0.20).",
+ "tags": [
+  "motion",
+  "cart"
+ ],
+ "layout": {
+  "builtin": "demo-supermarket"
+ },
+ "beacons": {
+  "plan": "auto",
+  "spacingM": 8
+ },
+ "walker": {
+  "kind": "pause_tour",
+  "nStops": 6,
+  "pauseS": 8
+ },
+ "device": {
+  "profile": "profile-ios-default",
+  "offsetDb": 0,
+  "rangingPeriodS": 1.0,
+  "mode": "ranging"
+ },
+ "motion": {
+  "profile": "nominal",
+  "cart": true
+ }
+}

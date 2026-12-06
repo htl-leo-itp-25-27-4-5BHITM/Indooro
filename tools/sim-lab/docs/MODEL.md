@@ -99,6 +99,25 @@ it differs.
 | `acc_floor` | 0.01 | m | 0.001 .. 0.1 | assumption | none found | fixed | not used | Smallest accuracy written, so that the pipeline accepts the line (accuracy > 0). |
 | `prox_immediate_m` | 0.5 | m | 0.3 .. 0.7 | assumption | none found | fixed | not used | proximity immediate if accuracy < this. |
 | `prox_near_m` | 3.0 | m | 2.0 .. 4.0 | assumption | none found | fixed | not used | proximity near if accuracy < this, else far. |
+| `step_length_m` | 0.72 | m | 0.55 .. 0.85 | assumption | none found | not used | not used | Mean true step length of a person. Differs from the app's stepLengthMeters 0.7 on purpose (no shared constants). |
+| `step_length_person_sd` | 0.06 | relative | 0.0 .. 0.15 | assumption | none found | not used | not used | Std of the per-run step length factor (people differ). |
+| `step_length_within_sd` | 0.05 | relative | 0.0 .. 0.15 | assumption | none found | not used | not used | Std of the per-step length factor within a run. |
+| `p_miss` | 0.03 | prob | 0.0 .. 0.15 | assumption | none found | not used | not used | Probability that the pedometer does not count a true step. |
+| `cart_p_miss` | 0.2 | prob | 0.05 .. 0.5 | assumption | none found | not used | not used | p_miss when the scenario flag motion.cart is true (arm rests on a shopping cart). |
+| `false_step_rate_hz` | 0.0 | 1/s | 0.0 .. 0.1 | assumption | none found | not used | not used | Poisson rate of counted steps while standing (hand movement); off by default. |
+| `step_latency_s` | 0.8 | s | 0.2 .. 2.0 | assumption | none found | not used | not used | Delay between a true step and the pedometer update that shows it; not documented by Apple. |
+| `step_latency_sd` | 0.2 | s | 0.0 .. 0.5 | assumption | none found | not used | not used | Jitter of the step latency. |
+| `step_report_period_s` | 1.0 | s | 0.5 .. 3.0 | assumption | none found | not used | not used | Pedometer updates are batched on this period (per-run phase). |
+| `distance_bias` | 0.0 | relative | -0.2 .. 0.2 | assumption | none found | not used | not used | Relative error of the pedometer distance; positive = too long. |
+| `heading_rate_hz` | 5.0 | Hz | 1.0 .. 10.0 | assumption | none found | not used | not used | Compass update rate. |
+| `heading_lag_s` | 0.5 | s | 0.1 .. 2.0 | assumption | none found | not used | not used | Time constant of the circular first-order lag of the device heading. |
+| `heading_bias_sd_deg` | 8.0 | deg | 0.0 .. 25.0 | assumption | none found | not used | not used | Std of the per-run compass bias (calibration, carrying). |
+| `heading_drift_sd_deg` | 4.0 | deg | 0.0 .. 10.0 | assumption | none found | not used | not used | Std of the bounded Ornstein-Uhlenbeck heading drift. |
+| `heading_drift_tau_s` | 30.0 | s | 5.0 .. 120.0 | assumption | none found | not used | not used | Time constant of the heading drift; longer means a more persistent error. |
+| `heading_noise_sd_deg` | 3.0 | deg | 0.5 .. 8.0 | assumption | none found | not used | not used | Std of white heading noise per sample. |
+| `heading_accuracy_base_deg` | 10.0 | deg | 5.0 .. 25.0 | assumption | none found | not used | not used | Reported accuracy outside disturbance zones; does not depend on the actual error (as for a real compass). |
+| `heading_dropout_prob` | 0.0 | prob | 0.0 .. 0.2 | assumption | none found | not used | not used | Probability that a heading sample is not delivered. |
+| `north_offset_deg` | 0.0 | deg | 0.0 .. 360.0 | assumption | none found | not used | not used | True bearing of the layout's up direction; 0 equals the app's implicit assumption (no north offset). |
 <!-- params:end -->
 
 ## 4. Declared versus world (anti-circularity)
@@ -113,7 +132,8 @@ that differs from the one the estimator assumes.
 ## 5. Scenario catalogue
 
 Generated with `simlab generate <id> --seed N --out DIR [--layout builtin:testroom|FILE] [--plan CSV] [--world NAME]`.
-All 13 run on `builtin:demo-supermarket` (default) and `builtin:testroom`; beacon ids are `SIM01`, `SIM02`, ...
+All 18 run on `builtin:demo-supermarket` (default) and `builtin:testroom`; beacon ids are `SIM01`, `SIM02`, ... The first 13 are
+BLE scenarios; the last 5 add motion lines (section 7).
 
 | id | walker | deviation (observable effect) |
 |---|---|---|
@@ -130,6 +150,11 @@ All 13 run on `builtin:demo-supermarket` (default) and `builtin:testroom`; beaco
 | `device-offset` | straight | `device.offsetDb` -8 dB |
 | `crowd-body` | pause_tour | `sigma_people_db` 4, `tau_people_s` 10, `body_loss_db` 15 |
 | `slow-interval` | straight | `adv_interval_s` 1.0 |
+| `motion-straight` | aisle_traverse, 24 s | nominal motion profile; standing tail lets delayed pedometer reports arrive |
+| `motion-pause-tour` | pause_tour 6 stops x 8 s | nominal motion; no steps while standing, heading holds |
+| `motion-undercount-cart` | pause_tour | `motion.cart`: `cart_p_miss` 0.20 instead of `p_miss` 0.03 |
+| `motion-compass-disturbed` | pause_tour | zone with +25 deg bias and +30 deg accuracy, zone with invalid heading (accuracy -1) |
+| `motion-north-offset` | aisle_traverse, 24 s | `north_offset_deg` 30: layout up is 30 degrees from north |
 
 Automatic selections are deterministic: "auto" aisle = the aisle with most cells in the largest walkable component (ties:
 order of the spatial model); `pause_tour` stops are evenly spaced over the shelf-adjacent cells in row-major order.
@@ -140,6 +165,47 @@ order of the spatial model); `pause_tour` stops are evenly spaced over the shelf
 scenario id, SHA-256 of the canonical JSON of the resolved parameters, declared block, walker, events, device, beacon plan
 and package version. `truth` lines (`kind: continuous`) once per second, marker truth at the start of each pause. Measurement
 lines carry no coordinates. `<id>-seed<N>.layout.json` is the replay layout with beacon elements at the declared positions.
+
+## 7. Motion simulation
+
+Opt-in `step` and `heading` lines for the pedestrian-dead-reckoning consumer (EP-27 `add-motion-simulation-for-pdr`). All
+motion output is **simulated** and **every motion parameter is an `assumption`**: no number comes from a publication or a
+measurement (the research notes state that pedometer update latency, granularity and supermarket magnetic disturbance are
+undocumented). The parameters are in the table of section 3 (generated, `group` motion in `simlab describe params`).
+
+**Switching.** A scenario key `motion` (`profile`, parameter overrides, `cart`, `facingBearingDeg`, `disturbanceZones[]`) or
+`simlab generate ... --motion nominal|pessimistic|optimistic|off`. The command line wins. Without both, the output is
+byte-identical to the BLE-only output (golden digest of EP-08 unchanged). With motion, `measurement` and `truth` lines are
+byte-identical to the BLE-only run, because motion uses its own random stream (`motion`, sub-keys `person`, `step`,
+`heading`); only the session line (parameter hash) differs. Scenario event `step_counter_reset` (`atS`) restarts the
+cumulative count (exercises the consumer's "count went down" branch; whether devices do this is unknown).
+
+**Bearing convention.** `degrees` is the bearing clockwise from layout up (negative y) plus `north_offset_deg`: a walk along +x
+has 90, along -y 0. This is the convention the consumer's `MotionTracker.mapHeading` assumes (no north offset). The
+walk's moving direction is `atan2(dx, -dy)`; while standing the last direction holds, a walk that never moves uses
+`motion.facingBearingDeg`.
+
+**Step error model** (in this order): per-run step length (`step_length_m`, `step_length_person_sd`) and per-step variation
+(`step_length_within_sd`), missed steps (`p_miss`, `cart_p_miss` with `motion.cart`), false steps while standing
+(`false_step_rate_hz`), delay (`step_latency_s`, `step_latency_sd`), batching on `step_report_period_s` with a per-run phase.
+`distance` is the sum of the true lengths of counted steps times `1 + distance_bias`. A line is written only when the
+count changes; the first line is `steps: 0` at the recording start (as the app recorder does). `t` is the delivery time.
+
+**Heading error model:** first-order circular lag of the true bearing (`heading_lag_s`), per-run bias
+(`heading_bias_sd_deg`), bounded Ornstein-Uhlenbeck drift (`heading_drift_sd_deg`, `heading_drift_tau_s`; bounded on purpose,
+a magnetometer-fused heading has no unbounded gyro drift), white noise (`heading_noise_sd_deg`), rectangular disturbance zones
+(bias, extra noise, `accuracyAddDeg`, `invalid` gives `accuracy` -1), dropouts (`heading_dropout_prob`). The reported
+`accuracy` is `heading_accuracy_base_deg` plus the zone term and does not depend on the actual error.
+
+**Profiles** `scenarios/motion/{nominal,pessimistic,optimistic}.json`: `nominal` holds the registry nominal values, the other
+two the unfavourable and favourable end of each directional range (pessimistic also `heading_dropout_prob` 0.05 and
+`false_step_rate_hz` 0.02; `step_length_m` 0.85 resp. 0.70, the app assumes 0.7; `north_offset_deg` stays 0, a north offset is
+a scenario of its own). An override outside the registry range fails with exit code 2 and names the parameter and range.
+`step_length_m` 0.72 differs from the app's constant on purpose (no shared constants, anti-circularity).
+
+**Provenance.** No new recording field. The effective motion parameters (profile, overrides, every parameter with unit and
+class) are in `<id>-seed<N>.world.json` under `motion`, and the parameter hash in the session `source` includes them when
+motion is on. Limits: see the section below ("raw IMU", "real CMPedometer", "magnetic field").
 
 ## What the simulator cannot represent
 
@@ -156,11 +222,22 @@ lines carry no coordinates. `<id>-seed<N>.layout.json` is the replay layout with
 - **real shopper behaviour**: Stops and speeds are scripted, not observed.
 - **multi-floor**: One floor only.
 - **clock error**: Perfect timestamps; no clock drift between phone and reference.
+- **raw IMU and gait physics (motion streams)**: Motion output is only `step` and `heading` lines: no accelerometer or gyroscope signal, no gait model, no turning-in-place steps, no step counting on stairs.
+- **real CMPedometer algorithm**: Step counts are a thinned (`p_miss`), delayed and batched version of true steps; update latency and batching of real devices are not documented and all motion parameters are assumptions.
+- **magnetic field and phone orientation (motion streams)**: No magnetic field map (disturbance zones are hand-placed rectangles), no carrying modes except the cart flag, and the heading error does not correlate with BLE noise.
 - **iOS scan throttling**: iOS scan throttling and background behaviour are not modelled.
 
 Therefore simulated results rank estimators under stated assumptions and are never an accuracy claim.
 
 ## Changelog
+
+- Unreleased (EP-27 `add-motion-simulation-for-pdr`), additive, package version unchanged:
+  - New opt-in `step` and `heading` streams (section 7), 19 motion parameters (all `assumption`), scenario key `motion`,
+    event `step_counter_reset`, `simlab generate --motion`, five `motion-*` catalogue scenarios, random stream `motion` (id 9).
+  - No existing output changes while `motion` is absent: the EP-08 golden digest, all committed results and the BLE
+    parameters are untouched; recordings with motion differ from the BLE-only run only by the added lines and the session
+    parameter hash. `simlab describe params --format json` entries gained a `group` field (`signal` or `motion`).
+  - The registry exposes `PARAMS` (BLE, scenario `world` keys) and `MOTION_PARAMS`; `all_params()` joins them.
 
 - 0.1.0 (EP-08 `add-simulation-lab-core`):
   - Random streams keyed by (seed, name, beacon id): the draws for a given seed differ from the sprint prototype (same
