@@ -105,3 +105,4 @@ CLAIM 2026-12-06T05:54Z fix-positioning-pipeline-defects session_01HmikhP2QQHjTY
 CLAIM 2026-12-06T05:54Z add-recording-anonymisation-tool session_01HmikhP2QQHjTYHNvqA58tp
 CLAIM 2026-12-06T05:54Z add-backend-observability session_01HmikhP2QQHjTYHNvqA58tp
 NOTE  2026-12-06T05:55Z EP-19 #369 and EP-55 #376 independently reviewed: mergeable except bundle budget; all 6 budget-blocked PRs now reviewed; HUMAN-TODO updated with per-PR bundle numbers
+CLAIM 2026-12-06T05:55Z add-beacon-inventory-import session_01HmikhP2QQHjTYHNvqA58tp
