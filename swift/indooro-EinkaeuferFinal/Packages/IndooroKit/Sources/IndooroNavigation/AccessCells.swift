@@ -39,8 +39,8 @@ public struct ShelfAccessCells: Sendable {
 
     /// `entranceSnapMaxMeters`: Standardwert des Raummodells (2.0 m).
     public init(gridWidth: Int, gridHeight: Int, elements: [LayoutElement], entranceSnapMaxMeters: Double = 2.0) {
-        let cols = gridWidth
-        let rows = gridHeight
+        let cols = IndoorGraphBuilder.clampedGridDimension(gridWidth)
+        let rows = IndoorGraphBuilder.clampedGridDimension(gridHeight)
         var footprints: [Int: Set<GridPoint>] = [:]
         var blocked: Set<GridPoint> = []
         for (index, element) in elements.enumerated() where Self.blocks(element) {
