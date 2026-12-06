@@ -104,3 +104,13 @@ DONE  2026-12-06T05:54Z improve-product-search-relevance pr=380 tests=mvn verify
 CLAIM 2026-12-06T05:54Z fix-positioning-pipeline-defects session_01HmikhP2QQHjTYHNvqA58tp
 CLAIM 2026-12-06T05:54Z add-recording-anonymisation-tool session_01HmikhP2QQHjTYHNvqA58tp
 CLAIM 2026-12-06T05:54Z add-backend-observability session_01HmikhP2QQHjTYHNvqA58tp
+NOTE  2026-12-06T05:55Z EP-19 #369 and EP-55 #376 independently reviewed: mergeable except bundle budget; all 6 budget-blocked PRs now reviewed; HUMAN-TODO updated with per-PR bundle numbers
+CLAIM 2026-12-06T05:55Z add-beacon-inventory-import session_01HmikhP2QQHjTYHNvqA58tp
+BLOCK 2026-12-06T06:00Z add-product-availability-and-relocation reason=task 7.2 (admin dialog wiring, +2676 B raw) needs the admin-ui bundle budget decision; everything else reviewed and green (PR #379, 22 backend classes incl. real OpenSearch, contract ok). Follow-up for EP-41: offline catalogue excerpt should apply ProductAvailability.shopperView
+DONE  2026-12-06T06:04Z add-recording-anonymisation-tool pr=386 tests=field 487 ok, conformance ok, golden default output byte-identical to pre-change tool, adversarial PII inputs refused, inventory ok, openspec 142; review 0 blocking; open Lokal 5.4, Mensch 5.5
+DONE  2026-12-06T06:11Z add-synthetic-store-generator pr=384 tests=sim-lab 480 (+15 drift tests vs EP-12 shared vectors and LayoutDocumentValidator constants), deterministic families, EP-08 goldens unchanged, openspec 142, CI green; review: wording fix (computed from synthetic stores); open Mensch 4.8
+CLAIM 2026-12-06T06:11Z add-positioning-benchmark-harness session_01HmikhP2QQHjTYHNvqA58tp
+- 2026-12-06T06:15:05Z CLAIM unify-api-error-model (EP-50) lane contract, orchestrator run
+- 2026-12-06T06:15:34Z NOTE add-beacon-inventory-import (EP-66) #385 independently reviewed (APPROVE, 1 fix 3047889e); 5.2/5.3 panel mount waits for the admin-ui bundle budget decision; status review
+RUN   2026-12-06T08:51Z session=session_01HmikhQbv3cETLKxjMXKqdH mode=full toolchain=node22,py3.13,mvn3.9+jdk21,docker(started dockerd),no-native-swift(swift-via-docker),nproc=4,mem=16G
+NOTE  2026-12-06T08:51Z previous session_01HmikhP2QQHjTYHNvqA58tp silent since 06:16Z (no END); taking over EP-04, EP-51 now (claims >3h), EP-09, EP-50 once their claims pass 3h; agents planned=6 (heavy builds <=2 at a time, 4 cores)

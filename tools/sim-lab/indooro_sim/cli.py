@@ -14,6 +14,7 @@ from . import __version__, limits, params
 from . import generate as gen
 from . import scenario as sc
 from .walker import WalkError
+from .storegen import cli as storegen_cli
 
 EXIT_OK, EXIT_INVALID, EXIT_GENERATION = 0, 2, 3
 
@@ -103,6 +104,7 @@ def build_parser() -> argparse.ArgumentParser:
     v = sub.add_parser("validate", help="validate a scenario file against indooro-sim-scenario/1")
     v.add_argument("scenario")
     v.set_defaults(fn=_cmd_validate)
+    storegen_cli.register(sub)
     return ap
 
 
