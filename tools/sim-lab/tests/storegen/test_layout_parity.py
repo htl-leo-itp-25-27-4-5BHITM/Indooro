@@ -274,5 +274,15 @@ def test_case_count_below_min_cases_fails_with_both_numbers(monkeypatch):
 
 def test_deleting_a_case_below_min_cases_fails(monkeypatch):
     monkeypatch.setitem(DOC, "cases", DOC["cases"][:-1])
-    with pytest.raises(AssertionError, match=r"layout parity: 107 cases, minCases is 108"):
+    count = len(DOC["cases"])
+    with pytest.raises(AssertionError, match=rf"layout parity: {count - 1} cases, minCases is {DOC['minCases']}"):
         test_case_count_and_summary(None)
+
+
+def test_generator_fixtures_contain_no_beacon_element():
+    for path in sorted((STOREGEN / "fixtures").glob("*.layout.json")):
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        for element in doc.get("elements", []):
+            assert element.get("type") != "beacon", f"{path.name} contains a beacon element"
+            for key in ("beaconId", "beaconCode", "identityKey"):
+                assert key not in element, f"{path.name} element has key {key}"

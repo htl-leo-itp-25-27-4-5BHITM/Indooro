@@ -301,6 +301,18 @@ public class LayoutDocumentValidator {
         }
     }
 
+    /** Twin of the key derivation in StoreLayoutAdminService.validateAssignedBeacons. */
+    static String effectiveBeaconKey(JsonNode element) {
+        for (String field : new String[] {"beaconId", "beaconCode", "identityKey"}) {
+            JsonNode node = element.get(field);
+            String value = node == null ? "" : node.asText("").trim();
+            if (!value.isEmpty()) {
+                return value;
+            }
+        }
+        return "";
+    }
+
     private String textOrNull(JsonNode parent, String field) {
         JsonNode value = parent.get(field);
         return value == null || value.isNull() ? null : value.asText();
