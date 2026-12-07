@@ -562,6 +562,11 @@ struct ProductsPage: View {
                     categorySection
                 }
                 .navigationTitle("Planung")
+                // Inline title and a visible grouped-background bar: the large title left a blank white band
+                // above the first section once the list had scrolled to the search results.
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbarBackground(pageBackground, for: .navigationBar)
+                .toolbarBackground(.visible, for: .navigationBar)
                 .scrollContentBackground(.hidden)
                 .background(pageBackground.ignoresSafeArea())
                 .listStyle(.insetGrouped)
