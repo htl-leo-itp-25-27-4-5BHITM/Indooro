@@ -33,7 +33,7 @@
 
 - [x] 5.1 Gate definition decided by D-14 (2026-12-06); recorded in `design.md` "Decision D-14".
 - [x] 5.2 Apply the D-14 rule in `bundle-budget.json`, `bundle-gate.mjs` (chunk warning) and the tests; update `docs/ui-quality-gates.md`.
-- [ ] 5.3 After this change is merged: on every one of the seven blocked branches (EP-19, EP-22, EP-23, EP-44, EP-48, EP-52, EP-55) record the rebased `check:bundle` result in the PR; EP-23 and EP-48 also state the `css` value (design open question 4). The PR that merges the last of the seven resets `totalJS` and `css` to measured + 10 percent rounded up to 5000 (D-14).
+- [ ] 5.3 (Mensch: offen beim Abschluss) After this change is merged: on every one of the seven blocked branches (EP-19, EP-22, EP-23, EP-44, EP-48, EP-52, EP-55) record the rebased `check:bundle` result in the PR; EP-23 and EP-48 also state the `css` value (design open question 4). The PR that merges the last of the seven resets `totalJS` and `css` to measured + 10 percent rounded up to 5000 (D-14).
 
 ## 6. Verification
 

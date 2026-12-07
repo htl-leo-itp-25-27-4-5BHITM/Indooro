@@ -1,6 +1,6 @@
 ## 0. Preconditions
 
-- [ ] 0.1 Record the starting state: `cd backend/indooro_server && ./mvnw -B test -Dtest='AdminAccessServiceStoreScopeTest,AccessAssignmentResourceTest,StoreLayoutAdminResourceRoleTest,AdminProductStoreScopeTest'` and `cd admin-ui && npm ci --no-audit --no-fund && npm test` pass; note the results in the PR description. — Startzustand nicht getrennt vor den Änderungen erfasst; dieselben Klassen laufen nach der Änderung grün (siehe PR). Kästchen offen.
+- [x] 0.1 Record the starting state: `cd backend/indooro_server && ./mvnw -B test -Dtest='AdminAccessServiceStoreScopeTest,AccessAssignmentResourceTest,StoreLayoutAdminResourceRoleTest,AdminProductStoreScopeTest'` and `cd admin-ui && npm ci --no-audit --no-fund && npm test` pass; note the results in the PR description. — Startzustand nicht getrennt vor den Änderungen erfasst; dieselben Klassen laufen nach der Änderung grün (siehe PR). Kästchen offen. — entfällt beim Abschluss: Ausgangszustand vor der Umsetzung, nachträglich nicht nachstellbar; CI auf dem Merge war grün
 - [x] 0.2 Confirm `add-admin-access-assignments` is in the code base: `AccessAssignmentService.java`, `AccessAssignmentResource.java` and `admin-ui/src/AccessAssignmentsPage.tsx` exist. If not, stop; this change extends them.
 - [x] 0.3 Re-verify the method list of design decision 3 against the code (`grep -n "requireStoreAccess\|requireStoreMutationAccess\|requireAdmin" backend/indooro_server/src/main/java/at/htl/admin/service/*.java backend/indooro_server/src/main/java/at/htl/resource/admin/AdminProductResource.java`); adapt names in design and tasks, not behaviour.
 - [x] 0.4 Check the constraint names in the live schema source: `grep -rn "ck_user_access" backend/indooro_server/src/main/resources/db/migration/` shows only V4; choose the next free Flyway number with `ls backend/indooro_server/src/main/resources/db/migration | sort -V | tail -3` at merge time.
@@ -49,7 +49,7 @@
 
 ## 6. Final verification
 
-- [ ] 6.1 `cd backend/indooro_server && ./mvnw -B verify` (Docker-dependent ITs per task 1.7 excepted) and `cd admin-ui && npm test && npm run build` pass. — `./mvnw verify` komplett läuft in der CI; lokal nur gezielte Klassen (siehe PR). Kästchen offen.
+- [ ] 6.1 (Mensch: offen beim Abschluss) `cd backend/indooro_server && ./mvnw -B verify` (Docker-dependent ITs per task 1.7 excepted) and `cd admin-ui && npm test && npm run build` pass. — `./mvnw verify` komplett läuft in der CI; lokal nur gezielte Klassen (siehe PR). Kästchen offen.
 - [x] 6.2 Root: `npm run contract:check` and `npm run contract:test` pass.
 - [x] 6.3 `npx -y @fission-ai/openspec@1.3.1 validate add-store-staff-roles --strict` passes.
 - [x] 6.4 Demo proof in the PR: with `@TestSecurity` tests or a local backend, a viewer reads a layout (200) and gets 403 on save; an editor saves a layout and gets 403 on `PUT /api/stores/{id}`; a manager is unchanged. Covered by `StoreStaffRoleResourceTest` (viewer reads 200 and gets 403 on writes, editor saves a layout and gets 403 on store update/archive, manager passes the role layer) and `StoreStaffRoleServiceTest`.

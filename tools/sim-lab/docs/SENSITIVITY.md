@@ -2,7 +2,7 @@
 
 `simlab sensitivity` varies **one design or hardware parameter over a range** (or two parameters on a grid), runs the same blind
 pipeline as the benchmark for every level and reports how the aisle decision and the radio coverage react. Requirements:
-`openspec/changes/add-simulation-sensitivity-studies/specs/simulation-sensitivity-studies/spec.md`; decisions: the change's `design.md`
+`openspec/specs/simulation-sensitivity-studies/spec.md`; decisions: the change's `design.md`
 (D1 to D9).
 
 **Every artefact is SIMULATED**: `origin: simulated`, label "SIMULATED sensitivity study: model prediction on synthetic recordings, not a

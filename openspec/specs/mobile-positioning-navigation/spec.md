@@ -30,7 +30,7 @@ The mobile app SHALL support iBeacon ranging for the Accent Systems iBKS USB bea
 - **THEN** it exposes a clear positioning status instead of silently showing a trusted Blue Dot
 
 ### Requirement: Blue Dot requires enough fresh beacon data
-The mobile app SHALL display a trusted Blue Dot only when enough fresh beacon measurements exist for a position solution, with three usable beacons as the MVP threshold for triangulation/trilateration.
+The mobile app SHALL display a trusted Blue Dot only when enough fresh beacon measurements exist for a position solution, with three usable beacons as the MVP threshold for triangulation/trilateration. The app MAY show an approximate radius or proximity state when fewer than three usable beacons are visible; such a state SHALL NOT claim an exact aisle-side position. This is a constraint on any such state, not a statement that one exists.
 
 #### Scenario: Three usable beacons are visible
 - **GIVEN** at least three active layout beacons have fresh measurements
@@ -41,11 +41,6 @@ The mobile app SHALL display a trusted Blue Dot only when enough fresh beacon me
 - **GIVEN** only one or two usable beacons are visible
 - **WHEN** the mobile app computes position for MVP navigation
 - **THEN** it must not present the position as a fully trusted Blue Dot
-
-#### Scenario: Single-beacon proximity fallback is shown
-- **GIVEN** fewer than three usable beacons are visible and a proximity fallback is implemented
-- **WHEN** the app presents fallback location feedback
-- **THEN** it may show an approximate radius/proximity state without claiming exact aisle-side position
 
 ### Requirement: Positioning is smoothed and confidence-aware
 The mobile app SHALL smooth noisy radio measurements and sensor signals so the displayed position remains stable while still responding to real movement.
@@ -74,17 +69,12 @@ The mobile app SHALL target approximately one-meter practical positioning qualit
 - **THEN** it shows degraded/low-confidence behavior instead of over-promising exact position
 
 ### Requirement: Route guidance is a map line, not turn-by-turn MVP
-The mobile navigation MVP SHALL draw a route line from the current customer position to the product target and SHALL NOT require spoken or textual turn-by-turn instructions as baseline behavior.
+The mobile navigation MVP SHALL draw a route line from the current customer position to the product target and SHALL NOT require spoken or textual turn-by-turn instructions as baseline behavior. A change that adds turn-by-turn arrows or instructions as baseline behaviour SHALL define instruction generation, UI behaviour and recalculation rules in its proposal before implementation; this is a proposal rule, checked in review, not an app behaviour.
 
 #### Scenario: Product route is available
 - **GIVEN** the user has selected a product with a resolved target location
 - **WHEN** the app calculates a route
 - **THEN** the customer sees a route line on the store map from Blue Dot to target
-
-#### Scenario: Turn-by-turn is requested
-- **GIVEN** a future change requests turn-by-turn arrows or instructions
-- **WHEN** that change is proposed
-- **THEN** it must define instruction generation, UI behavior, and recalculation rules before implementation
 
 ### Requirement: Routes recalculate when the user leaves the path
 The mobile app SHALL support live route recalculation when the user's matched position has remained meaningfully off the current route.

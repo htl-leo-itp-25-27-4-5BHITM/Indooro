@@ -39,11 +39,11 @@
 
 ## 6. Radio persistence (only after EP-14 is merged; otherwise leave unticked and note it in the PR)
 
-- [ ] 6.1 Re-check the ranges against EP-14's migration and `BeaconDtos`; add a planner test and map `txPowerDbm`, `advIntervalMs` onto the new `BeaconEntity` fields in `importInventory`; remove the `RADIO_NOT_STORED` warning; update scenario "Radio value is echoed as not stored" of the delta spec to storing.
-- [ ] 6.2 Test: imported beacons return the radio values in `BeaconResponse`; an `UNCHANGED` row does not overwrite stored radio values.
+- [ ] (Mensch: offen beim Abschluss, wartet auf EP-14) 6.1 Re-check the ranges against EP-14's migration and `BeaconDtos`; add a planner test and map `txPowerDbm`, `advIntervalMs` onto the new `BeaconEntity` fields in `importInventory`; remove the `RADIO_NOT_STORED` warning; update scenario "Radio value is echoed as not stored" of the delta spec to storing.
+- [ ] (Mensch: offen beim Abschluss, wartet auf EP-14) 6.2 Test: imported beacons return the radio values in `BeaconResponse`; an `UNCHANGED` row does not overwrite stored radio values.
 
 ## 7. Final verification
 
 - [x] 7.1 `cd backend/indooro_server && ./mvnw -B test`, `cd admin-ui && npm test && npm run build`, root `npm run contract:check`.
 - [x] 7.2 `npx -y @fission-ai/openspec@1.3.1 validate add-beacon-inventory-import --strict`.
-- [ ] 7.3 PR against `eng/integration` with "Deviations" (EP-14 state, group 6 done or skipped, overlap with EP-49 annotations).
+- [x] 7.3 PR against `eng/integration` with "Deviations" (EP-14 state, group 6 done or skipped, overlap with EP-49 annotations). — erledigt durch Merge (Abschluss 2026-12-07)
