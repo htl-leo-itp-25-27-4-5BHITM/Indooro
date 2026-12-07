@@ -51,6 +51,11 @@ final class CompoundQuerySplitter {
         });
     }
 
+    /** Stub (EP-172 task 1.4): replaced by the real implementation in task 2.1. */
+    static String stripEdgePunctuation(String s) {
+        return s;
+    }
+
     /** Zerlegt mit der Kompositaliste des Index; leere Liste: nicht zerlegt. */
     static List<String> split(String term) {
         return split(term, Holder.WORDS);
