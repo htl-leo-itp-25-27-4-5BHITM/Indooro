@@ -23,6 +23,11 @@ When a query parameter of a route cannot be converted to the declared type of th
 - **WHEN** a client calls `GET /api/mobile/stores/not-a-uuid/offers`
 - **THEN** the response status is 404 and `code` is `NOT_FOUND`
 
+#### Scenario: Malformed 36-character UUID in the path stays 404
+- **GIVEN** the route `GET /api/mobile/stores/{storeId}/offers`
+- **WHEN** a client calls `GET /api/mobile/stores/zzzzzzzz-zzzz-zzzz-zzzz-zzzzzzzzzzzz/offers`
+- **THEN** the response status is 404 and `code` is `NOT_FOUND` (the framework message names only the first segment, and the classification must still see a path failure)
+
 #### Scenario: Unknown resource stays 404 with its text
 - **GIVEN** a well-formed store id that names no store
 - **WHEN** the application raises a `NotFoundException("Filiale nicht gefunden.")`
