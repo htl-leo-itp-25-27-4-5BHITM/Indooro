@@ -3,6 +3,7 @@ package at.htl.resource.admin;
 import java.net.URI;
 import jakarta.ws.rs.core.UriInfo;
 import jakarta.ws.rs.core.Context;
+import at.htl.resource.CatalogBulkWriteException;
 import at.htl.admin.service.AdminAccessService;
 import at.htl.admin.service.AuditLogService;
 import at.htl.admin.service.CurrentAdminUser;
@@ -318,7 +319,7 @@ public class AdminProductResource extends AdminApiSupport {
 
         ProductBulkService.Outcome outcome = bulkService.writeChecked(products, store);
         if (outcome.transportFailed()) {
-            return Response.status(Response.Status.SERVICE_UNAVAILABLE).entity(outcome.result()).build();
+            throw new CatalogBulkWriteException(outcome.result(), null);
         }
 
         CatalogBulkResult result = outcome.result();

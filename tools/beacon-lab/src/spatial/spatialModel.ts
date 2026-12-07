@@ -302,8 +302,9 @@ export function aisleAt(model: SpatialAisleModel, x: number, y: number): string 
   return label ? model.aisles[label - 1].id : null;
 }
 
-/** Aisle label of the cell of a point: 0 = none (open area, cross aisle, outside the grid), k = index + 1 into `aisles`. */
+/** Aisle label of the cell of a point: 0 = none (open area, cross aisle, outside the grid, non-finite coordinate), k = index + 1 into `aisles`. */
 export function aisleLabelAt(model: SpatialAisleModel, x: number, y: number): number {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return 0;
   const cx = Math.floor(x);
   const cy = Math.floor(y);
   const { cols, rows } = model.grid;
