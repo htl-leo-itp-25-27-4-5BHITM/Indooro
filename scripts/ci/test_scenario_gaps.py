@@ -286,6 +286,7 @@ STUDY_PATHS = ["openspec/changes/compare-positioning-technologies-study",
                "docs/engineering/research/positioning-technologies-comparison.md"]
 DECISION_FILES = {"docs/engineering/ARCHITECTURE-DECISIONS.md", "docs/pilot-readiness/hardware/POSITIONING_DECISION.md"}
 CODE_PREFIXES = ("swift/", "backend/", "admin-ui/", "tools/")
+INTEGRATION_REF = "refs/remotes/origin/eng/integration"
 
 
 def decision_touching(changed_files):
@@ -306,14 +307,19 @@ class StudyLeavesDecisionDocumentsAlone(unittest.TestCase):
     OpenSpec change also touches a decision document or a path under swift/, backend/, admin-ui/ or tools/. Needs
     the history (the extra-tests job checks out with fetch-depth 0); a shallow checkout skips instead of passing."""
 
-    def study_commits(self):
-        return git_lines("log", "--no-merges", "--format=%H", "--", *STUDY_PATHS)
+    def study_commits(self, ref="HEAD"):
+        return git_lines("log", "--no-merges", "--format=%H", ref, "--", *STUDY_PATHS)
 
     def test_no_commit_of_the_study_touches_decision_documents_or_code(self):
         commits = self.study_commits()
         shallow = git_lines("rev-parse", "--is-shallow-repository") == ["true"]
         if shallow and len(commits) < 6:
             self.skipTest("shallow checkout: history of the study is incomplete")
+        if len(commits) < 6:
+            # main receives eng/integration as squash merges (release PRs #611, #614): the study's own commits are
+            # folded into one release commit that also carries code. Their history stays on eng/integration, which a
+            # full checkout (fetch-depth 0) fetches, so the same per-commit check runs there. A missing ref fails.
+            commits = self.study_commits(INTEGRATION_REF)
         self.assertGreaterEqual(len(commits), 6, "the study's commit history is missing")
         offenders = {}
         for sha in commits:

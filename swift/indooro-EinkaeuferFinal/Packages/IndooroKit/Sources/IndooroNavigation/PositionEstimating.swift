@@ -85,6 +85,13 @@ public struct PositionEstimate: Equatable, Sendable {
     public var wasHeld: Bool
     /// Display state (live, last known, unknown) when the strategy models it; `nil` = derive from `point`.
     public var display: PositionDisplay?
+    /// Where the radio parameters of the strategy come from (grid Bayes: `assumedDefaults` until a store profile exists);
+    /// `nil` for strategies without such parameters.
+    public var parametersOrigin: ParametersOrigin?
+    /// Solver residual and geometry score of the tick (trilateration only); input of the provisional spread
+    /// mapping of `NavigationEstimateQuality.make` (use-aisle-confidence-in-navigation D1). `nil` = not modelled.
+    public var solverResidualMeters: Float?
+    public var geometryScore: Float?
 
     public init(
         t: TimeInterval,
@@ -97,7 +104,10 @@ public struct PositionEstimate: Equatable, Sendable {
         aisleProbability: Float? = nil,
         beaconsUsed: Int = 0,
         wasHeld: Bool = false,
-        display: PositionDisplay? = nil
+        display: PositionDisplay? = nil,
+        parametersOrigin: ParametersOrigin? = nil,
+        solverResidualMeters: Float? = nil,
+        geometryScore: Float? = nil
     ) {
         self.t = t
         self.strategy = strategy
@@ -110,6 +120,9 @@ public struct PositionEstimate: Equatable, Sendable {
         self.beaconsUsed = beaconsUsed
         self.wasHeld = wasHeld
         self.display = display
+        self.parametersOrigin = parametersOrigin
+        self.solverResidualMeters = solverResidualMeters
+        self.geometryScore = geometryScore
     }
 }
 
@@ -121,15 +134,23 @@ public struct PositioningStrategyContext {
     public var config: StabilizedNavigationConfig
     /// Reference RSSI at 1 m per beacon name from the layout or registry (`measuredPowerDbm`); empty = none.
     public var referenceRSSI: [String: Double]
+    /// Layout elements (shelves, walls, ...) for strategies that model the line of sight (grid Bayes); empty = free floor.
+    public var layoutElements: [LayoutElement]
+    /// Store radio parameters of the grid Bayes strategy (documented assumed defaults until a store profile exists).
+    public var radioProfile: StoreRadioProfile
 
     public init(
         beacons: [(name: String, point: SIMD2<Float>)],
         graph: IndoorGraph,
         bounds: CGRect,
         config: StabilizedNavigationConfig = .default,
-        referenceRSSI: [String: Double] = [:]
+        referenceRSSI: [String: Double] = [:],
+        layoutElements: [LayoutElement] = [],
+        radioProfile: StoreRadioProfile = .assumedDefaults
     ) {
         self.referenceRSSI = referenceRSSI
+        self.layoutElements = layoutElements
+        self.radioProfile = radioProfile
         self.beacons = beacons
         self.graph = graph
         self.bounds = bounds
@@ -143,7 +164,8 @@ public struct PositioningStrategyContext {
             graph: NavigationReplay.makeGraph(layout),
             bounds: CGRect(x: 0, y: 0, width: layout.gridSize.width, height: layout.gridSize.height),
             config: config,
-            referenceRSSI: NavigationReplay.layoutReferenceRSSI(layout)
+            referenceRSSI: NavigationReplay.layoutReferenceRSSI(layout),
+            layoutElements: layout.elements
         )
     }
 }

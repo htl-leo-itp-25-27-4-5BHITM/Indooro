@@ -86,7 +86,7 @@ For every offset hypothesis `o` and cell `i` the estimator SHALL add `−0.5·Σ
 - **THEN** none of them changes the belief and the counter of dropped observations is 4
 
 ### Requirement: Silent beacons score with a censored likelihood
-For every offset hypothesis `o` and cell `i` the estimator SHALL add `missWeight · Σ_{s silent} logPhi((threshold − o − mu[s][i]) / missSigma)`, where silent beacons are all layout beacons without a valid observation in the epoch, `threshold = −95` dBm, `missSigma = 6` dB, `missWeight = 1.0`, and `logPhi` is the natural logarithm of the standard normal distribution function, evaluated for `x ≤ −5` with the asymptotic series and otherwise with `erfc`. An epoch without any heard beacon SHALL apply only this term and the prediction.
+For every offset hypothesis `o` and cell `i` the estimator SHALL add `missWeight · Σ_{s silent} logPhi((threshold − o − mu[s][i]) / missSigma)`, where silent beacons are all layout beacons without a valid observation in the epoch, `threshold = −95` dBm, `missSigma = 6` dB, `missWeight = 1.0`, and `logPhi` is the natural logarithm of the standard normal distribution function, evaluated for `x ≤ −20` with the five-term asymptotic series and otherwise with `erfc` (the three-term series at `x = −5` is accurate only to about 3e-4, which would violate the 1e-9 tolerance below). An epoch without any heard beacon SHALL apply only this term and the prediction.
 
 #### Scenario: Silent beacon penalises nearby cells
 - **GIVEN** one silent beacon, offset 0, a cell with `mu = −70` and a cell with `mu = −100`

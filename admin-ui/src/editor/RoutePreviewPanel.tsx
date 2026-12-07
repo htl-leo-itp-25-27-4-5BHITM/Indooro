@@ -64,7 +64,7 @@ export function RoutePreviewPanel({ state, onSelect }: { state: RoutePreviewStat
       {chooser("end", "Ziel (B)", "B")}
       <div className="le-route-result" role="status" aria-live="polite" aria-busy={state.busy}>{line !== null && <p>{resultLine(line)}</p>}</div>
       {result?.computed && startOk && <div className="le-route-unreachable">
-        <h3>Vom Start aus nicht erreichbar</h3>
+        <h3>{result.unreachable.length === 0 ? "Erreichbarkeit vom Start aus" : "Vom Start aus nicht erreichbar"}</h3>
         {result.unreachable.length === 0 ? <p>Alle Ziele erreichbar</p> : <ul>{result.unreachable.map((item, index) => <li key={`${String(item.elementId)}-${index}`}>
           <button type="button" disabled={item.elementId === null} onClick={() => item.elementId !== null && onSelect(item.elementId)}><span aria-hidden="true">⬚</span> {unreachableText(item)}</button>
         </li>)}</ul>}

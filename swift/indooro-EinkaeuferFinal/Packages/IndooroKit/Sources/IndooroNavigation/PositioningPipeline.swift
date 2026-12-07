@@ -110,6 +110,9 @@ public struct PositioningTick: Sendable {
     public let projectedPoint: SIMD2<Float>?
     /// Anzeigezustand; `projectedPoint` bleibt ohne Loesung `nil`, `display` altert nach `positionHoldSeconds` zu `.unknown`.
     public let display: PositionDisplay
+    /// Residuum und Geometriewert der Solver-Loesung dieses Ticks; `nil` ohne Loesung.
+    public var solverResidualMeters: Float? = nil
+    public var geometryScore: Float? = nil
 }
 
 /// Pro-Tick-Kette der Ortung: RSSI-Fenster -> Messspeicher -> Solver -> Schaetzer -> Projektion.
@@ -217,7 +220,9 @@ public final class PositioningPipeline {
                 confidence: confidence,
                 wasHeld: false,
                 projectedPoint: nil,
-                display: displayWithoutLivePoint(at: timestamp)
+                display: displayWithoutLivePoint(at: timestamp),
+                solverResidualMeters: solved.residualMeters,
+                geometryScore: solved.geometryScore
             )
         }
 
@@ -229,7 +234,9 @@ public final class PositioningPipeline {
             confidence: confidence,
             wasHeld: estimate.wasHeld,
             projectedPoint: projection.projectedPoint,
-            display: .live(projection.projectedPoint)
+            display: .live(projection.projectedPoint),
+            solverResidualMeters: solved.residualMeters,
+            geometryScore: solved.geometryScore
         )
     }
 

@@ -1,4 +1,5 @@
 import XCTest
+import IndooroNavigation
 @testable import IndooroPilotSupport
 
 final class AppEnvironmentTests: XCTestCase {
@@ -18,6 +19,65 @@ final class AppEnvironmentTests: XCTestCase {
             XCTAssertNil(AppEnvironment.parseAPIURL(value))
         }
         XCTAssertEqual(AppEnvironment.parseAPIURL("https://example.org/api/")?.absoluteString, "https://example.org/api")
+    }
+    func testPositioningStrategyDefaultsToTrilateration() {
+        let resolved = AppEnvironment.resolvePositioningStrategy(infoValue: nil, environment: [:], isDebugBuild: true)
+        XCTAssertEqual(resolved.id, .trilateration)
+        XCTAssertNil(resolved.warning)
+        let empty = AppEnvironment.resolvePositioningStrategy(
+            infoValue: "  ", environment: ["INDOORO_POSITIONING_STRATEGY": ""], isDebugBuild: true
+        )
+        XCTAssertEqual(empty.id, .trilateration)
+        XCTAssertNil(empty.warning)
+    }
+    func testPositioningStrategyEnvironmentOnlyInDebugAndBeforeInfoPlist() {
+        let environment = ["INDOORO_POSITIONING_STRATEGY": "trilateration"]
+        XCTAssertEqual(
+            AppEnvironment.resolvePositioningStrategy(infoValue: "kalman2", environment: environment, isDebugBuild: true).id,
+            .trilateration
+        )
+        // Release ignores the variable: the Info.plist value (unknown here) decides and falls back.
+        let release = AppEnvironment.resolvePositioningStrategy(infoValue: "kalman2", environment: environment, isDebugBuild: false)
+        XCTAssertEqual(release.id, .trilateration)
+        XCTAssertEqual(release.warning, "unknown positioning strategy kalman2, using trilateration")
+    }
+    func testUnknownPositioningStrategyFallsBackWithOneWarning() {
+        let resolved = AppEnvironment.resolvePositioningStrategy(
+            infoValue: nil, environment: ["INDOORO_POSITIONING_STRATEGY": "kalman2"], isDebugBuild: true
+        )
+        XCTAssertEqual(resolved.id, .trilateration)
+        XCTAssertEqual(resolved.warning, "unknown positioning strategy kalman2, using trilateration")
+    }
+    func testReferenceOnlyPositioningStrategyIsRejectedInTheApp() {
+        let resolved = AppEnvironment.resolvePositioningStrategy(infoValue: "weightedCentroid", environment: [:], isDebugBuild: false)
+        XCTAssertEqual(resolved.id, .trilateration)
+        XCTAssertEqual(resolved.warning, "positioning strategy weightedCentroid is reference-only, using trilateration")
+    }
+    func testSettingsOverrideSelectsGridBayesOnlyInDebugAndEmptyKeepsDefault() {
+        let chosen = AppEnvironment.resolvePositioningStrategy(
+            infoValue: nil, environment: [:], isDebugBuild: true, override: "gridBayes"
+        )
+        XCTAssertEqual(chosen.id.rawValue, "gridBayes")
+        XCTAssertNil(chosen.warning)
+        // Release builds never read the settings value.
+        let release = AppEnvironment.resolvePositioningStrategy(
+            infoValue: nil, environment: [:], isDebugBuild: false, override: "gridBayes"
+        )
+        XCTAssertEqual(release.id, .trilateration)
+        // Empty (the "Standard" entry) and unset give the legacy default.
+        for value in ["", "  ", nil] as [String?] {
+            XCTAssertEqual(
+                AppEnvironment.resolvePositioningStrategy(infoValue: nil, environment: [:], isDebugBuild: true, override: value).id,
+                .trilateration
+            )
+        }
+        // The settings value wins over the DEBUG environment variable.
+        XCTAssertEqual(
+            AppEnvironment.resolvePositioningStrategy(
+                infoValue: nil, environment: ["INDOORO_POSITIONING_STRATEGY": "gridBayes"], isDebugBuild: true, override: "trilateration"
+            ).id,
+            .trilateration
+        )
     }
     func testArrivalTuningAcceptsOnlyPositiveFiniteNumbers() {
         XCTAssertEqual(AppEnvironment.parsePositiveSetting("2.5"), 2.5)
