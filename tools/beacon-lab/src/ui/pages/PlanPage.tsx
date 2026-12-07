@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { Beacon, DataIssue, FloorPlan, MapScale } from "../../core/types";
-import { floorPlanFromIndooroLayout } from "../../data/layout";
+import { floorPlanFromIndooroLayout, layoutDocumentToKeep } from "../../data/layout";
 import { FloorPlanMap } from "../../map";
 import { Badge, Button, Callout, Card, DataTable, Field, FileDrop, IssueList, Modal, NumberInput, PageHeader, SplitPane, Textarea, Toggle, type DataColumn } from "../components";
 import { useCampaign } from "../state/LabContext";
@@ -22,7 +22,7 @@ export function PlanPage() {
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
   const [scaleError, setScaleError] = useState<string | null>(null);
 
-  const [pending, setPending] = useState<{ plan: FloorPlan; beacons: Beacon[] } | null>(null);
+  const [pending, setPending] = useState<{ plan: FloorPlan; beacons: Beacon[]; document?: unknown } | null>(null);
   const [importIssues, setImportIssues] = useState<DataIssue[]>([]);
 
   // Re-sync the local edit state only when the stored campaign data actually changes (e.g. after a save or import).
@@ -67,9 +67,11 @@ export function PlanPage() {
     const file = files[0];
     if (!file) return;
     try {
-      const parsed = floorPlanFromIndooroLayout(JSON.parse(await readFileText(file)), file.name);
-      setImportIssues(parsed.issues);
-      setPending(parsed.issues.some((i) => i.severity === "error") ? null : { plan: parsed.plan, beacons: parsed.beacons });
+      const json: unknown = JSON.parse(await readFileText(file));
+      const parsed = floorPlanFromIndooroLayout(json, file.name);
+      const kept = layoutDocumentToKeep(json, file.name);
+      setImportIssues([...parsed.issues, ...kept.issues]);
+      setPending(parsed.issues.some((i) => i.severity === "error") ? null : { plan: parsed.plan, beacons: parsed.beacons, document: kept.document });
     } catch (e) {
       setPending(null);
       setImportIssues([{ severity: "error", code: "layout-json", message: `Datei ist kein gültiges JSON: ${e instanceof Error ? e.message : String(e)}` }]);
@@ -78,7 +80,9 @@ export function PlanPage() {
 
   const applyImport = async () => {
     if (!pending) return;
-    await saveCampaign({ ...campaign, floorPlan: pending.plan, beacons: pending.beacons });
+    // the new layout replaces the old one, so an old document must not survive (no document: no aisle figure)
+    const { layoutDocument: _old, ...rest } = campaign;
+    await saveCampaign({ ...rest, floorPlan: pending.plan, beacons: pending.beacons, ...(pending.document !== undefined ? { layoutDocument: pending.document } : {}) });
     setPending(null);
     setImportIssues([]);
     setSaveMsg("Layout übernommen. Maßstab bitte neu prüfen.");

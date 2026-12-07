@@ -13,7 +13,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-01 port-navigation-core-to-linux | 22 | 18 | 4 | 0 | 0 |
 | EP-02 define-spatial-store-model | 39 | 37 | 1 | 0 | 1 |
 | EP-03 extend-recording-format-provenance | 32 | 32 | 0 | 0 | 0 |
-| EP-04 fix-positioning-pipeline-defects | 31 | 27 | 0 | 1 | 3 |
+| EP-04 fix-positioning-pipeline-defects | 30 | 27 | 0 | 0 | 3 |
 | EP-05 add-positioning-strategy-interface | 27 | 25 | 2 | 0 | 0 |
 | EP-08 add-simulation-lab-core | 30 | 30 | 0 | 0 | 0 |
 | EP-09 add-positioning-benchmark-harness | 34 | 34 | 0 | 0 | 0 |
@@ -26,7 +26,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-19 add-layout-underlay-calibration | 8 | 8 | 0 | 0 | 0 |
 | EP-20 add-layout-save-concurrency-and-history | 12 | 12 | 0 | 0 | 0 |
 | EP-21 add-catalog-stable-product-key | 20 | 20 | 0 | 0 | 0 |
-| EP-22 add-belegplan-pdf-catalog-import | 27 | 25 | 0 | 2 | 0 |
+| EP-22 add-belegplan-pdf-catalog-import | 25 | 25 | 0 | 0 | 0 |
 | EP-23 add-editor-bulk-editing-and-templates | 25 | 25 | 0 | 0 | 0 |
 | EP-24 add-editor-route-preview | 14 | 13 | 0 | 0 | 1 |
 | EP-25 unify-ble-channel-model | 18 | 18 | 0 | 0 | 0 |
@@ -37,7 +37,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-30 fix-engineering-doc-drift | 12 | 12 | 0 | 0 | 0 |
 | EP-35 add-device-rssi-offset-calibration | 28 | 27 | 0 | 0 | 1 |
 | EP-38 optimize-shopping-route-order | 25 | 25 | 0 | 0 | 0 |
-| EP-40 add-guidance-instructions-model | 40 | 32 | 4 | 2 | 2 |
+| EP-40 add-guidance-instructions-model | 38 | 32 | 4 | 0 | 2 |
 | EP-41 add-offline-store-package | 28 | 26 | 2 | 0 | 0 |
 | EP-42 improve-product-search-relevance | 16 | 15 | 0 | 0 | 1 |
 | EP-44 add-product-availability-and-relocation | 39 | 39 | 0 | 0 | 0 |
@@ -64,10 +64,10 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-71 add-local-dev-stack | 14 | 11 | 3 | 0 | 0 |
 | EP-72 add-demo-store-seed | 9 | 9 | 0 | 0 | 0 |
 | EP-73 add-store-entrance-detection | 12 | 9 | 1 | 0 | 2 |
-| EP-74 add-ios-offline-store-package-client | 30 | 21 | 3 | 2 | 4 |
+| EP-74 add-ios-offline-store-package-client | 28 | 21 | 3 | 0 | 4 |
 | EP-78 add-ios-guidance-banner-ui | 25 | 16 | 9 | 0 | 0 |
-| EP-79 add-shopper-list-refresh-by-ids | 25 | 18 | 3 | 2 | 2 |
-| EP-80 add-ios-offer-stop-in-route | 25 | 14 | 3 | 3 | 5 |
+| EP-79 add-shopper-list-refresh-by-ids | 23 | 18 | 3 | 0 | 2 |
+| EP-80 add-ios-offer-stop-in-route | 23 | 14 | 3 | 1 | 5 |
 | EP-83 wire-generated-store-families-into-benchmark-corpus | 16 | 16 | 0 | 0 | 0 |
 | EP-86 add-backend-integration-tests-with-postgres-in-ci | 15 | 15 | 0 | 0 | 0 |
 | EP-92 make-backend-tests-port-safe | 16 | 13 | 3 | 0 | 0 |
@@ -95,7 +95,12 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-107 record-replay-binary-provenance | 13 | 11 | 0 | 0 | 2 |
 | EP-85 add-read-only-editor-mode-for-viewers | 10 | 6 | 0 | 0 | 4 |
 | EP-90 add-layout-version-retention | 19 | 17 | 0 | 0 | 2 |
-| **Total** | 1587 | 1455 | 54 | 17 | 61 |
+| EP-127 drop-unassertable-process-scenarios-from-specs | 1 | 1 | 0 | 0 | 0 |
+| EP-118 extend-pdf-decoded-size-guard-to-patterns-and-type3 | 8 | 7 | 0 | 0 | 1 |
+| EP-87 add-lab-aisle-correctness-metric | 14 | 13 | 0 | 0 | 1 |
+| **Total** | 1599 | 1476 | 54 | 6 | 63 |
+
+Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
 Not yet recorded: none (all backlog changes with status `merged` or `merged-open-human-tasks` listed in the summary have a section; the 17 changes EP-45, EP-49, EP-53, EP-54, EP-74, EP-78, EP-79, EP-80, EP-98, EP-104, EP-105, EP-106, EP-108, EP-109, EP-110, EP-111 and EP-113 were added by the scenario-matrix run of 2026-12-07)
 
@@ -221,7 +226,6 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 |---|---|---|---|
 | EP-04 | Blue Dot requires enough fresh beacon data | Three usable beacons are visible | IndooroPositioningTests/PositioningEngineTests::testTrackingAfterWarmupIsTrustedAndNearTruth (4 beacons: status tracking, trusted, within 1 m of truth, confidence >= low threshold) |
 | EP-04 | Blue Dot requires enough fresh beacon data | Fewer than three usable beacons are visible | IndooroPositioningTests/PositioningEngineTests::testTooFewBeaconsGivesNoTrustedPosition (one visible beacon: not trusted, not tracking; macOS-only target, not run on Linux); IndooroNavigationTests/LayoutAndGraphTests::testSolverNeedsThreeUsableBeacons (one and two usable beacons, or a third beacon out of range or without quality, give no solution; three give one) |
-| EP-04 | Blue Dot requires enough fresh beacon data | Single-beacon proximity fallback is shown | **fehlt** (conditional MAY scenario: no proximity fallback is implemented, so no test can assert it; drop the scenario by spec delta or test it when the fallback is built) |
 | EP-04 | Layout beacons are matched by identity with numeric fallback | Layout lacks major and minor | IndooroPositioningTests/BeaconIdentityMatchingTests::testFallbackInsideTheSameUUIDWhenLayoutLacksMajorAndMinor (`.fallback("Beacon 3")`) |
 | EP-04 | Layout beacons are matched by identity with numeric fallback | Foreign UUID with colliding minor | IndooroPositioningTests/BeaconIdentityMatchingTests::testForeignUUIDWithCollidingMinorIsUnmatched; IndooroPositioningTests/PositioningEngineTests::testUnmatchedIBeaconIsCountedAndStoresNoMeasurement (no measurement stored, identity counted in the unmatched list) |
 | EP-04 | Layout beacons are matched by identity with numeric fallback | Layout beacon without UUID | IndooroPositioningTests/BeaconIdentityMatchingTests::testLayoutBeaconWithoutUUIDIsNeverAFallbackCandidate |
@@ -620,8 +624,6 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 |---|---|---|---|
 | EP-22 | PDF import is a planned catalog ingestion capability | Current PDF conversion is used | service/PdfImportServiceBoundsTest::exportThenImportRoundTripReturnsItems, service/PdfImportServiceDetailedTest::parseExtractedTextStillDeduplicates (the conversion path returns items and writes no catalog) |
 | EP-22 | PDF import is a planned catalog ingestion capability | Belegplan session is created | admin/catalogimport/BelegplanImportServiceTest::roundTripOfFortySyntheticProductsIsUnchanged (status OPEN, diff, report, `upsertCalls` 0, product count unchanged); resource/admin/BelegplanImportResourceTest::createAnswers201WithSessionAndReport |
-| EP-22 | PDF import is a planned catalog ingestion capability | Future import implementation starts | **fehlt** (Prozess-Szenario (a later change must refine open details before coding); no automatable THEN, no test or doc check exists) |
-| EP-22 | PDF import is a planned catalog ingestion capability | Current runtime is described | **fehlt** (Dokumentationsaussage (no claim of automated production ingestion); no doc check or test asserts it) |
 | EP-22 | Belegplan upload creates an import session with a parse report | Synthetic Belegplan round trip | admin/catalogimport/BelegplanImportServiceTest::roundTripOfFortySyntheticProductsIsUnchanged (40 UNCHANGED, 0 NEW/CHANGED, report itemLines 40); admin/catalogimport/BelegplanImportOpenSearchTest::fortySyntheticProductsTwiceWriteNothingTheSecondTime (real index) |
 | EP-22 | Belegplan upload creates an import session with a parse report | Same file again while the session is open | admin/catalogimport/BelegplanImportServiceTest::sameFileAgainReplaysTheOpenSession (one session only); resource/admin/BelegplanImportResourceTest::replayAnswers200WithHeader (HTTP 200) |
 | EP-22 | Belegplan upload creates an import session with a parse report | Manager of another store | resource/admin/BelegplanImportResourceTest::foreignStoreIs403, ::anonymousIs401, ::otherRoleIs403 |
@@ -896,7 +898,6 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
 | EP-40 | Route guidance is a map line, not turn-by-turn MVP | Product route is available | partial: route computation and progress by IndooroNavigationTests/NavigationSessionTests::testRemainingRouteShrinksWithProgress and RoutingTests; the drawn route line on the map page is app UI without a test in this change |
-| EP-40 | Route guidance is a map line, not turn-by-turn MVP | Turn-by-turn is requested | **fehlt** (Prozess-Szenario (a future change must define generation, UI and recalculation first); no automatable THEN) |
 | EP-40 | Route guidance is a map line, not turn-by-turn MVP | Textual instruction accompanies the line | Lokal 5.2, 5.3 (StoreMapPage banner and `guidance` unit test, macOS/Xcode) |
 | EP-40 | Instructions are generated from route geometry only | Right turn after a straight leg | IndooroNavigationTests/GuidanceRouteTests::testRightTurnAfterStraightLeg |
 | EP-40 | Instructions are generated from route geometry only | Left turn | IndooroNavigationTests/GuidanceRouteTests::testLeftTurn |
@@ -931,7 +932,6 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-40 | Announcements are limited by a pure policy | Not trusted | IndooroNavigationTests/GuidanceAnnouncementTests::testNotTrustedIsNeverAnnouncedAndKeepsMemory |
 | EP-40 | Announcements are limited by a pure policy | Reset after a new route | IndooroNavigationTests/GuidanceAnnouncementTests::testResetAfterNewRoute |
 | EP-40 | Guidance does not change positions, routes or thresholds | Estimator and session code untouched | partial: scripts/ci/test_scenario_gaps.py::GuidanceModelStaysApartFromPositioning::test_guidance_sources_do_not_touch_pipeline_session_estimator_graph_or_config (no `Guidance*` source names the pipeline, session, estimator, graph or config types and none of the five files names guidance), ::test_coupling_check_flags_both_directions (failing fixture); this is a name-based coupling check, not the THEN (empty `git diff` of the five files, task 3.2 one-time) |
-| EP-40 | Guidance does not change positions, routes or thresholds | Existing tests unchanged | **fehlt** (one-time check at implementation time; no persistent test or CI step) |
 | EP-40 | The app shows the instruction and announces changes | Active route | Lokal 5.1, 5.2, 5.3 (NavigationSession `guidance` and StoreMapPage banner, macOS/Xcode) |
 | EP-40 | The app shows the instruction and announces changes | No route | Lokal 5.2, 5.3 (banner hidden without route, UI test identifier) |
 | EP-40 | The app shows the instruction and announces changes | New route after a reroute | Lokal 5.1, 5.3 (guidance route rebuilt and policy reset on `activeRoute` change; the policy reset itself: IndooroNavigationTests/GuidanceAnnouncementTests::testResetAfterNewRoute) |
@@ -1788,8 +1788,6 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
-| EP-79 | iOS app consumes a fixed set of anonymous routes | A new backend route is needed by the app | **fehlt** (review rule for proposals; no test or check reads proposals for the route statement) |
-| EP-79 | iOS app consumes a fixed set of anonymous routes | Backend changes a consumed route | **fehlt** (review rule for proposals; nothing checks that a proposal lists the iOS call sites) |
 | EP-79 | iOS app consumes a fixed set of anonymous routes | By-ids request is built | IndooroNetworkingTests/ProductsByIdsEndpointTests::testIdsAreDistinctSortedAndJoined, ::testStoreIdThenStoreCodeTrimmed |
 | EP-79 | Product availability fields are decoded tolerantly | Unknown availability value | IndooroModelsTests/ProductAvailabilityDecodingTests::testUnknownValueYieldsNoAvailabilityAndKeepsProduct |
 | EP-79 | Product availability fields are decoded tolerantly | Wrong type | IndooroModelsTests/ProductAvailabilityDecodingTests::testWrongTypeYieldsNoValueAndKeepsProduct, ::testLossyDecodingOfArrayKeepsProductWithBrokenAvailability |
@@ -1939,8 +1937,6 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-74 | The age and the limits of the stored data are shown | Truncated catalogue | IndooroOfflinePackageTests/OfflineStandTextTests::testTruncatedAddsSecondLine; IndooroOfflinePackageTests/OfflineCatalogueTests::testUnknownKeysAreIgnoredAndTruncatedIsRead |
 | EP-74 | The package core is portable and tested without Apple frameworks | Hash vectors | IndooroOfflinePackageTests/OfflineSHA256Tests::testEmptyInput, ::testAbc, ::testFourHundredFortyEightBitMessage, ::testOneMillionA |
 | EP-74 | The package core is portable and tested without Apple frameworks | No Apple import | partial: IndooroOfflinePackageTests/OfflineSourceScanTests::testNoForbiddenImport (source scan of Sources/IndooroOfflinePackage for the five modules; it does not prove the Linux build, which stays CI-Schritt swift-linux.yaml) |
-| EP-74 | iOS app consumes a fixed set of anonymous routes | A new backend route is needed by the app | **fehlt** (review rule for proposals; no test or check) |
-| EP-74 | iOS app consumes a fixed set of anonymous routes | Backend changes a consumed route | **fehlt** (review rule for proposals; no test or check) |
 | EP-74 | iOS app consumes a fixed set of anonymous routes | Offline package request is built | Tagged Lokal 3.1 (`IndooroNetworkingTests/OfflinePackageEndpointTests.swift` not written; open task, needs macOS/Xcode) |
 
 ## EP-80 add-ios-offer-stop-in-route
@@ -1949,8 +1945,6 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
-| EP-80 | iOS app consumes a fixed set of anonymous routes | A new backend route is needed by the app | **fehlt** (review rule for proposals; no test or check) |
-| EP-80 | iOS app consumes a fixed set of anonymous routes | Backend changes a consumed route | **fehlt** (review rule for proposals; no test or check) |
 | EP-80 | iOS app consumes a fixed set of anonymous routes | Offers request is built | IndooroNetworkingTests/StoreOffersEndpointTests::testPathMethodTimeoutAndRetry |
 | EP-80 | Offers are decoded tolerantly and unusable ones are dropped | Valid offer with place | IndooroModelsTests/StoreOfferDecodingTests::testValidOfferWithPlaceIsDecodedWithAllFields |
 | EP-80 | Offers are decoded tolerantly and unusable ones are dropped | Impossible date | IndooroModelsTests/StoreOfferDecodingTests::testImpossibleDateDropsOnlyThatOffer, ::testMalformedDateFormsAreDropped, ::testLeapDayIsAcceptedOnlyInLeapYears |
@@ -2282,3 +2276,47 @@ Abbreviations: `Parity` = `service/LayoutDocumentParityTest` (Java; cases run as
 | EP-94 | Every rejection rule of the backend validator is listed, and every difference is registered | Intentional divergences are visible | partial: PyParity::test_storegen_md_lists_the_divergence_ids asserts the set of `D-nn` ids in `tools/sim-lab/docs/STOREGEN.md` equals the ids of the file (D-01 to D-04); no test checks that reason and closing step are listed with them |
 | EP-94 | Parity checks run when either side changes | Validator-only change runs the Python side | PyCI::test_sim_lab_workflow_runs_when_only_the_java_side_changes (`LayoutDocumentValidator.java` and `LayoutDocumentParityTest.java` in `push.paths` and `pull_request.paths` of `sim-lab.yaml`) |
 | EP-94 | Parity checks run when either side changes | Fixture-only change runs the Java side | PyCI::test_backend_filter_runs_when_only_the_fixtures_change (`ci.yaml` `filters.backend` has `tools/sim-lab/storegen/parity/**` and `tools/sim-lab/storegen/fixtures/**`, not `tools/sim-lab/**`) |
+
+## EP-127 drop-unassertable-process-scenarios-from-specs
+
+Status in-progress (PR open). Quelle: Test gelesen, `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Tests/IndooroNetworkingTests/EndpointRequestTests.swift`. Die Zeile entsteht durch das eine Szenario, das diese Aenderung hinzufuegt.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-127 | iOS app consumes a fixed set of anonymous routes | Store list request is built | IndooroNetworkingTests/EndpointRequestTests::testListStores (GET, path `/mobile/stores`, `httpBody` nil, retry `.idempotentRead`) |
+
+## EP-118 extend-pdf-decoded-size-guard-to-patterns-and-type3
+
+Status merged-open-human-tasks (task 0.3 Mensch). Scope narrowed to font programs and Type 3 glyph procedures; also fixes the EP-108 JPEG2000 regression (raw COS XObject walk). Quelle: Suche im Testcode, Test gelesen; PR #508.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-118 | The decoded-size guard covers Type 3 glyph procedures and embedded font programs | Type 3 glyph procedure bomb is rejected | service/PdfImportServiceBudgetTest::type3GlyphProcedureBombIsRejectedAsMemory (`parseDetailed` and `importFromPdf` both throw reason MEMORY; an OutOfMemoryError would fail the test) |
+| EP-118 | The decoded-size guard covers Type 3 glyph procedures and embedded font programs | Embedded font program bomb is rejected | service/PdfImportServiceBudgetTest::fontFileBombIsRejectedAsMemory (`/FontFile2`, MEMORY); ::type0DescendantFontBombIsRejectedAsMemory (descendant font, MEMORY); ::fontInsideFormBombIsRejectedAsMemory (font in form resources, MEMORY) |
+| EP-118 | The decoded-size guard covers Type 3 glyph procedures and embedded font programs | Cycle and nesting of forms with fonts are rejected | service/PdfImportServiceBudgetTest::formCycleWithFontIsRejectedAsMemory (self-reachable form, MEMORY); ::fontChainOver16IsRejectedAsMemory (17 nested forms, MEMORY) |
+| EP-118 | The decoded-size guard covers Type 3 glyph procedures and embedded font programs | Legitimate fonts below the caps are parsed | partial: service/PdfImportServiceBudgetTest::sharedFontOnFiftyPagesIsCountedOnce asserts parse without exception for 50 pages sharing one 3 MiB font (would exceed 128 MiB if counted per use), but does not assert the total of about 3 MiB; the Type 3 part of the scenario is in a different PDF (::legitimateType3FontIsParsed) |
+| EP-118 | The decoded-size guard covers Type 3 glyph procedures and embedded font programs | Total cap applies across fonts and pages | service/PdfImportServiceBudgetTest::distinctFontsSumOverTheTotalCap (six pages with six distinct 25 MiB fonts, MEMORY) |
+| EP-118 | The decoded-size guard covers Type 3 glyph procedures and embedded font programs | Stream kinds the stripper does not read are not rejected | service/PdfImportServiceBudgetTest::patternAndImageStreamsAreNotDecoded (tiling pattern and image of 200 MiB each parse without exception) |
+| EP-118 | The decoded-size guard covers Type 3 glyph procedures and embedded font programs | Every glyph procedure counts, also when the shown code has a width | service/PdfImportServiceBudgetTest::type3ProcedureWithWidthsIsNotDecoded (20 MiB procedure with `/Widths` parses, 200 MiB procedure MEMORY) |
+| EP-118 | The decoded-size guard covers Type 3 glyph procedures and embedded font programs | Images are never decoded by the guard | service/PdfImportServiceBudgetTest::repositoryBelegplanPdfsAreParsed (`Demo_Belegplan.pdf` and `Belegplan_ocr.pdf` parse without exception) |
+
+## EP-87 add-lab-aisle-correctness-metric
+
+Status merged. Quelle: Tests gelesen, PR #518.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-87 | Evaluation results report aisle correctness from positions only | Estimate in the same aisle is correct | tools/beacon-lab/src/positioning/aisleCorrectness.test.ts::8 correct, 1 wrong, 1 undecided of 10 epochs (epochs 10, correct 8, wrong 1, undecided 1, failed 0, correctShare 0.8, four shares sum to 1) |
+| EP-87 | Evaluation results report aisle correctness from positions only | A failed estimate counts in the denominator | tools/beacon-lab/src/positioning/aisleCorrectness.test.ts::a failed estimate counts in the denominator (failed 2, correctShare 0.8, not 1) |
+| EP-87 | Evaluation results report aisle correctness from positions only | Truth outside every aisle is reported but not counted | tools/beacon-lab/src/positioning/aisleCorrectness.test.ts::truth outside every aisle is reported but not counted (truthOutsideAisle 2, all.epochs 10) |
+| EP-87 | Evaluation results report aisle correctness from positions only | Non-finite estimate does not crash | tools/beacon-lab/src/positioning/aisleCorrectness.test.ts::a non-finite estimate counts as undecided and does not throw |
+| EP-87 | Aisle segments come from the shared spatial model | CLI derives the model from the layout file | tools/beacon-lab/src/cli/headless.test.ts::--layout with a two-aisle layout gives results[0].aisle.model.aisleCount 2; tools/beacon-lab/src/cli/main.test.ts::--layout: results[0].aisle with the model of the layout file, labelled simulated, no gate |
+| EP-87 | Aisle segments come from the shared spatial model | Wrapped layout documents are accepted | tools/beacon-lab/src/positioning/aisleCorrectness.test.ts::aisleModelFromLayoutDocument accepts wrapped layout documents and gives the model of the unwrapped one; tools/beacon-lab/src/cli/headless.test.ts::the model is derived from a wrapped layout document too |
+| EP-87 | Walking epochs are reported separately from holds | Hold epochs are excluded from the walking figure | tools/beacon-lab/src/positioning/aisleCorrectness.test.ts::walking epochs are reported separately from holds (walking.correctShare 1, all.correctShare 10/15), ::without holds both figures are equal |
+| EP-87 | Missing layout or aisles gives no figure and says why | No layout document leaves results unchanged | tools/beacon-lab/src/positioning/pipeline.test.ts::without a model the result object has no `aisle` key and the same configHash as before (result equal apart from computedAt); tools/beacon-lab/src/cli/main.test.ts::--demo-plan: no aisle key and one info line on stderr; tools/beacon-lab/src/cli/headless.test.ts::without a layout file (demo plan) there is no aisle key and no layout document; tools/beacon-lab/src/cli/golden.test.ts::weighted-centroid on the synthetic sample matches samples/cli/expected-weighted-centroid.json |
+| EP-87 | Missing layout or aisles gives no figure and says why | Layout without aisles | tools/beacon-lab/src/positioning/aisleCorrectness.test.ts::a layout without aisles gives zero epochs, null shares and the note; tools/beacon-lab/src/positioning/pipeline.test.ts::a layout without aisles gives zero epochs and the note |
+| EP-87 | Missing layout or aisles gives no figure and says why | Scale other than one metre per cell | tools/beacon-lab/src/positioning/pipeline.test.ts::a scale other than 1 m per cell adds the cell-grid warning, scale 1 does not |
+| EP-87 | Aisle figures carry origin and uncertainty, and set no threshold | Few epochs are exploratory | tools/beacon-lab/src/positioning/aisleCorrectness.test.ts::30 epochs are exploratory, 100 are not; tools/beacon-lab/src/report/aisle.test.ts::flags few epochs as not reliable and shows no pass/fail mark ("nicht belastbar|explorativ") |
+| EP-87 | Aisle figures carry origin and uncertainty, and set no threshold | Simulated run is labelled | partial: Positioning page and report assert SIMULIERT, Lab-Näherung and no pass/fail (tools/beacon-lab/src/ui/pages/PositioningPage.test.tsx::a simulated run shows SIMULIERT next to the aisle figure (EP-87), ::with a layout document it shows the row 'Im richtigen Gang' with origin and Lab-Näherung, no pass/fail (EP-87); tools/beacon-lab/src/report/aisle.test.ts::has a row 'Im richtigen Gang' with share, interval and epoch count, ::flags few epochs as not reliable and shows no pass/fail mark); the CSV export has the `aisle_*` columns and `origin`, but no "Lab-Näherung" text and no test asserts it (tools/beacon-lab/src/report/aisle.test.ts::CSV gets aisle_correct_share, aisle_epochs and aisle_walking_correct_share with `aisle` checks columns only) |
+| EP-87 | Aisle figure is visible in the Lab and the exports | Report table row | tools/beacon-lab/src/report/aisle.test.ts::has a row 'Im richtigen Gang' with share, interval and epoch count |
+| EP-87 | Aisle figure is visible in the Lab and the exports | CSV without aisle keeps its columns | tools/beacon-lab/src/report/aisle.test.ts::CSV header is unchanged without `aisle`, and has no aisle column; tools/beacon-lab/src/cli/main.test.ts::--format csv gets the aisle columns only with a layout |
