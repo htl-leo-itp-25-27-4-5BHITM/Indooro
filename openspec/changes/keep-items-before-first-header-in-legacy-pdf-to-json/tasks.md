@@ -12,14 +12,14 @@
 
 ## 2. Fix
 
-- [ ] 2.1 `PdfImportService.parseExtractedText`: before the header loop add the lead block (`normalized.substring(0, headers.get(0).start)` parsed with `"?"`, `"?"` when the index is greater than 0), as in design decision 2. No other change in the file.
+- [x] 2.1 `PdfImportService.parseExtractedText`: before the header loop add the lead block (`normalized.substring(0, headers.get(0).start)` parsed with `"?"`, `"?"` when the index is greater than 0), as in design decision 2. No other change in the file.
 
 ## 3. Documentation
 
-- [ ] 3.1 `grep -n "pdf-to-json" docs/pilot-readiness/operations/CATALOG_REIMPORT.md`: no text says that lines above the first header are ignored; if one does, correct it. Otherwise note "no doc names the behaviour" in the PR.
+- [x] 3.1 `grep -n "pdf-to-json" docs/pilot-readiness/operations/CATALOG_REIMPORT.md`: no text says that lines above the first header are ignored; if one does, correct it. Otherwise note "no doc names the behaviour" in the PR.
 
 ## 4. Verification
 
-- [ ] 4.1 `cd backend/indooro_server && mvn -B -q test -Dtest='PdfImportServiceDetailedTest,PdfImportServiceBoundsTest,PdfImportServicePropertyTest,PdfBoundsResourceTest,PdfBudgetResourceTest' -Dquarkus.http.test-port=0`: all green (resource tests may need Docker; if not available, run the three service classes and list the rest as `(Lokal: Docker)`). Run `PdfImportServicePropertyTest` three times (new random seed per run).
-- [ ] 4.2 `git diff --stat origin/eng/integration -- api openspec/specs/shared-api backend/indooro_server/src/main/resources/META-INF` is empty (no contract change, so no contract gate and no R6 step).
-- [ ] 4.3 `npx -y @fission-ai/openspec@1.3.1 validate keep-items-before-first-header-in-legacy-pdf-to-json --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict` pass.
+- [x] 4.1 `cd backend/indooro_server && mvn -B -q test -Dtest='PdfImportServiceDetailedTest,PdfImportServiceBoundsTest,PdfImportServicePropertyTest,PdfBoundsResourceTest,PdfBudgetResourceTest' -Dquarkus.http.test-port=0`: all green (resource tests may need Docker; if not available, run the three service classes and list the rest as `(Lokal: Docker)`). Run `PdfImportServicePropertyTest` three times (new random seed per run).
+- [x] 4.2 `git diff --stat origin/eng/integration -- api openspec/specs/shared-api backend/indooro_server/src/main/resources/META-INF` is empty (no contract change, so no contract gate and no R6 step).
+- [x] 4.3 `npx -y @fission-ai/openspec@1.3.1 validate keep-items-before-first-header-in-legacy-pdf-to-json --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict` pass.
