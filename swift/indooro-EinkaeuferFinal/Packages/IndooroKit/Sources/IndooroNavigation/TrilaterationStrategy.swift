@@ -32,7 +32,7 @@ public final class TrilaterationStrategy: PositionEstimating {
         switch observation.source {
         case .rssi:
             guard observation.rssi != 0, observation.rssi != 127 else { return }
-            samples.record(name: observation.beacon, rssi: observation.rssi, timestamp: observation.t, txPower: observation.txPower)
+            samples.record(name: observation.beacon, rssi: observation.rssi, timestamp: observation.t, txPower: observation.txPower, measuredPower: observation.measuredPower)
         case .ranging:
             let quality = PositioningPipeline.rangingQuality(
                 rssi: observation.rssi,
@@ -103,7 +103,8 @@ public final class TrilaterationStrategy: PositionEstimating {
                 distanceMeters: measurement.distanceMeters,
                 lastSeenAt: measurement.lastSeenAt,
                 quality: measurement.quality,
-                txPower: samples.txPower[name]
+                // As the app's debug view always showed it: only for the RSSI source, never for ranging.
+                txPower: selection.source == .rssi ? samples.txPower[name] : nil
             )
         }
         return readings
