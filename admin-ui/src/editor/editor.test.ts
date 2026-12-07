@@ -115,7 +115,8 @@ test("old ids are normalized, created elements snap and stay in bounds", () => {
   assert.deepEqual([state.document.elements[3].x, state.document.elements[3].y], [36, 0]);
   state = applyCommand(state, { type: "delete", id: "new" });
   assert.equal(state.document.elements.length, 3);
-  assert.equal(isDirty(state), true);
+  assert.equal(isDirty(state), false, "create then delete returns to the clean assigned load");
+  assert.equal(state.idsPending, true);
 });
 
 test("new and repaired element IDs remain safe JSON integers for the existing iOS decoder", () => {

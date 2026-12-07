@@ -60,6 +60,8 @@ export interface EditorState {
   past: LayoutDocument[];
   future: LayoutDocument[];
   savedSignature: string;
+  /** True while ids assigned at load are not yet persisted (cleared by `markSaved`). Not part of the document signature. */
+  idsPending: boolean;
   /** Selection in selection order. Memory only: never part of the persisted layout. */
   selectedIds: ElementId[];
   /** Always the last entry of `selectedIds`, or null. */
@@ -95,14 +97,28 @@ export function documentSignature(document: LayoutDocument): string {
   return JSON.stringify(content);
 }
 
-export function createEditorState(document: LayoutDocument): EditorState {
-  const copy = clone(document);
-  const ids = new Set(copy.elements.map((element) => String(element.id)));
-  copy.elements = copy.elements.map((element) => {
+/**
+ * Gives every element without an id (missing or null) a positive integer id, in array order, starting after the
+ * largest positive integer id and skipping ids in use. Deterministic: the same document always yields the same ids.
+ */
+export function assignMissingIds(document: LayoutDocument): { document: LayoutDocument; assigned: number } {
+  const used = new Set(document.elements.filter((element) => element.id !== undefined && element.id !== null).map((element) => String(element.id)));
+  let next = document.elements.reduce((max, element) => (isMobileElementId(element.id) && element.id > max ? element.id : max), 0) + 1;
+  let assigned = 0;
+  const elements = document.elements.map((element) => {
     if (element.id !== undefined && element.id !== null) return element;
-    return { ...element, id: freshNumericId(ids) };
+    while (used.has(String(next)) && next <= Number.MAX_SAFE_INTEGER) next += 1;
+    let id: number;
+    if (next <= Number.MAX_SAFE_INTEGER) { id = next; used.add(String(id)); next += 1; } else id = freshNumericId(used);
+    assigned += 1;
+    return { ...element, id };
   });
-  return { document: copy, past: [], future: [], selectedIds: [], selectedId: null, savedSignature: documentSignature(document) };
+  return { document: { ...document, elements }, assigned };
+}
+
+export function createEditorState(document: LayoutDocument): EditorState {
+  const { document: copy, assigned } = assignMissingIds(clone(document));
+  return { document: copy, past: [], future: [], selectedIds: [], selectedId: null, savedSignature: documentSignature(copy), idsPending: assigned > 0 };
 }
 
 /** Import is one undoable edit and never changes the last server-saved signature. */
@@ -146,7 +162,7 @@ export function isDirty(state: EditorState): boolean {
 }
 
 export function markSaved(state: EditorState, savedDocument: LayoutDocument = state.document): EditorState {
-  return { ...state, savedSignature: documentSignature(savedDocument) };
+  return { ...state, savedSignature: documentSignature(savedDocument), idsPending: false };
 }
 
 export function selectElement(state: EditorState, id: ElementId | null): EditorState {
