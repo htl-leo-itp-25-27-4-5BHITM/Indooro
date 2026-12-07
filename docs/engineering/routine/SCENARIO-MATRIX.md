@@ -94,7 +94,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-120 fix-no-truth-warning-for-continuous-only-recordings | 11 | 11 | 0 | 0 | 0 |
 | EP-107 record-replay-binary-provenance | 13 | 11 | 0 | 0 | 2 |
 | EP-85 add-read-only-editor-mode-for-viewers | 10 | 10 | 0 | 0 | 0 |
-| EP-90 add-layout-version-retention | 19 | 17 | 0 | 0 | 2 |
+| EP-90 add-layout-version-retention | 19 | 18 | 0 | 0 | 1 |
 | EP-127 drop-unassertable-process-scenarios-from-specs | 1 | 1 | 0 | 0 | 0 |
 | EP-118 extend-pdf-decoded-size-guard-to-patterns-and-type3 | 8 | 8 | 0 | 0 | 0 |
 | EP-87 add-lab-aisle-correctness-metric | 14 | 14 | 0 | 0 | 0 |
@@ -107,7 +107,10 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-84 add-ci-gates-for-simulated-outputs | 18 | 18 | 0 | 0 | 0 |
 | EP-152 hide-unavailable-products-in-offline-store-package | 5 | 5 | 0 | 0 | 0 |
 | EP-137 label-lab-aisle-figure-in-csv-export | 4 | 4 | 0 | 0 | 0 |
-| **Total** | 1659 | 1565 | 54 | 1 | 39 |
+| EP-163 reject-non-finite-figures-in-positioning-verdict | 6 | 6 | 0 | 0 | 0 |
+| EP-164 keep-items-before-first-header-in-legacy-pdf-to-json | 4 | 4 | 0 | 0 | 0 |
+| EP-117 make-by-ids-endpoint-init-non-trapping | 4 | 4 | 0 | 0 | 0 |
+| **Total** | 1673 | 1580 | 54 | 1 | 38 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -1867,18 +1870,18 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
-| EP-49 | Store staff roles below the store manager | Viewer lists stores | admin/service/StoreStaffScopeServiceTest::viewerAndEditorListOnlyTheirOwnStore (real `AdminAccessService` and `StoreAdminService.listStores` over two stores: the page contains only store A and the count is 1 for viewer and editor, admin sees 2) |
+| EP-49 | Store staff roles below the store manager | Viewer lists stores | admin/service/StoreStaffScopeServiceTest::viewerAndEditorListOnlyTheirOwnStore (real `AdminAccessService` and `StoreAdminService.listStores` over two stores: the page contains only store A and the count is 1 for viewer and editor, admin sees 2); resource/admin/StoreStaffListStoresResourceTest::viewerListsOnlyTheAssignedStore, ::editorListsOnlyTheAssignedStore (REST `GET /api/stores`, real resource and services over mocked repositories: body holds only the assigned store, totalElements 1; control ::adminControlListsBothStores sees 2; mutation check: `effectiveStoreFilter(null)` replaced by `null` in `StoreAdminService.listStores` fails both) |
 | EP-49 | Store staff roles below the store manager | Editor requests another store | admin/service/AdminAccessServiceStoreScopeTest::storeStaffRolesHaveTheScopeOfTheStoreManager (`requireStoreAccess` of another store throws Forbidden for editor and viewer) |
 | EP-49 | Store staff roles below the store manager | Role in token differs from assignment | resource/admin/StoreStaffRoleTokenMismatchPostgresTest::readIsForbiddenWhenTheTokenRoleDiffersFromTheAssignment, ::writeIsForbiddenWhenTheTokenRoleDiffersFromTheAssignmentAndNothingIsStored (real `AdminAccessService` and PostgreSQL assignment `store-viewer`, token only `store-editor`: layout reads and layout save answer 403, no version stored; control ::matchingViewerTokenReadsButStillCannotWrite answers 200 for the read; mutation check: removing the role comparison in `AdminAccessService.resolveUser` fails the read test) |
-| EP-49 | Store staff roles below the store manager | Existing store manager unchanged | resource/admin/StoreStaffRoleResourceTest::storeManagerSavesALayoutAssignsABeaconUpsertsAProductAndArchivesABeacon (store-manager saves a layout (201), assigns a beacon (200), upserts a product (204, store scope set) and archives a beacon, services reached); ::storeManagerKeepsStoreManagementOnTheRoleLayer; admin/service/AdminAccessServiceStoreScopeTest::storeManagerMayAccessOwnStore |
+| EP-49 | Store staff roles below the store manager | Existing store manager unchanged | resource/admin/StoreStaffRoleResourceTest::storeManagerSavesALayoutAssignsABeaconUpsertsAProductAndArchivesABeacon (store-manager saves a layout (201), assigns a beacon (200), upserts a product (204, store scope set) and archives a beacon (200 with the service response serialised, body id; the status field is the stub's and not asserted; mutation check: archive resource answering 204 fails), services reached); ::storeManagerKeepsStoreManagementOnTheRoleLayer; admin/service/AdminAccessServiceStoreScopeTest::storeManagerMayAccessOwnStore |
 | EP-49 | Store viewer is read-only | Viewer reads layout and readiness | resource/admin/StoreStaffRoleResourceTest::viewerReadsLayoutAndBeacons (layout current, versions, beacons answer 200); resource/admin/StoreStaffRoleMatrixTest::everyReadOfTheStoreResourcesIncludesBothStaffRoles (readiness reads list both staff roles) |
 | EP-49 | Store viewer is read-only | Viewer tries to save a layout | resource/admin/StoreStaffRoleResourceTest::viewerGetsForbiddenOnEveryWriteWithoutTouchingTheServices (403, services never called, so no version stored); admin/service/StoreStaffRoleServiceTest::viewerCannotSaveOrActivateOrRestoreALayout |
 | EP-49 | Store viewer is read-only | Viewer tries a product or beacon mutation | resource/admin/StoreStaffRoleResourceTest::viewerGetsForbiddenOnEveryWriteWithoutTouchingTheServices; admin/service/StoreStaffRoleServiceTest::viewerCannotUpdateAssignReleaseOrArchiveABeacon; resource/admin/StoreStaffRoleMatrixTest::viewerIsNeverListedOnAMutatingMethod |
 | EP-49 | Store viewer is read-only | Service called without the resource | admin/service/AdminAccessServiceStoreScopeTest::requireWriteRejectsOnlyTheViewer; admin/service/StoreStaffRoleServiceTest::viewerCannotSaveOrActivateOrRestoreALayout (service level, Forbidden before any repository write) |
-| EP-49 | Store editor maintains content but not the store itself | Editor saves a layout and assigns a beacon | partial: resource/admin/StoreStaffRoleResourceTest::editorSavesALayout asserts the save succeeds with services mocked; assigning a beacon and the audit entry naming the acting user are not asserted |
+| EP-49 | Store editor maintains content but not the store itself | Editor saves a layout and assigns a beacon | partial: resource/admin/StoreStaffRoleResourceTest::editorSavesALayout (save succeeds, services mocked); admin/service/BeaconAssignmentStoreStaffRoleTest::editorAssignsAFreeBeaconToTheOwnStore (real `AdminAccessService`, assignment persisted, ASSIGN audit call made); the audit entry naming the acting user is not asserted (waits for EP-48) |
 | EP-49 | Store editor maintains content but not the store itself | Editor updates the store | resource/admin/StoreStaffRoleResourceTest::editorCannotManageTheStoreOrCreateBeacons; admin/service/StoreStaffRoleServiceTest::viewerAndEditorCannotUpdateOrArchiveTheStore; resource/admin/StoreStaffRoleMatrixTest::storeManagementIsClosedToTheEditor |
 | EP-49 | Store editor maintains content but not the store itself | Editor archives a beacon | admin/service/StoreStaffRoleServiceTest::editorCannotArchiveABeacon |
-| EP-49 | Store editor maintains content but not the store itself | Editor outside own store | admin/service/StoreStaffScopeServiceTest::editorAssigningABeaconToAnotherStoreIsForbiddenAndAssignsNothing (real `BeaconAdminService.assignBeacon`: Forbidden, nothing persisted); resource/admin/StoreStaffRoleResourceTest::editorAssigningABeaconToAnotherStoreGets403WithoutAssignment (403 error envelope) |
+| EP-49 | Store editor maintains content but not the store itself | Editor outside own store | admin/service/StoreStaffScopeServiceTest::editorAssigningABeaconToAnotherStoreIsForbiddenAndAssignsNothing (real `BeaconAdminService.assignBeacon`: Forbidden, nothing persisted); resource/admin/StoreStaffRoleResourceTest::editorAssigningABeaconToAnotherStoreGets403WithoutAssignment (403 error envelope); also admin/service/BeaconAssignmentStoreStaffRoleTest::editorAssigningToAnotherStoreIsForbiddenAndNothingIsStored (real `AdminAccessService`, Forbidden, nothing persisted or audited), ::editorCannotTakeABeaconOverFromAnotherStore (beacon of store B stays assigned); admin/service/AdminAccessServiceStoreScopeTest::storeStaffRolesHaveTheScopeOfTheStoreManager; mutation check: removing `requireStoreAccess` from `BeaconAdminService.assignBeacon` fails the first test |
 | EP-49 | New mutating endpoints are not writable by viewers by default | Mutating method added with the class-level role list | resource/admin/StoreStaffRoleMatrixTest::viewerIsNeverListedOnAMutatingMethod, ::scanFindsTheStoreResources (scans the store resources, failure names resource and method) |
 | EP-49 | Access assignments accept the store staff roles | Admin creates a viewer for one store | admin/service/AccessAssignmentServiceTest::createsStoreEditorAndViewerForOneStoreAndAuditsTheRole; resource/admin/AccessAssignmentResourceTest::adminCreatesStoreEditorAndViewerAssignments |
 | EP-49 | Access assignments accept the store staff roles | Editor without store or with region | admin/service/AccessAssignmentServiceTest::storeStaffRolesNeedAStoreAndGetNoRegion |
@@ -2215,7 +2218,7 @@ Status merged-open-human-tasks (tasks 0.4, 6.2 Mensch: TD-21 retention count; 5.
 | EP-90 | Layout version history is bounded per store when retention is configured | Fresh restore copy is kept | LayoutVersionPurgerPostgresTest::freshRestoreCopyIsKept (version 10 DRAFT with restore note, N=2: 9 and 10 remain, 1 gone). Note: version 10 lies inside the newest 2 anyway, so the restore exception itself is not isolated |
 | EP-90 | Layout version history is bounded per store when retention is configured | Off by default | DataRetentionJobTest::layoutVersionsStepIsSkippedAtZero (no purge at 0); LayoutVersionPurgerPostgresTest::keepZeroDeletesNothing (keep 0, 12 rows stay); LayoutVersionRetentionTest::zeroOrNegativeKeepDeletesNothingAndRunsNoQuery (no query, no purge). Note: 12 rows, not 100; default value 0 via RetentionPolicyTest |
 | EP-90 | Layout version history is bounded per store when retention is configured | Other stores are not touched | LayoutVersionPurgerPostgresTest::otherStoresAreNotTouched (store A 8 to 12 remain, store B 1, 2, 3 remain, purgeAll(5)) |
-| EP-90 | Layout version history is bounded per store when retention is configured | Next version number after a purge | partial: LayoutVersionPurgerPostgresTest::nextVersionNumberAfterAPurgeIsNotReused asserts `LayoutVersionRepository.nextVersionNo` returns 13; the save of a new version (StoreLayoutAdminService takes its number from nextVersionNo) is not asserted |
+| EP-90 | Layout version history is bounded per store when retention is configured | Next version number after a purge | LayoutVersionPurgerPostgresTest::nextVersionNumberAfterAPurgeIsNotReused (`nextVersionNo` 13); ::saveAfterAPurgeTakesTheNumberAfterTheNewestAndNeverAPurgedOne (`StoreLayoutAdminService.saveLayoutVersion` after purging 12 to 5 rows creates version 13); ::restoreAfterAPurgeTakesTheNumberAfterTheNewestAndNeverAPurgedOne (restore creates 13); ::saveAndRestoreKeepCountingUpAcrossRepeatedPurges (13, 14, 15 with purges in between). Run in CI only (needs PostgreSQL) |
 | EP-90 | Layout version history is bounded per store when retention is configured | Purged version is not found | LayoutVersionPurgerPostgresTest::purgedVersionIsNotFoundThroughTheApi (purged id, GET /api/stores/{storeId}/layout/versions/{id} gives 404) |
 | EP-90 | Layout version history is bounded per store when retention is configured | Locked store is skipped | partial: LayoutVersionRetentionTest::lockTimeoutOfOneStoreLetsOthersRunAndEndsWithFailureNamingSkippedCount (lock error only mocked as WebApplicationException 409; store B purge called; ends with IllegalStateException naming "skipped"; rows of store A and the FAILED record at step level are not asserted) |
 | EP-90 | Layout version history is bounded per store when retention is configured | Second run changes nothing | LayoutVersionPurgerPostgresTest::secondRunDeletesNothing (second purge returns 0, 5 rows remain) |
@@ -2452,3 +2455,38 @@ Status in progress (PR #560). Quelle: Suche im Testcode, Test gelesen. UNAVAILAB
 | EP-152 | Catalogue part shows relocated products at their current place | Product without availability data keeps its bytes | service/offline/OfflinePackageBuilderTest::productsWithoutAvailabilityDataKeepTheirGoldenBytesAndVersion (literal JSON and SHA-256 produced with the unchanged builder; the `packageVersion` follows from the part version by the manifest formula, pinned by OfflinePackageBuilderTest::manifestHasPartsInFixedOrderAndTheDocumentedVersionFormula) |
 | EP-152 | Catalogue part shows relocated products at their current place | Relocation changes the part version | service/offline/OfflinePackageServiceTest::relocationBetweenTwoBuildsChangesOnlyTheCatalogueAndPackageVersion (settable clock, 29 999 ms same, 30 000 ms new) |
 | EP-152 | Catalogue part shows relocated products at their current place | Relocation does not add or remove entries | service/offline/OfflinePackageBuilderTest::relocationAddsAndRemovesNoEntryAndKeepsOrderAndCount; ::cataloguePartNeverContainsAvailabilityFields |
+
+## EP-163 reject-non-finite-figures-in-positioning-verdict
+
+Status merged-open-human-tasks (open: 3.4 Mensch, archive order). Quelle: Tests gelesen, Review #581.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-163 | Non-finite figures are never computed | NaN candidate figures | scripts/field/test_positioning_verdict.py::NonFiniteFigureTests::test_nan_candidate_figures_reject_all_runs_and_the_verdict_is_exploratory |
+| EP-163 | Non-finite figures are never computed | Infinite figure in either strategy | scripts/field/test_positioning_verdict.py::NonFiniteFigureTests::test_infinite_candidate_p90_is_not_computable; ::test_negative_infinite_baseline_median_is_not_computable |
+| EP-163 | Non-finite figures are never computed | Non-finite epoch count | scripts/field/test_positioning_verdict.py::NonFiniteFigureTests::test_non_finite_epoch_count_does_not_count |
+| EP-163 | Non-finite figures are never computed | Integer beyond the float range | scripts/field/test_positioning_verdict.py::NonFiniteFigureTests::test_integer_beyond_the_float_range_is_not_computable_and_raises_nothing |
+| EP-163 | Non-finite figures are never computed | Legacy schema is covered | scripts/field/test_positioning_verdict.py::NonFiniteFigureTests::test_legacy_v1_engine_nan_is_exploratory; ::test_legacy_v1_infinite_figures_are_not_computable |
+| EP-163 | Non-finite figures are never computed | Finite input is unchanged | scripts/field/test_positioning_verdict.py::NonFiniteFigureTests::test_finite_equal_runs_are_still_equivalent (plus reviewer diff of old/new output on the 4 repo comparison files: identical) |
+
+## EP-164 keep-items-before-first-header-in-legacy-pdf-to-json
+
+Status merged. Quelle: Tests gelesen, Review #582, CI backend-test auf e6c2b798.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-164 | Legacy conversion keeps item lines above the first header | Items above the first header are kept | backend/indooro_server/src/test/java/at/htl/service/PdfImportServiceDetailedTest::legacyKeepsItemsAboveFirstHeader (category and meter "?"); ::legacyNoiseAboveFirstHeaderAddsNothing |
+| EP-164 | Legacy conversion keeps item lines above the first header | Legacy and detailed parser agree | backend/indooro_server/src/test/java/at/htl/service/PdfImportServiceDetailedTest::legacyAndDetailedParserAgreeOnLayoutCodes |
+| EP-164 | Legacy conversion keeps item lines above the first header | A layout code above and below the first header | backend/indooro_server/src/test/java/at/htl/service/PdfImportServiceDetailedTest::legacyDedupKeepsFirstOccurrenceAcrossLeadBlock |
+| EP-164 | Legacy conversion keeps item lines above the first header | Text without lead items is unchanged | backend/indooro_server/src/test/java/at/htl/service/PdfImportServiceDetailedTest::legacyTextStartingWithHeaderIsUnchanged |
+
+## EP-117 make-by-ids-endpoint-init-non-trapping
+
+Status in review (PR draft #553). Quelle: Tests gelesen; Szenarien aus openspec/changes/make-by-ids-endpoint-init-non-trapping. `IndooroNetworkingTests` laufen nur im macOS-Job `swift-tests`; bis dahin nicht ausgefuehrt.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-117 | By-ids request refuses more than 100 ids without crashing | 101 distinct ids | IndooroNetworkingTests/ProductsByIdsEndpointTests::testHundredAndOneDistinctIdsThrow; ::testCountIsMeasuredOnDistinctIds (macOS job only) |
+| EP-117 | By-ids request refuses more than 100 ids without crashing | Duplicates do not count twice | IndooroNetworkingTests/ProductsByIdsEndpointTests::testDuplicatesDoNotCountTwice (macOS job only) |
+| EP-117 | By-ids request refuses more than 100 ids without crashing | Exactly 100 ids | IndooroNetworkingTests/ProductsByIdsEndpointTests::testHundredIdsAreAccepted (macOS job only) |
+| EP-117 | By-ids request refuses more than 100 ids without crashing | The limit matches the refresh batch size | IndooroNetworkingTests/ProductsByIdsEndpointTests::testMaxIDsMatchesRefreshBatchSize (macOS job only) |
