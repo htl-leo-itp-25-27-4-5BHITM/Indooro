@@ -225,3 +225,54 @@ def test_case_count_and_summary(capsys):
     with capsys.disabled():
         print(f"\nlayout parity: {total} cases, {sum('divergence' in c for c in DOC['cases'])} divergent "
               f"({', '.join(divergent)})")
+
+
+# ------------------------------------------------------------------ negative controls (EP-140)
+# Each test feeds one deliberate drift to a guard above and asserts the failure text. Mutation per test:
+#   wrong expect.python          -> test_case fails with `parity mismatch: case <id>`
+#   missing expect.python flip   -> same guard, the other direction (accept expected, copy rejects)
+#   minCases above the count     -> test_case_count_and_summary fails
+
+def _case_by_id(case_id: str) -> dict:
+    return copy.deepcopy(next(c for c in DOC["cases"] if c["id"] == case_id))
+
+
+def test_case_fails_naming_the_case_when_expect_python_is_wrong_accept():
+    drifted = _case_by_id("id-duplicate")  # the copy rejects a duplicate id
+    drifted["expect"]["python"] = "accept"
+    with pytest.raises(pytest.fail.Exception) as info:
+        test_case(drifted)
+    text = str(info.value)
+    assert "parity mismatch: case id-duplicate" in text
+    assert "(rule id-duplicate)" in text and "expects python=accept, copy gave reject" in text
+    assert "validate.py" in text  # the message tells where to fix it
+
+
+def test_case_fails_naming_the_case_when_expect_python_is_wrong_reject():
+    drifted = _case_by_id("elements-5000")  # the copy accepts 5000 elements
+    drifted["expect"]["python"] = "reject"
+    with pytest.raises(pytest.fail.Exception) as info:
+        test_case(drifted)
+    text = str(info.value)
+    assert "parity mismatch: case elements-5000" in text
+    assert "expects python=reject, copy gave accept" in text
+
+
+def test_case_passes_for_the_unmutated_control_cases():
+    test_case(_case_by_id("id-duplicate"))
+    test_case(_case_by_id("elements-5000"))
+
+
+def test_case_count_below_min_cases_fails_with_both_numbers(monkeypatch):
+    monkeypatch.setitem(DOC, "minCases", len(DOC["cases"]) + 1)
+    with pytest.raises(AssertionError) as info:
+        test_case_count_and_summary(None)
+    text = str(info.value)
+    assert f"layout parity: {len(DOC['cases'])} cases, minCases is {len(DOC['cases']) + 1}" in text
+    assert "deleting cases needs a visible change of minCases" in text
+
+
+def test_deleting_a_case_below_min_cases_fails(monkeypatch):
+    monkeypatch.setitem(DOC, "cases", DOC["cases"][:-1])
+    with pytest.raises(AssertionError, match=r"layout parity: 107 cases, minCases is 108"):
+        test_case_count_and_summary(None)

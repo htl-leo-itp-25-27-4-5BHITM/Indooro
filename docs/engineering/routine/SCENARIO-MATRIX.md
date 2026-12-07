@@ -71,7 +71,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-83 wire-generated-store-families-into-benchmark-corpus | 16 | 16 | 0 | 0 | 0 |
 | EP-86 add-backend-integration-tests-with-postgres-in-ci | 15 | 15 | 0 | 0 | 0 |
 | EP-92 make-backend-tests-port-safe | 16 | 13 | 3 | 0 | 0 |
-| EP-94 add-generator-validator-parity-check | 22 | 18 | 0 | 0 | 4 |
+| EP-94 add-generator-validator-parity-check | 22 | 21 | 0 | 0 | 1 |
 | EP-95 fix-ops-script-test-discovery | 5 | 5 | 0 | 0 | 0 |
 | EP-96 improve-search-compound-query-matching | 6 | 6 | 0 | 0 | 0 |
 | EP-97 accept-readiness-enum-additions-in-contract-ledger | 12 | 7 | 5 | 0 | 0 |
@@ -105,7 +105,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-121 stabilize-ios-store-card-opening-in-ui-tests | 7 | 4 | 0 | 1 | 2 |
 | EP-125 prove-jqwik-shrinking-and-seed-replay | 4 | 3 | 0 | 0 | 1 |
 | EP-137 label-lab-aisle-figure-in-csv-export | 4 | 4 | 0 | 0 | 0 |
-| **Total** | 1636 | 1531 | 54 | 1 | 50 |
+| **Total** | 1636 | 1534 | 54 | 1 | 47 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -2262,11 +2262,11 @@ Abbreviations: `Parity` = `service/LayoutDocumentParityTest` (Java; cases run as
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
 | EP-94 | Backend layout rejection rules are covered by the parity inventory | Rejected case carries its rule | Parity::everyCaseMatchesTheFile (dynamic test `id-duplicate`: `publish` asserts status 400, `checkCase` asserts the message ends with the listed literal of `id-duplicate`) |
-| EP-94 | Backend layout rejection rules are covered by the parity inventory | Reworded message | partial: Parity::everyCaseMatchesTheFile asserts the unchanged message ends with the listed literal; no mutation test, no test rewords a message or crafts a mismatching case; guard at LayoutDocumentParityTest.java:179 (`the message must end with '<literal>'`, names the case id) |
+| EP-94 | Backend layout rejection rules are covered by the parity inventory | Reworded message | LayoutDocumentParityTest::rewordedMessageLiteralFailsNamingTheCase (mutation: listed literal of `id-duplicate` reworded, `checkCase` fails with `parity mismatch: case id-duplicate` and `the message must end with ...`), ::unmutatedControlCasesPass; Parity::everyCaseMatchesTheFile on the real file |
 | EP-94 | Backend layout rejection rules are covered by the parity inventory | Element count limit | Parity::everyCaseMatchesTheFile (dynamic tests `elements-5001` rejected with literal of `element-count`, `elements-5000` accepted); PyParity::test_case[elements-5000], [elements-5001] |
 | EP-94 | The generator's copy of the backend document rules is pinned by shared parity cases | Copy and backend agree on every case | Parity::everyCaseMatchesTheFile (all 108 cases plus `case count and summary`, which prints `layout parity: N cases, M divergent`); PyParity::test_case (all cases), ::test_case_count_and_summary (prints the same line) |
-| EP-94 | The generator's copy of the backend document rules is pinned by shared parity cases | Backend rule tightened | partial: no mutation test, no test tightens a rule or crafts a case with a wrong `expect.java`/`expect.python`; guards at LayoutDocumentParityTest.java:105 (`mismatch`, used by `checkCase`) and test_layout_parity.py:150-154 (`test_case`, `parity mismatch: case <id>`). The committed D-01..D-04 cases only show verdicts that differ by design, not a failing mismatch |
-| EP-94 | The generator's copy of the backend document rules is pinned by shared parity cases | Falling case count | partial: Parity (`case count and summary`) and test_layout_parity.py::test_case_count_and_summary assert `total >= minCases` on the real file (108 vs 108); no mutation test deletes a case or lowers the count; guards at LayoutDocumentParityTest.java:160-162 and test_layout_parity.py:158-161 |
+| EP-94 | The generator's copy of the backend document rules is pinned by shared parity cases | Backend rule tightened | LayoutDocumentParityTest::wrongExpectJavaAcceptFailsNamingTheCase and ::wrongExpectJavaRejectFailsNamingTheCase (mutation: `expect.java` flipped, fails with `parity mismatch: case <id>` naming expected and actual verdict); tools/sim-lab/tests/storegen/test_layout_parity.py::test_case_fails_naming_the_case_when_expect_python_is_wrong_accept, ::..._wrong_reject (mutation: `expect.python` flipped, `parity mismatch: case <id>`), ::test_case_passes_for_the_unmutated_control_cases |
+| EP-94 | The generator's copy of the backend document rules is pinned by shared parity cases | Falling case count | LayoutDocumentParityTest::fewerCasesThanMinCasesFails (mutation: `minCases` = count + 1, message names both numbers); tools/sim-lab/tests/storegen/test_layout_parity.py::test_case_count_below_min_cases_fails_with_both_numbers, ::test_deleting_a_case_below_min_cases_fails (107 cases against minCases 108); real-file check stays in Parity (`case count and summary`) |
 | EP-94 | The generator's copy of the backend document rules is pinned by shared parity cases | Cases agree in count | partial: Parity (`case count and summary`) and PyParity::test_case_count_and_summary both print the case count of the one fixture file, so N is equal by construction; no test compares the two printed numbers or the 5 separately reported generator fixtures count in the summary line |
 | EP-94 | The generator's copy of the backend document rules is pinned by shared parity cases | Non-object layout does not crash the copy | PyParity::test_case[top-array], [top-string], [top-null], [top-number] and PyVal::test_validate_non_object_layout_is_a_finding (`[1]`, `"x"`, `None`, `42`) assert a non-empty list without exception and that every finding has the code `E_BACKEND_RULE`; Parity::everyCaseMatchesTheFile `top-array` asserts the backend 400 (`layout-not-object`)
 | EP-94 | The generator's copy of the backend document rules is pinned by shared parity cases | Text length counts UTF-16 units | Parity::everyCaseMatchesTheFile (`label-emoji-100` accept, `label-emoji-101` reject `text-field`); PyParity::test_case[label-emoji-100], [label-emoji-101]; PyVal::test_validate_text_length_counts_utf16_units |
