@@ -2,6 +2,7 @@ package at.htl.service;
 
 import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSBase;
+import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.cos.COSStream;
 import org.apache.pdfbox.filter.Filter;
@@ -28,6 +29,13 @@ import java.util.Set;
  * resources) before the text is extracted. PDFBox 3.0.1 holds a decoded page content stream fully in the heap; neither
  * the stream cache window nor the scratch cap bounds it, so this guard is the memory bound for that path.
  * The last filter of each stream decodes into a counting sink, so the decoded bytes are never kept.
+ * <p>
+ * Also counted, against the same caps: the glyph procedures ({@code /CharProcs}) of Type 3 fonts (PDFBox parses a whole
+ * procedure for the width of a shown code that has no {@code /Widths} entry) and the embedded font programs
+ * ({@code /FontFile}, {@code /FontFile2}, {@code /FontFile3}, also of the descendant font of a Type 0 font), found in
+ * the resources of the page and of reachable forms. A font program counts once per document, a glyph procedure once
+ * per page. The font dictionaries are read as raw COS objects: building a {@code PDFont} would decode the program.
+ * Tiling patterns and images are not counted: the text stripper never decodes them.
  */
 final class PdfDecodedSizeGuard {
 
@@ -39,6 +47,7 @@ final class PdfDecodedSizeGuard {
     private long total;
     private long page;
     private Set<COSBase> visited;
+    private final Set<COSBase> fontsSeen = Collections.newSetFromMap(new IdentityHashMap<>());
     private final Set<COSBase> onPath = Collections.newSetFromMap(new IdentityHashMap<>());
 
     private PdfDecodedSizeGuard(long maxPerPage, long maxTotal, PdfParseBudget budget) {
@@ -87,6 +96,29 @@ final class PdfDecodedSizeGuard {
             countStream(cos);
             countResources(form.getResources(), depth + 1);
             onPath.remove(cos);
+        }
+        if (resources.getCOSObject().getDictionaryObject(COSName.FONT) instanceof COSDictionary fonts) {
+            for (COSName name : fonts.keySet()) {
+                if (fonts.getDictionaryObject(name) instanceof COSDictionary font) countFont(font, true);
+            }
+        }
+    }
+
+    private void countFont(COSDictionary font, boolean followDescendant) throws IOException {
+        if (COSName.getPDFName("Type3").equals(font.getDictionaryObject(COSName.SUBTYPE))
+                && font.getDictionaryObject(COSName.getPDFName("CharProcs")) instanceof COSDictionary procs) {
+            for (COSName key : procs.keySet()) {
+                if (procs.getDictionaryObject(key) instanceof COSStream s) countStream(s);
+            }
+        }
+        if (followDescendant && font.getDictionaryObject(COSName.DESCENDANT_FONTS) instanceof COSArray descendants
+                && descendants.size() > 0 && descendants.getObject(0) instanceof COSDictionary d) {
+            countFont(d, false);
+        }
+        if (font.getDictionaryObject(COSName.FONT_DESC) instanceof COSDictionary descriptor) {
+            for (COSName key : new COSName[]{COSName.FONT_FILE, COSName.FONT_FILE2, COSName.FONT_FILE3}) {
+                if (descriptor.getDictionaryObject(key) instanceof COSStream s && fontsSeen.add(s)) countStream(s);
+            }
         }
     }
 
