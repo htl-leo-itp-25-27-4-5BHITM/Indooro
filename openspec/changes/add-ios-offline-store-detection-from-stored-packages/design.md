@@ -34,7 +34,7 @@ The rule is a pure function over `(storeID, confirmedAt)`; the test fixtures cov
 
 ### D5 Age
 
-A package whose `confirmedAt` is older than `maxAge` (provisional 30 days, NOT measured, injected in `OfflineDetectionConfig`) or unknown is not used. A `confirmedAt` in the future (clock change) counts as age 0. The cut-off exists because beacons are re-assigned rarely but silently (admin action; EP-114 audits it) and a package that was never refreshed cannot show it. The age is checked at resolve time with an injected `now`, so a long-running app does not keep an expired package. Unknown time is excluded because a wrong store is worse than none here (the layout choice of EP-74 can still use such a package for layout display). Open question 2: the value.
+A package whose `confirmedAt` is older than `maxAge` (provisional 30 days, a planner's guess, NOT measured and no source yet, injected in `OfflineDetectionConfig`) or unknown is not used. A `confirmedAt` in the future (clock change) counts as age 0. The cut-off exists because beacons are re-assigned rarely but silently (admin action; EP-114 audits it) and a package that was never refreshed cannot show it. The age is checked at resolve time with an injected `now`, so a long-running app does not keep an expired package. Unknown time is excluded because a wrong store is worse than none here (the layout choice of EP-74 can still use such a package for layout display). Open question 2: the value.
 
 ### D6 Fallback order
 
@@ -42,9 +42,15 @@ A package whose `confirmedAt` is older than `maxAge` (provisional 30 days, NOT m
 1. Start the online lookup.
 2. Online answers (match or `nil` = 404): return it; the offline data is never consulted (the server is authoritative).
 3. Online throws: if `isConnectivityFailure(error)` and the index resolves a match, return it; otherwise rethrow the original error (so `StoreDetectionService` keeps its "no cooldown, retry on next sample" behaviour and `BeaconManager` its "log only"). An offline miss is never reported as `nil`/404, because 404 clears the detected store and loads the default layout.
-4. Online is still running after `deadline` (provisional 4 s, NOT measured; the endpoint timeout is 15 s): if the index resolves a match, return it and cancel the online task; if not, keep waiting for the online result.
+4. Online is still running after `deadline` (provisional 4 s, a planner's guess, NOT measured and no source yet; the endpoint timeout is 15 s): if the index resolves a match, return it and cancel the online task; if not, keep waiting for the online result.
 Connectivity failure, same set as the EP-74 search rule: `APIError.offline`, `.transport(_)` (including timeout), `.http(502|503|504)`. Not: `.http(404)` (handled as answer), `.http(400|409|other 4xx)`, `.decoding`, `.cancelled`. The mapping from `APIError` is the only Apple-only part and is tested on macOS.
 Alternative: offline first (instant). Rejected: stale data would win over a reachable server.
+
+Live path (`BeaconManager`): `performRequest` maps `APIError` to `URLError` (offline, transport) and `LayoutLoadingError.httpStatus`/`invalidResponse` (private enum) before the callback, so the classifier there works on these mapped errors: `URLError` with a connectivity code and `httpStatus(502|503|504)`; `httpStatus(404)` is the "answer nil" case. The same `OfflineStoreDetectionFallback` is used (deadline included), with the existing request as `online` closure.
+
+### D6b Dependency on the EP-74 coordinator
+
+Groups 1 to 4 of `tasks.md` use only merged EP-74 code. The coordinator that owns the store and the sync at app level (EP-74 task 4.2, `(Lokal: macOS/Xcode)`, unticked at planning time, file absent) is needed only for group 5: it must call `saveStoreSummary` and rebuild the index. If it is still absent when group 5 is reached, group 5 stays open and is listed in the PR; groups 1 to 4 and 6 are unaffected. Alternative: set `ready-after-deps` until the coordinator exists. Rejected: the coordinator is a tagged local task that the cloud routine never builds, so the change would never be picked although its portable part is fully testable on Linux.
 
 ### D7 Interplay with EP-73
 
