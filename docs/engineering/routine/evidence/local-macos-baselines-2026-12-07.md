@@ -18,9 +18,8 @@ All commands ran from a fresh worktree. Logs are kept outside the repo (scratchp
 | 9.2a | SIMDShim evidence | see below | |
 
 Counts compared with earlier numbers: `docs/engineering/routine/LOG.md` last reports Linux IndooroKit (core only) at 908 tests
-(line 581, 907 to 908), 3 skipped. macOS core-only gives 909 executed, 2 skipped (one test more after later merges, one skip fewer
-because a Linux-skipped test runs on Apple). The full macOS suite is 1117 (the 402 and 144 in HUMAN-TODO 0.2 are the old audit numbers and
-are stale: Kit 402 to 1117, root 144 to 118 because `IndooroPositioningCompareTests` and other tests moved to the kit).
+(line 581, 907 to 908), 3 skipped. macOS core-only gives 909 executed, 2 skipped (one test more, one skip fewer than the Linux line; the difference was not investigated). The full macOS suite is 1117 (the 402 and 144 in HUMAN-TODO 0.2 are the old audit numbers and
+are stale: Kit 402 to 1117, root 144 to 118, cause not investigated).
 The 2 skipped macOS tests are `FieldExportTests.testFieldExportOfIncomingRecordings` and `testFieldReplayOfSingleRecording` (no field recordings in the checkout).
 
 ## SIMDShim (task 9.2a)
