@@ -41,8 +41,8 @@
 
 ## 7. Documentation
 
-- [ ] 7.1 Create `docs/pilot-readiness/hardware/DEVICE_RSSI_OFFSETS.md` (English): what the table is, sign convention, how to run `indooro-device-offsets fit`, the proposed pairing protocol for real phones (two phones carried together in the same hand or on one holder, same beacons, at least 8 marked cells with 10 s dwell each, both placement orders, same iOS settings, record with the existing marker protocol), what the estimator cannot cancel (body, orientation, OS averaging), and the statement that no measured offset exists. Link it from `docs/pilot-readiness/hardware/README.md` (one line).
-- [ ] 7.2 Add a section "Device offsets" to `swift/indooro-EinkaeuferFinal/TESTING.md`: test names, fixture directory, command lines.
+- [x] 7.1 Create `docs/pilot-readiness/hardware/DEVICE_RSSI_OFFSETS.md` (English): what the table is, sign convention, how to run `indooro-device-offsets fit`, the proposed pairing protocol for real phones (two phones carried together in the same hand or on one holder, same beacons, at least 8 marked cells with 10 s dwell each, both placement orders, same iOS settings, record with the existing marker protocol), what the estimator cannot cancel (body, orientation, OS averaging), and the statement that no measured offset exists. Link it from `docs/pilot-readiness/hardware/README.md` (one line).
+- [x] 7.2 Add a section "Device offsets" to `swift/indooro-EinkaeuferFinal/TESTING.md`: test names, fixture directory, command lines.
 
 ## 8. Device and human tasks (not done by the routine)
 
