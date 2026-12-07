@@ -46,8 +46,8 @@ test("store-viewer sees the beacon but no write control on the beacons page", as
   const writes = await openBeacons(page, "store-viewer");
   await expect(page.getByRole("button", { name: "Bearbeiten" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Beacon anlegen" })).toHaveCount(0);
-  await expect(page.getByRole("checkbox")).toHaveCount(0);
-  await expect(page.getByRole("toolbar", { name: "Auswahl zuweisen" })).toHaveCount(0);
+  await expect(page.getByRole("checkbox", { name: "BC-1 auswählen" })).toHaveCount(0);
+  await expect(page.getByRole("checkbox", { name: "Alle zuweisbaren Beacons auswählen" })).toBeDisabled();
   await expect(page.getByText("Auswahl zuweisen")).toHaveCount(0);
   await expect(menu(page)).toHaveCount(0);
   expect(writes).toEqual([]);

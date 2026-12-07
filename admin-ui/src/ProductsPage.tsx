@@ -17,7 +17,7 @@ import {
   storeScopeParams,
   type AdminStore
 } from "./productStore";
-import type { CurrentUser } from "./routes";
+import { canImportCatalog, canWrite, type CurrentUser } from "./routes";
 import { EmptyState } from "./EmptyState";
 import { displayProductKey } from "./productKeys";
 import { availabilityLabel } from "./productAvailability";
@@ -203,7 +203,13 @@ function friendlyError(error: unknown): string {
   return describeError(error, "Anfrage fehlgeschlagen. Bitte erneut versuchen.");
 }
 
-export function ProductsPage({ api, user }: { api: ApiClient; user?: CurrentUser }) {
+/** Which product controls a role may use; the backend stays the authority (403 when bypassed). */
+export function productControls(role: string | null | undefined): { edit: boolean; availability: boolean; importCatalog: boolean } {
+  return { edit: canWrite(role), availability: canImportCatalog(role), importCatalog: canImportCatalog(role) };
+}
+
+export function ProductsPage({ api, user }: { api: ApiClient; user: CurrentUser }) {
+  const controls = productControls(user.role);
   const [filters, setFilters] = useState<ProductFilters>(() => readProductFilters(window.location.search));
   const [searchInput, setSearchInput] = useState(filters.q);
   const [pageData, setPageData] = useState<ProductPage | null>(null);
@@ -318,7 +324,7 @@ export function ProductsPage({ api, user }: { api: ApiClient; user?: CurrentUser
   }
 
   function startCreate() {
-    if (!selectedStore) return;
+    if (!controls.edit || !selectedStore) return;
     setEditor(null);
     setDraft(productDraft(undefined, selectedStore));
     setValidationErrors({});
@@ -326,7 +332,7 @@ export function ProductsPage({ api, user }: { api: ApiClient; user?: CurrentUser
   }
 
   function startEdit(product: Product) {
-    if (!selectedStore) return;
+    if (!controls.edit || !selectedStore) return;
     setEditor(product);
     setDraft(productDraft(product, selectedStore));
     setValidationErrors({});
@@ -367,7 +373,7 @@ export function ProductsPage({ api, user }: { api: ApiClient; user?: CurrentUser
   }
 
   async function deleteProduct(product: Product) {
-    if (!selectedStore || deletingId !== null || !window.confirm(`Produkt ${product.name} (#${product.id}) löschen?`)) return;
+    if (!controls.edit || !selectedStore || deletingId !== null || !window.confirm(`Produkt ${product.name} (#${product.id}) löschen?`)) return;
     setDeletingId(product.id);
     setDeleteError("");
     try {
@@ -384,11 +390,11 @@ export function ProductsPage({ api, user }: { api: ApiClient; user?: CurrentUser
   const pageItems = useMemo(() => pageData?.content ?? [], [pageData]);
 
   return <section className="products-page" aria-labelledby="products-title">
-    <div className="page-intro"><div><p className="eyebrow">Katalog</p><h1 id="products-title">Produkte</h1><p>Produkte, Kategorie-Kontext und Regalpositionen im Katalog verwalten.</p></div><button type="button" className="primary" onClick={startCreate} disabled={!selectedStore}>Produkt anlegen</button></div>
+    <div className="page-intro"><div><p className="eyebrow">Katalog</p><h1 id="products-title">Produkte</h1><p>Produkte, Kategorie-Kontext und Regalpositionen im Katalog verwalten.</p></div>{controls.edit && <button type="button" className="primary" onClick={startCreate} disabled={!selectedStore}>Produkt anlegen</button>}</div>
     <div className="filters" role="group" aria-label="Markt"><label>Markt<select value={selectedStore?.id ?? ""} disabled={!storesLoaded || accessible.length <= 1 || importBusy} onChange={(event) => changeStore(event.currentTarget.value)}><option value="">Markt wählen</option>{accessible.map((store) => <option key={store.id} value={store.id}>{storeLabel(store)}</option>)}</select></label></div>
     {storeError && <ErrorState message={storeError} onRetry={() => { setStoreError(""); setStoresLoaded(false); setStoreRevision((value) => value + 1); }} />}
     {storesLoaded && !storeError && accessible.length === 0 && <p role="alert" className="notice error">Für diesen Benutzer ist kein Markt verfügbar.</p>}
-    <div role="tablist" aria-label="Importart" className="toolbar import-tabs">
+    {controls.importCatalog && <><div role="tablist" aria-label="Importart" className="toolbar import-tabs">
       <button type="button" role="tab" id="import-mode-csv" aria-selected={importMode === "csv"} aria-controls="import-mode-panel" className={importMode === "csv" ? "primary" : ""} disabled={importBusy} onClick={() => setImportMode("csv")}>CSV</button>
       <button type="button" role="tab" id="import-mode-belegplan" aria-selected={importMode === "belegplan"} aria-controls="import-mode-panel" className={importMode === "belegplan" ? "primary" : ""} disabled={importBusy} onClick={() => setImportMode("belegplan")}>Belegplan (PDF)</button>
     </div>
@@ -396,13 +402,13 @@ export function ProductsPage({ api, user }: { api: ApiClient; user?: CurrentUser
       {importMode === "csv"
         ? <ProductCsvImport key={selectedStore?.id ?? "no-store"} api={api} store={selectedStore} onBusyChange={setImportBusy} onImported={() => setRevision((value) => value + 1)} />
         : <BelegplanImportPanel key={selectedStore?.id ?? "no-store"} api={api} store={selectedStore} onBusyChange={setImportBusy} onImported={() => setRevision((value) => value + 1)} />}
-    </div>
+    </div></>}
     {notice && <p role="status" className="notice success">{notice}</p>}
     {deleteError && <p role="alert" className="notice error">{deleteError}</p>}
     {categoryError && <ErrorState title="Kategorien konnten nicht geladen werden" message={categoryError} onRetry={() => { setCategoryError(""); setCategoryRevision((value) => value + 1); }} />}
 
-    {availabilityOf && selectedStore && <ProductAvailabilityDialog api={api} store={selectedStore} product={availabilityOf} onClose={() => setAvailabilityOf(null)} onSaved={() => { setAvailabilityOf(null); setRevision((value) => value + 1); }} />}
-    {editor !== false && <section className="panel" aria-labelledby="product-form-title"><div className="panel-header"><h3 id="product-form-title">{editor ? "Produkt bearbeiten" : "Produkt anlegen"}</h3></div>
+    {controls.availability && availabilityOf && selectedStore && <ProductAvailabilityDialog api={api} store={selectedStore} product={availabilityOf} onClose={() => setAvailabilityOf(null)} onSaved={() => { setAvailabilityOf(null); setRevision((value) => value + 1); }} />}
+    {controls.edit && editor !== false && <section className="panel" aria-labelledby="product-form-title"><div className="panel-header"><h3 id="product-form-title">{editor ? "Produkt bearbeiten" : "Produkt anlegen"}</h3></div>
       {saveError && <p role="alert" className="notice error">{saveError}</p>}
       <form className="form-grid" onSubmit={saveProduct} noValidate>
         <label>Produkt-ID<input required inputMode="numeric" value={draft.id} aria-invalid={!!validationErrors.id} onChange={(event) => setDraft({ ...draft, id: event.currentTarget.value })} />{validationErrors.id && <small role="alert">{validationErrors.id}</small>}</label>
@@ -428,13 +434,13 @@ export function ProductsPage({ api, user }: { api: ApiClient; user?: CurrentUser
     {selectedStore && loading && <LoadingState>Produkte werden geladen …</LoadingState>}
     {!loading && !loadError && pageData && <section className="panel" aria-labelledby="product-list-title">
       <div className="panel-header"><h3 id="product-list-title">{pageData.totalElements.toLocaleString("de-AT")} Produkte</h3><span>Seite {pageData.page + 1} von {Math.max(totalPages, 1)}</span></div>
-      {pageItems.length === 0 ? <EmptyState action={!filters.q && !filters.readiness && editor === false ? <button type="button" className="primary" onClick={startCreate}>Erstes Produkt anlegen</button> : <a className="button primary" href={`/admin/next/products/?storeId=${encodeURIComponent(selectedStore?.id ?? "")}`}>Filter zurücksetzen</a>}>{filters.q || filters.readiness ? "Keine Produkte zu Suche oder Filter gefunden." : "Der Produktkatalog ist leer."}</EmptyState> : <DataTable label="Produkt-Tabelle"><thead><tr><th className="col-mid">ID</th><th>Produkt</th><th className="col-low">Schlüssel</th><th>Preis</th><th className="col-low">Kategorie</th><th>Regalposition</th><th className="col-low">Store</th><th>Routing</th><th className="col-low">Verfügbarkeit</th><th>Aktionen</th></tr></thead><tbody>{pageItems.map((product) => {
+      {pageItems.length === 0 ? <EmptyState action={!filters.q && !filters.readiness && editor === false ? (controls.edit ? <button type="button" className="primary" onClick={startCreate}>Erstes Produkt anlegen</button> : <></>) : <a className="button primary" href={`/admin/next/products/?storeId=${encodeURIComponent(selectedStore?.id ?? "")}`}>Filter zurücksetzen</a>}>{filters.q || filters.readiness ? "Keine Produkte zu Suche oder Filter gefunden." : "Der Produktkatalog ist leer."}</EmptyState> : <DataTable label="Produkt-Tabelle"><thead><tr><th className="col-mid">ID</th><th>Produkt</th><th className="col-low">Schlüssel</th><th>Preis</th><th className="col-low">Kategorie</th><th>Regalposition</th><th className="col-low">Store</th><th>Routing</th><th className="col-low">Verfügbarkeit</th><th>Aktionen</th></tr></thead><tbody>{pageItems.map((product) => {
         const readiness = productReadiness(product, categories);
         return <tr key={product.id}><td className="col-mid">{product.id}</td><td><strong>{product.name}</strong></td><td className="col-low cell-code">{product.productKey ? <code>{displayProductKey(product.productKey)}</code> : "–"}</td><td>{product.price == null ? "–" : `${Number(product.price).toLocaleString("de-AT", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`}</td>
           <td className="col-low">{readiness.categoryName}</td><td><code>{product.layoutCode || "–"}</code>{readiness.ready && <small>{readiness.detail}</small>}</td><td className="col-low cell-code">{product.storeCode || product.storeId || "Global"}</td>
           <td><span className={`status-pill ${readiness.ready ? "ready" : "missing"}`}>{readiness.label}</span>{!readiness.ready && <small>{readiness.detail}</small>}</td>
           <td className="col-low">{availabilityLabel(product)}</td>
-          <td><div className="row-actions"><button type="button" onClick={() => startEdit(product)}>Bearbeiten</button><button type="button" onClick={() => setAvailabilityOf(product)}>Verfügbarkeit</button><button type="button" className="danger" onClick={() => deleteProduct(product)} disabled={deletingId !== null}>{deletingId === product.id ? "Löscht …" : "Löschen"}</button></div></td></tr>;
+          <td><div className="row-actions">{controls.edit && <button type="button" onClick={() => startEdit(product)}>Bearbeiten</button>}{controls.availability && <button type="button" onClick={() => setAvailabilityOf(product)}>Verfügbarkeit</button>}{controls.edit && <button type="button" className="danger" onClick={() => deleteProduct(product)} disabled={deletingId !== null}>{deletingId === product.id ? "Löscht …" : "Löschen"}</button>}</div></td></tr>;
       })}</tbody></DataTable>}
       <div className="pager"><span>{pageData.totalElements ? `${pageData.page * pageData.size + 1}–${Math.min((pageData.page + 1) * pageData.size, pageData.totalElements)} von ${pageData.totalElements}` : "0 Ergebnisse"}</span><div>
         {pageData.page > 0 && <a className="button" href={productPageUrl({ ...filters, page: pageData.page - 1 })} onClick={(event) => { event.preventDefault(); changeFilters({ ...filters, page: pageData.page - 1 }); }}>Zurück</a>}

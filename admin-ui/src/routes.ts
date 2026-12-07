@@ -22,6 +22,14 @@ export function canManageOffers(role: string | null | undefined): boolean {
   return role === "admin" || role === "region-manager" || role === "store-manager";
 }
 
+/**
+ * Catalogue import sessions (CSV, Belegplan) and product availability are closed to the store editor and viewer
+ * (backend: admin, region-manager, store-manager). The backend stays the authority; this only hides the controls.
+ */
+export function canImportCatalog(role: string | null | undefined): boolean {
+  return role === "admin" || role === "region-manager" || role === "store-manager";
+}
+
 const staffRoles: readonly string[] = ["admin", "region-manager", ...STORE_ROLES];
 
 export interface CurrentUser {

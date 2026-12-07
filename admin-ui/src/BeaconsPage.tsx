@@ -2,7 +2,7 @@ import { describeError, ErrorState, LoadingState } from "./PageState";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { DataTable } from "./DataTable";
 import { ApiClientError, type ApiClient } from "./api/client";
-import { isStoreScoped, type CurrentUser } from "./routes";
+import { canManageStore, canWrite, isStoreScoped, type CurrentUser } from "./routes";
 import { CopyableId } from "./CopyableId";
 import { EmptyState } from "./EmptyState";
 import { RowMenu } from "./RowMenu";
@@ -139,7 +139,9 @@ export function parseBulkBeacons(uuidValue: string, majorValue: string, text: st
   return { uuid, major, rows };
 }
 
+/** Write controls follow the backend role rules; the backend stays the authority (403 when bypassed). */
 export function canManageBeacon(user: CurrentUser, beacon: Beacon, stores: BeaconStore[]): boolean {
+  if (!canWrite(user.role)) return false;
   if (user.role === "admin") return true;
   if (!beacon.currentStore) return false;
   if (isStoreScoped(user.role)) return user.scope?.storeId === beacon.currentStore.id;
@@ -150,7 +152,13 @@ export function canManageBeacon(user: CurrentUser, beacon: Beacon, stores: Beaco
   return false;
 }
 
+/** Archiving needs store management rights: the store editor and viewer get 403. */
+export function canArchiveBeacon(user: CurrentUser, beacon: Beacon, stores: BeaconStore[]): boolean {
+  return canManageBeacon(user, beacon, stores) && canManageStore(user.role);
+}
+
 export function assignableStores(user: CurrentUser, stores: BeaconStore[]): BeaconStore[] {
+  if (!canWrite(user.role)) return [];
   if (user.role === "admin") return stores.filter((store) => store.status === "ACTIVE");
   if (isStoreScoped(user.role)) return stores.filter((store) => store.status === "ACTIVE" && store.id === user.scope?.storeId);
   if (user.role === "region-manager") return stores.filter((store) => store.status === "ACTIVE" && store.region?.id === user.scope?.regionId);
@@ -475,7 +483,7 @@ export function BeaconsPage({ api, user }: { api: ApiClient; user: CurrentUser }
   }
 
   async function archiveBeacon(beacon: Beacon) {
-    if (!canManageBeacon(user, beacon, stores) || pendingActionId) return;
+    if (!canArchiveBeacon(user, beacon, stores) || pendingActionId) return;
     if (!window.confirm(`${beacon.beaconCode} archivieren? Die aktive Zuweisung wird dabei beendet.`)) return;
     setPendingActionId(beacon.id);
     setArchiveError("");
@@ -554,7 +562,7 @@ export function BeaconsPage({ api, user }: { api: ApiClient; user: CurrentUser }
           {(canAssign || (manageable && (beacon.currentStore || beacon.status === "ACTIVE"))) && <RowMenu label={`Weitere Aktionen für ${beacon.beaconCode}`}>{(close) => <>
             {canAssign && <select aria-label={`${beacon.beaconCode} ${beacon.currentStore ? "verschieben" : "zuweisen"}`} value="" disabled={assigning} onChange={(event) => { const storeId = event.currentTarget.value; if (storeId) { close(); void assignTo([beacon], storeId); } }}><option value="">{beacon.currentStore ? "Verschieben nach …" : "Zuweisen an …"}</option>{storesForUser.filter((store) => store.id !== beacon.currentStore?.id).map((store) => <option key={store.id} value={store.id}>{store.storeCode} · {store.name}</option>)}</select>}
             {beacon.currentStore && manageable && <button type="button" onClick={() => { close(); void releaseBeacon(beacon); }} disabled={pendingActionId === beacon.id}>Freigeben</button>}
-            {manageable && beacon.status === "ACTIVE" && <button type="button" className="danger" onClick={() => { close(); void archiveBeacon(beacon); }} disabled={pendingActionId === beacon.id}>Archivieren</button>}
+            {canArchiveBeacon(user, beacon, stores) && beacon.status === "ACTIVE" && <button type="button" className="danger" onClick={() => { close(); void archiveBeacon(beacon); }} disabled={pendingActionId === beacon.id}>Archivieren</button>}
           </>}</RowMenu>}
         </div></td></tr>;
       })}</tbody></DataTable>}
