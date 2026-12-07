@@ -36,7 +36,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-29 add-positioning-lab-headless-cli | 22 | 22 | 0 | 0 | 0 |
 | EP-30 fix-engineering-doc-drift | 12 | 12 | 0 | 0 | 0 |
 | EP-38 optimize-shopping-route-order | 25 | 25 | 0 | 0 | 0 |
-| EP-40 add-guidance-instructions-model | 40 | 32 | 4 | 3 | 1 |
+| EP-40 add-guidance-instructions-model | 40 | 32 | 4 | 2 | 2 |
 | EP-41 add-offline-store-package | 28 | 26 | 2 | 0 | 0 |
 | EP-42 improve-product-search-relevance | 16 | 15 | 0 | 0 | 1 |
 | EP-44 add-product-availability-and-relocation | 39 | 39 | 0 | 0 | 0 |
@@ -77,7 +77,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-99 fix-pdf-export-long-product-ids | 8 | 8 | 0 | 0 | 0 |
 | EP-100 split-admin-ui-bundle-by-route | 9 | 8 | 0 | 0 | 1 |
 | EP-101 evaluate-continuous-truth-in-positioning-lab | 16 | 16 | 0 | 0 | 0 |
-| EP-102 add-swift-spatial-conformance-runner | 13 | 11 | 0 | 0 | 2 |
+| EP-102 add-swift-spatial-conformance-runner | 13 | 13 | 0 | 0 | 0 |
 | EP-103 stabilize-beacon-lab-tests-under-load | 6 | 5 | 0 | 0 | 1 |
 | EP-104 fix-layout-decoding-number-overflow | 16 | 15 | 0 | 1 | 0 |
 | EP-105 fix-recording-marker-combining-scalars | 4 | 4 | 0 | 0 | 0 |
@@ -91,7 +91,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-115 extract-search-quality-availability-decision | 5 | 4 | 0 | 0 | 1 |
 | EP-120 fix-no-truth-warning-for-continuous-only-recordings | 11 | 11 | 0 | 0 | 0 |
 | EP-107 record-replay-binary-provenance | 13 | 11 | 0 | 0 | 2 |
-| **Total** | 1508 | 1391 | 54 | 18 | 45 |
+| **Total** | 1508 | 1393 | 54 | 17 | 44 |
 
 Not yet recorded: none (all backlog changes with status `merged` or `merged-open-human-tasks` listed in the summary have a section; the 17 changes EP-45, EP-49, EP-53, EP-54, EP-74, EP-78, EP-79, EP-80, EP-98, EP-104, EP-105, EP-106, EP-108, EP-109, EP-110, EP-111 and EP-113 were added by the scenario-matrix run of 2026-12-07)
 
@@ -681,7 +681,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
 | EP-24 | Editor previews the route between two points of the draft | Route around a shelf block | admin-ui/src/editor/routePreview.test.ts "every fixture case gives the expected status, length, turns, cost and (when unique) path" (detour case), "a route never crosses a blocked cell and never leaves the grid"; admin-ui/tests/browser/editor-route-preview.spec.ts "route from the only entrance to a shelf shows path, length and turns, and leaves the draft untouched" |
-| EP-24 | Editor previews the route between two points of the draft | Preview does not touch the draft | partial: admin-ui/tests/browser/editor-route-preview.spec.ts "route from the only entrance to a shelf ..." asserts Rückgängig and Wiederholen disabled; admin-ui/src/editor/routePreview.test.ts "computeRoutePreview does not mutate its input"; the dirty state and the save button are not asserted |
+| EP-24 | Editor previews the route between two points of the draft | Preview does not touch the draft | partial: admin-ui/src/editor/useRoutePreview.test.ts "preview does not touch the draft: ..." drives the hook with an element array and asserts that array and a separately created editor state stay unchanged (no mutation, empty undo and redo, `isDirty` false); the hook is not wired to that editor state, so only the immutability of the element array is evidenced, not the app dirty indicator or save button; admin-ui/tests/browser/editor-route-preview.spec.ts "route from the only entrance to a shelf ..." asserts Rueckgaengig and Wiederholen disabled; admin-ui/src/editor/routePreview.test.ts "computeRoutePreview does not mutate its input" |
 | EP-24 | Editor previews the route between two points of the draft | Same rule as the app on a tie | admin-ui/src/editor/routePreview.test.ts "the same route comes out with the elements in reverse order, also on a tie" |
 | EP-24 | Route endpoints are entrances, targets or clicked points | Keyboard-only selection | admin-ui/tests/browser/editor-route-preview.spec.ts "start and end can be chosen with the keyboard only and the result is announced" (aria-live polite) |
 | EP-24 | Route endpoints are entrances, targets or clicked points | Picked point far from walkable cells | admin-ui/src/editor/routePreview.test.ts "a picked point snaps to the nearest cell centre within 2.0 m and not beyond" (no-walkable-near); admin-ui/src/editor/routePreviewView.test.ts "endpoint problems have a German reason each" |
@@ -926,7 +926,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-40 | Announcements are limited by a pure policy | Next step | IndooroNavigationTests/GuidanceAnnouncementTests::testNextStepIsAnnounced |
 | EP-40 | Announcements are limited by a pure policy | Not trusted | IndooroNavigationTests/GuidanceAnnouncementTests::testNotTrustedIsNeverAnnouncedAndKeepsMemory |
 | EP-40 | Announcements are limited by a pure policy | Reset after a new route | IndooroNavigationTests/GuidanceAnnouncementTests::testResetAfterNewRoute |
-| EP-40 | Guidance does not change positions, routes or thresholds | Estimator and session code untouched | **fehlt** (one-time check of task 3.2 (`git diff`), no persistent test or CI step keeps these five files unchanged by guidance code) |
+| EP-40 | Guidance does not change positions, routes or thresholds | Estimator and session code untouched | partial: scripts/ci/test_scenario_gaps.py::GuidanceModelStaysApartFromPositioning::test_guidance_sources_do_not_touch_pipeline_session_estimator_graph_or_config (no `Guidance*` source names the pipeline, session, estimator, graph or config types and none of the five files names guidance), ::test_coupling_check_flags_both_directions (failing fixture); this is a name-based coupling check, not the THEN (empty `git diff` of the five files, task 3.2 one-time) |
 | EP-40 | Guidance does not change positions, routes or thresholds | Existing tests unchanged | **fehlt** (one-time check at implementation time; no persistent test or CI step) |
 | EP-40 | The app shows the instruction and announces changes | Active route | Lokal 5.1, 5.2, 5.3 (NavigationSession `guidance` and StoreMapPage banner, macOS/Xcode) |
 | EP-40 | The app shows the instruction and announces changes | No route | Lokal 5.2, 5.3 (banner hidden without route, UI test identifier) |
@@ -1422,8 +1422,8 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-69 | Filter invariants hold for generated input | Jump needs confirmations | IndooroNavigationTests/PoseFusionPropertyTests::testSpecScenarioJumpWithDefaultConfig, ::testF2JumpNeedsExactlyTheConfiguredConfirmations |
 | EP-69 | Found failures are recorded, not hidden | Known seed is replayed | IndooroNavigationTests/PropertyRegressionTests::testEntryReplaysExactlyOneCaseWithItsSeed, ::testDocumentedFailureIsAssertedBothWays, ::testCommittedRegressionFileReplaysWithItsDocumentedOutcome |
 | EP-69 | Found failures are recorded, not hidden | Unknown property id | IndooroNavigationTests/PropertyRegressionTests::testUnknownPropertyIdFailsAndNamesTheId, ::testRegistryCoversTheDesignTable |
-| EP-69 | Property and fuzz tests are portable, bounded and need no new dependency | Core-only manifest has no external package | partial: `Package.swift` declares `IndooroPropertyKit` and its tests without an external dependency; no test or CI step runs `swift package describe --type json` on it |
-| EP-69 | Property and fuzz tests are portable, bounded and need no new dependency | Count guard | partial: swift-linux.yaml step "Executed test count is at least 200" guards the count, not "before plus 24"; the baseline plus 24 is not asserted |
+| EP-69 | Property and fuzz tests are portable, bounded and need no new dependency | Core-only manifest has no external package | partial: scripts/ci/test_scenario_gaps.py::SwiftCorePropertyTestsKeepManifestAndCountContract::test_core_only_manifest_lists_property_kit_and_has_no_external_package (reads `Package.swift` as text: `dependencies: coreOnly ? [] : ...`, `IndooroPropertyKit` and its tests in `portableTargets`, no `.package(` or `.product(`), ::test_manifest_check_flags_an_external_dependency (failing fixture); `swift package describe --type json` is not run by any test or CI step |
+| EP-69 | Property and fuzz tests are portable, bounded and need no new dependency | Count guard | partial: scripts/ci/test_scenario_gaps.py::SwiftCorePropertyTestsKeepManifestAndCountContract::test_property_and_fuzz_classes_add_at_least_24_tests (static count of `func test` in the 11 classes of this change: 46, floor 24; not executed tests); swift-linux.yaml "Executed test count is at least 200" guards the executed total, not "before plus 24" |
 
 ## EP-70 add-routing-and-search-performance-benchmarks
 
@@ -1695,11 +1695,11 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-102 | The Swift graph build is checked against the shared spatial vectors | One run reports all differences | IndooroNavigationTests/SpatialGridVectorTests::testOneRunReportsAllDifferingCases (file, case id and field per failure) |
 | EP-102 | The vectors are found or the test fails | Directory missing | IndooroNavigationTests/SpatialVectorFilesTests::testEmptyOverrideDirectoryFailsAndNamesThePath, ::testMissingOverrideDirectoryDoesNotFallBackToFilePath; IndooroNavigationTests/SpatialGridVectorTests::testMissingVectorsDirectoryFailsThroughTheHelper |
 | EP-102 | The vectors are found or the test fails | Default location on Linux | IndooroNavigationTests/SpatialVectorFilesTests::testDefaultLocationFindsTheRepositoryVectors; IndooroNavigationTests/SpatialGridVectorTests::testGridBlockedCellsAndComponentsMatchTheConformanceVectors (`compared` at least `minimumCompared`) |
-| EP-102 | The vectors are found or the test fails | Access-cell runner uses the same locator | partial: IndooroNavigationTests/SpatialAccessVectorTests::testAccessCellsMatchTheConformanceVectors calls `SpatialVectorFiles.directory()` and turns a failure into `XCTFail`; no test drives the access runner with a missing directory |
+| EP-102 | The vectors are found or the test fails | Access-cell runner uses the same locator | IndooroNavigationTests/SpatialAccessVectorTests::testMissingVectorsDirectoryMakesTheAccessRunnerFail (the runner path `locateCases`, which `testAccessCellsMatchTheConformanceVectors` uses, is driven with a missing directory: it returns a failure message naming the directory and no cases, which the runner reports with `XCTFail`, not a skip; with the real locator it finds the cases), IndooroNavigationTests/SpatialVectorFilesTests::testMissingOverrideDirectoryDoesNotFallBackToFilePath |
 | EP-102 | Known divergences are explicit and cannot go stale | Listed divergence still differs | IndooroNavigationTests/SpatialGridVectorTests::testListedDivergenceThatStillDiffersPasses (committed table: `blocking-types-6x3` in the exact skip set) |
 | EP-102 | Known divergences are explicit and cannot go stale | Divergence fixed | IndooroNavigationTests/SpatialGridVectorTests::testStaleDivergenceEntryFails ("stale divergence entry ... remove the entry") |
 | EP-102 | Known divergences are explicit and cannot go stale | Unlisted mismatch | IndooroNavigationTests/SpatialGridVectorTests::testOneRunReportsAllDifferingCases (unlisted differing cases fail), ::testUndecodableLayoutOfAnUnflaggedListedCaseFails |
-| EP-102 | The coverage of the Swift runner is stated | Coverage line | partial: IndooroNavigationTests/SpatialGridVectorTests::testGridBlockedCellsAndComponentsMatchTheConformanceVectors prints the `SPATIAL grid vectors compared=` line with the skipped list and `notDerivableInSwift=[entrances, aisles, aisleAt]`; the printed text is not asserted |
+| EP-102 | The coverage of the Swift runner is stated | Coverage line | IndooroNavigationTests/SpatialGridVectorTests::testCoverageLineStatesCountSkipsAndFieldsSwiftDoesNotDerive (asserts the text built by `coverageLine`, which the grid test prints: `SPATIAL grid vectors compared=<n>`, the skipped list and `notDerivableInSwift=[entrances, aisles, aisleAt]`); the stdout capture itself is not asserted |
 | EP-102 | Vector changes start the Swift Linux job | Vector-only pull request | CI-Schritt: `.github/workflows/swift-linux.yaml` lists `spatial/vectors/**` in `paths` of `pull_request` and `push`; workflow, no test |
 
 ## EP-103 stabilize-beacon-lab-tests-under-load
