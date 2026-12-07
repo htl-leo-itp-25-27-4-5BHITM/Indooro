@@ -413,3 +413,4 @@ BLOCK 2026-12-07T00:39Z add-positioning-outlier-and-stale-beacon-handling reason
 CLAIM 2026-12-07T00:39Z add-device-rssi-offset-calibration session_01HmikhSWae26L55rnXdMwrf (swift lane after EP-37 block; section 3h order EP-37, EP-35, EP-32; deps EP-03, EP-05 merged)
 DONE  2026-12-07T00:42Z plan make-by-ids-endpoint-init-non-trapping(EP-117) pr=505 merged by session_01HmikhQp34HgMBrRjfmAz4v (independent review APPROVE after 3 fixes; openspec 173/0; status ready, lane swift after EP-37)
 DONE  2026-12-07T00:42Z plan consolidate-backend-test-service-reachability-probes(EP-119) pr=506 merged by session_01HmikhQp34HgMBrRjfmAz4v (independent review APPROVE after 5 fixes: 16 probes/15 classes, baseline 1732/0/0/1 skipped, guard regex; openspec 174/0; status ready, lane ci after EP-94 group 4)
+CLAIM 2026-12-07T00:43Z add-ios-offline-store-detection-from-stored-packages(EP-89, planning) session_01HmikhQp34HgMBrRjfmAz4v
