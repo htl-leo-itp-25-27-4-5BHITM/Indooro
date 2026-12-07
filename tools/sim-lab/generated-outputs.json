@@ -47,49 +47,29 @@
    ],
    "prPaths": [
     "tools/sim-lab/experiments/sprint_beacon_signal.py",
-    "docs/engineering/research/beacon-signal/sprint_simulation_results.json",
-    "docs/engineering/research/beacon-signal/figures/sim_rssi_distance.png",
-    "docs/engineering/research/beacon-signal/figures/sim_time_and_filters.png",
-    "docs/engineering/research/beacon-signal/figures/sim_distance_estimation.png",
-    "docs/engineering/research/beacon-signal/figures/sim_positioning.png",
-    "docs/engineering/research/beacon-signal/figures/sim_walk_map.png"
+    "docs/engineering/research/beacon-signal/sprint_simulation_results.json"
    ],
    "outputs": [
     {
      "committed": "docs/engineering/research/beacon-signal/sprint_simulation_results.json",
      "generated": "sprint_simulation_results.json",
      "compare": "json"
-    },
-    {
-     "committed": "docs/engineering/research/beacon-signal/figures/sim_rssi_distance.png",
-     "generated": "figures/sim_rssi_distance.png",
-     "compare": "png"
-    },
-    {
-     "committed": "docs/engineering/research/beacon-signal/figures/sim_time_and_filters.png",
-     "generated": "figures/sim_time_and_filters.png",
-     "compare": "png"
-    },
-    {
-     "committed": "docs/engineering/research/beacon-signal/figures/sim_distance_estimation.png",
-     "generated": "figures/sim_distance_estimation.png",
-     "compare": "png"
-    },
-    {
-     "committed": "docs/engineering/research/beacon-signal/figures/sim_positioning.png",
-     "generated": "figures/sim_positioning.png",
-     "compare": "png"
-    },
-    {
-     "committed": "docs/engineering/research/beacon-signal/figures/sim_walk_map.png",
-     "generated": "figures/sim_walk_map.png",
-     "compare": "png"
     }
    ],
    "runtimeSeconds": {
     "value": 760,
     "measured": "2026-12-07, 1 core on a shared, loaded machine, python 3.12, pinned (656.5 s unloaded, planning measurement); the first CI run replaces this figure"
-   }
+   },
+   "note": "the JSON is compared exactly (equal on the CI runner and locally, 2026-12-07); the five figures are excluded, see research-figures"
+  },
+  {
+   "id": "research-figures",
+   "tier": "excluded",
+   "label": "simulated",
+   "reason": "freetype/font rendering differs between machines: the pixels of sim_*.png differ between the CI runner and a local run of the same script, the JSON from the same run is equal",
+   "claims": [
+    "docs/engineering/research/beacon-signal/figures/sim_*.png"
+   ]
   },
   {
    "id": "corpus-layouts",

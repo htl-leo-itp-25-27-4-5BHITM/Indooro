@@ -116,7 +116,7 @@ tests marked `dataset` run only when the files exist locally. With the converted
 
 Every committed file that a generator writes is registered in [`generated-outputs.json`](generated-outputs.json) as `pr`
 (regenerated and compared on pull requests: the corpus layouts `gen-a/b/c` and their planner plans), `slow` (the beacon-signal
-research run, about 11 minutes, nightly and on research changes), `covered` (an existing test regenerates and compares it) or
+research run, about 11 minutes, nightly and on research changes; the JSON is compared, the figures are `excluded` because font rendering differs between machines), `covered` (an existing test regenerates and compares it) or
 `excluded` (needs external data or the Swift binary, with a reason). Workflow: `.github/workflows/simulated-outputs.yaml`. To
 reproduce a failure locally, in the pinned environment (`pip install -c tools/sim-lab/constraints.txt -e "tools/sim-lab[dev,experiments]"`):
 `python scripts/ci/check_simulated_outputs.py --tier pr` (or `--tier slow`, `--check-register`, `--list`); it never rewrites a

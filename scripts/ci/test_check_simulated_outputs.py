@@ -461,15 +461,14 @@ class RealRegister(unittest.TestCase):
             self.assertNotIn("time", key.lower())
             self.assertNotIn("date", key.lower())
 
-    def test_research_outputs_are_claimed_by_the_slow_entry(self):
+    def test_research_json_is_compared_and_the_figures_are_excluded_with_the_font_reason(self):
         entry = next(e for e in self.register["entries"] if e["id"] == "research-sim")
-        committed = sorted(o["committed"] for o in entry["outputs"])
-        base = "docs/engineering/research/beacon-signal/"
-        self.assertEqual(committed, sorted([base + "sprint_simulation_results.json"] + [
-            base + "figures/sim_%s.png" % n for n in
-            ("rssi_distance", "time_and_filters", "distance_estimation", "positioning", "walk_map")]))
-        modes = {o["committed"].rsplit(".", 1)[1]: o["compare"] for o in entry["outputs"]}
-        self.assertEqual(modes, {"json": "json", "png": "png"})
+        self.assertEqual([(o["committed"], o["compare"]) for o in entry["outputs"]],
+                         [("docs/engineering/research/beacon-signal/sprint_simulation_results.json", "json")])
+        figures = next(e for e in self.register["entries"] if e["id"] == "research-figures")
+        self.assertEqual(figures["tier"], "excluded")
+        self.assertIn("freetype", figures["reason"])
+        self.assertEqual(figures["claims"], ["docs/engineering/research/beacon-signal/figures/sim_*.png"])
 
 
 class RealWorkflow(unittest.TestCase):

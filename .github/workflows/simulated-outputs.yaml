@@ -7,7 +7,8 @@ name: Simulated outputs
 #
 # fast  tier `pr` (corpus layouts gen-a/b/c and planner plans): pull requests that touch one of its inputs or outputs,
 #       the checker, the register or this file (decided from the register by `--affected`), and nightly
-# slow  tier `slow` (beacon-signal research run, about 11 minutes): nightly, on manual dispatch, on pull requests labelled
+# slow  tier `slow` (beacon-signal research run, about 11 minutes; the JSON is compared, the figures are excluded because
+#       font rendering differs between machines): nightly, on manual dispatch, on pull requests labelled
 #       `run-regenerate-gate`, and on pull requests that change the research outputs, the experiment script or the register.
 #       The paths filter below still applies, so a label alone starts it only on a pull request that touches a path of the
 #       list; otherwise use workflow_dispatch on the branch. Simulator internals alone do not start the slow job; the
@@ -22,7 +23,6 @@ on:
       - '.github/workflows/simulated-outputs.yaml'
       - 'tools/sim-lab/experiments/sprint_beacon_signal.py'
       - 'docs/engineering/research/beacon-signal/sprint_simulation_results.json'
-      - 'docs/engineering/research/beacon-signal/figures/sim_*.png'
       - 'tools/sim-lab/indooro_sim/bench/layoutgen.py'
       - 'tools/sim-lab/indooro_sim/spatial.py'
       - 'tools/sim-lab/indooro_sim/cli.py'
