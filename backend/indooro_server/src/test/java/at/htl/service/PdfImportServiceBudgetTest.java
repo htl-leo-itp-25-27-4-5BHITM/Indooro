@@ -417,6 +417,29 @@ class PdfImportServiceBudgetTest {
     }
 
     @Test
+    void sharedFontAndType3On50PagesAreCountedOnceAtAboutThreeMiB() throws Exception {
+        byte[] pdf = PdfBombFixtures.sharedFontAndType3ManyPages(50, 3);
+        PdfParseLimits d = PdfParseLimits.DEFAULT;
+        long font = 3L << 20;
+        // total cap 3 MiB + 256 KiB (page cap alike): the font once plus the page contents and the Type 3 procedure fit
+        PdfImportService above = new PdfImportService(limitsWithDecodedCaps(d, font + (256L << 10), font + (256L << 10)),
+                System::nanoTime);
+        // total cap one byte below the font: the font is really counted (not skipped)
+        PdfImportService below = new PdfImportService(limitsWithDecodedCaps(d, font + (256L << 10), font - 1),
+                System::nanoTime);
+
+        assertEquals(50, above.parseDetailed(pdf).report().pages());
+        assertEquals(Reason.MEMORY, assertThrows(PdfBudgetExceededException.class, () -> below.parseDetailed(pdf)).reason());
+        // with the default limits (128 MiB total) the same document is parsed too
+        new PdfImportService().parseDetailed(pdf);
+    }
+
+    private static PdfParseLimits limitsWithDecodedCaps(PdfParseLimits d, long page, long total) {
+        return new PdfParseLimits(d.maxBytes(), d.maxPages(), d.maxPageChars(), d.maxTotalChars(), d.budget(),
+                d.hardGrace(), d.maxScratchBytes(), 2, 4, page, total);
+    }
+
+    @Test
     void legitimateType3FontIsParsed() throws Exception {
         new PdfImportService().parseDetailed(PdfBombFixtures.type3Small());
     }

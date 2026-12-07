@@ -24,7 +24,7 @@
 
 ## 4. Final verification
 
-- [x] 4.1 `cd backend/indooro_server && ./mvnw -B verify` (OpenSearch reachable as in CI).
+- [x] 4.1 `cd backend/indooro_server && ./mvnw -B verify` (OpenSearch reachable as in CI). CI: backend-test run 47764326912 (job 146446006967) 1950/0/0/1, OfflinePackageOpenSearchIntegrationTest 6/0/0/0.
 - [x] 4.2 `npx -y @fission-ai/openspec@1.3.1 validate hide-unavailable-products-in-offline-store-package --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
 - [x] 4.3 Tick the tasks with the CI run number; add the scenario rows to `docs/engineering/routine/SCENARIO-MATRIX.md` in the bookkeeping commit.
 - [ ] 4.4 (Mensch: Team-Entscheid, does not block 0 to 4.3) TD-26: decide A, B or C for `UNAVAILABLE` products; a follow-up change is planned after the answer.
