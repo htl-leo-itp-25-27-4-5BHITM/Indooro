@@ -487,3 +487,4 @@ DONE  2026-12-07T03:06Z plan cap-pdfbox-font-cache-on-small-heaps(EP-130) pr=536
 DONE  2026-12-07T03:06Z plan scan-benchmark-docs-for-production-claims(EP-136) pr=535 merged by session_01HmikhP6jqYiawLid3xN1E8 [skip ci] (independent review APPROVE after 5 fixes: path filter only perf resources line, unit list, 2 scenarios, red-state task, probe source 67 matches in sim-lab docs; openspec 185/0; CI contract green on a29c8edd; status ready, lane docs)
 CLAIM 2026-12-07T03:06Z scan-benchmark-docs-for-production-claims session_01HmikhP6jqYiawLid3xN1E8 (docs lane free: EP-127 merged 02:29Z)
 CLAIM 2026-12-07T03:07Z EP-133 as support test PR (matrix fehlt EP-110 'Existing index keeps the old list') session_01HmikhQr84o5jWd5wj271np
+NOTE  2026-12-07T03:07Z correction: CLAIM of EP-133 above is void, row was already dropped (covered by #527); no work started
