@@ -387,3 +387,4 @@ NOTE  2026-12-07T00:21Z hand-over finding: #479 (batch 9) and #488 (fehlt EP-04/
 CLAIM 2026-12-07T00:21Z add-read-only-editor-mode-for-viewers(EP-85, planning) session_01HmikhQr84o5jWd5wj271np
 CLAIM 2026-12-07T00:21Z add-layout-version-retention(EP-90, planning) session_01HmikhQr84o5jWd5wj271np
 CLAIM 2026-12-07T00:21Z add-lab-aisle-correctness-metric(EP-87, planning) session_01HmikhQr84o5jWd5wj271np
+NOTE  2026-12-07T00:23Z session_01HmikhSWae26L55rnXdMwrf back after usage-limit pause (22:58Z-00:22Z), re-read log/PRs (3h): resuming own claims EP-37 (wt-ep37) and beacon-lab ReportPage flake (wt-beaconlab-flake), both agents restarted; #484 (EP-107) reviewed, CI green incl. macOS on f7d27d89, held back by 3h beacon-lab rule (touches tools/beacon-lab/src/data/benchmarkResult.ts) until the flake fix is merged; #481 superseded, close unmerged; lesson: #488 duplicated part of open #479 because the support brief did not check open PRs for the same matrix rows
