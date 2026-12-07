@@ -29,6 +29,10 @@ class OfflinePackageBuilderTest {
     private static final String U1 = "0123456789abcdef0123456789abcdef";
     private static final String U2 = "fedcba9876543210fedcba9876543210";
 
+    // Produced with the builder before availability handling was added (EP-152 task 1.2).
+    private static final String GOLDEN_JSON = "{\"products\":[{\"id\":1,\"layoutCode\":\"1/1/1/1\",\"name\":\"Milch\",\"price\":1.29},{\"id\":2,\"layoutCode\":\"2/1/1/1\",\"name\":\"Brot\",\"price\":2.5}],\"storeCode\":\"S1\",\"storeId\":\"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb\",\"truncated\":false}";
+    private static final String GOLDEN_VERSION = "631ac5d52ba923c67e11b96ac5fa7b52c934c4568abca95fe030fda216d341b3";
+
     private static BeaconEntity beacon(String code, String uuid, Integer major, Integer minor) {
         BeaconEntity beacon = new BeaconEntity();
         beacon.beaconCode = code;
@@ -162,6 +166,78 @@ class OfflinePackageBuilderTest {
         assertEquals(List.of("id", "layoutCode", "name", "price"), names);
         assertTrue(part.truncated());
         assertTrue(MAPPER.readTree(part.bytes()).get("truncated").asBoolean());
+    }
+
+    private static Product relocated(int id, String home, String target) {
+        Product product = new Product(id, "Produkt " + id, 1.0, home);
+        product.setAvailability("RELOCATED");
+        product.setAvailabilityReason("OUT_OF_STOCK");
+        product.setRelocatedLayoutCode(target);
+        product.setAvailabilityUpdatedAt("2026-12-07T08:00:00Z");
+        return product;
+    }
+
+    @Test
+    void relocatedProductCarriesTheTargetAsLayoutCode() throws Exception {
+        BuiltPart part = BUILDER.catalogue(STORE, "S1", List.of(relocated(5, "330/2/1/1", "330/5/2/1")), false);
+        JsonNode entry = MAPPER.readTree(part.bytes()).get("products").get(0);
+        assertEquals("330/5/2/1", entry.get("layoutCode").asText());
+        assertEquals(5, entry.get("id").asInt());
+        assertEquals("Produkt 5", entry.get("name").asText());
+        assertEquals(1.0, entry.get("price").asDouble());
+    }
+
+    @Test
+    void relocatedProductWithoutTargetKeepsItsHomeLayoutCode() throws Exception {
+        for (String target : new String[] {null, "", "  "}) {
+            BuiltPart part = BUILDER.catalogue(STORE, "S1", List.of(relocated(5, "330/2/1/1", target)), false);
+            assertEquals("330/2/1/1", MAPPER.readTree(part.bytes()).get("products").get(0).get("layoutCode").asText());
+        }
+    }
+
+    @Test
+    void relocationAddsAndRemovesNoEntryAndKeepsOrderAndCount() throws Exception {
+        Product available = new Product(3, "Produkt 3", 1.0, "1/1/1/1");
+        List<Product> input = List.of(
+                available, relocated(2, "2/1/1/1", null), relocated(1, "3/1/1/1", "9/9/9/9"));
+        BuiltPart part = BUILDER.catalogue(STORE, "S1", input, false);
+        JsonNode products = MAPPER.readTree(part.bytes()).get("products");
+        assertEquals(3, products.size());
+        assertEquals(3, part.count());
+        assertEquals(0, part.skipped());
+        assertEquals(1, products.get(0).get("id").asInt());
+        assertEquals(2, products.get(1).get("id").asInt());
+        assertEquals(3, products.get(2).get("id").asInt());
+        assertEquals("9/9/9/9", products.get(0).get("layoutCode").asText());
+        assertEquals("2/1/1/1", products.get(1).get("layoutCode").asText());
+        assertEquals("1/1/1/1", products.get(2).get("layoutCode").asText());
+        assertFalse(part.truncated());
+    }
+
+    @Test
+    void relocationDoesNotMutateTheInputProduct() {
+        Product product = relocated(5, "330/2/1/1", "330/5/2/1");
+        BUILDER.catalogue(STORE, "S1", List.of(product), false);
+        assertEquals("330/2/1/1", product.getLayoutCode());
+        assertEquals("330/5/2/1", product.getRelocatedLayoutCode());
+    }
+
+    @Test
+    void cataloguePartNeverContainsAvailabilityFields() {
+        BuiltPart part = BUILDER.catalogue(STORE, "S1", List.of(relocated(5, "330/2/1/1", "330/5/2/1")), false);
+        String json = text(part);
+        assertFalse(json.contains("availabilityReason"));
+        assertFalse(json.contains("relocatedLayoutCode"));
+        assertFalse(json.contains("availabilityUpdatedAt"));
+        assertFalse(json.contains("availability"));
+    }
+
+    @Test
+    void productsWithoutAvailabilityDataKeepTheirGoldenBytesAndVersion() {
+        List<Product> input = List.of(new Product(2, "Brot", 2.5, "2/1/1/1"), new Product(1, "Milch", 1.29, "1/1/1/1"));
+        BuiltPart part = BUILDER.catalogue(STORE, "S1", input, false);
+        assertEquals(GOLDEN_JSON, text(part));
+        assertEquals(GOLDEN_VERSION, part.version());
     }
 
     @Test
