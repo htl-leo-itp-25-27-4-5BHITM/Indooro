@@ -1,4 +1,5 @@
 import { ApiClientError } from "./api/client";
+import { describeError } from "./PageState";
 
 // Pure rules of the offers page. They mirror OfferRules.java; both run over fixtures/offers-cases.json.
 
@@ -141,7 +142,7 @@ export function describeOfferError(error: unknown): string {
     if (error.code === "OFFER_OVERLAP") return error.message.trim() ? error.message : REASON_TEXT.OFFER_OVERLAP;
     if (error.code && Object.hasOwn(REASON_TEXT, error.code)) return REASON_TEXT[error.code];
     if (error.kind === "forbidden") return "Für diesen Markt fehlt die Berechtigung.";
-    if (error.kind === "unauthorized") return "Sitzung abgelaufen. Bitte erneut anmelden.";
+    if (error.kind === "unauthorized") return describeError(error);
     if (error.kind === "network") return "Verbindung fehlgeschlagen. Bitte erneut versuchen.";
     return error.message;
   }

@@ -1,5 +1,6 @@
 import { ApiClientError } from "./api/client";
 import type { IndexOverview, IndexVersion, ReindexResult } from "./api/searchIndex";
+import { describeError } from "./PageState";
 
 // Pure helpers for the Suchindex page. No React, no requests.
 
@@ -68,7 +69,7 @@ export function describeIndexError(error: unknown, action: "load" | "reindex" | 
     return { kind: "forbidden", message: "Der Suchindex ist Administratoren vorbehalten." };
   }
   if (error instanceof ApiClientError && error.kind === "unauthorized") {
-    return { kind: "unauthorized", message: "Sitzung abgelaufen. Bitte erneut anmelden." };
+    return { kind: "unauthorized", message: describeError(error) };
   }
   if (error instanceof ApiClientError && error.kind === "conflict") {
     return { kind: "conflict", message: error.message };
