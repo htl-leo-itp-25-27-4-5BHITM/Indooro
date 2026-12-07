@@ -58,7 +58,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-64 harden-field-scripts | 22 | 22 | 0 | 0 | 0 |
 | EP-65 add-recording-anonymisation-tool | 18 | 18 | 0 | 0 | 0 |
 | EP-67 add-contract-compatibility-check | 16 | 16 | 0 | 0 | 0 |
-| EP-68 add-backend-property-tests | 16 | 14 | 0 | 2 | 0 |
+| EP-68 add-backend-property-tests | 16 | 16 | 0 | 0 | 0 |
 | EP-69 add-swift-core-property-and-fuzz-tests | 20 | 18 | 0 | 0 | 2 |
 | EP-70 add-routing-and-search-performance-benchmarks | 28 | 26 | 0 | 0 | 2 |
 | EP-71 add-local-dev-stack | 14 | 11 | 3 | 0 | 0 |
@@ -103,7 +103,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-131 make-aisle-label-at-total-for-non-finite-input | 3 | 3 | 0 | 0 | 0 |
 | EP-119 consolidate-backend-test-service-reachability-probes | 8 | 5 | 0 | 0 | 3 |
 | EP-121 stabilize-ios-store-card-opening-in-ui-tests | 7 | 4 | 0 | 1 | 2 |
-| **Total** | 1628 | 1504 | 54 | 5 | 65 |
+| **Total** | 1628 | 1506 | 54 | 3 | 65 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -1397,14 +1397,14 @@ Status merged. Quelle: Suche im Testcode, Test gelesen.
 | EP-68 | Layout validation has property tests | Single mutation is rejected | service/LayoutDocumentValidatorPropertyTest::singleMutationIsRejected |
 | EP-68 | Layout validation has property tests | Element order does not change the outcome | service/LayoutDocumentValidatorPropertyTest::elementOrderDoesNotChangeTheOutcome, ::elementOrderDoesNotChangeTheOutcomeOfMostlyValidDocuments |
 | EP-68 | Reachability analysis has property tests | Findings agree with an independent flood fill | admin/readiness/LayoutReachabilityAnalyzerPropertyTest::unreachableShelvesEqualIndependentFloodFill |
-| EP-68 | Reachability analysis has property tests | Failure shrinks to a small layout | **fehlt** (jqwik library behaviour: shrinking and seed in the report; no test provokes a failure) |
+| EP-68 | Reachability analysis has property tests | Failure shrinks to a small layout | testsupport/JqwikFailureHandlingTest::failureReportsShrunkSampleAndSeedAndReplaysFromDatabaseAndSeed (shrunk sample `xs: [10]`, `seed = ` line) |
 | EP-68 | Reachability analysis has property tests | Empty floor has no blocking finding | admin/readiness/LayoutReachabilityAnalyzerPropertyTest::emptyFloorHasNoBlockingFinding |
 | EP-68 | Reachability analysis has property tests | Analysis failure is contained | admin/readiness/LayoutReachabilityAnalyzerPropertyTest::arbitraryJsonNeverThrows, ::layoutWithInjectedGarbageNeverThrows |
 | EP-68 | Import parsing has property tests | Arbitrary text is parsed in bounded time | service/PdfImportServicePropertyTest::arbitraryTextParsesQuicklyWithoutDuplicateLayoutCodes, ::arbitraryUnicodeTextNeverThrows |
 | EP-68 | Import parsing has property tests | Rendered items round trip | service/PdfImportServicePropertyTest::renderedItemsParseBackInOrder, ::renderedItemsWithWindowsLineEndingsParseBack, ::exportedProductsAreImportedWithTheSameLayoutCodes |
 | EP-68 | Import parsing has property tests | Noise lines are ignored | service/PdfImportServicePropertyTest::linesWithoutDigitsDoNotChangeTheResult |
 | EP-68 | Import parsing has property tests | Random bytes end in a known outcome | service/PdfImportServicePropertyTest::randomBytesEndInAListOrAKnownException, ::validPdfWithCutOffTailEndsInAListOrAKnownException, ::validPdfWithOneCorruptedByteEndsInAListOrAKnownException |
-| EP-68 | Property failures are reproducible and become example tests | Replay of a failed property | **fehlt** (jqwik seed replay is library behaviour; `jqwik.database` in src/test/resources/junit-platform.properties, no test) |
+| EP-68 | Property failures are reproducible and become example tests | Replay of a failed property | testsupport/JqwikFailureHandlingTest::failureReportsShrunkSampleAndSeedAndReplaysFromDatabaseAndSeed (second run on the same temp database fails again with seed S; `PREVIOUS_SEED` run regenerates the same original sample) |
 | EP-68 | Property failures are reproducible and become example tests | Database file stays out of the repository | scripts/ci/test_scenario_gaps.py::JqwikIsTestScopedAndPinned::test_database_file_stays_out_of_the_repository (`git check-ignore` on the configured jqwik.database path, no tracked jqwik-database file) |
 
 ## EP-69 add-swift-core-property-and-fuzz-tests
