@@ -46,9 +46,20 @@ def step(t):
     return {"type": "step", "t": t, "steps": 2}
 
 
-def session(role="evaluation", t=T0):
-    return {"type": "session", "t": t, "schema": "indooro-recording/2", "app": "Indooro 1.0",
-            "deviceModel": "iPhone15,3", "os": "iOS 18.1", "scenario": "S2", "role": role}
+def session(role="evaluation", t=T0, origin=None, schema="indooro-recording/2"):
+    record = {"type": "session", "t": t, "schema": schema, "app": "Indooro 1.0",
+              "deviceModel": "iPhone15,3", "os": "iOS 18.1", "scenario": "S2", "role": role}
+    if origin is not None:
+        record["origin"] = origin
+    return record
+
+
+def track_walk(origin, seconds=40, schema="indooro-recording/3", with_session=True):
+    """Aufnahme mit einer kontinuierlichen truth-Zeile je Sekunde und ohne getippte Marker."""
+    records = [session(origin=origin, schema=schema)] if with_session else []
+    records += [meas(T0 + s) for s in range(seconds)]
+    records += [truth(T0 + s, None, float(s), 2.0, kind="continuous") for s in range(seconds)]
+    return sorted(records, key=lambda record: record["t"])
 
 
 def good_walk(extra=(), start=T0, seconds=40, skip=()):
@@ -178,6 +189,48 @@ class TimelineRules(unittest.TestCase):
         continuous = [truth(T0 + s, None, float(s), 2.0, kind="continuous") for s in range(40)]
         report = self.check(*sorted(continuous + [meas(T0 + s) for s in range(40)], key=lambda r: r["t"]))
         self.assertEqual(codes(report), ["no-truth"])
+
+    def test_simulated_track_gives_info_not_warning(self):
+        report = self.check(*track_walk("simulated"))
+        self.assertEqual(codes(report), ["truth-track"])
+        self.assertEqual(report.warnings, [])
+        info = report.infos[0]
+        self.assertEqual((info.severity, info.line), ("info", 0))
+        self.assertIn("40 Punkte", info.message)
+        self.assertIn("simulated", info.message)
+        self.assertEqual(report.stats.track_points, 40)
+
+    def test_external_track_gives_info(self):
+        report = self.check(*track_walk("external"))
+        self.assertEqual(codes(report), ["truth-track"])
+        self.assertIn("external", report.infos[0].message)
+
+    def test_measured_track_keeps_no_truth(self):
+        report = self.check(*track_walk("measured"))
+        self.assertEqual(codes(report), ["no-truth"])
+
+    def test_unknown_origin_keeps_no_truth(self):
+        for label, records in (
+            ("schema /2", track_walk("simulated", schema="indooro-recording/2")),
+            ("no session", track_walk("simulated", with_session=False)),
+            ("origin lab", track_walk("lab")),
+            ("no origin", track_walk(None)),
+        ):
+            with self.subTest(label):
+                self.assertEqual(codes(self.check(*records)), ["no-truth"])
+
+    def test_simulated_without_any_truth_keeps_no_truth(self):
+        report = self.check(session(origin="simulated", schema="indooro-recording/3"), *[meas(T0 + s) for s in range(40)])
+        self.assertEqual(codes(report), ["no-truth"])
+
+    def test_calibration_with_simulated_track_is_silent(self):
+        records = [session("calibration", origin="simulated", schema="indooro-recording/3")]
+        records += track_walk("simulated", with_session=False)
+        self.assertEqual(codes(self.check(*records)), [])
+
+    def test_info_not_in_notes_for_report(self):
+        report = self.check(*track_walk("simulated"))
+        self.assertEqual(vr.notes_for_report(report), [])
 
     def test_tapped_truth_without_marker_counts(self):
         """Format /2 und aelter: getippte truth-Zeilen ohne marker (committed Fixture) sind Wahrheitsmarken."""
@@ -326,6 +379,31 @@ class CommandLine(unittest.TestCase):
             code, _, err = self.run_main(path)
             self.assertEqual(code, 2)
             self.assertTrue(err.startswith("Fehler:"))
+
+    def test_info_does_not_fail_strict(self):
+        path = self.write("sim.jsonl", *track_walk("simulated"))
+        code, out, err = self.run_main(path, "--strict")
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("Info [truth-track]", out)
+        self.assertNotIn("Warnung", out)
+        self.assertIn("in Ordnung", out)
+
+    def test_json_has_infos_and_track_points(self):
+        path = self.write("sim.jsonl", *track_walk("simulated"))
+        code, out, _ = self.run_main(path, "--json", "--strict")
+        self.assertEqual(code, 0)
+        document = json.loads(out)
+        self.assertEqual([f["code"] for f in document["infos"]], ["truth-track"])
+        self.assertEqual(document["infos"][0]["severity"], "info")
+        self.assertEqual(document["warnings"], [])
+        self.assertEqual(document["stats"]["trackPoints"], 40)
+        self.assertEqual(self.run_main(path, "--json", "--strict")[1], out)
+
+    def test_measured_track_still_warns_on_command_line(self):
+        path = self.write("measured.jsonl", *track_walk("measured"))
+        code, out, _ = self.run_main(path, "--strict")
+        self.assertEqual(code, 1)
+        self.assertIn("Warnung [no-truth]", out)
 
     FOREIGN_UUID = "1a2b3c4d-1111-2222-3333-444455556666"
 
