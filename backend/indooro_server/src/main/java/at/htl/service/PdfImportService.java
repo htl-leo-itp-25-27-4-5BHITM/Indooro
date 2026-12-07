@@ -559,6 +559,11 @@ public class PdfImportService {
         }
 
         List<ImportItem> out = new ArrayList<>();
+        // Zeilen vor dem ersten Header nicht verwerfen (wie der Detail-Parser), Kategorie/Meter "?"
+        int firstHeader = headers.get(0).start;
+        if (firstHeader > 0) {
+            out.addAll(parseItemsInBlock(normalized.substring(0, firstHeader), "?", "?"));
+        }
         for (int i = 0; i < headers.size(); i++) {
             HeaderHit h = headers.get(i);
             int start = h.start;
