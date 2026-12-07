@@ -14,8 +14,6 @@
     { "change": "EP-80", "scenario": "Backend changes a consumed route" }
   ],
   "allowedFehlt": [
-    { "change": "EP-68", "scenario": "Failure shrinks to a small layout" },
-    { "change": "EP-68", "scenario": "Replay of a failed property" },
     { "change": "EP-121", "scenario": "A late card is reported as late" }
   ]
 }

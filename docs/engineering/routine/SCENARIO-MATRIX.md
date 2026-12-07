@@ -77,7 +77,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-97 accept-readiness-enum-additions-in-contract-ledger | 12 | 7 | 5 | 0 | 0 |
 | EP-98 fix-remaining-doc-path-drift | 5 | 4 | 0 | 0 | 1 |
 | EP-99 fix-pdf-export-long-product-ids | 8 | 8 | 0 | 0 | 0 |
-| EP-100 split-admin-ui-bundle-by-route | 9 | 8 | 0 | 0 | 1 |
+| EP-100 split-admin-ui-bundle-by-route | 9 | 9 | 0 | 0 | 0 |
 | EP-101 evaluate-continuous-truth-in-positioning-lab | 16 | 16 | 0 | 0 | 0 |
 | EP-102 add-swift-spatial-conformance-runner | 13 | 13 | 0 | 0 | 0 |
 | EP-103 stabilize-beacon-lab-tests-under-load | 6 | 5 | 0 | 0 | 1 |
@@ -104,8 +104,9 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-119 consolidate-backend-test-service-reachability-probes | 8 | 5 | 0 | 0 | 3 |
 | EP-121 stabilize-ios-store-card-opening-in-ui-tests | 7 | 4 | 0 | 1 | 2 |
 | EP-125 prove-jqwik-shrinking-and-seed-replay | 4 | 3 | 0 | 0 | 1 |
+| EP-152 hide-unavailable-products-in-offline-store-package | 5 | 5 | 0 | 0 | 0 |
 | EP-137 label-lab-aisle-figure-in-csv-export | 4 | 4 | 0 | 0 | 0 |
-| **Total** | 1636 | 1541 | 54 | 1 | 40 |
+| **Total** | 1641 | 1547 | 54 | 1 | 39 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -1664,7 +1665,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-100 | Route modules are loaded on demand | Deep link to a lazy route | admin-ui/tests/browser/lazy-routes.spec.ts "deep link to the lazy route beacons renders one heading and no console errors" (also products, store detail; one `h1`, fallback gone), "the Suspense fallback is an accessible status region while a route chunk loads" (fallback "Seite wird geladen" shown while the chunk is held) |
 | EP-100 | Initial JavaScript budget only goes down | Entry chunk grows | admin-ui/src/bundleGateCli.test.ts "exceeding a raw limit names the metric, size and limit and exits 1"; admin-ui/src/bundleGate.test.ts "initialJS and totalJS violations name the metric" |
 | EP-100 | Initial JavaScript budget only goes down | Budget file is edited upwards | admin-ui/src/bundleGateCli.test.ts "bundle-budget.json pins the committed initialJS values 300000 raw and 100000 gzip: a raise fails here until a TD-id is cited" (any raise, also below the older caps, fails this test, so the pull request has to edit it and the reviewer sees it; the human review rule "TD-id required" itself is a review step, not testable), "bundle-budget.json guard (D-14): initialJS stays at or below 300000 raw and is never raised" |
-| EP-100 | Lazy chunks and routes have their own limits | One route grows | partial: admin-ui/src/bundleGate.test.ts "limit exceeded: verdict is exit 1 and names the route / chunk metric" proves the `routeJS` logic; the committed `scripts/bundle-budget.json` has no `routeJS` or `chunkJS` key (D-14: reported, not limited), so growth of a real route is not gated |
+| EP-100 | Lazy chunks and routes have their own limits | One route grows | admin-ui/src/bundleGateCli.test.ts "a route above its own committed limit exits 1 and names the route" (the CLI against the committed `routeJS.routes` entry of `src/Dashboard.tsx`: exit 1, stderr `routeJS.raw: <size> exceeds budget <limit> bytes (route src/Dashboard.tsx)`); admin-ui/src/bundleGate.test.ts "committed routeJS: every route exactly at its limit passes, ProductsPage one byte above fails with the exact message", "routeJS.routes: an own entry overrides the ceiling, 7001 fails with the exact message, 7000 passes"; admin-ui/src/bundleGateCli.test.ts "bundle-budget.json pins the routeJS ceiling at 405000 raw and 135000 gzip" (EP-142; the measurement of the real build is the CI-Schritt `npm run check:bundle`, the scenario GIVEN is a build that exceeds the limit, which the fixtures supply) |
 | EP-100 | Lazy chunks and routes have their own limits | Shared lazy chunk | admin-ui/src/bundleGate.test.ts "routeJS: initial set + page chunk + its static imports, shared chunk counted once per route, other page not counted" |
 | EP-100 | Total JavaScript and CSS budgets follow decision D-14 | Split build passes | CI-Schritt: `.github/workflows/ci.yaml` job `backend-test` step "Test and build admin UI into backend resources" runs `npm run check:bundle` (exit 1 on a limit violation); the budgets 805000/275000 and 120000/20000 are in `admin-ui/scripts/bundle-budget.json`; no test builds the app |
 | EP-100 | Total JavaScript and CSS budgets follow decision D-14 | Large lazy chunk | admin-ui/src/bundleGate.test.ts "a lazy chunk above the warning size warns but does not fail the gate" (names `assets/shared.js`, exit code 0) |
@@ -2117,7 +2118,7 @@ Status merged. Quelle: Suche im Testcode, Test gelesen.
 | EP-111 | No lazy chunk above 120000 bytes raw | A lazy chunk is exactly at the limit | admin-ui/src/bundleGate.test.ts "a lazy chunk of 120001 bytes raw fails with the exact message, 120000 passes" (120000 passes); admin-ui/src/bundleGateCli.test.ts "a value exactly on the limit passes" |
 | EP-111 | No lazy chunk above 120000 bytes raw | Budget file is edited upwards | admin-ui/src/bundleGate.test.ts "committed bundle-budget.json limits the largest lazy chunk to 120000 raw and 45000 gzip at most"; admin-ui/src/bundleGateCli.test.ts "bundle-budget.json pins the committed initialJS values 300000 raw and 100000 gzip: a raise fails here until a TD-id is cited" |
 | EP-111 | Chunk groups do not change what a route loads | Editor route still loads the editor | admin-ui/tests/browser/editor.spec.ts, editor-states.spec.ts, editor-multiselect.spec.ts and the other editor specs (run by the ci.yaml job admin-ui-browser, visual baselines unchanged) |
-| EP-111 | Chunk groups do not change what a route loads | Route sizes are compared | partial: `initialJS`, `totalJS` and `css` budgets are enforced by the CI-Schritt `npm run check:bundle`; the "at most 3 percent raw growth per route" comparison was a one-time measurement in the PR, no test |
+| EP-111 | Chunk groups do not change what a route loads | Route sizes are compared | partial: `initialJS`, `totalJS`, `css` and (since EP-142) the per-route `routeJS.routes` limits are enforced by the CI-Schritt `npm run check:bundle` (admin-ui/src/bundleGateCli.test.ts "a route above its own committed limit exits 1 and names the route" proves the gate); the "at most 3 percent raw growth per route" comparison against the pre-change sizes was a one-time measurement in the PR, no test |
 | EP-111 | Chunk groups do not change what a route loads | Plan review stays lazy | admin-ui/src/editor/planReviewLazy.test.ts "the editor entry reaches the plan review reader, view helpers, body and layer only through dynamic imports"; admin-ui/src/chunkGroups.test.ts "the lazy plan review modules and the editor entry are in no group" |
 
 ## EP-112 lazy-load-store-only-editor-panels
@@ -2413,3 +2414,15 @@ Status in review (PR draft). Quelle: Tests gelesen; Szenarien aus openspec/chang
 | EP-137 | Results CSV labels the aisle figure | Mixed list leaves the label empty without a figure | tools/beacon-lab/src/report/aisle.test.ts::a mixed list keeps the columns for every row (empty cells for a result without aisle) (row ends with `,,,,`, same cell count) |
 | EP-137 | Results CSV labels the aisle figure | Header without aisle is unchanged | tools/beacon-lab/src/report/aisle.test.ts::CSV header is unchanged without `aisle`, and has no aisle column; tools/beacon-lab/src/cli/main.test.ts::--format csv gets the aisle columns only with a layout (demo plan: no aisle column, no Lab-Näherung) |
 | EP-137 | Results CSV labels the aisle figure | Unknown origin is quoted | tools/beacon-lab/src/report/aisle.test.ts::an aisle figure of unknown origin gets a quoted aisle_label cell |
+
+## EP-152 hide-unavailable-products-in-offline-store-package
+
+Status in progress (PR #560). Quelle: Suche im Testcode, Test gelesen. UNAVAILABLE is not specified (TD-26).
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-152 | Catalogue part shows relocated products at their current place | Relocated product | service/offline/OfflinePackageBuilderTest::relocatedProductCarriesTheTargetAsLayoutCode; service/offline/OfflinePackageOpenSearchIntegrationTest::relocatedProductIsShippedAtItsTargetShelf (runs in CI, skips without OpenSearch) |
+| EP-152 | Catalogue part shows relocated products at their current place | Relocated product without target | service/offline/OfflinePackageBuilderTest::relocatedProductWithoutTargetKeepsItsHomeLayoutCode (null, empty, blank target) |
+| EP-152 | Catalogue part shows relocated products at their current place | Product without availability data keeps its bytes | service/offline/OfflinePackageBuilderTest::productsWithoutAvailabilityDataKeepTheirGoldenBytesAndVersion (literal JSON and SHA-256 produced with the unchanged builder; the `packageVersion` follows from the part version by the manifest formula, pinned by OfflinePackageBuilderTest::manifestHasPartsInFixedOrderAndTheDocumentedVersionFormula) |
+| EP-152 | Catalogue part shows relocated products at their current place | Relocation changes the part version | service/offline/OfflinePackageServiceTest::relocationBetweenTwoBuildsChangesOnlyTheCatalogueAndPackageVersion (settable clock, 29 999 ms same, 30 000 ms new) |
+| EP-152 | Catalogue part shows relocated products at their current place | Relocation does not add or remove entries | service/offline/OfflinePackageBuilderTest::relocationAddsAndRemovesNoEntryAndKeepsOrderAndCount; ::cataloguePartNeverContainsAvailabilityFields |
