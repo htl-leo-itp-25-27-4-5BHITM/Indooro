@@ -13,7 +13,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-01 port-navigation-core-to-linux | 22 | 18 | 4 | 0 | 0 |
 | EP-02 define-spatial-store-model | 39 | 37 | 1 | 0 | 1 |
 | EP-03 extend-recording-format-provenance | 32 | 32 | 0 | 0 | 0 |
-| EP-04 fix-positioning-pipeline-defects | 31 | 25 | 0 | 3 | 3 |
+| EP-04 fix-positioning-pipeline-defects | 31 | 27 | 0 | 1 | 3 |
 | EP-05 add-positioning-strategy-interface | 27 | 25 | 2 | 0 | 0 |
 | EP-08 add-simulation-lab-core | 30 | 30 | 0 | 0 | 0 |
 | EP-09 add-positioning-benchmark-harness | 34 | 34 | 0 | 0 | 0 |
@@ -28,7 +28,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-21 add-catalog-stable-product-key | 20 | 20 | 0 | 0 | 0 |
 | EP-22 add-belegplan-pdf-catalog-import | 27 | 25 | 0 | 2 | 0 |
 | EP-23 add-editor-bulk-editing-and-templates | 25 | 25 | 0 | 0 | 0 |
-| EP-24 add-editor-route-preview | 14 | 12 | 0 | 1 | 1 |
+| EP-24 add-editor-route-preview | 14 | 13 | 0 | 0 | 1 |
 | EP-25 unify-ble-channel-model | 18 | 18 | 0 | 0 | 0 |
 | EP-26 add-simulation-sensitivity-studies | 26 | 26 | 0 | 0 | 0 |
 | EP-27 add-motion-simulation-for-pdr | 23 | 23 | 0 | 0 | 0 |
@@ -71,7 +71,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-102 add-swift-spatial-conformance-runner | 13 | 11 | 0 | 0 | 2 |
 | EP-103 stabilize-beacon-lab-tests-under-load | 6 | 5 | 0 | 0 | 1 |
 | EP-115 extract-search-quality-availability-decision | 5 | 4 | 0 | 0 | 1 |
-| **Total** | 1205 | 1139 | 36 | 11 | 19 |
+| **Total** | 1205 | 1142 | 36 | 8 | 19 |
 
 Not yet recorded: none of this run's changes (60 backlog changes plus EP-115 with status `merged` or `merged-open-human-tasks` have a section)
 
@@ -208,8 +208,8 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-04 | Positioning quality targets are explicit | Position estimate is stable enough | partial: IndooroNavigationTests/NavigationReplayTests::testStationaryBetweenTwoEquidistantStopsNeverReroutesOrSwitchesStop replays 60 s standing and asserts reroutes, jumps, low-confidence toggles and p95 lag < 3 m; no stationary-jitter metric is compared with a committed baseline value |
 | EP-04 | Positioning quality targets are explicit | Position quality is insufficient | IndooroPositioningTests/PositioningEngineTests::testLowConfidenceIsPublishedButNotTrusted; IndooroNavigationTests/NavigationSessionTests::testLowConfidenceForTenSecondsAtSixMetersCausesNoReroute |
 | EP-04 | Positioning pipeline parameters have documented defaults | A tuning value is changed | IndooroNavigationTests/BeaconMeasurementStoreTests::testDocumentedPositioningDefaultsArePinned (0.35 s, 1.2 s, 2.0 s stale, 6.0 s hold, 3 beacons, 0.35 to 11 m, 2.8, -72 dBm, 2.0 s time constant, 3 for tracking), ::testTimeConstantDefaults; a changed value fails the test and is the delta; the "one place plus delta" wording is a review rule |
-| EP-04 | Positioning pipeline parameters have documented defaults | Removed tuning values are gone | **fehlt** (no test or script searches `StabilizedNavigationConfig` for the removed values: display smoothing, accuracy blend, jump clamp, map-matcher weight, prediction, reroute cooldown, minimum reroute movement, route replacement relevance) |
-| EP-04 | RSSI samples are windowed and filtered per beacon | Five noisy samples | **fehlt** (no test feeds -70, -72, -90, -71, -55 into `RSSISampleBuffer`/`processRSSIWindow` and asserts that min and max are dropped and the mean of -72, -71, -70 is used; ReferenceRSSITests only records samples for the reference byte) |
+| EP-04 | Positioning pipeline parameters have documented defaults | Removed tuning values are gone | **NEW** IndooroNavigationTests/RemovedTuningValuesTests "testNoRemovedTuningValueExistsInTheConfig" (walks every stored property of `StabilizedNavigationConfig` and its groups by reflection; fails on display update/smoothing, accuracy blend, jump clamp, map-matcher, prediction, reroute cooldown, reroute movement, route replacement relevance names; sanity-checks that the walk reaches current values) |
+| EP-04 | RSSI samples are windowed and filtered per beacon | Five noisy samples | **NEW** IndooroNavigationTests/RSSIWindowFilterTests "testFiveNoisySamplesDropMinAndMaxAndAverageTheRest" (-70, -72, -90, -71, -55 via `RSSISampleBuffer` and `PositioningPipeline.tick`: mean -71, distance for -71 dBm, quality from the three kept samples) and "testFewerThanFiveSamplesAreNotTrimmed" |
 | EP-04 | RSSI samples are windowed and filtered per beacon | Beacon disappears | IndooroNavigationTests/BeaconMeasurementStoreTests::testStaleMeasurementsExpireAndResetFilter (filter re-initialised after expiry); IndooroPositioningTests/PositioningEngineTests::testStaleBeaconsDropOutAndTrustIsLost (activeBeaconCount 0) |
 | EP-04 | RSSI samples are windowed and filtered per beacon | Step response does not depend on the update rate | IndooroNavigationTests/TimeConstantFilterTests::testStepResponseIs632PercentAfterOneTau (-76.32 within 0.01), ::testRateIndependence (1 x 2.0 s versus 4 x 0.5 s) |
 | EP-04 | iBeacon ranging measurements are stabilized | Accuracy jumps from 2 m to 8 m | IndooroNavigationTests/BeaconMeasurementStoreTimeConstantTests::testRangingJumpFollowsTheLogDomainTimeConstant (formula and 3.45 m within 0.01; defined in BeaconMeasurementStoreTests.swift), ::testRangingJumpHasNoStepLimitOrSecondBlend |
@@ -671,7 +671,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-24 | Targets that cannot be reached from the start are listed | Region cut off by a wall | admin-ui/tests/browser/editor-route-preview.spec.ts "closing the aisle by changing the wall ... lists the cut-off shelves" (two list items "nicht erreichbar", two dashed `.le-route-unreachable-box`); admin-ui/src/editor/routePreview.test.ts "unreachable targets: cut-off shelf and shelf without access are listed, reachable ones not" |
 | EP-24 | Targets that cannot be reached from the start are listed | Everything reachable | admin-ui/tests/browser/editor-route-preview.spec.ts (panel contains "Alle Ziele erreichbar" before the wall is changed); admin-ui/src/editor/routePreview.test.ts "everything reachable gives an empty list" |
 | EP-24 | The preview follows the draft and is never stale | Closing the aisle | admin-ui/tests/browser/editor-route-preview.spec.ts "closing the aisle by changing the wall replaces the path with Kein Weg ..."; admin-ui/src/editor/routePreview.test.ts "computeRoutePreview: closing the aisle changes the result to no route for the new geometry" |
-| EP-24 | The preview follows the draft and is never stale | Fast drag | **fehlt** (no test covers the worker path of `useRoutePreview` (one request in flight, replies for superseded input dropped); only the inline compute is tested) |
+| EP-24 | The preview follows the draft and is never stale | Fast drag | **NEW** admin-ui/src/editor/useRoutePreview.test.ts "fast drag: with a large layout only the result for the last input is shown, one request in flight, stale replies dropped" (worker path with a fake Worker; the test existed since 83b70d51 but the row was not updated) |
 | EP-24 | The route rule is checked by a shared fixture | Fixture runs in CI | admin-ui/src/editor/routePreview.test.ts "every fixture case gives the expected status, ..." and "fixture has the schema, the penalty and at least eight hand-derived cases" (`npm test` in admin-ui) |
 | EP-24 | The route rule is checked by a shared fixture | Wrong expectation fails | admin-ui/src/editor/routePreview.test.ts "a changed turn penalty makes fixture cases fail by id (the fixture pins the rule)" |
 

@@ -226,3 +226,9 @@ eng/bound-code-built-element-geometry-in-ios-graph 5c638055bac54db98594f56340bd9
 eng/bound-pdf-parsing-time-and-memory 63574a3866a5b70e914d6bd671dc2b5733569eb2
 eng/support-scenario-tests-batch11 ba413a8e214b411b8291a508a811258736e8eb14
 ```
+
+## 2026-12-07 00:23 UTC, by session_01HmikhQr84o5jWd5wj271np: merged head branch, NOT YET DELETED (deletion refused by this session's permission check, not retried; ancestor of origin/eng/integration, no open PR)
+
+```
+eng/support-fehlt-tests-ep04-ep24 0f72b25872a7bc62f9b64603a69fd5f4ca5613ac
+```
