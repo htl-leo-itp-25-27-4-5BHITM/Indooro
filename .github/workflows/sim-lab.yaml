@@ -11,6 +11,8 @@ on:
       - 'spatial/vectors/**'
       - 'channel/**'
       - 'recording/schema/**'
+      - 'backend/indooro_server/src/main/java/at/htl/service/LayoutDocumentValidator.java'
+      - 'backend/indooro_server/src/test/java/at/htl/service/LayoutDocumentParityTest.java'
       - '.github/workflows/sim-lab.yaml'
   pull_request:
     paths:
@@ -18,6 +20,8 @@ on:
       - 'spatial/vectors/**'
       - 'channel/**'
       - 'recording/schema/**'
+      - 'backend/indooro_server/src/main/java/at/htl/service/LayoutDocumentValidator.java'
+      - 'backend/indooro_server/src/test/java/at/htl/service/LayoutDocumentParityTest.java'
       - '.github/workflows/sim-lab.yaml'
 
 # A new push to the same PR cancels the old run; on main/master nothing is cancelled.

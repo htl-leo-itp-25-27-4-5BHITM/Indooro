@@ -26,11 +26,11 @@
 
 ## 4. CI wiring (lane `ci`)
 
-- [ ] 4.0 Before editing any workflow file: the `lane_notes` entry in `backlog.yaml` already records that EP-94 claims lane `ci` for group 4 only (no note to add); check `grep "lane: ci" docs/engineering/backlog.yaml` for another `ci` change with `status: in-progress` (EP-115 at planning time). If one is, finish groups 1 to 3 and 5, push, and wait; do not edit the workflows in parallel.
-- [ ] 4.1 Write `tools/sim-lab/tests/storegen/test_parity_ci_paths.py` first (red): parse `.github/workflows/sim-lab.yaml` and `ci.yaml` (line-based on the `paths:` blocks of `push` and `pull_request` and on the `backend:` filter list; line-based parsing only, PyYAML is not a sim-lab dependency) and assert: `sim-lab.yaml` lists `backend/indooro_server/src/main/java/at/htl/service/LayoutDocumentValidator.java` and `backend/indooro_server/src/test/java/at/htl/service/LayoutDocumentParityTest.java` under both `push` and `pull_request`; `ci.yaml` `filters.backend` lists `tools/sim-lab/storegen/parity/**` and `tools/sim-lab/storegen/fixtures/**` and does not list `tools/sim-lab/**`. This test is the evidence for the two CI scenarios of the spec.
-- [ ] 4.2 `.github/workflows/sim-lab.yaml`: add the two paths to both `paths` lists (push and pull_request). Nothing else in the file.
-- [ ] 4.3 `.github/workflows/ci.yaml`: add the two entries to `filters.backend` of the `changes` job. Nothing else in the file.
-- [ ] 4.4 `git diff -U0 .github` shows exactly 4 + 2 added lines; `pytest tools/sim-lab/tests/storegen/test_parity_ci_paths.py` is green.
+- [x] 4.0 Before editing any workflow file: the `lane_notes` entry in `backlog.yaml` already records that EP-94 claims lane `ci` for group 4 only (no note to add); check `grep "lane: ci" docs/engineering/backlog.yaml` for another `ci` change with `status: in-progress` (EP-115 at planning time). If one is, finish groups 1 to 3 and 5, push, and wait; do not edit the workflows in parallel.
+- [x] 4.1 Write `tools/sim-lab/tests/storegen/test_parity_ci_paths.py` first (red): parse `.github/workflows/sim-lab.yaml` and `ci.yaml` (line-based on the `paths:` blocks of `push` and `pull_request` and on the `backend:` filter list; line-based parsing only, PyYAML is not a sim-lab dependency) and assert: `sim-lab.yaml` lists `backend/indooro_server/src/main/java/at/htl/service/LayoutDocumentValidator.java` and `backend/indooro_server/src/test/java/at/htl/service/LayoutDocumentParityTest.java` under both `push` and `pull_request`; `ci.yaml` `filters.backend` lists `tools/sim-lab/storegen/parity/**` and `tools/sim-lab/storegen/fixtures/**` and does not list `tools/sim-lab/**`. This test is the evidence for the two CI scenarios of the spec.
+- [x] 4.2 `.github/workflows/sim-lab.yaml`: add the two paths to both `paths` lists (push and pull_request). Nothing else in the file.
+- [x] 4.3 `.github/workflows/ci.yaml`: add the two entries to `filters.backend` of the `changes` job. Nothing else in the file.
+- [x] 4.4 `git diff -U0 .github` shows exactly 4 + 2 added lines; `pytest tools/sim-lab/tests/storegen/test_parity_ci_paths.py` is green.
 
 ## 5. Documentation
 
