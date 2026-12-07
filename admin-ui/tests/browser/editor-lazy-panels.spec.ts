@@ -35,9 +35,9 @@ async function mockStore(page: Page) {
   });
 }
 
-async function mockLegacy(page: Page) {
+async function mockLegacy(page: Page, layout: LayoutDocument = fixture) {
   await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "admin-1", username: "admin", email: null, role: "admin", scope: null } }));
-  await page.route("**/api/layout/current", (route) => route.fulfill({ json: fixture }));
+  await page.route("**/api/layout/current", (route) => route.fulfill({ json: layout }));
   await page.route("**/api/layout/history?*", (route) => route.fulfill({ json: [] }));
 }
 
@@ -146,4 +146,69 @@ test("a blocked store group shows the message once, disables the import and keep
   await expect(save).toHaveAttribute("aria-disabled", "false");
   await save.click();
   await expect(page.getByText("Entwurf gespeichert.")).toBeVisible();
+});
+
+test("a blocked store group still lets the user create an element, which appears and is saved", async ({ page }) => {
+  const posted: LayoutDocument[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && new URL(request.url()).pathname.endsWith("/layout/versions")) posted.push((request.postDataJSON() as { layout: LayoutDocument }).layout);
+  });
+  await mockStore(page);
+  await page.route(GROUP_GLOB, (route) => route.abort());
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/admin/next/editor/?storeId=store-1");
+  await expect(page.getByText(FAILURE)).toBeVisible();
+  const layers = page.locator(".le-layers button");
+  await expect(layers).toHaveCount(fixture.elements.length);
+  // Create a counter with the keyboard, as the palette flow does without the lazy group.
+  await page.getByRole("button", { name: "Theke" }).click();
+  await expect(page.locator(".le-canvas-footer")).toContainText("Theke platzieren");
+  await page.getByRole("group", { name: "Interaktiver Grundriss" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  await expect(layers).toHaveCount(fixture.elements.length + 1);
+  await expect(layers.filter({ hasText: "Theke" })).toHaveAttribute("aria-current", "true");
+  await expect(page.getByText(FAILURE)).toHaveCount(1);
+  const save = page.getByRole("button", { name: "Entwurf speichern" });
+  await expect(save).toHaveAttribute("aria-disabled", "false");
+  await save.click();
+  await expect(page.getByText("Entwurf gespeichert.")).toBeVisible();
+  expect(posted).toHaveLength(1);
+  expect(posted[0].elements).toHaveLength(fixture.elements.length + 1);
+  expect(posted[0].elements.filter((element) => element.type === "counter")).toHaveLength(1);
+});
+
+// An enclosed shelf: walls on all four sides leave it unreachable from the entrance. Two beacons feed the coverage panel.
+const legacyAnalysis: LayoutDocument = {
+  shopName: "Legacy Analyse",
+  gridSize: { width: 20, height: 20 },
+  elements: [
+    { id: 1, type: "entrance", x: 9, y: 19, width: 2, height: 1 },
+    { id: 2, type: "shelf", category: "110/1", x: 5, y: 5, width: 1, height: 1, label: "Regal 110/1" },
+    { id: 3, type: "wall", x: 4, y: 5, width: 1, height: 1 },
+    { id: 4, type: "wall", x: 6, y: 5, width: 1, height: 1 },
+    { id: 5, type: "wall", x: 5, y: 4, width: 1, height: 1 },
+    { id: 6, type: "wall", x: 5, y: 6, width: 1, height: 1 },
+    { id: 7, type: "beacon", x: 8, y: 8, beaconId: "IN-001" },
+    { id: 8, type: "beacon", x: 12, y: 12, beaconId: "IN-002" },
+  ],
+};
+
+test("legacy route runs the coverage overlay and the reachability check without the store group", async ({ page }) => {
+  const group = trackGroupRequests(page);
+  await mockLegacy(page, legacyAnalysis);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/admin/next/editor/");
+  await expect(page.getByRole("heading", { name: "Globales Layout", exact: true })).toBeVisible();
+  const reach = page.getByRole("region", { name: "Erreichbarkeit" });
+  await expect(reach.getByText("Regal nicht erreichbar")).toBeVisible();
+  await expect(page.locator(".le-reachability-layer rect")).toHaveCount(1);
+  const coverage = page.getByRole("region", { name: "Beacon-Abdeckung" });
+  await expect(page.locator(".le-coverage-layer")).toHaveCount(0);
+  await coverage.getByRole("checkbox", { name: "Beacon-Abdeckung anzeigen" }).check();
+  await expect(page.locator(".le-coverage-layer")).toHaveCount(1);
+  await expect(page.locator(".le-coverage-summary")).toContainText("≥ 3 Beacons");
+  await expect(page.locator(".le-coverage-summary")).toContainText("%");
+  await page.waitForLoadState("networkidle");
+  expect(group).toEqual([]);
 });
