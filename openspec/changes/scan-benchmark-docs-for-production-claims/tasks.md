@@ -15,10 +15,10 @@
 
 ## 2. Implementation
 
-- [ ] 2.1 Create `scripts/docs/check-benchmark-claims.mjs` (Node built-ins only; export `checkDocument(text, config)`; CLI `node scripts/docs/check-benchmark-claims.mjs [--root <dir>] [--config <file>]`; reuse the glob-to-regex idea of `check-doc-references.mjs` by copying the small function, no cross-import of an unexported helper).
-- [ ] 2.2 Create `scripts/docs/benchmark-claims-check.json` as in design "Data shapes", empty `allow`.
-- [ ] 2.3 Edit `.github/workflows/docs-check.yaml`: add the path line `'backend/indooro_server/src/test/resources/perf/**'` to `pull_request` and to `push` (no `tools/sim-lab/benchmark/**` line: `tools/**` exists); add step `Benchmark documents` with `run: node scripts/docs/check-benchmark-claims.mjs` after `Scenario matrix`.
-- [ ] 2.4 Edit `docs/engineering/routine/SCENARIO-MATRIX.md` row EP-70 "No production claim in text": status covered by `scripts/docs/check-benchmark-claims.test.mjs::<test name>` and keep the `PerfReportTest` reference for the report; update the EP-70 summary row (Covered 26 to 27, partial 2 to 1; the other partial row `hitsTotal` rule stays) so `node scripts/docs/check-scenario-matrix.mjs` stays green.
+- [x] 2.1 Create `scripts/docs/check-benchmark-claims.mjs` (Node built-ins only; export `checkDocument(text, config)`; CLI `node scripts/docs/check-benchmark-claims.mjs [--root <dir>] [--config <file>]`; reuse the glob-to-regex idea of `check-doc-references.mjs` by copying the small function, no cross-import of an unexported helper).
+- [x] 2.2 Create `scripts/docs/benchmark-claims-check.json` as in design "Data shapes", empty `allow`.
+- [x] 2.3 Edit `.github/workflows/docs-check.yaml`: add the path line `'backend/indooro_server/src/test/resources/perf/**'` to `pull_request` and to `push` (no `tools/sim-lab/benchmark/**` line: `tools/**` exists); add step `Benchmark documents` with `run: node scripts/docs/check-benchmark-claims.mjs` after `Scenario matrix`.
+- [x] 2.4 Edit `docs/engineering/routine/SCENARIO-MATRIX.md` row EP-70 "No production claim in text": status covered by `scripts/docs/check-benchmark-claims.test.mjs::<test name>` and keep the `PerfReportTest` reference for the report; update the EP-70 summary row (Covered 26 to 27, partial 2 to 1; the other partial row `hitsTotal` rule stays) so `node scripts/docs/check-scenario-matrix.mjs` stays green.
 
 ## 3. Final verification
 
