@@ -122,7 +122,7 @@ changes:
   - {id: consolidate-backend-test-service-reachability-probes, ep: EP-119, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [EP-115], soft: [EP-86, EP-92, EP-110], status: in-progress}
   - {id: fix-no-truth-warning-for-continuous-only-recordings, ep: EP-120, program: quality, wave: 6, cloud: 1, lane: field, depends_on: [EP-64, EP-03], soft: [EP-101, EP-65], status: merged-open-human-tasks}
   - {id: make-by-ids-endpoint-init-non-trapping, ep: EP-117, program: quality, wave: 6, cloud: 2, lane: swift, depends_on: [EP-79], soft: [], status: ready}
-  - {id: return-problem-envelope-for-admin-bulk-and-index-errors, ep: EP-123, program: platform, wave: 6, cloud: 1, lane: backend-platform, depends_on: [EP-50], soft: [EP-67], status: ready}
+  - {id: return-problem-envelope-for-admin-bulk-and-index-errors, ep: EP-123, program: platform, wave: 6, cloud: 1, lane: backend-platform, depends_on: [EP-50], soft: [EP-67], status: in-progress}
   - {id: prove-jqwik-shrinking-and-seed-replay, ep: EP-125, program: quality, wave: 6, cloud: 1, lane: backend-platform, depends_on: [EP-68], soft: [EP-86, EP-92], status: ready}
   - {id: drop-unassertable-process-scenarios-from-specs, ep: EP-127, program: quality, wave: 6, cloud: 1, lane: docs, depends_on: [], soft: [EP-125, EP-04, EP-22, EP-40, EP-74, EP-79, EP-80], status: in-progress}
   - {id: add-ios-offline-store-detection-from-stored-packages, ep: EP-89, program: shopper, wave: 6, cloud: 2, lane: swift, depends_on: [EP-74], soft: [EP-73, EP-14, EP-75, EP-76], status: ready}
