@@ -93,7 +93,28 @@ struct ReadinessWaiter {
     /// hard cap reached (or 200 evaluations) -> `timedOut(.hardCap)`; budget used up and the minimum number of
     /// evaluations done -> `timedOut(.budgetAfterMinimum)`; otherwise pause and look again.
     func wait(for evaluate: () -> Bool) -> ReadinessOutcome {
-        // Stub for the red run: the real rules come with task 2.1.
-        .timedOut(reason: .hardCap, trace: [])
+        let minimum = max(1, policy.minimumEvaluations)
+        let budget = max(0, policy.budget)
+        let start = now()
+        var trace: [ReadinessEvaluation] = []
+        while true {
+            let began = now()
+            let satisfied = evaluate()
+            let ended = now()
+            trace.append(ReadinessEvaluation(
+                startedAt: max(0, began - start),
+                duration: max(0, ended - began),
+                satisfied: satisfied
+            ))
+            if satisfied { return .ready(trace: trace) }
+            let elapsed = max(0, ended - start)
+            if elapsed >= policy.hardCap || trace.count >= Self.maximumEvaluations {
+                return .timedOut(reason: .hardCap, trace: trace)
+            }
+            if elapsed >= budget && trace.count >= minimum {
+                return .timedOut(reason: .budgetAfterMinimum, trace: trace)
+            }
+            sleep(policy.pause)
+        }
     }
 }
