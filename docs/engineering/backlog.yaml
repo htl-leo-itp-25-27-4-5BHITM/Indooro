@@ -138,7 +138,7 @@ changes:
   - {id: run-sim-lab-checks-when-beacon-planner-changes, ep: EP-138, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [EP-83], soft: [EP-84, EP-94], status: ready}
   - {id: limit-admin-ui-route-js-in-bundle-budget, ep: EP-142, program: quality, wave: 6, cloud: 1, lane: admin-ui, depends_on: [EP-100, EP-111], soft: [EP-112], status: in-progress}
   - {id: prove-late-store-card-recheck-with-ui-test-delay-hook, ep: EP-149, program: quality, wave: 6, cloud: 2, lane: swift, depends_on: [EP-121], soft: [EP-78, EP-80], status: ready}
-  - {id: hide-unavailable-products-in-offline-store-package, ep: EP-152, program: shopper, wave: 6, cloud: 1, lane: backend-shopper, depends_on: [EP-41, EP-44], soft: [EP-74], status: ready}
+  - {id: hide-unavailable-products-in-offline-store-package, ep: EP-152, program: shopper, wave: 6, cloud: 1, lane: backend-shopper, depends_on: [EP-41, EP-44], soft: [EP-74], status: in-progress}
 lanes:
   swift: "swift/indooro-EinkaeuferFinal/** : one writing session at a time"
   spatial: "spatial/** plus the conformance runners in each language"
