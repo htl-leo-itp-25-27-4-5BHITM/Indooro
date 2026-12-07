@@ -38,8 +38,8 @@
 
 ## 6. Verification and hand-over
 
-- [ ] 6.1 Run `cd backend/indooro_server && ./mvnw -B verify` (PostgreSQL and OpenSearch reachable as in CI).
+- [x] 6.1 Run `cd backend/indooro_server && ./mvnw -B verify` (PostgreSQL and OpenSearch reachable as in CI).
 - [ ] 6.2 (Mensch) Measure on the pilot database to inform TD-21: `select store_id, count(*), pg_size_pretty(sum(pg_column_size(layout_json))) from layout_versions group by store_id order by 2 desc;`. Record the result in the PR; do not write it into the default.
-- [ ] 6.3 Run `npx -y @fission-ai/openspec@1.3.1 validate add-layout-version-retention --strict` and `validate --all --strict`.
-- [ ] 6.4 Run `npm run contract:check` at the repository root and confirm it reports no change (no OpenAPI edit).
+- [x] 6.3 Run `npx -y @fission-ai/openspec@1.3.1 validate add-layout-version-retention --strict` and `validate --all --strict`.
+- [x] 6.4 Run `npm run contract:check` at the repository root and confirm it reports no change (no OpenAPI edit).
 - [ ] 6.5 Tick completed boxes; write the status note in the PR (property default, TD-21 open) and push on branch `eng/add-layout-version-retention`.
