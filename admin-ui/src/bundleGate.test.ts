@@ -204,8 +204,13 @@ type Committed = RouteBudgets & { routeJS: { routes: Record<string, Size> } };
 const real = committed as unknown as Committed;
 const synthetic = (overrides: Record<string, Size> = {}) => {
   const routeJS: Record<string, Size> = {};
-  for (const key of REAL_ROUTES) routeJS[key] = overrides[key] ?? { ...real.routeJS.routes[key] };
-  return { initialJS: { raw: 1, gzip: 1 }, totalJS: { raw: 1, gzip: 1 }, css: { raw: 1, gzip: 1 }, routeJS, chunkJS: { file: "", raw: 0, gzip: 0 } };
+  const routeOwnJS: Record<string, Size> = {};
+  const own = (committed as unknown as { routeOwnJS?: { routes: Record<string, Size> } }).routeOwnJS?.routes ?? {};
+  for (const key of REAL_ROUTES) {
+    routeJS[key] = overrides[key] ?? { ...real.routeJS.routes[key] };
+    if (own[key]) routeOwnJS[key] = { ...own[key] }; // EP-147: own values at their limits, so the routeJS cases stay free of routeOwnJS warnings
+  }
+  return { initialJS: { raw: 1, gzip: 1 }, totalJS: { raw: 1, gzip: 1 }, css: { raw: 1, gzip: 1 }, routeJS, routeOwnJS, chunkJS: { file: "", raw: 0, gzip: 0 } };
 };
 
 test("committed routeJS: an entry for each of the 17 real routes, none above the ceiling", () => {
@@ -332,9 +337,9 @@ test("roundLimit: measured + 10 percent in integers, step 1000 below 50000 and 5
 type CommittedOwn = { routeJS: { routes: Record<string, Size> }; routeOwnJS: Size & { routes: Record<string, Size> } };
 const realOwn = committed as unknown as CommittedOwn;
 const syntheticOwn = (overrides: Record<string, Size> = {}) => {
-  const routeOwnJS: Record<string, Size> = {};
-  for (const key of REAL_ROUTES) routeOwnJS[key] = overrides[key] ?? { ...realOwn.routeOwnJS.routes[key] };
-  return { ...synthetic(), routeOwnJS };
+  const result = synthetic();
+  for (const [key, size] of Object.entries(overrides)) result.routeOwnJS[key] = size;
+  return result;
 };
 
 test("committed routeOwnJS: the 17 keys of routeJS.routes, none above the ceiling, each own limit below its routeJS limit", () => {

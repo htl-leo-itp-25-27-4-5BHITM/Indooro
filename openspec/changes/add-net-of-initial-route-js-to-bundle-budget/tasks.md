@@ -1,7 +1,7 @@
 ## 0. Preconditions
 
 - [x] 0.1 EP-142 (PR #564) is merged on `eng/integration`: `admin-ui/scripts/bundle-gate.mjs` handles `routeJS.routes` (grep `routeLimits`), `bundle-budget.json` has `routeJS`. If not, stop and report `blocked` on EP-142. Lane `admin-ui` is free.
-- [ ] 0.2 Re-measure on the current `eng/integration`: `cd admin-ui && npm ci && npm run build && npm run check:bundle`. Save the `routeJS` lines and `initialJS`. Own value = route value minus `initialJS` (raw and gzip). Compute limits with the helper of task 3.1 and take the larger of this and the table in `design.md` per route and metric. Note command and date in the PR.
+- [x] 0.2 Re-measure on the current `eng/integration`: `cd admin-ui && npm ci && npm run build && npm run check:bundle`. Save the `routeJS` lines and `initialJS`. Own value = route value minus `initialJS` (raw and gzip). Compute limits with the helper of task 3.1 and take the larger of this and the table in `design.md` per route and metric. Note command and date in the PR.
 
 ## 1. Tests first (`admin-ui/src/bundleGate.test.ts`, `admin-ui/src/bundleGateCli.test.ts`)
 
@@ -24,8 +24,8 @@
 
 ## 3. Budget file (`admin-ui/scripts/bundle-budget.json`)
 
-- [ ] 3.1 Compute the 17 limits for raw and gzip with `roundLimit` from the numbers of task 0.2 (script in the scratch directory, not committed; paste the table into the PR). Add `routeOwnJS` with ceiling 135000 raw / 47000 gzip (or the re-measured maximum; then pin test and spec number change together) and the 17 entries. Do not change any other key.
-- [ ] 3.2 `cd admin-ui && npm run build && npm run check:bundle`: exit 0, no `routeOwnJS` warning.
+- [x] 3.1 Compute the 17 limits for raw and gzip with `roundLimit` from the numbers of task 0.2 (script in the scratch directory, not committed; paste the table into the PR). Add `routeOwnJS` with ceiling 135000 raw / 47000 gzip (or the re-measured maximum; then pin test and spec number change together) and the 17 entries. Do not change any other key.
+- [x] 3.2 `cd admin-ui && npm run build && npm run check:bundle`: exit 0, no `routeOwnJS` warning.
 
 ## 4. Final verification
 
