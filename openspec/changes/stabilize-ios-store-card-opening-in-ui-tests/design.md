@@ -15,7 +15,8 @@ Evidence (read in the CI logs, quoted in the proposal):
 - E1. Mock and data were available. The hierarchy dump at the failure lists `storeCard-UITEST-001` and `2 Filialen` (#479, #445).
 - E2. The 30 s wait ran one evaluation. `Checking existence of "storeCard-UITEST-001" Button` appears once in the wait (#479: `t = 15.92 s` -> `25.01 s`), then the
   `storeMap` query (`t = 25.01 s` -> `45.14 s`), then the wait is over.
-- E3. Single accessibility queries take 9 s, 20 s, 29 s and 67 s in the failing tests, against 1-3 s in passing ones. `Find the Target Application` retries take
+- E3. Single accessibility queries take 9 s (card, #479), 20 s (`storeMap`, #479), 29 s (card, #445) and 14-31 s (card inside `waitForNonExistence`, #387: a 15 s wait took 64 s,
+  `t = 44.48 s` -> `108.58 s`) in the failing tests, against 1-3 s in passing ones. (In #387 the `storeMap` query itself took about 2 s.) `Find the Target Application` retries take
   30 s each.
 - E4. All three failures are in tests in the middle of the suite (not the first test), in a suite that takes 706-955 s for 17 tests; the same helper passed in the other
   tests of the same runs and in the re-runs.
@@ -27,8 +28,9 @@ Hypotheses (not proven by the logs; the diagnostics of this change are meant to 
   accessibility snapshot of the app tree costs 10-60 s during a burst, and the helper's wait is built so that one slow evaluation consumes the whole 30 s.
   Together with E2 this explains "card in the dump, helper failed": the card appeared after the first evaluation looked, and no second look came. Seen on cards,
   XXL and non-XXL tests alike, so text size is not the cause (the #479 failure is at default text size).
-- H2. The `descendants(matching: .any)` query for `storeMap` is what makes the slow evaluations slow, because it is resolved against the whole overview hierarchy
-  (a `Map` with 17 POI points and 2 annotations). If so, evaluating it only when the card is absent halves the cost of a poll.
+- H2 (rests on #479 only). The `descendants(matching: .any)` query for `storeMap` is what makes slow evaluations slow, because it is resolved against the whole overview hierarchy
+  (a `Map` with 17 POI points and 2 annotations): 20.1 s against 9.1 s for the card in #479. #445 and #387 show slow card queries too (29 s, 14-31 s), so the map query is at most
+  one of several slow parts; the trace (card part versus map part) decides.
 - H3 (only #387). The tab switch to "Einkaufen" or the plan state was lost during a stall, so `Tour starten` was not in the hierarchy for 15 s. The button is in a
   `List` (`ShoppingFeatureViews.swift:1620`); at XXL a lazily built row can be outside the built range. The log gives no direct proof either way.
 - H4. The first launch of a test on a cold simulator is slower (the first UI test of the run is also not the failing one, so a pure "cold simulator" cause is
@@ -84,7 +86,12 @@ evaluations advance it by chosen amounts. Worst case in the real run: 3 x 60 s e
 (45 min, `ios.yaml:57`; the whole UI suite takes 12-16 min).
 
 Alternative rejected: only raise the timeout to 90 s. It does not guarantee a second look (E2) and hides the slow burst instead of recording it.
-Alternative rejected: `XCUIElement.waitForExistence` in a loop. It has the same single-evaluation problem under a stall and gives no trace.
+Why a waiter type and not a simple loop of `card.waitForExistence(timeout: 10)` calls: a loop of fresh `waitForExistence` calls would also fix the single look (each call is a new
+evaluation) and is the smaller change for the card alone. It is not enough here for three reasons: (a) the stall also hit a non-existence wait (`waitForNonExistence`, #387) and a
+compound condition (`card || map && header`), which a per-element loop does not express; (b) there is no trace and no overall hard cap, so the next failure would again be a
+guess (the point of the change is that a failing log says how many looks happened and how long each took); (c) the XXL test needs the same shape for three further waits, and the
+termination rules (budget after minimum, hard cap, stuck clock) are logic that can be tested on Linux. If the team judges this too much machinery, the fallback is the simple loop in
+`UITestSupport` with a printed per-iteration duration and no new target (open question 3).
 
 Where it lives for Linux: SwiftPM cannot compile files of the Xcode UI test folder, and the UI test target has no package dependency (the project uses
 synchronized folders, `project.pbxproj` `PBXFileSystemSynchronizedRootGroup`). Decision: a new portable target `IndooroUITestReadiness` in `Packages/IndooroKit/Package.swift`
@@ -93,10 +100,10 @@ UI test target compiles the real file through its synchronized folder; Linux com
 the change checkable without Xcode. Alternative rejected: adding the package product as a dependency of the UI test target (a `project.pbxproj` edit that cannot be
 checked on Linux). Open question 3 asks the team to confirm the symlink.
 
-### D2 Cheap query first, one expensive query per poll at most
+### D2 Same evaluation order, timed per part; all waits of the helper
 
-The evaluation closure inside `openStoreLayout` becomes: `card.exists` (query by `app.buttons.matching(identifier:)`); only when false, `map.exists && header.exists`.
-This is the existing order of the `||`, but the new code also records the duration of each of the two parts separately in the trace, so H2 is answered by the next failing log
+The evaluation closure inside `openStoreLayout` keeps the current order (`card.exists`, query by `app.buttons.matching(identifier:)`; only when false, `map.exists && header.exists`; this is
+what the code does today, `UITestSupport.swift:123-125`, so this is not the fix). What is new: it records the duration of each of the two parts separately in the trace, so H2 is answered by the next failing log
 (card part versus map part). If the trace shows the map part dominates, a follow-up narrows `storeMap(in:)` to `app.otherElements["storeMap"]` (the element is a SwiftUI container
 with `.accessibilityElement(children: .contain)`, `MapView.swift:250-255`); that narrowing is not done blindly here because it would change what the helper matches in the
 nightly audit tests.
@@ -108,7 +115,10 @@ message becomes: `Filialkarte UITEST-001 nicht rechtzeitig sichtbar: <summary>; 
 checked by `assertMockAvailable` before and its failure has its own message). A late "vorhanden" means a slow harness (H1); "weiterhin nicht vorhanden" with a fast trace means a
 real defect. The test still fails in both cases: the change makes failures explainable and rarer, it does not turn a real failure green.
 
-### D4 XXL test follow-up waits
+### D4 Waits after the tap, and XXL test follow-up waits
+
+In `openStoreLayout` the two waits after the tap (`app.staticTexts[headerName].waitForExistence(timeout: timeout)` and `card.waitForNonExistence(timeout: timeout)`, `UITestSupport.swift:138-139`) use the
+waiter with `minimumEvaluations: 3, budget: 15`, because #387 spent 64 s in the second one. `tapStoreCardUntilMapShown` keeps its retry loop.
 
 `AccessibilityUITests.testMapSummaryAndTourPanelAtAccessibilityXXL` waits for `Tour starten`, `Route ab Eingang` and `mapSummary` with `waitForExistence(timeout: 15)`. These use the
 waiter with a policy of `minimumEvaluations: 3, budget: 15`. On failure the test attaches a screenshot and the hierarchy, like the helper (new `UITestSupport.attachDiagnostics(named:in:)`).
@@ -122,7 +132,7 @@ The test command, the single boot retry and `timeout-minutes` stay as they are.
 
 ## Data shapes
 
-Trace line printed by the helper on failure and, with `INDOORO_UITEST_TRACE=1` (read by `ProcessInfo` in the test process, set in the workflow step), on success:
+Trace line printed by the helper on failure and, and on success (unconditionally, one line per readiness wait; the lines are few, and an environment variable would need the `TEST_RUNNER_` route to reach the simulator test runner, which the first CI run would have to prove):
 `READINESS karte-filialkarte ready|timedOut evaluations=N total=S.s [start=S.s dur=S.s ok=0|1; ...]`. The label is a fixed string per call site; no store data, no user data.
 
 ## Error cases
@@ -149,6 +159,6 @@ None. Existing tests keep calling `UITestSupport.openStoreLayout(in:)` with the 
    what UI tests see on the overview and is app code (`StoreMapPage.swift`); this change does not do it.
 2. Should the `swift-tests` step retry a failed UI test once (`xcodebuild ... -retry-tests-on-failure -test-iterations 2`)? It would hide flakes, which conflicts with design decision 4 of
    `add-ios-app-test-target` quoted in the workflow comment ("echte Testfehler werden nicht wiederholt"); not done here.
-3. Is the symlinked-source target `IndooroUITestReadiness` acceptable, or should the team prefer adding the package product to the UI test target (needs Xcode)?
-4. How many consecutive green macOS runs count as proof? This change proposes 5 (task 6.2); the original failure rate is not known.
+3. Is the symlinked-source target `IndooroUITestReadiness` acceptable (or the simple per-element loop, see D1), or should the team prefer adding the package product to the UI test target (needs Xcode)?
+4. How many consecutive green macOS runs count as proof? The original failure rate is not known (three failures in two days, each green on re-run), so no number proves the cause; task 6.2 records the runs it takes and the team sets the bar.
 5. If after this change `Tour starten` still goes missing at XXL (H3), is a follow-up on the shopping list layout wanted?

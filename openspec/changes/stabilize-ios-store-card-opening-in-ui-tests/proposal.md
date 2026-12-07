@@ -32,14 +32,16 @@ What the logs show (evidence, not interpretation):
 3. The simulator and the XCUITest runner are slow in all runs, not only in the failing test. `Find the Target Application` retries take 30 s each
    (#479 `t = 45.39 s` -> `76.47 s` -> `107.77 s` -> `129.72 s`; #445 `t = 116.31 s` -> `147.35 s` -> `178.42 s`). The suite `MCindooroAppUITests.xctest`
    took 815.8 s (#479), 706.6 s (#387) and 955.2 s (#445) for 17 tests. #445 also printed `App event loop idle notification not received, will attempt to continue.`
-   at `t = 85.92 s` after a 60 s `Wait for ... to idle` that started at `t = 25.84 s` (the app or simulator did not settle for a minute); #387 spent 67 s on one
-   `Checking existence of "storeMap" Any` (`t = 41.22 s` -> `108.58 s`), in a wait whose own timeout is 15 s.
-4. The `storeMap` query is the expensive one. `UITestSupport.storeMap` is `app.descendants(matching: .any).matching(identifier: "storeMap").firstMatch`.
+   at `t = 85.92 s` after a 60 s `Wait for ... to idle` that started at `t = 25.84 s` (the app or simulator did not settle for a minute). In #387 the same stall shows
+   in a later wait of the helper: `Checking existence of "storeMap" Any` returned in about 2 s (`t = 41.22 s` -> `43.23 s`), then
+   `card.waitForNonExistence(timeout: 15)` (`UITestSupport.swift:139`, log line `Waiting 15.0s for "storeCard-UITEST-001" Button to not exist`) started at `t = 44.48 s`
+   and its card checks ran at `t = 45.57 s`, `59.89 s`, `90.95 s` (`retry 1`) and `108.58 s`, i.e. a 15 s wait took 64 s because single card queries took 14-31 s.
+4. In #479 the `storeMap` query is the expensive one (20.1 s against 9.1 s for the card). `UITestSupport.storeMap` is `app.descendants(matching: .any).matching(identifier: "storeMap").firstMatch`.
    On the overview the Karte tab shows a MapKit `Map` with 17 `VKPointFeature` points of interest plus 2 store annotations (dump in #479), so each such query
    resolves a large hierarchy. The helper evaluates it in every poll, even when the cheap card query is the only one that can succeed on the overview.
 
-EP-116 (the XXL test) fits the same pattern for #445 (identical message and line) and for #387 in its signature (a single `storeMap` query ran 67 s, five times
-its own timeout), but #387 ended one step later, at the 15 s wait for `Tour starten` after `UITestSupport.openTab("Einkaufen")`
+EP-116 (the XXL test) fits the same pattern for #445 (identical message and line) and for #387 in its signature (the `waitForNonExistence` of the card in `openStoreLayout`
+ran 64 s for a 15 s timeout, with single card queries of 14-31 s), but #387 ended one step later, at the 15 s wait for `Tour starten` after `UITestSupport.openTab("Einkaufen")`
 (`AccessibilityUITests.swift:75`). The log of #387 has 15 `Capturing element debug description` lines at 1 s spacing for that wait, i.e. the polls were fast
 there and the button was not in the hierarchy. The log does not say why (hypothesis H3 below).
 
@@ -51,11 +53,12 @@ there and the button was not in the hierarchy. The log does not say why (hypothe
    (`xcrun simctl list devices booted`, `uptime`) before the UI tests so a slow runner can be told from a stuck app.
 2. A pure Foundation readiness waiter (`ReadinessWaiter`, Linux-testable) replaces the single `XCTNSPredicateExpectation` wait: it guarantees a minimum number
    of evaluations, stops on a wall-clock budget measured between evaluations, has a hard cap, and returns the trace.
-3. `openStoreLayout` and the three waits that follow it use the waiter and the cheap query first: card via `app.buttons["storeCard-<code>"]`, the expensive
-   `storeMap` query only when the card is not there, and never twice per poll.
+3. `openStoreLayout` uses the waiter for all of its waits: the readiness wait, and the two waits after the tap (`Kopfzeile` exists, card does not exist,
+   `UITestSupport.swift:138-139`), because #387 stalled in the second one. The existing evaluation order stays (card query first, `storeMap` only when the card is absent);
+   what changes is the number of looks, the budget and the trace.
 4. The XXL test gets the same treatment for its follow-up waits (`Tour starten`, `Route ab Eingang`, `mapSummary`) and attaches screenshot and hierarchy when
    one of them fails, so the open case of #387 becomes diagnosable.
-5. Proof is CI evidence on macOS: N consecutive green runs of `swift-tests` with the helper's trace printed, or a local run `(Lokal: macOS/Xcode)`.
+5. Proof is CI evidence on macOS: green runs of `swift-tests` with the helper's trace lines in the log (the number of runs is an open question), or a local run `(Lokal: macOS/Xcode)`.
 
 ## Capabilities
 

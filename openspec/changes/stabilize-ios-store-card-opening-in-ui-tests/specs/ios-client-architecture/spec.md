@@ -33,7 +33,7 @@ The shared UI test helper `UITestSupport.openStoreLayout` and the waits that fol
 - **WHEN** the helper re-checks the card once after capturing the diagnostics
 - **THEN** the test still fails, and the message says that the card was present after the diagnostics
 
-#### Scenario: Store card opening is stable in CI
+#### Scenario: Readiness trace is visible in CI
 - **GIVEN** the `swift-tests` job of `.github/workflows/ios.yaml` on a pull request that does not change app code
-- **WHEN** it runs 5 times in a row on macOS
-- **THEN** no run fails in `UITestSupport.openStoreLayout` or in `testMapSummaryAndTourPanelAtAccessibilityXXL`, and the log of each run prints the `READINESS` trace lines
+- **WHEN** the UI tests open a store through `UITestSupport.openStoreLayout`
+- **THEN** the job log contains one `READINESS karte-filialkarte` trace line per call, with the number and durations of the evaluations, whether the wait succeeded or timed out
