@@ -8,13 +8,13 @@ const layout = JSON.parse(readFileSync(new URL("../../src/editor/fixtures/store-
 const KEY = "indooro.admin.editor.draft.v1:store:store-1";
 const EDITOR = "/admin/next/editor/?storeId=store-1";
 
-async function mockEditor(page: Page, state: { saved: LayoutDocument[]; posts: number } = { saved: [], posts: 0 }) {
+async function mockEditor(page: Page, state: { saved: LayoutDocument[]; posts: number } = { saved: [], posts: 0 }, served: LayoutDocument = layout) {
   await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "admin-1", username: "admin", email: null, role: "admin", scope: null } }));
   await page.route("**/api/stores/store-1/layout/**", async (route) => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith("/editor-context")) return route.fulfill({ json: {
       store: { id: "store-1", storeCode: "LINZ-1", name: "Indooro Testfiliale" },
-      currentLayout: { layoutId: "current-1", versionNo: 1, status: "DRAFT", layout },
+      currentLayout: { layoutId: "current-1", versionNo: 1, status: "DRAFT", layout: served },
       assignedBeacons: [],
     } });
     if (url.pathname.endsWith("/versions") && route.request().method() === "GET") return route.fulfill({ json: [] });
@@ -233,4 +233,68 @@ test("the notice has no serious accessibility violations and both buttons work b
   await page.keyboard.press("Enter");
   await expect(banner(page)).toHaveCount(0);
   expect(await stored(page)).toBeNull();
+});
+
+// EP-176: a stored layout whose elements have no id (fixture ids removed; the editor assigns 1 and 2 again).
+// The beacon is left out: store mode reports an unassigned beacon as an error that would block publishing for another reason.
+const idless: LayoutDocument = { ...layout, elements: layout.elements.filter((element) => element.type !== "beacon").map(({ id: _id, ...rest }) => rest) };
+const idsHint = (page: Page) => page.getByText("Fehlende Element-IDs wurden ergänzt. Bitte speichern, bevor Sie veröffentlichen.");
+const publishButton = (page: Page) => page.getByRole("button", { name: "Veröffentlichen", exact: true });
+
+test("an untouched id-less layout leaves no draft and no notice", async ({ page }) => {
+  await mockEditor(page, undefined, idless);
+  await page.goto(EDITOR);
+  await expect(page.getByText("✓ Gespeichert")).toBeVisible();
+  await page.waitForTimeout(3000);
+  expect(await stored(page)).toBeNull();
+  await page.reload();
+  await expect(page.getByText("✓ Gespeichert")).toBeVisible();
+  await expect(banner(page)).toHaveCount(0);
+  expect(await stored(page)).toBeNull();
+});
+
+test("an edited id-less layout restores after reload without the changed-base text", async ({ page }) => {
+  await mockEditor(page, undefined, idless);
+  await page.goto(EDITOR);
+  await moveAndReload(page);
+  await expect(banner(page)).toBeVisible();
+  await expect(banner(page)).not.toContainText("Version hat sich geändert");
+  await banner(page).getByRole("button", { name: "Wiederherstellen" }).click();
+  await page.locator(".le-layers button").filter({ hasText: "Obst & Gemüse" }).click();
+  await expect(xField(page)).toHaveValue("10");
+});
+
+test("id-less layout: hint and disabled publish until the save sends the ids", async ({ page }) => {
+  const state = { saved: [] as LayoutDocument[], posts: 0 };
+  await mockEditor(page, state, idless);
+  await page.goto(EDITOR);
+  await expect(page.getByText("✓ Gespeichert")).toBeVisible();
+  await expect(idsHint(page)).toBeVisible();
+  await expect(idsHint(page)).toHaveAttribute("role", "status");
+  await expect(publishButton(page)).toBeDisabled();
+  await expect(publishButton(page)).toHaveAttribute("aria-describedby", /le-ids-hint/);
+  await expect(page.getByRole("button", { name: "Rückgängig" })).toBeDisabled();
+  await page.getByRole("button", { name: "Entwurf speichern" }).click();
+  await expect(idsHint(page)).toHaveCount(0);
+  expect(state.posts).toBe(1);
+  expect(state.saved[0].elements.map((element) => element.id)).toEqual([1, 2]);
+  await expect(publishButton(page)).toBeEnabled();
+});
+
+test("id-less layout: undo of a move keeps the hint and the disabled publish", async ({ page }) => {
+  await mockEditor(page, undefined, idless);
+  await page.goto(EDITOR);
+  await moveShelf(page);
+  await page.getByRole("button", { name: "Rückgängig" }).click();
+  await expect(page.getByText("✓ Gespeichert")).toBeVisible();
+  await expect(idsHint(page)).toBeVisible();
+  await expect(publishButton(page)).toBeDisabled();
+});
+
+test("a layout with ids shows no hint", async ({ page }) => {
+  await mockEditor(page);
+  await page.goto(EDITOR);
+  await expect(page.getByText("✓ Gespeichert")).toBeVisible();
+  await expect(idsHint(page)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Entwurf speichern" })).toHaveAttribute("aria-disabled", "true");
 });

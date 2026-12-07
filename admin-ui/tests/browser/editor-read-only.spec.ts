@@ -17,14 +17,14 @@ const WRITE_CONTROLS = ["Entwurf speichern", "Veröffentlichen", "JSON importier
 
 interface Mock { requests: Array<{ method: string; path: string }> }
 
-async function mockEditor(page: Page, role: string): Promise<Mock> {
+async function mockEditor(page: Page, role: string, served: LayoutDocument = fixture): Promise<Mock> {
   const mock: Mock = { requests: [] };
   await page.route("**/api/**", (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
     mock.requests.push({ method: request.method(), path });
     if (path === "/api/admin/me") return route.fulfill({ json: me(role) });
-    if (path === "/api/stores/store-1/layout/editor-context") return route.fulfill({ json: { store, currentLayout: { ...versionRows[0], layout: fixture }, assignedBeacons: [] } });
+    if (path === "/api/stores/store-1/layout/editor-context") return route.fulfill({ json: { store, currentLayout: { ...versionRows[0], layout: served }, assignedBeacons: [] } });
     if (path === "/api/stores/store-1/layout/versions" && request.method() === "GET") return route.fulfill({ json: versionRows });
     if (path === "/api/stores/store-1/layout/versions" && request.method() === "POST") return fulfillCreatedVersion(route, { layoutId: "draft-3", versionNo: 3, status: "DRAFT", layout: (request.postDataJSON() as { layout: LayoutDocument }).layout });
     if (path === "/api/stores/store-1/layout/publications") return route.fulfill({ json: [] });
@@ -36,8 +36,8 @@ async function mockEditor(page: Page, role: string): Promise<Mock> {
   return mock;
 }
 
-const open = async (page: Page, role: string) => {
-  const mock = await mockEditor(page, role);
+const open = async (page: Page, role: string, served: LayoutDocument = fixture) => {
+  const mock = await mockEditor(page, role, served);
   await page.goto("/admin/next/editor/?storeId=store-1");
   await expect(page.getByRole("region", { name: "Layout-Editor" })).toBeVisible();
   return mock;
@@ -69,6 +69,19 @@ test.describe("Layout-Editor read-only for store-viewer", () => {
     await expect(page.getByLabel("Elementtyp", { exact: true })).toHaveCount(0);
     await expect(page.locator(".le-canvas")).toHaveAttribute("aria-describedby", /le-readonly-banner/);
     await expect(page.locator("#le-readonly-banner")).toHaveText(/^Nur Lesen/);
+  });
+
+  test("an id-less layout shows no save, publish or hint and no beforeunload prompt", async ({ page }) => {
+    const idless: LayoutDocument = { ...fixture, elements: fixture.elements.map(({ id: _id, ...rest }) => rest) };
+    await open(page, "store-viewer", idless);
+    await expect(page.locator(".le-save-indicator")).toHaveText("Nur Lesen");
+    await expect(page.getByRole("button", { name: /speichern|veröffentlichen/i })).toHaveCount(0);
+    await expect(page.getByText("Fehlende Element-IDs")).toHaveCount(0);
+    const dialogs: string[] = [];
+    page.on("dialog", (dialog) => { dialogs.push(dialog.type()); void dialog.dismiss(); });
+    await page.reload({ waitUntil: "load" });
+    await expect(page.locator(".le-save-indicator")).toHaveText("Nur Lesen");
+    expect(dialogs).toEqual([]);
   });
 
   test("drag, Delete, arrows, Ctrl+Z and Ctrl+D leave the layout unchanged", async ({ page }) => {
