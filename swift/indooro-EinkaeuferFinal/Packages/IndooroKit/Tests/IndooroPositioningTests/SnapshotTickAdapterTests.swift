@@ -48,6 +48,26 @@ final class SnapshotTickAdapterTests: XCTestCase {
         )))
     }
 
+    func testTickCarriesTrilaterationSpreadFromResidualAndGeometry() {
+        var adapter = SnapshotTickAdapter()
+        var snap = snapshot(.tracking, point: SIMD2(5, 5), confidence: 0.7)
+        snap.solverResidualMeters = 0.8
+        snap.geometryScore = 0.5
+        guard case .tick(let tick)? = adapter.consume(snap) else { return XCTFail("no tick") }
+        XCTAssertEqual(tick.quality?.strategyID, "trilateration")
+        XCTAssertEqual(tick.quality?.spreadRadiusMeters ?? 0, 4.6, accuracy: 0.01)
+        XCTAssertEqual(tick.quality?.confidence, 0.7)
+        XCTAssertNil(tick.quality?.aislePosterior, "trilateration has no aisle posterior")
+    }
+
+    func testTickWithoutSolverValuesHasNoQuality() {
+        var adapter = SnapshotTickAdapter()
+        guard case .tick(let tick)? = adapter.consume(snapshot(.tracking, point: SIMD2(5, 5), confidence: 0.7)) else {
+            return XCTFail("no tick")
+        }
+        XCTAssertNil(tick.quality)
+    }
+
     func testLowConfidenceAndSearchingTicksAreNotTrusted() {
         var adapter = SnapshotTickAdapter()
         XCTAssertEqual(

@@ -63,10 +63,10 @@ def test_scoring_needs_ten_seeds_three_layouts_and_a_scoring_only_layout(m):
 
 
 def test_missing_estimator_defaults_fail_no_shared_parameters(m, defaults, capsys):
-    c = A.no_shared_parameters(m, "scoring", ["gridBayes"], defaults)
-    assert not c["passed"] and "no declared defaults for gridBayes" in c["details"]["problems"]
-    assert run_cli("benchmark", "audit", "--suite", "scoring", "--strategy", "gridBayes") == 2
-    assert "no declared defaults for gridBayes" in capsys.readouterr().err
+    c = A.no_shared_parameters(m, "scoring", ["kalman2"], defaults)
+    assert not c["passed"] and "no declared defaults for kalman2" in c["details"]["problems"]
+    assert run_cli("benchmark", "audit", "--suite", "scoring", "--strategy", "kalman2") == 2
+    assert "no declared defaults for kalman2" in capsys.readouterr().err
 
 
 def test_world_value_equal_to_an_estimator_default_fails(m, defaults, tmp_path):

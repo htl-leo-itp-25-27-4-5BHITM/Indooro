@@ -10,6 +10,15 @@
     "symbols": {"p1m_dbm": "BeaconPositioningConfig.defaultTxPowerDBm", "path_loss_n": "BeaconPositioningConfig.pathLossExponent"}
    }
   },
+  "gridBayes": {
+   "pipelineRevision": "gridBayes-r1",
+   "defaults": {"p1m_dbm": -65.0, "path_loss_n": 2.3},
+   "source": {
+    "file": "swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNavigation/GridBayes/StoreRadioProfile.swift",
+    "symbols": {"p1m_dbm": "StoreRadioProfile.referenceRSSIDBm", "path_loss_n": "StoreRadioProfile.pathLossExponent"}
+   },
+   "comment": "candidate behind a flag (add-grid-bayes-position-estimator); the shelf loss (3 dB per blocking element), sigma 7 dB and the offset hypotheses are further assumptions without a world counterpart; bump pipelineRevision with any change of its behaviour"
+  },
   "weightedCentroid": {
    "pipelineRevision": "weightedCentroid-r1",
    "defaults": {},

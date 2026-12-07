@@ -11,6 +11,9 @@ public struct BeaconObservation: Equatable, Sendable {
     public var accuracy: Double?
     public var proximity: BeaconProximityClass?
     public var txPower: Float?
+    /// Measured-power byte of an iBeacon frame (dBm at 1 m), live app only. A recording line carries the effective
+    /// reference in `txPower` and never sets this, so replays are unaffected.
+    public var measuredPower: Int?
 
     public init(
         t: TimeInterval,
@@ -19,7 +22,8 @@ public struct BeaconObservation: Equatable, Sendable {
         rssi: Int,
         accuracy: Double? = nil,
         proximity: BeaconProximityClass? = nil,
-        txPower: Float? = nil
+        txPower: Float? = nil,
+        measuredPower: Int? = nil
     ) {
         self.t = t
         self.beacon = beacon
@@ -28,6 +32,7 @@ public struct BeaconObservation: Equatable, Sendable {
         self.accuracy = accuracy
         self.proximity = proximity
         self.txPower = txPower
+        self.measuredPower = measuredPower
     }
 
     public init(_ record: MeasurementRecord) {
