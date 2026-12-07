@@ -33,6 +33,8 @@ let portableProducts: [Product] = [
     // Headless replay of recordings through N positioning strategies (add-positioning-strategy-interface).
     .library(name: "IndooroReplay", targets: ["IndooroReplay"]),
     .executable(name: "indooro-replay", targets: ["IndooroReplayCLI"]),
+    // Fit, check and rebase per-receiver RSSI offset tables (add-device-rssi-offset-calibration).
+    .executable(name: "indooro-device-offsets", targets: ["IndooroDeviceOffsetsCLI"]),
 ]
 
 let portableTargets: [Target] = [
@@ -92,6 +94,11 @@ let portableTargets: [Target] = [
     .executableTarget(
         name: "IndooroReplayCLI",
         dependencies: ["IndooroReplay", "IndooroNavigation"],
+        swiftSettings: [.swiftLanguageMode(.v5)]
+    ),
+    .executableTarget(
+        name: "IndooroDeviceOffsetsCLI",
+        dependencies: ["IndooroReplay"],
         swiftSettings: [.swiftLanguageMode(.v5)]
     ),
     .testTarget(
