@@ -137,7 +137,7 @@ changes:
   - {id: scan-benchmark-docs-for-production-claims, ep: EP-136, program: quality, wave: 6, cloud: 1, lane: docs, depends_on: [EP-70], soft: [EP-84], status: merged}
   - {id: run-sim-lab-checks-when-beacon-planner-changes, ep: EP-138, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [EP-83], soft: [EP-84, EP-94], status: ready}
   - {id: limit-admin-ui-route-js-in-bundle-budget, ep: EP-142, program: quality, wave: 6, cloud: 1, lane: admin-ui, depends_on: [EP-100, EP-111], soft: [EP-112], status: merged-open-human-tasks}
-  - {id: add-net-of-initial-route-js-to-bundle-budget, ep: EP-147, program: quality, wave: 6, cloud: 1, lane: admin-ui, depends_on: [EP-142], soft: [], status: in-progress}
+  - {id: add-net-of-initial-route-js-to-bundle-budget, ep: EP-147, program: quality, wave: 6, cloud: 1, lane: admin-ui, depends_on: [EP-142], soft: [], status: merged-open-human-tasks}
   - {id: prove-late-store-card-recheck-with-ui-test-delay-hook, ep: EP-149, program: quality, wave: 6, cloud: 2, lane: swift, depends_on: [EP-121], soft: [EP-78, EP-80], status: ready}
   - {id: return-null-from-aisle-at-for-non-finite-input-in-python-and-sim-lab, ep: EP-146, program: simulation, wave: 6, cloud: 1, lane: spatial, depends_on: [EP-131, EP-02], soft: [], status: blocked-team}
   - {id: hide-unavailable-products-in-offline-store-package, ep: EP-152, program: shopper, wave: 6, cloud: 1, lane: backend-shopper, depends_on: [EP-41, EP-44], soft: [EP-74], status: merged-open-human-tasks}
