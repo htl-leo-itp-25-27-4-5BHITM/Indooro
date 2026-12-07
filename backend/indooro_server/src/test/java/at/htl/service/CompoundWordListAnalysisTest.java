@@ -13,8 +13,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 
 import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.net.Socket;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -63,7 +61,7 @@ class CompoundWordListAnalysisTest {
     @BeforeAll
     void setUp() throws IOException, InterruptedException {
         int port = TestPorts.configuredOpenSearchPort();
-        reachable = isReachable(port);
+        reachable = OpenSearchAvailability.probe(port);
         OpenSearchAvailability.require(reachable, port, getClass().getSimpleName());
         base = "http://localhost:" + port;
         send("DELETE", "/" + INDEX, null);
@@ -199,14 +197,5 @@ class CompoundWordListAnalysisTest {
         builder.method(method, body == null ? HttpRequest.BodyPublishers.noBody()
                 : HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8));
         return http.send(builder.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)).body();
-    }
-
-    private static boolean isReachable(int port) {
-        try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress("localhost", port), 500);
-            return true;
-        } catch (IOException e) {
-            return false;
-        }
     }
 }

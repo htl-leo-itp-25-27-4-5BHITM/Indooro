@@ -62,4 +62,13 @@ class OpenSearchAvailabilityTest {
         Decision d = OpenSearchAvailability.decide(true, "true", 9200, "FooTest");
         assertDoesNotThrow(() -> OpenSearchAvailability.require(d));
     }
+
+    @Test
+    void probeIsTrueForAListeningPortAndFalseAfterClose() throws java.io.IOException {
+        int port = TestPorts.freePort();
+        try (java.net.ServerSocket server = new java.net.ServerSocket(port, 1, java.net.InetAddress.getLoopbackAddress())) {
+            assertTrue(OpenSearchAvailability.probe(port));
+        }
+        org.junit.jupiter.api.Assertions.assertFalse(OpenSearchAvailability.probe(port));
+    }
 }

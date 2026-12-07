@@ -9,7 +9,7 @@ Beacon identity is stored twice and radio configuration is stored nowhere (audit
 
 ## What Changes
 
-- Flyway migration (next free version at merge time, `V<next>__beacon_radio_configuration.sql`; `V21` is taken by EP-15, `V22`, `V23`, `V25` are reserved by open PRs): nullable columns `measured_power_dbm`, `tx_power_dbm`, `adv_interval_ms`, `mount_height_m`, `battery_date`, `hardware_model` on `beacons`, with range checks.
+- Flyway migration (next free version at merge time, `V<next>__beacon_radio_configuration.sql`; `V27` is the latest on `eng/integration` as of 2026-12-07; `V23` is reserved by EP-48): nullable columns `measured_power_dbm`, `tx_power_dbm`, `adv_interval_ms`, `mount_height_m`, `battery_date`, `hardware_model` on `beacons`, with range checks.
 - Registry API: radio fields on create and bulk create, new `PATCH /api/beacons/{beaconId}/radio` (explicit replace semantics), fields on `BeaconResponse`; admin beacons page shows and edits them. `PUT /api/beacons/{id}` keeps its meaning.
 - Layout beacon elements reference the registry by `beaconDbId`. On save the server canonicalises: it binds elements whose identity matches an active assignment of the store, and drops identity copies of bound elements.
 - `GET /api/mobile/stores/{storeId}/layout/current` enriches bound beacon elements at read time with registry identity in the keys the app already reads (both spellings plus `identityKey`, `beaconId`) and with the new radio keys; the ETag includes a registry fingerprint. No change for old app builds.
