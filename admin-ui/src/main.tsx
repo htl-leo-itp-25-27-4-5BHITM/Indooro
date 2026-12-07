@@ -1,5 +1,5 @@
 import { initializeTheme, ThemeControl } from "./ThemeControl";
-import { describeError, LoadingState } from "./PageState";
+import { describeError, LoadingState, SignInAgainButton } from "./PageState";
 import "../../design-tokens/dist/admin-ui.css";
 import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -87,8 +87,9 @@ function AdminCandidate() {
             <h1>{error.kind === "unauthorized" ? "Sitzung abgelaufen" : error.kind === "forbidden" ? "Zugriff verweigert" : "Profil nicht verfügbar"}</h1>
             <p>{describeError(error)}</p>
             {error.kind !== "unauthorized" && <button type="button" className="button primary" onClick={() => setRevision((value) => value + 1)}>Erneut versuchen</button>}
+            {error.kind === "unauthorized" && error.status === null && <SignInAgainButton />}
             {error.kind === "forbidden" && <ForbiddenIdentity api={api} />}
-            <a href="/admin/">{error.kind === "unauthorized" ? "Erneut anmelden" : "Zur bisherigen Administration"}</a>
+            {!(error.kind === "unauthorized" && error.status === null) && <a href="/admin/">{error.kind === "unauthorized" ? "Erneut anmelden" : "Zur bisherigen Administration"}</a>}
           </section>}
           {user && access === "forbidden" && <section role="alert" className="notice"><h1>Zugriff verweigert</h1><p>Für diesen Bereich fehlt die Berechtigung.</p></section>}
           {user && access === "missing" && <section role="alert" className="notice"><h1>Seite nicht gefunden</h1><p>Diese Seite gibt es nicht.</p><a className="button primary" href="/admin/next/">Zur Übersicht</a></section>}
