@@ -35,7 +35,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-28 extend-ci-test-coverage | 15 | 14 | 1 | 0 | 0 |
 | EP-29 add-positioning-lab-headless-cli | 22 | 22 | 0 | 0 | 0 |
 | EP-30 fix-engineering-doc-drift | 12 | 12 | 0 | 0 | 0 |
-| EP-35 add-device-rssi-offset-calibration | 28 | 27 | 0 | 0 | 1 |
+| EP-35 add-device-rssi-offset-calibration | 28 | 28 | 0 | 0 | 0 |
 | EP-38 optimize-shopping-route-order | 25 | 25 | 0 | 0 | 0 |
 | EP-40 add-guidance-instructions-model | 38 | 32 | 4 | 0 | 2 |
 | EP-41 add-offline-store-package | 28 | 26 | 2 | 0 | 0 |
@@ -106,7 +106,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-125 prove-jqwik-shrinking-and-seed-replay | 4 | 3 | 0 | 0 | 1 |
 | EP-152 hide-unavailable-products-in-offline-store-package | 5 | 5 | 0 | 0 | 0 |
 | EP-137 label-lab-aisle-figure-in-csv-export | 4 | 4 | 0 | 0 | 0 |
-| **Total** | 1641 | 1545 | 54 | 1 | 41 |
+| **Total** | 1641 | 1546 | 54 | 1 | 40 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -2234,7 +2234,7 @@ Status merged-open-human-tasks. Quelle: Tests gelesen, PR #507.
 | EP-35 | Paired estimator | Outlying keys do not move the median | IndooroNavigationTests/DeviceRSSIOffsetEstimatorTests::testOutlyingKeysDoNotMoveTheMedian |
 | EP-35 | Paired estimator | Too little overlap | IndooroNavigationTests/DeviceRSSIOffsetEstimatorTests::testTooLittleOverlapIsRejected (12 keys, `tooFewPairs`, no entry) |
 | EP-35 | Paired estimator | Sources are not mixed | IndooroNavigationTests/DeviceRSSIOffsetEstimatorTests::testSourcesAreNotMixed, ::testSourcesAreFittedSeparately |
-| EP-35 | Paired estimator | Truth rule | partial: IndooroNavigationTests/DeviceRSSIOffsetEstimatorTests::testTruthRuleHoldInterpolationAndGap asserts the 4 gap readings are skipped and counted (`skipped.noTruth` 4), but the hold readings are only implied (the fixture ends in `tooFewPairs`, no assertion that the hold position was used); ::testInterpolationWithinTwoSecondsIsUsed asserts the hold and gap rule on `DeviceOffsetTruth.position(at:)` directly; IndooroReplayTests/DeviceOffsetTruthAgreementTests::testHoldCasesAgree pins agreement with `TruthTrack` |
+| EP-35 | Paired estimator | Truth rule | IndooroNavigationTests/DeviceRSSIOffsetEstimatorTests::testTruthRuleHoldReadingsArePairedAndGapReadingsAddNone (hold readings at `minCells` cells x the beacons for `minPairs`, read from `Limits`, give an entry with exactly those pairs/beacons/cells and the exact offset; the 4 gap readings are skipped and add no pair); ::testTruthRuleHoldInterpolationAndGap (gap skipped and counted, `skipped.noTruth` 4); ::testInterpolationWithinTwoSecondsIsUsed asserts the hold and gap rule on `DeviceOffsetTruth.position(at:)` directly; IndooroReplayTests/DeviceOffsetTruthAgreementTests::testHoldCasesAgree pins agreement with `TruthTrack` |
 | EP-35 | Paired estimator | Order independence | IndooroNavigationTests/DeviceRSSIOffsetEstimatorTests::testOrderIndependence (shuffled and reversed inputs, identical bytes) |
 | EP-35 | Paired estimator | Recovery over seeded noise | IndooroNavigationTests/DeviceRSSIOffsetEstimatorTests::testRecoveryOverSeededNoise (20 seeds, -15..+15 dB, 3 dB noise, 240 pairs, within 1.0 dB) |
 | EP-35 | Provenance is preserved and never upgraded | Mixed origins | IndooroNavigationTests/DeviceRSSIOffsetEstimatorTests::testMixedOriginsFail; IndooroReplayTests/DeviceOffsetsCommandTests::testMixedOriginsExitWithTwo |
