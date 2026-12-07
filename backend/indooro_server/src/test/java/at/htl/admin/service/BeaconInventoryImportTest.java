@@ -1,5 +1,6 @@
 package at.htl.admin.service;
 
+import at.htl.testsupport.ServiceProbe;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.QuarkusTestProfile;
@@ -15,8 +16,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.net.InetSocketAddress;
-import java.net.Socket;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -58,13 +57,7 @@ class BeaconInventoryImportTest {
     static void requireDatabase() {
         String host = System.getenv().getOrDefault("DB_HOST", "localhost");
         int port = Integer.parseInt(System.getenv().getOrDefault("DB_PORT", "5432"));
-        boolean reachable;
-        try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress(host, port), 1000);
-            reachable = true;
-        } catch (Exception e) {
-            reachable = false;
-        }
+        boolean reachable = ServiceProbe.isReachable(host, port, 1000);
         if (!reachable && "true".equalsIgnoreCase(System.getenv("CI"))) {
             fail("PostgreSQL nicht erreichbar - in der CI darf BeaconInventoryImportTest nicht uebersprungen werden.");
         }
