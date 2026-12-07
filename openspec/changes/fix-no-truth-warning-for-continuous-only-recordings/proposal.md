@@ -13,7 +13,7 @@ The warning is therefore correct for `measured` and `unknown`, and not for `simu
 ## What Changes
 
 - New finding severity `info` (code `truth-track`) next to `error` and `warning`. It never counts for `--strict`, for the warning count, for import notes or for exit codes.
-- `check_timeline` resolves the origin of the recording like every other reader and counts `truth` lines of kind `continuous` as track points.
+- `check_timeline` resolves the origin with the existing `scripts/field/recording_origin.py` like every other reader and counts `truth` lines of kind `continuous` as track points.
 - Rule: no tapped truth, role not `calibration`, origin `simulated` or `external`, at least one track point: no `no-truth`, one `truth-track` info with origin and point count (for example "Wahrheitsspur: 120 Punkte (kind continuous), Herkunft simulated; keine getippten Marker"). Every other case keeps `no-truth` exactly as today (`measured`, `unknown`, a track-less simulated file, role `evaluation`).
 - `Stats` gets `track_points`; `--json` gets `trackPoints` in `stats` and a list `infos`; text output prints `Info [truth-track] ...`.
 - README table and the module docstring name the new info.
@@ -27,5 +27,6 @@ The warning is therefore correct for `measured` and `unknown`, and not for `simu
 
 - Files: `scripts/field/validate_recording.py`, `scripts/field/test_validate_recording.py`, `scripts/field/README.md`. Lane `field`. Nothing else is touched: not `check_recording_anonymized.py` (EP-03), not `anonymize_recording.py` (EP-65), not `tools/sim-lab/**`, backend, app.
 - Depends on EP-64 (merged; defines `no-truth`) and EP-03 (origin). Soft EP-101 (the reason). Cloud class 1 (Python `unittest`, Linux).
+- Archive order: EP-64 `harden-field-scripts` must be archived before this change (human step; the MODIFIED text copies its requirement in full, as `add-layout-version-retention` does for EP-47).
 - Shared file: `README.md` in `scripts/field/` is also edited by EP-65; the lane rule allows one writing change at a time.
 - Not in it: a new error or a rule on the track quality (spacing, gaps, range), validating the track against the layout, changing `no-truth` for `measured` or `unknown`, making `no-truth` an error for role `evaluation` (open question Q3 of EP-64).

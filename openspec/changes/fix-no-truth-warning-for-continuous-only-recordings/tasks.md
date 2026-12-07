@@ -1,7 +1,8 @@
 ## 0. Preconditions
 
 - [ ] 0.1 `scripts/field/validate_recording.py` has the `no-truth` rule with `marker_truths` and `role` (EP-64 merged). If not, stop.
-- [ ] 0.2 Read `recording/README.md` section on origin resolution and `recording/schema/origin-resolution.json`.
+- [ ] 0.2 Read `recording/README.md` section on origin resolution, `recording/schema/origin-resolution.json` and `scripts/field/recording_origin.py` (`origin_of_records`).
+- [ ] 0.3 Archive order (human step): this change MODIFIES a requirement of EP-64 `harden-field-scripts`, which must be archived first. The MODIFIED text copies EP-64's requirement in full and only appends the origin sentences. Before archiving, diff it against EP-64's current delta and note differences in the PR under "Deviations". EP-64's own files are not edited.
 
 ## 1. Tests first (expected to fail until section 2)
 
@@ -12,7 +13,7 @@
 ## 2. Implementation
 
 - [ ] 2.1 In `validate_recording.py` add `INFO = "info"`, `TimelineReport.infos`, and `Stats.track_points: int = 0` (last field).
-- [ ] 2.2 Add a small `_origin(session)` helper per design D1 and count continuous truth lines in the existing truth loop.
+- [ ] 2.2 Import `origin_of_records` from `recording_origin` (same directory, like `anonymise_steps.py`; check that `python3 -I scripts/field/validate_recording.py` still imports it), resolve the origin once from `[obj for _, obj, _, _ in parsed]`, and count continuous truth lines in the existing truth loop. No new resolver.
 - [ ] 2.3 Replace the single `no-truth` condition per design D3/D4 (`marker_truths` empty, role not `calibration`: info for `simulated`/`external` with track points, otherwise the unchanged warning).
 - [ ] 2.4 `main()`: label `Info`, no effect on `ok`, `--strict` or the summary; `_document()` adds `infos` and `stats.trackPoints`. Leave `notes_for_report` on warnings only.
 - [ ] 2.5 Update the module docstring (list of codes) and the `scripts/field/README.md` table: row `truth-track` (Info), and the `no-truth` row ("... ausser bei Herkunft simulated/external mit Wahrheitsspur").
