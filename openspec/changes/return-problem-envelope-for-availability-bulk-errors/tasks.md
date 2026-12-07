@@ -2,8 +2,8 @@
 
 - [x] 0.1 PR #521 (EP-123) is merged into `eng/integration`: `git log origin/eng/integration --oneline | grep -i "problem-envelope-for-admin-bulk"` prints a commit. If not, stop.
 - [x] 0.2 The defects still exist: `grep -n 'Map.of("error"\|SERVICE_UNAVAILABLE).entity' backend/indooro_server/src/main/java/at/htl/resource/admin/AdminProductAvailabilityResource.java` prints two lines. If one is fixed, drop its tasks and say so in the PR.
-- [ ] 0.3 Contract lane: in `docs/engineering/backlog.yaml` no change that edits `openspec/specs/shared-api/openapi.yaml`, `api/openapi/**` or the generated types is `in-progress`; lane `backend-platform` has no other `in-progress` change. Otherwise wait.
-- [ ] 0.4 Branch `eng/return-problem-envelope-for-availability-bulk-errors` from `eng/integration`. Start state: `cd backend/indooro_server && ./mvnw -B test -Dtest='AdminProductAvailabilityResourceTest,ApiErrorEnvelopeContractTest,ApiErrorShapeTest'` and at the repo root `npm ci --no-audit --no-fund && npm run contract:check`. All pass.
+- [x] 0.3 Contract lane: in `docs/engineering/backlog.yaml` no change that edits `openspec/specs/shared-api/openapi.yaml`, `api/openapi/**` or the generated types is `in-progress`; lane `backend-platform` has no other `in-progress` change. Otherwise wait.
+- [x] 0.4 Branch `eng/return-problem-envelope-for-availability-bulk-errors` from `eng/integration`. Start state: `cd backend/indooro_server && ./mvnw -B test -Dtest='AdminProductAvailabilityResourceTest,ApiErrorEnvelopeContractTest,ApiErrorShapeTest'` and at the repo root `npm ci --no-audit --no-fund && npm run contract:check`. All pass. Cloud (2026-12-07 resume): branch exists and is merged with `origin/eng/integration`; `backlog.yaml` shows no other `in-progress` change that edits the contract files (checked EP-117, EP-84, EP-147, EP-152: none names `openapi.yaml`/`api/openapi`) and EP-128 is the only `in-progress` `backend-platform` change. Deviation: the start-state run before the first commit was not recorded by the earlier session and cannot be reproduced; the full `./mvnw -B verify` and `contract:*` runs on the merged head (4.1, 3.3) replace it.
 
 ## 1. Tests first
 
@@ -26,8 +26,8 @@
 
 ## 4. Verification
 
-- [ ] 4.1 `cd backend/indooro_server && ./mvnw -B verify`: no new failures; quote the test counts.
-- [ ] 4.2 `cd admin-ui && npm ci --no-audit --no-fund && npm test && npm run typecheck`.
+- [x] 4.1 `cd backend/indooro_server && ./mvnw -B verify`: no new failures; quote the test counts. Cloud: BUILD SUCCESS, 1938 tests, 0 failures, 0 errors, 45 skipped (surefire), 11 integration tests (failsafe) 0 failures; `AdminProductAvailabilityResourceTest` 17 run, 0 failed. Run with Postgres 16 and OpenSearch 2.9.0 containers as in `ci.yaml`. A first run without them gave 33 start errors (`Connection to localhost:5432 refused`), not a code failure.
+- [x] 4.2 `cd admin-ui && npm ci --no-audit --no-fund && npm test && npm run typecheck`. Cloud: 664 tests pass, 0 fail; `tsc --noEmit` clean.
 - [x] 4.3 `git diff --stat origin/eng/integration...HEAD` shows only the files named in the proposal Impact.
 - [x] 4.4 `npx -y @fission-ai/openspec@1.3.1 validate return-problem-envelope-for-availability-bulk-errors --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
 

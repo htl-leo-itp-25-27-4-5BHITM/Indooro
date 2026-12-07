@@ -105,7 +105,8 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-121 stabilize-ios-store-card-opening-in-ui-tests | 7 | 4 | 0 | 1 | 2 |
 | EP-125 prove-jqwik-shrinking-and-seed-replay | 4 | 3 | 0 | 0 | 1 |
 | EP-137 label-lab-aisle-figure-in-csv-export | 4 | 4 | 0 | 0 | 0 |
-| **Total** | 1636 | 1540 | 54 | 1 | 41 |
+| EP-128 return-problem-envelope-for-availability-bulk-errors | 4 | 3 | 0 | 0 | 1 |
+| **Total** | 1640 | 1543 | 54 | 1 | 42 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -2413,3 +2414,14 @@ Status in review (PR draft). Quelle: Tests gelesen; Szenarien aus openspec/chang
 | EP-137 | Results CSV labels the aisle figure | Mixed list leaves the label empty without a figure | tools/beacon-lab/src/report/aisle.test.ts::a mixed list keeps the columns for every row (empty cells for a result without aisle) (row ends with `,,,,`, same cell count) |
 | EP-137 | Results CSV labels the aisle figure | Header without aisle is unchanged | tools/beacon-lab/src/report/aisle.test.ts::CSV header is unchanged without `aisle`, and has no aisle column; tools/beacon-lab/src/cli/main.test.ts::--format csv gets the aisle columns only with a layout (demo plan: no aisle column, no Lab-Näherung) |
 | EP-137 | Results CSV labels the aisle figure | Unknown origin is quoted | tools/beacon-lab/src/report/aisle.test.ts::an aisle figure of unknown origin gets a quoted aisle_label cell |
+
+## EP-128 return-problem-envelope-for-availability-bulk-errors
+
+Status in review (PR draft). Quelle: Tests gelesen; Szenarien aus openspec/changes/return-problem-envelope-for-availability-bulk-errors.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-128 | Product availability bulk answers its errors with the error envelope | Transport failure while writing availability | resource/admin/AdminProductAvailabilityResourceTest::openSearchDownAnswers503WithUnknownRows (503, `code` SERVICE_UNAVAILABLE, `correlationId`, `unknown` 2, `rows[0].status` unknown), ::lookupFailureAnswers503 |
+| EP-128 | Product availability bulk answers its errors with the error envelope | Problem media type on request | resource/admin/AdminProductAvailabilityResourceTest::transportFailureHonoursProblemJsonAccept (with `Accept: application/problem+json` and without) |
+| EP-128 | Product availability bulk answers its errors with the error envelope | Missing store | resource/admin/AdminProductAvailabilityResourceTest::requestLimitsAndMissingStoreAreRefused (400, `code` STORE_REQUIRED, `status`, `path`) |
+| EP-128 | Product availability bulk answers its errors with the error envelope | Empty list | partial: resource/admin/AdminProductAvailabilityResourceTest::requestLimitsAndMissingStoreAreRefused (400, `code` BAD_REQUEST, `path`); the `error` text `Produktliste ist erforderlich.` is not asserted, partial on that member |
