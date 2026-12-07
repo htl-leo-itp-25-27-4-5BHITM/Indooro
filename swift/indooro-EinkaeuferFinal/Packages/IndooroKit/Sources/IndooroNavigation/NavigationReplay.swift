@@ -968,6 +968,10 @@ public enum NavigationReplay {
             let result = strategy.estimate(at: time)
             metrics.tickCount += 1
             let beaconsUsed = result.beaconsUsed
+            let diagnostics = strategy.lastTickDiagnostics
+            metrics.gatedMeasurements += diagnostics.gatedMeasurements.count
+            if diagnostics.droppedBeacon != nil { metrics.droppedBeaconTicks += 1 }
+            metrics.clockExpiredMeasurements += diagnostics.clockExpired.count
 
             let activeBefore = core.activeStopID
             let reroutesBefore = core.rerouteCount

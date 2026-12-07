@@ -119,6 +119,163 @@ final class NavigationReplayTests: XCTestCase {
         XCTAssertLessThanOrEqual(spiked.projectedJumps, clean.projectedJumps + 1)
     }
 
+    // MARK: - add-positioning-outlier-and-stale-beacon-handling (group 4, simulated fixtures)
+
+    private func gatedConfig(_ kind: BeaconFilterKind, flag: Bool) -> StabilizedNavigationConfig {
+        var config = StabilizedNavigationConfig.default
+        config.beacon.filterKind = kind
+        config.beacon.outlierRejection = flag
+        return config
+    }
+
+    /// `legacy`: distance plus Gaussian metres (`.legacyCircular`), i.e. consistent distances. The default
+    /// `SignalTruth` generator converts RSSI with constants that differ from the solver's on purpose (EP-04 D5), so its
+    /// distances are systematically biased and not "consistent data" in the sense of the spec scenarios.
+    private func outlierRecording(outlierEvery: Int?, layout: LayoutData, legacy: Bool) throws -> [NavigationRecordLine] {
+        var recording = SyntheticRecording(layout: layout, seed: 33)
+        if legacy { recording.signalModel = .legacyCircular }
+        recording.event(.startTour, plan: [stop("A", 30.5, 9.5)])
+        recording.walk([SIMD2(2.5, 9.5), SIMD2(30.5, 9.5)], speed: 1.2, outlierEvery: outlierEvery, outlierMeters: 6)
+        return try roundTrip(recording.lines)
+    }
+
+    func testWalkOutliersGated() throws {
+        let layout = try layout()
+        let lines = try outlierRecording(outlierEvery: 9, layout: layout, legacy: true)
+        for kind in BeaconFilterKind.allCases {
+            let off = NavigationReplay.run(recording: lines, layout: layout, config: gatedConfig(kind, flag: false))
+            let on = NavigationReplay.run(recording: lines, layout: layout, config: gatedConfig(kind, flag: true))
+            let again = NavigationReplay.run(recording: lines, layout: layout, config: gatedConfig(kind, flag: true))
+            report("walkOutliers.\(kind).off", off)
+            report("walkOutliersGated.\(kind).on", on)
+            print("REPLAY walkOutliersGated.\(kind) gated=\(on.gatedMeasurements) droppedTicks=\(on.droppedBeaconTicks) clockExpired=\(on.clockExpiredMeasurements)")
+            XCTAssertEqual(on.rerouteCount, 0, "\(kind)")
+            XCTAssertEqual(on.activeStopChangesWithoutEvent, 0, "\(kind)")
+            XCTAssertLessThanOrEqual(on.projectedJumps, off.projectedJumps, "\(kind)")
+            XCTAssertLessThanOrEqual(on.maxProjectedStepMeters, off.maxProjectedStepMeters + 1e-9, "\(kind)")
+            XCTAssertGreaterThan(on.gatedMeasurements, 0, "\(kind)")
+            XCTAssertEqual(on, again, "replaying twice gives equal metrics, gatedMeasurements included")
+            XCTAssertEqual(off.gatedMeasurements, 0)
+            XCTAssertEqual(off.droppedBeaconTicks, 0)
+        }
+    }
+
+    func testWalkCleanGated() throws {
+        let layout = try layout()
+        let lines = try outlierRecording(outlierEvery: nil, layout: layout, legacy: true)
+        for kind in BeaconFilterKind.allCases {
+            let off = NavigationReplay.run(recording: lines, layout: layout, config: gatedConfig(kind, flag: false))
+            let on = NavigationReplay.run(recording: lines, layout: layout, config: gatedConfig(kind, flag: true))
+            report("walkClean.\(kind).on", on)
+            XCTAssertEqual(on, off, "clean recording: the flag changes no metric, \(kind)")
+            XCTAssertEqual(on.gatedMeasurements, 0)
+            XCTAssertEqual(on.droppedBeaconTicks, 0)
+            XCTAssertEqual(on.clockExpiredMeasurements, 0)
+        }
+    }
+
+    /// Simulated A/B on the `SignalTruth` recordings (biased RSSI distances, EP-04 D5): not a pass/fail comparison of
+    /// the flag, a regression guard with the values printed for BASELINE.md. Both flag settings stay free of reroutes
+    /// and stop changes and are deterministic; the numbers are reported, not asserted as improvements.
+    func testSignalTruthAbReportsFlagOffAndOn() throws {
+        let layout = try layout()
+        for (name, outlierEvery) in [("walkClean", Int?.none), ("walkOutliers", 9)] {
+            let lines = try outlierRecording(outlierEvery: outlierEvery, layout: layout, legacy: false)
+            for kind in BeaconFilterKind.allCases {
+                for flag in [false, true] {
+                    let metrics = NavigationReplay.run(recording: lines, layout: layout, config: gatedConfig(kind, flag: flag))
+                    let again = NavigationReplay.run(recording: lines, layout: layout, config: gatedConfig(kind, flag: flag))
+                    print("REPLAY signalTruth.\(name).\(kind).flag=\(flag) jumps=\(metrics.projectedJumps) maxStep=\(String(format: "%.2f", metrics.maxProjectedStepMeters)) "
+                        + "reroutes=\(metrics.rerouteCount) gated=\(metrics.gatedMeasurements) droppedTicks=\(metrics.droppedBeaconTicks) ticks=\(metrics.tickCount)")
+                    XCTAssertEqual(metrics.rerouteCount, 0)
+                    XCTAssertEqual(metrics.activeStopChangesWithoutEvent, 0)
+                    XCTAssertEqual(metrics, again)
+                }
+            }
+        }
+    }
+
+    /// All beacons step by +6 m at one tick (dense layout, legacy ranging generator): every beacon is gated for
+    /// `outlierConfirmations` readings, then accepted. The position is live again within confirmations ticks plus the
+    /// stale age, and no reroute happens.
+    func testAllBeaconsStep() throws {
+        let layout = try TestLayouts.demoSupermarket(beaconSpacing: 4)
+        for kind in BeaconFilterKind.allCases {
+            var recording = SyntheticRecording(layout: layout, seed: 61)
+            recording.source = .ranging
+            recording.signalModel = .legacyCircular
+            recording.noiseSigmaMeters = 0.1
+            recording.event(.startTour, plan: [stop("A", 30.5, 9.5)])
+            recording.stand(at: SIMD2(12, 10), seconds: 12)
+            let stepAt = recording.clock
+            recording.stand(at: SIMD2(12, 10), seconds: 12)
+            let stepped = try roundTrip(recording.lines).map { line -> NavigationRecordLine in
+                guard case .measurement(var record) = line, record.t >= stepAt, let accuracy = record.accuracy else { return line }
+                record.accuracy = accuracy + 6
+                return .measurement(record)
+            }
+            var ticks: [ReplayTick] = []
+            let metrics = NavigationReplay.run(recording: stepped, layout: layout, config: gatedConfig(kind, flag: true)) { ticks.append($0) }
+            let ungated = NavigationReplay.run(recording: stepped, layout: layout, config: gatedConfig(kind, flag: false))
+            report("allBeaconsStep.\(kind).on", metrics)
+            report("allBeaconsStep.\(kind).off", ungated)
+            print("REPLAY allBeaconsStep.\(kind) gated=\(metrics.gatedMeasurements) unknownSeconds=\(metrics.unknownSeconds)")
+            let interval = StabilizedNavigationConfig.default.beacon.updateIntervalSeconds
+            let allowed = Double(StabilizedNavigationConfig.default.beacon.outlierConfirmations) * interval
+                + StabilizedNavigationConfig.default.beacon.staleMeasurementSeconds
+            XCTAssertEqual(metrics.rerouteCount, 0, "\(kind)")
+            XCTAssertGreaterThan(metrics.gatedMeasurements, 0, "\(kind): the step is gated first")
+            XCTAssertLessThanOrEqual(metrics.unknownSeconds, allowed, "\(kind)")
+            let afterStep = ticks.filter { $0.t >= stepAt + allowed }
+            XCTAssertFalse(afterStep.isEmpty)
+            XCTAssertTrue(afterStep.allSatisfy { if case .live = $0.display { return true } else { return false } }, "\(kind): live again after the step")
+            XCTAssertTrue(ticks.allSatisfy { ($0.projected?.x.isFinite ?? true) && ($0.projected?.y.isFinite ?? true) })
+        }
+    }
+
+    /// The replay driver sorts the timeline, so it cannot carry a non-monotonic clock. This scenario therefore drives
+    /// the strategy directly with a wall clock that steps back by 30 s halfway (observation and tick use the same clock).
+    func testClockBackStep() throws {
+        let layout = try layout()
+        var recording = SyntheticRecording(layout: layout, seed: 62)
+        recording.signalModel = .legacyCircular
+        recording.source = .ranging
+        recording.stand(at: SIMD2(16.5, 9.5), seconds: 7)
+        let stepAt = recording.clock
+        // Silence right after the step: the held measurements (old stamps) are the only ones the tick can see.
+        recording.blackout(seconds: 2, truth: SIMD2(16.5, 9.5))
+        recording.stand(at: SIMD2(16.5, 9.5), seconds: 7)
+        let lines = try roundTrip(recording.lines)
+        func clock(_ t: TimeInterval) -> TimeInterval { t >= stepAt ? t - 30 : t }
+        for kind in BeaconFilterKind.allCases {
+            let strategy = TrilaterationStrategy(context: PositioningStrategyContext(layout: layout, config: gatedConfig(kind, flag: true)))
+            var next = (lines.first?.timestamp ?? 0) + 0.35
+            var index = 0
+            var displays: [(t: TimeInterval, display: PositionDisplay, expired: Int)] = []
+            let sorted = lines.sorted { $0.timestamp < $1.timestamp }
+            while index < sorted.count {
+                while index < sorted.count, sorted[index].timestamp <= next {
+                    if case .measurement(var record) = sorted[index] {
+                        record.t = clock(record.t)
+                        strategy.observe(BeaconObservation(record))
+                    }
+                    index += 1
+                }
+                let estimate = strategy.estimate(at: clock(next))
+                displays.append((clock(next), estimate.display ?? .unknown, strategy.lastTickDiagnostics.clockExpired.count))
+                XCTAssertTrue(estimate.point?.x.isFinite ?? true)
+                XCTAssertTrue(estimate.point?.y.isFinite ?? true)
+                next += 0.35
+            }
+            let expired = displays.reduce(0) { $0 + $1.expired }
+            print("REPLAY clockBackStep.\(kind) clockExpired=\(expired)")
+            // During the silence after the step the held readings are 30 s in the future: expired by the clock rule.
+            XCTAssertGreaterThan(expired, 0, "\(kind): old measurements expire at the step")
+            let last = try XCTUnwrap(displays.last)
+            if case .live = last.display {} else { XCTFail("\(kind): position recovers after the step, got \(last.display)") }
+        }
+    }
+
     // MARK: - Szenario 5: falsche Gasse
 
     func testWrongAisleCausesExactlyOneReroute() throws {
