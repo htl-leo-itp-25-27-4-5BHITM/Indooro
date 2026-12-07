@@ -10,8 +10,6 @@ import org.apache.pdfbox.filter.FilterFactory;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDResources;
-import org.apache.pdfbox.pdmodel.graphics.PDXObject;
-import org.apache.pdfbox.pdmodel.graphics.form.PDFormXObject;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -64,7 +62,8 @@ final class PdfDecodedSizeGuard {
             guard.visited = Collections.newSetFromMap(new IdentityHashMap<>());
             COSBase contents = p.getCOSObject().getDictionaryObject(COSName.CONTENTS);
             guard.countContents(contents);
-            guard.countResources(p.getResources(), 0);
+            PDResources pageResources = p.getResources();
+            guard.countResources(pageResources == null ? null : pageResources.getCOSObject(), 0);
         }
     }
 
@@ -78,26 +77,28 @@ final class PdfDecodedSizeGuard {
         }
     }
 
-    private void countResources(PDResources resources, int depth) throws IOException {
+    private void countResources(COSDictionary resources, int depth) throws IOException {
         if (resources == null) return;
         if (depth > MAX_DEPTH) {
             throw new PdfBudgetExceededException(PdfBudgetExceededException.Reason.MEMORY);
         }
-        for (COSName name : resources.getXObjectNames()) {
-            PDXObject xo = resources.getXObject(name);
-            if (!(xo instanceof PDFormXObject form)) continue;
-            COSStream cos = form.getCOSObject();
-            // a form reachable from itself is re-decoded and buffered at every nesting level during extraction
-            if (onPath.contains(cos)) {
-                throw new PdfBudgetExceededException(PdfBudgetExceededException.Reason.MEMORY);
+        // raw COS: PDResources.getXObject builds a PDImageXObject, which decodes a JPEG2000 image and fails without a reader
+        if (resources.getDictionaryObject(COSName.XOBJECT) instanceof COSDictionary xobjects) {
+            for (COSName name : xobjects.keySet()) {
+                if (!(xobjects.getDictionaryObject(name) instanceof COSStream cos)
+                        || !COSName.FORM.equals(cos.getDictionaryObject(COSName.SUBTYPE))) continue;
+                // a form reachable from itself is re-decoded and buffered at every nesting level during extraction
+                if (onPath.contains(cos)) {
+                    throw new PdfBudgetExceededException(PdfBudgetExceededException.Reason.MEMORY);
+                }
+                if (visited.contains(cos)) continue;
+                onPath.add(cos);
+                countStream(cos);
+                countResources(cos.getDictionaryObject(COSName.RESOURCES) instanceof COSDictionary r ? r : null, depth + 1);
+                onPath.remove(cos);
             }
-            if (visited.contains(cos)) continue;
-            onPath.add(cos);
-            countStream(cos);
-            countResources(form.getResources(), depth + 1);
-            onPath.remove(cos);
         }
-        if (resources.getCOSObject().getDictionaryObject(COSName.FONT) instanceof COSDictionary fonts) {
+        if (resources.getDictionaryObject(COSName.FONT) instanceof COSDictionary fonts) {
             for (COSName name : fonts.keySet()) {
                 if (fonts.getDictionaryObject(name) instanceof COSDictionary font) countFont(font, true);
             }
