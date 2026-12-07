@@ -39,7 +39,7 @@
 
 ## 6. Verification
 
-- [ ] 6.1 `cd tools/sim-lab && python3 -m pytest tests -q` (whole sim-lab suite).
+- [x] 6.1 `cd tools/sim-lab && python3 -m pytest tests -q` (whole sim-lab suite). CI-proven: sim-lab run 47726403989 on d9c82498, `pytest tools/sim-lab/tests -q` 1355 passed, 8 skipped. backend-test run 47726404095: LayoutDocumentParityTest 115 tests, 0 failures.
 - [x] 6.2 `cd backend/indooro_server && mvn -B test -Dtest='LayoutDocumentParityTest,LayoutDocumentValidatorTest,LayoutDocumentValidatorPropertyTest'`. Paste the output into the PR: a draft PR does not run `backend-test` (it runs on `ready_for_review`).
 - [x] 6.3 `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
 - [x] 6.4 Record in the PR: the found differences (before/after), the case count, the divergence list, "Found, not fixed" for anything the cases revealed in the backend itself (do not change the backend).
