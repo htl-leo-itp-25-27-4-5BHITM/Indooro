@@ -75,3 +75,25 @@ Format per decision: what, why, evidence, where it is enforced.
     what to do when it happens. Now: section 3f (log `merge=denied` in the `RUN` line, `MERGE-READY` hand-over,
     at most 3 stacked changes per lane, course check reports it first). An authorization inside the task prompt
     can only come from the owner himself; I do not write it in his name.
+
+## 2026-12-07, local closeout on the owner's Mac (after the pause at 07:30 UTC)
+
+The owner stopped the cloud routine and handed the rest to one local orchestrator session (Claude) with `sonnet`
+workers. Hard limits of `CLOUD-ROUTINE.md` section 0 stay, with one change made by the owner in the task: tasks
+tagged `(Lokal: macOS/Xcode)` and `(Lokal: Docker)` may be ticked when the command really ran on this Mac and the
+result is quoted in the PR.
+
+### Decisions (to be confirmed by the team before `main`)
+
+L-1. **At most 3 workers, one worktree and one branch each, one simulator each.** `Indooro-Parity` (iOS 26.3) is the
+     test simulator; `Indooro-A11y` (iOS 18.6) is used only when a second one is needed. No "iPhone 16" simulator
+     exists on this Mac, so commands in task files that name `iPhone 16` run on `Indooro-Parity`; this is noted
+     next to each ticked task.
+L-2. **Scenario matrix conflicts on merge-up** are resolved by keeping both sides and rebuilding the one Total row
+     from the summary rows; `scripts/docs/check-scenario-matrix.mjs` must exit 0 afterwards.
+L-3. **PR #481 closed, not merged.** Its only content (EP-93 row `dropped`) is already on `eng/integration` with the
+     same text; the PR only conflicted on that line.
+L-4. **Visual baselines.** The worker downloads the `admin-ui-playwright` artifact of the Linux CI run, looks at
+     expected, actual and diff, and commits the CI actual image as baseline only where a merged change explains
+     the difference; the orchestrator spot-checks. The tasks `(Mensch: Baselines prüfen)` stay unticked: the team
+     confirms the new baselines when reviewing PR #284 (section "Decisions to confirm by the team").

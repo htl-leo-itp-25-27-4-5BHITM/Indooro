@@ -183,7 +183,7 @@ let appleTargets: [Target] = [
     ),
     .testTarget(
         name: "IndooroNetworkingTests",
-        dependencies: ["IndooroNetworking", "IndooroTestSupport"]
+        dependencies: ["IndooroNetworking", "IndooroModels", "IndooroTestSupport"]
     ),
 ]
 
