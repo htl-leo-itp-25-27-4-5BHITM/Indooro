@@ -37,7 +37,7 @@
 
 ## 6. Verification (Linux, cloud)
 
-- [ ] 6.1 `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift test` (Linux container): all green; the new tests are listed by `swift test --list-tests | grep -c "OfflineBeaconIndexTests\|OfflineStoreDetectionFallbackTests\|OfflineStoreSummaryTests"` and the count is at least the number of scenarios in the two delta specs.
-- [ ] 6.2 `git diff origin/eng/integration --stat -- swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroModels swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNavigation api openspec/specs backend` is empty.
-- [ ] 6.3 `grep -rn "URLSession\|APIClient\|Endpoint" swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroOfflinePackage/OfflineBeaconIndex.swift swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroOfflinePackage/OfflineStoreDetectionFallback.swift` finds nothing (no network in the offline path).
-- [ ] 6.4 `npx -y @fission-ai/openspec@1.3.1 validate --all --strict` passes. Update `swift/indooro-EinkaeuferFinal/TESTING.md` with the new test classes and the `(Lokal: macOS/Xcode)` commands.
+- [x] 6.1 `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift test` (Linux container): all green; the new tests are listed by `swift test --list-tests | grep -c "OfflineBeaconIndexTests\|OfflineStoreDetectionFallbackTests\|OfflineStoreSummaryTests"` and the count is at least the number of scenarios in the two delta specs. Linux: Executed 952 tests, with 3 tests skipped and 0 failures; 44 tests in the three new classes.
+- [x] 6.2 `git diff origin/eng/integration --stat -- swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroModels swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNavigation api openspec/specs backend` is empty.
+- [x] 6.3 `grep -rn "URLSession\|APIClient\|Endpoint" swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroOfflinePackage/OfflineBeaconIndex.swift swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroOfflinePackage/OfflineStoreDetectionFallback.swift` finds nothing (no network in the offline path).
+- [x] 6.4 `npx -y @fission-ai/openspec@1.3.1 validate --all --strict` passes. Update `swift/indooro-EinkaeuferFinal/TESTING.md` with the new test classes and the `(Lokal: macOS/Xcode)` commands.

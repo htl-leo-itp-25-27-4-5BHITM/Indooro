@@ -652,6 +652,20 @@ of the target imports `CryptoKit`, `Security`, `os`, `UIKit` or `SwiftUI`. Offli
 store online, wait for the sync, enable flight mode, restart: "Offline-Paket vom ...", search and routing work) is a manual
 task (`tasks.md` 6.2); the Apple adapter and app wiring are tagged `(Lokal: macOS/Xcode)`.
 
+## Offline store detection (add-ios-offline-store-detection-from-stored-packages)
+
+Linux and macOS (`swift test --filter IndooroOfflinePackageTests` in `Packages/IndooroKit`): `OfflineStoreSummaryTests` (sidecar
+`store.json`: round trip, other store id ignored, kept by a package update, removed by eviction), `OfflineBeaconIndexTests`
+(server rules: exact entry first, UUID-only only without an exact entry, other minor never matched; newer package wins, equal
+time gives no answer, 30 days age limit, unknown time excluded, bad entries skipped, damaged part isolated, a property test
+over random package sets) and `OfflineStoreDetectionFallbackTests` (online first, 404 and non-connectivity errors never consult
+the stored packages, deadline with and without a stored match, offline miss rethrows the original error, no request and no
+file written by an offline answer). The 30 days and the 4 s deadline are provisional planner values, not measured.
+
+`(Lokal: macOS/Xcode)`: `swift test --filter OfflineAwareStoreDetectionBackendTests` in `Packages/IndooroKit` (mapping of `APIError`,
+flow through `StoreDetectionService`, UUID fallback; also run by the macOS job `swift-tests` of `.github/workflows/ios.yaml`).
+App wiring in `BeaconManager` and the coordinator (tasks 5.x) is not built yet; it needs EP-74 task 4.2. Device check: task 5.4.
+
 ## Offers and optional offer stops (EP-80)
 
 Linux (`swift test` in `Packages/IndooroKit`): `StoreOfferDecodingTests` (tolerant decoding of `GET /mobile/stores/{id}/offers`),

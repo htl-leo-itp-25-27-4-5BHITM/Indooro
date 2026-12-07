@@ -109,7 +109,8 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-163 reject-non-finite-figures-in-positioning-verdict | 6 | 6 | 0 | 0 | 0 |
 | EP-164 keep-items-before-first-header-in-legacy-pdf-to-json | 4 | 4 | 0 | 0 | 0 |
 | EP-117 make-by-ids-endpoint-init-non-trapping | 4 | 4 | 0 | 0 | 0 |
-| **Total** | 1655 | 1562 | 54 | 1 | 38 |
+| EP-89 add-ios-offline-store-detection-from-stored-packages | 21 | 18 | 1 | 0 | 2 |
+| **Total** | 1676 | 1580 | 55 | 1 | 40 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -2464,3 +2465,31 @@ Status in review (PR draft #553). Quelle: Tests gelesen; Szenarien aus openspec/
 | EP-117 | By-ids request refuses more than 100 ids without crashing | Duplicates do not count twice | IndooroNetworkingTests/ProductsByIdsEndpointTests::testDuplicatesDoNotCountTwice (macOS job only) |
 | EP-117 | By-ids request refuses more than 100 ids without crashing | Exactly 100 ids | IndooroNetworkingTests/ProductsByIdsEndpointTests::testHundredIdsAreAccepted (macOS job only) |
 | EP-117 | By-ids request refuses more than 100 ids without crashing | The limit matches the refresh batch size | IndooroNetworkingTests/ProductsByIdsEndpointTests::testMaxIDsMatchesRefreshBatchSize (macOS job only) |
+
+## EP-89 add-ios-offline-store-detection-from-stored-packages
+
+Status in review (PR draft #588). Quelle: Tests gelesen; Szenarien aus openspec/changes/add-ios-offline-store-detection-from-stored-packages. Linux: `swift test` in Packages/IndooroKit (Docker swift:6.2-noble). Apple adapter tests (`OfflineAwareStoreDetectionBackendTests`) laufen nur im macOS-Job `swift-tests`.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-89 | The store summary is kept with the stored package | Summary survives a package update | IndooroOfflinePackageTests/OfflineStoreSummaryTests::testReplaceSetKeepsSidecar |
+| EP-89 | The store summary is kept with the stored package | Summary of another store | IndooroOfflinePackageTests/OfflineStoreSummaryTests::testSidecarOfAnotherStoreIsIgnored; IndooroOfflinePackageTests/OfflineBeaconIndexTests::testSidecarOfAnotherStoreMeansNoDetectionFromThatPackage |
+| EP-89 | The store summary is kept with the stored package | Package without summary | IndooroOfflinePackageTests/OfflineBeaconIndexTests::testSetWithoutSummaryIsSkippedAndCounted |
+| EP-89 | A heard beacon is resolved to a store from the stored packages | Exact beacon of a stored store | IndooroOfflinePackageTests/OfflineBeaconIndexTests::testExactBeaconOfStoredStore |
+| EP-89 | A heard beacon is resolved to a store from the stored packages | Other minor is not matched through the UUID | IndooroOfflinePackageTests/OfflineBeaconIndexTests::testOtherMinorIsNotMatchedThroughTheUUID |
+| EP-89 | A heard beacon is resolved to a store from the stored packages | UUID-only registration answers when no exact entry exists | IndooroOfflinePackageTests/OfflineBeaconIndexTests::testUUIDOnlyAnswersOnlyWhenNoExactEntryExists |
+| EP-89 | A heard beacon is resolved to a store from the stored packages | Same beacon in two packages | IndooroOfflinePackageTests/OfflineBeaconIndexTests::testNewerPackageWinsWhenTwoContainTheBeacon; ::testPropertyResultNamesOnlyStoresThatHoldTheBeaconAndIgnoresOrder |
+| EP-89 | A heard beacon is resolved to a store from the stored packages | Same beacon, same confirmed time | IndooroOfflinePackageTests/OfflineBeaconIndexTests::testEqualConfirmedTimeGivesNoAnswer |
+| EP-89 | A heard beacon is resolved to a store from the stored packages | Stale or undated package | IndooroOfflinePackageTests/OfflineBeaconIndexTests::testStaleAndUndatedPackagesAreNotUsed; ::testExactlyMaximumAgeIsStillUsable; ::testFutureConfirmedTimeCountsAsAgeZero |
+| EP-89 | A heard beacon is resolved to a store from the stored packages | Damaged beacons part | IndooroOfflinePackageTests/OfflineBeaconIndexTests::testDamagedBeaconsPartLeavesOtherSetsUsable |
+| EP-89 | The offline beacon resolution core is portable | Linux job runs the resolution tests | CI-Schritt: `.github/workflows/swift-linux.yaml` runs `swift test`; local Linux container run: 951 tests, 0 failures, the 44 new tests of the three classes included |
+| EP-89 | Offline store detection runs only after the online lookup could not answer | No connection, stored package knows the beacon | partial: IndooroOfflinePackageTests/OfflineStoreDetectionFallbackTests::testConnectivityFailureWithStoredMatchUsesTheStoredResult (lookup result); the hand-over to the store entry decision is task 4.1 and 5.1 (Lokal: macOS/Xcode) |
+| EP-89 | Offline store detection runs only after the online lookup could not answer | Server says unknown | IndooroOfflinePackageTests/OfflineStoreDetectionFallbackTests::testNotFoundAnswerDoesNotConsultTheStoredPackages |
+| EP-89 | Offline store detection runs only after the online lookup could not answer | Server error that is not a connectivity problem | IndooroOfflinePackageTests/OfflineStoreDetectionFallbackTests::testOtherErrorDoesNotConsultTheStoredPackagesAndIsRethrown; ::testCancellationIsNotTurnedIntoAnAnswer (classification of 409 itself: task 4.1) |
+| EP-89 | Offline store detection runs only after the online lookup could not answer | Slow server | IndooroOfflinePackageTests/OfflineStoreDetectionFallbackTests::testDeadlineWithStoredMatchUsesItAndCancelsTheOnlineRequest |
+| EP-89 | Offline store detection runs only after the online lookup could not answer | Slow server, unknown beacon | IndooroOfflinePackageTests/OfflineStoreDetectionFallbackTests::testDeadlineWithoutStoredMatchKeepsWaitingForTheOnlineResult |
+| EP-89 | Offline store detection runs only after the online lookup could not answer | Offline and nothing stored | partial: IndooroOfflinePackageTests/OfflineStoreDetectionFallbackTests::testOfflineMissRethrowsTheOriginalErrorNeverNil (original failure, never nil); "detected store not cleared, no default layout, no cooldown" is app level, task 5.1 (Lokal: macOS/Xcode) |
+| EP-89 | Offline store detection runs only after the online lookup could not answer | Single weak reading offline | Tagged: task 5.1 (Lokal: macOS/Xcode), the gate of EP-73 `StoreEntryTracker` lives in the app target |
+| EP-89 | Detection UUIDs fall back to the stored packages | Ranging without network | IndooroOfflinePackageTests/OfflineStoreDetectionFallbackTests::testDetectionUUIDsFallBackOnConnectivityFailure; IndooroOfflinePackageTests/OfflineBeaconIndexTests::testDetectionUUIDsOfUsablePackages |
+| EP-89 | Offline store detection sends and stores no shopper data | Offline detection makes no request | IndooroOfflinePackageTests/OfflineStoreDetectionFallbackTests::testOfflineAnswerMakesNoRequestBeyondTheFailedOnlineOne (one online call); `grep` of task 6.3 finds no network type in the two source files |
+| EP-89 | Offline store detection sends and stores no shopper data | Nothing persisted by a detection | IndooroOfflinePackageTests/OfflineStoreDetectionFallbackTests::testOfflineAnswerMakesNoRequestBeyondTheFailedOnlineOne (directory snapshot equal) |

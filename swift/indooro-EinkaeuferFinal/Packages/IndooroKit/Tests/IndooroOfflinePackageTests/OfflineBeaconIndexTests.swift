@@ -141,6 +141,15 @@ final class OfflineBeaconIndexTests: XCTestCase {
         XCTAssertEqual(index.detectionUUIDs(now: now), [F.uuidB])
     }
 
+    func testSidecarOfAnotherStoreMeansNoDetectionFromThatPackage() throws {
+        let store = makeStore()
+        try F.install(store, storeID: F.storeA, entries: [F.entry("B-01", F.uuidA, 1, 2)], confirmedAt: age(2), summary: false)
+        try JSONEncoder().encode(F.summary(F.storeB)).write(to: store.directory(for: F.storeA).appendingPathComponent("store.json"))
+        let index = OfflineBeaconIndex.build(store: store)
+        XCTAssertEqual(index.skippedWithoutSummary, 1)
+        XCTAssertEqual(index.resolve(key(F.uuidA, 1, 2), now: now), .notFound)
+    }
+
     func testBeaconsPartOfAnotherStoreIsNotUsed() throws {
         let store = makeStore()
         try F.install(store, storeID: F.storeA, entries: [F.entry("B-01", F.uuidA, 1, 2)], confirmedAt: age(2))
