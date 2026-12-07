@@ -24,7 +24,7 @@ struct BeaconMapItem: View {
 
             Circle()
                 .fill(.thinMaterial)
-                .frame(width: 24, height: 24)
+                .frame(width: 20, height: 20)
                 .overlay(
                     Circle()
                         .stroke(statusColor.opacity(0.35), lineWidth: 1)
@@ -32,15 +32,11 @@ struct BeaconMapItem: View {
 
             Image(systemName: "dot.radiowaves.left.and.right")
                 .font(.system(size: IndooroTokens.FontSize.value12px, weight: .semibold))
-                .foregroundStyle(statusColor)
+                .foregroundStyle(statusColor.opacity(0.8))
                 .shadow(color: statusColor.opacity(0.22), radius: 2, y: 1)
 
-            Text(beacon.name)
-                .font(.system(size: 8, weight: .semibold, design: .rounded))
-                .padding(.horizontal, IndooroTokens.Spacing.value6px)
-                .padding(.vertical, IndooroTokens.Spacing.value3px)
-                .background(Color(uiColor: .systemBackground).opacity(0.9), in: Capsule())
-                .offset(y: 18)
         }
+        // Beacon names are developer information: shoppers never see them on the map, and they would cover shelf names.
+        .accessibilityHidden(true)
     }
 }

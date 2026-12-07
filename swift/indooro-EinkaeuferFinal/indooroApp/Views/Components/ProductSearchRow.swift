@@ -5,6 +5,7 @@ struct ProductSearchRow: View {
     let product: Product
     let isInShoppingList: Bool
     let navigateLabel: String
+    let shelfName: String?
     let onNavigate: () -> Void
     let onAddToList: () -> Void
 
@@ -16,12 +17,14 @@ struct ProductSearchRow: View {
         product: Product,
         isInShoppingList: Bool,
         navigateLabel: String = "Zur Karte",
+        shelfName: String? = nil,
         onNavigate: @escaping () -> Void,
         onAddToList: @escaping () -> Void
     ) {
         self.product = product
         self.isInShoppingList = isInShoppingList
         self.navigateLabel = navigateLabel
+        self.shelfName = shelfName
         self.onNavigate = onNavigate
         self.onAddToList = onAddToList
     }
@@ -48,7 +51,7 @@ struct ProductSearchRow: View {
                     }
                 }
 
-                Text(product.layoutCode.isEmpty ? "Keine Regalposition" : "Regal auf der Karte")
+                Text(product.layoutCode.isEmpty ? "Keine Regalposition" : (shelfName ?? "Regal auf der Karte"))
                     .font(.caption)
                     .foregroundColor(Color.a11ySecondaryText)
 
