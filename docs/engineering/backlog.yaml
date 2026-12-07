@@ -99,7 +99,7 @@ changes:
   - {id: add-swift-spatial-conformance-runner, ep: EP-102, program: foundation, wave: 6, cloud: 1, lane: swift, depends_on: [EP-01, EP-02, EP-04], soft: [EP-06], status: merged-open-human-tasks}
   - {id: stabilize-beacon-lab-tests-under-load, ep: EP-103, program: quality, wave: 6, cloud: 1, lane: beaconlab, depends_on: [], soft: [EP-101], status: merged}
   - {id: bound-pdf-parsing-time-and-memory, ep: EP-108, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-22], soft: [EP-50, EP-45], status: merged-open-human-tasks}
-  - {id: extend-pdf-decoded-size-guard-to-patterns-and-type3, ep: EP-118, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-108], soft: [], status: ready}
+  - {id: extend-pdf-decoded-size-guard-to-patterns-and-type3, ep: EP-118, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-108], soft: [], status: in-progress}
   - {id: fix-remaining-doc-path-drift, ep: EP-98, program: quality, wave: 6, cloud: 1, lane: docs, depends_on: [], soft: [EP-30], status: merged}
   - {id: fix-ops-script-test-discovery,        ep: EP-95, program: quality,     wave: 6, cloud: 1, lane: ci,       depends_on: [],                   soft: [EP-28, EP-71],      status: merged}
   - {id: improve-search-compound-query-matching, ep: EP-96, program: shopper, wave: 6, cloud: 1, lane: backend-shopper, depends_on: [EP-42], soft: [EP-44, EP-70, EP-21], status: merged-open-human-tasks}
