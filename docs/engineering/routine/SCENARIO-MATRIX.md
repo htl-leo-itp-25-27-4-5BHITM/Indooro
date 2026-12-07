@@ -43,7 +43,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-44 add-product-availability-and-relocation | 39 | 39 | 0 | 0 | 0 |
 | EP-45 add-offers-and-promotion-placements | 33 | 33 | 0 | 0 | 0 |
 | EP-47 add-privacy-and-retention-controls | 20 | 20 | 0 | 0 | 0 |
-| EP-49 add-store-staff-roles | 19 | 15 | 0 | 0 | 4 |
+| EP-49 add-store-staff-roles | 19 | 18 | 0 | 0 | 1 |
 | EP-50 unify-api-error-model | 19 | 19 | 0 | 0 | 0 |
 | EP-51 add-backend-observability | 28 | 28 | 0 | 0 | 0 |
 | EP-52 add-layout-publish-workflow | 14 | 14 | 0 | 0 | 0 |
@@ -96,16 +96,17 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-85 add-read-only-editor-mode-for-viewers | 10 | 10 | 0 | 0 | 0 |
 | EP-90 add-layout-version-retention | 19 | 17 | 0 | 0 | 2 |
 | EP-127 drop-unassertable-process-scenarios-from-specs | 1 | 1 | 0 | 0 | 0 |
-| EP-118 extend-pdf-decoded-size-guard-to-patterns-and-type3 | 8 | 7 | 0 | 0 | 1 |
+| EP-118 extend-pdf-decoded-size-guard-to-patterns-and-type3 | 8 | 8 | 0 | 0 | 0 |
 | EP-87 add-lab-aisle-correctness-metric | 14 | 14 | 0 | 0 | 0 |
-| EP-123 return-problem-envelope-for-admin-bulk-and-index-errors | 6 | 4 | 0 | 0 | 2 |
+| EP-123 return-problem-envelope-for-admin-bulk-and-index-errors | 6 | 6 | 0 | 0 | 0 |
 | EP-126 make-runaway-pdf-parse-threads-visible | 5 | 5 | 0 | 0 | 0 |
 | EP-131 make-aisle-label-at-total-for-non-finite-input | 3 | 3 | 0 | 0 | 0 |
 | EP-119 consolidate-backend-test-service-reachability-probes | 8 | 5 | 0 | 0 | 3 |
 | EP-121 stabilize-ios-store-card-opening-in-ui-tests | 7 | 4 | 0 | 1 | 2 |
 | EP-125 prove-jqwik-shrinking-and-seed-replay | 4 | 3 | 0 | 0 | 1 |
+| **Total** | 1636 | 1540 | 54 | 1 | 41 |
 | EP-137 label-lab-aisle-figure-in-csv-export | 4 | 4 | 0 | 0 | 0 |
-| **Total** | 1636 | 1534 | 54 | 1 | 47 |
+| **Total** | 1636 | 1540 | 54 | 1 | 41 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -1865,10 +1866,10 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
-| EP-49 | Store staff roles below the store manager | Viewer lists stores | partial: admin/service/AdminAccessServiceStoreScopeTest::storeStaffRolesHaveTheScopeOfTheStoreManager asserts `effectiveStoreFilter(null)` equals store A for viewer and editor; no test asserts the list response of the stores endpoint; admin-ui/src/productStore.test.ts "admin sees all stores, region manager only the region, store manager only the own store" asserts `accessibleStores` for both roles |
+| EP-49 | Store staff roles below the store manager | Viewer lists stores | admin/service/StoreStaffScopeServiceTest::viewerAndEditorListOnlyTheirOwnStore (real `AdminAccessService` and `StoreAdminService.listStores` over two stores: the page contains only store A and the count is 1 for viewer and editor, admin sees 2) |
 | EP-49 | Store staff roles below the store manager | Editor requests another store | admin/service/AdminAccessServiceStoreScopeTest::storeStaffRolesHaveTheScopeOfTheStoreManager (`requireStoreAccess` of another store throws Forbidden for editor and viewer) |
 | EP-49 | Store staff roles below the store manager | Role in token differs from assignment | resource/admin/StoreStaffRoleTokenMismatchPostgresTest::readIsForbiddenWhenTheTokenRoleDiffersFromTheAssignment, ::writeIsForbiddenWhenTheTokenRoleDiffersFromTheAssignmentAndNothingIsStored (real `AdminAccessService` and PostgreSQL assignment `store-viewer`, token only `store-editor`: layout reads and layout save answer 403, no version stored; control ::matchingViewerTokenReadsButStillCannotWrite answers 200 for the read; mutation check: removing the role comparison in `AdminAccessService.resolveUser` fails the read test) |
-| EP-49 | Store staff roles below the store manager | Existing store manager unchanged | partial: resource/admin/StoreStaffRoleResourceTest::storeManagerKeepsStoreManagementOnTheRoleLayer asserts only that store archive and beacon archive are not 403 and reach the services; admin/service/AdminAccessServiceStoreScopeTest::storeManagerMayAccessOwnStore asserts own-store access; no test saves a layout, assigns a beacon or upserts a product as store manager (the THEN names all four actions) |
+| EP-49 | Store staff roles below the store manager | Existing store manager unchanged | resource/admin/StoreStaffRoleResourceTest::storeManagerSavesALayoutAssignsABeaconUpsertsAProductAndArchivesABeacon (store-manager saves a layout (201), assigns a beacon (200), upserts a product (204, store scope set) and archives a beacon, services reached); ::storeManagerKeepsStoreManagementOnTheRoleLayer; admin/service/AdminAccessServiceStoreScopeTest::storeManagerMayAccessOwnStore |
 | EP-49 | Store viewer is read-only | Viewer reads layout and readiness | resource/admin/StoreStaffRoleResourceTest::viewerReadsLayoutAndBeacons (layout current, versions, beacons answer 200); resource/admin/StoreStaffRoleMatrixTest::everyReadOfTheStoreResourcesIncludesBothStaffRoles (readiness reads list both staff roles) |
 | EP-49 | Store viewer is read-only | Viewer tries to save a layout | resource/admin/StoreStaffRoleResourceTest::viewerGetsForbiddenOnEveryWriteWithoutTouchingTheServices (403, services never called, so no version stored); admin/service/StoreStaffRoleServiceTest::viewerCannotSaveOrActivateOrRestoreALayout |
 | EP-49 | Store viewer is read-only | Viewer tries a product or beacon mutation | resource/admin/StoreStaffRoleResourceTest::viewerGetsForbiddenOnEveryWriteWithoutTouchingTheServices; admin/service/StoreStaffRoleServiceTest::viewerCannotUpdateAssignReleaseOrArchiveABeacon; resource/admin/StoreStaffRoleMatrixTest::viewerIsNeverListedOnAMutatingMethod |
@@ -1876,7 +1877,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-49 | Store editor maintains content but not the store itself | Editor saves a layout and assigns a beacon | partial: resource/admin/StoreStaffRoleResourceTest::editorSavesALayout asserts the save succeeds with services mocked; assigning a beacon and the audit entry naming the acting user are not asserted |
 | EP-49 | Store editor maintains content but not the store itself | Editor updates the store | resource/admin/StoreStaffRoleResourceTest::editorCannotManageTheStoreOrCreateBeacons; admin/service/StoreStaffRoleServiceTest::viewerAndEditorCannotUpdateOrArchiveTheStore; resource/admin/StoreStaffRoleMatrixTest::storeManagementIsClosedToTheEditor |
 | EP-49 | Store editor maintains content but not the store itself | Editor archives a beacon | admin/service/StoreStaffRoleServiceTest::editorCannotArchiveABeacon |
-| EP-49 | Store editor maintains content but not the store itself | Editor outside own store | partial: admin/service/AdminAccessServiceStoreScopeTest::storeStaffRolesHaveTheScopeOfTheStoreManager asserts `requireStoreAccess` of another store throws Forbidden for the editor; no test assigns a beacon to store B as editor and reads the 403 |
+| EP-49 | Store editor maintains content but not the store itself | Editor outside own store | admin/service/StoreStaffScopeServiceTest::editorAssigningABeaconToAnotherStoreIsForbiddenAndAssignsNothing (real `BeaconAdminService.assignBeacon`: Forbidden, nothing persisted); resource/admin/StoreStaffRoleResourceTest::editorAssigningABeaconToAnotherStoreGets403WithoutAssignment (403 error envelope) |
 | EP-49 | New mutating endpoints are not writable by viewers by default | Mutating method added with the class-level role list | resource/admin/StoreStaffRoleMatrixTest::viewerIsNeverListedOnAMutatingMethod, ::scanFindsTheStoreResources (scans the store resources, failure names resource and method) |
 | EP-49 | Access assignments accept the store staff roles | Admin creates a viewer for one store | admin/service/AccessAssignmentServiceTest::createsStoreEditorAndViewerForOneStoreAndAuditsTheRole; resource/admin/AccessAssignmentResourceTest::adminCreatesStoreEditorAndViewerAssignments |
 | EP-49 | Access assignments accept the store staff roles | Editor without store or with region | admin/service/AccessAssignmentServiceTest::storeStaffRolesNeedAStoreAndGetNoRegion |
@@ -2301,7 +2302,7 @@ Status merged-open-human-tasks (task 0.3 Mensch). Scope narrowed to font program
 | EP-118 | The decoded-size guard covers Type 3 glyph procedures and embedded font programs | Type 3 glyph procedure bomb is rejected | service/PdfImportServiceBudgetTest::type3GlyphProcedureBombIsRejectedAsMemory (`parseDetailed` and `importFromPdf` both throw reason MEMORY; an OutOfMemoryError would fail the test) |
 | EP-118 | The decoded-size guard covers Type 3 glyph procedures and embedded font programs | Embedded font program bomb is rejected | service/PdfImportServiceBudgetTest::fontFileBombIsRejectedAsMemory (`/FontFile2`, MEMORY); ::type0DescendantFontBombIsRejectedAsMemory (descendant font, MEMORY); ::fontInsideFormBombIsRejectedAsMemory (font in form resources, MEMORY) |
 | EP-118 | The decoded-size guard covers Type 3 glyph procedures and embedded font programs | Cycle and nesting of forms with fonts are rejected | service/PdfImportServiceBudgetTest::formCycleWithFontIsRejectedAsMemory (self-reachable form, MEMORY); ::fontChainOver16IsRejectedAsMemory (17 nested forms, MEMORY) |
-| EP-118 | The decoded-size guard covers Type 3 glyph procedures and embedded font programs | Legitimate fonts below the caps are parsed | partial: service/PdfImportServiceBudgetTest::sharedFontOnFiftyPagesIsCountedOnce asserts parse without exception for 50 pages sharing one 3 MiB font (would exceed 128 MiB if counted per use), but does not assert the total of about 3 MiB; the Type 3 part of the scenario is in a different PDF (::legitimateType3FontIsParsed) |
+| EP-118 | The decoded-size guard covers Type 3 glyph procedures and embedded font programs | Legitimate fonts below the caps are parsed | service/PdfImportServiceBudgetTest::sharedFontAndType3On50PagesAreCountedOnceAtAboutThreeMiB (50 pages, one 3 MiB font and one small Type 3 font: parses with total cap 3 MiB + 256 KiB, is rejected MEMORY with total cap 3 MiB - 1, so the font is counted once at about 3 MiB); ::sharedFontOnFiftyPagesIsCountedOnce; ::legitimateType3FontIsParsed |
 | EP-118 | The decoded-size guard covers Type 3 glyph procedures and embedded font programs | Total cap applies across fonts and pages | service/PdfImportServiceBudgetTest::distinctFontsSumOverTheTotalCap (six pages with six distinct 25 MiB fonts, MEMORY) |
 | EP-118 | The decoded-size guard covers Type 3 glyph procedures and embedded font programs | Stream kinds the stripper does not read are not rejected | service/PdfImportServiceBudgetTest::patternAndImageStreamsAreNotDecoded (tiling pattern and image of 200 MiB each parse without exception) |
 | EP-118 | The decoded-size guard covers Type 3 glyph procedures and embedded font programs | Every glyph procedure counts, also when the shown code has a width | service/PdfImportServiceBudgetTest::type3ProcedureWithWidthsIsNotDecoded (20 MiB procedure with `/Widths` parses, 200 MiB procedure MEMORY) |
@@ -2336,10 +2337,10 @@ Status merged-open-human-tasks (keine offene getaggte Task; 3.4 Mensch-Tag ist e
 |---|---|---|---|
 | EP-123 | Admin bulk import answers a transport failure with the error envelope | Transport failure during a bulk import | AdminProductBulkTest::transportFailureReturns503WithUnknownRowsAndIsNotCached (503, code SERVICE_UNAVAILABLE, correlationId notNull, unknown 2, rows[0].status unknown) |
 | EP-123 | Admin bulk import answers a transport failure with the error envelope | Retry with the same idempotency key after a transport failure | AdminProductBulkTest::transportFailureReturns503WithUnknownRowsAndIsNotCached (second POST 200, Idempotent-Replay absent, saved 2, indexProducts called twice) |
-| EP-123 | Admin bulk import answers a transport failure with the error envelope | Problem media type on request | partial: AdminProductBulkTest::transportFailureHonoursProblemJsonAccept asserts Content-Type application/problem+json only, body members are not asserted |
+| EP-123 | Admin bulk import answers a transport failure with the error envelope | Problem media type on request | resource/admin/AdminProductBulkTest::transportFailureHonoursProblemJsonAccept (503 with `Accept: application/problem+json`: Content-Type, status, code SERVICE_UNAVAILABLE, correlationId, title, type, instance, `unknown`, no exception text; the members equal those of the plain `application/json` answer) |
 | EP-123 | Search index maintenance answers an unreachable OpenSearch with CATALOG_UNAVAILABLE | Reindex while OpenSearch is down | AdminIndexResourceTest::unreachableOpenSearchOnReindexReportsServiceUnavailableWithoutInternals (503, CATALOG_UNAVAILABLE, body without "timed out") |
 | EP-123 | Search index maintenance answers an unreachable OpenSearch with CATALOG_UNAVAILABLE | Activate while OpenSearch is down | AdminIndexResourceTest::unreachableOpenSearchOnActivateReportsServiceUnavailableWithoutInternals (503, CATALOG_UNAVAILABLE, body without "timed out") |
-| EP-123 | Search index maintenance answers an unreachable OpenSearch with CATALOG_UNAVAILABLE | Count mismatch after the copy | partial: AdminIndexResourceTest::reindexCountMismatchKeepsInternalServerError asserts 500 and code INTERNAL_ERROR, the rest of the error envelope is not asserted |
+| EP-123 | Search index maintenance answers an unreachable OpenSearch with CATALOG_UNAVAILABLE | Count mismatch after the copy | resource/AdminIndexResourceTest::reindexCountMismatchKeepsInternalServerError (500 with the whole envelope: code INTERNAL_ERROR, status, title, type, instance, correlationId, no internal message) |
 
 ## EP-126 make-runaway-pdf-parse-threads-visible
 
