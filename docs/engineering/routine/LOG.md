@@ -535,3 +535,4 @@ DONE  2026-12-07T05:43Z plan hide-unavailable-products-in-offline-store-package(
 DONE  2026-12-07T05:43Z plan prove-late-store-card-recheck-with-ui-test-delay-hook(EP-149) pr=557 merged by session_01HmikhPmTkMLAq7wu7mNCTk [skip ci] (independent review APPROVE after 3 fixes: flaky evaluations=1 assertion dropped, Release-string claim corrected, macOS cost named; backlog conflict with EP-152 resolved, openspec 191/0; status ready, swift lane after EP-117)
 NOTE  2026-12-07T05:43Z support PRs #558 (EP-153 viewer store pages, Playwright) and #559 (EP-154 returning/relocated product stops, swift 900->902) in independent review
 CLAIM 2026-12-07T05:43Z hide-unavailable-products-in-offline-store-package(EP-152) session_01HmikhPmTkMLAq7wu7mNCTk (backend-shopper lane free)
+CLAIM 2026-12-07T05:51Z support-partial-rows-batch-14 (EP-74 x3, EP-80 x5 partial rows; swift tests only, Linux via docker) session_01HmikhPmTkMLAq7wu7mNCTk
