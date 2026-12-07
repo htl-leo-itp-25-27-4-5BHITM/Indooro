@@ -129,6 +129,7 @@ public class LayoutDocumentValidator {
         Set<String> elementIds = new HashSet<>();
         Set<String> beaconIds = new HashSet<>();
         Set<String> beaconIdentities = new HashSet<>();
+        Set<String> beaconKeys = new HashSet<>();
         for (int index = 0; index < elements.size(); index++) {
             JsonNode element = elements.get(index);
             String path = "elements[" + index + "]";
@@ -161,7 +162,7 @@ public class LayoutDocumentValidator {
             }
             optionalNumber(element, "rotation", path);
             if (beacon) {
-                validateBeacon(element, beaconIds, beaconIdentities, path);
+                validateBeacon(element, beaconIds, beaconIdentities, beaconKeys, path);
             }
         }
     }
@@ -232,7 +233,8 @@ public class LayoutDocumentValidator {
         return value;
     }
 
-    private void validateBeacon(JsonNode element, Set<String> ids, Set<String> identities, String path) {
+    private void validateBeacon(JsonNode element, Set<String> ids, Set<String> identities, Set<String> keys,
+            String path) {
         String beaconId = textOrNull(element, "beaconId");
         if (beaconId != null && !beaconId.isBlank() && !ids.add(beaconId)) {
             throw badRequest(path + ".beaconId ist doppelt vorhanden.");
@@ -298,6 +300,11 @@ public class LayoutDocumentValidator {
             if (!identities.add(normalizedIdentity)) {
                 throw badRequest(path + ".identityKey ist doppelt vorhanden.");
             }
+        }
+        // Last check on purpose: format errors and the exact duplicates above keep their messages.
+        String key = effectiveBeaconKey(element);
+        if (!key.isEmpty() && !keys.add(key)) {
+            throw badRequest(path + ".beaconId ist doppelt vorhanden.");
         }
     }
 
