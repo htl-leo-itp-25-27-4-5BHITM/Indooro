@@ -84,7 +84,7 @@ test.describe("Layout-Editor read-only for store-viewer", () => {
     await page.mouse.move(centre.x + 60, centre.y + 40, { steps: 5 });
     await page.mouse.up();
     await page.locator(".le-canvas").focus();
-    for (const key of ["Delete", "Backspace", "ArrowRight", "ArrowDown", "Shift+ArrowLeft", "Control+z", "Control+y", "Control+d", "Control+v"]) await page.keyboard.press(key);
+    for (const key of ["Control+c", "Delete", "Backspace", "ArrowRight", "ArrowDown", "Shift+ArrowLeft", "Control+z", "Control+y", "Control+d", "Control+v"]) await page.keyboard.press(key);
     await expect(page.locator(".le-handle")).toHaveCount(0);
     await expect(page.locator(".le-layers button")).toHaveCount(fixture.elements.length);
     await expect(page.locator(".le-save-indicator")).toHaveText("Nur Lesen");
