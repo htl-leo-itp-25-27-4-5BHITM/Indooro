@@ -113,8 +113,8 @@ a:focus-visible { outline: 3px solid var(--focus-on-light); outline-offset: 3px;
 @media (max-width: 1000px) { .store-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .store-filters button { align-self: end; } }
 @media (max-width: 530px) { .store-filters { grid-template-columns: 1fr; } .pager { align-items: stretch; flex-direction: column; } }
 .editor-route-header { display: flex; justify-content: space-between; align-items: end; gap: var(--ind-space-1rem); margin-bottom: var(--ind-space-1rem); }
-.editor-release-note { display: grid; gap: var(--ind-space-0-3rem); margin-bottom: var(--ind-space-0-75rem); font-size: var(--ind-font-size-0-88rem); font-weight: 700; color: var(--text-muted); }
-.editor-release-note input { min-height: 42px; width: 100%; border: 1px solid var(--border-input); border-radius: var(--ind-radius-0-5rem); padding: var(--ind-space-0-55rem) var(--ind-space-0-65rem); font: inherit; font-weight: 400; color: var(--text); background: var(--surface); }
+.editor-release-note { display: flex; align-items: center; gap: var(--ind-space-0-6rem); font-size: var(--ind-font-size-0-88rem); font-weight: 700; color: var(--text-muted); }
+.editor-release-note input { flex: 1; min-width: 0; border: 1px solid var(--border-input); border-radius: var(--ind-radius-0-5rem); padding: var(--ind-space-0-2rem) var(--ind-space-0-65rem); font: inherit; font-weight: 400; color: var(--text); background: var(--surface); }
 .editor-route-header h2 { margin: .15rem 0; font-size: var(--ind-font-size-1-7rem); }
 .editor-route-header p:last-child { margin: var(--ind-space-0-2rem) 0 0; color: var(--text-muted); }
 .version-history { margin-top: var(--ind-space-1rem); }
