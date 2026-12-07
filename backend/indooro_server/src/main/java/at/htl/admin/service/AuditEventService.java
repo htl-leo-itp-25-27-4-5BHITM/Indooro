@@ -100,6 +100,7 @@ public class AuditEventService {
                     && row.regionId != null && row.regionId.equals(user.assignment().region.id);
             case STORE_MANAGER -> !ADMIN_ONLY_TYPE.equals(row.entityType)
                     && row.storeId != null && row.storeId.equals(user.assignment().store.id);
+            case STORE_EDITOR, STORE_VIEWER -> false;
         };
     }
 
