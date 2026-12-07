@@ -115,7 +115,7 @@ changes:
   - {id: add-read-only-editor-mode-for-viewers, ep: EP-85, program: digitalization, wave: 6, cloud: 1, lane: editor, depends_on: [EP-49], soft: [EP-112, EP-54, EP-20, EP-52], status: in-progress}
   - {id: record-replay-binary-provenance, ep: EP-107, program: simulation, wave: 6, cloud: 1, lane: simlab, depends_on: [EP-05, EP-09], soft: [EP-26, EP-17, EP-60, EP-62], status: merged-open-human-tasks}
   - {id: add-lab-aisle-correctness-metric, ep: EP-87, program: simulation, wave: 6, cloud: 1, lane: beaconlab, depends_on: [EP-11, EP-29, EP-101], soft: [EP-09], status: in-progress}
-  - {id: add-generator-validator-parity-check, ep: EP-94, program: simulation, wave: 6, cloud: 1, lane: simlab, depends_on: [EP-58], soft: [EP-83, EP-68], status: review}
+  - {id: add-generator-validator-parity-check, ep: EP-94, program: simulation, wave: 6, cloud: 1, lane: simlab, depends_on: [EP-58], soft: [EP-83, EP-68], status: merged}
   - {id: audit-beacon-moves-between-stores, ep: EP-114, program: platform, wave: 6, cloud: 1, lane: backend-platform, depends_on: [EP-48], soft: [EP-49], status: ready-after-deps}
   - {id: add-layout-version-retention, ep: EP-90, program: platform, wave: 6, cloud: 1, lane: backend-platform, depends_on: [EP-20, EP-47, EP-52], soft: [], status: in-progress}
   - {id: add-pdf-page-to-underlay-in-browser, ep: EP-88, program: digitalization, wave: 6, cloud: 1, lane: editor, depends_on: [], soft: [EP-13, EP-112, EP-19, EP-85], status: blocked-team}
