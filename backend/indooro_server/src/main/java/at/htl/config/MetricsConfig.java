@@ -9,6 +9,10 @@ public final class MetricsConfig {
     public static final String OPENAI_RANKING = "indooro.openai.ranking";
     public static final String DEPENDENCY_UP = "indooro.dependency.up";
 
+    public static final String PDF_PARSE_ABANDONED = "indooro.pdf.parse.abandoned";
+    public static final String PDF_PARSE_REJECTED = "indooro.pdf.parse.rejected";
+    public static final String PDF_PARSE_ABANDONED_RUNNING = "indooro.pdf.parse.abandoned.running";
+
     public static final String TAG_GROUP = "group";
     public static final String TAG_OUTCOME = "outcome";
     public static final String TAG_DEPENDENCY = "dependency";
