@@ -2,10 +2,12 @@
 // Decision D-14 (docs/engineering/CLOUD-ROUTINE.md 3d): initialJS is the load-time gate and is never raised by the
 // routine; totalJS and css are size budgets; a lazy chunk above CHUNK_WARN_RAW needs a note in the PR.
 // routeJS is the ceiling for every route; routeJS.routes (manifest key -> {raw, gzip}) holds one limit per page (EP-142).
+// routeJS is the whole route (initial set + page + its imports); routeOwnJS is the same minus the initial set (EP-147), same shape and rules.
 
 export const CHUNK_WARN_RAW = 150000;
 const REQUIRED = ["initialJS", "totalJS", "css"];
-const OPTIONAL = ["routeJS", "chunkJS"];
+const OPTIONAL = ["routeJS", "routeOwnJS", "chunkJS"];
+const PER_ROUTE = ["routeJS", "routeOwnJS"];
 const isWorker = (file) => /\.worker\.js$|[-.]worker[-.]/.test(file);
 
 function walk(manifest, key, files, visited) {
@@ -48,16 +50,25 @@ const sum = (files, sizes) => {
   return total;
 };
 
+/** Limit for a measured size (EP-147 D1): measured + 10 percent in integer arithmetic, up to the next 1000 below 50000, to the next 5000 from 50000. */
+export function roundLimit(measured) {
+  const step = measured < 50000 ? 1000 : 5000;
+  return Math.ceil(Math.ceil((measured * 11) / 10) / step) * step;
+}
+
 /** `sizes`: { [emitted file relative to dist]: { raw, gzip } }. */
 export function measure(manifest, sizes) {
   const { initial, routes } = computeSets(manifest);
   const js = Object.keys(sizes).filter((file) => file.endsWith(".js"));
   const css = Object.keys(sizes).filter((file) => file.endsWith(".css"));
-  const result = { initialJS: sum(initial, sizes), totalJS: sum(js, sizes), css: sum(css, sizes), routeJS: {}, chunkJS: { file: "", raw: 0, gzip: 0 } };
+  const result = { initialJS: sum(initial, sizes), totalJS: sum(js, sizes), css: sum(css, sizes), routeJS: {}, routeOwnJS: {}, chunkJS: { file: "", raw: 0, gzip: 0 } };
   for (const [group, size] of Object.entries(result)) {
     if (REQUIRED.includes(group) && !size.raw) throw new Error(`No assets counted for ${group}`);
   }
-  for (const [key, files] of Object.entries(routes)) result.routeJS[key] = sum(files, sizes);
+  for (const [key, files] of Object.entries(routes)) {
+    result.routeJS[key] = sum(files, sizes);
+    result.routeOwnJS[key] = sum([...files].filter((file) => !initial.has(file)), sizes);
+  }
   for (const file of js) {
     if (initial.has(file) || isWorker(file)) continue;
     if (sizes[file].raw > result.chunkJS.raw) result.chunkJS = { file, ...sizes[file] };
@@ -75,31 +86,33 @@ export function verdicts(measured, budgets) {
     return value;
   };
   const groups = [...REQUIRED, ...OPTIONAL.filter((group) => budgets[group] !== undefined)];
-  const routeLimits = budgets.routeJS?.routes ?? {};
+  const routeLimits = (group) => budgets[group]?.routes ?? {};
   for (const group of groups) {
-    const entries = group === "routeJS" ? Object.entries(measured.routeJS) : [["", measured[group]]];
+    const perRoute = PER_ROUTE.includes(group);
+    const entries = perRoute ? Object.entries(measured[group] ?? {}) : [["", measured[group]]];
     for (const metric of ["raw", "gzip"]) {
       const ceiling = limit(group, metric);
-      if (group === "routeJS") {
-        for (const [key, entry] of Object.entries(routeLimits)) {
+      if (perRoute) {
+        for (const [key, entry] of Object.entries(routeLimits(group))) {
           const value = entry?.[metric];
-          if (!Number.isSafeInteger(value) || value <= 0 || value > ceiling) throw new Error(`Invalid budget: routeJS.routes.${key}.${metric}`);
+          if (!Number.isSafeInteger(value) || value <= 0 || value > ceiling) throw new Error(`Invalid budget: ${group}.routes.${key}.${metric}`);
         }
       }
       for (const [name, size] of entries) {
-        const max = group === "routeJS" ? (routeLimits[name]?.[metric] ?? ceiling) : ceiling;
+        const max = perRoute ? (routeLimits(group)[name]?.[metric] ?? ceiling) : ceiling;
         if (size[metric] <= max) continue;
-        const subject = group === "routeJS" ? ` (route ${name})` : group === "chunkJS" ? ` (${size.file})` : "";
+        const subject = perRoute ? ` (route ${name})` : group === "chunkJS" ? ` (${size.file})` : "";
         messages.push(`${group}.${metric}: ${size[metric]} exceeds budget ${max} bytes${subject}`);
       }
     }
   }
-  if (budgets.routeJS !== undefined) {
-    for (const key of Object.keys(measured.routeJS)) {
-      if (!routeLimits[key]) warnings.push(`warning: route ${key} has no own routeJS limit, checked against the ceiling ${budgets.routeJS.raw}`);
+  for (const group of PER_ROUTE) {
+    if (budgets[group] === undefined) continue;
+    for (const key of Object.keys(measured[group] ?? {})) {
+      if (!routeLimits(group)[key]) warnings.push(`warning: route ${key} has no own ${group} limit, checked against the ceiling ${budgets[group].raw}`);
     }
-    for (const key of Object.keys(routeLimits)) {
-      if (!measured.routeJS[key]) warnings.push(`warning: routeJS.routes has an entry for ${key} but the build has no such route`);
+    for (const key of Object.keys(routeLimits(group))) {
+      if (!measured[group]?.[key]) warnings.push(`warning: ${group}.routes has an entry for ${key} but the build has no such route`);
     }
   }
   if (measured.chunkJS.raw > CHUNK_WARN_RAW) {
