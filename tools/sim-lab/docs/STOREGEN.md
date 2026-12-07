@@ -74,7 +74,7 @@ divergence that no longer diverges fails as stale. There is no skip mechanism. D
 
 | Id | What the copy does not mirror | Generator impact | Closes by |
 |---|---|---|---|
-| D-01 | `validateBeacon` (beaconId, uuid/major/minor, identityKey, text and int types) | none, no beacon elements | mirror when an archetype places beacons, or forbid the type |
+| D-01 | `validateBeacon` (beaconId, uuid/major/minor, identityKey, text and int types, alias duplicates of one beacon: beaconId trimmed, beaconCode, identityKey) | none, no beacon elements | mirror when an archetype places beacons, or forbid the type |
 | D-02 | `validateAnchors` (anchorId pattern, uniqueness) | none, no anchor elements | same as D-01 |
 | D-03 | geometry inside `validate` (x, y, width, height, rotation, area inside the grid); `check()` covers it more strictly | none | add a backend-like geometry function, or compare `check(...)` |
 | D-04 | 200-character limit of `beaconId` | none | rides with D-01 |

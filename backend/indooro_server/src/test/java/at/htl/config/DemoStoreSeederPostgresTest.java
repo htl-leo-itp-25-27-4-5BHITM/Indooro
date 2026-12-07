@@ -128,6 +128,8 @@ class DemoStoreSeederPostgresTest {
 
     @Test
     void seedsLabelledCompleteGreenStoreAndIsIdempotent() throws Exception {
+        // audit_logs is append-only (EP-48): earlier rows stay, so count only the rows this run adds.
+        long seedAuditsBefore = count("select count(*) from audit_logs where actor_subject = 'system:demo-seed'");
         assertEquals(Result.SEEDED, seeder.run(true, false, false));
         refresh();
 
@@ -143,7 +145,7 @@ class DemoStoreSeederPostgresTest {
                 + "where a.is_active = true and b.beacon_code like 'SYNTH-B%'"));
         assertEquals(1L, count("select count(*) from layout_versions where store_id = '" + storeId + "' and status = 'ACTIVE'"));
         assertEquals(15, productSource.loadOwnProducts(storeId, CODE, 100).products().size());
-        assertTrue(count("select count(*) from audit_logs where actor_subject = 'system:demo-seed'") > 0);
+        assertTrue(count("select count(*) from audit_logs where actor_subject = 'system:demo-seed'") > seedAuditsBefore);
 
         // layout beacon places carry the registry identity
         long identified = layoutBeaconsWithIdentity(storeId);
@@ -228,6 +230,7 @@ class DemoStoreSeederPostgresTest {
             }
         };
         Thread.currentThread().setContextClassLoader(serving);
+        long seedAuditsBefore = count("select count(*) from audit_logs where actor_subject = 'system:demo-seed'");
         List<LogRecord> logs;
         try {
             logs = captureLogs(() -> assertEquals(Result.INVALID_SEED, seeder.run(true, false, false)));
@@ -242,7 +245,7 @@ class DemoStoreSeederPostgresTest {
         assertEquals(0L, count("select count(*) from regions where code like 'SYNTH-%'"));
         assertEquals(0L, count("select count(*) from beacons where beacon_code like 'SYNTH-%'"));
         assertEquals(0L, count("select count(*) from layout_versions"));
-        assertEquals(0L, count("select count(*) from audit_logs where actor_subject = 'system:demo-seed'"));
+        assertEquals(seedAuditsBefore, count("select count(*) from audit_logs where actor_subject = 'system:demo-seed'"));
     }
 
     @Test
@@ -334,7 +337,6 @@ class DemoStoreSeederPostgresTest {
         em.createNativeQuery("delete from beacons where beacon_code like 'SYNTH-%'").executeUpdate();
         em.createNativeQuery("delete from stores where store_code like 'SYNTH-%'").executeUpdate();
         em.createNativeQuery("delete from regions where code like 'SYNTH-%'").executeUpdate();
-        em.createNativeQuery("delete from audit_logs where actor_subject = 'system:demo-seed'").executeUpdate();
     }
 
     private void deleteIndex() throws IOException {

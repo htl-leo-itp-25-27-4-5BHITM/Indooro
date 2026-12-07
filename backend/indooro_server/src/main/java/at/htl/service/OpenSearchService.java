@@ -271,15 +271,16 @@ public class OpenSearchService {
             List<String> units = new ArrayList<>();
             boolean anySplit = false;
             for (String term : query.split("[\\s\\-]+")) {
-                if (term.isEmpty()) {
+                String stripped = CompoundQuerySplitter.stripEdgePunctuation(term);
+                if (stripped.isEmpty()) {
                     continue;
                 }
-                List<String> parts = compoundSplitter.apply(term);
+                List<String> parts = compoundSplitter.apply(stripped);
                 if (parts != null && parts.size() >= 2) {
                     anySplit = true;
                     units.addAll(parts);
                 } else {
-                    units.add(term);
+                    units.add(stripped);
                 }
             }
             return anySplit ? units : List.of();

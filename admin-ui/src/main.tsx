@@ -28,6 +28,7 @@ const ProductsPage = lazy(() => import("./ProductsPage").then((module) => ({ def
 const CategoriesPage = lazy(() => import("./CategoriesPage").then((module) => ({ default: module.CategoriesPage })));
 const SearchIndexPage = lazy(() => import("./SearchIndexPage").then((module) => ({ default: module.SearchIndexPage })));
 const AccessAssignmentsPage = lazy(() => import("./AccessAssignmentsPage").then((module) => ({ default: module.AccessAssignmentsPage })));
+const AuditLogPage = lazy(() => import("./AuditLogPage").then((module) => ({ default: module.AuditLogPage })));
 const EditorRoute = lazy(() => import("./EditorRoute").then((module) => ({ default: module.EditorRoute })));
 const LegacyEditorRoute = lazy(() => import("./LegacyEditorRoute").then((module) => ({ default: module.LegacyEditorRoute })));
 const RecipesPage = lazy(() => import("./RecipesPage").then((module) => ({ default: module.RecipesPage })));
@@ -118,6 +119,7 @@ function AdminCandidate() {
             : window.location.pathname.includes("/search-index") ? <SearchIndexPage api={api} user={user} />
             : window.location.pathname.includes("/server-logs") ? <DiagnosticsPage api={api} user={user} />
             : window.location.pathname.includes("/access") ? <AccessAssignmentsPage api={api} user={user} />
+            : window.location.pathname.includes("/audit") ? <AuditLogPage api={api} user={user} />
             : <Dashboard api={api} user={user} />)}
           </Suspense>
         </main>

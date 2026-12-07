@@ -16,7 +16,8 @@ import java.util.concurrent.Callable;
  * Zerlegt einen Suchbegriff ("Erdbeerjoghurt") mit derselben Kompositaliste wie der Index
  * ({@code opensearch/compound_words_de.txt}) in seine Teile. Rein, ohne OpenSearch, deterministisch, begrenzt,
  * wirft nie. Alles oder nichts: ein Begriff wird nur zerlegt, wenn die Teile ihn vollstaendig abdecken und es
- * mindestens zwei sind (EP-96, siehe {@code OpenSearchService.searchProducts}, Klausel 6d).
+ * mindestens zwei sind (EP-96, siehe {@code OpenSearchService.searchProducts}, Klausel 6d). Satzzeichen am Rand
+ * des Begriffs werden vorher entfernt (EP-172).
  *
  * <p>Die Grenzen entsprechen dem Filter {@code de_decompound} in {@code products-index.json}
  * ({@code min_word_size}, {@code min_subword_size}, {@code max_subword_size}); ein Test haelt sie gleich.
@@ -51,6 +52,43 @@ final class CompoundQuerySplitter {
         });
     }
 
+    /** Buchstabe, Ziffer oder kombinierendes Zeichen (zerlegtes "e" + Akzent darf nicht am Rand verloren gehen). */
+    private static boolean isWordChar(int cp) {
+        if (Character.isLetterOrDigit(cp)) {
+            return true;
+        }
+        int type = Character.getType(cp);
+        return type == Character.NON_SPACING_MARK || type == Character.COMBINING_SPACING_MARK
+                || type == Character.ENCLOSING_MARK;
+    }
+
+    /**
+     * Entfernt fuehrende und nachfolgende Zeichen, die weder Buchstabe noch Ziffer sind (auch Leerraum), wie es der
+     * Standard-Tokenizer des Index an Wortraendern tut. Inneres bleibt. Null und "nichts uebrig" ergeben "".
+     */
+    static String stripEdgePunctuation(String s) {
+        if (s == null || s.isEmpty()) {
+            return "";
+        }
+        int start = 0;
+        int end = s.length();
+        while (start < end) {
+            int cp = s.codePointAt(start);
+            if (isWordChar(cp)) {
+                break;
+            }
+            start += Character.charCount(cp);
+        }
+        while (end > start) {
+            int cp = s.codePointBefore(end);
+            if (isWordChar(cp)) {
+                break;
+            }
+            end -= Character.charCount(cp);
+        }
+        return s.substring(start, end);
+    }
+
     /** Zerlegt mit der Kompositaliste des Index; leere Liste: nicht zerlegt. */
     static List<String> split(String term) {
         return split(term, Holder.WORDS);
@@ -81,7 +119,7 @@ final class CompoundQuerySplitter {
             if (term == null || words == null || words.isEmpty()) {
                 return List.of();
             }
-            String t = ProductIndexDefinition.normalizeRule(term.strip());
+            String t = ProductIndexDefinition.normalizeRule(stripEdgePunctuation(term));
             int n = t.length();
             if (n < MIN_TERM_LENGTH || n > MAX_TERM_LENGTH) {
                 return List.of();
