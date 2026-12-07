@@ -38,8 +38,8 @@
 
 ## 5. Parity with the Python metric and docs
 
-- [ ] 5.1 Fixture `tools/beacon-lab/src/positioning/fixtures/aisle-parity.json` (ticks, truth, layout with two 2 m aisles whose rectangles equal the spatial segments) with hand-computed counts. Test that the Lab gives these counts, and write the Python counts of `field_stats.py` for the same data as constants in the test file with the command used to obtain them (`python3 scripts/field/field_stats.py ...`, command and date in a comment). The test does not run Python.
-- [ ] 5.2 `tools/beacon-lab/docs/METRICS.md`: new section "Gang korrekt" with the definition, denominator, walking figure, units (cells), the differences to `field_stats.py`, the Lab-Näherung label, and the sentence that no spread or aisle probability is used. Remove nothing else (docs lane: one writer; rebase on EP-30 if it merged).
+- [x] 5.1 Fixture `tools/beacon-lab/src/positioning/fixtures/aisle-parity.json` (ticks, truth, layout with two 2 m aisles whose rectangles equal the spatial segments) with hand-computed counts. Test that the Lab gives these counts, and write the Python counts of `field_stats.py` for the same data as constants in the test file with the command used to obtain them (`python3 scripts/field/field_stats.py ...`, command and date in a comment). The test does not run Python.
+- [x] 5.2 `tools/beacon-lab/docs/METRICS.md`: new section "Gang korrekt" with the definition, denominator, walking figure, units (cells), the differences to `field_stats.py`, the Lab-Näherung label, and the sentence that no spread or aisle probability is used. Remove nothing else (docs lane: one writer; rebase on EP-30 if it merged).
 - [ ] 5.3 Fill `routine/SCENARIO-MATRIX.md` rows only in the bookkeeping commit of `DONE` (CLOUD-ROUTINE 3h), not here.
 
 ## 6. Final verification
