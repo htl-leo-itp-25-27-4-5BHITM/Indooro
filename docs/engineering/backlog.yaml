@@ -4,6 +4,7 @@
 # depends_on = must be merged first. soft = better after, not required. lane = files that must not be edited in parallel.
 # needs_to_finish = may start without it, cannot be completed without it.
 # status: ready | ready-after-deps | blocked-team | in-progress | review | merged | merged-open-human-tasks | archived | parked   (update in the PR that changes it)
+# parked: the change folder is kept only on branch eng/integration (openspec/changes/<id>), not on main, so `openspec list` on main shows only open work.
 version: 1
 base: origin/main@61a3ab4d
 window_end: "2026-12-10T14:00:00+01:00"
