@@ -67,7 +67,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-74 add-ios-offline-store-package-client | 28 | 21 | 3 | 0 | 4 |
 | EP-78 add-ios-guidance-banner-ui | 25 | 16 | 9 | 0 | 0 |
 | EP-79 add-shopper-list-refresh-by-ids | 23 | 18 | 3 | 0 | 2 |
-| EP-80 add-ios-offer-stop-in-route | 23 | 14 | 3 | 1 | 5 |
+| EP-80 add-ios-offer-stop-in-route | 23 | 15 | 3 | 0 | 5 |
 | EP-83 wire-generated-store-families-into-benchmark-corpus | 16 | 16 | 0 | 0 | 0 |
 | EP-86 add-backend-integration-tests-with-postgres-in-ci | 15 | 15 | 0 | 0 | 0 |
 | EP-92 make-backend-tests-port-safe | 16 | 13 | 3 | 0 | 0 |
@@ -81,7 +81,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-101 evaluate-continuous-truth-in-positioning-lab | 16 | 16 | 0 | 0 | 0 |
 | EP-102 add-swift-spatial-conformance-runner | 13 | 13 | 0 | 0 | 0 |
 | EP-103 stabilize-beacon-lab-tests-under-load | 6 | 5 | 0 | 0 | 1 |
-| EP-104 fix-layout-decoding-number-overflow | 16 | 15 | 0 | 1 | 0 |
+| EP-104 fix-layout-decoding-number-overflow | 16 | 16 | 0 | 0 | 0 |
 | EP-105 fix-recording-marker-combining-scalars | 4 | 4 | 0 | 0 | 0 |
 | EP-106 ignore-layout-elements-without-coordinates | 7 | 7 | 0 | 0 | 0 |
 | EP-108 bound-pdf-parsing-time-and-memory | 17 | 17 | 0 | 0 | 0 |
@@ -104,8 +104,8 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-119 consolidate-backend-test-service-reachability-probes | 8 | 5 | 0 | 0 | 3 |
 | EP-121 stabilize-ios-store-card-opening-in-ui-tests | 7 | 4 | 0 | 1 | 2 |
 | EP-125 prove-jqwik-shrinking-and-seed-replay | 4 | 3 | 0 | 0 | 1 |
+| **Total** | 1636 | 1525 | 54 | 1 | 56 |
 | EP-137 label-lab-aisle-figure-in-csv-export | 4 | 4 | 0 | 0 | 0 |
-| **Total** | 1636 | 1523 | 54 | 3 | 56 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -1964,7 +1964,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-80 | An offer can become a stop only when it is safe and the shopper asks | Limit | IndooroModelsTests/OfferStopRulesTests::testLimitOfFiveOpenOfferItems, ::testDoneOfferItemsDoNotCountForTheLimit |
 | EP-80 | The offer item is an ordinary list item at the offer place | Item is created | IndooroModelsTests/OfferItemCodingTests::testInitFromOfferSetsFieldsOneByOne (open, "Butter 250 g", 1.79, `330/2/1/1`, quantity 1, no product id, three offer fields) |
 | EP-80 | The offer item is an ordinary list item at the offer place | Regular item of the same product is untouched | IndooroModelsTests/OfferItemCodingTests::testRegularItemOfTheSameProductIsUntouchedWhenOfferItemIsAdded |
-| EP-80 | The offer item is an ordinary list item at the offer place | The item becomes a stop | **fehlt** (no test resolves a list containing an offer item into a stop or orders it; IndooroNavigationTests has no offer test) |
+| EP-80 | The offer item is an ordinary list item at the offer place | The item becomes a stop | IndooroNavigationTests/OfferItemStopTests::testOfferItemIsPartOfTheStopOfItsShelf (offer item and a regular item at `330/2/1/1` share the stop of shelf 2), ::testOfferOnlyShelfBecomesItsOwnStop, ::testTourPlannerOrdersTheOfferStopLikeAnyOther (`TourPlanner` puts the offer stop where it puts a regular item at the same shelf, list order and optimized) |
 | EP-80 | The offer item is an ordinary list item at the offer place | Old stored list | IndooroModelsTests/OfferItemCodingTests::testOldStoredListDecodesAndEncodesWithoutOfferKeys |
 | EP-80 | The offer item is an ordinary list item at the offer place | List refresh does not touch it | partial: IndooroModelsTests/OfferItemCodingTests::testOfferItemHasNoProductIDSoProductRefreshSkipsIt only pins that the item has no product id (written before EP-79 existed); no test runs `ShoppingListRefresh.productIDs` on a list with an offer item |
 | EP-80 | Offers are fetched sparingly and never shown stale | Throttle | partial: IndooroModelsTests/OfferStopRulesTests::testScheduleThrottlesToTenMinutesPerStore asserts the pure schedule; "no request is sent" is the coordinator (Tagged Lokal 4.1, `OffersCoordinatorTests` not written) |
@@ -2055,7 +2055,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
-| EP-104 | Store and layout responses are decoded tolerantly | Coordinates arrive as strings | **fehlt** (the stores fixture and StoreDecodingTests use JSON numbers; no test sends `"latitude": "48.2680495"`) |
+| EP-104 | Store and layout responses are decoded tolerantly | Coordinates arrive as strings | IndooroModelsTests/StoreDecodingTests::testCoordinatesGivenAsStringsAreDecodedAsNumbers (`"latitude": "48.2680495"` and a string longitude decode to the numbers) |
 | EP-104 | Store and layout responses are decoded tolerantly | Layout is wrapped | IndooroModelsTests/LayoutDecodingTests::testStoreLayoutCurrentDecodesWithSingleEntrance (decodes `MobileLayoutResponse`, nested layout with 48 elements) |
 | EP-104 | Store and layout responses are decoded tolerantly | Layout id is numeric | IndooroModelsTests/LayoutDecodingTests::testValidNumbersAreUnchanged (layoutId 1718000000000 gives "1718000000000") |
 | EP-104 | Layout numbers outside their range are rejected, not trapped | Beacon major beyond Int | IndooroModelsTests/LayoutDecodingTests::testBeaconMajorAndMinorOutsideIntThrowDataCorrupted (dataCorrupted, key beaconMajor); IndooroModelsTests/LayoutDecodingFuzzTests::testOutOfRangeNumbersAtEveryNumericKeyNeverTrap |
