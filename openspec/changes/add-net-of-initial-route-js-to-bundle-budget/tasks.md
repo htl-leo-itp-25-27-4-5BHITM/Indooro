@@ -18,9 +18,9 @@
 
 ## 2. Gate logic (`admin-ui/scripts/bundle-gate.mjs`, `check-bundle-budget.mjs`)
 
-- [ ] 2.1 `measure()`: add `routeOwnJS` per route (D3). Export the rounding helper `roundLimit(measured)` (D1) from `bundle-gate.mjs` or a new `bundle-limit.mjs` next to it.
-- [ ] 2.2 `verdicts()`: handle `routeOwnJS` with the same code path as `routeJS` (iterate over `["routeJS", "routeOwnJS"]`; keep messages, warnings and `Invalid budget:` texts with the group name). Update the header comment (one line on the difference between the two groups). Update `bundle-gate.d.mts`: the `Measured` type lists the groups, add `routeOwnJS: Record<string, Size>` (EP-142 branch, line 4); `npx tsc --noEmit` (script `typecheck` in `admin-ui/package.json`) must pass.
-- [ ] 2.3 `check-bundle-budget.mjs`: print one `routeOwnJS` line per route (D4).
+- [x] 2.1 `measure()`: add `routeOwnJS` per route (D3). Export the rounding helper `roundLimit(measured)` (D1) from `bundle-gate.mjs` or a new `bundle-limit.mjs` next to it.
+- [x] 2.2 `verdicts()`: handle `routeOwnJS` with the same code path as `routeJS` (iterate over `["routeJS", "routeOwnJS"]`; keep messages, warnings and `Invalid budget:` texts with the group name). Update the header comment (one line on the difference between the two groups). Update `bundle-gate.d.mts`: the `Measured` type lists the groups, add `routeOwnJS: Record<string, Size>` (EP-142 branch, line 4); `npx tsc --noEmit` (script `typecheck` in `admin-ui/package.json`) must pass.
+- [x] 2.3 `check-bundle-budget.mjs`: print one `routeOwnJS` line per route (D4).
 
 ## 3. Budget file (`admin-ui/scripts/bundle-budget.json`)
 
