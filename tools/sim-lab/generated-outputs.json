@@ -87,8 +87,8 @@
     }
    ],
    "runtimeSeconds": {
-    "value": null,
-    "measured": "2026-12-07, 1 core, python 3.12, pinned"
+    "value": 760,
+    "measured": "2026-12-07, 1 core on a shared, loaded machine, python 3.12, pinned (656.5 s unloaded, planning measurement); the first CI run replaces this figure"
    }
   },
   {
