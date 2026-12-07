@@ -27,3 +27,31 @@ The backend SHALL register a retention step with id `layout-versions`, target `l
 - **GIVEN** the default configuration
 - **WHEN** `GET /api/admin/retention` is called by an admin
 - **THEN** the entry `legacy-layout-versions` has a target that does not equal `layout_versions`, and the entry `layout-versions` has target `layout_versions`
+
+## MODIFIED Requirements
+
+### Requirement: Retention policy registry
+The backend SHALL expose all automatic purge and anonymisation steps through one registry. Each entry SHALL carry a stable `id`, the affected table or store, the `kind` (`DAYS`, `COUNT` or `MAX_ROWS`), the effective `value`, the configuration `property` and whether the step is `enabled`. The registry SHALL be the only source for the admin endpoint and for the inventory coverage test.
+
+#### Scenario: All steps are registered
+- **GIVEN** the default configuration
+- **WHEN** the registry is read
+- **THEN** it contains exactly the nine ids `error-logs`, `upsell-cache`, `upsell-events`, `upsell-dismissals`, `catalog-import-sessions`, `legacy-layout-versions`, `layout-versions`, `audit-actors` and `disabled-access`, and `layout-versions`, `audit-actors` and `disabled-access` are not enabled
+
+### Requirement: Admin retention endpoint
+The system SHALL expose `GET /api/admin/retention`, restricted to the role `admin`, returning every registry entry with its last run. The endpoint SHALL be read only; no endpoint SHALL change a retention period at runtime. The response SHALL contain no row content of any purged table.
+
+#### Scenario: Admin reads the policy
+- **GIVEN** an authenticated user with role `admin`
+- **WHEN** the user calls `GET /api/admin/retention`
+- **THEN** the response is 200 and lists nine steps with `id`, `label`, `target`, `kind`, `value`, `property`, `enabled` and `lastRun` (null before the first run)
+
+#### Scenario: Non-admin is refused
+- **GIVEN** a user with role `store-manager`
+- **WHEN** the user calls `GET /api/admin/retention`
+- **THEN** the response is 403
+
+#### Scenario: Anonymous is refused
+- **GIVEN** no credentials
+- **WHEN** a client calls `GET /api/admin/retention`
+- **THEN** the response is 401
