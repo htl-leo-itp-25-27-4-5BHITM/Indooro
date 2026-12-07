@@ -1,6 +1,6 @@
 # Beacon signal research: results
 
-Date 2026-12-05. German sprint report for team and teacher: `../../SPRINT-BEACON-RESULTS.md`.
+Date 2026-12-05; section 2 and `sprint_simulation_results.json` regenerated 2026-12-07 in the pinned environment (workflow `simulated-outputs`, simulated; no value measured by the team). German sprint report for team and teacher: `../../SPRINT-BEACON-RESULTS.md`.
 Parameters and their origin: `PARAMETERS.md`. Literature: `../ble-signal-literature.md`. Datasets: `../ble-datasets.md`.
 
 **No result in this file was measured by the Indooro team.** Section 1 is computed from a public real dataset
@@ -66,14 +66,14 @@ from the simulated world on purpose (different shelf-loss model and value).
 
 ### 2.1 Signal
 
-- RSSI at 1 m about −65 dBm, at 4 m −78 dBm, at 10 m −86 dBm; spread 5 – 6 dB at every distance. Each point
+- RSSI at 1 m about −66 dBm, at 4 m −79 dBm, at 10 m −87 dBm; spread 5 – 6 dB at every distance. Each point
   of these curves is a mean over a few simulated placements with one shadowing draw each, so single points are
   accurate to a few dB only.
-- User's body in the path: about −10 dB; packet reception at 10 m falls from 72 % to 26 %.
+- User's body in the path: about −10 dB; packet reception at 10 m falls from 69 % to 21 %.
 - Three shelves in the path at 4 m: −5 dB.
-- Distance from one RSSI value, model calibrated: median error 0.3 m at 1 m, 1.4 m at 4 m, 3.0 m at 10 m.
-  With the app constants: 6.3 m error at 10 m (estimate 3.7 m). With a phone that reads 8 dB lower: estimate
-  20.6 m at 10 m.
+- Distance from one RSSI value, model calibrated: median error 0.3 m at 1 m, 1.4 m at 4 m, 2.7 m at 10 m.
+  With the app constants: 6.1 m error at 10 m (estimate 3.9 m). With a phone that reads 8 dB lower: estimate
+  20.2 m at 10 m.
 
 ### 2.2 Filters on one RSSI stream (1 Hz)
 
@@ -92,44 +92,44 @@ width. Filtering RSSI harder cannot solve the aisle problem.
 
 | World | Estimator | Median error (m) | P90 (m) | Correct aisle | Wrong aisle |
 | --- | --- | --- | --- | --- | --- |
-| Standard | Trilateration, app constants | 4.8 ± 0.8 | 8.5 | 38 % | 37 % |
-| Standard | Trilateration, calibrated | 5.4 ± 0.8 | 9.2 | 30 % | 41 % |
-| Standard | Bayes grid, no map in signal model | 1.8 ± 0.5 | 3.9 | 67 % | 15 % |
-| Standard | Bayes grid, shelf-aware + offset | 1.4 ± 0.2 | 3.2 | 74 % | 13 % |
-| Other device (−8 dB) | Trilateration, app constants | 4.5 | 9.4 | 39 % | 37 % |
-| Other device (−8 dB) | Trilateration, calibrated | 8.9 | 12.7 | 13 % | 57 % |
-| Other device (−8 dB) | Bayes grid, shelf-aware + offset | 1.7 | 3.8 | 70 % | 15 % |
-| Shelves nearly transparent (0.5 dB/m) | Bayes grid, no map | 1.6 | 3.9 | 68 % | 16 % |
-| Shelves nearly transparent (0.5 dB/m) | Bayes grid, shelf-aware + offset | 2.0 | 5.4 | 60 % | 26 % |
-| Shelves strong (4 dB/m) | Bayes grid, shelf-aware + offset | 1.7 | 3.3 | 72 % | 12 % |
-| Interval 1 s, 30 % loss | Bayes grid, shelf-aware + offset | 1.9 | 4.3 | 65 % | 15 % |
+| Standard | Trilateration, app constants | 4.7 ± 0.4 | 8.4 | 34 % | 37 % |
+| Standard | Trilateration, calibrated | 6.1 ± 0.9 | 10.1 | 22 % | 43 % |
+| Standard | Bayes grid, no map in signal model | 1.7 ± 0.5 | 3.7 | 71 % | 10 % |
+| Standard | Bayes grid, shelf-aware + offset | 1.3 ± 0.3 | 3.1 | 79 % | 9 % |
+| Other device (−8 dB) | Trilateration, app constants | 4.7 | 7.9 | 34 % | 33 % |
+| Other device (−8 dB) | Trilateration, calibrated | 10.2 | 14.5 | 9 % | 50 % |
+| Other device (−8 dB) | Bayes grid, shelf-aware + offset | 1.9 | 3.9 | 70 % | 14 % |
+| Shelves nearly transparent (0.5 dB/m) | Bayes grid, no map | 1.5 | 3.4 | 72 % | 10 % |
+| Shelves nearly transparent (0.5 dB/m) | Bayes grid, shelf-aware + offset | 2.0 | 4.3 | 63 % | 24 % |
+| Shelves strong (4 dB/m) | Bayes grid, shelf-aware + offset | 1.8 | 3.7 | 71 % | 12 % |
+| Interval 1 s, 30 % loss | Bayes grid, shelf-aware + offset | 2.1 | 4.4 | 66 % | 12 % |
 
 Beacon density, standard world, Bayes grid shelf-aware + offset:
 
 | Spacing | Beacons | m² per beacon | Median error | Correct aisle | Wrong aisle |
 | --- | --- | --- | --- | --- | --- |
-| 6 m | 72 | 33 | 1.0 m | 80 % | 5 % |
-| 8 m | 41 | 58 | 1.4 m | 74 % | 13 % |
-| 10 m | 25 | 96 | 1.8 m | 69 % | 14 % |
+| 6 m | 72 | 33 | 1.0 m | 83 % | 6 % |
+| 8 m | 41 | 58 | 1.3 m | 79 % | 9 % |
+| 10 m | 25 | 96 | 1.8 m | 68 % | 15 % |
 
-Trilateration with app constants at the same densities: 3.9 / 4.8 / 6.0 m median, 44 / 38 / 26 % correct aisle.
+Trilateration with app constants at the same densities: 4.2 / 4.7 / 5.8 m median, 44 / 34 / 25 % correct aisle.
 
 ### 2.4 Conclusions from the simulation
 
 1. In all seven world variations the Bayes grid filter has a lower median error than the Python trilateration
-   comparator (factor 2.6 – 3.4) and a lower wrong-aisle rate (reduction 44 – 70 %). This is a sensitivity study
+   comparator (factor 2.5 – 3.6) and a lower wrong-aisle rate (reduction 50 – 77 %). This is a sensitivity study
    on one layout with one parameter changed at a time, not a proof of a general ranking. It motivates building
    the filter as a candidate (AD-2), nothing more.
 2. Calibrating trilateration does not help and can hurt: the calibrated distance model has no notion of shelves
    and device offsets, so correct constants for line of sight produce over-long distances behind shelves.
 3. The shelf-aware model is only an advantage when its shelf loss is roughly right. With nearly transparent
-   shelves it is worse than the model without map (26 % against 16 % wrong aisle). Shelf loss must be measured
+   shelves it is worse than the model without map (24 % against 10 % wrong aisle). Shelf loss must be measured
    per store (AD-9, commissioning walk).
-4. The Bayes prototype is less stable than trilateration: share of steps above 2 m/s 10 – 13 % in most
-   worlds, up to 21 % with nearly transparent shelves and 24 % with slow advertising, against 4 – 9 % for
+4. The Bayes prototype is less stable than trilateration: share of steps above 2 m/s 11 – 16 % in most
+   worlds, 20 % with nearly transparent shelves and 24 % with slow advertising, against 5 – 9 % for
    trilateration. Its output needs a motion-consistent read-out. This is a requirement for the Swift
    implementation.
-5. Even the best case leaves 5 – 15 % wrong-aisle time. Navigation has to handle uncertainty explicitly (AD-3).
+5. Even the best case leaves 6 – 15 % wrong-aisle time. Navigation has to handle uncertainty explicitly (AD-3).
 
 ## 3. Limits
 
@@ -160,7 +160,7 @@ Trilateration with app constants at the same densities: 3.9 / 4.8 / 6.0 m median
   simulated "trilateration, app constants" corresponds to the fallback path. How the ranging path behaves can
   only be answered with real iPhone recordings.
 - Metric detail: "correct aisle" is computed over epochs that have an estimate. Epochs without an estimate count
-  as failures only (trilateration: up to 15 % in the −8 dB case; Bayes: 0 %). This favours trilateration
+  as failures only (trilateration: up to 24 % in the −8 dB case; Bayes: 0 %). This favours trilateration
   slightly. The benchmark harness will use a four-way split (correct, wrong, undecided, failed).
 - The Bayes filter was developed on the same simulator family. Part of its advantage can be an artefact. The UJI
   result is the only independent check so far, and it is static and Android.

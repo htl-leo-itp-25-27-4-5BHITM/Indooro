@@ -40,7 +40,7 @@
 ## 5. Documentation
 
 - [x] 5.1 `tools/sim-lab/README.md`: one paragraph "Generated outputs and the regeneration gate" with the register path, the two tiers, the command to reproduce a failure locally and the sentence that every output is simulated.
-- [ ] 5.2 `docs/engineering/research/beacon-signal/RESULTS.md`: header gets "Regenerated <date> in CI (workflow `simulated-outputs`), pinned environment, simulated; no value measured by the team" (set the date in task 6.2).
+- [x] 5.2 `docs/engineering/research/beacon-signal/RESULTS.md`: header gets "Regenerated <date> in CI (workflow `simulated-outputs`), pinned environment, simulated; no value measured by the team" (set the date in task 6.2).
 
 ## 6. Refresh of the stale research outputs and CI proof
 
