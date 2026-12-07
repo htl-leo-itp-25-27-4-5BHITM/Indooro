@@ -75,7 +75,7 @@ final class PositionEstimatingTests: XCTestCase {
 
     func testAvailableIDsListWhatMakeCreates() throws {
         let context = try context()
-        XCTAssertEqual(PositioningStrategyRegistry.availableIDs, [.trilateration, .weightedCentroid])
+        XCTAssertEqual(PositioningStrategyRegistry.availableIDs, [.trilateration, .weightedCentroid, .gridBayes])
         for id in PositioningStrategyRegistry.availableIDs {
             XCTAssertEqual(try PositioningStrategyRegistry.make(id: id, context: context).id, id)
         }
@@ -87,7 +87,7 @@ final class PositionEstimatingTests: XCTestCase {
         XCTAssertThrowsError(try PositioningStrategyRegistry.make(id: PositioningStrategyID("kalman2"), context: context)) { error in
             XCTAssertEqual(
                 error as? PositioningStrategyError,
-                .unknown(id: "kalman2", known: ["trilateration", "weightedCentroid"])
+                .unknown(id: "kalman2", known: ["trilateration", "weightedCentroid", "gridBayes"])
             )
         }
     }

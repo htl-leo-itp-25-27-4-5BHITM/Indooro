@@ -74,7 +74,7 @@ ll[o][i] = - 0.5 * Σ_{j in H} (z_j - o - mu[j][i])^2 / sigma^2
 
 Then: `ll -= max(ll)` (global max over `o, i`); `joint *= exp(ll)` elementwise; `s = Σ joint`; if `s` is not finite or `s <= 0` set `joint` to uniform and increment `degenerateResets`; else `joint /= s`; floor: `joint = (1 - floorProbability)·joint + floorProbability / (O·N)` (default `1e-4`). The floor lets mass return to any `(o, i)` after wrong convergence or a teleport of the user. An epoch with no heard beacon applies only the silent term.
 
-`logPhi` implementation (Swift has no `log_ndtr`): for `x > -5`: `log(0.5 * erfc(-x / sqrt(2)))`; for `x <= -5`: `-0.5·x² - log(-x) - 0.5·log(2π) + log(1 - 1/x² + 3/x⁴ - 15/x⁶)`. Tested against the values in the vectors to `1e-9` relative.
+`logPhi` implementation (Swift has no `log_ndtr`): for `x > -20`: `log(0.5 * erfc(-x / sqrt(2)))`; for `x <= -20`: `-0.5·x² - log(-x) - 0.5·log(2π) + log(1 - 1/x² + 3/x⁴ - 15/x⁶ + 105/x⁸ - 945/x¹⁰)` (error below 3e-12; the three-term series with the switch at -5 that this text had first is accurate only to about 3e-4 at -5). Tested against the values in the vectors to `1e-9` relative.
 
 ### D6 Epoch scheduling
 
