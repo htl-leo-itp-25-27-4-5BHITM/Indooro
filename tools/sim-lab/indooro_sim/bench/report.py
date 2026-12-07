@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Dict, List, Optional
 
-from . import audit as A, regression as G
+from . import audit as A, regression as G, replay_adapter as R
 
 HEADLINE = ("aisleCorrect", "wrongAisle", "failureRate", "jumpRate", "p90", "p95")
 SCENARIO_COLS = ("p90", "p95", "failureRate", "jumpRate", "timeToFirstFix", "standingJitter", "recoveryTime")
@@ -123,8 +123,10 @@ def render(result: dict, run_info: Optional[dict] = None) -> str:
             f"- origin: `{result['origin']}`, suite `{result['suite']}`",
             f"- corpus {result['corpus']['version']}, sha256 `{result['corpus']['sha256']}`",
             f"- simulator: simlab {result['simlab']['version']}",
-            f"- replay binary: {result['replay']['binary']}, version {result['replay'].get('version') or 'not reported'}, sha256 `{result['replay']['sha256']}`",
-            "- strategies: " + ", ".join(f"`{s['id']}` ({s['pipelineRevision']})" for s in result["strategies"])]
+            f"- replay binary: {result['replay']['binary']}, version {result['replay'].get('version') or 'not reported'}, sha256 `{result['replay']['sha256']}`"]
+    if "provenance" in result["replay"]:
+        out.append("- " + R.provenance_line(result["replay"]["provenance"]))
+    out.append("- strategies: " + ", ".join(f"`{s['id']}` ({s['pipelineRevision']})" for s in result["strategies"]))
     if run_info:
         out.append(f"- runtime (measured on this machine): {run_info['wallSeconds']} s wall, {run_info['recordings']} recordings, "
                    f"generation {run_info['generateSeconds']} s, replay {run_info['replaySeconds']} s, {run_info['jobs']} job(s)")

@@ -215,7 +215,7 @@ def audit_checks(blind: dict, entry: dict, label: str, units: Sequence[EvalUnit]
 def run(dataset_id: str, converted: Path, binary: Path, strategies: Optional[Sequence[str]] = None, *, seed: int = 1,
         hold: int = HOLD_EPOCHS, metric_epochs: int = METRIC_EPOCHS, jobs: int = 1, work: Optional[Path] = None,
         resamples: Optional[int] = None, reg: Optional[dict] = None, bootstrap_seed: int = 20260101,
-        progress=None) -> Tuple[dict, dict, List[str]]:
+        progress=None, provenance: Optional[dict] = None) -> Tuple[dict, dict, List[str]]:
     """Returns (result, run info with timing, failures). Raises DatasetError for refusals (exit 2)."""
     entry = refuse_unless_positioning(dataset_id, reg)
     if not 1 <= metric_epochs <= hold:
@@ -262,7 +262,7 @@ def run(dataset_id: str, converted: Path, binary: Path, strategies: Optional[Seq
                 f"RECEIVER LIMIT: {entry['receiver']}; transmitters: {entry['beaconHardware']}; replay uses the RSSI path, not the ranging path of the app",
                 "the estimator defaults were not fitted on this dataset (family `mismatched` is a schema placeholder, not a simulator world)"]
     corpus = corpus_identity(units, layout_file, dataset_id, hold, metric_epochs, seed)
-    result = RN.assemble(m, SUITE, results, strategies, R.identity(binary), audit_checks(blind, entry, label, units), resamples,
+    result = RN.assemble(m, SUITE, results, strategies, R.attach_provenance(R.identity(binary), provenance), audit_checks(blind, entry, label, units), resamples,
                          origin="external", label=label, corpus=corpus, warnings=warnings)
     units_info = [{"unit": r["spec"].base, "replayS": round(r["timing"]["replayS"], 3)} for r in results]
     info = {"schema": "indooro-benchmark-run/1", "origin": "external", "suite": SUITE, "dataset": dataset_id, "recordings": len(results),
