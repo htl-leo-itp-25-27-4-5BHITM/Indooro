@@ -6,11 +6,11 @@ Maintained by the routine. Open tasks (`- [ ]`) tagged `(Lokal: …)`, `(Gerät:
 
 | Kind | Open tasks | Changes |
 |---|---|---|
-| macOS/Xcode runs | 34 | port-navigation-core-to-linux, extend-recording-format-provenance, add-positioning-strategy-interface, add-layout-reachability-validation, add-motion-simulation-for-pdr, optimize-shopping-route-order, add-recording-anonymisation-tool, harden-field-scripts |
-| Device/beacon runs | 3 | extend-recording-format-provenance, add-positioning-strategy-interface, import-external-ble-datasets |
-| Docker/local runs | 20 | import-external-ble-datasets, add-layout-reachability-validation, add-catalog-import-sessions, add-admin-ui-e2e-suite, add-backend-observability, unify-api-error-model, add-local-dev-stack, add-contract-compatibility-check, make-backend-tests-port-safe, accept-readiness-enum-additions-in-contract-ledger |
-| Team decisions / other human tasks | 35 | extend-recording-format-provenance, add-positioning-strategy-interface, add-simulation-lab-core, add-positioning-benchmark-harness, import-external-ble-datasets, extend-positioning-lab-for-benchmarks, add-floorplan-vector-import, add-catalog-import-sessions, evaluate-beacon-plans-by-simulation, add-catalog-stable-product-key, add-motion-simulation-for-pdr, add-crowd-and-body-shadowing-simulation, extend-ci-test-coverage, add-admin-ui-e2e-suite, add-layout-save-concurrency-and-history, add-positioning-lab-headless-cli, optimize-shopping-route-order, add-offline-store-package, add-privacy-and-retention-controls, improve-product-search-relevance, compare-positioning-technologies-study, add-recording-anonymisation-tool, add-synthetic-store-generator, add-demo-store-seed, add-local-dev-stack, harden-field-scripts, add-contract-compatibility-check, add-backend-integration-tests-with-postgres-in-ci, accept-readiness-enum-additions-in-contract-ledger |
-| **Total** | **92** | |
+| macOS/Xcode runs | 96 | port-navigation-core-to-linux, extend-recording-format-provenance, fix-positioning-pipeline-defects, add-positioning-strategy-interface, add-layout-reachability-validation, add-editor-route-preview, add-motion-simulation-for-pdr, optimize-shopping-route-order, add-device-rssi-offset-calibration, add-guidance-instructions-model, add-ios-guidance-banner-ui, add-shopper-list-refresh-by-ids, add-offers-and-promotion-placements, add-recording-anonymisation-tool, add-store-entrance-detection, harden-field-scripts, add-swift-core-property-and-fuzz-tests, add-ios-offline-store-package-client, add-ios-offer-stop-in-route, evaluate-continuous-truth-in-positioning-lab, add-swift-spatial-conformance-runner, ignore-layout-elements-without-coordinates, fix-recording-marker-combining-scalars, ignore-non-positive-element-sizes-in-ios-graph, fix-layout-decoding-number-overflow, bound-code-built-element-geometry-in-ios-graph |
+| Device/beacon runs | 11 | extend-recording-format-provenance, fix-positioning-pipeline-defects, add-positioning-strategy-interface, import-external-ble-datasets, add-device-rssi-offset-calibration, add-guidance-instructions-model, add-ios-guidance-banner-ui, add-beacon-placement-optimizer, add-store-entrance-detection, add-ios-offline-store-package-client, add-ios-offer-stop-in-route |
+| Docker/local runs | 23 | import-external-ble-datasets, add-layout-reachability-validation, add-catalog-import-sessions, add-admin-ui-e2e-suite, add-product-availability-and-relocation, add-backend-observability, unify-api-error-model, add-store-staff-roles, add-local-dev-stack, add-contract-compatibility-check, make-backend-tests-port-safe, accept-readiness-enum-additions-in-contract-ledger, extract-search-quality-availability-decision |
+| Team decisions / other human tasks | 87 | port-navigation-core-to-linux, extend-recording-format-provenance, fix-positioning-pipeline-defects, add-positioning-strategy-interface, add-simulation-lab-core, add-positioning-benchmark-harness, import-external-ble-datasets, extend-positioning-lab-for-benchmarks, add-floorplan-vector-import, add-catalog-import-sessions, evaluate-beacon-plans-by-simulation, add-editor-bulk-editing-and-templates, add-editor-route-preview, add-editor-undo-redo-and-autosave, add-catalog-stable-product-key, add-belegplan-pdf-catalog-import, add-layout-underlay-calibration, add-motion-simulation-for-pdr, add-crowd-and-body-shadowing-simulation, extend-ci-test-coverage, add-admin-ui-e2e-suite, add-layout-save-concurrency-and-history, add-layout-publish-workflow, add-positioning-lab-headless-cli, optimize-shopping-route-order, add-device-rssi-offset-calibration, add-offline-store-package, add-guidance-instructions-model, add-ios-guidance-banner-ui, add-privacy-and-retention-controls, improve-product-search-relevance, add-product-availability-and-relocation, add-shopper-list-refresh-by-ids, add-offers-and-promotion-placements, add-store-staff-roles, add-benchmark-report-generator, add-beacon-plan-review-ui, compare-positioning-technologies-study, add-recording-anonymisation-tool, add-synthetic-store-generator, add-beacon-placement-optimizer, add-demo-store-seed, add-store-entrance-detection, add-local-dev-stack, harden-field-scripts, add-contract-compatibility-check, add-routing-and-search-performance-benchmarks, add-ios-offline-store-package-client, split-admin-ui-bundle-by-route, wire-generated-store-families-into-benchmark-corpus, add-ios-offer-stop-in-route, add-backend-integration-tests-with-postgres-in-ci, accept-readiness-enum-additions-in-contract-ledger, bound-pdf-parsing-time-and-memory, extend-pdf-decoded-size-guard-to-patterns-and-type3, improve-search-compound-query-matching, fix-layout-decoding-number-overflow, complete-compound-word-list-for-common-products, extract-search-quality-availability-decision, lazy-load-store-only-editor-panels, add-read-only-editor-mode-for-viewers, record-replay-binary-provenance, add-layout-version-retention, make-aisle-label-at-total-for-non-finite-input, make-runaway-pdf-parse-threads-visible |
+| **Total** | **217** | |
 
 ## Team decisions (open, concerning merged changes)
 
@@ -67,6 +67,18 @@ Role: person with a Mac and Xcode. macOS CI job `swift-tests` on PR #286 was gre
 - (Gerät: iPhone + Beacons) 7.2 Run a DEBUG build on an iPhone, record 2 minutes with scenario S1, role evaluation, one marker and one sync mark, export the file, then run `python3 -I scripts/field/check_recording_anonymized.py <file>` (exit 0), `scripts/field/analyze_walk.sh` on it, and import it in the Lab (origin shows `ECHTDATEN`). Attach the checker output, the first line of the file and the Lab screenshot to the PR; do not commit the recording. — `openspec/changes/extend-recording-format-provenance/tasks.md:61`
 - (Mensch: Team) 7.3 Confirm the merge date of 7.1 is not within a field day and that the laptops used for evaluation have this change merged (design D7). — `openspec/changes/extend-recording-format-provenance/tasks.md:62`
 - (Lokal: macOS/Xcode) 9.2 Run the two `swift test` commands and `xcodebuild build` from 7.1, and `diff -u` the replay lines captured with 1.2 against the baseline. — `openspec/changes/extend-recording-format-provenance/tasks.md:73`
+
+### fix-positioning-pipeline-defects (EP-04, merged into eng/integration)
+
+- (Lokal: macOS/Xcode) 2.6 `indooroApp/Managers/BeaconManager.swift` `publish(_:)`: switch on `tick.display`; `.unknown` sets `userPosition = nil` and `rawUserPosition = nil` (main thread; `MapView.swift:34` draws `userPosition ?? rawUserPosition`), `isTrusted` false for non-live; status text „Position unbekannt - Standort setzen oder QR-Code scannen“ via the existing status message path used by `untrustedPositionBanner` (`StoreMapPage.swift:774`). — `openspec/changes/fix-positioning-pipeline-defects/tasks.md:25`
+- (Lokal: macOS/Xcode) 2.7 Verify the UI states with the simulator and the mock API: start tracking, stop beacons (debug mode „Ohne Ortung“ is not enough: use the recorder-driven replay or a test hook), check that the dot disappears and the banner text is shown. — `openspec/changes/fix-positioning-pipeline-defects/tasks.md:26`
+- (Lokal: macOS/Xcode) 3.3 `indooroApp/Managers/BeaconManager.swift`: delete the private `matchingBeaconName(for:)`/`matchingBeaconName(uuid:major:minor:)` copies, call `BeaconCatalog(beacons: beacons).match(...)`; add `unmatchedBeaconCounts` and write the top five into `appendDebugLog`; apply `acceptsNamePath` in `didDiscover` (the frame with an unmatched iBeacon identity returns before the name path). — `openspec/changes/fix-positioning-pipeline-defects/tasks.md:32`
+- (Lokal: macOS/Xcode) 4.4 `BeaconManager.didDiscover` and `PositioningEngine.ingest`: pass the byte of the parsed frame into `RSSISampleBuffer.record(... txPower:)` (precedence 2 over the advertised level 3). Replace the private `DetectedStoreBeacon.init(manufacturerData:)` by the shared parser. — `openspec/changes/fix-positioning-pipeline-defects/tasks.md:40`
+- (Mensch: Protokoll-Eigner bestaetigt Wortlaut) 7.3 `docs/pilot-readiness/hardware/MEASUREMENT_PROTOCOL.md` section 6 or 7: add the check „unmatched beacons list is empty or explained“ and „measured power of the beacons read from the frame“ to the post-session checklist. — `openspec/changes/fix-positioning-pipeline-defects/tasks.md:62`
+- (Lokal: macOS/Xcode) 8.1a Verify the `indooroApp/Managers/ShoppingListManager.swift` wiring (stop target resolution uses `ShoppingStop.routeTarget`): written but not built; and list a shelf without access cell as unreachable in the app (not done, see PR "Found, not fixed", design D6). — `openspec/changes/fix-positioning-pipeline-defects/tasks.md:67`
+- (Lokal: macOS/Xcode) 9.3 `xcodebuild build` Debug and Release as in `.github/workflows/ios.yaml`. — `openspec/changes/fix-positioning-pipeline-defects/tasks.md:75`
+- (Gerät: iPhone + Beacons) 9.4 Device check: walk 5 minutes with beacons and the debug recorder; cover one aisle without beacons for more than 8 s; confirm the dot disappears and returns without crawling, list the unmatched beacons seen, confirm measured-power bytes in the debug log. — `openspec/changes/fix-positioning-pipeline-defects/tasks.md:76`
+- (Mensch: Reihenfolge der Archivierung bestaetigen) 10.3 Archive only after `stabilize-ios-navigation-pipeline` is archived (move its outstanding field tasks to a follow-up first if needed): `npx -y @fission-ai/openspec@1.3.1 archive fix-positioning-pipeline-defects`. — `openspec/changes/fix-positioning-pipeline-defects/tasks.md:83`
 
 ### add-positioning-strategy-interface (EP-05, merged into eng/integration)
 
@@ -133,9 +145,34 @@ Role: person with a Mac and Xcode. macOS CI job `swift-tests` on PR #286 was gre
 
 - (Mensch: team) 6.2 Review the report wording ("Modellprognose, keine Messung", remaining field checks, limits) with the person who talks to the store contact; record edits. — `openspec/changes/evaluate-beacon-plans-by-simulation/tasks.md:47`
 
+### add-editor-bulk-editing-and-templates (EP-23, merged into eng/integration)
+
+- (Mensch: Baselines prüfen) 4.4 Run `cd admin-ui && npx playwright install chromium` if needed, then `npx playwright test tests/browser/editor-multiselect.spec.ts --project=functional` and the existing editor specs: `npx playwright test tests/browser/editor --project=functional` (pattern runs every `editor*.spec.ts`). Existing visual baselines must not change; if a baseline of the editor changes, stop and fix the cause instead of updating baselines. _Status 2026-12-06: functional part green in CI on 80f68bf9 (PR #370: 424 passed); visual: the editor screenshots were already red on eng/integration before this change, so "baseline unchanged" cannot be shown in the cloud -> stays open with 6.7 ._ — `openspec/changes/add-editor-bulk-editing-and-templates/tasks.md:37`
+- (Mensch: Betreiber des Pilotmarkts) 6.5 Draw one aisle of the real store with the templates and report whether default sizes and numbering fit; adjust defaults in `shelfTemplates.ts` only with that result. — `openspec/changes/add-editor-bulk-editing-and-templates/tasks.md:50`
+- (Mensch: Baselines prüfen) 6.7 Visual project in the cloud sandbox: 49 of 51 screenshot tests differ (all pages, not only the editor; 11 were already red on eng/integration). Not verified against a clean baseline here; baselines are not regenerated (D-10). Check on the team machine. — `openspec/changes/add-editor-bulk-editing-and-templates/tasks.md:52`
+
+### add-editor-route-preview (EP-24, merged into eng/integration)
+
+- (Mensch: Baselines prüfen) 5.3 Die fünf Visual-Tests `layout-editor` (390, 768, 1440, dark 390, dark 1440) weichen in der Cloud von den Baselines ab, schon vor dieser Änderung (Fonts/Layout der Cloud-Umgebung). Die neue Route-Vorschau-Karte im linken Panel verändert das Bild zusätzlich; Baselines nicht regeneriert, bitte lokal prüfen und über den dokumentierten Workflow aktualisieren. — `openspec/changes/add-editor-route-preview/tasks.md:37`
+- (Lokal: macOS/Xcode) 6.1 Add a Swift test in `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Tests/IndooroNavigationTests` that loads `route-preview-vectors.json`, builds the graph with `IndoorGraphBuilder.fromLayout`, runs `shortestRoute(fromNodeID:toNodeID:)` with turn penalty 1.5 and compares cost and path including the tie case. On a mismatch correct the TypeScript order rules and the fixture, not the Swift code. Not needed for merge; record the result in the PR or leave the task open. — `openspec/changes/add-editor-route-preview/tasks.md:41`
+- (Mensch) 7.3 Operator look at three real or demo layouts: is the drawn route what a person would walk? Note surprises for EP-04. — `openspec/changes/add-editor-route-preview/tasks.md:47`
+
+### add-editor-undo-redo-and-autosave (EP-54, merged into eng/integration)
+
+- (Mensch) 5.3 Operator check on a real browser profile: edit, kill the tab, reopen, restore; confirm the wording of the notice and answer open question 1 of design.md (shared computers). — `openspec/changes/add-editor-undo-redo-and-autosave/tasks.md:37`
+
 ### add-catalog-stable-product-key (EP-21, merged into eng/integration)
 
 - (Mensch: Team-Entscheid) 8.2 Answer the open questions in `design.md` (retailer key type, check-digit strictness) before the first real retailer file is imported. — `openspec/changes/add-catalog-stable-product-key/tasks.md:54`
+
+### add-belegplan-pdf-catalog-import (EP-22, merged into eng/integration)
+
+- (Mensch: Team-Entscheid) 0.5 Answer the open questions of `design.md` (real PDFs as fixtures, price for new products, ALT/NEU document). None blocks the implementation. — `openspec/changes/add-belegplan-pdf-catalog-import/tasks.md:7`
+- (Mensch) 7.4 First real retailer Belegplan through the route when provenance and permission are confirmed; record unparsed lines and rejected reasons in the PR. — `openspec/changes/add-belegplan-pdf-catalog-import/tasks.md:52`
+
+### add-layout-underlay-calibration (EP-19, merged into eng/integration)
+
+- (Mensch: test with a real store plan and two measured wall corners once the team has one.) 5.4  — `openspec/changes/add-layout-underlay-calibration/tasks.md:34`
 
 ### add-motion-simulation-for-pdr (EP-27, merged into eng/integration)
 
@@ -164,6 +201,10 @@ Role: person with a Mac and Xcode. macOS CI job `swift-tests` on PR #286 was gre
 
 - (Mensch: team answers open questions 1 to 4 of `design.md`; none blocks the implementation.) 6.5 — `openspec/changes/add-layout-save-concurrency-and-history/tasks.md:43`
 
+### add-layout-publish-workflow (EP-52, merged into eng/integration)
+
+- (Mensch: team answers open questions 1 to 3 of `design.md`; none blocks the implementation.) 7.5  — `openspec/changes/add-layout-publish-workflow/tasks.md:52`
+
 ### add-positioning-lab-headless-cli (EP-29, merged into eng/integration)
 
 - (Mensch: first real campaign evaluation with the CLI is not part of this change.) 4.5 Open the PR against `eng/integration`; tick tasks only for what was run. — `openspec/changes/add-positioning-lab-headless-cli/tasks.md:42`
@@ -173,9 +214,36 @@ Role: person with a Mac and Xcode. macOS CI job `swift-tests` on PR #286 was gre
 - (Lokal: macOS/Xcode) 5.3 Optional: compare the vector cases without checkout with `TourPlanner` on the same grid (tie-break by title differs; use equal titles); report differences in the PR. Not needed for merge. — `openspec/changes/optimize-shopping-route-order/tasks.md:41`
 - (Mensch: Team-Entscheid) 5.4 Answer the open questions 1, 2, 4 and 5 of design.md; record the decision in the PR. — `openspec/changes/optimize-shopping-route-order/tasks.md:42`
 
+### add-device-rssi-offset-calibration (EP-35, merged into eng/integration)
+
+- (Lokal: macOS/Xcode) 6.1 In `indooroApp/Managers/BeaconManager.swift` (after the EP-05 wiring): if the bundle contains `device-rssi-offsets.json` and `DeviceRSSIOffsetTable.acceptedForApp` accepts it, wrap the selected strategy in `DeviceCalibratedStrategy` with the receiver from `RecordingMetadata.deviceModelString(machine:)`; otherwise no change. Do not add any table to the bundle in this change. — `openspec/changes/add-device-rssi-offset-calibration/tasks.md:39`
+- (Lokal: macOS/Xcode) 6.2 `swift test` in `swift/indooro-EinkaeuferFinal/Packages/IndooroKit` and the Xcode scheme tests on macOS; confirm no new strict-concurrency warnings and that a build without the resource behaves as before. — `openspec/changes/add-device-rssi-offset-calibration/tasks.md:40`
+- (Mensch: Team-Entscheid) 8.1 Choose the reference iPhone and the phone models to measure (open questions 1 and 2 of `design.md`). — `openspec/changes/add-device-rssi-offset-calibration/tasks.md:49`
+- (Gerät: iPhone + Beacons) 8.2 Record the pairing protocol of task 7.1 with at least two iPhone models in the test room, check that every recording has origin `measured`, run `indooro-device-offsets fit`, review sigma and standard error, and only then commit a table with origin `measured` (never a rounded or hand-edited value). — `openspec/changes/add-device-rssi-offset-calibration/tasks.md:50`
+- (Mensch: Team-Entscheid) 8.3 Decide whether the app bundle ships the table (task 6.1) and which `reference` it must name. — `openspec/changes/add-device-rssi-offset-calibration/tasks.md:51`
+
 ### add-offline-store-package (EP-41, merged into eng/integration)
 
 - (Mensch: Team) 7.4 Answer the open questions in `design.md` (released rule, offline store detection directory, cache time to live, GET rate limit, 10 000 product limit against the pilot store) before the Swift client change starts. — `openspec/changes/add-offline-store-package/tasks.md:49`
+
+### add-guidance-instructions-model (EP-40, merged into eng/integration)
+
+- (Lokal: macOS/Xcode) 5.1 `indooroApp/Utilities/NavigationSession.swift`: own a `GuidanceRoute?` rebuilt where `activeRoute` is assigned (around line 350: when the points differ from the previous route or the active stop changes), the landmarks once per layout, a `GuidanceAnnouncementPolicy` reset on route change; publish `@Published private(set) var guidance: GuidanceInstruction?` computed from `routeProgress` and the existing trust flag of the session. — `openspec/changes/add-guidance-instructions-model/tasks.md:33`
+- (Lokal: macOS/Xcode) 5.2 `indooroApp/Views/Main/StoreMapPage.swift`: banner above the map with `text` and `detailText`, `.accessibilityElement(children: .combine)` and `.accessibilityLabel(guidance.accessibilityLabel)`, hidden without guidance; post `UIAccessibility.post(notification: .announcement, argument: guidance.accessibilityLabel)` only when `shouldAnnounce` is true. Use existing design tokens (`IndooroTokens`), no new colours. — `openspec/changes/add-guidance-instructions-model/tasks.md:34`
+- (Lokal: macOS/Xcode) 5.3 Unit test in `MCindooroAppTests` for the published `guidance` (route set, progress advanced, route changed resets the policy) using the existing `NavigationSession` test pattern; one UI test identifier `guidanceBanner` checked in `MCindooroAppUITests/AccessibilityUITests.swift` (banner exists during a tour with the test fixture, label non-empty). — `openspec/changes/add-guidance-instructions-model/tasks.md:35`
+- (Lokal: macOS/Xcode) 5.4 Build and test: `cd swift/indooro-EinkaeuferFinal && xcodebuild -scheme MCindooroApp -destination 'generic/platform=iOS Simulator' build -skipPackagePluginValidation` (scheme name from `xcodebuild -list`), then `swift test` in the root package. — `openspec/changes/add-guidance-instructions-model/tasks.md:36`
+- (Gerät: iPhone + Beacons) 5.5 Optional: walk a route with VoiceOver on in the test room, confirm the announcements come at the expected points and do not repeat. Not claimed by the routine. — `openspec/changes/add-guidance-instructions-model/tasks.md:37`
+- (Mensch: Team) 5.6 Review the German wording of design D5 (OQ-1) and decide OQ-2 to OQ-4. — `openspec/changes/add-guidance-instructions-model/tasks.md:38`
+
+### add-ios-guidance-banner-ui (EP-78, merged into eng/integration)
+
+- (Lokal: macOS/Xcode) 3.1 Write the failing app unit tests first: `MCindooroAppTests/GuidanceBannerLayoutTests.swift` per design D6 level 2 (states: turn with detail, approximate turn, imminent arrive; sizes `.large` and `.accessibility5`; light and dark; widths 320 and 390; assertions of the spec scenarios "Large text wraps" and "Both appearances render"). Add a test that every `GuidanceBannerSymbol.rawValue` is a valid SF Symbol (`UIImage(systemName:) != nil`). — `openspec/changes/add-ios-guidance-banner-ui/tasks.md:23`
+- (Lokal: macOS/Xcode) 3.2 Create `indooroApp/Views/Components/GuidanceBannerView.swift` per design D3 (tokens from `IndooroTokens`, `Color.a11yWarningText`, no new colour, no background). Add `#Preview` blocks for the states of 3.1 at default and accessibility size. The app target uses synchronized folders (`grep -c PBXFileSystemSynchronizedRootGroup MCindooroApp.xcodeproj/project.pbxproj`); if the new file is not picked up, register it per `TESTING.md`. — `openspec/changes/add-ios-guidance-banner-ui/tasks.md:24`
+- (Lokal: macOS/Xcode) 3.3 `indooroApp/Views/Main/StoreMapPage.swift`: replace the inline banner of EP-40 task 5.2 by `GuidanceBannerView(state:)` inside `.background(MapFloatingSurface())`, place it per design D4, keep identifier `guidanceBanner`; hold a `GuidanceAnnouncementScheduler` in `@State`, submit on `navigationSession.guidance` changes with `isBlocked: navigationSession.arrivalSuggestion != nil`, post with `AccessibilityNotification.Announcement(text).post()` (replace any `UIAccessibility.post` from EP-40), `.task(id:)` for `nextDueSeconds`, `reset()` on route change. Do not edit `NavigationSession.swift` unless EP-40 left the reset hook out; then add only that hook and say so in the PR. — `openspec/changes/add-ios-guidance-banner-ui/tasks.md:25`
+- (Lokal: macOS/Xcode) 3.4 Create `MCindooroAppUITests/GuidanceBannerUITests.swift` per design D6 level 3 and the page scenarios of the spec (default, XXL via `UITestSupport.launchApp(contentSize:)`, dark via `darkAppearance: true`, no banner without a route); attach `XCUIScreen.main.screenshot()` as `XCTAttachment` with `lifetime = .keepAlways`. If the mock tour never yields guidance in the UI test environment, record that in the PR and test only the no-route and identifier-absent cases; do not fake guidance in production code. — `openspec/changes/add-ios-guidance-banner-ui/tasks.md:26`
+- (Lokal: macOS/Xcode) 3.5 `cd swift/indooro-EinkaeuferFinal && xcodebuild test -project MCindooroApp.xcodeproj -scheme MCindooroApp -destination 'platform=iOS Simulator,name=iPhone 16 Pro' -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO` (scheme and device from `xcodebuild -list` and `TESTING.md`), then `swift test` in the root package. Existing tests must pass unedited. — `openspec/changes/add-ios-guidance-banner-ui/tasks.md:27`
+- (Gerät: iPhone + Beacons) 5.1 Optional: walk a route with VoiceOver on in the test room; check announcements do not overlap the arrival suggestion, are spaced, and the banner does not steal focus. Not claimed by the routine. — `openspec/changes/add-ios-guidance-banner-ui/tasks.md:35`
+- (Mensch: Team) 5.2 Visual review of the banner at default and accessibility sizes on a small iPhone; decide OQ-1 to OQ-4 of `design.md`. — `openspec/changes/add-ios-guidance-banner-ui/tasks.md:36`
 
 ### add-privacy-and-retention-controls (EP-47, merged into eng/integration)
 
@@ -187,6 +255,34 @@ Role: person with a Mac and Xcode. macOS CI job `swift-tests` on PR #286 was gre
 - (Mensch: Team) 7.2 Answer the open questions in `design.md` (real shopper queries, ownership of the word lists, category boost). — `openspec/changes/improve-product-search-relevance/tasks.md:56`
 - (Mensch: Betrieb) 7.3 Run reindex and activate on the pilot system after merge; not part of this change's verification. — `openspec/changes/improve-product-search-relevance/tasks.md:57`
 
+### add-product-availability-and-relocation (EP-44, merged into eng/integration)
+
+- (Lokal: Browser) 7.4 `` Open the dialog in `npm run dev` against a local backend with a store that has a layout; check keyboard use and the German texts. Not ticked by the routine. — `openspec/changes/add-product-availability-and-relocation/tasks.md:52`
+- (Mensch: Team-Entscheid) 8.2 `` Answer the open questions of `design.md` (home shelf of unavailable products in the shopper view, expiry date, stock list as import source, role of the "ALT / NEU" list). — `openspec/changes/add-product-availability-and-relocation/tasks.md:57`
+
+### add-shopper-list-refresh-by-ids (EP-79, merged into eng/integration)
+
+- (Lokal: macOS/Xcode) 3.2b The app target compiles after the move (the app only calls the now public package API; `import IndooroNavigation` is present in `ShoppingListManager.swift`). — `openspec/changes/add-shopper-list-refresh-by-ids/tasks.md:27`
+- (Lokal: macOS/Xcode) 3.3 Tour end: with only unavailable items left the session shows the finished state (existing path of `currentStop == nil`); check `markCurrentStopDone` and `skipCurrentStop` do not touch unavailable items. — `openspec/changes/add-shopper-list-refresh-by-ids/tasks.md:28`
+- (Lokal: macOS/Xcode) 4.1 Test first `Packages/IndooroKit/Tests/IndooroNetworkingTests/ProductsByIdsEndpointTests.swift`: path `/products/by-ids`, `ids=3,7` for input `[7,3,3]`, `storeId` and `storeCode` order and trimming as `ProductCollectionEndpoint`, more than 100 ids trapped by a precondition in the initialiser (callers batch), method GET, interactive-read retry policy. — `openspec/changes/add-shopper-list-refresh-by-ids/tasks.md:32`
+- (Lokal: macOS/Xcode) 4.2 `IndooroNetworking/ProductsByIdsEndpoint.swift` (`Response = RawJSON`, timeout 10 s). — `openspec/changes/add-shopper-list-refresh-by-ids/tasks.md:33`
+- (Lokal: macOS/Xcode) 4.3 Contract copy per task 0.4 (`IndooroNetworking/openapi.yaml`) and the generated type decode test in `GeneratedContractDecodingTests.swift` for a product with the two fields. — `openspec/changes/add-shopper-list-refresh-by-ids/tasks.md:34`
+- (Lokal: macOS/Xcode) 4.5b App adapter implementing `ShoppingListRefreshHost`: `fetchProducts` via `ProductsByIdsEndpoint` and the lossy product decoder (`ProductSearchStore.decodeProducts`), `applyRefresh` as one mutation entry in `ShoppingListManager` (persists once through `mutateList`), `isTourActive`, `replanAfterRefresh` through the existing `sync`/`replan` path. — `openspec/changes/add-shopper-list-refresh-by-ids/tasks.md:37`
+- (Lokal: macOS/Xcode) 4.6 Triggers: list screen `onAppear`, `startSession`, `scenePhase == .active` during a tour (`ContentView.swift`). — `openspec/changes/add-shopper-list-refresh-by-ids/tasks.md:38`
+- (Lokal: macOS/Xcode; texts and labels are done and tested in `ShoppingItemNotice`) 5.1 Notice line on list row and stop card from `ShoppingItemNotice`, VoiceOver label, no colour-only signal (`ShoppingFeatureViews.swift`). — `openspec/changes/add-shopper-list-refresh-by-ids/tasks.md:42`
+- (Lokal: macOS/Xcode; strings are done and tested: `ShoppingItemNotice.unavailableSectionTitle`, `ShoppingList.rowSubtitle`) 5.2 Section "Nicht verfügbar" in list and tour view; use `list.rowSubtitle` in the list row (`ShoppingFeatureViews.swift`, line of `openItemCount`). — `openspec/changes/add-shopper-list-refresh-by-ids/tasks.md:43`
+- (Lokal: macOS/Xcode) 5.3 Transfer views: no change expected; confirm `.indoorolist` export does not contain the new keys (`TransferPackageTests`). — `openspec/changes/add-shopper-list-refresh-by-ids/tasks.md:44`
+- (Mensch: Team-Entscheid) 5.4 Answer open questions 1 to 3 of `design.md` before enabling the triggers by default; the defaults in design decision 5 (300 s, three triggers) apply until the team decides otherwise. — `openspec/changes/add-shopper-list-refresh-by-ids/tasks.md:45`
+- (Lokal: macOS/Xcode) 6.2 `cd swift/indooro-EinkaeuferFinal && swift test` and `xcodebuild test` for `MCindooroApp` including the new test files; simulator check of the three states (relocated, unavailable, back available) against a stubbed backend. — `openspec/changes/add-shopper-list-refresh-by-ids/tasks.md:50`
+- (Mensch: Team-Entscheid, Archivierung) 6.4 Do not archive the change before the `(Lokal)` and `(Mensch)` tasks are done by a human. — `openspec/changes/add-shopper-list-refresh-by-ids/tasks.md:52`
+
+### add-offers-and-promotion-placements (EP-45, merged into eng/integration)
+
+- (Mensch: Baselines prüfen) 7.6 `` Die Schaltfläche "Angebote" im Kopf von `StoreDetailPage` ändert die visuellen Baselines `store-detail-{390x844,768x1024,1440x900}`; Baselines werden nicht regeneriert (D-10), Team prüft und aktualisiert sie. — `openspec/changes/add-offers-and-promotion-placements/tasks.md:57`
+- (Mensch: Team-Entscheid) 8.2 `` Answer the open questions in `design.md` (time zone, roles, retention, price display rules) before the first real offer is shown to shoppers. — `openspec/changes/add-offers-and-promotion-placements/tasks.md:63`
+- (Mensch: Contract-Ledger-Freigabe) 8.2b `` Team approves the block `@accepted 2026-12-06 PR #448` in `api/openapi/oasdiff-accepted-breaking.txt` (seven new `ApiErrorResponse.code` values count as response-enum additions for oasdiff against `eng/integration`; EP-97 procedure). — `openspec/changes/add-offers-and-promotion-placements/tasks.md:64`
+- (Lokal: macOS/Xcode) 8.3 `` Hand-off for the split-off app change: decode `MobileOffersResponse`, show offers, optional stop. Not part of this change; do not edit `swift/**` here. — `openspec/changes/add-offers-and-promotion-placements/tasks.md:65`
+
 ### add-backend-observability (EP-51, merged into eng/integration)
 
 - (Lokal: Docker) 7.4 Manual local check ( for the compose Keycloak): start the backend, `curl -i` shows `X-Request-Id`, the console line carries the id, `LOG_JSON=true` prints JSON with `mdc.requestId`, `/q/metrics` with an admin token lists the three custom meters after provoking a 429. — `openspec/changes/add-backend-observability/tasks.md:53`
@@ -194,6 +290,21 @@ Role: person with a Mac and Xcode. macOS CI job `swift-tests` on PR #286 was gre
 ### unify-api-error-model (EP-50, merged into eng/integration)
 
 - (Lokal: Docker) 5.4 Manual proof in the PR description (local backend, only if the stack is started): `curl -s -H 'Accept: application/problem+json' -i localhost:8080/api/mobile/recipes/00000000-0000-0000-0000-000000000000` shows `application/problem+json`, `code` `NOT_FOUND` and the old `error`. — `openspec/changes/unify-api-error-model/tasks.md:44`
+
+### add-store-staff-roles (EP-49, merged into eng/integration)
+
+- (Lokal: Docker) 1.7 Migration test `backend/indooro_server/src/test/java/at/htl/admin/StoreStaffRoleMigrationIT.java` in the style of `resource/admin/UnderlayPostgresIT.java` (real PostgreSQL, Flyway migrate): inserting `store-viewer` and `store-editor` with a store works; with `store_id` NULL or with a region fails; the old roles still insert as before. `` if the CI job has no Docker; otherwise it runs with the existing IT job. — in der Cloud mit Docker ausgeführt (3 Tests grün gegen postgres:16); Kästchen offen, weil mit `(Lokal: Docker)` markiert. — `openspec/changes/add-store-staff-roles/tasks.md:17`
+- (Mensch: Contract-Ledger-Freigabe) 3.4 `` In PR #445 a team member confirms the acceptance block in `api/openapi/oasdiff-accepted-breaking.txt` (marker `# @accepted 2026-12-06 PR #445`, eight `role` enum additions on `GET /api/admin/access-assignments`, `GET /api/admin/access-assignments/{assignmentId}`, `GET /api/admin/me`, `PATCH .../deactivate`): only admin-ui and the legacy admin scripts (`core.js` is checked for unknown-role handling) read these responses, and the block may go to `main` with the release. Not ticked by the routine. — `openspec/changes/add-store-staff-roles/tasks.md:36`
+- (Mensch: Keycloak-Konsole) 6.5 `` Apply the two realm roles to the production realm and create real users; not done by the routine. — `openspec/changes/add-store-staff-roles/tasks.md:56`
+
+### add-benchmark-report-generator (EP-62, merged into eng/integration)
+
+- (Mensch: team) 5.4 Read the sample report in a browser (also printed to PDF) and confirm that the label is visible and understandable on every figure; note remarks in the PR description. Not claimed by the routine. — `openspec/changes/add-benchmark-report-generator/tasks.md:38`
+
+### add-beacon-plan-review-ui (EP-53, merged into eng/integration)
+
+- (Mensch) 6.3 Store contact or operator looks at a real EP-17 report for the demo layout in the editor: is the label unmistakable, are the weak zones understandable, which wording is unclear? Note the answers for the open questions in design.md. — `openspec/changes/add-beacon-plan-review-ui/tasks.md:41`
+- (Mensch: Baselines prüfen) 6.5 The visual screenshot `layout-editor` (admin-ui/tests/browser/visual/screens.spec.ts) renders the editor's left panel, which now contains the new section "Plan-Prüfung (simuliert)"; check the diff and regenerate the baselines through the documented workflow (D-10: not regenerated in the cloud). — `openspec/changes/add-beacon-plan-review-ui/tasks.md:44`
 
 ### compare-positioning-technologies-study (EP-63, merged into eng/integration)
 
@@ -209,9 +320,23 @@ Role: person with a Mac and Xcode. macOS CI job `swift-tests` on PR #286 was gre
 
 - (Mensch: store operator or team) 4.8 Review the five archetypes for plausibility; record the outcome in `STOREGEN.md` under "Review status". Not required for merge; do not tick without a named reviewer. — `openspec/changes/add-synthetic-store-generator/tasks.md:43`
 
+### add-beacon-placement-optimizer (EP-60, merged into eng/integration)
+
+- (Mensch) 5.4 Review the provisional values and the open questions of `design.md` with the first real layout; decide whether a global search is needed. — `openspec/changes/add-beacon-placement-optimizer/tasks.md:43`
+- (Gerät: iPhone + Beacons) 5.5 Mounting a proposal and its verification are done by `add-store-commissioning-walk`; this change claims nothing about them. — `openspec/changes/add-beacon-placement-optimizer/tasks.md:44`
+
 ### add-demo-store-seed (EP-72, merged into eng/integration)
 
 - (Mensch: Team) 5.4 Answer the open questions in design.md. — `openspec/changes/add-demo-store-seed/tasks.md:34`
+
+### add-store-entrance-detection (EP-73, merged into eng/integration)
+
+- (Lokal: macOS/Xcode) 3.1 In `BeaconManager.swift` add `private var storeEntryTracker = StoreEntryTracker()` and an in-memory `[String: UUID]` mapping beacon key to store id (not persisted); add a method that feeds ranged and advertised store beacons with a known mapping (using the same -95 floor value only for the lookup; the tracker ignores non-negative RSSI). — `openspec/changes/add-store-entrance-detection/tasks.md:20`
+- (Lokal: macOS/Xcode) 3.2 Change `applyDetectedStore`: register the mapping, feed the observation and act on the decision (`entered` or `switched`: set `detectedStore`, `activeStoreBeaconIdentityKey`, load layout with source `.beacon`, keep the pilot-build `suggestedPilotStore` branch; `suggested`: set new `@Published var suggestedStoreSwitch: MobileStoreSummary?`; `left`: clear `detectedStore` only). Call `tick(now:)` from the existing positioning tick. — `openspec/changes/add-store-entrance-detection/tasks.md:21`
+- (Lokal: macOS/Xcode) 3.3 `loadStoreLayout(storeId:)` calls `pin(storeId)`; `selectCurrentServerLayout()` calls `pin(nil)`; 404 handling and cooldown stay unchanged; `clearDetectedStore` also calls `reset()` only when no store is pinned. — `openspec/changes/add-store-entrance-detection/tasks.md:22`
+- (Lokal: macOS/Xcode) 3.4 Run the app target tests: `xcodebuild test -project swift/indooro-EinkaeuferFinal/MCindooroApp.xcodeproj -scheme MCindooroApp -destination 'platform=iOS Simulator,name=iPhone 16 Pro' -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO` (use the scheme and destination listed in `swift/indooro-EinkaeuferFinal/TESTING.md`); existing store-detection tests stay green. Verify by `git diff` that no `Info.plist`, `project.pbxproj` or entitlement line changed. — `openspec/changes/add-store-entrance-detection/tasks.md:23`
+- (Gerät: iPhone + Beacons) 4.1 Walk toward and past an entrance with two stores' beacons reachable (or one store and a test beacon with an unknown UUID): the store is activated after a few seconds, not by a single weak reading; record the observed delay in the PR as `measured on device, n = <walks>`, not as a result for the team. — `openspec/changes/add-store-entrance-detection/tasks.md:27`
+- (Mensch: Team-Entscheid) 4.2 Decide thresholds from recordings (`establish-pilot-field-measurement`), banner for `suggested`, and TD-16 (background detection). Until then the defaults stay "provisional". — `openspec/changes/add-store-entrance-detection/tasks.md:28`
 
 ### add-local-dev-stack (EP-71, merged into eng/integration)
 
@@ -227,6 +352,51 @@ Role: person with a Mac and Xcode. macOS CI job `swift-tests` on PR #286 was gre
 
 - (Lokal: Docker) 4.3 On a machine with a Docker daemon: `npm run contract:breaking -- --base-ref origin/main` exits `0` or `2` (not `3`), and with a ledger entry removed from the working tree the corresponding finding appears. Record the exit code and the first lines of output in the PR description. — `openspec/changes/add-contract-compatibility-check/tasks.md:31`
 - (Mensch: first GitHub run) 4.4 Open the pull request and confirm the job `contract` step "Breaking-change check against the target branch" runs `npm run contract:breaking`, pulls the pinned image, and the annotations appear (`::error`/`::warning`). A red result caused by a ledger line that the pinned `oasdiff` now words differently is a finding for this change, not for the contract. — `openspec/changes/add-contract-compatibility-check/tasks.md:32`
+
+### add-swift-core-property-and-fuzz-tests (EP-69, merged into eng/integration)
+
+- (Lokal: macOS/Xcode) 7.6 `` `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && INDOORO_CORE_ONLY=1 swift test` and full `swift test` pass; the Apple-only equivalence test in `SIMDShimTests` still passes; root package `cd swift/indooro-EinkaeuferFinal && swift test` unchanged. — `openspec/changes/add-swift-core-property-and-fuzz-tests/tasks.md:56`
+
+### add-routing-and-search-performance-benchmarks (EP-70, merged into eng/integration)
+
+- (Mensch: Docker needed for a local OpenSearch; the CI service container runs it without a task here.) 4.5 Record the values with `-Dperf.proposeBudgets=true` against a local OpenSearch 2.9.0 (`docker run` as in the CI service definition) and add them to `budgets.json` (`changeReason` stays at revision 1). Run three times and confirm identical values. Verify: `STORE_ISOLATION_OPENSEARCH_PORT=9200 ./mvnw -B test -Dtest=SearchIndexWorkBenchmarkTest`. Run in the cloud 2026-12-06 against OpenSearch 2.9.0 (Docker): values identical in three runs and after a container restart; values in `budgets.json`. Box stays open (tagged Mensch), in der Cloud ausgeführt, PR #422. — `openspec/changes/add-routing-and-search-performance-benchmarks/tasks.md:35`
+
+### add-ios-offline-store-package-client (EP-74, merged into eng/integration)
+
+- (Lokal: macOS/Xcode) 3.1 Tests first in `Tests/IndooroNetworkingTests/OfflinePackageEndpointTests.swift` (copy the stub pattern of `StubURLProtocol.swift` in that folder): path with the lowercase store UUID for manifest and the three parts, method GET, no body, no extra header, 404 and 503 (with and without `Retry-After`), timeout and offline map to the core transport errors, bytes are passed through unchanged. — `openspec/changes/add-ios-offline-store-package-client/tasks.md:32`
+- (Lokal: macOS/Xcode) 3.2 Create `Sources/IndooroNetworking/OfflinePackageEndpoints.swift` (`OfflinePackageManifestEndpoint`, `OfflinePackagePartEndpoint`, both `RawJSON`, timeout 30 s, `RetryPolicy.none` because the engine owns retries) and `APIClientOfflinePackageTransport`. `APIError.http(status:message:)` carries no response headers (checked in `APIError.swift`), so the transport reports `serverBusy(retryAfter: 30)`, the fixed value of EP-41 design decision 8; do not change `APIClient.swift` or `APIError.swift` in this change. — `openspec/changes/add-ios-offline-store-package-client/tasks.md:33`
+- (Lokal: macOS/Xcode) 3.3 Add an Apple-only test that compares `OfflineSHA256` with CryptoKit on 100 random inputs, and the wire contract test of design D11 (fixtures decoded with the generated `Components.Schemas` and with the hand-written types, field by field). — `openspec/changes/add-ios-offline-store-package-client/tasks.md:34`
+- (Lokal: macOS/Xcode) 3.4 `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift test` (full set) passes. — `openspec/changes/add-ios-offline-store-package-client/tasks.md:35`
+- (Lokal: macOS/Xcode) 4.1 Tests first in `MCindooroAppTests`: `OfflinePackageCoordinatorTests` (fake transport; sync after a server layout was applied; not for the default layout; not for a store that is no longer active when the result arrives; schedule honoured), `ProductSearchStoreOfflineTests` (offline fallback only for connectivity errors and 502/503/504, online result wins, 400 keeps the error text, label and counts), `BeaconManagerOfflineLayoutTests` (choice between package and cache, description text). — `openspec/changes/add-ios-offline-store-package-client/tasks.md:39`
+- (Lokal: macOS/Xcode) 4.2 Create `indooroApp/Managers/OfflinePackageCoordinator.swift` (`@MainActor`; owns the sync service with the `APIClient` transport and the store under Application Support; `cleanUp()` at start); edit `indooroApp/Managers/BeaconManager.swift` (after a server store layout is applied call the coordinator; `applyOfflineStoreLayoutIfAvailable` uses `OfflineLayoutChoice` and passes the package bytes to the existing `applyOfflineStoreLayout`; description from `OfflineStandText`), edit `indooroApp/Views/Main/ContentView.swift` (scene phase `active` trigger next to the existing handlers; no other change). — `openspec/changes/add-ios-offline-store-package-client/tasks.md:40`
+- (Lokal: macOS/Xcode) 4.3 Edit `indooroApp/Managers/ProductSearchStore.swift` (offline fallback in `load`, `isOfflineResult`, `offlineStandText`, `excludedWithoutPriceCount`; online path and `retry` unchanged) and `indooroApp/Views/Components/ProductSearchFeedback.swift` (label lines, incomplete-catalogue line, VoiceOver reads the same text, existing design tokens, no new colour). — `openspec/changes/add-ios-offline-store-package-client/tasks.md:41`
+- (Lokal: macOS/Xcode) 4.4 Add the new files to `MCindooroApp.xcodeproj` (File > Add Files in Xcode, not by hand-editing `project.pbxproj`; check `grep -c PBXFileSystemSynchronizedRootGroup MCindooroApp.xcodeproj/project.pbxproj` first, the app target may pick files up automatically). — `openspec/changes/add-ios-offline-store-package-client/tasks.md:42`
+- (Lokal: macOS/Xcode) 4.5 `cd swift/indooro-EinkaeuferFinal && xcodebuild test -project MCindooroApp.xcodeproj -scheme MCindooroApp -destination 'platform=iOS Simulator,name=iPhone 16 Pro' -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO` (scheme and device from `xcodebuild -list` and `TESTING.md`), then `swift test` in the root package. Existing tests, including `ProductSearchStoreTests.testOfflineShowsConnectionTextWithoutRetry`, pass unedited (the test has no package, so the old text stays). — `openspec/changes/add-ios-offline-store-package-client/tasks.md:43`
+- (Lokal: macOS/Xcode) 4.6 `grep -rn "offline-package\|OfflinePackage" swift/indooro-EinkaeuferFinal/indooroApp --include=*.swift | grep -i "log\|print\|NSLog"` shows no line that logs a product name or the catalogue content. — `openspec/changes/add-ios-offline-store-package-client/tasks.md:44`
+- (Gerät: iPhone) 6.2 Optional: install, open a store online, wait for the sync, enable flight mode, restart the app: the store opens with "Offline-Paket vom ...", search finds products, a list routes to shelves. Not claimed by the routine. — `openspec/changes/add-ios-offline-store-package-client/tasks.md:54`
+- (Mensch: Team) 6.3 Answer the open questions of `design.md` (which stores, Wi-Fi only, interval, label threshold, optional price) and review the German texts of `OfflinePackageText.swift`. — `openspec/changes/add-ios-offline-store-package-client/tasks.md:55`
+
+### split-admin-ui-bundle-by-route (EP-100, merged into eng/integration)
+
+- (Mensch: Baselines prüfen) 3.6 `` Only if 3.5 shows differences: review the new screenshots and approve or fix the cause. Not ticked by the routine. — `openspec/changes/split-admin-ui-bundle-by-route/tasks.md:25`
+
+### wire-generated-store-families-into-benchmark-corpus (EP-83, merged into eng/integration)
+
+- (Mensch: Team) 4.5 Review the first per-archetype report: provisional tolerances, the 11-of-13 rule, the eight-store size, Open Questions 1 to 4 of `design.md`; not claimed by the routine. — `openspec/changes/wire-generated-store-families-into-benchmark-corpus/tasks.md:34`
+
+### add-ios-offer-stop-in-route (EP-80, merged into eng/integration)
+
+- (Lokal: macOS/Xcode) 3.1 Test first in `Tests/IndooroNetworkingTests/StoreOffersEndpointTests.swift` (stub pattern of `StubURLProtocol.swift` in that folder): path with the lowercase store UUID, GET, no body, no query, no `Authorization`, 404 and 503 map to `APIError.http`, bytes pass through. — `openspec/changes/add-ios-offer-stop-in-route/tasks.md:25`
+- (Lokal: macOS/Xcode) 3.2 Create `Sources/IndooroNetworking/StoreOffersEndpoint.swift` (`RawJSON`, timeout 10 s, `RetryPolicy.idempotentRead`; do not edit `Endpoint.swift` or `APIClient.swift`). — `openspec/changes/add-ios-offer-stop-in-route/tasks.md:26`
+- (Lokal: macOS/Xcode) 3.3 Wire contract test: decode the EP-45 OpenAPI example with the generated `Components.Schemas` type and with `StoreOffersResponse`, compare field by field (names, optionality). `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift test` (full set) passes. — `openspec/changes/add-ios-offer-stop-in-route/tasks.md:27`
+- (Lokal: macOS/Xcode) 4.1 Tests first in `MCindooroAppTests/OffersCoordinatorTests.swift` (fake `APIClientProtocol` and clock): throttle 10 minutes, one request in flight, store change discards the answer, next day hides, 6 hour limit, 503 keeps the previous copy, no fetch for the default layout, triggers (layout applied, tour start, scene active). In `ShoppingListManagerTests` (or a new file): adding an offer item changes only the list, replans through `.listChanged` during an active tour, creates a stop at the offer shelf, completion of that stop marks the offer item done, progress counts include it. — `openspec/changes/add-ios-offer-stop-in-route/tasks.md:31`
+- (Lokal: macOS/Xcode) 4.2 Create `indooroApp/Managers/OffersService.swift` and `OffersCoordinator.swift` (design D4); edit `BeaconManager.swift` (one call after a server store layout was applied) and `ContentView.swift` (scene phase `active`, tour start); add `ShoppingListManager.addOffer(_:to:)` (one method; uses `OfferStopRules.canBeStop` again before inserting, so a stale UI cannot add against the rules). — `openspec/changes/add-ios-offer-stop-in-route/tasks.md:32`
+- (Lokal: macOS/Xcode) 4.3 Create `indooroApp/Views/Components/OfferCardView.swift` and `OfferTexts` (all German strings of design D6 in one place); edit `ShoppingFeatureViews.swift` (section "Aktionen in diesem Markt" in the list view and the tour preview, "Aktion: <label>" and "Aktion beendet" on offer items). Existing tokens, Dynamic Type wrapping, one accessibility element per card with the label of the spec, no markdown rendering of server text. — `openspec/changes/add-ios-offer-stop-in-route/tasks.md:33`
+- (Lokal: macOS/Xcode) 4.4 Add the new files to `MCindooroApp.xcodeproj` (File > Add Files in Xcode; check `grep -c PBXFileSystemSynchronizedRootGroup MCindooroApp.xcodeproj/project.pbxproj` first). UI test identifiers `offersSection`, `offerAddStop` checked in `MCindooroAppUITests` with a stub API (launch argument as used by `UITestSupport`); screenshots at default and accessibility size as `XCTAttachment`. — `openspec/changes/add-ios-offer-stop-in-route/tasks.md:34`
+- (Lokal: macOS/Xcode) 4.5 `cd swift/indooro-EinkaeuferFinal && xcodebuild test -project MCindooroApp.xcodeproj -scheme MCindooroApp -destination 'platform=iOS Simulator,name=iPhone 16 Pro' -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO` (scheme and device from `xcodebuild -list` and `TESTING.md`), then `swift test` in the root package. Existing tests pass unedited. — `openspec/changes/add-ios-offer-stop-in-route/tasks.md:35`
+- (Lokal: macOS/Xcode) 4.6 `grep -rn "offer" swift/indooro-EinkaeuferFinal/indooroApp --include=*.swift -i | grep -i "log\|print\|NSLog"` shows no line that logs offer text or prices. — `openspec/changes/add-ios-offer-stop-in-route/tasks.md:36`
+- (Gerät: iPhone + Beacons) 6.2 Optional: with a test store that has one valid offer with a place, open the list, add the stop, start the tour and check that the route passes the offer shelf; end the offer on the server and check the note after the next fetch of a new list. Not claimed by the routine. — `openspec/changes/add-ios-offer-stop-in-route/tasks.md:46`
+- (Mensch: Team) 6.3 Answer the open questions of `design.md` (limit of 5, detour display, auto removal, wording "Aktion", offers without a list) and review the German texts of `OfferTexts`; check price display against the legal price indication requirements (team task, not decided here). — `openspec/changes/add-ios-offer-stop-in-route/tasks.md:47`
 
 ### add-backend-integration-tests-with-postgres-in-ci (EP-86, merged into eng/integration)
 
@@ -244,6 +414,85 @@ Role: person with a Mac and Xcode. macOS CI job `swift-tests` on PR #286 was gre
 - (Lokal: Docker) 3.3 `npm run contract:breaking:static -- --base-ref origin/eng/integration` exits `0` (R3: the new block is new). `npm run contract:breaking -- --base-ref origin/main` exits `0`; paste the last lines of the output into the PR. With one of the seven entries removed from a scratch copy of the ledger (`--head-ledger <copy>`), the same command exits `2`. — in der Cloud mit Docker ausgeführt (PR #402); Kästchen offen, weil mit `(Lokal: Docker)` markiert (Kurskontrolle 2026-12-06). — `openspec/changes/accept-readiness-enum-additions-in-contract-ledger/tasks.md:24`
 - (Mensch: approve the acceptance) 3.4 In the pull request a team member confirms: only admin-ui and the legacy admin scripts read `GET /api/stores/{storeId}/readiness` (the legacy scripts `backend/indooro_server/src/main/resources/META-INF/resources/admin/core.js` and `app.js` are checked for unknown-code handling), the marker names the right reference (design open question 1), and the block may go to `main` with the release. Not ticked by the routine. — `openspec/changes/accept-readiness-enum-additions-in-contract-ledger/tasks.md:25`
 
+### evaluate-continuous-truth-in-positioning-lab (EP-101, merged into eng/integration)
+
+- (Lokal: macOS/Xcode) 5.6 Swift vector test run on a Mac if 1.4 could not run in the cloud session. — `openspec/changes/evaluate-continuous-truth-in-positioning-lab/tasks.md:49`
+
+### add-swift-spatial-conformance-runner (EP-102, merged into eng/integration)
+
+- (Lokal: macOS/Xcode) 6.5 Optional: `INDOORO_CORE_ONLY=1 swift test --filter 'Spatial'` and the full package suite on macOS give the same compared counts. — `openspec/changes/add-swift-spatial-conformance-runner/tasks.md:43`
+
+### bound-pdf-parsing-time-and-memory (EP-108, merged into eng/integration)
+
+- (Mensch: Team-Entscheid) 0.3 answer the open questions of `design.md`. None blocks implementation; defaults stay as written. — `openspec/changes/bound-pdf-parsing-time-and-memory/tasks.md:5`
+
+### extend-pdf-decoded-size-guard-to-patterns-and-type3 (EP-118, merged into eng/integration)
+
+- (Mensch: Team-Entscheid) 0.3 answer the open questions of `design.md`. None blocks implementation; defaults stay as written. — `openspec/changes/extend-pdf-decoded-size-guard-to-patterns-and-type3/tasks.md:5`
+
+### improve-search-compound-query-matching (EP-96, merged into eng/integration)
+
+- (Mensch: Team) 5.4 Answer the open questions of `design.md` (real shopper queries, ownership of the word list, Fugen elements, strictness). — `openspec/changes/improve-search-compound-query-matching/tasks.md:37`
+- (Mensch: Betrieb) 5.5 No reindex is needed for this change; after merge, spot check "Erdbeerjoghurt" on the pilot system. — `openspec/changes/improve-search-compound-query-matching/tasks.md:38`
+
+### ignore-layout-elements-without-coordinates (EP-106, merged into eng/integration)
+
+- (Lokal: macOS/Xcode) 4.3 Run `swift test` in `swift/indooro-EinkaeuferFinal/Packages/IndooroKit` on macOS; the change uses only Foundation API that exists on both platforms. — `openspec/changes/ignore-layout-elements-without-coordinates/tasks.md:36`
+
+### fix-recording-marker-combining-scalars (EP-105, merged into eng/integration)
+
+- (Lokal: macOS/Xcode) 4.3 Full `swift test` of IndooroKit in docker green. `ios.yaml` macOS job green on the PR. — `openspec/changes/fix-recording-marker-combining-scalars/tasks.md:33`
+
+### ignore-non-positive-element-sizes-in-ios-graph (EP-109, merged into eng/integration)
+
+- (Lokal: macOS/Xcode) 4.2 Run `swift test` in `swift/indooro-EinkaeuferFinal/Packages/IndooroKit` on macOS and build the app target once; the change adds no platform API (Foundation `isFinite` only). — `openspec/changes/ignore-non-positive-element-sizes-in-ios-graph/tasks.md:38`
+- (Lokal: macOS/Xcode) 4.3 Optional visual check in the simulator with a layout that has a shelf of width 0 (map drawing vs routing, open question 2); write the result into the PR, do not tick on Linux. — `openspec/changes/ignore-non-positive-element-sizes-in-ios-graph/tasks.md:39`
+
+### fix-layout-decoding-number-overflow (EP-104, merged into eng/integration)
+
+- (Lokal: macOS/Xcode) 5.1 Run `INDOORO_CORE_ONLY=1 swift test` and the full `swift test` in `swift/indooro-EinkaeuferFinal/Packages/IndooroKit`; record how Foundation on macOS handles `"beaconMajor": 1e999` (the test accepts both outcomes; note which one). Optional: the app target builds (`xcodebuild`, no source in `indooroApp/` changed). — `openspec/changes/fix-layout-decoding-number-overflow/tasks.md:43`
+- (Mensch: Team) 5.2 Answer Open questions 1 to 5 of `design.md` (UInt16 range at decode, numeric strings, fractions, footprint loop clamp, element bound); record the decisions in the PR or open follow-up queue rows. — `openspec/changes/fix-layout-decoding-number-overflow/tasks.md:44`
+
+### complete-compound-word-list-for-common-products (EP-110, merged into eng/integration)
+
+- (Mensch: Budget bestätigen) 4.1a TD-20: only if the team wants the removed lines: raise `tokens.compound` `max` in `budgets.json` in a separate commit (`revision` incremented, `changeReason`, measured value with command and date). Not done by the routine. — `openspec/changes/complete-compound-word-list-for-common-products/tasks.md:31`
+- (Mensch: Betrieb) 5.4 On the pilot after the backend release: build a new index version (`POST /api/admin/index/reindex`), compare counts, check `wasser`, `Mineralwasser`, `Toilettenpapier` in the shopper search, activate the alias, keep the old index until accepted (`SEARCH_REINDEX.md` steps 1 to 4). Combine with the reindex of any other change that alters index settings (EP-44) in the same release if it is due. — `openspec/changes/complete-compound-word-list-for-common-products/tasks.md:39`
+- (Mensch: Team) 5.5 Answer the open questions of `design.md` (pilot product names, ownership of list and fixture, `kuchen` and the other left-out ambiguous words, the budget TD-20). — `openspec/changes/complete-compound-word-list-for-common-products/tasks.md:40`
+
+### bound-code-built-element-geometry-in-ios-graph (EP-113, merged into eng/integration)
+
+- (Lokal: macOS/Xcode) 3.6 `swift test` in `swift/indooro-EinkaeuferFinal/Packages/IndooroKit` on macOS (compiles the Apple-only `IndooroPositioning` with the changed `PositioningEngine.swift`), then build the app target once. Do not tick on Linux. — `openspec/changes/bound-code-built-element-geometry-in-ios-graph/tasks.md:35`
+
+### extract-search-quality-availability-decision (EP-115, merged into eng/integration)
+
+- (Lokal: Docker) 4.1 Run the whole backend suite as CI does: `cd backend/indooro_server && STORE_ISOLATION_OPENSEARCH_PORT=9201 CI=true ./mvnw -B verify` with OpenSearch and PostgreSQL up (Docker, as in `ci.yaml` job `backend-test`). Quote the counts; a failure caused by the sandbox is named as such. `` leave unticked, quote output in the PR. in der Cloud ausgeführt (BUILD SUCCESS, Tests run: 1732, Skipped: 2), siehe PR. — `openspec/changes/extract-search-quality-availability-decision/tasks.md:28`
+- (Mensch: Team) 4.4 Answer the open questions of `design.md` (`@RequiresOpenSearch`, PostgreSQL copies, shared probe). — `openspec/changes/extract-search-quality-availability-decision/tasks.md:31`
+
+### lazy-load-store-only-editor-panels (EP-112, merged into eng/integration)
+
+- (Mensch: Baselines prüfen) 5.3 The visual screenshot `layout-editor` (`admin-ui/tests/browser/visual/screens.spec.ts`) must be unchanged: same section order, no layout shift after load. In the cloud sandbox 49 of 51 screenshots differ before any change (EP-111 task 4.3), so a human runs `npm run test:visual` in CI or locally and compares; a changed baseline is a defect of this change unless the person confirms it in the PR. — `openspec/changes/lazy-load-store-only-editor-panels/tasks.md:39`
+
+### add-read-only-editor-mode-for-viewers (EP-85, merged into eng/integration)
+
+- (Mensch: Rollen prüfen) 4.4 With a real Keycloak user of role `store-viewer` on a test stack: open the editor of the assigned store, confirm the wording of the banner (design open question 1), and that a forced `POST` is still answered 403. — `openspec/changes/add-read-only-editor-mode-for-viewers/tasks.md:38`
+
+### record-replay-binary-provenance (EP-107, merged into eng/integration)
+
+- (Mensch: check the first `benchmark.yaml` run on the PR in GitHub Actions: `replay-binary` prints a `tree=` that equals the PR checkout and the smoke job passes with `require`) 5.3 . — `openspec/changes/record-replay-binary-provenance/tasks.md:39`
+
+### add-layout-version-retention (EP-90, merged into eng/integration)
+
+- (Mensch: Team-Entscheid) 0.4 TD-21: value of `indooro.retention.layout-versions-per-store`. Does not block the implementation; the step ships off. — `openspec/changes/add-layout-version-retention/tasks.md:6`
+- (Mensch) 6.2 Measure on the pilot database to inform TD-21: `select store_id, count(*), pg_size_pretty(sum(pg_column_size(layout_json))) from layout_versions group by store_id order by 2 desc;`. Record the result in the PR; do not write it into the default. — `openspec/changes/add-layout-version-retention/tasks.md:42`
+
+### make-aisle-label-at-total-for-non-finite-input (EP-131, merged into eng/integration)
+
+- (Mensch: archive order) 3.4 `positioning-lab` exists only in the unarchived change `add-lab-aisle-correctness-metric`. Archive that change first, then this one, so the ADDED requirement merges into an existing capability. Do not run `openspec archive` in this change. — `openspec/changes/make-aisle-label-at-total-for-non-finite-input/tasks.md:23`
+
+### make-runaway-pdf-parse-threads-visible (EP-126, merged into eng/integration)
+
+- (Mensch: Team-Entscheid) 0.3 answer the open questions of `design.md`. None blocks implementation. — `openspec/changes/make-runaway-pdf-parse-threads-visible/tasks.md:5`
+
 ## Merged changes without open tagged tasks
 
 unify-ble-channel-model (EP-25)
@@ -251,6 +500,8 @@ add-simulation-sensitivity-studies (EP-26)
 fix-engineering-doc-drift (EP-30)
 add-backend-property-tests (EP-68)
 fix-pdf-export-long-product-ids (EP-99)
+fix-no-truth-warning-for-continuous-only-recordings (EP-120)
+return-problem-envelope-for-admin-bulk-and-index-errors (EP-123)
 
 ## Added 2026-12-06 16:35 UTC by the orchestrator run (session_01HmikhSU26Uc3a8YjPjnd1i)
 
