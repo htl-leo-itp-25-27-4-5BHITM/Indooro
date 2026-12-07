@@ -59,7 +59,7 @@ public class RegionAdminService {
         regionRepository.persist(region);
 
         RegionDtos.RegionResponse response = toResponse(region);
-        auditLogService.log("REGION", region.id, "CREATE", "Region angelegt", null, response);
+        auditLogService.log(AuditScope.ofRegion(region.id), "REGION", region.id, "CREATE", "Region angelegt", null, response);
         return response;
     }
 
@@ -81,7 +81,7 @@ public class RegionAdminService {
         region.description = trimToNull(request.description());
 
         RegionDtos.RegionResponse after = toResponse(region);
-        auditLogService.log("REGION", region.id, "UPDATE", "Region aktualisiert", before, after);
+        auditLogService.log(AuditScope.ofRegion(region.id), "REGION", region.id, "UPDATE", "Region aktualisiert", before, after);
         return after;
     }
 
@@ -92,7 +92,7 @@ public class RegionAdminService {
         RegionDtos.RegionResponse before = toResponse(region);
         region.status = RecordStatus.ARCHIVED;
         RegionDtos.RegionResponse after = toResponse(region);
-        auditLogService.log("REGION", region.id, "ARCHIVE", "Region archiviert", before, after);
+        auditLogService.log(AuditScope.ofRegion(region.id), "REGION", region.id, "ARCHIVE", "Region archiviert", before, after);
         return after;
     }
 

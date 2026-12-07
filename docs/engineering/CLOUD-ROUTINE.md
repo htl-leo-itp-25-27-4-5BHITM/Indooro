@@ -213,6 +213,96 @@ The backlog must never run dry. In every run in mode full, in parallel to the im
 - **After a batch of merges**: read the checks of the standing PR #284 and run the cross-component commands
   (section 8 step 3b.3) before the next batch. A red check is fixed before new merges of that component.
 
+## 3f. When the session's own permission check refuses a merge or a push
+
+Observed on 2026-12-06 (sessions Npub and Qp34): the permission check of a cloud session refused
+`gh pr merge` and one push, although the rules here allow them. Other sessions could merge. The check belongs to
+the session, not to this file; nothing in the repository can lift it, and the routine does not try to get
+around it. Only the owner can allow it, by a message in that session.
+
+- Refused once: do not retry in other forms. Append `NOTE <utc> merge-denied pr=<n> session=<id>` to the log.
+- Keep one line `MERGE-READY <utc> <pr numbers in merge order>` current in the log (reviewed, CI green, conflicts
+  resolved, order by lane and stacking). This is the hand-over to a session that can merge.
+- Do not stack more than 3 unmerged changes in one lane. At that point the lane's writer slot goes to another
+  lane, to reviews, or to tests for merged changes. Work on top of a long unmerged chain is lost work if the
+  chain changes.
+- Every run, right after run start: test once whether this session can merge (the first PR of the newest
+  `MERGE-READY` line). Can: work that line off before anything else. Cannot: log it in the `RUN` line as
+  `merge=denied`, so that the owner and the course check see it at once.
+- Course check: counts `merge-denied` notes and the age of the oldest `MERGE-READY` PR; older than 3 hours is a
+  `Mangel` in question 6 and goes to the top of "Entscheidungen für den Menschen".
+
+## 3g. Branch cleanup (owner's request of 2026-12-06: over 200 branches; nothing may be lost)
+
+Once per run, after the first batch of merges, by one `haiku` agent or the orchestrator itself:
+
+- Candidates: remote branches that start with `eng/`, except `eng/integration`. Never any other branch.
+- Delete (`git push origin --delete <branch>`) only when all hold: the tip is an ancestor of
+  `origin/eng/integration` (`git merge-base --is-ancestor`), no open pull request has it as head or base, the
+  last commit is older than 3 hours, no `CLAIM` of the last 3 hours names its change.
+- Before deleting, append branch name and tip commit to `routine/BRANCH-CLEANUP.md`; commit with `[skip ci]`.
+- A branch with commits that are not in `eng/integration` and without open pull request (`-wip-` branches,
+  abandoned plans): compare its content (`git diff origin/eng/integration...<branch>`, `git cherry`). Content is
+  already in `eng/integration` by another commit: note that in the record with the evidence, then delete. Real
+  unmerged work: open a draft pull request against `eng/integration` with a status note, or continue it. Not
+  sure: keep it and list it in the record. Never delete on doubt.
+- After a pull request is merged, its head branch is deleted in the same step (`gh pr merge --merge
+  --delete-branch`), unless another open pull request is stacked on it.
+- Local worktrees of finished agents are removed (`git worktree remove`, `git worktree prune`).
+
+## 3h. Rules from the course check of 2026-12-06 22:40 UTC
+
+Hand-over (3 cases in 12 hours: double claim of EP-104 after a limit pause, EP number 106 given twice, planner
+commits pushed to an already merged branch):
+
+- **Re-read after every pause.** A session that was paused by the usage limit, or that made no push of its own for
+  more than 20 minutes, repeats section 1 steps 2 and 4 (pull, last 60 log lines, open PRs) before its next
+  `CLAIM`, before it starts an agent and before it pushes to a branch. A `CLAIM` is valid only if the line is on
+  `origin/eng/integration` after the push and no older `CLAIM` of another session for the same change follows the
+  last `DONE`/`END`/hand-over note of that change.
+- **EP numbers are reserved by a push.** A planner takes the next free EP number by pushing the queue row with
+  that number first (the planning `CLAIM` commit). Push rejected or number present after `pull --rebase`: take the
+  next number before any file of the change is written.
+- **Log times come from the clock.** Every log line is appended by a command that calls `date -u` itself
+  (`echo "NOTE  $(date -u +%Y-%m-%dT%H:%MZ) …"`), never with a time typed from memory.
+- **No push to a merged branch.** Before pushing to an `eng/*` branch, check that its pull request is not merged
+  or closed (`gh api repos/<owner>/<repo>/pulls?head=<owner>:<branch>&state=all`). Merged: new branch from
+  `eng/integration`, new pull request.
+
+Actions use (2173 runs in 11.7 hours, limit 900 per 12 hours; measured with the Actions API on 2026-12-06):
+
+- **Merges without code carry `[skip ci]`.** A pull request whose diff changes only `openspec/**`, `docs/**` or
+  `*.md` (plans, scenario matrix, documents) is merged with `[skip ci]` in the merge commit title (REST:
+  `gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=merge -f commit_title="Merge #<n> <id>
+  [skip ci]"`). Its own checks ran on the pull request. 16 such merges caused 224 runs on #284 in this period.
+- **Two merge slots per hour.** Code merges into `eng/integration` are collected and done in one batch at about
+  minute 00 and minute 30, by whichever session can merge. Between the slots, ready pull requests wait in the
+  `MERGE-READY` line. This replaces "within the same 20 minutes" in section 3c.
+- **A red check on #284 that fails twice is not a flake.** The test `ReportPage.test.tsx › plan page requires a
+  note to confirm the scale` of `tools/beacon-lab` failed on #284 again after its fix #472 (runs 47707156676 and
+  47710458993). No further merge that touches `tools/beacon-lab/**` until it is fixed at the cause (not by a
+  longer timeout) and has passed 20 repeated runs under load; this is the next change of the `beaconlab` lane.
+- **A known-red job must be read, not waved through.** While `admin-ui-browser` is red because of the 11 visual
+  baselines (products, layout editor), every pull request that touches `admin-ui/**` quotes the list of failed
+  tests of its last run in the pull request and compares it with these 11 names. Any other failed test blocks
+  the merge.
+- **Verification tasks proven by CI are ticked.** A task whose command ran green in CI on the last head of the
+  pull request is ticked with the run number before the merge (EP-54 tasks 4.3 and 5.1 were merged unticked
+  although CI had run them).
+- **Scenario matrix before `DONE`.** The rows of a change are added to `routine/SCENARIO-MATRIX.md` in the same
+  bookkeeping commit as its `DONE` line (15 merged changes with 244 scenarios had no rows at this check).
+
+Direction (the `swift` lane has 5 changes with all dependencies merged and none started since 16:15 UTC):
+
+- **The stop of section 3e covers the cause, not the lane's name.** The cause of TD-18 and TD-19 is the published
+  position spread, which is not calibrated. Stopped until the team decides: changes whose acceptance reads the
+  spread or the aisle probability (EP-34, EP-39, EP-33, and EP-06, EP-07 themselves). Not stopped: EP-37
+  `add-positioning-outlier-and-stale-beacon-handling` (its change text does not use the spread; `grep -ri spread
+  openspec/changes/add-positioning-outlier-and-stale-beacon-handling` gives 0 lines, 2026-12-06) and EP-35
+  `add-device-rssi-offset-calibration` (3 mentions, none in an acceptance criterion; the writer confirms this in
+  task 0 and stops if it is wrong). EP-32: the writer reads its acceptance first; if it compares against the
+  spread, it stays stopped. They go in this order: EP-37, EP-35, EP-32.
+
 ## 4. Use the whole usage window
 
 The owner wants every usage window used completely. Therefore:

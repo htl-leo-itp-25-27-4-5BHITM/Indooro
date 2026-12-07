@@ -98,4 +98,43 @@ final class RecordingConformanceTests: XCTestCase {
         }
         XCTAssertGreaterThanOrEqual(checked, 12)
     }
+
+    /// The label helpers agree with the shared samples: every label of a valid sample passes, the offending label of
+    /// the two combining-scalar samples fails (the decoder itself stays structure-only).
+    func testLabelsOfEverySampleFollowTheHelpers() throws {
+        let (root, expectations) = try samples()
+        var validLabels = 0
+        for (key, expectation) in expectations.sorted(by: { $0.key < $1.key }) where expectation["valid"] as? Bool == true {
+            let text = try String(contentsOf: root.appendingPathComponent(key + ".jsonl"), encoding: .utf8)
+            for line in try NavigationRecordLine.parse(jsonl: text) {
+                switch line {
+                case .truth(let record):
+                    if let marker = record.marker {
+                        validLabels += 1
+                        XCTAssertTrue(RecordingMetadata.isValidMarker(marker), "\(key) marker")
+                    }
+                case .sync(let record):
+                    validLabels += 1
+                    XCTAssertTrue(RecordingMetadata.isValidSyncLabel(record.label), "\(key) sync label")
+                default: break
+                }
+            }
+        }
+        XCTAssertGreaterThan(validLabels, 0)
+
+        let markerText = try String(contentsOf: root.appendingPathComponent("invalid/v3-truth-marker-combining-scalar.jsonl"), encoding: .utf8)
+        let markers: [String] = try NavigationRecordLine.parse(jsonl: markerText).compactMap {
+            if case .truth(let record) = $0 { return record.marker } else { return nil }
+        }
+        XCTAssertEqual(markers.count, 1)
+        XCTAssertEqual(markers.first?.unicodeScalars.map(\.value), [0x4D, 0x35, 0x301])
+        XCTAssertFalse(RecordingMetadata.isValidMarker(try XCTUnwrap(markers.first)))
+
+        let syncText = try String(contentsOf: root.appendingPathComponent("invalid/v3-sync-label-combining-scalar.jsonl"), encoding: .utf8)
+        let labels: [String] = try NavigationRecordLine.parse(jsonl: syncText).compactMap {
+            if case .sync(let record) = $0 { return record.label } else { return nil }
+        }
+        XCTAssertEqual(labels.count, 1)
+        XCTAssertFalse(RecordingMetadata.isValidSyncLabel(try XCTUnwrap(labels.first)))
+    }
 }

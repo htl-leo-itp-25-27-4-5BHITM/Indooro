@@ -29,7 +29,11 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 
         await page.goto(`/admin/next/${screen.path}`);
         await expect(page.getByText(screen.ready, { exact: true }).first()).toBeVisible();
         await expect(page.locator('[role="alert"]')).toHaveCount(0);
-        if (screen.name === "layout-editor") await expect(page.getByText("Mobiles Layout wird geladen …", { exact: true })).toHaveCount(0);
+        if (screen.name === "layout-editor") {
+          await expect(page.getByText("Mobiles Layout wird geladen …", { exact: true })).toHaveCount(0);
+          // The store-only sections load on demand (EP-112): wait for the last lazy one before the screenshot.
+          await expect(page.getByRole("heading", { name: "Routenvorschau" })).toBeVisible();
+        }
         if (screen.name === "store-detail") await expect(page.locator(".setup-summary")).toContainText("von 7 Schritten erledigt");
         await page.evaluate(() => document.fonts.ready);
         // The editor fixture is deterministic SVG: keep it visible to catch canvas regressions.
@@ -91,7 +95,11 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
         await mockVisualApi(page);
         await page.goto(`/admin/next/${screen.path}`);
         await expect(page.getByText(screen.ready, { exact: true }).first()).toBeVisible();
-        if (screen.name === "layout-editor") await expect(page.getByText("Mobiles Layout wird geladen …", { exact: true })).toHaveCount(0);
+        if (screen.name === "layout-editor") {
+          await expect(page.getByText("Mobiles Layout wird geladen …", { exact: true })).toHaveCount(0);
+          // The store-only sections load on demand (EP-112): wait for the last lazy one before the screenshot.
+          await expect(page.getByRole("heading", { name: "Routenvorschau" })).toBeVisible();
+        }
         await page.evaluate(() => document.fonts.ready);
         await expect(page).toHaveScreenshot(`dark-${screen.name}-${viewport.width}x${viewport.height}.png`, { fullPage: true });
       });

@@ -80,7 +80,7 @@ public enum ReferenceRSSI {
         advertisedLevel: Double?,
         default defaultDBm: Double
     ) -> Double {
-        if let layout, layout.isFinite, isValidMeasuredPower(Int(layout.rounded())) { return layout }
+        if let layout, let rounded = NumericConversion.int(rounding: layout), isValidMeasuredPower(rounded) { return layout }
         if let advertisedByte, isValidMeasuredPower(advertisedByte) { return Double(advertisedByte) }
         if let advertisedLevel, advertisedLevel.isFinite { return advertisedLevel }
         return defaultDBm

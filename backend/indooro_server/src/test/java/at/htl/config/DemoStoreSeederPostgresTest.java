@@ -10,6 +10,7 @@ import at.htl.config.DemoStoreSeeder.Result;
 import at.htl.model.Product;
 import at.htl.service.OpenSearchService;
 import at.htl.service.ProductIndexDefinition;
+import at.htl.testsupport.OpenSearchAvailability;
 import at.htl.testsupport.RequiresPostgres;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.QuarkusTestProfile;
@@ -19,7 +20,6 @@ import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,8 +28,8 @@ import org.mockito.Mockito;
 import org.opensearch.client.opensearch.OpenSearchClient;
 
 import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.net.Socket;
+import java.util.logging.Handler;
+import java.util.logging.LogRecord;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -38,7 +38,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * Seeds the synthetic demo store into a real PostgreSQL and OpenSearch (own index {@code demoseed_products}) through
@@ -82,7 +81,7 @@ class DemoStoreSeederPostgresTest {
 
     @BeforeAll
     void setUp() throws IOException {
-        openSearchUp = reachable(configuredPort());
+        openSearchUp = OpenSearchAvailability.probe(configuredPort());
         if (openSearchUp) {
             deleteIndex();
             client.indices().create(ProductIndexDefinition.createIndexRequest(INDEX));
@@ -99,10 +98,7 @@ class DemoStoreSeederPostgresTest {
 
     @BeforeEach
     void reset() throws IOException {
-        if (!openSearchUp && "true".equalsIgnoreCase(System.getenv("CI"))) {
-            fail("OpenSearch nicht erreichbar auf localhost:" + configuredPort());
-        }
-        Assumptions.assumeTrue(openSearchUp, "OpenSearch nicht erreichbar - DemoStoreSeederPostgresTest uebersprungen");
+        OpenSearchAvailability.require(openSearchUp, configuredPort(), "DemoStoreSeederPostgresTest"); // literal: Quarkus instance is a generated _Subclass
         cleanup();
         client.deleteByQuery(d -> d.index(INDEX).query(q -> q.matchAll(m -> m)).refresh(true));
     }
@@ -132,6 +128,8 @@ class DemoStoreSeederPostgresTest {
 
     @Test
     void seedsLabelledCompleteGreenStoreAndIsIdempotent() throws Exception {
+        // audit_logs is append-only (EP-48): earlier rows stay, so count only the rows this run adds.
+        long seedAuditsBefore = count("select count(*) from audit_logs where actor_subject = 'system:demo-seed'");
         assertEquals(Result.SEEDED, seeder.run(true, false, false));
         refresh();
 
@@ -147,7 +145,7 @@ class DemoStoreSeederPostgresTest {
                 + "where a.is_active = true and b.beacon_code like 'SYNTH-B%'"));
         assertEquals(1L, count("select count(*) from layout_versions where store_id = '" + storeId + "' and status = 'ACTIVE'"));
         assertEquals(15, productSource.loadOwnProducts(storeId, CODE, 100).products().size());
-        assertTrue(count("select count(*) from audit_logs where actor_subject = 'system:demo-seed'") > 0);
+        assertTrue(count("select count(*) from audit_logs where actor_subject = 'system:demo-seed'") > seedAuditsBefore);
 
         // layout beacon places carry the registry identity
         long identified = layoutBeaconsWithIdentity(storeId);
@@ -202,7 +200,88 @@ class DemoStoreSeederPostgresTest {
         assertEquals(0L, count("select count(*) from beacons where beacon_code like 'SYNTH-B%'"));
     }
 
+    @Test
+    void prodProfileWithoutSecondFlagLogsTheRefusalAndWritesNothing() {
+        List<LogRecord> logs = captureLogs(() -> assertEquals(Result.REFUSED_IN_PROD, seeder.run(true, true, false)));
+        assertEquals(1, logs.size(), logs.toString());
+        assertEquals(java.util.logging.Level.INFO, logs.get(0).getLevel());
+        assertTrue(message(logs.get(0)).contains("refused") && message(logs.get(0)).contains("allow-prod"), message(logs.get(0)));
+        assertEquals(0L, count("select count(*) from stores where store_code like 'SYNTH-%'"));
+        assertEquals(0L, count("select count(*) from regions where code like 'SYNTH-%'"));
+        assertEquals(0L, count("select count(*) from beacons where beacon_code like 'SYNTH-%'"));
+        assertEquals(0L, count("select count(*) from layout_versions"));
+    }
+
+    @Test
+    void seedFileWithWrongOriginIsRejectedWritesNothingAndLogsOneError() throws Exception {
+        String seedJson;
+        try (var in = getClass().getClassLoader().getResourceAsStream(DemoSeedData.SEED_RESOURCE)) {
+            seedJson = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        }
+        assertTrue(seedJson.contains("\"origin\": \"synthetic\"") || seedJson.contains("\"origin\":\"synthetic\""));
+        String measured = seedJson.replaceFirst("\"origin\"\\s*:\\s*\"synthetic\"", "\"origin\": \"measured\"");
+        ClassLoader original = Thread.currentThread().getContextClassLoader();
+        ClassLoader serving = new ClassLoader(original) {
+            @Override
+            public java.io.InputStream getResourceAsStream(String name) {
+                return DemoSeedData.SEED_RESOURCE.equals(name)
+                        ? new java.io.ByteArrayInputStream(measured.getBytes(java.nio.charset.StandardCharsets.UTF_8))
+                        : super.getResourceAsStream(name);
+            }
+        };
+        Thread.currentThread().setContextClassLoader(serving);
+        long seedAuditsBefore = count("select count(*) from audit_logs where actor_subject = 'system:demo-seed'");
+        List<LogRecord> logs;
+        try {
+            logs = captureLogs(() -> assertEquals(Result.INVALID_SEED, seeder.run(true, false, false)));
+        } finally {
+            Thread.currentThread().setContextClassLoader(original);
+        }
+        List<LogRecord> errors = logs.stream().filter(r -> r.getLevel().intValue() >= java.util.logging.Level.SEVERE.intValue()).toList();
+        assertEquals(1, errors.size(), logs.toString());
+        assertTrue(message(errors.get(0)).contains("nothing written") && message(errors.get(0)).contains("synthetic"),
+                message(errors.get(0)));
+        assertEquals(0L, count("select count(*) from stores where store_code like 'SYNTH-%'"));
+        assertEquals(0L, count("select count(*) from regions where code like 'SYNTH-%'"));
+        assertEquals(0L, count("select count(*) from beacons where beacon_code like 'SYNTH-%'"));
+        assertEquals(0L, count("select count(*) from layout_versions"));
+        assertEquals(seedAuditsBefore, count("select count(*) from audit_logs where actor_subject = 'system:demo-seed'"));
+    }
+
+    @Test
+    void foreignStoreWithSameCodeLogsAWarningNamingTheStore() {
+        insertForeignStore();
+        List<LogRecord> logs = captureLogs(() -> assertEquals(Result.FOREIGN_DATA, seeder.run(true, false, false)));
+        List<LogRecord> warnings = logs.stream().filter(r -> r.getLevel().intValue() == java.util.logging.Level.WARNING.intValue()).toList();
+        assertEquals(1, warnings.size(), logs.toString());
+        String text = message(warnings.get(0));
+        assertTrue(text.contains("SYNTH-DEMO-001") && text.contains("left untouched"), text);
+        assertEquals("Echter Markt", em.createNativeQuery("select name from stores where store_code = 'SYNTH-DEMO-001'")
+                .getSingleResult());
+    }
+
     // helpers
+
+    private static List<LogRecord> captureLogs(Runnable action) {
+        List<LogRecord> records = new java.util.concurrent.CopyOnWriteArrayList<>();
+        Handler handler = new Handler() {
+            @Override public void publish(LogRecord record) { records.add(record); }
+            @Override public void flush() { }
+            @Override public void close() { }
+        };
+        java.util.logging.Logger logger = java.util.logging.Logger.getLogger(DemoStoreSeeder.class.getName());
+        logger.addHandler(handler);
+        try {
+            action.run();
+        } finally {
+            logger.removeHandler(handler);
+        }
+        return records;
+    }
+
+    private static String message(LogRecord record) {
+        return record instanceof org.jboss.logmanager.ExtLogRecord ext ? ext.getFormattedMessage() : record.getMessage();
+    }
 
     private UUID storeId() {
         return (UUID) em.createNativeQuery("select id from stores where store_code = 'SYNTH-DEMO-001'").getSingleResult();
@@ -252,12 +331,12 @@ class DemoStoreSeederPostgresTest {
 
     @Transactional
     void cleanup() {
+        em.createNativeQuery("delete from layout_publications where store_id in (select id from stores where store_code like 'SYNTH-%')").executeUpdate();
         em.createNativeQuery("delete from layout_versions where store_id in (select id from stores where store_code like 'SYNTH-%')").executeUpdate();
         em.createNativeQuery("delete from beacon_assignments where beacon_id in (select id from beacons where beacon_code like 'SYNTH-%')").executeUpdate();
         em.createNativeQuery("delete from beacons where beacon_code like 'SYNTH-%'").executeUpdate();
         em.createNativeQuery("delete from stores where store_code like 'SYNTH-%'").executeUpdate();
         em.createNativeQuery("delete from regions where code like 'SYNTH-%'").executeUpdate();
-        em.createNativeQuery("delete from audit_logs where actor_subject = 'system:demo-seed'").executeUpdate();
     }
 
     private void deleteIndex() throws IOException {
@@ -270,14 +349,5 @@ class DemoStoreSeederPostgresTest {
         String raw = System.getenv(ENV_PORT);
         if (raw == null || raw.isBlank()) raw = System.getProperty(ENV_PORT);
         return (raw == null || raw.isBlank()) ? 9200 : Integer.parseInt(raw.trim());
-    }
-
-    private static boolean reachable(int port) {
-        try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress("localhost", port), 500);
-            return true;
-        } catch (IOException e) {
-            return false;
-        }
     }
 }

@@ -164,26 +164,33 @@ def assemble(m: dict, suite: str, results: Sequence[dict], strategies: Sequence[
     B = int(resamples or m.get("bootstrapResamples", S.RESAMPLES))
     cells = _runs_by_cell(results, strategies)
     cell_docs = []
+    archetype_of = {l: spec["archetype"] for l, spec in m.get("layouts", {}).items() if spec.get("archetype")}
     for (layout, scenario, world, sid, family), runs in sorted(cells.items()):
         key = f"{suite}|{layout}|{scenario}|{world}|{sid}"
         summary = S.cell_summary(runs, seed, key, B)
         cell_docs.append({"suite": suite, "layout": layout, "scenario": scenario, "world": world, "strategy": sid,
-                          "family": family, "n": len(runs), "exploratory": len(runs) < S.EXPLORATORY_BELOW,
+                          "family": family, **({"archetype": archetype_of[layout]} if layout in archetype_of else {}),
+                          "n": len(runs), "exploratory": len(runs) < S.EXPLORATORY_BELOW,
                           "runs": [{"seed": r["seed"], "noFix": r["metrics"]["noFix"], "recovered": r["metrics"]["recovered"],
                                     "metrics": {k: v for k, v in r["metrics"].items() if k not in ("noFix", "recovered")}}
                                    for r in runs], "summary": summary})
     aggregates = []
     for sid in strategies:
         groups: Dict[tuple, List[List[dict]]] = {}
+        stores: Dict[str, set] = {}
         for (layout, scenario, world, s, family), runs in cells.items():
             if s != sid:
                 continue
             groups.setdefault(("scenario", scenario), []).append(runs)
             groups.setdefault(("family", family), []).append(runs)
+            if layout in archetype_of:                      # store families: one more level, the stores of one archetype (EP-83 D7)
+                groups.setdefault(("archetype", archetype_of[layout]), []).append(runs)
+                stores.setdefault(archetype_of[layout], set()).add(layout)
         for (kind, name), group_cells in sorted(groups.items()):
             agg = S.aggregate(group_cells, seed, f"{suite}|agg|{sid}|{kind}|{name}", B)
+            extra = {"archetype": name, "stores": len(stores[name])} if kind == "archetype" else {}
             aggregates.append({"strategy": sid, "scenario": name if kind == "scenario" else None,
-                               "family": name if kind == "family" else None, **agg})
+                               "family": name if kind == "family" else None, **extra, **agg})
     comparisons = []
     if len(strategies) > 1:
         base = strategies[0]
@@ -220,7 +227,8 @@ def assemble(m: dict, suite: str, results: Sequence[dict], strategies: Sequence[
 
 def run_suite(m: dict, suite: str, binary: Path, strategies: Optional[Sequence[str]] = None, seeds_limit: Optional[int] = None,
               jobs: int = 1, work: Optional[Path] = None, keep_replay: Optional[Path] = None, keep_going: bool = False,
-              external_result: Optional[dict] = None, resamples: Optional[int] = None, progress=None) -> Tuple[dict, dict, List[str]]:
+              external_result: Optional[dict] = None, resamples: Optional[int] = None, progress=None,
+              verify_families: bool = True, provenance: Optional[dict] = None) -> Tuple[dict, dict, List[str]]:
     """Returns (result, run info with timing, failures)."""
     strategies = tuple(strategies) if strategies else tuple(m["suites"][suite]["strategies"])
     specs = C.expand(m, suite, seeds_limit)
@@ -261,8 +269,8 @@ def run_suite(m: dict, suite: str, binary: Path, strategies: Optional[Sequence[s
     results.sort(key=lambda r: (r["spec"].layout, r["spec"].scenario, r["spec"].world, r["spec"].seed))
     blind = {"runs": len(results), "truthLinesPassed": sum(r["truthLinesPassed"] for r in results),
              "truthLinesRemoved": sum(r["truthLinesRemoved"] for r in results)}
-    checks = A.run_checks(m, suite, strategies, blind=blind, external_result=external_result)
-    result = assemble(m, suite, results, strategies, R.identity(binary), checks, resamples)
+    checks = A.run_checks(m, suite, strategies, blind=blind, external_result=external_result, verify_families=verify_families)
+    result = assemble(m, suite, results, strategies, R.attach_provenance(R.identity(binary), provenance), checks, resamples)
     info = {"schema": "indooro-benchmark-run/1", "origin": ORIGIN, "suite": suite, "recordings": len(results),
             "strategies": list(strategies), "wallSeconds": round(time.perf_counter() - t0, 3), "jobs": jobs,
             "generateSeconds": round(sum(r["timing"]["generateS"] for r in results), 3),

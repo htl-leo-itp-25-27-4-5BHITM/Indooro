@@ -2,7 +2,9 @@ package at.htl.admin.service;
 
 import at.htl.admin.dto.AdminLogDtos;
 import at.htl.admin.entity.AuditLogEntity;
+import at.htl.admin.entity.StoreEntity;
 import at.htl.admin.repository.AuditLogRepository;
+import at.htl.admin.repository.StoreRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.security.identity.SecurityIdentity;
@@ -40,6 +42,10 @@ public class AuditLogService {
     @Inject
     AdminAccessService adminAccessService;
 
+    @Inject
+    StoreRepository storeRepository;
+
+    /** Global entry (no store or region scope). */
     @Transactional
     public void log(String entityType,
                     UUID entityId,
@@ -47,8 +53,19 @@ public class AuditLogService {
                     String summary,
                     Object before,
                     Object after) {
+        log(AuditScope.NONE, entityType, entityId, action, summary, before, after);
+    }
+
+    @Transactional
+    public void log(AuditScope scope,
+                    String entityType,
+                    UUID entityId,
+                    String action,
+                    String summary,
+                    Object before,
+                    Object after) {
         Actor actor = currentActor();
-        persist(actor.role(), actor.label(), actor.subject(), entityType, entityId, action, summary, before, after);
+        persist(scope, actor.role(), actor.label(), actor.subject(), entityType, entityId, action, summary, before, after);
     }
 
     /**
@@ -62,7 +79,28 @@ public class AuditLogService {
                            String summary,
                            Object before,
                            Object after) {
-        persist(admin.role().value(), admin.username(), admin.subject(), entityType, entityId, action, summary, before, after);
+        logByAdmin(AuditScope.NONE, admin, entityType, entityId, action, summary, before, after);
+    }
+
+    @Transactional
+    public void logByAdmin(AuditScope scope,
+                           CurrentAdminUser admin,
+                           String entityType,
+                           UUID entityId,
+                           String action,
+                           String summary,
+                           Object before,
+                           Object after) {
+        persist(scope, admin.role().value(), admin.username(), admin.subject(), entityType, entityId, action, summary, before, after);
+    }
+
+    /** Scope of a store known only by id (store and its current region); {@link AuditScope#NONE} if unknown. */
+    public AuditScope scopeOfStore(UUID storeId) {
+        if (storeId == null) {
+            return AuditScope.NONE;
+        }
+        StoreEntity store = storeRepository.findById(storeId);
+        return store == null ? AuditScope.NONE : AuditScope.of(store);
     }
 
     /**
@@ -85,7 +123,8 @@ public class AuditLogService {
         }
     }
 
-    private void persist(String actorRole,
+    private void persist(AuditScope scope,
+                         String actorRole,
                          String actorLabel,
                          String actorSubject,
                          String entityType,
@@ -95,6 +134,9 @@ public class AuditLogService {
                          Object before,
                          Object after) {
         AuditLogEntity entry = new AuditLogEntity();
+        AuditScope effective = scope == null ? AuditScope.NONE : scope;
+        entry.storeId = effective.storeId();
+        entry.regionId = effective.regionId();
         entry.entityType = entityType;
         entry.entityId = entityId;
         entry.action = action;

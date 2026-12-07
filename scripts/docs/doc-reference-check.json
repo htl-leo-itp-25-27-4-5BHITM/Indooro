@@ -4,12 +4,27 @@
     "docs/*.md",
     "tools/beacon-lab/docs/*.md",
     "scripts/**/README.md",
-    "spatial/README.md"
+    "spatial/README.md",
+    "README.md",
+    "HANDOFF.md",
+    "DEPLOYMENT.md",
+    "recording/README.md",
+    "pilot-showcase/README.md",
+    "docs/admin-rebuild/*.md",
+    "tools/sim-lab/docs/*.md"
   ],
   "exclude": [
     {
       "glob": "docs/pilot-readiness/0?_*.md",
       "reason": "Dated analyses 01 to 08 of 2026-10 describe the tree of that day and name files, branches and worktrees that no longer exist."
+    },
+    {
+      "glob": "docs/RUNBOOK.md",
+      "reason": "Dated snapshot (Stand 2026-09-21, history banner): names the removed branch openspec/full-sync-2026-09-21, a trashed archive and an uncommitted guide as events."
+    },
+    {
+      "glob": "docs/admin-rebuild/VERIFICATION_REPORT.md",
+      "reason": "Dated verification report, Stand 2026-10-16, of the closed branch codex/admin-platform-rebuild; history is not rewritten."
     }
   ],
   "allow": [
@@ -40,21 +55,6 @@
     },
     {
       "doc": "docs/PROJECT_HANDOVER.md",
-      "token": "documentation/LEOCLOUD_HOSTING_GUIDE_GENERAL.md",
-      "reason": "File is deliberately not committed (RUNBOOK 0.4); the text says so."
-    },
-    {
-      "doc": "docs/RUNBOOK.md",
-      "token": "openspec/full-sync-2026-09-21",
-      "reason": "Branch name, not a path."
-    },
-    {
-      "doc": "docs/RUNBOOK.md",
-      "token": "swift/indooro-EinkaeuferFinal.zip",
-      "reason": "Archive was moved to the trash and is git-ignored (swift/*.zip); named as history."
-    },
-    {
-      "doc": "docs/RUNBOOK.md",
       "token": "documentation/LEOCLOUD_HOSTING_GUIDE_GENERAL.md",
       "reason": "File is deliberately not committed (RUNBOOK 0.4); the text says so."
     },
@@ -99,9 +99,24 @@
       "reason": "Directory the operator creates locally for incoming recordings; not committed."
     },
     {
-      "doc": "scripts/pilot-data/README.md",
-      "token": "backend/indooro_server/demoproducts.ndjson",
-      "reason": "Documented as obsolete in the text; the file is no longer in the repository."
+      "doc": "docs/admin-rebuild/DEVELOPER_OPERATIONS.md",
+      "token": "backend/indooro_server/src/main/resources/META-INF/resources/admin/next/",
+      "reason": "Build output of npm run package:candidate; not committed."
+    },
+    {
+      "doc": "pilot-showcase/README.md",
+      "token": "backend/indooro_server/src/main/resources/META-INF/resources/showcase/",
+      "reason": "Copy of pilot-showcase made by the image build; git-ignored (.gitignore line 95)."
+    },
+    {
+      "doc": "tools/sim-lab/docs/BENCHMARK.md",
+      "token": "tools/sim-lab/.work",
+      "reason": "Default work directory of the simulation lab; git-ignored (.gitignore line \"/tools/sim-lab/.work/\")."
+    },
+    {
+      "doc": "tools/sim-lab/docs/SENSITIVITY.md",
+      "token": "tools/sim-lab/.work",
+      "reason": "Default work directory of the simulation lab; git-ignored (.gitignore line \"/tools/sim-lab/.work/\")."
     }
   ]
 }

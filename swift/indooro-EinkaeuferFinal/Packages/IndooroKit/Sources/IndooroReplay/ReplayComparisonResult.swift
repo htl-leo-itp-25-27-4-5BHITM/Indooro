@@ -32,6 +32,8 @@ public struct ReplayComparisonResult {
     public let strategies: [ReplayStrategyInfo]
     let epochs: [ReplayEpoch]
     let metricsByStrategy: [PositioningStrategyID: PathMetrics]
+    /// `nil` when the replay ran without a device offset table.
+    public let deviceOffsets: ReplayDeviceOffsets?
 
     init(
         recordingName: String,
@@ -43,8 +45,10 @@ public struct ReplayComparisonResult {
         config: StabilizedNavigationConfig,
         truth: TruthTrack,
         strategies: [ReplayStrategyInfo],
-        runs: [PositioningStrategyID: [StrategyEpoch]]
+        runs: [PositioningStrategyID: [StrategyEpoch]],
+        deviceOffsets: ReplayDeviceOffsets? = nil
     ) {
+        self.deviceOffsets = deviceOffsets
         self.recordingName = recordingName
         self.recordingLineCount = recordingLineCount
         self.recordingSHA256 = recordingSHA256

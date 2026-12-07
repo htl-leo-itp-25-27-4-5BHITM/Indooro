@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: Indooro API
-  version: 2026.12.06
+  version: 2026.12.07.1
   summary: Shared HTTP contract of the Indooro backend (Quarkus) for the iOS client, the Admin Platform, and the customer web page.
   description: |
     Hand-reviewed contract for the current implementation in
@@ -13,6 +13,10 @@ info:
     - `x-indooro-access`: effective access class today
       (`public`, `authenticated`, `role:admin`, `role:admin|region-manager`, `role:admin|region-manager|store-manager`).
       Region and store scope is enforced additionally by `AdminAccessService` for non-admin roles.
+      The roles `store-editor` and `store-viewer` are store-scoped like `store-manager`: `store-viewer` may call
+      read operations only, `store-editor` may not update or archive the store or archive a beacon
+      (matrix in `docs/RUNBOOK.md`); operations classed `role:admin|region-manager|store-manager` are open to
+      them only where the resource annotation lists them.
     - `x-indooro-consumers`: known shipped consumers (`ios`, `admin-ui`, `customer-web`, `api-tests`, `none`).
     - `x-indooro-findings` (optional): audit finding ids from `docs/audit/CODE_AUDIT.md`.
 
@@ -36,6 +40,8 @@ tags:
     description: Anonymous published recipe catalog.
   - name: mobile-upsell
     description: Anonymous upsell planning, telemetry, and dismissals.
+  - name: mobile-offers
+    description: Anonymous list of the offers valid today in a released store.
   - name: catalog
     description: Product and category catalog (OpenSearch).
   - name: legacy-layout
@@ -157,6 +163,147 @@ paths:
                   - no-cache
         "404":
           $ref: "#/components/responses/NotFound"
+  /api/mobile/stores/{storeId}/offers:
+    get:
+      tags:
+        - mobile-offers
+      operationId: listMobileStoreOffers
+      summary: Offers valid today (store-local day, Europe/Vienna) of an active, released store.
+      description: Only offers whose state is VALID and whose product still exists in the store (and whose stored productKey, if any, equals the product's key). At most 200 entries, sorted by validTo, then productName. `placement` is null when no place resolves against the active layout; `routeStop` is true only when the offer is flagged and a place was resolved. Unknown, inactive or unreleased stores answer 404. When the product catalogue is unreachable the answer is 503 (no list without product names).
+      parameters:
+        - $ref: "#/components/parameters/StoreIdPath"
+      responses:
+        "200":
+          description: Offers valid today.
+          headers:
+            Cache-Control:
+              description: Always `no-cache`.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MobileOffersResponse"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /api/mobile/stores/{storeId}/offline-package/manifest:
+    get:
+      tags:
+        - mobile-stores
+      operationId: getOfflinePackageManifest
+      summary: Versions of the three parts of the offline store package.
+      description: |
+        The manifest lists layout, beacons and catalogue with a content version (SHA-256 of the part body) each, and a `packageVersion` over all three. It has no timestamp: identical data gives identical bytes. The catalogue part is cached on the server for a short time, so the manifest is "at least this fresh". 503 (with `Retry-After`) when the search index is not reachable; no manifest with a made-up catalogue entry is ever returned.
+      parameters:
+        - $ref: "#/components/parameters/StoreIdPath"
+        - name: If-None-Match
+          in: header
+          required: false
+          description: ETag from an earlier response. Quoted, weak (W/) or a comma-separated list; `*` matches any current manifest. A match answers 304 without body.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Manifest of the offline store package.
+          headers:
+            ETag:
+              description: Strong entity tag, the quoted `packageVersion`.
+              schema:
+                type: string
+            Cache-Control:
+              description: Always `no-cache`; clients revalidate with If-None-Match.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OfflinePackageManifest"
+        "304":
+          description: Not modified. The packageVersion named in If-None-Match is still current; no body.
+          headers:
+            ETag:
+              description: Current entity tag.
+              schema:
+                type: string
+            Cache-Control:
+              description: Always `no-cache`.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/OfflinePackageUnavailable"
+  /api/mobile/stores/{storeId}/offline-package/parts/{part}:
+    get:
+      tags:
+        - mobile-stores
+      operationId: getOfflinePackagePart
+      summary: One part of the offline store package as canonical JSON.
+      description: |
+        Canonical JSON: object keys sorted, arrays in their defined order, compact, UTF-8. The SHA-256 of the body equals the part `version` of the manifest and the quoted `ETag`. `layout` has the shape of `MobileLayoutResponse`, `beacons` of `OfflineBeaconsPart`, `catalogue` of `OfflineCataloguePart`. Only `catalogue` can answer 503.
+      parameters:
+        - $ref: "#/components/parameters/StoreIdPath"
+        - name: part
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - layout
+              - beacons
+              - catalogue
+        - name: If-None-Match
+          in: header
+          required: false
+          description: ETag from an earlier response. Quoted, weak (W/) or a comma-separated list; `*` matches any current part. A match answers 304 without body.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Canonical JSON of the requested part.
+          headers:
+            ETag:
+              description: Strong entity tag, the quoted part version (SHA-256 hex of the body).
+              schema:
+                type: string
+            Cache-Control:
+              description: Always `no-cache`; clients revalidate with If-None-Match.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/MobileLayoutResponse"
+                  - $ref: "#/components/schemas/OfflineBeaconsPart"
+                  - $ref: "#/components/schemas/OfflineCataloguePart"
+        "304":
+          description: Not modified. The version named in If-None-Match is still current; no body.
+          headers:
+            ETag:
+              description: Current entity tag.
+              schema:
+                type: string
+            Cache-Control:
+              description: Always `no-cache`.
+              schema:
+                type: string
+                enum:
+                  - no-cache
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/OfflinePackageUnavailable"
   /api/mobile/recipes:
     get:
       tags:
@@ -366,6 +513,36 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "500":
           $ref: "#/components/responses/ServerError"
+  /api/products/by-ids:
+    get:
+      tags:
+        - catalog
+      operationId: getProductsByIds
+      summary: Several products of one store by id, in the shopper view.
+      description: "Returns the products with the given ids in request order; unknown ids are absent. Same store parameters and fail-closed store scope as the other public product reads. Products are in the shopper view: a `RELOCATED` product carries its temporary shelf as `layoutCode`. At most 100 distinct ids; more, or a non-numeric id, is a 400."
+      parameters:
+        - name: ids
+          in: query
+          required: true
+          description: Comma separated positive product ids (at most 100 distinct).
+          schema:
+            type: string
+            minLength: 1
+        - $ref: "#/components/parameters/StoreIdTextQuery"
+        - $ref: "#/components/parameters/StoreCodeQuery"
+      responses:
+        "200":
+          description: The found products in request order.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/ServerError"
   /api/layout/current:
     get:
       tags:
@@ -507,6 +684,13 @@ components:
             - DUPLICATE
             - CATALOG_UNAVAILABLE
             - STORE_REQUIRED
+            - OFFER_PRODUCT_UNKNOWN
+            - OFFER_PERIOD_INVALID
+            - OFFER_PRICE_INVALID
+            - OFFER_LABEL_INVALID
+            - OFFER_OVERLAP
+            - PLACEMENT_NO_SHELF
+            - NO_ACTIVE_LAYOUT
         violations:
           type: array
           description: Only with `code` `VALIDATION_FAILED`; sorted by `field`, then `message`; at most 100 entries.
@@ -567,6 +751,35 @@ components:
             - string
             - "null"
           description: "Stable external product key in canonical form: a GTIN left-padded to 14 digits, or a retailer article number in upper case (1 to 40 characters of A-Z 0-9 . _ / -). At most one product per store has a given key. Null when the product has none."
+        availability:
+          type:
+            - string
+            - "null"
+          enum:
+            - UNAVAILABLE
+            - RELOCATED
+            - null
+          description: Absent (the key is not sent) means available and in place. Written only by `POST /api/admin/products/availability`; whole-document writes keep the stored value and ignore this field in the request. Public reads show a `RELOCATED` product with its temporary shelf in `layoutCode`; `UNAVAILABLE` products keep their home `layoutCode`.
+        availabilityReason:
+          type:
+            - string
+            - "null"
+          enum:
+            - OUT_OF_STOCK
+            - DISCONTINUED
+            - null
+          description: Only with `UNAVAILABLE`.
+        relocatedLayoutCode:
+          type:
+            - string
+            - "null"
+          description: Temporary shelf, only with `RELOCATED`. Returned by admin reads; public reads move it into `layoutCode` and omit this field.
+        availabilityUpdatedAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Server time (UTC) of the last availability change.
     LayoutElement:
       type: object
       additionalProperties: true
@@ -767,6 +980,142 @@ components:
           type: boolean
         layout:
           $ref: "#/components/schemas/LayoutDocument"
+    OfflinePackageManifest:
+      type: object
+      required:
+        - format
+        - storeId
+        - packageVersion
+        - parts
+      properties:
+        format:
+          type: string
+          enum:
+            - indooro-offline-store-package/1
+        storeId:
+          type: string
+          format: uuid
+        packageVersion:
+          type: string
+          description: Hex SHA-256 of the UTF-8 text `indooro-offline-store-package/1\nlayout:<v>\nbeacons:<v>\ncatalogue:<v>\n`.
+        parts:
+          type: array
+          description: Exactly layout, beacons, catalogue in this order.
+          items:
+            $ref: "#/components/schemas/OfflinePackageManifestPart"
+    OfflinePackageManifestPart:
+      type: object
+      required:
+        - name
+        - version
+        - bytes
+        - count
+        - truncated
+      properties:
+        name:
+          type: string
+          enum:
+            - layout
+            - beacons
+            - catalogue
+        version:
+          type: string
+          description: Hex SHA-256 of the part body.
+        bytes:
+          type: integer
+          format: int32
+          description: Length of the part body in bytes.
+        count:
+          type:
+            - integer
+            - "null"
+          format: int32
+          description: Number of entries; null for layout.
+        truncated:
+          type: boolean
+          description: True when the catalogue hit the limit of 10000 products.
+    OfflineBeaconsPart:
+      type: object
+      required:
+        - storeId
+        - beacons
+      properties:
+        storeId:
+          type: string
+          format: uuid
+        beacons:
+          type: array
+          description: Sorted by uuid, major, minor (null first), beaconCode.
+          items:
+            $ref: "#/components/schemas/OfflineBeaconEntry"
+    OfflineBeaconEntry:
+      type: object
+      required:
+        - beaconCode
+        - uuid
+        - major
+        - minor
+      properties:
+        beaconCode:
+          type: string
+        uuid:
+          type: string
+          description: Lowercase 32-character hexadecimal UUID without hyphens.
+        major:
+          type:
+            - integer
+            - "null"
+          format: int32
+        minor:
+          type:
+            - integer
+            - "null"
+          format: int32
+    OfflineCataloguePart:
+      type: object
+      required:
+        - storeId
+        - storeCode
+        - truncated
+        - products
+      properties:
+        storeId:
+          type: string
+          format: uuid
+        storeCode:
+          type:
+            - string
+            - "null"
+        truncated:
+          type: boolean
+          description: True when more than 10000 products exist; the part holds the 10000 with the lowest ids.
+        products:
+          type: array
+          description: Sorted by id ascending.
+          items:
+            $ref: "#/components/schemas/OfflineCatalogueProduct"
+    OfflineCatalogueProduct:
+      type: object
+      required:
+        - id
+        - name
+        - price
+        - layoutCode
+      properties:
+        id:
+          type: integer
+          format: int32
+        name:
+          type: string
+        price:
+          type:
+            - number
+            - "null"
+          format: double
+        layoutCode:
+          type:
+            - string
+            - "null"
     RecipeTag:
       type: object
       properties:
@@ -1345,6 +1694,78 @@ components:
           minimum: 1
           maximum: 30
           description: Default 240 when null. The iOS client sends 1440, which is rejected (finding API-01).
+    MobilePlacement:
+      type: object
+      required:
+        - layoutCode
+        - shelfElementId
+      properties:
+        layoutCode:
+          type: string
+        shelfElementId:
+          type: string
+          description: Id of the shelf element of the active layout; smallest id in string order when several match.
+    MobileOffer:
+      type: object
+      required:
+        - id
+        - productId
+        - offerPrice
+        - label
+        - validTo
+        - routeStop
+      properties:
+        id:
+          type: string
+          format: uuid
+        productId:
+          type: integer
+          format: int32
+        productKey:
+          type:
+            - string
+            - "null"
+        productName:
+          type: string
+        regularPrice:
+          type:
+            - number
+            - "null"
+          format: double
+        offerPrice:
+          type: number
+          description: EUR with 2 decimals. Show as Angebot only, no legal price statement.
+        label:
+          type: string
+          description: Plain text; clients must not render HTML.
+        validTo:
+          type: string
+          format: date
+        placement:
+          oneOf:
+            - $ref: "#/components/schemas/MobilePlacement"
+            - type: "null"
+        routeStop:
+          type: boolean
+    MobileOffersResponse:
+      type: object
+      required:
+        - storeId
+        - date
+        - offers
+      properties:
+        storeId:
+          type: string
+          format: uuid
+        date:
+          type: string
+          format: date
+          description: Store-local day (Europe/Vienna) the list is valid for.
+        offers:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/MobileOffer"
   responses:
     BadRequest:
       description: Request rejected by service validation.
@@ -1384,6 +1805,24 @@ components:
             $ref: "#/components/schemas/ApiErrorResponse"
     ServerError:
       description: Unexpected error.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorResponse"
+    ServiceUnavailable:
+      description: Product catalog not reachable.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiErrorResponse"
+    OfflinePackageUnavailable:
+      description: The search index is not reachable. Retry later; layout and beacons parts are still served.
+      headers:
+        Retry-After:
+          required: true
+          description: Seconds until the client may retry (30).
+          schema:
+            type: integer
       content:
         application/json:
           schema:

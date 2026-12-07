@@ -1,5 +1,6 @@
 import XCTest
 import IndooroModels
+import IndooroPropertyKit
 #if canImport(simd)
 import simd
 #endif
@@ -43,15 +44,10 @@ final class SIMDShimTests: XCTestCase {
 
     #if canImport(simd)
     func testEquivalenceWithSystemSIMD() {
-        var state: UInt64 = 0x1234_5678_9ABC_DEF0
+        var rng = SplitMix64(seed: 0x1234_5678_9ABC_DEF0)
         func next() -> Float {
             // SplitMix64 mapped to -50...50
-            state &+= 0x9E37_79B9_7F4A_7C15
-            var z = state
-            z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
-            z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
-            z ^= z >> 31
-            return Float(Double(z >> 11) / Double(1 << 53)) * 100 - 50
+            Float(rng.nextUnit()) * 100 - 50
         }
         for _ in 0..<10_000 {
             let a = SIMD2<Float>(next(), next())

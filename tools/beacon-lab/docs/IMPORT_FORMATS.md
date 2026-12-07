@@ -62,9 +62,16 @@ Zwei Varianten, beide mit derselben Spaltenzuordnung/Synonymliste wie CSV (Schl�
 ```
 
 Referenzen dürfen als `x`/`y`, `refX`/`refY` oder `position: {x, y}` angegeben sein. Optional ein Wrapper `{ "run": {…} }`.
-`origin`, `runName`, `kind` erscheinen als Vorschläge in `ImportOutcome.suggested`. Ein **Kampagnen-Bundle**
+`origin`, `runName`, `kind` erscheinen als Vorschläge in `ImportOutcome.suggested`. `origin` (Wurzel und Zeilen) ist einer der fünf
+Werte `real`, `synthetic`, `simulated`, `external`, `unknown` (Schreibweisen siehe unten); die Wurzel-Herkunft wird mit den
+Zeilen-Herkünften zusammengeführt, es gilt die am wenigsten gemessene. Ein **Kampagnen-Bundle**
 (`schema: indooro-positioning-lab/campaign-bundle`) ist keine Messdatei und wird mit `wrong-file-kind` abgelehnt – es
 wird über `parseCampaignBundle` geladen.
+
+**Herkunft in CSV und JSON.** Erlaubte Schreibweisen (ohne Groß-/Kleinschreibung, Leerraum außen ignoriert): `real` (auch `echt`,
+`echtdaten`, `measured`, `gemessen`), `synthetic` (`synthetisch`), `simulated` (`simuliert`), `external` (`extern`), `unknown`
+(`unbekannt`). Leere Zellen zählen nicht. Der Import-Assistent übernimmt die Herkunft der Datei; nennt die Datei keine, steht er
+auf `unknown` (Dateiname `synthetic…`/`synthetisch…`: `synthetic`). `real` kommt aus der Datei oder aus der bewussten Wahl.
 
 ### c) Indooro-Aufzeichnung (JSON Lines)
 
@@ -133,6 +140,9 @@ verworfen, aber Nutzer muss es sehen, **info** = Hinweis.
 | `relative-time` | info | Zeit als relative Sekunden gelesen |
 | `possible-milliseconds` | warning | Relative Zeitstempel unplausibel (Median-Abstand je Beacon ≥ 50 s oder Dauer > 10⁵ s) – vermutlich Millisekunden. **Keine** automatische Umrechnung. |
 | `many-duplicates` | warning | Mehr als 5 % exakte Duplikate entfernt – bei grober Zeitauflösung können das echte Pakete sein |
+| `origin-column-not-measured` | warning | Spalte/Feld `origin` kennzeichnet die Daten als `simulated`, `external` oder `unknown` → Lauf wird mit dieser Herkunft vorgeschlagen, nie als gemessen |
+| `origin-column-unrecognised` | warning | `origin` enthält einen Wert außerhalb der erlaubten Schreibweisen → zählt als `unknown`, wird nie geraten |
+| `mixed-origin-column` | warning | `origin` hat mehrere verschiedene Werte (Zeilen, oder JSON-Wurzel und Zeilen) → es gilt die am wenigsten gemessene (Reihenfolge `unknown`, `synthetic`, `simulated`, `external`, `real`) |
 | `synthetic-origin-column` | warning | Spalte `origin` kennzeichnet Zeilen als synthetisch (z. B. re-importierter Lab-Export) → Lauf wird als SYNTHETISCH vorgeschlagen |
 | `unmatched-ibeacon` | info | `scan`-Zeilen (Major‑Minor ohne Layout-Zuordnung) nicht übernommen |
 | `ignored-lines` / `unknown-line-type` | info | `step`/`heading`/`event` bzw. unbekannte Zeilentypen ignoriert |
@@ -230,7 +240,8 @@ Normativ: `recording/README.md`. Zusaetzlich zu Version 2 liest der Import:
 | `session.source` | Info `recording-source` (Generator, Seed, Szenario bzw. Datensatz, Lizenz), gespeichert in der Provenienz |
 | `session.role` `exploration`, `shadowMode` | Rolle Exploration (weder Kalibrierung noch Evaluation) |
 | `shadow` | gezaehlt, Info `shadow-lines`, nicht als Messwerte importiert, keine Warnung vor unbekanntem Typ |
-| `truth.kind` `continuous` | als Referenzpunkt ohne Marker uebernommen, Info `continuous-truth`, nicht als Marker gezaehlt |
+| `truth.kind` `continuous` | nur bei Herkunft `simulated` oder `external`: als **Wahrheitsspur** des Laufs (`continuousTruth`, nach Zeit sortiert) uebernommen, nie als Referenzpunkt oder Marker (Marker- und Referenzzahl unabhaengig von der Zahl der Spurzeilen). Info `continuous-truth`, bei gleichen Zeiten Info `continuous-truth-duplicate-time`. Bei `measured`, unbekannter Herkunft, `/2` oder ohne `session`: Zeilen verworfen, `continuous-truth-ignored` (Warnung bei `measured`, sonst Info) |
+| `truth` ohne `kind` | Marker (Referenzpunkt), nie Spurpunkt |
 | andere `schema`-Version | Warnung `unknown-recording-schema`, gelesen wie `/3` |
 
 Nur eine als `real` uebernommene Aufnahme mit ausdruecklichem `origin: measured` gilt als belegte Messaufnahme.

@@ -21,7 +21,7 @@ Every mutation of regions, stores, beacons, beacon assignments, layout versions,
 ## ADDED Requirements
 
 ### Requirement: Audit rows are append-only
-The database SHALL reject every UPDATE of an `audit_logs` row and every DELETE of an `audit_logs` row unless the transaction has set the setting `indooro.audit_purge` to `on`. The application SHALL NOT set that setting in this change. The guard protects against application errors and mistaken statements; it does not claim to protect against a database owner who drops the trigger.
+The database SHALL reject every UPDATE of an `audit_logs` row and every DELETE of an `audit_logs` row unless the transaction has set the setting `indooro.audit_purge` to `on` (DELETE) or, for an UPDATE that changes only `actor_label`, `actor_subject`, `summary`, `before_json` and `after_json`, the setting `indooro.audit_anonymise` to `on` (used by the opt-in retention step `audit-actors` of `add-privacy-and-retention-controls`). The application SHALL NOT set `indooro.audit_purge` in this change. The guard protects against application errors and mistaken statements; it does not claim to protect against a database owner who drops the trigger.
 
 #### Scenario: Update is rejected
 - **GIVEN** an existing audit row in a PostgreSQL database migrated with Flyway

@@ -1,0 +1,27 @@
+{
+  "entries" : [
+    {
+      "beacons" : 4,
+      "cells" : 22,
+      "offsetDb" : -8,
+      "pairs" : 38,
+      "receiver" : "sim-m8",
+      "sigmaDb" : 0,
+      "source" : "rssi",
+      "standardErrorDb" : 0
+    },
+    {
+      "beacons" : 0,
+      "cells" : 0,
+      "offsetDb" : 0,
+      "pairs" : 0,
+      "receiver" : "sim-ref",
+      "sigmaDb" : 0,
+      "source" : "rssi",
+      "standardErrorDb" : 0
+    }
+  ],
+  "origin" : "simulated",
+  "reference" : "sim-ref",
+  "schema" : "indooro-device-rssi-offsets/1"
+}

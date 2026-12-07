@@ -15,6 +15,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -22,6 +23,7 @@ class DataRetentionJobTest {
 
     private DataRetentionService retention;
     private LayoutService layoutService;
+    private LayoutVersionRetention layoutVersionRetention;
     private DataRetentionJob job;
 
     @BeforeEach
@@ -30,7 +32,9 @@ class DataRetentionJobTest {
         layoutService = mock(LayoutService.class);
         job = new DataRetentionJob();
         job.dataRetentionService = retention;
+        layoutVersionRetention = mock(LayoutVersionRetention.class);
         job.layoutService = layoutService;
+        job.layoutVersionRetention = layoutVersionRetention;
         job.upsellCacheDays = 1;
         job.upsellEventsDays = 180;
         job.upsellDismissalsDays = 30;
@@ -119,5 +123,40 @@ class DataRetentionJobTest {
         assertEquals(3L, job.runLog.last("upsell-cache").changed());
         assertTrue(job.runLog.last("upsell-dismissals").ok());
         assertTrue(job.runLog.last("legacy-layout-versions").ok());
+    }
+
+    @Test
+    void layoutVersionsStepIsSkippedAtZero() {
+        job.layoutVersionsPerStore = 0;
+
+        job.purge();
+
+        verify(layoutVersionRetention, never()).purgeAll(anyInt());
+        assertNull(job.runLog.last("layout-versions"));
+    }
+
+    @Test
+    void layoutVersionsStepRunsOnceWithConfiguredCountAndRecordsRows() {
+        job.layoutVersionsPerStore = 7;
+        when(layoutVersionRetention.purgeAll(7)).thenReturn(9L);
+
+        job.purge();
+
+        verify(layoutVersionRetention, times(1)).purgeAll(7);
+        assertEquals(9L, job.runLog.last("layout-versions").changed());
+        assertTrue(job.runLog.last("layout-versions").ok());
+    }
+
+    @Test
+    void failingLayoutVersionsStepIsRecordedFailedAndLaterStepsStillRun() {
+        job.layoutVersionsPerStore = 7;
+        job.auditActorDays = 365;
+        when(layoutVersionRetention.purgeAll(anyInt())).thenThrow(new IllegalStateException("1 store skipped"));
+
+        job.purge();
+
+        assertFalse(job.runLog.last("layout-versions").ok());
+        verify(retention).anonymiseAuditActors(any(Instant.class), eq(365));
+        assertTrue(job.runLog.last("audit-actors").ok());
     }
 }

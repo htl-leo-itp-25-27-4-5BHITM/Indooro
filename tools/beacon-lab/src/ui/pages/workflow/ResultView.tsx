@@ -5,7 +5,7 @@ import { EstimateLayer, EstimateLegend, ErrorVectorLayer, FloorPlanMap, Referenc
 import { CdfChart, LineChart, type LineSeries } from "../../charts";
 import { Callout, Card, DataTable, DYNAMIC_METRIC_DEFINITIONS, ERROR_METRIC_DEFINITIONS, StatTile, withinLabel, type DataColumn } from "../../components";
 import { useNarrow } from "./useNarrow";
-import { isNotMeasurement } from "../../../core/origin";
+import { isNotMeasurement, originLabel } from "../../../core/origin";
 
 function fmt(v: number | null | undefined, digits = 2): string {
   // German number format, consistent with the comparison tables (src/ui/pages/analysis/format.ts)
@@ -72,6 +72,47 @@ export function MetricsGrid({ result }: { result: EvaluationResult }) {
   );
 }
 
+/**
+ * One row "Im richtigen Gang" (EP-87): share with Wilson interval, epochs, origin label and "Lab-Näherung".
+ * No pass/fail mark and no threshold. Without a layout document: one info line.
+ */
+export function AisleRow({ result, campaign }: { result: EvaluationResult; campaign: Campaign }) {
+  const a = result.aisle;
+  if (!a) {
+    if (campaign.layoutDocument !== undefined) return null;
+    return (
+      <p className="text-xs text-muted" data-testid="aisle-missing">
+        Gang-Auswertung: kein Layout mit Regalen (Layout-JSON importieren, dann steht „Im richtigen Gang“ zur Verfügung).
+      </p>
+    );
+  }
+  const w = a.walking;
+  const ci = (c: { low: number; high: number } | null) => (c ? ` [${pct(c.low)} – ${pct(c.high)}] %` : "");
+  return (
+    <div className="rounded-xl border border-line bg-white px-4 py-3 text-sm" data-testid="aisle-row">
+      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <span className="font-medium">Im richtigen Gang</span>
+        <span data-testid="aisle-share" className="font-mono">
+          {a.all.correctShare === null ? "–" : `${pct(a.all.correctShare)} %`}
+          {ci(a.all.correctCI)}
+        </span>
+        <span className="text-muted" data-testid="aisle-epochs">
+          {a.all.epochs} Epochen in Gängen ({a.all.wrong} anderer Gang, {a.all.undecided} kein Gang, {a.all.failed} Ausfall)
+        </span>
+        <span className="text-muted" data-testid="aisle-walking">
+          gehend: {w.correctShare === null ? "–" : `${pct(w.correctShare)} %`}
+          {ci(w.correctCI)} ({w.epochs} Epochen)
+        </span>
+      </div>
+      <p className="mt-1 text-xs text-muted" data-testid="aisle-label">
+        Herkunft: {originLabel(result.origin)} · Lab-Näherung (Zellenraster, {a.model.aisleCount} Gänge), nur Positionen verglichen; keine Schwelle, kein Urteil.
+        {a.truthOutsideAisle > 0 ? ` ${a.truthOutsideAisle} Epochen mit Wahrheit außerhalb der Gänge zählen nicht.` : ""}
+        {a.exploratory ? " Weniger als 100 Epochen in Gängen: explorativ, nicht belastbar." : ""}
+      </p>
+    </div>
+  );
+}
+
 export function ResultView({ result, run, campaign }: { result: EvaluationResult; run: MeasurementRun; campaign: Campaign }) {
   const narrow = useNarrow();
   const scale = campaign.floorPlan.scale;
@@ -112,6 +153,7 @@ export function ResultView({ result, run, campaign }: { result: EvaluationResult
       ) : (
         <MetricsGrid result={result} />
       )}
+      <AisleRow result={result} campaign={campaign} />
 
       {!noTruth && (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">

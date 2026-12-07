@@ -139,16 +139,20 @@ public class AccessAssignmentService {
                 }
                 assignment.region = requireActiveRegion(regionId);
             }
-            case STORE_MANAGER -> {
+            case STORE_MANAGER, STORE_EDITOR, STORE_VIEWER -> {
                 if (storeId == null) {
-                    throw badRequest("Ein Marktleiter (store-manager) braucht einen Markt.");
+                    throw badRequest("Ein " + storeRoleLabel(role) + " (" + role.value() + ") braucht einen Markt.");
                 }
                 if (regionId != null) {
-                    throw badRequest("Ein Marktleiter bekommt keine Region, nur einen Markt.");
+                    throw badRequest("Ein " + storeRoleLabel(role) + " bekommt keine Region, nur einen Markt.");
                 }
                 assignment.store = requireActiveStore(storeId);
             }
         }
+    }
+
+    private static String storeRoleLabel(AdminRole role) {
+        return role == AdminRole.STORE_MANAGER ? "Marktleiter" : "Marktmitarbeiter";
     }
 
     private RegionEntity requireActiveRegion(UUID regionId) {
@@ -176,7 +180,7 @@ public class AccessAssignmentService {
                 return role;
             }
         }
-        throw badRequest("Unbekannte Rolle. Erlaubt sind admin, region-manager oder store-manager.");
+        throw badRequest("Unbekannte Rolle. Erlaubt sind admin, region-manager, store-manager, store-editor oder store-viewer.");
     }
 
     static AccessAssignmentDtos.AccessAssignmentResponse toResponse(UserAccessAssignmentEntity entity) {

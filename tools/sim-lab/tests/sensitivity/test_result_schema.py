@@ -57,3 +57,17 @@ def test_benchmark_check_rejects_a_study_result(tiny_run, capsys):
     _, out, _ = tiny_run
     assert cli.main(["benchmark", "check", "--result", str(out / "result.json")]) == 2
     assert "schema" in capsys.readouterr().err
+
+
+def test_provenance_sample_validates_and_unknown_keys_do_not():
+    ok = json.loads((SAMPLES / "valid" / "provenance.json").read_text(encoding="utf-8"))
+    assert ok["replay"]["provenance"]["tree"] and SC.validate_result(ok) == []
+    bad = copy.deepcopy(ok)
+    bad["replay"]["provenance"]["extra"] = 1
+    assert SC.validate_result(bad)
+    bad = copy.deepcopy(ok)
+    bad["replay"]["provenance"]["tree"] = "nope"
+    assert SC.validate_result(bad)
+    null = copy.deepcopy(ok)
+    null["replay"]["provenance"] = None
+    assert SC.validate_result(null) == []

@@ -36,7 +36,7 @@
 
 - [x] 4.1 Add a script test (JUnit, no I/O beyond reading files) that runs the analyzer over every layout listed in audit 03 section 7 that exists in the repo and prints findings per file; commit the expected summary as `backend/indooro_server/src/test/resources/readiness/reachability-repo-layouts.json`.
 - [x] 4.2 Review each result: for real layout defects fix the fixture and note it in the PR; for rule false positives adjust the rule only with a vector case that documents why.
-- [ ] 4.3 Run `scripts/ops/full_run/run_full_local.sh` locally (needs Docker; (Lokal: Docker)) or the equivalent test slice; the synthetic market must stay GREEN or the PR must explain the new findings. Adjust `StoreOnboardingFullRunIT` expectations only for confirmed, fixed layout issues.
+- [x] 4.3 Run `scripts/ops/full_run/run_full_local.sh` locally (needs Docker; (Lokal: Docker)) or the equivalent test slice; the synthetic market must stay GREEN or the PR must explain the new findings. Adjust `StoreOnboardingFullRunIT` expectations only for confirmed, fixed layout issues. — lokal ausgeführt 2026-12-07: `scripts/ops/full_run/run_full_local.sh`: StoreOnboardingFullRunIT 1 Test grün, Readiness nach Import GREEN, BUILD SUCCESS
 
 ## 5. Admin UI
 

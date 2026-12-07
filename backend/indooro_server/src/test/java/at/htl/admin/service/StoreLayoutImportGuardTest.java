@@ -41,6 +41,8 @@ class StoreLayoutImportGuardTest {
 
     private static final String SHA = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
     private final UUID storeId = UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+    private final UUID regionId = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc");
+    private final AuditScope scope = new AuditScope(storeId, regionId);
     private final ObjectMapper mapper = new ObjectMapper();
     private final List<LayoutVersionEntity> versions = new ArrayList<>();
     private StoreLayoutAdminService service;
@@ -51,6 +53,8 @@ class StoreLayoutImportGuardTest {
         StoreEntity store = new StoreEntity();
         store.id = storeId;
         store.name = "Testmarkt";
+        store.region = new at.htl.admin.entity.RegionEntity();
+        store.region.id = regionId;
         store.status = RecordStatus.ACTIVE;
 
         LayoutVersionRepository repository = mock(LayoutVersionRepository.class);
@@ -77,6 +81,7 @@ class StoreLayoutImportGuardTest {
 
         service = new StoreLayoutAdminService();
         service.layoutVersionRepository = repository;
+        service.layoutPublicationRepository = org.mockito.Mockito.mock(at.htl.admin.repository.LayoutPublicationRepository.class);
         service.beaconAssignmentRepository = assignments;
         service.storeAdminService = storeAdmin;
         service.adminAccessService = mock(AdminAccessService.class);
@@ -106,6 +111,7 @@ class StoreLayoutImportGuardTest {
         assertEquals("Importierte Layouts werden nur als Entwurf gespeichert.", error.getMessage());
         assertTrue(versions.isEmpty());
         verify(audit, org.mockito.Mockito.never()).log(any(), any(), any(), any(), any(), any());
+        verify(audit, org.mockito.Mockito.never()).log(any(AuditScope.class), any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -130,7 +136,7 @@ class StoreLayoutImportGuardTest {
 
         ArgumentCaptor<Object> after = ArgumentCaptor.forClass(Object.class);
         ArgumentCaptor<String> summary = ArgumentCaptor.forClass(String.class);
-        verify(audit).log(eq("LAYOUT"), eq(draft.layoutId()), eq("CREATE"), summary.capture(), eq(null), after.capture());
+        verify(audit).log(eq(scope), eq("LAYOUT"), eq(draft.layoutId()), eq("CREATE"), summary.capture(), eq(null), after.capture());
         assertEquals("Layout-Entwurf aus Grundrissdatei importiert", summary.getValue());
         LayoutDtos.ImportedLayoutAudit payload = (LayoutDtos.ImportedLayoutAudit) after.getValue();
         assertEquals("plan.svg", payload.importSource().fileName());
@@ -143,7 +149,7 @@ class StoreLayoutImportGuardTest {
     void legacyClientWithoutImportSourceStillActivatesTheFirstSave() throws Exception {
         LayoutDtos.StoreLayoutResponse first = service.saveLayoutVersion(storeId, request(null, null));
         assertEquals("ACTIVE", first.status());
-        verify(audit).log(eq("LAYOUT"), eq(first.layoutId()), eq("ACTIVATE"), eq("Layout-Version gespeichert"), eq(null), any());
+        verify(audit).log(eq(scope), eq("LAYOUT"), eq(first.layoutId()), eq("ACTIVATE"), eq("Layout-Version gespeichert"), eq(null), any());
     }
 
     @Test

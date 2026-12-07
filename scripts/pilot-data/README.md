@@ -79,7 +79,7 @@ Optionen:
   Empfohlen für den Admin-Katalogimport.
 - `--format array`: ein JSON-Array. Empfohlen für `POST /api/products/bulk`.
 - `--format bulk-pairs`: Aktion und Dokument als Paare, wie
-  `backend/indooro_server/demoproducts.ndjson`. Veraltet, nur für OpenSearch `_bulk`.
+  `demoproducts.ndjson` (Repository-Wurzel). Veraltet, nur für OpenSearch `_bulk`.
 
 Das Skript liest CSV mit Trennzeichen `;` oder `,` und mit oder ohne BOM
 (Excel auf Windows). Was erkannt wurde, meldet es auf stderr.
@@ -99,6 +99,10 @@ Bei Erfolg zeigt das Skript eine Zusammenfassung: Zeilen, verwendete Regale,
 Regale ohne Produkte (mit Bezeichnung) und Anzahl automatisch vergebener IDs.
 Regale ohne Produkte sind keine Fehler, aber vor dem Pilot prüfen: Fehlt dort
 ein Sortiment, hat der Kunde später nichts zu finden.
+
+## Belegplan-PDF
+
+Ein Belegplan-PDF lässt sich seit dem Belegplan-Import (Produkte, Reiter „Belegplan (PDF)“) ebenfalls in den Abgleich mit dem Markt führen. Das PDF enthält keine Preise: neue Produkte brauchen eine Preisliste (`id;preis`), bekannte Produkte behalten ihren Preis. Siehe „Belegplan-PDF importieren“ in `docs/pilot-readiness/operations/CATALOG_REIMPORT.md`. Dieses Skript ist dafür nicht nötig.
 
 ## Import
 

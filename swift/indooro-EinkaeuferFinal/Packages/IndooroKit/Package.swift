@@ -26,11 +26,15 @@ let portableProducts: [Product] = [
     .library(name: "IndooroModels", type: .static, targets: ["IndooroModels"]),
     .library(name: "IndooroNavigation", type: .static, targets: ["IndooroNavigation"]),
     .library(name: "IndooroUpsell", type: .static, targets: ["IndooroUpsell"]),
+    // Offline store package: sync, verified storage, offline catalogue search (EP-74). Foundation only.
+    .library(name: "IndooroOfflinePackage", type: .static, targets: ["IndooroOfflinePackage"]),
     // Nur fuer Tests: synthetische Aufzeichnungen, Layouts und assertClose-Helfer (auch vom Root-Paket genutzt).
     .library(name: "IndooroNavigationTestKit", targets: ["IndooroNavigationTestKit"]),
     // Headless replay of recordings through N positioning strategies (add-positioning-strategy-interface).
     .library(name: "IndooroReplay", targets: ["IndooroReplay"]),
     .executable(name: "indooro-replay", targets: ["IndooroReplayCLI"]),
+    // Fit, check and rebase per-receiver RSSI offset tables (add-device-rssi-offset-calibration).
+    .executable(name: "indooro-device-offsets", targets: ["IndooroDeviceOffsetsCLI"]),
 ]
 
 let portableTargets: [Target] = [
@@ -44,9 +48,20 @@ let portableTargets: [Target] = [
         name: "IndooroTestSupport",
         resources: [.copy("Resources")]
     ),
+    // Nur fuer Tests: SplitMix64, Property-Runner `forAll`, JSONMutator, Generatoren. Foundation only,
+    // kein XCTest, kein Produkt (add-swift-core-property-and-fuzz-tests).
+    .target(
+        name: "IndooroPropertyKit",
+        swiftSettings: [.swiftLanguageMode(.v5)]
+    ),
+    .testTarget(
+        name: "IndooroPropertyKitTests",
+        dependencies: ["IndooroPropertyKit"],
+        swiftSettings: [.swiftLanguageMode(.v5)]
+    ),
     .testTarget(
         name: "IndooroModelsTests",
-        dependencies: ["IndooroModels", "IndooroTestSupport"]
+        dependencies: ["IndooroModels", "IndooroTestSupport", "IndooroPropertyKit"]
     ),
     // Navigationskern (Phase 5): Graph, Positionierung, Session, Tourplanung, Replay.
     // Die Quellen wurden fuer Swift 5 geschrieben; Umstellung auf Swift 6 folgt in Task 11.1.
@@ -59,13 +74,13 @@ let portableTargets: [Target] = [
     // Nutzt nur oeffentliche API von IndooroNavigation (kein @testable).
     .target(
         name: "IndooroNavigationTestKit",
-        dependencies: ["IndooroNavigation", "IndooroModels"],
+        dependencies: ["IndooroNavigation", "IndooroModels", "IndooroPropertyKit"],
         resources: [.copy("Resources")],
         swiftSettings: [.swiftLanguageMode(.v5)]
     ),
     .testTarget(
         name: "IndooroNavigationTests",
-        dependencies: ["IndooroNavigation", "IndooroModels", "IndooroNavigationTestKit"],
+        dependencies: ["IndooroNavigation", "IndooroModels", "IndooroNavigationTestKit", "IndooroPropertyKit"],
         resources: [.copy("Resources")],
         swiftSettings: [.swiftLanguageMode(.v5)]
     ),
@@ -81,6 +96,11 @@ let portableTargets: [Target] = [
         dependencies: ["IndooroReplay", "IndooroNavigation"],
         swiftSettings: [.swiftLanguageMode(.v5)]
     ),
+    .executableTarget(
+        name: "IndooroDeviceOffsetsCLI",
+        dependencies: ["IndooroReplay"],
+        swiftSettings: [.swiftLanguageMode(.v5)]
+    ),
     .testTarget(
         name: "IndooroReplayTests",
         dependencies: ["IndooroReplay", "IndooroNavigation", "IndooroModels", "IndooroNavigationTestKit"],
@@ -94,6 +114,25 @@ let portableTargets: [Target] = [
     .testTarget(
         name: "IndooroUpsellTests",
         dependencies: ["IndooroUpsell", "IndooroModels"]
+    ),
+    // Offline-Paket eines Marktes (add-ios-offline-store-package-client): SHA-256, Manifest, Speicher, Sync, Suche.
+    // Nur Foundation; Transport, Uhr und Dateiwurzel werden injiziert.
+    .target(
+        name: "IndooroOfflinePackage",
+        dependencies: ["IndooroModels"]
+    ),
+    .testTarget(
+        name: "IndooroOfflinePackageTests",
+        dependencies: ["IndooroOfflinePackage", "IndooroModels"]
+    ),
+    // Readiness waiter of the Xcode UI tests (stabilize-ios-store-card-opening-in-ui-tests). Foundation only; the one
+    // source file is a symlink to MCindooroAppUITests/ReadinessWaiter.swift, which the UI test target compiles itself.
+    .target(
+        name: "IndooroUITestReadiness"
+    ),
+    .testTarget(
+        name: "IndooroUITestReadinessTests",
+        dependencies: ["IndooroUITestReadiness"]
     ),
 ]
 
@@ -144,7 +183,7 @@ let appleTargets: [Target] = [
     ),
     .testTarget(
         name: "IndooroNetworkingTests",
-        dependencies: ["IndooroNetworking", "IndooroTestSupport"]
+        dependencies: ["IndooroNetworking", "IndooroModels", "IndooroTestSupport"]
     ),
 ]
 

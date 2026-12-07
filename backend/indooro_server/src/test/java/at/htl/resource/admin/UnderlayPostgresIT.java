@@ -53,10 +53,14 @@ class UnderlayPostgresIT {
     @AfterEach
     void clearStore() throws Exception {
         try (Connection connection = dataSource.getConnection(); var statement = connection.createStatement()) {
+            // audit_logs is append-only; deleting test rows needs the purge switch inside one transaction.
+            connection.setAutoCommit(false);
+            statement.execute("SET LOCAL indooro.audit_purge = 'on'");
             statement.executeUpdate("DELETE FROM layout_underlays WHERE store_id = '" + STORE + "'");
             statement.executeUpdate("DELETE FROM audit_logs WHERE entity_id = '" + STORE + "'");
             statement.executeUpdate("DELETE FROM stores WHERE id = '" + STORE + "'");
             statement.executeUpdate("DELETE FROM regions WHERE id = '" + REGION + "'");
+            connection.commit();
         }
     }
 

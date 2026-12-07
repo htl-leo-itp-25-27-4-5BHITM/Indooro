@@ -3,8 +3,10 @@ package at.htl.resource.admin;
 import java.net.URI;
 import jakarta.ws.rs.core.UriInfo;
 import jakarta.ws.rs.core.Context;
+import at.htl.resource.CatalogBulkWriteException;
 import at.htl.admin.service.AdminAccessService;
 import at.htl.admin.service.AuditLogService;
+import at.htl.admin.service.AuditScope;
 import at.htl.admin.service.CurrentAdminUser;
 import at.htl.admin.util.AuditEntityIds;
 import at.htl.model.Product;
@@ -53,7 +55,7 @@ import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 @Path("/api/admin/products")
-@RolesAllowed({"admin", "region-manager", "store-manager"})
+@RolesAllowed({"admin", "region-manager", "store-manager", "store-editor", "store-viewer"})
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 @Tag(name = "admin-products")
@@ -102,20 +104,26 @@ public class AdminProductResource extends AdminApiSupport {
                                @QueryParam("q") String query,
                                @QueryParam("sort") String sort,
                                @QueryParam("routable") Boolean routable,
+                               @QueryParam("availability") String availability,
                                @QueryParam("storeId") String storeId,
                                @QueryParam("storeCode") String storeCode) {
         ResolvedStore store = requireStoreAccess(storeId, storeCode);
+        String availabilityFilter = normalizeAvailabilityFilter(availability);
 
         try {
             if (page != null) {
                 int normalizedPage = normalizePage(page);
                 int normalizedSize = normalizePageSize(size);
                 String normalizedSort = normalizeProductSort(sort);
+                if (availabilityFilter != null) {
+                    return openSearchService.searchAdminProductsPage(query, normalizedPage, normalizedSize, normalizedSort,
+                            routable, availabilityFilter, store.id().toString(), store.storeCode());
+                }
                 return openSearchService.searchAdminProductsPage(query, normalizedPage, normalizedSize, normalizedSort,
                         routable, store.id().toString(), store.storeCode());
             }
-            if (sort != null || routable != null) {
-                throw new BadRequestException("Sortierung und Routbar-Filter erfordern paginierte Produktlisten.");
+            if (sort != null || routable != null || availabilityFilter != null) {
+                throw new BadRequestException("Sortierung, Routbar- und Verfügbarkeitsfilter erfordern paginierte Produktlisten.");
             }
             // Preserve the array response for existing clients that have not adopted paging yet.
             int legacySize = normalizeProductListSize(size);
@@ -132,6 +140,14 @@ public class AdminProductResource extends AdminApiSupport {
         }
     }
 
+    private String normalizeAvailabilityFilter(String availability) {
+        if (availability == null || availability.isBlank()) return null;
+        return switch (availability) {
+            case "AVAILABLE", "UNAVAILABLE", "RELOCATED" -> availability;
+            default -> throw new BadRequestException("availability muss AVAILABLE, UNAVAILABLE oder RELOCATED sein.");
+        };
+    }
+
     private String normalizeProductSort(String sort) {
         if (sort == null || sort.isBlank()) return "id";
         return switch (sort) {
@@ -142,7 +158,9 @@ public class AdminProductResource extends AdminApiSupport {
 
     @Operation(operationId = "upsertAdminProduct")
     @POST
+    @RolesAllowed({"admin", "region-manager", "store-manager", "store-editor"})
     public Response upsertProduct(Product product, @Context UriInfo uriInfo) {
+        adminAccessService.requireWrite();
         validateProduct(product);
         String keyProblem = ProductBulkService.normalizeKeyInPlace(product);
         if (keyProblem != null) {
@@ -175,7 +193,7 @@ public class AdminProductResource extends AdminApiSupport {
                     Response.Status.INTERNAL_SERVER_ERROR
             );
         }
-        auditProductWrite(product.getId(), store.storeCode(), "UPSERT", "Produkt " + product.getId() + " gespeichert", null, product);
+        auditProductWrite(product.getId(), store, "UPSERT", "Produkt " + product.getId() + " gespeichert", null, product);
         URI location = uriInfo.getAbsolutePathBuilder()
                 .path(String.valueOf(product.getId()))
                 .queryParam("storeCode", store.storeCode())
@@ -210,9 +228,11 @@ public class AdminProductResource extends AdminApiSupport {
     @Operation(operationId = "deleteAdminProduct")
     @DELETE
     @Path("/{id}")
+    @RolesAllowed({"admin", "region-manager", "store-manager", "store-editor"})
     public Response deleteProduct(@PathParam("id") Integer id,
                                   @QueryParam("storeId") String storeId,
                                   @QueryParam("storeCode") String storeCode) {
+        adminAccessService.requireWrite();
         if (id == null || id < 1) {
             throw badRequest("Produkt-ID muss eine positive ganze Zahl sein.");
         }
@@ -224,7 +244,7 @@ public class AdminProductResource extends AdminApiSupport {
             if (!deleted) {
                 throw new WebApplicationException("Produkt wurde nicht gefunden.", Response.Status.NOT_FOUND);
             }
-            auditProductWrite(id, store.storeCode(), "DELETE", "Produkt " + id + " geloescht", Map.of("id", id), null);
+            auditProductWrite(id, store, "DELETE", "Produkt " + id + " geloescht", Map.of("id", id), null);
             return Response.noContent().build();
         } catch (IOException exception) {
             LOG.error("Error deleting admin product", exception);
@@ -247,6 +267,7 @@ public class AdminProductResource extends AdminApiSupport {
     @Operation(operationId = "bulkImportAdminProducts")
     @POST
     @Path("/bulk")
+    @RolesAllowed({"admin", "region-manager", "store-manager", "store-editor"})
     public Response bulkImport(@QueryParam("storeId") String storeId,
                                @QueryParam("storeCode") String storeCode,
                                @HeaderParam(IDEMPOTENCY_KEY_HEADER) String idempotencyKey,
@@ -254,6 +275,7 @@ public class AdminProductResource extends AdminApiSupport {
                                @Context UriInfo uriInfo,
                                @Context Request request,
                                @Context HttpHeaders headers) {
+        adminAccessService.requireWrite();
         if (isBlank(storeId) && isBlank(storeCode)) {
             return errorResponse(Response.Status.BAD_REQUEST, ApiErrorCode.STORE_REQUIRED,
                     CatalogStoreResolver.MISSING_STORE, uriInfo, request, headers);
@@ -298,7 +320,7 @@ public class AdminProductResource extends AdminApiSupport {
 
         ProductBulkService.Outcome outcome = bulkService.writeChecked(products, store);
         if (outcome.transportFailed()) {
-            return Response.status(Response.Status.SERVICE_UNAVAILABLE).entity(outcome.result()).build();
+            throw new CatalogBulkWriteException(outcome.result(), null);
         }
 
         CatalogBulkResult result = outcome.result();
@@ -338,7 +360,7 @@ public class AdminProductResource extends AdminApiSupport {
             if (idempotencyKey != null) {
                 after.put("idempotencyKey", idempotencyKey);
             }
-            auditLogService.logByAdmin(actor, "PRODUCT_CATALOG", store.id(), "BULK_IMPORT",
+            auditLogService.logByAdmin(auditLogService.scopeOfStore(store.id()), actor, "PRODUCT_CATALOG", store.id(), "BULK_IMPORT",
                     result.saved() + " gespeichert, " + result.failed() + " fehlgeschlagen", null, after);
         } catch (RuntimeException exception) {
             LOG.error("Audit-Eintrag fuer Produkt-Bulk-Import konnte nicht geschrieben werden", exception);
@@ -349,10 +371,10 @@ public class AdminProductResource extends AdminApiSupport {
      * Audit fuer Einzelschreibvorgaenge (Akteur = angemeldeter Admin-Benutzer). Ein Auditfehler wird
      * geloggt und veraendert die bereits erfolgte Schreibung nicht.
      */
-    private void auditProductWrite(int productId, String storeCode, String action, String summary, Object before, Object after) {
+    private void auditProductWrite(int productId, ResolvedStore store, String action, String summary, Object before, Object after) {
         try {
-            auditLogService.logByAdmin(adminAccessService.currentUser(), "PRODUCT", AuditEntityIds.product(productId),
-                    action, summary + " (Markt " + storeCode + ")", before, after);
+            auditLogService.logByAdmin(auditLogService.scopeOfStore(store.id()), adminAccessService.currentUser(), "PRODUCT",
+                    AuditEntityIds.product(productId), action, summary + " (Markt " + store.storeCode() + ")", before, after);
         } catch (RuntimeException exception) {
             LOG.error("Audit-Eintrag fuer Produkt konnte nicht geschrieben werden", exception);
         }

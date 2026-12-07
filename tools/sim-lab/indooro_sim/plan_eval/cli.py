@@ -61,12 +61,13 @@ def evaluate(a, progress=None) -> List[str]:
     identity = None
     if full:
         binary = R.discover(a.replay_bin)
+        provenance = R.verify(binary, a.replay_provenance)
         known = R.known_strategies(binary)
         strategies = list(a.strategy) if a.strategy else list(suite.strategies) + [s for s in suite.optional_strategies if s in known]
         unknown = [s for s in strategies if s not in known]
         if unknown:
             raise I.PlanEvalError("E_STRATEGY_UNKNOWN", f"unknown strategy {', '.join(unknown)}; the replay binary knows: {', '.join(known)}")
-        identity = R.identity(binary)
+        identity = R.attach_provenance(R.identity(binary), provenance)
 
     # ---- geometry and coverage (no radio simulation)
     out.mkdir(parents=True, exist_ok=True)
@@ -262,6 +263,7 @@ def register(sub) -> None:
     p.add_argument("--rule", help="coverage rule JSON (default: the shared readiness rule)")
     p.add_argument("--rule-profile", default="market")
     p.add_argument("--replay-bin", help="path to indooro-replay (default: $INDOORO_REPLAY_BIN)")
+    R.add_option(p)
     p.add_argument("--work", help="work directory (default: a temporary directory)")
     p.add_argument("--verbose", action="store_true")
     p.set_defaults(fn=_cmd)

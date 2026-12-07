@@ -27,9 +27,12 @@ def make_corpus(dest: Path, scenarios=("straight", "aisle-change"), seeds=(1, 2,
     """Copy of corpus.json whose paths are absolute and whose `smoke` suite is tiny. Returns the manifest path."""
     m = json.loads((BENCH_ROOT / "corpus.json").read_text(encoding="utf-8"))
     for spec in m["layouts"].values():
-        for key in ("file", "plan"):
+        for key in ("file", "plan", "manifest"):
             if key in spec:
                 spec[key] = str((BENCH_ROOT / spec[key]).resolve())
+    for suite in m["suites"].values():
+        if "familyManifest" in suite:
+            suite["familyManifest"] = str((BENCH_ROOT / suite["familyManifest"]).resolve())
     for spec in m["worlds"].values():
         spec["file"] = str((BENCH_ROOT / spec["file"]).resolve())
     m["suites"]["smoke"].update({"scenarios": list(scenarios), "seeds": list(seeds), "strategies": list(strategies)})
@@ -51,5 +54,40 @@ def mini(tmp_path_factory, stub_bin):
     out = base / "out"
     rc = run_cli("benchmark", "run", "--suite", "smoke", "--corpus", corpus, "--replay-bin", stub_bin, "--out", out,
                  "--work", base / "work", "--resamples", 100)
+    assert rc == 0
+    return corpus, out, json.loads((out / "result.json").read_text(encoding="utf-8"))
+
+
+FIXTURES = BENCH_ROOT.parent / "storegen" / "fixtures"
+FAMILY_FIXTURE_LAYOUTS = {"fam-convenience-s1": "convenience", "fam-discounter-s1": "discounter", "fam-supermarket-s1": "supermarket"}
+
+
+def make_family_corpus(dest: Path, scenarios=("straight", "aisle-change", "standing"), seeds=(1001, 1002, 1003),
+                       layouts=None, min_distance=0.12) -> Path:
+    """`make_corpus` plus a suite `store-families` over the storegen fixtures (no committed family needed)."""
+    path = make_corpus(dest)
+    m = json.loads(path.read_text(encoding="utf-8"))
+    layouts = layouts or FAMILY_FIXTURE_LAYOUTS
+    for lid, arch in layouts.items():
+        m["layouts"][lid] = {"file": str(FIXTURES / f"{arch}-seed1.layout.json"), "manifest": str(FIXTURES / f"{arch}-seed1.storegen.json"),
+                             "archetype": arch, "scoringOnly": True}
+    m["suites"]["store-families"] = {"description": "fixture", "layouts": list(layouts), "scenarios": list(scenarios),
+                                     "worlds": ["heldout-1", "heldout-2"], "seeds": list(seeds),
+                                     "strategies": ["trilateration", "weightedCentroid"], "minDistance": min_distance}
+    m["gatedSuites"] = ["smoke", "scoring", "store-families"]
+    path.write_text(json.dumps(m, indent=1), encoding="utf-8")
+    return path
+
+
+@pytest.fixture(scope="session")
+def family_run(tmp_path_factory, stub_bin):
+    """Stub run of the `store-families` fixture suite with two archetypes: convenience (2 stores), discounter (1 store)."""
+    base = tmp_path_factory.mktemp("fam")
+    corpus = make_family_corpus(base / "c", scenarios=("straight", "aisle-change"), seeds=(1001, 1002, 1003),
+                                layouts={"fam-convenience-s1": "convenience", "fam-convenience-s2": "convenience", "fam-discounter-s1": "discounter"},
+                                min_distance=0.0)                     # two convenience entries share one fixture file
+    out = base / "out"
+    rc = run_cli("benchmark", "run", "--suite", "store-families", "--corpus", corpus, "--replay-bin", stub_bin, "--out", out,
+                 "--work", base / "work", "--resamples", 100, "--no-verify")
     assert rc == 0
     return corpus, out, json.loads((out / "result.json").read_text(encoding="utf-8"))
