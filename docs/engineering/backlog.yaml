@@ -139,8 +139,8 @@ changes:
   - {id: limit-admin-ui-route-js-in-bundle-budget, ep: EP-142, program: quality, wave: 6, cloud: 1, lane: admin-ui, depends_on: [EP-100, EP-111], soft: [EP-112], status: merged-open-human-tasks}
   - {id: add-net-of-initial-route-js-to-bundle-budget, ep: EP-147, program: quality, wave: 6, cloud: 1, lane: admin-ui, depends_on: [EP-142], soft: [], status: in-progress}
   - {id: prove-late-store-card-recheck-with-ui-test-delay-hook, ep: EP-149, program: quality, wave: 6, cloud: 2, lane: swift, depends_on: [EP-121], soft: [EP-78, EP-80], status: ready}
-  - {id: hide-unavailable-products-in-offline-store-package, ep: EP-152, program: shopper, wave: 6, cloud: 1, lane: backend-shopper, depends_on: [EP-41, EP-44], soft: [EP-74], status: in-progress}
   - {id: return-null-from-aisle-at-for-non-finite-input-in-python-and-sim-lab, ep: EP-146, program: simulation, wave: 6, cloud: 1, lane: spatial, depends_on: [EP-131, EP-02], soft: [], status: blocked-team}
+  - {id: hide-unavailable-products-in-offline-store-package, ep: EP-152, program: shopper, wave: 6, cloud: 1, lane: backend-shopper, depends_on: [EP-41, EP-44], soft: [EP-74], status: merged-open-human-tasks}
 lanes:
   swift: "swift/indooro-EinkaeuferFinal/** : one writing session at a time"
   spatial: "spatial/** plus the conformance runners in each language"

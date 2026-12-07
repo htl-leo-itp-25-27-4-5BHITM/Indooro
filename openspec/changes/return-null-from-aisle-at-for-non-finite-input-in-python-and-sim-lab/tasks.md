@@ -7,7 +7,7 @@
 ## 1. Tests first
 
 - [ ] 1.1 In `spatial/reference/test_spatial_model.py` add `test_aisle_at_non_finite_is_none` using the model of `test_two_shelf_blocks_form_one_vertical_aisle`: NaN x, NaN y, +inf, -inf give None; `aisle_at(model, 1e300, 4.5)` gives None; `(3.5, 4.5)` still gives `V2_0`. Run `python3 -I -m unittest discover -s spatial/reference -p 'test_*.py' -v`: the new test fails (ValueError / OverflowError).
-- [ ] 1.2 In `tools/sim-lab/tests/test_spatial_vectors.py` (or `tools/sim-lab/tests/test_spatial_aisle_at.py`) add the same cases against `indooro_sim.spatial.aisle_at` with `pytest.mark.parametrize`. Run `python3 -m pytest tools/sim-lab/tests/test_spatial_vectors.py -q`: new cases fail.
+- [ ] 1.2 In `tools/sim-lab/tests/test_spatial_vectors.py` (or `tools/sim-lab/tests/test_spatial_aisle_at.py`) add the same cases against `indooro_sim.spatial.aisle_at` with `pytest.mark.parametrize`. Run (after `pip install -c tools/sim-lab/constraints.txt -e "tools/sim-lab[dev]"`, as in `.github/workflows/sim-lab.yaml`) `pytest tools/sim-lab/tests/test_spatial_vectors.py -q`: new cases fail.
 
 ## 2. Implementation
 
@@ -20,5 +20,9 @@
 
 - [ ] 3.1 `python3 -I -m unittest discover -s spatial/reference -p 'test_*.py' -v` passes.
 - [ ] 3.2 `python3 -I spatial/reference/run_vectors.py --check` passes (vectors unchanged).
-- [ ] 3.3 `python3 -m pytest tools/sim-lab/tests/test_spatial_vectors.py tools/sim-lab/tests/storegen -q` passes.
+- [ ] 3.3 `pytest tools/sim-lab/tests -q` passes (same install as 1.2; the full folder, as the CI job runs it).
 - [ ] 3.4 `npx -y @fission-ai/openspec@1.3.1 validate return-null-from-aisle-at-for-non-finite-input-in-python-and-sim-lab --strict` and `validate --all --strict` pass.
+
+## 4. After merge
+
+- [ ] 4.1 (Mensch: archive order) Archive `define-spatial-store-model` (EP-02) before this change, so that the ADDED requirement finds `spatial-store-model` in `openspec/specs/`; then archive this change. The routine does not run `openspec archive`.
