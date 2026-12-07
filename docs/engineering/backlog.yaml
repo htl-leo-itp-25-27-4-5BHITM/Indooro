@@ -3,14 +3,14 @@
 #        3 = partly on Linux; 4 = local or hardware only.
 # depends_on = must be merged first. soft = better after, not required. lane = files that must not be edited in parallel.
 # needs_to_finish = may start without it, cannot be completed without it.
-# status: ready | ready-after-deps | blocked-team | in-progress | review | merged   (update in the PR that changes it)
+# status: ready | ready-after-deps | blocked-team | in-progress | review | merged | merged-open-human-tasks | archived | parked   (update in the PR that changes it)
 version: 1
 base: origin/main@61a3ab4d
 window_end: "2026-12-10T14:00:00+01:00"
 branch_prefix: "eng/"
 changes:
   - {id: port-navigation-core-to-linux,        ep: EP-01, program: foundation,  wave: 1, cloud: 2, lane: swift,    depends_on: [],                     soft: ["PR #226"],          status: merged-open-human-tasks}
-  - {id: define-spatial-store-model,           ep: EP-02, program: foundation,  wave: 1, cloud: 2, lane: spatial,  depends_on: [],                     soft: [EP-01],              status: merged}
+  - {id: define-spatial-store-model,           ep: EP-02, program: foundation,  wave: 1, cloud: 2, lane: spatial,  depends_on: [],                     soft: [EP-01],              status: archived}
   - {id: extend-recording-format-provenance,   ep: EP-03, program: foundation,  wave: 1, cloud: 2, lane: recording, depends_on: [],                    soft: ["PR #226"],          status: merged-open-human-tasks}
   - {id: fix-positioning-pipeline-defects,     ep: EP-04, program: positioning, wave: 3, cloud: 2, lane: swift,    depends_on: [EP-01, EP-02, EP-05],  soft: [],                   status: merged-open-human-tasks}
   - {id: add-positioning-strategy-interface,   ep: EP-05, program: positioning, wave: 2, cloud: 2, lane: swift,    depends_on: [EP-01],                soft: [],                   status: merged-open-human-tasks}
@@ -22,12 +22,12 @@ changes:
   - {id: extend-positioning-lab-for-benchmarks, ep: EP-11, program: simulation, wave: 4, cloud: 1, lane: beaconlab, depends_on: [EP-03, EP-09],        soft: [],                   status: merged-open-human-tasks}
   - {id: add-layout-reachability-validation,   ep: EP-12, program: digitalization, wave: 2, cloud: 1, lane: layout, depends_on: [EP-02],            soft: [],                   status: merged-open-human-tasks}
   - {id: add-floorplan-vector-import,          ep: EP-13, program: digitalization, wave: 1, cloud: 1, lane: layout, depends_on: [],                    soft: [EP-02, EP-12],              status: merged-open-human-tasks}
-  - {id: unify-beacon-registry-identity,       ep: EP-14, program: digitalization, wave: 2, cloud: 1, lane: layout, depends_on: [],                   soft: [],                   status: blocked-team}
+  - {id: unify-beacon-registry-identity,       ep: EP-14, program: digitalization, wave: 2, cloud: 1, lane: layout, depends_on: [],                   soft: [],                   status: parked, parked: "wartet auf Team-Entscheidung, kein offener PR; beim Abschluss 2026-12-07 geparkt"}
   - {id: add-catalog-import-sessions,          ep: EP-15, program: digitalization, wave: 1, cloud: 1, lane: catalog, depends_on: [],                   soft: [],                   status: merged-open-human-tasks}
-  - {id: add-staged-store-readiness,           ep: EP-16, program: digitalization, wave: 3, cloud: 1, lane: layout, depends_on: [EP-12],            soft: [EP-14],              status: blocked-team}
+  - {id: add-staged-store-readiness,           ep: EP-16, program: digitalization, wave: 3, cloud: 1, lane: layout, depends_on: [EP-12],            soft: [EP-14],              status: parked, parked: "wartet auf Team-Entscheidung, kein offener PR; beim Abschluss 2026-12-07 geparkt"}
   - {id: evaluate-beacon-plans-by-simulation,  ep: EP-17, program: integration, wave: 4, cloud: 1, lane: simlab,   depends_on: [EP-08, EP-09],         soft: [EP-16],              status: merged-open-human-tasks}
-  - {id: add-store-commissioning-walk,         ep: EP-18, program: integration, wave: 4, cloud: 3, lane: simlab,   depends_on: [EP-06, EP-08, EP-10],  soft: [EP-09, EP-14, EP-16],       status: ready-after-deps}
-  - {id: unify-ble-channel-model,              ep: EP-25, program: simulation,  wave: 5, cloud: 1, lane: simlab,   depends_on: [EP-08],                soft: [EP-03, EP-11],       status: merged}
+  - {id: add-store-commissioning-walk,         ep: EP-18, program: integration, wave: 4, cloud: 3, lane: simlab,   depends_on: [EP-06, EP-08, EP-10],  soft: [EP-09, EP-14, EP-16],       status: parked, parked: "nie gestartet, Abhängigkeiten nicht gemergt; beim Abschluss 2026-12-07 geparkt"}
+  - {id: unify-ble-channel-model,              ep: EP-25, program: simulation,  wave: 5, cloud: 1, lane: simlab,   depends_on: [EP-08],                soft: [EP-03, EP-11],       status: archived}
   - {id: add-editor-bulk-editing-and-templates, ep: EP-23, program: digitalization, wave: 2, cloud: 1, lane: editor, depends_on: [], soft: [EP-12, EP-13], status: merged-open-human-tasks}
   - {id: add-editor-route-preview,             ep: EP-24, program: digitalization, wave: 3, cloud: 1, lane: editor,   depends_on: [EP-12],            soft: [EP-13, EP-23, EP-04], status: merged-open-human-tasks}
   - {id: add-editor-undo-redo-and-autosave,    ep: EP-54, program: digitalization, wave: 3, cloud: 1, lane: editor,   depends_on: [],                   soft: [EP-20, EP-23, EP-52], status: merged-open-human-tasks}
@@ -40,19 +40,19 @@ changes:
   - {id: add-admin-ui-e2e-suite,               ep: EP-56, program: quality,     wave: 5, cloud: 3, lane: admin-ui, depends_on: [],                   soft: [EP-28, EP-55],       status: merged-open-human-tasks}
   - {id: add-layout-save-concurrency-and-history, ep: EP-20, program: digitalization, wave: 3, cloud: 1, lane: layout, depends_on: [],                    soft: [EP-13, EP-16],      status: merged-open-human-tasks}
   - {id: add-layout-publish-workflow,          ep: EP-52, program: digitalization, wave: 3, cloud: 1, lane: layout, depends_on: [],                    soft: [EP-12, EP-16, EP-20], status: merged-open-human-tasks}
-  - {id: add-particle-filter-position-estimator, ep: EP-31, program: positioning, wave: 5, cloud: 2, lane: swift, depends_on: [EP-01, EP-02, EP-05, EP-06], soft: [EP-04, EP-27, EP-33], needs_to_finish: [EP-09], status: blocked-team}
-  - {id: add-pdr-fusion-strategy,              ep: EP-33, program: positioning, wave: 4, cloud: 2, lane: swift,    depends_on: [EP-05],                soft: [EP-27, EP-09, EP-06], status: ready-after-deps}
+  - {id: add-particle-filter-position-estimator, ep: EP-31, program: positioning, wave: 5, cloud: 2, lane: swift, depends_on: [EP-01, EP-02, EP-05, EP-06], soft: [EP-04, EP-27, EP-33], needs_to_finish: [EP-09], status: parked, parked: "wartet auf Team-Entscheidung, kein offener PR; beim Abschluss 2026-12-07 geparkt"}
+  - {id: add-pdr-fusion-strategy,              ep: EP-33, program: positioning, wave: 4, cloud: 2, lane: swift,    depends_on: [EP-05],                soft: [EP-27, EP-09, EP-06], status: parked, parked: "nie gestartet, Abhängigkeiten nicht gemergt; beim Abschluss 2026-12-07 geparkt"}
   - {id: add-map-matching-to-walkable-graph,   ep: EP-32, program: positioning, wave: 4, cloud: 2, lane: swift,    depends_on: [EP-02, EP-05],         soft: [EP-04, EP-06, EP-07, EP-34], status: blocked-team}
-  - {id: add-simulation-sensitivity-studies,   ep: EP-26, program: simulation,  wave: 4, cloud: 1, lane: simlab,   depends_on: [EP-08, EP-09],         soft: [EP-17, EP-25],       status: merged}
+  - {id: add-simulation-sensitivity-studies,   ep: EP-26, program: simulation,  wave: 4, cloud: 1, lane: simlab,   depends_on: [EP-08, EP-09],         soft: [EP-17, EP-25],       status: archived}
   - {id: add-positioning-lab-headless-cli,     ep: EP-29, program: simulation,  wave: 4, cloud: 1, lane: beaconlab, depends_on: [],                   soft: [EP-11],              status: merged-open-human-tasks}
-  - {id: fix-engineering-doc-drift,            ep: EP-30, program: quality,        wave: 1, cloud: 1, lane: docs,     depends_on: [],                     soft: [],                   status: merged}
+  - {id: fix-engineering-doc-drift,            ep: EP-30, program: quality,        wave: 1, cloud: 1, lane: docs,     depends_on: [],                     soft: [],                   status: archived}
   - {id: optimize-shopping-route-order,        ep: EP-38, program: shopper,        wave: 5, cloud: 1, lane: backend-shopper, depends_on: [EP-02, EP-12], soft: [EP-04, EP-43], status: merged-open-human-tasks}
-  - {id: add-shopping-list-sync-api,           ep: EP-43, program: shopper,        wave: 5, cloud: 1, lane: backend-shopper, depends_on: [], soft: [EP-38, EP-47, EP-50], status: blocked-team}
-  - {id: add-reroute-on-deviation,             ep: EP-39, program: positioning, wave: 5, cloud: 2, lane: swift,    depends_on: [EP-07],                soft: [EP-02, EP-04],       status: ready-after-deps}
+  - {id: add-shopping-list-sync-api,           ep: EP-43, program: shopper,        wave: 5, cloud: 1, lane: backend-shopper, depends_on: [], soft: [EP-38, EP-47, EP-50], status: parked, parked: "wartet auf Team-Entscheidung, kein offener PR; beim Abschluss 2026-12-07 geparkt"}
+  - {id: add-reroute-on-deviation,             ep: EP-39, program: positioning, wave: 5, cloud: 2, lane: swift,    depends_on: [EP-07],                soft: [EP-02, EP-04],       status: parked, parked: "nie gestartet, Abhängigkeiten nicht gemergt; beim Abschluss 2026-12-07 geparkt"}
   - {id: add-positioning-outlier-and-stale-beacon-handling, ep: EP-37, program: positioning, wave: 4, cloud: 2, lane: swift, depends_on: [EP-04], soft: [EP-05, EP-09], status: blocked-team}
-  - {id: add-positioning-quality-indicator,    ep: EP-34, program: positioning, wave: 4, cloud: 2, lane: swift,    depends_on: [EP-05],                soft: [EP-04, EP-06, EP-07], status: ready-after-deps}
+  - {id: add-positioning-quality-indicator,    ep: EP-34, program: positioning, wave: 4, cloud: 2, lane: swift,    depends_on: [EP-05],                soft: [EP-04, EP-06, EP-07], status: parked, parked: "nie gestartet, Abhängigkeiten nicht gemergt; beim Abschluss 2026-12-07 geparkt"}
   - {id: add-device-rssi-offset-calibration,   ep: EP-35, program: positioning, wave: 4, cloud: 2, lane: swift,    depends_on: [EP-03, EP-05],         soft: [EP-06, EP-08, EP-09, EP-10, EP-18], status: merged-open-human-tasks}
-  - {id: add-fingerprint-radio-map-estimator,  ep: EP-36, program: positioning, wave: 5, cloud: 2, lane: swift,    depends_on: [EP-05, EP-10],         soft: [EP-08, EP-09, EP-18],  status: blocked-team}
+  - {id: add-fingerprint-radio-map-estimator,  ep: EP-36, program: positioning, wave: 5, cloud: 2, lane: swift,    depends_on: [EP-05, EP-10],         soft: [EP-08, EP-09, EP-18],  status: parked, parked: "wartet auf Team-Entscheidung, kein offener PR; beim Abschluss 2026-12-07 geparkt"}
   - {id: add-offline-store-package,            ep: EP-41, program: shopper,      wave: 5, cloud: 1, lane: backend-shopper, depends_on: [], soft: [EP-14, EP-15, EP-21], status: merged-open-human-tasks}
   - {id: add-guidance-instructions-model,      ep: EP-40, program: positioning, wave: 4, cloud: 2, lane: swift,    depends_on: [],                     soft: [EP-07, EP-39, EP-38], status: merged-open-human-tasks}
   - {id: add-ios-guidance-banner-ui,           ep: EP-78, program: positioning, wave: 6, cloud: 2, lane: swift,    depends_on: [EP-40],               soft: [EP-07, EP-39], status: merged-open-human-tasks}
@@ -61,16 +61,16 @@ changes:
   - {id: add-product-availability-and-relocation, ep: EP-44, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-21], soft: [], status: merged-open-human-tasks}
   - {id: add-shopper-list-refresh-by-ids,      ep: EP-79, program: shopper,      wave: 6, cloud: 2, lane: swift,    depends_on: [EP-44], soft: [EP-38, EP-74, EP-75], status: merged-open-human-tasks}
   - {id: add-offers-and-promotion-placements,  ep: EP-45, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-21], soft: [EP-44], status: merged-open-human-tasks}
-  - {id: add-anonymous-path-analytics,         ep: EP-46, program: platform,     wave: 5, cloud: 1, lane: backend-platform, depends_on: [], soft: [EP-47], status: blocked-team}
+  - {id: add-anonymous-path-analytics,         ep: EP-46, program: platform,     wave: 5, cloud: 1, lane: backend-platform, depends_on: [], soft: [EP-47], status: parked, parked: "wartet auf Team-Entscheidung, kein offener PR; beim Abschluss 2026-12-07 geparkt"}
   - {id: add-backend-observability,            ep: EP-51, program: platform,     wave: 5, cloud: 1, lane: backend-platform, depends_on: [], soft: [EP-50, EP-47], status: merged-open-human-tasks}
-  - {id: add-admin-audit-log,                  ep: EP-48, program: platform,      wave: 5, cloud: 1, lane: backend-platform, depends_on: [],                soft: [EP-15, EP-20, EP-45, EP-47], status: blocked}
+  - {id: add-admin-audit-log,                  ep: EP-48, program: platform,      wave: 5, cloud: 1, lane: backend-platform, depends_on: [],                soft: [EP-15, EP-20, EP-45, EP-47], status: merged-open-human-tasks}
   - {id: unify-api-error-model,                ep: EP-50, program: quality,        wave: 5, cloud: 1, lane: contract, depends_on: [],                  soft: [EP-67],              status: merged-open-human-tasks}
   - {id: add-store-staff-roles,                ep: EP-49, program: platform,     wave: 5, cloud: 1, lane: backend-platform, depends_on: [],          soft: [EP-14, EP-16, EP-20, EP-48], status: merged-open-human-tasks}
   - {id: add-benchmark-report-generator,      ep: EP-62, program: simulation,  wave: 5, cloud: 1, lane: simlab,   depends_on: [EP-09],                soft: [EP-26, EP-11],        status: merged-open-human-tasks}
   - {id: add-beacon-plan-review-ui,            ep: EP-53, program: integration, wave: 5, cloud: 1, lane: editor,   depends_on: [EP-17],                soft: [EP-12, EP-23, EP-24], status: merged-open-human-tasks}
   - {id: compare-positioning-technologies-study, ep: EP-63, program: positioning, wave: 6, cloud: 1, lane: docs, depends_on: [], soft: [EP-30, EP-09], status: merged-open-human-tasks}
-  - {id: improve-admin-ui-accessibility,       ep: EP-55, program: quality,        wave: 5, cloud: 1, lane: admin-ui, depends_on: [], soft: [EP-23, EP-48], status: review}
-  - {id: add-beacon-inventory-import,          ep: EP-66, program: digitalization, wave: 5, cloud: 1, lane: layout, depends_on: [],                   soft: [EP-14, EP-49],    status: review}
+  - {id: improve-admin-ui-accessibility,       ep: EP-55, program: quality,        wave: 5, cloud: 1, lane: admin-ui, depends_on: [], soft: [EP-23, EP-48], status: merged-open-human-tasks}
+  - {id: add-beacon-inventory-import,          ep: EP-66, program: digitalization, wave: 5, cloud: 1, lane: layout, depends_on: [],                   soft: [EP-14, EP-49],    status: merged-open-human-tasks}
   - {id: add-recording-anonymisation-tool,    ep: EP-65, program: quality,        wave: 5, cloud: 1, lane: field,   depends_on: [EP-03],                soft: [EP-64, EP-47],      status: merged-open-human-tasks}
   - {id: add-synthetic-store-generator,        ep: EP-58, program: simulation,  wave: 5, cloud: 1, lane: simlab,   depends_on: [EP-08],                soft: [EP-09, EP-17, EP-26], status: merged-open-human-tasks}
   - {id: add-beacon-placement-optimizer,       ep: EP-60, program: simulation,  wave: 5, cloud: 1, lane: simlab,   depends_on: [EP-08, EP-09, EP-17], soft: [EP-25, EP-58, EP-16], status: merged-open-human-tasks}
@@ -79,29 +79,29 @@ changes:
   - {id: add-local-dev-stack,                  ep: EP-71, program: quality,        wave: 5, cloud: 1, lane: docs,     depends_on: [],                     soft: [EP-72, EP-56, EP-51], status: merged-open-human-tasks}
   - {id: harden-field-scripts,                 ep: EP-64, program: quality,     wave: 5, cloud: 1, lane: field,    depends_on: [EP-03],              soft: [EP-25],             status: merged-open-human-tasks}
   - {id: add-contract-compatibility-check,     ep: EP-67, program: quality,        wave: 5, cloud: 1, lane: ci,       depends_on: [],                  soft: [EP-28],             status: merged-open-human-tasks}
-  - {id: add-app-path-analytics-collector,    ep: EP-76, program: platform,     wave: 6, cloud: 2, lane: swift,    depends_on: [EP-46], soft: [EP-05, EP-34, EP-47], status: blocked-team}
+  - {id: add-app-path-analytics-collector,    ep: EP-76, program: platform,     wave: 6, cloud: 2, lane: swift,    depends_on: [EP-46], soft: [EP-05, EP-34, EP-47], status: parked, parked: "wartet auf Team-Entscheidung, kein offener PR; beim Abschluss 2026-12-07 geparkt"}
   - {id: add-swift-core-property-and-fuzz-tests, ep: EP-69, program: foundation, wave: 5, cloud: 1, lane: swift, depends_on: [EP-01], soft: [EP-04, EP-05, EP-32, EP-34, EP-37], status: merged-open-human-tasks}
   - {id: add-routing-and-search-performance-benchmarks, ep: EP-70, program: quality, wave: 6, cloud: 1, lane: backend-platform, depends_on: [], soft: [EP-38, EP-42, EP-51], status: merged-open-human-tasks}
-  - {id: add-backend-property-tests,           ep: EP-68, program: quality,        wave: 5, cloud: 1, lane: backend-platform, depends_on: [],                  soft: [EP-15, EP-22, EP-38], status: merged}
-  - {id: add-admin-path-heatmap-page,          ep: EP-77, program: platform,     wave: 6, cloud: 1, lane: admin-ui, depends_on: [EP-46], soft: [EP-55, EP-56, EP-76, EP-81, EP-82], status: blocked-team}
-  - {id: add-store-list-readiness-overview,    ep: EP-81, program: digitalization, wave: 6, cloud: 1, lane: layout, depends_on: [EP-16], soft: [EP-49, EP-48, EP-52], status: ready-after-deps}
+  - {id: add-backend-property-tests,           ep: EP-68, program: quality,        wave: 5, cloud: 1, lane: backend-platform, depends_on: [],                  soft: [EP-15, EP-22, EP-38], status: archived}
+  - {id: add-admin-path-heatmap-page,          ep: EP-77, program: platform,     wave: 6, cloud: 1, lane: admin-ui, depends_on: [EP-46], soft: [EP-55, EP-56, EP-76, EP-81, EP-82], status: parked, parked: "wartet auf Team-Entscheidung, kein offener PR; beim Abschluss 2026-12-07 geparkt"}
+  - {id: add-store-list-readiness-overview,    ep: EP-81, program: digitalization, wave: 6, cloud: 1, lane: layout, depends_on: [EP-16], soft: [EP-49, EP-48, EP-52], status: parked, parked: "nie gestartet, Abhängigkeiten nicht gemergt; beim Abschluss 2026-12-07 geparkt"}
   - {id: add-ios-offline-store-package-client, ep: EP-74, program: shopper,        wave: 6, cloud: 2, lane: swift,    depends_on: [EP-41], soft: [EP-75, EP-76, EP-79, EP-14, EP-21, EP-44], status: merged-open-human-tasks}
-  - {id: add-admin-form-error-accessibility,   ep: EP-82, program: quality,        wave: 6, cloud: 1, lane: admin-ui, depends_on: [EP-55], soft: [EP-14, EP-21, EP-44, EP-56], status: ready-after-deps}
+  - {id: add-admin-form-error-accessibility,   ep: EP-82, program: quality,        wave: 6, cloud: 1, lane: admin-ui, depends_on: [EP-55], soft: [EP-14, EP-21, EP-44, EP-56], status: parked, parked: "nie gestartet, Abhängigkeiten nicht gemergt; beim Abschluss 2026-12-07 geparkt"}
   - {id: split-admin-ui-bundle-by-route,       ep: EP-100, program: quality, wave: 6, cloud: 1, lane: admin-ui, depends_on: [], soft: [EP-19, EP-22, EP-23, EP-44, EP-48, EP-52, EP-55, EP-66], status: merged-open-human-tasks}
   - {id: wire-generated-store-families-into-benchmark-corpus, ep: EP-83, program: simulation, wave: 6, cloud: 1, lane: simlab, depends_on: [EP-58, EP-09], soft: [EP-62, EP-26, EP-17, EP-84], status: merged-open-human-tasks}
   - {id: add-ios-offer-stop-in-route,          ep: EP-80, program: shopper,        wave: 6, cloud: 2, lane: swift,    depends_on: [EP-45], soft: [EP-38, EP-79, EP-75, EP-74, EP-44], status: merged-open-human-tasks}
-  - {id: add-ios-shopping-list-sync-client,    ep: EP-75, program: shopper,        wave: 6, cloud: 2, lane: swift,    depends_on: [EP-43], soft: [EP-74, EP-76], status: blocked-team}
+  - {id: add-ios-shopping-list-sync-client,    ep: EP-75, program: shopper,        wave: 6, cloud: 2, lane: swift,    depends_on: [EP-43], soft: [EP-74, EP-76], status: parked, parked: "wartet auf Team-Entscheidung, kein offener PR; beim Abschluss 2026-12-07 geparkt"}
   - {id: add-backend-integration-tests-with-postgres-in-ci, ep: EP-86, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [], soft: [EP-28, EP-92], status: merged-open-human-tasks}
   - {id: make-backend-tests-port-safe, ep: EP-92, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [], soft: [EP-86, EP-68, EP-93], status: merged-open-human-tasks}
   - {id: accept-readiness-enum-additions-in-contract-ledger, ep: EP-97, program: quality, wave: 6, cloud: 1, lane: contract, depends_on: [EP-67], soft: [EP-50, EP-92], status: merged-open-human-tasks}
-  - {id: fix-pdf-export-long-product-ids, ep: EP-99, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [], soft: [EP-22, EP-68], status: merged}
+  - {id: fix-pdf-export-long-product-ids, ep: EP-99, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [], soft: [EP-22, EP-68], status: archived}
   - {id: evaluate-continuous-truth-in-positioning-lab, ep: EP-101, program: simulation, wave: 6, cloud: 1, lane: beaconlab, depends_on: [EP-11], soft: [EP-09, EP-29], status: merged-open-human-tasks}
   - {id: add-swift-spatial-conformance-runner, ep: EP-102, program: foundation, wave: 6, cloud: 1, lane: swift, depends_on: [EP-01, EP-02, EP-04], soft: [EP-06], status: merged-open-human-tasks}
-  - {id: stabilize-beacon-lab-tests-under-load, ep: EP-103, program: quality, wave: 6, cloud: 1, lane: beaconlab, depends_on: [], soft: [EP-101], status: merged}
+  - {id: stabilize-beacon-lab-tests-under-load, ep: EP-103, program: quality, wave: 6, cloud: 1, lane: beaconlab, depends_on: [], soft: [EP-101], status: archived}
   - {id: bound-pdf-parsing-time-and-memory, ep: EP-108, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-22], soft: [EP-50, EP-45], status: merged-open-human-tasks}
   - {id: extend-pdf-decoded-size-guard-to-patterns-and-type3, ep: EP-118, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-108], soft: [], status: merged-open-human-tasks}
-  - {id: fix-remaining-doc-path-drift, ep: EP-98, program: quality, wave: 6, cloud: 1, lane: docs, depends_on: [], soft: [EP-30], status: merged}
-  - {id: fix-ops-script-test-discovery,        ep: EP-95, program: quality,     wave: 6, cloud: 1, lane: ci,       depends_on: [],                   soft: [EP-28, EP-71],      status: merged}
+  - {id: fix-remaining-doc-path-drift, ep: EP-98, program: quality, wave: 6, cloud: 1, lane: docs, depends_on: [], soft: [EP-30], status: archived}
+  - {id: fix-ops-script-test-discovery,        ep: EP-95, program: quality,     wave: 6, cloud: 1, lane: ci,       depends_on: [],                   soft: [EP-28, EP-71],      status: archived}
   - {id: improve-search-compound-query-matching, ep: EP-96, program: shopper, wave: 6, cloud: 1, lane: backend-shopper, depends_on: [EP-42], soft: [EP-44, EP-70, EP-21], status: merged-open-human-tasks}
   - {id: ignore-layout-elements-without-coordinates, ep: EP-106, program: quality, wave: 6, cloud: 1, lane: swift, depends_on: [EP-02], soft: [EP-104], status: merged-open-human-tasks}
   - {id: fix-recording-marker-combining-scalars, ep: EP-105, program: quality, wave: 6, cloud: 1, lane: recording, depends_on: [EP-03], soft: [EP-69], status: merged-open-human-tasks}
@@ -110,45 +110,45 @@ changes:
   - {id: complete-compound-word-list-for-common-products, ep: EP-110, program: shopper, wave: 6, cloud: 1, lane: backend-shopper, depends_on: [EP-42, EP-96], soft: [EP-70, EP-44], status: merged-open-human-tasks}
   - {id: bound-code-built-element-geometry-in-ios-graph, ep: EP-113, program: quality, wave: 6, cloud: 1, lane: swift, depends_on: [EP-104, EP-109], soft: [EP-06, EP-32], status: merged-open-human-tasks}
   - {id: extract-search-quality-availability-decision, ep: EP-115, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [EP-42], soft: [EP-86, EP-110], status: merged-open-human-tasks}
-  - {id: split-editor-shared-contracts-chunk, ep: EP-111, program: quality, wave: 6, cloud: 1, lane: admin-ui, depends_on: [EP-100], soft: [EP-54, EP-112], status: merged}
+  - {id: split-editor-shared-contracts-chunk, ep: EP-111, program: quality, wave: 6, cloud: 1, lane: admin-ui, depends_on: [EP-100], soft: [EP-54, EP-112], status: archived}
   - {id: lazy-load-store-only-editor-panels, ep: EP-112, program: quality, wave: 6, cloud: 1, lane: editor, depends_on: [EP-111], soft: [EP-54, EP-55], status: merged-open-human-tasks}
   - {id: add-read-only-editor-mode-for-viewers, ep: EP-85, program: digitalization, wave: 6, cloud: 1, lane: editor, depends_on: [EP-49], soft: [EP-112, EP-54, EP-20, EP-52], status: merged-open-human-tasks}
   - {id: record-replay-binary-provenance, ep: EP-107, program: simulation, wave: 6, cloud: 1, lane: simlab, depends_on: [EP-05, EP-09], soft: [EP-26, EP-17, EP-60, EP-62], status: merged-open-human-tasks}
-  - {id: add-lab-aisle-correctness-metric, ep: EP-87, program: simulation, wave: 6, cloud: 1, lane: beaconlab, depends_on: [EP-11, EP-29, EP-101], soft: [EP-09], status: merged}
-  - {id: add-generator-validator-parity-check, ep: EP-94, program: simulation, wave: 6, cloud: 1, lane: simlab, depends_on: [EP-58], soft: [EP-83, EP-68], status: merged}
-  - {id: audit-beacon-moves-between-stores, ep: EP-114, program: platform, wave: 6, cloud: 1, lane: backend-platform, depends_on: [EP-48], soft: [EP-49], status: ready-after-deps}
+  - {id: add-lab-aisle-correctness-metric, ep: EP-87, program: simulation, wave: 6, cloud: 1, lane: beaconlab, depends_on: [EP-11, EP-29, EP-101], soft: [EP-09], status: archived}
+  - {id: add-generator-validator-parity-check, ep: EP-94, program: simulation, wave: 6, cloud: 1, lane: simlab, depends_on: [EP-58], soft: [EP-83, EP-68], status: archived}
+  - {id: audit-beacon-moves-between-stores, ep: EP-114, program: platform, wave: 6, cloud: 1, lane: backend-platform, depends_on: [EP-48], soft: [EP-49], status: parked, parked: "nie gestartet, Abhängigkeiten nicht gemergt; beim Abschluss 2026-12-07 geparkt"}
   - {id: add-layout-version-retention, ep: EP-90, program: platform, wave: 6, cloud: 1, lane: backend-platform, depends_on: [EP-20, EP-47, EP-52], soft: [], status: merged-open-human-tasks}
-  - {id: add-pdf-page-to-underlay-in-browser, ep: EP-88, program: digitalization, wave: 6, cloud: 1, lane: editor, depends_on: [], soft: [EP-13, EP-112, EP-19, EP-85], status: blocked-team}
+  - {id: add-pdf-page-to-underlay-in-browser, ep: EP-88, program: digitalization, wave: 6, cloud: 1, lane: editor, depends_on: [], soft: [EP-13, EP-112, EP-19, EP-85], status: parked, parked: "wartet auf Team-Entscheidung, kein offener PR; beim Abschluss 2026-12-07 geparkt"}
   - {id: consolidate-backend-test-service-reachability-probes, ep: EP-119, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [EP-115], soft: [EP-86, EP-92, EP-110], status: merged-open-human-tasks}
   - {id: fix-no-truth-warning-for-continuous-only-recordings, ep: EP-120, program: quality, wave: 6, cloud: 1, lane: field, depends_on: [EP-64, EP-03], soft: [EP-101, EP-65], status: merged-open-human-tasks}
-  - {id: make-by-ids-endpoint-init-non-trapping, ep: EP-117, program: quality, wave: 6, cloud: 2, lane: swift, depends_on: [EP-79], soft: [], status: merged-open-human-tasks}
-  - {id: return-problem-envelope-for-admin-bulk-and-index-errors, ep: EP-123, program: platform, wave: 6, cloud: 1, lane: backend-platform, depends_on: [EP-50], soft: [EP-67], status: merged-open-human-tasks}
+  - {id: make-by-ids-endpoint-init-non-trapping, ep: EP-117, program: quality, wave: 6, cloud: 2, lane: swift, depends_on: [EP-79], soft: [], status: archived}
+  - {id: return-problem-envelope-for-admin-bulk-and-index-errors, ep: EP-123, program: platform, wave: 6, cloud: 1, lane: backend-platform, depends_on: [EP-50], soft: [EP-67], status: archived}
   - {id: make-aisle-label-at-total-for-non-finite-input, ep: EP-131, program: simulation, wave: 6, cloud: 1, lane: beaconlab, depends_on: [EP-87], soft: [], status: merged-open-human-tasks}
   - {id: label-lab-aisle-figure-in-csv-export, ep: EP-137, program: simulation, wave: 6, cloud: 1, lane: beaconlab, depends_on: [EP-87], soft: [EP-131], status: merged-open-human-tasks}
-  - {id: return-problem-envelope-for-availability-bulk-errors, ep: EP-128, program: platform, wave: 6, cloud: 1, lane: backend-platform, depends_on: [EP-123], soft: [EP-50, EP-67], status: in-progress}
-  - {id: prove-jqwik-shrinking-and-seed-replay, ep: EP-125, program: quality, wave: 6, cloud: 1, lane: backend-platform, depends_on: [EP-68], soft: [EP-86, EP-92], status: merged}
-  - {id: drop-unassertable-process-scenarios-from-specs, ep: EP-127, program: quality, wave: 6, cloud: 1, lane: docs, depends_on: [], soft: [EP-125, EP-04, EP-22, EP-40, EP-74, EP-79, EP-80], status: merged}
+  - {id: return-problem-envelope-for-availability-bulk-errors, ep: EP-128, program: platform, wave: 6, cloud: 1, lane: backend-platform, depends_on: [EP-123], soft: [EP-50, EP-67], status: archived}
+  - {id: prove-jqwik-shrinking-and-seed-replay, ep: EP-125, program: quality, wave: 6, cloud: 1, lane: backend-platform, depends_on: [EP-68], soft: [EP-86, EP-92], status: archived}
+  - {id: drop-unassertable-process-scenarios-from-specs, ep: EP-127, program: quality, wave: 6, cloud: 1, lane: docs, depends_on: [], soft: [EP-125, EP-04, EP-22, EP-40, EP-74, EP-79, EP-80], status: archived}
   - {id: make-runaway-pdf-parse-threads-visible, ep: EP-126, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-108], soft: [EP-118], status: merged-open-human-tasks}
-  - {id: add-ios-offline-store-detection-from-stored-packages, ep: EP-89, program: shopper, wave: 6, cloud: 2, lane: swift, depends_on: [EP-74], soft: [EP-73, EP-14, EP-75, EP-76], status: in-progress}
-  - {id: add-ci-gates-for-simulated-outputs, ep: EP-84, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [], soft: [EP-62, EP-09, EP-58, EP-83, EP-94, EP-107], status: in-progress}
+  - {id: add-ios-offline-store-detection-from-stored-packages, ep: EP-89, program: shopper, wave: 6, cloud: 2, lane: swift, depends_on: [EP-74], soft: [EP-73, EP-14, EP-75, EP-76], status: parked, parked: "PR #588 ohne Merge geschlossen, nicht Ende-zu-Ende verdrahtet"}
+  - {id: add-ci-gates-for-simulated-outputs, ep: EP-84, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [], soft: [EP-62, EP-09, EP-58, EP-83, EP-94, EP-107], status: merged-open-human-tasks}
   - {id: stabilize-ios-store-card-opening-in-ui-tests, ep: EP-121, program: quality, wave: 6, cloud: 2, lane: swift, depends_on: [], soft: [EP-78, EP-80], status: merged-open-human-tasks}
-  - {id: run-lab-parallel-load-check-nightly, ep: EP-134, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [EP-103], soft: [EP-84], status: ready}
-  - {id: bound-retention-lock-wait-per-store, ep: EP-129, program: platform, wave: 6, cloud: 1, lane: backend-platform, depends_on: [EP-90], soft: [EP-123, EP-128], status: ready}
-  - {id: scan-benchmark-docs-for-production-claims, ep: EP-136, program: quality, wave: 6, cloud: 1, lane: docs, depends_on: [EP-70], soft: [EP-84], status: merged}
-  - {id: run-sim-lab-checks-when-beacon-planner-changes, ep: EP-138, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [EP-83], soft: [EP-84, EP-94], status: ready}
+  - {id: run-lab-parallel-load-check-nightly, ep: EP-134, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [EP-103], soft: [EP-84], status: parked, parked: "nie gestartet, kein PR; beim Abschluss des Programms 2026-12-07 geparkt"}
+  - {id: bound-retention-lock-wait-per-store, ep: EP-129, program: platform, wave: 6, cloud: 1, lane: backend-platform, depends_on: [EP-90], soft: [EP-123, EP-128], status: parked, parked: "nie gestartet, kein PR; beim Abschluss des Programms 2026-12-07 geparkt"}
+  - {id: scan-benchmark-docs-for-production-claims, ep: EP-136, program: quality, wave: 6, cloud: 1, lane: docs, depends_on: [EP-70], soft: [EP-84], status: archived}
+  - {id: run-sim-lab-checks-when-beacon-planner-changes, ep: EP-138, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [EP-83], soft: [EP-84, EP-94], status: parked, parked: "nie gestartet, kein PR; beim Abschluss des Programms 2026-12-07 geparkt"}
   - {id: limit-admin-ui-route-js-in-bundle-budget, ep: EP-142, program: quality, wave: 6, cloud: 1, lane: admin-ui, depends_on: [EP-100, EP-111], soft: [EP-112], status: merged-open-human-tasks}
   - {id: add-net-of-initial-route-js-to-bundle-budget, ep: EP-147, program: quality, wave: 6, cloud: 1, lane: admin-ui, depends_on: [EP-142], soft: [], status: merged-open-human-tasks}
-  - {id: prove-late-store-card-recheck-with-ui-test-delay-hook, ep: EP-149, program: quality, wave: 6, cloud: 2, lane: swift, depends_on: [EP-121], soft: [EP-78, EP-80], status: ready}
-  - {id: return-null-from-aisle-at-for-non-finite-input-in-python-and-sim-lab, ep: EP-146, program: simulation, wave: 6, cloud: 1, lane: spatial, depends_on: [EP-131, EP-02], soft: [], status: blocked-team}
+  - {id: prove-late-store-card-recheck-with-ui-test-delay-hook, ep: EP-149, program: quality, wave: 6, cloud: 2, lane: swift, depends_on: [EP-121], soft: [EP-78, EP-80], status: parked, parked: "nie gestartet, kein PR; beim Abschluss des Programms 2026-12-07 geparkt"}
+  - {id: return-null-from-aisle-at-for-non-finite-input-in-python-and-sim-lab, ep: EP-146, program: simulation, wave: 6, cloud: 1, lane: spatial, depends_on: [EP-131, EP-02], soft: [], status: parked, parked: "wartet auf Team-Entscheidung, kein offener PR; beim Abschluss 2026-12-07 geparkt"}
   - {id: hide-unavailable-products-in-offline-store-package, ep: EP-152, program: shopper, wave: 6, cloud: 1, lane: backend-shopper, depends_on: [EP-41, EP-44], soft: [EP-74], status: merged-open-human-tasks}
   - {id: reject-non-finite-figures-in-positioning-verdict, ep: EP-163, program: quality, wave: 6, cloud: 1, lane: field, depends_on: [EP-05], soft: [], status: merged-open-human-tasks}
-  - {id: keep-items-before-first-header-in-legacy-pdf-to-json, ep: EP-164, program: catalog, wave: 6, cloud: 1, lane: catalog, depends_on: [], soft: [], status: merged}
-  - {id: strip-punctuation-before-compound-split, ep: EP-172, program: shopper, wave: 6, cloud: 1, lane: backend-shopper, depends_on: [EP-96, EP-110], soft: [], status: in-progress}
+  - {id: keep-items-before-first-header-in-legacy-pdf-to-json, ep: EP-164, program: catalog, wave: 6, cloud: 1, lane: catalog, depends_on: [], soft: [], status: archived}
+  - {id: strip-punctuation-before-compound-split, ep: EP-172, program: shopper, wave: 6, cloud: 1, lane: backend-shopper, depends_on: [EP-96, EP-110], soft: [], status: merged-open-human-tasks}
   - {id: keep-all-run-origins-in-lab-export-and-reimport, ep: EP-165, program: simulation, wave: 6, cloud: 1, lane: beaconlab, depends_on: [], soft: [EP-101, EP-137, EP-103], status: merged-open-human-tasks}
-  - {id: return-envelope-for-malformed-shopper-input, ep: EP-170, program: platform, wave: 6, cloud: 1, lane: backend-platform, depends_on: [EP-50, EP-128], soft: [EP-123], status: ready-after-deps}
-  - {id: keep-loaded-layout-clean-when-elements-have-no-id, ep: EP-176, program: digitalization, wave: 6, cloud: 1, lane: editor, depends_on: [EP-54], soft: [EP-161, EP-85], status: in-progress}
-  - {id: hide-write-controls-for-store-viewer-on-beacons-and-products-pages, ep: EP-175, program: platform, wave: 6, cloud: 1, lane: admin-ui, depends_on: [], soft: [EP-14, EP-21, EP-44, EP-55, EP-66, EP-82], status: in-progress}
-  - {id: reject-same-beacon-placed-twice-under-alias-ids-in-layout-validator, ep: EP-180, program: platform, wave: 6, cloud: 1, lane: layout, depends_on: [EP-94], soft: [EP-20, EP-14], status: in-progress}
+  - {id: return-envelope-for-malformed-shopper-input, ep: EP-170, program: platform, wave: 6, cloud: 1, lane: backend-platform, depends_on: [EP-50, EP-128], soft: [EP-123], status: parked, parked: "nie gestartet, Abhängigkeiten nicht gemergt; beim Abschluss 2026-12-07 geparkt"}
+  - {id: keep-loaded-layout-clean-when-elements-have-no-id, ep: EP-176, program: digitalization, wave: 6, cloud: 1, lane: editor, depends_on: [EP-54], soft: [EP-161, EP-85], status: parked, parked: "nur unfertiger WIP-Branch, kein PR"}
+  - {id: hide-write-controls-for-store-viewer-on-beacons-and-products-pages, ep: EP-175, program: platform, wave: 6, cloud: 1, lane: admin-ui, depends_on: [], soft: [EP-14, EP-21, EP-44, EP-55, EP-66, EP-82], status: parked, parked: "nur unfertiger WIP-Branch, kein PR"}
+  - {id: reject-same-beacon-placed-twice-under-alias-ids-in-layout-validator, ep: EP-180, program: platform, wave: 6, cloud: 1, lane: layout, depends_on: [EP-94], soft: [EP-20, EP-14], status: merged-open-human-tasks}
 lanes:
   swift: "swift/indooro-EinkaeuferFinal/** : one writing session at a time"
   spatial: "spatial/** plus the conformance runners in each language"
