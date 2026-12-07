@@ -228,3 +228,9 @@ test("fails on an allowedFehlt entry that has no fehlt row, naming the entry", (
   assert.deepEqual(codes(r), ["ALLOWED_FEHLT_STALE"]);
   assert.match(r[0].detail, /EP-01 "Kept scenario" is allowed as fehlt but has no fehlt row; remove it from allowedFehlt/);
 });
+
+test("a Total row with the wrong number of columns is a finding, not silently skipped", () => {
+  const m = CLEAN.replace("| **Total** | 3 | 2 | 0 | 1 | 0 |", "| **Total** | 3 | 2 | 0 | 1 |");
+  const r = checkMatrix(m, CONFIG);
+  assert.ok(r.some((x) => x.code === "TOTAL_ROW_MISSING" && /Total row has 4 columns, expected 5/.test(x.detail)));
+});

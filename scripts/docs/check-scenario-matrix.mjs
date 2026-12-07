@@ -61,6 +61,8 @@ export function checkMatrix(text, config) {
       if (total) {
         add(line, "SUMMARY_ROW_AFTER_TOTAL", `"${cells[0]}" is below the Total at line ${total.line}; move it above the Total row`);
       }
+    } else if (cells[0] === "**Total**" && cells.length !== 6) {
+      add(line, "TOTAL_ROW_MISSING", `Total row has ${cells.length - 1} columns, expected 5 numeric columns`);
     } else if (cells.length === 6 && cells[0] === "**Total**") {
       if (!total) total = { line, cols: readCells(cells, line, "Total") };
       total.fehlt = total.cols[3];
