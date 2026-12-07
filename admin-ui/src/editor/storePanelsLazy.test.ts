@@ -77,6 +77,7 @@ test("failure shape: one shared context, the message exactly once in LayoutEdito
   const editor = read("LayoutEditor.tsx");
   const message = "Import- und Vorschau-Werkzeuge konnten nicht geladen werden. Seite neu laden.";
   assert.equal(editor.split(message).length - 1, 1, "the message appears once");
+  assert.match(editor, /storePanelsFailed && <p [^>]*role="alert">\{STORE_PANELS_FAILED\}<\/p>/, "the message is rendered in the sidebar, not only used as a title");
   const layer = /<StorePanelsBoundary[^>]*>[^\n]*<RoutePreviewLayer[^\n]*/.exec(editor);
   assert.ok(layer, "the layer sits in a boundary");
   assert.doesNotMatch(layer[0], /<div/, "no block element inside the svg boundary");
