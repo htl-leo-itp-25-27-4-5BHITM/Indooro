@@ -126,4 +126,46 @@ class CompoundQuerySplitterTest {
         assertEquals(filter.path("min_subword_size").asInt(), CompoundQuerySplitter.MIN_PART_LENGTH);
         assertEquals(filter.path("max_subword_size").asInt(), CompoundQuerySplitter.MAX_PART_LENGTH);
     }
+
+    // ---- EP-172: edge punctuation does not prevent the split ----
+
+    @Test
+    void edgePunctuationDoesNotPreventTheSplit() {
+        List<String> expected = List.of("erdbeer", "joghurt");
+        for (String term : List.of("Erdbeerjoghurt,", "Erdbeerjoghurt.", "Erdbeerjoghurt!", "Erdbeerjoghurt?",
+                "Erdbeerjoghurt;", "Erdbeerjoghurt:", "(Erdbeerjoghurt)", "\"Erdbeerjoghurt\"", "'Erdbeerjoghurt'",
+                "\u201EErdbeerjoghurt\u201C", "Erdbeerjoghurt\u2026", "  Erdbeerjoghurt,  ")) {
+            assertEquals(expected, split(term), term);
+        }
+    }
+
+    @Test
+    void edgePunctuationKeepsTheOtherRules() {
+        assertEquals(List.of(), split("Erdbeerxyz,"), "only partly covered");
+        assertEquals(List.of(), split("Joghurt,"), "below MIN_TERM_LENGTH after stripping");
+        assertEquals(List.of(), split("Erdbeer.joghurt"), "interior punctuation is kept");
+        assertEquals(List.of(), split(",,,"));
+    }
+
+    @Test
+    void stripEdgePunctuationCases() {
+        assertEquals("Erdbeerjoghurt", CompoundQuerySplitter.stripEdgePunctuation("Erdbeerjoghurt,"));
+        assertEquals("Erdbeerjoghurt", CompoundQuerySplitter.stripEdgePunctuation("(Erdbeerjoghurt)"));
+        assertEquals("500g", CompoundQuerySplitter.stripEdgePunctuation("\"500g\""));
+        assertEquals("", CompoundQuerySplitter.stripEdgePunctuation("..."));
+        assertEquals("", CompoundQuerySplitter.stripEdgePunctuation(null));
+        assertEquals("Erdbeer.Joghurt", CompoundQuerySplitter.stripEdgePunctuation("Erdbeer.Joghurt"));
+        assertEquals("l'oreal", CompoundQuerySplitter.stripEdgePunctuation("l'oreal"));
+        assertEquals("Erdbeerjoghurt", CompoundQuerySplitter.stripEdgePunctuation("Erdbeerjoghurt\uD83D\uDE00"),
+                "an emoji (surrogate pair) at the edge is removed whole");
+        assertEquals("Erdbeerjoghurt", CompoundQuerySplitter.stripEdgePunctuation("\uD83D\uDE00Erdbeerjoghurt"));
+    }
+
+    @Test
+    void stripEdgePunctuationKeepsCombiningMarksAndNbspIsStripped() {
+        assertEquals("Cafe\u0301", CompoundQuerySplitter.stripEdgePunctuation("\u201ECafe\u0301\u201C"),
+                "a combining accent at the edge belongs to the word");
+        assertEquals("\u00FCber", CompoundQuerySplitter.stripEdgePunctuation("\u00A0\u00FCber\u00A0"));
+        assertEquals("Stra\u00DFe", CompoundQuerySplitter.stripEdgePunctuation("\u00ABStra\u00DFe\u00BB"));
+    }
 }

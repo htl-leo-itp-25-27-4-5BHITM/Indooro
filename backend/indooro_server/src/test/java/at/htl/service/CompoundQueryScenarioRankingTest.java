@@ -128,6 +128,15 @@ class CompoundQueryScenarioRankingTest {
         assertTrue(rank >= 0 && rank < 3, "Schokolade Vollmilch 100g must be in the top 3: " + ids);
     }
 
+    /** EP-172: edge punctuation of the query term must not lose the part-wise match (CI only). */
+    @Test
+    void trailingCommaStillRanksTheProductWithBothPartsFirstThree() throws IOException {
+        List<Integer> ids = ids("Erdbeerjoghurt,");
+
+        int rank = ids.indexOf(JOGHURT_ERDBEER);
+        assertTrue(rank >= 0 && rank < 3, "S-BUDGET Joghurt Erdbeer 500g must be in the top 3: " + ids);
+    }
+
     private List<Integer> ids(String query) throws IOException {
         List<Product> hits = service.searchProducts(query, 10, null, null);
         return hits.stream().map(Product::getId).toList();

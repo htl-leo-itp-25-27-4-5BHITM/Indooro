@@ -171,6 +171,25 @@ test("a store manager sees the release state but no release button", async ({ pa
   await expect(page.getByRole("button", { name: "Für Kunden freigeben" })).toHaveCount(0);
 });
 
+for (const width of [390, 320]) {
+  test(`store detail has no horizontal scroll at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const store = { id: "store-1", storeCode: "LINZ-01", name: "Indooro Linz", street: "Hauptstraße 1", zipCode: "4020", city: "Linz", country: "AT", latitude: null, longitude: null, notes: "", status: "ACTIVE", region: { id: "region-1", code: "AT-OOE", name: "Oberösterreich" }, activeLayout: null };
+    await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "admin-1", username: "admin", role: "admin", scope: null } }));
+    await page.route("**/api/regions", (route) => route.fulfill({ json: [store.region] }));
+    await page.route("**/api/stores/store-1", (route) => route.fulfill({ json: store }));
+    await page.route("**/api/stores/store-1/beacons", (route) => route.fulfill({ json: [] }));
+    await page.route("**/api/stores/store-1/layout/versions", (route) => route.fulfill({ json: [] }));
+    await page.route("**/api/stores/store-1/audit", (route) => route.fulfill({ json: { entries: [{ id: "audit-1", entityType: "STORE_LAYOUT_DRAFT", action: "ACTIVATED", summary: "Layout-Entwurf aktiviert", actorLabel: "region-manager-mit-langem-namen@example.org", createdAt: "2026-10-11T10:00:00Z" }] } }));
+    await page.route("**/api/beacons/free", (route) => route.fulfill({ json: [] }));
+    await page.goto("/admin/next/stores/detail/?storeId=store-1");
+    await expect(page.getByRole("link", { name: "Alle Änderungen" })).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    const wide = await page.evaluate((w) => [...document.querySelectorAll("body *")].filter((e) => e.getBoundingClientRect().right > w + 0.5).slice(0, 6).map((e) => e.tagName + "." + e.className + ":" + Math.round(e.getBoundingClientRect().right)), width);
+    expect(overflow, JSON.stringify(wide)).toBeLessThanOrEqual(0);
+  });
+}
+
 async function mockStaffStoreDetail(page: import("@playwright/test").Page, role: string) {
   await mockStoreDetail(page, role, profileStore("market"), []);
   await page.route("**/api/stores/store-1/beacons", (route) => route.fulfill({ json: [{ beaconId: "beacon-1", beaconCode: "BC-1", identityKey: "uuid:1:1", assignedAt: "2026-10-11T10:00:00Z" }] }));

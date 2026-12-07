@@ -364,6 +364,57 @@ class OpenSearchSearchQueryTest {
         assertEquals(List.of("milka", "vollmilch", "schokolade"), compoundMustTexts(parts));
     }
 
+    // ---- EP-172: edge punctuation of a query term ----
+
+    @Test
+    void trailingCommaGivesCompoundParts() throws IOException {
+        service.searchProducts("Erdbeerjoghurt,", 10, null, null);
+
+        assertEquals(List.of("erdbeer", "joghurt"), compoundMustTexts(textClauses(capturedQuery()).get(6)));
+    }
+
+    @Test
+    void punctuationNextToOtherWords() throws IOException {
+        service.searchProducts("Erdbeerjoghurt, 500g", 10, null, null);
+        assertEquals(List.of("erdbeer", "joghurt", "500g"), compoundMustTexts(textClauses(capturedQuery()).get(6)));
+
+        service.searchProducts("Milch ... Erdbeerjoghurt", 10, null, null);
+        assertEquals(List.of("Milch", "erdbeer", "joghurt"), compoundMustTexts(textClauses(capturedQuery()).get(6)));
+    }
+
+    @Test
+    void unsplitTermWithPunctuationKeepsClause6c() throws IOException {
+        service.searchProducts("Milch,", 10, null, null);
+
+        Query compound = textClauses(capturedQuery()).get(6);
+        assertTrue(compound.isMatch());
+        assertEquals(2f, compound.match().boost());
+        assertEquals("Milch,", compound.match().query().stringValue());
+    }
+
+    @Test
+    void interiorPunctuationIsNotChanged() throws IOException {
+        service.searchProducts("Erdbeer.Joghurt", 10, null, null);
+
+        assertTrue(textClauses(capturedQuery()).get(6).isMatch());
+    }
+
+    @Test
+    void otherClausesKeepTheOriginalQueryText() throws IOException {
+        service.searchProducts("Erdbeerjoghurt,", 10, null, null);
+
+        assertEquals("Erdbeerjoghurt,", textClauses(capturedQuery()).get(0).term().value().stringValue());
+    }
+
+    @Test
+    void typographicEdgeCharactersAreStripped() throws IOException {
+        service.searchProducts("\u201EErdbeerjoghurt\u201C", 10, null, null);
+        assertEquals(List.of("erdbeer", "joghurt"), compoundMustTexts(textClauses(capturedQuery()).get(6)));
+
+        service.searchProducts("Erdbeerjoghurt\u2026", 10, null, null);
+        assertEquals(List.of("erdbeer", "joghurt"), compoundMustTexts(textClauses(capturedQuery()).get(6)));
+    }
+
     @Test
     void hyphenSeparatesTermsAndUnsplitLongTermStaysWhole() throws IOException {
         // EP-110 (spec-driven): "Mineralwasser" is split now, so the example of a term the list cannot cover

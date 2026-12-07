@@ -1,5 +1,6 @@
 package at.htl.admin.service;
 
+import at.htl.admin.entity.StoreEntity;
 import at.htl.admin.dto.LayoutUnderlayDtos;
 import at.htl.admin.entity.LayoutUnderlayEntity;
 import at.htl.admin.repository.LayoutUnderlayRepository;
@@ -44,7 +45,7 @@ public class LayoutUnderlayService {
         access.requireWrite();
         checkStore(storeId);
         if (request == null) throw new BadRequestException("Grundrissdaten fehlen.");
-        stores.lockStore(storeId);
+        StoreEntity store = stores.lockStore(storeId);
         LayoutUnderlayEntity entity = repository.findById(storeId);
         boolean created = entity == null;
         if (created) {
@@ -98,7 +99,7 @@ public class LayoutUnderlayService {
         String subject = access.currentUser().subject();
         entity.updatedBy = subject.substring(0, Math.min(subject.length(), 120));
         if (created) repository.persist(entity);
-        audit.log("LAYOUT_UNDERLAY", storeId, created ? "CREATE" : "UPDATE",
+        audit.log(AuditScope.of(store), "LAYOUT_UNDERLAY", storeId, created ? "CREATE" : "UPDATE",
                 "Grundrissbild gespeichert.", before, metadata(entity));
         return toResponse(entity);
     }
@@ -107,12 +108,12 @@ public class LayoutUnderlayService {
     public void delete(UUID storeId) {
         access.requireWrite();
         checkStore(storeId);
-        stores.lockStore(storeId);
+        StoreEntity store = stores.lockStore(storeId);
         LayoutUnderlayEntity entity = repository.findByIdOptional(storeId)
                 .orElseThrow(() -> new NotFoundException("Kein Grundrissbild fuer diese Filiale vorhanden."));
         Map<String, Object> before = metadata(entity);
         repository.delete(entity);
-        audit.log("LAYOUT_UNDERLAY", storeId, "DELETE", "Grundrissbild entfernt.", before, null);
+        audit.log(AuditScope.of(store), "LAYOUT_UNDERLAY", storeId, "DELETE", "Grundrissbild entfernt.", before, null);
     }
 
     private void checkStore(UUID storeId) {

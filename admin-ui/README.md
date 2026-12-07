@@ -18,6 +18,8 @@ npm run test:browser
 
 `dist/` stays local to this workspace. `package:candidate` copies the build only to Quarkus resources at `admin/next/`, including static entries for the implemented nested candidate routes. The command never replaces the current `/admin/` pages. `test:browser` uses a file-only static server to verify direct navigation and refresh; Quarkus packaging and OIDC behavior still require a running-stack check before OpenSpec task 2.2 can be closed.
 
+Accessibility specs match `tests/browser/a11y*.spec.ts` and run in the `a11y` project only (`a11y.spec.ts`: axe on every route, `a11y-states.spec.ts`: failure states, WCAG 2.2 target size, 320 px reflow, page titles). `tests/browser/a11y-known.json` lists accepted axe findings as `{route, state, rule, reason, since}`. A finding that is not listed fails the run, and so does a listed finding that no longer occurs: remove it from the file, so the list only shrinks.
+
 With the dedicated local stack running, `npm run test:live` verifies real Keycloak login for all three staff roles, region/store scope denial, Store Editor draft and publish behavior, anonymous mobile current-layout reads, concurrent version saves, and the one-active-version database invariant. It creates disposable local records and updates the demo users' local scope assignments. See [live stack setup](../docs/admin-rebuild/LIVE_STACK.md).
 
 The API client is in `src/api/client.ts`; it accepts only same-origin `/api/*` paths and sends session cookies with `credentials: "same-origin"`.

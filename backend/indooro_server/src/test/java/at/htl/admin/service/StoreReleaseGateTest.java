@@ -89,8 +89,8 @@ class StoreReleaseGateTest {
         assertFalse(service.withdrawStore(storeId).released());
         assertFalse(store.released);
 
-        verify(audit).log(eq("STORE"), eq(storeId), eq("RELEASE"), anyString(), any(), any());
-        verify(audit).log(eq("STORE"), eq(storeId), eq("WITHDRAW"), anyString(), any(), any());
+        verify(audit).log(eq(AuditScope.of(store)), eq("STORE"), eq(storeId), eq("RELEASE"), anyString(), any(), any());
+        verify(audit).log(eq(AuditScope.of(store)), eq("STORE"), eq(storeId), eq("WITHDRAW"), anyString(), any(), any());
     }
 
     @Test
@@ -100,6 +100,7 @@ class StoreReleaseGateTest {
         assertTrue(service.releaseStore(storeId).released());
 
         verify(audit, never()).log(anyString(), any(), anyString(), anyString(), any(), any());
+        verify(audit, never()).log(any(AuditScope.class), anyString(), any(), anyString(), anyString(), any(), any());
     }
 
     @Test

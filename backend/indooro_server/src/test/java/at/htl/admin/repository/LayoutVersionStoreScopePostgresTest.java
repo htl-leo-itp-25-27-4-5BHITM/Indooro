@@ -61,6 +61,8 @@ class LayoutVersionStoreScopePostgresTest {
     @AfterEach
     @Transactional
     void wipe() {
+        // audit_logs is append-only (EP-48); deleting test rows needs the purge switch for this transaction.
+        em.createNativeQuery("set local indooro.audit_purge = 'on'").executeUpdate();
         em.createNativeQuery("delete from audit_logs where actor_subject = 'ep20-scope-test'").executeUpdate();
         em.createNativeQuery("delete from layout_versions where store_id in ('" + STORE_A + "','" + STORE_B + "')").executeUpdate();
         em.createNativeQuery("delete from stores where id in ('" + STORE_A + "','" + STORE_B + "')").executeUpdate();

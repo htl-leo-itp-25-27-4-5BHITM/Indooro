@@ -43,6 +43,7 @@ async function mockRoutes(page: Page) {
       "/api/stores/store-1/offers": { content: [offer], page: 0, size: 50, totalElements: 1 },
       "/api/stores/store-1/audit": { entries: [] },
       "/api/admin/logs": { entries: [{ id: "a1", entityType: "STORE", action: "UPDATE", summary: "Filiale geändert", actorLabel: "Admin", createdAt: region.createdAt }] },
+      "/api/admin/audit-events": { entries: [{ id: "00000000-0000-0000-0000-000000000001", createdAt: region.createdAt, entityType: "STORE", entityId: store.id, action: "UPDATE", summary: "Filiale aktualisiert", actorRole: "admin", actorLabel: "Admin", storeId: store.id, regionId: null }], nextCursor: null },
       "/api/admin/error-logs": { entries: [{ id: "e1", statusCode: 500, method: "GET", path: "/api/stores", message: "Serverfehler", stackTrace: "Trace line", createdAt: region.createdAt }] },
       "/api/admin/index": { alias: "products_live", sourceIndex: "products_live", sourceCount: 153, activeIndices: ["products_v1"], versions: [{ name: "products_v1", docCount: 153, active: true }, { name: "products_v2", docCount: 150, active: false }] },
       "/api/admin/access-assignments": [{ id: "assignment-1", keycloakSubject: "sub-1", username: "marta", email: null, role: "store-manager", storeId: store.id, storeCode: store.storeCode, storeName: store.name, regionId: null, regionName: null, status: "ACTIVE", createdAt: region.createdAt, updatedAt: region.updatedAt }]
