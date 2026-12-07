@@ -56,6 +56,8 @@ struct ShelfView: View {
         .frame(width: width, height: height)
         .rotationEffect(.degrees(element.rotation ?? 0))
         .position(x: xPos, y: yPos)
+        // Above the beacon icons, so a beacon never covers a shelf label.
+        .zIndex(5)
     }
 
     /// Tile text without truncation or mid-word breaks. "Gang 1 – Obst & Gemüse" falls back to "Gang 1";
@@ -65,10 +67,10 @@ struct ShelfView: View {
         let short = title.components(separatedBy: " – ").first ?? title
         let estimatedWidth = CGFloat(short.count) * textSize(for: width, height: height) * 0.62
 
-        if short == title && title.contains(" ") {
+        if short == title && title.contains(" ") && height >= 44 {
             Text(title)
-                .lineLimit(height >= 44 ? 2 : 1)
-                .minimumScaleFactor(0.5)
+                .lineLimit(2)
+                .minimumScaleFactor(0.75)
         } else if height > width * 1.4 && estimatedWidth > width - 8 {
             // Narrow upright zones such as the entrance: write along the long side.
             Text(short)
@@ -77,11 +79,13 @@ struct ShelfView: View {
                 .rotationEffect(.degrees(-90))
                 .frame(width: max(0, width - 8), height: min(estimatedWidth, max(0, height - 8)))
         } else {
-            ViewThatFits(in: .horizontal) {
-                Text(title).lineLimit(1).fixedSize()
-                Text(short).lineLimit(1).fixedSize()
-                Text(short).lineLimit(1).minimumScaleFactor(0.5)
-            }
+            // One line that may overhang the tile a little instead of being cut off with "…".
+            let fullWidth = CGFloat(short.count) * textSize(for: width, height: height) * 0.6
+            let scale = min(1, max(0.6, (width * 1.5) / max(1, fullWidth)))
+            Text(short)
+                .lineLimit(1)
+                .fixedSize()
+                .scaleEffect(scale)
         }
     }
 
@@ -94,7 +98,7 @@ struct ShelfView: View {
     }
 
     private func textSize(for width: CGFloat, height: CGFloat) -> CGFloat {
-        min(13, max(8, min(width, height) * 0.19))
+        min(13, max(10, min(width, height) * 0.19))
     }
 }
 
