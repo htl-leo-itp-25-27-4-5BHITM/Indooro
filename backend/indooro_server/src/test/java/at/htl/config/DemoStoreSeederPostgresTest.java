@@ -10,6 +10,7 @@ import at.htl.config.DemoStoreSeeder.Result;
 import at.htl.model.Product;
 import at.htl.service.OpenSearchService;
 import at.htl.service.ProductIndexDefinition;
+import at.htl.testsupport.OpenSearchAvailability;
 import at.htl.testsupport.RequiresPostgres;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.QuarkusTestProfile;
@@ -19,7 +20,6 @@ import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,7 +40,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * Seeds the synthetic demo store into a real PostgreSQL and OpenSearch (own index {@code demoseed_products}) through
@@ -101,10 +100,7 @@ class DemoStoreSeederPostgresTest {
 
     @BeforeEach
     void reset() throws IOException {
-        if (!openSearchUp && "true".equalsIgnoreCase(System.getenv("CI"))) {
-            fail("OpenSearch nicht erreichbar auf localhost:" + configuredPort());
-        }
-        Assumptions.assumeTrue(openSearchUp, "OpenSearch nicht erreichbar - DemoStoreSeederPostgresTest uebersprungen");
+        OpenSearchAvailability.require(openSearchUp, configuredPort(), "DemoStoreSeederPostgresTest"); // literal: Quarkus instance is a generated _Subclass
         cleanup();
         client.deleteByQuery(d -> d.index(INDEX).query(q -> q.matchAll(m -> m)).refresh(true));
     }
