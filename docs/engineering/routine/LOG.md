@@ -528,3 +528,6 @@ CLAIM 2026-12-07T05:35Z EP-153 + EP-154 as support test PRs (EP-49 viewer pages 
 MERGE-READY 2026-12-07T05:36Z #550 (EP-137) #546 (EP-144 support; admin-e2e re-run green after Maven 429, admin-ui-browser only the 11 known visual) #552 (batch 11 swift; independent review APPROVE, swift 904/0 in docker, contract re-run green) -> slot 06:00Z session_01HmikhPmTkMLAq7wu7mNCTk
 NOTE  2026-12-07T05:36Z branch-delete-denied eng/plan-queue-ideas-2026-12-07e (merged #554; git proxy 403, not retried)
 CLAIM 2026-12-07T05:37Z prove-late-store-card-recheck-with-ui-test-delay-hook(EP-149, planning) session_01HmikhPmTkMLAq7wu7mNCTk (EP-148 folded into EP-138 by #555, in review)
+DONE  2026-12-07T05:39Z plan EP-148 folded into EP-138 pr=555 merged by session_01HmikhPmTkMLAq7wu7mNCTk [skip ci] (independent review APPROVE after 1 fix: restored EP-152 row overwritten by the planner; openspec 189/0)
+NOTE  2026-12-07T05:39Z EP-152 plan #556 in independent review (planner set blocked-team TD-26 for UNAVAILABLE in the package; reviewer checks whether the settled relocated-shelf part is ready); planning ceiling (>20 specified, not started) -> 1 planner (EP-149) from now
+CLAIM 2026-12-07T05:39Z support-partial-rows-batch-13 (EP-123 x2, EP-49 x3 not EP-153/EP-143 rows, EP-118 x1; backend tests only) session_01HmikhPmTkMLAq7wu7mNCTk
