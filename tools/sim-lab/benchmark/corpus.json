@@ -1,6 +1,6 @@
 {
  "schema": "indooro-benchmark-corpus/1",
- "corpusVersion": "1.0.0",
+ "corpusVersion": "1.1.0",
  "origin": "simulated",
  "bootstrapSeed": 20260101,
  "bootstrapResamples": 2000,
@@ -28,6 +28,83 @@
   "gen-c": {
    "file": "corpus/layouts/gen-c.json",
    "plan": "corpus/plans/gen-c-planner.csv",
+   "scoringOnly": true
+  },
+  "fam-convenience-s8001": {
+   "file": "corpus/layouts/fam-convenience-s8001.json",
+   "manifest": "corpus/layouts/fam-convenience-s8001.storegen.json",
+   "plan": "corpus/plans/fam-convenience-s8001-default.csv",
+   "archetype": "convenience",
+   "scoringOnly": true,
+   "excludeScenarios": [
+    {
+     "id": "sparse-area",
+     "reason": "NOT_GENERATABLE",
+     "note": "no region with at most 2 audible beacons in the default plan (E_WALK_NOT_WALKABLE)"
+    }
+   ]
+  },
+  "fam-discounter-s8001": {
+   "file": "corpus/layouts/fam-discounter-s8001.json",
+   "manifest": "corpus/layouts/fam-discounter-s8001.storegen.json",
+   "plan": "corpus/plans/fam-discounter-s8001-default.csv",
+   "archetype": "discounter",
+   "scoringOnly": true,
+   "excludeScenarios": [
+    {
+     "id": "sparse-area",
+     "reason": "NOT_GENERATABLE",
+     "note": "no region with at most 2 audible beacons in the default plan (E_WALK_NOT_WALKABLE)"
+    }
+   ]
+  },
+  "fam-supermarket-s8002": {
+   "file": "corpus/layouts/fam-supermarket-s8002.json",
+   "manifest": "corpus/layouts/fam-supermarket-s8002.storegen.json",
+   "plan": "corpus/plans/fam-supermarket-s8002-default.csv",
+   "archetype": "supermarket",
+   "scoringOnly": true,
+   "excludeScenarios": [
+    {
+     "id": "sparse-area",
+     "reason": "NOT_GENERATABLE",
+     "note": "no region with at most 2 audible beacons in the default plan (E_WALK_NOT_WALKABLE)"
+    }
+   ]
+  },
+  "fam-supermarket-s8001": {
+   "file": "corpus/layouts/fam-supermarket-s8001.json",
+   "manifest": "corpus/layouts/fam-supermarket-s8001.storegen.json",
+   "plan": "corpus/plans/fam-supermarket-s8001-default.csv",
+   "archetype": "supermarket",
+   "scoringOnly": true
+  },
+  "fam-large-store-s8001": {
+   "file": "corpus/layouts/fam-large-store-s8001.json",
+   "manifest": "corpus/layouts/fam-large-store-s8001.storegen.json",
+   "plan": "corpus/plans/fam-large-store-s8001-default.csv",
+   "archetype": "large-store",
+   "scoringOnly": true
+  },
+  "fam-island-market-s8001": {
+   "file": "corpus/layouts/fam-island-market-s8001.json",
+   "manifest": "corpus/layouts/fam-island-market-s8001.storegen.json",
+   "plan": "corpus/plans/fam-island-market-s8001-default.csv",
+   "archetype": "island-market",
+   "scoringOnly": true
+  },
+  "fam-discounter-s8002": {
+   "file": "corpus/layouts/fam-discounter-s8002.json",
+   "manifest": "corpus/layouts/fam-discounter-s8002.storegen.json",
+   "plan": "corpus/plans/fam-discounter-s8002-default.csv",
+   "archetype": "discounter",
+   "scoringOnly": true
+  },
+  "fam-large-store-s8002": {
+   "file": "corpus/layouts/fam-large-store-s8002.json",
+   "manifest": "corpus/layouts/fam-large-store-s8002.storegen.json",
+   "plan": "corpus/plans/fam-large-store-s8002-default.csv",
+   "archetype": "large-store",
    "scoringOnly": true
   }
  },
@@ -170,10 +247,61 @@
     "trilateration",
     "weightedCentroid"
    ]
+  },
+  "store-families": {
+   "description": "generated store families (EP-58 generator, EP-83); scoring-grade, nobody tunes against it",
+   "layouts": [
+    "fam-convenience-s8001",
+    "fam-discounter-s8001",
+    "fam-supermarket-s8001",
+    "fam-large-store-s8001",
+    "fam-island-market-s8001",
+    "fam-discounter-s8002",
+    "fam-supermarket-s8002",
+    "fam-large-store-s8002"
+   ],
+   "scenarios": [
+    "standing",
+    "straight",
+    "aisle-change",
+    "pause",
+    "beacons-dead",
+    "misplaced-beacon",
+    "crowd-body",
+    "device-offset",
+    "pass-beacon",
+    "slow-interval",
+    "sparse-area",
+    "u-turn",
+    "wrong-measured-power"
+   ],
+   "worlds": [
+    "heldout-1",
+    "heldout-2"
+   ],
+   "seeds": [
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009,
+    1010
+   ],
+   "strategies": [
+    "trilateration",
+    "weightedCentroid"
+   ],
+   "minDistance": 0.12,
+   "familyManifest": "corpus/families/store-families-v1.json"
   }
  },
  "gatedSuites": [
   "smoke",
-  "scoring"
+  "scoring",
+  "store-families"
  ]
 }

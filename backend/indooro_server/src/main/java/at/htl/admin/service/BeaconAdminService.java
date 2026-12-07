@@ -52,7 +52,7 @@ public class BeaconAdminService {
                 return List.of();
             }
             scopeRegionId = user.assignment().region.id;
-        } else if (user.role() == AdminRole.STORE_MANAGER) {
+        } else if (user.role().isStoreScoped()) {
             scopeStoreId = user.assignment().store.id;
         }
 
@@ -130,6 +130,7 @@ public class BeaconAdminService {
 
     @Transactional
     public BeaconDtos.BeaconResponse updateBeacon(UUID beaconId, BeaconDtos.BeaconCreateRequest request) {
+        adminAccessService.requireWrite();
         BeaconEntity beacon = requireBeacon(beaconId);
         BeaconAssignmentEntity assignment = beaconAssignmentRepository.findActiveByBeaconId(beaconId).orElse(null);
         requireBeaconAccess(assignment);
@@ -154,9 +155,13 @@ public class BeaconAdminService {
 
     @Transactional
     public BeaconDtos.BeaconResponse archiveBeacon(UUID beaconId) {
+        adminAccessService.requireWrite();
         BeaconEntity beacon = requireBeacon(beaconId);
         BeaconAssignmentEntity activeAssignment = beaconAssignmentRepository.findActiveByBeaconId(beaconId).orElse(null);
         requireBeaconAccess(activeAssignment);
+        if (activeAssignment != null) {
+            adminAccessService.requireStoreManagement(activeAssignment.store.id);
+        }
         BeaconDtos.BeaconResponse before = toResponse(beacon, activeAssignment);
 
         if (activeAssignment != null) {
@@ -240,6 +245,7 @@ public class BeaconAdminService {
 
     @Transactional
     public BeaconDtos.BeaconAssignmentResponse assignBeacon(UUID beaconId, UUID storeId) {
+        adminAccessService.requireWrite();
         BeaconEntity beacon = requireActiveBeacon(beaconId);
         StoreEntity store = requireActiveStore(storeId);
         adminAccessService.requireStoreAccess(store.id);
@@ -268,6 +274,7 @@ public class BeaconAdminService {
 
     @Transactional
     public Map<String, Object> releaseBeacon(UUID beaconId) {
+        adminAccessService.requireWrite();
         BeaconEntity beacon = requireBeacon(beaconId);
         BeaconAssignmentEntity assignment = beaconAssignmentRepository.findActiveByBeaconId(beaconId).orElse(null);
         if (assignment == null) {

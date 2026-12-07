@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from collections import deque
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
@@ -29,7 +30,9 @@ MAX_ELEMENTS = 5_000                # MAX_ELEMENTS (validate)
 MAX_TEXT_LENGTH = 200               # MAX_TEXT_LENGTH (validateText)
 MAX_GRID_DIMENSION = 1_000          # MAX_GRID_DIMENSION (validate)
 MAX_MOBILE_ELEMENT_ID = 9_007_199_254_740_991   # MAX_MOBILE_ELEMENT_ID (validateMobileElementIds)
-CATEGORY_RE = re.compile(r"[1-9]\d{0,3}/[1-9]\d{0,2}")   # validatePublishedShelfRouting
+MAX_INT = 2_147_483_647             # Java int range of meter (validateMeter)
+CATEGORY_RE = re.compile(r"[1-9][0-9]{0,3}/[1-9][0-9]{0,2}")   # validatePublishedShelfRouting (ASCII digits)
+LAYOUT_CODE_RE = re.compile(r"[0-9]{1,4}/[0-9]{1,3}/[0-9]{1,2}/[0-9]{1,2}")   # validatePublishedShelfRouting
 
 
 @dataclass(frozen=True)
@@ -69,14 +72,47 @@ def _eid(e: dict) -> int:
 
 # ------------------------------------------------------------------ backend document rules
 
+def _java_trim(s: str) -> str:
+    """Java String.trim: removes characters up to U+0020 only (not Unicode white space)."""
+    return s.strip("".join(chr(i) for i in range(0x21)))
+
+
+_JAVA_NOT_WS = {"\u00a0", "\u2007", "\u202f"}
+
+
+def _java_is_blank(s: str) -> bool:
+    """Java String.isBlank (Character.isWhitespace): Unicode separators except no-break spaces, and C0 separators."""
+    return all(c in "\t\n\x0b\x0c\r\x1c\x1d\x1e\x1f"
+               or (unicodedata.category(c) in ("Zs", "Zl", "Zp") and c not in _JAVA_NOT_WS) for c in s)
+
+
+def _utf16_len(s: str) -> int:
+    """Java String.length: UTF-16 code units."""
+    return len(s.encode("utf-16-le")) // 2
+
+
+def _java_as_text(v: Any) -> str:
+    """Java JsonNode.asText(""): empty for null and containers, the literal text for scalars."""
+    if v is None or isinstance(v, (dict, list)):
+        return ""
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    return v if isinstance(v, str) else repr(v)
+
+
 def validate_backend_rules(layout: dict) -> List[Finding]:
     """Python re-check of LayoutDocumentValidator (validate, validateMobileElementIds,
-    validatePublishedShelfRouting). A copy, not a link: drift is not detected automatically."""
+    validatePublishedShelfRouting). A copy, not a link: it is pinned to the backend by the shared cases and the
+    message inventory of storegen/parity/layout-document-parity.json (tests/storegen/test_layout_parity.py);
+    the registered divergences (beacons, anchors, geometry) are listed in docs/STOREGEN.md."""
     out: List[Finding] = []
 
     def rule(msg: str, *ids: int) -> None:
         out.append(Finding("E_BACKEND_RULE", msg, tuple(i for i in ids if i >= 0)))
 
+    if not isinstance(layout, dict):
+        rule("layout must be a JSON object (validate)")
+        return out
     if len(json.dumps(layout, separators=(",", ":"), ensure_ascii=False).encode("utf-8")) > MAX_DOCUMENT_BYTES:
         rule("document larger than 1 MiB (validate)")
     grid = layout.get("gridSize")
@@ -99,6 +135,11 @@ def validate_backend_rules(layout: dict) -> List[Finding]:
         if not isinstance(e, dict):
             rule(f"elements[{index}] must be an object (validate)")
             continue
+        etype = e.get("type")
+        if not isinstance(etype, str) or _java_is_blank(etype):
+            rule(f"elements[{index}].type is required (validate)")
+        elif _utf16_len(etype) > MAX_TEXT_LENGTH:
+            rule(f"elements[{index}].type is too long (validate)")
         eid = e.get("id")
         if not _is_int(eid) or eid <= 0 or eid > MAX_MOBILE_ELEMENT_ID:
             rule(f"elements[{index}].id must be a positive safe integer (validateMobileElementIds)")
@@ -108,16 +149,21 @@ def validate_backend_rules(layout: dict) -> List[Finding]:
             ids_seen[eid] = index
         for field in ("label", "category"):
             v = e.get(field)
-            if v is not None and (not isinstance(v, str) or len(v) > MAX_TEXT_LENGTH):
+            if v is not None and (not isinstance(v, str) or _utf16_len(v) > MAX_TEXT_LENGTH):
                 rule(f"elements[{index}].{field} must be text of at most 200 characters (validateText)", _eid(e))
         meter = e.get("meter")
-        if meter is not None and (not _is_int(meter) or meter < 0):
+        if meter is not None and (not _is_int(meter) or not 0 <= meter <= MAX_INT):
             rule(f"elements[{index}].meter must be a whole number or null (validateMeter)", _eid(e))
         if e.get("type") != "shelf":
             continue
         cat = e.get("category")
-        cat = cat.strip() if isinstance(cat, str) else ""
+        cat = _java_trim(cat) if isinstance(cat, str) else ""
+        code = _java_trim(_java_as_text(e.get("layoutCode")))
+        positions = e.get("productPositions")
         if not cat:
+            if code or (isinstance(positions, list) and positions):
+                rule(f"elements[{index}] needs a shelf category and section for product targets "
+                     "(validatePublishedShelfRouting)", _eid(e))
             continue
         if not CATEGORY_RE.fullmatch(cat):
             rule(f"elements[{index}].category {cat!r} is not a valid shelf section (validatePublishedShelfRouting)",
@@ -130,10 +176,8 @@ def validate_backend_rules(layout: dict) -> List[Finding]:
             categories[cat] = index
         if meter is not None and _is_int(meter) and meter != int(cat.split("/")[1]):
             rule(f"elements[{index}].meter must equal the section of {cat} (validatePublishedShelfRouting)", _eid(e))
-        code = e.get("layoutCode")
-        if isinstance(code, str) and code.strip():
-            if not re.fullmatch(r"\d{1,4}/\d{1,3}/\d{1,2}/\d{1,2}", code.strip()) or not code.strip().startswith(cat + "/"):
-                rule(f"elements[{index}].layoutCode must match its category (validatePublishedShelfRouting)", _eid(e))
+        if code and (not LAYOUT_CODE_RE.fullmatch(code) or not code.startswith(cat + "/")):
+            rule(f"elements[{index}].layoutCode must match its category (validatePublishedShelfRouting)", _eid(e))
     return out
 
 

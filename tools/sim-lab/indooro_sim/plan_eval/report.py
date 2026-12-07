@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 from typing import Dict, List, Optional, Sequence
 
+from ..bench import replay_adapter as R
 from . import ADVISORY, LABEL, LABEL_EN, ORIGIN, SCHEMA
 from . import compare as K
 
@@ -82,6 +83,8 @@ def markdown(doc: dict, comparison_table: Optional[str]) -> str:
         L.append(f"- Plan `{p['id']}` from `{p['file']}` (SHA-256 `{p['sha256']}`): {p['beaconCount']} beacons{warn}")
     for s in doc["strategies"]:
         L.append(f"- Strategy `{s['id']}` via `{s['replayBinaryIdentity']['binary']}` (SHA-256 `{s['replayBinaryIdentity']['sha256']}`)")
+        if "provenance" in s["replayBinaryIdentity"]:
+            L.append("  - " + R.provenance_line(s["replayBinaryIdentity"]["provenance"]))
     rule = doc["coverage"]["rule"]
     L += ["", "## Coverage", "",
           f"Rule coverage: share of readiness-walkable cells with at least {rule['minBeaconsPerCell']} beacons within {rule['radiusMeters']:g} m "

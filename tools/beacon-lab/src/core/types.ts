@@ -195,6 +195,11 @@ export interface MeasurementRun {
   samples: RssiSample[];
   /** sorted ascending by t */
   references: ReferencePoint[];
+  /**
+   * Continuous truth track of a simulated or external recording (`truth` lines of kind `continuous`), sorted by t.
+   * Never part of `references` (markers). Only used when `origin` is `simulated` or `external`.
+   */
+  continuousTruth?: ReferencePoint[];
   provenance: ImportProvenance;
 }
 
@@ -212,6 +217,11 @@ export interface Campaign {
   beacons: Beacon[];
   /** campaign-wide path-loss model, used when a beacon has none */
   pathLoss: PathLossModel;
+  /**
+   * Raw layout JSON the floor plan was imported from (optional). The aisle model of the spatial store model is
+   * derived from it (`deriveAisleModel`); `FloorPlan` is lossy for those rules (boundary, unknown types).
+   */
+  layoutDocument?: unknown;
   createdAt: string;
   updatedAt: string;
 }
@@ -389,6 +399,20 @@ export interface DynamicMetrics {
   stationaryBias: number | null;
 }
 
+/** How the truth of a result was taken from a continuous track (present only when a track was used). */
+export interface ReferenceInfo {
+  source: "continuous-track" | "markers+continuous-track";
+  trackPoints: number;
+  markerPoints: number;
+  /** seconds, as in the file */
+  trackStart: number;
+  trackEnd: number;
+  interpolation: "linear";
+  /** equals the run origin */
+  originOfTruth: "simulated" | "external";
+  note: string;
+}
+
 export interface EvaluationResult {
   runId: string;
   runName: string;
@@ -402,5 +426,42 @@ export interface EvaluationResult {
   dynamic: DynamicMetrics;
   /** warnings that limit validity (uncalibrated model, unconfirmed scale, few samples...) */
   warnings: string[];
+  /** present only when a continuous truth track was used; results without a track carry no such key */
+  reference?: ReferenceInfo;
+  /** present only when an aisle model was supplied (a layout document exists); results without one carry no such key */
+  aisle?: AisleCorrectness;
   computedAt: string;
+}
+
+/** The four partition outcomes of the epochs with truth in an aisle, always together (shares sum to 1). */
+export interface AisleShares4 {
+  /** epochs with truth inside an aisle (the denominator) */
+  epochs: number;
+  correct: number;
+  wrong: number;
+  undecided: number;
+  failed: number;
+  /** null when `epochs` is 0 */
+  correctShare: number | null;
+  wrongShare: number | null;
+  undecidedShare: number | null;
+  failedShare: number | null;
+  /** Wilson 95 % interval of `correctShare` (assumes independent epochs, optimistic for one run) */
+  correctCI: { low: number; high: number } | null;
+}
+
+/** Aisle correctness of one evaluation: a function of truth position and estimated position only. */
+export interface AisleCorrectness {
+  model: { aisleCount: number; cols: number; rows: number; aisleReach: number };
+  unit: "cells";
+  /** all epochs with a truth position */
+  epochsWithTruth: number;
+  /** epochs whose truth lies in no aisle (not part of the shares) */
+  truthOutsideAisle: number;
+  all: AisleShares4;
+  /** same, outside marker holds */
+  walking: AisleShares4;
+  /** fewer than the minimum number of epochs in aisles: not reliable */
+  exploratory: boolean;
+  note: string;
 }

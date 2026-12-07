@@ -9,11 +9,20 @@ public struct ReplayComparisonOptions: Sendable {
     public var filterKind: BeaconFilterKind?
     /// Time constant override in seconds (`nil` = package default).
     public var distanceFilterTimeConstantSeconds: Double?
+    /// Per-receiver RSSI offsets (`indooro-device-rssi-offsets/1`); `nil` = no correction, replay unchanged.
+    /// The receiver is the session's `receiver`, else its `deviceModel`.
+    public var deviceOffsets: DeviceRSSIOffsetTable?
 
-    public init(warmupSeconds: Double? = nil, filterKind: BeaconFilterKind? = nil, distanceFilterTimeConstantSeconds: Double? = nil) {
+    public init(
+        warmupSeconds: Double? = nil,
+        filterKind: BeaconFilterKind? = nil,
+        distanceFilterTimeConstantSeconds: Double? = nil,
+        deviceOffsets: DeviceRSSIOffsetTable? = nil
+    ) {
         self.warmupSeconds = warmupSeconds
         self.filterKind = filterKind
         self.distanceFilterTimeConstantSeconds = distanceFilterTimeConstantSeconds
+        self.deviceOffsets = deviceOffsets
     }
 }
 
@@ -72,10 +81,21 @@ public enum ReplayComparison {
         let plan = ReplayPlan(recording: lines, config: config)
         guard !plan.ticks.isEmpty else { throw ReplayComparisonError.emptyRecording }
 
+        let sessionRecord: SessionRecord? = lines.lazy.compactMap {
+            if case .session(let record) = $0 { return record }
+            return nil
+        }.first
+        let calibration = options.deviceOffsets.map {
+            DeviceCalibration(table: $0, receiver: sessionRecord?.receiver ?? sessionRecord?.deviceModel)
+        }
+
         var runs: [PositioningStrategyID: [StrategyEpoch]] = [:]
         for id in unique {
             do {
-                runs[id] = try StrategyRun.run(plan: plan, layout: layout, config: config, strategyID: id, registry: registry)
+                runs[id] = try StrategyRun.run(
+                    plan: plan, layout: layout, config: config, strategyID: id, registry: registry,
+                    deviceCalibration: calibration
+                )
             } catch let error as PositioningStrategyError {
                 throw ReplayComparisonError.unknownStrategy(error)
             }
@@ -85,10 +105,6 @@ public enum ReplayComparison {
             if case .truth(let record) = $0 { return record }
             return nil
         }
-        let sessionRecord: SessionRecord? = lines.lazy.compactMap {
-            if case .session(let record) = $0 { return record }
-            return nil
-        }.first
         return ReplayComparisonResult(
             recordingName: recordingName,
             recordingLineCount: lines.count,
@@ -99,7 +115,8 @@ public enum ReplayComparison {
             config: config,
             truth: TruthTrack(records: truthRecords),
             strategies: unique.map { ReplayStrategyInfo(id: $0, label: registry.label(for: $0) ?? $0.rawValue) },
-            runs: runs
+            runs: runs,
+            deviceOffsets: calibration?.report
         )
     }
 

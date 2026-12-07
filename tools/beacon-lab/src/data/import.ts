@@ -6,6 +6,7 @@
  *    every rejected row in provenance.issues (German, with up to 5 example row numbers).
  *  - Ambiguity blocks the import (mixed time formats, decimal commas without ";" delimiter, ...).
  */
+import { ORIGIN_PRESENTATION } from "../core/origin";
 import { sha256Hex } from "../core/hash";
 import type {
   DataIssue,
@@ -217,6 +218,8 @@ interface RawRef {
 interface ParsedFile {
   samples: RawSample[];
   refs: RawRef[];
+  /** continuous truth lines of a simulated or external recording (origin gate already applied) */
+  track?: RawRef[];
   issues: DataIssue[];
   transformations: string[];
   totalRows: number;
@@ -242,6 +245,8 @@ export interface ImportOutcome {
   ok: boolean;
   samples: RssiSample[];
   references: ReferencePoint[];
+  /** continuous truth track (kind continuous) of a simulated or external recording; absent otherwise */
+  continuousTruth?: ReferencePoint[];
   provenance: ImportProvenance;
   /** beacons found in the file but not in the campaign */
   unknownBeaconIds: string[];
@@ -406,18 +411,52 @@ const KIND_ALIASES: Record<string, RunKind> = {
   dynamisch: "walk",
 };
 
+/** Origins from the least to the most measured: a file takes the first one present (design D4). */
+const ORIGIN_LEAST_MEASURED_FIRST: readonly DataOrigin[] = ["unknown", "synthetic", "simulated", "external", "real"];
+
+const ORIGIN_ALIASES: Record<string, DataOrigin> = {
+  real: "real",
+  echt: "real",
+  echtdaten: "real",
+  measured: "real",
+  gemessen: "real",
+  synthetic: "synthetic",
+  synthetisch: "synthetic",
+  simulated: "simulated",
+  simuliert: "simulated",
+  external: "external",
+  extern: "external",
+  unknown: "unknown",
+  unbekannt: "unknown",
+};
+
+/** One origin cell or field: a spelling of the five origins, `unrecognised`, or `undefined` for empty / non-text. */
+function parseOriginCell(raw: unknown): DataOrigin | "unrecognised" | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  if (typeof raw !== "string") return "unrecognised"; // a JSON number, boolean or object is a statement we cannot read: never ignore it
+  const o = raw.trim().toLowerCase();
+  if (o === "") return undefined;
+  return Object.hasOwn(ORIGIN_ALIASES, o) ? ORIGIN_ALIASES[o] : "unrecognised";
+}
+
 class MetaCollector {
   runNames = new Set<string>();
   kinds = new Set<RunKind>();
   firstRunName?: string;
   firstKind?: RunKind;
   origins = new Set<DataOrigin>();
+  unrecognised: string[] = [];
+  addOrigin(origin: unknown): void {
+    const o = parseOriginCell(origin);
+    if (o === undefined) return;
+    if (o === "unrecognised") {
+      const raw = typeof origin === "string" ? origin.trim() : JSON.stringify(origin);
+      if (!this.unrecognised.includes(raw)) this.unrecognised.push(raw);
+      this.origins.add("unknown");
+    } else this.origins.add(o);
+  }
   add(runName: unknown, kind: unknown, origin?: unknown): void {
-    if (typeof origin === "string") {
-      const o = origin.trim().toLowerCase();
-      if (o === "synthetic" || o === "synthetisch") this.origins.add("synthetic");
-      else if (o === "real" || o === "echtdaten" || o === "echt") this.origins.add("real");
-    }
+    this.addOrigin(origin);
     if (typeof runName === "string" && runName.trim()) {
       this.runNames.add(runName.trim());
       this.firstRunName ??= runName.trim();
@@ -449,14 +488,39 @@ class MetaCollector {
       });
     }
     const s: NonNullable<ImportOutcome["suggested"]> = {};
-    if (this.origins.has("synthetic")) {
-      s.origin = "synthetic";
+    if (this.unrecognised.length > 0) {
       issues.push({
         severity: "warning",
-        code: "synthetic-origin-column",
-        message: "Die Spalte „origin“ kennzeichnet (mindestens einen Teil der) Zeilen als SYNTHETISCH. Die Messreihe muss als synthetisch übernommen werden.",
+        code: "origin-column-unrecognised",
+        count: this.unrecognised.length,
+        message: `Die Spalte „origin“ enthält unbekannte Werte (${this.unrecognised.slice(0, 3).map((v) => `„${v}“`).join(", ")}). Sie zählen als UNBEKANNT; die Herkunft wird nie geraten.`,
       });
-    } else if (this.origins.has("real")) s.origin = "real";
+    }
+    if (this.origins.size > 1) {
+      issues.push({
+        severity: "warning",
+        code: "mixed-origin-column",
+        count: this.origins.size,
+        message: `Die Herkunft ist nicht einheitlich (${this.origins.size} verschiedene Werte: ${[...this.origins].join(", ")}). Es gilt die am wenigsten gemessene.`,
+      });
+    }
+    const resolved = ORIGIN_LEAST_MEASURED_FIRST.find((o) => this.origins.has(o));
+    if (resolved) {
+      s.origin = resolved;
+      if (resolved === "synthetic") {
+        issues.push({
+          severity: "warning",
+          code: "synthetic-origin-column",
+          message: "Die Spalte „origin“ kennzeichnet (mindestens einen Teil der) Zeilen als SYNTHETISCH. Die Messreihe muss als synthetisch übernommen werden.",
+        });
+      } else if (resolved !== "real") {
+        issues.push({
+          severity: "warning",
+          code: "origin-column-not-measured",
+          message: `Die Spalte „origin“ kennzeichnet die Daten als ${ORIGIN_PRESENTATION[resolved].label}. Die Messreihe muss mit dieser Herkunft übernommen werden; sie ist keine Messung.`,
+        });
+      }
+    }
     if (this.firstRunName) s.runName = this.firstRunName;
     if (this.firstKind) s.kind = this.firstKind;
     return Object.keys(s).length > 0 ? s : undefined;
@@ -477,12 +541,14 @@ function parseTable(
   mapping: ColumnMapping,
   defaultSource: string,
   convertDecimalComma: boolean,
+  rootOrigin?: unknown,
 ): ParsedFile {
   const issues: DataIssue[] = [];
   const col = mapping;
   const samples: RawSample[] = [];
   const refs: RawRef[] = [];
   const meta = new MetaCollector();
+  meta.addOrigin(rootOrigin);
   const coll = new IssueCollector();
 
   for (const f of REQUIRED_FIELDS) {
@@ -671,7 +737,7 @@ function parseJsonFile(text: string, mapping: ColumnMapping | undefined): Parsed
     rowNumber: (i) => objects[i].i + 1,
     hasColumn: (c) => seen.has(c),
   };
-  const result = parseTable(table, effective, "json", false);
+  const result = parseTable(table, effective, "json", false, root && typeof root === "object" && !Array.isArray(root) ? (root as Record<string, unknown>).origin : undefined);
   // per-sample "source" field of the lab's own export
   objects.forEach(({ r }, i) => {
     if (typeof r.source === "string" && r.source && result.samples[i]) result.samples[i].source = r.source;
@@ -705,7 +771,6 @@ function parseJsonFile(text: string, mapping: ColumnMapping | undefined): Parsed
     if (typeof o.runName === "string" && o.runName) result.suggested.runName = o.runName;
     if (typeof o.name === "string" && o.name && !result.suggested.runName) result.suggested.runName = o.name;
     if (typeof o.kind === "string" && KIND_ALIASES[o.kind.toLowerCase()]) result.suggested.kind = KIND_ALIASES[o.kind.toLowerCase()];
-    if (o.origin === "synthetic" || o.origin === "real") result.suggested.origin = o.origin;
     if (Object.keys(result.suggested).length === 0) result.suggested = undefined;
     // top-level deviceId applies to samples without their own
     if (typeof o.deviceId === "string" && o.deviceId) {
@@ -775,6 +840,7 @@ function parseJsonlFile(text: string, fileName: string): ParsedFile {
   const lines = stripBom(text).split(/\r?\n/);
   const samples: RawSample[] = [];
   const refs: RawRef[] = [];
+  const contLines: RawRef[] = [];
   const coll = new IssueCollector();
   const counts: Record<string, number> = {};
   const scanPairs = new Map<string, number>();
@@ -823,9 +889,10 @@ function parseJsonlFile(text: string, fileName: string): ParsedFile {
       case "truth": {
         // indooro-recording/2: optional marker name (M1…M999) becomes the reference label
         // indooro-recording/3: `kind` "continuous" lines are a position track of a simulator or dataset, never markers;
-        // marker-based metrics ignore them (spec "Truth kind"), so they are counted and dropped here
+        // marker-based metrics ignore them (spec "Truth kind"); they are collected separately and kept as a
+        // continuous truth track only for simulated or external recordings (decided after the session line is known)
         if (o.kind === "continuous") {
-          coll.add("continuous-truth", "info", row, (n) => `${n} kontinuierliche Referenzpositionen (kind continuous) werden nicht als Referenzpunkte oder Marker übernommen (Marker-Metriken zählen nur Marker-Zeilen).`);
+          contLines.push({ row, t: o.t, x: o.x, y: o.y });
           break;
         }
         const marker = typeof o.marker === "string" && /^M[0-9]{1,3}$/.test(o.marker) ? o.marker : undefined;
@@ -911,6 +978,19 @@ function parseJsonlFile(text: string, fileName: string): ParsedFile {
   const transformations: string[] = [];
   const resolved = resolveRecordingOrigin(session, fileName);
   const recordingOrigin: RecordingOrigin | undefined = resolved === "error" ? undefined : resolved;
+  const trackAccepted = resolved === "simulated" || resolved === "external";
+  if (contLines.length > 0 && !trackAccepted) {
+    const measured = resolved === "measured";
+    issues.push({
+      severity: measured ? "warning" : "info",
+      code: "continuous-truth-ignored",
+      count: contLines.length,
+      rows: contLines.slice(0, 5).map((l) => l.row),
+      message: measured
+        ? `${contLines.length} kontinuierliche Wahrheitszeilen (kind continuous) in einer gemessenen Aufnahme wurden nicht verwendet: Eine gemessene Aufnahme hat keine kontinuierliche Wahrheit, die Zeilen würden sonst als Referenz durchgehen, die niemand gemessen hat.`
+        : `${contLines.length} kontinuierliche Wahrheitszeilen (kind continuous) wurden nicht verwendet: Die Herkunft der Aufnahme ist nicht als simuliert oder extern erklärt (Format /3 mit origin simulated oder external nötig).`,
+    });
+  }
   if (resolved === "error" && session) {
     issues.push({
       severity: "error",
@@ -987,6 +1067,7 @@ function parseJsonlFile(text: string, fileName: string): ParsedFile {
   return {
     samples,
     refs,
+    ...(trackAccepted && contLines.length > 0 ? { track: contLines } : {}),
     issues,
     transformations: [
       "Indooro-Aufzeichnung (JSON Lines) gelesen: „measurement“ → RSSI-Messwerte, „truth“ → Referenzpunkte (Langdruck-Markierungen in Layout-Einheiten; Marker-Name → Label).",
@@ -1081,6 +1162,9 @@ export async function runImport(args: {
     parsed.refs.filter((r) => r.sampleIndex === undefined).map((r) => r.row),
   );
 
+  const trackTimes = (parsed.track ?? []).map((r) => classifyTime(r.t, r.row, timeFormat, ctx));
+  tally(trackTimes, (parsed.track ?? []).map((r) => r.row));
+
   if (kindCounts.size > 1) {
     const parts = [...kindCounts.entries()].map(([k, n]) => `${n}× ${KIND_LABEL[k]} (z. B. Zeile ${kindRows.get(k)!.join(", ")})`);
     issues.push({
@@ -1164,6 +1248,44 @@ export async function runImport(args: {
     references.push(r);
   }
   issues.push(...coll.toIssues(), ...refColl.toIssues());
+
+  // ---- 3b. continuous truth track (simulated / external recordings only; never part of the references)
+  let track: ReferencePoint[] | undefined;
+  if (parsed.track && parsed.track.length > 0) {
+    const trackColl = new IssueCollector();
+    const pts: ReferencePoint[] = [];
+    parsed.track.forEach((raw, i) => {
+      const tc = trackTimes[i];
+      const x = parseNum(raw.x, "refX", raw.row, ctx);
+      const y = parseNum(raw.y, "refY", raw.row, ctx);
+      if (tc.kind === "missing" || tc.kind === "invalid" || x === null || y === null || Number.isNaN(x) || Number.isNaN(y)) {
+        trackColl.add("continuous-truth-invalid", "warning", raw.row, (n) => `${n} kontinuierliche Wahrheitszeilen mit fehlender/ungültiger Zeit oder Position (x, y) wurden verworfen.`);
+        return;
+      }
+      pts.push({ t: toSeconds(tc), position: { x, y }, sourceRow: raw.row });
+    });
+    issues.push(...trackColl.toIssues());
+    if (pts.length > 0) {
+      track = pts.some((p, i) => i > 0 && p.t < pts[i - 1].t) ? pts.slice().sort((a, b) => a.t - b.t) : pts;
+      let dup = 0;
+      for (let i = 1; i < track.length; i++) if (track[i].t === track[i - 1].t) dup++;
+      issues.push({
+        severity: "info",
+        code: "continuous-truth",
+        count: track.length,
+        message: `${track.length} kontinuierliche Wahrheitszeilen (kind continuous) wurden als Wahrheitsspur übernommen, nicht als Referenzpunkte oder Marker (Marker-Zahl und Marker-Metriken bleiben unverändert). Wahrheit eines Simulators oder Datensatzes, keine Messung.`,
+      });
+      if (dup > 0) {
+        issues.push({
+          severity: "info",
+          code: "continuous-truth-duplicate-time",
+          count: dup,
+          message: `${dup} Punkte der Wahrheitsspur haben dieselbe Zeit wie ihr Vorgänger; sie bleiben erhalten (genauer Treffer: erster Punkt, dazwischen: Interpolation zum nächsten Punkt).`,
+        });
+      }
+      transformations.push(`${track.length} kontinuierliche Wahrheitspunkte als Wahrheitsspur übernommen (nicht als Referenzpunkte).`);
+    }
+  }
 
   // ---- 4. decimal comma / unicode minus reports
   for (const [field, n] of ctx.converted) {
@@ -1302,7 +1424,7 @@ export async function runImport(args: {
     transformations.push("Referenzpunkte stabil nach Zeit sortiert (Eingabe war unsortiert).");
     issues.push({ severity: "warning", code: "reference-unsorted", message: "Referenzpunkte waren zeitlich nicht sortiert; sie wurden sortiert (siehe Transformationen)." });
   }
-  if (references.length === 0) issues.push(missingReferencesIssue());
+  if (references.length === 0 && !track) issues.push(missingReferencesIssue());
 
   const unknown = [...new Set(deduped.map((s) => s.beaconId))].filter((id) => !knownBeaconIds.includes(id)).sort();
 
@@ -1311,6 +1433,7 @@ export async function runImport(args: {
     ok,
     samples: deduped,
     references,
+    ...(track ? { continuousTruth: track } : {}),
     provenance: makeProvenance(accepted, rejectedRows),
     unknownBeaconIds: unknown,
     layoutInfo: parsed.layoutInfo,

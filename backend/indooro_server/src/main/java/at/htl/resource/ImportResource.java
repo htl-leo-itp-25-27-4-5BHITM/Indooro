@@ -2,6 +2,7 @@ package at.htl.resource;
 
 import at.htl.admin.service.AdminAccessService;
 import at.htl.service.PdfImportService;
+import at.htl.service.PdfBudgetExceededException;
 import at.htl.service.PdfInputException;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -62,6 +63,8 @@ public class ImportResource {
 
             return Response.ok(out).build();
 
+        } catch (PdfBudgetExceededException e) {
+            throw new WebApplicationException("PDF_TOO_COMPLEX: Das PDF ist zu aufwendig zu verarbeiten. Bitte ein kleineres oder einfacheres PDF verwenden.", e, 422);
         } catch (PdfInputException e) {
             throw new WebApplicationException(e.getMessage(), e, Response.Status.BAD_REQUEST);
         } catch (IOException e) {

@@ -34,7 +34,7 @@ export function ImportWizard() {
   const [name, setName] = useState("");
   const [kind, setKind] = useState<RunKind>("stationary");
   const [role, setRole] = useState<RunRole>("evaluation");
-  const [origin, setOrigin] = useState<DataOrigin>("real");
+  const [origin, setOrigin] = useState<DataOrigin>("unknown");
   const [originTouched, setOriginTouched] = useState(false);
   const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
   const [busy, setBusy] = useState(false);
@@ -212,7 +212,7 @@ export function ImportWizard() {
                   <option value="exploration">Exploration (Schattenvergleich)</option>
                 </Select>
               </Field>
-              <Field label="Herkunft" hint="Bei Indooro-Aufnahmen kommt der Vorschlag aus der session-Zeile (nie aus dem Dateinamen). Nicht gemessene und unbekannte Herkunft wird überall unübersehbar gekennzeichnet.">
+              <Field label="Herkunft" hint="Bei Indooro-Aufnahmen kommt der Vorschlag aus der session-Zeile (nie aus dem Dateinamen). Nennt die Datei keine Herkunft, bleibt sie „Unbekannt“; „Echtdaten“ muss bewusst gewählt werden. Nicht gemessene und unbekannte Herkunft wird überall unübersehbar gekennzeichnet.">
                 <div className="flex items-center gap-3">
                   <Select value={origin} onChange={(e) => { setOriginTouched(true); setOrigin(e.target.value as DataOrigin); }} data-testid="import-origin">
                     <option value="real">Echtdaten (im Feld gemessen)</option>

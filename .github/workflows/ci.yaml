@@ -65,6 +65,8 @@ jobs:
               - 'openspec/specs/shared-api/**'
               - 'scripts/ops/**'
               - 'spatial/**'
+              - 'tools/sim-lab/storegen/parity/**'
+              - 'tools/sim-lab/storegen/fixtures/**'
               - 'demoproducts.ndjson'
               - '.github/workflows/ci.yaml'
             admin-ui:
@@ -281,6 +283,9 @@ jobs:
 
       - name: Test ops scripts
         run: python3 -I -m unittest discover scripts/ops
+
+      - name: Test ops scripts (tests directory form)
+        run: python3 -I -m unittest discover -s scripts/ops/tests -p 'test_*.py'
 
   # Playwright suite in a real Chromium: guards the layout and interaction guarantees of the admin UI.
   admin-ui-browser:

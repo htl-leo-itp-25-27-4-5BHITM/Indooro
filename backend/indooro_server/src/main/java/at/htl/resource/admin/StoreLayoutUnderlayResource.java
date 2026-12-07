@@ -20,7 +20,7 @@ import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 @Path("/api/stores/{storeId}/layout/underlay")
-@RolesAllowed({"admin", "region-manager", "store-manager"})
+@RolesAllowed({"admin", "region-manager", "store-manager", "store-editor", "store-viewer"})
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 @Tag(name = "store-layouts")
@@ -35,12 +35,14 @@ public class StoreLayoutUnderlayResource {
 
     @Operation(operationId = "saveStoreLayoutUnderlay")
     @PUT
+    @RolesAllowed({"admin", "region-manager", "store-manager", "store-editor"})
     public Response put(@PathParam("storeId") UUID storeId, LayoutUnderlayDtos.SaveRequest request) {
         return privateResponse(underlays.save(storeId, request));
     }
 
     @Operation(operationId = "deleteStoreLayoutUnderlay")
     @DELETE
+    @RolesAllowed({"admin", "region-manager", "store-manager", "store-editor"})
     public Response delete(@PathParam("storeId") UUID storeId) {
         underlays.delete(storeId);
         return Response.noContent().build();

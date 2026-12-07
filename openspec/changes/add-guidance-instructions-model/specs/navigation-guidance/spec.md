@@ -21,7 +21,7 @@ The system SHALL provide a pure function `GuidanceRoute.make(polyline:stopTitle:
 #### Scenario: Small bend is not a maneuver
 - **GIVEN** the polyline (0,0), (10,0), (20,2), a bend of about 11 degrees
 - **WHEN** the route is built
-- **THEN** the only step is the arrival at the arc length of the polyline (about 20.40)
+- **THEN** the only step is the arrival at the arc length of the polyline (about 20.20, 10 + sqrt(104))
 
 #### Scenario: Zigzag around one cell gives no instruction
 - **GIVEN** the polyline (0,0), (10,0), (10,0.4), (20,0.4)
@@ -179,17 +179,12 @@ The instruction `text` SHALL be generated only by `GuidanceText`. Distances SHAL
 - **THEN** the result is true
 
 ### Requirement: Guidance does not change positions, routes or thresholds
-The guidance model SHALL NOT read or write the position pipeline, `NavigationSessionCore` state, rerouting, arrival detection or any threshold of existing behaviour. It SHALL NOT complete, skip or select a stop.
+The guidance model SHALL NOT read or write the position pipeline, `NavigationSessionCore` state, rerouting, arrival detection or any threshold of existing behaviour. It SHALL NOT complete, skip or select a stop. The existing `IndooroNavigationTests` SHALL keep passing without an edit to an existing test file; this is an implementation-time review rule, not a runtime behaviour.
 
 #### Scenario: Estimator and session code untouched
 - **GIVEN** the change is implemented
 - **WHEN** `git diff origin/eng/integration` is taken for `NavigationSessionCore.swift`, `PositioningPipeline.swift`, `PoseFusionService.swift`, `IndoorGraph.swift` and `StabilizedNavigationConfig.swift`
 - **THEN** the diff is empty
-
-#### Scenario: Existing tests unchanged
-- **GIVEN** the change is implemented
-- **WHEN** the existing `IndooroNavigationTests` run
-- **THEN** they pass without any edit to an existing test file
 
 ### Requirement: The app shows the instruction and announces changes
 The iOS app SHALL show the current `GuidanceInstruction` as a banner on the store map page while a route is active, with `text` and, when present, `detailText`, and SHALL set its accessibility label to `accessibilityLabel`. VoiceOver announcements SHALL be posted only when `GuidanceAnnouncementPolicy.shouldAnnounce` is true. The banner SHALL be hidden when there is no active route. The existing map summary, route line and user marker SHALL be unchanged.

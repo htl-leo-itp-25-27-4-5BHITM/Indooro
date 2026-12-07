@@ -2,7 +2,7 @@ import { EmptyState } from "./EmptyState";
 import { ErrorState, describeError, LoadingState } from "./PageState";
 import { useEffect, useState, type FormEvent } from "react";
 import { ApiClientError, type ApiClient } from "./api/client";
-import type { CurrentUser } from "./routes";
+import { canManageOffers, canManageStore, canWrite, isStoreScoped, type CurrentUser } from "./routes";
 import { READINESS_PROFILE_OPTIONS, profileLabel } from "./readiness";
 import { StoreSetupSection } from "./StoreSetupSection";
 
@@ -58,7 +58,7 @@ export function StoreDetailPage({ api, user }: { api: ApiClient; user: CurrentUs
       api.get<BeaconAssignment[]>(`${path}/beacons`, { signal: controller.signal }),
       api.get<LayoutVersion[]>(`${path}/layout/versions`, { signal: controller.signal }),
       api.get<{ entries: AuditEntry[] }>(`${path}/audit`, { signal: controller.signal }),
-      user.role === "store-manager" ? Promise.resolve([] as FreeBeacon[]) : api.get<FreeBeacon[]>("/api/beacons/free", { signal: controller.signal })
+      isStoreScoped(user.role) ? Promise.resolve([] as FreeBeacon[]) : api.get<FreeBeacon[]>("/api/beacons/free", { signal: controller.signal })
     ]).then(([store, regions, beacons, versions, audit, free]) => {
       if (controller.signal.aborted) return;
       if (!store?.id || !Array.isArray(regions) || !Array.isArray(beacons) || !Array.isArray(versions) || !Array.isArray(audit?.entries) || !Array.isArray(free)) throw new Error("Store-Daten sind unvollständig.");
@@ -112,13 +112,15 @@ export function StoreDetailPage({ api, user }: { api: ApiClient; user: CurrentUs
       ...(user.role === "admin" && form.get("readinessProfile") ? { readinessProfile: String(form.get("readinessProfile")) } : {})
     }), "Store gespeichert.");
   };
-  const canAssign = user.role !== "store-manager" && store.status === "ACTIVE";
-  const canArchive = user.role === "admin" && store.status === "ACTIVE";
+  const canAssign = !isStoreScoped(user.role) && canWrite(user.role) && store.status === "ACTIVE";
+  const canEditStore = canManageStore(user.role);
+  const canChangeBeacons = canWrite(user.role);
+  const canArchive = user.role === "admin" && canEditStore && store.status === "ACTIVE";
   // A server that predates the release gate omits the field; those stores are visible.
   const released = store.released ?? true;
 
   return <div className="store-detail-page">
-    <div className="page-intro"><div><p className="eyebrow">{store.region.code} · {store.storeCode}</p><h1>{store.name}</h1><p>{store.street}, {store.zipCode} {store.city} · {store.status === "ACTIVE" ? "Aktiv" : "Archiviert"}</p></div><div className="form-actions"><a className="button" href={`/admin/next/stores/readiness/?storeId=${encodeURIComponent(store.id)}`}>Pilot-Bereitschaft</a><a className="button" href={`/admin/next/stores/anchors/?storeId=${encodeURIComponent(store.id)}`}>QR-Codes drucken</a><a className="button" href="/admin/next/stores/">Zur Store-Liste</a></div></div>
+    <div className="page-intro"><div><p className="eyebrow">{store.region.code} · {store.storeCode}</p><h1>{store.name}</h1><p>{store.street}, {store.zipCode} {store.city} · {store.status === "ACTIVE" ? "Aktiv" : "Archiviert"}</p></div><div className="form-actions"><a className="button" href={`/admin/next/stores/readiness/?storeId=${encodeURIComponent(store.id)}`}>Pilot-Bereitschaft</a>{canManageOffers(user.role) && <a className="button" href={`/admin/next/stores/offers/?storeId=${encodeURIComponent(store.id)}`}>Angebote</a>}<a className="button" href={`/admin/next/stores/anchors/?storeId=${encodeURIComponent(store.id)}`}>QR-Codes drucken</a><a className="button" href="/admin/next/stores/">Zur Store-Liste</a></div></div>
     {created && !notice && <p className="notice success-state" role="status">Store „{store.name}“ wurde angelegt.</p>}
     {notice && <p className="notice success-state" role="status">{notice}</p>}
     {mutationError && <div className="notice error-state" role="alert"><strong>Änderung nicht gespeichert</strong><p>{mutationError}</p></div>}
@@ -130,8 +132,8 @@ export function StoreDetailPage({ api, user }: { api: ApiClient; user: CurrentUs
         : <button className="button primary" disabled={busy} onClick={() => { if (window.confirm(`${store.name} für Kunden freigeben? Der Markt erscheint sofort in der Marktliste.`)) void mutate(() => api.request(`${path}/release`, { method: "PATCH" }), "Store für Kunden freigegeben."); }}>Für Kunden freigeben</button>)
         : <small>Nur ein Administrator kann einen Markt freigeben oder zurücknehmen.</small>}
     </section>}
-    <section className="notice detail-section" aria-labelledby="store-data-title"><div className="section-heading"><h3 id="store-data-title">Stammdaten</h3>{store.status === "ACTIVE" && !editing && <button className="button" onClick={() => setEditing(true)}>Bearbeiten</button>}</div>
-      {editing && store.status === "ACTIVE" ? <form key={store.id} className="detail-form" onSubmit={submit}>
+    <section className="notice detail-section" aria-labelledby="store-data-title"><div className="section-heading"><h3 id="store-data-title">Stammdaten</h3>{canEditStore && store.status === "ACTIVE" && !editing && <button className="button" onClick={() => setEditing(true)}>Bearbeiten</button>}</div>
+      {editing && canEditStore && store.status === "ACTIVE" ? <form key={store.id} className="detail-form" onSubmit={submit}>
         <label>Region<select name="regionId" defaultValue={store.region.id} required disabled={user.role !== "admin"}>{regions.map((region) => <option key={region.id} value={region.id}>{region.code} · {region.name}</option>)}</select>{user.role !== "admin" && <input type="hidden" name="regionId" value={store.region.id} />}{fieldErrors.regionId && <small role="alert">{fieldErrors.regionId.join(" ")}</small>}</label>
         {([ ["storeCode", "Store-Code", store.storeCode, 50], ["name", "Name", store.name, 150], ["street", "Straße", store.street, 150], ["zipCode", "PLZ", store.zipCode, 20], ["city", "Ort", store.city, 100], ["country", "Land", store.country, 100] ] as const).map(([name, label, value, max]) => <label key={name}>{label}<input name={name} defaultValue={value} maxLength={max} required />{fieldErrors[name] && <small role="alert">{fieldErrors[name].join(" ")}</small>}</label>)}
         <label>Breitengrad<input name="latitude" type="number" step="any" min="-90" max="90" defaultValue={store.latitude ?? ""} /></label><label>Längengrad<input name="longitude" type="number" step="any" min="-180" max="180" defaultValue={store.longitude ?? ""} /></label>
@@ -141,7 +143,7 @@ export function StoreDetailPage({ api, user }: { api: ApiClient; user: CurrentUs
       </form> : <dl className="detail-facts"><div><dt>Region</dt><dd>{store.region.name}</dd></div><div><dt>Land</dt><dd>{store.country}</dd></div><div><dt>Koordinaten</dt><dd>{store.latitude == null || store.longitude == null ? "Nicht gesetzt" : `${store.latitude}, ${store.longitude}`}</dd></div><div><dt>Abdeckungsprofil</dt><dd>{profileLabel(store.readinessProfile ?? "market")}</dd></div><div><dt>Notizen</dt><dd>{store.notes || "–"}</dd></div></dl>}
     </section>
     <section className="notice detail-section" aria-labelledby="beacons-title"><div className="section-heading"><h3 id="beacons-title">Beacons ({beacons.length})</h3></div>
-      {beacons.length ? <ul className="detail-list">{beacons.map((beacon) => <li key={beacon.beaconId}><span><strong>{beacon.beaconCode}</strong><small className="long-id">{beacon.identityKey} · Zugeordnet am {formattedDate(beacon.assignedAt)}</small></span><button className="button" disabled={busy} onClick={() => { if (window.confirm(`Beacon ${beacon.beaconCode} freigeben?`)) void mutate(() => api.post(`/api/beacons/${encodeURIComponent(beacon.beaconId)}/release`, {}), "Beacon freigegeben."); }}>Freigeben</button></li>)}</ul> : <EmptyState action={<a className="button primary" href={`/admin/next/beacons/?storeId=${encodeURIComponent(store.id)}`}>Beacons verwalten</a>}>Keine Beacons zugeordnet.</EmptyState>}
+      {beacons.length ? <ul className="detail-list">{beacons.map((beacon) => <li key={beacon.beaconId}><span><strong>{beacon.beaconCode}</strong><small className="long-id">{beacon.identityKey} · Zugeordnet am {formattedDate(beacon.assignedAt)}</small></span>{canChangeBeacons && <button className="button" disabled={busy} onClick={() => { if (window.confirm(`Beacon ${beacon.beaconCode} freigeben?`)) void mutate(() => api.post(`/api/beacons/${encodeURIComponent(beacon.beaconId)}/release`, {}), "Beacon freigegeben."); }}>Freigeben</button>}</li>)}</ul> : <EmptyState action={<a className="button primary" href={`/admin/next/beacons/?storeId=${encodeURIComponent(store.id)}`}>Beacons verwalten</a>}>Keine Beacons zugeordnet.</EmptyState>}
       {canAssign && <div className="inline-action"><label>Freien Beacon zuordnen<select value={selectedBeacon} onChange={(event) => setSelectedBeacon(event.target.value)}><option value="">Beacon wählen</option>{free.map((beacon) => <option key={beacon.id} value={beacon.id}>{beacon.beaconCode} · {beacon.identityKey}</option>)}</select></label><button className="button primary" disabled={busy || !selectedBeacon} onClick={() => void mutate(() => api.post(`/api/beacons/${encodeURIComponent(selectedBeacon)}/assign`, { storeId: store.id }), "Beacon zugeordnet.")}>Zuordnen</button></div>}
     </section>
     <section className="notice detail-section" aria-labelledby="layouts-title"><div className="section-heading"><h3 id="layouts-title">Layout-Versionen</h3><a className="button" href={`/admin/next/editor/?storeId=${encodeURIComponent(store.id)}`}>Layout Editor öffnen</a></div>

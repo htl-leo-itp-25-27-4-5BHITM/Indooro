@@ -95,6 +95,24 @@ public final class LayoutDtos {
     public record LayoutRestoreRequest(@Size(max = 1500) String changeNote) {
     }
 
+    /** Optional body of the activate call (publish or rollback). Both fields are optional. */
+    public record LayoutPublishRequest(@Size(max = 500) String note, UUID expectedActiveLayoutId) {
+    }
+
+    public record LayoutPublicationResponse(
+            UUID publicationId,
+            UUID layoutId,
+            Integer versionNo,
+            UUID previousLayoutId,
+            Integer previousVersionNo,
+            String kind,
+            String note,
+            String publishedByRole,
+            String publishedByLabel,
+            Instant publishedAt
+    ) {
+    }
+
     public record StoreEditorReference(
             UUID id,
             String storeCode,

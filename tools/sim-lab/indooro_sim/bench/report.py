@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Dict, List, Optional
 
-from . import audit as A, regression as G
+from . import audit as A, regression as G, replay_adapter as R
 
 HEADLINE = ("aisleCorrect", "wrongAisle", "failureRate", "jumpRate", "p90", "p95")
 SCENARIO_COLS = ("p90", "p95", "failureRate", "jumpRate", "timeToFirstFix", "standingJitter", "recoveryTime")
@@ -26,7 +26,7 @@ def stat(s: Optional[dict], digits: int = 3) -> str:
 
 
 def _aggs(result: dict, strategy: str) -> Dict[tuple, dict]:
-    return {(a["scenario"], a["family"]): a for a in result["aggregates"] if a["strategy"] == strategy}
+    return {(a["scenario"], a["family"]): a for a in result["aggregates"] if a["strategy"] == strategy and not a.get("archetype")}
 
 
 def banner(result: dict) -> List[str]:
@@ -42,17 +42,78 @@ def banner(result: dict) -> List[str]:
     return lines
 
 
-def calibration_counts(result: dict, strategy: str, scenario: str) -> tuple:
+def _calibration(cells) -> tuple:
     n = covered_n = covered = 0
-    for c in result["cells"]:
-        if c["strategy"] == strategy and c["scenario"] == scenario:
-            for r in c["runs"]:
-                cal = r["metrics"].get("calibration") or {}
-                n += cal.get("aisleN", 0)
-                cov = cal.get("coverage") or {}
-                covered_n += cov.get("n", 0)
-                covered += cov.get("covered", 0)
+    for c in cells:
+        for r in c["runs"]:
+            cal = r["metrics"].get("calibration") or {}
+            n += cal.get("aisleN", 0)
+            cov = cal.get("coverage") or {}
+            covered_n += cov.get("n", 0)
+            covered += cov.get("covered", 0)
     return n, (covered / covered_n if covered_n else None), covered_n
+
+
+def calibration_counts(result: dict, strategy: str, scenario: str) -> tuple:
+    return _calibration(c for c in result["cells"] if c["strategy"] == strategy and c["scenario"] == scenario)
+
+
+def archetype_sections(result: dict) -> List[str]:
+    """Headline "worst archetype" and the table per archetype of a store-families result (EP-83 D7)."""
+    arch_aggs = [a for a in result["aggregates"] if a.get("archetype")]
+    if not arch_aggs:
+        return []
+    out = ["## Headline (worst archetype)", "",
+           "Each cell is the worst archetype value of the strategy (aggregate over the stores of one archetype, 95 % bootstrap interval); the "
+           "archetype is named in brackets. An archetype with fewer than two stores is marked `exploratory` and is not gated.", "",
+           "| strategy | stores | " + " | ".join(HEADLINE) + " |", "|---|---|" + "---|" * len(HEADLINE)]
+    for info in result["strategies"]:
+        mine = [a for a in arch_aggs if a["strategy"] == info["id"]]
+        cells = []
+        for m in HEADLINE:
+            cand = [(a, a["metrics"].get(m)) for a in mine if a["metrics"].get(m, {}).get("value") is not None]
+            if not cand:
+                cells.append("n/a")
+                continue
+            higher_worse = WORSE.get(m, "higher") == "higher"
+            a, s = (max if higher_worse else min)(cand, key=lambda c: c[1]["value"])
+            cells.append(f"{stat(s)} ({a['archetype']}{', exploratory' if a['stores'] < 2 else ''})")
+        out.append(f"| {info['id']} | {sum(a['stores'] for a in mine)} | " + " | ".join(cells) + " |")
+    out += ["", "## Per archetype", "",
+            "Stores are the strata of an archetype, seeds are resampled within each cell. Aisle shares (all four together): correct / wrong / "
+            "undecided / failed. The worst store is the store with the lowest mean `aisleCorrect` over its cells.", "",
+            "| strategy | archetype | stores | seeds/cell | aisle c / w / u / f | p90 | failureRate | jumpRate | ECE (n) | spread coverage (n) | worst store | note |",
+            "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    for info in result["strategies"]:
+        for a in sorted((x for x in arch_aggs if x["strategy"] == info["id"]), key=lambda x: x["archetype"]):
+            mine = [c for c in result["cells"] if c["strategy"] == info["id"] and c.get("archetype") == a["archetype"]]
+            mm = a["metrics"]
+            shares = " / ".join(fmt(mm[k]["value"], 3) for k in ("aisleCorrect", "wrongAisle", "aisleUndecided", "aisleFailed"))
+            n_cal, cov, cov_n = _calibration(mine)
+            per_store: Dict[str, List[float]] = {}
+            for c in mine:
+                v = (c["summary"].get("aisleCorrect") or {}).get("value")
+                if v is not None:
+                    per_store.setdefault(c["layout"], []).append(v)
+            worst = min(((sum(v) / len(v), l) for l, v in per_store.items()), default=None)
+            seeds = min((c["n"] for c in mine), default=0)
+            note = f"exploratory ({a['stores']} store)" if a["stores"] < 2 else ""
+            out.append(f"| {info['id']} | {a['archetype']} | {a['stores']} | {seeds} | {shares} | {stat(mm['p90'])} | {stat(mm['failureRate'])} | "
+                       f"{stat(mm['jumpRate'])} | {fmt(mm['ece']['value'])} ({n_cal}) | {fmt(cov)} ({cov_n}) | "
+                       f"{'n/a' if worst is None else f'{worst[1]} ({fmt(worst[0])})'} | {note} |")
+    out.append("")
+    return out
+
+
+def exclusion_section(result: dict) -> List[str]:
+    chk = next((c for c in result["audit"]["checks"] if c["id"] == "store-family-held-out"), None)
+    ex = ((chk or {}).get("details") or {}).get("exclusions") if isinstance(chk, dict) else None
+    if chk is None:
+        return []
+    out = ["## Scenario exclusions", "", "Scenarios that do not apply to a generated store (cells that do not exist are not scored):", ""]
+    if not ex:
+        return out + ["none", ""]
+    return out + ["| layout | scenario | reason |", "|---|---|---|"] + [f"| {e['layout']} | {e['id']} | {e['reason']} |" for e in ex] + [""]
 
 
 def render(result: dict, run_info: Optional[dict] = None) -> str:
@@ -62,8 +123,10 @@ def render(result: dict, run_info: Optional[dict] = None) -> str:
             f"- origin: `{result['origin']}`, suite `{result['suite']}`",
             f"- corpus {result['corpus']['version']}, sha256 `{result['corpus']['sha256']}`",
             f"- simulator: simlab {result['simlab']['version']}",
-            f"- replay binary: {result['replay']['binary']}, version {result['replay'].get('version') or 'not reported'}, sha256 `{result['replay']['sha256']}`",
-            "- strategies: " + ", ".join(f"`{s['id']}` ({s['pipelineRevision']})" for s in result["strategies"])]
+            f"- replay binary: {result['replay']['binary']}, version {result['replay'].get('version') or 'not reported'}, sha256 `{result['replay']['sha256']}`"]
+    if "provenance" in result["replay"]:
+        out.append("- " + R.provenance_line(result["replay"]["provenance"]))
+    out.append("- strategies: " + ", ".join(f"`{s['id']}` ({s['pipelineRevision']})" for s in result["strategies"]))
     if run_info:
         out.append(f"- runtime (measured on this machine): {run_info['wallSeconds']} s wall, {run_info['recordings']} recordings, "
                    f"generation {run_info['generateSeconds']} s, replay {run_info['replaySeconds']} s, {run_info['jobs']} job(s)")
@@ -92,6 +155,7 @@ def render(result: dict, run_info: Optional[dict] = None) -> str:
             cells.append(f"{stat(s)} ({name})")
         out.append(f"| {info['id']} | {seeds} | " + " | ".join(cells) + " |")
     out += ["", "Gated metrics and provisional tolerances: " + ", ".join(f"{k} {v['tolerance']:g}" for k, v in rule.items()) + ".", ""]
+    out += archetype_sections(result)
     for info in result["strategies"]:
         aggs = _aggs(result, info["id"])
         out += [f"## Per scenario: {info['id']}", "",
@@ -116,6 +180,7 @@ def render(result: dict, run_info: Optional[dict] = None) -> str:
             group = c["scenario"] or f"family {c['family']}"
             out.append(f"| {c['a']} | {c['b']} | {group} | " + " | ".join(stat(c["metrics"].get(k)) for k in ("failureRate", "aisleCorrect", "wrongAisle", "p90", "jumpRate")) + " |")
         out.append("")
+    out += exclusion_section(result)
     exploratory = [c for c in result["cells"] if c["exploratory"]]
     out += ["## Exploratory cells", ""]
     if exploratory:

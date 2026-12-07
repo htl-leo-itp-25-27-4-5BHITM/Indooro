@@ -226,3 +226,64 @@ def test_generate_does_not_repair_a_candidate(monkeypatch):
     monkeypatch.setattr(V, "draw_candidate", spy)
     g = V.generate(A.load("supermarket"), 5)
     assert g.layout == calls[g.draws - 1] and len(calls) == g.draws
+
+
+# ---- EP-94: differences between the copy and the backend, closed (names follow the Java method)
+
+def test_validate_routing_trim_keeps_no_break_space():          # validatePublishedShelfRouting
+    assert rules(_set_category(" 1/2"))                  # String.trim keeps U+00A0: pattern fails
+    assert not rules(_set_category("\x011/2\x01"))            # String.trim removes control characters
+
+
+def _set_category(category):
+    lay = base()
+    lay["elements"][0].update(category=category, meter=2)
+    return lay
+
+
+def test_validate_routing_ascii_digits_only():                  # validatePublishedShelfRouting
+    assert rules(_set_category("1/2٣"))
+    lay = _set_category("1/2")
+    lay["elements"][0]["layoutCode"] = "1/2/3/٤"
+    assert rules(lay)
+
+
+def test_validate_routing_product_targets_need_category():      # validatePublishedShelfRouting
+    for extra in ({"layoutCode": "1/2/3/4"}, {"layoutCode": 5}, {"productPositions": [{"x": 1}]}):
+        lay = base()
+        lay["elements"][0].pop("category")
+        lay["elements"][0].pop("meter")
+        lay["elements"][0].update(extra)
+        assert rules(lay), extra
+
+
+def test_validate_meter_int_range():                            # validateMeter
+    lay = base()
+    lay["elements"][2]["meter"] = 2147483648
+    assert rules(lay)
+    lay["elements"][2]["meter"] = 2147483647
+    assert not rules(lay)
+
+
+def test_validate_type_is_required_and_bounded():               # validate
+    for bad in (None, "  ", 7, "t" * 201, "\U0001F600" * 101):
+        lay = base()
+        lay["elements"][2]["type"] = bad
+        assert rules(lay), bad
+    lay = base()
+    lay["elements"][2]["type"] = " "                       # String.isBlank: not blank
+    assert not rules(lay)
+
+
+def test_validate_text_length_counts_utf16_units():             # validateText
+    lay = base()
+    lay["elements"][0]["label"] = "\U0001F600" * 100
+    assert not rules(lay)
+    lay["elements"][0]["label"] = "\U0001F600" * 101
+    assert rules(lay)
+
+
+def test_validate_non_object_layout_is_a_finding():             # validate
+    for bad in ([1], "x", None, 42):
+        found = rules(bad)
+        assert found and {f.code for f in found} == {"E_BACKEND_RULE"}, bad

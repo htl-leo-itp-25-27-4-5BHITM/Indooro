@@ -79,6 +79,38 @@ class AccessAssignmentResourceTest {
     }
 
     @Test
+    @TestSecurity(user = "editor", roles = "store-editor")
+    void storeEditorIsForbiddenOnEveryEndpoint() {
+        for (Call call : CALLS) {
+            send(call).then().statusCode(403);
+        }
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    @TestSecurity(user = "viewer", roles = "store-viewer")
+    void storeViewerIsForbiddenOnEveryEndpoint() {
+        for (Call call : CALLS) {
+            send(call).then().statusCode(403);
+        }
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void adminCreatesStoreEditorAndViewerAssignments() {
+        for (String role : new String[]{"store-editor", "store-viewer"}) {
+            when(service.createAssignment(any())).thenReturn(new AccessAssignmentDtos.AccessAssignmentResponse(ASSIGNMENT,
+                    "6d1f0c2e-1b7a-4c55-9a0e-3f3b8d2a9e11", "tina", null, role, null, null, STORE, "SPAR-Leonding-002",
+                    "SPAR Leonding Testraum", "ACTIVE", Instant.parse("2026-11-04T08:00:00Z"), Instant.parse("2026-11-04T08:00:00Z")));
+            given().contentType("application/json").body(CREATE_BODY.replace("store-manager", role)).post(BASE).then()
+                    .statusCode(201);
+            verify(service).createAssignment(org.mockito.ArgumentMatchers.argThat(request -> role.equals(request.role())));
+            org.mockito.Mockito.clearInvocations(service);
+        }
+    }
+
+    @Test
     @TestSecurity(user = "region", roles = "region-manager")
     void regionManagerIsForbiddenOnEveryEndpoint() {
         for (Call call : CALLS) {

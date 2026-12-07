@@ -204,4 +204,33 @@ class CatalogImportPlannerTest {
         List<Integer> missing = plan.rows().stream().filter(r -> r.action() == ImportAction.MISSING).map(PlannedRow::productId).toList();
         assertEquals(List.of(113), missing, "111 and 112 occur in a rejected row and must not be MISSING");
     }
+
+    // ---- hooks of add-belegplan-pdf-catalog-import
+
+    @Test
+    void preRejectionRejectsTheRowButKeepsItsIdSeen() {
+        List<IncomingRow> incoming = List.of(row(2, "101", "Vollmilch 1L", 1.19, "520/1/1/1"));
+        ImportPlan plan = CatalogImportPlanner.plan(incoming, catalog(), checker(),
+                Map.of(0, new Reason(ReasonCode.BELEGPLAN_POS_MISMATCH, "Zeile 3: Marke passt nicht.")), null);
+        assertEquals(ImportAction.REJECTED, plan.rows().get(0).action());
+        assertEquals(ReasonCode.BELEGPLAN_POS_MISMATCH, plan.rows().get(0).reason().code());
+        assertTrue(plan.rows().stream().noneMatch(r -> r.action() == ImportAction.MISSING && r.productId() == 101));
+    }
+
+    @Test
+    void duplicateIdStillWinsOverPreRejection() {
+        List<IncomingRow> incoming = List.of(row(2, "101", "A", 1.0, "520/1/1/1"), row(3, "101", "B", 1.0, "520/1/1/2"));
+        ImportPlan plan = CatalogImportPlanner.plan(incoming, catalog(), checker(),
+                Map.of(0, new Reason(ReasonCode.BELEGPLAN_NO_HEADER, "x")), null);
+        assertEquals(ReasonCode.ID_DUPLICATE_IN_FILE, plan.rows().get(0).reason().code());
+    }
+
+    @Test
+    void missingScopeLimitsMissingToTheCoveredShelves() {
+        ImportPlan whole = plan(List.of(), catalog());
+        ImportPlan scoped = CatalogImportPlanner.plan(List.of(), catalog(), checker(), Map.of(), List.of("520/1"));
+        assertTrue(whole.summary().missing() > scoped.summary().missing());
+        assertEquals(2, scoped.summary().missing());
+        assertTrue(scoped.rows().stream().allMatch(r -> r.payload().layoutCode().startsWith("520/1/")));
+    }
 }
