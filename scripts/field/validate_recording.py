@@ -7,10 +7,12 @@ wandern, unplausible Funkwerte. Die Aufnahme wird nie veraendert, sortiert oder 
 
 Fehler (Aufnahme unbrauchbar): empty, time-backwards, time-jump. Hinweise (Aufnahme gueltig): time-backwards-small,
 t-implausible, measurement-gap, no-measurement, no-truth, short-recording, marker-moved, rssi-implausible.
+Info (zaehlt nie als Warnung, nicht fuer --strict, Importnotizen oder Exit): truth-track (Herkunft simulated oder
+external, keine getippten Marker, aber eine Spur aus truth kind continuous; ersetzt dort no-truth).
 Alle Schwellen stehen in `Limits` und sind VORLAEUFIG: sie sind Schaetzwerte, keine Messwerte; echte Werte
 brauchen die ersten Feldaufnahmen des Teams.
 
-Task 2.1 (openspec/changes/harden-field-scripts).
+Task 2.1 (openspec/changes/harden-field-scripts); Info truth-track: openspec/changes/fix-no-truth-warning-for-continuous-only-recordings.
 
 Aufruf (Repo-Wurzel):
     python3 -I scripts/field/validate_recording.py [--strict] [--json] [--allow-uuid UUID] [--allow-free-text] FILE...
@@ -38,9 +40,14 @@ from check_recording_anonymized import (  # noqa: E402
     check_lines,
     split_lines,
 )
+from recording_origin import origin_of_records  # noqa: E402
 
 ERROR = "error"
 WARNING = "warning"
+INFO = "info"
+
+# Herkuenfte, bei denen eine kontinuierliche Wahrheitsspur die getippten Marker ersetzen darf.
+TRACK_ORIGINS = ("simulated", "external")
 
 
 @dataclass(frozen=True)
@@ -66,7 +73,7 @@ DEFAULT_LIMITS = Limits()
 @dataclass(frozen=True)
 class Finding:
     code: str
-    severity: str  # "error" | "warning"
+    severity: str  # "error" | "warning" | "info"
     line: int  # 1-basiert, 0 fuer Befunde der ganzen Datei
     message: str  # Deutsch, eine Zeile
 
@@ -78,6 +85,7 @@ class Stats:
     measurements: int
     marker_truths: int
     max_measurement_gap_s: float
+    track_points: int = 0
 
 
 @dataclass(frozen=True)
@@ -93,6 +101,10 @@ class TimelineReport:
     @property
     def warnings(self) -> List[Finding]:
         return [f for f in self.findings if f.severity == WARNING]
+
+    @property
+    def infos(self) -> List[Finding]:
+        return [f for f in self.findings if f.severity == INFO]
 
     def omitted(self, code: str) -> int:
         listed = sum(1 for f in self.findings if f.code == code)
@@ -222,8 +234,13 @@ def check_timeline(lines: Sequence[str], limits: Limits = DEFAULT_LIMITS) -> Tim
     # Wahrheitsmarken: truth ohne kind `continuous` (kontinuierliche Wahrheit ist eine Spur, kein Tipp). Aufnahmen
     # im Format /2 und aelter haben keinen `marker`; ihre getippten truth-Zeilen zaehlen ebenfalls.
     marker_truths: List[Tuple[int, Optional[str], float, float]] = []
-    for number, obj, kind, _ in parsed:
-        if kind != "truth" or obj.get("kind") == "continuous":
+    track_points = 0
+    for number, obj, kind, t in parsed:
+        if kind != "truth":
+            continue
+        if obj.get("kind") == "continuous":
+            if t is not None and math.isfinite(t):
+                track_points += 1
             continue
         label, x, y = obj.get("marker"), _num(obj.get("x")), _num(obj.get("y"))
         marker_truths.append((
@@ -232,7 +249,14 @@ def check_timeline(lines: Sequence[str], limits: Limits = DEFAULT_LIMITS) -> Tim
         ))
     role = next((obj.get("role") for _, obj, kind, _ in parsed if kind == "session"), None)
     if not marker_truths and role != "calibration":
-        out.add("no-truth", WARNING, 0, "keine Wahrheitsmarke (truth ausser kind continuous); ohne sie gibt es keinen Positionsfehler")
+        origin = origin_of_records([obj for _, obj, _, _ in parsed])
+        if origin in TRACK_ORIGINS and track_points > 0:
+            out.add(
+                "truth-track", INFO, 0,
+                f"Wahrheitsspur: {track_points} Punkte (kind continuous), Herkunft {origin}; keine getippten Marker",
+            )
+        else:
+            out.add("no-truth", WARNING, 0, "keine Wahrheitsmarke (truth ausser kind continuous); ohne sie gibt es keinen Positionsfehler")
 
     first_seen: Dict[str, Tuple[int, float, float]] = {}
     reported: set = set()
@@ -266,6 +290,7 @@ def check_timeline(lines: Sequence[str], limits: Limits = DEFAULT_LIMITS) -> Tim
         measurements=len(measurements),
         marker_truths=len(marker_truths),
         max_measurement_gap_s=round(max_gap, 3),
+        track_points=track_points,
     )
     ordered = sorted(out.findings, key=lambda f: (f.line, f.code))
     return TimelineReport(tuple(ordered), stats, dict(out.totals))
@@ -319,6 +344,7 @@ def _document(name: str, violations: Sequence[Violation], report: TimelineReport
     return {
         "errors": [_finding_json(f) for f in report.errors],
         "file": name,
+        "infos": [_finding_json(f) for f in report.infos],
         "ok": not violations and not report.errors,
         "stats": {
             "durationS": report.stats.duration_s,
@@ -326,6 +352,7 @@ def _document(name: str, violations: Sequence[Violation], report: TimelineReport
             "markerTruths": report.stats.marker_truths,
             "maxMeasurementGapS": report.stats.max_measurement_gap_s,
             "measurements": report.stats.measurements,
+            "trackPoints": report.stats.track_points,
         },
         "totals": dict(sorted(report.totals.items())),
         "violations": [{"line": v.line, "reason": v.reason} for v in violations],
@@ -366,7 +393,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         for violation in violations:
             print(f"{name}:{violation.line}: {violation.reason}")
         for finding in report.findings:
-            label = "Fehler" if finding.severity == ERROR else "Warnung"
+            label = {ERROR: "Fehler", INFO: "Info"}.get(finding.severity, "Warnung")
             print(f"{name}:{finding.line}: {label} [{finding.code}] {finding.message}")
         for code in sorted(report.totals):
             if report.omitted(code):
