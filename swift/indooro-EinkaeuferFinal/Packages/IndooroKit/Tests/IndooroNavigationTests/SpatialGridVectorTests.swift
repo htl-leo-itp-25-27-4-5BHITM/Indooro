@@ -149,12 +149,25 @@ final class SpatialGridVectorTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(cases.count, SpatialVectorFiles.minimumModelCases, "model cases found")
         let outcome = SpatialGridComparison.run(cases, divergences: Self.knownDivergences)
         for failure in outcome.failures { XCTFail(failure) }
-        print("SPATIAL grid vectors compared=\(outcome.compared) skipped=\(outcome.skipped) notModelFiles=\(ignored) notDerivableInSwift=[entrances, aisles, aisleAt]")
+        print(Self.coverageLine(compared: outcome.compared, skipped: outcome.skipped, notModelFiles: ignored))
         XCTAssertGreaterThanOrEqual(outcome.compared, Self.minimumCompared)
         // Exact skip set: a new silent skip (unlisted boundary case, grid cap, non-finite size) or a vanished one fails.
         XCTAssertEqual(Set(outcome.skipped.map { $0.prefix { $0 != ":" } }.map(String.init)), Self.expectedSkippedIDs, "skipped cases")
         XCTAssertEqual(outcome.skipped.count, Self.expectedSkippedIDs.count, "skipped count")
         XCTAssertEqual(outcome.compared + outcome.skipped.count, cases.count, "every model case is compared or skipped")
+    }
+
+    /// The one-line coverage report of the run: compared count, skipped cases with reasons, and the vector fields Swift does not derive.
+    static func coverageLine(compared: Int, skipped: [String], notModelFiles: [String]) -> String {
+        "SPATIAL grid vectors compared=\(compared) skipped=\(skipped) notModelFiles=\(notModelFiles) notDerivableInSwift=[entrances, aisles, aisleAt]"
+    }
+
+    /// Scenario "Coverage line": count, skipped list and the not-derivable fields are in the printed text.
+    func testCoverageLineStatesCountSkipsAndFieldsSwiftDoesNotDerive() {
+        let line = Self.coverageLine(compared: 43, skipped: ["x: no outline rule in the iOS graph"], notModelFiles: ["reachability.json"])
+        XCTAssertTrue(line.hasPrefix("SPATIAL grid vectors compared=43 "), line)
+        XCTAssertTrue(line.contains("skipped=[\"x: no outline rule in the iOS graph\"]"), line)
+        XCTAssertTrue(line.hasSuffix("notDerivableInSwift=[entrances, aisles, aisleAt]"), line)
     }
 
     /// Measured 2026-12-06: 2 layout `boundary` cases (footprints.json) and the listed divergence `blocking-types-6x3`. Adding a vector with a

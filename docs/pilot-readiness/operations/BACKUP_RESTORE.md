@@ -18,6 +18,17 @@ python3 scripts/ops/export_products.py --opensearch-url http://127.0.0.1:9200
 - Der frühere Aufruf `export_products.py --base-url ...` ist **keine Vollsicherung** mehr: Seit Release `4cb1e03` liefert `GET /api/products` ohne Markt nur die Altdokumente ohne `storeCode`, und die API begrenzt `size` auf 500. Der Modus bleibt für einen schnellen Blick ohne Cluster-Zugang und warnt auf stderr.
 - `--dry-run` zeigt nur den `kubectl`-Befehl.
 
+## Layout-Versionen aufräumen (optional)
+
+Jedes Speichern und jedes "Als Entwurf wiederherstellen" legt eine neue Zeile in `layout_versions` an. Der nächtliche Aufbewahrungsjob (03:15) kann den Verlauf je Filiale begrenzen. Der Schritt `layout-versions` ist standardmäßig **aus**.
+
+- Einschalten: Umgebungsvariable `INDOORO_RETENTION_LAYOUT_VERSIONS_PER_STORE` (Property `indooro.retention.layout-versions-per-store`) auf eine ganze Zahl N >= 1 setzen und das Backend neu starten. N ist eine Team-Entscheidung (TD-21); es gibt keinen empfohlenen Wert (ein Beispiel wie 50 ist nur ein Beispiel). Ein negativer Wert verhindert den Start.
+- Behalten werden immer: die aktive Version, die neuesten N Versionen der Filiale (damit auch die frische Wiederherstellungskopie und der Entwurf) und jede Version, auf die eine Veröffentlichung (`layout_publications`) zeigt. Andere Filialen sind nicht betroffen.
+- Gelöschte Versionen lassen sich nicht mehr öffnen, vergleichen oder wiederherstellen; ein gespeicherter Editor-Link zu einer gelöschten Version liefert 404 "Layout-Version nicht gefunden." Versionsnummern werden nicht erneut vergeben.
+- Vor dem ersten Lauf ein Backup machen (siehe oben). Der erste Lauf löscht höchstens die Überschüsse jeder Filiale. Ob er lief, zeigt `GET /api/admin/retention` (Rolle `admin`, `lastRun`).
+- Wiederholung: ist eine Filiale gerade gesperrt, wird sie übersprungen, der Schritt steht auf `FAILED`, und die nächste Nacht versucht es erneut.
+- Messen, um N zu wählen (Postgres): `select store_id, count(*), pg_size_pretty(sum(pg_column_size(layout_json))) from layout_versions group by store_id order by 2 desc;`
+
 ## Restore-Probe (lokal, Docker)
 
 ```bash

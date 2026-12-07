@@ -93,7 +93,7 @@ function AdminCandidate() {
           {user && access === "missing" && <section role="alert" className="notice"><h1>Seite nicht gefunden</h1><p>Diese Seite gibt es nicht.</p><a className="button primary" href="/admin/next/">Zur Übersicht</a></section>}
           <Suspense fallback={<LoadingState>Seite wird geladen …</LoadingState>}>
           {user && access === "allowed" && (window.location.pathname.includes("/editor")
-            ? new URLSearchParams(window.location.search).has("storeId") ? <EditorRoute api={api} /> : <LegacyEditorRoute api={api} role={user.role} />
+            ? new URLSearchParams(window.location.search).has("storeId") ? <EditorRoute api={api} role={user.role} /> : <LegacyEditorRoute api={api} role={user.role} />
             : window.location.pathname.includes("/stores/new")
             ? <StoreCreatePage api={api} user={user} />
             : window.location.pathname.includes("/stores/anchors")

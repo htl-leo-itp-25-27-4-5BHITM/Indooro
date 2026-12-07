@@ -80,6 +80,45 @@ public struct ReplayPlan {
     }
 }
 
+/// A table and the receiver of the replayed recording. `receiver` is `nil` when the session names none; then no
+/// offset applies.
+public struct DeviceCalibration {
+    public var table: DeviceRSSIOffsetTable
+    public var receiver: String?
+
+    public init(table: DeviceRSSIOffsetTable, receiver: String?) {
+        self.table = table
+        self.receiver = receiver
+    }
+
+    /// Offsets that apply to this receiver, per measurement source (offset 0 counts as not applied).
+    var appliedOffsetDb: [MeasurementSourceKind: Double] {
+        guard let receiver else { return [:] }
+        var result: [MeasurementSourceKind: Double] = [:]
+        for source in [MeasurementSourceKind.rssi, .ranging] {
+            if let offset = table.offset(receiver: receiver, source: source), offset != 0 { result[source] = offset }
+        }
+        return result
+    }
+
+    var report: ReplayDeviceOffsets {
+        ReplayDeviceOffsets(
+            reference: table.reference, tableOrigin: table.origin, receiver: receiver, offsetDb: appliedOffsetDb
+        )
+    }
+}
+
+/// What a replay states about the device offsets (`deviceOffsets` in the JSON, one line in the text summary).
+public struct ReplayDeviceOffsets: Equatable {
+    public var reference: String
+    public var tableOrigin: RecordingOrigin
+    public var receiver: String?
+    /// Non-zero offsets that were applied, per source; empty = nothing was applied.
+    public var offsetDb: [MeasurementSourceKind: Double]
+
+    public var applied: Bool { !offsetDb.isEmpty }
+}
+
 /// Drives one strategy over a plan the way `BeaconManager` drives it: observations in, one `estimate(at:)` per
 /// scheduled tick after the warm-up.
 public enum StrategyRun {
@@ -88,9 +127,13 @@ public enum StrategyRun {
         layout: LayoutData,
         config: StabilizedNavigationConfig,
         strategyID: PositioningStrategyID,
-        registry: PositioningStrategyRegistryInstance = PositioningStrategyRegistry.shared
+        registry: PositioningStrategyRegistryInstance = PositioningStrategyRegistry.shared,
+        deviceCalibration: DeviceCalibration? = nil
     ) throws -> [StrategyEpoch] {
-        let strategy = try registry.make(id: strategyID, context: PositioningStrategyContext(layout: layout, config: config))
+        var strategy = try registry.make(id: strategyID, context: PositioningStrategyContext(layout: layout, config: config))
+        if let deviceCalibration, let receiver = deviceCalibration.receiver, !deviceCalibration.appliedOffsetDb.isEmpty {
+            strategy = DeviceCalibratedStrategy(wrapping: strategy, offsets: deviceCalibration.table, receiver: receiver)
+        }
         var output: [StrategyEpoch] = []
         var consumed = 0
 

@@ -125,6 +125,49 @@ test("recipe create form offers product dropdown for ingredients", async ({ page
   await expect(page.getByRole("option", { name: /Apfel/ })).toBeVisible();
 });
 
+test("recipe create form keeps the product input and its focus when the catalog arrives", async ({ page }) => {
+  // Root cause of the flaky dropdown test: the catalog arrival re-rendered the ingredient rows, replacing the
+  // input; a fill() racing that re-render typed into a detached input and the search was lost.
+  await useLegacyRoute(page, "recipes");
+  let releaseCatalog;
+  const catalogGate = new Promise((resolve) => { releaseCatalog = resolve; });
+  await page.route("**/api/admin/products*", async (route) => {
+    await catalogGate;
+    await route.continue();
+  });
+  await page.goto("/admin/recipes/");
+  await page.getByRole("button", { name: "Rezept anlegen" }).click();
+  const productSearch = page.getByRole("combobox", { name: "Produkt aus Katalog" });
+  await expect(productSearch).toBeVisible();
+  await productSearch.focus();
+  await productSearch.evaluate((input) => { input.dataset.identity = "original"; });
+  const catalogResponse = page.waitForResponse("**/api/admin/products*");
+  releaseCatalog();
+  await catalogResponse;
+  // Let the page's promise continuation (and any re-render) run.
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await expect(productSearch).toHaveAttribute("data-identity", "original");
+  await expect(productSearch).toBeFocused();
+  await page.keyboard.type("Ap");
+  await expect(productSearch).toHaveValue("Ap");
+  await expect(page.getByRole("option", { name: /Apfel/ })).toBeVisible();
+});
+
+test("recipe create form keeps typing focus while the debounced search results render", async ({ page }) => {
+  await useLegacyRoute(page, "recipes");
+  await page.goto("/admin/recipes/");
+  await page.getByRole("button", { name: "Rezept anlegen" }).click();
+  const productSearch = page.getByRole("combobox", { name: "Produkt aus Katalog" });
+  await expect(productSearch).toBeVisible();
+  await productSearch.focus();
+  await page.keyboard.type("Ap");
+  await expect(page.getByRole("option", { name: /Apfel/ })).toBeVisible();
+  await expect(productSearch).toBeFocused();
+  await page.keyboard.type("fel");
+  await expect(productSearch).toHaveValue("Apfel");
+  await expect(page.getByRole("option", { name: /Apfel/ })).toBeVisible();
+});
+
 test("recipe create form finds products even when the catalog loads after the search was typed", async ({ page }) => {
   await useLegacyRoute(page, "recipes");
   await page.route("**/api/admin/products*", async (route) => {

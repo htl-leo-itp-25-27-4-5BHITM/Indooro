@@ -143,3 +143,10 @@
 .le-draft-banner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--ind-space-9px) var(--ind-space-16px);margin:0;padding:var(--ind-space-9px) var(--ind-space-24px);background:var(--ind-color-admin-editor-message-surface);border-bottom:1px solid var(--ind-color-admin-editor-message-border);color:var(--ind-color-admin-editor-message-text)}
 .le-draft-banner p{margin:0;min-width:0;flex:1 1 320px}
 .le-draft-actions{display:flex;gap:var(--ind-space-9px)}
+
+/* Read-only mode (EP-85): permanent reason banner and the inspector as definitions. Existing tokens only. */
+.le-readonly{margin:0;padding:var(--ind-space-9px) var(--ind-space-24px);background:var(--ind-color-admin-editor-message-surface);border-bottom:1px solid var(--ind-color-admin-editor-message-border);color:var(--ind-color-admin-editor-message-text);font-weight:600}
+.le-readonly-values dl{margin:0;display:grid;gap:var(--ind-space-6px)}
+.le-readonly-values dl div{display:flex;justify-content:space-between;gap:var(--ind-space-8px);border-bottom:1px solid var(--le-border);padding-bottom:var(--ind-space-6px)}
+.le-readonly-values dt{color:var(--le-muted)}
+.le-readonly-values dd{margin:0;overflow-wrap:anywhere;text-align:right}
