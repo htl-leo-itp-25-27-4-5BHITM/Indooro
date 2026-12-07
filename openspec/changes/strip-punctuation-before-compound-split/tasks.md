@@ -1,7 +1,7 @@
 ## 0. Preconditions
 
-- [ ] 0.1 Branch `eng/strip-punctuation-before-compound-split` from `eng/integration`. In `docs/engineering/backlog.yaml` no other `backend-shopper` change that edits `OpenSearchService.java` is `in-progress` (`git diff origin/eng/integration --stat -- backend/indooro_server/src/main/java/at/htl/service/OpenSearchService.java` is empty on the branch).
-- [ ] 0.2 Record the start state: `cd backend/indooro_server && ./mvnw -B -q test -Dtest='CompoundQuerySplitterTest,CompoundQuerySplitterFailureLogTest,OpenSearchSearchQueryTest'` is green (these do not need OpenSearch or Docker).
+- [x] 0.1 Branch `eng/strip-punctuation-before-compound-split` from `eng/integration`. In `docs/engineering/backlog.yaml` no other `backend-shopper` change that edits `OpenSearchService.java` is `in-progress` (`git diff origin/eng/integration --stat -- backend/indooro_server/src/main/java/at/htl/service/OpenSearchService.java` is empty on the branch).
+- [x] 0.2 Record the start state: `cd backend/indooro_server && ./mvnw -B -q test -Dtest='CompoundQuerySplitterTest,CompoundQuerySplitterFailureLogTest,OpenSearchSearchQueryTest'` is green (these do not need OpenSearch or Docker).
 
 ## 1. Tests first (pure, run on Linux)
 

@@ -16,7 +16,8 @@ import java.util.concurrent.Callable;
  * Zerlegt einen Suchbegriff ("Erdbeerjoghurt") mit derselben Kompositaliste wie der Index
  * ({@code opensearch/compound_words_de.txt}) in seine Teile. Rein, ohne OpenSearch, deterministisch, begrenzt,
  * wirft nie. Alles oder nichts: ein Begriff wird nur zerlegt, wenn die Teile ihn vollstaendig abdecken und es
- * mindestens zwei sind; Satzzeichen am Rand des Begriffs werden vorher entfernt (EP-172) (EP-96, siehe {@code OpenSearchService.searchProducts}, Klausel 6d).
+ * mindestens zwei sind (EP-96, siehe {@code OpenSearchService.searchProducts}, Klausel 6d). Satzzeichen am Rand
+ * des Begriffs werden vorher entfernt (EP-172).
  *
  * <p>Die Grenzen entsprechen dem Filter {@code de_decompound} in {@code products-index.json}
  * ({@code min_word_size}, {@code min_subword_size}, {@code max_subword_size}); ein Test haelt sie gleich.
@@ -51,6 +52,16 @@ final class CompoundQuerySplitter {
         });
     }
 
+    /** Buchstabe, Ziffer oder kombinierendes Zeichen (zerlegtes "e" + Akzent darf nicht am Rand verloren gehen). */
+    private static boolean isWordChar(int cp) {
+        if (Character.isLetterOrDigit(cp)) {
+            return true;
+        }
+        int type = Character.getType(cp);
+        return type == Character.NON_SPACING_MARK || type == Character.COMBINING_SPACING_MARK
+                || type == Character.ENCLOSING_MARK;
+    }
+
     /**
      * Entfernt fuehrende und nachfolgende Zeichen, die weder Buchstabe noch Ziffer sind (auch Leerraum), wie es der
      * Standard-Tokenizer des Index an Wortraendern tut. Inneres bleibt. Null und "nichts uebrig" ergeben "".
@@ -63,14 +74,14 @@ final class CompoundQuerySplitter {
         int end = s.length();
         while (start < end) {
             int cp = s.codePointAt(start);
-            if (Character.isLetterOrDigit(cp)) {
+            if (isWordChar(cp)) {
                 break;
             }
             start += Character.charCount(cp);
         }
         while (end > start) {
             int cp = s.codePointBefore(end);
-            if (Character.isLetterOrDigit(cp)) {
+            if (isWordChar(cp)) {
                 break;
             }
             end -= Character.charCount(cp);

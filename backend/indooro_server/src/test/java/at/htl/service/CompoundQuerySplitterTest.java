@@ -160,4 +160,12 @@ class CompoundQuerySplitterTest {
                 "an emoji (surrogate pair) at the edge is removed whole");
         assertEquals("Erdbeerjoghurt", CompoundQuerySplitter.stripEdgePunctuation("\uD83D\uDE00Erdbeerjoghurt"));
     }
+
+    @Test
+    void stripEdgePunctuationKeepsCombiningMarksAndNbspIsStripped() {
+        assertEquals("Cafe\u0301", CompoundQuerySplitter.stripEdgePunctuation("\u201ECafe\u0301\u201C"),
+                "a combining accent at the edge belongs to the word");
+        assertEquals("\u00FCber", CompoundQuerySplitter.stripEdgePunctuation("\u00A0\u00FCber\u00A0"));
+        assertEquals("Stra\u00DFe", CompoundQuerySplitter.stripEdgePunctuation("\u00ABStra\u00DFe\u00BB"));
+    }
 }
