@@ -32,6 +32,7 @@ public enum OfflinePackageStoreError: Error, Equatable, Sendable {
 public struct OfflinePackageStore: Sendable {
     public static let defaultMaxStores = 5
     private static let metaFile = "meta.json"
+    private static let summaryFile = "store.json"
     private static let manifestFile = "manifest.json"
 
     public let root: URL
@@ -99,6 +100,15 @@ public struct OfflinePackageStore: Sendable {
         return Self.formatter().date(from: meta.confirmedAt)
     }
 
+    /// The store summary sidecar (`store.json`). `nil` when missing, undecodable, of another schema or of another
+    /// store than the directory it lies in.
+    public func loadStoreSummary(storeID: UUID) -> OfflineStoreSummary? {
+        guard let data = try? Data(contentsOf: directory(for: storeID).appendingPathComponent(Self.summaryFile)),
+              let summary = try? JSONDecoder().decode(OfflineStoreSummary.self, from: data),
+              summary.schema == OfflineStoreSummary.currentSchema, summary.id == storeID else { return nil }
+        return summary
+    }
+
     /// Bytes of one stored part when its hash equals `expectedVersion`, else `nil` (not reused).
     public func verifiedPart(storeID: UUID, part: OfflinePart, expectedVersion: String) -> Data? {
         guard let data = try? Data(contentsOf: directory(for: storeID).appendingPathComponent(part.fileName)),
@@ -149,6 +159,11 @@ public struct OfflinePackageStore: Sendable {
             excludeFromBackup(root)
             for part in OfflinePart.allCases { try parts[part]!.write(to: staging.appendingPathComponent(part.fileName)) }
             try Self.metaData(confirmedAt).write(to: staging.appendingPathComponent(Self.metaFile))
+            // Client data outside the verified set: a package update keeps the existing store summary.
+            let oldSummary = target.appendingPathComponent(Self.summaryFile)
+            if fm.fileExists(atPath: oldSummary.path) {
+                try fm.copyItem(at: oldSummary, to: staging.appendingPathComponent(Self.summaryFile))
+            }
             // The manifest is written last: its presence marks a complete staging directory.
             try manifestData.write(to: staging.appendingPathComponent(Self.manifestFile))
             try swap(staging: staging, into: target)
@@ -182,6 +197,18 @@ public struct OfflinePackageStore: Sendable {
     public func touchConfirmed(storeID: UUID, at date: Date) throws {
         do {
             try Self.metaData(date).write(to: directory(for: storeID).appendingPathComponent(Self.metaFile), options: .atomic)
+        } catch {
+            throw OfflinePackageStoreError.io("\(error)")
+        }
+    }
+
+    /// Writes the store summary sidecar of an existing set (atomic). Not part of the manifest or any hash.
+    public func saveStoreSummary(_ summary: OfflineStoreSummary, storeID: UUID) throws {
+        guard summary.id == storeID else { throw OfflinePackageStoreError.invalidSet("summary of another store") }
+        let dir = directory(for: storeID)
+        guard FileManager.default.fileExists(atPath: dir.path) else { throw OfflinePackageStoreError.io("no stored set") }
+        do {
+            try JSONEncoder().encode(summary).write(to: dir.appendingPathComponent(Self.summaryFile), options: .atomic)
         } catch {
             throw OfflinePackageStoreError.io("\(error)")
         }
