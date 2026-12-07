@@ -112,6 +112,24 @@ public struct PositioningTick: Sendable {
     public let display: PositionDisplay
 }
 
+/// Rejections of one tick (add-positioning-outlier-and-stale-beacon-handling D4). Empty for clean data.
+public struct PositioningDiagnostics: Equatable, Sendable {
+    /// Gated readings as `<beacon>/<source>`, sorted, unique.
+    public var gatedMeasurements: [String] = []
+    /// Beacon dropped by the solver in this tick.
+    public var droppedBeacon: String?
+    /// Beacons expired by a clock step, sorted, unique.
+    public var clockExpired: [String] = []
+
+    public init(gatedMeasurements: [String] = [], droppedBeacon: String? = nil, clockExpired: [String] = []) {
+        self.gatedMeasurements = gatedMeasurements
+        self.droppedBeacon = droppedBeacon
+        self.clockExpired = clockExpired
+    }
+
+    public var isEmpty: Bool { gatedMeasurements.isEmpty && droppedBeacon == nil && clockExpired.isEmpty }
+}
+
 /// Pro-Tick-Kette der Ortung: RSSI-Fenster -> Messspeicher -> Solver -> Schaetzer -> Projektion.
 /// `BeaconManager` und `NavigationReplay` rufen genau diese Funktionen auf (design.md D11).
 public final class PositioningPipeline {
@@ -125,6 +143,8 @@ public final class PositioningPipeline {
 
     /// Letzte Solver-Loesung (Startwert der naechsten Loesung).
     private(set) var lastSolvedPoint: SIMD2<Float>?
+    /// Rejections of the last tick; reset at the start of every tick.
+    public private(set) var lastTickDiagnostics = PositioningDiagnostics()
     /// Letzter Tick mit projizierter Position (Quelle des Zustands `lastKnown`); `nil` nach `unknown` und nach Reset.
     private var lastLiveAt: TimeInterval?
     private var lastLivePoint: SIMD2<Float>?

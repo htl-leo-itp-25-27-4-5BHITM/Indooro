@@ -21,6 +21,8 @@ struct BeaconPositionEstimate {
     let geometryScore: Float
     let confidence: Float
     let usedBeaconCount: Int
+    /// Beacon excluded by the leave-one-out step (`outlierRejection`), else nil.
+    var droppedBeaconName: String? = nil
 }
 
 final class BeaconPositionSolver {

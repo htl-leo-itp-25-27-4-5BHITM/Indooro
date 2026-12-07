@@ -284,6 +284,18 @@ public final class BeaconMeasurementStore {
         }
     }
 
+    // MARK: - Diagnostics
+
+    /// Stub (tests first): the gate is not implemented yet.
+    static func isSpike(_ value: Double, held: Double, dt: TimeInterval, config: BeaconPositioningConfig) -> Bool {
+        false
+    }
+
+    /// Gated and clock-expired names since the last call; clears them.
+    func takeDiagnostics() -> PositioningDiagnostics {
+        PositioningDiagnostics()
+    }
+
     // MARK: - Tick
 
     /// Genau eine Loesung pro Tick, unabhaengig davon, wie viele Callbacks eintrafen.

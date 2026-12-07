@@ -648,6 +648,12 @@ public struct ReplayMetrics: Equatable {
     public var unknownSeconds: TimeInterval = 0
     /// Laengste zusammenhaengende Zeit im Zustand `lastKnown` (Sekunden, in Tickintervallen gezaehlt).
     public var maxLastKnownSeconds: TimeInterval = 0
+    /// Total of gated (beacon, source) readings over all ticks (outlier handling); 0 without `outlierRejection`.
+    public var gatedMeasurements = 0
+    /// Ticks in which the solver dropped one inconsistent beacon.
+    public var droppedBeaconTicks = 0
+    /// Total of beacon expiries caused by a clock step. A sorted timeline never steps back, so replays give 0.
+    public var clockExpiredMeasurements = 0
     /// Wandzeit der Planung je Planungsereignis (Sekunden); nicht deterministisch.
     public var planningSeconds: [Double] = []
     /// Gebaute Routen insgesamt (Start, Ereignisse, Ursprungswechsel, Off-Route); nur Diagnose, nicht Teil der Gleichheit.
@@ -667,6 +673,9 @@ public struct ReplayMetrics: Equatable {
             && lhs.lowConfidenceToggles == rhs.lowConfidenceToggles
             && lhs.unknownSeconds == rhs.unknownSeconds
             && lhs.maxLastKnownSeconds == rhs.maxLastKnownSeconds
+            && lhs.gatedMeasurements == rhs.gatedMeasurements
+            && lhs.droppedBeaconTicks == rhs.droppedBeaconTicks
+            && lhs.clockExpiredMeasurements == rhs.clockExpiredMeasurements
     }
 }
 

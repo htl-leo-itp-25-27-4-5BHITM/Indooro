@@ -47,6 +47,19 @@ public struct BeaconPositioningConfig : Sendable {
     public var filterKind: BeaconFilterKind = .timeConstant
     var solverResidualScaleMeters: Float = 0.85
     var solverDamping: Float = 0.55
+
+    // Outlier and stale beacon handling (add-positioning-outlier-and-stale-beacon-handling). Provisional guesses on
+    // synthetic data, no measurement behind any value. `outlierRejection` switches the spike gate and the solver
+    // rejection; the clock-step rule is always on.
+    var outlierRejection: Bool = false // provisional (flag, default off)
+    var outlierRatio: Double = 2.5 // provisional
+    var outlierMarginMeters: Double = 2.0 // provisional
+    var outlierMaxRadialSpeed: Double = 2.5 // provisional (m/s, same as PoseFusionConfig.maxPlausibleSpeed)
+    var outlierConfirmations: Int = 2 // provisional
+    var minBeaconCountForRejection: Int = 4 // provisional
+    var solverRejectResidualMeters: Float = 3.0 // provisional
+    var solverRejectImprovementFactor: Float = 0.6 // provisional
+    var clockSkewToleranceSeconds: TimeInterval = 0.25 // provisional
 }
 
 struct PoseFusionConfig : Sendable {

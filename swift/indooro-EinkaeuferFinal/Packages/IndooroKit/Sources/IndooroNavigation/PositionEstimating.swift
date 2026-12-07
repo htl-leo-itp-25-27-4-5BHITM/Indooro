@@ -164,8 +164,11 @@ public protocol PositionEstimating: AnyObject {
     func reset()
     /// Diagnostic: per-beacon values for the debug view.
     func beaconReadings(at time: TimeInterval) -> [String: BeaconReading]
+    /// Rejections of the last `estimate(at:)` (gated readings, dropped beacon, clock expiries). Empty by default.
+    var lastTickDiagnostics: PositioningDiagnostics { get }
 }
 
 extension PositionEstimating {
     public func beaconReadings(at time: TimeInterval) -> [String: BeaconReading] { [:] }
+    public var lastTickDiagnostics: PositioningDiagnostics { PositioningDiagnostics() }
 }

@@ -76,6 +76,8 @@ public final class TrilaterationStrategy: PositionEstimating {
         )
     }
 
+    public var lastTickDiagnostics: PositioningDiagnostics { pipeline.lastTickDiagnostics }
+
     public func calibrate(to point: SIMD2<Float>, at time: TimeInterval) -> SIMD2<Float> {
         pipeline.calibrate(to: point, at: time)
     }
