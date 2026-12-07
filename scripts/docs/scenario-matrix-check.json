@@ -1,0 +1,24 @@
+{
+  "description": "Checker configuration for docs/engineering/routine/SCENARIO-MATRIX.md (change drop-unassertable-process-scenarios-from-specs). dropped: scenarios removed from the specs, their rows must not come back. allowedFehlt: the only rows that may be marked fehlt; a test removes its entry, a new entry needs a review that confirms the scenario is assertable.",
+  "dropped": [
+    { "change": "EP-04", "scenario": "Single-beacon proximity fallback is shown" },
+    { "change": "EP-22", "scenario": "Future import implementation starts" },
+    { "change": "EP-22", "scenario": "Current runtime is described" },
+    { "change": "EP-40", "scenario": "Turn-by-turn is requested" },
+    { "change": "EP-40", "scenario": "Existing tests unchanged" },
+    { "change": "EP-74", "scenario": "A new backend route is needed by the app" },
+    { "change": "EP-74", "scenario": "Backend changes a consumed route" },
+    { "change": "EP-79", "scenario": "A new backend route is needed by the app" },
+    { "change": "EP-79", "scenario": "Backend changes a consumed route" },
+    { "change": "EP-80", "scenario": "A new backend route is needed by the app" },
+    { "change": "EP-80", "scenario": "Backend changes a consumed route" }
+  ],
+  "allowedFehlt": [
+    { "change": "EP-68", "scenario": "Failure shrinks to a small layout" },
+    { "change": "EP-68", "scenario": "Replay of a failed property" },
+    { "change": "EP-49", "scenario": "Role in token differs from assignment" },
+    { "change": "EP-80", "scenario": "The item becomes a stop" },
+    { "change": "EP-104", "scenario": "Coordinates arrive as strings" },
+    { "change": "EP-110", "scenario": "Existing index keeps the old list" }
+  ]
+}

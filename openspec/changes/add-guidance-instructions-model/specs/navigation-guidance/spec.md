@@ -179,17 +179,12 @@ The instruction `text` SHALL be generated only by `GuidanceText`. Distances SHAL
 - **THEN** the result is true
 
 ### Requirement: Guidance does not change positions, routes or thresholds
-The guidance model SHALL NOT read or write the position pipeline, `NavigationSessionCore` state, rerouting, arrival detection or any threshold of existing behaviour. It SHALL NOT complete, skip or select a stop.
+The guidance model SHALL NOT read or write the position pipeline, `NavigationSessionCore` state, rerouting, arrival detection or any threshold of existing behaviour. It SHALL NOT complete, skip or select a stop. The existing `IndooroNavigationTests` SHALL keep passing without an edit to an existing test file; this is an implementation-time review rule, not a runtime behaviour.
 
 #### Scenario: Estimator and session code untouched
 - **GIVEN** the change is implemented
 - **WHEN** `git diff origin/eng/integration` is taken for `NavigationSessionCore.swift`, `PositioningPipeline.swift`, `PoseFusionService.swift`, `IndoorGraph.swift` and `StabilizedNavigationConfig.swift`
 - **THEN** the diff is empty
-
-#### Scenario: Existing tests unchanged
-- **GIVEN** the change is implemented
-- **WHEN** the existing `IndooroNavigationTests` run
-- **THEN** they pass without any edit to an existing test file
 
 ### Requirement: The app shows the instruction and announces changes
 The iOS app SHALL show the current `GuidanceInstruction` as a banner on the store map page while a route is active, with `text` and, when present, `detailText`, and SHALL set its accessibility label to `accessibilityLabel`. VoiceOver announcements SHALL be posted only when `GuidanceAnnouncementPolicy.shouldAnnounce` is true. The banner SHALL be hidden when there is no active route. The existing map summary, route line and user marker SHALL be unchanged.
