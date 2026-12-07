@@ -23,8 +23,6 @@ import org.junit.jupiter.api.TestInstance;
 import org.opensearch.client.opensearch.OpenSearchClient;
 
 import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.net.Socket;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -78,7 +76,7 @@ class AdminProductRelocatedReadOpenSearchTest {
 
     @BeforeAll
     void setUp() throws IOException {
-        reachable = isReachable(TestPorts.configuredOpenSearchPort());
+        reachable = OpenSearchAvailability.probe(TestPorts.configuredOpenSearchPort());
         if (!reachable) {
             return;
         }
@@ -137,15 +135,6 @@ class AdminProductRelocatedReadOpenSearchTest {
             client.indices().delete(d -> d.index(INDEX).ignoreUnavailable(true));
         } catch (IOException | RuntimeException ignored) {
             // index absent
-        }
-    }
-
-    private static boolean isReachable(int port) {
-        try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress("localhost", port), 500);
-            return true;
-        } catch (IOException e) {
-            return false;
         }
     }
 }

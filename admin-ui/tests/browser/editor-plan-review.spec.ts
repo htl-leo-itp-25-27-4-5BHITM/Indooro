@@ -111,6 +111,27 @@ test("moving a beacon after loading turns the line to 'weicht ab' and marks the 
   await expect(match(page)).toContainText("passt zum Entwurf");
 });
 
+test("while a beacon is dragged and not yet released the line already says 'weicht ab'", async ({ page }) => {
+  await openEditor(page);
+  await upload(page, reportText);
+  await expect(match(page)).toContainText("passt zum Entwurf");
+  await page.locator(".le-layers button").filter({ hasText: "Beacon" }).nth(1).click();
+  const dot = await page.locator('.le-canvas circle[stroke="#123f40"]').first().boundingBox();
+  expect(dot).not.toBeNull();
+  const from = { x: dot!.x + dot!.width / 2, y: dot!.y + dot!.height / 2 };
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 40, from.y + 20, { steps: 5 });
+  // Pointer still down: the draft in the document is unchanged, the live preview already deviates.
+  await expect(match(page)).toContainText("weicht ab: 1 Beacon verschoben");
+  await expect(panel(page).locator(".le-plan-stale")).toContainText("veraltet");
+  await expect(page.getByRole("button", { name: "Rückgängig" })).toBeDisabled();
+  await page.mouse.up();
+  await expect(match(page)).toContainText("weicht ab: 1 Beacon verschoben");
+  await page.getByRole("button", { name: "Rückgängig" }).click();
+  await expect(match(page)).toContainText("passt zum Entwurf");
+});
+
 test("a different grid and an empty draft deviate", async ({ page }) => {
   await openEditor(page, { ...fixture, elements: fixture.elements.filter((e) => e.type !== "beacon") });
   await upload(page, reportText);

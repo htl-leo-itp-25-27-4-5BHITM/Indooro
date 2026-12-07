@@ -1,6 +1,7 @@
 package at.htl.admin.catalogimport;
 
 import at.htl.admin.catalogimport.persistence.PanacheImportSessionStore;
+import at.htl.testsupport.ServiceProbe;
 import at.htl.model.Product;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.QuarkusTestProfile;
@@ -15,8 +16,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 
-import java.net.InetSocketAddress;
-import java.net.Socket;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -76,12 +75,7 @@ class CatalogImportSessionPostgresTest {
     private static boolean reachable() {
         String host = System.getenv().getOrDefault("DB_HOST", "localhost");
         int port = Integer.parseInt(System.getenv().getOrDefault("DB_PORT", "5432"));
-        try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress(host, port), 1000);
-            return true;
-        } catch (Exception e) {
-            return false;
-        }
+        return ServiceProbe.isReachable(host, port, 1000);
     }
 
     @BeforeEach

@@ -256,4 +256,5 @@ eng/plan-cap-pdfbox-font-cache-on-small-heaps b6b22d3aa4a7b0972e2c19d8f6ad8ee729
 eng/plan-scan-benchmark-docs-for-production-claims a29c8edd137807b1a29d8935e619bfe44aa25320
 eng/plan-bound-retention-lock-wait-per-store cdc550fedc9e718f47977b90d0287f8b6ed71712
 eng/plan-queue-ideas-2026-12-07d 83d1e4a22fa52352e558b0a47b98f62cfd79d4df
+eng/stabilize-ios-store-card-opening-in-ui-tests e86b78d9aab5cadd7ab0810a6c001f3c6778307e
 ```

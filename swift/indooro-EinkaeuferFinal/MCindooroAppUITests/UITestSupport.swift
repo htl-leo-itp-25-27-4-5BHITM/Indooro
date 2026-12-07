@@ -89,7 +89,7 @@ enum UITestSupport {
                     let statusCode = (response as? HTTPURLResponse)?.statusCode ?? 0
                     let body = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
                     guard statusCode == 200, body.contains("\"\(storeCode)\"") else {
-                        throw SetupError("Mock läuft mit dem falschen Datensatz (HTTP \(statusCode), kein Store \(storeCode)). Starte ihn mit MOCK_DATASET=ui-test-store.")
+                        throw SetupError("Der Mock liefert den falschen Datensatz (HTTP \(statusCode), kein Store \(storeCode)). Starte ihn mit MOCK_DATASET=ui-test-store.")
                     }
                     return
                 }
@@ -123,24 +123,102 @@ enum UITestSupport {
         let header = app.staticTexts[headerName]
         // Store loading and cached-layout activation race on a cold simulator.
         // Wait for either usable state, rather than requiring the overview to win.
-        let ready = NSPredicate { _, _ in
-            card.exists || (map.exists && header.exists)
+        // On slow runner bursts a single accessibility query took 9-30 s, so one evaluation used up the
+        // old 30 s wait (EP-121); the waiter always looks at least three times and records every look.
+        var cardSeconds: [TimeInterval] = []
+        var mapSeconds: [TimeInterval] = []
+        let policy = ReadinessPolicy()
+        let outcome = waitUntilReady(label: "karte-filialkarte", policy: policy) {
+            let cardStart = uptime()
+            let cardThere = card.exists
+            cardSeconds.append(uptime() - cardStart)
+            if cardThere { return true }
+            let mapStart = uptime()
+            let mapReady = map.exists && header.exists
+            mapSeconds.append(uptime() - mapStart)
+            return mapReady
         }
-        let readiness = XCTNSPredicateExpectation(predicate: ready, object: app)
-        if XCTWaiter.wait(for: [readiness], timeout: 30) != .completed {
-            // Diagnose: Screenshot und Hierarchie des Karte-Tabs festhalten.
-            let shot = XCTAttachment(screenshot: app.screenshot())
-            shot.name = "karte-ohne-filialkarte"
-            shot.lifetime = .keepAlways
-            XCTContext.runActivity(named: "Diagnose Karte ohne Filialkarte") { $0.add(shot) }
-            print("DIAG karte-ohne-filialkarte:\n\(app.debugDescription)")
-            XCTFail("Filialkarte \(storeCode) erscheint nicht (Mock läuft?)")
+        // Which part of the evaluation is slow (card query or map query); no store or user data.
+        print("READINESS-TEILE karte-filialkarte karte=\(formatted(cardSeconds)) karte-ohne-filialkarte-pruefung=\(formatted(mapSeconds))")
+        guard outcome.isReady else {
+            attachDiagnostics(named: "karte-ohne-filialkarte", in: app)
+            // The dumps of earlier failures contained the card, so look once more after the diagnostics.
+            let late = card.exists
+            XCTFail("Filialkarte \(storeCode) nicht rechtzeitig sichtbar: \(outcome.summary(policy: policy)); nach der Diagnose \(late ? "vorhanden" : "weiterhin nicht vorhanden").")
             return
         }
         if map.exists && header.exists && !card.exists { return }
         XCTAssertTrue(tapStoreCardUntilMapShown(card, in: app), "Karte mit Layout erscheint nicht")
-        XCTAssertTrue(app.staticTexts[headerName].waitForExistence(timeout: timeout), "Kopfzeile \(headerName) fehlt")
-        XCTAssertTrue(card.waitForNonExistence(timeout: timeout), "Filialübersicht bleibt sichtbar")
+        let headerOutcome = waitUntilReady(label: "karte-kopfzeile", policy: shortPolicy) {
+            app.staticTexts[headerName].exists
+        }
+        XCTAssertTrue(headerOutcome.isReady, "Kopfzeile \(headerName) fehlt: \(headerOutcome.summary(policy: shortPolicy))")
+        let goneOutcome = waitUntilReady(label: "karte-filialkarte-weg", policy: shortPolicy) {
+            !card.exists
+        }
+        XCTAssertTrue(goneOutcome.isReady, "Filialübersicht bleibt sichtbar: \(goneOutcome.summary(policy: shortPolicy))")
+    }
+
+    // MARK: Readiness waits (stabilize-ios-store-card-opening-in-ui-tests)
+
+    /// Wartezeit fuer Folgeschritte: mindestens drei Auswertungen, danach 15 s Budget.
+    static let shortPolicy = ReadinessPolicy(minimumEvaluations: 3, budget: 15)
+
+    /// Monotone Uhr fuer den Waiter (unabhaengig von der Systemzeit).
+    static func uptime() -> TimeInterval {
+        ProcessInfo.processInfo.systemUptime
+    }
+
+    /// Wertet `evaluate` mit dem `ReadinessWaiter` aus und gibt genau eine `READINESS`-Zeile ins Log
+    /// (bei Erfolg und bei Timeout, ohne Umgebungsvariable).
+    static func waitUntilReady(label: String, policy: ReadinessPolicy = ReadinessPolicy(), evaluate: () -> Bool) -> ReadinessOutcome {
+        let waiter = ReadinessWaiter(
+            policy: policy,
+            now: { uptime() },
+            sleep: { Thread.sleep(forTimeInterval: $0) }
+        )
+        let outcome = waiter.wait(for: evaluate)
+        print(traceLine(label: label, outcome: outcome))
+        return outcome
+    }
+
+    /// `READINESS <label> ready|timedOut evaluations=N total=S.s [start=S.s dur=S.s ok=0|1; ...]`
+    static func traceLine(label: String, outcome: ReadinessOutcome) -> String {
+        outcome.traceLine(label: label)
+    }
+
+    /// Wartet auf ein Element; bei Timeout werden Screenshot und Hierarchie angehaengt und der Test schlaegt
+    /// mit Anzahl und Dauer der Auswertungen fehl. Liefert false bei Timeout.
+    @discardableResult
+    static func requireExists(
+        _ element: XCUIElement,
+        label: String,
+        failure: String,
+        in app: XCUIApplication,
+        policy: ReadinessPolicy = UITestSupport.shortPolicy,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) -> Bool {
+        let outcome = waitUntilReady(label: label, policy: policy) { element.exists }
+        guard outcome.isReady else {
+            attachDiagnostics(named: label, in: app)
+            XCTFail("\(failure): \(outcome.summary(policy: policy))", file: file, line: line)
+            return false
+        }
+        return true
+    }
+
+    /// Screenshot (bleibt in jedem Fall erhalten) und Hierarchie-Dump des Apps festhalten.
+    static func attachDiagnostics(named name: String, in app: XCUIApplication) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        XCTContext.runActivity(named: "Diagnose \(name)") { $0.add(shot) }
+        print("DIAG \(name):\n\(app.debugDescription)")
+    }
+
+    private static func formatted(_ seconds: [TimeInterval]) -> String {
+        seconds.isEmpty ? "-" : seconds.map { String(format: "%.1fs", $0) }.joined(separator: ",")
     }
 
     /// Tippt die Filialkarte und wartet auf die Karte; ein verschluckter Tap (Karte noch im Aufbau)
