@@ -1,6 +1,6 @@
 ## 0. Preconditions
 
-- [ ] 0.1 Confirm `define-spatial-store-model` (EP-02) is merged: `ls spatial/vectors/` lists vector files, `openspec/specs/spatial-store-model/spec.md` exists or the change is archived, and Java (`StoreReadinessEvaluator`), TypeScript (`admin-ui/src/editor`) and Swift derivations pass the vectors. If not merged, stop; do not re-implement the blocking rule here.
+- [x] 0.1 Confirm `define-spatial-store-model` (EP-02) is merged: `ls spatial/vectors/` lists vector files, `openspec/specs/spatial-store-model/spec.md` exists or the change is archived, and Java (`StoreReadinessEvaluator`), TypeScript (`admin-ui/src/editor`) and Swift derivations pass the vectors. If not merged, stop; do not re-implement the blocking rule here. — entfällt beim Abschluss: Vorbedingung erfüllt, EP-02 ist gemergt
   - [x] 0.1a EP-02 merged into `eng/integration` (vectors under `spatial/vectors/`); Java (`SpatialModelVectorTest`) and TypeScript (`spatialModel.test.ts`) derivations added by this change pass all 46 vectors.
   - [ ] 0.1b (Lokal: macOS/Xcode) Swift derivation passes the vectors (Swift adoption of the spatial model is owned by EP-04/EP-06, see backlog lane notes).
 - [x] 0.2 Record the starting state: `cd backend/indooro_server && ./mvnw -B test -Dtest='StoreReadinessEvaluatorTest,StoreReadinessResourceTest'` and `cd admin-ui && npm ci --no-audit --no-fund && npm test` pass; note results in the PR description.

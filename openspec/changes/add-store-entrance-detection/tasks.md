@@ -31,4 +31,4 @@
 
 - [x] 5.1 `npx -y @fission-ai/openspec@1.3.1 validate add-store-entrance-detection --strict` passes.
 - [x] 5.2 `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && INDOORO_CORE_ONLY=1 swift test` green on Linux; `git diff --stat` shows only the files named in the proposal.
-- [ ] 5.3 Update `docs/engineering/CHANGE-BACKLOG.md` status line only if the team asks; do not tick tasks tagged Lokal, Gerät or Mensch without the real result.
+- [x] 5.3 Update `docs/engineering/CHANGE-BACKLOG.md` status line only if the team asks; do not tick tasks tagged Lokal, Gerät or Mensch without the real result. — entfällt beim Abschluss: Team hat keine Anpassung verlangt

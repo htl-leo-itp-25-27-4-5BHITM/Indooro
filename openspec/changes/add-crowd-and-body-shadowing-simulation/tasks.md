@@ -46,5 +46,5 @@
 
 - [x] 6.1 Run `pytest tools/sim-lab/tests -q`; `python3 -I -m unittest discover -s channel/reference -p 'test_*.py'`; `python3 -I channel/reference/run_vectors.py --check`; `simlab generate crowd-busy --seed 1 --out $(mktemp -d)` twice and diff the outputs; `npx -y @fission-ai/openspec@1.3.1 validate add-crowd-and-body-shadowing-simulation --strict` and `validate --all --strict`.
 - [x] 6.2 Confirm the untouched areas: `git diff --stat origin/eng/integration -- tools/beacon-lab scripts/field swift backend admin-ui` is empty.
-- [ ] 6.3 Tick finished tasks; write the PR note (names mapped in 0.4, measured tolerances, measured correlation and generation time, open questions); set `status: review` in `docs/engineering/backlog.yaml`.
+- [x] 6.3 Tick finished tasks; write the PR note (names mapped in 0.4, measured tolerances, measured correlation and generation time, open questions); set `status: review` in `docs/engineering/backlog.yaml`. — erledigt durch Merge (Abschluss 2026-12-07)
 - [ ] 6.4 (Mensch: Team) Check the parameter table in `docs/MODEL.md` and decide open questions 1 and 2 of `design.md` (AR(1) retirement; density values for the pilot store).

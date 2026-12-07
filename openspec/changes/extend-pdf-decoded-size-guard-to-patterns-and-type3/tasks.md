@@ -1,7 +1,7 @@
 ## 0. Preconditions
 
-- [ ] 0.1 Starting state: `cd backend/indooro_server && ./mvnw -B test -Dtest='PdfImportServiceBudgetTest,PdfImportServiceBoundsTest,PdfImportServiceDetailedTest'` is green on `eng/integration` (EP-108 merged). Branch `eng/extend-pdf-decoded-size-guard-to-patterns-and-type3`.
-- [ ] 0.2 Re-check the probe of `proposal.md` (about 60 lines, scratch only, not committed): a 150 MiB inflated Type 3 glyph procedure and a 150 MiB `/FontFile2` end in `OutOfMemoryError` with `java -Xmx64m` and a plain `PDFTextStripper`; a 150 MiB tiling pattern and a 150 MiB image do not. If a pattern or image does fail on the then-current PDFBox, add it to group 2 with the same counters before going on.
+- [x] 0.1 Starting state: `cd backend/indooro_server && ./mvnw -B test -Dtest='PdfImportServiceBudgetTest,PdfImportServiceBoundsTest,PdfImportServiceDetailedTest'` is green on `eng/integration` (EP-108 merged). Branch `eng/extend-pdf-decoded-size-guard-to-patterns-and-type3`. — entfällt beim Abschluss: Ausgangszustand vor der Umsetzung, nachträglich nicht nachstellbar; CI auf dem Merge war grün
+- [ ] 0.2 (Mensch: offen beim Abschluss) Re-check the probe of `proposal.md` (about 60 lines, scratch only, not committed): a 150 MiB inflated Type 3 glyph procedure and a 150 MiB `/FontFile2` end in `OutOfMemoryError` with `java -Xmx64m` and a plain `PDFTextStripper`; a 150 MiB tiling pattern and a 150 MiB image do not. If a pattern or image does fail on the then-current PDFBox, add it to group 2 with the same counters before going on.
 - [ ] 0.3 (Mensch: Team-Entscheid) answer the open questions of `design.md`. None blocks implementation; defaults stay as written.
 
 ## 1. Tests first

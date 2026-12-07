@@ -65,6 +65,14 @@ public class BeaconAdminResource extends AdminApiSupport {
         return beaconAdminService.bulkCreate(request);
     }
 
+    @Operation(operationId = "importBeaconInventory")
+    @POST
+    @Path("/inventory-import")
+    @RolesAllowed("admin")
+    public BeaconDtos.BeaconInventoryImportResponse importInventory(@Valid BeaconDtos.BeaconInventoryImportRequest request) {
+        return beaconAdminService.importInventory(request);
+    }
+
     @Operation(operationId = "getBeacon")
     @GET
     @Path("/{beaconId}")
