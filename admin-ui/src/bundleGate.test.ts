@@ -331,6 +331,17 @@ test("roundLimit: measured + 10 percent in integers, step 1000 below 50000 and 5
   for (const [measured, expected] of table) assert.equal(roundLimit(measured), expected, String(measured));
   assert.equal(roundLimit(9090), 10000); // 9090 * 11 / 10 = 9999 exactly: integer arithmetic
   assert.equal(roundLimit(9091), 11000); // 10000.1 rounds up to 10001, next 1000 is 11000
+  // exact multiples of the step stay, one above moves to the next step; the step follows the measured value, not the result
+  const more: Array<[number, number]> = [
+    [10000, 11000], [45454, 50000], [45455, 51000], [50001, 60000], [54545, 60000], [54546, 65000], [59090, 65000], [59091, 70000], [90909, 100000], [90910, 105000]
+  ];
+  for (const [measured, expected] of more) assert.equal(roundLimit(measured), expected, String(measured));
+  for (let measured = 1; measured <= 200000; measured++) {
+    const exact = Math.ceil((measured * 11) / 10);
+    const step = measured < 50000 ? 1000 : 5000;
+    const expected = exact % step === 0 ? exact : exact + step - (exact % step);
+    assert.equal(roundLimit(measured), expected, String(measured));
+  }
 });
 
 // Real-file case (EP-147): the committed routeOwnJS limits.
