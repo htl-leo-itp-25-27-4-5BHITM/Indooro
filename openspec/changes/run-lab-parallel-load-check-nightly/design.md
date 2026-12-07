@@ -19,7 +19,7 @@
 
 ## Error cases and risks
 
-- **Schedules run from the default branch.** GitHub starts `schedule` only from the workflow file on the default branch (`main`). Until `eng/integration` (with `scripts/test-load.mjs`) is promoted to `main`, the job cannot run nightly; `workflow_dispatch` works from the branch where the file exists. The change does not hide this with a skip step.
+- **Schedules and manual dispatch need the workflow on the default branch.** GitHub starts `schedule` only from the workflow file on the default branch (`main`), and `workflow_dispatch` only appears in the UI and accepts the REST dispatch call when the file on `main` already contains the `workflow_dispatch` trigger. `main` has the old `beacon-lab.yaml` without it. So before promotion to `main` neither the nightly nor a dispatch (not even with `ref=<branch>`) can run the job. After promotion, dispatch with `ref` can also target another branch (it runs that branch's file version). The change does not hide this with a skip step. Before promotion the cloud proves only: the Vitest test on the workflow text, that `test` and `e2e` still run on the pull request (job names unchanged, `if` is true for both events), `npm run test:load` green when run directly on Linux, and `openspec validate`.
 - **Flaky red run.** A red nightly run is a signal, not a gate; nothing blocks on it. It is read, not re-run blindly (`CLOUD-ROUTINE.md` section 3c).
 - **A public repository disables schedules after 60 days without repository activity.** Not a risk while commits continue; named for the team.
 - Data honesty: the job's result is a CI measurement of the Lab test suite, not a claim about positioning accuracy.

@@ -23,7 +23,7 @@ The scenario "Two suites run at the same time" of EP-103 (`stabilize-beacon-lab-
 
 ## Impact
 
-- Files: `.github/workflows/beacon-lab.yaml`, new `tools/beacon-lab/src/test/workflowLoadCheck.test.ts`, `tools/beacon-lab/docs/TESTING.md`, `docs/engineering/routine/SCENARIO-MATRIX.md` (one row, by the matrix agent). About 100 to 150 changed lines (guess). Cloud class 1 (the Vitest test runs on Linux; the job itself is first proven by a manual `workflow_dispatch` on GitHub).
+- Files: `.github/workflows/beacon-lab.yaml`, new `tools/beacon-lab/src/test/workflowLoadCheck.test.ts`, `tools/beacon-lab/docs/TESTING.md`, `docs/engineering/routine/SCENARIO-MATRIX.md` (one row, by the matrix agent). About 100 to 150 changed lines (guess). Cloud class 1 (the Vitest test runs on Linux; the job itself can first run only after promotion to `main`, by a human-started `workflow_dispatch` (task 3.2a)).
 - Depends on EP-103 (merged). No product code, no dependency, no secret.
 - Shared file that can conflict: `.github/workflows/beacon-lab.yaml` (EP-84 adds a separate workflow, no overlap).
 - Actions budget (limit 900 runs per 12 h, `CLOUD-ROUTINE.md` section 3e and 8 step 5): the schedule adds **1 workflow run per day** (one job; a run counts once however many jobs it has), that is 1 of 1800 allowed per day (0.06 %). It adds no run per pull request and none per commit. A manual dispatch adds one run each. The repository is public (`gh api repos/htl-leo-itp-25-27-4-5bhitm/indooro -q .private` gave `false` on 2026-12-07), so standard runners cost no minutes; the course check repeats that check. The duration of the job is measured in task 3.2, not assumed.
