@@ -8,6 +8,7 @@ import {
   productListPath,
   productPageUrl,
   productPayload,
+  noShelfProductIds,
   productReadiness,
   readProductFilters,
   validateProductDraft,
@@ -85,6 +86,22 @@ test("readiness shows named category and distinguishes global from store-scoped 
   assert.equal(productReadiness({ ...product, layoutCode: "999/1/1/1" }, categories).label, "Global routbar");
   assert.equal(productReadiness({ ...product, layoutCode: "999/1/1/1" }, categories).categoryName, "Kategorie 999");
   assert.equal(productReadiness({ ...product, layoutCode: "bad" }, categories).ready, false);
+});
+
+test("a product whose layout code matches no shelf is shown as not routable, not as routbar", () => {
+  const store = { ...product, storeId: "store-1", id: 9100011 };
+  assert.equal(productReadiness(store, categories).label, "Routbar");
+  const flagged = noShelfProductIds([
+    { code: "PRODUCT_NO_SHELF", productId: 9100011 },
+    { code: "SHELF_WITHOUT_PRODUCTS", productId: null },
+    { code: "NO_STORE_PRODUCTS", productId: 5 }
+  ]);
+  assert.deepEqual([...flagged], [9100011]);
+  const result = productReadiness(store, categories, flagged);
+  assert.equal(result.ready, false);
+  assert.equal(result.label, "Nicht routbar");
+  assert.match(result.detail, /Kein Regal/);
+  assert.equal(productReadiness({ ...store, id: 1 }, categories, flagged).label, "Routbar");
 });
 
 test("editing a keyed product keeps its product key in the payload", () => {
