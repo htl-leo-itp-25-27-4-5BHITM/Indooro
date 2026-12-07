@@ -562,3 +562,7 @@ NOTE  2026-12-07T06:35Z #560 (EP-152) review APPROVE (5/5 scenarios, golden byte
 CLAIM 2026-12-07T06:35Z queue ideas EP-155+ (1 idea row left; findings only) session_01HmikhP6jqYiawLid3xN1E8
 CLAIM 2026-12-07T06:38Z return-problem-envelope-for-availability-bulk-errors(EP-128) session_01HmikhPmTkMLAq7wu7mNCTk (resume #551: CLAIM of session_01HmikhQr84o5jWd5wj271np 03:32Z >3h old, last branch commit 03:37Z, no END/hand-over; open: 0.3, 0.4, 4.1 mvn verify, 4.2 admin-ui, 5.1)
 CLAIM 2026-12-07T06:38Z make-by-ids-endpoint-init-non-trapping(EP-117) session_01HmikhPmTkMLAq7wu7mNCTk (resume #553: same session, last commit 03:36Z; open cloud tasks 1.3, 2.2, 3.2 CI swift-tests, 4.1)
+NOTE  2026-12-07T06:38Z queue ideas EP-155..EP-162 merged (#570 [skip ci]), all from findings of PRs #534/#547/#564/#565/#566/#568, matrix and course check
+CLAIM 2026-12-07T06:38Z EP-155 + EP-156 + EP-157 as one docs support PR (matrix checker: Total row required, numeric cells, Scenarios column vs body, stale allowedFehlt; refresh EP-100/111/112 rows after routeJS) session_01HmikhP6jqYiawLid3xN1E8
+CLAIM 2026-12-07T06:38Z EP-158 + EP-159 as backend support test PR (exact statuses in StoreStaffRoleResourceTest, viewer lists stores via REST) session_01HmikhP6jqYiawLid3xN1E8
+CLAIM 2026-12-07T06:38Z EP-161 close EP-54 verification tasks 4.3/5.1 (run editor-autosave.spec.ts and the admin-ui suite, tick with evidence) session_01HmikhP6jqYiawLid3xN1E8
