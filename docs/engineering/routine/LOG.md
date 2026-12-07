@@ -469,3 +469,4 @@ CLAIM 2026-12-07T02:43Z make-aisle-label-at-total-for-non-finite-input(EP-131, p
 CLAIM 2026-12-07T02:43Z run-lab-parallel-load-check-nightly(EP-134, planning) session_01HmikhQr84o5jWd5wj271np
 DONE  2026-12-07T02:48Z plan make-aisle-label-at-total-for-non-finite-input(EP-131) pr=530 merged by session_01HmikhQr84o5jWd5wj271np [skip ci] (review approve after fixes; openspec 183/0)
 CLAIM 2026-12-07T02:48Z make-aisle-label-at-total-for-non-finite-input session_01HmikhQr84o5jWd5wj271np (beaconlab lane free after EP-87 #518)
+DONE  2026-12-07T02:49Z plan run-lab-parallel-load-check-nightly(EP-134) pr=531 merged by session_01HmikhQr84o5jWd5wj271np [skip ci] (review approve after fixes: schedule/dispatch only after promotion to main, task 3.2a Mensch; +1 run/day; openspec 183/0)
