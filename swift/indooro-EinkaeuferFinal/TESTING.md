@@ -577,6 +577,22 @@ Debug line of the live app: when beacons were ranged that match no layout beacon
 unmatched identities with counts to the debug log (`Nicht zugeordnete iBeacons (Top 5): ...`, written at most every 10 s;
 `(Lokal: macOS/Xcode)`, unverified here). The post-session checklist asks that this list is empty or explained.
 
+## Outlier and stale beacon handling (EP-37)
+
+Test classes (all in `IndooroNavigationTests`, run on Linux): `StaleClockTests` (age window and clock steps),
+`OutlierGateTests` (spike gate of the measurement store, pipeline diagnostics), `SolverRejectionTests` (leave-one-out
+beacon rejection) and `PositioningRobustnessPropertyTests` (properties P1 to P8, 200 cases each). The replay scenarios
+`walkOutliersGated`, `walkCleanGated`, `allBeaconsStep` and `clockBackStep` are in `NavigationReplayTests` (simulated).
+
+```bash
+cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit
+swift test --filter 'StaleClockTests|OutlierGateTests|SolverRejectionTests|PositioningRobustnessPropertyTests'
+# a failing property prints "<property> case <i> seed <s>: <detail>"; replay exactly that case:
+INDOORO_PROPERTY_SEED=<s> swift test --filter PositioningRobustnessPropertyTests
+```
+
+The flag `BeaconPositioningConfig.outlierRejection` defaults to off; the clock-step rule is always on.
+
 ## Spatial conformance vectors (Swift)
 
 Two runners check Swift against the shared vectors `spatial/vectors/*.json` (schema `indooro-spatial-vectors/1`, change

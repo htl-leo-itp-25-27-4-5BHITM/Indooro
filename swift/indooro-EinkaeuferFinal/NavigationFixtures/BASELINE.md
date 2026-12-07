@@ -215,3 +215,48 @@ Kalman im eingeschwungenen Zustand mit Q = 4.0 und R = 0.02 hat die Verstaerkung
 betraegt rund 14.7 Updates. Die Zeitkonstante des neuen Filters ist in Sekunden definiert (Verstaerkung `1 - exp(-dt / tau)`,
 63.2 % eines Sprungs nach tau, unabhaengig von der Update-Rate); die Replay-Tabelle oben misst den Lag am synthetischen
 Szenario, nicht an echten Aufnahmen.
+
+## Outlier and stale handling (simulated)
+
+Change `add-positioning-outlier-and-stale-beacon-handling` (EP-37). Flag `BeaconPositioningConfig.outlierRejection`, default
+off; all thresholds provisional. Synthetic fixtures; regression values, not field evidence. Existing rows above are unchanged.
+Values come from `swift test --filter NavigationReplayTests` (Linux, swift:6.2-noble, 2026-12-07); each row is one seed.
+
+Recording `walkOutliers` of `testIsolatedOutliersAddNoJumpsAndNoReroute` (seed 33, every 9th tick +6 m on the nearest beacon),
+generator `.legacyCircular` (distance plus Gaussian metres, consistent distances), jump gate and estimator unchanged:
+
+| Filter | Flag | jumps | max step (m) | reroutes | gated | dropped ticks |
+| --- | --- | --- | --- | --- | --- | --- |
+| timeConstant | off | 1 | 3.53 | 0 | 0 | 0 |
+| timeConstant | on | 1 | 4.00 | 0 | 6 | 0 |
+| kalman | off | 2 | 3.97 | 0 | 0 | 0 |
+| kalman | on | 3 | 4.01 | 0 | 6 | 0 |
+
+Clean recording (same walk, no spikes, `.legacyCircular`): flag on equals flag off in every metric, nothing gated, nothing
+dropped (`testWalkCleanGated`). Result: the flag is marginally worse than off on `projectedJumps` (kalman, +1) and
+`maxProjectedStepMeters` (+0.4 to +0.5 m) on this one seed; the requirement "not worse" of tasks.md 4.2 is therefore not met
+(open, see the PR). The default stays off.
+
+Same walk with the default generator `SignalTruth` (RSSI converted with constants that differ from the solver's on purpose,
+distances biased by up to several metres, see "Fixtures ohne Zirkularitaet"):
+
+| Recording | Filter | Flag | jumps | max step (m) | gated | dropped ticks (of 67) |
+| --- | --- | --- | --- | --- | --- | --- |
+| walkClean | timeConstant | off | 3 | 6.68 | 0 | 0 |
+| walkClean | timeConstant | on | 4 | 5.95 | 1 | 17 |
+| walkClean | kalman | off | 3 | 8.66 | 0 | 0 |
+| walkClean | kalman | on | 4 | 9.68 | 1 | 39 |
+| walkOutliers | timeConstant | off | 3 | 6.63 | 0 | 0 |
+| walkOutliers | timeConstant | on | 8 | 6.35 | 4 | 27 |
+| walkOutliers | kalman | off | 3 | 8.42 | 0 | 0 |
+| walkOutliers | kalman | on | 4 | 7.80 | 4 | 47 |
+
+On biased distances the leave-one-out step drops a beacon in 25 to 70 percent of the ticks of a clean walk, because the largest
+residual is a systematic bias and not an inconsistent beacon. The values show that the residual limit 3.0 m and the factor 0.6
+are not suitable for such data; they are guesses (design D2) and are not changed here.
+
+Property P5 (spiked input never solved worse with the flag): worst excess of the flagged error over the clean error in 200
+seeded cases (simulated): 1.38 m; the literal bound in `PositioningRobustnessPropertyTests.spikeErrorBoundMeters` is 2.0 m
+(provisional). Scenarios `allBeaconsStep` (all beacons +6 m at one tick, dense layout, ranging): 0 reroutes, 0 s unknown, 2
+readings gated, both filters; `clockBackStep` (clock steps back 30 s, silence after the step): 4 beacons expired by the clock
+rule, position live again afterwards.

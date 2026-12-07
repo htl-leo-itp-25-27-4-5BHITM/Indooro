@@ -27,15 +27,15 @@
 
 ## 4. Replay metrics and scenarios
 
-- [ ] 4.1 `Sources/IndooroNavigation/NavigationReplay.swift`: `ReplayMetrics.gatedMeasurements`, `droppedBeaconTicks`, `clockExpiredMeasurements`, appended to `==`; filled from `lastTickDiagnostics`; `ReplayTick` and the CSV unchanged (`FieldExportTests` stays green).
+- [x] 4.1 `Sources/IndooroNavigation/NavigationReplay.swift`: `ReplayMetrics.gatedMeasurements`, `droppedBeaconTicks`, `clockExpiredMeasurements`, appended to `==`; filled from `lastTickDiagnostics`; `ReplayTick` and the CSV unchanged (`FieldExportTests` stays green).
 - [ ] 4.2 `Tests/IndooroNavigationTests/NavigationReplayTests.swift`: add the scenarios `walkOutliersGated` (the recording of `testIsolatedOutliersAddNoJumpsAndNoReroute` with `outlierRejection` on: 0 reroutes, `projectedJumps` and `maxProjectedStepMeters` not worse than the flag-off run, `gatedMeasurements > 0`), `walkCleanGated` (clean recording with the flag on: metrics equal to the flag-off run except nothing is gated), `allBeaconsStep` (all beacons step by 6 m at one tick: the position recovers within `outlierConfirmations` ticks plus the stale age, 0 reroutes), `clockBackStep` (recording with a timestamp step of −30 s: beacons expire, position recovers after the step, no NaN). Existing scenarios keep their expectations and run unchanged.
-- [ ] 4.3 After EP-04 is merged: run the four new scenarios with `filterKind = .kalman` and `.timeConstant` and print the `REPLAY` reports (pattern of `report(_:_:)` in `NavigationReplayTests.swift`).
+- [x] 4.3 After EP-04 is merged: run the four new scenarios with `filterKind = .kalman` and `.timeConstant` and print the `REPLAY` reports (pattern of `report(_:_:)` in `NavigationReplayTests.swift`).
 
 ## 5. Baseline note and docs
 
-- [ ] 5.1 `swift/indooro-EinkaeuferFinal/NavigationFixtures/BASELINE.md`: add a section "Outlier and stale handling (simulated)" with the flag-off and flag-on table of the replay scenarios (jumps, max step, reroutes, gated count, dropped ticks), the P5 bound found in 1.4, and the sentence "synthetic fixtures; regression values, not field evidence". Do not change existing rows.
-- [ ] 5.2 `swift/indooro-EinkaeuferFinal/TESTING.md`: list the four new test classes and how to rerun a property test with a printed seed.
-- [ ] 5.3 Do not edit `openspec/specs/mobile-positioning-navigation/spec.md` directly: the ADDED requirements are applied by archive.
+- [x] 5.1 `swift/indooro-EinkaeuferFinal/NavigationFixtures/BASELINE.md`: add a section "Outlier and stale handling (simulated)" with the flag-off and flag-on table of the replay scenarios (jumps, max step, reroutes, gated count, dropped ticks), the P5 bound found in 1.4, and the sentence "synthetic fixtures; regression values, not field evidence". Do not change existing rows.
+- [x] 5.2 `swift/indooro-EinkaeuferFinal/TESTING.md`: list the four new test classes and how to rerun a property test with a printed seed.
+- [x] 5.3 Do not edit `openspec/specs/mobile-positioning-navigation/spec.md` directly: the ADDED requirements are applied by archive.
 
 ## 6. Local and device (not required to merge)
 
