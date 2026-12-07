@@ -285,4 +285,5 @@ def test_validate_text_length_counts_utf16_units():             # validateText
 
 def test_validate_non_object_layout_is_a_finding():             # validate
     for bad in ([1], "x", None, 42):
-        assert rules(bad)
+        found = rules(bad)
+        assert found and {f.code for f in found} == {"E_BACKEND_RULE"}, bad

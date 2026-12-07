@@ -14,6 +14,7 @@ on:
       - 'spatial/README.md'
       - 'admin-ui/src/**'
       - 'backend/**/src/main/**'
+      - 'backend/indooro_server/src/test/resources/perf/**'
       - 'swift/**/*.swift'
       - 'tools/**'
       - 'scripts/**'
@@ -30,6 +31,7 @@ on:
       - 'spatial/README.md'
       - 'admin-ui/src/**'
       - 'backend/**/src/main/**'
+      - 'backend/indooro_server/src/test/resources/perf/**'
       - 'swift/**/*.swift'
       - 'tools/**'
       - 'scripts/**'
@@ -63,3 +65,6 @@ jobs:
 
       - name: Scenario matrix
         run: node scripts/docs/check-scenario-matrix.mjs
+
+      - name: Benchmark documents
+        run: node scripts/docs/check-benchmark-claims.mjs

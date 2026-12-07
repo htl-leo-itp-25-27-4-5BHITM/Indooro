@@ -92,6 +92,15 @@ def test_extractor_fails_on_foreign_throw():
 
 # ------------------------------------------------------------------ structure of the file
 
+def divergence_rule_violation(c: dict) -> None:
+    """Fails (pytest.fail) when a case's divergence entry is missing or stale."""
+    java, py = c["expect"]["java"], c["expect"]["python"]
+    if (java != py) != ("divergence" in c):
+        pytest.fail(f"case {c['id']}: a divergence is required exactly when expect.java != expect.python"
+                    + (f" (stale divergence {c['divergence']}: the copy now agrees; remove it)"
+                       if "divergence" in c else ""))
+
+
 def test_file_structure():
     assert DOC["schema"] == "indooro-layout-parity/1"
     ids = [c["id"] for c in DOC["cases"]]
@@ -107,10 +116,7 @@ def test_file_structure():
         if "message" in c:
             assert c["message"] in MESSAGES, f"case {c['id']}: unknown message {c['message']}"
             cited_msg.add(c["message"])
-        if (java != py) != ("divergence" in c):
-            pytest.fail(f"case {c['id']}: a divergence is required exactly when expect.java != expect.python"
-                        + (f" (stale divergence {c['divergence']}: the copy now agrees; remove it)"
-                           if "divergence" in c else ""))
+        divergence_rule_violation(c)
         if "divergence" in c:
             assert c["divergence"] in DIVERGENCES, f"case {c['id']}: unknown divergence"
             cited_div.add(c["divergence"])
@@ -123,20 +129,76 @@ def test_file_structure():
             assert m["id"] in cited_msg, f"message {m['id']} has no case"
 
 
-def test_inventory_equals_java_source():
-    assert JAVA.is_file(), f"Java validator not found at {JAVA}"
-    sites = extract_literals(JAVA.read_text("utf-8"))
+def inventory_problems(source: str):
+    """(new, gone) messages of the extracted Java literals against the inventory; exact set comparison."""
+    sites = extract_literals(source)
     found = {text: line for line, text in sites}
     listed = {m["text"] for m in DOC["javaMessages"]}
     new = [f"line {found[t]}: {t!r}" for t in found if t not in listed]
     gone = [repr(t) for t in listed if t not in found]
+    return new, gone
+
+
+def test_inventory_equals_java_source():
+    assert JAVA.is_file(), f"Java validator not found at {JAVA}"
+    new, gone = inventory_problems(JAVA.read_text("utf-8"))
     assert not new, "new Java rejection not in parity inventory: " + "; ".join(new)
     assert not gone, "listed Java rejection no longer in the source: " + "; ".join(gone)
+
+
+def test_a_new_java_rejection_is_reported_with_literal_and_line():
+    source = JAVA.read_text("utf-8")
+    lines = source.splitlines()
+    lines.insert(9, '        throw badRequest("neue Regel muss gelten.");')
+    new, gone = inventory_problems("\n".join(lines))
+    assert new == ["line 10: 'neue Regel muss gelten.'"]
+    assert gone == []
+
+
+def test_a_reworded_literal_with_overlapping_tail_is_new_and_gone():
+    source = JAVA.read_text("utf-8")
+    assert '" ist erforderlich."' in source
+    reworded = source.replace('" ist erforderlich."', '" ist hier erforderlich."', 1)
+    new, gone = inventory_problems(reworded)
+    assert len(new) == 1 and "' ist hier erforderlich.'" in new[0]
+    assert gone == [repr(" ist erforderlich.")]
+    # a literal that merely contains a listed one is not accepted by containment
+    extra = source + '\n    throw badRequest("Achtung: " + x + " ist erforderlich. Bitte.");\n'
+    new, gone = inventory_problems(extra)
+    assert new and "' ist erforderlich. Bitte.'" in new[0] and gone == []
+
+
+def _case(java, python, **extra):
+    return {"id": "crafted", "expect": {"java": java, "python": python}, **extra}
+
+
+def test_divergent_case_without_register_entry_fails_naming_the_case():
+    with pytest.raises(pytest.fail.Exception, match=r"case crafted: a divergence is required"):
+        divergence_rule_violation(_case("reject", "accept"))
+
+
+def test_cited_divergence_whose_verdicts_agree_fails_as_stale():
+    with pytest.raises(pytest.fail.Exception, match=r"stale divergence D-01"):
+        divergence_rule_violation(_case("reject", "reject", divergence="D-01"))
+    divergence_rule_violation(_case("reject", "accept", divergence="D-01"))
+    divergence_rule_violation(_case("accept", "accept"))
 
 
 def test_storegen_md_lists_the_divergence_ids():
     text = STOREGEN_MD.read_text("utf-8")
     assert set(re.findall(r"\bD-\d\d\b", text)) == set(DIVERGENCES)
+
+
+def test_storegen_md_lists_what_is_not_mirrored_and_how_it_closes():
+    rows = {}
+    for line in STOREGEN_MD.read_text("utf-8").splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) == 4 and re.fullmatch(r"D-\d\d", cells[0]):
+            rows[cells[0]] = cells
+    assert set(rows) == set(DIVERGENCES)
+    for did, (_, reason, impact, closes) in rows.items():
+        assert reason and impact and closes, f"{did}: reason, generator impact and closing step must be filled"
+        assert len(closes) > 5, f"{did}: closing step too short"
 
 
 # ------------------------------------------------------------------ the cases
