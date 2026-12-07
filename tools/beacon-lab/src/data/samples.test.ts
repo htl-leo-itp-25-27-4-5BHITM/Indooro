@@ -21,7 +21,8 @@ describe("shipped sample files import cleanly", () => {
   it("synthetic-example.json (Lab JSON) with the demo market", async () => {
     const o = await runImport({ fileName: "synthetic-example.json", text: sample("synthetic-example.json"), knownBeaconIds: demoIds });
     expect(o.ok).toBe(true);
-    expect(o.provenance.issues.filter((i) => i.severity !== "info")).toEqual([]);
+    // the root origin "synthetic" now warns like a CSV origin column does (spec: every non-real suggestion adds a warning)
+    expect(o.provenance.issues.filter((i) => i.severity !== "info").map((i) => i.code)).toEqual(["synthetic-origin-column"]);
     expect(o.references).toHaveLength(4);
     expect(o.suggested?.origin).toBe("synthetic");
   });

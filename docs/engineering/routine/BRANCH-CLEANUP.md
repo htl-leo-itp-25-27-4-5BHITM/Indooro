@@ -280,4 +280,10 @@ eng/plan-reject-non-finite-figures-in-positioning-verdict f2399bdc9c01dd21f897ab
 eng/plan-keep-items-before-first-header-in-legacy-pdf-to-json 5c3351f92ad6482d66c338c61df638b31aa7efba
 eng/plan-queue-ideas-2026-12-07g db9fac5d13a51692db65d6293dca34a3e08c8446
 eng/keep-items-before-first-header-in-legacy-pdf-to-json e6c2b798449a766d773204ea69a45e586b256e06
+eng/keep-all-run-origins-in-lab-export-and-reimport ac95699adc04fce58971cb67bd87da7a51bd4989
+eng/plan-keep-all-run-origins-in-lab-export-and-reimport 041be730c05a8211a2225f10750675d4b27c1122
+eng/plan-ep170 12be4a68f4fc86205b1f852673ff90295679e3af
+eng/plan-ep172 12d4b4edc5d18214bff5f61bf3fcb1bc0c2b7698
+eng/plan-queue-ideas-2026-12-07h bcf598fa9310f51d0458ded7e94ff7125a98a980
+eng/plan-queue-ideas-2026-12-07i fd6008de5b7eb9d26ba5312d192ac9bdc26fc220
 ```

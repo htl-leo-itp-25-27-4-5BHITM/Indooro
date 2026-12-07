@@ -110,7 +110,8 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-163 reject-non-finite-figures-in-positioning-verdict | 6 | 6 | 0 | 0 | 0 |
 | EP-164 keep-items-before-first-header-in-legacy-pdf-to-json | 4 | 4 | 0 | 0 | 0 |
 | EP-117 make-by-ids-endpoint-init-non-trapping | 4 | 4 | 0 | 0 | 0 |
-| **Total** | 1673 | 1580 | 54 | 1 | 38 |
+| EP-165 keep-all-run-origins-in-lab-export-and-reimport | 11 | 11 | 0 | 0 | 0 |
+| **Total** | 1684 | 1591 | 54 | 1 | 38 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -2490,3 +2491,21 @@ Status in review (PR draft #553). Quelle: Tests gelesen; Szenarien aus openspec/
 | EP-117 | By-ids request refuses more than 100 ids without crashing | Duplicates do not count twice | IndooroNetworkingTests/ProductsByIdsEndpointTests::testDuplicatesDoNotCountTwice (macOS job only) |
 | EP-117 | By-ids request refuses more than 100 ids without crashing | Exactly 100 ids | IndooroNetworkingTests/ProductsByIdsEndpointTests::testHundredIdsAreAccepted (macOS job only) |
 | EP-117 | By-ids request refuses more than 100 ids without crashing | The limit matches the refresh batch size | IndooroNetworkingTests/ProductsByIdsEndpointTests::testMaxIDsMatchesRefreshBatchSize (macOS job only) |
+
+## EP-165 keep-all-run-origins-in-lab-export-and-reimport
+
+Status in progress (draft PR). Quelle: Tests gelesen; Szenarien aus openspec/changes/keep-all-run-origins-in-lab-export-and-reimport.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-165 | Campaign bundle round trip keeps every run origin | Every origin survives export and re-load | tools/beacon-lab/src/data/export.test.ts::campaign bundle keeps run origin %s through export and re-load (it.each over real, synthetic, simulated, external, unknown) |
+| EP-165 | Campaign bundle round trip keeps every run origin | Missing or foreign origin is still rejected | tools/beacon-lab/src/data/export.test.ts::campaign bundle rejects a run origin that is missing / measured (code bundle-run) |
+| EP-165 | CSV and JSON import restore every exported run origin and never turn it into a measurement | Exported samples CSV of each origin re-imports with the same origin | tools/beacon-lab/src/data/export.test.ts::samplesToCsv re-imports a samples CSV of origin %s with the same origin (five origins, origin-column-not-measured for three) |
+| EP-165 | CSV and JSON import restore every exported run origin and never turn it into a measurement | Long-format CSV with reference columns keeps its origin | tools/beacon-lab/src/data/export.test.ts::samplesToCsv keeps the origin of a long-format CSV with reference columns |
+| EP-165 | CSV and JSON import restore every exported run origin and never turn it into a measurement | Mixed file takes the least-measured origin | tools/beacon-lab/src/data/import.test.ts::JSON import origin column mixed real and simulated takes the least measured; ::orders unknown before synthetic before simulated before external before real |
+| EP-165 | CSV and JSON import restore every exported run origin and never turn it into a measurement | Unrecognised value is not guessed | tools/beacon-lab/src/data/import.test.ts::JSON import origin column an unrecognised value is unknown, never guessed; ::ignores empty cells; ::alias (it.each) |
+| EP-165 | CSV and JSON import restore every exported run origin and never turn it into a measurement | JSON root origin | tools/beacon-lab/src/data/import.test.ts::JSON import origin column JSON root origin external; ::JSON root unrecognised is unknown |
+| EP-165 | CSV and JSON import restore every exported run origin and never turn it into a measurement | JSON root and row origins disagree | tools/beacon-lab/src/data/import.test.ts::JSON import origin column JSON root real with simulated rows is simulated and mixed |
+| EP-165 | Import wizard never presets measured data without a statement | Re-imported simulated CSV is not labelled measured | tools/beacon-lab/src/ui/pages/DataPage.test.tsx::DataPage does not label a re-imported simulated CSV as measured |
+| EP-165 | Import wizard never presets measured data without a statement | File without origin declaration | tools/beacon-lab/src/ui/pages/DataPage.test.tsx::DataPage imports a CSV through the wizard and stores a run (select unknown, then real); buildRunFromOutcome guesses origin from file name |
+| EP-165 | Import wizard never presets measured data without a statement | User choice wins | tools/beacon-lab/src/ui/pages/DataPage.test.tsx::DataPage keeps the user's origin choice over the file's suggestion |
