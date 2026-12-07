@@ -66,7 +66,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-73 add-store-entrance-detection | 12 | 9 | 1 | 0 | 2 |
 | EP-74 add-ios-offline-store-package-client | 28 | 21 | 3 | 0 | 4 |
 | EP-78 add-ios-guidance-banner-ui | 25 | 16 | 9 | 0 | 0 |
-| EP-79 add-shopper-list-refresh-by-ids | 23 | 18 | 3 | 0 | 2 |
+| EP-79 add-shopper-list-refresh-by-ids | 23 | 20 | 3 | 0 | 0 |
 | EP-80 add-ios-offer-stop-in-route | 23 | 14 | 3 | 1 | 5 |
 | EP-83 wire-generated-store-families-into-benchmark-corpus | 16 | 16 | 0 | 0 | 0 |
 | EP-86 add-backend-integration-tests-with-postgres-in-ci | 15 | 15 | 0 | 0 | 0 |
@@ -104,7 +104,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-119 consolidate-backend-test-service-reachability-probes | 8 | 5 | 0 | 0 | 3 |
 | EP-121 stabilize-ios-store-card-opening-in-ui-tests | 7 | 4 | 0 | 1 | 2 |
 | EP-125 prove-jqwik-shrinking-and-seed-replay | 4 | 3 | 0 | 0 | 1 |
-| **Total** | 1632 | 1516 | 54 | 3 | 59 |
+| **Total** | 1632 | 1518 | 54 | 3 | 57 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -1810,8 +1810,8 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-79 | Unavailable items are not route stops | One of three items is unavailable | IndooroNavigationTests/ShoppingStopResolverTests::testUnavailableItemIsNoStopAndNotUnresolved |
 | EP-79 | Unavailable items are not route stops | Only unavailable items remain | IndooroModelsTests/ShoppingRouteAvailabilityTests::testOnlyUnavailableItemsRemainFinishesTour (no current stop, remaining 0, progress 1) |
 | EP-79 | Unavailable items are not route stops | Shelf holds only an unavailable item | IndooroNavigationTests/ShoppingStopResolverTests::testShelfWithOnlyUnavailableItemsIsNotCounted (totalStopCount 1, currentStop nil, remaining 0) |
-| EP-79 | Unavailable items are not route stops | Product returns | partial: IndooroModelsTests/ShoppingListRefreshTests::testBackToAvailableRestoresHomeAndClearsFields asserts the item state after the refresh; no test builds the route snapshot again and asserts the stop at its shelf |
-| EP-79 | Unavailable items are not route stops | Relocated item | partial: IndooroNavigationTests/ShoppingStopResolverTests::testRelocatedItemIsGroupedAtItsNewShelf asserts the stop; the ordering by the tour planner is not asserted |
+| EP-79 | Unavailable items are not route stops | Product returns | IndooroNavigationTests/RefreshedListStopTests::testReturningProductIsRouteStopAtHomeShelfAgain (refresh answer without availability, snapshot built again: stop at shelf 1); IndooroModelsTests/ShoppingListRefreshTests::testBackToAvailableRestoresHomeAndClearsFields |
+| EP-79 | Unavailable items are not route stops | Relocated item | IndooroNavigationTests/RefreshedListStopTests::testRelocatedItemIsStopAtNewShelfAndOrderedByTourPlanner (stop at the new shelf 3, tour order [3, 2] instead of [2, 1]); IndooroNavigationTests/ShoppingStopResolverTests::testRelocatedItemIsGroupedAtItsNewShelf |
 | EP-79 | Availability notices are shown in customer language | Out of stock | Tagged Lokal 5.1 / 5.2 (row and section "Nicht verfügbar" are app views; texts tested in IndooroModelsTests/ShoppingRouteAvailabilityTests::testNoticeTexts, ::testSectionTitle) |
 | EP-79 | Availability notices are shown in customer language | Discontinued | Tagged Lokal 5.1 (row view; text "Nicht mehr im Sortiment" in IndooroModelsTests/ShoppingRouteAvailabilityTests::testNoticeTexts) |
 | EP-79 | Availability notices are shown in customer language | Relocated | Tagged Lokal 5.1 (row view; text "Verlegt – neuer Platz in der Karte" in IndooroModelsTests/ShoppingRouteAvailabilityTests::testNoticeTexts) |
