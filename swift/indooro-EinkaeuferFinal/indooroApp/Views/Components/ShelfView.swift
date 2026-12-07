@@ -56,6 +56,8 @@ struct ShelfView: View {
         .frame(width: width, height: height)
         .rotationEffect(.degrees(element.rotation ?? 0))
         .position(x: xPos, y: yPos)
+        // Above the beacon icons, so a beacon never covers a shelf label.
+        .zIndex(5)
     }
 
     /// Tile text without truncation or mid-word breaks. "Gang 1 – Obst & Gemüse" falls back to "Gang 1";
