@@ -1,0 +1,22 @@
+{
+ "elements": [
+  {
+   "id": 9300,
+   "type": "aisle",
+   "label": "Gang 1",
+   "x": 2,
+   "y": 0,
+   "width": 2,
+   "height": 10
+  },
+  {
+   "id": 9301,
+   "type": "aisle",
+   "label": "Gang 2",
+   "x": 6,
+   "y": 0,
+   "width": 2,
+   "height": 10
+  }
+ ]
+}

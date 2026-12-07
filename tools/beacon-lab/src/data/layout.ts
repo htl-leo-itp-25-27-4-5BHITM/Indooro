@@ -42,6 +42,46 @@ function emptyPlan(fileName: string): FloorPlan {
 }
 
 /**
+ * Unwraps `{ "layout": {...} }` (the form returned by the layout/current endpoint) to the layout object itself.
+ * Anything else is returned unchanged. Changes no derivation rule.
+ */
+export function unwrapLayoutDocument(json: unknown): unknown {
+  if (json && typeof json === "object" && !Array.isArray(json)) {
+    const o = json as Record<string, unknown>;
+    if (o.layout && typeof o.layout === "object" && !Array.isArray(o.layout) && !Array.isArray(o.elements)) return o.layout;
+  }
+  return json;
+}
+
+/** Largest layout document kept on a campaign (serialised length). Measured maximum of the sample layouts: 19194 bytes. */
+export const MAX_LAYOUT_DOCUMENT_BYTES = 256 * 1024;
+
+/**
+ * The layout JSON to keep as `Campaign.layoutDocument` (the aisle model is derived from it). Above the size limit
+ * the document is dropped and an info issue says so; the campaign then has no aisle figure.
+ */
+export function layoutDocumentToKeep(json: unknown, fileName: string): { document?: unknown; issues: DataIssue[] } {
+  let size = 0;
+  try {
+    size = JSON.stringify(json)?.length ?? 0;
+  } catch {
+    size = Infinity;
+  }
+  if (size > MAX_LAYOUT_DOCUMENT_BYTES) {
+    return {
+      issues: [
+        {
+          severity: "info",
+          code: "layout-document-too-large",
+          message: `Layout „${fileName}“ ist größer als ${MAX_LAYOUT_DOCUMENT_BYTES / 1024} kB und wird nicht für die Gang-Auswertung gespeichert: Die Auswertung zeigt dann keine Gang-Kennzahl.`,
+        },
+      ],
+    };
+  }
+  return { document: json, issues: [] };
+}
+
+/**
  * Parses an Indooro layout JSON (`shopName`, `gridSize`, `elements[]`), also inside the wrapper
  * `{ "layout": {...} }` returned by the layout/current endpoint.
  */
@@ -50,13 +90,7 @@ export function floorPlanFromIndooroLayout(
   fileName: string,
 ): { plan: FloorPlan; beacons: Beacon[]; issues: DataIssue[] } {
   const issues: DataIssue[] = [];
-  let root: unknown = json;
-  if (root && typeof root === "object" && !Array.isArray(root)) {
-    const o = root as Record<string, unknown>;
-    if (o.layout && typeof o.layout === "object" && !Array.isArray(o.layout) && !Array.isArray(o.elements)) {
-      root = o.layout;
-    }
-  }
+  const root: unknown = unwrapLayoutDocument(json);
   if (!root || typeof root !== "object" || Array.isArray(root) || !Array.isArray((root as Record<string, unknown>).elements)) {
     issues.push({
       severity: "error",

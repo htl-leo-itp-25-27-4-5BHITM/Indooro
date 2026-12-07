@@ -22,6 +22,7 @@ import type {
 import { runImport, type ImportOutcome } from "../data/import";
 import { demoFloorPlan, floorPlanFromIndooroLayout } from "../data/layout";
 import { ALGORITHMS } from "../positioning/algorithms";
+import { aisleModelForCampaign } from "../positioning/aisleCorrectness";
 import { runPositioning } from "../positioning/pipeline";
 import { mergeConfigOverride } from "./args";
 import { DATA_ORIGINS, type CliOrigin } from "./origins";
@@ -186,6 +187,8 @@ export async function evaluateHeadless(input: HeadlessInput): Promise<HeadlessOu
     floorPlan: { ...base.plan, scale },
     beacons: base.beacons,
     pathLoss,
+    // the raw layout document feeds the aisle model; the demo plan has none (no aisle figure)
+    ...(input.layout ? { layoutDocument: input.layout.json } : {}),
     createdAt: nowIso,
     updatedAt: nowIso,
   };
@@ -220,6 +223,7 @@ export async function evaluateHeadless(input: HeadlessInput): Promise<HeadlessOu
     config,
     options: { ...DEFAULT_EVALUATION_OPTIONS, ...input.options },
     calibrationRuns: calRuns,
+    aisleModel: aisleModelForCampaign(campaign),
   });
   const result: EvaluationResult = { ...raw, computedAt: nowIso };
 
