@@ -1,9 +1,9 @@
 ## 0. Preconditions
 
-- [ ] 0.1 Confirm EP-79 is merged: `grep -n "ProductsByIdsEndpoint" swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNetworking/ProductEndpoints.swift` prints the struct. If not, stop.
-- [ ] 0.2 Confirm the problem exists: `grep -n "precondition(distinct.count" swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNetworking/ProductEndpoints.swift` prints one line. If it is gone, stop.
-- [ ] 0.3 List the call sites: `grep -rn "ProductsByIdsEndpoint(" swift --include=*.swift`. Expected: only `ProductsByIdsEndpointTests.swift`, plus the app adapter if EP-79 task 4.5b has landed (then it needs `try`).
-- [ ] 0.4 Create branch `eng/make-by-ids-endpoint-init-non-trapping` from `eng/integration`.
+- [x] 0.1 Confirm EP-79 is merged: `grep -n "ProductsByIdsEndpoint" swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNetworking/ProductEndpoints.swift` prints the struct. If not, stop.
+- [x] 0.2 Confirm the problem exists: `grep -n "precondition(distinct.count" swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNetworking/ProductEndpoints.swift` prints one line. If it is gone, stop.
+- [x] 0.3 List the call sites: `grep -rn "ProductsByIdsEndpoint(" swift --include=*.swift`. Expected: only `ProductsByIdsEndpointTests.swift`, plus the app adapter if EP-79 task 4.5b has landed (then it needs `try`).
+- [x] 0.4 Create branch `eng/make-by-ids-endpoint-init-non-trapping` from `eng/integration`.
 
 ## 1. Tests first
 
@@ -18,10 +18,10 @@
 
 ## 3. Verification
 
-- [ ] 3.1 Linux regression (cloud, portable targets unchanged): `docker run --rm -v "$PWD":/src -w /src/swift/indooro-EinkaeuferFinal/Packages/IndooroKit swift:6.2-noble swift test --scratch-path /tmp/build` stays green with the same executed-test count as the base.
+- [x] 3.1 Linux regression (cloud, portable targets unchanged): `docker run --rm -v "$PWD":/src -w /src/swift/indooro-EinkaeuferFinal/Packages/IndooroKit swift:6.2-noble swift test --scratch-path /tmp/build` stays green with the same executed-test count as the base.
 - [ ] 3.2 CI-provable: mark the PR ready for review once, then the job `swift-tests` of `.github/workflows/ios.yaml` (macOS, `swift test` in `Packages/IndooroKit`) runs `IndooroNetworkingTests`. Tick this task with the run number when the job is green on the last head (routine section 3e).
-- [ ] 3.3 `git diff --stat origin/eng/integration...HEAD`: only `ProductEndpoints.swift`, `ProductsByIdsEndpointTests.swift`, `Package.swift` (one dependency token) and, only if task 2.2 applied, the app adapter file; nothing under `backend/` or `api/`.
-- [ ] 3.4 `npx -y @fission-ai/openspec@1.3.1 validate make-by-ids-endpoint-init-non-trapping --strict` and `validate --all --strict`.
+- [x] 3.3 `git diff --stat origin/eng/integration...HEAD`: only `ProductEndpoints.swift`, `ProductsByIdsEndpointTests.swift`, `Package.swift` (one dependency token) and, only if task 2.2 applied, the app adapter file; nothing under `backend/` or `api/`.
+- [x] 3.4 `npx -y @fission-ai/openspec@1.3.1 validate make-by-ids-endpoint-init-non-trapping --strict` and `validate --all --strict`.
 
 ## 4. Handoff
 
