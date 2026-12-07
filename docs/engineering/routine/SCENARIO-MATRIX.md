@@ -97,7 +97,8 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-90 add-layout-version-retention | 19 | 17 | 0 | 0 | 2 |
 | EP-127 drop-unassertable-process-scenarios-from-specs | 1 | 1 | 0 | 0 | 0 |
 | EP-118 extend-pdf-decoded-size-guard-to-patterns-and-type3 | 8 | 7 | 0 | 0 | 1 |
-| **Total** | 1585 | 1463 | 54 | 6 | 62 |
+| EP-87 add-lab-aisle-correctness-metric | 14 | 13 | 0 | 0 | 1 |
+| **Total** | 1599 | 1476 | 54 | 6 | 63 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -2298,3 +2299,24 @@ Status merged-open-human-tasks (task 0.3 Mensch). Scope narrowed to font program
 | EP-118 | The decoded-size guard covers Type 3 glyph procedures and embedded font programs | Stream kinds the stripper does not read are not rejected | service/PdfImportServiceBudgetTest::patternAndImageStreamsAreNotDecoded (tiling pattern and image of 200 MiB each parse without exception) |
 | EP-118 | The decoded-size guard covers Type 3 glyph procedures and embedded font programs | Every glyph procedure counts, also when the shown code has a width | service/PdfImportServiceBudgetTest::type3ProcedureWithWidthsIsNotDecoded (20 MiB procedure with `/Widths` parses, 200 MiB procedure MEMORY) |
 | EP-118 | The decoded-size guard covers Type 3 glyph procedures and embedded font programs | Images are never decoded by the guard | service/PdfImportServiceBudgetTest::repositoryBelegplanPdfsAreParsed (`Demo_Belegplan.pdf` and `Belegplan_ocr.pdf` parse without exception) |
+
+## EP-87 add-lab-aisle-correctness-metric
+
+Status merged. Quelle: Tests gelesen, PR #518.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-87 | Evaluation results report aisle correctness from positions only | Estimate in the same aisle is correct | tools/beacon-lab/src/positioning/aisleCorrectness.test.ts::8 correct, 1 wrong, 1 undecided of 10 epochs (epochs 10, correct 8, wrong 1, undecided 1, failed 0, correctShare 0.8, four shares sum to 1) |
+| EP-87 | Evaluation results report aisle correctness from positions only | A failed estimate counts in the denominator | tools/beacon-lab/src/positioning/aisleCorrectness.test.ts::a failed estimate counts in the denominator (failed 2, correctShare 0.8, not 1) |
+| EP-87 | Evaluation results report aisle correctness from positions only | Truth outside every aisle is reported but not counted | tools/beacon-lab/src/positioning/aisleCorrectness.test.ts::truth outside every aisle is reported but not counted (truthOutsideAisle 2, all.epochs 10) |
+| EP-87 | Evaluation results report aisle correctness from positions only | Non-finite estimate does not crash | tools/beacon-lab/src/positioning/aisleCorrectness.test.ts::a non-finite estimate counts as undecided and does not throw |
+| EP-87 | Aisle segments come from the shared spatial model | CLI derives the model from the layout file | tools/beacon-lab/src/cli/headless.test.ts::--layout with a two-aisle layout gives results[0].aisle.model.aisleCount 2; tools/beacon-lab/src/cli/main.test.ts::--layout: results[0].aisle with the model of the layout file, labelled simulated, no gate |
+| EP-87 | Aisle segments come from the shared spatial model | Wrapped layout documents are accepted | tools/beacon-lab/src/positioning/aisleCorrectness.test.ts::aisleModelFromLayoutDocument accepts wrapped layout documents and gives the model of the unwrapped one; tools/beacon-lab/src/cli/headless.test.ts::the model is derived from a wrapped layout document too |
+| EP-87 | Walking epochs are reported separately from holds | Hold epochs are excluded from the walking figure | tools/beacon-lab/src/positioning/aisleCorrectness.test.ts::walking epochs are reported separately from holds (walking.correctShare 1, all.correctShare 10/15), ::without holds both figures are equal |
+| EP-87 | Missing layout or aisles gives no figure and says why | No layout document leaves results unchanged | tools/beacon-lab/src/positioning/pipeline.test.ts::without a model the result object has no `aisle` key and the same configHash as before (result equal apart from computedAt); tools/beacon-lab/src/cli/main.test.ts::--demo-plan: no aisle key and one info line on stderr; tools/beacon-lab/src/cli/headless.test.ts::without a layout file (demo plan) there is no aisle key and no layout document; tools/beacon-lab/src/cli/golden.test.ts::weighted-centroid on the synthetic sample matches samples/cli/expected-weighted-centroid.json |
+| EP-87 | Missing layout or aisles gives no figure and says why | Layout without aisles | tools/beacon-lab/src/positioning/aisleCorrectness.test.ts::a layout without aisles gives zero epochs, null shares and the note; tools/beacon-lab/src/positioning/pipeline.test.ts::a layout without aisles gives zero epochs and the note |
+| EP-87 | Missing layout or aisles gives no figure and says why | Scale other than one metre per cell | tools/beacon-lab/src/positioning/pipeline.test.ts::a scale other than 1 m per cell adds the cell-grid warning, scale 1 does not |
+| EP-87 | Aisle figures carry origin and uncertainty, and set no threshold | Few epochs are exploratory | tools/beacon-lab/src/positioning/aisleCorrectness.test.ts::30 epochs are exploratory, 100 are not; tools/beacon-lab/src/report/aisle.test.ts::flags few epochs as not reliable and shows no pass/fail mark ("nicht belastbar|explorativ") |
+| EP-87 | Aisle figures carry origin and uncertainty, and set no threshold | Simulated run is labelled | partial: Positioning page and report assert SIMULIERT, Lab-Näherung and no pass/fail (tools/beacon-lab/src/ui/pages/PositioningPage.test.tsx::a simulated run shows SIMULIERT next to the aisle figure (EP-87), ::with a layout document it shows the row 'Im richtigen Gang' with origin and Lab-Näherung, no pass/fail (EP-87); tools/beacon-lab/src/report/aisle.test.ts::has a row 'Im richtigen Gang' with share, interval and epoch count, ::flags few epochs as not reliable and shows no pass/fail mark); the CSV export has the `aisle_*` columns and `origin`, but no "Lab-Näherung" text and no test asserts it (tools/beacon-lab/src/report/aisle.test.ts::CSV gets aisle_correct_share, aisle_epochs and aisle_walking_correct_share with `aisle` checks columns only) |
+| EP-87 | Aisle figure is visible in the Lab and the exports | Report table row | tools/beacon-lab/src/report/aisle.test.ts::has a row 'Im richtigen Gang' with share, interval and epoch count |
+| EP-87 | Aisle figure is visible in the Lab and the exports | CSV without aisle keeps its columns | tools/beacon-lab/src/report/aisle.test.ts::CSV header is unchanged without `aisle`, and has no aisle column; tools/beacon-lab/src/cli/main.test.ts::--format csv gets the aisle columns only with a layout |
