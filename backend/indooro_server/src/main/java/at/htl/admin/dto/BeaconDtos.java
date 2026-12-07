@@ -40,6 +40,51 @@ public final class BeaconDtos {
     ) {
     }
 
+    /** One structured row of a beacon inventory import; string and range checks are done by the planner. */
+    public record BeaconInventoryRow(
+            @NotNull @Min(1) Integer line,
+            String beaconCode,
+            String uuid,
+            Integer major,
+            Integer minor,
+            String notes,
+            Integer txPowerDbm,
+            Integer advIntervalMs
+    ) {
+    }
+
+    public record BeaconInventoryImportRequest(
+            boolean dryRun,
+            @NotEmpty(message = "Mindestens eine Zeile ist erforderlich.")
+            @Size(max = 1000, message = "Höchstens 1000 Zeilen pro Import erlaubt.")
+            List<@Valid @NotNull BeaconInventoryRow> rows
+    ) {
+    }
+
+    public record BeaconInventoryResultRow(
+            int line,
+            String beaconCode,
+            String identityKey,
+            String status,
+            String code,
+            String message,
+            List<String> warnings,
+            String existingStatus
+    ) {
+    }
+
+    public record BeaconInventoryImportResponse(
+            boolean dryRun,
+            boolean applied,
+            int total,
+            int newCount,
+            int unchangedCount,
+            int rejectedCount,
+            List<BeaconInventoryResultRow> rows,
+            List<BeaconResponse> created
+    ) {
+    }
+
     public record BeaconStoreSummary(
             UUID id,
             String storeCode,
