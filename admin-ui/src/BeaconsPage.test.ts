@@ -5,6 +5,7 @@ import {
   assignBeaconsToStore,
   assignNotice,
   beaconListPath,
+  canArchiveBeacon,
   canManageBeacon,
   normalizeBeaconUuid,
   parseBulkBeacons,
@@ -106,4 +107,23 @@ test("assigning several beacons keeps going after a failure and reports each fai
   assert.equal(result.failed[0].beaconCode, "B-2");
   assert.match(assignNotice(result, "Linz"), /^2 Beacons wurden Linz zugewiesen\. Nicht zugewiesen: B-2: /);
   assert.equal(assignNotice({ assigned: ["B-1"], failed: [] }, "Linz"), "B-1 wurde Linz zugewiesen.");
+});
+
+test("store viewer and unknown roles get no beacon write controls", () => {
+  assert.equal(canManageBeacon(user("store-viewer", null, "store-1"), assignedBeacon, [store]), false);
+  assert.equal(canManageBeacon(user("unknown", null, "store-1"), assignedBeacon, [store]), false);
+  assert.equal(canManageBeacon(user("store-editor", null, "store-1"), assignedBeacon, [store]), true);
+  assert.equal(canManageBeacon(user("store-editor", null, "store-2"), assignedBeacon, [store]), false);
+  assert.equal(canManageBeacon(user("store-manager", null, "store-1"), assignedBeacon, [store]), true);
+  assert.deepEqual(assignableStores(user("store-viewer", null, "store-1"), [store, otherStore]), []);
+  assert.equal(assignableStores(user("store-editor", null, "store-1"), [store, otherStore]).length, 1);
+});
+
+test("archiving a beacon needs store management rights", () => {
+  assert.equal(canArchiveBeacon(user("admin"), assignedBeacon, [store]), true);
+  assert.equal(canArchiveBeacon(user("store-manager", null, "store-1"), assignedBeacon, [store]), true);
+  assert.equal(canArchiveBeacon(user("region-manager", "region-1"), assignedBeacon, [store]), true);
+  assert.equal(canArchiveBeacon(user("store-editor", null, "store-1"), assignedBeacon, [store]), false);
+  assert.equal(canArchiveBeacon(user("store-viewer", null, "store-1"), assignedBeacon, [store]), false);
+  assert.equal(canArchiveBeacon(user("store-manager", null, "store-1"), { ...assignedBeacon, currentStore: null }, [store]), false);
 });

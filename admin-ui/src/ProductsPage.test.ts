@@ -5,6 +5,7 @@ import {
   isProductPageResponse,
   parseLayoutCode,
   parseProductPrice,
+  productControls,
   productListPath,
   productPageUrl,
   productPayload,
@@ -98,4 +99,12 @@ test("the availability filter is read, sent to the list and kept in the page url
   const filters = { q: "", page: 0, size: 20, sort: "name" as const, readiness: "" as const, availability: "RELOCATED" as const };
   assert.equal(productListPath(filters), "/api/admin/products?page=0&size=20&sort=name&availability=RELOCATED");
   assert.equal(productPageUrl(filters), "/admin/next/products/?availability=RELOCATED");
+});
+
+test("product controls follow the backend role matrix", () => {
+  const all = { edit: true, availability: true, importCatalog: true };
+  for (const role of ["admin", "region-manager", "store-manager"]) assert.deepEqual(productControls(role), all, role);
+  assert.deepEqual(productControls("store-editor"), { edit: true, availability: false, importCatalog: false });
+  const none = { edit: false, availability: false, importCatalog: false };
+  for (const role of ["store-viewer", "store-owner", null, undefined]) assert.deepEqual(productControls(role), none, String(role));
 });
