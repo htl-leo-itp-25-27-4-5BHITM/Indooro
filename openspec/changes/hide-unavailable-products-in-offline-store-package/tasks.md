@@ -19,12 +19,12 @@
 
 ## 3. Contract and documentation
 
-- [ ] 3.1 Confirm no contract change: `git diff --stat` shows no file under `openspec/specs/shared-api/` and `api/`; at the repo root `npm ci --no-audit --no-fund && npm run contract:check` passes.
-- [ ] 3.2 In the spec text of EP-74 (`openspec/changes/add-ios-offline-store-package-client/design.md` line 64) do not edit; add one line to this change's PR body that the sentence "availability is not in the package" stays true for `UNAVAILABLE` and is no longer true for the place of relocated products. The client text follows in EP-74's own change or the follow-up of TD-26.
+- [x] 3.1 Confirm no contract change: `git diff --stat` shows no file under `openspec/specs/shared-api/` and `api/`; at the repo root `npm ci --no-audit --no-fund && npm run contract:check` passes.
+- [x] 3.2 In the spec text of EP-74 (`openspec/changes/add-ios-offline-store-package-client/design.md` line 64) do not edit; add one line to this change's PR body that the sentence "availability is not in the package" stays true for `UNAVAILABLE` and is no longer true for the place of relocated products. The client text follows in EP-74's own change or the follow-up of TD-26.
 
 ## 4. Final verification
 
-- [ ] 4.1 `cd backend/indooro_server && ./mvnw -B verify` (OpenSearch reachable as in CI).
-- [ ] 4.2 `npx -y @fission-ai/openspec@1.3.1 validate hide-unavailable-products-in-offline-store-package --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
-- [ ] 4.3 Tick the tasks with the CI run number; add the scenario rows to `docs/engineering/routine/SCENARIO-MATRIX.md` in the bookkeeping commit.
+- [x] 4.1 `cd backend/indooro_server && ./mvnw -B verify` (OpenSearch reachable as in CI).
+- [x] 4.2 `npx -y @fission-ai/openspec@1.3.1 validate hide-unavailable-products-in-offline-store-package --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
+- [x] 4.3 Tick the tasks with the CI run number; add the scenario rows to `docs/engineering/routine/SCENARIO-MATRIX.md` in the bookkeeping commit.
 - [ ] 4.4 (Mensch: Team-Entscheid, does not block 0 to 4.3) TD-26: decide A, B or C for `UNAVAILABLE` products; a follow-up change is planned after the answer.
