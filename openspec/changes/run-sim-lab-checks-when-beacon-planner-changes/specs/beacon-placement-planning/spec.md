@@ -17,3 +17,16 @@ The workflow `.github/workflows/sim-lab.yaml` SHALL list the beacon planner fold
 - **GIVEN** a copy of `sim-lab.yaml` without the `scripts/beacon-planner/**` line in `pull_request.paths`
 - **WHEN** the coverage function of the test runs on that text
 - **THEN** it reports the uncovered path and the event name
+
+### Requirement: Reachability rule edits run the storegen drift guard
+The workflow `.github/workflows/sim-lab.yaml` SHALL list `backend/indooro_server/src/main/resources/readiness/reachability-rule.json` in the `paths:` of both its `push` and its `pull_request` trigger, because `tools/sim-lab/tests/storegen/test_drift.py` pins the Python copy of the reachability rules to that file. The path test of the previous requirement SHALL check this entry too.
+
+#### Scenario: Rule edit starts the drift guard
+- **GIVEN** the `paths:` lists of `sim-lab.yaml`
+- **WHEN** the test checks `backend/indooro_server/src/main/resources/readiness/reachability-rule.json`
+- **THEN** the path is an entry in both lists
+
+#### Scenario: Entry removed
+- **GIVEN** a copy of `sim-lab.yaml` without the `reachability-rule.json` line in `push.paths`
+- **WHEN** the coverage function of the test runs on that text
+- **THEN** it reports the uncovered path and the event `push`
