@@ -7,17 +7,18 @@
 
 ## 1. Tests first
 
-- [ ] 1.1 Create fixtures `scripts/docs/fixtures/benchmark-claims/unlabelled.md` ("Search answers in 40 ms.") and `labelled.md` ("On synthetic input the simulated run takes 40 ms."), plus `counts.md` (cells, inline code, fenced block with `5 ms`).
-- [ ] 1.2 Create `scripts/docs/check-benchmark-claims.test.mjs` (`node:test`, pattern of `check-scenario-matrix.test.mjs`, temp directory per test): scenarios "Unlabelled latency claim" (exit 1, message), "Labelled quantity", "Counts and code are not claims", "Disclaimer paragraph deleted", "Allow entry that no longer matches", "Reason too short" (exit 2), glob without file (exit 2), `req/s` and `concurrent users` units, label in a different paragraph still fails.
+- [ ] 1.1 Create fixtures `scripts/docs/fixtures/benchmark-claims/unlabelled.md` ("Search answers in 40 ms.") and `labelled.md` ("On synthetic input the simulated run takes 40 ms."), plus `counts.md` (cells, inline code, fenced block with `5 ms`) and `other-paragraph.md` (label in the first paragraph, "40 ms" in the second).
+- [ ] 1.2 Create `scripts/docs/check-benchmark-claims.test.mjs` (`node:test`, pattern of `check-scenario-matrix.test.mjs`, temp directory per test): scenarios "Unlabelled latency claim" (exit 1, message), "Labelled quantity", "Counts and code are not claims", "Disclaimer paragraph deleted", "Allow entry that no longer matches", "Reason too short" (exit 2), glob without file (exit 2), units `req/s`, `msec`, `milliseconds`, `2.5s` and `concurrent users`, label in a different paragraph still fails, allow entry suppresses a finding and is not stale, and the probe of design decision 2: the committed perf README and corpus README yield 0 findings.
 - [ ] 1.3 Negative control on the real file: the test copies `backend/indooro_server/src/test/resources/perf/README.md` into a temp tree, appends "Throughput is 500 req/s.", runs the CLI with the committed configuration and `--root <temp>`, expects exit 1; the unmodified copy expects exit 0.
-- [ ] 1.4 Test that reads `.github/workflows/docs-check.yaml` text and asserts the step `Benchmark documents` and both path lines occur under `pull_request` and `push`.
+- [ ] 1.4 Test that reads `.github/workflows/docs-check.yaml` text and asserts the step `Benchmark documents` and the path line `'backend/indooro_server/src/test/resources/perf/**'` occur under both `pull_request` and `push` (the `tools/**` line is already there and is asserted too).
+- [ ] 1.5 Run `node --test scripts/docs/check-benchmark-claims.test.mjs` before any implementation exists; it MUST fail (red state, quote the failure in the PR).
 
 ## 2. Implementation
 
 - [ ] 2.1 Create `scripts/docs/check-benchmark-claims.mjs` (Node built-ins only; export `checkDocument(text, config)`; CLI `node scripts/docs/check-benchmark-claims.mjs [--root <dir>] [--config <file>]`; reuse the glob-to-regex idea of `check-doc-references.mjs` by copying the small function, no cross-import of an unexported helper).
 - [ ] 2.2 Create `scripts/docs/benchmark-claims-check.json` as in design "Data shapes", empty `allow`.
-- [ ] 2.3 Edit `.github/workflows/docs-check.yaml`: add path lines `'backend/indooro_server/src/test/resources/perf/**'` and `'tools/sim-lab/benchmark/**'` to `pull_request` and `push`; add step `Benchmark documents` with `run: node scripts/docs/check-benchmark-claims.mjs` after `Scenario matrix`.
-- [ ] 2.4 Edit `docs/engineering/routine/SCENARIO-MATRIX.md` row EP-70 "No production claim in text": status covered by `scripts/docs/check-benchmark-claims.test.mjs::<test name>` and keep the `PerfReportTest` reference for the report; update the summary counts so `node scripts/docs/check-scenario-matrix.mjs` stays green.
+- [ ] 2.3 Edit `.github/workflows/docs-check.yaml`: add the path line `'backend/indooro_server/src/test/resources/perf/**'` to `pull_request` and to `push` (no `tools/sim-lab/benchmark/**` line: `tools/**` exists); add step `Benchmark documents` with `run: node scripts/docs/check-benchmark-claims.mjs` after `Scenario matrix`.
+- [ ] 2.4 Edit `docs/engineering/routine/SCENARIO-MATRIX.md` row EP-70 "No production claim in text": status covered by `scripts/docs/check-benchmark-claims.test.mjs::<test name>` and keep the `PerfReportTest` reference for the report; update the EP-70 summary row (Covered 26 to 27, partial 2 to 1; the other partial row `hitsTotal` rule stays) so `node scripts/docs/check-scenario-matrix.mjs` stays green.
 
 ## 3. Final verification
 

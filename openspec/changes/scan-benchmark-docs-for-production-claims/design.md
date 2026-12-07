@@ -10,11 +10,11 @@ Non-goals: truth of statements; documents outside the include list; German/Engli
 ## Decisions
 
 1. **Scope by explicit include globs**, not the whole of `docs/`: `backend/indooro_server/src/test/resources/perf/**/*.md` and `tools/sim-lab/benchmark/corpus/README.md`. Alternative "all markdown with benchmark in the name": rejected, `tools/sim-lab/docs/*.md` has simulated run lengths ("100 s") that would need dozens of allow entries and teach people to ignore the check. A glob matching no file is a configuration error (exit 2), as in `check-doc-references.mjs`.
-2. **Quantity pattern** (after stripping fenced code, inline code, link targets, URLs): `(?<![\w.\-/])\d[\d.,]*\s?(UNIT)(?![\w])`, UNIT = `ms|µs|us|ns|s|sec|seconds?|minutes?|min|req/s|requests?/s|requests per second|qps|rps|ops/s|users?|concurrent\s+\w+|visitors?|stores per`. Not units: `m`, `cm`, `%`, `MB`, "cells", "beacons", "queries" (counts, not performance). Alternative: any number: rejected (README is full of cell counts such as 1000x1000).
+2. **Quantity pattern** (after stripping fenced code, inline code, link targets, URLs): `(?<![\w.\-/])\d[\d.,]*\s?(UNIT)(?![\w])`, UNIT = `ms|msecs?|[µμ]s|us|ns|milliseconds?|microseconds?|nanoseconds?|s|secs?|seconds?|minutes?|mins?|req/s(ec)?|requests?/s(ec)?|\w+ per (second|minute)|qps|rps|ops/s|users?|concurrent\s+\w+|visitors?`, flags `giu` (units are case-insensitive). Fenced code and inline code are blanked with spaces of equal length (not removed), so reported line numbers stay those of the file. Probe of 2026-12-07 with this pattern: 0 matches in the perf README and in the corpus README; it flags "40 ms", "40ms", "40 msec", "2.5s", "500 req/s", "500 concurrent users", "1,200 Users" in a test file. Not units: `m`, `cm`, `%`, `percent`, `MB`, "cells", "beacons", "queries" (counts, not performance). Alternative: any number: rejected (README is full of cell counts such as 1000x1000).
 3. **"Nearby" = same paragraph** (blank-line separated block; a table is one block, a heading is its own block). Simple, explainable, and a label in the table header covers the table. Alternative: N lines window: arbitrary. Alternative: per-document banner: would hide a claim in a long document.
 4. **Label words**: `synthetic|simulated|synthetisch|simuliert`, case-insensitive. The word `measured` is not a label and not a trigger.
 5. **requireMention** per document (`perf/README.md`: `synthetic`, `production`): keeps the disclaimer. Plain strings, case-insensitive.
-6. **Allow-list** `{doc, text, reason}`: `text` is a literal substring of the offending line; `reason` at least 20 characters; unused entry fails (`STALE_ALLOW`), so the list cannot rot. Initially empty (probe: 0 findings).
+6. **Allow-list** `{doc, text, reason}`: `text` is a literal substring of the offending line (the match is then suppressed); `reason` at least 20 characters; an entry that suppresses nothing fails (`STALE_ALLOW`), so the list cannot rot. Initially empty (probe: 0 findings).
 7. **Exit codes** as the sibling checkers: 0 clean, 1 findings, 2 usage or configuration error. Output `<doc>:<line>: UNLABELLED_QUANTITY "<match>"`, `MISSING_MENTION <word>`, `STALE_ALLOW <text>`.
 
 ## Data shapes
@@ -36,7 +36,7 @@ False positives: a future legitimate sentence "10 users of the admin UI reviewed
 
 ## Migration
 
-None. The path filter of `docs-check.yaml` gets two lines; the first run on the branch proves it triggers.
+None. The path filter of `docs-check.yaml` gets one line (`backend/indooro_server/src/test/resources/perf/**`; `tools/**` already covers the corpus README); the first run on the branch proves it triggers.
 
 ## Open questions for the team
 
