@@ -26,7 +26,7 @@ import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 @Path("/api/stores")
-@RolesAllowed({"admin", "region-manager", "store-manager"})
+@RolesAllowed({"admin", "region-manager", "store-manager", "store-editor", "store-viewer"})
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 @Tag(name = "stores")
@@ -57,6 +57,7 @@ public class StoreAdminResource extends AdminApiSupport {
 
     @Operation(operationId = "createStore")
     @POST
+    @RolesAllowed({"admin", "region-manager"})
     public Response createStore(@Valid StoreDtos.StoreUpsertRequest request, @Context UriInfo uriInfo) {
         return created(uriInfo, storeAdminService.createStore(request).id());
     }
@@ -71,6 +72,7 @@ public class StoreAdminResource extends AdminApiSupport {
     @Operation(operationId = "updateStore")
     @PUT
     @Path("/{storeId}")
+    @RolesAllowed({"admin", "region-manager", "store-manager"})
     public StoreDtos.StoreDetailResponse updateStore(@PathParam("storeId") UUID storeId,
                                                      @Valid StoreDtos.StoreUpsertRequest request) {
         return storeAdminService.updateStore(storeId, request);
@@ -79,6 +81,7 @@ public class StoreAdminResource extends AdminApiSupport {
     @Operation(operationId = "archiveStore")
     @PATCH
     @Path("/{storeId}/archive")
+    @RolesAllowed({"admin", "region-manager", "store-manager"})
     public StoreDtos.StoreDetailResponse archiveStore(@PathParam("storeId") UUID storeId) {
         return storeAdminService.archiveStore(storeId);
     }
@@ -86,6 +89,7 @@ public class StoreAdminResource extends AdminApiSupport {
     @Operation(operationId = "releaseStore")
     @PATCH
     @Path("/{storeId}/release")
+    @RolesAllowed("admin")
     public StoreDtos.StoreDetailResponse releaseStore(@PathParam("storeId") UUID storeId) {
         return storeAdminService.releaseStore(storeId);
     }
@@ -93,6 +97,7 @@ public class StoreAdminResource extends AdminApiSupport {
     @Operation(operationId = "withdrawStore")
     @PATCH
     @Path("/{storeId}/withdraw")
+    @RolesAllowed("admin")
     public StoreDtos.StoreDetailResponse withdrawStore(@PathParam("storeId") UUID storeId) {
         return storeAdminService.withdrawStore(storeId);
     }

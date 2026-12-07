@@ -174,7 +174,8 @@ aufnahme.jsonl:121: Warnung [measurement-gap] 14.2 s ohne Messung (Zeile 120 bis
 | `t-implausible` | Hinweis | `t` ausserhalb 2020-01-01 bis 2100-01-01 UTC (einmal je Datei mit Anzahl) | – |
 | `measurement-gap` | Hinweis | mehr als 10 s zwischen zwei `measurement`-Zeilen | 10 s |
 | `no-measurement` | Hinweis | keine `measurement`-Zeile | – |
-| `no-truth` | Hinweis | keine getippte `truth`-Zeile (`kind: continuous` zaehlt nicht); nicht bei Rolle `calibration` | – |
+| `no-truth` | Hinweis | keine getippte `truth`-Zeile (`kind: continuous` zaehlt nicht); nicht bei Rolle `calibration`, nicht bei Herkunft `simulated`/`external` mit Wahrheitsspur (dann `truth-track`) | – |
+| `truth-track` | Info | keine getippte `truth`-Zeile, Herkunft `simulated` oder `external` (nach `recording/README.md`), mindestens eine `truth`-Zeile `kind: continuous`; nennt Punktzahl und Herkunft; zaehlt nie als Warnung (nicht fuer `--strict`, Zusammenfassung, Importnotizen, Exit). `--json`: Liste `infos`, `stats.trackPoints` | – |
 | `short-recording` | Hinweis | kuerzer als 30 s (nur ohne Zeitachsenfehler) | 30 s |
 | `marker-moved` | Hinweis | derselbe `marker` auf `truth`-Zeilen mehr als 1 m auseinander | 1 m |
 | `rssi-implausible` | Hinweis | `measurement.rssi` ausserhalb -110 bis -20 (0 heisst meist unbekannt) | -110 / -20 |

@@ -143,3 +143,26 @@ test("expired session shows no Keycloak id", async ({ page }) => {
   await expect(page.getByLabel("Ihre Keycloak-ID (sub)")).toHaveCount(0);
   expect(identityRequests).toBe(0);
 });
+
+for (const role of ["store-editor", "store-viewer"] as const) {
+  test(`${role} is offered in the form, needs a store and sends only the store id`, async ({ page }) => {
+    const posted: unknown[] = [];
+    await mockAdminPage(page, []);
+    await page.route("**/api/admin/access-assignments", (route) => {
+      if (route.request().method() === "POST") { posted.push(route.request().postDataJSON()); return route.fulfill({ status: 201, json: assignment({ id: "assignment-2", keycloakSubject: NEW_SUB, username: "tina", role }) }); }
+      return route.fulfill({ json: [] });
+    });
+    await page.goto("/admin/next/access/");
+    await page.getByLabel("Keycloak-ID (sub)").fill(NEW_SUB);
+    await page.getByLabel("Benutzername").fill("tina");
+    await page.getByLabel("Rolle").selectOption(role);
+    await expect(page.getByLabel("Region")).toHaveCount(0);
+    await page.getByRole("button", { name: "Zugang anlegen", exact: true }).click();
+    await expect(page.locator("#access-storeId-error")).toHaveText("Ein Marktmitarbeiter braucht einen Markt.");
+    expect(posted).toHaveLength(0);
+    await page.getByLabel("Markt").selectOption({ label: "SPAR Leonding Testraum (SPAR-Leonding-002) – Oberösterreich" });
+    await page.getByRole("button", { name: "Zugang anlegen", exact: true }).click();
+    await expect(page.locator(".notice.success")).toContainText("Zugang für „tina“ angelegt");
+    expect(posted).toEqual([{ keycloakSubject: NEW_SUB, username: "tina", email: null, role, regionId: null, storeId: "store-a" }]);
+  });
+}

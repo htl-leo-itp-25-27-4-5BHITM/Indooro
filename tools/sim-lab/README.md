@@ -54,9 +54,17 @@ export INDOORO_REPLAY_BIN=/path/to/indooro-replay            # build: see docs/B
 simlab benchmark run --suite smoke --out out/smoke && simlab benchmark check --result out/smoke/result.json
 ```
 
+The binary states which source it was built from (`indooro-replay --version`); sim-lab compares that with the checkout
+(`--replay-provenance warn|require|off`, default `warn`, CI sets `require`). To build a stamped binary locally:
+`sh scripts/ci/stamp-replay-build.sh && swift build -c release --product indooro-replay` in `swift/indooro-EinkaeuferFinal/Packages/IndooroKit`,
+then reset the stamp with `git checkout -- swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroReplayCLI/BuildStamp.swift`.
+The SHA-256 is not reproducible; compare trees. Details: the "replay provenance" section of [`docs/BENCHMARK.md`](docs/BENCHMARK.md).
+
 `simlab benchmark html --result result.json [--replay-dir DIR] --out report.html` renders one result as a single self-contained HTML file
 (inline CSS and SVG, no script, no verdict). Every figure and table carries the origin of the result (`simulated`, `external` or `measured`); with the
 files of `simlab benchmark run --keep-replay DIR` it adds the error CDF and the error per zone. See [`docs/BENCHMARK_REPORT.md`](docs/BENCHMARK_REPORT.md).
+
+The suite `store-families` runs the benchmark on eight committed generated stores (`simlab benchmark corpus build-families|verify-families`, report per archetype); see the "Store families" section of [`docs/BENCHMARK.md`](docs/BENCHMARK.md).
 
 ## Beacon plan evaluation
 
@@ -103,6 +111,17 @@ UCI Waldo). Everything derived from them is `origin: external`, never a measurem
 rule: [`docs/EXTERNAL_DATA.md`](docs/EXTERNAL_DATA.md). Dataset tests need no data and no network (`pytest tools/sim-lab/tests/datasets`);
 tests marked `dataset` run only when the files exist locally. With the converted UJI evaluation units and `indooro-replay`,
 `simlab benchmark run --suite external-static --dataset uji-ble-db --out DIR` writes an `origin: external` static-point result.
+
+## Generated outputs and the regeneration gate
+
+Every committed file that a generator writes is registered in [`generated-outputs.json`](generated-outputs.json) as `pr`
+(regenerated and compared on pull requests: the corpus layouts `gen-a/b/c` and their planner plans), `slow` (the beacon-signal
+research run, about 11 minutes, nightly and on research changes; the JSON is compared, the figures are `excluded` because font rendering differs between machines), `covered` (an existing test regenerates and compares it) or
+`excluded` (needs external data or the Swift binary, with a reason). Workflow: `.github/workflows/simulated-outputs.yaml`. To
+reproduce a failure locally, in the pinned environment (`pip install -c tools/sim-lab/constraints.txt -e "tools/sim-lab[dev,experiments]"`):
+`python scripts/ci/check_simulated_outputs.py --tier pr` (or `--tier slow`, `--check-register`, `--list`); it never rewrites a
+committed file, and `--regenerate <id>` is for a human who then reviews the diff. Every output named there is **simulated**
+(or `external`); none is a measurement by the Indooro team.
 
 ## Research prototypes
 

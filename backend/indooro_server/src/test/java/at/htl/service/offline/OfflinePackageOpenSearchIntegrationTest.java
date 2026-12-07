@@ -1,5 +1,6 @@
 package at.htl.service.offline;
 
+import at.htl.testsupport.OpenSearchAvailability;
 import at.htl.testsupport.TestPorts;
 import at.htl.model.Product;
 import at.htl.service.ProductIndexDefinition;
@@ -11,7 +12,6 @@ import io.quarkus.test.junit.QuarkusTestProfile;
 import io.quarkus.test.junit.TestProfile;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,8 +22,6 @@ import org.opensearch.client.opensearch.core.BulkRequest;
 import org.opensearch.client.opensearch.core.BulkResponse;
 
 import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.net.Socket;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -35,7 +33,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * Catalogue part of the offline store package against a REAL OpenSearch with the repo mapping. Own index
@@ -83,7 +80,7 @@ class OfflinePackageOpenSearchIntegrationTest {
 
     @BeforeAll
     void setUp() throws IOException {
-        reachable = isReachable("localhost", TestPorts.configuredOpenSearchPort());
+        reachable = OpenSearchAvailability.probe(TestPorts.configuredOpenSearchPort());
         if (!reachable) {
             return;
         }
@@ -112,12 +109,7 @@ class OfflinePackageOpenSearchIntegrationTest {
 
     @BeforeEach
     void requireOpenSearch() {
-        if (!reachable && isCi()) {
-            fail("OpenSearch nicht erreichbar auf localhost:" + TestPorts.configuredOpenSearchPort()
-                    + " – in der CI darf OfflinePackageOpenSearchIntegrationTest nicht uebersprungen werden.");
-        }
-        Assumptions.assumeTrue(reachable,
-                "OpenSearch nicht erreichbar – OfflinePackageOpenSearchIntegrationTest übersprungen (localhost:" + TestPorts.configuredOpenSearchPort() + ")");
+        OpenSearchAvailability.require(reachable, TestPorts.configuredOpenSearchPort(), getClass().getSimpleName());
     }
 
     @AfterAll
@@ -201,6 +193,24 @@ class OfflinePackageOpenSearchIntegrationTest {
         }
     }
 
+    @Test
+    void relocatedProductIsShippedAtItsTargetShelf() throws Exception {
+        Product relocated = product(9, "Produkt A 9", 1.09, STORE_A);
+        relocated.setAvailability("RELOCATED");
+        relocated.setRelocatedLayoutCode("330/5/2/1");
+        client.index(i -> i.index(INDEX).id("s-A-9").document(relocated).refresh(Refresh.True));
+        try {
+            JsonNode products = MAPPER.readTree(build().bytes()).get("products");
+            assertEquals(205, products.size());
+            assertEquals(9, products.get(8).get("id").asInt());
+            assertEquals("330/5/2/1", products.get(8).get("layoutCode").asText());
+            assertEquals("1/1/1/1", products.get(7).get("layoutCode").asText());
+        } finally {
+            Product original = product(9, "Produkt A 9", 1.09, STORE_A);
+            client.index(i -> i.index(INDEX).id("s-A-9").document(original).refresh(Refresh.True));
+        }
+    }
+
     private BuiltPart build() {
         StoreCatalogueExcerptReader.Excerpt excerpt = reader.read(STORE_A);
         return BUILDER.catalogue(STORE_A_ID, STORE_A, excerpt.products(), excerpt.truncated());
@@ -239,19 +249,6 @@ class OfflinePackageOpenSearchIntegrationTest {
             }
         } catch (Exception ignored) {
             // Nothing to delete or OpenSearch not reachable.
-        }
-    }
-
-    private static boolean isCi() {
-        return "true".equalsIgnoreCase(System.getenv("CI"));
-    }
-
-    private static boolean isReachable(String host, int port) {
-        try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress(host, port), 500);
-            return true;
-        } catch (IOException e) {
-            return false;
         }
     }
 }

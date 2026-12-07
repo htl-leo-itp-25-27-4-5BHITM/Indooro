@@ -11,7 +11,8 @@ import java.time.Instant;
 import java.util.function.LongSupplier;
 
 /**
- * Taegliche Aufbewahrung: Upsell-Cache, Upsell-Events, Upsell-Dismissals, Katalog-Import-Sitzungen und Legacy-Layout-Versionen.
+ * Taegliche Aufbewahrung: Upsell-Cache, Upsell-Events, Upsell-Dismissals, Katalog-Import-Sitzungen und Legacy-Layout-Versionen (Suchindex);
+ * optional (Wert > 0) die Layout-Versionen je Filiale in der Datenbank.
  * Jeder Schritt laeuft isoliert; ein Fehler stoppt die uebrigen nicht.
  */
 @ApplicationScoped
@@ -24,6 +25,13 @@ public class DataRetentionJob {
 
     @Inject
     LayoutService layoutService;
+
+    @Inject
+    LayoutVersionRetention layoutVersionRetention;
+
+    /** 0 = aus (Team-Entscheidung TD-21). */
+    @ConfigProperty(name = "indooro.retention.layout-versions-per-store", defaultValue = "0")
+    int layoutVersionsPerStore;
 
     @ConfigProperty(name = "indooro.retention.upsell-cache-days", defaultValue = "1")
     int upsellCacheDays;
@@ -58,6 +66,9 @@ public class DataRetentionJob {
         runStep("catalog-import-sessions", () -> dataRetentionService.purgeCatalogImports(now, catalogImportDays));
         runStep("legacy-layout-versions", () -> layoutService.pruneLegacyVersions(legacyLayoutVersions));
         // Opt-in-Schritte: 0 = aus
+        if (layoutVersionsPerStore > 0) {
+            runStep("layout-versions", () -> layoutVersionRetention.purgeAll(layoutVersionsPerStore));
+        }
         if (auditActorDays > 0) {
             runStep("audit-actors", () -> dataRetentionService.anonymiseAuditActors(now, auditActorDays));
         }

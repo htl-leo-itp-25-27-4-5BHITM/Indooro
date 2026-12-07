@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -167,6 +168,41 @@ class OfflinePackageServiceTest {
         assertEquals("S1", json.get("storeCode").asText());
         assertEquals(1, json.get("products").get(0).get("id").asInt());
         assertEquals(2, json.get("products").get(1).get("id").asInt());
+    }
+
+    @Test
+    void relocationBetweenTwoBuildsChangesOnlyTheCatalogueAndPackageVersion() throws Exception {
+        stubLayout(activeLayout("{\"a\":1}"));
+        AtomicLong now = new AtomicLong(0);
+        OfflinePackageService timed = new OfflinePackageService();
+        timed.mobileStoreService = mobileStoreService;
+        timed.beaconAssignmentRepository = assignments;
+        timed.storeRepository = stores;
+        timed.catalogueReader = reader;
+        timed.catalogueCache = new CatalogueExcerptCache(30_000, 20, now::get);
+        timed.objectMapper = mapper;
+
+        BuiltManifest before = timed.manifest(STORE_ID);
+
+        Product relocated = new Product(2, "Brot", 2.5, "2/1/1/1");
+        relocated.setAvailability("RELOCATED");
+        relocated.setRelocatedLayoutCode("5/2/1/1");
+        when(reader.read("S1")).thenReturn(new StoreCatalogueExcerptReader.Excerpt(
+                List.of(relocated, new Product(1, "Milch", 1.29, "1/1/1/1")), false));
+
+        now.addAndGet(29_999);
+        assertEquals(before.manifest().packageVersion(), timed.manifest(STORE_ID).manifest().packageVersion(),
+                "within the time to live");
+        now.addAndGet(1);
+        BuiltManifest after = timed.manifest(STORE_ID);
+
+        assertEquals(before.manifest().parts().get(0).version(), after.manifest().parts().get(0).version());
+        assertEquals(before.manifest().parts().get(1).version(), after.manifest().parts().get(1).version());
+        assertNotEquals(before.manifest().parts().get(2).version(), after.manifest().parts().get(2).version());
+        assertNotEquals(before.manifest().packageVersion(), after.manifest().packageVersion());
+        assertEquals(2, after.manifest().parts().get(2).count());
+        JsonNode products = mapper.readTree(timed.part(STORE_ID, "catalogue").bytes()).get("products");
+        assertEquals("5/2/1/1", products.get(1).get("layoutCode").asText());
     }
 
     @Test

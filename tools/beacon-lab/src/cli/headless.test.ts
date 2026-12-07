@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_EVALUATION_OPTIONS, DEFAULT_POSITIONING_CONFIG } from "../core/defaults";
+import { aisleModelForCampaign } from "../positioning/aisleCorrectness";
 import { runPositioning } from "../positioning/pipeline";
 import { CliUsageError } from "./args";
 import { CliDataError, LeakageError, evaluateHeadless, type HeadlessInput } from "./headless";
@@ -38,6 +39,7 @@ describe("evaluateHeadless", () => {
       campaign: out.campaign,
       config: DEFAULT_POSITIONING_CONFIG,
       options: DEFAULT_EVALUATION_OPTIONS,
+      aisleModel: aisleModelForCampaign(out.campaign), // EP-87: the layout file now supplies the aisle model
     });
     expect(out.result.metrics).toEqual(direct.metrics);
     expect(out.result.dynamic).toEqual(direct.dynamic);
@@ -159,5 +161,47 @@ describe("evaluateHeadless", () => {
     const out = await evaluateHeadless(input({ algorithm: "knn-fingerprint", calibration: [{ fileName: "cal.jsonl", text: cal }] }));
     expect(out.runs.map((r) => r.role)).toEqual(["evaluation", "calibration"]);
     expect(out.runs[1].id).toMatch(/^cal-1-[0-9a-f]{12}$/);
+  });
+});
+
+describe("evaluateHeadless – aisle correctness (EP-87; all figures are simulated)", () => {
+  const SIM = "simulated-straight-seed1.jsonl";
+  const SIM_LAYOUT = "simulated-straight-seed1.layout.json";
+  const simLayout = JSON.parse(sample(SIM_LAYOUT)) as { elements: { type: string }[]; gridSize: { width: number; height: number } };
+  const simInput = (layoutJson: unknown = simLayout, over: Partial<HeadlessInput> = {}): HeadlessInput =>
+    input({ recording: { fileName: SIM, text: sample(SIM) }, layout: { fileName: SIM_LAYOUT, json: layoutJson }, ...over });
+  /** the beacons of the simulated layout, but only two aisles (three full-height shelf blocks) */
+  const twoAisleLayout = {
+    ...simLayout,
+    elements: [
+      ...simLayout.elements.filter((e) => e.type === "beacon"),
+      ...[0, 15, 30].map((x, i) => ({ type: "shelf", id: 9100 + i, x, y: 0, width: 10, height: 60 })),
+    ],
+  };
+
+  it("--layout with a two-aisle layout gives results[0].aisle.model.aisleCount 2", async () => {
+    const out = await evaluateHeadless(simInput(twoAisleLayout));
+    expect(out.result.aisle?.model.aisleCount).toBe(2);
+    expect(out.result.aisle!.epochsWithTruth).toBe(out.result.metrics.epochsWithTruth);
+    expect(out.campaign.layoutDocument).toBe(twoAisleLayout);
+    expect(out.result.aisle!.note).toContain("SIMULIERT");
+  });
+
+  it("the model is derived from a wrapped layout document too", async () => {
+    const out = await evaluateHeadless(simInput({ layout: twoAisleLayout }));
+    expect(out.result.aisle?.model.aisleCount).toBe(2);
+  });
+
+  it("the real simulated layout has its aisles counted by the spatial model", async () => {
+    const out = await evaluateHeadless(simInput());
+    expect(out.result.aisle!.model.aisleCount).toBeGreaterThan(2);
+    expect(out.result.aisle!.all.epochs + out.result.aisle!.truthOutsideAisle).toBe(out.result.aisle!.epochsWithTruth);
+  });
+
+  it("without a layout file (demo plan) there is no aisle key and no layout document", async () => {
+    const out = await evaluateHeadless({ ...input(), layout: undefined });
+    expect("aisle" in out.result).toBe(false);
+    expect(out.campaign.layoutDocument).toBeUndefined();
+    expect("layoutDocument" in out.campaign).toBe(false);
   });
 });

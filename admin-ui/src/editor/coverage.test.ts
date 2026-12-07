@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { beaconPoints, clampRadius, coverageCounts, coverageRule, coverageSummary, parseCoverageRule, walkableGrid, type CoverageInput, type CoverageRule } from "./coverage";
 
+import { medianMs } from "./perfBudget";
 interface SharedVector {
   name: string;
   layout: CoverageInput;
@@ -103,10 +104,10 @@ test("coverage for a 60 x 80 layout with 30 beacons runs in under 500 ms", () =>
     elements.push({ id: 100 + index, type: "beacon", x: 5 + (index % 6) * 10, y: 5 + Math.floor(index / 6) * 14 });
   }
   const layout: CoverageInput = { gridSize: { width: 60, height: 80 }, elements };
-  const started = performance.now();
+  // Budget stays 500 ms; judged as the median of warm runs (about 10 ms alone), so one GC pause or scheduling blip under load cannot fail it.
   const grid = coverageCounts(layout, undefined, coverageRule.radiusMeters);
-  const elapsed = performance.now() - started;
+  const { median, note } = medianMs(() => { coverageCounts(layout, undefined, coverageRule.radiusMeters); });
   assert.equal(beaconPoints(layout).length, 30);
   assert.equal(grid.counts.length, 80);
-  assert.ok(elapsed < 500, `Berechnung dauerte ${elapsed.toFixed(1)} ms`);
+  assert.ok(median < 500, `Berechnung dauerte ${median.toFixed(1)} ms; ${note}`);
 });

@@ -23,6 +23,19 @@ public class BeaconRepository implements PanacheRepositoryBase<BeaconEntity, UUI
         return find("identityKey", identityKey).firstResultOptional();
     }
 
+    /** Code, identity key and status of every beacon (active and archived) in one query, for the inventory import. */
+    public List<at.htl.admin.service.BeaconInventoryPlanner.ExistingBeacon> listAllForInventory() {
+        List<Object[]> rows = getEntityManager()
+                .createQuery("select b.id, b.beaconCode, b.identityKey, b.status from BeaconEntity b", Object[].class)
+                .getResultList();
+        List<at.htl.admin.service.BeaconInventoryPlanner.ExistingBeacon> result = new ArrayList<>(rows.size());
+        for (Object[] row : rows) {
+            result.add(new at.htl.admin.service.BeaconInventoryPlanner.ExistingBeacon(
+                    (UUID) row[0], (String) row[1], (String) row[2], String.valueOf(row[3])));
+        }
+        return result;
+    }
+
     /** The active beacon registered with this UUID only, i.e. without major and minor. */
     public Optional<BeaconEntity> findActiveUuidOnly(String uuid) {
         return find("uuid = ?1 and status = ?2 and major is null and minor is null", uuid, RecordStatus.ACTIVE)

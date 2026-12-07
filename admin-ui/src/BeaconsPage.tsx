@@ -1,11 +1,13 @@
 import { describeError, ErrorState, LoadingState } from "./PageState";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { DataTable } from "./DataTable";
 import { ApiClientError, type ApiClient } from "./api/client";
-import type { CurrentUser } from "./routes";
+import { isStoreScoped, type CurrentUser } from "./routes";
 import { CopyableId } from "./CopyableId";
 import { EmptyState } from "./EmptyState";
 import { RowMenu } from "./RowMenu";
+// The CSV import is opened on demand, so it stays out of the route's own JavaScript budget.
+const BeaconInventoryImport = lazy(() => import("./BeaconInventoryImport").then((module) => ({ default: module.BeaconInventoryImport })));
 
 export interface BeaconStore {
   id: string;
@@ -142,7 +144,7 @@ export function parseBulkBeacons(uuidValue: string, majorValue: string, text: st
 export function canManageBeacon(user: CurrentUser, beacon: Beacon, stores: BeaconStore[]): boolean {
   if (user.role === "admin") return true;
   if (!beacon.currentStore) return false;
-  if (user.role === "store-manager") return user.scope?.storeId === beacon.currentStore.id;
+  if (isStoreScoped(user.role)) return user.scope?.storeId === beacon.currentStore.id;
   if (user.role === "region-manager" && beacon.currentStore.regionId) return user.scope?.regionId === beacon.currentStore.regionId;
   const store = stores.find((candidate) => candidate.id === beacon.currentStore?.id);
   if (!store) return false;
@@ -152,7 +154,7 @@ export function canManageBeacon(user: CurrentUser, beacon: Beacon, stores: Beaco
 
 export function assignableStores(user: CurrentUser, stores: BeaconStore[]): BeaconStore[] {
   if (user.role === "admin") return stores.filter((store) => store.status === "ACTIVE");
-  if (user.role === "store-manager") return stores.filter((store) => store.status === "ACTIVE" && store.id === user.scope?.storeId);
+  if (isStoreScoped(user.role)) return stores.filter((store) => store.status === "ACTIVE" && store.id === user.scope?.storeId);
   if (user.role === "region-manager") return stores.filter((store) => store.status === "ACTIVE" && store.region?.id === user.scope?.regionId);
   return [];
 }
@@ -225,6 +227,7 @@ export function BeaconsPage({ api, user }: { api: ApiClient; user: CurrentUser }
   const [pendingActionId, setPendingActionId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [bulkUuid, setBulkUuid] = useState("");
   const [bulkMajor, setBulkMajor] = useState("");
   const [bulkNotes, setBulkNotes] = useState("");
@@ -492,12 +495,13 @@ export function BeaconsPage({ api, user }: { api: ApiClient; user: CurrentUser }
 
   return <section className="beacons-page" aria-labelledby="beacons-title">
     <div className="page-intro"><div><p className="eyebrow">Inventar</p><h1 id="beacons-title">Beacons</h1><p>Hardware-Identitäten und Store-Zuweisungen verwalten.</p></div>
-      {admin && <div className="toolbar"><button type="button" className="primary" onClick={openCreate}>Beacon anlegen</button><button type="button" onClick={() => { setBulkOpen((value) => !value); setBulkReview(null); setBulkError(""); setCreateStoreId(contextStore?.id ?? ""); }}>Mehrere anlegen</button></div>}
+      {admin && <div className="toolbar"><button type="button" className="primary" onClick={openCreate}>Beacon anlegen</button><button type="button" onClick={() => { setBulkOpen((value) => !value); setBulkReview(null); setBulkError(""); setCreateStoreId(contextStore?.id ?? ""); }}>Mehrere anlegen</button><button type="button" aria-expanded={importOpen} onClick={() => setImportOpen((value) => !value)}>CSV-Import</button></div>}
     </div>
     {notice && <p role="status" className="notice success">{notice}</p>}
     {archiveError && <p role="alert" className="notice error">{archiveError}</p>}
     {loadError && <ErrorState message={loadError} onRetry={() => setRevision((value) => value + 1)} />}
 
+    {importOpen && admin && <Suspense fallback={<LoadingState>CSV-Import wird geladen …</LoadingState>}><BeaconInventoryImport api={api} stores={storesForUser} onImported={(message) => { setNotice(message); setImportOpen(false); setRevision((value) => value + 1); }} /></Suspense>}
     {bulkOpen && admin && <section className="panel" aria-labelledby="beacon-bulk-title"><div className="panel-header"><h3 id="beacon-bulk-title">Mehrere Beacons anlegen</h3></div>
       {bulkError && <p role="alert" className="notice error">{bulkError}</p>}
       <div className="form-grid"><label>Gemeinsame UUID<input disabled={bulkReviewing || bulkSaving} value={bulkUuid} onChange={(event) => { setBulkUuid(event.currentTarget.value); setBulkReview(null); }} placeholder="fda50693-a4e2-4fb1-afcf-c6eb07647825" maxLength={40} /></label>

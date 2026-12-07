@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: PDF import is a planned catalog ingestion capability
-The system SHALL treat supermarket PDF catalog import as a staged capability. Current code may convert supported text-layer PDFs to JSON-like product data through utility endpoints, and a Belegplan PDF MAY be turned into a reviewable catalogue import session (`POST /api/stores/{storeId}/catalog/import-sessions/belegplan`) that writes nothing until the operator applies it. Fully automated production ingestion into the active catalog without that review remains planned unless a future change verifies validation, review, persistence, rollback, and audit behavior.
+The system SHALL treat supermarket PDF catalog import as a staged capability. Current code may convert supported text-layer PDFs to JSON-like product data through utility endpoints, and a Belegplan PDF MAY be turned into a reviewable catalogue import session (`POST /api/stores/{storeId}/catalog/import-sessions/belegplan`) that writes nothing until the operator applies it. Fully automated production ingestion into the active catalog without that review remains planned unless a future change verifies validation, review, persistence, rollback, and audit behavior. Documentation of the current runtime SHALL NOT describe PDF import as fully automated production catalog ingestion until an implementation change has added and verified it. A change that implements production catalog import from PDFs without operator review SHALL refine the unanswered parser, review, validation, persistence, rollback and audit details in its proposal before coding. Both sentences are documentation and proposal rules, checked in review.
 
 #### Scenario: Current PDF conversion is used
 - **GIVEN** a supported text-layer PDF is uploaded to the current conversion utility
@@ -12,16 +12,6 @@ The system SHALL treat supermarket PDF catalog import as a staged capability. Cu
 - **GIVEN** a store with an ACTIVE layout and a supported Belegplan PDF
 - **WHEN** the PDF is uploaded to the Belegplan session route
 - **THEN** an import session in status OPEN with a diff and a parse report is returned and no product document was written or removed
-
-#### Scenario: Future import implementation starts
-- **GIVEN** a future change implements production catalog import from PDFs without operator review
-- **WHEN** it starts planning
-- **THEN** it must refine unanswered parser, review, validation, persistence, rollback, and audit details before coding
-
-#### Scenario: Current runtime is described
-- **GIVEN** current deployed behavior is documented
-- **WHEN** PDF import is mentioned
-- **THEN** it must not be claimed as fully automated production catalog ingestion unless an implementation change has added and verified it
 
 ## ADDED Requirements
 

@@ -36,6 +36,9 @@ import java.util.UUID;
 @ApplicationScoped
 public class StoreAdminService {
 
+    /** Newest entries returned by the store audit history. */
+    static final int STORE_AUDIT_LIMIT = 200;
+
     @Inject
     StoreRepository storeRepository;
 
@@ -153,12 +156,13 @@ public class StoreAdminService {
         storeRepository.persist(store);
 
         StoreDtos.StoreDetailResponse response = toDetailResponse(store);
-        auditLogService.log("STORE", store.id, "CREATE", "Filiale angelegt", null, response);
+        auditLogService.log(AuditScope.of(store), "STORE", store.id, "CREATE", "Filiale angelegt", null, response);
         return response;
     }
 
     @Transactional
     public StoreDtos.StoreDetailResponse updateStore(UUID storeId, StoreDtos.StoreUpsertRequest request) {
+        adminAccessService.requireStoreManagement(storeId);
         adminAccessService.requireStoreMutationAccess(storeId, request.regionId());
         StoreEntity store = requireStore(storeId);
         StoreDtos.StoreDetailResponse before = toDetailResponse(store);
@@ -174,7 +178,7 @@ public class StoreAdminService {
         applyStoreRequest(store, request, region);
 
         StoreDtos.StoreDetailResponse after = toDetailResponse(store);
-        auditLogService.log("STORE", store.id, "UPDATE", "Filiale aktualisiert", before, after);
+        auditLogService.log(AuditScope.of(store), "STORE", store.id, "UPDATE", "Filiale aktualisiert", before, after);
         return after;
     }
 
@@ -202,13 +206,13 @@ public class StoreAdminService {
         StoreDtos.StoreDetailResponse before = toDetailResponse(store);
         store.released = released;
         StoreDtos.StoreDetailResponse after = toDetailResponse(store);
-        auditLogService.log("STORE", store.id, action, summary, before, after);
+        auditLogService.log(AuditScope.of(store), "STORE", store.id, action, summary, before, after);
         return after;
     }
 
     @Transactional
     public StoreDtos.StoreDetailResponse archiveStore(UUID storeId) {
-        adminAccessService.requireStoreAccess(storeId);
+        adminAccessService.requireStoreManagement(storeId);
         StoreEntity store = requireStore(storeId);
         StoreDtos.StoreDetailResponse before = toDetailResponse(store);
 
@@ -222,14 +226,14 @@ public class StoreAdminService {
         }
 
         StoreDtos.StoreDetailResponse after = toDetailResponse(store);
-        auditLogService.log("STORE", store.id, "ARCHIVE", "Filiale archiviert", before, after);
+        auditLogService.log(AuditScope.of(store), "STORE", store.id, "ARCHIVE", "Filiale archiviert", before, after);
         return after;
     }
 
     public List<StoreDtos.AuditLogResponse> getStoreAudit(UUID storeId) {
         adminAccessService.requireStoreAccess(storeId);
         requireStore(storeId);
-        return auditLogRepository.listByEntity("STORE", storeId)
+        return auditLogRepository.listForStore(storeId, STORE_AUDIT_LIMIT)
                 .stream()
                 .map(this::toAuditResponse)
                 .toList();

@@ -20,7 +20,7 @@ MARGINS = {"path_loss_n": 0.3, "p1m_dbm": 4.0, "device.offsetDb": 3.0, "position
 MIN_SEEDS_SCORING = 10
 MIN_LAYOUTS_SCORING = 3
 MIN_MATCHED, MIN_MISMATCHED = 1, 3
-HARD = ("blind-input", "held-out")        # failing one of these fails the scoring run (exit 2)
+HARD = ("blind-input", "held-out", "store-family-held-out")        # failing one of these fails the scoring run (exit 2)
 FORBIDDEN_IMPORTS = ("indooro_sim.estimators", "indooro_sim.metrics", "from .. import estimators", "from .. import metrics")
 
 
@@ -178,19 +178,28 @@ def labels() -> dict:
     return _check("labels", ORIGIN == "simulated" and bool(LABEL), {"origin": ORIGIN, "label": LABEL})
 
 
-def static_checks(m: dict, suite: str, strategies: Sequence[str], defaults: Optional[dict] = None) -> List[dict]:
+def store_family_held_out(m: dict, suite: str, verify: bool = True) -> dict:
+    from . import families as FM                     # lazy: the families module imports the storegen package
+    return FM.store_family_held_out(m, suite, verify)
+
+
+def static_checks(m: dict, suite: str, strategies: Sequence[str], defaults: Optional[dict] = None, verify_families: bool = True) -> List[dict]:
     defaults = defaults or load_defaults()
-    return [no_shared_parameters(m, suite, strategies, defaults), mismatch_margin(m, suite, strategies, defaults),
-            held_out(m), families(m, "scoring")]
+    checks = [no_shared_parameters(m, suite, strategies, defaults), mismatch_margin(m, suite, strategies, defaults),
+              held_out(m), families(m, "scoring")]
+    if suite == "store-families":
+        checks.append(store_family_held_out(m, suite, verify_families))
+    return checks
 
 
 def run_checks(m: dict, suite: str, strategies: Sequence[str], blind: Optional[dict], external_result: Optional[dict] = None,
-               defaults: Optional[dict] = None) -> List[dict]:
+               defaults: Optional[dict] = None, verify_families: bool = True) -> List[dict]:
     defaults = defaults or load_defaults()
-    by_id = {c["id"]: c for c in static_checks(m, suite, strategies, defaults)}
-    checks = [blind_input(blind), by_id["no-shared-parameters"], by_id["mismatch-margin"], by_id["held-out"], by_id["families"],
-              external_cross_check(external_result), labels()]
-    return checks
+    by_id = {c["id"]: c for c in static_checks(m, suite, strategies, defaults, verify_families)}
+    checks = [blind_input(blind), by_id["no-shared-parameters"], by_id["mismatch-margin"], by_id["held-out"], by_id["families"]]
+    if "store-family-held-out" in by_id:
+        checks.append(by_id["store-family-held-out"])
+    return checks + [external_cross_check(external_result), labels()]
 
 
 def failed_hard(checks: Sequence[dict]) -> List[str]:

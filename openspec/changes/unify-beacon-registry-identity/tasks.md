@@ -1,7 +1,7 @@
 ## 0. Preconditions
 
 - [ ] 0.1 (Mensch: Team-Entscheid) BLOCKER for merge: backend owner approves the migration and the binder run (AD-8). Record the approval and the target environments in the PR description. Coding and review may start without it.
-- [ ] 0.2 Check the starting state: `ls backend/indooro_server/src/main/resources/db/migration | sort -V | tail -3` (take the next free number; `V21__catalog_import_sessions.sql` was the latest on `eng/integration` at 2026-12-06; V22, V23, V25 are reserved by open PRs), `cd backend/indooro_server && ./mvnw -B test -Dtest='StoreReadinessEvaluatorTest,MobileLayoutEtagServiceTest,BeaconAdminServiceListTest'` and `cd admin-ui && npm ci --no-audit --no-fund && npm test` pass.
+- [ ] 0.2 Check the starting state: `ls backend/indooro_server/src/main/resources/db/migration | sort -V | tail -3` (take the next free number; `V27__store_staff_roles.sql` was the latest on `eng/integration` at 2026-12-07; V22, V25, V26 are taken; V23 is reserved by EP-48 (`add-admin-audit-log`, not merged); V24 is unused), `cd backend/indooro_server && ./mvnw -B test -Dtest='StoreReadinessEvaluatorTest,MobileLayoutEtagServiceTest,BeaconAdminServiceListTest'` and `cd admin-ui && npm ci --no-audit --no-fund && npm test` pass.
 - [ ] 0.3 Check which of EP-12, EP-13, EP-15, EP-16 merged (`git log --oneline origin/main -- backend/indooro_server/src/main/resources/db/migration`); use the next free Flyway version and rebase on changes to `StoreReadinessEvaluator.java`, `ReadinessDtos.java`, `LayoutEditor.tsx`, `openapi.yaml`.
 - [ ] 0.4 Create branch `eng/unify-beacon-registry-identity` from `main`; commit small, push often.
 

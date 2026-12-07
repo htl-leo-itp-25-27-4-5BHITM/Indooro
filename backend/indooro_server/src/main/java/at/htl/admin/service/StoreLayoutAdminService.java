@@ -3,10 +3,12 @@ package at.htl.admin.service;
 import at.htl.admin.dto.LayoutDtos;
 import at.htl.admin.readiness.LayoutReachabilityAnalyzer;
 import at.htl.admin.entity.BeaconAssignmentEntity;
+import at.htl.admin.entity.LayoutPublicationEntity;
 import at.htl.admin.entity.LayoutVersionEntity;
 import at.htl.admin.entity.LayoutVersionStatus;
 import at.htl.admin.entity.StoreEntity;
 import at.htl.admin.repository.BeaconAssignmentRepository;
+import at.htl.admin.repository.LayoutPublicationRepository;
 import at.htl.admin.repository.LayoutVersionRepository;
 import at.htl.service.DefaultLayoutProvider;
 import at.htl.service.LayoutDocumentValidator;
@@ -18,6 +20,8 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.Response;
 
 import java.time.Instant;
 import java.util.HashSet;
@@ -30,6 +34,9 @@ public class StoreLayoutAdminService {
 
     @Inject
     LayoutVersionRepository layoutVersionRepository;
+
+    @Inject
+    LayoutPublicationRepository layoutPublicationRepository;
 
     @Inject
     BeaconAssignmentRepository beaconAssignmentRepository;
@@ -87,6 +94,7 @@ public class StoreLayoutAdminService {
 
     @Transactional
     public LayoutDtos.StoreLayoutResponse saveLayoutVersion(UUID storeId, LayoutDtos.LayoutSaveRequest request) {
+        adminAccessService.requireWrite();
         adminAccessService.requireStoreAccess(storeId);
         LayoutDtos.ImportSource importSource = request == null ? null : request.importSource();
         if (importSource != null) {
@@ -131,13 +139,16 @@ public class StoreLayoutAdminService {
         entity.createdByLabel = actor.label();
         entity.activatedAt = shouldActivate ? Instant.now() : null;
         layoutVersionRepository.persist(entity);
+        if (shouldActivate) {
+            recordPublication(entity, activeLayout, LayoutPublicationEntity.KIND_PUBLISH, entity.changeNote);
+        }
 
         LayoutDtos.StoreLayoutResponse response = toLayoutResponse(entity);
         if (importSource != null) {
-            auditLogService.log("LAYOUT", entity.id, "CREATE", "Layout-Entwurf aus Grundrissdatei importiert", null,
+            auditLogService.log(AuditScope.of(store), "LAYOUT", entity.id, "CREATE", "Layout-Entwurf aus Grundrissdatei importiert", null,
                     new LayoutDtos.ImportedLayoutAudit(response, importSource));
         } else {
-            auditLogService.log("LAYOUT", entity.id, shouldActivate ? "ACTIVATE" : "CREATE", "Layout-Version gespeichert", null, response);
+            auditLogService.log(AuditScope.of(store), "LAYOUT", entity.id, shouldActivate ? "ACTIVATE" : "CREATE", "Layout-Version gespeichert", null, response);
         }
         return response.withReachability(LayoutReachabilityAnalyzer.forLayoutResponse(entity.layoutJson));
     }
@@ -154,30 +165,97 @@ public class StoreLayoutAdminService {
         }
     }
 
-    @Transactional
     public LayoutDtos.StoreLayoutResponse activateLayoutVersion(UUID storeId, UUID layoutId) {
+        return activateLayoutVersion(storeId, layoutId, null);
+    }
+
+    /**
+     * Publishes (DRAFT) or rolls back to (ARCHIVED) a version. Activating the version that is already ACTIVE is a
+     * no-op. A present {@code expectedActiveLayoutId} must equal the current ACTIVE id, else 409.
+     */
+    @Transactional
+    public LayoutDtos.StoreLayoutResponse activateLayoutVersion(UUID storeId, UUID layoutId,
+                                                                LayoutDtos.LayoutPublishRequest request) {
+        adminAccessService.requireWrite();
         adminAccessService.requireStoreAccess(storeId);
-        storeAdminService.lockStore(storeId);
+        String note = request == null ? null : trimToNull(request.note());
+        if (note != null && note.length() > 500) {
+            throw new BadRequestException("Die Notiz darf höchstens 500 Zeichen lang sein.");
+        }
+        StoreEntity store = storeAdminService.lockStore(storeId);
         LayoutVersionEntity entity = layoutVersionRepository.findByStoreAndId(storeId, layoutId)
                 .orElseThrow(() -> new NotFoundException("Layout-Version nicht gefunden."));
+        LayoutVersionEntity active = layoutVersionRepository.findActiveByStoreId(storeId).orElse(null);
+        if (entity.status == LayoutVersionStatus.ACTIVE) {
+            return toLayoutResponse(entity)
+                    .withReachability(LayoutReachabilityAnalyzer.forLayoutResponse(entity.layoutJson));
+        }
+        UUID expected = request == null ? null : request.expectedActiveLayoutId();
+        if (expected != null && (active == null || !active.id.equals(expected))) {
+            throw publishConflict(storeId, active);
+        }
         layoutDocumentValidator.validate(entity.layoutJson);
         layoutDocumentValidator.validateMobileElementIds(entity.layoutJson);
         layoutDocumentValidator.validatePublishedShelfRouting(entity.layoutJson);
         layoutDocumentValidator.validateAnchors(entity.layoutJson);
         validateAssignedBeacons(storeId, entity.layoutJson);
 
-        layoutVersionRepository.findActiveByStoreId(storeId)
-                .filter(active -> !active.id.equals(layoutId))
-                .ifPresent(active -> {
-                    active.status = LayoutVersionStatus.ARCHIVED;
-                    layoutVersionRepository.flush();
-                });
+        boolean rollback = entity.status == LayoutVersionStatus.ARCHIVED;
+        if (active != null) {
+            active.status = LayoutVersionStatus.ARCHIVED;
+            layoutVersionRepository.flush();
+        }
 
         entity.status = LayoutVersionStatus.ACTIVE;
         entity.activatedAt = Instant.now();
+        recordPublication(entity, active,
+                rollback ? LayoutPublicationEntity.KIND_ROLLBACK : LayoutPublicationEntity.KIND_PUBLISH, note);
         LayoutDtos.StoreLayoutResponse response = toLayoutResponse(entity);
-        auditLogService.log("LAYOUT", entity.id, "ACTIVATE", "Layout-Version aktiviert", null, response);
+        auditLogService.log(AuditScope.of(store), "LAYOUT", entity.id, "ACTIVATE",
+                rollback ? "Layout-Version zurückgerollt" : "Layout-Version veröffentlicht", null, response);
         return response.withReachability(LayoutReachabilityAnalyzer.forLayoutResponse(entity.layoutJson));
+    }
+
+    @Transactional
+    public List<LayoutDtos.LayoutPublicationResponse> listPublications(UUID storeId, Integer limit) {
+        adminAccessService.requireStoreAccess(storeId);
+        storeAdminService.requireStore(storeId);
+        int effective = limit == null ? 50 : Math.max(1, Math.min(200, limit));
+        return layoutPublicationRepository.listByStore(storeId, effective).stream()
+                .map(p -> new LayoutDtos.LayoutPublicationResponse(p.id, p.layout.id, p.versionNo,
+                        p.previousLayoutId, p.previousVersionNo, p.kind, p.note,
+                        p.publishedByRole, p.publishedByLabel, p.publishedAt))
+                .toList();
+    }
+
+    private void recordPublication(LayoutVersionEntity target, LayoutVersionEntity replaced, String kind, String note) {
+        LayoutPublicationEntity record = new LayoutPublicationEntity();
+        record.store = target.store;
+        record.layout = target;
+        record.versionNo = target.versionNo;
+        record.previousLayoutId = replaced == null ? null : replaced.id;
+        record.previousVersionNo = replaced == null ? null : replaced.versionNo;
+        record.kind = kind;
+        record.note = trimToNull(note);
+        AuditLogService.Actor actor = auditLogService.currentActor();
+        record.publishedByRole = actor.role();
+        record.publishedByLabel = actor.label();
+        record.publishedAt = target.activatedAt != null ? target.activatedAt : Instant.now();
+        layoutPublicationRepository.persist(record);
+    }
+
+    private WebApplicationException publishConflict(UUID storeId, LayoutVersionEntity active) {
+        String text;
+        if (active == null) {
+            text = "PUBLISH_BASE_CONFLICT: Seit dem Laden wurde die veröffentlichte Version entfernt. Bitte neu laden.";
+        } else {
+            LayoutPublicationEntity latest = layoutPublicationRepository.latestByStore(storeId);
+            String by = latest != null && latest.layout != null && active.id.equals(latest.layout.id)
+                    && latest.publishedByLabel != null ? " (von " + latest.publishedByLabel + ")" : "";
+            text = "PUBLISH_BASE_CONFLICT: Seit dem Laden wurde Version " + active.versionNo + " veröffentlicht" + by
+                    + ". Bitte neu laden.";
+        }
+        return new WebApplicationException(text, Response.Status.CONFLICT);
     }
 
     /**
@@ -187,6 +265,7 @@ public class StoreLayoutAdminService {
     @Transactional
     public LayoutDtos.StoreLayoutResponse restoreLayoutVersion(UUID storeId, UUID layoutId,
                                                                LayoutDtos.LayoutRestoreRequest request) {
+        adminAccessService.requireWrite();
         adminAccessService.requireStoreAccess(storeId);
         String note = request == null ? null : trimToNull(request.changeNote());
         if (note != null && note.length() > 1_500) {
@@ -211,7 +290,7 @@ public class StoreLayoutAdminService {
         layoutVersionRepository.persist(entity);
 
         LayoutDtos.StoreLayoutResponse response = toLayoutResponse(entity);
-        auditLogService.log("LAYOUT", entity.id, "RESTORE", "Layout-Version wiederhergestellt", null, response);
+        auditLogService.log(AuditScope.of(store), "LAYOUT", entity.id, "RESTORE", "Layout-Version wiederhergestellt", null, response);
         return response;
     }
 

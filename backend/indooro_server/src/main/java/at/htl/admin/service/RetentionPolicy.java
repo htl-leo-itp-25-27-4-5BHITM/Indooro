@@ -24,6 +24,7 @@ public class RetentionPolicy {
     static final String P_UPSELL_DISMISSALS = "indooro.retention.upsell-dismissals-days";
     static final String P_CATALOG_IMPORT = "indooro.retention.catalog-import-days";
     static final String P_LEGACY_LAYOUTS = "indooro.retention.legacy-layout-versions";
+    static final String P_LAYOUT_VERSIONS = "indooro.retention.layout-versions-per-store";
     static final String P_AUDIT_ACTOR = "indooro.retention.audit-actor-days";
     static final String P_DISABLED_ACCESS = "indooro.retention.disabled-access-days";
 
@@ -48,6 +49,9 @@ public class RetentionPolicy {
     @ConfigProperty(name = P_LEGACY_LAYOUTS, defaultValue = "50")
     int legacyLayoutVersions;
 
+    @ConfigProperty(name = P_LAYOUT_VERSIONS, defaultValue = "0")
+    int layoutVersionsPerStore;
+
     @ConfigProperty(name = P_AUDIT_ACTOR, defaultValue = "0")
     int auditActorDays;
 
@@ -60,7 +64,8 @@ public class RetentionPolicy {
 
     /** Fuer Tests: alle Werte direkt setzen. */
     RetentionPolicy(int errorLogDays, int errorLogMaxRows, int upsellCacheDays, int upsellEventsDays,
-                    int upsellDismissalsDays, int catalogImportDays, int legacyLayoutVersions, int auditActorDays,
+                    int upsellDismissalsDays, int catalogImportDays, int legacyLayoutVersions, int layoutVersionsPerStore,
+                    int auditActorDays,
                     int disabledAccessDays) {
         this.errorLogDays = errorLogDays;
         this.errorLogMaxRows = errorLogMaxRows;
@@ -69,13 +74,14 @@ public class RetentionPolicy {
         this.upsellDismissalsDays = upsellDismissalsDays;
         this.catalogImportDays = catalogImportDays;
         this.legacyLayoutVersions = legacyLayoutVersions;
+        this.layoutVersionsPerStore = layoutVersionsPerStore;
         this.auditActorDays = auditActorDays;
         this.disabledAccessDays = disabledAccessDays;
     }
 
     /** Standardwerte, wie sie ohne Ueberschreibung gelten. */
     static RetentionPolicy defaults() {
-        return new RetentionPolicy(30, 50_000, 1, 180, 30, 30, 50, 0, 0);
+        return new RetentionPolicy(30, 50_000, 1, 180, 30, 30, 50, 0, 0, 0);
     }
 
     /** Alle Schritte in fester Reihenfolge. */
@@ -92,8 +98,10 @@ public class RetentionPolicy {
                 RetentionKind.DAYS, upsellDismissalsDays, P_UPSELL_DISMISSALS, true));
         steps.add(new RetentionStep("catalog-import-sessions", "Katalog-Import-Sitzungen", "catalog_import_sessions",
                 RetentionKind.DAYS, catalogImportDays, P_CATALOG_IMPORT, true));
-        steps.add(new RetentionStep("legacy-layout-versions", "Alte Layout-Versionen (Legacy)", "layout_versions",
+        steps.add(new RetentionStep("legacy-layout-versions", "Alte Layout-Versionen (Legacy)", "Layout-Index (OpenSearch)",
                 RetentionKind.COUNT, legacyLayoutVersions, P_LEGACY_LAYOUTS, true));
+        steps.add(new RetentionStep("layout-versions", "Layout-Versionen je Filiale", "layout_versions",
+                RetentionKind.COUNT, layoutVersionsPerStore, P_LAYOUT_VERSIONS, layoutVersionsPerStore > 0));
         steps.add(new RetentionStep("audit-actors", "Anonymisierung der Akteure im Audit-Protokoll", "audit_logs",
                 RetentionKind.DAYS, auditActorDays, P_AUDIT_ACTOR, auditActorDays > 0));
         steps.add(new RetentionStep("disabled-access", "Anonymisierung deaktivierter Zugaenge", "user_access_assignments",
@@ -120,6 +128,7 @@ public class RetentionPolicy {
         require(P_UPSELL_DISMISSALS, upsellDismissalsDays, 1);
         require(P_CATALOG_IMPORT, catalogImportDays, 1);
         require(P_LEGACY_LAYOUTS, legacyLayoutVersions, 1);
+        require(P_LAYOUT_VERSIONS, layoutVersionsPerStore, 0);
         require(P_AUDIT_ACTOR, auditActorDays, 0);
         require(P_DISABLED_ACCESS, disabledAccessDays, 0);
     }

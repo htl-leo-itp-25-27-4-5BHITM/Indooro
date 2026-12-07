@@ -5,12 +5,13 @@ Exit codes: 0 ok, 2 invalid input or schema (also a failed hard audit check of a
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
 from typing import List, Optional
 
-from . import BENCH_ROOT, ORIGIN, audit as A, corpus as C, history, regression as G, replay_adapter as R, report as RP, runner as RN
+from . import BENCH_ROOT, ORIGIN, audit as A, corpus as C, families as FM, history, regression as G, replay_adapter as R, report as RP, runner as RN
 
 EXIT_OK, EXIT_INVALID, EXIT_FAILED, EXIT_REGRESSION, EXIT_STALE = 0, 2, 3, 4, 5
 
@@ -49,6 +50,7 @@ def cmd_run_external(a) -> int:
             raise DatasetError("E_INVALID", "--suite external-static needs --dataset <id>", EXIT_INVALID)
         SP.refuse_unless_positioning(a.dataset)                       # E_NO_POSITIONING before anything else
         binary = R.discover(a.replay_bin)
+        provenance = R.verify(binary, a.replay_provenance)
         known = R.known_strategies(binary)
         strategies = a.strategy or None
         unknown = [s for s in (strategies or []) if s not in known]
@@ -57,7 +59,8 @@ def cmd_run_external(a) -> int:
         converted = Path(a.converted) if a.converted else DEFAULT_OUT_ROOT / a.dataset
         progress = (lambda i, n: print(f"\r{i}/{n} units", end="", file=sys.stderr, flush=True)) if a.progress else None
         result, info, failures = SP.run(a.dataset, converted, binary, strategies, seed=a.hold_seed, hold=a.hold_epochs, jobs=a.jobs,
-                                        work=Path(a.work) if a.work else None, resamples=a.resamples, progress=progress)
+                                        work=Path(a.work) if a.work else None, resamples=a.resamples, progress=progress,
+                                        provenance=provenance)
     except DatasetError as e:
         _err(f"error: {e}")
         return e.exit_code
@@ -94,6 +97,7 @@ def cmd_run(a) -> int:
         if a.suite not in m["suites"]:
             raise C.CorpusError(f"unknown suite {a.suite!r}; available: {', '.join(m['suites'])}")
         binary = R.discover(a.replay_bin)
+        provenance = R.verify(binary, a.replay_provenance)
         known = R.known_strategies(binary)
         strategies = a.strategy or m["suites"][a.suite]["strategies"]
         unknown = [s for s in strategies if s not in known]
@@ -108,9 +112,15 @@ def cmd_run(a) -> int:
         if not bad["passed"]:
             _err("error: audit check held-out failed: " + json.dumps(bad["details"], sort_keys=True))
             return EXIT_INVALID
+    if a.suite == "store-families":                       # the same hard rule for the store families: held out by structure
+        bad = A.store_family_held_out(m, a.suite, verify=not a.no_verify)
+        if not bad["passed"]:
+            _err("error: audit check store-family-held-out failed: " + json.dumps(bad["details"], sort_keys=True))
+            return EXIT_INVALID
     progress = (lambda i, n: print(f"\r{i}/{n} recordings", end="", file=sys.stderr, flush=True)) if a.progress else None
     result, info, failures = RN.run_suite(m, a.suite, binary, strategies, a.seeds, a.jobs, Path(a.work) if a.work else None,
-                                          Path(a.keep_replay) if a.keep_replay else None, a.keep_going, external, a.resamples, progress)
+                                          Path(a.keep_replay) if a.keep_replay else None, a.keep_going, external, a.resamples, progress,
+                                          verify_families=not a.no_verify, provenance=provenance)
     if a.progress:
         print(file=sys.stderr)
     if failures:
@@ -194,7 +204,7 @@ def cmd_audit(a) -> int:
         _err(f"error: {e}")
         return EXIT_INVALID
     strategies = a.strategy or m["suites"][a.suite]["strategies"]
-    checks = A.static_checks(m, a.suite, strategies)
+    checks = A.static_checks(m, a.suite, strategies, verify_families=not a.no_verify)
     failed = False
     for c in checks:
         print(f"{c['id']}: {'passed' if c['passed'] else 'FAILED'}")
@@ -202,6 +212,44 @@ def cmd_audit(a) -> int:
             failed = True
             print("  " + json.dumps(c["details"], sort_keys=True), file=sys.stderr)
     return EXIT_INVALID if failed else EXIT_OK
+
+
+def cmd_corpus_build_families(a) -> int:
+    try:
+        manifest = FM.build_families(Path(a.out), corpus=Path(a.corpus) if a.corpus else None, force=a.force,
+                                     archetypes=a.archetype or FM.ARCHETYPES, count=a.count, base_seed=a.base_seed, min_distance=a.min_distance,
+                                     max_tries=a.max_tries, scenarios=a.scenario or None, min_applicable=a.min_applicable,
+                                     planner=Path(a.planner) if a.planner else None)
+    except FM.FamilyError as e:
+        _err(f"error: {e}")
+        return e.code
+    except (C.CorpusError, OSError, ValueError) as e:
+        _err(f"error: {e}")
+        return EXIT_INVALID
+    print("SYNTHETIC store families: generated, not measured, not real stores")
+    for k in manifest["kept"]:
+        p = k["plan"]
+        print(f"{k['layoutId']}: {len(k['applicableScenarios'])} scenarios apply, plan {p['beacons']} beacons, coverage {p['coveragePercent']} %, "
+              f"target {'reached' if p['planTargetReached'] else 'NOT reached'}, nearest {k['nearestId']} at {k['nearestDistance']}")
+        for e in k["excludeScenarios"]:
+            print(f"  excluded {e['id']}: {e['reason']} ({e['note']})")
+    for sk in manifest["skipped"]:
+        print(f"skipped {sk['archetype']} seed {sk['seed']}: {sk['reason']}")
+    print(f"{FM.FAMILY_FILE}: {len(manifest['kept'])} stores, {len(manifest['skipped'])} skipped")
+    return EXIT_OK
+
+
+def cmd_corpus_verify_families(a) -> int:
+    try:
+        FM.verify_families(Path(a.out), corpus=Path(a.corpus) if a.corpus else None)
+    except FM.FamilyError as e:
+        _err(f"error: {e}")
+        return e.code
+    except (C.CorpusError, OSError, ValueError) as e:
+        _err(f"error: {e}")
+        return EXIT_INVALID
+    print("store families reproduce byte for byte")
+    return EXIT_OK
 
 
 def register(sub) -> None:
@@ -215,12 +263,14 @@ def register(sub) -> None:
     r.add_argument("--out", required=True)
     r.add_argument("--keep-replay", metavar="DIR", help="keep <base>.jsonl, <base>.layout.json and <base>.comparison.json per run")
     r.add_argument("--replay-bin", help="path to indooro-replay (default: $INDOORO_REPLAY_BIN)")
+    R.add_option(r)
     r.add_argument("--work", help="work directory (default: $SIMLAB_WORK or tools/sim-lab/.work)")
     r.add_argument("--keep-going", action="store_true", help="collect all failures, still exit 3")
     r.add_argument("--external-result", metavar="FILE", help="result of origin external for the cross-check status")
     r.add_argument("--corpus", help="corpus manifest (default: benchmark/corpus.json)")
     r.add_argument("--resamples", type=int, help="bootstrap resamples (default: the manifest's 2000; lower only for quick local tries)")
     r.add_argument("--progress", action="store_true")
+    r.add_argument("--no-verify", action="store_true", help="store-families only: skip verify-families inside the audit check (tests only)")
     r.add_argument("--dataset", help="external-static only: dataset id of the registry (converted evaluation units, origin external)")
     r.add_argument("--converted", help="external-static only: conversion directory (default research-data/converted/<dataset>)")
     r.add_argument("--hold-epochs", type=int, default=60, help="external-static only: epochs per point drawn with replacement")
@@ -246,6 +296,27 @@ def register(sub) -> None:
     u.add_argument("--suite", required=True)
     u.add_argument("--strategy", action="append")
     u.add_argument("--corpus")
+    u.add_argument("--no-verify", action="store_true", help="store-families only: skip verify-families in the audit check")
     u.set_defaults(fn=cmd_audit)
+    cp = bs.add_parser("corpus", help="build or verify committed corpus data")
+    cs = cp.add_subparsers(dest="corpus_command", required=True)
+    bf = cs.add_parser("build-families", help="write the generated store families (layouts, manifests, plans) into the corpus directory")
+    default_out = str(BENCH_ROOT / "corpus")
+    bf.add_argument("--out", default=default_out, help="corpus directory (default: tools/sim-lab/benchmark/corpus)")
+    bf.add_argument("--force", action="store_true", help="overwrite existing family files (needs a corpus version bump and a baseline revision)")
+    bf.add_argument("--corpus", help="corpus manifest (default: benchmark/corpus.json)")
+    bf.add_argument("--archetype", action="append", help="repeatable (default: the five archetypes)")
+    bf.add_argument("--count", type=int, default=FM.COUNT)
+    bf.add_argument("--base-seed", type=int, default=FM.BASE_SEED)
+    bf.add_argument("--min-distance", type=float, default=FM.DEFAULT_MIN_DISTANCE)
+    bf.add_argument("--max-tries", type=int, default=FM.DEFAULT_MAX_TRIES)
+    bf.add_argument("--scenario", action="append", help="repeatable (default: the scenarios of the scoring suite)")
+    bf.add_argument("--min-applicable", type=int, default=FM.MIN_APPLICABLE)
+    bf.add_argument("--planner", help=argparse.SUPPRESS)
+    bf.set_defaults(fn=cmd_corpus_build_families)
+    vf = cs.add_parser("verify-families", help="regenerate the families in memory and compare every byte with the committed files (exit 5)")
+    vf.add_argument("--out", default=default_out)
+    vf.add_argument("--corpus")
+    vf.set_defaults(fn=cmd_corpus_verify_families)
     from .htmlreport import cli as html_cli
     html_cli.register(bs)

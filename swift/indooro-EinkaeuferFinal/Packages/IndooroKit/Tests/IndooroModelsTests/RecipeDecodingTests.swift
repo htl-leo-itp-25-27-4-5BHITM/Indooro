@@ -76,4 +76,30 @@ final class RecipeDecodingTests: XCTestCase {
 
         XCTAssertEqual(tag.displayName, "Früh Müsli")
     }
+
+    // MARK: - fix-layout-decoding-number-overflow
+
+    private func ingredient(quantity: String) throws -> RecipeIngredient {
+        let json = "{\"id\": \"00000000-0000-0000-0000-000000000001\", \"position\": 1, \"displayName\": \"Mehl\", \"quantity\": \(quantity), \"optional\": false}"
+        return try JSONDecoder().decode(RecipeIngredient.self, from: Data(json.utf8))
+    }
+
+    func testHugeIngredientQuantityDoesNotTrap() throws {
+        let huge = try ingredient(quantity: "1e30")
+        XCTAssertEqual(huge.amountText, "1e+30")
+        XCTAssertEqual(huge.quantityTextForList, "1e+30")
+        let infinite = try ingredient(quantity: "1")
+        let built = RecipeIngredient(
+            id: infinite.id, position: 1, displayName: "Mehl", canonicalName: nil, quantity: .infinity,
+            quantityText: nil, unitCode: nil, unitDisplayName: nil, preparationNote: nil, optional: false
+        )
+        XCTAssertEqual(built.amountText, "inf")
+        XCTAssertEqual(built.quantityTextForList, "inf")
+    }
+
+    func testOrdinaryIngredientQuantitiesAreUnchanged() throws {
+        XCTAssertEqual(try ingredient(quantity: "2.0").amountText, "2")
+        XCTAssertEqual(try ingredient(quantity: "0.5").amountText, "0.5")
+        XCTAssertEqual(try ingredient(quantity: "2.0").quantityTextForList, "2")
+    }
 }

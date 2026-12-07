@@ -12,7 +12,7 @@ Radio noise: slow shadowing and per-packet fading, each varied alone (two factor
 - study: `noise`, sha256 `c0aa2988c05b454f27c562abde6361a863b414055ca8e5e47426f228cfa22ca4`
 - corpus (study, world, layouts, scenarios): sha256 `17b87d95392446018b22e45390925fe266f9c7ea1342763085add067720d7164`
 - simlab 0.1.0
-- replay binary: `indooro-replay` sha256 `c5ab681ebd7e1fdcc561497655a7c607fa02a3f7623280a292fce75d776e8124`
+- replay binary: `indooro-replay` sha256 `2d6c5a83b11c8a6fae673c75f4a016e22caad267e57dbb8036397fd98322de1e`
 - layouts (2): `builtin:demo-supermarket`, `builtin:testroom`
 - scenarios: `standing`, `straight`, `aisle-change`, `pause`; world `nominal`
 - seeds (10): 2001 to 2010
@@ -20,7 +20,7 @@ Radio noise: slow shadowing and per-packet fading, each varied alone (two factor
 - recordings: 720; bootstrap: 2000 resamples, seed 20261205
 - strategies: `trilateration`, `weightedCentroid`
 
-- run time (from run.json): 225.771 s with 2 jobs
+- run time (from run.json): 169.721 s with 2 jobs
 
 ## Base point and varied parameters
 
@@ -38,11 +38,11 @@ Strategy `trilateration` (the four aisle shares always sum to 1):
 
 | level | n seeds | aisle correct | wrong aisle | undecided | failed | failure rate | P90 (m) | jump rate | heard3Share | vs base (aisle correct) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 3 | 10 | 0.219 [0.189, 0.256] | 0.235 [0.187, 0.283] | 0.294 [0.256, 0.329] | 0.253 [0.208, 0.296] | 0.234 [0.191, 0.279] | 7.23 [6.95, 7.49] | 0.110 [0.079, 0.156] | 0.942 [0.924, 0.963] | -0.023 [-0.052, -0.003] |
-| 4 | 10 | 0.223 [0.194, 0.259] | 0.222 [0.173, 0.276] | 0.321 [0.258, 0.384] | 0.234 [0.185, 0.283] | 0.217 [0.167, 0.266] | 7.44 [7.19, 7.70] | 0.129 [0.100, 0.162] | 0.955 [0.936, 0.972] | -0.019 [-0.049, 0.002] |
-| 5 (base) | 10 | 0.242 [0.209, 0.281] | 0.220 [0.176, 0.267] | 0.314 [0.237, 0.389] | 0.224 [0.165, 0.279] | 0.210 [0.151, 0.264] | 7.64 [7.21, 8.15] | 0.131 [0.108, 0.161] | 0.967 [0.957, 0.978] | base |
-| 6 | 10 | 0.245 [0.193, 0.297] | 0.219 [0.175, 0.267] | 0.335 [0.261, 0.417] | 0.200 [0.147, 0.254] | 0.189 [0.139, 0.240] | 8.03 [7.54, 8.57] | 0.122 [0.108, 0.139] | 0.969 [0.957, 0.981] | 0.003 [-0.041, 0.052] |
-| 7 | 10 | 0.245 [0.191, 0.292] | 0.205 [0.154, 0.257] | 0.377 [0.296, 0.471] | 0.173 [0.117, 0.232] | 0.165 [0.115, 0.219] | 8.27 [7.64, 8.93] | 0.137 [0.121, 0.154] | 0.969 [0.957, 0.980] | 0.002 [-0.038, 0.051] |
+| 3 | 10 | 0.264 [0.238, 0.294] | 0.192 [0.165, 0.225] | 0.439 [0.395, 0.483] | 0.105 [0.074, 0.133] | 0.096 [0.069, 0.126] | 7.61 [7.27, 7.99] | 0.128 [0.117, 0.138] | 0.942 [0.924, 0.963] | -0.024 [-0.061, 0.009] |
+| 4 | 10 | 0.281 [0.248, 0.321] | 0.181 [0.148, 0.217] | 0.445 [0.397, 0.487] | 0.094 [0.065, 0.125] | 0.086 [0.056, 0.117] | 7.76 [7.29, 8.21] | 0.141 [0.125, 0.155] | 0.955 [0.936, 0.972] | -0.006 [-0.042, 0.020] |
+| 5 (base) | 10 | 0.287 [0.258, 0.319] | 0.208 [0.163, 0.256] | 0.428 [0.372, 0.478] | 0.077 [0.052, 0.101] | 0.071 [0.048, 0.093] | 8.14 [7.54, 8.79] | 0.141 [0.123, 0.158] | 0.967 [0.957, 0.978] | base |
+| 6 | 10 | 0.280 [0.252, 0.314] | 0.197 [0.158, 0.243] | 0.451 [0.402, 0.497] | 0.072 [0.048, 0.097] | 0.067 [0.045, 0.090] | 8.44 [7.84, 9.05] | 0.138 [0.124, 0.152] | 0.969 [0.957, 0.981] | -0.007 [-0.021, 0.005] |
+| 7 | 10 | 0.273 [0.242, 0.312] | 0.205 [0.159, 0.254] | 0.458 [0.412, 0.503] | 0.063 [0.040, 0.088] | 0.061 [0.041, 0.082] | 8.57 [7.98, 9.20] | 0.150 [0.136, 0.164] | 0.969 [0.957, 0.980] | -0.014 [-0.055, 0.023] |
 
 Strategy `weightedCentroid` (the four aisle shares always sum to 1):
 
@@ -68,11 +68,11 @@ Strategy `trilateration` (the four aisle shares always sum to 1):
 
 | level | n seeds | aisle correct | wrong aisle | undecided | failed | failure rate | P90 (m) | jump rate | heard3Share | vs base (aisle correct) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 2 | 10 | 0.230 [0.194, 0.271] | 0.200 [0.161, 0.245] | 0.268 [0.199, 0.342] | 0.302 [0.234, 0.367] | 0.280 [0.211, 0.343] | 6.72 [6.30, 7.17] | 0.122 [0.098, 0.159] | 0.887 [0.844, 0.929] | -0.013 [-0.055, 0.024] |
-| 2.75 | 10 | 0.226 [0.199, 0.262] | 0.206 [0.174, 0.242] | 0.300 [0.214, 0.388] | 0.268 [0.206, 0.328] | 0.249 [0.190, 0.310] | 7.12 [6.76, 7.52] | 0.114 [0.089, 0.147] | 0.930 [0.902, 0.958] | -0.016 [-0.050, 0.006] |
-| 3.5 (base) | 10 | 0.242 [0.209, 0.281] | 0.220 [0.179, 0.267] | 0.314 [0.241, 0.392] | 0.224 [0.163, 0.279] | 0.210 [0.153, 0.263] | 7.64 [7.19, 8.13] | 0.131 [0.109, 0.160] | 0.967 [0.957, 0.978] | base |
-| 4.25 | 10 | 0.259 [0.220, 0.297] | 0.228 [0.186, 0.274] | 0.344 [0.284, 0.408] | 0.169 [0.121, 0.216] | 0.158 [0.111, 0.207] | 7.95 [7.54, 8.36] | 0.131 [0.113, 0.150] | 0.982 [0.974, 0.987] | 0.017 [-0.012, 0.054] |
-| 5 | 10 | 0.259 [0.202, 0.309] | 0.244 [0.186, 0.300] | 0.372 [0.319, 0.432] | 0.125 [0.096, 0.153] | 0.117 [0.091, 0.142] | 8.03 [7.49, 8.60] | 0.141 [0.124, 0.158] | 0.989 [0.985, 0.993] | 0.017 [-0.027, 0.068] |
+| 2 | 10 | 0.299 [0.264, 0.342] | 0.196 [0.165, 0.233] | 0.343 [0.279, 0.410] | 0.162 [0.109, 0.217] | 0.153 [0.099, 0.204] | 7.66 [7.23, 8.19] | 0.129 [0.114, 0.146] | 0.887 [0.844, 0.929] | 0.012 [-0.016, 0.048] |
+| 2.75 | 10 | 0.289 [0.249, 0.332] | 0.199 [0.166, 0.234] | 0.392 [0.334, 0.449] | 0.120 [0.080, 0.164] | 0.113 [0.076, 0.154] | 7.88 [7.44, 8.32] | 0.136 [0.119, 0.154] | 0.930 [0.902, 0.958] | 0.002 [-0.041, 0.043] |
+| 3.5 (base) | 10 | 0.287 [0.260, 0.318] | 0.208 [0.164, 0.255] | 0.428 [0.376, 0.481] | 0.077 [0.053, 0.100] | 0.071 [0.048, 0.093] | 8.14 [7.52, 8.76] | 0.141 [0.123, 0.159] | 0.967 [0.957, 0.978] | base |
+| 4.25 | 10 | 0.307 [0.269, 0.347] | 0.201 [0.157, 0.251] | 0.444 [0.397, 0.492] | 0.048 [0.034, 0.061] | 0.044 [0.031, 0.057] | 8.20 [7.52, 8.86] | 0.147 [0.134, 0.163] | 0.982 [0.974, 0.987] | 0.020 [0.004, 0.043] |
+| 5 | 10 | 0.322 [0.283, 0.363] | 0.189 [0.154, 0.230] | 0.459 [0.420, 0.502] | 0.030 [0.022, 0.038] | 0.027 [0.020, 0.035] | 8.16 [7.53, 8.81] | 0.156 [0.142, 0.170] | 0.989 [0.985, 0.993] | 0.034 [0.003, 0.075] |
 
 Strategy `weightedCentroid` (the four aisle shares always sum to 1):
 
@@ -86,7 +86,7 @@ Strategy `weightedCentroid` (the four aisle shares always sum to 1):
 
 heard3Share: rises as sigmaFastDb rises over 2 to 5 dB; range effect 0.102.
 
-- aisleCorrect (trilateration): no effect was detected within the swept range (2 to 5 dB); every level mean lies inside the base interval.
+- aisleCorrect (trilateration): non-monotone response over 2 to 5 dB, level means (unsmoothed, in level order): 0.299, 0.289, 0.287, 0.307, 0.322.
 - wrongAisle (trilateration): no effect was detected within the swept range (2 to 5 dB); every level mean lies inside the base interval.
 - aisleCorrect (weightedCentroid): no effect was detected within the swept range (2 to 5 dB); every level mean lies inside the base interval.
 - wrongAisle (weightedCentroid): no effect was detected within the swept range (2 to 5 dB); every level mean lies inside the base interval.
@@ -107,8 +107,8 @@ Basis `trilateration`, ordered by wrongAisle, aisleCorrect:
 
 | factor | range swept | base | range effect wrongAisle | range effect aisleCorrect | wrongAisle response |
 |---|---|---|---|---|---|
-| `sigmaFastDb` | 2 to 5 dB | 3.5 | 0.044 | 0.033 | flat |
-| `sigmaShadowDb` | 3 to 7 dB | 5 | 0.029 | 0.026 | flat |
+| `sigmaShadowDb` | 3 to 7 dB | 5 | 0.027 | 0.024 | flat |
+| `sigmaFastDb` | 2 to 5 dB | 3.5 | 0.018 | 0.034 | flat |
 
 Basis `weightedCentroid`, ordered by wrongAisle, aisleCorrect:
 

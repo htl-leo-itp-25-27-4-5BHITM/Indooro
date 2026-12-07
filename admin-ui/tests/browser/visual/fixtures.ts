@@ -19,6 +19,7 @@ export async function mockVisualApi(page: Page, empty = false, keepStore = false
     "/api/stores/store-1": store,
     "/api/stores/store-1/beacons": [{ beaconId: "beacon-1", beaconCode: "BC-1", identityKey: "uuid:1:1", assignedAt: "2026-10-11T10:00:00Z" }],
     "/api/stores/store-1/layout/versions": [{ layoutId: "layout-1", versionNo: 2, status: "DRAFT", layoutName: "Verkaufsfläche", createdAt: "2026-10-10T08:00:00Z" }],
+    "/api/stores/store-1/layout/publications": [],
     "/api/stores/store-1/layout/editor-context": { store, currentLayout: { layoutId: "layout-1", versionNo: 2, status: "DRAFT", layout }, assignedBeacons: [] },
     "/api/stores/store-1/audit": { entries: [{ id: "audit-1", entityType: "STORE", action: "UPDATED", summary: "Filiale geändert", actorLabel: "Admin", createdAt: "2026-10-11T10:00:00Z" }] },
     "/api/stores/store-1/readiness": { storeId: "store-1", layoutId: null, layoutVersionNo: null, radius: 10, status: "RED", blockingCount: 0, warningCount: 0, counts: { shelves: 0, entrances: 0, products: 0, placedBeacons: 0, assignedBeacons: 1, walkableCells: 0, lowCoverageCells: 0 }, findings: [], profile: "testroom", coverageComputed: false, minBeaconsPerCell: 3, maxLowCoverageShare: 0.05 },
@@ -30,6 +31,7 @@ export async function mockVisualApi(page: Page, empty = false, keepStore = false
     "/api/admin/products": collection([{ id: 100, name: "Apfel 0", price: 1.5, layoutCode: "310/1/1/1", storeId: store.id, storeCode: store.storeCode }]),
     "/api/admin/recipe-tags": [tag],
     "/api/admin/recipes": collection([recipe]),
+    "/api/admin/audit-events": { entries: records([{ id: "00000000-0000-0000-0000-000000000001", createdAt: "2026-10-11T10:00:00Z", entityType: "STORE", entityId: store.id, action: "UPDATE", summary: "Filiale geändert", actorRole: "admin", actorLabel: "Admin", storeId: store.id, regionId: null }]), nextCursor: null },
     "/api/admin/logs": { entries: [{ id: "event-1", action: "UPDATE", summary: "Layout veröffentlicht", createdAt: "2026-10-11T12:00:00Z" }] }
   };
   // Unexpected API calls fail explicitly instead of leaking through to a live service.

@@ -1,6 +1,7 @@
 package at.htl.perf;
 
 import at.htl.testsupport.TestPorts;
+import at.htl.testsupport.OpenSearchAvailability;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.http.HttpHost;
@@ -11,8 +12,6 @@ import org.opensearch.client.ResponseException;
 import org.opensearch.client.RestClient;
 
 import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
@@ -68,7 +67,7 @@ public final class PerfOpenSearch implements AutoCloseable {
      */
     public static PerfOpenSearch connectOrSkip() throws IOException {
         int port = TestPorts.configuredOpenSearchPort();
-        Decision decision = decide(isReachable("localhost", port), System.getenv());
+        Decision decision = decide(OpenSearchAvailability.probe(port), System.getenv());
         if (decision == Decision.FAIL) {
             throw new AssertionError(unreachableMessage(port));
         }
@@ -135,15 +134,6 @@ public final class PerfOpenSearch implements AutoCloseable {
             throw new IOException(request.getMethod() + " " + request.getEndpoint() + " failed: "
                     + e.getResponse().getStatusLine() + " " + new String(
                     e.getResponse().getEntity().getContent().readAllBytes(), StandardCharsets.UTF_8), e);
-        }
-    }
-
-    private static boolean isReachable(String host, int port) {
-        try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress(host, port), 500);
-            return true;
-        } catch (IOException e) {
-            return false;
         }
     }
 

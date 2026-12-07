@@ -58,8 +58,12 @@ class RetentionAnonymisationPostgresIT {
     @AfterEach
     void clean() throws Exception {
         try (Connection c = dataSource.getConnection(); Statement s = c.createStatement()) {
+            // audit_logs is append-only; deleting test rows needs the purge switch inside one transaction.
+            c.setAutoCommit(false);
+            s.execute("SET LOCAL indooro.audit_purge = 'on'");
             s.executeUpdate("DELETE FROM audit_logs WHERE id::text LIKE 'a0000000-%'");
             s.executeUpdate("DELETE FROM user_access_assignments WHERE id::text LIKE 'b0000000-%'");
+            c.commit();
         }
     }
 

@@ -55,12 +55,35 @@ Checks: integer geometry inside the grid and no overlap; the EP-02 model (`spati
 reachable with an access cell, entrance in that component; the EP-12 reachability rules re-implemented independently
 (reference set from the entrance expanded by one cell, `SHELF_UNREACHABLE`, `CHECKOUT_NOT_CONNECTED`, isolated regions);
 the intended aisles (orientation and width at a probe cell); the backend document rules
-(`LayoutDocumentValidator`, a copy, drift is not detected automatically); archetype ranges (size, shelf count, checkouts).
+(`LayoutDocumentValidator`, a copy pinned to the backend by the parity check, see "Backend rules"); archetype ranges (size, shelf count, checkouts).
 
 Aisle probe (task 2.5): vertical aisles are probed in the middle of the first row segment at the aisle's centre column,
 cross aisles in the middle of the first block column at the cross aisle's centre row. On the first fixtures and the whole
 200-seed batch the spatial model returns the intended aisle with the intended width at every probe; no pattern needed a
 different probe rule.
+
+## Backend rules
+
+`validate_backend_rules` is a hand-written copy of the publish sequence of the backend `LayoutDocumentValidator`
+(`validate`, `validateMobileElementIds`, `validatePublishedShelfRouting`, `validateAnchors`). It is pinned to the original
+by `storegen/parity/layout-document-parity.json` (EP-94): shared cases with the expected verdict of both sides, run by
+`LayoutDocumentParityTest` (Java) and `tests/storegen/test_layout_parity.py` (Python), and an inventory of the exact final
+literal of every `throw badRequest(...)` in the Java source. A new, removed or reworded Java rejection fails the Python
+run until it is registered. A difference between the copy and the backend must be a registered divergence; a registered
+divergence that no longer diverges fails as stale. There is no skip mechanism. Details: `storegen/parity/README.md`.
+
+| Id | What the copy does not mirror | Generator impact | Closes by |
+|---|---|---|---|
+| D-01 | `validateBeacon` (beaconId, uuid/major/minor, identityKey, text and int types, alias duplicates of one beacon: beaconId trimmed, beaconCode, identityKey) | none, no beacon elements | mirror when an archetype places beacons, or forbid the type |
+| D-02 | `validateAnchors` (anchorId pattern, uniqueness) | none, no anchor elements | same as D-01 |
+| D-03 | geometry inside `validate` (x, y, width, height, rotation, area inside the grid); `check()` covers it more strictly | none | add a backend-like geometry function, or compare `check(...)` |
+| D-04 | 200-character limit of `beaconId` | none | rides with D-01 |
+
+How to add a rule or a case: when the backend rule changes, edit the case (or add one at the boundary) and the
+`javaMessages` entry in the fixture, then run both
+`cd backend/indooro_server && ./mvnw -B test -Dtest=LayoutDocumentParityTest` and
+`cd tools/sim-lab && python3 -m pytest tests/storegen/test_layout_parity.py`; make the copy follow the backend (the
+backend is the reference) or register a divergence with reason, impact and closing step.
 
 ## Fingerprint and distance
 

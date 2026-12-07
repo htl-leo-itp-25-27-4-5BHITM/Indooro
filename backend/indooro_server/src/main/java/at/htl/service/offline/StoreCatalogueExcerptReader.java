@@ -20,7 +20,8 @@ import java.util.Objects;
 /**
  * Reads the own products of one store (documents whose {@code storeCode} equals the store code, no global
  * catalogue) from the search index: {@code search_after} on id, 500 per page, at most 20 pages. After 20 full
- * pages one probe request of size 1 decides whether more documents exist (truncated).
+ * pages one probe request of size 1 decides whether more documents exist (truncated). Returns the stored documents
+ * including their availability fields; {@link OfflinePackageBuilder#catalogue} applies the shopper view.
  */
 @ApplicationScoped
 public class StoreCatalogueExcerptReader {

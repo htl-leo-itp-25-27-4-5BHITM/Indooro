@@ -38,6 +38,16 @@ describe("recording conformance samples (Lab importer)", () => {
     });
   }
 
+  it("a marker with a combining scalar drops the label but keeps the position", async () => {
+    const out = await importSample("invalid/v3-truth-marker-combining-scalar");
+    expect(out.ok).toBe(true);
+    expect(out.provenance.issues.map((i) => i.code)).toContain("invalid-marker");
+    expect(out.references).toHaveLength(1);
+    expect(out.references[0].position.x).toBe(1.5);
+    expect(out.references[0].position.y).toBe(2.0);
+    expect(out.references[0].label).toBeUndefined();
+  });
+
   it("scenario Marker count: 60 continuous + 2 marker truth lines give 2 references", async () => {
     const lines = [
       '{"type":"session","t":1,"schema":"indooro-recording/3","origin":"simulated","receiver":"profile-ios-default","source":{"kind":"simulator","generator":"g","version":"1","seed":1,"scenarioId":"s","parameterHash":"' + "0".repeat(64) + '"}}',
