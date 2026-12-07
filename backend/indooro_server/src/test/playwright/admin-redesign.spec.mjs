@@ -124,3 +124,17 @@ test("recipe create form offers product dropdown for ingredients", async ({ page
   await productSearch.fill("Ap");
   await expect(page.getByRole("option", { name: /Apfel/ })).toBeVisible();
 });
+
+test("recipe create form finds products even when the catalog loads after the search was typed", async ({ page }) => {
+  await useLegacyRoute(page, "recipes");
+  await page.route("**/api/admin/products*", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await route.continue();
+  });
+  await page.goto("/admin/recipes/");
+  await page.getByRole("button", { name: "Rezept anlegen" }).click();
+  const productSearch = page.getByRole("combobox", { name: "Produkt aus Katalog" });
+  await expect(productSearch).toBeVisible();
+  await productSearch.fill("Ap");
+  await expect(page.getByRole("option", { name: /Apfel/ })).toBeVisible();
+});

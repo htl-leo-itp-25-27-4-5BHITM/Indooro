@@ -42,7 +42,7 @@ The Admin UI build SHALL assign the editor modules listed in `EDITOR_GROUPS` (`a
 - **THEN** it fails
 
 ### Requirement: Chunk groups do not change what a route loads
-Splitting the editor chunk SHALL NOT change which modules a route loads or the behaviour of any editor feature: no non-test file under `admin-ui/src/**` is changed by the split, the initial set stays unchanged in content (`initialJS.raw` at most the value measured before the change, 244454, plus 2000 bytes of glue), `totalJS` and `css` budgets stay unchanged, and the `routeJS` of `src/EditorRoute.tsx` and `src/LegacyEditorRoute.tsx` stays within 3 percent of the values measured before the change (424436 and 414152 bytes raw).
+Splitting the editor chunk SHALL NOT change which modules a route loads or the behaviour of any editor feature: no non-test file under `admin-ui/src/**` is changed by the split, the initial set stays unchanged in content (`initialJS.raw` at most the value measured before the change, 244454, plus 2000 bytes of glue), `totalJS` and `css` budgets stay unchanged, and the `routeJS` of `src/EditorRoute.tsx` and `src/LegacyEditorRoute.tsx` grows by at most 3 percent over the values measured before the change (424436 and 414152 bytes raw). It MAY fall: `lazy-load-store-only-editor-panels` (EP-112) moves the store-only modules behind `import()`, which leaves the static closure of both routes by design; the per-route proof of that saving is a network assertion in Playwright, not `routeJS`.
 
 #### Scenario: Editor route still loads the editor
 - **GIVEN** the packaged candidate and an administrator with access to a store
@@ -52,7 +52,7 @@ Splitting the editor chunk SHALL NOT change which modules a route loads or the b
 #### Scenario: Route sizes are compared
 - **GIVEN** the table printed by `npm run check:bundle` before and after the split
 - **WHEN** the `routeJS` rows of `src/EditorRoute.tsx` and `src/LegacyEditorRoute.tsx` are compared
-- **THEN** each grew by at most 3 percent raw and `initialJS`, `totalJS` and `css` stay within their unchanged budgets
+- **THEN** each grew by at most 3 percent raw (a fall is allowed, see EP-112) and `initialJS`, `totalJS` and `css` stay within their unchanged budgets
 
 #### Scenario: Plan review stays lazy
 - **GIVEN** the groups from `EDITOR_GROUPS`

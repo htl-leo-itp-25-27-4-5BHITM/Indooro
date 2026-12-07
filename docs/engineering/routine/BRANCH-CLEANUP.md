@@ -232,3 +232,18 @@ eng/support-scenario-tests-batch11 ba413a8e214b411b8291a508a811258736e8eb14
 ```
 eng/support-fehlt-tests-ep04-ep24 0f72b25872a7bc62f9b64603a69fd5f4ca5613ac
 ```
+
+## 2026-12-07 01:00 UTC, by session_01HmikhQp34HgMBrRjfmAz4v: merged head branches, NOT YET DELETED (deletion refused for this session; each is the head of a merged PR)
+
+```
+eng/plan-audit-beacon-moves-between-stores 5bbdf9c05af48764c7aff7e8de564f922bbd5f04
+eng/support-scenario-matrix-5 5826db0c8f10b2ec22fec0a18e3c3fec71afd385
+eng/plan-add-pdf-page-to-underlay-in-browser 75a6442b003d8b462c6f234f65b66b088d6e08cc
+eng/plan-make-by-ids-endpoint-init-non-trapping 74532cf32845a58603772d9cf7723059ce604ea4
+eng/plan-consolidate-backend-test-service-reachability-probes 6077191446e280dddecaface73cf35c503fee21c
+eng/plan-add-ios-offline-store-detection-from-stored-packages 916165adbf4a6195b44cef8cd99fcccace570b3b
+eng/fix-legacy-recipe-product-search-race 4c9e84a36759e3942b601166579bf1f67efa7133
+eng/lazy-load-store-only-editor-panels 74925b1402c6c901c670c738fdcea7fe5f758dd6
+eng/plan-add-ci-gates-for-simulated-outputs d579fd9a1232b8b74458894fd53f75f27094079b
+eng/plan-drop-unassertable-process-scenarios-from-specs 7bc614fd8dc3c86a1ef6b9acda9eb51bb0bf3e3c
+```
