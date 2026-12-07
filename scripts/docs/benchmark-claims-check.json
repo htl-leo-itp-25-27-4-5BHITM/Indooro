@@ -1,0 +1,14 @@
+{
+  "include": [
+    {
+      "glob": "backend/indooro_server/src/test/resources/perf/**/*.md",
+      "requireMention": ["synthetic", "production"]
+    },
+    {
+      "glob": "tools/sim-lab/benchmark/corpus/README.md",
+      "requireMention": ["synthetic"]
+    }
+  ],
+  "labels": ["synthetic", "simulated", "synthetisch", "simuliert"],
+  "allow": []
+}
