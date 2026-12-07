@@ -32,7 +32,8 @@ def default_register():
         "schema": "indooro-generated-outputs/1",
         "label": "simulated",
         "roots": ["out"],
-        "ignore": [{"glob": "out/README.md", "reason": "hand-written documentation"}],
+        "ignore": [{"glob": "out/README.md", "reason": "hand-written documentation"},
+                   {"glob": "out/c.png", "reason": "only the png tests compare it"}],
         "entries": [
             {"id": "fake-gen", "tier": "pr", "label": "simulated", "commands": [GEN_CMD],
              "inputs": ["tools/gen.py"],
@@ -91,7 +92,7 @@ class FakeRepo:
     def commit(self):
         self.save_register()
         self.git("add", "-A")
-        self.git("commit", "-q", "-m", "fake")
+        self.git("commit", "-q", "--allow-empty", "-m", "fake")
 
     def run(self, *args):
         proc = subprocess.run([sys.executable, "-I", CHECKER, "--repo", self.root, *args],
@@ -208,6 +209,7 @@ class PngMode(CheckerCase):
             import matplotlib  # noqa: F401
         except ImportError as exc:
             self.skipTest("numpy or matplotlib missing (%s): png mode is not tested here, install tools/sim-lab[experiments]" % exc)
+        self.repo.register["ignore"] = [r for r in self.repo.register["ignore"] if r["glob"] != "out/c.png"]
         self.repo.register["entries"][0]["outputs"].append({"committed": "out/c.png", "generated": "c.png", "compare": "png"})
 
     def test_equal_pngs_pass(self):
@@ -417,7 +419,11 @@ class RealRegister(unittest.TestCase):
             for ref in ([entry["coveredBy"]] if isinstance(entry["coveredBy"], str) else entry["coveredBy"]):
                 path, name = ref.split("::")[:2]
                 with open(os.path.join(REPO, path), encoding="utf-8") as handle:
-                    self.assertRegex(handle.read(), r"def\s+" + re.escape(name) + r"\b", "%s: %s" % (entry["id"], ref))
+                    text = handle.read()
+                if path.endswith(".yaml"):
+                    self.assertIn(name, text, "%s: %s" % (entry["id"], ref))
+                else:
+                    self.assertRegex(text, r"def\s+" + re.escape(name) + r"\b", "%s: %s" % (entry["id"], ref))
 
     def test_tiers_of_the_register(self):
         tiers = {e["id"]: e["tier"] for e in self.register["entries"]}
