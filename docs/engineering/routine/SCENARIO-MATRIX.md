@@ -104,13 +104,16 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-119 consolidate-backend-test-service-reachability-probes | 8 | 5 | 0 | 0 | 3 |
 | EP-121 stabilize-ios-store-card-opening-in-ui-tests | 7 | 4 | 0 | 1 | 2 |
 | EP-125 prove-jqwik-shrinking-and-seed-replay | 4 | 3 | 0 | 0 | 1 |
+| EP-84 add-ci-gates-for-simulated-outputs | 18 | 18 | 0 | 0 | 0 |
 | EP-152 hide-unavailable-products-in-offline-store-package | 5 | 5 | 0 | 0 | 0 |
 | EP-137 label-lab-aisle-figure-in-csv-export | 4 | 4 | 0 | 0 | 0 |
+| EP-128 return-problem-envelope-for-availability-bulk-errors | 4 | 4 | 0 | 0 | 0 |
 | EP-163 reject-non-finite-figures-in-positioning-verdict | 6 | 6 | 0 | 0 | 0 |
 | EP-164 keep-items-before-first-header-in-legacy-pdf-to-json | 4 | 4 | 0 | 0 | 0 |
 | EP-117 make-by-ids-endpoint-init-non-trapping | 4 | 4 | 0 | 0 | 0 |
 | EP-165 keep-all-run-origins-in-lab-export-and-reimport | 11 | 11 | 0 | 0 | 0 |
-| **Total** | 1666 | 1573 | 54 | 1 | 38 |
+
+| **Total** | 1688 | 1595 | 54 | 1 | 38 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -2419,37 +2422,61 @@ Status in review (PR draft). Quelle: Tests gelesen; Szenarien aus openspec/chang
 | EP-137 | Results CSV labels the aisle figure | Header without aisle is unchanged | tools/beacon-lab/src/report/aisle.test.ts::CSV header is unchanged without `aisle`, and has no aisle column; tools/beacon-lab/src/cli/main.test.ts::--format csv gets the aisle columns only with a layout (demo plan: no aisle column, no Lab-Näherung) |
 | EP-137 | Results CSV labels the aisle figure | Unknown origin is quoted | tools/beacon-lab/src/report/aisle.test.ts::an aisle figure of unknown origin gets a quoted aisle_label cell |
 
+## EP-128 return-problem-envelope-for-availability-bulk-errors
+Status in review (PR draft). Quelle: Tests gelesen; Szenarien aus openspec/changes/return-problem-envelope-for-availability-bulk-errors.
+
+## EP-84 add-ci-gates-for-simulated-outputs
+
+Status in review (PR draft #573). Quelle: Tests gelesen; Szenarien aus openspec/changes/add-ci-gates-for-simulated-outputs.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-84 | Every generated simulated output is registered | Unclaimed generated file | scripts/ci/test_check_simulated_outputs.py::RegisterRules::test_unclaimed_file_under_a_root_exits_3_and_names_the_file_and_root; RealRegister::test_real_register_passes_check_register |
+| EP-84 | Every generated simulated output is registered | Excluded entry without a reason | scripts/ci/test_check_simulated_outputs.py::RegisterRules::test_excluded_reason_shorter_than_20_characters_exits_2 |
+| EP-84 | Every generated simulated output is registered | Covering test was renamed | scripts/ci/test_check_simulated_outputs.py::RegisterRules::test_renamed_covering_test_exits_2_and_names_id_file_and_function; ::test_missing_covering_file_exits_2 |
+| EP-84 | Regenerated outputs equal the committed files | Unchanged repository | scripts/ci/test_check_simulated_outputs.py::UnchangedAndMutation::test_unchanged_repository_exits_0_and_lists_every_output_as_equal; CI-Schritt `simulated-outputs.yaml` job fast (tier pr on the real corpus, green) |
+| EP-84 | Regenerated outputs equal the committed files | Edited committed output (mutation proof) | scripts/ci/test_check_simulated_outputs.py::UnchangedAndMutation::test_edited_committed_output_is_reported_with_id_path_and_regeneration_command |
+| EP-84 | Regenerated outputs equal the committed files | Generator changed without refreshing the output | scripts/ci/test_check_simulated_outputs.py::JsonAndLabel::test_json_difference_names_the_path_and_both_values; UnchangedAndMutation::test_unaffected_entries_are_still_reported_equal |
+| EP-84 | Regenerated outputs equal the committed files | Work tree untouched | scripts/ci/test_check_simulated_outputs.py::UnchangedAndMutation::test_work_tree_is_untouched_after_a_failing_run; ::test_out_dir_keeps_regenerated_files_for_an_artefact |
+| EP-84 | Regenerated outputs equal the committed files | JSON difference names the path | scripts/ci/test_check_simulated_outputs.py::JsonAndLabel::test_json_difference_names_the_path_and_both_values (`params.p1m_dbm`, -65.0 and -66.0) |
+| EP-84 | Non-determinism is excluded or controlled, never ignored | Unpinned numpy | scripts/ci/test_check_simulated_outputs.py::Environment::test_unpinned_numpy_exits_2_and_compares_nothing; ::test_constraints_option_overrides_the_default_file |
+| EP-84 | Non-determinism is excluded or controlled, never ignored | Tolerance without reason | scripts/ci/test_check_simulated_outputs.py::RegisterRules::test_float_tolerance_without_reason_exits_2 |
+| EP-84 | Non-determinism is excluded or controlled, never ignored | Output without wall-clock content | scripts/ci/test_check_simulated_outputs.py::RealRegister::test_research_json_has_the_eight_keys_and_no_timestamp_or_absolute_path |
+| EP-84 | The research results are regenerated in CI on a defined schedule | Only a research output changed | scripts/ci/test_check_simulated_outputs.py::Affected::test_slow_entry_triggers_only_on_its_prpaths; RealWorkflow::test_research_outputs_do_not_trigger_the_fast_tier; CI-Schritt: decide step of job slow (`--affected --tier slow`) |
+| EP-84 | The research results are regenerated in CI on a defined schedule | Unrelated pull request | scripts/ci/test_check_simulated_outputs.py::Affected::test_unrelated_file_does_not_trigger; RealWorkflow::test_paths_filter_covers_every_pr_input_and_output_including_the_planner_script (the `paths:` filter itself is evaluated by GitHub) |
+| EP-84 | The research results are regenerated in CI on a defined schedule | Path filter covers the register | scripts/ci/test_check_simulated_outputs.py::RealWorkflow::test_paths_filter_covers_every_pr_input_and_output_including_the_planner_script |
+| EP-84 | The research results are regenerated in CI on a defined schedule | CI never regenerates in place | scripts/ci/test_check_simulated_outputs.py::RealWorkflow::test_ci_never_regenerates_in_place; ::test_timeouts |
+| EP-84 | Committed research results are current and stay labelled simulated | Parameters match the registry | tools/sim-lab/tests/test_research_results_current.py::test_committed_params_equal_the_signal_registry |
+| EP-84 | Committed research results are current and stay labelled simulated | Label preserved | scripts/ci/test_check_simulated_outputs.py::JsonAndLabel::test_label_that_changes_is_the_first_difference; ::test_a_regenerated_measured_label_is_never_accepted; tools/sim-lab/tests/test_research_results_current.py::test_committed_label_is_the_simulated_one |
+| EP-84 | Committed research results are current and stay labelled simulated | Stale results are detected | scripts/ci/test_check_simulated_outputs.py::JsonAndLabel::test_json_difference_names_the_path_and_both_values; CI-Schritt: run 47765893861 job slow on the stale files, `first difference: params.p1m_dbm: committed -65.0, regenerated -66.0` (PR #573) |
+
 ## EP-152 hide-unavailable-products-in-offline-store-package
 
 Status in progress (PR #560). Quelle: Suche im Testcode, Test gelesen. UNAVAILABLE is not specified (TD-26).
 
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
+| EP-128 | Product availability bulk answers its errors with the error envelope | Transport failure while writing availability | resource/admin/AdminProductAvailabilityResourceTest::openSearchDownAnswers503WithUnknownRows (503, `code` SERVICE_UNAVAILABLE, `correlationId`, `unknown` 2, `rows[0].status` unknown), ::lookupFailureAnswers503 |
+| EP-128 | Product availability bulk answers its errors with the error envelope | Problem media type on request | resource/admin/AdminProductAvailabilityResourceTest::transportFailureHonoursProblemJsonAccept (with `Accept: application/problem+json` and without) |
+| EP-128 | Product availability bulk answers its errors with the error envelope | Missing store | resource/admin/AdminProductAvailabilityResourceTest::requestLimitsAndMissingStoreAreRefused (400, `code` STORE_REQUIRED, `status`, `path`, `error`) |
+| EP-128 | Product availability bulk answers its errors with the error envelope | Empty list | resource/admin/AdminProductAvailabilityResourceTest::requestLimitsAndMissingStoreAreRefused (400, `code` BAD_REQUEST, `path`, `error` Produktliste ist erforderlich.) |
+## EP-152 hide-unavailable-products-in-offline-store-package
+Status in progress (PR #560). Quelle: Suche im Testcode, Test gelesen. UNAVAILABLE is not specified (TD-26).
 | EP-152 | Catalogue part shows relocated products at their current place | Relocated product | service/offline/OfflinePackageBuilderTest::relocatedProductCarriesTheTargetAsLayoutCode; service/offline/OfflinePackageOpenSearchIntegrationTest::relocatedProductIsShippedAtItsTargetShelf (runs in CI, skips without OpenSearch) |
 | EP-152 | Catalogue part shows relocated products at their current place | Relocated product without target | service/offline/OfflinePackageBuilderTest::relocatedProductWithoutTargetKeepsItsHomeLayoutCode (null, empty, blank target) |
 | EP-152 | Catalogue part shows relocated products at their current place | Product without availability data keeps its bytes | service/offline/OfflinePackageBuilderTest::productsWithoutAvailabilityDataKeepTheirGoldenBytesAndVersion (literal JSON and SHA-256 produced with the unchanged builder; the `packageVersion` follows from the part version by the manifest formula, pinned by OfflinePackageBuilderTest::manifestHasPartsInFixedOrderAndTheDocumentedVersionFormula) |
 | EP-152 | Catalogue part shows relocated products at their current place | Relocation changes the part version | service/offline/OfflinePackageServiceTest::relocationBetweenTwoBuildsChangesOnlyTheCatalogueAndPackageVersion (settable clock, 29 999 ms same, 30 000 ms new) |
 | EP-152 | Catalogue part shows relocated products at their current place | Relocation does not add or remove entries | service/offline/OfflinePackageBuilderTest::relocationAddsAndRemovesNoEntryAndKeepsOrderAndCount; ::cataloguePartNeverContainsAvailabilityFields |
-
 ## EP-163 reject-non-finite-figures-in-positioning-verdict
-
 Status merged-open-human-tasks (open: 3.4 Mensch, archive order). Quelle: Tests gelesen, Review #581.
-
-| Change | Requirement | Scenario | Test (Datei::Name) / Status |
-|---|---|---|---|
 | EP-163 | Non-finite figures are never computed | NaN candidate figures | scripts/field/test_positioning_verdict.py::NonFiniteFigureTests::test_nan_candidate_figures_reject_all_runs_and_the_verdict_is_exploratory |
 | EP-163 | Non-finite figures are never computed | Infinite figure in either strategy | scripts/field/test_positioning_verdict.py::NonFiniteFigureTests::test_infinite_candidate_p90_is_not_computable; ::test_negative_infinite_baseline_median_is_not_computable |
 | EP-163 | Non-finite figures are never computed | Non-finite epoch count | scripts/field/test_positioning_verdict.py::NonFiniteFigureTests::test_non_finite_epoch_count_does_not_count |
 | EP-163 | Non-finite figures are never computed | Integer beyond the float range | scripts/field/test_positioning_verdict.py::NonFiniteFigureTests::test_integer_beyond_the_float_range_is_not_computable_and_raises_nothing |
 | EP-163 | Non-finite figures are never computed | Legacy schema is covered | scripts/field/test_positioning_verdict.py::NonFiniteFigureTests::test_legacy_v1_engine_nan_is_exploratory; ::test_legacy_v1_infinite_figures_are_not_computable |
 | EP-163 | Non-finite figures are never computed | Finite input is unchanged | scripts/field/test_positioning_verdict.py::NonFiniteFigureTests::test_finite_equal_runs_are_still_equivalent (plus reviewer diff of old/new output on the 4 repo comparison files: identical) |
-
 ## EP-164 keep-items-before-first-header-in-legacy-pdf-to-json
-
 Status merged. Quelle: Tests gelesen, Review #582, CI backend-test auf e6c2b798.
-
-| Change | Requirement | Scenario | Test (Datei::Name) / Status |
-|---|---|---|---|
 | EP-164 | Legacy conversion keeps item lines above the first header | Items above the first header are kept | backend/indooro_server/src/test/java/at/htl/service/PdfImportServiceDetailedTest::legacyKeepsItemsAboveFirstHeader (category and meter "?"); ::legacyNoiseAboveFirstHeaderAddsNothing |
 | EP-164 | Legacy conversion keeps item lines above the first header | Legacy and detailed parser agree | backend/indooro_server/src/test/java/at/htl/service/PdfImportServiceDetailedTest::legacyAndDetailedParserAgreeOnLayoutCodes |
 | EP-164 | Legacy conversion keeps item lines above the first header | A layout code above and below the first header | backend/indooro_server/src/test/java/at/htl/service/PdfImportServiceDetailedTest::legacyDedupKeepsFirstOccurrenceAcrossLeadBlock |

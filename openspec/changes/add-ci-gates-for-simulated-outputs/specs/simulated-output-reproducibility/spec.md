@@ -68,7 +68,7 @@ Before a Python generator runs, the checker SHALL compare the installed versions
 A workflow SHALL run the `slow` entries (the beacon-signal research run) nightly, on manual dispatch, on pull requests labelled `run-regenerate-gate`, and on pull requests that change the research outputs, the experiment script or the register. It SHALL run the `pr` entries nightly and on pull requests that change one of their inputs, outputs, the checker, the register or the workflow (the research outputs are inputs of the slow tier only). The fast job SHALL have `timeout-minutes` of at most 10 and the slow job at most 25. Pull requests that touch none of these paths SHALL NOT start either job.
 
 #### Scenario: Only a research output changed
-- **GIVEN** a pull request that changes only `docs/engineering/research/beacon-signal/figures/sim_walk_map.png`
+- **GIVEN** a pull request that changes only `docs/engineering/research/beacon-signal/sprint_simulation_results.json`
 - **WHEN** the workflow evaluates its triggers
 - **THEN** the slow job runs and fails if the file does not equal the regenerated one, and the fast job does not run
 
@@ -88,7 +88,7 @@ A workflow SHALL run the `slow` entries (the beacon-signal research run) nightly
 - **THEN** it does not contain `--regenerate`
 
 ### Requirement: Committed research results are current and stay labelled simulated
-The committed files `docs/engineering/research/beacon-signal/sprint_simulation_results.json` and `figures/sim_*.png` SHALL equal the output of the current `sprint_beacon_signal.py` in the pinned environment. Their label SHALL remain `SIMULIERT (Modell, keine eigene Messung)`, `RESULTS.md` SHALL state that no value in them was measured by the team and SHALL carry the date of the last regeneration, and no register entry or document written by this change SHALL describe a simulated or external value as measured.
+The committed file `docs/engineering/research/beacon-signal/sprint_simulation_results.json` SHALL equal the output of the current `sprint_beacon_signal.py` in the pinned environment. Their label SHALL remain `SIMULIERT (Modell, keine eigene Messung)`, `RESULTS.md` SHALL state that no value in them was measured by the team and SHALL carry the date of the last regeneration, and no register entry or document written by this change SHALL describe a simulated or external value as measured.
 
 #### Scenario: Parameters match the registry
 - **GIVEN** the committed JSON (refreshed by task 6.2)
@@ -104,3 +104,5 @@ The committed files `docs/engineering/research/beacon-signal/sprint_simulation_r
 - **GIVEN** the research JSON committed on 2026-12-05 (`p1m_dbm` -65.0) and the simulator of 2026-12-07 (`p1m_dbm` -66.0)
 - **WHEN** the slow tier runs
 - **THEN** it exits with code 1 and names `params.p1m_dbm`
+
+The figures `figures/sim_*.png` are registered as `excluded` (freetype/font rendering differs between the CI runner and other machines; measured 2026-12-07, design D4 item 4); the JSON they are drawn from is the compared evidence.

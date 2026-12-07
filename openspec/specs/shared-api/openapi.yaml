@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Indooro API
-  version: "2026.12.07"
+  version: "2026.12.07.1"
   summary: Shared HTTP contract of the Indooro backend (Quarkus) for the iOS client, the Admin Platform, and the customer web page.
   description: |
     Hand-reviewed contract for the current implementation in
@@ -1381,7 +1381,7 @@ paths:
           description: OpenSearch not reachable; rows that were not rejected beforehand are `unknown`. Nothing is cached; retrying the same request is safe.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/CatalogBulkResult" }
+              schema: { $ref: "#/components/schemas/CatalogBulkError" }
   /api/admin/products/{id}:
     get:
       tags: [admin-products]
