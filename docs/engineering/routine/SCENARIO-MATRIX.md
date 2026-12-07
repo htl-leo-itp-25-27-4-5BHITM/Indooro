@@ -108,7 +108,8 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-137 label-lab-aisle-figure-in-csv-export | 4 | 4 | 0 | 0 | 0 |
 | EP-163 reject-non-finite-figures-in-positioning-verdict | 6 | 6 | 0 | 0 | 0 |
 | EP-164 keep-items-before-first-header-in-legacy-pdf-to-json | 4 | 4 | 0 | 0 | 0 |
-| **Total** | 1651 | 1558 | 54 | 1 | 38 |
+| EP-117 make-by-ids-endpoint-init-non-trapping | 4 | 4 | 0 | 0 | 0 |
+| **Total** | 1655 | 1562 | 54 | 1 | 38 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -2452,3 +2453,14 @@ Status merged. Quelle: Tests gelesen, Review #582, CI backend-test auf e6c2b798.
 | EP-164 | Legacy conversion keeps item lines above the first header | Legacy and detailed parser agree | backend/indooro_server/src/test/java/at/htl/service/PdfImportServiceDetailedTest::legacyAndDetailedParserAgreeOnLayoutCodes |
 | EP-164 | Legacy conversion keeps item lines above the first header | A layout code above and below the first header | backend/indooro_server/src/test/java/at/htl/service/PdfImportServiceDetailedTest::legacyDedupKeepsFirstOccurrenceAcrossLeadBlock |
 | EP-164 | Legacy conversion keeps item lines above the first header | Text without lead items is unchanged | backend/indooro_server/src/test/java/at/htl/service/PdfImportServiceDetailedTest::legacyTextStartingWithHeaderIsUnchanged |
+
+## EP-117 make-by-ids-endpoint-init-non-trapping
+
+Status in review (PR draft #553). Quelle: Tests gelesen; Szenarien aus openspec/changes/make-by-ids-endpoint-init-non-trapping. `IndooroNetworkingTests` laufen nur im macOS-Job `swift-tests`; bis dahin nicht ausgefuehrt.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-117 | By-ids request refuses more than 100 ids without crashing | 101 distinct ids | IndooroNetworkingTests/ProductsByIdsEndpointTests::testHundredAndOneDistinctIdsThrow; ::testCountIsMeasuredOnDistinctIds (macOS job only) |
+| EP-117 | By-ids request refuses more than 100 ids without crashing | Duplicates do not count twice | IndooroNetworkingTests/ProductsByIdsEndpointTests::testDuplicatesDoNotCountTwice (macOS job only) |
+| EP-117 | By-ids request refuses more than 100 ids without crashing | Exactly 100 ids | IndooroNetworkingTests/ProductsByIdsEndpointTests::testHundredIdsAreAccepted (macOS job only) |
+| EP-117 | By-ids request refuses more than 100 ids without crashing | The limit matches the refresh batch size | IndooroNetworkingTests/ProductsByIdsEndpointTests::testMaxIDsMatchesRefreshBatchSize (macOS job only) |
