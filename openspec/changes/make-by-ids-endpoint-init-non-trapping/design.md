@@ -16,7 +16,7 @@ Cost: callers write `try`. There is no production caller yet, so the cost is zer
 
 **D3. Limit is measured after deduplication**, as today: 150 inputs that contain 100 distinct ids are valid.
 
-**D4. Linux.** Nothing portable changes, so nothing can move to Linux. The constant duplicated between `ProductsByIdsEndpoint.maxIDs` (Apple-only target) and `ShoppingListRefresh.batchSize` (portable target) is pinned by one macOS test (`IndooroNetworkingTests` can import `IndooroModels`; if the test target does not depend on it, the task adds the dependency in `Package.swift`, one line, otherwise the test compares against the literal 100 and the task says so).
+**D4. Linux.** Nothing portable changes, so nothing can move to Linux. The constant duplicated between `ProductsByIdsEndpoint.maxIDs` (Apple-only target) and `ShoppingListRefresh.batchSize` (portable target) is pinned by one macOS test (verified 2026-12-07: `IndooroNetworkingTests` depends only on `IndooroNetworking` and `IndooroTestSupport`, so the task adds `"IndooroModels"` to that target's dependencies in `Package.swift`, one token; `IndooroModels` is portable and builds on Apple too).
 
 ## Error cases
 
@@ -24,7 +24,7 @@ Cost: callers write `try`. There is no production caller yet, so the cost is zer
 
 ## Risks
 
-Low. A source-incompatible signature change; the only call sites are in `ProductsByIdsEndpointTests` (6 `ProductsByIdsEndpoint(` uses) and are updated in the same commit. Unverified until the macOS job runs: nothing here compiles on Linux.
+Low. A source-incompatible signature change; the only call sites are in `ProductsByIdsEndpointTests` (5 `ProductsByIdsEndpoint(` uses; three already sit inside `try query(...)`, so only `testHundredIdsAreAccepted` and `testRetryPolicyAndTimeout` need `throws` and `try`) and are updated in the same commit. Unverified until the macOS job runs: nothing here compiles on Linux.
 
 ## Open questions for the team
 
