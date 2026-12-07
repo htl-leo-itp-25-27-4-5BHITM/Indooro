@@ -23,6 +23,6 @@
 
 ## 4. Final verification
 
-- [ ] 4.1 `cd backend/indooro_server && ./mvnw -B verify` (one heavy build): green, including JaCoCo gates.
-- [ ] 4.2 `npx -y @fission-ai/openspec@1.3.1 validate extend-pdf-decoded-size-guard-to-patterns-and-type3 --strict` and `validate --all --strict`: pass.
-- [ ] 4.3 No `openapi.yaml`, `application.properties` or `pom.xml` diff: `git diff --stat origin/eng/integration` shows only the files named in `proposal.md`.
+- [x] 4.1 `cd backend/indooro_server && ./mvnw -B verify` (one heavy build): green, including JaCoCo gates.
+- [x] 4.2 `npx -y @fission-ai/openspec@1.3.1 validate extend-pdf-decoded-size-guard-to-patterns-and-type3 --strict` and `validate --all --strict`: pass.
+- [x] 4.3 No `openapi.yaml`, `application.properties` or `pom.xml` diff: `git diff --stat origin/eng/integration` shows only the files named in `proposal.md`.
