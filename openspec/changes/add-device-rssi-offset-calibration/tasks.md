@@ -31,8 +31,8 @@
 
 ## 5. Simulated fixture pair (only if EP-08 `add-simulation-lab-core` is merged; otherwise leave unticked and list in the PR)
 
-- [ ] 5.1 Generate two short recordings with the EP-08 generator: same layout, 4 beacons, same walk and seed, `device.offsetDb` 0 and -8, at most 60 KB each; commit under `swift/indooro-EinkaeuferFinal/NavigationFixtures/device-offsets/` with `README.md` (origin `simulated`, generator command, seed, "not a calibration of any real phone"). No external dataset, nothing from `research-data/`.
-- [ ] 5.2 Test `DeviceOffsetFixtureTests`: `fit` on the pair recovers -8 within 1.5 dB (provisional; record the actual value in the PR), the committed expected table decodes with origin `simulated`, and a test scans `NavigationFixtures/device-offsets/*.json` and fails on origin `measured`.
+- [x] 5.1 Generate two short recordings with the EP-08 generator: same layout, 4 beacons, same walk and seed, `device.offsetDb` 0 and -8, at most 60 KB each; commit under `swift/indooro-EinkaeuferFinal/NavigationFixtures/device-offsets/` with `README.md` (origin `simulated`, generator command, seed, "not a calibration of any real phone"). No external dataset, nothing from `research-data/`.
+- [x] 5.2 Test `DeviceOffsetFixtureTests`: `fit` on the pair recovers -8 within 1.5 dB (provisional; record the actual value in the PR), the committed expected table decodes with origin `simulated`, and a test scans `NavigationFixtures/device-offsets/*.json` and fails on origin `measured`.
 
 ## 6. App wiring (Lokal: macOS/Xcode)
 
