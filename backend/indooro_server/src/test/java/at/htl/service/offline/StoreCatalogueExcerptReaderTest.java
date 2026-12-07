@@ -53,6 +53,27 @@ class StoreCatalogueExcerptReaderTest {
     }
 
     @Test
+    void availabilityFieldsOfTheStoredDocumentAreReturnedUnchanged() throws Exception {
+        Product stored = new Product(1, "Brot", 1.0, "2/1/1/1", null, "S1");
+        stored.setAvailability("RELOCATED");
+        stored.setAvailabilityReason("OUT_OF_STOCK");
+        stored.setRelocatedLayoutCode("5/2/1/1");
+        stored.setAvailabilityUpdatedAt("2026-12-07T08:00:00Z");
+        when(client.search(any(SearchRequest.class), eq(Product.class))).thenReturn(
+                SearchResponse.<Product>searchResponseOf(b -> b.took(1).timedOut(false)
+                        .shards(sh -> sh.total(1).successful(1).failed(0))
+                        .hits(h -> h.hits(List.of(Hit.<Product>of(x -> x.id("1").source(stored).sort(List.of("1"))))))));
+
+        Product read = reader.read("S1").products().get(0);
+
+        assertEquals("RELOCATED", read.getAvailability());
+        assertEquals("OUT_OF_STOCK", read.getAvailabilityReason());
+        assertEquals("5/2/1/1", read.getRelocatedLayoutCode());
+        assertEquals("2/1/1/1", read.getLayoutCode());
+        assertEquals("2026-12-07T08:00:00Z", read.getAvailabilityUpdatedAt());
+    }
+
+    @Test
     void singlePage() throws Exception {
         indexWith(3);
         StoreCatalogueExcerptReader.Excerpt excerpt = reader.read("S1");
