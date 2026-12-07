@@ -102,7 +102,8 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-126 make-runaway-pdf-parse-threads-visible | 5 | 5 | 0 | 0 | 0 |
 | EP-131 make-aisle-label-at-total-for-non-finite-input | 3 | 3 | 0 | 0 | 0 |
 | EP-119 consolidate-backend-test-service-reachability-probes | 8 | 5 | 0 | 0 | 3 |
-| **Total** | 1621 | 1499 | 54 | 4 | 64 |
+| EP-121 stabilize-ios-store-card-opening-in-ui-tests | 7 | 4 | 0 | 1 | 2 |
+| **Total** | 1628 | 1503 | 54 | 5 | 66 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -2374,3 +2375,17 @@ Status merged-open-human-tasks. Quelle: Tests gelesen, CI `backend-test` 1463530
 | EP-119 | Backend tests probe service ports through one helper | The real test tree is clean | testsupport/ServiceProbeGuardTest::testTreeHasNoPrivateProbe |
 | EP-119 | Backend tests probe service ports through one helper | Outcomes of the converted classes are unchanged | partial (CI job 146353010858 per-class `Tests run` equal to baseline job 146274906320, `Skipped: 0` for the OpenSearch classes and DemoStoreSeederPostgresTest, suite 1906/0/0/1; task 3.2); no persistent test compares outcomes |
 | EP-119 | Backend tests probe service ports through one helper | Unreachable service keeps the CI rule after conversion | partial (decision logic by testsupport/OpenSearchAvailabilityTest::unreachableWithoutCiIsSkippedWithReasonNamingThePort, ::unreachableInCiFailsWithPortAndClassName; the per-class skip/fail runs of SearchQualityTest, ProductWriteVisibilityIntegrationTest, BelegplanImportOpenSearchTest are the one-time local check task 3.3, no test runs a converted class without OpenSearch) |
+
+## EP-121 stabilize-ios-store-card-opening-in-ui-tests
+
+Status merged-open-human-tasks (open: 6.2 number of consecutive green runs, 6.3 Lokal, 6.4 Mensch). Quelle: Suche im Testcode, Test gelesen, CI-Logs von #524 gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-121 | UI test readiness waits cope with slow simulator runs | One slow evaluation does not end the wait | IndooroUITestReadinessTests/ReadinessWaiterTests::testSlowFirstEvaluationDoesNotEndTheWait (29 s false, then true: `ready`, trace of 2); ::testSlowEvaluationPastBudgetStillGetsTheMinimumNumberOfLooks |
+| EP-121 | UI test readiness waits cope with slow simulator runs | A condition that never holds ends by budget after the minimum | IndooroUITestReadinessTests/ReadinessWaiterTests::testNeverTrueEndsByBudgetAfterMinimumEvaluations (reason `budgetAfterMinimum`, at least 3 evaluations, stops at the first evaluation ending at or after 30 s) |
+| EP-121 | UI test readiness waits cope with slow simulator runs | Slow evaluations end by the hard cap | IndooroUITestReadinessTests/ReadinessWaiterTests::testSlowEvaluationsEndByHardCapAfterThree (60 s each: reason `hardCap`, 3 evaluations, a fourth never starts) |
+| EP-121 | UI test readiness waits cope with slow simulator runs | Waiter terminates when the clock does not advance | IndooroUITestReadinessTests/ReadinessWaiterTests::testStoppedClockEndsAfterTwoHundredEvaluations (reason `hardCap`, 200 evaluations); ::testBackwardsClockIsClampedToZeroElapsed |
+| EP-121 | UI test readiness waits cope with slow simulator runs | Failure text carries the trace | partial: IndooroUITestReadinessTests/ReadinessWaiterTests::testSummaryContainsCountAndDurationsAndNoMockHint asserts the waiter summary (`3 Auswertungen`, 29.1/33.0/31.5 s, 150 s, no `Mock läuft`); the helper message in `MCindooroAppUITests/UITestSupport.swift` that embeds this summary has no test (UI-test code, compiled only by the macOS CI job) |
+| EP-121 | UI test readiness waits cope with slow simulator runs | A late card is reported as late | **fehlt** (the late re-check in `UITestSupport.openStoreLayout` runs only when a UI test fails; no test forces a timed-out wait with a card that appears during the diagnostics; assertable with a `-uiTesting` hook that delays the store card, test owed in the swift lane) |
+| EP-121 | UI test readiness waits cope with slow simulator runs | Readiness trace is visible in CI | partial: IndooroUITestReadinessTests/ReadinessWaiterTests::testTraceLineForReadyAndTimedOut asserts the exact line format; CI-Schritt evidence: swift-tests jobs 146352708719 and 146366300235 (two consecutive green runs on #524) each log 8 `READINESS karte-filialkarte ready` lines and 35 `READINESS` lines in total; no check counts one line per call |
