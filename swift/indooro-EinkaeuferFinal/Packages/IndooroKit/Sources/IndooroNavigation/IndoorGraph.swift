@@ -389,6 +389,39 @@ public final class IndoorGraph: Sendable {
         return best
     }
 
+    /// Mehrquellen-Dijkstra mit Anfangskosten und Kostenobergrenze (Kartenabgleich, map-matching D6).
+    /// Gleicher Heap und gleiche Bindung (Kosten, dann Knoten-ID) wie `distances(fromNodeID:)`; unbekannte Quellen
+    /// werden ignoriert, kein Knoten ueber `maxCost` wird aufgenommen.
+    func distances(from sources: [(nodeID: Int, cost: Float)], maxCost: Float) -> [Int: Float] {
+        struct Entry {
+            let cost: Float
+            let node: Int
+        }
+        var open = BinaryHeap<Entry>(areInIncreasingOrder: { lhs, rhs in
+            lhs.cost != rhs.cost ? lhs.cost < rhs.cost : lhs.node < rhs.node
+        })
+        var best: [Int: Float] = [:]
+        for source in sources where nodesByID[source.nodeID] != nil && source.cost <= maxCost {
+            if source.cost < (best[source.nodeID] ?? .greatestFiniteMagnitude) {
+                best[source.nodeID] = source.cost
+                open.push(Entry(cost: source.cost, node: source.nodeID))
+            }
+        }
+        var settled: Set<Int> = []
+        while let entry = open.pop() {
+            if !settled.insert(entry.node).inserted { continue }
+            for neighbor in adjacencyByNode[entry.node] ?? [] {
+                let tentative = entry.cost + neighbor.cost
+                guard tentative <= maxCost else { continue }
+                if tentative < (best[neighbor.neighborNodeID] ?? .greatestFiniteMagnitude) {
+                    best[neighbor.neighborNodeID] = tentative
+                    open.push(Entry(cost: tentative, node: neighbor.neighborNodeID))
+                }
+            }
+        }
+        return best
+    }
+
     /// Distanzen vom naechsten Knoten des Punktes zu allen erreichbaren Knoten.
     func distances(from point: SIMD2<Float>, floor: Int = 0) -> [Int: Float] {
         guard let node = nearestNode(to: point, floor: floor) else { return [:] }
