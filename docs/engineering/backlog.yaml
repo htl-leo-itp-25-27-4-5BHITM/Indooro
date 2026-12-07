@@ -124,7 +124,7 @@ changes:
   - {id: make-by-ids-endpoint-init-non-trapping, ep: EP-117, program: quality, wave: 6, cloud: 2, lane: swift, depends_on: [EP-79], soft: [], status: in-progress}
   - {id: return-problem-envelope-for-admin-bulk-and-index-errors, ep: EP-123, program: platform, wave: 6, cloud: 1, lane: backend-platform, depends_on: [EP-50], soft: [EP-67], status: merged-open-human-tasks}
   - {id: make-aisle-label-at-total-for-non-finite-input, ep: EP-131, program: simulation, wave: 6, cloud: 1, lane: beaconlab, depends_on: [EP-87], soft: [], status: merged-open-human-tasks}
-  - {id: label-lab-aisle-figure-in-csv-export, ep: EP-137, program: simulation, wave: 6, cloud: 1, lane: beaconlab, depends_on: [EP-87], soft: [EP-131], status: in-progress}
+  - {id: label-lab-aisle-figure-in-csv-export, ep: EP-137, program: simulation, wave: 6, cloud: 1, lane: beaconlab, depends_on: [EP-87], soft: [EP-131], status: merged-open-human-tasks}
   - {id: return-problem-envelope-for-availability-bulk-errors, ep: EP-128, program: platform, wave: 6, cloud: 1, lane: backend-platform, depends_on: [EP-123], soft: [EP-50, EP-67], status: in-progress}
   - {id: prove-jqwik-shrinking-and-seed-replay, ep: EP-125, program: quality, wave: 6, cloud: 1, lane: backend-platform, depends_on: [EP-68], soft: [EP-86, EP-92], status: merged}
   - {id: drop-unassertable-process-scenarios-from-specs, ep: EP-127, program: quality, wave: 6, cloud: 1, lane: docs, depends_on: [], soft: [EP-125, EP-04, EP-22, EP-40, EP-74, EP-79, EP-80], status: merged}

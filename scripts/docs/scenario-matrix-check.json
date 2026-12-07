@@ -16,8 +16,6 @@
   "allowedFehlt": [
     { "change": "EP-68", "scenario": "Failure shrinks to a small layout" },
     { "change": "EP-68", "scenario": "Replay of a failed property" },
-    { "change": "EP-80", "scenario": "The item becomes a stop" },
-    { "change": "EP-104", "scenario": "Coordinates arrive as strings" },
     { "change": "EP-121", "scenario": "A late card is reported as late" }
   ]
 }
