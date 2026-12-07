@@ -4,6 +4,7 @@ import type { Campaign, EvaluationOptions, MeasurementRun, PositioningConfig } f
 import { LeakageError, compareAlgorithms, runPositioning } from "./pipeline";
 import { TRUE_MODEL, makeBeacon, makeCampaign, makeRun, simulateHold, simulatePath } from "./testutil";
 import { budgetNote, perfBudgetMs } from "../test/perfBudget";
+import { deriveAisleModel } from "../spatial/spatialModel";
 
 const cfgOf = (algorithm: PositioningConfig["algorithm"], over: Partial<PositioningConfig> = {}): PositioningConfig => ({
   ...DEFAULT_POSITIONING_CONFIG,
@@ -399,5 +400,82 @@ describe("runPositioning – continuous truth track (EP-101; all data here is si
   it("dynamic lag is computed for a walk run with a track", () => {
     const r = runPositioning({ run: walk(), campaign, config: cfgOf("weighted-centroid"), options: { referenceMatching: "hold-or-nearest", toleranceSec: 1 } });
     expect(r.dynamic.lagSec === null || Number.isFinite(r.dynamic.lagSec)).toBe(true);
+  });
+});
+
+describe("runPositioning – aisle correctness (EP-87; all data here is simulated)", () => {
+  const shelf = (x: number) => ({ type: "shelf", x, y: 0, width: 2, height: 10 });
+  const layout = { gridSize: { width: 12, height: 10 }, elements: [shelf(0), shelf(5), shelf(10)] };
+  const model = deriveAisleModel(layout);
+  const campaign = makeCampaign({ beacons });
+  const posAt = (t: number) => ({ x: 2 + (8 * t) / 40, y: 5 });
+  const track = Array.from({ length: 41 }, (_, t) => ({ t, position: posAt(t) }));
+  const walk = (extra: Partial<MeasurementRun> = {}): MeasurementRun => ({
+    ...makeRun({ id: "sim", role: "evaluation", kind: "walk", samples: simulatePath(campaign, posAt, 0, 40), references: [], origin: "simulated" }),
+    continuousTruth: track,
+    ...extra,
+  });
+  const interp: EvaluationOptions = { referenceMatching: "interpolate", toleranceSec: 1 };
+  const base = { run: walk(), campaign, config: cfgOf("weighted-centroid"), options: interp };
+
+  it("with an aisle model the result has `aisle`, with the origin of the truth in the note", () => {
+    const r = runPositioning({ ...base, aisleModel: model });
+    expect(r.aisle).toBeDefined();
+    expect(r.aisle!.model.aisleCount).toBe(2);
+    expect(r.aisle!.epochsWithTruth).toBe(r.metrics.epochsWithTruth);
+    expect(r.aisle!.all.epochs + r.aisle!.truthOutsideAisle).toBe(r.aisle!.epochsWithTruth);
+    expect(r.aisle!.all.epochs).toBeGreaterThan(5);
+    expect(r.aisle!.note).toContain("SIMULIERT");
+    expect(r.aisle!.exploratory).toBe(true);
+    expect(r.warnings.some((w) => /keine Benchmark-Kennzahlen/.test(w))).toBe(true);
+  });
+
+  it("without a model the result object has no `aisle` key and the same configHash as before", () => {
+    const without = runPositioning(base);
+    expect("aisle" in without).toBe(false);
+    const withNull = runPositioning({ ...base, aisleModel: null });
+    expect("aisle" in withNull).toBe(false);
+    expect(withNull.configHash).toBe(without.configHash);
+    const strip = ({ computedAt: _c, ...rest }: typeof without) => rest;
+    expect(strip(withNull)).toEqual(strip(without));
+  });
+
+  it("a layout without aisles gives zero epochs and the note", () => {
+    const none = deriveAisleModel({ gridSize: { width: 12, height: 10 }, elements: [{ type: "shelf", x: 0, y: 0, width: 12, height: 10 }] });
+    const r = runPositioning({ ...base, aisleModel: none });
+    expect(r.aisle!.all.epochs).toBe(0);
+    expect(r.aisle!.all.correctShare).toBeNull();
+    expect(r.aisle!.note).toContain("Layout enthält keine Gänge");
+  });
+
+  it("a scale other than 1 m per cell adds the cell-grid warning, scale 1 does not", () => {
+    const half = makeCampaign({ beacons, metersPerUnit: 0.5 });
+    const r = runPositioning({ ...base, campaign: half, aisleModel: model });
+    expect(r.warnings.some((w) => /Gang-Auswertung in Zellen, nicht in Metern/.test(w))).toBe(true);
+    const one = runPositioning({ ...base, aisleModel: model });
+    expect(one.warnings.some((w) => /Gang-Auswertung in Zellen/.test(w))).toBe(false);
+  });
+
+  it("marker holds of a stationary run feed the walking figure", () => {
+    const at = { x: 3.5, y: 5 };
+    const run = holdRun(campaign, "hold", at, 60);
+    const r = runPositioning({ run, campaign, config: cfgOf("weighted-centroid"), options: opts, aisleModel: model });
+    expect(r.aisle!.all.epochs).toBeGreaterThan(0);
+    expect(r.aisle!.walking.epochs).toBe(0); // the whole run is one hold
+  });
+
+  it("the aisle figure depends on the layout only through the model; configHash tells the layouts apart", () => {
+    const a = runPositioning({ ...base, aisleModel: model });
+    const other = deriveAisleModel({ gridSize: { width: 12, height: 10 }, elements: [shelf(0), shelf(10)] });
+    const b = runPositioning({ ...base, aisleModel: other });
+    expect(a.configHash).not.toBe(b.configHash);
+    expect(a.configHash).not.toBe(runPositioning(base).configHash);
+  });
+
+  it("does not mutate its inputs", () => {
+    const frozen = { ...deepFreeze({ ...base, run: walk() }), aisleModel: deriveAisleModel(layout) }; // typed arrays cannot be frozen
+    const before = Array.from(frozen.aisleModel.aisleIndex);
+    expect(() => runPositioning(frozen)).not.toThrow();
+    expect(Array.from(frozen.aisleModel.aisleIndex)).toEqual(before);
   });
 });

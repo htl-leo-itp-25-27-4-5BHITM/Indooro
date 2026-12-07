@@ -18,9 +18,9 @@
 
 ## 2. Pipeline
 
-- [ ] 2.1 Tests in `src/positioning/pipeline.test.ts`: with `aisleModel` the result has `aisle`; without it the result object has no `aisle` key (`"aisle" in result` is false) and `configHash` is unchanged (no model); layout without aisles gives zero epochs and the note; `metersPerUnit` 0.5 adds the cell-grid warning; a simulated run with a continuous track gets `aisle` with the origin note.
-- [ ] 2.2 Add optional `aisleModel` to `RunPositioningArgs`; compute `aisle` after step 6 from `estimates` and `runHolds(run)`; add the warnings; `configHash` does not include the model (the layout is an input like the floor plan, covered by `campaign`; if reproducibility needs it, add `layoutSha` only when a model is given).
-- [ ] 2.3 `npx vitest run src/positioning` passes.
+- [x] 2.1 Tests in `src/positioning/pipeline.test.ts`: with `aisleModel` the result has `aisle`; without it the result object has no `aisle` key (`"aisle" in result` is false) and `configHash` is unchanged (no model); layout without aisles gives zero epochs and the note; `metersPerUnit` 0.5 adds the cell-grid warning; a simulated run with a continuous track gets `aisle` with the origin note.
+- [x] 2.2 Add optional `aisleModel` to `RunPositioningArgs`; compute `aisle` after step 6 from `estimates` and `runHolds(run)`; add the warnings; `configHash` does not include the model (the layout is an input like the floor plan, covered by `campaign`; if reproducibility needs it, add `layoutSha` only when a model is given).
+- [x] 2.3 `npx vitest run src/positioning` passes.
 
 ## 3. Layout document and CLI
 
