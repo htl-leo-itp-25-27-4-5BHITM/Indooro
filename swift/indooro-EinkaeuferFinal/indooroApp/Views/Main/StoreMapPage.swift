@@ -110,8 +110,14 @@ struct StoreMapPage: View {
             if openLastStoreLayoutIfRequested() {
                 return
             }
+            // A running shopping tour with a selected store always goes straight to that store's map.
+            // Without this, "Tour starten" could land here after the open request was already consumed
+            // and fall back to the store list for manually chosen stores.
+            let hasActiveTourStore = shoppingSessionManager.activeListID != nil && beaconManager.activeLayoutStore != nil
             withAnimation(.snappy(duration: 0.2)) {
-                isShowingStoreOverview = !(beaconManager.isActiveLayoutFromDetectedStore || hasOfflineStoreLayoutWithoutStoreList)
+                isShowingStoreOverview = !(beaconManager.isActiveLayoutFromDetectedStore
+                    || hasOfflineStoreLayoutWithoutStoreList
+                    || hasActiveTourStore)
             }
         }
         .onChange(of: beaconManager.mobileStores, initial: false) { _, _ in
@@ -131,6 +137,7 @@ struct StoreMapPage: View {
             }
         }
         .onChange(of: beaconManager.activeLayoutStore?.id, initial: false) { _, _ in
+            _ = openLastStoreLayoutIfRequested()
             resolvePendingAnchorScan()
         }
         .onChange(of: beaconManager.activeLayoutStoreSource, initial: false) { _, newValue in
@@ -333,11 +340,12 @@ struct StoreMapPage: View {
     @discardableResult
     private func openLastStoreLayoutIfRequested() -> Bool {
         guard pendingLastStoreLayoutOpenRequest != nil else { return false }
-        pendingLastStoreLayoutOpenRequest = nil
 
+        // Keep the request while the store is still loading; the active-store change retries it.
         guard beaconManager.activeLayoutStore != nil else {
             return false
         }
+        pendingLastStoreLayoutOpenRequest = nil
 
         pendingStoreSelectionID = nil
         clearSearchAndDismissKeyboard()
@@ -868,6 +876,7 @@ struct StoreMapPage: View {
                         product: product,
                         isInShoppingList: shoppingListManager.containsProduct(product),
                         navigateLabel: "Auf Karte zeigen",
+                        shelfName: ShelfLocationDescriptor.make(layoutCode: product.layoutCode, shelves: beaconManager.shelves)?.primary,
                         onNavigate: {
                             onNavigateToProduct(product)
                             clearSearchAndDismissKeyboard()
@@ -878,7 +887,8 @@ struct StoreMapPage: View {
             }
             .padding(IndooroTokens.Spacing.value14px)
         }
-        .frame(maxHeight: 320)
+        // minHeight: without it the card is squeezed below one row by the map layout and clips its text.
+        .frame(minHeight: 170, maxHeight: 320)
         .background(MapFloatingSurface())
     }
 
@@ -997,8 +1007,10 @@ struct StoreMapPage: View {
     private func targetNavigationCard(_ target: Product) -> some View {
         let isAlreadyInList = shoppingListManager.containsProduct(target)
         let shelfDescriptor = ShelfLocationDescriptor.make(layoutCode: target.layoutCode, shelves: beaconManager.shelves)
+        // While guidance runs the card drops the shelf lines (the guidance row repeats them) to leave room for the map.
+        let isGuiding = targetGuidance.isActive(for: target)
 
-        return VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value12px) {
+        return VStack(alignment: .leading, spacing: isGuiding ? IndooroTokens.Spacing.value8px : IndooroTokens.Spacing.value12px) {
             HStack(alignment: .top, spacing: IndooroTokens.Spacing.value12px) {
                 Image(systemName: "cart.circle.fill")
                     .font(.system(size: targetIconSize))
