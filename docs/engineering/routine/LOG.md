@@ -499,3 +499,5 @@ DONE  2026-12-07T03:16Z plan check-corpus-planner-plans-are-regenerated(EP-139) 
 DONE  2026-12-07T03:16Z plan label-lab-aisle-figure-in-csv-export(EP-137) pr=544 merged by session_01HmikhP6jqYiawLid3xN1E8 [skip ci] (independent review APPROVE after 5 fixes: consumer list incl. report.test.tsx/origins.test.ts, CLI.md:40, exact last-cell assertion, comma in unknown-origin label; openspec 187/0; CI contract green on b3922606; status ready, lane beaconlab)
 CLAIM 2026-12-07T03:16Z label-lab-aisle-figure-in-csv-export session_01HmikhP6jqYiawLid3xN1E8 (beaconlab lane free after EP-131 #532 merged 03:02Z; 3h load rule: npm run test:load in tasks)
 MERGE-READY 2026-12-07T03:16Z #540 (EP-136, head 2da865c8, Docs check green, independent review APPROVE with 14 mutations) -> slot 03:30Z session_01HmikhP6jqYiawLid3xN1E8
+CLAIM 2026-12-07T03:17Z run-sim-lab-checks-when-beacon-planner-changes(EP-138, planning) session_01HmikhP6jqYiawLid3xN1E8
+CLAIM 2026-12-07T03:17Z limit-admin-ui-route-js-in-bundle-budget(EP-142, planning) session_01HmikhP6jqYiawLid3xN1E8
