@@ -13,7 +13,7 @@
 ## 2. Matrix and no-regression
 
 - [x] 2.1 In `docs/engineering/routine/SCENARIO-MATRIX.md` replace the `**fehlt**` text of the rows `Failure shrinks to a small layout` and `Replay of a failed property` with `testsupport/JqwikFailureHandlingTest::<method>` (shrink and seed method, database replay and seed replay methods) and fix the counts of the EP-68 line (`fehlt` 2 to 0) and the total. Commit with `[skip ci]` only if it is the only file in that commit.
-- [ ] 2.2 `cd backend/indooro_server && ./mvnw -B test`: green, `target/surefire-reports` has `JqwikFailureHandlingTest` and no report for `ShrinkingHarnessFixture`.
+- [x] 2.2 `cd backend/indooro_server && ./mvnw -B test`: green, `target/surefire-reports` has `JqwikFailureHandlingTest` and no report for `ShrinkingHarnessFixture`. CI backend-test green on 5e21b75b (https://github.com/htl-leo-itp-25-27-4-5BHITM/Indooro/actions/runs/47740425508/job/146370374326); fixture excluded by name pattern (no *Test/*IT suffix).
 - [x] 2.3 `python3 -m unittest scripts/ci/test_scenario_gaps.py` (from the repository root, as `scripts/ci` tests are run): green, in particular `PropertyClassesRunWithTheNormalTestGoal`; and `python3 scripts/ci/check_test_inventory.py` exits 0.
 
 ## 3. Final verification

@@ -103,7 +103,8 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-131 make-aisle-label-at-total-for-non-finite-input | 3 | 3 | 0 | 0 | 0 |
 | EP-119 consolidate-backend-test-service-reachability-probes | 8 | 5 | 0 | 0 | 3 |
 | EP-121 stabilize-ios-store-card-opening-in-ui-tests | 7 | 4 | 0 | 1 | 2 |
-| **Total** | 1628 | 1512 | 54 | 3 | 59 |
+| EP-125 prove-jqwik-shrinking-and-seed-replay | 4 | 3 | 0 | 0 | 1 |
+| **Total** | 1632 | 1515 | 54 | 3 | 60 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -2389,3 +2390,14 @@ Status merged-open-human-tasks (open: 6.2 number of consecutive green runs, 6.3 
 | EP-121 | UI test readiness waits cope with slow simulator runs | Failure text carries the trace | partial: IndooroUITestReadinessTests/ReadinessWaiterTests::testSummaryContainsCountAndDurationsAndNoMockHint asserts the waiter summary (`3 Auswertungen`, 29.1/33.0/31.5 s, 150 s, no `Mock läuft`); the helper message in `MCindooroAppUITests/UITestSupport.swift` that embeds this summary has no test (UI-test code, compiled only by the macOS CI job) |
 | EP-121 | UI test readiness waits cope with slow simulator runs | A late card is reported as late | **fehlt** (the late re-check in `UITestSupport.openStoreLayout` runs only when a UI test fails; no test forces a timed-out wait with a card that appears during the diagnostics; assertable with a `-uiTesting` hook that delays the store card, test owed in the swift lane) |
 | EP-121 | UI test readiness waits cope with slow simulator runs | Readiness trace is visible in CI | partial: IndooroUITestReadinessTests/ReadinessWaiterTests::testTraceLineForReadyAndTimedOut asserts the exact line format; CI-Schritt evidence: swift-tests jobs 146352708719 and 146366300235 (two consecutive green runs on #524) each log 8 `READINESS karte-filialkarte ready` lines and 35 `READINESS` lines in total; no check counts one line per call |
+
+## EP-125 prove-jqwik-shrinking-and-seed-replay
+
+Status merged (open: 2.2 full mvn test, proven by CI backend-test on 5e21b75b). Quelle: Suche im Testcode, Test gelesen; PR #539.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-125 | Failure reporting and replay of property tests are proven by a deliberate failure | Deliberately failing property reports a shrunk sample and a seed | testsupport/JqwikFailureHandlingTest::failureReportsShrunkSampleAndSeedAndReplaysFromDatabaseAndSeed (first run: `Shrunk Sample`, `xs: [10]`, `seed` line via `seedOf`) |
+| EP-125 | Failure reporting and replay of property tests are proven by a deliberate failure | Same database replays the same failure | testsupport/JqwikFailureHandlingTest::failureReportsShrunkSampleAndSeedAndReplaysFromDatabaseAndSeed (second run on the same temp database: fails, `xs: [10]`, seed equals S) |
+| EP-125 | Failure reporting and replay of property tests are proven by a deliberate failure | Reported seed regenerates the same original sample | testsupport/JqwikFailureHandlingTest::failureReportsShrunkSampleAndSeedAndReplaysFromDatabaseAndSeed (third run with `jqwik.failures.after.default=PREVIOUS_SEED`: seed S and `Original Sample` equal the first run, `xs: [10]`) |
+| EP-125 | Failure reporting and replay of property tests are proven by a deliberate failure | Normal test goal does not run the fixture | partial: testsupport/JqwikFailureHandlingTest::fixtureNameIsNotSelectedByTheDefaultSurefirePatterns checks only the class name (no `Test`/`Tests`/`TestCase` suffix, no `$`); no test asserts the THEN (no surefire report for ShrinkingHarnessFixture, build not failing); scripts/ci/test_scenario_gaps.py::PropertyClassesRunWithTheNormalTestGoal::test_surefire_has_no_include_or_exclude_and_no_skip is a static pom check only |
