@@ -1,0 +1,139 @@
+name: Simulated outputs
+
+# Regenerates the committed outputs of the simulator generators and compares them with the committed files (EP-84).
+# Register: tools/sim-lab/generated-outputs.json; checker: scripts/ci/check_simulated_outputs.py. Everything compared
+# here is simulated or synthetic; nothing is a measurement by the team. CI never rewrites a committed file: a
+# difference fails the job and the regenerated files are uploaded as an artefact for a reviewed commit.
+#
+# fast  tier `pr` (corpus layouts gen-a/b/c and planner plans): pull requests that touch one of its inputs or outputs,
+#       the checker, the register or this file (decided from the register by `--affected`), and nightly
+# slow  tier `slow` (beacon-signal research run, about 11 minutes): nightly, on manual dispatch, on pull requests labelled
+#       `run-regenerate-gate`, and on pull requests that change the research outputs, the experiment script or the register.
+#       The paths filter below still applies, so a label alone starts it only on a pull request that touches a path of the
+#       list; otherwise use workflow_dispatch on the branch. Simulator internals alone do not start the slow job; the
+#       nightly run finds that drift.
+# The nightly schedule runs from the default branch only.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths:
+      - 'scripts/ci/check_simulated_outputs.py'
+      - 'tools/sim-lab/generated-outputs.json'
+      - '.github/workflows/simulated-outputs.yaml'
+      - 'tools/sim-lab/experiments/sprint_beacon_signal.py'
+      - 'docs/engineering/research/beacon-signal/sprint_simulation_results.json'
+      - 'docs/engineering/research/beacon-signal/figures/sim_*.png'
+      - 'tools/sim-lab/indooro_sim/bench/layoutgen.py'
+      - 'tools/sim-lab/indooro_sim/spatial.py'
+      - 'tools/sim-lab/indooro_sim/cli.py'
+      - 'tools/sim-lab/constraints.txt'
+      - 'tools/sim-lab/benchmark/corpus/layouts/gen-*.json'
+      - 'scripts/beacon-planner/plan.py'
+      - 'scripts/beacon-planner/candidates.py'
+      - 'scripts/beacon-planner/coverage.py'
+      - 'scripts/beacon-planner/layout.py'
+      - 'scripts/beacon-planner/outputs.py'
+      - 'scripts/beacon-planner/rule.py'
+      - 'scripts/beacon-planner/selection.py'
+      - 'tools/sim-lab/benchmark/corpus/plans/gen-*-planner.csv'
+  schedule:
+    - cron: '47 2 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: simulated-outputs-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  fast:
+    # a label event only matters to the slow job
+    if: github.event.action != 'labeled'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Decide whether this pull request touches the fast tier
+        id: decide
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            git fetch --no-tags origin "$BASE_REF"
+            python3 -I scripts/ci/check_simulated_outputs.py --affected --tier pr --base "origin/$BASE_REF" | tee -a "$GITHUB_OUTPUT"
+          else
+            echo "run=true" | tee -a "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-python@v5
+        if: steps.decide.outputs.run == 'true'
+        with:
+          python-version: '3.12'
+
+      - name: Install (pinned)
+        if: steps.decide.outputs.run == 'true'
+        run: pip install -c tools/sim-lab/constraints.txt -e "tools/sim-lab[dev,experiments]"
+
+      - name: Register is complete and every covering test exists
+        if: steps.decide.outputs.run == 'true'
+        run: python scripts/ci/check_simulated_outputs.py --check-register
+
+      - name: Regenerate tier pr and compare
+        if: steps.decide.outputs.run == 'true'
+        run: python scripts/ci/check_simulated_outputs.py --tier pr --out-dir "$RUNNER_TEMP/regenerated"
+
+      - uses: actions/upload-artifact@v4
+        if: failure() && steps.decide.outputs.run == 'true'
+        with:
+          name: regenerated-outputs-fast
+          path: ${{ runner.temp }}/regenerated
+          if-no-files-found: ignore
+
+  slow:
+    if: github.event.action != 'labeled' || github.event.label.name == 'run-regenerate-gate'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Decide whether this pull request touches the slow tier
+        id: decide
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          HAS_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'run-regenerate-gate') }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ] && [ "$HAS_LABEL" != "true" ]; then
+            git fetch --no-tags origin "$BASE_REF"
+            python3 -I scripts/ci/check_simulated_outputs.py --affected --tier slow --base "origin/$BASE_REF" | tee -a "$GITHUB_OUTPUT"
+          else
+            echo "run=true" | tee -a "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-python@v5
+        if: steps.decide.outputs.run == 'true'
+        with:
+          python-version: '3.12'
+
+      - name: Install (pinned)
+        if: steps.decide.outputs.run == 'true'
+        run: pip install -c tools/sim-lab/constraints.txt -e "tools/sim-lab[dev,experiments]"
+
+      - name: Regenerate tier slow (beacon-signal research run) and compare
+        if: steps.decide.outputs.run == 'true'
+        run: python scripts/ci/check_simulated_outputs.py --tier slow --out-dir "$RUNNER_TEMP/regenerated"
+
+      - uses: actions/upload-artifact@v4
+        if: failure() && steps.decide.outputs.run == 'true'
+        with:
+          name: regenerated-outputs-slow
+          path: ${{ runner.temp }}/regenerated
+          if-no-files-found: ignore
