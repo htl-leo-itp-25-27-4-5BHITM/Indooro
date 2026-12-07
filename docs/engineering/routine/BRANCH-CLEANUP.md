@@ -249,5 +249,5 @@ eng/plan-drop-unassertable-process-scenarios-from-specs 7bc614fd8dc3c86a1ef6b9ac
 eng/support-scenario-tests-batch9 1406e930de4b2874ce286385709f39cf8d624eb8
 eng/add-generator-validator-parity-check d033d4b83cdff3087ece824e7a55172842393369
 eng/fix-legacy-recipe-dropdown-flake-2 50e0a791dff2d586a54ed0e0828c8150cb4b3d8b
-eng/plan-stabilize-ios-store-card-opening-in-ui-tests 0ff767ede70ec74c6a17c124015cb5f7a76e3da3
+eng/plan-stabilize-ios-store-card-opening-in-ui-tests 4d9033fb3c743a5d70867c7f46a6f4ee4c027d07 (merged at 0ff767ed; later fast-forwarded by mistake, see LOG NOTE)
 ```
