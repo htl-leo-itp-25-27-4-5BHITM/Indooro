@@ -112,6 +112,7 @@ changes:
   - {id: split-editor-shared-contracts-chunk, ep: EP-111, program: quality, wave: 6, cloud: 1, lane: admin-ui, depends_on: [EP-100], soft: [EP-54, EP-112], status: merged}
   - {id: lazy-load-store-only-editor-panels, ep: EP-112, program: quality, wave: 6, cloud: 1, lane: editor, depends_on: [EP-111], soft: [EP-54, EP-55], status: in-progress}
   - {id: record-replay-binary-provenance, ep: EP-107, program: simulation, wave: 6, cloud: 1, lane: simlab, depends_on: [EP-05, EP-09], soft: [EP-26, EP-17, EP-60, EP-62], status: in-progress}
+  - {id: add-lab-aisle-correctness-metric, ep: EP-87, program: simulation, wave: 6, cloud: 1, lane: beaconlab, depends_on: [EP-11, EP-29, EP-101], soft: [EP-09], status: ready}
   - {id: add-generator-validator-parity-check, ep: EP-94, program: simulation, wave: 6, cloud: 1, lane: simlab, depends_on: [EP-58], soft: [EP-83, EP-68], status: in-progress}
 lanes:
   swift: "swift/indooro-EinkaeuferFinal/** : one writing session at a time"
