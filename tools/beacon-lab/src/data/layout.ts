@@ -42,6 +42,18 @@ function emptyPlan(fileName: string): FloorPlan {
 }
 
 /**
+ * Unwraps `{ "layout": {...} }` (the form returned by the layout/current endpoint) to the layout object itself.
+ * Anything else is returned unchanged. Changes no derivation rule.
+ */
+export function unwrapLayoutDocument(json: unknown): unknown {
+  if (json && typeof json === "object" && !Array.isArray(json)) {
+    const o = json as Record<string, unknown>;
+    if (o.layout && typeof o.layout === "object" && !Array.isArray(o.layout) && !Array.isArray(o.elements)) return o.layout;
+  }
+  return json;
+}
+
+/**
  * Parses an Indooro layout JSON (`shopName`, `gridSize`, `elements[]`), also inside the wrapper
  * `{ "layout": {...} }` returned by the layout/current endpoint.
  */
@@ -50,13 +62,7 @@ export function floorPlanFromIndooroLayout(
   fileName: string,
 ): { plan: FloorPlan; beacons: Beacon[]; issues: DataIssue[] } {
   const issues: DataIssue[] = [];
-  let root: unknown = json;
-  if (root && typeof root === "object" && !Array.isArray(root)) {
-    const o = root as Record<string, unknown>;
-    if (o.layout && typeof o.layout === "object" && !Array.isArray(o.layout) && !Array.isArray(o.elements)) {
-      root = o.layout;
-    }
-  }
+  const root: unknown = unwrapLayoutDocument(json);
   if (!root || typeof root !== "object" || Array.isArray(root) || !Array.isArray((root as Record<string, unknown>).elements)) {
     issues.push({
       severity: "error",

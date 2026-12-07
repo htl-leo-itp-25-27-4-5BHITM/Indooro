@@ -1,20 +1,20 @@
 ## 0. Preconditions
 
-- [ ] 0.1 Confirm EP-11, EP-29 and EP-101 are on `eng/integration`: `ls tools/beacon-lab/src/spatial/spatialModel.ts tools/beacon-lab/src/positioning/aisleMetrics.ts tools/beacon-lab/src/cli/headless.ts` and `grep -n usableContinuousTruth tools/beacon-lab/src/positioning/pipeline.ts`. If one is missing, stop.
-- [ ] 0.2 Check the merge freeze: `tools/beacon-lab/**` merges wait for the fix of the `ReportPage.test.tsx` flake (CLOUD-ROUTINE 3h). Read `routine/LOG.md` for its state. Implement and open the PR anyway; do not merge during the freeze and do not edit `ReportPage.test.tsx`.
-- [ ] 0.3 Boundary check (TD-18/TD-19): `grep -n -i "spread\|aisleProb\|confidence\|ECE" openspec/changes/add-lab-aisle-correctness-metric/specs/positioning-lab/spec.md` shows only the exclusion sentences. After implementing, `grep -n -i "spread\|aisleProb" tools/beacon-lab/src/positioning/aisleCorrectness.ts` gives 0 lines. If an acceptance needs the spread, stop and set the change `blocked-team`.
-- [ ] 0.4 Measure the size of `tools/beacon-lab/samples/*layout*` and the demo layout (`ls -l`); replace the 2 MB guess of design decision 5 with the measured maximum plus margin and write the number with command and date into design.md.
-- [ ] 0.5 Baseline: `cd tools/beacon-lab && npm ci --no-audit --no-fund && npx vitest run src/positioning src/cli src/report` passes. Write the result into the PR description.
-- [ ] 0.6 Create branch `eng/add-lab-aisle-correctness-metric` from `eng/integration`.
+- [x] 0.1 Confirm EP-11, EP-29 and EP-101 are on `eng/integration`: `ls tools/beacon-lab/src/spatial/spatialModel.ts tools/beacon-lab/src/positioning/aisleMetrics.ts tools/beacon-lab/src/cli/headless.ts` and `grep -n usableContinuousTruth tools/beacon-lab/src/positioning/pipeline.ts`. If one is missing, stop.
+- [x] 0.2 Check the merge freeze: `tools/beacon-lab/**` merges wait for the fix of the `ReportPage.test.tsx` flake (CLOUD-ROUTINE 3h). Read `routine/LOG.md` for its state. Implement and open the PR anyway; do not merge during the freeze and do not edit `ReportPage.test.tsx`.
+- [x] 0.3 Boundary check (TD-18/TD-19): `grep -n -i "spread\|aisleProb\|confidence\|ECE" openspec/changes/add-lab-aisle-correctness-metric/specs/positioning-lab/spec.md` shows only the exclusion sentences. After implementing, `grep -n -i "spread\|aisleProb" tools/beacon-lab/src/positioning/aisleCorrectness.ts` gives 0 lines. If an acceptance needs the spread, stop and set the change `blocked-team`.
+- [x] 0.4 Measure the size of `tools/beacon-lab/samples/*layout*` and the demo layout (`ls -l`); replace the 2 MB guess of design decision 5 with the measured maximum plus margin and write the number with command and date into design.md.
+- [x] 0.5 Baseline: `cd tools/beacon-lab && npm ci --no-audit --no-fund && npx vitest run src/positioning src/cli src/report` passes. Write the result into the PR description.
+- [x] 0.6 Create branch `eng/add-lab-aisle-correctness-metric` from `eng/integration`.
 
 ## 1. Types and pure metric (tests first)
 
-- [ ] 1.1 Add tests `tools/beacon-lab/src/positioning/aisleCorrectness.test.ts` for all scenarios of requirement "Evaluation results report aisle correctness from positions only" (8/1/1 split, failed in denominator, truth outside aisle, NaN position) on a two-aisle layout built in the test. Run `npx vitest run src/positioning/aisleCorrectness.test.ts`: fails.
-- [ ] 1.2 Add test for "Walking epochs are reported separately" (hold of 5 wrong epochs, 10 correct walking epochs) and for the "exploratory" scenario (30 epochs).
-- [ ] 1.3 Add types `AisleCorrectness`, `AisleShares4` and optional `EvaluationResult.aisle` and `Campaign.layoutDocument` to `tools/beacon-lab/src/core/types.ts`.
-- [ ] 1.4 Implement `tools/beacon-lab/src/positioning/aisleCorrectness.ts` with `computeAisleCorrectness(estimates, model, { holds, minEpochs })` using `aisleLabelAt` and `wilsonInterval`; no segmentation code. Tests 1.1 and 1.2 pass.
-- [ ] 1.5 Add an exported helper `unwrapLayoutDocument(json)` (accepts `{layout: {...}}`) in `src/data/layout.ts` or `src/spatial/spatialModel.ts` without changing any derivation rule; test "Wrapped layout documents are accepted".
-- [ ] 1.6 Consistency test: for the epochs of a fixture, `computeAisleCorrectness(...).all` equals `aisleShares(...)` of `aisleMetrics.ts` built from the same labels (same partition definition).
+- [x] 1.1 Add tests `tools/beacon-lab/src/positioning/aisleCorrectness.test.ts` for all scenarios of requirement "Evaluation results report aisle correctness from positions only" (8/1/1 split, failed in denominator, truth outside aisle, NaN position) on a two-aisle layout built in the test. Run `npx vitest run src/positioning/aisleCorrectness.test.ts`: fails.
+- [x] 1.2 Add test for "Walking epochs are reported separately" (hold of 5 wrong epochs, 10 correct walking epochs) and for the "exploratory" scenario (30 epochs).
+- [x] 1.3 Add types `AisleCorrectness`, `AisleShares4` and optional `EvaluationResult.aisle` and `Campaign.layoutDocument` to `tools/beacon-lab/src/core/types.ts`.
+- [x] 1.4 Implement `tools/beacon-lab/src/positioning/aisleCorrectness.ts` with `computeAisleCorrectness(estimates, model, { holds, minEpochs })` using `aisleLabelAt` and `wilsonInterval`; no segmentation code. Tests 1.1 and 1.2 pass.
+- [x] 1.5 Add an exported helper `unwrapLayoutDocument(json)` (accepts `{layout: {...}}`) in `src/data/layout.ts` or `src/spatial/spatialModel.ts` without changing any derivation rule; test "Wrapped layout documents are accepted".
+- [x] 1.6 Consistency test: for the epochs of a fixture, `computeAisleCorrectness(...).all` equals `aisleShares(...)` of `aisleMetrics.ts` built from the same labels (same partition definition).
 
 ## 2. Pipeline
 
