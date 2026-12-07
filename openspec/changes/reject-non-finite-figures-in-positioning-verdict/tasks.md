@@ -11,13 +11,13 @@
 
 ## 2. Fix
 
-- [ ] 2.1 In `scripts/field/positioning_verdict.py` add `import math`; make `_figure` return `float(value)` only when the result is finite, else `None`; catch `OverflowError` from `float(value)` (an integer above about 1.8e308) and return `None` too.
-- [ ] 2.2 In `qualify`, after computing `delta[key]`, return `None, f"{key} nicht berechenbar (keine gültigen Schätzungen oder Paare)"` when `not math.isfinite(delta[key])`.
-- [ ] 2.3 Task 1.1 passes.
+- [x] 2.1 In `scripts/field/positioning_verdict.py` add `import math`; make `_figure` return `float(value)` only when the result is finite, else `None`; catch `OverflowError` from `float(value)` (an integer above about 1.8e308) and return `None` too.
+- [x] 2.2 In `qualify`, after computing `delta[key]`, return `None, f"{key} nicht berechenbar (keine gültigen Schätzungen oder Paare)"` when `not math.isfinite(delta[key])`.
+- [x] 2.3 Task 1.1 passes.
 
 ## 3. Verification
 
-- [ ] 3.1 `python3 -I -m unittest discover -s scripts/field -p 'test_*.py'` passes.
-- [ ] 3.2 Re-run the reproduction of `proposal.md` (scratch dir outside the repo, `python3 -I`): `rejected` has three entries, verdict `EXPLORATIV`.
-- [ ] 3.3 `npx -y @fission-ai/openspec@1.3.1 validate reject-non-finite-figures-in-positioning-verdict --strict` and `validate --all --strict`.
+- [x] 3.1 `python3 -I -m unittest discover -s scripts/field -p 'test_*.py'` passes.
+- [x] 3.2 Re-run the reproduction of `proposal.md` (scratch dir outside the repo, `python3 -I`): `rejected` has three entries, verdict `EXPLORATIV`.
+- [x] 3.3 `npx -y @fission-ai/openspec@1.3.1 validate reject-non-finite-figures-in-positioning-verdict --strict` and `validate --all --strict`.
 - [ ] 3.4 (Mensch: archive order) `positioning-strategy` exists only in the unarchived change `add-positioning-strategy-interface`. Archive that change first, then this one. Do not run `openspec archive` in this change.
