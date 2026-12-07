@@ -97,6 +97,38 @@ test("a partial row that mentions fehlt in prose is not counted", () => {
   assert.deepEqual(checkMatrix(m, CONFIG), []);
 });
 
+test("fails when a summary row sits below the Total row, naming the row and line", () => {
+  const m = CLEAN.replace("| **Total** | 3 | 2 | 0 | 1 | 0 |", "| **Total** | 4 | 3 | 0 | 1 | 0 |\n| EP-03 late | 1 | 1 | 0 | 0 | 0 |");
+  const r = checkMatrix(m, CONFIG);
+  assert.deepEqual(codes(r), ["SUMMARY_ROW_AFTER_TOTAL"]);
+  assert.equal(r[0].line, 9);
+  assert.match(r[0].detail, /EP-03 late/);
+  assert.match(r[0].detail, /Total at line 8/);
+});
+
+test("a summary row below Total is reported once even when Total is otherwise right", () => {
+  const m = CLEAN.replace("| **Total** | 3 | 2 | 0 | 1 | 0 |", "| **Total** | 3 | 2 | 0 | 1 | 0 |\n| EP-03 late | 1 | 1 | 0 | 0 | 0 |\n| EP-04 later | 1 | 1 | 0 | 0 | 0 |");
+  assert.deepEqual(codes(checkMatrix(m, CONFIG)).filter((c) => c === "SUMMARY_ROW_AFTER_TOTAL").length, 2);
+});
+
+test("fails when Total differs from the column sum of the summary rows, per column", () => {
+  const m = CLEAN.replace("| **Total** | 3 | 2 | 0 | 1 | 0 |", "| **Total** | 4 | 2 | 1 | 1 | 0 |");
+  const r = checkMatrix(m, CONFIG);
+  assert.deepEqual(codes(r), ["TOTAL_SUM_MISMATCH", "TOTAL_SUM_MISMATCH"]);
+  assert.match(r[0].detail, /Scenarios: Total says 4, rows sum to 3/);
+  assert.match(r[1].detail, /Tagged: Total says 1, rows sum to 0/);
+  assert.equal(r[0].line, 8);
+});
+
+test("a Total that equals the column sum raises no sum finding", () => {
+  assert.ok(!codes(checkMatrix(CLEAN, CONFIG)).includes("TOTAL_SUM_MISMATCH"));
+});
+
+test("a row below Total is not counted into the sum, so Total stays wrong-sum-free only when it matches rows above", () => {
+  const m = CLEAN.replace("| **Total** | 3 | 2 | 0 | 1 | 0 |", "| **Total** | 3 | 2 | 0 | 1 | 0 |\n| EP-03 late | 1 | 1 | 0 | 0 | 0 |");
+  assert.deepEqual(codes(checkMatrix(m, CONFIG)), ["SUMMARY_ROW_AFTER_TOTAL"]);
+});
+
 function run(args) {
   return spawnSync(process.execPath, [SCRIPT, ...args], { encoding: "utf8" });
 }
