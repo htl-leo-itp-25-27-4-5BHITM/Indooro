@@ -22,6 +22,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = REPO_ROOT / "swift" / "indooro-EinkaeuferFinal" / "NavigationFixtures"
 SAMPLES_VALID = REPO_ROOT / "recording" / "schema" / "samples" / "valid"
 T0 = 1_795_000_000.0
+# Gueltige /3-Kopfzeilen aus den Konformanz-Beispielen (der strenge Pruefer kennt je Herkunft Pflichtfelder).
+SAMPLE_HEADERS = {"simulated": "v3-simulated.jsonl", "external": "v3-external.jsonl", "measured": "v3-measured-minimal.jsonl"}
 
 
 def render(*records):
@@ -56,7 +58,11 @@ def session(role="evaluation", t=T0, origin=None, schema="indooro-recording/2"):
 
 def track_walk(origin, seconds=40, schema="indooro-recording/3", with_session=True):
     """Aufnahme mit einer kontinuierlichen truth-Zeile je Sekunde und ohne getippte Marker."""
-    records = [session(origin=origin, schema=schema)] if with_session else []
+    records = []
+    if with_session and schema == "indooro-recording/3" and origin in SAMPLE_HEADERS:
+        records.append(json.loads((SAMPLES_VALID / SAMPLE_HEADERS[origin]).read_text(encoding="utf-8").splitlines()[0]))
+    elif with_session:
+        records.append(session(origin=origin, schema=schema))
     records += [meas(T0 + s) for s in range(seconds)]
     records += [truth(T0 + s, None, float(s), 2.0, kind="continuous") for s in range(seconds)]
     return sorted(records, key=lambda record: record["t"])
