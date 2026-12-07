@@ -37,7 +37,7 @@ Hinweis: `npm run` schreibt bei manchen Einstellungen eigene Kopfzeilen auf stdo
 | `--meters-per-unit ZAHL` | Meter pro Layout-Einheit. Der Maßstab bleibt **unbestätigt**, solange `--confirm-scale` fehlt. |
 | `--confirm-scale NOTIZ` | Maßstab bestätigen, die Notiz (wie wurde vor Ort geprüft) ist Pflicht und darf nicht leer sein. Nur dann sind Fehler in Metern (`m`), sonst in Layout-Einheiten (`LE`). |
 | `--out DATEI` | Ergebnis in die Datei schreiben (stdout bleibt leer). |
-| `--format json\|csv` | `json` (Standard) oder `csv` (eine Zeile wie `resultsToCsv`). |
+| `--format json\|csv` | `json` (Standard) oder `csv` (eine Zeile wie `resultsToCsv`; mit Gang-Auswertung zusätzlich die Spalte `aisle_label`). |
 | `--include-estimates` | Schätzungen je Epoche im JSON mitliefern. |
 | `--now ISO` | Feste Uhrzeit. Alle IDs stammen aus Inhalts-Hashes; mit `--now` ist die Ausgabe für gleiche Eingaben byte-identisch. |
 | `--git-commit HASH` | Wird als `tool.gitCommit` eingetragen. |
@@ -80,7 +80,7 @@ Gang-Auswertung (EP-87): Mit `--layout` bekommt jedes Ergebnis den optionalen Bl
 Zähler `correct`/`wrong`/`undecided`/`failed`, Anteil nur für gehende Epochen, `exploratory`, `note`). Die Gänge kommen aus der Layout-Datei über das gemeinsame
 räumliche Modell (kein zweites Segmentierungsverfahren). Der Block liest nur Wahrheits- und Schätzposition, setzt keine Schwelle und hat kein Gate. Mit `--demo-plan`
 fehlt der Schlüssel (Ausgabe sonst unverändert), und stderr nennt „Gang-Auswertung: kein Layout mit Regalen“. Die Zahlen sind eine Lab-Näherung, bei simulierter
-Wahrheit `simulated`; Definition und Unterschiede zu `field_stats.py` stehen in `docs/METRICS.md` („Gang korrekt“).
+Wahrheit `simulated`. Im CSV (`--format csv`) trägt jede Zeile mit Gang-Wert die letzte Spalte `aisle_label` mit Herkunft und Hinweis, z. B. `SIMULIERT · Lab-Näherung` (leer ohne Gang-Wert; ohne Layout gibt es die Spalte nicht). Definition und Unterschiede zu `field_stats.py` stehen in `docs/METRICS.md` („Gang korrekt“).
 
 `origin`, `metrics.unit`, `warnings` und `configHash` jedes Ergebnisses stammen unverändert aus der Pipeline. **Zahlen auf synthetischen Daten
 sind simuliert** (`cli.resolved.simulated: true`), Zahlen auf Fremddaten sind extern. Nur mit echten Geräten vom Team aufgenommene Daten

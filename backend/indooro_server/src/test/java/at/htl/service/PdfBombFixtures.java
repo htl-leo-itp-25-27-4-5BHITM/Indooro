@@ -371,6 +371,19 @@ final class PdfBombFixtures {
         }
     }
 
+    /** {@code pages} pages that all use one {@code fontMegabytes} MiB TrueType program (F1) and one small Type 3 font (F2). */
+    static byte[] sharedFontAndType3ManyPages(int pages, int fontMegabytes) throws IOException {
+        try (PDDocument doc = new PDDocument()) {
+            COSDictionary font = trueTypeFont(repeated(doc, fontMegabytes, "\u0000"));
+            COSDictionary type3 = type3Font(plain(doc, "500 0 0 0 100 100 d1 0 0 100 100 re f"), true);
+            for (int i = 0; i < pages; i++) {
+                pageWith(doc, COSName.FONT, dict(n("F1"), font, n("F2"), type3),
+                        "BT /F1 12 Tf 10 700 Td (A) Tj ET BT /F2 12 Tf 10 600 Td (a) Tj ET");
+            }
+            return save(doc);
+        }
+    }
+
     /** {@code pages} pages, each with its own TrueType font whose program is {@code fontMegabytes} MiB. */
     static byte[] distinctFontsOnPages(int pages, int fontMegabytes) throws IOException {
         try (PDDocument doc = new PDDocument()) {
