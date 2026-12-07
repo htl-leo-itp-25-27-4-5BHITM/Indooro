@@ -273,8 +273,8 @@ def test_case_count_below_min_cases_fails_with_both_numbers(monkeypatch):
 
 
 def test_deleting_a_case_below_min_cases_fails(monkeypatch):
-    monkeypatch.setitem(DOC, "cases", DOC["cases"][:-1])
     count = len(DOC["cases"])
+    monkeypatch.setitem(DOC, "cases", DOC["cases"][:-1])
     with pytest.raises(AssertionError, match=rf"layout parity: {count - 1} cases, minCases is {DOC['minCases']}"):
         test_case_count_and_summary(None)
 
