@@ -12,7 +12,7 @@ import { gzipSync } from "node:zlib";
 
 const scriptsDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../scripts");
 const script = path.join(scriptsDir, "check-bundle-budget.mjs");
-type Budgets = Record<"initialJS" | "totalJS" | "css", { raw: number; gzip: number }>;
+type Budgets = Record<"initialJS" | "totalJS" | "css", { raw: number; gzip: number }> & { routeJS: { raw: number; gzip: number; routes: Record<string, { raw: number; gzip: number }> } };
 const budgets = JSON.parse(readFileSync(path.join(scriptsDir, "bundle-budget.json"), "utf8")) as Budgets;
 
 type ManifestChunk = { file: string; isEntry?: boolean; imports?: string[]; dynamicImports?: string[] };
@@ -160,7 +160,7 @@ test("exceeding a gzip limit alone is reported for that metric only", () => {
   assert.equal(result.status, 1);
   assert.match(result.stderr, new RegExp(`css\\.gzip: \\d+ exceeds budget ${budgets.css.gzip} bytes`));
   assert.doesNotMatch(result.stderr, /css\.raw/);
-  assert.doesNotMatch(result.stderr, /JS\./);
+  assert.doesNotMatch(result.stderr, /^\w+JS\./m);
 });
 
 test("a value exactly on the limit passes", () => {
@@ -206,7 +206,15 @@ test("a build without css throws No assets counted for css", () => {
 test("bundle-budget.json guard (D-14): initialJS stays at or below 300000 raw and is never raised, totals are positive integers", () => {
   assert.ok(budgets.initialJS.raw <= 300000 && budgets.initialJS.gzip <= 125550);
   for (const group of Object.values(budgets)) {
-    for (const value of Object.values(group)) assert.ok(Number.isSafeInteger(value) && value > 0);
+    for (const [name, value] of Object.entries(group)) {
+      if (name === "routes") {
+        for (const entry of Object.values(value as Record<string, { raw: number; gzip: number }>)) {
+          for (const limit of Object.values(entry)) assert.ok(Number.isSafeInteger(limit) && limit > 0);
+        }
+        continue;
+      }
+      assert.ok(Number.isSafeInteger(value) && (value as number) > 0);
+    }
   }
 });
 
@@ -216,4 +224,21 @@ test("bundle-budget.json guard (D-14): initialJS stays at or below 300000 raw an
 test("bundle-budget.json pins the committed initialJS values 300000 raw and 100000 gzip: a raise fails here until a TD-id is cited", () => {
   assert.ok(budgets.initialJS.raw <= 300000, `initialJS.raw ${budgets.initialJS.raw} was raised above 300000; needs a TD-id`);
   assert.ok(budgets.initialJS.gzip <= 100000, `initialJS.gzip ${budgets.initialJS.gzip} was raised above 100000; needs a TD-id`);
+});
+
+// EP-142: the ceiling is pinned like initialJS. Per-route entries may be lowered freely; a raise of the ceiling needs a TD-id.
+test("bundle-budget.json pins the routeJS ceiling at 405000 raw and 135000 gzip: a raise fails here until a TD-id is cited", () => {
+  assert.ok(budgets.routeJS.raw <= 405000, `routeJS.raw ${budgets.routeJS.raw} was raised above 405000; needs a TD-id`);
+  assert.ok(budgets.routeJS.gzip <= 135000, `routeJS.gzip ${budgets.routeJS.gzip} was raised above 135000; needs a TD-id`);
+});
+
+test("a route above its own committed limit exits 1 and names the route", () => {
+  const fixture = smallFixture();
+  const limit = budgets.routeJS.routes["src/Dashboard.tsx"].raw;
+  fixture.manifest["index.html"].dynamicImports = ["src/Dashboard.tsx"];
+  fixture.manifest["src/Dashboard.tsx"] = { file: "assets/Dashboard.js" };
+  fixture.files["assets/Dashboard.js"] = sized(limit, 7);
+  const result = run(fixture);
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /routeJS\.raw: \d+ exceeds budget \d+ bytes \(route src\/Dashboard\.tsx\)/);
 });

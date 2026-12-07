@@ -1,6 +1,7 @@
 // Pure gate logic of `npm run check:bundle` (no file access). `check-bundle-budget.mjs` reads dist and prints.
 // Decision D-14 (docs/engineering/CLOUD-ROUTINE.md 3d): initialJS is the load-time gate and is never raised by the
 // routine; totalJS and css are size budgets; a lazy chunk above CHUNK_WARN_RAW needs a note in the PR.
+// routeJS is the ceiling for every route; routeJS.routes (manifest key -> {raw, gzip}) holds one limit per page (EP-142).
 
 export const CHUNK_WARN_RAW = 150000;
 const REQUIRED = ["initialJS", "totalJS", "css"];
@@ -74,15 +75,31 @@ export function verdicts(measured, budgets) {
     return value;
   };
   const groups = [...REQUIRED, ...OPTIONAL.filter((group) => budgets[group] !== undefined)];
+  const routeLimits = budgets.routeJS?.routes ?? {};
   for (const group of groups) {
     const entries = group === "routeJS" ? Object.entries(measured.routeJS) : [["", measured[group]]];
     for (const metric of ["raw", "gzip"]) {
-      const max = limit(group, metric);
+      const ceiling = limit(group, metric);
+      if (group === "routeJS") {
+        for (const [key, entry] of Object.entries(routeLimits)) {
+          const value = entry?.[metric];
+          if (!Number.isSafeInteger(value) || value <= 0 || value > ceiling) throw new Error(`Invalid budget: routeJS.routes.${key}.${metric}`);
+        }
+      }
       for (const [name, size] of entries) {
+        const max = group === "routeJS" ? (routeLimits[name]?.[metric] ?? ceiling) : ceiling;
         if (size[metric] <= max) continue;
         const subject = group === "routeJS" ? ` (route ${name})` : group === "chunkJS" ? ` (${size.file})` : "";
         messages.push(`${group}.${metric}: ${size[metric]} exceeds budget ${max} bytes${subject}`);
       }
+    }
+  }
+  if (budgets.routeJS !== undefined) {
+    for (const key of Object.keys(measured.routeJS)) {
+      if (!routeLimits[key]) warnings.push(`warning: route ${key} has no own routeJS limit, checked against the ceiling ${budgets.routeJS.raw}`);
+    }
+    for (const key of Object.keys(routeLimits)) {
+      if (!measured.routeJS[key]) warnings.push(`warning: routeJS.routes has an entry for ${key} but the build has no such route`);
     }
   }
   if (measured.chunkJS.raw > CHUNK_WARN_RAW) {

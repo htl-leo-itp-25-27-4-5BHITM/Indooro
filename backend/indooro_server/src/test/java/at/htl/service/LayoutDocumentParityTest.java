@@ -26,6 +26,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -158,14 +159,22 @@ class LayoutDocumentParityTest {
         int min = file.get("minCases").asInt();
         final int divergentCount = divergent;
         tests.add(DynamicTest.dynamicTest("case count and summary", () -> {
-            assertTrue(total >= min, "layout parity: " + total + " cases, minCases is " + min
-                    + "; deleting cases needs a visible change of minCases in the same file");
+            checkCaseCount(total, min);
             System.out.println("layout parity: " + total + " cases, " + divergentCount + " divergent (" + String.join(", ", divergenceIds) + ")");
         }));
         return tests.stream();
     }
 
+    static void checkCaseCount(int total, int min) {
+        assertTrue(total >= min, "layout parity: " + total + " cases, minCases is " + min
+                + "; deleting cases needs a visible change of minCases in the same file");
+    }
+
     private void checkCase(JsonNode c) {
+        checkCase(c, MESSAGES);
+    }
+
+    private void checkCase(JsonNode c, Map<String, JsonNode> messages) {
         String id = c.get("id").asText();
         String expected = c.get("expect").get("java").asText();
         Verdict actual = publish(layoutOf(c));
@@ -174,12 +183,74 @@ class LayoutDocumentParityTest {
             throw mismatch(id, rule, expected, actual);
         }
         if (!actual.accepted()) {
-            String text = MESSAGES.get(c.get("message").asText()).get("text").asText();
+            String text = messages.get(c.get("message").asText()).get("text").asText();
             if (!actual.message().endsWith(text)) {
                 throw new AssertionFailedError("parity mismatch: case " + id + " (rule " + rule + "): the message must end with '" + text
                         + "' but is '" + actual.message() + "' [step " + actual.step() + "]. " + FIX);
             }
         }
+    }
+
+    // ---- negative controls (EP-140): one deliberate drift per test, the guard must fail with a useful message
+
+    private static ObjectNode caseCopy(String id) {
+        for (JsonNode c : file.get("cases")) {
+            if (c.get("id").asText().equals(id)) {
+                return (ObjectNode) c.deepCopy();
+            }
+        }
+        throw new IllegalStateException("no case " + id);
+    }
+
+    @Test
+    void unmutatedControlCasesPass() {
+        checkCase(caseCopy("id-duplicate"));
+        checkCase(caseCopy("elements-5000"));
+    }
+
+    /** Mutation: the listed literal of message id-duplicate is reworded; the real validator message no longer ends with it. */
+    @Test
+    void rewordedMessageLiteralFailsNamingTheCase() {
+        Map<String, JsonNode> reworded = new HashMap<>(MESSAGES);
+        ObjectNode message = (ObjectNode) MESSAGES.get("id-duplicate").deepCopy();
+        message.put("text", ".id ist mehrfach vorhanden.");
+        reworded.put("id-duplicate", message);
+        AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> checkCase(caseCopy("id-duplicate"), reworded));
+        assertTrue(error.getMessage().contains("parity mismatch: case id-duplicate"), error.getMessage());
+        assertTrue(error.getMessage().contains("the message must end with '.id ist mehrfach vorhanden.'"), error.getMessage());
+        assertTrue(error.getMessage().contains("(rule id-duplicate)"), error.getMessage());
+    }
+
+    /** Mutation: expect.java of a rejected case says accept (as if the rule had been loosened or the fixture is wrong). */
+    @Test
+    void wrongExpectJavaAcceptFailsNamingTheCase() {
+        ObjectNode drifted = caseCopy("id-duplicate");
+        ((ObjectNode) drifted.get("expect")).put("java", "accept");
+        AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> checkCase(drifted));
+        assertTrue(error.getMessage().contains("parity mismatch: case id-duplicate"), error.getMessage());
+        assertTrue(error.getMessage().contains("fixture expects java=accept, validator gave reject"), error.getMessage());
+        assertTrue(error.getMessage().contains("step validate"), error.getMessage());
+        assertTrue(error.getMessage().contains("LayoutDocumentValidator"), error.getMessage());
+    }
+
+    /** Mutation: expect.java of an accepted case says reject (as if the backend rule had been tightened). */
+    @Test
+    void wrongExpectJavaRejectFailsNamingTheCase() {
+        ObjectNode drifted = caseCopy("elements-5000");
+        ((ObjectNode) drifted.get("expect")).put("java", "reject");
+        AssertionFailedError error = assertThrows(AssertionFailedError.class, () -> checkCase(drifted));
+        assertTrue(error.getMessage().contains("parity mismatch: case elements-5000"), error.getMessage());
+        assertTrue(error.getMessage().contains("fixture expects java=reject, validator gave accept"), error.getMessage());
+    }
+
+    /** Mutation: minCases one above the number of cases (a case was deleted without lowering minCases visibly). */
+    @Test
+    void fewerCasesThanMinCasesFails() {
+        int total = file.get("cases").size();
+        AssertionError error = assertThrows(AssertionError.class, () -> checkCaseCount(total, total + 1));
+        assertTrue(error.getMessage().contains("layout parity: " + total + " cases, minCases is " + (total + 1)), error.getMessage());
+        assertTrue(error.getMessage().contains("deleting cases needs a visible change of minCases"), error.getMessage());
+        checkCaseCount(total, total);
     }
 
     @TestFactory
