@@ -33,6 +33,11 @@
 - **WHEN** `validate` runs
 - **THEN** it is accepted
 
+#### Scenario: Format error wins over alias duplicate
+- **GIVEN** a layout with `{beaconId:"B1"}` and `{beaconId:"B1 ", major:1}` (major without minor)
+- **WHEN** `validate` runs
+- **THEN** the message is `elements[1] benoetigt Major und Minor gemeinsam.`, not the alias message, because the alias check runs after every other check of the element
+
 #### Scenario: Existing rejections keep their message
 - **GIVEN** two beacons with the same `identityKey`, or the same `beaconId` string, or the same uuid, major and minor under different ids
 - **WHEN** `validate` runs
