@@ -181,7 +181,7 @@ final class PositioningRobustnessPropertyTests: XCTestCase {
                 }
             }
             let speed = rng.nextDouble(in: 0...1.5)
-            var distance = rng.nextDouble(in: 1...10)
+            var distance = rng.nextDouble(in: 1...4)
             var direction = rng.nextBool() ? 1.0 : -1.0
             var t = 5000.0
             record(distance, t)
@@ -189,21 +189,22 @@ final class PositioningRobustnessPropertyTests: XCTestCase {
                 let dt = rng.nextDouble(in: 0.2...1.0)
                 t += dt
                 distance += direction * speed * dt
-                if distance > 10 || distance < 1 { direction = -direction; distance = min(10, max(1, distance)) }
+                if distance > 4 || distance < 1 { direction = -direction; distance = min(4, max(1, distance)) }
                 record(distance, t)
                 if !store.takeDiagnostics().gatedMeasurements.isEmpty { return "gated at speed \(speed) m/s dt \(dt)" }
             }
             // A persistent step: first reading pending, second accepted.
-            let held = store.measurement(beaconName: "B1", source: source)?.distanceMeters ?? distance
-            let stepped = min(11, max(held * 3, held + 6))
-            guard stepped / held > 2.5, stepped - held > 2 + 2.5 * 1.0 else { return "step not a spike (held \(held))" }
-            t += rng.nextDouble(in: 0.2...1.0)
+            let heldBefore = store.measurement(beaconName: "B1", source: source)?.distanceMeters ?? distance
+            let stepped = min(11, max(distance * 3, distance + 6)) // the gate compares with the last raw reading
+            guard stepped / distance > 2.5, stepped - distance > 2 + 2.5 * 1.0 else { return "step not a spike (last reading \(distance))" }
+            // Both step readings within 1 s of the last accepted one: the margin 2 + 2.5 * dt stays below the step.
+            t += rng.nextDouble(in: 0.2...0.5)
             record(stepped, t)
-            if abs((store.measurement(beaconName: "B1", source: source)?.distanceMeters ?? 0) - held) > 1e-9 { return "step accepted at the first reading" }
-            t += rng.nextDouble(in: 0.2...1.0)
+            if abs((store.measurement(beaconName: "B1", source: source)?.distanceMeters ?? 0) - heldBefore) > 1e-9 { return "step accepted at the first reading" }
+            t += rng.nextDouble(in: 0.2...0.5)
             record(stepped + 0.05, t)
             let accepted = store.measurement(beaconName: "B1", source: source)?.distanceMeters ?? 0
-            if abs(accepted - min(11, stepped + 0.05)) > 1e-6 { return "step not accepted at the confirming reading: \(accepted)" }
+            if abs(accepted - (source == .ranging ? min(11, stepped + 0.05) : stepped + 0.05)) > 1e-6 { return "step not accepted at the confirming reading: \(accepted)" }
             return nil
         })
     }

@@ -148,6 +148,7 @@ public final class PositioningPipeline {
     /// Letzter Tick mit projizierter Position (Quelle des Zustands `lastKnown`); `nil` nach `unknown` und nach Reset.
     private var lastLiveAt: TimeInterval?
     private var lastLivePoint: SIMD2<Float>?
+    private var tickDroppedBeacon: String?
 
     public init(
         store: BeaconMeasurementStore,
@@ -187,6 +188,8 @@ public final class PositioningPipeline {
         samples: RSSISampleBuffer,
         at timestamp: TimeInterval
     ) -> PositioningTick {
+        lastTickDiagnostics = PositioningDiagnostics()
+        tickDroppedBeacon = nil
         for name in beaconNames {
             let values = samples.samples[name] ?? []
             // Pro Beacon genau eine Quelle: mit frischem Ranging werden RSSI-Samples verworfen.
@@ -197,9 +200,13 @@ public final class PositioningPipeline {
         }
 
         store.expireStaleMeasurements(at: timestamp)
-        return store.solveTick(at: timestamp) { measurements in
+        let result = store.solveTick(at: timestamp) { measurements in
             solve(measurements: measurements, timestamp: timestamp)
         }
+        var diagnostics = store.takeDiagnostics()
+        diagnostics.droppedBeacon = tickDroppedBeacon
+        lastTickDiagnostics = diagnostics
+        return result
     }
 
     private func solve(measurements: [BeaconAnchorMeasurement], timestamp: TimeInterval) -> PositioningTick {
@@ -220,6 +227,7 @@ public final class PositioningPipeline {
             )
         }
 
+        tickDroppedBeacon = solved.droppedBeaconName
         let confidence = Self.clamp(0.45 * baseConfidence + 0.55 * solved.confidence, min: 0, max: 1)
         lastSolvedPoint = solved.point
 

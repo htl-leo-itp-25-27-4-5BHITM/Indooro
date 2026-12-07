@@ -49,6 +49,53 @@ final class BeaconPositionSolver {
             return nil
         }
 
+        // Order independent: sort by name, then by values, so that sums and ties do not depend on the input order.
+        let ordered = usable.sorted { lhs, rhs in
+            if lhs.beaconName != rhs.beaconName { return lhs.beaconName < rhs.beaconName }
+            if lhs.distanceMeters != rhs.distanceMeters { return lhs.distanceMeters < rhs.distanceMeters }
+            if lhs.anchorPoint.x != rhs.anchorPoint.x { return lhs.anchorPoint.x < rhs.anchorPoint.x }
+            if lhs.anchorPoint.y != rhs.anchorPoint.y { return lhs.anchorPoint.y < rhs.anchorPoint.y }
+            if lhs.quality != rhs.quality { return lhs.quality < rhs.quality }
+            return lhs.ageSeconds < rhs.ageSeconds
+        }
+        let regular = solveSet(ordered, previousEstimate: previousEstimate)
+        guard config.outlierRejection,
+              ordered.count >= max(config.minBeaconCountForRejection, config.minBeaconCountForSolution + 1) else {
+            return regular
+        }
+
+        // Leave-one-out (design D2): the beacon with the largest residual (ties: lowest name, `ordered` is sorted and
+        // the comparison is strict) is dropped when it is clearly inconsistent and the reduced solution fits clearly better.
+        var worstIndex = 0
+        var worstResidual: Float = -1
+        for (index, measurement) in ordered.enumerated() {
+            let error = abs(simd_length(regular.point - measurement.anchorPoint) - measurement.distanceMeters)
+            if error > worstResidual {
+                worstResidual = error
+                worstIndex = index
+            }
+        }
+        guard worstResidual > config.solverRejectResidualMeters else {
+            return regular
+        }
+        var reducedSet = ordered
+        let dropped = reducedSet.remove(at: worstIndex)
+        let reduced = solveSet(reducedSet, previousEstimate: previousEstimate)
+        guard reduced.residualMeters <= config.solverRejectImprovementFactor * regular.residualMeters else {
+            return regular
+        }
+        return BeaconPositionEstimate(
+            point: reduced.point,
+            residualMeters: reduced.residualMeters,
+            geometryScore: reduced.geometryScore,
+            confidence: reduced.confidence,
+            usedBeaconCount: reduced.usedBeaconCount,
+            droppedBeaconName: dropped.beaconName
+        )
+    }
+
+    /// Regular solve over an already filtered and sorted set (at least `minBeaconCountForSolution` measurements).
+    private func solveSet(_ usable: [BeaconAnchorMeasurement], previousEstimate: SIMD2<Float>?) -> BeaconPositionEstimate {
         let centroid = weightedCentroid(for: usable)
         var point = initialGuess(centroid: centroid, previousEstimate: previousEstimate)
 
