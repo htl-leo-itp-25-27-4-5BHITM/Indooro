@@ -197,9 +197,27 @@
    "lab": "accepts"
   }
  },
+ "invalid/v3-sync-label-combining-scalar": {
+  "valid": false,
+  "rule": "sync-label-grammar",
+  "line": 5,
+  "readers": {
+   "swift": "accepts",
+   "lab": "accepts"
+  }
+ },
  "invalid/v3-truth-continuous-with-marker": {
   "valid": false,
   "rule": "R6",
+  "line": 5,
+  "readers": {
+   "swift": "accepts",
+   "lab": "accepts"
+  }
+ },
+ "invalid/v3-truth-marker-combining-scalar": {
+  "valid": false,
+  "rule": "marker-grammar",
   "line": 5,
   "readers": {
    "swift": "accepts",

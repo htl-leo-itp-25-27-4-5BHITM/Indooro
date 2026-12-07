@@ -109,6 +109,29 @@ class AdminProductResourceTest {
 
     @Test
     @TestSecurity(user = "admin", roles = "admin")
+    void passesTheAvailabilityFilterOfEachValueToPagedSearch() throws Exception {
+        stubStore();
+        for (String value : List.of("AVAILABLE", "UNAVAILABLE", "RELOCATED")) {
+            when(openSearchService.searchAdminProductsPage(null, 0, 20, "id", null, value, STORE_ID.toString(), STORE_CODE))
+                    .thenReturn(new CommonDtos.PageResponse<>(List.of(), 0, 20, 3));
+            given().queryParam("page", 0).queryParam("availability", value).queryParam("storeCode", STORE_CODE)
+                    .when().get("/api/admin/products").then().statusCode(200).body("totalElements", equalTo(3));
+            verify(openSearchService).searchAdminProductsPage(null, 0, 20, "id", null, value, STORE_ID.toString(), STORE_CODE);
+        }
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void rejectsInvalidAvailabilityValueAndTheUnpagedForm() {
+        stubStore();
+        given().queryParam("page", 0).queryParam("availability", "SOLD").queryParam("storeCode", STORE_CODE)
+                .when().get("/api/admin/products").then().statusCode(400);
+        given().queryParam("availability", "UNAVAILABLE").queryParam("storeCode", STORE_CODE)
+                .when().get("/api/admin/products").then().statusCode(400);
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
     void rejectsUnknownSortValue() {
         stubStore();
         given().queryParam("page", 0).queryParam("sort", "price").queryParam("storeCode", STORE_CODE)

@@ -6,6 +6,7 @@ import { gaussian, mulberry32 } from "../core/random";
 import type {
   Beacon,
   Campaign,
+  DataOrigin,
   FloorPlan,
   MeasurementRun,
   PathLossModel,
@@ -74,7 +75,7 @@ export function makeRun(opts: {
   kind?: RunKind;
   samples?: RssiSample[];
   references?: ReferencePoint[];
-  origin?: "real" | "synthetic";
+  origin?: DataOrigin;
   sha256?: string;
 }): MeasurementRun {
   const id = opts.id ?? "run";

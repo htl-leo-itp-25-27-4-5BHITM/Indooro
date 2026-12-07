@@ -69,8 +69,76 @@ export function runHolds(run: Pick<MeasurementRun, "kind" | "references" | "samp
 
 export type TruthResolver = (t: number) => Point | null;
 
-/** Precomputes holds/sorted refs once; use this when resolving many epochs. */
-export function makeTruthResolver(refs: readonly ReferencePoint[], opts: EvaluationOptions, holdsOverride?: Hold[]): TruthResolver {
+/**
+ * Truth at time t from a continuous truth track: linear interpolation between the two neighbouring points inside
+ * [first t, last t] (both included), null outside (no extrapolation, no clamping). Equal times are kept; an exact hit
+ * returns the first of them (lower bound), between points with equal times the next point is returned.
+ * Same rule as Swift `TruthTrack.position(at:)` and, for strictly increasing t, `np.interp` in the Python benchmark;
+ * shared vectors: recording/schema/truth-at-time-vectors.json. `track` is sorted and finite when it comes from the
+ * import; any other input is sorted (stable) and filtered here.
+ */
+export function trackTruthAt(track: readonly ReferencePoint[], t: number): Point | null {
+  if (!Number.isFinite(t) || track.length === 0) return null;
+  const pts = isCleanTrack(track) ? track : validRefs(track);
+  if (pts.length === 0 || t < pts[0].t || t > pts[pts.length - 1].t) return null;
+  let lo = 0;
+  let hi = pts.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (pts[mid].t < t) lo = mid + 1;
+    else hi = mid;
+  }
+  const next = pts[lo];
+  if (next.t === t || lo === 0) return { ...next.position };
+  const prev = pts[lo - 1];
+  const span = next.t - prev.t;
+  if (!(span > 0)) return { ...next.position };
+  const f = (t - prev.t) / span;
+  return {
+    x: prev.position.x + f * (next.position.x - prev.position.x),
+    y: prev.position.y + f * (next.position.y - prev.position.y),
+  };
+}
+
+/** Sorted, finite: no copy needed. Checked once per call in O(n); tracks are small and the check short-circuits. */
+const cleanCache = new WeakSet<readonly ReferencePoint[]>();
+function isCleanTrack(track: readonly ReferencePoint[]): boolean {
+  if (cleanCache.has(track)) return true;
+  let prev = -Infinity;
+  for (const r of track) {
+    if (!Number.isFinite(r.t) || !Number.isFinite(r.position?.x) || !Number.isFinite(r.position?.y) || r.t < prev) return false;
+    prev = r.t;
+  }
+  cleanCache.add(track);
+  return true;
+}
+
+/**
+ * The continuous truth track of a run if it may be used as truth: only for the origins `simulated` and `external`.
+ * Any other origin (including a `--origin real` override of a simulated file) gets an empty track, so simulator
+ * truth can never pass as a field reference.
+ */
+export function usableContinuousTruth(run: Pick<MeasurementRun, "origin"> & { continuousTruth?: ReferencePoint[] }): ReferencePoint[] {
+  if (run.origin !== "simulated" && run.origin !== "external") return [];
+  return run.continuousTruth ?? [];
+}
+
+/**
+ * Precomputes holds/sorted refs once; use this when resolving many epochs. A non-empty `track` (continuous truth)
+ * is consulted first: inside its time range it wins over markers, outside the marker rules apply.
+ */
+export function makeTruthResolver(
+  refs: readonly ReferencePoint[],
+  opts: EvaluationOptions,
+  holdsOverride?: Hold[],
+  track?: readonly ReferencePoint[],
+): TruthResolver {
+  const markerTruth = makeMarkerResolver(refs, opts, holdsOverride);
+  if (!track || track.length === 0) return markerTruth;
+  return (t: number): Point | null => trackTruthAt(track, t) ?? markerTruth(t);
+}
+
+function makeMarkerResolver(refs: readonly ReferencePoint[], opts: EvaluationOptions, holdsOverride?: Hold[]): TruthResolver {
   const sorted = validRefs(refs);
   const holds = holdsOverride ?? stationaryHolds(sorted);
   const tol = Number.isFinite(opts.toleranceSec) ? Math.max(0, opts.toleranceSec) : 0;

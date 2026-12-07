@@ -14,6 +14,7 @@ from . import BENCH_ROOT, LABEL, ORIGIN
 
 EXIT_OK, EXIT_REGRESSION, EXIT_STALE = 0, 4, 5
 GATE_FAMILY = "mismatched"
+MIN_STRATUM_STORES = 2
 
 
 def load_rule(path: Optional[Path] = None) -> dict:
@@ -28,7 +29,8 @@ def baseline_entries(result: dict) -> dict:
     """The part of a result a baseline keeps: per strategy (id, pipeline revision) the scenario and family aggregates."""
     entries = []
     for info in result["strategies"]:
-        aggs = [{"scenario": a["scenario"], "family": a["family"], "metrics": a["metrics"], "cells": a["cells"], "runs": a["runs"]}
+        aggs = [{"scenario": a["scenario"], "family": a["family"], "metrics": a["metrics"], "cells": a["cells"], "runs": a["runs"],
+                 **({"archetype": a["archetype"], "stores": a["stores"]} if a.get("archetype") else {})}
                 for a in result["aggregates"] if a["strategy"] == info["id"]]
         entries.append({"strategy": info["id"], "pipelineRevision": info["pipelineRevision"], "aggregates": aggs})
     return {"corpusVersion": result["corpus"]["version"], "corpusSha256": result["corpus"]["sha256"], "entries": entries}
@@ -49,9 +51,9 @@ def make_baseline(results: List[dict], reason: str, previous: Optional[dict]) ->
             "changeReason": reason.strip(), "suites": dict(sorted(suites.items()))}
 
 
-def _lookup(aggs: List[dict], scenario: Optional[str], family: Optional[str]) -> Optional[dict]:
+def _lookup(aggs: List[dict], scenario: Optional[str], family: Optional[str], archetype: Optional[str] = None) -> Optional[dict]:
     for a in aggs:
-        if a["scenario"] == scenario and a["family"] == family:
+        if a["scenario"] == scenario and a["family"] == family and a.get("archetype") == archetype:
             return a
     return None
 
@@ -88,10 +90,14 @@ def check(result: dict, baseline: dict, rule: dict) -> Tuple[int, List[str]]:
         for a in result["aggregates"]:
             if a["strategy"] != sid:
                 continue
-            if a["scenario"] is None and a["family"] != GATE_FAMILY:
+            arch = a.get("archetype")
+            if arch and a.get("stores", 0) < MIN_STRATUM_STORES:      # a stratum of one store says little about the archetype (EP-83 D7)
+                lines.append(f"exploratory: {sid} archetype={arch} has {a.get('stores', 0)} store, reported and not gated")
                 continue
-            base = _lookup(match["aggregates"], a["scenario"], a["family"])
-            where = f"scenario={a['scenario']}" if a["scenario"] else f"family={a['family']}"
+            if a["scenario"] is None and a["family"] != GATE_FAMILY and not arch:
+                continue
+            base = _lookup(match["aggregates"], a["scenario"], a["family"], arch)
+            where = f"archetype={arch}" if arch else f"scenario={a['scenario']}" if a["scenario"] else f"family={a['family']}"
             if base is None:
                 lines.append(f"new: {sid} {where} has no baseline aggregate")
                 continue

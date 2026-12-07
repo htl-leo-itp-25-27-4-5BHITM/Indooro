@@ -180,7 +180,12 @@ class AdminProductBulkTest {
                 .thenReturn(savedResult(2));
 
         post(TWO, PILOT_CODE, key).statusCode(503)
-                .body("saved", equalTo(0), "unknown", equalTo(2), "rows[0].status", equalTo("unknown"));
+                .body("saved", equalTo(0), "unknown", equalTo(2), "rows[0].status", equalTo("unknown"),
+                        "code", equalTo("SERVICE_UNAVAILABLE"),
+                        "correlationId", org.hamcrest.Matchers.notNullValue(),
+                        "title", equalTo("Dienst nicht erreichbar"),
+                        "type", equalTo("about:blank"),
+                        "instance", equalTo("/api/admin/products/bulk"));
 
         // The retry with the same key must really write, not replay the 503.
         post(TWO, PILOT_CODE, key).statusCode(200)
@@ -348,8 +353,39 @@ class AdminProductBulkTest {
         stubStores();
         when(productKeyIndex.findOwners(eq(PILOT_CODE), any())).thenThrow(new IOException("down"));
 
-        post("[" + keyed(1, "AB-1") + "]", PILOT_CODE, null).statusCode(503).body("unknown", equalTo(1));
+        post("[" + keyed(1, "AB-1") + "]", PILOT_CODE, null).statusCode(503)
+                .body("unknown", equalTo(1), "code", equalTo("SERVICE_UNAVAILABLE"),
+                        "correlationId", org.hamcrest.Matchers.notNullValue(),
+                        "title", equalTo("Dienst nicht erreichbar"),
+                        "type", equalTo("about:blank"),
+                        "instance", equalTo("/api/admin/products/bulk"));
         verify(openSearchService, never()).indexProducts(anyList());
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void transportFailureHonoursProblemJsonAccept() throws IOException {
+        stubStores();
+        when(openSearchService.indexProducts(anyList())).thenThrow(new IOException("lost response"));
+
+        var plain = post(TWO, PILOT_CODE, null).statusCode(503).contentType("application/json")
+                .extract().jsonPath();
+        var problem = given().contentType("application/json").accept("application/problem+json").body(TWO)
+                .queryParam("storeCode", PILOT_CODE)
+                .when().post("/api/admin/products/bulk").then()
+                .statusCode(503).contentType("application/problem+json")
+                .body("status", equalTo(503), "code", equalTo("SERVICE_UNAVAILABLE"),
+                        "correlationId", org.hamcrest.Matchers.notNullValue(),
+                        "title", equalTo("Dienst nicht erreichbar"),
+                        "type", equalTo("about:blank"),
+                        "instance", equalTo("/api/admin/products/bulk"),
+                        "unknown", equalTo(2))
+                .body(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("lost response")))
+                .extract().jsonPath();
+        for (String member : List.of("status", "code", "title", "type", "instance", "detail", "error", "unknown",
+                "method", "path")) {
+            org.junit.jupiter.api.Assertions.assertEquals((Object) plain.get(member), (Object) problem.get(member), member);
+        }
     }
 
     private ValidatableResponse post(String body, String storeCode, String idempotencyKey) {

@@ -42,6 +42,7 @@ public class LayoutUnderlayService {
 
     @Transactional
     public LayoutUnderlayDtos.Response save(UUID storeId, LayoutUnderlayDtos.SaveRequest request) {
+        access.requireWrite();
         checkStore(storeId);
         if (request == null) throw new BadRequestException("Grundrissdaten fehlen.");
         StoreEntity store = stores.lockStore(storeId);
@@ -105,6 +106,7 @@ public class LayoutUnderlayService {
 
     @Transactional
     public void delete(UUID storeId) {
+        access.requireWrite();
         checkStore(storeId);
         StoreEntity store = stores.lockStore(storeId);
         LayoutUnderlayEntity entity = repository.findByIdOptional(storeId)

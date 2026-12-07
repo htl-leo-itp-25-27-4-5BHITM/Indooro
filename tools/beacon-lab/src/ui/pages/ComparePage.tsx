@@ -4,6 +4,7 @@ import type { EvaluationOptions, MeasurementRun } from "../../core/types";
 import { distanceUnit, toDisplayDistance } from "../../core/units";
 import { downloadText } from "../../data/export";
 import { FloorPlanMap, ReferenceLayer } from "../../map";
+import { aisleModelForCampaign } from "../../positioning/aisleCorrectness";
 import { compareAlgorithms, type ComparisonResult } from "../../positioning/pipeline";
 import { BarChart, BoxPlot, CdfChart } from "../charts";
 import { Button, Callout, Card, EmptyState, PageHeader, Spinner, Tabs, TextInput } from "../components";
@@ -89,7 +90,7 @@ export function ComparePage() {
     // let the spinner paint before the (synchronous) computation
     setTimeout(() => {
       try {
-        const comparison = compareAlgorithms({ run, campaign, options, calibrationRuns: calRuns, configs: configs.map((c) => c.config) });
+        const comparison = compareAlgorithms({ run, campaign, options, calibrationRuns: calRuns, configs: configs.map((c) => c.config), aisleModel: aisleModelForCampaign(campaign) });
         setComputed({ comparison, configs: configs.map((c) => ({ ...c, config: cloneConfig(c.config) })), options, runId: run.id, generatedAt: new Date().toISOString() });
         setVisible(Object.fromEntries(configs.map((c) => [c.id, true])));
       } catch (e) {

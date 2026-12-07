@@ -72,6 +72,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mobile/stores/{storeId}/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Offers valid today (store-local day, Europe/Vienna) of an active, released store.
+         * @description Only offers whose state is VALID and whose product still exists in the store (and whose stored productKey, if any, equals the product's key). At most 200 entries, sorted by validTo, then productName. `placement` is null when no place resolves against the active layout; `routeStop` is true only when the offer is flagged and a place was resolved. Unknown, inactive or unreleased stores answer 404. When the product catalogue is unreachable the answer is 503 (no list without product names).
+         */
+        get: operations["listMobileStoreOffers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/mobile/stores/{storeId}/offline-package/manifest": {
         parameters: {
             query?: never;
@@ -318,6 +338,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/products/by-ids": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Several products of one store by id, in the shopper view.
+         * @description Returns the products with the given ids in request order; unknown ids are absent. Same store parameters and fail-closed store scope as the other public product reads. Products are in the shopper view: a `RELOCATED` product carries its temporary shelf as `layoutCode`. At most 100 distinct ids; more, or a non-numeric id, is a 400.
+         */
+        get: operations["getProductsByIds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/products/{id}": {
         parameters: {
             query?: never;
@@ -555,7 +595,7 @@ export interface paths {
         put?: never;
         /**
          * Copy products into the next version index (products_vN) and verify document counts.
-         * @description Deletes nothing. The source index, existing versions and the alias stay unchanged; on a count mismatch the target is kept and the request fails with 500.
+         * @description Deletes nothing. The source index, existing versions and the alias stay unchanged; an unreachable OpenSearch answers 503, and on a count mismatch the target is kept and the request fails with 500.
          */
         post: operations["reindexProducts"];
         delete?: never;
@@ -746,7 +786,7 @@ export interface paths {
         put?: never;
         /**
          * Give a Keycloak user admin-UI access with a role and scope.
-         * @description store-manager needs storeId, region-manager needs regionId, admin has neither. Region and store must be active. One active assignment per Keycloak subject (409 otherwise). Writes an audit entry USER_ACCESS/CREATE.
+         * @description store-manager, store-editor and store-viewer need storeId, region-manager needs regionId, admin has neither. Region and store must be active. One active assignment per Keycloak subject (409 otherwise). Writes an audit entry USER_ACCESS/CREATE.
          */
         post: operations["createAccessAssignment"];
         delete?: never;
@@ -824,6 +864,26 @@ export interface paths {
          * @description Store-scoped variant of `POST /api/products/bulk`. storeId or storeCode is required and the caller needs scope on that store. Items naming another store are reported as failed rows. An identical Idempotency-Key and body replays the stored answer (header `Idempotent-Replay: true`); a reused key with another body or store returns 409.
          */
         post: operations["bulkImportAdminProducts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/products/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record availability or a temporary relocation of up to 500 products of one store.
+         * @description Partial update: only the four availability fields of the addressed products change (never name, price or home `layoutCode`). Each item addresses one product by `id` or by `productKey` (exactly one). `AVAILABLE` removes all four fields. Failed rows carry `REASON_CODE: German text` in `reason` (`ADDRESS_INVALID`, `KEY_INVALID`, `KEY_CHECKDIGIT`, `KEY_TOO_LONG`, `PRODUCT_NOT_FOUND`, `AVAILABILITY_INVALID`, `REASON_REQUIRED`, `REASON_NOT_ALLOWED`, `TARGET_REQUIRED`, `TARGET_NOT_ALLOWED`, `TARGET_INVALID`, `TARGET_SAME_AS_HOME`, `DUPLICATE_ROW`). The operation sets state, so a retry is safe. Without an active layout only the format of the target is checked and the response `message` says so.
+         */
+        post: operations["setAdminProductAvailability"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1390,8 +1450,31 @@ export interface paths {
         /**
          * Activate a version and archive the previously active one.
          * @description Rejects layouts whose element IDs cannot be decoded by iOS as positive numeric IDs at most 9007199254740991 or whose shelf layoutCode disagrees with its category and section.
+         *     Each activation that changes the ACTIVE version appends one publication record (kind ROLLBACK when the version was ARCHIVED, else PUBLISH). Activating the version that is already ACTIVE changes nothing (200, no record, `activatedAt` and the mobile ETag unchanged). The optional body carries a note and `expectedActiveLayoutId`; when that id differs from the current ACTIVE version (or there is none) the answer is 409 with an error text starting `PUBLISH_BASE_CONFLICT:`.
          */
         post: operations["activateStoreLayoutVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stores/{storeId}/layout/publications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Publication history of the store layout, newest first.
+         * @description Append-only records of every activation that changed the ACTIVE version. History starts at deployment (no backfill).
+         */
+        get: operations["listStoreLayoutPublications"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1457,6 +1540,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stores/{storeId}/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Offers of the store, sorted by validTo ascending, then id.
+         * @description `state` is derived on the store-local day (Europe/Vienna): upcoming before validFrom, valid from validFrom to validTo inclusive, expired after validTo, withdrawn by status. `warnings` never block anything: OFFER_NOT_CHEAPER, PRODUCT_MISSING, PLACEMENT_NO_SHELF.
+         */
+        get: operations["listStoreOffers"];
+        put?: never;
+        /**
+         * Create an offer.
+         * @description 400 reason codes (ApiErrorResponse.code): OFFER_LABEL_INVALID, OFFER_PRICE_INVALID, OFFER_PERIOD_INVALID (validTo before validFrom or before today, more than 366 days), OFFER_PRODUCT_UNKNOWN, NO_ACTIVE_LAYOUT (placement without active layout), PLACEMENT_NO_SHELF (placement or routeStop without a matching shelf). 409 OFFER_OVERLAP names the id and period of the other offer. The product document and its regular price are never changed. Audit entry OFFER/CREATE.
+         */
+        post: operations["createStoreOffer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stores/{storeId}/offers/{offerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+                offerId: components["parameters"]["OfferIdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace an ACTIVE offer (same rules as create; the offer itself is ignored by the overlap check).
+         * @description An offer id of another store answers 404. A withdrawn offer answers 409. Audit entry OFFER/UPDATE.
+         */
+        put: operations["updateStoreOffer"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stores/{storeId}/offers/{offerId}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+                offerId: components["parameters"]["OfferIdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw an offer. Idempotent; withdrawing twice writes one audit entry (OFFER/WITHDRAW). */
+        post: operations["withdrawStoreOffer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stores/{storeId}/catalog/import-sessions": {
         parameters: {
             query?: never;
@@ -1474,6 +1626,48 @@ export interface paths {
          * @description Classifies every row as NEW, CHANGED, UNCHANGED or REJECTED and every own product that is in no row as MISSING. At most 10000 rows, request at most 8 MiB. Errors carry the message prefix `CODE: text` (NO_ACTIVE_LAYOUT 409, CATALOG_TOO_LARGE 422, TOO_MANY_ROWS 400, IDEMPOTENCY_KEY_REUSED 409). The same Idempotency-Key with the same rows, or the same rows while a session is OPEN, answers 200 with `Idempotent-Replay: true`.
          */
         post: operations["createCatalogImportSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stores/{storeId}/catalog/import-sessions/belegplan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn a Belegplan PDF into a catalogue import session with a parse report (nothing is written).
+         * @description Parses the PDF (text layer only, no OCR), maps every item line to an import row and creates an OPEN session classified by the same planner as CSV rows. Prices come from the optional `prices` list (`id;preis`), else from the store's product with that id, else the row is rejected PRICE_MISSING. Products are MISSING only inside the category/meter blocks found in the PDF; applying with removal is refused (409 BELEGPLAN_UNPARSED_LINES) while the report has unparsed item lines or items outside any header. The PDF is not stored, only its SHA-256 and the report. Errors carry `CODE: text`: PDF_UNREADABLE, PDF_TOO_COMPLEX (memory, text or time budget exceeded), PDF_NO_TEXT_LAYER, BELEGPLAN_NO_ITEMS (report attached) and TOO_MANY_ROWS are 422; size and page limits and PRICES_TOO_LARGE/PRICES_TOO_MANY_LINES are 400. The same PDF and price list while a session is OPEN answers 200 with `Idempotent-Replay: true`.
+         */
+        post: operations["createBelegplanImportSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stores/{storeId}/catalog/import-sessions/{sessionId}/belegplan-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+                sessionId: components["parameters"]["ImportSessionIdPath"];
+            };
+            cookie?: never;
+        };
+        /** The stored parse report of a session that was created from a Belegplan PDF. */
+        get: operations["getBelegplanImportReport"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1759,7 +1953,7 @@ export interface components {
              * @description Stable machine code. Append-only; a code is never renamed or reused.
              * @enum {string}
              */
-            code: "BAD_REQUEST" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "CLIENT_ERROR" | "INTERNAL_ERROR" | "VALIDATION_FAILED" | "DUPLICATE" | "CATALOG_UNAVAILABLE" | "STORE_REQUIRED";
+            code: "BAD_REQUEST" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "CONFLICT" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "CLIENT_ERROR" | "INTERNAL_ERROR" | "VALIDATION_FAILED" | "DUPLICATE" | "CATALOG_UNAVAILABLE" | "STORE_REQUIRED" | "OFFER_PRODUCT_UNKNOWN" | "OFFER_PERIOD_INVALID" | "OFFER_PRICE_INVALID" | "OFFER_LABEL_INVALID" | "OFFER_OVERLAP" | "PLACEMENT_NO_SHELF" | "NO_ACTIVE_LAYOUT";
             /** @description Only with `code` `VALIDATION_FAILED`; sorted by `field`, then `message`; at most 100 entries. */
             violations?: components["schemas"]["Violation"][];
         };
@@ -1809,6 +2003,50 @@ export interface components {
         ImportOptions: {
             removeMissing?: boolean | null;
             skipRejected?: boolean | null;
+            /** @description Set by the Belegplan import only (ignored on create): `category/meter` entries; only products below them can be MISSING. */
+            missingScope?: string[] | null;
+            /** @description Set by the Belegplan import only (ignored on create): when present, applying with removal is refused with this code (BELEGPLAN_UNPARSED_LINES). */
+            removeMissingBlockedReason?: string | null;
+        };
+        BelegplanParseResponse: {
+            session: components["schemas"]["CatalogImportSessionResponse"];
+            report: components["schemas"]["ParseReport"];
+        };
+        ParseReport: {
+            pages: number;
+            /** @description Non-blank text lines of all pages. */
+            textLines: number;
+            /** @description Recognised item lines. */
+            itemLines: number;
+            headers: components["schemas"]["BelegplanHeaderInfo"][];
+            /** @description Lines that start with B<digits>-P<digits> but do not match the item pattern. */
+            unparsedItemLines: number;
+            /** @description The first unparsed item lines, text cut to 80 characters. */
+            ignored: components["schemas"]["BelegplanIgnoredLine"][];
+            itemsOutsideHeader: number;
+            duplicateLayoutCodes: components["schemas"]["BelegplanDuplicateLayout"][];
+            /** @description Items whose layout code disagrees with their header or position marker. */
+            inconsistentItems: number;
+            priceListIssues: components["schemas"]["BelegplanPriceListIssue"][];
+        };
+        BelegplanHeaderInfo: {
+            category: number;
+            meter: number;
+            page: number;
+            itemCount: number;
+        };
+        BelegplanIgnoredLine: {
+            page: number;
+            line: number;
+            text: string;
+        };
+        BelegplanDuplicateLayout: {
+            layoutCode: string;
+            count: number;
+        };
+        BelegplanPriceListIssue: {
+            line: number;
+            text: string;
         };
         ApplyRequest: {
             removeMissing?: boolean | null;
@@ -1966,6 +2204,38 @@ export interface components {
             storeCode?: string | null;
             /** @description Stable external product key in canonical form: a GTIN left-padded to 14 digits, or a retailer article number in upper case (1 to 40 characters of A-Z 0-9 . _ / -). At most one product per store has a given key. Null when the product has none. */
             productKey?: string | null;
+            /**
+             * @description Absent (the key is not sent) means available and in place. Written only by `POST /api/admin/products/availability`; whole-document writes keep the stored value and ignore this field in the request. Public reads show a `RELOCATED` product with its temporary shelf in `layoutCode`; `UNAVAILABLE` products keep their home `layoutCode`.
+             * @enum {string|null}
+             */
+            availability?: "UNAVAILABLE" | "RELOCATED" | null;
+            /**
+             * @description Only with `UNAVAILABLE`.
+             * @enum {string|null}
+             */
+            availabilityReason?: "OUT_OF_STOCK" | "DISCONTINUED" | null;
+            /** @description Temporary shelf, only with `RELOCATED`. Returned by admin reads; public reads move it into `layoutCode` and omit this field. */
+            relocatedLayoutCode?: string | null;
+            /**
+             * Format: date-time
+             * @description Server time (UTC) of the last availability change.
+             */
+            availabilityUpdatedAt?: string | null;
+        };
+        /** @description One availability change. Exactly one of `id` and `productKey`. */
+        ProductAvailabilityItem: {
+            id?: number;
+            /** @description Product key as accepted by the import; normalised to the canonical form. */
+            productKey?: string;
+            /** @enum {string} */
+            availability: "AVAILABLE" | "UNAVAILABLE" | "RELOCATED";
+            /**
+             * @description Required with `UNAVAILABLE`, forbidden otherwise.
+             * @enum {string}
+             */
+            reason?: "OUT_OF_STOCK" | "DISCONTINUED";
+            /** @description Required with `RELOCATED`, forbidden otherwise; must be a shelf of the active layout when the store has one. Must differ from the product's home `layoutCode`. */
+            relocatedLayoutCode?: string;
         };
         ProductPageResponse: {
             content: components["schemas"]["Product"][];
@@ -2543,7 +2813,7 @@ export interface components {
             username?: string;
             email?: string | null;
             /** @enum {string} */
-            role?: "admin" | "region-manager" | "store-manager";
+            role?: "admin" | "region-manager" | "store-manager" | "store-editor" | "store-viewer";
             scope?: {
                 /** Format: uuid */
                 regionId?: string | null;
@@ -2654,7 +2924,7 @@ export interface components {
             /** Format: email */
             email?: string | null;
             /** @enum {string} */
-            role: "admin" | "region-manager" | "store-manager";
+            role: "admin" | "region-manager" | "store-manager" | "store-editor" | "store-viewer";
             /**
              * Format: uuid
              * @description Required for region-manager, otherwise null.
@@ -2673,7 +2943,7 @@ export interface components {
             username?: string;
             email?: string | null;
             /** @enum {string} */
-            role?: "admin" | "region-manager" | "store-manager";
+            role?: "admin" | "region-manager" | "store-manager" | "store-editor" | "store-viewer";
             /** Format: uuid */
             regionId?: string | null;
             regionName?: string | null;
@@ -2900,6 +3170,28 @@ export interface components {
         LayoutRestoreRequest: {
             changeNote?: string | null;
         };
+        LayoutPublishRequest: {
+            note?: string | null;
+            /** Format: uuid */
+            expectedActiveLayoutId?: string | null;
+        };
+        LayoutPublicationResponse: {
+            /** Format: uuid */
+            publicationId?: string;
+            /** Format: uuid */
+            layoutId?: string;
+            versionNo?: number;
+            /** Format: uuid */
+            previousLayoutId?: string | null;
+            previousVersionNo?: number | null;
+            /** @enum {string} */
+            kind?: "PUBLISH" | "ROLLBACK";
+            note?: string | null;
+            publishedByRole?: string | null;
+            publishedByLabel?: string | null;
+            /** Format: date-time */
+            publishedAt?: string;
+        };
         EditorContextResponse: {
             store?: {
                 /** Format: uuid */
@@ -2968,6 +3260,103 @@ export interface components {
         BeaconAssignmentRequest: {
             /** Format: uuid */
             storeId: string;
+        };
+        /** @description Body of POST and PUT. Malformed values answer a reason code, not a parse error. */
+        OfferRequest: {
+            /**
+             * Format: int32
+             * @description Product id within the store.
+             */
+            productId: number;
+            /** @description Plain text, 1 to 80 characters after trimming, no control characters. */
+            label: string;
+            /** @description EUR, greater than 0, at most 99999.99, at most 2 fraction digits. A JSON number is accepted too. */
+            offerPrice: string;
+            /**
+             * Format: date
+             * @description Inclusive store-local day.
+             */
+            validFrom: string;
+            /**
+             * Format: date
+             * @description Inclusive store-local day; not before validFrom or today; period at most 366 days.
+             */
+            validTo: string;
+            /** @description Second place; null = at the product's own shelf. */
+            placementLayoutCode?: string | null;
+            /** @description Retailer permits an optional route stop; default false. */
+            routeStop?: boolean | null;
+        };
+        OfferResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            storeId: string;
+            /** Format: int32 */
+            productId: number;
+            productKey?: string | null;
+            /** @description Null when the product is missing. */
+            productName?: string | null;
+            /** Format: double */
+            regularPrice?: number | null;
+            label: string;
+            /** @description EUR with 2 decimals; typed in by staff, not verified against a till system. */
+            offerPrice: number;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo: string;
+            placementLayoutCode?: string | null;
+            routeStop: boolean;
+            /** @enum {string} */
+            status: "ACTIVE" | "WITHDRAWN";
+            /** @enum {string} */
+            state: "UPCOMING" | "VALID" | "EXPIRED" | "WITHDRAWN";
+            warnings: ("OFFER_NOT_CHEAPER" | "PRODUCT_MISSING" | "PLACEMENT_NO_SHELF")[];
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        OfferPage: {
+            content: components["schemas"]["OfferResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+        };
+        MobilePlacement: {
+            layoutCode: string;
+            /** @description Id of the shelf element of the active layout; smallest id in string order when several match. */
+            shelfElementId: string;
+        };
+        MobileOffer: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            productId: number;
+            productKey?: string | null;
+            productName?: string;
+            /** Format: double */
+            regularPrice?: number | null;
+            /** @description EUR with 2 decimals. Show as Angebot only, no legal price statement. */
+            offerPrice: number;
+            /** @description Plain text; clients must not render HTML. */
+            label: string;
+            /** Format: date */
+            validTo: string;
+            placement?: components["schemas"]["MobilePlacement"] | null;
+            routeStop: boolean;
+        };
+        MobileOffersResponse: {
+            /** Format: uuid */
+            storeId: string;
+            /**
+             * Format: date
+             * @description Store-local day (Europe/Vienna) the list is valid for.
+             */
+            date: string;
+            offers: components["schemas"]["MobileOffer"][];
         };
         ReadinessReport: {
             /** Format: uuid */
@@ -3193,6 +3582,7 @@ export interface components {
     };
     parameters: {
         StoreIdPath: string;
+        OfferIdPath: string;
         ImportSessionIdPath: string;
         RecipeIdPath: string;
         IngredientIdPath: string;
@@ -3330,6 +3720,32 @@ export interface operations {
                 content?: never;
             };
             404: components["responses"]["NotFound"];
+        };
+    };
+    listMobileStoreOffers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Offers valid today. */
+            200: {
+                headers: {
+                    /** @description Always `no-cache`. */
+                    "Cache-Control"?: "no-cache";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileOffersResponse"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     getOfflinePackageManifest: {
@@ -3731,6 +4147,34 @@ export interface operations {
             500: components["responses"]["ServerError"];
         };
     };
+    getProductsByIds: {
+        parameters: {
+            query: {
+                /** @description Comma separated positive product ids (at most 100 distinct). */
+                ids: string;
+                /** @description Free-text store id matched against the product `storeId` keyword. */
+                storeId?: components["parameters"]["StoreIdTextQuery"];
+                storeCode?: components["parameters"]["StoreCodeQuery"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The found products in request order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Product"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            500: components["responses"]["ServerError"];
+        };
+    };
     getProduct: {
         parameters: {
             query?: {
@@ -4069,6 +4513,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
             500: components["responses"]["ServerError"];
         };
     };
@@ -4195,6 +4640,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             500: components["responses"]["ServerError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     activateProductIndex: {
@@ -4226,6 +4672,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             500: components["responses"]["ServerError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminHealth: {
@@ -4540,6 +4987,8 @@ export interface operations {
                 sort?: "name" | "id" | "layoutCode";
                 /** @description Filter by legacy admin readiness, based only on a trimmed layoutCode matching digits/digits/digits/digits with component widths 1-4/1-3/1-2/1-2. Requires page; this is not a mobile route-reachability guarantee. */
                 routable?: boolean;
+                /** @description Filter by availability. `AVAILABLE` selects products without a stored availability. Requires page; any other value or the un-paged form is a 400. */
+                availability?: "AVAILABLE" | "UNAVAILABLE" | "RELOCATED";
             };
             header?: never;
             path?: never;
@@ -4618,6 +5067,45 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             /** @description Transport outcome is ambiguous; verify affected document IDs before retrying. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogBulkError"];
+                };
+            };
+        };
+    };
+    setAdminProductAvailability: {
+        parameters: {
+            query?: {
+                storeId?: components["parameters"]["StoreIdQuery"];
+                storeCode?: components["parameters"]["StoreCodeQuery"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductAvailabilityItem"][];
+            };
+        };
+        responses: {
+            /** @description One row per item in request order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogBulkResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description OpenSearch not reachable; rows that were not rejected beforehand are `unknown`. Nothing is cached; retrying the same request is safe. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -5678,10 +6166,41 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LayoutPublishRequest"];
+            };
+        };
         responses: {
             200: components["responses"]["StoreLayoutOk"];
             400: components["responses"]["ValidationFailed"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listStoreLayoutPublications: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Publication records. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayoutPublicationResponse"][];
+                };
+            };
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
         };
@@ -5772,6 +6291,133 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    listStoreOffers: {
+        parameters: {
+            query?: {
+                state?: "valid" | "upcoming" | "expired" | "withdrawn" | "all";
+                /** @description Zero-based page. */
+                page?: number;
+                /** @description Page size, clamped to 1..100. */
+                size?: number;
+            };
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of offers. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createStoreOffer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfferRequest"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    /** @description URL of the new offer. */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateStoreOffer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+                offerId: components["parameters"]["OfferIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfferRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated offer. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    withdrawStoreOffer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+                offerId: components["parameters"]["OfferIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The withdrawn offer. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     listCatalogImportSessions: {
         parameters: {
             query?: never;
@@ -5846,6 +6492,81 @@ export interface operations {
                 content?: never;
             };
             422: components["responses"]["ValidationFailed"];
+        };
+    };
+    createBelegplanImportSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** @description Belegplan PDF, at most 10 MB and 50 pages. */
+                    file: string;
+                    /** @description Optional price list `id;preis`, at most 256 KiB and 10000 lines. */
+                    prices?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Replay of an existing OPEN session. */
+            200: {
+                headers: {
+                    "Idempotent-Replay"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BelegplanParseResponse"];
+                };
+            };
+            /** @description Session created. */
+            201: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BelegplanParseResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getBelegplanImportReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: components["parameters"]["StoreIdPath"];
+                sessionId: components["parameters"]["ImportSessionIdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Parse report. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParseReport"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     getCatalogImportSession: {

@@ -1,4 +1,5 @@
 import type { ApiSchemas } from "./api/types";
+import { isStoreScoped } from "./routes";
 
 /** Access assignment of the shared contract (`/api/admin/access-assignments`). */
 export type AccessAssignment = Required<ApiSchemas["AccessAssignmentResponse"]>;
@@ -12,6 +13,8 @@ export const CURRENT_IDENTITY_PATH = "/api/admin/me/identity";
 
 export const accessRoles: ReadonlyArray<{ value: AccessRole; label: string }> = [
   { value: "store-manager", label: "Marktleiter (store-manager)" },
+  { value: "store-editor", label: "Marktmitarbeiter (Bearbeiten, store-editor)" },
+  { value: "store-viewer", label: "Marktmitarbeiter (nur Lesen, store-viewer)" },
   { value: "region-manager", label: "Regionsmanager (region-manager)" },
   { value: "admin", label: "Administrator (admin)" }
 ];
@@ -39,7 +42,7 @@ export function roleLabel(role: string): string {
   return accessRoles.find((entry) => entry.value === role)?.label ?? role;
 }
 
-/** Scope column: store for store managers, region for region managers, everything for admins. */
+/** Scope column: store for the store roles, region for region managers, everything for admins. */
 export function scopeLabel(assignment: AccessAssignment): string {
   if (assignment.storeId) return [assignment.storeName, assignment.storeCode && `(${assignment.storeCode})`].filter(Boolean).join(" ");
   if (assignment.regionId) return assignment.regionName ?? assignment.regionId;
@@ -48,7 +51,7 @@ export function scopeLabel(assignment: AccessAssignment): string {
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** Same rules as the backend: subject without spaces, store-manager needs a store, region-manager needs a region. */
+/** Same rules as the backend: subject without spaces, store roles need a store, region-manager needs a region. */
 export function validateAccessDraft(draft: AccessDraft): Record<string, string> {
   const errors: Record<string, string> = {};
   const subject = draft.keycloakSubject.trim();
@@ -59,7 +62,7 @@ export function validateAccessDraft(draft: AccessDraft): Record<string, string> 
   else if (draft.username.trim().length > 120) errors.username = "Der Benutzername darf höchstens 120 Zeichen enthalten.";
   const email = draft.email.trim();
   if (email && (!EMAIL.test(email) || email.length > 254)) errors.email = "Bitte eine gültige E-Mail-Adresse eingeben.";
-  if (draft.role === "store-manager" && !draft.storeId) errors.storeId = "Ein Marktleiter braucht einen Markt.";
+  if (isStoreScoped(draft.role) && !draft.storeId) errors.storeId = `Ein ${draft.role === "store-manager" ? "Marktleiter" : "Marktmitarbeiter"} braucht einen Markt.`;
   if (draft.role === "region-manager" && !draft.regionId) errors.regionId = "Ein Regionsmanager braucht eine Region.";
   return errors;
 }
@@ -72,6 +75,6 @@ export function accessPayload(draft: AccessDraft): AccessAssignmentCreateRequest
     email: draft.email.trim() || null,
     role: draft.role,
     regionId: draft.role === "region-manager" ? draft.regionId : null,
-    storeId: draft.role === "store-manager" ? draft.storeId : null
+    storeId: isStoreScoped(draft.role) ? draft.storeId : null
   };
 }

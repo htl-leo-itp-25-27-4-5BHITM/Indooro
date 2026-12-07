@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -65,7 +66,13 @@ class Run:
 def _figure(summary: Dict[str, object], method: str, key: str) -> Optional[float]:
     block = summary.get(method)
     value = block.get(key) if isinstance(block, dict) else None
-    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+    except OverflowError:  # JSON integer above the float range
+        return None
+    return number if math.isfinite(number) else None  # NaN, Infinity, -Infinity: not computed
 
 
 def load(path: Path) -> Dict[str, object]:
@@ -127,6 +134,8 @@ def qualify(
         if cand is None or base is None:
             return None, f"{key} nicht berechenbar (keine gültigen Schätzungen oder Paare)"
         delta[key] = round(cand - base, ROUND_DIGITS)
+        if not math.isfinite(delta[key]):
+            return None, f"{key} nicht berechenbar (keine gültigen Schätzungen oder Paare)"
     sha = recording.get("sha256")
     return Run(name=name, sha256=sha if isinstance(sha, str) else None, delta=delta, path=path), None
 

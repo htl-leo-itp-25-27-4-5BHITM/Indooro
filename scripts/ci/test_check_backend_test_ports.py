@@ -1,6 +1,9 @@
 """Unit tests for scripts/ci/check_backend_test_ports.py (standard library only)."""
 import io
+import os
+import subprocess
 import sys
+import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -87,9 +90,68 @@ class MainTest(unittest.TestCase):
         code, out = self.run_main("--root", str(REPO_ROOT))
         self.assertEqual(code, 0, out)
 
+    def test_mvnw_is_executable_and_runs(self):
+        """Scenario 'Fresh checkout': the wrapper is executable on disk and `./mvnw -v` starts."""
+        mvnw = REPO_ROOT / MVNW
+        self.assertTrue(os.access(mvnw, os.X_OK), "mvnw is not executable")
+        result = subprocess.run([str(mvnw), "-v"], cwd=mvnw.parent, capture_output=True, text=True, timeout=300)
+        output = result.stdout + result.stderr
+        if result.returncode != 0 and any(word in output.lower() for word in ("download", "curl", "wget", "resolve")):
+            self.skipTest("Maven distribution not cached and not downloadable here")
+        self.assertEqual(result.returncode, 0, output)
+        self.assertIn("Maven home", output)
+
     def test_usage_error_returns_2(self):
         code, _ = self.run_main("--root", str(REPO_ROOT / "does-not-exist"))
         self.assertEqual(code, 2)
+
+
+class MainExitCodeOnDirtyTreeTest(unittest.TestCase):
+    """Exit code 1 of main on a synthetic tree (no git work tree, so the mvnw mode check is skipped)."""
+
+    def make_tree(self, properties, java=None):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        props = root / checker.PROPERTIES
+        props.parent.mkdir(parents=True)
+        props.write_text(properties, encoding="utf-8")
+        tests = root / checker.TEST_SOURCES / "at/htl"
+        tests.mkdir(parents=True)
+        for name, text in (java or {}).items():
+            (tests / name).write_text(text, encoding="utf-8")
+        return root
+
+    def run_main(self, root):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = checker.main(["--root", str(root)])
+        return code, out.getvalue()
+
+    def test_clean_synthetic_tree_exits_0(self):
+        root = self.make_tree("%test.quarkus.http.test-port=0\n", {"Ok.java": "class Ok { int p = TestPorts.freePort(); }"})
+        code, out = self.run_main(root)
+        self.assertEqual(code, 0, out)
+
+    def test_fixed_stub_port_exits_1_and_names_the_file(self):
+        root = self.make_tree("%test.quarkus.http.test-port=0\n",
+                              {"StubTest.java": "class StubTest { static final int STUB_PORT = 18761; }"})
+        code, out = self.run_main(root)
+        self.assertEqual(code, 1, out)
+        self.assertIn("StubTest.java", out)
+        self.assertIn("fixed-port", out)
+
+    def test_removed_test_port_property_exits_1_and_reports_it(self):
+        root = self.make_tree("quarkus.http.port=8080\n")
+        code, out = self.run_main(root)
+        self.assertEqual(code, 1, out)
+        self.assertIn("test-port-property", out)
+        self.assertIn("%test.quarkus.http.test-port=0", out)
+
+    def test_commented_out_test_port_property_exits_1(self):
+        root = self.make_tree("#%test.quarkus.http.test-port=0\n")
+        code, _ = self.run_main(root)
+        self.assertEqual(code, 1)
 
 
 if __name__ == "__main__":

@@ -108,8 +108,7 @@ public class AdminResource {
             return Response.ok(result).build();
         } catch (IOException e) {
             LOG.error("Error reindexing products", e);
-            throw new WebApplicationException("Reindex fehlgeschlagen: OpenSearch nicht erreichbar oder Fehler beim Kopieren.",
-                    e, Response.Status.INTERNAL_SERVER_ERROR);
+            throw new ApiException(ApiErrorCode.CATALOG_UNAVAILABLE, "OpenSearch ist nicht erreichbar.", e, Response.Status.SERVICE_UNAVAILABLE);
         }
     }
 
@@ -131,8 +130,7 @@ public class AdminResource {
             return Response.ok(result).build();
         } catch (IOException e) {
             LOG.error("Error activating index " + index, e);
-            throw new WebApplicationException("Alias-Umschaltung fehlgeschlagen: OpenSearch nicht erreichbar oder Fehler beim Schreiben der Aliase.",
-                    e, Response.Status.INTERNAL_SERVER_ERROR);
+            throw new ApiException(ApiErrorCode.CATALOG_UNAVAILABLE, "OpenSearch ist nicht erreichbar.", e, Response.Status.SERVICE_UNAVAILABLE);
         }
     }
 

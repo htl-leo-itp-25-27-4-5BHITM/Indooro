@@ -4,6 +4,7 @@ import type { Campaign, EvaluationOptions, MeasurementRun, PositioningConfig } f
 import { LeakageError, compareAlgorithms, runPositioning } from "./pipeline";
 import { TRUE_MODEL, makeBeacon, makeCampaign, makeRun, simulateHold, simulatePath } from "./testutil";
 import { budgetNote, perfBudgetMs } from "../test/perfBudget";
+import { deriveAisleModel } from "../spatial/spatialModel";
 
 const cfgOf = (algorithm: PositioningConfig["algorithm"], over: Partial<PositioningConfig> = {}): PositioningConfig => ({
   ...DEFAULT_POSITIONING_CONFIG,
@@ -319,4 +320,158 @@ describe("performance", () => {
     expect(res.estimates.length).toBe(1801);
     expect(ms, budgetNote(2000)).toBeLessThan(budget);
   }, 30000); // must exceed the maximum perfBudgetMs(2000) = 10 000 ms
+});
+
+describe("runPositioning – continuous truth track (EP-101; all data here is simulated)", () => {
+  const campaign = makeCampaign({ beacons });
+  // simulated straight walk along y = 5 from x 2 to x 10 in 40 s, truth track one point per second
+  const posAt = (t: number) => ({ x: 2 + (8 * t) / 40, y: 5 });
+  const track = Array.from({ length: 41 }, (_, t) => ({ t, position: posAt(t) }));
+  const walk = (extra: Partial<MeasurementRun> = {}): MeasurementRun => ({
+    ...makeRun({ id: "sim", role: "evaluation", kind: "walk", samples: simulatePath(campaign, posAt, 0, 40), references: [], origin: "simulated" }),
+    continuousTruth: track,
+    ...extra,
+  });
+  const interp: EvaluationOptions = { referenceMatching: "interpolate", toleranceSec: 1 };
+
+  it("computes error metrics from the track although there are no references", () => {
+    const r = runPositioning({ run: walk(), campaign, config: cfgOf("weighted-centroid"), options: interp });
+    expect(r.metrics.epochsWithTruth).toBeGreaterThan(10);
+    expect(Number.isFinite(r.metrics.median!)).toBe(true);
+    expect(r.origin).toBe("simulated");
+    expect(r.reference).toMatchObject({ source: "continuous-track", trackPoints: 41, markerPoints: 0, trackStart: 0, trackEnd: 40, interpolation: "linear", originOfTruth: "simulated" });
+    expect(r.reference!.note).toMatch(/keine Messung/);
+    expect(r.warnings.some((w) => /Simulators\/Datensatzes/.test(w))).toBe(true);
+    expect(r.warnings.some((w) => /keine Benchmark-Kennzahlen/.test(w))).toBe(true);
+    expect(r.warnings.some((w) => w.startsWith("Keine Referenzpunkte"))).toBe(false);
+  });
+
+  it("truth of every epoch is the interpolated track, independent of the matching mode", () => {
+    for (const o of [interp, { referenceMatching: "hold-or-nearest", toleranceSec: 0 } as EvaluationOptions]) {
+      const r = runPositioning({ run: walk(), campaign, config: cfgOf("weighted-centroid"), options: o });
+      for (const e of r.estimates) {
+        if (e.t < 0 || e.t > 40) expect(e.truth).toBeNull();
+        else expect(e.truth!.x).toBeCloseTo(posAt(e.t).x, 9);
+      }
+    }
+  });
+
+  it("median error equals a known offset of the truth (noise-free trilateration)", () => {
+    const exact = runPositioning({ run: walk(), campaign, config: cfgOf("trilateration"), options: interp });
+    const shifted = runPositioning({
+      run: walk({ continuousTruth: track.map((p) => ({ t: p.t, position: { x: p.position.x + 3, y: p.position.y } })) }),
+      campaign,
+      config: cfgOf("trilateration"),
+      options: interp,
+    });
+    expect(exact.metrics.median!).toBeLessThan(0.5);
+    expect(Math.abs(shifted.metrics.median! - 3)).toBeLessThan(0.5);
+    expect(shifted.metrics.median!).toBeGreaterThan(exact.metrics.median! + 2);
+  });
+
+  it("track plus markers: source markers+continuous-track and marker count", () => {
+    const run = walk({ references: [{ t: 100, position: { x: 1, y: 1 } }, { t: 110, position: { x: 2, y: 2 } }] });
+    const r = runPositioning({ run, campaign, config: cfgOf("weighted-centroid"), options: interp });
+    expect(r.reference).toMatchObject({ source: "markers+continuous-track", markerPoints: 2 });
+  });
+
+  it("origin override: a real run never uses the track, warns, and has no reference object", () => {
+    const r = runPositioning({ run: walk({ origin: "real" }), campaign, config: cfgOf("weighted-centroid"), options: interp });
+    expect(r.metrics.epochsWithTruth).toBe(0);
+    expect(r.origin).toBe("real");
+    expect(r.reference).toBeUndefined();
+    expect("reference" in r).toBe(false);
+    expect(r.warnings.some((w) => w.includes("continuous-truth-unused-origin") && w.includes("real"))).toBe(true);
+  });
+
+  it("a run without a track has no reference key and the old warning", () => {
+    const r = runPositioning({ run: makeRun({ samples: simulateHold(campaign, { x: 6, y: 5 }, 0, 20), references: [] }), campaign, config: cfgOf("weighted-centroid"), options: interp });
+    expect("reference" in r).toBe(false);
+    expect(r.warnings.some((w) => w.startsWith("Keine Referenzpunkte"))).toBe(true);
+  });
+
+  it("track that starts after the last epoch gives no error metrics", () => {
+    const late = track.map((p) => ({ ...p, t: p.t + 1000 }));
+    const r = runPositioning({ run: walk({ continuousTruth: late }), campaign, config: cfgOf("weighted-centroid"), options: interp });
+    expect(r.metrics.epochsWithTruth).toBe(0);
+    expect(r.warnings.some((w) => w.startsWith("Kein Epochen-Zeitpunkt"))).toBe(true);
+  });
+
+  it("dynamic lag is computed for a walk run with a track", () => {
+    const r = runPositioning({ run: walk(), campaign, config: cfgOf("weighted-centroid"), options: { referenceMatching: "hold-or-nearest", toleranceSec: 1 } });
+    expect(r.dynamic.lagSec === null || Number.isFinite(r.dynamic.lagSec)).toBe(true);
+  });
+});
+
+describe("runPositioning – aisle correctness (EP-87; all data here is simulated)", () => {
+  const shelf = (x: number) => ({ type: "shelf", x, y: 0, width: 2, height: 10 });
+  const layout = { gridSize: { width: 12, height: 10 }, elements: [shelf(0), shelf(5), shelf(10)] };
+  const model = deriveAisleModel(layout);
+  const campaign = makeCampaign({ beacons });
+  const posAt = (t: number) => ({ x: 2 + (8 * t) / 40, y: 5 });
+  const track = Array.from({ length: 41 }, (_, t) => ({ t, position: posAt(t) }));
+  const walk = (extra: Partial<MeasurementRun> = {}): MeasurementRun => ({
+    ...makeRun({ id: "sim", role: "evaluation", kind: "walk", samples: simulatePath(campaign, posAt, 0, 40), references: [], origin: "simulated" }),
+    continuousTruth: track,
+    ...extra,
+  });
+  const interp: EvaluationOptions = { referenceMatching: "interpolate", toleranceSec: 1 };
+  const base = { run: walk(), campaign, config: cfgOf("weighted-centroid"), options: interp };
+
+  it("with an aisle model the result has `aisle`, with the origin of the truth in the note", () => {
+    const r = runPositioning({ ...base, aisleModel: model });
+    expect(r.aisle).toBeDefined();
+    expect(r.aisle!.model.aisleCount).toBe(2);
+    expect(r.aisle!.epochsWithTruth).toBe(r.metrics.epochsWithTruth);
+    expect(r.aisle!.all.epochs + r.aisle!.truthOutsideAisle).toBe(r.aisle!.epochsWithTruth);
+    expect(r.aisle!.all.epochs).toBeGreaterThan(5);
+    expect(r.aisle!.note).toContain("SIMULIERT");
+    expect(r.aisle!.exploratory).toBe(true);
+    expect(r.warnings.some((w) => /keine Benchmark-Kennzahlen/.test(w))).toBe(true);
+  });
+
+  it("without a model the result object has no `aisle` key and the same configHash as before", () => {
+    const without = runPositioning(base);
+    expect("aisle" in without).toBe(false);
+    const withNull = runPositioning({ ...base, aisleModel: null });
+    expect("aisle" in withNull).toBe(false);
+    expect(withNull.configHash).toBe(without.configHash);
+    const strip = ({ computedAt: _c, ...rest }: typeof without) => rest;
+    expect(strip(withNull)).toEqual(strip(without));
+  });
+
+  it("a layout without aisles gives zero epochs and the note", () => {
+    const none = deriveAisleModel({ gridSize: { width: 12, height: 10 }, elements: [{ type: "shelf", x: 0, y: 0, width: 12, height: 10 }] });
+    const r = runPositioning({ ...base, aisleModel: none });
+    expect(r.aisle!.all.epochs).toBe(0);
+    expect(r.aisle!.all.correctShare).toBeNull();
+    expect(r.aisle!.note).toContain("Layout enthält keine Gänge");
+  });
+
+  it("a scale other than 1 m per cell adds the cell-grid warning, scale 1 does not", () => {
+    const half = makeCampaign({ beacons, metersPerUnit: 0.5 });
+    const r = runPositioning({ ...base, campaign: half, aisleModel: model });
+    expect(r.warnings.some((w) => /Gang-Auswertung in Zellen, nicht in Metern/.test(w))).toBe(true);
+    const one = runPositioning({ ...base, aisleModel: model });
+    expect(one.warnings.some((w) => /Gang-Auswertung in Zellen/.test(w))).toBe(false);
+  });
+
+  it("marker holds of a stationary run feed the walking figure", () => {
+    const at = { x: 3.5, y: 5 };
+    const run = holdRun(campaign, "hold", at, 60);
+    const r = runPositioning({ run, campaign, config: cfgOf("weighted-centroid"), options: opts, aisleModel: model });
+    expect(r.aisle!.all.epochs).toBeGreaterThan(0);
+    expect(r.aisle!.walking.epochs).toBe(0); // the whole run is one hold
+  });
+
+  it("configHash is the same with and without the aisle model (the golden file keeps its hash)", () => {
+    expect(runPositioning({ ...base, aisleModel: model }).configHash).toBe(runPositioning(base).configHash);
+  });
+
+  it("does not mutate its inputs", () => {
+    const frozen = { ...deepFreeze({ ...base, run: walk() }), aisleModel: deriveAisleModel(layout) }; // typed arrays cannot be frozen
+    const before = Array.from(frozen.aisleModel.aisleIndex);
+    expect(() => runPositioning(frozen)).not.toThrow();
+    expect(Array.from(frozen.aisleModel.aisleIndex)).toEqual(before);
+  });
 });

@@ -10,6 +10,19 @@ import type { DataOrigin, MeasurementRun } from "./types";
  * - `unknown` (no explicit declaration) is shown as such and never counts as measured evidence.
  */
 
+/**
+ * Every value of `DataOrigin`, in a stable order. The explicit tuple (with `satisfies`) makes a missing value a compile error.
+ * Used by the bundle parser, CSV/JSON import and the CLI (`--origin`).
+ */
+export const DATA_ORIGINS = ["real", "synthetic", "simulated", "external", "unknown"] as const satisfies readonly DataOrigin[];
+// compile-time exhaustiveness: every DataOrigin must be listed
+const _exhaustive: DataOrigin extends (typeof DATA_ORIGINS)[number] ? true : never = true;
+void _exhaustive;
+
+export function isDataOrigin(v: unknown): v is DataOrigin {
+  return typeof v === "string" && (DATA_ORIGINS as readonly string[]).includes(v);
+}
+
 /** How one origin is presented (design D1). The single source of origin text for badges, bars, tables, reports and exports. */
 export interface OriginPresentation {
   /** short label of badges, run lists and table cells */

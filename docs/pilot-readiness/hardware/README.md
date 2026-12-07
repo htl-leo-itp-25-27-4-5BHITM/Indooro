@@ -21,6 +21,7 @@ Status: Entwurf. Gehört zu `openspec/changes/establish-pilot-field-measurement/
 | `RESULT_SUMMARY.md` | Ergebnisübersicht je Standort, Empfehlung für Abstand und Pilotmodus |
 | `sites/SITE_TEMPLATE.md` | Vorlage für die Standort-Datei mit Marker- und Gang-Tabelle |
 | `reports/0000-synthetic-baseline.md` | Synthetischer Replay-Stand, keine Messung |
+| `DEVICE_RSSI_OFFSETS.md` | Tabelle der RSSI-Offsets je iPhone-Modell, Werkzeug `indooro-device-offsets`, Paarungsprotokoll (Vorschlag); es gibt noch keinen gemessenen Offset |
 
 ## Mac-Pipeline (ende-zu-ende)
 

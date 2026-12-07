@@ -2,7 +2,7 @@ import { describeError, ErrorState, LoadingState } from "./PageState";
 import { useEffect, useMemo, useState } from "react";
 import { DataTable } from "./DataTable";
 import { ApiClientError, type ApiClient } from "./api/client";
-import type { CurrentUser } from "./routes";
+import { isStoreScoped, type CurrentUser } from "./routes";
 import {
   ACCESS_ASSIGNMENTS_PATH,
   accessListPath,
@@ -227,7 +227,7 @@ export function AccessAssignmentsPage({ api, user }: { api: ApiClient; user: Cur
               {accessRoles.map((role) => <option key={role.value} value={role.value}>{role.label}</option>)}
             </select>
             {fieldError("role")}
-            {draft.role === "store-manager" && <>
+            {isStoreScoped(draft.role) && <>
               <label htmlFor="access-storeId">Markt</label>
               <select {...fieldProps("storeId")} required value={draft.storeId} onChange={(event) => update({ storeId: event.currentTarget.value })}>
                 <option value="">Markt wählen …</option>

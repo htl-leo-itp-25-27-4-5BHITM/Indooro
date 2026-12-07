@@ -13,11 +13,13 @@ from .conftest import make_corpus, run_cli
 pytestmark = pytest.mark.skipif(not os.environ.get("INDOORO_REPLAY_BIN"), reason="INDOORO_REPLAY_BIN is not set")
 
 
-def test_real_binary_reports_its_strategies_and_has_no_version():
+def test_real_binary_reports_its_strategies_and_reports_its_version_line():
     binary = R.discover()
     assert {"trilateration", "weightedCentroid"} <= set(R.known_strategies(binary))
     ident = R.identity(binary)
-    assert len(ident["sha256"]) == 64 and ident["version"] is None      # EP-05 has no --version: identity is the SHA-256
+    assert len(ident["sha256"]) == 64
+    # an artifact built before record-replay-binary-provenance has no --version (None); a new one prints the D3 line
+    assert ident["version"] is None or R.parse_version(ident["version"]) is not None
 
 
 def test_real_binary_smoke_run_is_blind_valid_and_deterministic(tmp_path):

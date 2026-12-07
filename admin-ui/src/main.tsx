@@ -18,6 +18,7 @@ const Dashboard = lazy(() => import("./Dashboard").then((module) => ({ default: 
 const StoresPage = lazy(() => import("./StoresPage").then((module) => ({ default: module.StoresPage })));
 const StoreDetailPage = lazy(() => import("./StoreDetailPage").then((module) => ({ default: module.StoreDetailPage })));
 const ReadinessPage = lazy(() => import("./ReadinessPage").then((module) => ({ default: module.ReadinessPage })));
+const OffersPage = lazy(() => import("./OffersPage").then((module) => ({ default: module.OffersPage })));
 const RegionsPage = lazy(() => import("./RegionsPage").then((module) => ({ default: module.RegionsPage })));
 const StoreCreatePage = lazy(() => import("./StoreCreatePage").then((module) => ({ default: module.StoreCreatePage })));
 const BeaconsPage = lazy(() => import("./BeaconsPage").then((module) => ({ default: module.BeaconsPage })));
@@ -32,7 +33,7 @@ const LegacyEditorRoute = lazy(() => import("./LegacyEditorRoute").then((module)
 const RecipesPage = lazy(() => import("./RecipesPage").then((module) => ({ default: module.RecipesPage })));
 const AnchorPrintPage = lazy(() => import("./AnchorPrintPage").then((module) => ({ default: module.AnchorPrintPage })));
 const api = createApiClient();
-const ROLE_TEXT: Record<string, string> = { admin: "Administrator", "region-manager": "Regionsmanager", "store-manager": "Marktleiter" };
+const ROLE_TEXT: Record<string, string> = { admin: "Administrator", "region-manager": "Regionsmanager", "store-manager": "Marktleiter", "store-editor": "Marktmitarbeiter (Bearbeiten)", "store-viewer": "Marktmitarbeiter (nur Lesen)" };
 
 function AdminCandidate() {
   const [user, setUser] = useState<CurrentUser | null>(null);
@@ -93,7 +94,7 @@ function AdminCandidate() {
           {user && access === "missing" && <section role="alert" className="notice"><h1>Seite nicht gefunden</h1><p>Diese Seite gibt es nicht.</p><a className="button primary" href="/admin/next/">Zur Übersicht</a></section>}
           <Suspense fallback={<LoadingState>Seite wird geladen …</LoadingState>}>
           {user && access === "allowed" && (window.location.pathname.includes("/editor")
-            ? new URLSearchParams(window.location.search).has("storeId") ? <EditorRoute api={api} /> : <LegacyEditorRoute api={api} role={user.role} />
+            ? new URLSearchParams(window.location.search).has("storeId") ? <EditorRoute api={api} role={user.role} /> : <LegacyEditorRoute api={api} role={user.role} />
             : window.location.pathname.includes("/stores/new")
             ? <StoreCreatePage api={api} user={user} />
             : window.location.pathname.includes("/stores/anchors")
@@ -102,6 +103,8 @@ function AdminCandidate() {
             ? <StoreDetailPage api={api} user={user} />
             : window.location.pathname.includes("/stores/readiness")
             ? <ReadinessPage api={api} user={user} />
+            : window.location.pathname.includes("/stores/offers")
+            ? <OffersPage api={api} />
             : window.location.pathname.includes("/stores") ? <StoresPage api={api} user={user} />
             : window.location.pathname.includes("/regions") ? <RegionsPage api={api} user={user} />
             : window.location.pathname.includes("/beacons") ? <BeaconsPage api={api} user={user} />

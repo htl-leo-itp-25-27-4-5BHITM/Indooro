@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { accessListPath, accessPayload, blankAccessDraft, canManageAccess, scopeLabel, validateAccessDraft, type AccessAssignment } from "./accessAssignments.ts";
+import { accessListPath, accessPayload, accessRoles, blankAccessDraft, canManageAccess, roleLabel, scopeLabel, validateAccessDraft, type AccessAssignment } from "./accessAssignments.ts";
 
 test("only admins manage access assignments", () => {
   assert.equal(canManageAccess("admin"), true);
@@ -41,4 +41,21 @@ test("scope label names the store, the region or all stores", () => {
   assert.equal(scopeLabel(base), "Leonding (SPAR-1)");
   assert.equal(scopeLabel({ ...base, role: "region-manager", storeId: null, regionId: "r", regionName: "Oberösterreich" }), "Oberösterreich");
   assert.equal(scopeLabel({ ...base, role: "admin", storeId: null }), "Alle Märkte");
+});
+
+test("the two store staff roles are offered with German labels", () => {
+  assert.deepEqual(accessRoles.map((entry) => entry.value), ["store-manager", "store-editor", "store-viewer", "region-manager", "admin"]);
+  assert.equal(roleLabel("store-editor"), "Marktmitarbeiter (Bearbeiten, store-editor)");
+  assert.equal(roleLabel("store-viewer"), "Marktmitarbeiter (nur Lesen, store-viewer)");
+  assert.equal(roleLabel("legacy"), "legacy");
+});
+
+test("store staff roles need a store and send only the store id", () => {
+  const draft = { ...blankAccessDraft(), keycloakSubject: "sub-1", username: "tina", regionId: "region-1" };
+  for (const role of ["store-editor", "store-viewer"] as const) {
+    assert.deepEqual(Object.keys(validateAccessDraft({ ...draft, role })), ["storeId"]);
+    assert.match(validateAccessDraft({ ...draft, role }).storeId, /Marktmitarbeiter/);
+    assert.deepEqual(validateAccessDraft({ ...draft, role, storeId: "store-1" }), {});
+    assert.deepEqual(accessPayload({ ...draft, role, storeId: "store-1" }), { keycloakSubject: "sub-1", username: "tina", email: null, role, regionId: null, storeId: "store-1" });
+  }
 });

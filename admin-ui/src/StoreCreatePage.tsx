@@ -2,7 +2,7 @@ import { EmptyState } from "./EmptyState";
 import { describeError, ErrorState, LoadingState } from "./PageState";
 import { useEffect, useState, type FormEvent } from "react";
 import { ApiClientError, type ApiClient } from "./api/client";
-import type { CurrentUser } from "./routes";
+import { isStoreScoped, type CurrentUser } from "./routes";
 
 interface Region { id: string; code: string; name: string; status: string }
 interface CreatedStore { id: string; name: string }
@@ -16,7 +16,7 @@ export function StoreCreatePage({ api, user }: { api: ApiClient; user: CurrentUs
   const [saving, setSaving] = useState(false);
   const [revision, setRevision] = useState(0);
   useEffect(() => {
-    if (user.role === "store-manager") return;
+    if (isStoreScoped(user.role)) return;
     const controller = new AbortController();
     setLoading(true);
     api.get<Region[]>("/api/regions?status=ACTIVE", { signal: controller.signal })
@@ -26,7 +26,7 @@ export function StoreCreatePage({ api, user }: { api: ApiClient; user: CurrentUs
     return () => controller.abort();
   }, [api, user.role, revision]);
 
-  if (user.role === "store-manager") return <section role="alert" className="notice"><h1>Zugriff verweigert</h1><p>Marktleiter können keine neue Filiale anlegen.</p></section>;
+  if (isStoreScoped(user.role)) return <section role="alert" className="notice"><h1>Zugriff verweigert</h1><p>Marktleiter und Marktmitarbeiter können keine neue Filiale anlegen.</p></section>;
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (saving) return;

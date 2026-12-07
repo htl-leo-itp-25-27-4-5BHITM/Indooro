@@ -1,5 +1,6 @@
 package at.htl.admin.catalogimport;
 
+import at.htl.testsupport.OpenSearchAvailability;
 import at.htl.testsupport.TestPorts;
 import at.htl.model.Product;
 import at.htl.service.CatalogStoreResolver;
@@ -16,7 +17,6 @@ import io.quarkus.test.junit.QuarkusTestProfile;
 import io.quarkus.test.junit.TestProfile;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,8 +25,6 @@ import org.opensearch.client.opensearch.OpenSearchClient;
 
 import java.io.IOException;
 import java.io.StringReader;
-import java.net.InetSocketAddress;
-import java.net.Socket;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
@@ -36,7 +34,6 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * Product keys against a REAL OpenSearch: additive mapping update of an index created without the field, per-store
@@ -81,7 +78,7 @@ class ProductKeyOpenSearchTest {
 
     @BeforeAll
     void setUp() throws IOException {
-        reachable = isReachable(TestPorts.configuredOpenSearchPort());
+        reachable = OpenSearchAvailability.probe(TestPorts.configuredOpenSearchPort());
         if (!reachable) {
             return;
         }
@@ -114,15 +111,11 @@ class ProductKeyOpenSearchTest {
 
     @BeforeEach
     void reset() throws IOException {
-        if (!reachable && "true".equalsIgnoreCase(System.getenv("CI"))) {
-            fail("OpenSearch nicht erreichbar auf localhost:" + TestPorts.configuredOpenSearchPort()
-                    + " - in der CI darf ProductKeyOpenSearchTest nicht uebersprungen werden.");
-        }
-        Assumptions.assumeTrue(reachable, "OpenSearch nicht erreichbar - ProductKeyOpenSearchTest uebersprungen");
+        OpenSearchAvailability.require(reachable, TestPorts.configuredOpenSearchPort(), getClass().getSimpleName());
         org.mockito.Mockito.when(storeResolver.resolveOptional(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(STORE_CODE))).thenReturn(STORE);
         org.mockito.Mockito.when(storeResolver.resolveOptional(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(OTHER_CODE))).thenReturn(OTHER);
         org.mockito.Mockito.when(storeResolver.resolveOptional(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.isNull())).thenReturn(STORE);
-        openSearchService.ensureProductKeyMapping();
+        openSearchService.ensureProductMappings();
         client.deleteByQuery(d -> d.index(INDEX).query(q -> q.matchAll(m -> m)).refresh(true));
     }
 
@@ -150,7 +143,7 @@ class ProductKeyOpenSearchTest {
     void mappingUpdateAddsKeywordFieldToAnIndexCreatedWithoutIt() throws IOException {
         var mapping = client.indices().getMapping(g -> g.index(INDEX)).result().get(INDEX).mappings().properties();
         assertTrue(mapping.get("productKey").isKeyword());
-        openSearchService.ensureProductKeyMapping(); // idempotent
+        openSearchService.ensureProductMappings(); // idempotent
         assertTrue(client.indices().getMapping(g -> g.index(INDEX)).result().get(INDEX).mappings().properties().get("productKey").isKeyword());
     }
 
@@ -206,15 +199,6 @@ class ProductKeyOpenSearchTest {
             client.indices().delete(d -> d.index(INDEX).ignoreUnavailable(true));
         } catch (IOException | RuntimeException ignored) {
             // index absent
-        }
-    }
-
-    private static boolean isReachable(int port) {
-        try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress("localhost", port), 500);
-            return true;
-        } catch (IOException e) {
-            return false;
         }
     }
 }

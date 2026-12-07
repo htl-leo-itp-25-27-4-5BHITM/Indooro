@@ -12,7 +12,7 @@ Advertising interval 0.1 to 0.9 s around the nominal 0.5 s.
 - study: `adv-interval`, sha256 `d92c7bf4f272214a1c2701639ba7660a0c18695a923cacc0466eaf9f5aaac2fd`
 - corpus (study, world, layouts, scenarios): sha256 `912bc102b90155cb93f25f18fe9de9d28e4a35fb4b67fe0130911e78621de0af`
 - simlab 0.1.0
-- replay binary: `indooro-replay` sha256 `c5ab681ebd7e1fdcc561497655a7c607fa02a3f7623280a292fce75d776e8124`
+- replay binary: `indooro-replay` sha256 `2d6c5a83b11c8a6fae673c75f4a016e22caad267e57dbb8036397fd98322de1e`
 - layouts (2): `builtin:demo-supermarket`, `builtin:testroom`
 - scenarios: `standing`, `straight`, `aisle-change`, `pause`; world `nominal`
 - seeds (10): 2001 to 2010
@@ -20,7 +20,7 @@ Advertising interval 0.1 to 0.9 s around the nominal 0.5 s.
 - recordings: 400; bootstrap: 2000 resamples, seed 20261205
 - strategies: `trilateration`, `weightedCentroid`
 
-- run time (from run.json): 113.006 s with 2 jobs
+- run time (from run.json): 229.59 s with 2 jobs
 
 ## Base point and varied parameters
 
@@ -36,11 +36,11 @@ Strategy `trilateration` (the four aisle shares always sum to 1):
 
 | level | n seeds | aisle correct | wrong aisle | undecided | failed | failure rate | P90 (m) | jump rate | heard3Share | vs base (aisle correct) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 0.1 | 10 | 0.224 [0.205, 0.243] | 0.200 [0.170, 0.237] | 0.511 [0.458, 0.566] | 0.065 [0.034, 0.100] | 0.060 [0.031, 0.095] | 8.14 [7.60, 8.74] | 0.108 [0.098, 0.118] | 0.998 [0.995, 1.000] | -0.019 [-0.058, 0.014] |
-| 0.25 | 10 | 0.280 [0.237, 0.323] | 0.186 [0.146, 0.233] | 0.397 [0.340, 0.449] | 0.137 [0.093, 0.182] | 0.129 [0.086, 0.173] | 7.86 [7.55, 8.21] | 0.108 [0.092, 0.124] | 0.989 [0.984, 0.995] | 0.038 [0.002, 0.075] |
-| 0.5 (base) | 10 | 0.242 [0.208, 0.282] | 0.220 [0.177, 0.265] | 0.314 [0.238, 0.392] | 0.224 [0.166, 0.282] | 0.210 [0.152, 0.264] | 7.64 [7.20, 8.14] | 0.131 [0.109, 0.160] | 0.967 [0.957, 0.978] | base |
-| 0.7 | 10 | 0.252 [0.210, 0.296] | 0.190 [0.150, 0.237] | 0.299 [0.232, 0.370] | 0.260 [0.212, 0.307] | 0.244 [0.195, 0.291] | 7.58 [7.27, 7.95] | 0.144 [0.130, 0.157] | 0.941 [0.910, 0.967] | 0.009 [-0.017, 0.039] |
-| 0.9 | 10 | 0.279 [0.233, 0.325] | 0.178 [0.142, 0.220] | 0.216 [0.143, 0.291] | 0.328 [0.277, 0.376] | 0.305 [0.259, 0.349] | 6.80 [6.11, 7.43] | 0.128 [0.110, 0.154] | 0.896 [0.850, 0.939] | 0.036 [0.002, 0.078] |
+| 0.1 | 10 | 0.286 [0.247, 0.331] | 0.195 [0.163, 0.238] | 0.514 [0.469, 0.557] | 0.005 [0.002, 0.008] | 0.005 [0.002, 0.008] | 8.49 [7.95, 9.02] | 0.124 [0.114, 0.135] | 0.998 [0.995, 1.000] | -0.002 [-0.053, 0.053] |
+| 0.25 | 10 | 0.288 [0.243, 0.334] | 0.184 [0.152, 0.226] | 0.500 [0.445, 0.550] | 0.029 [0.016, 0.042] | 0.026 [0.014, 0.039] | 8.19 [7.73, 8.67] | 0.128 [0.114, 0.145] | 0.989 [0.984, 0.995] | 0.000 [-0.054, 0.051] |
+| 0.5 (base) | 10 | 0.287 [0.257, 0.319] | 0.208 [0.164, 0.255] | 0.428 [0.373, 0.479] | 0.077 [0.054, 0.102] | 0.071 [0.047, 0.093] | 8.14 [7.53, 8.76] | 0.141 [0.122, 0.158] | 0.967 [0.957, 0.978] | base |
+| 0.7 | 10 | 0.332 [0.288, 0.377] | 0.186 [0.148, 0.232] | 0.359 [0.309, 0.411] | 0.123 [0.090, 0.165] | 0.116 [0.082, 0.157] | 8.16 [7.64, 8.64] | 0.146 [0.129, 0.162] | 0.941 [0.910, 0.967] | 0.044 [0.009, 0.087] |
+| 0.9 | 10 | 0.298 [0.247, 0.350] | 0.192 [0.146, 0.245] | 0.324 [0.249, 0.405] | 0.186 [0.133, 0.238] | 0.172 [0.125, 0.220] | 7.98 [7.42, 8.52] | 0.128 [0.106, 0.149] | 0.896 [0.850, 0.939] | 0.010 [-0.057, 0.075] |
 
 Strategy `weightedCentroid` (the four aisle shares always sum to 1):
 
@@ -54,7 +54,7 @@ Strategy `weightedCentroid` (the four aisle shares always sum to 1):
 
 heard3Share: falls as advIntervalS rises over 0.1 to 0.9 s; range effect 0.102.
 
-- aisleCorrect (trilateration): no effect was detected within the swept range (0.1 to 0.9 s); every level mean lies inside the base interval.
+- aisleCorrect (trilateration): non-monotone response over 0.1 to 0.9 s, level means (unsmoothed, in level order): 0.286, 0.288, 0.287, 0.332, 0.298.
 - wrongAisle (trilateration): no effect was detected within the swept range (0.1 to 0.9 s); every level mean lies inside the base interval.
 - aisleCorrect (weightedCentroid): non-monotone response over 0.1 to 0.9 s, level means (unsmoothed, in level order): 0.333, 0.299, 0.289, 0.293, 0.298.
 - wrongAisle (weightedCentroid): no effect was detected within the swept range (0.1 to 0.9 s); every level mean lies inside the base interval.
@@ -74,7 +74,7 @@ Basis `trilateration`, ordered by wrongAisle, aisleCorrect:
 
 | factor | range swept | base | range effect wrongAisle | range effect aisleCorrect | wrongAisle response |
 |---|---|---|---|---|---|
-| `advIntervalS` | 0.1 to 0.9 s | 0.5 | 0.042 | 0.057 | flat |
+| `advIntervalS` | 0.1 to 0.9 s | 0.5 | 0.024 | 0.046 | flat |
 
 Basis `weightedCentroid`, ordered by wrongAisle, aisleCorrect:
 

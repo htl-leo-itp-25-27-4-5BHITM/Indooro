@@ -19,6 +19,19 @@ Implementierung: `src/positioning/metrics.ts`, Referenzen: `src/positioning/refe
   **Annahme: konstante Gehgeschwindigkeit** auf der Geraden zwischen zwei Referenzpunkten. Die interpolierte Referenz ist selbst unsicher (Kurven, Stehenbleiben);
   Fehler bis zu dieser Unsicherheit sind nicht dem Verfahren anzulasten.
 
+## Referenz bei kontinuierlicher Wahrheit
+
+Eine Aufnahme mit Herkunft `simulated` oder `external` kann `truth`-Zeilen der Art `continuous` enthalten (eine Position je Zeitschritt, vom Simulator oder
+Datensatzkonverter geschrieben). Das Lab uebernimmt sie als **Wahrheitsspur** des Laufs, getrennt von den Referenzpunkten (Marker). Wahrheit zur Zeit `t`:
+
+- `t` liegt in [erster, letzter Spurpunkt] (beide eingeschlossen): **lineare Interpolation** zwischen den beiden Nachbarpunkten (untere Schranke, bei genauem Treffer dieser Punkt, bei gleichen Zeiten der erste, dazwischen der naechste Punkt). Die Spur hat dort Vorrang vor Markern, unabhaengig von `referenceMatching`.
+- ausserhalb: keine Extrapolation, kein Klemmen; es gelten die Regeln der Marker oben (kann `null` ergeben).
+- Dieselbe Regel wie Swift `TruthTrack.position(at:)` (`swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroReplay/TruthTrack.swift`) und, bei streng steigender Zeit, `np.interp` in `tools/sim-lab/indooro_sim/bench/metrics.py`. Gemeinsame Vektoren: `recording/schema/truth-at-time-vectors.json` (TypeScript, Python, Swift).
+- Haltepunkte (Stillstand) bleiben marker-basiert. Längs-/Querfehler und Verzögerung (`lagSec`) nutzen dieselbe Wahrheit.
+- Eine Spur wird nur bei Lauf-Herkunft `simulated` oder `external` verwendet. Wird eine simulierte Datei mit `--origin real` ausgewertet, bleibt die Spur ungenutzt (Warnung `continuous-truth-unused-origin`).
+
+**Lab-Kennzahlen sind keine Benchmark-Kennzahlen.** Der Wahrheitswert ist derselbe wie im Benchmark, die Epochenmenge nicht: Das Lab wertet an den Schaetzzeitpunkten seiner eigenen Pipeline aus, ohne Warm-up und ohne Frische-Regel; der Benchmark nutzt ein 1-Hz-Raster nach 5 s Warm-up. Entscheidungen beruhen auf dem Benchmark (AD-6). Lab-Ergebnis und Benchmark-Ergebnis werden nie zu einem Aggregat zusammengefasst. Zahlen auf Simulator-Wahrheit sind `simulated`.
+
 ## Fehlermetriken (`ErrorMetrics`)
 
 Fehler einer Epoche: `e = |Position − Truth|` (euklidisch, in Anzeigeeinheit). **Position = Endposition nach zeitlichem Filter.**
@@ -42,6 +55,43 @@ Fehler einer Epoche: `e = |Position − Truth|` (euklidisch, in Anzeigeeinheit).
 `h = (n − 1) · p/100`, `x = x[⌊h⌋] + (h − ⌊h⌋)(x[⌊h⌋+1] − x[⌊h⌋])`. Beispiel: Fehler [1,2,3,4] ⇒ Mittel 2,5; Median 2,5; RMSE √7,5; P90 = 3,7; P95 = 3,85.
 
 **Fehler-CDF** (`errorCdf`): sortierte Fehler, `p = Rang / epochsWithTruth` – gleicher Nenner wie `within*`, die Kurve endet also bei `1 − failureRate`.
+
+## Gang korrekt („Im richtigen Gang“)
+
+Seit EP-87 hat das Ergebnis der Lab-Auswertung (`EvaluationResult.aisle`) eine Gang-Kennzahl, sobald ein Layout-Dokument vorliegt (importiertes Layout-JSON,
+beim Import als `Campaign.layoutDocument` gespeichert, im Kommandozeilenwerkzeug `--layout`). Ohne Layout-Dokument fehlt der Schlüssel (Ergebnisse, Exporte und
+`configHash` bleiben unverändert), die Oberfläche zeigt „Gang-Auswertung: kein Layout mit Regalen“.
+
+**Definition** (die Aufteilung des Benchmarks, `benchmarkMetrics.ts` und `tools/sim-lab/indooro_sim/bench/metrics.py`; die Lab-Seite enthält kein eigenes
+Segmentierungsverfahren, die Gänge kommen aus `deriveAisleModel` des gemeinsamen räumlichen Modells): Für jede Epoche, deren Wahrheitsposition in einem Gang liegt, ist das Ergebnis
+
+- `correct`: die Schätzung liegt im selben Gang,
+- `wrong`: die Schätzung liegt in einem anderen Gang,
+- `undecided`: die Schätzung liegt in keinem Gang (auch nicht endliche Koordinaten),
+- `failed`: keine Schätzung.
+
+Die vier Anteile werden immer zusammen ausgewiesen und ergeben 1. Nenner = Epochen mit Wahrheit in einem Gang; Ausfälle zählen im Nenner (wie bei `within2/3/5`).
+Epochen, deren Wahrheit in keinem Gang liegt, stehen separat in `truthOutsideAisle` und zählen nicht. `correctShare` kommt mit einem Wilson-Intervall (Annahme
+unabhängiger Epochen, bei einem Lauf eher zu eng), `exploratory` ist wahr unter 100 Epochen in Gängen. Zusätzlich gibt es dieselben Zahlen für **gehende** Epochen
+(außerhalb von Marker-Haltepunkten, wie die Python-Kennzahl, die Standzeiten auslässt); ohne Haltepunkte sind beide gleich.
+
+**Einheit:** Zellen. Das Gangmodell liegt auf dem Zellraster des Layouts (1 Zelle = 1 LE); ist der Maßstab nicht 1 m je Zelle, steht die Warnung „Gang-Auswertung in Zellen,
+nicht in Metern“. Die Kennzahl liest nur Wahrheits- und Schätzposition: keine Streuung, keine Gangwahrscheinlichkeit, keine Kalibrierung. Sie setzt **keine Schwelle** und hat
+kein Gate und kein Urteil; was ein guter Wert ist, ist nicht entschieden. Auf Simulator- oder Datensatz-Wahrheit ist sie eine Lab-Näherung (`simulated` bzw. `extern`), kein Benchmark-Wert.
+
+**Unterschiede zu `scripts/field/field_stats.py` („Gehzeit im richtigen Gang“):**
+
+| | Lab | `field_stats.py` |
+| --- | --- | --- |
+| Gänge | disjunkte Segmente aus dem Layout (Regeln des räumlichen Modells) | Rechtecke aus Standort-Tabelle oder `type: aisle`-Elementen, dürfen überlappen |
+| Schätzung in keinem Gang | `undecided`, im Nenner | zählt als nicht richtig, im Nenner |
+| Tick ohne Schätzung | `failed`, im Nenner | nicht ausgewertet |
+| Wahrheit in keinem Gang | `truthOutsideAisle`, nicht im Nenner | „ausgeschlossen“ |
+| Standzeiten | `all` und `walking` getrennt | nur gehend |
+| Wahrheit | Lab-Pipeline (Marker oder kontinuierliche Spur) | Wahrheit je Tick aus der Tick-CSV |
+
+Der Test `src/positioning/aisleParity.test.ts` rechnet einen Fixture (`src/positioning/fixtures/aisle-parity.*`, erfundene Testdaten) auf beiden Wegen: gleiche Anzahl
+„richtig“ (12) und „ausgeschlossen“ (2); die Anteile unterscheiden sich genau um die Ausfälle (Lab 12/18, Python 12/16).
 
 ## Dynamische Metriken (`DynamicMetrics`)
 

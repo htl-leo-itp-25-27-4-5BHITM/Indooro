@@ -189,3 +189,28 @@ for (const width of [390, 320]) {
     expect(overflow, JSON.stringify(wide)).toBeLessThanOrEqual(0);
   });
 }
+
+async function mockStaffStoreDetail(page: import("@playwright/test").Page, role: string) {
+  await mockStoreDetail(page, role, profileStore("market"), []);
+  await page.route("**/api/stores/store-1/beacons", (route) => route.fulfill({ json: [{ beaconId: "beacon-1", beaconCode: "BC-1", identityKey: "uuid:1:1", assignedAt: "2026-10-11T10:00:00Z" }] }));
+}
+
+test("a store viewer sees the store data but no edit, release or archive control", async ({ page }) => {
+  await mockStaffStoreDetail(page, "store-viewer");
+  await page.goto("/admin/next/stores/detail/?storeId=store-1");
+  await expect(page.getByRole("heading", { name: "Pilotraum Leonding" })).toBeVisible();
+  await expect(page.getByText("BC-1", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Bearbeiten" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Freigeben" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Archivieren" })).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Freien Beacon zuordnen" })).toHaveCount(0);
+});
+
+test("a store editor may release a beacon but not edit the store", async ({ page }) => {
+  await mockStaffStoreDetail(page, "store-editor");
+  await page.goto("/admin/next/stores/detail/?storeId=store-1");
+  await expect(page.getByRole("heading", { name: "Pilotraum Leonding" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Bearbeiten" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Freigeben" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Archivieren" })).toHaveCount(0);
+});
