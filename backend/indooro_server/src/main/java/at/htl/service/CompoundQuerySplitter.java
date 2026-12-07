@@ -16,7 +16,7 @@ import java.util.concurrent.Callable;
  * Zerlegt einen Suchbegriff ("Erdbeerjoghurt") mit derselben Kompositaliste wie der Index
  * ({@code opensearch/compound_words_de.txt}) in seine Teile. Rein, ohne OpenSearch, deterministisch, begrenzt,
  * wirft nie. Alles oder nichts: ein Begriff wird nur zerlegt, wenn die Teile ihn vollstaendig abdecken und es
- * mindestens zwei sind (EP-96, siehe {@code OpenSearchService.searchProducts}, Klausel 6d).
+ * mindestens zwei sind; Satzzeichen am Rand des Begriffs werden vorher entfernt (EP-172) (EP-96, siehe {@code OpenSearchService.searchProducts}, Klausel 6d).
  *
  * <p>Die Grenzen entsprechen dem Filter {@code de_decompound} in {@code products-index.json}
  * ({@code min_word_size}, {@code min_subword_size}, {@code max_subword_size}); ein Test haelt sie gleich.
@@ -51,9 +51,31 @@ final class CompoundQuerySplitter {
         });
     }
 
-    /** Stub (EP-172 task 1.4): replaced by the real implementation in task 2.1. */
+    /**
+     * Entfernt fuehrende und nachfolgende Zeichen, die weder Buchstabe noch Ziffer sind (auch Leerraum), wie es der
+     * Standard-Tokenizer des Index an Wortraendern tut. Inneres bleibt. Null und "nichts uebrig" ergeben "".
+     */
     static String stripEdgePunctuation(String s) {
-        return s;
+        if (s == null || s.isEmpty()) {
+            return "";
+        }
+        int start = 0;
+        int end = s.length();
+        while (start < end) {
+            int cp = s.codePointAt(start);
+            if (Character.isLetterOrDigit(cp)) {
+                break;
+            }
+            start += Character.charCount(cp);
+        }
+        while (end > start) {
+            int cp = s.codePointBefore(end);
+            if (Character.isLetterOrDigit(cp)) {
+                break;
+            }
+            end -= Character.charCount(cp);
+        }
+        return s.substring(start, end);
     }
 
     /** Zerlegt mit der Kompositaliste des Index; leere Liste: nicht zerlegt. */
@@ -86,7 +108,7 @@ final class CompoundQuerySplitter {
             if (term == null || words == null || words.isEmpty()) {
                 return List.of();
             }
-            String t = ProductIndexDefinition.normalizeRule(term.strip());
+            String t = ProductIndexDefinition.normalizeRule(stripEdgePunctuation(term));
             int n = t.length();
             if (n < MIN_TERM_LENGTH || n > MAX_TERM_LENGTH) {
                 return List.of();

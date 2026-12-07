@@ -12,9 +12,9 @@
 
 ## 2. Fix
 
-- [ ] 2.1 `CompoundQuerySplitter.java`: add `static String stripEdgePunctuation(String)` (code points, `Character.isLetterOrDigit`, null gives `""`), and in `split(String, Set)` replace `term.strip()` by `stripEdgePunctuation(term)` (keep the null/empty guards; whitespace is not a letter or digit, so it is removed too). Update the class Javadoc by one sentence.
-- [ ] 2.2 `OpenSearchService.compoundUnits`: inside the loop `String stripped = CompoundQuerySplitter.stripEdgePunctuation(term); if (stripped.isEmpty()) continue;` and use `stripped` for the splitter call and for the unsplit unit. No other change in the file (`q` and all clauses stay).
-- [ ] 2.3 `./mvnw -B -q test -Dtest='CompoundQuerySplitterTest,CompoundQuerySplitterFailureLogTest,OpenSearchSearchQueryTest'`: green.
+- [x] 2.1 `CompoundQuerySplitter.java`: add `static String stripEdgePunctuation(String)` (code points, `Character.isLetterOrDigit`, null gives `""`), and in `split(String, Set)` replace `term.strip()` by `stripEdgePunctuation(term)` (keep the null/empty guards; whitespace is not a letter or digit, so it is removed too). Update the class Javadoc by one sentence.
+- [x] 2.2 `OpenSearchService.compoundUnits`: inside the loop `String stripped = CompoundQuerySplitter.stripEdgePunctuation(term); if (stripped.isEmpty()) continue;` and use `stripped` for the splitter call and for the unsplit unit. No other change in the file (`q` and all clauses stay).
+- [x] 2.3 `./mvnw -B -q test -Dtest='CompoundQuerySplitterTest,CompoundQuerySplitterFailureLogTest,OpenSearchSearchQueryTest'`: green.
 
 ## 3. OpenSearch-backed check (CI only)
 
