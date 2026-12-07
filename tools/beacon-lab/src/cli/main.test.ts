@@ -295,8 +295,12 @@ describe("runCli: aisle figure (EP-87; all figures are simulated or synthetic La
 
   it("--format csv gets the aisle columns only with a layout", async () => {
     const withLayout = await run([...ARGS, "--format", "csv"], simIo());
-    expect(withLayout.io.out.join("").split("\n")[0]).toContain("aisle_correct_share");
+    const lines = withLayout.io.out.join("").split("\n");
+    expect(lines[0]).toContain("aisle_correct_share");
+    expect(lines[0].endsWith("aisle_label")).toBe(true);
+    expect(lines[1].endsWith(",SIMULIERT \u00b7 Lab-N\u00e4herung")).toBe(true);
     const demo = await run(["evaluate", "--recording", RECORDING, "--demo-plan", "--now", NOW, "--format", "csv"]);
     expect(demo.io.out.join("").split("\n")[0]).not.toContain("aisle");
+    expect(demo.io.out.join("")).not.toContain("Lab-N\u00e4herung");
   });
 });

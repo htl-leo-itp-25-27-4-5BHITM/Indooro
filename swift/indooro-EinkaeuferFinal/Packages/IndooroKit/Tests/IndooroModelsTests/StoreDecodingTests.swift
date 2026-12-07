@@ -36,6 +36,19 @@ final class StoreDecodingTests: XCTestCase {
         XCTAssertEqual(first.displaySubtitle, "Poststraße 10, 4060 Leonding")
     }
 
+    // MARK: - Koordinaten als Strings (EP-104, "Coordinates arrive as strings")
+
+    func testCoordinatesGivenAsStringsAreDecodedAsNumbers() throws {
+        let json = #"""
+        {"id":"ad61389a-7486-48fa-afa2-9b5e4132f6a8","storeCode":"SPAR-Leonding-001","name":"EUROSPAR Leonding/Hart",
+         "city":"Leonding","latitude":"48.2680495","longitude":"14.2618747"}
+        """#
+        let store = try JSONDecoder().decode(MobileStoreSummary.self, from: Data(json.utf8))
+        XCTAssertEqual(try XCTUnwrap(store.latitude), 48.2680495, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(store.longitude), 14.2618747, accuracy: 1e-9)
+        XCTAssertNotNil(store.validCoordinate)
+    }
+
     // MARK: - Koordinaten
 
     func testPlausibleCoordinateIsAccepted() {
