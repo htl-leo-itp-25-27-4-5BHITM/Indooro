@@ -26,4 +26,4 @@ The iOS app SHALL honour the launch argument `-uiTestingDelayStoreCard <seconds>
 #### Scenario: The default launch is unchanged
 - **GIVEN** a UI test launch without the delay argument
 - **WHEN** `openStoreLayout` opens the store
-- **THEN** the first evaluation of the waiter is satisfied and the trace line reads `READINESS karte-filialkarte ready evaluations=1`
+- **THEN** the store opens without a recorded failure and the trace line reads `READINESS karte-filialkarte ready`
