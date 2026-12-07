@@ -17,6 +17,8 @@ public final class TrilaterationStrategy: PositionEstimating {
     private var samples = RSSISampleBuffer()
     private var pipeline: PositioningPipeline
     private var beaconNames: [String]
+    /// Status des Kartenabgleichs im letzten Tick (`nil`: aus). Nicht Teil des Protokolls.
+    private(set) var lastMapMatchStatus: MapMatchStatus?
 
     /// `store`: an existing long-lived store (the app keeps measurements across layout rebuilds); default creates one.
     public init(context: PositioningStrategyContext, store: BeaconMeasurementStore? = nil) {
@@ -62,6 +64,7 @@ public final class TrilaterationStrategy: PositionEstimating {
     public func estimate(at time: TimeInterval) -> PositionEstimate {
         let tick = pipeline.tick(beaconNames: beaconNames, samples: samples, at: time)
         samples.removeSamples()
+        lastMapMatchStatus = tick.mapMatch
         // Pure read after the tick: the fresh measurements the solver saw.
         let beaconsUsed = store.activeMeasurements(at: time).count
         return PositionEstimate(
@@ -71,7 +74,7 @@ public final class TrilaterationStrategy: PositionEstimating {
             rawPoint: tick.solvedPoint,
             confidence: tick.confidence,
             beaconsUsed: beaconsUsed,
-            wasHeld: tick.wasHeld,
+            wasHeld: tick.wasHeld || tick.mapMatch == .held,
             display: tick.display
         )
     }

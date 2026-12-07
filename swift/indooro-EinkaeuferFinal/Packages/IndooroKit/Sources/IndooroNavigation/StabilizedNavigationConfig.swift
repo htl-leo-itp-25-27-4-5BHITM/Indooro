@@ -7,6 +7,8 @@ public struct StabilizedNavigationConfig : Sendable {
     public var confidence = ConfidenceConfig()
     public var planning = PlanningConfig()
     var motion = MotionConfig()
+    /// Optionaler Kartenabgleich (add-map-matching-to-walkable-graph); `enabled` ist standardmaessig aus.
+    public var mapMatching = MapMatchingConfig()
 
     public static let `default` = StabilizedNavigationConfig()
 }
@@ -92,4 +94,19 @@ extension StabilizedNavigationConfig {
         get { motion.motionAided }
         set { motion.motionAided = newValue }
     }
+}
+
+/// Optionaler Kartenabgleich der projizierten Position (add-map-matching-to-walkable-graph D2).
+/// Alle Zahlenwerte sind provisional bis zur Auswertung echter Aufnahmen; `enabled` ist standardmaessig aus.
+public struct MapMatchingConfig : Sendable {
+    public init() {}
+
+    public var enabled = false // provisional (Flag, Default AUS)
+    var candidateRadiusMeters: Float = 3.0 // provisional
+    var observationSigmaMeters: Float = 1.5 // provisional
+    var maxSpeedMetersPerSecond: Float = 2.5 // provisional (gleicher Wert wie PoseFusionConfig.maxPlausibleSpeed)
+    var transitionMarginMeters: Float = 1.5 // provisional
+    var switchMargin: Float = 2.0 // provisional (einheitenlose Kosten)
+    var relocateConfirmations: Int = 3 // provisional
+    var relocateClusterRadiusMeters: Float = 1.275 // provisional (gleicher Wert wie PoseFusionConfig.jumpClusterRadius)
 }

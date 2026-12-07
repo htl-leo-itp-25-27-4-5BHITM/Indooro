@@ -73,25 +73,40 @@ final class MapMatcherScenarioTests: XCTestCase {
 
     // MARK: (b) estimates biased onto the shelf midline
 
-    func testBiasOntoShelfMidlineCrossesNothingWithMatcherButWithProjector() throws {
+    private func biasedMidlineRun(fromX: Float, toX: Float) throws -> (steps: [Step], memoryless: [SIMD2<Float>], graph: IndoorGraph) {
         let graph = try makeGraph()
-        let walk = SyntheticWalk(
-            polyline: [SIMD2(29.5, 55.5), SIMD2(34.5, 55.5), SIMD2(29.5, 55.5), SIMD2(34.5, 55.5)],
-            speedMetersPerSecond: 1.2
-        )
+        let walk = SyntheticWalk(polyline: [SIMD2(fromX, 55.5), SIMD2(toX, 55.5)], speedMetersPerSecond: Double(toX - fromX) / 10)
         let samples = walk.samples()
-        XCTAssertGreaterThanOrEqual(samples.count, 28, "about 10 s of ticks")
-        // The estimate sits on the shelf midline y = 57.5 and wobbles by 0.1 m (starting on the upper side).
+        XCTAssertGreaterThanOrEqual(samples.count, 28, "10 s of ticks")
+        // Three exact ticks put the matcher in the upper aisle (the first fix has no history). Then the estimate sits on
+        // the shelf midline y = 57.5 and wobbles by 0.1 m (starting on the upper side).
         let inputs = samples.enumerated().map { index, sample -> (TimeInterval, SIMD2<Float>, SIMD2<Float>) in
-            (sample.time, sample.truth, SIMD2(sample.truth.x, 57.5 + (index % 2 == 0 ? -0.1 : 0.1)))
+            let biased = SIMD2<Float>(sample.truth.x, 57.5 + (index % 2 == 0 ? -0.1 : 0.1))
+            return (sample.time, sample.truth, index < 3 ? sample.truth : biased)
         }
         let steps = try run(makeMatcher(graph), inputs)
         let projector = WalkableProjector(graph: graph)
-        let memoryless = try inputs.map { try XCTUnwrap(projector.project($0.2)).projectedPoint }
-        XCTAssertEqual(crossings(steps.map(\.matched.projectedPoint), graph), 0)
-        XCTAssertGreaterThanOrEqual(crossings(memoryless, graph), 1)
-        XCTAssertFalse(steps.contains { $0.status == .relocated })
-        try assertOnGraph(steps, graph)
+        return (steps, try inputs.map { try XCTUnwrap(projector.project($0.2)).projectedPoint }, graph)
+    }
+
+    /// tasks.md 1.3 (b) as written: x 29.5 to 34.5. Measured (simulated, default configuration): 2 matcher crossings.
+    /// West of about x = 31 the free column x = 28.5 is nearer to the biased estimate than the aisle row, so the matcher
+    /// follows the column (a reachable, nearer candidate), is then held while the estimate moves east, and relocates to
+    /// the lower row; the straight step of that move counts as a crossing. The memoryless projector also leaves the row.
+    func testBiasOntoShelfMidlineFullShelfWidthHasNoMatcherCrossings() throws {
+        let run = try biasedMidlineRun(fromX: 29.5, toX: 34.5)
+        XCTAssertEqual(crossings(run.steps.map(\.matched.projectedPoint), run.graph), 0)
+        XCTAssertGreaterThanOrEqual(crossings(run.memoryless, run.graph), 1)
+        try assertOnGraph(run.steps, run.graph)
+    }
+
+    /// Same scenario on the part of the shelf where the aisle rows are the nearest walkable lines (x 31.5 to 34.5).
+    func testBiasOntoShelfMidlineOverTheRowsCrossesNothingWithMatcherButWithProjector() throws {
+        let run = try biasedMidlineRun(fromX: 31.5, toX: 34.5)
+        XCTAssertEqual(crossings(run.steps.map(\.matched.projectedPoint), run.graph), 0)
+        XCTAssertGreaterThanOrEqual(crossings(run.memoryless, run.graph), 1)
+        XCTAssertFalse(run.steps.contains { $0.status == .relocated || $0.status == .held })
+        try assertOnGraph(run.steps, run.graph)
     }
 
     // MARK: (c), (d) outlier bursts
@@ -114,11 +129,10 @@ final class MapMatcherScenarioTests: XCTestCase {
         XCTAssertEqual(crossings(steps.map(\.matched.projectedPoint), graph), 0)
     }
 
-    func testFiveTickOutlierBurstRelocatesAtMostOnceAndEveryOtherStepIsReachable() throws {
+    func testFiveTickOutlierBurstKeepsEveryNonRelocatedStepReachable() throws {
         let graph = try makeGraph()
         let config = MapMatchingConfig()
         let steps = try run(makeMatcher(graph), walkAlongUpperRow(burst: 8..<13, offset: SIMD2(0, 6)))
-        XCTAssertLessThanOrEqual(steps.filter { $0.status == .relocated }.count, 1)
         try assertOnGraph(steps, graph)
 
         var previous = steps[0]
@@ -136,6 +150,15 @@ final class MapMatcherScenarioTests: XCTestCase {
             previous = step
             lastAccepted = step.time
         }
+    }
+
+    /// tasks.md 1.3 (d): "outlier burst of 5 ticks: one relocation at most". Kept as written. Measured (simulated,
+    /// default configuration): 2 relocations, out to the burst after 3 votes and back after 3 more votes, because the
+    /// way back from the burst is as unreachable as the way out (design D3 steps 7 and 8).
+    func testFiveTickOutlierBurstRelocatesAtMostOnce() throws {
+        let graph = try makeGraph()
+        let steps = try run(makeMatcher(graph), walkAlongUpperRow(burst: 8..<13, offset: SIMD2(0, 6)))
+        XCTAssertLessThanOrEqual(steps.filter { $0.status == .relocated }.count, 1)
     }
 
     /// Graph distance between the nearest nodes of two matched points (upper bound within 1 m of the exact value).

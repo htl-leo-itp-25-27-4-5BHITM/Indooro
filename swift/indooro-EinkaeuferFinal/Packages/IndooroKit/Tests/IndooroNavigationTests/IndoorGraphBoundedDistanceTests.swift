@@ -8,13 +8,15 @@ import simd
 final class IndoorGraphBoundedDistanceTests: XCTestCase {
     /// 10 nodes in a row, 1 m edges, node ids 0...9, edge ids 100...108.
     private func corridor() -> IndoorGraph {
-        let nodes = (0..<10).map { IndoorGraphNode(id: $0, mapPoint: SIMD2<Float>(Float($0), 0), floor: 0) }
-        let edges = (0..<9).map { index in
-            IndoorGraphEdge(
-                id: 100 + index, from: index, to: index + 1,
-                polyline: [SIMD2<Float>(Float(index), 0), SIMD2<Float>(Float(index + 1), 0)],
-                type: .corridor, cost: 1
-            )
+        var nodes: [IndoorGraphNode] = []
+        var edges: [IndoorGraphEdge] = []
+        for index in 0..<10 {
+            nodes.append(IndoorGraphNode(id: index, mapPoint: SIMD2<Float>(Float(index), 0), floor: 0))
+        }
+        for index in 0..<9 {
+            let from = SIMD2<Float>(Float(index), 0)
+            let to = SIMD2<Float>(Float(index + 1), 0)
+            edges.append(IndoorGraphEdge(id: 100 + index, from: index, to: index + 1, polyline: [from, to], type: .corridor, cost: 1))
         }
         return IndoorGraph(nodes: nodes, edges: edges)
     }

@@ -110,6 +110,26 @@ public struct PositioningTick: Sendable {
     public let projectedPoint: SIMD2<Float>?
     /// Anzeigezustand; `projectedPoint` bleibt ohne Loesung `nil`, `display` altert nach `positionHoldSeconds` zu `.unknown`.
     public let display: PositionDisplay
+    /// Status des Kartenabgleichs; `nil`, wenn er aus ist oder kein Punkt projiziert wurde (map-matching).
+    public let mapMatch: MapMatchStatus?
+
+    init(
+        timestamp: TimeInterval,
+        solvedPoint: SIMD2<Float>?,
+        confidence: Float,
+        wasHeld: Bool,
+        projectedPoint: SIMD2<Float>?,
+        display: PositionDisplay,
+        mapMatch: MapMatchStatus? = nil
+    ) {
+        self.timestamp = timestamp
+        self.solvedPoint = solvedPoint
+        self.confidence = confidence
+        self.wasHeld = wasHeld
+        self.projectedPoint = projectedPoint
+        self.display = display
+        self.mapMatch = mapMatch
+    }
 }
 
 /// Pro-Tick-Kette der Ortung: RSSI-Fenster -> Messspeicher -> Solver -> Schaetzer -> Projektion.
@@ -118,7 +138,9 @@ public final class PositioningPipeline {
     let store: BeaconMeasurementStore
     private let solver: BeaconPositionSolver
     private let estimator: PoseFusionService
-    private let projector: WalkableProjector
+    private let projector: any WalkableProjecting
+    /// Gedaechtnislose Projektion fuer `calibrate` (der effektive Punkt darf nicht von der Erreichbarkeit abhaengen).
+    private let memorylessProjector: WalkableProjector
     private let config: StabilizedNavigationConfig
     private let graph: IndoorGraph
     private let motion: MotionTracker
@@ -141,8 +163,16 @@ public final class PositioningPipeline {
         motion = MotionTracker(config: config.motion)
         solver = BeaconPositionSolver(bounds: bounds, config: config.beacon)
         estimator = PoseFusionService(config: config.poseFusion)
-        projector = WalkableProjector(graph: graph)
+        memorylessProjector = WalkableProjector(graph: graph)
+        if config.mapMatching.enabled {
+            projector = MapMatcher(graph: graph, config: config.mapMatching)
+        } else {
+            projector = memorylessProjector
+        }
     }
+
+    /// Der Kartenabgleich, wenn er eingeschaltet ist (Tests lesen Zustand und Stimmen).
+    var mapMatcher: MapMatcher? { projector as? MapMatcher }
 
     // MARK: - Bewegung
 
@@ -210,7 +240,7 @@ public final class PositioningPipeline {
             timestamp: timestamp,
             motion: aid
         ),
-              let projection = projector.project(estimate.point) else {
+              let projection = projector.project(estimate.point, at: timestamp, spreadMeters: nil) else {
             return PositioningTick(
                 timestamp: timestamp,
                 solvedPoint: solved.point,
@@ -229,7 +259,8 @@ public final class PositioningPipeline {
             confidence: confidence,
             wasHeld: estimate.wasHeld,
             projectedPoint: projection.projectedPoint,
-            display: .live(projection.projectedPoint)
+            display: .live(projection.projectedPoint),
+            mapMatch: config.mapMatching.enabled ? projector.mapMatchStatus : nil
         )
     }
 
@@ -245,6 +276,7 @@ public final class PositioningPipeline {
         lastLiveAt = nil
         lastLivePoint = nil
         estimator.reset(to: nil)
+        projector.reset(to: nil)
         lastSolvedPoint = nil
         return .unknown
     }
@@ -294,7 +326,9 @@ public final class PositioningPipeline {
     /// Manuelle Kalibrierung: projizieren, Schaetzer und Solver-Startwert auf den Punkt setzen.
     /// Liefert den effektiven (projizierten) Punkt.
     public func calibrate(to mapPoint: SIMD2<Float>, at timestamp: TimeInterval) -> SIMD2<Float> {
-        let effectivePoint = projector.project(mapPoint)?.projectedPoint ?? mapPoint
+        let effectiveProjection = memorylessProjector.project(mapPoint)
+        let effectivePoint = effectiveProjection?.projectedPoint ?? mapPoint
+        projector.reset(to: effectiveProjection)
         estimator.reset(to: effectivePoint, timestamp: timestamp)
         lastSolvedPoint = effectivePoint
         lastLiveAt = timestamp
@@ -306,6 +340,7 @@ public final class PositioningPipeline {
 
     /// Reset-Pfad (Layoutwechsel, Moduswechsel, Messungen leeren): Solver-Startwert und Anzeigezustand leeren.
     public func clearSolverSeed() {
+        projector.reset(to: nil)
         lastSolvedPoint = nil
         lastLiveAt = nil
         lastLivePoint = nil
