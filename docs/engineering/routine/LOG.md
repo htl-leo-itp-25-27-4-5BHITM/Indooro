@@ -397,3 +397,4 @@ CLAIM 2026-12-07T00:29Z add-layout-version-retention session_01HmikhQr84o5jWd5wj
 DONE  2026-12-07T00:31Z plans add-read-only-editor-mode-for-viewers(EP-85) pr=491 and add-lab-aisle-correctness-metric(EP-87, lane beaconlab, waits for the 3h beacon-lab freeze) pr=493 merged by session_01HmikhQr84o5jWd5wj271np (second-planner reviews approve; openspec validate --all 169/0; merged [skip ci])
 CLAIM 2026-12-07T00:31Z extend-pdf-decoded-size-guard-to-patterns-and-type3(EP-118, planning) session_01HmikhQr84o5jWd5wj271np
 CLAIM 2026-12-07T00:31Z fix-no-truth-warning-for-continuous-only-recordings(EP-120, planning) session_01HmikhQr84o5jWd5wj271np
+CLAIM 2026-12-07T00:33Z fix legacy admin recipe product-search race (admin-redesign.spec.mjs:117 flake, failed twice on #479; cause: openRecipeDrawer search runs against empty productOptions before catalog fetch and is never redone) branch eng/fix-legacy-recipe-product-search-race session_01HmikhQp34HgMBrRjfmAz4v
