@@ -232,6 +232,7 @@ class AdminProductAvailabilityResourceTest {
     @TestSecurity(user = "admin", roles = "admin")
     void requestLimitsAndMissingStoreAreRefused() throws IOException {
         post("[]").statusCode(400).body("code", equalTo("BAD_REQUEST"), "status", equalTo(400),
+                "error", equalTo("Produktliste ist erforderlich."),
                 "path", equalTo("/api/admin/products/availability"));
         StringBuilder many = new StringBuilder("[");
         for (int i = 1; i <= 501; i++) {
@@ -243,6 +244,7 @@ class AdminProductAvailabilityResourceTest {
         given().contentType("application/json").body("[{\"id\":1,\"availability\":\"AVAILABLE\"}]")
                 .when().post("/api/admin/products/availability").then().statusCode(400)
                 .body("code", equalTo("STORE_REQUIRED"), "status", equalTo(400),
+                        "error", equalTo(CatalogStoreResolver.MISSING_STORE),
                         "path", equalTo("/api/admin/products/availability"));
         when(storeResolver.require(isNull(), eq("NOPE")))
                 .thenThrow(new CatalogStoreResolver.CatalogStoreException(CatalogStoreResolver.UNKNOWN_STORE));
