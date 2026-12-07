@@ -158,7 +158,7 @@ let appleTargets: [Target] = [
     // Parallel zu `BeaconManager`, in der App hinter einem Flag (Standard AUS).
     .target(
         name: "IndooroPositioning",
-        dependencies: ["IndooroModels", "IndooroNavigation", "IndooroNetworking", "IndooroPersistence"]
+        dependencies: ["IndooroModels", "IndooroNavigation", "IndooroNetworking", "IndooroPersistence", "IndooroOfflinePackage"]
     ),
     // Nur fuer Tests: FakeBeaconRadio, TestClock (haengen an IndooroPositioning, daher nicht in IndooroTestSupport).
     .target(
@@ -168,7 +168,7 @@ let appleTargets: [Target] = [
     .testTarget(
         name: "IndooroPositioningTests",
         dependencies: [
-            "IndooroPositioning", "IndooroModels", "IndooroNavigation",
+            "IndooroPositioning", "IndooroModels", "IndooroNavigation", "IndooroOfflinePackage",
             "IndooroTestSupport", "IndooroPositioningTestSupport",
         ]
     ),
