@@ -14,7 +14,7 @@ The scenarios are assertable. Verified 2026-12-07 in a scratch directory with th
 - A test-only fixture class with one deliberately failing property (not run by surefire, see design).
 - One plain Jupiter test `JqwikFailureHandlingTest` that runs the fixture through the JUnit Platform launcher (jqwik engine, programmatic), with its own temporary database file, and asserts: shrunk counterexample, seed in the report, the same failure and seed on a second run, and the same original sample when replaying with `jqwik.failures.after.default=PREVIOUS_SEED`.
 - The two `fehlt` rows in `SCENARIO-MATRIX.md` get this test as proof.
-- Possibly one test-scope dependency line (`junit-platform-launcher`, version from the Quarkus BOM) if the launcher is not on the test classpath (task 0.2).
+- No pom change: `junit-platform-launcher` 1.10.0 is already on the test classpath (transitive, `mvn dependency:tree -Dscope=test`, see design decision 8).
 
 ## Capabilities
 
@@ -28,7 +28,7 @@ The scenarios are assertable. Verified 2026-12-07 in a scratch directory with th
 
 ## Impact
 
-- Files: new `backend/indooro_server/src/test/java/at/htl/testsupport/harness/ShrinkingHarnessFixture.java`, new `backend/indooro_server/src/test/java/at/htl/testsupport/JqwikFailureHandlingTest.java`, `docs/engineering/routine/SCENARIO-MATRIX.md` (two rows), maybe `backend/indooro_server/pom.xml` (one test dependency; shared with EP-86, EP-92, EP-68, keep the edit to one added block).
-- No production code, no API, no migration, no new library version (launcher is managed by the Quarkus 3.6.0 BOM, EPL-2.0, same family as the JUnit already used).
+- Files: new `backend/indooro_server/src/test/java/at/htl/testsupport/harness/ShrinkingHarnessFixture.java`, new `backend/indooro_server/src/test/java/at/htl/testsupport/JqwikFailureHandlingTest.java`, `docs/engineering/routine/SCENARIO-MATRIX.md` (two rows).
+- No production code, no API, no migration, no new dependency, no pom edit (so no collision with EP-86, EP-92).
 - Depends on: EP-68 merged (it is). Cloud class 1.
 - Not in the change: any new property of product code, shrinking quality of the real generators (the real layouts are not made to fail), CI seed policy (EP-68 open question 2), the Swift side (EP-69).
