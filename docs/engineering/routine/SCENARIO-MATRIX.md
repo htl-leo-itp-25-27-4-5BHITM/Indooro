@@ -100,7 +100,8 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-87 add-lab-aisle-correctness-metric | 14 | 13 | 0 | 0 | 1 |
 | EP-123 return-problem-envelope-for-admin-bulk-and-index-errors | 6 | 4 | 0 | 0 | 2 |
 | EP-126 make-runaway-pdf-parse-threads-visible | 5 | 5 | 0 | 0 | 0 |
-| **Total** | 1610 | 1493 | 54 | 2 | 61 |
+| EP-131 make-aisle-label-at-total-for-non-finite-input | 3 | 3 | 0 | 0 | 0 |
+| **Total** | 1613 | 1496 | 54 | 2 | 61 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -2347,3 +2348,13 @@ Status merged-open-human-tasks (task 0.3 Mensch: Team-Entscheid, offen, besitzt 
 | EP-126 | Abandoned and rejected parses are visible to the operator | Parse that finishes in time changes nothing | PdfImportServiceBudgetTest::parseThatFinishesInTimeChangesNothing (result returned, counters and gauge 0) |
 | EP-126 | Abandoned and rejected parses are visible to the operator | Queued parse that times out is not abandoned | PdfImportServiceBudgetTest::queuedParseThatTimesOutIsNotAbandoned (abandoned 1, gauge 1, queued body never started) |
 | EP-126 | Abandoned and rejected parses are visible to the operator | Service without a meter registry still works | PdfImportServiceBudgetTest::serviceWithoutRegistryStillWorks (no exception, WARN abandoned, INFO ended, WARN pool saturated logged) |
+
+## EP-131 make-aisle-label-at-total-for-non-finite-input
+
+Status merged-open-human-tasks (task 3.4 Mensch: archive order after EP-87). Quelle: Suche im Testcode, Test gelesen; PR #532.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-131 | Aisle label lookup is total | NaN coordinate is in no aisle | tools/beacon-lab/src/spatial/spatialModel.test.ts "aisleLabelAt is total > NaN in either coordinate gives 0 and aisleAt gives null" (NaN x, NaN y, both NaN: `toBe(0)` and `aisleAt` `toBeNull()`) |
+| EP-131 | Aisle label lookup is total | Infinite coordinate is in no aisle | tools/beacon-lab/src/spatial/spatialModel.test.ts "aisleLabelAt is total > Infinity in either coordinate gives 0" (it.each Infinity, -Infinity in x and y: `toBe(0)`, `aisleAt` null) |
+| EP-131 | Aisle label lookup is total | Finite input is unchanged | tools/beacon-lab/src/spatial/spatialModel.test.ts "aisleLabelAt is total > finite input is unchanged: aisle non-zero, shelf 0, outside the grid 0" (inside aisle `toBe(1)`, plus shelf and outside-grid 0) |
