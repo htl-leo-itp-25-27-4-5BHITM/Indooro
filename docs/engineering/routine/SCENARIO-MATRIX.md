@@ -28,7 +28,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-21 add-catalog-stable-product-key | 20 | 20 | 0 | 0 | 0 |
 | EP-22 add-belegplan-pdf-catalog-import | 25 | 25 | 0 | 0 | 0 |
 | EP-23 add-editor-bulk-editing-and-templates | 25 | 25 | 0 | 0 | 0 |
-| EP-24 add-editor-route-preview | 14 | 13 | 0 | 0 | 1 |
+| EP-24 add-editor-route-preview | 14 | 14 | 0 | 0 | 0 |
 | EP-25 unify-ble-channel-model | 18 | 18 | 0 | 0 | 0 |
 | EP-26 add-simulation-sensitivity-studies | 26 | 26 | 0 | 0 | 0 |
 | EP-27 add-motion-simulation-for-pdr | 23 | 23 | 0 | 0 | 0 |
@@ -71,7 +71,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-83 wire-generated-store-families-into-benchmark-corpus | 16 | 16 | 0 | 0 | 0 |
 | EP-86 add-backend-integration-tests-with-postgres-in-ci | 15 | 15 | 0 | 0 | 0 |
 | EP-92 make-backend-tests-port-safe | 16 | 13 | 3 | 0 | 0 |
-| EP-94 add-generator-validator-parity-check | 22 | 18 | 0 | 0 | 4 |
+| EP-94 add-generator-validator-parity-check | 22 | 21 | 0 | 0 | 1 |
 | EP-95 fix-ops-script-test-discovery | 5 | 5 | 0 | 0 | 0 |
 | EP-96 improve-search-compound-query-matching | 6 | 6 | 0 | 0 | 0 |
 | EP-97 accept-readiness-enum-additions-in-contract-ledger | 12 | 7 | 5 | 0 | 0 |
@@ -104,8 +104,8 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-119 consolidate-backend-test-service-reachability-probes | 8 | 5 | 0 | 0 | 3 |
 | EP-121 stabilize-ios-store-card-opening-in-ui-tests | 7 | 4 | 0 | 1 | 2 |
 | EP-125 prove-jqwik-shrinking-and-seed-replay | 4 | 3 | 0 | 0 | 1 |
-| **Total** | 1636 | 1531 | 54 | 1 | 50 |
 | EP-137 label-lab-aisle-figure-in-csv-export | 4 | 4 | 0 | 0 | 0 |
+| **Total** | 1636 | 1536 | 54 | 1 | 45 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -694,7 +694,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
 | EP-24 | Editor previews the route between two points of the draft | Route around a shelf block | admin-ui/src/editor/routePreview.test.ts "every fixture case gives the expected status, length, turns, cost and (when unique) path" (detour case), "a route never crosses a blocked cell and never leaves the grid"; admin-ui/tests/browser/editor-route-preview.spec.ts "route from the only entrance to a shelf shows path, length and turns, and leaves the draft untouched" |
-| EP-24 | Editor previews the route between two points of the draft | Preview does not touch the draft | partial: admin-ui/src/editor/useRoutePreview.test.ts "preview does not touch the draft: ..." drives the hook with an element array and asserts that array and a separately created editor state stay unchanged (no mutation, empty undo and redo, `isDirty` false); the hook is not wired to that editor state, so only the immutability of the element array is evidenced, not the app dirty indicator or save button; admin-ui/tests/browser/editor-route-preview.spec.ts "route from the only entrance to a shelf ..." asserts Rueckgaengig and Wiederholen disabled; admin-ui/src/editor/routePreview.test.ts "computeRoutePreview does not mutate its input" |
+| EP-24 | Editor previews the route between two points of the draft | Preview does not touch the draft | admin-ui/tests/browser/editor-route-preview.spec.ts "route from the only entrance to a shelf ..." and "a picked point sets the endpoint without selecting or moving anything" (indicator "✓ Gespeichert" without `is-dirty`, "Entwurf speichern" `aria-disabled` true, Rueckgaengig and Wiederholen disabled); admin-ui/src/editor/useRoutePreview.test.ts "preview does not touch the draft: ..." (element array and editor state unchanged); admin-ui/src/editor/routePreview.test.ts "computeRoutePreview does not mutate its input" |
 | EP-24 | Editor previews the route between two points of the draft | Same rule as the app on a tie | admin-ui/src/editor/routePreview.test.ts "the same route comes out with the elements in reverse order, also on a tie" |
 | EP-24 | Route endpoints are entrances, targets or clicked points | Keyboard-only selection | admin-ui/tests/browser/editor-route-preview.spec.ts "start and end can be chosen with the keyboard only and the result is announced" (aria-live polite) |
 | EP-24 | Route endpoints are entrances, targets or clicked points | Picked point far from walkable cells | admin-ui/src/editor/routePreview.test.ts "a picked point snaps to the nearest cell centre within 2.0 m and not beyond" (no-walkable-near); admin-ui/src/editor/routePreviewView.test.ts "endpoint problems have a German reason each" |
@@ -2262,11 +2262,11 @@ Abbreviations: `Parity` = `service/LayoutDocumentParityTest` (Java; cases run as
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
 | EP-94 | Backend layout rejection rules are covered by the parity inventory | Rejected case carries its rule | Parity::everyCaseMatchesTheFile (dynamic test `id-duplicate`: `publish` asserts status 400, `checkCase` asserts the message ends with the listed literal of `id-duplicate`) |
-| EP-94 | Backend layout rejection rules are covered by the parity inventory | Reworded message | partial: Parity::everyCaseMatchesTheFile asserts the unchanged message ends with the listed literal; no mutation test, no test rewords a message or crafts a mismatching case; guard at LayoutDocumentParityTest.java:179 (`the message must end with '<literal>'`, names the case id) |
+| EP-94 | Backend layout rejection rules are covered by the parity inventory | Reworded message | LayoutDocumentParityTest::rewordedMessageLiteralFailsNamingTheCase (mutation: listed literal of `id-duplicate` reworded, `checkCase` fails with `parity mismatch: case id-duplicate` and `the message must end with ...`), ::unmutatedControlCasesPass; Parity::everyCaseMatchesTheFile on the real file |
 | EP-94 | Backend layout rejection rules are covered by the parity inventory | Element count limit | Parity::everyCaseMatchesTheFile (dynamic tests `elements-5001` rejected with literal of `element-count`, `elements-5000` accepted); PyParity::test_case[elements-5000], [elements-5001] |
 | EP-94 | The generator's copy of the backend document rules is pinned by shared parity cases | Copy and backend agree on every case | Parity::everyCaseMatchesTheFile (all 108 cases plus `case count and summary`, which prints `layout parity: N cases, M divergent`); PyParity::test_case (all cases), ::test_case_count_and_summary (prints the same line) |
-| EP-94 | The generator's copy of the backend document rules is pinned by shared parity cases | Backend rule tightened | partial: no mutation test, no test tightens a rule or crafts a case with a wrong `expect.java`/`expect.python`; guards at LayoutDocumentParityTest.java:105 (`mismatch`, used by `checkCase`) and test_layout_parity.py:150-154 (`test_case`, `parity mismatch: case <id>`). The committed D-01..D-04 cases only show verdicts that differ by design, not a failing mismatch |
-| EP-94 | The generator's copy of the backend document rules is pinned by shared parity cases | Falling case count | partial: Parity (`case count and summary`) and test_layout_parity.py::test_case_count_and_summary assert `total >= minCases` on the real file (108 vs 108); no mutation test deletes a case or lowers the count; guards at LayoutDocumentParityTest.java:160-162 and test_layout_parity.py:158-161 |
+| EP-94 | The generator's copy of the backend document rules is pinned by shared parity cases | Backend rule tightened | LayoutDocumentParityTest::wrongExpectJavaAcceptFailsNamingTheCase and ::wrongExpectJavaRejectFailsNamingTheCase (mutation: `expect.java` flipped, fails with `parity mismatch: case <id>` naming expected and actual verdict); tools/sim-lab/tests/storegen/test_layout_parity.py::test_case_fails_naming_the_case_when_expect_python_is_wrong_accept, ::..._wrong_reject (mutation: `expect.python` flipped, `parity mismatch: case <id>`), ::test_case_passes_for_the_unmutated_control_cases |
+| EP-94 | The generator's copy of the backend document rules is pinned by shared parity cases | Falling case count | LayoutDocumentParityTest::fewerCasesThanMinCasesFails (mutation: `minCases` = count + 1, message names both numbers); tools/sim-lab/tests/storegen/test_layout_parity.py::test_case_count_below_min_cases_fails_with_both_numbers, ::test_deleting_a_case_below_min_cases_fails (107 cases against minCases 108); real-file check stays in Parity (`case count and summary`) |
 | EP-94 | The generator's copy of the backend document rules is pinned by shared parity cases | Cases agree in count | partial: Parity (`case count and summary`) and PyParity::test_case_count_and_summary both print the case count of the one fixture file, so N is equal by construction; no test compares the two printed numbers or the 5 separately reported generator fixtures count in the summary line |
 | EP-94 | The generator's copy of the backend document rules is pinned by shared parity cases | Non-object layout does not crash the copy | PyParity::test_case[top-array], [top-string], [top-null], [top-number] and PyVal::test_validate_non_object_layout_is_a_finding (`[1]`, `"x"`, `None`, `42`) assert a non-empty list without exception and that every finding has the code `E_BACKEND_RULE`; Parity::everyCaseMatchesTheFile `top-array` asserts the backend 400 (`layout-not-object`)
 | EP-94 | The generator's copy of the backend document rules is pinned by shared parity cases | Text length counts UTF-16 units | Parity::everyCaseMatchesTheFile (`label-emoji-100` accept, `label-emoji-101` reject `text-field`); PyParity::test_case[label-emoji-100], [label-emoji-101]; PyVal::test_validate_text_length_counts_utf16_units |
