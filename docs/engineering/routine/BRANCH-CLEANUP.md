@@ -279,4 +279,5 @@ eng/reject-non-finite-figures-in-positioning-verdict 029b29b9156bc4ea12f3376f66f
 eng/plan-reject-non-finite-figures-in-positioning-verdict f2399bdc9c01dd21f897ab7710ad00f27064033d
 eng/plan-keep-items-before-first-header-in-legacy-pdf-to-json 5c3351f92ad6482d66c338c61df638b31aa7efba
 eng/plan-queue-ideas-2026-12-07g db9fac5d13a51692db65d6293dca34a3e08c8446
+eng/keep-items-before-first-header-in-legacy-pdf-to-json e6c2b798449a766d773204ea69a45e586b256e06
 ```
