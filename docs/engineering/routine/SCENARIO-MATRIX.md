@@ -104,7 +104,8 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-119 consolidate-backend-test-service-reachability-probes | 8 | 5 | 0 | 0 | 3 |
 | EP-121 stabilize-ios-store-card-opening-in-ui-tests | 7 | 4 | 0 | 1 | 2 |
 | EP-125 prove-jqwik-shrinking-and-seed-replay | 4 | 3 | 0 | 0 | 1 |
-| **Total** | 1632 | 1516 | 54 | 3 | 59 |
+| EP-152 hide-unavailable-products-in-offline-store-package | 5 | 5 | 0 | 0 | 0 |
+| **Total** | 1637 | 1521 | 54 | 3 | 59 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -2401,3 +2402,15 @@ Status merged (open: 2.2 full mvn test, proven by CI backend-test on 5e21b75b). 
 | EP-125 | Failure reporting and replay of property tests are proven by a deliberate failure | Same database replays the same failure | testsupport/JqwikFailureHandlingTest::failureReportsShrunkSampleAndSeedAndReplaysFromDatabaseAndSeed (second run on the same temp database: fails, `xs: [10]`, seed equals S) |
 | EP-125 | Failure reporting and replay of property tests are proven by a deliberate failure | Reported seed regenerates the same original sample | testsupport/JqwikFailureHandlingTest::failureReportsShrunkSampleAndSeedAndReplaysFromDatabaseAndSeed (third run with `jqwik.failures.after.default=PREVIOUS_SEED`: seed S and `Original Sample` equal the first run, `xs: [10]`) |
 | EP-125 | Failure reporting and replay of property tests are proven by a deliberate failure | Normal test goal does not run the fixture | partial: testsupport/JqwikFailureHandlingTest::fixtureNameIsNotSelectedByTheDefaultSurefirePatterns checks only the class name (no `Test`/`Tests`/`TestCase` suffix, no `$`); no test asserts the THEN (no surefire report for ShrinkingHarnessFixture, build not failing); scripts/ci/test_scenario_gaps.py::PropertyClassesRunWithTheNormalTestGoal::test_surefire_has_no_include_or_exclude_and_no_skip is a static pom check only |
+
+## EP-152 hide-unavailable-products-in-offline-store-package
+
+Status in progress (PR #560). Quelle: Suche im Testcode, Test gelesen. UNAVAILABLE is not specified (TD-26).
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-152 | Catalogue part shows relocated products at their current place | Relocated product | service/offline/OfflinePackageBuilderTest::relocatedProductCarriesTheTargetAsLayoutCode; service/offline/OfflinePackageOpenSearchIntegrationTest::relocatedProductIsShippedAtItsTargetShelf (runs in CI, skips without OpenSearch) |
+| EP-152 | Catalogue part shows relocated products at their current place | Relocated product without target | service/offline/OfflinePackageBuilderTest::relocatedProductWithoutTargetKeepsItsHomeLayoutCode (null, empty, blank target) |
+| EP-152 | Catalogue part shows relocated products at their current place | Product without availability data keeps its bytes | service/offline/OfflinePackageBuilderTest::productsWithoutAvailabilityDataKeepTheirGoldenBytesAndVersion (literal JSON and SHA-256 produced with the unchanged builder; the `packageVersion` follows from the part version by the manifest formula, pinned by OfflinePackageBuilderTest::manifestHasPartsInFixedOrderAndTheDocumentedVersionFormula) |
+| EP-152 | Catalogue part shows relocated products at their current place | Relocation changes the part version | service/offline/OfflinePackageServiceTest::relocationBetweenTwoBuildsChangesOnlyTheCatalogueAndPackageVersion (settable clock, 29 999 ms same, 30 000 ms new) |
+| EP-152 | Catalogue part shows relocated products at their current place | Relocation does not add or remove entries | service/offline/OfflinePackageBuilderTest::relocationAddsAndRemovesNoEntryAndKeepsOrderAndCount; ::cataloguePartNeverContainsAvailabilityFields |
