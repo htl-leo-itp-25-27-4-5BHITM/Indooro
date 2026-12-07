@@ -595,7 +595,7 @@ export interface paths {
         put?: never;
         /**
          * Copy products into the next version index (products_vN) and verify document counts.
-         * @description Deletes nothing. The source index, existing versions and the alias stay unchanged; on a count mismatch the target is kept and the request fails with 500.
+         * @description Deletes nothing. The source index, existing versions and the alias stay unchanged; an unreachable OpenSearch answers 503, and on a count mismatch the target is kept and the request fails with 500.
          */
         post: operations["reindexProducts"];
         delete?: never;
@@ -4565,6 +4565,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             500: components["responses"]["ServerError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     activateProductIndex: {
@@ -4596,6 +4597,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             500: components["responses"]["ServerError"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     adminHealth: {
@@ -4931,7 +4933,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CatalogBulkResult"];
+                    "application/json": components["schemas"]["CatalogBulkError"];
                 };
             };
         };
