@@ -17,7 +17,7 @@ class RetentionStartupValidatorTest {
 
     @Test
     void startFailsAndNamesTheProperty_whenUpsellEventsDaysIsZero() {
-        RetentionStartupValidator validator = validatorWith(new RetentionPolicy(30, 50_000, 1, 0, 30, 30, 50, 0, 0));
+        RetentionStartupValidator validator = validatorWith(new RetentionPolicy(30, 50_000, 1, 0, 30, 30, 50, 0, 0, 0));
 
         IllegalStateException failure = assertThrows(IllegalStateException.class, () -> validator.onStart(null));
 
@@ -26,7 +26,7 @@ class RetentionStartupValidatorTest {
 
     @Test
     void startFailsAndNamesTheProperty_whenAuditActorDaysIsNegative() {
-        RetentionStartupValidator validator = validatorWith(new RetentionPolicy(30, 50_000, 1, 180, 30, 30, 50, -5, 0));
+        RetentionStartupValidator validator = validatorWith(new RetentionPolicy(30, 50_000, 1, 180, 30, 30, 50, 0, -5, 0));
 
         IllegalStateException failure = assertThrows(IllegalStateException.class, () -> validator.onStart(null));
 
