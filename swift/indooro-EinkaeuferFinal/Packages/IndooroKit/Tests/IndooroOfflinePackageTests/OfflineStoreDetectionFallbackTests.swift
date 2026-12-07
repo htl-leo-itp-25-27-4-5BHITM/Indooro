@@ -130,6 +130,7 @@ final class OfflineStoreDetectionFallbackTests: XCTestCase {
         let probe = Probe()
         let gate = Gate()
         let sut = make(probe: probe, online: { _ in try await gate.wait() }, offline: response(F.storeA))
+        let key = self.key
         let task = Task { try await sut.lookup(key) }
         while probe.onlineCalls == 0 { await Task.yield() }
         task.cancel()
@@ -160,6 +161,7 @@ final class OfflineStoreDetectionFallbackTests: XCTestCase {
         let gate = Gate()
         let online = response(F.storeB, name: "Online")
         let sut = make(probe: probe, online: { _ in try await gate.wait() }, offline: nil, sleep: Self.immediately)
+        let key = self.key
         let task = Task { try await sut.lookup(key) }
         while probe.offlineCalls == 0 { await Task.yield() }
         await gate.open(.success(online))
