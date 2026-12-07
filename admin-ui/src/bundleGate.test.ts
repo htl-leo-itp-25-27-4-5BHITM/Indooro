@@ -151,6 +151,17 @@ test("routeJS.routes: an own entry overrides the ceiling, 7001 fails with the ex
   assert.deepEqual(at.warnings, []);
 });
 
+test("routeJS.routes: an own gzip entry overrides the gzip ceiling, 2599 fails with the exact message, 2600 passes", async () => {
+  const { measure, verdicts } = await gate();
+  const measured = measure(manifest, sizes);
+  const over = verdicts(measured, withRoutes({ "src/A.tsx": { raw: 7000, gzip: 2599 }, "src/B.tsx": { raw: 7000, gzip: 4000 } }));
+  assert.equal(over.exitCode, 1);
+  assert.deepEqual(over.messages, ["routeJS.gzip: 2600 exceeds budget 2599 bytes (route src/A.tsx)"]);
+  const at = verdicts(measured, withRoutes({ "src/A.tsx": { raw: 7000, gzip: 2600 }, "src/B.tsx": { raw: 7000, gzip: 4000 } }));
+  assert.equal(at.exitCode, 0);
+  assert.deepEqual(at.messages, []);
+});
+
 test("routeJS.routes: a route without an entry is checked against the ceiling and warns, above the ceiling it fails", async () => {
   const { measure, verdicts } = await gate();
   const measured = measure(manifest, sizes);
