@@ -60,7 +60,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-67 add-contract-compatibility-check | 16 | 16 | 0 | 0 | 0 |
 | EP-68 add-backend-property-tests | 16 | 16 | 0 | 0 | 0 |
 | EP-69 add-swift-core-property-and-fuzz-tests | 20 | 18 | 0 | 0 | 2 |
-| EP-70 add-routing-and-search-performance-benchmarks | 28 | 26 | 0 | 0 | 2 |
+| EP-70 add-routing-and-search-performance-benchmarks | 28 | 27 | 0 | 0 | 1 |
 | EP-71 add-local-dev-stack | 14 | 11 | 3 | 0 | 0 |
 | EP-72 add-demo-store-seed | 9 | 9 | 0 | 0 | 0 |
 | EP-73 add-store-entrance-detection | 12 | 9 | 1 | 0 | 2 |
@@ -104,7 +104,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-119 consolidate-backend-test-service-reachability-probes | 8 | 5 | 0 | 0 | 3 |
 | EP-121 stabilize-ios-store-card-opening-in-ui-tests | 7 | 4 | 0 | 1 | 2 |
 | EP-125 prove-jqwik-shrinking-and-seed-replay | 4 | 3 | 0 | 0 | 1 |
-| **Total** | 1632 | 1515 | 54 | 3 | 60 |
+| **Total** | 1632 | 1516 | 54 | 3 | 59 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -1468,7 +1468,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-70 | Route order work is counted by the planner result and budgeted | Fallback does no search | service/route/ShoppingRouteOrderWorkBenchmarkTest::unmeasuredFallbackDoesNoSearch (`cellVisits` and `moveEvaluations` 0 without walkable mask) |
 | EP-70 | Route order work is counted by the planner result and budgeted | Route order regression | service/route/ShoppingRouteOrderWorkBenchmarkTest::routeOrder60Stops / routeOrder60Stops8Checkouts gate `cellVisits` and `moveEvaluations` against `routing.routeOrder.*` in `budgets.json` (revision 2) |
 | EP-70 | Benchmark inputs are synthetic, seeded and labelled | Report labels | perf/PerfReportTest::reportCarriesLabelsRevisionAndStatusPerScenario (`origin` synthetic, `measure` work-count, `budgetRevision`, status per scenario) |
-| EP-70 | Benchmark inputs are synthetic, seeded and labelled | No production claim in text | partial: perf/PerfReportTest asserts `claims` contains "no production numbers" and the table carries the label; no test scans README.md or the report for latency, throughput or capacity statements |
+| EP-70 | Benchmark inputs are synthetic, seeded and labelled | No production claim in text | scripts/docs/check-benchmark-claims.test.mjs::"Negative control on the real perf README" (README copy plus "Throughput is 500 req/s." exits 1 with the line), ::"Probe: the committed perf README and corpus README yield 0 findings", ::"Disclaimer paragraph deleted: MISSING_MENTION"; the generated report keeps perf/PerfReportTest::reportCarriesLabelsRevisionAndStatusPerScenario (`claims` "no production numbers", table label); step `Benchmark documents` in `docs-check.yaml` |
 
 ## EP-71 add-local-dev-stack
 
