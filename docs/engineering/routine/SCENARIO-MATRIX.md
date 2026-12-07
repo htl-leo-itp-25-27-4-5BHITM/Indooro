@@ -89,7 +89,8 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-112 lazy-load-store-only-editor-panels | 10 | 7 | 0 | 0 | 3 |
 | EP-113 bound-code-built-element-geometry-in-ios-graph | 8 | 8 | 0 | 0 | 0 |
 | EP-115 extract-search-quality-availability-decision | 5 | 4 | 0 | 0 | 1 |
-| **Total** | 1484 | 1369 | 54 | 18 | 43 |
+| EP-120 fix-no-truth-warning-for-continuous-only-recordings | 11 | 11 | 0 | 0 | 0 |
+| **Total** | 1495 | 1380 | 54 | 18 | 43 |
 
 Not yet recorded: none (all backlog changes with status `merged` or `merged-open-human-tasks` listed in the summary have a section; the 17 changes EP-45, EP-49, EP-53, EP-54, EP-74, EP-78, EP-79, EP-80, EP-98, EP-104, EP-105, EP-106, EP-108, EP-109, EP-110, EP-111 and EP-113 were added by the scenario-matrix run of 2026-12-07)
 
@@ -2129,3 +2130,21 @@ Status merged-open-human-tasks (task 5.3 Mensch: Baselines prüfen, visual `layo
 | EP-112 | Store-only editor tools keep their behaviour when loaded on demand | Repeat line starts the import dialog | admin-ui/tests/browser/editor-lazy-panels.spec.ts "'Regalreihe' with two valid points opens the import dialog with the proposals" (dialog "Regalreihe prüfen", the floorplan panel in repeat mode, with a proposal table) |
 | EP-112 | Store-only editor tools keep their behaviour when loaded on demand | Section order is unchanged | admin-ui/tests/browser/editor-lazy-panels.spec.ts "store route fetches the store group and shows every store-only section in the old order" (h2 order Grundrissbild, Regalreihe, Beacon-Abdeckung, Plan-Prüfung (simuliert), Routenvorschau, Erreichbarkeit, Beacon-Vorschlag); task 5.3 (Mensch) additionally compares the visual baseline, not needed for Covered |
 | EP-112 | Store-only editor tools keep their behaviour when loaded on demand | Legacy editor keeps its tools | partial: admin-ui/tests/browser/legacy-editor.spec.ts "global editor sends raw layout JSON and confirms immediate publication" (element editing and "Global veröffentlichen") and admin-ui/tests/browser/editor-lazy-panels.spec.ts "legacy route fetches no store group ..." (coverage and reachability regions visible, no store-only section); coverage and reachability behaviour are exercised only on the store route (editor-coverage.spec.ts, editor-reachability.spec.ts use `?storeId=`), no legacy-route test uses them |
+
+## EP-120 fix-no-truth-warning-for-continuous-only-recordings
+
+Status merged-open-human-tasks (task 0.3 Mensch: Archivreihenfolge gegen EP-64 prüfen, ist offen und besitzt kein Szenario). Quelle: Suche im Testcode, Test gelesen; PR #504.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-120 | Recording quality problems are reported as warnings | Hole in the measurement stream | scripts/field/test_validate_recording.py::TimelineRules.test_gap_of_three_second_synthetic_example ("measurement-gap" at line 5 = t 1016, 14.0 s) and ::TimelineRules.test_measurement_gap (14.0 s, `errors == []` so still valid) |
+| EP-120 | Recording quality problems are reported as warnings | Same marker pressed twice at one place | scripts/field/test_validate_recording.py::TimelineRules.test_marker_pressed_twice_at_one_place (M3 at (4.0,5.0) and (4.2,5.1): no `marker-moved`) |
+| EP-120 | Recording quality problems are reported as warnings | Marker pressed at two places | scripts/field/test_validate_recording.py::TimelineRules.test_marker_at_two_places (one `marker-moved` naming M3, line 43, names "Zeile 42") |
+| EP-120 | Recording quality problems are reported as warnings | Continuous simulated truth | scripts/field/test_validate_recording.py::TimelineRules.test_simulated_track_gives_info_not_warning (codes == only `truth-track`: no `no-truth`, no `marker-moved`; info message has "40 Punkte" and "simulated") |
+| EP-120 | Recording quality problems are reported as warnings | External track | scripts/field/test_validate_recording.py::TimelineRules.test_external_track_gives_info (only `truth-track`, message names "external", so no `no-truth`) |
+| EP-120 | Recording quality problems are reported as warnings | Measured recording with only a track | scripts/field/test_validate_recording.py::TimelineRules.test_measured_track_keeps_no_truth (codes == `no-truth`, no `truth-track`) |
+| EP-120 | Recording quality problems are reported as warnings | Unknown origin is not trusted | scripts/field/test_validate_recording.py::TimelineRules.test_unknown_origin_keeps_no_truth (subTests: /2 schema, no session, origin "lab", no origin: each codes == `no-truth`) |
+| EP-120 | Recording quality problems are reported as warnings | Simulated recording without any truth | scripts/field/test_validate_recording.py::TimelineRules.test_simulated_without_any_truth_keeps_no_truth (codes == `no-truth`) |
+| EP-120 | Recording quality problems are reported as warnings | Info does not fail strict mode | scripts/field/test_validate_recording.py::CommandLine.test_info_does_not_fail_strict (exit 0 with `--strict`, "Info [truth-track]", no "Warnung", "in Ordnung") and ::CommandLine.test_json_has_infos_and_track_points (`infos` has truth-track, `warnings` empty) |
+| EP-120 | Recording quality problems are reported as warnings | Calibration run without markers | scripts/field/test_validate_recording.py::TimelineRules.test_no_truth_not_for_calibration (session role calibration, codes == []) and ::TimelineRules.test_calibration_with_simulated_track_is_silent |
+| EP-120 | Recording quality problems are reported as warnings | Warnings are capped | scripts/field/test_validate_recording.py::TimelineRules.test_warning_cap_lists_five_and_counts_all (5 listed, total 40, notes contain "insgesamt 40") |
