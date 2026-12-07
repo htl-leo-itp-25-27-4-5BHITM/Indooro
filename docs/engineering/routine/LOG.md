@@ -518,3 +518,5 @@ NOTE  2026-12-07T03:36Z in review/CI: #546 (EP-144 support tests, review APPROVE
 CLAIM 2026-12-07T03:36Z limit-admin-ui-route-js-in-bundle-budget session_01HmikhP6jqYiawLid3xN1E8 (admin-ui lane: no active writer; EP-55 #376 waits for human baselines, does not touch bundle-budget.json routeJS)
 CLAIM 2026-12-07T03:36Z EP-140 as support test PR (EP-94 parity guards negative controls, tests only) session_01HmikhP6jqYiawLid3xN1E8
 CLAIM 2026-12-07T03:36Z EP-141 + EP-143 as support test PR (EP-90 save/restore after purge, EP-49 beacon assignment roles; backend tests only, CI Postgres) session_01HmikhP6jqYiawLid3xN1E8
+NOTE  2026-12-07T03:38Z #552 (batch 11 swift: EP-80 'The item becomes a stop', EP-104 'Coordinates arrive as strings'; matrix 1632|1518|54|1|59) open, independent review NOT done (reviewer hit usage limit), contract re-run requested after Maven wget failure; next session: review + CI, then MERGE-READY session_01HmikhQp34HgMBrRjfmAz4v
+END   2026-12-07T03:38Z session=session_01HmikhQp34HgMBrRjfmAz4v reason=limit
