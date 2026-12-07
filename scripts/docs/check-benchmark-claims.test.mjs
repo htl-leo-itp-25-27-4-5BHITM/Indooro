@@ -189,8 +189,8 @@ test("URLs and link targets are blanked even where the lookbehind would not save
   assert.deepEqual(checkDocument(t, CONFIG, "docs/a.md"), []);
 });
 
-test("A heading is its own paragraph: a label in the following text does not cover it", () => {
-  const r = checkDocument("# Search in 40 ms\nAll inputs are synthetic.\n", CONFIG, "docs/a.md");
+test("A heading is its own paragraph: a label in the line above does not cover it", () => {
+  const r = checkDocument("All inputs are synthetic.\n# Search in 40 ms\n", CONFIG, "docs/a.md");
   assert.deepEqual(codes(r), ["UNLABELLED_QUANTITY"]);
-  assert.equal(r[0].line, 1);
+  assert.equal(r[0].line, 2);
 });
