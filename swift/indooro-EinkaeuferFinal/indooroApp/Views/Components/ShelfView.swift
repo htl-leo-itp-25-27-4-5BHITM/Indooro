@@ -67,8 +67,8 @@ struct ShelfView: View {
 
         if short == title && title.contains(" ") {
             Text(title)
-                .lineLimit(height >= 44 ? 2 : 1)
-                .minimumScaleFactor(0.5)
+                .lineLimit(height >= 36 ? 2 : 1)
+                .minimumScaleFactor(0.75)
         } else if height > width * 1.4 && estimatedWidth > width - 8 {
             // Narrow upright zones such as the entrance: write along the long side.
             Text(short)
@@ -80,7 +80,7 @@ struct ShelfView: View {
             ViewThatFits(in: .horizontal) {
                 Text(title).lineLimit(1).fixedSize()
                 Text(short).lineLimit(1).fixedSize()
-                Text(short).lineLimit(1).minimumScaleFactor(0.5)
+                Text(short).lineLimit(1).minimumScaleFactor(0.75)
             }
         }
     }
@@ -94,7 +94,7 @@ struct ShelfView: View {
     }
 
     private func textSize(for width: CGFloat, height: CGFloat) -> CGFloat {
-        min(13, max(8, min(width, height) * 0.19))
+        min(13, max(10, min(width, height) * 0.19))
     }
 }
 
