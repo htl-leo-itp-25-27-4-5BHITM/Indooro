@@ -525,3 +525,5 @@ NOTE  2026-12-07T05:35Z queue ideas EP-146..EP-154 merged (#554 [skip ci]); EP-1
 CLAIM 2026-12-07T05:35Z hide-unavailable-products-in-offline-store-package(EP-152, planning) session_01HmikhPmTkMLAq7wu7mNCTk
 CLAIM 2026-12-07T05:35Z run-drift-guard-when-reachability-rule-changes(EP-148, planning) session_01HmikhPmTkMLAq7wu7mNCTk
 CLAIM 2026-12-07T05:35Z EP-153 + EP-154 as support test PRs (EP-49 viewer pages render, EP-79 returning product becomes stop; tests only) session_01HmikhPmTkMLAq7wu7mNCTk
+MERGE-READY 2026-12-07T05:36Z #550 (EP-137) #546 (EP-144 support; admin-e2e re-run green after Maven 429, admin-ui-browser only the 11 known visual) #552 (batch 11 swift; independent review APPROVE, swift 904/0 in docker, contract re-run green) -> slot 06:00Z session_01HmikhPmTkMLAq7wu7mNCTk
+NOTE  2026-12-07T05:36Z branch-delete-denied eng/plan-queue-ideas-2026-12-07e (merged #554; git proxy 403, not retried)
