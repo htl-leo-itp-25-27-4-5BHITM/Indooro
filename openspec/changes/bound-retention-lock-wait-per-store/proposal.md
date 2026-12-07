@@ -32,7 +32,8 @@ until the first commits. The CI database is PostgreSQL 16 (`.github/workflows/ci
   `select set_config('lock_timeout', :value, true)` (same as `SET LOCAL lock_timeout`), with `:value` from the new
   property `indooro.retention.layout-versions-lock-timeout-ms` (default 2000, source: guess; valid 1 to 60000).
   The setting dies with the `REQUIRES_NEW` transaction, so no other code path and no pooled connection is affected.
-- A timed-out lock (PostgreSQL 55P03) reaches the existing catch in `lockStore` and becomes the existing 409; the
+- A timed-out lock (PostgreSQL 55P03, arriving as `PessimisticLockException` or `LockTimeoutException`, both caught in
+  `lockStore`) becomes the existing 409; the
   existing catch in `LayoutVersionRetention.purgeAll` skips the store, logs it and ends the step with
   `IllegalStateException` ("N store(s) skipped ...") so `DataRetentionJob` records `FAILED`. No change to those two.
 - Startup check: a value outside 1 to 60000 stops the start with a message naming the property (0 would mean
@@ -58,7 +59,7 @@ until the first commits. The CI database is PostgreSQL 16 (`.github/workflows/ci
 - API / OpenAPI / contract ledger: none. No endpoint, no DTO, no generated type. The contract lane is not entered.
 - Migrations / Flyway order: none, so no "next free number at merge time" is consumed.
 - Dependencies: EP-90 (merged: `LayoutVersionPurger` exists on `eng/integration`). No new library.
-- Shared files that can conflict: lane `backend-platform` is busy with EP-123 (in-progress) and EP-128 (after EP-123);
+- Shared files that can conflict: lane `backend-platform` is busy with EP-123 (in-progress in `backlog.yaml`; PR #521 is already merged on `eng/integration`) and EP-128 (after EP-123);
   both are `return-problem-envelope-*` changes in `at/htl/resource/admin/**`, `at/htl/exception/**` and OpenAPI. This
   change touches only `at/htl/admin/service/LayoutVersionPurger.java`, one properties line and test files, so the files
   are disjoint. Soft overlap: `application.properties` (different lines) and the 409 text of `lockStore` is NOT
