@@ -328,6 +328,8 @@ Stand 2026-12-07. Ziel: mit einem iPhone feste Wege im Testraum gehen, die App s
 
 Menüpfad: Zahnrad (Einstellungen) → Abschnitt **Debug**. Fehlt der Abschnitt, ist es keine Debug-App: stoppen.
 
+Im selben Abschnitt gibt es seit #610 die Auswahl **„Positionierung“** (Standard/Trilateration oder Gitter-Bayes) und den Schalter **„Gangvertrauen (Test)“**. Für die Aufnahmen beides auf Standard lassen: Die Aufnahme speichert die rohen Signale, der Vergleich der Verfahren läuft danach am Laptop über dieselbe Datei. Wer vor Ort zusätzlich Gitter-Bayes live ansehen will, schaltet es nur auf dem Reserve-iPhone um und notiert das.
+
 1. **Szenario**: `S2` (hin und zurück gehen). **Rolle**: `Evaluation` (zählt für die Entscheidung). Beides lässt sich nach dem Start nicht mehr ändern. **Marker**: „keiner“ lassen.
 2. Schalter **Messungen aufzeichnen** an, Einstellungen schließen. Oben links auf der Karte steht jetzt das rote **REC · 0 Marker**.
 3. iPhone wie beim Einkaufen halten (vor dem Körper, App vorn, nicht in der Tasche).
