@@ -577,6 +577,33 @@ Debug line of the live app: when beacons were ranged that match no layout beacon
 unmatched identities with counts to the debug log (`Nicht zugeordnete iBeacons (Top 5): ...`, written at most every 10 s;
 `(Lokal: macOS/Xcode)`, unverified here). The post-session checklist asks that this list is empty or explained.
 
+## Map matching (optional stage)
+
+`MapMatcher` (add-map-matching-to-walkable-graph) replaces the memoryless snap of the smoothed estimate onto the walkable graph. It prefers points that can be reached along graph edges within `maxSpeed * dt + margin` of the previous matched point, and it moves to a clearly better unreachable point only after several consecutive votes (status `relocated`). Off by default: `StabilizedNavigationConfig.mapMatching.enabled = false` keeps `WalkableProjector` and every replay unchanged.
+
+All numbers are provisional and unmeasured (`MapMatchingConfig`):
+
+| Field | Default | Meaning | Marker |
+| --- | --- | --- | --- |
+| `candidateRadiusMeters` | 3.0 | radius around the estimate for candidate edges (at least the spread) | provisional |
+| `observationSigmaMeters` | 1.5 | scale of the advantage `(d_reachable^2 - d_nearest^2) / sigma^2` (at least the spread) | provisional |
+| `maxSpeedMetersPerSecond` | 2.5 | walking speed limit of the allowance (same value as the estimator gate) | provisional |
+| `transitionMarginMeters` | 1.5 | constant part of the allowance | provisional |
+| `switchMargin` | 2.0 | advantage above which an unreachable point counts as a vote | provisional |
+| `relocateConfirmations` | 3 | consecutive votes before a relocation | provisional |
+| `relocateClusterRadiusMeters` | 1.275 | votes must stay within this radius of the first vote | provisional |
+
+Tuning rule: change a value only with replay results on named recordings, each labelled by origin (`measured`, `external`, `simulated`). Compare `projectedShelfCrossings`, `mapMatchHeldTicks`, `mapMatchRelocations`, `projectedJumps` and the lag metrics with the flag off and on, and name the recordings in the PR. `maxSpeedMetersPerSecond` and `relocateClusterRadiusMeters` repeat the estimator values on purpose; review them together.
+
+```bash
+cd Packages/IndooroKit
+swift test --filter "MapMatcher|IndoorGraphBoundedDistance|PositioningPipelineMapMatching|NavigationReplayMapMatching"
+```
+
+`indooro-replay --map-matching on|off` (default off) runs the `trilateration` strategy with the stage and prints the three diagnostic metrics in the text summary. The metrics are outside `ReplayMetrics` equality and outside the golden metric line.
+
+No accuracy figure exists for this stage. Results from synthetic walks are `simulated` and are not an accuracy claim.
+
 ## Spatial conformance vectors (Swift)
 
 Two runners check Swift against the shared vectors `spatial/vectors/*.json` (schema `indooro-spatial-vectors/1`, change

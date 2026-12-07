@@ -17,8 +17,8 @@ public final class TrilaterationStrategy: PositionEstimating {
     private var samples = RSSISampleBuffer()
     private var pipeline: PositioningPipeline
     private var beaconNames: [String]
-    /// Status des Kartenabgleichs im letzten Tick (`nil`: aus). Nicht Teil des Protokolls.
-    private(set) var lastMapMatchStatus: MapMatchStatus?
+    /// Status des Kartenabgleichs im letzten Tick (`nil`: aus). Nicht Teil des Protokolls; oeffentlich nur fuer die Replay-Auswertung.
+    public private(set) var lastMapMatchStatus: MapMatchStatus?
 
     /// `store`: an existing long-lived store (the app keeps measurements across layout rebuilds); default creates one.
     public init(context: PositioningStrategyContext, store: BeaconMeasurementStore? = nil) {

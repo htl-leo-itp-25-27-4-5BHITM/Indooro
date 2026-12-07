@@ -652,6 +652,13 @@ public struct ReplayMetrics: Equatable {
     public var planningSeconds: [Double] = []
     /// Gebaute Routen insgesamt (Start, Ereignisse, Ursprungswechsel, Off-Route); nur Diagnose, nicht Teil der Gleichheit.
     public var routeBuildCount = 0
+    /// Schritte der projizierten Position, deren Strecke (alle 0.25 m abgetastet, inkl. Enden) durch eine Zelle ohne
+    /// Graphknoten laeuft; nicht gezaehlt direkt nach Kalibrierung. Nur Diagnose, nicht Teil der Gleichheit (map-matching D8).
+    public var projectedShelfCrossings = 0
+    /// Ticks mit Kartenabgleich-Status `held` (0 bei ausgeschaltetem Abgleich). Nur Diagnose, nicht Teil der Gleichheit.
+    public var mapMatchHeldTicks = 0
+    /// Ticks mit Kartenabgleich-Status `relocated` (0 bei ausgeschaltetem Abgleich). Nur Diagnose, nicht Teil der Gleichheit.
+    public var mapMatchRelocations = 0
 
     public static func == (lhs: ReplayMetrics, rhs: ReplayMetrics) -> Bool {
         lhs.tickCount == rhs.tickCount
@@ -796,9 +803,33 @@ public enum NavigationReplay {
         )
     }
 
+    /// Laeuft die Strecke `a -> b` (alle 0.25 m abgetastet, beide Enden eingeschlossen) durch eine Rasterzelle im Gitter
+    /// ohne Graphknoten (blockiert oder nicht begehbar)? Zellen ausserhalb des Gitters zaehlen nicht.
+    static func stepCrossesBlockedCell(from a: SIMD2<Float>, to b: SIMD2<Float>, graph: IndoorGraph, gridWidth: Int, gridHeight: Int) -> Bool {
+        let length = simd_length(b - a)
+        guard length.isFinite else { return false }
+        let samples = max(1, Int((length / 0.25).rounded(.up)))
+        for index in 0...samples {
+            let point = a + (b - a) * (Float(index) / Float(samples))
+            let x = Int(point.x.rounded(.down)), y = Int(point.y.rounded(.down))
+            guard x >= 0, y >= 0, x < gridWidth, y < gridHeight else { continue }
+            if graph.node(id: y * gridWidth + x) == nil { return true }
+        }
+        return false
+    }
+
+    /// Anzahl der Schritte einer Punktfolge, die durch eine Zelle ohne Graphknoten laufen.
+    public static func shelfCrossingCount(points: [SIMD2<Float>], graph: IndoorGraph, gridWidth: Int, gridHeight: Int) -> Int {
+        zip(points, points.dropFirst()).filter {
+            stepCrossesBlockedCell(from: $0.0, to: $0.1, graph: graph, gridWidth: gridWidth, gridHeight: gridHeight)
+        }.count
+    }
+
     private struct Replay {
         let config: StabilizedNavigationConfig
         let graph: IndoorGraph
+        let gridWidth: Int
+        let gridHeight: Int
         let strategy: any PositionEstimating
         var core: NavigationSessionCore
         var metrics = ReplayMetrics()
@@ -823,6 +854,8 @@ public enum NavigationReplay {
             self.config = config
             self.onTick = onTick
             graph = NavigationReplay.makeGraph(layout)
+            gridWidth = IndoorGraphBuilder.clampedGridDimension(layout.gridSize.columns)
+            gridHeight = IndoorGraphBuilder.clampedGridDimension(layout.gridSize.rows)
             self.strategy = strategy
             core = NavigationSessionCore(
                 graph: graph,
@@ -988,8 +1021,16 @@ public enum NavigationReplay {
                     if step > config.poseFusion.maxPlausibleSpeed * dt + config.poseFusion.jumpMargin {
                         metrics.projectedJumps += 1
                     }
+                    if NavigationReplay.stepCrossesBlockedCell(from: previous, to: projected, graph: graph, gridWidth: gridWidth, gridHeight: gridHeight) {
+                        metrics.projectedShelfCrossings += 1
+                    }
                 }
                 suppressJumpCheck = false
+                switch (strategy as? TrilaterationStrategy)?.lastMapMatchStatus {
+                case .held: metrics.mapMatchHeldTicks += 1
+                case .relocated: metrics.mapMatchRelocations += 1
+                case .free, nil: break
+                }
                 lastProjected = projected
                 lastProjectedTime = time
                 for truth in pendingTruth {

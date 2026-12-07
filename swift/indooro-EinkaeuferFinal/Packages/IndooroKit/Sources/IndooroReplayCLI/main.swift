@@ -11,7 +11,7 @@ import IndooroReplay
 
 let knownIDs = PositioningStrategyRegistry.availableIDs.map(\.rawValue).joined(separator: ", ")
 let usage = """
-Usage: indooro-replay <recording.jsonl> --layout <layout.json> [--strategies <id,id,...>] [--out <dir>] [--name <name>] [--warmup <seconds>]
+Usage: indooro-replay <recording.jsonl> --layout <layout.json> [--strategies <id,id,...>] [--out <dir>] [--name <name>] [--warmup <seconds>] [--map-matching on|off]
        indooro-replay --version
 
   <recording.jsonl>  recording in format indooro-recording/1, /2 or /3 (anonymised copy recommended)
@@ -21,6 +21,8 @@ Usage: indooro-replay <recording.jsonl> --layout <layout.json> [--strategies <id
                      without --out only the summary is printed and nothing is written
   --name             output name, default: file name without extension
   --warmup           warm-up in seconds for all strategies, default: app default (1.2)
+  --map-matching     optional map matching of the trilateration strategy, on|off, default off; with on the text summary
+                     adds projected shelf crossings, held ticks and relocations (simulated recordings: no accuracy claim)
   --version          print one line `indooro-replay build tree=<git tree of IndooroKit|unstamped> commit=... dirty=... swift=... platform=...`
                      and exit 0; ignores every other argument
 
@@ -48,6 +50,7 @@ var outDirectory: String?
 var name: String?
 var warmup: Double?
 var strategyOption: String?
+var mapMatching = false
 
 while !arguments.isEmpty {
     let argument = arguments.removeFirst()
@@ -63,6 +66,12 @@ while !arguments.isEmpty {
     case "--warmup":
         guard let seconds = Double(value()), seconds >= 0 else { fail("--warmup needs a number of seconds >= 0") }
         warmup = seconds
+    case "--map-matching":
+        switch value().lowercased() {
+        case "on": mapMatching = true
+        case "off": mapMatching = false
+        default: fail("--map-matching needs on or off")
+        }
     default:
         guard !argument.hasPrefix("-") else { fail("Unknown option \(argument)\n\n\(usage)") }
         guard recordingPath == nil else { fail("Only one recording per call\n\n\(usage)") }
@@ -104,7 +113,7 @@ do {
         layoutJSON: layoutData,
         recordingName: recordingURL.lastPathComponent,
         strategies: strategies,
-        options: ReplayComparisonOptions(warmupSeconds: warmup)
+        options: ReplayComparisonOptions(warmupSeconds: warmup, mapMatching: mapMatching)
     )
 } catch {
     fail("\(error)")

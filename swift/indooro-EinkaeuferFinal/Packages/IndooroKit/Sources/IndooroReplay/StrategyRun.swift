@@ -15,11 +15,14 @@ public struct StrategyEpoch: Equatable, Sendable {
     /// The position counts as trusted: a point exists and confidence reaches `config.confidence.lowThreshold`.
     /// (The predicate of the former comparison path; `wasHeld` is not part of it.)
     public var trusted: Bool
+    /// Status of the optional map matching in this tick (`nil`: stage off or strategy without one).
+    public var mapMatch: MapMatchStatus?
 
-    public init(t: TimeInterval, estimate: PositionEstimate, trusted: Bool) {
+    public init(t: TimeInterval, estimate: PositionEstimate, trusted: Bool, mapMatch: MapMatchStatus? = nil) {
         self.t = t
         self.estimate = estimate
         self.trusted = trusted
+        self.mapMatch = mapMatch
     }
 }
 
@@ -117,7 +120,8 @@ public enum StrategyRun {
             output.append(StrategyEpoch(
                 t: tick.time,
                 estimate: estimate,
-                trusted: estimate.point != nil && estimate.confidence >= config.confidence.lowThreshold
+                trusted: estimate.point != nil && estimate.confidence >= config.confidence.lowThreshold,
+                mapMatch: config.mapMatching.enabled ? (strategy as? TrilaterationStrategy)?.lastMapMatchStatus : nil
             ))
         }
         return output

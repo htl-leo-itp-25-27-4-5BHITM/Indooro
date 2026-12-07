@@ -184,6 +184,7 @@ extension ReplayComparisonResult {
 
         guard hasEvaluableEpochs else {
             out.append("Keine Epoche mit Referenz (Wahrheitsmarken fehlen oder liegen ausserhalb): keine Kennzahlen, keine Auswertung moeglich.")
+            appendMapMatching(to: &out)
             appendFooter(to: &out)
             return out.joined(separator: "\n") + "\n"
         }
@@ -221,8 +222,29 @@ extension ReplayComparisonResult {
                 + "Sprung-Paare: \(m.pairs)."
             )
         }
+        appendMapMatching(to: &out)
         appendFooter(to: &out)
         return out.joined(separator: "\n") + "\n"
+    }
+
+    /// Diagnostic figures of the optional map matching (only with `--map-matching on`, strategy `trilateration`).
+    /// Shelf crossings are counted over the epochs after the warm-up and include steps after a `calibrate` event.
+    private func appendMapMatching(to out: inout [String]) {
+        guard config.mapMatching.enabled else { return }
+        let graph = NavigationReplay.makeGraph(layout)
+        out.append("")
+        for info in strategies where info.id == .trilateration {
+            let points = epochs.compactMap { $0.estimates[info.id]?.estimate.point }
+            let crossings = NavigationReplay.shelfCrossingCount(
+                points: points, graph: graph, gridWidth: layout.gridSize.columns, gridHeight: layout.gridSize.rows
+            )
+            let statuses = epochs.compactMap { $0.estimates[info.id]?.mapMatch }
+            out.append(
+                "Kartenabgleich an (\(info.id.rawValue)): projectedShelfCrossings \(crossings), "
+                + "mapMatchHeldTicks \(statuses.filter { $0 == .held }.count), "
+                + "mapMatchRelocations \(statuses.filter { $0 == .relocated }.count). Parameter provisional, keine Genauigkeitsaussage."
+            )
+        }
     }
 
     private func appendFooter(to out: inout [String]) {

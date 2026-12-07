@@ -9,8 +9,16 @@ public struct ReplayComparisonOptions: Sendable {
     public var filterKind: BeaconFilterKind?
     /// Time constant override in seconds (`nil` = package default).
     public var distanceFilterTimeConstantSeconds: Double?
+    /// Optional map matching of the `trilateration` strategy (`StabilizedNavigationConfig.mapMatching.enabled`), default off.
+    public var mapMatching: Bool
 
-    public init(warmupSeconds: Double? = nil, filterKind: BeaconFilterKind? = nil, distanceFilterTimeConstantSeconds: Double? = nil) {
+    public init(
+        warmupSeconds: Double? = nil,
+        filterKind: BeaconFilterKind? = nil,
+        distanceFilterTimeConstantSeconds: Double? = nil,
+        mapMatching: Bool = false
+    ) {
+        self.mapMatching = mapMatching
         self.warmupSeconds = warmupSeconds
         self.filterKind = filterKind
         self.distanceFilterTimeConstantSeconds = distanceFilterTimeConstantSeconds
@@ -69,6 +77,7 @@ public enum ReplayComparison {
         if let warmup = options.warmupSeconds { config.beacon.warmupSeconds = warmup }
         if let kind = options.filterKind { config.beacon.filterKind = kind }
         if let tau = options.distanceFilterTimeConstantSeconds { config.beacon.distanceFilterTimeConstantSeconds = tau }
+        config.mapMatching.enabled = options.mapMatching
         let plan = ReplayPlan(recording: lines, config: config)
         guard !plan.ticks.isEmpty else { throw ReplayComparisonError.emptyRecording }
 

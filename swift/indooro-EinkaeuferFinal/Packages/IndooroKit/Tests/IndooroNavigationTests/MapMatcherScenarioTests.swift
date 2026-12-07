@@ -42,7 +42,7 @@ final class MapMatcherScenarioTests: XCTestCase {
     }
 
     private func crossings(_ points: [SIMD2<Float>], _ graph: IndoorGraph) -> Int {
-        shelfCrossingCount(points: points, graph: graph, gridWidth: gridWidth, gridHeight: gridHeight)
+        NavigationReplay.shelfCrossingCount(points: points, graph: graph, gridWidth: gridWidth, gridHeight: gridHeight)
     }
 
     private func assertOnGraph(_ steps: [Step], _ graph: IndoorGraph, file: StaticString = #filePath, line: UInt = #line) throws {
