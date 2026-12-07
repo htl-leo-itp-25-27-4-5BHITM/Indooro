@@ -6,7 +6,7 @@
 
 ## 1. Tests first
 
-- [ ] 1.1 `backend/indooro_server/src/test/java/at/htl/service/PdfImportServiceBudgetTest.java`: add `abandonedParseIsCountedUntilItEnds` (pattern of `interruptIgnoringBodyTimesOutAndNextCallIsBusy`, with a `SimpleMeterRegistry` and a captured `org.jboss.logging` handler or a package-private log hook), `rejectionsAreCountedAndLoggedOncePerEpisode`, `parseThatFinishesInTimeChangesNothing`, `queuedParseThatTimesOutIsNotAbandoned` (pool 1 thread, queue 1), `serviceWithoutRegistryStillWorks`. One test per scenario of `specs/pdf-catalog-import/spec.md`.
+- [ ] 1.1 `backend/indooro_server/src/test/java/at/htl/service/PdfImportServiceBudgetTest.java`: add `abandonedParseIsCountedUntilItEnds` (pattern of `interruptIgnoringBodyTimesOutAndNextCallIsBusy`, with a `SimpleMeterRegistry` passed to `registerMeters()`; capture log lines with a `java.util.logging.Handler` on the root logger, exactly as `CompoundQuerySplitterFailureLogTest` does, and assert on level and message text; no sleeps: every test uses the 50 ms budget and grace of the existing test plus latches), `rejectionsAreCountedAndLoggedOncePerEpisode`, `parseThatFinishesInTimeChangesNothing`, `queuedParseThatTimesOutIsNotAbandoned` (pool 1 thread, queue 1; first call times out and is abandoned, then the second call is queued behind it and times out; assert counter 1, gauge 1, second body never started), `serviceWithoutRegistryStillWorks`. One test per scenario of `specs/pdf-catalog-import/spec.md`.
 - [ ] 1.2 Verify red: `./mvnw -B test -Dtest=PdfImportServiceBudgetTest` fails on the five new tests only.
 
 ## 2. Implementation
