@@ -49,12 +49,6 @@ function toShares(c: Counts): AisleShares4 {
   };
 }
 
-/** Aisle label of a point; a non-finite coordinate is in no aisle (0). */
-function labelOf(model: SpatialAisleModel, x: number, y: number): number {
-  if (!Number.isFinite(x) || !Number.isFinite(y)) return 0;
-  return aisleLabelAt(model, x, y);
-}
-
 export function computeAisleCorrectness(
   estimates: readonly PositionEstimate[],
   model: SpatialAisleModel,
@@ -69,7 +63,7 @@ export function computeAisleCorrectness(
   for (const e of estimates) {
     if (!e.truth) continue;
     epochsWithTruth++;
-    const truthLabel = labelOf(model, e.truth.x, e.truth.y);
+    const truthLabel = aisleLabelAt(model, e.truth.x, e.truth.y);
     if (truthLabel === 0) {
       truthOutsideAisle++;
       continue;
@@ -77,8 +71,7 @@ export function computeAisleCorrectness(
     let outcome: keyof Counts;
     if (!e.position) outcome = "failed";
     else {
-      // aisleLabelAt does NOT return 0 for NaN (the grid bounds test is false, the index is undefined), so guard here
-      const estLabel = labelOf(model, e.position.x, e.position.y);
+      const estLabel = aisleLabelAt(model, e.position.x, e.position.y);
       outcome = estLabel === truthLabel ? "correct" : estLabel === 0 ? "undecided" : "wrong";
     }
     all[outcome]++;
