@@ -50,6 +50,7 @@ def cmd_run_external(a) -> int:
             raise DatasetError("E_INVALID", "--suite external-static needs --dataset <id>", EXIT_INVALID)
         SP.refuse_unless_positioning(a.dataset)                       # E_NO_POSITIONING before anything else
         binary = R.discover(a.replay_bin)
+        provenance = R.verify(binary, a.replay_provenance)
         known = R.known_strategies(binary)
         strategies = a.strategy or None
         unknown = [s for s in (strategies or []) if s not in known]
@@ -58,7 +59,8 @@ def cmd_run_external(a) -> int:
         converted = Path(a.converted) if a.converted else DEFAULT_OUT_ROOT / a.dataset
         progress = (lambda i, n: print(f"\r{i}/{n} units", end="", file=sys.stderr, flush=True)) if a.progress else None
         result, info, failures = SP.run(a.dataset, converted, binary, strategies, seed=a.hold_seed, hold=a.hold_epochs, jobs=a.jobs,
-                                        work=Path(a.work) if a.work else None, resamples=a.resamples, progress=progress)
+                                        work=Path(a.work) if a.work else None, resamples=a.resamples, progress=progress,
+                                        provenance=provenance)
     except DatasetError as e:
         _err(f"error: {e}")
         return e.exit_code
@@ -95,6 +97,7 @@ def cmd_run(a) -> int:
         if a.suite not in m["suites"]:
             raise C.CorpusError(f"unknown suite {a.suite!r}; available: {', '.join(m['suites'])}")
         binary = R.discover(a.replay_bin)
+        provenance = R.verify(binary, a.replay_provenance)
         known = R.known_strategies(binary)
         strategies = a.strategy or m["suites"][a.suite]["strategies"]
         unknown = [s for s in strategies if s not in known]
@@ -117,7 +120,7 @@ def cmd_run(a) -> int:
     progress = (lambda i, n: print(f"\r{i}/{n} recordings", end="", file=sys.stderr, flush=True)) if a.progress else None
     result, info, failures = RN.run_suite(m, a.suite, binary, strategies, a.seeds, a.jobs, Path(a.work) if a.work else None,
                                           Path(a.keep_replay) if a.keep_replay else None, a.keep_going, external, a.resamples, progress,
-                                          verify_families=not a.no_verify)
+                                          verify_families=not a.no_verify, provenance=provenance)
     if a.progress:
         print(file=sys.stderr)
     if failures:
@@ -260,6 +263,7 @@ def register(sub) -> None:
     r.add_argument("--out", required=True)
     r.add_argument("--keep-replay", metavar="DIR", help="keep <base>.jsonl, <base>.layout.json and <base>.comparison.json per run")
     r.add_argument("--replay-bin", help="path to indooro-replay (default: $INDOORO_REPLAY_BIN)")
+    R.add_option(r)
     r.add_argument("--work", help="work directory (default: $SIMLAB_WORK or tools/sim-lab/.work)")
     r.add_argument("--keep-going", action="store_true", help="collect all failures, still exit 3")
     r.add_argument("--external-result", metavar="FILE", help="result of origin external for the cross-check status")
