@@ -65,6 +65,8 @@ jobs:
               - 'openspec/specs/shared-api/**'
               - 'scripts/ops/**'
               - 'spatial/**'
+              - 'tools/sim-lab/storegen/parity/**'
+              - 'tools/sim-lab/storegen/fixtures/**'
               - 'demoproducts.ndjson'
               - '.github/workflows/ci.yaml'
             admin-ui:
