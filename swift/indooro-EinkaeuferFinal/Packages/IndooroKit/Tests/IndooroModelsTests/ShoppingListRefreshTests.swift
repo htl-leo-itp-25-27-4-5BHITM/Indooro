@@ -33,6 +33,15 @@ final class ShoppingListRefreshTests: XCTestCase {
         XCTAssertEqual(ShoppingListRefresh.productIDs(in: list([])), [])
     }
 
+    func testOfferItemIsNotAmongTheIdsToAskFor() {
+        let offerItem = ShoppingListItem(offer: OfferStopRulesTests.offer(), now: t0)
+        XCTAssertNil(offerItem.productID)
+        let l = list([item(5), offerItem, item(2)])
+        XCTAssertEqual(ShoppingListRefresh.productIDs(in: l), [2, 5])
+        XCTAssertEqual(ShoppingListRefresh.productIDs(in: list([offerItem])), [])
+        XCTAssertFalse(ShoppingListRefresh.isDue(items: [offerItem], now: now))
+    }
+
     func testBatches() {
         func sizes(_ n: Int) -> [Int] { ShoppingListRefresh.batches(Array(0..<n)).map(\.count) }
         XCTAssertEqual(sizes(0), [])

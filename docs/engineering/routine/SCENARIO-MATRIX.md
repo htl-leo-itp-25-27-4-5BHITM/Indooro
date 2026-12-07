@@ -43,7 +43,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-44 add-product-availability-and-relocation | 39 | 39 | 0 | 0 | 0 |
 | EP-45 add-offers-and-promotion-placements | 33 | 33 | 0 | 0 | 0 |
 | EP-47 add-privacy-and-retention-controls | 20 | 20 | 0 | 0 | 0 |
-| EP-49 add-store-staff-roles | 19 | 13 | 0 | 0 | 6 |
+| EP-49 add-store-staff-roles | 19 | 15 | 0 | 0 | 4 |
 | EP-50 unify-api-error-model | 19 | 19 | 0 | 0 | 0 |
 | EP-51 add-backend-observability | 28 | 28 | 0 | 0 | 0 |
 | EP-52 add-layout-publish-workflow | 14 | 14 | 0 | 0 | 0 |
@@ -66,8 +66,8 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-73 add-store-entrance-detection | 12 | 9 | 1 | 0 | 2 |
 | EP-74 add-ios-offline-store-package-client | 28 | 21 | 3 | 0 | 4 |
 | EP-78 add-ios-guidance-banner-ui | 25 | 16 | 9 | 0 | 0 |
-| EP-79 add-shopper-list-refresh-by-ids | 23 | 18 | 3 | 0 | 2 |
-| EP-80 add-ios-offer-stop-in-route | 23 | 14 | 3 | 1 | 5 |
+| EP-79 add-shopper-list-refresh-by-ids | 23 | 20 | 3 | 0 | 0 |
+| EP-80 add-ios-offer-stop-in-route | 23 | 16 | 2 | 0 | 5 |
 | EP-83 wire-generated-store-families-into-benchmark-corpus | 16 | 16 | 0 | 0 | 0 |
 | EP-86 add-backend-integration-tests-with-postgres-in-ci | 15 | 15 | 0 | 0 | 0 |
 | EP-92 make-backend-tests-port-safe | 16 | 13 | 3 | 0 | 0 |
@@ -81,14 +81,14 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-101 evaluate-continuous-truth-in-positioning-lab | 16 | 16 | 0 | 0 | 0 |
 | EP-102 add-swift-spatial-conformance-runner | 13 | 13 | 0 | 0 | 0 |
 | EP-103 stabilize-beacon-lab-tests-under-load | 6 | 5 | 0 | 0 | 1 |
-| EP-104 fix-layout-decoding-number-overflow | 16 | 15 | 0 | 1 | 0 |
+| EP-104 fix-layout-decoding-number-overflow | 16 | 16 | 0 | 0 | 0 |
 | EP-105 fix-recording-marker-combining-scalars | 4 | 4 | 0 | 0 | 0 |
 | EP-106 ignore-layout-elements-without-coordinates | 7 | 7 | 0 | 0 | 0 |
 | EP-108 bound-pdf-parsing-time-and-memory | 17 | 17 | 0 | 0 | 0 |
 | EP-109 ignore-non-positive-element-sizes-in-ios-graph | 5 | 5 | 0 | 0 | 0 |
 | EP-110 complete-compound-word-list-for-common-products | 9 | 9 | 0 | 0 | 0 |
 | EP-111 split-editor-shared-contracts-chunk | 10 | 8 | 0 | 0 | 2 |
-| EP-112 lazy-load-store-only-editor-panels | 10 | 7 | 0 | 0 | 3 |
+| EP-112 lazy-load-store-only-editor-panels | 10 | 9 | 0 | 0 | 1 |
 | EP-113 bound-code-built-element-geometry-in-ios-graph | 8 | 8 | 0 | 0 | 0 |
 | EP-115 extract-search-quality-availability-decision | 5 | 4 | 0 | 0 | 1 |
 | EP-120 fix-no-truth-warning-for-continuous-only-recordings | 11 | 11 | 0 | 0 | 0 |
@@ -97,14 +97,15 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-90 add-layout-version-retention | 19 | 17 | 0 | 0 | 2 |
 | EP-127 drop-unassertable-process-scenarios-from-specs | 1 | 1 | 0 | 0 | 0 |
 | EP-118 extend-pdf-decoded-size-guard-to-patterns-and-type3 | 8 | 7 | 0 | 0 | 1 |
-| EP-87 add-lab-aisle-correctness-metric | 14 | 13 | 0 | 0 | 1 |
+| EP-87 add-lab-aisle-correctness-metric | 14 | 14 | 0 | 0 | 0 |
 | EP-123 return-problem-envelope-for-admin-bulk-and-index-errors | 6 | 4 | 0 | 0 | 2 |
 | EP-126 make-runaway-pdf-parse-threads-visible | 5 | 5 | 0 | 0 | 0 |
 | EP-131 make-aisle-label-at-total-for-non-finite-input | 3 | 3 | 0 | 0 | 0 |
 | EP-119 consolidate-backend-test-service-reachability-probes | 8 | 5 | 0 | 0 | 3 |
 | EP-121 stabilize-ios-store-card-opening-in-ui-tests | 7 | 4 | 0 | 1 | 2 |
 | EP-125 prove-jqwik-shrinking-and-seed-replay | 4 | 3 | 0 | 0 | 1 |
-| **Total** | 1632 | 1516 | 54 | 3 | 59 |
+| **Total** | 1636 | 1530 | 53 | 1 | 52 |
+| EP-137 label-lab-aisle-figure-in-csv-export | 4 | 4 | 0 | 0 | 0 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -1810,8 +1811,8 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-79 | Unavailable items are not route stops | One of three items is unavailable | IndooroNavigationTests/ShoppingStopResolverTests::testUnavailableItemIsNoStopAndNotUnresolved |
 | EP-79 | Unavailable items are not route stops | Only unavailable items remain | IndooroModelsTests/ShoppingRouteAvailabilityTests::testOnlyUnavailableItemsRemainFinishesTour (no current stop, remaining 0, progress 1) |
 | EP-79 | Unavailable items are not route stops | Shelf holds only an unavailable item | IndooroNavigationTests/ShoppingStopResolverTests::testShelfWithOnlyUnavailableItemsIsNotCounted (totalStopCount 1, currentStop nil, remaining 0) |
-| EP-79 | Unavailable items are not route stops | Product returns | partial: IndooroModelsTests/ShoppingListRefreshTests::testBackToAvailableRestoresHomeAndClearsFields asserts the item state after the refresh; no test builds the route snapshot again and asserts the stop at its shelf |
-| EP-79 | Unavailable items are not route stops | Relocated item | partial: IndooroNavigationTests/ShoppingStopResolverTests::testRelocatedItemIsGroupedAtItsNewShelf asserts the stop; the ordering by the tour planner is not asserted |
+| EP-79 | Unavailable items are not route stops | Product returns | IndooroNavigationTests/RefreshedListStopTests::testReturningProductIsRouteStopAtHomeShelfAgain (refresh answer without availability, snapshot built again: stop at shelf 1); IndooroModelsTests/ShoppingListRefreshTests::testBackToAvailableRestoresHomeAndClearsFields |
+| EP-79 | Unavailable items are not route stops | Relocated item | IndooroNavigationTests/RefreshedListStopTests::testRelocatedItemIsStopAtNewShelfAndOrderedByTourPlanner (stop at the new shelf 3, tour order [3, 2] instead of [2, 1]); IndooroNavigationTests/ShoppingStopResolverTests::testRelocatedItemIsGroupedAtItsNewShelf |
 | EP-79 | Availability notices are shown in customer language | Out of stock | Tagged Lokal 5.1 / 5.2 (row and section "Nicht verfügbar" are app views; texts tested in IndooroModelsTests/ShoppingRouteAvailabilityTests::testNoticeTexts, ::testSectionTitle) |
 | EP-79 | Availability notices are shown in customer language | Discontinued | Tagged Lokal 5.1 (row view; text "Nicht mehr im Sortiment" in IndooroModelsTests/ShoppingRouteAvailabilityTests::testNoticeTexts) |
 | EP-79 | Availability notices are shown in customer language | Relocated | Tagged Lokal 5.1 (row view; text "Verlegt – neuer Platz in der Karte" in IndooroModelsTests/ShoppingRouteAvailabilityTests::testNoticeTexts) |
@@ -1881,8 +1882,8 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-49 | Access assignments accept the store staff roles | Editor without store or with region | admin/service/AccessAssignmentServiceTest::storeStaffRolesNeedAStoreAndGetNoRegion |
 | EP-49 | Access assignments accept the store staff roles | Database rejects an unscoped store role | admin/StoreStaffRoleMigrationIT::storeStaffRolesRejectMissingStoreOrARegion (IT against real PostgreSQL) |
 | EP-49 | Access assignments accept the store staff roles | Unknown role text | admin/service/AccessAssignmentServiceTest::unknownRoleMessageNamesAllFiveRoles |
-| EP-49 | Admin UI reflects store staff roles | Viewer opens the store detail page | partial: admin-ui/src/routes.test.ts asserts `canWrite`, `canManageStore`, `isStoreScoped` per role (the flags StoreDetailPage uses to hide controls); no test renders the page as viewer |
-| EP-49 | Admin UI reflects store staff roles | Access form offers the new roles | partial: admin-ui/src/accessAssignments.test.ts "the two store staff roles are offered with German labels", "store staff roles need a store and send only the store id"; hiding the region picker in AccessAssignmentsPage is not rendered in a test |
+| EP-49 | Admin UI reflects store staff roles | Viewer opens the store detail page | admin-ui/tests/browser/store-staff-roles-ui.spec.ts "store-viewer sees the store data but no edit, archive or beacon assignment control" (renders StoreDetailPage as store-viewer: data shown, no Bearbeiten, Archivieren, Freigeben, Zuordnen, no write request); controls ::"store-editor keeps the beacon controls but cannot edit or archive the store", ::"store-manager (control) sees the edit control and the beacon release control", ::"admin (control) sees edit, beacon assignment and archive controls"; mutation check: gating `canEditStore`/`canChangeBeacons`/`canAssign` as always true fails the viewer and editor tests
+| EP-49 | Admin UI reflects store staff roles | Access form offers the new roles | admin-ui/tests/browser/access-assignments.spec.ts "store-editor is offered in the form, needs a store and sends only the store id" and "store-viewer is ..." (renders AccessAssignmentsPage, `getByLabel("Region")` count 0, POST body has `regionId: null`); admin-ui/src/accessAssignments.test.ts "the two store staff roles are offered with German labels"; mutation check: showing the region picker for store-scoped roles fails both browser tests
 
 ## EP-53 add-beacon-plan-review-ui
 
@@ -1963,9 +1964,9 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-80 | An offer can become a stop only when it is safe and the shopper asks | Limit | IndooroModelsTests/OfferStopRulesTests::testLimitOfFiveOpenOfferItems, ::testDoneOfferItemsDoNotCountForTheLimit |
 | EP-80 | The offer item is an ordinary list item at the offer place | Item is created | IndooroModelsTests/OfferItemCodingTests::testInitFromOfferSetsFieldsOneByOne (open, "Butter 250 g", 1.79, `330/2/1/1`, quantity 1, no product id, three offer fields) |
 | EP-80 | The offer item is an ordinary list item at the offer place | Regular item of the same product is untouched | IndooroModelsTests/OfferItemCodingTests::testRegularItemOfTheSameProductIsUntouchedWhenOfferItemIsAdded |
-| EP-80 | The offer item is an ordinary list item at the offer place | The item becomes a stop | **fehlt** (no test resolves a list containing an offer item into a stop or orders it; IndooroNavigationTests has no offer test) |
+| EP-80 | The offer item is an ordinary list item at the offer place | The item becomes a stop | IndooroNavigationTests/OfferItemStopTests::testOfferItemIsPartOfTheStopOfItsShelf (offer item and a regular item at `330/2/1/1` share the stop of shelf 2), ::testOfferOnlyShelfBecomesItsOwnStop, ::testTourPlannerOrdersTheOfferStopLikeAnyOther (`TourPlanner` puts the offer stop where it puts a regular item at the same shelf, list order and optimized) |
 | EP-80 | The offer item is an ordinary list item at the offer place | Old stored list | IndooroModelsTests/OfferItemCodingTests::testOldStoredListDecodesAndEncodesWithoutOfferKeys |
-| EP-80 | The offer item is an ordinary list item at the offer place | List refresh does not touch it | partial: IndooroModelsTests/OfferItemCodingTests::testOfferItemHasNoProductIDSoProductRefreshSkipsIt only pins that the item has no product id (written before EP-79 existed); no test runs `ShoppingListRefresh.productIDs` on a list with an offer item |
+| EP-80 | The offer item is an ordinary list item at the offer place | List refresh does not touch it | IndooroModelsTests/ShoppingListRefreshTests::testOfferItemIsNotAmongTheIdsToAskFor (open offer item among product items: ids `[2, 5]`, offer-only list `[]`, not due); IndooroModelsTests/OfferItemCodingTests::testOfferItemHasNoProductIDSoProductRefreshSkipsIt |
 | EP-80 | Offers are fetched sparingly and never shown stale | Throttle | partial: IndooroModelsTests/OfferStopRulesTests::testScheduleThrottlesToTenMinutesPerStore asserts the pure schedule; "no request is sent" is the coordinator (Tagged Lokal 4.1, `OffersCoordinatorTests` not written) |
 | EP-80 | Offers are fetched sparingly and never shown stale | Store changed during the request | Tagged Lokal 4.1 (`OffersCoordinatorTests` not written) |
 | EP-80 | Offers are fetched sparingly and never shown stale | Next day | partial: IndooroModelsTests/OfferStopRulesTests::testNotUsableOnTheNextDayInVienna, ::testNotUsableAfterSixHours assert the cache policy; that nothing is shown until a new fetch is coordinator and view code (Tagged Lokal 4.1) |
@@ -2054,7 +2055,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
-| EP-104 | Store and layout responses are decoded tolerantly | Coordinates arrive as strings | **fehlt** (the stores fixture and StoreDecodingTests use JSON numbers; no test sends `"latitude": "48.2680495"`) |
+| EP-104 | Store and layout responses are decoded tolerantly | Coordinates arrive as strings | IndooroModelsTests/StoreDecodingTests::testCoordinatesGivenAsStringsAreDecodedAsNumbers (`"latitude": "48.2680495"` and a string longitude decode to the numbers) |
 | EP-104 | Store and layout responses are decoded tolerantly | Layout is wrapped | IndooroModelsTests/LayoutDecodingTests::testStoreLayoutCurrentDecodesWithSingleEntrance (decodes `MobileLayoutResponse`, nested layout with 48 elements) |
 | EP-104 | Store and layout responses are decoded tolerantly | Layout id is numeric | IndooroModelsTests/LayoutDecodingTests::testValidNumbersAreUnchanged (layoutId 1718000000000 gives "1718000000000") |
 | EP-104 | Layout numbers outside their range are rejected, not trapped | Beacon major beyond Int | IndooroModelsTests/LayoutDecodingTests::testBeaconMajorAndMinorOutsideIntThrowDataCorrupted (dataCorrupted, key beaconMajor); IndooroModelsTests/LayoutDecodingFuzzTests::testOutOfRangeNumbersAtEveryNumericKeyNeverTrap |
@@ -2129,12 +2130,12 @@ Status merged-open-human-tasks (task 5.3 Mensch: Baselines prüfen, visual `layo
 | EP-112 | Store-only editor modules are not loaded in legacy mode | Store route fetches the store group | admin-ui/tests/browser/editor-lazy-panels.spec.ts "store route fetches the store group and shows every store-only section in the old order" (group request seen, Grundrissbild, Regalreihe, Routenvorschau visible) |
 | EP-112 | Store-only editor modules are not loaded in legacy mode | Eager code does not import the lazy group statically | admin-ui/src/editor/storePanelsLazy.test.ts "the editor entry reaches no store-only module through a static import" (failure message names importer and imported module: `<from> imports <module> statically`), "the lazy members exist, belong to a lazy chunk group, and LayoutEditor loads them with import()" |
 | EP-112 | Store-only editor modules are not loaded in legacy mode | Budgets stay | partial: admin-ui/src/bundleGate.test.ts "committed bundle-budget.json limits the largest lazy chunk to 120000 raw and 45000 gzip at most" and admin-ui/src/bundleGateCli.test.ts "bundle-budget.json pins the committed initialJS values 300000 raw and 100000 gzip: a raise fails here until a TD-id is cited" pin the budget values; exit code 0 of `npm run check:bundle` is the CI-Schritt in ci.yaml (admin-ui and admin-ui-browser jobs), no test; no test or step asserts `initialJS` at most the pre-change value plus 1000 bytes (only task 0.3/4.1 measurement in the PR) |
-| EP-112 | A failed store group degrades to a message | Chunk request is blocked | partial: admin-ui/tests/browser/editor-lazy-panels.spec.ts "a blocked store group shows the message once, disables the import and keeps editing and saving usable" asserts the message once, "Grundriss importieren" disabled, no `.le-route-layer`, no `div` inside `svg.le-canvas`, selecting an existing element, changing its label and saving; it does not create a new element (THEN says "can be created"); admin-ui/src/editor/storePanelsLazy.test.ts "failure shape: ..." pins the single message site |
+| EP-112 | A failed store group degrades to a message | Chunk request is blocked | admin-ui/tests/browser/editor-lazy-panels.spec.ts "a blocked store group shows the message once, disables the import and keeps editing and saving usable" (message once, "Grundriss importieren" disabled, no `.le-route-layer`, no `div` inside `svg.le-canvas`, selecting an existing element, changing its label and saving) and "a blocked store group still lets the user create an element, which appears and is saved" (creates a Theke via the palette and keyboard, layer count plus one, saved draft POST carries the new `counter`, message still once); admin-ui/src/editor/storePanelsLazy.test.ts "failure shape: ..." pins the single message site |
 | EP-112 | Store-only editor tools keep their behaviour when loaded on demand | Import dialog opened before the chunk arrived | admin-ui/tests/browser/editor-lazy-panels.spec.ts "a click on 'Grundriss importieren' during a delayed chunk is kept and opens a fresh dialog" (route delayed 1500 ms, dialog opens with file step and no table, no error message) |
 | EP-112 | Store-only editor tools keep their behaviour when loaded on demand | Import still applies in one undo step | admin-ui/tests/browser/editor-lazy-panels.spec.ts "after apply the next dialog shows the empty first step, and one undo removes the import" (elements appear, one undo restores the count, dialog closed, second open shows empty first step without the file name); also admin-ui/tests/browser/editor-floorplan-import.spec.ts |
 | EP-112 | Store-only editor tools keep their behaviour when loaded on demand | Repeat line starts the import dialog | admin-ui/tests/browser/editor-lazy-panels.spec.ts "'Regalreihe' with two valid points opens the import dialog with the proposals" (dialog "Regalreihe prüfen", the floorplan panel in repeat mode, with a proposal table) |
 | EP-112 | Store-only editor tools keep their behaviour when loaded on demand | Section order is unchanged | admin-ui/tests/browser/editor-lazy-panels.spec.ts "store route fetches the store group and shows every store-only section in the old order" (h2 order Grundrissbild, Regalreihe, Beacon-Abdeckung, Plan-Prüfung (simuliert), Routenvorschau, Erreichbarkeit, Beacon-Vorschlag); task 5.3 (Mensch) additionally compares the visual baseline, not needed for Covered |
-| EP-112 | Store-only editor tools keep their behaviour when loaded on demand | Legacy editor keeps its tools | partial: admin-ui/tests/browser/legacy-editor.spec.ts "global editor sends raw layout JSON and confirms immediate publication" (element editing and "Global veröffentlichen") and admin-ui/tests/browser/editor-lazy-panels.spec.ts "legacy route fetches no store group ..." (coverage and reachability regions visible, no store-only section); coverage and reachability behaviour are exercised only on the store route (editor-coverage.spec.ts, editor-reachability.spec.ts use `?storeId=`), no legacy-route test uses them |
+| EP-112 | Store-only editor tools keep their behaviour when loaded on demand | Legacy editor keeps its tools | admin-ui/tests/browser/legacy-editor.spec.ts "global editor sends raw layout JSON and confirms immediate publication" (element editing and "Global veröffentlichen"); admin-ui/tests/browser/editor-lazy-panels.spec.ts "legacy route fetches no store group and shows no store-only section" and "legacy route runs the coverage overlay and the reachability check without the store group" (legacy route: unreachable shelf listed and marked, coverage overlay layer and summary after enabling, no store group request) |
 
 ## EP-120 fix-no-truth-warning-for-continuous-only-recordings
 
@@ -2323,7 +2324,7 @@ Status merged. Quelle: Tests gelesen, PR #518.
 | EP-87 | Missing layout or aisles gives no figure and says why | Layout without aisles | tools/beacon-lab/src/positioning/aisleCorrectness.test.ts::a layout without aisles gives zero epochs, null shares and the note; tools/beacon-lab/src/positioning/pipeline.test.ts::a layout without aisles gives zero epochs and the note |
 | EP-87 | Missing layout or aisles gives no figure and says why | Scale other than one metre per cell | tools/beacon-lab/src/positioning/pipeline.test.ts::a scale other than 1 m per cell adds the cell-grid warning, scale 1 does not |
 | EP-87 | Aisle figures carry origin and uncertainty, and set no threshold | Few epochs are exploratory | tools/beacon-lab/src/positioning/aisleCorrectness.test.ts::30 epochs are exploratory, 100 are not; tools/beacon-lab/src/report/aisle.test.ts::flags few epochs as not reliable and shows no pass/fail mark ("nicht belastbar|explorativ") |
-| EP-87 | Aisle figures carry origin and uncertainty, and set no threshold | Simulated run is labelled | partial: Positioning page and report assert SIMULIERT, Lab-Näherung and no pass/fail (tools/beacon-lab/src/ui/pages/PositioningPage.test.tsx::a simulated run shows SIMULIERT next to the aisle figure (EP-87), ::with a layout document it shows the row 'Im richtigen Gang' with origin and Lab-Näherung, no pass/fail (EP-87); tools/beacon-lab/src/report/aisle.test.ts::has a row 'Im richtigen Gang' with share, interval and epoch count, ::flags few epochs as not reliable and shows no pass/fail mark); the CSV export has the `aisle_*` columns and `origin`, but no "Lab-Näherung" text and no test asserts it (tools/beacon-lab/src/report/aisle.test.ts::CSV gets aisle_correct_share, aisle_epochs and aisle_walking_correct_share with `aisle` checks columns only) |
+| EP-87 | Aisle figures carry origin and uncertainty, and set no threshold | Simulated run is labelled | tools/beacon-lab/src/ui/pages/PositioningPage.test.tsx::a simulated run shows SIMULIERT next to the aisle figure (EP-87), ::with a layout document it shows the row 'Im richtigen Gang' with origin and Lab-Näherung, no pass/fail (EP-87); tools/beacon-lab/src/report/aisle.test.ts::has a row 'Im richtigen Gang' with share, interval and epoch count, ::flags few epochs as not reliable and shows no pass/fail mark; tools/beacon-lab/src/report/aisle.test.ts::CSV gets aisle_correct_share, aisle_epochs, aisle_walking_correct_share and aisle_label with `aisle` (last cell `SIMULIERT · Lab-Näherung`, with and without runs); tools/beacon-lab/src/cli/main.test.ts::--format csv gets the aisle columns only with a layout (CLI row ends with `SIMULIERT · Lab-Näherung`) |
 | EP-87 | Aisle figure is visible in the Lab and the exports | Report table row | tools/beacon-lab/src/report/aisle.test.ts::has a row 'Im richtigen Gang' with share, interval and epoch count |
 | EP-87 | Aisle figure is visible in the Lab and the exports | CSV without aisle keeps its columns | tools/beacon-lab/src/report/aisle.test.ts::CSV header is unchanged without `aisle`, and has no aisle column; tools/beacon-lab/src/cli/main.test.ts::--format csv gets the aisle columns only with a layout |
 
@@ -2401,3 +2402,14 @@ Status merged (open: 2.2 full mvn test, proven by CI backend-test on 5e21b75b). 
 | EP-125 | Failure reporting and replay of property tests are proven by a deliberate failure | Same database replays the same failure | testsupport/JqwikFailureHandlingTest::failureReportsShrunkSampleAndSeedAndReplaysFromDatabaseAndSeed (second run on the same temp database: fails, `xs: [10]`, seed equals S) |
 | EP-125 | Failure reporting and replay of property tests are proven by a deliberate failure | Reported seed regenerates the same original sample | testsupport/JqwikFailureHandlingTest::failureReportsShrunkSampleAndSeedAndReplaysFromDatabaseAndSeed (third run with `jqwik.failures.after.default=PREVIOUS_SEED`: seed S and `Original Sample` equal the first run, `xs: [10]`) |
 | EP-125 | Failure reporting and replay of property tests are proven by a deliberate failure | Normal test goal does not run the fixture | partial: testsupport/JqwikFailureHandlingTest::fixtureNameIsNotSelectedByTheDefaultSurefirePatterns checks only the class name (no `Test`/`Tests`/`TestCase` suffix, no `$`); no test asserts the THEN (no surefire report for ShrinkingHarnessFixture, build not failing); scripts/ci/test_scenario_gaps.py::PropertyClassesRunWithTheNormalTestGoal::test_surefire_has_no_include_or_exclude_and_no_skip is a static pom check only |
+
+## EP-137 label-lab-aisle-figure-in-csv-export
+
+Status in review (PR draft). Quelle: Tests gelesen; Szenarien aus openspec/changes/label-lab-aisle-figure-in-csv-export.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-137 | Results CSV labels the aisle figure | Simulated run is labelled in the CSV | tools/beacon-lab/src/report/aisle.test.ts::CSV gets aisle_correct_share, aisle_epochs, aisle_walking_correct_share and aisle_label with `aisle` (SIMULIERT · Lab-Näherung, header count equals cell count); tools/beacon-lab/src/cli/main.test.ts::--format csv gets the aisle columns only with a layout |
+| EP-137 | Results CSV labels the aisle figure | Mixed list leaves the label empty without a figure | tools/beacon-lab/src/report/aisle.test.ts::a mixed list keeps the columns for every row (empty cells for a result without aisle) (row ends with `,,,,`, same cell count) |
+| EP-137 | Results CSV labels the aisle figure | Header without aisle is unchanged | tools/beacon-lab/src/report/aisle.test.ts::CSV header is unchanged without `aisle`, and has no aisle column; tools/beacon-lab/src/cli/main.test.ts::--format csv gets the aisle columns only with a layout (demo plan: no aisle column, no Lab-Näherung) |
+| EP-137 | Results CSV labels the aisle figure | Unknown origin is quoted | tools/beacon-lab/src/report/aisle.test.ts::an aisle figure of unknown origin gets a quoted aisle_label cell |

@@ -56,20 +56,32 @@ describe("aisle figure in the exports", () => {
     expect(resultsToCsv(plain.results, plain.runs).split("\n")[0].endsWith("config_hash,origin_label")).toBe(true);
   });
 
-  it("CSV gets aisle_correct_share, aisle_epochs and aisle_walking_correct_share with `aisle`", () => {
-    const lines = resultsToCsv(withAisle.results).trim().split("\n");
-    const head = lines[0].split(",");
-    expect(head.slice(-3)).toEqual(["aisle_correct_share", "aisle_epochs", "aisle_walking_correct_share"]);
-    const cells = lines[1].split(",");
-    expect(cells.slice(-3)).toEqual(["0.8", "10", "0.8"]);
-    expect(cells).toHaveLength(head.length);
+  it("CSV gets aisle_correct_share, aisle_epochs, aisle_walking_correct_share and aisle_label with `aisle`", () => {
+    for (const runs of [undefined, withAisle.runs]) {
+      const lines = resultsToCsv(withAisle.results, runs).trim().split("\n");
+      const head = lines[0].split(",");
+      expect(head.slice(-4)).toEqual(["aisle_correct_share", "aisle_epochs", "aisle_walking_correct_share", "aisle_label"]);
+      const cells = lines[1].split(",");
+      expect(cells.slice(-4)).toEqual(["0.8", "10", "0.8", "SIMULIERT \u00b7 Lab-N\u00e4herung"]);
+      expect(cells).toHaveLength(head.length);
+    }
   });
 
   it("a mixed list keeps the columns for every row (empty cells for a result without aisle)", () => {
     const mixed = [plain.results[0], withAisle.results[0]];
     const lines = resultsToCsv(mixed).trim().split("\n");
     expect(lines[1].split(",")).toHaveLength(lines[0].split(",").length);
-    expect(lines[1].endsWith(",,,")).toBe(true);
+    expect(lines[1].endsWith(",,,,")).toBe(true);
+  });
+
+  it("an aisle figure of unknown origin gets a quoted aisle_label cell", () => {
+    const unknown = makeResult("a", "unknown", { aisle: aisleOf() });
+    const lines = resultsToCsv([unknown]).trim().split("\n");
+    const label = "HERKUNFT UNBEKANNT, keine Messung \u00b7 Lab-N\u00e4herung";
+    expect(lines[1].endsWith(`,"${label}"`)).toBe(true);
+    // strip the quoted cell: the rest has header-count minus one cells plus the separator
+    const rest = lines[1].slice(0, lines[1].length - `"${label}"`.length - 1);
+    expect(rest.split(",")).toHaveLength(lines[0].split(",").length - 1);
   });
 
   it("JSON export contains `aisle` only when the result has one", () => {
