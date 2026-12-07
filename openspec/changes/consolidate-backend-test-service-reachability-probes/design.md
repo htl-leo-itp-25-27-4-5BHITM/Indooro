@@ -21,7 +21,7 @@ public final class ServiceProbe {
 public static boolean probe(int port)                 // ServiceProbe.isLocalReachable(port)
 ```
 
-`isReachable` is the existing body: `try (Socket s = new Socket()) { s.connect(new InetSocketAddress(host, port), timeoutMillis); return true; } catch (IOException e) { return false; }`. Catching `IOException` only is kept: an unresolvable host or a refused connection throws an `IOException` subclass from `connect`; an out-of-range port throws `IllegalArgumentException`, which stays an error as today (`TestPorts.parse` validates ports earlier). The timeout stays a parameter because PostgreSQL probes use 1000 ms and the OpenSearch ones 500 ms; the convenience method fixes the OpenSearch value so that the 15 call sites do not repeat the number.
+`isReachable` is the existing body: `try (Socket s = new Socket()) { s.connect(new InetSocketAddress(host, port), timeoutMillis); return true; } catch (IOException e) { return false; }`. Catching `IOException` only is kept: an unresolvable host or a refused connection throws an `IOException` subclass from `connect`; an out-of-range port throws `IllegalArgumentException`, which stays an error as today for the OpenSearch probes (`TestPorts.parse` validates ports earlier). One edge differs for PostgreSQL: the four PostgreSQL probes today catch `Exception`, so a `DB_PORT` outside 0..65535 (`IllegalArgumentException` from `InetSocketAddress`) counts as unreachable; through `ServiceProbe` it becomes an error. That input is a misconfiguration, not set in CI (`ci.yaml` maps 5432 and sets no `DB_PORT`), and `PostgresAvailabilityConditionTest` injects its probe. Stated here so "no outcome changes" is exact for every valid configuration. The timeout stays a parameter because PostgreSQL probes use 1000 ms and the OpenSearch ones 500 ms; the convenience method fixes the OpenSearch value so that the 15 call sites do not repeat the number.
 
 Why two classes and not a bigger `OpenSearchAvailability`: the PostgreSQL probe needs the same socket code but has its own helper (`PostgresAvailabilityCondition`); a neutral `ServiceProbe` is what both reuse, and the guard names exactly one allowed socket owner. `OpenSearchAvailability.probe` exists so that OpenSearch classes import one type (`OpenSearchAvailability`) for probe and decision, as `@RequiresPostgres` gives PostgreSQL classes one annotation.
 
@@ -35,16 +35,16 @@ Alternative: extend `OpenSearchAvailability` with `requireReachable(int port, St
 | BelegplanImportOpenSearchTest, ProductKeyOpenSearchTest, CatalogImportSessionOpenSearchTest, CatalogImportRollbackAvailabilityOpenSearchTest, AdminProductRelocatedReadOpenSearchTest (port) | OpenSearch | same | yes | unchanged |
 | CompoundWordListAnalysisTest (port) | OpenSearch | probe and `require` in `@BeforeAll` | yes | unchanged |
 | PerfOpenSearch (host, port) | OpenSearch | `decide(boolean, Map)` PROCEED/SKIP/FAIL | no, own tested decision | probe only; decision unchanged (open question 1) |
-| DemoStoreSeederPostgresTest `reachable(int)` | OpenSearch half | `openSearchUp` field, decision inline | no | probe only; unchanged |
+| DemoStoreSeederPostgresTest `reachable(int)` | OpenSearch half (PostgreSQL half is `@RequiresPostgres`) | `openSearchUp` field, `OpenSearchAvailability.require(openSearchUp, configuredPort(), ...)` in `@BeforeEach` | yes (EP-115) | probe only; unchanged |
 | BelegplanReportPostgresTest, CatalogImportSessionPostgresTest, StoreOfferRepositoryPostgresTest, PostgresAvailabilityCondition | PostgreSQL | inline `getenv("CI")` (3) / pure `decide` | partly | probe only (1000 ms kept); decisions unchanged |
 | StoreOnboardingFullRunIT | OpenSearch of the manual run | throws on failure | no | not touched (allow list) |
 
-"Uniform" holds for the decision of the 14 classes since EP-115. The CI rule for PostgreSQL stays in four places (three inline); that follow-up is not hidden here, it is named as open question 2.
+"Uniform" holds for the decision of the 15 classes since EP-115. The CI rule for PostgreSQL stays in four places (three inline); that follow-up is not hidden here, it is named as open question 2.
 
 ### D3. The guard: a JUnit test over the sources
 
 `ServiceProbeGuardTest` has a pure `static List<String> violations(Map<String,String> sources)` and one test that feeds it the real tree (`Files.walk` over `src/test/java` relative to the module directory, the surefire working directory; the test finds the directory with `Path.of("src/test/java")` and fails with a clear message when it does not exist, not by skipping). Rules after stripping comments and string literals (regex, as in `check_backend_test_ports.py`):
-1. `new Socket(` anywhere except `at/htl/testsupport/ServiceProbe.java` and the allow list `{ at/htl/fullrun/StoreOnboardingFullRunIT.java : "probe-or-fail of the manual full run, not an availability rule" }`;
+1. `new Socket(` (regex `new\s+(java\.net\.)?Socket\s*\(`, so a fully qualified use is caught too) anywhere except `at/htl/testsupport/ServiceProbe.java` and the allow list `{ at/htl/fullrun/StoreOnboardingFullRunIT.java : "probe-or-fail of the manual full run, not an availability rule" }`;
 2. a declaration `boolean isReachable(` outside `ServiceProbe.java` (also catches a copy that wraps another socket API);
 3. the guard file itself contains these strings in its own tests; it is excluded by path and its fixtures are built from concatenated strings so a plain grep of the tree stays at the known set.
 A Python script was considered (`scripts/ci`, as the port guard). Rejected: those scripts run in `extra-tests.yaml`, whose path filter and job are separate from `backend-test`; a JUnit test runs wherever the backend suite runs, including a developer's `mvn test`, and appears in the surefire report. Cost: reading files from the test tree inside a test, acceptable and deterministic.
@@ -52,7 +52,7 @@ The guard does not stop a probe via `HttpClient`, `URL.openConnection` or a Test
 
 ### D4. Evidence that nothing changes (CI-provable)
 
-Per-class counts of the `backend-test` job (surefire summary lines `Tests run: N, Failures: 0, Errors: 0, Skipped: S, ... in at.htl...Class`) of the PR head are compared with the baseline taken in task 0.4 from the newest `backend-test` run that includes EP-115 (reference: job 146274906320, 16 OpenSearch classes `Skipped: 0`, total 1732/0/0). Expected: identical `Tests run` and `Skipped` for every changed class; the total grows only by the new test classes (named in task 3.2). Local unreachable and `CI=true` unreachable runs of the same classes repeat EP-115's (b) and (c).
+Per-class counts of the `backend-test` job (surefire summary lines `Tests run: N, Failures: 0, Errors: 0, Skipped: S, ... in at.htl...Class`) of the PR head are compared with the baseline taken in task 0.4 from the newest `backend-test` run that includes EP-115 (reference: job 146274906320, the 15 converted OpenSearch classes and `DemoStoreSeederPostgresTest` `Skipped: 0`, total 1732 tests, 0 failures, 0 errors, 1 skipped (`BelegplanFixturesTest`)). Expected: identical `Tests run` and `Skipped` for every changed class; the total grows only by the new test classes (named in task 3.2). Local unreachable and `CI=true` unreachable runs of the same classes repeat EP-115's (b) and (c).
 
 ## Data shapes and error cases
 
