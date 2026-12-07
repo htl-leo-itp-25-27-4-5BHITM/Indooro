@@ -4,28 +4,32 @@ import { elementBounds, fitViewport, screenToWorld, unionBounds, zoomAt, type Bo
 import { assignShelfSections, chooseShelfCategory, elementFill, nextAnchorId, shelfMetadata, shelfMetadataChanges } from "./metadata";
 import { applyCommand, clampGroupDelta, createEditorState, elementIdFromSearch, isDirty, isMobileElementId, markSaved, newElementId, parseImportedDocument, redo, repairMobileElementIds, replaceDocument, selectAll, selectElement, selectMany, snap, toggleSelection, undo, type AlignMode, type EditorCommand, type EditorState, type ElementId, type LayoutDocument, type LayoutElement } from "./model";
 import { validateLayout, type AssignedBeacon } from "./validation";
-import { UnderlayPanel } from "./UnderlayPanel";
-import { CoverageLayer, CoveragePanel, PlanImportBlock } from "./CoveragePanel";
+import { CoverageLayer, CoveragePanel } from "./CoveragePanel";
 import { useCoverageOverlay } from "./useCoverageOverlay";
-import { FloorplanImportPanel } from "./FloorplanImportPanel";
-import { RepeatLinePanel } from "./RepeatLinePanel";
 import { TemplatePanel } from "./TemplatePanel";
 import { prepareCopies } from "./selection";
 import { buildShelfRow, type ShelfTemplateParams } from "./shelfTemplates";
-import { useFloorplanImport } from "./useFloorplanImport";
 import type { ApplyPlan, ImportSource } from "./floorplanApply";
 import { ReachabilityLayer, ReachabilityPanel } from "./ReachabilityPanel";
 import { useReachability } from "./useReachability";
 import { PlanReviewPanel } from "./PlanReviewPanel";
 import { usePlanReview } from "./usePlanReview";
-import { RoutePreviewLayer, RoutePreviewPanel } from "./RoutePreviewPanel";
 import { useRoutePreview } from "./useRoutePreview";
 import type { LayoutUnderlay } from "./underlay";
+import { StorePanelsBoundary, StorePanelsFailure } from "./StorePanelsBoundary";
 import "./LayoutEditor.css";
 
 // The weak-zone layer is loaded when it is first switched on (a report is loaded and the layer is on).
 const PlanReviewLayer = lazy(() => import("./PlanReviewLayer"));
 const LocalDraftController = lazy(() => import("./LocalDraftController"));
+// Store-only parts (EP-112): one lazy chunk group (editor-import), several boundaries. The global editor never requests it.
+const StoreImportHost = lazy(() => import("./StoreImportHost"));
+const UnderlayPanel = lazy(() => import("./UnderlayPanel").then((module) => ({ default: module.UnderlayPanel })));
+const RoutePreviewPanel = lazy(() => import("./RoutePreviewPanel").then((module) => ({ default: module.RoutePreviewPanel })));
+const RoutePreviewLayer = lazy(() => import("./RoutePreviewPanel").then((module) => ({ default: module.RoutePreviewLayer })));
+const PlanImportBlock = lazy(() => import("./PlanImportBlock"));
+
+const STORE_PANELS_FAILED = "Import- und Vorschau-Werkzeuge konnten nicht geladen werden. Seite neu laden.";
 
 const TYPES = [
   { type: "shelf", label: "Regal", color: "#557b8f", width: 4, height: 2 },
@@ -137,8 +141,11 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
   const [categoryError, setCategoryError] = useState(false);
   const [categoryRevision, setCategoryRevision] = useState(0);
   const [underlay, setUnderlay] = useState<LayoutUnderlay | null>(null);
-  const floorplan = useFloorplanImport();
   const [floorplanOpen, setFloorplanOpen] = useState(false);
+  const [importResetToken, setImportResetToken] = useState(0);
+  const [repeatSlot, setRepeatSlot] = useState<HTMLDivElement | null>(null);
+  const [storePanelsFailed, setStorePanelsFailed] = useState(false);
+  const storePanelsFailure = useMemo(() => ({ failed: storePanelsFailed, report: () => setStorePanelsFailed(true) }), [storePanelsFailed]);
   /** Set by "Anwenden"; blocks publishing until the import was saved as a draft with its source. */
   const [importPending, setImportPending] = useState<ImportSource | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -617,7 +624,7 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
     dispatch({ type: "importElements", elements: plan.elements, gridSize: plan.gridSize ?? undefined });
     setImportPending(source);
     setFloorplanOpen(false);
-    floorplan.reset();
+    setImportResetToken((token) => token + 1);
     setTool("select");
     const notes = [plan.gridSize ? `Raster auf ${plan.gridSize.width} × ${plan.gridSize.height} m vergrößert.` : "", plan.shift ? `Der Import wurde um ${plan.shift.dx.toFixed(1)} / ${plan.shift.dy.toFixed(1)} m verschoben, damit gedrehte Elemente im Raster liegen.` : ""].filter(Boolean).join(" ");
     setMessage(`${plan.elements.length} Elemente aus dem Import übernommen (ein Rückgängig-Schritt). Bitte prüfen, Kategorien und Beschriftungen ergänzen und als Entwurf speichern.${notes ? ` ${notes}` : ""}`);
@@ -646,12 +653,12 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
     if (field === "rotation") dispatch({ type: "rotate", id: selected.id, rotation: parsed });
   };
 
-  return <section className="le" aria-label="Layout-Editor">
+  return <StorePanelsFailure.Provider value={storePanelsFailure}><section className="le" aria-label="Layout-Editor">
     <header className="le-header">
       <div className="le-heading"><span className="le-kicker">INDOORO · GRUNDRISS</span><h1>{storeName || document.shopName || "Neuer Grundriss"}</h1><span className="le-context">{mode === "store" ? "Filiallayout" : "Globales Legacy-Layout · nur Admin"}</span></div>
       <div className="le-actions">
         {onBack && <button type="button" className="le-button le-quiet" onClick={() => { if (!dirty || window.confirm("Ungespeicherte Änderungen verwerfen?")) { clearLocalDraft.current?.(); onBack(); } }}>Zurück</button>}
-        {mode === "store" && <button type="button" className="le-button" onClick={() => { floorplan.reset(); setFloorplanOpen(true); }} disabled={!!working}>Grundriss importieren</button>}
+        {mode === "store" && <button type="button" className="le-button" onClick={() => { setImportResetToken((token) => token + 1); setFloorplanOpen(true); }} disabled={!!working || storePanelsFailed} title={storePanelsFailed ? STORE_PANELS_FAILED : undefined}>Grundriss importieren</button>}
         <button type="button" className="le-button" onClick={exportDocument}>JSON exportieren</button>
         <button type="button" className="le-button" onClick={() => importRef.current?.click()} disabled={!!working}>JSON importieren</button>
         <input ref={importRef} className="le-file-input" type="file" accept=".json,application/json" aria-label="Grundrissdatei importieren" onChange={(event) => void importDocument(event.target.files?.[0])} />
@@ -664,7 +671,7 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
     </header>
     {message && <p className="le-message" role="status">{message}</p>}
     {draftScope && <Suspense fallback={null}><LocalDraftController scope={draftScope} editor={editor} statusSlot={draftStatusSlot} clearRef={clearLocalDraft} onRestore={(restored) => setEditor((current) => replaceDocument(current, restored))} /></Suspense>}
-    {mode === "store" && <FloorplanImportPanel open={floorplanOpen} session={floorplan} document={document} disabled={!!working} onClose={() => setFloorplanOpen(false)} onApply={applyFloorplan} />}
+    {mode === "store" && <StorePanelsBoundary><Suspense fallback={null}><StoreImportHost open={floorplanOpen} document={document} disabled={!!working} resetToken={importResetToken} repeatSlot={repeatSlot} onClose={() => setFloorplanOpen(false)} onOpen={() => setFloorplanOpen(true)} onApply={applyFloorplan} /></Suspense></StorePanelsBoundary>}
     <div className="le-body">
       <aside className="le-left" aria-label="Werkzeuge und Elemente">
         <h2>Werkzeuge</h2>
@@ -685,13 +692,14 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
         <h2>Vorlagen</h2>
         <div className="le-templates">{TEMPLATES.map((template) => <button type="button" key={template.label} disabled={!!working} onClick={() => applyTemplate(template)}>{template.label}<span>{template.width} × {template.height} m</span></button>)}</div>
         <TemplatePanel disabled={!!working} onInsert={insertTemplate} />
-        {mode === "store" && api && storeId && <UnderlayPanel api={api} storeId={storeId} underlay={underlay} onChange={setUnderlay} />}
-        {mode === "store" && <RepeatLinePanel disabled={!!working} onStart={(a, b, options) => { const failure = floorplan.startRepeat(a, b, options); if (!failure) setFloorplanOpen(true); return failure; }} />}
+        {mode === "store" && api && storeId && <StorePanelsBoundary><Suspense fallback={null}><UnderlayPanel api={api} storeId={storeId} underlay={underlay} onChange={setUnderlay} /></Suspense></StorePanelsBoundary>}
+        {mode === "store" && <div className="le-slot" ref={setRepeatSlot} style={{ display: "contents" }} />}
+        {mode === "store" && storePanelsFailed && <p className="le-fp-error" role="alert">{STORE_PANELS_FAILED}</p>}
         <CoveragePanel overlay={coverage} />
         {mode === "store" && <PlanReviewPanel state={planReview} gridSize={document.gridSize} elements={coverageElements} disabled={!!working} onSelectBeacon={(id) => setEditor((current) => selectElement(current, id))} />}
-        {mode === "store" && <RoutePreviewPanel state={routePreview} onSelect={(id) => setEditor((current) => selectElement(current, id))} />}
+        {mode === "store" && <StorePanelsBoundary><Suspense fallback={null}><RoutePreviewPanel state={routePreview} onSelect={(id) => setEditor((current) => selectElement(current, id))} /></Suspense></StorePanelsBoundary>}
         <ReachabilityPanel state={reachability} elements={document.elements} onSelect={(id) => setEditor((current) => selectElement(current, id))} />
-        {mode === "store" && <PlanImportBlock disabled={!!working} getDocument={() => editorRef.current.document} onImport={importPlan} />}
+        {mode === "store" && <StorePanelsBoundary><Suspense fallback={null}><PlanImportBlock disabled={!!working} getDocument={() => editorRef.current.document} onImport={importPlan} /></Suspense></StorePanelsBoundary>}
         <h2>Elemente</h2><p id="le-keyboard-help" className="le-hint">Tastatur: Element wählen, Tab zum Grundriss, Pfeile positionieren, Enter platzieren. Bei ausgewählter Ebene bewegen Pfeile das Element; Umschalt + Pfeil bewegt schneller. Escape beendet das Werkzeug. Eigenschaften stehen rechts. Mehrfachauswahl: Umschalt, Strg oder ⌘ + Klick, Rahmen auf leerer Fläche aufziehen, Strg/⌘ + A wählt alles; Pfeile, Entf, Strg/⌘ + C, V und D wirken auf die ganze Auswahl.</p>
         <div className="le-clipboard-row"><button type="button" disabled={!selectionCount} onClick={() => groupActions().copySelection()}>Kopieren</button><button type="button" onClick={() => groupActions().paste()}>Einfügen</button></div>
         <div className="le-library">{TYPES.map((item) => <button type="button" key={item.type} aria-pressed={tool === "create" && createType === item.type} onClick={() => { setCreateType(item.type); setTool("create"); setKeyboardPoint({ x: document.gridSize.width / 2, y: document.gridSize.height / 2 }); }}><span className="le-swatch" style={{ background: item.color }} />{item.label}</button>)}</div>
@@ -726,7 +734,7 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
             <CoverageLayer result={coverage.result} />
             <ReachabilityLayer result={reachability.result} />
             {mode === "store" && planReview.layerOn && <Suspense fallback={null}><PlanReviewLayer state={planReview} gridSize={document.gridSize} elements={coverageElements} /></Suspense>}
-            {mode === "store" && <RoutePreviewLayer result={routePreview.result} />}
+            {mode === "store" && <StorePanelsBoundary><Suspense fallback={null}><RoutePreviewLayer result={routePreview.result} /></Suspense></StorePanelsBoundary>}
             {tool === "create" && createType !== "beacon" && <rect className="le-keyboard-preview" x={keyboardPoint.x - (TYPES.find((item) => item.type === createType)?.width || 0) / 2} y={keyboardPoint.y - (TYPES.find((item) => item.type === createType)?.height || 0) / 2} width={TYPES.find((item) => item.type === createType)?.width} height={TYPES.find((item) => item.type === createType)?.height} rx=".2" />}
             {tool === "create" && createType === "beacon" && <circle className="le-keyboard-preview" cx={keyboardPoint.x} cy={keyboardPoint.y} r=".35" />}
             {[...document.elements, ...(preview && !document.elements.some((item) => item.id === preview.id) ? [preview] : [])].map((stored, index) => {
@@ -783,5 +791,5 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
         <div className="le-validation"><h2>Prüfung <span>{errors ? `${errors} Fehler` : "Bereit"}</span></h2><p>{issues.length ? `${errors} Fehler · ${issues.length - errors} Hinweise` : "Keine Probleme gefunden."}</p><ul>{issues.map((issue, index) => <li key={`${issue.code}-${String(issue.elementId)}-${index}`} className={`le-${issue.severity}`}><button type="button" onClick={() => issue.elementId !== null && setEditor((current) => selectElement(current, issue.elementId))} disabled={issue.elementId === null}><span>{issue.severity === "error" ? "!" : "i"}</span>{issue.message}</button></li>)}</ul></div>
       </aside>
     </div>
-  </section>;
+  </section></StorePanelsFailure.Provider>;
 }
