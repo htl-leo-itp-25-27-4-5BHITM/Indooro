@@ -1,20 +1,20 @@
 ## 0. Preconditions
 
-- [ ] 0.1 EP-142 (PR #564) is merged on `eng/integration`: `admin-ui/scripts/bundle-gate.mjs` handles `routeJS.routes` (grep `routeLimits`), `bundle-budget.json` has `routeJS`. If not, stop and report `blocked` on EP-142. Lane `admin-ui` is free.
+- [x] 0.1 EP-142 (PR #564) is merged on `eng/integration`: `admin-ui/scripts/bundle-gate.mjs` handles `routeJS.routes` (grep `routeLimits`), `bundle-budget.json` has `routeJS`. If not, stop and report `blocked` on EP-142. Lane `admin-ui` is free.
 - [ ] 0.2 Re-measure on the current `eng/integration`: `cd admin-ui && npm ci && npm run build && npm run check:bundle`. Save the `routeJS` lines and `initialJS`. Own value = route value minus `initialJS` (raw and gzip). Compute limits with the helper of task 3.1 and take the larger of this and the table in `design.md` per route and metric. Note command and date in the PR.
 
 ## 1. Tests first (`admin-ui/src/bundleGate.test.ts`, `admin-ui/src/bundleGateCli.test.ts`)
 
-- [ ] 1.1 `measure` on the synthetic manifest of the file: `routeOwnJS["src/A.tsx"]` equals `{ raw: 2500, gzip: 1000 }`, `["src/B.tsx"]` equals `{ raw: 2700, gzip: 1100 }`; for both routes and metrics `routeOwnJS + initialJS == routeJS`.
-- [ ] 1.2 Override: A limit 2500, B limit 9000, ceiling 9000: A own 2501 fails with `routeOwnJS.raw: 2501 exceeds budget 2500 bytes (route src/A.tsx)`, 2500 passes. Same for gzip.
-- [ ] 1.3 Fallback and stale entry: warnings with the exact texts of the implementation, exit code 0; above the ceiling a route without entry fails.
-- [ ] 1.4 Invalid entries (`0`, string, `-1`, `1.5`, `null`, above ceiling) throw `Invalid budget: routeOwnJS.routes.<key>.raw` (and `.gzip`).
-- [ ] 1.5 Independence: raise the initial files by 20000 bytes in the synthetic sizes; with limits equal to the old own values `verdicts` has no `routeOwnJS` message, while `routeJS` limits at the old values fail.
-- [ ] 1.6 Optional group: budgets without `routeOwnJS` give no message and no warning; existing "routeJS and chunkJS limits are optional" test unchanged.
-- [ ] 1.7 Rounding helper (task 3.1, integer arithmetic `Math.ceil((measured * 11) / 10)`, then the step): table test with values 4678 to 6000, 5413 to 6000, 49999 to 55000 (49999 * 1.1 = 54998.9 is at least 50000, so the step of the measured value, 1000, applies: result 55000), 50000 to 55000 (a float `* 1.1` would give 60000 here: the test exists for that), 57033 to 65000, 118838 to 135000, 1 to 1000. Pin the rule by the measured value, not by the result.
-- [ ] 1.8 Real-file case: read the committed `../scripts/bundle-budget.json`; `routeOwnJS.routes` has the 17 keys of `routeJS.routes`, each entry at most the ceiling and each own limit below its `routeJS` limit; a synthetic measurement with every route at its limit passes, `src/Dashboard.tsx` at limit + 1 fails with the exact message.
-- [ ] 1.9 `bundleGateCli.test.ts`: the existing guard test (`bundle-budget.json guard (D-14)`, loop over `Object.values(budgets)`) already validates a nested `routes` object of every group, so it covers `routeOwnJS` without change: verify that and add no copy; pin test `routeOwnJS.raw <= 135000` and `routeOwnJS.gzip <= 47000` ("a raise needs a TD-id"); CLI fixture case with a page above its own limit exits 1 and prints the route.
-- [ ] 1.10 `cd admin-ui && npm test`: new cases fail, old ones pass.
+- [x] 1.1 `measure` on the synthetic manifest of the file: `routeOwnJS["src/A.tsx"]` equals `{ raw: 2500, gzip: 1000 }`, `["src/B.tsx"]` equals `{ raw: 2700, gzip: 1100 }`; for both routes and metrics `routeOwnJS + initialJS == routeJS`.
+- [x] 1.2 Override: A limit 2500, B limit 9000, ceiling 9000: A own 2501 fails with `routeOwnJS.raw: 2501 exceeds budget 2500 bytes (route src/A.tsx)`, 2500 passes. Same for gzip.
+- [x] 1.3 Fallback and stale entry: warnings with the exact texts of the implementation, exit code 0; above the ceiling a route without entry fails.
+- [x] 1.4 Invalid entries (`0`, string, `-1`, `1.5`, `null`, above ceiling) throw `Invalid budget: routeOwnJS.routes.<key>.raw` (and `.gzip`).
+- [x] 1.5 Independence: raise the initial files by 20000 bytes in the synthetic sizes; with limits equal to the old own values `verdicts` has no `routeOwnJS` message, while `routeJS` limits at the old values fail.
+- [x] 1.6 Optional group: budgets without `routeOwnJS` give no message and no warning; existing "routeJS and chunkJS limits are optional" test unchanged.
+- [x] 1.7 Rounding helper (task 3.1, integer arithmetic `Math.ceil((measured * 11) / 10)`, then the step): table test with values 4678 to 6000, 5413 to 6000, 49999 to 55000 (49999 * 1.1 = 54998.9 is at least 50000, so the step of the measured value, 1000, applies: result 55000), 50000 to 55000 (a float `* 1.1` would give 60000 here: the test exists for that), 57033 to 65000, 118838 to 135000, 1 to 1000. Pin the rule by the measured value, not by the result.
+- [x] 1.8 Real-file case: read the committed `../scripts/bundle-budget.json`; `routeOwnJS.routes` has the 17 keys of `routeJS.routes`, each entry at most the ceiling and each own limit below its `routeJS` limit; a synthetic measurement with every route at its limit passes, `src/Dashboard.tsx` at limit + 1 fails with the exact message.
+- [x] 1.9 `bundleGateCli.test.ts`: the existing guard test (`bundle-budget.json guard (D-14)`, loop over `Object.values(budgets)`) already validates a nested `routes` object of every group, so it covers `routeOwnJS` without change: verify that and add no copy; pin test `routeOwnJS.raw <= 135000` and `routeOwnJS.gzip <= 47000` ("a raise needs a TD-id"); CLI fixture case with a page above its own limit exits 1 and prints the route.
+- [x] 1.10 `cd admin-ui && npm test`: new cases fail, old ones pass.
 
 ## 2. Gate logic (`admin-ui/scripts/bundle-gate.mjs`, `check-bundle-budget.mjs`)
 
