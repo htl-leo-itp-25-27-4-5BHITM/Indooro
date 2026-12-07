@@ -41,7 +41,7 @@ JSON. `parseImportedDocument` and `repairMobileElementIds` already treat the sam
 - The save is still needed once to persist the ids (publish requires them). `EditorState` gets a boolean
   `idsPending`: true when `createEditorState` assigned ids, cleared by `markSaved`. It is not part of the document
   signature, so it does not make the editor dirty, does not write a draft and does not trigger `beforeunload`.
-  `LayoutEditor` keeps the save button enabled and the publish button disabled while `idsPending`, with one hint line
+  `LayoutEditor` keeps the save button enabled and the publish button disabled while `idsPending` (editable roles, draft mode; viewers (EP-85) and the legacy immediate editor show no hint), with one hint line
   "Fehlende Element-IDs wurden ergänzt. Bitte speichern, bevor Sie veröffentlichen."
 - The test at `editor.test.ts` line 111 is changed to the new rule; new tests first (see `tasks.md`).
 - `freshNumericId`/`newElementId` (random ids for elements created in the editor and for `repairMobileElementIds`)
@@ -49,7 +49,7 @@ JSON. `parseImportedDocument` and `repairMobileElementIds` already treat the sam
 
 ## Capabilities
 
-- Modified: `store-layout-management` (two ADDED requirements). The EP-54 requirements about unsaved changes and
+- Modified: `store-layout-management` (two ADDED requirements; the same capability holds the EP-54, EP-52 and EP-85 editor requirements, so no other capability fits). The EP-54 requirements about unsaved changes and
   draft restore (`add-editor-undo-redo-and-autosave`, merged, human tasks open, not archived) are not in
   `openspec/specs/`, so they cannot be MODIFIED here; the new requirements state the rule for id-less documents
   and refer to them. When EP-54 is archived, nothing in them contradicts this change.

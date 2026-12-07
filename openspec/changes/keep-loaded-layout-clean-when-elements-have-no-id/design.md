@@ -33,8 +33,18 @@ Non-goals: server-side migration; touching ids that exist; the repair flow for i
 4. **Draft stability.** The draft stores the id-assigned document and `baseSignature` of the assigned copy. The next
    load of the same stored document yields the same ids, so `decideDraftOffer` reports `baseChanged: false`; an
    untouched session writes no draft at all.
-5. **Save button.** Enabled when `dirty || idsPending || allowUnchangedSave`. The header status keeps "Gespeichert"
-   semantics driven by `dirty`; the hint line carries the id message.
+5. **Save button and guards.** Enabled when `dirty || idsPending || allowUnchangedSave`, in both the button
+   (`aria-disabled`) and the `saveDocument` guard; `publish()` guard and publish `disabled` also test `idsPending`.
+   The header status keeps "Gespeichert" semantics driven by `dirty`; the hint line carries the id message.
+6. **Hint placement and accessibility (EP-55/EP-82).** One `<p id="le-ids-hint" role="status">` next to the publish
+   button, only when `!readOnly && saveMode === "draft" && idsPending`; the publish button gets
+   `aria-describedby` with `le-ids-hint` (joined with `le-import-hint` when both show). Plain text, no colour-only
+   meaning, same class as `le-import-hint`. Immediate mode (legacy global editor) has no separate publish action:
+   no hint, save enabled.
+7. **History and viewers.** `createEditorState` returns `past: []`, so the assignment is not an undo step; undo
+   never reaches a state without ids (the oldest history entry is the assigned load). In read-only mode (EP-85) the
+   save and publish buttons and the hint are not rendered, `LocalDraftController` is not mounted (no draft), the
+   status shows "Nur Lesen"; `dirty` is false so `beforeunload` stays quiet.
 
 ## Data shapes
 
