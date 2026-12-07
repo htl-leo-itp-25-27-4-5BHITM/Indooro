@@ -15,8 +15,6 @@ import org.junit.jupiter.api.TestInstance;
 import org.opensearch.client.opensearch.OpenSearchClient;
 
 import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.net.Socket;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -54,7 +52,7 @@ class ProductAvailabilityOpenSearchTest {
     @ConfigProperty(name = "opensearch.index")
     String indexName;
 
-    private final boolean reachable = isReachable("localhost", configuredPort());
+    private final boolean reachable = OpenSearchAvailability.probe(configuredPort());
 
     public static class AvailabilityIndexProfile implements QuarkusTestProfile {
         @Override
@@ -260,14 +258,5 @@ class ProductAvailabilityOpenSearchTest {
 
     private static int configuredPort() {
         return TestPorts.configuredOpenSearchPort();
-    }
-
-    private static boolean isReachable(String host, int port) {
-        try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress(host, port), 500);
-            return true;
-        } catch (IOException e) {
-            return false;
-        }
     }
 }

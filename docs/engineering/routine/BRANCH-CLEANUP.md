@@ -256,4 +256,11 @@ eng/plan-cap-pdfbox-font-cache-on-small-heaps b6b22d3aa4a7b0972e2c19d8f6ad8ee729
 eng/plan-scan-benchmark-docs-for-production-claims a29c8edd137807b1a29d8935e619bfe44aa25320
 eng/plan-bound-retention-lock-wait-per-store cdc550fedc9e718f47977b90d0287f8b6ed71712
 eng/plan-queue-ideas-2026-12-07d 83d1e4a22fa52352e558b0a47b98f62cfd79d4df
+eng/stabilize-ios-store-card-opening-in-ui-tests e86b78d9aab5cadd7ab0810a6c001f3c6778307e
+eng/plan-check-corpus-planner-plans-are-regenerated dc8e23d5c5a12f1ed592a88fab4890212408affb
+eng/plan-label-lab-aisle-figure-in-csv-export b39226068fd03a61ce8b184ca255d41ac3750179
+eng/plan-run-sim-lab-checks-when-beacon-planner-changes b1ac4b88d3124a644e8b2d4e02371bee39c7c7f2
+eng/plan-limit-admin-ui-route-js-in-bundle-budget e7033f565e7774a00094ffb984af282f8756d46a
+eng/support-ep145-readonly-inspector-text 21ecd4cd05b53ff12d4aaa05ae40fc1d2da4ac06
+eng/scan-benchmark-docs-for-production-claims 67f38a300dff480677c9d5b970b8fbdf8c978d83
 ```
