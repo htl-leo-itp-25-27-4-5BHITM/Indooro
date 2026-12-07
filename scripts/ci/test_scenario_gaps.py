@@ -374,5 +374,90 @@ class PropertyClassesRunWithTheNormalTestGoal(unittest.TestCase):
         self.assertEqual(2, len(property_test_problems("LayoutThing.java", "@QuarkusTest\nclass LayoutThing {}")))
 
 
+class SwiftCorePropertyTestsKeepManifestAndCountContract(unittest.TestCase):
+    """EP-69 add-swift-core-property-and-fuzz-tests: Core-only manifest has no external package, Count guard."""
+
+    PROPERTY_CLASSES = [
+        "IndooroPropertyKitTests/PropertyRunnerTests", "IndooroModelsTests/UUIDNormalizerPropertyTests",
+        "IndooroNavigationTests/RecordingMetadataPropertyTests", "IndooroNavigationTests/RecordingParserPropertyTests",
+        "IndooroModelsTests/LayoutDecodingFuzzTests", "IndooroNavigationTests/SegmentProjectionPropertyTests",
+        "IndooroNavigationTests/GraphRoutingPropertyTests", "IndooroNavigationTests/TourOrderPropertyTests",
+        "IndooroNavigationTests/KalmanFilterPropertyTests", "IndooroNavigationTests/PoseFusionPropertyTests",
+        "IndooroNavigationTests/PropertyRegressionTests",
+    ]
+
+    @staticmethod
+    def manifest_problems(text):
+        problems = []
+        if not re.search(r"dependencies:\s*coreOnly\s*\?\s*\[\]\s*:", text):
+            problems.append("package dependencies are not empty when coreOnly is active")
+        m = re.search(r"let portableTargets: \[Target\] = \[(.*?)\n\]\n", text, re.S)
+        if not m:
+            return problems + ["portableTargets block not found"]
+        block = m.group(1)
+        if '.target(\n        name: "IndooroPropertyKit"' not in block:
+            problems.append("IndooroPropertyKit is not a portable target")
+        if 'name: "IndooroPropertyKitTests"' not in block:
+            problems.append("IndooroPropertyKitTests is not a portable test target")
+        for external in (".package(", ".product("):
+            if external in block:
+                problems.append("portable targets use an external package: " + external)
+        return problems
+
+    def test_core_only_manifest_lists_property_kit_and_has_no_external_package(self):
+        text = (ROOT / KIT / "Package.swift").read_text()
+        self.assertEqual([], self.manifest_problems(text))
+
+    def test_manifest_check_flags_an_external_dependency(self):
+        text = (ROOT / KIT / "Package.swift").read_text().replace(
+            "dependencies: coreOnly ? [] :", "dependencies: coreOnly ? [.package(url: \"x\", from: \"1.0.0\")] :")
+        self.assertIn("package dependencies are not empty when coreOnly is active", self.manifest_problems(text))
+
+    def test_property_and_fuzz_classes_add_at_least_24_tests(self):
+        total = 0
+        for name in self.PROPERTY_CLASSES:
+            path = ROOT / KIT / "Tests" / (name + ".swift")
+            self.assertTrue(path.exists(), str(path))
+            total += len(re.findall(r"^\s*func test\w+\(", path.read_text(), re.M))
+        self.assertGreaterEqual(total, 24, "the change must add at least 24 executed tests")
+
+
+GUIDANCE_SOURCES = ["GuidanceInstructions", "GuidanceText", "GuidanceAnnouncementScheduler", "GuidanceBannerState"]
+GUIDED_FILES = ["NavigationSessionCore", "PositioningPipeline", "PoseFusionService", "IndoorGraph", "StabilizedNavigationConfig"]
+GUIDED_SYMBOLS = ["NavigationSessionCore", "PositioningPipeline", "PoseFusionService", "IndoorGraph",
+                  "StabilizedNavigationConfig", "PoseFusionConfig", "RouteStabilityConfig"]
+
+
+def guidance_coupling(guidance_texts, guided_texts):
+    """Names of guidance sources that mention a position/session symbol, and guided files that mention guidance."""
+    problems = []
+    for name, text in guidance_texts.items():
+        for symbol in GUIDED_SYMBOLS:
+            if re.search(r"\b" + symbol + r"\b", text):
+                problems.append(f"{name} references {symbol}")
+    for name, text in guided_texts.items():
+        if re.search(r"\bGuidance\w*", text):
+            problems.append(f"{name} references guidance")
+    return problems
+
+
+class GuidanceModelStaysApartFromPositioning(unittest.TestCase):
+    """EP-40 add-guidance-instructions-model: Estimator and session code untouched (persistent form: no coupling either way)."""
+
+    def read(self, names):
+        base = ROOT / KIT / "Sources/IndooroNavigation"
+        return {n: (base / (n + ".swift")).read_text() for n in names}
+
+    def test_guidance_sources_do_not_touch_pipeline_session_estimator_graph_or_config(self):
+        guidance = self.read(GUIDANCE_SOURCES)
+        guided = self.read(GUIDED_FILES)
+        self.assertEqual([], guidance_coupling(guidance, guided))
+
+    def test_coupling_check_flags_both_directions(self):
+        problems = guidance_coupling({"GuidanceText": "let s: NavigationSessionCore"},
+                                     {"PoseFusionService": "GuidanceRoute.build()"})
+        self.assertEqual(["GuidanceText references NavigationSessionCore", "PoseFusionService references guidance"], problems)
+
+
 if __name__ == "__main__":
     unittest.main()

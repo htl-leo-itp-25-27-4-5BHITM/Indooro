@@ -13,12 +13,9 @@ final class SpatialAccessVectorTests: XCTestCase {
     ]
 
     func testAccessCellsMatchTheConformanceVectors() throws {
-        let cases: [SpatialVectorCase]
-        do {
-            cases = try SpatialVectorFiles.modelCases(in: SpatialVectorFiles.directory()).cases
-        } catch {
-            return XCTFail("\(error)")
-        }
+        let (located, failure) = Self.locateCases { try SpatialVectorFiles.directory() }
+        if let failure { return XCTFail(failure) }
+        let cases = located
         XCTAssertGreaterThanOrEqual(cases.count, SpatialVectorFiles.minimumModelCases, "model cases found")
         var compared = 0
         var skipped: [String] = []
@@ -64,5 +61,28 @@ final class SpatialAccessVectorTests: XCTestCase {
         XCTAssertEqual(skipped.map { $0.prefix { $0 != ":" } }.sorted().map(String.init),
                        ["blocking-types-6x3", "boundary-triangle-edge-inclusive", "outside-store-boundary"],
                        "skipped cases: a new silent skip must be listed here")
+    }
+
+    /// Locates the vectors for this runner: the cases, or the failure message that the runner reports with `XCTFail`
+    /// (never a skip). The locator is injected so a test can drive the missing-directory path.
+    static func locateCases(_ locate: () throws -> URL) -> (cases: [SpatialVectorCase], failure: String?) {
+        do {
+            return (try SpatialVectorFiles.modelCases(in: locate()).cases, nil)
+        } catch {
+            return ([], "\(error)")
+        }
+    }
+
+    /// Scenario "Access-cell runner uses the same locator": with a missing vectors directory the runner path fails with the
+    /// locator's message (naming the directory) and yields no cases, instead of reporting a skip or a pass.
+    func testMissingVectorsDirectoryMakesTheAccessRunnerFail() {
+        let missing = "/nonexistent-indooro-vectors-\(UUID().uuidString)"
+        let outcome = Self.locateCases { try SpatialVectorFiles.directory(override: missing) }
+        XCTAssertTrue(outcome.cases.isEmpty)
+        XCTAssertTrue(outcome.failure?.contains(missing) == true, "\(String(describing: outcome.failure))")
+        // The real locator finds the repository vectors, so the same path reports no failure.
+        let found = Self.locateCases { try SpatialVectorFiles.directory() }
+        XCTAssertNil(found.failure)
+        XCTAssertGreaterThanOrEqual(found.cases.count, SpatialVectorFiles.minimumModelCases)
     }
 }
