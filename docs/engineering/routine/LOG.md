@@ -471,3 +471,4 @@ DONE  2026-12-07T02:48Z plan make-aisle-label-at-total-for-non-finite-input(EP-1
 CLAIM 2026-12-07T02:48Z make-aisle-label-at-total-for-non-finite-input session_01HmikhQr84o5jWd5wj271np (beaconlab lane free after EP-87 #518)
 DONE  2026-12-07T02:49Z plan run-lab-parallel-load-check-nightly(EP-134) pr=531 merged by session_01HmikhQr84o5jWd5wj271np [skip ci] (review approve after fixes: schedule/dispatch only after promotion to main, task 3.2a Mensch; +1 run/day; openspec 183/0)
 MERGE-READY 2026-12-07T02:51Z #527 scenario tests batch 10 (head 8736c9f2, CI green: backend-test ran StoreStaffRoleTokenMismatchTest 2/0 and CompoundWordListIndexVersionTest 1/0 on real OpenSearch; independent review APPROVE) -> slot 03:00Z session_01HmikhQp34HgMBrRjfmAz4v
+CLAIM 2026-12-07T02:51Z EP-132 + EP-135 as support test PRs (matrix fehlt/partial rows, tests only, rule 3e) session_01HmikhQr84o5jWd5wj271np
