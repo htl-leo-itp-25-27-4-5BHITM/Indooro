@@ -6,10 +6,10 @@
 
 ## 1. Measure before building (record every number in the PR)
 
-- [ ] 1.1 With the python3.12 venv of 0.3 (CI uses 3.12; the planning measurements were made with 3.13), run the research script twice into two directories and compare: `cmp r1/sprint_simulation_results.json r2/sprint_simulation_results.json` and `cmp` each of the five PNGs. Record equal or different.
+- [x] 1.1 With the python3.12 venv of 0.3 (CI uses 3.12; the planning measurements were made with 3.13), run the research script twice into two directories and compare: `cmp r1/sprint_simulation_results.json r2/sprint_simulation_results.json` and `cmp` each of the five PNGs. Record equal or different.
 - [x] 1.2 Time the corpus commands: the three `simlab layoutgen` lines of `tools/sim-lab/benchmark/corpus/README.md` and `python3 -I scripts/beacon-planner/plan.py <layout> --out <dir>` for gen-a, gen-b, gen-c; compare each result byte for byte with the committed files (`cmp`). Record seconds and result.
 - [x] 1.3 Run `simlab benchmark corpus verify-families` (expect "store families reproduce byte for byte", about 40 s) to confirm that family regeneration needs no new gate.
-- [ ] 1.4 Decide the PNG compare mode by the rule in design D4 item 4 using 1.1; write the decision and the numbers into the PR under "Deviations from spec/design" if it differs from `png`.
+- [x] 1.4 Decide the PNG compare mode by the rule in design D4 item 4 using 1.1; write the decision and the numbers into the PR under "Deviations from spec/design" if it differs from `png`.
 
 ## 2. Tests first (checker and register)
 
@@ -47,7 +47,7 @@
 - [ ] 6.1 Push the branch, open the draft PR, dispatch or label the slow job once with the committed (stale) files: expect it to fail with `params.p1m_dbm` in the log and the regenerated files in the artefact. Link the run in the PR (this is the "stale results are detected" proof).
 - [ ] 6.2 Remove the xfail marker of 2.9. Commit the six regenerated files taken from that artefact (JSON and five PNGs) in a separate commit `chore(research): regenerate simulated beacon-signal results`; re-read section 2 of `RESULTS.md` against the new JSON and correct every changed number (list old and new values in the PR); add the date note from 5.2. Do not edit `SPRINT-BEACON-RESULTS.md`. `(Mensch: decide whether the delivered sprint report is updated, open question 1)`.
 - [ ] 6.3 Run the slow job twice more (dispatch) and record: green both times, runtime of each, and whether JSON and PNG compared equal on the runner. If a PNG or float differs between runner runs, apply design D4 items 3 and 4 (exclude the five figures with the reason, keep the JSON) and say so in the PR.
-- [ ] 6.4 Mutation proof in CI: on the branch, change one digit in `tools/sim-lab/benchmark/corpus/layouts/gen-a.json`, push, and quote the failing run of job `fast` (`DIFF corpus-layouts`, path, regeneration command); revert in the next commit and quote the green run. Do the same for one PNG byte of `sim_walk_map.png` with the slow job (label `run-regenerate-gate`).
+- [ ] 6.4 Mutation proof in CI: on the branch, change one digit in `tools/sim-lab/benchmark/corpus/layouts/gen-a.json`, push, and quote the failing run of job `fast` (`DIFF corpus-layouts`, path, regeneration command); revert in the next commit and quote the green run. Do the same for one digit of `sprint_simulation_results.json` with the slow job (changed from a PNG byte of `sim_walk_map.png`: the figures are excluded, see 1.4 and 6.3).
 - [ ] 6.5 Planner path gap proof: a no-op comment edit of `scripts/beacon-planner/plan.py` on the branch starts job `fast`; revert it.
 
 ## 7. Final verification
