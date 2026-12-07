@@ -24,6 +24,6 @@
 ## 4. Verification
 
 - [x] 4.1 `cd backend/indooro_server && ./mvnw -B -q test -Dtest='CompoundQuerySplitterTest,CompoundQuerySplitterFailureLogTest,OpenSearchSearchQueryTest,SearchQueryShapeBenchmarkTest,PerfBudgetsTest'`: green; the benchmark queries contain no edge punctuation, so `perf/budgets.json` stays unchanged (if a budget moves, say so in the PR, never loosen silently).
-- [ ] 4.2 CI (Docker, OpenSearch 2.9.0, Postgres): `CompoundQueryScenarioRankingTest`, `SearchQualityTest`, `SearchQualityDataTest` green; quote the per-kind table; no kind below `baseline.json` minus tolerance 0.02.
+- [x] 4.2 CI (Docker, OpenSearch 2.9.0, Postgres): `CompoundQueryScenarioRankingTest`, `SearchQualityTest`, `SearchQualityDataTest` green; quote the per-kind table; no kind below `baseline.json` minus tolerance 0.02.
 - [x] 4.3 `git diff --stat origin/eng/integration -- api openspec/specs/shared-api backend/indooro_server/src/main/resources` is empty.
 - [x] 4.4 `npx -y @fission-ai/openspec@1.3.1 validate strip-punctuation-before-compound-split --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict` pass.
