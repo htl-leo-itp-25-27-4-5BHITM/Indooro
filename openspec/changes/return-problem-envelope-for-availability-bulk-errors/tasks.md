@@ -26,11 +26,11 @@
 
 ## 4. Verification
 
-- [x] 4.1 `cd backend/indooro_server && ./mvnw -B verify`: no new failures; quote the test counts. Cloud: BUILD SUCCESS, 1938 tests, 0 failures, 0 errors, 45 skipped (surefire), 11 integration tests (failsafe) 0 failures; `AdminProductAvailabilityResourceTest` 17 run, 0 failed. Run with Postgres 16 and OpenSearch 2.9.0 containers as in `ci.yaml`. A first run without them gave 33 start errors (`Connection to localhost:5432 refused`), not a code failure.
-- [x] 4.2 `cd admin-ui && npm ci --no-audit --no-fund && npm test && npm run typecheck`. Cloud: 664 tests pass, 0 fail; `tsc --noEmit` clean.
+- [x] 4.1 `cd backend/indooro_server && ./mvnw -B verify`: no new failures; quote the test counts. Cloud: BUILD SUCCESS, 1938 tests, 0 failures, 0 errors, 45 skipped (surefire), 11 integration tests (failsafe) 0 failures; `AdminProductAvailabilityResourceTest` 17 run, 0 failed. Run with Postgres 16 and OpenSearch 2.9.0 containers as in `ci.yaml`. A first run without them gave 33 start errors (`Connection to localhost:5432 refused`), not a code failure. Local closeout (2026-12-07, macOS): a second `mvn -B verify` could not use Postgres/OpenSearch because the Docker daemon on this Mac was hung and the disk was full (2 GB free); it ended with 36 infrastructure errors only (`Connection to localhost:5432 refused`, `No space left on device`) and no assertion failure, so it is not counted as proof. Proof for the merged head `dfba8fc2` is CI `backend-test` (pass, 10m10s, run 47772753413).
+- [x] 4.2 `cd admin-ui && npm ci --no-audit --no-fund && npm test && npm run typecheck`. Cloud: 664 tests pass, 0 fail; `tsc --noEmit` clean. Local closeout on the merged head: `npm ci && npm test` 676 pass, 0 fail; `npm run lint`, `typecheck`, `build`, `check:bundle` exit 0.
 - [x] 4.3 `git diff --stat origin/eng/integration...HEAD` shows only the files named in the proposal Impact.
 - [x] 4.4 `npx -y @fission-ai/openspec@1.3.1 validate return-problem-envelope-for-availability-bulk-errors --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
 
 ## 5. Handoff
 
-- [ ] 5.1 PR description: shared gates, output of 3.3 and 3.4, open question 1 of design.md.
+- [x] 5.1 PR description: shared gates, output of 3.3 and 3.4, open question 1 of design.md. Done in the PR body (local closeout 2026-12-07).
