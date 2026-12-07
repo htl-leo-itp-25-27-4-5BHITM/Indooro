@@ -2,7 +2,8 @@
 // Checker for docs/engineering/routine/SCENARIO-MATRIX.md (change drop-unassertable-process-scenarios-from-specs).
 // Fails when a scenario that was removed from the specs is listed again, when a `fehlt` row is not in the
 // committed allowed list (a ratchet that only goes down), or when the Summary `fehlt` column differs from the
-// body count. Node built-ins only.
+// body count, when a Summary row sits below the **Total** row, or when **Total** is not the column-wise
+// sum of the Summary rows above it. Node built-ins only.
 // Usage: node scripts/docs/check-scenario-matrix.mjs [--matrix <file>] [--config <file>]
 // Exit 0 clean, 1 findings, 2 usage or unreadable file.
 
@@ -27,6 +28,8 @@ export function checkMatrix(text, config) {
   const allowed = new Set((config.allowedFehlt ?? []).map((r) => `${r.change}\u0000${r.scenario}`));
   const summary = new Map(); // EP id -> { line, fehlt }
   let total = null;
+  const sums = [0, 0, 0, 0, 0];
+  const COLS = ["Scenarios", "Covered", "Tagged", "fehlt", "partial"];
   const bodyFehlt = new Map(); // EP id -> count
   let bodyTotal = 0;
 
@@ -36,8 +39,13 @@ export function checkMatrix(text, config) {
     const line = i + 1;
     if (cells.length === 6 && /^EP-\d+ \S/.test(cells[0]) && /^\d+$/.test(cells[1])) {
       summary.set(cells[0].split(" ")[0], { line, fehlt: Number(cells[4]) });
+      if (total) {
+        add(line, "SUMMARY_ROW_AFTER_TOTAL", `"${cells[0]}" is below the Total at line ${total.line}; move it above the Total row`);
+      } else {
+        for (let k = 0; k < 5; k++) sums[k] += Number(cells[k + 1]);
+      }
     } else if (cells.length === 6 && cells[0] === "**Total**") {
-      total = { line, fehlt: Number(cells[4]) };
+      total = { line, fehlt: Number(cells[4]), cols: cells.slice(1).map(Number) };
     } else if (cells.length >= 4 && /^EP-\d+$/.test(cells[0])) {
       const [change, , scenario, status] = cells;
       const key = `${change}\u0000${scenario}`;
@@ -59,6 +67,13 @@ export function checkMatrix(text, config) {
   }
   if (total && total.fehlt !== bodyTotal) {
     add(total.line, "TOTAL_FEHLT_MISMATCH", `Total says ${total.fehlt}, body has ${bodyTotal}`);
+  }
+  if (total) {
+    COLS.forEach((name, k) => {
+      if (total.cols[k] !== sums[k]) {
+        add(total.line, "TOTAL_SUM_MISMATCH", `${name}: Total says ${total.cols[k]}, rows sum to ${sums[k]}`);
+      }
+    });
   }
   return findings;
 }
