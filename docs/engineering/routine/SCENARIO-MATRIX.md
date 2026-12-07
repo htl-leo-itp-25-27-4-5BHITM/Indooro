@@ -67,7 +67,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-74 add-ios-offline-store-package-client | 28 | 21 | 3 | 0 | 4 |
 | EP-78 add-ios-guidance-banner-ui | 25 | 16 | 9 | 0 | 0 |
 | EP-79 add-shopper-list-refresh-by-ids | 23 | 18 | 3 | 0 | 2 |
-| EP-80 add-ios-offer-stop-in-route | 23 | 14 | 3 | 1 | 5 |
+| EP-80 add-ios-offer-stop-in-route | 23 | 15 | 2 | 1 | 5 |
 | EP-83 wire-generated-store-families-into-benchmark-corpus | 16 | 16 | 0 | 0 | 0 |
 | EP-86 add-backend-integration-tests-with-postgres-in-ci | 15 | 15 | 0 | 0 | 0 |
 | EP-92 make-backend-tests-port-safe | 16 | 13 | 3 | 0 | 0 |
@@ -104,7 +104,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-119 consolidate-backend-test-service-reachability-probes | 8 | 5 | 0 | 0 | 3 |
 | EP-121 stabilize-ios-store-card-opening-in-ui-tests | 7 | 4 | 0 | 1 | 2 |
 | EP-125 prove-jqwik-shrinking-and-seed-replay | 4 | 3 | 0 | 0 | 1 |
-| **Total** | 1632 | 1516 | 54 | 3 | 59 |
+| **Total** | 1632 | 1517 | 53 | 3 | 59 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -1965,7 +1965,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-80 | The offer item is an ordinary list item at the offer place | Regular item of the same product is untouched | IndooroModelsTests/OfferItemCodingTests::testRegularItemOfTheSameProductIsUntouchedWhenOfferItemIsAdded |
 | EP-80 | The offer item is an ordinary list item at the offer place | The item becomes a stop | **fehlt** (no test resolves a list containing an offer item into a stop or orders it; IndooroNavigationTests has no offer test) |
 | EP-80 | The offer item is an ordinary list item at the offer place | Old stored list | IndooroModelsTests/OfferItemCodingTests::testOldStoredListDecodesAndEncodesWithoutOfferKeys |
-| EP-80 | The offer item is an ordinary list item at the offer place | List refresh does not touch it | partial: IndooroModelsTests/OfferItemCodingTests::testOfferItemHasNoProductIDSoProductRefreshSkipsIt only pins that the item has no product id (written before EP-79 existed); no test runs `ShoppingListRefresh.productIDs` on a list with an offer item |
+| EP-80 | The offer item is an ordinary list item at the offer place | List refresh does not touch it | IndooroModelsTests/ShoppingListRefreshTests::testOfferItemIsNotAmongTheIdsToAskFor (open offer item among product items: ids `[2, 5]`, offer-only list `[]`, not due); IndooroModelsTests/OfferItemCodingTests::testOfferItemHasNoProductIDSoProductRefreshSkipsIt |
 | EP-80 | Offers are fetched sparingly and never shown stale | Throttle | partial: IndooroModelsTests/OfferStopRulesTests::testScheduleThrottlesToTenMinutesPerStore asserts the pure schedule; "no request is sent" is the coordinator (Tagged Lokal 4.1, `OffersCoordinatorTests` not written) |
 | EP-80 | Offers are fetched sparingly and never shown stale | Store changed during the request | Tagged Lokal 4.1 (`OffersCoordinatorTests` not written) |
 | EP-80 | Offers are fetched sparingly and never shown stale | Next day | partial: IndooroModelsTests/OfferStopRulesTests::testNotUsableOnTheNextDayInVienna, ::testNotUsableAfterSixHours assert the cache policy; that nothing is shown until a new fetch is coordinator and view code (Tagged Lokal 4.1) |
