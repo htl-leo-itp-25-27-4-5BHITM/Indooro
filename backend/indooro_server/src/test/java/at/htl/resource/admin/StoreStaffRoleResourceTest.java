@@ -5,7 +5,13 @@ import at.htl.admin.service.AdminAccessService;
 import at.htl.admin.service.BeaconAdminService;
 import at.htl.admin.service.StoreAdminService;
 import at.htl.admin.service.StoreLayoutAdminService;
+import at.htl.admin.dto.BeaconDtos;
+import at.htl.admin.service.ErrorLogService;
+import at.htl.service.CatalogStoreResolver;
+import at.htl.service.CatalogStoreResolver.ResolvedStore;
 import at.htl.service.LayoutService;
+import at.htl.service.OpenSearchService;
+import jakarta.ws.rs.ForbiddenException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
@@ -20,6 +26,8 @@ import java.util.UUID;
 import static io.restassured.RestAssured.given;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.hamcrest.Matchers.equalTo;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -42,6 +50,9 @@ class StoreStaffRoleResourceTest {
     @InjectMock BeaconAdminService beaconService;
     @InjectMock AdminAccessService access;
     @InjectMock LayoutService mobileLayoutService;
+    @InjectMock OpenSearchService openSearchService;
+    @InjectMock CatalogStoreResolver storeResolver;
+    @InjectMock ErrorLogService errorLogService;
 
     private static LayoutDtos.StoreLayoutResponse layoutResponse() throws IOException {
         return new LayoutDtos.StoreLayoutResponse(LAYOUT, STORE, 1, "DRAFT", Instant.parse("2026-10-11T00:00:00Z"), null,
@@ -117,5 +128,43 @@ class StoreStaffRoleResourceTest {
         given().contentType("application/json").patch("/api/beacons/" + BEACON + "/archive").then().statusCode(org.hamcrest.Matchers.not(403));
         verify(storeService).archiveStore(STORE);
         verify(beaconService).archiveBeacon(BEACON);
+    }
+
+    @Test
+    @TestSecurity(user = "store", roles = "store-manager")
+    void storeManagerSavesALayoutAssignsABeaconUpsertsAProductAndArchivesABeacon() throws Exception {
+        when(layoutService.saveLayoutVersion(eq(STORE), any())).thenReturn(layoutResponse());
+        when(beaconService.assignBeacon(BEACON, STORE)).thenReturn(new BeaconDtos.BeaconAssignmentResponse(
+                UUID.randomUUID(), BEACON, "B-1", "key", STORE, "S-1", "Test", Instant.parse("2026-10-11T00:00:00Z"), true));
+        when(storeResolver.require(isNull(), eq("S-1"))).thenReturn(new ResolvedStore(STORE, "S-1"));
+
+        given().contentType("application/json").body(SAVE_BODY).post("/api/stores/" + STORE + "/layout/versions")
+                .then().statusCode(201);
+        given().contentType("application/json").body("{\"storeId\":\"" + STORE + "\"}")
+                .post("/api/beacons/" + BEACON + "/assign")
+                .then().statusCode(200).body("beaconId", equalTo(BEACON.toString()), "storeId", equalTo(STORE.toString()));
+        given().contentType("application/json")
+                .body("{\"id\":1,\"name\":\"Ware\",\"price\":1.0,\"layoutCode\":\"310/1/1/1\",\"storeCode\":\"S-1\"}")
+                .post("/api/admin/products").then().statusCode(204);
+        given().contentType("application/json").patch("/api/beacons/" + BEACON + "/archive").then().statusCode(org.hamcrest.Matchers.lessThan(300));
+
+        verify(layoutService).saveLayoutVersion(eq(STORE), any());
+        verify(beaconService).assignBeacon(BEACON, STORE);
+        verify(openSearchService).indexProduct(org.mockito.ArgumentMatchers.argThat(product ->
+                STORE.toString().equals(product.getStoreId()) && "S-1".equals(product.getStoreCode())));
+        verify(beaconService).archiveBeacon(BEACON);
+    }
+
+    @Test
+    @TestSecurity(user = "editor", roles = "store-editor")
+    void editorAssigningABeaconToAnotherStoreGets403WithoutAssignment() {
+        UUID storeB = UUID.fromString("96969696-9696-9696-9696-969696969696");
+        when(beaconService.assignBeacon(BEACON, storeB)).thenThrow(new ForbiddenException("Kein Zugriff auf diese Filiale."));
+
+        given().contentType("application/json").body("{\"storeId\":\"" + storeB + "\"}")
+                .post("/api/beacons/" + BEACON + "/assign")
+                .then().statusCode(403)
+                .body("status", equalTo(403), "code", equalTo("FORBIDDEN"), "title", equalTo("Keine Berechtigung"),
+                        "instance", equalTo("/api/beacons/" + BEACON + "/assign"));
     }
 }

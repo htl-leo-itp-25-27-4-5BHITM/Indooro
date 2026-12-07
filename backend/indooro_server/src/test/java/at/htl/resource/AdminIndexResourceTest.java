@@ -133,7 +133,13 @@ class AdminIndexResourceTest {
         given().contentType("application/json").body("{}")
                 .post("/api/admin/index/reindex").then()
                 .statusCode(500)
-                .body("code", org.hamcrest.Matchers.equalTo("INTERNAL_ERROR"));
+                .body("code", org.hamcrest.Matchers.equalTo("INTERNAL_ERROR"),
+                        "status", org.hamcrest.Matchers.equalTo(500),
+                        "title", org.hamcrest.Matchers.equalTo("Interner Serverfehler"),
+                        "type", org.hamcrest.Matchers.equalTo("about:blank"),
+                        "instance", org.hamcrest.Matchers.equalTo("/api/admin/index/reindex"),
+                        "correlationId", org.hamcrest.Matchers.notNullValue())
+                .body(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Anzahl weicht ab")));
     }
 
     @Test

@@ -84,7 +84,8 @@ test("fails when the Summary fehlt column differs from the body count", () => {
 
 test("fails when the Total fehlt column differs from the body count", () => {
   const m = CLEAN.replace("| **Total** | 3 | 2 | 0 | 1 | 0 |", "| **Total** | 3 | 2 | 0 | 2 | 0 |");
-  assert.deepEqual(codes(checkMatrix(m, CONFIG)), ["TOTAL_FEHLT_MISMATCH"]);
+  // the same wrong cell is also a column-sum error; both are reported
+  assert.deepEqual(codes(checkMatrix(m, CONFIG)), ["TOTAL_FEHLT_MISMATCH", "TOTAL_SUM_MISMATCH"]);
 });
 
 test("fails when a body change has no Summary row but a fehlt row", () => {
@@ -95,6 +96,43 @@ test("fails when a body change has no Summary row but a fehlt row", () => {
 test("a partial row that mentions fehlt in prose is not counted", () => {
   const m = CLEAN.replace("Foo::baz", "partial: Foo::baz (the old fehlt row is covered now)");
   assert.deepEqual(checkMatrix(m, CONFIG), []);
+});
+
+test("fails when a summary row sits below the Total row, naming the row and line", () => {
+  const m = CLEAN.replace("| **Total** | 3 | 2 | 0 | 1 | 0 |", "| **Total** | 4 | 3 | 0 | 1 | 0 |\n| EP-03 late | 1 | 1 | 0 | 0 | 0 |");
+  const r = checkMatrix(m, CONFIG);
+  assert.deepEqual(codes(r), ["SUMMARY_ROW_AFTER_TOTAL"]);
+  assert.equal(r[0].line, 10);
+  assert.match(r[0].detail, /EP-03 late/);
+  assert.match(r[0].detail, /Total at line 9/);
+});
+
+test("a summary row below Total is reported per row even when Total is otherwise right", () => {
+  const m = CLEAN.replace("| **Total** | 3 | 2 | 0 | 1 | 0 |", "| **Total** | 5 | 4 | 0 | 1 | 0 |\n| EP-03 late | 1 | 1 | 0 | 0 | 0 |\n| EP-04 later | 1 | 1 | 0 | 0 | 0 |");
+  assert.deepEqual(codes(checkMatrix(m, CONFIG)).filter((c) => c === "SUMMARY_ROW_AFTER_TOTAL").length, 2);
+});
+
+test("fails when Total differs from the column sum of the summary rows, per column", () => {
+  const m = CLEAN.replace("| **Total** | 3 | 2 | 0 | 1 | 0 |", "| **Total** | 4 | 2 | 1 | 1 | 0 |");
+  const r = checkMatrix(m, CONFIG);
+  assert.deepEqual(codes(r), ["TOTAL_SUM_MISMATCH", "TOTAL_SUM_MISMATCH"]);
+  assert.match(r[0].detail, /Scenarios: Total says 4, rows sum to 3/);
+  assert.match(r[1].detail, /Tagged: Total says 1, rows sum to 0/);
+  assert.equal(r[0].line, 9);
+});
+
+test("a Total that equals the column sum raises no sum finding", () => {
+  assert.ok(!codes(checkMatrix(CLEAN, CONFIG)).includes("TOTAL_SUM_MISMATCH"));
+});
+
+test("a row below Total that Total already includes yields only the position finding", () => {
+  const m = CLEAN.replace("| **Total** | 3 | 2 | 0 | 1 | 0 |", "| **Total** | 4 | 3 | 0 | 1 | 0 |\n| EP-03 late | 1 | 1 | 0 | 0 | 0 |");
+  assert.deepEqual(codes(checkMatrix(m, CONFIG)), ["SUMMARY_ROW_AFTER_TOTAL"]);
+});
+
+test("a row below Total that Total omits yields the position finding and the sum finding", () => {
+  const m = CLEAN.replace("| **Total** | 3 | 2 | 0 | 1 | 0 |", "| **Total** | 3 | 2 | 0 | 1 | 0 |\n| EP-03 late | 1 | 1 | 0 | 0 | 0 |");
+  assert.deepEqual(codes(checkMatrix(m, CONFIG)), ["SUMMARY_ROW_AFTER_TOTAL", "TOTAL_SUM_MISMATCH", "TOTAL_SUM_MISMATCH"]);
 });
 
 function run(args) {
