@@ -1,5 +1,6 @@
 package at.htl.admin.service;
 
+import at.htl.admin.dto.LayoutDtos;
 import at.htl.admin.repository.LayoutVersionRepository;
 import at.htl.testsupport.PostgresMigrateProfile;
 import at.htl.testsupport.RequiresPostgres;
@@ -7,6 +8,7 @@ import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.TestProfile;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.test.security.TestSecurity;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
@@ -41,6 +43,7 @@ class LayoutVersionPurgerPostgresTest {
     @Inject LayoutVersionPurger purger;
     @Inject LayoutVersionRetention retention;
     @Inject LayoutVersionRepository versions;
+    @Inject StoreLayoutAdminService layouts;
     @InjectMock AdminAccessService access;
 
     @BeforeEach
@@ -124,6 +127,65 @@ class LayoutVersionPurgerPostgresTest {
         int next = QuarkusTransaction.requiringNew().call(() -> versions.nextVersionNo(STORE_A));
 
         assertEquals(13, next);
+    }
+
+    @Test
+    void saveAfterAPurgeTakesTheNumberAfterTheNewestAndNeverAPurgedOne() throws Exception {
+        when(access.currentUser()).thenReturn(new CurrentAdminUser("ep141-test", "test", null, AdminRole.ADMIN, null));
+        rows(STORE_A, 12, 12);
+        purge(STORE_A, 5);
+        assertEquals(List.of(8, 9, 10, 11, 12), remaining(STORE_A));
+
+        LayoutDtos.StoreLayoutResponse saved = QuarkusTransaction.requiringNew()
+                .call(() -> layouts.saveLayoutVersion(STORE_A, saveRequest()));
+
+        assertEquals(13, saved.versionNo().intValue());
+        assertEquals(List.of(8, 9, 10, 11, 12, 13), remaining(STORE_A));
+    }
+
+    @Test
+    void restoreAfterAPurgeTakesTheNumberAfterTheNewestAndNeverAPurgedOne() {
+        when(access.currentUser()).thenReturn(new CurrentAdminUser("ep141-test", "test", null, AdminRole.ADMIN, null));
+        rows(STORE_A, 12, 12);
+        UUID source = idOf(STORE_A, 10);
+        purge(STORE_A, 5);
+
+        LayoutDtos.StoreLayoutResponse restored = QuarkusTransaction.requiringNew()
+                .call(() -> layouts.restoreLayoutVersion(STORE_A, source, null));
+
+        assertEquals(13, restored.versionNo().intValue());
+        assertEquals("Wiederhergestellt aus Version 10", em.createNativeQuery("select change_note from layout_versions where store_id = '"
+                + STORE_A + "' and version_no = 13").getSingleResult());
+        assertEquals(List.of(8, 9, 10, 11, 12, 13), remaining(STORE_A));
+    }
+
+    @Test
+    void saveAndRestoreKeepCountingUpAcrossRepeatedPurges() throws Exception {
+        when(access.currentUser()).thenReturn(new CurrentAdminUser("ep141-test", "test", null, AdminRole.ADMIN, null));
+        rows(STORE_A, 12, 12);
+        purge(STORE_A, 2);
+        assertEquals(List.of(11, 12), remaining(STORE_A));
+
+        int saved = QuarkusTransaction.requiringNew().call(() -> layouts.saveLayoutVersion(STORE_A, saveRequest())).versionNo();
+        // Newest 2 are 12 and 13; 11 is purged, 12 is the active version and stays.
+        purge(STORE_A, 1);
+        UUID source = idOf(STORE_A, 12);
+        int restored = QuarkusTransaction.requiringNew().call(() -> layouts.restoreLayoutVersion(STORE_A, source, null)).versionNo();
+        purge(STORE_A, 1);
+        int savedAgain = QuarkusTransaction.requiringNew().call(() -> layouts.saveLayoutVersion(STORE_A, saveRequest())).versionNo();
+
+        assertEquals(13, saved);
+        assertEquals(14, restored);
+        assertEquals(15, savedAgain);
+        assertEquals(List.of(12, 14, 15), remaining(STORE_A));
+    }
+
+    private static LayoutDtos.LayoutSaveRequest saveRequest() {
+        try {
+            return new LayoutDtos.LayoutSaveRequest("Testmarkt", "EP-141", false, new ObjectMapper().readTree(DOC));
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     @Test

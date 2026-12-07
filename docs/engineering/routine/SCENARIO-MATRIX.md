@@ -35,7 +35,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-28 extend-ci-test-coverage | 15 | 14 | 1 | 0 | 0 |
 | EP-29 add-positioning-lab-headless-cli | 22 | 22 | 0 | 0 | 0 |
 | EP-30 fix-engineering-doc-drift | 12 | 12 | 0 | 0 | 0 |
-| EP-35 add-device-rssi-offset-calibration | 28 | 27 | 0 | 0 | 1 |
+| EP-35 add-device-rssi-offset-calibration | 28 | 28 | 0 | 0 | 0 |
 | EP-38 optimize-shopping-route-order | 25 | 25 | 0 | 0 | 0 |
 | EP-40 add-guidance-instructions-model | 38 | 32 | 4 | 0 | 2 |
 | EP-41 add-offline-store-package | 28 | 26 | 2 | 0 | 0 |
@@ -77,7 +77,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-97 accept-readiness-enum-additions-in-contract-ledger | 12 | 7 | 5 | 0 | 0 |
 | EP-98 fix-remaining-doc-path-drift | 5 | 4 | 0 | 0 | 1 |
 | EP-99 fix-pdf-export-long-product-ids | 8 | 8 | 0 | 0 | 0 |
-| EP-100 split-admin-ui-bundle-by-route | 9 | 8 | 0 | 0 | 1 |
+| EP-100 split-admin-ui-bundle-by-route | 9 | 9 | 0 | 0 | 0 |
 | EP-101 evaluate-continuous-truth-in-positioning-lab | 16 | 16 | 0 | 0 | 0 |
 | EP-102 add-swift-spatial-conformance-runner | 13 | 13 | 0 | 0 | 0 |
 | EP-103 stabilize-beacon-lab-tests-under-load | 6 | 5 | 0 | 0 | 1 |
@@ -94,7 +94,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-120 fix-no-truth-warning-for-continuous-only-recordings | 11 | 11 | 0 | 0 | 0 |
 | EP-107 record-replay-binary-provenance | 13 | 11 | 0 | 0 | 2 |
 | EP-85 add-read-only-editor-mode-for-viewers | 10 | 10 | 0 | 0 | 0 |
-| EP-90 add-layout-version-retention | 19 | 17 | 0 | 0 | 2 |
+| EP-90 add-layout-version-retention | 19 | 18 | 0 | 0 | 1 |
 | EP-127 drop-unassertable-process-scenarios-from-specs | 1 | 1 | 0 | 0 | 0 |
 | EP-118 extend-pdf-decoded-size-guard-to-patterns-and-type3 | 8 | 8 | 0 | 0 | 0 |
 | EP-87 add-lab-aisle-correctness-metric | 14 | 14 | 0 | 0 | 0 |
@@ -104,9 +104,12 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-119 consolidate-backend-test-service-reachability-probes | 8 | 5 | 0 | 0 | 3 |
 | EP-121 stabilize-ios-store-card-opening-in-ui-tests | 7 | 4 | 0 | 1 | 2 |
 | EP-125 prove-jqwik-shrinking-and-seed-replay | 4 | 3 | 0 | 0 | 1 |
+| EP-152 hide-unavailable-products-in-offline-store-package | 5 | 5 | 0 | 0 | 0 |
 | EP-137 label-lab-aisle-figure-in-csv-export | 4 | 4 | 0 | 0 | 0 |
+| EP-163 reject-non-finite-figures-in-positioning-verdict | 6 | 6 | 0 | 0 | 0 |
+| EP-164 keep-items-before-first-header-in-legacy-pdf-to-json | 4 | 4 | 0 | 0 | 0 |
 | EP-117 make-by-ids-endpoint-init-non-trapping | 4 | 4 | 0 | 0 | 0 |
-| **Total** | 1640 | 1544 | 54 | 1 | 41 |
+| **Total** | 1655 | 1562 | 54 | 1 | 38 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -1665,7 +1668,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-100 | Route modules are loaded on demand | Deep link to a lazy route | admin-ui/tests/browser/lazy-routes.spec.ts "deep link to the lazy route beacons renders one heading and no console errors" (also products, store detail; one `h1`, fallback gone), "the Suspense fallback is an accessible status region while a route chunk loads" (fallback "Seite wird geladen" shown while the chunk is held) |
 | EP-100 | Initial JavaScript budget only goes down | Entry chunk grows | admin-ui/src/bundleGateCli.test.ts "exceeding a raw limit names the metric, size and limit and exits 1"; admin-ui/src/bundleGate.test.ts "initialJS and totalJS violations name the metric" |
 | EP-100 | Initial JavaScript budget only goes down | Budget file is edited upwards | admin-ui/src/bundleGateCli.test.ts "bundle-budget.json pins the committed initialJS values 300000 raw and 100000 gzip: a raise fails here until a TD-id is cited" (any raise, also below the older caps, fails this test, so the pull request has to edit it and the reviewer sees it; the human review rule "TD-id required" itself is a review step, not testable), "bundle-budget.json guard (D-14): initialJS stays at or below 300000 raw and is never raised" |
-| EP-100 | Lazy chunks and routes have their own limits | One route grows | partial: admin-ui/src/bundleGate.test.ts "limit exceeded: verdict is exit 1 and names the route / chunk metric" proves the `routeJS` logic; the committed `scripts/bundle-budget.json` has no `routeJS` or `chunkJS` key (D-14: reported, not limited), so growth of a real route is not gated |
+| EP-100 | Lazy chunks and routes have their own limits | One route grows | admin-ui/src/bundleGateCli.test.ts "a route above its own committed limit exits 1 and names the route" (the CLI against the committed `routeJS.routes` entry of `src/Dashboard.tsx`: exit 1, stderr `routeJS.raw: <size> exceeds budget <limit> bytes (route src/Dashboard.tsx)`); admin-ui/src/bundleGate.test.ts "committed routeJS: every route exactly at its limit passes, ProductsPage one byte above fails with the exact message", "routeJS.routes: an own entry overrides the ceiling, 7001 fails with the exact message, 7000 passes"; admin-ui/src/bundleGateCli.test.ts "bundle-budget.json pins the routeJS ceiling at 405000 raw and 135000 gzip" (EP-142; the measurement of the real build is the CI-Schritt `npm run check:bundle`, the scenario GIVEN is a build that exceeds the limit, which the fixtures supply) |
 | EP-100 | Lazy chunks and routes have their own limits | Shared lazy chunk | admin-ui/src/bundleGate.test.ts "routeJS: initial set + page chunk + its static imports, shared chunk counted once per route, other page not counted" |
 | EP-100 | Total JavaScript and CSS budgets follow decision D-14 | Split build passes | CI-Schritt: `.github/workflows/ci.yaml` job `backend-test` step "Test and build admin UI into backend resources" runs `npm run check:bundle` (exit 1 on a limit violation); the budgets 805000/275000 and 120000/20000 are in `admin-ui/scripts/bundle-budget.json`; no test builds the app |
 | EP-100 | Total JavaScript and CSS budgets follow decision D-14 | Large lazy chunk | admin-ui/src/bundleGate.test.ts "a lazy chunk above the warning size warns but does not fail the gate" (names `assets/shared.js`, exit code 0) |
@@ -1866,18 +1869,18 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
-| EP-49 | Store staff roles below the store manager | Viewer lists stores | admin/service/StoreStaffScopeServiceTest::viewerAndEditorListOnlyTheirOwnStore (real `AdminAccessService` and `StoreAdminService.listStores` over two stores: the page contains only store A and the count is 1 for viewer and editor, admin sees 2) |
+| EP-49 | Store staff roles below the store manager | Viewer lists stores | admin/service/StoreStaffScopeServiceTest::viewerAndEditorListOnlyTheirOwnStore (real `AdminAccessService` and `StoreAdminService.listStores` over two stores: the page contains only store A and the count is 1 for viewer and editor, admin sees 2); resource/admin/StoreStaffListStoresResourceTest::viewerListsOnlyTheAssignedStore, ::editorListsOnlyTheAssignedStore (REST `GET /api/stores`, real resource and services over mocked repositories: body holds only the assigned store, totalElements 1; control ::adminControlListsBothStores sees 2; mutation check: `effectiveStoreFilter(null)` replaced by `null` in `StoreAdminService.listStores` fails both) |
 | EP-49 | Store staff roles below the store manager | Editor requests another store | admin/service/AdminAccessServiceStoreScopeTest::storeStaffRolesHaveTheScopeOfTheStoreManager (`requireStoreAccess` of another store throws Forbidden for editor and viewer) |
 | EP-49 | Store staff roles below the store manager | Role in token differs from assignment | resource/admin/StoreStaffRoleTokenMismatchPostgresTest::readIsForbiddenWhenTheTokenRoleDiffersFromTheAssignment, ::writeIsForbiddenWhenTheTokenRoleDiffersFromTheAssignmentAndNothingIsStored (real `AdminAccessService` and PostgreSQL assignment `store-viewer`, token only `store-editor`: layout reads and layout save answer 403, no version stored; control ::matchingViewerTokenReadsButStillCannotWrite answers 200 for the read; mutation check: removing the role comparison in `AdminAccessService.resolveUser` fails the read test) |
-| EP-49 | Store staff roles below the store manager | Existing store manager unchanged | resource/admin/StoreStaffRoleResourceTest::storeManagerSavesALayoutAssignsABeaconUpsertsAProductAndArchivesABeacon (store-manager saves a layout (201), assigns a beacon (200), upserts a product (204, store scope set) and archives a beacon, services reached); ::storeManagerKeepsStoreManagementOnTheRoleLayer; admin/service/AdminAccessServiceStoreScopeTest::storeManagerMayAccessOwnStore |
+| EP-49 | Store staff roles below the store manager | Existing store manager unchanged | resource/admin/StoreStaffRoleResourceTest::storeManagerSavesALayoutAssignsABeaconUpsertsAProductAndArchivesABeacon (store-manager saves a layout (201), assigns a beacon (200), upserts a product (204, store scope set) and archives a beacon (200 with the service response serialised, body id; the status field is the stub's and not asserted; mutation check: archive resource answering 204 fails), services reached); ::storeManagerKeepsStoreManagementOnTheRoleLayer; admin/service/AdminAccessServiceStoreScopeTest::storeManagerMayAccessOwnStore |
 | EP-49 | Store viewer is read-only | Viewer reads layout and readiness | resource/admin/StoreStaffRoleResourceTest::viewerReadsLayoutAndBeacons (layout current, versions, beacons answer 200); resource/admin/StoreStaffRoleMatrixTest::everyReadOfTheStoreResourcesIncludesBothStaffRoles (readiness reads list both staff roles) |
 | EP-49 | Store viewer is read-only | Viewer tries to save a layout | resource/admin/StoreStaffRoleResourceTest::viewerGetsForbiddenOnEveryWriteWithoutTouchingTheServices (403, services never called, so no version stored); admin/service/StoreStaffRoleServiceTest::viewerCannotSaveOrActivateOrRestoreALayout |
 | EP-49 | Store viewer is read-only | Viewer tries a product or beacon mutation | resource/admin/StoreStaffRoleResourceTest::viewerGetsForbiddenOnEveryWriteWithoutTouchingTheServices; admin/service/StoreStaffRoleServiceTest::viewerCannotUpdateAssignReleaseOrArchiveABeacon; resource/admin/StoreStaffRoleMatrixTest::viewerIsNeverListedOnAMutatingMethod |
 | EP-49 | Store viewer is read-only | Service called without the resource | admin/service/AdminAccessServiceStoreScopeTest::requireWriteRejectsOnlyTheViewer; admin/service/StoreStaffRoleServiceTest::viewerCannotSaveOrActivateOrRestoreALayout (service level, Forbidden before any repository write) |
-| EP-49 | Store editor maintains content but not the store itself | Editor saves a layout and assigns a beacon | partial: resource/admin/StoreStaffRoleResourceTest::editorSavesALayout asserts the save succeeds with services mocked; assigning a beacon and the audit entry naming the acting user are not asserted |
+| EP-49 | Store editor maintains content but not the store itself | Editor saves a layout and assigns a beacon | partial: resource/admin/StoreStaffRoleResourceTest::editorSavesALayout (save succeeds, services mocked); admin/service/BeaconAssignmentStoreStaffRoleTest::editorAssignsAFreeBeaconToTheOwnStore (real `AdminAccessService`, assignment persisted, ASSIGN audit call made); the audit entry naming the acting user is not asserted (waits for EP-48) |
 | EP-49 | Store editor maintains content but not the store itself | Editor updates the store | resource/admin/StoreStaffRoleResourceTest::editorCannotManageTheStoreOrCreateBeacons; admin/service/StoreStaffRoleServiceTest::viewerAndEditorCannotUpdateOrArchiveTheStore; resource/admin/StoreStaffRoleMatrixTest::storeManagementIsClosedToTheEditor |
 | EP-49 | Store editor maintains content but not the store itself | Editor archives a beacon | admin/service/StoreStaffRoleServiceTest::editorCannotArchiveABeacon |
-| EP-49 | Store editor maintains content but not the store itself | Editor outside own store | admin/service/StoreStaffScopeServiceTest::editorAssigningABeaconToAnotherStoreIsForbiddenAndAssignsNothing (real `BeaconAdminService.assignBeacon`: Forbidden, nothing persisted); resource/admin/StoreStaffRoleResourceTest::editorAssigningABeaconToAnotherStoreGets403WithoutAssignment (403 error envelope) |
+| EP-49 | Store editor maintains content but not the store itself | Editor outside own store | admin/service/StoreStaffScopeServiceTest::editorAssigningABeaconToAnotherStoreIsForbiddenAndAssignsNothing (real `BeaconAdminService.assignBeacon`: Forbidden, nothing persisted); resource/admin/StoreStaffRoleResourceTest::editorAssigningABeaconToAnotherStoreGets403WithoutAssignment (403 error envelope); also admin/service/BeaconAssignmentStoreStaffRoleTest::editorAssigningToAnotherStoreIsForbiddenAndNothingIsStored (real `AdminAccessService`, Forbidden, nothing persisted or audited), ::editorCannotTakeABeaconOverFromAnotherStore (beacon of store B stays assigned); admin/service/AdminAccessServiceStoreScopeTest::storeStaffRolesHaveTheScopeOfTheStoreManager; mutation check: removing `requireStoreAccess` from `BeaconAdminService.assignBeacon` fails the first test |
 | EP-49 | New mutating endpoints are not writable by viewers by default | Mutating method added with the class-level role list | resource/admin/StoreStaffRoleMatrixTest::viewerIsNeverListedOnAMutatingMethod, ::scanFindsTheStoreResources (scans the store resources, failure names resource and method) |
 | EP-49 | Access assignments accept the store staff roles | Admin creates a viewer for one store | admin/service/AccessAssignmentServiceTest::createsStoreEditorAndViewerForOneStoreAndAuditsTheRole; resource/admin/AccessAssignmentResourceTest::adminCreatesStoreEditorAndViewerAssignments |
 | EP-49 | Access assignments accept the store staff roles | Editor without store or with region | admin/service/AccessAssignmentServiceTest::storeStaffRolesNeedAStoreAndGetNoRegion |
@@ -2118,7 +2121,7 @@ Status merged. Quelle: Suche im Testcode, Test gelesen.
 | EP-111 | No lazy chunk above 120000 bytes raw | A lazy chunk is exactly at the limit | admin-ui/src/bundleGate.test.ts "a lazy chunk of 120001 bytes raw fails with the exact message, 120000 passes" (120000 passes); admin-ui/src/bundleGateCli.test.ts "a value exactly on the limit passes" |
 | EP-111 | No lazy chunk above 120000 bytes raw | Budget file is edited upwards | admin-ui/src/bundleGate.test.ts "committed bundle-budget.json limits the largest lazy chunk to 120000 raw and 45000 gzip at most"; admin-ui/src/bundleGateCli.test.ts "bundle-budget.json pins the committed initialJS values 300000 raw and 100000 gzip: a raise fails here until a TD-id is cited" |
 | EP-111 | Chunk groups do not change what a route loads | Editor route still loads the editor | admin-ui/tests/browser/editor.spec.ts, editor-states.spec.ts, editor-multiselect.spec.ts and the other editor specs (run by the ci.yaml job admin-ui-browser, visual baselines unchanged) |
-| EP-111 | Chunk groups do not change what a route loads | Route sizes are compared | partial: `initialJS`, `totalJS` and `css` budgets are enforced by the CI-Schritt `npm run check:bundle`; the "at most 3 percent raw growth per route" comparison was a one-time measurement in the PR, no test |
+| EP-111 | Chunk groups do not change what a route loads | Route sizes are compared | partial: `initialJS`, `totalJS`, `css` and (since EP-142) the per-route `routeJS.routes` limits are enforced by the CI-Schritt `npm run check:bundle` (admin-ui/src/bundleGateCli.test.ts "a route above its own committed limit exits 1 and names the route" proves the gate); the "at most 3 percent raw growth per route" comparison against the pre-change sizes was a one-time measurement in the PR, no test |
 | EP-111 | Chunk groups do not change what a route loads | Plan review stays lazy | admin-ui/src/editor/planReviewLazy.test.ts "the editor entry reaches the plan review reader, view helpers, body and layer only through dynamic imports"; admin-ui/src/chunkGroups.test.ts "the lazy plan review modules and the editor entry are in no group" |
 
 ## EP-112 lazy-load-store-only-editor-panels
@@ -2214,7 +2217,7 @@ Status merged-open-human-tasks (tasks 0.4, 6.2 Mensch: TD-21 retention count; 5.
 | EP-90 | Layout version history is bounded per store when retention is configured | Fresh restore copy is kept | LayoutVersionPurgerPostgresTest::freshRestoreCopyIsKept (version 10 DRAFT with restore note, N=2: 9 and 10 remain, 1 gone). Note: version 10 lies inside the newest 2 anyway, so the restore exception itself is not isolated |
 | EP-90 | Layout version history is bounded per store when retention is configured | Off by default | DataRetentionJobTest::layoutVersionsStepIsSkippedAtZero (no purge at 0); LayoutVersionPurgerPostgresTest::keepZeroDeletesNothing (keep 0, 12 rows stay); LayoutVersionRetentionTest::zeroOrNegativeKeepDeletesNothingAndRunsNoQuery (no query, no purge). Note: 12 rows, not 100; default value 0 via RetentionPolicyTest |
 | EP-90 | Layout version history is bounded per store when retention is configured | Other stores are not touched | LayoutVersionPurgerPostgresTest::otherStoresAreNotTouched (store A 8 to 12 remain, store B 1, 2, 3 remain, purgeAll(5)) |
-| EP-90 | Layout version history is bounded per store when retention is configured | Next version number after a purge | partial: LayoutVersionPurgerPostgresTest::nextVersionNumberAfterAPurgeIsNotReused asserts `LayoutVersionRepository.nextVersionNo` returns 13; the save of a new version (StoreLayoutAdminService takes its number from nextVersionNo) is not asserted |
+| EP-90 | Layout version history is bounded per store when retention is configured | Next version number after a purge | LayoutVersionPurgerPostgresTest::nextVersionNumberAfterAPurgeIsNotReused (`nextVersionNo` 13); ::saveAfterAPurgeTakesTheNumberAfterTheNewestAndNeverAPurgedOne (`StoreLayoutAdminService.saveLayoutVersion` after purging 12 to 5 rows creates version 13); ::restoreAfterAPurgeTakesTheNumberAfterTheNewestAndNeverAPurgedOne (restore creates 13); ::saveAndRestoreKeepCountingUpAcrossRepeatedPurges (13, 14, 15 with purges in between). Run in CI only (needs PostgreSQL) |
 | EP-90 | Layout version history is bounded per store when retention is configured | Purged version is not found | LayoutVersionPurgerPostgresTest::purgedVersionIsNotFoundThroughTheApi (purged id, GET /api/stores/{storeId}/layout/versions/{id} gives 404) |
 | EP-90 | Layout version history is bounded per store when retention is configured | Locked store is skipped | partial: LayoutVersionRetentionTest::lockTimeoutOfOneStoreLetsOthersRunAndEndsWithFailureNamingSkippedCount (lock error only mocked as WebApplicationException 409; store B purge called; ends with IllegalStateException naming "skipped"; rows of store A and the FAILED record at step level are not asserted) |
 | EP-90 | Layout version history is bounded per store when retention is configured | Second run changes nothing | LayoutVersionPurgerPostgresTest::secondRunDeletesNothing (second purge returns 0, 5 rows remain) |
@@ -2234,7 +2237,7 @@ Status merged-open-human-tasks. Quelle: Tests gelesen, PR #507.
 | EP-35 | Paired estimator | Outlying keys do not move the median | IndooroNavigationTests/DeviceRSSIOffsetEstimatorTests::testOutlyingKeysDoNotMoveTheMedian |
 | EP-35 | Paired estimator | Too little overlap | IndooroNavigationTests/DeviceRSSIOffsetEstimatorTests::testTooLittleOverlapIsRejected (12 keys, `tooFewPairs`, no entry) |
 | EP-35 | Paired estimator | Sources are not mixed | IndooroNavigationTests/DeviceRSSIOffsetEstimatorTests::testSourcesAreNotMixed, ::testSourcesAreFittedSeparately |
-| EP-35 | Paired estimator | Truth rule | partial: IndooroNavigationTests/DeviceRSSIOffsetEstimatorTests::testTruthRuleHoldInterpolationAndGap asserts the 4 gap readings are skipped and counted (`skipped.noTruth` 4), but the hold readings are only implied (the fixture ends in `tooFewPairs`, no assertion that the hold position was used); ::testInterpolationWithinTwoSecondsIsUsed asserts the hold and gap rule on `DeviceOffsetTruth.position(at:)` directly; IndooroReplayTests/DeviceOffsetTruthAgreementTests::testHoldCasesAgree pins agreement with `TruthTrack` |
+| EP-35 | Paired estimator | Truth rule | IndooroNavigationTests/DeviceRSSIOffsetEstimatorTests::testTruthRuleHoldReadingsArePairedAndGapReadingsAddNone (hold readings at `minCells` cells x the beacons for `minPairs`, read from `Limits`, give an entry with exactly those pairs/beacons/cells and the exact offset; the 4 gap readings are skipped and add no pair); ::testTruthRuleHoldInterpolationAndGap (gap skipped and counted, `skipped.noTruth` 4); ::testInterpolationWithinTwoSecondsIsUsed asserts the hold and gap rule on `DeviceOffsetTruth.position(at:)` directly; IndooroReplayTests/DeviceOffsetTruthAgreementTests::testHoldCasesAgree pins agreement with `TruthTrack` |
 | EP-35 | Paired estimator | Order independence | IndooroNavigationTests/DeviceRSSIOffsetEstimatorTests::testOrderIndependence (shuffled and reversed inputs, identical bytes) |
 | EP-35 | Paired estimator | Recovery over seeded noise | IndooroNavigationTests/DeviceRSSIOffsetEstimatorTests::testRecoveryOverSeededNoise (20 seeds, -15..+15 dB, 3 dB noise, 240 pairs, within 1.0 dB) |
 | EP-35 | Provenance is preserved and never upgraded | Mixed origins | IndooroNavigationTests/DeviceRSSIOffsetEstimatorTests::testMixedOriginsFail; IndooroReplayTests/DeviceOffsetsCommandTests::testMixedOriginsExitWithTwo |
@@ -2414,6 +2417,42 @@ Status in review (PR draft). Quelle: Tests gelesen; Szenarien aus openspec/chang
 | EP-137 | Results CSV labels the aisle figure | Mixed list leaves the label empty without a figure | tools/beacon-lab/src/report/aisle.test.ts::a mixed list keeps the columns for every row (empty cells for a result without aisle) (row ends with `,,,,`, same cell count) |
 | EP-137 | Results CSV labels the aisle figure | Header without aisle is unchanged | tools/beacon-lab/src/report/aisle.test.ts::CSV header is unchanged without `aisle`, and has no aisle column; tools/beacon-lab/src/cli/main.test.ts::--format csv gets the aisle columns only with a layout (demo plan: no aisle column, no Lab-Näherung) |
 | EP-137 | Results CSV labels the aisle figure | Unknown origin is quoted | tools/beacon-lab/src/report/aisle.test.ts::an aisle figure of unknown origin gets a quoted aisle_label cell |
+
+## EP-152 hide-unavailable-products-in-offline-store-package
+
+Status in progress (PR #560). Quelle: Suche im Testcode, Test gelesen. UNAVAILABLE is not specified (TD-26).
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-152 | Catalogue part shows relocated products at their current place | Relocated product | service/offline/OfflinePackageBuilderTest::relocatedProductCarriesTheTargetAsLayoutCode; service/offline/OfflinePackageOpenSearchIntegrationTest::relocatedProductIsShippedAtItsTargetShelf (runs in CI, skips without OpenSearch) |
+| EP-152 | Catalogue part shows relocated products at their current place | Relocated product without target | service/offline/OfflinePackageBuilderTest::relocatedProductWithoutTargetKeepsItsHomeLayoutCode (null, empty, blank target) |
+| EP-152 | Catalogue part shows relocated products at their current place | Product without availability data keeps its bytes | service/offline/OfflinePackageBuilderTest::productsWithoutAvailabilityDataKeepTheirGoldenBytesAndVersion (literal JSON and SHA-256 produced with the unchanged builder; the `packageVersion` follows from the part version by the manifest formula, pinned by OfflinePackageBuilderTest::manifestHasPartsInFixedOrderAndTheDocumentedVersionFormula) |
+| EP-152 | Catalogue part shows relocated products at their current place | Relocation changes the part version | service/offline/OfflinePackageServiceTest::relocationBetweenTwoBuildsChangesOnlyTheCatalogueAndPackageVersion (settable clock, 29 999 ms same, 30 000 ms new) |
+| EP-152 | Catalogue part shows relocated products at their current place | Relocation does not add or remove entries | service/offline/OfflinePackageBuilderTest::relocationAddsAndRemovesNoEntryAndKeepsOrderAndCount; ::cataloguePartNeverContainsAvailabilityFields |
+
+## EP-163 reject-non-finite-figures-in-positioning-verdict
+
+Status merged-open-human-tasks (open: 3.4 Mensch, archive order). Quelle: Tests gelesen, Review #581.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-163 | Non-finite figures are never computed | NaN candidate figures | scripts/field/test_positioning_verdict.py::NonFiniteFigureTests::test_nan_candidate_figures_reject_all_runs_and_the_verdict_is_exploratory |
+| EP-163 | Non-finite figures are never computed | Infinite figure in either strategy | scripts/field/test_positioning_verdict.py::NonFiniteFigureTests::test_infinite_candidate_p90_is_not_computable; ::test_negative_infinite_baseline_median_is_not_computable |
+| EP-163 | Non-finite figures are never computed | Non-finite epoch count | scripts/field/test_positioning_verdict.py::NonFiniteFigureTests::test_non_finite_epoch_count_does_not_count |
+| EP-163 | Non-finite figures are never computed | Integer beyond the float range | scripts/field/test_positioning_verdict.py::NonFiniteFigureTests::test_integer_beyond_the_float_range_is_not_computable_and_raises_nothing |
+| EP-163 | Non-finite figures are never computed | Legacy schema is covered | scripts/field/test_positioning_verdict.py::NonFiniteFigureTests::test_legacy_v1_engine_nan_is_exploratory; ::test_legacy_v1_infinite_figures_are_not_computable |
+| EP-163 | Non-finite figures are never computed | Finite input is unchanged | scripts/field/test_positioning_verdict.py::NonFiniteFigureTests::test_finite_equal_runs_are_still_equivalent (plus reviewer diff of old/new output on the 4 repo comparison files: identical) |
+
+## EP-164 keep-items-before-first-header-in-legacy-pdf-to-json
+
+Status merged. Quelle: Tests gelesen, Review #582, CI backend-test auf e6c2b798.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-164 | Legacy conversion keeps item lines above the first header | Items above the first header are kept | backend/indooro_server/src/test/java/at/htl/service/PdfImportServiceDetailedTest::legacyKeepsItemsAboveFirstHeader (category and meter "?"); ::legacyNoiseAboveFirstHeaderAddsNothing |
+| EP-164 | Legacy conversion keeps item lines above the first header | Legacy and detailed parser agree | backend/indooro_server/src/test/java/at/htl/service/PdfImportServiceDetailedTest::legacyAndDetailedParserAgreeOnLayoutCodes |
+| EP-164 | Legacy conversion keeps item lines above the first header | A layout code above and below the first header | backend/indooro_server/src/test/java/at/htl/service/PdfImportServiceDetailedTest::legacyDedupKeepsFirstOccurrenceAcrossLeadBlock |
+| EP-164 | Legacy conversion keeps item lines above the first header | Text without lead items is unchanged | backend/indooro_server/src/test/java/at/htl/service/PdfImportServiceDetailedTest::legacyTextStartingWithHeaderIsUnchanged |
 
 ## EP-117 make-by-ids-endpoint-init-non-trapping
 
