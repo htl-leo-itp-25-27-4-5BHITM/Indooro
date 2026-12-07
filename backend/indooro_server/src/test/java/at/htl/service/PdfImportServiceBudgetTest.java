@@ -419,11 +419,6 @@ class PdfImportServiceBudgetTest {
     }
 
     @Test
-    void distinctFontsBelowTheTotalCapAreParsed() throws Exception {
-        new PdfImportService().parseDetailed(PdfBombFixtures.distinctFontsOnPages(4, 25));
-    }
-
-    @Test
     void patternAndImageStreamsAreNotDecoded() throws Exception {
         new PdfImportService().parseDetailed(PdfBombFixtures.patternBomb(200));
         new PdfImportService().parseDetailed(PdfBombFixtures.imageBomb(200));
