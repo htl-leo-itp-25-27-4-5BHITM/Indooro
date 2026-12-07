@@ -20,7 +20,7 @@
 
 ## 3. Budget file (`admin-ui/scripts/bundle-budget.json`)
 
-- [ ] 3.1 Add `routeJS` with ceiling `raw` 405000, `gzip` 135000 (or the re-measured maximum from 0.2) and the 17 entries from `design.md` (or the re-measured ones). Do not change `initialJS`, `totalJS`, `css`, `chunkJS`.
+- [ ] 3.1 Add `routeJS` with ceiling `raw` 405000, `gzip` 135000 (or the re-measured maximum from 0.2; then use the same numbers in the pin test of 1.6 and in the spec requirement, and say so in the PR) and the 17 entries from `design.md` (or the re-measured ones). Do not change `initialJS`, `totalJS`, `css`, `chunkJS`.
 - [ ] 3.2 `cd admin-ui && npm run build && npm run check:bundle`: exit 0, no warning about missing entries.
 
 ## 4. Final verification

@@ -28,7 +28,7 @@ Command: `cd admin-ui && npm ci && npm run build && npm run check:bundle`, `eng/
 | src/LegacyEditorRoute.tsx | 353406 | 115647 | 390000 | 130000 |
 | src/EditorRoute.tsx | 363773 | 119131 | 405000 | 135000 |
 
-Ceiling (for a route without its own entry): the largest limit, 405000 raw / 135000 gzip. Other measurements at the same time: `initialJS` 244935 / 77113 (limit 300000 / 100000, unchanged), `totalJS` 750965 / 259086 (limit 805000 / 275000), `css` 100915 / 15108, `chunkJS` 57697 / 20962 (limit 120000 / 25000).
+Ceiling (for a route without its own entry): the largest limit, 405000 raw / 135000 gzip. If the re-measurement (task 0.2) gives a larger maximum, the ceiling, the pin test and the spec number change together in the same PR and the PR says so. Other measurements at the same time: `initialJS` 244935 / 77113 (limit 300000 / 100000, unchanged), `totalJS` 750965 / 259086 (limit 805000 / 275000), `css` 100915 / 15108, `chunkJS` 57697 / 20962 (limit 120000 / 25000).
 
 All route limits are above 150000. That is intended and not a breach of the D-14 sentence "no single lazy chunk above 150000 bytes raw without a note": that sentence is about one chunk (gated by `chunkJS` at 120000), while a route value contains the whole initial set (about 245 KB) and is a load-size figure. Reason recorded here for the PR note.
 
@@ -56,7 +56,7 @@ Deleting or renaming a page must not fail the gate of an unrelated PR; the warni
 
 ### D4. Rounding and source of numbers
 
-Numbers follow D-14/3d: measured value plus 10 percent, rounded up to the next 5000. The measurement above is a cloud measurement; the implementer re-measures on the then-current `eng/integration` and uses the larger of the two values per route (open PRs may have grown a route). Each number in the PR names the command and date.
+Numbers follow D-14/3d: measured value plus 10 percent, rounded up to the next 5000 (the planning queue entry said "about 3 percent"; the 3 percent of EP-111 was a one-time comparison, D-14 fixes 10 percent for budgets, so 10 percent is used and the team confirms it in task 4.5). The measurement above is a cloud measurement; the implementer re-measures on the then-current `eng/integration` and uses the larger of the two values per route (open PRs may have grown a route). Each number in the PR names the command and date.
 
 ### D5. Raising later
 
@@ -72,8 +72,14 @@ A raise of one route entry is a team decision (3d "Every later raise is a team d
 
 None. The JSON gains keys; no consumer outside `check-bundle-budget.mjs`, `bundle-gate.mjs` and the two test files reads it (verify with `grep -rn bundle-budget`).
 
+## Measured headroom and why the whole-route gate is still chosen (review 2026-12-07)
+
+Headroom (limit minus measured, raw): `Dashboard` 29652, `StoreCreatePage` 25387, `ProductsPage` 33032, `EditorRoute` 41227; the other routes lie between these. A page whose own bytes are 5 to 30 KB can thus grow by 100 to 500 percent of itself before the gate fires. The gate catches a heavy import into a page (a library of 30 KB or more), not slow growth. This is stated so the team does not read the limits as tight.
+
+Net of the initial set would be cheaper than it looks (about 6 lines in `measure()`: the sum over `files` minus `initial`, as an additional optional group, for example `routeOwnJS`, leaving EP-100's `routeJS` unchanged) and would stop initial-set growth from failing every route at once (today `initialJS` and all 17 routes would all fail on the same growth: double gating, in the sense of D-14 lesson 11 that a gate must name what it measures). It is not taken in this change for three reasons: (1) the D-14 formula "measured plus 10 percent, rounded up to the next 5000" applied to 5 to 30 KB gives limits of 10000 to 35000, so rounding, not the percentage, decides and the gain over 25 to 40 KB headroom is smaller than it seems for the small pages (a 5413-byte page gets 10000); (2) it needs a second table of 17 numbers and a second unit of measure in the CLI output, which the team should confirm first (open question 1); (3) the whole-route gate is the one EP-100 specified and the matrix rows are written against it. Cost of deciding later: a new optional group plus table, no change to this file's numbers.
+
 ## Open questions for the team
 
-1. Should a route's limit instead be measured net of the initial set (page chunk plus its own lazy chunks), so that a small page cannot grow by 30 KB? It needs a new measure field in `bundle-gate.mjs` and changes the meaning of EP-100's `routeJS`.
+1. Should a limit net of the initial set (page chunk plus its static imports, as a new optional group `routeOwnJS`, not a change of `routeJS`) be added, so that a small page cannot grow by 30 KB? Recommendation of the reviewer: yes as a follow-up change once the team has confirmed the rounding rule for small numbers (for example next 1000 instead of 5000 below 50000); not in this change.
 2. Should a measured route without an own entry fail instead of warn, forcing every new page PR to add its limit?
 3. Should the +10 percent be tightened for routes after the next measurement on main (the D-14 numbers are confirmed by the team when `eng/integration` goes to main)?
