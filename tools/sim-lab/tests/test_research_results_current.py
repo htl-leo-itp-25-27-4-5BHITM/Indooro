@@ -22,7 +22,6 @@ def _committed() -> dict:
     return json.loads(RESULTS.read_text(encoding="utf-8"))
 
 
-@pytest.mark.xfail(strict=True, reason="stale until task 6.2 (committed on 2026-12-05 with p1m_dbm -65.0)")
 def test_committed_params_equal_the_signal_registry():
     assert _committed()["params"] == SignalParams().__dict__
 
