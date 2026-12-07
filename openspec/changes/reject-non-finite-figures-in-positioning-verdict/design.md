@@ -14,9 +14,11 @@
 3. `epochsWithTruth` goes through the same helper, so NaN or infinity there gives the "weniger als 100 Epochen" reason. Alternative: separate message. Rejected: the count is not trustworthy, so "fewer than the minimum" is the safe reading; not worth a new string.
 4. The `delta` check after `round` is a second line of defence (finite minus finite can overflow to inf for values near 1e308). Cheap, and keeps `judge` from ever seeing a non-finite number.
 
+5. Convert first, then test: `number = float(value)` inside `try/except OverflowError`, then `math.isfinite(number)`. `math.isfinite` alone is not enough: `json.loads` returns an arbitrary-size `int` for `1` followed by 400 digits, and `float()` of it raises `OverflowError` (today an unhandled traceback, exit 1; reproduced 2026-12-07). A huge integer is also a figure that was not computed.
+
 ## Error cases
 
-NaN, `Infinity`, `-Infinity` in `median`, `p90`, `outageRate`, `jumpRate` or `epochsWithTruth` of either strategy: run rejected, exit code stays 0 (the exit code never states the verdict). Finite input: unchanged output.
+NaN, `Infinity`, `-Infinity` and integers above the float range in `median`, `p90`, `outageRate`, `jumpRate` or `epochsWithTruth` of either strategy: run rejected, exit code stays 0 (the exit code never states the verdict). Finite input: unchanged output.
 
 ## Risks
 
