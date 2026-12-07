@@ -72,7 +72,9 @@ public final class TrilaterationStrategy: PositionEstimating {
             confidence: tick.confidence,
             beaconsUsed: beaconsUsed,
             wasHeld: tick.wasHeld,
-            display: tick.display
+            display: tick.display,
+            solverResidualMeters: tick.solverResidualMeters,
+            geometryScore: tick.geometryScore
         )
     }
 

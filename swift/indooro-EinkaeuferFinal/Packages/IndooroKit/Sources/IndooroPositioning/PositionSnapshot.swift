@@ -52,6 +52,9 @@ public struct PositionSnapshot: Sendable, Equatable {
     public var wasJumpSuppressed: Bool
     public var lastCalibration: CalibrationEvent?
     public var radio: RadioStatus
+    /// Residuum und Geometriewert der Solver-Loesung (Eingang der Spread-Abbildung der Trilateration); `nil` ohne Loesung.
+    public var solverResidualMeters: Float?
+    public var geometryScore: Float?
 
     public init(
         sequence: Int,
@@ -67,7 +70,9 @@ public struct PositionSnapshot: Sendable, Equatable {
         activeBeaconCount: Int = 0,
         wasJumpSuppressed: Bool = false,
         lastCalibration: CalibrationEvent? = nil,
-        radio: RadioStatus = RadioStatus()
+        radio: RadioStatus = RadioStatus(),
+        solverResidualMeters: Float? = nil,
+        geometryScore: Float? = nil
     ) {
         self.sequence = sequence
         self.timestamp = timestamp
@@ -83,5 +88,7 @@ public struct PositionSnapshot: Sendable, Equatable {
         self.wasJumpSuppressed = wasJumpSuppressed
         self.lastCalibration = lastCalibration
         self.radio = radio
+        self.solverResidualMeters = solverResidualMeters
+        self.geometryScore = geometryScore
     }
 }

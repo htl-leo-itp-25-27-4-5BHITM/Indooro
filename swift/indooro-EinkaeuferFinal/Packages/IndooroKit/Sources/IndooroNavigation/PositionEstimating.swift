@@ -88,6 +88,10 @@ public struct PositionEstimate: Equatable, Sendable {
     /// Where the radio parameters of the strategy come from (grid Bayes: `assumedDefaults` until a store profile exists);
     /// `nil` for strategies without such parameters.
     public var parametersOrigin: ParametersOrigin?
+    /// Solver residual and geometry score of the tick (trilateration only); input of the provisional spread
+    /// mapping of `NavigationEstimateQuality.make` (use-aisle-confidence-in-navigation D1). `nil` = not modelled.
+    public var solverResidualMeters: Float?
+    public var geometryScore: Float?
 
     public init(
         t: TimeInterval,
@@ -101,7 +105,9 @@ public struct PositionEstimate: Equatable, Sendable {
         beaconsUsed: Int = 0,
         wasHeld: Bool = false,
         display: PositionDisplay? = nil,
-        parametersOrigin: ParametersOrigin? = nil
+        parametersOrigin: ParametersOrigin? = nil,
+        solverResidualMeters: Float? = nil,
+        geometryScore: Float? = nil
     ) {
         self.t = t
         self.strategy = strategy
@@ -115,6 +121,8 @@ public struct PositionEstimate: Equatable, Sendable {
         self.wasHeld = wasHeld
         self.display = display
         self.parametersOrigin = parametersOrigin
+        self.solverResidualMeters = solverResidualMeters
+        self.geometryScore = geometryScore
     }
 }
 
