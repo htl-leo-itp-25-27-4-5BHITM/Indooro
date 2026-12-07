@@ -97,7 +97,9 @@ test.describe("Layout-Editor read-only for store-viewer", () => {
     await open(page, "store-viewer");
     await page.locator(".le-layers button").nth(1).click();
     const inspector = page.getByRole("complementary", { name: "Eigenschaften und Prüfung" });
-    await expect(inspector.locator("dl")).toContainText("Breite");
+    const shelf = fixture.elements[1];
+    const shown = await inspector.locator("dl > div").evaluateAll((rows) => Object.fromEntries(rows.map((row) => [row.querySelector("dt")?.textContent, row.querySelector("dd")?.textContent])));
+    expect(shown).toMatchObject({ X: String(shelf.x), Y: String(shelf.y), Breite: String(shelf.width), Höhe: String(shelf.height), Winkel: String(shelf.rotation ?? 0), Kategorie: shelf.category, Bezeichnung: shelf.label });
     await expect(inspector.locator("input, select, textarea")).toHaveCount(0);
     for (const name of ["90° drehen", "Duplizieren", "Löschen", "Gesperrt"]) await expect(page.getByRole("button", { name })).toHaveCount(0);
     const scale = page.locator(".le-canvas-toolbar span").filter({ hasText: "px/E" });

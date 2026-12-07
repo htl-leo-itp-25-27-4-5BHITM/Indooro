@@ -30,8 +30,6 @@ import org.opensearch.client.opensearch.OpenSearchClient;
 import java.io.IOException;
 import java.util.logging.Handler;
 import java.util.logging.LogRecord;
-import java.net.InetSocketAddress;
-import java.net.Socket;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -83,7 +81,7 @@ class DemoStoreSeederPostgresTest {
 
     @BeforeAll
     void setUp() throws IOException {
-        openSearchUp = reachable(configuredPort());
+        openSearchUp = OpenSearchAvailability.probe(configuredPort());
         if (openSearchUp) {
             deleteIndex();
             client.indices().create(ProductIndexDefinition.createIndexRequest(INDEX));
@@ -349,14 +347,5 @@ class DemoStoreSeederPostgresTest {
         String raw = System.getenv(ENV_PORT);
         if (raw == null || raw.isBlank()) raw = System.getProperty(ENV_PORT);
         return (raw == null || raw.isBlank()) ? 9200 : Integer.parseInt(raw.trim());
-    }
-
-    private static boolean reachable(int port) {
-        try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress("localhost", port), 500);
-            return true;
-        } catch (IOException e) {
-            return false;
-        }
     }
 }

@@ -72,18 +72,21 @@ final class AccessibilityUITests: XCTestCase {
 
         UITestSupport.openTab("Einkaufen", in: app)
         let startTour = app.buttons["Tour starten"]
-        XCTAssertTrue(startTour.waitForExistence(timeout: UITestSupport.timeout), "„Tour starten“ fehlt")
+        // Slow-runner stalls ended this wait before (run 47659425868): wait with the readiness waiter and keep a trace.
+        guard UITestSupport.requireExists(startTour, label: "xxl-tour-starten", failure: "„Tour starten“ fehlt", in: app) else { return }
         startTour.tap()
 
         UITestSupport.openStoreIfOverviewShown(in: app)
-        XCTAssertTrue(
-            app.staticTexts["Route ab Eingang"].waitForExistence(timeout: UITestSupport.timeout),
-            "„Route ab Eingang“ erscheint nicht nach dem Tour-Start"
-        )
+        guard UITestSupport.requireExists(
+            app.staticTexts["Route ab Eingang"],
+            label: "xxl-route-ab-eingang",
+            failure: "„Route ab Eingang“ erscheint nicht nach dem Tour-Start",
+            in: app
+        ) else { return }
 
         // Die Zusammenfassung ist ein eigenes Element mit Label; sie beginnt mit „Ziel:“ oder „Kein Ziel“.
         let summary = app.descendants(matching: .any).matching(identifier: "mapSummary").firstMatch
-        XCTAssertTrue(summary.waitForExistence(timeout: UITestSupport.timeout), "Kartenzusammenfassung „mapSummary“ fehlt")
+        guard UITestSupport.requireExists(summary, label: "xxl-map-summary", failure: "Kartenzusammenfassung „mapSummary“ fehlt", in: app) else { return }
         let summaryReady = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "Ziel:", "Kein Ziel"),
             object: summary

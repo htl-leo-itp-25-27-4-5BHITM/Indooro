@@ -38,12 +38,12 @@ registerHooks({
 
 const layout = JSON.parse(readFileSync(new URL("./fixtures/store-layout.json", import.meta.url), "utf8")) as LayoutDocument;
 
-async function render(readOnly: boolean, ids: number[] = [], mode: "store" | "legacy" = "store"): Promise<string> {
+async function render(readOnly: boolean, ids: number[] = [], mode: "store" | "legacy" = "store", document: LayoutDocument = layout): Promise<string> {
   selection.ids = ids;
   const { LayoutEditor } = await import("./LayoutEditor");
   const { renderToStaticMarkup } = await import("react-dom/server");
   const { createElement } = await import("react");
-  return renderToStaticMarkup(createElement(LayoutEditor, { initialDocument: layout, mode, readOnly, saveMode: mode === "legacy" ? "immediate" : "draft", storeId: "store-1" } as never));
+  return renderToStaticMarkup(createElement(LayoutEditor, { initialDocument: document, mode, readOnly, saveMode: mode === "legacy" ? "immediate" : "draft", storeId: "store-1" } as never));
 }
 const buttons = (html: string): string[] => [...html.matchAll(/<button\b[^>]*>(.*?)<\/button>/gs)].map((match) => match[1].replace(/<[^>]*>/g, "").trim());
 const inspector = (html: string): string => html.slice(html.indexOf('aria-label="Eigenschaften und Prüfung"'));
@@ -71,6 +71,25 @@ test("viewer with a selected shelf: inspector shows x, y, rotation, category and
   for (const name of ["90° drehen", "Duplizieren", "Löschen", "Nach hinten", "Kopieren", "Einfügen"]) assert.equal(names.includes(name), false, name);
   for (const label of ["Rückgängig", "Wiederholen"]) assert.equal(html.includes(`aria-label="${label}"`), false, label);
   assert.equal(html.includes("Gesperrt"), false);
+});
+
+test("viewer inspector shows every fixture element's values as text, for each element type, with no Elementtyp select or input", async () => {
+  const typeLabels: Record<string, string> = { entrance: "Eingang", shelf: "Regal", beacon: "Beacon" };
+  const withRotation: LayoutDocument = { ...layout, elements: layout.elements.map((element) => element.id === 2 ? { ...element, rotation: 270 } : element) };
+  for (const element of withRotation.elements) {
+    const html = await render(true, [Number(element.id)], "store", withRotation);
+    const side = inspector(html);
+    const values = Object.fromEntries([...side.matchAll(/<dt>(.*?)<\/dt><dd>(.*?)<\/dd>/g)].map((match) => [match[1], match[2]]));
+    const escape = (text: string) => text.replace(/&/g, "&amp;");
+    const expected: Record<string, string> = { Elementtyp: typeLabels[element.type], X: String(element.x), Y: String(element.y), Winkel: String(element.rotation ?? 0) };
+    if (element.type !== "beacon") { expected["Breite"] = String(element.width); expected["Höhe"] = String(element.height); }
+    if (element.label) expected["Bezeichnung"] = escape(element.label);
+    if (element.category) expected["Kategorie"] = element.category;
+    if (element.beaconId) expected["Beacon"] = element.beaconId;
+    assert.deepEqual(values, expected, `element ${element.id} (${element.type})`);
+    assert.equal(/<(input|select|textarea)\b/.test(side), false, `inspector of ${element.type}`);
+    assert.equal(html.includes('aria-label="Elementtyp"'), false, `Elementtyp select for ${element.type}`);
+  }
 });
 
 test("viewer with several selected elements: no align button and no group action", async () => {
