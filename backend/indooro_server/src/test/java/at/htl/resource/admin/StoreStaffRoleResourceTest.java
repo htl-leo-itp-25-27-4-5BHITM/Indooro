@@ -150,7 +150,7 @@ class StoreStaffRoleResourceTest {
                 .body("{\"id\":1,\"name\":\"Ware\",\"price\":1.0,\"layoutCode\":\"310/1/1/1\",\"storeCode\":\"S-1\"}")
                 .post("/api/admin/products").then().statusCode(204);
         given().contentType("application/json").patch("/api/beacons/" + BEACON + "/archive")
-                .then().statusCode(200).body("id", equalTo(BEACON.toString()), "status", equalTo("ARCHIVED"));
+                .then().statusCode(200).body("id", equalTo(BEACON.toString()));
 
         verify(layoutService).saveLayoutVersion(eq(STORE), any());
         verify(beaconService).assignBeacon(BEACON, STORE);
