@@ -103,7 +103,7 @@ public class PdfImportService {
         if (meterRegistry == null) return;
         abandonedCounter = meterRegistry.counter(MetricsConfig.PDF_PARSE_ABANDONED);
         rejectedCounter = meterRegistry.counter(MetricsConfig.PDF_PARSE_REJECTED);
-        Gauge.builder(MetricsConfig.PDF_PARSE_ABANDONED_RUNNING, abandonedRunning, AtomicLong::get)
+        Gauge.builder(MetricsConfig.PDF_PARSE_ABANDONED_RUNNING, abandonedRunning, v -> Math.max(0L, v.get()))
                 .register(meterRegistry);
     }
 
@@ -196,7 +196,12 @@ public class PdfImportService {
         }
     }
 
-    /** Caller gives up: only a body that is running counts as abandoned (a queued one never starts after cancel). */
+    /**
+     * Caller gives up: only a body that is running counts as abandoned (a queued one never starts after cancel).
+     * Known, accepted windows: (1) a body that flips NEW to RUNNING in the microseconds after this check is not
+     * counted, so the counter can undercount by one, never leak. (2) The body may end between the CAS and the
+     * increment below; the gauge then dips to -1 for microseconds, so it publishes max(0, value) and self-heals.
+     */
     private void abandon(AtomicInteger state, AtomicReference<String> threadName, long submittedAt) {
         if (!state.compareAndSet(BODY_RUNNING, BODY_ABANDONED)) return;
         long running = abandonedRunning.incrementAndGet();

@@ -572,14 +572,26 @@ class PdfImportServiceBudgetTest {
             release.countDown();
         }
         assertTrue(endedLogged.await(5, TimeUnit.SECONDS));
-        assertEquals("ok", svc.runBounded(() -> "ok", svc.limits()));
+        // the end log is written inside the body, the pool thread is free a moment later: retry on BUSY, bounded
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        String accepted = null;
+        while (accepted == null) {
+            try {
+                accepted = svc.runBounded(() -> "ok", svc.limits());
+            } catch (PdfBudgetExceededException busy) {
+                if (busy.reason() != Reason.BUSY || System.nanoTime() > deadline) throw busy;
+                Thread.onSpinWait();
+            }
+        }
+        assertEquals("ok", accepted);
+        double rejectedSoFar = count(registry, "indooro.pdf.parse.rejected");
 
         CountDownLatch started2 = new CountDownLatch(1);
         CountDownLatch release2 = new CountDownLatch(1);
         try {
             abandonOne(svc, started2, release2);
             assertThrows(PdfBudgetExceededException.class, () -> svc.runBounded(() -> "x", svc.limits()));
-            assertEquals(4, count(registry, "indooro.pdf.parse.rejected"));
+            assertEquals(rejectedSoFar + 1, count(registry, "indooro.pdf.parse.rejected"));
             assertEquals(2, logCount(Level.WARNING, "pdf parse pool saturated"));
         } finally {
             release2.countDown();
