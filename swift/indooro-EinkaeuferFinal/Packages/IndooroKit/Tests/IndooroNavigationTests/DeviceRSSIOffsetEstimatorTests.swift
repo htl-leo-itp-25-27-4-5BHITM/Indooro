@@ -178,6 +178,47 @@ final class DeviceRSSIOffsetEstimatorTests: XCTestCase {
         XCTAssertTrue(result.rejections.contains { $0.reason == .tooFewPairs })
     }
 
+    func testTruthRuleHoldReadingsArePairedAndGapReadingsAddNone() throws {
+        // Hold readings are raised to the estimator's own minimum (limits read, no magic number): holds at
+        // `minCells` cells, `ceil(minPairs / minCells)` beacons (at least `minBeacons`) -> pairs = beacons * cells.
+        let limits = DeviceRSSIOffsetEstimator.Limits()
+        let cells = limits.minCells
+        let beaconCount = max(limits.minBeacons, (limits.minPairs + cells - 1) / cells)
+        let beacons = (1...beaconCount).map { "B\($0)" }
+        let cellList = Array(0..<cells)
+        let expectedPairs = beaconCount * cells
+        XCTAssertGreaterThanOrEqual(expectedPairs, limits.minPairs)
+        let offset = -4
+        let ref = input(receiver: "R", cells: cellList, beacons: beacons, samples: limits.minSamplesPerCell)
+        let other = input(receiver: "P", cells: cellList, beacons: beacons, samples: limits.minSamplesPerCell) { b, c, _ in
+            -60 - 3 * c - (Int(b.dropFirst()) ?? 0) + offset
+        }
+        // Gap: two truth records 10 s apart at other positions, 4 readings 5 s after the first. The reference has a
+        // hold with B1 at the cell an interpolation would land in (7, 3), so a wrongly used gap would add a pair.
+        var refLines = ref.lines
+        refLines.append(.truth(TruthRecord(t: 1000, x: 7.5, y: 3.5)))
+        refLines.append(.truth(TruthRecord(t: 1010, x: 7.5, y: 3.5)))
+        for k in 0..<limits.minSamplesPerCell {
+            refLines.append(.measurement(MeasurementRecord(t: 1001 + Double(k), source: .ranging, beacon: "B1", rssi: -70)))
+        }
+        var lines = other.lines
+        lines.append(.truth(TruthRecord(t: 1000, x: 5.5, y: 3.5)))
+        lines.append(.truth(TruthRecord(t: 1010, x: 8.5, y: 3.5)))
+        let gapReadings = 4
+        for k in 0..<gapReadings {
+            lines.append(.measurement(MeasurementRecord(t: 1005 + Double(k) * 0.1, source: .ranging, beacon: "B1", rssi: -70)))
+        }
+        let result = try fit([DeviceOffsetInput(name: "r", lines: refLines), DeviceOffsetInput(name: "p", lines: lines)])
+        XCTAssertEqual(result.skipped.noTruth, gapReadings)
+        let produced = try XCTUnwrap(entry(result, "P"))
+        XCTAssertEqual(produced.pairs, expectedPairs)
+        XCTAssertEqual(produced.beacons, beaconCount)
+        XCTAssertEqual(produced.cells, cells)
+        XCTAssertEqual(produced.offsetDb, Double(offset))
+        XCTAssertTrue(result.rejections.isEmpty)
+        XCTAssertEqual(result.producedEntries, 1)
+    }
+
     func testInterpolationWithinTwoSecondsIsUsed() throws {
         // Continuous-looking truth: records 1 s apart, a reading between them is interpolated.
         let locator = DeviceOffsetTruth(records: [
