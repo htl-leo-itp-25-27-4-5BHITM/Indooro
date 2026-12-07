@@ -2,6 +2,7 @@ import { describeError, ErrorState, LoadingState } from "./PageState";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { DataTable } from "./DataTable";
 import { ApiClientError, type ApiClient } from "./api/client";
+import { fetchStoreReadiness } from "./api/readiness";
 import { ProductCsvImport } from "./ProductCsvImport";
 import { BelegplanImportPanel } from "./BelegplanImportPanel";
 import {
@@ -140,13 +141,23 @@ export function parseProductPrice(value: string): number {
   return Number(value.trim().replace(",", "."));
 }
 
-export function productReadiness(product: Product, categories: Category[]): { ready: boolean; label: string; detail: string; categoryName: string } {
+/** Ids of products the store readiness report flags as PRODUCT_NO_SHELF: the layout code is well-formed but no shelf of the active layout matches it. */
+export function noShelfProductIds(findings: ReadonlyArray<{ code: string; productId: number | null }>): Set<number> {
+  const ids = new Set<number>();
+  for (const finding of findings) if (finding.code === "PRODUCT_NO_SHELF" && finding.productId != null) ids.add(finding.productId);
+  return ids;
+}
+
+export function productReadiness(product: Product, categories: Category[], noShelfIds: ReadonlySet<number> = new Set()): { ready: boolean; label: string; detail: string; categoryName: string } {
   const location = parseLayoutCode(product.layoutCode);
   const code = String(product.layoutCode ?? "").trim();
   const ready = /^\d{1,4}\/\d{1,3}\/\d{1,2}\/\d{1,2}$/.test(code);
   if (!ready) return { ready: false, label: "Layout prüfen", detail: "Layout-Code fehlt oder hat nicht das erwartete vierteilige Zahlenformat.", categoryName: "Unbekannte Kategorie" };
   const categoryCode = Number(code.split("/")[0]);
   const category = categories.find((item) => item.categoryCode === categoryCode);
+  if (noShelfIds.has(product.id)) {
+    return { ready: false, label: "Nicht routbar", detail: "Kein Regal im aktiven Layout trifft diesen Layout-Code.", categoryName: category?.categoryName ?? `Kategorie ${categoryCode}` };
+  }
   return {
     ready: true,
     label: product.storeId || product.storeCode ? "Routbar" : "Global routbar",
@@ -218,6 +229,7 @@ export function ProductsPage({ api, user }: { api: ApiClient; user?: CurrentUser
   const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(true);
   const [revision, setRevision] = useState(0);
+  const [noShelfIds, setNoShelfIds] = useState<ReadonlySet<number>>(() => new Set());
   const [availabilityOf, setAvailabilityOf] = useState<Product | null>(null);
   const [editor, setEditor] = useState<Product | null | false>(false);
   const [draft, setDraft] = useState<ProductDraft>(productDraft());
@@ -294,6 +306,17 @@ export function ProductsPage({ api, user }: { api: ApiClient; user?: CurrentUser
       });
     return () => controller.abort();
   }, [api, revision, categoryRevision]);
+
+  useEffect(() => {
+    setNoShelfIds(new Set());
+    if (!selectedStore) return;
+    const controller = new AbortController();
+    // Shelf matching only exists in the readiness report; without it the table falls back to the format check.
+    fetchStoreReadiness(api, selectedStore.id, null, { signal: controller.signal })
+      .then((report) => { if (!controller.signal.aborted) setNoShelfIds(noShelfProductIds(report.findings)); })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [api, revision, selectedStore]);
 
   const totalPages = pageData ? Math.ceil(pageData.totalElements / Math.max(1, pageData.size)) : 0;
 
@@ -421,17 +444,17 @@ export function ProductsPage({ api, user }: { api: ApiClient; user?: CurrentUser
     </section>}
 
     <form className="filters" role="search" onSubmit={submitSearch}><label>Suche<input type="search" value={searchInput} maxLength={120} onChange={(event) => setSearchInput(event.currentTarget.value)} placeholder="Name, ID, Layout-Code oder Store-Code" /></label><label>Routing-Status<select value={filters.readiness} onChange={(event) => changeFilters({ ...filters, readiness: event.currentTarget.value as ProductFilters["readiness"], page: 0 })}><option value="">Alle</option><option value="ready">Routbar</option><option value="warning">Nicht routbar</option></select></label><label>Verfügbarkeit<select value={filters.availability ?? ""} onChange={(event) => changeFilters({ ...filters, availability: event.currentTarget.value as ProductFilters["availability"] || undefined, page: 0 })}><option value="">Alle</option><option value="AVAILABLE">Verfügbar</option><option value="UNAVAILABLE">Nicht verfügbar</option><option value="RELOCATED">Verlegt</option></select></label><label>Sortierung<select value={filters.sort} onChange={(event) => changeFilters({ ...filters, sort: event.currentTarget.value as ProductFilters["sort"], page: 0 })}><option value="name">Name</option><option value="id">ID</option><option value="layoutCode">Layout-Code</option></select></label><button type="submit" className="primary">Suchen</button></form>
-    <p className="help-text">Der Routing-Status prüft hier nur das vierteilige Zahlenformat des Layout-Codes. Ob ein Produkt im mobilen Store tatsächlich erreichbar ist, hängt vom veröffentlichten Store-Layout ab.</p>
+    <p className="help-text">Der Routing-Status prüft das vierteilige Zahlenformat des Layout-Codes und, sobald die Bereitschaftsprüfung geladen ist, ob ein Regal im aktiven Layout den Code trifft. Der Filter „Routing-Status“ prüft nur das Zahlenformat.</p>
     {!selectedStore && storesLoaded && accessible.length > 1 && <p role="status" className="empty-state">Bitte einen Markt wählen.</p>}
     {!selectedStore && !storesLoaded && <LoadingState>Märkte werden geladen …</LoadingState>}
     {loadError && <ErrorState message={loadError} onRetry={() => setRevision((value) => value + 1)} />}
     {selectedStore && loading && <LoadingState>Produkte werden geladen …</LoadingState>}
     {!loading && !loadError && pageData && <section className="panel" aria-labelledby="product-list-title">
       <div className="panel-header"><h3 id="product-list-title">{pageData.totalElements.toLocaleString("de-AT")} Produkte</h3><span>Seite {pageData.page + 1} von {Math.max(totalPages, 1)}</span></div>
-      {pageItems.length === 0 ? <EmptyState action={!filters.q && !filters.readiness && editor === false ? <button type="button" className="primary" onClick={startCreate}>Erstes Produkt anlegen</button> : <a className="button primary" href={`/admin/next/products/?storeId=${encodeURIComponent(selectedStore?.id ?? "")}`}>Filter zurücksetzen</a>}>{filters.q || filters.readiness ? "Keine Produkte zu Suche oder Filter gefunden." : "Der Produktkatalog ist leer."}</EmptyState> : <DataTable label="Produkt-Tabelle"><thead><tr><th className="col-mid">ID</th><th>Produkt</th><th className="col-low">Schlüssel</th><th>Preis</th><th className="col-low">Kategorie</th><th>Regalposition</th><th className="col-low">Store</th><th>Routing</th><th className="col-low">Verfügbarkeit</th><th>Aktionen</th></tr></thead><tbody>{pageItems.map((product) => {
-        const readiness = productReadiness(product, categories);
-        return <tr key={product.id}><td className="col-mid">{product.id}</td><td><strong>{product.name}</strong></td><td className="col-low cell-code">{product.productKey ? <code>{displayProductKey(product.productKey)}</code> : "–"}</td><td>{product.price == null ? "–" : `${Number(product.price).toLocaleString("de-AT", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`}</td>
-          <td className="col-low">{readiness.categoryName}</td><td><code>{product.layoutCode || "–"}</code>{readiness.ready && <small>{readiness.detail}</small>}</td><td className="col-low cell-code">{product.storeCode || product.storeId || "Global"}</td>
+      {pageItems.length === 0 ? <EmptyState action={!filters.q && !filters.readiness && editor === false ? <button type="button" className="primary" onClick={startCreate}>Erstes Produkt anlegen</button> : <a className="button primary" href={`/admin/next/products/?storeId=${encodeURIComponent(selectedStore?.id ?? "")}`}>Filter zurücksetzen</a>}>{filters.q || filters.readiness ? "Keine Produkte zu Suche oder Filter gefunden." : "Der Produktkatalog ist leer."}</EmptyState> : <DataTable label="Produkt-Tabelle"><thead><tr><th className="col-mid">ID</th><th>Produkt</th><th className="col-xwide">Schlüssel</th><th>Preis</th><th className="col-low">Kategorie</th><th>Regalposition</th><th className="col-xwide">Store</th><th>Routing</th><th className="col-low">Verfügbarkeit</th><th>Aktionen</th></tr></thead><tbody>{pageItems.map((product) => {
+        const readiness = productReadiness(product, categories, noShelfIds);
+        return <tr key={product.id}><td className="col-mid">{product.id}</td><td className="cell-name"><strong>{product.name}</strong></td><td className="col-xwide cell-code">{product.productKey ? <code>{displayProductKey(product.productKey)}</code> : "–"}</td><td>{product.price == null ? "–" : `${Number(product.price).toLocaleString("de-AT", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`}</td>
+          <td className="col-low">{readiness.categoryName}</td><td><code>{product.layoutCode || "–"}</code>{readiness.ready && <small>{readiness.detail}</small>}</td><td className="col-xwide cell-code">{product.storeCode || product.storeId || "Global"}</td>
           <td><span className={`status-pill ${readiness.ready ? "ready" : "missing"}`}>{readiness.label}</span>{!readiness.ready && <small>{readiness.detail}</small>}</td>
           <td className="col-low">{availabilityLabel(product)}</td>
           <td><div className="row-actions"><button type="button" onClick={() => startEdit(product)}>Bearbeiten</button><button type="button" onClick={() => setAvailabilityOf(product)}>Verfügbarkeit</button><button type="button" className="danger" onClick={() => deleteProduct(product)} disabled={deletingId !== null}>{deletingId === product.id ? "Löscht …" : "Löschen"}</button></div></td></tr>;

@@ -52,6 +52,6 @@ final class WeightedCentroidTests: XCTestCase {
         let resolved = PositioningStrategyID.resolveForApp(infoValue: "weightedCentroid")
         XCTAssertEqual(resolved.id, .trilateration)
         XCTAssertNotNil(resolved.warning)
-        XCTAssertEqual(PositioningStrategyRegistry.shared.appSelectableIDs, [.trilateration])
+        XCTAssertEqual(PositioningStrategyRegistry.shared.appSelectableIDs, [.trilateration, .gridBayes])
     }
 }

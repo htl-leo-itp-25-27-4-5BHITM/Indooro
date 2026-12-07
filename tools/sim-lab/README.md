@@ -128,6 +128,9 @@ committed file, and `--regenerate <id>` is for a human who then reviews the diff
 `indooro_sim/estimators.py`, `indooro_sim/metrics.py` and `experiments/` are research prototypes from the sprint
 report. They are not the iOS implementation and `simlab` never imports them. `indooro_sim/metrics.py` is superseded by
 `indooro_sim/bench/metrics.py`.
+`experiments/make_gridbayes_vectors.py` writes the cross-check vectors of the Swift `GridBayesEstimator` from
+`OffsetGridBayesFilter` (`python -I experiments/make_gridbayes_vectors.py --out <dir>`, see `swift/indooro-EinkaeuferFinal/TESTING.md`);
+`tests/test_gridbayes_vectors.py` fails when the committed vectors no longer equal a fresh run.
 
 ## Dependency licences
 

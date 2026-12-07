@@ -100,8 +100,10 @@
 .le-route-endpoint{display:grid;gap:var(--ind-space-6px);margin:0;padding:var(--ind-space-8px);min-width:0;border:1px solid var(--le-border);border-radius:var(--ind-radius-7px)}
 .le-route-endpoint legend{font-size:var(--ind-font-size-12px);font-weight:700;padding:0 var(--ind-space-4px)}
 .le-route-endpoint label{display:grid;gap:var(--ind-space-3px);font-size:var(--ind-font-size-12px);font-weight:650}
-.le-route-endpoint select{min-width:0;font:inherit}
+.le-route-endpoint select{min-width:0;width:100%;font:inherit;border:1px solid var(--ind-color-admin-editor-input-border);border-radius:var(--ind-radius-7px);background:var(--ind-color-admin-editor-surface);color:var(--le-ink);padding:var(--ind-space-6px)}
 .le-route-panel button{font:inherit;font-size:var(--ind-font-size-12px);cursor:pointer}
+.le-route-pick,.le-route-clear{border:1px solid var(--ind-color-admin-editor-button-border);border-radius:var(--ind-radius-8px);background:var(--ind-color-admin-editor-surface);color:var(--ind-color-admin-editor-text);padding:var(--ind-space-7px) var(--ind-space-10px);font-weight:650}
+.le-route-pick[aria-pressed=true]{background:var(--le-soft)}
 .le-route-panel button:disabled{cursor:default}
 .le-route-problem{margin:0;border-left:4px dashed currentColor;padding-left:var(--ind-space-6px)}
 .le-route-result{font-size:var(--ind-font-size-12px);font-weight:650}

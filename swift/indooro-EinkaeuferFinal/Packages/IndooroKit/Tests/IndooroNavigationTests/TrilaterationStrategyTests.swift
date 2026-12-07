@@ -116,6 +116,7 @@ final class TrilaterationStrategyTests: XCTestCase {
         XCTAssertEqual(selection.measurement.quality, expected)
         XCTAssertEqual(selection.measurement.rssi, -61)
         XCTAssertEqual(strategy.beaconReadings(at: 1.1)[name]?.quality, expected)
+        XCTAssertNil(strategy.beaconReadings(at: 1.1)[name]?.txPower, "ranging readings carry no tx power")
     }
 
     func testCalibrateEqualsPipelineCalibrate() throws {

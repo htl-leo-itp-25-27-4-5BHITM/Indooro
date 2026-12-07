@@ -31,6 +31,11 @@ final class NavigationSession: ObservableObject {
     @Published private(set) var remainingRouteLength: Float = 0
     @Published private(set) var isLowConfidence = false
     @Published private(set) var statusMessage: String?
+    /// Positionsqualitaet und Halo-Radius aus dem Core (use-aisle-confidence-in-navigation 2.3).
+    /// Ohne Qualitaetseingang gilt `degraded`, solange die Konfidenz niedrig ist, und der Halo-Radius ist `nil`.
+    /// (Lokal: macOS/Xcode) Nicht gebaut: in der Cloud nur der Kern auf Linux.
+    @Published private(set) var positionQuality: PositionQualityState = .tracking
+    @Published private(set) var haloRadiusMeters: Float?
     /// Kartenpunkt des aktiven Stopps (Zielmarker im Einzelziel-Modus).
     @Published private(set) var targetPosition: CGPoint?
     /// Herkunft des Routenursprungs (Position, Eingang oder erledigter Stopp).
@@ -234,7 +239,37 @@ final class NavigationSession: ObservableObject {
         publish()
     }
 
+    /// Stand des DEBUG-Schalters „Gangvertrauen“ im Core; `nil` = noch nie gesetzt (Core hat die Standardkonfiguration).
+    private var appliedAisleConfidence = false
+    private var appliedLayoutRevision: Int?
+
+    /// Schaltet Qualitaetsautomat und Gang-Lookup im Core passend zum Schalter um. Aus (Standard) ist der Core
+    /// unveraendert; der Lookup wird je Layout-Revision neu gebaut (`SpatialAisles`).
+    private func applyQualityConfigurationIfNeeded() {
+        let enabled = AppEnvironment.isAisleConfidenceEnabled
+        let revision = beaconManager?.navigationGraphSnapshot?.revision
+        guard enabled != appliedAisleConfidence || (enabled && revision != appliedLayoutRevision) else { return }
+        appliedAisleConfidence = enabled
+        appliedLayoutRevision = revision
+        guard enabled else {
+            core.configureQuality(StabilizedNavigationConfig.default.quality, aisleLookup: nil)
+            return
+        }
+        var config = StabilizedNavigationConfig.default.quality
+        config.aislePosteriorEnabled = true
+        var lookup: NavigationAisleLookup?
+        if let beaconManager {
+            lookup = SpatialAisles(
+                gridWidth: Int(beaconManager.gridWidth),
+                gridHeight: Int(beaconManager.gridHeight),
+                elements: beaconManager.shelves
+            ).lookup
+        }
+        core.configureQuality(config, aisleLookup: lookup)
+    }
+
     func layoutChanged(plan: [NavigationStop]? = nil) {
+        applyQualityConfigurationIfNeeded()
         seedPosition()
         core.layoutChanged(graph: beaconManager?.navigationGraph, entrance: entranceOfLayout(), plan: plan)
         publish()
@@ -266,13 +301,26 @@ final class NavigationSession: ObservableObject {
 
     /// Ein Positionstick. Intern (nicht privat), damit Tests Ticks einspielen koennen.
     func handle(_ sample: NavigationSample) {
-        core.tickUpdated(
-            projected: sample.projectedPosition,
-            confidence: sample.confidence,
-            at: sample.timestamp,
-            trusted: sample.isTrusted,
-            positionUnknown: sample.isPositionUnknown
-        )
+        applyQualityConfigurationIfNeeded()
+        if sample.quality != nil || sample.display != nil {
+            // Nur mit DEBUG-Schalter „Gangvertrauen“: Qualitaetsautomat und Gang statt der zweistufigen Konfidenz.
+            core.tickUpdated(
+                projected: sample.projectedPosition,
+                confidence: sample.confidence,
+                at: sample.timestamp,
+                trusted: sample.isTrusted,
+                quality: sample.quality,
+                display: sample.display
+            )
+        } else {
+            core.tickUpdated(
+                projected: sample.projectedPosition,
+                confidence: sample.confidence,
+                at: sample.timestamp,
+                trusted: sample.isTrusted,
+                positionUnknown: sample.isPositionUnknown
+            )
+        }
         lastTickTimestamp = sample.timestamp
         updateArrivalSuggestion(with: sample)
         publish()
@@ -348,6 +396,8 @@ final class NavigationSession: ObservableObject {
         assign(\.activeStopID, core.activeStopID)
         assign(\.isLowConfidence, core.isLowConfidence)
         assign(\.statusMessage, core.statusMessage)
+        assign(\.positionQuality, core.positionQuality)
+        assign(\.haloRadiusMeters, core.haloRadiusMeters)
         assign(\.routeProgress, core.routeProgress)
         assign(\.remainingRouteLength, core.remainingRouteLength)
 

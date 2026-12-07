@@ -23,6 +23,9 @@ struct NavigationSample {
     let isTrusted: Bool
     /// Zustand `PositionDisplay.unknown`: keine Loesung laenger als die Haltezeit (Banner „Position unbekannt“).
     var isPositionUnknown = false
+    /// Nur gesetzt, wenn der DEBUG-Schalter „Gangvertrauen“ an ist (sonst `nil`: alter Pfad, unveraendertes Verhalten).
+    var quality: NavigationEstimateQuality?
+    var display: PositionDisplay?
 }
 
 /// Zielwunsch von BeaconManager (Produkt-Ziel, Storewechsel) an die Navigations-Session.
@@ -248,8 +251,6 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
 
     private var centralManager: CBCentralManager?
     private var isScanningBeacons = false
-    private var rssiSamples = RSSISampleBuffer()
-    private let measurementStore = BeaconMeasurementStore(config: StabilizedNavigationConfig.default.beacon)
     nonisolated(unsafe) private var updateTimer: Timer?
     private let startTime = Date()
     /// Neue Ortungs-Engine im Schattenbetrieb; `nil`, solange der Schalter aus ist (Standard).
@@ -302,8 +303,10 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
     /// Wird einmal je Layout-Revision gebaut und von Session und Planer nur gelesen.
     private(set) var navigationGraphSnapshot: LayoutGraphSnapshot?
     var navigationGraph: IndoorGraph? { navigationGraphSnapshot?.graph }
-    /// Pro-Tick-Kette (Solver, Schaetzer, Projektion), gemeinsam mit `NavigationReplay`.
-    private var positioningPipeline: PositioningPipeline?
+    /// Positionsschaetzer hinter `PositionEstimating` (Standard `trilateration`: Messspeicher, Solver, Schaetzer,
+    /// Projektion), gemeinsam mit `NavigationReplay`. Wird einmal gebaut und bei Layoutwechsel nur `reconfigure`d,
+    /// so bleibt der Messspeicher darin erhalten.
+    private var positioningStrategy: (any PositionEstimating)?
 
     private var lastRawPosePoint: SIMD2<Float>?
     private var lastRawPoseTimestamp: TimeInterval?
@@ -549,7 +552,6 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
             stopIBeaconRanging()
             stopBeaconScan()
             clearBeaconMeasurements()
-            rssiSamples.removeSamples()
             tapSetsTarget = false
             // Ohne Beacons gibt es keine Solver-Position; nur eine manuelle Position bleibt vertraut.
             setPositionTrusted(manualPositionHolds)
@@ -597,7 +599,6 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
 
     private func processBufferAndCalculate() {
         guard trackingMode == .beacon else {
-            rssiSamples.removeSamples()
             return
         }
 
@@ -611,19 +612,14 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
         }
         refreshStoreDetectionBeaconsIfNeeded()
 
-        guard let positioningPipeline else {
-            rssiSamples.removeSamples()
+        applyPositioningStrategyChoiceIfNeeded()
+        guard let positioningStrategy else {
             return
         }
 
-        let tick = positioningPipeline.tick(
-            beaconNames: beacons.map(\.name),
-            samples: rssiSamples,
-            at: timestamp
-        )
-        rssiSamples.removeSamples()
+        let estimate = positioningStrategy.estimate(at: timestamp)
         refreshBeaconUI(at: timestamp)
-        publish(tick)
+        publish(estimate)
     }
 
     /// Spiegelt die je Tick gewaehlte Quelle (Ranging vor RSSI) in die Beacon-Anzeige.
@@ -631,19 +627,17 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
     private func refreshBeaconUI(at timestamp: TimeInterval) {
         var updatedBeacons = beacons
         var didChange = false
+        let readings = positioningStrategy?.beaconReadings(at: timestamp) ?? [:]
 
         for index in updatedBeacons.indices {
             let beacon = updatedBeacons[index]
             var updated = beacon
-            if let selected = measurementStore.selection(for: beacon.name, at: timestamp) {
-                let measurement = selected.measurement
-                updated.rssi = measurement.rssi
-                updated.distance = measurement.distanceMeters
-                updated.lastSeenAt = measurement.lastSeenAt
-                updated.measurementQuality = Double(measurement.quality)
-                updated.txPower = selected.source == .rssi
-                    ? rssiSamples.txPower[beacon.name].map(Double.init)
-                    : nil
+            if let reading = readings[beacon.name] {
+                updated.rssi = reading.rssi
+                updated.distance = reading.distanceMeters
+                updated.lastSeenAt = reading.lastSeenAt
+                updated.measurementQuality = Double(reading.quality)
+                updated.txPower = reading.txPower.map(Double.init)
             } else {
                 updated.rssi = 0
                 updated.distance = 0
@@ -669,12 +663,18 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
 
     /// Veroeffentlicht das Ergebnis eines Ticks: Rohposition und Blickrichtung aus dem geloesten Punkt,
     /// projizierte Position bei jedem Tick (die Glaettung fuer die Darstellung uebernimmt die Marker-Animation).
-    private func publish(_ tick: PositioningTick) {
-        // `lastKnown` und `unknown` sind nie vertraut (kein projectedPoint in diesen Ticks).
+    private func publish(_ estimate: PositionEstimate) {
+        // `lastKnown` und `unknown` sind nie vertraut (kein Punkt in diesen Ticks).
         let isTrusted = trackingMode == .beacon
-            && tick.projectedPoint != nil
-            && tick.confidence >= navigationConfig.confidence.lowThreshold
-        let isUnknown = tick.display == .unknown
+            && estimate.point != nil
+            && estimate.confidence >= navigationConfig.confidence.lowThreshold
+        // Strategien ohne Anzeigemodell (`display == nil`): ohne Punkt gilt die Position als unbekannt.
+        let isUnknown: Bool
+        if let display = estimate.display {
+            isUnknown = display == .unknown
+        } else {
+            isUnknown = estimate.point == nil
+        }
 
         if resetManualHoldOnNextTick {
             resetManualHoldOnNextTick = false
@@ -685,9 +685,9 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
         }
         setPositionTrusted(isTrusted || manualPositionHolds)
 
-        if let solvedPoint = tick.solvedPoint {
-            let movementHeading = estimateHeading(currentPoint: solvedPoint, timestamp: tick.timestamp)
-            let reliableHeading = movementHeading ?? recentReliableMovementHeading(at: tick.timestamp)
+        if let solvedPoint = estimate.rawPoint {
+            let movementHeading = estimateHeading(currentPoint: solvedPoint, timestamp: estimate.t)
+            let reliableHeading = movementHeading ?? recentReliableMovementHeading(at: estimate.t)
             updateDisplayedUserHeading(
                 movementHeading: reliableHeading,
                 movementHeadingIsFresh: movementHeading != nil
@@ -698,17 +698,24 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
             }
         }
 
+        // Qualitaetseingang nur mit DEBUG-Schalter; ohne Schalter bleibt der Tick wie bisher.
+        let qualityInput: (quality: NavigationEstimateQuality?, display: PositionDisplay?)? =
+            AppEnvironment.isAisleConfidenceEnabled
+            ? (NavigationEstimateQuality.make(from: estimate, config: navigationConfig.quality), estimate.display)
+            : nil
         navigationSamples.send(
             NavigationSample(
-                projectedPosition: tick.projectedPoint,
-                confidence: tick.confidence,
-                timestamp: tick.timestamp,
+                projectedPosition: estimate.point,
+                confidence: estimate.confidence,
+                timestamp: estimate.t,
                 isTrusted: isTrusted,
-                isPositionUnknown: isUnknown && !manualPositionHolds
+                isPositionUnknown: isUnknown && !manualPositionHolds,
+                quality: qualityInput?.quality,
+                display: qualityInput?.display
             )
         )
 
-        if let projectedPoint = tick.projectedPoint {
+        if let projectedPoint = estimate.point {
             DispatchQueue.main.async {
                 self.publishUserPosition(CGPoint(projectedPoint))
             }
@@ -763,7 +770,7 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
         #endif
 
         // Projizieren, Schaetzer auf den projizierten Punkt setzen (verwirft Sprung-Kandidaten).
-        let effectivePoint = positioningPipeline?.calibrate(to: mapPoint, at: timestamp) ?? mapPoint
+        let effectivePoint = positioningStrategy?.calibrate(to: mapPoint, at: timestamp) ?? mapPoint
         lastRawPosePoint = effectivePoint
         lastRawPoseTimestamp = timestamp
         lastHeadingRadians = nil
@@ -981,12 +988,15 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
             )
             #endif
             // Nur speichern: Position wird ausschliesslich vom Timer geloest.
-            measurementStore.recordRanging(
-                beaconName: beaconName,
-                accuracy: rangedBeacon.accuracy,
-                rssi: rangedBeacon.rssi,
-                quality: iBeaconQuality(for: rangedBeacon),
-                timestamp: timestamp
+            positioningStrategy?.observe(
+                BeaconObservation(
+                    t: timestamp,
+                    beacon: beaconName,
+                    source: .ranging,
+                    rssi: rangedBeacon.rssi,
+                    accuracy: rangedBeacon.accuracy,
+                    proximity: BeaconProximityClass(rangedBeacon.proximity)
+                )
             )
         }
     }
@@ -1015,15 +1025,6 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
             appendDebugLog("Nicht zugeordnete iBeacons (Top 5): \(top)", key: "unmatched-ibeacons", minInterval: 10)
             return nil
         }
-    }
-
-    private func iBeaconQuality(for rangedBeacon: CLBeacon) -> Float {
-        PositioningPipeline.rangingQuality(
-            rssi: rangedBeacon.rssi,
-            accuracy: rangedBeacon.accuracy,
-            proximity: BeaconProximityClass(rangedBeacon.proximity),
-            config: navigationConfig.beacon
-        )
     }
 
     private func normalizeAngle(_ angle: Float) -> Float {
@@ -1637,9 +1638,8 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
         appendDebugLog(
             "applyLayout shop=\(layout.shopName) grid=\(gridWidth)x\(gridHeight) shelves=\(shelves.count) beacons=\(beacons.count)"
         )
-        syncMeasurementStoreWithBeacons()
+        unmatchedBeaconCounts.removeAll()
         clearBeaconMeasurements()
-        rssiSamples.removeSamples()
         rebuildNavigationPipeline()
         layoutRevision += 1
         #if DEBUG
@@ -1669,14 +1669,6 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
                     positionY: element.y
                 )
             }
-    }
-
-    private func syncMeasurementStoreWithBeacons() {
-        measurementStore.syncBeacons(
-            beacons.map { (name: $0.name, point: SIMD2<Float>(Float($0.positionX), Float($0.positionY))) },
-            referenceRSSI: BeaconCatalog(beacons: beacons).referenceRSSI
-        )
-        unmatchedBeaconCounts.removeAll()
     }
 
     private func mergeLayoutHistory(_ incomingHistory: [LayoutVersionSummary]) -> [LayoutVersionSummary] {
@@ -2008,13 +2000,44 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
             }
         }
         #endif
-        positioningPipeline = PositioningPipeline(
-            store: measurementStore,
+        updatePositioningStrategy(graph: graph)
+        rangingConstraints = buildRangingConstraints()
+    }
+
+    /// Baut den Schaetzer beim ersten Layout ueber die Registry und konfiguriert ihn danach nur um: Messspeicher
+    /// und Messungen bleiben erhalten (wie vorher der langlebige Speicher bei jedem Pipeline-Neubau).
+    private func updatePositioningStrategy(graph: IndoorGraph) {
+        let context = PositioningStrategyContext(
+            beacons: beacons.map { (name: $0.name, point: SIMD2<Float>(Float($0.positionX), Float($0.positionY))) },
             graph: graph,
             bounds: mapBounds,
-            config: navigationConfig
+            config: navigationConfig,
+            referenceRSSI: BeaconCatalog(beacons: beacons).referenceRSSI
         )
-        rangingConstraints = buildRangingConstraints()
+        if let positioningStrategy {
+            positioningStrategy.reconfigure(context)
+            return
+        }
+        do {
+            positioningStrategy = try PositioningStrategyRegistry.make(id: AppEnvironment.positioningStrategyID, context: context)
+        } catch {
+            // `AppEnvironment` liefert nur registrierte Ids; Rueckfall auf die bisherige Pipeline.
+            appendDebugLog("Positionierungsstrategie nicht erstellbar: \(error)")
+            positioningStrategy = try? PositioningStrategyRegistry.make(id: .trilateration, context: context)
+        }
+    }
+
+    /// DEBUG-Einstellung „Positionierungsstrategie“: baut den Schaetzer neu, wenn die Auswahl nicht zur laufenden
+    /// Strategie passt. Ohne Einstellung bleibt `trilateration`; der Vergleich kostet nur einen UserDefaults-Lesezugriff je Tick.
+    private func applyPositioningStrategyChoiceIfNeeded() {
+        #if DEBUG
+        guard let current = positioningStrategy, let graph = navigationGraph else { return }
+        let wanted = AppEnvironment.positioningStrategyID
+        guard wanted != current.id else { return }
+        appendDebugLog("Positionierungsstrategie: \(current.id.rawValue) -> \(wanted.rawValue)")
+        positioningStrategy = nil
+        updatePositioningStrategy(graph: graph)
+        #endif
     }
 
     private func setFixedTargetIfNeeded() {
@@ -2242,9 +2265,7 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
             beacons[index].lastSeenAt = nil
             beacons[index].measurementQuality = 0
         }
-        rssiSamples.removeAll()
-        measurementStore.clearMeasurements()
-        positioningPipeline?.clearSolverSeed()
+        positioningStrategy?.reset()
         lastIBeaconRangingUpdateAt = nil
         lastHeadingRadians = nil
         lastHeadingTimestamp = nil
@@ -2442,7 +2463,16 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
     }
 
     private func recordBeaconSample(name: String, rssi: Int, timestamp: TimeInterval, txPower: Float?, measuredPower: Int?) {
-        rssiSamples.record(name: name, rssi: rssi, timestamp: timestamp, txPower: txPower, measuredPower: measuredPower)
+        positioningStrategy?.observe(
+            BeaconObservation(
+                t: timestamp,
+                beacon: name,
+                source: .rssi,
+                rssi: rssi,
+                txPower: txPower,
+                measuredPower: measuredPower
+            )
+        )
         #if DEBUG
         // Die Aufnahme traegt die wirksame Referenz (gueltiges Measured-Power-Byte vor Sendepegel), damit der Replay
         // dieselbe Referenz-RSSI waehlt wie die App (Vorrang 2 vor 3).
