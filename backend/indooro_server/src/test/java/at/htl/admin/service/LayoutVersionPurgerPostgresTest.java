@@ -127,6 +127,15 @@ class LayoutVersionPurgerPostgresTest {
     }
 
     @Test
+    void keepZeroDeletesNothing() {
+        rows(STORE_A, 12, 12);
+
+        assertEquals(0L, purge(STORE_A, 0));
+
+        assertEquals(12, remaining(STORE_A).size());
+    }
+
+    @Test
     void secondRunDeletesNothing() {
         rows(STORE_A, 12, 12);
         assertEquals(7L, purge(STORE_A, 5));

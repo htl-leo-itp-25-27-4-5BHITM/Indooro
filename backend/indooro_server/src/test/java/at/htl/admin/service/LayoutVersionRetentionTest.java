@@ -58,6 +58,15 @@ class LayoutVersionRetentionTest {
     }
 
     @Test
+    void zeroOrNegativeKeepDeletesNothingAndRunsNoQuery() {
+        assertEquals(0L, retention.purgeAll(0));
+        assertEquals(0L, retention.purgeAll(-1));
+
+        verify(em, never()).createNativeQuery(anyString());
+        verify(purger, never()).purgeStore(any(UUID.class), anyInt());
+    }
+
+    @Test
     void emptyQueryResultReturnsZeroAndPurgesNothing() {
         when(query.getResultList()).thenReturn(List.of());
 

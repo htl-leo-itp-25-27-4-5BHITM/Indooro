@@ -33,6 +33,9 @@ public class LayoutVersionPurger {
     /** Loescht alle ungeschuetzten Versionen ausserhalb der neuesten {@code keep}; liefert die Zahl der Zeilen. */
     @Transactional(Transactional.TxType.REQUIRES_NEW)
     public long purgeStore(UUID storeId, int keep) {
+        if (keep < 1) {
+            return 0L; // 0 = aus; nie "alles ausser aktiv/veroeffentlicht" loeschen
+        }
         storeAdminService.lockStore(storeId);
         return em.createNativeQuery(DELETE_SURPLUS)
                 .setParameter("storeId", storeId)

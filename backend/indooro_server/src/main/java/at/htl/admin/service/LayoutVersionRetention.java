@@ -31,6 +31,9 @@ public class LayoutVersionRetention {
      * @throws IllegalStateException wenn mindestens eine Filiale uebersprungen wurde (Schritt gilt als FAILED)
      */
     public long purgeAll(int keep) {
+        if (keep < 1) {
+            return 0L; // 0 = aus; der Job ruft den Schritt dann gar nicht auf
+        }
         @SuppressWarnings("unchecked")
         List<Object> storeIds = em.createNativeQuery(
                         "select store_id from layout_versions group by store_id having count(*) > :keep")
