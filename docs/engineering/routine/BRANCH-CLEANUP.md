@@ -265,4 +265,12 @@ eng/support-ep145-readonly-inspector-text 21ecd4cd05b53ff12d4aaa05ae40fc1d2da4ac
 eng/scan-benchmark-docs-for-production-claims 67f38a300dff480677c9d5b970b8fbdf8c978d83
 eng/label-lab-aisle-figure-in-csv-export 39de9d49f1c47133a064c59dca65bb0f6aed95ca
 eng/support-ep144-legacy-editor-tests d3a8733cd64573424cfd9089443edda160e7ca82
+eng/support-matrix-checker-total-order 02a5a37039ed490980fe56edf983a71d883c00d2
+eng/support-ep140-parity-guard-negative-controls 5780a532295d80a5d155c00be9a3c94e3abd4387
+eng/limit-admin-ui-route-js-in-bundle-budget 5e53904f162f1c3f2af5f3953c9e0c61cb2c0fe8
+eng/plan-add-net-of-initial-route-js-to-bundle-budget 708d0804bfcf21be256bfd8ad474c33586c131c8
+eng/add-net-of-initial-route-js-to-bundle-budget 833bb6d0f56e6fafbceb8c6b2c456ef636e480c7
+eng/support-ep155-157-matrix-checks bac4306a475632e714f822e43ed74468e03a4aef
+eng/support-ep161-autosave-verification 7a06e76dc13aa5d98ea2d588c07b740d8fb24804
+eng/plan-queue-ideas-2026-12-07f fb72f0dc65c9352dc04ddfdab3f1e2a86cfb26af
 ```
