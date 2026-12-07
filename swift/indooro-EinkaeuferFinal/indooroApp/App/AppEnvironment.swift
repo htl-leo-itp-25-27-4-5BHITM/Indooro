@@ -1,4 +1,5 @@
 import Foundation
+import IndooroNavigation
 
 enum FeatureProfile: String {
     case pilot, full
@@ -44,6 +45,41 @@ nonisolated enum AppEnvironment {
         #endif
         return Bundle.main.object(forInfoDictionaryKey: "IndooroShadowPositioning") as? Bool ?? false
     }
+
+    /// Reine Aufloesung der Positionierungsstrategie (Reihenfolge: DEBUG-Umgebung `INDOORO_POSITIONING_STRATEGY`,
+    /// Info.plist `IndooroPositioningStrategy`, sonst `trilateration`). Eine unbekannte oder nur fuer Benchmarks
+    /// gedachte Id faellt auf `trilateration` zurueck; `warning` ist dann die eine Logzeile.
+    static func resolvePositioningStrategy(
+        infoValue: String?,
+        environment: [String: String],
+        isDebugBuild: Bool
+    ) -> (id: PositioningStrategyID, warning: String?) {
+        PositioningStrategyID.resolveForApp(
+            environment: environment,
+            infoValue: infoValue,
+            debug: isDebugBuild
+        )
+    }
+
+    /// Gewaehlte Strategie. Wird einmal je Prozess aufgeloest; ein Rueckfall wird dabei genau einmal geloggt.
+    static let positioningStrategyID: PositioningStrategyID = {
+        #if DEBUG
+        let environment = ProcessInfo.processInfo.environment
+        let isDebugBuild = true
+        #else
+        let environment: [String: String] = [:]
+        let isDebugBuild = false
+        #endif
+        let resolved = resolvePositioningStrategy(
+            infoValue: Bundle.main.object(forInfoDictionaryKey: PositioningStrategyID.infoPlistKey) as? String,
+            environment: environment,
+            isDebugBuild: isDebugBuild
+        )
+        if let warning = resolved.warning {
+            NSLog("[Positioning] %@", warning)
+        }
+        return resolved.id
+    }()
 
     /// Feldtuning der Ankunftsvorschläge. `nil` heißt: Standardwert der App (ArrivalSuggestionConfig.defaults()).
     struct ArrivalSuggestionTuning: Equatable {

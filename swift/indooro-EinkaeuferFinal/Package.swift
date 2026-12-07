@@ -15,7 +15,7 @@ let package = Package(
         .package(path: "Packages/IndooroKit")
     ],
     targets: [
-        .target(name: "IndooroPilotSupport", path: "indooroApp", sources: ["App/AppEnvironment.swift", "Utilities/PilotNetworking.swift", "Models/StudyModels.swift", "Managers/StudySessionStore.swift"]),
+        .target(name: "IndooroPilotSupport", dependencies: [.product(name: "IndooroNavigation", package: "IndooroKit")], path: "indooroApp", sources: ["App/AppEnvironment.swift", "Utilities/PilotNetworking.swift", "Models/StudyModels.swift", "Managers/StudySessionStore.swift"]),
         .testTarget(name: "IndooroPilotSupportTests", dependencies: ["IndooroPilotSupport"], path: "Tests/IndooroPilotSupportTests"),
         .target(
             name: "IndooroNavigationCore",
