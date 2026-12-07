@@ -8,7 +8,7 @@
 ## 1. Tests first
 
 - [ ] 1.1 `backend/indooro_server/src/test/java/at/htl/resource/admin/AdminProductAvailabilityResourceTest.java`: extend `openSearchDownAnswers503WithUnknownRows` and `lookupFailureAnswers503` with `code` equals `SERVICE_UNAVAILABLE`, `correlationId` not null, `title` equals `Dienst nicht erreichbar`, `instance` equals `/api/admin/products/availability`. Add `transportFailureHonoursProblemJsonAccept` (with and without the `Accept` header).
-- [ ] 1.2 Extend `requestLimitsAndMissingStoreAreRefused`: missing store gives `code` `STORE_REQUIRED`, `[]`, 501 items and an unknown store give `code` `BAD_REQUEST`, all with `status` 400 and `path`. Keep the existing `error` assertions.
+- [ ] 1.2 Extend `requestLimitsAndMissingStoreAreRefused`: missing store gives `code` `STORE_REQUIRED`, `[]`, 501 items and an unknown store give `code` `BAD_REQUEST`, all with `status` 400 and `path`. The unknown-store case needs a new stub, because `storeResolver` is an `@InjectMock`: `when(storeResolver.require(isNull(), eq("NOPE"))).thenThrow(new CatalogStoreResolver.CatalogStoreException(CatalogStoreResolver.UNKNOWN_STORE))`, then post with `storeCode=NOPE`. Keep the existing `error` assertions.
 - [ ] 1.3 Run the class: the new assertions are red because the bodies have no `code` (show the output).
 
 ## 2. Implementation
@@ -19,7 +19,7 @@
 
 ## 3. Contract
 
-- [ ] 3.1 `openspec/specs/shared-api/openapi.yaml`: the 503 of `setAdminProductAvailability` gets schema `CatalogBulkError`; keep its description. Raise `info.version` above the base value (`2026.12.07.1` or a later date; R6).
+- [ ] 3.1 `openspec/specs/shared-api/openapi.yaml`: the 503 of `setAdminProductAvailability` gets schema `CatalogBulkError`; keep its description. Raise `info.version` above the base value: after EP-123 the base is `2026.12.07`, so `2026.12.07.1` (`parseRevision` in `scripts/contract/compat-rules.mjs` accepts `YYYY.MM.DD` and `YYYY.MM.DD.N` and compares as a tuple; a lower or equal value with a changed contract is an R6 error in strict mode). If the base value differs at start, take base plus `.N+1`.
 - [ ] 3.2 `npm run contract:types` and `npm run contract:mobile`; commit the regenerated files; then `npm run contract:types:check` and `npm run contract:mobile:check`.
 - [ ] 3.3 `npm run contract:parity` (no new difference, `parity-known-diffs.json` unchanged) and `npm run contract:lint`, `npm run contract:test`.
 - [ ] 3.4 `npm run contract:breaking -- --base-ref origin/eng/integration` (needs Docker; without a daemon use `contract:breaking:static` and tag the oasdiff run `(Mensch: Docker/CI: oasdiff)`). Expected: no finding. If one appears, `npm run contract:breaking:suggest` and add one new `# @accepted` block to `api/openapi/oasdiff-accepted-breaking.txt`.
