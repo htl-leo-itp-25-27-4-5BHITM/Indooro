@@ -38,7 +38,7 @@ Non-Goals: removing or changing `routeJS`; changing the D-14 numbers or formula 
 
 ### D1. Rounding rule for small numbers (delegated, taken, to confirm)
 
-`limit = ceil(measured * 1.1)` rounded up to the next 1000 when measured is below 50000, to the next 5000 when measured is 50000 or more. Alternative A: D-14 as is (5000): limits 10000 to 20000 for the nine smallest routes, 4600 to 9000 bytes of headroom, the group would hardly be tighter than needed to hide a 5 KB growth. Alternative B: a percentage only, no rounding: limits change with every rebuild by a few bytes and PRs would fight over numbers; rounding exists to make a limit stable. Alternative C: block until the team answers (status `blocked-team`): rejected under lesson 12; the rule changes only the numbers of a new optional group and raises nothing. Chosen: 1000 below 50000, 5000 above; the switch at 50000 keeps the big editor numbers on the D-14 grid. The rule is a function of the measured value only, stated in the spec, and the implementer computes it with the helper in task 3.1 (not by hand).
+`limit = ceil(measured * 11 / 10)` in integer arithmetic (a float `measured * 1.1` turns 50000 into 55000.00000000001 and the limit into 60000), rounded up to the next 1000 when measured is below 50000, to the next 5000 when measured is 50000 or more. Alternative A: D-14 as is (5000): limits 10000 to 20000 for the nine smallest routes, 4600 to 9000 bytes of headroom, the group would hardly be tighter than needed to hide a 5 KB growth. Alternative B: a percentage only, no rounding: limits change with every rebuild by a few bytes and PRs would fight over numbers; rounding exists to make a limit stable. Alternative C: block until the team answers (status `blocked-team`): rejected under lesson 12; the rule changes only the numbers of a new optional group and raises nothing. Chosen: 1000 below 50000, 5000 above; the switch at 50000 keeps the big editor numbers on the D-14 grid. The rule is a function of the measured value only, stated in the spec, and the implementer computes it with the helper in task 3.1 (not by hand).
 
 ### D2. A second group, `routeJS` unchanged
 
@@ -59,9 +59,20 @@ A raise of one `routeOwnJS.routes` entry is a team decision (D-14: every later r
 ## Risks
 
 - Tight limits (587 bytes headroom for `Dashboard`) cause a failing PR for a legitimate 1 KB change. That is the purpose; the PR then names a TD id. Mitigation: D1 gives at least 587 bytes and the failure message names the route and the limit.
-- Build noise: the same source gives the same bytes only for the same dependency lockfile and Node/Vite version. `npm ci` and the pinned CI image make it stable; if a dependency bump moves a small page by a few hundred bytes the 10 percent plus rounding absorbs it for pages above about 6 KB, not for `Dashboard`. Accepted and listed under open questions.
+- Build noise: the same source gives the same bytes only for the same dependency lockfile and Node/Vite version. `npm ci` and the pinned CI image make it stable; if a dependency bump moves a small page by a few hundred bytes the 10 percent plus rounding absorbs it for pages above about 6 KB, not for `Dashboard`. Accepted; the procedure is D6, the rule for a bump that only re-rounds is open question 4.
 - Two similar groups: a reader may confuse them. Mitigation: header comment in `bundle-gate.mjs` and distinct message prefixes.
 - EP-142 not merged: tasks 0.1 stops if `routeJS.routes` handling is absent.
+
+### D6. Procedure when the gate fails without a source change (Dashboard headroom 587 bytes)
+
+`Dashboard` (5413 own bytes, limit 6000) has 587 raw bytes of headroom, `DiagnosticsPage` 761, `StoreCreatePage` 1322. A gate this tight can fail on a PR that changes no page: a lockfile, Vite, esbuild or Node bump can move a small chunk by a few hundred bytes, and a changed split can move a shared import between the initial set and a route. Decision of the planner (lesson 12, taken, listed below): keep the limits as computed, because a looser floor for the smallest pages would re-create the 5413-byte page with a 10000-byte limit that this change exists to avoid, and state the procedure instead of leaving it to the PR author:
+
+1. A failing `routeOwnJS` line names the route and the limit. The author re-measures the base: `git stash`/checkout of the merge base, `npm ci && npm run build && npm run check:bundle`. If the base passes and the PR fails, the PR caused it (code, lockfile or tool bump).
+2. If the cause is a source change, the PR removes the growth (lazy import, smaller dependency) or cites a TD id for the raise of that entry.
+3. If the cause is a lockfile or tool bump and the own bytes of a route rise, that is a raise: the routine does not edit the number. The PR is marked `blocked-team` with the old and new measured values and is not merged until a TD id exists (D-14: every later raise is a team decision). A bump that only lowers or leaves the values is merged without a TD id; lowering a limit to measured plus 10 percent is allowed in the same PR.
+4. The PR text names which of the three cases applies; the reviewer checks the base measurement, not the author's claim.
+
+This is a human step and no scenario tests it; the three tested properties are the exact-limit pass, the limit-plus-one fail and the message that names route and limit.
 
 ## Migration
 
@@ -72,4 +83,5 @@ None. Optional JSON key; only `check-bundle-budget.mjs`, `bundle-gate.mjs` and t
 1. Rounding rule for small numbers (D1): plus 10 percent, rounded up to the next 1000 below 50000 and to the next 5000 from 50000. Taken by the planner under lesson 12 (the owner delegated bundle numbers on 2026-12-06); listed for confirmation before `main`. If the team prefers 5000 everywhere or another step, only the table and the helper change.
 2. Whether `routeOwnJS` becomes a second hard gate beside `routeJS` (this change) or later replaces it once the team trusts it.
 3. Whether a page without an entry should fail instead of warn (carried over from EP-142 open question 2).
-4. Whether a lockfile or Vite bump may re-measure and lower or re-round small limits in one PR without a TD id when no number rises.
+4. Whether a lockfile or Vite bump may re-measure and lower or re-round small limits in one PR without a TD id when no number rises. Until the team answers, D6 applies: lowering is allowed, any rise needs a TD id and the PR waits.
+5. Whether the smallest pages (`Dashboard`, `DiagnosticsPage`, `StoreCreatePage`, headroom 587 to 1322 bytes) should get a minimum headroom (for example 1000 bytes) at the price of a looser limit; not taken here.
