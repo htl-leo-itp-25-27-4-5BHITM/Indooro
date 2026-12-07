@@ -432,7 +432,8 @@ const ORIGIN_ALIASES: Record<string, DataOrigin> = {
 
 /** One origin cell or field: a spelling of the five origins, `unrecognised`, or `undefined` for empty / non-text. */
 function parseOriginCell(raw: unknown): DataOrigin | "unrecognised" | undefined {
-  if (typeof raw !== "string") return undefined;
+  if (raw === undefined || raw === null) return undefined;
+  if (typeof raw !== "string") return "unrecognised"; // a JSON number, boolean or object is a statement we cannot read: never ignore it
   const o = raw.trim().toLowerCase();
   if (o === "") return undefined;
   return Object.hasOwn(ORIGIN_ALIASES, o) ? ORIGIN_ALIASES[o] : "unrecognised";
@@ -449,7 +450,7 @@ class MetaCollector {
     const o = parseOriginCell(origin);
     if (o === undefined) return;
     if (o === "unrecognised") {
-      const raw = String(origin).trim();
+      const raw = typeof origin === "string" ? origin.trim() : JSON.stringify(origin);
       if (!this.unrecognised.includes(raw)) this.unrecognised.push(raw);
       this.origins.add("unknown");
     } else this.origins.add(o);

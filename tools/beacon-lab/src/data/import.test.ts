@@ -327,6 +327,13 @@ describe("JSON import", () => {
       expect(codes(o)).toContain("mixed-origin-column");
     });
 
+    it("a non-text JSON origin value is unrecognised, not ignored", async () => {
+      const text = JSON.stringify({ samples: [0, 1].map((t) => ({ t, beaconId: "A", rssi: -70, origin: t === 0 ? "real" : 1 })) });
+      const o = await runImport({ fileName: "n.json", text, knownBeaconIds: KNOWN });
+      expect(o.suggested?.origin).toBe("unknown");
+      expect(codes(o)).toContain("origin-column-unrecognised");
+    });
+
     it("JSON root unrecognised is unknown", async () => {
       const o = await runImport({ fileName: "u.json", text: jsonDoc("banana"), knownBeaconIds: KNOWN });
       expect(o.suggested?.origin).toBe("unknown");
