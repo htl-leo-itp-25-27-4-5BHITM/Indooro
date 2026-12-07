@@ -5,7 +5,7 @@
 
 ## 1. Test first
 
-- [ ] 1.1 Create `tools/sim-lab/tests/test_planner_ci_paths.py` (line-based parser as in `tests/storegen/test_parity_ci_paths.py`, no PyYAML; reuse its `_block_paths` idea, copy the 20 lines, do not import from another test module): `covered(path, entries)` is true for an exact entry or an entry ending in `/**` that is a prefix. Tests: (a) for `push` and `pull_request`, `PLANNER_REL` (from `indooro_sim.bench.families`), `scripts/beacon-planner/selection.py` and the repo-relative `DEFAULT_RULE` (from `indooro_sim.optimize.candidates`, via `relative_to(REPO_ROOT)`) are covered; (b) negative control: `covered` on a text without the entry reports the path (scenario "Filter removed").
+- [ ] 1.1 Create `tools/sim-lab/tests/test_planner_ci_paths.py` (line-based parser as in `tests/storegen/test_parity_ci_paths.py`, no PyYAML; reuse its `_block_paths` idea, copy the 20 lines, do not import from another test module; import `REPO_ROOT` with `from conftest import REPO_ROOT` as the other top-level tests do, e.g. `tests/test_channel_vectors.py:17`, because `tests/` has no `__init__.py`; the relative `.conftest` import of `storegen/` does not work there): `covered(path, entries)` is true for an exact entry or an entry ending in `/**` that is a prefix. Tests: (a) for `push` and `pull_request`, `PLANNER_REL` (from `indooro_sim.bench.families`), `scripts/beacon-planner/selection.py` and the repo-relative `DEFAULT_RULE` (from `indooro_sim.optimize.candidates`, via `relative_to(REPO_ROOT)`) are covered; (b) negative control: `covered` on a text without the entry reports the path (scenario "Filter removed").
 - [ ] 1.2 `cd tools/sim-lab && pytest tests/test_planner_ci_paths.py -q` is red on the current workflow (quote the failure).
 
 ## 2. Workflow
