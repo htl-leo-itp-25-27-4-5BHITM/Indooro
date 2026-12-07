@@ -1,15 +1,15 @@
 ## 0. Preconditions
 
 - [ ] 0.1 Branch `eng/drop-unassertable-process-scenarios-from-specs` from `eng/integration`; PR against `eng/integration`. Merge `eng/integration` first. Lane `docs`: no other `docs` change in progress (`docs/engineering/backlog.yaml`).
-- [ ] 0.2 Confirm the inventory still holds: `grep -c '\*\*fehlt\*\*' docs/engineering/routine/SCENARIO-MATRIX.md` (18 at planning time, `5313b423`). Other rows turned green since: drop them from the lists below, do not add rows. Another change added `fehlt` rows: leave them, add them to design.md.
+- [ ] 0.2 Merge `eng/integration`, then recount: `grep -c '\*\*fehlt\*\*' docs/engineering/routine/SCENARIO-MATRIX.md` (18 at planning time, `5313b423`). Rows that turned green since: drop them from the lists below. New `fehlt` rows added by others: they are not dropped here; they must be listed in `allowedFehlt` (task 1.1) only after review confirms they are assertable (class b), and are named in design.md.
 - [ ] 0.3 Hand-over note in the PR description: archive this change before `fix-positioning-pipeline-defects`, `add-belegplan-pdf-catalog-import`, `add-guidance-instructions-model`, `add-ios-offline-store-package-client`, `add-shopper-list-refresh-by-ids`, `add-ios-offer-stop-in-route` (design.md, Risks). Never run `openspec archive`.
 
 ## 1. Tests first: matrix check
 
-- [ ] 1.1 Create `scripts/docs/scenario-matrix-check.json` with `dropped` = the 12 rows of design.md (`{"change": "EP-04", "scenario": "Single-beacon proximity fallback is shown"}`, `EP-22` x2, `EP-40` x3, `EP-74` x2, `EP-79` x2, `EP-80` x2) and `maxFehlt` = 6.
-- [ ] 1.2 Create `scripts/docs/check-scenario-matrix.test.mjs` (`node:test`, temp-dir fixtures like `check-technology-study.test.mjs`): fails on a dropped row present; fails when body `fehlt` count exceeds `maxFehlt`; fails when the Summary `fehlt` column differs from the body count; passes on a clean fixture; exit codes 0, 1, 2 (usage).
+- [ ] 1.1 Create `scripts/docs/scenario-matrix-check.json` with `dropped` = the 12 rows of design.md (`{"change": "EP-04", "scenario": "Single-beacon proximity fallback is shown"}`, `EP-22` x2, `EP-40` x3, `EP-74` x2, `EP-79` x2, `EP-80` x2) and `allowedFehlt` = the class b rows still `fehlt` after the merge-up of task 0.2 (6 at planning time, by `{change, scenario}`). After the merge-up, recount: every `fehlt` row not in `dropped` must be in `allowedFehlt`, or be classified in design.md first.
+- [ ] 1.2 Create `scripts/docs/check-scenario-matrix.test.mjs` (`node:test`, temp-dir fixtures like `check-technology-study.test.mjs`): fails on a dropped row present; fails when a `fehlt` row not in `allowedFehlt` exists; fails when the Summary `fehlt` column differs from the body count; passes on a clean fixture; exit codes 0, 1, 2 (usage).
 - [ ] 1.3 Create `scripts/docs/check-scenario-matrix.mjs` (Node built-ins only; usage `node scripts/docs/check-scenario-matrix.mjs [--matrix <file>] [--config <file>]`; defaults are the two real files).
-- [ ] 1.4 Run `node scripts/docs/check-scenario-matrix.mjs`; it MUST fail on the unchanged matrix (12 dropped rows present, 18 above ceiling 6). Quote the output in the PR. This is the red state.
+- [ ] 1.4 Run `node scripts/docs/check-scenario-matrix.mjs`; it MUST fail on the unchanged matrix (the 12 dropped rows are present). Quote the output in the PR. This is the red state.
 - [ ] 1.5 `node --test "scripts/docs/*.test.mjs"` passes.
 
 ## 2. Spec edits in the unarchived changes
@@ -26,7 +26,7 @@ Each edit deletes the named `#### Scenario:` blocks and adds the sentence given 
 ## 3. Matrix update
 
 - [ ] 3.1 In `docs/engineering/routine/SCENARIO-MATRIX.md` delete the 12 rows of design.md rows 1-12; in the Summary table lower `Scenarios` and `fehlt` for EP-04 (-1, -1), EP-22 (-2, -2), EP-40 (-3, -3), EP-74 (-2, -2), EP-79 (-2, -2), EP-80 (-2, -2). Add under the Summary one line: "Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 12 rows, listed in `scripts/docs/scenario-matrix-check.json`."
-- [ ] 3.2 Add the row `EP-127` for the added scenario of this change: requirement `iOS app consumes a fixed set of anonymous routes`, scenario `Store list request is built`, test `IndooroNetworkingTests/EndpointRequestTests::testListStores`. Count it in the Summary row of EP-127 (1 scenario, covered).
+- [ ] 3.2 Add the row `EP-127` for the added scenario of this change: requirement `iOS app consumes a fixed set of anonymous routes`, scenario `Store list request is built`, test `IndooroNetworkingTests/EndpointRequestTests::testListStores`. Count it in the Summary row of EP-127 (1 scenario, covered). Add the Summary row `EP-127 drop-unassertable-process-scenarios-from-specs | 1 | 1 | 0 | 0 | 0` (scenarios 1, covered 1, tagged 0, fehlt 0, partial 0) so that the Summary equals the body.
 - [ ] 3.3 `node scripts/docs/check-scenario-matrix.mjs` passes (green). `grep -c '\*\*fehlt\*\*'` prints 6; the six rows are EP-68 x2 (EP-125), EP-49, EP-80 `The item becomes a stop`, EP-104, EP-110.
 
 ## 4. CI wiring
