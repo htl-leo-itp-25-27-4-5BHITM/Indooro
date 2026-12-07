@@ -33,6 +33,21 @@ The admin UI SHALL open the store layout editor in a read-only mode when the sig
 - **WHEN** the user opens the editor of a store they may change, or an `admin` opens the legacy global editor
 - **THEN** all editing, save and publish controls behave as before and no read-only message is shown
 
+#### Scenario: Canvas toolbar and inspector offer no edit action
+- **GIVEN** a viewer has selected an element in the read-only editor
+- **WHEN** the viewer looks at the canvas toolbar, the clipboard row and the inspector
+- **THEN** no undo, redo, copy-paste, align, duplicate, rotate or delete button exists, and the inspector shows x, y, width, height, rotation, category and label as text
+
+#### Scenario: A change that slips past the UI is dropped
+- **GIVEN** a read-only editor with a loaded layout
+- **WHEN** any code path asks the editor state to replace the document (command, undo, redo or import)
+- **THEN** the document keeps its loaded value and the history stays empty, while a selection-only change is applied
+
+#### Scenario: Reason is announced
+- **GIVEN** a viewer opens the read-only editor with a screen reader
+- **WHEN** the page is loaded and the viewer moves focus to the canvas
+- **THEN** the message that the role may only read is exposed as a status and as the description of the canvas
+
 #### Scenario: Version list offers no restore to a viewer
 - **GIVEN** a viewer on the editor page with two saved versions
 - **WHEN** the version list is shown
