@@ -228,7 +228,7 @@ def assemble(m: dict, suite: str, results: Sequence[dict], strategies: Sequence[
 def run_suite(m: dict, suite: str, binary: Path, strategies: Optional[Sequence[str]] = None, seeds_limit: Optional[int] = None,
               jobs: int = 1, work: Optional[Path] = None, keep_replay: Optional[Path] = None, keep_going: bool = False,
               external_result: Optional[dict] = None, resamples: Optional[int] = None, progress=None,
-              verify_families: bool = True) -> Tuple[dict, dict, List[str]]:
+              verify_families: bool = True, provenance: Optional[dict] = None) -> Tuple[dict, dict, List[str]]:
     """Returns (result, run info with timing, failures)."""
     strategies = tuple(strategies) if strategies else tuple(m["suites"][suite]["strategies"])
     specs = C.expand(m, suite, seeds_limit)
@@ -270,7 +270,7 @@ def run_suite(m: dict, suite: str, binary: Path, strategies: Optional[Sequence[s
     blind = {"runs": len(results), "truthLinesPassed": sum(r["truthLinesPassed"] for r in results),
              "truthLinesRemoved": sum(r["truthLinesRemoved"] for r in results)}
     checks = A.run_checks(m, suite, strategies, blind=blind, external_result=external_result, verify_families=verify_families)
-    result = assemble(m, suite, results, strategies, R.identity(binary), checks, resamples)
+    result = assemble(m, suite, results, strategies, R.attach_provenance(R.identity(binary), provenance), checks, resamples)
     info = {"schema": "indooro-benchmark-run/1", "origin": ORIGIN, "suite": suite, "recordings": len(results),
             "strategies": list(strategies), "wallSeconds": round(time.perf_counter() - t0, 3), "jobs": jobs,
             "generateSeconds": round(sum(r["timing"]["generateS"] for r in results), 3),

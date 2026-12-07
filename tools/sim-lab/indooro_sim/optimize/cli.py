@@ -83,12 +83,13 @@ def optimize(a, progress=None, runner=None) -> List[str]:
     identity = None
     if full:
         binary = R.discover(a.replay_bin)
+        provenance = R.verify(binary, a.replay_provenance)
         known = R.known_strategies(binary)
         strategies = list(a.strategy) if a.strategy else list(suite.strategies) + [s for s in suite.optional_strategies if s in known]
         unknown = [s for s in strategies if s not in known]
         if unknown:
             raise PI.PlanEvalError("E_STRATEGY_UNKNOWN", f"unknown strategy {', '.join(unknown)}; the replay binary knows: {', '.join(known)}")
-        identity = R.identity(binary)
+        identity = R.attach_provenance(R.identity(binary), provenance)
         held_suite = PS.load_suite(suite.held_out_suite)
         clash = sorted(set(suite.seeds) & set(held_suite.seeds))
         if clash:
@@ -170,6 +171,7 @@ def register(sub) -> None:
     p.add_argument("--seed", type=int, default=1, help="seeds the bootstrap and tie-breaks only")
     p.add_argument("--jobs", type=int, default=1)
     p.add_argument("--replay-bin", help="path to indooro-replay (default: $INDOORO_REPLAY_BIN)")
+    R.add_option(p)
     p.add_argument("--work", help="work directory (default: a temporary directory)")
     p.add_argument("--verbose", action="store_true")
     p.add_argument("--out", required=True)
