@@ -47,7 +47,7 @@
 ## 7. Verification and hand-over
 
 - [ ] 7.1 `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift test` green (all targets), the new test classes listed in the PR description with their case counts.
-- [ ] 7.2 `npx -y @fission-ai/openspec@1.3.1 validate add-positioning-outlier-and-stale-beacon-handling --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict` pass.
+- [x] 7.2 `npx -y @fission-ai/openspec@1.3.1 validate add-positioning-outlier-and-stale-beacon-handling --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict` pass.
 - [ ] 7.3 Update the status of this change in `docs/engineering/backlog.yaml` and tick the tasks; short status note in the PR (groups merged, replay table, open local tasks), pushed on branch `eng/add-positioning-outlier-and-stale-beacon-handling`.
 
 ## 8. Archive
