@@ -47,7 +47,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-50 unify-api-error-model | 19 | 19 | 0 | 0 | 0 |
 | EP-51 add-backend-observability | 28 | 28 | 0 | 0 | 0 |
 | EP-52 add-layout-publish-workflow | 14 | 14 | 0 | 0 | 0 |
-| EP-53 add-beacon-plan-review-ui | 19 | 18 | 0 | 0 | 1 |
+| EP-53 add-beacon-plan-review-ui | 19 | 19 | 0 | 0 | 0 |
 | EP-54 add-editor-undo-redo-and-autosave | 12 | 12 | 0 | 0 | 0 |
 | EP-56 add-admin-ui-e2e-suite | 10 | 4 | 6 | 0 | 0 |
 | EP-58 add-synthetic-store-generator | 21 | 21 | 0 | 0 | 0 |
@@ -103,7 +103,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-131 make-aisle-label-at-total-for-non-finite-input | 3 | 3 | 0 | 0 | 0 |
 | EP-119 consolidate-backend-test-service-reachability-probes | 8 | 5 | 0 | 0 | 3 |
 | EP-121 stabilize-ios-store-card-opening-in-ui-tests | 7 | 4 | 0 | 1 | 2 |
-| **Total** | 1628 | 1503 | 54 | 5 | 66 |
+| **Total** | 1628 | 1504 | 54 | 5 | 65 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -1900,7 +1900,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-53 | Plan review shows simulated figures with the label and without a verdict | Field checks always visible | admin-ui/tests/browser/editor-plan-review.spec.ts "the label comes first and a valid report shows simulated figures without touching the draft" (details "Noch im Feld zu prüfen" has attribute open); admin-ui/src/editor/planReport.test.ts "a valid sample ..." (6 remainingFieldChecks read) |
 | EP-53 | Editor tells whether the report matches the open draft | Draft equals the evaluated plan | admin-ui/src/editor/planReport.test.ts "matchDraft: matched"; admin-ui/src/editor/planReportView.test.ts "match line texts"; admin-ui/tests/browser/editor-plan-review.spec.ts "matching draft: layer drawn in three steps, hatch only on the top step, 0.20 listed but not drawn" (layer available) |
 | EP-53 | Editor tells whether the report matches the open draft | Beacon moved after the evaluation | admin-ui/tests/browser/editor-plan-review.spec.ts "moving a beacon after loading turns the line to 'weicht ab' and marks the figures veraltet"; admin-ui/src/editor/planReport.test.ts "matchDraft: tolerance 0.01 m, moved, missing, extra and unidentified beacons" |
-| EP-53 | Editor tells whether the report matches the open draft | Drag in progress | partial: admin-ui/src/editor/planReport.test.ts "matchDraft sees a drag preview because it only reads the elements it is given" proves the function; no browser test drags a beacon and reads the line during the drag |
+| EP-53 | Editor tells whether the report matches the open draft | Drag in progress | admin-ui/tests/browser/editor-plan-review.spec.ts "while a beacon is dragged and not yet released the line already says 'weicht ab'" (pointer held down: line and "veraltet" shown, undo still disabled; after release the line stays); admin-ui/src/editor/planReport.test.ts "matchDraft sees a drag preview because it only reads the elements it is given" |
 | EP-53 | Editor tells whether the report matches the open draft | Different grid | admin-ui/tests/browser/editor-plan-review.spec.ts "a different grid and an empty draft deviate" (both grid sizes named); admin-ui/src/editor/planReport.test.ts "matchDraft: a different grid never fits" |
 | EP-53 | Weak zones and critical beacons are shown as a view-only layer with a text equivalent | Three steps | admin-ui/src/editor/planReportView.test.ts "layer: three steps, hatch only on the top step, 0.20 listed but not drawn"; admin-ui/tests/browser/editor-plan-review.spec.ts "matching draft: layer drawn in three steps, hatch only on the top step, 0.20 listed but not drawn" |
 | EP-53 | Weak zones and critical beacons are shown as a view-only layer with a text equivalent | Cell at or below the hot-spot share | admin-ui/src/editor/planReportView.test.ts "layer: three steps, hatch only on the top step, 0.20 listed but not drawn"; admin-ui/tests/browser/editor-plan-review.spec.ts same test (0.20 listed, not drawn) |
