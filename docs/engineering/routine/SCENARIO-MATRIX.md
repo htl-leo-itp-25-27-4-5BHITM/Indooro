@@ -96,7 +96,8 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-85 add-read-only-editor-mode-for-viewers | 10 | 6 | 0 | 0 | 4 |
 | EP-90 add-layout-version-retention | 19 | 17 | 0 | 0 | 2 |
 | EP-127 drop-unassertable-process-scenarios-from-specs | 1 | 1 | 0 | 0 | 0 |
-| **Total** | 1577 | 1456 | 54 | 6 | 61 |
+| EP-118 extend-pdf-decoded-size-guard-to-patterns-and-type3 | 8 | 7 | 0 | 0 | 1 |
+| **Total** | 1585 | 1463 | 54 | 6 | 62 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -2282,3 +2283,18 @@ Status in-progress (PR open). Quelle: Test gelesen, `swift/indooro-EinkaeuferFin
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
 | EP-127 | iOS app consumes a fixed set of anonymous routes | Store list request is built | IndooroNetworkingTests/EndpointRequestTests::testListStores (GET, path `/mobile/stores`, `httpBody` nil, retry `.idempotentRead`) |
+
+## EP-118 extend-pdf-decoded-size-guard-to-patterns-and-type3
+
+Status merged-open-human-tasks (task 0.3 Mensch). Scope narrowed to font programs and Type 3 glyph procedures; also fixes the EP-108 JPEG2000 regression (raw COS XObject walk). Quelle: Suche im Testcode, Test gelesen; PR #508.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-118 | The decoded-size guard covers Type 3 glyph procedures and embedded font programs | Type 3 glyph procedure bomb is rejected | service/PdfImportServiceBudgetTest::type3GlyphProcedureBombIsRejectedAsMemory (`parseDetailed` and `importFromPdf` both throw reason MEMORY; an OutOfMemoryError would fail the test) |
+| EP-118 | The decoded-size guard covers Type 3 glyph procedures and embedded font programs | Embedded font program bomb is rejected | service/PdfImportServiceBudgetTest::fontFileBombIsRejectedAsMemory (`/FontFile2`, MEMORY); ::type0DescendantFontBombIsRejectedAsMemory (descendant font, MEMORY); ::fontInsideFormBombIsRejectedAsMemory (font in form resources, MEMORY) |
+| EP-118 | The decoded-size guard covers Type 3 glyph procedures and embedded font programs | Cycle and nesting of forms with fonts are rejected | service/PdfImportServiceBudgetTest::formCycleWithFontIsRejectedAsMemory (self-reachable form, MEMORY); ::fontChainOver16IsRejectedAsMemory (17 nested forms, MEMORY) |
+| EP-118 | The decoded-size guard covers Type 3 glyph procedures and embedded font programs | Legitimate fonts below the caps are parsed | partial: service/PdfImportServiceBudgetTest::sharedFontOnFiftyPagesIsCountedOnce asserts parse without exception for 50 pages sharing one 3 MiB font (would exceed 128 MiB if counted per use), but does not assert the total of about 3 MiB; the Type 3 part of the scenario is in a different PDF (::legitimateType3FontIsParsed) |
+| EP-118 | The decoded-size guard covers Type 3 glyph procedures and embedded font programs | Total cap applies across fonts and pages | service/PdfImportServiceBudgetTest::distinctFontsSumOverTheTotalCap (six pages with six distinct 25 MiB fonts, MEMORY) |
+| EP-118 | The decoded-size guard covers Type 3 glyph procedures and embedded font programs | Stream kinds the stripper does not read are not rejected | service/PdfImportServiceBudgetTest::patternAndImageStreamsAreNotDecoded (tiling pattern and image of 200 MiB each parse without exception) |
+| EP-118 | The decoded-size guard covers Type 3 glyph procedures and embedded font programs | Every glyph procedure counts, also when the shown code has a width | service/PdfImportServiceBudgetTest::type3ProcedureWithWidthsIsNotDecoded (20 MiB procedure with `/Widths` parses, 200 MiB procedure MEMORY) |
+| EP-118 | The decoded-size guard covers Type 3 glyph procedures and embedded font programs | Images are never decoded by the guard | service/PdfImportServiceBudgetTest::repositoryBelegplanPdfsAreParsed (`Demo_Belegplan.pdf` and `Belegplan_ocr.pdf` parse without exception) |
