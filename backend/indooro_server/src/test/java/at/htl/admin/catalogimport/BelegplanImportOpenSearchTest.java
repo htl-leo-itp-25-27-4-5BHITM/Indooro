@@ -23,8 +23,6 @@ import org.junit.jupiter.api.TestInstance;
 import org.opensearch.client.opensearch.OpenSearchClient;
 
 import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.net.Socket;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
@@ -95,7 +93,7 @@ class BelegplanImportOpenSearchTest {
 
     @BeforeAll
     void setUp() throws IOException {
-        reachable = isReachable(configuredPort());
+        reachable = OpenSearchAvailability.probe(configuredPort());
         if (!reachable) {
             return;
         }
@@ -224,14 +222,5 @@ class BelegplanImportOpenSearchTest {
         String raw = System.getenv(ENV_PORT);
         if (raw == null || raw.isBlank()) raw = System.getProperty(ENV_PORT);
         return (raw == null || raw.isBlank()) ? 9200 : Integer.parseInt(raw.trim());
-    }
-
-    private static boolean isReachable(int port) {
-        try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress("localhost", port), 500);
-            return true;
-        } catch (IOException e) {
-            return false;
-        }
     }
 }

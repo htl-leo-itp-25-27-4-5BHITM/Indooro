@@ -1,6 +1,7 @@
 package at.htl.admin.repository;
 
 import at.htl.admin.entity.OfferStatus;
+import at.htl.testsupport.ServiceProbe;
 import at.htl.admin.entity.StoreOfferEntity;
 import at.htl.admin.service.OfferRules;
 import io.quarkus.test.junit.QuarkusTest;
@@ -17,8 +18,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 
 import java.math.BigDecimal;
-import java.net.InetSocketAddress;
-import java.net.Socket;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -69,12 +68,7 @@ class StoreOfferRepositoryPostgresTest {
     private static boolean reachable() {
         String host = System.getenv().getOrDefault("DB_HOST", "localhost");
         int port = Integer.parseInt(System.getenv().getOrDefault("DB_PORT", "5432"));
-        try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress(host, port), 1000);
-            return true;
-        } catch (Exception e) {
-            return false;
-        }
+        return ServiceProbe.isReachable(host, port, 1000);
     }
 
     @BeforeEach
