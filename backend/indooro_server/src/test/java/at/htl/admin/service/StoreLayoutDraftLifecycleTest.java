@@ -423,7 +423,7 @@ class StoreLayoutDraftLifecycleTest {
         assertEquals("Max Muster", record.publishedByLabel);
         assertNotNull(record.publishedAt);
         assertEquals(LayoutVersionStatus.ARCHIVED, active.status);
-        verify(adminService.auditLogService).log(eq("LAYOUT"), eq(draft.id), eq("ACTIVATE"),
+        verify(adminService.auditLogService).log(any(AuditScope.class), eq("LAYOUT"), eq(draft.id), eq("ACTIVATE"),
                 eq("Layout-Version veröffentlicht"), any(), any());
     }
 
@@ -440,7 +440,7 @@ class StoreLayoutDraftLifecycleTest {
         assertEquals(4, publications.get(0).previousVersionNo);
         assertNull(publications.get(0).note);
         assertEquals(LayoutVersionStatus.ARCHIVED, active.status);
-        verify(adminService.auditLogService).log(eq("LAYOUT"), eq(archived.id), eq("ACTIVATE"),
+        verify(adminService.auditLogService).log(any(AuditScope.class), eq("LAYOUT"), eq(archived.id), eq("ACTIVATE"),
                 eq("Layout-Version zurückgerollt"), any(), any());
     }
 

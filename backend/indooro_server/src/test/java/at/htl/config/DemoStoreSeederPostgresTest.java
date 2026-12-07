@@ -230,6 +230,7 @@ class DemoStoreSeederPostgresTest {
             }
         };
         Thread.currentThread().setContextClassLoader(serving);
+        long seedAuditsBefore = count("select count(*) from audit_logs where actor_subject = 'system:demo-seed'");
         List<LogRecord> logs;
         try {
             logs = captureLogs(() -> assertEquals(Result.INVALID_SEED, seeder.run(true, false, false)));
@@ -244,7 +245,7 @@ class DemoStoreSeederPostgresTest {
         assertEquals(0L, count("select count(*) from regions where code like 'SYNTH-%'"));
         assertEquals(0L, count("select count(*) from beacons where beacon_code like 'SYNTH-%'"));
         assertEquals(0L, count("select count(*) from layout_versions"));
-        assertEquals(0L, count("select count(*) from audit_logs where actor_subject = 'system:demo-seed'"));
+        assertEquals(seedAuditsBefore, count("select count(*) from audit_logs where actor_subject = 'system:demo-seed'"));
     }
 
     @Test
