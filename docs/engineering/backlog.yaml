@@ -122,16 +122,18 @@ changes:
   - {id: consolidate-backend-test-service-reachability-probes, ep: EP-119, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [EP-115], soft: [EP-86, EP-92, EP-110], status: in-progress}
   - {id: fix-no-truth-warning-for-continuous-only-recordings, ep: EP-120, program: quality, wave: 6, cloud: 1, lane: field, depends_on: [EP-64, EP-03], soft: [EP-101, EP-65], status: merged-open-human-tasks}
   - {id: make-by-ids-endpoint-init-non-trapping, ep: EP-117, program: quality, wave: 6, cloud: 2, lane: swift, depends_on: [EP-79], soft: [], status: ready}
-  - {id: return-problem-envelope-for-admin-bulk-and-index-errors, ep: EP-123, program: platform, wave: 6, cloud: 1, lane: backend-platform, depends_on: [EP-50], soft: [EP-67], status: in-progress}
-  - {id: make-aisle-label-at-total-for-non-finite-input, ep: EP-131, program: simulation, wave: 6, cloud: 1, lane: beaconlab, depends_on: [EP-87], soft: [], status: in-progress}
-  - {id: return-problem-envelope-for-availability-bulk-errors, ep: EP-128, program: platform, wave: 6, cloud: 1, lane: backend-platform, depends_on: [EP-123], soft: [EP-50, EP-67], status: ready-after-deps}
-  - {id: prove-jqwik-shrinking-and-seed-replay, ep: EP-125, program: quality, wave: 6, cloud: 1, lane: backend-platform, depends_on: [EP-68], soft: [EP-86, EP-92], status: ready}
+  - {id: return-problem-envelope-for-admin-bulk-and-index-errors, ep: EP-123, program: platform, wave: 6, cloud: 1, lane: backend-platform, depends_on: [EP-50], soft: [EP-67], status: merged-open-human-tasks}
+  - {id: make-aisle-label-at-total-for-non-finite-input, ep: EP-131, program: simulation, wave: 6, cloud: 1, lane: beaconlab, depends_on: [EP-87], soft: [], status: merged-open-human-tasks}
+  - {id: return-problem-envelope-for-availability-bulk-errors, ep: EP-128, program: platform, wave: 6, cloud: 1, lane: backend-platform, depends_on: [EP-123], soft: [EP-50, EP-67], status: ready}
+  - {id: prove-jqwik-shrinking-and-seed-replay, ep: EP-125, program: quality, wave: 6, cloud: 1, lane: backend-platform, depends_on: [EP-68], soft: [EP-86, EP-92], status: in-progress}
   - {id: drop-unassertable-process-scenarios-from-specs, ep: EP-127, program: quality, wave: 6, cloud: 1, lane: docs, depends_on: [], soft: [EP-125, EP-04, EP-22, EP-40, EP-74, EP-79, EP-80], status: merged}
-  - {id: make-runaway-pdf-parse-threads-visible, ep: EP-126, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-108], soft: [EP-118], status: in-progress}
+  - {id: make-runaway-pdf-parse-threads-visible, ep: EP-126, program: digitalization, wave: 6, cloud: 1, lane: catalog, depends_on: [EP-108], soft: [EP-118], status: merged-open-human-tasks}
   - {id: add-ios-offline-store-detection-from-stored-packages, ep: EP-89, program: shopper, wave: 6, cloud: 2, lane: swift, depends_on: [EP-74], soft: [EP-73, EP-14, EP-75, EP-76], status: ready}
   - {id: add-ci-gates-for-simulated-outputs, ep: EP-84, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [], soft: [EP-62, EP-09, EP-58, EP-83, EP-94, EP-107], status: ready}
   - {id: stabilize-ios-store-card-opening-in-ui-tests, ep: EP-121, program: quality, wave: 6, cloud: 2, lane: swift, depends_on: [], soft: [EP-78, EP-80], status: in-progress}
   - {id: run-lab-parallel-load-check-nightly, ep: EP-134, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [EP-103], soft: [EP-84], status: ready}
+  - {id: bound-retention-lock-wait-per-store, ep: EP-129, program: platform, wave: 6, cloud: 1, lane: backend-platform, depends_on: [EP-90], soft: [EP-123, EP-128], status: ready}
+  - {id: scan-benchmark-docs-for-production-claims, ep: EP-136, program: quality, wave: 6, cloud: 1, lane: docs, depends_on: [EP-70], soft: [EP-84], status: in-progress}
 lanes:
   swift: "swift/indooro-EinkaeuferFinal/** : one writing session at a time"
   spatial: "spatial/** plus the conformance runners in each language"
