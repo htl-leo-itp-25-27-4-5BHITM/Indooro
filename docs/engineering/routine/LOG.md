@@ -501,3 +501,5 @@ CLAIM 2026-12-07T03:16Z label-lab-aisle-figure-in-csv-export session_01HmikhP6jq
 MERGE-READY 2026-12-07T03:16Z #540 (EP-136, head 2da865c8, Docs check green, independent review APPROVE with 14 mutations) -> slot 03:30Z session_01HmikhP6jqYiawLid3xN1E8
 CLAIM 2026-12-07T03:17Z run-sim-lab-checks-when-beacon-planner-changes(EP-138, planning) session_01HmikhP6jqYiawLid3xN1E8
 CLAIM 2026-12-07T03:17Z limit-admin-ui-route-js-in-bundle-budget(EP-142, planning) session_01HmikhP6jqYiawLid3xN1E8
+DONE  2026-12-07T03:27Z consolidate-backend-test-service-reachability-probes pr=525 tests=CI backend-test green after each of 3 integration merges (last 2401e8b0; job 146353010858: every converted class Skipped 0, suite 1906/0/0/1), contract green, local mvn verify 1906/0/0/2skip, parity 0 unknown; review approve (guard mutation fails 3); orchestrator converted CompoundWordListIndexVersionTest from #527 (guard would have failed after merge); matrix rows 8 (5/0/0/3); open Mensch 4.4
+CLAIM 2026-12-07T03:27Z add-ci-gates-for-simulated-outputs session_01HmikhSWae26L55rnXdMwrf (ci lane free after EP-119)

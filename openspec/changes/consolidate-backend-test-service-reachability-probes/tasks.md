@@ -30,6 +30,6 @@
 ## 4. Docs and final verification
 
 - [x] 4.1 Run the backend suite as CI does: `cd backend/indooro_server && STORE_ISOLATION_OPENSEARCH_PORT=9201 CI=true ./mvnw -B verify` with OpenSearch and PostgreSQL up (Docker, as `ci.yaml` job `backend-test`). Covered by the CI job of task 3.2 when it is green on the last head; then tick with that run number. `(Lokal: Docker)` only if CI could not run it. Covered by CI `backend-test` job 146353010858 (task 3.2) and the writer's local run (1906/0/0/2 skips).
-- [ ] 4.2 Add rows for this change's scenarios to `docs/engineering/routine/SCENARIO-MATRIX.md` (matrix agent, in the `DONE` bookkeeping commit).
+- [x] 4.2 Add rows for this change's scenarios to `docs/engineering/routine/SCENARIO-MATRIX.md` (matrix agent, in the `DONE` bookkeeping commit).
 - [x] 4.3 `npx -y @fission-ai/openspec@1.3.1 validate consolidate-backend-test-service-reachability-probes --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
 - [ ] 4.4 (Mensch: Team) Answer the open questions of `design.md` (PerfOpenSearch decision, PostgreSQL inline CI decisions, HTTP probes in the guard, `@RequiresOpenSearch`).

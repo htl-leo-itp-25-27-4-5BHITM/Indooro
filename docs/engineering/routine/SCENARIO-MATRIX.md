@@ -101,7 +101,8 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-123 return-problem-envelope-for-admin-bulk-and-index-errors | 6 | 4 | 0 | 0 | 2 |
 | EP-126 make-runaway-pdf-parse-threads-visible | 5 | 5 | 0 | 0 | 0 |
 | EP-131 make-aisle-label-at-total-for-non-finite-input | 3 | 3 | 0 | 0 | 0 |
-| **Total** | 1613 | 1494 | 54 | 4 | 61 |
+| EP-119 consolidate-backend-test-service-reachability-probes | 8 | 5 | 0 | 0 | 3 |
+| **Total** | 1621 | 1499 | 54 | 4 | 64 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -2358,3 +2359,18 @@ Status merged-open-human-tasks (task 3.4 Mensch: archive order after EP-87). Que
 | EP-131 | Aisle label lookup is total | NaN coordinate is in no aisle | tools/beacon-lab/src/spatial/spatialModel.test.ts "aisleLabelAt is total > NaN in either coordinate gives 0 and aisleAt gives null" (NaN x, NaN y, both NaN: `toBe(0)` and `aisleAt` `toBeNull()`) |
 | EP-131 | Aisle label lookup is total | Infinite coordinate is in no aisle | tools/beacon-lab/src/spatial/spatialModel.test.ts "aisleLabelAt is total > Infinity in either coordinate gives 0" (it.each Infinity, -Infinity in x and y: `toBe(0)`, `aisleAt` null) |
 | EP-131 | Aisle label lookup is total | Finite input is unchanged | tools/beacon-lab/src/spatial/spatialModel.test.ts "aisleLabelAt is total > finite input is unchanged: aisle non-zero, shelf 0, outside the grid 0" (inside aisle `toBe(1)`, plus shelf and outside-grid 0) |
+
+## EP-119 consolidate-backend-test-service-reachability-probes
+
+Status merged-open-human-tasks. Quelle: Tests gelesen, CI `backend-test` 146353010858 von PR #525.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-119 | Backend tests probe service ports through one helper | Probe of a listening port | testsupport/ServiceProbeTest::listeningPortIsReachable (asserts true for `isReachable` and `isLocalReachable`); partial: the closing of the probing socket is not asserted by any test (try-with-resources in `ServiceProbe`, read only) |
+| EP-119 | Backend tests probe service ports through one helper | Probe of a closed port | testsupport/ServiceProbeTest::closedPortIsNotReachableAndDoesNotThrow; further false cases ::unresolvableHostIsNotReachable, ::unroutableHostIsNotReachable |
+| EP-119 | Backend tests probe service ports through one helper | OpenSearch probe uses the local 500 ms probe | testsupport/OpenSearchAvailabilityTest::probeIsTrueForAListeningPortAndFalseAfterClose |
+| EP-119 | Backend tests probe service ports through one helper | A new inline probe fails the guard | testsupport/ServiceProbeGuardTest::inlineProbeIsReportedWithFileAndLine (file:line, text names `ServiceProbe`), ::fullyQualifiedSocketIsReported, ::lineNumbersSurviveStrippedComments |
+| EP-119 | Backend tests probe service ports through one helper | The allow list and comments do not trigger the guard | testsupport/ServiceProbeGuardTest::ownerAndAllowListedFileAreNotReported, ::commentsAndStringLiteralsAreNotReported |
+| EP-119 | Backend tests probe service ports through one helper | The real test tree is clean | testsupport/ServiceProbeGuardTest::testTreeHasNoPrivateProbe |
+| EP-119 | Backend tests probe service ports through one helper | Outcomes of the converted classes are unchanged | partial (CI job 146353010858 per-class `Tests run` equal to baseline job 146274906320, `Skipped: 0` for the OpenSearch classes and DemoStoreSeederPostgresTest, suite 1906/0/0/1; task 3.2); no persistent test compares outcomes |
+| EP-119 | Backend tests probe service ports through one helper | Unreachable service keeps the CI rule after conversion | partial (decision logic by testsupport/OpenSearchAvailabilityTest::unreachableWithoutCiIsSkippedWithReasonNamingThePort, ::unreachableInCiFailsWithPortAndClassName; the per-class skip/fail runs of SearchQualityTest, ProductWriteVisibilityIntegrationTest, BelegplanImportOpenSearchTest are the one-time local check task 3.3, no test runs a converted class without OpenSearch) |
