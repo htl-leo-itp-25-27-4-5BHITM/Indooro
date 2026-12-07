@@ -143,6 +143,7 @@ changes:
   - {id: hide-unavailable-products-in-offline-store-package, ep: EP-152, program: shopper, wave: 6, cloud: 1, lane: backend-shopper, depends_on: [EP-41, EP-44], soft: [EP-74], status: merged-open-human-tasks}
   - {id: reject-non-finite-figures-in-positioning-verdict, ep: EP-163, program: quality, wave: 6, cloud: 1, lane: field, depends_on: [EP-05], soft: [], status: merged-open-human-tasks}
   - {id: keep-items-before-first-header-in-legacy-pdf-to-json, ep: EP-164, program: catalog, wave: 6, cloud: 1, lane: catalog, depends_on: [], soft: [], status: merged}
+  - {id: strip-punctuation-before-compound-split, ep: EP-172, program: shopper, wave: 6, cloud: 1, lane: backend-shopper, depends_on: [EP-96, EP-110], soft: [], status: ready}
   - {id: keep-all-run-origins-in-lab-export-and-reimport, ep: EP-165, program: simulation, wave: 6, cloud: 1, lane: beaconlab, depends_on: [], soft: [EP-101, EP-137, EP-103], status: ready}
 lanes:
   swift: "swift/indooro-EinkaeuferFinal/** : one writing session at a time"
