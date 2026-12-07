@@ -3,7 +3,14 @@ package at.htl.service;
 import at.htl.model.Product;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
+import at.htl.config.MetricsConfig;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.MeterRegistry;
+import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import org.jboss.logging.Logger;
 import jakarta.annotation.PreDestroy;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.io.MemoryUsageSetting;
@@ -29,7 +36,10 @@ import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.LongSupplier;
 import java.util.regex.Pattern;
 
@@ -64,6 +74,21 @@ public class PdfImportService {
     private final Object poolLock = new Object();
     private ThreadPoolExecutor pool;
 
+    private static final Logger LOG = Logger.getLogger(PdfImportService.class);
+    private static final int BODY_NEW = 0;
+    private static final int BODY_RUNNING = 1;
+    private static final int BODY_FINISHED = 2;
+    private static final int BODY_ABANDONED = 3;
+
+    /** Optional: null in unit tests; counts and logs do not depend on it. */
+    @Inject
+    MeterRegistry meterRegistry;
+
+    private final AtomicLong abandonedRunning = new AtomicLong();
+    private final AtomicBoolean saturated = new AtomicBoolean();
+    private volatile Counter abandonedCounter;
+    private volatile Counter rejectedCounter;
+
     public PdfImportService() {
         this(PdfParseLimits.DEFAULT, System::nanoTime);
     }
@@ -71,6 +96,15 @@ public class PdfImportService {
     PdfImportService(PdfParseLimits limits, LongSupplier clock) {
         this.limits = limits;
         this.clock = clock;
+    }
+
+    @PostConstruct
+    void registerMeters() {
+        if (meterRegistry == null) return;
+        abandonedCounter = meterRegistry.counter(MetricsConfig.PDF_PARSE_ABANDONED);
+        rejectedCounter = meterRegistry.counter(MetricsConfig.PDF_PARSE_REJECTED);
+        Gauge.builder(MetricsConfig.PDF_PARSE_ABANDONED_RUNNING, abandonedRunning, AtomicLong::get)
+                .register(meterRegistry);
     }
 
     PdfParseLimits limits() {
@@ -87,7 +121,7 @@ public class PdfImportService {
         }
     }
 
-    private ExecutorService pool() {
+    private ThreadPoolExecutor pool() {
         synchronized (poolLock) {
             if (pool == null) {
                 BlockingQueue<Runnable> queue = limits.poolQueue() <= 0
@@ -111,18 +145,45 @@ public class PdfImportService {
      * normal work earlier; this is the hard bound for a body that does not return (PDFBox does not react to interrupts).
      */
     <T> T runBounded(Callable<T> body, PdfParseLimits lim) throws IOException {
+        AtomicInteger state = new AtomicInteger(BODY_NEW);
+        AtomicLong startedAt = new AtomicLong();
+        AtomicReference<String> threadName = new AtomicReference<>("");
+        Callable<T> tracked = () -> {
+            state.set(BODY_RUNNING);
+            startedAt.set(clock.getAsLong());
+            threadName.set(Thread.currentThread().getName());
+            try {
+                return body.call();
+            } finally {
+                if (!state.compareAndSet(BODY_RUNNING, BODY_FINISHED)) {
+                    abandonedRunning.decrementAndGet();
+                    LOG.info("pdf parse abandoned body ended thread=" + threadName.get()
+                            + " totalMs=" + (clock.getAsLong() - startedAt.get()) / 1_000_000L);
+                }
+            }
+        };
+        long submittedAt = clock.getAsLong();
+        ThreadPoolExecutor executor = pool();
         Future<T> future;
         try {
-            future = pool().submit(body);
+            future = executor.submit(tracked);
+            saturated.set(false);
         } catch (RejectedExecutionException busy) {
+            if (rejectedCounter != null) rejectedCounter.increment();
+            if (saturated.compareAndSet(false, true)) {
+                LOG.warn("pdf parse pool saturated active=" + executor.getActiveCount()
+                        + " queued=" + executor.getQueue().size() + " abandonedRunning=" + abandonedRunning.get());
+            }
             throw new PdfBudgetExceededException(PdfBudgetExceededException.Reason.BUSY, busy);
         }
         try {
             return future.get(lim.budget().plus(lim.hardGrace()).toNanos(), TimeUnit.NANOSECONDS);
         } catch (TimeoutException timeout) {
+            abandon(state, threadName, submittedAt);
             future.cancel(true);
             throw new PdfBudgetExceededException(PdfBudgetExceededException.Reason.TIME, timeout);
         } catch (InterruptedException interrupted) {
+            abandon(state, threadName, submittedAt);
             future.cancel(true);
             Thread.currentThread().interrupt();
             throw new PdfBudgetExceededException(PdfBudgetExceededException.Reason.TIME, interrupted);
@@ -133,6 +194,15 @@ public class PdfImportService {
             if (cause instanceof Error err) throw err;
             throw new IllegalStateException(cause);
         }
+    }
+
+    /** Caller gives up: only a body that is running counts as abandoned (a queued one never starts after cancel). */
+    private void abandon(AtomicInteger state, AtomicReference<String> threadName, long submittedAt) {
+        if (!state.compareAndSet(BODY_RUNNING, BODY_ABANDONED)) return;
+        long running = abandonedRunning.incrementAndGet();
+        if (abandonedCounter != null) abandonedCounter.increment();
+        LOG.warn("pdf parse abandoned thread=" + threadName.get()
+                + " waitedMs=" + (clock.getAsLong() - submittedAt) / 1_000_000L + " abandonedRunning=" + running);
     }
 
     // Header (überall im Text), Zahlen begrenzt
