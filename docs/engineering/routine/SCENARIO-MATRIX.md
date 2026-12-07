@@ -42,7 +42,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-44 add-product-availability-and-relocation | 39 | 39 | 0 | 0 | 0 |
 | EP-45 add-offers-and-promotion-placements | 33 | 33 | 0 | 0 | 0 |
 | EP-47 add-privacy-and-retention-controls | 20 | 20 | 0 | 0 | 0 |
-| EP-49 add-store-staff-roles | 19 | 14 | 0 | 1 | 4 |
+| EP-49 add-store-staff-roles | 19 | 12 | 0 | 1 | 6 |
 | EP-50 unify-api-error-model | 19 | 19 | 0 | 0 | 0 |
 | EP-51 add-backend-observability | 28 | 28 | 0 | 0 | 0 |
 | EP-52 add-layout-publish-workflow | 14 | 14 | 0 | 0 | 0 |
@@ -88,7 +88,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-111 split-editor-shared-contracts-chunk | 10 | 8 | 0 | 0 | 2 |
 | EP-113 bound-code-built-element-geometry-in-ios-graph | 8 | 8 | 0 | 0 | 0 |
 | EP-115 extract-search-quality-availability-decision | 5 | 4 | 0 | 0 | 1 |
-| **Total** | 1474 | 1364 | 54 | 18 | 38 |
+| **Total** | 1474 | 1362 | 54 | 18 | 40 |
 
 Not yet recorded: none (all backlog changes with status `merged` or `merged-open-human-tasks` listed in the summary have a section; the 17 changes EP-45, EP-49, EP-53, EP-54, EP-74, EP-78, EP-79, EP-80, EP-98, EP-104, EP-105, EP-106, EP-108, EP-109, EP-110, EP-111 and EP-113 were added by the scenario-matrix run of 2026-12-07)
 
@@ -1856,7 +1856,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-49 | Store staff roles below the store manager | Viewer lists stores | partial: admin/service/AdminAccessServiceStoreScopeTest::storeStaffRolesHaveTheScopeOfTheStoreManager asserts `effectiveStoreFilter(null)` equals store A for viewer and editor; no test asserts the list response of the stores endpoint; admin-ui/src/productStore.test.ts "admin sees all stores, region manager only the region, store manager only the own store" asserts `accessibleStores` for both roles |
 | EP-49 | Store staff roles below the store manager | Editor requests another store | admin/service/AdminAccessServiceStoreScopeTest::storeStaffRolesHaveTheScopeOfTheStoreManager (`requireStoreAccess` of another store throws Forbidden for editor and viewer) |
 | EP-49 | Store staff roles below the store manager | Role in token differs from assignment | **fehlt** (no test combines an assignment role with a different token realm role) |
-| EP-49 | Store staff roles below the store manager | Existing store manager unchanged | resource/admin/StoreStaffRoleResourceTest::storeManagerKeepsStoreManagementOnTheRoleLayer; admin/service/AdminAccessServiceStoreScopeTest::storeManagerMayAccessOwnStore |
+| EP-49 | Store staff roles below the store manager | Existing store manager unchanged | partial: resource/admin/StoreStaffRoleResourceTest::storeManagerKeepsStoreManagementOnTheRoleLayer asserts only that store archive and beacon archive are not 403 and reach the services; admin/service/AdminAccessServiceStoreScopeTest::storeManagerMayAccessOwnStore asserts own-store access; no test saves a layout, assigns a beacon or upserts a product as store manager (the THEN names all four actions) |
 | EP-49 | Store viewer is read-only | Viewer reads layout and readiness | resource/admin/StoreStaffRoleResourceTest::viewerReadsLayoutAndBeacons (layout current, versions, beacons answer 200); resource/admin/StoreStaffRoleMatrixTest::everyReadOfTheStoreResourcesIncludesBothStaffRoles (readiness reads list both staff roles) |
 | EP-49 | Store viewer is read-only | Viewer tries to save a layout | resource/admin/StoreStaffRoleResourceTest::viewerGetsForbiddenOnEveryWriteWithoutTouchingTheServices (403, services never called, so no version stored); admin/service/StoreStaffRoleServiceTest::viewerCannotSaveOrActivateOrRestoreALayout |
 | EP-49 | Store viewer is read-only | Viewer tries a product or beacon mutation | resource/admin/StoreStaffRoleResourceTest::viewerGetsForbiddenOnEveryWriteWithoutTouchingTheServices; admin/service/StoreStaffRoleServiceTest::viewerCannotUpdateAssignReleaseOrArchiveABeacon; resource/admin/StoreStaffRoleMatrixTest::viewerIsNeverListedOnAMutatingMethod |
@@ -1864,7 +1864,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-49 | Store editor maintains content but not the store itself | Editor saves a layout and assigns a beacon | partial: resource/admin/StoreStaffRoleResourceTest::editorSavesALayout asserts the save succeeds with services mocked; assigning a beacon and the audit entry naming the acting user are not asserted |
 | EP-49 | Store editor maintains content but not the store itself | Editor updates the store | resource/admin/StoreStaffRoleResourceTest::editorCannotManageTheStoreOrCreateBeacons; admin/service/StoreStaffRoleServiceTest::viewerAndEditorCannotUpdateOrArchiveTheStore; resource/admin/StoreStaffRoleMatrixTest::storeManagementIsClosedToTheEditor |
 | EP-49 | Store editor maintains content but not the store itself | Editor archives a beacon | admin/service/StoreStaffRoleServiceTest::editorCannotArchiveABeacon |
-| EP-49 | Store editor maintains content but not the store itself | Editor outside own store | admin/service/AdminAccessServiceStoreScopeTest::storeStaffRolesHaveTheScopeOfTheStoreManager |
+| EP-49 | Store editor maintains content but not the store itself | Editor outside own store | partial: admin/service/AdminAccessServiceStoreScopeTest::storeStaffRolesHaveTheScopeOfTheStoreManager asserts `requireStoreAccess` of another store throws Forbidden for the editor; no test assigns a beacon to store B as editor and reads the 403 |
 | EP-49 | New mutating endpoints are not writable by viewers by default | Mutating method added with the class-level role list | resource/admin/StoreStaffRoleMatrixTest::viewerIsNeverListedOnAMutatingMethod, ::scanFindsTheStoreResources (scans the store resources, failure names resource and method) |
 | EP-49 | Access assignments accept the store staff roles | Admin creates a viewer for one store | admin/service/AccessAssignmentServiceTest::createsStoreEditorAndViewerForOneStoreAndAuditsTheRole; resource/admin/AccessAssignmentResourceTest::adminCreatesStoreEditorAndViewerAssignments |
 | EP-49 | Access assignments accept the store staff roles | Editor without store or with region | admin/service/AccessAssignmentServiceTest::storeStaffRolesNeedAStoreAndGetNoRegion |
@@ -1988,7 +1988,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-108 | PDF parsing has a time and text budget | Damaged file returns within the budget | service/PdfImportServiceBudgetTest::damagedFileReturnsWithinTheBound |
 | EP-108 | PDF parsing has a time and text budget | Normal Belegplan is unaffected | service/PdfImportServiceBudgetTest::normalBelegplanIsUnaffected, ::legacyImportUsesTheSameBudget; service/PdfImportServiceDetailedTest (unchanged) |
 | EP-108 | PDF parsing has a time and text budget | A budget violation is not reported as unreadable | service/PdfImportServiceBudgetTest::textBudgetViolationIsNotReportedAsUnreadable |
-| EP-108 | Budget violations answer 422 PDF_TOO_COMPLEX | Belegplan import of an over-budget PDF | admin/catalogimport/BelegplanImportServiceTest (the test that throws a TIME PdfBudgetExceededException from a stub parser: ImportException 422 PDF_TOO_COMPLEX, no session in the store); resource/admin/BelegplanImportResourceTest::tooComplexPdfIs422 (HTTP 422, body starts "PDF_TOO_COMPLEX:") |
+| EP-108 | Budget violations answer 422 PDF_TOO_COMPLEX | Belegplan import of an over-budget PDF | admin/catalogimport/BelegplanImportServiceTest::budgetExceededIs422PdfTooComplexAndCreatesNoSession (throws a TIME PdfBudgetExceededException from a stub parser: ImportException 422 PDF_TOO_COMPLEX, no session in the store); resource/admin/BelegplanImportResourceTest::tooComplexPdfIs422 (HTTP 422, body starts "PDF_TOO_COMPLEX:") |
 | EP-108 | Budget violations answer 422 PDF_TOO_COMPLEX | Legacy conversion endpoint | resource/PdfBudgetResourceTest::budgetViolationOnTheLegacyEndpointIs422; service/PdfImportServiceBudgetTest::legacyImportRejectsTheBombToo |
 | EP-108 | Budget violations answer 422 PDF_TOO_COMPLEX | Existing codes keep their status | resource/admin/BelegplanImportResourceTest::unreadablePdfIs422 (PDF_UNREADABLE:); resource/PdfBoundsResourceTest::oversizedLayoutCodeIsRejectedWithJsonError (400) |
 
