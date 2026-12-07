@@ -30,6 +30,13 @@ def duplicate_groups(files):
     return sorted(sorted(g) for g in by_hash.values() if len(g) > 1)
 
 
+def swift_sources(root, paths):
+    """Path -> bytes of the given Swift files, without build output and without symlinks
+    (a symlink shares one tracked file on purpose, so it is not a second copy)."""
+    return {p: (root / p).read_bytes() for p in paths
+            if "/.build/" not in p and not (root / p).is_symlink()}
+
+
 def locked_version(lock_path, package):
     lock = json.loads(lock_path.read_text(encoding="utf-8"))
     return lock["packages"]["node_modules/" + package]["version"]
@@ -150,8 +157,7 @@ class SwiftDuplicateScan(unittest.TestCase):
     """EP-01 port-navigation-core-to-linux: Duplicate scan."""
 
     def test_no_identical_swift_files_across_test_trees(self):
-        files = {p: (ROOT / p).read_bytes()
-                 for p in tracked("swift/indooro-EinkaeuferFinal/*.swift") if "/.build/" not in p}
+        files = swift_sources(ROOT, tracked("swift/indooro-EinkaeuferFinal/*.swift"))
         self.assertTrue(files)
         self.assertEqual([], duplicate_groups(files))
 
@@ -165,6 +171,24 @@ class SwiftDuplicateScan(unittest.TestCase):
             Path(tmp, "Tests/A/Other.swift").write_text("func other() {}\n")
             files = {str(p.relative_to(tmp)): p.read_bytes() for p in Path(tmp).rglob("*.swift")}
         self.assertEqual([["Packages/Tests/B/Helper.swift", "Tests/A/Helper.swift"]],
+                         duplicate_groups(files))
+
+    def test_symlinked_source_is_not_a_copy(self):
+        # EP-121: a symlink shares one tracked file on purpose (no second copy to drift).
+        with tempfile.TemporaryDirectory() as tmp:
+            real = Path(tmp, "UITests/ReadinessWaiter.swift")
+            link = Path(tmp, "Packages/Sources/Readiness/ReadinessWaiter.swift")
+            for path in (real, link):
+                path.parent.mkdir(parents=True)
+            real.write_text("struct ReadinessWaiter {}\n")
+            link.symlink_to(Path("../../../UITests/ReadinessWaiter.swift"))
+            copy = Path(tmp, "Tests/Copy/ReadinessWaiter.swift")
+            copy.parent.mkdir(parents=True)
+            copy.write_text("struct ReadinessWaiter {}\n")
+            paths = [str(p.relative_to(tmp)) for p in (real, link, copy)]
+            files = swift_sources(Path(tmp), paths)
+        self.assertNotIn("Packages/Sources/Readiness/ReadinessWaiter.swift", files)
+        self.assertEqual([["Tests/Copy/ReadinessWaiter.swift", "UITests/ReadinessWaiter.swift"]],
                          duplicate_groups(files))
 
 

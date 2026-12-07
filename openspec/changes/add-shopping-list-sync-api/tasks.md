@@ -36,7 +36,7 @@
 
 ## 5. Contract
 
-- [ ] 5.1 Add the five operations, the tag `mobile-shopping-lists` and the schemas to `openspec/specs/shared-api/openapi.yaml` with `x-indooro-access: public` and `x-indooro-consumers: [api-tests]`; declare the header parameter `X-Indooro-List-Token` and the responses 400, 401, 404, 409, 422, 429, 503.
+- [ ] 5.1 Add the five operations, the tag `mobile-shopping-lists` and the schemas to `openspec/specs/shared-api/openapi.yaml` with `x-indooro-access: public` and `x-indooro-consumers: [api-tests]`; declare the header parameter `X-Indooro-List-Token` and the responses 400, 401, 404, 409, 422, 429, 503. Append `LIST_TOO_LARGE` to `ApiErrorCode.java`, to the `ApiErrorResponse.code` enum and to the pinned list in `scripts/contract/error-envelope.test.mjs`.
 - [ ] 5.2 Run `npm run contract:check` from the repository root (lint, types, mobile export check, parity with the backend OpenAPI) and fix drift. `npm run contract:mobile` only if an operation carries consumer `ios` (it does not in this change, so the generated mobile file must stay unchanged).
 - [ ] 5.3 Add `api-tests/httpyac/07-shopping-lists.http` (create, push, read, delete) in the style of `06-upsell.http`; run `npm run contract:test`.
 

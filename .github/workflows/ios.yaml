@@ -127,6 +127,15 @@ jobs:
           cat "$RUNNER_TEMP/mock-api.log" >&2
           exit 1
 
+      - name: Runner load before UI tests
+        # Diagnose only (stabilize-ios-store-card-opening-in-ui-tests): tells a slow runner from a stuck app
+        # when a UI test fails. Never fails the job.
+        if: ${{ hashFiles('swift/indooro-EinkaeuferFinal/MCindooroAppTests/**/*.swift') != '' }}
+        run: |
+          uptime || true
+          sysctl -n hw.ncpu || true
+          xcrun simctl list devices booted || true
+
       - name: App unit and UI tests (MCindooroAppTests, MCindooroAppUITests)
         # Erst aktiv, wenn der Testtarget in Xcode angelegt wurde (add-ios-app-test-target 1.2).
         # Der Scheme-Lauf enthaelt beide Testziele. Bei einem Simulator-Boot-Fehler wird einmal wiederholt

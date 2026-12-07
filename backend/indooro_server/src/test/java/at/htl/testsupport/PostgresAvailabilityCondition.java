@@ -5,8 +5,6 @@ import org.junit.jupiter.api.extension.ExecutionCondition;
 import org.junit.jupiter.api.extension.ExtensionConfigurationException;
 import org.junit.jupiter.api.extension.ExtensionContext;
 
-import java.net.InetSocketAddress;
-import java.net.Socket;
 import java.util.function.BiPredicate;
 
 /** Condition behind {@link RequiresPostgres}: run when reachable, skip locally, fail when {@code CI=true}. */
@@ -37,11 +35,6 @@ public class PostgresAvailabilityCondition implements ExecutionCondition {
     }
 
     private static boolean reachable(String host, int port) {
-        try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress(host, port), TIMEOUT_MILLIS);
-            return true;
-        } catch (Exception e) {
-            return false;
-        }
+        return ServiceProbe.isReachable(host, port, TIMEOUT_MILLIS);
     }
 }

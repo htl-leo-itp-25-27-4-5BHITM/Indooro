@@ -212,6 +212,8 @@ Every change lives in `openspec/changes/<id>/`. IDs are final. "Cloud" classes: 
 
 **`make-aisle-label-at-total-for-non-finite-input`** (EP-131, ADDED requirement in `positioning-lab`; lane `beaconlab`). Source: PR #518 deviation 1. Verified 2026-12-07: `aisleLabelAt` (`spatialModel.ts:306-312`) returns `aisleIndex[NaN]` (undefined, not 0) for NaN; infinity is already safe. Callers (`benchmarkMetrics.ts:254,267`, `spatialModel.ts:301`) work only because undefined is falsy; `computeAisleCorrectness` has its own guard. Fix: one `Number.isFinite` check in the function, a test, remove the duplicate guard. The shared spatial spec and vectors do not define non-finite input (JSON cannot carry NaN), so nothing changes there; Python and sim-lab raise on NaN today (open question for the team). About 30 changed lines, cloud class 1, depends on EP-87 (merged).
 
+**`label-lab-aisle-figure-in-csv-export`** (EP-137, ADDED requirement in `positioning-lab`; lane `beaconlab`). Source: PR #518 "Found, not fixed". Verified 2026-12-07: the EP-87 spec requires the origin and "Lab-Näherung" in every export (`add-lab-aisle-correctness-metric/specs/positioning-lab/spec.md:82`); `resultsToCsv` (`exports.ts:75-95`) adds only numeric `aisle_*` columns, the JSON, page and report carry the label. Fix: one column `aisle_label` (`<origin label> · Lab-Näherung`) appended after the aisle columns, only when some result has `aisle`; header unchanged without aisle. No reader of this CSV found in scripts, sim-lab, spatial or swift; no golden changes. No overlap with EP-131. About 60 changed lines, cloud class 1, depends on EP-87 (merged); tasks include `npm run test:load`.
+
 ## Existing changes: relation (not modified by this program)
 
 | Existing change | Relation |
