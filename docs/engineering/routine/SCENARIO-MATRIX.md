@@ -28,7 +28,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-21 add-catalog-stable-product-key | 20 | 20 | 0 | 0 | 0 |
 | EP-22 add-belegplan-pdf-catalog-import | 25 | 25 | 0 | 0 | 0 |
 | EP-23 add-editor-bulk-editing-and-templates | 25 | 25 | 0 | 0 | 0 |
-| EP-24 add-editor-route-preview | 14 | 13 | 0 | 0 | 1 |
+| EP-24 add-editor-route-preview | 14 | 14 | 0 | 0 | 0 |
 | EP-25 unify-ble-channel-model | 18 | 18 | 0 | 0 | 0 |
 | EP-26 add-simulation-sensitivity-studies | 26 | 26 | 0 | 0 | 0 |
 | EP-27 add-motion-simulation-for-pdr | 23 | 23 | 0 | 0 | 0 |
@@ -104,7 +104,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-119 consolidate-backend-test-service-reachability-probes | 8 | 5 | 0 | 0 | 3 |
 | EP-121 stabilize-ios-store-card-opening-in-ui-tests | 7 | 4 | 0 | 1 | 2 |
 | EP-125 prove-jqwik-shrinking-and-seed-replay | 4 | 3 | 0 | 0 | 1 |
-| **Total** | 1636 | 1530 | 54 | 1 | 51 |
+| **Total** | 1636 | 1531 | 54 | 1 | 50 |
 | EP-137 label-lab-aisle-figure-in-csv-export | 4 | 4 | 0 | 0 | 0 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
@@ -694,7 +694,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
 | EP-24 | Editor previews the route between two points of the draft | Route around a shelf block | admin-ui/src/editor/routePreview.test.ts "every fixture case gives the expected status, length, turns, cost and (when unique) path" (detour case), "a route never crosses a blocked cell and never leaves the grid"; admin-ui/tests/browser/editor-route-preview.spec.ts "route from the only entrance to a shelf shows path, length and turns, and leaves the draft untouched" |
-| EP-24 | Editor previews the route between two points of the draft | Preview does not touch the draft | partial: admin-ui/src/editor/useRoutePreview.test.ts "preview does not touch the draft: ..." drives the hook with an element array and asserts that array and a separately created editor state stay unchanged (no mutation, empty undo and redo, `isDirty` false); the hook is not wired to that editor state, so only the immutability of the element array is evidenced, not the app dirty indicator or save button; admin-ui/tests/browser/editor-route-preview.spec.ts "route from the only entrance to a shelf ..." asserts Rueckgaengig and Wiederholen disabled; admin-ui/src/editor/routePreview.test.ts "computeRoutePreview does not mutate its input" |
+| EP-24 | Editor previews the route between two points of the draft | Preview does not touch the draft | admin-ui/tests/browser/editor-route-preview.spec.ts "route from the only entrance to a shelf ..." and "a picked point sets the endpoint without selecting or moving anything" (indicator "✓ Gespeichert" without `is-dirty`, "Entwurf speichern" `aria-disabled` true, Rueckgaengig and Wiederholen disabled); admin-ui/src/editor/useRoutePreview.test.ts "preview does not touch the draft: ..." (element array and editor state unchanged); admin-ui/src/editor/routePreview.test.ts "computeRoutePreview does not mutate its input" |
 | EP-24 | Editor previews the route between two points of the draft | Same rule as the app on a tie | admin-ui/src/editor/routePreview.test.ts "the same route comes out with the elements in reverse order, also on a tie" |
 | EP-24 | Route endpoints are entrances, targets or clicked points | Keyboard-only selection | admin-ui/tests/browser/editor-route-preview.spec.ts "start and end can be chosen with the keyboard only and the result is announced" (aria-live polite) |
 | EP-24 | Route endpoints are entrances, targets or clicked points | Picked point far from walkable cells | admin-ui/src/editor/routePreview.test.ts "a picked point snaps to the nearest cell centre within 2.0 m and not beyond" (no-walkable-near); admin-ui/src/editor/routePreviewView.test.ts "endpoint problems have a German reason each" |

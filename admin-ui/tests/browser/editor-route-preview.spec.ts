@@ -28,6 +28,13 @@ async function openEditor(page: Page, document: LayoutDocument = layout) {
   await expect(page.getByRole("heading", { name: "Testfiliale" })).toBeVisible();
 }
 
+// Preview does not touch the draft: the indicator stays "Gespeichert" and saving is not offered as changed.
+async function expectDraftUntouched(page: Page) {
+  await expect(page.locator(".le-save-indicator")).toHaveText("✓ Gespeichert");
+  await expect(page.locator(".le-save-indicator")).not.toHaveClass(/is-dirty/);
+  await expect(page.getByRole("button", { name: "Entwurf speichern" })).toHaveAttribute("aria-disabled", "true");
+}
+
 const panel = (page: Page) => page.getByRole("region", { name: "Routenvorschau" });
 
 async function enable(page: Page) {
@@ -44,6 +51,7 @@ test("route from the only entrance to a shelf shows path, length and turns, and 
   await expect(page.locator(".le-route-layer text")).toHaveText(["A", "B"]);
   await expect(page.getByRole("button", { name: "Rückgängig" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Wiederholen" })).toBeDisabled();
+  await expectDraftUntouched(page);
 });
 
 test("closing the aisle by changing the wall replaces the path with 'Kein Weg' and lists the cut-off shelves", async ({ page }) => {
@@ -92,6 +100,7 @@ test("a picked point sets the endpoint without selecting or moving anything", as
   await expect(page.getByText("Element auswählen, um Position und Eigenschaften zu bearbeiten.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Rückgängig" })).toBeDisabled();
   await expect(panel(page).locator(".le-route-result")).toContainText("Weg:");
+  await expectDraftUntouched(page);
 });
 
 test("deleting the end element clears the end and says so", async ({ page }) => {
