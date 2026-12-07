@@ -7,6 +7,7 @@ import {
   type ReadinessReport,
   type ReadinessStatus
 } from "./api/readiness";
+import { describeError } from "./PageState";
 
 // Pure readiness helpers. No React and no clock access here: the caller passes the date for exports.
 
@@ -181,7 +182,7 @@ export function describeReadinessError(error: unknown): { kind: "forbidden" | "u
     return { kind: "forbidden", title: "Zugriff verweigert", message: "Kein Zugriff auf diesen Markt." };
   }
   if (error instanceof ApiClientError && error.kind === "unauthorized") {
-    return { kind: "unauthorized", title: "Sitzung abgelaufen", message: "Sitzung abgelaufen. Bitte erneut anmelden." };
+    return { kind: "unauthorized", title: "Sitzung abgelaufen", message: describeError(error) };
   }
   const message = error instanceof ApiClientError ? error.message : "Die Prüfung konnte nicht geladen werden.";
   return { kind: "retryable", title: "Pilot-Bereitschaft konnte nicht geladen werden", message };

@@ -31,6 +31,7 @@ for (const [name, size] of Object.entries(sizes)) console.log(`| ${name} | ${siz
 for (const group of ["initialJS", "totalJS", "css"]) console.log(`| **${group}** | **${measured[group].raw}** | **${measured[group].gzip}** | |`);
 console.log(`| **chunkJS** (largest lazy chunk ${measured.chunkJS.file || "none"}) | **${measured.chunkJS.raw}** | **${measured.chunkJS.gzip}** | |`);
 for (const [route, size] of Object.entries(measured.routeJS)) console.log(`| routeJS ${route} (${routes[route].size} files) | ${size.raw} | ${size.gzip} | |`);
+for (const [route, size] of Object.entries(measured.routeOwnJS)) console.log(`| routeOwnJS ${route} (${[...routes[route]].filter((file) => !initial.has(file)).length} own files) | ${size.raw} | ${size.gzip} | |`);
 const verdict = verdicts(measured, budgets);
 for (const message of verdict.messages) console.error(message);
 for (const warning of verdict.warnings) console.error(warning);

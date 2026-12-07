@@ -159,6 +159,7 @@ public class StoreAdminService {
 
     @Transactional
     public StoreDtos.StoreDetailResponse updateStore(UUID storeId, StoreDtos.StoreUpsertRequest request) {
+        adminAccessService.requireStoreManagement(storeId);
         adminAccessService.requireStoreMutationAccess(storeId, request.regionId());
         StoreEntity store = requireStore(storeId);
         StoreDtos.StoreDetailResponse before = toDetailResponse(store);
@@ -208,7 +209,7 @@ public class StoreAdminService {
 
     @Transactional
     public StoreDtos.StoreDetailResponse archiveStore(UUID storeId) {
-        adminAccessService.requireStoreAccess(storeId);
+        adminAccessService.requireStoreManagement(storeId);
         StoreEntity store = requireStore(storeId);
         StoreDtos.StoreDetailResponse before = toDetailResponse(store);
 

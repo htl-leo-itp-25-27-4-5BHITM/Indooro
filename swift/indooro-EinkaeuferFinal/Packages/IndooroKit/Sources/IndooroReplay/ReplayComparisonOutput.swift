@@ -52,7 +52,7 @@ extension ReplayComparisonResult {
         var summary: [String: Any] = [:]
         for info in strategies { summary[info.id.rawValue] = Self.metricsDictionary(metrics(info.id)) }
 
-        let object: [String: Any] = [
+        var object: [String: Any] = [
             "schema": Self.schema,
             "origin": origin.rawValue,
             "unit": "m",
@@ -78,6 +78,17 @@ extension ReplayComparisonResult {
             "summary": summary,
             "warnings": warnings,
         ]
+        if let deviceOffsets {
+            var offsets: [String: Any] = [:]
+            for (source, value) in deviceOffsets.offsetDb { offsets[source.rawValue] = value }
+            object["deviceOffsets"] = [
+                "reference": deviceOffsets.reference,
+                "origin": deviceOffsets.tableOrigin.rawValue,
+                "receiver": deviceOffsets.receiver ?? NSNull(),
+                "applied": deviceOffsets.applied,
+                "offsetDb": offsets,
+            ] as [String: Any]
+        }
         return try JSONSerialization.data(
             withJSONObject: object,
             options: [.sortedKeys, .withoutEscapingSlashes]
@@ -121,6 +132,13 @@ extension ReplayComparisonResult {
         } else if origin == .unknown {
             list.append("Herkunft \(origin.label): keine explizite Herkunftsangabe in der Aufnahme; zaehlt nicht als Messnachweis.")
         }
+        if let deviceOffsets, deviceOffsets.applied {
+            list.append(
+                "Geraeteoffsets angewendet (Tabelle origin \(deviceOffsets.tableOrigin.rawValue), Referenz \(deviceOffsets.reference)): "
+                + "die Strategien sahen korrigierte RSSI-Werte."
+                + (deviceOffsets.tableOrigin == .measured ? "" : " Die Tabelle ist keine Messung der Geraete.")
+            )
+        }
         list.append(
             "Alle Strategien sehen dieselben Beobachtungen, denselben Tick-Takt und dieselbe Aufwaermphase. Verglichen werden die "
             + "Schaetzer, nicht die Funkschicht (CoreLocationBeaconRadio gegen BeaconManager)."
@@ -161,7 +179,7 @@ extension ReplayComparisonResult {
         out.append("")
         out.append("Aufnahme: \(recordingName) (\(recordingLineCount) Zeilen, SHA-256 \(recordingSHA256.prefix(12)))")
         out.append("Herkunft: \(origin.label)")
-        out.append("Layout:   \(layout.shopName), Raster \(Int(layout.gridSize.width)) x \(Int(layout.gridSize.height)), Einheit m (1 Zelle = 1 m)")
+        out.append("Layout:   \(layout.shopName), Raster \(layout.gridSize.columns) x \(layout.gridSize.rows), Einheit m (1 Zelle = 1 m)")
         if let session {
             let scenario = sessionField("scenario") ?? "unbekannt"
             let role = sessionField("role") ?? "unbekannt"
@@ -179,6 +197,7 @@ extension ReplayComparisonResult {
             + (config.motionAided ? "an" : "aus")
         )
         let withTruth = strategies.first.map { metrics($0.id).epochsWithTruth } ?? 0
+        out.append(deviceOffsetsLine)
         out.append("Epochen:  \(epochs.count) Ticks nach der Aufwaermphase, davon \(withTruth) mit Referenz")
         out.append("")
 
@@ -223,6 +242,19 @@ extension ReplayComparisonResult {
         }
         appendFooter(to: &out)
         return out.joined(separator: "\n") + "\n"
+    }
+
+    /// One line that says whether a device offset table changed the RSSI the strategies saw.
+    var deviceOffsetsLine: String {
+        guard let deviceOffsets else { return "Geraeteoffsets: keine Tabelle verwendet" }
+        guard deviceOffsets.applied else {
+            return "Geraeteoffsets: Tabelle geladen, kein Offset angewendet (Referenz \(deviceOffsets.reference), "
+                + "origin \(deviceOffsets.tableOrigin.rawValue), Empfaenger \(deviceOffsets.receiver ?? "unbekannt"))"
+        }
+        let values = deviceOffsets.offsetDb.sorted { $0.key.rawValue < $1.key.rawValue }
+            .map { "\($0.key.rawValue) \(Self.num($0.value, 2)) dB" }.joined(separator: ", ")
+        return "Geraeteoffsets: Tabelle angewendet (Referenz \(deviceOffsets.reference), origin "
+            + "\(deviceOffsets.tableOrigin.rawValue), Empfaenger \(deviceOffsets.receiver ?? "unbekannt"), \(values))"
     }
 
     private func appendFooter(to out: inout [String]) {

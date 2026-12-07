@@ -1,0 +1,10 @@
+{
+ "schema": "indooro-sim-scenario/1",
+ "id": "device-offset-ref",
+ "description": "Paired fixture for the device RSSI offset estimator: same walk, same seed, only device.offsetDb differs.",
+ "tags": ["mismatch"],
+ "layout": {"builtin": "testroom"},
+ "beacons": {"plan": "auto", "spacingM": 8},
+ "walker": {"kind": "pause_tour", "nStops": 8, "pauseS": 6},
+ "device": {"profile": "sim-ref", "offsetDb": 0, "rangingPeriodS": 1.0, "mode": "rssi_packets"}
+}

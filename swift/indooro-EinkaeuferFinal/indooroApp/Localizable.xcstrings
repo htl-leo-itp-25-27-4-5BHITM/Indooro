@@ -1931,6 +1931,16 @@
         }
       }
     },
+    "Route beenden": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Route beenden"
+          }
+        }
+      }
+    },
     "Route starten": {
       "localizations": {
         "de": {

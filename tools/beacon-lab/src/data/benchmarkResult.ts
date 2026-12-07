@@ -81,7 +81,7 @@ export interface BenchmarkResult {
   suite: string;
   corpus: { version: string; sha256: string };
   simlab: { version: string };
-  replay: { binary: string; version?: string | null; sha256: string };
+  replay: { binary: string; version?: string | null; sha256: string; provenance?: Record<string, unknown> | null };
   strategies: { id: string; pipelineRevision: string; configSha256: string }[];
   cells: BenchmarkCell[];
   aggregates: BenchmarkAggregate[];
@@ -227,7 +227,23 @@ function checkTop(o: Obj, p: Problems): void {
     const r = o.replay;
     if (!isObj(r)) p.add(code, "replay", "replay: Objekt erwartet");
     else {
-      noExtra(r, ["binary", "version", "sha256"], "replay", code, p);
+      noExtra(r, ["binary", "version", "sha256", "provenance"], "replay", code, p);
+      if ("provenance" in r && r.provenance !== null) {
+        const pv = r.provenance;
+        if (!isObj(pv)) p.add(code, "replay.provenance", "replay.provenance: Objekt oder null erwartet");
+        else {
+          noExtra(pv, ["tree", "commit", "dirty", "swift", "platform", "checkoutTree", "policy", "problems"], "replay.provenance", code, p);
+          const bad = (field: string, expected: string): void => p.add(code, `replay.provenance.${field}`, `replay.provenance.${field}: ${expected} erwartet`);
+          if (typeof pv.tree !== "string" || !/^([0-9a-f]{40}|unstamped)$/.test(pv.tree)) bad("tree", "40 Hex-Zeichen oder unstamped");
+          if ("commit" in pv && (typeof pv.commit !== "string" || !/^([0-9a-f]{40}|unknown)$/.test(pv.commit))) bad("commit", "40 Hex-Zeichen oder unknown");
+          if ("dirty" in pv && !["true", "false", "unknown"].includes(pv.dirty as string)) bad("dirty", "true, false oder unknown");
+          if ("swift" in pv && (typeof pv.swift !== "string" || pv.swift === "")) bad("swift", "nicht leerer Text");
+          if ("platform" in pv && !["linux", "macos"].includes(pv.platform as string)) bad("platform", "linux oder macos");
+          if (!("checkoutTree" in pv) || (pv.checkoutTree !== null && (typeof pv.checkoutTree !== "string" || !/^[0-9a-f]{40}$/.test(pv.checkoutTree)))) bad("checkoutTree", "40 Hex-Zeichen oder null");
+          if (!["warn", "require", "off"].includes(pv.policy as string)) bad("policy", "warn, require oder off");
+          if (!Array.isArray(pv.problems) || !pv.problems.every((x) => typeof x === "string")) bad("problems", "Liste von Texten");
+        }
+      }
       if (!isStr(r.binary)) p.add(code, "replay.binary", "replay.binary: Text erwartet");
       if ("version" in r && r.version !== null && !isStr(r.version)) p.add(code, "replay.version", "replay.version: Text oder null erwartet");
       if (!isStr(r.sha256) || !SHA.test(r.sha256)) p.add(code, "replay.sha256", "replay.sha256: 64 Hex-Zeichen erwartet");

@@ -147,6 +147,23 @@ final class BeaconMeasurementStoreTimeConstantTests: XCTestCase {
         XCTAssertEqual(config.distanceFilterTimeConstantSeconds, 2.0)
     }
 
+    /// EP-04 "A tuning value is changed": the documented defaults stay pinned, so a change shows up as a test delta.
+    func testDocumentedPositioningDefaultsArePinned() {
+        let defaults = StabilizedNavigationConfig.default
+        let beacon = defaults.beacon
+        XCTAssertEqual(beacon.updateIntervalSeconds, 0.35)
+        XCTAssertEqual(beacon.warmupSeconds, 1.2)
+        XCTAssertEqual(beacon.staleMeasurementSeconds, 2.0)
+        XCTAssertEqual(beacon.positionHoldSeconds, 6.0)
+        XCTAssertEqual(beacon.minBeaconCountForSolution, 3)
+        XCTAssertEqual(beacon.minDistanceMeters, 0.35)
+        XCTAssertEqual(beacon.maxDistanceMeters, 11.0)
+        XCTAssertEqual(beacon.pathLossExponent, 2.8)
+        XCTAssertEqual(beacon.defaultTxPowerDBm, -72)
+        XCTAssertEqual(beacon.distanceFilterTimeConstantSeconds, 2.0)
+        XCTAssertEqual(defaults.confidence.minBeaconCountForTracking, 3)
+    }
+
     func testRangingFirstSampleInitialisesAndSelectionPrefersRanging() {
         let store = makeStore()
         let stored = store.recordRanging(beaconName: "B1", accuracy: 2.0, rssi: -60, quality: 0.9, timestamp: 100)

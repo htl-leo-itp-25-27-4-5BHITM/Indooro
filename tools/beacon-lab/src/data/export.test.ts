@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { defaultScale } from "../core/defaults";
-import type { EvaluationResult } from "../core/types";
+import type { EvaluationResult, MeasurementRun } from "../core/types";
 import { parseCsv } from "./csv";
 import {
   BUNDLE_SCHEMA,
@@ -53,6 +53,20 @@ describe("campaign bundle", () => {
     expect(issues.every((i) => i.severity === "error")).toBe(true);
   });
 
+  it.each(["real", "synthetic", "simulated", "external", "unknown"] as const)("keeps run origin %s through export and re-load", (origin) => {
+    const { bundle, issues } = parseCampaignBundle(JSON.stringify(campaignBundle(demo.campaign, [{ ...demo.runs[2], origin }])));
+    expect(issues).toEqual([]);
+    expect(bundle?.runs[0].origin).toBe(origin);
+  });
+
+  it.each([["missing", undefined], ["measured", "measured"]])("rejects a run origin that is %s", (_n, origin) => {
+    const run = { ...structuredClone(demo.runs[2]), origin } as unknown as MeasurementRun;
+    const { bundle, issues } = parseCampaignBundle(JSON.stringify(campaignBundle(demo.campaign, [run])));
+    expect(bundle).toBeUndefined();
+    expect(issues.map((i) => i.code)).toContain("bundle-run");
+    expect(issues.find((i) => i.code === "bundle-run")?.message).toContain("Herkunft");
+  });
+
   it("detects incomplete campaigns", () => {
     const b = JSON.parse(JSON.stringify(campaignBundle(demo.campaign, [])));
     delete b.campaign.floorPlan;
@@ -72,6 +86,28 @@ describe("samplesToCsv / referencesToCsv", () => {
     expect(out.samples).toHaveLength(run.samples.length);
     expect(out.samples.map((s) => [s.t, s.beaconId, s.rssi])).toEqual(run.samples.map((s) => [s.t, s.beaconId, s.rssi]));
     expect(out.provenance.transformations.filter((t) => /Duplikat|sortiert/.test(t))).toEqual([]);
+  });
+
+  it.each(["real", "synthetic", "simulated", "external", "unknown"] as const)("re-imports a samples CSV of origin %s with the same origin", async (origin) => {
+    const run = { ...demo.runs[2], origin };
+    const out = await runImport({ fileName: "e.csv", text: samplesToCsv(run), knownBeaconIds: demo.campaign.beacons.map((b) => b.id) });
+    expect(out.suggested?.origin).toBe(origin);
+    const codes = out.provenance.issues.map((i) => i.code);
+    if (origin === "simulated" || origin === "external" || origin === "unknown") expect(codes).toContain("origin-column-not-measured");
+    else expect(codes).not.toContain("origin-column-not-measured");
+    if (origin === "real") expect(codes).not.toContain("synthetic-origin-column");
+  });
+
+  it("keeps the origin of a long-format CSV with reference columns", async () => {
+    const csv = ["t,beaconId,rssi,refX,refY,origin", "0,LAB-B01,-60,5,5,simulated", "1,LAB-B02,-70,5,5,simulated"].join("\n");
+    const out = await runImport({ fileName: "l.csv", text: csv, knownBeaconIds: ["LAB-B01", "LAB-B02"] });
+    expect(out.suggested?.origin).toBe("simulated");
+  });
+
+  it("writes the run origin into the references CSV", () => {
+    const lines = referencesToCsv({ ...demo.runs[2], origin: "external" }).trim().split("\n").slice(1);
+    expect(lines.length).toBeGreaterThan(0);
+    expect(lines.every((l) => l.endsWith(",external"))).toBe(true);
   });
 
   it("writes references with labels", () => {

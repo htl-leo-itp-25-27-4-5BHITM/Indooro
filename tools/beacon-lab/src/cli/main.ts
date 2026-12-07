@@ -88,6 +88,7 @@ export async function runCli(argv: string[], io: CliIo): Promise<number> {
 
     for (const i of [...out.layoutIssues, ...out.importIssues]) err(`Hinweis: ${issueLine(i)}`);
     for (const w of out.result.warnings) err(`Warnung: ${w}`);
+    if (!out.result.aisle) err("Hinweis: Gang-Auswertung: kein Layout mit Regalen (--layout angeben, dann enthält das Ergebnis den Block aisle).");
 
     const gates = evaluateGates(out.result.metrics, o.gates);
     for (const g of gates.evaluated) {

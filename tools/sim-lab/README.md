@@ -54,9 +54,17 @@ export INDOORO_REPLAY_BIN=/path/to/indooro-replay            # build: see docs/B
 simlab benchmark run --suite smoke --out out/smoke && simlab benchmark check --result out/smoke/result.json
 ```
 
+The binary states which source it was built from (`indooro-replay --version`); sim-lab compares that with the checkout
+(`--replay-provenance warn|require|off`, default `warn`, CI sets `require`). To build a stamped binary locally:
+`sh scripts/ci/stamp-replay-build.sh && swift build -c release --product indooro-replay` in `swift/indooro-EinkaeuferFinal/Packages/IndooroKit`,
+then reset the stamp with `git checkout -- swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroReplayCLI/BuildStamp.swift`.
+The SHA-256 is not reproducible; compare trees. Details: the "replay provenance" section of [`docs/BENCHMARK.md`](docs/BENCHMARK.md).
+
 `simlab benchmark html --result result.json [--replay-dir DIR] --out report.html` renders one result as a single self-contained HTML file
 (inline CSS and SVG, no script, no verdict). Every figure and table carries the origin of the result (`simulated`, `external` or `measured`); with the
 files of `simlab benchmark run --keep-replay DIR` it adds the error CDF and the error per zone. See [`docs/BENCHMARK_REPORT.md`](docs/BENCHMARK_REPORT.md).
+
+The suite `store-families` runs the benchmark on eight committed generated stores (`simlab benchmark corpus build-families|verify-families`, report per archetype); see the "Store families" section of [`docs/BENCHMARK.md`](docs/BENCHMARK.md).
 
 ## Beacon plan evaluation
 

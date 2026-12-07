@@ -14,6 +14,7 @@ const product = { id: 42, name: "Apfel", price: 1.5, layoutCode: "310/1/1/1", st
 const recipe = { id: "recipe-1", slug: "apfel-hafer", title: "Apfel-Hafer-Crumble", summary: "Kurz", description: "Beschreibung", imageUrl: null, imageAlt: null, servings: 4, prepTimeMinutes: 10, cookTimeMinutes: 20, totalTimeMinutes: 30, status: "DRAFT", mappedIngredientCount: 1, totalIngredientCount: 1, stepCount: 1, tags: [], ingredients: [{ id: "ingredient-1", position: 1, displayName: "Apfel", quantityText: "2 Stück", canonicalName: "Apfel", optional: false }], steps: [{ id: "step-1", position: 1, instruction: "Backen", durationMinutes: 20 }] };
 const version = { layoutId: "layout-1", storeId: store.id, versionNo: 3, status: "ACTIVE", createdAt: region.createdAt, activatedAt: region.createdAt, layout };
 const readiness = { storeId: store.id, layoutId: version.layoutId, layoutVersionNo: 3, radius: 8, status: "RED", blockingCount: 1, warningCount: 0, counts: { shelves: 1, entrances: 1, products: 1, placedBeacons: 1, assignedBeacons: 1, walkableCells: 300, lowCoverageCells: 12 }, findings: [{ severity: "BLOCKING", code: "PRODUCT_WITHOUT_SHELF", message: "Produkt hat keinen passenden Regalplatz.", productId: 42, elementId: null, layoutCode: "310/1/1/1", beaconCode: null }] };
+const offer = { id: "offer-1", storeId: "store-1", productId: 42, productKey: null, productName: "Apfel", regularPrice: 1.5, label: "Wochenangebot", offerPrice: 1.19, validFrom: "2026-12-07", validTo: "2026-12-13", placementLayoutCode: "520/2/1/1", routeStop: true, status: "ACTIVE", state: "VALID", warnings: ["OFFER_NOT_CHEAPER"], updatedAt: "2026-12-07T09:00:00Z" };
 const paged = (content: unknown[]) => ({ content, page: 0, size: 20, totalElements: content.length });
 
 async function mockRoutes(page: Page) {
@@ -35,10 +36,11 @@ async function mockRoutes(page: Page) {
       "/api/admin/recipes": paged([recipe]), "/api/admin/recipes/recipe-1": recipe, "/api/admin/recipe-tags": [],
       "/api/layout/current": layout, "/api/layout/history": [],
       "/api/stores/store-1/beacons": [{ beaconId: beacon.id, beaconCode: beacon.beaconCode, identityKey: beacon.identityKey, assignedAt: region.createdAt }],
-      "/api/stores/store-1/layout/current": version, "/api/stores/store-1/layout/versions": [version],
+      "/api/stores/store-1/layout/current": version, "/api/stores/store-1/layout/versions": [version], "/api/stores/store-1/layout/publications": [],
       "/api/stores/store-1/layout/editor-context": { store, currentLayout: version, assignedBeacons: [beacon] },
       "/api/mobile/stores/store-1/layout/current": { storeId: store.id, layoutId: version.layoutId, source: "ACTIVE", fallback: false, layout },
       "/api/stores/store-1/readiness": readiness,
+      "/api/stores/store-1/offers": { content: [offer], page: 0, size: 50, totalElements: 1 },
       "/api/stores/store-1/audit": { entries: [] },
       "/api/admin/logs": { entries: [{ id: "a1", entityType: "STORE", action: "UPDATE", summary: "Filiale geändert", actorLabel: "Admin", createdAt: region.createdAt }] },
       "/api/admin/error-logs": { entries: [{ id: "e1", statusCode: 500, method: "GET", path: "/api/stores", message: "Serverfehler", stackTrace: "Trace line", createdAt: region.createdAt }] },
@@ -65,7 +67,7 @@ async function audit(page: Page, info: TestInfo, state: string) {
 const routes = [
   ...staffRoutes.map(({ path }) => path.replace("/admin/", "/admin/next/")),
   "/admin/next/stores/new/", "/admin/next/stores/detail/?storeId=store-1",
-  "/admin/next/stores/readiness/?storeId=store-1", "/admin/next/stores/anchors/?storeId=store-1",
+  "/admin/next/stores/readiness/?storeId=store-1", "/admin/next/stores/offers/?storeId=store-1", "/admin/next/stores/anchors/?storeId=store-1",
   "/admin/next/editor/?storeId=store-1"
 ];
 
@@ -93,7 +95,8 @@ for (const colorScheme of ["light", "dark"] as const) for (const viewport of [{ 
           "/admin/next/products/": ["Bearbeiten"],
           "/admin/next/categories/": ["Kategorie anlegen"],
           "/admin/next/recipes/": ["Vorschau", "Bearbeiten"],
-          "/admin/next/stores/detail/?storeId=store-1": ["Bearbeiten"]
+          "/admin/next/stores/detail/?storeId=store-1": ["Bearbeiten"],
+          "/admin/next/stores/offers/?storeId=store-1": ["Neues Angebot"]
         };
         for (const name of openers[path] ?? []) {
           await page.getByRole("button", { name, exact: true }).first().click();

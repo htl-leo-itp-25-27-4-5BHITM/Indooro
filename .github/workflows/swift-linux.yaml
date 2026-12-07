@@ -9,12 +9,16 @@ on:
     paths:
       - 'swift/indooro-EinkaeuferFinal/Packages/IndooroKit/**'
       - 'swift/indooro-EinkaeuferFinal/Package.swift'
+      - 'recording/schema/truth-at-time-vectors.json'
+      - 'spatial/vectors/**'
       - '.github/workflows/swift-linux.yaml'
   push:
     branches: [ "main" ]
     paths:
       - 'swift/indooro-EinkaeuferFinal/Packages/IndooroKit/**'
       - 'swift/indooro-EinkaeuferFinal/Package.swift'
+      - 'recording/schema/truth-at-time-vectors.json'
+      - 'spatial/vectors/**'
       - '.github/workflows/swift-linux.yaml'
 
 concurrency:
@@ -87,7 +91,7 @@ jobs:
       - name: indooro-replay exit codes (tests must run, not skip)
         run: |
           swift test --skip-build --filter ReplayCLIExitCodeTests 2>&1 | tee /tmp/replay-cli.log
-          grep -E "Executed 4 tests, with 0 failures" /tmp/replay-cli.log
+          grep -E "Executed 8 tests, with 0 failures" /tmp/replay-cli.log
 
       - name: Repeat navigation tests in separate processes (hash seed differs per process)
         run: |

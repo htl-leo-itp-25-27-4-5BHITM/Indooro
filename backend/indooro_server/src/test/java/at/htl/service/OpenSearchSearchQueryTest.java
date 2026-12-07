@@ -290,7 +290,7 @@ class OpenSearchSearchQueryTest {
         assertTrue(json(withoutCompound).contains("name.parts"));
 
         List<String> expected = textClauses(full).stream()
-                .filter(clause -> !(clause.isMatch() && "name.compound".equals(clause.match().field())))
+                .filter(clause -> !isCompoundClause(clause))
                 .map(OpenSearchSearchQueryTest::json)
                 .toList();
         assertEquals(expected, textClauses(withoutCompound).stream().map(OpenSearchSearchQueryTest::json).toList());
@@ -305,6 +305,100 @@ class OpenSearchSearchQueryTest {
         OpenSearchService old = newService();
         assertTrue(old.nameSubfieldsAvailable(), "prefix/parts behaviour unchanged");
         assertFalse(old.nameCompoundAvailable());
+    }
+
+    // ---- EP-96: part-wise clause 6d for split compound query terms ----
+
+    @Test
+    void splitCompoundTermReplacesClause6cByAnAllPartsBool() throws IOException {
+        service.searchProducts("Erdbeerjoghurt", 10, null, null);
+
+        List<Query> should = textClauses(capturedQuery());
+        assertEquals(9, should.size());
+        assertTrue(should.stream().noneMatch(c -> c.isMatch() && "name.compound".equals(c.match().field())),
+                "single-match clause 6c is replaced");
+        Query parts = should.get(6);
+        assertTrue(parts.isBool());
+        assertEquals(2f, parts.bool().boost());
+        assertTrue(parts.bool().should().isEmpty());
+        assertEquals(List.of("erdbeer", "joghurt"), compoundMustTexts(parts));
+        parts.bool().must().forEach(m -> {
+            assertEquals("name.compound", m.match().field());
+            assertEquals(Operator.And, m.match().operator());
+        });
+        assertTrue(parts.bool().boost() < 4f, "below the whole-word match on name");
+    }
+
+    @Test
+    void queryWithoutSplittableTermKeepsTheSingleCompoundMatch() throws IOException {
+        service.searchProducts("milch 1l", 10, null, null);
+
+        Query compound = textClauses(capturedQuery()).get(6);
+        assertTrue(compound.isMatch());
+        assertEquals("name.compound", compound.match().field());
+        assertEquals("milch 1l", compound.match().query().stringValue());
+        assertEquals(2f, compound.match().boost());
+    }
+
+    @Test
+    void termOnlyPartlyCoveredByTheListIsNotSplit() throws IOException {
+        service.searchProducts("Erdbeerxyzquark", 10, null, null);
+
+        assertTrue(textClauses(capturedQuery()).get(6).isMatch());
+    }
+
+    @Test
+    void oldIndexWithoutCompoundSubfieldHasNoCompoundClauseForASplitTerm() throws IOException {
+        stubMapping(mappingWithoutCompound());
+        newService().searchProducts("Erdbeerjoghurt", 10, null, null);
+
+        assertEquals(8, textClauses(capturedQuery()).size());
+        assertFalse(json(capturedQuery()).contains("name.compound"));
+    }
+
+    @Test
+    void mixedQueryGivesOneUnitPerPartAndPerUnsplitTerm() throws IOException {
+        service.searchProducts("milka vollmilchschokolade", 10, null, null);
+
+        Query parts = textClauses(capturedQuery()).get(6);
+        assertEquals(List.of("milka", "vollmilch", "schokolade"), compoundMustTexts(parts));
+    }
+
+    @Test
+    void hyphenSeparatesTermsAndUnsplitLongTermStaysWhole() throws IOException {
+        // EP-110 (spec-driven): "Mineralwasser" is split now, so the example of a term the list cannot cover
+        // completely is "Klopapier" (klo is shorter than 4 letters); the intent of the test is unchanged.
+        service.searchProducts("Bio-Erdbeerjoghurt Klopapier", 10, null, null);
+
+        assertEquals(List.of("Bio", "erdbeer", "joghurt", "Klopapier"),
+                compoundMustTexts(textClauses(capturedQuery()).get(6)));
+    }
+
+    @Test
+    void throwingSplitterFallsBackToClause6cAndTheSearchSucceeds() throws IOException {
+        service.compoundSplitter = term -> {
+            throw new IllegalStateException("boom");
+        };
+
+        service.searchProducts("Erdbeerjoghurt", 10, null, null);
+
+        Query compound = textClauses(capturedQuery()).get(6);
+        assertTrue(compound.isMatch());
+        assertEquals("Erdbeerjoghurt", compound.match().query().stringValue());
+        assertEquals(2f, compound.match().boost());
+    }
+
+    /** Exactly the compound clauses: 6c (single match on name.compound) and EP-96 6d (bool of such matches only). */
+    private static boolean isCompoundClause(Query clause) {
+        if (clause.isMatch()) {
+            return "name.compound".equals(clause.match().field());
+        }
+        return clause.isBool() && !clause.bool().must().isEmpty()
+                && clause.bool().must().stream().allMatch(m -> m.isMatch() && "name.compound".equals(m.match().field()));
+    }
+
+    private static List<String> compoundMustTexts(Query bool) {
+        return bool.bool().must().stream().map(m -> m.match().query().stringValue()).toList();
     }
 
     private static TypeMapping mappingWithoutCompound() {

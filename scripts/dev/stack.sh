@@ -159,6 +159,9 @@ load_env() {
 cmd_backend() {
   load_env
   export DB_PORT="$PG_PORT"
+  # Gleicher Keycloak-Host wie beim Seed: Keycloak (start-dev) setzt den Issuer nach dem angefragten Host,
+  # localhost und 127.0.0.1 ergeben verschiedene Issuer und damit 401.
+  export OIDC_AUTH_SERVER_URL="${OIDC_AUTH_SERVER_URL:-$KEYCLOAK_URL/realms/indooro}"
   cd backend/indooro_server
   exec ./mvnw quarkus:dev
 }

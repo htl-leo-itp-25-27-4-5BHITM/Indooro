@@ -31,6 +31,7 @@ class StoreLayoutAdminServiceValidationTest {
         service.adminAccessService = mock(AdminAccessService.class);
         service.storeAdminService = mock(StoreAdminService.class);
         service.layoutVersionRepository = mock(LayoutVersionRepository.class);
+        service.layoutPublicationRepository = org.mockito.Mockito.mock(at.htl.admin.repository.LayoutPublicationRepository.class);
 
         var malformedLayout = new ObjectMapper().readTree("{\"gridSize\":{\"width\":40,\"height\":60},\"elements\":{}}");
         var request = new LayoutDtos.LayoutSaveRequest("Store", null, false, malformedLayout);
@@ -49,6 +50,7 @@ class StoreLayoutAdminServiceValidationTest {
         service.adminAccessService = mock(AdminAccessService.class);
         service.storeAdminService = mock(StoreAdminService.class);
         service.layoutVersionRepository = mock(LayoutVersionRepository.class);
+        service.layoutPublicationRepository = org.mockito.Mockito.mock(at.htl.admin.repository.LayoutPublicationRepository.class);
         service.auditLogService = systemAuditLog();
         service.beaconAssignmentRepository = mock(BeaconAssignmentRepository.class);
         service.objectMapper = new ObjectMapper();

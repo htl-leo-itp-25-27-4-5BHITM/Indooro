@@ -1,0 +1,194 @@
+{
+ "fixtureNote": "hand-written test data, not an evaluation result",
+ "schema": "indooro-plan-evaluation/1",
+ "origin": "simulated",
+ "label": "Modellprognose, keine Messung",
+ "labelEn": "SIMULATED: model prediction, not a measurement",
+ "advisory": true,
+ "mode": "coverage-only",
+ "layout": {
+  "file": "store-layout.json",
+  "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "gridSize": {
+   "width": 40,
+   "height": 60
+  },
+  "walkableCells": 2400,
+  "aisleCount": 6
+ },
+ "plans": [
+  {
+   "id": "plan-a",
+   "file": "plan-a.csv",
+   "kind": "planner-csv",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "beaconCount": 3,
+   "warnings": [],
+   "positions": [
+    {
+     "minor": 1,
+     "x": 10.0,
+     "y": 10.0,
+     "mount": "shelf-top"
+    },
+    {
+     "minor": 2,
+     "x": 14.5,
+     "y": 12.0,
+     "mount": "shelf-top"
+    },
+    {
+     "minor": 3,
+     "x": 30.0,
+     "y": 40.0,
+     "mount": "shelf-top"
+    }
+   ],
+   "mountSummary": {
+    "shelf-top": 3
+   }
+  },
+  {
+   "id": "plan-b",
+   "file": "plan-b.csv",
+   "kind": "planner-csv",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "beaconCount": 3,
+   "warnings": [],
+   "positions": [
+    {
+     "minor": 1,
+     "x": 10.0,
+     "y": 10.0,
+     "mount": "shelf-top"
+    },
+    {
+     "minor": 2,
+     "x": 14.5,
+     "y": 12.0,
+     "mount": "shelf-top"
+    },
+    {
+     "minor": 4,
+     "x": 20.0,
+     "y": 30.0,
+     "mount": "shelf-top"
+    }
+   ],
+   "mountSummary": {
+    "shelf-top": 3
+   }
+  }
+ ],
+ "coverage": {
+  "rule": {
+   "file": "rule.json",
+   "profile": "testroom",
+   "radiusMeters": 10,
+   "minBeaconsPerCell": 3,
+   "maxLowCoverageShare": 0.05
+  },
+  "perPlan": [
+   {
+    "plan": "plan-a",
+    "beaconCount": 3,
+    "beaconsPer100m2": 0.125,
+    "ruleCoverage": 0.62,
+    "lowCoverageShare": 0.38,
+    "ruleWalkableCells": 2400,
+    "modelCoverage": [
+     {
+      "world": "nominal",
+      "share": 0.9
+     },
+     {
+      "world": "pessimistic",
+      "share": 0.41
+     }
+    ],
+    "modelCoverageWorst": 0.41
+   },
+   {
+    "plan": "plan-b",
+    "beaconCount": 3,
+    "beaconsPer100m2": 0.125,
+    "ruleCoverage": 0.55,
+    "lowCoverageShare": 0.45,
+    "ruleWalkableCells": 2400,
+    "modelCoverage": [
+     {
+      "world": "nominal",
+      "share": 0.85
+     },
+     {
+      "world": "pessimistic",
+      "share": 0.35
+     }
+    ],
+    "modelCoverageWorst": 0.35
+   }
+  ]
+ },
+ "suite": {
+  "id": "sample-suite",
+  "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "scenarios": [
+   "tour"
+  ],
+  "seeds": [
+   1
+  ],
+  "worlds": []
+ },
+ "strategies": [],
+ "results": [],
+ "hotspots": [],
+ "robustness": [],
+ "comparison": {
+  "referencePlan": "plan-a",
+  "sortKey": "aisleCorrectWorstWorld",
+  "sortOrder": "descending, per strategy",
+  "note": "The reference is the first plan given. A difference whose 95 percent interval contains 0 is marked 'not distinguishable'.",
+  "rows": []
+ },
+ "audit": {
+  "checks": []
+ },
+ "remainingFieldChecks": [
+  "Walk the real aisles with the app and compare the shown aisle at each stop",
+  "Measure RSSI at the planned mounting heights",
+  "Check beacon mounting positions against the plan",
+  "Repeat with a crowded store",
+  "Check phone models other than the reference devices",
+  "Check battery and advertising settings"
+ ],
+ "limits": [
+  "Radio worlds are assumptions, not measurements",
+  "Walks are scripted, not real shoppers",
+  "Only the listed strategies were replayed",
+  "Shelves are treated as fixed",
+  "Hot spots need at least 10 epochs per cell"
+ ],
+ "warnings": [],
+ "files": [],
+ "evidence": {
+  "kind": "coverage-planned",
+  "origin": "simulated",
+  "label": "Modellprognose, keine Messung",
+  "advisory": true,
+  "layoutSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "planSha256": {
+   "plan-a": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "generator": {
+   "name": "indooro-sim-lab",
+   "version": "0"
+  },
+  "suiteSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "summary": {
+   "strategy": "trilateration",
+   "perPlan": {}
+  }
+ },
+ "coverageOnlyNote": "coverage only; no estimator run"
+}

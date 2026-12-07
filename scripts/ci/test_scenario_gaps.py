@@ -30,6 +30,13 @@ def duplicate_groups(files):
     return sorted(sorted(g) for g in by_hash.values() if len(g) > 1)
 
 
+def swift_sources(root, paths):
+    """Path -> bytes of the given Swift files, without build output and without symlinks
+    (a symlink shares one tracked file on purpose, so it is not a second copy)."""
+    return {p: (root / p).read_bytes() for p in paths
+            if "/.build/" not in p and not (root / p).is_symlink()}
+
+
 def locked_version(lock_path, package):
     lock = json.loads(lock_path.read_text(encoding="utf-8"))
     return lock["packages"]["node_modules/" + package]["version"]
@@ -150,8 +157,7 @@ class SwiftDuplicateScan(unittest.TestCase):
     """EP-01 port-navigation-core-to-linux: Duplicate scan."""
 
     def test_no_identical_swift_files_across_test_trees(self):
-        files = {p: (ROOT / p).read_bytes()
-                 for p in tracked("swift/indooro-EinkaeuferFinal/*.swift") if "/.build/" not in p}
+        files = swift_sources(ROOT, tracked("swift/indooro-EinkaeuferFinal/*.swift"))
         self.assertTrue(files)
         self.assertEqual([], duplicate_groups(files))
 
@@ -165,6 +171,24 @@ class SwiftDuplicateScan(unittest.TestCase):
             Path(tmp, "Tests/A/Other.swift").write_text("func other() {}\n")
             files = {str(p.relative_to(tmp)): p.read_bytes() for p in Path(tmp).rglob("*.swift")}
         self.assertEqual([["Packages/Tests/B/Helper.swift", "Tests/A/Helper.swift"]],
+                         duplicate_groups(files))
+
+    def test_symlinked_source_is_not_a_copy(self):
+        # EP-121: a symlink shares one tracked file on purpose (no second copy to drift).
+        with tempfile.TemporaryDirectory() as tmp:
+            real = Path(tmp, "UITests/ReadinessWaiter.swift")
+            link = Path(tmp, "Packages/Sources/Readiness/ReadinessWaiter.swift")
+            for path in (real, link):
+                path.parent.mkdir(parents=True)
+            real.write_text("struct ReadinessWaiter {}\n")
+            link.symlink_to(Path("../../../UITests/ReadinessWaiter.swift"))
+            copy = Path(tmp, "Tests/Copy/ReadinessWaiter.swift")
+            copy.parent.mkdir(parents=True)
+            copy.write_text("struct ReadinessWaiter {}\n")
+            paths = [str(p.relative_to(tmp)) for p in (real, link, copy)]
+            files = swift_sources(Path(tmp), paths)
+        self.assertNotIn("Packages/Sources/Readiness/ReadinessWaiter.swift", files)
+        self.assertEqual([["Tests/Copy/ReadinessWaiter.swift", "UITests/ReadinessWaiter.swift"]],
                          duplicate_groups(files))
 
 
@@ -372,6 +396,91 @@ class PropertyClassesRunWithTheNormalTestGoal(unittest.TestCase):
         problems = property_test_problems("PdfImportServicePropertyTest.java", "@QuarkusTest\nclass X {}")
         self.assertEqual(2, len(problems), problems)
         self.assertEqual(2, len(property_test_problems("LayoutThing.java", "@QuarkusTest\nclass LayoutThing {}")))
+
+
+class SwiftCorePropertyTestsKeepManifestAndCountContract(unittest.TestCase):
+    """EP-69 add-swift-core-property-and-fuzz-tests: Core-only manifest has no external package, Count guard."""
+
+    PROPERTY_CLASSES = [
+        "IndooroPropertyKitTests/PropertyRunnerTests", "IndooroModelsTests/UUIDNormalizerPropertyTests",
+        "IndooroNavigationTests/RecordingMetadataPropertyTests", "IndooroNavigationTests/RecordingParserPropertyTests",
+        "IndooroModelsTests/LayoutDecodingFuzzTests", "IndooroNavigationTests/SegmentProjectionPropertyTests",
+        "IndooroNavigationTests/GraphRoutingPropertyTests", "IndooroNavigationTests/TourOrderPropertyTests",
+        "IndooroNavigationTests/KalmanFilterPropertyTests", "IndooroNavigationTests/PoseFusionPropertyTests",
+        "IndooroNavigationTests/PropertyRegressionTests",
+    ]
+
+    @staticmethod
+    def manifest_problems(text):
+        problems = []
+        if not re.search(r"dependencies:\s*coreOnly\s*\?\s*\[\]\s*:", text):
+            problems.append("package dependencies are not empty when coreOnly is active")
+        m = re.search(r"let portableTargets: \[Target\] = \[(.*?)\n\]\n", text, re.S)
+        if not m:
+            return problems + ["portableTargets block not found"]
+        block = m.group(1)
+        if '.target(\n        name: "IndooroPropertyKit"' not in block:
+            problems.append("IndooroPropertyKit is not a portable target")
+        if 'name: "IndooroPropertyKitTests"' not in block:
+            problems.append("IndooroPropertyKitTests is not a portable test target")
+        for external in (".package(", ".product("):
+            if external in block:
+                problems.append("portable targets use an external package: " + external)
+        return problems
+
+    def test_core_only_manifest_lists_property_kit_and_has_no_external_package(self):
+        text = (ROOT / KIT / "Package.swift").read_text()
+        self.assertEqual([], self.manifest_problems(text))
+
+    def test_manifest_check_flags_an_external_dependency(self):
+        text = (ROOT / KIT / "Package.swift").read_text().replace(
+            "dependencies: coreOnly ? [] :", "dependencies: coreOnly ? [.package(url: \"x\", from: \"1.0.0\")] :")
+        self.assertIn("package dependencies are not empty when coreOnly is active", self.manifest_problems(text))
+
+    def test_property_and_fuzz_classes_add_at_least_24_tests(self):
+        total = 0
+        for name in self.PROPERTY_CLASSES:
+            path = ROOT / KIT / "Tests" / (name + ".swift")
+            self.assertTrue(path.exists(), str(path))
+            total += len(re.findall(r"^\s*func test\w+\(", path.read_text(), re.M))
+        self.assertGreaterEqual(total, 24, "the change must add at least 24 executed tests")
+
+
+GUIDANCE_SOURCES = ["GuidanceInstructions", "GuidanceText", "GuidanceAnnouncementScheduler", "GuidanceBannerState"]
+GUIDED_FILES = ["NavigationSessionCore", "PositioningPipeline", "PoseFusionService", "IndoorGraph", "StabilizedNavigationConfig"]
+GUIDED_SYMBOLS = ["NavigationSessionCore", "PositioningPipeline", "PoseFusionService", "IndoorGraph",
+                  "StabilizedNavigationConfig", "PoseFusionConfig", "RouteStabilityConfig"]
+
+
+def guidance_coupling(guidance_texts, guided_texts):
+    """Names of guidance sources that mention a position/session symbol, and guided files that mention guidance."""
+    problems = []
+    for name, text in guidance_texts.items():
+        for symbol in GUIDED_SYMBOLS:
+            if re.search(r"\b" + symbol + r"\b", text):
+                problems.append(f"{name} references {symbol}")
+    for name, text in guided_texts.items():
+        if re.search(r"\bGuidance\w*", text):
+            problems.append(f"{name} references guidance")
+    return problems
+
+
+class GuidanceModelStaysApartFromPositioning(unittest.TestCase):
+    """EP-40 add-guidance-instructions-model: Estimator and session code untouched (persistent form: no coupling either way)."""
+
+    def read(self, names):
+        base = ROOT / KIT / "Sources/IndooroNavigation"
+        return {n: (base / (n + ".swift")).read_text() for n in names}
+
+    def test_guidance_sources_do_not_touch_pipeline_session_estimator_graph_or_config(self):
+        guidance = self.read(GUIDANCE_SOURCES)
+        guided = self.read(GUIDED_FILES)
+        self.assertEqual([], guidance_coupling(guidance, guided))
+
+    def test_coupling_check_flags_both_directions(self):
+        problems = guidance_coupling({"GuidanceText": "let s: NavigationSessionCore"},
+                                     {"PoseFusionService": "GuidanceRoute.build()"})
+        self.assertEqual(["GuidanceText references NavigationSessionCore", "PoseFusionService references guidance"], problems)
 
 
 if __name__ == "__main__":

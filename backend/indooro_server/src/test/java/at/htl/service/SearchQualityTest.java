@@ -1,5 +1,6 @@
 package at.htl.service;
 
+import at.htl.testsupport.OpenSearchAvailability;
 import at.htl.model.Category;
 import at.htl.model.Product;
 import at.htl.repository.CategoryRepository;
@@ -13,7 +14,6 @@ import io.quarkus.test.junit.TestProfile;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,8 +22,6 @@ import org.opensearch.client.opensearch.OpenSearchClient;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.InetSocketAddress;
-import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -127,7 +125,7 @@ class SearchQualityTest {
 
     @BeforeAll
     void setUp() throws IOException {
-        reachable = isReachable("localhost", SearchQualityData.configuredPort());
+        reachable = OpenSearchAvailability.probe(SearchQualityData.configuredPort());
         if (!reachable) {
             return; // @BeforeEach skips the test (or fails it in CI)
         }
@@ -156,12 +154,7 @@ class SearchQualityTest {
 
     @BeforeEach
     void requireOpenSearch() {
-        if (!reachable && isCi()) {
-            fail("OpenSearch not reachable on localhost:" + SearchQualityData.configuredPort()
-                    + " - SearchQualityTest must not be skipped in CI. Check the OpenSearch service of job backend-test.");
-        }
-        Assumptions.assumeTrue(reachable,
-                "OpenSearch not reachable - SearchQualityTest skipped (localhost:" + SearchQualityData.configuredPort() + ")");
+        OpenSearchAvailability.require(reachable, SearchQualityData.configuredPort(), getClass().getSimpleName());
     }
 
     @AfterAll
@@ -308,19 +301,6 @@ class SearchQualityTest {
             }
         } catch (Exception ignored) {
             // Testindex existiert nicht oder OpenSearch ist nicht erreichbar: nichts zu loeschen.
-        }
-    }
-
-    private static boolean isCi() {
-        return "true".equalsIgnoreCase(System.getenv("CI"));
-    }
-
-    private static boolean isReachable(String host, int port) {
-        try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress(host, port), 500);
-            return true;
-        } catch (IOException e) {
-            return false;
         }
     }
 

@@ -22,6 +22,7 @@ import type {
 import { runImport, type ImportOutcome } from "../data/import";
 import { demoFloorPlan, floorPlanFromIndooroLayout } from "../data/layout";
 import { ALGORITHMS } from "../positioning/algorithms";
+import { aisleModelForCampaign } from "../positioning/aisleCorrectness";
 import { runPositioning } from "../positioning/pipeline";
 import { mergeConfigOverride } from "./args";
 import { DATA_ORIGINS, type CliOrigin } from "./origins";
@@ -69,6 +70,8 @@ export interface HeadlessResolved {
   pathLossSource: PathLossModel["source"];
   referenceMatching: EvaluationOptions["referenceMatching"];
   toleranceSec: number;
+  /** only present when a continuous truth track was used; never written as "markers" or "none" (golden stays byte-identical) */
+  reference?: "continuous-track" | "markers+continuous-track";
 }
 
 export interface HeadlessOutput {
@@ -121,6 +124,7 @@ function buildRun(
     createdAt: iso,
     samples: outcome.samples,
     references: outcome.references,
+    ...(outcome.continuousTruth ? { continuousTruth: outcome.continuousTruth } : {}),
     provenance: { ...outcome.provenance, importedAt: iso },
   };
 }
@@ -183,6 +187,8 @@ export async function evaluateHeadless(input: HeadlessInput): Promise<HeadlessOu
     floorPlan: { ...base.plan, scale },
     beacons: base.beacons,
     pathLoss,
+    // the raw layout document feeds the aisle model; the demo plan has none (no aisle figure)
+    ...(input.layout ? { layoutDocument: input.layout.json } : {}),
     createdAt: nowIso,
     updatedAt: nowIso,
   };
@@ -217,6 +223,7 @@ export async function evaluateHeadless(input: HeadlessInput): Promise<HeadlessOu
     config,
     options: { ...DEFAULT_EVALUATION_OPTIONS, ...input.options },
     calibrationRuns: calRuns,
+    aisleModel: aisleModelForCampaign(campaign),
   });
   const result: EvaluationResult = { ...raw, computedAt: nowIso };
 
@@ -237,6 +244,7 @@ export async function evaluateHeadless(input: HeadlessInput): Promise<HeadlessOu
       pathLossSource: pathLoss.source,
       referenceMatching: result.options.referenceMatching,
       toleranceSec: result.options.toleranceSec,
+      ...(result.reference ? { reference: result.reference.source } : {}),
     },
   };
 }

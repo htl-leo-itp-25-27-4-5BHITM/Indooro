@@ -105,4 +105,22 @@ final class ShoppingListDecodingTests: XCTestCase {
         XCTAssertNil(decoded.items[2].productID)
         XCTAssertEqual(decoded.items[2].recipeSourceText, "Apfel-Hafer-Crumble: 1 TL Zimt")
     }
+
+    // MARK: - fix-layout-decoding-number-overflow
+
+    private func item(addedAt: String, extra: String = "") throws -> ShoppingListItem {
+        let json = "{\"id\": \"0a9b8c7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d\", \"name\": \"Milch\", \"quantity\": 1, \"status\": \"open\", \"addedAt\": \(addedAt), \"updatedAt\": 0\(extra)}"
+        return try JSONDecoder().decode(ShoppingListItem.self, from: Data(json.utf8))
+    }
+
+    func testEffectiveSortOrderSaturatesForAbsurdDate() throws {
+        XCTAssertEqual(try item(addedAt: "1e30").effectiveSortOrder, Int.max)
+        XCTAssertEqual(try item(addedAt: "-1e30").effectiveSortOrder, Int.min)
+    }
+
+    func testEffectiveSortOrderUnchangedForOrdinaryInput() throws {
+        // Foundation default date strategy: seconds since the 2001 reference date (+ 978307200 s to Unix time).
+        XCTAssertEqual(try item(addedAt: "1.5").effectiveSortOrder, 978_307_201_500)
+        XCTAssertEqual(try item(addedAt: "1e30", extra: ", \"sortOrder\": 4").effectiveSortOrder, 4)
+    }
 }

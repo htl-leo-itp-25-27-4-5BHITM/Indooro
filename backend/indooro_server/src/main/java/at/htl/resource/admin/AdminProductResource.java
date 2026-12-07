@@ -3,6 +3,7 @@ package at.htl.resource.admin;
 import java.net.URI;
 import jakarta.ws.rs.core.UriInfo;
 import jakarta.ws.rs.core.Context;
+import at.htl.resource.CatalogBulkWriteException;
 import at.htl.admin.service.AdminAccessService;
 import at.htl.admin.service.AuditLogService;
 import at.htl.admin.service.CurrentAdminUser;
@@ -53,7 +54,7 @@ import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 @Path("/api/admin/products")
-@RolesAllowed({"admin", "region-manager", "store-manager"})
+@RolesAllowed({"admin", "region-manager", "store-manager", "store-editor", "store-viewer"})
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 @Tag(name = "admin-products")
@@ -102,20 +103,26 @@ public class AdminProductResource extends AdminApiSupport {
                                @QueryParam("q") String query,
                                @QueryParam("sort") String sort,
                                @QueryParam("routable") Boolean routable,
+                               @QueryParam("availability") String availability,
                                @QueryParam("storeId") String storeId,
                                @QueryParam("storeCode") String storeCode) {
         ResolvedStore store = requireStoreAccess(storeId, storeCode);
+        String availabilityFilter = normalizeAvailabilityFilter(availability);
 
         try {
             if (page != null) {
                 int normalizedPage = normalizePage(page);
                 int normalizedSize = normalizePageSize(size);
                 String normalizedSort = normalizeProductSort(sort);
+                if (availabilityFilter != null) {
+                    return openSearchService.searchAdminProductsPage(query, normalizedPage, normalizedSize, normalizedSort,
+                            routable, availabilityFilter, store.id().toString(), store.storeCode());
+                }
                 return openSearchService.searchAdminProductsPage(query, normalizedPage, normalizedSize, normalizedSort,
                         routable, store.id().toString(), store.storeCode());
             }
-            if (sort != null || routable != null) {
-                throw new BadRequestException("Sortierung und Routbar-Filter erfordern paginierte Produktlisten.");
+            if (sort != null || routable != null || availabilityFilter != null) {
+                throw new BadRequestException("Sortierung, Routbar- und Verfügbarkeitsfilter erfordern paginierte Produktlisten.");
             }
             // Preserve the array response for existing clients that have not adopted paging yet.
             int legacySize = normalizeProductListSize(size);
@@ -132,6 +139,14 @@ public class AdminProductResource extends AdminApiSupport {
         }
     }
 
+    private String normalizeAvailabilityFilter(String availability) {
+        if (availability == null || availability.isBlank()) return null;
+        return switch (availability) {
+            case "AVAILABLE", "UNAVAILABLE", "RELOCATED" -> availability;
+            default -> throw new BadRequestException("availability muss AVAILABLE, UNAVAILABLE oder RELOCATED sein.");
+        };
+    }
+
     private String normalizeProductSort(String sort) {
         if (sort == null || sort.isBlank()) return "id";
         return switch (sort) {
@@ -142,7 +157,9 @@ public class AdminProductResource extends AdminApiSupport {
 
     @Operation(operationId = "upsertAdminProduct")
     @POST
+    @RolesAllowed({"admin", "region-manager", "store-manager", "store-editor"})
     public Response upsertProduct(Product product, @Context UriInfo uriInfo) {
+        adminAccessService.requireWrite();
         validateProduct(product);
         String keyProblem = ProductBulkService.normalizeKeyInPlace(product);
         if (keyProblem != null) {
@@ -210,9 +227,11 @@ public class AdminProductResource extends AdminApiSupport {
     @Operation(operationId = "deleteAdminProduct")
     @DELETE
     @Path("/{id}")
+    @RolesAllowed({"admin", "region-manager", "store-manager", "store-editor"})
     public Response deleteProduct(@PathParam("id") Integer id,
                                   @QueryParam("storeId") String storeId,
                                   @QueryParam("storeCode") String storeCode) {
+        adminAccessService.requireWrite();
         if (id == null || id < 1) {
             throw badRequest("Produkt-ID muss eine positive ganze Zahl sein.");
         }
@@ -247,6 +266,7 @@ public class AdminProductResource extends AdminApiSupport {
     @Operation(operationId = "bulkImportAdminProducts")
     @POST
     @Path("/bulk")
+    @RolesAllowed({"admin", "region-manager", "store-manager", "store-editor"})
     public Response bulkImport(@QueryParam("storeId") String storeId,
                                @QueryParam("storeCode") String storeCode,
                                @HeaderParam(IDEMPOTENCY_KEY_HEADER) String idempotencyKey,
@@ -254,6 +274,7 @@ public class AdminProductResource extends AdminApiSupport {
                                @Context UriInfo uriInfo,
                                @Context Request request,
                                @Context HttpHeaders headers) {
+        adminAccessService.requireWrite();
         if (isBlank(storeId) && isBlank(storeCode)) {
             return errorResponse(Response.Status.BAD_REQUEST, ApiErrorCode.STORE_REQUIRED,
                     CatalogStoreResolver.MISSING_STORE, uriInfo, request, headers);
@@ -298,7 +319,7 @@ public class AdminProductResource extends AdminApiSupport {
 
         ProductBulkService.Outcome outcome = bulkService.writeChecked(products, store);
         if (outcome.transportFailed()) {
-            return Response.status(Response.Status.SERVICE_UNAVAILABLE).entity(outcome.result()).build();
+            throw new CatalogBulkWriteException(outcome.result(), null);
         }
 
         CatalogBulkResult result = outcome.result();

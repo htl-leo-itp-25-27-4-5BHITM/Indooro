@@ -1,0 +1,167 @@
+{
+ "_comment": "EP-83 task 0.4: the smoke, tuning and scoring sections of corpus.json and the layouts they use, as merged by EP-09. Never edit to make a test pass.",
+ "families": {
+  "aisle-change": "matched",
+  "beacons-dead": "mismatched",
+  "crowd-body": "mismatched",
+  "device-offset": "mismatched",
+  "misplaced-beacon": "mismatched",
+  "pass-beacon": "matched",
+  "pause": "matched",
+  "slow-interval": "mismatched",
+  "sparse-area": "mismatched",
+  "standing": "matched",
+  "straight": "matched",
+  "u-turn": "matched",
+  "wrong-measured-power": "mismatched"
+ },
+ "layouts": {
+  "demo-supermarket": {
+   "builtin": "demo-supermarket"
+  },
+  "gen-a": {
+   "file": "corpus/layouts/gen-a.json",
+   "plan": "corpus/plans/gen-a-planner.csv",
+   "scoringOnly": true
+  },
+  "gen-b": {
+   "file": "corpus/layouts/gen-b.json",
+   "plan": "corpus/plans/gen-b-planner.csv",
+   "scoringOnly": true
+  },
+  "gen-c": {
+   "file": "corpus/layouts/gen-c.json",
+   "plan": "corpus/plans/gen-c-planner.csv",
+   "scoringOnly": true
+  },
+  "testroom": {
+   "builtin": "testroom"
+  }
+ },
+ "suites": {
+  "scoring": {
+   "description": "gates and decisions; nobody tunes against it",
+   "layouts": [
+    "gen-a",
+    "gen-b",
+    "gen-c"
+   ],
+   "scenarios": [
+    "standing",
+    "straight",
+    "aisle-change",
+    "pause",
+    "beacons-dead",
+    "misplaced-beacon",
+    "crowd-body",
+    "device-offset",
+    "pass-beacon",
+    "slow-interval",
+    "sparse-area",
+    "u-turn",
+    "wrong-measured-power"
+   ],
+   "seeds": [
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009,
+    1010
+   ],
+   "strategies": [
+    "trilateration",
+    "weightedCentroid"
+   ],
+   "worlds": [
+    "heldout-1",
+    "heldout-2"
+   ]
+  },
+  "smoke": {
+   "description": "PR gate, minutes not hours; not a score",
+   "layouts": [
+    "demo-supermarket"
+   ],
+   "scenarios": [
+    "standing",
+    "straight",
+    "aisle-change",
+    "pause",
+    "beacons-dead",
+    "misplaced-beacon"
+   ],
+   "seeds": [
+    1,
+    2,
+    3
+   ],
+   "strategies": [
+    "trilateration"
+   ],
+   "worlds": [
+    "nominal"
+   ]
+  },
+  "tuning": {
+   "description": "developers may look at and tune against this suite",
+   "layouts": [
+    "demo-supermarket",
+    "testroom"
+   ],
+   "scenarios": [
+    "standing",
+    "straight",
+    "aisle-change",
+    "pause",
+    "beacons-dead",
+    "misplaced-beacon",
+    "crowd-body",
+    "device-offset",
+    "pass-beacon",
+    "slow-interval",
+    "sparse-area",
+    "u-turn",
+    "wrong-measured-power"
+   ],
+   "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "strategies": [
+    "trilateration",
+    "weightedCentroid"
+   ],
+   "worlds": [
+    "nominal",
+    "pessimistic"
+   ]
+  }
+ },
+ "worlds": {
+  "heldout-1": {
+   "file": "worlds/heldout-1.json"
+  },
+  "heldout-2": {
+   "file": "worlds/heldout-2.json"
+  },
+  "nominal": {
+   "file": "../scenarios/worlds/nominal.json"
+  },
+  "pessimistic": {
+   "file": "../scenarios/worlds/pessimistic.json"
+  }
+ }
+}

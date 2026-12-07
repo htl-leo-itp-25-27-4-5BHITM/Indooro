@@ -7,6 +7,7 @@ import type {
   MeasurementRun,
   PositionEstimate,
   PositioningConfig,
+  ReferenceInfo,
 } from "../core/types";
 import { ALGORITHMS, prepareObservations, type AlgorithmContext } from "./algorithms";
 import { MAX_EPOCHS, buildEpochs } from "./epochs";
@@ -14,8 +15,10 @@ import { LeakageError } from "./errors";
 import { buildFingerprints } from "./fingerprint";
 import { filterSamplesPerBeacon } from "./filters";
 import { computeDynamicMetrics, computeErrorMetrics } from "./metrics";
-import { makeTruthResolver, runHolds } from "./reference";
+import { makeTruthResolver, runHolds, usableContinuousTruth } from "./reference";
 import { applyTemporalFilter } from "./temporal";
+import { computeAisleCorrectness } from "./aisleCorrectness";
+import type { SpatialAisleModel } from "../spatial/spatialModel";
 
 export { LeakageError } from "./errors";
 
@@ -29,6 +32,11 @@ export interface RunPositioningArgs {
   options: EvaluationOptions;
   /** calibration runs for fingerprints (kNN). Must all have role "calibration" and differ from `run`. */
   calibrationRuns?: MeasurementRun[];
+  /**
+   * Aisle model of the campaign's layout document (`aisleModelFromLayoutDocument`). When given (not null), the result
+   * gets an `aisle` object; without it the result has no `aisle` key and is identical to a result before EP-87.
+   */
+  aisleModel?: SpatialAisleModel | null;
 }
 
 /**
@@ -129,7 +137,8 @@ export function runPositioning(args: RunPositioningArgs): EvaluationResult {
 
   // 5) truth + errors
   const holds = runHolds(run);
-  const truthOf = makeTruthResolver(run.references, options, holds);
+  const track = usableContinuousTruth(run);
+  const truthOf = makeTruthResolver(run.references, options, holds, track);
   const estimates: PositionEstimate[] = raw.map((r, i) => {
     const position = finalPositions[i];
     const truth = truthOf(r.t);
@@ -149,9 +158,13 @@ export function runPositioning(args: RunPositioningArgs): EvaluationResult {
   // 6) metrics
   const metrics = computeErrorMetrics(estimates, scale);
   const dynamic = computeDynamicMetrics(estimates, run.references, scale, {
-    lag: run.kind === "walk" && options.referenceMatching === "interpolate",
+    lag: run.kind === "walk" && (options.referenceMatching === "interpolate" || track.length > 0),
     holds,
+    track,
   });
+
+  // 6b) aisle correctness (positions only; only with an aisle model)
+  const aisle = args.aisleModel ? computeAisleCorrectness(estimates, args.aisleModel, { holds, minEpochs: MIN_EPOCHS_FOR_CONFIDENCE, origin: run.origin }) : undefined;
 
   // warnings
   if (run.samples.length === 0) warnings.push("Der Lauf enthält keine Messwerte.");
@@ -172,7 +185,12 @@ export function runPositioning(args: RunPositioningArgs): EvaluationResult {
       `Maßstab nicht bestätigt: Fehler sind in Layout-Einheiten (LE), nicht in Metern angegeben; die Schwellen 2/3/5 gelten in LE. Distanzen aus dem Pfadverlustmodell (Meter) werden mit ${mpu} m/LE umgerechnet.`,
     );
   }
-  if (run.references.length === 0) {
+  if ((run.continuousTruth?.length ?? 0) > 0 && track.length === 0) {
+    warnings.push(
+      `Wahrheitsspur nicht verwendet (continuous-truth-unused-origin): Der Lauf hat die Herkunft „${run.origin}“; kontinuierliche Wahrheit von Simulator oder Datensatz gilt nur für Läufe mit Herkunft simuliert oder extern und wird nie als Feldreferenz verwendet.`,
+    );
+  }
+  if (run.references.length === 0 && track.length === 0) {
     warnings.push("Keine Referenzpunkte: Genauigkeit kann nicht bestimmt werden (nur Verfügbarkeit und Dynamik).");
   } else if (metrics.epochsWithTruth === 0) {
     warnings.push("Kein Epochen-Zeitpunkt liegt innerhalb der Referenz-Zuordnung (Toleranz/Haltepunkte): keine Fehlermetrik möglich.");
@@ -180,11 +198,41 @@ export function runPositioning(args: RunPositioningArgs): EvaluationResult {
   if (run.kind === "stationary" && run.references.length === 1) {
     warnings.push("Stationärer Lauf mit nur einem Referenzpunkt: Es wird angenommen, dass das Gerät während der gesamten Laufzeit dort stand.");
   }
+  let reference: ReferenceInfo | undefined;
+  if (track.length > 0) {
+    const originOfTruth = run.origin === "external" ? "external" : "simulated";
+    const trackStart = track[0].t;
+    const trackEnd = track[track.length - 1].t;
+    reference = {
+      source: run.references.length > 0 ? "markers+continuous-track" : "continuous-track",
+      trackPoints: track.length,
+      markerPoints: run.references.length,
+      trackStart,
+      trackEnd,
+      interpolation: "linear",
+      originOfTruth,
+      note: REFERENCE_NOTE,
+    };
+    warnings.push(
+      `Referenz: kontinuierliche Wahrheit eines Simulators/Datensatzes (${track.length} Punkte, ${trackStart} bis ${trackEnd}), linear interpolierte Positionen; keine Messung.`,
+    );
+    warnings.push(LAB_NOT_BENCHMARK_WARNING);
+  }
   if (options.referenceMatching === "interpolate") {
     warnings.push("Referenz per linearer Interpolation: Annahme konstanter Gehgeschwindigkeit zwischen Referenzpunkten – die Referenz selbst ist unsicher.");
   }
   if (metrics.epochsWithTruth > 0 && metrics.epochsWithTruth < MIN_EPOCHS_FOR_CONFIDENCE) {
     warnings.push(`Nur ${metrics.epochsWithTruth} ausgewertete Epochen (< ${MIN_EPOCHS_FOR_CONFIDENCE}): explorativ, P90/P95 nicht belastbar.`);
+  }
+  if (aisle) {
+    if (mpu !== 1) {
+      warnings.push(
+        `Gang-Auswertung in Zellen, nicht in Metern: Das Gangmodell liegt auf dem Zellraster des Layouts (1 Zelle = 1 LE), der Maßstab ist ${mpu} m/LE.`,
+      );
+    }
+    if (track.length === 0 && (run.origin === "simulated" || run.origin === "external")) {
+      warnings.push(LAB_NOT_BENCHMARK_WARNING);
+    }
   }
   const known = new Set(campaign.beacons.map((b) => b.id));
   const unknownIds = [...new Set(run.samples.map((s) => s.beaconId).filter((id) => !known.has(id)))];
@@ -221,9 +269,15 @@ export function runPositioning(args: RunPositioningArgs): EvaluationResult {
     metrics,
     dynamic,
     warnings,
+    ...(reference ? { reference } : {}),
+    ...(aisle ? { aisle } : {}),
     computedAt: new Date().toISOString(),
   };
 }
+
+const REFERENCE_NOTE = "Wahrheit aus der Spur eines Simulators oder Datensatzes, keine Messung.";
+const LAB_NOT_BENCHMARK_WARNING =
+  "Lab-Näherung auf Simulator-/Datensatz-Wahrheit, keine Benchmark-Kennzahlen: Die Epochen sind die Schätzzeitpunkte der Lab-Pipeline ohne Warm-up und ohne Frische-Regel; der Wahrheitswert ist derselbe wie im Benchmark, die Epochenmenge nicht. Entscheidungen beruhen auf dem Benchmark.";
 
 export interface ComparisonResult {
   results: EvaluationResult[];

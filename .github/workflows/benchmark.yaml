@@ -5,7 +5,8 @@ name: Positioning benchmark
 # prediction on synthetic recordings, not a measurement of the real system. Docs: tools/sim-lab/docs/BENCHMARK.md.
 #
 # smoke    pull requests that touch the estimators, the simulator, the recording format or the spatial model
-# scoring  nightly, on manual dispatch and on pull requests labelled `run-benchmark` (the paths filter below still applies)
+# scoring  nightly, on manual dispatch and on pull requests labelled `run-benchmark` (the paths filter below still applies);
+#          the same job also runs the suite store-families (generated stores, EP-83) and uploads it as a separate artefact
 #
 # Exit codes of `simlab benchmark`: 2 invalid input or schema, 3 replay or generation failure, 4 regression,
 # 5 baseline stale. Every one of them fails the job.
@@ -36,7 +37,17 @@ jobs:
     container: swift:6.2-noble
     timeout-minutes: 30
     steps:
+      # git first, before the checkout: without git actions/checkout downloads an archive without .git, and the stamp could not
+      # name the tree (record-replay-binary-provenance D6). The official swift image ships git; this is the guard.
+      - name: Make sure git is available (the stamp needs it)
+        run: command -v git >/dev/null || { apt-get update && apt-get install -y --no-install-recommends git; }
+
       - uses: actions/checkout@v4
+
+      # The binary states which IndooroKit tree it was built from; `simlab ... --replay-provenance require` compares it with the
+      # checkout of the job that uses it (so a stale artifact fails loudly). The SHA-256 is not reproducible and is not compared.
+      - name: Stamp the build (tree, commit, dirty, swift)
+        run: sh scripts/ci/stamp-replay-build.sh
 
       - name: Build indooro-replay (release, static Swift stdlib)
         working-directory: swift/indooro-EinkaeuferFinal/Packages/IndooroKit
@@ -45,6 +56,7 @@ jobs:
           swift build -c release --product indooro-replay --static-swift-stdlib
           sha256sum .build/release/indooro-replay
           .build/release/indooro-replay --help | head -3
+          .build/release/indooro-replay --version
 
       - uses: actions/upload-artifact@v4
         with:
@@ -85,6 +97,8 @@ jobs:
         run: pytest tools/sim-lab/tests/bench -q
 
       - name: Run the smoke suite
+        env:
+          INDOORO_REPLAY_PROVENANCE: require
         run: simlab benchmark run --suite smoke --jobs 2 --out "$RUNNER_TEMP/bench/smoke" --work "$RUNNER_TEMP/bench/work"
 
       - name: Check against the baseline (exit 4 regression, 5 stale)
@@ -148,7 +162,12 @@ jobs:
       - name: Anti-circularity audit (no replay)
         run: simlab benchmark audit --suite scoring
 
+      - name: Anti-circularity audit of the store families (no replay, verifies the committed families)
+        run: simlab benchmark audit --suite store-families
+
       - name: Run the scoring suite
+        env:
+          INDOORO_REPLAY_PROVENANCE: require
         run: simlab benchmark run --suite scoring --jobs 2 --out "$RUNNER_TEMP/bench/scoring" --work "$RUNNER_TEMP/bench/work"
 
       - name: Check against the baseline (exit 4 regression, 5 stale)
@@ -172,4 +191,29 @@ jobs:
         with:
           name: benchmark-scoring
           path: ${{ runner.temp }}/bench/scoring
+          if-no-files-found: ignore
+
+      - name: Run the store-families suite
+        if: ${{ !cancelled() }}
+        env:
+          INDOORO_REPLAY_PROVENANCE: require
+        run: simlab benchmark run --suite store-families --jobs 2 --out "$RUNNER_TEMP/bench/store-families" --work "$RUNNER_TEMP/bench/work"
+
+      - name: Check the store families against the baseline (exit 4 regression, 5 stale)
+        if: ${{ !cancelled() }}
+        run: simlab benchmark check --result "$RUNNER_TEMP/bench/store-families/result.json"
+
+      - name: Report (store families)
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/bench/store-families/result.json" ]; then
+            simlab benchmark report --result "$RUNNER_TEMP/bench/store-families/result.json" --run-info "$RUNNER_TEMP/bench/store-families/run.json" --out "$RUNNER_TEMP/bench/store-families/report.md"
+            head -40 "$RUNNER_TEMP/bench/store-families/report.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-store-families
+          path: ${{ runner.temp }}/bench/store-families
           if-no-files-found: ignore

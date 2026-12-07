@@ -44,15 +44,19 @@ class RetentionResourceTest {
 
     @Test
     @TestSecurity(user = "admin", roles = "admin")
-    void adminSeesEightStepsWithDefaults() {
+    void adminSeesNineStepsWithDefaults() {
         given().get(PATH).then().statusCode(200)
                 .body("steps.id", contains("error-logs", "upsell-cache", "upsell-events", "upsell-dismissals",
-                        "catalog-import-sessions", "legacy-layout-versions", "audit-actors", "disabled-access"))
-                .body("steps.value", contains(30, 1, 180, 30, 30, 50, 0, 0))
-                .body("steps.enabled", contains(true, true, true, true, true, true, false, false))
+                        "catalog-import-sessions", "legacy-layout-versions", "layout-versions", "audit-actors", "disabled-access"))
+                .body("steps.value", contains(30, 1, 180, 30, 30, 50, 0, 0, 0))
+                .body("steps.enabled", contains(true, true, true, true, true, true, false, false, false))
                 .body("steps.kind", hasItems("DAYS", "COUNT"))
-                .body("steps.property[6]", equalTo("indooro.retention.audit-actor-days"))
-                .body("steps.target[7]", equalTo("user_access_assignments"));
+                .body("steps.property[6]", equalTo("indooro.retention.layout-versions-per-store"))
+                .body("steps.target[6]", equalTo("layout_versions"))
+                .body("steps.kind[6]", equalTo("COUNT"))
+                .body("steps.target[5]", equalTo("Layout-Index (OpenSearch)"))
+                .body("steps.property[7]", equalTo("indooro.retention.audit-actor-days"))
+                .body("steps.target[8]", equalTo("user_access_assignments"));
     }
 
     @Test

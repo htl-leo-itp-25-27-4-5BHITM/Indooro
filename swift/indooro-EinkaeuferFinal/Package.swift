@@ -36,7 +36,8 @@ let package = Package(
                 "indooroApp/Utilities/AnchorPayload.swift",
                 "indooroApp/Utilities/AccessibilityText.swift",
                 "indooroApp/Utilities/AccessibilityPalette.swift",
-                "indooroApp/Utilities/ArrivalSuggestionDetector.swift"
+                "indooroApp/Utilities/ArrivalSuggestionDetector.swift",
+                "indooroApp/Utilities/TargetGuidance.swift"
             ]
         ),
         .testTarget(
