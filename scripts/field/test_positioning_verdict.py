@@ -298,5 +298,82 @@ class ProvenanceTests(unittest.TestCase):
             self.assertEqual(pv.main([str(path)]), 2)
 
 
+class NonFiniteFigureTests(unittest.TestCase):
+    """EP-163: NaN, Infinity and integers beyond the float range are figures that were not computed."""
+
+    NAN, INF, NINF = float("nan"), float("inf"), float("-inf")
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
+    def write(self, index, data):
+        path = Path(self.tmp.name) / f"run{index}-comparison.json"
+        path.write_text(json.dumps(data), encoding="utf-8")  # writes NaN, Infinity, -Infinity
+        return path
+
+    def v2(self, n, **kwargs):
+        return [comparison_v2(f"testraum-{i}.jsonl", f"{i:064d}", **kwargs) for i in range(n)]
+
+    def assert_not_computable(self, data):
+        run, reason = pv.qualify(self.write(0, data))
+        self.assertIsNone(run)
+        self.assertIn("nicht berechenbar", reason)
+
+    def test_nan_candidate_figures_reject_all_runs_and_the_verdict_is_exploratory(self):
+        datas = self.v2(3, candidate={"median": self.NAN, "p90": self.NAN, "outageRate": 0, "jumpRate": 0})
+        paths = [self.write(i, d) for i, d in enumerate(datas)]
+        result = pv.evaluate(paths)
+        self.assertEqual(result.accepted, [])
+        self.assertEqual(len(result.rejected), 3)
+        for _, reason in result.rejected:
+            self.assertIn("nicht berechenbar", reason)
+        self.assertEqual(result.verdict, "EXPLORATIV")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(pv.main([str(p) for p in paths]), 0)
+        self.assertIn("ERGEBNIS: EXPLORATIV", out.getvalue())
+        self.assertNotIn("GLEICHWERTIG", out.getvalue())
+
+    def test_infinite_candidate_p90_is_not_computable(self):
+        self.assert_not_computable(comparison_v2("a", "0" * 64, candidate={"p90": self.INF}))
+
+    def test_negative_infinite_baseline_median_is_not_computable(self):
+        self.assert_not_computable(comparison_v2("a", "0" * 64, baseline={"median": self.NINF}))
+
+    def test_nan_outage_rate_is_not_computable(self):
+        self.assert_not_computable(comparison_v2("a", "0" * 64, candidate={"outageRate": self.NAN}))
+
+    def test_non_finite_epoch_count_does_not_count(self):
+        for value in (self.NAN, self.INF):
+            for side in ("baseline", "candidate"):
+                with self.subTest(value=value, side=side):
+                    run, reason = pv.qualify(self.write(0, comparison_v2("a", "0" * 64, **{side: {"epochsWithTruth": value}})))
+                    self.assertIsNone(run)
+                    self.assertIn("weniger als", reason)
+
+    def test_legacy_v1_engine_nan_is_exploratory(self):
+        datas = [comparison(f"testraum-{i}.jsonl", f"{i:064d}", engine={"median": self.NAN, "p90": self.NAN}) for i in range(3)]
+        result = pv.evaluate([self.write(i, d) for i, d in enumerate(datas)])
+        self.assertEqual(result.accepted, [])
+        self.assertEqual(result.verdict, "EXPLORATIV")
+
+    def test_legacy_v1_infinite_figures_are_not_computable(self):
+        self.assert_not_computable(comparison("a", "0" * 64, engine={"p90": self.INF}))
+        self.assert_not_computable(comparison("a", "0" * 64, current={"median": self.NINF}))
+
+    def test_integer_beyond_the_float_range_is_not_computable_and_raises_nothing(self):
+        self.assert_not_computable(comparison_v2("a", "0" * 64, candidate={"median": 10**400}))
+
+    def test_non_finite_difference_is_rejected(self):
+        # finite minus finite overflows to inf
+        self.assert_not_computable(comparison_v2("a", "0" * 64, baseline={"median": -1e308}, candidate={"median": 1e308}))
+
+    def test_finite_equal_runs_are_still_equivalent(self):
+        result = pv.evaluate([self.write(i, d) for i, d in enumerate(self.v2(3))])
+        self.assertEqual(result.verdict, "GLEICHWERTIG")
+        self.assertEqual(result.rejected, [])
+
+
 if __name__ == "__main__":
     unittest.main()
