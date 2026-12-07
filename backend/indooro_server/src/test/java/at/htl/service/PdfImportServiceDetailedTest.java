@@ -200,4 +200,52 @@ class PdfImportServiceDetailedTest {
         assertEquals(1, damaged.duplicateLayoutCodes().size());
         assertEquals(0, service.parseDetailed(Files.readAllBytes(dir.resolve("image-only.pdf"))).report().textLines());
     }
+
+    private static final String LEAD_TEXT =
+            "B1-P1 11 Milch 1/2/1/1\nBELEGPLAN: KATEGORIE 1 - METER 2\nB1-P2 12 Brot 1/2/1/2\n";
+
+    @Test
+    void legacyKeepsItemsAboveFirstHeader() {
+        List<PdfImportService.ImportItem> items = service.parseExtractedText(LEAD_TEXT);
+        assertEquals(2, items.size());
+        assertEquals("Milch", items.get(0).name());
+        assertEquals("1/2/1/1", items.get(0).layoutCode());
+        assertEquals("Brot", items.get(1).name());
+        assertEquals("1/2/1/2", items.get(1).layoutCode());
+    }
+
+    @Test
+    void legacyAndDetailedParserAgreeOnLayoutCodes() {
+        String twoPages = "B1-P1 11 Milch 1/2/1/1\nB1-P2 13 Kaese 1/2/1/3\n"
+                + "BELEGPLAN: KATEGORIE 1 - METER 2\nB1-P3 12 Brot 1/2/1/2\n";
+        for (List<String> pages : List.of(List.of(LEAD_TEXT),
+                List.of("B1-P1 11 Milch 1/2/1/1\nB1-P2 13 Kaese 1/2/1/3\n",
+                        "BELEGPLAN: KATEGORIE 1 - METER 2\nB1-P3 12 Brot 1/2/1/2\n"))) {
+            String joined = String.join("\n", pages);
+            List<String> legacy = service.parseExtractedText(joined).stream()
+                    .map(PdfImportService.ImportItem::layoutCode).toList();
+            List<String> detailed = service.parseDetailedPages(pages).items().stream()
+                    .map(BelegplanItem::layoutCode).toList();
+            assertEquals(detailed, legacy);
+        }
+        assertEquals(3, service.parseExtractedText(twoPages).size());
+    }
+
+    @Test
+    void legacyDedupKeepsFirstOccurrenceAcrossLeadBlock() {
+        List<PdfImportService.ImportItem> items = service.parseExtractedText(
+                "B1-P1 11 A 1/2/1/1\nBELEGPLAN: KATEGORIE 1 - METER 2\nB1-P1 12 B 1/2/1/1\n");
+        assertEquals(1, items.size());
+        assertEquals("A", items.get(0).name());
+    }
+
+    @Test
+    void legacyTextStartingWithHeaderIsUnchanged() {
+        List<PdfImportService.ImportItem> items = service.parseExtractedText(
+                "BELEGPLAN: KATEGORIE 1 - METER 2\nB1-P1 11 Milch 1/2/1/1\nB1-P2 12 Brot 1/2/1/2\n");
+        assertEquals(2, items.size());
+        assertEquals("Milch", items.get(0).name());
+        assertEquals("Brot", items.get(1).name());
+        assertEquals("1", items.get(0).category());
+    }
 }
