@@ -1,5 +1,6 @@
 import XCTest
 @testable import IndooroNetworking
+import IndooroModels
 
 /// add-shopper-list-refresh-by-ids: URL building of `GET /products/by-ids`. Pure, no network.
 /// Not run on Linux (IndooroNetworking is Apple-only): unverified until a macOS run.
@@ -28,12 +29,35 @@ final class ProductsByIdsEndpointTests: XCTestCase {
         XCTAssertEqual(try query(ProductsByIdsEndpoint(ids: [1], storeCode: " ")), ["ids=1"])
     }
 
-    func testHundredIdsAreAccepted() {
-        XCTAssertEqual(ProductsByIdsEndpoint(ids: Array(1...100)).ids.count, 100)
+    func testHundredIdsAreAccepted() throws {
+        XCTAssertEqual(try ProductsByIdsEndpoint(ids: Array(1...100)).ids.count, 100)
     }
 
-    func testRetryPolicyAndTimeout() {
-        let endpoint = ProductsByIdsEndpoint(ids: [1])
+    func testHundredAndOneDistinctIdsThrow() {
+        XCTAssertThrowsError(try ProductsByIdsEndpoint(ids: Array(1...101))) { error in
+            XCTAssertEqual(error as? ProductsByIdsEndpoint.IDLimitError, .tooManyIDs(count: 101, max: 100))
+        }
+    }
+
+    func testDuplicatesDoNotCountTwice() throws {
+        let ids = Array(1...100) + Array(1...50)
+        XCTAssertEqual(ids.count, 150)
+        let q = try query(ProductsByIdsEndpoint(ids: ids))
+        XCTAssertEqual(q, ["ids=" + (1...100).map(String.init).joined(separator: ",")])
+    }
+
+    func testCountIsMeasuredOnDistinctIds() {
+        XCTAssertThrowsError(try ProductsByIdsEndpoint(ids: Array(1...101) + [1, 2])) { error in
+            XCTAssertEqual(error as? ProductsByIdsEndpoint.IDLimitError, .tooManyIDs(count: 101, max: 100))
+        }
+    }
+
+    func testMaxIDsMatchesRefreshBatchSize() {
+        XCTAssertEqual(ProductsByIdsEndpoint.maxIDs, ShoppingListRefresh.batchSize)
+    }
+
+    func testRetryPolicyAndTimeout() throws {
+        let endpoint = try ProductsByIdsEndpoint(ids: [1])
         XCTAssertEqual(endpoint.timeout, .seconds(10))
         XCTAssertEqual(endpoint.retry, .interactiveRead)
         XCTAssertEqual(endpoint.method, .get)
