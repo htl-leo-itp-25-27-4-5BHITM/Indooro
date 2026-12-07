@@ -6,7 +6,7 @@
 
 ## 1. Tests first
 
-- [ ] 1.1 In `backend/indooro_server/src/test/java/at/htl/service/offline/OfflinePackageBuilderTest.java` add tests for the scenarios of the spec: relocated product gets the target as `layoutCode`; relocated without target keeps home; `UNAVAILABLE` keeps home shelf and stays in the part; entries, count and order independent of availability; serialised JSON contains none of the four availability field names. Run them: they fail for the relocated case.
+- [ ] 1.1 In `backend/indooro_server/src/test/java/at/htl/service/offline/OfflinePackageBuilderTest.java` add tests for the scenarios of the spec: relocated product gets the target as `layoutCode`; relocated without target keeps home; relocation adds or removes no entry and changes no count or order; serialised JSON contains none of `availabilityReason`, `relocatedLayoutCode`, `availabilityUpdatedAt`. Do not assert anything about `UNAVAILABLE` products (TD-26). Run them: they fail for the relocated case.
 - [ ] 1.2 Add a golden-bytes test in the same class: a fixture list without availability fields builds the same `bytes` and `version` as a literal expected JSON string and hex value. Produce the literals by running the unchanged builder first (before task 2.1) and paste them into the test; the existing tests contain no such golden value (checked 2026-12-07).
 - [ ] 1.3 In `OfflinePackageServiceTest.java` add a test with a stubbed reader and a `CatalogueExcerptCache` built with the package-private constructor `(ttlMillis, maxStores, clockMillis)` and a settable clock: a product relocated between two builds after the cache time to live changes the catalogue part version and `packageVersion` and leaves layout and beacons part versions equal.
 - [ ] 1.4 In `StoreCatalogueExcerptReaderTest.java` add a test that a hit with the four availability fields is returned with those fields set (the reader must not strip them).
@@ -27,4 +27,4 @@
 - [ ] 4.1 `cd backend/indooro_server && ./mvnw -B verify` (OpenSearch reachable as in CI).
 - [ ] 4.2 `npx -y @fission-ai/openspec@1.3.1 validate hide-unavailable-products-in-offline-store-package --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
 - [ ] 4.3 Tick the tasks with the CI run number; add the scenario rows to `docs/engineering/routine/SCENARIO-MATRIX.md` in the bookkeeping commit.
-- [ ] 4.4 (Mensch: Team-Entscheid) TD-26: decide A, B or C for `UNAVAILABLE` products; a follow-up change is planned after the answer.
+- [ ] 4.4 (Mensch: Team-Entscheid, does not block 0 to 4.3) TD-26: decide A, B or C for `UNAVAILABLE` products; a follow-up change is planned after the answer.

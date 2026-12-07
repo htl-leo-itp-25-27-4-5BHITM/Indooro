@@ -13,7 +13,7 @@ Result: a shopper without network is routed to a shelf that is empty during a re
 
 - Part of the change is settled by existing specs and is specified as ready to build: the `catalogue` part applies `ProductAvailability.shopperView` to every product, so a `RELOCATED` product carries its current place in `layoutCode` (same rule as the online reads). The wire shape does not change.
 - Part of the change needs a team decision and is NOT decided here (TD-26): what the package says about `UNAVAILABLE` products. Options in `design.md`: (A) keep today's behaviour (home shelf, no hint), (B) drop them from the part, (C) add an optional `availability` field to `OfflineCatalogueProduct`. The tasks for the chosen option are written after the decision; until then only the settled part is built.
-- Tests: builder tests with relocated, unavailable and damaged-data products, reader pass-through test, manifest/hash stability test for stores without availability data.
+- Tests: builder tests with relocated and damaged-data products (none about `UNAVAILABLE`, TD-26), reader pass-through test, manifest/hash stability test for stores without availability data.
 
 ## Capabilities
 
