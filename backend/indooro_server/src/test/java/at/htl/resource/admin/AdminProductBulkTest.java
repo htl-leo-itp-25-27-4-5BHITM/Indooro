@@ -366,11 +366,24 @@ class AdminProductBulkTest {
         stubStores();
         when(openSearchService.indexProducts(anyList())).thenThrow(new IOException("lost response"));
 
-        given().contentType("application/json").accept("application/problem+json").body(TWO)
+        var plain = post(TWO, PILOT_CODE, null).statusCode(503).contentType("application/json")
+                .extract().jsonPath();
+        var problem = given().contentType("application/json").accept("application/problem+json").body(TWO)
                 .queryParam("storeCode", PILOT_CODE)
                 .when().post("/api/admin/products/bulk").then()
-                .statusCode(503).contentType("application/problem+json");
-        post(TWO, PILOT_CODE, null).statusCode(503).contentType("application/json");
+                .statusCode(503).contentType("application/problem+json")
+                .body("status", equalTo(503), "code", equalTo("SERVICE_UNAVAILABLE"),
+                        "correlationId", org.hamcrest.Matchers.notNullValue(),
+                        "title", equalTo("Dienst nicht erreichbar"),
+                        "type", equalTo("about:blank"),
+                        "instance", equalTo("/api/admin/products/bulk"),
+                        "unknown", equalTo(2))
+                .body(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("lost response")))
+                .extract().jsonPath();
+        for (String member : List.of("status", "code", "title", "type", "instance", "detail", "error", "unknown",
+                "method", "path")) {
+            org.junit.jupiter.api.Assertions.assertEquals((Object) plain.get(member), (Object) problem.get(member), member);
+        }
     }
 
     private ValidatableResponse post(String body, String storeCode, String idempotencyKey) {
