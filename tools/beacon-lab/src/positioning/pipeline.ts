@@ -17,6 +17,8 @@ import { filterSamplesPerBeacon } from "./filters";
 import { computeDynamicMetrics, computeErrorMetrics } from "./metrics";
 import { makeTruthResolver, runHolds, usableContinuousTruth } from "./reference";
 import { applyTemporalFilter } from "./temporal";
+import { computeAisleCorrectness } from "./aisleCorrectness";
+import type { SpatialAisleModel } from "../spatial/spatialModel";
 
 export { LeakageError } from "./errors";
 
@@ -30,6 +32,11 @@ export interface RunPositioningArgs {
   options: EvaluationOptions;
   /** calibration runs for fingerprints (kNN). Must all have role "calibration" and differ from `run`. */
   calibrationRuns?: MeasurementRun[];
+  /**
+   * Aisle model of the campaign's layout document (`aisleModelFromLayoutDocument`). When given (not null), the result
+   * gets an `aisle` object; without it the result has no `aisle` key and is identical to a result before EP-87.
+   */
+  aisleModel?: SpatialAisleModel | null;
 }
 
 /**
@@ -156,6 +163,9 @@ export function runPositioning(args: RunPositioningArgs): EvaluationResult {
     track,
   });
 
+  // 6b) aisle correctness (positions only; only with an aisle model)
+  const aisle = args.aisleModel ? computeAisleCorrectness(estimates, args.aisleModel, { holds, minEpochs: MIN_EPOCHS_FOR_CONFIDENCE, origin: run.origin }) : undefined;
+
   // warnings
   if (run.samples.length === 0) warnings.push("Der Lauf enthält keine Messwerte.");
   if (algorithm.requires.calibration) {
@@ -214,6 +224,16 @@ export function runPositioning(args: RunPositioningArgs): EvaluationResult {
   if (metrics.epochsWithTruth > 0 && metrics.epochsWithTruth < MIN_EPOCHS_FOR_CONFIDENCE) {
     warnings.push(`Nur ${metrics.epochsWithTruth} ausgewertete Epochen (< ${MIN_EPOCHS_FOR_CONFIDENCE}): explorativ, P90/P95 nicht belastbar.`);
   }
+  if (aisle) {
+    if (mpu !== 1) {
+      warnings.push(
+        `Gang-Auswertung in Zellen, nicht in Metern: Das Gangmodell liegt auf dem Zellraster des Layouts (1 Zelle = 1 LE), der Maßstab ist ${mpu} m/LE.`,
+      );
+    }
+    if (track.length === 0 && (run.origin === "simulated" || run.origin === "external")) {
+      warnings.push(LAB_NOT_BENCHMARK_WARNING);
+    }
+  }
   const known = new Set(campaign.beacons.map((b) => b.id));
   const unknownIds = [...new Set(run.samples.map((s) => s.beaconId).filter((id) => !known.has(id)))];
   if (unknownIds.length > 0) {
@@ -250,6 +270,7 @@ export function runPositioning(args: RunPositioningArgs): EvaluationResult {
     dynamic,
     warnings,
     ...(reference ? { reference } : {}),
+    ...(aisle ? { aisle } : {}),
     computedAt: new Date().toISOString(),
   };
 }

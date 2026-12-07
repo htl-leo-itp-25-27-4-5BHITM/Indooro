@@ -57,6 +57,7 @@ export function buildResultsJson(input: ReportInput, opts: { includeEstimates?: 
       dynamic: r.dynamic,
       warnings: r.warnings,
       ...(r.reference ? { reference: r.reference } : {}),
+      ...(r.aisle ? { aisle: r.aisle } : {}),
       computedAt: r.computedAt,
       ...(opts.includeEstimates ? { estimates: r.estimates } : {}),
     })),
@@ -73,13 +74,16 @@ function csvCell(v: unknown): string {
 /** One row per evaluation with all error and dynamic metrics (RFC 4180, comma separated, '.' decimals). */
 export function resultsToCsv(results: EvaluationResult[], runs?: readonly MeasurementRun[]): string {
   // `runs` given: add the column `origin_label` (origin text incl. dataset of external data); without it the format is unchanged (CLI)
+  const withAisle = results.some((r) => r.aisle);
   const header = [
     "run", "origin", "algorithm", "unit", "epochs_with_truth", "valid", "failed", "failure_rate",
     "mean", "median", "rmse", "p90", "p95", "max", "within2", "within3", "within5",
     "pairs", "jumps", "jump_rate", "mean_step", "lag_sec", "stationary_precision", "stationary_bias", "config_hash",
     ...(runs ? ["origin_label"] : []),
+    ...(withAisle ? ["aisle_correct_share", "aisle_epochs", "aisle_walking_correct_share"] : []),
   ];
   const lines = [header.join(",")];
+  // aisle columns exist only when at least one result has an aisle figure (no empty columns otherwise)
   for (const r of results) {
     const m = r.metrics;
     const d = r.dynamic;
@@ -88,6 +92,7 @@ export function resultsToCsv(results: EvaluationResult[], runs?: readonly Measur
         r.runName, r.origin, r.config.algorithm, m.unit, m.epochsWithTruth, m.validEstimates, m.failedEstimates, m.failureRate,
         m.mean, m.median, m.rmse, m.p90, m.p95, m.max, m.within2, m.within3, m.within5,
         d.pairs, d.jumps, d.jumpRate, d.meanStepDistance, d.lagSec, d.stationaryPrecision, d.stationaryBias, r.configHash, ...(runs ? [resultOriginLabel(r, runs)] : []),
+        ...(withAisle ? [r.aisle?.all.correctShare ?? null, r.aisle?.all.epochs ?? null, r.aisle?.walking.correctShare ?? null] : []),
       ]
         .map(csvCell)
         .join(","),

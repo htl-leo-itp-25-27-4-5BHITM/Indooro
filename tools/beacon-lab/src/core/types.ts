@@ -217,6 +217,11 @@ export interface Campaign {
   beacons: Beacon[];
   /** campaign-wide path-loss model, used when a beacon has none */
   pathLoss: PathLossModel;
+  /**
+   * Raw layout JSON the floor plan was imported from (optional). The aisle model of the spatial store model is
+   * derived from it (`deriveAisleModel`); `FloorPlan` is lossy for those rules (boundary, unknown types).
+   */
+  layoutDocument?: unknown;
   createdAt: string;
   updatedAt: string;
 }
@@ -423,5 +428,40 @@ export interface EvaluationResult {
   warnings: string[];
   /** present only when a continuous truth track was used; results without a track carry no such key */
   reference?: ReferenceInfo;
+  /** present only when an aisle model was supplied (a layout document exists); results without one carry no such key */
+  aisle?: AisleCorrectness;
   computedAt: string;
+}
+
+/** The four partition outcomes of the epochs with truth in an aisle, always together (shares sum to 1). */
+export interface AisleShares4 {
+  /** epochs with truth inside an aisle (the denominator) */
+  epochs: number;
+  correct: number;
+  wrong: number;
+  undecided: number;
+  failed: number;
+  /** null when `epochs` is 0 */
+  correctShare: number | null;
+  wrongShare: number | null;
+  undecidedShare: number | null;
+  failedShare: number | null;
+  /** Wilson 95 % interval of `correctShare` (assumes independent epochs, optimistic for one run) */
+  correctCI: { low: number; high: number } | null;
+}
+
+/** Aisle correctness of one evaluation: a function of truth position and estimated position only. */
+export interface AisleCorrectness {
+  model: { aisleCount: number; cols: number; rows: number; aisleReach: number };
+  unit: "cells";
+  /** all epochs with a truth position */
+  epochsWithTruth: number;
+  /** epochs whose truth lies in no aisle (not part of the shares) */
+  truthOutsideAisle: number;
+  all: AisleShares4;
+  /** same, outside marker holds */
+  walking: AisleShares4;
+  /** fewer than the minimum number of epochs in aisles: not reliable */
+  exploratory: boolean;
+  note: string;
 }
