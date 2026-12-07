@@ -29,8 +29,8 @@
 
 ## 4. Final verification
 
-- [ ] 4.1 `cd admin-ui && npm test && npm run lint && npm run build && npm run check:bundle` exit 0 (script names as in `admin-ui/package.json`).
-- [ ] 4.2 Negative check in a scratch copy, not committed: add a 10000-byte string constant to a small page (for example `Dashboard.tsx`), build, `npm run check:bundle` exits 1 and names `routeOwnJS` and `src/Dashboard.tsx`; add a 30000-byte constant to `src/main.tsx` instead (the entry chunk grows): `initialJS` stays under 300000 (about 275000), every `routeOwnJS` line passes, and `routeJS` fails for the routes with less than 30000 bytes of headroom (for example `src/StoreCreatePage.tsx`, 25387). Discard the scratch copy.
-- [ ] 4.3 `npx -y @fission-ai/openspec@1.3.1 validate add-net-of-initial-route-js-to-bundle-budget --strict` and `--all --strict`.
-- [ ] 4.4 PR text: measurement command and date, the table, "no existing number was raised", the rounding rule as a decision to confirm, the headroom of the three smallest pages and a pointer to design.md D6 (procedure when the gate fails without a source change).
+- [x] 4.1 `cd admin-ui && npm test && npm run lint && npm run build && npm run check:bundle` exit 0 (script names as in `admin-ui/package.json`).
+- [x] 4.2 Negative check in a scratch copy, not committed: add a 10000-byte string constant to a small page (for example `Dashboard.tsx`), build, `npm run check:bundle` exits 1 and names `routeOwnJS` and `src/Dashboard.tsx`; add a 30000-byte constant to `src/main.tsx` instead (the entry chunk grows): `initialJS` stays under 300000 (about 275000), every `routeOwnJS` line passes, and `routeJS` fails for the routes with less than 30000 bytes of headroom (for example `src/StoreCreatePage.tsx`, 25387). Discard the scratch copy.
+- [x] 4.3 `npx -y @fission-ai/openspec@1.3.1 validate add-net-of-initial-route-js-to-bundle-budget --strict` and `--all --strict`.
+- [x] 4.4 PR text: measurement command and date, the table, "no existing number was raised", the rounding rule as a decision to confirm, the headroom of the three smallest pages and a pointer to design.md D6 (procedure when the gate fails without a source change).
 - [ ] 4.5 (Mensch: Team bestaetigt die Rundungsregel (1000 unter 50000, sonst 5000) und die Fragen 2 bis 4 aus design.md.)
