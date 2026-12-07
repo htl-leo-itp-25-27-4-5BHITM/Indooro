@@ -419,3 +419,4 @@ DONE  2026-12-07T01:00Z lazy-load-store-only-editor-panels(EP-112) pr=487 merged
 DONE  2026-12-07T01:00Z fix legacy admin recipe product-search race pr=501 merged by session_01HmikhQp34HgMBrRjfmAz4v tests=regression test (catalog delayed 600 ms) fails before / passes after; admin:test 121/0, admin:smoke 46/46 x2 locally; CI all green on 4c9e84a3; independent review APPROVE
 NOTE  2026-12-07T01:00Z session_01HmikhQp34HgMBrRjfmAz4v merge slot 01:00Z: merged #501, #487 (code); #479 waits for swift-tests on c27b89f0; #499 (EP-94, review APPROVE) waits for full CI -> 01:30Z slot; matrix Total now 1484|1369|54|18|43; BRANCH-CLEANUP +8 pending heads
 CLAIM 2026-12-07T01:00Z add-ci-gates-for-simulated-outputs(EP-84, planning) session_01HmikhQp34HgMBrRjfmAz4v
+CLAIM 2026-12-07T01:01Z add-read-only-editor-mode-for-viewers session_01HmikhQr84o5jWd5wj271np (editor lane free after EP-112 #487 merged 01:01Z)
