@@ -19,11 +19,15 @@ D4. Mixed file. All distinct values are collected. Result = first present of `un
 
 D5. Warnings (`DataIssue`, severity `warning`): `synthetic-origin-column` unchanged text; `origin-column-not-measured` for resulting `simulated`, `external`, `unknown` ("Die Spalte „origin“ kennzeichnet … als <LABEL>; Die Messreihe muss mit dieser Herkunft übernommen werden"); `origin-column-unrecognised` with up to 3 example values. Label text comes from `ORIGIN_PRESENTATION`.
 
-D6. JSON root `origin` uses the same `parseOriginCell`; one value only (no mixed case), unrecognised gives `unknown` plus `origin-column-unrecognised`.
+D6. JSON root `origin` uses the same `parseOriginCell` and the same resolution and warning function as the rows (`MetaCollector`): the root value is added to the set of row origins instead of overwriting the suggestion (today line 712 overwrites it), so root `real` over rows `simulated` gives `simulated` plus `mixed-origin-column`; unrecognised gives `unknown` plus `origin-column-unrecognised`; a root origin other than `real` adds `origin-column-not-measured` (or `synthetic-origin-column`) as for CSV.
 
 D7. Wizard default. `guessOrigin(fileName, suggested?)`: `suggested` wins; `.jsonl` gives `unknown`; file name `synthetic*` gives `synthetic`; otherwise `unknown` (was `real`). The select initial state in `ImportWizard.tsx:37` becomes `unknown`. The user can still pick `real`; a file whose `origin` column says `real` preselects `real`. Evidence this is allowed: no requirement in `add-positioning-lab`, `extend-positioning-lab-for-benchmarks` or `extend-recording-format-provenance` prescribes `real` as import default (grep over `openspec/` for default/origin/ImportWizard); the Lab spec says origin is carried and never guessed (`recording-format` "Every reader ... without an explicit origin SHALL resolve to `unknown`"), the CLI default is `unknown`, and the UI already has the "HERKUNFT UNBEKANNT, keine Messung" presentation. Alternative: keep `real` for legacy CSV and rely on the column; rejected because a hand-made CSV is exactly the case where the Lab cannot know. Cost: one extra click for field CSVs; the hint text of the select is updated to say so.
 
 D8. `check()` in the wizard keeps `originTouched`: a file suggestion never overrides a user choice.
+
+## Checked, no change needed
+
+Reproduced 2026-12-07 in a scratch copy: `referencesToCsv` is not an import format (`runImport` gives `missing-column`), so the re-import path of EP-166 is `samplesToCsv` only. The headless CLI takes `outcome.suggested.origin` as source `file` (`headless.ts:92`): a CSV/JSON with a non-measured origin column now resolves to that origin instead of `unknown`, never toward `real`; `docs/CLI.md:35` gets one sentence. Field workflow: `HUMAN-TODO.md` 7.2 and `scripts/field/*` import recordings (`.jsonl`, origin from the session line, `guessOrigin` returns `unknown` for them), not CSV, so nothing there relies on the `real` default; samples under `tools/beacon-lab/samples` used by tests are `.jsonl` or carry an explicit root `origin`.
 
 ## Data shapes
 
@@ -43,4 +47,4 @@ No format change. `ImportOutcome.suggested.origin` already has type `DataOrigin`
 ## Open questions for the team
 
 1. Should a CSV without any origin declaration really preselect `unknown`, or `real` as before (D7)? The plan implements `unknown`; reverting is one line in `guessOrigin`, one in `ImportWizard.tsx`, and two test expectations.
-2. Is the mixed-file order in D4 right (`external` closer to `real` than `simulated`)?
+2. Is the mixed-file order in D4 right (`external` closer to `real` than `simulated`; `unknown` first even though `synthetic` is a stronger statement, because a row of undeclared origin may be anything and the file must not look better than it can be shown to be)?

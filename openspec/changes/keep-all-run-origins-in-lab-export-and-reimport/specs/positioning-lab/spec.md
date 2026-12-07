@@ -18,7 +18,7 @@ The campaign bundle (`campaignBundle` / `parseCampaignBundle`) SHALL accept for 
 
 ### Requirement: CSV and JSON import restore every exported run origin and never turn it into a measurement
 
-For CSV (column `origin`, as written by `samplesToCsv` and `referencesToCsv`) and for JSON (root field `origin`) the import SHALL map the values `real` (also `echt`, `echtdaten`, `measured`, `gemessen`), `synthetic` (`synthetisch`), `simulated` (`simuliert`), `external` (`extern`) and `unknown` (`unbekannt`), compared without case and surrounding blanks, to a suggested origin of the same name. A non-empty value outside this set SHALL give the suggestion `unknown` and the warning `origin-column-unrecognised`. A CSV with several distinct values SHALL take the least-measured of them in the order `unknown`, `synthetic`, `simulated`, `external`, `real` and SHALL add the warning `mixed-origin-column`. Whenever the resulting suggestion is not `real` the import SHALL add a warning (`synthetic-origin-column` for `synthetic`, `origin-column-not-measured` for `simulated`, `external` and `unknown`). Empty cells SHALL be ignored.
+For CSV and JSON rows (column or field `origin`, as written by `samplesToCsv`) and for the JSON root field `origin` the import SHALL map the values `real` (also `echt`, `echtdaten`, `measured`, `gemessen`), `synthetic` (`synthetisch`), `simulated` (`simuliert`), `external` (`extern`) and `unknown` (`unbekannt`), compared without case and surrounding blanks, to a suggested origin of the same name. A non-empty value outside this set SHALL count as `unknown` and add the warning `origin-column-unrecognised`. A file with several distinct resulting values (rows, or JSON root and rows) SHALL take the least-measured of them in the order `unknown`, `synthetic`, `simulated`, `external`, `real` and SHALL add the warning `mixed-origin-column`; a JSON root origin SHALL never make rows with a less-measured origin look more measured. Whenever the resulting suggestion is not `real` the import SHALL add a warning (`synthetic-origin-column` for `synthetic`, `origin-column-not-measured` for `simulated`, `external` and `unknown`). Empty cells SHALL be ignored.
 
 #### Scenario: Exported samples CSV of each origin re-imports with the same origin
 
@@ -26,11 +26,11 @@ For CSV (column `origin`, as written by `samplesToCsv` and `referencesToCsv`) an
 - **WHEN** it is imported with `runImport`
 - **THEN** `suggested.origin` equals the run's origin, and for `simulated`, `external` and `unknown` the warning `origin-column-not-measured` is present
 
-#### Scenario: Exported references CSV re-imports with the same origin
+#### Scenario: Long-format CSV with reference columns keeps its origin
 
-- **GIVEN** `referencesToCsv(run)` of a `simulated` run
-- **WHEN** it is imported together with its samples or alone where the importer accepts it
-- **THEN** the suggested origin is `simulated`, never `real`
+- **GIVEN** a long-format CSV with the columns `refX` and `refY` whose `origin` cells all say `simulated`
+- **WHEN** it is imported
+- **THEN** `suggested.origin` is `simulated`, never `real`
 
 #### Scenario: Mixed file takes the least-measured origin
 
@@ -48,7 +48,13 @@ For CSV (column `origin`, as written by `samplesToCsv` and `referencesToCsv`) an
 
 - **GIVEN** a JSON file with `"origin": "external"`
 - **WHEN** it is imported
-- **THEN** `suggested.origin` is `external`
+- **THEN** `suggested.origin` is `external` and the warning `origin-column-not-measured` is present
+
+#### Scenario: JSON root and row origins disagree
+
+- **GIVEN** a JSON file with root `"origin": "real"` whose rows say `simulated`
+- **WHEN** it is imported
+- **THEN** `suggested.origin` is `simulated` and the warning `mixed-origin-column` is present
 
 ### Requirement: Import wizard never presets measured data without a statement
 
