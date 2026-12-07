@@ -21,7 +21,7 @@
 ## 3. Close the cheap differences in the copy (red first, from group 1)
 
 - [x] 3.1 `tools/sim-lab/indooro_sim/storegen/validate.py` lines 72-130 only: `CATEGORY_RE` and the layout-code regex use `[0-9]` instead of `\d`; replace every `strip()` of `category` and `layoutCode` by a helper `_java_trim` (strips characters `<= "\u0020"` only); add the helper `_utf16_len(s) = len(s.encode("utf-16-le")) // 2` and use it for the 200-limit of `label`, `category` and `type`; a shelf with empty category and a non-empty `layoutCode` (text, or any non-null non-string value whose Java `asText` is non-empty, such as a number) or non-empty list `productPositions` is a rule finding (message ends `(validatePublishedShelfRouting)`); `meter` must be an int in `0..2147483647`; element `type` must be a non-blank string of at most 200 UTF-16 units (`validate`); a top-level layout that is not a dict returns a finding (`Layout must be a JSON object (validate)`) instead of raising. Each change keeps the message style of its neighbours.
-- [ ] 3.2 Run `cd tools/sim-lab && python3 -m pytest tests/storegen -q`: the parity test is green and `test_fixtures.py`, `test_build.py`, `test_archetypes_batch.py`, `test_validate.py` pass unchanged (generator output byte-identical). If a generated fixture changes, stop and report; do not regenerate.
+- [x] 3.2 Run `cd tools/sim-lab && python3 -m pytest tests/storegen -q`: the parity test is green and `test_fixtures.py`, `test_build.py`, `test_archetypes_batch.py`, `test_validate.py` pass unchanged (generator output byte-identical). If a generated fixture changes, stop and report; do not regenerate.
 - [x] 3.3 Add one regression test per fixed difference to `tests/storegen/test_validate.py` (the rejecting inputs from proposal.md, including `[1]` as layout), named after the Java method.
 
 ## 4. CI wiring (lane `ci`)
@@ -34,13 +34,13 @@
 
 ## 5. Documentation
 
-- [ ] 5.1 `tools/sim-lab/docs/STOREGEN.md` section on backend rules (lines about 53-58): replace "a copy, drift is not detected automatically" with the parity mechanism, the divergence table (D-01 to D-04, same ids as the file), and "How to add a rule or a case" (backend rule changed: edit the fixture, run both commands). Update the docstring of `validate_backend_rules` (validate.py:73-74) the same way.
-- [ ] 5.2 `tools/sim-lab/storegen/parity/README.md`: file format, how both runners report, the commands, the no-skip rule, what the check does not prove (example-based).
+- [x] 5.1 `tools/sim-lab/docs/STOREGEN.md` section on backend rules (lines about 53-58): replace "a copy, drift is not detected automatically" with the parity mechanism, the divergence table (D-01 to D-04, same ids as the file), and "How to add a rule or a case" (backend rule changed: edit the fixture, run both commands). Update the docstring of `validate_backend_rules` (validate.py:73-74) the same way.
+- [x] 5.2 `tools/sim-lab/storegen/parity/README.md`: file format, how both runners report, the commands, the no-skip rule, what the check does not prove (example-based).
 
 ## 6. Verification
 
 - [ ] 6.1 `cd tools/sim-lab && python3 -m pytest tests -q` (whole sim-lab suite).
-- [ ] 6.2 `cd backend/indooro_server && mvn -B test -Dtest='LayoutDocumentParityTest,LayoutDocumentValidatorTest,LayoutDocumentValidatorPropertyTest'`. Paste the output into the PR: a draft PR does not run `backend-test` (it runs on `ready_for_review`).
-- [ ] 6.3 `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
-- [ ] 6.4 Record in the PR: the found differences (before/after), the case count, the divergence list, "Found, not fixed" for anything the cases revealed in the backend itself (do not change the backend).
+- [x] 6.2 `cd backend/indooro_server && mvn -B test -Dtest='LayoutDocumentParityTest,LayoutDocumentValidatorTest,LayoutDocumentValidatorPropertyTest'`. Paste the output into the PR: a draft PR does not run `backend-test` (it runs on `ready_for_review`).
+- [x] 6.3 `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
+- [x] 6.4 Record in the PR: the found differences (before/after), the case count, the divergence list, "Found, not fixed" for anything the cases revealed in the backend itself (do not change the backend).
 - [ ] 6.5 Do not tick: nothing here is tagged local, device or human.
