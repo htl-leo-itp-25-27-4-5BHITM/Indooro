@@ -231,14 +231,26 @@ class AdminProductAvailabilityResourceTest {
     @Test
     @TestSecurity(user = "admin", roles = "admin")
     void requestLimitsAndMissingStoreAreRefused() throws IOException {
-        post("[]").statusCode(400);
+        post("[]").statusCode(400).body("code", equalTo("BAD_REQUEST"), "status", equalTo(400),
+                "path", equalTo("/api/admin/products/availability"));
         StringBuilder many = new StringBuilder("[");
         for (int i = 1; i <= 501; i++) {
             many.append(i > 1 ? "," : "").append("{\"id\":").append(i).append(",\"availability\":\"AVAILABLE\"}");
         }
-        post(many.append("]").toString()).statusCode(400).body("error", containsString("500"));
+        post(many.append("]").toString()).statusCode(400).body("error", containsString("500"),
+                "code", equalTo("BAD_REQUEST"), "status", equalTo(400),
+                "path", equalTo("/api/admin/products/availability"));
         given().contentType("application/json").body("[{\"id\":1,\"availability\":\"AVAILABLE\"}]")
-                .when().post("/api/admin/products/availability").then().statusCode(400);
+                .when().post("/api/admin/products/availability").then().statusCode(400)
+                .body("code", equalTo("STORE_REQUIRED"), "status", equalTo(400),
+                        "path", equalTo("/api/admin/products/availability"));
+        when(storeResolver.require(isNull(), eq("NOPE")))
+                .thenThrow(new CatalogStoreResolver.CatalogStoreException(CatalogStoreResolver.UNKNOWN_STORE));
+        given().contentType("application/json").body("[{\"id\":1,\"availability\":\"AVAILABLE\"}]")
+                .queryParam("storeCode", "NOPE")
+                .when().post("/api/admin/products/availability").then().statusCode(400)
+                .body("code", equalTo("BAD_REQUEST"), "status", equalTo(400),
+                        "path", equalTo("/api/admin/products/availability"));
         verify(openSearchService, never()).updateAvailability(anyString(), anyList(), anyList());
     }
 
@@ -274,7 +286,11 @@ class AdminProductAvailabilityResourceTest {
         when(openSearchService.updateAvailability(eq(STORE_CODE), anyList(), anyList())).thenThrow(new IOException("down"));
 
         post("[{\"id\":1,\"availability\":\"AVAILABLE\"},{\"id\":99,\"availability\":\"AVAILABLE\"}]").statusCode(503)
-                .body("rows[0].status", equalTo("unknown"), "rows[1].status", equalTo("failed"), "saved", equalTo(0));
+                .body("rows[0].status", equalTo("unknown"), "rows[1].status", equalTo("failed"), "saved", equalTo(0),
+                        "code", equalTo("SERVICE_UNAVAILABLE"),
+                        "correlationId", org.hamcrest.Matchers.notNullValue(),
+                        "title", equalTo("Dienst nicht erreichbar"),
+                        "instance", equalTo("/api/admin/products/availability"));
         verifyNoInteractions(audit);
     }
 
@@ -283,8 +299,26 @@ class AdminProductAvailabilityResourceTest {
     void lookupFailureAnswers503() throws IOException {
         when(openSearchService.getStoreProductsByIds(eq(STORE_CODE), anyCollection())).thenThrow(new IOException("down"));
 
-        post("[{\"id\":1,\"availability\":\"AVAILABLE\"}]").statusCode(503).body("rows[0].status", equalTo("unknown"));
+        post("[{\"id\":1,\"availability\":\"AVAILABLE\"}]").statusCode(503)
+                .body("rows[0].status", equalTo("unknown"),
+                        "code", equalTo("SERVICE_UNAVAILABLE"),
+                        "correlationId", org.hamcrest.Matchers.notNullValue(),
+                        "title", equalTo("Dienst nicht erreichbar"),
+                        "instance", equalTo("/api/admin/products/availability"));
         verify(openSearchService, never()).updateAvailability(anyString(), anyList(), anyList());
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void transportFailureHonoursProblemJsonAccept() throws IOException {
+        when(openSearchService.updateAvailability(eq(STORE_CODE), anyList(), anyList())).thenThrow(new IOException("down"));
+        String body = "[{\"id\":1,\"availability\":\"AVAILABLE\"}]";
+
+        given().contentType("application/json").accept("application/problem+json").body(body)
+                .queryParam("storeCode", STORE_CODE)
+                .when().post("/api/admin/products/availability").then()
+                .statusCode(503).contentType("application/problem+json");
+        post(body).statusCode(503).contentType("application/json");
     }
 
     @Test
