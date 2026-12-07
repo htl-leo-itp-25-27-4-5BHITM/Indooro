@@ -125,6 +125,15 @@ let portableTargets: [Target] = [
         name: "IndooroOfflinePackageTests",
         dependencies: ["IndooroOfflinePackage", "IndooroModels"]
     ),
+    // Readiness waiter of the Xcode UI tests (stabilize-ios-store-card-opening-in-ui-tests). Foundation only; the one
+    // source file is a symlink to MCindooroAppUITests/ReadinessWaiter.swift, which the UI test target compiles itself.
+    .target(
+        name: "IndooroUITestReadiness"
+    ),
+    .testTarget(
+        name: "IndooroUITestReadinessTests",
+        dependencies: ["IndooroUITestReadiness"]
+    ),
 ]
 
 // MARK: Apple-only targets (URLSession, os.Logger, CoreLocation, OpenAPI generator plugin)
