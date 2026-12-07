@@ -44,8 +44,8 @@
 
 ## 6. Final verification
 
-- [ ] 6.1 `cd tools/beacon-lab && npm run typecheck && npm test` pass; paste the summary lines.
-- [ ] 6.2 `cd tools/beacon-lab && npm run build` passes.
-- [ ] 6.3 `git diff --stat origin/eng/integration -- tools/sim-lab spatial scripts/field` is empty.
-- [ ] 6.4 `npx -y @fission-ai/openspec@1.3.1 validate add-lab-aisle-correctness-metric --strict` passes.
-- [ ] 6.5 PR text names: the merge freeze, the boundary to TD-18/TD-19 (task 0.3 output), and that all figures are `simulated` or Lab approximations.
+- [x] 6.1 `cd tools/beacon-lab && npm run typecheck && npm test` pass; paste the summary lines.
+- [x] 6.2 `cd tools/beacon-lab && npm run build` passes.
+- [x] 6.3 `git diff --stat origin/eng/integration -- tools/sim-lab spatial scripts/field` is empty.
+- [x] 6.4 `npx -y @fission-ai/openspec@1.3.1 validate add-lab-aisle-correctness-metric --strict` passes.
+- [x] 6.5 PR text names: the merge freeze, the boundary to TD-18/TD-19 (task 0.3 output), and that all figures are `simulated` or Lab approximations.
