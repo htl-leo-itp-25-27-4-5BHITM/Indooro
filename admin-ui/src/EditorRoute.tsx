@@ -6,6 +6,7 @@ import type { LayoutDocument } from "./editor/model";
 import type { ImportSource } from "./editor/floorplanApply";
 import type { AssignedBeacon } from "./editor/validation";
 import { MobileCurrentPreview } from "./editor/MobileCurrentPreview";
+import { isEditorReadOnly } from "./editor/readOnly";
 import { describePublication, type Publication } from "./editor/publications";
 import { firstIds, summarizeLayoutDiff } from "./editor/versionDiff";
 
@@ -36,7 +37,9 @@ function validDocument(value: unknown): value is LayoutDocument {
     && Array.isArray(document.elements);
 }
 
-export function EditorRoute({ api }: { api: ApiClient }) {
+export function EditorRoute({ api, role }: { api: ApiClient; role: string }) {
+  // Presentation only (EP-85): the backend decides every write. Unknown roles are read-only.
+  const readOnly = isEditorReadOnly(role);
   const [storeId] = useState(() => new URLSearchParams(window.location.search).get("storeId"));
   const [selectedVersionId] = useState(() => new URLSearchParams(window.location.search).get("layoutId"));
   const [context, setContext] = useState<EditorContext | null>(null);
@@ -153,14 +156,14 @@ export function EditorRoute({ api }: { api: ApiClient }) {
   return <div className="editor-route editor-viewport">
     <div className="editor-fit">
     <div className="editor-route-header"><div className="editor-route-title"><p className="eyebrow">{context.store.storeCode} · {context.store.name}</p><h2>Layout Editor</h2><p>Version {version.versionNo ?? "–"} · {STATUS_LABELS[version.status] ?? version.status}</p></div><div className="editor-route-links"><button type="button" className="button" onClick={() => secondaryRef.current?.scrollIntoView()}>Vorschau & Versionen</button><a className="button" href={`/admin/next/stores/detail/?storeId=${encodeURIComponent(storeId)}`}>Store-Detail öffnen</a></div></div>
-    <label>Notiz zur Veröffentlichung <input value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} /></label>
-    <LayoutEditor key={storeId} api={api} initialDocument={version.layout} mode="store" storeId={storeId} draftScope={`store:${storeId}`} storeName={context.store.name} assignedBeacons={context.assignedBeacons ?? []} onSaveDraft={saveDraft} onPublish={publish} publishLabel={version.status === "ARCHIVED" ? "Version wieder aktivieren" : "Veröffentlichen"} publishPrompt={version.status === "ARCHIVED" ? "Diese ältere Version wieder aktivieren? Die mobile Ansicht verwendet danach genau diese gespeicherte Version." : undefined} onBack={() => { window.location.href = `/admin/next/stores/detail/?storeId=${encodeURIComponent(storeId)}`; }} />
+    {!readOnly && <label>Notiz zur Veröffentlichung <input value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} /></label>}
+    <LayoutEditor key={storeId} api={api} initialDocument={version.layout} mode="store" storeId={storeId} draftScope={readOnly ? undefined : `store:${storeId}`} readOnly={readOnly} storeName={context.store.name} assignedBeacons={context.assignedBeacons ?? []} onSaveDraft={readOnly ? undefined : saveDraft} onPublish={readOnly ? undefined : publish} publishLabel={version.status === "ARCHIVED" ? "Version wieder aktivieren" : "Veröffentlichen"} publishPrompt={version.status === "ARCHIVED" ? "Diese ältere Version wieder aktivieren? Die mobile Ansicht verwendet danach genau diese gespeicherte Version." : undefined} onBack={() => { window.location.href = `/admin/next/stores/detail/?storeId=${encodeURIComponent(storeId)}`; }} />
     </div>
     <div ref={secondaryRef}><MobileCurrentPreview api={api} storeId={storeId} refreshKey={`${version.layoutId}:${version.status}`} draft={version.status === "DRAFT" ? { layoutId: version.layoutId, layout: version.layout } : null} assignedBeacons={context.assignedBeacons ?? []} /></div>
     <section className="notice version-history"><div className="section-heading"><h3>Versionen</h3><span>Öffnen lädt die gewählte Version im Editor. Vergleichen: mit der aktiven Version.</span></div>
       {(versionError || pubError) && <div role="alert"><p>{versionError ? `Versionsliste nicht verfügbar: ${versionError}` : "Veröffentlichungen nicht geladen."}</p><button type="button" className="button" onClick={() => setVersionRevision((value) => value + 1)}>Versionen erneut laden</button></div>}
       {historyMessage && <p role={historyMessage.error ? "alert" : "status"}>{historyMessage.text}</p>}
-      {!versionError && (versions.length ? <ul>{versions.map((item) => <li key={item.layoutId}><span>v{item.versionNo} · {item.layoutName || "Layout"} · {STATUS_LABELS[item.status] ?? item.status} · {item.createdByLabel || "–"} · {item.createdAt ? new Date(item.createdAt).toLocaleString("de-AT") : "–"} · {item.elementCount ?? "–"} Elemente<br />{item.changeNote || "–"}</span><span className="version-actions"><a href={`/admin/next/editor/?storeId=${encodeURIComponent(storeId)}&layoutId=${encodeURIComponent(item.layoutId)}`}>Öffnen</a><button type="button" className="button" aria-disabled={historyBusy} onClick={() => void restore(item)}>Als Entwurf wiederherstellen</button><button type="button" className="button" aria-disabled={historyBusy} onClick={() => void compare(item)}>Vergleichen</button></span></li>)}</ul> : <p>Noch keine gespeicherten Versionen.</p>)}
+      {!versionError && (versions.length ? <ul>{versions.map((item) => <li key={item.layoutId}><span>v{item.versionNo} · {item.layoutName || "Layout"} · {STATUS_LABELS[item.status] ?? item.status} · {item.createdByLabel || "–"} · {item.createdAt ? new Date(item.createdAt).toLocaleString("de-AT") : "–"} · {item.elementCount ?? "–"} Elemente<br />{item.changeNote || "–"}</span><span className="version-actions"><a href={`/admin/next/editor/?storeId=${encodeURIComponent(storeId)}&layoutId=${encodeURIComponent(item.layoutId)}`}>Öffnen</a>{!readOnly && <button type="button" className="button" aria-disabled={historyBusy} onClick={() => void restore(item)}>Als Entwurf wiederherstellen</button>}<button type="button" className="button" aria-disabled={historyBusy} onClick={() => void compare(item)}>Vergleichen</button></span></li>)}</ul> : <p>Noch keine gespeicherten Versionen.</p>)}
       <h3>Veröffentlichungen</h3>
       {publications?.length ? <ul>{publications.map((item) => <li key={item.publicationId}><span>{describePublication(item)}<br />{item.note}</span></li>)}</ul> : <p>Noch keine Einträge.</p>}
     </section>
