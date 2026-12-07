@@ -4,6 +4,7 @@ import at.htl.admin.dto.MobileDtos;
 import at.htl.admin.entity.BeaconEntity;
 import at.htl.admin.util.BeaconIdentityUtil;
 import at.htl.model.Product;
+import at.htl.service.ProductAvailability;
 import at.htl.service.offline.OfflinePackageDtos.BeaconEntry;
 import at.htl.service.offline.OfflinePackageDtos.BeaconsPart;
 import at.htl.service.offline.OfflinePackageDtos.CatalogueProduct;
@@ -67,11 +68,17 @@ public class OfflinePackageBuilder {
                 entries.size(), false, skipped);
     }
 
-    /** Skips products without id or with a blank name; sorts by id; {@code truncated} is passed through. */
+    /**
+     * Builds the entries from the shopper view of each stored product ({@link ProductAvailability#shopperView}, the rule
+     * of the public product reads): a relocated product carries its target as {@code layoutCode}. The view neither adds
+     * nor removes entries. Skips products without id or with a blank name; sorts by id; {@code truncated} is passed
+     * through.
+     */
     public BuiltPart catalogue(UUID storeId, String storeCode, List<Product> products, boolean truncated) {
         List<CatalogueProduct> entries = new ArrayList<>();
         int skipped = 0;
-        for (Product product : products) {
+        for (Product stored : products) {
+            Product product = ProductAvailability.shopperView(stored);
             if (product == null || product.getId() == null || product.getName() == null || product.getName().isBlank()) {
                 skipped++;
                 continue;

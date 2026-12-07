@@ -12,7 +12,7 @@ import { gzipSync } from "node:zlib";
 
 const scriptsDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../scripts");
 const script = path.join(scriptsDir, "check-bundle-budget.mjs");
-type Budgets = Record<"initialJS" | "totalJS" | "css", { raw: number; gzip: number }> & { routeJS: { raw: number; gzip: number; routes: Record<string, { raw: number; gzip: number }> } };
+type Budgets = Record<"initialJS" | "totalJS" | "css", { raw: number; gzip: number }> & { routeJS: { raw: number; gzip: number; routes: Record<string, { raw: number; gzip: number }> }; routeOwnJS: { raw: number; gzip: number; routes: Record<string, { raw: number; gzip: number }> } };
 const budgets = JSON.parse(readFileSync(path.join(scriptsDir, "bundle-budget.json"), "utf8")) as Budgets;
 
 type ManifestChunk = { file: string; isEntry?: boolean; imports?: string[]; dynamicImports?: string[] };
@@ -241,4 +241,23 @@ test("a route above its own committed limit exits 1 and names the route", () => 
   const result = run(fixture);
   assert.equal(result.status, 1, result.stderr);
   assert.match(result.stderr, /routeJS\.raw: \d+ exceeds budget \d+ bytes \(route src\/Dashboard\.tsx\)/);
+});
+
+// EP-147: the ceiling of routeOwnJS is pinned like routeJS. Entries may be lowered freely; a raise needs a TD-id.
+test("bundle-budget.json pins the routeOwnJS ceiling at 135000 raw and 47000 gzip: a raise fails here until a TD-id is cited", () => {
+  assert.ok(budgets.routeOwnJS, "routeOwnJS is missing in bundle-budget.json");
+  assert.ok(budgets.routeOwnJS.raw <= 135000, `routeOwnJS.raw ${budgets.routeOwnJS.raw} was raised above 135000; needs a TD-id`);
+  assert.ok(budgets.routeOwnJS.gzip <= 47000, `routeOwnJS.gzip ${budgets.routeOwnJS.gzip} was raised above 47000; needs a TD-id`);
+});
+
+test("a page whose own bytes are above its own committed limit exits 1, names the group and the route, and prints a routeOwnJS line", () => {
+  const fixture = smallFixture();
+  const limit = budgets.routeOwnJS.routes["src/Dashboard.tsx"].raw;
+  fixture.manifest["index.html"].dynamicImports = ["src/Dashboard.tsx"];
+  fixture.manifest["src/Dashboard.tsx"] = { file: "assets/Dashboard.js" };
+  fixture.files["assets/Dashboard.js"] = sized(limit + 1, 7);
+  const result = run(fixture);
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stdout, /^\| routeOwnJS src\/Dashboard\.tsx \(1 own files\) \| \d+ \| \d+ \| \|$/m);
+  assert.match(result.stderr, new RegExp(`routeOwnJS\\.raw: ${limit + 1} exceeds budget ${limit} bytes \\(route src/Dashboard\\.tsx\\)`));
 });

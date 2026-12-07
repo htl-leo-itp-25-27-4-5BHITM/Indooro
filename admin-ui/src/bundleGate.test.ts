@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { CHUNK_WARN_RAW, computeSets, measure, verdicts, type Manifest, type Size } from "../scripts/bundle-gate.mjs";
+import { CHUNK_WARN_RAW, computeSets, measure, roundLimit, verdicts, type Manifest, type Size } from "../scripts/bundle-gate.mjs";
 
 const gate = async () => ({ computeSets, measure, verdicts });
 
@@ -204,8 +204,13 @@ type Committed = RouteBudgets & { routeJS: { routes: Record<string, Size> } };
 const real = committed as unknown as Committed;
 const synthetic = (overrides: Record<string, Size> = {}) => {
   const routeJS: Record<string, Size> = {};
-  for (const key of REAL_ROUTES) routeJS[key] = overrides[key] ?? { ...real.routeJS.routes[key] };
-  return { initialJS: { raw: 1, gzip: 1 }, totalJS: { raw: 1, gzip: 1 }, css: { raw: 1, gzip: 1 }, routeJS, chunkJS: { file: "", raw: 0, gzip: 0 } };
+  const routeOwnJS: Record<string, Size> = {};
+  const own = (committed as unknown as { routeOwnJS?: { routes: Record<string, Size> } }).routeOwnJS?.routes ?? {};
+  for (const key of REAL_ROUTES) {
+    routeJS[key] = overrides[key] ?? { ...real.routeJS.routes[key] };
+    if (own[key]) routeOwnJS[key] = { ...own[key] }; // EP-147: own values at their limits, so the routeJS cases stay free of routeOwnJS warnings
+  }
+  return { initialJS: { raw: 1, gzip: 1 }, totalJS: { raw: 1, gzip: 1 }, css: { raw: 1, gzip: 1 }, routeJS, routeOwnJS, chunkJS: { file: "", raw: 0, gzip: 0 } };
 };
 
 test("committed routeJS: an entry for each of the 17 real routes, none above the ceiling", () => {
@@ -226,4 +231,145 @@ test("committed routeJS: every route exactly at its limit passes, ProductsPage o
   const over = verdicts(synthetic({ "src/ProductsPage.tsx": { raw: limit.raw + 1, gzip: limit.gzip } }), real as never);
   assert.equal(over.exitCode, 1);
   assert.deepEqual(over.messages, [`routeJS.raw: ${limit.raw + 1} exceeds budget ${limit.raw} bytes (route src/ProductsPage.tsx)`]);
+});
+
+// EP-147: routeOwnJS = files of a route that are not in the initial set (same shape and rules as routeJS).
+type OwnBudgets = typeof base & { routeOwnJS?: Size & { routes?: Record<string, unknown> }; routeJS?: Size & { routes?: Record<string, unknown> } };
+// Own sizes of the synthetic manifest: A = 2500 raw / 1000 gzip, B = 2700 raw / 1100 gzip.
+const withOwn = (routes: Record<string, unknown> | undefined, ceiling: Size = { raw: 9000, gzip: 4000 }): OwnBudgets => ({
+  ...base, routeOwnJS: routes ? { ...ceiling, routes } : ceiling
+});
+const ownMessages = (messages: string[]) => messages.filter((message) => message.startsWith("routeOwnJS"));
+
+test("routeOwnJS: own bytes of a route are page chunk plus static imports without the initial set, and own + initialJS equals routeJS", async () => {
+  const measured = (await gate()).measure(manifest, sizes) as ReturnType<typeof measure> & { routeOwnJS: Record<string, Size> };
+  assert.deepEqual(measured.routeOwnJS["src/A.tsx"], { raw: 2500, gzip: 1000 });
+  assert.deepEqual(measured.routeOwnJS["src/B.tsx"], { raw: 2700, gzip: 1100 });
+  for (const key of ["src/A.tsx", "src/B.tsx"]) {
+    for (const metric of ["raw", "gzip"] as const) {
+      assert.equal(measured.routeOwnJS[key][metric] + measured.initialJS[metric], measured.routeJS[key][metric], `${key} ${metric}`);
+    }
+  }
+});
+
+test("routeOwnJS.routes: an own entry overrides the ceiling, 2501 fails with the exact message, 2500 passes", async () => {
+  const { measure, verdicts } = await gate();
+  const entries = { "src/A.tsx": { raw: 2500, gzip: 4000 }, "src/B.tsx": { raw: 9000, gzip: 4000 } };
+  const grown = (raw: number) => measure(manifest, { ...sizes, "assets/A.js": { raw: raw - 2000, gzip: 200 } });
+  const over = verdicts(grown(2501), withOwn(entries) as never);
+  assert.equal(over.exitCode, 1);
+  assert.deepEqual(over.messages, ["routeOwnJS.raw: 2501 exceeds budget 2500 bytes (route src/A.tsx)"]);
+  const at = verdicts(grown(2500), withOwn(entries) as never);
+  assert.equal(at.exitCode, 0);
+  assert.deepEqual(at.messages, []);
+  assert.deepEqual(at.warnings, []);
+});
+
+test("routeOwnJS.routes: an own gzip entry overrides the gzip ceiling, 999 fails with the exact message, 1000 passes", async () => {
+  const { measure, verdicts } = await gate();
+  const measured = measure(manifest, sizes);
+  const over = verdicts(measured, withOwn({ "src/A.tsx": { raw: 9000, gzip: 999 }, "src/B.tsx": { raw: 9000, gzip: 4000 } }) as never);
+  assert.equal(over.exitCode, 1);
+  assert.deepEqual(over.messages, ["routeOwnJS.gzip: 1000 exceeds budget 999 bytes (route src/A.tsx)"]);
+  const at = verdicts(measured, withOwn({ "src/A.tsx": { raw: 9000, gzip: 1000 }, "src/B.tsx": { raw: 9000, gzip: 4000 } }) as never);
+  assert.equal(at.exitCode, 0);
+  assert.deepEqual(at.messages, []);
+});
+
+test("routeOwnJS.routes: a route without an entry warns and uses the ceiling, above the ceiling it fails; a stale entry warns", async () => {
+  const { measure, verdicts } = await gate();
+  const measured = measure(manifest, sizes);
+  const ok = verdicts(measured, withOwn({ "src/A.tsx": { raw: 3000, gzip: 4000 } }) as never);
+  assert.equal(ok.exitCode, 0);
+  assert.deepEqual(ok.warnings, ["warning: route src/B.tsx has no own routeOwnJS limit, checked against the ceiling 9000"]);
+  const over = verdicts(measured, withOwn({ "src/A.tsx": { raw: 2500, gzip: 4000 } }, { raw: 2699, gzip: 4000 }) as never);
+  assert.equal(over.exitCode, 1);
+  assert.deepEqual(over.messages, ["routeOwnJS.raw: 2700 exceeds budget 2699 bytes (route src/B.tsx)"]);
+  const stale = verdicts(measured, withOwn({ "src/A.tsx": { raw: 3000, gzip: 4000 }, "src/B.tsx": { raw: 3000, gzip: 4000 }, "src/GonePage.tsx": { raw: 3000, gzip: 4000 } }) as never);
+  assert.equal(stale.exitCode, 0);
+  assert.deepEqual(stale.warnings, ["warning: routeOwnJS.routes has an entry for src/GonePage.tsx but the build has no such route"]);
+});
+
+test("routeOwnJS.routes: an invalid entry (0, string, -1, 1.5, null, above the ceiling) throws Invalid budget", async () => {
+  const { measure, verdicts } = await gate();
+  const measured = measure(manifest, sizes);
+  for (const bad of [0, "3000", 9001, -1, 1.5, null]) {
+    const budgets = withOwn({ "src/A.tsx": { raw: bad, gzip: 4000 } });
+    assert.throws(() => verdicts(measured, budgets as never), /Invalid budget: routeOwnJS\.routes\.src\/A\.tsx\.raw/, String(bad));
+    const gzipBudgets = withOwn({ "src/A.tsx": { raw: 3000, gzip: bad } });
+    assert.throws(() => verdicts(measured, gzipBudgets as never), /Invalid budget: routeOwnJS\.routes\.src\/A\.tsx\.gzip/, `gzip ${String(bad)}`);
+  }
+  assert.throws(() => verdicts(measured, withOwn({ "src/A.tsx": 3000 }) as never), /Invalid budget: routeOwnJS\.routes\.src\/A\.tsx\.raw/);
+});
+
+test("routeOwnJS: growth of the initial set fails routeJS but never routeOwnJS", async () => {
+  const { measure, verdicts } = await gate();
+  const grown = measure(manifest, { ...sizes, "assets/index.js": { raw: 21000, gzip: 8400 } }); // initial +20000 raw
+  const budgets = {
+    ...base, initialJS: { raw: 99999, gzip: 99999 },
+    routeJS: { raw: 9000, gzip: 4000, routes: { "src/A.tsx": { raw: 6500, gzip: 2600 }, "src/B.tsx": { raw: 6700, gzip: 2700 } } },
+    routeOwnJS: { raw: 9000, gzip: 4000, routes: { "src/A.tsx": { raw: 2500, gzip: 1000 }, "src/B.tsx": { raw: 2700, gzip: 1100 } } }
+  };
+  const result = verdicts(grown, budgets as never);
+  assert.deepEqual(ownMessages(result.messages), []);
+  assert.ok(result.messages.some((message) => message.startsWith("routeJS.raw")), "routeJS must fail");
+  assert.deepEqual(result.warnings, []);
+});
+
+test("routeOwnJS is optional: a budget without the group gives no message and no warning", async () => {
+  const { measure, verdicts } = await gate();
+  const result = verdicts(measure(manifest, sizes), { ...base, initialJS: { raw: 5000, gzip: 2000 } } as never);
+  assert.equal(result.exitCode, 0);
+  assert.deepEqual(result.messages, []);
+  assert.deepEqual(result.warnings, []);
+});
+
+test("roundLimit: measured + 10 percent in integers, step 1000 below 50000 and 5000 from 50000, chosen by the measured value", () => {
+  const table: Array<[number, number]> = [
+    [1, 1000], [4678, 6000], [5413, 6000], [49999, 55000], [50000, 55000], [57033, 65000], [118838, 135000]
+  ];
+  for (const [measured, expected] of table) assert.equal(roundLimit(measured), expected, String(measured));
+  assert.equal(roundLimit(9090), 10000); // 9090 * 11 / 10 = 9999 exactly: integer arithmetic
+  assert.equal(roundLimit(9091), 11000); // 10000.1 rounds up to 10001, next 1000 is 11000
+  // exact multiples of the step stay, one above moves to the next step; the step follows the measured value, not the result
+  const more: Array<[number, number]> = [
+    [10000, 11000], [45454, 50000], [45455, 51000], [50001, 60000], [54545, 60000], [54546, 65000], [59090, 65000], [59091, 70000], [90909, 100000], [90910, 105000]
+  ];
+  for (const [measured, expected] of more) assert.equal(roundLimit(measured), expected, String(measured));
+  for (let measured = 1; measured <= 200000; measured++) {
+    const exact = Math.ceil((measured * 11) / 10);
+    const step = measured < 50000 ? 1000 : 5000;
+    const expected = exact % step === 0 ? exact : exact + step - (exact % step);
+    assert.equal(roundLimit(measured), expected, String(measured));
+  }
+});
+
+// Real-file case (EP-147): the committed routeOwnJS limits.
+type CommittedOwn = { routeJS: { routes: Record<string, Size> }; routeOwnJS: Size & { routes: Record<string, Size> } };
+const realOwn = committed as unknown as CommittedOwn;
+const syntheticOwn = (overrides: Record<string, Size> = {}) => {
+  const result = synthetic();
+  for (const [key, size] of Object.entries(overrides)) result.routeOwnJS[key] = size;
+  return result;
+};
+
+test("committed routeOwnJS: the 17 keys of routeJS.routes, none above the ceiling, each own limit below its routeJS limit", () => {
+  assert.ok(realOwn.routeOwnJS, "routeOwnJS is missing in bundle-budget.json");
+  assert.deepEqual(Object.keys(realOwn.routeOwnJS.routes).sort(), Object.keys(realOwn.routeJS.routes).sort());
+  for (const [key, entry] of Object.entries(realOwn.routeOwnJS.routes)) {
+    assert.ok(entry.raw <= realOwn.routeOwnJS.raw && entry.gzip <= realOwn.routeOwnJS.gzip, `${key} is above the ceiling`);
+    assert.ok(entry.raw < realOwn.routeJS.routes[key].raw && entry.gzip < realOwn.routeJS.routes[key].gzip, `${key} own limit is not below routeJS`);
+  }
+});
+
+test("committed routeOwnJS: every route exactly at its limit passes, Dashboard one byte above fails with the exact message", async () => {
+  const { verdicts } = await gate();
+  const at = verdicts(syntheticOwn() as never, real as never);
+  assert.equal(at.exitCode, 0);
+  assert.deepEqual(ownMessages(at.messages), []);
+  assert.deepEqual(at.warnings, []);
+  const limit = realOwn.routeOwnJS.routes["src/Dashboard.tsx"];
+  const over = verdicts(syntheticOwn({ "src/Dashboard.tsx": { raw: limit.raw + 1, gzip: limit.gzip } }) as never, real as never);
+  assert.equal(over.exitCode, 1);
+  assert.deepEqual(over.messages, [`routeOwnJS.raw: ${limit.raw + 1} exceeds budget ${limit.raw} bytes (route src/Dashboard.tsx)`]);
 });

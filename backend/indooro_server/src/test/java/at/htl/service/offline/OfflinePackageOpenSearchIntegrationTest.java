@@ -193,6 +193,24 @@ class OfflinePackageOpenSearchIntegrationTest {
         }
     }
 
+    @Test
+    void relocatedProductIsShippedAtItsTargetShelf() throws Exception {
+        Product relocated = product(9, "Produkt A 9", 1.09, STORE_A);
+        relocated.setAvailability("RELOCATED");
+        relocated.setRelocatedLayoutCode("330/5/2/1");
+        client.index(i -> i.index(INDEX).id("s-A-9").document(relocated).refresh(Refresh.True));
+        try {
+            JsonNode products = MAPPER.readTree(build().bytes()).get("products");
+            assertEquals(205, products.size());
+            assertEquals(9, products.get(8).get("id").asInt());
+            assertEquals("330/5/2/1", products.get(8).get("layoutCode").asText());
+            assertEquals("1/1/1/1", products.get(7).get("layoutCode").asText());
+        } finally {
+            Product original = product(9, "Produkt A 9", 1.09, STORE_A);
+            client.index(i -> i.index(INDEX).id("s-A-9").document(original).refresh(Refresh.True));
+        }
+    }
+
     private BuiltPart build() {
         StoreCatalogueExcerptReader.Excerpt excerpt = reader.read(STORE_A);
         return BUILDER.catalogue(STORE_A_ID, STORE_A, excerpt.products(), excerpt.truncated());
