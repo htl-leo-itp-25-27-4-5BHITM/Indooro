@@ -26,8 +26,8 @@
 
 ## 4. Command line
 
-- [ ] 4.1 Add `Tests/IndooroReplayTests/DeviceOffsetsCommandTests.swift` against `DeviceOffsetsCommand.run(arguments:) -> (exitCode: Int32, stdout: String)`: `fit` of two temp-dir `simulated` recordings (written with `NavigationRecordLine.jsonLine()`), exit codes 0, 2 (legacy `/2` input names `unknownOrigin`, mixed origins, missing file, bad arguments) and 3, `check` of valid and invalid files, `rebase`, byte-identical output on a second run. Fixtures only in a temporary directory.
-- [ ] 4.2 Create `Sources/IndooroReplay/DeviceOffsetsCommand.swift` and `Sources/IndooroDeviceOffsetsCLI/main.swift` (hand-written argument parsing, no new dependency); register the executable product `indooro-device-offsets` in `Packages/IndooroKit/Package.swift` in the portable target set (builds on Linux). `swift build --product indooro-device-offsets` and run it once by hand on the test files.
+- [x] 4.1 Add `Tests/IndooroReplayTests/DeviceOffsetsCommandTests.swift` against `DeviceOffsetsCommand.run(arguments:) -> (exitCode: Int32, stdout: String)`: `fit` of two temp-dir `simulated` recordings (written with `NavigationRecordLine.jsonLine()`), exit codes 0, 2 (legacy `/2` input names `unknownOrigin`, mixed origins, missing file, bad arguments) and 3, `check` of valid and invalid files, `rebase`, byte-identical output on a second run. Fixtures only in a temporary directory.
+- [x] 4.2 Create `Sources/IndooroReplay/DeviceOffsetsCommand.swift` and `Sources/IndooroDeviceOffsetsCLI/main.swift` (hand-written argument parsing, no new dependency); register the executable product `indooro-device-offsets` in `Packages/IndooroKit/Package.swift` in the portable target set (builds on Linux). `swift build --product indooro-device-offsets` and run it once by hand on the test files.
 
 ## 5. Simulated fixture pair (only if EP-08 `add-simulation-lab-core` is merged; otherwise leave unticked and list in the PR)
 

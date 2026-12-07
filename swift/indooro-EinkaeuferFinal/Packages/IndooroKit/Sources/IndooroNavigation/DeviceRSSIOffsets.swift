@@ -74,7 +74,7 @@ public struct DeviceRSSIOffsetTable: Equatable {
 
     // MARK: Validation
 
-    static func isValidName(_ text: String) -> Bool {
+    public static func isValidName(_ text: String) -> Bool {
         guard (1...32).contains(text.utf8.count) else { return false }
         return text.unicodeScalars.allSatisfy { scalar in
             (0x30...0x39).contains(scalar.value) || (0x41...0x5A).contains(scalar.value)
