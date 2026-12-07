@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ApiClientError, createApiClient } from "./client";
+import { ApiClientError, createApiClient, SESSION_REDIRECT_MESSAGE } from "./client";
 
 const origin = "https://indooro.example";
 
@@ -223,4 +223,27 @@ test("an unknown code or an old body keeps the backend text, violations still gi
     assert.deepEqual(error.fieldErrors, { name: ["darf nicht leer sein"] });
     return true;
   });
+});
+
+test("reports a login redirect as an expired session, not as a network error", async () => {
+  let notified = 0;
+  let sent: RequestInit | undefined;
+  // Browsers answer `redirect: "manual"` with an opaque response of status 0.
+  const opaque = { type: "opaqueredirect", status: 0, ok: false } as Response;
+  for (const response of [opaque, new Response(null, { status: 302, headers: { location: "https://login.example/" } })]) {
+    const client = createApiClient({
+      origin,
+      fetcher: async (_url, init) => { sent = init; return response; },
+      onUnauthorized: () => notified++
+    });
+    await assert.rejects(client.get("/api/admin/stores"), (error: unknown) => {
+      assert.ok(error instanceof ApiClientError);
+      assert.equal(error.kind, "unauthorized");
+      assert.equal(error.status, null);
+      assert.equal(error.message, SESSION_REDIRECT_MESSAGE);
+      return true;
+    });
+    assert.equal(sent?.redirect, "manual");
+  }
+  assert.equal(notified, 2);
 });

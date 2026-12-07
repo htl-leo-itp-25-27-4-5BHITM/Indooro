@@ -11,6 +11,9 @@ export type ApiErrorKind =
 
 export type FieldErrors = Record<string, string[]>;
 
+/** Shown when the API redirects to the login page instead of answering. */
+export const SESSION_REDIRECT_MESSAGE = "Sitzung abgelaufen. Bitte neu anmelden.";
+
 export class ApiClientError extends Error {
   constructor(
     public readonly kind: ApiErrorKind,
@@ -153,12 +156,20 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
       response = await fetcher(url.toString(), {
         ...init,
         credentials: "same-origin",
+        // An expired session answers with a redirect to the cross-origin login page. Following it
+        // fails like a network error, so keep the redirect visible instead.
+        redirect: "manual",
         headers,
         body: hasJson ? JSON.stringify(json) : body
       });
     } catch (error) {
       if (isAbortError(error)) throw error;
       throw new ApiClientError("network", null, "Verbindung fehlgeschlagen. Bitte erneut versuchen.", {}, error);
+    }
+
+    if (response.type === "opaqueredirect" || [301, 302, 303, 307, 308].includes(response.status)) {
+      options.onUnauthorized?.();
+      throw new ApiClientError("unauthorized", null, SESSION_REDIRECT_MESSAGE);
     }
 
     // Read the response exactly once, including failures. JSON parsing uses that text.
