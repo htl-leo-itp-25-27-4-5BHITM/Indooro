@@ -617,3 +617,5 @@ CLAIM 2026-12-07T07:57Z queue ideas from two read-only bug hunts: (c) admin-ui p
 NOTE  2026-12-07T08:00Z queue ideas EP-175, EP-176 merged (#592 [skip ci]) from bug hunt admin-ui/editor (reproduced: store-viewer sees beacon/product write controls; layouts with id-less elements load dirty and re-offer a draft on every visit)
 CLAIM 2026-12-07T08:00Z hide-write-controls-for-store-viewer-on-beacons-and-products-pages(EP-175, planning) session_01HmikhP6jqYiawLid3xN1E8
 CLAIM 2026-12-07T08:00Z keep-loaded-layout-clean-when-elements-have-no-id(EP-176, planning) session_01HmikhP6jqYiawLid3xN1E8
+NOTE  2026-12-07T08:01Z queue idea EP-180 merged (#593 [skip ci]) from bug hunt admin backend (reproduced: LayoutDocumentValidator accepts the same beacon twice as 'B1'/'B1 ' or beaconId/beaconCode); 11 other candidates rejected (see #593)
+CLAIM 2026-12-07T08:01Z reject-same-beacon-placed-twice-under-alias-ids-in-layout-validator(EP-180, planning) session_01HmikhP6jqYiawLid3xN1E8
