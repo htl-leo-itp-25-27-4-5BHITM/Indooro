@@ -181,4 +181,3 @@ def main(argv=None):
 
 if __name__ == "__main__":
     sys.exit(main())
-# EP-84 path proof: no-op comment, reverted in the next commit
