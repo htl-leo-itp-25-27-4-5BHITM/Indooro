@@ -22,8 +22,6 @@ import org.opensearch.client.opensearch.indices.IndexSettings;
 
 import java.io.IOException;
 import java.io.StringReader;
-import java.net.InetSocketAddress;
-import java.net.Socket;
 import java.util.List;
 import java.util.Map;
 
@@ -84,7 +82,7 @@ class PartQueryCompoundRankingTest {
 
     @BeforeAll
     void setUp() throws IOException {
-        reachable = isReachable("localhost", TestPorts.configuredOpenSearchPort());
+        reachable = OpenSearchAvailability.probe(TestPorts.configuredOpenSearchPort());
         if (!reachable) {
             return;
         }
@@ -144,15 +142,6 @@ class PartQueryCompoundRankingTest {
             }
         } catch (Exception ignored) {
             // nothing to delete or OpenSearch gone
-        }
-    }
-
-    private static boolean isReachable(String host, int port) {
-        try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress(host, port), 500);
-            return true;
-        } catch (IOException e) {
-            return false;
         }
     }
 }

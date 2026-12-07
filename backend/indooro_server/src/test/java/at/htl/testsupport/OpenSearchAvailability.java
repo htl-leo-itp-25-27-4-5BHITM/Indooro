@@ -16,6 +16,11 @@ public final class OpenSearchAvailability {
 
     private OpenSearchAvailability() {}
 
+    /** Socket probe of {@code localhost:port} (500 ms); the only probe OpenSearch test classes call. */
+    public static boolean probe(int port) {
+        return ServiceProbe.isLocalReachable(port);
+    }
+
     static Decision decide(boolean reachable, String ci, int port, String className) {
         if (reachable) {
             return new Decision(Outcome.RUN, "OpenSearch erreichbar");

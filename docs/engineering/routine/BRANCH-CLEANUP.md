@@ -252,4 +252,9 @@ eng/fix-legacy-recipe-dropdown-flake-2 50e0a791dff2d586a54ed0e0828c8150cb4b3d8b
 eng/plan-stabilize-ios-store-card-opening-in-ui-tests 4d9033fb3c743a5d70867c7f46a6f4ee4c027d07 (merged at 0ff767ed; later fast-forwarded by mistake, see LOG NOTE)
 eng/drop-unassertable-process-scenarios-from-specs b0e33e1bff21ff25072cef3e3c8d048ac8cbad5e
 eng/support-scenario-tests-batch10-backend 8736c9f233050f97a12ea95bebc91cbca3bc7762
+eng/plan-cap-pdfbox-font-cache-on-small-heaps b6b22d3aa4a7b0972e2c19d8f6ad8ee729d97168
+eng/plan-scan-benchmark-docs-for-production-claims a29c8edd137807b1a29d8935e619bfe44aa25320
+eng/plan-bound-retention-lock-wait-per-store cdc550fedc9e718f47977b90d0287f8b6ed71712
+eng/plan-queue-ideas-2026-12-07d 83d1e4a22fa52352e558b0a47b98f62cfd79d4df
+eng/stabilize-ios-store-card-opening-in-ui-tests e86b78d9aab5cadd7ab0810a6c001f3c6778307e
 ```

@@ -19,8 +19,6 @@ import org.opensearch.client.opensearch.OpenSearchClient;
 import org.opensearch.client.opensearch.indices.GetIndexRequest;
 
 import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -92,7 +90,7 @@ class ProductReindexIntegrationTest {
 
     @BeforeAll
     void setUp() throws IOException {
-        reachable = isReachable("localhost", TestPorts.configuredOpenSearchPort());
+        reachable = OpenSearchAvailability.probe(TestPorts.configuredOpenSearchPort());
         if (!reachable) {
             return; // @BeforeEach ueberspringt den Test mit Begruendung
         }
@@ -202,14 +200,5 @@ class ProductReindexIntegrationTest {
             }
         }
         return products;
-    }
-
-    private static boolean isReachable(String host, int port) {
-        try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress(host, port), 500);
-            return true;
-        } catch (IOException e) {
-            return false;
-        }
     }
 }
