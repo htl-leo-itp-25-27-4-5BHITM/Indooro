@@ -437,4 +437,19 @@ class PdfImportServiceBudgetTest {
         new PdfImportService().parseDetailed(PdfBombFixtures.type3GlyphWithWidths(20));
         assertEquals(Reason.MEMORY, rejected(PdfBombFixtures.type3GlyphWithWidths(200)).reason());
     }
+
+    /** The two Belegplan PDFs in the repository (embedded fonts of real size) must not be rejected by the budget (font counting). */
+    @Test
+    void repositoryBelegplanPdfsAreNotRejected() throws Exception {
+        for (String name : new String[]{"Demo_Belegplan.pdf", "Belegplan_ocr.pdf"}) {
+            Path file = Path.of(name);
+            if (!Files.exists(file)) continue;
+            try {
+                new PdfImportService().parseDetailed(Files.readAllBytes(file));
+            } catch (PdfImportService.PdfUnreadableException e) {
+                // Known and unrelated: PDFBox cannot decode a JPEG2000 image here (no JAI reader), see PR "Found, not fixed".
+                // Only a budget rejection (PdfBudgetExceededException) would fail this test.
+            }
+        }
+    }
 }
