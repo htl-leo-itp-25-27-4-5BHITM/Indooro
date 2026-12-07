@@ -93,12 +93,15 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-115 extract-search-quality-availability-decision | 5 | 4 | 0 | 0 | 1 |
 | EP-120 fix-no-truth-warning-for-continuous-only-recordings | 11 | 11 | 0 | 0 | 0 |
 | EP-107 record-replay-binary-provenance | 13 | 11 | 0 | 0 | 2 |
-| EP-85 add-read-only-editor-mode-for-viewers | 10 | 6 | 0 | 0 | 4 |
+| EP-85 add-read-only-editor-mode-for-viewers | 10 | 10 | 0 | 0 | 0 |
 | EP-90 add-layout-version-retention | 19 | 17 | 0 | 0 | 2 |
 | EP-127 drop-unassertable-process-scenarios-from-specs | 1 | 1 | 0 | 0 | 0 |
 | EP-118 extend-pdf-decoded-size-guard-to-patterns-and-type3 | 8 | 7 | 0 | 0 | 1 |
 | EP-87 add-lab-aisle-correctness-metric | 14 | 13 | 0 | 0 | 1 |
-| **Total** | 1599 | 1478 | 54 | 4 | 63 |
+| EP-123 return-problem-envelope-for-admin-bulk-and-index-errors | 6 | 4 | 0 | 0 | 2 |
+| EP-126 make-runaway-pdf-parse-threads-visible | 5 | 5 | 0 | 0 | 0 |
+| EP-131 make-aisle-label-at-total-for-non-finite-input | 3 | 3 | 0 | 0 | 0 |
+| **Total** | 1613 | 1494 | 54 | 4 | 61 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -2176,11 +2179,11 @@ Status merged-open-human-tasks (task 4.4 Mensch: Rollen prüfen, Banner-Wortlaut
 |---|---|---|---|
 | EP-85 | Layout editor opens read-only for roles that cannot write | Viewer opens the editor of the assigned store | admin-ui/tests/browser/editor-read-only.spec.ts "shows the plan and the banner, and offers no write control" (all layers listed, role=status banner "Nur Lesen", no Speichern, Veröffentlichen, JSON importieren, Grundriss importieren or Neues Layout button, no note field) |
 | EP-85 | Layout editor opens read-only for roles that cannot write | Drag and keyboard do not change the layout | admin-ui/tests/browser/editor-read-only.spec.ts "drag, Delete, arrows, Ctrl+Z and Ctrl+D leave the layout unchanged" (exported JSON equals loaded layout, save indicator "Nur Lesen", no "Ungespeicherte Änderungen", no dialog) |
-| EP-85 | Layout editor opens read-only for roles that cannot write | Viewer can still inspect | partial: admin-ui/tests/browser/editor-read-only.spec.ts "inspect, zoom, export and route preview keep working; the inspector is text" asserts zoom changes, export equals fixture elements, route preview region visible, inspector dl contains "Breite" and has no inputs; x, y, rotation, category and label as text are not asserted |
+| EP-85 | Layout editor opens read-only for roles that cannot write | Viewer can still inspect | admin-ui/tests/browser/editor-read-only.spec.ts "inspect, zoom, export and route preview keep working; the inspector is text" (zoom changes, export equals fixture elements, route preview region visible, inspector dl contains "Breite", no inputs); admin-ui/src/editor/readOnlyRender.test.ts "viewer with a selected shelf: inspector shows x, y, rotation, category and label as text and offers no edit action" (dt/dd X 9, Y 8, Breite 4, Höhe 8, Winkel 0, Kategorie 310/1, Bezeichnung) |
 | EP-85 | Layout editor opens read-only for roles that cannot write | No write request and no local draft | admin-ui/tests/browser/editor-read-only.spec.ts "every request is a GET and no local draft exists" (no non-GET request recorded, no localStorage key with DRAFT_KEY_PREFIX) |
-| EP-85 | Layout editor opens read-only for roles that cannot write | Unknown role is read-only | partial: admin-ui/src/editor/readOnly.test.ts "isEditorReadOnly is true for the viewer and for unknown or missing roles" (null, undefined, "", "unknown", "intern" give true); admin-ui/tests/browser/editor-read-only.spec.ts "an unknown role never reaches a writable editor" asserts only the access-denied alert and no save button, not a rendered read-only editor |
-| EP-85 | Layout editor opens read-only for roles that cannot write | Writers and the legacy editor are unchanged | partial: admin-ui/tests/browser/editor-read-only.spec.ts "store-editor still sees the controls and saves with a POST" (no banner, Veröffentlichen and JSON importieren visible, POST sent) and "store-manager shows no banner and the restore button"; region-manager, admin and the legacy global editor are not asserted by any test (admin-ui/src/editor/readOnly.test.ts "isEditorReadOnly is false for the four writing roles" covers the role function only) |
-| EP-85 | Layout editor opens read-only for roles that cannot write | Canvas toolbar and inspector offer no edit action | partial: admin-ui/tests/browser/editor-read-only.spec.ts "inspect, zoom, export and route preview keep working; the inspector is text" (no "90° drehen", "Duplizieren", "Löschen", "Gesperrt", no inspector input) and "shows the plan and the banner, and offers no write control" (no Kopieren, Einfügen, Rückgängig, Wiederholen); the align buttons of the group "Ausrichten" and the inspector values x, y, rotation, category and label are not asserted |
+| EP-85 | Layout editor opens read-only for roles that cannot write | Unknown role is read-only | admin-ui/src/editor/readOnly.test.ts "isEditorReadOnly is true for the viewer and for unknown or missing roles"; admin-ui/src/editor/readOnlyRender.test.ts "an unknown or missing role renders a read-only editor with the banner" (roles "intern", "", null, undefined: banner role=status, save indicator "Nur Lesen", no Speichern, Veröffentlichen, JSON importieren, Neues Layout, Duplizieren, Löschen, no handle); admin-ui/tests/browser/editor-read-only.spec.ts "an unknown role never reaches a writable editor" (route guard shows the access-denied alert) |
+| EP-85 | Layout editor opens read-only for roles that cannot write | Writers and the legacy editor are unchanged | admin-ui/src/editor/readOnlyRender.test.ts "writing roles render the editor unchanged: controls, handles, align group and no banner" (admin, region-manager, store-manager, store-editor via isEditorReadOnly) and "the legacy global editor renders unchanged for an admin" (mode legacy: Global veröffentlichen, JSON importieren, Neues Layout, handles, no banner); admin-ui/tests/browser/editor-read-only.spec.ts "store-editor still sees the controls and saves with a POST" and "store-manager shows no banner and the restore button" |
+| EP-85 | Layout editor opens read-only for roles that cannot write | Canvas toolbar and inspector offer no edit action | admin-ui/src/editor/readOnlyRender.test.ts "viewer with a selected shelf: inspector shows x, y, rotation, category and label as text and offers no edit action" (no 90° drehen, Duplizieren, Löschen, Nach hinten, Kopieren, Einfügen, Rückgängig, Wiederholen, Gesperrt, no input, select or textarea) and "viewer with several selected elements: no align button and no group action" (no Ausrichten group); "viewer with a selected shelf: no resize or rotate handle (the gate of EP-85)"; admin-ui/tests/browser/editor-read-only.spec.ts "shows the plan and the banner, and offers no write control" and "drag, Delete, arrows, Ctrl+Z and Ctrl+D leave the layout unchanged" (`.le-handle` count 0) |
 | EP-85 | Layout editor opens read-only for roles that cannot write | A change that slips past the UI is dropped | admin-ui/src/editor/readOnly.test.ts "guardReadOnly drops every document change driven by the real model functions" (move, delete, patch, document, replaceDocument, redo, undo dropped; selection-only change passes) and "guardReadOnly keeps the loaded document and an empty history" |
 | EP-85 | Layout editor opens read-only for roles that cannot write | Reason is announced | admin-ui/tests/browser/editor-read-only.spec.ts "keyboard: Tab reaches the canvas, which is described by the banner" (canvas aria-describedby text contains "Nur Lesen: Ihre Rolle darf das Layout ansehen"); banner as role=status asserted in "shows the plan and the banner, and offers no write control" |
 | EP-85 | Layout editor opens read-only for roles that cannot write | Version list offers no restore to a viewer | admin-ui/tests/browser/editor-read-only.spec.ts "the version list offers Öffnen and Vergleichen but no restore and no note field" (two rows with Öffnen and Vergleichen, no "Als Entwurf wiederherstellen", no Notiz zur Veröffentlichung field) |
@@ -2320,3 +2323,38 @@ Status merged. Quelle: Tests gelesen, PR #518.
 | EP-87 | Aisle figures carry origin and uncertainty, and set no threshold | Simulated run is labelled | partial: Positioning page and report assert SIMULIERT, Lab-Näherung and no pass/fail (tools/beacon-lab/src/ui/pages/PositioningPage.test.tsx::a simulated run shows SIMULIERT next to the aisle figure (EP-87), ::with a layout document it shows the row 'Im richtigen Gang' with origin and Lab-Näherung, no pass/fail (EP-87); tools/beacon-lab/src/report/aisle.test.ts::has a row 'Im richtigen Gang' with share, interval and epoch count, ::flags few epochs as not reliable and shows no pass/fail mark); the CSV export has the `aisle_*` columns and `origin`, but no "Lab-Näherung" text and no test asserts it (tools/beacon-lab/src/report/aisle.test.ts::CSV gets aisle_correct_share, aisle_epochs and aisle_walking_correct_share with `aisle` checks columns only) |
 | EP-87 | Aisle figure is visible in the Lab and the exports | Report table row | tools/beacon-lab/src/report/aisle.test.ts::has a row 'Im richtigen Gang' with share, interval and epoch count |
 | EP-87 | Aisle figure is visible in the Lab and the exports | CSV without aisle keeps its columns | tools/beacon-lab/src/report/aisle.test.ts::CSV header is unchanged without `aisle`, and has no aisle column; tools/beacon-lab/src/cli/main.test.ts::--format csv gets the aisle columns only with a layout |
+
+## EP-123 return-problem-envelope-for-admin-bulk-and-index-errors
+
+Status merged-open-human-tasks (keine offene getaggte Task; 3.4 Mensch-Tag ist erledigt). Quelle: Suche im Testcode, Test gelesen; PR #521.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-123 | Admin bulk import answers a transport failure with the error envelope | Transport failure during a bulk import | AdminProductBulkTest::transportFailureReturns503WithUnknownRowsAndIsNotCached (503, code SERVICE_UNAVAILABLE, correlationId notNull, unknown 2, rows[0].status unknown) |
+| EP-123 | Admin bulk import answers a transport failure with the error envelope | Retry with the same idempotency key after a transport failure | AdminProductBulkTest::transportFailureReturns503WithUnknownRowsAndIsNotCached (second POST 200, Idempotent-Replay absent, saved 2, indexProducts called twice) |
+| EP-123 | Admin bulk import answers a transport failure with the error envelope | Problem media type on request | partial: AdminProductBulkTest::transportFailureHonoursProblemJsonAccept asserts Content-Type application/problem+json only, body members are not asserted |
+| EP-123 | Search index maintenance answers an unreachable OpenSearch with CATALOG_UNAVAILABLE | Reindex while OpenSearch is down | AdminIndexResourceTest::unreachableOpenSearchOnReindexReportsServiceUnavailableWithoutInternals (503, CATALOG_UNAVAILABLE, body without "timed out") |
+| EP-123 | Search index maintenance answers an unreachable OpenSearch with CATALOG_UNAVAILABLE | Activate while OpenSearch is down | AdminIndexResourceTest::unreachableOpenSearchOnActivateReportsServiceUnavailableWithoutInternals (503, CATALOG_UNAVAILABLE, body without "timed out") |
+| EP-123 | Search index maintenance answers an unreachable OpenSearch with CATALOG_UNAVAILABLE | Count mismatch after the copy | partial: AdminIndexResourceTest::reindexCountMismatchKeepsInternalServerError asserts 500 and code INTERNAL_ERROR, the rest of the error envelope is not asserted |
+
+## EP-126 make-runaway-pdf-parse-threads-visible
+
+Status merged-open-human-tasks (task 0.3 Mensch: Team-Entscheid, offen, besitzt kein Szenario). Quelle: Suche im Testcode, Test gelesen; PR #526.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-126 | Abandoned and rejected parses are visible to the operator | Timed-out parse that ignores the interrupt is counted until it ends | PdfImportServiceBudgetTest::abandonedParseIsCountedUntilItEnds (TIME; abandoned 1, gauge 1, WARN "abandoned"; after release gauge 0, counter 1, INFO "body ended") |
+| EP-126 | Abandoned and rejected parses are visible to the operator | Saturated pool counts a rejection and logs once per episode | PdfImportServiceBudgetTest::rejectionsAreCountedAndLoggedOncePerEpisode (3x BUSY, rejected 3, exactly one WARN "pool saturated"; new line after next saturation) |
+| EP-126 | Abandoned and rejected parses are visible to the operator | Parse that finishes in time changes nothing | PdfImportServiceBudgetTest::parseThatFinishesInTimeChangesNothing (result returned, counters and gauge 0) |
+| EP-126 | Abandoned and rejected parses are visible to the operator | Queued parse that times out is not abandoned | PdfImportServiceBudgetTest::queuedParseThatTimesOutIsNotAbandoned (abandoned 1, gauge 1, queued body never started) |
+| EP-126 | Abandoned and rejected parses are visible to the operator | Service without a meter registry still works | PdfImportServiceBudgetTest::serviceWithoutRegistryStillWorks (no exception, WARN abandoned, INFO ended, WARN pool saturated logged) |
+
+## EP-131 make-aisle-label-at-total-for-non-finite-input
+
+Status merged-open-human-tasks (task 3.4 Mensch: archive order after EP-87). Quelle: Suche im Testcode, Test gelesen; PR #532.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-131 | Aisle label lookup is total | NaN coordinate is in no aisle | tools/beacon-lab/src/spatial/spatialModel.test.ts "aisleLabelAt is total > NaN in either coordinate gives 0 and aisleAt gives null" (NaN x, NaN y, both NaN: `toBe(0)` and `aisleAt` `toBeNull()`) |
+| EP-131 | Aisle label lookup is total | Infinite coordinate is in no aisle | tools/beacon-lab/src/spatial/spatialModel.test.ts "aisleLabelAt is total > Infinity in either coordinate gives 0" (it.each Infinity, -Infinity in x and y: `toBe(0)`, `aisleAt` null) |
+| EP-131 | Aisle label lookup is total | Finite input is unchanged | tools/beacon-lab/src/spatial/spatialModel.test.ts "aisleLabelAt is total > finite input is unchanged: aisle non-zero, shelf 0, outside the grid 0" (inside aisle `toBe(1)`, plus shelf and outside-grid 0) |

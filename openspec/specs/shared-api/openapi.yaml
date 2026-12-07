@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Indooro API
-  version: "2026.12.06"
+  version: "2026.12.07"
   summary: Shared HTTP contract of the Indooro backend (Quarkus) for the iOS client, the Admin Platform, and the customer web page.
   description: |
     Hand-reviewed contract for the current implementation in
@@ -982,7 +982,7 @@ paths:
       tags: [maintenance]
       operationId: reindexProducts
       summary: Copy products into the next version index (products_vN) and verify document counts.
-      description: Deletes nothing. The source index, existing versions and the alias stay unchanged; on a count mismatch the target is kept and the request fails with 500.
+      description: Deletes nothing. The source index, existing versions and the alias stay unchanged; an unreachable OpenSearch answers 503, and on a count mismatch the target is kept and the request fails with 500.
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
       x-indooro-access: role:admin
       x-indooro-consumers: [none]
@@ -996,6 +996,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { $ref: "#/components/responses/Conflict" }
         "500": { $ref: "#/components/responses/ServerError" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
   /api/admin/index/activate:
     post:
       tags: [maintenance]
@@ -1026,6 +1027,7 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
         "500": { $ref: "#/components/responses/ServerError" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
   /api/admin/health:
     get:
       tags: [maintenance]
@@ -1344,7 +1346,7 @@ paths:
           description: Transport outcome is ambiguous; verify affected document IDs before retrying.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/CatalogBulkResult" }
+              schema: { $ref: "#/components/schemas/CatalogBulkError" }
   /api/admin/products/availability:
     post:
       tags: [admin-products]
