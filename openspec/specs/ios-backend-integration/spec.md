@@ -17,17 +17,12 @@ The iOS app SHALL send all backend requests over HTTPS to the base URL `https://
 - **THEN** it contains no `Authorization` header and no customer or device identifier
 
 ### Requirement: iOS app consumes a fixed set of anonymous routes
-The iOS app SHALL consume only the following backend routes: `GET /mobile/stores`, `GET /mobile/stores/beacon-identities`, `GET /mobile/stores/by-beacon?uuid&major&minor`, `GET /mobile/stores/{storeId}/layout/current` with the lowercase store UUID, `GET /layout/current`, `GET /layout/history?limit`, `GET /layout/versions/{layoutId}` with a path-encoded id, `GET /products/search?q&size`, `GET /products?size`, `GET /mobile/recipes?page&size[&tag]`, `GET /mobile/recipes/search?q&page&size`, `GET /mobile/recipes/{recipeId}`, `GET /mobile/recipes/{recipeId}/product-mapping[?storeId&storeCode]`, `POST /mobile/upsell/plan`, `POST /mobile/upsell/events`, and `POST /mobile/upsell/dismiss`.
+The iOS app SHALL consume only the following backend routes: `GET /mobile/stores`, `GET /mobile/stores/beacon-identities`, `GET /mobile/stores/by-beacon?uuid&major&minor`, `GET /mobile/stores/{storeId}/layout/current` with the lowercase store UUID, `GET /layout/current`, `GET /layout/history?limit`, `GET /layout/versions/{layoutId}` with a path-encoded id, `GET /products/search?q&size`, `GET /products?size`, `GET /mobile/recipes?page&size[&tag]`, `GET /mobile/recipes/search?q&page&size`, `GET /mobile/recipes/{recipeId}`, `GET /mobile/recipes/{recipeId}/product-mapping[?storeId&storeCode]`, `POST /mobile/upsell/plan`, `POST /mobile/upsell/events`, and `POST /mobile/upsell/dismiss`. A change that needs a route that is not in this list SHALL add it to this requirement and state whether it is anonymous. A change that alters the path, parameters or response of a listed route SHALL list the iOS models and call sites that must change. Both sentences are proposal rules, checked in review.
 
-#### Scenario: A new backend route is needed by the app
-- **GIVEN** a feature requires data from a route not in this list
-- **WHEN** the change is proposed
-- **THEN** the proposal adds the route to this requirement and states whether the route is anonymous
-
-#### Scenario: Backend changes a consumed route
-- **GIVEN** a backend change alters the path, parameters, or response of a listed route
-- **WHEN** the change is proposed
-- **THEN** it lists the iOS models and call sites that must change
+#### Scenario: Store list request is built
+- **GIVEN** an API environment with a base URL
+- **WHEN** the store list endpoint builds its request
+- **THEN** the method is GET, the path is `/mobile/stores`, no body is set and the retry class is idempotent read
 
 ### Requirement: Store and layout responses are decoded tolerantly
 The iOS app SHALL decode store lists from a bare array or from an envelope with `stores`, `items`, or `data`; SHALL decode store coordinates from `latitude`/`lat`, `longitude`/`lng`/`lon`, nested `coordinate` or `location` objects, and numeric or string values; SHALL decode layouts from a bare layout object, from `MobileLayoutResponse.layout`, or from an envelope with `layout`, `data`, `current`, or `version`; and SHALL decode layout history from a bare array or an envelope with `versions`, `history`, `items`, or `data`.
@@ -138,4 +133,27 @@ The iOS app SHALL report upsell events with `eventType` values `shown`, `accepte
 - **GIVEN** a prompt is visible
 - **WHEN** the customer adds a suggestion
 - **THEN** an `accepted` event with `checkedProductId` and `suggestedProductId` is sent
+
+### Requirement: By-ids request refuses more than 100 ids without crashing
+The iOS app's `ProductsByIdsEndpoint` SHALL accept at most 100 distinct product ids and SHALL report a larger number by throwing the typed error `ProductsByIdsEndpoint.IDLimitError.tooManyIDs(count:max:)` from its initialiser, where `count` is the number of distinct ids and `max` is 100. It SHALL NOT terminate the process, SHALL NOT silently drop ids and SHALL NOT build a request for such input. Ids SHALL be counted after removal of duplicates, so that input with more than 100 entries but at most 100 distinct ids is accepted.
+
+#### Scenario: 101 distinct ids
+- **GIVEN** the ids 1 to 101
+- **WHEN** a by-ids endpoint is created
+- **THEN** creation throws `IDLimitError.tooManyIDs(count: 101, max: 100)` and no endpoint exists
+
+#### Scenario: Duplicates do not count twice
+- **GIVEN** 150 ids that contain exactly 100 distinct values
+- **WHEN** a by-ids endpoint is created
+- **THEN** creation succeeds and the query is `ids=` followed by the 100 values in ascending order
+
+#### Scenario: Exactly 100 ids
+- **GIVEN** the ids 1 to 100
+- **WHEN** a by-ids endpoint is created
+- **THEN** creation succeeds and `ids.count` is 100
+
+#### Scenario: The limit matches the refresh batch size
+- **GIVEN** the batch size of the shopping list refresh and the maximum of the by-ids endpoint
+- **WHEN** they are compared
+- **THEN** both are 100
 
