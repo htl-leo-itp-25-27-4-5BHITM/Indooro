@@ -6,8 +6,8 @@ import IndooroModels
 enum DetectionFixture {
     static let epoch = Date(timeIntervalSince1970: 1_800_000_000)
     static let day: TimeInterval = 86_400
-    static let uuidA = UUID(uuidString: "0123456789ABCDEF0123456789ABCDEF")!
-    static let uuidB = UUID(uuidString: "FEDCBA9876543210FEDCBA9876543210")!
+    static let uuidA = UUID(uuidString: "01234567-89AB-CDEF-0123-456789ABCDEF")!
+    static let uuidB = UUID(uuidString: "FEDCBA98-7654-3210-FEDC-BA9876543210")!
     static let storeA = UUID(uuidString: "7F3A0000-0000-4000-8000-00000000A001")!
     static let storeB = UUID(uuidString: "7F3A0000-0000-4000-8000-00000000B002")!
     static let storeC = UUID(uuidString: "7F3A0000-0000-4000-8000-00000000C003")!
