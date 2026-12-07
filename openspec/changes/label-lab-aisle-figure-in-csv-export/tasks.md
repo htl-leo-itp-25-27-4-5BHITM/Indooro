@@ -23,5 +23,5 @@
 - [x] 3.1 `cd tools/beacon-lab && npx tsc --noEmit && npm test`.
 - [x] 3.2 `cd tools/beacon-lab && npm run test:load` (two parallel runs; the 3-hour rule: beacon-lab tests must stay stable under load).
 - [x] 3.3 `npx -y @fission-ai/openspec@1.3.1 validate label-lab-aisle-figure-in-csv-export --strict` and `validate --all --strict`.
-- [ ] 3.4 PR description: no golden file and no other runner changed; quote open question 1 of design.md.
+- [x] 3.4 PR description: no golden file and no other runner changed; quote open question 1 of design.md.
 - [ ] 3.5 (Mensch: archive order) `positioning-lab` exists only in the unarchived change `add-lab-aisle-correctness-metric`. Archive that change first, then this one. Do not run `openspec archive` in this change.
