@@ -99,7 +99,7 @@ test("a partial row that mentions fehlt in prose is not counted", () => {
 });
 
 test("fails when a summary row sits below the Total row, naming the row and line", () => {
-  const m = CLEAN.replace("| **Total** | 3 | 2 | 0 | 1 | 0 |", "| **Total** | 3 | 2 | 0 | 1 | 0 |\n| EP-03 late | 1 | 1 | 0 | 0 | 0 |");
+  const m = CLEAN.replace("| **Total** | 3 | 2 | 0 | 1 | 0 |", "| **Total** | 4 | 3 | 0 | 1 | 0 |\n| EP-03 late | 1 | 1 | 0 | 0 | 0 |");
   const r = checkMatrix(m, CONFIG);
   assert.deepEqual(codes(r), ["SUMMARY_ROW_AFTER_TOTAL"]);
   assert.equal(r[0].line, 10);
@@ -108,7 +108,7 @@ test("fails when a summary row sits below the Total row, naming the row and line
 });
 
 test("a summary row below Total is reported per row even when Total is otherwise right", () => {
-  const m = CLEAN.replace("| **Total** | 3 | 2 | 0 | 1 | 0 |", "| **Total** | 3 | 2 | 0 | 1 | 0 |\n| EP-03 late | 1 | 1 | 0 | 0 | 0 |\n| EP-04 later | 1 | 1 | 0 | 0 | 0 |");
+  const m = CLEAN.replace("| **Total** | 3 | 2 | 0 | 1 | 0 |", "| **Total** | 5 | 4 | 0 | 1 | 0 |\n| EP-03 late | 1 | 1 | 0 | 0 | 0 |\n| EP-04 later | 1 | 1 | 0 | 0 | 0 |");
   assert.deepEqual(codes(checkMatrix(m, CONFIG)).filter((c) => c === "SUMMARY_ROW_AFTER_TOTAL").length, 2);
 });
 
@@ -125,9 +125,14 @@ test("a Total that equals the column sum raises no sum finding", () => {
   assert.ok(!codes(checkMatrix(CLEAN, CONFIG)).includes("TOTAL_SUM_MISMATCH"));
 });
 
-test("a row below Total is not counted into the sum, so Total stays wrong-sum-free only when it matches rows above", () => {
-  const m = CLEAN.replace("| **Total** | 3 | 2 | 0 | 1 | 0 |", "| **Total** | 3 | 2 | 0 | 1 | 0 |\n| EP-03 late | 1 | 1 | 0 | 0 | 0 |");
+test("a row below Total that Total already includes yields only the position finding", () => {
+  const m = CLEAN.replace("| **Total** | 3 | 2 | 0 | 1 | 0 |", "| **Total** | 4 | 3 | 0 | 1 | 0 |\n| EP-03 late | 1 | 1 | 0 | 0 | 0 |");
   assert.deepEqual(codes(checkMatrix(m, CONFIG)), ["SUMMARY_ROW_AFTER_TOTAL"]);
+});
+
+test("a row below Total that Total omits yields the position finding and the sum finding", () => {
+  const m = CLEAN.replace("| **Total** | 3 | 2 | 0 | 1 | 0 |", "| **Total** | 3 | 2 | 0 | 1 | 0 |\n| EP-03 late | 1 | 1 | 0 | 0 | 0 |");
+  assert.deepEqual(codes(checkMatrix(m, CONFIG)), ["SUMMARY_ROW_AFTER_TOTAL", "TOTAL_SUM_MISMATCH", "TOTAL_SUM_MISMATCH"]);
 });
 
 function run(args) {

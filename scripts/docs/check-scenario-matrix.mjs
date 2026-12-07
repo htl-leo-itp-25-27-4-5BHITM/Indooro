@@ -39,10 +39,10 @@ export function checkMatrix(text, config) {
     const line = i + 1;
     if (cells.length === 6 && /^EP-\d+ \S/.test(cells[0]) && /^\d+$/.test(cells[1])) {
       summary.set(cells[0].split(" ")[0], { line, fehlt: Number(cells[4]) });
+      // every Summary row counts into the sum, wherever it sits, so a misplaced row is one finding, not two
+      for (let k = 0; k < 5; k++) sums[k] += Number(cells[k + 1]);
       if (total) {
         add(line, "SUMMARY_ROW_AFTER_TOTAL", `"${cells[0]}" is below the Total at line ${total.line}; move it above the Total row`);
-      } else {
-        for (let k = 0; k < 5; k++) sums[k] += Number(cells[k + 1]);
       }
     } else if (cells.length === 6 && cells[0] === "**Total**") {
       total = { line, fehlt: Number(cells[4]), cols: cells.slice(1).map(Number) };
