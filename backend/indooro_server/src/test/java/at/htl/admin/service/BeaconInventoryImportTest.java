@@ -73,6 +73,7 @@ class BeaconInventoryImportTest {
     @AfterEach
     @Transactional
     void cleanup() {
+        em.createNativeQuery("set local indooro.audit_purge = 'on'").executeUpdate();
         em.createNativeQuery("delete from audit_logs where entity_type = 'BEACON' and entity_id in "
                 + "(select id from beacons where beacon_code like 'INVT-%')").executeUpdate();
         em.createNativeQuery("delete from beacons where beacon_code like 'INVT-%'").executeUpdate();

@@ -236,7 +236,7 @@ public class BeaconAdminService {
                 throw conflict("Ein Beacon mit diesem Code oder dieser Beacon-ID wurde inzwischen angelegt. Bitte erneut prüfen.");
             }
             for (BeaconDtos.BeaconResponse response : created) {
-                auditLogService.log("BEACON", response.id(), "CREATE", "Beacon angelegt", null, response);
+                auditLogService.log(AuditScope.NONE, "BEACON", response.id(), "CREATE", "Beacon angelegt", null, response);
             }
         }
         return new BeaconDtos.BeaconInventoryImportResponse(request.dryRun(), apply, plan.rows().size(),
