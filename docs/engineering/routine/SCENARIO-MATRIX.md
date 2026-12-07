@@ -43,7 +43,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-44 add-product-availability-and-relocation | 39 | 39 | 0 | 0 | 0 |
 | EP-45 add-offers-and-promotion-placements | 33 | 33 | 0 | 0 | 0 |
 | EP-47 add-privacy-and-retention-controls | 20 | 20 | 0 | 0 | 0 |
-| EP-49 add-store-staff-roles | 19 | 13 | 0 | 0 | 6 |
+| EP-49 add-store-staff-roles | 19 | 15 | 0 | 0 | 4 |
 | EP-50 unify-api-error-model | 19 | 19 | 0 | 0 | 0 |
 | EP-51 add-backend-observability | 28 | 28 | 0 | 0 | 0 |
 | EP-52 add-layout-publish-workflow | 14 | 14 | 0 | 0 | 0 |
@@ -104,7 +104,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-119 consolidate-backend-test-service-reachability-probes | 8 | 5 | 0 | 0 | 3 |
 | EP-121 stabilize-ios-store-card-opening-in-ui-tests | 7 | 4 | 0 | 1 | 2 |
 | EP-125 prove-jqwik-shrinking-and-seed-replay | 4 | 3 | 0 | 0 | 1 |
-| **Total** | 1636 | 1527 | 54 | 1 | 54 |
+| **Total** | 1636 | 1529 | 54 | 1 | 52 |
 | EP-137 label-lab-aisle-figure-in-csv-export | 4 | 4 | 0 | 0 | 0 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
@@ -1882,8 +1882,8 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-49 | Access assignments accept the store staff roles | Editor without store or with region | admin/service/AccessAssignmentServiceTest::storeStaffRolesNeedAStoreAndGetNoRegion |
 | EP-49 | Access assignments accept the store staff roles | Database rejects an unscoped store role | admin/StoreStaffRoleMigrationIT::storeStaffRolesRejectMissingStoreOrARegion (IT against real PostgreSQL) |
 | EP-49 | Access assignments accept the store staff roles | Unknown role text | admin/service/AccessAssignmentServiceTest::unknownRoleMessageNamesAllFiveRoles |
-| EP-49 | Admin UI reflects store staff roles | Viewer opens the store detail page | partial: admin-ui/src/routes.test.ts asserts `canWrite`, `canManageStore`, `isStoreScoped` per role (the flags StoreDetailPage uses to hide controls); no test renders the page as viewer |
-| EP-49 | Admin UI reflects store staff roles | Access form offers the new roles | partial: admin-ui/src/accessAssignments.test.ts "the two store staff roles are offered with German labels", "store staff roles need a store and send only the store id"; hiding the region picker in AccessAssignmentsPage is not rendered in a test |
+| EP-49 | Admin UI reflects store staff roles | Viewer opens the store detail page | admin-ui/tests/browser/store-staff-roles-ui.spec.ts "store-viewer sees the store data but no edit, archive or beacon assignment control" (renders StoreDetailPage as store-viewer: data shown, no Bearbeiten, Archivieren, Freigeben, Zuordnen, no write request); controls ::"store-editor keeps the beacon controls but cannot edit or archive the store", ::"store-manager (control) sees the edit control and the beacon release control", ::"admin (control) sees edit, beacon assignment and archive controls"; mutation check: gating `canEditStore`/`canChangeBeacons`/`canAssign` as always true fails the viewer and editor tests
+| EP-49 | Admin UI reflects store staff roles | Access form offers the new roles | admin-ui/tests/browser/access-assignments.spec.ts "store-editor is offered in the form, needs a store and sends only the store id" and "store-viewer is ..." (renders AccessAssignmentsPage, `getByLabel("Region")` count 0, POST body has `regionId: null`); admin-ui/src/accessAssignments.test.ts "the two store staff roles are offered with German labels"; mutation check: showing the region picker for store-scoped roles fails both browser tests
 
 ## EP-53 add-beacon-plan-review-ui
 
