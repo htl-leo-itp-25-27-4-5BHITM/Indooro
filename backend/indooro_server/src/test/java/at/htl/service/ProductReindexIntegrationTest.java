@@ -1,5 +1,7 @@
 package at.htl.service;
 
+import at.htl.testsupport.OpenSearchAvailability;
+import at.htl.testsupport.TestPorts;
 import at.htl.model.Product;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -9,7 +11,6 @@ import io.quarkus.test.junit.TestProfile;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,8 +19,6 @@ import org.opensearch.client.opensearch.OpenSearchClient;
 import org.opensearch.client.opensearch.indices.GetIndexRequest;
 
 import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -44,15 +43,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <pre>
  * SEARCH_QUALITY_PORT=9201 sh ./mvnw -B test -Dtest=ProductReindexIntegrationTest
  * </pre>
- * {@code SEARCH_QUALITY_PORT} (Default 9201) = OpenSearch-HTTP-Port auf localhost (gleicher Schalter wie SearchQualityTest).
+ * {@code SEARCH_QUALITY_PORT} or {@code STORE_ISOLATION_OPENSEARCH_PORT} (default 9201, one rule in TestPorts) = OpenSearch-HTTP-Port auf localhost.
  */
 @QuarkusTest
 @TestProfile(ProductReindexIntegrationTest.ReindexIndexProfile.class)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ProductReindexIntegrationTest {
 
-    private static final String ENV_PORT = "SEARCH_QUALITY_PORT";
-    private static final int DEFAULT_PORT = 9201;
     private static final String SOURCE = "qtest_src";
     private static final String PREFIX = "qtest_v";
     private static final String ALIAS = "qtest_live";
@@ -84,7 +81,7 @@ class ProductReindexIntegrationTest {
         public Map<String, String> getConfigOverrides() {
             return Map.of(
                     "opensearch.host", "localhost",
-                    "opensearch.port", String.valueOf(configuredPort()),
+                    "opensearch.port", String.valueOf(TestPorts.configuredOpenSearchPort()),
                     "opensearch.index", SOURCE,
                     "opensearch.index-prefix", PREFIX,
                     "opensearch.alias", ALIAS);
@@ -93,7 +90,7 @@ class ProductReindexIntegrationTest {
 
     @BeforeAll
     void setUp() throws IOException {
-        reachable = isReachable("localhost", configuredPort());
+        reachable = OpenSearchAvailability.probe(TestPorts.configuredOpenSearchPort());
         if (!reachable) {
             return; // @BeforeEach ueberspringt den Test mit Begruendung
         }
@@ -117,8 +114,7 @@ class ProductReindexIntegrationTest {
 
     @BeforeEach
     void requireOpenSearch() {
-        Assumptions.assumeTrue(reachable,
-                "OpenSearch nicht erreichbar – ProductReindexIntegrationTest übersprungen (localhost:" + configuredPort() + ")");
+        OpenSearchAvailability.require(reachable, TestPorts.configuredOpenSearchPort(), getClass().getSimpleName());
     }
 
     @AfterAll
@@ -204,20 +200,5 @@ class ProductReindexIntegrationTest {
             }
         }
         return products;
-    }
-
-    private static int configuredPort() {
-        String raw = System.getenv(ENV_PORT);
-        if (raw == null || raw.isBlank()) raw = System.getProperty(ENV_PORT);
-        return (raw == null || raw.isBlank()) ? DEFAULT_PORT : Integer.parseInt(raw.trim());
-    }
-
-    private static boolean isReachable(String host, int port) {
-        try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress(host, port), 500);
-            return true;
-        } catch (IOException e) {
-            return false;
-        }
     }
 }

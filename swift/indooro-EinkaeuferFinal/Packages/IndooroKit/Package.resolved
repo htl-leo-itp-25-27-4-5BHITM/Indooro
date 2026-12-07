@@ -1,5 +1,5 @@
 {
-  "originHash" : "6dd320cd773264898d306e7717b028c0ff0c656f606f271f0559a081758c6c04",
+  "originHash" : "d78b554a53581b3537d17b987f9db9ec135e8b051c2398b662338d1f384c40bb",
   "pins" : [
     {
       "identity" : "openapikit",
@@ -51,8 +51,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-openapi-generator",
       "state" : {
-        "revision" : "bf578ce357a0d2aa07af9de41b083cc2c986a498",
-        "version" : "1.14.1"
+        "revision" : "fbf4512ebc69ccbca33aa3c5fa4393887e687b76",
+        "version" : "1.14.4"
       }
     },
     {
@@ -60,8 +60,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-openapi-runtime",
       "state" : {
-        "revision" : "ad7a252e215870ea2de9cf8605ff9336b004183a",
-        "version" : "1.13.1"
+        "revision" : "b9ebb3f06f1dac717156a04f0919ad444cbcf8f5",
+        "version" : "1.13.4"
       }
     },
     {
@@ -69,8 +69,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/jpsim/Yams",
       "state" : {
-        "revision" : "a27b21e0c81c5bf42049b897a62aaf387e80f279",
-        "version" : "6.2.2"
+        "revision" : "a2bfbce1e81b25c497111762e8082d1062c9cee0",
+        "version" : "6.3.0"
       }
     }
   ],

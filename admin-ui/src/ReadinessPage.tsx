@@ -10,6 +10,9 @@ import {
   describeReadinessError,
   formatRadius,
   groupFindings,
+  isReachabilityFinding,
+  locationText,
+  reachabilitySummaryText,
   INITIAL_RADIUS_FIELD,
   parseRadiusInput,
   radiusFieldAfterReport,
@@ -43,9 +46,10 @@ function FindingItem({ finding, storeId, isAdmin }: { finding: ReadinessFinding;
     finding.beaconCode ? `Beacon ${finding.beaconCode}` : null,
     finding.layoutCode ? `Layout-Code ${finding.layoutCode}` : null,
     finding.productId != null ? `Produkt ${finding.productId}` : null,
-    finding.elementId ? `Element ${finding.elementId}` : null
+    finding.elementId ? `Element ${finding.elementId}` : null,
+    locationText(finding)
   ].filter(Boolean);
-  // The editor does not read elementId from the URL yet: the link opens the store's editor and the element has to be found there by hand.
+  // The editor reads elementId from the URL and selects that element.
   const editorHref = finding.elementId
     ? `/admin/next/editor/?storeId=${encodeURIComponent(storeId)}&elementId=${encodeURIComponent(finding.elementId)}`
     : null;
@@ -137,6 +141,9 @@ export function ReadinessPage({ api, user }: { api: ApiClient; user: CurrentUser
 
   const backHref = `/admin/next/stores/detail/?storeId=${encodeURIComponent(storeId)}`;
   const { blocking, warnings } = report ? groupFindings(report.findings) : { blocking: [], warnings: [] };
+  const reachabilityFindings = report ? report.findings.filter(isReachabilityFinding) : [];
+  const otherBlocking = blocking.filter((finding) => !isReachabilityFinding(finding));
+  const otherWarnings = warnings.filter((finding) => !isReachabilityFinding(finding));
 
   return <div className="readiness-page">
     <div className="page-intro"><div><p className="eyebrow">{store ? `${store.storeCode} · ${store.name}` : "Store"}</p><h1>Pilot-Bereitschaft</h1><p>Prüft aktives Layout, Produkte und Beacons dieses Markts.</p></div><a className="button" href={backHref}>Zurück zum Store</a></div>
@@ -166,6 +173,7 @@ export function ReadinessPage({ api, user }: { api: ApiClient; user: CurrentUser
           {ruleText(report) && <div className="wide"><dt>Abdeckungsregel</dt><dd>{ruleText(report)}</dd></div>}
           <div className="wide"><dt>Beacon-Registrierung</dt><dd>{beaconConsistencyText(report)}</dd></div>
           <div className="wide"><dt>Abdeckung</dt><dd>{coverageSummary(report)}</dd></div>
+          <div className="wide"><dt>Erreichbarkeit</dt><dd>{reachabilitySummaryText(report)}</dd></div>
         </dl>
         <div className="form-actions"><button className="button primary" type="button" onClick={() => void copyMarkdown()}>Als Markdown kopieren</button></div>
         {copyNotice && <p role="status" className="notice">{copyNotice}</p>}
@@ -173,13 +181,20 @@ export function ReadinessPage({ api, user }: { api: ApiClient; user: CurrentUser
       </section>
 
       <section className="notice detail-section" aria-labelledby="readiness-blocking-title">
-        <h3 id="readiness-blocking-title">Blockierend ({blocking.length})</h3>
-        {blocking.length ? <ul className="readiness-findings">{blocking.map((finding, index) => <FindingItem key={`blocking-${index}`} finding={finding} storeId={activeStoreId} isAdmin={isAdmin} />)}</ul> : <p>Keine blockierenden Punkte.</p>}
+        <h3 id="readiness-blocking-title">Blockierend ({otherBlocking.length})</h3>
+        {otherBlocking.length ? <ul className="readiness-findings">{otherBlocking.map((finding, index) => <FindingItem key={`blocking-${index}`} finding={finding} storeId={activeStoreId} isAdmin={isAdmin} />)}</ul> : <p>Keine blockierenden Punkte.</p>}
       </section>
 
       <section className="notice detail-section" aria-labelledby="readiness-warning-title">
-        <h3 id="readiness-warning-title">Warnungen ({warnings.length})</h3>
-        {warnings.length ? <ul className="readiness-findings">{warnings.map((finding, index) => <FindingItem key={`warning-${index}`} finding={finding} storeId={activeStoreId} isAdmin={isAdmin} />)}</ul> : <p>Keine Warnungen.</p>}
+        <h3 id="readiness-warning-title">Warnungen ({otherWarnings.length})</h3>
+        {otherWarnings.length ? <ul className="readiness-findings">{otherWarnings.map((finding, index) => <FindingItem key={`warning-${index}`} finding={finding} storeId={activeStoreId} isAdmin={isAdmin} />)}</ul> : <p>Keine Warnungen.</p>}
+      </section>
+
+      <section className="notice detail-section" aria-labelledby="readiness-reachability-title">
+        <h3 id="readiness-reachability-title">Erreichbarkeit ({reachabilityFindings.length})</h3>
+        {reachabilityFindings.length
+          ? <ul className="readiness-findings">{reachabilityFindings.map((finding, index) => <FindingItem key={`reach-${index}`} finding={finding} storeId={activeStoreId} isAdmin={isAdmin} />)}</ul>
+          : <p>{reachabilitySummaryText(report)}</p>}
       </section>
     </>}
   </div>;

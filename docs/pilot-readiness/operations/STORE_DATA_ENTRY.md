@@ -36,6 +36,7 @@ Der Editor für einen bestimmten Markt öffnet sich laut Spec unter `/admin/edit
 
 1. Anmelden (Mensch: Anmeldung selbst durchführen; Zugangsdaten nicht in Dokumente schreiben).
 2. Grundriss zeichnen: Wände, Regale, Gänge, Kassen, Eingang. Maßstab 1 Zelle = 1 m (siehe `LAYOUT_CONVENTIONS.md`, Abschnitt 1).
+   Liegt der Plan als SVG vor, kann der Editor ihn über **„Grundriss importieren“** als Vorschläge einlesen (Regale, Wände, Kassen, Eingang). Akzeptierte Dateien, Export mit Ebenen und was von Hand bleibt: `MARKT_EINRICHTEN.md`, Abschnitt „Grundriss aus SVG importieren“. Importierte Layouts werden nur als Entwurf gespeichert; Kategorie, Meter, Bezeichnung, Beacons und Produkte (Schritte 3 bis 5) bleiben Handarbeit.
 3. Genau einen Eingang (`entrance`) setzen.
 4. Den Bereich `gridSize` auf die vermessene Größe setzen.
 
@@ -62,7 +63,7 @@ Aufwand: 4 bis 8 Stunden für 100 bis 200 Produkte (05, Abschnitt 1, Schritt 6).
 1. Regale abschnittsweise fotografieren, ohne Personen (05, Abschnitt 5.2).
 2. Die Liste in die Vorlage `kit/produkte-vorlage.csv` übertragen. Spalten: `id;name;marke;menge;regal_label;kategorie;meter;fach;reihe;preis`.
 3. Mit dem Konverter prüfen und in ein Importformat umwandeln. Befehle und Fehlerliste: Abschnitt „Konverter-Workflow“ unten.
-4. Die erzeugte Datei im Admin importieren (Admin-Katalogimport, Format `ndjson`) oder über die API (Format `array`).
+4. Die Datei im Admin importieren (Produkte → CSV-Import → „Mit Markt abgleichen“, Vorschau prüfen, anwenden; siehe `CATALOG_REIMPORT.md`) oder über die API (Format `array`).
 5. Stichprobe: 20 zufällige Produkte in der App suchen und am Regal prüfen (05, Abschnitt 5.2, Schritt 4). Die Quote „100 % richtig“ ist das Kriterium aus `03_PILOT_READINESS.md`, Abschnitt 6.2.
 
 Die Zeit pro Produkt notieren. Das ist eine Kennzahl des Piloten (05, Abschnitt 5.2, letzter Absatz).
@@ -73,10 +74,25 @@ Dieser Schritt betrifft nur den Pilot mit Ortung (Variante C in `03_PILOT_READIN
 
 **Beacon-Identität** (Spec `beacon-deployment`, „Beacons use one documented identity scheme“):
 
-- Alle Beacons senden dieselbe Projekt-UUID. Sie steht in `docs/pilot-readiness/hardware/BEACON_STANDARD.md`. (Mensch: Diese Datei existiert noch nicht. Sie entsteht mit Aufgabe 2.1 aus `establish-pilot-field-measurement`. Vorher keine Beacons konfigurieren.)
+- Alle Beacons senden dieselbe Projekt-UUID. Sie steht in `docs/pilot-readiness/hardware/BEACON_STANDARD.md`. (Stand: Entwurf. TX-Leistung und Sendeintervall sind Startwerte, die der Dry-Run noch bestätigen muss. Vor dem ersten konfigurierten Beacon die Datei lesen.)
 - **Major** = Standortnummer. Vorgesehen: 1 für den Testraum, 2 für den großen Testraum, 10 oder höher für Märkte (`establish-pilot-field-measurement`, `design.md`). Für diesen Markt: `<Standortnummer ab 10>`.
 - **Minor** = laufende Beacon-Nummer. Sie steht auch auf dem Etikett am Gerät.
 - Die Platzhalter-UUID aus lauter Nullen ist nicht zulässig. Ein Layout mit dieser UUID besteht die Prüfung nicht.
+
+**Inventar aus einer CSV-Datei laden** (Spec `admin-platform-management`, „Beacon inventory import“). Für ein gemischtes Inventar (mehrere UUIDs oder Majors, Notizen je Beacon). Nur Rolle `admin`.
+
+- Format: erste Zeile Kopfzeile, Trenner `;` `,` oder Tab, UTF-8 oder Windows-1252, höchstens 1000 Zeilen. Spalten: `beaconCode`, `uuid` (Pflicht), `major`, `minor` (beide oder keine), `notes`, `txPowerDbm` (-40 bis 20), `advIntervalMs` (20 bis 10240). Alternative Spaltennamen: `code`, `notizen`, `bemerkung`, `tx`, `interval` u. a.
+- Vorlage (erfundene Werte, die Null-UUID ist ein Platzhalter und wird als Warnung `UUID_ALL_ZERO` gemeldet):
+
+```csv
+beaconCode;uuid;major;minor;notes;txPowerDbm;advIntervalMs
+B-001;00000000-0000-0000-0000-000000000000;1;1;Eingang links;;
+B-002;00000000-0000-0000-0000-000000000000;1;2;;;
+```
+
+- Ablauf: erst Prüfung (`dryRun: true`), sie meldet **alle** Probleme mit Dateizeile und Code; dann Anlegen (`dryRun: false`). **Alles oder nichts**: eine abgelehnte Zeile verhindert das Anlegen aller Zeilen. Dieselbe Datei erneut zu laden ist sicher (Zeilen `UNCHANGED`, nichts wird geschrieben, auch nicht die Notizen).
+- Funkwerte (`txPowerDbm`, `advIntervalMs`) werden geprüft, aber noch nicht gespeichert (Warnung `RADIO_NOT_STORED`), bis das Beacon-Register die Felder hat (`unify-beacon-registry-identity`).
+- Aufruf: `POST /api/beacons/inventory-import` mit `{"dryRun": true, "rows": [{"line": 2, "beaconCode": "B-001", "uuid": "...", "major": 1, "minor": 1}]}`. Die Admin-Oberfläche (Bereich „CSV-Import“ auf der Beacons-Seite) ist als Komponente vorhanden, aber noch nicht eingebunden, weil das Bundle-Budget ausgeschöpft ist (Entscheidung des Teams offen).
 
 **Konfigurationsdatensatz pro Beacon** (Spec `beacon-deployment`, „Beacon configuration is recorded per site“):
 
@@ -202,8 +218,8 @@ Bei Erfolg zeigt das Skript eine Zusammenfassung: Zeilen, verwendete Regale, Reg
 
 Beide Wege brauchen eine Anmeldung als Admin.
 
-1. **Admin-Katalogimport** (empfohlen, Format `ndjson`): Im Admin den Produktimport öffnen und die Datei einfügen oder hochladen.
-2. **API** (Format `array`): `POST /api/products/bulk` mit einem Admin-Token. Den Token nicht in Dateien oder Chats speichern. Der Befehl als Vorlage:
+1. **Admin-Produktimport** (empfohlen): Im Admin unter Produkte die CSV hochladen, „Mit Markt abgleichen“ wählen, die Vorschau prüfen und anwenden. Ein erneuter Import erzeugt keine Doppelten (siehe `CATALOG_REIMPORT.md`). Das Layout muss vorher aktiv sein.
+2. **API** (Format `array`): `POST /api/products/bulk` mit einem Admin-Token. Achtung: Direkte Bulk-Aufrufe ohne `id` legen bei jedem Aufruf neue Produkte an; dieser Weg hat weder Vorschau noch Rückgängig. Der Endpunkt `POST /api/admin/products/bulk` prüft den Layout-Code gegen das aktive Layout. Den Token nicht in Dateien oder Chats speichern. Der Befehl als Vorlage:
 
 ```bash
 curl -X POST http://localhost:8080/api/products/bulk \
@@ -299,7 +315,7 @@ Ergebnis des Laufs (wird nach der Freigabe eingetragen):
 ## Offene Punkte für das Team
 
 - Festlegung „links“ und „rechts“ bestätigen (`LAYOUT_CONVENTIONS.md`, Abschnitt 3).
-- `BEACON_STANDARD.md` erstellen (Aufgabe 2.1 aus `establish-pilot-field-measurement`) und das Beacon-Modell festlegen.
+- Beacon-Modell festlegen und die Startwerte in `BEACON_STANDARD.md` (Entwurf) nach dem Dry-Run bestätigen.
 - Abdeckungsregel der Bereitschaftsseite festlegen (Radius, Schwelle).
 - Login-Test der Seite „Pilot-Bereitschaft“ und Export des Layouts prüfen.
 - Umgang mit der Pflicht-Spalte `preis` entscheiden.

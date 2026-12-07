@@ -1,5 +1,11 @@
 # Algorithmen – Indooro Positioning Lab
 
+## Rolle
+
+Die Algorithmen dieses Labs sind **Näherungen auf Prinzip-Ebene** (Lab-Näherung): Sie spiegeln die iOS-Implementierung nicht und sind **nicht Grundlage von Entscheidungen**. Entscheidungen über die App-Verfahren beruhen auf dem Benchmark, der die echten Swift-Schätzer misst ([`tools/sim-lab/docs/BENCHMARK.md`](../../sim-lab/docs/BENCHMARK.md)). Das Lab zeigt Benchmark-Ergebnisse unter „Benchmark“ an (`#/benchmark`), rechnet sie aber nicht nach. Alle Benchmark-Zahlen sind `simulated`.
+
+## Überblick
+
 Alle Verfahren liegen in `src/positioning/`. Sie sind reine Funktionen (keine Mutation der Eingaben) und liefern bei leeren oder
 degenerierten Daten **einen Fehlschlag mit Grund** statt einer Ausnahme. Einzige beabsichtigte Ausnahme: `LeakageError`
 (Datenleck, siehe unten).
@@ -8,6 +14,9 @@ degenerierten Daten **einen Fehlschlag mit Grund** statt einer Ausnahme. Einzige
 > Gewichtsexponenten und Filterparameter sind **nicht feldkalibriert**. Sie stammen aus der bestehenden iOS-App bzw. sind
 > Startwerte des Labs. Sie dürfen nirgends als allgemeingültig dargestellt werden. Ergebnisse mit
 > `PathLossModel.source === "default"` tragen die Warnung „unkalibriertes Pfadverlustmodell“.
+
+> **Grenze der Kommandozeile.** `npm run cli -- evaluate` (siehe `CLI.md`) rechnet genau diese Lab-Näherungen ohne Browser und kennzeichnet sie
+> als `lab-approximation`. Sie ist kein Benchmark der iOS-Schätzer; Entscheidungen über die App-Verfahren stützen sich auf den Benchmark des Swift-Replay-Werkzeugs (EP-09).
 
 ## Koordinaten und Einheiten
 

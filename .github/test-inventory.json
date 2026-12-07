@@ -1,0 +1,189 @@
+{
+  "version": 1,
+  "suites": [
+    {
+      "id": "backend-java",
+      "prefix": "backend/indooro_server/src/test/java/",
+      "workflow": ".github/workflows/ci.yaml",
+      "command": "mvn -B verify"
+    },
+    {
+      "id": "legacy-admin-node",
+      "prefix": "backend/indooro_server/src/test/js/",
+      "workflow": ".github/workflows/extra-tests.yaml",
+      "command": "npm run admin:test:coverage"
+    },
+    {
+      "id": "legacy-admin-smoke",
+      "prefix": "backend/indooro_server/src/test/playwright/",
+      "workflow": ".github/workflows/extra-tests.yaml",
+      "command": "npm run admin:smoke"
+    },
+    {
+      "id": "admin-ui-unit",
+      "prefix": "admin-ui/src/",
+      "workflow": ".github/workflows/ci.yaml",
+      "command": "npm test"
+    },
+    {
+      "id": "admin-ui-browser",
+      "prefix": "admin-ui/tests/browser/",
+      "workflow": ".github/workflows/ci.yaml",
+      "command": "npm run test:browser"
+    },
+    {
+      "id": "admin-ui-e2e",
+      "prefix": "admin-ui/tests/e2e/",
+      "workflow": ".github/workflows/admin-e2e.yaml",
+      "command": "npm run test:e2e"
+    },
+    {
+      "id": "pilot-showcase-unit",
+      "prefix": "pilot-showcase/src/",
+      "workflow": ".github/workflows/ci.yaml",
+      "command": "npm test"
+    },
+    {
+      "id": "pilot-showcase-browser",
+      "prefix": "pilot-showcase/tests/",
+      "workflow": ".github/workflows/ci.yaml",
+      "command": "npm run test:e2e"
+    },
+    {
+      "id": "beacon-lab-unit",
+      "prefix": "tools/beacon-lab/src/",
+      "workflow": ".github/workflows/beacon-lab.yaml",
+      "command": "npm test"
+    },
+    {
+      "id": "beacon-lab-e2e",
+      "prefix": "tools/beacon-lab/e2e/",
+      "workflow": ".github/workflows/beacon-lab.yaml",
+      "command": "npx playwright test"
+    },
+    {
+      "id": "web-quality",
+      "prefix": "web-quality/tests/",
+      "workflow": ".github/workflows/ci.yaml",
+      "command": "npm run test:a11y"
+    },
+    {
+      "id": "contract-scripts",
+      "prefix": "scripts/contract/",
+      "workflow": ".github/workflows/ci.yaml",
+      "command": "npm run contract:test"
+    },
+    {
+      "id": "contract-httpyac-support",
+      "prefix": "api-tests/httpyac/support/",
+      "workflow": ".github/workflows/ci.yaml",
+      "command": "npm run contract:test"
+    },
+    {
+      "id": "design-tokens",
+      "prefix": "design-tokens/",
+      "workflow": ".github/workflows/ci.yaml",
+      "command": "node --test design-tokens/build.test.mjs"
+    },
+    {
+      "id": "docs-scripts",
+      "prefix": "scripts/docs/",
+      "workflow": ".github/workflows/docs-check.yaml",
+      "command": "node --test \"scripts/docs/*.test.mjs\""
+    },
+    {
+      "id": "field-tools",
+      "prefix": "scripts/field/",
+      "workflow": ".github/workflows/field-tools.yaml",
+      "command": "unittest discover -s scripts/field"
+    },
+    {
+      "id": "recording-conformance",
+      "prefix": "recording/conformance/",
+      "workflow": ".github/workflows/recording-format.yaml",
+      "command": "unittest discover -s recording/conformance"
+    },
+    {
+      "id": "ops-scripts",
+      "prefix": "scripts/ops/tests/",
+      "workflow": ".github/workflows/ci.yaml",
+      "command": "unittest discover scripts/ops"
+    },
+    {
+      "id": "channel-reference",
+      "prefix": "channel/reference/",
+      "workflow": ".github/workflows/channel-model.yaml",
+      "command": "unittest discover -s channel/reference"
+    },
+    {
+      "id": "spatial-reference",
+      "prefix": "spatial/reference/",
+      "workflow": ".github/workflows/spatial-model.yaml",
+      "command": "unittest discover -s spatial/reference"
+    },
+    {
+      "id": "beacon-planner",
+      "prefix": "scripts/beacon-planner/",
+      "workflow": ".github/workflows/extra-tests.yaml",
+      "command": "unittest discover -s scripts/beacon-planner"
+    },
+    {
+      "id": "pilot-eval",
+      "prefix": "scripts/pilot-eval/",
+      "workflow": ".github/workflows/extra-tests.yaml",
+      "command": "dir: scripts/pilot-eval"
+    },
+    {
+      "id": "pilot-data",
+      "prefix": "scripts/pilot-data/",
+      "workflow": ".github/workflows/extra-tests.yaml",
+      "command": "dir: scripts/pilot-data"
+    },
+    {
+      "id": "ci-scripts",
+      "prefix": "scripts/ci/",
+      "workflow": ".github/workflows/extra-tests.yaml",
+      "command": "unittest discover -s scripts/ci"
+    },
+    {
+      "id": "sim-lab",
+      "prefix": "tools/sim-lab/tests/",
+      "workflow": ".github/workflows/sim-lab.yaml",
+      "command": "pytest tools/sim-lab/tests"
+    },
+    {
+      "id": "swift-indooro-kit",
+      "prefix": "swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Tests/",
+      "workflow": ".github/workflows/swift-linux.yaml",
+      "command": "swift test"
+    },
+    {
+      "id": "swift-root-package",
+      "prefix": "swift/indooro-EinkaeuferFinal/Tests/",
+      "workflow": ".github/workflows/ios.yaml",
+      "command": "swift test"
+    },
+    {
+      "id": "ios-app-unit",
+      "prefix": "swift/indooro-EinkaeuferFinal/MCindooroAppTests/",
+      "workflow": ".github/workflows/ios.yaml",
+      "command": "xcodebuild test"
+    },
+    {
+      "id": "ios-app-ui",
+      "prefix": "swift/indooro-EinkaeuferFinal/MCindooroAppUITests/",
+      "workflow": ".github/workflows/ios.yaml",
+      "command": "xcodebuild test"
+    }
+  ],
+  "exempt": [
+    {
+      "prefix": "scripts/dev/test_stack_files.py",
+      "reason": "Local dev stack file checks (python3 -m unittest scripts.dev.test_stack_files); not run in CI yet, see open question 2 of add-local-dev-stack."
+    },
+    {
+      "prefix": "indooro-motion/",
+      "reason": "Remotion film project with a large install and one unit test (npm run routes:test); not run in CI, see open question 5 of extend-ci-test-coverage."
+    }
+  ]
+}

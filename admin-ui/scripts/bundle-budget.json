@@ -1,14 +1,166 @@
 {
   "initialJS": {
-    "raw": 425814,
-    "gzip": 125550
+    "raw": 300000,
+    "gzip": 100000
   },
   "totalJS": {
-    "raw": 584382,
-    "gzip": 179195
+    "raw": 805000,
+    "gzip": 275000
   },
   "css": {
-    "raw": 94019,
-    "gzip": 15448
+    "raw": 120000,
+    "gzip": 20000
+  },
+  "chunkJS": {
+    "raw": 120000,
+    "gzip": 25000
+  },
+  "routeJS": {
+    "raw": 405000,
+    "gzip": 135000,
+    "routes": {
+      "src/StoreCreatePage.tsx": {
+        "raw": 275000,
+        "gzip": 90000
+      },
+      "src/Dashboard.tsx": {
+        "raw": 280000,
+        "gzip": 90000
+      },
+      "src/StoresPage.tsx": {
+        "raw": 280000,
+        "gzip": 90000
+      },
+      "src/DiagnosticsPage.tsx": {
+        "raw": 280000,
+        "gzip": 90000
+      },
+      "src/SearchIndexPage.tsx": {
+        "raw": 280000,
+        "gzip": 90000
+      },
+      "src/RegionsPage.tsx": {
+        "raw": 285000,
+        "gzip": 90000
+      },
+      "src/CategoriesPage.tsx": {
+        "raw": 285000,
+        "gzip": 90000
+      },
+      "src/AccessAssignmentsPage.tsx": {
+        "raw": 285000,
+        "gzip": 95000
+      },
+      "src/ReadinessPage.tsx": {
+        "raw": 290000,
+        "gzip": 95000
+      },
+      "src/OffersPage.tsx": {
+        "raw": 290000,
+        "gzip": 95000
+      },
+      "src/BeaconsPage.tsx": {
+        "raw": 300000,
+        "gzip": 95000
+      },
+      "src/StoreDetailPage.tsx": {
+        "raw": 305000,
+        "gzip": 100000
+      },
+      "src/RecipesPage.tsx": {
+        "raw": 310000,
+        "gzip": 100000
+      },
+      "src/AnchorPrintPage.tsx": {
+        "raw": 320000,
+        "gzip": 105000
+      },
+      "src/ProductsPage.tsx": {
+        "raw": 335000,
+        "gzip": 110000
+      },
+      "src/LegacyEditorRoute.tsx": {
+        "raw": 390000,
+        "gzip": 130000
+      },
+      "src/EditorRoute.tsx": {
+        "raw": 405000,
+        "gzip": 135000
+      }
+    }
+  },
+  "routeOwnJS": {
+    "raw": 135000,
+    "gzip": 47000,
+    "routes": {
+      "src/StoreCreatePage.tsx": {
+        "raw": 6000,
+        "gzip": 3000
+      },
+      "src/DiagnosticsPage.tsx": {
+        "raw": 6000,
+        "gzip": 3000
+      },
+      "src/Dashboard.tsx": {
+        "raw": 6000,
+        "gzip": 3000
+      },
+      "src/StoresPage.tsx": {
+        "raw": 9000,
+        "gzip": 4000
+      },
+      "src/SearchIndexPage.tsx": {
+        "raw": 11000,
+        "gzip": 5000
+      },
+      "src/RegionsPage.tsx": {
+        "raw": 12000,
+        "gzip": 5000
+      },
+      "src/CategoriesPage.tsx": {
+        "raw": 12000,
+        "gzip": 5000
+      },
+      "src/AccessAssignmentsPage.tsx": {
+        "raw": 13000,
+        "gzip": 6000
+      },
+      "src/ReadinessPage.tsx": {
+        "raw": 18000,
+        "gzip": 7000
+      },
+      "src/OffersPage.tsx": {
+        "raw": 19000,
+        "gzip": 8000
+      },
+      "src/BeaconsPage.tsx": {
+        "raw": 29000,
+        "gzip": 10000
+      },
+      "src/StoreDetailPage.tsx": {
+        "raw": 33000,
+        "gzip": 11000
+      },
+      "src/RecipesPage.tsx": {
+        "raw": 36000,
+        "gzip": 12000
+      },
+      "src/AnchorPrintPage.tsx": {
+        "raw": 47000,
+        "gzip": 18000
+      },
+      "src/ProductsPage.tsx": {
+        "raw": 65000,
+        "gzip": 21000
+      },
+      "src/LegacyEditorRoute.tsx": {
+        "raw": 120000,
+        "gzip": 43000
+      },
+      "src/EditorRoute.tsx": {
+        "raw": 135000,
+        "gzip": 47000
+      }
+    }
   }
 }

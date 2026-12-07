@@ -1,7 +1,11 @@
 import IndooroModels
 import Foundation
+#if canImport(CoreGraphics)
 import CoreGraphics
+#endif
+#if canImport(simd)
 import simd
+#endif
 
 enum IndoorEdgeType: String, Codable {
     case corridor
@@ -114,7 +118,17 @@ public final class IndoorGraph: Sendable {
             if let maxDistanceSq, distanceSq > maxDistanceSq {
                 continue
             }
-            if distanceSq < bestDistanceSq {
+            // Deterministisch unabhaengig von der Dictionary-Reihenfolge: Knoten innerhalb von 1e-6
+            // (quadrierte Distanz) des Minimums gelten als gleich weit, die kleinere Knoten-ID gewinnt.
+            if let current = best {
+                if distanceSq < bestDistanceSq - Self.nearestNodeTieTolerance {
+                    bestDistanceSq = distanceSq
+                    best = node
+                } else if abs(distanceSq - bestDistanceSq) <= Self.nearestNodeTieTolerance, node.id < current.id {
+                    bestDistanceSq = min(bestDistanceSq, distanceSq)
+                    best = node
+                }
+            } else {
                 bestDistanceSq = distanceSq
                 best = node
             }
@@ -122,6 +136,9 @@ public final class IndoorGraph: Sendable {
 
         return best
     }
+
+    /// Toleranz auf der quadrierten Distanz, innerhalb derer zwei Knoten als gleich weit gelten.
+    private static let nearestNodeTieTolerance: Float = 1e-6
 
     func candidateEdges(
         near mapPoint: SIMD2<Float>,
@@ -446,43 +463,18 @@ public final class IndoorGraph: Sendable {
 }
 
 public enum IndoorGraphBuilder {
-    public static func fromLayout(gridWidth: Int, gridHeight: Int, elements: [LayoutElement]) -> IndoorGraph {
+    /// Rasterseite auf `0...GridSize.maxGridDimension` begrenzen (wie beim Dekodieren von `GridSize`); kein Ueberlauf,
+    /// kein negativer Bereich.
+    static func clampedGridDimension(_ value: Int) -> Int {
+        min(max(value, 0), Int(GridSize.maxGridDimension))
+    }
+
+    public static func fromLayout(gridWidth rawGridWidth: Int, gridHeight rawGridHeight: Int, elements: [LayoutElement]) -> IndoorGraph {
+        let gridWidth = clampedGridDimension(rawGridWidth)
+        let gridHeight = clampedGridDimension(rawGridHeight)
         var blockedCells: Set<GridPoint> = []
-
         for element in elements {
-            // QR-Anker sind Positionsmarken auf dem Boden und blockieren keine Zellen.
-            if element.type == "beacon" || element.type == "entrance" || element.isAnchor {
-                continue
-            }
-
-            // Gedrehte Elemente blockieren nur die Zellen, die das gedrehte Rechteck wirklich ueberdeckt.
-            if let rotation = element.rotation, !RotatedRectGeometry.isAxisAligned(rotation) {
-                blockedCells.formUnion(
-                    RotatedRectGeometry.blockedCells(
-                        x: element.x,
-                        y: element.y,
-                        width: element.width,
-                        height: element.height,
-                        rotationDegrees: rotation,
-                        gridWidth: gridWidth,
-                        gridHeight: gridHeight
-                    )
-                )
-                continue
-            }
-
-            let ex = Int(floor(element.x))
-            let ey = Int(floor(element.y))
-            let ew = max(1, Int(ceil(element.width ?? 1)))
-            let eh = max(1, Int(ceil(element.height ?? 1)))
-
-            for x in ex..<(ex + ew) {
-                for y in ey..<(ey + eh) {
-                    if x >= 0, x < gridWidth, y >= 0, y < gridHeight {
-                        blockedCells.insert(GridPoint(x: x, y: y))
-                    }
-                }
-            }
+            blockedCells.formUnion(footprintCells(of: element, gridWidth: gridWidth, gridHeight: gridHeight))
         }
 
         var nodes: [IndoorGraphNode] = []
@@ -558,6 +550,82 @@ public enum IndoorGraphBuilder {
         }
 
         return IndoorGraph(nodes: nodes, edges: edges)
+    }
+
+    /// Hat das Element nutzbare Geometrie im Sinne von `spatial-store-model` (Requirement "Blocking depends on the
+    /// element type")? `x` und `y` muessen endlich sein und im Betrag hoechstens `LayoutElement.maxElementMagnitude`
+    /// (2000, Grenze des Decoders) betragen; eine vorhandene `width`/`height` muss endlich, > 0 und ebenso begrenzt sein,
+    /// eine fehlende zaehlt als 1. Eine vorhandene `rotation` muss endlich sein und im Bogenmass endlich bleiben
+    /// (`rotation * pi / 180`; ab etwa 5.7e307 Grad laeuft das ueber). Andere Elemente werden ignoriert: sie blockieren
+    /// nichts, sind kein Ziel und kein Eingang.
+    static func hasUsableGeometry(_ element: LayoutElement) -> Bool {
+        hasUsableGeometry(x: element.x, y: element.y, width: element.width, height: element.height,
+                          rotation: element.rotation)
+    }
+
+    /// `Double`-Kern von `hasUsableGeometry(_:)`, damit Tests Extremwerte ohne `LayoutElement` pruefen koennen.
+    static func hasUsableGeometry(x: Double, y: Double, width: Double?, height: Double?, rotation: Double?) -> Bool {
+        let limit = LayoutElement.maxElementMagnitude
+        guard x.isFinite, y.isFinite, abs(x) <= limit, abs(y) <= limit else { return false }
+        for size in [width, height] {
+            if let size, !(size.isFinite && size > 0 && size <= limit) { return false }
+        }
+        if let rotation, !(rotation.isFinite && (rotation * .pi / 180).isFinite) { return false }
+        return true
+    }
+
+    /// Zellen, die ein Element im Graphen blockiert (leer fuer Beacons, Eingaenge und QR-Anker). Eine Implementierung
+    /// fuer den Graphbau und die Zugangszellen (`ShelfAccessCells`).
+    static func footprintCells(of element: LayoutElement, gridWidth: Int, gridHeight: Int) -> Set<GridPoint> {
+        // QR-Anker sind Positionsmarken auf dem Boden und blockieren keine Zellen.
+        if element.type == "beacon" || element.type == "entrance" || element.isAnchor {
+            return []
+        }
+        guard hasUsableGeometry(element) else { return [] }
+
+        // Gedrehte Elemente blockieren nur die Zellen, die das gedrehte Rechteck wirklich ueberdeckt.
+        if let rotation = element.rotation, !RotatedRectGeometry.isAxisAligned(rotation) {
+            return RotatedRectGeometry.blockedCells(
+                x: element.x,
+                y: element.y,
+                width: element.width,
+                height: element.height,
+                rotationDegrees: rotation,
+                gridWidth: gridWidth,
+                gridHeight: gridHeight
+            )
+        }
+
+        return axisAlignedCells(
+            x: element.x, y: element.y, width: element.width, height: element.height,
+            gridWidth: gridWidth, gridHeight: gridHeight
+        )
+    }
+
+    /// Zellen eines nicht gedrehten Rechtecks. Total: Werte ausserhalb von `Int` oder ohne nutzbare Geometrie ergeben
+    /// keine Zellen; beide Bereiche werden vor der Schleife auf das Gitter begrenzt.
+    static func axisAlignedCells(
+        x: Double, y: Double, width: Double?, height: Double?, gridWidth: Int, gridHeight: Int
+    ) -> Set<GridPoint> {
+        guard hasUsableGeometry(x: x, y: y, width: width, height: height, rotation: nil),
+              let ex = NumericConversion.int(truncating: floor(x)),
+              let ey = NumericConversion.int(truncating: floor(y)),
+              let ew = NumericConversion.int(truncating: ceil(width ?? 1)),
+              let eh = NumericConversion.int(truncating: ceil(height ?? 1)) else { return [] }
+        let (x1, overflowX) = ex.addingReportingOverflow(max(1, ew))
+        let (y1, overflowY) = ey.addingReportingOverflow(max(1, eh))
+        guard !overflowX, !overflowY else { return [] }
+
+        let minX = max(0, ex), maxX = min(max(0, gridWidth), x1)
+        let minY = max(0, ey), maxY = min(max(0, gridHeight), y1)
+        var cells: Set<GridPoint> = []
+        guard minX < maxX, minY < maxY else { return cells }
+        for cx in minX..<maxX {
+            for cy in minY..<maxY {
+                cells.insert(GridPoint(x: cx, y: cy))
+            }
+        }
+        return cells
     }
 }
 
@@ -660,10 +728,14 @@ enum RotatedRectGeometry {
         )
         let xs = rectCorners.map(\.x)
         let ys = rectCorners.map(\.y)
-        let minCellX = max(0, Int(floor(xs.min() ?? 0)))
-        let maxCellX = min(gridWidth, Int(ceil(xs.max() ?? 0)))
-        let minCellY = max(0, Int(floor(ys.min() ?? 0)))
-        let maxCellY = min(gridHeight, Int(ceil(ys.max() ?? 0)))
+        guard let lowX = NumericConversion.int(truncating: floor(xs.min() ?? 0)),
+              let highX = NumericConversion.int(truncating: ceil(xs.max() ?? 0)),
+              let lowY = NumericConversion.int(truncating: floor(ys.min() ?? 0)),
+              let highY = NumericConversion.int(truncating: ceil(ys.max() ?? 0)) else { return [] }
+        let minCellX = max(0, lowX)
+        let maxCellX = min(gridWidth, highX)
+        let minCellY = max(0, lowY)
+        let maxCellY = min(gridHeight, highY)
 
         var cells: Set<GridPoint> = []
         guard minCellX < maxCellX, minCellY < maxCellY else { return cells }
@@ -756,7 +828,8 @@ extension IndoorGraph {
     /// nil bedeutet: keine Route. Reine Funktion fuer die DEBUG-Diagnose.
     public func unreachableShelves(in elements: [LayoutElement], from entrance: SIMD2<Float>) -> [LayoutElement] {
         elements.filter { element in
-            guard element.type != "beacon", element.type != "entrance", !element.isAnchor else { return false }
+            guard element.type != "beacon", element.type != "entrance", !element.isAnchor,
+                  IndoorGraphBuilder.hasUsableGeometry(element) else { return false }
             let center = SIMD2<Float>(
                 Float(element.x + (element.width ?? 1) / 2),
                 Float(element.y + (element.height ?? 1) / 2)

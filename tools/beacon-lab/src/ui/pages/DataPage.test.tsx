@@ -36,7 +36,9 @@ describe("buildRunFromOutcome", () => {
 
   it("guesses origin from file name", () => {
     expect(guessOrigin("synthetic-run.csv")).toBe("synthetic");
-    expect(guessOrigin("lauf.csv")).toBe("real");
+    expect(guessOrigin("lauf.csv")).toBe("unknown");
+    expect(guessOrigin("lauf.csv", "simulated")).toBe("simulated");
+    expect(guessOrigin("run.jsonl")).toBe("unknown");
     expect(guessOrigin("lauf.csv", "synthetic")).toBe("synthetic");
   });
 });
@@ -55,7 +57,8 @@ describe("DataPage", () => {
     fireEvent.change(input, { target: { files: [file] } });
     await screen.findByTestId("detected-format");
     expect(screen.getByTestId("detected-format").textContent).toBe("CSV");
-    expect((screen.getByTestId("import-origin") as HTMLSelectElement).value).toBe("real");
+    expect((screen.getByTestId("import-origin") as HTMLSelectElement).value).toBe("unknown");
+    fireEvent.change(screen.getByTestId("import-origin"), { target: { value: "real" } });
     fireEvent.click(screen.getByTestId("import-check"));
     const result = await screen.findByTestId("import-result");
     expect(within(result).getByTestId("import-counts").textContent).toContain("4 Messwerte");
@@ -64,7 +67,44 @@ describe("DataPage", () => {
     const added = (await store.listRuns(id)).find((r) => r.name === "feld-lauf");
     expect(added?.origin).toBe("real");
     expect(added?.provenance.sha256).toMatch(/^[0-9a-f]{64}$/);
-  });
+  }, 15_000); // about 1.0 s alone (2026-12-06, simulated timing), found by npm run test:slow
+
+  it("does not label a re-imported simulated CSV as measured", async () => {
+    const id = await seedDemo();
+    render(
+      <WithCampaign id={id}>
+        <DataPage />
+      </WithCampaign>,
+    );
+    const input = await screen.findByTestId("file-input", undefined, { timeout: 3000 });
+    const lines = CSV.split("\n").map((l, i) => `${l},${i === 0 ? "origin" : "simulated"}`);
+    fireEvent.change(input, { target: { files: [new File([lines.join("\n")], "sim-lauf.csv", { type: "text/csv" })] } });
+    await screen.findByTestId("detected-format");
+    fireEvent.click(screen.getByTestId("import-check"));
+    const result = await screen.findByTestId("import-result");
+    expect(result).toBeTruthy();
+    await waitFor(() => expect((screen.getByTestId("import-origin") as HTMLSelectElement).value).toBe("simulated"));
+    fireEvent.click(screen.getByTestId("import-accept"));
+    await waitFor(async () => expect((await store.listRuns(id)).some((r) => r.name === "sim-lauf")).toBe(true));
+    expect((await store.listRuns(id)).find((r) => r.name === "sim-lauf")?.origin).toBe("simulated");
+  }, 15_000);
+
+  it("keeps the user's origin choice over the file's suggestion", async () => {
+    const id = await seedDemo();
+    render(
+      <WithCampaign id={id}>
+        <DataPage />
+      </WithCampaign>,
+    );
+    const input = await screen.findByTestId("file-input", undefined, { timeout: 3000 });
+    const lines = CSV.split("\n").map((l, i) => `${l},${i === 0 ? "origin" : "simulated"}`);
+    fireEvent.change(input, { target: { files: [new File([lines.join("\n")], "sim-lauf.csv", { type: "text/csv" })] } });
+    await screen.findByTestId("detected-format");
+    fireEvent.change(screen.getByTestId("import-origin"), { target: { value: "real" } });
+    fireEvent.click(screen.getByTestId("import-check"));
+    await screen.findByTestId("import-result");
+    expect((screen.getByTestId("import-origin") as HTMLSelectElement).value).toBe("real");
+  }, 15_000);
 
   it("generates a synthetic run", async () => {
     const id = await seedDemo();

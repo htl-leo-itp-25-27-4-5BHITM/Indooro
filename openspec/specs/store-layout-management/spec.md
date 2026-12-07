@@ -113,7 +113,7 @@ The system SHALL treat one-floor layouts, approximate grid/vector representation
 - **THEN** the proposal must define ordering, route recalculation, and UI behavior before implementation
 
 ### Requirement: Layout grid and scale are explicit
-The system SHALL treat the store map as a grid/vector layout with real-world scale metadata sufficient for positioning and route calculation.
+The system SHALL treat the store map as a grid/vector layout with real-world scale metadata sufficient for positioning and route calculation. The scale is the convention defined by `spatial-store-model`: one layout unit is one metre, the origin is the top left corner, x grows to the right and y grows downwards; the layout JSON SHALL NOT carry a separate scale field, and implementations SHALL NOT assume any other unit.
 
 #### Scenario: Layout is loaded by mobile app
 - **GIVEN** a layout JSON contains `gridSize` and positioned elements
@@ -125,8 +125,13 @@ The system SHALL treat the store map as a grid/vector layout with real-world sca
 - **WHEN** a future change changes grid scale
 - **THEN** it must document the relationship between map units and real metres
 
+#### Scenario: Distance in metres from layout units
+- **GIVEN** two points (2.5, 1.5) and (5.5, 5.5) of one layout
+- **WHEN** a client reports their distance
+- **THEN** it reports 5.0 m without applying a scale factor
+
 ### Requirement: Layout objects include routable access semantics
-The layout model SHALL allow blocked physical objects such as shelves and walls to remain separate from walkable aisles and access points used for navigation.
+The layout model SHALL allow blocked physical objects such as shelves and walls to remain separate from walkable aisles and access points used for navigation. Walkable cells, aisles and the access cell of a target shelf SHALL be derived from the layout by the rules of `spatial-store-model`; they SHALL NOT be stored in the layout JSON.
 
 #### Scenario: Product maps to shelf slot
 - **GIVEN** a product layout code resolves to a shelf, segment, compartment, or slot
@@ -137,6 +142,11 @@ The layout model SHALL allow blocked physical objects such as shelves and walls 
 - **GIVEN** a layout element includes `accessAngle` or equivalent access metadata
 - **WHEN** navigation target placement uses that element
 - **THEN** the app can choose the aisle-facing approach side more accurately
+
+#### Scenario: Access cell is derived, not stored
+- **GIVEN** a layout JSON with shelves and no stored graph or access data
+- **WHEN** any client derives the access cell of a shelf with the `spatial-store-model` rules
+- **THEN** all clients obtain the same cell as the conformance vectors state
 
 ### Requirement: Layout JSON preserves editor fields
 The layout JSON contract SHALL preserve fields needed by the admin editor and mobile app, including `shopName`, `gridSize`, `elements`, element `type`, coordinates, dimensions, label/category/meter, rotation, access angle, lock state, and beacon identifiers where present.
@@ -361,4 +371,22 @@ The admin readiness page SHALL request the report without a `radius` parameter o
 - **GIVEN** the page shows the profile `testroom` and the user applied 12,5
 - **WHEN** a later report names the profile `market`
 - **THEN** the next request has no `radius` parameter and the input shows 8,0
+
+### Requirement: Backend layout rejection rules are covered by the parity inventory
+Every rejection message of `LayoutDocumentValidator` SHALL be listed (exact final literal) in `javaMessages` of `tools/sim-lab/storegen/parity/layout-document-parity.json` and have at least one case that the validator rejects with a message ending in that literal. The backend test `LayoutDocumentParityTest` SHALL fail if a case's verdict or rejecting message differs from the file.
+
+#### Scenario: Rejected case carries its rule
+- **GIVEN** the case `id-duplicate` citing message `id-duplicate`
+- **WHEN** `LayoutDocumentParityTest` runs it through the publish sequence
+- **THEN** the validator throws a 400 whose message ends with the listed literal of `id-duplicate`
+
+#### Scenario: Reworded message
+- **GIVEN** the message of rule `id-duplicate` is reworded in `LayoutDocumentValidator.java`
+- **WHEN** `LayoutDocumentParityTest` runs
+- **THEN** it fails naming the case id and the expected literal
+
+#### Scenario: Element count limit
+- **GIVEN** the expanded case with 5001 elements and the case with 5000 elements
+- **WHEN** both run through `validate`
+- **THEN** the first is rejected with the literal of message `element-count` and the second is accepted
 

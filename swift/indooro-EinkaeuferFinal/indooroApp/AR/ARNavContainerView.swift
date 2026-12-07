@@ -1,5 +1,7 @@
 import SwiftUI
+#if canImport(simd)
 import simd
+#endif
 
 struct ARRouteContainerView: View {
     @ObservedObject var beaconManager: BeaconManager

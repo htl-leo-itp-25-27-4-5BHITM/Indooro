@@ -34,7 +34,8 @@ export function ImportWizard() {
   const [name, setName] = useState("");
   const [kind, setKind] = useState<RunKind>("stationary");
   const [role, setRole] = useState<RunRole>("evaluation");
-  const [origin, setOrigin] = useState<DataOrigin>("real");
+  const [origin, setOrigin] = useState<DataOrigin>("unknown");
+  const [originTouched, setOriginTouched] = useState(false);
   const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
@@ -51,6 +52,7 @@ export function ImportWizard() {
     const file = files[0];
     if (!file) return;
     reset();
+    setOriginTouched(false);
     try {
       const text = await readFileText(file);
       const draft = prepareImport(file.name, text);
@@ -84,7 +86,7 @@ export function ImportWizard() {
       if (o.suggested?.runName) setName(o.suggested.runName);
       if (o.suggested?.kind) setKind(o.suggested.kind);
       if (o.suggested?.role) setRole(o.suggested.role);
-      if (o.suggested?.origin) setOrigin(guessOrigin(loaded.fileName, o.suggested.origin));
+      if (o.suggested?.origin && !originTouched) setOrigin(guessOrigin(loaded.fileName, o.suggested.origin));
     } finally {
       setBusy(false);
     }
@@ -207,13 +209,17 @@ export function ImportWizard() {
                 <Select value={role} onChange={(e) => setRole(e.target.value as RunRole)} data-testid="import-role">
                   <option value="evaluation">Evaluation</option>
                   <option value="calibration">Kalibrierung</option>
+                  <option value="exploration">Exploration (Schattenvergleich)</option>
                 </Select>
               </Field>
-              <Field label="Herkunft" hint="Ihre Angabe. Synthetische Daten werden überall unübersehbar gekennzeichnet.">
+              <Field label="Herkunft" hint="Bei Indooro-Aufnahmen kommt der Vorschlag aus der session-Zeile (nie aus dem Dateinamen). Nennt die Datei keine Herkunft, bleibt sie „Unbekannt“; „Echtdaten“ muss bewusst gewählt werden. Nicht gemessene und unbekannte Herkunft wird überall unübersehbar gekennzeichnet.">
                 <div className="flex items-center gap-3">
-                  <Select value={origin} onChange={(e) => setOrigin(e.target.value as DataOrigin)} data-testid="import-origin">
+                  <Select value={origin} onChange={(e) => { setOriginTouched(true); setOrigin(e.target.value as DataOrigin); }} data-testid="import-origin">
                     <option value="real">Echtdaten (im Feld gemessen)</option>
-                    <option value="synthetic">Synthetisch (simuliert)</option>
+                    <option value="synthetic">Synthetisch (im Lab erzeugt)</option>
+                    <option value="simulated">Simuliert (externer Generator)</option>
+                    <option value="external">Extern (Fremddatensatz)</option>
+                    <option value="unknown">Unbekannt (nicht erklärt)</option>
                   </Select>
                   <OriginBadge origin={origin} />
                 </div>

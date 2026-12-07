@@ -1,0 +1,1001 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://indooro.example/recording/schema/indooro-recording-3.schema.json",
+ "title": "indooro-recording/3 line",
+ "description": "Validates ONE line of a recording. File rules R1, R2, R5 to R7 live in recording/README.md and recording/conformance/run_conformance.py. Keys x-rule name the rule shown in violations and in expectations.json. The session def also admits the legacy /2 session shape so that one runner can read both versions.",
+ "type": "object",
+ "allOf": [
+  {
+   "x-rule": "R3",
+   "required": [
+    "type",
+    "t"
+   ],
+   "properties": {
+    "type": {
+     "x-rule": "R3",
+     "enum": [
+      "session",
+      "layout",
+      "measurement",
+      "truth",
+      "event",
+      "step",
+      "heading",
+      "scan",
+      "sync",
+      "shadow"
+     ]
+    },
+    "t": {
+     "x-rule": "R3",
+     "type": "number"
+    }
+   }
+  },
+  {
+   "if": {
+    "required": [
+     "type"
+    ],
+    "properties": {
+     "type": {
+      "const": "session"
+     }
+    }
+   },
+   "then": {
+    "$ref": "#/$defs/session"
+   }
+  },
+  {
+   "if": {
+    "required": [
+     "type"
+    ],
+    "properties": {
+     "type": {
+      "const": "layout"
+     }
+    }
+   },
+   "then": {
+    "$ref": "#/$defs/layout"
+   }
+  },
+  {
+   "if": {
+    "required": [
+     "type"
+    ],
+    "properties": {
+     "type": {
+      "const": "measurement"
+     }
+    }
+   },
+   "then": {
+    "$ref": "#/$defs/measurement"
+   }
+  },
+  {
+   "if": {
+    "required": [
+     "type"
+    ],
+    "properties": {
+     "type": {
+      "const": "truth"
+     }
+    }
+   },
+   "then": {
+    "$ref": "#/$defs/truth"
+   }
+  },
+  {
+   "if": {
+    "required": [
+     "type"
+    ],
+    "properties": {
+     "type": {
+      "const": "event"
+     }
+    }
+   },
+   "then": {
+    "$ref": "#/$defs/event"
+   }
+  },
+  {
+   "if": {
+    "required": [
+     "type"
+    ],
+    "properties": {
+     "type": {
+      "const": "step"
+     }
+    }
+   },
+   "then": {
+    "$ref": "#/$defs/step"
+   }
+  },
+  {
+   "if": {
+    "required": [
+     "type"
+    ],
+    "properties": {
+     "type": {
+      "const": "heading"
+     }
+    }
+   },
+   "then": {
+    "$ref": "#/$defs/heading"
+   }
+  },
+  {
+   "if": {
+    "required": [
+     "type"
+    ],
+    "properties": {
+     "type": {
+      "const": "scan"
+     }
+    }
+   },
+   "then": {
+    "$ref": "#/$defs/scan"
+   }
+  },
+  {
+   "if": {
+    "required": [
+     "type"
+    ],
+    "properties": {
+     "type": {
+      "const": "sync"
+     }
+    }
+   },
+   "then": {
+    "$ref": "#/$defs/sync"
+   }
+  },
+  {
+   "if": {
+    "required": [
+     "type"
+    ],
+    "properties": {
+     "type": {
+      "const": "shadow"
+     }
+    }
+   },
+   "then": {
+    "$ref": "#/$defs/shadow"
+   }
+  }
+ ],
+ "$defs": {
+  "identifier": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9_.:-]{1,64}$"
+  },
+  "sha256": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "layout": {
+   "type": "object",
+   "x-rule": "line-keys",
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "revision"
+   ],
+   "properties": {
+    "type": {
+     "const": "layout"
+    },
+    "t": {
+     "type": "number"
+    },
+    "layoutId": {
+     "$ref": "#/$defs/identifier"
+    },
+    "revision": {
+     "type": "integer"
+    },
+    "shopName": {
+     "type": "string"
+    }
+   }
+  },
+  "measurement": {
+   "type": "object",
+   "x-rule": "line-keys",
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "source",
+    "beacon",
+    "rssi"
+   ],
+   "properties": {
+    "type": {
+     "const": "measurement"
+    },
+    "t": {
+     "type": "number"
+    },
+    "source": {
+     "enum": [
+      "rssi",
+      "ranging"
+     ]
+    },
+    "beacon": {
+     "$ref": "#/$defs/identifier"
+    },
+    "rssi": {
+     "type": "integer"
+    },
+    "accuracy": {
+     "type": "number"
+    },
+    "proximity": {
+     "enum": [
+      "immediate",
+      "near",
+      "far",
+      "unknown"
+     ]
+    },
+    "txPower": {
+     "type": "number"
+    }
+   }
+  },
+  "truth": {
+   "type": "object",
+   "x-rule": "line-keys",
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "x",
+    "y"
+   ],
+   "properties": {
+    "type": {
+     "const": "truth"
+    },
+    "t": {
+     "type": "number"
+    },
+    "x": {
+     "type": "number"
+    },
+    "y": {
+     "type": "number"
+    },
+    "marker": {
+     "type": "string",
+     "x-rule": "marker-grammar",
+     "pattern": "^M[0-9]{1,3}$"
+    },
+    "kind": {
+     "enum": [
+      "marker",
+      "continuous"
+     ]
+    }
+   },
+   "allOf": [
+    {
+     "if": {
+      "required": [
+       "marker"
+      ]
+     },
+     "then": {
+      "properties": {
+       "kind": {
+        "x-rule": "R6",
+        "const": "marker"
+       }
+      }
+     }
+    },
+    {
+     "if": {
+      "required": [
+       "kind"
+      ],
+      "properties": {
+       "kind": {
+        "const": "continuous"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "marker": {
+        "x-rule": "R6",
+        "not": {}
+       }
+      }
+     }
+    }
+   ]
+  },
+  "event": {
+   "type": "object",
+   "x-rule": "line-keys",
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "kind"
+   ],
+   "properties": {
+    "type": {
+     "const": "event"
+    },
+    "t": {
+     "type": "number"
+    },
+    "kind": {
+     "enum": [
+      "startTour",
+      "stopDone",
+      "stopSkipped",
+      "listChanged",
+      "replan",
+      "routeModeToggled",
+      "calibrate",
+      "stopTour",
+      "setTarget",
+      "clearTarget"
+     ]
+    },
+    "plan": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "x-rule": "line-keys",
+      "additionalProperties": false,
+      "required": [
+       "id",
+       "title",
+       "x",
+       "y"
+      ],
+      "properties": {
+       "id": {
+        "$ref": "#/$defs/identifier"
+       },
+       "title": {
+        "type": "string"
+       },
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "x": {
+     "type": "number"
+    },
+    "y": {
+     "type": "number"
+    },
+    "optimize": {
+     "type": "boolean"
+    }
+   }
+  },
+  "step": {
+   "type": "object",
+   "x-rule": "line-keys",
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "steps",
+    "source"
+   ],
+   "properties": {
+    "type": {
+     "const": "step"
+    },
+    "t": {
+     "type": "number"
+    },
+    "steps": {
+     "type": "integer"
+    },
+    "distance": {
+     "type": "number"
+    },
+    "source": {
+     "const": "pedometer"
+    }
+   }
+  },
+  "heading": {
+   "type": "object",
+   "x-rule": "line-keys",
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "degrees",
+    "accuracy",
+    "source"
+   ],
+   "properties": {
+    "type": {
+     "const": "heading"
+    },
+    "t": {
+     "type": "number"
+    },
+    "degrees": {
+     "type": "number"
+    },
+    "accuracy": {
+     "type": "number"
+    },
+    "source": {
+     "const": "compass"
+    }
+   }
+  },
+  "scan": {
+   "type": "object",
+   "x-rule": "line-keys",
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "major",
+    "minor",
+    "rssi"
+   ],
+   "properties": {
+    "type": {
+     "const": "scan"
+    },
+    "t": {
+     "type": "number"
+    },
+    "major": {
+     "type": "integer"
+    },
+    "minor": {
+     "type": "integer"
+    },
+    "rssi": {
+     "type": "integer"
+    }
+   }
+  },
+  "sync": {
+   "type": "object",
+   "x-rule": "line-keys",
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "label"
+   ],
+   "properties": {
+    "type": {
+     "const": "sync"
+    },
+    "t": {
+     "type": "number"
+    },
+    "label": {
+     "type": "string",
+     "x-rule": "sync-label-grammar",
+     "pattern": "^sync-[0-9]{1,4}$"
+    }
+   }
+  },
+  "shadow": {
+   "type": "object",
+   "x-rule": "line-keys",
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "legacy",
+    "engine"
+   ],
+   "properties": {
+    "type": {
+     "const": "shadow"
+    },
+    "t": {
+     "type": "number"
+    },
+    "legacy": {
+     "$ref": "#/$defs/shadowSide"
+    },
+    "engine": {
+     "$ref": "#/$defs/shadowSide"
+    }
+   }
+  },
+  "shadowSide": {
+   "type": "object",
+   "x-rule": "shadow-side",
+   "additionalProperties": false,
+   "required": [
+    "status"
+   ],
+   "properties": {
+    "status": {
+     "x-rule": "shadow-side",
+     "enum": [
+      "none",
+      "stopped",
+      "warmingUp",
+      "searching",
+      "lowConfidence",
+      "tracking",
+      "manual"
+     ]
+    },
+    "x": {
+     "type": "number"
+    },
+    "y": {
+     "type": "number"
+    },
+    "confidence": {
+     "type": "number"
+    },
+    "t": {
+     "type": "number"
+    }
+   }
+  },
+  "environment": {
+   "type": "object",
+   "x-rule": "environment-keys",
+   "additionalProperties": false,
+   "properties": {
+    "layoutId": {
+     "$ref": "#/$defs/identifier"
+    },
+    "beaconCount": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000
+    },
+    "ceilingHeightM": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "maximum": 30
+    }
+   }
+  },
+  "declaredBeacon": {
+   "type": "object",
+   "x-rule": "beacon-item",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "x",
+    "y"
+   ],
+   "properties": {
+    "id": {
+     "$ref": "#/$defs/identifier"
+    },
+    "x": {
+     "type": "number"
+    },
+    "y": {
+     "type": "number"
+    },
+    "measuredPower": {
+     "type": "integer",
+     "minimum": -100,
+     "maximum": -30
+    },
+    "txPower": {
+     "type": "number",
+     "minimum": -40,
+     "maximum": 20
+    },
+    "intervalMs": {
+     "type": "integer",
+     "minimum": 20,
+     "maximum": 10000
+    }
+   }
+  },
+  "sourceSimulator": {
+   "type": "object",
+   "x-rule": "source-keys",
+   "additionalProperties": false,
+   "required": [
+    "kind",
+    "generator",
+    "version",
+    "seed",
+    "scenarioId",
+    "parameterHash"
+   ],
+   "properties": {
+    "kind": {
+     "const": "simulator"
+    },
+    "generator": {
+     "$ref": "#/$defs/identifier"
+    },
+    "version": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_.:+-]{1,32}$"
+    },
+    "seed": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "scenarioId": {
+     "$ref": "#/$defs/identifier"
+    },
+    "parameterHash": {
+     "x-rule": "parameter-hash",
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    }
+   }
+  },
+  "sourceDataset": {
+   "type": "object",
+   "x-rule": "source-keys",
+   "additionalProperties": false,
+   "required": [
+    "kind",
+    "datasetId",
+    "citation",
+    "converter"
+   ],
+   "allOf": [
+    {
+     "x-rule": "licence-required",
+     "required": [
+      "licence"
+     ]
+    }
+   ],
+   "properties": {
+    "kind": {
+     "const": "dataset"
+    },
+    "datasetId": {
+     "$ref": "#/$defs/identifier"
+    },
+    "licence": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_.:-]{1,32}$"
+    },
+    "citation": {
+     "x-rule": "citation-content",
+     "type": "string",
+     "pattern": "^(?!.*@)(?!.*[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})(?![0-9A-Fa-f]{32}$)[^\\u0000-\\u001f\\u007f]{1,400}$"
+    },
+    "converter": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9_.:+-]{1,64}$"
+    },
+    "doi": {
+     "x-rule": "doi-pattern",
+     "type": "string",
+     "pattern": "^10\\.[0-9]{4,9}/[!-~]+$"
+    },
+    "url": {
+     "type": "string",
+     "pattern": "^https://[!-?A-~]{1,192}$"
+    },
+    "archiveSha256": {
+     "$ref": "#/$defs/sha256"
+    }
+   }
+  },
+  "session": {
+   "type": "object",
+   "x-rule": "session-keys",
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "t",
+    "schema"
+   ],
+   "properties": {
+    "type": {
+     "const": "session"
+    },
+    "t": {
+     "type": "number"
+    },
+    "schema": {
+     "x-rule": "R4",
+     "enum": [
+      "indooro-recording/2",
+      "indooro-recording/3"
+     ]
+    },
+    "origin": {
+     "x-rule": "origin-enum",
+     "enum": [
+      "measured",
+      "external",
+      "simulated"
+     ]
+    },
+    "app": {
+     "type": "string",
+     "pattern": "^[0-9A-Za-z .()_-]{1,32}$"
+    },
+    "deviceModel": {
+     "type": "string",
+     "maxLength": 32,
+     "pattern": "^(iPhone|iPad|iPod|arm64|x86_64)[0-9,_A-Za-z]*$"
+    },
+    "os": {
+     "type": "string",
+     "pattern": "^iOS [0-9.]{1,16}$"
+    },
+    "receiver": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9 ,._:()/+-]{1,64}$"
+    },
+    "scenario": {
+     "enum": [
+      "S1",
+      "S2",
+      "S3",
+      "S4"
+     ]
+    },
+    "role": {
+     "enum": [
+      "calibration",
+      "evaluation",
+      "exploration"
+     ]
+    },
+    "shadowMode": {
+     "type": "boolean"
+    },
+    "environment": {
+     "$ref": "#/$defs/environment"
+    },
+    "beacons": {
+     "type": "array",
+     "maxItems": 256,
+     "items": {
+      "$ref": "#/$defs/declaredBeacon"
+     }
+    },
+    "source": {
+     "type": "object"
+    }
+   },
+   "allOf": [
+    {
+     "if": {
+      "required": [
+       "schema"
+      ],
+      "properties": {
+       "schema": {
+        "const": "indooro-recording/2"
+       }
+      }
+     },
+     "then": {
+      "allOf": [
+       {
+        "x-rule": "v2-session-keys",
+        "required": [
+         "app",
+         "deviceModel",
+         "os"
+        ]
+       },
+       {
+        "properties": {
+         "origin": {
+          "x-rule": "v2-session-keys",
+          "not": {}
+         },
+         "receiver": {
+          "x-rule": "v2-session-keys",
+          "not": {}
+         },
+         "environment": {
+          "x-rule": "v2-session-keys",
+          "not": {}
+         },
+         "source": {
+          "x-rule": "v2-session-keys",
+          "not": {}
+         },
+         "beacons": {
+          "x-rule": "v2-session-keys",
+          "not": {}
+         }
+        }
+       }
+      ]
+     }
+    },
+    {
+     "if": {
+      "required": [
+       "schema"
+      ],
+      "properties": {
+       "schema": {
+        "const": "indooro-recording/3"
+       }
+      }
+     },
+     "then": {
+      "x-rule": "origin-required",
+      "required": [
+       "origin"
+      ]
+     }
+    },
+    {
+     "if": {
+      "required": [
+       "schema",
+       "origin"
+      ],
+      "properties": {
+       "schema": {
+        "const": "indooro-recording/3"
+       },
+       "origin": {
+        "const": "measured"
+       }
+      }
+     },
+     "then": {
+      "allOf": [
+       {
+        "x-rule": "measured-requires-device",
+        "required": [
+         "app",
+         "deviceModel",
+         "os"
+        ]
+       },
+       {
+        "properties": {
+         "source": {
+          "x-rule": "measured-no-source",
+          "not": {}
+         }
+        }
+       }
+      ]
+     }
+    },
+    {
+     "if": {
+      "required": [
+       "schema",
+       "origin"
+      ],
+      "properties": {
+       "schema": {
+        "const": "indooro-recording/3"
+       },
+       "origin": {
+        "const": "simulated"
+       }
+      }
+     },
+     "then": {
+      "allOf": [
+       {
+        "x-rule": "simulated-requires-source",
+        "required": [
+         "receiver",
+         "source"
+        ]
+       },
+       {
+        "properties": {
+         "app": {
+          "x-rule": "simulated-no-device",
+          "not": {}
+         },
+         "deviceModel": {
+          "x-rule": "simulated-no-device",
+          "not": {}
+         },
+         "os": {
+          "x-rule": "simulated-no-device",
+          "not": {}
+         }
+        }
+       },
+       {
+        "properties": {
+         "source": {
+          "$ref": "#/$defs/sourceSimulator"
+         }
+        }
+       }
+      ]
+     }
+    },
+    {
+     "if": {
+      "required": [
+       "schema",
+       "origin"
+      ],
+      "properties": {
+       "schema": {
+        "const": "indooro-recording/3"
+       },
+       "origin": {
+        "const": "external"
+       }
+      }
+     },
+     "then": {
+      "allOf": [
+       {
+        "x-rule": "external-requires-source",
+        "required": [
+         "receiver",
+         "source"
+        ]
+       },
+       {
+        "properties": {
+         "app": {
+          "x-rule": "external-no-device",
+          "not": {}
+         },
+         "deviceModel": {
+          "x-rule": "external-no-device",
+          "not": {}
+         },
+         "os": {
+          "x-rule": "external-no-device",
+          "not": {}
+         }
+        }
+       },
+       {
+        "properties": {
+         "source": {
+          "$ref": "#/$defs/sourceDataset"
+         }
+        }
+       }
+      ]
+     }
+    }
+   ]
+  }
+ }
+}

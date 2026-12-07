@@ -59,7 +59,7 @@ Backend access is authoritative. `AdminAccessService` binds the Keycloak subject
 
 ### Shared page/request states
 
-Legacy shared `request()` parses responses and redirects on 401; pages often use `safeGet` fallback values, which can turn fetch failure into an empty-looking list. Candidate `api/client.ts` distinguishes 401, 403, validation (400/422), conflict (409), server, network, invalid response and abort; it sends same-origin credentials, reads response body once, supports cancellation, and rejects cross-origin/non-`/api/` paths. Candidate shell shows bootstrap loading, session-expired/profile error, access-denied and unknown-route states. Page parity should explicitly check loading, empty, validation, conflict, 401/403, server/network failure, success confirmation and post-mutation authoritative reload; source-level coverage alone does not prove the rendered behavior in Quarkus.
+Legacy shared `request()` parses responses and redirects on 401; pages often use `safeGet` fallback values, which can turn fetch failure into an empty-looking list. Candidate `admin-ui/src/api/client.ts` distinguishes 401, 403, validation (400/422), conflict (409), server, network, invalid response and abort; it sends same-origin credentials, reads response body once, supports cancellation, and rejects cross-origin/non-`/api/` paths. Candidate shell shows bootstrap loading, session-expired/profile error, access-denied and unknown-route states. Page parity should explicitly check loading, empty, validation, conflict, 401/403, server/network failure, success confirmation and post-mutation authoritative reload; source-level coverage alone does not prove the rendered behavior in Quarkus.
 
 ## API/action surface (observed resource declarations)
 

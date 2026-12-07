@@ -1,0 +1,67 @@
+{
+ "schema": "indooro-sensitivity-study/1",
+ "id": "density-x-txpower",
+ "description": "Interaction of beacon density and transmit power: 5 x 5 pair grid around the nominal world.",
+ "base": {
+  "layouts": [
+   "builtin:demo-supermarket",
+   "builtin:testroom"
+  ],
+  "scenarios": [
+   "standing",
+   "straight",
+   "aisle-change",
+   "pause"
+  ],
+  "world": "nominal"
+ },
+ "seeds": [
+  2001,
+  2002,
+  2003,
+  2004,
+  2005,
+  2006,
+  2007,
+  2008,
+  2009,
+  2010
+ ],
+ "strategies": [
+  "trilateration",
+  "weightedCentroid"
+ ],
+ "bootstrapSeed": 20261205,
+ "factors": [
+  {
+   "id": "beaconSpacingM",
+   "levels": [
+    4,
+    6,
+    8,
+    12,
+    16
+   ],
+   "baseLevel": 8
+  },
+  {
+   "id": "txPowerShiftDb",
+   "levels": [
+    -6,
+    -3,
+    0,
+    3,
+    6
+   ],
+   "baseLevel": 0
+  }
+ ],
+ "design": {
+  "kind": "grid",
+  "factors": [
+   "beaconSpacingM",
+   "txPowerShiftDb"
+  ]
+ },
+ "notes": "25 conditions x 2 layouts x 4 scenarios x 10 seeds = 2000 recordings (the default budget)."
+}

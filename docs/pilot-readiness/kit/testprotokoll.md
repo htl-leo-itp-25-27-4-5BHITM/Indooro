@@ -1,6 +1,6 @@
 # Testprotokoll (Papier) für einen Termin im Markt
 
-Stand: 2026-10-17 · Grundlage: `openspec/changes/add-pilot-study-mode/design.md` (Export-Format, Entscheidung 4) und `docs/pilot-readiness/05_PILOT_IMPLEMENTATION.md`, Abschnitt 7.
+Stand: 2026-10-17 · Grundlage: `openspec/changes/archive/2026-10-18-add-pilot-study-mode/design.md` (Export-Format, Entscheidung 4) und `docs/pilot-readiness/05_PILOT_IMPLEMENTATION.md`, Abschnitt 7.
 
 Dieses Protokoll ist die Papierversion. Es dient als Rückfall, wenn der Studienmodus nicht läuft, und als Kontrolle des Exports. Die Feldnamen der Spalten entsprechen dem Export-Format. Eine Zeile je Aufgabe.
 

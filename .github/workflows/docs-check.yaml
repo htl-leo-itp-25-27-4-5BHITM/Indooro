@@ -1,0 +1,70 @@
+name: Docs check
+
+# Living documents may name only repository paths that exist (checker configuration: scripts/docs/doc-reference-check.json).
+# Code paths that documents name are in the filter, so moving or deleting a referenced file fails the check.
+# Workflows run for pull requests against main; eng/integration is included so that program branches are checked too.
+on:
+  pull_request:
+    branches: [ "main", "eng/integration" ]
+    paths:
+      - 'docs/**'
+      - 'tools/beacon-lab/docs/**'
+      - 'scripts/docs/**'
+      - 'scripts/**/README.md'
+      - 'spatial/README.md'
+      - 'admin-ui/src/**'
+      - 'backend/**/src/main/**'
+      - 'backend/indooro_server/src/test/resources/perf/**'
+      - 'swift/**/*.swift'
+      - 'tools/**'
+      - 'scripts/**'
+      - 'spatial/**'
+      - 'recording/**'
+      - '.github/workflows/docs-check.yaml'
+  push:
+    branches: [ "main" ]
+    paths:
+      - 'docs/**'
+      - 'tools/beacon-lab/docs/**'
+      - 'scripts/docs/**'
+      - 'scripts/**/README.md'
+      - 'spatial/README.md'
+      - 'admin-ui/src/**'
+      - 'backend/**/src/main/**'
+      - 'backend/indooro_server/src/test/resources/perf/**'
+      - 'swift/**/*.swift'
+      - 'tools/**'
+      - 'scripts/**'
+      - 'spatial/**'
+      - 'recording/**'
+      - '.github/workflows/docs-check.yaml'
+
+concurrency:
+  group: docs-check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  references:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: 'admin-ui/.nvmrc'
+
+      - name: Checker unit tests
+        run: node --test "scripts/docs/*.test.mjs"
+
+      - name: Document references
+        run: node scripts/docs/check-doc-references.mjs
+
+      - name: Scenario matrix
+        run: node scripts/docs/check-scenario-matrix.mjs
+
+      - name: Benchmark documents
+        run: node scripts/docs/check-benchmark-claims.mjs

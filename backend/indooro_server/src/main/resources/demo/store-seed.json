@@ -1,0 +1,26 @@
+{
+  "schema": "indooro-demo-seed/1",
+  "origin": "synthetic",
+  "region": {
+    "code": "SYNTH-DEMO-REGION",
+    "name": "SYNTHETISCH Demo-Region",
+    "description": "Erfundene Daten fuer Demos und Tests. Keine Messung, kein realer Markt."
+  },
+  "store": {
+    "storeCode": "SYNTH-DEMO-001",
+    "name": "SYNTHETISCH Demo-Markt (keine echte Filiale)",
+    "street": "Beispielgasse 1",
+    "zipCode": "0000",
+    "city": "Beispielstadt",
+    "country": "AT",
+    "notes": "Erfundene Daten fuer Demos und Tests. Keine Messung, kein realer Markt."
+  },
+  "beacons": [
+    { "code": "SYNTH-B1", "uuid": "2f234454-cf6d-4a0f-adf2-f4911ba9ffa6", "major": 100, "minor": 1 },
+    { "code": "SYNTH-B2", "uuid": "2f234454-cf6d-4a0f-adf2-f4911ba9ffa6", "major": 100, "minor": 2 },
+    { "code": "SYNTH-B3", "uuid": "2f234454-cf6d-4a0f-adf2-f4911ba9ffa6", "major": 100, "minor": 3 },
+    { "code": "SYNTH-B4", "uuid": "2f234454-cf6d-4a0f-adf2-f4911ba9ffa6", "major": 100, "minor": 4 }
+  ],
+  "layoutFile": "layout.json",
+  "productsFile": "products.csv"
+}

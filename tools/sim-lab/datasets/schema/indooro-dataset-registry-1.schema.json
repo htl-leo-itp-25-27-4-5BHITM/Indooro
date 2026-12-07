@@ -1,0 +1,76 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "indooro-dataset-registry/1",
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["schema", "datasets"],
+ "properties": {
+  "schema": {"const": "indooro-dataset-registry/1"},
+  "note": {"type": "string"},
+  "datasets": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "title", "authors", "year", "doi", "recordUrl", "approxBytes", "downloads", "contentManifestSha256",
+                 "licence", "citation", "receiver", "beaconHardware", "environment", "motion", "groundTruth", "sourceType",
+                 "capabilities", "mappingLimits", "verifiedIn"],
+    "properties": {
+     "id": {"type": "string", "pattern": "^[a-z0-9-]{1,64}$"},
+     "title": {"type": "string", "minLength": 1},
+     "authors": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+     "year": {"type": "integer"},
+     "doi": {"type": "string", "pattern": "^10\\.[0-9]{4,9}/[!-~]+$"},
+     "recordUrl": {"type": "string", "pattern": "^https://"},
+     "approxBytes": {"type": "integer", "minimum": 1},
+     "downloads": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": ["url", "kind", "file", "bytes", "sha256", "md5"],
+       "properties": {
+        "url": {"type": "string", "pattern": "^https://"},
+        "kind": {"enum": ["archive", "zip-range"]},
+        "file": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,80}$"},
+        "members": {"type": "array", "items": {"type": "string"}},
+        "bytes": {"type": ["integer", "null"], "minimum": 1},
+        "sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+        "md5": {"type": ["string", "null"], "pattern": "^[0-9a-f]{32}$"}
+       }
+      }
+     },
+     "contentManifestSha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+     "licence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "note", "archiveLicenceFile", "archiveLicenceFileSha256"],
+      "properties": {
+       "id": {"type": "string", "pattern": "^[A-Za-z0-9_.:-]{1,32}$"},
+       "note": {"type": "string", "minLength": 1},
+       "archiveLicenceFile": {"type": ["string", "null"]},
+       "archiveLicenceFileSha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"}
+      }
+     },
+     "citation": {"type": "string", "minLength": 1, "maxLength": 400, "pattern": "^[^@]*$"},
+     "receiver": {"type": "string"},
+     "beaconHardware": {"type": "string"},
+     "environment": {"type": "string"},
+     "motion": {"type": "string"},
+     "groundTruth": {"type": "string"},
+     "sourceType": {"const": "rssi"},
+     "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["positioning", "calibration", "detection"],
+      "properties": {"positioning": {"type": "boolean"}, "calibration": {"type": "boolean"}, "detection": {"type": "boolean"}}
+     },
+     "mappingLimits": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+     "verifiedIn": {"type": "string", "pattern": "docs/engineering/research/ble-datasets\\.md"}
+    }
+   }
+  }
+ }
+}

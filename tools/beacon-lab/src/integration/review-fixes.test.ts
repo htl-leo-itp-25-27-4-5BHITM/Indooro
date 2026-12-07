@@ -54,13 +54,14 @@ describe("robustness", () => {
     }));
     const m = computeErrorMetrics(est, campaign.floorPlan.scale);
     expect(m.max).toBe(7);
-  });
+  }, 15_000); // 0.5 to 1.2 s alone (2026-12-06, simulated timing): about 10x, see docs/TESTING.md "Tests under load"
 
   it("warns when the epoch cap truncates a run", () => {
     const run = { ...evalRun, samples: [evalRun.samples[0], { ...evalRun.samples[0], t: evalRun.samples[0].t + 1000 }] };
     const res = runPositioning({ run, campaign, config: { ...DEFAULT_POSITIONING_CONFIG, stepSec: 0.001 }, options: DEFAULT_EVALUATION_OPTIONS });
     expect(res.warnings.some((w) => w.includes("ABGESCHNITTEN"))).toBe(true);
-  });
+    // 500 000 epochs: 2.6 to 3.2 s alone (2026-12-06, simulated timing); about 10x, the Vitest default of 5000 ms failed under load.
+  }, 30_000);
 
   it("warns that Hampel uses future samples", () => {
     const cfg = { ...DEFAULT_POSITIONING_CONFIG, rssiFilter: { ...DEFAULT_POSITIONING_CONFIG.rssiFilter, outlier: { enabled: true, window: 7, k: 3 } } };
@@ -145,7 +146,9 @@ describe("indooro-recording/2 import", () => {
     const v1 = v2.split("\n").filter((l) => !l.includes('"session"') && !l.includes('"sync"')).map((l) => l.replace(/,"marker":"[^"]*"/, "")).join("\n");
     const out = await runImport({ fileName: "rec.jsonl", text: v1, knownBeaconIds: ["Indooro1"] });
     expect(out.ok).toBe(true);
-    expect(out.suggested).toBeUndefined();
+    // changed by extend-recording-format-provenance: a recording without session has no explicit origin -> `unknown`
+    expect(out.suggested).toEqual({ origin: "unknown" });
+    expect(out.provenance.recordingOrigin).toBe("unknown");
     expect(out.references.every((r) => r.label === undefined)).toBe(true);
   });
 });

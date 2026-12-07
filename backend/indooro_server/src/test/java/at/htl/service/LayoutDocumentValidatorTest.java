@@ -342,6 +342,136 @@ class LayoutDocumentValidatorTest {
         return anchor;
     }
 
+    private static final String HEX_KEY = "0123456789abcdef0123456789abcdef:1:1";
+
+    @Test
+    void rejectsOneBeaconPlacedTwiceUnderAliasIds() {
+        String[][][] pairs = {
+                {{"B1", null, null}, {"B1 ", null, null}},
+                {{"B1", null, null}, {null, "B1", null}},
+                {{null, "B1", null}, {null, "B1", null}},
+                {{"  ", "B1", null}, {null, "B1", null}},
+                {{HEX_KEY, null, null}, {null, null, HEX_KEY}},
+        };
+        for (String[][] pair : pairs) {
+            ObjectNode doc = layout();
+            ((ArrayNode) doc.get("elements"))
+                    .add(beaconElement(pair[0][0], pair[0][1], pair[0][2]))
+                    .add(beaconElement(pair[1][0], pair[1][1], pair[1][2]));
+            WebApplicationException exception = assertThrows(WebApplicationException.class, () -> validator.validate(doc));
+            assertEquals(400, exception.getResponse().getStatus());
+            assertTrue(exception.getMessage().startsWith("elements[1]"), exception.getMessage());
+            assertTrue(exception.getMessage().endsWith(".beaconId ist doppelt vorhanden."), exception.getMessage());
+        }
+    }
+
+    @Test
+    void acceptsBeaconsWithDifferentEffectiveKeys() {
+        String[][][] pairs = {
+                {{"B1", null, null}, {"b1", null, null}},
+                {{"B1", "X", null}, {null, "X", null}},
+                {{"B1", null, null}, {"B2", null, null}},
+                {{null, null, null}, {null, null, null}},
+        };
+        for (String[][] pair : pairs) {
+            ObjectNode doc = layout();
+            ((ArrayNode) doc.get("elements"))
+                    .add(beaconElement(pair[0][0], pair[0][1], pair[0][2]))
+                    .add(beaconElement(pair[1][0], pair[1][1], pair[1][2]));
+            assertDoesNotThrow(() -> validator.validate(doc));
+        }
+    }
+
+    @Test
+    void keepsEarlierMessagesForExistingBeaconDuplicates() {
+        String uuid = "00000000000000000000000000000000";
+        ObjectNode sameKey = layout();
+        ((ArrayNode) sameKey.get("elements"))
+                .add(beaconElement("A", null, uuid + ":1:1"))
+                .add(beaconElement("B", null, uuid + ":1:1"));
+        assertMessageEndsWith(sameKey, ".identityKey ist doppelt vorhanden.");
+
+        ObjectNode sameId = layout();
+        ((ArrayNode) sameId.get("elements"))
+                .add(beaconElement("A", null, uuid + ":1:1"))
+                .add(beaconElement("A", null, uuid + ":1:2"));
+        assertMessageEndsWith(sameId, ".beaconId ist doppelt vorhanden.");
+
+        ObjectNode sameTriple = layout();
+        ObjectNode first = beaconElement("A", null, null);
+        first.put("uuid", uuid);
+        first.put("major", 1);
+        first.put("minor", 1);
+        ObjectNode second = beaconElement("B", null, null);
+        second.put("uuid", uuid);
+        second.put("major", 1);
+        second.put("minor", 1);
+        ((ArrayNode) sameTriple.get("elements")).add(first).add(second);
+        assertMessageEndsWith(sameTriple, ".identityKey ist doppelt vorhanden.");
+    }
+
+    @Test
+    void formatErrorWinsOverAliasDuplicate() {
+        ObjectNode majorOnly = layout();
+        ObjectNode bad = beaconElement("B1 ", null, null);
+        bad.put("major", 1);
+        ((ArrayNode) majorOnly.get("elements")).add(beaconElement("B1", null, null)).add(bad);
+        assertMessageEndsWith(majorOnly, "benoetigt Major und Minor gemeinsam.");
+
+        ObjectNode badKey = layout();
+        ((ArrayNode) badKey.get("elements"))
+                .add(beaconElement("B1", null, null))
+                .add(beaconElement("B1 ", null, "x:y"));
+        assertMessageEndsWith(badKey, ".identityKey ist ungueltig.");
+
+        ObjectNode exact = layout();
+        ObjectNode exactBad = beaconElement("B1", null, null);
+        exactBad.put("major", 1);
+        ((ArrayNode) exact.get("elements")).add(beaconElement("B1", null, null)).add(exactBad);
+        assertMessageEndsWith(exact, ".beaconId ist doppelt vorhanden.");
+    }
+
+    @Test
+    void effectiveKeyAgreesWithAssignedBeaconCheck() {
+        // Twin of StoreLayoutAdminService.validateAssignedBeacons (trim beaconId, else beaconCode, else identityKey);
+        // no code is shared, this table pins both derivations.
+        String[][] table = {
+                {"B1 ", null, null, "B1"},
+                {"  ", " C ", null, "C"},
+                {null, null, "K", "K"},
+                {"  ", "  ", "  ", ""},
+                {"A", "B", "C", "A"},
+                {null, "B", "C", "B"},
+                {" ", null, " K ", "K"},
+                {null, null, null, ""},
+        };
+        for (String[] row : table) {
+            assertEquals(row[3], LayoutDocumentValidator.effectiveBeaconKey(beaconElement(row[0], row[1], row[2])));
+        }
+    }
+
+    private ObjectNode beaconElement(String beaconId, String beaconCode, String identityKey) {
+        ObjectNode element = mapper.createObjectNode();
+        element.put("type", "beacon");
+        element.put("x", 1);
+        element.put("y", 1);
+        if (beaconId != null) {
+            element.put("beaconId", beaconId);
+        }
+        if (beaconCode != null) {
+            element.put("beaconCode", beaconCode);
+        }
+        if (identityKey != null) {
+            element.put("identityKey", identityKey);
+        }
+        return element;
+    }
+
+    private void assertMessageEndsWith(JsonNode layout, String suffix) {
+        WebApplicationException exception = assertThrows(WebApplicationException.class, () -> validator.validate(layout));
+        assertTrue(exception.getMessage().endsWith(suffix), exception.getMessage());
+    }
+
     private ObjectNode layout() {
         ObjectNode layout = mapper.createObjectNode();
         layout.put("shopName", "Indooro");

@@ -1,7 +1,11 @@
-import CoreGraphics
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import IndooroModels
+#if canImport(simd)
 import simd
+#endif
 
 /// Unveraenderliche, `Sendable` Huelle um den begehbaren Graphen einer Layout-Revision (Task 5.5).
 /// Der Graph wird einmal je Revision gebaut (`stabilize-ios-navigation-pipeline`); Ortung und
@@ -38,8 +42,8 @@ public struct LayoutGraphSnapshot: Sendable {
     public init(revision: Int, layout: LayoutData) {
         self.init(
             revision: revision,
-            gridWidth: Int(layout.gridSize.width),
-            gridHeight: Int(layout.gridSize.height),
+            gridWidth: layout.gridSize.columns,
+            gridHeight: layout.gridSize.rows,
             elements: layout.elements
         )
     }

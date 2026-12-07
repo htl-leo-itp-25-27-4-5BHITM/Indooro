@@ -1,7 +1,11 @@
 import IndooroModels
 import Foundation
+#if canImport(CoreGraphics)
 import CoreGraphics
+#endif
+#if canImport(simd)
 import simd
+#endif
 
 // MARK: - Aufzeichnungsformat (JSON Lines, design.md D11)
 
@@ -28,7 +32,7 @@ public struct RecordedStop: Codable, Equatable {
     }
 }
 
-public enum MeasurementSourceKind: String, Codable, Equatable {
+public enum MeasurementSourceKind: String, Codable, Equatable, Sendable {
     case rssi
     case ranging
 }
@@ -125,13 +129,21 @@ public struct TruthRecord: Codable, Equatable {
     public var y: Float
     /// Optionaler Referenzpunkt-Marker (`^M[0-9]{1,3}$`, indooro-recording/2); ohne Auswahl entfaellt das Feld.
     public var marker: String?
+    /// Art der Bodenwahrheit (indooro-recording/3): Referenzpunkt oder fortlaufende Spur; `nil` bei aelteren Aufnahmen.
+    public var kind: TruthKind?
 
-    public init(t: TimeInterval, x: Float, y: Float, marker: String? = nil) {
+    public init(t: TimeInterval, x: Float, y: Float, marker: String? = nil, kind: TruthKind? = nil) {
         self.t = t
         self.x = x
         self.y = y
         self.marker = marker
+        self.kind = kind
     }
+}
+
+/// `truth.kind` (indooro-recording/3).
+public enum TruthKind: String, Codable, Equatable, CaseIterable {
+    case marker, continuous
 }
 
 /// Messszenario aus dem Messprotokoll (indooro-recording/2).
@@ -141,35 +153,184 @@ public enum SessionScenario: String, Codable, Equatable, CaseIterable {
 
 /// Rolle der Aufnahme (indooro-recording/2).
 public enum SessionRole: String, Codable, Equatable, CaseIterable {
-    case calibration, evaluation
+    case calibration, evaluation, exploration
 }
 
-/// Erste Zeile einer Aufnahme (indooro-recording/2). Bewusst ohne Freitext, Geraetename oder Geraete-ID.
+/// Herkunft einer Aufnahme (indooro-recording/3). `unknown` ist ein reiner Leserwert (nie im Schreibformat):
+/// Er entsteht in `resolve`, wird nicht dekodiert und nicht kodiert.
+public enum RecordingOrigin: String, Codable, Equatable, CaseIterable {
+    case measured, external, simulated, unknown
+
+    public init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        guard let value = RecordingOrigin(rawValue: raw), value != .unknown else {
+            throw DecodingError.dataCorrupted(.init(
+                codingPath: decoder.codingPath, debugDescription: "Unrecognized recording origin '\(raw)'"
+            ))
+        }
+        self = value
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        guard self != .unknown else {
+            throw EncodingError.invalidValue(self, .init(codingPath: encoder.codingPath, debugDescription: "unknown is a reader-only value"))
+        }
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
+
+    /// Ergebnis der gemeinsamen Tabelle `recording/schema/origin-resolution.json`: nur eine explizite
+    /// `origin`-Angabe einer Sitzung ab `/3` zaehlt; `/2`, fehlende Sitzung und fehlende Angabe ergeben `unknown`.
+    /// Der Dateiname beeinflusst das Ergebnis nie (Parameter nur zur Dokumentation und fuer Aufrufer).
+    public static func resolve(session: SessionRecord?, fileName: String?) -> RecordingOrigin {
+        guard let session, session.schema != "indooro-recording/2" else { return .unknown }
+        return session.origin ?? .unknown
+    }
+}
+
+/// `session.environment` (indooro-recording/3).
+public struct RecordingEnvironment: Codable, Equatable {
+    public var layoutId: String?
+    public var beaconCount: Int?
+    public var ceilingHeightM: Double?
+
+    public init(layoutId: String? = nil, beaconCount: Int? = nil, ceilingHeightM: Double? = nil) {
+        self.layoutId = layoutId
+        self.beaconCount = beaconCount
+        self.ceilingHeightM = ceilingHeightM
+    }
+}
+
+/// Eintrag in `session.beacons` (indooro-recording/3).
+public struct DeclaredBeacon: Codable, Equatable {
+    public var id: String
+    public var x: Double
+    public var y: Double
+    public var measuredPower: Int?
+    public var txPower: Double?
+    public var intervalMs: Int?
+
+    public init(id: String, x: Double, y: Double, measuredPower: Int? = nil, txPower: Double? = nil, intervalMs: Int? = nil) {
+        self.id = id
+        self.x = x
+        self.y = y
+        self.measuredPower = measuredPower
+        self.txPower = txPower
+        self.intervalMs = intervalMs
+    }
+}
+
+/// Quelle `kind: dataset` (externer, oeffentlicher Datensatz).
+public struct DatasetSource: Codable, Equatable {
+    public var datasetId: String
+    public var licence: String
+    public var citation: String
+    public var converter: String
+    public var doi: String?
+    public var url: String?
+    public var archiveSha256: String?
+
+    public init(
+        datasetId: String, licence: String, citation: String, converter: String,
+        doi: String? = nil, url: String? = nil, archiveSha256: String? = nil
+    ) {
+        self.datasetId = datasetId
+        self.licence = licence
+        self.citation = citation
+        self.converter = converter
+        self.doi = doi
+        self.url = url
+        self.archiveSha256 = archiveSha256
+    }
+}
+
+/// `session.source` (indooro-recording/3), je nach `kind` Simulator oder Datensatz.
+public enum RecordingSource: Codable, Equatable {
+    case simulator(generator: String, version: String, seed: Int, scenarioId: String, parameterHash: String)
+    case dataset(DatasetSource)
+
+    private enum Keys: String, CodingKey { case kind, generator, version, seed, scenarioId, parameterHash }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: Keys.self)
+        switch try container.decode(String.self, forKey: .kind) {
+        case "simulator":
+            self = .simulator(
+                generator: try container.decode(String.self, forKey: .generator),
+                version: try container.decode(String.self, forKey: .version),
+                seed: try container.decode(Int.self, forKey: .seed),
+                scenarioId: try container.decode(String.self, forKey: .scenarioId),
+                parameterHash: try container.decode(String.self, forKey: .parameterHash)
+            )
+        case "dataset":
+            self = .dataset(try DatasetSource(from: decoder))
+        case let other:
+            throw DecodingError.dataCorruptedError(forKey: .kind, in: container, debugDescription: "Unrecognized source kind '\(other)'")
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: Keys.self)
+        switch self {
+        case .simulator(let generator, let version, let seed, let scenarioId, let parameterHash):
+            try container.encode("simulator", forKey: .kind)
+            try container.encode(generator, forKey: .generator)
+            try container.encode(version, forKey: .version)
+            try container.encode(seed, forKey: .seed)
+            try container.encode(scenarioId, forKey: .scenarioId)
+            try container.encode(parameterHash, forKey: .parameterHash)
+        case .dataset(let dataset):
+            try container.encode("dataset", forKey: .kind)
+            try dataset.encode(to: encoder)
+        }
+    }
+}
+
+/// Erste Zeile einer Aufnahme (indooro-recording/2 und /3). Bewusst ohne Freitext (ausser dem begrenzten
+/// `source.citation`), Geraetename oder Geraete-ID. `app`, `deviceModel`, `os` fehlen bei `simulated` und `external`.
 public struct SessionRecord: Codable, Equatable {
     public var t: TimeInterval
     public var schema: String
-    public var app: String
-    public var deviceModel: String
-    public var os: String
+    public var app: String?
+    public var deviceModel: String?
+    public var os: String?
+    public var origin: RecordingOrigin?
+    public var receiver: String?
     public var scenario: SessionScenario?
     public var role: SessionRole?
+    public var shadowMode: Bool?
+    public var environment: RecordingEnvironment?
+    public var source: RecordingSource?
+    public var beacons: [DeclaredBeacon]?
 
     public init(
         t: TimeInterval,
         schema: String,
-        app: String,
-        deviceModel: String,
-        os: String,
+        app: String? = nil,
+        deviceModel: String? = nil,
+        os: String? = nil,
+        origin: RecordingOrigin? = nil,
+        receiver: String? = nil,
         scenario: SessionScenario? = nil,
-        role: SessionRole? = nil
+        role: SessionRole? = nil,
+        shadowMode: Bool? = nil,
+        environment: RecordingEnvironment? = nil,
+        source: RecordingSource? = nil,
+        beacons: [DeclaredBeacon]? = nil
     ) {
         self.t = t
         self.schema = schema
         self.app = app
         self.deviceModel = deviceModel
         self.os = os
+        self.origin = origin
+        self.receiver = receiver
         self.scenario = scenario
         self.role = role
+        self.shadowMode = shadowMode
+        self.environment = environment
+        self.source = source
+        self.beacons = beacons
     }
 }
 
@@ -187,9 +348,17 @@ public struct SyncRecord: Codable, Equatable {
 /// Reine Hilfsfunktionen fuer die Metadaten von indooro-recording/2 (ohne UIKit, testbar).
 public enum RecordingMetadata {
     public static let schema = "indooro-recording/2"
+    /// Schema-Versionen, die dieser Leser kennt (der Schreiber bleibt bis Task 7.1 bei `/2`).
+    public static let supportedSchemas = ["indooro-recording/2", "indooro-recording/3"]
 
-    private static func isDigits(_ text: Substring, maxCount: Int) -> Bool {
-        !text.isEmpty && text.count <= maxCount && text.allSatisfy { $0 >= "0" && $0 <= "9" }
+    /// ASCII digits U+0030...U+0039 only, judged on Unicode scalars (not `Character`s: `5` + U+0301 is one
+    /// grapheme that sorts between "0" and "9").
+    private static func isDigits(_ scalars: Substring.UnicodeScalarView, maxCount: Int) -> Bool {
+        !scalars.isEmpty && scalars.count <= maxCount && scalars.allSatisfy { (0x30...0x39).contains($0.value) }
+    }
+
+    private static func hasScalarPrefix(_ text: String, _ prefix: String) -> Bool {
+        text.unicodeScalars.starts(with: prefix.unicodeScalars)
     }
 
     /// `M<n>` fuer 0...999, sonst `nil`.
@@ -205,11 +374,11 @@ public enum RecordingMetadata {
     }
 
     public static func isValidMarker(_ text: String) -> Bool {
-        text.hasPrefix("M") && isDigits(text.dropFirst(), maxCount: 3)
+        hasScalarPrefix(text, "M") && isDigits(Substring(text).unicodeScalars.dropFirst(1), maxCount: 3)
     }
 
     public static func isValidSyncLabel(_ text: String) -> Bool {
-        text.hasPrefix("sync-") && isDigits(text.dropFirst(5), maxCount: 4)
+        hasScalarPrefix(text, "sync-") && isDigits(Substring(text).unicodeScalars.dropFirst(5), maxCount: 4)
     }
 
     /// `CFBundleShortVersionString (CFBundleVersion)`, auf erlaubte Zeichen `[0-9A-Za-z .()_-]` und 32 Zeichen begrenzt.
@@ -456,7 +625,7 @@ extension NavigationReplay {
 
 /// Kennzahlen eines Replays. Alle Felder ausser `planningSeconds` (Wandzeit) sind deterministisch;
 /// die Gleichheit ignoriert deshalb `planningSeconds`.
-struct ReplayMetrics: Equatable {
+public struct ReplayMetrics: Equatable {
     public var tickCount = 0
     public var durationSeconds: TimeInterval = 0
     /// Neu gebaute Routen durch die Off-Route-Regel (Routenbau mit bestehender Route, ausserhalb von Ereignissen).
@@ -475,12 +644,16 @@ struct ReplayMetrics: Equatable {
     /// Sekunden von der Wahrheit „ausserhalb der Route“ (> `offRouteDistance`) bis zum Reroute.
     public var offRouteDetectionDelays: [Double] = []
     public var lowConfidenceToggles = 0
+    /// Summe der Tickintervalle im Zustand `PositionDisplay.unknown` (fix-positioning-pipeline-defects D1).
+    public var unknownSeconds: TimeInterval = 0
+    /// Laengste zusammenhaengende Zeit im Zustand `lastKnown` (Sekunden, in Tickintervallen gezaehlt).
+    public var maxLastKnownSeconds: TimeInterval = 0
     /// Wandzeit der Planung je Planungsereignis (Sekunden); nicht deterministisch.
     public var planningSeconds: [Double] = []
     /// Gebaute Routen insgesamt (Start, Ereignisse, Ursprungswechsel, Off-Route); nur Diagnose, nicht Teil der Gleichheit.
     public var routeBuildCount = 0
 
-    static func == (lhs: ReplayMetrics, rhs: ReplayMetrics) -> Bool {
+    public static func == (lhs: ReplayMetrics, rhs: ReplayMetrics) -> Bool {
         lhs.tickCount == rhs.tickCount
             && lhs.durationSeconds == rhs.durationSeconds
             && lhs.rerouteCount == rhs.rerouteCount
@@ -492,6 +665,8 @@ struct ReplayMetrics: Equatable {
             && lhs.p95LagMeters == rhs.p95LagMeters
             && lhs.offRouteDetectionDelays == rhs.offRouteDetectionDelays
             && lhs.lowConfidenceToggles == rhs.lowConfidenceToggles
+            && lhs.unknownSeconds == rhs.unknownSeconds
+            && lhs.maxLastKnownSeconds == rhs.maxLastKnownSeconds
     }
 }
 
@@ -512,6 +687,8 @@ public struct ReplayTick: Equatable {
     public var routeRebuild: Bool
     /// `core.activeStopID` hat sich in diesem Tick geaendert.
     public var stopChange: Bool
+    /// Anzeigezustand des Ticks (live, lastKnown, unknown).
+    public var display: PositionDisplay
 
     public init(
         t: TimeInterval,
@@ -521,7 +698,8 @@ public struct ReplayTick: Equatable {
         confidence: Float,
         beaconsUsed: Int,
         routeRebuild: Bool,
-        stopChange: Bool
+        stopChange: Bool,
+        display: PositionDisplay? = nil
     ) {
         self.t = t
         self.truth = truth
@@ -531,6 +709,7 @@ public struct ReplayTick: Equatable {
         self.beaconsUsed = beaconsUsed
         self.routeRebuild = routeRebuild
         self.stopChange = stopChange
+        self.display = display ?? projected.map { .live($0) } ?? .unknown
     }
 }
 
@@ -539,12 +718,39 @@ public struct ReplayTick: Equatable {
 /// Die virtuelle Uhr tickt alle `updateIntervalSeconds` ab der ersten Zeile.
 public enum NavigationReplay {
     /// `entrance`: Eingangspunkt fuer den Routenstart ohne vertraute Position (Default nil = kein Eingang).
-    static func run(
+    /// Laeuft mit der Strategie `trilateration` (die bisherige Pipeline).
+    public static func run(
         recording: [NavigationRecordLine],
         layout: LayoutData,
         config: StabilizedNavigationConfig = .default,
         entrance: SIMD2<Float>? = nil,
         onTick: ((ReplayTick) -> Void)? = nil
+    ) -> ReplayMetrics {
+        let strategy = TrilaterationStrategy(context: PositioningStrategyContext(layout: layout, config: config))
+        return run(recording: recording, layout: layout, config: config, entrance: entrance, using: strategy, onTick: onTick)
+    }
+
+    /// Wie `run`, mit einer Strategie aus der Registry (Default `trilateration`); wirft bei unbekannter Id.
+    public static func run(
+        recording: [NavigationRecordLine],
+        layout: LayoutData,
+        config: StabilizedNavigationConfig = .default,
+        entrance: SIMD2<Float>? = nil,
+        strategy id: PositioningStrategyID,
+        registry: PositioningStrategyRegistryInstance = PositioningStrategyRegistry.shared,
+        onTick: ((ReplayTick) -> Void)? = nil
+    ) throws -> ReplayMetrics {
+        let strategy = try registry.make(id: id, context: PositioningStrategyContext(layout: layout, config: config))
+        return run(recording: recording, layout: layout, config: config, entrance: entrance, using: strategy, onTick: onTick)
+    }
+
+    static func run(
+        recording: [NavigationRecordLine],
+        layout: LayoutData,
+        config: StabilizedNavigationConfig,
+        entrance: SIMD2<Float>?,
+        using strategy: any PositionEstimating,
+        onTick: ((ReplayTick) -> Void)?
     ) -> ReplayMetrics {
         // Ohne motionAided werden Bewegungszeilen vor dem Sortieren entfernt: sie duerfen weder Tickraster
         // noch Dauer beeinflussen. Mit Flag bleiben sie in der Zeitleiste und speisen den Tracker.
@@ -556,7 +762,7 @@ public enum NavigationReplay {
             case .scan, .session, .sync: return false
             }
         }
-        var replay = Replay(layout: layout, config: config, entrance: entrance, onTick: onTick)
+        var replay = Replay(layout: layout, config: config, entrance: entrance, strategy: strategy, onTick: onTick)
         return replay.run(timeline.enumerated().sorted {
             $0.element.timestamp == $1.element.timestamp ? $0.offset < $1.offset : $0.element.timestamp < $1.element.timestamp
         }.map(\.element))
@@ -570,11 +776,22 @@ public enum NavigationReplay {
         }
     }
 
+    /// Referenz-RSSI je Beacon-Name aus `measuredPowerDbm` des Layouts (leer, wenn kein Beacon einen Wert traegt).
+    public static func layoutReferenceRSSI(_ layout: LayoutData) -> [String: Double] {
+        var result: [String: Double] = [:]
+        for element in layout.elements where element.type == "beacon" {
+            if let name = element.beaconId, let power = element.measuredPowerDbm {
+                result[name] = Double(power)
+            }
+        }
+        return result
+    }
+
     /// Begehbarer Graph wie in `BeaconManager.rebuildNavigationPipeline` (Regale ohne Beacons).
     public static func makeGraph(_ layout: LayoutData) -> IndoorGraph {
         IndoorGraphBuilder.fromLayout(
-            gridWidth: Int(layout.gridSize.width),
-            gridHeight: Int(layout.gridSize.height),
+            gridWidth: layout.gridSize.columns,
+            gridHeight: layout.gridSize.rows,
             elements: layout.elements.filter { $0.type != "beacon" }
         )
     }
@@ -582,11 +799,8 @@ public enum NavigationReplay {
     private struct Replay {
         let config: StabilizedNavigationConfig
         let graph: IndoorGraph
-        let store: BeaconMeasurementStore
-        let pipeline: PositioningPipeline
-        let beaconNames: [String]
+        let strategy: any PositionEstimating
         var core: NavigationSessionCore
-        var samples = RSSISampleBuffer()
         var metrics = ReplayMetrics()
 
         var lastProjected: SIMD2<Float>?
@@ -596,22 +810,20 @@ public enum NavigationReplay {
         var truthOffRouteSince: TimeInterval?
         var suppressJumpCheck = false
         var lags: [Double] = []
+        var lastKnownRun: TimeInterval = 0
         let onTick: ((ReplayTick) -> Void)?
 
-        init(layout: LayoutData, config: StabilizedNavigationConfig, entrance: SIMD2<Float>?, onTick: ((ReplayTick) -> Void)?) {
+        init(
+            layout: LayoutData,
+            config: StabilizedNavigationConfig,
+            entrance: SIMD2<Float>?,
+            strategy: any PositionEstimating,
+            onTick: ((ReplayTick) -> Void)?
+        ) {
             self.config = config
             self.onTick = onTick
             graph = NavigationReplay.makeGraph(layout)
-            let beacons = NavigationReplay.layoutBeacons(layout)
-            beaconNames = beacons.map(\.name)
-            store = BeaconMeasurementStore(config: config.beacon)
-            store.syncBeacons(beacons)
-            pipeline = PositioningPipeline(
-                store: store,
-                graph: graph,
-                bounds: CGRect(x: 0, y: 0, width: layout.gridSize.width, height: layout.gridSize.height),
-                config: config
-            )
+            self.strategy = strategy
             core = NavigationSessionCore(
                 graph: graph,
                 entrancePoint: entrance,
@@ -666,40 +878,24 @@ public enum NavigationReplay {
                 // Ein Replay laeuft gegen genau ein Layout (Parameter); die Zeile dokumentiert nur die Identitaet.
                 break
             case .truth(let record):
+                // `kind: continuous` is a position track (simulator, dataset), not a marker: marker-based metrics ignore it.
+                guard record.kind != .continuous else { break }
                 let point = SIMD2<Float>(record.x, record.y)
                 pendingTruth.append(point)
                 latestTruth = (point, record.t)
             case .event(let record):
                 apply(event: record)
             case .step(let record):
-                pipeline.recordStep(cumulativeSteps: record.steps, at: record.t)
+                strategy.observe(.steps(cumulative: record.steps, t: record.t))
             case .heading(let record):
-                pipeline.recordHeading(bearingDegrees: record.degrees, accuracy: record.accuracy, at: record.t)
+                strategy.observe(.heading(degrees: record.degrees, accuracy: record.accuracy, t: record.t))
             case .scan, .session, .sync:
                 break
             }
         }
 
         private mutating func applyMeasurement(_ record: MeasurementRecord) {
-            switch record.source {
-            case .rssi:
-                guard record.rssi != 0, record.rssi != 127 else { return }
-                samples.record(name: record.beacon, rssi: record.rssi, timestamp: record.t, txPower: record.txPower)
-            case .ranging:
-                let quality = PositioningPipeline.rangingQuality(
-                    rssi: record.rssi,
-                    accuracy: record.accuracy ?? 0,
-                    proximity: record.proximity ?? .unknown,
-                    config: config.beacon
-                )
-                store.recordRanging(
-                    beaconName: record.beacon,
-                    accuracy: record.accuracy ?? 0,
-                    rssi: record.rssi,
-                    quality: quality,
-                    timestamp: record.t
-                )
-            }
+            strategy.observe(BeaconObservation(record))
         }
 
         // MARK: Ereignisse
@@ -724,7 +920,7 @@ public enum NavigationReplay {
                 core.stopSkipped()
             case .calibrate:
                 guard let x = event.x, let y = event.y else { return }
-                let effective = pipeline.calibrate(to: SIMD2(x, y), at: event.t)
+                let effective = strategy.calibrate(to: SIMD2(x, y), at: event.t)
                 lastProjected = effective
                 suppressJumpCheck = true
                 core.manualCalibration(at: effective)
@@ -760,16 +956,15 @@ public enum NavigationReplay {
         // MARK: Tick
 
         private mutating func tick(at time: TimeInterval) {
-            let result = pipeline.tick(beaconNames: beaconNames, samples: samples, at: time)
-            samples.removeSamples()
+            let result = strategy.estimate(at: time)
             metrics.tickCount += 1
-            // Reine Lesung nach dem Tick: dieselben frischen Messungen, die der Solver gesehen hat.
-            let beaconsUsed = store.activeMeasurements(at: time).count
+            let beaconsUsed = result.beaconsUsed
 
             let activeBefore = core.activeStopID
             let reroutesBefore = core.rerouteCount
             let buildsBefore = core.routeBuildCount
-            core.tickUpdated(projected: result.projectedPoint, confidence: result.confidence, at: time)
+            let display = result.display ?? result.point.map { PositionDisplay.live($0) } ?? .unknown
+            core.tickUpdated(projected: result.point, confidence: result.confidence, at: time, positionUnknown: display == .unknown)
             let routeRebuild = core.routeBuildCount > buildsBefore
             let stopChange = core.activeStopID != activeBefore
 
@@ -785,7 +980,7 @@ public enum NavigationReplay {
                 }
             }
 
-            if let projected = result.projectedPoint {
+            if let projected = result.point {
                 if let previous = lastProjected, !suppressJumpCheck {
                     let step = simd_length(projected - previous)
                     let dt = Float(time - (lastProjectedTime ?? time))
@@ -804,6 +999,17 @@ public enum NavigationReplay {
             pendingTruth.removeAll()
             trackTruthOffRoute(at: time)
 
+            switch display {
+            case .live:
+                lastKnownRun = 0
+            case .lastKnown:
+                lastKnownRun += config.beacon.updateIntervalSeconds
+                metrics.maxLastKnownSeconds = max(metrics.maxLastKnownSeconds, lastKnownRun)
+            case .unknown:
+                lastKnownRun = 0
+                metrics.unknownSeconds += config.beacon.updateIntervalSeconds
+            }
+
             var truth: SIMD2<Float>?
             if let latest = latestTruth, time - latest.t <= 2 * config.beacon.updateIntervalSeconds + 1e-6 {
                 truth = latest.point
@@ -811,12 +1017,13 @@ public enum NavigationReplay {
             onTick?(ReplayTick(
                 t: time,
                 truth: truth,
-                solved: result.solvedPoint,
-                projected: result.projectedPoint,
+                solved: result.rawPoint,
+                projected: result.point,
                 confidence: result.confidence,
                 beaconsUsed: beaconsUsed,
                 routeRebuild: routeRebuild,
-                stopChange: stopChange
+                stopChange: stopChange,
+                display: display
             ))
         }
 

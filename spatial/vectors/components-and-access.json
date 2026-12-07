@@ -1,0 +1,2178 @@
+{
+  "schema": "indooro-spatial-vectors/1",
+  "description": "Hand-derived conformance cases: components-and-access.",
+  "params": {
+    "aisleReach": 3,
+    "entranceSnapMaxMeters": 2.0
+  },
+  "cases": [
+    {
+      "id": "wall-splits-floor-two-components",
+      "description": "5 x 3 grid, wall at x = 2, 1 wide, 3 high: columns 0 and 1 (6 cells, first cell (0,0)) and columns 3 and 4 (6 cells, first cell (3,0)) are two components k0 and k1.",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 5,
+          "height": 3
+        },
+        "elements": [
+          {
+            "type": "wall",
+            "x": 2,
+            "y": 0,
+            "width": 1,
+            "height": 3
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 5,
+          "rows": 3,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          "..#..",
+          "..#..",
+          "..#.."
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 6,
+            "firstCell": [
+              0,
+              0
+            ]
+          },
+          {
+            "id": "k1",
+            "size": 6,
+            "firstCell": [
+              3,
+              0
+            ]
+          }
+        ],
+        "entrances": [],
+        "targets": [],
+        "aisles": [
+          {
+            "id": "V0_0",
+            "orientation": "vertical",
+            "cellCount": 6,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                0,
+                1
+              ],
+              [
+                1,
+                0,
+                1
+              ],
+              [
+                2,
+                0,
+                1
+              ]
+            ]
+          },
+          {
+            "id": "V3_0",
+            "orientation": "vertical",
+            "cellCount": 6,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k1",
+            "runs": [
+              [
+                0,
+                3,
+                4
+              ],
+              [
+                1,
+                3,
+                4
+              ],
+              [
+                2,
+                3,
+                4
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "entrance-on-free-floor",
+      "description": "5 x 5 grid with an entrance at (2,4), 1 x 1, on free floor: entrance centre (2.5,4.5) is the centre of cell (2,4), distance 0, component k0 (all 25 cells are walkable, the entrance does not block).",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 5,
+          "height": 5
+        },
+        "elements": [
+          {
+            "type": "entrance",
+            "x": 2,
+            "y": 4,
+            "width": 1,
+            "height": 1
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 5,
+          "rows": 5,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          ".....",
+          ".....",
+          ".....",
+          ".....",
+          "....."
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 25,
+            "firstCell": [
+              0,
+              0
+            ]
+          }
+        ],
+        "entrances": [
+          {
+            "index": 0,
+            "cell": [
+              2,
+              4
+            ],
+            "componentId": "k0"
+          }
+        ],
+        "targets": [],
+        "aisles": []
+      }
+    },
+    {
+      "id": "two-entrances",
+      "description": "5 x 3 grid: wall at x = 2 (index 0), entrance at (0,1) (index 1) and entrance at (4,1) (index 2). Several entrances are allowed; in array order they snap to cell (0,1) in k0 and cell (4,1) in k1.",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 5,
+          "height": 3
+        },
+        "elements": [
+          {
+            "type": "wall",
+            "x": 2,
+            "y": 0,
+            "width": 1,
+            "height": 3
+          },
+          {
+            "type": "entrance",
+            "x": 0,
+            "y": 1,
+            "width": 1,
+            "height": 1
+          },
+          {
+            "type": "entrance",
+            "x": 4,
+            "y": 1,
+            "width": 1,
+            "height": 1
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 5,
+          "rows": 3,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          "..#..",
+          "..#..",
+          "..#.."
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 6,
+            "firstCell": [
+              0,
+              0
+            ]
+          },
+          {
+            "id": "k1",
+            "size": 6,
+            "firstCell": [
+              3,
+              0
+            ]
+          }
+        ],
+        "entrances": [
+          {
+            "index": 1,
+            "cell": [
+              0,
+              1
+            ],
+            "componentId": "k0"
+          },
+          {
+            "index": 2,
+            "cell": [
+              4,
+              1
+            ],
+            "componentId": "k1"
+          }
+        ],
+        "targets": [],
+        "aisles": [
+          {
+            "id": "V0_0",
+            "orientation": "vertical",
+            "cellCount": 6,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                0,
+                1
+              ],
+              [
+                1,
+                0,
+                1
+              ],
+              [
+                2,
+                0,
+                1
+              ]
+            ]
+          },
+          {
+            "id": "V3_0",
+            "orientation": "vertical",
+            "cellCount": 6,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k1",
+            "runs": [
+              [
+                0,
+                3,
+                4
+              ],
+              [
+                1,
+                3,
+                4
+              ],
+              [
+                2,
+                3,
+                4
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "entrance-walled-in-null",
+      "description": "6 x 6 grid, shelf at (0,0), 4 x 4 (cells 0..3 x 0..3) and an entrance at (1,1), 1 x 1: centre (1.5,1.5). The nearest walkable cell centres are (4.5,1.5) and (1.5,4.5) at distance 3.0 m, above entranceSnapMaxMeters 2.0, so cell and component are null.",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 6,
+          "height": 6
+        },
+        "elements": [
+          {
+            "type": "shelf",
+            "x": 0,
+            "y": 0,
+            "width": 4,
+            "height": 4
+          },
+          {
+            "type": "entrance",
+            "x": 1,
+            "y": 1,
+            "width": 1,
+            "height": 1
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 6,
+          "rows": 6,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          "####..",
+          "####..",
+          "####..",
+          "####..",
+          "......",
+          "......"
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 20,
+            "firstCell": [
+              4,
+              0
+            ]
+          }
+        ],
+        "entrances": [
+          {
+            "index": 1,
+            "cell": null,
+            "componentId": null
+          }
+        ],
+        "targets": [
+          {
+            "index": 0,
+            "reachable": false,
+            "accessCell": [
+              4,
+              1
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 8
+          }
+        ],
+        "aisles": [
+          {
+            "id": "V4_0",
+            "orientation": "vertical",
+            "cellCount": 8,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                4,
+                5
+              ],
+              [
+                1,
+                4,
+                5
+              ],
+              [
+                2,
+                4,
+                5
+              ],
+              [
+                3,
+                4,
+                5
+              ]
+            ]
+          },
+          {
+            "id": "H0_4",
+            "orientation": "horizontal",
+            "cellCount": 8,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                4,
+                0,
+                3
+              ],
+              [
+                5,
+                0,
+                3
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "entrance-snap-distance",
+      "description": "9 x 3 grid, shelf at (2,0), 5 x 3 (columns 2..6). Entrance A at (3,1): centre (3.5,1.5), the nearest walkable cell is (1,1) with centre (1.5,1.5) at exactly 2.0 m, which does not exceed the limit: cell [1,1]. Entrance B at (4,1): centre (4.5,1.5), cells (1,1) and (7,1) are both 3.0 m away: null.",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 9,
+          "height": 3
+        },
+        "elements": [
+          {
+            "type": "shelf",
+            "x": 2,
+            "y": 0,
+            "width": 5,
+            "height": 3
+          },
+          {
+            "type": "entrance",
+            "x": 3,
+            "y": 1,
+            "width": 1,
+            "height": 1
+          },
+          {
+            "type": "entrance",
+            "x": 4,
+            "y": 1,
+            "width": 1,
+            "height": 1
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 9,
+          "rows": 3,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          "..#####..",
+          "..#####..",
+          "..#####.."
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 6,
+            "firstCell": [
+              0,
+              0
+            ]
+          },
+          {
+            "id": "k1",
+            "size": 6,
+            "firstCell": [
+              7,
+              0
+            ]
+          }
+        ],
+        "entrances": [
+          {
+            "index": 1,
+            "cell": [
+              1,
+              1
+            ],
+            "componentId": "k0"
+          },
+          {
+            "index": 2,
+            "cell": null,
+            "componentId": null
+          }
+        ],
+        "targets": [
+          {
+            "index": 0,
+            "reachable": true,
+            "accessCell": [
+              1,
+              1
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 3
+          }
+        ],
+        "aisles": [
+          {
+            "id": "V0_0",
+            "orientation": "vertical",
+            "cellCount": 6,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                0,
+                1
+              ],
+              [
+                1,
+                0,
+                1
+              ],
+              [
+                2,
+                0,
+                1
+              ]
+            ]
+          },
+          {
+            "id": "V7_0",
+            "orientation": "vertical",
+            "cellCount": 6,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k1",
+            "runs": [
+              [
+                0,
+                7,
+                8
+              ],
+              [
+                1,
+                7,
+                8
+              ],
+              [
+                2,
+                7,
+                8
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "shelf-behind-wall-unreachable",
+      "description": "5 x 3 grid: wall at x = 2 (index 0, height 3), entrance at (0,1) (index 1), shelf at (3,1), 1 x 1 (index 2). The shelf ring is (3,0), (3,2), (4,1), all in component k1; the entrance is in k0, so reachable is false; the pool is the whole ring, a 1 x 1 footprint uses all four sides (3 candidates), the three cells are equally near and the smallest node id wins: [3,0].",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 5,
+          "height": 3
+        },
+        "elements": [
+          {
+            "type": "wall",
+            "x": 2,
+            "y": 0,
+            "width": 1,
+            "height": 3
+          },
+          {
+            "type": "entrance",
+            "x": 0,
+            "y": 1,
+            "width": 1,
+            "height": 1
+          },
+          {
+            "type": "shelf",
+            "x": 3,
+            "y": 1,
+            "width": 1,
+            "height": 1
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 5,
+          "rows": 3,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          "..#..",
+          "..##.",
+          "..#.."
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 6,
+            "firstCell": [
+              0,
+              0
+            ]
+          },
+          {
+            "id": "k1",
+            "size": 5,
+            "firstCell": [
+              3,
+              0
+            ]
+          }
+        ],
+        "entrances": [
+          {
+            "index": 1,
+            "cell": [
+              0,
+              1
+            ],
+            "componentId": "k0"
+          }
+        ],
+        "targets": [
+          {
+            "index": 2,
+            "reachable": false,
+            "accessCell": [
+              3,
+              0
+            ],
+            "accessComponentId": "k1",
+            "candidateCount": 3
+          }
+        ],
+        "aisles": [
+          {
+            "id": "V0_0",
+            "orientation": "vertical",
+            "cellCount": 6,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                0,
+                1
+              ],
+              [
+                1,
+                0,
+                1
+              ],
+              [
+                2,
+                0,
+                1
+              ]
+            ]
+          },
+          {
+            "id": "H3_0",
+            "orientation": "horizontal",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k1",
+            "runs": [
+              [
+                0,
+                3,
+                3
+              ]
+            ]
+          },
+          {
+            "id": "V4_0",
+            "orientation": "vertical",
+            "cellCount": 3,
+            "minWidth": 1,
+            "maxWidth": 2,
+            "componentId": "k1",
+            "runs": [
+              [
+                0,
+                4,
+                4
+              ],
+              [
+                1,
+                4,
+                4
+              ],
+              [
+                2,
+                4,
+                4
+              ]
+            ]
+          },
+          {
+            "id": "H3_2",
+            "orientation": "horizontal",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k1",
+            "runs": [
+              [
+                2,
+                3,
+                3
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "shelf-reachable-from-one-side",
+      "description": "6 x 3 grid: shelf at (2,0), 2 x 3 (index 0), entrance at (0,1) (index 1). The shelf cuts the floor into a left part k0 (6 cells) and a right part k1. Only the left ring (1,0), (1,1), (1,2) is in the entrance component, so the pool is the left side, the footprint is higher than wide (long sides left and right), 3 candidates; nearest to the centre (3,1.5) is (1,1).",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 6,
+          "height": 3
+        },
+        "elements": [
+          {
+            "type": "shelf",
+            "x": 2,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          },
+          {
+            "type": "entrance",
+            "x": 0,
+            "y": 1,
+            "width": 1,
+            "height": 1
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 6,
+          "rows": 3,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          "..##..",
+          "..##..",
+          "..##.."
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 6,
+            "firstCell": [
+              0,
+              0
+            ]
+          },
+          {
+            "id": "k1",
+            "size": 6,
+            "firstCell": [
+              4,
+              0
+            ]
+          }
+        ],
+        "entrances": [
+          {
+            "index": 1,
+            "cell": [
+              0,
+              1
+            ],
+            "componentId": "k0"
+          }
+        ],
+        "targets": [
+          {
+            "index": 0,
+            "reachable": true,
+            "accessCell": [
+              1,
+              1
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 3
+          }
+        ],
+        "aisles": [
+          {
+            "id": "V0_0",
+            "orientation": "vertical",
+            "cellCount": 6,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                0,
+                1
+              ],
+              [
+                1,
+                0,
+                1
+              ],
+              [
+                2,
+                0,
+                1
+              ]
+            ]
+          },
+          {
+            "id": "V4_0",
+            "orientation": "vertical",
+            "cellCount": 6,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k1",
+            "runs": [
+              [
+                0,
+                4,
+                5
+              ],
+              [
+                1,
+                4,
+                5
+              ],
+              [
+                2,
+                4,
+                5
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "access-long-side-tie-by-node-id",
+      "description": "5 x 5 grid without entrance, shelf at (1,1), 3 x 1, no accessAngle. Ring: 3 cells above, 3 below, (0,1) and (4,1). Long sides are top and bottom: 6 candidates. Cells (2,0) and (2,2) are equally near the centre (2.5,1.5); node ids 2 and 12, so [2,0]. reachable is false (no entrance).",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 5,
+          "height": 5
+        },
+        "elements": [
+          {
+            "type": "shelf",
+            "x": 1,
+            "y": 1,
+            "width": 3,
+            "height": 1
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 5,
+          "rows": 5,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          ".....",
+          ".###.",
+          ".....",
+          ".....",
+          "....."
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 22,
+            "firstCell": [
+              0,
+              0
+            ]
+          }
+        ],
+        "entrances": [],
+        "targets": [
+          {
+            "index": 0,
+            "reachable": false,
+            "accessCell": [
+              2,
+              0
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 6
+          }
+        ],
+        "aisles": [
+          {
+            "id": "H1_0",
+            "orientation": "horizontal",
+            "cellCount": 3,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                1,
+                3
+              ]
+            ]
+          },
+          {
+            "id": "V0_1",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                1,
+                0,
+                0
+              ]
+            ]
+          },
+          {
+            "id": "V4_1",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                1,
+                4,
+                4
+              ]
+            ]
+          },
+          {
+            "id": "H1_2",
+            "orientation": "horizontal",
+            "cellCount": 9,
+            "minWidth": 3,
+            "maxWidth": 3,
+            "componentId": "k0",
+            "runs": [
+              [
+                2,
+                1,
+                3
+              ],
+              [
+                3,
+                1,
+                3
+              ],
+              [
+                4,
+                1,
+                3
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "access-angle-0-90-180-270",
+      "description": "17 x 5 grid, four 3 x 1 shelves at y = 2 and x = 1, 5, 9, 13 with accessAngle 0, 90, 180, 270 (0 top, 1 right, 2 bottom, 3 left). Preferred cells: top (1..3,1) nearest to the centre (2.5,2.5) is (2,1) with 3 candidates; right (8,2) only; bottom row 3 cells (9..11,3), nearest to (10.5,2.5) is (10,3), 3 candidates; left (12,2) only.",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 17,
+          "height": 5
+        },
+        "elements": [
+          {
+            "type": "shelf",
+            "x": 1,
+            "y": 2,
+            "width": 3,
+            "height": 1,
+            "accessAngle": 0
+          },
+          {
+            "type": "shelf",
+            "x": 5,
+            "y": 2,
+            "width": 3,
+            "height": 1,
+            "accessAngle": 90
+          },
+          {
+            "type": "shelf",
+            "x": 9,
+            "y": 2,
+            "width": 3,
+            "height": 1,
+            "accessAngle": 180
+          },
+          {
+            "type": "shelf",
+            "x": 13,
+            "y": 2,
+            "width": 3,
+            "height": 1,
+            "accessAngle": 270
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 17,
+          "rows": 5,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          ".................",
+          ".................",
+          ".###.###.###.###.",
+          ".................",
+          "................."
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 73,
+            "firstCell": [
+              0,
+              0
+            ]
+          }
+        ],
+        "entrances": [],
+        "targets": [
+          {
+            "index": 0,
+            "reachable": false,
+            "accessCell": [
+              2,
+              1
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 3
+          },
+          {
+            "index": 1,
+            "reachable": false,
+            "accessCell": [
+              8,
+              2
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 1
+          },
+          {
+            "index": 2,
+            "reachable": false,
+            "accessCell": [
+              10,
+              3
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 3
+          },
+          {
+            "index": 3,
+            "reachable": false,
+            "accessCell": [
+              12,
+              2
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 1
+          }
+        ],
+        "aisles": [
+          {
+            "id": "H1_0",
+            "orientation": "horizontal",
+            "cellCount": 6,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                1,
+                3
+              ],
+              [
+                1,
+                1,
+                3
+              ]
+            ]
+          },
+          {
+            "id": "H5_0",
+            "orientation": "horizontal",
+            "cellCount": 6,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                5,
+                7
+              ],
+              [
+                1,
+                5,
+                7
+              ]
+            ]
+          },
+          {
+            "id": "H9_0",
+            "orientation": "horizontal",
+            "cellCount": 6,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                9,
+                11
+              ],
+              [
+                1,
+                9,
+                11
+              ]
+            ]
+          },
+          {
+            "id": "H13_0",
+            "orientation": "horizontal",
+            "cellCount": 6,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                13,
+                15
+              ],
+              [
+                1,
+                13,
+                15
+              ]
+            ]
+          },
+          {
+            "id": "V0_2",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                2,
+                0,
+                0
+              ]
+            ]
+          },
+          {
+            "id": "V4_2",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                2,
+                4,
+                4
+              ]
+            ]
+          },
+          {
+            "id": "V8_2",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                2,
+                8,
+                8
+              ]
+            ]
+          },
+          {
+            "id": "V12_2",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                2,
+                12,
+                12
+              ]
+            ]
+          },
+          {
+            "id": "V16_2",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                2,
+                16,
+                16
+              ]
+            ]
+          },
+          {
+            "id": "H1_3",
+            "orientation": "horizontal",
+            "cellCount": 6,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                3,
+                1,
+                3
+              ],
+              [
+                4,
+                1,
+                3
+              ]
+            ]
+          },
+          {
+            "id": "H5_3",
+            "orientation": "horizontal",
+            "cellCount": 6,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                3,
+                5,
+                7
+              ],
+              [
+                4,
+                5,
+                7
+              ]
+            ]
+          },
+          {
+            "id": "H9_3",
+            "orientation": "horizontal",
+            "cellCount": 6,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                3,
+                9,
+                11
+              ],
+              [
+                4,
+                9,
+                11
+              ]
+            ]
+          },
+          {
+            "id": "H13_3",
+            "orientation": "horizontal",
+            "cellCount": 6,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                3,
+                13,
+                15
+              ],
+              [
+                4,
+                13,
+                15
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "access-angle-rounding-and-wrap",
+      "description": "13 x 5 grid, three 3 x 1 shelves at y = 2, x = 1, 5, 9. accessAngle 45 gives round(0.5) = 1 (right, half rounds up): the shelf at x = 1 uses the right cell (4,2). accessAngle 315 gives round(3.5) = 4, mod 4 = 0 (top): the shelf at x = 5 uses (6,1), the top cell nearest to its centre. accessAngle -90 wraps to 270 (left): shelf at x = 9 uses (8,2).",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 13,
+          "height": 5
+        },
+        "elements": [
+          {
+            "type": "shelf",
+            "x": 1,
+            "y": 2,
+            "width": 3,
+            "height": 1,
+            "accessAngle": 45
+          },
+          {
+            "type": "shelf",
+            "x": 5,
+            "y": 2,
+            "width": 3,
+            "height": 1,
+            "accessAngle": 315
+          },
+          {
+            "type": "shelf",
+            "x": 9,
+            "y": 2,
+            "width": 3,
+            "height": 1,
+            "accessAngle": -90
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 13,
+          "rows": 5,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          ".............",
+          ".............",
+          ".###.###.###.",
+          ".............",
+          "............."
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 56,
+            "firstCell": [
+              0,
+              0
+            ]
+          }
+        ],
+        "entrances": [],
+        "targets": [
+          {
+            "index": 0,
+            "reachable": false,
+            "accessCell": [
+              4,
+              2
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 1
+          },
+          {
+            "index": 1,
+            "reachable": false,
+            "accessCell": [
+              6,
+              1
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 3
+          },
+          {
+            "index": 2,
+            "reachable": false,
+            "accessCell": [
+              8,
+              2
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 1
+          }
+        ],
+        "aisles": [
+          {
+            "id": "H1_0",
+            "orientation": "horizontal",
+            "cellCount": 6,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                1,
+                3
+              ],
+              [
+                1,
+                1,
+                3
+              ]
+            ]
+          },
+          {
+            "id": "H5_0",
+            "orientation": "horizontal",
+            "cellCount": 6,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                5,
+                7
+              ],
+              [
+                1,
+                5,
+                7
+              ]
+            ]
+          },
+          {
+            "id": "H9_0",
+            "orientation": "horizontal",
+            "cellCount": 6,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                9,
+                11
+              ],
+              [
+                1,
+                9,
+                11
+              ]
+            ]
+          },
+          {
+            "id": "V0_2",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                2,
+                0,
+                0
+              ]
+            ]
+          },
+          {
+            "id": "V4_2",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                2,
+                4,
+                4
+              ]
+            ]
+          },
+          {
+            "id": "V8_2",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                2,
+                8,
+                8
+              ]
+            ]
+          },
+          {
+            "id": "V12_2",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                2,
+                12,
+                12
+              ]
+            ]
+          },
+          {
+            "id": "H1_3",
+            "orientation": "horizontal",
+            "cellCount": 6,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                3,
+                1,
+                3
+              ],
+              [
+                4,
+                1,
+                3
+              ]
+            ]
+          },
+          {
+            "id": "H5_3",
+            "orientation": "horizontal",
+            "cellCount": 6,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                3,
+                5,
+                7
+              ],
+              [
+                4,
+                5,
+                7
+              ]
+            ]
+          },
+          {
+            "id": "H9_3",
+            "orientation": "horizontal",
+            "cellCount": 6,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                3,
+                9,
+                11
+              ],
+              [
+                4,
+                9,
+                11
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "access-angle-into-blocked-side-falls-back",
+      "description": "5 x 3 grid, shelf at (1,0), 3 x 1, accessAngle 0 (top). The top side lies outside the grid, so no pool cell is on it; the rule falls back to the long sides top and bottom: only the bottom cells (1,1), (2,1), (3,1) exist, 3 candidates; nearest to the centre (2.5,0.5) is (2,1).",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 5,
+          "height": 3
+        },
+        "elements": [
+          {
+            "type": "shelf",
+            "x": 1,
+            "y": 0,
+            "width": 3,
+            "height": 1,
+            "accessAngle": 0
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 5,
+          "rows": 3,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          ".###.",
+          ".....",
+          "....."
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 12,
+            "firstCell": [
+              0,
+              0
+            ]
+          }
+        ],
+        "entrances": [],
+        "targets": [
+          {
+            "index": 0,
+            "reachable": false,
+            "accessCell": [
+              2,
+              1
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 3
+          }
+        ],
+        "aisles": [
+          {
+            "id": "V0_0",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                0,
+                0
+              ]
+            ]
+          },
+          {
+            "id": "V4_0",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                4,
+                4
+              ]
+            ]
+          },
+          {
+            "id": "H1_1",
+            "orientation": "horizontal",
+            "cellCount": 6,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                1,
+                1,
+                3
+              ],
+              [
+                2,
+                1,
+                3
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "non-shelf-target-by-category",
+      "description": "11 x 3 grid. Targets are blocking elements of type shelf, or other blocking non-wall elements with a non-empty category part before the first slash. idx 0 counter (1,1) category dairy/1: target; idx 1 cooler (3,1) without category: no; idx 2 cooler (5,1) category /x: no (empty part before the slash); idx 3 wall (7,1) category dairy/2: no; idx 4 freezer (9,1) category frozen: target. 1 x 1 footprints use all four sides, all ring cells are 1 m from the centre, the smallest node id wins: counter [1,0], freezer [9,0], 4 candidates each.",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 11,
+          "height": 3
+        },
+        "elements": [
+          {
+            "type": "counter",
+            "x": 1,
+            "y": 1,
+            "width": 1,
+            "height": 1,
+            "category": "dairy/1"
+          },
+          {
+            "type": "cooler",
+            "x": 3,
+            "y": 1,
+            "width": 1,
+            "height": 1
+          },
+          {
+            "type": "cooler",
+            "x": 5,
+            "y": 1,
+            "width": 1,
+            "height": 1,
+            "category": "/x"
+          },
+          {
+            "type": "wall",
+            "x": 7,
+            "y": 1,
+            "width": 1,
+            "height": 1,
+            "category": "dairy/2"
+          },
+          {
+            "type": "freezer",
+            "x": 9,
+            "y": 1,
+            "width": 1,
+            "height": 1,
+            "category": "frozen"
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 11,
+          "rows": 3,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          "...........",
+          ".#.#.#.#.#.",
+          "..........."
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 28,
+            "firstCell": [
+              0,
+              0
+            ]
+          }
+        ],
+        "entrances": [],
+        "targets": [
+          {
+            "index": 0,
+            "reachable": false,
+            "accessCell": [
+              1,
+              0
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 4
+          },
+          {
+            "index": 4,
+            "reachable": false,
+            "accessCell": [
+              9,
+              0
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 4
+          }
+        ],
+        "aisles": [
+          {
+            "id": "H1_0",
+            "orientation": "horizontal",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                1,
+                1
+              ]
+            ]
+          },
+          {
+            "id": "H3_0",
+            "orientation": "horizontal",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                3,
+                3
+              ]
+            ]
+          },
+          {
+            "id": "H5_0",
+            "orientation": "horizontal",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                5,
+                5
+              ]
+            ]
+          },
+          {
+            "id": "H7_0",
+            "orientation": "horizontal",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                7,
+                7
+              ]
+            ]
+          },
+          {
+            "id": "H9_0",
+            "orientation": "horizontal",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                9,
+                9
+              ]
+            ]
+          },
+          {
+            "id": "V0_1",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                1,
+                0,
+                0
+              ]
+            ]
+          },
+          {
+            "id": "V2_1",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                1,
+                2,
+                2
+              ]
+            ]
+          },
+          {
+            "id": "V4_1",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                1,
+                4,
+                4
+              ]
+            ]
+          },
+          {
+            "id": "V6_1",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                1,
+                6,
+                6
+              ]
+            ]
+          },
+          {
+            "id": "V8_1",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                1,
+                8,
+                8
+              ]
+            ]
+          },
+          {
+            "id": "V10_1",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                1,
+                10,
+                10
+              ]
+            ]
+          },
+          {
+            "id": "H1_2",
+            "orientation": "horizontal",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                2,
+                1,
+                1
+              ]
+            ]
+          },
+          {
+            "id": "H3_2",
+            "orientation": "horizontal",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                2,
+                3,
+                3
+              ]
+            ]
+          },
+          {
+            "id": "H5_2",
+            "orientation": "horizontal",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                2,
+                5,
+                5
+              ]
+            ]
+          },
+          {
+            "id": "H7_2",
+            "orientation": "horizontal",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                2,
+                7,
+                7
+              ]
+            ]
+          },
+          {
+            "id": "H9_2",
+            "orientation": "horizontal",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                2,
+                9,
+                9
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "wall-never-a-target",
+      "description": "3 x 3 grid with a wall at (1,1), category dairy/1: walls are never targets, so the target list is empty.",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 3,
+          "height": 3
+        },
+        "elements": [
+          {
+            "type": "wall",
+            "x": 1,
+            "y": 1,
+            "width": 1,
+            "height": 1,
+            "category": "dairy/1"
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 3,
+          "rows": 3,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          "...",
+          ".#.",
+          "..."
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 8,
+            "firstCell": [
+              0,
+              0
+            ]
+          }
+        ],
+        "entrances": [],
+        "targets": [],
+        "aisles": [
+          {
+            "id": "H1_0",
+            "orientation": "horizontal",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                1,
+                1
+              ]
+            ]
+          },
+          {
+            "id": "V0_1",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                1,
+                0,
+                0
+              ]
+            ]
+          },
+          {
+            "id": "V2_1",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                1,
+                2,
+                2
+              ]
+            ]
+          },
+          {
+            "id": "H1_2",
+            "orientation": "horizontal",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                2,
+                1,
+                1
+              ]
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "status": 429,
+  "error": "Zu viele Anfragen. Bitte später erneut versuchen.",
+  "method": "POST",
+  "path": "/api/mobile/upsell/plan",
+  "timestamp": "2026-12-05T10:00:00Z",
+  "type": "about:blank",
+  "title": "Zu viele Anfragen",
+  "detail": "Zu viele Anfragen. Bitte später erneut versuchen.",
+  "instance": "/api/mobile/upsell/plan",
+  "code": "RATE_LIMITED"
+}

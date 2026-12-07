@@ -2,15 +2,11 @@ import IndooroModels
 import Foundation
 import Combine
 import CoreGraphics
+#if canImport(simd)
 import simd
+#endif
 import IndooroNavigation
 import IndooroPersistence
-
-private struct ResolvedShoppingShelf {
-    let id: Int64
-    let title: String
-    let mapPoint: CGPoint
-}
 
 private func normalizedShoppingNote(_ rawNote: String?) -> String? {
     guard let rawNote else {
@@ -97,197 +93,6 @@ private func movedItems<T>(_ items: [T], fromOffsets: IndexSet, toOffset: Int) -
     let insertionIndex = min(max(0, adjustedOffset), reordered.count)
     reordered.insert(contentsOf: movingItems, at: insertionIndex)
     return reordered
-}
-
-/// Aufgeloeste Liste: Stopps (ungeordnet, in Listenreihenfolge), unaufloesbare und erledigte Artikel.
-struct ResolvedShoppingList {
-    let listID: UUID
-    let listName: String
-    let stops: [ShoppingStop]
-    let unresolvedItems: [ShoppingListItem]
-    let completedItems: [ShoppingListItem]
-    let totalStopCount: Int
-    let totalProductCount: Int
-}
-
-extension ShoppingRouteMode {
-    var planningMode: TourPlanningMode {
-        self == .optimized ? .optimized : .listOrder
-    }
-}
-
-extension ShoppingStop {
-    var planStop: TourPlanStop {
-        TourPlanStop(id: id, title: title, mapPoint: SIMD2<Float>(mapPoint), orderSeed: orderSeed)
-    }
-}
-
-enum ShoppingStopResolver {
-    /// Loest die offenen Artikel zu Stopps auf, ohne zu ordnen oder zu planen.
-    static func resolve(for list: ShoppingList, layoutElements: [LayoutElement]) -> ResolvedShoppingList {
-        let completedItems = list.items
-            .filter { $0.status.isCompleted }
-            .sorted { $0.updatedAt > $1.updatedAt }
-
-        let openItems = list.items
-            .filter { $0.status == .open }
-            .sorted(by: ShoppingListItem.sortByListOrder)
-
-        var grouped: [String: (shelf: ResolvedShoppingShelf, items: [ShoppingListItem])] = [:]
-        var unresolvedItems: [ShoppingListItem] = []
-
-        for item in openItems {
-            guard let layoutCode = item.layoutCode,
-                  let shelf = resolveShelf(for: layoutCode, elements: layoutElements) else {
-                unresolvedItems.append(item)
-                continue
-            }
-
-            let key = "shelf-\(shelf.id)"
-            if grouped[key] == nil {
-                grouped[key] = (shelf, [])
-            }
-            grouped[key]?.items.append(item)
-        }
-
-        let stops = grouped.values.map { bucket in
-            ShoppingStop(
-                id: "shelf-\(bucket.shelf.id)",
-                shelfID: bucket.shelf.id,
-                title: bucket.shelf.title,
-                mapPoint: bucket.shelf.mapPoint,
-                items: bucket.items.sorted(by: ShoppingListItem.sortByListOrder),
-                orderSeed: bucket.items.map(\.effectiveSortOrder).min() ?? 0
-            )
-        }
-
-        let totalStopCount = Set<Int64>(
-            list.items.compactMap { item in
-                guard let layoutCode = item.layoutCode else {
-                    return nil
-                }
-                return resolveShelf(for: layoutCode, elements: layoutElements)?.id
-            }
-        ).count
-
-        return ResolvedShoppingList(
-            listID: list.id,
-            listName: list.name,
-            stops: listOrdered(stops),
-            unresolvedItems: unresolvedItems,
-            completedItems: completedItems,
-            totalStopCount: totalStopCount,
-            totalProductCount: list.items.reduce(0) { $0 + $1.quantity }
-        )
-    }
-
-    /// Stopps in Listenreihenfolge (orderSeed, Titel).
-    static func listOrdered(_ stops: [ShoppingStop]) -> [ShoppingStop] {
-        let byID = Dictionary(stops.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        return TourPlanner.listOrder(stops.map(\.planStop)).compactMap { byID[$0.id] }
-    }
-
-    /// Planungsstart: projizierte Position, sonst Mitte des Eingangs, sonst `nil` (Listenreihenfolge).
-    static func planningStart(position: CGPoint?, layoutElements: [LayoutElement]) -> SIMD2<Float>? {
-        if let position {
-            return SIMD2<Float>(position)
-        }
-        return entrancePoint(in: layoutElements)
-    }
-
-    static func entrancePoint(in layoutElements: [LayoutElement]) -> SIMD2<Float>? {
-        guard let entrance = layoutElements.first(where: { $0.type == "entrance" }) else {
-            return nil
-        }
-        return SIMD2<Float>(
-            Float(entrance.x + (entrance.width ?? 1) / 2),
-            Float(entrance.y + (entrance.height ?? 1) / 2)
-        )
-    }
-
-    /// Ordnet Stopps mit dem `TourPlanner` (nur bei Planungsereignissen aufrufen).
-    static func orderedStops(
-        _ stops: [ShoppingStop],
-        start: SIMD2<Float>?,
-        graph: IndoorGraph?,
-        mode: ShoppingRouteMode
-    ) -> [ShoppingStop] {
-        let byID = Dictionary(stops.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let ordered = TourPlanner.order(
-            stops: stops.map(\.planStop),
-            start: start,
-            graph: graph,
-            mode: mode.planningMode
-        )
-        return ordered.compactMap { byID[$0.id] }
-    }
-
-    static func makeSnapshot(
-        from resolved: ResolvedShoppingList,
-        routeMode: ShoppingRouteMode,
-        orderedStops: [ShoppingStop]
-    ) -> ShoppingRouteSnapshot {
-        ShoppingRouteSnapshot(
-            listID: resolved.listID,
-            listName: resolved.listName,
-            routeMode: routeMode,
-            orderedStops: orderedStops,
-            unresolvedItems: resolved.unresolvedItems,
-            completedItems: resolved.completedItems,
-            totalStopCount: resolved.totalStopCount,
-            totalProductCount: resolved.totalProductCount
-        )
-    }
-
-    /// Vorschau fuer Listen ohne Tour: plant einmal ab Start (projizierte Position, sonst Eingang).
-    static func makeSnapshot(
-        for list: ShoppingList,
-        routeMode: ShoppingRouteMode,
-        userPosition: CGPoint?,
-        graph: IndoorGraph?,
-        layoutElements: [LayoutElement]
-    ) -> ShoppingRouteSnapshot {
-        let resolved = resolve(for: list, layoutElements: layoutElements)
-        let ordered = orderedStops(
-            resolved.stops,
-            start: planningStart(position: userPosition, layoutElements: layoutElements),
-            graph: graph,
-            mode: routeMode
-        )
-        return makeSnapshot(from: resolved, routeMode: routeMode, orderedStops: ordered)
-    }
-
-    private static func resolveShelf(
-        for layoutCode: String,
-        elements: [LayoutElement]
-    ) -> ResolvedShoppingShelf? {
-        let shelf = elements.first { $0.type != "beacon" && $0.matchesProductLayoutCode(layoutCode) }
-
-        guard let shelf else {
-            return nil
-        }
-
-        let titleBase = shelf.label?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let title: String
-        if let titleBase, !titleBase.isEmpty {
-            title = titleBase
-        } else if let categoryCode = shelf.resolvedCategoryCode {
-            title = "Regal \(categoryCode)"
-        } else if let category = shelf.categoryBase {
-            title = "Regal \(category)"
-        } else {
-            title = "Regal"
-        }
-
-        return ResolvedShoppingShelf(
-            id: shelf.id,
-            title: title,
-            mapPoint: CGPoint(
-                x: shelf.x + (shelf.width ?? 1) / 2,
-                y: shelf.y + (shelf.height ?? 1) / 2
-            )
-        )
-    }
 }
 
 final class ShoppingListManager: ObservableObject {
@@ -1079,7 +884,12 @@ final class ShoppingSessionManager: ObservableObject {
             return
         }
 
-        let resolved = ShoppingStopResolver.resolve(for: list, layoutElements: beaconManager.shelves)
+        let accessCells = ShelfAccessCells(
+            gridWidth: Int(beaconManager.gridWidth),
+            gridHeight: Int(beaconManager.gridHeight),
+            elements: beaconManager.shelves
+        )
+        let resolved = ShoppingStopResolver.resolve(for: list, layoutElements: beaconManager.shelves, accessCells: accessCells)
 
         guard let session = navigationSession else {
             let ordered = ShoppingStopResolver.orderedStops(

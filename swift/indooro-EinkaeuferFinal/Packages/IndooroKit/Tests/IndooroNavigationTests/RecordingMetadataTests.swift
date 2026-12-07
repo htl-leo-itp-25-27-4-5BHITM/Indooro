@@ -1,6 +1,9 @@
 import IndooroModels
 import XCTest
+#if canImport(simd)
 import simd
+#endif
+import IndooroNavigationTestKit
 @testable import IndooroNavigation
 
 /// Format indooro-recording/2: `session`, `sync`, `truth.marker` (Roundtrip, Abwaertskompatibilitaet,
@@ -64,6 +67,17 @@ final class RecordingMetadataTests: XCTestCase {
         XCTAssertFalse(RecordingMetadata.isValidSyncLabel("sync-12345"))
         XCTAssertFalse(RecordingMetadata.isValidSyncLabel("Sync-1"))
 
+        // Grammar is judged on Unicode scalars, not grapheme clusters (EP-105).
+        for text in ["M5\u{301}", "M1\u{20E3}", "M12\u{301}", "M5\u{200D}", "M5\n", "M\u{FF15}", "M\u{663}"] {
+            XCTAssertFalse(RecordingMetadata.isValidMarker(text), text.unicodeScalars.map { String($0.value, radix: 16) }.joined(separator: " "))
+        }
+        for text in ["sync-5\u{301}", "sync-1\u{20E3}", "sync-5\n", "sync-\u{FF15}"] {
+            XCTAssertFalse(RecordingMetadata.isValidSyncLabel(text), text.unicodeScalars.map { String($0.value, radix: 16) }.joined(separator: " "))
+        }
+        for text in ["M0", "M999"] { XCTAssertTrue(RecordingMetadata.isValidMarker(text), text) }
+        for text in ["sync-0", "sync-9999"] { XCTAssertTrue(RecordingMetadata.isValidSyncLabel(text), text) }
+        XCTAssertFalse(RecordingMetadata.isValidMarker("M1000"))
+
         XCTAssertEqual(RecordingMetadata.appString(shortVersion: "1.4.0", build: "123"), "1.4.0 (123)")
         XCTAssertEqual(RecordingMetadata.appString(shortVersion: nil, build: nil), "0 (0)")
         XCTAssertEqual(RecordingMetadata.appString(shortVersion: String(repeating: "9", count: 50), build: "1").count, 32)
@@ -98,5 +112,31 @@ final class RecordingMetadataTests: XCTestCase {
         mixed.insert(.sync(SyncRecord(t: first - 100, label: "sync-1")), at: 1)
         mixed.append(.sync(SyncRecord(t: last + 100, label: "sync-2")))
         XCTAssertEqual(NavigationReplay.run(recording: mixed, layout: layout), baseline)
+    }
+
+    /// fix-positioning-pipeline-defects task 4.5: a recorded measured power (`txPower` on an rssi line) survives the
+    /// JSONL round trip and replays with the same reference RSSI as the live precedence yields for that value.
+    func testRecordedMeasuredPowerReplaysWithTheSameReferenceRSSI() throws {
+        let layout = try TestLayouts.demoSupermarket(beaconSpacing: 8)
+        let context = PositioningStrategyContext(layout: layout)
+        let name = try XCTUnwrap(context.beacons.first?.name)
+        var lines: [NavigationRecordLine] = []
+        for index in 0..<6 {
+            lines.append(.measurement(MeasurementRecord(t: 100 + Double(index) * 0.05, source: .rssi, beacon: name, rssi: -59, txPower: -59)))
+        }
+        let parsed = try NavigationRecordLine.parse(jsonl: NavigationRecordLine.jsonl(lines))
+        XCTAssertEqual(parsed, lines)
+
+        let strategy = TrilaterationStrategy(context: context)
+        for case .measurement(let record) in parsed { strategy.observe(BeaconObservation(record)) }
+        _ = strategy.estimate(at: 100.4)
+        let replayed = try XCTUnwrap(strategy.beaconReadings(at: 100.4)[name]).distanceMeters
+
+        // Live: the same value as measured-power byte of the frame (precedence 2) gives the same reference.
+        let reference = ReferenceRSSI.select(layout: nil, advertisedByte: -59, advertisedLevel: nil, default: -72)
+        XCTAssertEqual(reference, -59)
+        let expected = PositioningPipeline.rssiDistance(rssi: -59, txPower: reference, config: context.config.beacon)
+        XCTAssertEqual(expected, 1.0, accuracy: 1e-9)
+        XCTAssertEqual(replayed, expected, accuracy: 1e-6)
     }
 }

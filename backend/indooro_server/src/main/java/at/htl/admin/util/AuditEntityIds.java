@@ -29,6 +29,11 @@ public final class AuditEntityIds {
         return nameBased("category-bulk");
     }
 
+    /** Single entity id of all search index operations (the index name is part of the summary). */
+    public static UUID searchIndex() {
+        return nameBased("search-index");
+    }
+
     static UUID nameBased(String key) {
         return UUID.nameUUIDFromBytes(key.getBytes(StandardCharsets.UTF_8));
     }

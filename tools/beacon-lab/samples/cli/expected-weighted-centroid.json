@@ -1,0 +1,247 @@
+{
+  "format": "indooro-positioning-lab-results/1",
+  "tool": {
+    "name": "Indooro Positioning Lab",
+    "version": "0.1.0",
+    "gitCommit": null
+  },
+  "generatedAt": "2026-01-01T00:00:00.000Z",
+  "hasSyntheticData": true,
+  "campaign": {
+    "id": "cli-campaign",
+    "name": "SYNTHETISCHER Testraum (keine Messung)",
+    "date": "2026-01-01",
+    "market": "",
+    "device": "",
+    "scale": {
+      "metersPerUnit": 1,
+      "confirmed": false,
+      "note": "Indooro-Konvention „1 Zelle = 1 m“ (LAYOUT_CONVENTIONS.md) – vor Ort nicht bestätigt."
+    },
+    "pathLoss": {
+      "rssiAt1m": -72,
+      "pathLossExponent": 2.8,
+      "source": "default"
+    },
+    "beacons": [
+      {
+        "id": "Indooro1",
+        "position": {
+          "x": 2,
+          "y": 1.5
+        },
+        "txPowerDbm": null,
+        "enabled": true
+      },
+      {
+        "id": "Indooro2",
+        "position": {
+          "x": 10,
+          "y": 1.5
+        },
+        "txPowerDbm": null,
+        "enabled": true
+      },
+      {
+        "id": "Indooro3",
+        "position": {
+          "x": 2,
+          "y": 8.5
+        },
+        "txPowerDbm": null,
+        "enabled": true
+      },
+      {
+        "id": "Indooro4",
+        "position": {
+          "x": 10,
+          "y": 8.5
+        },
+        "txPowerDbm": null,
+        "enabled": true
+      }
+    ]
+  },
+  "runs": [
+    {
+      "id": "run-b5de9034aeca",
+      "name": "synthetic-indooro-recording",
+      "kind": "walk",
+      "role": "evaluation",
+      "origin": "synthetic",
+      "samples": 154,
+      "references": 7,
+      "fileName": "synthetic-indooro-recording.jsonl",
+      "sha256": "b5de9034aeca4d3526fcfb55b08a6af2924e090b3c65287e85cb35358be20f9f",
+      "synthetic": null,
+      "recordingOrigin": "unknown",
+      "recordingSource": null,
+      "measuredEvidence": false
+    }
+  ],
+  "results": [
+    {
+      "runId": "run-b5de9034aeca",
+      "runName": "synthetic-indooro-recording",
+      "origin": "synthetic",
+      "configHash": "9cc5bdae",
+      "config": {
+        "algorithm": "weighted-centroid",
+        "params": {
+          "weightExponent": 1,
+          "minBeacons": 1,
+          "rssiThreshold": -100,
+          "topK": 0,
+          "knnK": 3,
+          "knnMissingRssi": -105,
+          "huberDeltaM": 0.85,
+          "distanceClampMinM": 0.35,
+          "distanceClampMaxM": 11
+        },
+        "rssiFilter": {
+          "kind": "none",
+          "window": 5,
+          "alpha": 0.3,
+          "kalmanQ": 1,
+          "kalmanR": 16,
+          "outlier": {
+            "enabled": false,
+            "window": 7,
+            "k": 3
+          }
+        },
+        "temporal": {
+          "kind": "none",
+          "alpha": 0.3,
+          "maxSpeedMps": 0,
+          "kalmanAccelStd": 0.5,
+          "kalmanMeasStd": 3
+        },
+        "stepSec": 1,
+        "windowSec": 2,
+        "staleSec": 3
+      },
+      "options": {
+        "referenceMatching": "hold-or-nearest",
+        "toleranceSec": 1
+      },
+      "metrics": {
+        "unit": "LE",
+        "epochsWithTruth": 16,
+        "validEstimates": 16,
+        "failedEstimates": 0,
+        "failureRate": 0,
+        "mean": 2.0312369419934364,
+        "median": 1.9111462577009624,
+        "rmse": 2.147882264169587,
+        "p90": 2.978489792029763,
+        "p95": 3.3060951338462203,
+        "max": 3.3060951338462203,
+        "within2": 0.5625,
+        "within3": 0.875,
+        "within5": 1
+      },
+      "dynamic": {
+        "unit": "LE",
+        "pairs": 39,
+        "jumps": 4,
+        "jumpRate": 0.10256410256410256,
+        "jumpSpeedThreshold": 2,
+        "meanStepDistance": 1.0357489541449085,
+        "lagSec": null,
+        "stationaryPrecision": 1.208192902701647,
+        "stationaryBias": 2.264504036055651
+      },
+      "warnings": [
+        "Maßstab nicht bestätigt: Fehler sind in Layout-Einheiten (LE), nicht in Metern angegeben; die Schwellen 2/3/5 gelten in LE. Distanzen aus dem Pfadverlustmodell (Meter) werden mit 1 m/LE umgerechnet.",
+        "Nur 16 ausgewertete Epochen (< 100): explorativ, P90/P95 nicht belastbar.",
+        "Synthetische Daten: Ergebnisse gelten nur für die Simulation, nicht für reale Hardware oder Räume."
+      ],
+      "aisle": {
+        "model": {
+          "aisleCount": 20,
+          "cols": 12,
+          "rows": 10,
+          "aisleReach": 3
+        },
+        "unit": "cells",
+        "epochsWithTruth": 16,
+        "truthOutsideAisle": 0,
+        "all": {
+          "epochs": 16,
+          "correct": 5,
+          "wrong": 3,
+          "undecided": 8,
+          "failed": 0,
+          "correctShare": 0.3125,
+          "wrongShare": 0.1875,
+          "undecidedShare": 0.5,
+          "failedShare": 0,
+          "correctCI": {
+            "low": 0.14164435051961052,
+            "high": 0.5559606813326594
+          }
+        },
+        "walking": {
+          "epochs": 11,
+          "correct": 4,
+          "wrong": 3,
+          "undecided": 4,
+          "failed": 0,
+          "correctShare": 0.36363636363636365,
+          "wrongShare": 0.2727272727272727,
+          "undecidedShare": 0.36363636363636365,
+          "failedShare": 0,
+          "correctCI": {
+            "low": 0.15166223614131383,
+            "high": 0.6462032231083628
+          }
+        },
+        "exploratory": true,
+        "note": "Lab-Näherung: Gang-Auswertung auf der Zellen-Gitter-Segmentierung des Layouts (Einheit: Zellen), Wahrheit: SYNTHETISCH. Nur Positionen (Wahrheit und Schätzung), keine Streuung, keine Gangwahrscheinlichkeit; keine Schwelle, kein Urteil."
+      },
+      "computedAt": "2026-01-01T00:00:00.000Z"
+    }
+  ],
+  "limitations": [
+    "Der Bericht enthält synthetische (simulierte) Daten: synthetic-indooro-recording. Diese Werte sind keine Messergebnisse und sagen nichts über das reale Verhalten von Beacons oder Algorithmen aus.",
+    "Maßstab nicht bestätigt: Distanzen und Fehler sind in Layout-Einheiten (LE) angegeben, nicht in Metern. Die Konvention „1 Zelle = 1 m“ wurde vor Ort nicht überprüft.",
+    "Unkalibriert: Das Pfadverlustmodell (Kampagne) ist der Lab-Standardwert und wurde nicht an Messdaten angepasst. Distanzabhängige Verfahren (Trilateration, gewichteter Schwerpunkt) sind davon betroffen.",
+    "Weniger als 100 Epochen mit Referenz – Ergebnis nur explorativ: synthetic-indooro-recording [SYNTHETISCH] / Gewichteter Schwerpunkt (16).",
+    "Nur ein Endgerät verwendet (Gerät nicht angegeben); keine Aussage über Geräteunabhängigkeit.",
+    "Weniger als 3 Läufe pro Bedingung (Laufweg: 1); Wiederholbarkeit nicht belegt.",
+    "Warnung der Auswertung: Maßstab nicht bestätigt: Fehler sind in Layout-Einheiten (LE), nicht in Metern angegeben; die Schwellen 2/3/5 gelten in LE. Distanzen aus dem Pfadverlustmodell (Meter) werden mit 1 m/LE umgerechnet. (synthetic-indooro-recording / Gewichteter Schwerpunkt)",
+    "Warnung der Auswertung: Nur 16 ausgewertete Epochen (< 100): explorativ, P90/P95 nicht belastbar. (synthetic-indooro-recording / Gewichteter Schwerpunkt)",
+    "Warnung der Auswertung: Synthetische Daten: Ergebnisse gelten nur für die Simulation, nicht für reale Hardware oder Räume. (synthetic-indooro-recording / Gewichteter Schwerpunkt)"
+  ],
+  "cli": {
+    "name": "beacon-lab-cli",
+    "version": 1,
+    "engine": "lab-approximation",
+    "engineNote": "Lab-Algorithmen sind Näherungen, keine Portierung der iOS-Schätzer; nicht als Entscheidungsgrundlage geeignet (AD-6).",
+    "resolved": {
+      "algorithm": "weighted-centroid",
+      "origin": "synthetic",
+      "originSource": "flag",
+      "kind": "walk",
+      "kindSource": "default",
+      "scaleConfirmed": false,
+      "unit": "LE",
+      "pathLossSource": "default",
+      "referenceMatching": "hold-or-nearest",
+      "toleranceSec": 1,
+      "simulated": true
+    },
+    "inputs": [
+      {
+        "role": "evaluation",
+        "fileName": "synthetic-indooro-recording.jsonl",
+        "sha256": "b5de9034aeca4d3526fcfb55b08a6af2924e090b3c65287e85cb35358be20f9f"
+      }
+    ],
+    "gates": {
+      "evaluated": [],
+      "passed": true
+    }
+  }
+}

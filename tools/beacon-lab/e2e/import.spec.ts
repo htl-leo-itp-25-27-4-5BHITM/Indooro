@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { SAMPLES, collectErrors, createCampaign, expectNoErrors, goTo, loadDemo } from "./helpers";
+
+const RECORDING_SAMPLES = fileURLToPath(new URL("../../../recording/schema/samples/valid/", import.meta.url));
 
 test.describe("Import-Assistent", () => {
   test("CSV (Langformat): Zuordnung, Vorschau, Prüfung, Übernahme, Laufliste", async ({ page }) => {
@@ -68,6 +71,28 @@ test.describe("Import-Assistent", () => {
     await expect(card).toContainText(/auswertbar|nicht auswertbar/);
     await card.getByTestId("run-toggle").click();
     await expect(card.getByTestId("run-details")).toContainText("Indooro1");
+    expectNoErrors(errors);
+  });
+
+  test("Indooro-Aufnahme /3 (simuliert): Herkunft kommt aus der session-Zeile, Lauf heißt SIMULIERT", async ({ page }) => {
+    const errors = collectErrors(page);
+    await loadDemo(page);
+    await goTo(page, "data");
+    const before = await page.getByTestId("run-card").count();
+    await page.getByTestId("import-wizard").getByTestId("file-input").setInputFiles(join(RECORDING_SAMPLES, "v3-simulated.jsonl"));
+    await expect(page.getByTestId("detected-format")).toContainText(/Indooro|Aufnahme|JSONL/i);
+    await page.getByTestId("import-name").fill("E2E Aufnahme simuliert");
+    await page.getByTestId("import-check").click();
+    await expect(page.getByTestId("import-result")).toBeVisible();
+    // Vorschlag aus origin: simulated (Benutzer hat das Feld nicht angefasst)
+    await expect(page.getByTestId("import-origin")).toHaveValue("simulated");
+    await expect(page.getByTestId("import-result")).toContainText(/SIMULIERT, nicht von echten Messungen/);
+    await expect(page.getByTestId("import-accept")).toBeEnabled();
+    await page.getByTestId("import-accept").click();
+    const card = page.getByTestId("run-card").filter({ hasText: "E2E Aufnahme simuliert" });
+    await expect(page.getByTestId("run-card")).toHaveCount(before + 1);
+    await expect(card).toContainText("SIMULIERT");
+    await expect(card).not.toContainText("ECHTDATEN");
     expectNoErrors(errors);
   });
 

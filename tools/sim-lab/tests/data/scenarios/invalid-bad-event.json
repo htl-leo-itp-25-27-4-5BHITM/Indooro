@@ -1,0 +1,19 @@
+{
+ "schema": "indooro-sim-scenario/1",
+ "id": "sample",
+ "layout": {
+  "builtin": "testroom"
+ },
+ "walker": {
+  "kind": "aisle_traverse"
+ },
+ "events": [
+  {
+   "kind": "beacon_dead",
+   "beacon": "SIM01",
+   "fromS": 0,
+   "foo": 1
+  }
+ ],
+ "_expectedPath": "events[0].foo"
+}

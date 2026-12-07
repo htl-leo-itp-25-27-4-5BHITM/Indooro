@@ -1,0 +1,1071 @@
+{
+  "schema": "indooro-reachability-vectors/1",
+  "description": "Reachability findings of LayoutReachabilityAnalyzer (Java) and reachability.ts (TypeScript). Expected values are hand-derived (see each description). x, y are metres rounded to 0.1.",
+  "rule": {
+    "minIsolatedRegionCells": 9,
+    "minAisleWidthM": 1.0,
+    "aisleCorridorMinLengthM": 2.0,
+    "aisleMinGroupSubCells": 16,
+    "subCellSizeM": 0.25,
+    "maxCells": 1000000,
+    "maxAisleGridAreaM2": 250000
+  },
+  "cases": [
+    {
+      "id": "open-room",
+      "description": "12 x 12 m, entrance at the bottom edge, one shelf in free floor: no findings.",
+      "layout": {
+        "gridSize": {
+          "width": 12,
+          "height": 12
+        },
+        "elements": [
+          {
+            "id": "E",
+            "type": "entrance",
+            "x": 5,
+            "y": 11,
+            "width": 2,
+            "height": 1
+          },
+          {
+            "id": "1",
+            "type": "shelf",
+            "category": "110/1",
+            "x": 3,
+            "y": 3,
+            "width": 4,
+            "height": 1
+          }
+        ]
+      },
+      "targetShelfIds": [],
+      "expected": [],
+      "expectedReachability": {
+        "computed": true,
+        "aisleWidthComputed": true,
+        "componentCount": 1
+      }
+    },
+    {
+      "id": "shelf-enclosed",
+      "description": "Shelf 10 (cell 5,5) has walls on all four sides: no ring cell, SHELF_UNREACHABLE; the diagonal cells stay connected to the room.",
+      "layout": {
+        "gridSize": {
+          "width": 12,
+          "height": 12
+        },
+        "elements": [
+          {
+            "id": "E",
+            "type": "entrance",
+            "x": 5,
+            "y": 11,
+            "width": 2,
+            "height": 1
+          },
+          {
+            "id": "10",
+            "type": "shelf",
+            "category": "110/1",
+            "x": 5,
+            "y": 5,
+            "width": 1,
+            "height": 1
+          },
+          {
+            "id": "11",
+            "type": "wall",
+            "x": 4,
+            "y": 5,
+            "width": 1,
+            "height": 1
+          },
+          {
+            "id": "12",
+            "type": "wall",
+            "x": 6,
+            "y": 5,
+            "width": 1,
+            "height": 1
+          },
+          {
+            "id": "13",
+            "type": "wall",
+            "x": 5,
+            "y": 4,
+            "width": 1,
+            "height": 1
+          },
+          {
+            "id": "14",
+            "type": "wall",
+            "x": 5,
+            "y": 6,
+            "width": 1,
+            "height": 1
+          }
+        ]
+      },
+      "targetShelfIds": [],
+      "expected": [
+        {
+          "code": "SHELF_UNREACHABLE",
+          "severity": "BLOCKING",
+          "elementId": "10",
+          "x": 5.5,
+          "y": 5.5,
+          "componentId": null,
+          "bounds": {
+            "minX": 5,
+            "minY": 5,
+            "maxX": 6,
+            "maxY": 6
+          },
+          "elementIds": [
+            "10"
+          ]
+        }
+      ],
+      "expectedReachability": {
+        "computed": true,
+        "componentCount": 1
+      }
+    },
+    {
+      "id": "wall-splits-store",
+      "description": "20 x 10 m, full-height wall at x = 10, entrance left: shelf 2 on the right is unreachable, the right region (86 cells, centroid 15.5/5.1) is WARNING without target shelves.",
+      "layout": {
+        "gridSize": {
+          "width": 20,
+          "height": 10
+        },
+        "elements": [
+          {
+            "id": "E",
+            "type": "entrance",
+            "x": 2,
+            "y": 9,
+            "width": 2,
+            "height": 1
+          },
+          {
+            "id": "w",
+            "type": "wall",
+            "x": 10,
+            "y": 0,
+            "width": 1,
+            "height": 10
+          },
+          {
+            "id": "1",
+            "type": "shelf",
+            "category": "110/1",
+            "x": 2,
+            "y": 3,
+            "width": 4,
+            "height": 1
+          },
+          {
+            "id": "2",
+            "type": "shelf",
+            "category": "120/1",
+            "x": 14,
+            "y": 3,
+            "width": 4,
+            "height": 1
+          }
+        ]
+      },
+      "targetShelfIds": [],
+      "expected": [
+        {
+          "code": "SHELF_UNREACHABLE",
+          "severity": "BLOCKING",
+          "elementId": "2",
+          "x": 16.0,
+          "y": 3.5,
+          "componentId": null,
+          "bounds": {
+            "minX": 14,
+            "minY": 3,
+            "maxX": 18,
+            "maxY": 4
+          },
+          "elementIds": [
+            "2"
+          ]
+        },
+        {
+          "code": "WALKABLE_DISCONNECTED",
+          "severity": "WARNING",
+          "elementId": null,
+          "x": 15.5,
+          "y": 5.1,
+          "componentId": "C2",
+          "bounds": {
+            "minX": 11,
+            "minY": 0,
+            "maxX": 20,
+            "maxY": 10
+          },
+          "elementIds": [
+            "2"
+          ]
+        }
+      ],
+      "expectedReachability": {
+        "computed": true,
+        "componentCount": 2
+      }
+    },
+    {
+      "id": "wall-splits-store-target",
+      "description": "Same layout, shelf 2 is a target shelf (a product points to it): the region becomes BLOCKING.",
+      "layout": {
+        "gridSize": {
+          "width": 20,
+          "height": 10
+        },
+        "elements": [
+          {
+            "id": "E",
+            "type": "entrance",
+            "x": 2,
+            "y": 9,
+            "width": 2,
+            "height": 1
+          },
+          {
+            "id": "w",
+            "type": "wall",
+            "x": 10,
+            "y": 0,
+            "width": 1,
+            "height": 10
+          },
+          {
+            "id": "1",
+            "type": "shelf",
+            "category": "110/1",
+            "x": 2,
+            "y": 3,
+            "width": 4,
+            "height": 1
+          },
+          {
+            "id": "2",
+            "type": "shelf",
+            "category": "120/1",
+            "x": 14,
+            "y": 3,
+            "width": 4,
+            "height": 1
+          }
+        ]
+      },
+      "targetShelfIds": [
+        "2"
+      ],
+      "expected": [
+        {
+          "code": "SHELF_UNREACHABLE",
+          "severity": "BLOCKING",
+          "elementId": "2",
+          "x": 16.0,
+          "y": 3.5,
+          "componentId": null,
+          "bounds": {
+            "minX": 14,
+            "minY": 3,
+            "maxX": 18,
+            "maxY": 4
+          },
+          "elementIds": [
+            "2"
+          ]
+        },
+        {
+          "code": "WALKABLE_DISCONNECTED",
+          "severity": "BLOCKING",
+          "elementId": null,
+          "x": 15.5,
+          "y": 5.1,
+          "componentId": "C2",
+          "bounds": {
+            "minX": 11,
+            "minY": 0,
+            "maxX": 20,
+            "maxY": 10
+          },
+          "elementIds": [
+            "2"
+          ]
+        }
+      ],
+      "expectedReachability": {
+        "computed": true,
+        "componentCount": 2
+      }
+    },
+    {
+      "id": "entrance-blocked-by-shelf",
+      "description": "8 x 8 m, a shelf covers the entrance and its one-cell margin (x 2..5, y 6..7): ENTRANCE_NOT_CONNECTED; no component is in the reference set, so shelf 1 is unreachable and the 56-cell floor is a WARNING region.",
+      "layout": {
+        "gridSize": {
+          "width": 8,
+          "height": 8
+        },
+        "elements": [
+          {
+            "id": "E",
+            "type": "entrance",
+            "x": 3,
+            "y": 7,
+            "width": 2,
+            "height": 1
+          },
+          {
+            "id": "1",
+            "type": "shelf",
+            "category": "110/1",
+            "x": 2,
+            "y": 6,
+            "width": 4,
+            "height": 2
+          }
+        ]
+      },
+      "targetShelfIds": [],
+      "expected": [
+        {
+          "code": "SHELF_UNREACHABLE",
+          "severity": "BLOCKING",
+          "elementId": "1",
+          "x": 4.0,
+          "y": 7.0,
+          "componentId": null,
+          "bounds": {
+            "minX": 2,
+            "minY": 6,
+            "maxX": 6,
+            "maxY": 8
+          },
+          "elementIds": [
+            "1"
+          ]
+        },
+        {
+          "code": "WALKABLE_DISCONNECTED",
+          "severity": "WARNING",
+          "elementId": null,
+          "x": 4.0,
+          "y": 3.6,
+          "componentId": "C1",
+          "bounds": {
+            "minX": 0,
+            "minY": 0,
+            "maxX": 8,
+            "maxY": 8
+          },
+          "elementIds": [
+            "1"
+          ]
+        },
+        {
+          "code": "ENTRANCE_NOT_CONNECTED",
+          "severity": "BLOCKING",
+          "elementId": "E",
+          "x": 4.0,
+          "y": 7.5,
+          "componentId": null,
+          "bounds": {
+            "minX": 3,
+            "minY": 7,
+            "maxX": 5,
+            "maxY": 8
+          },
+          "elementIds": [
+            "E"
+          ]
+        }
+      ],
+      "expectedReachability": {
+        "computed": true,
+        "componentCount": 1
+      }
+    },
+    {
+      "id": "aisle-gap-half-metre",
+      "description": "20 x 12 m, two shelves 6 m long; shelf 2 starts at x = 6.6, which the 0.25 m sub-raster rounds to 6.5: a 0.5 m wide, 6 m long gap (48 sub-cells) is AISLE_TOO_NARROW.",
+      "layout": {
+        "gridSize": {
+          "width": 20,
+          "height": 12
+        },
+        "elements": [
+          {
+            "id": "E",
+            "type": "entrance",
+            "x": 9,
+            "y": 11,
+            "width": 2,
+            "height": 1
+          },
+          {
+            "id": "1",
+            "type": "shelf",
+            "category": "110/1",
+            "x": 4,
+            "y": 4,
+            "width": 2,
+            "height": 6
+          },
+          {
+            "id": "2",
+            "type": "shelf",
+            "category": "110/2",
+            "x": 6.6,
+            "y": 4,
+            "width": 2,
+            "height": 6
+          }
+        ]
+      },
+      "targetShelfIds": [],
+      "expected": [
+        {
+          "code": "AISLE_TOO_NARROW",
+          "severity": "WARNING",
+          "elementId": null,
+          "x": 6.3,
+          "y": 7.0,
+          "componentId": null,
+          "bounds": {
+            "minX": 6.0,
+            "minY": 4.0,
+            "maxX": 6.5,
+            "maxY": 10.0
+          },
+          "elementIds": [
+            "1",
+            "2"
+          ]
+        }
+      ],
+      "expectedReachability": {
+        "computed": true,
+        "aisleWidthComputed": true,
+        "componentCount": 1
+      }
+    },
+    {
+      "id": "aisle-two-metres",
+      "description": "Same two shelves with a 2 m aisle between them: no finding.",
+      "layout": {
+        "gridSize": {
+          "width": 20,
+          "height": 12
+        },
+        "elements": [
+          {
+            "id": "E",
+            "type": "entrance",
+            "x": 9,
+            "y": 11,
+            "width": 2,
+            "height": 1
+          },
+          {
+            "id": "1",
+            "type": "shelf",
+            "category": "110/1",
+            "x": 4,
+            "y": 4,
+            "width": 2,
+            "height": 6
+          },
+          {
+            "id": "2",
+            "type": "shelf",
+            "category": "110/2",
+            "x": 8,
+            "y": 4,
+            "width": 2,
+            "height": 6
+          }
+        ]
+      },
+      "targetShelfIds": [],
+      "expected": [],
+      "expectedReachability": {
+        "computed": true,
+        "aisleWidthComputed": true,
+        "componentCount": 1
+      }
+    },
+    {
+      "id": "access-angle-into-wall",
+      "description": "Shelf 1 has accessAngle 0 (top side), the cells above it are covered by a wall; the bottom side is free: SHELF_ACCESS_BLOCKED, no SHELF_UNREACHABLE.",
+      "layout": {
+        "gridSize": {
+          "width": 12,
+          "height": 12
+        },
+        "elements": [
+          {
+            "id": "E",
+            "type": "entrance",
+            "x": 5,
+            "y": 11,
+            "width": 2,
+            "height": 1
+          },
+          {
+            "id": "1",
+            "type": "shelf",
+            "category": "110/1",
+            "x": 4,
+            "y": 4,
+            "width": 4,
+            "height": 1,
+            "accessAngle": 0
+          },
+          {
+            "id": "w",
+            "type": "wall",
+            "x": 4,
+            "y": 3,
+            "width": 4,
+            "height": 1
+          }
+        ]
+      },
+      "targetShelfIds": [],
+      "expected": [
+        {
+          "code": "SHELF_ACCESS_BLOCKED",
+          "severity": "WARNING",
+          "elementId": "1",
+          "x": 6.0,
+          "y": 4.5,
+          "componentId": null,
+          "bounds": {
+            "minX": 4,
+            "minY": 4,
+            "maxX": 8,
+            "maxY": 5
+          },
+          "elementIds": [
+            "1"
+          ]
+        }
+      ],
+      "expectedReachability": {
+        "computed": true,
+        "componentCount": 1
+      }
+    },
+    {
+      "id": "pocket-three-cells",
+      "description": "Three walkable cells in the top left corner enclosed by two walls: smaller than 9 cells, ignored.",
+      "layout": {
+        "gridSize": {
+          "width": 10,
+          "height": 10
+        },
+        "elements": [
+          {
+            "id": "E",
+            "type": "entrance",
+            "x": 4,
+            "y": 9,
+            "width": 2,
+            "height": 1
+          },
+          {
+            "id": "w1",
+            "type": "wall",
+            "x": 0,
+            "y": 1,
+            "width": 3,
+            "height": 1
+          },
+          {
+            "id": "w2",
+            "type": "wall",
+            "x": 3,
+            "y": 0,
+            "width": 1,
+            "height": 1
+          }
+        ]
+      },
+      "targetShelfIds": [],
+      "expected": [],
+      "expectedReachability": {
+        "computed": true,
+        "componentCount": 2
+      }
+    },
+    {
+      "id": "anchor-does-not-block",
+      "description": "An anchor row across the room does not block: shelf 1 stays reachable.",
+      "layout": {
+        "gridSize": {
+          "width": 8,
+          "height": 8
+        },
+        "elements": [
+          {
+            "id": "E",
+            "type": "entrance",
+            "x": 3,
+            "y": 7,
+            "width": 2,
+            "height": 1
+          },
+          {
+            "id": "a",
+            "type": "anchor",
+            "x": 0,
+            "y": 3,
+            "width": 8,
+            "height": 1
+          },
+          {
+            "id": "1",
+            "type": "shelf",
+            "category": "110/1",
+            "x": 3,
+            "y": 1,
+            "width": 2,
+            "height": 1
+          }
+        ]
+      },
+      "targetShelfIds": [],
+      "expected": [],
+      "expectedReachability": {
+        "computed": true,
+        "componentCount": 1
+      }
+    },
+    {
+      "id": "checkout-enclosed",
+      "description": "Checkout c at cell (1,1) with a 1 x 1 wall on each side: CHECKOUT_NOT_CONNECTED. The corner cell (0,0) is a one-cell pocket and ignored.",
+      "layout": {
+        "gridSize": {
+          "width": 10,
+          "height": 10
+        },
+        "elements": [
+          {
+            "id": "E",
+            "type": "entrance",
+            "x": 4,
+            "y": 9,
+            "width": 2,
+            "height": 1
+          },
+          {
+            "id": "c",
+            "type": "checkout",
+            "x": 1,
+            "y": 1,
+            "width": 1,
+            "height": 1
+          },
+          {
+            "id": "w1",
+            "type": "wall",
+            "x": 1,
+            "y": 0,
+            "width": 1,
+            "height": 1
+          },
+          {
+            "id": "w2",
+            "type": "wall",
+            "x": 0,
+            "y": 1,
+            "width": 1,
+            "height": 1
+          },
+          {
+            "id": "w3",
+            "type": "wall",
+            "x": 2,
+            "y": 1,
+            "width": 1,
+            "height": 1
+          },
+          {
+            "id": "w4",
+            "type": "wall",
+            "x": 1,
+            "y": 2,
+            "width": 1,
+            "height": 1
+          }
+        ]
+      },
+      "targetShelfIds": [],
+      "expected": [
+        {
+          "code": "CHECKOUT_NOT_CONNECTED",
+          "severity": "WARNING",
+          "elementId": "c",
+          "x": 1.5,
+          "y": 1.5,
+          "componentId": null,
+          "bounds": {
+            "minX": 1,
+            "minY": 1,
+            "maxX": 2,
+            "maxY": 2
+          },
+          "elementIds": [
+            "c"
+          ]
+        }
+      ],
+      "expectedReachability": {
+        "computed": true,
+        "componentCount": 2
+      }
+    },
+    {
+      "id": "no-entrance",
+      "description": "No entrance: the largest component is the reference. A one-column strip right of a wall is smaller than 9 cells; no ENTRANCE_NOT_CONNECTED.",
+      "layout": {
+        "gridSize": {
+          "width": 8,
+          "height": 8
+        },
+        "elements": [
+          {
+            "id": "w",
+            "type": "wall",
+            "x": 6,
+            "y": 0,
+            "width": 1,
+            "height": 8
+          },
+          {
+            "id": "1",
+            "type": "shelf",
+            "category": "110/1",
+            "x": 3,
+            "y": 3,
+            "width": 2,
+            "height": 1
+          }
+        ]
+      },
+      "targetShelfIds": [],
+      "expected": [],
+      "expectedReachability": {
+        "computed": true,
+        "componentCount": 2
+      }
+    },
+    {
+      "id": "grid-too-large",
+      "description": "1001 x 1000 m grid (1 001 000 cells): not computed.",
+      "layout": {
+        "gridSize": {
+          "width": 1001,
+          "height": 1000
+        },
+        "elements": []
+      },
+      "targetShelfIds": [],
+      "expected": [
+        {
+          "code": "REACHABILITY_NOT_COMPUTED",
+          "severity": "WARNING",
+          "elementId": null,
+          "x": null,
+          "y": null,
+          "componentId": null,
+          "bounds": null,
+          "elementIds": []
+        }
+      ],
+      "expectedReachability": {
+        "computed": false,
+        "componentCount": 0
+      }
+    },
+    {
+      "id": "rotated-shelf-reachable",
+      "description": "Shelf r rotated by 45 degrees in the middle of the room, exact polygon footprint (EP-02 rule, not the former bounding box of the Java evaluator): the room stays connected.",
+      "layout": {
+        "gridSize": {
+          "width": 10,
+          "height": 10
+        },
+        "elements": [
+          {
+            "id": "E",
+            "type": "entrance",
+            "x": 4,
+            "y": 9,
+            "width": 2,
+            "height": 1
+          },
+          {
+            "id": "r",
+            "type": "shelf",
+            "category": "110/1",
+            "x": 3,
+            "y": 4,
+            "width": 4,
+            "height": 1,
+            "rotation": 45
+          }
+        ]
+      },
+      "targetShelfIds": [],
+      "expected": [],
+      "expectedReachability": {
+        "computed": true,
+        "componentCount": 1
+      }
+    },
+    {
+      "id": "location-of-shelf-finding",
+      "description": "Shelf s (x 10, y 8, 5 x 1) closed by walls on all four sides: location x 12.5, y 8.5, bounds 10/8/15/9 and the shelf id.",
+      "layout": {
+        "gridSize": {
+          "width": 24,
+          "height": 14
+        },
+        "elements": [
+          {
+            "id": "E",
+            "type": "entrance",
+            "x": 11,
+            "y": 13,
+            "width": 2,
+            "height": 1
+          },
+          {
+            "id": "s",
+            "type": "shelf",
+            "category": "520/1",
+            "x": 10,
+            "y": 8,
+            "width": 5,
+            "height": 1
+          },
+          {
+            "id": "w1",
+            "type": "wall",
+            "x": 10,
+            "y": 7,
+            "width": 5,
+            "height": 1
+          },
+          {
+            "id": "w2",
+            "type": "wall",
+            "x": 10,
+            "y": 9,
+            "width": 5,
+            "height": 1
+          },
+          {
+            "id": "w3",
+            "type": "wall",
+            "x": 9,
+            "y": 8,
+            "width": 1,
+            "height": 1
+          },
+          {
+            "id": "w4",
+            "type": "wall",
+            "x": 15,
+            "y": 8,
+            "width": 1,
+            "height": 1
+          }
+        ]
+      },
+      "targetShelfIds": [],
+      "expected": [
+        {
+          "code": "SHELF_UNREACHABLE",
+          "severity": "BLOCKING",
+          "elementId": "s",
+          "x": 12.5,
+          "y": 8.5,
+          "componentId": null,
+          "bounds": {
+            "minX": 10,
+            "minY": 8,
+            "maxX": 15,
+            "maxY": 9
+          },
+          "elementIds": [
+            "s"
+          ]
+        }
+      ],
+      "expectedReachability": {
+        "computed": true,
+        "aisleWidthComputed": true,
+        "componentCount": 1
+      }
+    },
+    {
+      "id": "empty-region-outside-building",
+      "description": "20 x 10 m grid, wall ring around the building (rows 0 to 6), entrance and shelf inside; the 60-cell margin strip below the ring holds no shelf: WARNING region C2 with centroid 10.0/8.5, never BLOCKING.",
+      "layout": {
+        "gridSize": {
+          "width": 20,
+          "height": 10
+        },
+        "elements": [
+          {
+            "id": "E",
+            "type": "entrance",
+            "x": 9,
+            "y": 5,
+            "width": 2,
+            "height": 1
+          },
+          {
+            "id": "t",
+            "type": "wall",
+            "x": 0,
+            "y": 0,
+            "width": 20,
+            "height": 1
+          },
+          {
+            "id": "l",
+            "type": "wall",
+            "x": 0,
+            "y": 0,
+            "width": 1,
+            "height": 7
+          },
+          {
+            "id": "r",
+            "type": "wall",
+            "x": 19,
+            "y": 0,
+            "width": 1,
+            "height": 7
+          },
+          {
+            "id": "b",
+            "type": "wall",
+            "x": 0,
+            "y": 6,
+            "width": 20,
+            "height": 1
+          },
+          {
+            "id": "s",
+            "type": "shelf",
+            "category": "110/1",
+            "x": 5,
+            "y": 2,
+            "width": 4,
+            "height": 1
+          }
+        ]
+      },
+      "targetShelfIds": [],
+      "expected": [
+        {
+          "code": "WALKABLE_DISCONNECTED",
+          "severity": "WARNING",
+          "elementId": null,
+          "x": 10.0,
+          "y": 8.5,
+          "componentId": "C2",
+          "bounds": {
+            "minX": 0,
+            "minY": 7,
+            "maxX": 20,
+            "maxY": 10
+          },
+          "elementIds": []
+        }
+      ],
+      "expectedReachability": {
+        "computed": true,
+        "aisleWidthComputed": true,
+        "componentCount": 2
+      }
+    },
+    {
+      "id": "rotated-gap-bounding-box-closes",
+      "description": "12 x 10 m, walls at y = 4 leave a 2 m gap at x 7..8; shelf r rotated by 135 degrees (exact polygon) leaves the gap open, its axis-aligned bounding box (x 7..11, y 3..8) would close it. Target shelf t above the wall line stays reachable: no findings (found by brute force over the EP-02 reference, see PR).",
+      "layout": {
+        "gridSize": {
+          "width": 12,
+          "height": 10
+        },
+        "elements": [
+          {
+            "id": "E",
+            "type": "entrance",
+            "x": 0,
+            "y": 9,
+            "width": 2,
+            "height": 1
+          },
+          {
+            "id": "wl",
+            "type": "wall",
+            "x": 0,
+            "y": 4,
+            "width": 7,
+            "height": 1
+          },
+          {
+            "id": "wr",
+            "type": "wall",
+            "x": 9,
+            "y": 4,
+            "width": 12,
+            "height": 1
+          },
+          {
+            "id": "r",
+            "type": "wall",
+            "x": 7.5,
+            "y": 5.0,
+            "width": 4,
+            "height": 2,
+            "rotation": 135
+          },
+          {
+            "id": "t",
+            "type": "shelf",
+            "category": "110/1",
+            "x": 3,
+            "y": 1,
+            "width": 2,
+            "height": 1
+          }
+        ]
+      },
+      "targetShelfIds": [
+        "t"
+      ],
+      "expected": [],
+      "expectedReachability": {
+        "computed": true,
+        "aisleWidthComputed": true,
+        "componentCount": 1
+      }
+    }
+  ]
+}

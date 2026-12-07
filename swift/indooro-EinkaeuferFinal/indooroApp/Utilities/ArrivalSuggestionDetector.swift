@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(simd)
 import simd
+#endif
 
 /// Parameter der Ankunftsvorschlaege. R = max(3 m, gemessener Median-Fehler), T = 5 s (provisional).
 public nonisolated struct ArrivalSuggestionConfig: Equatable {

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { DEFAULT_PATH_LOSS, defaultScale } from "../../core/defaults";
 import { newId } from "../../core/ids";
 import type { Beacon, Campaign, DataIssue, FloorPlan } from "../../core/types";
-import { demoFloorPlan, floorPlanFromIndooroLayout } from "../../data/layout";
+import { demoFloorPlan, floorPlanFromIndooroLayout, layoutDocumentToKeep } from "../../data/layout";
 import { parseCampaignBundle } from "../../data/export";
 import { Button, Callout, Card, EmptyState, Field, FileDrop, IssueList, Modal, OriginBadge, PageHeader, Select, TextInput, Textarea } from "../components";
 import { href, navigate } from "../router";
@@ -15,7 +15,7 @@ function NewCampaignModal({ open, onClose }: { open: boolean; onClose: () => voi
   const lab = useLab();
   const [form, setForm] = useState({ name: "", description: "", date: todayIso(), market: "", device: "", conditions: "", notes: "" });
   const [source, setSource] = useState<PlanSource>("demo");
-  const [layout, setLayout] = useState<{ plan: FloorPlan; beacons: Beacon[]; fileName: string } | null>(null);
+  const [layout, setLayout] = useState<{ plan: FloorPlan; beacons: Beacon[]; fileName: string; document?: unknown } | null>(null);
   const [issues, setIssues] = useState<DataIssue[]>([]);
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof form) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
@@ -24,9 +24,11 @@ function NewCampaignModal({ open, onClose }: { open: boolean; onClose: () => voi
     const file = files[0];
     if (!file) return;
     try {
-      const parsed = floorPlanFromIndooroLayout(JSON.parse(await readFileText(file)), file.name);
-      setIssues(parsed.issues);
-      setLayout(parsed.issues.some((i) => i.severity === "error") ? null : { plan: parsed.plan, beacons: parsed.beacons, fileName: file.name });
+      const json: unknown = JSON.parse(await readFileText(file));
+      const parsed = floorPlanFromIndooroLayout(json, file.name);
+      const kept = layoutDocumentToKeep(json, file.name);
+      setIssues([...parsed.issues, ...kept.issues]);
+      setLayout(parsed.issues.some((i) => i.severity === "error") ? null : { plan: parsed.plan, beacons: parsed.beacons, fileName: file.name, document: kept.document });
     } catch (e) {
       setLayout(null);
       setIssues([{ severity: "error", code: "layout-json", message: `Datei ist kein gültiges JSON: ${e instanceof Error ? e.message : String(e)}` }]);
@@ -40,6 +42,7 @@ function NewCampaignModal({ open, onClose }: { open: boolean; onClose: () => voi
     setBusy(true);
     try {
       const base = source === "demo" ? demoFloorPlan() : layout!;
+      const document = source === "demo" ? undefined : layout!.document;
       const now = new Date().toISOString();
       const campaign: Campaign = {
         id: newId("camp"),
@@ -53,6 +56,7 @@ function NewCampaignModal({ open, onClose }: { open: boolean; onClose: () => voi
         floorPlan: { ...base.plan, scale: base.plan.scale ?? defaultScale() },
         beacons: base.beacons,
         pathLoss: { ...DEFAULT_PATH_LOSS },
+        ...(document !== undefined ? { layoutDocument: document } : {}),
         createdAt: now,
         updatedAt: now,
       };
@@ -192,7 +196,7 @@ export function CampaignListPage() {
                   </a>
                 }
                 subtitle={c.date}
-                actions={c.floorPlan.origin === "synthetic" ? <OriginBadge origin="synthetic" /> : undefined}
+                actions={c.floorPlan.origin !== "real" ? <OriginBadge origin={c.floorPlan.origin} /> : undefined}
               >
                 <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
                   <dt className="text-muted">Markt</dt>

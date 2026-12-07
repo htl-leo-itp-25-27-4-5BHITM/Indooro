@@ -249,3 +249,31 @@ test("markdown export names skipped global products only when there are some", (
   assert.match(readinessToMarkdown(skipped, { storeName: "A", checkedOn: "" }), /- Globale Produkte nicht geprüft: 79/);
   assert.doesNotMatch(readinessToMarkdown(redReport, { storeName: "A", checkedOn: "" }), /Globale Produkte/);
 });
+
+test("reachability findings: location text, grouping in the Markdown export and the not-computed state", async () => {
+  const { isReachabilityFinding, locationText, reachabilitySummaryText, readinessToMarkdown } = await import("./readiness");
+  const unreachable = {
+    severity: "BLOCKING" as const, code: "SHELF_UNREACHABLE", message: "Regal 520/1 ist vom Eingang nicht erreichbar.",
+    elementId: "1770804649417", productId: null, layoutCode: "520/1", beaconCode: null,
+    location: { x: 12.5, y: 8.5, bounds: { minX: 10, minY: 8, maxX: 15, maxY: 9 }, elementIds: ["1770804649417"], componentId: null }
+  };
+  assert.equal(isReachabilityFinding(unreachable), true);
+  assert.equal(locationText(unreachable), "x ≈ 12,5 m, y ≈ 8,5 m");
+  assert.equal(locationText({ location: null }), null);
+
+  const parsed = parseReadinessReport({
+    storeId: "s", status: "RED", blockingCount: 1, warningCount: 0, radius: 8,
+    counts: { shelves: 1, entrances: 1, products: 1, placedBeacons: 0, assignedBeacons: 0, walkableCells: 10, lowCoverageCells: 0 },
+    findings: [unreachable],
+    reachability: { computed: true, aisleWidthComputed: true, cellSizeMeters: 1, componentCount: 1, referenceComponentIds: ["C1"], isolatedRegions: [] }
+  });
+  assert.deepEqual(parsed.findings[0].location, unreachable.location);
+  assert.equal(parsed.reachability?.computed, true);
+  const markdown = readinessToMarkdown(parsed, { storeName: "Testmarkt", checkedOn: "2026-12-05" });
+  assert.match(markdown, /## Erreichbarkeit \(1\)/);
+  assert.match(markdown, /x ≈ 12,5 m, y ≈ 8,5 m/);
+
+  const notComputed = { ...parsed, findings: [], reachability: { ...parsed.reachability!, computed: false } };
+  assert.equal(reachabilitySummaryText(notComputed), "Erreichbarkeit nicht berechnet");
+  assert.equal(reachabilitySummaryText({ findings: [], reachability: parsed.reachability }), "Keine Erreichbarkeitsprobleme");
+});

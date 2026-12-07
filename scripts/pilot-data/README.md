@@ -28,6 +28,10 @@ endet mit Code `1`. Eine bereits vorhandene Ausgabedatei bleibt unverändert.
 Das Layout wird nur minimal geprüft: Ein fehlender oder doppelter Eingang
 (`type: entrance`) erzeugt eine Warnung, kein Fehler.
 
+Hinweis: Die optionale Spalte `produktschluessel` (EAN/GTIN/Artikelnummer) kennt dieses
+Skript nicht und meldet sie als unbekannte Spalte. Sie wird nur vom CSV-Import im Admin
+verarbeitet (`docs/pilot-readiness/operations/CATALOG_REIMPORT.md`, Abschnitt „Produktschlüssel“).
+
 ## Zuordnungsregel: Zeile zu Regal
 
 In der Layout-JSON hat jedes Regal (`type: "shelf"`) eine `category` im Format
@@ -75,7 +79,7 @@ Optionen:
   Empfohlen für den Admin-Katalogimport.
 - `--format array`: ein JSON-Array. Empfohlen für `POST /api/products/bulk`.
 - `--format bulk-pairs`: Aktion und Dokument als Paare, wie
-  `backend/indooro_server/demoproducts.ndjson`. Veraltet, nur für OpenSearch `_bulk`.
+  `demoproducts.ndjson` (Repository-Wurzel). Veraltet, nur für OpenSearch `_bulk`.
 
 Das Skript liest CSV mit Trennzeichen `;` oder `,` und mit oder ohne BOM
 (Excel auf Windows). Was erkannt wurde, meldet es auf stderr.
@@ -96,16 +100,25 @@ Regale ohne Produkte (mit Bezeichnung) und Anzahl automatisch vergebener IDs.
 Regale ohne Produkte sind keine Fehler, aber vor dem Pilot prüfen: Fehlt dort
 ein Sortiment, hat der Kunde später nichts zu finden.
 
+## Belegplan-PDF
+
+Ein Belegplan-PDF lässt sich seit dem Belegplan-Import (Produkte, Reiter „Belegplan (PDF)“) ebenfalls in den Abgleich mit dem Markt führen. Das PDF enthält keine Preise: neue Produkte brauchen eine Preisliste (`id;preis`), bekannte Produkte behalten ihren Preis. Siehe „Belegplan-PDF importieren“ in `docs/pilot-readiness/operations/CATALOG_REIMPORT.md`. Dieses Skript ist dafür nicht nötig.
+
 ## Import
 
 Beide Wege setzen eine **Admin-Anmeldung** voraus.
 
-**1. Admin-Katalogimport (empfohlen: `--format ndjson`).** Im Admin-Bereich den
-Produktimport öffnen und die Datei einfügen oder hochladen. Der Import akzeptiert
+**1. Admin-Produktimport (empfohlen).** Im Admin unter Produkte die CSV hochladen,
+„Mit Markt abgleichen“, Vorschau prüfen, anwenden (`docs/pilot-readiness/operations/CATALOG_REIMPORT.md`).
+Dieser Weg erkennt vorhandene Produkte und erzeugt bei einem erneuten Import keine Doppelten.
+
+Ältere Hinweise zum Einfügen von NDJSON: Der Import akzeptiert
 ein JSON-Array oder NDJSON mit einem Produktobjekt pro Zeile. Die Paare aus
 `--format bulk-pairs` werden dort abgelehnt.
 
 **2. API (`--format array`).** `POST /api/products/bulk` erwartet ein JSON-Array.
+Achtung: Wiederholte Aufrufe ohne `id` erzeugen Doppelte (nur der Admin-Weg oben löst das);
+`POST /api/admin/products/bulk` prüft zusätzlich den Layout-Code gegen das aktive Layout.
 Die Anmeldung erfolgt über OIDC (Keycloak). Der Bearer-Token ist hier nur ein
 Platzhalter. Den echten Token nicht in Dateien oder Chats speichern:
 

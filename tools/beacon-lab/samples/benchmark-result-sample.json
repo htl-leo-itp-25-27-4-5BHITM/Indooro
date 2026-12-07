@@ -1,0 +1,1495 @@
+{
+ "aggregates": [
+  {
+   "cells": 1,
+   "exploratory": true,
+   "family": "matched",
+   "metrics": {
+    "aisleCorrect": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 2,
+     "value": 0.0
+    },
+    "aisleFailed": {
+     "ci95": [
+      0.066667,
+      0.2
+     ],
+     "n": 2,
+     "value": 0.133333
+    },
+    "aisleUndecided": {
+     "ci95": [
+      0.8,
+      0.933333
+     ],
+     "n": 2,
+     "value": 0.866667
+    },
+    "alongMean": {
+     "ci95": [
+      2.498381,
+      2.877889
+     ],
+     "n": 2,
+     "value": 2.688135
+    },
+    "alongP90": {
+     "ci95": [
+      4.366667,
+      6.9
+     ],
+     "n": 2,
+     "value": 5.633333
+    },
+    "crossMean": {
+     "ci95": [
+      9.154762,
+      10.486111
+     ],
+     "n": 2,
+     "value": 9.820437
+    },
+    "crossP90": {
+     "ci95": [
+      10.5,
+      13.3
+     ],
+     "n": 2,
+     "value": 11.9
+    },
+    "ece": {
+     "ci95": [
+      null,
+      null
+     ],
+     "n": 0,
+     "value": null
+    },
+    "errorMean": {
+     "ci95": [
+      9.613346,
+      11.287177
+     ],
+     "n": 2,
+     "value": 10.450262
+    },
+    "failureRate": {
+     "ci95": [
+      0.066667,
+      0.2
+     ],
+     "n": 2,
+     "value": 0.133333
+    },
+    "jumpRate": {
+     "ci95": [
+      0.538462,
+      0.545455
+     ],
+     "n": 2,
+     "value": 0.541958
+    },
+    "p50": {
+     "ci95": [
+      10.190602,
+      10.732124
+     ],
+     "n": 2,
+     "value": 10.425638
+    },
+    "p75": {
+     "ci95": [
+      10.547638,
+      13.144384
+     ],
+     "n": 2,
+     "value": 10.81386
+    },
+    "p90": {
+     "ci95": [
+      10.756425,
+      13.482499
+     ],
+     "n": 2,
+     "value": 13.185061
+    },
+    "p95": {
+     "ci95": [
+      10.863094,
+      13.639042
+     ],
+     "n": 2,
+     "value": 13.428478
+    },
+    "recoveryTime": {
+     "ci95": [
+      null,
+      null
+     ],
+     "n": 0,
+     "value": null
+    },
+    "standingJitter": {
+     "ci95": [
+      null,
+      null
+     ],
+     "n": 0,
+     "value": null
+    },
+    "timeToFirstFix": {
+     "ci95": [
+      1.2,
+      1.2
+     ],
+     "n": 2,
+     "value": 1.2
+    },
+    "wrongAisle": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 2,
+     "value": 0.0
+    }
+   },
+   "runs": 2,
+   "scenario": null,
+   "strategy": "trilateration"
+  },
+  {
+   "cells": 1,
+   "exploratory": true,
+   "family": null,
+   "metrics": {
+    "aisleCorrect": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 2,
+     "value": 0.0
+    },
+    "aisleFailed": {
+     "ci95": [
+      0.066667,
+      0.2
+     ],
+     "n": 2,
+     "value": 0.133333
+    },
+    "aisleUndecided": {
+     "ci95": [
+      0.8,
+      0.933333
+     ],
+     "n": 2,
+     "value": 0.866667
+    },
+    "alongMean": {
+     "ci95": [
+      2.498381,
+      2.877889
+     ],
+     "n": 2,
+     "value": 2.688135
+    },
+    "alongP90": {
+     "ci95": [
+      4.366667,
+      6.9
+     ],
+     "n": 2,
+     "value": 5.633333
+    },
+    "crossMean": {
+     "ci95": [
+      9.154762,
+      10.486111
+     ],
+     "n": 2,
+     "value": 9.820437
+    },
+    "crossP90": {
+     "ci95": [
+      10.5,
+      13.3
+     ],
+     "n": 2,
+     "value": 11.9
+    },
+    "ece": {
+     "ci95": [
+      null,
+      null
+     ],
+     "n": 0,
+     "value": null
+    },
+    "errorMean": {
+     "ci95": [
+      9.613346,
+      11.287177
+     ],
+     "n": 2,
+     "value": 10.450262
+    },
+    "failureRate": {
+     "ci95": [
+      0.066667,
+      0.2
+     ],
+     "n": 2,
+     "value": 0.133333
+    },
+    "jumpRate": {
+     "ci95": [
+      0.538462,
+      0.545455
+     ],
+     "n": 2,
+     "value": 0.541958
+    },
+    "p50": {
+     "ci95": [
+      10.190602,
+      10.732124
+     ],
+     "n": 2,
+     "value": 10.425638
+    },
+    "p75": {
+     "ci95": [
+      10.547638,
+      13.144384
+     ],
+     "n": 2,
+     "value": 10.81386
+    },
+    "p90": {
+     "ci95": [
+      10.756425,
+      13.482499
+     ],
+     "n": 2,
+     "value": 13.185061
+    },
+    "p95": {
+     "ci95": [
+      10.863094,
+      13.639042
+     ],
+     "n": 2,
+     "value": 13.428478
+    },
+    "recoveryTime": {
+     "ci95": [
+      null,
+      null
+     ],
+     "n": 0,
+     "value": null
+    },
+    "standingJitter": {
+     "ci95": [
+      null,
+      null
+     ],
+     "n": 0,
+     "value": null
+    },
+    "timeToFirstFix": {
+     "ci95": [
+      1.2,
+      1.2
+     ],
+     "n": 2,
+     "value": 1.2
+    },
+    "wrongAisle": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 2,
+     "value": 0.0
+    }
+   },
+   "runs": 2,
+   "scenario": "straight",
+   "strategy": "trilateration"
+  },
+  {
+   "cells": 1,
+   "exploratory": true,
+   "family": "matched",
+   "metrics": {
+    "aisleCorrect": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 2,
+     "value": 0.0
+    },
+    "aisleFailed": {
+     "ci95": [
+      0.066667,
+      0.2
+     ],
+     "n": 2,
+     "value": 0.133333
+    },
+    "aisleUndecided": {
+     "ci95": [
+      0.8,
+      0.933333
+     ],
+     "n": 2,
+     "value": 0.866667
+    },
+    "alongMean": {
+     "ci95": [
+      1.542178,
+      1.943857
+     ],
+     "n": 2,
+     "value": 1.743018
+    },
+    "alongP90": {
+     "ci95": [
+      3.099107,
+      4.94717
+     ],
+     "n": 2,
+     "value": 4.023139
+    },
+    "crossMean": {
+     "ci95": [
+      8.15964,
+      9.692952
+     ],
+     "n": 2,
+     "value": 8.926296
+    },
+    "crossP90": {
+     "ci95": [
+      10.274183,
+      11.970641
+     ],
+     "n": 2,
+     "value": 11.122412
+    },
+    "ece": {
+     "ci95": [
+      null,
+      null
+     ],
+     "n": 0,
+     "value": null
+    },
+    "errorMean": {
+     "ci95": [
+      8.394855,
+      10.184536
+     ],
+     "n": 2,
+     "value": 9.289696
+    },
+    "failureRate": {
+     "ci95": [
+      0.066667,
+      0.2
+     ],
+     "n": 2,
+     "value": 0.133333
+    },
+    "jumpRate": {
+     "ci95": [
+      0.076923,
+      0.454545
+     ],
+     "n": 2,
+     "value": 0.265734
+    },
+    "p50": {
+     "ci95": [
+      8.654394,
+      10.189423
+     ],
+     "n": 2,
+     "value": 9.299222
+    },
+    "p75": {
+     "ci95": [
+      9.413711,
+      10.701881
+     ],
+     "n": 2,
+     "value": 10.422149
+    },
+    "p90": {
+     "ci95": [
+      10.747917,
+      12.14677
+     ],
+     "n": 2,
+     "value": 11.490527
+    },
+    "p95": {
+     "ci95": [
+      11.426536,
+      12.407198
+     ],
+     "n": 2,
+     "value": 12.058064
+    },
+    "recoveryTime": {
+     "ci95": [
+      null,
+      null
+     ],
+     "n": 0,
+     "value": null
+    },
+    "standingJitter": {
+     "ci95": [
+      null,
+      null
+     ],
+     "n": 0,
+     "value": null
+    },
+    "timeToFirstFix": {
+     "ci95": [
+      1.2,
+      1.2
+     ],
+     "n": 2,
+     "value": 1.2
+    },
+    "wrongAisle": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 2,
+     "value": 0.0
+    }
+   },
+   "runs": 2,
+   "scenario": null,
+   "strategy": "weightedCentroid"
+  },
+  {
+   "cells": 1,
+   "exploratory": true,
+   "family": null,
+   "metrics": {
+    "aisleCorrect": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 2,
+     "value": 0.0
+    },
+    "aisleFailed": {
+     "ci95": [
+      0.066667,
+      0.2
+     ],
+     "n": 2,
+     "value": 0.133333
+    },
+    "aisleUndecided": {
+     "ci95": [
+      0.8,
+      0.933333
+     ],
+     "n": 2,
+     "value": 0.866667
+    },
+    "alongMean": {
+     "ci95": [
+      1.542178,
+      1.943857
+     ],
+     "n": 2,
+     "value": 1.743018
+    },
+    "alongP90": {
+     "ci95": [
+      3.099107,
+      4.94717
+     ],
+     "n": 2,
+     "value": 4.023139
+    },
+    "crossMean": {
+     "ci95": [
+      8.15964,
+      9.692952
+     ],
+     "n": 2,
+     "value": 8.926296
+    },
+    "crossP90": {
+     "ci95": [
+      10.274183,
+      11.970641
+     ],
+     "n": 2,
+     "value": 11.122412
+    },
+    "ece": {
+     "ci95": [
+      null,
+      null
+     ],
+     "n": 0,
+     "value": null
+    },
+    "errorMean": {
+     "ci95": [
+      8.394855,
+      10.184536
+     ],
+     "n": 2,
+     "value": 9.289696
+    },
+    "failureRate": {
+     "ci95": [
+      0.066667,
+      0.2
+     ],
+     "n": 2,
+     "value": 0.133333
+    },
+    "jumpRate": {
+     "ci95": [
+      0.076923,
+      0.454545
+     ],
+     "n": 2,
+     "value": 0.265734
+    },
+    "p50": {
+     "ci95": [
+      8.654394,
+      10.189423
+     ],
+     "n": 2,
+     "value": 9.299222
+    },
+    "p75": {
+     "ci95": [
+      9.413711,
+      10.701881
+     ],
+     "n": 2,
+     "value": 10.422149
+    },
+    "p90": {
+     "ci95": [
+      10.747917,
+      12.14677
+     ],
+     "n": 2,
+     "value": 11.490527
+    },
+    "p95": {
+     "ci95": [
+      11.426536,
+      12.407198
+     ],
+     "n": 2,
+     "value": 12.058064
+    },
+    "recoveryTime": {
+     "ci95": [
+      null,
+      null
+     ],
+     "n": 0,
+     "value": null
+    },
+    "standingJitter": {
+     "ci95": [
+      null,
+      null
+     ],
+     "n": 0,
+     "value": null
+    },
+    "timeToFirstFix": {
+     "ci95": [
+      1.2,
+      1.2
+     ],
+     "n": 2,
+     "value": 1.2
+    },
+    "wrongAisle": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 2,
+     "value": 0.0
+    }
+   },
+   "runs": 2,
+   "scenario": "straight",
+   "strategy": "weightedCentroid"
+  }
+ ],
+ "audit": {
+  "checks": [
+   {
+    "details": {
+     "runs": 2,
+     "truthLinesPassed": 0,
+     "truthLinesRemoved": 42
+    },
+    "id": "blind-input",
+    "passed": true
+   },
+   {
+    "details": {
+     "strategies": [
+      "trilateration",
+      "weightedCentroid"
+     ]
+    },
+    "id": "no-shared-parameters",
+    "passed": true
+   },
+   {
+    "details": {
+     "margins": {
+      "device.offsetDb": 3.0,
+      "measuredPowerShiftDb": 4.0,
+      "p1m_dbm": 4.0,
+      "path_loss_n": 0.3,
+      "positionOffsetM": 2.0
+     }
+    },
+    "id": "mismatch-margin",
+    "passed": true
+   },
+   {
+    "details": {
+     "scoringLayouts": 3,
+     "scoringOnlyLayouts": [
+      "gen-a",
+      "gen-b",
+      "gen-c"
+     ],
+     "sharedLayouts": [],
+     "sharedParameterValues": {},
+     "sharedSeeds": []
+    },
+    "id": "held-out",
+    "passed": true
+   },
+   {
+    "details": {
+     "headline": "worse of the two families, never matched alone",
+     "matched": [
+      "standing",
+      "straight",
+      "aisle-change",
+      "pause",
+      "pass-beacon",
+      "u-turn"
+     ],
+     "mismatched": [
+      "beacons-dead",
+      "misplaced-beacon",
+      "crowd-body",
+      "device-offset",
+      "slow-interval",
+      "sparse-area",
+      "wrong-measured-power"
+     ]
+    },
+    "id": "families",
+    "passed": true
+   },
+   {
+    "details": "No external real-data cross-check attached",
+    "id": "external-cross-check",
+    "status": "missing"
+   },
+   {
+    "details": {
+     "label": "SIMULATED: model prediction on synthetic recordings, not a measurement of the real system.",
+     "origin": "simulated"
+    },
+    "id": "labels",
+    "passed": true
+   }
+  ]
+ },
+ "cells": [
+  {
+   "exploratory": true,
+   "family": "matched",
+   "layout": "demo-supermarket",
+   "n": 2,
+   "runs": [
+    {
+     "metrics": {
+      "aisleCorrect": 0.0,
+      "aisleEpochs": 15,
+      "aisleFailed": 0.066667,
+      "aisleUndecided": 0.933333,
+      "alongMean": 2.498381,
+      "alongP90": 4.366667,
+      "calibration": {
+       "aisleBins": [],
+       "aisleMissing": 14,
+       "aisleN": 0,
+       "coverage": {
+        "byRadiusBin": [],
+        "covered": 0,
+        "missing": 14,
+        "n": 0,
+        "nominal": null,
+        "observed": null
+       },
+       "ece": null
+      },
+      "crossMean": 9.154762,
+      "crossP90": 10.5,
+      "epochs": 15,
+      "errorMean": 9.613346,
+      "failedEpochs": 1,
+      "failureRate": 0.066667,
+      "jitterWindows": 0,
+      "jumpPairs": 13,
+      "jumpRate": 0.538462,
+      "p50": 10.190602,
+      "p75": 10.547575,
+      "p90": 10.736206,
+      "p95": 10.813862,
+      "recoveryTime": null,
+      "standingJitter": null,
+      "timeToFirstFix": 1.2,
+      "wrongAisle": 0.0
+     },
+     "noFix": false,
+     "recovered": null,
+     "seed": 1
+    },
+    {
+     "metrics": {
+      "aisleCorrect": 0.0,
+      "aisleEpochs": 15,
+      "aisleFailed": 0.2,
+      "aisleUndecided": 0.8,
+      "alongMean": 2.877889,
+      "alongP90": 6.9,
+      "calibration": {
+       "aisleBins": [],
+       "aisleMissing": 12,
+       "aisleN": 0,
+       "coverage": {
+        "byRadiusBin": [],
+        "covered": 0,
+        "missing": 12,
+        "n": 0,
+        "nominal": null,
+        "observed": null
+       },
+       "ece": null
+      },
+      "crossMean": 10.486111,
+      "crossP90": 13.3,
+      "epochs": 15,
+      "errorMean": 11.287177,
+      "failedEpochs": 3,
+      "failureRate": 0.2,
+      "jitterWindows": 0,
+      "jumpPairs": 11,
+      "jumpRate": 0.545455,
+      "p50": 10.732124,
+      "p75": 13.144384,
+      "p90": 13.460891,
+      "p95": 13.565374,
+      "recoveryTime": null,
+      "standingJitter": null,
+      "timeToFirstFix": 1.2,
+      "wrongAisle": 0.0
+     },
+     "noFix": false,
+     "recovered": null,
+     "seed": 2
+    }
+   ],
+   "scenario": "straight",
+   "strategy": "trilateration",
+   "suite": "smoke",
+   "summary": {
+    "aisleCorrect": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "max": 0.0,
+     "min": 0.0,
+     "n": 2,
+     "sd": 0.0,
+     "value": 0.0
+    },
+    "aisleFailed": {
+     "ci95": [
+      0.066667,
+      0.2
+     ],
+     "max": 0.2,
+     "min": 0.066667,
+     "n": 2,
+     "sd": 0.094281,
+     "value": 0.133333
+    },
+    "aisleUndecided": {
+     "ci95": [
+      0.8,
+      0.933333
+     ],
+     "max": 0.933333,
+     "min": 0.8,
+     "n": 2,
+     "sd": 0.094281,
+     "value": 0.866667
+    },
+    "alongMean": {
+     "ci95": [
+      2.498381,
+      2.877889
+     ],
+     "max": 2.877889,
+     "min": 2.498381,
+     "n": 2,
+     "sd": 0.268353,
+     "value": 2.688135
+    },
+    "alongP90": {
+     "ci95": [
+      4.366667,
+      6.9
+     ],
+     "max": 6.9,
+     "min": 4.366667,
+     "n": 2,
+     "sd": 1.791337,
+     "value": 5.633333
+    },
+    "crossMean": {
+     "ci95": [
+      9.154762,
+      10.486111
+     ],
+     "max": 10.486111,
+     "min": 9.154762,
+     "n": 2,
+     "sd": 0.941406,
+     "value": 9.820437
+    },
+    "crossP90": {
+     "ci95": [
+      10.5,
+      13.3
+     ],
+     "max": 13.3,
+     "min": 10.5,
+     "n": 2,
+     "sd": 1.979899,
+     "value": 11.9
+    },
+    "ece": {
+     "ci95": [
+      null,
+      null
+     ],
+     "max": null,
+     "min": null,
+     "n": 0,
+     "sd": null,
+     "value": null
+    },
+    "errorMean": {
+     "ci95": [
+      9.613346,
+      11.287177
+     ],
+     "max": 11.287177,
+     "min": 9.613346,
+     "n": 2,
+     "sd": 1.183578,
+     "value": 10.450262
+    },
+    "failureRate": {
+     "ci95": [
+      0.066667,
+      0.2
+     ],
+     "max": 0.2,
+     "min": 0.066667,
+     "n": 2,
+     "sd": 0.094281,
+     "value": 0.133333
+    },
+    "jumpRate": {
+     "ci95": [
+      0.538462,
+      0.545455
+     ],
+     "max": 0.545455,
+     "min": 0.538462,
+     "n": 2,
+     "sd": 0.004945,
+     "value": 0.541958
+    },
+    "p50": {
+     "ci95": [
+      10.190602,
+      10.732124
+     ],
+     "max": 10.732124,
+     "min": 10.190602,
+     "n": 2,
+     "sd": 0.382914,
+     "value": 10.425638
+    },
+    "p75": {
+     "ci95": [
+      10.547638,
+      13.144384
+     ],
+     "max": 13.144384,
+     "min": 10.547575,
+     "n": 2,
+     "sd": 1.836221,
+     "value": 10.81386
+    },
+    "p90": {
+     "ci95": [
+      10.756425,
+      13.482499
+     ],
+     "max": 13.460891,
+     "min": 10.736206,
+     "n": 2,
+     "sd": 1.926643,
+     "value": 13.185061
+    },
+    "p95": {
+     "ci95": [
+      10.863094,
+      13.639042
+     ],
+     "max": 13.565374,
+     "min": 10.813862,
+     "n": 2,
+     "sd": 1.945613,
+     "value": 13.428478
+    },
+    "recoveryTime": {
+     "ci95": [
+      null,
+      null
+     ],
+     "max": null,
+     "min": null,
+     "n": 0,
+     "sd": null,
+     "value": null
+    },
+    "standingJitter": {
+     "ci95": [
+      null,
+      null
+     ],
+     "max": null,
+     "min": null,
+     "n": 0,
+     "sd": null,
+     "value": null
+    },
+    "timeToFirstFix": {
+     "ci95": [
+      1.2,
+      1.2
+     ],
+     "max": 1.2,
+     "min": 1.2,
+     "n": 2,
+     "sd": 0.0,
+     "value": 1.2
+    },
+    "wrongAisle": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "max": 0.0,
+     "min": 0.0,
+     "n": 2,
+     "sd": 0.0,
+     "value": 0.0
+    }
+   },
+   "world": "nominal"
+  },
+  {
+   "exploratory": true,
+   "family": "matched",
+   "layout": "demo-supermarket",
+   "n": 2,
+   "runs": [
+    {
+     "metrics": {
+      "aisleCorrect": 0.0,
+      "aisleEpochs": 15,
+      "aisleFailed": 0.066667,
+      "aisleUndecided": 0.933333,
+      "alongMean": 1.542178,
+      "alongP90": 3.099107,
+      "calibration": {
+       "aisleBins": [],
+       "aisleMissing": 14,
+       "aisleN": 0,
+       "coverage": {
+        "byRadiusBin": [],
+        "covered": 0,
+        "missing": 14,
+        "n": 0,
+        "nominal": null,
+        "observed": null
+       },
+       "ece": null
+      },
+      "crossMean": 8.15964,
+      "crossP90": 10.274183,
+      "epochs": 15,
+      "errorMean": 8.394855,
+      "failedEpochs": 1,
+      "failureRate": 0.066667,
+      "jitterWindows": 0,
+      "jumpPairs": 13,
+      "jumpRate": 0.076923,
+      "p50": 8.654394,
+      "p75": 9.356466,
+      "p90": 10.467081,
+      "p95": 11.113328,
+      "recoveryTime": null,
+      "standingJitter": null,
+      "timeToFirstFix": 1.2,
+      "wrongAisle": 0.0
+     },
+     "noFix": false,
+     "recovered": null,
+     "seed": 1
+    },
+    {
+     "metrics": {
+      "aisleCorrect": 0.0,
+      "aisleEpochs": 15,
+      "aisleFailed": 0.2,
+      "aisleUndecided": 0.8,
+      "alongMean": 1.943857,
+      "alongP90": 4.94717,
+      "calibration": {
+       "aisleBins": [],
+       "aisleMissing": 12,
+       "aisleN": 0,
+       "coverage": {
+        "byRadiusBin": [],
+        "covered": 0,
+        "missing": 12,
+        "n": 0,
+        "nominal": null,
+        "observed": null
+       },
+       "ece": null
+      },
+      "crossMean": 9.692952,
+      "crossP90": 11.970641,
+      "epochs": 15,
+      "errorMean": 10.184536,
+      "failedEpochs": 3,
+      "failureRate": 0.2,
+      "jitterWindows": 0,
+      "jumpPairs": 11,
+      "jumpRate": 0.454545,
+      "p50": 10.189423,
+      "p75": 10.701881,
+      "p90": 12.051004,
+      "p95": 12.284644,
+      "recoveryTime": null,
+      "standingJitter": null,
+      "timeToFirstFix": 1.2,
+      "wrongAisle": 0.0
+     },
+     "noFix": false,
+     "recovered": null,
+     "seed": 2
+    }
+   ],
+   "scenario": "straight",
+   "strategy": "weightedCentroid",
+   "suite": "smoke",
+   "summary": {
+    "aisleCorrect": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "max": 0.0,
+     "min": 0.0,
+     "n": 2,
+     "sd": 0.0,
+     "value": 0.0
+    },
+    "aisleFailed": {
+     "ci95": [
+      0.066667,
+      0.2
+     ],
+     "max": 0.2,
+     "min": 0.066667,
+     "n": 2,
+     "sd": 0.094281,
+     "value": 0.133333
+    },
+    "aisleUndecided": {
+     "ci95": [
+      0.8,
+      0.933333
+     ],
+     "max": 0.933333,
+     "min": 0.8,
+     "n": 2,
+     "sd": 0.094281,
+     "value": 0.866667
+    },
+    "alongMean": {
+     "ci95": [
+      1.542178,
+      1.943857
+     ],
+     "max": 1.943857,
+     "min": 1.542178,
+     "n": 2,
+     "sd": 0.28403,
+     "value": 1.743018
+    },
+    "alongP90": {
+     "ci95": [
+      3.099107,
+      4.94717
+     ],
+     "max": 4.94717,
+     "min": 3.099107,
+     "n": 2,
+     "sd": 1.306778,
+     "value": 4.023139
+    },
+    "crossMean": {
+     "ci95": [
+      8.15964,
+      9.692952
+     ],
+     "max": 9.692952,
+     "min": 8.15964,
+     "n": 2,
+     "sd": 1.084216,
+     "value": 8.926296
+    },
+    "crossP90": {
+     "ci95": [
+      10.274183,
+      11.970641
+     ],
+     "max": 11.970641,
+     "min": 10.274183,
+     "n": 2,
+     "sd": 1.199577,
+     "value": 11.122412
+    },
+    "ece": {
+     "ci95": [
+      null,
+      null
+     ],
+     "max": null,
+     "min": null,
+     "n": 0,
+     "sd": null,
+     "value": null
+    },
+    "errorMean": {
+     "ci95": [
+      8.394855,
+      10.184536
+     ],
+     "max": 10.184536,
+     "min": 8.394855,
+     "n": 2,
+     "sd": 1.265496,
+     "value": 9.289696
+    },
+    "failureRate": {
+     "ci95": [
+      0.066667,
+      0.2
+     ],
+     "max": 0.2,
+     "min": 0.066667,
+     "n": 2,
+     "sd": 0.094281,
+     "value": 0.133333
+    },
+    "jumpRate": {
+     "ci95": [
+      0.076923,
+      0.454545
+     ],
+     "max": 0.454545,
+     "min": 0.076923,
+     "n": 2,
+     "sd": 0.267019,
+     "value": 0.265734
+    },
+    "p50": {
+     "ci95": [
+      8.654394,
+      10.189423
+     ],
+     "max": 10.189423,
+     "min": 8.654394,
+     "n": 2,
+     "sd": 1.085429,
+     "value": 9.299222
+    },
+    "p75": {
+     "ci95": [
+      9.413711,
+      10.701881
+     ],
+     "max": 10.701881,
+     "min": 9.356466,
+     "n": 2,
+     "sd": 0.951352,
+     "value": 10.422149
+    },
+    "p90": {
+     "ci95": [
+      10.747917,
+      12.14677
+     ],
+     "max": 12.051004,
+     "min": 10.467081,
+     "n": 2,
+     "sd": 1.120002,
+     "value": 11.490527
+    },
+    "p95": {
+     "ci95": [
+      11.426536,
+      12.407198
+     ],
+     "max": 12.284644,
+     "min": 11.113328,
+     "n": 2,
+     "sd": 0.828245,
+     "value": 12.058064
+    },
+    "recoveryTime": {
+     "ci95": [
+      null,
+      null
+     ],
+     "max": null,
+     "min": null,
+     "n": 0,
+     "sd": null,
+     "value": null
+    },
+    "standingJitter": {
+     "ci95": [
+      null,
+      null
+     ],
+     "max": null,
+     "min": null,
+     "n": 0,
+     "sd": null,
+     "value": null
+    },
+    "timeToFirstFix": {
+     "ci95": [
+      1.2,
+      1.2
+     ],
+     "max": 1.2,
+     "min": 1.2,
+     "n": 2,
+     "sd": 0.0,
+     "value": 1.2
+    },
+    "wrongAisle": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "max": 0.0,
+     "min": 0.0,
+     "n": 2,
+     "sd": 0.0,
+     "value": 0.0
+    }
+   },
+   "world": "nominal"
+  }
+ ],
+ "comparisons": [
+  {
+   "a": "trilateration",
+   "b": "weightedCentroid",
+   "difference": "b minus a",
+   "family": "matched",
+   "metrics": {
+    "aisleCorrect": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 2,
+     "value": 0.0
+    },
+    "failureRate": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 2,
+     "value": 0.0
+    },
+    "jumpRate": {
+     "ci95": [
+      -0.461538,
+      -0.090909
+     ],
+     "n": 2,
+     "value": -0.276224
+    },
+    "p90": {
+     "ci95": [
+      -1.694534,
+      -0.008507
+     ],
+     "n": 2,
+     "value": -1.694534
+    },
+    "wrongAisle": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 2,
+     "value": 0.0
+    }
+   },
+   "scenario": null
+  },
+  {
+   "a": "trilateration",
+   "b": "weightedCentroid",
+   "difference": "b minus a",
+   "family": null,
+   "metrics": {
+    "aisleCorrect": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 2,
+     "value": 0.0
+    },
+    "failureRate": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 2,
+     "value": 0.0
+    },
+    "jumpRate": {
+     "ci95": [
+      -0.461538,
+      -0.090909
+     ],
+     "n": 2,
+     "value": -0.276224
+    },
+    "p90": {
+     "ci95": [
+      -1.694534,
+      -0.008507
+     ],
+     "n": 2,
+     "value": -1.694534
+    },
+    "wrongAisle": {
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 2,
+     "value": 0.0
+    }
+   },
+   "scenario": "straight"
+  }
+ ],
+ "corpus": {
+  "sha256": "47471c17112e70595f7407521d5acd31b21ef98181d908505be488917bb561ee",
+  "version": "1.0.0"
+ },
+ "label": "SIMULATED: model prediction on synthetic recordings, not a measurement of the real system.",
+ "origin": "simulated",
+ "replay": {
+  "binary": "indooro-replay",
+  "sha256": "ec3b813b18bac73041587861541affda91a2ecb4a0d1c8196d7e343888fbe4dd",
+  "version": null
+ },
+ "schema": "indooro-benchmark-result/1",
+ "simlab": {
+  "version": "0.1.0"
+ },
+ "strategies": [
+  {
+   "configSha256": "fcd3597f2c08b42895abfaa817bc731d6346fb24beb7f183b4ce74ec3497674b",
+   "id": "trilateration",
+   "pipelineRevision": "trilateration-r1"
+  },
+  {
+   "configSha256": "c5418ec1a48d23ff950cef6598a58401eb5285b4d31fdfd3895c909407c669df",
+   "id": "weightedCentroid",
+   "pipelineRevision": "weightedCentroid-r1"
+  }
+ ],
+ "suite": "smoke",
+ "warnings": [
+  "some cells have fewer than 10 seeds and are exploratory"
+ ]
+}

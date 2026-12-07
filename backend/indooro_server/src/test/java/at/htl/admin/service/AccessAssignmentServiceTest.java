@@ -216,6 +216,41 @@ class AccessAssignmentServiceTest {
     }
 
     @Test
+    void storeStaffRolesNeedAStoreAndGetNoRegion() {
+        for (String role : new String[]{"store-editor", "store-viewer"}) {
+            assertBadRequest(() -> service.createAssignment(request(role, null, null)), "braucht einen Markt");
+            assertBadRequest(() -> service.createAssignment(request(role, regionId, storeId)), "keine Region");
+            assertBadRequest(() -> service.createAssignment(request(role, null, archivedStoreId)), "archiviert");
+        }
+        verify(assignments, never()).persist(any(UserAccessAssignmentEntity.class));
+    }
+
+    @Test
+    void unknownRoleMessageNamesAllFiveRoles() {
+        WebApplicationException error = assertThrows(WebApplicationException.class,
+                () -> service.createAssignment(request("store-owner", null, storeId)));
+        assertEquals(400, error.getResponse().getStatus());
+        for (String role : new String[]{"admin", "region-manager", "store-manager", "store-editor", "store-viewer"}) {
+            assertTrue(error.getMessage().contains(role), () -> "message was: " + error.getMessage());
+        }
+    }
+
+    @Test
+    void createsStoreEditorAndViewerForOneStoreAndAuditsTheRole() {
+        for (String role : new String[]{"store-editor", "store-viewer"}) {
+            AccessAssignmentDtos.AccessAssignmentResponse response = service.createAssignment(
+                    new AccessAssignmentDtos.AccessAssignmentCreateRequest(NEW_SUBJECT, "tina", null, role, null, storeId));
+            assertEquals(role, response.role());
+            assertEquals(storeId, response.storeId());
+            assertNull(response.regionId());
+            ArgumentCaptor<String> summary = ArgumentCaptor.forClass(String.class);
+            verify(audit, org.mockito.Mockito.atLeastOnce()).log(eq("USER_ACCESS"), any(UUID.class), eq("CREATE"),
+                    summary.capture(), isNull(), eq(response));
+            assertTrue(summary.getValue().contains(role), () -> "summary was: " + summary.getValue());
+        }
+    }
+
+    @Test
     void createsRegionManagerForOneRegion() {
         AccessAssignmentDtos.AccessAssignmentResponse response = service.createAssignment(request("region-manager", regionId, null));
 
@@ -301,6 +336,27 @@ class AccessAssignmentServiceTest {
 
         assertEquals(1, result.size());
         assertEquals("SPAR-Leonding-002", result.get(0).storeCode());
+    }
+
+    @Test
+    void anonymisedAssignmentIsListedWithItsPlaceholderNameAndNoEmailWhileOtherRowsStayUnchanged() {
+        UserAccessAssignmentEntity anonymised = assignment("anon-1", UserAccessStatus.DISABLED);
+        anonymised.username = "anonymisiert";
+        anonymised.email = null;
+        UserAccessAssignmentEntity normal = assignment("someone-else", UserAccessStatus.ACTIVE);
+        normal.email = "someone@example.test";
+        when(assignments.listWithScope(null)).thenReturn(List.of(anonymised, normal));
+
+        var result = service.listAssignments(null);
+
+        assertEquals(2, result.size());
+        assertEquals("anonymisiert", result.get(0).username());
+        assertNull(result.get(0).email());
+        assertEquals("DISABLED", result.get(0).status());
+        assertEquals("store-manager", result.get(0).role());
+        assertEquals("SPAR-Leonding-002", result.get(0).storeCode());
+        assertEquals("user-someone-else", result.get(1).username());
+        assertEquals("someone@example.test", result.get(1).email());
     }
 
     private AccessAssignmentDtos.AccessAssignmentCreateRequest request(String role, UUID region, UUID storeIdValue) {

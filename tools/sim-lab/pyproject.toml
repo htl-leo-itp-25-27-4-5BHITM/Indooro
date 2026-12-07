@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "indooro-sim-lab"
+version = "0.1.0"
+description = "Indooro simulation lab: deterministic BLE signal simulator that writes indooro-recording/3 files labelled simulated"
+requires-python = ">=3.11"
+dependencies = ["numpy"]
+
+[project.optional-dependencies]
+# research prototype estimators (indooro_sim/estimators.py); the simlab CLI never imports them
+proto = ["scipy"]
+# the two research experiments in experiments/
+experiments = ["scipy", "pandas", "matplotlib"]
+dev = ["pytest", "jsonschema"]
+
+[project.scripts]
+simlab = "indooro_sim.cli:main"
+
+[tool.setuptools]
+packages = ["indooro_sim", "indooro_sim.storegen", "indooro_sim.bench", "indooro_sim.bench.htmlreport", "indooro_sim.plan_eval", "indooro_sim.optimize", "indooro_sim.sensitivity", "indooro_sim.datasets", "indooro_sim.datasets.adapters"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["corpus: verifies the committed store families by regenerating them (about a minute)", "performance: provisional run-time budget, measured on the CI runner", "dataset: needs real files under research-data/external (skipped when absent)"]

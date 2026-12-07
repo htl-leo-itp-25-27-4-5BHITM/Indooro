@@ -103,6 +103,14 @@ class RecordingV2Tests(unittest.TestCase):
             line = '{"marker":%s,"t":1,"type":"truth","x":1,"y":2}' % json.dumps(marker)
             self.assertTrue(reasons([line]), marker)
 
+    def test_label_with_combining_scalar_is_rejected(self):
+        # json.dumps escapes the scalar, so the checker sees the same text as the shared samples.
+        for marker in ("M5\u0301", "M1\u20e3"):
+            line = '{"marker":%s,"t":1,"type":"truth","x":1,"y":2}' % json.dumps(marker)
+            self.assertTrue(reasons([line]), marker)
+        line = '{"label":%s,"t":1,"type":"sync"}' % json.dumps("sync-5\u0301")
+        self.assertTrue(reasons([line]))
+
     def test_bad_sync_label_or_extra_key_is_rejected(self):
         for line in (
             '{"label":"sync-","t":1,"type":"sync"}',
@@ -287,6 +295,162 @@ class CommandLineTests(unittest.TestCase):
             with self.assertRaises(SystemExit) as raised:
                 checker.main(["--allow-uuid", "keine-uuid", "x.jsonl"])
         self.assertEqual(raised.exception.code, 2)
+
+
+SAMPLES = Path(__file__).resolve().parents[2] / "recording" / "schema" / "samples"
+
+
+def v3_session(**changes):
+    session = {
+        "type": "session", "t": 1792000000, "schema": "indooro-recording/3", "origin": "measured",
+        "app": "Indooro 1.0", "deviceModel": "iPhone15,3", "os": "iOS 18.1",
+    }
+    session.update(changes)
+    return json.dumps({k: v for k, v in session.items() if v is not None}, sort_keys=True)
+
+
+SIM_SOURCE = {
+    "kind": "simulator", "generator": "indooro-sim-lab", "version": "0.1.0", "seed": 7,
+    "scenarioId": "aisle-change", "parameterHash": "0" * 64,
+}
+DATASET_SOURCE = {
+    "kind": "dataset", "datasetId": "sample-set", "licence": "CC-BY-4.0", "citation": "Placeholder citation.",
+    "converter": "converter-0.1.0",
+}
+
+
+def sim_session(**changes):
+    values = {"origin": "simulated", "app": None, "deviceModel": None, "os": None,
+              "receiver": "profile-ios-default", "source": dict(SIM_SOURCE)}
+    values.update(changes)
+    return v3_session(**values)
+
+
+def ext_session(**changes):
+    values = {"origin": "external", "app": None, "deviceModel": None, "os": None,
+              "receiver": "Example Receiver 1", "source": dict(DATASET_SOURCE)}
+    values.update(changes)
+    return v3_session(**values)
+
+
+class RecordingV3Tests(unittest.TestCase):
+    def test_session_per_origin_passes(self):
+        self.assertEqual(reasons([v3_session()]), [])
+        self.assertEqual(reasons([sim_session()]), [])
+        self.assertEqual(reasons([ext_session()]), [])
+        full = dict(DATASET_SOURCE, doi="10.5555/x-1", url="https://example.org/a", archiveSha256="a" * 64)
+        self.assertEqual(reasons([ext_session(source=full)]), [])
+
+    def test_origin_is_required_and_must_be_known(self):
+        self.assertTrue(any("origin missing" in r for r in reasons([v3_session(origin=None)])))
+        self.assertTrue(reasons([v3_session(origin="estimated")]))
+        self.assertTrue(reasons([v3_session(origin="unknown")]), "the reader-only value is not a writer value")
+
+    def test_provenance_block_rules(self):
+        self.assertTrue(any("source required" in r for r in reasons([sim_session(source=None)])))
+        self.assertTrue(any("deviceModel not allowed" in r for r in reasons([sim_session(deviceModel="iPhone15,3")])))
+        self.assertTrue(any("source not allowed" in r for r in reasons([v3_session(source=dict(SIM_SOURCE))])))
+        self.assertTrue(reasons([v3_session(deviceModel=None)]))
+        no_licence = {k: v for k, v in DATASET_SOURCE.items() if k != "licence"}
+        self.assertTrue(any("licence required" in r for r in reasons([ext_session(source=no_licence)])))
+        self.assertTrue(reasons([ext_session(source=dict(SIM_SOURCE))]), "source kind must match the origin")
+        self.assertTrue(reasons([sim_session(source=dict(SIM_SOURCE, parameterHash="ABC123"))]))
+        self.assertTrue(reasons([sim_session(source=dict(SIM_SOURCE, seed=-1))]))
+        self.assertTrue(reasons([ext_session(source=dict(DATASET_SOURCE, doi="doi:10.5555/x"))]))
+        self.assertTrue(reasons([ext_session(source=dict(DATASET_SOURCE, url="http://example.org"))]))
+        self.assertTrue(reasons([ext_session(source=dict(DATASET_SOURCE, url="https://user:pw@example.org"))]))
+
+    def test_denied_keys_are_named_in_every_provenance_object(self):
+        self.assertTrue(any("deviceName" in r for r in reasons([v3_session(deviceName="Max")])))
+        self.assertTrue(any("verbotener Schluessel 'name'" in r for r in reasons([sim_session(source=dict(SIM_SOURCE, name="x"))])))
+        self.assertTrue(any("verbotener" in r for r in reasons([v3_session(environment={"host": "x"})])))
+        self.assertTrue(any("verbotener" in r for r in reasons([sim_session(beacons=[{"id": "A", "x": 0, "y": 0, "uuid": "x"}])])))
+
+    def test_citation_is_the_only_free_text_and_is_guarded(self):
+        for citation in ("Contact someone@example.org", "see https://user:pw@example.org/x", FOREIGN_UUID,
+                         "id " + FOREIGN_UUID, "tab\there", "", "x" * 401):
+            found = reasons([ext_session(source=dict(DATASET_SOURCE, citation=citation))])
+            self.assertTrue(any("source.citation" in r for r in found), (citation, found))
+        self.assertEqual(reasons([ext_session(source=dict(DATASET_SOURCE, citation="Ä long citation with (parentheses), 2024."))]), [])
+
+    def test_receiver_environment_and_beacons(self):
+        self.assertTrue(reasons([sim_session(receiver="Max's iPhone")]))
+        self.assertTrue(reasons([v3_session(receiver="iPhone14,5")]), "measured receiver must equal deviceModel")
+        self.assertEqual(reasons([v3_session(receiver="iPhone15,3")]), [])
+        self.assertEqual(reasons([v3_session(environment={"layoutId": "room", "beaconCount": 4, "ceilingHeightM": 3.0})]), [])
+        for bad in ({"notes": "x"}, {"beaconCount": 1001}, {"ceilingHeightM": 0}, {"ceilingHeightM": 31}, {"beaconCount": 1.5}):
+            self.assertTrue(reasons([v3_session(environment=bad)]), bad)
+        good = {"id": "Indooro1", "x": 0.5, "y": 1, "measuredPower": -59, "txPower": -4, "intervalMs": 100}
+        self.assertEqual(reasons([sim_session(beacons=[good])]), [])
+        for bad in ({"id": "A", "measuredPower": -59}, dict(good, measuredPower=-29), dict(good, intervalMs=19),
+                    dict(good, txPower=21), dict(good, x="1")):
+            self.assertTrue(reasons([sim_session(beacons=[bad])]), bad)
+        self.assertTrue(reasons([sim_session(beacons=[good] * 257)]))
+
+    def test_session_must_be_first_and_unique_in_v3(self):
+        measurement = CLEAN[0]
+        found = messages([measurement, v3_session()])
+        self.assertEqual([line for line, reason in found if "R1" in reason], [2])
+        found = messages([v3_session(), CLEAN[1], v3_session()])
+        self.assertEqual([line for line, reason in found if "R2" in reason], [3])
+        self.assertEqual(reasons(["", v3_session(), CLEAN[0]]), [], "blank lines do not count")
+
+    def test_v2_keeps_its_behaviour_and_does_not_accept_v3_keys(self):
+        v2 = session_line(origin="measured")
+        self.assertTrue(any("origin" in r for r in reasons([v2])))
+        self.assertEqual(reasons([CLEAN[0], session_line()]), [], "a /2 session may follow other lines")
+        self.assertEqual(reasons([session_line(), session_line()]), [], "/2 is not checked for a single session")
+        self.assertEqual(reasons([session_line(role="exploration", shadowMode=True)]), [])
+        self.assertTrue(reasons([session_line(shadowMode="yes")]))
+
+    def test_schema_enum_lists_both_versions(self):
+        self.assertTrue(reasons([session_line(schema="indooro-recording/4")]))
+        self.assertTrue(reasons([v3_session(schema="indooro-recording/4")]))
+
+    def test_truth_kind(self):
+        self.assertEqual(reasons(['{"t":1,"type":"truth","x":1,"y":1,"kind":"continuous"}']), [])
+        self.assertEqual(reasons(['{"t":1,"type":"truth","x":1,"y":1,"marker":"M1","kind":"marker"}']), [])
+        self.assertTrue(reasons(['{"t":1,"type":"truth","x":1,"y":1,"marker":"M1","kind":"continuous"}']))
+        self.assertTrue(reasons(['{"t":1,"type":"truth","x":1,"y":1,"kind":"estimate"}']))
+
+    def test_shadow_line(self):
+        ok = '{"t":1,"type":"shadow","legacy":{"status":"tracking","x":1,"y":2,"confidence":0.5,"t":1},"engine":{"status":"none"}}'
+        self.assertEqual(reasons([ok]), [])
+        self.assertTrue(reasons(['{"t":1,"type":"shadow","legacy":{"status":"lost"},"engine":{"status":"none"}}']))
+        self.assertTrue(reasons(['{"t":1,"type":"shadow","legacy":{"status":"none"}}']))
+        self.assertTrue(reasons(['{"t":1,"type":"shadow","legacy":{"status":"none","name":"x"},"engine":{"status":"none"}}']))
+        self.assertTrue(reasons(['{"t":1,"type":"shadow","legacy":{"status":"none"},"engine":{"status":"none"},"note":"x"}']))
+
+
+class SampleTests(unittest.TestCase):
+    """The shared conformance samples (recording/schema/samples) against the checker."""
+
+    def check(self, path):
+        return checker.check_lines(checker.split_lines(path.read_text(encoding="utf-8")))
+
+    def test_every_valid_sample_passes(self):
+        paths = sorted((SAMPLES / "valid").glob("*.jsonl"))
+        self.assertGreaterEqual(len(paths), 8)
+        for path in paths:
+            self.assertEqual(self.check(path), [], path.name)
+
+    def test_every_invalid_sample_fails_with_a_line_number(self):
+        expectations = json.loads((SAMPLES / "expectations.json").read_text(encoding="utf-8"))
+        paths = sorted((SAMPLES / "invalid").glob("*.jsonl"))
+        self.assertGreaterEqual(len(paths), 12)
+        for path in paths:
+            violations = self.check(path)
+            self.assertTrue(violations, path.name)
+            self.assertIn(expectations[f"invalid/{path.stem}"]["line"], [v.line for v in violations], path.name)
+
+    def test_command_line_reports_file_and_line(self):
+        sample = SAMPLES / "invalid" / "v3-missing-origin.jsonl"
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = checker.main([str(sample)])
+        self.assertEqual(code, 1)
+        self.assertIn(f"{sample}:1: ", out.getvalue())
+        self.assertIn("origin missing", out.getvalue())
 
 
 if __name__ == "__main__":

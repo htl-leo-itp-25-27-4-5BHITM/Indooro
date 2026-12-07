@@ -1,0 +1,134 @@
+name: Plan evaluation
+
+# `simlab plan-eval` (OpenSpec change evaluate-beacon-plans-by-simulation). Everything it produces is labelled
+# "Modellprognose, keine Messung" (simulated, advisory). Docs: tools/sim-lab/docs/PLAN_EVALUATION.md.
+#
+# pull requests   the `quick` suite on the demo layout with the benchmark stub replay binary (no Swift build)
+# nightly         the `quick` suite with the real indooro-replay (built as in benchmark.yaml)
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'tools/sim-lab/indooro_sim/plan_eval/**'
+      - 'tools/sim-lab/plan_eval/**'
+      - 'tools/sim-lab/tests/plan_eval/**'
+      - 'scripts/beacon-planner/**'
+      - '.github/workflows/plan-eval.yaml'
+  schedule:
+    - cron: '47 2 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: plan-eval-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  stub:
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install simlab (pinned)
+        run: pip install -c tools/sim-lab/constraints.txt -e "tools/sim-lab[dev]"
+
+      - name: Plan evaluation tests (no Swift needed)
+        run: pytest tools/sim-lab/tests/plan_eval -q
+
+      - name: Plan the demo layout and evaluate it with the stub replay binary
+        run: |
+          python3 -I scripts/beacon-planner/plan.py backend/indooro_server/src/main/resources/default-layout.json --out "$RUNNER_TEMP/plan"
+          chmod +x tools/sim-lab/tests/bench/stub_replay.py
+          simlab plan-eval --layout backend/indooro_server/src/main/resources/default-layout.json \
+            --plan "$RUNNER_TEMP/plan/beacons-plan.csv" --plan-id planner --suite quick --jobs 2 \
+            --replay-bin tools/sim-lab/tests/bench/stub_replay.py --out "$RUNNER_TEMP/plan-eval" --work "$RUNNER_TEMP/plan-eval-work"
+          head -12 "$RUNNER_TEMP/plan-eval/plan-report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plan-eval-stub
+          path: ${{ runner.temp }}/plan-eval
+          if-no-files-found: ignore
+
+  replay-binary:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    container: swift:6.2-noble
+    timeout-minutes: 30
+    steps:
+      # git first, before the checkout: without git actions/checkout downloads an archive without .git, and the stamp could not
+      # name the tree (record-replay-binary-provenance D6). The official swift image ships git; this is the guard.
+      - name: Make sure git is available (the stamp needs it)
+        run: command -v git >/dev/null || { apt-get update && apt-get install -y --no-install-recommends git; }
+
+      - uses: actions/checkout@v4
+
+      - name: Stamp the build (tree, commit, dirty, swift)
+        run: sh scripts/ci/stamp-replay-build.sh
+
+      - name: Build indooro-replay (release, static Swift stdlib)
+        working-directory: swift/indooro-EinkaeuferFinal/Packages/IndooroKit
+        run: |
+          swift build -c release --product indooro-replay --static-swift-stdlib
+          sha256sum .build/release/indooro-replay
+          .build/release/indooro-replay --version
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: indooro-replay
+          path: swift/indooro-EinkaeuferFinal/Packages/IndooroKit/.build/release/indooro-replay
+          if-no-files-found: error
+          retention-days: 7
+
+  real:
+    needs: replay-binary
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install simlab (pinned)
+        run: pip install -c tools/sim-lab/constraints.txt -e "tools/sim-lab[dev]"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: indooro-replay
+          path: ${{ runner.temp }}/replay
+
+      - name: Make the replay binary executable
+        run: |
+          chmod +x "$RUNNER_TEMP/replay/indooro-replay"
+          echo "INDOORO_REPLAY_BIN=$RUNNER_TEMP/replay/indooro-replay" >> "$GITHUB_ENV"
+
+      - name: Plan evaluation tests with the real binary available
+        run: pytest tools/sim-lab/tests/plan_eval -q
+
+      - name: Plan the demo layout and evaluate it (quick suite, real estimators)
+        env:
+          INDOORO_REPLAY_PROVENANCE: require
+        run: |
+          python3 -I scripts/beacon-planner/plan.py backend/indooro_server/src/main/resources/default-layout.json --out "$RUNNER_TEMP/plan"
+          simlab plan-eval --layout backend/indooro_server/src/main/resources/default-layout.json \
+            --plan "$RUNNER_TEMP/plan/beacons-plan.csv" --plan-id planner --suite quick --jobs 2 --out "$RUNNER_TEMP/plan-eval" \
+            --work "$RUNNER_TEMP/plan-eval-work"
+          head -12 "$RUNNER_TEMP/plan-eval/plan-report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plan-eval-real
+          path: ${{ runner.temp }}/plan-eval
+          if-no-files-found: ignore

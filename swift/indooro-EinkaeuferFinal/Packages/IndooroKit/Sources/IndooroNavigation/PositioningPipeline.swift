@@ -1,6 +1,11 @@
 import Foundation
+#if canImport(CoreGraphics)
 import CoreGraphics
+#endif
+import IndooroModels
+#if canImport(simd)
 import simd
+#endif
 
 /// Naehe-Klasse eines iBeacon-Rangings (Spiegel von `CLProximity`, damit Paket und Aufzeichnung ohne CoreLocation auskommen).
 public enum BeaconProximityClass: String, Codable, Equatable, Sendable {
@@ -18,12 +23,24 @@ public struct RSSISampleBuffer {
 
     private(set) var samples: [String: [Int]] = [:]
     private(set) var lastSeenAt: [String: TimeInterval] = [:]
+    /// Vom Beacon beworbener Sendepegel (`CBAdvertisementDataTxPowerLevelKey`), Vorrang 3 der Referenz-RSSI.
     public private(set) var txPower: [String: Float] = [:]
+    /// Letztes gueltiges Measured-Power-Byte eines iBeacon-Frames (dBm bei 1 m), Vorrang 2 der Referenz-RSSI.
+    public private(set) var measuredPower: [String: Int] = [:]
 
-    public mutating func record(name: String, rssi: Int, timestamp: TimeInterval, txPower power: Float?) {
+    public mutating func record(
+        name: String,
+        rssi: Int,
+        timestamp: TimeInterval,
+        txPower power: Float?,
+        measuredPower byte: Int? = nil
+    ) {
         lastSeenAt[name] = timestamp
         if let power {
             txPower[name] = power
+        }
+        if let byte, ReferenceRSSI.isValidMeasuredPower(byte) {
+            measuredPower[name] = byte
         }
         var values = samples[name] ?? []
         values.append(rssi)
@@ -42,7 +59,43 @@ public struct RSSISampleBuffer {
         samples.removeAll()
         lastSeenAt.removeAll()
         txPower.removeAll()
+        measuredPower.removeAll()
     }
+}
+
+/// Referenz-RSSI (dBm bei 1 m) fuer die Umrechnung RSSI -> Distanz, je Beacon (fix-positioning-pipeline-defects D3).
+public enum ReferenceRSSI {
+    /// Gueltiger Bereich eines Measured-Power-Bytes; 0 und positive Werte sind keine RSSI-Referenz.
+    public static let measuredPowerValidRange: ClosedRange<Int> = -100 ... -20 // provisional
+
+    public static func isValidMeasuredPower(_ dbm: Int) -> Bool {
+        measuredPowerValidRange.contains(dbm)
+    }
+
+    /// Vorrang: (1) Layout/Registry (`measuredPowerDbm`), (2) Measured-Power-Byte des Frames, (3) beworbener
+    /// Sendepegel, (4) Standardwert. Ungueltige Werte der Stufen 1 und 2 werden uebersprungen.
+    public static func select(
+        layout: Double?,
+        advertisedByte: Int?,
+        advertisedLevel: Double?,
+        default defaultDBm: Double
+    ) -> Double {
+        if let layout, let rounded = NumericConversion.int(rounding: layout), isValidMeasuredPower(rounded) { return layout }
+        if let advertisedByte, isValidMeasuredPower(advertisedByte) { return Double(advertisedByte) }
+        if let advertisedLevel, advertisedLevel.isFinite { return advertisedLevel }
+        return defaultDBm
+    }
+}
+
+/// Anzeigezustand der Position eines Ticks (fix-positioning-pipeline-defects D1): aktuell, zuletzt bekannt
+/// (keine Loesung, aber innerhalb der Haltezeit) oder unbekannt (keine Loesung laenger als die Haltezeit).
+public enum PositionDisplay: Equatable, Sendable {
+    /// Projizierter Punkt dieses Ticks.
+    case live(SIMD2<Float>)
+    /// Keine Loesung in diesem Tick; letzter aktueller Punkt und sein Alter.
+    case lastKnown(SIMD2<Float>, ageSeconds: TimeInterval)
+    /// Keine Loesung laenger als die Haltezeit, oder noch nie eine Loesung.
+    case unknown
 }
 
 /// Ergebnis eines Positionierungs-Ticks.
@@ -55,6 +108,8 @@ public struct PositioningTick: Sendable {
     public let wasHeld: Bool
     /// Projizierte Position (Eingang der Navigations-Session); `nil` ohne Loesung.
     public let projectedPoint: SIMD2<Float>?
+    /// Anzeigezustand; `projectedPoint` bleibt ohne Loesung `nil`, `display` altert nach `positionHoldSeconds` zu `.unknown`.
+    public let display: PositionDisplay
 }
 
 /// Pro-Tick-Kette der Ortung: RSSI-Fenster -> Messspeicher -> Solver -> Schaetzer -> Projektion.
@@ -70,6 +125,9 @@ public final class PositioningPipeline {
 
     /// Letzte Solver-Loesung (Startwert der naechsten Loesung).
     private(set) var lastSolvedPoint: SIMD2<Float>?
+    /// Letzter Tick mit projizierter Position (Quelle des Zustands `lastKnown`); `nil` nach `unknown` und nach Reset.
+    private var lastLiveAt: TimeInterval?
+    private var lastLivePoint: SIMD2<Float>?
 
     public init(
         store: BeaconMeasurementStore,
@@ -137,7 +195,8 @@ public final class PositioningPipeline {
                 solvedPoint: nil,
                 confidence: baseConfidence,
                 wasHeld: false,
-                projectedPoint: nil
+                projectedPoint: nil,
+                display: displayWithoutLivePoint(at: timestamp)
             )
         }
 
@@ -157,17 +216,37 @@ public final class PositioningPipeline {
                 solvedPoint: solved.point,
                 confidence: confidence,
                 wasHeld: false,
-                projectedPoint: nil
+                projectedPoint: nil,
+                display: displayWithoutLivePoint(at: timestamp)
             )
         }
 
+        lastLiveAt = timestamp
+        lastLivePoint = projection.projectedPoint
         return PositioningTick(
             timestamp: timestamp,
             solvedPoint: solved.point,
             confidence: confidence,
             wasHeld: estimate.wasHeld,
-            projectedPoint: projection.projectedPoint
+            projectedPoint: projection.projectedPoint,
+            display: .live(projection.projectedPoint)
         )
+    }
+
+    /// Zustand eines Ticks ohne projizierte Position. Beim ersten `unknown` nach einer Position (Flanke, genau
+    /// einmal) werden Schaetzer und Solver-Startwert geleert: die erste neue Loesung wird ohne Sprung-Gate und ohne
+    /// Glaettung vom veralteten Schaetzwert uebernommen.
+    private func displayWithoutLivePoint(at timestamp: TimeInterval) -> PositionDisplay {
+        guard let liveAt = lastLiveAt, let livePoint = lastLivePoint else { return .unknown }
+        let age = timestamp - liveAt
+        if age <= config.beacon.positionHoldSeconds {
+            return .lastKnown(livePoint, ageSeconds: max(0, age))
+        }
+        lastLiveAt = nil
+        lastLivePoint = nil
+        estimator.reset(to: nil)
+        lastSolvedPoint = nil
+        return .unknown
     }
 
     /// Bewegungsdaten des Ticks. `nil` ohne Flag oder ohne Schrittdaten: dann Aufruf wie ohne Bewegung.
@@ -218,13 +297,18 @@ public final class PositioningPipeline {
         let effectivePoint = projector.project(mapPoint)?.projectedPoint ?? mapPoint
         estimator.reset(to: effectivePoint, timestamp: timestamp)
         lastSolvedPoint = effectivePoint
+        lastLiveAt = timestamp
+        lastLivePoint = effectivePoint
         // Schritte vor der Kalibrierung gehoeren zur alten Position und werden verworfen.
         _ = motion.consumeNewSteps()
         return effectivePoint
     }
 
+    /// Reset-Pfad (Layoutwechsel, Moduswechsel, Messungen leeren): Solver-Startwert und Anzeigezustand leeren.
     public func clearSolverSeed() {
         lastSolvedPoint = nil
+        lastLiveAt = nil
+        lastLivePoint = nil
     }
 
     // MARK: - RSSI und Ranging (rein)
@@ -245,8 +329,12 @@ public final class PositioningPipeline {
 
         let averageRSSI = Double(filtered.reduce(0, +)) / Double(filtered.count)
         let measurementStdDev = Self.standardDeviation(of: filtered, mean: averageRSSI)
-        let txPower = Double(samples.txPower[beaconName] ?? config.beacon.defaultTxPowerDBm)
-        let rawDistance = Self.rssiDistance(rssi: averageRSSI, txPower: txPower, config: config.beacon)
+        let reference = ReferenceRSSI.select(
+            layout: store.layoutReferenceRSSI(for: beaconName),
+            advertisedByte: samples.measuredPower[beaconName],
+            advertisedLevel: samples.txPower[beaconName].map(Double.init),
+            default: Double(config.beacon.defaultTxPowerDBm)
+        )
         let sampleScore = Self.clamp(Float(filtered.count) / 6.0, min: 0.2, max: 1)
         let stabilityScore = Self.clamp(1 - Float(measurementStdDev / 9.0), min: 0.08, max: 1)
         let freshnessScore = Self.clamp(
@@ -261,8 +349,8 @@ public final class PositioningPipeline {
         )
         store.recordRSSI(
             beaconName: beaconName,
-            rawDistance: rawDistance,
-            rssi: Int(averageRSSI.rounded()),
+            averageRSSI: averageRSSI,
+            referenceRSSI: reference,
             quality: quality,
             timestamp: timestamp
         )

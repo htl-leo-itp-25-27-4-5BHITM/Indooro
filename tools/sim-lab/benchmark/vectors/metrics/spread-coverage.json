@@ -1,0 +1,38 @@
+{
+ "schema": "indooro-benchmark-metric-vector/1",
+ "id": "spread-coverage",
+ "description": "empirical coverage of the stated spread radius overall and by 1 m radius bin",
+ "layout": {
+  "shopName": "vector-two-aisles",
+  "gridSize": {"width": 12, "height": 16},
+  "elements": [{"id": 1, "type": "shelf", "x": 0, "y": 0, "width": 2, "height": 9}, {"id": 2, "type": "shelf", "x": 5, "y": 0, "width": 2, "height": 9}, {"id": 3, "type": "shelf", "x": 10, "y": 0, "width": 2, "height": 9}]
+ },
+ "config": {"warmupS": 0.0, "freshnessSeconds": 2.0},
+ "tStart": 0.0,
+ "heard": "always",
+ "eventEndS": null,
+ "truth": [
+   [0, 1.0, 12.0],
+   [1, 1.0, 12.0],
+   [2, 1.0, 12.0],
+   [3, 1.0, 12.0]
+ ],
+ "ticks": [
+   {"t": 0, "x": 2.0, "y": 12.0, "spread": 0.5},
+   {"t": 1, "x": 1.2, "y": 12.0, "spread": 0.9},
+   {"t": 2, "x": 2.4, "y": 12.0, "spread": 1.5},
+   {"t": 3, "x": 3.0, "y": 12.0, "spread": 1.7}
+ ],
+ "expected": {
+  "calibration": {
+   "aisleN": 0,
+   "ece": null,
+   "coverage": {
+    "n": 4,
+    "covered": 2,
+    "observed": 0.5,
+    "byRadiusBin": [{"radiusLowM": 0, "n": 2, "covered": 1}, {"radiusLowM": 1, "n": 2, "covered": 1}]
+   }
+  }
+ }
+}

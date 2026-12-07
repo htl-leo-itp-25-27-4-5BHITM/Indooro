@@ -14,6 +14,7 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 
 import java.util.List;
@@ -22,7 +23,7 @@ import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 @Path("/api/stores/{storeId}/layout")
-@RolesAllowed({"admin", "region-manager", "store-manager"})
+@RolesAllowed({"admin", "region-manager", "store-manager", "store-editor", "store-viewer"})
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 @Tag(name = "store-layouts")
@@ -56,6 +57,7 @@ public class StoreLayoutAdminResource {
     @Operation(operationId = "saveStoreLayoutVersion")
     @POST
     @Path("/versions")
+    @RolesAllowed({"admin", "region-manager", "store-manager", "store-editor"})
     public Response saveLayoutVersion(@PathParam("storeId") UUID storeId,
                                       @Valid LayoutDtos.LayoutSaveRequest request,
                                       @Context UriInfo uriInfo) {
@@ -65,9 +67,33 @@ public class StoreLayoutAdminResource {
     @Operation(operationId = "activateStoreLayoutVersion")
     @POST
     @Path("/versions/{layoutId}/activate")
+    @RolesAllowed({"admin", "region-manager", "store-manager", "store-editor"})
     public LayoutDtos.StoreLayoutResponse activateLayoutVersion(@PathParam("storeId") UUID storeId,
-                                                                @PathParam("layoutId") UUID layoutId) {
-        return storeLayoutAdminService.activateLayoutVersion(storeId, layoutId);
+                                                                @PathParam("layoutId") UUID layoutId,
+                                                                @Valid LayoutDtos.LayoutPublishRequest request) {
+        return storeLayoutAdminService.activateLayoutVersion(storeId, layoutId, request);
+    }
+
+    @Operation(operationId = "listStoreLayoutPublications")
+    @GET
+    @Path("/publications")
+    public List<LayoutDtos.LayoutPublicationResponse> listPublications(@PathParam("storeId") UUID storeId,
+                                                                       @QueryParam("limit") Integer limit) {
+        return storeLayoutAdminService.listPublications(storeId, limit);
+    }
+
+    @Operation(operationId = "restoreStoreLayoutVersion")
+    @POST
+    @Path("/versions/{layoutId}/restore")
+    @RolesAllowed({"admin", "region-manager", "store-manager", "store-editor"})
+    public Response restoreLayoutVersion(@PathParam("storeId") UUID storeId,
+                                         @PathParam("layoutId") UUID layoutId,
+                                         @Valid LayoutDtos.LayoutRestoreRequest request,
+                                         @Context UriInfo uriInfo) {
+        LayoutDtos.StoreLayoutResponse response = storeLayoutAdminService.restoreLayoutVersion(storeId, layoutId, request);
+        // Location is the new version, not the restore path (AdminApiSupport.created would append to it).
+        return Response.created(uriInfo.getAbsolutePath().resolve("../" + response.layoutId()))
+                .entity(response).build();
     }
 
     @Operation(operationId = "getStoreEditorContext")

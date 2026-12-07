@@ -1,0 +1,53 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "indooro-model-calibration/1",
+ "description": "Calibration report of an EXTERNAL dataset against the simulator defaults. Always origin external; carries citation, licence and caveats; never changes a default.",
+ "type": "object",
+ "required": ["schema", "origin", "label", "tool", "report", "dataset", "caveats"],
+ "properties": {
+  "schema": {"const": "indooro-model-calibration/1"},
+  "origin": {"const": "external"},
+  "label": {"type": "string", "pattern": "not a measurement by the Indooro team"},
+  "tool": {"type": "string", "pattern": "^indooro-sim-lab-"},
+  "report": {"enum": ["uji-library-calibration", "pascacio-subset-a-calibration", "uci-detection-calibration"]},
+  "dataset": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["id", "doi", "licence", "citation", "receiver"],
+   "properties": {
+    "id": {"type": "string", "pattern": "^[a-z0-9-]{1,64}$"},
+    "doi": {"type": "string", "pattern": "^10\\.[0-9]{4,9}/[!-~]+$"},
+    "licence": {"type": "string", "pattern": "^[A-Za-z0-9_.:-]{1,32}$"},
+    "citation": {"type": "string", "minLength": 1, "maxLength": 400},
+    "receiver": {"type": "string", "minLength": 1}
+   }
+  },
+  "fit": {"type": "object"},
+  "parameters": {"type": "object", "additionalProperties": {"$ref": "#/$defs/estimate"}},
+  "comparison": {"type": "array", "items": {"$ref": "#/$defs/comparisonRow"}},
+  "proposals": {"type": "array", "items": {"type": "string"}},
+  "caveats": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+ },
+ "$defs": {
+  "estimate": {
+   "type": "object",
+   "required": ["estimate", "low", "high"],
+   "properties": {"estimate": {"type": "number"}, "low": {"type": "number"}, "high": {"type": "number"}}
+  },
+  "comparisonRow": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["parameter", "simulatorDefault", "fittedEstimate", "fittedLow", "fittedHigh", "unit", "verdict", "note"],
+   "properties": {
+    "parameter": {"type": "string"},
+    "simulatorDefault": {"type": "number"},
+    "fittedEstimate": {"type": "number"},
+    "fittedLow": {"type": "number"},
+    "fittedHigh": {"type": "number"},
+    "unit": {"type": "string"},
+    "verdict": {"enum": ["inside", "outside"]},
+    "note": {"type": "string"}
+   }
+  }
+ }
+}

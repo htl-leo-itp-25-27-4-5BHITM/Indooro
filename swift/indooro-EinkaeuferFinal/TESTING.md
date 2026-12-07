@@ -352,3 +352,310 @@ Vorbereitung: Scheme `MCindooroApp (LeoCloud)` oder `MCindooroApp (Local)` start
 8. **Offline-Start**: Flugmodus, App neu starten. Der zuletzt geladene Store startet aus der Offline-Kopie.
 
 Ergebnis: Jeder Punkt ist „ok“ oder „Fehler: <Beschreibung>“. Fehler mit Build-Nummer und Konfiguration melden.
+
+## Linux (portable core)
+
+`Packages/IndooroKit` builds and tests a portable target set with the open-source Swift 6.2 toolchain on Ubuntu 24.04
+(change `port-navigation-core-to-linux`). On Linux the package manifest declares only this set and no external
+package dependency; `INDOORO_CORE_ONLY=1` reproduces it on a Mac.
+
+| Kind | Targets |
+| --- | --- |
+| Library | `IndooroModels`, `IndooroNavigation`, `IndooroUpsell`, `IndooroReplay` |
+| Executable | `IndooroReplayCLI` (product `indooro-replay`) |
+| Test support | `IndooroTestSupport` (JSON fixtures), `IndooroNavigationTestKit` (synthetic recordings, layouts, `assertClose`) |
+| Tests | `IndooroModelsTests`, `IndooroNavigationTests`, `IndooroReplayTests`, `IndooroUpsellTests` |
+
+The set contains the JSONL parser `NavigationRecordLine.parse(jsonl:)`, `NavigationReplay`, `PositioningPipeline`,
+`BeaconPositionSolver` and `IndoorGraph`. Commands (workflow `.github/workflows/swift-linux.yaml`, image `swift:6.2-noble`):
+
+```text
+cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit
+swift --version
+swift build --build-tests
+swift test
+swift test --skip-build --filter IndooroNavigationTests      # twice more: the hash seed differs per process
+INDOORO_CORE_ONLY=1 swift test                               # on a Mac: same target set as Linux
+```
+
+Without a local toolchain use Docker, for example
+`docker run --rm -v "$PWD":/w -w /w/swift/indooro-EinkaeuferFinal/Packages/IndooroKit swift:6.2-noble swift test`.
+A Linux run removes or rewrites `Packages/IndooroKit/Package.resolved` (the pins of the Apple-only dependencies are unused
+there): restore it with `git checkout` and do not commit that change.
+
+Rules for portable code: no unconditional `import CoreGraphics`, `os`, `OSLog`, `CryptoKit`, `Combine`, `SwiftUI`,
+`UIKit`, `CoreLocation`, `CoreMotion`, `CoreBluetooth`; `import simd` only inside `#if canImport(simd)`. The functions
+`simd_length`, `simd_length_squared`, `simd_dot` and `simd_normalize` come from `IndooroModels/SIMDShim.swift` where the `simd`
+module is missing. `IndoorGraph.nearestNode` breaks distance ties (within 1e-6 squared distance) by the smaller node id.
+
+Guidance instructions (`GuidanceInstructions.swift`, `GuidanceText.swift` in `IndooroNavigation`, change
+`add-guidance-instructions-model`) are covered by `GuidanceRouteTests`, `GuidanceTextTests`,
+`GuidanceAnnouncementTests` and `GuidanceLandmarkTests`; run them with `swift test --filter Guidance`. The angle classes
+(30, 60, 120, 165 degrees), the distances (2 m, 5 m, 10 m, 3 m, 15 m, 2.5 m) and the German wording are provisional
+prototype values: they are not measured and not tested with customers or a German-speaking reviewer.
+
+Guidance banner display (change `add-ios-guidance-banner-ui`): `GuidanceBannerStateTests` and
+`GuidanceAnnouncementSchedulerTests` cover the pure banner state and the announcement spacing on Linux
+(`swift test --filter 'GuidanceBannerState|GuidanceAnnouncementScheduler'`). The view is verified on three levels and with
+no snapshot library and no reference images: (1) these Linux tests, (2) a planned `ImageRenderer` layout smoke test in
+`MCindooroAppTests` (size bounds at default and accessibility sizes, light and dark), (3) planned UI tests with
+`XCTAttachment` screenshots. Levels 2 and 3 need macOS/Xcode and are not yet written or run. Spacing, size bounds, the
+4 s announcement interval and the banner placement are provisional.
+
+### Not yet portable
+
+| Blocker | Where | Why it stays |
+| --- | --- | --- |
+| `os.Logger` with `privacy:` interpolation | `IndooroPersistence`, `IndooroNetworking/APIClient.swift`, root `AppLog.swift` | needs a logger abstraction; targets are outside the Linux set |
+| `URLSession` without `FoundationNetworking` | `IndooroNetworking`, root `AppEnvironment`, `PilotNetworking` | outside the Linux set |
+| OpenAPI generator plugin | `IndooroNetworking` | works on Linux in principle, unverified, large dependency graph |
+| `Combine` | `indooroApp/Managers/StudySessionStore.swift` | app code of a root target, no Linux consumer |
+| CoreLocation, CoreMotion, CoreBluetooth | three `IndooroPositioning` files | already behind `#if os(iOS)` |
+
+`IndooroPositioning` is guarded for `simd` but is not built on Linux: it depends on `IndooroNetworking` and
+`IndooroPersistence` through `StoreDetectionService` and `LayoutRepository`. The root package (`IndooroNavigationCore`)
+stays macOS-only. The replay tool `indooro-replay` is portable (pure-Swift SHA-256, no CryptoKit).
+
+### Positioning strategies and `indooro-replay`
+
+Positions are produced behind the protocol `PositionEstimating` (`IndooroNavigation`). `trilateration` is the pipeline
+the app has always used; `weightedCentroid` is a benchmark reference that the app refuses. Add a strategy: a class that
+implements `PositionEstimating`, an entry in `PositioningStrategyRegistryInstance` (`registerProduction`), a golden trace
+policy (below) and tests; test-only strategies live in `IndooroNavigationTestKit` and are registered in a test registry
+instance only.
+
+Selecting a strategy in the app (first non-empty wins): DEBUG environment variable `INDOORO_POSITIONING_STRATEGY`,
+Info.plist key `IndooroPositioningStrategy` (absent means default), default `trilateration`. The command line tool
+takes only `--strategy`/`--strategies` (default `trilateration`) and ignores the environment variable. An unknown or reference-only value in the app falls back to
+`trilateration` and logs one line; the tool exits with 2 and lists the known ids.
+
+```text
+swift run --package-path swift/indooro-EinkaeuferFinal/Packages/IndooroKit indooro-replay <recording.jsonl> \
+  --layout <layout.json> [--strategies trilateration,weightedCentroid] [--out DIR] [--name NAME] [--warmup SECONDS]
+```
+
+Exit codes: 0 done, 2 wrong call / unreadable input / unknown strategy, 3 no epoch with truth (files are still written).
+Outputs with `--out`: `<name>-comparison.json|csv|txt` and `<name>-<strategy>-ticks.csv` (format of `NavigationReplay.csv`).
+Two runs on the same platform write byte-identical files. The removed commands are `swift run compare-positioning` and
+the root test target `IndooroPositioningCompareTests`; `scripts/field/compare_positioning.sh` now calls `indooro-replay`.
+
+Schema `indooro-position-comparison/2`:
+
+| Key | Content |
+| --- | --- |
+| `schema`, `unit` | `indooro-position-comparison/2`, `m` |
+| `origin` | `measured`, `simulated`, `external` or `unknown`: only an explicit `origin` in the session line of a `/3` recording counts; `/1`/`/2` recordings and missing declarations are `unknown`; the file name never matters |
+| `recording` | `name`, `lines`, `sha256` (pure Swift) |
+| `session` | the fields of the session line, or null |
+| `layout`, `config` | shop name and grid size; tick interval, warm-up, low-confidence threshold, `motionAided` |
+| `strategies` | list of `id`, `label` |
+| `epochs` | `t`, `truth`, `estimates` keyed by strategy id: `position`, `raw`, `confidence`, `beacons`, `trusted`, `spreadMeters`, `aisleID`, `aisleProbability` (the last three are null for `trilateration`) |
+| `summary` | figures per strategy id (definitions of `tools/beacon-lab/docs/METRICS.md`) |
+| `warnings` | limits of the result; SYNTHETIC / not a measurement for `simulated` and `external` |
+| `deviceOffsets` | only with `--device-offsets`: `reference`, `origin` of the table, `receiver`, `applied`, `offsetDb` per source; absent without a table (the text summary then says "keine Tabelle verwendet") |
+
+`trusted` is: a point exists and `confidence >= config.confidence.lowThreshold` (the predicate of the former comparison
+path; `wasHeld` is not part of it). Fields `spreadMeters`, `aisleID`, `aisleProbability` and the held flag of
+`PositionEstimate` stay nil/false for `trilateration`.
+
+### Device offsets (add-device-rssi-offset-calibration)
+
+Per-receiver RSSI offset tables (`indooro-device-rssi-offsets/1`), the paired estimator and the wrapper strategy
+`DeviceCalibratedStrategy`. All data is `simulated` or generated in the tests; no measured offset exists
+(`docs/pilot-readiness/hardware/DEVICE_RSSI_OFFSETS.md`).
+
+| Test class | Target | Covers |
+| --- | --- | --- |
+| `DeviceRSSIOffsetTableTests` | `IndooroNavigationTests` | format, every rejection with the field name, rounding, sorted output, lookup, `rebased(to:)`, `acceptedForApp` |
+| `DeviceRSSIOffsetEstimatorTests` | `IndooroNavigationTests` | exact offset, outlying keys, overlap limits, sources, truth rule, invalid RSSI, order independence, 20 seeded recoveries within 1.0 dB, provenance (`mixedOrigins`, `unknownOrigin`, `noSession`, `referenceMissing`) |
+| `DeviceCalibratedStrategyTests` | `IndooroNavigationTests` | sign, rounding, pass-through of 0 and 127, clamp, source-specific entry, forwarding of all other members (probe: `RecordingProbeStrategy` of `IndooroNavigationTestKit`) |
+| `DeviceOffsetTruthAgreementTests` | `IndooroReplayTests` | the estimator's truth locator agrees with `TruthTrack` on holds and within-gap interpolation |
+| `DeviceOffsetsReplayTests`, `ReplayDeviceOffsetsCLITests` | `IndooroReplayTests` | reversible shift (same ticks with the table), no change without entry, output states, `indooro-replay --device-offsets` |
+| `DeviceOffsetsCommandTests` | `IndooroReplayTests` | `indooro-device-offsets` `fit` (exit 0, 2, 3), `check`, `rebase`, byte-identical second run |
+| `DeviceOffsetFixtureTests` | `IndooroReplayTests` | the committed pair, the expected table, no table or recording with origin `measured` |
+
+Fixtures: `NavigationFixtures/device-offsets/` (pair generated by `simlab generate`, README with the command and the seed).
+Command lines, from `swift/indooro-EinkaeuferFinal/Packages/IndooroKit`:
+
+```bash
+swift test --filter "DeviceRSSIOffset|DeviceCalibratedStrategyTests|DeviceOffset"
+swift build --product indooro-device-offsets
+.build/debug/indooro-device-offsets fit --reference <receiver> --out table.json <recording.jsonl>...
+.build/debug/indooro-replay <recording.jsonl> --layout <layout.json> --device-offsets table.json
+```
+
+The golden traces are unchanged by this change (no table, no difference): `swift test --filter GoldenTraceTests`.
+
+### Golden traces
+
+`NavigationFixtures/golden/<case>.golden.jsonl` hold one JSON line per replay tick (Floats as IEEE bit patterns) plus a
+metrics line; `GoldenTraceTests` replays the same inputs through `NavigationReplay` and compares. The header names the
+platform that recorded the file; comparison is exact on that platform and uses the tolerance classes below elsewhere.
+Run: `swift test --filter GoldenTraceTests` in `Packages/IndooroKit`. `UPDATE_GOLDEN=1 swift test --filter GoldenTraceTests`
+rewrites the files. Never re-record without a change note (what changed on purpose and why): a diff after a refactor means
+behaviour changed. The current files were recorded on Linux from the unchanged pipeline; re-recording on macOS from the
+same commit (no behaviour change) is open.
+
+Change note (fix-positioning-pipeline-defects, task 6.3): the golden files and `tools/beacon-lab/samples/synthetic-position-comparison-2.json`
+were re-recorded on Linux because the default distance filter changed from `.kalman` to `.timeConstant` (tau 2.0 s). Nothing else
+in the recorded fields changed on purpose (the new display state is not part of the golden lines). Inputs are simulated.
+
+Change note (fix-positioning-pipeline-defects, macOS CI fix): `rssi-only` was re-recorded on Linux; `demo-walk-seed-2` and
+`tour-stop-done` are unchanged and now also pass on macOS. Cause: the `.timeConstant` filter works in the log domain, and
+`pow(10, 10 * log10(11) / 10)` is 10.999999999999996 on Glibc but 11.0 or more on Darwin, while `activeMeasurements` kept a beacon only
+if `distance < maxDistanceMeters`: a saturated (11 m) ranging beacon was used on Linux and dropped on Apple at one tick
+(demo-walk-seed-2 tick 39, tour-stop-done tick 44). Fix: `BeaconMeasurementStore.boundedDistance` snaps distances within
+`distanceBoundEpsilonMeters` (1e-6 m) of the min/max onto the bound, and the selection uses `<= maxDistanceMeters` like the solver, so a
+saturated beacon stays in on every platform. The only recorded difference is `rssi-only`, where RSSI-saturated beacons (already exactly 11
+before) now count too. Tolerances and tests are unchanged. The benchmark baseline (trilateration-r2) still passes.
+
+### Tolerance policy for cross-platform comparisons
+
+1. Same platform and toolchain: replay and golden comparisons are exact (Float bit patterns or `==`). Determinism tests
+   (replay twice) stay exact on every platform.
+2. Across platforms: baselines committed from a macOS run are compared with these tolerances: positions 1e-3 m,
+   confidence and probabilities 1e-4, derived metrics (means, percentiles, rates) 1e-3 relative, integer counts
+   (reroutes, jumps, toggles) exactly. **These are provisional starting values.** Evidence so far: the nine scenarios
+   of `docs/pilot-readiness/hardware/reports/0000-synthetic-baseline.md` (a macOS run) print identically on Linux
+   at the two-decimal precision of the `REPLAY` line (simulated data, not a measurement). The deviation below that
+   precision was not measured: it needs the full-precision macOS values (open task 6.2, `(Lokal: macOS/Xcode)`).
+   After that run each tolerance becomes ten times the observed maximum, not below 1e-6.
+3. Tests that assert thresholds (`XCTAssertLessThan(p95, 3)`) are unchanged.
+4. New baseline and golden tests compare floats only through `assertClose(_:_:accuracy:)` and
+   `assertReplayMetricsClose` of `IndooroNavigationTestKit` (`ReplayTolerance` holds the three classes; a failure message
+   names the class).
+
+## Property and fuzz tests (add-swift-core-property-and-fuzz-tests)
+
+The portable core has seeded property and fuzz tests next to the example tests. They need no package: the runner is the
+test-only target `IndooroPropertyKit` (Foundation only, no XCTest, not a product). It holds `SplitMix64`, `forAll`,
+`JSONMutator` (byte flip, truncation, line duplication and swap, `"type"` token swap, control characters, nesting bomb,
+long line) and generators (random Unicode, UUID spellings, polylines). `IndooroNavigationTestKit` re-exports it and adds
+`RandomLayouts` (seeded store layouts, 6 to 40 cells per side) and `assertProperty`; `IndooroModelsTests` has its own copy of
+`assertProperty` because it must not import the TestKit (which depends on Navigation).
+
+```text
+cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit
+swift test --filter PropertyTests                                   # all property tests
+swift test --filter 'PropertyTests|FuzzTests'                        # plus the layout fuzz test
+INDOORO_PROPERTY_ITERATIONS=2000 swift test --filter KalmanFilterPropertyTests
+INDOORO_PROPERTY_SEED=<seed> swift test --filter <TestClass>        # replay exactly one case
+```
+
+Rules: the base seed is fixed (`0x1D000001`) and the seed of case `i` is derived from the base seed, the property name and `i`
+(own FNV-1a and SplitMix64 step, never `hashValue`), so the same cases run on macOS and Linux. Generators use only
+`SplitMix64`; no `Double.random`, no `Set` or dictionary iteration order, no clock. `INDOORO_PROPERTY_ITERATIONS` overrides the
+per-property count (default 200; graph properties use 60, parser properties 100); an invalid or non-positive value is ignored with
+one line on stderr. A failure reads `<property> case <i> seed <s>: <detail>`; run it again with `INDOORO_PROPERTY_SEED=<s>`.
+Early cases are small (`growingSize`), which is the only shrinking.
+
+| Id | Subject | Where |
+| --- | --- | --- |
+| P1 | `BeaconUUIDNormalizer`: spellings, idempotence, arbitrary text | `IndooroModelsTests/UUIDNormalizerPropertyTests` |
+| P2, P3 | `NavigationRecordLine`: round trip with unknown, blank and CRLF lines; mutated input, nesting bomb, 1 MB line | `RecordingParserPropertyTests` |
+| P4 | `RecordingMetadata` against an ASCII oracle, label ranges, `appString`, `deviceModelString`, `osString` | `RecordingMetadataPropertyTests` |
+| P5 | `LayoutData` decoding of mutated fixtures | `IndooroModelsTests/LayoutDecodingFuzzTests` |
+| G1 | `PortableSIMD` algebra | `IndooroModelsTests/PortableSIMDPropertyTests` |
+| G2, G3 | `IndoorGraph.project`, `nearestNode` against brute force | `SegmentProjectionPropertyTests` |
+| G4, G5, G6 | graph independent of element order, route symmetry and triangle inequality, `unreachableShelves` | `GraphRoutingPropertyTests` |
+| G7 | `TourPlanner.order` on obstacle layouts | `TourOrderPropertyTests` |
+| F1 | `KalmanFilter` bounds, convergence, `reset`, characterisation of non-finite input | `KalmanFilterPropertyTests` |
+| F2 | `PoseFusionService` finiteness, smoothing, non-finite input, jump confirmations | `PoseFusionPropertyTests` |
+
+Added properties are registered under their id in `PropertyRegistry` (`PropertyRegressionTests.swift`; `P1`, `G1`, `P5` are
+replayed by `ModelsPropertyRegressionTests`). `IndooroNavigationTests/Resources/property-regressions.json` lists seeds that
+every run replays (`property`, `seed`, `status` `fixed` or `known`, `expect` `pass` or `fail`, `reason`); an unknown property
+id fails the test. A property that fails on production code is not weakened silently: write the narrowest true statement, add
+a characterisation test whose comment says "documents current behaviour, not a requirement", add a `known` entry and list the
+defect in the PR. Two defects whose symptom is a trap (`decodeFlexibleIntIfPresent`, `decodeFlexibleString` in
+`LayoutData.swift`) cannot be replayed in process; they are described in the comment of `LayoutDecodingFuzzTests`.
+
+To add a property: write `static func xN(environment: PropertyEnvironment = .current) -> PropertyFailure?` around
+`forAll("XN", iterations:, environment:) { rng, caseIndex in ... return nil or "detail" }`, call it from a test with
+`assertProperty(...)`, register the closure in `PropertyRegistry`. Pick a small iteration count when each case builds a graph.
+
+Boundary: the properties of `BeaconPositionSolver`, `BeaconMeasurementStore` and `PositioningPipeline` belong to
+`add-positioning-outlier-and-stale-beacon-handling` (EP-37), `MapMatcher` to EP-32, `EstimateQuality` to EP-34. Those changes may
+use `forAll` or plain `SplitMix64` loops. Property tests are Linux and macOS portable; a macOS confirmation run
+(`INDOORO_CORE_ONLY=1 swift test`) is still open (`(Lokal: macOS/Xcode)`).
+
+## Positioning pipeline defects (fix-positioning-pipeline-defects)
+
+New test classes, all with simulated inputs (regression values, not field accuracy):
+
+| Class (package `IndooroKit`) | Target | Covers |
+| --- | --- | --- |
+| `PositionAgeOutTests` | IndooroNavigationTests | display states live / lastKnown / unknown, hold time 6.0 s, estimator reset on the unknown edge, recovery without crawl |
+| `ReferenceRSSITests` | IndooroNavigationTests | precedence layout value, measured-power byte, advertised level, default; 1.0 m at the reference RSSI |
+| `TimeConstantFilterTests` | IndooroNavigationTests | step response 63.2 %, rate independence, reset, `dt` clamp, determinism |
+| `SyntheticFixtureConstantsTests` | IndooroNavigationTests | generator constants differ from the solver defaults; ranging 55-65 lines per beacon and 60 s |
+| `NavigationReplayTests.testBlackoutAgesOut...` | IndooroNavigationTests | 20 s blackout: `unknownSeconds` about 12 s (20 s minus 2 s stale age minus 6 s hold), `maxLastKnownSeconds <= 6.0` |
+| `BeaconIdentityMatchingTests` | IndooroPositioningTests | exact match, fallback only inside the same UUID, no fallback for layout beacons without UUID, name path closed for unmatched iBeacon frames |
+| `IBeaconMeasuredPowerTests` | IndooroPositioningTests | measured-power byte parsing (0xC5 = -59, 24-byte frame rejected, 0x00 / 0x7F flagged invalid) |
+| `FilterKindComparisonTests` | IndooroReplayTests | prints the `FILTERAB` table of the Kalman / time-constant A/B (no assertions) |
+
+`IndooroPositioningTests` need CoreLocation-adjacent targets that SwiftPM only builds on Apple platforms (see `Package.swift`,
+`coreOnly`). The files `BeaconCatalog`, `BeaconRadio`, `IBeaconAdvertisement`, `PositioningEngine` and their tests contain no
+Apple-only API; they were compiled and run on Linux in a throw-away package that symlinks them (not committed). The macOS job
+runs them in the normal package.
+
+A/B switches for `NavigationReplayTests` (development only): `INDOORO_FILTER_KIND=kalman|timeConstant`,
+`INDOORO_FILTER_TAU=<seconds>`; unset = package default.
+
+Debug line of the live app: when beacons were ranged that match no layout beacon, `BeaconManager` writes the five most frequent
+unmatched identities with counts to the debug log (`Nicht zugeordnete iBeacons (Top 5): ...`, written at most every 10 s;
+`(Lokal: macOS/Xcode)`, unverified here). The post-session checklist asks that this list is empty or explained.
+
+## Spatial conformance vectors (Swift)
+
+Two runners check Swift against the shared vectors `spatial/vectors/*.json` (schema `indooro-spatial-vectors/1`, change
+`define-spatial-store-model`). The vectors are hand-derived or generated by the Python reference, not measurements.
+
+| Class (package `IndooroKit`, target `IndooroNavigationTests`) | Compares |
+| --- | --- |
+| `SpatialGridVectorTests` | `expected.grid`, `blockedRows`, `components`, derived from `LayoutGraphSnapshot(revision:layout:)` (the app path) |
+| `SpatialAccessVectorTests` | `expected.targets` (`ShelfAccessCells`) |
+| `SpatialVectorFilesTests` | the shared locator and decoder `SpatialVectorFiles` |
+
+```bash
+cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit
+swift test --filter 'SpatialGridVectorTests|SpatialAccessVectorTests|SpatialVectorFilesTests'
+# other vector directory (default: found by walking up from the test file; set means exclusive, no fallback):
+INDOORO_SPATIAL_VECTORS_DIR=/path/to/spatial/vectors swift test --filter SpatialGridVectorTests
+```
+
+Each runner prints one line (`SPATIAL grid vectors compared=N skipped=[...] notModelFiles=[...] notDerivableInSwift=[...]`).
+Missing vectors, fewer than 40 model cases or too few compared cases are failures, never skips. The vectors are read by
+path, not copied as SwiftPM resources (one source for four languages); a test bundle moved away from the checkout fails.
+
+Known divergences are the table `SpatialGridVectorTests.knownDivergences` (case id, field, reason, section of
+`spatial/DIVERGENCES.md`). A listed case is still evaluated and must differ: when it matches, the test fails with
+"stale divergence entry ... remove the entry" (for example after EP-06 stops `poi` from blocking). To add an entry, the
+difference must be documented in `spatial/DIVERGENCES.md` or recorded in the pull request ("undocumented, see PR #n").
+`SpatialAccessVectorTests` keeps its own table. Vectors are never edited from the Swift side: a rule change changes the
+vectors and all implementations in its own change.
+
+Not covered by passing these runners: `expected.entrances`, `expected.aisles`, `aisleAt` (Swift has no entrance-cell or
+aisle derivation), `reachability.json` and `route-order.json` (other schemas, other runners), cases with a layout
+`boundary` (no outline rule in the iOS graph).
+
+The vector `invalid-size-ignored-and-missing-size` is conformant in both runners (elements without `x`/`y` are dropped at decode time, non-positive sizes are ignored by `IndoorGraphBuilder.hasUsableGeometry`); `blocking-types-6x3` (`poi`) stays the only listed divergence.
+
+## Offline store package (add-ios-offline-store-package-client)
+
+`IndooroOfflinePackageTests` (Linux and macOS, `swift test --filter IndooroOfflinePackageTests`) cover the portable core
+of the per-store offline package: `OfflineSHA256` against the NIST vectors (empty, `abc`, the 448-bit message, one million
+`a`, lengths 55 to 65), manifest validation, the verified set store with its staging swap and eviction, the sync engine
+with a scripted fake transport (version drift, 404, 503, interrupted writes leave the stored set byte-identical), the
+offline catalogue search, the schedule, the layout source choice and the "Stand vom" text. A source scan fails when a file
+of the target imports `CryptoKit`, `Security`, `os`, `UIKit` or `SwiftUI`. Offline behaviour check on a device (open a
+store online, wait for the sync, enable flight mode, restart: "Offline-Paket vom ...", search and routing work) is a manual
+task (`tasks.md` 6.2); the Apple adapter and app wiring are tagged `(Lokal: macOS/Xcode)`.
+
+## Offers and optional offer stops (EP-80)
+
+Linux (`swift test` in `Packages/IndooroKit`): `StoreOfferDecodingTests` (tolerant decoding of `GET /mobile/stores/{id}/offers`),
+`OfferStopRulesTests` (stop decision, `OfferValidity`, `OfferCachePolicy`, `OffersSchedule`, German `OfferTexts`) and
+`OfferItemCodingTests` (offer item fields, old stored lists, transfer). Not run on Linux and unverified until a macOS run:
+`StoreOffersEndpointTests` (Apple-only target). The offer UI (section "Aktionen in diesem Markt", card, button
+"Als Stopp hinzufügen", coordinator, trigger points) is not implemented yet; its checks are tasks 4.x of the change.

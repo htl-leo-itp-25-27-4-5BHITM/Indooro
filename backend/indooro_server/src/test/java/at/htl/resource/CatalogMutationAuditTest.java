@@ -2,6 +2,7 @@ package at.htl.resource;
 
 import at.htl.admin.service.AdminAccessService;
 import at.htl.admin.service.AuditLogService;
+import at.htl.admin.service.AuditScope;
 import at.htl.admin.util.AuditEntityIds;
 import at.htl.model.Category;
 import at.htl.service.CategoryService;
@@ -12,6 +13,7 @@ import at.htl.service.OpenSearchService;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -37,11 +39,18 @@ class CatalogMutationAuditTest {
     private static final ResolvedStore STORE = new ResolvedStore(UUID.fromString("6f1c2a5e-0000-4000-8000-000000000001"), STORE_CODE);
     private static final String PRODUCT = "{\"id\":101,\"name\":\"Apple\",\"price\":1.2,\"layoutCode\":\"310/1/1/1\"}";
 
+    private static final AuditScope SCOPE = new AuditScope(STORE.id(), UUID.fromString("6f1c2a5e-0000-4000-8000-0000000000aa"));
+
     @InjectMock AuditLogService audit;
     @InjectMock OpenSearchService products;
     @InjectMock CatalogStoreResolver storeResolver;
     @InjectMock CategoryService categories;
     @InjectMock AdminAccessService access;
+
+    @BeforeEach
+    void stubScope() {
+        when(audit.scopeOfStore(STORE.id())).thenReturn(SCOPE);
+    }
 
     @Test
     @TestSecurity(user = "admin", roles = "admin")
@@ -51,7 +60,7 @@ class CatalogMutationAuditTest {
         given().contentType("application/json").body(PRODUCT.replace("}", ",\"storeCode\":\"" + STORE_CODE + "\"}"))
                 .post("/api/products").then().statusCode(204);
 
-        verify(audit).logByAdmin(any(), eq("PRODUCT"), eq(AuditEntityIds.product(101)), eq("UPSERT"), anyString(), isNull(), any());
+        verify(audit).logByAdmin(eq(SCOPE), any(), eq("PRODUCT"), eq(AuditEntityIds.product(101)), eq("UPSERT"), anyString(), isNull(), any());
     }
 
     @Test
@@ -66,7 +75,7 @@ class CatalogMutationAuditTest {
         given().contentType("application/json").body(body).queryParam("storeCode", STORE_CODE)
                 .post("/api/products/bulk").then().statusCode(200);
 
-        verify(audit).logByAdmin(any(), eq("PRODUCT"), eq(AuditEntityIds.productBulk(STORE_CODE)), eq("BULK_UPSERT"),
+        verify(audit).logByAdmin(eq(SCOPE), any(), eq("PRODUCT"), eq(AuditEntityIds.productBulk(STORE_CODE)), eq("BULK_UPSERT"),
                 anyString(), isNull(), argThatCounts(2, 2));
     }
 
@@ -79,7 +88,7 @@ class CatalogMutationAuditTest {
         given().queryParam("storeCode", STORE_CODE)
                 .delete("/api/admin/products/101").then().statusCode(204);
 
-        verify(audit).logByAdmin(any(), eq("PRODUCT"), eq(AuditEntityIds.product(101)), eq("DELETE"), anyString(), any(), isNull());
+        verify(audit).logByAdmin(eq(SCOPE), any(), eq("PRODUCT"), eq(AuditEntityIds.product(101)), eq("DELETE"), anyString(), any(), isNull());
     }
 
     @Test
@@ -112,7 +121,7 @@ class CatalogMutationAuditTest {
     void auditFailureDoesNotChangeTheProductWriteResponse() {
         when(storeResolver.require(any(), eq(STORE_CODE))).thenReturn(STORE);
         doThrow(new RuntimeException("audit store down"))
-                .when(audit).logByAdmin(any(), any(), any(), any(), any(), any(), any());
+                .when(audit).logByAdmin(any(AuditScope.class), any(), any(), any(), any(), any(), any(), any());
 
         given().contentType("application/json").body(PRODUCT.replace("}", ",\"storeCode\":\"" + STORE_CODE + "\"}"))
                 .post("/api/products").then().statusCode(204);

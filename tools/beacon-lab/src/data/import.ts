@@ -6,12 +6,14 @@
  *    every rejected row in provenance.issues (German, with up to 5 example row numbers).
  *  - Ambiguity blocks the import (mixed time formats, decimal commas without ";" delimiter, ...).
  */
+import { ORIGIN_PRESENTATION } from "../core/origin";
 import { sha256Hex } from "../core/hash";
 import type {
   DataIssue,
   DataOrigin,
   ImportFormat,
   ImportProvenance,
+  RecordingOrigin,
   ReferencePoint,
   RssiSample,
   RunKind,
@@ -75,7 +77,7 @@ export function suggestColumnMapping(header: string[]): ColumnMapping {
 /* Format detection & draft                                            */
 /* ------------------------------------------------------------------ */
 
-const JSONL_TYPES = new Set(["measurement", "truth", "layout", "scan", "step", "heading", "event", "session", "sync"]);
+const JSONL_TYPES = new Set(["measurement", "truth", "layout", "scan", "step", "heading", "event", "session", "sync", "shadow"]);
 
 export function detectFormat(fileName: string, text: string): ImportFormat {
   const lower = fileName.toLowerCase();
@@ -216,6 +218,8 @@ interface RawRef {
 interface ParsedFile {
   samples: RawSample[];
   refs: RawRef[];
+  /** continuous truth lines of a simulated or external recording (origin gate already applied) */
+  track?: RawRef[];
   issues: DataIssue[];
   transformations: string[];
   totalRows: number;
@@ -227,6 +231,9 @@ interface ParsedFile {
   columnMapping?: Record<string, string>;
   layoutInfo?: ImportOutcome["layoutInfo"];
   suggested?: ImportOutcome["suggested"];
+  /** Indooro recording: origin resolved from the session line (never from the file name) */
+  recordingOrigin?: RecordingOrigin;
+  recordingSource?: Record<string, string | number>;
 }
 
 /* ------------------------------------------------------------------ */
@@ -238,6 +245,8 @@ export interface ImportOutcome {
   ok: boolean;
   samples: RssiSample[];
   references: ReferencePoint[];
+  /** continuous truth track (kind continuous) of a simulated or external recording; absent otherwise */
+  continuousTruth?: ReferencePoint[];
   provenance: ImportProvenance;
   /** beacons found in the file but not in the campaign */
   unknownBeaconIds: string[];
@@ -402,18 +411,52 @@ const KIND_ALIASES: Record<string, RunKind> = {
   dynamisch: "walk",
 };
 
+/** Origins from the least to the most measured: a file takes the first one present (design D4). */
+const ORIGIN_LEAST_MEASURED_FIRST: readonly DataOrigin[] = ["unknown", "synthetic", "simulated", "external", "real"];
+
+const ORIGIN_ALIASES: Record<string, DataOrigin> = {
+  real: "real",
+  echt: "real",
+  echtdaten: "real",
+  measured: "real",
+  gemessen: "real",
+  synthetic: "synthetic",
+  synthetisch: "synthetic",
+  simulated: "simulated",
+  simuliert: "simulated",
+  external: "external",
+  extern: "external",
+  unknown: "unknown",
+  unbekannt: "unknown",
+};
+
+/** One origin cell or field: a spelling of the five origins, `unrecognised`, or `undefined` for empty / non-text. */
+function parseOriginCell(raw: unknown): DataOrigin | "unrecognised" | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  if (typeof raw !== "string") return "unrecognised"; // a JSON number, boolean or object is a statement we cannot read: never ignore it
+  const o = raw.trim().toLowerCase();
+  if (o === "") return undefined;
+  return Object.hasOwn(ORIGIN_ALIASES, o) ? ORIGIN_ALIASES[o] : "unrecognised";
+}
+
 class MetaCollector {
   runNames = new Set<string>();
   kinds = new Set<RunKind>();
   firstRunName?: string;
   firstKind?: RunKind;
   origins = new Set<DataOrigin>();
+  unrecognised: string[] = [];
+  addOrigin(origin: unknown): void {
+    const o = parseOriginCell(origin);
+    if (o === undefined) return;
+    if (o === "unrecognised") {
+      const raw = typeof origin === "string" ? origin.trim() : JSON.stringify(origin);
+      if (!this.unrecognised.includes(raw)) this.unrecognised.push(raw);
+      this.origins.add("unknown");
+    } else this.origins.add(o);
+  }
   add(runName: unknown, kind: unknown, origin?: unknown): void {
-    if (typeof origin === "string") {
-      const o = origin.trim().toLowerCase();
-      if (o === "synthetic" || o === "synthetisch") this.origins.add("synthetic");
-      else if (o === "real" || o === "echtdaten" || o === "echt") this.origins.add("real");
-    }
+    this.addOrigin(origin);
     if (typeof runName === "string" && runName.trim()) {
       this.runNames.add(runName.trim());
       this.firstRunName ??= runName.trim();
@@ -445,14 +488,39 @@ class MetaCollector {
       });
     }
     const s: NonNullable<ImportOutcome["suggested"]> = {};
-    if (this.origins.has("synthetic")) {
-      s.origin = "synthetic";
+    if (this.unrecognised.length > 0) {
       issues.push({
         severity: "warning",
-        code: "synthetic-origin-column",
-        message: "Die Spalte „origin“ kennzeichnet (mindestens einen Teil der) Zeilen als SYNTHETISCH. Die Messreihe muss als synthetisch übernommen werden.",
+        code: "origin-column-unrecognised",
+        count: this.unrecognised.length,
+        message: `Die Spalte „origin“ enthält unbekannte Werte (${this.unrecognised.slice(0, 3).map((v) => `„${v}“`).join(", ")}). Sie zählen als UNBEKANNT; die Herkunft wird nie geraten.`,
       });
-    } else if (this.origins.has("real")) s.origin = "real";
+    }
+    if (this.origins.size > 1) {
+      issues.push({
+        severity: "warning",
+        code: "mixed-origin-column",
+        count: this.origins.size,
+        message: `Die Herkunft ist nicht einheitlich (${this.origins.size} verschiedene Werte: ${[...this.origins].join(", ")}). Es gilt die am wenigsten gemessene.`,
+      });
+    }
+    const resolved = ORIGIN_LEAST_MEASURED_FIRST.find((o) => this.origins.has(o));
+    if (resolved) {
+      s.origin = resolved;
+      if (resolved === "synthetic") {
+        issues.push({
+          severity: "warning",
+          code: "synthetic-origin-column",
+          message: "Die Spalte „origin“ kennzeichnet (mindestens einen Teil der) Zeilen als SYNTHETISCH. Die Messreihe muss als synthetisch übernommen werden.",
+        });
+      } else if (resolved !== "real") {
+        issues.push({
+          severity: "warning",
+          code: "origin-column-not-measured",
+          message: `Die Spalte „origin“ kennzeichnet die Daten als ${ORIGIN_PRESENTATION[resolved].label}. Die Messreihe muss mit dieser Herkunft übernommen werden; sie ist keine Messung.`,
+        });
+      }
+    }
     if (this.firstRunName) s.runName = this.firstRunName;
     if (this.firstKind) s.kind = this.firstKind;
     return Object.keys(s).length > 0 ? s : undefined;
@@ -473,12 +541,14 @@ function parseTable(
   mapping: ColumnMapping,
   defaultSource: string,
   convertDecimalComma: boolean,
+  rootOrigin?: unknown,
 ): ParsedFile {
   const issues: DataIssue[] = [];
   const col = mapping;
   const samples: RawSample[] = [];
   const refs: RawRef[] = [];
   const meta = new MetaCollector();
+  meta.addOrigin(rootOrigin);
   const coll = new IssueCollector();
 
   for (const f of REQUIRED_FIELDS) {
@@ -667,7 +737,7 @@ function parseJsonFile(text: string, mapping: ColumnMapping | undefined): Parsed
     rowNumber: (i) => objects[i].i + 1,
     hasColumn: (c) => seen.has(c),
   };
-  const result = parseTable(table, effective, "json", false);
+  const result = parseTable(table, effective, "json", false, root && typeof root === "object" && !Array.isArray(root) ? (root as Record<string, unknown>).origin : undefined);
   // per-sample "source" field of the lab's own export
   objects.forEach(({ r }, i) => {
     if (typeof r.source === "string" && r.source && result.samples[i]) result.samples[i].source = r.source;
@@ -701,7 +771,6 @@ function parseJsonFile(text: string, mapping: ColumnMapping | undefined): Parsed
     if (typeof o.runName === "string" && o.runName) result.suggested.runName = o.runName;
     if (typeof o.name === "string" && o.name && !result.suggested.runName) result.suggested.runName = o.name;
     if (typeof o.kind === "string" && KIND_ALIASES[o.kind.toLowerCase()]) result.suggested.kind = KIND_ALIASES[o.kind.toLowerCase()];
-    if (o.origin === "synthetic" || o.origin === "real") result.suggested.origin = o.origin;
     if (Object.keys(result.suggested).length === 0) result.suggested = undefined;
     // top-level deviceId applies to samples without their own
     if (typeof o.deviceId === "string" && o.deviceId) {
@@ -717,10 +786,61 @@ function parseJsonFile(text: string, mapping: ColumnMapping | undefined): Parsed
 /* Indooro recording (JSON Lines)                                      */
 /* ------------------------------------------------------------------ */
 
-function parseJsonlFile(text: string): ParsedFile {
+const SOURCE_SCALAR_KEYS = [
+  "kind", "generator", "version", "seed", "scenarioId", "parameterHash",
+  "datasetId", "licence", "doi", "url", "citation", "converter", "archiveSha256",
+] as const;
+
+/** Scalar fields of a `/3` provenance block (the format validators own the patterns; the Lab shows what is declared). */
+function summarizeSource(raw: unknown): Record<string, string | number> | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const source = raw as Record<string, unknown>;
+  const out: Record<string, string | number> = {};
+  for (const key of SOURCE_SCALAR_KEYS) {
+    const v = source[key];
+    if (typeof v === "string" && v !== "") out[key] = v.slice(0, 400);
+    else if (typeof v === "number" && Number.isFinite(v)) out[key] = v;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+function sourceMessage(source: Record<string, string | number>): string {
+  if (source.kind === "simulator") {
+    return `Quelle: Simulator ${source.generator ?? "–"} ${source.version ?? ""}, Seed ${source.seed ?? "–"}, Szenario ${source.scenarioId ?? "–"}.`.replace(/\s+,/g, ",");
+  }
+  if (source.kind === "dataset") {
+    return `Quelle: Datensatz ${source.datasetId ?? "–"}, Lizenz ${source.licence ?? "–"}${source.doi ? `, DOI ${source.doi}` : ""}.`;
+  }
+  return `Quelle: ${Object.entries(source).map(([k, v]) => `${k} ${v}`).join(", ")}.`;
+}
+
+const ORIGIN_FROM_RECORDING: Record<RecordingOrigin, DataOrigin> = {
+  measured: "real",
+  simulated: "simulated",
+  external: "external",
+  unknown: "unknown",
+};
+
+/**
+ * Origin of an Indooro recording (recording/README.md, shared table recording/schema/origin-resolution.json).
+ * Only an explicit `origin` in a session line that is not `indooro-recording/2` counts; `/2`, a missing session and a
+ * missing origin resolve to `unknown`. The file name never matters. A declared value that is not `measured`,
+ * `external` or `simulated` (including the reader-only value `unknown`) is `"error"`: nothing may be guessed.
+ */
+export function resolveRecordingOrigin(
+  session: { schema?: string; origin?: unknown } | null | undefined,
+  _fileName?: string | null,
+): RecordingOrigin | "error" {
+  if (!session || session.schema === "indooro-recording/2" || session.origin === undefined) return "unknown";
+  const declared = session.origin;
+  return declared === "measured" || declared === "external" || declared === "simulated" ? declared : "error";
+}
+
+function parseJsonlFile(text: string, fileName: string): ParsedFile {
   const lines = stripBom(text).split(/\r?\n/);
   const samples: RawSample[] = [];
   const refs: RawRef[] = [];
+  const contLines: RawRef[] = [];
   const coll = new IssueCollector();
   const counts: Record<string, number> = {};
   const scanPairs = new Map<string, number>();
@@ -729,8 +849,14 @@ function parseJsonlFile(text: string): ParsedFile {
   let rejected = 0;
   let layoutInfo: ImportOutcome["layoutInfo"];
   const layoutVariants = new Set<string>();
-  let session: { schema?: string; app?: string; deviceModel?: string; os?: string; scenario?: string; role?: RunRole } | undefined;
+  let session:
+    | {
+        schema?: string; app?: string; deviceModel?: string; os?: string; scenario?: string; role?: RunRole;
+        origin?: unknown; receiver?: string; source?: Record<string, string | number>; shadowMode?: boolean;
+      }
+    | undefined;
   let syncCount = 0;
+  let shadowCount = 0;
 
   lines.forEach((line, idx) => {
     if (line.trim() === "") return;
@@ -762,6 +888,13 @@ function parseJsonlFile(text: string): ParsedFile {
       }
       case "truth": {
         // indooro-recording/2: optional marker name (M1…M999) becomes the reference label
+        // indooro-recording/3: `kind` "continuous" lines are a position track of a simulator or dataset, never markers;
+        // marker-based metrics ignore them (spec "Truth kind"); they are collected separately and kept as a
+        // continuous truth track only for simulated or external recordings (decided after the session line is known)
+        if (o.kind === "continuous") {
+          contLines.push({ row, t: o.t, x: o.x, y: o.y });
+          break;
+        }
         const marker = typeof o.marker === "string" && /^M[0-9]{1,3}$/.test(o.marker) ? o.marker : undefined;
         if (typeof o.marker === "string" && !marker) {
           coll.add("invalid-marker", "warning", row, (n) => `${n} Referenzzeilen mit ungültigem Marker-Namen (erwartet M1…M999); der Name wurde ignoriert, die Position übernommen.`);
@@ -780,12 +913,19 @@ function parseJsonlFile(text: string): ParsedFile {
           deviceModel: typeof o.deviceModel === "string" ? o.deviceModel : undefined,
           os: typeof o.os === "string" ? o.os : undefined,
           scenario: typeof o.scenario === "string" && /^S[1-4]$/.test(o.scenario) ? o.scenario : undefined,
-          role: o.role === "calibration" || o.role === "evaluation" ? o.role : undefined,
+          role: o.role === "calibration" || o.role === "evaluation" || o.role === "exploration" ? o.role : undefined,
+          origin: "origin" in o ? o.origin : undefined,
+          receiver: typeof o.receiver === "string" ? o.receiver : undefined,
+          source: summarizeSource(o.source),
+          shadowMode: typeof o.shadowMode === "boolean" ? o.shadowMode : undefined,
         };
         break;
       }
       case "sync":
         syncCount++;
+        break;
+      case "shadow":
+        shadowCount++;
         break;
       case "layout": {
         const info = {
@@ -836,25 +976,77 @@ function parseJsonlFile(text: string): ParsedFile {
   }
   let suggested: ImportOutcome["suggested"];
   const transformations: string[] = [];
+  const resolved = resolveRecordingOrigin(session, fileName);
+  const recordingOrigin: RecordingOrigin | undefined = resolved === "error" ? undefined : resolved;
+  const trackAccepted = resolved === "simulated" || resolved === "external";
+  if (contLines.length > 0 && !trackAccepted) {
+    const measured = resolved === "measured";
+    issues.push({
+      severity: measured ? "warning" : "info",
+      code: "continuous-truth-ignored",
+      count: contLines.length,
+      rows: contLines.slice(0, 5).map((l) => l.row),
+      message: measured
+        ? `${contLines.length} kontinuierliche Wahrheitszeilen (kind continuous) in einer gemessenen Aufnahme wurden nicht verwendet: Eine gemessene Aufnahme hat keine kontinuierliche Wahrheit, die Zeilen würden sonst als Referenz durchgehen, die niemand gemessen hat.`
+        : `${contLines.length} kontinuierliche Wahrheitszeilen (kind continuous) wurden nicht verwendet: Die Herkunft der Aufnahme ist nicht als simuliert oder extern erklärt (Format /3 mit origin simulated oder external nötig).`,
+    });
+  }
+  if (resolved === "error" && session) {
+    issues.push({
+      severity: "error",
+      code: "unknown-recording-origin",
+      message: `Unbekannter Herkunftswert „${String(session.origin)}“ im Feld origin der session-Zeile (erlaubt: measured, external, simulated). Die Aufnahme wird nicht importiert; die Herkunft wird nie geraten.`,
+    });
+  }
   if (session) {
     suggested = {};
     if (session.role) suggested.role = session.role;
     if (session.scenario) suggested.kind = session.scenario === "S1" ? "stationary" : "walk";
-    const device = [session.deviceModel, session.os].filter(Boolean).join(" · ");
+    const device = [session.deviceModel ?? session.receiver, session.os].filter(Boolean).join(" · ");
     if (device) suggested.deviceId = device;
-    if (session.schema !== "indooro-recording/2") {
-      issues.push({ severity: "warning", code: "unknown-recording-schema", message: `Unbekannte Aufnahme-Version „${session.schema ?? "–"}“ – gelesen wie indooro-recording/2. Ergebnis prüfen.` });
+    if (recordingOrigin) suggested.origin = ORIGIN_FROM_RECORDING[recordingOrigin];
+    if (session.schema !== "indooro-recording/2" && session.schema !== "indooro-recording/3") {
+      issues.push({ severity: "warning", code: "unknown-recording-schema", message: `Unbekannte Aufnahme-Version „${session.schema ?? "–"}“ – gelesen wie indooro-recording/3. Ergebnis prüfen.` });
     }
+    const roleText = session.role === "calibration" ? "Kalibrierung" : session.role === "exploration" ? "Exploration" : "Evaluation";
     issues.push({
       severity: "info",
       code: "recording-session",
       message:
         `Aufnahme-Metadaten (${session.schema ?? "ohne Version"}): Gerät ${device || "–"}, App ${session.app ?? "–"}` +
-        `${session.scenario ? `, Szenario ${session.scenario}` : ""}${session.role ? `, Rolle ${session.role === "calibration" ? "Kalibrierung" : "Evaluation"}` : ""}. ` +
+        `${session.scenario ? `, Szenario ${session.scenario}` : ""}${session.role ? `, Rolle ${roleText}` : ""}${session.shadowMode ? ", Schattenmodus" : ""}. ` +
         "Rolle und Laufart wurden als Vorschlag übernommen und können vor der Übernahme geändert werden.",
     });
     transformations.push("„session“-Zeile gelesen: Gerät, Szenario und Rolle als Vorschläge übernommen (keine Messwerte).");
-    if (Object.keys(suggested).length === 0) suggested = undefined;
+    if (session.source) {
+      issues.push({ severity: "info", code: "recording-source", message: sourceMessage(session.source) });
+      transformations.push("Herkunftsblock „source“ der session-Zeile gelesen (nur Anzeige, keine Messwerte).");
+    }
+  }
+  if (recordingOrigin === "unknown") {
+    suggested = { ...(suggested ?? {}), origin: "unknown" };
+    issues.push({
+      severity: "info",
+      code: "recording-origin-unknown",
+      message:
+        "Herkunft UNBEKANNT: Die Aufnahme erklärt nicht ausdrücklich, dass sie gemessen wurde (Format /2, keine session-Zeile oder kein origin). " +
+        "Sie zählt nicht als Messnachweis; der Dateiname spielt dabei keine Rolle.",
+    });
+  } else if (recordingOrigin) {
+    issues.push({
+      severity: "info",
+      code: "recording-origin",
+      message: `Herkunft laut session-Zeile: ${recordingOrigin === "measured" ? "gemessen (Echtdaten)" : recordingOrigin === "simulated" ? "SIMULIERT, nicht von echten Messungen" : "EXTERN, Daten eines Fremddatensatzes"}.`,
+    });
+  }
+  if (suggested && Object.keys(suggested).length === 0) suggested = undefined;
+  if (shadowCount > 0) {
+    issues.push({
+      severity: "info",
+      code: "shadow-lines",
+      count: shadowCount,
+      message: `${shadowCount} Schatten-Zeile(n) (shadow) wurden nicht als Messwerte importiert; sie halten nur den Vergleich von alter und neuer Pipeline fest.`,
+    });
   }
   if (syncCount > 0) {
     issues.push({
@@ -875,6 +1067,7 @@ function parseJsonlFile(text: string): ParsedFile {
   return {
     samples,
     refs,
+    ...(trackAccepted && contLines.length > 0 ? { track: contLines } : {}),
     issues,
     transformations: [
       "Indooro-Aufzeichnung (JSON Lines) gelesen: „measurement“ → RSSI-Messwerte, „truth“ → Referenzpunkte (Langdruck-Markierungen in Layout-Einheiten; Marker-Name → Label).",
@@ -886,6 +1079,8 @@ function parseJsonlFile(text: string): ParsedFile {
     convertDecimalComma: false,
     collapseRepeatedRefs: false,
     layoutInfo,
+    ...(recordingOrigin ? { recordingOrigin } : {}),
+    ...(session?.source ? { recordingSource: session.source } : {}),
   };
 }
 
@@ -907,7 +1102,7 @@ export async function runImport(args: {
 
   const parsed =
     format === "indooro-jsonl"
-      ? parseJsonlFile(text)
+      ? parseJsonlFile(text, fileName)
       : format === "json"
         ? parseJsonFile(text, args.mapping)
         : parseCsvFile(text, args.mapping);
@@ -927,6 +1122,8 @@ export async function runImport(args: {
       issues,
     };
     if (parsed.columnMapping) p.columnMapping = parsed.columnMapping;
+    if (parsed.recordingOrigin) p.recordingOrigin = parsed.recordingOrigin;
+    if (parsed.recordingSource) p.recordingSource = parsed.recordingSource;
     return p;
   };
   const failed = (): ImportOutcome => ({
@@ -964,6 +1161,9 @@ export async function runImport(args: {
     refTimes.filter((_, i) => parsed.refs[i].sampleIndex === undefined),
     parsed.refs.filter((r) => r.sampleIndex === undefined).map((r) => r.row),
   );
+
+  const trackTimes = (parsed.track ?? []).map((r) => classifyTime(r.t, r.row, timeFormat, ctx));
+  tally(trackTimes, (parsed.track ?? []).map((r) => r.row));
 
   if (kindCounts.size > 1) {
     const parts = [...kindCounts.entries()].map(([k, n]) => `${n}× ${KIND_LABEL[k]} (z. B. Zeile ${kindRows.get(k)!.join(", ")})`);
@@ -1048,6 +1248,44 @@ export async function runImport(args: {
     references.push(r);
   }
   issues.push(...coll.toIssues(), ...refColl.toIssues());
+
+  // ---- 3b. continuous truth track (simulated / external recordings only; never part of the references)
+  let track: ReferencePoint[] | undefined;
+  if (parsed.track && parsed.track.length > 0) {
+    const trackColl = new IssueCollector();
+    const pts: ReferencePoint[] = [];
+    parsed.track.forEach((raw, i) => {
+      const tc = trackTimes[i];
+      const x = parseNum(raw.x, "refX", raw.row, ctx);
+      const y = parseNum(raw.y, "refY", raw.row, ctx);
+      if (tc.kind === "missing" || tc.kind === "invalid" || x === null || y === null || Number.isNaN(x) || Number.isNaN(y)) {
+        trackColl.add("continuous-truth-invalid", "warning", raw.row, (n) => `${n} kontinuierliche Wahrheitszeilen mit fehlender/ungültiger Zeit oder Position (x, y) wurden verworfen.`);
+        return;
+      }
+      pts.push({ t: toSeconds(tc), position: { x, y }, sourceRow: raw.row });
+    });
+    issues.push(...trackColl.toIssues());
+    if (pts.length > 0) {
+      track = pts.some((p, i) => i > 0 && p.t < pts[i - 1].t) ? pts.slice().sort((a, b) => a.t - b.t) : pts;
+      let dup = 0;
+      for (let i = 1; i < track.length; i++) if (track[i].t === track[i - 1].t) dup++;
+      issues.push({
+        severity: "info",
+        code: "continuous-truth",
+        count: track.length,
+        message: `${track.length} kontinuierliche Wahrheitszeilen (kind continuous) wurden als Wahrheitsspur übernommen, nicht als Referenzpunkte oder Marker (Marker-Zahl und Marker-Metriken bleiben unverändert). Wahrheit eines Simulators oder Datensatzes, keine Messung.`,
+      });
+      if (dup > 0) {
+        issues.push({
+          severity: "info",
+          code: "continuous-truth-duplicate-time",
+          count: dup,
+          message: `${dup} Punkte der Wahrheitsspur haben dieselbe Zeit wie ihr Vorgänger; sie bleiben erhalten (genauer Treffer: erster Punkt, dazwischen: Interpolation zum nächsten Punkt).`,
+        });
+      }
+      transformations.push(`${track.length} kontinuierliche Wahrheitspunkte als Wahrheitsspur übernommen (nicht als Referenzpunkte).`);
+    }
+  }
 
   // ---- 4. decimal comma / unicode minus reports
   for (const [field, n] of ctx.converted) {
@@ -1186,7 +1424,7 @@ export async function runImport(args: {
     transformations.push("Referenzpunkte stabil nach Zeit sortiert (Eingabe war unsortiert).");
     issues.push({ severity: "warning", code: "reference-unsorted", message: "Referenzpunkte waren zeitlich nicht sortiert; sie wurden sortiert (siehe Transformationen)." });
   }
-  if (references.length === 0) issues.push(missingReferencesIssue());
+  if (references.length === 0 && !track) issues.push(missingReferencesIssue());
 
   const unknown = [...new Set(deduped.map((s) => s.beaconId))].filter((id) => !knownBeaconIds.includes(id)).sort();
 
@@ -1195,6 +1433,7 @@ export async function runImport(args: {
     ok,
     samples: deduped,
     references,
+    ...(track ? { continuousTruth: track } : {}),
     provenance: makeProvenance(accepted, rejectedRows),
     unknownBeaconIds: unknown,
     layoutInfo: parsed.layoutInfo,

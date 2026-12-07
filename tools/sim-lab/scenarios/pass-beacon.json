@@ -1,0 +1,25 @@
+{
+ "schema": "indooro-sim-scenario/1",
+ "id": "pass-beacon",
+ "description": "Passes the cell nearest to a beacon along its aisle.",
+ "tags": [
+  "beacon"
+ ],
+ "layout": {
+  "builtin": "demo-supermarket"
+ },
+ "beacons": {
+  "plan": "auto",
+  "spacingM": 8
+ },
+ "walker": {
+  "kind": "pass_beacon",
+  "side": "left"
+ },
+ "device": {
+  "profile": "profile-ios-default",
+  "offsetDb": 0,
+  "rangingPeriodS": 1.0,
+  "mode": "ranging"
+ }
+}

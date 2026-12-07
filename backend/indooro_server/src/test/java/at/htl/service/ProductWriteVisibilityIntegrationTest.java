@@ -1,5 +1,7 @@
 package at.htl.service;
 
+import at.htl.testsupport.OpenSearchAvailability;
+import at.htl.testsupport.TestPorts;
 import at.htl.model.Product;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.QuarkusTestProfile;
@@ -7,7 +9,6 @@ import io.quarkus.test.junit.TestProfile;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,8 +16,6 @@ import org.junit.jupiter.api.TestInstance;
 import org.opensearch.client.opensearch.OpenSearchClient;
 
 import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.net.Socket;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -42,8 +41,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ProductWriteVisibilityIntegrationTest {
 
-    private static final String ENV_PORT = "SEARCH_QUALITY_PORT";
-    private static final int DEFAULT_PORT = 9201;
     private static final String INDEX = "qvis_products";
     private static final String STORE_ID = "11111111-1111-1111-1111-111111111111";
     private static final String STORE_CODE = "QVIS-STORE";
@@ -65,7 +62,7 @@ class ProductWriteVisibilityIntegrationTest {
         public Map<String, String> getConfigOverrides() {
             return Map.of(
                     "opensearch.host", "localhost",
-                    "opensearch.port", String.valueOf(configuredPort()),
+                    "opensearch.port", String.valueOf(TestPorts.configuredOpenSearchPort()),
                     "opensearch.index", INDEX,
                     "opensearch.index-prefix", "qvis_v",
                     "opensearch.alias", "qvis_live");
@@ -74,7 +71,7 @@ class ProductWriteVisibilityIntegrationTest {
 
     @BeforeAll
     void setUp() throws IOException {
-        reachable = isReachable("localhost", configuredPort());
+        reachable = OpenSearchAvailability.probe(TestPorts.configuredOpenSearchPort());
         if (!reachable) {
             return;
         }
@@ -86,8 +83,7 @@ class ProductWriteVisibilityIntegrationTest {
 
     @BeforeEach
     void requireOpenSearch() {
-        Assumptions.assumeTrue(reachable,
-                "OpenSearch nicht erreichbar – ProductWriteVisibilityIntegrationTest übersprungen (localhost:" + configuredPort() + ")");
+        OpenSearchAvailability.require(reachable, TestPorts.configuredOpenSearchPort(), getClass().getSimpleName());
     }
 
     @AfterAll
@@ -143,21 +139,6 @@ class ProductWriteVisibilityIntegrationTest {
             }
         } catch (Exception ignored) {
             // Nichts zu loeschen oder OpenSearch nicht erreichbar.
-        }
-    }
-
-    private static int configuredPort() {
-        String raw = System.getenv(ENV_PORT);
-        if (raw == null || raw.isBlank()) raw = System.getProperty(ENV_PORT);
-        return (raw == null || raw.isBlank()) ? DEFAULT_PORT : Integer.parseInt(raw.trim());
-    }
-
-    private static boolean isReachable(String host, int port) {
-        try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress(host, port), 500);
-            return true;
-        } catch (IOException e) {
-            return false;
         }
     }
 }

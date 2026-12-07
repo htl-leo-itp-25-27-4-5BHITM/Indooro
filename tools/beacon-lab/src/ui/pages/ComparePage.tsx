@@ -4,6 +4,7 @@ import type { EvaluationOptions, MeasurementRun } from "../../core/types";
 import { distanceUnit, toDisplayDistance } from "../../core/units";
 import { downloadText } from "../../data/export";
 import { FloorPlanMap, ReferenceLayer } from "../../map";
+import { aisleModelForCampaign } from "../../positioning/aisleCorrectness";
 import { compareAlgorithms, type ComparisonResult } from "../../positioning/pipeline";
 import { BarChart, BoxPlot, CdfChart } from "../charts";
 import { Button, Callout, Card, EmptyState, PageHeader, Spinner, Tabs, TextInput } from "../components";
@@ -22,6 +23,7 @@ import {
   presetConfigs,
   type NamedConfig,
 } from "./analysis/presets";
+import { isNotMeasurement } from "../../core/origin";
 
 interface Computed {
   comparison: ComparisonResult;
@@ -62,7 +64,7 @@ export function ComparePage() {
   const scale = campaign.floorPlan.scale;
   const unit = distanceUnit(scale);
   const toDisplay = (u: number) => toDisplayDistance(u, scale);
-  const synthetic = run?.origin === "synthetic";
+  const synthetic = isNotMeasurement(run?.origin);
 
   const updateConfig = (id: string, patch: Partial<NamedConfig>) => setConfigs((cs) => cs.map((c) => (c.id === id ? { ...c, ...patch } : c)));
   const duplicate = (c: NamedConfig) => {
@@ -88,7 +90,7 @@ export function ComparePage() {
     // let the spinner paint before the (synchronous) computation
     setTimeout(() => {
       try {
-        const comparison = compareAlgorithms({ run, campaign, options, calibrationRuns: calRuns, configs: configs.map((c) => c.config) });
+        const comparison = compareAlgorithms({ run, campaign, options, calibrationRuns: calRuns, configs: configs.map((c) => c.config), aisleModel: aisleModelForCampaign(campaign) });
         setComputed({ comparison, configs: configs.map((c) => ({ ...c, config: cloneConfig(c.config) })), options, runId: run.id, generatedAt: new Date().toISOString() });
         setVisible(Object.fromEntries(configs.map((c) => [c.id, true])));
       } catch (e) {
@@ -126,7 +128,7 @@ export function ComparePage() {
   if (evalRuns.length === 0 || !run) {
     return (
       <>
-        <PageHeader title="Algorithmusvergleich" breadcrumbs={[campaign.name, "Analyse"]} />
+        <PageHeader title="Algorithmusvergleich (Lab-Näherung)" breadcrumbs={[campaign.name, "Analyse"]} />
         <EmptyState
           title="Keine Auswertungsläufe"
           description="Der Vergleich läuft nur auf Läufen mit der Rolle „Auswertung“. Kalibrierungsläufe sind ausgeschlossen, um Datenlecks zu verhindern."
@@ -138,7 +140,7 @@ export function ComparePage() {
   return (
     <div className="space-y-6" data-testid="compare-page">
       <PageHeader
-        title="Algorithmusvergleich"
+        title="Algorithmusvergleich (Lab-Näherung)"
         breadcrumbs={[campaign.name, "Analyse"]}
         origin={run.origin}
         description="Mehrere Konfigurationen auf demselben Auswertungslauf. Alle Zahlen werden live berechnet; Fehlschläge werden nie stillschweigend verworfen."

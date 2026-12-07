@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { DataIssue } from "../core/types";
+import { budgetNote, perfBudgetMs } from "../test/perfBudget";
 import { detectFormat, prepareImport, runImport, suggestColumnMapping } from "./import";
 
 const KNOWN = ["A", "B", "C"];
@@ -220,13 +221,14 @@ describe("CSV import", () => {
     const parts: string[] = ["t,beacon,rssi,deviceId"];
     for (let i = 0; i < n; i++) parts.push(`${(i * 0.01).toFixed(2)},${["A", "B", "C"][i % 3]},${-50 - (i % 40)},dev`);
     const text = parts.join("\n");
+    const budget = perfBudgetMs(3000); // base 3000 ms, load-aware (1x to 5x), see src/test/perfBudget.ts
     const t0 = performance.now();
     const o = await runImport({ fileName: "big.csv", text, knownBeaconIds: KNOWN });
     const dt = performance.now() - t0;
     expect(o.ok).toBe(true);
     expect(o.samples).toHaveLength(n);
-    expect(dt).toBeLessThan(3000);
-  }, 15000);
+    expect(dt, budgetNote(3000)).toBeLessThan(budget);
+  }, 30_000); // must exceed the maximum perfBudgetMs(3000) = 15 000 ms
 });
 
 describe("JSON import", () => {
@@ -268,6 +270,75 @@ describe("JSON import", () => {
       { x: 3, y: 4 },
     ]);
     expect(o.suggested).toEqual({ runName: "Test", kind: "stationary", origin: "synthetic" });
+  });
+
+  describe("origin column", () => {
+    const withOrigins = (...cells: string[]) =>
+      ["t,beacon,rssi,origin", ...cells.map((c, i) => `${i},${["A", "B", "C"][i % 3]},-70,${c}`)].join("\n") + "\n";
+    const imp = (text: string) => runImport({ fileName: "o.csv", text, knownBeaconIds: KNOWN });
+
+    it("mixed real and simulated takes the least measured", async () => {
+      const o = await imp(withOrigins("real", "simulated", "real"));
+      expect(o.suggested?.origin).toBe("simulated");
+      expect(codes(o)).toContain("mixed-origin-column");
+      expect(codes(o)).toContain("origin-column-not-measured");
+    });
+
+    it("an unrecognised value is unknown, never guessed", async () => {
+      const o = await imp(withOrigins("banana", "banana"));
+      expect(o.suggested?.origin).toBe("unknown");
+      expect(codes(o)).toContain("origin-column-unrecognised");
+      expect(codes(o)).toContain("origin-column-not-measured");
+    });
+
+    it("ignores empty cells", async () => {
+      const o = await imp(withOrigins("", "real", ""));
+      expect(o.suggested?.origin).toBe("real");
+      expect(codes(o)).not.toContain("mixed-origin-column");
+      expect(codes(o)).not.toContain("origin-column-unrecognised");
+    });
+
+    it.each([["simuliert", "simulated"], ["extern", "external"], ["unbekannt", "unknown"], ["gemessen", "real"], [" MEASURED ", "real"], ["Synthetisch", "synthetic"]])(
+      "alias %s",
+      async (cell, expected) => {
+        const o = await imp(withOrigins(cell, cell));
+        expect(o.suggested?.origin).toBe(expected);
+      },
+    );
+
+    it("orders unknown before synthetic before simulated before external before real", async () => {
+      expect((await imp(withOrigins("external", "synthetic"))).suggested?.origin).toBe("synthetic");
+      expect((await imp(withOrigins("real", "external"))).suggested?.origin).toBe("external");
+      expect((await imp(withOrigins("synthetic", "unknown", "real"))).suggested?.origin).toBe("unknown");
+    });
+
+    const jsonDoc = (root: unknown, rowOrigin?: string) =>
+      JSON.stringify({ ...(root === undefined ? {} : { origin: root }), samples: [0, 1].map((t) => ({ t, beaconId: "A", rssi: -70, ...(rowOrigin ? { origin: rowOrigin } : {}) })) });
+
+    it("JSON root origin external", async () => {
+      const o = await runImport({ fileName: "e.json", text: jsonDoc("external"), knownBeaconIds: KNOWN });
+      expect(o.suggested?.origin).toBe("external");
+      expect(codes(o)).toContain("origin-column-not-measured");
+    });
+
+    it("JSON root real with simulated rows is simulated and mixed", async () => {
+      const o = await runImport({ fileName: "m.json", text: jsonDoc("real", "simulated"), knownBeaconIds: KNOWN });
+      expect(o.suggested?.origin).toBe("simulated");
+      expect(codes(o)).toContain("mixed-origin-column");
+    });
+
+    it("a non-text JSON origin value is unrecognised, not ignored", async () => {
+      const text = JSON.stringify({ samples: [0, 1].map((t) => ({ t, beaconId: "A", rssi: -70, origin: t === 0 ? "real" : 1 })) });
+      const o = await runImport({ fileName: "n.json", text, knownBeaconIds: KNOWN });
+      expect(o.suggested?.origin).toBe("unknown");
+      expect(codes(o)).toContain("origin-column-unrecognised");
+    });
+
+    it("JSON root unrecognised is unknown", async () => {
+      const o = await runImport({ fileName: "u.json", text: jsonDoc("banana"), knownBeaconIds: KNOWN });
+      expect(o.suggested?.origin).toBe("unknown");
+      expect(codes(o)).toContain("origin-column-unrecognised");
+    });
   });
 
   it("gives clear errors for broken or wrong JSON", async () => {

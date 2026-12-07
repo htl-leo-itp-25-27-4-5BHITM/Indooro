@@ -1,0 +1,263 @@
+{
+ "description": "Parity fixture EP-87. All positions are invented test data (simulated), not measurements. Layout 10 x 10 cells, two 2 m aisles x 2..4 and x 6..8; the Lab derives them from the shelves, field_stats.py reads the same rectangles from aisle-parity.python-layout.json.",
+ "layout": {
+  "gridSize": {
+   "width": 10,
+   "height": 10
+  },
+  "elements": [
+   {
+    "id": 9200,
+    "type": "shelf",
+    "label": "Regal 1",
+    "x": 0,
+    "y": 0,
+    "width": 2,
+    "height": 10
+   },
+   {
+    "id": 9201,
+    "type": "shelf",
+    "label": "Regal 2",
+    "x": 4,
+    "y": 0,
+    "width": 2,
+    "height": 10
+   },
+   {
+    "id": 9202,
+    "type": "shelf",
+    "label": "Regal 3",
+    "x": 8,
+    "y": 0,
+    "width": 2,
+    "height": 10
+   }
+  ]
+ },
+ "ticks": [
+  {
+   "t": 0,
+   "truth": [
+    3.0,
+    0.5
+   ],
+   "est": [
+    2.5,
+    0.5
+   ]
+  },
+  {
+   "t": 1,
+   "truth": [
+    3.0,
+    1.0
+   ],
+   "est": [
+    2.5,
+    1.0
+   ]
+  },
+  {
+   "t": 2,
+   "truth": [
+    3.0,
+    1.5
+   ],
+   "est": [
+    2.5,
+    1.5
+   ]
+  },
+  {
+   "t": 3,
+   "truth": [
+    3.0,
+    2.0
+   ],
+   "est": [
+    2.5,
+    2.0
+   ]
+  },
+  {
+   "t": 4,
+   "truth": [
+    3.0,
+    2.5
+   ],
+   "est": [
+    2.5,
+    2.5
+   ]
+  },
+  {
+   "t": 5,
+   "truth": [
+    3.0,
+    3.0
+   ],
+   "est": [
+    2.5,
+    3.0
+   ]
+  },
+  {
+   "t": 6,
+   "truth": [
+    3.0,
+    3.5
+   ],
+   "est": [
+    2.5,
+    3.5
+   ]
+  },
+  {
+   "t": 7,
+   "truth": [
+    3.0,
+    4.0
+   ],
+   "est": [
+    2.5,
+    4.0
+   ]
+  },
+  {
+   "t": 8,
+   "truth": [
+    3.0,
+    4.5
+   ],
+   "est": [
+    6.5,
+    4.5
+   ]
+  },
+  {
+   "t": 9,
+   "truth": [
+    3.0,
+    5.0
+   ],
+   "est": [
+    6.5,
+    5.0
+   ]
+  },
+  {
+   "t": 10,
+   "truth": [
+    7.0,
+    0.5
+   ],
+   "est": [
+    5.0,
+    5.0
+   ]
+  },
+  {
+   "t": 11,
+   "truth": [
+    7.0,
+    1.0
+   ],
+   "est": [
+    5.0,
+    5.0
+   ]
+  },
+  {
+   "t": 12,
+   "truth": [
+    7.0,
+    1.5
+   ],
+   "est": null
+  },
+  {
+   "t": 13,
+   "truth": [
+    7.0,
+    2.0
+   ],
+   "est": null
+  },
+  {
+   "t": 14,
+   "truth": [
+    1.0,
+    2.0
+   ],
+   "est": [
+    3.0,
+    2.0
+   ]
+  },
+  {
+   "t": 15,
+   "truth": [
+    1.0,
+    3.0
+   ],
+   "est": [
+    3.0,
+    3.0
+   ]
+  },
+  {
+   "t": 16,
+   "truth": [
+    7.0,
+    2.5
+   ],
+   "est": [
+    7.5,
+    2.5
+   ]
+  },
+  {
+   "t": 17,
+   "truth": [
+    7.0,
+    3.0
+   ],
+   "est": [
+    7.5,
+    3.0
+   ]
+  },
+  {
+   "t": 18,
+   "truth": [
+    7.0,
+    3.5
+   ],
+   "est": [
+    7.5,
+    3.5
+   ]
+  },
+  {
+   "t": 19,
+   "truth": [
+    7.0,
+    4.0
+   ],
+   "est": [
+    7.5,
+    4.0
+   ]
+  }
+ ],
+ "expectedLab": {
+  "epochsWithTruth": 20,
+  "truthOutsideAisle": 2,
+  "epochs": 18,
+  "correct": 12,
+  "wrong": 2,
+  "undecided": 2,
+  "failed": 2
+ }
+}

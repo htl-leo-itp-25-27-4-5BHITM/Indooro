@@ -1,3 +1,5 @@
+import { elementBounds, round6, unionBounds, type Bounds } from "./geometry";
+
 /** The persisted layout format is shared with mobile and the legacy customer app. */
 export interface LayoutElement {
   id?: string | number;
@@ -31,10 +33,18 @@ export interface LayoutDocument {
 }
 
 export type ElementId = string | number;
+export type AlignMode = "left" | "centerX" | "right" | "top" | "centerY" | "bottom";
 export type EditorCommand =
   | { type: "create"; element: LayoutElement }
-  /** Several new elements as one undoable step. Rejected as a whole when an ID repeats or the 5000 limit is exceeded. */
-  | { type: "createMany"; elements: LayoutElement[] }
+  /** Several new elements as one undoable step. Rejected as a whole when an ID repeats or the 5000 limit is exceeded. `select` selects the added elements. */
+  | { type: "createMany"; elements: LayoutElement[]; select?: boolean }
+  /** Group move (EP-23): shared delta, clamped so the whole group stays inside the grid; locked elements stay. */
+  | { type: "moveMany"; ids: ElementId[]; dx: number; dy: number }
+  | { type: "deleteMany"; ids: ElementId[] }
+  /** Aligns the unlocked selected elements to an edge or centre of the union of all selected bounds. */
+  | { type: "align"; ids: ElementId[]; mode: AlignMode }
+  /** Floor-plan import (EP-13): new elements with exact coordinates and an optional grown grid as one undoable step. */
+  | { type: "importElements"; elements: LayoutElement[]; gridSize?: { width: number; height: number } }
   | { type: "move"; id: ElementId; x: number; y: number }
   | { type: "resize"; id: ElementId; width: number; height: number }
   | { type: "rotate"; id: ElementId; rotation: number }
@@ -50,14 +60,24 @@ export interface EditorState {
   past: LayoutDocument[];
   future: LayoutDocument[];
   savedSignature: string;
+  /** Selection in selection order. Memory only: never part of the persisted layout. */
+  selectedIds: ElementId[];
+  /** Always the last entry of `selectedIds`, or null. */
   selectedId: ElementId | null;
 }
 
 const MAX_HISTORY = 80;
 const clone = <T,>(value: T): T => structuredClone(value);
+const idKey = (id: unknown): string => `${typeof id}:${String(id)}`;
 
 /** Swift's existing LayoutElement decoder requires an Int64 JSON number. */
 export const isMobileElementId = (id: unknown): id is number => typeof id === "number" && Number.isSafeInteger(id) && id > 0;
+const withSelection = (state: EditorState, ids: ElementId[]): EditorState => ({ ...state, selectedIds: ids, selectedId: ids.length ? ids[ids.length - 1] : null });
+const existingIds = (document: LayoutDocument, ids: ElementId[]): ElementId[] => {
+  const known = new Set(document.elements.map((element) => idKey(element.id)));
+  const seen = new Set<string>();
+  return ids.filter((id) => { const key = idKey(id); if (!known.has(key) || seen.has(key)) return false; seen.add(key); return true; });
+};
 const freshNumericId = (used: Set<string>): number => {
   let id: number;
   do {
@@ -82,14 +102,14 @@ export function createEditorState(document: LayoutDocument): EditorState {
     if (element.id !== undefined && element.id !== null) return element;
     return { ...element, id: freshNumericId(ids) };
   });
-  return { document: copy, past: [], future: [], selectedId: null, savedSignature: documentSignature(document) };
+  return { document: copy, past: [], future: [], selectedIds: [], selectedId: null, savedSignature: documentSignature(document) };
 }
 
 /** Import is one undoable edit and never changes the last server-saved signature. */
 export function replaceDocument(state: EditorState, document: LayoutDocument): EditorState {
   const imported = createEditorState(document).document;
   if (documentSignature(imported) === documentSignature(state.document)) return state;
-  return { ...state, document: imported, past: [...state.past, clone(state.document)].slice(-MAX_HISTORY), future: [], selectedId: null };
+  return { ...state, document: imported, past: [...state.past, clone(state.document)].slice(-MAX_HISTORY), future: [], selectedIds: [], selectedId: null };
 }
 
 export function parseImportedDocument(value: unknown): LayoutDocument {
@@ -131,7 +151,36 @@ export function markSaved(state: EditorState, savedDocument: LayoutDocument = st
 
 export function selectElement(state: EditorState, id: ElementId | null): EditorState {
   if (id !== null && !state.document.elements.some((element) => element.id === id)) return state;
-  return { ...state, selectedId: id };
+  return withSelection(state, id === null ? [] : [id]);
+}
+
+/** Replaces the selection; ids that are not in the document are dropped. */
+export function selectMany(state: EditorState, ids: ElementId[]): EditorState {
+  return withSelection(state, existingIds(state.document, ids));
+}
+
+/** Adds the element to the selection or removes it when it is already selected. */
+export function toggleSelection(state: EditorState, id: ElementId): EditorState {
+  if (!state.document.elements.some((element) => element.id === id)) return state;
+  const has = state.selectedIds.some((other) => idKey(other) === idKey(id));
+  return withSelection(state, has ? state.selectedIds.filter((other) => idKey(other) !== idKey(id)) : [...state.selectedIds, id]);
+}
+
+export function selectAll(state: EditorState): EditorState {
+  return withSelection(state, state.document.elements.flatMap((element) => element.id === undefined || element.id === null ? [] : [element.id]));
+}
+
+/** Delta range that keeps `bounds` inside the grid; an already out-of-bounds group may still move inward. */
+export function clampGroupDelta(bounds: Bounds, gridSize: { width: number; height: number }, dx: number, dy: number): { dx: number; dy: number } {
+  const clampAxis = (delta: number, low: number, high: number) => Math.min(Math.max(delta, Math.min(0, -low)), Math.max(0, high));
+  return { dx: clampAxis(dx, bounds.left, gridSize.width - bounds.right), dy: clampAxis(dy, bounds.top, gridSize.height - bounds.bottom) };
+}
+
+/** `elementId` query parameter of the editor URL (link from the readiness page); null when absent or unknown. */
+export function elementIdFromSearch(search: string, document: LayoutDocument): ElementId | null {
+  const wanted = new URLSearchParams(search).get("elementId");
+  if (wanted === null || wanted === "") return null;
+  return document.elements.find((element) => element.id !== undefined && String(element.id) === wanted)?.id ?? null;
 }
 
 export function snap(value: number, step = 1, enabled = true): number {
@@ -139,7 +188,6 @@ export function snap(value: number, step = 1, enabled = true): number {
   return enabled ? Math.round(value / Math.max(step, 0.001)) * Math.max(step, 0.001) : value;
 }
 
-const idKey = (id: unknown): string => `${typeof id}:${String(id)}`;
 const clamp = (value: number, low: number, high: number) => Math.min(Math.max(value, low), high);
 const isPoint = (element: LayoutElement) => element.type === "beacon";
 
@@ -170,7 +218,7 @@ export function constrainElement(element: LayoutElement, document: LayoutDocumen
 export function applyCommand(state: EditorState, command: EditorCommand, snapStep = 1, snapping = true): EditorState {
   const before = state.document;
   let next: LayoutDocument = before;
-  let selectedId = state.selectedId;
+  let selectedIds = state.selectedIds;
   const index = "id" in command ? before.elements.findIndex((element) => element.id === command.id) : -1;
   const replace = (replacement: LayoutElement) => ({ ...before, elements: before.elements.map((element, at) => at === index ? replacement : element) });
 
@@ -179,7 +227,7 @@ export function applyCommand(state: EditorState, command: EditorCommand, snapSte
       if (before.elements.length >= 5000 || command.element.id == null || before.elements.some((element) => element.id === command.element.id)) return state;
       const element = constrainElement(command.element, before, snapStep, snapping);
       next = { ...before, elements: [...before.elements, element] };
-      selectedId = element.id ?? null;
+      selectedIds = element.id === undefined || element.id === null ? [] : [element.id];
       break;
     }
     case "createMany": {
@@ -193,6 +241,60 @@ export function applyCommand(state: EditorState, command: EditorCommand, snapSte
         added.push(constrainElement(element, before, 1, false));
       }
       next = { ...before, elements: [...before.elements, ...added] };
+      if (command.select) selectedIds = added.map((element) => element.id!);
+      break;
+    }
+    case "moveMany": {
+      const wanted = new Set(command.ids.map(idKey));
+      const movable = before.elements.filter((element) => wanted.has(idKey(element.id)) && !element.locked);
+      if (!movable.length || !Number.isFinite(command.dx) || !Number.isFinite(command.dy)) return state;
+      const union = unionBounds(movable);
+      const { dx, dy } = clampGroupDelta(union, before.gridSize, snap(command.dx, snapStep, snapping), snap(command.dy, snapStep, snapping));
+      if (!dx && !dy) return state;
+      const moved = new Set(movable);
+      next = { ...before, elements: before.elements.map((element) => moved.has(element) ? { ...element, x: round6(element.x + dx), y: round6(element.y + dy) } : element) };
+      break;
+    }
+    case "deleteMany": {
+      const wanted = new Set(command.ids.map(idKey));
+      const doomed = new Set(before.elements.filter((element) => wanted.has(idKey(element.id)) && !element.locked));
+      if (!doomed.size) return state;
+      next = { ...before, elements: before.elements.filter((element) => !doomed.has(element)) };
+      const removed = new Set([...doomed].map((element) => idKey(element.id)));
+      selectedIds = selectedIds.filter((id) => !removed.has(idKey(id)));
+      break;
+    }
+    case "align": {
+      const wanted = new Set(command.ids.map(idKey));
+      const group = before.elements.filter((element) => wanted.has(idKey(element.id)));
+      if (group.length < 2 || !group.some((element) => !element.locked)) return state;
+      const union = unionBounds(group);
+      const shifts = new Map<LayoutElement, { x: number; y: number }>();
+      for (const element of group) {
+        if (element.locked) continue;
+        const box = elementBounds(element);
+        let x = 0;
+        let y = 0;
+        if (command.mode === "left") x = union.left - box.left;
+        else if (command.mode === "right") x = union.right - box.right;
+        else if (command.mode === "centerX") x = (union.left + union.right) / 2 - (box.left + box.right) / 2;
+        else if (command.mode === "top") y = union.top - box.top;
+        else if (command.mode === "bottom") y = union.bottom - box.bottom;
+        else y = (union.top + union.bottom) / 2 - (box.top + box.bottom) / 2;
+        if (x || y) shifts.set(element, { x, y });
+      }
+      if (!shifts.size) return state;
+      next = { ...before, elements: before.elements.map((element) => { const shift = shifts.get(element); return shift ? { ...element, x: round6(element.x + shift.x), y: round6(element.y + shift.y) } : element; }) };
+      break;
+    }
+    case "importElements": {
+      if (!command.elements.length || before.elements.length + command.elements.length > 5000) return state;
+      const keys = new Set(before.elements.map((element) => idKey(element.id)));
+      for (const element of command.elements) {
+        if (element.id === undefined || element.id === null || keys.has(idKey(element.id))) return state;
+        keys.add(idKey(element.id));
+      }
+      next = { ...before, gridSize: command.gridSize ? { ...command.gridSize } : before.gridSize, elements: [...before.elements, ...command.elements.map((element) => ({ ...element }))] };
       break;
     }
     case "move":
@@ -220,7 +322,7 @@ export function applyCommand(state: EditorState, command: EditorCommand, snapSte
     case "delete":
       if (index < 0 || before.elements[index].locked) return state;
       next = { ...before, elements: before.elements.filter((_, at) => at !== index) };
-      if (selectedId === command.id) selectedId = null;
+      selectedIds = selectedIds.filter((id) => id !== command.id);
       break;
     case "duplicate": {
       if (index < 0 || before.elements[index].locked || before.elements.length >= 5000 || before.elements.some((element) => element.id === command.duplicateId)) return state;
@@ -235,7 +337,7 @@ export function applyCommand(state: EditorState, command: EditorCommand, snapSte
         else delete copy.anchorId;
       }
       next = { ...before, elements: [...before.elements.slice(0, index + 1), copy, ...before.elements.slice(index + 1)] };
-      selectedId = command.duplicateId;
+      selectedIds = [command.duplicateId];
       break;
     }
     case "reorder": {
@@ -266,24 +368,30 @@ export function applyCommand(state: EditorState, command: EditorCommand, snapSte
     }
   }
   if (documentSignature(next) === documentSignature(before)) return state;
-  return { ...state, document: clone(next), past: [...state.past, clone(before)].slice(-MAX_HISTORY), future: [], selectedId };
+  return withSelection({ ...state, document: clone(next), past: [...state.past, clone(before)].slice(-MAX_HISTORY), future: [] }, selectedIds);
 }
 
 export function undo(state: EditorState): EditorState {
   if (!state.past.length) return state;
   const document = state.past[state.past.length - 1];
-  return { ...state, document, past: state.past.slice(0, -1), future: [state.document, ...state.future], selectedId: document.elements.some((element) => element.id === state.selectedId) ? state.selectedId : null };
+  return withSelection({ ...state, document, past: state.past.slice(0, -1), future: [state.document, ...state.future] }, existingIds(document, state.selectedIds));
 }
 
 export function redo(state: EditorState): EditorState {
   if (!state.future.length) return state;
   const document = state.future[0];
-  return { ...state, document, past: [...state.past, state.document].slice(-MAX_HISTORY), future: state.future.slice(1), selectedId: document.elements.some((element) => element.id === state.selectedId) ? state.selectedId : null };
+  return withSelection({ ...state, document, past: [...state.past, state.document].slice(-MAX_HISTORY), future: state.future.slice(1) }, existingIds(document, state.selectedIds));
 }
 
 export function newElementId(document: LayoutDocument): number {
   const ids = new Set(document.elements.map((element) => String(element.id)));
   return freshNumericId(ids);
+}
+
+/** `count` new positive 53-bit ids, unique within the document and the batch. */
+export function newElementIds(document: LayoutDocument, count: number): number[] {
+  const used = new Set(document.elements.map((element) => String(element.id)));
+  return Array.from({ length: Math.max(0, count) }, () => freshNumericId(used));
 }
 
 /** One undoable migration for candidate versions created before numeric IDs were enforced. */

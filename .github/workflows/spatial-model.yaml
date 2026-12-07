@@ -1,0 +1,60 @@
+name: Spatial model
+
+# Conformance vectors and Python reference of the spatial store model (spatial/README.md).
+# Runs only when the model, its vectors, the mirrored legacy rule or a layout used by generated cases changes.
+# Workflows run for pull requests against main; the branch eng/integration is included so that program
+# branches are checked as well once this file is on them.
+on:
+  pull_request:
+    branches: [ "main", "eng/integration" ]
+    paths:
+      - 'spatial/**'
+      - '.github/workflows/spatial-model.yaml'
+      - 'scripts/beacon-planner/layout.py'
+      - 'backend/indooro_server/src/main/resources/default-layout.json'
+      - 'swift/indooro-EinkaeuferFinal/Fixtures/store-layout-current.json'
+      - 'docs/pilot-readiness/kit/spar-markt/spar-markt-layout.json'
+  push:
+    branches: [ "main" ]
+    paths:
+      - 'spatial/**'
+      - '.github/workflows/spatial-model.yaml'
+      - 'scripts/beacon-planner/layout.py'
+      - 'backend/indooro_server/src/main/resources/default-layout.json'
+      - 'swift/indooro-EinkaeuferFinal/Fixtures/store-layout-current.json'
+      - 'docs/pilot-readiness/kit/spar-markt/spar-markt-layout.json'
+
+concurrency:
+  group: spatial-model-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Unit tests
+        run: python3 -I -m unittest discover -s spatial/reference -p 'test_*.py' -v
+
+      - name: Conformance vectors
+        run: python3 -I spatial/reference/run_vectors.py --check
+
+      - name: Generated vectors are current
+        run: python3 -I spatial/reference/export_cases.py && git diff --exit-code -- spatial/vectors/real-layouts.json
+
+      - name: Divergence scan (informational)
+        run: python3 -I spatial/reference/compare_legacy.py | tee compare.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compare-legacy
+          path: compare.txt

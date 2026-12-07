@@ -15,6 +15,7 @@ import {
   type SweepMetric,
   type SweepParamId,
 } from "./presets";
+import { isNotMeasurement } from "../../../core/origin";
 
 interface SweepRow {
   value: number;
@@ -83,7 +84,7 @@ export function SweepPanel({
   const unit = rows?.[0]?.unit ?? "m";
   const metricDef = SWEEP_METRICS.find((m) => m.id === metric) ?? SWEEP_METRICS[0];
   const yUnit = metricDef.unit === "%" ? "%" : unit;
-  const synthetic = run.origin === "synthetic";
+  const synthetic = isNotMeasurement(run.origin);
 
   const cols: DataColumn<SweepRow>[] = [
     { key: "v", header: param.label, numeric: true, sortValue: (r) => r.value, render: (r) => fmt(r.value, param.integer ? 0 : 2) },

@@ -1,5 +1,9 @@
 import XCTest
+import IndooroModels
+#if canImport(simd)
 import simd
+#endif
+import IndooroNavigationTestKit
 @testable import IndooroNavigation
 
 final class LayoutAndGraphTests: XCTestCase {
@@ -35,6 +39,27 @@ final class LayoutAndGraphTests: XCTestCase {
         let estimate = solver.solve(measurements: nearby)
         XCTAssertNotNil(estimate)
         XCTAssertLessThan(simd_length((estimate?.point ?? .zero) - truth), 0.5)
+    }
+
+    /// EP-04 "Fewer than three usable beacons are visible": one or two usable beacons give no solution at all
+    /// (so no position can be trusted); the third beacon is what makes a solution.
+    func testSolverNeedsThreeUsableBeacons() {
+        let solver = BeaconPositionSolver(
+            bounds: CGRect(x: 0, y: 0, width: 40, height: 60),
+            config: BeaconPositioningConfig()
+        )
+        func measurement(_ name: String, _ x: Float, _ y: Float, distance: Float, quality: Float = 0.9) -> BeaconAnchorMeasurement {
+            BeaconAnchorMeasurement(beaconName: name, anchorPoint: SIMD2(x, y), distanceMeters: distance, quality: quality, ageSeconds: 0.1)
+        }
+        let first = measurement("B1", 10, 10, distance: 5)
+        let second = measurement("B2", 20, 10, distance: 5)
+        let third = measurement("B3", 15, 20, distance: 7)
+        XCTAssertNil(solver.solve(measurements: [first]))
+        XCTAssertNil(solver.solve(measurements: [first, second]))
+        // A third beacon that is out of range (above 11 m) or has no quality is not usable.
+        XCTAssertNil(solver.solve(measurements: [first, second, measurement("B3", 15, 20, distance: 12)]))
+        XCTAssertNil(solver.solve(measurements: [first, second, measurement("B3", 15, 20, distance: 7, quality: 0)]))
+        XCTAssertNotNil(solver.solve(measurements: [first, second, third]))
     }
 
     func testKalmanFilterConvergesToConstantInput() {

@@ -1,0 +1,87 @@
+{
+  "origin" : "demo-catalogue plus invented extra products, self-written queries",
+  "tolerance" : 0.02,
+  "global" : {
+    "hitAt3" : 1.0,
+    "precisionAt3" : 0.952,
+    "mrr" : 0.967,
+    "top1Rate" : 1.0
+  },
+  "kinds" : {
+    "austrian" : {
+      "queries" : 6,
+      "hitAt3" : 1.0,
+      "precisionAt3" : 0.889,
+      "mrr" : 0.889
+    },
+    "brand" : {
+      "queries" : 6,
+      "hitAt3" : 1.0,
+      "precisionAt3" : 0.889,
+      "mrr" : 0.889
+    },
+    "category" : {
+      "queries" : 6,
+      "hitAt3" : 1.0,
+      "precisionAt3" : 0.944,
+      "mrr" : 1.0,
+      "top1Rate" : 1.0
+    },
+    "compound" : {
+      "queries" : 11,
+      "hitAt3" : 1.0,
+      "precisionAt3" : 0.909,
+      "mrr" : 0.955
+    },
+    "compound-query" : {
+      "queries" : 13,
+      "hitAt3" : 1.0,
+      "precisionAt3" : 1.0,
+      "mrr" : 1.0,
+      "top1Rate" : 1.0
+    },
+    "partial" : {
+      "queries" : 8,
+      "hitAt3" : 1.0,
+      "precisionAt3" : 0.917,
+      "mrr" : 1.0
+    },
+    "plain" : {
+      "queries" : 34,
+      "hitAt3" : 1.0,
+      "precisionAt3" : 0.971,
+      "mrr" : 0.971
+    },
+    "ranking" : {
+      "queries" : 8,
+      "hitAt3" : 1.0,
+      "precisionAt3" : 1.0,
+      "mrr" : 1.0,
+      "top1Rate" : 1.0
+    },
+    "synonym-multi" : {
+      "queries" : 6,
+      "hitAt3" : 1.0,
+      "precisionAt3" : 1.0,
+      "mrr" : 1.0
+    },
+    "typo" : {
+      "queries" : 6,
+      "hitAt3" : 1.0,
+      "precisionAt3" : 1.0,
+      "mrr" : 1.0
+    },
+    "typo-first" : {
+      "queries" : 5,
+      "hitAt3" : 1.0,
+      "precisionAt3" : 0.933,
+      "mrr" : 1.0
+    },
+    "umlaut" : {
+      "queries" : 16,
+      "hitAt3" : 1.0,
+      "precisionAt3" : 0.917,
+      "mrr" : 0.917
+    }
+  }
+}

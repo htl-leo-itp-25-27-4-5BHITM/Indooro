@@ -126,6 +126,21 @@ public class AdminAccessService {
         }
     }
 
+    /** Rejects the read-only store viewer. Call first in every mutating service method. */
+    public void requireWrite() {
+        if (!currentUser().role().canWrite()) {
+            throw new ForbiddenException("Diese Rolle darf nur lesen.");
+        }
+    }
+
+    /** Store access plus the right to manage the store itself (update, archive): store manager and above. */
+    public void requireStoreManagement(UUID storeId) {
+        requireStoreAccess(storeId);
+        if (!currentUser().role().canManageStore()) {
+            throw new ForbiddenException("Diese Aktion ist Marktleitern vorbehalten.");
+        }
+    }
+
     public UUID effectiveRegionFilter(UUID requestedRegionId) {
         CurrentAdminUser user = currentUser();
         if (user.role() == AdminRole.ADMIN) {
@@ -141,7 +156,7 @@ public class AdminAccessService {
 
     public UUID effectiveStoreFilter(UUID requestedStoreId) {
         CurrentAdminUser user = currentUser();
-        if (user.role() != AdminRole.STORE_MANAGER) {
+        if (!user.role().isStoreScoped()) {
             return requestedStoreId;
         }
 
@@ -172,7 +187,7 @@ public class AdminAccessService {
         if (user.role() == AdminRole.REGION_MANAGER && user.assignment().region.id.equals(store.region.id)) {
             return;
         }
-        if (user.role() == AdminRole.STORE_MANAGER && user.assignment().store.id.equals(store.id)) {
+        if (user.role().isStoreScoped() && user.assignment().store.id.equals(store.id)) {
             return;
         }
         throw new ForbiddenException("Kein Zugriff auf diese Filiale.");
@@ -180,7 +195,7 @@ public class AdminAccessService {
 
     public void requireStoreCreateAccess(UUID regionId) {
         CurrentAdminUser user = currentUser();
-        if (user.role() == AdminRole.STORE_MANAGER) {
+        if (user.role().isStoreScoped()) {
             throw new ForbiddenException("Store-Manager koennen keine neuen Filialen anlegen.");
         }
         if (user.role() == AdminRole.REGION_MANAGER && !user.assignment().region.id.equals(regionId)) {
@@ -211,7 +226,7 @@ public class AdminAccessService {
 
     public boolean canSeeBeaconStore(StoreEntity store) {
         if (store == null) {
-            return currentUser().role() != AdminRole.STORE_MANAGER;
+            return !currentUser().role().isStoreScoped();
         }
         try {
             requireStoreAccess(store.id);
@@ -225,7 +240,7 @@ public class AdminAccessService {
         if (user.role() == AdminRole.REGION_MANAGER) {
             return user.assignment().region.id;
         }
-        if (user.role() == AdminRole.STORE_MANAGER) {
+        if (user.role().isStoreScoped()) {
             return user.assignment().store.region.id;
         }
         return null;

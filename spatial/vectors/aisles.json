@@ -1,0 +1,1109 @@
+{
+  "schema": "indooro-spatial-vectors/1",
+  "description": "Hand-derived conformance cases: aisles.",
+  "params": {
+    "aisleReach": 3,
+    "entranceSnapMaxMeters": 2.0
+  },
+  "cases": [
+    {
+      "id": "two-shelf-blocks-vertical-aisle",
+      "description": "6 x 5 grid, shelves at (0,0) and (4,0), each 2 x 5: columns 2 and 3 form a 2 m wide vertical aisle. Cell (2,y): left shelf 1 m away, right shelf 2 m away: width 1 + 2 - 1 = 2; cell (3,y): 2 + 1 - 1 = 2. Up and down rays leave the grid without hitting a blocked cell, so ud is false. One aisle V2_0 with 10 cells and runs for rows 0 to 4.",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 6,
+          "height": 5
+        },
+        "elements": [
+          {
+            "type": "shelf",
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 5
+          },
+          {
+            "type": "shelf",
+            "x": 4,
+            "y": 0,
+            "width": 2,
+            "height": 5
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 6,
+          "rows": 5,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          "##..##",
+          "##..##",
+          "##..##",
+          "##..##",
+          "##..##"
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 10,
+            "firstCell": [
+              2,
+              0
+            ]
+          }
+        ],
+        "entrances": [],
+        "targets": [
+          {
+            "index": 0,
+            "reachable": false,
+            "accessCell": [
+              2,
+              2
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 5
+          },
+          {
+            "index": 1,
+            "reachable": false,
+            "accessCell": [
+              3,
+              2
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 5
+          }
+        ],
+        "aisles": [
+          {
+            "id": "V2_0",
+            "orientation": "vertical",
+            "cellCount": 10,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                2,
+                3
+              ],
+              [
+                1,
+                2,
+                3
+              ],
+              [
+                2,
+                2,
+                3
+              ],
+              [
+                3,
+                2,
+                3
+              ],
+              [
+                4,
+                2,
+                3
+              ]
+            ]
+          }
+        ],
+        "aisleAt": [
+          {
+            "point": [
+              3,
+              4
+            ],
+            "aisleId": "V2_0"
+          },
+          {
+            "point": [
+              0,
+              0
+            ],
+            "aisleId": null
+          },
+          {
+            "point": [
+              2,
+              0
+            ],
+            "aisleId": "V2_0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "two-shelf-rows-horizontal-aisle",
+      "description": "5 x 6 grid, shelves at (0,0) and (0,4), each 5 x 2: rows 2 and 3 are a horizontal aisle 2 m wide (cell (x,2): shelf 1 m above, 2 m below: 1 + 2 - 1 = 2). The left and right rays only reach the outline, so lr is false. One aisle H0_2, 10 cells.",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 5,
+          "height": 6
+        },
+        "elements": [
+          {
+            "type": "shelf",
+            "x": 0,
+            "y": 0,
+            "width": 5,
+            "height": 2
+          },
+          {
+            "type": "shelf",
+            "x": 0,
+            "y": 4,
+            "width": 5,
+            "height": 2
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 5,
+          "rows": 6,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          "#####",
+          "#####",
+          ".....",
+          ".....",
+          "#####",
+          "#####"
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 10,
+            "firstCell": [
+              0,
+              2
+            ]
+          }
+        ],
+        "entrances": [],
+        "targets": [
+          {
+            "index": 0,
+            "reachable": false,
+            "accessCell": [
+              2,
+              2
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 5
+          },
+          {
+            "index": 1,
+            "reachable": false,
+            "accessCell": [
+              2,
+              3
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 5
+          }
+        ],
+        "aisles": [
+          {
+            "id": "H0_2",
+            "orientation": "horizontal",
+            "cellCount": 10,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                2,
+                0,
+                4
+              ],
+              [
+                3,
+                0,
+                4
+              ]
+            ]
+          }
+        ],
+        "aisleAt": [
+          {
+            "point": [
+              4,
+              3
+            ],
+            "aisleId": "H0_2"
+          },
+          {
+            "point": [
+              0,
+              1
+            ],
+            "aisleId": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "one-metre-aisle-at-border",
+      "description": "4 x 4 grid, shelf at (1,0), 3 x 4 (columns 1 to 3): column 0 is a 1 m aisle between the outline and the shelf. Cell (0,y): left ray hits the outline at 1, right ray hits the shelf at 1; lr holds because the right end is a blocked cell; up and down end in the outline only. Vertical, width 1 + 1 - 1 = 1. One aisle V0_0 with 4 cells.",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 4,
+          "height": 4
+        },
+        "elements": [
+          {
+            "type": "shelf",
+            "x": 1,
+            "y": 0,
+            "width": 3,
+            "height": 4
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 4,
+          "rows": 4,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          ".###",
+          ".###",
+          ".###",
+          ".###"
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 4,
+            "firstCell": [
+              0,
+              0
+            ]
+          }
+        ],
+        "entrances": [],
+        "targets": [
+          {
+            "index": 0,
+            "reachable": false,
+            "accessCell": [
+              0,
+              1
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 4
+          }
+        ],
+        "aisles": [
+          {
+            "id": "V0_0",
+            "orientation": "vertical",
+            "cellCount": 4,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                2,
+                0,
+                0
+              ],
+              [
+                3,
+                0,
+                0
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "open-room-no-aisle",
+      "description": "6 x 5 grid without elements: no ray ends in a blocked cell within reach, so there is no aisle; the list is empty and the probe at cell (3,2) is null.",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 6,
+          "height": 5
+        },
+        "elements": []
+      },
+      "expected": {
+        "grid": {
+          "cols": 6,
+          "rows": 5,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          "......",
+          "......",
+          "......",
+          "......",
+          "......"
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 30,
+            "firstCell": [
+              0,
+              0
+            ]
+          }
+        ],
+        "entrances": [],
+        "targets": [],
+        "aisles": [],
+        "aisleAt": [
+          {
+            "point": [
+              3,
+              2
+            ],
+            "aisleId": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "aisle-id-stable-when-second-aisle-added",
+      "description": "6 x 11 grid: the two 2 x 5 shelves of two-shelf-blocks-vertical-aisle at rows 0 to 4 plus a second pair at (0,6) 3 x 5 and (5,6) 1 x 5 (rows 6 to 10). The first aisle keeps the id V2_0 (first cell (2,0)); adding elements elsewhere does not rename it.",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 6,
+          "height": 11
+        },
+        "elements": [
+          {
+            "type": "shelf",
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 5
+          },
+          {
+            "type": "shelf",
+            "x": 4,
+            "y": 0,
+            "width": 2,
+            "height": 5
+          },
+          {
+            "type": "shelf",
+            "x": 0,
+            "y": 6,
+            "width": 3,
+            "height": 5
+          },
+          {
+            "type": "shelf",
+            "x": 5,
+            "y": 6,
+            "width": 1,
+            "height": 5
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 6,
+          "rows": 11,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          "##..##",
+          "##..##",
+          "##..##",
+          "##..##",
+          "##..##",
+          "......",
+          "###..#",
+          "###..#",
+          "###..#",
+          "###..#",
+          "###..#"
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 26,
+            "firstCell": [
+              2,
+              0
+            ]
+          }
+        ],
+        "entrances": [],
+        "targets": [
+          {
+            "index": 0,
+            "reachable": false,
+            "accessCell": [
+              2,
+              2
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 5
+          },
+          {
+            "index": 1,
+            "reachable": false,
+            "accessCell": [
+              3,
+              2
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 5
+          },
+          {
+            "index": 2,
+            "reachable": false,
+            "accessCell": [
+              3,
+              8
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 5
+          },
+          {
+            "index": 3,
+            "reachable": false,
+            "accessCell": [
+              4,
+              8
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 5
+          }
+        ],
+        "aisles": [
+          {
+            "id": "V2_0",
+            "orientation": "vertical",
+            "cellCount": 10,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                2,
+                3
+              ],
+              [
+                1,
+                2,
+                3
+              ],
+              [
+                2,
+                2,
+                3
+              ],
+              [
+                3,
+                2,
+                3
+              ],
+              [
+                4,
+                2,
+                3
+              ]
+            ]
+          },
+          {
+            "id": "H0_5",
+            "orientation": "horizontal",
+            "cellCount": 2,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                5,
+                0,
+                1
+              ]
+            ]
+          },
+          {
+            "id": "H5_5",
+            "orientation": "horizontal",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                5,
+                5,
+                5
+              ]
+            ]
+          },
+          {
+            "id": "V3_6",
+            "orientation": "vertical",
+            "cellCount": 10,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                6,
+                3,
+                4
+              ],
+              [
+                7,
+                3,
+                4
+              ],
+              [
+                8,
+                3,
+                4
+              ],
+              [
+                9,
+                3,
+                4
+              ],
+              [
+                10,
+                3,
+                4
+              ]
+            ]
+          }
+        ],
+        "aisleAt": [
+          {
+            "point": [
+              3,
+              4
+            ],
+            "aisleId": "V2_0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "aisle-split-by-cross-shelf",
+      "description": "6 x 7 grid, shelves at (0,0) and (4,0), each 2 x 7, and a cross shelf at (2,3), 2 x 1. The cross shelf cuts the corridor into rows 0 to 2 and rows 4 to 6: two components k0 and k1 and two aisles V2_0 and V2_4 with 6 cells each, width 2 (ud also holds near the cross shelf but l + r = 3 <= u + d keeps them vertical).",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 6,
+          "height": 7
+        },
+        "elements": [
+          {
+            "type": "shelf",
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 7
+          },
+          {
+            "type": "shelf",
+            "x": 4,
+            "y": 0,
+            "width": 2,
+            "height": 7
+          },
+          {
+            "type": "shelf",
+            "x": 2,
+            "y": 3,
+            "width": 2,
+            "height": 1
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 6,
+          "rows": 7,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          "##..##",
+          "##..##",
+          "##..##",
+          "######",
+          "##..##",
+          "##..##",
+          "##..##"
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 6,
+            "firstCell": [
+              2,
+              0
+            ]
+          },
+          {
+            "id": "k1",
+            "size": 6,
+            "firstCell": [
+              2,
+              4
+            ]
+          }
+        ],
+        "entrances": [],
+        "targets": [
+          {
+            "index": 0,
+            "reachable": false,
+            "accessCell": [
+              2,
+              2
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 6
+          },
+          {
+            "index": 1,
+            "reachable": false,
+            "accessCell": [
+              3,
+              2
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 6
+          },
+          {
+            "index": 2,
+            "reachable": false,
+            "accessCell": [
+              2,
+              2
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 4
+          }
+        ],
+        "aisles": [
+          {
+            "id": "V2_0",
+            "orientation": "vertical",
+            "cellCount": 6,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                2,
+                3
+              ],
+              [
+                1,
+                2,
+                3
+              ],
+              [
+                2,
+                2,
+                3
+              ]
+            ]
+          },
+          {
+            "id": "V2_4",
+            "orientation": "vertical",
+            "cellCount": 6,
+            "minWidth": 2,
+            "maxWidth": 2,
+            "componentId": "k1",
+            "runs": [
+              [
+                4,
+                2,
+                3
+              ],
+              [
+                5,
+                2,
+                3
+              ],
+              [
+                6,
+                2,
+                3
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "corner-cell-orientation-tie",
+      "description": "3 x 3 grid with blocked cells (1,0), (0,1), (2,1), (1,2) around the centre. Centre (1,1): l = r = u = d = 1, all ends blocked, both lr and ud hold, l + r = 2 <= u + d = 2 so the tie goes to vertical. Corner (0,0): left and up end in the outline (distance 1), right (1,0) and down (0,1) are blocked: both hold, tie, vertical. The five cells are diagonal neighbours only: five one-cell aisles in row-major order V0_0, V2_0, V1_1, V0_2, V2_2, each width 1.",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 3,
+          "height": 3
+        },
+        "elements": [
+          {
+            "type": "shelf",
+            "x": 1,
+            "y": 0,
+            "width": 1,
+            "height": 1
+          },
+          {
+            "type": "shelf",
+            "x": 0,
+            "y": 1,
+            "width": 1,
+            "height": 1
+          },
+          {
+            "type": "shelf",
+            "x": 2,
+            "y": 1,
+            "width": 1,
+            "height": 1
+          },
+          {
+            "type": "shelf",
+            "x": 1,
+            "y": 2,
+            "width": 1,
+            "height": 1
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 3,
+          "rows": 3,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          ".#.",
+          "#.#",
+          ".#."
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 1,
+            "firstCell": [
+              0,
+              0
+            ]
+          },
+          {
+            "id": "k1",
+            "size": 1,
+            "firstCell": [
+              2,
+              0
+            ]
+          },
+          {
+            "id": "k2",
+            "size": 1,
+            "firstCell": [
+              1,
+              1
+            ]
+          },
+          {
+            "id": "k3",
+            "size": 1,
+            "firstCell": [
+              0,
+              2
+            ]
+          },
+          {
+            "id": "k4",
+            "size": 1,
+            "firstCell": [
+              2,
+              2
+            ]
+          }
+        ],
+        "entrances": [],
+        "targets": [
+          {
+            "index": 0,
+            "reachable": false,
+            "accessCell": [
+              0,
+              0
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 3
+          },
+          {
+            "index": 1,
+            "reachable": false,
+            "accessCell": [
+              0,
+              0
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 3
+          },
+          {
+            "index": 2,
+            "reachable": false,
+            "accessCell": [
+              2,
+              0
+            ],
+            "accessComponentId": "k1",
+            "candidateCount": 3
+          },
+          {
+            "index": 3,
+            "reachable": false,
+            "accessCell": [
+              1,
+              1
+            ],
+            "accessComponentId": "k2",
+            "candidateCount": 3
+          }
+        ],
+        "aisles": [
+          {
+            "id": "V0_0",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                0,
+                0,
+                0
+              ]
+            ]
+          },
+          {
+            "id": "V2_0",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k1",
+            "runs": [
+              [
+                0,
+                2,
+                2
+              ]
+            ]
+          },
+          {
+            "id": "V1_1",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k2",
+            "runs": [
+              [
+                1,
+                1,
+                1
+              ]
+            ]
+          },
+          {
+            "id": "V0_2",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k3",
+            "runs": [
+              [
+                2,
+                0,
+                0
+              ]
+            ]
+          },
+          {
+            "id": "V2_2",
+            "orientation": "vertical",
+            "cellCount": 1,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k4",
+            "runs": [
+              [
+                2,
+                2,
+                2
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "corner-cell-orientation-horizontal-wins",
+      "description": "5 x 3 grid: full shelf rows at y = 0 and y = 2 and single blocked cells (0,1) and (4,1); free cells (1,1), (2,1), (3,1). Cell (2,1): left end (0,1) at 2 and right end (4,1) at 2 are blocked cells: lr holds with l + r = 4; up and down are blocked at 1: ud holds with u + d = 2. Since 4 > 2 the cell is horizontal. All three cells form the aisle H1_1, width u + d - 1 = 1.",
+      "provenance": "hand-derived",
+      "layout": {
+        "gridSize": {
+          "width": 5,
+          "height": 3
+        },
+        "elements": [
+          {
+            "type": "shelf",
+            "x": 0,
+            "y": 0,
+            "width": 5,
+            "height": 1
+          },
+          {
+            "type": "shelf",
+            "x": 0,
+            "y": 2,
+            "width": 5,
+            "height": 1
+          },
+          {
+            "type": "shelf",
+            "x": 0,
+            "y": 1,
+            "width": 1,
+            "height": 1
+          },
+          {
+            "type": "shelf",
+            "x": 4,
+            "y": 1,
+            "width": 1,
+            "height": 1
+          }
+        ]
+      },
+      "expected": {
+        "grid": {
+          "cols": 5,
+          "rows": 3,
+          "cellSize": 1
+        },
+        "blockedRows": [
+          "#####",
+          "#...#",
+          "#####"
+        ],
+        "components": [
+          {
+            "id": "k0",
+            "size": 3,
+            "firstCell": [
+              1,
+              1
+            ]
+          }
+        ],
+        "entrances": [],
+        "targets": [
+          {
+            "index": 0,
+            "reachable": false,
+            "accessCell": [
+              2,
+              1
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 3
+          },
+          {
+            "index": 1,
+            "reachable": false,
+            "accessCell": [
+              2,
+              1
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 3
+          },
+          {
+            "index": 2,
+            "reachable": false,
+            "accessCell": [
+              1,
+              1
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 1
+          },
+          {
+            "index": 3,
+            "reachable": false,
+            "accessCell": [
+              3,
+              1
+            ],
+            "accessComponentId": "k0",
+            "candidateCount": 1
+          }
+        ],
+        "aisles": [
+          {
+            "id": "H1_1",
+            "orientation": "horizontal",
+            "cellCount": 3,
+            "minWidth": 1,
+            "maxWidth": 1,
+            "componentId": "k0",
+            "runs": [
+              [
+                1,
+                1,
+                3
+              ]
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
