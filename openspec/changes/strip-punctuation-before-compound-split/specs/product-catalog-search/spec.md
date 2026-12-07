@@ -23,6 +23,15 @@ The product search SHALL ignore leading and trailing characters that are neither
 - **WHEN** a client searches for "Milch ... Erdbeerjoghurt"
 - **THEN** the term `...` produces no unit and the units are `Milch`, `erdbeer`, `joghurt`
 
+#### Scenario: Typographic quotes and ellipsis
+- **GIVEN** the word list contains `erdbeer` and `joghurt`
+- **WHEN** a client searches for "„Erdbeerjoghurt“" or "Erdbeerjoghurt…"
+- **THEN** each query gives the units `erdbeer` and `joghurt`
+
+#### Scenario: Other clauses keep the query text
+- **WHEN** a client searches for "Erdbeerjoghurt,"
+- **THEN** the exact-name clause on `name.keyword` and the other text clauses still use the text "Erdbeerjoghurt," unchanged
+
 #### Scenario: Interior characters stay
 - **WHEN** a client searches for "Erdbeer.Joghurt"
 - **THEN** the term is not changed by this rule and, as before, is not split
