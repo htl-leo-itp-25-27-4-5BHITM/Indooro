@@ -2,6 +2,9 @@ package at.htl.service;
 
 import at.htl.service.PdfBudgetExceededException.Reason;
 import at.htl.service.PdfImportService.BelegplanParseResult;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -10,6 +13,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.HashSet;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -441,5 +450,194 @@ class PdfImportServiceBudgetTest {
             assertTrue(Files.exists(file), name + " missing");
             new PdfImportService().parseDetailed(Files.readAllBytes(file));
         }
+    }
+
+    // ---- make-runaway-pdf-parse-threads-visible ----
+
+    private final List<LogRecord> pdfLogs = new CopyOnWriteArrayList<>();
+    private volatile CountDownLatch endedLogged = new CountDownLatch(1);
+    private final Handler logHandler = new Handler() {
+        @Override
+        public void publish(LogRecord record) {
+            String m = record.getMessage();
+            if (m != null && m.startsWith("pdf parse")) {
+                pdfLogs.add(record);
+                if (m.startsWith("pdf parse abandoned body ended")) endedLogged.countDown();
+            }
+        }
+
+        @Override
+        public void flush() {
+        }
+
+        @Override
+        public void close() {
+        }
+    };
+    private final java.util.logging.Logger rootLogger = java.util.logging.Logger.getLogger("");
+    private Level previousLevel;
+
+    @BeforeEach
+    void captureLogs() {
+        previousLevel = rootLogger.getLevel();
+        rootLogger.setLevel(Level.ALL);
+        rootLogger.addHandler(logHandler);
+    }
+
+    @AfterEach
+    void releaseLogs() {
+        rootLogger.removeHandler(logHandler);
+        rootLogger.setLevel(previousLevel);
+    }
+
+    private long logCount(Level level, String prefix) {
+        return pdfLogs.stream().filter(r -> r.getLevel().equals(level) && r.getMessage().startsWith(prefix)).count();
+    }
+
+    private static PdfImportService quickTimeoutService(int threads, int queue, SimpleMeterRegistry registry) {
+        PdfImportService svc = new PdfImportService(limits(1000, 1000, Duration.ofMillis(50), Duration.ofMillis(50),
+                1 << 20, threads, queue), System::nanoTime);
+        if (registry != null) {
+            svc.meterRegistry = registry;
+            svc.registerMeters();
+        }
+        return svc;
+    }
+
+    /** A body that swallows interrupts until {@code release} is counted down, like PDFBox. */
+    private static Callable<String> interruptIgnoring(CountDownLatch started, CountDownLatch release) {
+        return () -> {
+            started.countDown();
+            boolean done = false;
+            while (!done) {
+                try {
+                    done = release.await(10, TimeUnit.MINUTES);
+                } catch (InterruptedException ignored) {
+                    // swallow
+                }
+            }
+            return "late";
+        };
+    }
+
+    private static double count(SimpleMeterRegistry registry, String name) {
+        return registry.get(name).counter().count();
+    }
+
+    private static double gauge(SimpleMeterRegistry registry) {
+        return registry.get("indooro.pdf.parse.abandoned.running").gauge().value();
+    }
+
+    private static void abandonOne(PdfImportService svc, CountDownLatch started, CountDownLatch release) {
+        PdfBudgetExceededException e = assertThrows(PdfBudgetExceededException.class,
+                () -> svc.runBounded(interruptIgnoring(started, release), svc.limits()));
+        assertEquals(Reason.TIME, e.reason());
+    }
+
+    @Test
+    void abandonedParseIsCountedUntilItEnds() throws Exception {
+        SimpleMeterRegistry registry = new SimpleMeterRegistry();
+        PdfImportService svc = quickTimeoutService(1, 0, registry);
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        try {
+            abandonOne(svc, started, release);
+            assertEquals(1, count(registry, "indooro.pdf.parse.abandoned"));
+            assertEquals(1, gauge(registry));
+            assertEquals(1, logCount(Level.WARNING, "pdf parse abandoned thread=pdf-parse-"));
+        } finally {
+            release.countDown();
+        }
+        assertTrue(endedLogged.await(5, TimeUnit.SECONDS));
+        assertEquals(0, gauge(registry));
+        assertEquals(1, count(registry, "indooro.pdf.parse.abandoned"));
+        assertEquals(1, logCount(Level.INFO, "pdf parse abandoned body ended thread=pdf-parse-"));
+    }
+
+    @Test
+    void rejectionsAreCountedAndLoggedOncePerEpisode() throws Exception {
+        SimpleMeterRegistry registry = new SimpleMeterRegistry();
+        PdfImportService svc = quickTimeoutService(1, 0, registry);
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        try {
+            abandonOne(svc, started, release);
+            for (int i = 0; i < 3; i++) {
+                assertEquals(Reason.BUSY, assertThrows(PdfBudgetExceededException.class,
+                        () -> svc.runBounded(() -> "x", svc.limits())).reason());
+            }
+            assertEquals(3, count(registry, "indooro.pdf.parse.rejected"));
+            assertEquals(1, logCount(Level.WARNING, "pdf parse pool saturated"));
+        } finally {
+            release.countDown();
+        }
+        assertTrue(endedLogged.await(5, TimeUnit.SECONDS));
+        assertEquals("ok", svc.runBounded(() -> "ok", svc.limits()));
+
+        CountDownLatch started2 = new CountDownLatch(1);
+        CountDownLatch release2 = new CountDownLatch(1);
+        try {
+            abandonOne(svc, started2, release2);
+            assertThrows(PdfBudgetExceededException.class, () -> svc.runBounded(() -> "x", svc.limits()));
+            assertEquals(4, count(registry, "indooro.pdf.parse.rejected"));
+            assertEquals(2, logCount(Level.WARNING, "pdf parse pool saturated"));
+        } finally {
+            release2.countDown();
+        }
+    }
+
+    @Test
+    void parseThatFinishesInTimeChangesNothing() throws Exception {
+        SimpleMeterRegistry registry = new SimpleMeterRegistry();
+        PdfImportService svc = quickTimeoutService(1, 0, registry);
+
+        assertEquals("done", svc.runBounded(() -> "done", svc.limits()));
+
+        assertEquals(0, count(registry, "indooro.pdf.parse.abandoned"));
+        assertEquals(0, count(registry, "indooro.pdf.parse.rejected"));
+        assertEquals(0, gauge(registry));
+        assertTrue(pdfLogs.isEmpty(), "unexpected log lines: " + pdfLogs.size());
+    }
+
+    @Test
+    void queuedParseThatTimesOutIsNotAbandoned() throws Exception {
+        SimpleMeterRegistry registry = new SimpleMeterRegistry();
+        PdfImportService svc = quickTimeoutService(1, 1, registry);
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        AtomicBoolean secondStarted = new AtomicBoolean();
+        try {
+            abandonOne(svc, started, release);
+            PdfBudgetExceededException second = assertThrows(PdfBudgetExceededException.class, () -> svc.runBounded(() -> {
+                secondStarted.set(true);
+                return "second";
+            }, svc.limits()));
+            assertEquals(Reason.TIME, second.reason());
+            assertEquals(1, count(registry, "indooro.pdf.parse.abandoned"));
+            assertEquals(1, gauge(registry));
+        } finally {
+            release.countDown();
+        }
+        assertTrue(endedLogged.await(5, TimeUnit.SECONDS));
+        assertFalse(secondStarted.get(), "the queued body must never run");
+        assertEquals(1, count(registry, "indooro.pdf.parse.abandoned"));
+        assertEquals(0, gauge(registry));
+    }
+
+    @Test
+    void serviceWithoutRegistryStillWorks() throws Exception {
+        PdfImportService svc = quickTimeoutService(1, 0, null);
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        try {
+            abandonOne(svc, started, release);
+            assertThrows(PdfBudgetExceededException.class, () -> svc.runBounded(() -> "x", svc.limits()));
+        } finally {
+            release.countDown();
+        }
+        assertTrue(endedLogged.await(5, TimeUnit.SECONDS));
+        assertEquals(1, logCount(Level.WARNING, "pdf parse abandoned thread="));
+        assertEquals(1, logCount(Level.INFO, "pdf parse abandoned body ended"));
+        assertEquals(1, logCount(Level.WARNING, "pdf parse pool saturated"));
     }
 }
