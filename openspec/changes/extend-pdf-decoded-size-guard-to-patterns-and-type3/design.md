@@ -35,7 +35,7 @@ codes, rendering support, a proof that no other heap bomb exists.
    `COSDictionary`: `/Subtype`; for `Type3`: `/CharProcs` streams and the font's own `/Resources`; for `Type0`:
    `/DescendantFonts[0]`; then `/FontDescriptor` and its `/FontFile`, `/FontFile2`, `/FontFile3` if they are `COSStream`s.
    Anything of another type is ignored (a malformed file is not a bomb; the parser answers 422 `PDF_UNREADABLE`
-   later as today). The XObject walk keeps using `getXObject`, which does not decode form content.
+   later as today). The XObject walk also reads raw COS (`/XObject` dictionary, `/Subtype /Form`): `getXObject` builds a `PDImageXObject` and a JPEG2000 image then fails without an image reader (found in review: `Belegplan_ocr.pdf` ended as `PdfUnreadable` since EP-108).
 3. **Where fonts are reached from.** From the page resources and from `/Resources` of every counted form (already walked
    by the recursion). Not from the resources of a Type 3 font or of its glyph procedures: `PDFTextStripper` never executes a
    procedure, so nothing in them is reachable. `countResources(PDResources, depth)` is
@@ -103,4 +103,4 @@ None.
 2. Should the same probe be run for ToUnicode CMaps, ICC profiles and `/Metadata` and the guard extended? Not done here
    because none was shown reachable in this change's probes, and each needs its own measurement.
 3. If a later change adds rendering (page preview), who owns counting patterns and images then?
-4. Should a test pin that the stripper does not execute glyph procedures (a procedure of 200 MiB with a `/Widths` entry parses), as for patterns and images? It would fail visibly on a PDFBox upgrade; default: yes, add it to the pin test.
+4. Resolved in review: the guard counts every `/CharProcs` stream, also when `/Widths` has the code, because it cannot know which codes are shown; a 200 MiB procedure with `/Widths` is rejected (the test pins 20 MiB parses, 200 MiB is rejected).

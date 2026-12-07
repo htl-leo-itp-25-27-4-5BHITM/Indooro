@@ -350,4 +350,96 @@ class PdfImportServiceBudgetTest {
 
         assertEquals(Reason.TEXT, assertThrows(PdfBudgetExceededException.class, () -> svc.importFromPdf(pdf)).reason());
     }
+
+    // ---- extend-pdf-decoded-size-guard-to-patterns-and-type3 ----
+
+    private static PdfBudgetExceededException rejected(byte[] pdf) {
+        return assertThrows(PdfBudgetExceededException.class, () -> new PdfImportService().parseDetailed(pdf));
+    }
+
+    @Test
+    void type3GlyphProcedureBombIsRejectedAsMemory() throws Exception {
+        byte[] bomb = PdfBombFixtures.type3GlyphBomb(200, "q Q ");
+        assertTrue(bomb.length < 2 * 1024 * 1024, "bomb must be small on disk: " + bomb.length);
+
+        assertEquals(Reason.MEMORY, rejected(bomb).reason());
+        assertEquals(Reason.MEMORY, assertThrows(PdfBudgetExceededException.class,
+                () -> new PdfImportService().importFromPdf(bomb)).reason());
+    }
+
+    @Test
+    void fontFileBombIsRejectedAsMemory() throws Exception {
+        byte[] bomb = PdfBombFixtures.fontFileBomb(200);
+        assertTrue(bomb.length < 2 * 1024 * 1024, "bomb must be small on disk: " + bomb.length);
+
+        assertEquals(Reason.MEMORY, rejected(bomb).reason());
+    }
+
+    @Test
+    void type0DescendantFontBombIsRejectedAsMemory() throws Exception {
+        assertEquals(Reason.MEMORY, rejected(PdfBombFixtures.type0FontFileBomb(200)).reason());
+    }
+
+    @Test
+    void fontInsideFormBombIsRejectedAsMemory() throws Exception {
+        assertEquals(Reason.MEMORY, rejected(PdfBombFixtures.fontInFormBomb(200)).reason());
+    }
+
+    @Test
+    void formCycleWithFontIsRejectedAsMemory() throws Exception {
+        assertEquals(Reason.MEMORY, rejected(PdfBombFixtures.formCycleWithFont()).reason());
+    }
+
+    @Test
+    void fontChainOver16IsRejectedAsMemory() throws Exception {
+        assertEquals(Reason.MEMORY, rejected(PdfBombFixtures.fontChain(17)).reason());
+    }
+
+    @Test
+    void fontChainWithinTheDepthCapIsParsed() throws Exception {
+        new PdfImportService().parseDetailed(PdfBombFixtures.fontChain(5));
+    }
+
+    @Test
+    void sharedFontOnFiftyPagesIsCountedOnce() throws Exception {
+        // 50 x 3 MiB would be 150 MiB if every use counted; once per document it is 3 MiB.
+        byte[] pdf = PdfBombFixtures.sharedFontManyPages(50, 3);
+        new PdfImportService().parseDetailed(pdf);
+    }
+
+    @Test
+    void legitimateType3FontIsParsed() throws Exception {
+        new PdfImportService().parseDetailed(PdfBombFixtures.type3Small());
+    }
+
+    @Test
+    void distinctFontsSumOverTheTotalCap() throws Exception {
+        // each page is under the 32 MiB page cap (25 MiB); six distinct programs are 150 MiB > 128 MiB
+        assertEquals(Reason.MEMORY, rejected(PdfBombFixtures.distinctFontsOnPages(6, 25)).reason());
+    }
+
+    @Test
+    void patternAndImageStreamsAreNotDecoded() throws Exception {
+        new PdfImportService().parseDetailed(PdfBombFixtures.patternBomb(200));
+        new PdfImportService().parseDetailed(PdfBombFixtures.imageBomb(200));
+    }
+
+    @Test
+    void type3ProcedureWithWidthsIsNotDecoded() throws Exception {
+        // Pin: PDFBox 3.0.1 does not read the procedure while extracting text if /Widths has the code (a 20 MiB
+        // procedure parses). The guard still counts every /CharProcs stream (design decision 4), so a 200 MiB one is
+        // rejected although the stripper alone would survive it: deviation from the last scenario of the spec.
+        new PdfImportService().parseDetailed(PdfBombFixtures.type3GlyphWithWidths(20));
+        assertEquals(Reason.MEMORY, rejected(PdfBombFixtures.type3GlyphWithWidths(200)).reason());
+    }
+
+    /** The Belegplan PDFs in the repository (real fonts, a JPEG2000 image) must parse: the guard must not decode images. */
+    @Test
+    void repositoryBelegplanPdfsAreParsed() throws Exception {
+        for (String name : new String[]{"Demo_Belegplan.pdf", "Belegplan_ocr.pdf"}) {
+            Path file = Path.of(name);
+            assertTrue(Files.exists(file), name + " missing");
+            new PdfImportService().parseDetailed(Files.readAllBytes(file));
+        }
+    }
 }
