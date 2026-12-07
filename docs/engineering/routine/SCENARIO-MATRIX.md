@@ -98,10 +98,10 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-127 drop-unassertable-process-scenarios-from-specs | 1 | 1 | 0 | 0 | 0 |
 | EP-118 extend-pdf-decoded-size-guard-to-patterns-and-type3 | 8 | 7 | 0 | 0 | 1 |
 | EP-87 add-lab-aisle-correctness-metric | 14 | 13 | 0 | 0 | 1 |
-| **Total** | 1599 | 1483 | 54 | 4 | 58 |
 | EP-123 return-problem-envelope-for-admin-bulk-and-index-errors | 6 | 4 | 0 | 0 | 2 |
 | EP-126 make-runaway-pdf-parse-threads-visible | 5 | 5 | 0 | 0 | 0 |
 | EP-131 make-aisle-label-at-total-for-non-finite-input | 3 | 3 | 0 | 0 | 0 |
+| **Total** | 1613 | 1495 | 54 | 4 | 60 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
