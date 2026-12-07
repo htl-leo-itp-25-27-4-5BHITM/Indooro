@@ -130,6 +130,7 @@ changes:
   - {id: add-ios-offline-store-detection-from-stored-packages, ep: EP-89, program: shopper, wave: 6, cloud: 2, lane: swift, depends_on: [EP-74], soft: [EP-73, EP-14, EP-75, EP-76], status: ready}
   - {id: add-ci-gates-for-simulated-outputs, ep: EP-84, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [], soft: [EP-62, EP-09, EP-58, EP-83, EP-94, EP-107], status: ready}
   - {id: stabilize-ios-store-card-opening-in-ui-tests, ep: EP-121, program: quality, wave: 6, cloud: 2, lane: swift, depends_on: [], soft: [EP-78, EP-80], status: in-progress}
+  - {id: run-lab-parallel-load-check-nightly, ep: EP-134, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [EP-103], soft: [EP-84], status: ready}
 lanes:
   swift: "swift/indooro-EinkaeuferFinal/** : one writing session at a time"
   spatial: "spatial/** plus the conformance runners in each language"
