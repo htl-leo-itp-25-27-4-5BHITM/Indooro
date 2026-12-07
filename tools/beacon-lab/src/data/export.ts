@@ -1,6 +1,7 @@
 /**
  * Export: campaign bundle (JSON), samples CSV, estimates CSV, browser download helper.
  */
+import { isDataOrigin } from "../core/origin";
 import { distanceUnit, toDisplayDistance } from "../core/units";
 import type { Campaign, DataIssue, EvaluationResult, MapScale, MeasurementRun } from "../core/types";
 import { csvEscape } from "./csv";
@@ -100,7 +101,7 @@ export function parseCampaignBundle(text: string): { bundle?: CampaignBundle; is
     }
     if (r.kind !== "stationary" && r.kind !== "walk") issues.push({ severity: "error", code: "bundle-run", message: `${where}: ungültige Lauf-Art „${String(r.kind)}“.` });
     if (r.role !== "calibration" && r.role !== "evaluation") issues.push({ severity: "error", code: "bundle-run", message: `${where}: ungültige Rolle „${String(r.role)}“.` });
-    if (r.origin !== "real" && r.origin !== "synthetic") issues.push({ severity: "error", code: "bundle-run", message: `${where}: Herkunft (origin) fehlt oder ist ungültig.` });
+    if (!isDataOrigin(r.origin)) issues.push({ severity: "error", code: "bundle-run", message: `${where}: Herkunft (origin) fehlt oder ist ungültig.` });
     if (!isObj(r.provenance)) issues.push({ severity: "error", code: "bundle-run", message: `${where}: Provenienz fehlt.` });
     if (!Array.isArray(r.samples) || !Array.isArray(r.references)) {
       issues.push({ severity: "error", code: "bundle-run", message: `${where}: samples/references fehlen.` });
@@ -142,7 +143,7 @@ function num(v: number | null | undefined, digits = 4): string {
   return String(Math.round(v * 10 ** digits) / 10 ** digits);
 }
 
-/** Long-format samples CSV (comma, dot decimals, UTF-8). Re-importable by runImport. */
+/** Long-format samples CSV (comma, dot decimals, UTF-8). Re-importable by runImport; the origin column carries any of the five origins and is read back unchanged. */
 export function samplesToCsv(run: MeasurementRun): string {
   const lines = ["t,beaconId,rssi,deviceId,source,origin"];
   for (const s of run.samples) {
