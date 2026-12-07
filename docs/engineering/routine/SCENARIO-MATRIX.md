@@ -43,7 +43,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-44 add-product-availability-and-relocation | 39 | 39 | 0 | 0 | 0 |
 | EP-45 add-offers-and-promotion-placements | 33 | 33 | 0 | 0 | 0 |
 | EP-47 add-privacy-and-retention-controls | 20 | 20 | 0 | 0 | 0 |
-| EP-49 add-store-staff-roles | 19 | 12 | 0 | 1 | 6 |
+| EP-49 add-store-staff-roles | 19 | 13 | 0 | 0 | 6 |
 | EP-50 unify-api-error-model | 19 | 19 | 0 | 0 | 0 |
 | EP-51 add-backend-observability | 28 | 28 | 0 | 0 | 0 |
 | EP-52 add-layout-publish-workflow | 14 | 14 | 0 | 0 | 0 |
@@ -98,7 +98,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-127 drop-unassertable-process-scenarios-from-specs | 1 | 1 | 0 | 0 | 0 |
 | EP-118 extend-pdf-decoded-size-guard-to-patterns-and-type3 | 8 | 7 | 0 | 0 | 1 |
 | EP-87 add-lab-aisle-correctness-metric | 14 | 13 | 0 | 0 | 1 |
-| **Total** | 1599 | 1476 | 54 | 6 | 63 |
+| **Total** | 1599 | 1477 | 54 | 5 | 63 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -1860,7 +1860,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 |---|---|---|---|
 | EP-49 | Store staff roles below the store manager | Viewer lists stores | partial: admin/service/AdminAccessServiceStoreScopeTest::storeStaffRolesHaveTheScopeOfTheStoreManager asserts `effectiveStoreFilter(null)` equals store A for viewer and editor; no test asserts the list response of the stores endpoint; admin-ui/src/productStore.test.ts "admin sees all stores, region manager only the region, store manager only the own store" asserts `accessibleStores` for both roles |
 | EP-49 | Store staff roles below the store manager | Editor requests another store | admin/service/AdminAccessServiceStoreScopeTest::storeStaffRolesHaveTheScopeOfTheStoreManager (`requireStoreAccess` of another store throws Forbidden for editor and viewer) |
-| EP-49 | Store staff roles below the store manager | Role in token differs from assignment | **fehlt** (no test combines an assignment role with a different token realm role) |
+| EP-49 | Store staff roles below the store manager | Role in token differs from assignment | resource/admin/StoreStaffRoleTokenMismatchPostgresTest::readIsForbiddenWhenTheTokenRoleDiffersFromTheAssignment, ::writeIsForbiddenWhenTheTokenRoleDiffersFromTheAssignmentAndNothingIsStored (real `AdminAccessService` and PostgreSQL assignment `store-viewer`, token only `store-editor`: layout reads and layout save answer 403, no version stored; control ::matchingViewerTokenReadsButStillCannotWrite answers 200 for the read; mutation check: removing the role comparison in `AdminAccessService.resolveUser` fails the read test) |
 | EP-49 | Store staff roles below the store manager | Existing store manager unchanged | partial: resource/admin/StoreStaffRoleResourceTest::storeManagerKeepsStoreManagementOnTheRoleLayer asserts only that store archive and beacon archive are not 403 and reach the services; admin/service/AdminAccessServiceStoreScopeTest::storeManagerMayAccessOwnStore asserts own-store access; no test saves a layout, assigns a beacon or upserts a product as store manager (the THEN names all four actions) |
 | EP-49 | Store viewer is read-only | Viewer reads layout and readiness | resource/admin/StoreStaffRoleResourceTest::viewerReadsLayoutAndBeacons (layout current, versions, beacons answer 200); resource/admin/StoreStaffRoleMatrixTest::everyReadOfTheStoreResourcesIncludesBothStaffRoles (readiness reads list both staff roles) |
 | EP-49 | Store viewer is read-only | Viewer tries to save a layout | resource/admin/StoreStaffRoleResourceTest::viewerGetsForbiddenOnEveryWriteWithoutTouchingTheServices (403, services never called, so no version stored); admin/service/StoreStaffRoleServiceTest::viewerCannotSaveOrActivateOrRestoreALayout |
