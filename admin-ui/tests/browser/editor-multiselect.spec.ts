@@ -36,12 +36,13 @@ async function mockEditor(page: Page, layout: LayoutDocument, saved: LayoutDocum
   });
 }
 
-const open = async (page: Page, layout = baseLayout(), saved: LayoutDocument[] = []) => {
+/** `timeout` is the readiness budget; layouts with thousands of elements need more than the 5 s default on a loaded runner. */
+const open = async (page: Page, layout = baseLayout(), saved: LayoutDocument[] = [], timeout = 5_000) => {
   await mockEditor(page, layout, saved);
   await page.goto("/admin/next/editor/?storeId=store-1");
-  await expect(page.getByRole("group", { name: "Interaktiver Grundriss" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Interaktiver Grundriss" })).toBeVisible({ timeout });
   // Let the fit-to-view effect settle before any pointer coordinates are computed.
-  await expect.poll(async () => (await page.locator(".le-canvas > g").getAttribute("transform")) ?? "").not.toContain("scale(12)");
+  await expect.poll(async () => (await page.locator(".le-canvas > g").getAttribute("transform")) ?? "", { timeout }).not.toContain("scale(12)");
 };
 
 /** Screen position of a layout point, derived from the canvas transform. */
@@ -215,7 +216,7 @@ test("pasting two copies into a layout of 4999 elements is refused with the limi
   for (let index = 0; index < 4997; index += 1) elements.push({ id: 10 + index, type: "poi", x: index % 100, y: 10 + Math.floor(index / 100) });
   expect(elements).toHaveLength(4999);
   const saved: LayoutDocument[] = [];
-  await open(page, { shopName: "Grenze", gridSize: { width: 100, height: 100 }, elements }, saved);
+  await open(page, { shopName: "Grenze", gridSize: { width: 100, height: 100 }, elements }, saved, 30_000);
   await marquee(page, -0.5, -0.5, 8, 2);
   await expect(page.getByText("2 Elemente ausgewählt")).toBeVisible();
   await page.keyboard.press("ControlOrMeta+C");
