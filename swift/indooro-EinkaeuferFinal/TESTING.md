@@ -606,6 +606,59 @@ Debug line of the live app: when beacons were ranged that match no layout beacon
 unmatched identities with counts to the debug log (`Nicht zugeordnete iBeacons (Top 5): ...`, written at most every 10 s;
 `(Lokal: macOS/Xcode)`, unverified here). The post-session checklist asks that this list is empty or explained.
 
+## Grid Bayes strategy (add-grid-bayes-position-estimator)
+
+`gridBayes` (`IndooroNavigation/GridBayes/`) is a candidate strategy behind a flag. It is registered in
+`PositioningStrategyRegistry` but not app-selectable (the DEBUG wiring in the app is open, `(Lokal: macOS/Xcode)`); the
+default is `trilateration` (`StabilizedNavigationConfig.positioningStrategy`). Try it headless:
+
+```text
+swift run --package-path swift/indooro-EinkaeuferFinal/Packages/IndooroKit indooro-replay <recording.jsonl> \
+  --layout <layout.json> --strategy gridBayes --out DIR
+```
+
+Its output rows fill `spreadMeters`, `aisleID` and `aisleProbability`; two runs write identical files. All numbers from
+synthetic recordings are SIMULATED.
+
+Test classes (target `IndooroNavigationTests` unless noted): `GridBayesNumericsTests`, `GridBayesConfigTests`,
+`GridBayesModelTests` (incl. aisle labels against `spatial/vectors/aisles.json`), `GridBayesPredictionTests`,
+`GridBayesLikelihoodTests`, `GridBayesOutputTests`, `GridBayesSchedulerTests`, `GridBayesCrossCheckTests`,
+`GridBayesDeterminismTests`, `GridBayesPerformanceTests` (information values only), `GridBayesReplayTests`
+(`IndooroReplayTests`).
+
+Cross-check vectors (Python prototype `OffsetGridBayesFilter`, SIMULATED), regenerate and verify:
+
+```text
+python -I tools/sim-lab/experiments/make_gridbayes_vectors.py \
+  --out swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Tests/IndooroNavigationTests/Resources/gridbayes-vectors
+cd tools/sim-lab && python -m pytest tests/test_gridbayes_vectors.py   # regeneration equals the committed files (1e-12)
+cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift test --filter GridBayes   # prints the observed maxima (GRIDBAYES ...)
+```
+
+Needs numpy 2.5.5 and scipy 1.18.1 (`tools/sim-lab/constraints.txt`). The vector directory is covered by the existing
+`.copy("Resources")` of the test target, and Linux loads it through `Bundle.module`. Tolerances: marginal, offset marginal,
+aisle mass, confidence 1e-9; mean and spread radius 1e-6 m (observed maxima are about 1e-14); change a tolerance only with a
+comment and the observed maximum. A changed prototype fails the Python test until the vectors are regenerated and the Swift
+tests are re-run. `GridBayesPerformanceTests` honours `INDOORO_GRIDBAYES_PERF_UPDATES` (default 1000, 100 in debug builds);
+run it in release for representative numbers: `swift test -c release -Xswiftc -enable-testing --filter GridBayesPerformance`.
+Notes and findings: `docs/engineering/research/grid-bayes-implementation.md`.
+
+## Navigation quality and aisle confidence (use-aisle-confidence-in-navigation)
+
+All inputs simulated or synthetic; the aisle lookup is injected (`NavigationAisleLookup`), the Swift implementation is `SpatialAisles`, conformance-tested in `SpatialAisleVectorTests`.
+
+| Class (package `IndooroKit`) | Target | Covers |
+| --- | --- | --- |
+| `NavigationQualityTests` | IndooroNavigationTests | documented defaults of `NavigationQualityConfig`, trilateration spread mapping, no quality input = existing path, state machine (hysteresis, hold, manual position, unknown, messages, halo clamp) |
+| `AisleTrackerTests` | IndooroNavigationTests | sustained switch at 2.0 s, oscillating posterior, margin, freeze, loss, tie and id 0 |
+| `RouteAisleEvidenceTests` | IndooroNavigationTests | aisle evidence for off-route: lateral noise, wrong aisle with posterior (switch 2.0 s, reroute 4.5 s), flag off, trilateration, open area, junction, walking away, bounded lock escape |
+| `ReplayQualityMetricsTests` | IndooroNavigationTests | determinism of the new replay metrics, quality CSV, `QUALITY` comparison lines (see `BASELINE.md`) |
+| `SnapshotTickAdapterTests` (additions) | IndooroPositioningTests | tick carries trilateration quality (spread 4.6 m from residual 0.8 and geometry 0.5), absent without solver values (runs on Linux) |
+| `scripts/field/test_tune_quality_thresholds.py` | `python3 -I -m unittest discover scripts/field` | reliability table, deterministic output, bad input |
+
+Replay output of the default path is unchanged: golden traces and `NavigationReplayTests` thresholds were not touched, so no
+re-recording was needed.
+
 ## Spatial conformance vectors (Swift)
 
 Two runners check Swift against the shared vectors `spatial/vectors/*.json` (schema `indooro-spatial-vectors/1`, change

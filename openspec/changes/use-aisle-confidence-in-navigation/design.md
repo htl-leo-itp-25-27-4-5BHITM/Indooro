@@ -121,6 +121,21 @@ Every constant has a code comment `// provisional` and appears in the spec requi
 4. Fit the trilateration spread constants so that 80 % of true errors in the benchmark are below the published spread (a calibration check, reported with its interval).
 5. Each change of a value goes through the delta requirement and `BASELINE.md`.
 
+### D8a Tuning runbook and `P_target` (task 5.5, status 2026-12-06)
+
+1. Replay a labelled recording with `ReplayQualityOptions(useQualityInput: true, aisleLookup: <EP-02 lookup>)` and write
+   `NavigationReplay.qualityCSV(ticks:)` per run (columns `t,confidence,spread_m,state,true_aisle,est_aisle`).
+2. `python3 -I scripts/field/tune_quality_thresholds.py <csv> [--state tracking]` prints the reliability table. Same input, same output.
+3. The team reads the table and decides `P_target` (required correct-aisle rate in state `tracking`) and the acceptable degraded share.
+   **No value is chosen in this change.** A chosen value goes through a delta of the requirement „Navigation quality parameters have
+   documented defaults“ and `BASELINE.md`.
+4. First measurement (simulated, `BASELINE.md`): with the placeholders the trilateration spread stays above `spreadExitDegraded`, so
+   the quality rule suppresses the wrong-aisle reroute on `wrongAisle`. Fit step 4 above before the app enables the quality input. The aisle lookup for step 1 is `SpatialAisles(...).lookup` (`Nav/SpatialAisles.swift`).
+
+### D7a Acceptance status (review 2026-12-06): NOT MET for `trilateration`
+
+Measured (simulated, seeds 11 and 55, placeholders of D6): on `wrongAisle` the baseline rule reroutes once (delay 7.35 s), the quality rule never (0 reroutes, 34.3 s degraded of about 35 s); on `stationary60s` degraded time rises from 53.9 s to 58.8 s of 60 s. The provisional spread `1.5 + 2.0 * residual + 3.0 * (1 - geometryScore)` is at least about 4.2 m (p50 5.1 to 6.7 m) while the true error of the same ticks is 0.8 to 1.0 m at p50 and 1.6 to 2.7 m at p80, so the published spread is two to three times too large and stays above `spreadExitDegraded` (4.0 m). Because degraded suspends off-route evidence (D2, requirement "Low confidence suspends rerouting"), a required reroute is suppressed: `wrongAisleDetectionDelays` is undefined against a baseline delay, i.e. the relative acceptance of D7 fails. Thresholds and acceptance are not changed here. Until the team decision on `P_target`, the degraded share and the spread constants is taken and the constants are refitted by D8 step 4 (delta of the requirement "Navigation quality parameters have documented defaults"), the app MUST NOT pass the quality input to the core (default path, `quality == nil`, is unchanged and tested) and the change MUST NOT be archived.
+
 ## Risks / Trade-offs
 
 - The aisle condition can delay a true reroute by up to the aisle switch hold plus the off-route hold (about 4.5 s with the defaults): measured by `wrongAisleDetectionDelays`; if it breaks the relative acceptance, shorten the holds first.

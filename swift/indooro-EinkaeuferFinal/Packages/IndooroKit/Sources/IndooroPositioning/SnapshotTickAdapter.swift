@@ -1,5 +1,6 @@
 import Foundation
 import IndooroModels
+import IndooroNavigation
 #if canImport(simd)
 import simd
 #endif
@@ -12,12 +13,21 @@ public struct NavigationTick: Sendable, Equatable {
     public let timestamp: TimeInterval
     /// Solver-Vertrauen: nur `tracking`. Eine manuell gehaltene Position zaehlt hier nicht (wie im alten Pfad).
     public let isTrusted: Bool
+    /// Spread, Konfidenz und Gang der Schaetzung; `nil` = Navigation verhaelt sich wie bisher.
+    public let quality: NavigationEstimateQuality?
 
-    public init(projectedPosition: SIMD2<Float>?, confidence: Float, timestamp: TimeInterval, isTrusted: Bool) {
+    public init(
+        projectedPosition: SIMD2<Float>?,
+        confidence: Float,
+        timestamp: TimeInterval,
+        isTrusted: Bool,
+        quality: NavigationEstimateQuality? = nil
+    ) {
         self.projectedPosition = projectedPosition
         self.confidence = confidence
         self.timestamp = timestamp
         self.isTrusted = isTrusted
+        self.quality = quality
     }
 }
 
@@ -35,8 +45,11 @@ public struct SnapshotTickAdapter: Sendable {
 
     private var lastStatus: PositionSnapshot.Status?
     private var lastCalibrationRevision = 0
+    private let qualityConfig: NavigationQualityConfig
 
-    public init() {}
+    public init(qualityConfig: NavigationQualityConfig = .default) {
+        self.qualityConfig = qualityConfig
+    }
 
     public mutating func consume(_ snapshot: PositionSnapshot) -> Output? {
         defer { lastStatus = snapshot.status }
@@ -62,7 +75,14 @@ public struct SnapshotTickAdapter: Sendable {
                 projectedPosition: snapshot.displayedPoint,
                 confidence: snapshot.confidence,
                 timestamp: snapshot.timestamp,
-                isTrusted: snapshot.status == .tracking
+                isTrusted: snapshot.status == .tracking,
+                quality: NavigationEstimateQuality.make(
+                    strategyID: PositioningStrategyID.trilateration.rawValue,
+                    confidence: snapshot.confidence,
+                    solverResidualMeters: snapshot.solverResidualMeters,
+                    geometryScore: snapshot.geometryScore,
+                    config: qualityConfig
+                )
             ))
         }
     }
