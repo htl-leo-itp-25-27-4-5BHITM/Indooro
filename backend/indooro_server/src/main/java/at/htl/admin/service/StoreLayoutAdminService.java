@@ -145,10 +145,10 @@ public class StoreLayoutAdminService {
 
         LayoutDtos.StoreLayoutResponse response = toLayoutResponse(entity);
         if (importSource != null) {
-            auditLogService.log("LAYOUT", entity.id, "CREATE", "Layout-Entwurf aus Grundrissdatei importiert", null,
+            auditLogService.log(AuditScope.of(store), "LAYOUT", entity.id, "CREATE", "Layout-Entwurf aus Grundrissdatei importiert", null,
                     new LayoutDtos.ImportedLayoutAudit(response, importSource));
         } else {
-            auditLogService.log("LAYOUT", entity.id, shouldActivate ? "ACTIVATE" : "CREATE", "Layout-Version gespeichert", null, response);
+            auditLogService.log(AuditScope.of(store), "LAYOUT", entity.id, shouldActivate ? "ACTIVATE" : "CREATE", "Layout-Version gespeichert", null, response);
         }
         return response.withReachability(LayoutReachabilityAnalyzer.forLayoutResponse(entity.layoutJson));
     }
@@ -182,7 +182,7 @@ public class StoreLayoutAdminService {
         if (note != null && note.length() > 500) {
             throw new BadRequestException("Die Notiz darf höchstens 500 Zeichen lang sein.");
         }
-        storeAdminService.lockStore(storeId);
+        StoreEntity store = storeAdminService.lockStore(storeId);
         LayoutVersionEntity entity = layoutVersionRepository.findByStoreAndId(storeId, layoutId)
                 .orElseThrow(() -> new NotFoundException("Layout-Version nicht gefunden."));
         LayoutVersionEntity active = layoutVersionRepository.findActiveByStoreId(storeId).orElse(null);
@@ -211,7 +211,7 @@ public class StoreLayoutAdminService {
         recordPublication(entity, active,
                 rollback ? LayoutPublicationEntity.KIND_ROLLBACK : LayoutPublicationEntity.KIND_PUBLISH, note);
         LayoutDtos.StoreLayoutResponse response = toLayoutResponse(entity);
-        auditLogService.log("LAYOUT", entity.id, "ACTIVATE",
+        auditLogService.log(AuditScope.of(store), "LAYOUT", entity.id, "ACTIVATE",
                 rollback ? "Layout-Version zurückgerollt" : "Layout-Version veröffentlicht", null, response);
         return response.withReachability(LayoutReachabilityAnalyzer.forLayoutResponse(entity.layoutJson));
     }
@@ -290,7 +290,7 @@ public class StoreLayoutAdminService {
         layoutVersionRepository.persist(entity);
 
         LayoutDtos.StoreLayoutResponse response = toLayoutResponse(entity);
-        auditLogService.log("LAYOUT", entity.id, "RESTORE", "Layout-Version wiederhergestellt", null, response);
+        auditLogService.log(AuditScope.of(store), "LAYOUT", entity.id, "RESTORE", "Layout-Version wiederhergestellt", null, response);
         return response;
     }
 
