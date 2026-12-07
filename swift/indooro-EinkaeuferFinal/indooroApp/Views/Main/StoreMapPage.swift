@@ -1011,7 +1011,9 @@ struct StoreMapPage: View {
                         .foregroundStyle(.primary)
                         .lineLimit(2)
 
-                    if let shelfDescriptor {
+                    if isGuiding {
+                        // Name and price only; shelf and route text sit in the guidance row below.
+                    } else if let shelfDescriptor {
                         Text(shelfDescriptor.primary)
                             .font(.subheadline.weight(.bold))
                             .foregroundStyle(.primary)
@@ -1062,7 +1064,7 @@ struct StoreMapPage: View {
                 targetGuidanceRow(target, shelfText: shelfDescriptor?.primary)
             }
 
-            if let routeOriginText {
+            if !isGuiding, let routeOriginText {
                 Text(routeOriginText)
                     .font(.caption)
                     .foregroundStyle(Color.a11ySecondaryText)

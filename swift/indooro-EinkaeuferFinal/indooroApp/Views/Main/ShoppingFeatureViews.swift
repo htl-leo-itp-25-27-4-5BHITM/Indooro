@@ -878,6 +878,7 @@ struct ProductsPage: View {
                     ProductSearchRow(
                         product: product,
                         isInShoppingList: listManager.containsProduct(product),
+                        shelfName: ShelfLocationDescriptor.make(layoutCode: product.layoutCode, shelves: beaconManager.shelves)?.primary,
                         onNavigate: {
                             onNavigateToProduct(product)
                             clearDiscovery()
