@@ -67,7 +67,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-74 add-ios-offline-store-package-client | 28 | 21 | 3 | 0 | 4 |
 | EP-78 add-ios-guidance-banner-ui | 25 | 16 | 9 | 0 | 0 |
 | EP-79 add-shopper-list-refresh-by-ids | 23 | 20 | 3 | 0 | 0 |
-| EP-80 add-ios-offer-stop-in-route | 23 | 16 | 2 | 0 | 5 |
+| EP-80 add-ios-offer-stop-in-route | 23 | 16 | 3 | 0 | 4 |
 | EP-83 wire-generated-store-families-into-benchmark-corpus | 16 | 16 | 0 | 0 | 0 |
 | EP-86 add-backend-integration-tests-with-postgres-in-ci | 15 | 15 | 0 | 0 | 0 |
 | EP-92 make-backend-tests-port-safe | 16 | 13 | 3 | 0 | 0 |
@@ -104,7 +104,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-119 consolidate-backend-test-service-reachability-probes | 8 | 5 | 0 | 0 | 3 |
 | EP-121 stabilize-ios-store-card-opening-in-ui-tests | 7 | 4 | 0 | 1 | 2 |
 | EP-125 prove-jqwik-shrinking-and-seed-replay | 4 | 3 | 0 | 0 | 1 |
-| **Total** | 1636 | 1530 | 53 | 1 | 52 |
+| **Total** | 1636 | 1530 | 54 | 1 | 51 |
 | EP-137 label-lab-aisle-figure-in-csv-export | 4 | 4 | 0 | 0 | 0 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
