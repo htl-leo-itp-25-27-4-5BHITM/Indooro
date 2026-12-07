@@ -126,3 +126,93 @@ test("a lazy chunk of 120001 bytes raw fails with the exact message, 120000 pass
   assert.equal(at.exitCode, 0);
   assert.deepEqual(at.messages, []);
 });
+
+// EP-142: per-route limits (`routeJS.routes`) override the ceiling `routeJS.raw` / `routeJS.gzip`.
+type RouteBudgets = {
+  initialJS: Size; totalJS: Size; css: Size;
+  routeJS: Size & { routes?: Record<string, unknown> };
+};
+const base = { initialJS: { raw: 5000, gzip: 2000 }, totalJS: { raw: 99999, gzip: 9999 }, css: { raw: 200, gzip: 100 } };
+// Measured: A = 6500 raw / 2600 gzip, B = 6700 raw / 2700 gzip.
+const withRoutes = (routes: Record<string, unknown> | undefined, ceiling: Size = { raw: 9000, gzip: 4000 }): RouteBudgets => ({
+  ...base, routeJS: routes ? { ...ceiling, routes } : ceiling
+});
+
+test("routeJS.routes: an own entry overrides the ceiling, 7001 fails with the exact message, 7000 passes", async () => {
+  const { measure, verdicts } = await gate();
+  const entries = { "src/A.tsx": { raw: 7000, gzip: 4000 }, "src/B.tsx": { raw: 9000, gzip: 4000 } };
+  const grown = (raw: number) => measure(manifest, { ...sizes, "assets/A.js": { raw: raw - 6000, gzip: 200 } });
+  const over = verdicts(grown(7001), withRoutes(entries));
+  assert.equal(over.exitCode, 1);
+  assert.deepEqual(over.messages, ["routeJS.raw: 7001 exceeds budget 7000 bytes (route src/A.tsx)"]);
+  const at = verdicts(grown(7000), withRoutes(entries));
+  assert.equal(at.exitCode, 0);
+  assert.deepEqual(at.messages, []);
+  assert.deepEqual(at.warnings, []);
+});
+
+test("routeJS.routes: a route without an entry is checked against the ceiling and warns, above the ceiling it fails", async () => {
+  const { measure, verdicts } = await gate();
+  const measured = measure(manifest, sizes);
+  const entries = { "src/A.tsx": { raw: 7000, gzip: 4000 } };
+  const ok = verdicts(measured, withRoutes(entries));
+  assert.equal(ok.exitCode, 0);
+  assert.deepEqual(ok.warnings, ["warning: route src/B.tsx has no own routeJS limit, checked against the ceiling 9000"]);
+  const over = verdicts(measured, withRoutes(entries, { raw: 6699, gzip: 4000 }));
+  assert.equal(over.exitCode, 1);
+  assert.deepEqual(over.messages, ["routeJS.raw: 6700 exceeds budget 6699 bytes (route src/B.tsx)"]);
+});
+
+test("routeJS.routes: an entry for a route that is not in the build warns and keeps exit code 0", async () => {
+  const { measure, verdicts } = await gate();
+  const entries = { "src/A.tsx": { raw: 7000, gzip: 4000 }, "src/B.tsx": { raw: 7000, gzip: 4000 }, "src/GonePage.tsx": { raw: 7000, gzip: 4000 } };
+  const result = verdicts(measure(manifest, sizes), withRoutes(entries));
+  assert.equal(result.exitCode, 0);
+  assert.deepEqual(result.warnings, ["warning: routeJS.routes has an entry for src/GonePage.tsx but the build has no such route"]);
+});
+
+test("routeJS.routes: an invalid entry (0, string, above the ceiling) throws Invalid budget and cannot disable a limit", async () => {
+  const { measure, verdicts } = await gate();
+  const measured = measure(manifest, sizes);
+  for (const bad of [0, "7000", 9001, -1, 1.5, null]) {
+    const budgets = withRoutes({ "src/A.tsx": { raw: bad, gzip: 4000 } });
+    assert.throws(() => verdicts(measured, budgets), /Invalid budget: routeJS\.routes\.src\/A\.tsx\.raw/, String(bad));
+  }
+  assert.throws(() => verdicts(measured, withRoutes({ "src/A.tsx": { raw: 7000, gzip: 4001 } })), /Invalid budget: routeJS\.routes\.src\/A\.tsx\.gzip/);
+  assert.throws(() => verdicts(measured, withRoutes({ "src/A.tsx": 7000 })), /Invalid budget: routeJS\.routes\.src\/A\.tsx\.raw/);
+});
+
+// Real-file case (EP-142): the committed limits, not a copy of them.
+const REAL_ROUTES = [
+  "src/StoreCreatePage.tsx", "src/DiagnosticsPage.tsx", "src/Dashboard.tsx", "src/StoresPage.tsx", "src/SearchIndexPage.tsx",
+  "src/RegionsPage.tsx", "src/CategoriesPage.tsx", "src/AccessAssignmentsPage.tsx", "src/ReadinessPage.tsx", "src/OffersPage.tsx",
+  "src/BeaconsPage.tsx", "src/StoreDetailPage.tsx", "src/RecipesPage.tsx", "src/AnchorPrintPage.tsx", "src/ProductsPage.tsx",
+  "src/LegacyEditorRoute.tsx", "src/EditorRoute.tsx"
+];
+type Committed = RouteBudgets & { routeJS: { routes: Record<string, Size> } };
+const real = committed as unknown as Committed;
+const synthetic = (overrides: Record<string, Size> = {}) => {
+  const routeJS: Record<string, Size> = {};
+  for (const key of REAL_ROUTES) routeJS[key] = overrides[key] ?? { ...real.routeJS.routes[key] };
+  return { initialJS: { raw: 1, gzip: 1 }, totalJS: { raw: 1, gzip: 1 }, css: { raw: 1, gzip: 1 }, routeJS, chunkJS: { file: "", raw: 0, gzip: 0 } };
+};
+
+test("committed routeJS: an entry for each of the 17 real routes, none above the ceiling", () => {
+  assert.ok(real.routeJS, "routeJS is missing in bundle-budget.json");
+  assert.deepEqual(Object.keys(real.routeJS.routes).sort(), [...REAL_ROUTES].sort());
+  for (const [key, entry] of Object.entries(real.routeJS.routes)) {
+    assert.ok(entry.raw <= real.routeJS.raw && entry.gzip <= real.routeJS.gzip, `${key} is above the ceiling`);
+  }
+});
+
+test("committed routeJS: every route exactly at its limit passes, ProductsPage one byte above fails with the exact message", async () => {
+  const { verdicts } = await gate();
+  const at = verdicts(synthetic(), real as never);
+  assert.equal(at.exitCode, 0);
+  assert.deepEqual(at.messages, []);
+  assert.deepEqual(at.warnings, []);
+  const limit = real.routeJS.routes["src/ProductsPage.tsx"];
+  const over = verdicts(synthetic({ "src/ProductsPage.tsx": { raw: limit.raw + 1, gzip: limit.gzip } }), real as never);
+  assert.equal(over.exitCode, 1);
+  assert.deepEqual(over.messages, [`routeJS.raw: ${limit.raw + 1} exceeds budget ${limit.raw} bytes (route src/ProductsPage.tsx)`]);
+});
