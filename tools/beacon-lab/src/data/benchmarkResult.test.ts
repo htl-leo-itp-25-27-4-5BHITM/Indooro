@@ -104,3 +104,40 @@ describe("benchmark result issue codes", () => {
     expect(res.result!.comparisons?.length).toBeGreaterThan(0);
   });
 });
+
+describe("benchmark result replay.provenance is validated as strictly as the schema", () => {
+  const withProvenance = (patch: (pv: Record<string, unknown>) => void): string => {
+    const o = JSON.parse(read("valid", "provenance.json")) as { replay: { provenance: Record<string, unknown> } };
+    patch(o.replay.provenance);
+    return JSON.stringify(o);
+  };
+  it("accepts a result without provenance, with null and with the sample", () => {
+    expect(parseBenchmarkResult(JSON.stringify(valid())).ok).toBe(true);
+    expect(parseBenchmarkResult(withProvenance(() => undefined)).ok).toBe(true);
+    const o = JSON.parse(read("valid", "provenance.json")) as { replay: Record<string, unknown> };
+    o.replay.provenance = null;
+    expect(parseBenchmarkResult(JSON.stringify(o)).ok).toBe(true);
+  });
+  it.each([
+    ["unknown key", (pv: Record<string, unknown>) => { pv.extra = 1; }],
+    ["short tree", (pv: Record<string, unknown>) => { pv.tree = "abc"; }],
+    ["upper case commit", (pv: Record<string, unknown>) => { pv.commit = "C".repeat(40); }],
+    ["dirty as boolean", (pv: Record<string, unknown>) => { pv.dirty = true; }],
+    ["empty swift", (pv: Record<string, unknown>) => { pv.swift = ""; }],
+    ["platform windows", (pv: Record<string, unknown>) => { pv.platform = "windows"; }],
+    ["checkoutTree missing", (pv: Record<string, unknown>) => { delete pv.checkoutTree; }],
+    ["checkoutTree unstamped", (pv: Record<string, unknown>) => { pv.checkoutTree = "unstamped"; }],
+    ["policy strict", (pv: Record<string, unknown>) => { pv.policy = "strict"; }],
+    ["problems not strings", (pv: Record<string, unknown>) => { pv.problems = [1]; }],
+    ["problems missing", (pv: Record<string, unknown>) => { delete pv.problems; }],
+  ])("rejects %s", (_name, patch) => {
+    const res = parseBenchmarkResult(withProvenance(patch));
+    expect(res.ok).toBe(false);
+    expect(res.issues.some((i) => i.severity === "error")).toBe(true);
+  });
+  it("rejects a provenance that is not an object", () => {
+    const o = JSON.parse(read("valid", "provenance.json")) as { replay: Record<string, unknown> };
+    o.replay.provenance = "x";
+    expect(parseBenchmarkResult(JSON.stringify(o)).ok).toBe(false);
+  });
+});

@@ -71,3 +71,18 @@ def test_no_wall_clock_and_no_absolute_paths_in_samples():
     for p in VALID:
         text = p.read_text(encoding="utf-8")
         assert "/home/" not in text and "/tmp/" not in text
+
+
+def test_provenance_sample_validates_and_unknown_keys_do_not():
+    ok = json.loads((SAMPLES / "valid-full-provenance.json").read_text(encoding="utf-8"))
+    prov = ok["strategies"][0]["replayBinaryIdentity"]["provenance"]
+    assert prov["tree"] and _ref(ok) == [] and _own(ok) == []
+    bad = copy.deepcopy(ok)
+    bad["strategies"][0]["replayBinaryIdentity"]["provenance"]["extra"] = 1
+    assert _ref(bad) and _own(bad)
+    bad = copy.deepcopy(ok)
+    bad["strategies"][0]["replayBinaryIdentity"]["extra"] = 1
+    assert _ref(bad) and _own(bad)
+    null = copy.deepcopy(ok)
+    null["strategies"][0]["replayBinaryIdentity"]["provenance"] = None
+    assert _ref(null) == [] and _own(null) == []

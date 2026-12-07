@@ -42,7 +42,7 @@ changes:
   - {id: add-layout-publish-workflow,          ep: EP-52, program: digitalization, wave: 3, cloud: 1, lane: layout, depends_on: [],                    soft: [EP-12, EP-16, EP-20], status: merged-open-human-tasks}
   - {id: add-particle-filter-position-estimator, ep: EP-31, program: positioning, wave: 5, cloud: 2, lane: swift, depends_on: [EP-01, EP-02, EP-05, EP-06], soft: [EP-04, EP-27, EP-33], needs_to_finish: [EP-09], status: blocked-team}
   - {id: add-pdr-fusion-strategy,              ep: EP-33, program: positioning, wave: 4, cloud: 2, lane: swift,    depends_on: [EP-05],                soft: [EP-27, EP-09, EP-06], status: ready-after-deps}
-  - {id: add-map-matching-to-walkable-graph,   ep: EP-32, program: positioning, wave: 4, cloud: 2, lane: swift,    depends_on: [EP-02, EP-05],         soft: [EP-04, EP-06, EP-07, EP-34], status: ready-after-deps}
+  - {id: add-map-matching-to-walkable-graph,   ep: EP-32, program: positioning, wave: 4, cloud: 2, lane: swift,    depends_on: [EP-02, EP-05],         soft: [EP-04, EP-06, EP-07, EP-34], status: in-progress}
   - {id: add-simulation-sensitivity-studies,   ep: EP-26, program: simulation,  wave: 4, cloud: 1, lane: simlab,   depends_on: [EP-08, EP-09],         soft: [EP-17, EP-25],       status: merged}
   - {id: add-positioning-lab-headless-cli,     ep: EP-29, program: simulation,  wave: 4, cloud: 1, lane: beaconlab, depends_on: [],                   soft: [EP-11],              status: merged-open-human-tasks}
   - {id: fix-engineering-doc-drift,            ep: EP-30, program: quality,        wave: 1, cloud: 1, lane: docs,     depends_on: [],                     soft: [],                   status: merged}
@@ -112,16 +112,17 @@ changes:
   - {id: extract-search-quality-availability-decision, ep: EP-115, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [EP-42], soft: [EP-86, EP-110], status: merged-open-human-tasks}
   - {id: split-editor-shared-contracts-chunk, ep: EP-111, program: quality, wave: 6, cloud: 1, lane: admin-ui, depends_on: [EP-100], soft: [EP-54, EP-112], status: merged}
   - {id: lazy-load-store-only-editor-panels, ep: EP-112, program: quality, wave: 6, cloud: 1, lane: editor, depends_on: [EP-111], soft: [EP-54, EP-55], status: merged-open-human-tasks}
-  - {id: add-read-only-editor-mode-for-viewers, ep: EP-85, program: digitalization, wave: 6, cloud: 1, lane: editor, depends_on: [EP-49], soft: [EP-112, EP-54, EP-20, EP-52], status: ready}
-  - {id: record-replay-binary-provenance, ep: EP-107, program: simulation, wave: 6, cloud: 1, lane: simlab, depends_on: [EP-05, EP-09], soft: [EP-26, EP-17, EP-60, EP-62], status: in-progress}
+  - {id: add-read-only-editor-mode-for-viewers, ep: EP-85, program: digitalization, wave: 6, cloud: 1, lane: editor, depends_on: [EP-49], soft: [EP-112, EP-54, EP-20, EP-52], status: in-progress}
+  - {id: record-replay-binary-provenance, ep: EP-107, program: simulation, wave: 6, cloud: 1, lane: simlab, depends_on: [EP-05, EP-09], soft: [EP-26, EP-17, EP-60, EP-62], status: merged-open-human-tasks}
   - {id: add-lab-aisle-correctness-metric, ep: EP-87, program: simulation, wave: 6, cloud: 1, lane: beaconlab, depends_on: [EP-11, EP-29, EP-101], soft: [EP-09], status: ready}
   - {id: add-generator-validator-parity-check, ep: EP-94, program: simulation, wave: 6, cloud: 1, lane: simlab, depends_on: [EP-58], soft: [EP-83, EP-68], status: review}
   - {id: audit-beacon-moves-between-stores, ep: EP-114, program: platform, wave: 6, cloud: 1, lane: backend-platform, depends_on: [EP-48], soft: [EP-49], status: ready-after-deps}
   - {id: add-layout-version-retention, ep: EP-90, program: platform, wave: 6, cloud: 1, lane: backend-platform, depends_on: [EP-20, EP-47, EP-52], soft: [], status: in-progress}
   - {id: add-pdf-page-to-underlay-in-browser, ep: EP-88, program: digitalization, wave: 6, cloud: 1, lane: editor, depends_on: [], soft: [EP-13, EP-112, EP-19, EP-85], status: blocked-team}
   - {id: consolidate-backend-test-service-reachability-probes, ep: EP-119, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [EP-115], soft: [EP-86, EP-92, EP-110], status: ready}
-  - {id: fix-no-truth-warning-for-continuous-only-recordings, ep: EP-120, program: quality, wave: 6, cloud: 1, lane: field, depends_on: [EP-64, EP-03], soft: [EP-101, EP-65], status: in-progress}
+  - {id: fix-no-truth-warning-for-continuous-only-recordings, ep: EP-120, program: quality, wave: 6, cloud: 1, lane: field, depends_on: [EP-64, EP-03], soft: [EP-101, EP-65], status: merged-open-human-tasks}
   - {id: make-by-ids-endpoint-init-non-trapping, ep: EP-117, program: quality, wave: 6, cloud: 2, lane: swift, depends_on: [EP-79], soft: [], status: ready}
+  - {id: return-problem-envelope-for-admin-bulk-and-index-errors, ep: EP-123, program: platform, wave: 6, cloud: 1, lane: backend-platform, depends_on: [EP-50], soft: [EP-67], status: ready}
   - {id: add-ios-offline-store-detection-from-stored-packages, ep: EP-89, program: shopper, wave: 6, cloud: 2, lane: swift, depends_on: [EP-74], soft: [EP-73, EP-14, EP-75, EP-76], status: ready}
   - {id: add-ci-gates-for-simulated-outputs, ep: EP-84, program: quality, wave: 6, cloud: 1, lane: ci, depends_on: [], soft: [EP-62, EP-09, EP-58, EP-83, EP-94, EP-107], status: ready}
 lanes:
