@@ -158,7 +158,7 @@ test("routeJS.routes: a route without an entry is checked against the ceiling an
   const ok = verdicts(measured, withRoutes(entries));
   assert.equal(ok.exitCode, 0);
   assert.deepEqual(ok.warnings, ["warning: route src/B.tsx has no own routeJS limit, checked against the ceiling 9000"]);
-  const over = verdicts(measured, withRoutes(entries, { raw: 6699, gzip: 4000 }));
+  const over = verdicts(measured, withRoutes({ "src/A.tsx": { raw: 6500, gzip: 4000 } }, { raw: 6699, gzip: 4000 }));
   assert.equal(over.exitCode, 1);
   assert.deepEqual(over.messages, ["routeJS.raw: 6700 exceeds budget 6699 bytes (route src/B.tsx)"]);
 });

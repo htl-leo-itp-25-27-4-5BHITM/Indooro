@@ -160,7 +160,7 @@ test("exceeding a gzip limit alone is reported for that metric only", () => {
   assert.equal(result.status, 1);
   assert.match(result.stderr, new RegExp(`css\\.gzip: \\d+ exceeds budget ${budgets.css.gzip} bytes`));
   assert.doesNotMatch(result.stderr, /css\.raw/);
-  assert.doesNotMatch(result.stderr, /JS\./);
+  assert.doesNotMatch(result.stderr, /^\w+JS\./m);
 });
 
 test("a value exactly on the limit passes", () => {
@@ -213,7 +213,7 @@ test("bundle-budget.json guard (D-14): initialJS stays at or below 300000 raw an
         }
         continue;
       }
-      assert.ok(Number.isSafeInteger(value) && value > 0);
+      assert.ok(Number.isSafeInteger(value) && (value as number) > 0);
     }
   }
 });

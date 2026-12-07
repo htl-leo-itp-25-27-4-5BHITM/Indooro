@@ -15,18 +15,18 @@
 
 ## 2. Gate logic (`admin-ui/scripts/bundle-gate.mjs`)
 
-- [ ] 2.1 In `verdicts`, resolve the limit per route (`routes?.[key]?.[metric] ?? ceiling`), validate `routes` entries, add the two warnings (D2 of the design). Keep the message format and the existing `CHUNK_WARN_RAW` warning. `bundle-gate.d.mts`: unchanged unless a type check fails.
-- [ ] 2.2 Update the header comment of `bundle-gate.mjs` (one line on `routeJS.routes`).
+- [x] 2.1 In `verdicts`, resolve the limit per route (`routes?.[key]?.[metric] ?? ceiling`), validate `routes` entries, add the two warnings (D2 of the design). Keep the message format and the existing `CHUNK_WARN_RAW` warning. `bundle-gate.d.mts`: unchanged unless a type check fails.
+- [x] 2.2 Update the header comment of `bundle-gate.mjs` (one line on `routeJS.routes`).
 
 ## 3. Budget file (`admin-ui/scripts/bundle-budget.json`)
 
-- [ ] 3.1 Add `routeJS` with ceiling `raw` 405000, `gzip` 135000 (or the re-measured maximum from 0.2; then use the same numbers in the pin test of 1.6 and in the spec requirement, and say so in the PR) and the 17 entries from `design.md` (or the re-measured ones). Do not change `initialJS`, `totalJS`, `css`, `chunkJS`.
-- [ ] 3.2 `cd admin-ui && npm run build && npm run check:bundle`: exit 0, no warning about missing entries.
+- [x] 3.1 Add `routeJS` with ceiling `raw` 405000, `gzip` 135000 (or the re-measured maximum from 0.2; then use the same numbers in the pin test of 1.6 and in the spec requirement, and say so in the PR) and the 17 entries from `design.md` (or the re-measured ones). Do not change `initialJS`, `totalJS`, `css`, `chunkJS`.
+- [x] 3.2 `cd admin-ui && npm run build && npm run check:bundle`: exit 0, no warning about missing entries.
 
 ## 4. Final verification
 
-- [ ] 4.1 `cd admin-ui && npm test && npm run lint && npm run build && npm run check:bundle` all exit 0 (use the script names of `admin-ui/package.json`).
-- [ ] 4.2 Negative check by hand: append one 20000-byte comment line to a copy of a page in a scratch build (do not commit), run `npm run check:bundle`, confirm exit 1 naming the route if the growth exceeds the entry, then discard.
-- [ ] 4.3 `npx -y @fission-ai/openspec@1.3.1 validate limit-admin-ui-route-js-in-bundle-budget --strict` and `--all --strict`.
-- [ ] 4.4 PR text: measurement command and date, the table, "no number above the D-14 values was raised", reason that route values exceed 150000 (they include the initial set, chunk limit stays 120000).
+- [x] 4.1 `cd admin-ui && npm test && npm run lint && npm run build && npm run check:bundle` all exit 0 (use the script names of `admin-ui/package.json`).
+- [x] 4.2 Negative check by hand: append one 20000-byte comment line to a copy of a page in a scratch build (do not commit), run `npm run check:bundle`, confirm exit 1 naming the route if the growth exceeds the entry, then discard.
+- [x] 4.3 `npx -y @fission-ai/openspec@1.3.1 validate limit-admin-ui-route-js-in-bundle-budget --strict` and `--all --strict`.
+- [x] 4.4 PR text: measurement command and date, the table, "no number above the D-14 values was raised", reason that route values exceed 150000 (they include the initial set, chunk limit stays 120000).
 - [ ] 4.5 (Mensch: Team bestaetigt die +10 Prozent und die offenen Fragen 1 und 2 aus design.md.)
