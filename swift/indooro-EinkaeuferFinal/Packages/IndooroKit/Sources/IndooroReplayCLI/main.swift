@@ -12,6 +12,7 @@ import IndooroReplay
 let knownIDs = PositioningStrategyRegistry.availableIDs.map(\.rawValue).joined(separator: ", ")
 let usage = """
 Usage: indooro-replay <recording.jsonl> --layout <layout.json> [--strategies <id,id,...>] [--out <dir>] [--name <name>] [--warmup <seconds>]
+       indooro-replay --version
 
   <recording.jsonl>  recording in format indooro-recording/1, /2 or /3 (anonymised copy recommended)
   --layout           layout JSON (LayoutData, or the answer of layout/current)
@@ -20,6 +21,8 @@ Usage: indooro-replay <recording.jsonl> --layout <layout.json> [--strategies <id
                      without --out only the summary is printed and nothing is written
   --name             output name, default: file name without extension
   --warmup           warm-up in seconds for all strategies, default: app default (1.2)
+  --version          print one line `indooro-replay build tree=<git tree of IndooroKit|unstamped> commit=... dirty=... swift=... platform=...`
+                     and exit 0; ignores every other argument
 
 Exit codes: 0 done, 2 wrong call / unreadable input / unknown strategy, 3 no epoch with truth (files are still written)
 """
@@ -30,6 +33,10 @@ func fail(_ message: String, code: Int32 = 2) -> Never {
 }
 
 var arguments = Array(CommandLine.arguments.dropFirst())
+if arguments.contains("--version") {
+    print(BuildStamp.versionLine)
+    exit(0)
+}
 if arguments.isEmpty || arguments.contains("--help") || arguments.contains("-h") {
     print(usage)
     exit(arguments.isEmpty ? 2 : 0)
