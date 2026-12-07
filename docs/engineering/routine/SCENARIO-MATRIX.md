@@ -90,7 +90,8 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-113 bound-code-built-element-geometry-in-ios-graph | 8 | 8 | 0 | 0 | 0 |
 | EP-115 extract-search-quality-availability-decision | 5 | 4 | 0 | 0 | 1 |
 | EP-120 fix-no-truth-warning-for-continuous-only-recordings | 11 | 11 | 0 | 0 | 0 |
-| **Total** | 1495 | 1380 | 54 | 18 | 43 |
+| EP-107 record-replay-binary-provenance | 13 | 11 | 0 | 0 | 2 |
+| **Total** | 1508 | 1391 | 54 | 18 | 45 |
 
 Not yet recorded: none (all backlog changes with status `merged` or `merged-open-human-tasks` listed in the summary have a section; the 17 changes EP-45, EP-49, EP-53, EP-54, EP-74, EP-78, EP-79, EP-80, EP-98, EP-104, EP-105, EP-106, EP-108, EP-109, EP-110, EP-111 and EP-113 were added by the scenario-matrix run of 2026-12-07)
 
@@ -2148,3 +2149,23 @@ Status merged-open-human-tasks (task 0.3 Mensch: Archivreihenfolge gegen EP-64 p
 | EP-120 | Recording quality problems are reported as warnings | Info does not fail strict mode | scripts/field/test_validate_recording.py::CommandLine.test_info_does_not_fail_strict (exit 0 with `--strict`, "Info [truth-track]", no "Warnung", "in Ordnung") and ::CommandLine.test_json_has_infos_and_track_points (`infos` has truth-track, `warnings` empty) |
 | EP-120 | Recording quality problems are reported as warnings | Calibration run without markers | scripts/field/test_validate_recording.py::TimelineRules.test_no_truth_not_for_calibration (session role calibration, codes == []) and ::TimelineRules.test_calibration_with_simulated_track_is_silent |
 | EP-120 | Recording quality problems are reported as warnings | Warnings are capped | scripts/field/test_validate_recording.py::TimelineRules.test_warning_cap_lists_five_and_counts_all (5 listed, total 40, notes contain "insgesamt 40") |
+
+## EP-107 record-replay-binary-provenance
+
+Status merged-open-human-tasks. Quelle: Tests gelesen, PR #484.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-107 | sim-lab compares the replay binary's provenance with the checked-out tree | Stale binary refused in CI mode | tools/sim-lab/tests/bench/test_provenance_cli.py::test_stale_binary_is_refused_with_require_and_nothing_is_generated (exit 2, both tree ids in stderr, no calls log, no work dir); the other commands: ::test_sensitivity_run_require, ::test_plan_eval_require, ::test_plan_optimize_require, ::test_external_static_path_is_checked_too |
+| EP-107 | sim-lab compares the replay binary's provenance with the checked-out tree | Stale binary only warns locally | tools/sim-lab/tests/bench/test_provenance_cli.py::test_stale_binary_only_warns_locally (warning text, exit 0, `replay.provenance.problems` has the `tree mismatch` entry) |
+| EP-107 | sim-lab compares the replay binary's provenance with the checked-out tree | Matching binary | tools/sim-lab/tests/bench/test_provenance_cli.py::test_matching_binary_runs_under_require (exit 0, `problems` == []); tools/sim-lab/tests/bench/test_provenance.py::test_match_has_no_problems, ::test_verify_match_under_require |
+| EP-107 | sim-lab compares the replay binary's provenance with the checked-out tree | Old binary without --version | tools/sim-lab/tests/bench/test_provenance_cli.py::test_old_binary_without_version (require: exit 2 and `unstamped`; warn: exit 0, `replay.provenance` null); tools/sim-lab/tests/bench/test_provenance.py::test_verify_old_binary |
+| EP-107 | sim-lab compares the replay binary's provenance with the checked-out tree | Invalid policy | tools/sim-lab/tests/bench/test_provenance_cli.py::test_invalid_policy_is_exit_2 (exit 2, `warn`, `require`, `off` in stderr); tools/sim-lab/tests/bench/test_provenance.py::test_invalid_policy_names_the_allowed_values |
+| EP-107 | The result and the reports record the provenance | Old result still valid | tools/sim-lab/tests/bench/test_result_schema.py::test_valid_samples_pass (minimal, stub-run and small-simulated carry no `replay.provenance`), ::test_provenance_null_and_unstamped_are_valid |
+| EP-107 | The result and the reports record the provenance | Provenance does not influence the gate | tools/sim-lab/tests/bench/test_result_schema.py::test_results_differing_only_in_the_replay_block_give_the_same_check (same exit code, stdout and stderr for different `replay.provenance` and `replay.sha256`) |
+| EP-107 | indooro-replay reports the source it was built from | Stamped build | partial: IndooroReplayTests/ReplayCLIExitCodeTests::testVersionPrintsOneStampLineAndExitsWith0 asserts one line, exit 0 and the pattern, but runs the binary as built (unstamped unless stamped) and does not compare `tree=` with git or require `dirty=false`; tools/sim-lab/tests/bench/test_stamp_script.py::test_clean_checkout_is_stamped_with_tree_and_commit asserts the script writes tree == `git rev-parse HEAD:<dir>` and `dirty=false` in a temporary repository; the real stamped build is checked only by the CI step `indooro-replay --version` in benchmark.yaml and plan-eval.yaml (no assertion) and Mensch 5.3 |
+| EP-107 | indooro-replay reports the source it was built from | Unstamped developer build | partial: IndooroReplayTests/ReplayCLIExitCodeTests::testVersionPrintsOneStampLineAndExitsWith0 accepts `tree=unstamped` and exit 0 but does not require it; tools/sim-lab/tests/bench/test_stamp_script.py::test_unstamped_output_equals_the_committed_default pins the committed `BuildStamp.swift` default to the script's unknown output; no test builds without the script and asserts `tree=unstamped` |
+| EP-107 | indooro-replay reports the source it was built from | Version does not disturb the existing call | IndooroReplayTests/ReplayCLIExitCodeTests::testWithoutArgumentsTheUsageIsStillPrintedWithExitCode2AndMentionsVersion, ::testVersionIgnoresEveryOtherArgument, ::testHelpStillExitsWith0, ::testWithoutLayoutTheUsageIsPrintedAndTheExitCodeIs2 (the tests skip when `indooro-replay` is not built next to the test bundle) |
+| EP-107 | The stamp script describes the checkout and ignores its own file | Dirty tree | tools/sim-lab/tests/bench/test_stamp_script.py::test_tracked_change_is_dirty (`dirty` true), ::test_untracked_file_is_dirty, ::test_the_stamp_file_itself_never_makes_the_tree_dirty, ::test_ignored_files_are_not_dirty |
+| EP-107 | The stamp script describes the checkout and ignores its own file | Running twice | tools/sim-lab/tests/bench/test_stamp_script.py::test_running_twice_is_idempotent (byte-identical, `dirty` false) |
+| EP-107 | The stamp script describes the checkout and ignores its own file | No git | tools/sim-lab/tests/bench/test_stamp_script.py::test_without_git_everything_is_unknown_and_exit_is_0 (`unstamped`, `unknown`, `unknown`, exit 0) |
