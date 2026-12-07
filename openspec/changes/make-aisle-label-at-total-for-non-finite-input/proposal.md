@@ -4,13 +4,13 @@
 
 Callers today:
 
-- `computeAisleCorrectness` (`src/positioning/aisleCorrectness.ts:51-55,80`, EP-87, PR #518) works around it with its own `labelOf` guard and a comment saying so.
+- `computeAisleCorrectness` (`src/positioning/aisleCorrectness.ts:52-56,81`, EP-87, PR #518) works around it with its own `labelOf` guard and a comment saying so.
 - `benchmarkMetrics.ts:254` (truth) and `:267` (estimate) call it unguarded.
 - `aisleAt` (`spatialModel.ts:301`) calls it unguarded; `undefined` is falsy there, so it returns `null` by luck.
 
 Today no caller breaks, because `undefined` is falsy in each of them. The risk is latent: a caller that compares labels with `===` or `<` (as `eLabel === tLabel` at `benchmarkMetrics.ts:272` does when both are `undefined`) or stores the label gets a value outside the declared type. The guard must live in one place, not in every caller. Source: PR #518 deviation 1 and "Found, not fixed".
 
-Other runners (checked): the spec (`define-spatial-store-model`, requirement "Aisle segments") says only that `aisle_at(x, y)` "SHALL return the id of the aisle containing the cell of the point, or null". It does not define non-finite input, and the vector schema cannot express it (`aisleAt` probes are integer cell coordinates, JSON has no NaN). Python `spatial/reference/spatial_model.py:397` and `tools/sim-lab/indooro_sim/spatial.py:430` call `int(math.floor(x))`, which raises `ValueError` for NaN and `OverflowError` for infinity. Swift has no aisle code (`SpatialGridVectorTests.swift`: `notDerivableInSwift=[entrances, aisles, aisleAt]`).
+Other runners (checked): the spec (`define-spatial-store-model`, requirement "Aisle segments") says only that `aisle_at(x, y)` "SHALL return the id of the aisle containing the cell of the point, or null". It does not define non-finite input, and the vector schema cannot express it (`aisleAt` probes are integer cell coordinates, JSON has no NaN). Python `spatial/reference/spatial_model.py:399` and `tools/sim-lab/indooro_sim/spatial.py:407` call `int(math.floor(x))`, which raises `ValueError` for NaN and `OverflowError` for infinity. Swift has no aisle code (`SpatialGridVectorTests.swift`: `notDerivableInSwift=[entrances, aisles, aisleAt]`).
 
 ## What Changes
 

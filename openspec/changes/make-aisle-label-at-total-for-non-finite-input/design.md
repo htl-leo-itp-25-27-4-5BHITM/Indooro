@@ -21,4 +21,4 @@ See proposal "Why". The function is a pure lookup on a grid; the only wrong inpu
 
 ## Open questions for the team
 
-1. Should the shared spec say what `aisle_at` does for non-finite input (null), and should Python (`spatial/reference/spatial_model.py:397`) and sim-lab (`spatial.py:430`) return null instead of raising? Needs a spec delta, a unit test in each runner and no vector (JSON cannot carry NaN).
+1. Should the shared spec say what `aisle_at` does for non-finite input (null), and should Python (`spatial/reference/spatial_model.py:399`) and sim-lab (`spatial.py:407`) return null instead of raising? Needs a spec delta, a unit test in each runner and no vector (JSON cannot carry NaN).
