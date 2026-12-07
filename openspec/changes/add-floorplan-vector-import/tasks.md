@@ -51,10 +51,10 @@
 
 ## 7. Optional PDF stage (only after task 0.5 says yes)
 
-- [ ] 7.1 Add `pdfjs-dist` at the version current at that day (check the advisory list for script-execution issues and pin a fixed version); no other new dependency.
-- [ ] 7.2 `floorplanPdf.ts`: dynamic import, `isEvalSupported:false`, no XFA, page picker (max 20 pages), operator extraction of `re m l h cm q Q`, 2 000 000 operator cap, 20 s watchdog; produce the same shape structure as `floorplanSvg.ts`; always require calibration.
-- [ ] 7.3 Generate fixture PDFs by a small writer in `generate-plan-fixtures.mjs` (hand-written PDF objects, no library); tests `floorplanPdf.test.ts` for rectangles, curves unsupported, oversize.
-- [ ] 7.4 Playwright case for a PDF fixture and `npm run check:bundle` proving the initial budget is unchanged.
+- [ ] 7.1 (Mensch: offen beim Abschluss) Add `pdfjs-dist` at the version current at that day (check the advisory list for script-execution issues and pin a fixed version); no other new dependency.
+- [ ] 7.2 (Mensch: offen beim Abschluss) `floorplanPdf.ts`: dynamic import, `isEvalSupported:false`, no XFA, page picker (max 20 pages), operator extraction of `re m l h cm q Q`, 2 000 000 operator cap, 20 s watchdog; produce the same shape structure as `floorplanSvg.ts`; always require calibration.
+- [ ] 7.3 (Mensch: offen beim Abschluss) Generate fixture PDFs by a small writer in `generate-plan-fixtures.mjs` (hand-written PDF objects, no library); tests `floorplanPdf.test.ts` for rectangles, curves unsupported, oversize.
+- [ ] 7.4 (Mensch: offen beim Abschluss) Playwright case for a PDF fixture and `npm run check:bundle` proving the initial budget is unchanged.
 
 ## 8. Real-plan trial
 

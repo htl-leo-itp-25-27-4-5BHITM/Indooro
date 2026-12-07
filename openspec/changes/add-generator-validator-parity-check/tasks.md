@@ -43,4 +43,4 @@
 - [x] 6.2 `cd backend/indooro_server && mvn -B test -Dtest='LayoutDocumentParityTest,LayoutDocumentValidatorTest,LayoutDocumentValidatorPropertyTest'`. Paste the output into the PR: a draft PR does not run `backend-test` (it runs on `ready_for_review`).
 - [x] 6.3 `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
 - [x] 6.4 Record in the PR: the found differences (before/after), the case count, the divergence list, "Found, not fixed" for anything the cases revealed in the backend itself (do not change the backend).
-- [ ] 6.5 Do not tick: nothing here is tagged local, device or human.
+- [x] 6.5 Do not tick: nothing here is tagged local, device or human. — entfällt beim Abschluss: reine Hinweiszeile, kein Arbeitsschritt

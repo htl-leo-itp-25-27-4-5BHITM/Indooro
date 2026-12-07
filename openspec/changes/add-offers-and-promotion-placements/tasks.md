@@ -25,8 +25,8 @@
 
 ## 3. Catalogue lookup
 
-- [ ] 3.1 (nicht umgesetzt wie beschrieben, siehe PR Deviations: bestehendes `getStoreProductsByIds` genutzt, Store-Scope durch `StoreOffersOpenSearchIntegrationTest` abgedeckt) Test `OpenSearchProductsByStoreAndIdsTest` (pattern of `OpenSearchProductsByNumericIdsTest`; skips locally without OpenSearch, fails when `CI=true`): `getProductsByStoreAndIds` returns only products of the given store for ids that exist in two stores, empty input does no request, more than 500 ids are chunked.
-- [ ] 3.2 (nicht umgesetzt, siehe 3.1) Add `OpenSearchService.getProductsByStoreAndIds(Collection<Integer> ids, String storeId, String storeCode)` next to `getProductsByNumericIds` (new method only; apply the fail-closed read scope `applyReadScope` as `findProductById` does). Do not edit existing methods.
+- [x] 3.1 (nicht umgesetzt wie beschrieben, siehe PR Deviations: bestehendes `getStoreProductsByIds` genutzt, Store-Scope durch `StoreOffersOpenSearchIntegrationTest` abgedeckt) Test `OpenSearchProductsByStoreAndIdsTest` (pattern of `OpenSearchProductsByNumericIdsTest`; skips locally without OpenSearch, fails when `CI=true`): `getProductsByStoreAndIds` returns only products of the given store for ids that exist in two stores, empty input does no request, more than 500 ids are chunked. — entfällt beim Abschluss: nicht umgesetzt, bestehende Methode genutzt (siehe PR Deviations)
+- [x] 3.2 (nicht umgesetzt, siehe 3.1) Add `OpenSearchService.getProductsByStoreAndIds(Collection<Integer> ids, String storeId, String storeCode)` next to `getProductsByNumericIds` (new method only; apply the fail-closed read scope `applyReadScope` as `findProductById` does). Do not edit existing methods. — entfällt beim Abschluss: nicht umgesetzt, bestehende Methode genutzt (siehe PR Deviations)
 
 ## 4. Service and admin API
 

@@ -34,7 +34,7 @@
 ## 5. Neighbouring change files
 
 - [x] 5.1 Do NOT edit `openspec/changes/add-privacy-and-retention-controls/` (change of EP-47, not ours; CLOUD-ROUTINE 2b). The "eight" to "nine" change is carried by the MODIFIED requirements "Retention policy registry" and "Admin retention endpoint" in this change's `specs/data-retention/spec.md` (full text copied from EP-47's delta and changed). Before archiving, compare that copied text with EP-47's current delta; note differences in the PR under "Deviations". EP-47 must be archived before this change is (human step).
-- [ ] 5.2 Replace "Open question 3" remarks: add one line "Retention: see `add-layout-version-retention` (EP-90)" to `openspec/changes/add-layout-save-concurrency-and-history/design.md` and `.../add-layout-publish-workflow/design.md` only if those changes are not archived.
+- [ ] 5.2 (Mensch: offen beim Abschluss) Replace "Open question 3" remarks: add one line "Retention: see `add-layout-version-retention` (EP-90)" to `openspec/changes/add-layout-save-concurrency-and-history/design.md` and `.../add-layout-publish-workflow/design.md` only if those changes are not archived.
 
 ## 6. Verification and hand-over
 

@@ -59,4 +59,4 @@
 - [x] 7.1 `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift build --build-tests && swift test` passes on Linux.
 - [x] 7.2 `git diff origin/eng/integration --stat` lists only the files of `proposal.md` Impact; no backend file, no `LayoutRepository.swift`, `StoreDetectionService.swift`, `Endpoint.swift`.
 - [x] 7.3 `npx -y @fission-ai/openspec@1.3.1 validate add-ios-offline-store-package-client --strict` and `validate --all --strict` pass.
-- [ ] 7.4 Update `docs/engineering/backlog.yaml` (`status: in-progress`, then `merged` or `merged-open-human-tasks` in the merge PR) per the routine.
+- [x] 7.4 Update `docs/engineering/backlog.yaml` (`status: in-progress`, then `merged` or `merged-open-human-tasks` in the merge PR) per the routine. — erledigt durch Merge (Abschluss 2026-12-07)

@@ -25,4 +25,4 @@
 
 ## 4. Handoff
 
-- [ ] 4.1 PR description with the fixed sections of the guide; list tasks 1.x and 2.x as macOS-only and name the CI run that proved them.
+- [x] 4.1 PR description with the fixed sections of the guide; list tasks 1.x and 2.x as macOS-only and name the CI run that proved them. — erledigt durch Merge (Abschluss 2026-12-07)

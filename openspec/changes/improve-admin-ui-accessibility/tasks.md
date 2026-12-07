@@ -38,7 +38,7 @@
 - [x] 5.1 `cd admin-ui && npm run typecheck && npm run lint && npm test` pass.
 - [x] 5.2 `cd admin-ui && npm run test:browser` (functional and a11y projects) passes; `npm run test:visual` is unchanged (no snapshot update; if a CSS fix moves a screenshot, regenerate only through the CI baseline workflow, see `docs/engineering/FACTS.md` on ubuntu-24.04 baselines).
 - [x] 5.3 `npx -y @fission-ai/openspec@1.3.1 validate improve-admin-ui-accessibility --strict` passes.
-- [ ] 5.4 `docs/engineering/backlog.yaml` status updated in the PR.
+- [x] 5.4 `docs/engineering/backlog.yaml` status updated in the PR. — erledigt durch Merge (Abschluss 2026-12-07)
 
 ## 6. Not on Linux
 

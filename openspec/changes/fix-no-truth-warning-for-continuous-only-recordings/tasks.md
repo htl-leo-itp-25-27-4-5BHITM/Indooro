@@ -2,7 +2,7 @@
 
 - [x] 0.1 `scripts/field/validate_recording.py` has the `no-truth` rule with `marker_truths` and `role` (EP-64 merged). If not, stop.
 - [x] 0.2 Read `recording/README.md` section on origin resolution, `recording/schema/origin-resolution.json` and `scripts/field/recording_origin.py` (`origin_of_records`).
-- [ ] 0.3 Archive order (human step): this change MODIFIES a requirement of EP-64 `harden-field-scripts`, which must be archived first. The MODIFIED text copies EP-64's requirement in full and only appends the origin sentences. Before archiving, diff it against EP-64's current delta and note differences in the PR under "Deviations". EP-64's own files are not edited.
+- [ ] 0.3 (Mensch: offen beim Abschluss) Archive order (human step): this change MODIFIES a requirement of EP-64 `harden-field-scripts`, which must be archived first. The MODIFIED text copies EP-64's requirement in full and only appends the origin sentences. Before archiving, diff it against EP-64's current delta and note differences in the PR under "Deviations". EP-64's own files are not edited.
 
 ## 1. Tests first (expected to fail until section 2)
 

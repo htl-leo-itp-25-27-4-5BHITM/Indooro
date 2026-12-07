@@ -44,7 +44,7 @@
 - [x] 5.1 Add `.github/workflows/benchmark.yaml` (D11): job `replay-binary` in the Swift container (static stdlib, upload artefact), job `smoke` (run, check, baseline-revision-check), job `scoring` (schedule, `workflow_dispatch`, label `run-benchmark`), artefact upload of result and report, path filters from the spec; `concurrency` as in `field-tools.yaml`.
 - [x] 5.2 Verify the static-stdlib artefact runs on a plain `ubuntu-24.04` runner; if not, switch to the single-container fallback of D11 and note it in `design.md` Open Questions.
   Evidence: PR #393 run 47633791033 at 39490a34 — job `replay-binary` built the static binary in the Swift container, job `smoke` ran it on `ubuntu-24.04` and `simlab benchmark check` passed against baseline r1 (simulated).
-- [ ] 5.3 Push the branch and confirm both jobs on the pull request; (both jobs confirmed on PR #393, run 47633791033; the deliberately-regressed-branch proof is still open — exit 4 is covered by `tests/bench/test_regression.py`) confirm a deliberately regressed branch (temporary, not merged) makes the smoke job fail with exit 4.
+- [ ] 5.3 (Mensch: offen beim Abschluss) Push the branch and confirm both jobs on the pull request; (both jobs confirmed on PR #393, run 47633791033; the deliberately-regressed-branch proof is still open — exit 4 is covered by `tests/bench/test_regression.py`) confirm a deliberately regressed branch (temporary, not merged) makes the smoke job fail with exit 4.
 
 ## 6. First baseline
 
