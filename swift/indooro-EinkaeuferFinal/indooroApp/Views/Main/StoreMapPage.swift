@@ -110,6 +110,7 @@ struct StoreMapPage: View {
             if openLastStoreLayoutIfRequested() {
                 return
             }
+            selectOnlyStoreIfOpenRequested()
             // A running shopping tour with a selected store always goes straight to that store's map.
             // Without this, "Tour starten" could land here after the open request was already consumed
             // and fall back to the store list for manually chosen stores.
@@ -121,6 +122,7 @@ struct StoreMapPage: View {
             }
         }
         .onChange(of: beaconManager.mobileStores, initial: false) { _, _ in
+            selectOnlyStoreIfOpenRequested()
             fitStorePins()
         }
         .onChange(of: beaconManager.activeLayoutStore?.id, initial: false) { _, newValue in
@@ -1198,6 +1200,15 @@ struct StoreMapPage: View {
             #selector(UIResponder.resignFirstResponder),
             to: nil, from: nil, for: nil
         )
+    }
+
+    /// Fresh launch without an active store: a tour start asks for the map, so use the only released store.
+    private func selectOnlyStoreIfOpenRequested() {
+        guard pendingLastStoreLayoutOpenRequest != nil,
+              beaconManager.activeLayoutStore == nil,
+              beaconManager.mobileStores.count == 1,
+              let store = beaconManager.mobileStores.first else { return }
+        selectStore(store)
     }
 
     private func selectStore(_ store: MobileStoreSummary) {
