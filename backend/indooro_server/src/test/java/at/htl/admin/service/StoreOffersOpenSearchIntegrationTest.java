@@ -22,8 +22,6 @@ import org.junit.jupiter.api.TestInstance;
 import org.opensearch.client.opensearch.OpenSearchClient;
 
 import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.net.Socket;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -71,7 +69,7 @@ class StoreOffersOpenSearchIntegrationTest {
 
     @BeforeAll
     void setUp() throws IOException {
-        reachable = isReachable("localhost", TestPorts.configuredOpenSearchPort());
+        reachable = OpenSearchAvailability.probe(TestPorts.configuredOpenSearchPort());
         if (!reachable) {
             return;
         }
@@ -150,15 +148,6 @@ class StoreOffersOpenSearchIntegrationTest {
             }
         } catch (Exception ignored) {
             // nothing to delete
-        }
-    }
-
-    private static boolean isReachable(String host, int port) {
-        try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress(host, port), 500);
-            return true;
-        } catch (IOException e) {
-            return false;
         }
     }
 }

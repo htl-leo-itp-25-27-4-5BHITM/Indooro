@@ -47,7 +47,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-50 unify-api-error-model | 19 | 19 | 0 | 0 | 0 |
 | EP-51 add-backend-observability | 28 | 28 | 0 | 0 | 0 |
 | EP-52 add-layout-publish-workflow | 14 | 14 | 0 | 0 | 0 |
-| EP-53 add-beacon-plan-review-ui | 19 | 18 | 0 | 0 | 1 |
+| EP-53 add-beacon-plan-review-ui | 19 | 19 | 0 | 0 | 0 |
 | EP-54 add-editor-undo-redo-and-autosave | 12 | 12 | 0 | 0 | 0 |
 | EP-56 add-admin-ui-e2e-suite | 10 | 4 | 6 | 0 | 0 |
 | EP-58 add-synthetic-store-generator | 21 | 21 | 0 | 0 | 0 |
@@ -101,7 +101,9 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-123 return-problem-envelope-for-admin-bulk-and-index-errors | 6 | 4 | 0 | 0 | 2 |
 | EP-126 make-runaway-pdf-parse-threads-visible | 5 | 5 | 0 | 0 | 0 |
 | EP-131 make-aisle-label-at-total-for-non-finite-input | 3 | 3 | 0 | 0 | 0 |
-| **Total** | 1613 | 1496 | 54 | 2 | 61 |
+| EP-119 consolidate-backend-test-service-reachability-probes | 8 | 5 | 0 | 0 | 3 |
+| EP-121 stabilize-ios-store-card-opening-in-ui-tests | 7 | 4 | 0 | 1 | 2 |
+| **Total** | 1628 | 1506 | 54 | 3 | 65 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -1863,7 +1865,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 |---|---|---|---|
 | EP-49 | Store staff roles below the store manager | Viewer lists stores | partial: admin/service/AdminAccessServiceStoreScopeTest::storeStaffRolesHaveTheScopeOfTheStoreManager asserts `effectiveStoreFilter(null)` equals store A for viewer and editor; no test asserts the list response of the stores endpoint; admin-ui/src/productStore.test.ts "admin sees all stores, region manager only the region, store manager only the own store" asserts `accessibleStores` for both roles |
 | EP-49 | Store staff roles below the store manager | Editor requests another store | admin/service/AdminAccessServiceStoreScopeTest::storeStaffRolesHaveTheScopeOfTheStoreManager (`requireStoreAccess` of another store throws Forbidden for editor and viewer) |
-| EP-49 | Store staff roles below the store manager | Role in token differs from assignment | resource/admin/StoreStaffRoleTokenMismatchTest::tokenWithOnlyTheEditorRoleIsForbiddenOnProtectedAdminApis (assignment `store-viewer`, token role `store-editor`: `/api/admin/me`, stores list, layout current, beacons list and layout save all answer 403, no data service reached; ::sameAssignmentWithTheMatchingTokenRoleIsAccepted is the control with 200) |
+| EP-49 | Store staff roles below the store manager | Role in token differs from assignment | resource/admin/StoreStaffRoleTokenMismatchPostgresTest::readIsForbiddenWhenTheTokenRoleDiffersFromTheAssignment, ::writeIsForbiddenWhenTheTokenRoleDiffersFromTheAssignmentAndNothingIsStored (real `AdminAccessService` and PostgreSQL assignment `store-viewer`, token only `store-editor`: layout reads and layout save answer 403, no version stored; control ::matchingViewerTokenReadsButStillCannotWrite answers 200 for the read; mutation check: removing the role comparison in `AdminAccessService.resolveUser` fails the read test) |
 | EP-49 | Store staff roles below the store manager | Existing store manager unchanged | partial: resource/admin/StoreStaffRoleResourceTest::storeManagerKeepsStoreManagementOnTheRoleLayer asserts only that store archive and beacon archive are not 403 and reach the services; admin/service/AdminAccessServiceStoreScopeTest::storeManagerMayAccessOwnStore asserts own-store access; no test saves a layout, assigns a beacon or upserts a product as store manager (the THEN names all four actions) |
 | EP-49 | Store viewer is read-only | Viewer reads layout and readiness | resource/admin/StoreStaffRoleResourceTest::viewerReadsLayoutAndBeacons (layout current, versions, beacons answer 200); resource/admin/StoreStaffRoleMatrixTest::everyReadOfTheStoreResourcesIncludesBothStaffRoles (readiness reads list both staff roles) |
 | EP-49 | Store viewer is read-only | Viewer tries to save a layout | resource/admin/StoreStaffRoleResourceTest::viewerGetsForbiddenOnEveryWriteWithoutTouchingTheServices (403, services never called, so no version stored); admin/service/StoreStaffRoleServiceTest::viewerCannotSaveOrActivateOrRestoreALayout |
@@ -1898,7 +1900,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-53 | Plan review shows simulated figures with the label and without a verdict | Field checks always visible | admin-ui/tests/browser/editor-plan-review.spec.ts "the label comes first and a valid report shows simulated figures without touching the draft" (details "Noch im Feld zu prüfen" has attribute open); admin-ui/src/editor/planReport.test.ts "a valid sample ..." (6 remainingFieldChecks read) |
 | EP-53 | Editor tells whether the report matches the open draft | Draft equals the evaluated plan | admin-ui/src/editor/planReport.test.ts "matchDraft: matched"; admin-ui/src/editor/planReportView.test.ts "match line texts"; admin-ui/tests/browser/editor-plan-review.spec.ts "matching draft: layer drawn in three steps, hatch only on the top step, 0.20 listed but not drawn" (layer available) |
 | EP-53 | Editor tells whether the report matches the open draft | Beacon moved after the evaluation | admin-ui/tests/browser/editor-plan-review.spec.ts "moving a beacon after loading turns the line to 'weicht ab' and marks the figures veraltet"; admin-ui/src/editor/planReport.test.ts "matchDraft: tolerance 0.01 m, moved, missing, extra and unidentified beacons" |
-| EP-53 | Editor tells whether the report matches the open draft | Drag in progress | partial: admin-ui/src/editor/planReport.test.ts "matchDraft sees a drag preview because it only reads the elements it is given" proves the function; no browser test drags a beacon and reads the line during the drag |
+| EP-53 | Editor tells whether the report matches the open draft | Drag in progress | admin-ui/tests/browser/editor-plan-review.spec.ts "while a beacon is dragged and not yet released the line already says 'weicht ab'" (pointer held down: line and "veraltet" shown, undo still disabled; after release the line stays); admin-ui/src/editor/planReport.test.ts "matchDraft sees a drag preview because it only reads the elements it is given" |
 | EP-53 | Editor tells whether the report matches the open draft | Different grid | admin-ui/tests/browser/editor-plan-review.spec.ts "a different grid and an empty draft deviate" (both grid sizes named); admin-ui/src/editor/planReport.test.ts "matchDraft: a different grid never fits" |
 | EP-53 | Weak zones and critical beacons are shown as a view-only layer with a text equivalent | Three steps | admin-ui/src/editor/planReportView.test.ts "layer: three steps, hatch only on the top step, 0.20 listed but not drawn"; admin-ui/tests/browser/editor-plan-review.spec.ts "matching draft: layer drawn in three steps, hatch only on the top step, 0.20 listed but not drawn" |
 | EP-53 | Weak zones and critical beacons are shown as a view-only layer with a text equivalent | Cell at or below the hot-spot share | admin-ui/src/editor/planReportView.test.ts "layer: three steps, hatch only on the top step, 0.20 listed but not drawn"; admin-ui/tests/browser/editor-plan-review.spec.ts same test (0.20 listed, not drawn) |
@@ -2358,3 +2360,32 @@ Status merged-open-human-tasks (task 3.4 Mensch: archive order after EP-87). Que
 | EP-131 | Aisle label lookup is total | NaN coordinate is in no aisle | tools/beacon-lab/src/spatial/spatialModel.test.ts "aisleLabelAt is total > NaN in either coordinate gives 0 and aisleAt gives null" (NaN x, NaN y, both NaN: `toBe(0)` and `aisleAt` `toBeNull()`) |
 | EP-131 | Aisle label lookup is total | Infinite coordinate is in no aisle | tools/beacon-lab/src/spatial/spatialModel.test.ts "aisleLabelAt is total > Infinity in either coordinate gives 0" (it.each Infinity, -Infinity in x and y: `toBe(0)`, `aisleAt` null) |
 | EP-131 | Aisle label lookup is total | Finite input is unchanged | tools/beacon-lab/src/spatial/spatialModel.test.ts "aisleLabelAt is total > finite input is unchanged: aisle non-zero, shelf 0, outside the grid 0" (inside aisle `toBe(1)`, plus shelf and outside-grid 0) |
+
+## EP-119 consolidate-backend-test-service-reachability-probes
+
+Status merged-open-human-tasks. Quelle: Tests gelesen, CI `backend-test` 146353010858 von PR #525.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-119 | Backend tests probe service ports through one helper | Probe of a listening port | testsupport/ServiceProbeTest::listeningPortIsReachable (asserts true for `isReachable` and `isLocalReachable`); partial: the closing of the probing socket is not asserted by any test (try-with-resources in `ServiceProbe`, read only) |
+| EP-119 | Backend tests probe service ports through one helper | Probe of a closed port | testsupport/ServiceProbeTest::closedPortIsNotReachableAndDoesNotThrow; further false cases ::unresolvableHostIsNotReachable, ::unroutableHostIsNotReachable |
+| EP-119 | Backend tests probe service ports through one helper | OpenSearch probe uses the local 500 ms probe | testsupport/OpenSearchAvailabilityTest::probeIsTrueForAListeningPortAndFalseAfterClose |
+| EP-119 | Backend tests probe service ports through one helper | A new inline probe fails the guard | testsupport/ServiceProbeGuardTest::inlineProbeIsReportedWithFileAndLine (file:line, text names `ServiceProbe`), ::fullyQualifiedSocketIsReported, ::lineNumbersSurviveStrippedComments |
+| EP-119 | Backend tests probe service ports through one helper | The allow list and comments do not trigger the guard | testsupport/ServiceProbeGuardTest::ownerAndAllowListedFileAreNotReported, ::commentsAndStringLiteralsAreNotReported |
+| EP-119 | Backend tests probe service ports through one helper | The real test tree is clean | testsupport/ServiceProbeGuardTest::testTreeHasNoPrivateProbe |
+| EP-119 | Backend tests probe service ports through one helper | Outcomes of the converted classes are unchanged | partial (CI job 146353010858 per-class `Tests run` equal to baseline job 146274906320, `Skipped: 0` for the OpenSearch classes and DemoStoreSeederPostgresTest, suite 1906/0/0/1; task 3.2); no persistent test compares outcomes |
+| EP-119 | Backend tests probe service ports through one helper | Unreachable service keeps the CI rule after conversion | partial (decision logic by testsupport/OpenSearchAvailabilityTest::unreachableWithoutCiIsSkippedWithReasonNamingThePort, ::unreachableInCiFailsWithPortAndClassName; the per-class skip/fail runs of SearchQualityTest, ProductWriteVisibilityIntegrationTest, BelegplanImportOpenSearchTest are the one-time local check task 3.3, no test runs a converted class without OpenSearch) |
+
+## EP-121 stabilize-ios-store-card-opening-in-ui-tests
+
+Status merged-open-human-tasks (open: 6.2 number of consecutive green runs, 6.3 Lokal, 6.4 Mensch). Quelle: Suche im Testcode, Test gelesen, CI-Logs von #524 gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-121 | UI test readiness waits cope with slow simulator runs | One slow evaluation does not end the wait | IndooroUITestReadinessTests/ReadinessWaiterTests::testSlowFirstEvaluationDoesNotEndTheWait (29 s false, then true: `ready`, trace of 2); ::testSlowEvaluationPastBudgetStillGetsTheMinimumNumberOfLooks |
+| EP-121 | UI test readiness waits cope with slow simulator runs | A condition that never holds ends by budget after the minimum | IndooroUITestReadinessTests/ReadinessWaiterTests::testNeverTrueEndsByBudgetAfterMinimumEvaluations (reason `budgetAfterMinimum`, at least 3 evaluations, stops at the first evaluation ending at or after 30 s) |
+| EP-121 | UI test readiness waits cope with slow simulator runs | Slow evaluations end by the hard cap | IndooroUITestReadinessTests/ReadinessWaiterTests::testSlowEvaluationsEndByHardCapAfterThree (60 s each: reason `hardCap`, 3 evaluations, a fourth never starts) |
+| EP-121 | UI test readiness waits cope with slow simulator runs | Waiter terminates when the clock does not advance | IndooroUITestReadinessTests/ReadinessWaiterTests::testStoppedClockEndsAfterTwoHundredEvaluations (reason `hardCap`, 200 evaluations); ::testBackwardsClockIsClampedToZeroElapsed |
+| EP-121 | UI test readiness waits cope with slow simulator runs | Failure text carries the trace | partial: IndooroUITestReadinessTests/ReadinessWaiterTests::testSummaryContainsCountAndDurationsAndNoMockHint asserts the waiter summary (`3 Auswertungen`, 29.1/33.0/31.5 s, 150 s, no `Mock läuft`); the helper message in `MCindooroAppUITests/UITestSupport.swift` that embeds this summary has no test (UI-test code, compiled only by the macOS CI job) |
+| EP-121 | UI test readiness waits cope with slow simulator runs | A late card is reported as late | **fehlt** (the late re-check in `UITestSupport.openStoreLayout` runs only when a UI test fails; no test forces a timed-out wait with a card that appears during the diagnostics; assertable with a `-uiTesting` hook that delays the store card, test owed in the swift lane) |
+| EP-121 | UI test readiness waits cope with slow simulator runs | Readiness trace is visible in CI | partial: IndooroUITestReadinessTests/ReadinessWaiterTests::testTraceLineForReadyAndTimedOut asserts the exact line format; CI-Schritt evidence: swift-tests jobs 146352708719 and 146366300235 (two consecutive green runs on #524) each log 8 `READINESS karte-filialkarte ready` lines and 35 `READINESS` lines in total; no check counts one line per call |

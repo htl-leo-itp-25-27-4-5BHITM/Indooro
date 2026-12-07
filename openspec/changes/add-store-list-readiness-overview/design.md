@@ -26,7 +26,7 @@ Alternatives: (a) evaluate every store of the page live: up to 20 x (20 catalogu
 
 ### 2. Table `store_readiness_snapshot`
 
-Migration `V<next>__store_readiness_snapshot.sql` (next free number at merge time; V21 is the latest at writing, EP-16 adds one too). Columns: `store_id uuid primary key references `stores(id)``, `stage varchar(32) not null`, `reached_stage varchar(32) not null`, `status varchar(16) not null` (RED/YELLOW/GREEN), `blocking_count int not null`, `warning_count int not null`, `info_count int not null`, `layout_version_id uuid null`, `released boolean not null`, `computed_at timestamptz not null`. Check constraints list the allowed stage and status values. Index on `(stage)`. The store table is `stores` (`StoreEntity`). Upsert by primary key; last writer wins (both writers computed from current data, so a race only swaps two near-identical rows).
+Migration `V<next>__store_readiness_snapshot.sql` (next free number at merge time; V27 is the latest as of 2026-12-07, EP-16 adds one too). Columns: `store_id uuid primary key references `stores(id)``, `stage varchar(32) not null`, `reached_stage varchar(32) not null`, `status varchar(16) not null` (RED/YELLOW/GREEN), `blocking_count int not null`, `warning_count int not null`, `info_count int not null`, `layout_version_id uuid null`, `released boolean not null`, `computed_at timestamptz not null`. Check constraints list the allowed stage and status values. Index on `(stage)`. The store table is `stores` (`StoreEntity`). Upsert by primary key; last writer wins (both writers computed from current data, so a race only swaps two near-identical rows).
 
 ### 3. What is recorded and when
 
