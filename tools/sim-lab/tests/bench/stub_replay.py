@@ -11,6 +11,7 @@ arrives. Environment switches (tests only):
   STUB_DROP=<strategy>     leave the strategy out of the output
   STUB_BIAS=<id>:<metres>  shift every estimate of the strategy east by this amount (a deliberately worse strategy)
   STUB_EXTRA=<id,...>      additional known strategy ids
+  STUB_VERSION_LINE=<line> answer `--version` with this one line (exit 0); unset = an old binary: `--version` is an unknown option (exit 2)
 """
 import hashlib
 import json
@@ -28,6 +29,9 @@ def main(argv):
         print(USAGE)
         return 0 if argv else 2
     if "--version" in argv:
+        if os.environ.get("STUB_VERSION_LINE") is not None:
+            print(os.environ["STUB_VERSION_LINE"])
+            return 0
         sys.stderr.write("Unknown option --version\n")
         return 2
     rec = layout = out = name = None

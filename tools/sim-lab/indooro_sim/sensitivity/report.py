@@ -11,6 +11,7 @@ import csv
 import io
 from typing import Dict, List, Optional
 
+from ..bench import replay_adapter as R
 from . import LABEL, LOCAL_RESPONSE, SINGLE_LAYOUT
 
 EXCLUSION = "This report contains no accuracy target, no pass or fail verdict and no recommended beacon count."
@@ -96,6 +97,8 @@ def render(result: dict, run_info: Optional[dict] = None) -> str:
           f"- simlab {result['simlab']['version']}"]
     rp = result["replay"]
     L.append(f"- replay binary: `{rp['binary']}` sha256 `{rp['sha256']}`" if rp else "- replay binary: none (`--no-replay`: radio-only metrics)")
+    if rp and "provenance" in rp:
+        L.append("- " + R.provenance_line(rp["provenance"]))
     L += [f"- layouts ({result['layoutCount']}): {', '.join(f'`{x}`' for x in result['layouts'])}",
           f"- scenarios: {', '.join(f'`{x}`' for x in result['scenarios'])}; world `{result['world']}`",
           f"- seeds ({len(result['seeds'])}): {result['seeds'][0]} to {result['seeds'][-1]}",

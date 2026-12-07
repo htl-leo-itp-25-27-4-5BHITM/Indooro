@@ -38,6 +38,33 @@ without it), `--keep-going`, `--external-result FILE`, `--work DIR` (default `$S
 git-ignored). Exit codes: 0 ok, 2 invalid input or schema (also a failed `blind-input` or `held-out` audit check),
 3 generation or replay failure (names the recording and the strategy), 4 regression, 5 baseline stale.
 
+## Which source was the binary built from (replay provenance)
+
+`indooro-replay --version` prints one line, `indooro-replay build tree=<git tree of IndooroKit|unstamped> commit=<id|unknown>
+dirty=<true|false|unknown> swift=<x.y.z|unknown> platform=<linux|macos>`. A plain `swift build` is `unstamped`. To stamp a build, run
+the script from anywhere in the repository before building, and reset the generated file afterwards:
+
+```bash
+sh scripts/ci/stamp-replay-build.sh            # writes Sources/IndooroReplayCLI/BuildStamp.swift (needs git; never fails)
+( cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift build -c release --product indooro-replay && .build/release/indooro-replay --version )
+git checkout -- swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroReplayCLI/BuildStamp.swift   # back to `unstamped`
+```
+
+Every command that runs the binary (`benchmark run`, `sensitivity run`, `plan-eval`, `plan-optimize`) reads that line right after it
+finds the binary, compares `tree` with `git rev-parse HEAD:swift/indooro-EinkaeuferFinal/Packages/IndooroKit` of the checkout and
+applies `--replay-provenance` (default `$INDOORO_REPLAY_PROVENANCE`, else `warn`):
+
+| policy | problem found (unstamped or old binary, tree mismatch, `dirty=true`, checkout tree not determinable) |
+|---|---|
+| `warn` (default) | one `warning: replay binary provenance: ...` line per problem on stderr, the run continues |
+| `require` | exit 2 before any recording is generated, the message names the stamped and the checkout tree id (CI uses this) |
+| `off` | no check |
+
+The result records `replay.provenance` (`tree`, `commit`, `dirty`, `swift`, `platform`, `checkoutTree`, `policy`, `problems`; `null` for
+a binary without `--version`) and the reports print one provenance line. `benchmark check` ignores it. The SHA-256 is still recorded, but a
+Swift build is not reproducible byte for byte, so it is never compared: compare trees. The tree is that of the IndooroKit package
+only, so a commit that changes docs or Python leaves a binary valid, and any change under the package (tests included) invalidates it.
+
 ## Suites
 
 | suite | layouts | scenarios | worlds | seeds | use |

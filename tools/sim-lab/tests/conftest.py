@@ -19,6 +19,12 @@ def _no_network(monkeypatch):
     monkeypatch.setattr(socket, "create_connection", refuse)
 
 
+@pytest.fixture(autouse=True)
+def _no_provenance_policy(monkeypatch):
+    """CI sets INDOORO_REPLAY_PROVENANCE=require on the `simlab` steps only; the tests run stub binaries and decide the policy themselves."""
+    monkeypatch.delenv("INDOORO_REPLAY_PROVENANCE", raising=False)
+
+
 import importlib.util
 import json as _json
 

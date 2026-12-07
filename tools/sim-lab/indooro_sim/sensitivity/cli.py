@@ -96,15 +96,20 @@ def cmd_run(a) -> int:
     else:
         try:
             binary = R.discover(a.replay_bin)
-            known = R.known_strategies(binary)
         except R.ReplayUsageError as e:
             _err(f"error: {e}; pass --replay-bin PATH, set INDOORO_REPLAY_BIN, or use --no-replay for the radio-only metrics")
+            return EXIT_INVALID
+        try:
+            provenance = R.verify(binary, a.replay_provenance)
+            known = R.known_strategies(binary)
+        except R.ReplayUsageError as e:
+            _err(f"error: {e}")
             return EXIT_INVALID
         unknown = [s for s in strategies if s not in known]
         if unknown:
             _err(f"error: unknown strategy {', '.join(unknown)}; the replay binary knows: {', '.join(known)}")
             return EXIT_INVALID
-        identity = R.identity(binary)
+        identity = R.attach_provenance(R.identity(binary), provenance)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     progress = (lambda i, total: print(f"\r{i}/{total} recordings", end="", file=sys.stderr, flush=True)) if a.verbose else None
@@ -174,6 +179,7 @@ def register(sub) -> None:
     r.add_argument("study")
     r.add_argument("--out", required=True)
     r.add_argument("--replay-bin", help="indooro-replay binary (default $INDOORO_REPLAY_BIN)")
+    R.add_option(r)
     r.add_argument("--no-replay", action="store_true", help="radio-only metrics, no estimator and no Swift binary")
     r.add_argument("--strategy", action="append", help="strategy id (repeatable); overrides the study's list")
     r.add_argument("--jobs", type=int, default=1, help="worker processes; results do not depend on it")
