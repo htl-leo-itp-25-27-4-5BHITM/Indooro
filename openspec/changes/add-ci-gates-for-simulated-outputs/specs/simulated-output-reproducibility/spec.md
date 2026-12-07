@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Every generated simulated output is registered
-Every committed file under a root of the register `tools/sim-lab/generated-outputs.json` that a generator writes SHALL be claimed by exactly one register entry: as an output of a `pr` or `slow` entry (regenerated and compared in CI), as a `covered` entry that names an existing test which regenerates and compares it, or as an `excluded` entry with a reason of at least 20 characters. A committed file under a root that no entry claims SHALL make `python3 -I scripts/ci/check_simulated_outputs.py --check-register` exit with code 3 and name the file.
+Every committed file under a root of the register `tools/sim-lab/generated-outputs.json` that a generator writes SHALL be claimed by exactly one register entry or by an `ignore` glob of the register (hand-written files, with a reason): as an output of a `pr` or `slow` entry (regenerated and compared in CI), as a `covered` entry that names an existing test which regenerates and compares it, or as an `excluded` entry with a reason of at least 20 characters. A committed file under a root that no entry claims SHALL make `python3 -I scripts/ci/check_simulated_outputs.py --check-register` exit with code 3 and name the file.
 
 #### Scenario: Unclaimed generated file
 - **GIVEN** a new committed file `tools/sim-lab/benchmark/corpus/layouts/gen-d.json` that no register entry or ignore rule claims
@@ -19,7 +19,7 @@ Every committed file under a root of the register `tools/sim-lab/generated-outpu
 - **THEN** it exits with code 2 and names the entry id, the file and the missing function
 
 ### Requirement: Regenerated outputs equal the committed files
-For every register entry of tier `pr` or `slow`, the checker SHALL run the entry's command into a temporary directory and compare each declared output with the committed file in the declared compare mode (`bytes`, `json`, `png`). Any difference SHALL make the checker exit with code 1 and print the entry id, the committed path, the first difference and the exact regeneration command. The checker SHALL NOT write into the work tree unless `--regenerate <id>` is given, and the CI workflow SHALL NOT use that flag.
+For every register entry of tier `pr` or `slow`, the checker SHALL run each of the entry's commands (an entry may list several, for example one per layout) into a temporary directory and compare each declared output, where `generated` (relative to `{out}`) may differ in name from `committed` (for example `gen-a/beacons-plan.csv` against `gen-a-planner.csv`), with the committed file in the declared compare mode (`bytes`, `json`, `png`). Any difference SHALL make the checker exit with code 1 and print the entry id, the committed path, the first difference and the exact regeneration command. The checker SHALL NOT write into the work tree unless `--regenerate <id>` is given, and the CI workflow SHALL NOT use that flag.
 
 #### Scenario: Unchanged repository
 - **GIVEN** a checkout where the committed corpus layouts and plans were produced by the current generators
@@ -65,12 +65,12 @@ Before a Python generator runs, the checker SHALL compare the installed versions
 - **THEN** they are exactly `label`, `seed`, `params`, `E1_rssi_vs_distance`, `E2_filters`, `E2_static_4m`, `E3_distance_estimation`, `E4_positioning`, and no key or value holds a timestamp or an absolute path
 
 ### Requirement: The research results are regenerated in CI on a defined schedule
-A workflow SHALL run the `slow` entries (the beacon-signal research run) nightly, on manual dispatch, on pull requests labelled `run-regenerate-gate`, and on pull requests that change the research outputs, the experiment script or the register. It SHALL run the `pr` entries on pull requests that change one of their inputs, outputs, the checker, the register or the workflow. The fast job SHALL have `timeout-minutes` of at most 10 and the slow job at most 25. Pull requests that touch none of these paths SHALL NOT start either job.
+A workflow SHALL run the `slow` entries (the beacon-signal research run) nightly, on manual dispatch, on pull requests labelled `run-regenerate-gate`, and on pull requests that change the research outputs, the experiment script or the register. It SHALL run the `pr` entries nightly and on pull requests that change one of their inputs, outputs, the checker, the register or the workflow (the research outputs are inputs of the slow tier only). The fast job SHALL have `timeout-minutes` of at most 10 and the slow job at most 25. Pull requests that touch none of these paths SHALL NOT start either job.
 
 #### Scenario: Only a research output changed
 - **GIVEN** a pull request that changes only `docs/engineering/research/beacon-signal/figures/sim_walk_map.png`
 - **WHEN** the workflow evaluates its triggers
-- **THEN** both jobs run, and the slow job fails if the file does not equal the regenerated one
+- **THEN** the slow job runs and fails if the file does not equal the regenerated one, and the fast job does not run
 
 #### Scenario: Unrelated pull request
 - **GIVEN** a pull request that changes only `admin-ui/src/App.tsx`
@@ -91,8 +91,8 @@ A workflow SHALL run the `slow` entries (the beacon-signal research run) nightly
 The committed files `docs/engineering/research/beacon-signal/sprint_simulation_results.json` and `figures/sim_*.png` SHALL equal the output of the current `sprint_beacon_signal.py` in the pinned environment. Their label SHALL remain `SIMULIERT (Modell, keine eigene Messung)`, `RESULTS.md` SHALL state that no value in them was measured by the team and SHALL carry the date of the last regeneration, and no register entry or document written by this change SHALL describe a simulated or external value as measured.
 
 #### Scenario: Parameters match the registry
-- **GIVEN** the refreshed committed JSON
-- **WHEN** a test compares `params` with `SignalParams()` of `tools/sim-lab/indooro_sim/signal.py`
+- **GIVEN** the committed JSON (refreshed by task 6.2)
+- **WHEN** a test compares its `params` with `SignalParams()` of `tools/sim-lab/indooro_sim/signal.py`
 - **THEN** every key and value is equal (for example `p1m_dbm` is -66.0 and `sigma_people_db` is present)
 
 #### Scenario: Label preserved
