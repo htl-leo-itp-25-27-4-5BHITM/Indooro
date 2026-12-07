@@ -22,8 +22,8 @@
 
 ## 3. Final verification
 
-- [ ] 3.1 `node --test "scripts/docs/*.test.mjs"` green.
-- [ ] 3.2 `node scripts/docs/check-benchmark-claims.mjs && node scripts/docs/check-scenario-matrix.mjs && node scripts/docs/check-doc-references.mjs` exit 0.
-- [ ] 3.3 Manual negative control, result in the PR: append "Latency is 12 ms." to the perf README, run the checker (exit 1), revert.
-- [ ] 3.4 `npx -y @fission-ai/openspec@1.3.1 validate scan-benchmark-docs-for-production-claims --strict`.
+- [x] 3.1 `node --test "scripts/docs/*.test.mjs"` green.
+- [x] 3.2 `node scripts/docs/check-benchmark-claims.mjs && node scripts/docs/check-scenario-matrix.mjs && node scripts/docs/check-doc-references.mjs` exit 0.
+- [x] 3.3 Manual negative control, result in the PR: append "Latency is 12 ms." to the perf README, run the checker (exit 1), revert.
+- [x] 3.4 `npx -y @fission-ai/openspec@1.3.1 validate scan-benchmark-docs-for-production-claims --strict`.
 - [ ] 3.5 After merge: the first `Docs check` run on the pull request shows step `Benchmark documents` (read it with `gh run view`).
