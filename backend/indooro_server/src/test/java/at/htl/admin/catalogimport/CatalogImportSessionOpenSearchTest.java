@@ -1,5 +1,6 @@
 package at.htl.admin.catalogimport;
 
+import at.htl.testsupport.OpenSearchAvailability;
 import at.htl.testsupport.TestPorts;
 import at.htl.model.Product;
 import at.htl.service.CatalogStoreResolver.ResolvedStore;
@@ -12,7 +13,6 @@ import io.quarkus.test.junit.QuarkusTestProfile;
 import io.quarkus.test.junit.TestProfile;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,7 +33,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * Import sessions against a REAL OpenSearch with the repo mapping: 205-product import twice (second run writes
@@ -95,11 +94,7 @@ class CatalogImportSessionOpenSearchTest {
 
     @BeforeEach
     void reset() throws IOException {
-        if (!reachable && "true".equalsIgnoreCase(System.getenv("CI"))) {
-            fail("OpenSearch nicht erreichbar auf localhost:" + TestPorts.configuredOpenSearchPort()
-                    + " - in der CI darf CatalogImportSessionOpenSearchTest nicht uebersprungen werden.");
-        }
-        Assumptions.assumeTrue(reachable, "OpenSearch nicht erreichbar - CatalogImportSessionOpenSearchTest uebersprungen");
+        OpenSearchAvailability.require(reachable, TestPorts.configuredOpenSearchPort(), getClass().getSimpleName());
         org.mockito.Mockito.when(storeResolver.resolveOptional(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).thenReturn(STORE);
         client.deleteByQuery(d -> d.index(INDEX).query(q -> q.matchAll(m -> m)).refresh(true));
         sessions = new InMemoryImportSessionStore();

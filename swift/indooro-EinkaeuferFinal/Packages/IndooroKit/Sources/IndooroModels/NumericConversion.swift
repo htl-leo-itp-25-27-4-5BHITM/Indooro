@@ -26,4 +26,10 @@ public enum NumericConversion {
         if value.isNaN { return 0 }
         return int(truncating: value) ?? (value > 0 ? Int.max : Int.min)
     }
+
+    /// Rasterseite aus einem `Double`: NaN ergibt 0, sonst abgeschnitten und auf `0...GridSize.maxGridDimension`
+    /// begrenzt (EP-113). Fuer jede Eingabe definiert; dieselbe Grenze wie beim Dekodieren von `GridSize`.
+    public static func gridDimension(_ value: Double) -> Int {
+        min(max(clampedInt(value), 0), Int(GridSize.maxGridDimension))
+    }
 }

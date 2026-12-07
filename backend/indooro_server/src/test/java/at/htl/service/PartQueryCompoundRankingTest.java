@@ -1,6 +1,7 @@
 package at.htl.service;
 
 import at.htl.model.Product;
+import at.htl.testsupport.OpenSearchAvailability;
 import at.htl.testsupport.TestPorts;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.test.junit.QuarkusTest;
@@ -9,7 +10,6 @@ import io.quarkus.test.junit.TestProfile;
 import jakarta.inject.Inject;
 import jakarta.json.stream.JsonParser;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,7 +28,6 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * EP-42, scenario "Part query finds a compound" (requirement "German compound words in a query match their
@@ -101,11 +100,7 @@ class PartQueryCompoundRankingTest {
 
     @BeforeEach
     void requireOpenSearch() {
-        if (!reachable && "true".equalsIgnoreCase(System.getenv("CI"))) {
-            fail("OpenSearch not reachable on localhost:" + TestPorts.configuredOpenSearchPort()
-                    + " - PartQueryCompoundRankingTest must not be skipped in CI.");
-        }
-        Assumptions.assumeTrue(reachable, "OpenSearch not reachable - skipped (localhost:" + TestPorts.configuredOpenSearchPort() + ")");
+        OpenSearchAvailability.require(reachable, TestPorts.configuredOpenSearchPort(), getClass().getSimpleName());
     }
 
     @AfterAll

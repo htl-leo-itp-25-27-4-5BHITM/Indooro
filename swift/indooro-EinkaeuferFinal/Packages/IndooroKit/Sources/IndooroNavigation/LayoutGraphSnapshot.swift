@@ -42,8 +42,8 @@ public struct LayoutGraphSnapshot: Sendable {
     public init(revision: Int, layout: LayoutData) {
         self.init(
             revision: revision,
-            gridWidth: Int(layout.gridSize.width),
-            gridHeight: Int(layout.gridSize.height),
+            gridWidth: layout.gridSize.columns,
+            gridHeight: layout.gridSize.rows,
             elements: layout.elements
         )
     }

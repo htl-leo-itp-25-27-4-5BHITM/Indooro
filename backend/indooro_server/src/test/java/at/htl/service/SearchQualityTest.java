@@ -1,5 +1,6 @@
 package at.htl.service;
 
+import at.htl.testsupport.OpenSearchAvailability;
 import at.htl.model.Category;
 import at.htl.model.Product;
 import at.htl.repository.CategoryRepository;
@@ -13,7 +14,6 @@ import io.quarkus.test.junit.TestProfile;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -156,12 +156,7 @@ class SearchQualityTest {
 
     @BeforeEach
     void requireOpenSearch() {
-        if (!reachable && isCi()) {
-            fail("OpenSearch not reachable on localhost:" + SearchQualityData.configuredPort()
-                    + " - SearchQualityTest must not be skipped in CI. Check the OpenSearch service of job backend-test.");
-        }
-        Assumptions.assumeTrue(reachable,
-                "OpenSearch not reachable - SearchQualityTest skipped (localhost:" + SearchQualityData.configuredPort() + ")");
+        OpenSearchAvailability.require(reachable, SearchQualityData.configuredPort(), getClass().getSimpleName());
     }
 
     @AfterAll
@@ -309,10 +304,6 @@ class SearchQualityTest {
         } catch (Exception ignored) {
             // Testindex existiert nicht oder OpenSearch ist nicht erreichbar: nichts zu loeschen.
         }
-    }
-
-    private static boolean isCi() {
-        return "true".equalsIgnoreCase(System.getenv("CI"));
     }
 
     private static boolean isReachable(String host, int port) {

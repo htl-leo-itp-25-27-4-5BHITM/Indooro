@@ -13,7 +13,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-01 port-navigation-core-to-linux | 22 | 18 | 4 | 0 | 0 |
 | EP-02 define-spatial-store-model | 39 | 37 | 1 | 0 | 1 |
 | EP-03 extend-recording-format-provenance | 32 | 32 | 0 | 0 | 0 |
-| EP-04 fix-positioning-pipeline-defects | 31 | 25 | 0 | 3 | 3 |
+| EP-04 fix-positioning-pipeline-defects | 31 | 27 | 0 | 1 | 3 |
 | EP-05 add-positioning-strategy-interface | 27 | 25 | 2 | 0 | 0 |
 | EP-08 add-simulation-lab-core | 30 | 30 | 0 | 0 | 0 |
 | EP-09 add-positioning-benchmark-harness | 34 | 34 | 0 | 0 | 0 |
@@ -23,12 +23,12 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-13 add-floorplan-vector-import | 22 | 21 | 1 | 0 | 0 |
 | EP-15 add-catalog-import-sessions | 27 | 27 | 0 | 0 | 0 |
 | EP-17 evaluate-beacon-plans-by-simulation | 26 | 26 | 0 | 0 | 0 |
-| EP-19 add-layout-underlay-calibration | 8 | 7 | 0 | 0 | 1 |
+| EP-19 add-layout-underlay-calibration | 8 | 8 | 0 | 0 | 0 |
 | EP-20 add-layout-save-concurrency-and-history | 12 | 12 | 0 | 0 | 0 |
 | EP-21 add-catalog-stable-product-key | 20 | 20 | 0 | 0 | 0 |
 | EP-22 add-belegplan-pdf-catalog-import | 27 | 25 | 0 | 2 | 0 |
-| EP-23 add-editor-bulk-editing-and-templates | 25 | 24 | 0 | 0 | 1 |
-| EP-24 add-editor-route-preview | 14 | 12 | 0 | 1 | 1 |
+| EP-23 add-editor-bulk-editing-and-templates | 25 | 25 | 0 | 0 | 0 |
+| EP-24 add-editor-route-preview | 14 | 13 | 0 | 0 | 1 |
 | EP-25 unify-ble-channel-model | 18 | 18 | 0 | 0 | 0 |
 | EP-26 add-simulation-sensitivity-studies | 26 | 26 | 0 | 0 | 0 |
 | EP-27 add-motion-simulation-for-pdr | 23 | 23 | 0 | 0 | 0 |
@@ -38,12 +38,16 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-38 optimize-shopping-route-order | 25 | 25 | 0 | 0 | 0 |
 | EP-40 add-guidance-instructions-model | 40 | 32 | 4 | 3 | 1 |
 | EP-41 add-offline-store-package | 28 | 26 | 2 | 0 | 0 |
-| EP-42 improve-product-search-relevance | 16 | 14 | 0 | 0 | 2 |
-| EP-44 add-product-availability-and-relocation | 39 | 37 | 0 | 0 | 2 |
+| EP-42 improve-product-search-relevance | 16 | 15 | 0 | 0 | 1 |
+| EP-44 add-product-availability-and-relocation | 39 | 39 | 0 | 0 | 0 |
+| EP-45 add-offers-and-promotion-placements | 33 | 33 | 0 | 0 | 0 |
 | EP-47 add-privacy-and-retention-controls | 20 | 20 | 0 | 0 | 0 |
+| EP-49 add-store-staff-roles | 19 | 12 | 0 | 1 | 6 |
 | EP-50 unify-api-error-model | 19 | 19 | 0 | 0 | 0 |
 | EP-51 add-backend-observability | 28 | 28 | 0 | 0 | 0 |
 | EP-52 add-layout-publish-workflow | 14 | 14 | 0 | 0 | 0 |
+| EP-53 add-beacon-plan-review-ui | 19 | 18 | 0 | 0 | 1 |
+| EP-54 add-editor-undo-redo-and-autosave | 12 | 12 | 0 | 0 | 0 |
 | EP-56 add-admin-ui-e2e-suite | 10 | 4 | 6 | 0 | 0 |
 | EP-58 add-synthetic-store-generator | 21 | 21 | 0 | 0 | 0 |
 | EP-59 add-crowd-and-body-shadowing-simulation | 19 | 19 | 0 | 0 | 0 |
@@ -55,24 +59,38 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-67 add-contract-compatibility-check | 16 | 16 | 0 | 0 | 0 |
 | EP-68 add-backend-property-tests | 16 | 14 | 0 | 2 | 0 |
 | EP-69 add-swift-core-property-and-fuzz-tests | 20 | 18 | 0 | 0 | 2 |
-| EP-70 add-routing-and-search-performance-benchmarks | 28 | 25 | 0 | 0 | 3 |
-| EP-71 add-local-dev-stack | 14 | 10 | 3 | 0 | 1 |
+| EP-70 add-routing-and-search-performance-benchmarks | 28 | 26 | 0 | 0 | 2 |
+| EP-71 add-local-dev-stack | 14 | 11 | 3 | 0 | 0 |
 | EP-72 add-demo-store-seed | 9 | 9 | 0 | 0 | 0 |
 | EP-73 add-store-entrance-detection | 12 | 9 | 1 | 0 | 2 |
-| EP-83 wire-generated-store-families-into-benchmark-corpus | 16 | 15 | 0 | 0 | 1 |
+| EP-74 add-ios-offline-store-package-client | 30 | 21 | 3 | 2 | 4 |
+| EP-78 add-ios-guidance-banner-ui | 25 | 16 | 9 | 0 | 0 |
+| EP-79 add-shopper-list-refresh-by-ids | 25 | 18 | 3 | 2 | 2 |
+| EP-80 add-ios-offer-stop-in-route | 25 | 14 | 3 | 3 | 5 |
+| EP-83 wire-generated-store-families-into-benchmark-corpus | 16 | 16 | 0 | 0 | 0 |
 | EP-86 add-backend-integration-tests-with-postgres-in-ci | 15 | 15 | 0 | 0 | 0 |
-| EP-92 make-backend-tests-port-safe | 16 | 12 | 3 | 0 | 1 |
-| EP-95 fix-ops-script-test-discovery | 5 | 3 | 0 | 0 | 2 |
-| EP-96 improve-search-compound-query-matching | 6 | 3 | 0 | 0 | 3 |
+| EP-92 make-backend-tests-port-safe | 16 | 13 | 3 | 0 | 0 |
+| EP-95 fix-ops-script-test-discovery | 5 | 5 | 0 | 0 | 0 |
+| EP-96 improve-search-compound-query-matching | 6 | 6 | 0 | 0 | 0 |
 | EP-97 accept-readiness-enum-additions-in-contract-ledger | 12 | 7 | 5 | 0 | 0 |
+| EP-98 fix-remaining-doc-path-drift | 5 | 4 | 0 | 0 | 1 |
 | EP-99 fix-pdf-export-long-product-ids | 8 | 8 | 0 | 0 | 0 |
-| EP-100 split-admin-ui-bundle-by-route | 9 | 6 | 0 | 0 | 3 |
+| EP-100 split-admin-ui-bundle-by-route | 9 | 8 | 0 | 0 | 1 |
 | EP-101 evaluate-continuous-truth-in-positioning-lab | 16 | 16 | 0 | 0 | 0 |
 | EP-102 add-swift-spatial-conformance-runner | 13 | 11 | 0 | 0 | 2 |
-| EP-103 stabilize-beacon-lab-tests-under-load | 6 | 4 | 0 | 0 | 2 |
-| **Total** | 1200 | 1118 | 36 | 11 | 35 |
+| EP-103 stabilize-beacon-lab-tests-under-load | 6 | 5 | 0 | 0 | 1 |
+| EP-104 fix-layout-decoding-number-overflow | 16 | 15 | 0 | 1 | 0 |
+| EP-105 fix-recording-marker-combining-scalars | 4 | 4 | 0 | 0 | 0 |
+| EP-106 ignore-layout-elements-without-coordinates | 7 | 7 | 0 | 0 | 0 |
+| EP-108 bound-pdf-parsing-time-and-memory | 17 | 17 | 0 | 0 | 0 |
+| EP-109 ignore-non-positive-element-sizes-in-ios-graph | 5 | 5 | 0 | 0 | 0 |
+| EP-110 complete-compound-word-list-for-common-products | 9 | 8 | 0 | 1 | 0 |
+| EP-111 split-editor-shared-contracts-chunk | 10 | 8 | 0 | 0 | 2 |
+| EP-113 bound-code-built-element-geometry-in-ios-graph | 8 | 8 | 0 | 0 | 0 |
+| EP-115 extract-search-quality-availability-decision | 5 | 4 | 0 | 0 | 1 |
+| **Total** | 1474 | 1362 | 54 | 18 | 40 |
 
-Not yet recorded: none (all 60 backlog changes with status `merged` or `merged-open-human-tasks` have a section)
+Not yet recorded: none (all backlog changes with status `merged` or `merged-open-human-tasks` listed in the summary have a section; the 17 changes EP-45, EP-49, EP-53, EP-54, EP-74, EP-78, EP-79, EP-80, EP-98, EP-104, EP-105, EP-106, EP-108, EP-109, EP-110, EP-111 and EP-113 were added by the scenario-matrix run of 2026-12-07)
 
 ## EP-01 port-navigation-core-to-linux
 
@@ -207,8 +225,8 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-04 | Positioning quality targets are explicit | Position estimate is stable enough | partial: IndooroNavigationTests/NavigationReplayTests::testStationaryBetweenTwoEquidistantStopsNeverReroutesOrSwitchesStop replays 60 s standing and asserts reroutes, jumps, low-confidence toggles and p95 lag < 3 m; no stationary-jitter metric is compared with a committed baseline value |
 | EP-04 | Positioning quality targets are explicit | Position quality is insufficient | IndooroPositioningTests/PositioningEngineTests::testLowConfidenceIsPublishedButNotTrusted; IndooroNavigationTests/NavigationSessionTests::testLowConfidenceForTenSecondsAtSixMetersCausesNoReroute |
 | EP-04 | Positioning pipeline parameters have documented defaults | A tuning value is changed | IndooroNavigationTests/BeaconMeasurementStoreTests::testDocumentedPositioningDefaultsArePinned (0.35 s, 1.2 s, 2.0 s stale, 6.0 s hold, 3 beacons, 0.35 to 11 m, 2.8, -72 dBm, 2.0 s time constant, 3 for tracking), ::testTimeConstantDefaults; a changed value fails the test and is the delta; the "one place plus delta" wording is a review rule |
-| EP-04 | Positioning pipeline parameters have documented defaults | Removed tuning values are gone | **fehlt** (no test or script searches `StabilizedNavigationConfig` for the removed values: display smoothing, accuracy blend, jump clamp, map-matcher weight, prediction, reroute cooldown, minimum reroute movement, route replacement relevance) |
-| EP-04 | RSSI samples are windowed and filtered per beacon | Five noisy samples | **fehlt** (no test feeds -70, -72, -90, -71, -55 into `RSSISampleBuffer`/`processRSSIWindow` and asserts that min and max are dropped and the mean of -72, -71, -70 is used; ReferenceRSSITests only records samples for the reference byte) |
+| EP-04 | Positioning pipeline parameters have documented defaults | Removed tuning values are gone | **NEW** IndooroNavigationTests/RemovedTuningValuesTests "testNoRemovedTuningValueExistsInTheConfig" (walks every stored property of `StabilizedNavigationConfig` and its groups by reflection; fails on display update/smoothing, accuracy blend, jump clamp, map-matcher, prediction, reroute cooldown, reroute movement, route replacement relevance names; sanity-checks that the walk reaches current values) |
+| EP-04 | RSSI samples are windowed and filtered per beacon | Five noisy samples | **NEW** IndooroNavigationTests/RSSIWindowFilterTests "testFiveNoisySamplesDropMinAndMaxAndAverageTheRest" (-70, -72, -90, -71, -55 via `RSSISampleBuffer` and `PositioningPipeline.tick`: mean -71, distance for -71 dBm, quality from the three kept samples) and "testFewerThanFiveSamplesAreNotTrimmed" |
 | EP-04 | RSSI samples are windowed and filtered per beacon | Beacon disappears | IndooroNavigationTests/BeaconMeasurementStoreTests::testStaleMeasurementsExpireAndResetFilter (filter re-initialised after expiry); IndooroPositioningTests/PositioningEngineTests::testStaleBeaconsDropOutAndTrustIsLost (activeBeaconCount 0) |
 | EP-04 | RSSI samples are windowed and filtered per beacon | Step response does not depend on the update rate | IndooroNavigationTests/TimeConstantFilterTests::testStepResponseIs632PercentAfterOneTau (-76.32 within 0.01), ::testRateIndependence (1 x 2.0 s versus 4 x 0.5 s) |
 | EP-04 | iBeacon ranging measurements are stabilized | Accuracy jumps from 2 m to 8 m | IndooroNavigationTests/BeaconMeasurementStoreTimeConstantTests::testRangingJumpFollowsTheLogDomainTimeConstant (formula and 3.45 m within 0.01; defined in BeaconMeasurementStoreTests.swift), ::testRangingJumpHasNoStepLimitOrSecondBlend |
@@ -534,7 +552,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 |---|---|---|---|
 | EP-19 | Underlay can be aligned to the grid by two reference points | Two reference points place the plan | admin-ui/src/editor/underlayAlignment.test.ts "places an unrotated plan (0 degree scenario)" (scale 0.05, rotation 0, both pixels map to grid (10,20) and (50,20)); admin-ui/tests/browser/editor-underlay.spec.ts "reference alignment saves scale, rotation and offset with one PUT" (other numbers, UI path) |
 | EP-19 | Underlay can be aligned to the grid by two reference points | Rotated plan | admin-ui/src/editor/underlayAlignment.test.ts "computes a 90 degree clockwise rotation" (scale 0.1, 90, (100,0) maps to (0,10)) |
-| EP-19 | Underlay can be aligned to the grid by two reference points | Layout document untouched | partial: admin-ui/tests/browser/editor-underlay.spec.ts "reference alignment saves scale, rotation and offset with one PUT" asserts exactly one underlay PUT body; the route mock answers every layout save with 404 but no test asserts that no layout request or layout version is created |
+| EP-19 | Underlay can be aligned to the grid by two reference points | Layout document untouched | admin-ui/tests/browser/editor-underlay.spec.ts "reference alignment sends no layout write: the layout document and its versions stay untouched" (records every non-GET `/api/` request: exactly `PUT /api/stores/store-1/layout/underlay`, no layout version POST, Rückgängig stays disabled); admin-ui/tests/browser/editor-underlay.spec.ts "reference alignment saves scale, rotation and offset with one PUT" (one underlay PUT body) |
 | EP-19 | Underlay can be aligned to the grid by two reference points | Distance-only calibration unchanged | admin-ui/tests/browser/editor-underlay.spec.ts "store underlay upload, calibration, alignment and reload" (default mode Entfernung, saves scale 0.1 only); admin-ui/src/editor/underlay.test.ts "two-point calibration yields meters per pixel and rejects zero distance" |
 | EP-19 | Reference alignment is validated and checked | Reference points too close | admin-ui/src/editor/underlayAlignment.test.ts "rejects invalid input with German messages" (message text of (5,5) and (5.4,5)); admin-ui/tests/browser/editor-underlay.spec.ts "reference alignment rejects close points and reports the check point" (alert shown, no PUT) |
 | EP-19 | Reference alignment is validated and checked | Check point agrees | admin-ui/tests/browser/editor-underlay.spec.ts "reference alignment rejects close points and reports the check point" ("Abweichung am Kontrollpunkt: 0,00 m", no "Warnung"); admin-ui/src/editor/underlayAlignment.test.ts "reports the third point residual (0 and 1.2 m)" |
@@ -641,7 +659,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-23 | Editor copies and pastes elements without creating invalid duplicates | Product bindings are not copied | admin-ui/src/editor/selection.test.ts "prepareCopies drops product bindings and takes the lowest unused sections per code" (no `layoutCode`/`productPositions` on the copy, original keeps both); admin-ui/tests/browser/editor-multiselect.spec.ts "copy and paste keeps shelf addresses unique and drops product bindings" |
 | EP-23 | Editor copies and pastes elements without creating invalid duplicates | Anchors keep unique ids | admin-ui/src/editor/selection.test.ts "prepareCopies allocates unique A<n> anchors across the batch" (A1, A2 exist: A3, A4; no `anchor-duplicate`); admin-ui/tests/browser/editor-multiselect.spec.ts "Ctrl+D duplicates a group; beacons are skipped with a message, anchors get new ids" |
 | EP-23 | Editor copies and pastes elements without creating invalid duplicates | Beacons are skipped | admin-ui/src/editor/selection.test.ts "prepareCopies skips and counts beacons"; admin-ui/tests/browser/editor-multiselect.spec.ts "Ctrl+D duplicates a group; beacons are skipped with a message, anchors get new ids" ("1 Beacon wurde nicht kopiert.", no beacon added) |
-| EP-23 | Editor copies and pastes elements without creating invalid duplicates | Element limit | partial: admin-ui/src/editor/planImport.test.ts "createMany clamps to the grid and rejects the whole batch on a repeated ID or the 5000 limit" asserts the model rejects a batch at 5000 elements; the paste path (4 999 + 2 copies), the unchanged document and the message "Limit von 5000 Elementen erreicht." (LayoutEditor.tsx line 218) are not asserted |
+| EP-23 | Editor copies and pastes elements without creating invalid duplicates | Element limit | admin-ui/src/editor/planImport.test.ts "createMany clamps to the grid and rejects the whole batch on a repeated ID or the 5000 limit" (model); admin-ui/tests/browser/editor-multiselect.spec.ts "pasting two copies into a layout of 4999 elements is refused with the limit message and changes nothing" (4 999 elements, copy 2 shelves, paste: "Limit von 5000 Elementen erreicht.", Rückgängig and Entwurf speichern disabled, still 4999 layers, no save request) |
 | EP-23 | Editor copies and pastes elements without creating invalid duplicates | Group at the border | admin-ui/src/editor/selection.test.ts "prepareCopies keeps a group inside the grid at the border and at a corner" (x clamped, original relative positions) |
 | EP-23 | Editor inserts numbered shelf rows from templates | Wall shelf with numbering | admin-ui/src/editor/shelfTemplates.test.ts "wall shelf with numbering" (4 shelves 3 x 1, x step 3, 510/1 to 510/4, meter 1 to 4, rotation 0); admin-ui/tests/browser/editor-multiselect.spec.ts "template insertion creates a numbered wall shelf as one undo step" |
 | EP-23 | Editor inserts numbered shelf rows from templates | Gondola numbering across both sides | admin-ui/src/editor/shelfTemplates.test.ts "gondola numbering runs across both rows" (520/5 to 520/10, row 1 at y+1); admin-ui/tests/browser/editor-multiselect.spec.ts "gondola template inserts two numbered rows" |
@@ -670,7 +688,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-24 | Targets that cannot be reached from the start are listed | Region cut off by a wall | admin-ui/tests/browser/editor-route-preview.spec.ts "closing the aisle by changing the wall ... lists the cut-off shelves" (two list items "nicht erreichbar", two dashed `.le-route-unreachable-box`); admin-ui/src/editor/routePreview.test.ts "unreachable targets: cut-off shelf and shelf without access are listed, reachable ones not" |
 | EP-24 | Targets that cannot be reached from the start are listed | Everything reachable | admin-ui/tests/browser/editor-route-preview.spec.ts (panel contains "Alle Ziele erreichbar" before the wall is changed); admin-ui/src/editor/routePreview.test.ts "everything reachable gives an empty list" |
 | EP-24 | The preview follows the draft and is never stale | Closing the aisle | admin-ui/tests/browser/editor-route-preview.spec.ts "closing the aisle by changing the wall replaces the path with Kein Weg ..."; admin-ui/src/editor/routePreview.test.ts "computeRoutePreview: closing the aisle changes the result to no route for the new geometry" |
-| EP-24 | The preview follows the draft and is never stale | Fast drag | **fehlt** (no test covers the worker path of `useRoutePreview` (one request in flight, replies for superseded input dropped); only the inline compute is tested) |
+| EP-24 | The preview follows the draft and is never stale | Fast drag | **NEW** admin-ui/src/editor/useRoutePreview.test.ts "fast drag: with a large layout only the result for the last input is shown, one request in flight, stale replies dropped" (worker path with a fake Worker; the test existed since 83b70d51 but the row was not updated) |
 | EP-24 | The route rule is checked by a shared fixture | Fixture runs in CI | admin-ui/src/editor/routePreview.test.ts "every fixture case gives the expected status, ..." and "fixture has the schema, the penalty and at least eight hand-derived cases" (`npm test` in admin-ui) |
 | EP-24 | The route rule is checked by a shared fixture | Wrong expectation fails | admin-ui/src/editor/routePreview.test.ts "a changed turn penalty makes fixture cases fail by id (the fixture pins the rule)" |
 
@@ -956,7 +974,7 @@ Status merged-open-human-tasks. Quelle: Audit scenario-audit-2026-12-06*.md, Sti
 | EP-42 | Search quality is an enforced gate with per-kind floors | Baseline is raised deliberately | partial (process): the comparison reads `baseline.json`, so a raised file is the new floor (SQB::anEmptySkeletonHasNoValuesAndTheCommittedBaselineHas, ::aKindMissingFromTheBaselineIsReportedInsteadOfIgnored); "in the same commit with a message" is a review rule, not testable |
 | EP-42 | Search quality is an enforced gate with per-kind floors | Ranking position is pinned | SQM::top1HitAndMiss, ::top1MissInSecondPlaceLowersTheQueryMrrToOneHalf; SQB::aPinnedTop1MissLowersTheTop1RateBelowTheFloor (**NEW**) |
 | EP-42 | Search quality is an enforced gate with per-kind floors | Query data is consistent | SQD::everyRelevantAndTop1IdExistsInACatalogueFile, ::everyKindHasAtLeastFiveQueries, ::threeAndFourColumnRowsBothParse, ::extraProductIdsAreUniqueAndStartAt9001 |
-| EP-42 | Search quality is an enforced gate with per-kind floors | OpenSearch is not reachable | partial: skip locally / fail in CI is `SQT.requireOpenSearch` plus `isCi()`; no test drives the two branches: both are private instance code reading `System.getenv("CI")` and the probe result directly, without a seam (unlike `PostgresAvailabilityCondition.decide`, tested in testsupport/PostgresAvailabilityConditionTest); needs a small extraction in test infrastructure |
+| EP-42 | Search quality is an enforced gate with per-kind floors | OpenSearch is not reachable | **NEW** (EP-115) testsupport/OpenSearchAvailabilityTest::reachableRunsWithAnyCiValue, ::unreachableWithoutCiIsSkippedWithReasonNamingThePort, ::unreachableInCiFailsWithPortAndClassName, ::requireFailsForFailDecisionAsAssertionFailure, ::requireAbortsForSkipDecision, ::requireReturnsForRunDecision; SQT and the 15 other OpenSearch classes call `OpenSearchAvailability.require` |
 | EP-42 | Search quality is an enforced gate with per-kind floors | CI port is used | SQD::portFallsBackToStoreIsolationVariable, ::qualityPortWinsOverFallback, ::defaultPortIs9201AndBlankValuesAreIgnored |
 | EP-42 | German compound words in a query match their parts | Compound query finds separate words | SQT::measureSearchQuality (query "Vollmilchschokolade", kind compound-query, relevant 9001, gated by the per-kind baseline; OpenSearch-gated); IDX::decompoundFilterIsADictionaryDecompounderWithInjectedWordList, ::nameCompoundSubfieldUsesTheCompoundAnalyzers |
 | EP-42 | German compound words in a query match their parts | Part query finds a compound | SQT::measureSearchQuality ("wasser" is a baseline query, kind compound); **NEW** PartQueryCompoundRankingTest::mineralwasserIsReturnedAndRanksAboveAProductThatMatchesOnlyThroughNameParts (OpenSearch-gated; index with word list `mineral`, `wasser` as in the GIVEN; fails when the `name.compound` clause is off) |
@@ -990,7 +1008,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-44 | Availability changes are audited and tolerate transport failure | OpenSearch down | resource/admin/AdminProductAvailabilityResourceTest::openSearchDownAnswers503WithUnknownRows, ::lookupFailureAnswers503 |
 | EP-44 | Whole-document product writes keep availability | Spreadsheet re-import | service/ProductAvailabilityOpenSearchTest::wholeDocumentWritesKeepAvailabilityAndIgnoreRequestValues (bulk import: price updated, still UNAVAILABLE); service/OpenSearchCarryOverAvailabilityTest::indexProductsCopiesPerProductInOneLookup |
 | EP-44 | Whole-document product writes keep availability | Request body tries to set availability | service/ProductAvailabilityOpenSearchTest::wholeDocumentWritesKeepAvailabilityAndIgnoreRequestValues; service/OpenSearchCarryOverAvailabilityTest::indexProductCopiesStoredFieldsAndIgnoresRequestValues, ::productWithoutStoredAvailabilityStaysWithoutIt |
-| EP-44 | Whole-document product writes keep availability | Rollback after an availability change | partial: admin/catalogimport/CatalogHashAvailabilityTest::documentHashIgnoresTheFourAvailabilityFields, ::catalogHashIgnoresTheFourAvailabilityFields (so rollback does not skip the row as edited); no test rolls a session back over a product marked UNAVAILABLE |
+| EP-44 | Whole-document product writes keep availability | Rollback after an availability change | admin/catalogimport/CatalogImportRollbackAvailabilityOpenSearchTest::rollbackRestoresThePriceAndKeepsTheProductUnavailableWithoutSkippingTheRow (real OpenSearch: price restored, product still UNAVAILABLE, row not skipped), ::rollbackOfACreatedProductThatWasMarkedUnavailableDeletesItAndDoesNotSkipIt; admin/catalogimport/CatalogHashAvailabilityTest::documentHashIgnoresTheFourAvailabilityFields, ::catalogHashIgnoresTheFourAvailabilityFields |
 | EP-44 | Whole-document product writes keep availability | Shelf change by import keeps the relocation | service/ProductAvailabilityOpenSearchTest::reimportThatMovesTheHomeShelfKeepsTheRelocation |
 | EP-44 | The index mapping contains the availability fields | Existing index without the fields | service/ProductAvailabilityOpenSearchTest::mappingIsAddedToAnIndexCreatedWithoutTheFields; service/ProductIndexDefinitionTest::availabilityFieldsAreMapped |
 | EP-44 | The index mapping contains the availability fields | Type clash | service/OpenSearchProductMappingTest::clashingTypeOfAnAvailabilityFieldFailsNamingTheField, ::dateFieldWithKeywordTypeClashes |
@@ -1002,7 +1020,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-44 | Product documents may record availability and a temporary relocation | Available product has no new response keys | model/ProductAvailabilityJsonTest::untouchedProductSerialisesWithoutTheFourKeys; resource/ProductStoreReadTest::publicReadsReturnTheShopperViewOfRelocatedAndUnavailableProducts (list entry 2 has no `availability`, no `availabilityUpdatedAt`) |
 | EP-44 | Product documents may record availability and a temporary relocation | Unknown stored status is treated as available | service/ProductAvailabilityTest::shopperViewOfUnknownStatusIsAvailable |
 | EP-44 | Public product reads show relocated products at their current place | Relocated product in a public read | resource/ProductStoreReadTest::publicReadsReturnTheShopperViewOfRelocatedAndUnavailableProducts (`GET /api/products/12`, search and list); service/ProductAvailabilityTest::shopperViewOfRelocatedSwapsLayoutCodeAndDoesNotMutateTheInput |
-| EP-44 | Public product reads show relocated products at their current place | Relocated product in the admin read | partial: model/ProductAvailabilityJsonTest::roundTripWithTheFourFields keeps home code and `relocatedLayoutCode` in the stored document; no test calls `GET /api/admin/products/{id}` and asserts the unchanged fields |
+| EP-44 | Public product reads show relocated products at their current place | Relocated product in the admin read | resource/admin/AdminProductRelocatedReadOpenSearchTest::adminReadReturnsTheStoredHomeShelfAndTheRelocationTarget (`GET /api/admin/products/12`: `layoutCode` 310/1/1/1, `relocatedLayoutCode` 520/2/3/1, availability RELOCATED, real OpenSearch); ::publicReadOfTheSameProductShowsTheRelocationTargetAsLayoutCode |
 | EP-44 | Public product reads show relocated products at their current place | Unavailable product is still found | resource/ProductStoreReadTest::publicReadsReturnTheShopperViewOfRelocatedAndUnavailableProducts (search result with UNAVAILABLE, DISCONTINUED, home code) |
 | EP-44 | Public product reads show relocated products at their current place | Damaged relocation | service/ProductAvailabilityTest::shopperViewOfRelocatedWithoutTargetIsAvailableAtHome |
 | EP-44 | Public product reads can fetch several products by id | Refresh the places of a list | resource/ProductByIdsTest::returnsTheShopperViewAndOmitsUnknownIdsInRequestOrder; service/ProductAvailabilityOpenSearchTest::adminFilterTotalsAndShopperByIds (ids 4, 5, 99) |
@@ -1422,7 +1440,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-70 | Relative budgets bound the growth of work with input size | Super-linear growth fails | perf/PerfBudgetsTest::superLinearGrowthFailsAndNamesBothScenarios (ratio 200, both scenarios named) |
 | EP-70 | Routing substrate work is counted by an optional counter without behaviour change | Counter does not change the model | admin/readiness/SpatialModelWorkBenchmarkTest::counterDoesNotChangeTheModelForEveryVectorLayout (blocked, walkable, components, entrance cells; at least 40 vector layouts), ::accessWithCounterEqualsAccessWithout |
 | EP-70 | Routing substrate work is counted by an optional counter without behaviour change | Flood fill visits each walkable cell once | admin/readiness/SpatialModelWorkBenchmarkTest::floodFillVisitsEachWalkableCellOnce (`floodPops` = W, `neighbourChecks` = 4 W) |
-| EP-70 | Routing substrate work is counted by an optional counter without behaviour change | Same seed, same counts | partial: admin/readiness/SpatialModelWorkBenchmarkTest::sameSeedGivesSameCountsInOneJvm compares two derivations inside one JVM; two separate JVM runs are not compared (the committed `budgets.json` values being met in CI runs is indirect evidence) |
+| EP-70 | Routing substrate work is counted by an optional counter without behaviour change | Same seed, same counts | admin/readiness/SpatialModelWorkBenchmarkTest::sameSeedGivesTheCountsPinnedAsLiterals (counts of the 120 by 90 layout with the fixed seed pinned as literals, so every JVM run must reproduce the same numbers), ::sameSeedGivesSameCountsInOneJvm |
 | EP-70 | Routing substrate work is counted by an optional counter without behaviour change | Accidental quadratic step | admin/readiness/SpatialModelWorkBenchmarkTest::derive100x100 / derive300x300 / derive1000x1000 gate absolute budgets, relative rules `routing.derive.floodPops.linear` and `routing.derive.footprintCells.linear` in `src/test/resources/perf/budgets.json` run in `@AfterAll`; rule logic: perf/PerfBudgetsTest::superLinearGrowthFailsAndNamesBothScenarios; no test injects a quadratic step |
 | EP-70 | Search request structure is budgeted independent of the query length | Clause count does not depend on the number of words | service/SearchQueryShapeBenchmarkTest::clausesAndDepthDoNotDependOnTheNumberOfWords (1, 4, 12 words equal `clauses` and `maxDepth`); budget rules `search.queryShape.clauses.flat`, `.maxDepth.flat` |
 | EP-70 | Search request structure is budgeted independent of the query length | New clause is visible | service/SearchQueryShapeBenchmarkTest::oneWord / fourWords / twelveWords gate `clauses` with `max` equal to `recorded` in `budgets.json`; mechanism: perf/PerfBudgetsTest::regressionMessageNamesScenarioMetricAndNumbers; no test adds a clause |
@@ -1447,7 +1465,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 |---|---|---|---|
 | EP-71 | One command starts the local dependencies | Clean machine | Lokal 5.1 (stack.sh up needs Docker); script parts: scripts/dev/test_stack_files.py::StackScript::test_init_generates_env, ::test_status_exit_code_follows_services |
 | EP-71 | One command starts the local dependencies | Service does not become ready | scripts/dev/test_stack_files.py::StackScript::test_up_timeout_names_service_and_log_command |
-| EP-71 | One command starts the local dependencies | Base compose file still works alone | partial: scripts/dev/test_stack_files.py::ComposeOverride::test_compose_config_valid (override file); the unchanged base docker-compose.yml is not asserted |
+| EP-71 | One command starts the local dependencies | Base compose file still works alone | scripts/dev/test_stack_files.py::ComposeOverride::test_base_compose_config_valid_alone (`docker compose -f docker-compose.yml config -q` succeeds; skipped without docker), ::test_base_compose_has_no_dev_override_content (base file defines neither the override postgres service nor `STACK_PG_PORT`); the literal `git diff --stat` clause is a review check of the original change, not a test |
 | EP-71 | No secret is stored in the repository | Init does not overwrite | scripts/dev/test_stack_files.py::StackScript::test_init_keeps_existing_env |
 | EP-71 | No secret is stored in the repository | Init output is value-free | scripts/dev/test_stack_files.py::StackScript::test_init_generates_env |
 | EP-71 | No secret is stored in the repository | A literal secret is caught | scripts/dev/test_stack_files.py::SecretFreeFiles::test_scan_catches_a_literal, ::test_no_literal_secret_values |
@@ -1502,7 +1520,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
 | EP-83 | Generated store families are committed corpus data that reproduce byte for byte | Reproduction | tools/sim-lab/tests/bench/test_corpus_families.py::test_committed_families_audit_and_verify (marker `corpus`; `verify_families` on the committed files), tools/sim-lab/tests/bench/test_families.py::test_build_is_deterministic_and_writes_the_documented_files |
-| EP-83 | Generated store families are committed corpus data that reproduce byte for byte | Archetype file changed | partial: tools/sim-lab/tests/bench/test_families.py::test_verify_passes_and_exits_5_after_one_changed_byte and ::test_cli_exit_codes (exit 5, names the changed file) change a committed output file; no test edits an archetype value without rebuilding |
+| EP-83 | Generated store families are committed corpus data that reproduce byte for byte | Archetype file changed | tools/sim-lab/tests/bench/test_families.py::test_verify_exits_5_when_one_archetype_value_is_edited_without_rebuilding (one value `blockLengthM` of the discounter archetype changed in a copied archetype directory, committed outputs untouched: `verify_families` raises exit 5 naming a differing file); ::test_verify_passes_and_exits_5_after_one_changed_byte and ::test_cli_exit_codes (changed committed output file) |
 | EP-83 | Generated store families are committed corpus data that reproduce byte for byte | No silent overwrite | tools/sim-lab/tests/bench/test_families.py::test_build_refuses_to_overwrite_without_force, ::test_cli_exit_codes (exit 2) |
 | EP-83 | Generated store families are committed corpus data that reproduce byte for byte | Planner target not reached | tools/sim-lab/tests/bench/test_families.py::test_planner_exit_2_is_accepted_and_recorded (`planTargetReached` false, coverage 71.4) |
 | EP-83 | The store-families suite is held out from tuning by structure | Shared layout id | tools/sim-lab/tests/bench/test_corpus_families.py::test_shared_layout_id_fails_and_is_named |
@@ -1557,7 +1575,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-92 | One rule resolves the OpenSearch port of every test class | Nothing set | testsupport/TestPortsTest::defaultsTo9201WhenNothingOrBlankIsSet, ::blankSpecificVariableFallsThroughToCiVariable |
 | EP-92 | One rule resolves the OpenSearch port of every test class | Invalid value | testsupport/TestPortsTest::invalidValuesNameTheVariable |
 | EP-92 | One rule resolves the OpenSearch port of every test class | Existing resolver tests stay valid | service/SearchQualityDataTest (unchanged, delegates to `TestPorts`) |
-| EP-92 | The Maven wrapper of the backend is executable in git | Fresh checkout | partial: scripts/ci/test_check_backend_test_ports.py::MainTest::test_real_repository_is_clean asserts git mode 100755 of `mvnw`; no test runs `./mvnw -v` |
+| EP-92 | The Maven wrapper of the backend is executable in git | Fresh checkout | scripts/ci/test_check_backend_test_ports.py::MainTest::test_mvnw_is_executable_and_runs (`os.access` X_OK and `./mvnw -v` exits 0 printing "Maven home"; skipped when the Maven distribution is neither cached nor downloadable), ::test_real_repository_is_clean (git mode 100755) |
 | EP-92 | The Maven wrapper of the backend is executable in git | Mode regression is caught | scripts/ci/test_check_backend_test_ports.py::MvnwModeTest::test_non_executable_fails_and_names_file |
 | EP-92 | A guard keeps the port rules in CI | Repository is clean | scripts/ci/test_check_backend_test_ports.py::MainTest::test_real_repository_is_clean |
 | EP-92 | A guard keeps the port rules in CI | Property removed | scripts/ci/test_check_backend_test_ports.py::TestPortPropertyTest::test_absent_fails, ::test_commented_out_fails (finding), ::MainExitCodeOnDirtyTreeTest::test_removed_test_port_property_exits_1_and_reports_it, ::test_commented_out_test_port_property_exits_1 (exit code 1 of `main`) |
@@ -1570,10 +1588,10 @@ Status merged. Quelle: Suche im Testcode, Test gelesen.
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
 | EP-95 | Ops script tests load under both discovery forms | Tests directory form | CI-Schritt: `.github/workflows/ci.yaml` step "Test ops scripts (tests directory form)" runs `python3 -I -m unittest discover -s scripts/ops/tests -p 'test_*.py'`; the six test modules insert `scripts/ops` into `sys.path` (test_backup_postgres.py and five more) |
-| EP-95 | Ops script tests load under both discovery forms | Both forms agree | partial: both forms run as separate CI steps and both must end OK; no step or test compares the two counts |
+| EP-95 | Ops script tests load under both discovery forms | Both forms agree | scripts/ops/tests/test_discovery.py::DiscoveryFormsTest::test_both_discovery_forms_report_the_same_test_count (counts the tests of `discover scripts/ops` and `discover -s scripts/ops/tests -p test_*.py` from the repository root in separate interpreters without running them, counts equal and above 0); both forms also run as separate CI steps |
 | EP-95 | Ops script tests load under both discovery forms | New test module with a bare import | CI-Schritt: the tests directory step fails with `ModuleNotFoundError` for a module without the bootstrap (behaviour of the step, no test) |
 | EP-95 | Compose files carry no obsolete version key | Obsolete key present | scripts/ops/tests/test_safety.py::ScriptSafetyTest::test_compose_files_have_no_version_key (fails per file and line, scans a non-vacuous file list) |
-| EP-95 | Compose files carry no obsolete version key | No warning | partial: scripts/ops/tests/test_safety.py::ScriptSafetyTest::test_compose_files_have_no_version_key asserts the cause (no `version:` line); no test runs `docker compose config` and checks the output for `is obsolete` |
+| EP-95 | Compose files carry no obsolete version key | No warning | scripts/ops/tests/test_discovery.py::ComposeObsoleteWarningTest::test_compose_config_prints_no_obsolete_warning (runs `docker compose -f docker-compose.yml config --no-interpolate -q`, exit 0, no `is obsolete` in stdout or stderr; skipped when Docker Compose v2 is missing); scripts/ops/tests/test_safety.py::ScriptSafetyTest::test_compose_files_have_no_version_key (the cause) |
 
 ## EP-96 improve-search-compound-query-matching
 
@@ -1581,12 +1599,12 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
-| EP-96 | Compound query terms must match all of their parts | One part is not enough | partial: service/OpenSearchSearchQueryTest::splitCompoundTermReplacesClause6cByAnAllPartsBool (one required match each for `erdbeer` and `joghurt`, boost 2 below the 4 of `name`); the top-3 rank is only in the aggregate hit@3 of kind `compound-query` (search-quality/queries.csv row `Erdbeerjoghurt,95`) in service/SearchQualityTest against baseline.json with tolerance 0.02, needs OpenSearch |
-| EP-96 | Compound query terms must match all of their parts | Order of the parts does not matter | partial: service/OpenSearchSearchQueryTest::mixedQueryGivesOneUnitPerPartAndPerUnsplitTerm (AND over parts of `vollmilchschokolade`), service/CompoundQuerySplitterTest::splitsTheCuratedCompoundsIntoTheirParts; no ranking test with "Schokolade Vollmilch 100g" and no row in queries.csv |
+| EP-96 | Compound query terms must match all of their parts | One part is not enough | service/CompoundQueryScenarioRankingTest::onePartIsNotEnoughProductWithBothPartsIsWithinTheFirstThree (real OpenSearch index with distractors: "S-BUDGET Joghurt Erdbeer 500g" is in the top 3 for "Erdbeerjoghurt" and ranks before the Joghurt-only and Erdbeeren-only products; skipped without OpenSearch on localhost, fails instead of skipping when `CI=true`); service/OpenSearchSearchQueryTest::splitCompoundTermReplacesClause6cByAnAllPartsBool (query shape) |
+| EP-96 | Compound query terms must match all of their parts | Order of the parts does not matter | service/CompoundQueryScenarioRankingTest::orderOfThePartsDoesNotMatterProductIsWithinTheFirstThree ("Vollmilchschokolade" finds "Schokolade Vollmilch 100g" within the top 3 on a real OpenSearch index; skipped without OpenSearch, fails when `CI=true`); service/OpenSearchSearchQueryTest::mixedQueryGivesOneUnitPerPartAndPerUnsplitTerm, service/CompoundQuerySplitterTest::splitsTheCuratedCompoundsIntoTheirParts |
 | EP-96 | Compound query terms must match all of their parts | Query without a splittable term is unchanged | service/OpenSearchSearchQueryTest::queryWithoutSplittableTermKeepsTheSingleCompoundMatch (boost 2, `milch 1l`) |
 | EP-96 | Compound query terms must match all of their parts | Term only partly covered by the word list | service/OpenSearchSearchQueryTest::termOnlyPartlyCoveredByTheListIsNotSplit; service/CompoundQuerySplitterTest::doesNotSplitWhatTheListCannotCoverCompletely |
 | EP-96 | Compound query terms must match all of their parts | Old index without the subfield | service/OpenSearchSearchQueryTest::oldIndexWithoutCompoundSubfieldHasNoCompoundClauseForASplitTerm |
-| EP-96 | Compound query terms must match all of their parts | Splitter failure | partial: service/CompoundQuerySplitterTest::loadWordsFailsOpenWithTheEmptySet and service/OpenSearchSearchQueryTest::throwingSplitterFallsBackToClause6cAndTheSearchSucceeds (single `name.compound` match, search succeeds); the one logged warning is not asserted |
+| EP-96 | Compound query terms must match all of their parts | Splitter failure | service/CompoundQuerySplitterFailureLogTest::unreadableWordListLogsExactlyOneWarningAndTheSearchUsesTheSingleCompoundMatch (exactly one WARNING record containing "Kompositaliste nicht lesbar" and the cause, search succeeds with the single `name.compound` match of boost 2); service/CompoundQuerySplitterTest::loadWordsFailsOpenWithTheEmptySet; service/OpenSearchSearchQueryTest::throwingSplitterFallsBackToClause6cAndTheSearchSucceeds |
 
 ## EP-97 accept-readiness-enum-additions-in-contract-ledger
 
@@ -1628,10 +1646,10 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
-| EP-100 | Route modules are loaded on demand | Entry chunk holds no page code | partial: admin-ui/tests/browser/lazy-routes.spec.ts "the Suspense fallback is an accessible status region while a route chunk loads" requests `assets/BeaconsPage-*.js` separately; `src/main.tsx` declares all twelve pages with `lazy(...)` (grep) and CI step `npm run check:bundle` gates `initialJS` at 300000; no test lists the entry's static imports from `dist/.vite/manifest.json` against the twelve page names |
+| EP-100 | Route modules are loaded on demand | Entry chunk holds no page code | admin-ui/src/mainLazyRoutes.test.ts "main.tsx imports none of the twelve pages statically and declares each as a lazy dynamic import" (source of the entry module: none of the twelve page modules is a static import, each is `lazy(() => import("./<Page>"))`; the manifest view of a build is the CI step `npm run check:bundle`); admin-ui/tests/browser/lazy-routes.spec.ts "the Suspense fallback is an accessible status region while a route chunk loads" (separate `assets/BeaconsPage-*.js` request) |
 | EP-100 | Route modules are loaded on demand | Deep link to a lazy route | admin-ui/tests/browser/lazy-routes.spec.ts "deep link to the lazy route beacons renders one heading and no console errors" (also products, store detail; one `h1`, fallback gone), "the Suspense fallback is an accessible status region while a route chunk loads" (fallback "Seite wird geladen" shown while the chunk is held) |
 | EP-100 | Initial JavaScript budget only goes down | Entry chunk grows | admin-ui/src/bundleGateCli.test.ts "exceeding a raw limit names the metric, size and limit and exits 1"; admin-ui/src/bundleGate.test.ts "initialJS and totalJS violations name the metric" |
-| EP-100 | Initial JavaScript budget only goes down | Budget file is edited upwards | partial: admin-ui/src/bundleGateCli.test.ts "bundle-budget.json guard (D-14): initialJS stays at or below 300000 raw and is never raised" fails a raise of the committed value above 300000 raw / 125550 gzip; the review rule "rejected unless a team decision (TD-id) is referenced" and a raise below those caps are not checked |
+| EP-100 | Initial JavaScript budget only goes down | Budget file is edited upwards | admin-ui/src/bundleGateCli.test.ts "bundle-budget.json pins the committed initialJS values 300000 raw and 100000 gzip: a raise fails here until a TD-id is cited" (any raise, also below the older caps, fails this test, so the pull request has to edit it and the reviewer sees it; the human review rule "TD-id required" itself is a review step, not testable), "bundle-budget.json guard (D-14): initialJS stays at or below 300000 raw and is never raised" |
 | EP-100 | Lazy chunks and routes have their own limits | One route grows | partial: admin-ui/src/bundleGate.test.ts "limit exceeded: verdict is exit 1 and names the route / chunk metric" proves the `routeJS` logic; the committed `scripts/bundle-budget.json` has no `routeJS` or `chunkJS` key (D-14: reported, not limited), so growth of a real route is not gated |
 | EP-100 | Lazy chunks and routes have their own limits | Shared lazy chunk | admin-ui/src/bundleGate.test.ts "routeJS: initial set + page chunk + its static imports, shared chunk counted once per route, other page not counted" |
 | EP-100 | Total JavaScript and CSS budgets follow decision D-14 | Split build passes | CI-Schritt: `.github/workflows/ci.yaml` job `backend-test` step "Test and build admin UI into backend resources" runs `npm run check:bundle` (exit 1 on a limit violation); the budgets 805000/275000 and 120000/20000 are in `admin-ui/scripts/bundle-budget.json`; no test builds the app |
@@ -1688,8 +1706,408 @@ Status merged. Quelle: Suche im Testcode, Test gelesen.
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
 | EP-103 | Lab test suite stays green under parallel machine load | Two suites run at the same time | partial: `npm run test:load` (tools/beacon-lab/scripts/test-load.mjs) is the check and ran green three times by hand (task 5.2, PR #423); no test asserts it and no workflow runs it (`beacon-lab.yaml` runs `npm test` once) |
-| EP-103 | Lab test suite stays green under parallel machine load | Slow test declares its timeout | partial: tools/beacon-lab/src/test/slowAudit.test.ts "reports a missing timeout", "sees a numeric last argument", "sees a timeout option" and "divides the measured duration by the load factor" test the helper functions; the exit code and the offender listing of `scripts/slow-tests.mjs` (`npm run test:slow`) are not tested and no workflow runs it |
+| EP-103 | Lab test suite stays green under parallel machine load | Slow test declares its timeout | tools/beacon-lab/src/test/slowTestsScript.test.ts "exits 1 and names a slow test without an explicit timeout" (runs `tsx scripts/slow-tests.mjs` on a synthetic report: exit 1, "1 test(s) over 1000 ms alone without an explicit timeout", the test title listed) and "exits 0 when the slow test declares its timeout"; tools/beacon-lab/src/test/slowAudit.test.ts "reports a missing timeout", "sees a numeric last argument", "sees a timeout option", "divides the measured duration by the load factor" (helpers); no workflow runs `npm run test:slow` |
 | EP-103 | Lab test suite stays green under parallel machine load | Idle machine keeps the base limit | tools/beacon-lab/src/test/perfBudget.test.ts "returns the base on an idle machine" (3000) |
 | EP-103 | Lab test suite stays green under parallel machine load | Busy machine scales the limit within bounds | tools/beacon-lab/src/test/perfBudget.test.ts "returns 3 times the base at factor 3" (6000), "is clamped at 5 times the base for factor 20 and 100" (10000) |
 | EP-103 | Lab test suite stays green under parallel machine load | Real regression still fails | tools/beacon-lab/src/test/perfBudget.test.ts "still fails a real regression: ten times the alone duration of the 200k CSV import (19 000 ms)" |
 | EP-103 | Lab test suite stays green under parallel machine load | Slack never exceeds five times the base | tools/beacon-lab/src/test/perfBudget.test.ts "never exceeds 5 * base and never goes below base", "clamps at 5" |
+
+## EP-115 extract-search-quality-availability-decision
+
+Status merged-open-human-tasks. Quelle: Test gelesen, CI-Lauf `backend-test` 146274906320 von PR #486.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-115 | OpenSearch integration tests skip locally and fail in CI when the service is missing | OpenSearch reachable | testsupport/OpenSearchAvailabilityTest::reachableRunsWithAnyCiValue, ::requireReturnsForRunDecision |
+| EP-115 | OpenSearch integration tests skip locally and fail in CI when the service is missing | OpenSearch unreachable on a developer machine | testsupport/OpenSearchAvailabilityTest::unreachableWithoutCiIsSkippedWithReasonNamingThePort, ::requireAbortsForSkipDecision |
+| EP-115 | OpenSearch integration tests skip locally and fail in CI when the service is missing | OpenSearch unreachable in CI | testsupport/OpenSearchAvailabilityTest::unreachableInCiFailsWithPortAndClassName, ::requireFailsForFailDecisionAsAssertionFailure |
+| EP-115 | OpenSearch integration tests skip locally and fail in CI when the service is missing | Every OpenSearch test class uses the shared decision | partial (one-time check, task 3.1 grep; CI job 146274906320 ran all 16 classes with `Skipped: 0`); no persistent test fails when a new class copies the inline block |
+| EP-115 | OpenSearch integration tests skip locally and fail in CI when the service is missing | Tests do not change the REST contract | CI `contract` job (`npm run contract:parity`, 0 unknown) on PR #486; task 3.3 diff of `api/` and `src/main` empty |
+
+## EP-54 add-editor-undo-redo-and-autosave
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-54 | Editor keeps unsaved changes in a local draft | Edit is written after the debounce | admin-ui/tests/browser/editor-autosave.spec.ts "a move is written locally after the debounce and shows the status" (one record under the store-1 key holding the moved shelf x=10, header "Lokal gesichert hh:mm") |
+| EP-54 | Editor keeps unsaved changes in a local draft | Saving removes the local draft | admin-ui/tests/browser/editor-autosave.spec.ts "saving removes the record" (one POST, record null, "Gespeichert") |
+| EP-54 | Editor keeps unsaved changes in a local draft | Undo back to the saved state removes the local draft | admin-ui/tests/browser/editor-autosave.spec.ts "undo back to the saved state removes the record" |
+| EP-54 | Editor keeps unsaved changes in a local draft | Page is hidden before the debounce elapsed | admin-ui/tests/browser/editor-autosave.spec.ts "hiding the page writes before the debounce elapsed" (visibilitychange hidden, record holds the change at once) |
+| EP-54 | Editor offers to restore a local draft after a reload | Restore after reload | admin-ui/tests/browser/editor-autosave.spec.ts "reload offers the draft, restore is one undoable unsaved step and calls no API" (notice, x 9 before and 10 after restore, "Ungespeicherte Änderungen", posts 0, Rückgängig back to 9); admin-ui/src/editor/localDraft.test.ts "write and read round trip" |
+| EP-54 | Editor offers to restore a local draft after a reload | Discard | admin-ui/tests/browser/editor-autosave.spec.ts "discard removes the record and keeps the document" |
+| EP-54 | Editor offers to restore a local draft after a reload | Nothing is overwritten while the notice is pending | admin-ui/tests/browser/editor-autosave.spec.ts "editing while the notice is pending keeps the stored record" |
+| EP-54 | Editor offers to restore a local draft after a reload | Server version changed since the draft | admin-ui/tests/browser/editor-autosave.spec.ts "a changed saved version is mentioned in the notice"; admin-ui/src/editor/localDraft.test.ts "decideDraftOffer flags a changed base" |
+| EP-54 | Editor offers to restore a local draft after a reload | Expired or corrupt record | admin-ui/tests/browser/editor-autosave.spec.ts "expired, corrupt and invalid records show no notice and are removed"; admin-ui/src/editor/localDraft.test.ts "expiry: 29 days kept, 31 days removed", "invalid JSON, unknown format and failing import validation are removed" |
+| EP-54 | Editor works when local storage is unavailable | Blocked storage | admin-ui/tests/browser/editor-autosave.spec.ts "blocked storage keeps editing, undo and saving working"; admin-ui/src/editor/localDraft.test.ts "a throwing or missing storage never throws" |
+| EP-54 | Editor works when local storage is unavailable | Oversized document | admin-ui/tests/browser/editor-autosave.spec.ts "an oversized document is not written and says so"; admin-ui/src/editor/localDraft.test.ts "a record above the size cap is not written" |
+| EP-54 | Discarding changes on purpose removes the local draft | Leave and discard | admin-ui/tests/browser/editor-autosave.spec.ts "leaving with confirmed discard removes the record" |
+
+## EP-78 add-ios-guidance-banner-ui
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-78 | The banner state is a pure mapping of the instruction | Turn with area name | IndooroNavigationTests/GuidanceBannerStateTests::testTurnWithAreaName |
+| EP-78 | The banner state is a pure mapping of the instruction | No route | IndooroNavigationTests/GuidanceBannerStateTests::testNoRoute |
+| EP-78 | The banner state is a pure mapping of the instruction | Missing instruction | IndooroNavigationTests/GuidanceBannerStateTests::testMissingInstruction |
+| EP-78 | The banner state is a pure mapping of the instruction | Degenerate route | IndooroNavigationTests/GuidanceBannerStateTests::testDegenerateRoute, ::testDegenerateBoundary |
+| EP-78 | The banner state is a pure mapping of the instruction | Final arrival stays visible | IndooroNavigationTests/GuidanceBannerStateTests::testFinalArrivalStaysVisible |
+| EP-78 | The banner state is a pure mapping of the instruction | Slight and sharp symbols | IndooroNavigationTests/GuidanceBannerStateTests::testSymbolTable, ::testSymbolRawValuesAreSFSymbolNames |
+| EP-78 | The banner state is a pure mapping of the instruction | Approximate instruction | IndooroNavigationTests/GuidanceBannerStateTests::testApproximateKeepsTexts |
+| EP-78 | The banner state is a pure mapping of the instruction | Imminent boundary | IndooroNavigationTests/GuidanceBannerStateTests::testImminentBoundary |
+| EP-78 | Spoken announcements are spaced and never collide with another announcement | First instruction is spoken at once | IndooroNavigationTests/GuidanceAnnouncementSchedulerTests::testFirstInstructionIsSpokenAtOnce |
+| EP-78 | Spoken announcements are spaced and never collide with another announcement | Too soon after the last announcement | IndooroNavigationTests/GuidanceAnnouncementSchedulerTests::testTooSoonAfterLastAnnouncement |
+| EP-78 | Spoken announcements are spaced and never collide with another announcement | Only the newest pending instruction is spoken | IndooroNavigationTests/GuidanceAnnouncementSchedulerTests::testOnlyNewestPendingIsSpoken |
+| EP-78 | Spoken announcements are spaced and never collide with another announcement | Blocked by the arrival suggestion | IndooroNavigationTests/GuidanceAnnouncementSchedulerTests::testBlockedByArrivalSuggestion |
+| EP-78 | Spoken announcements are spaced and never collide with another announcement | Policy says no | IndooroNavigationTests/GuidanceAnnouncementSchedulerTests::testPolicySaysNo |
+| EP-78 | Spoken announcements are spaced and never collide with another announcement | Approximate instruction | IndooroNavigationTests/GuidanceAnnouncementSchedulerTests::testApproximateThenTrusted |
+| EP-78 | Spoken announcements are spaced and never collide with another announcement | Reset after a route change | IndooroNavigationTests/GuidanceAnnouncementSchedulerTests::testResetForgetsEverything |
+| EP-78 | Spoken announcements are spaced and never collide with another announcement | Non-finite time | IndooroNavigationTests/GuidanceAnnouncementSchedulerTests::testNonFiniteTime |
+| EP-78 | The banner view renders the state and adapts to the user's settings | Large text wraps | Tagged Lokal 3.1 / 3.2 (macOS/Xcode app unit test `GuidanceBannerLayoutTests` not written; `GuidanceBannerView.swift` exists, no test target file) |
+| EP-78 | The banner view renders the state and adapts to the user's settings | Both appearances render | Tagged Lokal 3.1 / 3.2 (same app unit test, open) |
+| EP-78 | The banner view renders the state and adapts to the user's settings | One accessibility element | Tagged Lokal 3.1 / 3.2 (same app unit test, open) |
+| EP-78 | The banner view renders the state and adapts to the user's settings | Reduce Motion | Tagged Lokal 3.2 (code review of the view on macOS; no test) |
+| EP-78 | The page shows the banner without changing the map or existing banners | Banner in a tour at the largest text size | Tagged Lokal 3.4 / 3.5 (`MCindooroAppUITests/GuidanceBannerUITests` not written; xcodebuild test open) |
+| EP-78 | The page shows the banner without changing the map or existing banners | Dark appearance | Tagged Lokal 3.4 / 3.5 (UI test with screenshot, open) |
+| EP-78 | The page shows the banner without changing the map or existing banners | No route | Tagged Lokal 3.4 / 3.5 (UI test, open) |
+| EP-78 | The page shows the banner without changing the map or existing banners | Arrival suggestion is not talked over | Tagged Lokal 3.3 / 3.4 (page wiring on macOS; the scheduler rule itself is tested above in GuidanceAnnouncementSchedulerTests::testBlockedByArrivalSuggestion) |
+| EP-78 | The page shows the banner without changing the map or existing banners | Existing behaviour unchanged | Tagged Lokal 3.5 (macOS `xcodebuild test`, empty diff of existing test files) |
+
+## EP-79 add-shopper-list-refresh-by-ids
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-79 | iOS app consumes a fixed set of anonymous routes | A new backend route is needed by the app | **fehlt** (review rule for proposals; no test or check reads proposals for the route statement) |
+| EP-79 | iOS app consumes a fixed set of anonymous routes | Backend changes a consumed route | **fehlt** (review rule for proposals; nothing checks that a proposal lists the iOS call sites) |
+| EP-79 | iOS app consumes a fixed set of anonymous routes | By-ids request is built | IndooroNetworkingTests/ProductsByIdsEndpointTests::testIdsAreDistinctSortedAndJoined, ::testStoreIdThenStoreCodeTrimmed |
+| EP-79 | Product availability fields are decoded tolerantly | Unknown availability value | IndooroModelsTests/ProductAvailabilityDecodingTests::testUnknownValueYieldsNoAvailabilityAndKeepsProduct |
+| EP-79 | Product availability fields are decoded tolerantly | Wrong type | IndooroModelsTests/ProductAvailabilityDecodingTests::testWrongTypeYieldsNoValueAndKeepsProduct, ::testLossyDecodingOfArrayKeepsProductWithBrokenAvailability |
+| EP-79 | Product availability fields are decoded tolerantly | Known values | IndooroModelsTests/ProductAvailabilityDecodingTests::testKnownValues |
+| EP-79 | List refresh responses never overwrite newer list state | Store changes during refresh | IndooroModelsTests/ShoppingListRefreshCoordinatorTests::testStoreChangeDuringRefreshDiscardsAnswer |
+| EP-79 | List refresh responses never overwrite newer list state | Second refresh overtakes the first | IndooroModelsTests/ShoppingListRefreshCoordinatorTests::testOlderRefreshIsDiscardedWhenNewerWasStarted |
+| EP-79 | Open list items are refreshed from the backend by product id | Product was moved | IndooroModelsTests/ShoppingListRefreshTests::testRelocatedRememberedPreviousPlace, ::testRelocatedTwiceUsesPlaceBeforeSecondMove |
+| EP-79 | Open list items are refreshed from the backend by product id | Product is back in place | IndooroModelsTests/ShoppingListRefreshTests::testBackToAvailableRestoresHomeAndClearsFields |
+| EP-79 | Open list items are refreshed from the backend by product id | Item completed while the request was in flight | IndooroModelsTests/ShoppingListRefreshTests::testItemNoLongerOpenIsUntouched |
+| EP-79 | Open list items are refreshed from the backend by product id | Product absent from the answer | IndooroModelsTests/ShoppingListRefreshTests::testAbsentProductIsReportedAndUntouched |
+| EP-79 | Open list items are refreshed from the backend by product id | More than 100 products | IndooroModelsTests/ShoppingListRefreshCoordinatorTests::testTwoHundredThirtyIdsAreFetchedInThreeSequentialBatches (230 ids, three sequential batches); IndooroModelsTests/ShoppingListRefreshTests::testBatches |
+| EP-79 | Open list items are refreshed from the backend by product id | Refresh fails | IndooroModelsTests/ShoppingListRefreshCoordinatorTests::testFailureChangesNothingAndSetsNoCheckDate, ::testPartialBatchFailureKeepsEarlierResults |
+| EP-79 | Open list items are refreshed from the backend by product id | Throttled | IndooroModelsTests/ShoppingListRefreshCoordinatorTests::testThrottledWhenCheckedRecently |
+| EP-79 | Unavailable items are not route stops | One of three items is unavailable | IndooroNavigationTests/ShoppingStopResolverTests::testUnavailableItemIsNoStopAndNotUnresolved |
+| EP-79 | Unavailable items are not route stops | Only unavailable items remain | IndooroModelsTests/ShoppingRouteAvailabilityTests::testOnlyUnavailableItemsRemainFinishesTour (no current stop, remaining 0, progress 1) |
+| EP-79 | Unavailable items are not route stops | Shelf holds only an unavailable item | IndooroNavigationTests/ShoppingStopResolverTests::testShelfWithOnlyUnavailableItemsIsNotCounted (totalStopCount 1, currentStop nil, remaining 0) |
+| EP-79 | Unavailable items are not route stops | Product returns | partial: IndooroModelsTests/ShoppingListRefreshTests::testBackToAvailableRestoresHomeAndClearsFields asserts the item state after the refresh; no test builds the route snapshot again and asserts the stop at its shelf |
+| EP-79 | Unavailable items are not route stops | Relocated item | partial: IndooroNavigationTests/ShoppingStopResolverTests::testRelocatedItemIsGroupedAtItsNewShelf asserts the stop; the ordering by the tour planner is not asserted |
+| EP-79 | Availability notices are shown in customer language | Out of stock | Tagged Lokal 5.1 / 5.2 (row and section "Nicht verfügbar" are app views; texts tested in IndooroModelsTests/ShoppingRouteAvailabilityTests::testNoticeTexts, ::testSectionTitle) |
+| EP-79 | Availability notices are shown in customer language | Discontinued | Tagged Lokal 5.1 (row view; text "Nicht mehr im Sortiment" in IndooroModelsTests/ShoppingRouteAvailabilityTests::testNoticeTexts) |
+| EP-79 | Availability notices are shown in customer language | Relocated | Tagged Lokal 5.1 (row view; text "Verlegt – neuer Platz in der Karte" in IndooroModelsTests/ShoppingRouteAvailabilityTests::testNoticeTexts) |
+| EP-79 | Availability fields are optional in stored lists | Item from an older app version | IndooroModelsTests/ShoppingItemAvailabilityDecodingTests::testOldStoredItemDecodesAsAvailable |
+| EP-79 | Availability fields are optional in stored lists | Item without news is encoded as before | IndooroModelsTests/ShoppingItemAvailabilityDecodingTests::testAvailableItemEncodesWithoutNewKeys |
+
+## EP-45 add-offers-and-promotion-placements
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-45 | Staff can manage offers per store | Store manager creates an offer | admin/service/StoreOfferServiceTest::storeManagerCreatesAnOfferAndAuditsIt (state VALID, status ACTIVE, regular price 1.99 in the fake catalogue unchanged, audit OFFER/CREATE); resource/admin/StoreOfferAdminResourceTest::storeManagerCreatesWith201AndLocation (201) |
+| EP-45 | Staff can manage offers per store | Other store is refused | resource/admin/StoreOfferAdminResourceTest::foreignStoreIs403AndNeverReachesTheService |
+| EP-45 | Staff can manage offers per store | Offer id of another store | admin/service/StoreOfferServiceTest::offerOfAnotherStoreIs404AndUnchanged; resource/admin/StoreOfferAdminResourceTest::offerOfAnotherStoreIs404 |
+| EP-45 | Staff can manage offers per store | Invalid period | admin/service/StoreOfferServiceTest::periodErrors (OFFER_PERIOD_INVALID, 400, no row, no audit); resource/admin/StoreOfferAdminResourceTest::reasonCodesAndGermanMessagesReachTheClient |
+| EP-45 | Staff can manage offers per store | Period longer than a year or already over | admin/service/StoreOfferServiceTest::periodErrors (2028-01-10 and a period before today, both OFFER_PERIOD_INVALID) |
+| EP-45 | Staff can manage offers per store | Invalid price or label | admin/service/StoreOfferServiceTest::priceAndLabelErrors (OFFER_PRICE_INVALID for 0, 1.499, 100000; OFFER_LABEL_INVALID for 81 characters) |
+| EP-45 | Staff can manage offers per store | Unknown product | admin/service/StoreOfferServiceTest::unknownProductAndProductOfAnotherStoreDoNotCount (OFFER_PRODUCT_UNKNOWN, id 999 of store S2 does not count) |
+| EP-45 | Staff can manage offers per store | Withdraw | admin/service/StoreOfferServiceTest::withdrawTwiceWritesOneAuditEntry (WITHDRAWN, audit CREATE and WITHDRAW only, mobile list empty); resource/admin/StoreOfferAdminResourceTest::withdrawAnswers200WithTheOffer |
+| EP-45 | Offers of one product do not overlap | Overlapping period | admin/service/StoreOfferServiceTest::overlappingPeriodIs409NamingTheOtherOffer; admin/repository/StoreOfferRepositoryTest::overlapIsInclusiveOnBothEndsIgnoresWithdrawnAndLocks |
+| EP-45 | Offers of one product do not overlap | Adjacent period | admin/service/StoreOfferServiceTest::adjacentPeriodIsCreated |
+| EP-45 | Offers of one product do not overlap | Withdrawn offer does not block | admin/service/StoreOfferServiceTest::withdrawnOfferDoesNotBlock |
+| EP-45 | Offers of one product do not overlap | Update ignores itself | admin/service/StoreOfferServiceTest::updateIgnoresItself; admin/repository/StoreOfferRepositoryTest::overlapExcludesTheOfferItself |
+| EP-45 | Offer state follows the store-local day | Last day is still valid | admin/service/OfferRulesTest::lastDayIsStillValidAt2230Utc, ::stateFollowsTheDayInclusive |
+| EP-45 | Offer state follows the store-local day | Day boundary uses the store zone | admin/service/OfferRulesTest::dayBoundaryUsesViennaAt2330Utc, ::summerTimeShiftsTheBoundaryByTwoHours |
+| EP-45 | Offer state follows the store-local day | Filter | admin/service/StoreOfferServiceTest::filterByState (upcoming returns only the upcoming offer); admin/repository/StoreOfferRepositoryTest::stateClausesCoverTheDerivedStates |
+| EP-45 | An offer may have a second place in the store | Placement on an end cap | admin/service/OfferPlacementResolverTest::placementOnAnEndCapResolvesToThatShelfNotTheProductShelf; admin/service/StoreOfferServiceTest::placementOnAnEndCapResolvesToThatShelf |
+| EP-45 | An offer may have a second place in the store | Placement without shelf | admin/service/StoreOfferServiceTest::placementWithoutShelfIsRefused; admin/service/OfferPlacementResolverTest::badCodesAreRefused |
+| EP-45 | An offer may have a second place in the store | Base is compared exactly | admin/service/OfferPlacementResolverTest::baseIsComparedExactly |
+| EP-45 | An offer may have a second place in the store | Two shelves match | admin/service/OfferPlacementResolverTest::twoShelvesMatchSmallestIdInStringOrderWins |
+| EP-45 | An offer may have a second place in the store | No active layout | admin/service/StoreOfferServiceTest::noActiveLayoutRefusesPlacementButNotPlainOffers; admin/service/OfferPlacementResolverTest::noLayoutAndNoElements |
+| EP-45 | An offer may have a second place in the store | Layout changes later | admin/service/StoreOfferServiceTest::layoutChangesLaterGiveWarningAndMobileNullPlacement |
+| EP-45 | Customer apps read the offers valid today | Only valid offers | admin/service/StoreOfferServiceTest::mobileListsOnlyValidOffers; resource/mobile/MobileOfferResourceTest::publicListWithoutLoginIsNoCache |
+| EP-45 | Customer apps read the offers valid today | Product removed by an import | admin/service/StoreOfferServiceTest::removedProductIsHiddenFromShoppersAndWarnedForStaff |
+| EP-45 | Customer apps read the offers valid today | Product id reused for another article | admin/service/StoreOfferServiceTest::reusedIdWithAnotherKeyIsHidden, ::offerWithoutStoredKeyMatchesAnyProductWithThatId |
+| EP-45 | Customer apps read the offers valid today | Offer survives a re-import | admin/service/StoreOfferServiceTest::reImportKeepsTheOfferAndMovesTheRegularPlace; admin/service/StoreOffersOpenSearchIntegrationTest::offerFollowsTheProductAcrossAReImportThatMovesTheLayoutCode (needs OpenSearch, skipped without it) |
+| EP-45 | Customer apps read the offers valid today | Route stop only with a place | admin/service/StoreOfferServiceTest::routeStopNeedsAResolvablePlace |
+| EP-45 | Customer apps read the offers valid today | Unavailable or relocated product (EP-44) | admin/service/StoreOfferServiceTest::unavailableProductIsNotShownToShoppersButStaffStillSeeTheOffer, ::relocatedProductUsesTheTemporaryShelfUnlessTheOfferHasItsOwnPlacement |
+| EP-45 | Customer apps read the offers valid today | Store not released | admin/service/StoreOfferServiceTest::storeMustBeActiveAndReleased; resource/mobile/MobileOfferResourceTest::unknownInactiveOrUnreleasedStoreIs404 |
+| EP-45 | Customer apps read the offers valid today | Catalogue down | resource/mobile/MobileOfferResourceTest::catalogDownIs503WithGermanMessage; admin/service/StoreOfferServiceTest::catalogDownAnswers503WithoutPartialList |
+| EP-45 | Offers carry honest warnings | Not cheaper | admin/service/StoreOfferServiceTest::notCheaperIsAWarningNotAnError |
+| EP-45 | Admin UI manages offers | Form validation matches the backend | admin-ui/src/offers.test.ts "fixture case: <name>" (shared fixture admin-ui/src/fixtures/offers-cases.json, at least 25 cases); admin/service/OfferRulesTest::sharedFixtureCasesGiveTheExpectedReason (same fixture on the Java side) |
+| EP-45 | Admin UI manages offers | Overlap message | admin-ui/tests/browser/offers.spec.ts "overlap answer shows the German message with the other period and keeps the entered values"; admin-ui/src/offers.test.ts "overlap message keeps the backend text that names the other period" |
+| EP-45 | Admin UI manages offers | Withdraw needs confirmation | admin-ui/tests/browser/offers.spec.ts "withdraw needs confirmation: declining sends nothing, accepting withdraws" |
+
+## EP-49 add-store-staff-roles
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-49 | Store staff roles below the store manager | Viewer lists stores | partial: admin/service/AdminAccessServiceStoreScopeTest::storeStaffRolesHaveTheScopeOfTheStoreManager asserts `effectiveStoreFilter(null)` equals store A for viewer and editor; no test asserts the list response of the stores endpoint; admin-ui/src/productStore.test.ts "admin sees all stores, region manager only the region, store manager only the own store" asserts `accessibleStores` for both roles |
+| EP-49 | Store staff roles below the store manager | Editor requests another store | admin/service/AdminAccessServiceStoreScopeTest::storeStaffRolesHaveTheScopeOfTheStoreManager (`requireStoreAccess` of another store throws Forbidden for editor and viewer) |
+| EP-49 | Store staff roles below the store manager | Role in token differs from assignment | **fehlt** (no test combines an assignment role with a different token realm role) |
+| EP-49 | Store staff roles below the store manager | Existing store manager unchanged | partial: resource/admin/StoreStaffRoleResourceTest::storeManagerKeepsStoreManagementOnTheRoleLayer asserts only that store archive and beacon archive are not 403 and reach the services; admin/service/AdminAccessServiceStoreScopeTest::storeManagerMayAccessOwnStore asserts own-store access; no test saves a layout, assigns a beacon or upserts a product as store manager (the THEN names all four actions) |
+| EP-49 | Store viewer is read-only | Viewer reads layout and readiness | resource/admin/StoreStaffRoleResourceTest::viewerReadsLayoutAndBeacons (layout current, versions, beacons answer 200); resource/admin/StoreStaffRoleMatrixTest::everyReadOfTheStoreResourcesIncludesBothStaffRoles (readiness reads list both staff roles) |
+| EP-49 | Store viewer is read-only | Viewer tries to save a layout | resource/admin/StoreStaffRoleResourceTest::viewerGetsForbiddenOnEveryWriteWithoutTouchingTheServices (403, services never called, so no version stored); admin/service/StoreStaffRoleServiceTest::viewerCannotSaveOrActivateOrRestoreALayout |
+| EP-49 | Store viewer is read-only | Viewer tries a product or beacon mutation | resource/admin/StoreStaffRoleResourceTest::viewerGetsForbiddenOnEveryWriteWithoutTouchingTheServices; admin/service/StoreStaffRoleServiceTest::viewerCannotUpdateAssignReleaseOrArchiveABeacon; resource/admin/StoreStaffRoleMatrixTest::viewerIsNeverListedOnAMutatingMethod |
+| EP-49 | Store viewer is read-only | Service called without the resource | admin/service/AdminAccessServiceStoreScopeTest::requireWriteRejectsOnlyTheViewer; admin/service/StoreStaffRoleServiceTest::viewerCannotSaveOrActivateOrRestoreALayout (service level, Forbidden before any repository write) |
+| EP-49 | Store editor maintains content but not the store itself | Editor saves a layout and assigns a beacon | partial: resource/admin/StoreStaffRoleResourceTest::editorSavesALayout asserts the save succeeds with services mocked; assigning a beacon and the audit entry naming the acting user are not asserted |
+| EP-49 | Store editor maintains content but not the store itself | Editor updates the store | resource/admin/StoreStaffRoleResourceTest::editorCannotManageTheStoreOrCreateBeacons; admin/service/StoreStaffRoleServiceTest::viewerAndEditorCannotUpdateOrArchiveTheStore; resource/admin/StoreStaffRoleMatrixTest::storeManagementIsClosedToTheEditor |
+| EP-49 | Store editor maintains content but not the store itself | Editor archives a beacon | admin/service/StoreStaffRoleServiceTest::editorCannotArchiveABeacon |
+| EP-49 | Store editor maintains content but not the store itself | Editor outside own store | partial: admin/service/AdminAccessServiceStoreScopeTest::storeStaffRolesHaveTheScopeOfTheStoreManager asserts `requireStoreAccess` of another store throws Forbidden for the editor; no test assigns a beacon to store B as editor and reads the 403 |
+| EP-49 | New mutating endpoints are not writable by viewers by default | Mutating method added with the class-level role list | resource/admin/StoreStaffRoleMatrixTest::viewerIsNeverListedOnAMutatingMethod, ::scanFindsTheStoreResources (scans the store resources, failure names resource and method) |
+| EP-49 | Access assignments accept the store staff roles | Admin creates a viewer for one store | admin/service/AccessAssignmentServiceTest::createsStoreEditorAndViewerForOneStoreAndAuditsTheRole; resource/admin/AccessAssignmentResourceTest::adminCreatesStoreEditorAndViewerAssignments |
+| EP-49 | Access assignments accept the store staff roles | Editor without store or with region | admin/service/AccessAssignmentServiceTest::storeStaffRolesNeedAStoreAndGetNoRegion |
+| EP-49 | Access assignments accept the store staff roles | Database rejects an unscoped store role | admin/StoreStaffRoleMigrationIT::storeStaffRolesRejectMissingStoreOrARegion (IT against real PostgreSQL) |
+| EP-49 | Access assignments accept the store staff roles | Unknown role text | admin/service/AccessAssignmentServiceTest::unknownRoleMessageNamesAllFiveRoles |
+| EP-49 | Admin UI reflects store staff roles | Viewer opens the store detail page | partial: admin-ui/src/routes.test.ts asserts `canWrite`, `canManageStore`, `isStoreScoped` per role (the flags StoreDetailPage uses to hide controls); no test renders the page as viewer |
+| EP-49 | Admin UI reflects store staff roles | Access form offers the new roles | partial: admin-ui/src/accessAssignments.test.ts "the two store staff roles are offered with German labels", "store staff roles need a store and send only the store id"; hiding the region picker in AccessAssignmentsPage is not rendered in a test |
+
+## EP-53 add-beacon-plan-review-ui
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-53 | Editor loads a simulated plan evaluation report only when it is labelled and valid | Valid report | admin-ui/tests/browser/editor-plan-review.spec.ts "the label comes first and a valid report shows simulated figures without touching the draft" (panel, indicator stays "Gespeichert"); admin-ui/src/editor/planReport.test.ts "a valid sample is read with both plans, coverage joined by plan id and the strategy parts" |
+| EP-53 | Editor loads a simulated plan evaluation report only when it is labelled and valid | Not marked as simulated | admin-ui/tests/browser/editor-plan-review.spec.ts "refused files show a German error and keep the previous report" (message text, no table); admin-ui/src/editor/planReport.test.ts "refusals: other schema version, not simulated, not advisory, wrong label" |
+| EP-53 | Editor loads a simulated plan evaluation report only when it is labelled and valid | Other format version | admin-ui/tests/browser/editor-plan-review.spec.ts "refused files show a German error and keep the previous report" (alert names `indooro-plan-evaluation/2`); admin-ui/src/editor/planReport.test.ts "refusals: other schema version, not simulated, not advisory, wrong label" |
+| EP-53 | Editor loads a simulated plan evaluation report only when it is labelled and valid | Error keeps the previous report | admin-ui/tests/browser/editor-plan-review.spec.ts "refused files show a German error and keep the previous report" (invalid JSON after a valid report: alert and table both visible); admin-ui/src/editor/planReport.test.ts "an error does not return partial figures" |
+| EP-53 | Editor loads a simulated plan evaluation report only when it is labelled and valid | Hand-edited hot cell with too few samples | admin-ui/src/editor/planReport.test.ts "hot cells with n below 10 are dropped with a warning; unknown members and long texts are handled" |
+| EP-53 | Plan review shows simulated figures with the label and without a verdict | Headline is the worst world | admin-ui/src/editor/planReportView.test.ts "summary rows: the headline is the worst world, nominal is its own row" |
+| EP-53 | Plan review shows simulated figures with the label and without a verdict | Coverage-only report | admin-ui/src/editor/planReportView.test.ts "coverage-only report: coverage rows only and the fixed text"; admin-ui/tests/browser/editor-plan-review.spec.ts "a coverage-only report shows coverage rows and no hot-spot rows" |
+| EP-53 | Plan review shows simulated figures with the label and without a verdict | No verdict wording | admin-ui/src/editor/planReportView.test.ts "no view string contains a verdict word; the first line carries the label" |
+| EP-53 | Plan review shows simulated figures with the label and without a verdict | Field checks always visible | admin-ui/tests/browser/editor-plan-review.spec.ts "the label comes first and a valid report shows simulated figures without touching the draft" (details "Noch im Feld zu prüfen" has attribute open); admin-ui/src/editor/planReport.test.ts "a valid sample ..." (6 remainingFieldChecks read) |
+| EP-53 | Editor tells whether the report matches the open draft | Draft equals the evaluated plan | admin-ui/src/editor/planReport.test.ts "matchDraft: matched"; admin-ui/src/editor/planReportView.test.ts "match line texts"; admin-ui/tests/browser/editor-plan-review.spec.ts "matching draft: layer drawn in three steps, hatch only on the top step, 0.20 listed but not drawn" (layer available) |
+| EP-53 | Editor tells whether the report matches the open draft | Beacon moved after the evaluation | admin-ui/tests/browser/editor-plan-review.spec.ts "moving a beacon after loading turns the line to 'weicht ab' and marks the figures veraltet"; admin-ui/src/editor/planReport.test.ts "matchDraft: tolerance 0.01 m, moved, missing, extra and unidentified beacons" |
+| EP-53 | Editor tells whether the report matches the open draft | Drag in progress | partial: admin-ui/src/editor/planReport.test.ts "matchDraft sees a drag preview because it only reads the elements it is given" proves the function; no browser test drags a beacon and reads the line during the drag |
+| EP-53 | Editor tells whether the report matches the open draft | Different grid | admin-ui/tests/browser/editor-plan-review.spec.ts "a different grid and an empty draft deviate" (both grid sizes named); admin-ui/src/editor/planReport.test.ts "matchDraft: a different grid never fits" |
+| EP-53 | Weak zones and critical beacons are shown as a view-only layer with a text equivalent | Three steps | admin-ui/src/editor/planReportView.test.ts "layer: three steps, hatch only on the top step, 0.20 listed but not drawn"; admin-ui/tests/browser/editor-plan-review.spec.ts "matching draft: layer drawn in three steps, hatch only on the top step, 0.20 listed but not drawn" |
+| EP-53 | Weak zones and critical beacons are shown as a view-only layer with a text equivalent | Cell at or below the hot-spot share | admin-ui/src/editor/planReportView.test.ts "layer: three steps, hatch only on the top step, 0.20 listed but not drawn"; admin-ui/tests/browser/editor-plan-review.spec.ts same test (0.20 listed, not drawn) |
+| EP-53 | Weak zones and critical beacons are shown as a view-only layer with a text equivalent | Critical beacon | admin-ui/src/editor/planReportView.test.ts "critical beacon rows: selectable or disabled"; admin-ui/tests/browser/editor-plan-review.spec.ts "selecting a critical beacon from the list selects the element; a missing one is disabled" (ring checked in "matching draft: layer drawn ...") |
+| EP-53 | Weak zones and critical beacons are shown as a view-only layer with a text equivalent | Critical beacon missing in the draft | admin-ui/tests/browser/editor-plan-review.spec.ts "selecting a critical beacon from the list selects the element; a missing one is disabled" ("Beacon nicht im Entwurf", disabled); admin-ui/src/editor/planReportView.test.ts "critical beacon rows: selectable or disabled" |
+| EP-53 | Weak zones and critical beacons are shown as a view-only layer with a text equivalent | Cell outside the draft grid | admin-ui/src/editor/planReportView.test.ts "layer: cells outside the draft grid are skipped and counted; rings only for beacons in the draft" |
+| EP-53 | Weak zones and critical beacons are shown as a view-only layer with a text equivalent | Keyboard and screen reader | admin-ui/tests/browser/editor-plan-review.spec.ts "selecting a critical beacon ..." (focus plus Enter), "the loaded review has no axe violations"; admin-ui/src/editor/planReportView.test.ts "status text announces the listed hot cells" |
+
+## EP-74 add-ios-offline-store-package-client
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-74 | The package is stored only as a verified set | Interrupted replacement | IndooroOfflinePackageTests/OfflinePackageStoreTests::testInterruptedStagingIsCleanedAndOldSetUsed, ::testCrashBetweenTheTwoRenamesRestoresTheOldSet, ::testCrashBetweenTheTwoRenamesWithCompleteStagingRestoresTheOldSetAndDropsStaging |
+| EP-74 | The package is stored only as a verified set | Part with a wrong hash | IndooroOfflinePackageTests/OfflinePackageSyncServiceTests::testWrongHashThenSuccess (hash mismatch: part not stored, manifest requested again); IndooroOfflinePackageTests/OfflinePackageSyncServiceTests::testUnreadablePartIsNotStored |
+| EP-74 | The package is stored only as a verified set | Corrupt stored file | IndooroOfflinePackageTests/OfflinePackageStoreTests::testCorruptFileDiscardsTheSet, ::testMissingFileDiscardsTheSet; IndooroOfflinePackageTests/OfflinePackageSyncServiceTests::testCorruptStoredPartIsDownloadedAgain |
+| EP-74 | The package is stored only as a verified set | Only changed parts are downloaded | IndooroOfflinePackageTests/OfflinePackageSyncServiceTests::testOnlyChangedPartIsDownloaded |
+| EP-74 | The manifest is validated before any download | Unknown format | IndooroOfflinePackageTests/OfflinePackageSyncServiceTests::testInvalidManifestsNeverDownload (unsupported format, only the manifest request, stored set absent/unchanged); IndooroOfflinePackageTests/OfflineManifestTests::testUnknownFormat |
+| EP-74 | The manifest is validated before any download | Wrong package version | IndooroOfflinePackageTests/OfflinePackageSyncServiceTests::testInvalidManifestsNeverDownload (manifestInconsistent); IndooroOfflinePackageTests/OfflineManifestTests::testWrongPackageVersion |
+| EP-74 | The manifest is validated before any download | Other store | IndooroOfflinePackageTests/OfflinePackageSyncServiceTests::testInvalidManifestsNeverDownload (storeMismatch, nothing stored); IndooroOfflinePackageTests/OfflineManifestTests::testStoreIdIsCaseInsensitiveAndMismatchIsDetected |
+| EP-74 | The manifest is validated before any download | Unchanged package | IndooroOfflinePackageTests/OfflinePackageSyncServiceTests::testUnchangedPackageSendsNoPartRequest; IndooroOfflinePackageTests/OfflinePackageStoreTests::testTouchConfirmedUpdatesOnlyTheTime |
+| EP-74 | Version drift is retried a bounded number of times | Data changed between manifest and part | IndooroOfflinePackageTests/OfflinePackageSyncServiceTests::testDriftBetweenManifestAndPartSecondManifestMatches |
+| EP-74 | Version drift is retried a bounded number of times | Permanent drift | IndooroOfflinePackageTests/OfflinePackageSyncServiceTests::testPermanentDriftEndsAfterThreeAttempts |
+| EP-74 | Failures are silent and keep the stored data | Server busy | IndooroOfflinePackageTests/OfflineScheduleTests::testServerBusyWaitsForRetryAfterAndMinimumInterval (allowed after 30 s only when the 15 minute interval has passed), ::testLongRetryAfterWins; IndooroOfflinePackageTests/OfflinePackageSyncServiceTests::testServerBusyCarriesRetryAfter |
+| EP-74 | Failures are silent and keep the stored data | No package on the server | IndooroOfflinePackageTests/OfflinePackageSyncServiceTests::testNotAvailableKeepsStoredSet |
+| EP-74 | Failures are silent and keep the stored data | Store changed during the sync | partial: IndooroOfflinePackageTests/OfflinePackageSyncServiceTests::testSyncOfOneStoreWritesOnlyItsDirectory asserts the directory side; "app state of store B unchanged" belongs to the app coordinator test `OfflinePackageCoordinatorTests` (Tagged Lokal 4.1, file not written) |
+| EP-74 | Storage is bounded | Sixth store | IndooroOfflinePackageTests/OfflinePackageStoreTests::testEvictionOfTheOldestOfSix, ::testTheStoreBeingReplacedIsNeverEvicted |
+| EP-74 | The newest valid layout copy is used offline | Package newer than cache | IndooroOfflinePackageTests/OfflineLayoutChoiceTests::testPackageNewerThanCache; IndooroOfflinePackageTests/OfflineStandTextTests::testKnownTimeInTwoTimeZones (package date in the description) |
+| EP-74 | The newest valid layout copy is used offline | Cache newer than package | IndooroOfflinePackageTests/OfflineLayoutChoiceTests::testCacheNewerThanPackage |
+| EP-74 | The newest valid layout copy is used offline | Corrupt package | IndooroOfflinePackageTests/OfflineLayoutChoiceTests::testCorruptPackageFallsBackToCache; IndooroOfflinePackageTests/OfflinePackageStoreTests::testCorruptFileDiscardsTheSet |
+| EP-74 | Offline product search uses the stored catalogue only after a connectivity failure | Offline search | partial: IndooroOfflinePackageTests/OfflineCatalogueTests::testRanking, ::testWholeWordBeatsPrefix assert the order; the feedback text "Offline-Suche: Ergebnisse können von der Online-Suche abweichen." lives in the app `ProductSearchStore` (Tagged Lokal 4.1 / 4.3, no test) |
+| EP-74 | Offline product search uses the stored catalogue only after a connectivity failure | Umlaut and sharp s | IndooroOfflinePackageTests/OfflineCatalogueTests::testUmlautAndSharpS |
+| EP-74 | Offline product search uses the stored catalogue only after a connectivity failure | Server error that is not a connectivity problem | Tagged Lokal 4.1 / 4.3 (app `ProductSearchStore` fallback decision; the package core only classifies transport failures in IndooroOfflinePackageTests/OfflinePackageSyncServiceTests::testOfflineAndOtherTransportFailures) |
+| EP-74 | Offline product search uses the stored catalogue only after a connectivity failure | Online wins | Tagged Lokal 4.1 / 4.3 (app `ProductSearchStore`, no test) |
+| EP-74 | Offline product search uses the stored catalogue only after a connectivity failure | Price missing | partial: IndooroOfflinePackageTests/OfflineCatalogueTests::testProductsWithoutPriceAreExcludedAndCounted asserts exclusion and count; the feedback sentence is app code (Tagged Lokal 4.3) |
+| EP-74 | Offline product search uses the stored catalogue only after a connectivity failure | Layout code prefix | IndooroOfflinePackageTests/OfflineCatalogueTests::testLayoutCodePrefixLookup |
+| EP-74 | The age and the limits of the stored data are shown | Known time | IndooroOfflinePackageTests/OfflineStandTextTests::testKnownTimeInTwoTimeZones, ::testDayChangesWithTheTimeZone |
+| EP-74 | The age and the limits of the stored data are shown | Truncated catalogue | IndooroOfflinePackageTests/OfflineStandTextTests::testTruncatedAddsSecondLine; IndooroOfflinePackageTests/OfflineCatalogueTests::testUnknownKeysAreIgnoredAndTruncatedIsRead |
+| EP-74 | The package core is portable and tested without Apple frameworks | Hash vectors | IndooroOfflinePackageTests/OfflineSHA256Tests::testEmptyInput, ::testAbc, ::testFourHundredFortyEightBitMessage, ::testOneMillionA |
+| EP-74 | The package core is portable and tested without Apple frameworks | No Apple import | partial: IndooroOfflinePackageTests/OfflineSourceScanTests::testNoForbiddenImport (source scan of Sources/IndooroOfflinePackage for the five modules; it does not prove the Linux build, which stays CI-Schritt swift-linux.yaml) |
+| EP-74 | iOS app consumes a fixed set of anonymous routes | A new backend route is needed by the app | **fehlt** (review rule for proposals; no test or check) |
+| EP-74 | iOS app consumes a fixed set of anonymous routes | Backend changes a consumed route | **fehlt** (review rule for proposals; no test or check) |
+| EP-74 | iOS app consumes a fixed set of anonymous routes | Offline package request is built | Tagged Lokal 3.1 (`IndooroNetworkingTests/OfflinePackageEndpointTests.swift` not written; open task, needs macOS/Xcode) |
+
+## EP-80 add-ios-offer-stop-in-route
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-80 | iOS app consumes a fixed set of anonymous routes | A new backend route is needed by the app | **fehlt** (review rule for proposals; no test or check) |
+| EP-80 | iOS app consumes a fixed set of anonymous routes | Backend changes a consumed route | **fehlt** (review rule for proposals; no test or check) |
+| EP-80 | iOS app consumes a fixed set of anonymous routes | Offers request is built | IndooroNetworkingTests/StoreOffersEndpointTests::testPathMethodTimeoutAndRetry |
+| EP-80 | Offers are decoded tolerantly and unusable ones are dropped | Valid offer with place | IndooroModelsTests/StoreOfferDecodingTests::testValidOfferWithPlaceIsDecodedWithAllFields |
+| EP-80 | Offers are decoded tolerantly and unusable ones are dropped | Impossible date | IndooroModelsTests/StoreOfferDecodingTests::testImpossibleDateDropsOnlyThatOffer, ::testMalformedDateFormsAreDropped, ::testLeapDayIsAcceptedOnlyInLeapYears |
+| EP-80 | Offers are decoded tolerantly and unusable ones are dropped | Unknown keys and missing optional fields | IndooroModelsTests/StoreOfferDecodingTests::testUnknownKeysAreIgnoredAndOptionalFieldsMayBeMissing, ::testNullPlacementAndNullRegularPriceAreAccepted |
+| EP-80 | Offers are decoded tolerantly and unusable ones are dropped | Markup in text | IndooroModelsTests/StoreOfferDecodingTests::testMarkupInTextIsKeptAsPlainCharacters |
+| EP-80 | An offer can become a stop only when it is safe and the shopper asks | Offered | IndooroModelsTests/OfferStopRulesTests::testOfferedWithResolvablePlacementAndEmptyList |
+| EP-80 | An offer can become a stop only when it is safe and the shopper asks | Information only | partial: IndooroModelsTests/OfferStopRulesTests::testRouteStopFalseIsInformationOnly, ::testMissingPlacementIsInformationOnly assert the decision and `OfferTexts.caption` ("Nur zur Information"); that the card shows no add button is view code (Tagged Lokal 4.3, no test) |
+| EP-80 | An offer can become a stop only when it is safe and the shopper asks | Place not in the loaded layout | IndooroModelsTests/OfferStopRulesTests::testPlaceNotInLayoutWhenElementIdIsUnknown, ::testPlaceNotInLayoutWhenCodeDoesNotMatchTheElement, ::testPlaceNotInLayoutWithEmptyLayout |
+| EP-80 | An offer can become a stop only when it is safe and the shopper asks | Already on the list | IndooroModelsTests/OfferStopRulesTests::testAlreadyAddedWhenOpenItemHasSameOfferID, ::testDoneOrSkippedItemAllowsAddingAgain |
+| EP-80 | An offer can become a stop only when it is safe and the shopper asks | Limit | IndooroModelsTests/OfferStopRulesTests::testLimitOfFiveOpenOfferItems, ::testDoneOfferItemsDoNotCountForTheLimit |
+| EP-80 | The offer item is an ordinary list item at the offer place | Item is created | IndooroModelsTests/OfferItemCodingTests::testInitFromOfferSetsFieldsOneByOne (open, "Butter 250 g", 1.79, `330/2/1/1`, quantity 1, no product id, three offer fields) |
+| EP-80 | The offer item is an ordinary list item at the offer place | Regular item of the same product is untouched | IndooroModelsTests/OfferItemCodingTests::testRegularItemOfTheSameProductIsUntouchedWhenOfferItemIsAdded |
+| EP-80 | The offer item is an ordinary list item at the offer place | The item becomes a stop | **fehlt** (no test resolves a list containing an offer item into a stop or orders it; IndooroNavigationTests has no offer test) |
+| EP-80 | The offer item is an ordinary list item at the offer place | Old stored list | IndooroModelsTests/OfferItemCodingTests::testOldStoredListDecodesAndEncodesWithoutOfferKeys |
+| EP-80 | The offer item is an ordinary list item at the offer place | List refresh does not touch it | partial: IndooroModelsTests/OfferItemCodingTests::testOfferItemHasNoProductIDSoProductRefreshSkipsIt only pins that the item has no product id (written before EP-79 existed); no test runs `ShoppingListRefresh.productIDs` on a list with an offer item |
+| EP-80 | Offers are fetched sparingly and never shown stale | Throttle | partial: IndooroModelsTests/OfferStopRulesTests::testScheduleThrottlesToTenMinutesPerStore asserts the pure schedule; "no request is sent" is the coordinator (Tagged Lokal 4.1, `OffersCoordinatorTests` not written) |
+| EP-80 | Offers are fetched sparingly and never shown stale | Store changed during the request | Tagged Lokal 4.1 (`OffersCoordinatorTests` not written) |
+| EP-80 | Offers are fetched sparingly and never shown stale | Next day | partial: IndooroModelsTests/OfferStopRulesTests::testNotUsableOnTheNextDayInVienna, ::testNotUsableAfterSixHours assert the cache policy; that nothing is shown until a new fetch is coordinator and view code (Tagged Lokal 4.1) |
+| EP-80 | Offers are fetched sparingly and never shown stale | Server error | Tagged Lokal 4.1 (coordinator keeps the previous offers; `OffersCoordinatorTests` not written) |
+| EP-80 | Offers are fetched sparingly and never shown stale | Offline start | Tagged Lokal 4.1 / 4.3 (section visibility in the app view, no test) |
+| EP-80 | Offers and offer items are labelled honestly | Ended offer item | partial: IndooroModelsTests/OfferItemCodingTests::testOfferItemIsEndedAfterItsLastDay and IndooroModelsTests/OfferStopRulesTests::testStaticTexts ("Aktion beendet") assert the state and the text; "price and place unchanged, can be completed or deleted as before" is not asserted (view, Tagged Lokal 4.3) |
+| EP-80 | Offers and offer items are labelled honestly | Last valid day | IndooroModelsTests/OfferItemCodingTests::testOfferItemIsEndedAfterItsLastDay (22:30 UTC on the last day is not ended); IndooroModelsTests/OfferStopRulesTests::testLastValidDayAt2330ViennaHasNotEnded, ::testSummerTimeLastValidDay |
+| EP-80 | Offers and offer items are labelled honestly | Card label for VoiceOver | IndooroModelsTests/OfferStopRulesTests::testAccessibilityLabelMatchesSpec (exact string "Wochenaktion, Butter 250 g, Aktionspreis 1,79 Euro, gültig bis 12.12.2026") |
+
+## EP-108 bound-pdf-parsing-time-and-memory
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-108 | PDF parsing uses a bounded stream cache | Decoded page content over the cap is rejected before extraction | service/PdfImportServiceBudgetTest::repeatedOperatorBombIsRejectedAsMemory, ::textOperatorBombWithoutFontIsRejectedAsMemory, ::totalDecodedCapAcrossPagesIsEnforced, ::unbalancedGraphicsStateSaveBombIsRejectedAsMemory, ::decodedCapHasAnObservedExactBoundary (real deflate bombs, reason MEMORY) |
+| EP-108 | PDF parsing uses a bounded stream cache | Self-referencing or deeply chained forms are rejected | service/PdfImportServiceBudgetTest::selfReferencingFormIsRejectedAsMemory, ::deepChainOfDistinctFormsIsBoundedBySizeTimesDepth, ::formXObjectBombIsRejectedAsMemory; ::modestFormNestingIsStillParsed (counter case) |
+| EP-108 | PDF parsing uses a bounded stream cache | Large legitimate stream below the cap is parsed | service/PdfImportServiceBudgetTest::largeStreamWithinTheDecodedCapIsParsed (no text lines, no new scratch file in java.io.tmpdir) |
+| EP-108 | PDF parsing uses a bounded stream cache | Millions of tiny text operators hit the text cap early | service/PdfImportServiceBudgetTest::manyTinyTextOperatorsHitTheTextCapEarly |
+| EP-108 | PDF parsing uses a bounded stream cache | Scratch cap overflow maps to MEMORY | service/PdfImportServiceBudgetTest::scratchCapIOExceptionMapsToMemory |
+| EP-108 | PDF parsing uses a bounded stream cache | Page limit is checked before extraction | service/PdfImportServiceBudgetTest::pageLimitIsCheckedBeforeExtraction; service/PdfImportServiceBoundsTest (600-page case) |
+| EP-108 | PDF parsing has a time and text budget | Text volume over the cap | service/PdfImportServiceBudgetTest::textOverThePageCapIsRejected, ::textOverTheTotalCapIsRejected |
+| EP-108 | PDF parsing has a time and text budget | Time budget exceeded (cooperative) | service/PdfImportServiceBudgetTest::cooperativeTimeBudgetWithFakeClock (fake clock, machine independent) |
+| EP-108 | PDF parsing has a time and text budget | Hard time bound when the parser does not return | service/PdfImportServiceBudgetTest::hardBoundWhenTheBodyDoesNotReturn |
+| EP-108 | PDF parsing has a time and text budget | Body that ignores the interrupt | service/PdfImportServiceBudgetTest::interruptIgnoringBodyTimesOutAndNextCallIsBusy |
+| EP-108 | PDF parsing has a time and text budget | Parser pool exhausted | service/PdfImportServiceBudgetTest::poolExhaustedAnswersBusy |
+| EP-108 | PDF parsing has a time and text budget | Damaged file returns within the budget | service/PdfImportServiceBudgetTest::damagedFileReturnsWithinTheBound |
+| EP-108 | PDF parsing has a time and text budget | Normal Belegplan is unaffected | service/PdfImportServiceBudgetTest::normalBelegplanIsUnaffected, ::legacyImportUsesTheSameBudget; service/PdfImportServiceDetailedTest (unchanged) |
+| EP-108 | PDF parsing has a time and text budget | A budget violation is not reported as unreadable | service/PdfImportServiceBudgetTest::textBudgetViolationIsNotReportedAsUnreadable |
+| EP-108 | Budget violations answer 422 PDF_TOO_COMPLEX | Belegplan import of an over-budget PDF | admin/catalogimport/BelegplanImportServiceTest::budgetExceededIs422PdfTooComplexAndCreatesNoSession (throws a TIME PdfBudgetExceededException from a stub parser: ImportException 422 PDF_TOO_COMPLEX, no session in the store); resource/admin/BelegplanImportResourceTest::tooComplexPdfIs422 (HTTP 422, body starts "PDF_TOO_COMPLEX:") |
+| EP-108 | Budget violations answer 422 PDF_TOO_COMPLEX | Legacy conversion endpoint | resource/PdfBudgetResourceTest::budgetViolationOnTheLegacyEndpointIs422; service/PdfImportServiceBudgetTest::legacyImportRejectsTheBombToo |
+| EP-108 | Budget violations answer 422 PDF_TOO_COMPLEX | Existing codes keep their status | resource/admin/BelegplanImportResourceTest::unreadablePdfIs422 (PDF_UNREADABLE:); resource/PdfBoundsResourceTest::oversizedLayoutCodeIsRejectedWithJsonError (400) |
+
+## EP-98 fix-remaining-doc-path-drift
+
+Status merged. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-98 | Snapshot documents are marked and excluded, not allowed token by token | Runbook snapshot | scripts/docs/check-doc-references.test.mjs "real configuration: snapshots are excluded with a reason, wrong paths are not allowed" (no `allow` entry for docs/RUNBOOK.md, exclude entry with reason); "real repository: zero findings and no stale allow entry with the real configuration"; "real repository: RUNBOOK snapshot carries a history banner in its first ten lines" |
+| EP-98 | Snapshot documents are marked and excluded, not allowed token by token | Wrong path hidden by an allow entry | scripts/docs/check-doc-references.test.mjs "real configuration: snapshots are excluded with a reason, wrong paths are not allowed" (no allow entry for `backend/indooro_server/demoproducts.ndjson`); "real repository: zero findings ..." |
+| EP-98 | All living entry points are covered by the reference check | Abbreviated path in an entry document | partial: scripts/docs/check-doc-references.test.mjs "real configuration ..." asserts the widened include list (HANDOFF.md, README.md, DEPLOYMENT.md, recording, pilot-showcase, admin-rebuild, sim-lab docs) and "real repository: zero findings" proves the fixed text; the exact finding line `HANDOFF.md:30: MISSING_PATH ...` before the fix is not asserted (generic MISSING_PATH output is covered by "output is deterministic and sorted") |
+| EP-98 | All living entry points are covered by the reference check | Generated output | scripts/docs/check-doc-references.test.mjs "real repository: zero findings and no stale allow entry with the real configuration"; "real configuration ..." (every allow entry has a reason) |
+| EP-98 | All living entry points are covered by the reference check | Dated verification report | scripts/docs/check-doc-references.test.mjs "real configuration: snapshots are excluded with a reason ..." (exclude entry with reason for docs/admin-rebuild/VERIFICATION_REPORT.md); "exclude removes documents from the scan"; that the report text is unchanged is not asserted |
+
+## EP-106 ignore-layout-elements-without-coordinates
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-106 | Layout elements without coordinates are ignored | One element without x | IndooroModelsTests/LayoutDecodingTests::testElementWithoutXIsDroppedAndOthersKeepTheirOrder (ids [1, 3]) |
+| EP-106 | Layout elements without coordinates are ignored | Null coordinate | IndooroModelsTests/LayoutDecodingTests::testElementWithNullYIsDropped |
+| EP-106 | Layout elements without coordinates are ignored | Every element lacks a coordinate | IndooroModelsTests/LayoutDecodingTests::testLayoutWhereEveryElementLacksACoordinateDecodesEmpty |
+| EP-106 | Layout elements without coordinates are ignored | Wrong type is not missing | IndooroModelsTests/LayoutDecodingTests::testStringCoordinateIsNotMissingAndFailsTheLayout (typeMismatch) |
+| EP-106 | Layout elements without coordinates are ignored | Other element errors still fail the layout | IndooroModelsTests/LayoutDecodingTests::testElementWithCoordinatesButWithoutTypeStillFailsTheLayout (keyNotFound), ::testNonObjectElementStillFailsTheLayout |
+| EP-106 | Layout elements without coordinates are ignored | Directly decoded element | IndooroModelsTests/LayoutDecodingTests::testSingleElementWithoutXStillThrowsWhenDecodedDirectly (keyNotFound) |
+| EP-106 | Layout elements without coordinates are ignored | Conformance vector | IndooroNavigationTests/SpatialGridVectorTests::testGridBlockedCellsAndComponentsMatchTheConformanceVectors, ::testLayoutWithElementWithoutCoordinatesBuildsAGraphWithoutIt, ::testUndecodableLayoutOfAnUnflaggedListedCaseFails (case no longer flagged as not decodable) |
+
+## EP-105 fix-recording-marker-combining-scalars
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-105 | Label grammar is checked on Unicode scalars by every parser | Marker with a combining scalar is rejected | IndooroNavigationTests/RecordingMetadataTests (EP-105 block: `isValidMarker` false for "M5\u{301}", "M1\u{20E3}", "M5\u{200D}", "M5\n", fullwidth digit); IndooroNavigationTests/RecordingConformanceTests::testLabelsOfEverySampleFollowTheHelpers (sample `invalid/v3-truth-marker-combining-scalar`); recording/conformance/test_conformance.py::test_label_grammar_is_ascii_only, ::test_every_invalid_sample_violates_one_rule_only (runner rule per sample); IndooroNavigationTests/RecordingMetadataPropertyTests (P4.combining) |
+| EP-105 | Label grammar is checked on Unicode scalars by every parser | Sync label with a combining scalar is rejected | IndooroNavigationTests/RecordingMetadataTests (`isValidSyncLabel` false for "sync-5\u{301}" and others); IndooroNavigationTests/RecordingConformanceTests::testLabelsOfEverySampleFollowTheHelpers; recording/conformance/test_conformance.py::test_label_grammar_is_ascii_only, ::test_combining_samples_keep_the_escape |
+| EP-105 | Label grammar is checked on Unicode scalars by every parser | Plain labels stay valid | IndooroNavigationTests/RecordingMetadataTests (M0, M999, sync-0, sync-9999 valid; M1000 invalid); recording/conformance/test_conformance.py::test_label_grammar_is_ascii_only (M0, M999, sync-9999 give no violation) |
+| EP-105 | Label grammar is checked on Unicode scalars by every parser | Lab drops the label but keeps the position | tools/beacon-lab/src/data/recordingConformance.test.ts "a marker with a combining scalar drops the label but keeps the position" |
+
+## EP-109 ignore-non-positive-element-sizes-in-ios-graph
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-109 | Elements without usable geometry block no cell | Zero width and negative height are ignored | IndooroNavigationTests/ElementGeometryTests::testNonPositiveOrAbsentSizeTable (a present size <= 0 blocks nothing for every rotation), ::testZeroWidthShelfDoesNotCutAnAisle, ::testAccessCellsSkipInvalidShelves, ::testUnreachableShelvesSkipsInvalidElements |
+| EP-109 | Elements without usable geometry block no cell | Small positive size still blocks one cell | IndooroNavigationTests/ElementGeometryTests::testNonPositiveOrAbsentSizeTable (golden counts for 0.01 and other positive sizes) |
+| EP-109 | Elements without usable geometry block no cell | Rotation does not change the rule | IndooroNavigationTests/ElementGeometryTests::testNonPositiveOrAbsentSizeTable (rotations nil, 0, 360, 45) |
+| EP-109 | Elements without usable geometry block no cell | Entrance of zero size | IndooroNavigationTests/ElementGeometryTests::testEntranceWithoutUsableGeometryIsNotSnapped; ::testExemptTypesStayExempt |
+| EP-109 | Elements without usable geometry block no cell | Conformance vector | IndooroNavigationTests/SpatialGridVectorTests::testGridBlockedCellsAndComponentsMatchTheConformanceVectors (vector `invalid-size-ignored-and-missing-size`, not in `knownDivergences`) |
+
+## EP-104 fix-layout-decoding-number-overflow
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-104 | Store and layout responses are decoded tolerantly | Coordinates arrive as strings | **fehlt** (the stores fixture and StoreDecodingTests use JSON numbers; no test sends `"latitude": "48.2680495"`) |
+| EP-104 | Store and layout responses are decoded tolerantly | Layout is wrapped | IndooroModelsTests/LayoutDecodingTests::testStoreLayoutCurrentDecodesWithSingleEntrance (decodes `MobileLayoutResponse`, nested layout with 48 elements) |
+| EP-104 | Store and layout responses are decoded tolerantly | Layout id is numeric | IndooroModelsTests/LayoutDecodingTests::testValidNumbersAreUnchanged (layoutId 1718000000000 gives "1718000000000") |
+| EP-104 | Layout numbers outside their range are rejected, not trapped | Beacon major beyond Int | IndooroModelsTests/LayoutDecodingTests::testBeaconMajorAndMinorOutsideIntThrowDataCorrupted (dataCorrupted, key beaconMajor); IndooroModelsTests/LayoutDecodingFuzzTests::testOutOfRangeNumbersAtEveryNumericKeyNeverTrap |
+| EP-104 | Layout numbers outside their range are rejected, not trapped | Value between Int64 and Double range | IndooroModelsTests/LayoutDecodingTests::testBeaconMajorAndMinorOutsideIntThrowDataCorrupted (9.3e18, 18446744073709551615) |
+| EP-104 | Layout numbers outside their range are rejected, not trapped | Measured power and aliases use the same rule | IndooroModelsTests/LayoutDecodingTests::testMeasuredPowerAndAliasesOutsideIntThrowDataCorrupted |
+| EP-104 | Layout numbers outside their range are rejected, not trapped | Layout id beyond Int64 | IndooroModelsTests/LayoutDecodingTests::testLayoutIdOutsideInt64ThrowsDataCorrupted |
+| EP-104 | Layout numbers outside their range are rejected, not trapped | Valid numbers are unchanged | IndooroModelsTests/LayoutDecodingTests::testValidNumbersAreUnchanged |
+| EP-104 | Layout numbers outside their range are rejected, not trapped | Fraction and unparsable string keep their behaviour | IndooroModelsTests/LayoutDecodingTests::testFractionAndUnparsableStringKeepTheirBehaviour |
+| EP-104 | Layout numbers outside their range are rejected, not trapped | Grid size outside the backend limit | IndooroModelsTests/LayoutDecodingTests::testGridSizeOutsideBackendLimitThrowsDataCorrupted (throws, so no graph is built) |
+| EP-104 | Layout numbers outside their range are rejected, not trapped | Element geometry beyond the bound | IndooroModelsTests/LayoutDecodingTests::testElementGeometryBeyondBoundThrowsDataCorrupted |
+| EP-104 | Layout numbers outside their range are rejected, not trapped | Token Foundation cannot hold | IndooroModelsTests/LayoutDecodingTests::testTokenFoundationCannotHoldNeverTraps |
+| EP-104 | Display and pipeline conversions of decoded numbers never trap | Huge recipe quantity | IndooroModelsTests/RecipeDecodingTests::testHugeIngredientQuantityDoesNotTrap ("1e+30" for `amountText` and `quantityTextForList`) |
+| EP-104 | Display and pipeline conversions of decoded numbers never trap | Infinite recipe quantity | IndooroModelsTests/RecipeDecodingTests::testHugeIngredientQuantityDoesNotTrap ("inf") |
+| EP-104 | Display and pipeline conversions of decoded numbers never trap | Stored list item with an absurd date | IndooroModelsTests/ShoppingListDecodingTests::testEffectiveSortOrderSaturatesForAbsurdDate (Int.max and Int.min); IndooroModelsTests/NumericConversionTests::testClampedInt |
+| EP-104 | Display and pipeline conversions of decoded numbers never trap | Reference power not representable | IndooroNavigationTests/ReferenceRSSITests (`select(layout: 1e30, byte: -59)` equals -59, also -1e30) |
+
+## EP-110 complete-compound-word-list-for-common-products
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-110 | Compound word list parts come from reviewed catalogue evidence | Listed word without evidence | service/CompoundWordListTest::everyListedWordIsAPartOfAFixtureLine |
+| EP-110 | Compound word list parts come from reviewed catalogue evidence | Accidental sub-word in a product name | service/CompoundWordListTest::noCatalogueTokenGetsASubWordOutsideItsFixtureParts; service/CompoundWordListAnalysisTest::noCatalogueTokenOfEightOrMoreLettersGetsASubWordOutsideItsFixtureParts (Lucene, needs OpenSearch) |
+| EP-110 | Compound word list parts come from reviewed catalogue evidence | Fixture token missing from the catalogue | service/CompoundWordListTest::fixtureTokensExistInTheCatalogueOrTheCompoundQueryRows |
+| EP-110 | Common product compounds are found by their parts | Part query reaches name.compound | service/CompoundWordListAnalysisTest::nameCompoundIndexesMineralwasserWithTheTokensOfItsParts (tokens mineral, wasser; runs against OpenSearch, skipped locally without it, failure when CI=true); service/PartQueryCompoundRankingTest::mineralwasserIsReturnedAndRanksAboveAProductThatMatchesOnlyThroughNameParts |
+| EP-110 | Common product compounds are found by their parts | Compound query is split like the index | service/CompoundQuerySplitterTest::splitsTheCuratedCompoundsIntoTheirParts; service/CompoundWordListTest::splitterAndIndexReadTheSameWords |
+| EP-110 | Common product compounds are found by their parts | Quality floors hold | service/SearchQualityTest::measureSearchQuality (OpenSearch service in CI, compared with baseline.json by SearchQualityBaseline); service/CompoundQueryScenarioRankingTest::onePartIsNotEnoughProductWithBothPartsIsWithinTheFirstThree (Erdbeerjoghurt top 3) |
+| EP-110 | Common product compounds are found by their parts | Existing index keeps the old list | **fehlt** (no test asserts that an index created before the list change stays unchanged until a new version is activated) |
+| EP-110 | Common product compounds are found by their parts | Perf gate is not loosened | service/SearchIndexWorkBenchmarkTest (counts `tokens.compound`, checked against `perf/budgets.json` max 798); that budgets.json is unchanged is only visible in the diff |
+| EP-110 | Common product compounds are found by their parts | Previously unsplittable compound is split | service/CompoundQuerySplitterTest::splitsTheCuratedCompoundsIntoTheirParts (Mineralwasser), ::partsShorterThanFourLettersAreIgnored, ::doesNotSplitWhatTheListCannotCoverCompletely |
+
+## EP-113 bound-code-built-element-geometry-in-ios-graph
+
+Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-113 | Graph building is total for any element geometry and grid size | Huge element number | IndooroNavigationTests/GraphTotalityTests::testHugeElementNumbersThroughDoubleCore |
+| EP-113 | Graph building is total for any element geometry and grid size | Huge size inside the grid | IndooroNavigationTests/GraphTotalityTests::testBoundaryValuesAreUsable; IndooroNavigationTests/ElementGeometryTests::testWidth2000AtOriginBlocksOnlyGridCells (2000 wide at (0, 0) blocks exactly the 400 grid cells) |
+| EP-113 | Graph building is total for any element geometry and grid size | Non-finite rotation | IndooroNavigationTests/GraphTotalityTests::testRotationInfinityDoesNotCrash |
+| EP-113 | Graph building is total for any element geometry and grid size | Finite rotation that overflows in radians | IndooroNavigationTests/GraphTotalityTests::testFiniteRotationOverflowDecodedByDefaultDecoder |
+| EP-113 | Graph building is total for any element geometry and grid size | Huge rotation stays valid | IndooroNavigationTests/GraphTotalityTests::testHugeFiniteRotationBuildsInsideGrid |
+| EP-113 | Graph building is total for any element geometry and grid size | Grid size from code | IndooroNavigationTests/GraphTotalityTests::testGridSizeFromCodeDoesNotCrash (columns 1000, rows 0) |
+| EP-113 | Graph building is total for any element geometry and grid size | Integer grid out of range | IndooroNavigationTests/GraphTotalityTests::testIntegerGridOutOfRangeDoesNotCrash |
+| EP-113 | Graph building is total for any element geometry and grid size | Valid layouts do not change | IndooroNavigationTests/ElementGeometryTests::testNonPositiveOrAbsentSizeTable (golden counts); IndooroNavigationTests/SpatialGridVectorTests::testGridBlockedCellsAndComponentsMatchTheConformanceVectors; IndooroNavigationTests/GraphTotalityTests::testBoundaryValuesAreUsable |
+
+## EP-111 split-editor-shared-contracts-chunk
+
+Status merged. Quelle: Suche im Testcode, Test gelesen.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-111 | Editor code is split into dependency-ordered chunk groups | Listed module is mapped to its group | admin-ui/src/chunkGroups.test.ts "listed modules map to their group for posix ids, Windows-style ids and ids with a query", "every listed module is mapped and every listed module file exists" |
+| EP-111 | Editor code is split into dependency-ordered chunk groups | Unlisted or foreign module is not mapped | admin-ui/src/chunkGroups.test.ts "LayoutEditor, unlisted editor modules, foreign modules and node_modules are not mapped" |
+| EP-111 | Editor code is split into dependency-ordered chunk groups | A group imports a higher group | admin-ui/src/chunkGroups.test.ts "dependency order: a module imports only its own group or editor-base, nothing unlisted inside src/editor, never LayoutEditor", "foundation modules are in no group and import only each other" |
+| EP-111 | No lazy chunk above 120000 bytes raw | Built output stays within the limit | partial: admin-ui/src/bundleGate.test.ts "committed bundle-budget.json limits the largest lazy chunk to 120000 raw and 45000 gzip at most" pins the budget; the measurement of the real build is the CI-Schritt `npm run check:bundle` in ci.yaml (admin-ui and admin-ui-browser jobs), no test |
+| EP-111 | No lazy chunk above 120000 bytes raw | A lazy chunk grows past the limit | admin-ui/src/bundleGate.test.ts "a lazy chunk of 120001 bytes raw fails with the exact message, 120000 passes" |
+| EP-111 | No lazy chunk above 120000 bytes raw | A lazy chunk is exactly at the limit | admin-ui/src/bundleGate.test.ts "a lazy chunk of 120001 bytes raw fails with the exact message, 120000 passes" (120000 passes); admin-ui/src/bundleGateCli.test.ts "a value exactly on the limit passes" |
+| EP-111 | No lazy chunk above 120000 bytes raw | Budget file is edited upwards | admin-ui/src/bundleGate.test.ts "committed bundle-budget.json limits the largest lazy chunk to 120000 raw and 45000 gzip at most"; admin-ui/src/bundleGateCli.test.ts "bundle-budget.json pins the committed initialJS values 300000 raw and 100000 gzip: a raise fails here until a TD-id is cited" |
+| EP-111 | Chunk groups do not change what a route loads | Editor route still loads the editor | admin-ui/tests/browser/editor.spec.ts, editor-states.spec.ts, editor-multiselect.spec.ts and the other editor specs (run by the ci.yaml job admin-ui-browser, visual baselines unchanged) |
+| EP-111 | Chunk groups do not change what a route loads | Route sizes are compared | partial: `initialJS`, `totalJS` and `css` budgets are enforced by the CI-Schritt `npm run check:bundle`; the "at most 3 percent raw growth per route" comparison was a one-time measurement in the PR, no test |
+| EP-111 | Chunk groups do not change what a route loads | Plan review stays lazy | admin-ui/src/editor/planReviewLazy.test.ts "the editor entry reaches the plan review reader, view helpers, body and layer only through dynamic imports"; admin-ui/src/chunkGroups.test.ts "the lazy plan review modules and the editor entry are in no group" |

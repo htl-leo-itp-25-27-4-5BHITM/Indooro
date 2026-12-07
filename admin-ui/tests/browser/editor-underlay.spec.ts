@@ -101,6 +101,24 @@ test("reference alignment saves scale, rotation and offset with one PUT", async 
   await expect(image).toHaveAttribute("width", "50");
 });
 
+test("reference alignment sends no layout write: the layout document and its versions stay untouched", async ({ page }) => {
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith("/api/") && request.method() !== "GET") writes.push(`${request.method()} ${pathname}`);
+  });
+  const puts: Underlay[] = [];
+  const { dialog } = await openReference(page, base, puts);
+  await fillPoint(dialog, "Referenzpunkt 1", ["10", "10", "10", "20"]);
+  await fillPoint(dialog, "Referenzpunkt 2", ["90", "10", "50", "20"]);
+  await dialog.getByRole("button", { name: "Ausrichtung speichern" }).click();
+  await expect(dialog).toBeHidden();
+  expect(puts).toHaveLength(1);
+  // The only write is the underlay PUT: no layout save, no new layout version, no layout publish.
+  expect(writes).toEqual(["PUT /api/stores/store-1/layout/underlay"]);
+  await expect(page.getByRole("button", { name: "Rückgängig" })).toBeDisabled();
+});
+
 test("reference alignment rejects close points and reports the check point", async ({ page }) => {
   const puts: Underlay[] = [];
   const { dialog } = await openReference(page, base, puts);

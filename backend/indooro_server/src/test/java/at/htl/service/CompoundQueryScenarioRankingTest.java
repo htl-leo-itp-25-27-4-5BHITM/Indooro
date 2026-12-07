@@ -1,12 +1,12 @@
 package at.htl.service;
 
+import at.htl.testsupport.OpenSearchAvailability;
 import at.htl.model.Product;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.QuarkusTestProfile;
 import io.quarkus.test.junit.TestProfile;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,7 +21,6 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * EP-96 scenarios of {@code improve-search-compound-query-matching}, ranking part, against a REAL OpenSearch
@@ -98,11 +97,7 @@ class CompoundQueryScenarioRankingTest {
 
     @BeforeEach
     void requireOpenSearch() {
-        if (!reachable && "true".equalsIgnoreCase(System.getenv("CI"))) {
-            fail("OpenSearch not reachable on localhost:" + SearchQualityData.configuredPort()
-                    + " - CompoundQueryScenarioRankingTest must not be skipped in CI.");
-        }
-        Assumptions.assumeTrue(reachable, "OpenSearch not reachable - skipped (localhost:" + SearchQualityData.configuredPort() + ")");
+        OpenSearchAvailability.require(reachable, SearchQualityData.configuredPort(), getClass().getSimpleName());
     }
 
     @AfterAll

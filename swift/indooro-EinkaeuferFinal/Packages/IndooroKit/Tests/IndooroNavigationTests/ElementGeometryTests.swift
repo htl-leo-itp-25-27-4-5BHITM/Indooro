@@ -203,6 +203,17 @@ final class ElementGeometryTests: XCTestCase {
     }
 }
 
+extension ElementGeometryTests {
+    /// Breite 2000 bei (0, 0) auf 20 x 20: genau die 400 Gitterzellen, nichts ausserhalb.
+    func testWidth2000AtOriginBlocksOnlyGridCells() throws {
+        let json = #"{"id":1,"type":"shelf","x":0,"y":0,"width":2000,"height":2000}"#
+        let element = try JSONDecoder().decode(LayoutElement.self, from: Data(json.utf8))
+        let cells = IndoorGraphBuilder.footprintCells(of: element, gridWidth: 20, gridHeight: 20)
+        XCTAssertEqual(cells.count, 400)
+        XCTAssertTrue(cells.allSatisfy { $0.x >= 0 && $0.x < 20 && $0.y >= 0 && $0.y < 20 })
+    }
+}
+
 private extension Int {
     var isZero: Bool { self == 0 }
 }

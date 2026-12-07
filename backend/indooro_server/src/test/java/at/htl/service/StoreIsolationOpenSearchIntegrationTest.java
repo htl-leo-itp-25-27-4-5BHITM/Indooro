@@ -1,5 +1,6 @@
 package at.htl.service;
 
+import at.htl.testsupport.OpenSearchAvailability;
 import at.htl.testsupport.TestPorts;
 import at.htl.model.Product;
 import io.quarkus.test.junit.QuarkusTest;
@@ -8,7 +9,6 @@ import io.quarkus.test.junit.TestProfile;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,7 +28,6 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * Marktisolation gegen einen ECHTEN OpenSearch mit dem Repo-Mapping ({@code products-index.json}).
@@ -108,13 +107,7 @@ class StoreIsolationOpenSearchIntegrationTest {
 
     @BeforeEach
     void requireOpenSearch() {
-        if (!reachable && isCi()) {
-            fail("OpenSearch nicht erreichbar auf localhost:" + TestPorts.configuredOpenSearchPort()
-                    + " – in der CI darf StoreIsolationOpenSearchIntegrationTest nicht uebersprungen werden."
-                    + " Service-Container im Job backend-test pruefen.");
-        }
-        Assumptions.assumeTrue(reachable,
-                "OpenSearch nicht erreichbar – StoreIsolationOpenSearchIntegrationTest übersprungen (localhost:" + TestPorts.configuredOpenSearchPort() + ")");
+        OpenSearchAvailability.require(reachable, TestPorts.configuredOpenSearchPort(), getClass().getSimpleName());
     }
 
     @AfterAll
@@ -219,10 +212,6 @@ class StoreIsolationOpenSearchIntegrationTest {
         } catch (Exception ignored) {
             // Nichts zu loeschen oder OpenSearch nicht erreichbar.
         }
-    }
-
-    private static boolean isCi() {
-        return "true".equalsIgnoreCase(System.getenv("CI"));
     }
 
     private static boolean isReachable(String host, int port) {

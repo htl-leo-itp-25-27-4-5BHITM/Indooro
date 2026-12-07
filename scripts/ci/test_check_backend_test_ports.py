@@ -1,5 +1,7 @@
 """Unit tests for scripts/ci/check_backend_test_ports.py (standard library only)."""
 import io
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -87,6 +89,17 @@ class MainTest(unittest.TestCase):
     def test_real_repository_is_clean(self):
         code, out = self.run_main("--root", str(REPO_ROOT))
         self.assertEqual(code, 0, out)
+
+    def test_mvnw_is_executable_and_runs(self):
+        """Scenario 'Fresh checkout': the wrapper is executable on disk and `./mvnw -v` starts."""
+        mvnw = REPO_ROOT / MVNW
+        self.assertTrue(os.access(mvnw, os.X_OK), "mvnw is not executable")
+        result = subprocess.run([str(mvnw), "-v"], cwd=mvnw.parent, capture_output=True, text=True, timeout=300)
+        output = result.stdout + result.stderr
+        if result.returncode != 0 and any(word in output.lower() for word in ("download", "curl", "wget", "resolve")):
+            self.skipTest("Maven distribution not cached and not downloadable here")
+        self.assertEqual(result.returncode, 0, output)
+        self.assertIn("Maven home", output)
 
     def test_usage_error_returns_2(self):
         code, _ = self.run_main("--root", str(REPO_ROOT / "does-not-exist"))

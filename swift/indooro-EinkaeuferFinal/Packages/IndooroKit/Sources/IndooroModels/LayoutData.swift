@@ -53,6 +53,11 @@ public struct GridSize: Codable, Sendable {
         self.width = width
         self.height = height
     }
+
+    /// Spaltenzahl als `Int`, begrenzt auf `0...maxGridDimension` (NaN ergibt 0); bricht fuer keinen Wert ab.
+    public var columns: Int { NumericConversion.gridDimension(width) }
+    /// Zeilenzahl als `Int`, begrenzt auf `0...maxGridDimension` (NaN ergibt 0); bricht fuer keinen Wert ab.
+    public var rows: Int { NumericConversion.gridDimension(height) }
 }
 
 public struct LayoutElement: Codable, Identifiable, Sendable {

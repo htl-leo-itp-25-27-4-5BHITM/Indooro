@@ -143,6 +143,13 @@ class BelegplanImportResourceTest {
 
     @Test
     @TestSecurity(user = "admin", roles = "admin")
+    void tooComplexPdfIs422() {
+        when(service.create(any(), any(), any(), any(), any())).thenThrow(ImportException.unprocessable("PDF_TOO_COMPLEX", "Das PDF ist zu aufwendig."));
+        upload().post(URL).then().statusCode(422).body("error", containsString("PDF_TOO_COMPLEX:"));
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
     void imageOnlyPdfIs422() {
         when(service.create(any(), any(), any(), any(), any())).thenThrow(new BelegplanRejectedException("PDF_NO_TEXT_LAYER",
                 "Das PDF enthält keinen Text (vermutlich ein Scan). OCR wird nicht unterstützt.", new ParseReport(1, 0, 0,
