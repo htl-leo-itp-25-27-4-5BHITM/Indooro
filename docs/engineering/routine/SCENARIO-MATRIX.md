@@ -43,7 +43,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-44 add-product-availability-and-relocation | 39 | 39 | 0 | 0 | 0 |
 | EP-45 add-offers-and-promotion-placements | 33 | 33 | 0 | 0 | 0 |
 | EP-47 add-privacy-and-retention-controls | 20 | 20 | 0 | 0 | 0 |
-| EP-49 add-store-staff-roles | 19 | 14 | 0 | 0 | 5 |
+| EP-49 add-store-staff-roles | 19 | 16 | 0 | 0 | 3 |
 | EP-50 unify-api-error-model | 19 | 19 | 0 | 0 | 0 |
 | EP-51 add-backend-observability | 28 | 28 | 0 | 0 | 0 |
 | EP-52 add-layout-publish-workflow | 14 | 14 | 0 | 0 | 0 |
@@ -67,7 +67,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-74 add-ios-offline-store-package-client | 28 | 21 | 3 | 0 | 4 |
 | EP-78 add-ios-guidance-banner-ui | 25 | 16 | 9 | 0 | 0 |
 | EP-79 add-shopper-list-refresh-by-ids | 23 | 20 | 3 | 0 | 0 |
-| EP-80 add-ios-offer-stop-in-route | 23 | 15 | 3 | 0 | 5 |
+| EP-80 add-ios-offer-stop-in-route | 23 | 16 | 3 | 0 | 4 |
 | EP-83 wire-generated-store-families-into-benchmark-corpus | 16 | 16 | 0 | 0 | 0 |
 | EP-86 add-backend-integration-tests-with-postgres-in-ci | 15 | 15 | 0 | 0 | 0 |
 | EP-92 make-backend-tests-port-safe | 16 | 13 | 3 | 0 | 0 |
@@ -104,7 +104,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-119 consolidate-backend-test-service-reachability-probes | 8 | 5 | 0 | 0 | 3 |
 | EP-121 stabilize-ios-store-card-opening-in-ui-tests | 7 | 4 | 0 | 1 | 2 |
 | EP-125 prove-jqwik-shrinking-and-seed-replay | 4 | 3 | 0 | 0 | 1 |
-| **Total** | 1636 | 1529 | 54 | 1 | 52 |
+| **Total** | 1636 | 1531 | 54 | 1 | 50 |
 | EP-137 label-lab-aisle-figure-in-csv-export | 4 | 4 | 0 | 0 | 0 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
@@ -1882,8 +1882,8 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-49 | Access assignments accept the store staff roles | Editor without store or with region | admin/service/AccessAssignmentServiceTest::storeStaffRolesNeedAStoreAndGetNoRegion |
 | EP-49 | Access assignments accept the store staff roles | Database rejects an unscoped store role | admin/StoreStaffRoleMigrationIT::storeStaffRolesRejectMissingStoreOrARegion (IT against real PostgreSQL) |
 | EP-49 | Access assignments accept the store staff roles | Unknown role text | admin/service/AccessAssignmentServiceTest::unknownRoleMessageNamesAllFiveRoles |
-| EP-49 | Admin UI reflects store staff roles | Viewer opens the store detail page | partial: admin-ui/src/routes.test.ts asserts `canWrite`, `canManageStore`, `isStoreScoped` per role (the flags StoreDetailPage uses to hide controls); no test renders the page as viewer |
-| EP-49 | Admin UI reflects store staff roles | Access form offers the new roles | partial: admin-ui/src/accessAssignments.test.ts "the two store staff roles are offered with German labels", "store staff roles need a store and send only the store id"; hiding the region picker in AccessAssignmentsPage is not rendered in a test |
+| EP-49 | Admin UI reflects store staff roles | Viewer opens the store detail page | admin-ui/tests/browser/store-staff-roles-ui.spec.ts "store-viewer sees the store data but no edit, archive or beacon assignment control" (renders StoreDetailPage as store-viewer: data shown, no Bearbeiten, Archivieren, Freigeben, Zuordnen, no write request); controls ::"store-editor keeps the beacon controls but cannot edit or archive the store", ::"store-manager (control) sees the edit control and the beacon release control", ::"admin (control) sees edit, beacon assignment and archive controls"; mutation check: gating `canEditStore`/`canChangeBeacons`/`canAssign` as always true fails the viewer and editor tests
+| EP-49 | Admin UI reflects store staff roles | Access form offers the new roles | admin-ui/tests/browser/access-assignments.spec.ts "store-editor is offered in the form, needs a store and sends only the store id" and "store-viewer is ..." (renders AccessAssignmentsPage, `getByLabel("Region")` count 0, POST body has `regionId: null`); admin-ui/src/accessAssignments.test.ts "the two store staff roles are offered with German labels"; mutation check: showing the region picker for store-scoped roles fails both browser tests
 
 ## EP-53 add-beacon-plan-review-ui
 
@@ -1966,7 +1966,7 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-80 | The offer item is an ordinary list item at the offer place | Regular item of the same product is untouched | IndooroModelsTests/OfferItemCodingTests::testRegularItemOfTheSameProductIsUntouchedWhenOfferItemIsAdded |
 | EP-80 | The offer item is an ordinary list item at the offer place | The item becomes a stop | IndooroNavigationTests/OfferItemStopTests::testOfferItemIsPartOfTheStopOfItsShelf (offer item and a regular item at `330/2/1/1` share the stop of shelf 2), ::testOfferOnlyShelfBecomesItsOwnStop, ::testTourPlannerOrdersTheOfferStopLikeAnyOther (`TourPlanner` puts the offer stop where it puts a regular item at the same shelf, list order and optimized) |
 | EP-80 | The offer item is an ordinary list item at the offer place | Old stored list | IndooroModelsTests/OfferItemCodingTests::testOldStoredListDecodesAndEncodesWithoutOfferKeys |
-| EP-80 | The offer item is an ordinary list item at the offer place | List refresh does not touch it | partial: IndooroModelsTests/OfferItemCodingTests::testOfferItemHasNoProductIDSoProductRefreshSkipsIt only pins that the item has no product id (written before EP-79 existed); no test runs `ShoppingListRefresh.productIDs` on a list with an offer item |
+| EP-80 | The offer item is an ordinary list item at the offer place | List refresh does not touch it | IndooroModelsTests/ShoppingListRefreshTests::testOfferItemIsNotAmongTheIdsToAskFor (open offer item among product items: ids `[2, 5]`, offer-only list `[]`, not due); IndooroModelsTests/OfferItemCodingTests::testOfferItemHasNoProductIDSoProductRefreshSkipsIt |
 | EP-80 | Offers are fetched sparingly and never shown stale | Throttle | partial: IndooroModelsTests/OfferStopRulesTests::testScheduleThrottlesToTenMinutesPerStore asserts the pure schedule; "no request is sent" is the coordinator (Tagged Lokal 4.1, `OffersCoordinatorTests` not written) |
 | EP-80 | Offers are fetched sparingly and never shown stale | Store changed during the request | Tagged Lokal 4.1 (`OffersCoordinatorTests` not written) |
 | EP-80 | Offers are fetched sparingly and never shown stale | Next day | partial: IndooroModelsTests/OfferStopRulesTests::testNotUsableOnTheNextDayInVienna, ::testNotUsableAfterSixHours assert the cache policy; that nothing is shown until a new fetch is coordinator and view code (Tagged Lokal 4.1) |
