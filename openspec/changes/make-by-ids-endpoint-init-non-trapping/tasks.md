@@ -1,0 +1,28 @@
+## 0. Preconditions
+
+- [ ] 0.1 Confirm EP-79 is merged: `grep -n "ProductsByIdsEndpoint" swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNetworking/ProductEndpoints.swift` prints the struct. If not, stop.
+- [ ] 0.2 Confirm the problem exists: `grep -n "precondition(distinct.count" swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNetworking/ProductEndpoints.swift` prints one line. If it is gone, stop.
+- [ ] 0.3 List the call sites: `grep -rn "ProductsByIdsEndpoint(" swift --include=*.swift`. Expected: only `ProductsByIdsEndpointTests.swift`, plus the app adapter if EP-79 task 4.5b has landed (then it needs `try`).
+- [ ] 0.4 Create branch `eng/make-by-ids-endpoint-init-non-trapping` from `eng/integration`.
+
+## 1. Tests first
+
+- [ ] 1.1 (Lokal: macOS/Xcode) In `Packages/IndooroKit/Tests/IndooroNetworkingTests/ProductsByIdsEndpointTests.swift` add, one per scenario of the spec: `testHundredAndOneDistinctIdsThrow` (`XCTAssertThrowsError(try ProductsByIdsEndpoint(ids: Array(1...101)))`, error equals `.tooManyIDs(count: 101, max: 100)`), `testDuplicatesDoNotCountTwice` (150 entries, 100 distinct: no throw, query `ids=` with the 100 values ascending), `testCountIsMeasuredOnDistinctIds` (e.g. `Array(1...101) + [1, 2]` reports `count: 101`), `testMaxIDsMatchesRefreshBatchSize` (`ProductsByIdsEndpoint.maxIDs == ShoppingListRefresh.batchSize`; add `IndooroModels` to the dependencies of `IndooroNetworkingTests` in `Package.swift` only if the import fails, otherwise compare with the literal 100 and say so in a comment).
+- [ ] 1.2 (Lokal: macOS/Xcode) Make the existing tests of the file use `try` for the endpoint construction (`query(...)` helper becomes `throws` with `try ProductsByIdsEndpoint(...)`, `testHundredIdsAreAccepted` and `testRetryPolicyAndTimeout` use `try`). Assertions stay unchanged.
+- [ ] 1.3 Record in the PR that these tests cannot run on Linux (`IndooroNetworking` is Apple-only) and that the red state is the compile error of the missing `IDLimitError` plus the `try` on a non-throwing init, shown by the macOS job of the first non-draft run.
+
+## 2. Implementation
+
+- [ ] 2.1 (Lokal: macOS/Xcode) `Packages/IndooroKit/Sources/IndooroNetworking/ProductEndpoints.swift`: add nested `public enum IDLimitError: Error, Equatable, Sendable { case tooManyIDs(count: Int, max: Int) }` to `ProductsByIdsEndpoint`; make `init(ids:storeID:storeCode:)` `throws`; replace the `precondition` by `guard distinct.count <= Self.maxIDs else { throw IDLimitError.tooManyIDs(count: distinct.count, max: Self.maxIDs) }`; update the doc comment (no "callers batch" trap wording; say the init throws and callers batch with `ShoppingListRefresh.batches`). No other line of the file changes.
+- [ ] 2.2 If EP-79 task 4.5b (app adapter) exists on the base, add `try` at its call and let the error propagate to the coordinator's existing failure path (a failed `fetchProducts` is silent per EP-79). Otherwise nothing to do.
+
+## 3. Verification
+
+- [ ] 3.1 Linux regression (cloud, portable targets unchanged): `docker run --rm -v "$PWD":/src -w /src/swift/indooro-EinkaeuferFinal/Packages/IndooroKit swift:6.2-noble swift test --scratch-path /tmp/build` stays green with the same executed-test count as the base.
+- [ ] 3.2 CI-provable: mark the PR ready for review once, then the job `swift-tests` of `.github/workflows/ios.yaml` (macOS, `swift test` in `Packages/IndooroKit`) runs `IndooroNetworkingTests`. Tick this task with the run number when the job is green on the last head (routine section 3e).
+- [ ] 3.3 `git diff --stat origin/eng/integration...HEAD`: only `ProductEndpoints.swift`, `ProductsByIdsEndpointTests.swift` and, if needed, `Package.swift`; no file under `indooroApp/`, `backend/`, `api/`.
+- [ ] 3.4 `npx -y @fission-ai/openspec@1.3.1 validate make-by-ids-endpoint-init-non-trapping --strict` and `validate --all --strict`.
+
+## 4. Handoff
+
+- [ ] 4.1 PR description with the fixed sections of the guide; list tasks 1.x and 2.x as macOS-only and name the CI run that proved them.
