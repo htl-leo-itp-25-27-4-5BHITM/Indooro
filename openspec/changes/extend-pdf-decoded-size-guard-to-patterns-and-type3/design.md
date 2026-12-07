@@ -10,7 +10,7 @@ counters, so the guard itself never holds more than the cap.
 
 PDFBox 3.0.1 reads some other streams completely into the heap while the stripper runs. I probed this on 2026-12-07
 (tool: a throw-away Java class, `java -Xmx64m`, PDFBox 3.0.1 jars from `~/.m2`, 150 MiB inflated from about 150 KB):
-a Type 3 glyph procedure that is shown and an embedded `/FontFile2` of a shown font both end in `OutOfMemoryError`; a
+a Type 3 glyph procedure whose shown code has no `/Widths` entry (width fallback `getWidthFromFont`; the stripper never runs the procedure) and an embedded `/FontFile2` of a shown font both end in `OutOfMemoryError`; a
 tiling pattern selected with `scn` is parsed without any decoding, because `PDFTextStripper` registers only text, state and
 `Do` operators. An image XObject drawn with `Do` is not decoded either (same probe, 150 MiB, parsed). See the table in `proposal.md`.
 
@@ -36,28 +36,25 @@ codes, rendering support, a proof that no other heap bomb exists.
    `/DescendantFonts[0]`; then `/FontDescriptor` and its `/FontFile`, `/FontFile2`, `/FontFile3` if they are `COSStream`s.
    Anything of another type is ignored (a malformed file is not a bomb; the parser answers 422 `PDF_UNREADABLE`
    later as today). The XObject walk keeps using `getXObject`, which does not decode form content.
-3. **Where fonts are reached from.** From the page resources, from `/Resources` of every counted form (already walked
-   by the recursion), and from `/Resources` of a Type 3 font and of its glyph procedures (a procedure can carry its own
-   `/Resources`, as a form does; if it has none, PDFBox uses the font's). `countResources(PDResources, depth)` is
+3. **Where fonts are reached from.** From the page resources and from `/Resources` of every counted form (already walked
+   by the recursion). Not from the resources of a Type 3 font or of its glyph procedures: `PDFTextStripper` never executes a
+   procedure, so nothing in them is reachable. `countResources(PDResources, depth)` is
    extended to also call a new `countFonts(COSDictionary fonts, int depth)`. The `depth` argument and the `depth >
-   MAX_DEPTH` check stay as they are, so a font whose procedure shows the same font again (cycle) hits `onPath`.
-4. **Count once per document or once per page.** Fonts and their programs: a new `Set<COSBase> fontsSeen` (identity,
-   document-wide, not cleared per page). A font used on all 50 pages is one program in `total`; PDFBox caches fonts of one
+   MAX_DEPTH` check stay as they are, so a form that contains a font and is its own ancestor hits `onPath`.
+4. **Count once per document or once per page.** Font programs only: a new `Set<COSBase> fontsSeen` holding the
+   program streams (`/FontFile*`; identity, document-wide, not cleared per page). It gates the program stream and nothing
+   else; `/CharProcs` are always walked (per-page `visited`). A font used on all 50 pages is one program in `total`; PDFBox caches fonts of one
    document in its resource cache, so this matches the heap. Without it a real 3 MiB font used on 50 pages would count
    150 MiB and a legitimate Belegplan would be rejected. Glyph procedures: counted per page, like forms (`visited`
    is per page), because PDFBox decodes a procedure again at every use and a document-wide set would hide a repeat bomb across pages.
-   Within one page the per-page `visited` set makes a procedure count once, as a form counts once; its heap is one
-   decoded copy at a time (a procedure that shows glyphs of another Type 3 font is nested, and nested copies sum:
-   decision 5).
-5. **Nesting and cycles.** A glyph procedure can show text with a Type 3 font whose procedure shows text again. PDFBox decodes and
-   buffers each level, so live heap is the sum over the path. The guard puts the procedure stream on `onPath` while it
-   follows the procedure's resources (same as forms): a stream already on the path is MEMORY, depth over 16 is MEMORY,
-   and distinct streams on one path sum to at most the 32 MiB page cap because each is counted once. In the stripper,
-   `BudgetedStripper.showType3Glyph(Matrix, PDType3Font, int, Vector)` is overridden with the same path check as
-   `showForm` (it keys on the `PDType3CharProc` COS stream: `font.getCharProc(code).getCOSObject()`; nesting over
-   `MAX_FORM_NESTING` or a stream already on the path is MEMORY), as defence in depth. The probe for a self-showing
-   procedure with 20 MiB did not multiply the heap in PDFBox 3.0.1 (it parsed at -Xmx64m); the check still exists
-   because the behaviour is not a documented guarantee, and a test pins the result.
+   Within one page the per-page `visited` set makes a procedure count once, as a form counts once.
+   Bypass check (many distinct fonts, each under the page cap): every distinct program is added to `page` and `total`, so
+   n programs of 30 MiB stop at the 32 MiB page cap on the page that holds the second one, and across pages at 128 MiB in
+   total. Several font dictionaries that share one program stream count it once per page (stricter than PDFBox, never looser).
+5. **Nesting and cycles.** Only forms nest (existing). A font adds no cycle edge, because the guard does not follow
+   font resources. No `BudgetedStripper` override: `LegacyPDFStreamEngine.showGlyph` does not call `showType3Glyph`
+   (checked with `javap` on PDFBox 3.0.1), so an override would be dead code. A PDFBox upgrade that starts executing
+   procedures in the stripper is not detected by this change; open question 4.
 6. **Spec delta kind.** The EP-108 requirements live in `openspec/changes/bound-pdf-parsing-time-and-memory/specs/...`
    (change not archived; `openspec/specs/pdf-catalog-import/spec.md` has no parser-limit requirement yet). A MODIFIED
    delta would need the full current text in `openspec/specs/`, which does not exist. So this change ADDS one
@@ -67,7 +64,7 @@ codes, rendering support, a proof that no other heap bomb exists.
 
 ## Data shapes
 
-None. No new type. Private additions to `PdfDecodedSizeGuard`: `Set<COSBase> fontsSeen`, `countFonts(COSDictionary, int)`,
+None. No new type. Private additions to `PdfDecodedSizeGuard`: `Set<COSBase> fontsSeen` (program streams), `countFonts(COSDictionary, int)`,
 `countFontProgram(COSDictionary)`.
 
 ## Error cases
@@ -89,6 +86,7 @@ None. No new type. Private additions to `PdfDecodedSizeGuard`: `Set<COSBase> fon
   full size against the page cap. This is stricter for the first page than for later ones and cheaper than being wrong.
 - The guard decodes font programs a second time (once counting, once in PDFBox). Time is bounded by the budget (checked in `add`) and
   the cap. For a normal 1 MiB font this is milliseconds.
+- A counted-once font stays in PDFBox's per-document resource cache (soft references), so up to 128 MiB of distinct font programs can be live at once on a small heap. Same total cap as EP-108; if the real heap is below that, lower `maxDecodedTotalBytes` in a config change, not here.
 - Not a proof: other streams that PDFBox may read fully (ToUnicode CMaps, ICC profiles, `/Metadata`) are not probed. See open question 2.
 - Memory test at a small heap is not portable in a shared surefire JVM; tests assert the exception and the absence of
   `OutOfMemoryError` with the real bomb sizes the existing `PdfImportServiceBudgetTest` already uses (200 MiB inflated;
@@ -105,3 +103,4 @@ None.
 2. Should the same probe be run for ToUnicode CMaps, ICC profiles and `/Metadata` and the guard extended? Not done here
    because none was shown reachable in this change's probes, and each needs its own measurement.
 3. If a later change adds rendering (page preview), who owns counting patterns and images then?
+4. Should a test pin that the stripper does not execute glyph procedures (a procedure of 200 MiB with a `/Widths` entry parses), as for patterns and images? It would fail visibly on a PDFBox upgrade; default: yes, add it to the pin test.
