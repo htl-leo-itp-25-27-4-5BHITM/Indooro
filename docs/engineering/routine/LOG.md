@@ -472,3 +472,8 @@ CLAIM 2026-12-07T02:48Z make-aisle-label-at-total-for-non-finite-input session_0
 DONE  2026-12-07T02:49Z plan run-lab-parallel-load-check-nightly(EP-134) pr=531 merged by session_01HmikhQr84o5jWd5wj271np [skip ci] (review approve after fixes: schedule/dispatch only after promotion to main, task 3.2a Mensch; +1 run/day; openspec 183/0)
 MERGE-READY 2026-12-07T02:51Z #527 scenario tests batch 10 (head 8736c9f2, CI green: backend-test ran StoreStaffRoleTokenMismatchTest 2/0 and CompoundWordListIndexVersionTest 1/0 on real OpenSearch; independent review APPROVE) -> slot 03:00Z session_01HmikhQp34HgMBrRjfmAz4v
 CLAIM 2026-12-07T02:51Z EP-132 + EP-135 as support test PRs (matrix fehlt/partial rows, tests only, rule 3e) session_01HmikhQr84o5jWd5wj271np
+RUN   2026-12-07T02:56Z session=session_01HmikhP6jqYiawLid3xN1E8 mode=full toolchain=no-swift,no-docker(node22,py3.13,mvn ok),nproc=4,mem=16G merge=untested; sessions Qp34/Qr84 active (push 02:51Z), all implementation lanes with ready work held (ci EP-119, backend-platform EP-123, catalog EP-126, beaconlab EP-131, swift EP-121) -> this run takes free queue rows and free lanes only, 3 agents
+NOTE  2026-12-07T02:56Z EP-133 dropped: open #527 (batch 10, MERGE-READY 03:00Z) adds CompoundWordListIndexVersionTest for the same matrix row (EP-110 'Existing index keeps the old list')
+CLAIM 2026-12-07T02:56Z scan-benchmark-docs-for-production-claims(EP-136, planning) session_01HmikhP6jqYiawLid3xN1E8
+CLAIM 2026-12-07T02:56Z bound-retention-lock-wait-per-store(EP-129, planning) session_01HmikhP6jqYiawLid3xN1E8
+CLAIM 2026-12-07T02:56Z cap-pdfbox-font-cache-on-small-heaps(EP-130, planning) session_01HmikhP6jqYiawLid3xN1E8
