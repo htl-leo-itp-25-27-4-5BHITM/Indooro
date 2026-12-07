@@ -382,3 +382,8 @@ DONE  2026-12-06T22:55Z extract-search-quality-availability-decision pr=486 test
 CLAIM 2026-12-06T22:56Z add-positioning-outlier-and-stale-beacon-handling session_01HmikhSWae26L55rnXdMwrf (swift lane, first of EP-37/35/32 per section 3h; deps EP-04 merged)
 CLAIM 2026-12-06T22:56Z fix beacon-lab ReportPage scale-note flake at the cause (beaconlab lane, section 3h; branch eng/fix-beacon-lab-report-page-scale-note) session_01HmikhSWae26L55rnXdMwrf
 CLAIM 2026-12-06T22:57Z audit-beacon-moves-between-stores(EP-114, planning) session_01HmikhQp34HgMBrRjfmAz4v (backend-platform lane free)
+RUN   2026-12-07T00:21Z session=session_01HmikhQr84o5jWd5wj271np mode=full toolchain=no-swift(docker ok, node 22, py 3.13, mvn ok) merge=untested; no push since 22:57Z; claims of Qp34/SWae from 22:54-22:57Z (EP-94 impl, matrix rows 17 changes, EP-37, beacon-lab flake, EP-114 plan) have no branch but are <3h old -> left to their owners until ~01:57Z
+NOTE  2026-12-07T00:21Z hand-over finding: #479 (batch 9) and #488 (fehlt EP-04/EP-24) both add tests for EP-04 'Five noisy samples' and 'Removed tuning values' and both rewrite the same matrix rows; plan: merge #488 (reviewed, green), then reduce #479 to its non-overlapping rows
+CLAIM 2026-12-07T00:21Z add-read-only-editor-mode-for-viewers(EP-85, planning) session_01HmikhQr84o5jWd5wj271np
+CLAIM 2026-12-07T00:21Z add-layout-version-retention(EP-90, planning) session_01HmikhQr84o5jWd5wj271np
+CLAIM 2026-12-07T00:21Z add-lab-aisle-correctness-metric(EP-87, planning) session_01HmikhQr84o5jWd5wj271np
