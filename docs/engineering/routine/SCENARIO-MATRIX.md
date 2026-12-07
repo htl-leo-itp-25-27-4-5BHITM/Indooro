@@ -97,11 +97,12 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-90 add-layout-version-retention | 19 | 17 | 0 | 0 | 2 |
 | EP-127 drop-unassertable-process-scenarios-from-specs | 1 | 1 | 0 | 0 | 0 |
 | EP-118 extend-pdf-decoded-size-guard-to-patterns-and-type3 | 8 | 7 | 0 | 0 | 1 |
-| EP-87 add-lab-aisle-correctness-metric | 14 | 13 | 0 | 0 | 1 |
+| EP-87 add-lab-aisle-correctness-metric | 14 | 14 | 0 | 0 | 0 |
 | EP-123 return-problem-envelope-for-admin-bulk-and-index-errors | 6 | 4 | 0 | 0 | 2 |
 | EP-126 make-runaway-pdf-parse-threads-visible | 5 | 5 | 0 | 0 | 0 |
 | EP-131 make-aisle-label-at-total-for-non-finite-input | 3 | 3 | 0 | 0 | 0 |
-| **Total** | 1613 | 1494 | 54 | 4 | 61 |
+| EP-137 label-lab-aisle-figure-in-csv-export | 4 | 4 | 0 | 0 | 0 |
+| **Total** | 1617 | 1499 | 54 | 4 | 60 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -2320,7 +2321,7 @@ Status merged. Quelle: Tests gelesen, PR #518.
 | EP-87 | Missing layout or aisles gives no figure and says why | Layout without aisles | tools/beacon-lab/src/positioning/aisleCorrectness.test.ts::a layout without aisles gives zero epochs, null shares and the note; tools/beacon-lab/src/positioning/pipeline.test.ts::a layout without aisles gives zero epochs and the note |
 | EP-87 | Missing layout or aisles gives no figure and says why | Scale other than one metre per cell | tools/beacon-lab/src/positioning/pipeline.test.ts::a scale other than 1 m per cell adds the cell-grid warning, scale 1 does not |
 | EP-87 | Aisle figures carry origin and uncertainty, and set no threshold | Few epochs are exploratory | tools/beacon-lab/src/positioning/aisleCorrectness.test.ts::30 epochs are exploratory, 100 are not; tools/beacon-lab/src/report/aisle.test.ts::flags few epochs as not reliable and shows no pass/fail mark ("nicht belastbar|explorativ") |
-| EP-87 | Aisle figures carry origin and uncertainty, and set no threshold | Simulated run is labelled | partial: Positioning page and report assert SIMULIERT, Lab-Näherung and no pass/fail (tools/beacon-lab/src/ui/pages/PositioningPage.test.tsx::a simulated run shows SIMULIERT next to the aisle figure (EP-87), ::with a layout document it shows the row 'Im richtigen Gang' with origin and Lab-Näherung, no pass/fail (EP-87); tools/beacon-lab/src/report/aisle.test.ts::has a row 'Im richtigen Gang' with share, interval and epoch count, ::flags few epochs as not reliable and shows no pass/fail mark); the CSV export has the `aisle_*` columns and `origin`, but no "Lab-Näherung" text and no test asserts it (tools/beacon-lab/src/report/aisle.test.ts::CSV gets aisle_correct_share, aisle_epochs and aisle_walking_correct_share with `aisle` checks columns only) |
+| EP-87 | Aisle figures carry origin and uncertainty, and set no threshold | Simulated run is labelled | tools/beacon-lab/src/ui/pages/PositioningPage.test.tsx::a simulated run shows SIMULIERT next to the aisle figure (EP-87), ::with a layout document it shows the row 'Im richtigen Gang' with origin and Lab-Näherung, no pass/fail (EP-87); tools/beacon-lab/src/report/aisle.test.ts::has a row 'Im richtigen Gang' with share, interval and epoch count, ::flags few epochs as not reliable and shows no pass/fail mark; tools/beacon-lab/src/report/aisle.test.ts::CSV gets aisle_correct_share, aisle_epochs, aisle_walking_correct_share and aisle_label with `aisle` (last cell `SIMULIERT · Lab-Näherung`, with and without runs); tools/beacon-lab/src/cli/main.test.ts::--format csv gets the aisle columns only with a layout (CLI row ends with `SIMULIERT · Lab-Näherung`) |
 | EP-87 | Aisle figure is visible in the Lab and the exports | Report table row | tools/beacon-lab/src/report/aisle.test.ts::has a row 'Im richtigen Gang' with share, interval and epoch count |
 | EP-87 | Aisle figure is visible in the Lab and the exports | CSV without aisle keeps its columns | tools/beacon-lab/src/report/aisle.test.ts::CSV header is unchanged without `aisle`, and has no aisle column; tools/beacon-lab/src/cli/main.test.ts::--format csv gets the aisle columns only with a layout |
 
@@ -2358,3 +2359,15 @@ Status merged-open-human-tasks (task 3.4 Mensch: archive order after EP-87). Que
 | EP-131 | Aisle label lookup is total | NaN coordinate is in no aisle | tools/beacon-lab/src/spatial/spatialModel.test.ts "aisleLabelAt is total > NaN in either coordinate gives 0 and aisleAt gives null" (NaN x, NaN y, both NaN: `toBe(0)` and `aisleAt` `toBeNull()`) |
 | EP-131 | Aisle label lookup is total | Infinite coordinate is in no aisle | tools/beacon-lab/src/spatial/spatialModel.test.ts "aisleLabelAt is total > Infinity in either coordinate gives 0" (it.each Infinity, -Infinity in x and y: `toBe(0)`, `aisleAt` null) |
 | EP-131 | Aisle label lookup is total | Finite input is unchanged | tools/beacon-lab/src/spatial/spatialModel.test.ts "aisleLabelAt is total > finite input is unchanged: aisle non-zero, shelf 0, outside the grid 0" (inside aisle `toBe(1)`, plus shelf and outside-grid 0) |
+
+
+## EP-137 label-lab-aisle-figure-in-csv-export
+
+Status in review (PR draft). Quelle: Tests gelesen; Szenarien aus openspec/changes/label-lab-aisle-figure-in-csv-export.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-137 | Results CSV labels the aisle figure | Simulated run is labelled in the CSV | tools/beacon-lab/src/report/aisle.test.ts::CSV gets aisle_correct_share, aisle_epochs, aisle_walking_correct_share and aisle_label with `aisle` (SIMULIERT · Lab-Näherung, header count equals cell count); tools/beacon-lab/src/cli/main.test.ts::--format csv gets the aisle columns only with a layout |
+| EP-137 | Results CSV labels the aisle figure | Mixed list leaves the label empty without a figure | tools/beacon-lab/src/report/aisle.test.ts::a mixed list keeps the columns for every row (empty cells for a result without aisle) (row ends with `,,,,`, same cell count) |
+| EP-137 | Results CSV labels the aisle figure | Header without aisle is unchanged | tools/beacon-lab/src/report/aisle.test.ts::CSV header is unchanged without `aisle`, and has no aisle column; tools/beacon-lab/src/cli/main.test.ts::--format csv gets the aisle columns only with a layout (demo plan: no aisle column, no Lab-Näherung) |
+| EP-137 | Results CSV labels the aisle figure | Unknown origin is quoted | tools/beacon-lab/src/report/aisle.test.ts::an aisle figure of unknown origin gets a quoted aisle_label cell |

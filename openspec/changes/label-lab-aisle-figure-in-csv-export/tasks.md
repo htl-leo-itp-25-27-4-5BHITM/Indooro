@@ -15,8 +15,8 @@
 
 - [x] 2.1 In `tools/beacon-lab/src/report/exports.ts` add `const AISLE_LAB_LABEL = "Lab-Näherung"`, append `"aisle_label"` to the aisle header group and `r.aisle ? \`${runs ? resultOriginLabel(r, runs) : originLabel(r.origin)} · ${AISLE_LAB_LABEL}\` : null` to the row (`originLabel` and `runOriginLabel` are already imported from `../core/origin` on line 1, and `resultOriginLabel` is a private helper in the same file at line 10: no new import).
 - [x] 2.2 Task 1.4 passes. `npx vitest run src/report src/cli` passes, including the golden test `src/cli/golden.test.ts` (unchanged).
-- [ ] 2.3 `tools/beacon-lab/docs/CLI.md`: in the aisle paragraph (line ~79) name the new column `aisle_label` and its content, and add to the `--format json|csv` row (line 40) that the CSV carries it whenever a layout gives an aisle figure.
-- [ ] 2.4 `docs/engineering/routine/SCENARIO-MATRIX.md`: change the EP-87 row "Simulated run is labelled" from `partial` to the covering tests (add `tools/beacon-lab/src/report/aisle.test.ts::CSV ... aisle_label`) and add rows for the four new scenarios. The matrix cites the test title "CSV gets aisle_correct_share, aisle_epochs and aisle_walking_correct_share with `aisle`" (also in the `partial` text): if task 1.1 renames the test, update every matrix citation to the new title.
+- [x] 2.3 `tools/beacon-lab/docs/CLI.md`: in the aisle paragraph (line ~79) name the new column `aisle_label` and its content, and add to the `--format json|csv` row (line 40) that the CSV carries it whenever a layout gives an aisle figure.
+- [x] 2.4 `docs/engineering/routine/SCENARIO-MATRIX.md`: change the EP-87 row "Simulated run is labelled" from `partial` to the covering tests (add `tools/beacon-lab/src/report/aisle.test.ts::CSV ... aisle_label`) and add rows for the four new scenarios. The matrix cites the test title "CSV gets aisle_correct_share, aisle_epochs and aisle_walking_correct_share with `aisle`" (also in the `partial` text): if task 1.1 renames the test, update every matrix citation to the new title.
 
 ## 3. Verification
 
