@@ -52,8 +52,8 @@
 
 ## 9. Verification
 
-- [ ] 9.1 `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift build && swift test` on Linux: all pass, golden traces unchanged, count of new tests in the PR description.
-- [ ] 9.2 `swift build -c release --product indooro-device-offsets && swift build -c release --product indooro-replay` succeed.
-- [ ] 9.3 `npx -y @fission-ai/openspec@1.3.1 validate add-device-rssi-offset-calibration --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict` pass.
-- [ ] 9.4 `python3 -I -m unittest discover -s scripts/field -p 'test_*.py'` still passes (no change expected).
-- [ ] 9.5 PR description lists the tagged tasks 6.x and 8.x as open, states that no table with origin `measured` exists, and sets `status: review` for EP-35 in `docs/engineering/backlog.yaml`.
+- [x] 9.1 `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift build && swift test` on Linux: all pass, golden traces unchanged, count of new tests in the PR description.
+- [x] 9.2 `swift build -c release --product indooro-device-offsets && swift build -c release --product indooro-replay` succeed.
+- [x] 9.3 `npx -y @fission-ai/openspec@1.3.1 validate add-device-rssi-offset-calibration --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict` pass.
+- [x] 9.4 `python3 -I -m unittest discover -s scripts/field -p 'test_*.py'` still passes (no change expected).
+- [x] 9.5 PR description lists the tagged tasks 6.x and 8.x as open, states that no table with origin `measured` exists, and sets `status: review` for EP-35 in `docs/engineering/backlog.yaml`.
