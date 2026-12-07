@@ -29,5 +29,5 @@
 - [x] 3.3 `cd tools/beacon-lab && npm run test:load` (rule 3h: two parallel runs, both green).
 - [x] 3.4 `grep -rn "import-origin" tools/beacon-lab/e2e` and read the hits: every e2e import either selects the origin or takes it from a recording; if one relied on the old `real` default, give it an explicit `selectOption("real")` (Playwright itself runs in CI; locally only if browsers are installed).
 - [x] 3.5 `npx -y @fission-ai/openspec@1.3.1 validate keep-all-run-origins-in-lab-export-and-reimport --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
-- [ ] 3.6 PR description: quote open question 1 (default `unknown`) and the behaviour note; no golden file changed.
+- [x] 3.6 PR description: quote open question 1 (default `unknown`) and the behaviour note; no golden file changed.
 - [ ] 3.7 (Mensch: archive order) `positioning-lab` is not archived yet; archive `add-positioning-lab`, `add-lab-aisle-correctness-metric` and the other earlier Lab changes first, then this one. Do not run `openspec archive` in this change.
