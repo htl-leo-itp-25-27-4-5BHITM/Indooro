@@ -1,35 +1,35 @@
 ## 0. Preconditions
 
-- [ ] 0.1 PR #521 (EP-123) is merged into `eng/integration`: `git log origin/eng/integration --oneline | grep -i "problem-envelope-for-admin-bulk"` prints a commit. If not, stop.
-- [ ] 0.2 The defects still exist: `grep -n 'Map.of("error"\|SERVICE_UNAVAILABLE).entity' backend/indooro_server/src/main/java/at/htl/resource/admin/AdminProductAvailabilityResource.java` prints two lines. If one is fixed, drop its tasks and say so in the PR.
+- [x] 0.1 PR #521 (EP-123) is merged into `eng/integration`: `git log origin/eng/integration --oneline | grep -i "problem-envelope-for-admin-bulk"` prints a commit. If not, stop.
+- [x] 0.2 The defects still exist: `grep -n 'Map.of("error"\|SERVICE_UNAVAILABLE).entity' backend/indooro_server/src/main/java/at/htl/resource/admin/AdminProductAvailabilityResource.java` prints two lines. If one is fixed, drop its tasks and say so in the PR.
 - [ ] 0.3 Contract lane: in `docs/engineering/backlog.yaml` no change that edits `openspec/specs/shared-api/openapi.yaml`, `api/openapi/**` or the generated types is `in-progress`; lane `backend-platform` has no other `in-progress` change. Otherwise wait.
 - [ ] 0.4 Branch `eng/return-problem-envelope-for-availability-bulk-errors` from `eng/integration`. Start state: `cd backend/indooro_server && ./mvnw -B test -Dtest='AdminProductAvailabilityResourceTest,ApiErrorEnvelopeContractTest,ApiErrorShapeTest'` and at the repo root `npm ci --no-audit --no-fund && npm run contract:check`. All pass.
 
 ## 1. Tests first
 
-- [ ] 1.1 `backend/indooro_server/src/test/java/at/htl/resource/admin/AdminProductAvailabilityResourceTest.java`: extend `openSearchDownAnswers503WithUnknownRows` and `lookupFailureAnswers503` with `code` equals `SERVICE_UNAVAILABLE`, `correlationId` not null, `title` equals `Dienst nicht erreichbar`, `instance` equals `/api/admin/products/availability`. Add `transportFailureHonoursProblemJsonAccept` (with and without the `Accept` header).
-- [ ] 1.2 Extend `requestLimitsAndMissingStoreAreRefused`: missing store gives `code` `STORE_REQUIRED`, `[]`, 501 items and an unknown store give `code` `BAD_REQUEST`, all with `status` 400 and `path`. The unknown-store case needs a new stub, because `storeResolver` is an `@InjectMock`: `when(storeResolver.require(isNull(), eq("NOPE"))).thenThrow(new CatalogStoreResolver.CatalogStoreException(CatalogStoreResolver.UNKNOWN_STORE))`, then post with `storeCode=NOPE`. Keep the existing `error` assertions.
-- [ ] 1.3 Run the class: the new assertions are red because the bodies have no `code` (show the output).
+- [x] 1.1 `backend/indooro_server/src/test/java/at/htl/resource/admin/AdminProductAvailabilityResourceTest.java`: extend `openSearchDownAnswers503WithUnknownRows` and `lookupFailureAnswers503` with `code` equals `SERVICE_UNAVAILABLE`, `correlationId` not null, `title` equals `Dienst nicht erreichbar`, `instance` equals `/api/admin/products/availability`. Add `transportFailureHonoursProblemJsonAccept` (with and without the `Accept` header).
+- [x] 1.2 Extend `requestLimitsAndMissingStoreAreRefused`: missing store gives `code` `STORE_REQUIRED`, `[]`, 501 items and an unknown store give `code` `BAD_REQUEST`, all with `status` 400 and `path`. The unknown-store case needs a new stub, because `storeResolver` is an `@InjectMock`: `when(storeResolver.require(isNull(), eq("NOPE"))).thenThrow(new CatalogStoreResolver.CatalogStoreException(CatalogStoreResolver.UNKNOWN_STORE))`, then post with `storeCode=NOPE`. Keep the existing `error` assertions.
+- [x] 1.3 Run the class: the new assertions are red because the bodies have no `code` (show the output).
 
 ## 2. Implementation
 
-- [ ] 2.1 `AdminProductAvailabilityResource.setAvailability`: in `catch (IOException)` replace the `return Response.status(...)` by `throw new CatalogBulkWriteException(CatalogBulkResult.fromRows(rows), exception);` (import `at.htl.resource.CatalogBulkWriteException`).
-- [ ] 2.2 Replace the four `return error(...)` by `throw new ApiException(ApiErrorCode.STORE_REQUIRED | BAD_REQUEST, <same text>, Response.Status.BAD_REQUEST)`; delete the private `error` method and any unused import (`Map`, `MediaType` only if unused).
-- [ ] 2.3 Run the class again: green.
+- [x] 2.1 `AdminProductAvailabilityResource.setAvailability`: in `catch (IOException)` replace the `return Response.status(...)` by `throw new CatalogBulkWriteException(CatalogBulkResult.fromRows(rows), exception);` (import `at.htl.resource.CatalogBulkWriteException`).
+- [x] 2.2 Replace the four `return error(...)` by `throw new ApiException(ApiErrorCode.STORE_REQUIRED | BAD_REQUEST, <same text>, Response.Status.BAD_REQUEST)`; delete the private `error` method and any unused import (`Map`, `MediaType` only if unused).
+- [x] 2.3 Run the class again: green.
 
 ## 3. Contract
 
-- [ ] 3.1 `openspec/specs/shared-api/openapi.yaml`: the 503 of `setAdminProductAvailability` gets schema `CatalogBulkError`; keep its description. Raise `info.version` above the base value: after EP-123 the base is `2026.12.07`, so `2026.12.07.1` (`parseRevision` in `scripts/contract/compat-rules.mjs` accepts `YYYY.MM.DD` and `YYYY.MM.DD.N` and compares as a tuple; a lower or equal value with a changed contract is an R6 error in strict mode). If the base value differs at start, take base plus `.N+1`.
-- [ ] 3.2 `npm run contract:types` and `npm run contract:mobile`; commit the regenerated files; then `npm run contract:types:check` and `npm run contract:mobile:check`.
-- [ ] 3.3 `npm run contract:parity` (no new difference, `parity-known-diffs.json` unchanged) and `npm run contract:lint`, `npm run contract:test`.
-- [ ] 3.4 `npm run contract:breaking -- --base-ref origin/eng/integration` (needs Docker; without a daemon use `contract:breaking:static` and tag the oasdiff run `(Mensch: Docker/CI: oasdiff)`). Expected: no finding. If one appears, `npm run contract:breaking:suggest` and add one new `# @accepted` block to `api/openapi/oasdiff-accepted-breaking.txt`.
+- [x] 3.1 `openspec/specs/shared-api/openapi.yaml`: the 503 of `setAdminProductAvailability` gets schema `CatalogBulkError`; keep its description. Raise `info.version` above the base value: after EP-123 the base is `2026.12.07`, so `2026.12.07.1` (`parseRevision` in `scripts/contract/compat-rules.mjs` accepts `YYYY.MM.DD` and `YYYY.MM.DD.N` and compares as a tuple; a lower or equal value with a changed contract is an R6 error in strict mode). If the base value differs at start, take base plus `.N+1`.
+- [x] 3.2 `npm run contract:types` and `npm run contract:mobile`; commit the regenerated files; then `npm run contract:types:check` and `npm run contract:mobile:check`.
+- [x] 3.3 `npm run contract:parity` (no new difference, `parity-known-diffs.json` unchanged) and `npm run contract:lint`, `npm run contract:test`.
+- [ ] 3.4 `npm run contract:breaking -- --base-ref origin/eng/integration` (needs Docker; without a daemon use `contract:breaking:static` and tag the oasdiff run `(Mensch: Docker/CI: oasdiff)`). Expected: no finding. If one appears, `npm run contract:breaking:suggest` and add one new `# @accepted` block to `api/openapi/oasdiff-accepted-breaking.txt`. Cloud: only `contract:breaking:static` ran (0 errors, 0 warnings); oasdiff needs `(Mensch: Docker/CI: oasdiff)`.
 
 ## 4. Verification
 
 - [ ] 4.1 `cd backend/indooro_server && ./mvnw -B verify`: no new failures; quote the test counts.
 - [ ] 4.2 `cd admin-ui && npm ci --no-audit --no-fund && npm test && npm run typecheck`.
-- [ ] 4.3 `git diff --stat origin/eng/integration...HEAD` shows only the files named in the proposal Impact.
-- [ ] 4.4 `npx -y @fission-ai/openspec@1.3.1 validate return-problem-envelope-for-availability-bulk-errors --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
+- [x] 4.3 `git diff --stat origin/eng/integration...HEAD` shows only the files named in the proposal Impact.
+- [x] 4.4 `npx -y @fission-ai/openspec@1.3.1 validate return-problem-envelope-for-availability-bulk-errors --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
 
 ## 5. Handoff
 
