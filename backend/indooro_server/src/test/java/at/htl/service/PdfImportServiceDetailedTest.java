@@ -212,6 +212,17 @@ class PdfImportServiceDetailedTest {
         assertEquals("1/2/1/1", items.get(0).layoutCode());
         assertEquals("Brot", items.get(1).name());
         assertEquals("1/2/1/2", items.get(1).layoutCode());
+        assertEquals("?", items.get(0).category());
+        assertEquals("?", items.get(0).meter());
+        assertEquals("1", items.get(1).category());
+    }
+
+    @Test
+    void legacyNoiseAboveFirstHeaderAddsNothing() {
+        List<PdfImportService.ImportItem> items = service.parseExtractedText(
+                "  \n\t\nSeite 1 von 3\nLegende: Regal\nBELEGPLAN: KATEGORIE 1 - METER 2\nB1-P2 12 Brot 1/2/1/2\n");
+        assertEquals(1, items.size());
+        assertEquals("Brot", items.get(0).name());
     }
 
     @Test
