@@ -5,7 +5,7 @@ import { candidateNavigationPath, staffRoutes } from "./routes.ts";
 
 const user = { subject: "s", username: "u", email: null, role: "admin", scope: null };
 const SUFFIX = " – Indooro Admin";
-const subPages = ["/admin/next/stores/new/", "/admin/next/stores/detail/", "/admin/next/stores/readiness/", "/admin/next/stores/anchors/"];
+const subPages = ["/admin/next/stores/new/", "/admin/next/stores/detail/", "/admin/next/stores/readiness/", "/admin/next/stores/anchors/", "/admin/next/stores/offers/"];
 const states: ShellState[] = ["loading", "forbidden", "missing", "unauthorized", "profile-error"];
 
 test("every staff route has its own title", () => {
