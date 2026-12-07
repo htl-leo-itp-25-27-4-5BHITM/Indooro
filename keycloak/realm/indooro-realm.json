@@ -21,7 +21,7 @@
       "publicClient": false,
       "secret": "${KC_ADMIN_WEB_CLIENT_SECRET}",
       "standardFlowEnabled": true,
-      "directAccessGrantsEnabled": false,
+      "directAccessGrantsEnabled": true,
       "serviceAccountsEnabled": false,
       "redirectUris": [
         "http://localhost:8080/*",
