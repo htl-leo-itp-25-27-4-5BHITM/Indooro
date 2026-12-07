@@ -19,10 +19,10 @@
 
 ## 3. Wrapper and replay
 
-- [ ] 3.1 Add `Tests/IndooroNavigationTests/DeviceCalibratedStrategyTests.swift` with a recording probe strategy (test-only, `IndooroNavigationTestKit`): all scenarios of the requirement "Calibrating strategy wrapper" (-80 to -72, +4.4 rounding, 0 and 127 pass through, clamp -20, source-specific entry, forwarding of `estimate`, `calibrate`, `reconfigure`, `reset`, motion observations, unchanged `accuracy`, `proximity`, `txPower`).
-- [ ] 3.2 Create `Sources/IndooroNavigation/DeviceCalibratedStrategy.swift` per design D5. Green.
-- [ ] 3.3 In `IndooroReplay` (EP-05): add the optional table parameter to the replay entry point and the `--device-offsets` option; resolve the receiver as `receiver ?? deviceModel`; add `deviceOffsets {reference, origin, applied, offsetDb}` to the output only if the `indooro-position-comparison/2` schema allows extra properties (check the schema file; otherwise print the line in the text summary only and note it in the PR). Tests in `Tests/IndooroReplayTests`: reversible-shift scenario of the requirement "No behaviour change without a table" (RSSI-only recording from `SyntheticRecording` with `source = .rssi`; shifted copy; compare ticks with the tolerance policy of `TESTING.md`), receiver without entry, output states.
-- [ ] 3.4 Run the golden trace tests of EP-05 unchanged: `swift test --filter GoldenTraceTests` passes with no regenerated file.
+- [x] 3.1 Add `Tests/IndooroNavigationTests/DeviceCalibratedStrategyTests.swift` with a recording probe strategy (test-only, `IndooroNavigationTestKit`): all scenarios of the requirement "Calibrating strategy wrapper" (-80 to -72, +4.4 rounding, 0 and 127 pass through, clamp -20, source-specific entry, forwarding of `estimate`, `calibrate`, `reconfigure`, `reset`, motion observations, unchanged `accuracy`, `proximity`, `txPower`).
+- [x] 3.2 Create `Sources/IndooroNavigation/DeviceCalibratedStrategy.swift` per design D5. Green.
+- [x] 3.3 In `IndooroReplay` (EP-05): add the optional table parameter to the replay entry point and the `--device-offsets` option; resolve the receiver as `receiver ?? deviceModel`; add `deviceOffsets {reference, origin, applied, offsetDb}` to the output only if the `indooro-position-comparison/2` schema allows extra properties (check the schema file; otherwise print the line in the text summary only and note it in the PR). Tests in `Tests/IndooroReplayTests`: reversible-shift scenario of the requirement "No behaviour change without a table" (RSSI-only recording from `SyntheticRecording` with `source = .rssi`; shifted copy; compare ticks with the tolerance policy of `TESTING.md`), receiver without entry, output states.
+- [x] 3.4 Run the golden trace tests of EP-05 unchanged: `swift test --filter GoldenTraceTests` passes with no regenerated file.
 
 ## 4. Command line
 

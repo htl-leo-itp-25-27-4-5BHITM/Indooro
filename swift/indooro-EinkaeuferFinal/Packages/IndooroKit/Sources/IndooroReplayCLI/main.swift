@@ -12,6 +12,7 @@ import IndooroReplay
 let knownIDs = PositioningStrategyRegistry.availableIDs.map(\.rawValue).joined(separator: ", ")
 let usage = """
 Usage: indooro-replay <recording.jsonl> --layout <layout.json> [--strategies <id,id,...>] [--out <dir>] [--name <name>] [--warmup <seconds>]
+                      [--device-offsets <table.json>]
 
   <recording.jsonl>  recording in format indooro-recording/1, /2 or /3 (anonymised copy recommended)
   --layout           layout JSON (LayoutData, or the answer of layout/current)
@@ -20,6 +21,9 @@ Usage: indooro-replay <recording.jsonl> --layout <layout.json> [--strategies <id
                      without --out only the summary is printed and nothing is written
   --name             output name, default: file name without extension
   --warmup           warm-up in seconds for all strategies, default: app default (1.2)
+  --device-offsets   per-receiver RSSI offsets (indooro-device-rssi-offsets/1, see `indooro-device-offsets`); the receiver is
+                     the session's receiver, else deviceModel. Without the option nothing is corrected. The output states
+                     reference, origin and the applied offset.
 
 Exit codes: 0 done, 2 wrong call / unreadable input / unknown strategy, 3 no epoch with truth (files are still written)
 """
@@ -41,6 +45,7 @@ var outDirectory: String?
 var name: String?
 var warmup: Double?
 var strategyOption: String?
+var deviceOffsetsPath: String?
 
 while !arguments.isEmpty {
     let argument = arguments.removeFirst()
@@ -53,6 +58,7 @@ while !arguments.isEmpty {
     case "--out": outDirectory = value()
     case "--name": name = value()
     case "--strategies", "--strategy": strategyOption = value()
+    case "--device-offsets": deviceOffsetsPath = value()
     case "--warmup":
         guard let seconds = Double(value()), seconds >= 0 else { fail("--warmup needs a number of seconds >= 0") }
         warmup = seconds
@@ -89,6 +95,15 @@ do {
     fail("Input not readable: \(error.localizedDescription)")
 }
 
+var deviceOffsets: DeviceRSSIOffsetTable?
+if let deviceOffsetsPath {
+    do {
+        deviceOffsets = try DeviceRSSIOffsetTable.decode(Data(contentsOf: URL(fileURLWithPath: deviceOffsetsPath)))
+    } catch {
+        fail("--device-offsets: \(error)")
+    }
+}
+
 let baseName = name ?? recordingURL.deletingPathExtension().lastPathComponent
 let result: ReplayComparisonResult
 do {
@@ -97,7 +112,7 @@ do {
         layoutJSON: layoutData,
         recordingName: recordingURL.lastPathComponent,
         strategies: strategies,
-        options: ReplayComparisonOptions(warmupSeconds: warmup)
+        options: ReplayComparisonOptions(warmupSeconds: warmup, deviceOffsets: deviceOffsets)
     )
 } catch {
     fail("\(error)")
