@@ -11,6 +11,7 @@ import "./AnchorPrintPage.css";
 import "./RecipesPage.css";
 import "./LegacyEditorRoute.css";
 import { ForbiddenIdentity } from "./ForbiddenIdentity";
+import { pageTitle } from "./pageTitle";
 import { candidateAccess, candidateNavigationPath, visibleRoutes, type CurrentUser } from "./routes";
 import "./style.css";
 
@@ -57,6 +58,9 @@ function AdminCandidate() {
   }, [revision]);
 
   const access = user ? candidateAccess(window.location.pathname, user.role, new URLSearchParams(window.location.search).get("storeId"), user.scope?.storeId) : null;
+  useEffect(() => {
+    document.title = pageTitle(window.location.pathname, loading ? "loading" : error ? (error.kind === "unauthorized" || error.kind === "forbidden" ? error.kind : "profile-error") : access === "forbidden" || access === "missing" ? access : "ready");
+  }, [loading, error, access]);
   const navigation = user ? visibleRoutes(user.role).map((route) => ({ route, href: candidateNavigationPath(route, user) })) : [];
   const currentPath = window.location.pathname.replace(/\/$/, "");
   const currentNavigation = navigation.find(({ href }) => {

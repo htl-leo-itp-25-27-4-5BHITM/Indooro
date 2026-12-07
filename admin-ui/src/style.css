@@ -58,6 +58,7 @@ a:focus-visible { outline: 3px solid var(--focus-on-light); outline-offset: 3px;
 .notice { background: var(--surface); border: 1px solid var(--border); border-radius: var(--ind-radius-0-75rem); padding: var(--ind-space-1-5rem); }
 .notice :is(h1, h2) { margin-top: 0; }
 .notice h1 { font-size: var(--ind-font-size-1-5rem); }
+.notice a:not(.button) { display: inline-block; min-height: 24px; line-height: 24px; }
 .menu-toggle { display: none; }
 .account a { display: inline-flex; align-items: center; min-height: 40px; }
 @media (max-width: 900px) {
@@ -84,7 +85,7 @@ a:focus-visible { outline: 3px solid var(--focus-on-light); outline-offset: 3px;
 .metric strong { font-size: var(--ind-font-size-1-9rem); line-height: 1.1; }
 .metric-detail { color: var(--text-muted); font-size: var(--ind-font-size-0-8rem); }
 .dashboard-columns { display: grid; grid-template-columns: 1.5fr 1fr; gap: var(--ind-space-1rem); margin-bottom: var(--ind-space-1rem); }
-.section-heading { display: flex; justify-content: space-between; align-items: baseline; gap: var(--ind-space-1rem); }
+.section-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--ind-space-1rem); }
 .section-heading h3 { margin: 0 0 var(--ind-space-1rem); }
 .section-heading a { font-size: var(--ind-font-size-0-85rem); }
 .warning-list, .activity ul { list-style: none; padding: 0; margin: 0; }
@@ -408,6 +409,10 @@ a:focus-visible { outline: 3px solid var(--focus-on-light); outline-offset: 3px;
   .content .legacy-editor-route-intro a { display: inline-flex; align-items: center; min-height: 40px; min-width: 40px; }
   .content summary { min-height: 40px; line-height: 40px; }
 }
+
+/* Single-column page grids: an implicit `auto` track never shrinks below the widest child's min-content (a long token or
+   nowrap cell), which pushed whole pages past a 320 px viewport. `minmax(0, 1fr)` lets children wrap or scroll inside. */
+.content :is(.store-detail-page, .diagnostics-page, .products-page, .categories-page, .readiness-page, .search-index-page, .beacons-page, .readiness-summary, .product-csv-import) { grid-template-columns: minmax(0, 1fr); }
 
 /* Reserve the results area while requests settle, including retries. */
 .loading-state, .page-error { min-height: 14rem; }

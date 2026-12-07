@@ -1,9 +1,10 @@
 import { EmptyState } from "./EmptyState";
 import { ErrorState, describeError, LoadingState } from "./PageState";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiClientError, type ApiClient } from "./api/client";
 import { canManageOffers, canManageStore, canWrite, isStoreScoped, type CurrentUser } from "./routes";
 import { READINESS_PROFILE_OPTIONS, profileLabel } from "./readiness";
+import { errorId, fieldProps, focusFirstInvalid } from "./formErrors";
 import { StoreSetupSection } from "./StoreSetupSection";
 
 interface Region { id: string; code: string; name: string }
@@ -39,6 +40,10 @@ export function StoreDetailPage({ api, user }: { api: ApiClient; user: CurrentUs
   const [editing, setEditing] = useState(() => new URLSearchParams(window.location.search).get("edit") === "1");
   const [revision, setRevision] = useState(0);
   const [selectedBeacon, setSelectedBeacon] = useState("");
+  const form = useRef<HTMLFormElement>(null);
+  const hasErrors = Object.keys(fieldErrors).length > 0;
+  // Only the step from no errors to errors moves focus, so later re-renders leave the user's focus alone.
+  useEffect(() => { if (hasErrors) focusFirstInvalid(form.current); }, [hasErrors]);
 
   useEffect(() => {
     if (!created) return;
@@ -133,9 +138,9 @@ export function StoreDetailPage({ api, user }: { api: ApiClient; user: CurrentUs
         : <small>Nur ein Administrator kann einen Markt freigeben oder zurücknehmen.</small>}
     </section>}
     <section className="notice detail-section" aria-labelledby="store-data-title"><div className="section-heading"><h3 id="store-data-title">Stammdaten</h3>{canEditStore && store.status === "ACTIVE" && !editing && <button className="button" onClick={() => setEditing(true)}>Bearbeiten</button>}</div>
-      {editing && canEditStore && store.status === "ACTIVE" ? <form key={store.id} className="detail-form" onSubmit={submit}>
-        <label>Region<select name="regionId" defaultValue={store.region.id} required disabled={user.role !== "admin"}>{regions.map((region) => <option key={region.id} value={region.id}>{region.code} · {region.name}</option>)}</select>{user.role !== "admin" && <input type="hidden" name="regionId" value={store.region.id} />}{fieldErrors.regionId && <small role="alert">{fieldErrors.regionId.join(" ")}</small>}</label>
-        {([ ["storeCode", "Store-Code", store.storeCode, 50], ["name", "Name", store.name, 150], ["street", "Straße", store.street, 150], ["zipCode", "PLZ", store.zipCode, 20], ["city", "Ort", store.city, 100], ["country", "Land", store.country, 100] ] as const).map(([name, label, value, max]) => <label key={name}>{label}<input name={name} defaultValue={value} maxLength={max} required />{fieldErrors[name] && <small role="alert">{fieldErrors[name].join(" ")}</small>}</label>)}
+      {editing && canEditStore && store.status === "ACTIVE" ? <form ref={form} key={store.id} className="detail-form" onSubmit={submit}>
+        <label>Region<select name="regionId" {...fieldProps("store-edit", "regionId", fieldErrors)} defaultValue={store.region.id} required disabled={user.role !== "admin"}>{regions.map((region) => <option key={region.id} value={region.id}>{region.code} · {region.name}</option>)}</select>{user.role !== "admin" && <input type="hidden" name="regionId" value={store.region.id} />}{fieldErrors.regionId && <small id={errorId("store-edit", "regionId")}>{fieldErrors.regionId.join(" ")}</small>}</label>
+        {([ ["storeCode", "Store-Code", store.storeCode, 50], ["name", "Name", store.name, 150], ["street", "Straße", store.street, 150], ["zipCode", "PLZ", store.zipCode, 20], ["city", "Ort", store.city, 100], ["country", "Land", store.country, 100] ] as const).map(([name, label, value, max]) => <label key={name}>{label}<input name={name} {...fieldProps("store-edit", name, fieldErrors)} defaultValue={value} maxLength={max} required />{fieldErrors[name] && <small id={errorId("store-edit", name)}>{fieldErrors[name].join(" ")}</small>}</label>)}
         <label>Breitengrad<input name="latitude" type="number" step="any" min="-90" max="90" defaultValue={store.latitude ?? ""} /></label><label>Längengrad<input name="longitude" type="number" step="any" min="-180" max="180" defaultValue={store.longitude ?? ""} /></label>
         {user.role === "admin" && <label>Abdeckungsprofil<select name="readinessProfile" defaultValue={store.readinessProfile ?? "market"}>{READINESS_PROFILE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select><small>Bestimmt die Abdeckungsregel der Pilot-Bereitschaft.</small></label>}
         <label className="full">Notizen<textarea name="notes" rows={3} maxLength={2000} defaultValue={store.notes ?? ""} /></label>

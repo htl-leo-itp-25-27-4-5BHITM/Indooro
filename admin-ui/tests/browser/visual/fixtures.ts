@@ -31,6 +31,7 @@ export async function mockVisualApi(page: Page, empty = false, keepStore = false
     "/api/admin/products": collection([{ id: 100, name: "Apfel 0", price: 1.5, layoutCode: "310/1/1/1", storeId: store.id, storeCode: store.storeCode }]),
     "/api/admin/recipe-tags": [tag],
     "/api/admin/recipes": collection([recipe]),
+    "/api/admin/audit-events": { entries: records([{ id: "00000000-0000-0000-0000-000000000001", createdAt: "2026-10-11T10:00:00Z", entityType: "STORE", entityId: store.id, action: "UPDATE", summary: "Filiale geändert", actorRole: "admin", actorLabel: "Admin", storeId: store.id, regionId: null }]), nextCursor: null },
     "/api/admin/logs": { entries: [{ id: "event-1", action: "UPDATE", summary: "Layout veröffentlicht", createdAt: "2026-10-11T12:00:00Z" }] }
   };
   // Unexpected API calls fail explicitly instead of leaking through to a live service.
