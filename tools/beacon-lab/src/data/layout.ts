@@ -53,6 +53,34 @@ export function unwrapLayoutDocument(json: unknown): unknown {
   return json;
 }
 
+/** Largest layout document kept on a campaign (serialised length). Measured maximum of the sample layouts: 19194 bytes. */
+export const MAX_LAYOUT_DOCUMENT_BYTES = 256 * 1024;
+
+/**
+ * The layout JSON to keep as `Campaign.layoutDocument` (the aisle model is derived from it). Above the size limit
+ * the document is dropped and an info issue says so; the campaign then has no aisle figure.
+ */
+export function layoutDocumentToKeep(json: unknown, fileName: string): { document?: unknown; issues: DataIssue[] } {
+  let size = 0;
+  try {
+    size = JSON.stringify(json)?.length ?? 0;
+  } catch {
+    size = Infinity;
+  }
+  if (size > MAX_LAYOUT_DOCUMENT_BYTES) {
+    return {
+      issues: [
+        {
+          severity: "info",
+          code: "layout-document-too-large",
+          message: `Layout „${fileName}“ ist größer als ${MAX_LAYOUT_DOCUMENT_BYTES / 1024} kB und wird nicht für die Gang-Auswertung gespeichert: Die Auswertung zeigt dann keine Gang-Kennzahl.`,
+        },
+      ],
+    };
+  }
+  return { document: json, issues: [] };
+}
+
 /**
  * Parses an Indooro layout JSON (`shopName`, `gridSize`, `elements[]`), also inside the wrapper
  * `{ "layout": {...} }` returned by the layout/current endpoint.

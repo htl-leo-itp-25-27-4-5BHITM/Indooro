@@ -1,7 +1,8 @@
 import { formatPercent } from "../core/units";
 import { isMeasuredEvidence, isNotMeasurement, ORIGIN_TEXT, originLabel, runOriginLabel } from "../core/origin";
-import type { Campaign, DataIssue, DataOrigin, DynamicMetrics, ErrorMetrics, EvaluationResult, MeasurementRun, PathLossModel } from "../core/types";
+import type { AisleCorrectness, Campaign, DataIssue, DataOrigin, DynamicMetrics, ErrorMetrics, EvaluationResult, MeasurementRun, PathLossModel } from "../core/types";
 import { DYNAMIC_METRIC_DEFINITIONS, ERROR_METRIC_DEFINITIONS } from "../ui/components/metricDefinitions";
+import { DEFAULT_MIN_AISLE_EPOCHS } from "../positioning/aisleCorrectness";
 import { runHolds } from "../positioning/reference";
 import {
   blockDefinition,
@@ -539,6 +540,36 @@ export function buildReportModel(input: ReportInput): ReportModel {
         note: "Sortierung wie oben.",
       },
     });
+    const aisleResults = sorted.filter((r) => r.aisle);
+    if (aisleResults.length > 0) {
+      const shareText = (n: number | null, ci: { low: number; high: number } | null): string => (n === null ? DASH : ci ? `${pct(n)} [${pct(ci.low)} – ${pct(ci.high)}]` : pct(n));
+      resBlocks.push({
+        type: "table",
+        table: {
+          caption: "Gang-Auswertung (Lab-Näherung, Einheit: Zellen)",
+          headers: ["Lauf", "Herkunft", "Algorithmus", "Kennzahl", "Anteil [Wilson-KI]", "Epochen in Gängen", "Anderer Gang", "Kein Gang", "Ausfall", "Gehend: Anteil [KI]", "Gehend: Epochen", "Wahrheit außerhalb"],
+          numericColumns: [4, 5, 6, 7, 8, 9, 10, 11],
+          rows: aisleResults.map((r) => {
+            const a = r.aisle as AisleCorrectness;
+            return [
+              r.runName,
+              resultOrigin(r, runs),
+              algorithmLabel(r.config.algorithm),
+              "Im richtigen Gang",
+              `${shareText(a.all.correctShare, a.all.correctCI)}${a.exploratory ? " (explorativ)" : ""}`,
+              int(a.all.epochs),
+              pct(a.all.wrongShare),
+              pct(a.all.undecidedShare),
+              pct(a.all.failedShare),
+              shareText(a.walking.correctShare, a.walking.correctCI),
+              int(a.walking.epochs),
+              int(a.truthOutsideAisle),
+            ];
+          }),
+          note: `Lab-Näherung: Gänge aus der Segmentierung des Layouts (Zellenraster, ${aisleResults[0].aisle?.model.aisleCount ?? 0} Gänge), Vergleich nur von Wahrheitsposition und Schätzposition; keine Streuung, keine Gangwahrscheinlichkeit. Keine Schwelle und kein Urteil: der Bericht sagt nicht, welcher Anteil gut ist. Fehlschläge zählen im Nenner. „Gehend“ schließt Epochen innerhalb von Haltepunkten aus. Wilson-Intervall setzt unabhängige Epochen voraus und ist bei autokorrelierten Epochen eher zu eng. Weniger als ${DEFAULT_MIN_AISLE_EPOCHS} Epochen in Gängen sind explorativ und nicht belastbar. Kein Benchmark-Wert.${aisleResults.some((r) => isNotMeasurement(r.origin)) ? " SIMULIERT/SYNTHETISCH/EXTERN: keine Messung des Teams." : ""}`,
+        },
+      });
+    }
     if (commonComparison && commonComparison.common.length > 0) {
       const aligned = commonComparison.common.length === results.length;
       resBlocks.push({

@@ -76,6 +76,12 @@ bekommt `results[i].reference` (`source` `continuous-track` oder `markers+contin
 bleibt unveraendert. Mit `--origin real` oder `synthetic` auf einer simulierten Datei wird die Spur nicht verwendet (Warnung `continuous-truth-unused-origin`, `epochsWithTruth` 0).
 Die Zahlen sind `simulated` und keine Benchmark-Kennzahlen.
 
+Gang-Auswertung (EP-87): Mit `--layout` bekommt jedes Ergebnis den optionalen Block `results[i].aisle` (Anteil „Im richtigen Gang“ mit Wilson-Intervall,
+Zähler `correct`/`wrong`/`undecided`/`failed`, Anteil nur für gehende Epochen, `exploratory`, `note`). Die Gänge kommen aus der Layout-Datei über das gemeinsame
+räumliche Modell (kein zweites Segmentierungsverfahren). Der Block liest nur Wahrheits- und Schätzposition, setzt keine Schwelle und hat kein Gate. Mit `--demo-plan`
+fehlt der Schlüssel (Ausgabe sonst unverändert), und stderr nennt „Gang-Auswertung: kein Layout mit Regalen“. Die Zahlen sind eine Lab-Näherung, bei simulierter
+Wahrheit `simulated`; Definition und Unterschiede zu `field_stats.py` stehen in `docs/METRICS.md` („Gang korrekt“).
+
 `origin`, `metrics.unit`, `warnings` und `configHash` jedes Ergebnisses stammen unverändert aus der Pipeline. **Zahlen auf synthetischen Daten
 sind simuliert** (`cli.resolved.simulated: true`), Zahlen auf Fremddaten sind extern. Nur mit echten Geräten vom Team aufgenommene Daten
 sind Messwerte; die beiliegenden Beispiele sind es nicht.

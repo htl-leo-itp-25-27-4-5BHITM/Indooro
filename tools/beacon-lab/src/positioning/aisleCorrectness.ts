@@ -1,4 +1,4 @@
-import type { AisleCorrectness, AisleShares4, DataOrigin, PositionEstimate } from "../core/types";
+import type { AisleCorrectness, AisleShares4, Campaign, DataOrigin, PositionEstimate } from "../core/types";
 import { ORIGIN_PRESENTATION } from "../core/origin";
 import { DEFAULT_AISLE_PARAMS, aisleLabelAt, deriveAisleModel, type SpatialAisleModel } from "../spatial/spatialModel";
 import type { Hold } from "./reference";
@@ -109,4 +109,19 @@ export function computeAisleCorrectness(
 export function aisleModelFromLayoutDocument(doc: unknown): SpatialAisleModel | null {
   if (doc === undefined || doc === null) return null;
   return deriveAisleModel(unwrapLayoutDocument(doc));
+}
+
+const modelCache = new WeakMap<object, SpatialAisleModel>();
+
+/** Aisle model of a campaign (cached per layout document object); null when the campaign has no layout document. */
+export function aisleModelForCampaign(campaign: Pick<Campaign, "layoutDocument">): SpatialAisleModel | null {
+  const doc = campaign.layoutDocument;
+  if (doc === undefined || doc === null) return null;
+  if (typeof doc !== "object") return aisleModelFromLayoutDocument(doc);
+  let m = modelCache.get(doc);
+  if (!m) {
+    m = aisleModelFromLayoutDocument(doc)!;
+    modelCache.set(doc, m);
+  }
+  return m;
 }

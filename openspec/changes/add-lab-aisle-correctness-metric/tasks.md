@@ -24,17 +24,17 @@
 
 ## 3. Layout document and CLI
 
-- [ ] 3.1 Tests for the CLI in `src/cli/headless.test.ts`: `--layout` with a two-aisle layout and a simulated fixture gives `results[0].aisle.model.aisleCount` 2; without `--layout` the output has no `aisle` key and equals the output of the base commit for every other value (save it before the change in task 0.5 as `$TMPDIR/cli-before.json`). `src/cli/golden.test.ts` runs WITH `--layout`: after 3.2 regenerate the golden file with `npm run cli:golden` and check that the diff adds only the `aisle` block.
-- [ ] 3.2 `src/cli/headless.ts`: derive the model from `input.layout.json` (unwrapped) and pass it; no new flag, no gate in `gates.ts`.
-- [ ] 3.3 `src/ui/pages/CampaignListPage.tsx` and `src/ui/pages/PlanPage.tsx`: store the parsed layout JSON as `campaign.layoutDocument` (dropped with an info issue above the measured size limit of task 0.4). Add a test in `PlanningPage.test.tsx`-style (new file `src/ui/pages/layoutDocument.test.tsx`) that an imported layout is kept on the campaign.
-- [ ] 3.4 Update `docs/CLI.md` (one paragraph: aisle figure appears with `--layout`).
-- [ ] 3.5 `npx vitest run src/cli src/ui/pages` passes.
+- [x] 3.1 Tests for the CLI in `src/cli/headless.test.ts`: `--layout` with a two-aisle layout and a simulated fixture gives `results[0].aisle.model.aisleCount` 2; without `--layout` the output has no `aisle` key and equals the output of the base commit for every other value (save it before the change in task 0.5 as `$TMPDIR/cli-before.json`). `src/cli/golden.test.ts` runs WITH `--layout`: after 3.2 regenerate the golden file with `npm run cli:golden` and check that the diff adds only the `aisle` block.
+- [x] 3.2 `src/cli/headless.ts`: derive the model from `input.layout.json` (unwrapped) and pass it; no new flag, no gate in `gates.ts`.
+- [x] 3.3 `src/ui/pages/CampaignListPage.tsx` and `src/ui/pages/PlanPage.tsx`: store the parsed layout JSON as `campaign.layoutDocument` (dropped with an info issue above the measured size limit of task 0.4). Add a test in `PlanningPage.test.tsx`-style (new file `src/ui/pages/layoutDocument.test.tsx`) that an imported layout is kept on the campaign.
+- [x] 3.4 Update `docs/CLI.md` (one paragraph: aisle figure appears with `--layout`).
+- [x] 3.5 `npx vitest run src/cli src/ui/pages` passes.
 
 ## 4. Display and exports
 
-- [ ] 4.1 Tests: `src/report/reportModel.ts` row "Im richtigen Gang" with share, interval and epoch count; CSV header unchanged without `aisle`; with `aisle` extra columns `aisle_correct_share`, `aisle_epochs`, `aisle_walking_correct_share`; JSON export contains `aisle`; a simulated run shows "SIMULIERT" and "Lab-Näherung" (`src/report/origins.test.ts` style); no pass/fail mark.
-- [ ] 4.2 Implement in `src/report/reportModel.ts`, `src/report/exports.ts` and one row in `src/ui/pages/PositioningPage.tsx` (test in `PositioningPage.test.tsx`).
-- [ ] 4.3 `npx vitest run src/report src/ui/pages/PositioningPage.test.tsx` passes. Do not edit `src/ui/pages/ReportPage.test.tsx`.
+- [x] 4.1 Tests: `src/report/reportModel.ts` row "Im richtigen Gang" with share, interval and epoch count; CSV header unchanged without `aisle`; with `aisle` extra columns `aisle_correct_share`, `aisle_epochs`, `aisle_walking_correct_share`; JSON export contains `aisle`; a simulated run shows "SIMULIERT" and "Lab-Näherung" (`src/report/origins.test.ts` style); no pass/fail mark.
+- [x] 4.2 Implement in `src/report/reportModel.ts`, `src/report/exports.ts` and one row in `src/ui/pages/PositioningPage.tsx` (test in `PositioningPage.test.tsx`).
+- [x] 4.3 `npx vitest run src/report src/ui/pages/PositioningPage.test.tsx` passes. Do not edit `src/ui/pages/ReportPage.test.tsx`.
 
 ## 5. Parity with the Python metric and docs
 

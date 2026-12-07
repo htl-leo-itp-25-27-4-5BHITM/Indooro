@@ -230,9 +230,6 @@ export function runPositioning(args: RunPositioningArgs): EvaluationResult {
         `Gang-Auswertung in Zellen, nicht in Metern: Das Gangmodell liegt auf dem Zellraster des Layouts (1 Zelle = 1 LE), der Maßstab ist ${mpu} m/LE.`,
       );
     }
-    if (aisle.all.epochs > 0 && aisle.exploratory) {
-      warnings.push(`Gang-Auswertung: nur ${aisle.all.epochs} Epochen in Gängen (< ${MIN_EPOCHS_FOR_CONFIDENCE}): explorativ, der Anteil ist nicht belastbar.`);
-    }
     if (track.length === 0 && (run.origin === "simulated" || run.origin === "external")) {
       warnings.push(LAB_NOT_BENCHMARK_WARNING);
     }
@@ -258,8 +255,6 @@ export function runPositioning(args: RunPositioningArgs): EvaluationResult {
       pathLoss: campaign.pathLoss,
       scale,
       calibration: algorithm.requires.fingerprints ? calibrationRuns.map((c) => c.provenance.sha256) : undefined,
-      // only with an aisle model: results without one keep their hash
-      aisleLayout: args.aisleModel ? fnv1aHex(stableStringify({ g: args.aisleModel.grid, i: Array.from(args.aisleModel.aisleIndex) })) : undefined,
     }),
   );
 

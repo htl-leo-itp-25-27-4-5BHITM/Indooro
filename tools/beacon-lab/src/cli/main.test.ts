@@ -269,3 +269,34 @@ describe("runCli: simulated recording with continuous truth (EP-101; all figures
     expect("reference" in doc.cli.resolved).toBe(false);
   });
 });
+
+describe("runCli: aisle figure (EP-87; all figures are simulated or synthetic Lab approximations)", () => {
+  const SIM = "simulated-straight-seed1.jsonl";
+  const SIM_LAYOUT = "simulated-straight-seed1.layout.json";
+  const simIo = () => memIo({ [SIM]: sample(SIM), [SIM_LAYOUT]: sample(SIM_LAYOUT) });
+  const ARGS = ["evaluate", "--recording", SIM, "--layout", SIM_LAYOUT, "--now", "2026-12-06T00:00:00.000Z"];
+
+  it("--layout: results[0].aisle with the model of the layout file, labelled simulated, no gate", async () => {
+    const r = await run(ARGS, simIo());
+    expect(r.code).toBe(EXIT.ok);
+    const a = r.json().results[0].aisle;
+    expect(a.model.aisleCount).toBeGreaterThan(0);
+    expect(a.note).toContain("SIMULIERT");
+    expect(a.note).toContain("Lab-Näherung");
+    expect(r.json().cli.gates.evaluated).toEqual([]);
+  });
+
+  it("--demo-plan: no aisle key and one info line on stderr", async () => {
+    const r = await run(["evaluate", "--recording", RECORDING, "--demo-plan", "--now", NOW]);
+    expect(r.code).toBe(EXIT.ok);
+    expect("aisle" in r.json().results[0]).toBe(false);
+    expect(r.io.err.join("")).toContain("Gang-Auswertung: kein Layout mit Regalen");
+  });
+
+  it("--format csv gets the aisle columns only with a layout", async () => {
+    const withLayout = await run([...ARGS, "--format", "csv"], simIo());
+    expect(withLayout.io.out.join("").split("\n")[0]).toContain("aisle_correct_share");
+    const demo = await run(["evaluate", "--recording", RECORDING, "--demo-plan", "--now", NOW, "--format", "csv"]);
+    expect(demo.io.out.join("").split("\n")[0]).not.toContain("aisle");
+  });
+});
