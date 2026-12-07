@@ -98,6 +98,46 @@ class AdminIndexResourceTest {
 
     @Test
     @TestSecurity(user = "admin", roles = "admin")
+    void unreachableOpenSearchOnReindexReportsServiceUnavailableWithoutInternals() throws IOException {
+        when(openSearchService.reindexProducts())
+                .thenThrow(new TransportException("connect to opensearch:9200 timed out"));
+
+        given().contentType("application/json").body("{}")
+                .post("/api/admin/index/reindex").then()
+                .statusCode(503)
+                .body("code", org.hamcrest.Matchers.equalTo("CATALOG_UNAVAILABLE"),
+                        "correlationId", org.hamcrest.Matchers.notNullValue())
+                .body(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("timed out")));
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void unreachableOpenSearchOnActivateReportsServiceUnavailableWithoutInternals() throws IOException {
+        when(openSearchService.activateIndex("products_v1", false))
+                .thenThrow(new TransportException("connect to opensearch:9200 timed out"));
+
+        given().contentType("application/json")
+                .post("/api/admin/index/activate?index=products_v1").then()
+                .statusCode(503)
+                .body("code", org.hamcrest.Matchers.equalTo("CATALOG_UNAVAILABLE"),
+                        "correlationId", org.hamcrest.Matchers.notNullValue())
+                .body(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("timed out")));
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void reindexCountMismatchKeepsInternalServerError() throws IOException {
+        when(openSearchService.reindexProducts())
+                .thenThrow(new WebApplicationException("Anzahl weicht ab", Response.Status.INTERNAL_SERVER_ERROR));
+
+        given().contentType("application/json").body("{}")
+                .post("/api/admin/index/reindex").then()
+                .statusCode(500)
+                .body("code", org.hamcrest.Matchers.equalTo("INTERNAL_ERROR"));
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
     void unreachableOpenSearchOnDeleteReportsServiceUnavailableWithoutInternals() throws IOException {
         doThrow(new TransportException("connect to opensearch:9200 timed out"))
                 .when(openSearchService).deleteIndex();
