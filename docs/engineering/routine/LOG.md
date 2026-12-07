@@ -527,3 +527,4 @@ CLAIM 2026-12-07T05:35Z run-drift-guard-when-reachability-rule-changes(EP-148, p
 CLAIM 2026-12-07T05:35Z EP-153 + EP-154 as support test PRs (EP-49 viewer pages render, EP-79 returning product becomes stop; tests only) session_01HmikhPmTkMLAq7wu7mNCTk
 MERGE-READY 2026-12-07T05:36Z #550 (EP-137) #546 (EP-144 support; admin-e2e re-run green after Maven 429, admin-ui-browser only the 11 known visual) #552 (batch 11 swift; independent review APPROVE, swift 904/0 in docker, contract re-run green) -> slot 06:00Z session_01HmikhPmTkMLAq7wu7mNCTk
 NOTE  2026-12-07T05:36Z branch-delete-denied eng/plan-queue-ideas-2026-12-07e (merged #554; git proxy 403, not retried)
+CLAIM 2026-12-07T05:37Z prove-late-store-card-recheck-with-ui-test-delay-hook(EP-149, planning) session_01HmikhPmTkMLAq7wu7mNCTk (EP-148 folded into EP-138 by #555, in review)
