@@ -1,12 +1,13 @@
 import { describeError, ErrorState, LoadingState } from "./PageState";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { DataTable } from "./DataTable";
 import { ApiClientError, type ApiClient } from "./api/client";
 import { isStoreScoped, type CurrentUser } from "./routes";
 import { CopyableId } from "./CopyableId";
 import { EmptyState } from "./EmptyState";
 import { RowMenu } from "./RowMenu";
-import { BeaconInventoryImport } from "./BeaconInventoryImport";
+// The CSV import is opened on demand, so it stays out of the route's own JavaScript budget.
+const BeaconInventoryImport = lazy(() => import("./BeaconInventoryImport").then((module) => ({ default: module.BeaconInventoryImport })));
 
 export interface BeaconStore {
   id: string;
@@ -500,7 +501,7 @@ export function BeaconsPage({ api, user }: { api: ApiClient; user: CurrentUser }
     {archiveError && <p role="alert" className="notice error">{archiveError}</p>}
     {loadError && <ErrorState message={loadError} onRetry={() => setRevision((value) => value + 1)} />}
 
-    {importOpen && admin && <BeaconInventoryImport api={api} stores={storesForUser} onImported={(message) => { setNotice(message); setImportOpen(false); setRevision((value) => value + 1); }} />}
+    {importOpen && admin && <Suspense fallback={<LoadingState>CSV-Import wird geladen …</LoadingState>}><BeaconInventoryImport api={api} stores={storesForUser} onImported={(message) => { setNotice(message); setImportOpen(false); setRevision((value) => value + 1); }} /></Suspense>}
     {bulkOpen && admin && <section className="panel" aria-labelledby="beacon-bulk-title"><div className="panel-header"><h3 id="beacon-bulk-title">Mehrere Beacons anlegen</h3></div>
       {bulkError && <p role="alert" className="notice error">{bulkError}</p>}
       <div className="form-grid"><label>Gemeinsame UUID<input disabled={bulkReviewing || bulkSaving} value={bulkUuid} onChange={(event) => { setBulkUuid(event.currentTarget.value); setBulkReview(null); }} placeholder="fda50693-a4e2-4fb1-afcf-c6eb07647825" maxLength={40} /></label>
