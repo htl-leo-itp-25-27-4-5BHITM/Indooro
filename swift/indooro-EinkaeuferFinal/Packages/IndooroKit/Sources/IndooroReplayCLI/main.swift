@@ -13,6 +13,7 @@ let knownIDs = PositioningStrategyRegistry.availableIDs.map(\.rawValue).joined(s
 let usage = """
 Usage: indooro-replay <recording.jsonl> --layout <layout.json> [--strategies <id,id,...>] [--out <dir>] [--name <name>] [--warmup <seconds>]
                       [--device-offsets <table.json>]
+       indooro-replay --version
 
   <recording.jsonl>  recording in format indooro-recording/1, /2 or /3 (anonymised copy recommended)
   --layout           layout JSON (LayoutData, or the answer of layout/current)
@@ -24,6 +25,8 @@ Usage: indooro-replay <recording.jsonl> --layout <layout.json> [--strategies <id
   --device-offsets   per-receiver RSSI offsets (indooro-device-rssi-offsets/1, see `indooro-device-offsets`); the receiver is
                      the session's receiver, else deviceModel. Without the option nothing is corrected. The output states
                      reference, origin and the applied offset.
+  --version          print one line `indooro-replay build tree=<git tree of IndooroKit|unstamped> commit=... dirty=... swift=... platform=...`
+                     and exit 0; ignores every other argument
 
 Exit codes: 0 done, 2 wrong call / unreadable input / unknown strategy, 3 no epoch with truth (files are still written)
 """
@@ -34,6 +37,10 @@ func fail(_ message: String, code: Int32 = 2) -> Never {
 }
 
 var arguments = Array(CommandLine.arguments.dropFirst())
+if arguments.contains("--version") {
+    print(BuildStamp.versionLine)
+    exit(0)
+}
 if arguments.isEmpty || arguments.contains("--help") || arguments.contains("-h") {
     print(usage)
     exit(arguments.isEmpty ? 2 : 0)

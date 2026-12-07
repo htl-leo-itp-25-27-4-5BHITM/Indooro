@@ -90,4 +90,30 @@ final class ReplayCLIExitCodeTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: out.appendingPathComponent("no-truth-comparison.json").path))
         XCTAssertFalse(outcome.output.contains("Median (m)"))
     }
+
+    func testVersionPrintsOneStampLineAndExitsWith0() throws {
+        let outcome = try run(["--version"])
+        XCTAssertEqual(outcome.status, 0, outcome.error)
+        let lines = outcome.output.split(separator: "\n", omittingEmptySubsequences: true)
+        XCTAssertEqual(lines.count, 1, outcome.output)
+        let pattern = "^indooro-replay build tree=([0-9a-f]{40}|unstamped) commit=([0-9a-f]{40}|unknown) dirty=(true|false|unknown) swift=[^ ]+ platform=(linux|macos)$"
+        XCTAssertNotNil(String(lines.first ?? "").range(of: pattern, options: .regularExpression), outcome.output)
+    }
+
+    func testVersionIgnoresEveryOtherArgument() throws {
+        let outcome = try run(["--version", "no-such-recording.jsonl", "--layout", "no-such-layout.json", "--strategies", "unknownStrategy"])
+        XCTAssertEqual(outcome.status, 0, outcome.error)
+        XCTAssertTrue(outcome.output.hasPrefix("indooro-replay build tree="))
+    }
+
+    func testWithoutArgumentsTheUsageIsStillPrintedWithExitCode2AndMentionsVersion() throws {
+        let outcome = try run([])
+        XCTAssertEqual(outcome.status, 2)
+        XCTAssertTrue(outcome.output.contains("Usage: indooro-replay"))
+        XCTAssertTrue(outcome.output.contains("--version"))
+    }
+
+    func testHelpStillExitsWith0() throws {
+        XCTAssertEqual(try run(["--help"]).status, 0)
+    }
 }

@@ -37,7 +37,17 @@ jobs:
     container: swift:6.2-noble
     timeout-minutes: 30
     steps:
+      # git first, before the checkout: without git actions/checkout downloads an archive without .git, and the stamp could not
+      # name the tree (record-replay-binary-provenance D6). The official swift image ships git; this is the guard.
+      - name: Make sure git is available (the stamp needs it)
+        run: command -v git >/dev/null || { apt-get update && apt-get install -y --no-install-recommends git; }
+
       - uses: actions/checkout@v4
+
+      # The binary states which IndooroKit tree it was built from; `simlab ... --replay-provenance require` compares it with the
+      # checkout of the job that uses it (so a stale artifact fails loudly). The SHA-256 is not reproducible and is not compared.
+      - name: Stamp the build (tree, commit, dirty, swift)
+        run: sh scripts/ci/stamp-replay-build.sh
 
       - name: Build indooro-replay (release, static Swift stdlib)
         working-directory: swift/indooro-EinkaeuferFinal/Packages/IndooroKit
@@ -46,6 +56,7 @@ jobs:
           swift build -c release --product indooro-replay --static-swift-stdlib
           sha256sum .build/release/indooro-replay
           .build/release/indooro-replay --help | head -3
+          .build/release/indooro-replay --version
 
       - uses: actions/upload-artifact@v4
         with:
@@ -86,6 +97,8 @@ jobs:
         run: pytest tools/sim-lab/tests/bench -q
 
       - name: Run the smoke suite
+        env:
+          INDOORO_REPLAY_PROVENANCE: require
         run: simlab benchmark run --suite smoke --jobs 2 --out "$RUNNER_TEMP/bench/smoke" --work "$RUNNER_TEMP/bench/work"
 
       - name: Check against the baseline (exit 4 regression, 5 stale)
@@ -153,6 +166,8 @@ jobs:
         run: simlab benchmark audit --suite store-families
 
       - name: Run the scoring suite
+        env:
+          INDOORO_REPLAY_PROVENANCE: require
         run: simlab benchmark run --suite scoring --jobs 2 --out "$RUNNER_TEMP/bench/scoring" --work "$RUNNER_TEMP/bench/work"
 
       - name: Check against the baseline (exit 4 regression, 5 stale)
@@ -180,6 +195,8 @@ jobs:
 
       - name: Run the store-families suite
         if: ${{ !cancelled() }}
+        env:
+          INDOORO_REPLAY_PROVENANCE: require
         run: simlab benchmark run --suite store-families --jobs 2 --out "$RUNNER_TEMP/bench/store-families" --work "$RUNNER_TEMP/bench/work"
 
       - name: Check the store families against the baseline (exit 4 regression, 5 stale)
