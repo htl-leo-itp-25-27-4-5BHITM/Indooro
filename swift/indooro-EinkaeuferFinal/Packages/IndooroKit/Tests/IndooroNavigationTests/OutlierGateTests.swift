@@ -70,11 +70,13 @@ final class OutlierGateTests: XCTestCase {
 
     func testInconsistentSpikesDoNotConfirmEachOther() {
         let store = makeStore()
-        record(store, .ranging, 3.0, at: 100.0)
-        record(store, .ranging, 9.5, at: 100.35)
-        record(store, .ranging, 1.0, at: 100.7) // also a spike against 3.0 (ratio 3), not consistent with 9.5
-        XCTAssertEqual(held(store, .ranging)?.distanceMeters ?? 0, 3.0, accuracy: 1e-6)
+        record(store, .ranging, 1.0, at: 100.0)
+        record(store, .ranging, 3.6, at: 100.1) // spike against 1.0
+        record(store, .ranging, 9.5, at: 100.2) // spike against 1.0 and against the pending 3.6 (ratio 2.64)
+        XCTAssertEqual(held(store, .ranging)?.distanceMeters ?? 0, 1.0, accuracy: 1e-6)
         XCTAssertEqual(held(store, .ranging)?.lastSeenAt, 100.0)
+        record(store, .ranging, 9.4, at: 100.3) // consistent with the latest pending 9.5: confirmed
+        XCTAssertEqual(held(store, .ranging)?.distanceMeters ?? 0, 9.4, accuracy: 1e-6)
     }
 
     func testWalkingSpeedIsNeverGated() {
@@ -160,7 +162,9 @@ final class OutlierGateTests: XCTestCase {
             store: store, graph: NavigationReplay.makeGraph(layout),
             bounds: CGRect(x: 0, y: 0, width: 40, height: 60), config: config
         )
-        let truth = SIMD2<Float>(20, 12)
+        // Stand 1.2 m from one beacon: its +6 m spike (7.2 m against 1.2 m) is a spike by ratio and by margin.
+        let anchor = try XCTUnwrap(layoutBeacons.min { simd_length($0.point - SIMD2(20, 12)) < simd_length($1.point - SIMD2(20, 12)) })
+        let truth = anchor.point + SIMD2<Float>(1.2, 0)
         let near = layoutBeacons.filter { simd_length($0.point - truth) <= 10 }
         XCTAssertGreaterThanOrEqual(near.count, 4)
         let nearest = near.min { simd_length($0.point - truth) < simd_length($1.point - truth) }!.name

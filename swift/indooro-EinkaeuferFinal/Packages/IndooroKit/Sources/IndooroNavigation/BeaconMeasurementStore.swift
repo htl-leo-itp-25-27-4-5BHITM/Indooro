@@ -41,6 +41,20 @@ public final class BeaconMeasurementStore {
     /// Referenz-RSSI je Beacon aus Layout/Registry (`measuredPowerDbm`), Vorrang 1 in `ReferenceRSSI.select`.
     private var referenceRSSI: [String: Double] = [:]
     private var measurements: [BeaconSourceKey: BeaconSourceMeasurement] = [:]
+    /// Spike gate: consistent spikes of one (beacon, source) that wait for confirmation (`outlierRejection`).
+    private var pending: [BeaconSourceKey: PendingSpike] = [:]
+    /// Last reading that passed the gate (unfiltered). The gate compares with it, not with the filtered value, so
+    /// the lag of the per-beacon filter cannot make a walker's own movement look like a spike.
+    private var lastAccepted: [BeaconSourceKey: Double] = [:]
+    /// Gated readings (`<beacon>/<source>`) and beacons expired by a clock step since the last `takeDiagnostics`.
+    private var gatedSinceTake: Set<String> = []
+    private var clockExpiredSinceTake: Set<String> = []
+
+    private struct PendingSpike {
+        var value: Double
+        var lastAt: TimeInterval
+        var count: Int
+    }
 
     /// Ranging-Callbacks seit dem letzten Tick (nur Diagnose / Test des Vertrags).
     private(set) var callbacksSinceLastTick = 0
@@ -81,6 +95,8 @@ public final class BeaconMeasurementStore {
         filters = updatedFilters
         timeFilters = updatedTimeFilters
         measurements = updatedMeasurements
+        pending = pending.filter { anchors[$0.key.beaconName] != nil }
+        lastAccepted = lastAccepted.filter { anchors[$0.key.beaconName] != nil }
         referenceRSSI = references.filter { anchors[$0.key] != nil }
     }
 
@@ -91,6 +107,8 @@ public final class BeaconMeasurementStore {
 
     public func clearMeasurements() {
         measurements.removeAll()
+        pending.removeAll()
+        lastAccepted.removeAll()
         for filter in filters.values {
             filter.reset()
         }
@@ -123,6 +141,9 @@ public final class BeaconMeasurementStore {
             Double(config.maxDistanceMeters),
             max(Double(config.minDistanceMeters), accuracy)
         )
+        guard admit(bounded, key: key, at: timestamp) else {
+            return nil
+        }
         let filtered: Double
         switch config.filterKind {
         case .kalman:
@@ -172,6 +193,9 @@ public final class BeaconMeasurementStore {
         timestamp: TimeInterval
     ) -> Double {
         let key = BeaconSourceKey(beaconName: beaconName, source: .rssi)
+        guard admit(rawDistance, key: key, at: timestamp) else {
+            return measurements[key]?.distanceMeters ?? rawDistance
+        }
         let filtered: Double
         switch config.filterKind {
         case .kalman:
@@ -200,6 +224,11 @@ public final class BeaconMeasurementStore {
         timestamp: TimeInterval
     ) -> Double {
         let key = BeaconSourceKey(beaconName: beaconName, source: .rssi)
+        // The gate compares the unfiltered distance of this window with the held (filtered) distance.
+        let candidate = PositioningPipeline.rssiDistance(rssi: averageRSSI, txPower: reference, config: config)
+        guard admit(candidate, key: key, at: timestamp) else {
+            return measurements[key]?.distanceMeters ?? candidate
+        }
         let distance: Double
         switch config.filterKind {
         case .kalman:
@@ -228,7 +257,7 @@ public final class BeaconMeasurementStore {
         guard let measurement = measurements[BeaconSourceKey(beaconName: beaconName, source: source)] else {
             return false
         }
-        return timestamp - measurement.lastSeenAt < config.staleMeasurementSeconds
+        return isHeldFresh(measurement, at: timestamp)
     }
 
     func measurement(beaconName: String, source: BeaconMeasurementSource) -> BeaconSourceMeasurement? {
@@ -248,9 +277,14 @@ public final class BeaconMeasurementStore {
 
     /// Verwirft veraltete Messungen und setzt den zugehoerigen Filter zurueck.
     func expireStaleMeasurements(at timestamp: TimeInterval) {
-        for (key, measurement) in measurements
-        where timestamp - measurement.lastSeenAt >= config.staleMeasurementSeconds {
+        for (key, measurement) in measurements where !isHeldFresh(measurement, at: timestamp) {
+            // Age below -clockSkewToleranceSeconds: the clock stepped back (design D3).
+            if timestamp - measurement.lastSeenAt < -config.clockSkewToleranceSeconds {
+                clockExpiredSinceTake.insert(key.beaconName)
+            }
             measurements[key] = nil
+            pending[key] = nil
+            lastAccepted[key] = nil
             filters[key]?.reset()
             timeFilters[key]?.reset()
         }
@@ -279,21 +313,77 @@ public final class BeaconMeasurementStore {
                 anchorPoint: anchor,
                 distanceMeters: Float(measurement.distanceMeters),
                 quality: measurement.quality,
-                ageSeconds: Float(timestamp - measurement.lastSeenAt)
+                ageSeconds: Float(max(0, timestamp - measurement.lastSeenAt))
             )
         }
     }
 
     // MARK: - Diagnostics
 
-    /// Stub (tests first): the gate is not implemented yet.
+    /// Spike test of design D1: the new value differs from the held one by more than
+    /// `outlierMarginMeters + outlierMaxRadialSpeed * dt` AND the larger over the smaller exceeds `outlierRatio`.
+    /// Both conditions are needed: the absolute term protects fast legitimate changes after a gap, the ratio term
+    /// protects near-field noise. A non-finite `dt` counts as zero.
     static func isSpike(_ value: Double, held: Double, dt: TimeInterval, config: BeaconPositioningConfig) -> Bool {
-        false
+        let elapsed = dt.isFinite ? max(0, dt) : 0
+        let low = min(value, held)
+        guard low > 0 else { return false }
+        return abs(value - held) > config.outlierMarginMeters + config.outlierMaxRadialSpeed * elapsed
+            && max(value, held) / low > config.outlierRatio
+    }
+
+    /// Spike gate in front of the per-beacon filter. `true`: the value goes on to the filter (and `pending` is
+    /// cleared or, after confirmation, the filter is reset so that it starts at the value). `false`: the value is
+    /// held as pending; the held measurement is not refreshed and ages out through the stale rule.
+    private func admit(_ value: Double, key: BeaconSourceKey, at timestamp: TimeInterval) -> Bool {
+        guard config.outlierRejection else {
+            pending[key] = nil
+            return true
+        }
+        guard let held = measurements[key], isHeldFresh(held, at: timestamp) else {
+            pending[key] = nil
+            lastAccepted[key] = value
+            return true
+        }
+        let dt = timestamp - held.lastSeenAt
+        guard Self.isSpike(value, held: lastAccepted[key] ?? held.distanceMeters, dt: dt, config: config) else {
+            pending[key] = nil
+            lastAccepted[key] = value
+            return true
+        }
+        var entry = PendingSpike(value: value, lastAt: timestamp, count: 1)
+        if let previous = pending[key],
+           !Self.isSpike(value, held: previous.value, dt: timestamp - previous.lastAt, config: config) {
+            entry.count = previous.count + 1
+        }
+        if entry.count >= max(1, config.outlierConfirmations) {
+            pending[key] = nil
+            lastAccepted[key] = value
+            filters[key]?.reset()
+            timeFilters[key]?.reset()
+            return true
+        }
+        pending[key] = entry
+        gatedSinceTake.insert("\(key.beaconName)/\(key.source.rawValue)")
+        return false
+    }
+
+    /// Age window of a fresh measurement: `[-clockSkewToleranceSeconds, staleMeasurementSeconds)`.
+    private func isHeldFresh(_ measurement: BeaconSourceMeasurement, at timestamp: TimeInterval) -> Bool {
+        let age = timestamp - measurement.lastSeenAt
+        return age >= -config.clockSkewToleranceSeconds && age < config.staleMeasurementSeconds
     }
 
     /// Gated and clock-expired names since the last call; clears them.
     func takeDiagnostics() -> PositioningDiagnostics {
-        PositioningDiagnostics()
+        let result = PositioningDiagnostics(
+            gatedMeasurements: gatedSinceTake.sorted(),
+            droppedBeacon: nil,
+            clockExpired: clockExpiredSinceTake.sorted()
+        )
+        gatedSinceTake.removeAll()
+        clockExpiredSinceTake.removeAll()
+        return result
     }
 
     // MARK: - Tick
