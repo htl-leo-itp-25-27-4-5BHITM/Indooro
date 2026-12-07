@@ -35,6 +35,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-28 extend-ci-test-coverage | 15 | 14 | 1 | 0 | 0 |
 | EP-29 add-positioning-lab-headless-cli | 22 | 22 | 0 | 0 | 0 |
 | EP-30 fix-engineering-doc-drift | 12 | 12 | 0 | 0 | 0 |
+| EP-35 add-device-rssi-offset-calibration | 28 | 27 | 0 | 0 | 1 |
 | EP-38 optimize-shopping-route-order | 25 | 25 | 0 | 0 | 0 |
 | EP-40 add-guidance-instructions-model | 38 | 32 | 4 | 0 | 2 |
 | EP-41 add-offline-store-package | 28 | 26 | 2 | 0 | 0 |
@@ -70,6 +71,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-83 wire-generated-store-families-into-benchmark-corpus | 16 | 16 | 0 | 0 | 0 |
 | EP-86 add-backend-integration-tests-with-postgres-in-ci | 15 | 15 | 0 | 0 | 0 |
 | EP-92 make-backend-tests-port-safe | 16 | 13 | 3 | 0 | 0 |
+| EP-94 add-generator-validator-parity-check | 22 | 12 | 0 | 0 | 10 |
 | EP-95 fix-ops-script-test-discovery | 5 | 5 | 0 | 0 | 0 |
 | EP-96 improve-search-compound-query-matching | 6 | 6 | 0 | 0 | 0 |
 | EP-97 accept-readiness-enum-additions-in-contract-ledger | 12 | 7 | 5 | 0 | 0 |
@@ -93,9 +95,8 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-107 record-replay-binary-provenance | 13 | 11 | 0 | 0 | 2 |
 | EP-85 add-read-only-editor-mode-for-viewers | 10 | 6 | 0 | 0 | 4 |
 | EP-90 add-layout-version-retention | 19 | 17 | 0 | 0 | 2 |
-| EP-35 add-device-rssi-offset-calibration | 28 | 27 | 0 | 0 | 1 |
 | EP-127 drop-unassertable-process-scenarios-from-specs | 1 | 1 | 0 | 0 | 0 |
-| **Total** | 1555 | 1444 | 54 | 6 | 51 |
+| **Total** | 1577 | 1456 | 54 | 6 | 61 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -2207,6 +2208,7 @@ Status merged-open-human-tasks (tasks 0.4, 6.2 Mensch: TD-21 retention count; 5.
 | EP-90 | Layout version history is bounded per store when retention is configured | Purged version is not found | LayoutVersionPurgerPostgresTest::purgedVersionIsNotFoundThroughTheApi (purged id, GET /api/stores/{storeId}/layout/versions/{id} gives 404) |
 | EP-90 | Layout version history is bounded per store when retention is configured | Locked store is skipped | partial: LayoutVersionRetentionTest::lockTimeoutOfOneStoreLetsOthersRunAndEndsWithFailureNamingSkippedCount (lock error only mocked as WebApplicationException 409; store B purge called; ends with IllegalStateException naming "skipped"; rows of store A and the FAILED record at step level are not asserted) |
 | EP-90 | Layout version history is bounded per store when retention is configured | Second run changes nothing | LayoutVersionPurgerPostgresTest::secondRunDeletesNothing (second purge returns 0, 5 rows remain) |
+
 ## EP-35 add-device-rssi-offset-calibration
 
 Status merged-open-human-tasks. Quelle: Tests gelesen, PR #507.
@@ -2241,6 +2243,37 @@ Status merged-open-human-tasks. Quelle: Tests gelesen, PR #507.
 | EP-35 | Replay option and command line | Replay shows the correction | IndooroReplayTests/DeviceOffsetsReplayTests::testOutputStatesReferenceOriginAndOffset, ::testOutputWithoutTableSaysSo (library level, text and JSON); ::testReplayShowsTheCorrectionAndTheAbsenceOfOne runs the `indooro-replay --device-offsets` binary (skips when the binary is not built) |
 | EP-35 | Tables are labelled by origin and never presented as measurements | Fixture labels | IndooroReplayTests/DeviceOffsetFixtureTests::testNoCommittedTableOrRecordingHasOriginMeasured, ::testReadmeStatesOriginAndGeneratorCommand |
 | EP-35 | Tables are labelled by origin and never presented as measurements | App accepts measured tables only | IndooroNavigationTests/DeviceRSSIOffsetTableTests::testAcceptedForAppOnlyForMeasured (the pure function; the app wiring itself is Lokal 6.1, not a scenario) |
+
+## EP-94 add-generator-validator-parity-check
+
+Status merged. Quelle: Suche im Testcode, Test gelesen.
+
+Abbreviations: `Parity` = `service/LayoutDocumentParityTest` (Java; cases run as dynamic tests of `everyCaseMatchesTheFile`, named by case id, from `tools/sim-lab/storegen/parity/layout-document-parity.json`); `PyParity` = `tools/sim-lab/tests/storegen/test_layout_parity.py`; `PyCI` = `tools/sim-lab/tests/storegen/test_parity_ci_paths.py`; `PyVal` = `tools/sim-lab/tests/storegen/test_validate.py`.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-94 | Backend layout rejection rules are covered by the parity inventory | Rejected case carries its rule | Parity::everyCaseMatchesTheFile (dynamic test `id-duplicate`: `publish` asserts status 400, `checkCase` asserts the message ends with the listed literal of `id-duplicate`) |
+| EP-94 | Backend layout rejection rules are covered by the parity inventory | Reworded message | partial: Parity::everyCaseMatchesTheFile asserts the unchanged message ends with the listed literal; no mutation test, no test rewords a message or crafts a mismatching case; guard at LayoutDocumentParityTest.java:179 (`the message must end with '<literal>'`, names the case id) |
+| EP-94 | Backend layout rejection rules are covered by the parity inventory | Element count limit | Parity::everyCaseMatchesTheFile (dynamic tests `elements-5001` rejected with literal of `element-count`, `elements-5000` accepted); PyParity::test_case[elements-5000], [elements-5001] |
+| EP-94 | The generator's copy of the backend document rules is pinned by shared parity cases | Copy and backend agree on every case | Parity::everyCaseMatchesTheFile (all 108 cases plus `case count and summary`, which prints `layout parity: N cases, M divergent`); PyParity::test_case (all cases), ::test_case_count_and_summary (prints the same line) |
+| EP-94 | The generator's copy of the backend document rules is pinned by shared parity cases | Backend rule tightened | partial: no mutation test, no test tightens a rule or crafts a case with a wrong `expect.java`/`expect.python`; guards at LayoutDocumentParityTest.java:105 (`mismatch`, used by `checkCase`) and test_layout_parity.py:150-154 (`test_case`, `parity mismatch: case <id>`). The committed D-01..D-04 cases only show verdicts that differ by design, not a failing mismatch |
+| EP-94 | The generator's copy of the backend document rules is pinned by shared parity cases | Falling case count | partial: Parity (`case count and summary`) and test_layout_parity.py::test_case_count_and_summary assert `total >= minCases` on the real file (108 vs 108); no mutation test deletes a case or lowers the count; guards at LayoutDocumentParityTest.java:160-162 and test_layout_parity.py:158-161 |
+| EP-94 | The generator's copy of the backend document rules is pinned by shared parity cases | Cases agree in count | partial: Parity (`case count and summary`) and PyParity::test_case_count_and_summary both print the case count of the one fixture file, so N is equal by construction; no test compares the two printed numbers or the 5 separately reported generator fixtures count in the summary line |
+| EP-94 | The generator's copy of the backend document rules is pinned by shared parity cases | Non-object layout does not crash the copy | partial: PyParity::test_case[top-array], [top-string], [top-null], [top-number] and PyVal::test_validate_non_object_layout_is_a_finding (`[1]`, `"x"`, `None`, `42`) assert that `validate_backend_rules` returns a non-empty list without exception, and Parity::everyCaseMatchesTheFile `top-array` asserts the backend 400 (`layout-not-object`); no test asserts that the finding has the code `E_BACKEND_RULE` |
+| EP-94 | The generator's copy of the backend document rules is pinned by shared parity cases | Text length counts UTF-16 units | Parity::everyCaseMatchesTheFile (`label-emoji-100` accept, `label-emoji-101` reject `text-field`); PyParity::test_case[label-emoji-100], [label-emoji-101]; PyVal::test_validate_text_length_counts_utf16_units |
+| EP-94 | The generator's copy of the backend document rules is pinned by shared parity cases | Numeric layout code is rejected without a category | Parity::everyCaseMatchesTheFile (`no-category-numeric-layoutcode`, reject `shelf-targets-need-category`); PyParity::test_case[no-category-numeric-layoutcode]; PyVal::test_validate_routing_product_targets_need_category (`layoutCode` 5) |
+| EP-94 | The generator's copy of the backend document rules is pinned by shared parity cases | Copy accepts what the backend rejects | Parity::everyCaseMatchesTheFile and PyParity::test_case (`category-nbsp-prefix`, `" 1/2"`, both expect reject); PyVal::test_validate_routing_trim_keeps_no_break_space (U+00A0 prefix rejected, control characters trimmed) |
+| EP-94 | The generator's copy of the backend document rules is pinned by shared parity cases | Unicode digits are not accepted in a shelf section | Parity::everyCaseMatchesTheFile and PyParity::test_case (`category-unicode-digit`, `"1/2٣"`, both reject `shelf-category-pattern`); PyVal::test_validate_routing_ascii_digits_only |
+| EP-94 | The generator's copy of the backend document rules is pinned by shared parity cases | Product targets without a category are rejected | Parity::everyCaseMatchesTheFile and PyParity::test_case (`no-category-layoutcode`, empty `category` plus `layoutCode` `"1/2/3/4"`, both reject `shelf-targets-need-category`); PyVal::test_validate_routing_product_targets_need_category |
+| EP-94 | The generator's copy of the backend document rules is pinned by shared parity cases | Committed generator layouts are publishable | Parity::committedGeneratorLayoutsArePublishable (asserts exactly 5 `*.layout.json` files in `storegen/fixtures`, each accepted by the publish sequence) |
+| EP-94 | Every rejection rule of the backend validator is listed, and every difference is registered | New backend rejection is not in the inventory | partial: test_layout_parity.py::test_extractor_reads_plain_and_concatenated_calls exercises the extractor on crafted source, and ::test_inventory_equals_java_source compares the real source with the inventory; no mutation test adds a `throw badRequest` and asserts the failure text; guard at test_layout_parity.py:126-133 (`new Java rejection not in parity inventory`) |
+| EP-94 | Every rejection rule of the backend validator is listed, and every difference is registered | Reworded message with overlapping tail | partial: test_layout_parity.py::test_inventory_equals_java_source compares the sets exactly on the real source; no mutation test rewords a literal or adds one that only contains a listed one; guard at test_layout_parity.py:126-134 |
+| EP-94 | Every rejection rule of the backend validator is listed, and every difference is registered | Unparsable rejection site | PyParity::test_extractor_fails_on_multi_line_call (`ExtractError` matching `cannot parse rejection at line 2`, no `IndexError`), ::test_extractor_fails_on_non_literal_argument, ::test_extractor_fails_on_foreign_throw |
+| EP-94 | Every rejection rule of the backend validator is listed, and every difference is registered | Divergence without a register entry | partial: Parity::fileIsStructurallySound and test_layout_parity.py::test_file_structure assert the rule on the real file (all committed divergent cases cite D-01..D-04); no mutation test with a crafted case lacking `divergence`; guards at LayoutDocumentParityTest.java:128 and test_layout_parity.py:109-111 |
+| EP-94 | Every rejection rule of the backend validator is listed, and every difference is registered | Stale divergence | partial: Parity::fileIsStructurallySound and test_layout_parity.py::test_file_structure run on the real file; no mutation test makes a divergence stale (a case citing one while the verdicts agree) or monkeypatches `validate.py`; guards at test_layout_parity.py:109-112 (`stale divergence <id>`) and LayoutDocumentParityTest.java:128-130 |
+| EP-94 | Every rejection rule of the backend validator is listed, and every difference is registered | Intentional divergences are visible | partial: PyParity::test_storegen_md_lists_the_divergence_ids asserts the set of `D-nn` ids in `tools/sim-lab/docs/STOREGEN.md` equals the ids of the file (D-01 to D-04); no test checks that reason and closing step are listed with them |
+| EP-94 | Parity checks run when either side changes | Validator-only change runs the Python side | PyCI::test_sim_lab_workflow_runs_when_only_the_java_side_changes (`LayoutDocumentValidator.java` and `LayoutDocumentParityTest.java` in `push.paths` and `pull_request.paths` of `sim-lab.yaml`) |
+| EP-94 | Parity checks run when either side changes | Fixture-only change runs the Java side | PyCI::test_backend_filter_runs_when_only_the_fixtures_change (`ci.yaml` `filters.backend` has `tools/sim-lab/storegen/parity/**` and `tools/sim-lab/storegen/fixtures/**`, not `tools/sim-lab/**`) |
 
 ## EP-127 drop-unassertable-process-scenarios-from-specs
 
