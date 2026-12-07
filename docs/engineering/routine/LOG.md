@@ -421,3 +421,4 @@ NOTE  2026-12-07T01:00Z session_01HmikhQp34HgMBrRjfmAz4v merge slot 01:00Z: merg
 CLAIM 2026-12-07T01:00Z add-ci-gates-for-simulated-outputs(EP-84, planning) session_01HmikhQp34HgMBrRjfmAz4v
 CLAIM 2026-12-07T01:01Z add-read-only-editor-mode-for-viewers session_01HmikhQr84o5jWd5wj271np (editor lane free after EP-112 #487 merged 01:01Z)
 DONE  2026-12-07T01:02Z fix-no-truth-warning-for-continuous-only-recordings pr=504 tests=scripts/field unittest 501 OK (5 new tests failed before impl), CI unittest/contract green on a157d9cc, openspec 171/0; independent review approve (3 mutants killed); open Mensch 0.3 (archive EP-64 first); matrix 11/11 covered
+CLAIM 2026-12-07T01:05Z add-map-matching-to-walkable-graph session_01HmikhSWae26L55rnXdMwrf (swift lane, 3h order after EP-35 #507 in review; writer reads acceptance for spread first)
