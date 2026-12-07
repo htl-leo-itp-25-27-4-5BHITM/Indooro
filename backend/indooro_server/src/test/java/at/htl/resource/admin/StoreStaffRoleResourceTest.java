@@ -136,6 +136,9 @@ class StoreStaffRoleResourceTest {
         when(layoutService.saveLayoutVersion(eq(STORE), any())).thenReturn(layoutResponse());
         when(beaconService.assignBeacon(BEACON, STORE)).thenReturn(new BeaconDtos.BeaconAssignmentResponse(
                 UUID.randomUUID(), BEACON, "B-1", "key", STORE, "S-1", "Test", Instant.parse("2026-10-11T00:00:00Z"), true));
+        when(beaconService.archiveBeacon(BEACON)).thenReturn(new BeaconDtos.BeaconResponse(
+                BEACON, "B-1", "11111111-2222-3333-4444-555555555555", 1, 1, "key", "ARCHIVED", null, null,
+                Instant.parse("2026-10-11T00:00:00Z"), Instant.parse("2026-10-11T00:00:00Z")));
         when(storeResolver.require(isNull(), eq("S-1"))).thenReturn(new ResolvedStore(STORE, "S-1"));
 
         given().contentType("application/json").body(SAVE_BODY).post("/api/stores/" + STORE + "/layout/versions")
@@ -146,7 +149,8 @@ class StoreStaffRoleResourceTest {
         given().contentType("application/json")
                 .body("{\"id\":1,\"name\":\"Ware\",\"price\":1.0,\"layoutCode\":\"310/1/1/1\",\"storeCode\":\"S-1\"}")
                 .post("/api/admin/products").then().statusCode(204);
-        given().contentType("application/json").patch("/api/beacons/" + BEACON + "/archive").then().statusCode(org.hamcrest.Matchers.lessThan(300));
+        given().contentType("application/json").patch("/api/beacons/" + BEACON + "/archive")
+                .then().statusCode(200).body("id", equalTo(BEACON.toString()), "status", equalTo("ARCHIVED"));
 
         verify(layoutService).saveLayoutVersion(eq(STORE), any());
         verify(beaconService).assignBeacon(BEACON, STORE);
