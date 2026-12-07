@@ -93,7 +93,8 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-107 record-replay-binary-provenance | 13 | 11 | 0 | 0 | 2 |
 | EP-85 add-read-only-editor-mode-for-viewers | 10 | 6 | 0 | 0 | 4 |
 | EP-90 add-layout-version-retention | 19 | 17 | 0 | 0 | 2 |
-| **Total** | 1537 | 1416 | 54 | 17 | 50 |
+| **Total** | 1565 | 1443 | 54 | 17 | 51 |
+| EP-35 add-device-rssi-offset-calibration | 28 | 27 | 0 | 0 | 1 |
 
 Not yet recorded: none (all backlog changes with status `merged` or `merged-open-human-tasks` listed in the summary have a section; the 17 changes EP-45, EP-49, EP-53, EP-54, EP-74, EP-78, EP-79, EP-80, EP-98, EP-104, EP-105, EP-106, EP-108, EP-109, EP-110, EP-111 and EP-113 were added by the scenario-matrix run of 2026-12-07)
 
@@ -2214,3 +2215,37 @@ Status merged-open-human-tasks (tasks 0.4, 6.2 Mensch: TD-21 retention count; 5.
 | EP-90 | Layout version history is bounded per store when retention is configured | Purged version is not found | LayoutVersionPurgerPostgresTest::purgedVersionIsNotFoundThroughTheApi (purged id, GET /api/stores/{storeId}/layout/versions/{id} gives 404) |
 | EP-90 | Layout version history is bounded per store when retention is configured | Locked store is skipped | partial: LayoutVersionRetentionTest::lockTimeoutOfOneStoreLetsOthersRunAndEndsWithFailureNamingSkippedCount (lock error only mocked as WebApplicationException 409; store B purge called; ends with IllegalStateException naming "skipped"; rows of store A and the FAILED record at step level are not asserted) |
 | EP-90 | Layout version history is bounded per store when retention is configured | Second run changes nothing | LayoutVersionPurgerPostgresTest::secondRunDeletesNothing (second purge returns 0, 5 rows remain) |
+## EP-35 add-device-rssi-offset-calibration
+
+Status merged-open-human-tasks. Quelle: Tests gelesen, PR #507.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-35 | Device offset table format | Round trip | IndooroNavigationTests/DeviceRSSIOffsetTableTests::testRoundTripIsByteIdentical (encode, decode, encode byte-identical, decoded values), ::testEncodingIsSortedAndRoundedToHundredths |
+| EP-35 | Device offset table format | Invalid tables are rejected with the field name | IndooroNavigationTests/DeviceRSSIOffsetTableTests::testOriginUnknownMissingAndForeignAreRejected (`origin`), ::testOffsetAbove30IsRejected (`offsetDb`), ::testDuplicateKeyIsRejected (`entries`), ::testMisspelledAndUnknownKeysAreRejectedByName (`offsetdb`), ::testReferenceEntryMustBeZero (`entries`) |
+| EP-35 | Offset sign and rebasing | Lookup of an absent receiver | IndooroNavigationTests/DeviceRSSIOffsetTableTests::testLookupOfAbsentReceiverAndSource |
+| EP-35 | Offset sign and rebasing | Rebase to another reference | IndooroNavigationTests/DeviceRSSIOffsetTableTests::testRebaseToAnotherReference (A +8.0, B 0.0, C +12.0) |
+| EP-35 | Offset sign and rebasing | Rebase without an entry for the new reference | IndooroNavigationTests/DeviceRSSIOffsetTableTests::testRebaseWithoutEntryForNewReferenceFails, ::testRebaseFailsWhenOneSourceHasNoEntryForTheNewReference; IndooroReplayTests/DeviceOffsetsCommandTests::testRebaseToReceiverWithoutEntryExitsWithTwo |
+| EP-35 | Paired estimator | Exact offset is recovered | IndooroNavigationTests/DeviceRSSIOffsetEstimatorTests::testExactOffsetIsRecovered (-8.0, sigma 0.0, pairs 40, beacons 4, cells 10) |
+| EP-35 | Paired estimator | Outlying keys do not move the median | IndooroNavigationTests/DeviceRSSIOffsetEstimatorTests::testOutlyingKeysDoNotMoveTheMedian |
+| EP-35 | Paired estimator | Too little overlap | IndooroNavigationTests/DeviceRSSIOffsetEstimatorTests::testTooLittleOverlapIsRejected (12 keys, `tooFewPairs`, no entry) |
+| EP-35 | Paired estimator | Sources are not mixed | IndooroNavigationTests/DeviceRSSIOffsetEstimatorTests::testSourcesAreNotMixed, ::testSourcesAreFittedSeparately |
+| EP-35 | Paired estimator | Truth rule | partial: IndooroNavigationTests/DeviceRSSIOffsetEstimatorTests::testTruthRuleHoldInterpolationAndGap asserts the 4 gap readings are skipped and counted (`skipped.noTruth` 4), but the hold readings are only implied (the fixture ends in `tooFewPairs`, no assertion that the hold position was used); ::testInterpolationWithinTwoSecondsIsUsed asserts the hold and gap rule on `DeviceOffsetTruth.position(at:)` directly; IndooroReplayTests/DeviceOffsetTruthAgreementTests::testHoldCasesAgree pins agreement with `TruthTrack` |
+| EP-35 | Paired estimator | Order independence | IndooroNavigationTests/DeviceRSSIOffsetEstimatorTests::testOrderIndependence (shuffled and reversed inputs, identical bytes) |
+| EP-35 | Paired estimator | Recovery over seeded noise | IndooroNavigationTests/DeviceRSSIOffsetEstimatorTests::testRecoveryOverSeededNoise (20 seeds, -15..+15 dB, 3 dB noise, 240 pairs, within 1.0 dB) |
+| EP-35 | Provenance is preserved and never upgraded | Mixed origins | IndooroNavigationTests/DeviceRSSIOffsetEstimatorTests::testMixedOriginsFail; IndooroReplayTests/DeviceOffsetsCommandTests::testMixedOriginsExitWithTwo |
+| EP-35 | Provenance is preserved and never upgraded | Legacy recording | IndooroNavigationTests/DeviceRSSIOffsetEstimatorTests::testLegacyRecordingFailsWithUnknownOrigin |
+| EP-35 | Provenance is preserved and never upgraded | Simulated stays simulated | IndooroNavigationTests/DeviceRSSIOffsetEstimatorTests::testSimulatedStaysSimulatedAndExternalStaysExternal |
+| EP-35 | Calibrating strategy wrapper | Negative offset raises the value | IndooroNavigationTests/DeviceCalibratedStrategyTests::testNegativeOffsetRaisesTheValue (-80 to -72) |
+| EP-35 | Calibrating strategy wrapper | Fractional offset rounds | IndooroNavigationTests/DeviceCalibratedStrategyTests::testFractionalOffsetRounds (-70 to -74), ::testRoundingIsAwayFromZeroOnHalves |
+| EP-35 | Calibrating strategy wrapper | Invalid readings pass through | IndooroNavigationTests/DeviceCalibratedStrategyTests::testInvalidReadingsPassThrough (0, 127, also -111 and -19) |
+| EP-35 | Calibrating strategy wrapper | Upper clamp | IndooroNavigationTests/DeviceCalibratedStrategyTests::testClampsIntoTheValidRange (-25 to -20) |
+| EP-35 | Calibrating strategy wrapper | Source specific entry | IndooroNavigationTests/DeviceCalibratedStrategyTests::testSourceSpecificEntry |
+| EP-35 | Calibrating strategy wrapper | Other members are forwarded | IndooroNavigationTests/DeviceCalibratedStrategyTests::testOtherMembersAreForwarded (estimate, calibrate, reconfigure, reset, motion observations, beaconReadings with a probe) |
+| EP-35 | No behaviour change without a table | Golden traces unchanged | IndooroNavigationTests/GoldenTraceTests (existing trilateration golden tests, e.g. ::testDemoWalkSeed1, ::testRSSIOnlyRecording) pass with the golden files untouched by this branch (no diff under `NavigationFixtures/golden`); identity without a table: IndooroNavigationTests/DeviceCalibratedStrategyTests::testEmptyAndMissingTableIsIdentity, IndooroReplayTests/DeviceOffsetsReplayTests::testEmptyTableAndZeroOffsetChangeNothing |
+| EP-35 | No behaviour change without a table | Reversible shift in replay | IndooroReplayTests/DeviceOffsetsReplayTests::testReversibleShiftGivesIdenticalTicks (tick CSV equal to the original with the table, different without it; exact equality, stricter than the tolerance policy) |
+| EP-35 | Replay option and command line | Fit writes a table | IndooroReplayTests/DeviceOffsetsCommandTests::testFitWritesATableAndCheckAcceptsIt (exit 0, origin simulated, offset -8.0, `check` exit 0), ::testFitOutputIsByteIdenticalOnASecondRun; IndooroReplayTests/DeviceOffsetFixtureTests::testFitRecoversTheSimulatedOffset |
+| EP-35 | Replay option and command line | Legacy input | IndooroReplayTests/DeviceOffsetsCommandTests::testLegacyRecordingExitsWithTwoAndNamesUnknownOrigin |
+| EP-35 | Replay option and command line | Replay shows the correction | IndooroReplayTests/DeviceOffsetsReplayTests::testOutputStatesReferenceOriginAndOffset, ::testOutputWithoutTableSaysSo (library level, text and JSON); ::testReplayShowsTheCorrectionAndTheAbsenceOfOne runs the `indooro-replay --device-offsets` binary (skips when the binary is not built) |
+| EP-35 | Tables are labelled by origin and never presented as measurements | Fixture labels | IndooroReplayTests/DeviceOffsetFixtureTests::testNoCommittedTableOrRecordingHasOriginMeasured, ::testReadmeStatesOriginAndGeneratorCommand |
+| EP-35 | Tables are labelled by origin and never presented as measurements | App accepts measured tables only | IndooroNavigationTests/DeviceRSSIOffsetTableTests::testAcceptedForAppOnlyForMeasured (the pure function; the app wiring itself is Lokal 6.1, not a scenario) |
