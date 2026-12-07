@@ -15,12 +15,12 @@
 
 ## 2. Implementation
 
-- [ ] 2.1 `tools/beacon-lab/src/core/origin.ts`: move `DATA_ORIGINS` (with the `satisfies` and the exhaustiveness check) here from `src/cli/origins.ts`, add `isDataOrigin`; `src/cli/origins.ts` re-exports `DATA_ORIGINS` and keeps `CliOrigin`.
-- [ ] 2.2 `src/data/export.ts`: replace the two-value check by `!isDataOrigin(r.origin)`; fix the docstring of `samplesToCsv`.
-- [ ] 2.3 `src/data/import.ts`: add `parseOriginCell` and the least-measured resolution; rewrite `MetaCollector.add`/`finish` per design D3 to D5; JSON root (line ~712) via the same function (D6). Keep the text of `synthetic-origin-column`.
-- [ ] 2.4 `src/ui/pages/workflow/importRun.ts`: `guessOrigin` falls back to `unknown`; update its docstring. `ImportWizard.tsx`: initial `useState<DataOrigin>("unknown")`, hint text of the origin field says that without a statement in the file the origin stays `unknown` and `Echtdaten` must be chosen on purpose.
-- [ ] 2.5 `tools/beacon-lab/docs/IMPORT_FORMATS.md`: origin spellings, new issue codes in the table next to `synthetic-origin-column` (line ~136), wizard default. `tools/beacon-lab/docs/IMPORT_FORMATS.md` line ~65 (JSON `origin` is now one of five values and mixed with row origins) and `tools/beacon-lab/docs/CLI.md:35` (the file suggestion `file` now also carries `simulated`, `external`, `unknown` from a CSV/JSON `origin` column; the default stays `unknown`). `docs/engineering/routine/SCENARIO-MATRIX.md`: add a section `## EP-165 keep-all-run-origins-in-lab-export-and-reimport` and a Summary row (precedent: EP-137 task 2.4) with one row per spec scenario naming the test titles of tasks 1.1 to 1.4; do this after the tests exist.
-- [ ] 2.6 Task 1.5 now passes.
+- [x] 2.1 `tools/beacon-lab/src/core/origin.ts`: move `DATA_ORIGINS` (with the `satisfies` and the exhaustiveness check) here from `src/cli/origins.ts`, add `isDataOrigin`; `src/cli/origins.ts` re-exports `DATA_ORIGINS` and keeps `CliOrigin`.
+- [x] 2.2 `src/data/export.ts`: replace the two-value check by `!isDataOrigin(r.origin)`; fix the docstring of `samplesToCsv`.
+- [x] 2.3 `src/data/import.ts`: add `parseOriginCell` and the least-measured resolution; rewrite `MetaCollector.add`/`finish` per design D3 to D5; JSON root (line ~712) via the same function (D6). Keep the text of `synthetic-origin-column`.
+- [x] 2.4 `src/ui/pages/workflow/importRun.ts`: `guessOrigin` falls back to `unknown`; update its docstring. `ImportWizard.tsx`: initial `useState<DataOrigin>("unknown")`, hint text of the origin field says that without a statement in the file the origin stays `unknown` and `Echtdaten` must be chosen on purpose.
+- [x] 2.5 `tools/beacon-lab/docs/IMPORT_FORMATS.md`: origin spellings, new issue codes in the table next to `synthetic-origin-column` (line ~136), wizard default. `tools/beacon-lab/docs/IMPORT_FORMATS.md` line ~65 (JSON `origin` is now one of five values and mixed with row origins) and `tools/beacon-lab/docs/CLI.md:35` (the file suggestion `file` now also carries `simulated`, `external`, `unknown` from a CSV/JSON `origin` column; the default stays `unknown`). `docs/engineering/routine/SCENARIO-MATRIX.md`: add a section `## EP-165 keep-all-run-origins-in-lab-export-and-reimport` and a Summary row (precedent: EP-137 task 2.4) with one row per spec scenario naming the test titles of tasks 1.1 to 1.4; do this after the tests exist.
+- [x] 2.6 Task 1.5 now passes.
 
 ## 3. Final verification
 

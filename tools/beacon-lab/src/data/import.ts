@@ -6,6 +6,7 @@
  *    every rejected row in provenance.issues (German, with up to 5 example row numbers).
  *  - Ambiguity blocks the import (mixed time formats, decimal commas without ";" delimiter, ...).
  */
+import { ORIGIN_PRESENTATION } from "../core/origin";
 import { sha256Hex } from "../core/hash";
 import type {
   DataIssue,
@@ -410,18 +411,51 @@ const KIND_ALIASES: Record<string, RunKind> = {
   dynamisch: "walk",
 };
 
+/** Origins from the least to the most measured: a file takes the first one present (design D4). */
+const ORIGIN_LEAST_MEASURED_FIRST: readonly DataOrigin[] = ["unknown", "synthetic", "simulated", "external", "real"];
+
+const ORIGIN_ALIASES: Record<string, DataOrigin> = {
+  real: "real",
+  echt: "real",
+  echtdaten: "real",
+  measured: "real",
+  gemessen: "real",
+  synthetic: "synthetic",
+  synthetisch: "synthetic",
+  simulated: "simulated",
+  simuliert: "simulated",
+  external: "external",
+  extern: "external",
+  unknown: "unknown",
+  unbekannt: "unknown",
+};
+
+/** One origin cell or field: a spelling of the five origins, `unrecognised`, or `undefined` for empty / non-text. */
+function parseOriginCell(raw: unknown): DataOrigin | "unrecognised" | undefined {
+  if (typeof raw !== "string") return undefined;
+  const o = raw.trim().toLowerCase();
+  if (o === "") return undefined;
+  return Object.hasOwn(ORIGIN_ALIASES, o) ? ORIGIN_ALIASES[o] : "unrecognised";
+}
+
 class MetaCollector {
   runNames = new Set<string>();
   kinds = new Set<RunKind>();
   firstRunName?: string;
   firstKind?: RunKind;
   origins = new Set<DataOrigin>();
+  unrecognised: string[] = [];
+  addOrigin(origin: unknown): void {
+    const o = parseOriginCell(origin);
+    if (o === undefined) return;
+    if (o === "unrecognised") {
+      const raw = String(origin).trim();
+      if (!this.unrecognised.includes(raw)) this.unrecognised.push(raw);
+      this.origins.add("unknown");
+    } else this.origins.add(o);
+  }
   add(runName: unknown, kind: unknown, origin?: unknown): void {
-    if (typeof origin === "string") {
-      const o = origin.trim().toLowerCase();
-      if (o === "synthetic" || o === "synthetisch") this.origins.add("synthetic");
-      else if (o === "real" || o === "echtdaten" || o === "echt") this.origins.add("real");
-    }
+    this.addOrigin(origin);
     if (typeof runName === "string" && runName.trim()) {
       this.runNames.add(runName.trim());
       this.firstRunName ??= runName.trim();
@@ -453,14 +487,39 @@ class MetaCollector {
       });
     }
     const s: NonNullable<ImportOutcome["suggested"]> = {};
-    if (this.origins.has("synthetic")) {
-      s.origin = "synthetic";
+    if (this.unrecognised.length > 0) {
       issues.push({
         severity: "warning",
-        code: "synthetic-origin-column",
-        message: "Die Spalte „origin“ kennzeichnet (mindestens einen Teil der) Zeilen als SYNTHETISCH. Die Messreihe muss als synthetisch übernommen werden.",
+        code: "origin-column-unrecognised",
+        count: this.unrecognised.length,
+        message: `Die Spalte „origin“ enthält unbekannte Werte (${this.unrecognised.slice(0, 3).map((v) => `„${v}“`).join(", ")}). Sie zählen als UNBEKANNT; die Herkunft wird nie geraten.`,
       });
-    } else if (this.origins.has("real")) s.origin = "real";
+    }
+    if (this.origins.size > 1) {
+      issues.push({
+        severity: "warning",
+        code: "mixed-origin-column",
+        count: this.origins.size,
+        message: `Die Herkunft ist nicht einheitlich (${this.origins.size} verschiedene Werte: ${[...this.origins].join(", ")}). Es gilt die am wenigsten gemessene.`,
+      });
+    }
+    const resolved = ORIGIN_LEAST_MEASURED_FIRST.find((o) => this.origins.has(o));
+    if (resolved) {
+      s.origin = resolved;
+      if (resolved === "synthetic") {
+        issues.push({
+          severity: "warning",
+          code: "synthetic-origin-column",
+          message: "Die Spalte „origin“ kennzeichnet (mindestens einen Teil der) Zeilen als SYNTHETISCH. Die Messreihe muss als synthetisch übernommen werden.",
+        });
+      } else if (resolved !== "real") {
+        issues.push({
+          severity: "warning",
+          code: "origin-column-not-measured",
+          message: `Die Spalte „origin“ kennzeichnet die Daten als ${ORIGIN_PRESENTATION[resolved].label}. Die Messreihe muss mit dieser Herkunft übernommen werden; sie ist keine Messung.`,
+        });
+      }
+    }
     if (this.firstRunName) s.runName = this.firstRunName;
     if (this.firstKind) s.kind = this.firstKind;
     return Object.keys(s).length > 0 ? s : undefined;
@@ -481,12 +540,14 @@ function parseTable(
   mapping: ColumnMapping,
   defaultSource: string,
   convertDecimalComma: boolean,
+  rootOrigin?: unknown,
 ): ParsedFile {
   const issues: DataIssue[] = [];
   const col = mapping;
   const samples: RawSample[] = [];
   const refs: RawRef[] = [];
   const meta = new MetaCollector();
+  meta.addOrigin(rootOrigin);
   const coll = new IssueCollector();
 
   for (const f of REQUIRED_FIELDS) {
@@ -675,7 +736,7 @@ function parseJsonFile(text: string, mapping: ColumnMapping | undefined): Parsed
     rowNumber: (i) => objects[i].i + 1,
     hasColumn: (c) => seen.has(c),
   };
-  const result = parseTable(table, effective, "json", false);
+  const result = parseTable(table, effective, "json", false, root && typeof root === "object" && !Array.isArray(root) ? (root as Record<string, unknown>).origin : undefined);
   // per-sample "source" field of the lab's own export
   objects.forEach(({ r }, i) => {
     if (typeof r.source === "string" && r.source && result.samples[i]) result.samples[i].source = r.source;
@@ -709,7 +770,6 @@ function parseJsonFile(text: string, mapping: ColumnMapping | undefined): Parsed
     if (typeof o.runName === "string" && o.runName) result.suggested.runName = o.runName;
     if (typeof o.name === "string" && o.name && !result.suggested.runName) result.suggested.runName = o.name;
     if (typeof o.kind === "string" && KIND_ALIASES[o.kind.toLowerCase()]) result.suggested.kind = KIND_ALIASES[o.kind.toLowerCase()];
-    if (o.origin === "synthetic" || o.origin === "real") result.suggested.origin = o.origin;
     if (Object.keys(result.suggested).length === 0) result.suggested = undefined;
     // top-level deviceId applies to samples without their own
     if (typeof o.deviceId === "string" && o.deviceId) {
