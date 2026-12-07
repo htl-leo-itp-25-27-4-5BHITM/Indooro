@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Blue Dot requires enough fresh beacon data
-The mobile app SHALL display a trusted Blue Dot only when enough fresh beacon measurements exist for a position solution, with three usable beacons as the MVP threshold for triangulation/trilateration, and SHALL NOT present a position that is older than the hold time as the current position (see „Position without a solution ages out to an unknown state“).
+The mobile app SHALL display a trusted Blue Dot only when enough fresh beacon measurements exist for a position solution, with three usable beacons as the MVP threshold for triangulation/trilateration, and SHALL NOT present a position that is older than the hold time as the current position (see „Position without a solution ages out to an unknown state“). The app MAY show an approximate radius or proximity state when fewer than three usable beacons are visible; such a state SHALL NOT claim an exact aisle-side position. This is a constraint on any such state, not a statement that one exists.
 
 #### Scenario: Three usable beacons are visible
 - **GIVEN** at least three active layout beacons have fresh measurements
@@ -12,11 +12,6 @@ The mobile app SHALL display a trusted Blue Dot only when enough fresh beacon me
 - **GIVEN** only one or two usable beacons are visible
 - **WHEN** the mobile app computes position for MVP navigation
 - **THEN** it must not present the position as a fully trusted Blue Dot
-
-#### Scenario: Single-beacon proximity fallback is shown
-- **GIVEN** fewer than three usable beacons are visible and a proximity fallback is implemented
-- **WHEN** the app presents fallback location feedback
-- **THEN** it may show an approximate radius/proximity state without claiming exact aisle-side position
 
 ### Requirement: Layout beacons are matched by identity with numeric fallback
 The iOS app SHALL match a ranged or advertised iBeacon to a layout beacon by exact UUID, major, and minor. IF no exact match exists THEN the app SHALL consider only layout beacons whose UUID equals the UUID of the received beacon and SHALL match among them a layout beacon whose label ends with an integer equal to both major and minor, then equal to minor, then equal to major. A layout beacon without a UUID SHALL never be matched by the numeric fallback. WHEN a layout beacon lacks major or minor, the trailing integer of its label SHALL be used as default. A received iBeacon that matches no layout beacon SHALL NOT contribute to the position and SHALL be counted per identity for the debug status. Advertisements whose local name contains „Indooro“ SHALL additionally be recorded as samples under that name only WHEN the frame carries no iBeacon identity. One implementation (`BeaconCatalog.match`) SHALL be used by the live app and by the positioning engine.

@@ -13,7 +13,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-01 port-navigation-core-to-linux | 22 | 18 | 4 | 0 | 0 |
 | EP-02 define-spatial-store-model | 39 | 37 | 1 | 0 | 1 |
 | EP-03 extend-recording-format-provenance | 32 | 32 | 0 | 0 | 0 |
-| EP-04 fix-positioning-pipeline-defects | 31 | 27 | 0 | 1 | 3 |
+| EP-04 fix-positioning-pipeline-defects | 30 | 27 | 0 | 0 | 3 |
 | EP-05 add-positioning-strategy-interface | 27 | 25 | 2 | 0 | 0 |
 | EP-08 add-simulation-lab-core | 30 | 30 | 0 | 0 | 0 |
 | EP-09 add-positioning-benchmark-harness | 34 | 34 | 0 | 0 | 0 |
@@ -26,7 +26,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-19 add-layout-underlay-calibration | 8 | 8 | 0 | 0 | 0 |
 | EP-20 add-layout-save-concurrency-and-history | 12 | 12 | 0 | 0 | 0 |
 | EP-21 add-catalog-stable-product-key | 20 | 20 | 0 | 0 | 0 |
-| EP-22 add-belegplan-pdf-catalog-import | 27 | 25 | 0 | 2 | 0 |
+| EP-22 add-belegplan-pdf-catalog-import | 25 | 25 | 0 | 0 | 0 |
 | EP-23 add-editor-bulk-editing-and-templates | 25 | 25 | 0 | 0 | 0 |
 | EP-24 add-editor-route-preview | 14 | 13 | 0 | 0 | 1 |
 | EP-25 unify-ble-channel-model | 18 | 18 | 0 | 0 | 0 |
@@ -36,7 +36,7 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-29 add-positioning-lab-headless-cli | 22 | 22 | 0 | 0 | 0 |
 | EP-30 fix-engineering-doc-drift | 12 | 12 | 0 | 0 | 0 |
 | EP-38 optimize-shopping-route-order | 25 | 25 | 0 | 0 | 0 |
-| EP-40 add-guidance-instructions-model | 40 | 32 | 4 | 2 | 2 |
+| EP-40 add-guidance-instructions-model | 38 | 32 | 4 | 0 | 2 |
 | EP-41 add-offline-store-package | 28 | 26 | 2 | 0 | 0 |
 | EP-42 improve-product-search-relevance | 16 | 15 | 0 | 0 | 1 |
 | EP-44 add-product-availability-and-relocation | 39 | 39 | 0 | 0 | 0 |
@@ -63,10 +63,10 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-71 add-local-dev-stack | 14 | 11 | 3 | 0 | 0 |
 | EP-72 add-demo-store-seed | 9 | 9 | 0 | 0 | 0 |
 | EP-73 add-store-entrance-detection | 12 | 9 | 1 | 0 | 2 |
-| EP-74 add-ios-offline-store-package-client | 30 | 21 | 3 | 2 | 4 |
+| EP-74 add-ios-offline-store-package-client | 28 | 21 | 3 | 0 | 4 |
 | EP-78 add-ios-guidance-banner-ui | 25 | 16 | 9 | 0 | 0 |
-| EP-79 add-shopper-list-refresh-by-ids | 25 | 18 | 3 | 2 | 2 |
-| EP-80 add-ios-offer-stop-in-route | 25 | 14 | 3 | 3 | 5 |
+| EP-79 add-shopper-list-refresh-by-ids | 23 | 18 | 3 | 0 | 2 |
+| EP-80 add-ios-offer-stop-in-route | 23 | 14 | 3 | 1 | 5 |
 | EP-83 wire-generated-store-families-into-benchmark-corpus | 16 | 16 | 0 | 0 | 0 |
 | EP-86 add-backend-integration-tests-with-postgres-in-ci | 15 | 15 | 0 | 0 | 0 |
 | EP-92 make-backend-tests-port-safe | 16 | 13 | 3 | 0 | 0 |
@@ -93,8 +93,11 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-107 record-replay-binary-provenance | 13 | 11 | 0 | 0 | 2 |
 | EP-85 add-read-only-editor-mode-for-viewers | 10 | 6 | 0 | 0 | 4 |
 | EP-90 add-layout-version-retention | 19 | 17 | 0 | 0 | 2 |
-| **Total** | 1565 | 1443 | 54 | 17 | 51 |
 | EP-35 add-device-rssi-offset-calibration | 28 | 27 | 0 | 0 | 1 |
+| EP-127 drop-unassertable-process-scenarios-from-specs | 1 | 1 | 0 | 0 | 0 |
+| **Total** | 1555 | 1444 | 54 | 6 | 51 |
+
+Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
 Not yet recorded: none (all backlog changes with status `merged` or `merged-open-human-tasks` listed in the summary have a section; the 17 changes EP-45, EP-49, EP-53, EP-54, EP-74, EP-78, EP-79, EP-80, EP-98, EP-104, EP-105, EP-106, EP-108, EP-109, EP-110, EP-111 and EP-113 were added by the scenario-matrix run of 2026-12-07)
 
@@ -220,7 +223,6 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 |---|---|---|---|
 | EP-04 | Blue Dot requires enough fresh beacon data | Three usable beacons are visible | IndooroPositioningTests/PositioningEngineTests::testTrackingAfterWarmupIsTrustedAndNearTruth (4 beacons: status tracking, trusted, within 1 m of truth, confidence >= low threshold) |
 | EP-04 | Blue Dot requires enough fresh beacon data | Fewer than three usable beacons are visible | IndooroPositioningTests/PositioningEngineTests::testTooFewBeaconsGivesNoTrustedPosition (one visible beacon: not trusted, not tracking; macOS-only target, not run on Linux); IndooroNavigationTests/LayoutAndGraphTests::testSolverNeedsThreeUsableBeacons (one and two usable beacons, or a third beacon out of range or without quality, give no solution; three give one) |
-| EP-04 | Blue Dot requires enough fresh beacon data | Single-beacon proximity fallback is shown | **fehlt** (conditional MAY scenario: no proximity fallback is implemented, so no test can assert it; drop the scenario by spec delta or test it when the fallback is built) |
 | EP-04 | Layout beacons are matched by identity with numeric fallback | Layout lacks major and minor | IndooroPositioningTests/BeaconIdentityMatchingTests::testFallbackInsideTheSameUUIDWhenLayoutLacksMajorAndMinor (`.fallback("Beacon 3")`) |
 | EP-04 | Layout beacons are matched by identity with numeric fallback | Foreign UUID with colliding minor | IndooroPositioningTests/BeaconIdentityMatchingTests::testForeignUUIDWithCollidingMinorIsUnmatched; IndooroPositioningTests/PositioningEngineTests::testUnmatchedIBeaconIsCountedAndStoresNoMeasurement (no measurement stored, identity counted in the unmatched list) |
 | EP-04 | Layout beacons are matched by identity with numeric fallback | Layout beacon without UUID | IndooroPositioningTests/BeaconIdentityMatchingTests::testLayoutBeaconWithoutUUIDIsNeverAFallbackCandidate |
@@ -619,8 +621,6 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 |---|---|---|---|
 | EP-22 | PDF import is a planned catalog ingestion capability | Current PDF conversion is used | service/PdfImportServiceBoundsTest::exportThenImportRoundTripReturnsItems, service/PdfImportServiceDetailedTest::parseExtractedTextStillDeduplicates (the conversion path returns items and writes no catalog) |
 | EP-22 | PDF import is a planned catalog ingestion capability | Belegplan session is created | admin/catalogimport/BelegplanImportServiceTest::roundTripOfFortySyntheticProductsIsUnchanged (status OPEN, diff, report, `upsertCalls` 0, product count unchanged); resource/admin/BelegplanImportResourceTest::createAnswers201WithSessionAndReport |
-| EP-22 | PDF import is a planned catalog ingestion capability | Future import implementation starts | **fehlt** (Prozess-Szenario (a later change must refine open details before coding); no automatable THEN, no test or doc check exists) |
-| EP-22 | PDF import is a planned catalog ingestion capability | Current runtime is described | **fehlt** (Dokumentationsaussage (no claim of automated production ingestion); no doc check or test asserts it) |
 | EP-22 | Belegplan upload creates an import session with a parse report | Synthetic Belegplan round trip | admin/catalogimport/BelegplanImportServiceTest::roundTripOfFortySyntheticProductsIsUnchanged (40 UNCHANGED, 0 NEW/CHANGED, report itemLines 40); admin/catalogimport/BelegplanImportOpenSearchTest::fortySyntheticProductsTwiceWriteNothingTheSecondTime (real index) |
 | EP-22 | Belegplan upload creates an import session with a parse report | Same file again while the session is open | admin/catalogimport/BelegplanImportServiceTest::sameFileAgainReplaysTheOpenSession (one session only); resource/admin/BelegplanImportResourceTest::replayAnswers200WithHeader (HTTP 200) |
 | EP-22 | Belegplan upload creates an import session with a parse report | Manager of another store | resource/admin/BelegplanImportResourceTest::foreignStoreIs403, ::anonymousIs401, ::otherRoleIs403 |
@@ -895,7 +895,6 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
 | EP-40 | Route guidance is a map line, not turn-by-turn MVP | Product route is available | partial: route computation and progress by IndooroNavigationTests/NavigationSessionTests::testRemainingRouteShrinksWithProgress and RoutingTests; the drawn route line on the map page is app UI without a test in this change |
-| EP-40 | Route guidance is a map line, not turn-by-turn MVP | Turn-by-turn is requested | **fehlt** (Prozess-Szenario (a future change must define generation, UI and recalculation first); no automatable THEN) |
 | EP-40 | Route guidance is a map line, not turn-by-turn MVP | Textual instruction accompanies the line | Lokal 5.2, 5.3 (StoreMapPage banner and `guidance` unit test, macOS/Xcode) |
 | EP-40 | Instructions are generated from route geometry only | Right turn after a straight leg | IndooroNavigationTests/GuidanceRouteTests::testRightTurnAfterStraightLeg |
 | EP-40 | Instructions are generated from route geometry only | Left turn | IndooroNavigationTests/GuidanceRouteTests::testLeftTurn |
@@ -930,7 +929,6 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-40 | Announcements are limited by a pure policy | Not trusted | IndooroNavigationTests/GuidanceAnnouncementTests::testNotTrustedIsNeverAnnouncedAndKeepsMemory |
 | EP-40 | Announcements are limited by a pure policy | Reset after a new route | IndooroNavigationTests/GuidanceAnnouncementTests::testResetAfterNewRoute |
 | EP-40 | Guidance does not change positions, routes or thresholds | Estimator and session code untouched | partial: scripts/ci/test_scenario_gaps.py::GuidanceModelStaysApartFromPositioning::test_guidance_sources_do_not_touch_pipeline_session_estimator_graph_or_config (no `Guidance*` source names the pipeline, session, estimator, graph or config types and none of the five files names guidance), ::test_coupling_check_flags_both_directions (failing fixture); this is a name-based coupling check, not the THEN (empty `git diff` of the five files, task 3.2 one-time) |
-| EP-40 | Guidance does not change positions, routes or thresholds | Existing tests unchanged | **fehlt** (one-time check at implementation time; no persistent test or CI step) |
 | EP-40 | The app shows the instruction and announces changes | Active route | Lokal 5.1, 5.2, 5.3 (NavigationSession `guidance` and StoreMapPage banner, macOS/Xcode) |
 | EP-40 | The app shows the instruction and announces changes | No route | Lokal 5.2, 5.3 (banner hidden without route, UI test identifier) |
 | EP-40 | The app shows the instruction and announces changes | New route after a reroute | Lokal 5.1, 5.3 (guidance route rebuilt and policy reset on `activeRoute` change; the policy reset itself: IndooroNavigationTests/GuidanceAnnouncementTests::testResetAfterNewRoute) |
@@ -1787,8 +1785,6 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
-| EP-79 | iOS app consumes a fixed set of anonymous routes | A new backend route is needed by the app | **fehlt** (review rule for proposals; no test or check reads proposals for the route statement) |
-| EP-79 | iOS app consumes a fixed set of anonymous routes | Backend changes a consumed route | **fehlt** (review rule for proposals; nothing checks that a proposal lists the iOS call sites) |
 | EP-79 | iOS app consumes a fixed set of anonymous routes | By-ids request is built | IndooroNetworkingTests/ProductsByIdsEndpointTests::testIdsAreDistinctSortedAndJoined, ::testStoreIdThenStoreCodeTrimmed |
 | EP-79 | Product availability fields are decoded tolerantly | Unknown availability value | IndooroModelsTests/ProductAvailabilityDecodingTests::testUnknownValueYieldsNoAvailabilityAndKeepsProduct |
 | EP-79 | Product availability fields are decoded tolerantly | Wrong type | IndooroModelsTests/ProductAvailabilityDecodingTests::testWrongTypeYieldsNoValueAndKeepsProduct, ::testLossyDecodingOfArrayKeepsProductWithBrokenAvailability |
@@ -1938,8 +1934,6 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 | EP-74 | The age and the limits of the stored data are shown | Truncated catalogue | IndooroOfflinePackageTests/OfflineStandTextTests::testTruncatedAddsSecondLine; IndooroOfflinePackageTests/OfflineCatalogueTests::testUnknownKeysAreIgnoredAndTruncatedIsRead |
 | EP-74 | The package core is portable and tested without Apple frameworks | Hash vectors | IndooroOfflinePackageTests/OfflineSHA256Tests::testEmptyInput, ::testAbc, ::testFourHundredFortyEightBitMessage, ::testOneMillionA |
 | EP-74 | The package core is portable and tested without Apple frameworks | No Apple import | partial: IndooroOfflinePackageTests/OfflineSourceScanTests::testNoForbiddenImport (source scan of Sources/IndooroOfflinePackage for the five modules; it does not prove the Linux build, which stays CI-Schritt swift-linux.yaml) |
-| EP-74 | iOS app consumes a fixed set of anonymous routes | A new backend route is needed by the app | **fehlt** (review rule for proposals; no test or check) |
-| EP-74 | iOS app consumes a fixed set of anonymous routes | Backend changes a consumed route | **fehlt** (review rule for proposals; no test or check) |
 | EP-74 | iOS app consumes a fixed set of anonymous routes | Offline package request is built | Tagged Lokal 3.1 (`IndooroNetworkingTests/OfflinePackageEndpointTests.swift` not written; open task, needs macOS/Xcode) |
 
 ## EP-80 add-ios-offer-stop-in-route
@@ -1948,8 +1942,6 @@ Status merged-open-human-tasks. Quelle: Suche im Testcode, Test gelesen.
 
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
-| EP-80 | iOS app consumes a fixed set of anonymous routes | A new backend route is needed by the app | **fehlt** (review rule for proposals; no test or check) |
-| EP-80 | iOS app consumes a fixed set of anonymous routes | Backend changes a consumed route | **fehlt** (review rule for proposals; no test or check) |
 | EP-80 | iOS app consumes a fixed set of anonymous routes | Offers request is built | IndooroNetworkingTests/StoreOffersEndpointTests::testPathMethodTimeoutAndRetry |
 | EP-80 | Offers are decoded tolerantly and unusable ones are dropped | Valid offer with place | IndooroModelsTests/StoreOfferDecodingTests::testValidOfferWithPlaceIsDecodedWithAllFields |
 | EP-80 | Offers are decoded tolerantly and unusable ones are dropped | Impossible date | IndooroModelsTests/StoreOfferDecodingTests::testImpossibleDateDropsOnlyThatOffer, ::testMalformedDateFormsAreDropped, ::testLeapDayIsAcceptedOnlyInLeapYears |
@@ -2249,3 +2241,11 @@ Status merged-open-human-tasks. Quelle: Tests gelesen, PR #507.
 | EP-35 | Replay option and command line | Replay shows the correction | IndooroReplayTests/DeviceOffsetsReplayTests::testOutputStatesReferenceOriginAndOffset, ::testOutputWithoutTableSaysSo (library level, text and JSON); ::testReplayShowsTheCorrectionAndTheAbsenceOfOne runs the `indooro-replay --device-offsets` binary (skips when the binary is not built) |
 | EP-35 | Tables are labelled by origin and never presented as measurements | Fixture labels | IndooroReplayTests/DeviceOffsetFixtureTests::testNoCommittedTableOrRecordingHasOriginMeasured, ::testReadmeStatesOriginAndGeneratorCommand |
 | EP-35 | Tables are labelled by origin and never presented as measurements | App accepts measured tables only | IndooroNavigationTests/DeviceRSSIOffsetTableTests::testAcceptedForAppOnlyForMeasured (the pure function; the app wiring itself is Lokal 6.1, not a scenario) |
+
+## EP-127 drop-unassertable-process-scenarios-from-specs
+
+Status in-progress (PR open). Quelle: Test gelesen, `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Tests/IndooroNetworkingTests/EndpointRequestTests.swift`. Die Zeile entsteht durch das eine Szenario, das diese Aenderung hinzufuegt.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-127 | iOS app consumes a fixed set of anonymous routes | Store list request is built | IndooroNetworkingTests/EndpointRequestTests::testListStores (GET, path `/mobile/stores`, `httpBody` nil, retry `.idempotentRead`) |

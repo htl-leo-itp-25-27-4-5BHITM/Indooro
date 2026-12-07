@@ -1,6 +1,6 @@
 ## Why
 
-`docs/engineering/routine/SCENARIO-MATRIX.md` (integration `5313b423`) has 18 rows marked `fehlt`. The course check of 2026-12-06 22:40 counted 11 at the time. Twelve of the 18 name a `#### Scenario:` whose THEN no test can assert, because the scenario describes a review step, a future change, a documentation sentence or a one-time `git diff`:
+`docs/engineering/routine/SCENARIO-MATRIX.md` (integration `5313b423`; recount at implementation in design.md: 17 after the merge-up, 11 rows dropped) has 18 rows marked `fehlt`. The course check of 2026-12-06 22:40 counted 11 at the time. Twelve of the 18 name a `#### Scenario:` whose THEN no test can assert, because the scenario describes a review step, a future change, a documentation sentence or a one-time `git diff`:
 
 - `EP-04 Single-beacon proximity fallback is shown` (matrix line 220): the GIVEN is "a proximity fallback is implemented"; none is (the only `proximity` in Swift app code is the recorded `BeaconProximityClass`, `BeaconManager.swift:979`).
 - `EP-22 Future import implementation starts` and `Current runtime is described` (lines 619, 620).

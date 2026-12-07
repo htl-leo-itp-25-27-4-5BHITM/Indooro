@@ -60,3 +60,6 @@ jobs:
 
       - name: Document references
         run: node scripts/docs/check-doc-references.mjs
+
+      - name: Scenario matrix
+        run: node scripts/docs/check-scenario-matrix.mjs
