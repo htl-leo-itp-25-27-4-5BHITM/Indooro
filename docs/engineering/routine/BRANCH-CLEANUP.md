@@ -245,3 +245,4 @@ eng/plan-add-ios-offline-store-detection-from-stored-packages 916165adbf4a6195b4
 eng/fix-legacy-recipe-product-search-race 4c9e84a36759e3942b601166579bf1f67efa7133
 eng/lazy-load-store-only-editor-panels 74925b1402c6c901c670c738fdcea7fe5f758dd6
 ```
+- eng/plan-add-ci-gates-for-simulated-outputs (#515, merged 2026-12-07T01:33Z)
