@@ -4,7 +4,7 @@
 - [x] 0.2 Confirm EP-05 `add-positioning-strategy-interface` is merged: `test -f swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNavigation/PositionEstimating.swift` and `ls swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroReplay`. Reconcile the names used in `design.md` with the real code (`BeaconObservation` fields, `PositionEstimating` members, `RecordingOrigin.resolve`, `TruthTrack` visibility, the replay entry point and the `indooro-position-comparison/2` schema); adapt this change's design, spec and tasks, not EP-03 or EP-05.
 - [x] 0.3 Linux toolchain: `swift --version`; `cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit && swift test 2>&1 | tail -5`. Record the numbers in the PR description. If Swift is not available, stop and report (class 2 needs it).
 - [x] 0.4 Check for overlap: `rg -n -i "offsetDb|device.*offset|DeviceRSSI" openspec/changes swift/indooro-EinkaeuferFinal --glob '!openspec/changes/add-device-rssi-offset-calibration/**' -l`. Read the hits (EP-06 `StoreRadioProfile`, EP-08 `device.offsetDb`, EP-18) and keep names and signs consistent (design D1, D6).
-- [ ] 0.5 Create branch `eng/add-device-rssi-offset-calibration` from `eng/integration`; commit small, push often; draft PR against `eng/integration`.
+- [x] 0.5 Create branch `eng/add-device-rssi-offset-calibration` from `eng/integration`; commit small, push often; draft PR against `eng/integration`.
 
 ## 1. Offset table (tests first)
 
