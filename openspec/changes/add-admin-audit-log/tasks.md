@@ -2,7 +2,7 @@
 
 - [x] 0.1 `ls backend/indooro_server/src/main/resources/db/migration | sort -V | tail -3`: take the next free Flyway number (latest at writing: `V20__store_released.sql`; EP-14, EP-15, EP-16, EP-18 also add one, TD-7). `git log origin/eng/integration --oneline -- openspec/specs/shared-api/openapi.yaml | head -3`: the contract file is one change at a time; rebase on the last merged one.
 - [x] 0.2 Check whether EP-15 (`add-catalog-import-sessions`), EP-20 and EP-45 (`OFFER` entries) are merged: if yes, their `PRODUCT_CATALOG` session entries, `LAYOUT/RESTORE` entries and `OFFER` entries must pass the store scope (task 3.2) and appear in the coverage map (task 1.5).
-- [x] 0.3 Baseline: `cd backend/indooro_server && ./mvnw -B test -Dtest='AuditLogServiceTest,CatalogMutationAuditTest,RecipeTagAuditTest,StoreAdminServiceTest,StoreReleaseGateTest,ResourceAnnotationCoverageTest'` and `cd admin-ui && npm ci --no-audit --no-fund && npm run typecheck && npm test` pass; note results in the PR. — erledigt durch Merge (Abschluss 2026-12-07)
+- [x] 0.3 Baseline: `cd backend/indooro_server && ./mvnw -B test -Dtest='AuditLogServiceTest,CatalogMutationAuditTest,RecipeTagAuditTest,StoreAdminServiceTest,StoreReleaseGateTest,ResourceAnnotationCoverageTest'` and `cd admin-ui && npm ci --no-audit --no-fund && npm run typecheck && npm test` pass; note results in the PR. — entfällt beim Abschluss: Ausgangszustand vor der Umsetzung, nachträglich nicht nachstellbar; CI auf dem Merge war grün
 - [x] 0.4 Check the lane `backend-platform` exists in `docs/engineering/backlog.yaml`; it is defined once (by EP-46) and its path list names the audit classes; never define it a second time.
 
 ## 1. Tests first (backend)
