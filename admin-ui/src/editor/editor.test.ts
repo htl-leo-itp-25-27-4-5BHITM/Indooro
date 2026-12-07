@@ -107,8 +107,10 @@ test("old ids are normalized, created elements snap and stay in bounds", () => {
   const source = fixture();
   source.elements.push({ type: "counter", x: 1, y: 2, width: 2, height: 2 });
   let state = createEditorState(source);
-  assert.ok(isMobileElementId(state.document.elements[2].id));
-  assert.equal(isDirty(state), true, "assigning an ID to an old document needs a save");
+  assert.equal(state.document.elements[2].id, 8);
+  assert.equal(isDirty(state), false, "a loaded document without IDs is clean");
+  assert.equal(state.idsPending, true);
+  assert.equal(createEditorState(fixture()).idsPending, false);
   state = applyCommand(state, { type: "create", element: { id: "new", type: "wall", x: 39.8, y: -2, width: 4, height: 2 } });
   assert.deepEqual([state.document.elements[3].x, state.document.elements[3].y], [36, 0]);
   state = applyCommand(state, { type: "delete", id: "new" });
