@@ -12,6 +12,7 @@ Source of truth: `BeaconAdminResource` (`@RolesAllowed` per method), `BeaconAdmi
 | Create beacon, bulk create | `POST /api/beacons`, `/bulk` (`admin`) | yes | no | no | no | no | admin only | unchanged |
 | Edit beacon | `PUT /api/beacons/{id}` (admin, rm, sm, se) + `requireWrite` | yes | own region | own store | own store | no | all store roles | `canManageBeacon` with `canWrite` |
 | Assign / move beacon, select rows | `POST .../assign` (admin, rm, sm, se), target store inside scope | yes | region stores | own store | own store | no | viewer shown | `assignableStores` empty for viewer |
+| Assign a free (unassigned) beacon | `POST .../assign` (admin, rm, sm, se); `requireBeaconAccess(..., true)` lets every writing role assign a free beacon to a store inside its scope | yes | region stores | own store | own store | no | viewer shown | `canAssign` (`!currentStore`) needs non-empty `assignableStores`, so empty for viewer |
 | Release beacon | `POST .../release` (admin, rm, sm, se); unassigned only admin | yes | region | own store | own store | no | viewer shown | via `canManageBeacon` |
 | Archive beacon | `PATCH .../archive` (admin, rm, sm) + `requireStoreManagement`; unassigned only admin | yes | region | own store | no (403) | no | editor and viewer shown | `canArchiveBeacon` |
 | Create/edit product | `POST /api/admin/products` (admin, rm, sm, se) | yes | yes | yes | yes | no | everyone | `productControls.edit` |
@@ -19,7 +20,7 @@ Source of truth: `BeaconAdminResource` (`@RolesAllowed` per method), `BeaconAdmi
 | Product availability | `POST /api/admin/products/availability` (admin, rm, sm) | yes | yes | yes | no (403) | no | everyone | `productControls.availability` |
 | CSV and Belegplan import | `/api/stores/{id}/catalog/import-sessions...` (admin, rm, sm) | yes | yes | yes | no (403) | no | everyone | `productControls.importCatalog` |
 
-Row "UI after": the UI hides the control exactly where the backend answers 403 for the role. Scope tests (own store, own region) stay as they are. Note: the EP-49 text says an editor may "bulk import products"; that is `POST /api/admin/products/bulk`, which the current UI no longer calls (the CSV and Belegplan panels use import sessions, manager roles only), so hiding the import panels for the editor matches what the UI actually sends.
+Row "UI after": the UI hides the control exactly where the backend answers 403 for the role. Scope tests (own store, own region) stay as they are. Note (deviation from the EP-49 wording, also in `proposal.md`): the EP-49 text says an editor may "bulk import products"; that is `POST /api/admin/products/bulk`, which stays open for the editor in the backend and which the current UI never calls (verified by grep in `admin-ui/src`: only the unused runner and tests reference it; `/api/beacons/bulk` in `BeaconsPage.tsx` is the admin-only beacon bulk create) (the CSV and Belegplan panels use import sessions, manager roles only), so hiding the import panels for the editor matches what the UI actually sends.
 
 ## Goals / Non-Goals
 

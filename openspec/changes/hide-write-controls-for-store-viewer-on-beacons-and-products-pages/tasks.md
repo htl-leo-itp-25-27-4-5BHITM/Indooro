@@ -1,7 +1,7 @@
 ## 0. Preconditions
 
 - [ ] 0.1 Branch from `eng/integration`; `cd admin-ui && npm ci`; `npm test`, `npm run lint`, `npm run typecheck` pass before any edit.
-- [ ] 0.2 `git grep -n "canManageBeacon\|assignableStores\|<ProductsPage" admin-ui/src` still shows `BeaconsPage.tsx`, `BeaconsPage.test.ts` and the single caller `main.tsx`; re-read the role matrix in `design.md` against `BeaconAdminResource`, `AdminProductResource`, `AdminProductAvailabilityResource`, `CatalogImportSessionResource` and `BelegplanImportResource` (`@RolesAllowed`). If a backend rule changed, adapt the matrix first and say so in the PR.
+- [ ] 0.2 `git grep -n "canManageBeacon\|assignableStores\|<ProductsPage" admin-ui/src` still shows `BeaconsPage.tsx`, `BeaconsPage.test.ts` and the single caller `main.tsx`; re-read the role matrix in `design.md` against `BeaconAdminResource`, `AdminProductResource`, `AdminProductAvailabilityResource`, `CatalogImportSessionResource` and `BelegplanImportResource` (`@RolesAllowed`). If a backend rule changed, adapt the matrix first and say so in the PR. `ProductsPage` render sites: only `main.tsx:111` (already passes `user`); `ProductsPage.test.ts` imports pure helpers and renders no component, so making `user` required breaks no test; `npm run typecheck` proves it. Also confirm `grep -rn "products/bulk" admin-ui/src` still finds no rendered caller (deviation note in `proposal.md`).
 
 ## 1. Tests first (they fail before the code change)
 
@@ -28,4 +28,4 @@
 - [ ] 4.1 `cd admin-ui && npm test && npm run lint && npm run typecheck && npm run build && npm run check:bundle` all pass; budgets in `admin-ui/scripts/bundle-budget.json` unchanged; note the measured `initialJS` and the BeaconsPage/ProductsPage route sizes before/after in the PR (expected: tens of bytes).
 - [ ] 4.2 `git diff --stat` shows only the files named in `proposal.md` Impact; no backend, OpenAPI or visual snapshot file.
 - [ ] 4.3 `npx -y @fission-ai/openspec@1.3.1 validate hide-write-controls-for-store-viewer-on-beacons-and-products-pages --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict` pass.
-- [ ] 4.4 (Mensch: confirm the open questions in `design.md`, hint text and editor import rights.)
+- [ ] 4.4 (Mensch: confirm the open questions in `design.md`, hint text and editor import rights, including the stated deviation from the EP-49 "bulk import" wording.)
