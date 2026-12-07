@@ -778,10 +778,33 @@ function openRecipeDrawer(recipe = {}) {
     const stepState = initialSteps.map((item, index) => ({ ...item, position: index + 1 }));
     let productOptions = [];
 
+    // Re-rendering must not swap out an input the user (or a test's fill()) is typing into: a replaced input loses
+    // focus, caret and the characters typed in the gap, so unchanged markup is kept and the focused field is restored.
+    const focusKeys = ["data-ingredient-product-search", "data-ingredient-quantity", "data-step-instruction"];
     const renderRecipeBuilder = () => {
-      drawer.querySelector("[data-recipe-ingredients]").innerHTML = ingredientState.length ? ingredientState.map((item, index) => existingRecipe && item.id ? renderRecipeExistingIngredientRow(item, index) : renderRecipeIngredientRow(item, index)).join("") : '<span class="muted">Keine Zutaten.</span>';
-      drawer.querySelector("[data-recipe-steps]").innerHTML = stepState.length ? stepState.map((item, index) => existingRecipe && item.id ? renderRecipeExistingStepRow(item, index) : renderRecipeStepRow(item, index)).join("") : '<span class="muted">Keine Schritte.</span>';
+      const ingredientsHtml = ingredientState.length ? ingredientState.map((item, index) => existingRecipe && item.id ? renderRecipeExistingIngredientRow(item, index) : renderRecipeIngredientRow(item, index)).join("") : '<span class="muted">Keine Zutaten.</span>';
+      const stepsHtml = stepState.length ? stepState.map((item, index) => existingRecipe && item.id ? renderRecipeExistingStepRow(item, index) : renderRecipeStepRow(item, index)).join("") : '<span class="muted">Keine Schritte.</span>';
+      const ingredientsHost = drawer.querySelector("[data-recipe-ingredients]");
+      const stepsHost = drawer.querySelector("[data-recipe-steps]");
+      // Unchanged markup keeps the live inputs (and their listeners) untouched.
+      if (ingredientsHost.dataset.renderedHtml === ingredientsHtml && stepsHost.dataset.renderedHtml === stepsHtml) return;
+      const active = drawer.contains(document.activeElement) ? document.activeElement : null;
+      const focusKey = active && focusKeys.find((key) => active.hasAttribute(key));
+      const focusValue = focusKey ? active.getAttribute(focusKey) : null;
+      const selection = focusKey ? [active.selectionStart, active.selectionEnd, active.selectionDirection] : null;
+      ingredientsHost.innerHTML = ingredientsHtml;
+      ingredientsHost.dataset.renderedHtml = ingredientsHtml;
+      stepsHost.innerHTML = stepsHtml;
+      stepsHost.dataset.renderedHtml = stepsHtml;
       hydrateRecipeBuilder(drawer, ingredientState, stepState, () => renderRecipeBuilder(), () => productOptions, existingRecipe);
+      // A replaced input loses focus and caret, and characters typed into the detached one are lost: restore them.
+      if (focusKey) {
+        const restored = drawer.querySelector(`[${focusKey}="${focusValue}"]`);
+        if (restored) {
+          restored.focus();
+          try { restored.setSelectionRange(...selection); } catch { /* not a text field */ }
+        }
+      }
     };
 
     {
