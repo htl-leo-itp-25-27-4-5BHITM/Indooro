@@ -467,3 +467,5 @@ NOTE  2026-12-07T02:41Z #284 checks after 02:00/02:30 batches: f7296823 (#508) r
 NOTE  2026-12-07T02:43Z queue ideas EP-129..EP-136 merged (#528 [skip ci]); stale matrix row noted by the idea agent: EP-49 'Viewer opens store detail' is covered by store-detail.spec.ts:179
 CLAIM 2026-12-07T02:43Z make-aisle-label-at-total-for-non-finite-input(EP-131, planning) session_01HmikhQr84o5jWd5wj271np
 CLAIM 2026-12-07T02:43Z run-lab-parallel-load-check-nightly(EP-134, planning) session_01HmikhQr84o5jWd5wj271np
+DONE  2026-12-07T02:48Z plan make-aisle-label-at-total-for-non-finite-input(EP-131) pr=530 merged by session_01HmikhQr84o5jWd5wj271np [skip ci] (review approve after fixes; openspec 183/0)
+CLAIM 2026-12-07T02:48Z make-aisle-label-at-total-for-non-finite-input session_01HmikhQr84o5jWd5wj271np (beaconlab lane free after EP-87 #518)
