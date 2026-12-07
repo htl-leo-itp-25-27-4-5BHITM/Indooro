@@ -47,7 +47,8 @@ export const staffRoutes: readonly StaffRoute[] = [
   { label: "Layout Editor", path: "/admin/editor/", roles: allStaffRoles },
   { label: "Suchindex", path: "/admin/search-index/", roles: ["admin"] },
   { label: "Diagnose", path: "/admin/server-logs/", roles: ["admin"] },
-  { label: "Zugänge", path: "/admin/access/", roles: ["admin"] }
+  { label: "Zugänge", path: "/admin/access/", roles: ["admin"] },
+  { label: "Änderungsprotokoll", path: "/admin/audit/", roles: ["admin", "region-manager", "store-manager"] }
 ];
 
 export function visibleRoutes(role: string): StaffRoute[] {
@@ -83,10 +84,6 @@ export function candidateAccess(pathname: string, role: string, requestedStoreId
     if (role === "store-manager" && (!requestedStoreId || requestedStoreId !== scopeStoreId)) return "forbidden";
     return "allowed";
   }
-  if (pathname === "/admin/next/stores/offers/" || pathname === "/admin/next/stores/offers") {
-    if (role === "store-manager" && (!requestedStoreId || requestedStoreId !== scopeStoreId)) return "forbidden";
-    return ["admin", "region-manager", "store-manager"].includes(role) ? "allowed" : "forbidden";
-  }
   if (pathname === "/admin/next/stores/new/" || pathname === "/admin/next/stores/new") {
     return role === "admin" || role === "region-manager" ? "allowed" : "forbidden";
   }
@@ -117,6 +114,10 @@ export function candidateAccess(pathname: string, role: string, requestedStoreId
   }
   if (pathname === "/admin/next/access/" || pathname === "/admin/next/access") {
     return role === "admin" ? "allowed" : "forbidden";
+  }
+  if (pathname === "/admin/next/audit/" || pathname === "/admin/next/audit") {
+    // The backend scopes every call to the role; the page only offers the stores of the caller.
+    return ["admin", "region-manager", "store-manager"].includes(role) ? "allowed" : "forbidden";
   }
   if (pathname === "/admin/next/editor/" || pathname === "/admin/next/editor") {
     if (!requestedStoreId) return role === "admin" ? "allowed" : "forbidden";

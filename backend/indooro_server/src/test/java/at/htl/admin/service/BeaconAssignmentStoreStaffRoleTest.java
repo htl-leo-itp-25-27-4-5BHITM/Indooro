@@ -96,7 +96,7 @@ class BeaconAssignmentStoreStaffRoleTest {
         assertEquals(storeA, stored.getValue().store);
         assertEquals(beacon, stored.getValue().beacon);
         assertTrue(stored.getValue().isActive);
-        verify(audit).log(org.mockito.ArgumentMatchers.eq("BEACON"), org.mockito.ArgumentMatchers.eq(beaconId),
+        verify(audit).log(any(at.htl.admin.service.AuditScope.class), org.mockito.ArgumentMatchers.eq("BEACON"), org.mockito.ArgumentMatchers.eq(beaconId),
                 org.mockito.ArgumentMatchers.eq("ASSIGN"), any(), any(), any());
     }
 

@@ -79,6 +79,21 @@ Dieser Schritt betrifft nur den Pilot mit Ortung (Variante C in `03_PILOT_READIN
 - **Minor** = laufende Beacon-Nummer. Sie steht auch auf dem Etikett am Gerät.
 - Die Platzhalter-UUID aus lauter Nullen ist nicht zulässig. Ein Layout mit dieser UUID besteht die Prüfung nicht.
 
+**Inventar aus einer CSV-Datei laden** (Spec `admin-platform-management`, „Beacon inventory import“). Für ein gemischtes Inventar (mehrere UUIDs oder Majors, Notizen je Beacon). Nur Rolle `admin`.
+
+- Format: erste Zeile Kopfzeile, Trenner `;` `,` oder Tab, UTF-8 oder Windows-1252, höchstens 1000 Zeilen. Spalten: `beaconCode`, `uuid` (Pflicht), `major`, `minor` (beide oder keine), `notes`, `txPowerDbm` (-40 bis 20), `advIntervalMs` (20 bis 10240). Alternative Spaltennamen: `code`, `notizen`, `bemerkung`, `tx`, `interval` u. a.
+- Vorlage (erfundene Werte, die Null-UUID ist ein Platzhalter und wird als Warnung `UUID_ALL_ZERO` gemeldet):
+
+```csv
+beaconCode;uuid;major;minor;notes;txPowerDbm;advIntervalMs
+B-001;00000000-0000-0000-0000-000000000000;1;1;Eingang links;;
+B-002;00000000-0000-0000-0000-000000000000;1;2;;;
+```
+
+- Ablauf: erst Prüfung (`dryRun: true`), sie meldet **alle** Probleme mit Dateizeile und Code; dann Anlegen (`dryRun: false`). **Alles oder nichts**: eine abgelehnte Zeile verhindert das Anlegen aller Zeilen. Dieselbe Datei erneut zu laden ist sicher (Zeilen `UNCHANGED`, nichts wird geschrieben, auch nicht die Notizen).
+- Funkwerte (`txPowerDbm`, `advIntervalMs`) werden geprüft, aber noch nicht gespeichert (Warnung `RADIO_NOT_STORED`), bis das Beacon-Register die Felder hat (`unify-beacon-registry-identity`).
+- Aufruf: `POST /api/beacons/inventory-import` mit `{"dryRun": true, "rows": [{"line": 2, "beaconCode": "B-001", "uuid": "...", "major": 1, "minor": 1}]}`. Die Admin-Oberfläche (Bereich „CSV-Import“ auf der Beacons-Seite) ist als Komponente vorhanden, aber noch nicht eingebunden, weil das Bundle-Budget ausgeschöpft ist (Entscheidung des Teams offen).
+
 **Konfigurationsdatensatz pro Beacon** (Spec `beacon-deployment`, „Beacon configuration is recorded per site“):
 
 | Feld | Inhalt |

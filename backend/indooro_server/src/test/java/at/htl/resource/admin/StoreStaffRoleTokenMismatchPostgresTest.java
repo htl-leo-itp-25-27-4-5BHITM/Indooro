@@ -55,6 +55,8 @@ class StoreStaffRoleTokenMismatchPostgresTest {
     @AfterEach
     @Transactional
     void wipe() {
+        // audit_logs is append-only (EP-48); deleting test rows needs the purge switch for this transaction.
+        em.createNativeQuery("set local indooro.audit_purge = 'on'").executeUpdate();
         em.createNativeQuery("delete from audit_logs where actor_subject = '" + SUBJECT + "'").executeUpdate();
         em.createNativeQuery("delete from layout_versions where store_id = '" + STORE + "'").executeUpdate();
         em.createNativeQuery("delete from user_access_assignments where id = '" + ASSIGNMENT + "'").executeUpdate();

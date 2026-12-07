@@ -132,7 +132,7 @@ public class OpenSearchService {
     public List<Product> searchProducts(String query, Integer size, String storeId, String storeCode) throws IOException {
         final Integer finalSize = (size == null) ? 10 : size;
         final String q = query.trim();
-        final String normalizedStoreId = normalizeOptionalFilter(storeId);
+        final String normalizedStoreId = normalizeStoreIdFilter(storeId);
         final String normalizedStoreCode = normalizeOptionalFilter(storeCode);
         // Subfelder name.prefix / name.parts existieren nur in Indizes mit neuem Mapping. In einem Altindex
         // wuerden diese Klauseln still nichts treffen; deshalb nur dann ins Query aufnehmen, wenn das Mapping sie hat.
@@ -271,15 +271,16 @@ public class OpenSearchService {
             List<String> units = new ArrayList<>();
             boolean anySplit = false;
             for (String term : query.split("[\\s\\-]+")) {
-                if (term.isEmpty()) {
+                String stripped = CompoundQuerySplitter.stripEdgePunctuation(term);
+                if (stripped.isEmpty()) {
                     continue;
                 }
-                List<String> parts = compoundSplitter.apply(term);
+                List<String> parts = compoundSplitter.apply(stripped);
                 if (parts != null && parts.size() >= 2) {
                     anySplit = true;
                     units.addAll(parts);
                 } else {
-                    units.add(term);
+                    units.add(stripped);
                 }
             }
             return anySplit ? units : List.of();
@@ -318,7 +319,7 @@ public class OpenSearchService {
     }
 
     private Product findProductById(Integer id, String storeId, String storeCode, boolean failClosed) throws IOException {
-        final String normalizedStoreId = normalizeOptionalFilter(storeId);
+        final String normalizedStoreId = normalizeStoreIdFilter(storeId);
         final String normalizedStoreCode = normalizeOptionalFilter(storeCode);
 
         SearchRequest searchRequest = SearchRequest.of(s -> s
@@ -446,7 +447,7 @@ public class OpenSearchService {
      */
     public List<Product> getAllProducts(Integer size, String storeId, String storeCode) throws IOException {
         final Integer finalSize = (size == null) ? 100 : size;
-        final String normalizedStoreId = normalizeOptionalFilter(storeId);
+        final String normalizedStoreId = normalizeStoreIdFilter(storeId);
         final String normalizedStoreCode = normalizeOptionalFilter(storeCode);
 
         SearchRequest searchRequest = SearchRequest.of(s -> s
@@ -481,7 +482,7 @@ public class OpenSearchService {
         long offset = (long) Math.max(page, 0) * Math.max(size, 1);
         String normalizedSort = sort == null ? "id" : sort;
         Query productQuery = buildAdminProductQuery(q, routable, availability,
-                normalizeOptionalFilter(storeId), normalizeOptionalFilter(storeCode));
+                normalizeStoreIdFilter(storeId), normalizeOptionalFilter(storeCode));
         List<Product> allProducts = new ArrayList<>();
         long total = 0;
         List<String> searchAfter = null;
@@ -646,7 +647,7 @@ public class OpenSearchService {
                                               Collection<String> triggerCategories,
                                               Collection<String> complementaryCategories) throws IOException {
         final Integer finalSize = (size == null) ? 50 : Math.min(Math.max(size, 1), 200);
-        final String normalizedStoreId = normalizeOptionalFilter(storeId);
+        final String normalizedStoreId = normalizeStoreIdFilter(storeId);
         final String normalizedStoreCode = normalizeOptionalFilter(storeCode);
 
         SearchRequest searchRequest = upsellCandidateRequest(finalSize, triggerCategories, complementaryCategories,
@@ -966,7 +967,7 @@ public class OpenSearchService {
         if (ids == null || ids.isEmpty()) {
             return List.of();
         }
-        final String normalizedStoreId = normalizeOptionalFilter(storeId);
+        final String normalizedStoreId = normalizeStoreIdFilter(storeId);
         final String normalizedStoreCode = normalizeOptionalFilter(storeCode);
         List<FieldValue> values = ids.stream().filter(Objects::nonNull).distinct()
                 .map(id -> FieldValue.of(id.intValue())).toList();
@@ -1360,6 +1361,22 @@ public class OpenSearchService {
         }
         if (storeCode != null) {
             bool.filter(filter -> filter.term(term -> term.field("storeCode").value(v -> v.stringValue(storeCode))));
+        }
+    }
+
+    /**
+     * Store ids are indexed as {@code UUID.toString()} (lower case). Clients may send upper case (Swift
+     * {@code UUID.uuidString}); the term filter is case sensitive, so a valid id must be lower-cased here.
+     */
+    static String normalizeStoreIdFilter(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String trimmed = value.trim();
+        try {
+            return java.util.UUID.fromString(trimmed).toString();
+        } catch (IllegalArgumentException notAUuid) {
+            return trimmed;
         }
     }
 

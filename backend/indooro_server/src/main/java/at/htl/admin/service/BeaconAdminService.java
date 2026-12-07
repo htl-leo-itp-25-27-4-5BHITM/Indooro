@@ -124,7 +124,7 @@ public class BeaconAdminService {
         beaconRepository.persist(beacon);
 
         BeaconDtos.BeaconResponse response = toResponse(beacon, null);
-        auditLogService.log("BEACON", beacon.id, "CREATE", "Beacon angelegt", null, response);
+        auditLogService.log(AuditScope.NONE, "BEACON", beacon.id, "CREATE", "Beacon angelegt", null, response);
         return response;
     }
 
@@ -149,7 +149,7 @@ public class BeaconAdminService {
         beacon.notes = trimToNull(request.notes());
 
         BeaconDtos.BeaconResponse after = toResponse(beacon, beaconAssignmentRepository.findActiveByBeaconId(beaconId).orElse(null));
-        auditLogService.log("BEACON", beacon.id, "UPDATE", "Beacon aktualisiert", before, after);
+        auditLogService.log(scopeOf(assignment), "BEACON", beacon.id, "UPDATE", "Beacon aktualisiert", before, after);
         return after;
     }
 
@@ -172,7 +172,7 @@ public class BeaconAdminService {
 
         beacon.status = RecordStatus.ARCHIVED;
         BeaconDtos.BeaconResponse after = toResponse(beacon, null);
-        auditLogService.log("BEACON", beacon.id, "ARCHIVE", "Beacon archiviert", before, after);
+        auditLogService.log(scopeOf(activeAssignment), "BEACON", beacon.id, "ARCHIVE", "Beacon archiviert", before, after);
         return after;
     }
 
@@ -196,6 +196,51 @@ public class BeaconAdminService {
         }
 
         return new BeaconDtos.BeaconBulkCreateResponse(created.size(), created);
+    }
+
+    /**
+     * Beacon inventory import: validates all rows with {@link BeaconInventoryPlanner} and, unless {@code dryRun} or
+     * any row is rejected, creates the NEW rows in this one transaction. UNCHANGED rows are never written.
+     * The plan is recomputed here, so a preview never authorises an apply; the unique constraints are the last guard.
+     */
+    @Transactional
+    public BeaconDtos.BeaconInventoryImportResponse importInventory(BeaconDtos.BeaconInventoryImportRequest request) {
+        adminAccessService.requireAdmin();
+        if (request == null || request.rows() == null || request.rows().isEmpty()) {
+            throw new WebApplicationException("Mindestens eine Zeile ist erforderlich.", Response.Status.BAD_REQUEST);
+        }
+        if (request.rows().size() > BeaconInventoryPlanner.MAX_ROWS) {
+            throw new WebApplicationException("Höchstens " + BeaconInventoryPlanner.MAX_ROWS
+                    + " Zeilen pro Import erlaubt.", Response.Status.BAD_REQUEST);
+        }
+
+        BeaconInventoryPlanner.Plan plan = BeaconInventoryPlanner.plan(request.rows(), beaconRepository.listAllForInventory());
+        boolean apply = !request.dryRun() && plan.rejectedCount() == 0;
+        List<BeaconDtos.BeaconResponse> created = new ArrayList<>();
+        if (apply) {
+            for (BeaconInventoryPlanner.PlannedBeacon planned : plan.toCreate()) {
+                BeaconEntity beacon = new BeaconEntity();
+                beacon.beaconCode = planned.beaconCode();
+                beacon.uuid = planned.uuid();
+                beacon.major = planned.major();
+                beacon.minor = planned.minor();
+                beacon.identityKey = planned.identityKey();
+                beacon.notes = planned.notes();
+                beacon.status = RecordStatus.ACTIVE;
+                beaconRepository.persist(beacon);
+                created.add(toResponse(beacon, null));
+            }
+            try {
+                beaconRepository.flush();
+            } catch (jakarta.persistence.PersistenceException e) {
+                throw conflict("Ein Beacon mit diesem Code oder dieser Beacon-ID wurde inzwischen angelegt. Bitte erneut prüfen.");
+            }
+            for (BeaconDtos.BeaconResponse response : created) {
+                auditLogService.log(AuditScope.NONE, "BEACON", response.id(), "CREATE", "Beacon angelegt", null, response);
+            }
+        }
+        return new BeaconDtos.BeaconInventoryImportResponse(request.dryRun(), apply, plan.rows().size(),
+                plan.newCount(), plan.unchangedCount(), plan.rejectedCount(), plan.rows(), created);
     }
 
     @Transactional
@@ -223,7 +268,7 @@ public class BeaconAdminService {
         beaconAssignmentRepository.persist(newAssignment);
 
         BeaconDtos.BeaconAssignmentResponse response = toAssignmentResponse(newAssignment);
-        auditLogService.log("BEACON", beacon.id, "ASSIGN", "Beacon einer Filiale zugeordnet", null, response);
+        auditLogService.log(AuditScope.of(store), "BEACON", beacon.id, "ASSIGN", "Beacon einer Filiale zugeordnet", null, response);
         return response;
     }
 
@@ -240,8 +285,13 @@ public class BeaconAdminService {
 
         assignment.isActive = false;
         assignment.releasedAt = Instant.now();
-        auditLogService.log("BEACON", beacon.id, "RELEASE", "Beacon freigegeben", toAssignmentResponse(assignment), Map.of("released", true));
+        auditLogService.log(scopeOf(assignment), "BEACON", beacon.id, "RELEASE", "Beacon freigegeben", toAssignmentResponse(assignment), Map.of("released", true));
         return Map.of("beaconId", beacon.id, "released", true);
+    }
+
+    /** Scope of the store a beacon is assigned to; a free beacon has none. */
+    private static AuditScope scopeOf(BeaconAssignmentEntity assignment) {
+        return assignment == null ? AuditScope.NONE : AuditScope.of(assignment.store);
     }
 
     private boolean filterAssigned(BeaconDtos.BeaconResponse response, Boolean assigned, UUID storeId) {

@@ -1,0 +1,356 @@
+{
+ "schema": "indooro-generated-outputs/1",
+ "label": "simulated",
+ "roots": [
+  "docs/engineering/research/beacon-signal",
+  "tools/sim-lab/benchmark/corpus",
+  "tools/sim-lab/storegen/fixtures",
+  "tools/sim-lab/studies/results",
+  "tools/sim-lab/docs/samples"
+ ],
+ "ignore": [
+  {
+   "glob": "docs/engineering/research/beacon-signal/RESULTS.md",
+   "reason": "hand-written results text, numbers re-read against the JSON by hand"
+  },
+  {
+   "glob": "docs/engineering/research/beacon-signal/PARAMETERS.md",
+   "reason": "hand-written parameter notes"
+  },
+  {
+   "glob": "tools/sim-lab/benchmark/corpus/README.md",
+   "reason": "hand-written documentation of the corpus commands"
+  },
+  {
+   "glob": "tools/sim-lab/studies/results/README.md",
+   "reason": "hand-written documentation of the study results folder"
+  }
+ ],
+ "entries": [
+  {
+   "id": "research-sim",
+   "tier": "slow",
+   "label": "simulated",
+   "commands": [
+    [
+     "python",
+     "tools/sim-lab/experiments/sprint_beacon_signal.py",
+     "--out",
+     "{out}"
+    ]
+   ],
+   "inputs": [
+    "tools/sim-lab/indooro_sim/**",
+    "tools/sim-lab/experiments/sprint_beacon_signal.py",
+    "tools/sim-lab/constraints.txt",
+    "backend/indooro_server/src/main/resources/default-layout.json"
+   ],
+   "prPaths": [
+    "tools/sim-lab/experiments/sprint_beacon_signal.py",
+    "docs/engineering/research/beacon-signal/sprint_simulation_results.json"
+   ],
+   "outputs": [
+    {
+     "committed": "docs/engineering/research/beacon-signal/sprint_simulation_results.json",
+     "generated": "sprint_simulation_results.json",
+     "compare": "json"
+    }
+   ],
+   "runtimeSeconds": {
+    "value": 760,
+    "measured": "2026-12-07, 1 core on a shared, loaded machine, python 3.12, pinned (656.5 s unloaded, planning measurement); the first CI run replaces this figure"
+   },
+   "note": "the JSON is compared exactly (equal on the CI runner and locally, 2026-12-07); the five figures are excluded, see research-figures"
+  },
+  {
+   "id": "research-figures",
+   "tier": "excluded",
+   "label": "simulated",
+   "reason": "freetype/font rendering differs between machines: the pixels of sim_*.png differ between the CI runner and a local run of the same script, the JSON from the same run is equal",
+   "claims": [
+    "docs/engineering/research/beacon-signal/figures/sim_*.png"
+   ]
+  },
+  {
+   "id": "corpus-layouts",
+   "tier": "pr",
+   "label": "simulated",
+   "commands": [
+    [
+     "simlab",
+     "layoutgen",
+     "--seed",
+     "9001",
+     "--aisles",
+     "6",
+     "--aisle-width-m",
+     "2",
+     "--shelf-depth-m",
+     "3-5",
+     "--cross-aisles",
+     "1",
+     "--size",
+     "44x52",
+     "--name",
+     "gen-a",
+     "--out",
+     "{out}/gen-a.json"
+    ],
+    [
+     "simlab",
+     "layoutgen",
+     "--seed",
+     "9002",
+     "--aisles",
+     "7",
+     "--aisle-width-m",
+     "1.6",
+     "--shelf-depth-m",
+     "3-5",
+     "--cross-aisles",
+     "2",
+     "--size",
+     "42x50",
+     "--name",
+     "gen-b",
+     "--out",
+     "{out}/gen-b.json"
+    ],
+    [
+     "simlab",
+     "layoutgen",
+     "--seed",
+     "9003",
+     "--aisles",
+     "4",
+     "--aisle-width-m",
+     "2",
+     "--shelf-depth-m",
+     "3-5",
+     "--cross-aisles",
+     "0",
+     "--size",
+     "32x44",
+     "--name",
+     "gen-c",
+     "--out",
+     "{out}/gen-c.json"
+    ]
+   ],
+   "inputs": [
+    "tools/sim-lab/indooro_sim/bench/layoutgen.py",
+    "tools/sim-lab/indooro_sim/spatial.py",
+    "tools/sim-lab/indooro_sim/cli.py",
+    "tools/sim-lab/constraints.txt"
+   ],
+   "outputs": [
+    {
+     "committed": "tools/sim-lab/benchmark/corpus/layouts/gen-a.json",
+     "generated": "gen-a.json",
+     "compare": "bytes"
+    },
+    {
+     "committed": "tools/sim-lab/benchmark/corpus/layouts/gen-b.json",
+     "generated": "gen-b.json",
+     "compare": "bytes"
+    },
+    {
+     "committed": "tools/sim-lab/benchmark/corpus/layouts/gen-c.json",
+     "generated": "gen-c.json",
+     "compare": "bytes"
+    }
+   ],
+   "runtimeSeconds": {
+    "value": 2,
+    "measured": "2026-12-07, three commands, 1 core"
+   }
+  },
+  {
+   "id": "corpus-plans",
+   "tier": "pr",
+   "label": "simulated",
+   "commands": [
+    [
+     "python3",
+     "-I",
+     "scripts/beacon-planner/plan.py",
+     "{repo}/tools/sim-lab/benchmark/corpus/layouts/gen-a.json",
+     "--out",
+     "{out}/gen-a"
+    ],
+    [
+     "python3",
+     "-I",
+     "scripts/beacon-planner/plan.py",
+     "{repo}/tools/sim-lab/benchmark/corpus/layouts/gen-b.json",
+     "--out",
+     "{out}/gen-b"
+    ],
+    [
+     "python3",
+     "-I",
+     "scripts/beacon-planner/plan.py",
+     "{repo}/tools/sim-lab/benchmark/corpus/layouts/gen-c.json",
+     "--out",
+     "{out}/gen-c"
+    ]
+   ],
+   "inputs": [
+    "scripts/beacon-planner/plan.py",
+    "scripts/beacon-planner/candidates.py",
+    "scripts/beacon-planner/coverage.py",
+    "scripts/beacon-planner/layout.py",
+    "scripts/beacon-planner/outputs.py",
+    "scripts/beacon-planner/rule.py",
+    "scripts/beacon-planner/selection.py",
+    "tools/sim-lab/benchmark/corpus/layouts/gen-a.json",
+    "tools/sim-lab/benchmark/corpus/layouts/gen-b.json",
+    "tools/sim-lab/benchmark/corpus/layouts/gen-c.json"
+   ],
+   "outputs": [
+    {
+     "committed": "tools/sim-lab/benchmark/corpus/plans/gen-a-planner.csv",
+     "generated": "gen-a/beacons-plan.csv",
+     "compare": "bytes"
+    },
+    {
+     "committed": "tools/sim-lab/benchmark/corpus/plans/gen-b-planner.csv",
+     "generated": "gen-b/beacons-plan.csv",
+     "compare": "bytes"
+    },
+    {
+     "committed": "tools/sim-lab/benchmark/corpus/plans/gen-c-planner.csv",
+     "generated": "gen-c/beacons-plan.csv",
+     "compare": "bytes"
+    }
+   ],
+   "runtimeSeconds": {
+    "value": 2,
+    "measured": "2026-12-07, three commands, 1 core"
+   }
+  },
+  {
+   "id": "corpus-families",
+   "tier": "covered",
+   "label": "simulated",
+   "coveredBy": "tools/sim-lab/tests/bench/test_corpus_families.py::test_committed_families_audit_and_verify",
+   "claims": [
+    "tools/sim-lab/benchmark/corpus/families/**",
+    "tools/sim-lab/benchmark/corpus/layouts/fam-*",
+    "tools/sim-lab/benchmark/corpus/plans/fam-*"
+   ],
+   "note": "regenerated by `simlab benchmark corpus verify-families` (about 40 s), marker corpus, runs in sim-lab.yaml"
+  },
+  {
+   "id": "storegen-fixtures",
+   "tier": "covered",
+   "label": "simulated",
+   "coveredBy": "tools/sim-lab/tests/storegen/test_fixtures.py::test_regeneration_equals_committed_bytes",
+   "claims": [
+    "tools/sim-lab/storegen/fixtures/**"
+   ]
+  },
+  {
+   "id": "html-report-sample",
+   "tier": "covered",
+   "label": "simulated",
+   "coveredBy": "tools/sim-lab/tests/htmlreport/test_report.py::test_committed_sample_is_current",
+   "claims": [
+    "tools/sim-lab/docs/samples/**"
+   ]
+  },
+  {
+   "id": "docs-generated",
+   "tier": "covered",
+   "label": "simulated",
+   "coveredBy": [
+    "tools/sim-lab/tests/test_model_doc.py::test_parameter_table_matches_registry",
+    "tools/sim-lab/tests/datasets/test_registry_doc.py::test_datasets_md_equals_generated_text"
+   ],
+   "claims": [
+    "tools/sim-lab/docs/MODEL.md",
+    "tools/sim-lab/docs/DATASETS.md"
+   ]
+  },
+  {
+   "id": "plan-eval-goldens",
+   "tier": "covered",
+   "label": "simulated",
+   "coveredBy": [
+    "tools/sim-lab/tests/plan_eval/test_report_golden.py::test_coverage_only_report_matches_golden",
+    "tools/sim-lab/tests/plan_eval/test_report_golden.py::test_stub_run_comparison_matches_golden"
+   ],
+   "claims": [
+    "tools/sim-lab/tests/plan_eval/golden/**"
+   ]
+  },
+  {
+   "id": "channel-profile",
+   "tier": "covered",
+   "label": "simulated",
+   "coveredBy": "tools/sim-lab/tests/test_channel_profile_drift.py::test_sim_default_profile_matches_the_registry",
+   "claims": [
+    "channel/profiles/indooro-channel-profiles.json"
+   ]
+  },
+  {
+   "id": "spatial-vectors",
+   "tier": "covered",
+   "label": "simulated",
+   "coveredBy": ".github/workflows/spatial-model.yaml::git diff --exit-code -- spatial/vectors/real-layouts.json",
+   "claims": [
+    "spatial/vectors/real-layouts.json"
+   ]
+  },
+  {
+   "id": "planner-vectors",
+   "tier": "covered",
+   "label": "simulated",
+   "coveredBy": [
+    "scripts/beacon-planner/test_units.py::test_checked_in_vectors_match_the_generator",
+    "scripts/beacon-planner/test_units.py::test_checked_in_plan_fixtures_match_the_generator"
+   ],
+   "claims": [
+    "scripts/beacon-planner/fixtures/**"
+   ]
+  },
+  {
+   "id": "baseline",
+   "tier": "covered",
+   "label": "simulated",
+   "coveredBy": ".github/workflows/benchmark.yaml::check_baseline_revision.py",
+   "claims": [
+    "tools/sim-lab/benchmark/baseline.json"
+   ],
+   "note": "a reviewed human update by design (EP-09 gate); not duplicated here"
+  },
+  {
+   "id": "research-uji",
+   "tier": "excluded",
+   "label": "external",
+   "reason": "needs the UJI dataset under research-data/ (licence, never committed), so CI cannot regenerate it",
+   "claims": [
+    "docs/engineering/research/beacon-signal/uji_library_results.json",
+    "docs/engineering/research/beacon-signal/figures/uji_*.png"
+   ]
+  },
+  {
+   "id": "studies",
+   "tier": "excluded",
+   "label": "simulated",
+   "reason": "needs the Swift indooro-replay binary, which is not byte-reproducible (EP-107)",
+   "claims": [
+    "tools/sim-lab/studies/results/*/**"
+   ]
+  },
+  {
+   "id": "ep17-samples",
+   "tier": "excluded",
+   "label": "simulated",
+   "reason": "real-replay output of EP-17 that needs the Swift binary; consumers parse it",
+   "claims": [
+    "admin-ui/src/editor/fixtures/plan-report-ep17-sample.json"
+   ]
+  }
+ ]
+}

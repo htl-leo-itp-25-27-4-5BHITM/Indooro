@@ -18,6 +18,7 @@ struct StoreMapPage: View {
 
     @Environment(AppRouter.self) private var router
     @State private var searchText = ""
+    @State private var targetGuidance = TargetGuidance()
     @State private var showARRoute = false
     @State private var mapScale: Double = 1.0
     @State private var showSettings = false
@@ -173,6 +174,7 @@ struct StoreMapPage: View {
         }
         .onChange(of: shoppingSessionManager.activeListID, initial: false) { _, newValue in
             guard newValue != nil else { return }
+            targetGuidance.end()
             clearSearchAndDismissKeyboard()
             preloadUpcomingSessionUpsells()
         }
@@ -183,6 +185,7 @@ struct StoreMapPage: View {
             preloadUpcomingSessionUpsells()
         }
         .onChange(of: targetProduct, initial: false) { _, newValue in
+            targetGuidance.targetChanged(to: newValue)
             guard newValue == nil else { return }
             searchText = ""
         }
@@ -1055,6 +1058,10 @@ struct StoreMapPage: View {
                 .accessibilityLabel("Ziel entfernen")
             }
 
+            if targetGuidance.isActive(for: target) {
+                targetGuidanceRow(target, shelfText: shelfDescriptor?.primary)
+            }
+
             if let routeOriginText {
                 Text(routeOriginText)
                     .font(.caption)
@@ -1063,9 +1070,16 @@ struct StoreMapPage: View {
 
             HStack(spacing: IndooroTokens.Spacing.value10px) {
                 Button {
-                    startRouteToTarget(target)
+                    if targetGuidance.isActive(for: target) {
+                        withAnimation { targetGuidance.end() }
+                    } else {
+                        startRouteToTarget(target)
+                    }
                 } label: {
-                    Label("Route starten", systemImage: "location.north.circle.fill")
+                    Label(
+                        targetGuidance.isActive(for: target) ? "Route beenden" : "Route starten",
+                        systemImage: targetGuidance.isActive(for: target) ? "stop.circle.fill" : "location.north.circle.fill"
+                    )
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
@@ -1094,6 +1108,33 @@ struct StoreMapPage: View {
         }
         .padding(IndooroTokens.Spacing.value14px)
         .background(MapFloatingSurface(cornerRadius: IndooroTokens.Radius.value22px))
+    }
+
+    /// Visible result of "Route starten": direction arrow, stop text and remaining distance.
+    private func targetGuidanceRow(_ target: Product, shelfText: String?) -> some View {
+        HStack(spacing: IndooroTokens.Spacing.value10px) {
+            Image(systemName: "arrow.up.circle.fill")
+                .font(.system(size: targetIconSize))
+                .foregroundStyle(.white, accent)
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value4px) {
+                Text(TargetGuidance.stopText(productName: target.name, shelfText: shelfText))
+                    .font(.subheadline.weight(.bold))
+                    .fixedSize(horizontal: false, vertical: true)
+
+                targetStatusPill
+            }
+
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("targetGuidance")
+        .onAppear {
+            AccessibilityNotification.Announcement(
+                TargetGuidance.stopText(productName: target.name, shelfText: shelfText)
+            ).post()
+        }
     }
 
     private var trackingModeBinding: Binding<TrackingMode> {
@@ -1264,6 +1305,7 @@ struct StoreMapPage: View {
     private func startRouteToTarget(_ target: Product) {
         beaconManager.setTargetProduct(target)
         targetProduct = target
+        withAnimation { targetGuidance.start(target) }
     }
 
     private var targetStatusPill: some View {

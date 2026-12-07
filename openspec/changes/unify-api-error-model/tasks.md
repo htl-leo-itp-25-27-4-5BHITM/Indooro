@@ -41,6 +41,6 @@
 - [x] 5.1 `cd backend/indooro_server && ./mvnw -B verify`.
 - [x] 5.2 Root: `npm run contract:check && npm run contract:test`; `cd admin-ui && npm test`.
 - [x] 5.3 `npx -y @fission-ai/openspec@1.3.1 validate unify-api-error-model --strict`.
-- [ ] 5.4 Manual proof in the PR description (local backend, `(Lokal: Docker)` only if the stack is started): `curl -s -H 'Accept: application/problem+json' -i localhost:8080/api/mobile/recipes/00000000-0000-0000-0000-000000000000` shows `application/problem+json`, `code` `NOT_FOUND` and the old `error`.
+- [x] 5.4 Manual proof in the PR description (local backend, `(Lokal: Docker)` only if the stack is started): `curl -s -H 'Accept: application/problem+json' -i localhost:8080/api/mobile/recipes/00000000-0000-0000-0000-000000000000` shows `application/problem+json`, `code` `NOT_FOUND` and the old `error`. — lokal ausgeführt 2026-12-07: `curl -s -H 'Accept: application/problem+json' -i localhost:8080/api/mobile/recipes/00000000-0000-0000-0000-000000000000` gegen lokales Backend (`stack.sh backend`): 404, `Content-Type: application/problem+json`, `code` `NOT_FOUND`, `error` "Rezept nicht gefunden."
 - [ ] 5.5 Update `docs/engineering/backlog.yaml` status for EP-50 and `openspec/specs/shared-api` only through the normal archive step; do not edit `openspec/specs/` in this PR except `openapi.yaml`.
 - [ ] 5.6 Archive order: `establish-shared-api-contract` before this change; `openspec validate --all --strict` must pass with both deltas (a MODIFIED header must match the archived requirement text).

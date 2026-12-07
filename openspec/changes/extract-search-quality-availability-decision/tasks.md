@@ -25,7 +25,7 @@
 
 ## 4. Docs and final verification
 
-- [ ] 4.1 Run the whole backend suite as CI does: `cd backend/indooro_server && STORE_ISOLATION_OPENSEARCH_PORT=9201 CI=true ./mvnw -B verify` with OpenSearch and PostgreSQL up (Docker, as in `ci.yaml` job `backend-test`). Quote the counts; a failure caused by the sandbox is named as such. `(Lokal: Docker)` leave unticked, quote output in the PR. in der Cloud ausgeführt (BUILD SUCCESS, Tests run: 1732, Skipped: 2), siehe PR.
+- [x] 4.1 Run the whole backend suite as CI does: `cd backend/indooro_server && STORE_ISOLATION_OPENSEARCH_PORT=9201 CI=true ./mvnw -B verify` with OpenSearch and PostgreSQL up (Docker, as in `ci.yaml` job `backend-test`). Quote the counts; a failure caused by the sandbox is named as such. `(Lokal: Docker)` leave unticked, quote output in the PR. in der Cloud ausgeführt (BUILD SUCCESS, Tests run: 1732, Skipped: 2), siehe PR. — lokal ausgeführt 2026-12-07: `DB_PORT=55434 STORE_ISOLATION_OPENSEARCH_PORT=59201 CI=true ./mvnw -B verify` mit eigenem postgres:16 und opensearch:2.9.0, BUILD SUCCESS, Surefire 2044 Tests 0 Fehler 2 übersprungen, Failsafe 17 Tests 0 Fehler 0 übersprungen (Ports 55434/59201 statt 5432/9201 gewählt)
 - [x] 4.2 Update `docs/engineering/routine/SCENARIO-MATRIX.md` row EP-42 "OpenSearch is not reachable": test file `testsupport/OpenSearchAvailabilityTest.java` and the test names (replaces `partial`).
 - [x] 4.3 `npx -y @fission-ai/openspec@1.3.1 validate extract-search-quality-availability-decision --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
 - [ ] 4.4 (Mensch: Team) Answer the open questions of `design.md` (`@RequiresOpenSearch`, PostgreSQL copies, shared probe).

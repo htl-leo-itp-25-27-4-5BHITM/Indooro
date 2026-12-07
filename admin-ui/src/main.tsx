@@ -1,5 +1,5 @@
 import { initializeTheme, ThemeControl } from "./ThemeControl";
-import { describeError, LoadingState } from "./PageState";
+import { describeError, LoadingState, SignInAgainButton } from "./PageState";
 import "../../design-tokens/dist/admin-ui.css";
 import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -11,6 +11,7 @@ import "./AnchorPrintPage.css";
 import "./RecipesPage.css";
 import "./LegacyEditorRoute.css";
 import { ForbiddenIdentity } from "./ForbiddenIdentity";
+import { pageTitle } from "./pageTitle";
 import { candidateAccess, candidateNavigationPath, visibleRoutes, type CurrentUser } from "./routes";
 import "./style.css";
 
@@ -27,6 +28,7 @@ const ProductsPage = lazy(() => import("./ProductsPage").then((module) => ({ def
 const CategoriesPage = lazy(() => import("./CategoriesPage").then((module) => ({ default: module.CategoriesPage })));
 const SearchIndexPage = lazy(() => import("./SearchIndexPage").then((module) => ({ default: module.SearchIndexPage })));
 const AccessAssignmentsPage = lazy(() => import("./AccessAssignmentsPage").then((module) => ({ default: module.AccessAssignmentsPage })));
+const AuditLogPage = lazy(() => import("./AuditLogPage").then((module) => ({ default: module.AuditLogPage })));
 const EditorRoute = lazy(() => import("./EditorRoute").then((module) => ({ default: module.EditorRoute })));
 const LegacyEditorRoute = lazy(() => import("./LegacyEditorRoute").then((module) => ({ default: module.LegacyEditorRoute })));
 const RecipesPage = lazy(() => import("./RecipesPage").then((module) => ({ default: module.RecipesPage })));
@@ -56,6 +58,9 @@ function AdminCandidate() {
   }, [revision]);
 
   const access = user ? candidateAccess(window.location.pathname, user.role, new URLSearchParams(window.location.search).get("storeId"), user.scope?.storeId) : null;
+  useEffect(() => {
+    document.title = pageTitle(window.location.pathname, loading ? "loading" : error ? (error.kind === "unauthorized" || error.kind === "forbidden" ? error.kind : "profile-error") : access === "forbidden" || access === "missing" ? access : "ready");
+  }, [loading, error, access]);
   const navigation = user ? visibleRoutes(user.role).map((route) => ({ route, href: candidateNavigationPath(route, user) })) : [];
   const currentPath = window.location.pathname.replace(/\/$/, "");
   const currentNavigation = navigation.find(({ href }) => {
@@ -86,8 +91,9 @@ function AdminCandidate() {
             <h1>{error.kind === "unauthorized" ? "Sitzung abgelaufen" : error.kind === "forbidden" ? "Zugriff verweigert" : "Profil nicht verfügbar"}</h1>
             <p>{describeError(error)}</p>
             {error.kind !== "unauthorized" && <button type="button" className="button primary" onClick={() => setRevision((value) => value + 1)}>Erneut versuchen</button>}
+            {error.kind === "unauthorized" && error.status === null && <SignInAgainButton />}
             {error.kind === "forbidden" && <ForbiddenIdentity api={api} />}
-            <a href="/admin/">{error.kind === "unauthorized" ? "Erneut anmelden" : "Zur bisherigen Administration"}</a>
+            {!(error.kind === "unauthorized" && error.status === null) && <a href="/admin/">{error.kind === "unauthorized" ? "Erneut anmelden" : "Zur bisherigen Administration"}</a>}
           </section>}
           {user && access === "forbidden" && <section role="alert" className="notice"><h1>Zugriff verweigert</h1><p>Für diesen Bereich fehlt die Berechtigung.</p></section>}
           {user && access === "missing" && <section role="alert" className="notice"><h1>Seite nicht gefunden</h1><p>Diese Seite gibt es nicht.</p><a className="button primary" href="/admin/next/">Zur Übersicht</a></section>}
@@ -113,6 +119,7 @@ function AdminCandidate() {
             : window.location.pathname.includes("/search-index") ? <SearchIndexPage api={api} user={user} />
             : window.location.pathname.includes("/server-logs") ? <DiagnosticsPage api={api} user={user} />
             : window.location.pathname.includes("/access") ? <AccessAssignmentsPage api={api} user={user} />
+            : window.location.pathname.includes("/audit") ? <AuditLogPage api={api} user={user} />
             : <Dashboard api={api} user={user} />)}
           </Suspense>
         </main>

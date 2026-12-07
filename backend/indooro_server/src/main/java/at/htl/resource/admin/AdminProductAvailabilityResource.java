@@ -6,6 +6,7 @@ import at.htl.admin.service.AdminAccessService;
 import at.htl.admin.service.AuditLogService;
 import at.htl.admin.util.AuditEntityIds;
 import at.htl.model.Product;
+import at.htl.resource.CatalogBulkWriteException;
 import at.htl.service.CatalogBulkResult;
 import at.htl.service.CatalogStoreResolver;
 import at.htl.service.CatalogStoreResolver.CatalogStoreException;
@@ -91,20 +92,20 @@ public class AdminProductAvailabilityResource {
                                     @QueryParam("storeCode") String storeCode,
                                     List<AvailabilityItem> items) {
         if (isBlank(storeId) && isBlank(storeCode)) {
-            return error(Response.Status.BAD_REQUEST, CatalogStoreResolver.MISSING_STORE);
+            throw new ApiException(ApiErrorCode.STORE_REQUIRED, CatalogStoreResolver.MISSING_STORE, Response.Status.BAD_REQUEST);
         }
         ResolvedStore store;
         try {
             store = storeResolver.require(storeId, storeCode);
         } catch (CatalogStoreException exception) {
-            return error(Response.Status.BAD_REQUEST, exception.getMessage());
+            throw new ApiException(ApiErrorCode.BAD_REQUEST, exception.getMessage(), Response.Status.BAD_REQUEST);
         }
         adminAccessService.requireStoreAccess(store.id());
         if (items == null || items.isEmpty()) {
-            return error(Response.Status.BAD_REQUEST, "Produktliste ist erforderlich.");
+            throw new ApiException(ApiErrorCode.BAD_REQUEST, "Produktliste ist erforderlich.", Response.Status.BAD_REQUEST);
         }
         if (items.size() > ProductBulkService.MAX_PRODUCTS_PER_REQUEST) {
-            return error(Response.Status.BAD_REQUEST, ProductBulkService.TOO_MANY_PRODUCTS);
+            throw new ApiException(ApiErrorCode.BAD_REQUEST, ProductBulkService.TOO_MANY_PRODUCTS, Response.Status.BAD_REQUEST);
         }
         legacyDocumentGuard.requireNoLegacyDocuments(store.storeCode());
 
@@ -243,7 +244,7 @@ public class AdminProductAvailabilityResource {
                         : new CatalogBulkResult.Row(i + 1, sentAs[i], "unknown",
                                 "OpenSearch nicht erreichbar; nichts gespeichert oder Zustand unklar. Anfrage kann wiederholt werden."));
             }
-            return Response.status(Response.Status.SERVICE_UNAVAILABLE).entity(CatalogBulkResult.fromRows(rows)).build();
+            throw new CatalogBulkWriteException(CatalogBulkResult.fromRows(rows), exception);
         }
     }
 
@@ -267,10 +268,6 @@ public class AdminProductAvailabilityResource {
 
     private static String fail(String code, String text) {
         return code + ": " + text;
-    }
-
-    private Response error(Response.Status status, String message) {
-        return Response.status(status).type(MediaType.APPLICATION_JSON).entity(Map.of("error", message)).build();
     }
 
     private static boolean isBlank(String value) {

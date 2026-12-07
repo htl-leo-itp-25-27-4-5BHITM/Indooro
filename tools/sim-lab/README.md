@@ -112,6 +112,17 @@ rule: [`docs/EXTERNAL_DATA.md`](docs/EXTERNAL_DATA.md). Dataset tests need no da
 tests marked `dataset` run only when the files exist locally. With the converted UJI evaluation units and `indooro-replay`,
 `simlab benchmark run --suite external-static --dataset uji-ble-db --out DIR` writes an `origin: external` static-point result.
 
+## Generated outputs and the regeneration gate
+
+Every committed file that a generator writes is registered in [`generated-outputs.json`](generated-outputs.json) as `pr`
+(regenerated and compared on pull requests: the corpus layouts `gen-a/b/c` and their planner plans), `slow` (the beacon-signal
+research run, about 11 minutes, nightly and on research changes; the JSON is compared, the figures are `excluded` because font rendering differs between machines), `covered` (an existing test regenerates and compares it) or
+`excluded` (needs external data or the Swift binary, with a reason). Workflow: `.github/workflows/simulated-outputs.yaml`. To
+reproduce a failure locally, in the pinned environment (`pip install -c tools/sim-lab/constraints.txt -e "tools/sim-lab[dev,experiments]"`):
+`python scripts/ci/check_simulated_outputs.py --tier pr` (or `--tier slow`, `--check-register`, `--list`); it never rewrites a
+committed file, and `--regenerate <id>` is for a human who then reviews the diff. Every output named there is **simulated**
+(or `external`); none is a measurement by the Indooro team.
+
 ## Research prototypes
 
 `indooro_sim/estimators.py`, `indooro_sim/metrics.py` and `experiments/` are research prototypes from the sprint

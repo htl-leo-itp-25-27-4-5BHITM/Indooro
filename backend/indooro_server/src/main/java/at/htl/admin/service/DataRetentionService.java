@@ -56,11 +56,14 @@ public class DataRetentionService {
      * Opt-in: anonymisiert die Akteure von Audit-Eintraegen, die aelter als {@code days} Tage sind und nicht von
      * {@code SYSTEM} stammen (Label wird {@link RetentionPolicy#ANONYMISED}, Subject NULL). Bei {@code USER_ACCESS}
      * werden zusaetzlich Vorher-/Nachher-JSON geleert und die Zusammenfassung auf die Aktion reduziert. Zeilen werden
-     * nie geloescht. Rueckgabe: Summe der Zeilen beider Anweisungen. Ein zweiter Lauf aendert nichts.
+     * nie geloescht; der Trigger von {@code audit_logs} laesst dafuer nur diese Spalten zu. Rueckgabe: Summe der Zeilen beider Anweisungen. Ein zweiter Lauf aendert nichts.
      */
     @Transactional
     public long anonymiseAuditActors(Instant now, int days) {
         Instant cutoff = now.minus(Duration.ofDays(days));
+        // audit_logs is append-only (guard trigger of change add-admin-audit-log); this transaction may rewrite only
+        // actor and content columns. The setting ends with the transaction.
+        entityManager.createNativeQuery("select set_config('indooro.audit_anonymise', 'on', true)").getSingleResult();
         long actors = entityManager.createQuery("""
                         update AuditLogEntity a set a.actorLabel = :marker, a.actorSubject = null
                         where a.createdAt < :cutoff and (a.actorRole is null or a.actorRole <> 'SYSTEM')
