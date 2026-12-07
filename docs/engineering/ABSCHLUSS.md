@@ -4,43 +4,28 @@ Stand: 7. Dezember 2026. Für Erik und das Team, ohne Vorwissen über die letzte
 
 Dieser Bericht erklärt, was in den letzten Tagen an Indooro gebaut wurde, wozu es dient, wie man es benutzt und was noch fehlt. Alle Bilder stammen aus echten Läufen des Stands, der auf `main` geht (Pull Requests #611 und #614, beide auf `main`; die Bilder von Karte, Suche, Route, Tour, Layout-Editor und Produkten zeigen den Stand von #614 mit den Fehlerbehebungen), mit dem ausgedachten Beispielmarkt **DEMO-MITTE**. Es sind keine echten Kundendaten und keine Zugangsdaten zu sehen. Wo etwas nur simuliert oder noch nicht geprüft ist, steht das ausdrücklich dabei.
 
-## 0. LeoCloud ausrollen (Erik, etwa 15 Minuten)
+## 0. LeoCloud: ausgerollt am 7. Dezember 2026
 
-Das ist der erste Schritt nach der Rückkehr. Der neue Stand liegt auf `main`, läuft aber noch **nicht** auf LeoCloud: Dort läuft das Image `308cd08` vom 18. November. Ein Merge auf `main` baut nur ein neues Image (Tags `<commit>` und `latest`); der Cluster nutzt einen festen Tag und zieht nichts selbst nach. Erst der Befehl in Schritt 6 schaltet um.
+Der neue Stand läuft auf LeoCloud mit dem Image `907fce8` (#614 auf `main`, alle Workflows auf `main` grün; Admin E2E brauchte einen zweiten Lauf wegen Maven Central HTTP 429, kein Code-Fehler). Ausgerollt hat die Hauptsitzung gegen 22:35 Uhr, Erik hat den Zugriff mit `kubectl` freigegeben. Vorher lief `308cd08` vom 18. November.
 
-> **Stand 7. Dezember, 22:20:** Auf `main` liegt mit #614 (`907fce8`) der neue Stand. Die CI auf `main` ist dafür gelaufen und baut das Backend-Image mit dem Tag `907fce8` (Schritt 1 prüft, dass es da ist). #611 (`7ac5320`) davor hat kein Image, weil seine automatische Squash-Nachricht alte „[skip ci]“-Zeilen enthielt. Ausführen im Repo-Ordner auf dem Mac mit LeoCloud-Zugang (`kubectl config current-context` zeigt `leocloud`). In keinem Schritt werden Passwörter eingegeben oder angezeigt.
+| Schritt | Ergebnis |
+|---|---|
+| Datenbank vorher | Flyway-Version 20; 8 Stores, 34 Beacons, 22 Layout-Versionen, 168 Audit-Einträge |
+| Backup | `backups/2026-12-07-indooro.dump` im Haupt-Checkout (129 846 Byte, SHA-256 `3c0de458…e395`, `pg_restore --list` zeigt 42 Tabellen); dazu `backups/2026-12-07-products-all.ndjson` (vollständiger Export aus OpenSearch: 153 Produkte ohne Store-Zuordnung, dazu 205, 74 und 205 je Markt) und `2026-12-07-products.ndjson` |
+| Umschalten | `kubectl set image` auf `:907fce8`, „successfully rolled out“ |
+| Migrationen | „Successfully applied 6 migrations … now at version v28“ (V21, V22, V25, V26, V27, V28), keine ERROR-Zeile |
+| Datenbank nachher | Flyway-Version 28, alle Zeilenzahlen unverändert |
+| Smoke-Check | `/q/health/live` 200, `/q/health/ready` 200, `/admin/next/` 302 (Weiterleitung zum Login), `/showcase/` 200; `pilot_smoke.py` gegen Markt SPAR-Leonding-002 mit „milch“: Ergebnis OK, Exit 0 |
+| Protokoll | Tag in `k8s/backend.yaml` und Zeile in `docs/pilot-readiness/operations/RELEASES.md` |
 
-```bash
-NS=student-it220209
-IMG=ghcr.io/htl-leo-itp-25-27-4-5bhitm/indooro-backend-v2
-BASE=https://it220209.cloud.htl-leonding.ac.at
-TAG=907fce8
-```
+**Noch von Hand zu tun (Erik):**
 
-1. **Tag prüfen.** `git fetch origin && git rev-parse --short=7 origin/main` muss `907fce8` ausgeben (oder einen neueren Stand, dann diesen Tag nehmen), und `docker manifest inspect $IMG:$TAG >/dev/null && echo "Image vorhanden"` muss „Image vorhanden“ zeigen. Fehlt das Image, ist die CI auf `main` noch nicht fertig: warten.
-2. **Datenbank-Stand lesen.**
-   `kubectl -n $NS exec deploy/postgres -- sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At -c "select max(version) from flyway_schema_history where success"'`
-   Erwartet: `20`. Zeigt es eine höhere Zahl, war schon jemand anderes am Werk: stoppen und klären.
-3. **Datenmenge notieren.** Derselbe Befehl mit `-c "select count(*) from stores" -c "select count(*) from beacons" -c "select count(*) from layout_versions" -c "select count(*) from audit_logs"`. Die Zahlen nach dem Rollout müssen gleich oder größer sein.
-4. **Backup.** `python3 scripts/ops/backup_postgres.py --namespace $NS` schreibt `backups/<Zeit>.dump` (Custom-Format von `pg_dump`) und prüft die Dateikennung selbst. Dazu `python3 scripts/ops/export_products.py --base-url $BASE` (Produkte liegen im Suchindex OpenSearch, nicht in Postgres; diese Datei sichert sie). Erfolg: Exit-Code 0, Datei größer als 0 Byte.
-5. **Backup prüfen.** `docker run --rm -v "$PWD/backups:/b" postgres:16-alpine pg_restore --list /b/<Datei>.dump | grep -c TABLE` muss eine Zahl über 20 ausgeben (die Tabellen der Datenbank). Danach die Datei zusätzlich außerhalb des Laptops ablegen.
-6. **Rollback-Punkt notieren und umschalten.**
-   `kubectl -n $NS get deployment indooro-backend -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'` (zeigt `…:308cd08`), dann
-   `kubectl -n $NS set image deployment/indooro-backend indooro-backend=$IMG:$TAG` und
-   `kubectl -n $NS rollout status deployment/indooro-backend --timeout=300s`. Erfolg: „successfully rolled out“. Der Pod braucht etwa eine Minute.
-7. **Migrationen beobachten.** `kubectl -n $NS logs deployment/indooro-backend --tail=300 | grep -i -E "flyway|migrat|error"`. Erwartet: „Successfully applied 6 migrations … now at version v28“ (V21, V22, V25, V26, V27, V28) und kein ERROR. Schritt 2 noch einmal: jetzt `28`.
-8. **Smoke-Check.**
-   `curl -s -o /dev/null -w "%{http_code}\n" $BASE/q/health/live` → `200`;
-   `curl -s -o /dev/null -w "%{http_code}\n" $BASE/admin/next/` → `302` (Weiterleitung zum Login);
-   `python3 scripts/ops/pilot_smoke.py $BASE <storeId> milch` → Exit 0 (die `storeId` steht in der Admin-Seite „Pilot-Bereitschaft“).
-   Im Browser: Admin anmelden, Stores öffnen (ein Markt ist sichtbar), Abmelden. `$BASE/showcase/` öffnen: das „g“ in „Auf direktem Weg.“ ist ganz zu sehen.
-9. **Keycloak-Rollen.** In der Keycloak-Verwaltung, Realm `indooro`, die Realm-Rollen `store-editor` und `store-viewer` anlegen (neu in diesem Stand, ein bestehender Realm übernimmt sie nicht von selbst).
-10. **Protokoll.** Tag in `k8s/backend.yaml` auf `$TAG` setzen (kleiner PR) und eine Zeile in `docs/pilot-readiness/operations/RELEASES.md` (Datum, Tag, Backup-Datei, Smoke-Ergebnis).
+1. **Keycloak-Rollen.** In der Keycloak-Verwaltung, Realm `indooro`, die Realm-Rollen `store-editor` und `store-viewer` anlegen. Sie sind neu in diesem Stand; ein bestehender Realm übernimmt sie nicht von selbst. Der Versuch mit `kcadm` im Pod scheiterte an der Anmeldung; Zugangsdaten wurden bewusst nicht gesucht.
+2. **Backup vom Laptop kopieren.** Die Dateien aus `backups/` zusätzlich außerhalb des Laptops ablegen.
+3. **Browser-Prüfung.** `https://it220209.cloud.htl-leonding.ac.at/admin/next/` öffnen, als Admin anmelden, Stores öffnen (ein Markt ist sichtbar), abmelden. `…/showcase/` öffnen: das „g“ in „Auf direktem Weg.“ ist ganz zu sehen.
 
-**Wenn etwas schiefgeht (Schritt 6 bis 8 rot):** Zuerst Logs sichern (`kubectl -n $NS logs deployment/indooro-backend --tail=500 > backups/incident.log`), dann zurück:
-`kubectl -n $NS set image deployment/indooro-backend indooro-backend=$IMG:308cd08` und `kubectl -n $NS rollout status deployment/indooro-backend --timeout=300s`. Die neuen Migrationen fügen nur Tabellen, Spalten und Prüfregeln hinzu; das alte Image läuft darauf weiter. Nur wenn Daten beschädigt sind: Backup aus Schritt 4 nach `docs/pilot-readiness/operations/BACKUP_RESTORE.md` zurückspielen.
-
-Warum das nicht schon passiert ist: Die Sicherheitsprüfung des ausführenden KI-Agenten hat jeden Zugriff auf die Produktiv-Datenbank abgelehnt, auch Schritt 2 und das Backup. Das ist so gewollt; ohne Backup wird nicht ausgerollt.
+**Zurück auf den alten Stand, falls nötig:** Zuerst Logs sichern (`kubectl -n student-it220209 logs deployment/indooro-backend --tail=500 > backups/incident.log`), dann
+`kubectl -n student-it220209 set image deployment/indooro-backend indooro-backend=ghcr.io/htl-leo-itp-25-27-4-5bhitm/indooro-backend-v2:308cd08` und `kubectl -n student-it220209 rollout status deployment/indooro-backend --timeout=300s`. Die neuen Migrationen fügen nur Tabellen, Spalten und Prüfregeln hinzu; das alte Image läuft darauf weiter. Nur wenn Daten beschädigt sind: das Backup nach `docs/pilot-readiness/operations/BACKUP_RESTORE.md` zurückspielen.
 
 ## Begriffe, die immer wieder vorkommen
 
@@ -292,8 +277,8 @@ Nach Wichtigkeit. Zeiten sind Schätzungen.
 
 | # | Aufgabe | Wer | Zeit | Warum nur ihr |
 |---|---|---|---|---|
-| 0 | **#614 auf `main` – erledigt.** Der Check `test-inventory` war rot, weil die Positionierungs-Studie auf `main` nur noch als Squash-Commit existiert. Lösung ohne Abschwächen: Der Test prüft dann dieselben 6 Studien-Commits auf `origin/eng/integration` und schlägt fehl, wenn die Historie fehlt. Gemergt als `907fce8` mit eigener Nachricht, CI auf `main` gestartet. Nichts mehr zu tun. | – | – | erledigt |
-| 1 | **LeoCloud ausrollen** nach Abschnitt 9.3 (Backup, Image setzen, Smoke-Check). | Erik | 30 min | Die Sicherheitsprüfung dieses Agenten hat jeden Zugriff auf die Produktiv-Datenbank abgelehnt (auch nur lesend). Das ist richtig so; es braucht einen Menschen mit LeoCloud-Zugang. |
+| 0 | **#614 auf `main` – erledigt.** Der Check `test-inventory` war rot, weil die Positionierungs-Studie auf `main` nur noch als Squash-Commit existiert. Lösung ohne Abschwächen: Der Test prüft dann dieselben 6 Studien-Commits auf `origin/eng/integration` und schlägt fehl, wenn die Historie fehlt. Gemergt als `907fce8` mit eigener Nachricht, alle Workflows auf `main` grün. Nichts mehr zu tun. | – | – | erledigt |
+| 1 | **LeoCloud ausrollen – erledigt am 7. Dezember.** Image `907fce8`, Flyway 20 → 28, Backup vorher, Smoke-Check grün (Abschnitt 0). Offen davon nur: Backup zusätzlich außerhalb des Laptops ablegen und Admin-Anmeldung im Browser prüfen (Abschnitt 0). | Erik | 10 min | Ausgerollt von der Hauptsitzung mit Eriks Freigabe für `kubectl`. |
 | 2 | **Keycloak auf LeoCloud: Rollen `store-editor` und `store-viewer` anlegen** (Realm `indooro`, Realm-Rollen). Steht in `k8s/keycloak-realm-prod.json`, ein bestehender Realm übernimmt neue Rollen aber nicht von selbst. | Erik | 5 min | Admin-Zugang zu Keycloak. |
 | 3 | **Messtag am Mittwoch** nach Abschnitt 8. | Team | 2–3 h | Echte Beacons, echtes iPhone. |
 | 4 | Debug-App für den Messtag auf das Mess-iPhone installieren (Xcode, Debug-Build). | Erik | 20 min | Gerät und Signatur. |
@@ -456,7 +441,7 @@ Siehe Abschnitt 0 am Anfang dieses Berichts. Ausführlich: `docs/pilot-readiness
 ### 10.1 Vorbereitung am Vortag
 
 - **Hauptweg: lokal auf dem Demo-Mac.** Genau so wurde das Drehbuch heute durchgespielt. Am Vortag auf dem Demo-Mac Abschnitt 9.1 komplett durchlaufen (`up`, Admin packen, `backend`, `seed`), DEMO-MITTE freigeben, App einmal im Simulator starten. Am Demotag nur `scripts/dev/stack.sh up` und `scripts/dev/stack.sh backend` starten; die Daten bleiben erhalten.
-- **Nach dem Rollout zusätzlich: LeoCloud.** Wenn Abschnitt 0 erledigt ist, denselben Ablauf mit `https://it220209.cloud.htl-leonding.ac.at/admin/next/` zeigen. Dort muss ein Markt mit Plan, Produkten und Beacons angelegt und freigegeben sein (von Hand im Admin; das Seed-Skript ist nur für lokal gedacht). Die App braucht dafür einen Release-Build oder `INDOORO_API_BASE_URL` auf LeoCloud.
+- **Nach dem Rollout zusätzlich: LeoCloud.** Seit 7. Dezember läuft dort der neue Stand (Abschnitt 0). Denselben Ablauf mit `https://it220209.cloud.htl-leonding.ac.at/admin/next/` zeigen. Dort muss ein Markt mit Plan, Produkten und Beacons angelegt und freigegeben sein (von Hand im Admin; das Seed-Skript ist nur für lokal gedacht). Die App braucht dafür einen Release-Build oder `INDOORO_API_BASE_URL` auf LeoCloud.
 - Browser: ein Fenster mit `…/admin/next/` angemeldet als Admin, zweites Fenster ist der Simulator (iPhone 17 Pro o. ä.). Bildschirm auf 1440×900 oder größer, Darstellung hell.
 - Test-Produkt für die Suche: **Vanillepudding** (liegt im Regal „Joghurt und Desserts“).
 - Einkaufsliste in der App vorher leeren (Einkaufen → „…“), damit der Ablauf sauber beginnt.
@@ -543,7 +528,7 @@ Erik hat Entscheidungen am 6. Dezember delegiert. Jede mit einem Satz Begründun
 
 - **Ein Pull Request nach `main` statt mehrerer je Bereich (#611):** Die Bereiche hängen voneinander ab; nur so prüft die CI genau den Stand, der auf `main` landet.
 - **Simulationsergebnisse `tools/sim-lab/studies/results` bleiben auf `main`:** Es sind dokumentierte Ergebnisse, deren Herkunft eine CI-Prüfung kontrolliert, keine losen Rohdaten (824 KB).
-- **Migration V23 heißt jetzt V28:** V25 bis V27 waren früher auf `eng/integration`; eine Datenbank, die diese schon hatte, startete mit V23 nicht mehr. LeoCloud (V20) ist davon nicht betroffen.
+- **Migration V23 heißt jetzt V28:** V25 bis V27 waren früher auf `eng/integration`; eine Datenbank, die diese schon hatte, startete mit V23 nicht mehr. LeoCloud (vorher V20) war davon nicht betroffen und steht jetzt auf V28.
 - **Geparkte Planungen nicht auf `main`:** `openspec list` soll dort nur echte offene Arbeit zeigen.
 - **#497 und #512 geschlossen:** Ihre eigenen Abnahmetests schlagen fehl; Kriterien wurden nicht aufgeweicht.
 - **#588 geschlossen:** Offline-Erkennung war nicht end-to-end verdrahtet.
