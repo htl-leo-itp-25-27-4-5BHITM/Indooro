@@ -100,16 +100,24 @@ public struct ProductCollectionEndpoint: Endpoint {
 /// `GET /products/by-ids?ids=3,7[&storeId][&storeCode]` (EP-44): Produkte zu Listenartikeln, hoechstens 100 Ids.
 /// Ids werden dedupliziert und aufsteigend sortiert; fehlende Produkte fehlen in der Antwort.
 /// Die Antwort kommt als `RawJSON` (tolerante Dekodierung wie `ProductCollectionEndpoint`).
+/// Mehr als 100 verschiedene Ids lassen `init` mit `IDLimitError.tooManyIDs` fehlschlagen (kein Absturz);
+/// Aufrufer teilen vorher mit `ShoppingListRefresh.batches` auf.
 public struct ProductsByIdsEndpoint: Endpoint {
+    public enum IDLimitError: Error, Equatable, Sendable {
+        case tooManyIDs(count: Int, max: Int)
+    }
+
     public typealias Response = RawJSON
     public static let maxIDs = 100
     public let ids: [Int]
     public let storeID: UUID?
     public let storeCode: String?
 
-    public init(ids: [Int], storeID: UUID? = nil, storeCode: String? = nil) {
+    public init(ids: [Int], storeID: UUID? = nil, storeCode: String? = nil) throws {
         let distinct = Array(Set(ids)).sorted()
-        precondition(distinct.count <= Self.maxIDs, "by-ids accepts at most \(Self.maxIDs) ids; callers batch")
+        guard distinct.count <= Self.maxIDs else {
+            throw IDLimitError.tooManyIDs(count: distinct.count, max: Self.maxIDs)
+        }
         self.ids = distinct
         self.storeID = storeID
         self.storeCode = storeCode
