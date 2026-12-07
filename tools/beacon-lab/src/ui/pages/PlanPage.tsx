@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { Beacon, DataIssue, FloorPlan, MapScale } from "../../core/types";
 import { floorPlanFromIndooroLayout } from "../../data/layout";
 import { FloorPlanMap } from "../../map";
@@ -25,10 +25,16 @@ export function PlanPage() {
   const [pending, setPending] = useState<{ plan: FloorPlan; beacons: Beacon[] } | null>(null);
   const [importIssues, setImportIssues] = useState<DataIssue[]>([]);
 
-  useEffect(() => {
+  // Re-sync the local edit state only when the stored campaign data actually changes (e.g. after a save or import).
+  // This is done during render instead of in an effect: a mount-time effect runs after first paint and would
+  // overwrite an edit the user already made (toggle clicked before the effect flushed), which made the scale
+  // confirmation silently revert under load.
+  const [synced, setSynced] = useState({ beacons: campaign.beacons, scale: plan.scale });
+  if (synced.beacons !== campaign.beacons || synced.scale !== plan.scale) {
+    setSynced({ beacons: campaign.beacons, scale: plan.scale });
     setBeacons(campaign.beacons);
-    setScale(campaign.floorPlan.scale);
-  }, [campaign.beacons, campaign.floorPlan.scale]);
+    setScale(plan.scale);
+  }
 
   const dirty = useMemo(() => JSON.stringify(beacons) !== JSON.stringify(campaign.beacons), [beacons, campaign.beacons]);
   const scaleDirty = useMemo(() => JSON.stringify(scale) !== JSON.stringify(plan.scale), [scale, plan.scale]);
