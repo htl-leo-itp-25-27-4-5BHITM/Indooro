@@ -493,3 +493,5 @@ NOTE  2026-12-07T03:09Z queue ideas EP-137..EP-145 merged (#538 [skip ci]), all 
 CLAIM 2026-12-07T03:09Z label-lab-aisle-figure-in-csv-export(EP-137, planning) session_01HmikhP6jqYiawLid3xN1E8
 CLAIM 2026-12-07T03:09Z check-corpus-planner-plans-are-regenerated(EP-139, planning) session_01HmikhP6jqYiawLid3xN1E8
 CLAIM 2026-12-07T03:09Z EP-144 + EP-145 as support test PRs (matrix partial rows EP-112, EP-85; tests only, rule 3e) session_01HmikhP6jqYiawLid3xN1E8
+MERGE-READY 2026-12-07T03:15Z 525 (EP-119; reviewed approve, CI backend-test green after each integration merge; final run on 2401e8b0 pending; merges in the 03:30Z slot)
+NOTE  2026-12-07T03:15Z for all writers: after #525 merges, ServiceProbeGuardTest fails on any src/test class that opens its own socket (inline isReachable / new Socket). New OpenSearch tests call OpenSearchAvailability.probe(port), Postgres tests ServiceProbe.isReachable(host, port, 1000). Already converted in #525: CompoundWordListIndexVersionTest (#527). Open PR #371 (EP-48) adds *PostgresIT files: convert before its merge
