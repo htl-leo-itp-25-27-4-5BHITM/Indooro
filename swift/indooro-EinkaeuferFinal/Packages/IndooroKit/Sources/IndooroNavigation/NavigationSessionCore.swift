@@ -177,8 +177,8 @@ public struct NavigationSessionCore {
     private var needsRoute = false
     private let routeConfig: RouteStabilityConfig
     private let confidenceConfig: ConfidenceConfig
-    private let qualityConfig: NavigationQualityConfig
-    private let aisleLookup: NavigationAisleLookup?
+    private var qualityConfig: NavigationQualityConfig
+    private var aisleLookup: NavigationAisleLookup?
 
     // Positionsqualitaet und Gang (use-aisle-confidence-in-navigation). Ohne Qualitaetseingang bleibt alles aus.
     private var qualityMachine: PositionQualityMachine
@@ -210,6 +210,23 @@ public struct NavigationSessionCore {
         self.aisleLookup = aisleLookup
         qualityMachine = PositionQualityMachine(config: qualityConfig)
         aisleTracker = AisleTracker(config: qualityConfig)
+    }
+
+    /// Stellt Qualitaetskonfiguration und Gang-Lookup zur Laufzeit um (DEBUG-Schalter der App). Setzt den Automaten, den
+    /// Gang-Tracker und die Off-Route-Evidenz zurueck; Ziel, Route und Position bleiben. Ohne Qualitaetstick danach
+    /// wieder der alte Pfad (`qualityActive == false`).
+    public mutating func configureQuality(_ config: NavigationQualityConfig, aisleLookup: NavigationAisleLookup?) {
+        qualityConfig = config
+        self.aisleLookup = aisleLookup
+        qualityMachine = PositionQualityMachine(config: config)
+        aisleTracker = AisleTracker(config: config)
+        qualityActive = false
+        qualityDriven = false
+        lastQuality = nil
+        posteriorSuspended = false
+        suspendAgreeSince = nil
+        conflict = nil
+        awayHistory.removeAll()
     }
 
     // MARK: - Positionsqualitaet (abgeleitete Werte)

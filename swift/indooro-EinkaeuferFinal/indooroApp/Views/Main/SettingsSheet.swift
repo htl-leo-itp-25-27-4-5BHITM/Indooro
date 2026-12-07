@@ -13,6 +13,9 @@ struct SettingsSheet: View {
     var onClearDebugLog: () -> Void = {}
 
     @AppStorage(AppEnvironment.profileOverrideKey) private var profileOverride = ""
+    /// DEBUG: Positionierungsstrategie und Gangvertrauen zur Laufzeit; Standard „Trilateration“ und aus.
+    @AppStorage(AppEnvironment.positioningStrategyOverrideKey) private var positioningStrategyOverride = ""
+    @AppStorage(AppEnvironment.aisleConfidenceOverrideKey) private var aisleConfidenceOverride = false
     @Environment(\.dismiss) private var dismiss
     #if DEBUG
     @ObservedObject private var recorder = NavigationRecorder.shared
@@ -119,6 +122,15 @@ struct SettingsSheet: View {
                         Text("Pilot").tag("pilot")
                         Text("Vollständig").tag("full")
                     }
+                    Picker("Positionierung", selection: $positioningStrategyOverride) {
+                        Text("Standard (Trilateration)").tag("")
+                        ForEach(PositioningStrategyRegistry.shared.appSelectableIDs.filter { $0 != .trilateration }, id: \.self) { id in
+                            Text(PositioningStrategyRegistry.shared.label(for: id) ?? id.rawValue).tag(id.rawValue)
+                        }
+                    }
+                    .accessibilityIdentifier("settings.debug.positioningStrategy")
+                    Toggle("Gangvertrauen (Test)", isOn: $aisleConfidenceOverride)
+                        .accessibilityIdentifier("settings.debug.aisleConfidence")
                     Toggle("Messungen aufzeichnen", isOn: Binding(
                         get: { recorder.isRecording },
                         set: { $0 ? recorder.start() : recorder.stop() }

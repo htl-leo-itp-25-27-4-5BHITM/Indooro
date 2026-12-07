@@ -67,7 +67,7 @@ final class GridBayesConfigTests: XCTestCase {
         XCTAssertEqual(StabilizedNavigationConfig.default.positioningStrategy, .trilateration)
         XCTAssertEqual(PositioningStrategyID.resolve(), .trilateration)
         XCTAssertEqual(PositioningStrategyID.resolveForApp().id, .trilateration)
-        XCTAssertEqual(PositioningStrategyRegistry.shared.appSelectableIDs, [.trilateration])
+        XCTAssertEqual(PositioningStrategyRegistry.shared.appSelectableIDs, [.trilateration, .gridBayes])
         XCTAssertEqual(StabilizedNavigationConfig().gridBayes, GridBayesConfig())
     }
 

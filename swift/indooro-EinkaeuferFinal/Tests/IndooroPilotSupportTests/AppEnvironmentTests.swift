@@ -53,6 +53,32 @@ final class AppEnvironmentTests: XCTestCase {
         XCTAssertEqual(resolved.id, .trilateration)
         XCTAssertEqual(resolved.warning, "positioning strategy weightedCentroid is reference-only, using trilateration")
     }
+    func testSettingsOverrideSelectsGridBayesOnlyInDebugAndEmptyKeepsDefault() {
+        let chosen = AppEnvironment.resolvePositioningStrategy(
+            infoValue: nil, environment: [:], isDebugBuild: true, override: "gridBayes"
+        )
+        XCTAssertEqual(chosen.id.rawValue, "gridBayes")
+        XCTAssertNil(chosen.warning)
+        // Release builds never read the settings value.
+        let release = AppEnvironment.resolvePositioningStrategy(
+            infoValue: nil, environment: [:], isDebugBuild: false, override: "gridBayes"
+        )
+        XCTAssertEqual(release.id, .trilateration)
+        // Empty (the "Standard" entry) and unset give the legacy default.
+        for value in ["", "  ", nil] as [String?] {
+            XCTAssertEqual(
+                AppEnvironment.resolvePositioningStrategy(infoValue: nil, environment: [:], isDebugBuild: true, override: value).id,
+                .trilateration
+            )
+        }
+        // The settings value wins over the DEBUG environment variable.
+        XCTAssertEqual(
+            AppEnvironment.resolvePositioningStrategy(
+                infoValue: nil, environment: ["INDOORO_POSITIONING_STRATEGY": "gridBayes"], isDebugBuild: true, override: "trilateration"
+            ).id,
+            .trilateration
+        )
+    }
     func testArrivalTuningAcceptsOnlyPositiveFiniteNumbers() {
         XCTAssertEqual(AppEnvironment.parsePositiveSetting("2.5"), 2.5)
         XCTAssertEqual(AppEnvironment.parsePositiveSetting(" 4 "), 4)

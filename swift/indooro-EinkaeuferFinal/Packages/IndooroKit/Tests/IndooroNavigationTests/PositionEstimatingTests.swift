@@ -79,7 +79,7 @@ final class PositionEstimatingTests: XCTestCase {
         for id in PositioningStrategyRegistry.availableIDs {
             XCTAssertEqual(try PositioningStrategyRegistry.make(id: id, context: context).id, id)
         }
-        XCTAssertEqual(PositioningStrategyRegistry.shared.appSelectableIDs, [.trilateration])
+        XCTAssertEqual(PositioningStrategyRegistry.shared.appSelectableIDs, [.trilateration, .gridBayes])
     }
 
     func testMakeThrowsForUnknownIDAndListsKnownOnes() throws {

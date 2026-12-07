@@ -8,6 +8,10 @@ enum FeatureProfile: String {
 /// Konfiguration für App und reine Tests. Kein Schlüssel oder Gerätebezug.
 nonisolated enum AppEnvironment {
     static let profileOverrideKey = "IndooroFeatureProfileOverride"
+    /// DEBUG-Einstellungen (Einstellungen > Positionierung (Test)): Strategie und Gangvertrauen zur Laufzeit.
+    /// Leer bzw. aus = Standard (`trilateration`, Qualitaets- und Gangvertrauen aus). Release-Builds lesen sie nie.
+    static let positioningStrategyOverrideKey = "IndooroPositioningStrategyOverride"
+    static let aisleConfidenceOverrideKey = "IndooroAisleConfidenceOverride"
     static let requestTimeout: TimeInterval = 15
     /// Fallback, falls Info.plist `IndooroAPIBaseURL` leer oder ungueltig ist (Build ohne Config/*.xcconfig).
     /// Die eigentliche Standard-URL kommt aus Info.plist (`$(INDOORO_API_BASE_URL)`, siehe Config/).
@@ -52,34 +56,60 @@ nonisolated enum AppEnvironment {
     static func resolvePositioningStrategy(
         infoValue: String?,
         environment: [String: String],
-        isDebugBuild: Bool
+        isDebugBuild: Bool,
+        override: String? = nil
     ) -> (id: PositioningStrategyID, warning: String?) {
         PositioningStrategyID.resolveForApp(
+            option: isDebugBuild ? override : nil,
             environment: environment,
             infoValue: infoValue,
             debug: isDebugBuild
         )
     }
 
-    /// Gewaehlte Strategie. Wird einmal je Prozess aufgeloest; ein Rueckfall wird dabei genau einmal geloggt.
-    static let positioningStrategyID: PositioningStrategyID = {
+    /// Gewaehlte Strategie. In DEBUG-Builds gewinnt die Auswahl aus den Einstellungen (UserDefaults) vor der
+    /// Umgebungsvariable und Info.plist, deshalb wird sie bei jedem Aufruf neu gelesen; ein Rueckfall wird je Wert einmal geloggt.
+    static var positioningStrategyID: PositioningStrategyID {
         #if DEBUG
         let environment = ProcessInfo.processInfo.environment
         let isDebugBuild = true
+        let override = UserDefaults.standard.string(forKey: positioningStrategyOverrideKey)
         #else
         let environment: [String: String] = [:]
         let isDebugBuild = false
+        let override: String? = nil
         #endif
         let resolved = resolvePositioningStrategy(
             infoValue: Bundle.main.object(forInfoDictionaryKey: PositioningStrategyID.infoPlistKey) as? String,
             environment: environment,
-            isDebugBuild: isDebugBuild
+            isDebugBuild: isDebugBuild,
+            override: override
         )
-        if let warning = resolved.warning {
+        if let warning = resolved.warning, warningLogger.shouldLog(warning) {
             NSLog("[Positioning] %@", warning)
         }
         return resolved.id
-    }()
+    }
+
+    /// Positionsqualitaet und Gangvertrauen (use-aisle-confidence-in-navigation) fuer die Navigation. Standard: aus,
+    /// nur DEBUG-Builds lesen den Schalter aus den Einstellungen; Release-Builds liefern immer `false`.
+    static var isAisleConfidenceEnabled: Bool {
+        #if DEBUG
+        return UserDefaults.standard.bool(forKey: aisleConfidenceOverrideKey)
+        #else
+        return false
+        #endif
+    }
+
+    private final class WarningLogger: @unchecked Sendable {
+        private let lock = NSLock()
+        private var seen = Set<String>()
+        func shouldLog(_ warning: String) -> Bool {
+            lock.lock(); defer { lock.unlock() }
+            return seen.insert(warning).inserted
+        }
+    }
+    private static let warningLogger = WarningLogger()
 
     /// Feldtuning der Ankunftsvorschläge. `nil` heißt: Standardwert der App (ArrivalSuggestionConfig.defaults()).
     struct ArrivalSuggestionTuning: Equatable {

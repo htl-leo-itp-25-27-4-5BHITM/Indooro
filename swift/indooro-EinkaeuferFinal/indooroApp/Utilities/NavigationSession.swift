@@ -239,7 +239,37 @@ final class NavigationSession: ObservableObject {
         publish()
     }
 
+    /// Stand des DEBUG-Schalters „Gangvertrauen“ im Core; `nil` = noch nie gesetzt (Core hat die Standardkonfiguration).
+    private var appliedAisleConfidence = false
+    private var appliedLayoutRevision: Int?
+
+    /// Schaltet Qualitaetsautomat und Gang-Lookup im Core passend zum Schalter um. Aus (Standard) ist der Core
+    /// unveraendert; der Lookup wird je Layout-Revision neu gebaut (`SpatialAisles`).
+    private func applyQualityConfigurationIfNeeded() {
+        let enabled = AppEnvironment.isAisleConfidenceEnabled
+        let revision = beaconManager?.navigationGraphSnapshot?.revision
+        guard enabled != appliedAisleConfidence || (enabled && revision != appliedLayoutRevision) else { return }
+        appliedAisleConfidence = enabled
+        appliedLayoutRevision = revision
+        guard enabled else {
+            core.configureQuality(StabilizedNavigationConfig.default.quality, aisleLookup: nil)
+            return
+        }
+        var config = StabilizedNavigationConfig.default.quality
+        config.aislePosteriorEnabled = true
+        var lookup: NavigationAisleLookup?
+        if let beaconManager {
+            lookup = SpatialAisles(
+                gridWidth: Int(beaconManager.gridWidth),
+                gridHeight: Int(beaconManager.gridHeight),
+                elements: beaconManager.shelves
+            ).lookup
+        }
+        core.configureQuality(config, aisleLookup: lookup)
+    }
+
     func layoutChanged(plan: [NavigationStop]? = nil) {
+        applyQualityConfigurationIfNeeded()
         seedPosition()
         core.layoutChanged(graph: beaconManager?.navigationGraph, entrance: entranceOfLayout(), plan: plan)
         publish()
@@ -271,13 +301,26 @@ final class NavigationSession: ObservableObject {
 
     /// Ein Positionstick. Intern (nicht privat), damit Tests Ticks einspielen koennen.
     func handle(_ sample: NavigationSample) {
-        core.tickUpdated(
-            projected: sample.projectedPosition,
-            confidence: sample.confidence,
-            at: sample.timestamp,
-            trusted: sample.isTrusted,
-            positionUnknown: sample.isPositionUnknown
-        )
+        applyQualityConfigurationIfNeeded()
+        if sample.quality != nil || sample.display != nil {
+            // Nur mit DEBUG-Schalter „Gangvertrauen“: Qualitaetsautomat und Gang statt der zweistufigen Konfidenz.
+            core.tickUpdated(
+                projected: sample.projectedPosition,
+                confidence: sample.confidence,
+                at: sample.timestamp,
+                trusted: sample.isTrusted,
+                quality: sample.quality,
+                display: sample.display
+            )
+        } else {
+            core.tickUpdated(
+                projected: sample.projectedPosition,
+                confidence: sample.confidence,
+                at: sample.timestamp,
+                trusted: sample.isTrusted,
+                positionUnknown: sample.isPositionUnknown
+            )
+        }
         lastTickTimestamp = sample.timestamp
         updateArrivalSuggestion(with: sample)
         publish()

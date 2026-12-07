@@ -23,6 +23,9 @@ struct NavigationSample {
     let isTrusted: Bool
     /// Zustand `PositionDisplay.unknown`: keine Loesung laenger als die Haltezeit (Banner „Position unbekannt“).
     var isPositionUnknown = false
+    /// Nur gesetzt, wenn der DEBUG-Schalter „Gangvertrauen“ an ist (sonst `nil`: alter Pfad, unveraendertes Verhalten).
+    var quality: NavigationEstimateQuality?
+    var display: PositionDisplay?
 }
 
 /// Zielwunsch von BeaconManager (Produkt-Ziel, Storewechsel) an die Navigations-Session.
@@ -609,6 +612,7 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
         }
         refreshStoreDetectionBeaconsIfNeeded()
 
+        applyPositioningStrategyChoiceIfNeeded()
         guard let positioningStrategy else {
             return
         }
@@ -694,13 +698,20 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
             }
         }
 
+        // Qualitaetseingang nur mit DEBUG-Schalter; ohne Schalter bleibt der Tick wie bisher.
+        let qualityInput: (quality: NavigationEstimateQuality?, display: PositionDisplay?)? =
+            AppEnvironment.isAisleConfidenceEnabled
+            ? (NavigationEstimateQuality.make(from: estimate, config: navigationConfig.quality), estimate.display)
+            : nil
         navigationSamples.send(
             NavigationSample(
                 projectedPosition: estimate.point,
                 confidence: estimate.confidence,
                 timestamp: estimate.t,
                 isTrusted: isTrusted,
-                isPositionUnknown: isUnknown && !manualPositionHolds
+                isPositionUnknown: isUnknown && !manualPositionHolds,
+                quality: qualityInput?.quality,
+                display: qualityInput?.display
             )
         )
 
@@ -2014,6 +2025,19 @@ final class BeaconManager: NSObject, ObservableObject, CBCentralManagerDelegate,
             appendDebugLog("Positionierungsstrategie nicht erstellbar: \(error)")
             positioningStrategy = try? PositioningStrategyRegistry.make(id: .trilateration, context: context)
         }
+    }
+
+    /// DEBUG-Einstellung „Positionierungsstrategie“: baut den Schaetzer neu, wenn die Auswahl nicht zur laufenden
+    /// Strategie passt. Ohne Einstellung bleibt `trilateration`; der Vergleich kostet nur einen UserDefaults-Lesezugriff je Tick.
+    private func applyPositioningStrategyChoiceIfNeeded() {
+        #if DEBUG
+        guard let current = positioningStrategy, let graph = navigationGraph else { return }
+        let wanted = AppEnvironment.positioningStrategyID
+        guard wanted != current.id else { return }
+        appendDebugLog("Positionierungsstrategie: \(current.id.rawValue) -> \(wanted.rawValue)")
+        positioningStrategy = nil
+        updatePositioningStrategy(graph: graph)
+        #endif
     }
 
     private func setFixedTargetIfNeeded() {

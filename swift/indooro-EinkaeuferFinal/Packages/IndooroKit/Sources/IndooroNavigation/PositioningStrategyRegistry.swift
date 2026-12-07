@@ -44,9 +44,9 @@ public final class PositioningStrategyRegistryInstance {
         add(.weightedCentroid, label: "Gewichteter Schwerpunkt (Referenz)", appSelectable: false) { context, _ in
             WeightedCentroidStrategy(context: context)
         }
-        // Candidate behind a flag (`add-grid-bayes-position-estimator`); not selectable in the app until the DEBUG
-        // wiring of the app exists (tasks 7.x). The replay command and the benchmark can run it.
-        add(.gridBayes, label: "Gitter-Bayes (Test)", appSelectable: false) { context, _ in
+        // Candidate behind a flag (`add-grid-bayes-position-estimator`). Selectable in the app, but never the default:
+        // the app picks it only via the DEBUG settings entry, `INDOORO_POSITIONING_STRATEGY` (DEBUG) or Info.plist.
+        add(.gridBayes, label: "Gitter-Bayes (Test)", appSelectable: true) { context, _ in
             try GridBayesEstimator(context: context)
         }
     }
