@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Legacy conversion keeps item lines above the first header
-The legacy conversion (`POST /api/convert/pdf-to-json`, `PdfImportService.parseExtractedText`) SHALL parse item lines that stand above the first `BELEGPLAN: KATEGORIE n - METER m` header with category `?` and meter `?`, the same values it uses for text without any header, and SHALL NOT drop them silently. It SHALL return the same set of layout codes as the detailed parser for the same text. The response shape SHALL NOT change.
+The legacy conversion (`POST /api/convert/pdf-to-json`, `PdfImportService.parseExtractedText`) SHALL parse item lines that stand above the first `BELEGPLAN: KATEGORIE n - METER m` header with category `?` and meter `?`, the same values it uses for text without any header, and SHALL NOT drop them silently. It SHALL return the same set of layout codes as the detailed parser for the same text (the legacy conversion still keeps one product per layout code). The response shape SHALL NOT change.
 
 #### Scenario: Items above the first header are kept
 - **GIVEN** the extracted text `B1-P1 11 Milch 1/2/1/1` followed by `BELEGPLAN: KATEGORIE 1 - METER 2` and `B1-P2 12 Brot 1/2/1/2`

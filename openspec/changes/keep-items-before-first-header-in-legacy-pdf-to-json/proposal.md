@@ -7,7 +7,7 @@ Reproduction (scratch javac against `~/.m2` jars on 2026-12-07): `new PdfImportS
 Verified that the endpoint is not dead and not legacy-by-design:
 
 - `openspec/specs/pdf-catalog-import/spec.md:102-113` ("PDF conversion endpoint returns JSON before persistence") and `openspec/specs/shared-api/openapi.yaml:861` specify it; `bound-pdf-parsing-time-and-memory` (EP-108) and `docs/pilot-readiness/operations/CATALOG_REIMPORT.md:117` name it as a live path with a 422 contract.
-- Callers of `parseExtractedText`: only `importFromPdf` (`:237`), used by `parsePdf` (`ImportResource.java:51`), `importFromPdfAsJson` and `importProductsFromPdf`; the rest are tests. `parseDetailedPages` serves only the catalog import session path (EP-22).
+- Callers of `parseExtractedText`: only `importFromPdf` (`:237`), used by `parsePdf` (`ImportResource.java:54`), `importFromPdfAsJson` and `importProductsFromPdf`; the rest are tests. `parseDetailedPages` serves only the catalog import session path (EP-22).
 - `x-indooro-consumers: [none]` in the OpenAPI file: no repo client calls it today (admin-ui has only the generated type), but it is an admin API with a role check and security tests (`LegacyWriteSecurityMatrixTest`, `PdfBudgetResourceTest`, `PdfBoundsResourceTest`), so retiring it would be a contract removal and is out of scope (see design, alternatives).
 - No spec or change says that lines above the first header are to be ignored. EP-22 specifies the opposite for the detailed path (items outside a header are kept and reported).
 

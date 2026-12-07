@@ -6,7 +6,7 @@
 ## 1. Tests first
 
 - [ ] 1.1 In `backend/indooro_server/src/test/java/at/htl/service/PdfImportServiceDetailedTest.java` add `legacyKeepsItemsAboveFirstHeader`: `service.parseExtractedText("B1-P1 11 Milch 1/2/1/1\nBELEGPLAN: KATEGORIE 1 - METER 2\nB1-P2 12 Brot 1/2/1/2\n")` returns two items in the order Milch, Brot, with layout codes `1/2/1/1` and `1/2/1/2`.
-- [ ] 1.2 Same file: `legacyAndDetailedParserAgreeOnLayoutCodes` compares the layout-code lists of `parseExtractedText(text)` and `parseDetailedPages(List.of(text)).items()` for the text of 1.1 and for a two-page text whose first page has only item lines and whose second page starts with the header.
+- [ ] 1.2 Same file: `legacyAndDetailedParserAgreeOnLayoutCodes` compares the layout codes (as ordered lists; the texts have no repeated code, because the detailed parser keeps repeated codes while the legacy one deduplicates) of `parseExtractedText(text)` and `parseDetailedPages(List.of(text)).items()` for the text of 1.1 and for a two-page text whose first page has only item lines and whose second page starts with the header.
 - [ ] 1.3 Same file: `legacyDedupKeepsFirstOccurrenceAcrossLeadBlock` (code `1/2/1/1` named `A` above and `B` below the header returns one item named `A`) and `legacyTextStartingWithHeaderIsUnchanged` (header first, two items: two items, same order as before).
 - [ ] 1.4 Run `cd backend/indooro_server && mvn -B -q test -Dtest=PdfImportServiceDetailedTest -Dquarkus.http.test-port=0`: 1.1 and 1.2 and 1.3 (dedup) fail, the unchanged-text test passes.
 
