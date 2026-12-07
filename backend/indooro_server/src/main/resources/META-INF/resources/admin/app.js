@@ -787,6 +787,12 @@ function openRecipeDrawer(recipe = {}) {
     {
       loadRecipeProductOptions().then((products) => {
         productOptions = products;
+        // A search typed before the catalog arrived ran against an empty list; redo it now.
+        for (const row of ingredientState) {
+          if (!row.id && !row.selectedProduct && !row.loading && row.query.trim().length > 1) {
+            row.results = filterRecipeProducts(productOptions, row.query).slice(0, 8);
+          }
+        }
         renderRecipeBuilder();
       }).catch((error) => {
         productOptions = [];

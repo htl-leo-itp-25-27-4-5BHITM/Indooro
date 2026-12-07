@@ -39,6 +39,9 @@ const cells = (page: Page) => page.getByTestId("plan-review-cell");
 test("the label comes first and a valid report shows simulated figures without touching the draft", async ({ page }) => {
   const stray = await openEditor(page);
   await expect(panel(page)).toContainText("Modellprognose, keine Messung. Kein Feldnachweis.");
+  // The underlay panel is a lazy store-only part (EP-112) and loads the underlay when it mounts: let that settle first.
+  await expect(page.getByRole("region", { name: "Routenvorschau" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
   stray.length = 0;
   const requests: string[] = [];
   page.on("request", (request) => { if (!request.url().startsWith("data:") && !/\/admin\/next\/assets\/[^/]+\.js$/.test(request.url())) requests.push(request.url()); });
