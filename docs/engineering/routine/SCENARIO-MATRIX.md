@@ -98,7 +98,9 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-127 drop-unassertable-process-scenarios-from-specs | 1 | 1 | 0 | 0 | 0 |
 | EP-118 extend-pdf-decoded-size-guard-to-patterns-and-type3 | 8 | 7 | 0 | 0 | 1 |
 | EP-87 add-lab-aisle-correctness-metric | 14 | 13 | 0 | 0 | 1 |
-| **Total** | 1599 | 1482 | 54 | 4 | 59 |
+| EP-123 return-problem-envelope-for-admin-bulk-and-index-errors | 6 | 4 | 0 | 0 | 2 |
+| EP-126 make-runaway-pdf-parse-threads-visible | 5 | 5 | 0 | 0 | 0 |
+| **Total** | 1610 | 1491 | 54 | 4 | 61 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -2320,3 +2322,28 @@ Status merged. Quelle: Tests gelesen, PR #518.
 | EP-87 | Aisle figures carry origin and uncertainty, and set no threshold | Simulated run is labelled | partial: Positioning page and report assert SIMULIERT, Lab-Näherung and no pass/fail (tools/beacon-lab/src/ui/pages/PositioningPage.test.tsx::a simulated run shows SIMULIERT next to the aisle figure (EP-87), ::with a layout document it shows the row 'Im richtigen Gang' with origin and Lab-Näherung, no pass/fail (EP-87); tools/beacon-lab/src/report/aisle.test.ts::has a row 'Im richtigen Gang' with share, interval and epoch count, ::flags few epochs as not reliable and shows no pass/fail mark); the CSV export has the `aisle_*` columns and `origin`, but no "Lab-Näherung" text and no test asserts it (tools/beacon-lab/src/report/aisle.test.ts::CSV gets aisle_correct_share, aisle_epochs and aisle_walking_correct_share with `aisle` checks columns only) |
 | EP-87 | Aisle figure is visible in the Lab and the exports | Report table row | tools/beacon-lab/src/report/aisle.test.ts::has a row 'Im richtigen Gang' with share, interval and epoch count |
 | EP-87 | Aisle figure is visible in the Lab and the exports | CSV without aisle keeps its columns | tools/beacon-lab/src/report/aisle.test.ts::CSV header is unchanged without `aisle`, and has no aisle column; tools/beacon-lab/src/cli/main.test.ts::--format csv gets the aisle columns only with a layout |
+
+## EP-123 return-problem-envelope-for-admin-bulk-and-index-errors
+
+Status merged-open-human-tasks (keine offene getaggte Task; 3.4 Mensch-Tag ist erledigt). Quelle: Suche im Testcode, Test gelesen; PR #521.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-123 | Admin bulk import answers a transport failure with the error envelope | Transport failure during a bulk import | AdminProductBulkTest::transportFailureReturns503WithUnknownRowsAndIsNotCached (503, code SERVICE_UNAVAILABLE, correlationId notNull, unknown 2, rows[0].status unknown) |
+| EP-123 | Admin bulk import answers a transport failure with the error envelope | Retry with the same idempotency key after a transport failure | AdminProductBulkTest::transportFailureReturns503WithUnknownRowsAndIsNotCached (second POST 200, Idempotent-Replay absent, saved 2, indexProducts called twice) |
+| EP-123 | Admin bulk import answers a transport failure with the error envelope | Problem media type on request | partial: AdminProductBulkTest::transportFailureHonoursProblemJsonAccept asserts Content-Type application/problem+json only, body members are not asserted |
+| EP-123 | Search index maintenance answers an unreachable OpenSearch with CATALOG_UNAVAILABLE | Reindex while OpenSearch is down | AdminIndexResourceTest::unreachableOpenSearchOnReindexReportsServiceUnavailableWithoutInternals (503, CATALOG_UNAVAILABLE, body without "timed out") |
+| EP-123 | Search index maintenance answers an unreachable OpenSearch with CATALOG_UNAVAILABLE | Activate while OpenSearch is down | AdminIndexResourceTest::unreachableOpenSearchOnActivateReportsServiceUnavailableWithoutInternals (503, CATALOG_UNAVAILABLE, body without "timed out") |
+| EP-123 | Search index maintenance answers an unreachable OpenSearch with CATALOG_UNAVAILABLE | Count mismatch after the copy | partial: AdminIndexResourceTest::reindexCountMismatchKeepsInternalServerError asserts 500 and code INTERNAL_ERROR, the rest of the error envelope is not asserted |
+
+## EP-126 make-runaway-pdf-parse-threads-visible
+
+Status merged-open-human-tasks (task 0.3 Mensch: Team-Entscheid, offen, besitzt kein Szenario). Quelle: Suche im Testcode, Test gelesen; PR #526.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-126 | Abandoned and rejected parses are visible to the operator | Timed-out parse that ignores the interrupt is counted until it ends | PdfImportServiceBudgetTest::abandonedParseIsCountedUntilItEnds (TIME; abandoned 1, gauge 1, WARN "abandoned"; after release gauge 0, counter 1, INFO "body ended") |
+| EP-126 | Abandoned and rejected parses are visible to the operator | Saturated pool counts a rejection and logs once per episode | PdfImportServiceBudgetTest::rejectionsAreCountedAndLoggedOncePerEpisode (3x BUSY, rejected 3, exactly one WARN "pool saturated"; new line after next saturation) |
+| EP-126 | Abandoned and rejected parses are visible to the operator | Parse that finishes in time changes nothing | PdfImportServiceBudgetTest::parseThatFinishesInTimeChangesNothing (result returned, counters and gauge 0) |
+| EP-126 | Abandoned and rejected parses are visible to the operator | Queued parse that times out is not abandoned | PdfImportServiceBudgetTest::queuedParseThatTimesOutIsNotAbandoned (abandoned 1, gauge 1, queued body never started) |
+| EP-126 | Abandoned and rejected parses are visible to the operator | Service without a meter registry still works | PdfImportServiceBudgetTest::serviceWithoutRegistryStillWorks (no exception, WARN abandoned, INFO ended, WARN pool saturated logged) |

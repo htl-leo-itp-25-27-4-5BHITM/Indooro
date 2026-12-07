@@ -28,11 +28,11 @@
 
 ## 4. Verification
 
-- [ ] 4.1 `cd backend/indooro_server && ./mvnw -B verify` (PostgreSQL 16 and OpenSearch as in CI): no new failures against the base; quote the test counts.
+- [x] 4.1 `cd backend/indooro_server && ./mvnw -B verify` (PostgreSQL 16 and OpenSearch as in CI): no new failures against the base; quote the test counts. CI backend-test green on f3af5537 (run 47733555142, job 146348288827), after the last eng/integration merge.
 - [x] 4.2 `cd admin-ui && npm ci --no-audit --no-fund && npm test` and `npm run typecheck` (generated types changed); no source change in `admin-ui/src` outside `api/generated/` is expected.
 - [x] 4.3 `git diff --stat origin/eng/integration...HEAD` shows only the files named in the proposal Impact; nothing under `swift/`, no Flyway file.
 - [x] 4.4 `npx -y @fission-ai/openspec@1.3.1 validate return-problem-envelope-for-admin-bulk-and-index-errors --strict` and `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`.
 
 ## 5. Handoff
 
-- [ ] 5.1 PR description with the fixed sections of the guide: shared gates (contract lane, parity, breaking), outputs of 3.3 and 3.4, open questions 1 and 2 of design.md. Set `backlog.yaml` status when merged; EP-124 stays `dropped (merged into EP-123 ...)`.
+- [x] 5.1 PR description with the fixed sections of the guide: shared gates (contract lane, parity, breaking), outputs of 3.3 and 3.4, open questions 1 and 2 of design.md. Set `backlog.yaml` status when merged; EP-124 stays `dropped (merged into EP-123 ...)`. (PR #521 description; backlog status set at merge 2026-12-07.)

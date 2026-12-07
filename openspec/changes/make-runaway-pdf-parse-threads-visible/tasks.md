@@ -21,6 +21,6 @@
 
 ## 4. Final verification
 
-- [ ] 4.1 `cd backend/indooro_server && ./mvnw -B verify` (one heavy build): green including JaCoCo gates. `npm run contract:parity`: unchanged (no API change).
-- [ ] 4.2 `npx -y @fission-ai/openspec@1.3.1 validate make-runaway-pdf-parse-threads-visible --strict` and `validate --all --strict`: pass.
-- [ ] 4.3 `git diff --stat origin/eng/integration` shows only the files named in `proposal.md`; no `openapi.yaml`, `application.properties` or `pom.xml` diff.
+- [x] 4.1 `cd backend/indooro_server && ./mvnw -B verify` (one heavy build): green including JaCoCo gates. `npm run contract:parity`: unchanged (no API change). CI backend-test green on 91a566c7 (run 47737286085, job 146360251999); contract:parity 0 unknown (review).
+- [x] 4.2 `npx -y @fission-ai/openspec@1.3.1 validate make-runaway-pdf-parse-threads-visible --strict` and `validate --all --strict`: pass. validate --all --strict 182/0 (review of #526), CI contract green.
+- [x] 4.3 `git diff --stat origin/eng/integration` shows only the files named in `proposal.md`; no `openapi.yaml`, `application.properties` or `pom.xml` diff. Merge diff: MetricsConfig.java, PdfImportService.java, PdfImportServiceBudgetTest.java, CATALOG_REIMPORT.md, tasks.md only.
