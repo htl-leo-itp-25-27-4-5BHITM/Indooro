@@ -106,7 +106,8 @@ Test paths are relative to `backend/indooro_server/src/test/java/at/htl/` for Ja
 | EP-125 prove-jqwik-shrinking-and-seed-replay | 4 | 3 | 0 | 0 | 1 |
 | EP-152 hide-unavailable-products-in-offline-store-package | 5 | 5 | 0 | 0 | 0 |
 | EP-137 label-lab-aisle-figure-in-csv-export | 4 | 4 | 0 | 0 | 0 |
-| **Total** | 1641 | 1547 | 54 | 1 | 39 |
+| EP-163 reject-non-finite-figures-in-positioning-verdict | 6 | 6 | 0 | 0 | 0 |
+| **Total** | 1647 | 1554 | 54 | 1 | 38 |
 
 Scenarios removed from the specs by `drop-unassertable-process-scenarios-from-specs` (EP-127): 11 rows, listed in `scripts/docs/scenario-matrix-check.json`; the check `scripts/docs/check-scenario-matrix.mjs` keeps them out and allows `fehlt` only for the six rows listed there.
 
@@ -2426,3 +2427,16 @@ Status in progress (PR #560). Quelle: Suche im Testcode, Test gelesen. UNAVAILAB
 | EP-152 | Catalogue part shows relocated products at their current place | Product without availability data keeps its bytes | service/offline/OfflinePackageBuilderTest::productsWithoutAvailabilityDataKeepTheirGoldenBytesAndVersion (literal JSON and SHA-256 produced with the unchanged builder; the `packageVersion` follows from the part version by the manifest formula, pinned by OfflinePackageBuilderTest::manifestHasPartsInFixedOrderAndTheDocumentedVersionFormula) |
 | EP-152 | Catalogue part shows relocated products at their current place | Relocation changes the part version | service/offline/OfflinePackageServiceTest::relocationBetweenTwoBuildsChangesOnlyTheCatalogueAndPackageVersion (settable clock, 29 999 ms same, 30 000 ms new) |
 | EP-152 | Catalogue part shows relocated products at their current place | Relocation does not add or remove entries | service/offline/OfflinePackageBuilderTest::relocationAddsAndRemovesNoEntryAndKeepsOrderAndCount; ::cataloguePartNeverContainsAvailabilityFields |
+
+## EP-163 reject-non-finite-figures-in-positioning-verdict
+
+Status merged-open-human-tasks (open: 3.4 Mensch, archive order). Quelle: Tests gelesen, Review #581.
+
+| Change | Requirement | Scenario | Test (Datei::Name) / Status |
+|---|---|---|---|
+| EP-163 | Non-finite figures are never computed | NaN candidate figures | scripts/field/test_positioning_verdict.py::NonFiniteFigureTests::test_nan_candidate_figures_reject_all_runs_and_the_verdict_is_exploratory |
+| EP-163 | Non-finite figures are never computed | Infinite figure in either strategy | scripts/field/test_positioning_verdict.py::NonFiniteFigureTests::test_infinite_candidate_p90_is_not_computable; ::test_negative_infinite_baseline_median_is_not_computable |
+| EP-163 | Non-finite figures are never computed | Non-finite epoch count | scripts/field/test_positioning_verdict.py::NonFiniteFigureTests::test_non_finite_epoch_count_does_not_count |
+| EP-163 | Non-finite figures are never computed | Integer beyond the float range | scripts/field/test_positioning_verdict.py::NonFiniteFigureTests::test_integer_beyond_the_float_range_is_not_computable_and_raises_nothing |
+| EP-163 | Non-finite figures are never computed | Legacy schema is covered | scripts/field/test_positioning_verdict.py::NonFiniteFigureTests::test_legacy_v1_engine_nan_is_exploratory; ::test_legacy_v1_infinite_figures_are_not_computable |
+| EP-163 | Non-finite figures are never computed | Finite input is unchanged | scripts/field/test_positioning_verdict.py::NonFiniteFigureTests::test_finite_equal_runs_are_still_equivalent (plus reviewer diff of old/new output on the 4 repo comparison files: identical) |

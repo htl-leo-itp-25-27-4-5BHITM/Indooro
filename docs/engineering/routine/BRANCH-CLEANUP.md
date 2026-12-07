@@ -273,4 +273,10 @@ eng/add-net-of-initial-route-js-to-bundle-budget 833bb6d0f56e6fafbceb8c6b2c456ef
 eng/support-ep155-157-matrix-checks bac4306a475632e714f822e43ed74468e03a4aef
 eng/support-ep161-autosave-verification 7a06e76dc13aa5d98ea2d588c07b740d8fb24804
 eng/plan-queue-ideas-2026-12-07f fb72f0dc65c9352dc04ddfdab3f1e2a86cfb26af
+eng/support-ep141-ep143-backend-tests 6dbf37435a37d60a48a530b650ebc149e51e6318
+eng/support-ep158-159-store-staff-rest-tests 71475e0b1839d47a8e72aef6e90530565bc93ce3
+eng/reject-non-finite-figures-in-positioning-verdict 029b29b9156bc4ea12f3376f66fcc70a7e669912
+eng/plan-reject-non-finite-figures-in-positioning-verdict f2399bdc9c01dd21f897ab7710ad00f27064033d
+eng/plan-keep-items-before-first-header-in-legacy-pdf-to-json 5c3351f92ad6482d66c338c61df638b31aa7efba
+eng/plan-queue-ideas-2026-12-07g db9fac5d13a51692db65d6293dca34a3e08c8446
 ```
