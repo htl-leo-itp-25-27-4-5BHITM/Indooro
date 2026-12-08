@@ -164,8 +164,17 @@ struct MapView: View {
 
                             // QR-Anker sind keine Regale und werden nicht als solche gezeichnet.
                             ForEach(beaconManager.shelves.filter { !$0.isAnchor }) { element in
-                                ShelfView(element: element, pixelsPerMeter: fittedPixelsPerMeter)
+                                ShelfView(element: element, pixelsPerMeter: fittedPixelsPerMeter, showsTitle: false)
                             }
+
+                            // One label per zone at a constant on-screen size, instead of a title on every tile.
+                            MapZoneLabelLayer(
+                                elements: beaconManager.shelves,
+                                pixelsPerMeter: fittedPixelsPerMeter,
+                                zoomScale: mapScale
+                            )
+                            .frame(width: mapWidth, height: mapHeight, alignment: .topLeading)
+                            .zIndex(60)
 
                             if !showsShoppingSession, let targetPosition = navigationSession.targetPosition {
                                 TargetMapMarker()
