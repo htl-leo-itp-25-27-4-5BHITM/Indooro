@@ -23,6 +23,9 @@ struct StoreMapPage: View {
     @State private var mapScale: Double = 1.0
     @State private var showSettings = false
     @State private var isShowingStoreOverview = true
+    /// Store whose map the shopper opened. Coming back to the "Karte" tab shows that map again,
+    /// not the store list; only the back button returns to the list.
+    @MainActor private static var openedStoreID: UUID?
     @State private var nextTapSetsPosition = false
     @State private var showAnchorScanner = false
     @State private var anchorScanStatusMessage: String?
@@ -40,6 +43,9 @@ struct StoreMapPage: View {
     /// The "Tippen setzt Ziel" hint shows for a few seconds after the map opens, then fades.
     @State private var showsTapHint = false
     @State private var tapHintToken = 0
+    /// "Ganzen Markt zeigen": request counter and whether the map is zoomed/panned away from the overview.
+    @State private var overviewRequest = 0
+    @State private var isAwayFromOverview = false
     @MainActor private static var tapHintShown = false
     @State private var storeCameraPosition: MapCameraPosition = .region(
         MKCoordinateRegion(
@@ -128,8 +134,12 @@ struct StoreMapPage: View {
             withAnimation(.snappy(duration: 0.2)) {
                 isShowingStoreOverview = !(beaconManager.isActiveLayoutFromDetectedStore
                     || hasOfflineStoreLayoutWithoutStoreList
-                    || hasActiveTourStore)
+                    || hasActiveTourStore
+                    || stillShowsOpenedStore)
             }
+        }
+        .onChange(of: isShowingStoreOverview, initial: false) { _, showsOverview in
+            if !showsOverview { Self.openedStoreID = beaconManager.activeLayoutStore?.id }
         }
         .onChange(of: beaconManager.mobileStores, initial: false) { _, _ in
             selectOnlyStoreIfOpenRequested()
@@ -392,7 +402,9 @@ struct StoreMapPage: View {
                     bottomInset: safeArea.bottom + bottomPanelHeight,
                     fitBottomInset: safeArea.bottom,
                     showsDebugMapElements: showsDebugMapElements,
-                    accessibilitySummary: mapAccessibilitySummary
+                    accessibilitySummary: mapAccessibilitySummary,
+                    overviewRequest: overviewRequest,
+                    isAwayFromOverview: $isAwayFromOverview
                 )
                 .background(Color(uiColor: .secondarySystemBackground))
                 .ignoresSafeArea()
@@ -789,9 +801,14 @@ struct StoreMapPage: View {
                         positionControl
                         Spacer(minLength: 0)
                         if showsHint { mapTapHint.transition(.opacity) }
+                        if showsOverviewButton(hintVisible: showsHint) { overviewButton.transition(.opacity) }
                     }
                     VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value8px) {
-                        positionControl
+                        HStack(alignment: .top, spacing: IndooroTokens.Spacing.value8px) {
+                            positionControl
+                            Spacer(minLength: 0)
+                            if showsOverviewButton(hintVisible: showsHint) { overviewButton.transition(.opacity) }
+                        }
                         if showsHint { mapTapHint.transition(.opacity) }
                     }
                 }
@@ -799,6 +816,28 @@ struct StoreMapPage: View {
         }
         .animation(.snappy(duration: 0.25), value: nextTapSetsPosition)
         .animation(.snappy(duration: 0.25), value: beaconManager.isPositionTrusted)
+        .animation(.snappy(duration: 0.25), value: isAwayFromOverview)
+    }
+
+    /// Hidden while the user picks a spot or the tap hint is shown, so the row stays uncrowded.
+    private func showsOverviewButton(hintVisible: Bool) -> Bool {
+        isAwayFromOverview && !nextTapSetsPosition && !hintVisible
+    }
+
+    /// Round glass button, shown only while the map is zoomed in or panned away from the whole-store view.
+    private var overviewButton: some View {
+        Button {
+            overviewRequest += 1
+        } label: {
+            Image(systemName: "arrow.down.right.and.arrow.up.left")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Color.a11yBrandGreenText)
+                .frame(width: 44, height: 44)
+                .background(MapGlassSurface(cornerRadius: 22))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Ganzen Markt zeigen")
+        .accessibilityIdentifier("mapOverviewButton")
     }
 
     /// One control for everything about the own position. Untrusted: a warning chip; trusted: a round button.
@@ -1415,7 +1454,14 @@ struct StoreMapPage: View {
         )
     }
 
+    /// The shopper opened this store's map earlier and its layout is still the active one.
+    private var stillShowsOpenedStore: Bool {
+        guard let opened = Self.openedStoreID else { return false }
+        return beaconManager.activeLayoutStore?.id == opened
+    }
+
     private func showStoreOverview() {
+        Self.openedStoreID = nil
         pendingStoreSelectionID = nil
         nextTapSetsPosition = false
         targetProduct = nil
@@ -1654,13 +1700,19 @@ private struct MapGlassSurface: View {
     var cornerRadius: CGFloat = IndooroTokens.Radius.value22px
 
     var body: some View {
-        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-            .fill(.regularMaterial)
-            .overlay(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .stroke(Color.primary.opacity(0.08), lineWidth: 1)
-            )
-            .shadow(color: .black.opacity(0.12), radius: 14, y: 6)
+        if #available(iOS 26.0, *) {
+            // System glass on iOS 26: refracts the map behind it and brings its own edge and shadow.
+            Color.clear
+                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        } else {
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .fill(.regularMaterial)
+                .overlay(
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .stroke(Color.primary.opacity(0.08), lineWidth: 1)
+                )
+                .shadow(color: .black.opacity(0.12), radius: 14, y: 6)
+        }
     }
 }
 

@@ -4,6 +4,8 @@ import SwiftUI
 struct ShelfView: View {
     let element: LayoutElement
     let pixelsPerMeter: Double
+    /// false = tile and icon only; zone titles are then drawn once per zone by `MapZoneLabelLayer`.
+    var showsTitle: Bool = true
 
     private var palette: MapZonePalette {
         element.mapZonePalette
@@ -16,7 +18,7 @@ struct ShelfView: View {
         let yPos = CGFloat(element.y * pixelsPerMeter + height / 2)
         let cornerRadius = min(18, max(10, min(width, height) * 0.18))
         let showsIcon = min(width, height) >= 28 && !element.isEmptyMapZone
-        let showsText = (width >= 48 || height >= 32) && !element.isEmptyMapZone
+        let showsText = showsTitle && (width >= 48 || height >= 32) && !element.isEmptyMapZone
 
         ZStack {
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
@@ -31,7 +33,7 @@ struct ShelfView: View {
                     RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                         .stroke(palette.borderColor, lineWidth: 1)
                 )
-                .shadow(color: palette.shadowColor, radius: 6, y: 3)
+                .shadow(color: palette.shadowColor, radius: 3, y: 1.5)
 
             VStack(spacing: showsText ? 5 : 0) {
                 if showsIcon {
