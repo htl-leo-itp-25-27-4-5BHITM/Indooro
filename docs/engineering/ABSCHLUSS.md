@@ -1,6 +1,6 @@
 # Indooro: Abschlussbericht des Engineering-Programms
 
-Stand: 7. Dezember 2026. Für Erik und das Team, ohne Vorwissen über die letzten Tage.
+Stand: 8. Dezember 2026. Für Erik und das Team, ohne Vorwissen über die letzten Tage.
 
 Dieser Bericht erklärt, was in den letzten Tagen an Indooro gebaut wurde, wozu es dient, wie man es benutzt und was noch fehlt. Alle Bilder stammen aus echten Läufen des Stands, der auf `main` geht (Pull Requests #611 und #614, beide auf `main`; die Bilder von Karte, Suche, Route, Tour, Layout-Editor und Produkten zeigen den Stand von #614 mit den Fehlerbehebungen), mit dem ausgedachten Beispielmarkt **DEMO-MITTE**. Es sind keine echten Kundendaten und keine Zugangsdaten zu sehen. Wo etwas nur simuliert oder noch nicht geprüft ist, steht das ausdrücklich dabei.
 
@@ -18,11 +18,13 @@ Der neue Stand läuft auf LeoCloud mit dem Image `907fce8` (#614 auf `main`, all
 | Smoke-Check | `/q/health/live` 200, `/q/health/ready` 200, `/admin/next/` 302 (Weiterleitung zum Login), `/showcase/` 200; `pilot_smoke.py` gegen Markt SPAR-Leonding-002 mit „milch“: Ergebnis OK, Exit 0 |
 | Protokoll | Tag in `k8s/backend.yaml` und Zeile in `docs/pilot-readiness/operations/RELEASES.md` |
 
-**Noch von Hand zu tun (Erik):**
+**Nacharbeit am 8. Dezember (erledigt):**
 
-1. **Keycloak-Rollen.** In der Keycloak-Verwaltung, Realm `indooro`, die Realm-Rollen `store-editor` und `store-viewer` anlegen. Sie sind neu in diesem Stand; ein bestehender Realm übernimmt sie nicht von selbst. Der Versuch mit `kcadm` im Pod scheiterte an der Anmeldung; Zugangsdaten wurden bewusst nicht gesucht.
-2. **Backup vom Laptop kopieren.** Die Dateien aus `backups/` zusätzlich außerhalb des Laptops ablegen.
-3. **Browser-Prüfung.** `https://it220209.cloud.htl-leonding.ac.at/admin/next/` öffnen, als Admin anmelden, Stores öffnen (ein Markt ist sichtbar), abmelden. `…/showcase/` öffnen: das „g“ in „Auf direktem Weg.“ ist ganz zu sehen.
+1. **Keycloak-Rollen.** `store-editor` und `store-viewer` stehen jetzt in der Realm-ConfigMap `indooro-keycloak-realm`; Keycloak wurde neu gestartet und der Realm-Export zeigt beide Rollen. Vorher wurde der Realm gesichert (`backups/2026-12-08-realm-export.json`, nur die drei bekannten Benutzer). Noch hat kein Benutzer diese Rollen.
+2. **Backup außerhalb des Laptops.** Alle Dateien aus `backups/` liegen zusätzlich in iCloud Drive (`indooro-backups`), Prüfsummen verglichen.
+3. **Browser-Prüfung.** Smoke-Check grün (health live/ready 200, `/admin/next/` 302, `/showcase/` 200); Erik hat sich im Admin-UI angemeldet, Login geht.
+
+**Wichtig zu Keycloak auf LeoCloud.** Live läuft nicht `k8s/keycloak.yaml` (Keycloak 26, Produktionsmodus), sondern noch Keycloak 24.0.5 mit `start-dev` und eingebauter Datei-Datenbank ohne Volume. Bei jedem Neustart baut Keycloak alles aus der ConfigMap und dem Secret neu auf; was nur in der Konsole geändert wurde, ist danach weg. Dauerhafte Änderungen an Rollen oder Benutzern gehören deshalb in die ConfigMap. Ein Neustart dauert rund 4 Minuten (gemessen am 8. Dezember, Limit 1 CPU); so lange ist kein Login möglich.
 
 **Zurück auf den alten Stand, falls nötig:** Zuerst Logs sichern (`kubectl -n student-it220209 logs deployment/indooro-backend --tail=500 > backups/incident.log`), dann
 `kubectl -n student-it220209 set image deployment/indooro-backend indooro-backend=ghcr.io/htl-leo-itp-25-27-4-5bhitm/indooro-backend-v2:308cd08` und `kubectl -n student-it220209 rollout status deployment/indooro-backend --timeout=300s`. Die neuen Migrationen fügen nur Tabellen, Spalten und Prüfregeln hinzu; das alte Image läuft darauf weiter. Nur wenn Daten beschädigt sind: das Backup nach `docs/pilot-readiness/operations/BACKUP_RESTORE.md` zurückspielen.
@@ -278,14 +280,14 @@ Nach Wichtigkeit. Zeiten sind Schätzungen.
 | # | Aufgabe | Wer | Zeit | Warum nur ihr |
 |---|---|---|---|---|
 | 0 | **#614 auf `main` – erledigt.** Der Check `test-inventory` war rot, weil die Positionierungs-Studie auf `main` nur noch als Squash-Commit existiert. Lösung ohne Abschwächen: Der Test prüft dann dieselben 6 Studien-Commits auf `origin/eng/integration` und schlägt fehl, wenn die Historie fehlt. Gemergt als `907fce8` mit eigener Nachricht, alle Workflows auf `main` grün. Nichts mehr zu tun. | – | – | erledigt |
-| 1 | **LeoCloud ausrollen – erledigt am 7. Dezember.** Image `907fce8`, Flyway 20 → 28, Backup vorher, Smoke-Check grün (Abschnitt 0). Offen davon nur: Backup zusätzlich außerhalb des Laptops ablegen und Admin-Anmeldung im Browser prüfen (Abschnitt 0). | Erik | 10 min | Ausgerollt von der Hauptsitzung mit Eriks Freigabe für `kubectl`. |
-| 2 | **Keycloak auf LeoCloud: Rollen `store-editor` und `store-viewer` anlegen** (Realm `indooro`, Realm-Rollen). Steht in `k8s/keycloak-realm-prod.json`, ein bestehender Realm übernimmt neue Rollen aber nicht von selbst. | Erik | 5 min | Admin-Zugang zu Keycloak. |
-| 3 | **Messtag am Mittwoch** nach Abschnitt 8. | Team | 2–3 h | Echte Beacons, echtes iPhone. |
+| 1 | **LeoCloud ausrollen – erledigt am 7. Dezember**, Nacharbeit am 8. Dezember erledigt (Backup außerhalb des Laptops, Browser-Login geprüft; Abschnitt 0). Nichts mehr zu tun. | – | – | erledigt |
+| 2 | **Keycloak-Rollen `store-editor` und `store-viewer` – erledigt am 8. Dezember** über die Realm-ConfigMap (Abschnitt 0). Wer eine der Rollen braucht, bekommt sie ebenfalls über die ConfigMap, nicht nur in der Konsole. | Erik | bei Bedarf | Zugang zum Cluster. |
+| 3 | **Messtag** nach Abschnitt 8; Termin wird neu festgelegt. | Team | 2–3 h | Echte Beacons, echtes iPhone. |
 | 4 | Debug-App für den Messtag auf das Mess-iPhone installieren (Xcode, Debug-Build). | Erik | 20 min | Gerät und Signatur. |
 | 5 | Nach dem Messtag: Auswertung laufen lassen (Abschnitt 8, Schritt 5) und entscheiden, ob das neue Verfahren Standard wird. Regel: nur bei Ergebnis „BESSER“. | Team | 1 h | Entscheidung auf echter Messung. |
 | 6 | Gerätevergleich alt/neu für die Positionierungs-Schnittstelle (offene Aufgabe aus #599) | Team | im Messtag enthalten | Echtes Gerät. |
 | 7 | Offene Menschen-Aufgaben in `docs/engineering/routine/HUMAN-TODO.md` nach und nach abarbeiten (244 Einträge, davon 97 macOS/Xcode-Läufe, 11 Geräteläufe, 15 Docker-Läufe, 121 Team-Entscheidungen oder Sichtprüfungen). Viele sind klein. | Team | laufend | Gerät, Messung oder Urteil eines Menschen. |
-| 8 | Passwörter rotieren, wie in `docs/RUNBOOK.md` 1.1 beschrieben (alte Demo-Zugangsdaten liegen in der Git-Historie). | Erik | 30 min | Zugang zu Keycloak und Kubernetes-Secrets. |
+| 8 | **Vor dem Pilot: Passwörter rotieren** nach `docs/pilot-readiness/operations/SECRET_ROTATION.md`. Die drei Admin-UI-Logins, das Client-Secret und der Keycloak-Bootstrap-Admin (Verwaltung von Keycloak selbst, Realm `master`) stehen in der Git-Historie und gelten als öffentlich; seit 29. April nicht geändert. Wichtigster Teil: die Admin-UI-Logins. | Erik | 30 min | Zugang zu Keycloak und Kubernetes-Secrets. |
 
 ## 8. So messt ihr am Mittwoch
 
