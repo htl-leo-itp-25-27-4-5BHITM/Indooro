@@ -21,6 +21,7 @@ File name: `<before|after>-<se|pro>-<light|dark>[-AXXXL]-<n>-<state>.jpg`.
 
 | State | Before | After |
 | --- | --- | --- |
+| Map open, tap hint (first 3 s) | | `*-0-map-hint` |
 | Map open | `*-1-map` | `*-1-map` |
 | Search results | `*-2-search` | `*-2-search` |
 | Product selected | `*-3-product` | `*-3-product` |
@@ -35,17 +36,30 @@ File name: `<before|after>-<se|pro>-<light|dark>[-AXXXL]-<n>-<state>.jpg`.
 ## Design decisions
 
 - **Map fills the screen.** `MapView` spans the whole screen behind the controls.
-  The page passes the height covered at the top (bar and chip) and at the bottom
-  (tab bar and panel). The floor is fitted to the screen width (8 pt margin) and
-  centred in the free band; when zoomed in it can be scrolled out from under the
-  controls. Opening or expanding the bottom panel moves the floor up instead of
-  shrinking it.
+  The floor sits on a light grid surface that is part of the scrolled content and
+  reaches every screen edge, also while panning. The page passes the height
+  covered at the top (bar and chip) and at the bottom (tab bar and panel).
+- **Zoom instead of rotation.** The demo floor is landscape (24 x 14 m) on a
+  portrait phone. The floor is drawn large enough to fill the height of the free
+  area, at most 2x the size at which it fits completely; it overflows sideways
+  and is panned, and pinch-out shows the whole floor. It is drawn at that size
+  (not scaled up by the scroll view), so labels stay sharp; shelf labels and
+  icons may now grow to 17 pt and 22 pt. Rotating the plan by 90 degrees was
+  rejected: the plan would no longer match the admin floor plan and the printed
+  marker sheets, the heading arrow and tap-to-position would need a second
+  coordinate transform, and every label would need its own counter-rotation.
+- **Camera follows the subject.** When a product, a route or a tour stop is
+  selected, the map moves to it; a route is zoomed so it fits completely between
+  the bar and the panel (start and goal visible, line large). Without a subject
+  the camera shows the middle of the floor. Walking along a route does not move
+  the camera, so it never fights the user's own panning.
 - **One floating bar.** Back, store name, settings and the search field share one
   `.regularMaterial` card. The "Aktive Filiale • date" line is gone; a second line
   appears only for an unusual plan source (offline copy or fallback plan). The
   decorative viewfinder icon in the search field was removed: it did nothing.
 - **Search never moves the map.** Results, the loading row and a compact
-  "Keine Produkte gefunden" state float under the bar in a material panel. Up to
+  "Keine Produkte gefunden" state float under the bar in the same material as the
+  bar (result rows drop their own opaque fill there, also in dark mode). Up to
   two results show without a scroll view, more scroll inside a 360 pt panel.
 - **One position control.** While the position is untrusted, a chip
   "Position ungenau · Festlegen" (`positionBanner`); once trusted, a round
@@ -53,8 +67,9 @@ File name: `<before|after>-<se|pro>-<light|dark>[-AXXXL]-<n>-<state>.jpg`.
   "QR-Code scannen". "Position setzen" did exactly the same as "Ich bin hier", so
   the menu keeps only one of them. While the user picks a spot, the chip is
   replaced by "Tippe auf deinen Standort" with a cancel button.
-- **Transient tap hint.** "Tippen setzt Ziel" shows for 4 s when the map opens or
-  the tap mode changes, then fades.
+- **Transient tap hint.** "Tippen setzt Ziel" shows once per app run for 3 s when
+  the map opens (`*-0-map-hint`), and again only when the tap mode changes in the
+  settings.
 - **Product bottom panel with two detents.** Collapsed: name, shelf, "Route
   starten" and "Einplanen"/"Geplant". Expanded (tap or drag the handle): shelf
   detail, price and route origin. At accessibility sizes "Einplanen" becomes an
