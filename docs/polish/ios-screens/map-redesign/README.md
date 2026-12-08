@@ -51,8 +51,11 @@ File name: `<before|after>-<se|pro>-<light|dark>[-AXXXL]-<n>-<state>.jpg`.
 - **Camera follows the subject.** When a product, a route or a tour stop is
   selected, the map moves to it; a route is zoomed so it fits completely between
   the bar and the panel (start and goal visible, line large). Without a subject
-  the camera shows the middle of the floor. Walking along a route does not move
-  the camera, so it never fights the user's own panning.
+  the camera starts on the known position, or on the entrance when there is none,
+  with that point in the lower third; the camera keeps the floor filling the free
+  area, so the entrance at the floor's edge does not leave half the screen empty.
+  Walking along a route does not move the camera, so it never fights the user's
+  own panning.
 - **One floating bar.** Back, store name, settings and the search field share one
   `.regularMaterial` card. The "Aktive Filiale • date" line is gone; a second line
   appears only for an unusual plan source (offline copy or fallback plan). The
