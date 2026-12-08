@@ -29,8 +29,6 @@ struct MapView: View {
     @Binding var isAwayFromOverview: Bool
 
     #if DEBUG
-    /// Waehrend eines langen Drucks (Wahrheitsmarkierung) wird der folgende Tap ignoriert.
-    @State private var truthPressActive = false
     @ObservedObject private var recorder = NavigationRecorder.shared
     #endif
 
@@ -62,7 +60,7 @@ struct MapView: View {
         guard !points.isEmpty else {
             return MapCameraFocus(
                 rect: floorRect,
-                key: "floor \(Int(floorSize.width))x\(Int(floorSize.height))",
+                key: "floor",
                 fitsWholeRect: true,
                 fitMargin: 0,
                 bounds: floorRect
@@ -131,7 +129,33 @@ struct MapView: View {
                         x: surfacePadding.width, y: surfacePadding.height, width: mapWidth, height: mapHeight
                     ),
                     overviewRequest: overviewRequest,
-                    isAwayFromOverview: $isAwayFromOverview
+                    isAwayFromOverview: $isAwayFromOverview,
+                    onSingleTap: { location in
+                        guard allowsManualMapTap else { return }
+                        let xMeter = Double(location.x - surfacePadding.width) / fittedPixelsPerMeter
+                        let yMeter = Double(location.y - surfacePadding.height) / fittedPixelsPerMeter
+                        guard xMeter >= 0, yMeter >= 0, xMeter <= floorWidthMeters, yMeter <= floorHeightMeters else { return }
+                        let point = CGPoint(x: xMeter, y: yMeter)
+                        if nextTapSetsPosition {
+                            beaconManager.setManualUserPosition(point)
+                            nextTapSetsPosition = false
+                        } else if beaconManager.tapSetsTarget {
+                            navigationSession.setSingleTarget(point)
+                        } else {
+                            beaconManager.setManualUserPosition(point)
+                        }
+                    },
+                    onLongPress: { location in
+                        // DEBUG: a long press marks the true position for the navigation recorder.
+                        #if DEBUG
+                        let xMeter = Double(location.x - surfacePadding.width) / fittedPixelsPerMeter
+                        let yMeter = Double(location.y - surfacePadding.height) / fittedPixelsPerMeter
+                        guard allowsManualMapTap, xMeter >= 0, yMeter >= 0,
+                              xMeter <= floorWidthMeters, yMeter <= floorHeightMeters else { return }
+                        UINotificationFeedbackGenerator().notificationOccurred(.success)
+                        NavigationRecorder.shared.recordTruth(x: Float(xMeter), y: Float(yMeter))
+                        #endif
+                    }
                 ) {
                     ZStack(alignment: .topLeading) {
                         SurfaceGrid(
@@ -171,7 +195,8 @@ struct MapView: View {
                             MapZoneLabelLayer(
                                 elements: beaconManager.shelves,
                                 pixelsPerMeter: fittedPixelsPerMeter,
-                                zoomScale: mapScale
+                                zoomScale: mapScale,
+                                floorSize: CGSize(width: floorWidthMeters, height: floorHeightMeters)
                             )
                             .frame(width: mapWidth, height: mapHeight, alignment: .topLeading)
                             .zIndex(60)
@@ -238,48 +263,6 @@ struct MapView: View {
                                 .animation(.easeInOut(duration: 0.16), value: beaconManager.userHeadingRadians)
                             }
 
-                            if allowsManualMapTap {
-                                IndooroTokens.Color.paletteHexFfffff.opacity(0.001)
-                                    .frame(width: mapWidth, height: mapHeight)
-                                    .contentShape(Rectangle())
-                                    .onTapGesture { location in
-                                        #if DEBUG
-                                        if truthPressActive { return }
-                                        #endif
-                                        let xMeter = Double(location.x) / fittedPixelsPerMeter
-                                        let yMeter = Double(location.y) / fittedPixelsPerMeter
-                                        let point = CGPoint(x: xMeter, y: yMeter)
-                                        if nextTapSetsPosition {
-                                            beaconManager.setManualUserPosition(point)
-                                            nextTapSetsPosition = false
-                                        } else if beaconManager.tapSetsTarget {
-                                            navigationSession.setSingleTarget(point)
-                                        } else {
-                                            beaconManager.setManualUserPosition(point)
-                                        }
-                                    }
-                                    #if DEBUG
-                                    .simultaneousGesture(
-                                        LongPressGesture(minimumDuration: 0.6)
-                                            .sequenced(before: DragGesture(minimumDistance: 0))
-                                            .onChanged { value in
-                                                guard !truthPressActive,
-                                                      case .second(true, let drag?) = value else { return }
-                                                truthPressActive = true
-                                                UINotificationFeedbackGenerator().notificationOccurred(.success)
-                                                NavigationRecorder.shared.recordTruth(
-                                                    x: Float(drag.location.x / fittedPixelsPerMeter),
-                                                    y: Float(drag.location.y / fittedPixelsPerMeter)
-                                                )
-                                            }
-                                            .onEnded { _ in
-                                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-                                                    truthPressActive = false
-                                                }
-                                            }
-                                    )
-                                    #endif
-                            }
                         }
                         .accessibilityHidden(true)
 
@@ -351,6 +334,10 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
     let overviewFocus: CGRect
     let overviewRequest: Int
     @Binding var isAwayFromOverview: Bool
+    /// Single tap in content coordinates (zoom 1); fires only when no double tap follows.
+    var onSingleTap: ((CGPoint) -> Void)?
+    /// Long press (0.6 s) in content coordinates (zoom 1).
+    var onLongPress: ((CGPoint) -> Void)?
     let content: Content
 
     init(
@@ -363,6 +350,8 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
         overviewFocus: CGRect,
         overviewRequest: Int,
         isAwayFromOverview: Binding<Bool>,
+        onSingleTap: ((CGPoint) -> Void)? = nil,
+        onLongPress: ((CGPoint) -> Void)? = nil,
         @ViewBuilder content: () -> Content
     ) {
         self.contentSize = contentSize
@@ -374,6 +363,8 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
         self.overviewFocus = overviewFocus
         self.overviewRequest = overviewRequest
         _isAwayFromOverview = isAwayFromOverview
+        self.onSingleTap = onSingleTap
+        self.onLongPress = onLongPress
         self.content = content()
     }
 
@@ -411,6 +402,7 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
         context.coordinator.focus = focus
         context.coordinator.overviewRect = overviewFocus
         context.coordinator.lastOverviewRequest = overviewRequest
+        context.coordinator.lastSyncedZoom = zoomScale
         scrollView.setZoomScale(clampedZoomScale, animated: false)
         context.coordinator.centerContent(in: scrollView)
 
@@ -422,6 +414,24 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
         doubleTap.cancelsTouchesInView = false
         scrollView.addGestureRecognizer(doubleTap)
 
+        // The single tap waits for the double tap to fail, so a double tap never sets a target or position.
+        let singleTap = UITapGestureRecognizer(
+            target: context.coordinator, action: #selector(Coordinator.handleSingleTap(_:))
+        )
+        singleTap.cancelsTouchesInView = false
+        singleTap.require(toFail: doubleTap)
+        scrollView.addGestureRecognizer(singleTap)
+        context.coordinator.onSingleTap = onSingleTap
+
+        // UIKit recognizers only: a SwiftUI gesture inside the hosted content blocks these taps.
+        let longPress = UILongPressGestureRecognizer(
+            target: context.coordinator, action: #selector(Coordinator.handleLongPress(_:))
+        )
+        longPress.minimumPressDuration = 0.6
+        longPress.cancelsTouchesInView = false
+        scrollView.addGestureRecognizer(longPress)
+        context.coordinator.onLongPress = onLongPress
+
         return scrollView
     }
 
@@ -429,23 +439,36 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
         context.coordinator.zoomScale = $zoomScale
         context.coordinator.isAway = $isAwayFromOverview
         context.coordinator.overviewRect = overviewFocus
+        context.coordinator.onSingleTap = onSingleTap
+        context.coordinator.onLongPress = onLongPress
 
         scrollView.minimumZoomScale = minimumZoomScale
         scrollView.maximumZoomScale = maximumZoomScale
 
+        var contentSizeChanged = false
         if !scrollView.isZooming && !scrollView.isDragging && !scrollView.isDecelerating {
             context.coordinator.hostingController?.rootView = content
 
-            if context.coordinator.contentSize != contentSize {
-                context.coordinator.hostingController?.view.frame = CGRect(origin: .zero, size: contentSize)
-                scrollView.contentSize = contentSize
+            if context.coordinator.contentSize != contentSize, let hosted = context.coordinator.hostingController?.view {
+                // The hosted view carries the zoom transform, so its frame must not be set directly:
+                // resize its bounds and keep it at the scaled origin, as the scroll view expects.
+                let zoom = scrollView.zoomScale
+                hosted.bounds = CGRect(origin: .zero, size: contentSize)
+                hosted.center = CGPoint(x: contentSize.width * zoom / 2, y: contentSize.height * zoom / 2)
+                scrollView.contentSize = CGSize(width: contentSize.width * zoom, height: contentSize.height * zoom)
                 context.coordinator.contentSize = contentSize
+                contentSizeChanged = true
             }
         }
 
-        let targetZoomScale = clampedZoomScale
-        if abs(scrollView.zoomScale - targetZoomScale) > 0.001, !scrollView.isZooming {
-            scrollView.setZoomScale(targetZoomScale, animated: false)
+        // Follow the binding only when someone else changed it (the zoom slider in the settings).
+        // The scroll view's own zoom reaches the binding late, and must not be reset to the old value.
+        if abs(zoomScale - context.coordinator.lastSyncedZoom) > 0.001 {
+            context.coordinator.lastSyncedZoom = zoomScale
+            let targetZoomScale = clampedZoomScale
+            if abs(scrollView.zoomScale - targetZoomScale) > 0.001, !scrollView.isZooming {
+                scrollView.setZoomScale(targetZoomScale, animated: false)
+            }
         }
 
         let obstructionChanged = context.coordinator.obstruction != obstruction
@@ -454,9 +477,11 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
         context.coordinator.focus = focus
         context.coordinator.centerContent(in: scrollView)
         let isIdle = !scrollView.isDragging && !scrollView.isDecelerating && !scrollView.isZooming
-        if isIdle, focusChanged || obstructionChanged, scrollView.bounds.width > 0 {
+        // A layout change alone (chip row, panel) must not undo the shopper's own zoom or pan of the overview.
+        let keepsUserView = !focusChanged && isAwayFromOverview && (focus?.key.hasPrefix("floor") ?? false)
+        if isIdle, focusChanged || obstructionChanged || contentSizeChanged, !keepsUserView, scrollView.bounds.width > 0 {
             // New subject (product, route, tour stop) or a panel opened or closed: move the camera.
-            context.coordinator.applyFocus(in: scrollView, animated: true)
+            context.coordinator.applyFocus(in: scrollView, animated: !contentSizeChanged)
         }
         if context.coordinator.lastOverviewRequest != overviewRequest {
             context.coordinator.lastOverviewRequest = overviewRequest
@@ -481,6 +506,21 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
         var isAway: Binding<Bool>
         var overviewRect: CGRect = .zero
         var lastOverviewRequest = 0
+        var onSingleTap: ((CGPoint) -> Void)?
+        var onLongPress: ((CGPoint) -> Void)?
+
+        @objc func handleLongPress(_ recognizer: UILongPressGestureRecognizer) {
+            guard recognizer.state == .began, let hosted = hostingController?.view else { return }
+            onLongPress?(recognizer.location(in: hosted))
+        }
+        /// Last zoom this coordinator wrote to or read from the binding.
+        var lastSyncedZoom: Double = 1
+
+        /// Reports a single tap in content coordinates (zoom 1).
+        @objc func handleSingleTap(_ recognizer: UITapGestureRecognizer) {
+            guard let hosted = hostingController?.view else { return }
+            onSingleTap?(recognizer.location(in: hosted))
+        }
 
         init(zoomScale: Binding<Double>, isAway: Binding<Bool>) {
             self.zoomScale = zoomScale
@@ -529,10 +569,22 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
             }
             let target = min(scrollView.maximumZoomScale, max(1, zoom * 2))
             guard target > zoom * 1.01 else { return }
+            // Centre the tapped point in the free area, but keep the floor edge at the screen edge:
+            // a tap near a corner must not pull empty surface into view.
             let point = recognizer.location(in: hosted)
-            let size = CGSize(width: scrollView.bounds.width / target, height: scrollView.bounds.height / target)
+            let freeWidth = scrollView.bounds.width - obstruction.left - obstruction.right
+            let freeHeight = scrollView.bounds.height - obstruction.top - obstruction.bottom
+            let halfWidth = freeWidth / (2 * target), halfHeight = freeHeight / (2 * target)
+            var center = point
+            center.x = overviewRect.width > 2 * halfWidth
+                ? min(overviewRect.maxX - halfWidth, max(overviewRect.minX + halfWidth, point.x)) : overviewRect.midX
+            center.y = overviewRect.height > 2 * halfHeight
+                ? min(overviewRect.maxY - halfHeight, max(overviewRect.minY + halfHeight, point.y)) : overviewRect.midY
+            // `zoom(to:)` fits the rectangle into the bounds minus the content inset, which is the free area.
             scrollView.zoom(
-                to: CGRect(x: point.x - size.width / 2, y: point.y - size.height / 2, width: size.width, height: size.height),
+                to: CGRect(
+                    x: center.x - halfWidth, y: center.y - halfHeight, width: 2 * halfWidth, height: 2 * halfHeight
+                ),
                 animated: true
             )
         }
@@ -558,6 +610,7 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
         }
 
         func scrollViewDidEndZooming(_ scrollView: UIScrollView, with view: UIView?, atScale scale: CGFloat) {
+            lastSyncedZoom = Double(scale)
             zoomScale.wrappedValue = Double(scale)
             centerContent(in: scrollView)
             updateAwayState(scrollView)
@@ -608,10 +661,13 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
                 var center = CGPoint(x: focus.rect.midX * zoom, y: focus.rect.midY * zoom)
                 if let bounds = focus.bounds {
                     let minX = bounds.minX * zoom + freeWidth / 2, maxX = bounds.maxX * zoom - freeWidth / 2
-                    if minX <= maxX { center.x = min(maxX, max(minX, center.x)) }
+                    // A floor narrower than the free area stays centred instead of sliding to one side.
+                    center.x = minX <= maxX ? min(maxX, max(minX, center.x)) : bounds.midX * zoom
                     let topGap = freeHeight * focus.verticalAnchor, bottomGap = freeHeight - topGap
                     let minY = bounds.minY * zoom + topGap, maxY = bounds.maxY * zoom - bottomGap
-                    if minY <= maxY { center.y = min(maxY, max(minY, center.y)) }
+                    center.y = minY <= maxY
+                        ? min(maxY, max(minY, center.y))
+                        : bounds.midY * zoom + (focus.verticalAnchor - 0.5) * freeHeight
                 }
                 let inset = scrollView.contentInset
                 let maxX = max(-inset.left, scrollView.contentSize.width - scrollView.bounds.width + inset.right)
@@ -632,6 +688,7 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
             }
             if abs(Double(zoom) - zoomScale.wrappedValue) > 0.001 {
                 let binding = zoomScale
+                lastSyncedZoom = Double(zoom)
                 DispatchQueue.main.async { binding.wrappedValue = Double(zoom) }
             }
         }

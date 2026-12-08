@@ -146,10 +146,19 @@ enum MapZoneLabelLayout {
     }
 
     /// Screen rectangle of a zone label (on-screen points, origin = floor origin * zoom).
-    static func screenRect(for zone: Zone, pixelsPerMeter: Double, zoomScale: Double, fontSize: CGFloat) -> CGRect {
+    /// With `floorSize` (metres) the label is moved inward so it never hangs over the floor edge.
+    static func screenRect(
+        for zone: Zone, pixelsPerMeter: Double, zoomScale: Double, fontSize: CGFloat, floorSize: CGSize? = nil
+    ) -> CGRect {
         let size = labelSize(for: zone.title, fontSize: fontSize)
-        let cx = CGFloat(Double(zone.anchor.x) * pixelsPerMeter * zoomScale)
-        let cy = CGFloat(Double(zone.anchor.y) * pixelsPerMeter * zoomScale)
+        var cx = CGFloat(Double(zone.anchor.x) * pixelsPerMeter * zoomScale)
+        var cy = CGFloat(Double(zone.anchor.y) * pixelsPerMeter * zoomScale)
+        if let floorSize {
+            let floorWidth = floorSize.width * CGFloat(pixelsPerMeter * zoomScale)
+            let floorHeight = floorSize.height * CGFloat(pixelsPerMeter * zoomScale)
+            if floorWidth > size.width { cx = min(max(cx, size.width / 2 + 2), floorWidth - size.width / 2 - 2) }
+            if floorHeight > size.height { cy = min(max(cy, size.height / 2 + 2), floorHeight - size.height / 2 - 2) }
+        }
         return CGRect(x: cx - size.width / 2, y: cy - size.height / 2, width: size.width, height: size.height)
     }
 
@@ -158,7 +167,8 @@ enum MapZoneLabelLayout {
         _ zones: [Zone],
         pixelsPerMeter: Double,
         zoomScale: Double,
-        fontSize: CGFloat = 11
+        fontSize: CGFloat = 11,
+        floorSize: CGSize? = nil
     ) -> [Zone] {
         let ranked = zones.enumerated().sorted { lhs, rhs in
             let a = lhs.element, b = rhs.element
@@ -171,7 +181,7 @@ enum MapZoneLabelLayout {
         var chosen: [Zone] = []
         var chosenRects: [CGRect] = []
         for zone in ranked {
-            let rect = screenRect(for: zone, pixelsPerMeter: pixelsPerMeter, zoomScale: zoomScale, fontSize: fontSize)
+            let rect = screenRect(for: zone, pixelsPerMeter: pixelsPerMeter, zoomScale: zoomScale, fontSize: fontSize, floorSize: floorSize)
             // Inflating both rects by gap/2 keeps at least `labelGap` points between labels.
             let padded = rect.insetBy(dx: -labelGap / 2, dy: -labelGap / 2)
             if chosenRects.contains(where: { padded.intersects($0.insetBy(dx: -labelGap / 2, dy: -labelGap / 2)) }) {
@@ -190,15 +200,18 @@ struct MapZoneLabelLayer: View {
     private let zones: [MapZoneLabelLayout.Zone]
     private let pixelsPerMeter: Double
     private let zoomScale: Double
+    private let floorSize: CGSize?
 
-    init(elements: [LayoutElement], pixelsPerMeter: Double, zoomScale: Double) {
+    /// `floorSize` in metres keeps labels inside the floor.
+    init(elements: [LayoutElement], pixelsPerMeter: Double, zoomScale: Double, floorSize: CGSize? = nil) {
+        self.floorSize = floorSize
         self.zones = MapZoneLabelLayout.zones(from: elements)
         self.pixelsPerMeter = pixelsPerMeter
         self.zoomScale = max(zoomScale, 0.01)
     }
 
     var body: some View {
-        MapZoneLabelContent(zones: zones, pixelsPerMeter: pixelsPerMeter, zoomScale: zoomScale)
+        MapZoneLabelContent(zones: zones, pixelsPerMeter: pixelsPerMeter, zoomScale: zoomScale, floorSize: floorSize)
             // Cap Dynamic Type so labels never outgrow the map.
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .allowsHitTesting(false)
@@ -210,36 +223,39 @@ private struct MapZoneLabelContent: View {
     let zones: [MapZoneLabelLayout.Zone]
     let pixelsPerMeter: Double
     let zoomScale: Double
+    let floorSize: CGSize?
 
     @ScaledMetric(relativeTo: .caption) private var fontSize: CGFloat = 11
 
     var body: some View {
         let visible = MapZoneLabelLayout.visibleZones(
-            zones, pixelsPerMeter: pixelsPerMeter, zoomScale: zoomScale, fontSize: fontSize
+            zones, pixelsPerMeter: pixelsPerMeter, zoomScale: zoomScale, fontSize: fontSize, floorSize: floorSize
         )
         ZStack(alignment: .topLeading) {
             ForEach(visible, id: \.memberIDs) { zone in
-                label(zone)
-                    // Counter-scale the floor zoom, then centre on the anchor (floor coordinates).
+                // Same rectangle as the overlap check, so what is drawn is what was tested.
+                let rect = MapZoneLabelLayout.screenRect(
+                    for: zone, pixelsPerMeter: pixelsPerMeter, zoomScale: zoomScale,
+                    fontSize: fontSize, floorSize: floorSize
+                )
+                label(zone, width: rect.width)
+                    // Counter-scale the floor zoom, then centre on the label position (floor coordinates).
                     .scaleEffect(1 / zoomScale)
-                    .position(
-                        x: CGFloat(Double(zone.anchor.x) * pixelsPerMeter),
-                        y: CGFloat(Double(zone.anchor.y) * pixelsPerMeter)
-                    )
+                    .position(x: rect.midX / zoomScale, y: rect.midY / zoomScale)
             }
         }
     }
 
-    private func label(_ zone: MapZoneLabelLayout.Zone) -> some View {
+    private func label(_ zone: MapZoneLabelLayout.Zone, width: CGFloat) -> some View {
         Text(zone.title)
             .font(.system(size: fontSize, weight: .semibold, design: .rounded))
             .foregroundStyle(.primary)
             .multilineTextAlignment(.center)
             .lineLimit(2)
-            .frame(maxWidth: MapZoneLabelLayout.maxLabelWidth - 2 * MapZoneLabelLayout.labelPaddingX)
-            .fixedSize(horizontal: false, vertical: true)
+            .minimumScaleFactor(0.8)
             .padding(.horizontal, MapZoneLabelLayout.labelPaddingX)
             .padding(.vertical, MapZoneLabelLayout.labelPaddingY)
+            .frame(width: width)
             .background(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(Color(.systemBackground).opacity(0.82))
