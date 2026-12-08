@@ -40,6 +40,7 @@ struct StoreMapPage: View {
     /// The "Tippen setzt Ziel" hint shows for a few seconds after the map opens, then fades.
     @State private var showsTapHint = false
     @State private var tapHintToken = 0
+    @MainActor private static var tapHintShown = false
     @State private var storeCameraPosition: MapCameraPosition = .region(
         MKCoordinateRegion(
             center: CLLocationCoordinate2D(latitude: 48.3069, longitude: 14.2858),
@@ -411,11 +412,11 @@ struct StoreMapPage: View {
                 searchResultsLayer
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             }
-            .onAppear { showTapHintBriefly() }
-            .onChange(of: beaconManager.tapSetsTarget, initial: false) { _, _ in showTapHintBriefly() }
+            .onAppear { showTapHintBriefly(onlyOnce: true) }
+            .onChange(of: beaconManager.tapSetsTarget, initial: false) { _, _ in showTapHintBriefly(onlyOnce: false) }
             .task(id: tapHintToken) {
                 guard tapHintToken > 0 else { return }
-                try? await Task.sleep(for: .seconds(4))
+                try? await Task.sleep(for: .seconds(3))
                 guard !Task.isCancelled else { return }
                 withAnimation(.easeOut(duration: 0.3)) { showsTapHint = false }
             }
@@ -888,8 +889,11 @@ struct StoreMapPage: View {
         .accessibilityElement(children: .contain)
     }
 
-    private func showTapHintBriefly() {
-        guard mapTapIsActive else { return }
+    /// Shows the tap hint for a few seconds: once per app run when the map opens, and again only when
+    /// the tap mode changes in the settings.
+    private func showTapHintBriefly(onlyOnce: Bool) {
+        guard mapTapIsActive, !(onlyOnce && Self.tapHintShown) else { return }
+        Self.tapHintShown = true
         withAnimation(.easeOut(duration: 0.2)) { showsTapHint = true }
         tapHintToken += 1
     }
@@ -933,7 +937,8 @@ struct StoreMapPage: View {
                         onNavigateToProduct(product)
                         clearSearchAndDismissKeyboard()
                     },
-                    onAddToList: { onAddToList(product) }
+                    onAddToList: { onAddToList(product) },
+                    sitsOnMaterial: true
                 )
             }
         }
