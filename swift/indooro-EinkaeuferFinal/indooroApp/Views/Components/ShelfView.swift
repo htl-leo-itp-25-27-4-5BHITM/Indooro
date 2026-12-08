@@ -90,15 +90,15 @@ struct ShelfView: View {
     }
 
     private func iconSize(for width: CGFloat, height: CGFloat) -> CGFloat {
-        min(18, max(10, min(width, height) * 0.24))
+        min(22, max(10, min(width, height) * 0.24))
     }
 
     private func iconContainerSize(for width: CGFloat, height: CGFloat) -> CGFloat {
-        min(30, max(18, min(width, height) * 0.44))
+        min(36, max(18, min(width, height) * 0.44))
     }
 
     private func textSize(for width: CGFloat, height: CGFloat) -> CGFloat {
-        min(13, max(10, min(width, height) * 0.19))
+        min(17, max(10, min(width, height) * 0.19))
     }
 }
 

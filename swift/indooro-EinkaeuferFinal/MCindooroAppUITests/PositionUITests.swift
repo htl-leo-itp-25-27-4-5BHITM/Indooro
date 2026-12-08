@@ -17,6 +17,8 @@ final class PositionUITests: XCTestCase {
             "Hinweis „Position ungenau“ fehlt vor dem Setzen"
         )
 
+        // „Ich bin hier“ steht im Positionsmenue hinter dem Chip „Position ungenau“.
+        UITestSupport.openPositionMenu(in: app)
         let iAmHere = app.buttons["Ich bin hier"]
         XCTAssertTrue(iAmHere.waitForExistence(timeout: UITestSupport.timeout), "„Ich bin hier“ fehlt")
         iAmHere.tap()
@@ -24,8 +26,10 @@ final class PositionUITests: XCTestCase {
         let hint = app.staticTexts["Tippe auf deinen Standort"]
         XCTAssertTrue(hint.waitForExistence(timeout: UITestSupport.timeout), "Tipp-Hinweis erscheint nicht")
 
-        let map = UITestSupport.storeMap(in: app)
-        XCTAssertTrue(map.waitForExistence(timeout: UITestSupport.timeout), "Karte fehlt")
+        XCTAssertTrue(UITestSupport.storeMap(in: app).waitForExistence(timeout: UITestSupport.timeout), "Karte fehlt")
+        // Die Karte fuellt den ganzen Bildschirm; getippt wird in die Mitte des Grundrisses (mapSummary).
+        let map = app.descendants(matching: .any).matching(identifier: "mapSummary").firstMatch
+        XCTAssertTrue(map.waitForExistence(timeout: UITestSupport.timeout), "Grundriss fehlt")
         // Auf langsamen Runnern (CI, iOS 26.5) kann die ScrollView der Karte noch animieren; ein Tipp
         // stoppt dann nur die Bewegung und kommt nicht an. Daher bis zu dreimal tippen, bis der Hinweis weg ist.
         var tapAttempts = 0

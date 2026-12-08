@@ -275,6 +275,16 @@ enum UITestSupport {
         app.descendants(matching: .any).matching(identifier: "positionBanner").firstMatch
     }
 
+    /// Oeffnet das Positionsmenue der Karte (Chip „Position ungenau“ oder runder Positionsknopf).
+    /// Es enthaelt „Ich bin hier“ und „QR-Code scannen“.
+    static func openPositionMenu(in app: XCUIApplication) {
+        let control = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier IN %@", ["positionBanner", "positionMenu"]))
+            .firstMatch
+        XCTAssertTrue(control.waitForExistence(timeout: timeout), "Positionsmenue der Karte fehlt")
+        control.tap()
+    }
+
     /// Ersetzt den Inhalt eines Textfelds (leert zuerst per Loeschtaste).
     static func replaceText(in field: XCUIElement, with text: String) {
         // Runs 46192534312 and 46205006057 dropped trailing simulator keystrokes.
@@ -307,6 +317,7 @@ enum UITestSupport {
 
     /// Oeffnet den QR-Scanner (DEBUG-Fallback ohne Kamera) und liefert das Feld „Payload einfügen“.
     static func openScannerPayloadField(in app: XCUIApplication) -> XCUIElement {
+        openPositionMenu(in: app)
         let scanButton = app.buttons["QR-Code scannen"].firstMatch
         XCTAssertTrue(scanButton.waitForExistence(timeout: timeout), "Schaltfläche „QR-Code scannen“ fehlt")
         scanButton.tap()

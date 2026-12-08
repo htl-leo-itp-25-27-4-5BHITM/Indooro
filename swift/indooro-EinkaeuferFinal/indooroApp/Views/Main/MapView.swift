@@ -13,8 +13,13 @@ struct MapView: View {
     let shoppingStops: [ShoppingStop]
     let activeShoppingStopID: String?
     let showsShoppingSession: Bool
+    /// Height covered by floating controls at the top (safe area included).
     let topInset: CGFloat
+    /// Height covered at the bottom right now (tab bar plus bottom panel); the floor is centred above it.
     let bottomInset: CGFloat
+    /// Bottom height used to size the floor. Smaller than `bottomInset` while a panel is open, so opening
+    /// or expanding the panel moves the floor instead of shrinking it.
+    var fitBottomInset: CGFloat = 0
     let showsDebugMapElements: Bool
     /// VoiceOver-Zusammenfassung der Karte (Ziel, Entfernung, Route, Positionsqualität).
     let accessibilitySummary: String
@@ -28,52 +33,128 @@ struct MapView: View {
     private let routeAccent = Color(red: 0.15, green: 0.57, blue: 0.88)
     private let minimumMapScale: CGFloat = 0.65
     private let maximumMapScale: CGFloat = 2.5
+    /// Largest start size relative to "whole floor fits": keeps a very flat floor from starting at a
+    /// few metres per screen.
+    static let maximumStartZoom = 2.0
+
+    /// Where the camera looks: the route (start to goal) when there is one, otherwise the target,
+    /// the current tour stop, the own position, or the middle of the floor. `key` changes only when
+    /// the subject changes, so walking along a route does not pull the map away from the user's pan.
+    private func cameraFocus(routePoints: [CGPoint], pixelsPerMeter: Double, floorSize: CGSize, padding: CGSize) -> MapCameraFocus {
+        let floorRect = CGRect(x: padding.width, y: padding.height, width: floorSize.width, height: floorSize.height)
+        let scaled: (CGPoint) -> CGPoint = {
+            CGPoint(x: $0.x * pixelsPerMeter + padding.width, y: $0.y * pixelsPerMeter + padding.height)
+        }
+        var points: [CGPoint] = routePoints.map {
+            CGPoint(x: $0.x + padding.width, y: $0.y + padding.height)
+        }
+        var subject = "floor"
+        if let target = navigationSession.targetPosition {
+            points.append(scaled(target))
+            subject = "target \(Int(target.x * 10)),\(Int(target.y * 10))"
+        } else if let stop = shoppingStops.first(where: { $0.id == activeShoppingStopID }) {
+            points.append(scaled(stop.mapPoint))
+            subject = "stop \(stop.id)"
+        }
+        if points.isEmpty {
+            // No subject: start where the user is (or, without a position, at the entrance) and put
+            // that point in the lower third, so the way ahead is visible above it.
+            var start: CGPoint?
+            if let user = beaconManager.userPosition ?? beaconManager.rawUserPosition {
+                start = scaled(user)
+                subject = "user"
+            } else if let entrance = beaconManager.shelves.first(where: { $0.type == "entrance" }) {
+                start = scaled(CGPoint(
+                    x: entrance.x + (entrance.width ?? 1) / 2,
+                    y: entrance.y + (entrance.height ?? 1) / 2
+                ))
+                subject = "entrance"
+            }
+            if let start {
+                return MapCameraFocus(
+                    rect: CGRect(origin: start, size: .zero),
+                    key: "\(subject) \(Int(floorSize.width))",
+                    fitsWholeRect: false,
+                    verticalAnchor: 2.0 / 3.0,
+                    bounds: floorRect
+                )
+            }
+        }
+        guard !points.isEmpty else {
+            return MapCameraFocus(
+                rect: floorRect,
+                key: "floor \(Int(floorSize.width))x\(Int(floorSize.height))",
+                fitsWholeRect: false,
+                bounds: floorRect
+            )
+        }
+        let xs = points.map(\.x), ys = points.map(\.y)
+        let rect = CGRect(x: xs.min()!, y: ys.min()!, width: xs.max()! - xs.min()!, height: ys.max()! - ys.min()!)
+        return MapCameraFocus(
+            rect: rect,
+            key: "\(subject) route=\(!routePoints.isEmpty) \(Int(floorSize.width))",
+            fitsWholeRect: !routePoints.isEmpty,
+            bounds: floorRect
+        )
+    }
 
     var body: some View {
         GeometryReader { geometry in
             let displayUserPosition = beaconManager.userPosition ?? beaconManager.rawUserPosition
-            let visibleHeight = max(0, geometry.size.height - topInset - bottomInset)
-            let mapPadding = EdgeInsets(top: 12, leading: 22, bottom: 18, trailing: 22)
-            let requestedMapWidth = max(1, CGFloat(beaconManager.gridWidth * pixelsPerMeter))
-            let requestedMapHeight = max(1, CGFloat(beaconManager.gridHeight * pixelsPerMeter))
-            let maxMapWidth = max(80, geometry.size.width - mapPadding.leading - mapPadding.trailing)
-            let hintHeight: CGFloat = 44
-            let maxMapHeight = max(80, visibleHeight - hintHeight - mapPadding.top - mapPadding.bottom)
-            let widthScale = maxMapWidth / requestedMapWidth
-            let heightScale = maxMapHeight / requestedMapHeight
-            let fitScale = min(1.0, min(widthScale, heightScale))
-            let fittedPixelsPerMeter = pixelsPerMeter * Double(fitScale)
-            let mapWidth = CGFloat(beaconManager.gridWidth * fittedPixelsPerMeter)
-            let mapHeight = CGFloat(beaconManager.gridHeight * fittedPixelsPerMeter)
+            // The map fills the screen behind the floating controls. `topInset` and `bottomInset` mark the
+            // parts covered by them. The floor is drawn large enough to fill the height of the free band
+            // (a landscape floor on a portrait phone then overflows sideways and is panned), at most
+            // `maximumStartZoom` times the size at which it fits completely. Pinch out shows the whole floor.
+            let visibleHeight = max(0, geometry.size.height - topInset - fitBottomInset)
+            let mapMargin: CGFloat = IndooroTokens.Spacing.value8px
+            let floorWidthMeters = max(1.0, beaconManager.gridWidth)
+            let floorHeightMeters = max(1.0, beaconManager.gridHeight)
+            let freeWidth = max(80, geometry.size.width - 2 * mapMargin)
+            let freeHeight = max(80, visibleHeight - 2 * mapMargin)
+            let containPixelsPerMeter = min(Double(freeWidth) / floorWidthMeters, Double(freeHeight) / floorHeightMeters)
+            let coverPixelsPerMeter = max(Double(freeWidth) / floorWidthMeters, Double(freeHeight) / floorHeightMeters)
+            let fittedPixelsPerMeter = min(coverPixelsPerMeter, containPixelsPerMeter * Self.maximumStartZoom)
+            let overviewZoom = CGFloat(containPixelsPerMeter / fittedPixelsPerMeter)
+            let mapWidth = CGFloat(floorWidthMeters * fittedPixelsPerMeter)
+            let mapHeight = CGFloat(floorHeightMeters * fittedPixelsPerMeter)
+            // Grid surface around the floor, so the map reaches every screen edge while panning.
+            let surfacePadding = CGSize(width: geometry.size.width, height: geometry.size.height)
+            let contentSize = CGSize(
+                width: mapWidth + 2 * surfacePadding.width,
+                height: mapHeight + 2 * surfacePadding.height
+            )
             let routePoints = navigationSession.remainingRoute.cgPoints.map {
                 CGPoint(x: $0.x * fittedPixelsPerMeter, y: $0.y * fittedPixelsPerMeter)
             }
+            let focus = cameraFocus(
+                routePoints: routePoints,
+                pixelsPerMeter: fittedPixelsPerMeter,
+                floorSize: CGSize(width: mapWidth, height: mapHeight),
+                padding: surfacePadding
+            )
             let allowsManualMapTap = showsDebugMapElements || !beaconManager.tapSetsTarget || nextTapSetsPosition
 
-            VStack(spacing: 0) {
-                Color.clear
-                    .frame(height: topInset)
-
-                // Above the map, so the hint never covers a shelf.
-                if allowsManualMapTap {
-                    MapCanvasStatusBadge(
-                        title: nextTapSetsPosition
-                            ? "Tippe auf deinen Standort"
-                            : (beaconManager.tapSetsTarget ? "Tippen setzt Ziel" : "Tippen setzt Position"),
-                        systemImage: "hand.tap",
-                        tint: Color.a11yWarningText
-                    )
-                    .padding(.top, IndooroTokens.Spacing.value8px)
-                    .padding(.trailing, mapPadding.trailing)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                }
-
-                ZoomableMapScrollView(
-                    contentSize: CGSize(width: mapWidth, height: mapHeight),
+            ZoomableMapScrollView(
+                    contentSize: contentSize,
+                    obstruction: UIEdgeInsets(
+                        top: topInset + mapMargin,
+                        left: mapMargin,
+                        bottom: bottomInset + mapMargin,
+                        right: mapMargin
+                    ),
+                    focus: focus,
                     zoomScale: $mapScale,
-                    minimumZoomScale: minimumMapScale,
+                    minimumZoomScale: max(0.3, min(minimumMapScale, overviewZoom)),
                     maximumZoomScale: maximumMapScale
                 ) {
+                    ZStack(alignment: .topLeading) {
+                        SurfaceGrid(
+                            step: fittedPixelsPerMeter,
+                            origin: CGPoint(x: surfacePadding.width, y: surfacePadding.height)
+                        )
+                        .frame(width: contentSize.width, height: contentSize.height)
+                        .accessibilityHidden(true)
+
                     ZStack(alignment: .topLeading) {
                         ZStack(alignment: .topLeading) {
                             StoreMapCanvas(width: mapWidth, height: mapHeight)
@@ -88,7 +169,7 @@ struct MapView: View {
                             )
                             // Same shape as the map card, so no grid line sticks out at the rounded corners.
                             .frame(width: mapWidth, height: mapHeight)
-                            .clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: IndooroTokens.Radius.value22px, style: .continuous))
 
                             if !routePoints.isEmpty {
                                 RouteLineView(points: routePoints, accent: routeAccent)
@@ -246,23 +327,28 @@ struct MapView: View {
                         }
                     }
                     #endif
+                    .padding(.leading, surfacePadding.width)
+                    .padding(.top, surfacePadding.height)
+                    }
+                    .frame(width: contentSize.width, height: contentSize.height, alignment: .topLeading)
                 }
-                .padding(mapPadding)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                .background(Color(uiColor: .systemBackground))
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("Marktkarte")
                 .accessibilityValue(accessibilitySummary)
                 .accessibilityIdentifier("storeMap")
-
-                Color.clear
-                    .frame(height: bottomInset)
-            }
         }
     }
 }
 
 private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
     let contentSize: CGSize
+    /// Edges covered by floating controls. Content is centred in the free area between them and can be
+    /// scrolled out from under them, like the content of a maps app.
+    let obstruction: UIEdgeInsets
+    /// Area the camera moves to whenever its key changes (content coordinates at zoom 1).
+    var focus: MapCameraFocus?
     @Binding var zoomScale: Double
     let minimumZoomScale: CGFloat
     let maximumZoomScale: CGFloat
@@ -270,12 +356,16 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
 
     init(
         contentSize: CGSize,
+        obstruction: UIEdgeInsets = .zero,
+        focus: MapCameraFocus? = nil,
         zoomScale: Binding<Double>,
         minimumZoomScale: CGFloat,
         maximumZoomScale: CGFloat,
         @ViewBuilder content: () -> Content
     ) {
         self.contentSize = contentSize
+        self.obstruction = obstruction
+        self.focus = focus
         _zoomScale = zoomScale
         self.minimumZoomScale = minimumZoomScale
         self.maximumZoomScale = maximumZoomScale
@@ -308,14 +398,12 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
 
         scrollView.onResize = { [weak coordinator = context.coordinator] view in
             coordinator?.centerContent(in: view)
-            // Content smaller than the viewport sits in the middle of the free space.
-            view.contentOffset = CGPoint(
-                x: view.contentInset.left > 0 ? -view.contentInset.left : view.contentOffset.x,
-                y: view.contentInset.top > 0 ? -view.contentInset.top : view.contentOffset.y
-            )
+            coordinator?.applyFocus(in: view, animated: false)
         }
         context.coordinator.hostingController = hostingController
         context.coordinator.contentSize = contentSize
+        context.coordinator.obstruction = obstruction
+        context.coordinator.focus = focus
         scrollView.setZoomScale(clampedZoomScale, animated: false)
         context.coordinator.centerContent(in: scrollView)
 
@@ -343,7 +431,16 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
             scrollView.setZoomScale(targetZoomScale, animated: false)
         }
 
+        let obstructionChanged = context.coordinator.obstruction != obstruction
+        let focusChanged = context.coordinator.focus?.key != focus?.key
+        context.coordinator.obstruction = obstruction
+        context.coordinator.focus = focus
         context.coordinator.centerContent(in: scrollView)
+        let isIdle = !scrollView.isDragging && !scrollView.isDecelerating && !scrollView.isZooming
+        if isIdle, focusChanged || obstructionChanged, scrollView.bounds.width > 0 {
+            // New subject (product, route, tour stop) or a panel opened or closed: move the camera.
+            context.coordinator.applyFocus(in: scrollView, animated: true)
+        }
     }
 
     private var clampedZoomScale: CGFloat {
@@ -356,6 +453,8 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
         var zoomScale: Binding<Double>
         var hostingController: UIHostingController<Content>?
         var contentSize: CGSize = .zero
+        var obstruction: UIEdgeInsets = .zero
+        var focus: MapCameraFocus?
 
         init(zoomScale: Binding<Double>) {
             self.zoomScale = zoomScale
@@ -377,14 +476,70 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
         func centerContent(in scrollView: UIScrollView) {
             guard let hostedView = hostingController?.view else { return }
 
-            let horizontalInset = max(0, (scrollView.bounds.width - hostedView.frame.width) / 2)
-            let verticalInset = max(0, (scrollView.bounds.height - hostedView.frame.height) / 2)
-            scrollView.contentInset = UIEdgeInsets(
-                top: verticalInset,
-                left: horizontalInset,
-                bottom: verticalInset,
-                right: horizontalInset
+            let freeWidth = scrollView.bounds.width - obstruction.left - obstruction.right
+            let freeHeight = scrollView.bounds.height - obstruction.top - obstruction.bottom
+            let horizontalInset = max(0, (freeWidth - hostedView.frame.width) / 2)
+            let verticalInset = max(0, (freeHeight - hostedView.frame.height) / 2)
+            let insets = UIEdgeInsets(
+                top: obstruction.top + verticalInset,
+                left: obstruction.left + horizontalInset,
+                bottom: obstruction.bottom + verticalInset,
+                right: obstruction.right + horizontalInset
             )
+            if scrollView.contentInset != insets {
+                scrollView.contentInset = insets
+            }
+        }
+
+        /// Centres the focus area in the free area. A route is also zoomed so it fits completely
+        /// (never below the minimum zoom, never above the start size), which keeps the route large.
+        func applyFocus(in scrollView: UIScrollView, animated: Bool) {
+            guard let focus, scrollView.bounds.width > 0 else { return }
+            let freeWidth = scrollView.bounds.width - obstruction.left - obstruction.right
+            let freeHeight = scrollView.bounds.height - obstruction.top - obstruction.bottom
+            guard freeWidth > 0, freeHeight > 0 else { return }
+
+            var zoom = scrollView.zoomScale
+            if focus.fitsWholeRect {
+                let margin: CGFloat = 56
+                let fitZoom = min(
+                    freeWidth / max(1, focus.rect.width + 2 * margin),
+                    freeHeight / max(1, focus.rect.height + 2 * margin)
+                )
+                zoom = min(1, max(scrollView.minimumZoomScale, fitZoom))
+            }
+
+            let change = {
+                if abs(scrollView.zoomScale - zoom) > 0.001 {
+                    scrollView.setZoomScale(zoom, animated: false)
+                    self.centerContent(in: scrollView)
+                }
+                var center = CGPoint(x: focus.rect.midX * zoom, y: focus.rect.midY * zoom)
+                if let bounds = focus.bounds {
+                    let minX = bounds.minX * zoom + freeWidth / 2, maxX = bounds.maxX * zoom - freeWidth / 2
+                    if minX <= maxX { center.x = min(maxX, max(minX, center.x)) }
+                    let topGap = freeHeight * focus.verticalAnchor, bottomGap = freeHeight - topGap
+                    let minY = bounds.minY * zoom + topGap, maxY = bounds.maxY * zoom - bottomGap
+                    if minY <= maxY { center.y = min(maxY, max(minY, center.y)) }
+                }
+                let inset = scrollView.contentInset
+                let maxX = max(-inset.left, scrollView.contentSize.width - scrollView.bounds.width + inset.right)
+                let maxY = max(-inset.top, scrollView.contentSize.height - scrollView.bounds.height + inset.bottom)
+                let offset = CGPoint(
+                    x: min(maxX, max(-inset.left, center.x - self.obstruction.left - freeWidth / 2)),
+                    y: min(maxY, max(-inset.top, center.y - self.obstruction.top - freeHeight * focus.verticalAnchor))
+                )
+                scrollView.contentOffset = offset
+            }
+            if animated {
+                UIView.animate(withDuration: 0.35, delay: 0, options: [.curveEaseInOut, .allowUserInteraction], animations: change)
+            } else {
+                change()
+            }
+            if abs(Double(zoom) - zoomScale.wrappedValue) > 0.001 {
+                let binding = zoomScale
+                DispatchQueue.main.async { binding.wrappedValue = Double(zoom) }
+            }
         }
     }
 }
@@ -407,7 +562,7 @@ private struct StoreMapCanvas: View {
     let height: CGFloat
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 34, style: .continuous)
+        RoundedRectangle(cornerRadius: IndooroTokens.Radius.value22px, style: .continuous)
             .fill(
                 LinearGradient(
                     colors: [
@@ -421,11 +576,11 @@ private struct StoreMapCanvas: View {
             )
             .frame(width: width, height: height)
             .overlay(
-                RoundedRectangle(cornerRadius: 34, style: .continuous)
+                RoundedRectangle(cornerRadius: IndooroTokens.Radius.value22px, style: .continuous)
                     .stroke(Color.primary.opacity(0.045), lineWidth: 1)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 34, style: .continuous)
+                RoundedRectangle(cornerRadius: IndooroTokens.Radius.value22px, style: .continuous)
                     .stroke(Color(uiColor: .systemBackground).opacity(0.72), lineWidth: 1)
                     .padding(IndooroTokens.Spacing.value4px)
             )
@@ -535,5 +690,46 @@ private struct MapCanvasStatusBadge: View {
         .shadow(color: .black.opacity(0.05), radius: 10, y: 5)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
+    }
+}
+
+/// What the map camera shows: an area in content coordinates (zoom 1) and a key that changes with
+/// the subject. `fitsWholeRect` zooms out until the whole area (a route) is visible.
+struct MapCameraFocus: Equatable {
+    let rect: CGRect
+    let key: String
+    let fitsWholeRect: Bool
+    /// Where the rect's centre lands in the free area, from its top (0) to its bottom (1).
+    var verticalAnchor: CGFloat = 0.5
+    /// The floor: the camera keeps it filling the free area where it is large enough,
+    /// so a point at the floor's edge does not leave half the screen empty.
+    var bounds: CGRect?
+}
+
+/// Light grid on the whole map surface around the floor, aligned to the floor's metre grid.
+private struct SurfaceGrid: View {
+    let step: Double
+    let origin: CGPoint
+
+    var body: some View {
+        Canvas { context, size in
+            guard step >= 4 else { return }
+            let majorStep = CGFloat(step * 4)
+            var path = Path()
+            var x = origin.x.truncatingRemainder(dividingBy: majorStep)
+            while x <= size.width {
+                path.move(to: CGPoint(x: x, y: 0))
+                path.addLine(to: CGPoint(x: x, y: size.height))
+                x += majorStep
+            }
+            var y = origin.y.truncatingRemainder(dividingBy: majorStep)
+            while y <= size.height {
+                path.move(to: CGPoint(x: 0, y: y))
+                path.addLine(to: CGPoint(x: size.width, y: y))
+                y += majorStep
+            }
+            context.stroke(path, with: .color(.primary.opacity(0.06)), lineWidth: 0.8)
+        }
+        .background(Color(uiColor: .secondarySystemBackground).opacity(0.55))
     }
 }
