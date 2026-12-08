@@ -13,8 +13,13 @@ struct MapView: View {
     let shoppingStops: [ShoppingStop]
     let activeShoppingStopID: String?
     let showsShoppingSession: Bool
+    /// Height covered by floating controls at the top (safe area included).
     let topInset: CGFloat
+    /// Height covered at the bottom right now (tab bar plus bottom panel); the floor is centred above it.
     let bottomInset: CGFloat
+    /// Bottom height used to size the floor. Smaller than `bottomInset` while a panel is open, so opening
+    /// or expanding the panel moves the floor instead of shrinking it.
+    var fitBottomInset: CGFloat = 0
     let showsDebugMapElements: Bool
     /// VoiceOver-Zusammenfassung der Karte (Ziel, Entfernung, Route, Positionsqualität).
     let accessibilitySummary: String
@@ -32,13 +37,14 @@ struct MapView: View {
     var body: some View {
         GeometryReader { geometry in
             let displayUserPosition = beaconManager.userPosition ?? beaconManager.rawUserPosition
-            let visibleHeight = max(0, geometry.size.height - topInset - bottomInset)
-            let mapPadding = EdgeInsets(top: 12, leading: 22, bottom: 18, trailing: 22)
+            // The map fills the screen behind the floating controls. `topInset` and `bottomInset` mark the
+            // parts covered by them; the floor is fitted and centred in the band between, edge to edge.
+            let visibleHeight = max(0, geometry.size.height - topInset - fitBottomInset)
+            let mapMargin: CGFloat = IndooroTokens.Spacing.value8px
             let requestedMapWidth = max(1, CGFloat(beaconManager.gridWidth * pixelsPerMeter))
             let requestedMapHeight = max(1, CGFloat(beaconManager.gridHeight * pixelsPerMeter))
-            let maxMapWidth = max(80, geometry.size.width - mapPadding.leading - mapPadding.trailing)
-            let hintHeight: CGFloat = 44
-            let maxMapHeight = max(80, visibleHeight - hintHeight - mapPadding.top - mapPadding.bottom)
+            let maxMapWidth = max(80, geometry.size.width - 2 * mapMargin)
+            let maxMapHeight = max(80, visibleHeight - 2 * mapMargin)
             let widthScale = maxMapWidth / requestedMapWidth
             let heightScale = maxMapHeight / requestedMapHeight
             let fitScale = min(1.0, min(widthScale, heightScale))
@@ -50,26 +56,14 @@ struct MapView: View {
             }
             let allowsManualMapTap = showsDebugMapElements || !beaconManager.tapSetsTarget || nextTapSetsPosition
 
-            VStack(spacing: 0) {
-                Color.clear
-                    .frame(height: topInset)
-
-                // Above the map, so the hint never covers a shelf.
-                if allowsManualMapTap {
-                    MapCanvasStatusBadge(
-                        title: nextTapSetsPosition
-                            ? "Tippe auf deinen Standort"
-                            : (beaconManager.tapSetsTarget ? "Tippen setzt Ziel" : "Tippen setzt Position"),
-                        systemImage: "hand.tap",
-                        tint: Color.a11yWarningText
-                    )
-                    .padding(.top, IndooroTokens.Spacing.value8px)
-                    .padding(.trailing, mapPadding.trailing)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                }
-
-                ZoomableMapScrollView(
+            ZoomableMapScrollView(
                     contentSize: CGSize(width: mapWidth, height: mapHeight),
+                    obstruction: UIEdgeInsets(
+                        top: topInset + mapMargin,
+                        left: mapMargin,
+                        bottom: bottomInset + mapMargin,
+                        right: mapMargin
+                    ),
                     zoomScale: $mapScale,
                     minimumZoomScale: minimumMapScale,
                     maximumZoomScale: maximumMapScale
@@ -88,7 +82,7 @@ struct MapView: View {
                             )
                             // Same shape as the map card, so no grid line sticks out at the rounded corners.
                             .frame(width: mapWidth, height: mapHeight)
-                            .clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: IndooroTokens.Radius.value22px, style: .continuous))
 
                             if !routePoints.isEmpty {
                                 RouteLineView(points: routePoints, accent: routeAccent)
@@ -247,22 +241,20 @@ struct MapView: View {
                     }
                     #endif
                 }
-                .padding(mapPadding)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("Marktkarte")
                 .accessibilityValue(accessibilitySummary)
                 .accessibilityIdentifier("storeMap")
-
-                Color.clear
-                    .frame(height: bottomInset)
-            }
         }
     }
 }
 
 private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
     let contentSize: CGSize
+    /// Edges covered by floating controls. Content is centred in the free area between them and can be
+    /// scrolled out from under them, like the content of a maps app.
+    let obstruction: UIEdgeInsets
     @Binding var zoomScale: Double
     let minimumZoomScale: CGFloat
     let maximumZoomScale: CGFloat
@@ -270,12 +262,14 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
 
     init(
         contentSize: CGSize,
+        obstruction: UIEdgeInsets = .zero,
         zoomScale: Binding<Double>,
         minimumZoomScale: CGFloat,
         maximumZoomScale: CGFloat,
         @ViewBuilder content: () -> Content
     ) {
         self.contentSize = contentSize
+        self.obstruction = obstruction
         _zoomScale = zoomScale
         self.minimumZoomScale = minimumZoomScale
         self.maximumZoomScale = maximumZoomScale
@@ -308,14 +302,11 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
 
         scrollView.onResize = { [weak coordinator = context.coordinator] view in
             coordinator?.centerContent(in: view)
-            // Content smaller than the viewport sits in the middle of the free space.
-            view.contentOffset = CGPoint(
-                x: view.contentInset.left > 0 ? -view.contentInset.left : view.contentOffset.x,
-                y: view.contentInset.top > 0 ? -view.contentInset.top : view.contentOffset.y
-            )
+            coordinator?.resetOffset(in: view)
         }
         context.coordinator.hostingController = hostingController
         context.coordinator.contentSize = contentSize
+        context.coordinator.obstruction = obstruction
         scrollView.setZoomScale(clampedZoomScale, animated: false)
         context.coordinator.centerContent(in: scrollView)
 
@@ -343,7 +334,15 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
             scrollView.setZoomScale(targetZoomScale, animated: false)
         }
 
+        let obstructionChanged = context.coordinator.obstruction != obstruction
+        context.coordinator.obstruction = obstruction
         context.coordinator.centerContent(in: scrollView)
+        if obstructionChanged, !scrollView.isDragging, !scrollView.isDecelerating, !scrollView.isZooming,
+           context.coordinator.contentFitsFreeArea(of: scrollView) {
+            // A panel opened or closed: keep the whole floor in the middle of the free area.
+            // A zoomed-in floor keeps the user's pan position.
+            context.coordinator.resetOffset(in: scrollView)
+        }
     }
 
     private var clampedZoomScale: CGFloat {
@@ -356,6 +355,7 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
         var zoomScale: Binding<Double>
         var hostingController: UIHostingController<Content>?
         var contentSize: CGSize = .zero
+        var obstruction: UIEdgeInsets = .zero
 
         init(zoomScale: Binding<Double>) {
             self.zoomScale = zoomScale
@@ -377,14 +377,33 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
         func centerContent(in scrollView: UIScrollView) {
             guard let hostedView = hostingController?.view else { return }
 
-            let horizontalInset = max(0, (scrollView.bounds.width - hostedView.frame.width) / 2)
-            let verticalInset = max(0, (scrollView.bounds.height - hostedView.frame.height) / 2)
-            scrollView.contentInset = UIEdgeInsets(
-                top: verticalInset,
-                left: horizontalInset,
-                bottom: verticalInset,
-                right: horizontalInset
+            let freeWidth = scrollView.bounds.width - obstruction.left - obstruction.right
+            let freeHeight = scrollView.bounds.height - obstruction.top - obstruction.bottom
+            let horizontalInset = max(0, (freeWidth - hostedView.frame.width) / 2)
+            let verticalInset = max(0, (freeHeight - hostedView.frame.height) / 2)
+            let insets = UIEdgeInsets(
+                top: obstruction.top + verticalInset,
+                left: obstruction.left + horizontalInset,
+                bottom: obstruction.bottom + verticalInset,
+                right: obstruction.right + horizontalInset
             )
+            if scrollView.contentInset != insets {
+                scrollView.contentInset = insets
+            }
+        }
+
+        func contentFitsFreeArea(of scrollView: UIScrollView) -> Bool {
+            guard let hostedView = hostingController?.view else { return false }
+            return hostedView.frame.width <= scrollView.bounds.width - obstruction.left - obstruction.right + 0.5
+                && hostedView.frame.height <= scrollView.bounds.height - obstruction.top - obstruction.bottom + 0.5
+        }
+
+        /// Puts content that fits the free area in its middle; larger content starts at its top-left edge.
+        func resetOffset(in scrollView: UIScrollView) {
+            let offset = CGPoint(x: -scrollView.contentInset.left, y: -scrollView.contentInset.top)
+            if scrollView.contentOffset != offset {
+                scrollView.setContentOffset(offset, animated: false)
+            }
         }
     }
 }
@@ -407,7 +426,7 @@ private struct StoreMapCanvas: View {
     let height: CGFloat
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 34, style: .continuous)
+        RoundedRectangle(cornerRadius: IndooroTokens.Radius.value22px, style: .continuous)
             .fill(
                 LinearGradient(
                     colors: [
@@ -421,11 +440,11 @@ private struct StoreMapCanvas: View {
             )
             .frame(width: width, height: height)
             .overlay(
-                RoundedRectangle(cornerRadius: 34, style: .continuous)
+                RoundedRectangle(cornerRadius: IndooroTokens.Radius.value22px, style: .continuous)
                     .stroke(Color.primary.opacity(0.045), lineWidth: 1)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 34, style: .continuous)
+                RoundedRectangle(cornerRadius: IndooroTokens.Radius.value22px, style: .continuous)
                     .stroke(Color(uiColor: .systemBackground).opacity(0.72), lineWidth: 1)
                     .padding(IndooroTokens.Spacing.value4px)
             )
