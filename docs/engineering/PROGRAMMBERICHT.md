@@ -36,7 +36,7 @@ Erik hat gefragt, ob das Ganze je nach `main` gemergt wird. Es ist bereits gemer
 | #618 | 7. 12. 2026, 21:38 | `e7b99074` | Protokoll des LeoCloud-Rollouts |
 | #620 | 8. 12. 2026, 08:37 | `c04ccc82` | Keycloak-Nacharbeit auf LeoCloud |
 
-Auf LeoCloud läuft das Backend-Image `907fce8` (Stand von #614), seit 7. Dezember. Admin-Anmeldung im Browser und Smoke-Check wurden am 8. Dezember geprüft. `main` und `eng/integration` unterscheiden sich nur noch in geparkten Planungen (OpenSpec-Changes), die absichtlich nicht auf `main` liegen.
+Auf LeoCloud lief ab 7. Dezember das Backend-Image `907fce8` (Stand von #614). Admin-Anmeldung im Browser und Smoke-Check wurden am 8. Dezember geprüft. Am 8. Dezember hat eine andere Sitzung danach `340d234` ausgerollt (#621 Theme-Umschalter, protokolliert in #624, Rückfallpunkt `907fce8`). Das laufende Image ist mit `kubectl` geprüft; der Smoke-Check dieses Rollouts stammt aus dem Protokoll in `RELEASES.md`, nicht aus einem eigenen Lauf. `main` und `eng/integration` unterscheiden sich nur noch in geparkten Planungen (OpenSpec-Changes), die absichtlich nicht auf `main` liegen.
 
 ## 2. Das Ergebnis auf einer Seite
 

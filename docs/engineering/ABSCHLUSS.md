@@ -6,7 +6,7 @@ Dieser Bericht erklärt, was in den letzten Tagen an Indooro gebaut wurde, wozu 
 
 ## 0. LeoCloud: ausgerollt am 7. Dezember 2026
 
-Der neue Stand läuft auf LeoCloud mit dem Image `907fce8` (#614 auf `main`, alle Workflows auf `main` grün; Admin E2E brauchte einen zweiten Lauf wegen Maven Central HTTP 429, kein Code-Fehler). Ausgerollt hat die Hauptsitzung gegen 22:35 Uhr, Erik hat den Zugriff mit `kubectl` freigegeben. Vorher lief `308cd08` vom 18. November.
+Der neue Stand läuft auf LeoCloud mit dem Image `907fce8` (#614 auf `main`, alle Workflows auf `main` grün; Admin E2E brauchte einen zweiten Lauf wegen Maven Central HTTP 429, kein Code-Fehler). Ausgerollt hat die Hauptsitzung gegen 22:35 Uhr, Erik hat den Zugriff mit `kubectl` freigegeben. Vorher lief `308cd08` vom 18. November. Nachtrag 8. Dezember: Danach wurde `340d234` ausgerollt (#621 Theme-Umschalter, protokolliert in #624, Rückfallpunkt `907fce8`).
 
 | Schritt | Ergebnis |
 |---|---|
