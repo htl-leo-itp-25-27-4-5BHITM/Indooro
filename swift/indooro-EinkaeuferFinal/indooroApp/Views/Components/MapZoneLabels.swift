@@ -238,7 +238,7 @@ private struct MapZoneLabelContent: View {
                     for: zone, pixelsPerMeter: pixelsPerMeter, zoomScale: zoomScale,
                     fontSize: fontSize, floorSize: floorSize
                 )
-                label(zone, width: rect.width)
+                label(zone, width: rect.width, singleLine: rect.height < fontSize * 2.5)
                     // Counter-scale the floor zoom, then centre on the label position (floor coordinates).
                     .scaleEffect(1 / zoomScale)
                     .position(x: rect.midX / zoomScale, y: rect.midY / zoomScale)
@@ -246,13 +246,14 @@ private struct MapZoneLabelContent: View {
         }
     }
 
-    private func label(_ zone: MapZoneLabelLayout.Zone, width: CGFloat) -> some View {
+    private func label(_ zone: MapZoneLabelLayout.Zone, width: CGFloat, singleLine: Bool) -> some View {
         Text(zone.title)
             .font(.system(size: fontSize, weight: .semibold, design: .rounded))
             .foregroundStyle(.primary)
             .multilineTextAlignment(.center)
-            .lineLimit(2)
-            .minimumScaleFactor(0.8)
+            // A label sized for one line shrinks a little instead of wrapping a short word.
+            .lineLimit(singleLine ? 1 : 2)
+            .minimumScaleFactor(0.75)
             .padding(.horizontal, MapZoneLabelLayout.labelPaddingX)
             .padding(.vertical, MapZoneLabelLayout.labelPaddingY)
             .frame(width: width)

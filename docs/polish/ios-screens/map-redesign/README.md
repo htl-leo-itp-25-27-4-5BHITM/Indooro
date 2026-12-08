@@ -96,3 +96,21 @@ File name: `<before|after>-<se|pro>-<light|dark>[-AXXXL]-<n>-<state>.jpg`.
   middle of the full-screen `storeMap` element. The assertions are unchanged.
 - The nightly accessibility audit evidence captures the store name, the position
   chip and both menu items instead of the removed date line and chip row.
+
+## Follow-up: whole store at start, zone labels
+
+The first version started the floor at "cover" size. A real store (Spar layout,
+32 m x 25 m) was cut off at the right edge, and every shelf printed its own title.
+
+- The map now starts with the whole store between the top bar and the tab bar.
+  Minimum zoom is this overview.
+- Double tap zooms in on a point and back. "Ganzen Markt zeigen" appears after
+  zoom or pan and returns to the overview.
+- One label per zone (connected shelves with the same title) at a constant
+  on-screen size. Colliding labels hide the smaller zone until the shopper zooms in.
+- Single tap, double tap and the debug long press are UIKit recognizers on the
+  scroll view. A SwiftUI gesture inside the hosted map blocked them.
+
+Captures (taken with the simulator, Spar layout served by a local mock):
+`overview-se-light-1-spar-overview.jpg`, `overview-se-dark-1-spar-overview.jpg`,
+`overview-pro-light-2-product-route.jpg` (UI test store, product selected).

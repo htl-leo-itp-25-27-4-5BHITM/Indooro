@@ -2,7 +2,9 @@
 
 ## Purpose
 Defines the „Karte“ tab of the iOS app: the MapKit store overview, manual store selection, the scaled indoor layout map with markers and route line, target and tour panels, upsell preloading triggers, the settings sheet, and tap-based target or position setting.
+
 ## Requirements
+
 ### Requirement: Map tab switches between store overview and indoor map
 The „Karte“ tab SHALL show either the outdoor store overview or the indoor layout view. WHEN the tab appears, the iOS app SHALL load mobile stores if none are loaded, SHALL open the indoor view IF a pending „open last store layout“ request exists and a store layout is active, and otherwise SHALL show the indoor view only WHILE the active layout was activated by beacon detection.
 
@@ -188,3 +190,24 @@ The indoor map SHALL offer an „Ich bin hier“ action WHILE a store layout is 
 - **WHEN** the tour panel is shown
 - **THEN** it contains „Route ab Kaffee“
 
+### Requirement: Whole store visible at start
+The iOS store map SHALL show the complete store floor between the top bar and the tab bar when the shopper opens the map and no product, route or tour stop is selected.
+
+#### Scenario: Open the map of a store wider than the screen
+- **WHEN** the shopper opens the map of a 32 m x 25 m store on a portrait iPhone with no selection
+- **THEN** all four edges of the floor are visible and no floor part lies under the top bar or the tab bar
+
+#### Scenario: Return to the whole store
+- **WHEN** the shopper has zoomed or panned the map and taps "Ganzen Markt zeigen"
+- **THEN** the map shows the complete store floor again
+
+### Requirement: One readable label per zone
+The iOS store map SHALL draw one label for each group of connected shelves that share a title, and SHALL NOT draw labels that overlap each other.
+
+#### Scenario: Four neighbouring shelves of one category
+- **WHEN** four touching shelves carry the title "Drogerie & Körperpflege"
+- **THEN** the map shows the title once, centred on the group
+
+#### Scenario: Labels that would collide
+- **WHEN** two zone labels would overlap at the current zoom
+- **THEN** the map shows only the label of the larger zone until the shopper zooms in
