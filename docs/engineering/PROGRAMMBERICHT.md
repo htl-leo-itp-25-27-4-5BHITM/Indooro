@@ -291,21 +291,46 @@ simlab sensitivity run tools/sim-lab/studies/density.json --no-replay --out out/
 
 Ausschnitt (simuliert, nur Funk, ohne Schätzverfahren): Bei 4 m Beacon-Abstand hören 100 % der Messpunkte mindestens 3 Beacons, bei 8 m etwa 54 %, bei 16 m etwa 4 %.
 
-#### 7. Nicht gelaufen
+#### 7. Mit den echten Schätzverfahren (Nachlauf am 8. Dezember, nachmittags)
+
+Vormittags fehlte der Platz für den Swift-Build. Nachmittags lief alles mit der echten Swift-Binärdatei `indooro-replay`, also mit denselben Schätzverfahren wie in der App. **Alle Zahlen sind simuliert** (synthetische Aufnahmen, Modellprognose, keine Messung). Ausgaben liegen in `/private/tmp/claude-501/s/436764140284/scratchpad/progreport/B/run2/`.
 
 ```bash
-simlab benchmark run --suite ...     # braucht die Swift-Binärdatei indooro-replay (nicht gebaut, $INDOORO_REPLAY_BIN nicht gesetzt)
+cd swift/indooro-EinkaeuferFinal/Packages/IndooroKit
+swift build -c release --product indooro-replay --scratch-path <scratch>/replaybuild   # Exit 0, 59 s
+export INDOORO_REPLAY_BIN=<scratch>/replaybuild/release/indooro-replay
+cd tools/sim-lab
+simlab benchmark run --suite smoke --out smoke                  # Exit 0, 4 s, 18 Aufnahmen
+simlab benchmark check --result smoke/result.json               # "check passed" gegen benchmark/baseline.json
+simlab benchmark html --result smoke/result.json --out smoke/report.html   # Exit 0
+simlab plan-optimize --layout benchmark/corpus/layouts/gen-a.json --budget 20 \
+  --suite quick --jobs 2 --out optimize                         # Exit 0, 4 min 44 s
+simlab plan-eval --layout benchmark/corpus/layouts/gen-a.json \
+  --plan benchmark/corpus/plans/gen-a-planner.csv --suite quick --jobs 2 --out eval   # Exit 0, 2 min 9 s
+```
+
+Die Binärdatei meldet „provenance: unstamped“, weil sie nicht über `stamp-replay-build.sh` gebaut wurde. `numpy` kam aus einem vorhandenen venv (Version wie in `constraints.txt`), damit nichts heruntergeladen werden musste.
+
+Ergebnisse (alle simuliert):
+
+- **Benchmark `smoke`** (nur Trilateration, Gitter-Bayes ist nicht in dieser Suite): schlechteste Familie p90 15,4 m, richtiger Gang in 1,0 % der Fälle, falscher Gang 11,4 %, Ausfälle 13,4 %. Bei passendem Funkmodell: p50 7,2 m, p90 11,0 m, richtiger Gang 18,0 %. Die Prüfung gegen die Referenzwerte (`benchmark check`) besteht. Das Werkzeug warnt selbst: ein Layout, weniger als 10 Seeds je Zelle, „kein Score“.
+- **`plan-eval` mit beiden Verfahren** auf dem Testmarkt `gen-a` (58 Beacons vom Planer): in der pessimistischen Funkwelt richtiger Gang 16,7 % mit Gitter-Bayes und 2,8 % mit Trilateration. Gitter-Bayes liegt dort aber in 46,4 % der Fälle im falschen Gang (Trilateration 1,4 %). In der nominalen Welt: 44,5 % gegen 46,8 %.
+- **`plan-optimize`** mit Budget 20 Beacons (Budget von mir gewählt): Vorschlag 2,2 % richtiger Gang in der pessimistischen Welt, gleichmäßiges Raster mit 20 Beacons 0,9 %, Planer mit 58 Beacons 9,3 %. Die Suche hat nach 120 Auswertungen ohne Konvergenz aufgehört (1 angenommener Schritt). Der Vorschlag ist also nur knapp besser als ein Raster und taugt nicht als Empfehlung.
+
+Was weiter nicht lief:
+
+```bash
 simlab dataset calibrate uji-ble-db --out out/cal
 # error: E_NOT_FETCHED: no data in the dataset directory; run `simlab dataset fetch uji-ble-db`
 ```
 
-`benchmark` und `plan-optimize` mit Schätzverfahren habe ich nicht laufen lassen (Swift-Build, Zeit und Platte).
+Der Download der UJI-Fremddaten braucht Eriks Zustimmung und wurde nicht gemacht.
 
 ### B.5 Ist es produktreif?
 
 Als Laborwerkzeug ja, als Beleg für die Genauigkeit in einem echten Markt nein.
 
-- Die Werkzeuge starten und liefern reproduzierbare Ergebnisse (gleiche Eingabe, gleiche Datei). Jede Ausgabe ist als simuliert gekennzeichnet.
+- Die Werkzeuge starten und liefern reproduzierbare Ergebnisse (gleiche Eingabe, gleiche Datei). Jede Ausgabe ist als simuliert gekennzeichnet. Der Benchmark mit den echten Swift-Verfahren läuft und besteht die eigene Referenzprüfung. Die Planoptimierung lief, hat aber nicht konvergiert; ihr Vorschlag ist kaum besser als ein gleichmäßiges Raster.
 - Das Funkmodell ist nicht an eigenen Messungen geprüft. In der Parameterliste `tools/sim-lab/docs/MODEL.md` stehen 52 Werte als "assumption" (Annahme), 7 als "literature", keiner als "measured".
 - **Korrektur an der Aussage "B wurde nie gegen echte Messungen kalibriert":** Ganz richtig ist sie nicht. Es gibt eine Kalibrierung gegen echte Fremdmessungen, nämlich den öffentlichen UJI-Bibliotheksdatensatz (`docs/engineering/research/beacon-signal/RESULTS.md`, `uji_library_results.json`, Befehl `simlab dataset calibrate`). Daraus kommen etwa 1 dB Regalverlust je durchquertem Regal und der Streuwert von rund 6 dB. Aber: andere Hardware (Android-Handys), eine Bibliothek statt eines Supermarkts. Das Dokument sagt selbst: "Das Team besitzt noch keine eigene Aufnahme." Eine Kalibrierung gegen Messungen des Teams (Beacons im Testraum, iPhone) gibt es nicht. Im Repo liegen nur Schema-Beispiele mit `origin: measured` (`recording/schema/samples/valid/v3-measured-*.jsonl`), keine echte Aufnahme.
 - Ein Teil der UJI-Anpassung ist laut RESULTS.md auf beiden Kampagnen erfolgt (Datenleck in die Testkampagne). Das Ergebnis ist also zusätzlich vorsichtig zu lesen.
@@ -322,9 +347,9 @@ Als Laborwerkzeug ja, als Beleg für die Genauigkeit in einem echten Markt nein.
 
 **Nicht gestartet / nicht gelaufen**
 
-- `simlab benchmark run`: nicht gelaufen, `indooro-replay` (Swift) nicht gebaut.
+- `simlab benchmark run`, `plan-optimize` und `plan-eval` mit Schätzverfahren: am Nachmittag nachgeholt, siehe B.4 Abschnitt 7 (alle Exit 0).
 - `simlab dataset calibrate uji-ble-db`: `error: E_NOT_FETCHED: no data in the dataset directory; run simlab dataset fetch uji-ble-db`. Nicht behoben (Download der Fremddaten braucht Erlaubnis und Platz).
-- Die Plattenreste waren knapp (zeitweise unter 400 MB). Darum lief die Lab-Oberfläche aus einer Kopie mit gemeinsamen `node_modules`. `npm ci` selbst lief nicht.
+- Die Plattenreste waren knapp (zeitweise unter 400 MB). Darum lief die Lab-Oberfläche aus einer Kopie mit gemeinsamen `node_modules`. `npm ci` selbst lief nicht. Am Nachmittag war wieder Platz (68 GB frei); die Lab-Bilder habe ich nicht neu aufgenommen.
 
 
 ## 5. Programm C: Supermarket Digitalization Pipeline
@@ -372,61 +397,51 @@ Ein Markt soll sich selbst in Daten verwandeln. Man zeichnet oder importiert den
 
 ### C.4 So startet und benutzt man es
 
-**Was ich selbst versucht habe.** Das lokale Backend lief auf Port 8080, aber seine Datenbank war kaputt. Deshalb ist der Weg mit echtem Backend heute nicht belegt:
+**Lauf gegen das echte lokale Backend (8. Dezember, etwa 14:45 bis 15:10).** Nach dem Neustart von Docker Desktop lief der lokale Dev-Stack `indooro-dev` (Postgres, Keycloak, OpenSearch) mit dem Quarkus-Backend im Dev-Modus auf Stand `main` `57ba5533`. `scripts/dev/stack.sh seed` war gelaufen. Ich habe die Admin-Oberfläche `/admin/next/` mit einem Playwright-Skript bedient (Chromium, Fenster 1400 × 900). Angemeldet habe ich mich über das lokale Keycloak mit dem Test-Login des Dev-Stacks (`indooro-admin`); das Passwort kommt aus der lokalen `.env` und ist weder im Skript noch in einem Bild zu sehen. Jede Zahl in den Bildern hat das lokale Backend berechnet. Die Daten sind **Beispieldaten** aus dem Demo-Kit `docs/pilot-readiness/kit/demo/` und kein echter Markt.
 
 ```bash
-curl -s http://127.0.0.1:8080/q/health/ready
-# "Database connections health check" ... DOWN
-# FATAL: could not open file "global/pg_filenode.map": I/O error
-docker exec indooro-dev-postgres-1 pg_isready
-# exec /usr/local/bin/pg_isready: input/output error
+curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8080/q/health/ready   # 200
+# Anmeldung nur über http://localhost:8080/admin/next/ (siehe Befund 1 unten)
 ```
 
-Das Docker-Volumen des Dev-Stacks (Postgres-Container `unhealthy`, auch `docker exec` in Keycloak meldet `input/output error`) hat einen Dateisystemfehler. Backend und Stack habe ich nicht angerührt. Ein Neustart von Docker durch Erik ist nötig, danach `scripts/dev/stack.sh up` und `scripts/dev/stack.sh seed` (legt `DEMO-MITTE` an; Anmeldung mit dem Test-Login des Dev-Stacks, Zugangsdaten aus `keycloak/realm/indooro-realm.json`, hier nicht gezeigt).
+Reihenfolge wie im Demo-Ablauf (`DEMO_ABLAUF.md`), in einem neuen Test-Markt `DEMO-BERICHT`:
 
-**Neustart-Versuch am 8. Dezember, 09:45.** Der Dev-Stack wurde mit `scripts/dev/stack.sh down` und `up` neu gestartet. Beides schlug fehl, weil Docker selbst nicht mehr schreiben und lesen kann:
+1. Markt `DEMO-BERICHT` über „Stores → Store anlegen“ angelegt.
+2. Beacons `DEMO-B1` bis `DEMO-B4` über „Beacons → CSV-Import“ angelegt und direkt dem Markt zugewiesen (Werte aus `dataset.json` des Kits).
+3. Im Editor `demo-layout.json` über „JSON importieren“ geladen und als Entwurf gespeichert (Version 1). Die Prüfung meldete „4 Fehler: beacon gehört nicht zu dieser Filiale“, solange die Beacon-Plätze nicht bestätigt waren. Nach „Zugeordneter Beacon“ je Platz: „Bereit, keine Probleme gefunden“, gespeichert als Version 2, dann veröffentlicht.
+4. Produkte: `demo-markt-fehler.csv` geprüft, mit dem Markt abgeglichen (Trockenlauf), die abgelehnte Zeile übersprungen und angewendet.
+5. Belegplan-PDF geprüft.
+6. Pilot-Bereitschaft geöffnet.
 
-```text
-Error response from daemon: container 057d1b4acd83…: write /var/lib/desktop-containerd/daemon/io.containerd.metadata.v1.bolt/meta.db: input/output error
-unable to get image 'quay.io/keycloak/keycloak:26.2': … blobs/sha256/4883630e…: input/output error
-```
+**1. Sortiment als CSV laden.** Datei `demo-markt-fehler.csv` (15 Zeilen, Zeile 11 zeigt auf das Regal `230/1`, das es im aktiven Layout nicht gibt). Die Oberfläche meldet „15 Zeilen · 14 gültig · 1 ungültig“. Die Regalprüfung nutzt das aktive Layout des Markts aus dem Backend.
 
-Ursache war sehr wahrscheinlich die volle Festplatte des Macs (zeitweise unter 200 MB frei). Docker Desktop muss neu gestartet werden; das ist ein Schritt für Erik.
+<figure><img src="programmbericht-bilder/C/c-01-katalog-csv-vorschau.png" alt="Produkte-Seite mit CSV-Prüfung: 15 Zeilen, 14 gültig, 1 ungültig"><figcaption>Abb. C.1: CSV-Prüfung für den Markt `DEMO-BERICHT`, echter Lauf gegen das lokale Backend. Daten: Demo-Kit (Beispieldaten).</figcaption></figure>
 
-**Ersatzweg, den ich gelaufen bin.** Die echte Admin-Oberfläche (aus `admin-ui/` gebaut, Pfad `/admin/next/`) läuft im Browser gegen nachgestellte API-Antworten, so wie es die Browser-Tests des Projekts tun. Echt sind: Oberfläche, CSV-Auswertung, Erreichbarkeitsprüfung im Editor, das Demo-Layout aus `docs/pilot-readiness/kit/demo/`. Nachgestellt (Beispieldaten, nicht vom Backend berechnet) sind: Abgleich-Zahlen, PDF-Bericht, Versionsliste, Bereitschaftsbericht.
+**2. Abgleich mit dem Markt (Trockenlauf) und Anwenden.** „Mit Markt abgleichen“ legt im Backend eine Import-Sitzung an (`POST /api/stores/{id}/catalog/import-sessions`). Ergebnis: Neu 14, Abgelehnt 1 mit Grund `SHELF_NOT_FOUND`. Anwenden bleibt gesperrt, bis man die abgelehnte Zeile überspringt. Danach „Änderungen anwenden“ (`POST …/apply`): „Import abgeschlossen: 14 neu, 0 geändert, 0 entfernt, 0 unverändert“. Die Produktliste zeigt danach 14 Produkte des Markts.
 
-```bash
-# Kopie von admin-ui im Arbeitsordner, damit das Repo unverändert bleibt
-cd admin-ui && npm run build && npm run package:candidate
-ADMIN_TEST_PORT=5197 npx playwright test --project=functional tests/browser/shots.spec.ts
-# 3 passed (8.2s)
-```
+<figure><img src="programmbericht-bilder/C/c-02-katalog-trockenlauf-diff.png" alt="Abgleich mit dem Markt: Neu 14, Abgelehnt 1 mit Grund SHELF_NOT_FOUND"><figcaption>Abb. C.2: Trockenlauf, vom Backend berechnet: 14 neu, 1 abgelehnt (`SHELF_NOT_FOUND`). Anwenden ist gesperrt, bis die Zeile übersprungen wird. Daten: Demo-Kit (Beispieldaten).</figcaption></figure>
 
-Zum Bauen in einem Arbeitsordner braucht `admin-ui/src` auch `design-tokens/`, `spatial/` und `backend/.../readiness/*.json` neben sich.
+**3. Belegplan-PDF.** Reiter „Belegplan (PDF)“. Erst habe ich die Demo-Datei `assets/Demo_Belegplan.pdf` aus dem Repo geprüft. Das Backend lehnt sie mit HTTP 422 ab: „Im PDF wurde keine Artikelzeile (B<Fach>-P<Position> Artikelnummer Name Layout-Code) gefunden.“ Die Datei hat ein älteres Format (siehe Befund 2). Das Bild zeigt deshalb das synthetische Testmuster `backend/indooro_server/src/test/resources/belegplan/damaged-lines.pdf`. Das Backend meldet: 4 erkannt, 1 ignoriert, 1 uneinheitlich, Layout-Code `310/2/1/2` doppelt, „Entfernen gesperrt“.
 
-**1. Sortiment als CSV laden.** Datei `demo-markt-fehler.csv` (15 Zeilen, Zeile 11 zeigt auf das Regal `230/1`, das es nicht gibt). Die Oberfläche meldet sofort „14 gültig · 1 ungültig“.
+<figure><img src="programmbericht-bilder/C/c-03-belegplan-bericht.png" alt="Bericht zum PDF mit nicht gelesenen Zeilen, doppeltem Layout-Code und gesperrtem Entfernen"><figcaption>Abb. C.3: Belegplan-Bericht, vom lokalen Backend erzeugt. Eingabe ist ein synthetisches Testmuster des Projekts, kein Händler-PDF.</figcaption></figure>
 
-<figure><img src="programmbericht-bilder/C/c-01-katalog-csv-vorschau.png" alt="Produkte-Seite mit CSV-Prüfung: 15 Zeilen, 14 gültig, 1 ungültig"><figcaption>Abb. C.1: CSV-Prüfung im Browser. Die Zahlen kommen aus der echten Demo-Datei. <b>Aufgenommen ohne Backend-Daten:</b> API-Antworten nachgestellt, weil die lokale Datenbank defekt war (`FATAL: could not open file "global/pg_filenode.map": I/O error`).</figcaption></figure>
+**4. Layout-Editor mit Demo-Markt.** Das Demo-Layout (6 × 10 Rastereinheiten, Eingang, 6 Regale, 4 Beacon-Plätze) nach dem Veröffentlichen: „Version 2 · Aktiv“, Prüfung „Bereit“. Der Filialname im Layout („Demo-Markt Sprint-Review“) kommt aus der Kit-Datei.
 
-**2. Abgleich mit dem Markt (Trockenlauf).** Nichts wird geschrieben. Die Zeile mit `230/1` landet unter „Abgelehnt“ und blockiert das Anwenden, bis man sie überspringt.
+<figure><img src="programmbericht-bilder/C/c-04-editor-demo-layout.png" alt="Layout-Editor mit Demo-Markt, Regalen, Eingang und Beacon-Plätzen"><figcaption>Abb. C.4: Editor nach dem Veröffentlichen von Version 2, echter Lauf gegen das lokale Backend. Daten: Demo-Kit (Beispieldaten).</figcaption></figure>
 
-<figure><img src="programmbericht-bilder/C/c-02-katalog-trockenlauf-diff.png" alt="Abgleich mit dem Markt: Neu 14, Abgelehnt 1 mit Grund SHELF_NOT_FOUND"><figcaption>Abb. C.2: Trockenlauf-Ansicht. Die Zahlen im Abgleich sind Beispieldaten (nachgestellte API), passend zur Demo-Datei. <b>Aufgenommen ohne Backend-Daten:</b> API-Antworten nachgestellt, weil die lokale Datenbank defekt war (`FATAL: could not open file "global/pg_filenode.map": I/O error`).</figcaption></figure>
+**5. Versionen und Veröffentlichung.** Unter dem Editor: die Mobile-Vorschau, die direkt vom öffentlichen Mobile-Endpunkt geladen wird, die Versionen v1 (Entwurf) und v2 (Aktiv) mit Zeitstempel und Benutzer sowie die Veröffentlichung mit Notiz. Die Vorschau meldet „Routing: Mobile Route nicht geprüft“.
 
-**3. Belegplan-PDF.** Reiter „Belegplan (PDF)“. Die Oberfläche zeigt einen Bericht, was gelesen wurde und was nicht. Nicht lesbare Zeilen und doppelte Codes werden aufgelistet statt verworfen, und „Entfernen“ bleibt gesperrt.
+<figure><img src="programmbericht-bilder/C/c-05-versionen-veroeffentlichung.png" alt="Versionsliste v2 Aktiv, v1 Entwurf und eine Veröffentlichung"><figcaption>Abb. C.5: Versionen und Veröffentlichung aus dem lokalen Backend (8. 12. 2026, 14:45 und 14:46). Daten: Demo-Kit (Beispieldaten).</figcaption></figure>
 
-<figure><img src="programmbericht-bilder/C/c-03-belegplan-bericht.png" alt="Bericht zum PDF mit nicht gelesenen Zeilen, doppeltem Layout-Code und gesperrtem Entfernen"><figcaption>Abb. C.3: Belegplan-Bericht. Beispieldaten aus dem Testmuster des Projekts, kein echtes Händler-PDF. <b>Aufgenommen ohne Backend-Daten:</b> API-Antworten nachgestellt, weil die lokale Datenbank defekt war (`FATAL: could not open file "global/pg_filenode.map": I/O error`).</figcaption></figure>
+**6. Bereitschaft.** Die Seite „Pilot-Bereitschaft“ für `DEMO-BERICHT`: „Bereit“, 0 blockierend, 0 Warnungen, Layout Version 2, 6 Regale, 1 Eingang, 14 Produkte, 4 Beacons platziert und zugewiesen, Abdeckung „0 von 48 begehbaren Zellen unter 3 Beacons“. Das ist eine Regelprüfung auf dem Plan (3 Beacons im Radius 8 m), keine Messung. „Bereit“ heißt: technisch vollständig eingerichtet. Über die Genauigkeit der Ortung sagt es nichts.
 
-**4. Layout-Editor mit Demo-Markt.** Das Demo-Layout (6 × 10 m, Eingang, 6 Regale, 4 Beacon-Plätze) ist echt. Links stehen Vorlagen und Regalreihen, oben „Grundriss importieren“. Die roten Hinweise rechts („beacon gehört nicht zu dieser Filiale“) kommen, weil im Ersatzweg keine Beacons zugewiesen sind.
+<figure><img src="programmbericht-bilder/C/c-06-bereitschaft.png" alt="Pilot-Bereitschaft: Bereit, 0 blockierend, 0 Warnungen"><figcaption>Abb. C.6: Bereitschaftsbericht, vom lokalen Backend berechnet. Abdeckung ist eine Regelprüfung auf dem Plan, keine Messung. Daten: Demo-Kit (Beispieldaten).</figcaption></figure>
 
-<figure><img src="programmbericht-bilder/C/c-04-editor-demo-layout.png" alt="Layout-Editor mit Demo-Markt, Regalen, Eingang und Beacon-Plätzen"><figcaption>Abb. C.4: Editor mit dem Demo-Layout aus dem Repo. <b>Aufgenommen ohne Backend-Daten:</b> API-Antworten nachgestellt, weil die lokale Datenbank defekt war (`FATAL: could not open file "global/pg_filenode.map": I/O error`).</figcaption></figure>
+**Befunde aus diesem Lauf** (nicht behoben, weil keiner davon ein kleiner Produktfehler ist):
 
-**5. Versionen und Veröffentlichung.** Unter dem Editor stehen die Versionen mit „Öffnen“, „Als Entwurf wiederherstellen“, „Vergleichen“ und eine Liste der Veröffentlichungen. Die Einträge sind Beispieldaten. Die Meldung „Mobile-Vorschau: nicht gefunden“ entsteht, weil ich diese Antwort nicht nachgestellt habe.
-
-<figure><img src="programmbericht-bilder/C/c-05-versionen-veroeffentlichung.png" alt="Versionsliste v3 Entwurf, v2 Aktiv, v1 Archiviert und Liste der Veröffentlichungen"><figcaption>Abb. C.5: Versionen und Veröffentlichungen (Beispieldaten). <b>Aufgenommen ohne Backend-Daten:</b> API-Antworten nachgestellt, weil die lokale Datenbank defekt war (`FATAL: could not open file "global/pg_filenode.map": I/O error`).</figcaption></figure>
-
-**6. Bereitschaft.** Die Seite „Pilot-Bereitschaft“ zeigt Ampel, Zähler und die Befunde mit Links zum Beheben. Der Bericht im Bild ist von Hand nachgestellt (Beispieldaten). Die Abdeckung „0 von 40 Zellen“ und „Erreichbarkeit nicht geprüft“ sind Folgen dieser Nachstellung, keine Messung.
-
-<figure><img src="programmbericht-bilder/C/c-06-bereitschaft.png" alt="Pilot-Bereitschaft: Nicht bereit, 2 blockierend, 2 Warnungen"><figcaption>Abb. C.6: Bereitschaftsseite mit nachgestelltem Bericht (Beispieldaten). <b>Aufgenommen ohne Backend-Daten:</b> API-Antworten nachgestellt, weil die lokale Datenbank defekt war (`FATAL: could not open file "global/pg_filenode.map": I/O error`).</figcaption></figure>
+1. Anmeldung über `http://127.0.0.1:8080/admin/next/` scheitert im lokalen Keycloak mit „Invalid parameter: redirect_uri“. Der Client `indooro-admin-web` in `keycloak/realm/indooro-realm.json` erlaubt nur `http://localhost:8080/*`, `scripts/dev/stack.sh` nennt aber `127.0.0.1`. Umgehung: `localhost` benutzen. Eine Änderung an der Realm-Datei betrifft die Anmeldung und gehört in einen eigenen PR.
+2. `assets/Demo_Belegplan.pdf` (identisch mit `backend/indooro_server/Demo_Belegplan.pdf`) passt nicht zum Format des PDF-Imports: HTTP 422, „keine Artikelzeile gefunden“. Die einzige Belegplan-Datei im Repo, die der Import liest, ist das synthetische Testmuster. Ein echtes Händler-PDF fehlt weiter.
+3. Der Editor fragt bei jedem Öffnen `GET /api/stores/{id}/layout/underlay` ab und bekommt 404, wenn kein Grundrissbild hinterlegt ist. Die Oberfläche zeigt dazu nichts an; es ist nur Rauschen in der Konsole.
 
 ### C.5 Ist es produktreif?
 
@@ -437,18 +452,19 @@ Die Behauptung „C hat den größten echten Fortschritt und ist nutzbar“ stim
 - Richtig: 15 von 17 Punkten sind auf `main` und haben Oberfläche und Tests. Kein anderes Programm hat so viele nutzbare Seiten.
 - Falsch, wenn man „echt“ meint: Nichts davon lief je mit einem echten Markt, einem echten Plan oder einem echten Belegplan-PDF. Das sind offene Aufgaben für Menschen.
 - EP-14 und EP-16 sind geparkt und haben **keinen Code**. Damit fehlen die gemeinsame Beacon-Kennung und die Bereitschaftsstufen. EP-20 und EP-66 sind nur zum Teil geliefert (kein 409 bei gleichzeitigem Speichern, keine Funkwerte).
-- Ich konnte heute den Weg mit echtem Backend nicht nachspielen (Datenbank defekt). Die Bilder zeigen die echte Oberfläche mit nachgestellten Antworten.
+- Der ganze Weg (Markt anlegen, Beacons, Layout importieren und veröffentlichen, CSV mit Trockenlauf und Anwenden, Belegplan-Bericht, Bereitschaft) lief am 8. Dezember gegen das echte lokale Backend mit echter Datenbank. Die Eingaben waren Beispieldaten aus dem Demo-Kit und ein synthetisches Test-PDF, kein echter Markt. Die Demo-PDF des Repos liest der Import nicht (HTTP 422).
 
-Fehlt für „produktreif“: ein Lauf mit echter Händlerdatei und echtem Plan, Schutz beim gleichzeitigen Speichern, Entscheid zu EP-14/EP-16, ein Lauf des Stacks mit echter Datenbank.
+Fehlt für „produktreif“: ein Lauf mit echter Händlerdatei, echtem Belegplan-PDF und echtem Plan, Schutz beim gleichzeitigen Speichern, Entscheid zu EP-14/EP-16.
 
 #### Was nicht gefunden wurde oder nicht lief
 
 **Nicht gefunden:** keine Zeile (alle 17 Punkte haben Beleg). Kein Punkt mit „nur hinter Debug-Schalter“.
 
-**Fehlgeschlagene Schritte:**
-- `curl http://127.0.0.1:8080/q/health/ready`: `FATAL: could not open file "global/pg_filenode.map": I/O error` (Status DOWN, OpenSearch UP).
-- `docker exec indooro-dev-postgres-1 pg_isready`: `input/output error`; `docker exec indooro-dev-keycloak-1 true`: `input/output error`. Folge: kein Lauf gegen das echte Backend, keine Anmeldung über Keycloak.
-- `npm run build` im ersten Versuch: `Could not resolve "../../design-tokens/dist/admin-ui.css"` (Ordner nicht mitkopiert, danach gelöst).
+**Fehlgeschlagene Schritte am 8. Dezember (Lauf gegen das lokale Backend):**
+- Anmeldung über `http://127.0.0.1:8080/admin/next/`: Keycloak meldet „Invalid parameter: redirect_uri“. Über `http://localhost:8080` geht es.
+- Belegplan-Prüfung mit `assets/Demo_Belegplan.pdf`: HTTP 422 auf `POST /api/stores/{id}/catalog/import-sessions/belegplan`, Meldung „Im PDF wurde keine Artikelzeile (B<Fach>-P<Position> Artikelnummer Name Layout-Code) gefunden.“
+
+Der Vormittags-Fehler des Dev-Stacks (`FATAL: could not open file "global/pg_filenode.map": I/O error`, Docker `input/output error`) ist nach Platz schaffen und Neustart von Docker Desktop weg.
 
 
 ## 6. Nächste Schritte in Reihenfolge
@@ -457,8 +473,8 @@ Wer: **Erik**, **Team** (Menschen im Projekt), **KI** (Claude-Sitzungen). Ein Sc
 
 | # | Schritt | Wer | Blocker |
 |---|---|---|---|
-| 1 | Platz auf dem Mac schaffen (mindestens 20 GB frei) und Docker Desktop neu starten. Der lokale Dev-Stack liefert sonst I/O-Fehler. | Erik | keiner |
-| 2 | Dev-Stack neu aufsetzen (`scripts/dev/stack.sh reset --yes`, `up`, `backend`, `seed`). Achtung: `reset` löscht die lokalen Testdaten. Danach die sechs Bilder aus Kapitel 5 gegen das echte lokale Backend wiederholen. | Erik, dann KI | Schritt 1 |
+| 1 | ~~Platz auf dem Mac schaffen und Docker Desktop neu starten.~~ **Erledigt am 8. Dezember** (68 GB frei, I/O-Fehler weg). | Erik | – |
+| 2 | ~~Dev-Stack neu starten und die Bilder aus Kapitel 5 gegen das echte lokale Backend wiederholen.~~ **Erledigt am 8. Dezember**, ohne `reset` (alte lokale Daten blieben). Befunde siehe C.4. | KI | – |
 | 3 | **Messtag:** echte Aufnahmen im Testraum mit Debug-App, Beacons und Wahrheitsmarken (Herkunft `measured`). Ablauf: Abschlussbericht, Kapitel 8. | Erik, Team | Termin, Mess-iPhone, Beacons |
 | 4 | Aufnahmen mit `indooro-replay` und dem Positioning Lab auswerten; Funkmodell des Simulationslabors an diesen Daten neu anpassen und den Benchmark neu rechnen. | KI | Schritt 3 |
 | 5 | Entscheiden, ob Gitter-Bayes und Gangvertrauen Standard werden (TD-18, TD-19). Regel: nur bei Ergebnis „BESSER“ auf echten Daten. | Team | Schritt 4 |
