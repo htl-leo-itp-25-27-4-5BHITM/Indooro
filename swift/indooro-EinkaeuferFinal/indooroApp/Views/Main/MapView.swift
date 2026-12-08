@@ -23,6 +23,10 @@ struct MapView: View {
     let showsDebugMapElements: Bool
     /// VoiceOver-Zusammenfassung der Karte (Ziel, Entfernung, Route, Positionsqualität).
     let accessibilitySummary: String
+    /// Incremented by the "Ganzen Markt zeigen" button: animates the camera back to the whole-floor overview.
+    var overviewRequest: Int = 0
+    /// Set while the map is zoomed in or panned away from the overview (drives the overview button).
+    @Binding var isAwayFromOverview: Bool
 
     #if DEBUG
     /// Waehrend eines langen Drucks (Wahrheitsmarkierung) wird der folgende Tap ignoriert.
@@ -31,14 +35,13 @@ struct MapView: View {
     #endif
 
     private let routeAccent = Color(red: 0.15, green: 0.57, blue: 0.88)
-    private let minimumMapScale: CGFloat = 0.65
     private let maximumMapScale: CGFloat = 2.5
     /// Largest start size relative to "whole floor fits": keeps a very flat floor from starting at a
     /// few metres per screen.
     static let maximumStartZoom = 2.0
 
     /// Where the camera looks: the route (start to goal) when there is one, otherwise the target,
-    /// the current tour stop, the own position, or the middle of the floor. `key` changes only when
+    /// the current tour stop, or the whole floor (also when the own position is known). `key` changes only when
     /// the subject changes, so walking along a route does not pull the map away from the user's pan.
     private func cameraFocus(routePoints: [CGPoint], pixelsPerMeter: Double, floorSize: CGSize, padding: CGSize) -> MapCameraFocus {
         let floorRect = CGRect(x: padding.width, y: padding.height, width: floorSize.width, height: floorSize.height)
@@ -56,35 +59,12 @@ struct MapView: View {
             points.append(scaled(stop.mapPoint))
             subject = "stop \(stop.id)"
         }
-        if points.isEmpty {
-            // No subject: start where the user is (or, without a position, at the entrance) and put
-            // that point in the lower third, so the way ahead is visible above it.
-            var start: CGPoint?
-            if let user = beaconManager.userPosition ?? beaconManager.rawUserPosition {
-                start = scaled(user)
-                subject = "user"
-            } else if let entrance = beaconManager.shelves.first(where: { $0.type == "entrance" }) {
-                start = scaled(CGPoint(
-                    x: entrance.x + (entrance.width ?? 1) / 2,
-                    y: entrance.y + (entrance.height ?? 1) / 2
-                ))
-                subject = "entrance"
-            }
-            if let start {
-                return MapCameraFocus(
-                    rect: CGRect(origin: start, size: .zero),
-                    key: "\(subject) \(Int(floorSize.width))",
-                    fitsWholeRect: false,
-                    verticalAnchor: 2.0 / 3.0,
-                    bounds: floorRect
-                )
-            }
-        }
         guard !points.isEmpty else {
             return MapCameraFocus(
                 rect: floorRect,
                 key: "floor \(Int(floorSize.width))x\(Int(floorSize.height))",
-                fitsWholeRect: false,
+                fitsWholeRect: true,
+                fitMargin: 0,
                 bounds: floorRect
             )
         }
@@ -103,8 +83,9 @@ struct MapView: View {
             let displayUserPosition = beaconManager.userPosition ?? beaconManager.rawUserPosition
             // The map fills the screen behind the floating controls. `topInset` and `bottomInset` mark the
             // parts covered by them. The floor is drawn large enough to fill the height of the free band
-            // (a landscape floor on a portrait phone then overflows sideways and is panned), at most
-            // `maximumStartZoom` times the size at which it fits completely. Pinch out shows the whole floor.
+            // (a landscape floor on a portrait phone overflows sideways), at most `maximumStartZoom` times the
+            // size at which it fits completely, so text stays sharp when zooming in. The map starts at the
+            // overview zoom (whole floor visible) and cannot be zoomed out beyond it.
             let visibleHeight = max(0, geometry.size.height - topInset - fitBottomInset)
             let mapMargin: CGFloat = IndooroTokens.Spacing.value8px
             let floorWidthMeters = max(1.0, beaconManager.gridWidth)
@@ -144,8 +125,13 @@ struct MapView: View {
                     ),
                     focus: focus,
                     zoomScale: $mapScale,
-                    minimumZoomScale: max(0.3, min(minimumMapScale, overviewZoom)),
-                    maximumZoomScale: maximumMapScale
+                    minimumZoomScale: overviewZoom,
+                    maximumZoomScale: max(maximumMapScale, overviewZoom),
+                    overviewFocus: CGRect(
+                        x: surfacePadding.width, y: surfacePadding.height, width: mapWidth, height: mapHeight
+                    ),
+                    overviewRequest: overviewRequest,
+                    isAwayFromOverview: $isAwayFromOverview
                 ) {
                     ZStack(alignment: .topLeading) {
                         SurfaceGrid(
@@ -352,6 +338,10 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
     @Binding var zoomScale: Double
     let minimumZoomScale: CGFloat
     let maximumZoomScale: CGFloat
+    /// The whole floor (content coordinates at zoom 1): the overview shows exactly this rect.
+    let overviewFocus: CGRect
+    let overviewRequest: Int
+    @Binding var isAwayFromOverview: Bool
     let content: Content
 
     init(
@@ -361,6 +351,9 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
         zoomScale: Binding<Double>,
         minimumZoomScale: CGFloat,
         maximumZoomScale: CGFloat,
+        overviewFocus: CGRect,
+        overviewRequest: Int,
+        isAwayFromOverview: Binding<Bool>,
         @ViewBuilder content: () -> Content
     ) {
         self.contentSize = contentSize
@@ -369,11 +362,14 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
         _zoomScale = zoomScale
         self.minimumZoomScale = minimumZoomScale
         self.maximumZoomScale = maximumZoomScale
+        self.overviewFocus = overviewFocus
+        self.overviewRequest = overviewRequest
+        _isAwayFromOverview = isAwayFromOverview
         self.content = content()
     }
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(zoomScale: $zoomScale)
+        Coordinator(zoomScale: $zoomScale, isAway: $isAwayFromOverview)
     }
 
     func makeUIView(context: Context) -> UIScrollView {
@@ -404,14 +400,26 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
         context.coordinator.contentSize = contentSize
         context.coordinator.obstruction = obstruction
         context.coordinator.focus = focus
+        context.coordinator.overviewRect = overviewFocus
+        context.coordinator.lastOverviewRequest = overviewRequest
         scrollView.setZoomScale(clampedZoomScale, animated: false)
         context.coordinator.centerContent(in: scrollView)
+
+        let doubleTap = UITapGestureRecognizer(
+            target: context.coordinator, action: #selector(Coordinator.handleDoubleTap(_:))
+        )
+        doubleTap.numberOfTapsRequired = 2
+        // The single tap layer inside the map ("Ich bin hier", set target) keeps working.
+        doubleTap.cancelsTouchesInView = false
+        scrollView.addGestureRecognizer(doubleTap)
 
         return scrollView
     }
 
     func updateUIView(_ scrollView: UIScrollView, context: Context) {
         context.coordinator.zoomScale = $zoomScale
+        context.coordinator.isAway = $isAwayFromOverview
+        context.coordinator.overviewRect = overviewFocus
 
         scrollView.minimumZoomScale = minimumZoomScale
         scrollView.maximumZoomScale = maximumZoomScale
@@ -441,6 +449,12 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
             // New subject (product, route, tour stop) or a panel opened or closed: move the camera.
             context.coordinator.applyFocus(in: scrollView, animated: true)
         }
+        if context.coordinator.lastOverviewRequest != overviewRequest {
+            context.coordinator.lastOverviewRequest = overviewRequest
+            if scrollView.bounds.width > 0 {
+                context.coordinator.showOverview(in: scrollView, animated: true)
+            }
+        }
     }
 
     private var clampedZoomScale: CGFloat {
@@ -455,9 +469,75 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
         var contentSize: CGSize = .zero
         var obstruction: UIEdgeInsets = .zero
         var focus: MapCameraFocus?
+        var isAway: Binding<Bool>
+        var overviewRect: CGRect = .zero
+        var lastOverviewRequest = 0
 
-        init(zoomScale: Binding<Double>) {
+        init(zoomScale: Binding<Double>, isAway: Binding<Bool>) {
             self.zoomScale = zoomScale
+            self.isAway = isAway
+        }
+
+        /// Animates to the whole-floor overview (the floor centred in the free area).
+        func showOverview(in scrollView: UIScrollView, animated: Bool) {
+            guard overviewRect.width > 0 else { return }
+            let overview = MapCameraFocus(
+                rect: overviewRect, key: "overview", fitsWholeRect: true, fitMargin: 0, bounds: overviewRect
+            )
+            applyFocus(in: scrollView, animated: animated, focusOverride: overview)
+        }
+
+        /// True when the map is zoomed in (more than 5 % above the overview) or the floor is panned off centre.
+        func updateAwayState(_ scrollView: UIScrollView) {
+            guard overviewRect.width > 0, scrollView.bounds.width > 0 else { return }
+            let freeWidth = scrollView.bounds.width - obstruction.left - obstruction.right
+            let freeHeight = scrollView.bounds.height - obstruction.top - obstruction.bottom
+            let zoom = scrollView.zoomScale
+            let overviewZoom = scrollView.minimumZoomScale
+            let visibleCenter = CGPoint(
+                x: scrollView.contentOffset.x + obstruction.left + freeWidth / 2,
+                y: scrollView.contentOffset.y + obstruction.top + freeHeight / 2
+            )
+            let floorCenter = CGPoint(x: overviewRect.midX * zoom, y: overviewRect.midY * zoom)
+            let tolerance = max(24, min(freeWidth, freeHeight) * 0.08)
+            let away = zoom > overviewZoom * 1.05
+                || abs(visibleCenter.x - floorCenter.x) > tolerance
+                || abs(visibleCenter.y - floorCenter.y) > tolerance
+            if away != isAway.wrappedValue {
+                let binding = isAway
+                DispatchQueue.main.async { binding.wrappedValue = away }
+            }
+        }
+
+        /// Double tap: zoom in around the tapped point; when already clearly zoomed in, back to the overview.
+        @objc func handleDoubleTap(_ recognizer: UITapGestureRecognizer) {
+            guard let scrollView = recognizer.view as? UIScrollView,
+                  let hosted = hostingController?.view else { return }
+            let zoom = scrollView.zoomScale
+            if zoom > scrollView.minimumZoomScale * 1.5 {
+                showOverview(in: scrollView, animated: true)
+                return
+            }
+            let target = min(scrollView.maximumZoomScale, max(1, zoom * 2))
+            guard target > zoom * 1.01 else { return }
+            let point = recognizer.location(in: hosted)
+            let size = CGSize(width: scrollView.bounds.width / target, height: scrollView.bounds.height / target)
+            scrollView.zoom(
+                to: CGRect(x: point.x - size.width / 2, y: point.y - size.height / 2, width: size.width, height: size.height),
+                animated: true
+            )
+        }
+
+        func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+            if !decelerate { updateAwayState(scrollView) }
+        }
+
+        func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
+            updateAwayState(scrollView)
+        }
+
+        func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) {
+            updateAwayState(scrollView)
         }
 
         func viewForZooming(in scrollView: UIScrollView) -> UIView? {
@@ -471,6 +551,7 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
         func scrollViewDidEndZooming(_ scrollView: UIScrollView, with view: UIView?, atScale scale: CGFloat) {
             zoomScale.wrappedValue = Double(scale)
             centerContent(in: scrollView)
+            updateAwayState(scrollView)
         }
 
         func centerContent(in scrollView: UIScrollView) {
@@ -493,20 +574,21 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
 
         /// Centres the focus area in the free area. A route is also zoomed so it fits completely
         /// (never below the minimum zoom, never above the start size), which keeps the route large.
-        func applyFocus(in scrollView: UIScrollView, animated: Bool) {
-            guard let focus, scrollView.bounds.width > 0 else { return }
+        /// The whole-floor focus has no margin and fits exactly at the minimum (overview) zoom.
+        func applyFocus(in scrollView: UIScrollView, animated: Bool, focusOverride: MapCameraFocus? = nil) {
+            guard let focus = focusOverride ?? focus, scrollView.bounds.width > 0 else { return }
             let freeWidth = scrollView.bounds.width - obstruction.left - obstruction.right
             let freeHeight = scrollView.bounds.height - obstruction.top - obstruction.bottom
             guard freeWidth > 0, freeHeight > 0 else { return }
 
             var zoom = scrollView.zoomScale
             if focus.fitsWholeRect {
-                let margin: CGFloat = 56
+                let margin = focus.fitMargin
                 let fitZoom = min(
                     freeWidth / max(1, focus.rect.width + 2 * margin),
                     freeHeight / max(1, focus.rect.height + 2 * margin)
                 )
-                zoom = min(1, max(scrollView.minimumZoomScale, fitZoom))
+                zoom = min(max(1, scrollView.minimumZoomScale), max(scrollView.minimumZoomScale, fitZoom))
             }
 
             let change = {
@@ -535,6 +617,9 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
                 UIView.animate(withDuration: 0.35, delay: 0, options: [.curveEaseInOut, .allowUserInteraction], animations: change)
             } else {
                 change()
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + (animated ? 0.45 : 0.05)) { [weak self, weak scrollView] in
+                if let scrollView { self?.updateAwayState(scrollView) }
             }
             if abs(Double(zoom) - zoomScale.wrappedValue) > 0.001 {
                 let binding = zoomScale
@@ -699,6 +784,8 @@ struct MapCameraFocus: Equatable {
     let rect: CGRect
     let key: String
     let fitsWholeRect: Bool
+    /// Gap kept around the rect when it is fitted (content points at zoom 1).
+    var fitMargin: CGFloat = 56
     /// Where the rect's centre lands in the free area, from its top (0) to its bottom (1).
     var verticalAnchor: CGFloat = 0.5
     /// The floor: the camera keeps it filling the free area where it is large enough,
