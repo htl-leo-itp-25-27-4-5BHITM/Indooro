@@ -1,4 +1,3 @@
-import { ThemeControl } from "../ThemeControl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { createPortal } from "react-dom";
@@ -120,7 +119,6 @@ export function SiteNav() {
         </nav>
 
         <div className="flex items-center gap-2">
-          {!tour.active && !open && <div className="hidden lg:block"><ThemeControl /></div>}
           <button
             type="button"
             data-testid="nav-tour"
@@ -183,7 +181,6 @@ export function SiteNav() {
                 </motion.li>
               ))}
             </ul>
-            <div className="relative mt-6 self-start"><ThemeControl /></div>
             <div className="relative mt-auto pt-10">
               <Button href="#pilot" size="lg" variant="primary" className="w-full" onClick={() => close(false)} data-testid="nav-sheet-cta">
                 Pilotpartner werden
