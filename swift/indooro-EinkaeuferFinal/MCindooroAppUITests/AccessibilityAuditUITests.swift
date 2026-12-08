@@ -487,16 +487,24 @@ final class AccessibilityAuditUITests: XCTestCase {
                                    baselineHeights: &baselineHeights, compareGrowth: false,
                                    evidenceKey: "Dark map annotations - A1, A12, Gang 1, Gang 2, Gang 3, Eingang",
                                    fixedControl: true)
-        for label in ["UI-Testmarkt", "Aktive Filiale • 01.10.2026, 08:00", "Position ungenau"] {
-            captureDynamicTypeEvidence(app.staticTexts[label].firstMatch, in: app, category: category,
+        // Map-first layout: the header shows only the store name; "Ich bin hier" and
+        // "QR-Code scannen" sit in the menu behind the "Position ungenau" chip.
+        captureDynamicTypeEvidence(app.staticTexts["UI-Testmarkt"].firstMatch, in: app, category: category,
+                                   baselineHeights: &baselineHeights, compareGrowth: false,
+                                   evidenceKey: "Dark capped map overlay - UI-Testmarkt", fixedControl: true)
+        captureDynamicTypeEvidence(UITestSupport.positionBanner(in: app), in: app, category: category,
+                                   baselineHeights: &baselineHeights, compareGrowth: false,
+                                   evidenceKey: "Dark capped map overlay - Position ungenau", fixedControl: true)
+        UITestSupport.openPositionMenu(in: app)
+        for label in ["Ich bin hier", "QR-Code scannen"] {
+            let item = app.buttons[label].firstMatch
+            XCTAssertTrue(item.waitForExistence(timeout: UITestSupport.timeout))
+            captureDynamicTypeEvidence(item, in: app, category: category,
                                        baselineHeights: &baselineHeights, compareGrowth: false,
-                                       evidenceKey: "Dark capped map overlay - \(label)", fixedControl: true)
+                                       evidenceKey: "Dark map position menu - \(label)", fixedControl: true)
         }
-        for label in ["Ich bin hier", "QR-Code scannen", "Position setzen"] {
-            captureDynamicTypeEvidence(app.buttons[label].firstMatch, in: app, category: category,
-                                       baselineHeights: &baselineHeights, compareGrowth: false,
-                                       evidenceKey: "Dark capped map overlay - \(label)", fixedControl: true)
-        }
+        // Close the menu without choosing an item.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02)).tap()
         let field = app.textFields.matching(NSPredicate(format: "placeholderValue == %@", "Produkt suchen")).firstMatch
         captureDynamicTypeEvidence(field, in: app, category: category, baselineHeights: &baselineHeights,
                                    compareGrowth: false, evidenceKey: "Dark capped map - Produkt suchen",
@@ -700,7 +708,9 @@ final class AccessibilityAuditUITests: XCTestCase {
                 }
                 if issue.auditType == .dynamicType,
                    (element.elementType == .staticText && ["UI-Testmarkt", "Aktive Filiale • 01.10.2026, 08:00",
-                                                          "Ich bin hier", "QR-Code scannen", "Position ungenau"].contains(element.label)
+                                                          "Ich bin hier", "QR-Code scannen", "Position ungenau",
+                                                          "Festlegen", "Tippen setzt Ziel"].contains(element.label)
+                    || element.identifier == "positionBanner"
                     || element.elementType == .button && ["QR-Code scannen", "Position setzen"].contains(element.label)
                     || element.elementType == .textField && element.label.isEmpty && element.placeholderValue == "Produkt suchen") {
                     // Run 46256438868: dark maximum crops 25AB2C91, 9C3D156A, 554495E3,
@@ -923,9 +933,11 @@ final class AccessibilityAuditUITests: XCTestCase {
                 // overlay elements as "partially unsupported". Accepted design decision
                 // (2026-11-28), not a false positive; any other map finding still fails.
                 let cappedOverlayLabels = ["Ich bin hier", "QR-Code scannen", "Position setzen",
-                                           "Position ungenau", "UI-Testmarkt", "Produkt suchen"]
+                                           "Position ungenau", "UI-Testmarkt", "Produkt suchen",
+                                           "Festlegen", "Tippen setzt Ziel", "Tippen setzt Position"]
                 if [.staticText, .button, .textField].contains(element.elementType),
                    (cappedOverlayLabels.contains(element.label)
+                    || element.identifier == "positionBanner"
                     || element.placeholderValue == "Produkt suchen"
                     || element.label.hasPrefix("Aktive Filiale • ")) {
                     return true
