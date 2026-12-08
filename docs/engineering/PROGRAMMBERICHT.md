@@ -397,7 +397,7 @@ Ein Markt soll sich selbst in Daten verwandeln. Man zeichnet oder importiert den
 
 ### C.4 So startet und benutzt man es
 
-**Lauf gegen das echte lokale Backend (8. Dezember, etwa 14:45 bis 15:10).** Nach dem Neustart von Docker Desktop lief der lokale Dev-Stack `indooro-dev` (Postgres, Keycloak, OpenSearch) mit dem Quarkus-Backend im Dev-Modus auf Stand `main` `57ba5533`. `scripts/dev/stack.sh seed` war gelaufen. Ich habe die Admin-Oberfläche `/admin/next/` mit einem Playwright-Skript bedient (Chromium, Fenster 1400 × 900). Angemeldet habe ich mich über das lokale Keycloak mit dem Test-Login des Dev-Stacks (`indooro-admin`); das Passwort kommt aus der lokalen `.env` und ist weder im Skript noch in einem Bild zu sehen. Jede Zahl in den Bildern hat das lokale Backend berechnet. Die Daten sind **Beispieldaten** aus dem Demo-Kit `docs/pilot-readiness/kit/demo/` und kein echter Markt.
+**Lauf gegen das echte lokale Backend (8. Dezember, etwa 14:40 bis 14:50).** Nach dem Neustart von Docker Desktop lief der lokale Dev-Stack `indooro-dev` (Postgres, Keycloak, OpenSearch) mit dem Quarkus-Backend im Dev-Modus auf Stand `main` `57ba5533`. `scripts/dev/stack.sh seed` war gelaufen. Ich habe die Admin-Oberfläche `/admin/next/` mit einem Playwright-Skript bedient (Chromium, Fenster 1400 × 900). Angemeldet habe ich mich über das lokale Keycloak mit dem Test-Login des Dev-Stacks (`indooro-admin`); das Passwort kommt aus der lokalen `.env` und ist weder im Skript noch in einem Bild zu sehen. Jede Zahl in den Bildern hat das lokale Backend berechnet. Die Daten sind **Beispieldaten** aus dem Demo-Kit `docs/pilot-readiness/kit/demo/` und kein echter Markt.
 
 ```bash
 curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8080/q/health/ready   # 200
