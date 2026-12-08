@@ -54,7 +54,7 @@ Goal: guard the redesign with automated quality gates: visual regression (A), ac
 | C Design tokens | #255, #253 | `design-tokens/tokens.json` (DTCG) generates CSS vars `--ind-*`, TS and `IndooroTokens.swift`; `--check` in the contract job catches stale output |
 | D States | #258 | Shared loading, empty and error states |
 | F Performance | #259 | Bundle budgets (`check-bundle-budget.mjs`, +10 % headroom); admin routes lazy-loaded (initial gzip JS −27 %) |
-| E Dark mode | #260, #263 | Dark token aliases, `[data-theme=dark]` + `prefers-color-scheme`; header selector "Darstellung" (Hell/Dunkel/System) always visible |
+| E Dark mode | #260, #263 | Dark token aliases, `[data-theme=dark]` + `prefers-color-scheme`; admin header has a compact icon switch "Darstellung" (Hell/Dunkel/System); showcase and customer web follow the OS (no selector) |
 | B iOS audit triage | #261, #266, #267, #271 | Real fixes (palette contrast, Dynamic Type, wrapping) and narrow, documented exclusions; audits for recipes, tour and dialog states; task 2.8 closed |
 | Verification | #265, #268 | Documented gates; 768 px a11y coverage, full axe reports kept as CI artifacts |
 | C Token integration | #269, #270 | Customer web and iOS use the generated tokens for all exact matches |
