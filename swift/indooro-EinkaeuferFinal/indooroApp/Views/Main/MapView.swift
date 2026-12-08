@@ -41,6 +41,7 @@ struct MapView: View {
     /// the current tour stop, the own position, or the middle of the floor. `key` changes only when
     /// the subject changes, so walking along a route does not pull the map away from the user's pan.
     private func cameraFocus(routePoints: [CGPoint], pixelsPerMeter: Double, floorSize: CGSize, padding: CGSize) -> MapCameraFocus {
+        let floorRect = CGRect(x: padding.width, y: padding.height, width: floorSize.width, height: floorSize.height)
         let scaled: (CGPoint) -> CGPoint = {
             CGPoint(x: $0.x * pixelsPerMeter + padding.width, y: $0.y * pixelsPerMeter + padding.height)
         }
@@ -54,15 +55,37 @@ struct MapView: View {
         } else if let stop = shoppingStops.first(where: { $0.id == activeShoppingStopID }) {
             points.append(scaled(stop.mapPoint))
             subject = "stop \(stop.id)"
-        } else if routePoints.isEmpty, let user = beaconManager.userPosition {
-            points.append(scaled(user))
-            subject = "user"
+        }
+        if points.isEmpty {
+            // No subject: start where the user is (or, without a position, at the entrance) and put
+            // that point in the lower third, so the way ahead is visible above it.
+            var start: CGPoint?
+            if let user = beaconManager.userPosition ?? beaconManager.rawUserPosition {
+                start = scaled(user)
+                subject = "user"
+            } else if let entrance = beaconManager.shelves.first(where: { $0.type == "entrance" }) {
+                start = scaled(CGPoint(
+                    x: entrance.x + (entrance.width ?? 1) / 2,
+                    y: entrance.y + (entrance.height ?? 1) / 2
+                ))
+                subject = "entrance"
+            }
+            if let start {
+                return MapCameraFocus(
+                    rect: CGRect(origin: start, size: .zero),
+                    key: "\(subject) \(Int(floorSize.width))",
+                    fitsWholeRect: false,
+                    verticalAnchor: 2.0 / 3.0,
+                    bounds: floorRect
+                )
+            }
         }
         guard !points.isEmpty else {
             return MapCameraFocus(
-                rect: CGRect(x: padding.width, y: padding.height, width: floorSize.width, height: floorSize.height),
+                rect: floorRect,
                 key: "floor \(Int(floorSize.width))x\(Int(floorSize.height))",
-                fitsWholeRect: false
+                fitsWholeRect: false,
+                bounds: floorRect
             )
         }
         let xs = points.map(\.x), ys = points.map(\.y)
@@ -70,7 +93,8 @@ struct MapView: View {
         return MapCameraFocus(
             rect: rect,
             key: "\(subject) route=\(!routePoints.isEmpty) \(Int(floorSize.width))",
-            fitsWholeRect: !routePoints.isEmpty
+            fitsWholeRect: !routePoints.isEmpty,
+            bounds: floorRect
         )
     }
 
@@ -490,13 +514,20 @@ private struct ZoomableMapScrollView<Content: View>: UIViewRepresentable {
                     scrollView.setZoomScale(zoom, animated: false)
                     self.centerContent(in: scrollView)
                 }
-                let center = CGPoint(x: focus.rect.midX * zoom, y: focus.rect.midY * zoom)
+                var center = CGPoint(x: focus.rect.midX * zoom, y: focus.rect.midY * zoom)
+                if let bounds = focus.bounds {
+                    let minX = bounds.minX * zoom + freeWidth / 2, maxX = bounds.maxX * zoom - freeWidth / 2
+                    if minX <= maxX { center.x = min(maxX, max(minX, center.x)) }
+                    let topGap = freeHeight * focus.verticalAnchor, bottomGap = freeHeight - topGap
+                    let minY = bounds.minY * zoom + topGap, maxY = bounds.maxY * zoom - bottomGap
+                    if minY <= maxY { center.y = min(maxY, max(minY, center.y)) }
+                }
                 let inset = scrollView.contentInset
                 let maxX = max(-inset.left, scrollView.contentSize.width - scrollView.bounds.width + inset.right)
                 let maxY = max(-inset.top, scrollView.contentSize.height - scrollView.bounds.height + inset.bottom)
                 let offset = CGPoint(
                     x: min(maxX, max(-inset.left, center.x - self.obstruction.left - freeWidth / 2)),
-                    y: min(maxY, max(-inset.top, center.y - self.obstruction.top - freeHeight / 2))
+                    y: min(maxY, max(-inset.top, center.y - self.obstruction.top - freeHeight * focus.verticalAnchor))
                 )
                 scrollView.contentOffset = offset
             }
@@ -668,6 +699,11 @@ struct MapCameraFocus: Equatable {
     let rect: CGRect
     let key: String
     let fitsWholeRect: Bool
+    /// Where the rect's centre lands in the free area, from its top (0) to its bottom (1).
+    var verticalAnchor: CGFloat = 0.5
+    /// The floor: the camera keeps it filling the free area where it is large enough,
+    /// so a point at the floor's edge does not leave half the screen empty.
+    var bounds: CGRect?
 }
 
 /// Light grid on the whole map surface around the floor, aligned to the floor's metre grid.
