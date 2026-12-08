@@ -427,26 +427,33 @@ a:focus-visible { outline: 3px solid var(--focus-on-light); outline-offset: 3px;
 @keyframes state-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .state-spinner { animation: none; } }
 
-/* Keep the labelled selector in the header flow. */
+/* Compact icon switch for Hell / Dunkel / System, sits on the brand masthead. */
 .theme-control {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: .5rem;
-  padding: .125rem .5rem;
-  border: 1px solid var(--ind-color-admin-border);
-  border-radius: .5rem;
-  background: var(--ind-color-admin-surface);
-  color: var(--ind-color-admin-text);
-  font: 14px/1.5 var(--ind-font-family-system);
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid color-mix(in srgb, var(--ind-color-admin-on-brand) 28%, transparent);
+  border-radius: 999px;
+  color: var(--ind-color-admin-on-brand);
 }
-.theme-control select { font: inherit; color: inherit; background: var(--ind-color-admin-surface); border: 1px solid var(--ind-color-admin-border-input); border-radius: .25rem; padding: .25rem; }
-.theme-icon { display: none; }
+.theme-control button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-on-brand-muted);
+  cursor: pointer;
+}
+.theme-control button:hover { color: var(--ind-color-admin-on-brand); }
+.theme-control button[aria-pressed=true] { background: color-mix(in srgb, var(--ind-color-admin-on-brand) 20%, transparent); color: var(--ind-color-admin-on-brand); }
+.theme-control button:focus-visible { outline: 2px solid var(--ind-color-admin-on-brand); outline-offset: 1px; }
 @media (max-width: 900px) {
   .masthead .account { gap: .5rem; }
-  .theme-control { gap: .25rem; padding-inline: .25rem; }
-  .theme-label { display: none; }
-  .theme-icon { display: block; }
-  .theme-control select { font-size: 13px; }
 }
 @media (max-width: 600px) {
   .masthead .account { font-size: 14px; }

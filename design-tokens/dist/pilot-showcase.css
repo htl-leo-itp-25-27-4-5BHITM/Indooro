@@ -2,10 +2,6 @@
 :root {
   --ind-color-palette-hex-000: #000000;
   --ind-color-palette-hex-81999c: #81999c;
-  --ind-color-admin-surface: #ffffff;
-  --ind-color-admin-text: #173047;
-  --ind-color-admin-border: #dce5e9;
-  --ind-color-admin-border-input: #b6c9d1;
   --ind-color-showcase-ink-950: #050c10;
   --ind-color-showcase-ink-900: #071117;
   --ind-color-showcase-ink-850: #0a161c;
@@ -42,17 +38,12 @@
   --ind-color-showcase-error-text: #8f1d22;
   --ind-radius-6px: 6px;
   --ind-radius-999px: 999px;
-  --ind-font-family-system: system-ui, sans-serif;
   --ind-font-family-showcase-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --ind-font-family-showcase-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
 }
 
 [data-theme=dark] {
   color-scheme: dark;
-  --ind-color-admin-surface: #15252f;
-  --ind-color-admin-text: #e7f0f3;
-  --ind-color-admin-border: #3e5863;
-  --ind-color-admin-border-input: #78939e;
   --ind-color-showcase-paper: #0b151c;
   --ind-color-showcase-paper-2: #15252f;
   --ind-color-showcase-line: #3e5863;
@@ -70,10 +61,6 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme=light]) {
     color-scheme: dark;
-    --ind-color-admin-surface: #15252f;
-    --ind-color-admin-text: #e7f0f3;
-    --ind-color-admin-border: #3e5863;
-    --ind-color-admin-border-input: #78939e;
     --ind-color-showcase-paper: #0b151c;
     --ind-color-showcase-paper-2: #15252f;
     --ind-color-showcase-line: #3e5863;
