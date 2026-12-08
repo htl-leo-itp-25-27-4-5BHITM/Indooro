@@ -33,7 +33,7 @@ struct ShelfView: View {
                     RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                         .stroke(palette.borderColor, lineWidth: 1)
                 )
-                .shadow(color: palette.shadowColor, radius: 6, y: 3)
+                .shadow(color: palette.shadowColor, radius: 3, y: 1.5)
 
             VStack(spacing: showsText ? 5 : 0) {
                 if showsIcon {
