@@ -959,12 +959,28 @@ struct StoreMapPage: View {
                 .padding(.horizontal, IndooroTokens.Spacing.value16px)
                 .frame(minHeight: 48)
             } else {
-                ContentUnavailableView(
-                    "Keine Produkte gefunden",
-                    systemImage: "magnifyingglass",
-                    description: Text("Probiere einen anderen Suchbegriff oder suche in der Planung über Kategorien.")
-                )
-                .padding(.vertical, IndooroTokens.Spacing.value8px)
+                // Compact on purpose: a full-height empty state would cover the map.
+                HStack(alignment: .top, spacing: IndooroTokens.Spacing.value12px) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(Color.a11ySecondaryText)
+                        .accessibilityHidden(true)
+
+                    VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value4px) {
+                        Text("Keine Produkte gefunden")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .accessibilityAddTraits(.isHeader)
+                        Text("Probiere einen anderen Suchbegriff oder suche in der Planung über Kategorien.")
+                            .font(.caption)
+                            .foregroundStyle(Color.a11ySecondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    Spacer(minLength: 0)
+                }
+                .padding(IndooroTokens.Spacing.value16px)
+                .accessibilityElement(children: .combine)
             }
         }
         .background(MapGlassSurface(cornerRadius: IndooroTokens.Radius.value22px))
