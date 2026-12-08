@@ -50,6 +50,7 @@ struct StoreMapPage: View {
     private let accent = Color(red: 0.00, green: 0.43, blue: 0.36)
     private let routeAccent = Color(red: 0.15, green: 0.57, blue: 0.88)
     @ScaledMetric(relativeTo: .title) private var targetIconSize: CGFloat = 34
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var activeShoppingSnapshot: ShoppingRouteSnapshot? {
         shoppingSessionManager.snapshot
@@ -1204,11 +1205,15 @@ struct StoreMapPage: View {
                     Button {
                         onAddToList(target)
                     } label: {
+                        // At accessibility sizes the icon alone leaves "Route starten" room for its label;
+                        // VoiceOver still reads "Einplanen".
                         Label("Einplanen", systemImage: "plus")
+                            .labelStyle(PlanLabelStyle(iconOnly: dynamicTypeSize.isAccessibilitySize))
                             .font(.subheadline.weight(.semibold))
                             .padding(.horizontal, IndooroTokens.Spacing.value14px)
-                            .frame(minHeight: 44)
+                            .frame(minWidth: 44, minHeight: 44)
                     }
+                    .accessibilityLabel("Einplanen")
                     .buttonStyle(.plain)
                     .foregroundStyle(Color.a11yBrandGreenText)
                     .background(accent.opacity(0.12), in: RoundedRectangle(cornerRadius: IndooroTokens.Radius.value14px, style: .continuous))
@@ -1651,5 +1656,20 @@ private struct MapGlassSurface: View {
                     .stroke(Color.primary.opacity(0.08), lineWidth: 1)
             )
             .shadow(color: .black.opacity(0.12), radius: 14, y: 6)
+    }
+}
+
+private struct PlanLabelStyle: LabelStyle {
+    let iconOnly: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        if iconOnly {
+            configuration.icon
+        } else {
+            HStack(spacing: IndooroTokens.Spacing.value6px) {
+                configuration.icon
+                configuration.title
+            }
+        }
     }
 }
