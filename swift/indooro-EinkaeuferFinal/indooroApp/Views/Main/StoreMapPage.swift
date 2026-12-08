@@ -773,14 +773,26 @@ struct StoreMapPage: View {
 
     /// Position chip on the left, tap hint on the right. Both float over the map.
     private var mapStatusRow: some View {
-        HStack(alignment: .top, spacing: IndooroTokens.Spacing.value8px) {
-            positionControl
-
-            Spacer(minLength: 0)
-
-            if nextTapSetsPosition || (showsTapHint && mapTapIsActive) {
-                mapTapHint
-                    .transition(.opacity.combined(with: .scale(scale: 0.95)))
+        Group {
+            if nextTapSetsPosition {
+                // While the user picks a spot, the hint (with cancel) replaces the position chip.
+                HStack(spacing: 0) {
+                    mapTapHint
+                    Spacer(minLength: 0)
+                }
+            } else {
+                let showsHint = showsTapHint && mapTapIsActive
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .top, spacing: IndooroTokens.Spacing.value8px) {
+                        positionControl
+                        Spacer(minLength: 0)
+                        if showsHint { mapTapHint.transition(.opacity) }
+                    }
+                    VStack(alignment: .leading, spacing: IndooroTokens.Spacing.value8px) {
+                        positionControl
+                        if showsHint { mapTapHint.transition(.opacity) }
+                    }
+                }
             }
         }
         .animation(.snappy(duration: 0.25), value: nextTapSetsPosition)
@@ -823,6 +835,7 @@ struct StoreMapPage: View {
                     Text("Festlegen")
                         .font(.caption.weight(.bold))
                         .foregroundStyle(Color.a11yBrandGreenText)
+                        .fixedSize()
                 }
                 .padding(.horizontal, IndooroTokens.Spacing.value14px)
                 .frame(minHeight: 44)
@@ -851,7 +864,7 @@ struct StoreMapPage: View {
             Text(mapTapHintTitle)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(Color.a11yWarningText)
-                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
 
             if nextTapSetsPosition {
                 Button {
