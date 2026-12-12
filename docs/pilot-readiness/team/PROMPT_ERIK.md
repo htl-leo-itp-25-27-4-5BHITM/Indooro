@@ -27,7 +27,7 @@ Du arbeitest autonom im Repository Indooro (HTL-Schulprojekt: SwiftUI-iOS-App f�
 LIES ZUERST:
 1. docs/pilot-readiness/team/AGENT_RULES.md – verbindlich
 2. docs/pilot-readiness/team/ROADMAP.md, docs/pilot-readiness/03_PILOT_READINESS.md (Blocker K3–K5, Abschnitt 4.4)
-3. docs/NAVIGATION_REVIEW.md Abschnitt F und openspec/changes/stabilize-ios-navigation-pipeline/design.md
+3. docs/NAVIGATION_REVIEW.md Abschnitt F und openspec/changes/archive/2026-12-12-stabilize-ios-navigation-pipeline/design.md
 4. openspec/config.yaml
 5. swift/indooro-EinkaeuferFinal/TESTING.md und NavigationFixtures/BASELINE.md
 

@@ -42,7 +42,7 @@ Scope: change `stabilize-upsell-quality-and-request-lifecycle`. The backend part
 
 ### Before
 
-Recorded in `openspec/changes/stabilize-upsell-quality-and-request-lifecycle/tasks.md` (task 1.4) from the two latest simulator runs:
+Recorded in `openspec/changes/archive/2026-12-12-stabilize-upsell-quality-and-request-lifecycle/tasks.md` (task 1.4) from the two latest simulator runs:
 
 - Repeated product variants were shown.
 - One session made three OpenAI calls.

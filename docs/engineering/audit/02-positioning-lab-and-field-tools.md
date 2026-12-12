@@ -257,7 +257,7 @@ Other noteworthy gaps:
 - Aisle correctness exists only in Python on tick CSV; the Lab has none; backend layouts have no `aisle` elements.
 - Metrics are in LE unless scale confirmed; the program should decide the scale for simulated layouts (Indooro convention 1 cell = 1 m).
 - Lab docs and status drift: `IOS_INTEGRATION_SPEC.md` stale on v2, `TESTING.md` test counts stale (521/47 vs. 530/48), `BEACON_STANDARD.md` references planner as planned, dead script `generate:samples`.
-- Lab only exists as app + docs; `openspec/changes/add-positioning-lab` is 35/38 (open: 9.1 first real campaign, 9.2 scale confirmation, 9.4 archive).
+- Lab only exists as app + docs; `openspec/changes/archive/2026-12-12-add-positioning-lab` is 35/38 (open: 9.1 first real campaign, 9.2 scale confirmation, 9.4 archive).
 
 ## 10. Relevant paths
 
@@ -266,6 +266,6 @@ Other noteworthy gaps:
 - Field tools: `scripts/field/`, `scripts/beacon-planner/`
 - iOS reference: `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNavigation/{BeaconMeasurementStore,BeaconPositionSolver,PositioningPipeline,NavigationReplay,IndoorGraph,WalkableProjector}.swift`; `swift/indooro-EinkaeuferFinal/Package.swift`; `swift/indooro-EinkaeuferFinal/Positioning/{Engine,Compare,CLI}`; `swift/indooro-EinkaeuferFinal/indooroApp/Utilities/NavigationRecorder.swift`; `swift/indooro-EinkaeuferFinal/NavigationFixtures/`
 - Hardware docs: `docs/pilot-readiness/hardware/{BEACON_STANDARD,HARDWARE_SELECTION,MEASUREMENT_PROTOCOL,POSITIONING_DECISION,TESTRAUM_BEACON_WERTE,PLANNER,RESULT_SUMMARY}.md`, `beacons.csv`, `planner/`; `documentation/fsd_fragerunde1.md`, `documentation/Layoutplan-Testraum.pdf`
-- OpenSpec: `openspec/changes/add-positioning-lab/`, `openspec/changes/establish-pilot-field-measurement/`, `openspec/specs/beacon-placement-planning/spec.md`, `openspec/changes/archive/2026-10-18-add-beacon-placement-planner/`, `openspec/changes/archive/2026-11-27-extend-navigation-recording-metadata/`
+- OpenSpec: `openspec/changes/archive/2026-12-12-add-positioning-lab/`, `openspec/changes/establish-pilot-field-measurement/`, `openspec/specs/beacon-placement-planning/spec.md`, `openspec/changes/archive/2026-10-18-add-beacon-placement-planner/`, `openspec/changes/archive/2026-11-27-extend-navigation-recording-metadata/`
 - Branches: `origin/feat/messtag-debug-build` (PR #226, `openspec/changes/add-messtag-debug-build`), `origin/docs/messtag` (PR #223)
 - Temporary evidence script (outside repo): `/private/tmp/claude-501/s/375198692349/scratchpad/headless.ts`

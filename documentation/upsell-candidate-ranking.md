@@ -166,7 +166,7 @@ Broad category, category code, layout code, shelf or station, department, and fo
 
 ## Opportunity Lifecycle And One-Retry Rule
 
-Status: planned. The iOS part is not implemented. The specification is in `openspec/changes/stabilize-upsell-quality-and-request-lifecycle/design.md` (tasks 9 and 10). The backend part is implemented: `debug.retryable` is set and `candidate_lookup_failed` is not written to the cache.
+Status: planned. The iOS part is not implemented. The specification is in `openspec/changes/archive/2026-12-12-stabilize-upsell-quality-and-request-lifecycle/design.md` (tasks 9 and 10). The backend part is implemented: `debug.retryable` is set and `candidate_lookup_failed` is not written to the cache.
 
 Handled opportunity (planned):
 

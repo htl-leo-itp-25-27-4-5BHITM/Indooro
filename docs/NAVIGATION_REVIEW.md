@@ -15,7 +15,7 @@ Einordnung der Aussagen:
 
 ## Status (Umsetzung `stabilize-ios-navigation-pipeline`)
 
-Stand: Branch `codex/stabilize-ios-navigation`. Die Befunde unten beschreiben den Zustand beim Review (`c2809a1`); diese Tabelle zeigt, welche Aufgabe in `openspec/changes/stabilize-ios-navigation-pipeline/tasks.md` sie behebt und in welchem Commit.
+Stand: Branch `codex/stabilize-ios-navigation`. Die Befunde unten beschreiben den Zustand beim Review (`c2809a1`); diese Tabelle zeigt, welche Aufgabe in `openspec/changes/archive/2026-12-12-stabilize-ios-navigation-pipeline/tasks.md` sie behebt und in welchem Commit.
 
 | Befund | Status | Aufgaben | Commit / Folgearbeit |
 | --- | --- | --- | --- |
