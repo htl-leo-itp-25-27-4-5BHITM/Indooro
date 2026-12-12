@@ -4,7 +4,7 @@
 Defines local development and LeoCloud deployment operations for Indooro, including runtime components, namespace/host, Kubernetes manifests, backend image rollout, externalized secrets, and verification expectations.
 ## Requirements
 ### Requirement: Local development stack is reproducible
-The project SHALL provide a reproducible local development path for Quarkus, PostgreSQL, OpenSearch, OpenSearch Dashboards, and Keycloak.
+The project SHALL provide a reproducible local development path for Quarkus, PostgreSQL, OpenSearch, OpenSearch Dashboards, and Keycloak. The path is `scripts/dev/stack.sh` (compose project `indooro-dev`, `docker-compose.yml` plus `docker-compose.dev.yml`), defined by `local-dev-stack`; PostgreSQL exists only in the dev override, so `docker-compose.yml` alone starts no database.
 
 #### Scenario: Developer starts local services
 - **GIVEN** the documented local or LeoCloud deployment context is being operated
@@ -32,6 +32,8 @@ The project SHALL document LeoCloud as the current deployment target with namesp
 ### Requirement: Kubernetes manifests define runtime components
 The deployment SHALL define Kubernetes resources for PostgreSQL, OpenSearch, OpenSearch Dashboards, Keycloak, and the Indooro backend where those services are part of the LeoCloud runtime.
 
+> **Status 2026-12-12 — PARTLY MET:** the manifests exist for all five components, but the live Keycloak does not come from `k8s/keycloak.yaml` (live: Keycloak 24.0.5, `start-dev`, file database without volume, according to `docs/engineering/ABSCHLUSS.md`; manifest: 26.0.8, `start`, PostgreSQL). Whether the live ConfigMap `indooro-keycloak-realm` equals `k8s/keycloak-realm-prod.json` and whether `k8s/network-policy.yaml` was applied are UNVERIFIED (no cluster access in this review). Tracked: none.
+
 #### Scenario: Cluster resources are inspected
 - **GIVEN** the documented local or LeoCloud deployment context is being operated
 - **WHEN** an operator checks the Indooro namespace
@@ -44,6 +46,8 @@ The deployment SHALL define Kubernetes resources for PostgreSQL, OpenSearch, Ope
 
 ### Requirement: Backend image rollout is traceable
 The project SHALL deploy backend changes through a traceable container image and Kubernetes rollout process.
+
+The rollout is manual: CI (`build-and-push` in `.github/workflows/ci.yaml`) pushes `ghcr.io/<repo>-backend-v2:<sha7>` and `:latest`, and an operator runs `kubectl set image` with the SHA tag; there is no automatic deployment and no branch protection on `main`.
 
 #### Scenario: Backend image is updated
 - **GIVEN** the documented local or LeoCloud deployment context is being operated
@@ -97,6 +101,8 @@ Deployment documentation SHALL provide concrete commands or command patterns for
 ### Requirement: Runtime documentation separates local and cloud behavior
 The project SHALL clearly distinguish local development URLs and credentials from LeoCloud URLs, Kubernetes secrets, and production-like deployment settings.
 
+> **Status 2026-12-12 — PARTLY MET:** `docs/guides/LOCAL_STACK.md` and `docs/pilot-readiness/operations/` are current, but `DEPLOYMENT.md` is dated 2026-04-08, names `a47c5e6` as the live image (live and `k8s/backend.yaml`: `340d234`, see `docs/pilot-readiness/operations/RELEASES.md`), presents Keycloak 26.0.8 as the running version, does not mention `scripts/dev/stack.sh`, and still starts local Keycloak from the base compose file only. Tracked: none.
+
 #### Scenario: Local Keycloak URL is used
 - **GIVEN** the documented local or LeoCloud deployment context is being operated
 - **WHEN** a developer runs the backend locally
@@ -108,7 +114,7 @@ The project SHALL clearly distinguish local development URLs and credentials fro
 - **THEN** OIDC configuration points to the LeoCloud Keycloak realm under the public host and `/keycloak` path
 
 ### Requirement: Hosted web surfaces are explicit
-The LeoCloud deployment SHALL serve the landing page, Admin Platform, layout editor, server-log page, and customer web page through the backend public host.
+The LeoCloud deployment SHALL serve the landing page, Admin Platform, layout editor, server-log page, and customer web page through the backend public host. The admin pages are the React application of `admin-ui/` under `/admin/next/`; the legacy paths (`/admin/`, `/admin/editor/` and so on) redirect there in the browser through `META-INF/resources/admin/route-cutover.js`, and `?legacy=1` shows the old static page.
 
 #### Scenario: Public host is used
 - **GIVEN** the LeoCloud ingress routes to the backend
@@ -134,10 +140,10 @@ The iOS app SHALL use the LeoCloud API base URL for deployed/demo backend access
 - **THEN** it uses the local backend URL intentionally rather than accidentally shipping it as the demo target
 
 ### Requirement: Java 24 build flag is documented
-The project SHALL document the Byte Buddy experimental flag required for this Quarkus version when local Java 24 builds/tests need it.
+The project SHALL keep the Byte Buddy experimental flag in `backend/indooro_server/.mvn/jvm.config` and in the surefire and failsafe configuration of `pom.xml` so that local builds on JDK 24 work, and SHALL NOT require it for the CI and container baseline of JDK 21.
 
 #### Scenario: Developer builds with Java 24
-- **GIVEN** a developer uses Java 24 with the current Quarkus stack
+- **GIVEN** a developer uses Java 24 with the current Quarkus stack (the supported baseline is JDK 21 in CI and in `src/main/docker/Dockerfile`; `maven.compiler.release` is 17)
 - **WHEN** they run Maven package or tests
 - **THEN** the build path includes `-Dnet.bytebuddy.experimental=true` through `.mvn/jvm.config` or explicit command flags
 
@@ -231,4 +237,111 @@ When `scripts/ops/smoke_check.sh` runs with an explicit store code, it SHALL req
 - **GIVEN** both store endpoints answer 200 with at least one item
 - **WHEN** the smoke check runs
 - **THEN** both checks print `OK` with the item count
+
+### Requirement: CI verifies the API contract before publishing images
+The CI pipeline SHALL run a `contract` job on every pull request and on pushes to `main` that lints `openspec/specs/shared-api/openapi.yaml`, exports the generated OpenAPI document from the backend, checks parity and breaking changes, verifies that generated Swift and TypeScript files are up to date, and runs `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`. The image publishing job SHALL depend on the `contract` job and on the backend test job.
+
+#### Scenario: A pull request breaks the contract
+- **GIVEN** a pull request that removes a response field used by the iOS client
+- **WHEN** CI runs
+- **THEN** the `contract` job fails and no image is published
+
+#### Scenario: A pull request only changes documentation
+- **GIVEN** a pull request that edits `docs/`
+- **WHEN** CI runs
+- **THEN** the `contract` job still validates OpenSpec and passes
+
+### Requirement: Search cluster is reachable only inside the namespace
+OpenSearch and OpenSearch Dashboards SHALL be exposed only through `ClusterIP` services, a namespace `NetworkPolicy` SHALL allow OpenSearch ingress only from the backend pods, and Dashboards SHALL be scaled to zero unless an operator starts it temporarily.
+
+#### Scenario: OpenSearch is probed from outside the namespace
+- **GIVEN** the production deployment
+- **WHEN** a client outside the namespace connects to any node port or service address of OpenSearch
+- **THEN** the connection is refused or times out
+
+#### Scenario: The backend queries OpenSearch
+- **GIVEN** the NetworkPolicy is applied
+- **WHEN** the backend searches products
+- **THEN** the search succeeds
+
+### Requirement: Backend workload is hardened
+The backend deployment SHALL run a JRE-based image as a non-root user with a read-only root filesystem and a writable `/tmp` volume, SHALL reference an immutable image tag produced by CI, SHALL use HTTP liveness and readiness probes on `/q/health/live` and `/q/health/ready`, and SHALL read database credentials from the secret `indooro-postgres-secret`. The backend service SHALL be of type `ClusterIP`.
+
+#### Scenario: The manifest is inspected
+- **GIVEN** `k8s/backend.yaml`
+- **WHEN** a reviewer checks the pod spec
+- **THEN** it contains `runAsNonRoot: true`, `readOnlyRootFilesystem: true`, an image tag other than `latest`, both HTTP probes, and no plain-text database password
+
+#### Scenario: The database is unreachable
+- **GIVEN** PostgreSQL is down
+- **WHEN** Kubernetes evaluates the readiness probe
+- **THEN** the backend pod is marked not ready and receives no traffic
+
+### Requirement: Production has no insecure authentication defaults
+The `prod` profile SHALL require the OIDC client secret from the environment (`QUARKUS_OIDC_CREDENTIALS_SECRET` or `OIDC_CLIENT_SECRET`) without a default value, SHALL restrict CORS origins to an explicit list (default `https://it220209.cloud.htl-leonding.ac.at`, `https://www.indooro.at`, `https://indooro.at`, overridable through `CORS_ORIGINS`), and SHALL deny JAX-RS endpoints without an explicit security annotation.
+
+#### Scenario: Secret is missing
+- **GIVEN** the backend container starts with the `prod` profile and neither `QUARKUS_OIDC_CREDENTIALS_SECRET` nor `OIDC_CLIENT_SECRET`
+- **WHEN** Quarkus boots
+- **THEN** start-up fails with a configuration error instead of using a development secret
+
+#### Scenario: Cross-origin request from another site
+- **GIVEN** the backend runs with the `prod` profile
+- **WHEN** a browser on `https://example.org` sends a preflight request to `/api/stores`
+- **THEN** the response does not allow that origin
+
+#### Scenario: Endpoint without annotation
+- **GIVEN** a new JAX-RS method without `@PermitAll`, `@Authenticated`, or `@RolesAllowed`
+- **WHEN** it is called in `prod`
+- **THEN** the backend denies the request
+
+### Requirement: Rebuilt admin assets deploy through Quarkus
+The replacement frontend SHALL build reproducibly into static assets served by the existing Quarkus application under authenticated `/admin/*` routes. Direct links, refreshes, cache behavior, and logout SHALL work in both local and packaged runtime.
+
+#### Scenario: Protected direct link is refreshed
+- **WHEN** an authenticated staff user refreshes `/admin/stores/detail/?storeId=<id>` after that route is migrated
+- **THEN** Quarkus serves the replacement entry, the page restores store context, and the backend applies the user's scope
+
+#### Scenario: Anonymous user requests a migrated route
+- **WHEN** an anonymous browser requests a migrated `/admin/*` URL
+- **THEN** the existing OIDC login flow applies before protected assets or data are shown
+
+### Requirement: Admin route cutover is reversible
+Each route migration SHALL have a recorded parity check, package verification, and a documented way to restore the prior static route without database rollback or loss of previously saved data.
+
+#### Scenario: New route fails release checks
+- **WHEN** a migrated route fails its smoke, role/scope, accessibility, or compatibility check before deployment
+- **THEN** the build remains on the previous route implementation and the failure is tracked for correction
+
+### Requirement: Database backup and restore are scripted and rehearsed
+The operations tooling SHALL provide cross-platform scripts that create a PostgreSQL custom-format dump of the LeoCloud database and an NDJSON export of all products, store them outside the repository, and restore a dump into a local PostgreSQL. A restore SHALL be rehearsed at least once before the first in-store pilot session, and a fresh backup SHALL be taken on the day of each pilot session and before every rollout. Backups SHALL NOT be committed to git.
+
+> **Status 2026-12-12 — PARTLY MET:** the scripts exist (`scripts/ops/backup_postgres.py`, `export_products.py`, `restore_postgres.py`, flow in `docs/pilot-readiness/operations/BACKUP_RESTORE.md`) and are run by hand. No CronJob, workflow or other schedule creates backups; the dumps stay in the git-ignored `backups/` folder of one machine plus a manual copy (`docs/engineering/ABSCHLUSS.md`). A completed restore rehearsal is not recorded in `RELEASES.md` (UNVERIFIED whether one was done). Tracked: none.
+
+#### Scenario: Rehearsed restore
+- **GIVEN** a dump taken from LeoCloud
+- **WHEN** it is restored into a local PostgreSQL and the backend runs against it
+- **THEN** the pilot store, its active layout and its beacons are present
+
+### Requirement: Search cluster is not exposed outside the namespace
+OpenSearch and OpenSearch Dashboards services SHALL use service type `ClusterIP` in the LeoCloud manifests, and no manifest, compose file or deployment document SHALL contain a literal password or client secret; they SHALL reference Kubernetes secrets or environment files that are not committed.
+
+#### Scenario: Manifest review
+- **WHEN** `k8s/`, `docker-compose.yml` and `DEPLOYMENT.md` are searched for password and secret values
+- **THEN** only secret references and placeholder names are found, and `k8s/opensearch.yaml` contains no `NodePort`
+
+### Requirement: Pilot releases use immutable images and a rollback path
+Every backend rollout for the pilot SHALL deploy an image tagged with the Git commit SHA built by CI after the backend tests passed, SHALL be preceded by a backup, SHALL be recorded in `docs/pilot-readiness/operations/RELEASES.md` with date, commit, image tag, manifests applied and smoke-check result, and SHALL have a documented rollback to the previous image tag.
+
+#### Scenario: Rollout with failing smoke check
+- **GIVEN** a new image tag was rolled out
+- **WHEN** the smoke check fails
+- **THEN** the previous image tag is restored with the documented rollback command and both events are recorded
+
+### Requirement: Mobile pilot endpoints have a smoke check
+The operations tooling SHALL provide a cross-platform smoke check that, for a given base URL and store id, verifies HTTP 200 and non-empty content for `GET /api/mobile/stores`, `GET /api/mobile/stores/{storeId}/layout/current` and `GET /api/products/search?q=<sample>`, reports the number of shelves, beacons and products, and exits non-zero on any failure.
+
+#### Scenario: Smoke check before a session
+- **WHEN** the smoke check runs against LeoCloud for the pilot store
+- **THEN** it prints status, shelf count, beacon count and product count and exits with code 0
 

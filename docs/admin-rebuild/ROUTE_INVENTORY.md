@@ -127,4 +127,4 @@ Recommended route evidence row before cutover: legacy URL and candidate URL; old
 - Route declaration/candidate guards: `admin-ui/src/routes.ts`, `admin-ui/src/main.tsx`, `admin-ui/scripts/candidate-paths.mjs`, `admin-ui/README.md`.
 - Legacy route shell/actions/API map: `backend/indooro_server/src/main/resources/META-INF/resources/admin/app.js`, `core.js`, `editor/index.html`, `editor.js`, `server-logs/server-logs.js` and each nested `index.html`.
 - Backend gates: `backend/indooro_server/src/main/java/at/htl/admin/service/AdminAccessService.java` and `backend/indooro_server/src/main/java/at/htl/resource/admin/` resources.
-- Requirements and lifecycle: `openspec/changes/rebuild-admin-platform/design.md`, `tasks.md`, `specs/admin-platform-management/spec.md`, `specs/store-layout-management/spec.md`, and `specs/admin-dashboard/spec.md`.
+- Requirements and lifecycle: `openspec/changes/archive/2026-12-12-rebuild-admin-platform/design.md`, `tasks.md`, `specs/admin-platform-management/spec.md`, `specs/store-layout-management/spec.md`, and `specs/admin-dashboard/spec.md`.

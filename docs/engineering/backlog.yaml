@@ -1,3 +1,6 @@
+# FROZEN 2026-12-08 (end of the engineering programme). Status values below are the state of that day and are NOT maintained.
+# On 2026-12-12, 97 changes listed here as merged-open-human-tasks were archived; parked change folders ARE on main (the note on parked folders below is wrong).
+# Current list of active changes and open tasks: docs/agents/generated/open-tasks.md. Convention: docs/agents/SPECS.md.
 # Engineering Program backlog (machine-readable). Human text: CHANGE-BACKLOG.md. Order and graph: IMPLEMENTATION-ROADMAP.md.
 # cloud: 1 = implement + test on Linux; 2 = implement on Linux, extra local test (macOS/Xcode or device);
 #        3 = partly on Linux; 4 = local or hardware only.

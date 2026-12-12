@@ -1,5 +1,7 @@
 # Indooro – Technical Specification Document (TSD)
 
+> **Stand 2026-12-12: teilweise überholt.** Geschrieben 2026-09. Falsch sind heute u. a.: „keine Swift-Pakete“, „keine Tests“, `AppRouter` und `IndooroPositioning` als noch nicht gebaut. Aktuelle Struktur: `docs/agents/ios-app.md`, `docs/agents/ios-positioning.md`, `docs/agents/backend.md`.
+
 | Feld | Wert |
 | --- | --- |
 | Version | 2.0 |

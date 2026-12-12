@@ -1,5 +1,7 @@
 # Cloud implementation guide (start here)
 
+> **2026-12-12: historical.** The cloud routine ended on 2026-12-08. Do not start from this file; start from `AGENTS.md`.
+
 You are a coding agent in a fresh Linux session. You implement **one** OpenSpec change of the Indooro Engineering
 Program. This file is everything you need to start. Read it fully, then read only the files of your change.
 

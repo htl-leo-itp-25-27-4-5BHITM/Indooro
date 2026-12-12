@@ -1,5 +1,7 @@
 # Indooro – Full-Stack Audit (2026-09-17)
 
+> **Stand 2026-12-12: historisch.** Audit vom 2026-09-17. Aktueller Stand: `docs/agents/STATE.md`, `docs/agents/KNOWN-ISSUES.md`.
+
 Plattformübergreifender Audit von Backend, Admin-Frontend, Kunden-Web, Infrastruktur/CI und iOS-App. Normative Anforderungen stehen in `openspec/specs/`; diese Dokumente erklären, belegen und priorisieren.
 
 | Dokument | Phase | Inhalt |
@@ -16,10 +18,10 @@ Plattformübergreifender Audit von Backend, Admin-Frontend, Kunden-Web, Infrastr
 | `openspec/specs/swift-client/` | Plattformvertrag der iOS-App (Framework-Inventar, lokale Daten, kein Sync/Push, Concurrency-Budget) |
 | `openspec/specs/backend-core/` | Backend-Struktur, Persistenz, Auth, Audit, Lebenszyklen, Pipelines |
 | `openspec/specs/shared-api/` | HTTP-Vertrag inkl. [`openapi.yaml`](../../openspec/specs/shared-api/openapi.yaml) (86 Operationen, mit Code abgeglichen) |
-| `openspec/changes/harden-platform-security-baseline` | Security-P0/P1 |
-| `openspec/changes/fix-admin-dashboard-contract-drift` | Admin-/Kunden-Web-Vertragsfehler, Datenverlust beim Rezept-Bearbeiten |
-| `openspec/changes/optimize-backend-data-access` | N+1, Transaktionsgrenzen, Indizes, Retention |
-| `openspec/changes/establish-shared-api-contract` | Vertragsdurchsetzung, `/api/v1`, Codegen |
+| `openspec/changes/archive/2026-12-12-harden-platform-security-baseline` | Security-P0/P1 |
+| `openspec/changes/archive/2026-12-12-fix-admin-dashboard-contract-drift` | Admin-/Kunden-Web-Vertragsfehler, Datenverlust beim Rezept-Bearbeiten |
+| `openspec/changes/archive/2026-12-12-optimize-backend-data-access` | N+1, Transaktionsgrenzen, Indizes, Retention |
+| `openspec/changes/archive/2026-12-12-establish-shared-api-contract` | Vertragsdurchsetzung, `/api/v1`, Codegen |
 
 Validierung: `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`
 

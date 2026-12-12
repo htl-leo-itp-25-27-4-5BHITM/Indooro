@@ -1,6 +1,6 @@
 # 03 – Pilot-Readiness: Produktreife, Positionierung, Pilot-MVP, Reality Check
 
-Stand: 2026-10-15 · Grundlage: [01_PROJECT_AUDIT.md](01_PROJECT_AUDIT.md), [02_BRANCH_ANALYSIS.md](02_BRANCH_ANALYSIS.md), [docs/NAVIGATION_REVIEW.md](../NAVIGATION_REVIEW.md)
+Stand: 2026-10-15 · Grundlage: [01_PROJECT_AUDIT.md](01_PROJECT_AUDIT.md), [02_BRANCH_ANALYSIS.md](02_BRANCH_ANALYSIS.md), [docs/archive/NAVIGATION_REVIEW.md](../archive/NAVIGATION_REVIEW.md)
 
 ---
 

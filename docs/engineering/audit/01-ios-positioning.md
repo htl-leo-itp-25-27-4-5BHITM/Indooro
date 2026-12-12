@@ -70,7 +70,7 @@ Timer: `Timer.scheduledTimer(0.35 s)` on the main run loop (`BM:582-590`). Warm-
 
 ### 1.5 Latency budget (derived) [C, arithmetic]
 
-Kalman steady state with R=0.02, Q=4.0: predicted variance `Pp = (R + sqrt(R^2 + 4RQ))/2 = 0.293`, gain `K = Pp/(Pp+Q) = 0.068` per update. Time constant about 14.7 updates. For path B (one update per 0.35 s tick) that is about 5 s of lag on distance; for path A (the filter is updated per ranging callback, about 1 Hz) it is about 15 s. This is before the EMA (alpha 0.18..0.46) and the 3-tick jump confirmation. `docs/NAVIGATION_REVIEW.md` and BASELINE.md already mention "mehrere Meter hinter der Wahrheit"; the 15 s figure for ranging is derived here and not measured. [C for formula, X for field]
+Kalman steady state with R=0.02, Q=4.0: predicted variance `Pp = (R + sqrt(R^2 + 4RQ))/2 = 0.293`, gain `K = Pp/(Pp+Q) = 0.068` per update. Time constant about 14.7 updates. For path B (one update per 0.35 s tick) that is about 5 s of lag on distance; for path A (the filter is updated per ranging callback, about 1 Hz) it is about 15 s. This is before the EMA (alpha 0.18..0.46) and the 3-tick jump confirmation. `docs/archive/NAVIGATION_REVIEW.md` and BASELINE.md already mention "mehrere Meter hinter der Wahrheit"; the 15 s figure for ranging is derived here and not measured. [C for formula, X for field]
 
 ## 2. The two trees
 
@@ -297,4 +297,4 @@ Scale: 1 fully implemented and proven; 2 implemented but undertested; 3 partial;
 - Engine: `Packages/IndooroKit/Sources/IndooroPositioning/*`; duplicate `Positioning/Engine/*`; compare `Positioning/Compare/*`, `Positioning/CLI/main.swift`
 - Tests/fixtures: `Packages/IndooroKit/Tests/IndooroNavigationTests/{NavigationReplayTests,SyntheticRecording,TestLayouts,RoutingTests,PoseEstimatorTests,MotionAidedTests}.swift`, `Tests/IndooroPositioningCompareTests`, `NavigationFixtures/{BASELINE.md,synthetic/}`
 - Packages: `Package.swift`, `Packages/IndooroKit/Package.swift`
-- Docs/specs: `docs/NAVIGATION_REVIEW.md`, `openspec/specs/mobile-positioning-navigation/spec.md`, `openspec/changes/{stabilize-ios-navigation-pipeline,improve-positioning-with-motion}/design.md`
+- Docs/specs: `docs/archive/NAVIGATION_REVIEW.md`, `openspec/specs/mobile-positioning-navigation/spec.md`, `openspec/changes/{stabilize-ios-navigation-pipeline,improve-positioning-with-motion}/design.md`

@@ -6,7 +6,7 @@ Status: **Vorschlag, bis das Team bestätigt.** Geschrieben am 2026-11-18 (Sprin
 | --- | --- |
 | Bestätigt von / am | (Mensch: Name, Datum eintragen oder Änderungen unten im Änderungsprotokoll festhalten) |
 
-Gehört zu `openspec/changes/archive/2026-11-27-compare-positioning-pipelines/`. Gehört außerdem zu `openspec/changes/add-positioning-strategy-interface/`. Werkzeuge: `indooro-replay` (Swift-Paket `IndooroKit`), `scripts/field/compare_positioning.sh` (Replay je Aufnahme) und `scripts/field/positioning_verdict.py` (wendet diese Regel mechanisch an).
+Gehört zu `openspec/changes/archive/2026-11-27-compare-positioning-pipelines/`. Gehört außerdem zu `openspec/changes/archive/2026-12-12-add-positioning-strategy-interface/`. Werkzeuge: `indooro-replay` (Swift-Paket `IndooroKit`), `scripts/field/compare_positioning.sh` (Replay je Aufnahme) und `scripts/field/positioning_verdict.py` (wendet diese Regel mechanisch an).
 
 ## 1. Frage und Umfang
 

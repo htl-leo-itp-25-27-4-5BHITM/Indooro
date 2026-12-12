@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static checks for the local dev stack (docker-compose.dev.yml, scripts/dev/stack.sh, docs/dev/LOCAL_STACK.md).
+"""Static checks for the local dev stack (docker-compose.dev.yml, scripts/dev/stack.sh, docs/guides/LOCAL_STACK.md).
 
 Standard library only, no Docker needed (the optional compose check is skipped without docker).
 Run from the repository root:  python3 -m unittest scripts.dev.test_stack_files -v
@@ -15,7 +15,7 @@ import unittest
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 COMPOSE_DEV = os.path.join(ROOT, "docker-compose.dev.yml")
 STACK_SH = os.path.join(ROOT, "scripts", "dev", "stack.sh")
-DOC = os.path.join(ROOT, "docs", "dev", "LOCAL_STACK.md")
+DOC = os.path.join(ROOT, "docs", "guides", "LOCAL_STACK.md")
 ENV_EXAMPLE = os.path.join(ROOT, ".env.example")
 
 SENSITIVE_ASSIGN = re.compile(r"\b[A-Za-z_]*(PASSWORD|SECRET|TOKEN)[A-Za-z_]*\s*[:=]\s*(?P<value>.*)$")

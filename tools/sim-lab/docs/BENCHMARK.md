@@ -2,7 +2,7 @@
 
 The benchmark runs the **real Swift estimators** (headless `indooro-replay`) on a versioned corpus of simulated
 recordings, computes the AD-1 metrics with uncertainty, compares them with a committed baseline and fails CI on a
-regression. Requirements: `openspec/changes/add-positioning-benchmark-harness/specs/positioning-benchmark/spec.md`;
+regression. Requirements: `openspec/specs/positioning-benchmark/spec.md`;
 decisions: the change's `design.md` (D1 to D12).
 
 **Every number it produces is SIMULATED**: a model prediction on synthetic recordings, not a measurement of the real

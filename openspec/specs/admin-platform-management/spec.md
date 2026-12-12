@@ -9,7 +9,7 @@ The system SHALL provide an Admin Platform under `/admin` for authorized staff t
 #### Scenario: Authorized admin opens platform
 - **GIVEN** the Admin Platform management surface and role/scope context are available
 - **WHEN** a Keycloak-authenticated user with an active allowed Indooro assignment opens `/admin/`
-- **THEN** the system serves the static Admin Platform and allows the frontend to load protected admin data according to role and scope
+- **THEN** the system redirects to the React Admin Platform under `/admin/next/` (`admin-ui/`) and allows the frontend to load protected admin data according to role and scope
 
 #### Scenario: Anonymous user opens platform
 - **GIVEN** the Admin Platform management surface and role/scope context are available
@@ -69,7 +69,7 @@ The system SHALL protect admin layout routes under `/api/stores/{storeId}/layout
 - **THEN** the system rejects the request without returning layout details
 
 ### Requirement: Audit logs are admin-visible operational history
-The system SHALL provide protected audit log access for users whose role allows operational history inspection.
+The system SHALL provide protected audit log access for users whose role allows operational history inspection: `admin` users for all entries (`/api/admin/logs` and `/api/admin/audit-events`), `region-manager` and `store-manager` users for the entries of their own region or store through `/api/admin/audit-events` and the store audit history.
 
 #### Scenario: Admin opens audit logs
 - **GIVEN** the Admin Platform management surface and role/scope context are available
@@ -209,6 +209,8 @@ The Admin UI SHALL handle API error response bodies without consuming the same r
 ### Requirement: Admin product management is available in the Admin Platform
 The Admin Platform SHALL provide a product management surface that lets authorized admins create, update, or delete product catalog documents with product id, name, price, and layout code.
 
+> **Status 2026-12-12 — PARTLY MET:** the Produkte page is visible to all five staff roles (`admin-ui/src/routes.ts`, `staffRoutes` and `candidateAccess`), and `store-viewer` still sees write controls on it (`admin-ui/src/ProductsPage.tsx` does not use `canWrite`); the backend rejects the writes. Tracked: hide-write-controls-for-store-viewer-on-beacons-and-products-pages.
+
 #### Scenario: Admin creates product
 - **GIVEN** an authenticated user with the `admin` role and an active Indooro admin assignment opens the Admin Platform
 - **WHEN** the user submits a valid product with id, name, price, and layout code
@@ -224,10 +226,10 @@ The Admin Platform SHALL provide a product management surface that lets authoriz
 - **WHEN** the user submits a product without a required field or with a negative price
 - **THEN** the system rejects the submission and keeps the existing catalog unchanged
 
-#### Scenario: Non-admin opens Admin Platform
-- **GIVEN** an authenticated `region-manager` or `store-manager` opens the Admin Platform
+#### Scenario: Scoped user opens the products page
+- **GIVEN** an authenticated `region-manager`, `store-manager`, `store-editor` or `store-viewer` opens the Admin Platform
 - **WHEN** role-aware UI state is applied
-- **THEN** product management navigation and product mutation controls are not displayed
+- **THEN** the Produkte navigation entry is shown and the store picker offers only stores of the user's scope; the backend decides which product mutations are allowed
 
 ### Requirement: Admin store management supports coordinates
 The Admin Platform SHALL allow optional latitude and longitude values to be maintained for stores and SHALL validate geographic ranges before persisting them.
@@ -252,11 +254,11 @@ The Admin Platform SHALL expose focused, protected staff pages under `/admin/` i
 
 #### Scenario: Staff opens dashboard
 - **WHEN** an authenticated staff user opens `/admin/`
-- **THEN** the system serves the Admin Platform dashboard page with navigation to allowed management pages
+- **THEN** the system redirects to the React dashboard under `/admin/next/` with navigation to allowed management pages
 
 #### Scenario: Staff opens management page directly
 - **WHEN** an authenticated staff user opens `/admin/regions/`, `/admin/stores/`, `/admin/stores/detail/`, `/admin/beacons/`, `/admin/products/`, or `/admin/recipes/`
-- **THEN** the system serves the requested protected Admin Platform subpage and loads only the workflow data needed by that page
+- **THEN** the system redirects to the same page under `/admin/next/` (`route-cutover.js`; the legacy page only with `?legacy=1`) and loads only the workflow data needed by that page
 
 #### Scenario: Anonymous user opens management page
 - **WHEN** an anonymous user opens any protected Admin Platform subpage under `/admin/`
@@ -267,14 +269,14 @@ The Admin Platform SHALL render navigation and workflow entry points according t
 
 #### Scenario: Admin opens navigation
 - **WHEN** an authenticated `admin` opens an Admin Platform page
-- **THEN** navigation includes dashboard, regions, stores, beacons, products, recipes, server logs, and layout editor entry points
+- **THEN** navigation includes dashboard, regions, stores, beacons, products, categories, recipes, search index, server logs, access assignments, audit log, and layout editor entry points
 
 #### Scenario: Non-admin opens navigation
 - **WHEN** an authenticated `region-manager` or `store-manager` opens an Admin Platform page
-- **THEN** product, recipe, system-log, and server-log navigation entries are not visible
+- **THEN** category, recipe, search-index, server-log and access-assignment navigation entries are not visible; the product entry is visible (see `admin-dashboard` for the full role matrix)
 
 #### Scenario: Non-admin opens admin-only URL
-- **WHEN** an authenticated `region-manager` or `store-manager` opens `/admin/products/`, `/admin/recipes/`, or `/admin/server-logs/`
+- **WHEN** an authenticated `region-manager` or `store-manager` opens `/admin/recipes/`, `/admin/categories/`, or `/admin/server-logs/`
 - **THEN** the UI does not expose the admin-only management workflow or protected diagnostic data
 
 ### Requirement: Store detail is deep-linkable
@@ -606,4 +608,253 @@ The `admin-ui` suite SHALL run `@axe-core/playwright` scans with tags `wcag2a`, 
 #### Scenario: Lower-impact finding remains visible
 - **WHEN** a scan reports only moderate or minor violations
 - **THEN** those findings remain in the report and do not fail the serious/critical severity gate
+
+### Requirement: Rebuilt staff workflows preserve capability parity
+The rebuilt Admin Platform SHALL make existing authorized region, store, beacon, product, recipe, layout, audit, and diagnostics actions reachable through focused workflows before the corresponding old page is retired.
+
+#### Scenario: A route is cut over
+- **WHEN** a rebuilt admin route replaces its old page
+- **THEN** a recorded parity check covers every existing authorized action on that route, direct navigation, and the relevant loading, empty, success, validation, conflict, and access-denied states
+
+#### Scenario: Scoped user enters an admin-only route
+- **WHEN** a region manager or store manager directly opens an admin-only recipe, category, index, or diagnostics workflow
+- **THEN** the page exposes no protected data or mutation controls and the backend rejects unauthorized API calls
+
+#### Scenario: Scoped user opens a foreign store detail or editor link
+- **WHEN** a manager directly opens a store detail or store layout editor outside their assigned scope
+- **THEN** the backend rejects the data requests and the page presents an access-denied state without exposing the foreign store or layout
+
+### Requirement: Staff can finish workflows in context
+The rebuilt Admin Platform SHALL return users to a relevant list or detail context after a successful create, assignment, release, publish, archive, or delete action and SHALL show the confirmed resulting state.
+
+#### Scenario: Beacon is assigned from a store
+- **WHEN** staff assigns an eligible beacon from an in-scope store detail page and the backend confirms the assignment
+- **THEN** the store detail shows the active assignment and offers the next available store action
+
+#### Scenario: Beacon target is beyond the first store page
+- **GIVEN** an authorized user can access more than 100 active stores
+- **WHEN** they select a beacon assignment target beyond the first page
+- **THEN** the target remains reachable and the confirmed assignment identifies the correct store
+
+#### Scenario: Recipe edit fails
+- **WHEN** a recipe edit fails after the user changes metadata, tags, ingredients, or steps
+- **THEN** the UI does not claim success, identifies the failed stage, reloads authoritative detail where needed, and preserves the user's unsaved input for correction
+
+### Requirement: Store detail page guides the operator through store setup
+The store detail page SHALL show a section "Einrichtung" with these steps in this order: store created, layout active, shelves labelled, beacons registered and placed, assortment imported, search finds the store's products, readiness without blocking findings. Each step SHALL have exactly one status of done, open, problem or unknown. The status SHALL be derived only from existing read endpoints (store, readiness report, current mobile layout, products and product search by store code). A step whose source did not load SHALL be unknown and SHALL NOT be done. Every step that is not done SHALL link to the page where it is fixed; a link to an admin-only page SHALL NOT be shown to other roles, who SHALL see a hint instead. The section SHALL link to the operator guide `MARKT_EINRICHTEN.md`.
+
+#### Scenario: New store
+- **GIVEN** an active store without layout, beacons or products
+- **WHEN** the operator opens the store detail page
+- **THEN** only "Markt angelegt" is done, the other steps are open, and the summary names the layout as the next step with a link to the editor
+
+#### Scenario: Beacon inconsistency
+- **GIVEN** a readiness report with a blocking beacon finding (all-zero UUID, missing major/minor, duplicate or mismatching identity, or a layout beacon that is not registered)
+- **WHEN** the section is shown
+- **THEN** the beacon step and the readiness step are problems and the beacon step links to the beacons page
+
+#### Scenario: Empty catalog
+- **GIVEN** a store with an active layout and no product whose store code equals the store's code
+- **WHEN** the section is shown
+- **THEN** the assortment step is open (or a problem when only products without a market exist) with a link to the CSV import, and the search step is open and waits for it
+
+#### Scenario: A source fails to load
+- **WHEN** the readiness request fails
+- **THEN** the steps that need it are shown as "Nicht prüfbar" and the rest of the page keeps working
+
+### Requirement: New stores stay out of the customer market list until an admin releases them
+A store created through the admin API SHALL be unreleased. `GET /api/mobile/stores` SHALL list only stores that are active and released; its response shape SHALL NOT change. Stores that existed before the release gate SHALL stay released. Only an administrator SHALL release a store (`PATCH /api/stores/{storeId}/release`) or withdraw its release (`PATCH /api/stores/{storeId}/withdraw`); both SHALL be idempotent and SHALL write an audit entry when the state changes. Releasing an archived store SHALL fail with 409. The store detail page SHALL show the release state and offer both actions to administrators only. The release SHALL NOT depend on the readiness verdict.
+
+> **Status 2026-12-12 — OPEN DECISION:** this requirement covers only the store list. The backend serves the layout, the lookup by beacon, the offline package and the route order of an unreleased store to anonymous callers (`MobileStoreService`, `OfflinePackageService`); only the store list and mobile offers filter on `released`. The team must decide whether release shall gate every anonymous store-scoped read. Tracked: KI-03.
+
+#### Scenario: New store is hidden
+- **GIVEN** an administrator creates a store
+- **WHEN** a customer loads `GET /api/mobile/stores`
+- **THEN** the new store is not in the list
+
+#### Scenario: Release and withdraw
+- **GIVEN** an unreleased active store
+- **WHEN** an administrator releases it
+- **THEN** it appears in `GET /api/mobile/stores`, and after a withdraw it is gone again
+
+#### Scenario: Other roles
+- **WHEN** a region manager or store manager calls release or withdraw
+- **THEN** the server answers 403 and the store page shows no button
+
+### Requirement: Scoped audit event listing with filters and stable paging
+`GET /api/admin/audit-events` SHALL accept the optional query parameters `storeId`, `regionId`, `entityType`, `action`, `actor` (case-insensitive prefix of the actor label, at most 120 characters), `from` (inclusive), `to` (exclusive), `limit` (default 25, 1 to 100) and `cursor`. It SHALL return `entries` ordered by `createdAt` descending, then `id` descending, and `nextCursor` (null on the last page); a page SHALL continue exactly after the last entry of the previous page even when new entries were written meanwhile. The scope SHALL come from the caller's role: `admin` unrestricted, `region-manager` limited to the own region, `store-manager` limited to the own store. A `storeId` or `regionId` outside the caller's scope SHALL answer 403. Entries without store and region and entries of entity type `USER_ACCESS` SHALL be returned to `admin` only. `from` not before `to`, an unknown limit, an entity type longer than 40 characters or a malformed `cursor` SHALL answer 400. The list SHALL NOT contain the actor's Keycloak subject or the before/after snapshots.
+
+#### Scenario: Store manager sees only the own store
+- **GIVEN** audit entries for store A and store B and a `store-manager` of store A
+- **WHEN** the store manager requests `/api/admin/audit-events`
+- **THEN** only entries with `storeId` A are returned, and a request with `storeId` B answers 403
+
+#### Scenario: Region manager sees the region, not global entries
+- **GIVEN** entries for two stores of region R, one store of region S, and a category entry without scope
+- **WHEN** the `region-manager` of R requests the list
+- **THEN** the entries of both stores of R are returned and no other entry
+
+#### Scenario: Paging with new writes in between
+- **GIVEN** 30 entries and `limit=10`
+- **WHEN** the client reads page one, a new entry is written, and the client then requests page two with the returned `nextCursor`
+- **THEN** page two contains entries 11 to 20 of the original order, none twice and none skipped, and the last page has `nextCursor` null
+
+#### Scenario: Filters combine
+- **GIVEN** entries of several entity types, actions and actors
+- **WHEN** the request has `entityType=LAYOUT`, `action=ACTIVATE` and `actor=ma`
+- **THEN** only entries matching all three are returned
+
+#### Scenario: Invalid input
+- **WHEN** `from` is after `to`, or `cursor` is not a cursor returned earlier
+- **THEN** the system answers 400 and returns no entries
+
+### Requirement: Audit event detail with bounded snapshots
+`GET /api/admin/audit-events/{id}` SHALL return the entry with `before` and `after` snapshots. A snapshot whose serialised JSON exceeds 64 KiB SHALL be returned as null with `beforeTruncated` or `afterTruncated` set to true. `actorSubject` SHALL be returned to `admin` users only. An unknown id and an id outside the caller's scope SHALL both answer 404.
+
+#### Scenario: Large layout snapshot
+- **GIVEN** an audit entry whose `after` snapshot is larger than 64 KiB
+- **WHEN** an administrator opens its detail
+- **THEN** `after` is null, `afterTruncated` is true and the other fields are present
+
+#### Scenario: Entry of another store
+- **GIVEN** an entry of store B and a `store-manager` of store A
+- **WHEN** the store manager requests its detail
+- **THEN** the system answers 404
+
+### Requirement: Store audit history covers all changes of the store
+`GET /api/stores/{storeId}/audit` SHALL return, for a user with access to the store, the newest 200 audit entries whose store is that store (store, beacon assignment, layout, underlay and catalogue entries), newest first, in the existing response shape.
+
+#### Scenario: Layout activation in the store history
+- **GIVEN** a layout version of store A was activated by a store manager
+- **WHEN** a region manager of the store's region opens the store history
+- **THEN** the history contains the `LAYOUT` / `ACTIVATE` entry with the manager's label
+
+### Requirement: Audit page in the Admin UI
+The Admin UI SHALL provide the page "Änderungsprotokoll" under `/admin/next/audit/` (no legacy page and no `/admin/audit/` redirect exist) for the roles `admin`, `region-manager` and `store-manager`. It SHALL offer the filters of the listing API, SHALL load further pages on request, SHALL show before and after snapshots of a selected entry as escaped text with a notice when a snapshot was truncated, and SHALL show an empty state, a loading state and an error state with retry. The store detail history SHALL link to the page with the store filter set.
+
+#### Scenario: Filter and open an entry
+- **GIVEN** a store manager opens the audit page
+- **WHEN** the manager selects entity type `BEACON` and opens an entry
+- **THEN** the table shows only beacon entries of the manager's store and the detail panel shows the escaped before and after text
+
+#### Scenario: Failure
+- **GIVEN** the audit API answers 500
+- **WHEN** the page loads
+- **THEN** an error message with a retry button is shown and no stale entries are displayed
+
+### Requirement: Beacon inventory import validates all rows before creating any beacon
+The system SHALL provide an admin-only operation `POST /api/beacons/inventory-import` that accepts up to 1000 structured rows (`line`, `beaconCode`, `uuid`, `major`, `minor`, `notes`, `txPowerDbm`, `advIntervalMs`) and a `dryRun` flag. The system MUST validate each row with the same identity rules as beacon creation (UUID of 32 hexadecimal characters with optional hyphens, major and minor both set or both empty, values 0 to 65535, beacon code of at most 60 characters unique case-insensitively, identity key unique), MUST classify each row as `NEW`, `UNCHANGED` or `REJECTED` with a machine-readable code and a German message that names the file line, and MUST report all rows in one response. With `dryRun` true the system SHALL NOT write anything.
+
+#### Scenario: Dry run reports every problem at once
+- **GIVEN** a file with one valid row, one row with an invalid UUID and one row whose beacon code already exists
+- **WHEN** an admin posts the rows with `dryRun` true
+- **THEN** the response lists three rows with the statuses `NEW`, `REJECTED` (`UUID_INVALID`) and `REJECTED` (`CODE_TAKEN`), `applied` is false and no beacon was created
+
+#### Scenario: Rows with different UUIDs and majors are accepted
+- **GIVEN** two rows with different UUIDs and different majors and unused codes
+- **WHEN** an admin posts them with `dryRun` false
+- **THEN** both beacons are created with the identity keys of their own UUID, major and minor and the response lists them in `created`
+
+#### Scenario: Duplicates inside the file are rejected on the later row
+- **GIVEN** two rows with the same beacon code differing only in case
+- **WHEN** the rows are validated
+- **THEN** the first row is `NEW` and the second is `REJECTED` with `CODE_DUPLICATE_IN_FILE` naming the line of the first
+
+### Requirement: Beacon inventory import applies all or nothing and is safe to repeat
+When `dryRun` is false the system SHALL create the beacons only if no row is `REJECTED`, in one transaction, and SHALL create nothing otherwise (`applied` false). A row whose beacon code and identity key both equal one existing beacon (active or archived) MUST be `UNCHANGED` and MUST NOT be written or modified. A row whose code or identity key matches an existing beacon in any other way MUST be `REJECTED`.
+
+#### Scenario: One rejected row prevents all writes
+- **GIVEN** a file with 5 valid rows and 1 rejected row
+- **WHEN** an admin posts it with `dryRun` false
+- **THEN** `applied` is false, `created` is empty and the beacon list is unchanged
+
+#### Scenario: Re-importing the same file creates nothing
+- **GIVEN** a file that was imported successfully
+- **WHEN** the same file is imported again with `dryRun` false
+- **THEN** every row is `UNCHANGED`, `applied` is true, `created` is empty and no beacon or audit row is added
+
+#### Scenario: Same code with a different identity is rejected
+- **GIVEN** an existing beacon `B-001` with minor 1
+- **WHEN** a row has code `b-001` and minor 2
+- **THEN** the row is `REJECTED` with `CODE_TAKEN`
+
+### Requirement: Beacon inventory import is restricted and bounded
+The system SHALL allow the inventory import (dry run and apply) only for the `admin` role and MUST reject requests from other roles with 403. The system MUST reject a request with more than 1000 rows or no rows with 400, and MUST NOT create beacons through any path other than the registry rules of beacon creation.
+
+#### Scenario: Store manager is refused
+- **GIVEN** an authenticated `store-manager`
+- **WHEN** the user posts an inventory import with `dryRun` true
+- **THEN** the system answers 403 and discloses no beacon data
+
+#### Scenario: Too many rows
+- **GIVEN** a request with 1001 rows
+- **WHEN** it is posted
+- **THEN** the system answers 400 with a German message and creates nothing
+
+### Requirement: Radio values in an inventory are checked and not silently stored
+The system SHALL check `txPowerDbm` (integer -40 to 20) and `advIntervalMs` (integer 20 to 10240) when present and MUST report a value outside its range as `RADIO_OUT_OF_RANGE`. While the beacon registry has no radio fields, the system MUST NOT persist these values and MUST add the warning `RADIO_NOT_STORED` to every row that carries one.
+
+#### Scenario: Radio value is echoed as not stored
+- **GIVEN** a valid row with `txPowerDbm` -12 and the registry without radio fields
+- **WHEN** the row is validated
+- **THEN** the row is `NEW` with the warning `RADIO_NOT_STORED` and the created beacon has no TX power
+
+#### Scenario: Radio value out of range
+- **GIVEN** a row with `advIntervalMs` 5
+- **WHEN** the row is validated
+- **THEN** the row is `REJECTED` with `RADIO_OUT_OF_RANGE`
+
+### Requirement: Admin pages have distinct document titles
+Every admin route and shell state (loading, forbidden, not found, session expired, profile error) SHALL set a `document.title` of the form `<page> – Indooro Admin` that is unique per route and updates before the page is interactive. The title SHALL come from one pure function that is unit tested against every entry of `staffRoutes` and every sub-page (store creation, store details, readiness, QR anchors).
+
+#### Scenario: Two routes, two titles
+- **GIVEN** a signed-in admin
+- **WHEN** the stores list and the regions list are opened
+- **THEN** the titles are "Stores – Indooro Admin" and "Regionen – Indooro Admin"
+
+#### Scenario: Access denied
+- **GIVEN** a store manager opens a route the role may not use
+- **WHEN** the page shows "Zugriff verweigert"
+- **THEN** the title is "Zugriff verweigert – Indooro Admin"
+
+#### Scenario: New route without a title
+- **GIVEN** a route is added to `staffRoutes` without a title entry
+- **WHEN** `npm test` runs in `admin-ui`
+- **THEN** the title unit test fails and names the route
+
+### Requirement: Form field errors are programmatically tied to their field
+When a save of the store creation or store details form returns field errors, each affected input SHALL carry `aria-invalid="true"` and `aria-describedby` pointing at the element that holds its message, and keyboard focus SHALL move to the first invalid field in document order. Fields without an error SHALL carry neither attribute.
+
+#### Scenario: Server rejects a store code
+- **GIVEN** the store creation form and a server answer with a field error on `storeCode`
+- **WHEN** the save fails
+- **THEN** the Store-Code input has `aria-invalid="true"`, its `aria-describedby` target contains the message and the input has focus
+
+#### Scenario: Correct field stays clean
+- **GIVEN** the same answer
+- **WHEN** the form is shown again
+- **THEN** the Name input has no `aria-invalid` and no `aria-describedby`
+
+#### Scenario: No second focus steal
+- **GIVEN** the first invalid field has focus and the user moves to another field
+- **WHEN** the form re-renders without a new save
+- **THEN** focus stays where the user put it
+
+### Requirement: Accessibility scan covers failure states, WCAG 2.2 target size and 320 px reflow
+The `a11y` Playwright project SHALL scan the forbidden, session-expired, not-found, loading, list-error and server-validation states with the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa`, SHALL check that no non-editor route scrolls horizontally at a viewport width of 320 CSS px, and SHALL fail on any finding that is not listed in `admin-ui/tests/browser/a11y-known.json`. A listed finding that no longer occurs SHALL also fail the run, so the list only shrinks.
+
+#### Scenario: Error state has a serious issue
+- **GIVEN** the stores list answers 500 and shows the error state with its retry button
+- **WHEN** the scan reports a serious violation not in the known list
+- **THEN** the accessibility job fails and names the rule and the affected nodes
+
+#### Scenario: Reflow at 320 px
+- **GIVEN** a viewport of 320 x 640
+- **WHEN** any non-editor admin route is loaded with fixture data
+- **THEN** the document width does not exceed the viewport width
+
+#### Scenario: Known finding fixed
+- **GIVEN** `a11y-known.json` lists `target-size` for a route
+- **WHEN** the rule no longer reports on that route
+- **THEN** the run fails with a message to remove the entry
 

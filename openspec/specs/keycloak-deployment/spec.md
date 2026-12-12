@@ -4,7 +4,7 @@
 Defines the Keycloak realm/client, modern container import behavior, Quarkus OIDC configuration, local development setup, LeoCloud URL strategy, and authentication verification expectations for Indooro.
 ## Requirements
 ### Requirement: Local Keycloak dev setup is reproducible
-The system SHALL provide a local Keycloak dev/demo setup with an `indooro` realm, an `indooro-admin-web` OIDC client, realm roles `admin`, `region-manager`, and `store-manager`, and demo users suitable for local role/scope verification.
+The system SHALL provide a local Keycloak dev/demo setup with an `indooro` realm, an `indooro-admin-web` OIDC client, the five realm roles `admin`, `region-manager`, `store-manager`, `store-editor` and `store-viewer`, and demo users for `admin`, `region-manager` and `store-manager` suitable for local role/scope verification (the realm file `keycloak/realm/indooro-realm.json` has no demo user for `store-editor` or `store-viewer`).
 
 #### Scenario: Developer starts local Keycloak
 - **GIVEN** the documented Keycloak and Quarkus OIDC setup is in scope
@@ -68,6 +68,8 @@ The system SHALL document the Keycloak realm/client settings, redirect URIs, log
 ### Requirement: Verification covers protected and public paths
 The system SHALL include verification steps that demonstrate login, logout, role-based access, scope filtering, unauthorized failures, and unchanged public route accessibility.
 
+> **Status 2026-12-12 — PARTLY MET:** no automated test and no CI job runs the backend against a real Keycloak. Backend tests use `@TestSecurity` with OIDC disabled and the admin route policy set to `permit` in the test profile, so the route permissions in `application.properties` are not exercised end to end; the admin E2E workflow starts only PostgreSQL and OpenSearch. Login, logout and role verification are manual. Tracked: none.
+
 #### Scenario: Verification checks admin protection
 - **GIVEN** the documented Keycloak and Quarkus OIDC setup is in scope
 - **WHEN** verification is run before archive
@@ -95,3 +97,60 @@ The system SHALL use `https://it220209.cloud.htl-leonding.ac.at/keycloak/realms/
 - **GIVEN** the documented Keycloak and Quarkus OIDC setup is in scope
 - **WHEN** deployment variables are combined into an OIDC URL
 - **THEN** the result must not contain duplicated schemes, duplicated hosts, or legacy `/auth` path segments
+
+### Requirement: Production realm contains no preset credentials
+The LeoCloud realm import SHALL NOT contain users, passwords, or client secrets. Demo users with fixed passwords SHALL exist only in the development realm `keycloak/realm/indooro-realm.json`. Indooro access assignments for the demo subjects `11111111-1111-1111-1111-111111111111`, `22222222-2222-2222-2222-222222222222`, and `33333333-3333-3333-3333-333333333333` SHALL be disabled outside the development and test profiles.
+
+> **Status 2026-12-12 — PARTLY MET:** `k8s/keycloak-realm-prod.json` has no users and uses `${KC_ADMIN_WEB_CLIENT_SECRET}`, and the Flyway placeholder `demoAccess` defaults to `false` (V17 disables the three demo assignments). `docs/engineering/ABSCHLUSS.md` (open item 8) states that the three admin UI logins, the client secret and the Keycloak bootstrap admin of the live deployment are the old values from the Git history and were not rotated, so live demo logins may still work (live state UNVERIFIED here). Tracked: none.
+
+#### Scenario: Demo login is attempted on LeoCloud
+- **GIVEN** the production deployment
+- **WHEN** someone tries to log in as `indooro-admin` with password `admin`
+- **THEN** Keycloak rejects the login
+
+#### Scenario: The production backend starts
+- **GIVEN** the `prod` profile with Flyway placeholder `demoAccess=false`
+- **WHEN** migrations run
+- **THEN** the three demo access assignments have status `DISABLED`
+
+### Requirement: Production Keycloak runs in production mode with persistent storage
+The LeoCloud Keycloak SHALL run the latest supported 26.x release with `start` (not `start-dev`), SHALL store its data in PostgreSQL, SHALL read the bootstrap administrator from a secret that is not tracked in Git, and SHALL survive pod restarts without losing users, sessions, or realm settings.
+
+> **Status 2026-12-12 — NOT MET:** the manifest `k8s/keycloak.yaml` meets the requirement (Keycloak 26.0.8, `start`, PostgreSQL, secret references), but according to `docs/engineering/ABSCHLUSS.md` (section 0) the live LeoCloud Keycloak is not that manifest: it runs 24.0.5 with `start-dev` and the built-in file database without a volume, and rebuilds users and realm from the ConfigMap `indooro-keycloak-realm` and the secret on every restart. This review could not check the cluster; the live facts are UNVERIFIED here. Tracked: none (`docs/engineering/ABSCHLUSS.md` lists the migration as open work).
+
+#### Scenario: The Keycloak pod restarts
+- **GIVEN** an admin user created after deployment
+- **WHEN** the Keycloak pod is deleted and recreated
+- **THEN** the admin user still exists and can log in
+
+#### Scenario: The manifests are reviewed
+- **GIVEN** `k8s/keycloak.yaml`
+- **WHEN** it is searched for passwords and client secrets
+- **THEN** it contains only secret references
+
+### Requirement: Production client and realm resist credential attacks
+The production realm SHALL enable brute-force detection, SHALL enforce a password policy of at least 12 characters that differs from the username, SHALL require SSL for external requests, and SHALL configure the client `indooro-admin-web` without the resource owner password grant and with redirect URIs and web origins restricted to the public host.
+
+#### Scenario: A password grant is attempted
+- **GIVEN** the production client
+- **WHEN** a client posts `grant_type=password` to the token endpoint
+- **THEN** Keycloak rejects the request
+
+#### Scenario: Repeated wrong passwords are submitted
+- **GIVEN** a production user
+- **WHEN** ten wrong passwords are submitted in a row
+- **THEN** the account is temporarily locked
+
+### Requirement: Keycloak administration is not publicly routed
+The LeoCloud ingress SHALL route only the realm and resource paths of Keycloak (`/keycloak/realms/` and `/keycloak/resources/`) and SHALL NOT route the administration console; operators SHALL reach the console through `kubectl port-forward`.
+
+#### Scenario: The admin console is requested publicly
+- **GIVEN** the public host
+- **WHEN** a browser requests `/keycloak/admin/`
+- **THEN** the request is not forwarded to Keycloak
+
+#### Scenario: An operator administers the realm
+- **GIVEN** cluster credentials for the namespace
+- **WHEN** the operator runs `kubectl -n student-it220209 port-forward deployment/indooro-keycloak 8180:8080`
+- **THEN** the console is reachable at `http://localhost:8180/keycloak/admin/`
+

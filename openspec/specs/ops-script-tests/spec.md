@@ -1,7 +1,7 @@
 # ops-script-tests Specification
 
 ## Purpose
-TBD - created by archiving change fix-ops-script-test-discovery. Update Purpose after archive.
+Defines that the tests of the operations scripts load under both unittest discovery forms and that compose files carry no obsolete `version` key. Implemented in `scripts/ops/tests`.
 ## Requirements
 ### Requirement: Ops script tests load under both discovery forms
 Every test module in `scripts/ops/tests/` SHALL be loadable by `python3 -I -m unittest discover scripts/ops` and by `python3 -I -m unittest discover -s scripts/ops/tests -p 'test_*.py'`, run from the repository root, and both forms SHALL run the same set of tests with zero import errors. CI SHALL run both forms.

@@ -56,7 +56,7 @@ The mobile app SHALL group open shopping items into route stops by resolving pro
 - **THEN** the item appears as unresolved instead of being placed at an invented map target
 
 ### Requirement: Shopping route order supports list order and optimized mode
-The mobile app SHALL support route stop ordering by list order and by an optimized nearest-next-stop mode when user position and layout graph data are available.
+The mobile app SHALL support route stop ordering by list order and by an optimized mode. In optimized mode the app SHALL compute a distance matrix between the planning start point and all stops from the shared walkable graph, SHALL build a nearest-neighbor order (ties broken by lower order seed, then title), and SHALL improve it with 2-opt on the open path until no move gains more than the 2-opt minimum gain or the pass limit is reached. The planning start point SHALL be the projected position at planning time, otherwise the entrance element, otherwise list order SHALL be used. Ordering SHALL run only on planning events and never on position updates.
 
 #### Scenario: List-order mode is selected
 - **GIVEN** a shopping list has multiple resolved stops
@@ -64,9 +64,14 @@ The mobile app SHALL support route stop ordering by list order and by an optimiz
 - **THEN** stops are ordered by the item/list order seed
 
 #### Scenario: Optimized mode is selected
-- **GIVEN** a user position and routable layout graph are available
-- **WHEN** route mode is optimized
-- **THEN** the app may order stops by estimated route distance from current position and previously selected stops
+- **GIVEN** a projected position and a routable layout graph are available
+- **WHEN** a tour starts in optimized mode
+- **THEN** the stops are ordered by nearest neighbor improved with 2-opt over graph distances from the projected position
+
+#### Scenario: 2-opt removes a crossing
+- **GIVEN** a nearest-neighbor order whose path crosses itself
+- **WHEN** 2-opt runs
+- **THEN** the returned order has a shorter total graph distance than the nearest-neighbor order
 
 ### Requirement: Shopping transfer files are versioned
 The mobile app SHALL export and import shopping lists through a versioned Indooro shopping-list transfer package.
@@ -103,7 +108,7 @@ WHEN the iOS app starts with no stored lists, it SHALL create and select the lis
 - **THEN** „Wochenende“ becomes the first and selected list
 
 ### Requirement: Shopping lists persist in versioned local storage
-The iOS app SHALL persist all lists and the selected list id as one JSON document under the `UserDefaults` key `shoppingListStore.v1` after every mutation, SHALL increment a revision counter on every persist, SHALL persist the active tour list id under `shoppingSession.activeListID` and the route mode under `shoppingSession.routeMode`, and SHALL decode list items without `addedFromUpsell` as `false` and without recipe metadata as absent.
+The iOS app SHALL persist all lists, the selected list id, the active tour list id and the route mode as one JSON document `Application Support/ShoppingLists/lists.json` (schema v2, `ShoppingListRepository` in `IndooroPersistence`) after every mutation, with writes debounced by 300 ms, flushed when the app leaves the foreground, and written atomically with a `lists.json.bak` backup, SHALL increment a revision counter on every persist, SHALL migrate once from the legacy `UserDefaults` keys `shoppingListStore.v1`, `shoppingSession.activeListID` and `shoppingSession.routeMode` WHEN no `lists.json` exists, and SHALL decode list items without `addedFromUpsell` as `false` and without recipe metadata as absent.
 
 #### Scenario: App restarts during a tour
 - **GIVEN** a tour was active when the app was terminated
@@ -129,7 +134,7 @@ The iOS app SHALL allow changing an item's status, setting its quantity to at le
 - **THEN** only the open item remains
 
 ### Requirement: Shopping tour lifecycle is explicit
-The iOS app SHALL start a tour only for a list with at least one open item („Tour starten“), SHALL offer „Tour fortsetzen“ and „Beenden“ WHILE the list is the active tour list, SHALL stop the tour before deleting its list, and WHEN the tour stops SHALL clear the snapshot, clear the route target, persist the state, and clear any visible upsell prompt. WHILE a tour is active, each synchronization SHALL rebuild the snapshot from the list, route mode, displayed or raw user position, grid size, and non-beacon layout elements, and SHALL set the route target to the current stop or clear it WHEN no stop remains.
+The iOS app SHALL start a tour only for a list with at least one open item („Tour starten“), SHALL offer „Tour fortsetzen“ and „Beenden“ WHILE the list is the active tour list, SHALL stop the tour before deleting its list, and WHEN the tour stops SHALL clear the plan, the active stop, the snapshot, and the route target, persist the state, and clear any visible upsell prompt. WHILE a tour is active, the app SHALL rebuild the plan only on tour start, list change, route mode toggle, „Neu planen“, and layout change, SHALL build the snapshot from the stored plan, and SHALL set the route target to the active stop or clear it WHEN no stop remains. Position changes SHALL NOT trigger a synchronization.
 
 #### Scenario: Tour list becomes empty
 - **GIVEN** a tour is active
@@ -141,13 +146,18 @@ The iOS app SHALL start a tour only for a list with at least one open item („T
 - **WHEN** the deletion completes
 - **THEN** the tour was stopped first and no route target remains
 
+#### Scenario: Customer walks during a tour
+- **GIVEN** a tour is active
+- **WHEN** the projected position changes 100 times without any planning event
+- **THEN** the plan is never rebuilt and the snapshot's stop order is unchanged
+
 ### Requirement: Stop completion marks all items of the current stop
-WHEN the customer marks the current stop done or skipped, the iOS app SHALL rebuild a fresh snapshot, SHALL set every item of its current stop to `done` or `skipped` respectively, and SHALL re-synchronize the tour so the next stop becomes the route target.
+WHEN the customer marks the active stop done or skipped, the iOS app SHALL set every item of the active stop to `done` or `skipped` respectively, SHALL make the next stop of the stored plan the active stop without re-optimizing the remaining order, and SHALL set the route target to it.
 
 #### Scenario: Skip a stop
-- **GIVEN** the current stop has items X and Y
+- **GIVEN** the active stop has items X and Y and the stored plan continues with stop C
 - **WHEN** the customer taps „Überspringen“
-- **THEN** X and Y have status `skipped` and count as completed for progress
+- **THEN** X and Y have status `skipped`, count as completed for progress, and C becomes the active stop even if another stop is now closer
 
 ### Requirement: Shopping progress counts quantities
 The snapshot SHALL count total, remaining, unresolved, and completed products by summing item quantities, SHALL count total stops as the number of distinct resolved shelves over all items, and SHALL compute progress as completed quantity divided by total quantity (1.0 WHEN no products and no stops remain).
@@ -204,6 +214,8 @@ WHEN a list or selection is exported, the iOS app SHALL encode the package as pr
 ### Requirement: Recipe-sourced shopping items keep source metadata
 The mobile app SHALL preserve optional recipe source metadata on shopping-list items added from recipes without requiring that metadata for normal product-added items.
 
+> **Status 2026-12-12 — PROFILE full ONLY:** recipe items can be created only through the „Rezepte“ tab, which the shipped profile `pilot` does not show (`ContentView`, `AppEnvironment.allowsExtendedFeatures`). Tracked: none.
+
 #### Scenario: Mapped recipe ingredient is added
 - **GIVEN** a recipe ingredient maps to a product
 - **WHEN** the customer adds the recipe to a local shopping list
@@ -217,6 +229,8 @@ The mobile app SHALL preserve optional recipe source metadata on shopping-list i
 ### Requirement: Recipe add flow converts mapped ingredients through existing product list logic
 The mobile app SHALL convert mapped recipe ingredients into normal local shopping-list products so existing shopping-tour grouping, layout resolution, and route ordering can process them.
 
+> **Status 2026-12-12 — PROFILE full ONLY:** recipe items can be created only through the „Rezepte“ tab, which the shipped profile `pilot` does not show (`ContentView`, `AppEnvironment.allowsExtendedFeatures`). Tracked: none.
+
 #### Scenario: Mapped ingredients are confirmed
 - **GIVEN** a recipe has mapped ingredients with product ids and layout codes
 - **WHEN** the customer confirms adding mapped ingredients
@@ -229,6 +243,8 @@ The mobile app SHALL convert mapped recipe ingredients into normal local shoppin
 
 ### Requirement: Unmapped recipe ingredients remain visible
 The mobile app SHALL handle recipe ingredients without confirmed product mappings explicitly and SHALL NOT invent product ids, prices, layout codes, or shelf locations for them.
+
+> **Status 2026-12-12 — PROFILE full ONLY:** recipe items can be created only through the „Rezepte“ tab, which the shipped profile `pilot` does not show (`ContentView`, `AppEnvironment.allowsExtendedFeatures`). Tracked: none.
 
 #### Scenario: Unmapped ingredient is shown before adding
 - **GIVEN** a recipe contains an unmapped ingredient
@@ -248,6 +264,8 @@ The mobile app SHALL handle recipe ingredients without confirmed product mapping
 ### Requirement: Recipe-sourced duplicates are merged conservatively
 The mobile app SHALL avoid uncontrolled duplicate open items when a recipe adds products already present on the selected local shopping list.
 
+> **Status 2026-12-12 — PROFILE full ONLY:** recipe items can be created only through the „Rezepte“ tab, which the shipped profile `pilot` does not show (`ContentView`, `AppEnvironment.allowsExtendedFeatures`). Tracked: none.
+
 #### Scenario: Same open product exists
 - **GIVEN** the selected list already contains an open item with the same product id and layout code
 - **WHEN** a recipe adds that mapped product again
@@ -266,6 +284,8 @@ The mobile app SHALL avoid uncontrolled duplicate open items when a recipe adds 
 ### Requirement: Recipe quantity and package quantity are not automatically optimized
 The mobile app SHALL preserve recipe amounts separately from shopping-list item quantity and SHALL NOT claim exact package optimization unless explicit mapping data supports it.
 
+> **Status 2026-12-12 — PROFILE full ONLY:** recipe items can be created only through the „Rezepte“ tab, which the shipped profile `pilot` does not show (`ContentView`, `AppEnvironment.allowsExtendedFeatures`). Tracked: none.
+
 #### Scenario: Eggs map to a carton
 - **GIVEN** a recipe ingredient says `2 eggs` and maps to a `10 eggs` product
 - **WHEN** the ingredient is added to the shopping list
@@ -279,6 +299,8 @@ The mobile app SHALL preserve recipe amounts separately from shopping-list item 
 ### Requirement: Recipe-sourced unresolved items do not break navigation
 The shopping route snapshot SHALL continue to separate unresolved items from routable stops when recipe-sourced items lack a product, layout code, or matching shelf element.
 
+> **Status 2026-12-12 — PROFILE full ONLY:** recipe items can be created only through the „Rezepte“ tab, which the shipped profile `pilot` does not show (`ContentView`, `AppEnvironment.allowsExtendedFeatures`). Tracked: none.
+
 #### Scenario: Free ingredient has no layout
 - **GIVEN** a local shopping list contains a free recipe ingredient entry
 - **WHEN** the app builds the shopping route snapshot
@@ -291,6 +313,8 @@ The shopping route snapshot SHALL continue to separate unresolved items from rou
 
 ### Requirement: Shopping completion can trigger non-blocking upsell prompts
 The mobile app SHALL allow product completion in shopping-list and active-session flows to trigger a non-blocking upsell prompt opportunity without changing the existing completion semantics.
+
+> **Status 2026-12-12 — PROFILE full ONLY:** `UpsellModel` makes no request and shows no prompt in the shipped profile `pilot`; completion semantics are unchanged. Tracked: none.
 
 #### Scenario: Open item is checked off from the list
 - **GIVEN** a product-backed open shopping item is visible in the shopping-list screen
@@ -315,6 +339,8 @@ The mobile app SHALL allow product completion in shopping-list and active-sessio
 ### Requirement: Accepted upsell products reuse local list behavior
 The mobile app SHALL add accepted upsell suggestions through the existing local product-add logic so duplicate handling, quantity behavior, persistence, and route refresh remain consistent.
 
+> **Status 2026-12-12 — PROFILE full ONLY:** `UpsellModel` makes no request and shows no prompt in the shipped profile `pilot`; completion semantics are unchanged. Tracked: none.
+
 #### Scenario: Suggested product is accepted
 - **GIVEN** an upsell suggestion contains a product id, name, price, and layout code where available
 - **WHEN** the customer adds the suggestion
@@ -337,4 +363,30 @@ WHILE positioning is „Mit Ortung“ and the position is trusted, the app SHALL
 - **GIVEN** a trusted position within 3 m of the active stop for 6 seconds
 - **WHEN** the dwell time of 5 seconds has passed
 - **THEN** the suggestion appears and the stop stays open until the customer taps „Ja, erledigt“
+
+### Requirement: Active stop is stable between explicit events
+The iOS app SHALL store the active stop of a tour by stop identifier. The active stop SHALL change only WHEN it is completed or skipped, WHEN its items are removed from the list, WHEN the customer toggles route mode or requests „Neu planen“, WHEN the layout changes so that the stop no longer resolves, or WHEN the tour stops.
+
+#### Scenario: Two stops are almost equally far
+- **GIVEN** active stop A and stop B differ by 0.3 m in route distance from the customer
+- **WHEN** position noise makes B slightly closer for several updates
+- **THEN** A stays the active stop and the route to A is kept
+
+#### Scenario: Explicit re-planning
+- **GIVEN** a tour with active stop A
+- **WHEN** the customer taps „Neu planen“ while standing next to stop B
+- **THEN** the remaining stops are re-planned from the projected position and B may become the active stop
+
+### Requirement: List changes re-plan only the remaining stops
+WHEN items of the active tour list are added, removed, or changed, the iOS app SHALL keep the active stop IF it still has open items, SHALL re-plan only the other remaining stops starting at the active stop's map point, and SHALL rebuild the route only IF the active stop changed or its map point moved.
+
+#### Scenario: Product added during a tour
+- **GIVEN** a tour with active stop A and remaining stops C and D
+- **WHEN** a product resolving to new stop E is added
+- **THEN** A stays active, the order of C, D, and E is re-planned from A, and the route to A is unchanged
+
+#### Scenario: Active stop items removed
+- **GIVEN** a tour with active stop A and remaining stops C and D
+- **WHEN** all open items of A are removed from the list
+- **THEN** the remaining stops are re-planned from the projected position and the first of them becomes the active stop
 

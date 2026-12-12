@@ -139,7 +139,7 @@ public enum APIError: Error, Sendable, Equatable {
 - `Localizable.xcstrings`, development language `de`; all user-facing strings use `String(localized:)`/`LocalizedStringKey`; ASCII transliterations in error texts are replaced by umlauts.
 - Map accessibility: the indoor map container exposes `accessibilityLabel("Marktkarte")` and `accessibilityValue` with remaining distance and next stop; stop markers are accessibility elements „Stopp <n>: <Titel>“.
 - `preferredColorScheme(.light)` is kept until a dark palette is designed (tracked in roadmap P2).
-- Only `Resources/layout.json` remains in the app target; other layouts move to `swift/indooro-EinkaeuferFinal/Fixtures/Layouts/`; `presentation-airdrop-swift/` moves to `presentations/swift-airdrop/`; `README.md` is excluded from the target.
+- Only `Resources/layout.json` remains in the app target; other layouts move to `swift/indooro-EinkaeuferFinal/Fixtures/Layouts/`; `presentation-airdrop-swift/` moves to `docs/archive/presentations/swift-airdrop/`; `README.md` is excluded from the target.
 
 ## Ownership With Parallel Changes
 

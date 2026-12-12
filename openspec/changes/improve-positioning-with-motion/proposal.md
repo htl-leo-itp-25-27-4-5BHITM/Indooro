@@ -1,6 +1,6 @@
 ## Why
 
-The stabilized estimator removed the old 20 Hz prediction because it amplified noise (`docs/NAVIGATION_REVIEW.md` C.3). Real recordings from `establish-pilot-field-measurement` will show how much error and lag remain. Pedestrian dead reckoning (step detection plus heading from CoreMotion) is the standard way to make a BLE position follow a walking person smoothly and to keep it still while standing. It is only worth building once recordings exist to prove a benefit.
+The stabilized estimator removed the old 20 Hz prediction because it amplified noise (`docs/archive/NAVIGATION_REVIEW.md` C.3). Real recordings from `establish-pilot-field-measurement` will show how much error and lag remain. Pedestrian dead reckoning (step detection plus heading from CoreMotion) is the standard way to make a BLE position follow a walking person smoothly and to keep it still while standing. It is only worth building once recordings exist to prove a benefit.
 
 ## What Changes
 

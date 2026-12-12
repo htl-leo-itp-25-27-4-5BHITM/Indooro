@@ -1,6 +1,6 @@
 # Indooro – Spezifikationsdokumente
 
-**Einstieg und nächste Schritte:** [docs/RUNBOOK.md](../RUNBOOK.md)
+> **Stand 2026-12-12.** Aktuell in diesem Ordner ist nur `FSD.md`. TSD, Architektur-Blueprint, Roadmap und Audit sind Stände vom September 2026 und teilweise überholt (Review: `docs/agents/SPECS.md` Abschnitt 6). Einstieg für Agenten: `AGENTS.md`. Das Runbook ist historisch.
 
 `openspec/specs/` ist die normative Single Source of Truth. Der plattformübergreifende Audit (Backend, Admin, Infrastruktur, Swift) vom 2026-09-17 liegt unter [docs/audit/](../audit/README.md). Die Dokumente hier erklären, visualisieren und priorisieren; bei Widersprüchen gilt OpenSpec.
 

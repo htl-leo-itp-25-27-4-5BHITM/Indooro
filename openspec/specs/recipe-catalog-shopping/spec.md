@@ -50,6 +50,8 @@ The system SHALL distinguish a generic recipe ingredient from a supermarket prod
 ### Requirement: Ingredient product mapping is explicit
 Recipe ingredients SHALL resolve to catalog products only through stored mappings, manually confirmed mappings, or bounded mapping suggestions that clearly report confidence and candidate status.
 
+> **Status 2026-12-12 — NOT MET:** the scenario "Synonym supports mapping" has no implementation: the table `ingredient_synonyms` with `IngredientSynonymEntity`/`IngredientSynonymRepository` is referenced by no service. Suggestions come from a plain catalog search on the ingredient name (`RecipeService.mappingSuggestions`). Other scenarios are met. Tracked: none.
+
 #### Scenario: Exact product mapping exists
 - **GIVEN** a recipe ingredient has an active exact mapping to a catalog product
 - **WHEN** the mobile client requests mapping for the recipe
@@ -67,6 +69,8 @@ Recipe ingredients SHALL resolve to catalog products only through stored mapping
 
 ### Requirement: Store context affects mapping availability
 The recipe mapping response SHALL support optional store context so ingredient mappings can prefer products available in the selected or detected store.
+
+> **Status 2026-12-12 — PARTLY MET:** `RecipeService.preferredMappings` prefers store-specific mappings and falls back to global (store-less) mappings; the scenario "Store-scoped mapping exists" is met. The scenario "Product is unavailable in selected store" is NOT MET: products are resolved by `OpenSearchService.getProductsByIds` without a store filter (`collapse` on id), and when the product is not found `RecipeService.mappedProductFor` returns the stored name and layout-code snapshot as a mapped product. Nothing checks that the product exists in the requested store. Migration `V8` seeds global mappings to legacy demo ids. `UNAVAILABLE_IN_STORE` is only returned for products with availability `UNAVAILABLE`. Tracked: none.
 
 #### Scenario: Store-scoped mapping exists
 - **GIVEN** a recipe ingredient has mappings for multiple stores
@@ -94,6 +98,8 @@ The mobile recipe mapping response SHALL distinguish mapped ingredients from unm
 ### Requirement: Recipe add-to-list uses local mobile shopping-list state
 The MVP SHALL add recipe ingredients to the iOS shopping list client-side using existing local shopping-list behavior and SHALL NOT require backend customer shopping-list persistence.
 
+> **Status 2026-12-12 — PROFILE full ONLY:** the Rezepte tab and `ShoppingListManager.addRecipeIngredients` exist, but `ContentView` shows the tab only when `AppEnvironment.allowsExtendedFeatures` is true; the shipped profile is `pilot`. Tracked: none.
+
 #### Scenario: Recipe is added to shopping list
 - **GIVEN** a published recipe has mapped and unmapped ingredients
 - **WHEN** the customer confirms adding the recipe in the iOS app
@@ -115,6 +121,8 @@ The recipe-shopping MVP SHALL support curated backend recipes, mobile list/searc
 ### Requirement: Recipe product mappings are catalog-backed
 Recipe ingredient product mappings SHALL be anchored to existing product catalog documents through product ids and SHALL NOT depend on arbitrary client-supplied product names or layout codes.
 
+> **Status 2026-12-12 — PARTLY MET:** `RecipeService.confirmMapping` snapshots name, layout code and store from the resolved catalog product and ignores client-supplied name and layout code. The lookup `requireProduct` uses `OpenSearchService.getProductById(id)` without a store filter; numeric ids repeat across stores, so with colliding ids the first hit can be rejected by `validateProductStoreContext` or snapshotted from the wrong store. Tracked: none.
+
 #### Scenario: Mapping is confirmed from Admin UI
 - **WHEN** an admin confirms a recipe ingredient mapping to a product
 - **THEN** the backend verifies the product id against the catalog and snapshots product name, price, layout code, store id, and store code from the resolved product where available
@@ -126,4 +134,22 @@ Recipe ingredient product mappings SHALL be anchored to existing product catalog
 #### Scenario: Mobile mapping response reads confirmed mapping
 - **WHEN** a mobile client requests recipe product mapping after an admin confirmed a catalog-backed mapping
 - **THEN** the response marks the ingredient as mapped or product-without-layout according to the resolved product data and includes the product id and snapshot fields needed by the mobile app
+
+### Requirement: Recipe mappings respect product availability
+The mobile recipe mapping response SHALL report an ingredient whose only resolved product is `UNAVAILABLE` with the existing status `UNAVAILABLE_IN_STORE`, no product and a German message, and SHALL drop `UNAVAILABLE` products from candidate lists before choosing between `MAPPED` and `MULTIPLE_CANDIDATES`. A `RELOCATED` mapped product SHALL be returned with its current place as `layoutCode`. No new status value SHALL be introduced.
+
+#### Scenario: Mapped product is out of stock
+- **GIVEN** an ingredient maps to product 12 which is `UNAVAILABLE`
+- **WHEN** the mobile client loads the mapping status
+- **THEN** the status is `UNAVAILABLE_IN_STORE`, the product is null and the message is "Produkt ist derzeit nicht verfügbar."
+
+#### Scenario: One of two candidates is unavailable
+- **GIVEN** an ingredient maps to products 12 (`UNAVAILABLE`) and 13 (available)
+- **WHEN** the mapping status is computed
+- **THEN** the status is `MAPPED` with product 13
+
+#### Scenario: Mapped product was relocated
+- **GIVEN** an ingredient maps to product 12 which is `RELOCATED` to `520/2/3/1`
+- **WHEN** the mapping status is computed
+- **THEN** the status is `MAPPED` and the product has `layoutCode` `520/2/3/1`
 

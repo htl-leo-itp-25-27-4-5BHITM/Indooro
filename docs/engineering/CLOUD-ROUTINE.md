@@ -1,5 +1,7 @@
 # Autonomous cloud routine: rules
 
+> **2026-12-12: historical.** The routine is paused since 2026-12-07 and ended on 2026-12-08.
+
 Scheduled cloud sessions run the Engineering Program backlog until **2026-12-10 19:00 UTC**. Schedule (owner's
 decision of 2026-12-05, chosen so that every second run starts right after the 5-hour usage window resets):
 

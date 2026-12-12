@@ -38,7 +38,7 @@ LIES ZUERST, in dieser Reihenfolge:
 4. swift/indooro-EinkaeuferFinal/TESTING.md
 
 DEINE CHANGES, STRIKT IN DIESER REIHENFOLGE:
-A) openspec/changes/prepare-pilot-ios-build/            Branch pilot/ios-pilot-build   (inkl. fix-ios-contract-and-spec-drift 3, 4, 5, 6, 10)
+A) openspec/changes/archive/2026-12-12-prepare-pilot-ios-build/            Branch pilot/ios-pilot-build   (inkl. fix-ios-contract-and-spec-drift 3, 4, 5, 6, 10)
 B) openspec/changes/add-pilot-study-mode/               Branch pilot/ios-study-mode   (erst wenn A in pilot/first-store gemergt ist; sonst A auf diesem Branch mergen: git merge origin/pilot/ios-pilot-build)
 WELLE 2 (danach, gleiche Arbeitsweise):
 C) openspec/changes/improve-ios-accessibility/   Branch pilot/ios-accessibility

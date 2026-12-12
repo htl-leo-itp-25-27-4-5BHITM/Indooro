@@ -1,5 +1,7 @@
 # Indooro Engineering Program: shared fact base
 
+> **2026-12-12: frozen at commit 61a3ab4d (2026-12-05).** Known false today: the `Positioning/` tree (Engine, Compare, CLI) was deleted in #611; IndooroKit builds a portable target set on Linux; "25 active changes" (now 49 active, 157 archived). Current facts: `docs/agents/`.
+
 Compact facts for agents. Verified against `origin/main` at `61a3ab4d` (2026-12-05) unless marked UNVERIFIED.
 Detailed audit reports: `docs/engineering/audit/`. Research: `docs/engineering/research/`.
 
@@ -14,7 +16,7 @@ Detailed audit reports: `docs/engineering/audit/`. Research: `docs/engineering/r
 - iOS app: `swift/indooro-EinkaeuferFinal` (Xcode project `MCindooroApp.xcodeproj`; SwiftPM package `Packages/IndooroKit` with modules IndooroModels, IndooroNavigation, IndooroPositioning, IndooroNetworking, IndooroPersistence, IndooroTestSupport; second tree `Positioning/` with Engine, Compare, CLI).
 - Positioning Lab: `tools/beacon-lab` (React 19 + TS + Vite, browser-only; import, calibration, 4 algorithms, metrics, heatmaps, replay, report, synthetic generator, placement simulation). CI `.github/workflows/beacon-lab.yaml`.
 - Field scripts: `scripts/field/*` (Python), ops scripts `scripts/ops/*`, pilot data `scripts/pilot-data/*`.
-- Pilot docs: `docs/pilot-readiness/` (audit, hardware, operations, kit, team). Navigation review: `docs/NAVIGATION_REVIEW.md`.
+- Pilot docs: `docs/pilot-readiness/` (audit, hardware, operations, kit, team). Navigation review: `docs/archive/NAVIGATION_REVIEW.md`.
 - Other: `android/` (docs only), `pilot-showcase/`, `design-tokens/`, `web-quality/`, `Beacons/` (early Node/Python beacon scanner experiments), `app/` (legacy web, not deployed).
 
 ## Existing OpenSpec changes relevant to the program (task progress on main)

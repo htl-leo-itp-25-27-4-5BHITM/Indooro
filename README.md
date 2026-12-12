@@ -86,6 +86,16 @@ Wir möchten anfänglich ca. 4 drahtlose Signalgeber (basierend auf Bluetooth-Te
 
 ---
 
+## **Einstieg für Entwicklung und KI-Agenten**
+
+Aktueller Stand, Aufbau, Tests und bekannte Probleme: [`AGENTS.md`](AGENTS.md) und [`docs/agents/`](docs/agents/). Fachliche Spezifikation: [`docs/specs/FSD.md`](docs/specs/FSD.md). Normative Anforderungen: `openspec/specs/`.
+
+Übersicht aller Dokumentationsordner: [`docs/README.md`](docs/README.md).
+
+Hinweis zu den Nicht-Zielen oben: Die App ortet inzwischen fortlaufend auf dem Gerät (ohne Speicherung am Server). Offene Entscheidung dazu: `docs/agents/KNOWN-ISSUES.md`, OD-5.
+
+---
+
 ## **Projektstruktur (iOS-App)**
 
 * `swift/indooro-EinkaeuferFinal/` ist die aktuelle iOS-App (Xcode-Projekt `MCindooroApp.xcodeproj`, Scheme `MCindooroApp`, Quellen in `indooroApp/`).
