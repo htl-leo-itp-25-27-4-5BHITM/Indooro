@@ -439,7 +439,7 @@ An error rate of roughly one in eleven sampled claims means the remaining unsamp
 
 **Folders.** `documentation/` and `presentations/` are dissolved. Living how-to pages are in `docs/guides/`, superseded documents in `docs/archive/`; `docs/README.md` is the map. 400 files moved, references in 54 files rewritten. Left in place on purpose, because scripts, tests or contract files name them: `docs/admin-rebuild/`, `docs/engineering/`, `docs/pilot-readiness/`, `docs/audit/`, `docs/RUNBOOK.md`, root `DEPLOYMENT.md` and `HANDOFF.md`. References inside `openspec/changes/archive/` were not rewritten (history).
 
-**FSD coverage.** The FSD has 136 functional requirements that point to 45 of the 77 OpenSpec capabilities. The other 32 are technical capabilities (tests, CI, simulation, tools, contracts) and are listed in FSD section 9 as outside its scope. Status of the 136: 65 `erfüllt`, 46 `umgesetzt, ungeprüft`, 10 `nur Profil full`, 7 `teilweise`, 7 `nicht verdrahtet`, 1 `offen`.
+**FSD coverage.** The FSD has 136 functional requirements that point to 45 of the 77 OpenSpec capabilities. The other 32 are technical capabilities (tests, CI, simulation, tools, contracts) and are listed in FSD section 9 as outside its scope. Status of the 136 after the state check below: 75 `erfüllt`, 26 `umgesetzt, ungeprüft`, 14 `nur Profil full`, 12 `teilweise`, 8 `nicht verdrahtet`, 1 `offen` (before: 65, 46, 10, 7, 7, 1).
 
 **Agent benchmark.** Eleven questions, each answered once by a small model (Haiku) with the knowledge base (this branch) and once without (checkout of `57ba5533`). Measured: tool calls, wall time, tokens, and correctness judged against code.
 
@@ -453,3 +453,17 @@ An error rate of roughly one in eleven sampled claims means the remaining unsamp
 Reading: for plain "where is this code" questions the knowledge base gives no measurable speed gain; the code is named well enough for search. The gain is on questions about state (what is wired, what is proven, what is contradictory): about one third less time and no wrong answers, where the run without it named four used types as unused and missed four of eight unwired features.
 
 Limits: one run per question, one model, eleven questions, four of them similar to the earlier cold-start test that the pages were corrected for. The baseline agents may have seen `AGENTS.md` through automatically loaded project instructions. This is an indication, not a reliable measurement.
+
+## FSD reconstruction and state check (2026-12-12, third pass)
+
+**Reconstruction.** Four agents saw only `AGENTS.md`, `docs/agents/` and `openspec/`; the FSD, this record, the code and the git history were blocked. Content: given only the FSD section headings, they found 110 of the 136 requirements, 18 more partly, and missed 8 (FR-005, FR-030, FR-048, FR-051, FR-068, FR-080, FR-085, FR-105). State: given title and content, they gave the same `Stand` for 76 of 136 (56 %). All 18 requirements marked `nur Profil full`, `nicht verdrahtet` or `offen` matched; the 60 differences were almost all between `erfüllt`, `umgesetzt, ungeprüft` and `teilweise`.
+
+**State check.** Every one of the 60 differences was judged against code, tests and CI workflows (one agent per area, file and line evidence). Result: the FSD value was right in 18, the reconstruction in 28, both were defensible in 3, neither in 11. The FSD `Stand` was changed in 40 rows. Main causes:
+
+- Many backend and admin requirements were marked `umgesetzt, ungeprüft` although a resource test, a Postgres integration test or a Playwright test in CI asserts the behaviour (for example FR-111, FR-115, FR-119 to FR-122, FR-126, FR-141, FR-142).
+- Several iOS requirements were marked `erfüllt` although only a related part has a test (FR-004, FR-008, FR-035, FR-036, FR-044) or the feature is gated to profile `full` (FR-016, FR-017, FR-019, FR-039).
+- Some requirements are only partly built: FR-006 (accepting a suggestion has no effect in `pilot`), FR-042 (60-second refresh only with tracking on), FR-104 (no namespace manifest, manual rollout), FR-114 (no all-stores overview), FR-117 (no PDF underlay), FR-127 (the app never sets availability, so the routing filter never fires).
+- FR-106 and KI-10 were too strict: `swift-linux.yaml` runs the portable `IndooroKit` core tests on pushes to `main`; only the full suites and UI tests are pull-request only.
+- `docs/agents/STATE.md` listed "position quality halo" as not wired, which led an agent to mark FR-032 (untrusted-position banner and ring) as partial. The row now names the aisle confidence halo and says the banner is wired.
+
+Rows that had no difference were not re-checked. The earlier random audit found about one wrong claim in eleven, so some unchanged `Stand` values may still be wrong. The root cause stays: neither the FSD nor the knowledge base records which test proves each requirement, so `erfüllt` and `umgesetzt, ungeprüft` depend on how far the reviewer searched. Corrected rows now name their tests.

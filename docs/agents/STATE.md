@@ -23,7 +23,7 @@ Backend, React admin and the iOS app exist, build, and are deployed (LeoCloud im
 | Python script suites, design tokens | pass |
 | Not executed | Playwright, iOS UI tests, anything needing Postgres, OpenSearch or Keycloak, any device run |
 
-CI on `main`: required workflows green. Nightly `iOS Accessibility Audit` red since 2026-12-05 (gates nothing). `ios.yaml` runs on pull requests only.
+CI on `main`: required workflows green. Nightly `iOS Accessibility Audit` red since 2026-12-05 (gates nothing). `ios.yaml` (full Swift suites, app build, UI tests) runs on pull requests only; on pushes to `main` only `swift-linux.yaml` runs the portable `IndooroKit` core tests (`IndooroModels`, `IndooroNavigation`, `IndooroUpsell`).
 
 ## 3 Store setup (admin)
 
@@ -34,9 +34,9 @@ CI on `main`: required workflows green. Nightly `iOS Accessibility Audit` red si
 | Layout editor: draw, multi-select, templates, undo/redo, route preview, underlay, floorplan import | WORKS | unit and Playwright tests; "autosave" is browser localStorage only |
 | Layout draft, publish, publication history, rollback | WORKS | draft saves are last-writer-wins; only publish detects conflicts |
 | Layout validation and reachability | WORKS | structural validation blocks save and publish with 400 (`StoreLayoutAdminService`: `validate`, on publish also `validateMobileElementIds`, `validatePublishedShelfRouting`, `validateAnchors`); only the reachability and readiness verdicts are advisory |
-| Readiness evaluation, setup checklist | WORKS | checklist is computed in the frontend |
+| Readiness evaluation, setup checklist | WORKS | checklist is computed in the frontend; the readiness overview across all stores is not built (`add-store-list-readiness-overview`) |
 | Store release ("Für Kunden freigeben") | PARTIAL | hides the store only from the mobile store list and offers; layout, beacon lookup and offline package of an unreleased store stay public; release needs no green readiness. New stores start `released=false` and appear in `GET /api/mobile/stores` only when ACTIVE and released; release is admin-only (`PATCH /api/stores/{id}/release`); the DB column default is true (KI-03) |
-| Catalog: products, CSV import sessions, Belegplan PDF import, product key, availability, relocation | WORKS | bulk and import paths skip the legacy-document guard |
+| Catalog: products, CSV import sessions, Belegplan PDF import, product key, availability, relocation | WORKS | bulk and import paths skip the legacy-document guard; the iOS app never sets item availability, so unavailable products are still routed |
 | Offers (admin side and mobile endpoint) | WORKS | the iOS app does not show offers |
 | Access assignments, audit log (append-only), retention controls | WORKS | append-only trigger proven only in the Postgres integration tests (CI) |
 | Store-viewer read-only mode | PARTIAL | editor is read-only; Beacons and Products pages still show write controls (server rejects the writes) |
@@ -53,13 +53,13 @@ CI on `main`: required workflows green. Nightly `iOS Accessibility Audit` red si
 | Shopping lists, tour with several stops, share and import | WORKS | lists are local to the device |
 | Beacon store detection | UNVERIFIED | suggests a store only; needs a device and beacons |
 | Live position from beacons ("Mit Ortung") | UNVERIFIED | off at app start; only trilateration in release builds; no real measurement |
-| Reroute when off the route | UNVERIFIED | implemented rule: more than 4 m for 2.5 s; device only |
+| Reroute when off the route | UNVERIFIED | implemented rule: more than 4 m for 2.5 s; logic proven by replay test `testWrongAisleCausesExactlyOneReroute`; behaviour in a store needs a device |
 | QR anchor positioning, pilot study mode, arrival suggestion | UNVERIFIED | unit-tested logic, no field proof |
 | Turn guidance banner | NOT WIRED | `GuidanceBannerView` has no caller |
 | Offers and offer stop in route | NOT WIRED | endpoint and rules exist in `IndooroKit` only |
 | Offline store package | NOT WIRED | package module not linked into the app; offline start uses the older layout cache |
 | List refresh by product ids | NOT WIRED | endpoint and coordinator have no caller |
-| Entrance detection, device RSSI offsets, position quality halo | NOT WIRED | library or CLI only |
+| Entrance detection, device RSSI offsets, aisle confidence halo (`positionQuality`, `haloRadiusMeters`) | NOT WIRED | library or CLI only; the untrusted-position banner and marker ring are a different feature and are wired (`positionBanner`, `PositionUITests`) |
 | Recipes, upsell prompts, AR route preview, automatic store switch | PARTIAL | exist in profile `full` only; hidden in the shipped app; AR has no automated test |
 | Grid-Bayes estimator | PARTIAL | DEBUG builds only; acceptance gate not met |
 | Particle filter, fingerprint, PDR fusion, map matching, outlier handling, quality indicator, shopping-list sync, path analytics | PLANNED | no code |
