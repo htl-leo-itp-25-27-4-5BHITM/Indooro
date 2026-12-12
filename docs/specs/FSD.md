@@ -2,30 +2,54 @@
 
 | Feld | Wert |
 | --- | --- |
-| Version | 2.0 (Gesamtsystem inkl. iOS-App) |
-| Stand | 2026-09-17, Git `63a42d4` + OpenSpec-Archiv `2026-09-17-integrate-ios-client-specs` |
-| Normative Quelle | `openspec/specs/**` (Single Source of Truth). Dieses FSD fasst zusammen, visualisiert und nummeriert; bei Widerspruch gilt OpenSpec. |
-| Verwandte Dokumente | [AUDIT](AUDIT.md) · [TSD](TSD.md) · [Architecture Blueprint](ARCHITECTURE_BLUEPRINT.md) · [ROADMAP](ROADMAP.md) |
+| Version | 3.0 (Gesamtsystem inkl. iOS-App, mit Ist-Stand je Anforderung) |
+| Stand | 2026-12-12, geprüft gegen Commit `57ba5533` |
+| Normative Quelle | `openspec/specs/**` (Single Source of Truth). Dieses FSD erklärt das fachliche Bild; bei Widerspruch gilt OpenSpec. |
+| Verwandte Dokumente | [AUDIT](AUDIT.md) · [TSD](TSD.md) · [Architecture Blueprint](ARCHITECTURE_BLUEPRINT.md) · [ROADMAP](ROADMAP.md) (Stand 2026-09, teils überholt) |
 
-**Status-Legende:** ✅ implementiert und spezifiziert · 🟡 implementiert mit Abweichung (Fix-Change offen) · 🔵 spezifiziert in aktivem Change (noch nicht archiviert) · ⚪ geplant (Proposal) · ⛔ Nicht-Ziel
+**Lesehinweis.** Das FSD beschreibt das SOLL des Produkts. Die Spalte `Stand` zeigt daneben den IST-Zustand. Eine Anforderung bleibt stehen, auch wenn sie nicht umgesetzt ist. Normative Quelle ist `openspec/specs/`. Einstieg für Agenten sind `AGENTS.md` und `docs/agents/`. Die Spalte `Stand` ist eine Momentaufnahme. Sie wird durch Review gegen den Code geprüft und nicht generiert. Ein Test- oder Gerätenachweis steht nur dort, wo er in `Nachweis / Anmerkung` genannt ist.
+
+**Stand-Werte (Spalte `Stand`)**
+
+| Wert | Bedeutung |
+| --- | --- |
+| `erfüllt` | Code und automatischer Test vorhanden |
+| `umgesetzt, ungeprüft` | Code verdrahtet, kein belastbarer Nachweis (z. B. nur am Gerät prüfbar) |
+| `teilweise` | nur ein Teil der Anforderung umgesetzt |
+| `nicht verdrahtet` | Code vorhanden, kein Aufruf aus der App/UI |
+| `nur Profil full` | im ausgelieferten Profil `pilot` ausgeblendet |
+| `offen` | nicht umgesetzt |
+| `überholt` | Anforderung gilt nicht mehr; Ersatz-FR genannt |
+
+Pfadkürzel in Nachweisen: `B/` = `backend/indooro_server/src/main/java/at/htl/`, `A/` = `swift/indooro-EinkaeuferFinal/indooroApp/`, `K/` = `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/`, `U/` = `admin-ui/src/`.
 
 ---
 
 ## 1. Zweck und Scope
 
-Indooro hilft anonymen Supermarkt-Kundinnen und -Kunden, Produkte in einer bestimmten Filiale zu finden und den Einkauf als Route zu erledigen. Autorisiertes Personal pflegt Regionen, Filialen, Beacons, Layouts, Produkte und Rezepte über die Admin-Plattform.
+Indooro hilft anonymen Supermarkt-Kundinnen und -Kunden, Produkte in einer bestimmten Filiale zu finden und den Einkauf als Route zu erledigen. Autorisiertes Personal pflegt Regionen, Filialen, Beacons, Layouts, Produkte, Rezepte und Angebote, gibt Filialen frei, prüft die Einrichtung und vergibt Zugänge über die Admin-Plattform.
 
 **Systembestandteile**
 
 | Bestandteil | Technologie | Ort |
 | --- | --- | --- |
-| iOS-Kunden-App „Indooro“ | Swift/SwiftUI, iOS 18.5 | `swift/indooro-EinkaeuferFinal` |
-| Backend-API | Quarkus 3.6, Java 17 | `backend/indooro_server` |
-| Admin-Plattform + Layout-Editor | statisches HTML/CSS/JS, vom Backend ausgeliefert | `…/META-INF/resources/admin` |
-| Kunden-Web (Kompatibilität) | statisches HTML/JS | `…/META-INF/resources/customer` |
-| Datenhaltung | PostgreSQL (operativ), OpenSearch (Katalog, Legacy-Layouts) | `k8s/`, `docker-compose.yml` |
-| Identität | Keycloak (nur Admin) | `keycloak/`, `k8s/keycloak.yaml` |
-| KI-Ranking | OpenAI Responses API, nur serverseitig | `UpsellSuggestionService` |
+| iOS-Kunden-App „Indooro“ | Swift/SwiftUI, iOS 18.5, Paket `IndooroKit` | `swift/indooro-EinkaeuferFinal` |
+| Backend-API | Quarkus 3.6, Java 17 (Release-Ziel), Laufzeit/CI JDK 21 | `backend/indooro_server` |
+| Admin-Plattform + Layout-Editor | React/Vite-SPA unter `/admin/next/`; alle Routen umgestellt. Altes statisches Admin nur mit `?legacy=1`. Maven baut die SPA nicht, CI schon. | `admin-ui/`, `…/META-INF/resources/admin` (Legacy) |
+| Kunden-Web (Kompatibilität) und Pilot-Showcase `/showcase/` | statisches HTML/JS | `…/META-INF/resources/customer` |
+| Datenhaltung | PostgreSQL (operativ, Layouts in `layout_versions`/`layout_publications`), OpenSearch (Katalog). Flyway V1–V11, V15–V22, V25–V28; nächste freie V29. | `k8s/`, `docker-compose.yml` |
+| Identität | Keycloak (nur Admin); Manifest 26.0.8, live LeoCloud noch 24.0.5 `start-dev` | `keycloak/`, `k8s/keycloak.yaml` |
+| KI-Ranking | OpenAI Responses API, nur serverseitig, Default aus (`openai.upsell.enabled=false`) | `UpsellSuggestionService` |
+
+**Feature-Profil der App.** Die ausgelieferte App läuft im Profil `pilot` (`A/Info.plist`, Schlüssel `IndooroFeatureProfile`). Das Profil `full` schaltet zusätzliche Funktionen frei (`AppEnvironment.allowsExtendedFeatures`).
+
+| Funktion | `pilot` (ausgeliefert) | `full` |
+| --- | --- | --- |
+| Tabs | Start, Planung, Einkaufen, Karte | zusätzlich Rezepte |
+| Upsell-Vorschläge | aus | an |
+| AR-Routenvorschau | kein Einstieg | an |
+| Beacon erkennt Filiale | Hinweis „Filiale erkannt – öffnen?“, Nutzer bestätigt | Layout lädt automatisch |
+| Studienmodus | an | an |
 
 **Glossar**
 
@@ -33,6 +57,8 @@ Indooro hilft anonymen Supermarkt-Kundinnen und -Kunden, Produkte in einer besti
 | --- | --- |
 | Layout | JSON-Grundriss einer Filiale (`shopName`, `gridSize` in Metern, `elements`) |
 | Layout-Code | `Kategorie/Meter/Fach/Reihe`, z. B. `310/1/1/1`; die ersten zwei Teile adressieren ein Regal-Element |
+| Entwurf / Veröffentlichung | Layout-Version im Status DRAFT bzw. aktive Version mit Eintrag in `layout_publications` |
+| Freigabe (`released`) | Admin gibt eine Filiale für die Kunden-App frei; widerrufbar |
 | Stopp | Gruppe offener Listeneinträge, die auf dasselbe Regal-Element auflösen |
 | Tour / Einkaufssession | Aktiver Durchlauf einer Liste Stopp für Stopp auf der Karte |
 | Blue Dot | Angezeigte Kundenposition auf der Indoor-Karte |
@@ -47,12 +73,15 @@ Indooro hilft anonymen Supermarkt-Kundinnen und -Kunden, Produkte in einer besti
 | --- | --- | --- | --- | --- |
 | P1 | **Kundin „Anna“**, 34, kauft wöchentlich in einer fremden EUROSPAR-Filiale ein | Einkauf planen, Produkte schnell finden, keine Umwege, keine Registrierung | iOS-App | keine |
 | P2 | **Kunde „Herbert“**, 71, unsicher im Umgang mit Apps | einzelnes Produkt finden, große Schrift, klare Hinweise wenn Ortung unsicher | iOS-App | keine |
-| P3 | **Rezept-Planerin „Lena“**, 26 | Rezept auswählen, Zutaten automatisch zur Liste, Liste mit Mitbewohner teilen | iOS-App, AirDrop | keine |
-| P4 | **Filialleitung (store-manager)** | Layout der eigenen Filiale pflegen, Beacons zuordnen | Admin-Plattform | Keycloak, Scope Filiale |
-| P5 | **Regionalleitung (region-manager)** | Filialen einer Region verwalten | Admin-Plattform | Keycloak, Scope Region |
-| P6 | **Indooro-Admin** | Katalog, Rezepte, Mappings, Logs, alle Regionen | Admin-Plattform, Ops-Routen | Keycloak, Rolle `admin` |
+| P3 | **Rezept-Planerin „Lena“**, 26 | Rezept auswählen, Zutaten zur Liste, Liste teilen. Im Profil `pilot` ohne Rezepte-Tab. | iOS-App (`full`), AirDrop | keine |
+| P4 | **Filialleitung (`store-manager`)** | Layout der eigenen Filiale pflegen, Beacons zuordnen, Angebote pflegen, Änderungsprotokoll der Filiale lesen | Admin-Plattform | Keycloak, Scope Filiale |
+| P5 | **Regionalleitung (`region-manager`)** | Filialen einer Region verwalten (Regionen selbst nur lesen), Protokoll der Region lesen | Admin-Plattform | Keycloak, Scope Region |
+| P6 | **Indooro-Admin** | Katalog, Rezepte, Mappings, Regionen, Filial-Freigabe, Zugänge, Logs, Aufbewahrung | Admin-Plattform, Ops-Routen | Keycloak, Rolle `admin` |
 | P7 | **Entwickler/Operator** | lokal entwickeln, LeoCloud deployen, Beacons kalibrieren | Xcode, kubectl, httpYac | Keycloak-Admin |
-| P8 | **Präsentator (Schulprojekt-Demo)** | App ohne Beacon-Hardware vorführen | iOS-App Debug-Modus | keine |
+| P8 | **Präsentator (Schulprojekt-Demo)** | App ohne Beacon-Hardware vorführen | iOS-App, Modus „Ohne Ortung“ | keine |
+| P9 | **Filial-Redakteur (`store-editor`)** | Layout einer Filiale bearbeiten (schreibend in einer Filiale) | Admin-Plattform | Keycloak, Scope Filiale |
+| P10 | **Filial-Leser (`store-viewer`)** | Daten einer Filiale nur ansehen | Admin-Plattform | Keycloak, Scope Filiale |
+| P11 | **Testleitung (Pilotstudie)** | Studiensitzungen fahren, anonymen Export ziehen | iOS-App, Studienmodus | keine |
 
 ---
 
@@ -61,11 +90,11 @@ Indooro hilft anonymen Supermarkt-Kundinnen und -Kunden, Produkte in einer besti
 ```mermaid
 flowchart LR
     subgraph Device["iPhone / iPad"]
-        App["Indooro iOS-App\n(SwiftUI)"]
-        Local[("UserDefaults\nListen, Tour, Layout-Auswahl")]
+        App["Indooro iOS-App\n(SwiftUI, Profil pilot)"]
+        Local[("Application Support\nlists.json, LayoutCache je Filiale")]
         Radio["CoreBluetooth / CoreLocation\n(iBeacon-Ranging, Kompass)"]
         Motion["CoreMotion"]
-        AR["ARKit / RealityKit"]
+        AR["ARKit / RealityKit\n(nur Profil full)"]
         App --- Local
         App --- Radio
         App --- Motion
@@ -79,10 +108,10 @@ flowchart LR
         OS[("OpenSearch")]
         KC["Keycloak /keycloak"]
     end
-    OpenAI["OpenAI API"]
-    Staff["Admin-Browser"]
+    OpenAI["OpenAI API\n(Default aus)"]
+    Staff["Admin-Browser\n/admin/next/"]
     App -- "HTTPS, anonym\n/api/mobile/*, /api/products*, /api/layout*" --> Ingress
-    Staff -- "OIDC Code Flow\n/admin/*" --> Ingress
+    Staff -- "OIDC Code Flow\n/admin/next/*, /api/stores/*" --> Ingress
     Ingress --> Backend
     Ingress --> KC
     Backend --> PG
@@ -91,13 +120,15 @@ flowchart LR
     Backend -- OIDC --> KC
 ```
 
+Die App ruft zusätzlich `/api/mobile/stores/{id}/offers`, `…/offline-package`, `…/route-order` und `/api/products/by-ids` nicht auf (siehe FR-123, FR-125, FR-129, FR-130).
+
 ---
 
 ## 4. iOS-App – Workflows und UI-Zustände
 
 ### 4.1 App-Shell
 
-Fünf Tabs in fester Reihenfolge (Spec `ios-client-architecture`): **Start** · **Planung** · **Rezepte** · **Einkaufen** · **Karte**. Querschnittsaktionen:
+Vier Tabs im Profil `pilot`: **Start** · **Planung** · **Einkaufen** · **Karte**. Im Profil `full` kommt **Rezepte** (zwischen Planung und Einkaufen) dazu (Specs `ios-client-architecture`, `ios-store-map-experience`). Der Karte-Tab trägt den Studienmodus-Einstieg. Querschnittsaktionen:
 
 | Aktion | Auslöser | Wirkung |
 | --- | --- | --- |
@@ -106,13 +137,16 @@ Fünf Tabs in fester Reihenfolge (Spec `ios-client-architecture`): **Start** · 
 | Tour starten | „Tour starten“ / „Tour fortsetzen“ | Liste wählen → Upsell-Session reset → Tab Karte → letzte Filiale öffnen |
 | Tour beenden | „Beenden“ / Listenlöschung | Snapshot + Routenziel löschen, Upsell-Prompt schließen |
 | Datei öffnen | `.indoorolist` via Dateien/AirDrop | Import-Vorschau im Tab Einkaufen |
-| Upsell-Vorschlag annehmen | Sheet „Hinzufügen“ | Produkt mit `addedFromUpsell` zur Tour-Liste, Event `accepted` |
+| Filiale erkannt | Beacon-Treffer im Profil `pilot` | Alert „Filiale erkannt – öffnen?“; Layout lädt erst nach Bestätigung |
+| QR-Anker scannen | Karte: Anker-Scan | Position setzen (FR-131) |
+| Ankunftsvorschlag | Tour: nahe am Stopp | Banner schlägt „Erledigt“ vor |
+| Upsell-Vorschlag annehmen | Sheet „Hinzufügen“ (nur `full`) | Produkt mit `addedFromUpsell` zur Tour-Liste, Event `accepted` |
 
 ```mermaid
 stateDiagram-v2
     [*] --> Start
     Start --> Planung: Karte "Planung"
-    Start --> Rezepte: Karte "Rezepte"
+    Start --> Rezepte: Karte "Rezepte" (nur full)
     Start --> Einkaufen: "Einkaufen öffnen"
     Start --> Karte: Karte "Shop-Karte"
     Planung --> Karte: Produkt auf Karte zeigen
@@ -125,14 +159,16 @@ stateDiagram-v2
 
 ### 4.2 Karte: Filial-Übersicht ↔ Indoor-Ansicht
 
+Die Karte ist „map-first“: die ganze Filiale ist sichtbar, Zonenbeschriftungen stehen auf der Karte, die Filialkarte bleibt offen (Spec `ios-store-map-experience`).
+
 ```mermaid
 stateDiagram-v2
-    [*] --> Overview: Tab erscheint, kein Beacon-Layout aktiv
-    [*] --> Indoor: Layout per Beacon aktiv / Tour-Start mit aktivem Filial-Layout
+    [*] --> Overview: Tab erscheint, kein Layout aktiv
+    [*] --> Indoor: Layout aktiv / Tour-Start mit aktivem Filial-Layout
     Overview --> Selecting: Pin/Karte getippt (keine Auswahl offen)
     Selecting --> Indoor: Layout der gewählten Filiale geladen
     Selecting --> Overview: Laden fehlgeschlagen / andere Filiale geladen
-    Overview --> Indoor: Beacon erkennt Filiale, Layout geladen
+    Overview --> Indoor: Beacon erkennt Filiale (full: automatisch, pilot: nach Bestätigung)
     Indoor --> Overview: Zurück-Button (Ziel + Suche leeren)
     state Indoor {
         [*] --> Idle
@@ -146,56 +182,60 @@ stateDiagram-v2
     }
 ```
 
-### 4.3 Layout-Lade-Kaskade (Ist + Soll)
+### 4.3 Layout-Lade-Kaskade
 
 ```mermaid
 flowchart TD
     A[App-Start] --> B[Bundle layout.json anwenden]
     B --> C{Gespeicherte Auswahl}
     C -- Version --> V[GET /layout/versions/id]
-    C -- Aktueller Server --> D{Filiale erkannt?}
-    D -- ja --> S[GET /mobile/stores/id/layout/current]
+    C -- Aktueller Server --> D{Filiale gewählt oder erkannt?}
+    D -- ja --> S[GET /mobile/stores/id/layout/current, ETag]
     D -- nein --> G[GET /layout/current]
     V -- Fehler --> G
-    G -- Fehler --> GC{"Soll: default.json im Cache?"}
+    G -- Fehler --> GC{default.json im Cache?}
     GC -- ja --> GCA[Offline-Kopie anwenden]
     GC -- nein --> H[GET /layout/history?limit=1 → Version laden]
     H -- Fehler --> B2[Bundle-Layout + Grund]
-    S -- ok --> SF{"fallback == true?"}
-    SF -- ja --> SW["Soll: Warnhinweis 'Standard-Layout'"]
-    SF -- nein --> OK[Filial-Layout aktiv]
-    S -- Fehler --> SC{"Soll: Cache für Filiale?"}
+    S -- ok --> SF{fallback == true?}
+    SF -- ja --> SW[Hinweis Standard-Layout, fallback-Kennzeichnung]
+    SF -- nein --> OK[Filial-Layout aktiv, Cache je Filiale schreiben]
+    S -- Fehler --> SC{Cache für Filiale?}
     SC -- ja --> SCA[Offline-Kopie + Cooldown]
-    SC -- nein --> SE["'Filiale erkannt • Layout nicht geladen' + Cooldown 15 s"]
+    SC -- nein --> SE["Filiale erkannt • Layout nicht geladen + Cooldown 15 s"]
 ```
 
-Jede Ladeoperation erhöht eine **Generation**; veraltete Antworten werden verworfen. „Soll“-Knoten kommen aus Change `fix-ios-contract-and-spec-drift`.
+Jede Ladeoperation erhöht eine **Generation**; veraltete Antworten werden verworfen. Die Kaskade ist in `BeaconManager` umgesetzt. `K/IndooroPositioning/LayoutRepository.swift` bildet dieselbe Kette ab und wird von der App nicht aufgerufen.
 
 ### 4.4 Ortung und Navigation
 
+Beim App-Start ist die Ortung aus (`BeaconManager.trackingMode = .debugNoBeacons`, Titel „Ohne Ortung“). Der Nutzer wählt „Mit Ortung“. In Release-Builds ist nur die Strategie `trilateration` erreichbar; `gridBayes` gibt es nur in DEBUG-Builds.
+
 ```mermaid
 stateDiagram-v2
-    [*] --> WarmUp: Beacon-Modus, Standort erlaubt
+    [*] --> OhneOrtung: App-Start (Default)
+    OhneOrtung --> WarmUp: Nutzer wählt "Mit Ortung", Standort erlaubt
     WarmUp --> Tracking: 1,2 s vergangen
     Tracking --> LowConfidence: Konfidenz < 0,35
     LowConfidence --> Tracking: Konfidenz ≥ 0,55
-    Tracking --> ReRouting: > 8 m neben Route für 6 s (Cooldown 20 s)
+    Tracking --> ReRouting: > 4,0 m neben Route für 2,5 s
     ReRouting --> Tracking: Route ersetzt / zurück auf Route
-    Tracking --> ManualCalibration: Karte getippt (Tap setzt Position)
-    LowConfidence --> ManualCalibration: Karte getippt
+    Tracking --> ManualCalibration: Karte getippt / QR-Anker gescannt
+    LowConfidence --> ManualCalibration: Karte getippt / QR-Anker gescannt
     ManualCalibration --> Tracking: Kalibrierung angewendet
-    Tracking --> Debug: Modus "Debug (ohne Beacons)"
-    Debug --> WarmUp: Modus "Beacon"
+    Tracking --> OhneOrtung: Nutzer wählt "Ohne Ortung"
     note right of LowConfidence
         Route eingefroren
-        Soll: Blue Dot 45 % + Unsicherheitsring
-        + Banner "Position ungenau" / "Position setzen"
+        Blue Dot gedämpft + Unsicherheitsring
+        Banner "Position ungenau" / "Position setzen"
     end note
 ```
 
-**Verarbeitungskette:** BLE/iBeacon-Sample → RSSI-Fenster (max. 12, Min/Max-Trim) → Distanz (Pfadverlust 2,8, TX −72 dBm) → Kalman → Qualität → Trilateration (≥ 3 Beacons, Gauss-Newton) → Konfidenz → Pose-Fusion → Map-Matching auf Rastergraph → Route-Update → Anzeige-Filter (≤ 1 Hz, Sprung-Bestätigung ×3).
+**Verarbeitungskette:** BLE/iBeacon-Sample → RSSI-Fenster (max. 12, Min/Max-Trim) → Distanz (Pfadverlust 2,8, TX −72 dBm) → Kalman → Qualität → Strategie (Registry; Release: `trilateration`, ≥ 3 Beacons, Gauss-Newton) → Konfidenz → Pose-Fusion → Map-Matching auf Rastergraph (`WalkableProjector`, `AisleTracker`) → Route-Update → Anzeige-Filter (Sprung-Bestätigung ×3, ≤ 1 Hz ungeprüft). Parameter in `K/IndooroNavigation/StabilizedNavigationConfig.swift`, viele als `provisional` markiert. Kein Code existiert für Partikelfilter, Fingerprint-Verfahren, PDR-Fusion, Ausreißer-/Stale-Beacon-Behandlung und Reroute-bei-Abweichung als eigene Änderungen (aktive Changes `add-particle-filter-position-estimator`, `add-fingerprint-radio-map-estimator`, `add-pdr-fusion-strategy`, `add-positioning-outlier-and-stale-beacon-handling`, `add-reroute-on-deviation`).
 
 ### 4.5 Einkaufstour
+
+Reihenfolge: `TourPlanner` (nächster Nachbar + 2-opt, `PlanningConfig`). Die Backend-Reihenfolge `route-order` nutzt die App nicht.
 
 ```mermaid
 stateDiagram-v2
@@ -209,7 +249,7 @@ stateDiagram-v2
     Completed --> NoTour: Beenden
 ```
 
-### 4.6 Upsell-Prompt
+### 4.6 Upsell-Prompt (nur Profil `full`)
 
 ```mermaid
 stateDiagram-v2
@@ -226,163 +266,279 @@ stateDiagram-v2
     Authorized --> Unauthorized: Session-Reset (Tour-Start)
 ```
 
-Grenzen: max. 3 Vorschläge je Prompt, max. 10 Prompts je Session, 8 s Abstand außerhalb der Tour, nie für `addedFromUpsell`-Artikel, nie für bereits gelistete Produkte.
+Grenzen: max. 3 Vorschläge je Prompt, max. 10 Prompts je Session, 8 s Abstand außerhalb der Tour, nie für `addedFromUpsell`-Artikel, nie für bereits gelistete Produkte. Im Profil `pilot` zeigt die App keine Vorschläge.
 
-### 4.7 Offline-First- und Local-Storage-Verhalten
+### 4.7 Offline-First und lokale Speicherung
 
-| Daten | Speicherort (Ist) | Offline-Verhalten (Ist) | Soll |
-| --- | --- | --- | --- |
-| Einkaufslisten | `UserDefaults["shoppingListStore.v1"]` | vollständig offline nutzbar | Datei `lists.json` v2 mit Backup (Change C) |
-| Aktive Tour, Routenmodus | `UserDefaults["shoppingSession.*"]` | übersteht App-Neustart | in `lists.json` |
-| Layout-Auswahl | `UserDefaults["selectedLayoutMode"/"selectedLayoutId"]` | wird wiederhergestellt | unverändert |
-| Indoor-Layout | nur im Speicher; Bundle-Fallback | Offline → Bundle-Layout | Cache je Filiale (Change B) |
-| Filialliste | nur im Speicher | Offline → Fehlerpanel mit Retry | Cache (Roadmap P1) |
-| Produktsuche | – | Offline → leere Ergebnisse (🟡) | Fehlerzustand mit Retry (Change B) |
-| Rezepte | nur im Speicher | Offline → „Rezepte nicht erreichbar“ | Cache zuletzt geladener Seite (Roadmap P2) |
-| Upsell-Cache | im Speicher, bis `expiresAt` (Default 60 s ohne Angabe) | Offline → keine Prompts, Tour läuft weiter | unverändert |
-| Export-Dateien | `tmp/ShoppingTransfers/*.indoorolist` | offline erzeugbar, nach Teilen gelöscht | unverändert |
+| Daten | Speicherort | Offline-Verhalten |
+| --- | --- | --- |
+| Einkaufslisten, Tour-Zustand | `Application Support/ShoppingLists/lists.json` (Schema v2, `ShoppingPersistence`; Migration aus altem UserDefaults-Schlüssel) | vollständig offline nutzbar |
+| Layout-Auswahl | `UserDefaults["selectedLayoutMode"/"selectedLayoutId"]` | wird wiederhergestellt |
+| Indoor-Layout | `Application Support/LayoutCache` je Filiale + `default.json`, dazu Bundle-Layout | Offline → Cache, sonst Bundle-Layout |
+| Filialliste | nur im Speicher | Offline → Fehlerpanel mit Retry |
+| Produktsuche | – | Offline → Fehlerzustand mit Retry; keine Offline-Suche |
+| Rezepte (nur `full`) | nur im Speicher | Offline → „Rezepte nicht erreichbar“ |
+| Upsell-Cache (nur `full`) | im Speicher, bis `expiresAt` (Default 60 s) | Offline → keine Prompts, Tour läuft weiter |
+| Offline-Paket je Filiale | Client `K/IndooroOfflinePackage` ist nicht in die App gelinkt | keine Wirkung (FR-125) |
+| Studien-Aufzeichnung | lokale Dateien (`NavigationRecorder`, `StudySessionStore`) | Export nur auf Nutzeraktion |
+| Export-Dateien | `tmp/ShoppingTransfers/*.indoorolist` | offline erzeugbar, nach Teilen gelöscht |
 
 ---
 
 ## 5. Feature Requirements
 
-Format: **ID · Titel** — Beschreibung · Priorität (MUST/SHOULD/COULD) · Status · OpenSpec-Referenz.
+Format: **ID · Titel** — Beschreibung · Priorität (MUST/SHOULD/COULD) · Stand · Nachweis. OpenSpec-Capability je Zeile in der Spalte `OpenSpec`. Alle `erfüllt`-Werte folgen dem Code-Review zu Commit `57ba5533`; die Testläufe wurden dabei nicht wiederholt. Der Test `swift test` für `IndooroKit` schlägt lokal unter Xcode 27.2 mit 40 Fixture-Pfad-Fehlern fehl; CI (macos-latest) war grün.
 
 ### 5.1 iOS-App (FR-001 – FR-060)
 
-| ID | Titel | Beschreibung | Prio | Status | OpenSpec |
-| --- | --- | --- | --- | --- | --- |
-| FR-001 | Kanonisches Projekt | Nur `swift/indooro-EinkaeuferFinal` ist Produkt-App | MUST | ✅ | ios-client-architecture |
-| FR-002 | Build-Baseline | iOS 18.5, iPhone+iPad, SwiftUI | MUST | ✅ | ios-client-architecture, mobile-positioning-navigation |
-| FR-003 | Fünf-Tab-Shell | Start/Planung/Rezepte/Einkaufen/Karte, Light Mode, Tint | MUST | ✅ | ios-client-architecture |
-| FR-004 | Start-Dashboard | Liste mit Offen/Erledigt, aktive Tour, Einstiege, Tutorial | SHOULD | ✅ | ios-client-architecture |
-| FR-005 | Zentrale Store-Instanzen | genau eine Instanz je Manager, zwei Suchstores | MUST | ✅ → ⚪ (@Observable) | ios-client-architecture |
-| FR-006 | Querschnittsaktionen | Produkt fokussieren, Tour starten/stoppen, Vorschlag übernehmen | MUST | ✅ | ios-client-architecture |
-| FR-007 | Berechtigungen | Bluetooth, Standort (When In Use), Kamera, Bewegung mit deutschen Texten | MUST | ✅ | ios-client-architecture |
-| FR-008 | Dokumenttyp `.indoorolist` | UTI-Export, Öffnen aus Dateien/AirDrop | MUST | ✅ | ios-client-architecture |
-| FR-009 | Bundle-Layout | erste Karte immer verfügbar | MUST | ✅ | ios-client-architecture |
-| FR-010 | Debug-Log | ≤ 80 Zeilen, rate-limitiert | COULD | ✅ → ⚪ (nur DEBUG) | ios-client-architecture |
-| FR-011 | API-Basis-URL | LeoCloud HTTPS, keine Identitäten | MUST | ✅ → ⚪ (konfigurierbar) | ios-backend-integration |
-| FR-012 | Routenkatalog | feste Liste anonymer Routen | MUST | ✅ | ios-backend-integration |
-| FR-013 | Tolerantes Decoding | Envelopes, Koordinaten-Aliase, numerische IDs, Beacon-Aliase | MUST | ✅ | ios-backend-integration |
-| FR-014 | Stale-Response-Schutz | Request-ID/Generation je Anfrageart | MUST | ✅ | ios-backend-integration |
-| FR-015 | HTTP-Statusprüfung | alle UI-relevanten Requests | MUST | 🟡 (nur Layout/Store/Upsell) | ios-backend-integration, Change B |
-| FR-016 | Upsell-Timeouts | Plan 25 s, Events/Dismiss 3 s fire-and-forget | MUST | ✅ | ios-backend-integration |
-| FR-017 | Datenschutz Upsell-Payload | nur lokale Listen-IDs, keine Position/Identität | MUST | ✅ | ios-backend-integration |
-| FR-018 | Upsell-Events | shown/accepted/dismissed/suppressed/failed | SHOULD | ✅ | ios-backend-integration |
-| FR-019 | Dismissal 24 h | „Nicht mehr für dieses Produkt“ wird serverseitig gespeichert | MUST | 🟡 (HTTP 400) | Change B |
-| FR-020 | Store-gefilterte Suche | `storeId`/`storeCode` mitsenden | MUST | 🟡 | product-catalog-search, Change B |
-| FR-021 | Freitextsuche Planung | ab 3 Zeichen, `size=80`, sortiert | MUST | ✅ | ios-product-planning |
-| FR-022 | Kategorie-Browse | 13 Kategorien über Layout-Code-Präfix | SHOULD | ✅ | ios-product-planning |
-| FR-023 | Kennzeichnungsfilter | Ohne/Bio/Demeter im Kategorie-Modus | COULD | ✅ | ios-product-planning |
-| FR-024 | Schnellsuche-Chips | kategorieabhängig, ohne Kaufdaten | COULD | 🟡 (irreführender Titel) | ios-product-planning, Change B |
-| FR-025 | Geplante Artikel | max. 7 Vorschau, Swipe-Löschen, Link zu allen | SHOULD | ✅ | ios-product-planning |
-| FR-026 | Duplikat-Merge | gleicher Artikel+Code offen → Menge +1 | MUST | ✅ | ios-product-planning |
-| FR-027 | Filial-Übersicht | MapKit, Pins nur mit echten Koordinaten | MUST | 🟡 (Fake-Koordinaten) | mobile-store-detection, ios-store-map-experience, Change B |
-| FR-028 | Manuelle Filialwahl | Tap lädt Layout, Doppel-Tap gesperrt | MUST | ✅ | ios-store-map-experience |
-| FR-029 | Indoor-Karte maßstäblich | Fit-to-screen, Zoom 0,65–2,5, Z-Order | MUST | ✅ | ios-store-map-experience |
-| FR-030 | Rotierte Elemente | Darstellung rotiert | MUST | ✅ (Anzeige) / 🟡 (Routing) | ios-store-map-experience, Change B |
-| FR-031 | Blue Dot mit Heading | Pfeil nur bei zuverlässigem Kompass | MUST | ✅ | ios-store-map-experience |
-| FR-032 | Unsichere Position kennzeichnen | < 3 Beacons / Low Confidence sichtbar | MUST | 🟡 (nur AR) | mobile-positioning-navigation, Change B |
-| FR-033 | Routenlinie + Restdistanz | „Noch ca. n m“ | MUST | ✅ | ios-store-map-experience |
-| FR-034 | Zielkarte | Gang/Regal, Route starten, Einplanen | SHOULD | ✅ | ios-store-map-experience |
-| FR-035 | Tour-Panel | Erledigt, Überspringen, Modus, offene/ungelöste Artikel | MUST | ✅ | ios-store-map-experience |
-| FR-036 | Einstellungen | Tracking-Modus, Zoom, Tap setzt Ziel, AR-Start | SHOULD | ✅ | ios-store-map-experience |
-| FR-037 | Karten-Tap | Ziel oder Position setzen (nur wenn freigeschaltet) | SHOULD | ✅ | ios-store-map-experience |
-| FR-038 | Rezeptliste + Suche | Seite 0/20, Suche ab 2 Zeichen, Pull-to-Refresh | MUST | ✅ | ios-recipe-experience |
-| FR-039 | Umlaut-Normalisierung | Transliterationen → Umlaute | SHOULD | ✅ | ios-recipe-experience |
-| FR-040 | Rezeptdetail + Mapping | store-bezogener Mapping-Status je Zutat | MUST | ✅ | ios-recipe-experience |
-| FR-041 | Rezept zur Liste | Liste wählen, Zutaten wählen, freie Einträge optional | MUST | ✅ | ios-recipe-experience, 🔵 recipe-catalog-shopping |
-| FR-042 | Beacon-Identitäten laden | Start + alle 60 s, nur bei Änderung neu ranging | MUST | ✅ | mobile-store-detection |
-| FR-043 | Ranging-Constraints | Layout-UUID/Major + Erkennungs-UUIDs | MUST | ✅ | mobile-store-detection |
-| FR-044 | Store-Lookup gedrosselt | RSSI ≥ −95, Dedup, 15 s Cooldown | MUST | ✅ | mobile-store-detection |
-| FR-045 | Filialwechsel per Beacon | Layout der erkannten Filiale laden | MUST | ✅ | mobile-store-detection |
-| FR-046 | Layout-Fehler sichtbar | „erkannt • Layout nicht geladen“ | MUST | ✅ | mobile-store-detection |
-| FR-047 | Offline-Layout-Cache | letzte Filial-/Default-Layouts | SHOULD | ⚪ | Change B |
-| FR-048 | Server-Fallback-Kennzeichnung | `fallback: true` sichtbar | SHOULD | ⚪ | Change B |
-| FR-049 | Positionierungs-Pipeline | dokumentierte Parameter, RSSI-Filter, Ranging-Glättung | MUST | ✅ | mobile-positioning-navigation |
-| FR-050 | Zustandsmaschine | Low Confidence friert Route ein | MUST | ✅ | mobile-positioning-navigation |
-| FR-051 | Sprungunterdrückung | 3 Bestätigungen, ≤ 1 Hz | MUST | ✅ | mobile-positioning-navigation |
-| FR-052 | Manuelle Kalibrierung | Snap auf Graph, Route neu | MUST | ✅ | mobile-positioning-navigation |
-| FR-053 | Debug-Tracking | Demo ohne Hardware | SHOULD | ✅ | mobile-positioning-navigation |
-| FR-054 | Rastergraph + A* | 1-m-Raster, 4-Nachbarschaft | MUST | ✅ → ⚪ (Rotation, Heap) | mobile-positioning-navigation, Changes B/C |
-| FR-055 | Reroute-Regeln | 8 m / 6 s / 20 s / 5 m / 6 m | MUST | ✅ | mobile-positioning-navigation |
-| FR-056 | Listenverwaltung | ≥ 1 Liste, Anlegen/Umbenennen/Löschen | MUST | ✅ | mobile-shopping-lists |
-| FR-057 | Tour-Lebenszyklus & Fortschritt | mengenbasiert | MUST | ✅ | mobile-shopping-lists |
-| FR-058 | Teilen mit Mengen | Kopie / Aus Liste senden | SHOULD | ✅ | mobile-shopping-lists |
-| FR-059 | Import & Merge | neue Liste oder Zusammenführen, Versionsprüfung | SHOULD | ✅ | mobile-shopping-lists |
-| FR-060 | AR-Routenvorschau | begrenzte Marker, Tracking-Hinweise, Neu ausrichten | COULD | ✅ | mobile-ar-navigation |
+| ID | Titel | Beschreibung | Prio | Stand | OpenSpec | Nachweis / Anmerkung |
+| --- | --- | --- | --- | --- | --- | --- |
+| FR-001 | Kanonisches Projekt | Nur `swift/indooro-EinkaeuferFinal` ist Produkt-App | MUST | `erfüllt` | ios-client-architecture | `MCindooroApp.xcodeproj`; alte Ordner `swift/indooro-`, `swift/indooroApp` liegen noch im Repo |
+| FR-002 | Build-Baseline | iOS 18.5, iPhone+iPad, SwiftUI | MUST | `erfüllt` | ios-client-architecture | `IPHONEOS_DEPLOYMENT_TARGET = 18.5` im pbxproj |
+| FR-003 | Fünf-Tab-Shell | Start/Planung/Rezepte/Einkaufen/Karte, Light Mode, Tint | MUST | `teilweise` | ios-client-architecture | `A/Views/Main/ContentView.swift`. Rezepte-Tab nur im Profil `full`; `pilot` hat vier Tabs. Light-Mode-Zwang ungeprüft. |
+| FR-004 | Start-Dashboard | Liste mit Offen/Erledigt, aktive Tour, Einstiege, Tutorial | SHOULD | `erfüllt` | ios-client-architecture | `HomeDashboardView`, `PilotIntroduction`; Rezepte-Karte nur `full` |
+| FR-005 | Zentrale Store-Instanzen | genau eine Instanz je Manager, zwei Suchstores, `@Observable` | MUST | `teilweise` | ios-client-architecture | `AppRouter`, `UpsellModel` sind `@Observable`; acht Klassen (u. a. `BeaconManager`, `ShoppingListManager`) bleiben `ObservableObject` |
+| FR-006 | Querschnittsaktionen | Produkt fokussieren, Tour starten/stoppen, Vorschlag übernehmen | MUST | `erfüllt` | ios-client-architecture | `ContentView.swift` (`focusProductOnMap`, `startShoppingSession`) |
+| FR-007 | Berechtigungen | Bluetooth, Standort (When In Use), Kamera, Bewegung mit deutschen Texten | MUST | `erfüllt` | ios-client-architecture | `INFOPLIST_KEY_NS…UsageDescription` im pbxproj |
+| FR-008 | Dokumenttyp `.indoorolist` | UTI-Export, Öffnen aus Dateien/AirDrop | MUST | `erfüllt` | ios-client-architecture | `A/Info.plist`, `A/Utilities/ShoppingTransferService.swift` |
+| FR-009 | Bundle-Layout | erste Karte immer verfügbar | MUST | `erfüllt` | ios-client-architecture | `layout.json` im Bundle; `K/IndooroPositioning/LayoutRepository.swift` |
+| FR-010 | Debug-Log | ≤ 80 Zeilen, rate-limitiert, nur DEBUG | COULD | `umgesetzt, ungeprüft` | ios-client-architecture | `BeaconManager.appendDebugLog` |
+| FR-011 | API-Basis-URL | LeoCloud HTTPS, konfigurierbar, keine Identitäten | MUST | `erfüllt` | ios-backend-integration | `A/Info.plist` ← `swift/indooro-EinkaeuferFinal/Config/*.xcconfig`; Debug-Local erlaubt HTTP nur zu localhost |
+| FR-012 | Routenkatalog | feste Liste anonymer Routen | MUST | `erfüllt` | ios-backend-integration | `K/IndooroNetworking/*Endpoints.swift`; enthält auch Offers, `/products/by-ids`, `/layout/versions/{id}` |
+| FR-013 | Tolerantes Decoding | Envelopes, Koordinaten-Aliase, numerische IDs, Beacon-Aliase | MUST | `erfüllt` | ios-backend-integration | `K/IndooroModels/NumericConversion.swift`, `BeaconUUIDNormalizer.swift`; Alias-Abdeckung nicht vollständig geprüft |
+| FR-014 | Stale-Response-Schutz | Request-ID/Generation je Anfrageart | MUST | `umgesetzt, ungeprüft` | ios-backend-integration | Generationszähler in `BeaconManager`, `requestID` in `RecipeStore`, `ProductSearchStore`; je Anfrageart nicht geprüft |
+| FR-015 | HTTP-Statusprüfung | alle UI-relevanten Requests | MUST | `erfüllt` | ios-backend-integration | `K/IndooroNetworking/APIClient.swift`; früher 🟡, behoben |
+| FR-016 | Upsell-Timeouts | Plan 25 s, Events/Dismiss 3 s fire-and-forget | MUST | `erfüllt` | ios-backend-integration | `K/IndooroNetworking/UpsellEndpoints.swift` |
+| FR-017 | Datenschutz Upsell-Payload | nur lokale Listen-IDs, keine Position/Identität | MUST | `umgesetzt, ungeprüft` | ios-backend-integration | `UpsellModels.swift`; Payload-Inhalt ungeprüft |
+| FR-018 | Upsell-Events | shown/accepted/dismissed/suppressed/failed | SHOULD | `nur Profil full` | ios-backend-integration | `MobileUpsellResource` `/events`; `UpsellModel` |
+| FR-019 | Dismissal 24 h | „Nicht mehr für dieses Produkt“ wird serverseitig gespeichert | MUST | `umgesetzt, ungeprüft` | ios-backend-integration | `/dismiss` → 202; früherer HTTP 400 im Code behoben, Laufzeit nicht geprüft; nur `full` |
+| FR-020 | Store-gefilterte Suche | `storeId`/`storeCode` mitsenden | MUST | `erfüllt` | product-catalog-search | `ProductEndpoints.swift`, `ProductSearchStore` |
+| FR-021 | Freitextsuche Planung | ab 3 Zeichen, `size=80`, sortiert | MUST | `erfüllt` | ios-product-planning | `ShoppingFeatureViews.swift` |
+| FR-022 | Kategorie-Browse | 13 Kategorien über Layout-Code-Präfix | SHOULD | `umgesetzt, ungeprüft` | ios-product-planning | `ProductSearchStore.searchProducts(layoutCodePrefixes:)`; Zahl 13 ungeprüft |
+| FR-023 | Kennzeichnungsfilter | Ohne/Bio/Demeter im Kategorie-Modus | COULD | `erfüllt` | ios-product-planning | `ShoppingFeatureViews.swift` |
+| FR-024 | Schnellsuche-Chips | kategorieabhängig, ohne Kaufdaten | COULD | `umgesetzt, ungeprüft` | ios-product-planning | `ShoppingFeatureViews.swift`; Titel-Korrektur ungeprüft |
+| FR-025 | Geplante Artikel | max. 7 Vorschau, Swipe-Löschen, Link zu allen | SHOULD | `umgesetzt, ungeprüft` | ios-product-planning | `ShoppingFeatureViews.swift` |
+| FR-026 | Duplikat-Merge | gleicher Artikel+Code offen → Menge +1 | MUST | `erfüllt` | ios-product-planning | `A/Managers/ShoppingListManager.swift` `addProduct` |
+| FR-027 | Filial-Übersicht | MapKit, Pins nur mit echten Koordinaten | MUST | `erfüllt` | mobile-store-detection, ios-store-map-experience | `StoreMapPage.swift`; Filialen ohne Koordinaten stehen getrennt in der Liste; Fake-Koordinaten entfernt |
+| FR-028 | Manuelle Filialwahl | Tap lädt Layout, Doppel-Tap gesperrt | MUST | `umgesetzt, ungeprüft` | ios-store-map-experience | `StoreMapPage.swift`, `BeaconManager.loadStoreLayout`; Doppel-Tap-Sperre ungeprüft |
+| FR-029 | Indoor-Karte maßstäblich | Fit-to-screen, Zoom 0,65–2,5, Z-Order, Zonenbeschriftung | MUST | `erfüllt` | ios-store-map-experience | `A/Views/Main/MapView.swift`, `MapZoneLabels.swift`. Nightly „iOS Accessibility Audit“ schlägt seit 2026-12-05 fehl (Kontrast, abgeschnittener Text bei Zonenbeschriftungen). |
+| FR-030 | Rotierte Elemente | Darstellung und Routing berücksichtigen Rotation | MUST | `erfüllt` | ios-store-map-experience | `K/IndooroNavigation/IndoorGraph.swift` (`footprintCells`); Routing-Lücke geschlossen |
+| FR-031 | Blue Dot mit Heading | Pfeil nur bei zuverlässigem Kompass | MUST | `umgesetzt, ungeprüft` | ios-store-map-experience | `A/Views/Components/UserLocationMarker.swift`; Kompass nur am Gerät prüfbar |
+| FR-032 | Unsichere Position kennzeichnen | < 3 Beacons / Low Confidence sichtbar (Ring, Banner) | MUST | `erfüllt` | mobile-positioning-navigation | `StoreMapPage.swift` (`positionBanner`, `isPositionTrusted`), `UserLocationMarker.swift`; gilt jetzt auch ohne AR |
+| FR-033 | Routenlinie + Restdistanz | „Noch ca. n m“ | MUST | `erfüllt` | ios-store-map-experience | `StoreMapPage.swift` |
+| FR-034 | Zielkarte | Gang/Regal, Route starten, Einplanen | SHOULD | `umgesetzt, ungeprüft` | ios-store-map-experience | `StoreMapPage.swift`, `ShelfView.swift`; Text ungeprüft |
+| FR-035 | Tour-Panel | Erledigt, Überspringen, Modus, offene/ungelöste Artikel, Ankunftsvorschlag | MUST | `erfüllt` | ios-store-map-experience | `StoreMapPage.swift` (`skipCurrentStop`), `ShoppingFeatureViews.swift` |
+| FR-036 | Einstellungen | Tracking-Modus, Zoom, Tap setzt Ziel, AR-Start | SHOULD | `erfüllt` | ios-store-map-experience | `A/Views/Main/SettingsSheet.swift`; AR-Start nur `full` |
+| FR-037 | Karten-Tap | Ziel oder Position setzen (nur wenn freigeschaltet) | SHOULD | `erfüllt` | ios-store-map-experience | `StoreMapPage.swift` (`.setPosition`) |
+| FR-038 | Rezeptliste + Suche | Seite 0/20, Suche ab 2 Zeichen, Pull-to-Refresh | MUST | `nur Profil full` | ios-recipe-experience | `A/Managers/RecipeStore.swift`; ganzer Tab im Profil `pilot` ausgeblendet |
+| FR-039 | Umlaut-Normalisierung | Transliterationen → Umlaute | SHOULD | `erfüllt` | ios-recipe-experience | `K/IndooroModels/RecipeModels.swift` |
+| FR-040 | Rezeptdetail + Mapping | store-bezogener Mapping-Status je Zutat | MUST | `nur Profil full` | ios-recipe-experience | `RecipeEndpoints.swift`; `MobileRecipeResource` |
+| FR-041 | Rezept zur Liste | Liste wählen, Zutaten wählen, freie Einträge optional | MUST | `nur Profil full` | ios-recipe-experience, recipe-catalog-shopping | `ShoppingListManager.addRecipeIngredients` |
+| FR-042 | Beacon-Identitäten laden | Start + alle 60 s, nur bei Änderung neu ranging | MUST | `umgesetzt, ungeprüft` | mobile-store-detection | `MobileStoreEndpoints.swift`; 60-s-Intervall ungeprüft |
+| FR-043 | Ranging-Constraints | Layout-UUID/Major + Erkennungs-UUIDs | MUST | `umgesetzt, ungeprüft` | mobile-store-detection | `BeaconManager.swift` |
+| FR-044 | Store-Lookup gedrosselt | RSSI ≥ −95, Dedup, 15 s Cooldown | MUST | `erfüllt` | mobile-store-detection | `BeaconManager.swift` |
+| FR-045 | Filialwechsel per Beacon | Layout der erkannten Filiale automatisch laden | MUST | `nur Profil full` | mobile-store-detection | Im Profil `pilot` nur Hinweis mit Bestätigung; Ersatz dort: FR-139 |
+| FR-046 | Layout-Fehler sichtbar | „erkannt • Layout nicht geladen“ | MUST | `umgesetzt, ungeprüft` | mobile-store-detection | `BeaconManager`-Statustext; Wortlaut ungeprüft |
+| FR-047 | Offline-Layout-Cache | letzte Filial-/Default-Layouts | SHOULD | `erfüllt` | mobile-positioning-navigation | `K/IndooroPersistence/LayoutCacheStore.swift` |
+| FR-048 | Server-Fallback-Kennzeichnung | `fallback: true` sichtbar | SHOULD | `erfüllt` | mobile-positioning-navigation | `BeaconManager`, `StoreMapPage.swift` |
+| FR-049 | Positionierungs-Pipeline | dokumentierte Parameter, RSSI-Filter, Ranging-Glättung | MUST | `erfüllt` | mobile-positioning-navigation | `K/IndooroNavigation/PositioningPipeline.swift`, `StabilizedNavigationConfig.swift` |
+| FR-050 | Zustandsmaschine | Low Confidence friert Route ein | MUST | `erfüllt` | mobile-positioning-navigation | `NavigationSessionCore.isLowConfidence`; Schwellen 0,35 / 0,55 |
+| FR-051 | Sprungunterdrückung | 3 Bestätigungen, ≤ 1 Hz | MUST | `erfüllt` | mobile-positioning-navigation | `StabilizedNavigationConfig.swift`; Werte `provisional`; ≤ 1 Hz nicht einzeln geprüft |
+| FR-052 | Manuelle Kalibrierung | Snap auf Graph, Route neu | MUST | `erfüllt` | mobile-positioning-navigation | `StoreMapPage.swift`; QR-Anker siehe FR-131 |
+| FR-053 | Debug-Tracking | Demo ohne Hardware | SHOULD | `umgesetzt, ungeprüft` | mobile-positioning-navigation | `SettingsSheet.swift`, `AppEnvironment.positioningStrategyOverrideKey` |
+| FR-054 | Rastergraph + A* | 1-m-Raster, 4-Nachbarschaft, Rotation, Heap | MUST | `erfüllt` | mobile-positioning-navigation | `IndoorGraph.swift` (`BinaryHeap`). `poi` blockiert dort, anders als in der Spec (OP-10). |
+| FR-055 | Reroute-Regeln | Abweichung > 4,0 m für 2,5 s löst neue Route aus | MUST | `erfüllt` | mobile-positioning-navigation | `StabilizedNavigationConfig.swift`. Geändert 2026-12: früher 8 m / 6 s / 20 s Cooldown; Cooldown im Code nicht gefunden. Offen: `add-reroute-on-deviation`. |
+| FR-056 | Listenverwaltung | ≥ 1 Liste, Anlegen/Umbenennen/Löschen | MUST | `erfüllt` | mobile-shopping-lists | `ShoppingListManager`, `ShoppingPersistence` |
+| FR-057 | Tour-Lebenszyklus & Fortschritt | mengenbasiert; Planung nächster Nachbar + 2-opt | MUST | `erfüllt` | mobile-shopping-lists | `ShoppingSessionManager`, `K/IndooroNavigation/TourPlanner.swift` |
+| FR-058 | Teilen mit Mengen | Kopie / Aus Liste senden | SHOULD | `erfüllt` | mobile-shopping-lists | `ShoppingListManager.swift` |
+| FR-059 | Import & Merge | neue Liste oder Zusammenführen, Versionsprüfung | SHOULD | `erfüllt` | mobile-shopping-lists | `ShoppingTransferService.swift` |
+| FR-060 | AR-Routenvorschau | begrenzte Marker, Tracking-Hinweise, Neu ausrichten | COULD | `nur Profil full` | mobile-ar-navigation | `A/AR/*`, `SettingsSheet.swift`; ARKit-Verhalten nur am Gerät prüfbar |
 
 ### 5.2 Upsell (FR-061 – FR-070)
 
-| ID | Titel | Beschreibung | Prio | Status | OpenSpec |
-| --- | --- | --- | --- | --- | --- |
-| FR-061 | Plan pro Station | Opportunities je Stopp bzw. ungelöstem Artikel | SHOULD | 🔵 | mobile-upsell-suggestions |
-| FR-062 | Nur Katalogprodukte | KI rankt nur Backend-Kandidaten, IDs validiert | MUST | 🔵 | mobile-upsell-suggestions, mobile-upsell-quality-gates |
-| FR-063 | AI-first, leerer Fallback | keine deterministischen Rateversuche | MUST | 🔵 | mobile-upsell-quality-gates |
-| FR-064 | Keine Varianten-Vorschläge | gleiche Produktklasse wird verworfen | MUST | 🔵 (0/135 Tasks) | mobile-upsell-quality-control |
-| FR-065 | Idempotente Opportunities | behandelte Gelegenheiten nicht erneut planen | MUST | 🔵 | mobile-upsell-quality-control |
-| FR-066 | Throttling | 3/Prompt, 10/Session, 8 s Abstand | MUST | ✅ | mobile-upsell-suggestions |
-| FR-067 | Telemetrie ohne Tracking | Events ohne Identität | MUST | ✅ | mobile-upsell-suggestions |
-| FR-068 | Store-Tap-Gating | Plan-Preload erst nach manueller Filialwahl | SHOULD | ✅ | ios-store-map-experience |
-| FR-069 | Rate Limit | 429 bei Missbrauch | SHOULD | ⚪ | Change C |
-| FR-070 | Schlüssel nur serverseitig | OpenAI-Key nie im Client | MUST | ✅ | mobile-upsell-suggestions, Change C |
+Backend-KI ist standardmäßig aus (`openai.upsell.enabled=false`). Die App zeigt Vorschläge nur im Profil `full`.
+
+| ID | Titel | Beschreibung | Prio | Stand | OpenSpec | Nachweis / Anmerkung |
+| --- | --- | --- | --- | --- | --- | --- |
+| FR-061 | Plan pro Station | Opportunities je Stopp bzw. ungelöstem Artikel | SHOULD | `nur Profil full` | mobile-upsell-suggestions | `MobileUpsellResource` `/plan`; `UpsellModel` |
+| FR-062 | Nur Katalogprodukte | KI rankt nur Backend-Kandidaten, IDs validiert | MUST | `umgesetzt, ungeprüft` | mobile-upsell-suggestions, mobile-upsell-quality-gates | `UpsellSuggestionService` (`upsell.max-candidates=150`); ID-Validierung ungeprüft |
+| FR-063 | AI-first, leerer Fallback | keine deterministischen Rateversuche | MUST | `teilweise` | mobile-upsell-quality-gates | Code liefert bei nicht erreichbarer OpenAI deterministische `fallback`-Vorschläge; die Spec verlangt leere Liste. Siehe OP-08. |
+| FR-064 | Keine Varianten-Vorschläge | gleiche Produktklasse wird verworfen | MUST | `erfüllt` | mobile-upsell-quality-control | `UpsellSuggestionService` (`ProductClassification`) |
+| FR-065 | Idempotente Opportunities | behandelte Gelegenheiten nicht erneut planen | MUST | `nur Profil full` | mobile-upsell-quality-control | `UpsellModel`; Verhalten ungeprüft |
+| FR-066 | Throttling | 3/Prompt, 10/Session, 8 s Abstand | MUST | `nur Profil full` | mobile-upsell-suggestions | `max-suggestions=3` im Backend; 10/Session und 8 s im Client ungeprüft |
+| FR-067 | Telemetrie ohne Tracking | Events ohne Kunden-Identität | MUST | `erfüllt` | mobile-upsell-suggestions | `UpsellEventEntity`, V11. Gespeichert wird ein gehashter `session_hash`; „ohne jede Kennung“ gilt nicht. |
+| FR-068 | Store-Tap-Gating | Plan-Preload erst nach manueller Filialwahl | SHOULD | `nur Profil full` | ios-store-map-experience | `UpsellModel.authorizePlanPreloading`; ungeprüft |
+| FR-069 | Rate Limit | 429 bei Missbrauch (20 Anfragen / 600 s) | SHOULD | `teilweise` | mobile-upsell-suggestions | `B/config/MobileRateLimitFilter.java`. Schlüssel ist der erste `X-Forwarded-For`-Wert und vom Client steuerbar; der Limiter ist umgehbar (OP-11). |
+| FR-070 | Schlüssel nur serverseitig | OpenAI-Key nie im Client | MUST | `erfüllt` | mobile-upsell-suggestions | `application.properties` (Umgebungsvariable); kein Schlüssel in `A/` |
 
 ### 5.3 Backend, Katalog, Layout (FR-071 – FR-090)
 
-| ID | Titel | Beschreibung | Prio | Status | OpenSpec |
-| --- | --- | --- | --- | --- | --- |
-| FR-071 | Mobile Store-Liste | aktive Filialen mit Adresse/Koordinaten | MUST | ✅ | mobile-store-detection |
-| FR-072 | Beacon-Identitäten | normalisiert, dedupliziert, nur aktive | MUST | ✅ | mobile-store-detection |
-| FR-073 | Store per Beacon | UUID (+Major/Minor), nur aktive Zuordnung | MUST | ✅ | mobile-store-detection |
-| FR-074 | Aktuelles Filial-Layout | anonym, mit `fallback`-Flag | MUST | ✅ | store-layout-management |
-| FR-075 | Produktsuche | OpenSearch, fuzzy, begrenzt, store-aware | MUST | ✅ | product-catalog-search |
-| FR-076 | Kategorien | Liste, Lookup per Code | SHOULD | ✅ | product-catalog-search |
-| FR-077 | Rezept-API mobil | Liste, Suche, Detail, Mapping | MUST | 🔵 | recipe-catalog-shopping |
-| FR-078 | Upsell-API | plan, suggestions, events, dismiss | SHOULD | 🔵 | mobile-upsell-suggestions |
-| FR-079 | Layout-Versionierung | Draft/Active/Archived, ein aktives je Filiale | MUST | ✅ | store-layout-management |
-| FR-080 | Legacy-Global-Layout | GET anonym, POST nur Admin | MUST | 🟡 (POST anonym) | Change D |
-| FR-081 | Katalogpflege | Produkt-/Kategorie-Upsert, Bulk | MUST | ✅ | catalog-maintenance-operations |
-| FR-082 | Index-Verwaltung | Anlegen/Löschen nur Admin | MUST | 🟡 (nur authentifiziert) | Change D |
-| FR-083 | PDF-Konvertierung/Export | nur Admin, 10 MB | SHOULD | 🟡 (anonym) | Change D |
-| FR-084 | Produktiver PDF-Import | validiert, auditierbar, atomar | COULD | ⚪ | pdf-catalog-import |
-| FR-085 | OpenAPI-Vertrag | exportiert, versioniert, CI-geprüft | SHOULD | ⚪ | Change C |
+| ID | Titel | Beschreibung | Prio | Stand | OpenSpec | Nachweis / Anmerkung |
+| --- | --- | --- | --- | --- | --- | --- |
+| FR-071 | Mobile Store-Liste | aktive, freigegebene Filialen mit Adresse/Koordinaten | MUST | `erfüllt` | mobile-store-detection | `B/admin/service/MobileStoreService.java` (filtert `released = true`) |
+| FR-072 | Beacon-Identitäten | normalisiert, dedupliziert, nur aktive | MUST | `erfüllt` | mobile-store-detection | `B/resource/mobile/MobileStoreResource.java` |
+| FR-073 | Store per Beacon | UUID (+Major/Minor), nur aktive Zuordnung | MUST | `erfüllt` | mobile-store-detection | `MobileStoreService.findStoreByBeacon`; prüft `released` nicht, siehe FR-112 |
+| FR-074 | Aktuelles Filial-Layout | anonym, mit `fallback`-Flag und ETag | MUST | `erfüllt` | store-layout-management | `MobileStoreService.getCurrentLayoutWithEtag`, `LayoutEtag`; prüft `released` nicht, siehe FR-112 |
+| FR-075 | Produktsuche | OpenSearch, fuzzy, begrenzt, store-aware | MUST | `erfüllt` | product-catalog-search | `ProductResource` `/search`, `OpenSearchService` |
+| FR-076 | Kategorien | Liste, Lookup per Code | SHOULD | `erfüllt` | product-catalog-search | `CategoryResource` |
+| FR-077 | Rezept-API mobil | Liste, Suche, Detail, Mapping | MUST | `erfüllt` | recipe-catalog-shopping | `B/resource/mobile/MobileRecipeResource.java` |
+| FR-078 | Upsell-API | plan, suggestions, events, dismiss | SHOULD | `erfüllt` | mobile-upsell-suggestions | `MobileUpsellResource` |
+| FR-079 | Layout-Versionierung | Draft/Active/Archived, ein aktives je Filiale | MUST | `erfüllt` | store-layout-management | `StoreLayoutAdminService`; explizites `activate:false` erzeugt DRAFT, auch für die erste Version. Veröffentlichung siehe FR-115. |
+| FR-080 | Legacy-Global-Layout | GET anonym, POST nur Admin | MUST | `erfüllt` | store-layout-management | `LayoutResource` (`@RolesAllowed("admin")`); früher 🟡, behoben |
+| FR-081 | Katalogpflege | Produkt-/Kategorie-Upsert, Bulk | MUST | `erfüllt` | catalog-maintenance-operations | `ProductResource` `/bulk`, `AdminProductResource` |
+| FR-082 | Index-Verwaltung | Anlegen/Löschen nur Admin | MUST | `umgesetzt, ungeprüft` | catalog-maintenance-operations | `AdminResource` (`@RolesAllowed("admin")`); Endpunkt-Zuordnung nicht einzeln geprüft |
+| FR-083 | PDF-Konvertierung/Export | nur Admin, 10 MB | SHOULD | `umgesetzt, ungeprüft` | pdf-catalog-import | `ImportResource`, `ExportResource` (admin); 10-MB-Konstante ungeprüft |
+| FR-084 | Produktiver PDF-Import | validiert, auditierbar, atomar | COULD | `erfüllt` | pdf-catalog-import | `BelegplanImportResource`, V22, `U/BelegplanImportPanel.tsx`; atomar über Import-Sitzung (FR-126) |
+| FR-085 | OpenAPI-Vertrag | exportiert, versioniert, CI-geprüft | SHOULD | `erfüllt` | shared-api | `api/openapi/indooro-mobile.yaml`, `.github/workflows/ci.yaml` (oasdiff) |
 
 ### 5.4 Admin-Plattform und Betrieb (FR-091 – FR-110)
 
-| ID | Titel | Beschreibung | Prio | Status | OpenSpec |
-| --- | --- | --- | --- | --- | --- |
-| FR-091 | Login/Logout | Keycloak OIDC, `/admin/*` geschützt | MUST | ✅ | admin-authentication |
-| FR-092 | Rollen & Scopes | admin / region-manager / store-manager über `sub` | MUST | ✅ | admin-role-access-control |
-| FR-093 | Regionen | anlegen, bearbeiten, archivieren | MUST | ✅ | admin-platform-management |
-| FR-094 | Filialen | CRUD, Koordinaten, Detail mit Audit/Beacons/Layouts | MUST | ✅ | admin-platform-management |
-| FR-095 | Beacons | CRUD, Bulk, frei/zugeordnet, Assign/Release | MUST | ✅ | admin-platform-management |
-| FR-096 | Layout-Editor | Werkzeuge, Canvas, Inspector, Versionen, Aktivieren | MUST | ✅ | store-layout-management, 🔵 redesign |
-| FR-097 | Produkte (Admin) | Liste, Upsert, Löschen | MUST | ✅ | admin-platform-management |
-| FR-098 | Rezepte (Admin) | CRUD, Zutaten, Schritte, Tags, Publish/Archive | MUST | 🔵 | admin-platform-management (Change) |
-| FR-099 | Produkt-Mapping-Auswahl | Combobox mit echter `productId` | MUST | 🔵 | admin-recipe-product-mapping-selection |
-| FR-100 | Audit- & Fehler-Logs | nur Admin | MUST | ✅ | admin-platform-management |
-| FR-101 | Mehrseitige Admin-UI | echte Unterseiten, rollenabhängige Navigation | SHOULD | 🔵 | split-admin-platform-pages |
-| FR-102 | accessAngle-Semantik | Zugangsseite im Editor definieren und im Routing nutzen | SHOULD | ⚪ | Roadmap P2-06 |
-| FR-103 | Lokaler Stack | Keycloak + OpenSearch via Compose, Postgres lokal | MUST | ✅ | deployment-operations |
-| FR-104 | LeoCloud-Deployment | Namespace, Manifeste, Rollout | MUST | ✅ | deployment-operations |
-| FR-105 | Coverage-Report | JaCoCo HTML/XML | SHOULD | 🔵 | backend-test-coverage-reporting |
-| FR-106 | iOS-CI | Build + Tests | SHOULD | ⚪ | Change C |
-| FR-107 | Sichere Prod-Defaults | kein Default-Secret, CORS-Liste | MUST | ⚪ | Change D |
-| FR-108 | Kunden-Web | Kompatibilitätsoberfläche, anonym | COULD | ✅ | customer-web-experience |
+FR-109 und FR-110 sind nicht vergeben. Neue Anforderungen beginnen bei FR-111.
+
+| ID | Titel | Beschreibung | Prio | Stand | OpenSpec | Nachweis / Anmerkung |
+| --- | --- | --- | --- | --- | --- | --- |
+| FR-091 | Login/Logout | Keycloak OIDC, `/admin/*` geschützt | MUST | `erfüllt` | admin-authentication | `application.properties` |
+| FR-092 | Rollen & Scopes | `admin`, `region-manager`, `store-manager`, `store-editor`, `store-viewer` über `sub` | MUST | `erfüllt` | admin-role-access-control | `B/admin/service/AdminRole.java`. Geändert 2026-12: fünf statt drei Rollen (siehe FR-119). |
+| FR-093 | Regionen | anlegen, bearbeiten, archivieren | MUST | `erfüllt` | admin-platform-management | `RegionAdminResource`; Schreiben nur `admin`, `region-manager` liest |
+| FR-094 | Filialen | CRUD, Koordinaten, Detail mit Audit/Beacons/Layouts, Freigabe | MUST | `erfüllt` | admin-platform-management | `StoreAdminResource` |
+| FR-095 | Beacons | CRUD, Bulk, frei/zugeordnet, Assign/Release | MUST | `erfüllt` | admin-platform-management | `BeaconAdminResource`, `U/BeaconInventoryImport.tsx` |
+| FR-096 | Layout-Editor | Werkzeuge, Canvas, Inspector, Versionen, Veröffentlichen | MUST | `erfüllt` | store-layout-management | `U/editor/LayoutEditor.tsx`. React-Editor nur mit `?storeId=`, sonst `LegacyEditorRoute`. Geändert 2026-12: „Aktivieren“ heißt „Veröffentlichen“ (FR-115). |
+| FR-097 | Produkte (Admin) | Liste, Upsert, Löschen | MUST | `erfüllt` | admin-platform-management | `AdminProductResource`, `U/ProductsPage.tsx` |
+| FR-098 | Rezepte (Admin) | CRUD, Zutaten, Schritte, Tags, Publish/Archive | MUST | `erfüllt` | admin-platform-management | `AdminRecipeResource`, `U/RecipesPage.tsx` |
+| FR-099 | Produkt-Mapping-Auswahl | Combobox mit echter `productId` | MUST | `umgesetzt, ungeprüft` | admin-recipe-product-mapping-selection | `U/RecipesPage.tsx` sendet `productId`; Combobox-UI ungeprüft |
+| FR-100 | Änderungsprotokoll und Fehler-Logs | Änderungsprotokoll: `admin` alles, `region-manager`/`store-manager` ihren Scope; Fehler-Logs nur `admin` | MUST | `erfüllt` | admin-platform-management | `AuditEventResource`, `ErrorLogResource`. Geändert 2026-12: früher „nur Admin“. Details FR-121. |
+| FR-101 | Mehrseitige Admin-UI | echte Unterseiten, rollenabhängige Navigation, React-SPA unter `/admin/next/` | SHOULD | `erfüllt` | admin-dashboard, admin-ui-bundle-gate | `U/main.tsx`, `U/routes.ts`. Geändert 2026-12: statt statischem HTML/JS; Legacy nur mit `?legacy=1`. |
+| FR-102 | accessAngle-Semantik | Zugangsseite im Editor definieren und im Routing nutzen | SHOULD | `teilweise` | store-layout-management | Editor-Feld `U/editor/LayoutEditor.tsx` (Default 90). Kein `accessAngle` in `A/` oder `K/`; Routing ignoriert es (OP-01). |
+| FR-103 | Lokaler Stack | Keycloak + OpenSearch via Compose, Postgres lokal | MUST | `umgesetzt, ungeprüft` | local-dev-stack | `docker-compose.yml`; Lauf nicht geprüft |
+| FR-104 | LeoCloud-Deployment | Namespace, Manifeste, Rollout | MUST | `umgesetzt, ungeprüft` | deployment-operations | `k8s/backend.yaml` (Image `340d234`), Rollout in `docs/engineering/ABSCHLUSS.md`; kein automatischer Test. Live-Keycloak weicht vom Manifest ab. |
+| FR-105 | Coverage-Report | JaCoCo HTML/XML | SHOULD | `erfüllt` | backend-test-coverage-reporting | `backend/indooro_server/pom.xml` |
+| FR-106 | iOS-CI | Build + Tests | SHOULD | `erfüllt` | ios-client-architecture | `.github/workflows/ios.yaml`, `swift-linux.yaml` |
+| FR-107 | Sichere Prod-Defaults | kein Default-Secret, CORS-Liste | MUST | `erfüllt` | backend-core | `application.properties`: CORS-Liste per Umgebung; OIDC-Secret nur im Profil `%dev` mit Default |
+| FR-108 | Kunden-Web | Kompatibilitätsoberfläche, anonym | COULD | `umgesetzt, ungeprüft` | customer-web-experience | `…/META-INF/resources/customer/`; Anbindung nicht geprüft |
 
 ### 5.5 Nicht-Ziele
 
-| ID | Nicht-Ziel | Quelle |
-| --- | --- | --- |
-| NG-01 | Serverseitige Speicherung von Kundenpositionen / Live-Tracking | project-overview, mobile-store-detection |
-| NG-02 | Kundenkonten, Login in der App, Listen-Sync über Geräte | mobile-shopping-lists |
-| NG-03 | Android-App | mobile-positioning-navigation |
-| NG-04 | Mehrstöckige Filialen | store-layout-management |
-| NG-05 | Turn-by-Turn-Sprachansagen | mobile-positioning-navigation |
-| NG-06 | Marketing-/Kaufanalysen, personalisierte Werbung | project-overview |
-| NG-07 | Live-Bestand aus ERP/Kasse | project-overview |
-| NG-08 | Push-Benachrichtigungen, Hintergrund-BLE | Blueprint ADR-008 |
+| ID | Nicht-Ziel | Quelle | Stand | Nachweis / Anmerkung |
+| --- | --- | --- | --- | --- |
+| NG-01 | Serverseitige Speicherung von Kundenpositionen / Live-Tracking | project-overview, mobile-store-detection | `erfüllt` | Server speichert keine Positionen. Die App ortet fortlaufend auf dem Gerät, siehe 5.6. |
+| NG-02 | Kundenkonten, Login in der App, Listen-Sync über Geräte | mobile-shopping-lists | `erfüllt` | kein Code. Geparkte Changes `add-shopping-list-sync-api`, `add-ios-shopping-list-sync-client` würden das verletzen. |
+| NG-03 | Android-App | mobile-positioning-navigation | `erfüllt` | `android/` enthält nur Dokumente |
+| NG-04 | Mehrstöckige Filialen | store-layout-management | `erfüllt` | Spec schließt es aus |
+| NG-05 | Turn-by-Turn-Sprachansagen | mobile-positioning-navigation | `erfüllt` | Guidance-Modell und Scheduler in `K/IndooroNavigation` sind nicht in die App verdrahtet; keine Sprachausgabe in `A/` |
+| NG-06 | Marketing-/Kaufanalysen, personalisierte Werbung | project-overview | `teilweise` | Angebote (FR-122) und Upsell-Events (FR-067) existieren; Pfadanalyse ist nur geplant. Siehe 5.6. |
+| NG-07 | Live-Bestand aus ERP/Kasse | project-overview | `erfüllt` | Verfügbarkeit wird manuell gepflegt (FR-127) |
+| NG-08 | Push-Benachrichtigungen, Hintergrund-BLE | Blueprint ADR-008 | `erfüllt` | kein `UNNotification`, kein `UIBackgroundModes` in `A/` |
+
+### 5.6 Abweichungen vom Projektauftrag
+
+Nicht-Ziele im Projektauftrag (`README.md`): (1) Live-Tracking der Nutzerbewegungen, nur Startpunkt + Zielroute; (2) komplexe Kundenprofile oder Benutzerkonten; (3) Marketing- oder Verkaufsdatenanalyse; (4) App zum bloßen Bummeln ohne Ziel. Die folgende Tabelle zeigt, wo das Produkt darüber hinausgeht. Das Team entscheidet; dieses FSD legt nichts fest.
+
+| Nr. | Auftrag | Heutiges Produkt | Offene Entscheidung |
+| --- | --- | --- | --- |
+| A1 | „Kein Live-Tracking, nur Startpunkt + Zielroute“ | Die App ortet fortlaufend auf dem Gerät (`PositioningPipeline`), plant bei Abweichung neu und führt eine Mehrstopp-Tour. Nichts geht an den Server (NG-01 gilt). Ortung ist beim Start aus. | README-Wortlaut anpassen oder Funktion zurückbauen |
+| A2 | „Keine Marketing-/Verkaufsdatenanalyse“ | Angebote mit Platzierungen (FR-122) und Upsell-Events `shown/accepted/dismissed` mit gehashter Session (FR-067). | Umfang als zulässig erklären oder begrenzen |
+| A3 | wie A2 | Geparkte Changes `add-anonymous-path-analytics`, `add-app-path-analytics-collector`, `add-admin-path-heatmap-page`: Pfadanalyse mit Heatmap. Kein Code. Klarster Bruch mit dem Auftrag, falls gebaut. | bauen oder streichen |
+| A4 | „Keine Benutzerkonten“ | Geparkte Changes `add-shopping-list-sync-api`, `add-ios-shopping-list-sync-client`: Serverkopie von Listen. Kein Code. | bauen oder streichen |
+| A5 | „Kein Bummeln ohne Ziel“ | Filial-Übersicht, Kategorie-Browse (FR-022) und Rezepte (`full`) sind explorativ. Schwache Abweichung. | hinnehmen |
+| A6 | „Einfaches Backend / einfacher Editor“ | Freigabe, Readiness, Änderungsprotokoll, fünf Rollen, Aufbewahrung, Importe. Kein Nicht-Ziel, aber Umfang weit über „einfach“. | Umfang bestätigen |
+
+### 5.7 Filial-Freigabe und Readiness (FR-111 – FR-114)
+
+| ID | Titel | Beschreibung | Prio | Stand | OpenSpec | Nachweis / Anmerkung |
+| --- | --- | --- | --- | --- | --- | --- |
+| FR-111 | Filial-Freigabe und Widerruf | Ein Admin gibt eine Filiale frei und kann die Freigabe widerrufen. `StoreEntity.released` steht standardmäßig auf `true`. | MUST | `umgesetzt, ungeprüft` | keine Capability (aktiver Change `add-store-release-gate`, 9/10 Aufgaben) | `B/resource/admin/StoreAdminResource.java` (`/release`, `/withdraw`), V20 |
+| FR-112 | Freigabe in allen Mobile-Endpunkten | Eine nicht freigegebene Filiale ist für die Kunden-App unerreichbar: Liste, Beacon-Suche, Layout, Angebote, Offline-Paket, Routenreihenfolge. | MUST | `teilweise` | keine Capability | Nur Store-Liste (`MobileStoreService`) und Angebote filtern `released`. Beacon-Suche, Layout, Offline-Paket und `route-order` prüfen es nicht. Siehe OP-06. |
+| FR-113 | Freigabe nur bei grüner Readiness | Eine Filiale SOLL nur freigegeben werden, wenn die Readiness-Prüfung bestanden ist. | SHOULD | `offen` | keine Capability (Changes `add-staged-store-readiness`) | Freigabe verlangt kein Readiness-Ergebnis. Siehe OP-06. |
+| FR-114 | Einrichtungs-Checkliste | Je Filiale zeigt die Admin-UI Grundriss, Eingang, Beacons und Produkte mit Regal; eine Übersicht listet alle Filialen. | SHOULD | `umgesetzt, ungeprüft` | keine Capability (Changes `add-store-setup-checklist`, `add-store-list-readiness-overview`) | `StoreReadinessResource`, `U/ReadinessPage.tsx`, `U/StoreSetupSection.tsx`, V19 |
+
+### 5.8 Layout-Veröffentlichung und Editor (FR-115 – FR-118)
+
+| ID | Titel | Beschreibung | Prio | Stand | OpenSpec | Nachweis / Anmerkung |
+| --- | --- | --- | --- | --- | --- | --- |
+| FR-115 | Entwurf, Veröffentlichung, Rollback | Layout-Änderungen werden als Entwurf gespeichert und getrennt veröffentlicht. Veröffentlichungen sind nachvollziehbar und zurückrollbar. | MUST | `umgesetzt, ungeprüft` | store-layout-management | `StoreLayoutAdminResource` (`GET /publications`, `POST /versions/{id}/restore`), V25 `layout_publications`. Zusätzlich muss die Filiale freigegeben sein (FR-111). |
+| FR-116 | Editor-Werkzeuge | Mehrfachauswahl, Vorlagen, Undo/Redo, Autosave, Routenvorschau, Erreichbarkeitsprüfung | SHOULD | `umgesetzt, ungeprüft` | store-layout-management, beacon-placement-planning | `U/editor/` (`TemplatePanel`, `RoutePreviewPanel`, `ReachabilityPanel`, `LocalDraftController`); Frontend-Tests in `U/` |
+| FR-117 | Grundriss als Unterlage | Bild/PDF/Vektor als kalibrierter Hintergrund; Vektorplan importierbar | SHOULD | `umgesetzt, ungeprüft` | editor-floorplan-underlay | `StoreLayoutUnderlayResource`, V15, `U/editor/FloorplanImportPanel.tsx`, `PlanReviewPanel.tsx`. Vektorimport hat keine eigene Capability. |
+| FR-118 | Beacon-Inventar und Platzierungsplanung | Beacon-Inventar per CSV importieren; Platzierung planen und prüfen (Abdeckung) | SHOULD | `umgesetzt, ungeprüft` | beacon-placement-planning | `B/admin/service/BeaconInventoryPlanner.java`, `U/BeaconInventoryImport.tsx`, `U/editor/CoveragePanel.tsx` |
+
+### 5.9 Rollen und Zugriffszuweisungen (FR-119 – FR-120)
+
+| ID | Titel | Beschreibung | Prio | Stand | OpenSpec | Nachweis / Anmerkung |
+| --- | --- | --- | --- | --- | --- | --- |
+| FR-119 | Rollen `store-editor` und `store-viewer` | `store-editor` schreibt in einer Filiale, `store-viewer` liest nur. Beides wird serverseitig durchgesetzt. | MUST | `umgesetzt, ungeprüft` | admin-role-access-control | `AdminRole.java`, V27, `U/routes.ts`; aktiver Change `hide-write-controls-for-store-viewer-on-beacons-and-products-pages` für UI-Schreibknöpfe |
+| FR-120 | Zugriffszuweisungen | Admins verwalten Zugänge (Subject → Rolle/Scope) und deaktivieren sie. | SHOULD | `umgesetzt, ungeprüft` | admin-role-access-control | `AccessAssignmentResource`, `U/AccessAssignmentsPage.tsx` |
+
+### 5.10 Änderungsprotokoll (FR-121)
+
+| ID | Titel | Beschreibung | Prio | Stand | OpenSpec | Nachweis / Anmerkung |
+| --- | --- | --- | --- | --- | --- | --- |
+| FR-121 | Unveränderliches Änderungsprotokoll | Admin-Änderungen stehen in einem unveränderlichen, nach Scope filterbaren Protokoll. Ein Eintrag lässt sich nicht ändern oder löschen. | MUST | `umgesetzt, ungeprüft` | admin-platform-management | `AuditEventResource`, V28 (append-only), `U/AuditLogPage.tsx`; aktiver Change `audit-beacon-moves-between-stores` |
+
+### 5.11 Angebote (FR-122 – FR-123)
+
+| ID | Titel | Beschreibung | Prio | Stand | OpenSpec | Nachweis / Anmerkung |
+| --- | --- | --- | --- | --- | --- | --- |
+| FR-122 | Angebote pflegen | Marktleitung pflegt Angebote und Platzierungen; die Mobile-API liefert nur Angebote freigegebener Filialen. | SHOULD | `umgesetzt, ungeprüft` | store-offers | `StoreOfferAdminResource`, `MobileOfferResource`, V26, `U/OffersPage.tsx` |
+| FR-123 | Angebot als Zwischenstopp | Die App bietet ein Angebot als Zwischenstopp in der Route an. | COULD | `nicht verdrahtet` | store-offers | `K/IndooroNetworking/StoreOffersEndpoint.swift`, `K/IndooroModels/OfferStopRules.swift`; kein Aufruf aus `A/`. Aktiver Change `add-ios-offer-stop-in-route`. |
+
+### 5.12 Offline-Paket (FR-124 – FR-125)
+
+| ID | Titel | Beschreibung | Prio | Stand | OpenSpec | Nachweis / Anmerkung |
+| --- | --- | --- | --- | --- | --- | --- |
+| FR-124 | Offline-Paket im Backend | Das Backend liefert je Filiale ein Paket (Manifest + Teile). | SHOULD | `umgesetzt, ungeprüft` | mobile-offline-store-package | `MobileOfflinePackageResource`; prüft `released` nicht (FR-112) |
+| FR-125 | Offline-Paket in der App | Die App lädt das Paket und erkennt Filialen offline. | SHOULD | `nicht verdrahtet` | mobile-offline-store-package | `K/IndooroOfflinePackage` ist nicht in die App gelinkt. Aktive Changes `add-ios-offline-store-package-client`, `add-ios-offline-store-detection-from-stored-packages`. |
+
+### 5.13 Katalog, Verfügbarkeit, Route (FR-126 – FR-130)
+
+| ID | Titel | Beschreibung | Prio | Stand | OpenSpec | Nachweis / Anmerkung |
+| --- | --- | --- | --- | --- | --- | --- |
+| FR-126 | Katalog-Import als Sitzung | Import läuft als Sitzung mit Vorschau, Anwenden und Rollback. | MUST | `umgesetzt, ungeprüft` | catalog-maintenance-operations | `CatalogImportSessionResource`, V21, `U/CatalogImportSessionPanel.tsx` |
+| FR-127 | Verfügbarkeit und Umlagerung | Produkte bilden Verfügbarkeit und Umlagerung ab. Nicht verfügbare Produkte werden nicht geroutet. | SHOULD | `umgesetzt, ungeprüft` | catalog-maintenance-operations | `AdminProductAvailabilityResource`, `B/service/ProductAvailability.java`, `U/ProductAvailabilityDialog.tsx`; Routing-Seite in der App ungeprüft |
+| FR-128 | Suche mit Komposita und Produktschlüsseln | Die Suche versteht zusammengesetzte Wörter; Produkte haben stabile Schlüssel. | SHOULD | `umgesetzt, ungeprüft` | product-catalog-search | `CompoundQuerySplitter`, `ProductKeys`, `ProductKeyIndex` |
+| FR-129 | Serverseitige Stoppreihenfolge | Das Backend bietet eine optimierte Reihenfolge der Stopps. | COULD | `nicht verdrahtet` | shopping-route-order | `MobileRouteResource` (`/route-order`); die App plant selbst mit `TourPlanner` und ruft den Endpunkt nicht auf |
+| FR-130 | Listen-Aktualisierung per IDs | Die App aktualisiert Produktdaten einer Liste per `/api/products/by-ids`. | COULD | `nicht verdrahtet` | store-offers, shared-api | `ProductsByIdsEndpoint`, `ShoppingListRefreshCoordinator` (Tests vorhanden), kein Aufruf aus `A/`. Aktiver Change `add-shopper-list-refresh-by-ids`. |
+
+### 5.14 QR-Anker (FR-131 – FR-132)
+
+| ID | Titel | Beschreibung | Prio | Stand | OpenSpec | Nachweis / Anmerkung |
+| --- | --- | --- | --- | --- | --- | --- |
+| FR-131 | QR-Anker setzt Position | Ein gescannter QR-Anker setzt die Position und kalibriert. | SHOULD | `umgesetzt, ungeprüft` | qr-anchor-positioning | `A/Views/Scan/AnchorScannerView.swift`, `StoreMapPage.swift`; Kamera nur am Gerät prüfbar |
+| FR-132 | Anker im Admin druckbar | Anker lassen sich im Admin drucken. | COULD | `umgesetzt, ungeprüft` | qr-anchor-positioning | `U/AnchorPrintPage.tsx`, `U/anchors.ts` (Tests `U/anchors.test.ts`) |
+
+### 5.15 Ortungsstrategien und Guidance (FR-133 – FR-137)
+
+| ID | Titel | Beschreibung | Prio | Stand | OpenSpec | Nachweis / Anmerkung |
+| --- | --- | --- | --- | --- | --- | --- |
+| FR-133 | Austauschbare Positionierungsverfahren | Verfahren sind über eine Registry austauschbar. In Release-Builds ist nur `trilateration` erreichbar; `gridBayes` nur in DEBUG. | MUST | `erfüllt` | positioning-strategy, mobile-positioning-navigation | `K/IndooroNavigation/PositioningStrategyRegistry.swift`, `GridBayes/`, Tests `GridBayes*Tests`; weitere Verfahren siehe 4.4 (kein Code) |
+| FR-134 | Ortung beim Start aus | Beim Start ist die Ortung aus („Ohne Ortung“). Der Nutzer schaltet „Mit Ortung“ ein. | MUST | `umgesetzt, ungeprüft` | mobile-positioning-navigation | `BeaconManager.trackingMode = .debugNoBeacons`, `SettingsSheet.swift`; UI-Test nicht benannt |
+| FR-135 | Richtungsanweisungen mit Banner | Die App zeigt Richtungsanweisungen (Guidance) als Banner. | COULD | `nicht verdrahtet` | keine Capability | `K/IndooroNavigation/GuidanceInstructions.swift` (Tests vorhanden); `GuidanceBannerView` nur in der eigenen Preview. Aktive Changes `add-guidance-instructions-model`, `add-ios-guidance-banner-ui`. |
+| FR-136 | Positionsqualität und Halo | Die App zeigt Qualität der Position als Halo/Anzeige. | COULD | `nicht verdrahtet` | mobile-positioning-navigation | Zustand wird veröffentlicht, keine View liest ihn. Aktiver Change `add-positioning-quality-indicator`. |
+| FR-137 | Geräte-RSSI-Offsets und Filial-Eintritt | Geräteabhängige RSSI-Offsets und `StoreEntryTracker` verbessern Ortung und Eintrittserkennung. | COULD | `nicht verdrahtet` | positioning-strategy | `DeviceRSSIOffsetEstimator` (nur CLI), `StoreEntryTracker`; kein Aufruf aus der App. Aktive Changes `add-device-rssi-offset-calibration`, `add-store-entrance-detection`. |
+
+### 5.16 Feature-Profil (FR-138 – FR-139)
+
+| ID | Titel | Beschreibung | Prio | Stand | OpenSpec | Nachweis / Anmerkung |
+| --- | --- | --- | --- | --- | --- | --- |
+| FR-138 | Feature-Profil `pilot`/`full` | Die App kennt ein Profil, das Rezepte, Upsell, AR und automatischen Filialwechsel schaltet. Ausgeliefert wird `pilot`. | MUST | `erfüllt` | ios-client-architecture | `A/App/AppEnvironment.swift` (`allowsExtendedFeatures`), `A/Info.plist` (`IndooroFeatureProfile`); Profil-Parsing wird in `MCindooroAppTests` getestet. Offene Produktfrage: OP-07. |
+| FR-139 | Pilot: Filiale nur vorschlagen | Im Profil `pilot` schlägt ein Beacon-Treffer die Filiale nur vor („Filiale erkannt – öffnen?“). Das Layout lädt erst nach Bestätigung. | MUST | `umgesetzt, ungeprüft` | mobile-store-detection | `BeaconManager.swift`, Alert in `ContentView.swift`. Ersetzt FR-045 im Profil `pilot`. |
+
+### 5.17 Studienmodus (FR-140)
+
+| ID | Titel | Beschreibung | Prio | Stand | OpenSpec | Nachweis / Anmerkung |
+| --- | --- | --- | --- | --- | --- | --- |
+| FR-140 | Studiensitzungen mit anonymem Export | Die Testleitung fährt Studiensitzungen; Aufzeichnungen sind anonym und als CSV/JSONL exportierbar. Aufzeichnung und Export bleiben lokal. | SHOULD | `umgesetzt, ungeprüft` | pilot-study-mode, pilot-evaluation, recording-anonymisation | `A/Managers/StudySessionStore.swift`, `A/Views/Study/StudySessionView.swift`, `A/Utilities/NavigationRecorder.swift`; Format-Tests in `MCindooroAppTests` (Spec `ios-client-architecture`) |
+
+### 5.18 Datenaufbewahrung (FR-141)
+
+| ID | Titel | Beschreibung | Prio | Stand | OpenSpec | Nachweis / Anmerkung |
+| --- | --- | --- | --- | --- | --- | --- |
+| FR-141 | Aufbewahrung und Löschfristen | Der Betrieb steuert Aufbewahrung und Löschfristen für Protokolle, Events und alte Layout-Versionen. | SHOULD | `umgesetzt, ungeprüft` | data-retention | `B/admin/service/DataRetentionJob.java`, `RetentionPolicy.java`, `RetentionResource`; aktiver Change `bound-retention-lock-wait-per-store` |
+
+### 5.19 Admin-Werkzeuge und Labor (FR-142 – FR-143)
+
+| ID | Titel | Beschreibung | Prio | Stand | OpenSpec | Nachweis / Anmerkung |
+| --- | --- | --- | --- | --- | --- | --- |
+| FR-142 | Theme-Umschalter, Diagnose, Suchindex | Die Admin-UI bietet Theme-Umschalter sowie Diagnose- und Suchindex-Seiten. | COULD | `umgesetzt, ungeprüft` | admin-dashboard, admin-ui-bundle-gate | `U/ThemeControl.tsx`, `U/DiagnosticsPage.tsx`, `U/SearchIndexPage.tsx` |
+| FR-143 | Labor-Werkzeuge | Beacon-Lab, Sim-Lab, Positioning-Lab und Replay bewerten Positionierung reproduzierbar. Entwicklungswerkzeug, kein Produktumfang. | COULD | `umgesetzt, ungeprüft` | positioning-lab, simulation-sensitivity-studies, synthetic-store-generation, ble-channel-model, spatial-store-model | `tools/beacon-lab`, `tools/sim-lab`. Alle Zahlen sind simuliert oder aus einem externen Datensatz; keine eigene Beacon-Messung im Repo. |
 
 ---
 
@@ -398,10 +554,10 @@ sequenceDiagram
     participant API as Quarkus /api/mobile/stores
     participant SVC as MobileStoreService
     participant PG as PostgreSQL
-    participant UI as StoreMapPage
+    participant UI as ContentView / StoreMapPage
     BM->>API: GET /beacon-identities (Start, alle 60 s)
     API->>SVC: listBeaconIdentities()
-    SVC->>PG: beaconRepository.listActiveAssignedMobileUuids() (aktive Beacons mit aktiver Zuordnung)
+    SVC->>PG: aktive Beacons mit aktiver Zuordnung
     PG-->>SVC: UUIDs
     SVC-->>BM: {"uuids":[…]}
     BM->>CL: startRangingBeacons(satisfying: constraints)
@@ -409,19 +565,24 @@ sequenceDiagram
     BM->>BM: RSSI ≥ −95? nicht pending/aktiv/Cooldown?
     BM->>API: GET /by-beacon?uuid=…&major=…&minor=…
     API->>SVC: findStoreByBeacon()
-    SVC->>PG: Beacon per identityKey (uuid:major:minor), sonst per UUID; aktive Zuordnung; aktive Filiale
+    SVC->>PG: Beacon per identityKey, sonst per UUID; aktive Zuordnung; aktive Filiale (released wird nicht geprüft)
     alt Treffer
         SVC-->>BM: 200 {store, matchedBeacon}
-        BM->>API: GET /{storeId}/layout/current
-        API->>SVC: currentLayout(storeId)
-        SVC->>PG: layoutVersionRepository.findActiveByStoreId(storeId), sonst default-layout.json (fallback=true)
-        SVC-->>BM: 200 {storeId, layoutId, source, fallback, layout}
-        BM->>BM: applyLayout → Graph, Constraints, layoutRevision+1
-        BM-->>UI: activeLayoutStore, activeLayoutStoreSource=.beacon
-        UI->>UI: Wechsel zur Indoor-Ansicht
+        alt Profil full
+            BM->>API: GET /{storeId}/layout/current
+        else Profil pilot
+            BM-->>UI: Alert "Filiale erkannt – öffnen?"
+            UI->>BM: Nutzer bestätigt
+            BM->>API: GET /{storeId}/layout/current
+        end
+        API->>SVC: getCurrentLayoutWithEtag(storeId)
+        SVC->>PG: aktive Layout-Version der Filiale, sonst default-layout.json (fallback=true); released wird nicht geprüft
+        SVC-->>BM: 200 {storeId, layoutId, source, fallback, layout} + ETag
+        BM->>BM: applyLayout → Graph, Constraints, Cache schreiben
+        BM-->>UI: Indoor-Ansicht
     else Kein Treffer
         SVC-->>BM: 404
-        BM->>BM: Cooldown 15 s, detectedStore=nil, ggf. Default-Layout
+        BM->>BM: Cooldown 15 s, detectedStore=nil
     end
 ```
 
@@ -432,22 +593,20 @@ sequenceDiagram
     autonumber
     actor K as Kundin
     participant Map as StoreMapPage
-    participant Up as UpsellSuggestionStore
     participant BM as BeaconManager
     participant PS as ProductSearchStore
     participant API as Quarkus
     participant OS as OpenSearch
     K->>Map: Tippt Filial-Pin
-    Map->>Up: authorizePlanPreloading(store, "manual_store_tap")
     Map->>BM: loadStoreLayout(storeId)
     BM->>API: GET /mobile/stores/{id}/layout/current
     API-->>BM: Layout
     BM-->>Map: isLoadingLayout=false, activeLayoutStore
-    Map->>Map: Indoor-Ansicht
+    Map->>Map: Indoor-Ansicht (im Profil full: Upsell-Preload freigeben)
     K->>Map: tippt "butter"
     Map->>PS: searchProducts("butter", size 50)
-    PS->>API: GET /products/search?q=butter&size=50 (Soll: +storeId/storeCode)
-    API->>OS: multi_match fuzzy (+ term storeId)
+    PS->>API: GET /products/search?q=butter&size=50&storeId/storeCode
+    API->>OS: multi_match fuzzy + Kompositazerlegung + term storeId
     OS-->>API: Treffer
     API-->>PS: [Product]
     PS-->>Map: searchResults
@@ -459,7 +618,7 @@ sequenceDiagram
     Map->>K: Zielkarte + Routenlinie + "Noch ca. n m"
 ```
 
-### 6.3 Tour-Stopp erledigt → Upsell
+### 6.3 Tour-Stopp erledigt → Upsell (nur Profil full, Backend-KI standardmäßig aus)
 
 ```mermaid
 sequenceDiagram
@@ -468,7 +627,7 @@ sequenceDiagram
     participant Map as StoreMapPage
     participant SM as ShoppingSessionManager
     participant LM as ShoppingListManager
-    participant Up as UpsellSuggestionStore
+    participant Up as UpsellModel
     participant API as /api/mobile/upsell
     participant US as UpsellSuggestionService
     participant PG as PostgreSQL
@@ -480,8 +639,12 @@ sequenceDiagram
     US->>PG: Cache nach contextHash
     alt Cache-Miss
         US->>OS: findUpsellCandidates(store, ≤150)
-        US->>AI: Ranking (nur Kandidaten-IDs)
-        AI-->>US: {opportunities:[{id, suggestions}]}
+        alt OpenAI aktiv und erreichbar
+            US->>AI: Ranking (nur Kandidaten-IDs)
+            AI-->>US: {opportunities:[{id, suggestions}]}
+        else OpenAI aus oder nicht erreichbar
+            US->>US: deterministische fallback-Vorschläge (Spec verlangt leer, OP-08)
+        end
         US->>US: IDs validieren, Duplikate/gelistete verwerfen
         US->>PG: upsell_suggestion_cache speichern
     end
@@ -494,7 +657,7 @@ sequenceDiagram
     Map->>Up: showOpportunity("station:shelf-…")
     alt Cache mit Vorschlägen ≥ 0,45
         Up-->>K: UpsellPromptSheet (≤ 3)
-        Up->>API: POST /events {shown}
+        Up->>API: POST /events {shown} (session_hash gespeichert)
         K->>Up: "Hinzufügen"
         Up->>LM: addProduct(addedFromUpsell=true)
         Up->>API: POST /events {accepted}
@@ -503,7 +666,7 @@ sequenceDiagram
     end
 ```
 
-### 6.4 Rezept → Mapping → Liste
+### 6.4 Rezept → Mapping → Liste (nur Profil full)
 
 ```mermaid
 sequenceDiagram
@@ -533,7 +696,7 @@ sequenceDiagram
     L->>RV: Liste + Zutaten wählen, "Hinzufügen"
     RV->>LM: addRecipeIngredients(recipe, mapping, includeFree, selected, listId)
     LM->>LM: gemappte → Produkt (Merge +1), sonst freier Eintrag
-    LM->>LM: persist (UserDefaults)
+    LM->>LM: persist (lists.json)
     RV->>RV: Tab "Einkaufen" (wenn Änderungen)
 ```
 
@@ -564,60 +727,80 @@ sequenceDiagram
     App2->>App2: mergePackage (offene Duplikate addieren)
 ```
 
-### 6.6 Admin veröffentlicht Layout → App nutzt es
+### 6.6 Admin: Entwurf → Veröffentlichen → Freigabe → App
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor FL as Filialleitung
-    participant Ed as Layout-Editor (/admin/editor)
+    actor FL as Filialleitung / Redakteur
+    actor AD as Admin
+    participant Ed as Layout-Editor (/admin/next/editor/?storeId=)
     participant KC as Keycloak
     participant API as /api/stores/{id}/layout
     participant Svc as StoreLayoutAdminService
+    participant ST as /api/stores (StoreAdminResource)
     participant PG as PostgreSQL
     participant App as iOS-App
     FL->>Ed: öffnet Editor
     Ed->>KC: OIDC Code Flow (Session-Cookie)
     Ed->>API: GET /editor-context
-    API->>Svc: Scope-Prüfung (store-manager → eigene Filiale)
-    FL->>Ed: Regale, Beacons (UUID/Major/Minor) platzieren, speichern
-    Ed->>API: POST /versions {layout, changeNote, activate}
-    Svc->>PG: INSERT layout_versions (version_no+1; ACTIVE wenn activate=true oder noch keine aktive Version) + audit_logs CREATE/ACTIVATE
-    FL->>Ed: "Aktivieren" (für eine bestehende Version)
+    API->>Svc: Scope-Prüfung (Rolle store-manager/store-editor → eigene Filiale)
+    FL->>Ed: Regale, Beacons platzieren; Erreichbarkeit prüfen; Entwurf speichern (Autosave lokal)
+    Ed->>API: POST /versions {layout, changeNote, activate:false}
+    Svc->>PG: INSERT layout_versions (DRAFT, version_no+1) + Änderungsprotokoll
+    FL->>Ed: "Veröffentlichen" (Validierung + Bestätigung)
     Ed->>API: POST /versions/{layoutId}/activate
-    Svc->>PG: alte ACTIVE → ARCHIVED, neue → ACTIVE (Unique-Index) + audit_logs
-    App->>API: GET /api/mobile/stores/{id}/layout/current (nächster Ladevorgang)
-    API-->>App: neues Layout (fallback=false)
+    Svc->>PG: alte ACTIVE → ARCHIVED, neue → ACTIVE, INSERT layout_publications + Änderungsprotokoll
+    opt Rollback
+        FL->>Ed: Veröffentlichung wählen
+        Ed->>API: POST /versions/{layoutId}/restore
+    end
+    AD->>ST: POST /api/stores/{id}/release
+    ST->>PG: released = true (Readiness wird nicht verlangt)
+    App->>API: GET /api/mobile/stores (nur released = true)
+    App->>API: GET /api/mobile/stores/{id}/layout/current
+    API-->>App: veröffentlichtes Layout (fallback=false), ETag
 ```
+
+Die Layout-Routen liegen unter `/api/stores/{storeId}/layout` (`StoreLayoutAdminResource`), Freigabe und Widerruf unter `/api/stores/{storeId}/release|withdraw` (`StoreAdminResource`).
 
 ---
 
 ## 7. Nicht-funktionale Anforderungen
 
-| ID | Kategorie | Anforderung | Messung / Quelle |
-| --- | --- | --- | --- |
-| NFR-01 | Genauigkeit | ca. 1 m praktische Positionsgenauigkeit bei ≥ 3 Beacons | mobile-positioning-navigation |
-| NFR-02 | Stabilität | Blue Dot springt im Stand ≤ 2 m | mobile-positioning-navigation |
-| NFR-03 | Aktualität | Anzeige-Update ≤ 1 Hz, Tick 0,35 s | Pipeline-Parameter |
-| NFR-04 | Suchlatenz | dokumentiertes Latenzziel der Produktsuche | product-catalog-search |
-| NFR-05 | Performance | Tour-Snapshot ≤ 16 ms (25 Stopps, 40×30 m) | Change C |
-| NFR-06 | Upsell-Latenz | Plan ≤ 25 s Client-Timeout, OpenAI ≤ 12 s | application.properties |
-| NFR-07 | Datenschutz | keine Kunden-ID, keine Positionen, keine Geräte-ID im Backend | mehrere Specs |
-| NFR-08 | Sicherheit | ATS, keine Secrets im Client, Admin-Routen rollenbasiert | Changes C/D |
-| NFR-09 | Verfügbarkeit | Karte bleibt bei Netzverlust nutzbar | mobile-positioning-navigation |
-| NFR-10 | Barrierefreiheit | VoiceOver-Labels, Dynamic Type bis AX-XL | Change C |
-| NFR-11 | Sprache | Deutsch mit korrekten Umlauten | ios-recipe-experience, Change C |
-| NFR-12 | Wartbarkeit | Swift 6 strict concurrency, modulare Pakete, Tests in CI | Change C |
-| NFR-13 | Kosten | Upsell-Rate-Limit, Cache, Token-Debug | Upsell-Changes, Change C |
+Es gibt keine eigene Beacon-Messung im Repo. Alle Genauigkeitszahlen stammen aus Simulation oder einem externen Datensatz. Keine Genauigkeit gilt als erreicht.
+
+| ID | Kategorie | Anforderung | Quelle | Stand | Nachweis / Anmerkung |
+| --- | --- | --- | --- | --- | --- |
+| NFR-01 | Genauigkeit | ca. 1 m praktische Positionsgenauigkeit bei ≥ 3 Beacons | mobile-positioning-navigation | `offen` | nur simuliert; Messtag steht aus (`docs/engineering/ABSCHLUSS.md`); aktiver Change `establish-pilot-field-measurement` |
+| NFR-02 | Stabilität | Blue Dot springt im Stand ≤ 2 m | mobile-positioning-navigation | `umgesetzt, ungeprüft` | Replay-/Labortests (`K/IndooroNavigation/NavigationReplay.swift`), kein Gerätenachweis |
+| NFR-03 | Aktualität | Anzeige-Update ≤ 1 Hz, Tick 0,35 s | Pipeline-Parameter | `umgesetzt, ungeprüft` | `StabilizedNavigationConfig.swift`, viele Werte `provisional`; 0,35 s nicht belegt |
+| NFR-04 | Suchlatenz | dokumentiertes Latenzziel der Produktsuche | product-catalog-search | `offen` | Spec nennt keine Zahl; Ziel nicht definiert; Benchmarks im Change `add-routing-and-search-performance-benchmarks` |
+| NFR-05 | Performance | Tour-Snapshot ≤ 16 ms (25 Stopps, 40×30 m) | Change C | `umgesetzt, ungeprüft` | Test `LayoutGraphSnapshotTests.swift` vorhanden; Schwelle nicht geprüft |
+| NFR-06 | Upsell-Latenz | Plan ≤ 25 s Client-Timeout, OpenAI ≤ 12 s | application.properties | `erfüllt` | `UpsellEndpoints.swift`, `application.properties` |
+| NFR-07 | Datenschutz | keine Kunden-ID, keine Positionen, keine Geräte-ID im Backend | mehrere Specs | `teilweise` | Keine Positionen serverseitig. Upsell-Events tragen einen gehashten `session_hash`; der Rate-Limiter hält IPs im Speicher. Aufbewahrung siehe FR-141. |
+| NFR-08 | Sicherheit | ATS, keine Secrets im Client, Admin-Routen rollenbasiert | Changes C/D | `teilweise` | `@RolesAllowed` an Admin-Ressourcen; Rate-Limit-Schlüssel spoofbar (FR-069); ATS-Ausnahme für localhost nur Debug-Local, ungeprüft |
+| NFR-09 | Verfügbarkeit | Karte bleibt bei Netzverlust nutzbar | mobile-positioning-navigation | `erfüllt` | `LayoutCacheStore` + Bundle-Layout; Offline-Paket nicht verdrahtet (FR-125); Produktsuche offline nicht möglich |
+| NFR-10 | Barrierefreiheit | VoiceOver-Labels, Dynamic Type bis AX-XL | Change C | `teilweise` | Accessibility-Modifier in `A/`; Nightly-Audit `.github/workflows/ios-a11y-audit.yaml` rot seit 2026-12-05 (gated nichts); AX-XL ungeprüft |
+| NFR-11 | Sprache | Deutsch mit korrekten Umlauten | ios-recipe-experience | `teilweise` | Umlaut-Map in `RecipeModels.swift`; einzelne sichtbare Texte ohne Umlaute (z. B. „nicht mehr verfuegbar“ in `BeaconManager.swift`) |
+| NFR-12 | Wartbarkeit | Swift 6 strict concurrency, modulare Pakete, Tests in CI | Change C | `teilweise` | `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Package.swift` Tools 6.0, CI-Tests; App-Target mischt Swift 6.0 und 5.0; `BeaconManager.swift` hat 2517 Zeilen |
+| NFR-13 | Kosten | Upsell-Rate-Limit, Cache, Token-Debug | Upsell-Changes | `erfüllt` | Cache-TTL 60 min, Rate-Limit, KI standardmäßig aus |
 
 ---
 
 ## 8. Offene fachliche Punkte
 
-| ID | Frage | Verantwortlich | Bezug |
-| --- | --- | --- | --- |
-| OP-01 | Welche Richtung beschreibt `accessAngle` (0° = Norden/oben?) und soll der Editor ein Bedienelement bekommen? | Team Admin/Editor | FR-102 |
-| OP-02 | Sind Layouts nordausgerichtet? Die App nimmt „−y = Norden“ an; sonst ist ein Filial-Nordwinkel nötig. | Team iOS | mobile-positioning-navigation |
-| OP-03 | Soll die App-Store-Marke „SPAR“ im UI erscheinen dürfen? (Change B ersetzt durch „Filialen“) | Auftraggeber | FR-027 |
-| OP-04 | Soll die Layout-Versionswahl (heute toter Code) für Kund:innen sichtbar sein oder nur im Debug-Menü? | Team iOS | AUD-18 |
-| OP-05 | Welche manuellen Abnahmetests der Rezept-/Upsell-Changes gelten als bestanden? | Team | AUD-04 |
+| ID | Frage | Verantwortlich | Bezug | Stand |
+| --- | --- | --- | --- | --- |
+| OP-01 | Welche Richtung beschreibt `accessAngle` (0° = Norden/oben?)? Der Editor hat das Feld; die iOS-App ignoriert es. | Team Admin/Editor, iOS | FR-102 | offen |
+| OP-02 | Sind Layouts nordausgerichtet? Die App nimmt „−y = Norden“ an; sonst ist ein Filial-Nordwinkel nötig. | Team iOS | mobile-positioning-navigation | offen, ungeprüft |
+| OP-03 | Soll die Marke „SPAR“ im UI erscheinen dürfen? | Auftraggeber | FR-027 | offen, ungeprüft |
+| OP-04 | Soll die Layout-Versionswahl (`/layout/versions/{id}`) für Kund:innen sichtbar sein oder nur im Debug-Menü? | Team iOS | AUD-18 | offen, UI-Zugang ungeprüft |
+| OP-05 | Welche manuellen Abnahmetests der Rezept-/Upsell-Changes gelten als bestanden? | Team | AUD-04 | erledigt: Team bestätigte die manuellen Tests am 2026-09-21 (`docs/RUNBOOK.md`) |
+| OP-06 | Soll die Freigabe überall erzwungen werden (Beacon-Suche, Layout, Offline-Paket, Routenreihenfolge) und eine grüne Readiness verlangen? Heute filtern nur Store-Liste und Angebote. | Team Backend/Admin | FR-112, FR-113 | offen |
+| OP-07 | Ist `pilot` gegenüber `full` ein Produktzuschnitt (Rezepte, Upsell, AR dauerhaft getrennt) oder ein Übergang? | Team, Auftraggeber | FR-138 | offen |
+| OP-08 | Upsell ohne OpenAI: Code liefert deterministische `fallback`-Vorschläge, die Spec `mobile-upsell-quality-gates` verlangt eine leere Liste. Welche Seite ändert sich? | Team Backend | FR-063 | offen |
+| OP-09 | Abweichungen vom Projektauftrag (Abschnitt 5.6): Live-Ortung und Neuberechnung, Angebote und Upsell-Events, geparkte Pfadanalyse und Listen-Sync. | Team, Auftraggeber | 5.6 | offen |
+| OP-10 | `poi`-Elemente blockieren im iOS-Rastergraph (`IndoorGraph.footprintCells`), laut Spec `spatial-store-model` nicht. Welche Seite ändert sich? Registrierte Divergenz in `SpatialGridVectorTests.swift`. | Team iOS | FR-054 | offen |
+| OP-11 | Rate-Limit-Schlüssel nutzt den vom Client steuerbaren ersten `X-Forwarded-For`-Wert. Welche vertrauenswürdige Quelle gilt? | Team Backend | FR-069 | offen |
+| OP-12 | Mehrere Bibliotheken sind in `IndooroKit` gemerged, aber nicht in die App verdrahtet (Angebote, Offline-Paket, Listen-Refresh, Guidance-Banner, Qualität/Halo). Verdrahten oder zurückstellen? | Team iOS | FR-123, FR-125, FR-130, FR-135, FR-136 | offen |
