@@ -16,7 +16,7 @@ Detailed audit reports: `docs/engineering/audit/`. Research: `docs/engineering/r
 - iOS app: `swift/indooro-EinkaeuferFinal` (Xcode project `MCindooroApp.xcodeproj`; SwiftPM package `Packages/IndooroKit` with modules IndooroModels, IndooroNavigation, IndooroPositioning, IndooroNetworking, IndooroPersistence, IndooroTestSupport; second tree `Positioning/` with Engine, Compare, CLI).
 - Positioning Lab: `tools/beacon-lab` (React 19 + TS + Vite, browser-only; import, calibration, 4 algorithms, metrics, heatmaps, replay, report, synthetic generator, placement simulation). CI `.github/workflows/beacon-lab.yaml`.
 - Field scripts: `scripts/field/*` (Python), ops scripts `scripts/ops/*`, pilot data `scripts/pilot-data/*`.
-- Pilot docs: `docs/pilot-readiness/` (audit, hardware, operations, kit, team). Navigation review: `docs/NAVIGATION_REVIEW.md`.
+- Pilot docs: `docs/pilot-readiness/` (audit, hardware, operations, kit, team). Navigation review: `docs/archive/NAVIGATION_REVIEW.md`.
 - Other: `android/` (docs only), `pilot-showcase/`, `design-tokens/`, `web-quality/`, `Beacons/` (early Node/Python beacon scanner experiments), `app/` (legacy web, not deployed).
 
 ## Existing OpenSpec changes relevant to the program (task progress on main)

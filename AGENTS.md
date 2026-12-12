@@ -47,3 +47,4 @@ Read this file, then start with the one page from the router below that matches 
 - After editing any `tasks.md` or any status note in a spec, run `node scripts/docs/gen-agent-kb.mjs` and commit the result.
 - CI (`.github/workflows/docs-check.yaml`) fails when a page under `docs/agents/` names a path that does not exist, or when the generated pages are out of date. Write paths in backticks, relative to the repository root, and name symbols instead of line numbers.
 - Each page states the commit it was verified against. If you find a wrong statement, fix it; do not work around it.
+- Documentation lives under `docs/` (map and rules: `docs/README.md`) or next to its component. Do not create new top-level documentation folders; move unmaintained documents to `docs/archive/`.

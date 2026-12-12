@@ -34,7 +34,7 @@ Dieses Dokument ist das Ergebnis von **Phase 1 (Discovery)** und **Phase 2 (Open
 | `.github/workflows/ci.yaml` | Build & Push Backend-Image nach GHCR (`-DskipTests`, JDK 21) | aktiv |
 | `openspec/` | OpenSpec 1.3.1, Schema `spec-driven`, 16 Specs, 10 aktive Changes, 6 archivierte | aktiv |
 | `documentation/` | Historische & Sprint-Dokumentation (API, Keycloak, Upsell, FSD-Fragerunde) | gemischt |
-| `Beacons/`, `logos/`, `media/`, `assets/`, `presentations/` | Medien, Präsentationen | statisch |
+| `Beacons/`, `logos/`, `media/`, `assets/`, `docs/archive/presentations/` | Medien, Präsentationen | statisch |
 | `.codex/skills/openspec-*` | Codex-Skills für den OPSX-Workflow | Tooling |
 
 Nicht vorhanden: `Package.swift`, `.xcworkspace` außerhalb der Projekt-internen Workspaces, `specs/`, `.openspec/`, `docs/` (wurde mit diesem Audit angelegt).

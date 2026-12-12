@@ -101,7 +101,7 @@ Deployment documentation SHALL provide concrete commands or command patterns for
 ### Requirement: Runtime documentation separates local and cloud behavior
 The project SHALL clearly distinguish local development URLs and credentials from LeoCloud URLs, Kubernetes secrets, and production-like deployment settings.
 
-> **Status 2026-12-12 — PARTLY MET:** `docs/dev/LOCAL_STACK.md` and `docs/pilot-readiness/operations/` are current, but `DEPLOYMENT.md` is dated 2026-04-08, names `a47c5e6` as the live image (live and `k8s/backend.yaml`: `340d234`, see `docs/pilot-readiness/operations/RELEASES.md`), presents Keycloak 26.0.8 as the running version, does not mention `scripts/dev/stack.sh`, and still starts local Keycloak from the base compose file only. Tracked: none.
+> **Status 2026-12-12 — PARTLY MET:** `docs/guides/LOCAL_STACK.md` and `docs/pilot-readiness/operations/` are current, but `DEPLOYMENT.md` is dated 2026-04-08, names `a47c5e6` as the live image (live and `k8s/backend.yaml`: `340d234`, see `docs/pilot-readiness/operations/RELEASES.md`), presents Keycloak 26.0.8 as the running version, does not mention `scripts/dev/stack.sh`, and still starts local Keycloak from the base compose file only. Tracked: none.
 
 #### Scenario: Local Keycloak URL is used
 - **GIVEN** the documented local or LeoCloud deployment context is being operated

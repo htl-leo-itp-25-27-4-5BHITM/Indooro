@@ -153,7 +153,7 @@ Pilotrelevanz: **A** zwingend · **B** wichtig, vereinfachbar · **C** optional 
 |---|---|---|
 | Layout `SparSupermarkt_Posttrasse` (40×60 Einheiten, 48 Regale, 6 Kassen, 1 Eingang, **0 Beacons**) | `app/launch_supermarkt/SparSupermarkt_Posttrasse_layout.json`, als `layout-demosupermarkt.json` in der App gebündelt, Backend-Default-Layout | Ein realer SPAR-Markt wurde offenbar schon nachgezeichnet. **Welcher Markt und mit wessen Erlaubnis, ist nicht dokumentiert.** |
 | Belegplan-Scan (1 Seite, Adobe „Paper Capture“) und Regalplan-Exporte mit SPAR-Eigenmarken | `backend/indooro_server/Belegplan_ocr.pdf`, `regalplan_export.csv`, `mein_plan.pdf` | Echte Regalbelegungsdaten eines Marktes. Herkunft und Nutzungserlaubnis klären; das Repository liegt auf GitHub (Sichtbarkeit nicht geprüft). |
-| Testraum-Layout (4×7, 4 Beacons in den Ecken, 1 Regal) | `APP/Resources/layout.json`, `documentation/Layoutplan-Testraum.pdf` (ca. 5 × 9 m) | Einzige Umgebung, in der je mit Beacons gearbeitet wurde. Größe in Layout und PDF passt nicht zusammen. |
+| Testraum-Layout (4×7, 4 Beacons in den Ecken, 1 Regal) | `APP/Resources/layout.json`, `docs/archive/sprints/Layoutplan-Testraum.pdf` (ca. 5 × 9 m) | Einzige Umgebung, in der je mit Beacons gearbeitet wurde. Größe in Layout und PDF passt nicht zusammen. |
 | Beacon-Hardware | – | **Kein Hersteller, kein Modell dokumentiert.** Platzhalter-UUID `0000…` im Testraum-Layout. |
 | Feldmessungen | – | **Keine.** Auf keinem Branch gibt es JSONL-Aufnahmen; `fsd_fragerunde1.md`: Tests bisher nur im eigenen Laborraum. |
 | Genauigkeitsziel | `docs/specs/FSD.md:599` (NFR-01): „ca. 1 m praktische Positionsgenauigkeit bei ≥ 3 Beacons“ | **Ziel, kein Messwert.** Für RSSI-BLE in einem Supermarkt unrealistisch ehrgeizig (siehe 03). |

@@ -2,7 +2,7 @@ Owners: **[C]** = Person C (Windows: documentation, hardware, physical measureme
 
 ## 1. Setup
 
-- [x] 1.1 [C] Check out `pilot/field-measurement`, merge `origin/pilot/first-store`; read `swift/indooro-EinkaeuferFinal/TESTING.md`, `NavigationFixtures/BASELINE.md`, `docs/NAVIGATION_REVIEW.md` F–H and `stabilize-ios-navigation-pipeline/tasks.md` groups 12–13. (Beleg: PR #127 `pilot/field-measurement` gemergt)
+- [x] 1.1 [C] Check out `pilot/field-measurement`, merge `origin/pilot/first-store`; read `swift/indooro-EinkaeuferFinal/TESTING.md`, `NavigationFixtures/BASELINE.md`, `docs/archive/NAVIGATION_REVIEW.md` F–H and `stabilize-ios-navigation-pipeline/tasks.md` groups 12–13. (Beleg: PR #127 `pilot/field-measurement` gemergt)
 - [x] 1.2 [E] Check out `pilot/field-replay`, run `swift test` and save the `REPLAY …` lines as `docs/pilot-readiness/hardware/reports/0000-synthetic-baseline.md`.
 - [x] 1.3 [C] Run `npx -y @fission-ai/openspec@1.3.1 validate establish-pilot-field-measurement --strict`. (Beleg: `validate establish-pilot-field-measurement --strict` grün am 2026-10-18)
 

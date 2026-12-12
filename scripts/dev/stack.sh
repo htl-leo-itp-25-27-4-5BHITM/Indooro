@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Lokaler Entwicklungs-Stack (PostgreSQL, Keycloak, OpenSearch). Nur fuer Entwicklerrechner.
-# Details: docs/dev/LOCAL_STACK.md. Gibt nie Passwoerter oder Secrets aus.
+# Details: docs/guides/LOCAL_STACK.md. Gibt nie Passwoerter oder Secrets aus.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -36,7 +36,7 @@ compose() {
   docker compose -p "$PROJECT" -f docker-compose.yml -f docker-compose.dev.yml --env-file .env "$@"
 }
 
-need_tool() { command -v "$1" >/dev/null 2>&1 || die "Werkzeug '$1' fehlt (siehe docs/dev/LOCAL_STACK.md)."; }
+need_tool() { command -v "$1" >/dev/null 2>&1 || die "Werkzeug '$1' fehlt (siehe docs/guides/LOCAL_STACK.md)."; }
 
 random_hex() {
   if command -v openssl >/dev/null 2>&1; then

@@ -239,7 +239,7 @@ No REMOVE or MERGE: the archive merge left no duplicate requirement pairs in the
 - Setup checklist is pure frontend derivation (`storeSetup.ts`), consistent with its requirement; no backend support.
 - Release gate enforcement scope: `released` is checked only in `MobileStoreService` list and mobile offers; layout, by-beacon, offline package and route-order do not check it. The admin-platform-management requirement only claims the list, so no status note was added.
 - Layout editor state in localStorage (`localDraft.ts`, 30 days, 2M chars) is specified; server autosave does not exist.
-- `web-quality/` package, `docs/ui-quality-gates.md`: ui-quality covers tokens only; a11y gates (admin, showcase, web-quality) are specified in admin-platform-management and customer-web-experience; the nightly iOS accessibility audit workflow (`.github/workflows/ios-a11y-audit.yaml`, failing since 2026-12-05) is in no spec.
+- `web-quality/` package, `docs/guides/ui-quality-gates.md`: ui-quality covers tokens only; a11y gates (admin, showcase, web-quality) are specified in admin-platform-management and customer-web-experience; the nightly iOS accessibility audit workflow (`.github/workflows/ios-a11y-audit.yaml`, failing since 2026-12-05) is in no spec.
 - Legacy customer finder JS A* route (`customer/route.js`), showcase A* copy: duplicated routing, no spec.
 - Marketing landing `docs/index.html` (GitHub Pages): no requirement except via the "landing" gates above.
 
@@ -250,7 +250,7 @@ No REMOVE or MERGE: the archive merge left no duplicate requirement pairs in the
 - admin-platform-management "Store detail page guides the operator" step list and link to `MARKT_EINRICHTEN.md` (code derives from read endpoints, order not checked).
 - admin-platform-management "Direct navigation after create" (store create goes to detail page with notice).
 - admin-ui-bundle-gate "Total JavaScript and CSS budgets follow decision D-14": reset after the seven blocked changes not checked (needs a build); budget totalJS 805000 differs from the 640879 in the scenario.
-- `docs/ui-quality-gates.md` says admin and showcase axe run at 390 and 1440 only and showcase a11y is not in CI test:e2e; code: `pilot-showcase/package.json` test:e2e includes `--project=a11y`, `admin-ui/tests/browser/a11y.spec.ts` loops 1440/768/390 (web.md). The doc is stale; not a spec issue.
+- `docs/guides/ui-quality-gates.md` says admin and showcase axe run at 390 and 1440 only and showcase a11y is not in CI test:e2e; code: `pilot-showcase/package.json` test:e2e includes `--project=a11y`, `admin-ui/tests/browser/a11y.spec.ts` loops 1440/768/390 (web.md). The doc is stale; not a spec issue.
 - Line-level check that Dashboard for region-manager does not request /api/admin/logs: confirmed (admin-only call in `Dashboard.tsx`).
 - Customer finder unknown-store fallback and anchor handling (covered by `customer-finder.spec.mjs`, not run).
 
@@ -364,7 +364,7 @@ Counts: PURPOSE 6, UPDATE 8 (incl. 2 with status), STATUS 11, REMOVE 0 requireme
 - `swift/.../Tests/IndooroNavigationTests/SpatialAisleVectorTests.swift` lists divergence `invalid-size-ignored-and-missing-size` ("iOS does not ignore non-positive sizes"), but `IndoorGraphBuilder.hasUsableGeometry` ignores them and TESTING.md says it conforms (test table probably stale; not verified by run).
 - `recording/README.md` line 4 points to `openspec/specs/recording-format`; this now exists (OK), but check the wording "after archiving".
 - `docs/pilot-readiness/hardware/POSITIONING_DECISION.md`: fine (proposal, team confirmation empty).
-- `docs/NAVIGATION_REVIEW.md` / `swift/.../NavigationFixtures/BASELINE.md`: BASELINE note on hash-order nondeterminism is historical (A* tie-break is total).
+- `docs/archive/NAVIGATION_REVIEW.md` / `swift/.../NavigationFixtures/BASELINE.md`: BASELINE note on hash-order nondeterminism is historical (A* tie-break is total).
 
 #### Unspecified implemented behaviour
 - Positioning off at app start (`BeaconManager.trackingMode = .debugNoBeacons`); covered only as a status note.

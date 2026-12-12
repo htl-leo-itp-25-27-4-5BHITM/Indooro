@@ -90,6 +90,8 @@ Wir möchten anfänglich ca. 4 drahtlose Signalgeber (basierend auf Bluetooth-Te
 
 Aktueller Stand, Aufbau, Tests und bekannte Probleme: [`AGENTS.md`](AGENTS.md) und [`docs/agents/`](docs/agents/). Fachliche Spezifikation: [`docs/specs/FSD.md`](docs/specs/FSD.md). Normative Anforderungen: `openspec/specs/`.
 
+Übersicht aller Dokumentationsordner: [`docs/README.md`](docs/README.md).
+
 Hinweis zu den Nicht-Zielen oben: Die App ortet inzwischen fortlaufend auf dem Gerät (ohne Speicherung am Server). Offene Entscheidung dazu: `docs/agents/KNOWN-ISSUES.md`, OD-5.
 
 ---

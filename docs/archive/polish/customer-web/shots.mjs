@@ -1,9 +1,9 @@
-// Usage: ADMIN_SMOKE_PORT=5185 node scripts/serve-admin-smoke.mjs &  node docs/polish/customer-web/shots.mjs before|after
+// Usage: ADMIN_SMOKE_PORT=5185 node scripts/serve-admin-smoke.mjs &  node docs/archive/polish/customer-web/shots.mjs before|after
 // Screenshots landing + customer web at 375x812, 768x1024, 1440x900 with mocked API; reports horizontal overflow.
 import { chromium } from "@playwright/test";
 
 const tag = process.argv[2] || "after";
-const out = "docs/polish/customer-web/";
+const out = "docs/archive/polish/customer-web/";
 const O = "http://127.0.0.1:5185";
 const STORES = [{ id: "store-spar", storeCode: "SPAR-Leonding-001", name: "SPAR Leonding", city: "Leonding", address: "Hauptstraße 1", latitude: 48.27, longitude: 14.25 }];
 const LAYOUT = {

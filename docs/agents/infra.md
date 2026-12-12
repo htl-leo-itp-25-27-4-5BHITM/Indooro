@@ -23,7 +23,7 @@ Verified against commit 57ba5533 (2026-12-12). If code moved, fix this page in t
 ## 3 Entry points
 - Add a workflow: new file in `.github/workflows/`; if it runs tests, register the suite in `.github/test-inventory.json` (the command must appear literally in the workflow file).
 - Contract and openspec gates live in the `contract` job of `.github/workflows/ci.yaml`.
-- Local stack: `scripts/dev/stack.sh` (`init`, `up`, `status`, `backend`, `seed`, `down`, `reset --yes`), doc `docs/dev/LOCAL_STACK.md`.
+- Local stack: `scripts/dev/stack.sh` (`init`, `up`, `status`, `backend`, `seed`, `down`, `reset --yes`), doc `docs/guides/LOCAL_STACK.md`.
 
 ## 4 Workflow table
 | Workflow file | Trigger | What it gates |
@@ -82,9 +82,9 @@ CI blind spots (no workflow): `k8s/`, `scripts/dev/` (exempt in the inventory), 
 
 ## 9 Repo hygiene facts
 - LEGACY, do not extend: `app/` (legacy web), `swift/indooro-`, `swift/indooroApp`, `Beacons/`, legacy static admin under `backend/indooro_server/src/main/resources/META-INF/resources/admin/` (only reachable with `?legacy=1`; live admin is `admin-ui/` at `/admin/next/`).
-- Not product code, own lockfiles: `indooro-ad-v2/`, `indooro-motion/`, `android/` (docs only), `presentations/`, `media/`.
+- Not product code, own lockfiles: `indooro-ad-v2/`, `indooro-motion/`, `android/` (docs only), `docs/archive/presentations/`, `media/`.
 - Stray tracked files: `.backend.pid`, `convert_to_ndjson.py`, `HANDOFF.md`; `demoproducts.ndjson` is NOT stray (backend tests use it). `app/assets/data/categories.json` is read by `SearchQualityTest`: deleting `app/` breaks it.
 - Open Dependabot alerts exist; no dependabot.yml, CODEOWNERS or PR template.
 
 ## 10 Read next
-`docs/agents/TESTING.md`, `docs/agents/backend.md`, `docs/dev/LOCAL_STACK.md`, `docs/pilot-readiness/operations/README.md`, specs `deployment-operations`, `keycloak-deployment`, `documentation-integrity`.
+`docs/agents/TESTING.md`, `docs/agents/backend.md`, `docs/guides/LOCAL_STACK.md`, `docs/pilot-readiness/operations/README.md`, specs `deployment-operations`, `keycloak-deployment`, `documentation-integrity`.

@@ -544,7 +544,7 @@ Erik hat Entscheidungen am 6. Dezember delegiert. Jede mit einem Satz Begründun
 - Offene Menschen-Aufgaben: `docs/engineering/routine/HUMAN-TODO.md`.
 - Status jeder Planung: `docs/engineering/backlog.yaml`.
 - Rollout und Rollback: `docs/pilot-readiness/operations/RELEASE_RUNBOOK.md`.
-- Lokaler Stack: `docs/dev/LOCAL_STACK.md`, `scripts/dev/stack.sh`.
+- Lokaler Stack: `docs/guides/LOCAL_STACK.md`, `scripts/dev/stack.sh`.
 
 
 

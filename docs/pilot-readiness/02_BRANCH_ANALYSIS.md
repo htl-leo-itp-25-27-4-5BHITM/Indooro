@@ -11,7 +11,7 @@ Basis aller aktiven Branches: `main` = `origin/main` = `99b802b` („Merge websi
 | Branch | Tip | Datum | vor / hinter `main` | Remote | Zweck | Status |
 |---|---|---|---|---|---|---|
 | `main` | `99b802b` | 2026-10-05 | 0 / 0 | ja | Kanonischer Stand, auf LeoCloud deployt (laut DEPLOYMENT.md, nicht neu geprüft) | aktiv, aber **veraltet gegenüber Arbeitsbranches** |
-| `codex/stabilize-ios-navigation` | `2956fe6` | 2026-10-15 | 14 / 0 | **nein** (nur lokal, Worktree `../Indooro-nav`) | Umsetzung von [docs/NAVIGATION_REVIEW.md](../NAVIGATION_REVIEW.md): neue Positions-/Navigationspipeline, Tests, Recorder | **aktiv, wichtig, ungemergt** |
+| `codex/stabilize-ios-navigation` | `2956fe6` | 2026-10-15 | 14 / 0 | **nein** (nur lokal, Worktree `../Indooro-nav`) | Umsetzung von [docs/archive/NAVIGATION_REVIEW.md](../archive/NAVIGATION_REVIEW.md): neue Positions-/Navigationspipeline, Tests, Recorder | **aktiv, wichtig, ungemergt** |
 | `claude/ar-alignment-experiment` | `8401a7a` | 2026-10-15 | 15 / 0 | nein | Stabilisierung + 1 Commit: AR-Kompass-Yaw-Lock-Experiment (DEBUG-only) | experimentell |
 | `codex/admin-platform-rebuild` | `1b1dc63` | 2026-10-15 | 161 / 0 | ja (Remote-Stand evtl. älter) | Neubau Admin-UI (React/Vite), Backend-Erweiterungen, iOS-Fixes für exakte Regalzuordnung | **aktiv, wichtig, ungemergt, nicht deployt** |
 | `codex/indooro-v2-roughcut` (aktueller Checkout) | `a059149` | 2026-10-15 | 2 / 24 | ja (2 Commits nicht gepusht) | Werbefilm V2 (Rough Cut) + 2 Doku-Commits, die auf dem Stabilisierungs-Branch bereits enthalten sind | Marketing, veraltet |
@@ -114,7 +114,7 @@ Die iOS-App existiert dreimal im Repository (alle auf `main`):
 
 Ergebnis des Vergleichs:
 
-- Der in [docs/NAVIGATION_REVIEW.md](../NAVIGATION_REVIEW.md) beschriebene Vorteil der März-Version (Abbiegestrafe, ein Filter, direkte Position) ist auf dem Stabilisierungs-Branch **neu umgesetzt** (`94ffb77`, `231e989`). Es lohnt nicht, auf die alte App zurückzugehen.
+- Der in [docs/archive/NAVIGATION_REVIEW.md](../archive/NAVIGATION_REVIEW.md) beschriebene Vorteil der März-Version (Abbiegestrafe, ein Filter, direkte Position) ist auf dem Stabilisierungs-Branch **neu umgesetzt** (`94ffb77`, `231e989`). Es lohnt nicht, auf die alte App zurückzugehen.
 - `Pathfinder.swift` (185 Zeilen) ist in `EinkaeuferFinal` toter Code.
 - Die Ordner `swift/indooroApp` und `swift/indooro-` sind für den Pilot **nicht nötig**. Nicht löschen, aber im Pilot ignorieren und in der README als Archiv kennzeichnen.
 - Der AR-Commit verweist auf ein Repository „mc-indooro“ (`9ef8866`), das hier nicht vorliegt. Für den Pilot irrelevant.

@@ -1,7 +1,7 @@
 ## 1. Setup
 
 - [x] 1.1 Create or check out branch `pilot/store-operations` (tracks `origin/pilot/store-operations`, based on `pilot/first-store`); install Python 3.10+ and Node.js; confirm `npx -y @fission-ai/openspec@1.3.1 validate prepare-pilot-store-operations --strict` passes. (Beleg: PR #129 `pilot/store-operations`; `validate --strict` am 2026-10-18 grün)
-- [x] 1.2 Read `docs/pilot-readiness/05_PILOT_IMPLEMENTATION.md`, `06_BUSINESS_OUTREACH.md`, `openspec/specs/store-layout-management/spec.md`, `openspec/specs/product-catalog-search/spec.md` (layout code format) and `documentation/API_DOCUMENTATION.md` (bulk format). (Beleg: Ergebnisse in `docs/pilot-readiness/operations/`, PR #129)
+- [x] 1.2 Read `docs/pilot-readiness/05_PILOT_IMPLEMENTATION.md`, `06_BUSINESS_OUTREACH.md`, `openspec/specs/store-layout-management/spec.md`, `openspec/specs/product-catalog-search/spec.md` (layout code format) and `docs/guides/API_DOCUMENTATION.md` (bulk format). (Beleg: Ergebnisse in `docs/pilot-readiness/operations/`, PR #129)
 
 ## 2. Layout and Data Conventions
 

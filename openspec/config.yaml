@@ -59,7 +59,7 @@ context: |
 
 rules:
   - For ambiguous implementation work, first perform Functional Specification
-    Discovery using documentation/CODEX_FSD_QUESTIONS_TEMPLATE.md and record
+    Discovery using docs/guides/FSD_QUESTIONS_TEMPLATE.md and record
     assumptions/non-goals in OpenSpec before coding.
   - Prefer Markdown plus OpenAPI/ADR-style detail for large functional specs.
   - Do not invent business rules when the FSD explicitly says a decision is open.

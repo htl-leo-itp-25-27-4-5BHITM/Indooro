@@ -3,7 +3,7 @@
 No real beacon recording exists anywhere in the repository. All accuracy statements about Indooro are synthetic (replay tests with simulated noise and an artificial 8 × 8 m beacon grid). The pilot decision between a full BLE pilot, a hybrid pilot and a pilot without positioning (`docs/pilot-readiness/03_PILOT_READINESS.md`, section 4.3) depends on measured positioning error in a real room and later in the pilot store. In addition:
 
 - No beacon vendor, model, UUID scheme or configuration is documented; the test-room layout uses a placeholder UUID (`swift/indooro-EinkaeuferFinal/indooroApp/Resources/layout.json`).
-- The test-room layout (4 × 7 cells, 1 shelf) does not match `documentation/Layoutplan-Testraum.pdf` (about 5 × 9 m, two shelf rows).
+- The test-room layout (4 × 7 cells, 1 shelf) does not match `docs/archive/sprints/Layoutplan-Testraum.pdf` (about 5 × 9 m, two shelf rows).
 - Two synthetic replay scenarios (`determinism`, `wrongAisle`) show a single projected step of about 17 m (`maxStep=17.13`, `lagP95=17.14`); the cause is undocumented.
 - The open change `stabilize-ios-navigation-pipeline` still has its field tasks open (10.4, 12.1–12.5, 13.6), and 13 navigation parameters are marked `// provisional`.
 

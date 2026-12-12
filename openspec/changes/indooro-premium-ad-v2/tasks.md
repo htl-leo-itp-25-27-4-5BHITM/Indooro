@@ -4,7 +4,7 @@ Sections 1–2 record completed planning. The user's subsequent “okay setzte e
 
 ## 1. V1 preservation and evidence — completed previously
 
-- [x] 1.1 Inspect original Git/OpenSpec/source/assets and document V1 in `docs/v1-production-history.md`; result: preserved evidence and honest history.
+- [x] 1.1 Inspect original Git/OpenSpec/source/assets and document V1 in `docs/archive/v1-production-history.md`; result: preserved evidence and honest history.
 - [x] 1.2 Verify V1 source/tests/exports and tag `indooro-motion-v1-baseline`; result: reproducible baseline and unchanged original assets.
 - [x] 1.3 Audit sampled final frames, source and audio measurements; result: scene/reuse/audio reports with continuous-playback/listening limits disclosed.
 

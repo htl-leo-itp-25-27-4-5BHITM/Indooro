@@ -1,6 +1,6 @@
 # Brief T1: Readiness meldet leere Märkte nicht als bereit
 
-Für eine Claude-Umsetzungssession. Grundlage ist der Befund D1 in `docs/reviews/SPRINT_STORE_ONBOARDING_REVIEW.md`. Priorität P0 für Akzeptanzkriterium 2: „Die Bereitschaftsprüfung zeigt ‚startklar‘ oder eine Liste mit konkreten Fehlern.“
+Für eine Claude-Umsetzungssession. Grundlage ist der Befund D1 in `docs/archive/reviews/SPRINT_STORE_ONBOARDING_REVIEW.md`. Priorität P0 für Akzeptanzkriterium 2: „Die Bereitschaftsprüfung zeigt ‚startklar‘ oder eine Liste mit konkreten Fehlern.“
 
 ## Rahmen
 

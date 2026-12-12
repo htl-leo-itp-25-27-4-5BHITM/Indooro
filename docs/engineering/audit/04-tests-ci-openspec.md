@@ -187,7 +187,7 @@ Note: `docs/pilot-readiness/team/STATUS.md` reports `openspec validate --all --s
 
 | PR | Title | Draft | Changed top-level paths (count) |
 |---|---|---|---|
-| #245 | docs(cicd): CI/CD presentation and Lerntext | no | `presentations/cicd` (19) |
+| #245 | docs(cicd): CI/CD presentation and Lerntext | no | `docs/archive/presentations/cicd` (19) |
 | #226 | feat(app): field-day debug build with shadow recording (#195) | no | `swift/indooro-EinkaeuferFinal` (16), `scripts/field` (7), `openspec/changes` (3), `docs/pilot-readiness` (1), `scripts/ios` (1) |
 | #223 | docs(field): Messtag guide, checklist and marker sheet (#195) | **draft** | `docs/pilot-readiness` (6), `scripts/field` (3), `tools/beacon-lab` (1) |
 | #221 | docs(team): sprint 195 preparation status tracker | no | `docs/pilot-readiness` (1) |

@@ -24,7 +24,7 @@ If a spec and the code disagree and no status note says so, that is a finding: a
 - Validate before you call spec work done: `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`. CI runs the same command.
 - A change is a folder `openspec/changes/<id>` with `proposal.md`, `design.md`, `tasks.md` and delta specs under `specs/<capability>/spec.md` (`## ADDED|MODIFIED|REMOVED Requirements`).
 - Create a change: `npx -y @fission-ai/openspec@1.3.1 new change <id> [--description <text>]` (creates the folder; check artifacts with `status --change <id>`). Ids in `openspec/changes/` are kebab-case, verb first and describing the result (`add-reroute-on-deviation`, `hide-write-controls-for-store-viewer-on-beacons-and-products-pages`; most start with `add-`); the archive prefixes the date.
-- `openspec/config.yaml` rule: for ambiguous implementation work do Functional Specification Discovery first with `documentation/CODEX_FSD_QUESTIONS_TEMPLATE.md` and record assumptions and non-goals in OpenSpec before coding; do not invent a rule the FSD marks open.
+- `openspec/config.yaml` rule: for ambiguous implementation work do Functional Specification Discovery first with `docs/guides/FSD_QUESTIONS_TEMPLATE.md` and record assumptions and non-goals in OpenSpec before coding; do not invent a rule the FSD marks open.
 - Archiving (`npx -y @fission-ai/openspec@1.3.1 archive <id> -y`; `-y` skips the confirmation prompt, `--skip-specs` skips the spec merge for tooling or doc-only changes) moves the folder to `openspec/changes/archive/<date>-<id>` and merges the deltas into `openspec/specs/`. Until a change is archived, its requirements are NOT in the main specs.
 
 Archive rule (decided 2026-12-12, after 97 merged changes had never been archived and the main specs no longer described the system):
@@ -87,6 +87,8 @@ Numbers per change: `docs/agents/generated/open-tasks.md` section 1.
 
 ## 6 Document sets and how far to trust them
 
+Map of all documentation folders: `docs/README.md`.
+
 | Set | What it is | Use |
 |---|---|---|
 | `AGENTS.md`, `docs/agents/` | current agent knowledge base | start here |
@@ -97,8 +99,8 @@ Numbers per change: `docs/agents/generated/open-tasks.md` section 1.
 | `docs/engineering/` | engineering programme of 2026-12 (audits, research, decisions, final report `ABSCHLUSS.md`, backlog, routine logs) | decisions and research still valid; status files frozen on 2026-12-08 |
 | `docs/pilot-readiness/` | pilot planning and operations; `operations/` holds the release and backup runbooks | operations runbooks are the current ones |
 | `docs/admin-rebuild/` | evidence and progress of the admin rebuild, 2026-10 | history |
-| `docs/polish/` | UI polish evidence, 2026-11 | history |
-| `documentation/` | early sprint documents (2026-04 to 2026-09) | history |
+| `docs/guides/` | how-to and reference pages (local stack, API, Keycloak check, upsell flow, UI quality gates) | usable; not re-verified against code on 2026-12-12, check the named code |
+| `docs/archive/` | superseded documents: early sprint documents, reviews, UI polish evidence, presentations, hand-over notes | history; never a status source |
 | `DEPLOYMENT.md` | deployment guide of 2026-04 | outdated; use `docs/pilot-readiness/operations/` and `docs/agents/infra.md` |
 | `android/` | planning documents for an Android app; no code | out of scope |
 | `HANDOFF.md` | hand-off note of the last feature session | overwritten by each session; not a status source |

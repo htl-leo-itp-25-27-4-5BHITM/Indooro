@@ -6,7 +6,7 @@ The redesign quality gates (`add-ui-quality-gates`) audit the main iOS screens, 
 
 - Extend `AccessibilityAuditUITests` so the main screens are also audited in dark appearance, and audit the list rename alert.
 - Capture simulator evidence (light and dark, default and large Dynamic Type) for the screens the polish work never verified, using the `-uiTesting` fixtures, and fix real layout or copy defects found.
-- Record the evidence under `docs/polish/ios-screens/`.
+- Record the evidence under `docs/archive/polish/ios-screens/`.
 
 ## Impact
 

@@ -204,7 +204,7 @@ The layout editor SHALL keep legacy global layout mode and store-specific layout
 The PDF test-room layout artifact SHALL be treated as supporting calibration/test context and SHALL NOT replace the JSON layout contract.
 
 #### Scenario: Test room PDF is reviewed
-- **GIVEN** `documentation/Layoutplan-Testraum.pdf` contains a simple shelf/beacon sketch with approximate dimensions
+- **GIVEN** `docs/archive/sprints/Layoutplan-Testraum.pdf` contains a simple shelf/beacon sketch with approximate dimensions
 - **WHEN** a future change uses it for tests
 - **THEN** the change must translate needed geometry into explicit layout JSON or test data
 

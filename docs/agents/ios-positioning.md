@@ -172,4 +172,4 @@ python3 -m pytest recording/conformance scripts/field
 ## 9 Read next
 - `docs/agents/ios-app.md` (app shell, profile, UI tests).
 - Specs: `openspec/specs/mobile-positioning-navigation/spec.md` (stale parts), `openspec/specs/positioning-strategy/spec.md`, `openspec/specs/recording-format/spec.md`, `openspec/specs/spatial-store-model/spec.md`, `openspec/specs/swift-spatial-conformance/spec.md`, `openspec/specs/swift-navigation-core-portability/spec.md`, `openspec/specs/positioning-benchmark/spec.md`, `openspec/specs/mobile-store-detection/spec.md`.
-- `docs/NAVIGATION_REVIEW.md`, `swift/indooro-EinkaeuferFinal/TESTING.md`, `swift/indooro-EinkaeuferFinal/NavigationFixtures/BASELINE.md`, `spatial/README.md`, `recording/README.md`, `docs/pilot-readiness/hardware/DEVICE_RSSI_OFFSETS.md`.
+- `docs/archive/NAVIGATION_REVIEW.md`, `swift/indooro-EinkaeuferFinal/TESTING.md`, `swift/indooro-EinkaeuferFinal/NavigationFixtures/BASELINE.md`, `spatial/README.md`, `recording/README.md`, `docs/pilot-readiness/hardware/DEVICE_RSSI_OFFSETS.md`.

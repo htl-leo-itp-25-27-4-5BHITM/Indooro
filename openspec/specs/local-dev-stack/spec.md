@@ -1,7 +1,7 @@
 # local-dev-stack Specification
 
 ## Purpose
-Defines the local development stack started by `scripts/dev/stack.sh` (PostgreSQL, Keycloak, OpenSearch in the compose project `indooro-dev`), its secret handling, loopback ports and documentation `docs/dev/LOCAL_STACK.md`. Implemented in `scripts/dev`, `docker-compose.yml` and `docker-compose.dev.yml`.
+Defines the local development stack started by `scripts/dev/stack.sh` (PostgreSQL, Keycloak, OpenSearch in the compose project `indooro-dev`), its secret handling, loopback ports and documentation `docs/guides/LOCAL_STACK.md`. Implemented in `scripts/dev`, `docker-compose.yml` and `docker-compose.dev.yml`.
 ## Requirements
 ### Requirement: One command starts the local dependencies
 The repository SHALL provide `scripts/dev/stack.sh up`, which starts PostgreSQL, Keycloak and OpenSearch with the compose project name `indooro-dev` from `docker-compose.yml` plus the override `docker-compose.dev.yml`, and SHALL return exit code 0 only after PostgreSQL accepts connections, the Keycloak discovery document of realm `indooro` answers 200 and OpenSearch reports a cluster status other than red. When a service is not ready within `STACK_WAIT_SECONDS` (default 180), the script SHALL name that service, print the command to read its log and exit with code 1. The root `docker-compose.yml` SHALL NOT be modified by this capability.
@@ -78,13 +78,13 @@ Every published port of `docker-compose.dev.yml` SHALL start with `127.0.0.1:`. 
 - **THEN** the usage text is printed and the exit code is 2
 
 ### Requirement: The local stack is documented once
-`docs/dev/LOCAL_STACK.md` SHALL describe prerequisites, the commands `init`, `up`, `backend`, `seed`, `status`, `down`, `reset`, every port and URL, the demo account names (never their passwords), what the seed creates and does not create, troubleshooting, and the boundary to `scripts/ops/full_run/`, `docs/admin-rebuild/LIVE_STACK.md` and `scripts/dev/mock_mobile_api.py`. Every file path and command named in it SHALL exist.
+`docs/guides/LOCAL_STACK.md` SHALL describe prerequisites, the commands `init`, `up`, `backend`, `seed`, `status`, `down`, `reset`, every port and URL, the demo account names (never their passwords), what the seed creates and does not create, troubleshooting, and the boundary to `scripts/ops/full_run/`, `docs/admin-rebuild/LIVE_STACK.md` and `scripts/dev/mock_mobile_api.py`. Every file path and command named in it SHALL exist.
 
 #### Scenario: Paths in the document exist
-- **WHEN** every backticked repository path in `docs/dev/LOCAL_STACK.md` is checked
+- **WHEN** every backticked repository path in `docs/guides/LOCAL_STACK.md` is checked
 - **THEN** each exists
 
 #### Scenario: No password in the document
-- **WHEN** `docs/dev/LOCAL_STACK.md` is searched for the values of `.env.example`
+- **WHEN** `docs/guides/LOCAL_STACK.md` is searched for the values of `.env.example`
 - **THEN** only the `change-me-` placeholder names appear, if at all
 

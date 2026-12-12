@@ -72,7 +72,7 @@ CI on `main`: required workflows green. Nightly `iOS Accessibility Audit` red si
 | Error envelope (RFC 9457 style), mobile rate limit | PARTIAL | rate limit key is a client-controlled header |
 | Recipes backend, upsell backend with OpenAI ranking | PARTIAL | recipe mapping and upsell trigger lookup ignore the store; upsell falls back to deterministic suggestions although the spec demands empty results |
 | Route-order endpoint, legacy PDF convert and export endpoints | NOT WIRED | no client in this repository calls them |
-| Local dev stack (`scripts/dev/stack.sh`) | UNVERIFIED | files consistent with `docs/dev/LOCAL_STACK.md`; not started during the review |
+| Local dev stack (`scripts/dev/stack.sh`) | UNVERIFIED | files consistent with `docs/guides/LOCAL_STACK.md`; not started during the review |
 | Deployment on LeoCloud | UNVERIFIED | recorded rollout to `340d234`; live Keycloak differs from `k8s/keycloak.yaml`; backups are manual |
 | Customer web finder (`/customer/`), showcase (`/showcase/`) | UNVERIFIED | tested only with mocked APIs; showcase uses fictional data |
 | Simulation lab, positioning lab, benchmark gate | WORKS | as tools; every output is synthetic |

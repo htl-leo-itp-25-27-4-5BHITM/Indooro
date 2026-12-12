@@ -10,7 +10,7 @@ before and after the fixes listed below.
   `Indooro-A11y` (iOS 18.6); this Mac's Xcode 26.3 cannot start UI test runners on
   it (`DTServiceHub` not blessed), so iOS 26.3.1 was installed and used for every
   capture, before and after.
-- Fixed status bar (9:41), fixtures as in `docs/polish/ios-tokens/README.md`
+- Fixed status bar (9:41), fixtures as in `docs/archive/polish/ios-tokens/README.md`
   (`-uiTesting`, mock API with `ui-test-store`, container reinstalled per
   combination, full feature profile where the screen needs it).
 - No XCUITest or `agent-device` input was possible, so a temporary launch-argument

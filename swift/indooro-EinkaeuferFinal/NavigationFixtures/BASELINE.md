@@ -8,7 +8,7 @@ Gemessen mit `swift test` (`BaselineDefectTests`) vor jeder Verhaltensaenderung.
 - Zufall: SplitMix64, feste Seeds. MapMatcher-Sprungwerte und Routenform-Anzahl haengen
   zusaetzlich von Tie-Breaks in Graph/A* (Hash-Reihenfolge) ab und schwanken zwischen
   Laeufen (12 Laeufe: Sprungverschiebung 0 bis 2 m, Routenformen 4 bis 8); die Tabelle zeigt den haeufigsten Wert
-- Quelle der Defekte: `docs/NAVIGATION_REVIEW.md` C.1-C.13
+- Quelle der Defekte: `docs/archive/NAVIGATION_REVIEW.md` C.1-C.13
 
 Die Tests bestanden zum Messzeitpunkt, weil sie den Defekt behaupteten. Sie wurden in den Tasks
 6.10 (PoseFusion, MapMatcher), 8.6 (Routenform) und 9.10 (Nearest-Neighbour) invertiert; `BaselineDefectTests.swift` existiert nicht mehr.

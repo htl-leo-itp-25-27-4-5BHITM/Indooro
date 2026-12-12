@@ -52,7 +52,7 @@ Kennzeichnung: **[Belegt]** = aus Projektdaten oder Quelle, **[Annahme]** = Sch�
 
 - Geplant waren laut [README.md](../../README.md) anfänglich ca. 4 Beacons zu je ca. 20 €.
 - Im Projekt ist **kein Hersteller und kein Modell dokumentiert**. Die App erwartet iBeacon-Signale bzw. Gerätenamen nach dem Muster „Indooro…“ (siehe [01_PROJECT_AUDIT.md](01_PROJECT_AUDIT.md)).
-- Getestet wurde laut [documentation/fsd_fragerunde1.md](../../documentation/fsd_fragerunde1.md) nur im eigenen Testraum der Schule. Der Plan ([documentation/Layoutplan-Testraum.pdf](../../documentation/Layoutplan-Testraum.pdf)) zeigt ca. 5 m × 9 m mit 4 Beacons in den Ecken.
+- Getestet wurde laut [docs/archive/sprints/fsd_fragerunde1.md](../archive/sprints/fsd_fragerunde1.md) nur im eigenen Testraum der Schule. Der Plan ([docs/archive/sprints/Layoutplan-Testraum.pdf](../archive/sprints/Layoutplan-Testraum.pdf)) zeigt ca. 5 m × 9 m mit 4 Beacons in den Ecken.
 - Es gibt **keine aufgezeichneten Messläufe** (keine JSONL-Aufnahmen auf irgendeinem Branch).
 
 ### 3.2 Wie viele Beacons brauchen wir?

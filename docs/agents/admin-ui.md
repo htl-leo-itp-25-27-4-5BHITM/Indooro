@@ -119,7 +119,7 @@ Editor module map (`admin-ui/src/editor/`):
 
 **Update visual baselines**
 - Baselines are Linux PNGs. Never commit macOS screenshots. Never loosen thresholds.
-- Run `scripts/visual-baselines.sh admin-ui [ref]` (needs `gh`; dispatches the "Visual baselines" workflow, `.github/workflows/visual-baselines.yaml`, downloads PNGs into `admin-ui/tests/browser/visual/screens.spec.ts-snapshots/`). Push the source branch first. Details: `docs/visual-baselines.md`. Other projects: `pilot-showcase`, `web-quality`, `all`.
+- Run `scripts/visual-baselines.sh admin-ui [ref]` (needs `gh`; dispatches the "Visual baselines" workflow, `.github/workflows/visual-baselines.yaml`, downloads PNGs into `admin-ui/tests/browser/visual/screens.spec.ts-snapshots/`). Push the source branch first. Details: `docs/guides/visual-baselines.md`. Other projects: `pilot-showcase`, `web-quality`, `all`.
 
 **Change a design token**
 1. Edit `design-tokens/tokens.json` (DTCG).
@@ -152,7 +152,7 @@ Editor module map (`admin-ui/src/editor/`):
 - Editor ports (`reachability.ts`, `routePreview.ts`) duplicate Java/Swift logic; `reachability.ts` imports a backend resource JSON by relative path, moving it breaks the web build. A third A* copy is in `pilot-showcase`, a fourth in `backend/indooro_server/src/main/resources/META-INF/resources/customer/route.js`.
 - Legacy admin: `backend/indooro_server/src/test/js/*.test.mjs` and `backend/indooro_server/src/test/playwright/*.spec.mjs` (CI `.github/workflows/extra-tests.yaml`) test code that users never see. Editing `backend/indooro_server/src/main/resources/META-INF/resources/admin/app.js` changes nothing in production. Greps return legacy hits; exclude `backend/indooro_server/src/main/resources/META-INF/resources/admin/`.
 - the gitignored build dir (resources root, folder admin/next) and the gitignored showcase build dir (resources root, folder showcase) are gitignored build output; do not look for sources there.
-- Stale docs: `docs/admin-rebuild/ROUTE_CUTOVER.md` section "Editor cutover and rollback" says `editor` is `false` (code: `true`); `admin-ui/README.md` says no route is cut over (false). `openspec/specs/admin-dashboard/spec.md` and `openspec/config.yaml` describe a build-free static admin and a role matrix that the SPA does not follow (Products visible to all five roles in `staffRoutes`). `docs/ui-quality-gates.md` axe widths may differ from `admin-ui/tests/browser/a11y.spec.ts` (UNVERIFIED which is right).
+- Stale docs: `docs/admin-rebuild/ROUTE_CUTOVER.md` section "Editor cutover and rollback" says `editor` is `false` (code: `true`); `admin-ui/README.md` says no route is cut over (false). `openspec/specs/admin-dashboard/spec.md` and `openspec/config.yaml` describe a build-free static admin and a role matrix that the SPA does not follow (Products visible to all five roles in `staffRoutes`). `docs/guides/ui-quality-gates.md` axe widths may differ from `admin-ui/tests/browser/a11y.spec.ts` (UNVERIFIED which is right).
 - Two "landing" pages: `docs/index.html` (no gate, `web-quality` does not cover it) and `backend/indooro_server/src/main/resources/META-INF/resources/index.html`.
 - `web-quality` fixture server: customer finder is never tested against a real backend in CI.
 - `app/` and `scripts/orchestrator.js` at repo root: UNVERIFIED purpose; do not touch.
@@ -178,5 +178,5 @@ Editor module map (`admin-ui/src/editor/`):
 
 ## 9 Read next
 - `openspec/specs/admin-platform-management/spec.md`, `openspec/specs/admin-role-access-control/spec.md`, `openspec/specs/store-layout-management/spec.md`, `openspec/specs/admin-ui-bundle-gate/spec.md`, `openspec/specs/admin-ui-e2e/spec.md`, `openspec/specs/ui-quality/spec.md`, `openspec/specs/customer-web-experience/spec.md`, `openspec/specs/shared-api/openapi.yaml`.
-- `docs/visual-baselines.md`, `docs/ui-quality-gates.md`, `admin-ui/README.md` (e2e section), `design-tokens/README.md`.
+- `docs/guides/visual-baselines.md`, `docs/guides/ui-quality-gates.md`, `admin-ui/README.md` (e2e section), `design-tokens/README.md`.
 - Other pages in `docs/agents/` for the backend endpoints a page calls.

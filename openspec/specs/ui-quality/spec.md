@@ -1,7 +1,7 @@
 # ui-quality Specification
 
 ## Purpose
-Defines the shared design tokens (`design-tokens/tokens.json`, generators `design-tokens/build.mjs` and `design-tokens/build-swift.mjs`) and how web surfaces and the iOS app consume them. The visual-regression and accessibility gates of the web surfaces are specified in `admin-platform-management` and `customer-web-experience`; the iOS accessibility audit is not specified (see `docs/ui-quality-gates.md`).
+Defines the shared design tokens (`design-tokens/tokens.json`, generators `design-tokens/build.mjs` and `design-tokens/build-swift.mjs`) and how web surfaces and the iOS app consume them. The visual-regression and accessibility gates of the web surfaces are specified in `admin-platform-management` and `customer-web-experience`; the iOS accessibility audit is not specified (see `docs/guides/ui-quality-gates.md`).
 ## Requirements
 ### Requirement: Shared design tokens have one typed source
 The repository SHALL maintain `design-tokens/tokens.json` as the shared W3C Design Tokens Community Group (DTCG) format source using `$type` and `$value` for color, typography, spacing and radius values consumed by web and iOS. Token aliases SHALL resolve deterministically; invalid values, unresolved references and alias cycles SHALL fail generation. Platform-specific semantic tokens SHALL explicitly preserve existing differences where one shared value would change the appearance.
