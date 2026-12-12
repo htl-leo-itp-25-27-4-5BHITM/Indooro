@@ -1,7 +1,7 @@
 # data-retention Specification
 
 ## Purpose
-TBD - created by archiving change add-privacy-and-retention-controls. Update Purpose after archive.
+Defines the automatic purge and anonymisation steps of the backend (error logs, upsell data, catalog import sessions, legacy and per-store layout versions, audit actors, disabled access assignments), their validated configuration, the read-only admin endpoint `GET /api/admin/retention` and the data inventory `docs/privacy/DATA_INVENTORY.md`. Implemented in `backend/indooro_server` (`RetentionPolicy`, `DataRetentionJob`, `RetentionResource`).
 ## Requirements
 ### Requirement: Validated retention configuration
 The backend SHALL validate every retention property at application start. Each period or count of the steps `error-logs` (days and max rows), `upsell-cache`, `upsell-events`, `upsell-dismissals`, `catalog-import-sessions` and `legacy-layout-versions` MUST be an integer greater than or equal to 1. The opt-in steps `audit-actors` and `disabled-access` MUST be an integer greater than or equal to 0, where 0 means the step is off. An invalid value SHALL stop the start with an error message that names the property and the value. The property names and default values that exist today SHALL NOT change.

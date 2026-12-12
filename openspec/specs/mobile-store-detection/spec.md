@@ -138,6 +138,8 @@ Beacon-based store detection SHALL identify the active store context and SHALL N
 ### Requirement: iOS refreshes store-detection beacon identities
 The iOS app SHALL request `GET /mobile/stores/beacon-identities` once during start-up and afterwards at most every 60 seconds from the positioning tick, SHALL never run two identity requests in parallel, SHALL accept the identities as a bare string array, an array of objects with `uuid` or `identityKey`, or an object with `uuids`, `beacons`, or `identities`, SHALL normalize them to UUIDs, and SHALL rebuild the iBeacon ranging constraints only WHEN the non-empty identity set changed.
 
+> **Status 2026-12-12 — PARTLY MET:** the identity request runs at start-up (`BeaconManager.refreshStoreDetectionBeaconsIfNeeded`), but ranging and advertisement lookups run only while positioning is „Mit Ortung“, which is off at app start (`trackingMode = .debugNoBeacons`); without the customer's choice no store detection by beacon happens. Tracked: none.
+
 #### Scenario: Identity list unchanged
 - **GIVEN** the identity set equals the current ranging identity set
 - **WHEN** the 60-second refresh completes
@@ -175,12 +177,22 @@ WHEN an iBeacon is ranged or its manufacturer data (Apple company id `0x004C`, t
 - **THEN** no new lookup is sent
 
 ### Requirement: iOS applies store lookup results to the layout
-WHEN a store lookup returns HTTP 2xx with a decodable body, the iOS app SHALL set the detected store and active identity, clear the failure cooldown, and load the store's current layout with activation source beacon unless that store's layout is already active in current-server mode. WHEN the lookup returns HTTP 404, the app SHALL record the failure time, clear the detected store, and load the default server layout IF current-server mode is selected. Other failures SHALL only be logged.
+WHEN a store lookup returns HTTP 2xx with a decodable body, the behaviour depends on the feature profile. In profile `full`, the iOS app SHALL set the detected store and active identity, clear the failure cooldown, and load the store's current layout with activation source beacon unless that store's layout is already active in current-server mode. In the shipped profile `pilot` (`BeaconManager.applyDetectedStore`), the app SHALL NOT load a layout and SHALL NOT change the active store: IF no layout store is active and no store is detected, it SHALL only set `suggestedPilotStore`, which makes the root view ask „Filiale erkannt: <name> – öffnen?“; the layout loads only after the customer confirms with „Öffnen“. WHEN the lookup returns HTTP 404, the app SHALL record the failure time, clear the detected store, and load the default server layout IF current-server mode is selected. Other failures SHALL only be logged.
 
-#### Scenario: Beacon of a new store
-- **GIVEN** the active layout belongs to store A
+#### Scenario: Beacon of a new store in profile full
+- **GIVEN** profile `full` and the active layout belongs to store A
 - **WHEN** a lookup resolves store B
 - **THEN** store B's current layout is loaded and the map tab switches to the indoor view
+
+#### Scenario: Beacon of a store in profile pilot
+- **GIVEN** profile `pilot` and no layout store is active
+- **WHEN** a lookup resolves store B
+- **THEN** the alert „Filiale erkannt: B – öffnen?“ is shown and no layout is loaded until the customer taps „Öffnen“
+
+#### Scenario: Store already active in profile pilot
+- **GIVEN** profile `pilot` and store A's layout is active
+- **WHEN** a lookup resolves store B
+- **THEN** store A stays active and no alert is shown
 
 #### Scenario: Unknown beacon
 - **GIVEN** the backend returns 404 for a UUID
@@ -201,12 +213,12 @@ WHEN loading a detected or selected store layout fails and no cached layout exis
 - **THEN** the cached layout is shown as offline copy and the store remains the active layout store
 
 ### Requirement: iOS app consumes beacon-based store lookup
-The iOS app SHALL use the public mobile beacon lookup API to resolve the active store when automatic beacon-based store detection is enabled, and SHALL fall back to manual store selection when lookup is unavailable, ambiguous, or denied by backend validation.
+The iOS app SHALL use the public mobile beacon lookup API to resolve a store when automatic beacon-based store detection is enabled (positioning „Mit Ortung“), and in profile `full` to activate that store, and SHALL fall back to manual store selection when lookup is unavailable, ambiguous, or denied by backend validation.
 
 #### Scenario: Beacon detection resolves a store
 - **GIVEN** the iOS app detects a beacon identity with UUID and optional major/minor values
 - **WHEN** automatic store detection is active
-- **THEN** the app calls `/api/mobile/stores/by-beacon` with the detected identity and loads `/api/mobile/stores/{storeId}/layout/current` for the returned store
+- **THEN** the app calls `/api/mobile/stores/by-beacon` with the detected identity and, in profile `full`, loads `/api/mobile/stores/{storeId}/layout/current` for the returned store (in profile `pilot` only after the customer confirms the suggestion)
 
 #### Scenario: Beacon lookup is ambiguous
 - **GIVEN** the backend returns a conflict or no usable store match for a detected beacon identity

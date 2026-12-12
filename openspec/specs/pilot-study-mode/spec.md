@@ -1,7 +1,7 @@
 # pilot-study-mode Specification
 
 ## Purpose
-Defines the on-device study mode for test leads: sessions, tasks, outcomes and anonymous CSV/JSONL export.
+Defines the on-device study mode for test leads: sessions, tasks, outcomes and anonymous CSV/JSONL export. Implemented in the iOS app by `swift/indooro-EinkaeuferFinal/indooroApp/Managers/StudySessionStore.swift`, `Models/StudyModels.swift` and `Views/Study/`.
 ## Requirements
 ### Requirement: Study mode is available only on configured loan devices
 The iOS app SHALL show the test-lead entry „Testleitung“ only WHEN the Info.plist key `IndooroStudyMode` is true. A study session SHALL require a test id matching `T` followed by one to three digits and SHALL NOT accept names or other free text as identifier.
@@ -30,7 +30,7 @@ For each task the study mode SHALL record start and end time, condition (`app` o
 - **THEN** the task row contains the duration and positioning_mode `-`
 
 ### Requirement: Study data is exported locally in a fixed format
-The study mode SHALL export each session as a CSV file with the header defined in this change's design and as a JSON Lines event file via the system share sheet, SHALL store files only on the device until shared, SHALL NOT send study data to any server, and SHALL offer deleting all stored sessions after confirmation.
+The study mode SHALL export each session as a CSV file with the header defined by `StudyFormat.header` in `swift/indooro-EinkaeuferFinal/indooroApp/Models/StudyModels.swift` and as a JSON Lines event file via the system share sheet, SHALL store files only on the device until shared, SHALL NOT send study data to any server, and SHALL offer deleting all stored sessions after confirmation.
 
 #### Scenario: Export
 - **GIVEN** a finished session T07 with five tasks

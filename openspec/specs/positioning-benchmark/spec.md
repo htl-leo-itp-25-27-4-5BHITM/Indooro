@@ -1,7 +1,7 @@
 # positioning-benchmark Specification
 
 ## Purpose
-TBD - created by archiving change add-positioning-benchmark-harness. Update Purpose after archive.
+Research and CI tooling in `tools/sim-lab` (`simlab benchmark`): runs the real Swift estimators through the headless `indooro-replay` binary on simulated recordings, computes metrics with uncertainty, and guards regressions against the committed `tools/sim-lab/benchmark/baseline.json`. All results are simulated model predictions, not measurements of a real store. The baseline covers `trilateration` and `weightedCentroid` only; its revision 1 was produced locally, not on the CI runner.
 ## Requirements
 ### Requirement: The benchmark runs the real Swift estimators on blind recordings
 `simlab benchmark run` SHALL generate every recording of the selected suite with the simulator, SHALL remove every `truth` line from a copy before passing it to the headless `indooro-replay` binary, SHALL run every selected strategy on that copy, and SHALL compute all metrics from the estimator output and the truth of the original recording. The benchmark SHALL NOT contain a second implementation of any estimator. A replay failure, unparseable output or a strategy missing in the output SHALL stop the run with exit code 3 and name the recording; it SHALL NOT be skipped silently.

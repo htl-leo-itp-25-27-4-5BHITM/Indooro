@@ -1,7 +1,7 @@
 # pdf-catalog-import Specification
 
 ## Purpose
-Defines the planned PDF catalog ingestion capability, including text-layer input assumptions, JSON-first extraction, validation, all-or-nothing publication expectations, layout mapping fields, and import auditability.
+Defines PDF catalog ingestion: the admin-only legacy conversion utility (`POST /api/convert/pdf-to-json`, `PdfImportService`) and the Belegplan import into a reviewable catalogue import session (`BelegplanImportService` in `backend/indooro_server/src/main/java/at/htl/admin/catalogimport/belegplan/`), including text-layer input, parse reports, validation, parsing limits, layout mapping fields and audit. Production ingestion without operator review stays out of scope.
 ## Requirements
 ### Requirement: PDF import is a planned catalog ingestion capability
 The system SHALL treat supermarket PDF catalog import as a staged capability. Current code may convert supported text-layer PDFs to JSON-like product data through utility endpoints, and a Belegplan PDF MAY be turned into a reviewable catalogue import session (`POST /api/stores/{storeId}/catalog/import-sessions/belegplan`) that writes nothing until the operator applies it. Fully automated production ingestion into the active catalog without that review remains planned unless a future change verifies validation, review, persistence, rollback, and audit behavior. Documentation of the current runtime SHALL NOT describe PDF import as fully automated production catalog ingestion until an implementation change has added and verified it. A change that implements production catalog import from PDFs without operator review SHALL refine the unanswered parser, review, validation, persistence, rollback and audit details in its proposal before coding. Both sentences are documentation and proposal rules, checked in review.
@@ -17,7 +17,7 @@ The system SHALL treat supermarket PDF catalog import as a staged capability. Cu
 - **THEN** an import session in status OPEN with a diff and a parse report is returned and no product document was written or removed
 
 ### Requirement: Digital text-layer PDFs are the first supported input
-The planned PDF import pipeline SHALL first target digital PDFs with extractable text layers before relying on OCR-heavy image extraction.
+The PDF import pipeline (the Belegplan import session and the legacy conversion utility) SHALL first target digital PDFs with extractable text layers before relying on OCR-heavy image extraction.
 
 #### Scenario: Text-layer PDF is provided
 - **GIVEN** the PDF import/export capability is being evaluated
@@ -30,7 +30,7 @@ The planned PDF import pipeline SHALL first target digital PDFs with extractable
 - **THEN** the pipeline must reject it or mark it unsupported rather than silently producing low-confidence data
 
 ### Requirement: PDF import produces structured JSON before persistence
-The planned PDF import pipeline SHALL produce a structured JSON representation of extracted products before writing product data to backend persistence or OpenSearch.
+The PDF import pipeline (the Belegplan import session and the legacy conversion utility) SHALL produce a structured JSON representation of extracted products before writing product data to backend persistence or OpenSearch.
 
 #### Scenario: PDF extraction succeeds
 - **GIVEN** the PDF import/export capability is being evaluated
@@ -43,7 +43,7 @@ The planned PDF import pipeline SHALL produce a structured JSON representation o
 - **THEN** the JSON output can be reviewed or rejected before catalog persistence
 
 ### Requirement: Half imports are avoided
-The planned PDF import pipeline SHALL avoid partial half-imports that leave product catalog data in an inconsistent state.
+The PDF import pipeline (the Belegplan import session and the legacy conversion utility) SHALL avoid partial half-imports that leave product catalog data in an inconsistent state.
 
 #### Scenario: Import fails during validation
 - **GIVEN** the PDF import/export capability is being evaluated
@@ -56,7 +56,7 @@ The planned PDF import pipeline SHALL avoid partial half-imports that leave prod
 - **THEN** the system must preserve enough status or logs to determine whether any catalog data was written and how to recover safely
 
 ### Requirement: Imported products preserve layout mapping fields
-The planned PDF import pipeline SHALL preserve or derive the product fields needed by Indooro search and location mapping, including product name, price where available, category or category code where available, and layout code where available.
+The PDF import pipeline (the Belegplan import session and the legacy conversion utility) SHALL preserve or derive the product fields needed by Indooro search and location mapping, including product name, price where available, category or category code where available, and layout code where available.
 
 #### Scenario: PDF contains layout code
 - **GIVEN** the PDF import/export capability is being evaluated
@@ -69,7 +69,7 @@ The planned PDF import pipeline SHALL preserve or derive the product fields need
 - **THEN** the output marks the location as unresolved instead of inventing one
 
 ### Requirement: PDF imports are auditable
-The planned PDF import pipeline SHALL record import actions, failures, and operator-relevant status in a way that can be audited or diagnosed.
+The PDF import pipeline (the Belegplan import session and the legacy conversion utility) SHALL record import actions, failures, and operator-relevant status in a way that can be audited or diagnosed.
 
 #### Scenario: Import completes
 - **GIVEN** the PDF import/export capability is being evaluated

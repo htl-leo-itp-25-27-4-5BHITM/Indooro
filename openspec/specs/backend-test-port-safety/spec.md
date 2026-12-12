@@ -1,7 +1,7 @@
 # backend-test-port-safety Specification
 
 ## Purpose
-TBD - created by archiving change make-backend-tests-port-safe. Update Purpose after archive.
+Defines the rules that keep backend tests independent of fixed local ports (random HTTP test port, free ports for stubs, one OpenSearch port resolver) and the guard `scripts/ci/check_backend_test_ports.py`. Implemented in `backend/indooro_server/src/test` and `scripts/ci`.
 ## Requirements
 ### Requirement: Backend tests start their HTTP server on a random port
 

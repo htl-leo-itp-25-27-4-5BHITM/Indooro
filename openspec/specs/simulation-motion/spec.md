@@ -1,7 +1,7 @@
 # simulation-motion Specification
 
 ## Purpose
-TBD - created by archiving change add-motion-simulation-for-pdr. Update Purpose after archive.
+Research tooling in `tools/sim-lab`: opt-in synthesis of `step` and `heading` lines (pedometer and compass streams with error models) for simulated walks, to test pedestrian dead reckoning without a phone. Parameters are assumptions; outputs are simulated. The iOS flag `motionAided` is off by default and is not covered here.
 ## Requirements
 ### Requirement: Motion synthesis is opt-in and leaves BLE output unchanged
 The simulation lab SHALL generate `step` and `heading` lines only when a scenario carries a `motion` object or the command line gives `--motion PROFILE`, where `PROFILE` is `nominal`, `pessimistic` or `optimistic`. `--motion off` SHALL disable a `motion` object of the scenario. The command line SHALL take precedence over the scenario. Without motion the output SHALL be byte-identical to the output of the same scenario and seed without this capability. With motion, the `measurement` and `truth` lines SHALL be identical to those of the run without motion, and the motion lines SHALL carry `origin` information only through the session line (`origin: simulated`).

@@ -1,19 +1,8 @@
 # mobile-upsell-quality-control Specification
 
 ## Purpose
-TBD - created by archiving change stabilize-upsell-quality-and-request-lifecycle. Update Purpose after archive.
+Defines the quality and lifecycle rules around AI-ranked upsell plans: rejection of equivalent products and same-class duplicates after AI ranking, the complement-oriented prompt, idempotent handling of opportunities per shopping session, canonical request state, distinct retryable candidate-lookup failures with one bounded retry, and observable quality and cost decisions. Backend: `backend/indooro_server/src/main/java/at/htl/admin/service/UpsellSuggestionService.java` and `ProductEquivalence`; iOS: `swift/indooro-EinkaeuferFinal/indooroApp/Managers/UpsellModel.swift` (active only in feature profile `full`). The AI-first ranking contract, ID validation and plan cache states are in `mobile-upsell-quality-gates`.
 ## Requirements
-### Requirement: Upsell semantic ranking remains AI-first
-The backend SHALL continue to send OpenAI a bounded shared store catalog after applying only catalog-validity and shopping-state exclusions, and SHALL NOT use broad deterministic complement rules to decide which candidates OpenAI may consider.
-
-#### Scenario: Plan candidates are prepared
-- **WHEN** a valid plan request has available catalog candidates
-- **THEN** the backend sends the bounded candidate catalog to OpenAI before applying equivalent-product output validation
-
-#### Scenario: Candidate has unknown semantic class
-- **WHEN** a valid catalog candidate cannot be assigned a strong equivalent-product class
-- **THEN** the backend keeps the candidate available to OpenAI instead of rejecting it through a guessed category relationship
-
 ### Requirement: Obvious alternatives are rejected after AI ranking
 The backend SHALL reject an AI-selected product when strong normalized evidence shows that it is the same product type as any trigger in that opportunity, including another brand, package size, flavor, spelling variant, or known synonym.
 
@@ -67,6 +56,8 @@ The plan prompt SHALL define complements as products that support a distinct use
 ### Requirement: Handled opportunities are idempotent within one shopping session
 The iOS app SHALL track opportunity lifecycle state and SHALL NOT plan or display the same handled opportunity again until the upsell shopping session is reset or the opportunity identity materially changes.
 
+> **Status 2026-12-12 — PROFILE full ONLY:** implemented in `UpsellModel` and covered by `UpsellModelTests`; `UpsellModel` returns early outside feature profile `full`, the shipped profile is `pilot`. Tracked: none.
+
 #### Scenario: Prompt was shown and dismissed
 - **WHEN** the same opportunity appears again after its prompt was dismissed
 - **THEN** iOS excludes it from new plan requests and does not display it again in that session
@@ -93,6 +84,8 @@ The iOS app SHALL track opportunity lifecycle state and SHALL NOT plan or displa
 
 ### Requirement: Upsell request shopping state is canonical
 The iOS app SHALL build deterministic, deduplicated, sorted, and disjoint current and completed product ID sets before computing a plan signature or request body.
+
+> **Status 2026-12-12 — PROFILE full ONLY:** implemented in `UpsellModel`/`IndooroUpsell/UpsellPlanLogic.swift`; no request is built in the shipped `pilot` profile. Tracked: none.
 
 #### Scenario: Product ID appears in open and completed source collections
 - **WHEN** local list/session projections contain the same product ID in both collections
@@ -126,6 +119,8 @@ The backend SHALL distinguish a successful candidate lookup that yields no eligi
 ### Requirement: Transient plan retry is bounded and token-safe
 The iOS app SHALL retry a plan at most once for the same signature when the backend explicitly reports a retryable pre-OpenAI candidate failure, and SHALL NOT retry successful AI-empty, filtered-empty, timeout, or already handled outcomes automatically.
 
+> **Status 2026-12-12 — PROFILE full ONLY:** retry logic exists in `UpsellModel` and is covered by `UpsellModelTests`; unreachable in the shipped `pilot` profile. Tracked: none.
+
 #### Scenario: Retryable candidate failure is received
 - **WHEN** the backend reports a retryable candidate lookup failure with no OpenAI token usage
 - **THEN** iOS waits for the configured short retry delay and issues at most one retry for the unchanged plan signature
@@ -145,6 +140,8 @@ The iOS app SHALL retry a plan at most once for the same signature when the back
 ### Requirement: Quality and cost decisions are observable
 Backend and iOS debug output SHALL expose enough non-sensitive data to verify equivalent suppression, diversity suppression, handled-opportunity suppression, candidate lookup failure, retry count, request count, and token usage.
 
+> **Status 2026-12-12 — PARTLY MET:** backend log lines and the admin debug object carry these data; the iOS client receives only the reduced debug object (`requestId`, `responseSource`, `fallbackReason`, `retryable`), so token usage and timings are not visible on the device. iOS-side logs exist only in profile `full`. Tracked: none.
+
 #### Scenario: Equivalent suggestion is removed
 - **WHEN** post-AI validation removes a product equivalent to a trigger
 - **THEN** backend logs include request ID, opportunity ID, product ID, normalized class, and `reason=trigger_equivalent`
@@ -162,6 +159,7 @@ Backend and iOS debug output SHALL expose enough non-sensitive data to verify eq
 - **THEN** logs identify the original signature, retry attempt number, delay, and resulting backend request ID
 
 #### Scenario: Debug response is returned
-- **WHEN** a plan response is generated
-- **THEN** debug data continues to report source, timings, candidate count, token usage, and a non-sensitive outcome or failure reason
+- **WHEN** a plan response is generated for a caller with role `admin`
+- **THEN** debug data reports source, timings, candidate count, token usage, and a non-sensitive outcome or failure reason
+- **AND** for other callers, including the iOS app, `MobileUpsellResource.withDebugForCaller` reduces it to `requestId`, `responseSource`, `fallbackReason`, and `retryable`
 

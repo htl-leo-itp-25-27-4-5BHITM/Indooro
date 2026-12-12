@@ -1,7 +1,7 @@
 # demo-store-seed Specification
 
 ## Purpose
-TBD - created by archiving change add-demo-store-seed. Update Purpose after archive.
+Defines the opt-in demo store seeder of the backend that creates one synthetic, released and ready store (`SYNTH-DEMO-001`) with beacons, layout and products. Implemented in `backend/indooro_server/src/main/java/at/htl/config/DemoStoreSeeder.java` with seed data under `src/main/resources/demo`.
 ## Requirements
 ### Requirement: Demo seed is opt-in and safe by default
 The backend SHALL create the demo store only when `indooro.demo-seed.enabled` is `true`. The property SHALL default to `false` in every profile. In the `prod` profile the seeder MUST additionally require `indooro.demo-seed.allow-prod=true` and otherwise do nothing.

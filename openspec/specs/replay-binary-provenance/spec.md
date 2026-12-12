@@ -1,7 +1,7 @@
 # replay-binary-provenance Specification
 
 ## Purpose
-TBD - created by archiving change record-replay-binary-provenance. Update Purpose after archive.
+Defines how the `indooro-replay` binary reports the source it was built from (`--version` line) and how `scripts/ci/stamp-replay-build.sh` writes that provenance into `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroReplayCLI/BuildStamp.swift`. Implemented by `IndooroReplayCLI` and the stamp script; CI stamps the build in `benchmark.yaml` and `plan-eval.yaml`.
 ## Requirements
 ### Requirement: indooro-replay reports the source it was built from
 `indooro-replay --version` SHALL print exactly one line on stdout and exit with code 0, without reading any other argument or file. The line SHALL be `indooro-replay build tree=<T> commit=<C> dirty=<D> swift=<S> platform=<P>` where `<T>` is a 40 character hex git tree id of `swift/indooro-EinkaeuferFinal/Packages/IndooroKit` or the word `unstamped`, `<C>` a 40 character hex commit id or `unknown`, `<D>` one of `true`, `false`, `unknown`, `<S>` the Swift compiler version or `unknown`, and `<P>` one of `linux`, `macos`. A build that was not stamped SHALL print `tree=unstamped`. `--help` and the exit codes 0, 2, 3 of the existing calls SHALL NOT change.

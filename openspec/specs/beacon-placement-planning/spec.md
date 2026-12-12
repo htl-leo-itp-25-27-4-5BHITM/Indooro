@@ -1,7 +1,7 @@
 # beacon-placement-planning Specification
 
 ## Purpose
-Defines how the admin editor shows beacon coverage and supports planning beacon placement.
+Pilot tooling for beacon deployment: the Python script `scripts/beacon-planner/plan.py` proposes beacon positions from a layout JSON (CSV, SVG and a layout patch; there is no backend endpoint for it), and the admin editor (`admin-ui/src/editor`) shows a beacon coverage overlay and a read-only view of simulated plan evaluation reports from `simlab plan-eval`. Planner coverage rests on a geometric rule; simulated figures are model predictions and not field evidence.
 ## Requirements
 ### Requirement: Editor shows beacon coverage while editing
 The layout editor SHALL offer an overlay that colors walkable cells by the number of placed beacons within a configurable radius (default 8 m) and SHALL show the share of walkable area with at least three beacons; the computation SHALL produce the same counts as the Python planner for shared test vectors, and the overlay SHALL NOT be stored in the layout.

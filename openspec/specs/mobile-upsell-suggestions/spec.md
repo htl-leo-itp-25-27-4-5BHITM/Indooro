@@ -6,6 +6,8 @@ Defines mobile upsell and cross-sell suggestions: completion-triggered and stati
 ### Requirement: Mobile upsell suggestions are requested after product completion
 The system SHALL provide a mobile upsell suggestion workflow that can be triggered when a customer marks a product-backed shopping-list item as done during a shopping flow.
 
+> **Status 2026-12-12 — PROFILE full ONLY:** `UpsellModel` returns early unless `AppEnvironment.allowsExtendedFeatures` is true; the shipped profile is `pilot`, so the app sends no upsell request. When enabled, the app uses the plan flow (`POST /api/mobile/upsell/plan`), not the single-product `POST /api/mobile/upsell/suggestions`, which is marked deprecated in `MobileUpsellResource`. Tracked: none.
+
 #### Scenario: Product-backed item is completed
 - **GIVEN** a local shopping-list item has a product id
 - **WHEN** the customer marks the item done
@@ -60,6 +62,8 @@ The backend SHALL exclude products already present on the current shopping list,
 ### Requirement: Store-aware candidate selection is preferred
 The backend SHALL prefer candidates available in the current store when store context is present and SHALL mark whether each returned product has usable layout position data.
 
+> **Status 2026-12-12 — PARTLY MET:** candidates are store-scoped, but the plan resolves trigger, open-list and completed products through `OpenSearchService.getProductsByNumericIds`, which has no store filter and picks the first document by `storeCode` when a numeric id exists in several stores (called from `UpsellSuggestionService.resolveProducts`). Impact is limited to equivalence and exclusion checks. Tracked: none.
+
 #### Scenario: Store context is provided
 - **GIVEN** the request includes `storeId` or `storeCode`
 - **WHEN** the backend retrieves candidate products
@@ -96,6 +100,8 @@ The backend SHALL call OpenAI only from the server, send only the checked produc
 ### Requirement: Invalid or unavailable AI does not break shopping
 The upsell workflow SHALL fall back to rule-ranked catalog suggestions or no suggestions when OpenAI is disabled, unavailable, rate-limited, times out, refuses, or returns invalid output.
 
+> **Status 2026-12-12 — OPEN DECISION:** the code returns deterministic `fallback` suggestions (`UpsellSuggestionService.fallbackPlanRank`), which this requirement allows, but `mobile-upsell-quality-gates` ("Plan fallback must not invent deterministic suggestions") demands empty results. The two specs contradict each other; see the decision note there. Tracked: none.
+
 #### Scenario: OpenAI times out
 - **GIVEN** OpenAI does not respond within the configured timeout
 - **WHEN** the backend handles the suggestion request
@@ -114,6 +120,8 @@ The upsell workflow SHALL fall back to rule-ranked catalog suggestions or no sug
 ### Requirement: Suggestion responses remain bound to the current completion context
 The mobile app SHALL NOT display an upsell prompt returned for an older product/list context after the customer has completed or skipped a different product opportunity.
 
+> **Status 2026-12-12 — PROFILE full ONLY:** stale-response guards live in `UpsellModel`; unreachable in the shipped `pilot` profile. Tracked: none.
+
 #### Scenario: Previous product response arrives late
 - **GIVEN** a suggestion request for product A is still in flight
 - **WHEN** the customer completes or skips product B and product A's response arrives afterward
@@ -126,6 +134,8 @@ The mobile app SHALL NOT display an upsell prompt returned for an older product/
 
 ### Requirement: Upcoming upsell opportunities can be preloaded
 The mobile app SHALL preload upsell suggestions for upcoming product-backed shopping opportunities where enough list and store context is available, so a prompt can be displayed quickly when the customer later completes or skips that opportunity.
+
+> **Status 2026-12-12 — PROFILE full ONLY:** `UpsellModel.preloadPlan` returns early outside profile `full`. The backend cache hit scenario is met (plan cache by context hash). Tracked: none.
 
 #### Scenario: Preloaded suggestion is available
 - **GIVEN** suggestions for an upcoming product have already been loaded for the current list and store context
@@ -144,6 +154,8 @@ The mobile app SHALL preload upsell suggestions for upcoming product-backed shop
 
 ### Requirement: Shopping-session upsells are planned per station
 The backend SHALL support a batch upsell plan for the current shopping list and store context, and the mobile app SHALL use that plan to display station-bound suggestions without making a new AI request when the station is checked off.
+
+> **Status 2026-12-12 — PROFILE full ONLY:** the backend plan endpoint exists and works; the app requests plans only in profile `full`. Tracked: none.
 
 #### Scenario: Supermarket route plan is requested
 - **GIVEN** the customer starts or opens a shopping session for a selected store
@@ -173,6 +185,8 @@ The backend SHALL support a batch upsell plan for the current shopping list and 
 ### Requirement: Suggestion prompts are throttled
 The mobile app SHALL limit how often upsell prompts are displayed in a shopping session and SHALL reduce prompting after repeated dismissals.
 
+> **Status 2026-12-12 — PROFILE full ONLY:** throttling is implemented in `UpsellModel`; no prompt is shown in the shipped `pilot` profile. Tracked: none.
+
 #### Scenario: Cooldown is active
 - **GIVEN** the last upsell prompt was shown less than the configured cooldown interval ago
 - **WHEN** another product is completed
@@ -195,6 +209,8 @@ The mobile app SHALL limit how often upsell prompts are displayed in a shopping 
 
 ### Requirement: Customer can add or dismiss suggestions
 The mobile app SHALL let the customer add a suggested product to the current shopping list or dismiss the prompt without changing the completed checked product.
+
+> **Status 2026-12-12 — PROFILE full ONLY:** `UpsellPromptSheet` and `ContentView.addUpsellSuggestion` exist; the prompt is never shown in the shipped `pilot` profile. Tracked: none.
 
 #### Scenario: Customer adds suggestion
 - **GIVEN** an upsell prompt shows a suggested product

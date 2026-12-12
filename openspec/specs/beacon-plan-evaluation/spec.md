@@ -1,7 +1,7 @@
 # beacon-plan-evaluation Specification
 
 ## Purpose
-TBD - created by archiving change evaluate-beacon-plans-by-simulation. Update Purpose after archive.
+Research tooling in `tools/sim-lab` (`simlab plan-eval`): compares beacon plans by rule coverage, model coverage and virtual shoppers walked through the real Swift estimators on simulated worlds, with hot spots and a leave-one-beacon-out test. Reports are model predictions labelled as such, never field evidence. The evidence envelope for staged readiness has no consumer yet.
 ## Requirements
 ### Requirement: Plans are read from planner CSV, Lab export or layout beacon elements and validated
 `simlab plan-eval` SHALL accept one or more beacon plans as CSV with header `minor,x_m,y_m,mount,notes` (planner), CSV with header `minor,x_le,y_le,mount,notes` (Lab export, 1 layout unit = 1 m), or a layout JSON whose elements of type `beacon` give positions. It SHALL exit with code 2 and a message code for an unreadable layout or plan, a position outside `gridSize` (`E_PLAN_OUTSIDE_LAYOUT`), duplicate minors (`E_PLAN_DUPLICATE_ID`) or duplicate plan ids, SHALL accept positions on shelf elements, SHALL NOT modify the layout or plan files, and SHALL record the SHA-256 of the layout and of every plan in the report.
@@ -120,6 +120,8 @@ When several plans are evaluated the report SHALL contain a comparison table wit
 
 ### Requirement: The report carries an evidence envelope for staged readiness without a verdict
 `plan-report.json` SHALL contain `evidence` with `kind: "coverage-planned"`, `origin: "simulated"`, `advisory: true`, the label, `layoutSha256`, `planSha256` per plan id, the generator name and version, `suiteSha256` and a scalar `summary` per plan (`beaconsPer100m2`, `ruleCoverage`, `modelCoverageWorst`, `aisleCorrectWorstWorld`, `minAisleCorrectLoo`). It SHALL NOT contain a pass/fail field, SHALL NOT contain the term "field-verified", and a consumer SHALL be able to detect stale evidence by comparing the hashes with the current layout and plan.
+
+> **Status 2026-12-12 — NOT WIRED:** `simlab plan-eval` writes the `evidence` block (`tools/sim-lab/indooro_sim/plan_eval/evidence.py`), but no backend or admin code reads it (no `COVERAGE_PLANNED` consumer; only admin-ui test fixtures contain `coverage-planned`). Tracked: add-staged-store-readiness.
 
 #### Scenario: No verdict field
 - **WHEN** the report schema test validates the envelope

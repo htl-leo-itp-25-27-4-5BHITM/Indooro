@@ -1,7 +1,7 @@
 # simulation-crowd Specification
 
 ## Purpose
-TBD - created by archiving change add-crowd-and-body-shadowing-simulation. Update Purpose after archive.
+Research tooling in `tools/sim-lab`: opt-in simulation of bystander body shadowing and phone carry loss (pocket) in the simulated BLE channel. All crowd parameters except the single-body loss are assumptions; outputs are simulated and not a forecast for a real store.
 ## Requirements
 ### Requirement: Crowd and carry shadowing are opt-in and leave all other output unchanged
 The simulation lab SHALL add bystander shadowing and carry loss to the simulated channel only when a scenario carries a `crowd` object with a density above 0, or the command line gives `--crowd PROFILE` (`light`, `normal` or `busy`), or a carry mode other than `hand` is selected by `device.carry` or `--carry pocket`. `--crowd off` SHALL disable a `crowd` object of the scenario and the command line SHALL win over the file. Without these selections the generated recording SHALL be byte-identical to the output of the lab before this change. With the crowd on, every random draw of the other channel terms SHALL be unchanged, and a packet received in both the run without and the run with crowd SHALL differ in its unquantised RSSI by exactly the crowd loss plus the carry loss.

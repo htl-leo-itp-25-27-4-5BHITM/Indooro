@@ -58,6 +58,8 @@ The backend SHALL use `quarkus-oidc` with `application-type=hybrid` against the 
 ### Requirement: Scope decisions are centralized
 The backend SHALL combine `@RolesAllowed` on resources with scope checks in `AdminAccessService`, SHALL resolve the current user from the active `user_access_assignments` row matching the token subject, SHALL reject the request when the Keycloak role differs from the assignment role, and SHALL NOT implement region or store scope checks outside `AdminAccessService`. Role semantics are defined in `admin-role-access-control`.
 
+> **Status 2026-12-12 — PARTLY MET:** `AuditEventService` (`list`, `visibleTo`) and `BeaconAdminService` (`isVisibleInScope`) branch on role and assigned region or store themselves instead of calling an `AdminAccessService` method. Both apply the same rules as `AdminAccessService`, but a scope change must be made in three places. Tracked: none.
+
 #### Scenario: Role and assignment disagree
 - **GIVEN** a token with role `admin` and an active assignment with role `store-manager`
 - **WHEN** the user calls any protected admin API
@@ -89,6 +91,8 @@ Every mutation of regions, stores, beacons, beacon assignments, layout versions,
 ### Requirement: Records follow explicit lifecycles
 The backend SHALL archive instead of deleting regions, stores, beacons, recipe tags, and ingredient-product mappings (`ACTIVE` → `ARCHIVED`), SHALL manage recipes as `DRAFT` → `PUBLISHED` → `DRAFT` or `ARCHIVED`, SHALL manage layout versions as `DRAFT` or `ACTIVE` → `ARCHIVED` with at most one `ACTIVE` version per store, SHALL release active beacon assignments when a store or beacon is archived, and SHALL physically delete only products (OpenSearch documents), recipe ingredients, recipe steps, and recipe tag assignments.
 
+> **Status 2026-12-12 — PARTLY MET:** archiving a region (`RegionAdminService.archiveRegion`) only sets the region status and writes the audit row. Its stores, their beacon assignments and the access assignments that reference the region or its stores stay `ACTIVE`, and stores can still be created in an archived region. Archived stores can still be updated. Tracked: none.
+
 #### Scenario: A store is archived
 - **GIVEN** a store with two active beacon assignments
 - **WHEN** the store is archived
@@ -100,12 +104,22 @@ The backend SHALL archive instead of deleting regions, stores, beacons, recipe t
 - **THEN** version 3 becomes `ARCHIVED` and version 4 becomes `ACTIVE`
 
 ### Requirement: Mapped API errors use one envelope and are recorded
-The backend SHALL map `WebApplicationException` to the HTTP status it carries and any other throwable except Bean Validation failures to 500 (Bean Validation failures keep the Quarkus violation report with status 400), SHALL return the JSON body `ApiErrorResponse` with `status`, `error`, `method`, `path`, and `timestamp`, and SHALL record the error with status, method, path, message, error type, and a stack trace truncated to 12 000 characters in `error_logs`. A failure while recording a `WebApplicationException` SHALL NOT change the returned status.
+The backend SHALL map `WebApplicationException` to the HTTP status it carries, a unique-constraint violation (SQLState 23505 anywhere in the cause chain) to 409 with code `DUPLICATE`, Bean Validation failures of the request to 400 with code `VALIDATION_FAILED`, and any other throwable to 500. It SHALL return the JSON body `ApiErrorResponse` with `status`, `error`, `method`, `path` and `timestamp`, the RFC 9457 members `type` (`about:blank`), `title` (fixed German text per status), `detail` (equal to `error`) and `instance` (equal to `path`), the stable machine code `code` (the append-only enum `ApiErrorCode`), `correlationId` for 5xx only, and `violations` (`field`, `message`, at most 100, sorted) for `VALIDATION_FAILED` only. The content type SHALL be `application/problem+json` when the request lists it in `Accept` and `application/json` otherwise. Which errors are written to `error_logs` is defined by the requirement "Error persistence is bounded". A failure while recording an error SHALL NOT change the returned status or body.
 
 #### Scenario: An unknown store is requested
 - **GIVEN** no store with the requested id exists
 - **WHEN** an admin calls `GET /api/stores/{storeId}`
-- **THEN** the response is 404 with `{"status":404,"error":"Filiale nicht gefunden.",...}`
+- **THEN** the response is 404 with `{"status":404,"error":"Filiale nicht gefunden.","code":"NOT_FOUND",...}`
+
+#### Scenario: A request body violates Bean Validation
+- **GIVEN** a request body with a blank required field
+- **WHEN** the endpoint validates it
+- **THEN** the response is 400 with `code` `VALIDATION_FAILED` and a `violations` list that names the field
+
+#### Scenario: Problem media type is requested
+- **GIVEN** a request with `Accept: application/problem+json`
+- **WHEN** an error is mapped
+- **THEN** the response content type is `application/problem+json` and the body has the same members as the JSON form
 
 #### Scenario: Error logging fails
 - **GIVEN** the database rejects the error log insert
@@ -230,7 +244,7 @@ The backend SHALL write audit entries for recipe tag creation, update, and archi
 - **THEN** an audit entry with entity type `RECIPE_TAG` and action `ARCHIVE` exists
 
 ### Requirement: Error persistence is bounded
-The backend SHALL persist every 5xx error and SHALL persist 4xx errors only for authenticated admin requests. Anonymous 4xx errors SHALL NOT create `error_logs` rows. The backend SHALL delete `error_logs` rows older than 30 days at least daily and SHALL keep at most 50 000 rows.
+The backend SHALL persist every 5xx error and SHALL persist 4xx errors only for authenticated admin requests. Each row SHALL hold status, method, path, message, error type and a stack trace truncated to 12 000 characters. Anonymous 4xx errors SHALL NOT create `error_logs` rows. The backend SHALL delete `error_logs` rows older than 30 days at least daily and SHALL keep at most 50 000 rows.
 
 #### Scenario: Anonymous clients probe unknown beacons
 - **GIVEN** an anonymous client
@@ -245,8 +259,8 @@ The backend SHALL persist every 5xx error and SHALL persist 4xx errors only for 
 ### Requirement: Server errors do not reveal internals
 For 5xx responses the backend SHALL return the message „Interner Serverfehler“ together with a `correlationId` and SHALL store the original exception message and stack trace only in `error_logs` under the same correlation id. A failure while persisting the error SHALL NOT change the response.
 
-#### Scenario: A database constraint fails unexpectedly
-- **GIVEN** a unique constraint violation that is not translated into 409
+#### Scenario: A database error fails unexpectedly
+- **GIVEN** an unexpected database error that is not a unique-constraint violation (a unique violation is answered as 409 `DUPLICATE`)
 - **WHEN** the error is mapped
 - **THEN** the response body contains `"error":"Interner Serverfehler"` and a `correlationId`, and no SQL or constraint name
 
@@ -296,6 +310,8 @@ The backend SHALL reject layout documents for `POST /api/layout/current` and `PO
 
 ### Requirement: Anonymous cost-bearing routes are throttled
 The backend SHALL limit `POST /api/mobile/upsell/plan` and `POST /api/mobile/upsell/suggestions` to 20 requests per client address per 10 minutes, `POST /api/mobile/upsell/events` and `POST /api/mobile/upsell/dismiss` to 120 requests per client address per 10 minutes, and `/api/export/*` and `/api/convert/*` to 10 requests per client address per minute, and SHALL answer excess requests with 429 and `Retry-After` (the limits match `modernize-ios-client-architecture`, which defines the iOS handling of 429). Upsell plan requests SHALL validate nested opportunities, SHALL accept at most 30 opportunities, and SHALL accept at most 200 ids in `currentListProductIds` and `completedProductIds`.
+
+> **Status 2026-12-12 — PARTLY MET:** the limits and the 429 answer exist (`at/htl/config/MobileRateLimitFilter.java`, properties `indooro.ratelimit.*`), but `clientKey` takes the first `X-Forwarded-For` hop, which a client can set freely (`quarkus.http.proxy.proxy-address-forwarding=true`, no trusted-proxy list). A client can avoid the limit by changing the header on each request and can fill the key table (`indooro.ratelimit.max-keys`). Tracked: none.
 
 #### Scenario: A client floods the plan route
 - **GIVEN** one client address
@@ -516,6 +532,8 @@ The backend SHALL preserve existing recipe fields and tag assignments when the r
 
 ### Requirement: Layout version writes resolve concurrent publication
 The backend SHALL serialize concurrent save and activation operations for one store and SHALL return a conflict response when it cannot preserve the one-active-version invariant.
+
+> **Status 2026-12-12 — PARTLY MET:** publishing is optimistic (`StoreLayoutAdminService` answers 409 with a message starting `PUBLISH_BASE_CONFLICT:` when `expectedActiveLayoutId` differs from the active version; the conflict has no own `ApiErrorCode`, clients match the message text). Draft saves (`POST /api/stores/{storeId}/layout/versions`) take no base version: each save creates a new version under the store lock, and the editor context loads the newest draft, so two editors overwrite each other's working state without a conflict. Tracked: none.
 
 #### Scenario: Two admins publish concurrently
 - **WHEN** two authorized users publish versions for the same store at the same time

@@ -1,7 +1,7 @@
 # swift-spatial-conformance Specification
 
 ## Purpose
-TBD - created by archiving change add-swift-spatial-conformance-runner. Update Purpose after archive.
+Defines how the Swift test suite checks the iOS walkable-graph build against the shared vectors in `spatial/vectors/`, including the list of known divergences. Implemented by `SpatialGridVectorTests`, `SpatialAccessVectorTests` and `SpatialVectorFiles` in `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Tests/IndooroNavigationTests`.
 ## Requirements
 ### Requirement: The Swift graph build is checked against the shared spatial vectors
 The Swift test suite SHALL run every case of every file of `spatial/vectors/` with schema `indooro-spatial-vectors/1` that has an inline `layout` and no layout `boundary` through the same path the app uses (`LayoutGraphSnapshot(revision:layout:)`, which builds the graph with `IndoorGraphBuilder.fromLayout`), and SHALL compare `expected.grid` (`cols`, `rows`), `expected.blockedRows` (a cell is `.` exactly when the graph has a node for it) and `expected.components` (4-connected components over the graph edges, ids `k0, k1, ...` by first cell in row-major order, `size`, `firstCell`). The test SHALL report every differing case of a run, not only the first. The test SHALL NOT modify any vector file.
@@ -69,6 +69,8 @@ Every case that the Swift runner does not expect to match SHALL be listed in one
 
 ### Requirement: The coverage of the Swift runner is stated
 Each run SHALL print one line with the number of compared cases, the skipped cases with reasons and the vector fields that Swift does not derive (`entrances`, `aisles`, `aisleAt`). The documentation in `swift/indooro-EinkaeuferFinal/TESTING.md` SHALL state that passing the Swift runners does not cover those fields.
+
+> **Status 2026-12-12 — PARTLY MET:** the printed line and `TESTING.md` still list `aisles` and `aisleAt` as not derivable in Swift, but `SpatialAisles` exists and `SpatialAisleVectorTests` compares both fields; only `expected.entrances` has no Swift comparison. Tracked: none.
 
 #### Scenario: Coverage line
 - **WHEN** the test finishes

@@ -266,9 +266,11 @@ The layout editor SHALL validate layout readiness before save/publish, including
 ### Requirement: Editor supports version save, publish, and preview
 The layout editor SHALL preserve store-specific versioning while distinguishing draft save, publish/activate, import/export, and preview actions.
 
+> **Status 2026-12-12 — PARTLY MET:** a draft save does not detect concurrent edits; two editors saving from the same base both succeed and the later save wins (`StoreLayoutAdminService` only serialises saves per store with `lockStore`). Only publish checks `expectedActiveLayoutId`. Tracked: add-staged-store-readiness.
+
 #### Scenario: User saves a draft
 - **WHEN** the user saves a layout draft for a store
-- **THEN** a store-specific layout version is created or updated according to the implementation approach without replacing the active mobile layout unless the user publishes it
+- **THEN** a new store-specific layout version with the next version number is created (a draft is never updated in place) without replacing the active mobile layout unless the user publishes it
 
 #### Scenario: User publishes a layout
 - **WHEN** the user publishes or activates a store layout
@@ -290,7 +292,7 @@ The redesigned layout editor SHALL preserve the current layout JSON fields and p
 - **THEN** the mobile layout response remains compatible with the existing iOS/customer rendering and routing assumptions
 
 ### Requirement: Store readiness report covers layout, products and beacons
-The backend SHALL provide `GET /api/stores/{storeId}/readiness` for authenticated users with role `admin`, or `region-manager`/`store-manager` within their scope, and SHALL return HTTP 403 outside the scope and HTTP 401 without login. The report SHALL evaluate the store's active layout version and the store's products and SHALL list blocking errors (no active layout, not exactly one entrance, product whose `layoutCode` matches no shelf by exact category and meter, target shelf without label) and warnings (shelf without products, beacon assigned but not placed, more than 5 % of walkable cells with fewer than three placed beacons within the radius, grid size outside 5–200 units), each with the affected element or product id. The admin platform SHALL show the report on a page „Pilot-Bereitschaft“ per store with links to the affected editor element or product and an export as Markdown.
+The backend SHALL provide `GET /api/stores/{storeId}/readiness` for authenticated users with role `admin`, or `region-manager`, `store-manager`, `store-editor` or `store-viewer` within their scope, and SHALL return HTTP 403 outside the scope and HTTP 401 without login. The report SHALL evaluate the store's active layout version and the store's products and SHALL list blocking errors (no active layout, not exactly one entrance, product whose `layoutCode` matches no shelf by exact category and meter, target shelf without label) and warnings (shelf without products, beacon assigned but not placed, more than 5 % of walkable cells with fewer than three placed beacons within the radius, grid size outside 5–200 units), each with the affected element or product id. The report is advisory: no save, activation or release endpoint evaluates its verdict, so a red report blocks nothing. The admin platform SHALL show the report on a page „Pilot-Bereitschaft“ per store with links to the affected editor element or product and an export as Markdown.
 
 #### Scenario: Product points to a missing shelf
 - **GIVEN** the active layout of store A has shelves `310/1` and `310/2` and product 42 has layoutCode `31/1/1/1`
@@ -940,7 +942,7 @@ Activating a version that is already ACTIVE SHALL answer HTTP 200 with that vers
 - **THEN** the answer is 200, `activatedAt` is still 10:00, the number of publication records is unchanged, and `GET /api/mobile/stores/{storeId}/layout/current` returns the same ETag as before
 
 ### Requirement: The publication history can be listed
-`GET /api/stores/{storeId}/layout/publications` SHALL return the publication records of the store, newest first, limited by the optional `limit` parameter (default 50, at most 200, values below 1 treated as 1), for the roles `admin`, `region-manager` and `store-manager` with access to the store. It SHALL answer 403 outside the caller's store scope and 404 for an unknown store. A store without records SHALL get an empty list.
+`GET /api/stores/{storeId}/layout/publications` SHALL return the publication records of the store, newest first, limited by the optional `limit` parameter (default 50, at most 200, values below 1 treated as 1), for the roles `admin`, `region-manager`, `store-manager`, `store-editor` and `store-viewer` with access to the store. It SHALL answer 403 outside the caller's store scope and 404 for an unknown store. A store without records SHALL get an empty list.
 
 #### Scenario: Newest first with limit
 - **GIVEN** three records
@@ -973,7 +975,7 @@ The admin editor route SHALL send `expectedActiveLayoutId` (the id of the ACTIVE
 - **THEN** the panel "Veröffentlichungen" shows two rows, newest first, each with kind label and actor
 
 ### Requirement: Layout version history shows author, note and size
-`GET /api/stores/{storeId}/layout/versions` SHALL return, for every version of the store ordered by version number descending, the existing summary fields and additionally `changeNote`, `createdByLabel`, `createdByRole` and `elementCount` (the number of entries in `layout.elements`, 0 when absent). The added fields SHALL be nullable in the contract and clients that ignore them SHALL keep working. The endpoint SHALL keep requiring a role of `admin`, `region-manager` or `store-manager` with access to the store.
+`GET /api/stores/{storeId}/layout/versions` SHALL return, for every version of the store ordered by version number descending, the existing summary fields and additionally `changeNote`, `createdByLabel`, `createdByRole` and `elementCount` (the number of entries in `layout.elements`, 0 when absent). The added fields SHALL be nullable in the contract and clients that ignore them SHALL keep working. The endpoint SHALL keep requiring a staff role (`admin`, `region-manager`, `store-manager`, `store-editor` or `store-viewer`) with access to the store.
 
 #### Scenario: Summary carries author and note
 - **GIVEN** a store with a DRAFT version 3 saved by "Max Muster" with change note "Regal 4 verschoben" and 12 elements

@@ -1,7 +1,7 @@
 # documentation-integrity Specification
 
 ## Purpose
-TBD - created by archiving change fix-engineering-doc-drift. Update Purpose after archive.
+Defines the check that living documents name only existing repository paths and links, its configuration `scripts/docs/doc-reference-check.json`, the exception rules and the docs workflow. Implemented in `scripts/docs/check-doc-references.mjs` and `.github/workflows/docs-check.yaml`.
 ## Requirements
 ### Requirement: Living documents reference only existing repository paths
 Every document selected by the `include` list of `scripts/docs/doc-reference-check.json` SHALL name only repository paths that exist. A backticked token counts as a repository path when it contains `/`, starts with the name of a top-level directory of the repository, and contains none of `*`, `?`, `<`, `>`, `{`, `}`, `$`, `|`, `…` or a space. A suffix `:<line>`, `:<line>-<line>` or `::<symbol>` SHALL be ignored. The token SHALL be resolved against the repository root, then against the directory of the document and each of its ancestor directories up to the repository root; it exists when any of them exists.
@@ -96,6 +96,8 @@ A document that is a dated snapshot of an earlier state SHALL carry a banner in 
 
 ### Requirement: All living entry points are covered by the reference check
 The `include` list SHALL cover the root documents `README.md`, `HANDOFF.md`, `DEPLOYMENT.md`, the folder READMEs `recording/README.md` and `pilot-showcase/README.md`, `docs/admin-rebuild/*.md` and `tools/sim-lab/docs/*.md`, and the check SHALL report no finding for them except entries in `allow` that name generated or git-ignored output with a reason.
+
+> **Status 2026-12-12 — OPEN DECISION:** the check passes, but it verifies paths only. `DEPLOYMENT.md` (dated 2026-04-08, names image `a47c5e6` as live, live is `340d234`) and `HANDOFF.md` (describes the finished iOS map task) are listed as living entry points and contain outdated facts. Decide per file: update it, or mark it as a snapshot with a banner and move it to `exclude`. `docs/RUNBOOK.md` carries the snapshot banner but its later sections 6 and 7 contain current content. Tracked: none.
 
 #### Scenario: Abbreviated path in an entry document
 - **GIVEN** `HANDOFF.md` names `backend/.../META-INF/resources/`

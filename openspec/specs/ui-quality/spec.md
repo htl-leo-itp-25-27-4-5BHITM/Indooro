@@ -1,7 +1,7 @@
 # ui-quality Specification
 
 ## Purpose
-TBD - created by archiving change add-ui-quality-gates. Update Purpose after archive.
+Defines the shared design tokens (`design-tokens/tokens.json`, generators `design-tokens/build.mjs` and `design-tokens/build-swift.mjs`) and how web surfaces and the iOS app consume them. The visual-regression and accessibility gates of the web surfaces are specified in `admin-platform-management` and `customer-web-experience`; the iOS accessibility audit is not specified (see `docs/ui-quality-gates.md`).
 ## Requirements
 ### Requirement: Shared design tokens have one typed source
 The repository SHALL maintain `design-tokens/tokens.json` as the shared W3C Design Tokens Community Group (DTCG) format source using `$type` and `$value` for color, typography, spacing and radius values consumed by web and iOS. Token aliases SHALL resolve deterministically; invalid values, unresolved references and alias cycles SHALL fail generation. Platform-specific semantic tokens SHALL explicitly preserve existing differences where one shared value would change the appearance.
@@ -16,6 +16,8 @@ The repository SHALL maintain `design-tokens/tokens.json` as the shared W3C Desi
 
 ### Requirement: Web applications consume generated CSS tokens
 A deterministic generator SHALL produce CSS custom properties from `design-tokens/tokens.json` for `admin-ui`, `pilot-showcase`, customer web and landing. Web builds and static serving SHALL include those generated properties, and migrated shared design values SHALL use them. Generated files SHALL be committed with a generated-file marker and reproducible regeneration command. CI SHALL regenerate into temporary outputs and fail if committed outputs differ, including when the token source or generator changes.
+
+> **Status 2026-12-12 — PARTLY MET:** `admin-ui`, `pilot-showcase`, `/customer/` and the backend landing page `index.html` consume the tokens. The legacy admin CSS (`admin/app.css`) and the GitHub Pages landing `docs/index.html` with `docs/style.css` do not. Tracked: none.
 
 #### Scenario: Generated CSS is stale
 - **GIVEN** tokens or generation logic changed without updating committed CSS

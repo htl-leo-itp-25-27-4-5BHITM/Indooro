@@ -1,7 +1,7 @@
 # positioning-lab Specification
 
 ## Purpose
-TBD - created by archiving change add-lab-aisle-correctness-metric. Update Purpose after archive.
+Research tooling in `tools/beacon-lab` (React/Vite browser app with IndexedDB, plus the headless CLI `npm run cli -- evaluate`): imports recordings, checks and calibrates RSSI data, and evaluates positioning with its own TypeScript algorithms, which are independent approximations and not ports of the iOS pipeline, so numeric parity with the app is neither intended nor tested. It also shows benchmark results of `tools/sim-lab`. No product component uses it. It has not evaluated any real-hardware measurement yet; synthetic, simulated and external data must stay labelled with their origin.
 ## Requirements
 ### Requirement: Evaluation results report aisle correctness from positions only
 
@@ -820,7 +820,7 @@ The Replay page SHALL offer the layer "Belief" with the cell probabilities and t
 - **THEN** the layer control is disabled and the text "Keine Debug-Daten geladen" is shown
 
 ### Requirement: Lab algorithms stay approximations and are described as such
-The Lab SHALL NOT add or change estimator algorithms in this change, `docs/ALGORITHMS.md` SHALL begin with a paragraph stating that Lab algorithms are principle-level approximations that are not the iOS implementation and are not a basis for decisions, and the Lab's algorithm comparison page title SHALL contain "Lab-Näherung".
+The Lab's estimator algorithms are independent re-implementations at principle level, not ports of the iOS pipeline, and numeric parity with the app is not a goal. `docs/ALGORITHMS.md` SHALL begin with a paragraph stating that Lab algorithms are principle-level approximations that are not the iOS implementation and are not a basis for decisions, and the Lab's algorithm comparison page title SHALL contain "Lab-Näherung".
 
 #### Scenario: Documentation role paragraph
 - **WHEN** the documentation test reads `docs/ALGORITHMS.md`

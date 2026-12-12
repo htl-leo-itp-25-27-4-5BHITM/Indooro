@@ -1,10 +1,12 @@
 # mobile-offline-store-package Specification
 
 ## Purpose
-TBD - created by archiving change add-offline-store-package. Update Purpose after archive.
+Defines the anonymous offline store package: a manifest plus three canonical, hash-verified parts (layout, beacons, catalogue) per store, their caching and failure behaviour, and the rules for a client that stores the package. Backend: `backend/indooro_server/src/main/java/at/htl/resource/mobile/MobileOfflinePackageResource.java` and `.../service/offline/`; client library only: `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroOfflinePackage`.
 ## Requirements
 ### Requirement: Store offline package manifest
 The system SHALL expose `GET /api/mobile/stores/{storeId}/offline-package/manifest` as an anonymous read route. The response body SHALL contain `format` (constant `indooro-offline-store-package/1`), `storeId`, `packageVersion` and a `parts` array with exactly the entries `layout`, `beacons` and `catalogue` in this order, each with `name`, `version`, `bytes`, `count` (null for `layout`) and `truncated`. `packageVersion` SHALL be the hex SHA-256 of the UTF-8 text `indooro-offline-store-package/1\nlayout:<v>\nbeacons:<v>\ncatalogue:<v>\n` built from the part versions. The response SHALL carry a strong `ETag` equal to the quoted `packageVersion` and `Cache-Control: no-cache`, and SHALL contain no timestamp.
+
+> **Status 2026-12-12 — PARTLY MET:** the backend routes are implemented (`MobileOfflinePackageResource`, `OfflinePackageService`) and answer 404 only for unknown or non-ACTIVE stores; the `released` flag is not checked (documented in the `OfflinePackageService` javadoc), so an unreleased store is served. No spec states this. The iOS app does not call the routes (see "Clients store the package as a verified set"). Tracked: none.
 
 #### Scenario: Manifest of an active store
 - **GIVEN** an active store with an active layout, three assigned beacons and 205 products
@@ -159,6 +161,8 @@ The offline package routes SHALL be reachable without login like the layout rout
 
 ### Requirement: Clients store the package as a verified set
 A client that uses the offline package SHALL replace its stored copy only when every part of one manifest has been downloaded or is unchanged, and every downloaded part's SHA-256 equals the manifest `version` and the response `ETag`. It SHALL refetch the manifest when a part's `ETag` differs from the manifest (at most 3 times), SHALL show the age of the stored package, and SHALL NOT present a catalogue with `truncated` true as complete.
+
+> **Status 2026-12-12 — NOT WIRED:** the `IndooroOfflinePackage` module exists in IndooroKit but nothing in `swift/indooro-EinkaeuferFinal/indooroApp` references it, so the app never downloads or stores a package and shows no package age. Tracked: `add-ios-offline-store-package-client`, `add-ios-offline-store-detection-from-stored-packages`.
 
 #### Scenario: Part changed between manifest and download
 - **GIVEN** a manifest lists version A for `catalogue` and the data changes before the part is downloaded

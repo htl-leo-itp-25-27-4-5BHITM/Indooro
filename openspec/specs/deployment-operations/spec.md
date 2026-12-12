@@ -4,7 +4,7 @@
 Defines local development and LeoCloud deployment operations for Indooro, including runtime components, namespace/host, Kubernetes manifests, backend image rollout, externalized secrets, and verification expectations.
 ## Requirements
 ### Requirement: Local development stack is reproducible
-The project SHALL provide a reproducible local development path for Quarkus, PostgreSQL, OpenSearch, OpenSearch Dashboards, and Keycloak.
+The project SHALL provide a reproducible local development path for Quarkus, PostgreSQL, OpenSearch, OpenSearch Dashboards, and Keycloak. The path is `scripts/dev/stack.sh` (compose project `indooro-dev`, `docker-compose.yml` plus `docker-compose.dev.yml`), defined by `local-dev-stack`; PostgreSQL exists only in the dev override, so `docker-compose.yml` alone starts no database.
 
 #### Scenario: Developer starts local services
 - **GIVEN** the documented local or LeoCloud deployment context is being operated
@@ -32,6 +32,8 @@ The project SHALL document LeoCloud as the current deployment target with namesp
 ### Requirement: Kubernetes manifests define runtime components
 The deployment SHALL define Kubernetes resources for PostgreSQL, OpenSearch, OpenSearch Dashboards, Keycloak, and the Indooro backend where those services are part of the LeoCloud runtime.
 
+> **Status 2026-12-12 — PARTLY MET:** the manifests exist for all five components, but the live Keycloak does not come from `k8s/keycloak.yaml` (live: Keycloak 24.0.5, `start-dev`, file database without volume, according to `docs/engineering/ABSCHLUSS.md`; manifest: 26.0.8, `start`, PostgreSQL). Whether the live ConfigMap `indooro-keycloak-realm` equals `k8s/keycloak-realm-prod.json` and whether `k8s/network-policy.yaml` was applied are UNVERIFIED (no cluster access in this review). Tracked: none.
+
 #### Scenario: Cluster resources are inspected
 - **GIVEN** the documented local or LeoCloud deployment context is being operated
 - **WHEN** an operator checks the Indooro namespace
@@ -44,6 +46,8 @@ The deployment SHALL define Kubernetes resources for PostgreSQL, OpenSearch, Ope
 
 ### Requirement: Backend image rollout is traceable
 The project SHALL deploy backend changes through a traceable container image and Kubernetes rollout process.
+
+The rollout is manual: CI (`build-and-push` in `.github/workflows/ci.yaml`) pushes `ghcr.io/<repo>-backend-v2:<sha7>` and `:latest`, and an operator runs `kubectl set image` with the SHA tag; there is no automatic deployment and no branch protection on `main`.
 
 #### Scenario: Backend image is updated
 - **GIVEN** the documented local or LeoCloud deployment context is being operated
@@ -97,6 +101,8 @@ Deployment documentation SHALL provide concrete commands or command patterns for
 ### Requirement: Runtime documentation separates local and cloud behavior
 The project SHALL clearly distinguish local development URLs and credentials from LeoCloud URLs, Kubernetes secrets, and production-like deployment settings.
 
+> **Status 2026-12-12 — PARTLY MET:** `docs/dev/LOCAL_STACK.md` and `docs/pilot-readiness/operations/` are current, but `DEPLOYMENT.md` is dated 2026-04-08, names `a47c5e6` as the live image (live and `k8s/backend.yaml`: `340d234`, see `docs/pilot-readiness/operations/RELEASES.md`), presents Keycloak 26.0.8 as the running version, does not mention `scripts/dev/stack.sh`, and still starts local Keycloak from the base compose file only. Tracked: none.
+
 #### Scenario: Local Keycloak URL is used
 - **GIVEN** the documented local or LeoCloud deployment context is being operated
 - **WHEN** a developer runs the backend locally
@@ -108,7 +114,7 @@ The project SHALL clearly distinguish local development URLs and credentials fro
 - **THEN** OIDC configuration points to the LeoCloud Keycloak realm under the public host and `/keycloak` path
 
 ### Requirement: Hosted web surfaces are explicit
-The LeoCloud deployment SHALL serve the landing page, Admin Platform, layout editor, server-log page, and customer web page through the backend public host.
+The LeoCloud deployment SHALL serve the landing page, Admin Platform, layout editor, server-log page, and customer web page through the backend public host. The admin pages are the React application of `admin-ui/` under `/admin/next/`; the legacy paths (`/admin/`, `/admin/editor/` and so on) redirect there in the browser through `META-INF/resources/admin/route-cutover.js`, and `?legacy=1` shows the old static page.
 
 #### Scenario: Public host is used
 - **GIVEN** the LeoCloud ingress routes to the backend
@@ -134,10 +140,10 @@ The iOS app SHALL use the LeoCloud API base URL for deployed/demo backend access
 - **THEN** it uses the local backend URL intentionally rather than accidentally shipping it as the demo target
 
 ### Requirement: Java 24 build flag is documented
-The project SHALL document the Byte Buddy experimental flag required for this Quarkus version when local Java 24 builds/tests need it.
+The project SHALL keep the Byte Buddy experimental flag in `backend/indooro_server/.mvn/jvm.config` and in the surefire and failsafe configuration of `pom.xml` so that local builds on JDK 24 work, and SHALL NOT require it for the CI and container baseline of JDK 21.
 
 #### Scenario: Developer builds with Java 24
-- **GIVEN** a developer uses Java 24 with the current Quarkus stack
+- **GIVEN** a developer uses Java 24 with the current Quarkus stack (the supported baseline is JDK 21 in CI and in `src/main/docker/Dockerfile`; `maven.compiler.release` is 17)
 - **WHEN** they run Maven package or tests
 - **THEN** the build path includes `-Dnet.bytebuddy.experimental=true` through `.mvn/jvm.config` or explicit command flags
 
@@ -272,7 +278,7 @@ The backend deployment SHALL run a JRE-based image as a non-root user with a rea
 - **THEN** the backend pod is marked not ready and receives no traffic
 
 ### Requirement: Production has no insecure authentication defaults
-The `prod` profile SHALL require the OIDC client secret from the environment (`QUARKUS_OIDC_CREDENTIALS_SECRET` or `OIDC_CLIENT_SECRET`) without a default value, SHALL restrict CORS origins to `https://it220209.cloud.htl-leonding.ac.at`, and SHALL deny JAX-RS endpoints without an explicit security annotation.
+The `prod` profile SHALL require the OIDC client secret from the environment (`QUARKUS_OIDC_CREDENTIALS_SECRET` or `OIDC_CLIENT_SECRET`) without a default value, SHALL restrict CORS origins to an explicit list (default `https://it220209.cloud.htl-leonding.ac.at`, `https://www.indooro.at`, `https://indooro.at`, overridable through `CORS_ORIGINS`), and SHALL deny JAX-RS endpoints without an explicit security annotation.
 
 #### Scenario: Secret is missing
 - **GIVEN** the backend container starts with the `prod` profile and neither `QUARKUS_OIDC_CREDENTIALS_SECRET` nor `OIDC_CLIENT_SECRET`
@@ -309,6 +315,8 @@ Each route migration SHALL have a recorded parity check, package verification, a
 
 ### Requirement: Database backup and restore are scripted and rehearsed
 The operations tooling SHALL provide cross-platform scripts that create a PostgreSQL custom-format dump of the LeoCloud database and an NDJSON export of all products, store them outside the repository, and restore a dump into a local PostgreSQL. A restore SHALL be rehearsed at least once before the first in-store pilot session, and a fresh backup SHALL be taken on the day of each pilot session and before every rollout. Backups SHALL NOT be committed to git.
+
+> **Status 2026-12-12 — PARTLY MET:** the scripts exist (`scripts/ops/backup_postgres.py`, `export_products.py`, `restore_postgres.py`, flow in `docs/pilot-readiness/operations/BACKUP_RESTORE.md`) and are run by hand. No CronJob, workflow or other schedule creates backups; the dumps stay in the git-ignored `backups/` folder of one machine plus a manual copy (`docs/engineering/ABSCHLUSS.md`). A completed restore rehearsal is not recorded in `RELEASES.md` (UNVERIFIED whether one was done). Tracked: none.
 
 #### Scenario: Rehearsed restore
 - **GIVEN** a dump taken from LeoCloud

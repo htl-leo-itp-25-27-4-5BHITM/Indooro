@@ -6,6 +6,8 @@ Defines the client-side contract between the iOS app and the Indooro backend: ba
 ### Requirement: iOS app targets the LeoCloud API base URL
 The iOS app SHALL send all backend requests over HTTPS to the base URL `https://it220209.cloud.htl-leonding.ac.at/api` and SHALL NOT send authentication headers, cookies set by the Admin Platform, device identifiers, or customer identifiers with any request.
 
+> **Status 2026-12-12 — OPEN DECISION:** in profile `full` the upsell plan payload carries `shoppingListId`, the stable local UUID of the list (`UpsellModel`), identical across requests for the same list. The team must decide whether that counts as a customer identifier under this requirement; the shipped profile `pilot` sends no such payload. Tracked: OD-7.
+
 #### Scenario: Any backend call is made
 - **GIVEN** the app performs a store, layout, product, recipe, or upsell request
 - **WHEN** the request URL is built
@@ -17,7 +19,7 @@ The iOS app SHALL send all backend requests over HTTPS to the base URL `https://
 - **THEN** it contains no `Authorization` header and no customer or device identifier
 
 ### Requirement: iOS app consumes a fixed set of anonymous routes
-The iOS app SHALL consume only the following backend routes: `GET /mobile/stores`, `GET /mobile/stores/beacon-identities`, `GET /mobile/stores/by-beacon?uuid&major&minor`, `GET /mobile/stores/{storeId}/layout/current` with the lowercase store UUID, `GET /layout/current`, `GET /layout/history?limit`, `GET /layout/versions/{layoutId}` with a path-encoded id, `GET /products/search?q&size[&storeId&storeCode]`, `GET /products?size`, `GET /mobile/recipes?page&size[&tag]`, `GET /mobile/recipes/search?q&page&size`, `GET /mobile/recipes/{recipeId}`, `GET /mobile/recipes/{recipeId}/product-mapping[?storeId&storeCode]`, `POST /mobile/upsell/plan`, `POST /mobile/upsell/events`, and `POST /mobile/upsell/dismiss`. WHEN an active layout store or detected store is known, product searches SHALL include its `storeId` and `storeCode`.
+The iOS app SHALL consume only the following backend routes: `GET /mobile/stores`, `GET /mobile/stores/beacon-identities`, `GET /mobile/stores/by-beacon?uuid&major&minor`, `GET /mobile/stores/{storeId}/layout/current` with the lowercase store UUID, `GET /layout/current`, `GET /layout/history?limit`, `GET /layout/versions/{layoutId}` with a path-encoded id, `GET /products/search?q&size[&storeId&storeCode]`, `GET /products?size`, `GET /mobile/recipes?page&size[&tag]`, `GET /mobile/recipes/search?q&page&size`, `GET /mobile/recipes/{recipeId}`, `GET /mobile/recipes/{recipeId}/product-mapping[?storeId&storeCode]`, `POST /mobile/upsell/plan`, `POST /mobile/upsell/events`, and `POST /mobile/upsell/dismiss` (the three upsell routes are called in profile `full` only), and `GET /products/{productId}` (study mode only: `StudySessionView` resolves task products through `LegacyGETEndpoint`). Further client code exists for `GET /products/by-ids`, store offers and the offline package, but the app target does not call it (see the by-ids requirement). WHEN an active layout store or detected store is known, product searches SHALL include its `storeId` and `storeCode`.
 
 #### Scenario: A new backend route is needed by the app
 - **GIVEN** a feature requires data from a route not in this list
@@ -123,6 +125,8 @@ The iOS positioning manager SHALL treat a layout, store, or history response as 
 ### Requirement: Upsell requests use bounded timeouts
 The iOS upsell store SHALL send `POST /mobile/upsell/plan` with JSON content type and a 25-second timeout, and SHALL send `POST /mobile/upsell/events` and `POST /mobile/upsell/dismiss` as fire-and-forget requests with a 3-second timeout whose results do not affect the UI.
 
+> **Status 2026-12-12 — PROFILE full ONLY:** `UpsellModel` makes no request when `AppEnvironment.allowsExtendedFeatures` is false (shipped profile `pilot`). Tracked: none.
+
 #### Scenario: Event endpoint is unreachable
 - **GIVEN** the network is unavailable
 - **WHEN** the app reports a `shown` event
@@ -136,6 +140,8 @@ The iOS upsell store SHALL send `POST /mobile/upsell/plan` with JSON content typ
 ### Requirement: Upsell plan payload reflects local list state only
 WHEN the iOS app requests an upsell plan, the request body SHALL contain `storeId`, `storeCode`, `shoppingListId` (local list UUID string), `currentListProductIds` (product ids of open items), `completedProductIds` (product ids of done, missing, or skipped items), `source`, and `opportunities` with `opportunityId`, `triggerProductIds`, and `triggerProductNames`, and SHALL contain no customer identity, device identity, or position.
 
+> **Status 2026-12-12 — PROFILE full ONLY:** the plan is requested only in profile `full` (`UpsellModel`); the shipped profile `pilot` sends no upsell payload. `shoppingListId` is the stable local UUID of the list (`list.id.uuidString`), identical across plans of the same list. Tracked: none.
+
 #### Scenario: Plan request is inspected
 - **GIVEN** an active tour with two stops
 - **WHEN** the plan request is encoded
@@ -143,6 +149,8 @@ WHEN the iOS app requests an upsell plan, the request body SHALL contain `storeI
 
 ### Requirement: Upsell events describe prompt interactions
 The iOS app SHALL report upsell events with `eventType` values `shown`, `accepted`, `dismissed`, `suppressed`, and `failed`, SHALL set `sessionId` to null, and SHALL put `opportunityId`, comma-separated `triggerProductIds`, `responseSource`, `preloaded`, or failure `stage` and `reason` into a sorted-key JSON string in `metadataJson`.
+
+> **Status 2026-12-12 — PROFILE full ONLY:** no upsell event is sent in the shipped profile `pilot`. Tracked: none.
 
 #### Scenario: Plan request fails
 - **GIVEN** the plan response cannot be decoded
@@ -156,6 +164,8 @@ The iOS app SHALL report upsell events with `eventType` values `shown`, `accepte
 
 ### Requirement: By-ids request refuses more than 100 ids without crashing
 The iOS app's `ProductsByIdsEndpoint` SHALL accept at most 100 distinct product ids and SHALL report a larger number by throwing the typed error `ProductsByIdsEndpoint.IDLimitError.tooManyIDs(count:max:)` from its initialiser, where `count` is the number of distinct ids and `max` is 100. It SHALL NOT terminate the process, SHALL NOT silently drop ids and SHALL NOT build a request for such input. Ids SHALL be counted after removal of duplicates, so that input with more than 100 entries but at most 100 distinct ids is accepted.
+
+> **Status 2026-12-12 — NOT WIRED:** the limit holds in `IndooroKit` (`ProductsByIdsEndpoint`, `ShoppingListRefreshCoordinator`), but `indooroApp/` has no caller, so the app never requests by-ids. Tracked: none (EP-79 app wiring open).
 
 #### Scenario: 101 distinct ids
 - **GIVEN** the ids 1 to 101
@@ -179,6 +189,8 @@ The iOS app's `ProductsByIdsEndpoint` SHALL accept at most 100 distinct product 
 
 ### Requirement: All iOS requests validate HTTP status
 Every iOS request whose response is used by the UI SHALL treat transport errors, non-HTTP responses, status codes outside 200–299, and empty bodies as failures, and SHALL expose a German error message that includes the HTTP status code WHEN one is available.
+
+> **Status 2026-12-12 — PARTLY MET:** networking is migrated halfway. Product, recipe and upsell calls go through the typed endpoints of `IndooroNetworking`; `BeaconManager` still builds store, layout and history URLs as strings and sends them through `LegacyGETEndpoint` (`indooroApp/Utilities/LegacyGETEndpoint.swift`), and generated OpenAPI types appear only in contract tests. Tracked: none.
 
 #### Scenario: Recipe route returns 503
 - **GIVEN** `GET /mobile/recipes` returns HTTP 503 with an HTML body

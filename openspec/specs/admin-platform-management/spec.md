@@ -9,7 +9,7 @@ The system SHALL provide an Admin Platform under `/admin` for authorized staff t
 #### Scenario: Authorized admin opens platform
 - **GIVEN** the Admin Platform management surface and role/scope context are available
 - **WHEN** a Keycloak-authenticated user with an active allowed Indooro assignment opens `/admin/`
-- **THEN** the system serves the static Admin Platform and allows the frontend to load protected admin data according to role and scope
+- **THEN** the system redirects to the React Admin Platform under `/admin/next/` (`admin-ui/`) and allows the frontend to load protected admin data according to role and scope
 
 #### Scenario: Anonymous user opens platform
 - **GIVEN** the Admin Platform management surface and role/scope context are available
@@ -209,6 +209,8 @@ The Admin UI SHALL handle API error response bodies without consuming the same r
 ### Requirement: Admin product management is available in the Admin Platform
 The Admin Platform SHALL provide a product management surface that lets authorized admins create, update, or delete product catalog documents with product id, name, price, and layout code.
 
+> **Status 2026-12-12 — PARTLY MET:** the Produkte page is visible to all five staff roles (`admin-ui/src/routes.ts`, `staffRoutes` and `candidateAccess`), and `store-viewer` still sees write controls on it (`admin-ui/src/ProductsPage.tsx` does not use `canWrite`); the backend rejects the writes. Tracked: hide-write-controls-for-store-viewer-on-beacons-and-products-pages.
+
 #### Scenario: Admin creates product
 - **GIVEN** an authenticated user with the `admin` role and an active Indooro admin assignment opens the Admin Platform
 - **WHEN** the user submits a valid product with id, name, price, and layout code
@@ -224,10 +226,10 @@ The Admin Platform SHALL provide a product management surface that lets authoriz
 - **WHEN** the user submits a product without a required field or with a negative price
 - **THEN** the system rejects the submission and keeps the existing catalog unchanged
 
-#### Scenario: Non-admin opens Admin Platform
-- **GIVEN** an authenticated `region-manager` or `store-manager` opens the Admin Platform
+#### Scenario: Scoped user opens the products page
+- **GIVEN** an authenticated `region-manager`, `store-manager`, `store-editor` or `store-viewer` opens the Admin Platform
 - **WHEN** role-aware UI state is applied
-- **THEN** product management navigation and product mutation controls are not displayed
+- **THEN** the Produkte navigation entry is shown and the store picker offers only stores of the user's scope; the backend decides which product mutations are allowed
 
 ### Requirement: Admin store management supports coordinates
 The Admin Platform SHALL allow optional latitude and longitude values to be maintained for stores and SHALL validate geographic ranges before persisting them.
@@ -252,11 +254,11 @@ The Admin Platform SHALL expose focused, protected staff pages under `/admin/` i
 
 #### Scenario: Staff opens dashboard
 - **WHEN** an authenticated staff user opens `/admin/`
-- **THEN** the system serves the Admin Platform dashboard page with navigation to allowed management pages
+- **THEN** the system redirects to the React dashboard under `/admin/next/` with navigation to allowed management pages
 
 #### Scenario: Staff opens management page directly
 - **WHEN** an authenticated staff user opens `/admin/regions/`, `/admin/stores/`, `/admin/stores/detail/`, `/admin/beacons/`, `/admin/products/`, or `/admin/recipes/`
-- **THEN** the system serves the requested protected Admin Platform subpage and loads only the workflow data needed by that page
+- **THEN** the system redirects to the same page under `/admin/next/` (`route-cutover.js`; the legacy page only with `?legacy=1`) and loads only the workflow data needed by that page
 
 #### Scenario: Anonymous user opens management page
 - **WHEN** an anonymous user opens any protected Admin Platform subpage under `/admin/`
@@ -267,14 +269,14 @@ The Admin Platform SHALL render navigation and workflow entry points according t
 
 #### Scenario: Admin opens navigation
 - **WHEN** an authenticated `admin` opens an Admin Platform page
-- **THEN** navigation includes dashboard, regions, stores, beacons, products, recipes, server logs, and layout editor entry points
+- **THEN** navigation includes dashboard, regions, stores, beacons, products, categories, recipes, search index, server logs, access assignments, audit log, and layout editor entry points
 
 #### Scenario: Non-admin opens navigation
 - **WHEN** an authenticated `region-manager` or `store-manager` opens an Admin Platform page
-- **THEN** product, recipe, system-log, and server-log navigation entries are not visible
+- **THEN** category, recipe, search-index, server-log and access-assignment navigation entries are not visible; the product entry is visible (see `admin-dashboard` for the full role matrix)
 
 #### Scenario: Non-admin opens admin-only URL
-- **WHEN** an authenticated `region-manager` or `store-manager` opens `/admin/products/`, `/admin/recipes/`, or `/admin/server-logs/`
+- **WHEN** an authenticated `region-manager` or `store-manager` opens `/admin/recipes/`, `/admin/categories/`, or `/admin/server-logs/`
 - **THEN** the UI does not expose the admin-only management workflow or protected diagnostic data
 
 ### Requirement: Store detail is deep-linkable
@@ -615,7 +617,7 @@ The rebuilt Admin Platform SHALL make existing authorized region, store, beacon,
 - **THEN** a recorded parity check covers every existing authorized action on that route, direct navigation, and the relevant loading, empty, success, validation, conflict, and access-denied states
 
 #### Scenario: Scoped user enters an admin-only route
-- **WHEN** a region manager or store manager directly opens an admin-only product, recipe, index, or diagnostics workflow
+- **WHEN** a region manager or store manager directly opens an admin-only recipe, category, index, or diagnostics workflow
 - **THEN** the page exposes no protected data or mutation controls and the backend rejects unauthorized API calls
 
 #### Scenario: Scoped user opens a foreign store detail or editor link
@@ -662,6 +664,8 @@ The store detail page SHALL show a section "Einrichtung" with these steps in thi
 
 ### Requirement: New stores stay out of the customer market list until an admin releases them
 A store created through the admin API SHALL be unreleased. `GET /api/mobile/stores` SHALL list only stores that are active and released; its response shape SHALL NOT change. Stores that existed before the release gate SHALL stay released. Only an administrator SHALL release a store (`PATCH /api/stores/{storeId}/release`) or withdraw its release (`PATCH /api/stores/{storeId}/withdraw`); both SHALL be idempotent and SHALL write an audit entry when the state changes. Releasing an archived store SHALL fail with 409. The store detail page SHALL show the release state and offer both actions to administrators only. The release SHALL NOT depend on the readiness verdict.
+
+> **Status 2026-12-12 — OPEN DECISION:** this requirement covers only the store list. The backend serves the layout, the lookup by beacon, the offline package and the route order of an unreleased store to anonymous callers (`MobileStoreService`, `OfflinePackageService`); only the store list and mobile offers filter on `released`. The team must decide whether release shall gate every anonymous store-scoped read. Tracked: KI-03.
 
 #### Scenario: New store is hidden
 - **GIVEN** an administrator creates a store
@@ -726,7 +730,7 @@ A store created through the admin API SHALL be unreleased. `GET /api/mobile/stor
 - **THEN** the history contains the `LAYOUT` / `ACTIVATE` entry with the manager's label
 
 ### Requirement: Audit page in the Admin UI
-The Admin UI SHALL provide the page "Änderungsprotokoll" under `/admin/audit/` for the roles `admin`, `region-manager` and `store-manager`. It SHALL offer the filters of the listing API, SHALL load further pages on request, SHALL show before and after snapshots of a selected entry as escaped text with a notice when a snapshot was truncated, and SHALL show an empty state, a loading state and an error state with retry. The store detail history SHALL link to the page with the store filter set.
+The Admin UI SHALL provide the page "Änderungsprotokoll" under `/admin/next/audit/` (no legacy page and no `/admin/audit/` redirect exist) for the roles `admin`, `region-manager` and `store-manager`. It SHALL offer the filters of the listing API, SHALL load further pages on request, SHALL show before and after snapshots of a selected entry as escaped text with a notice when a snapshot was truncated, and SHALL show an empty state, a loading state and an error state with retry. The store detail history SHALL link to the page with the store filter set.
 
 #### Scenario: Filter and open an entry
 - **GIVEN** a store manager opens the audit page

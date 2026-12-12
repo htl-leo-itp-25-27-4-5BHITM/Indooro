@@ -1,7 +1,7 @@
 # backend-integration-testing Specification
 
 ## Purpose
-TBD - created by archiving change add-backend-integration-tests-with-postgres-in-ci. Update Purpose after archive.
+Defines how the backend runs its `*IT` integration tests (failsafe in `mvn verify`), how tests that need PostgreSQL or OpenSearch skip locally and fail in CI when the service is missing, and how CI proves that the integration tests ran (`scripts/ci/check_failsafe_reports.py`). Implemented in `backend/indooro_server/pom.xml`, `src/test/java/at/htl/testsupport` and `.github/workflows/ci.yaml`.
 ## Requirements
 ### Requirement: Backend integration tests run in the verify phase
 The backend build SHALL run every test class whose name ends in `IT` under `backend/indooro_server/src/test/java` with the Maven failsafe plugin in the `integration-test` phase, and SHALL fail the build in the `verify` goal when one of them fails. The class `StoreOnboardingFullRunIT` SHALL be excluded because it is a manual end-to-end run. `mvn test` MUST NOT run classes named `*IT`.
@@ -87,6 +87,8 @@ CI SHALL run `scripts/ci/check_failsafe_reports.py` after the Maven verify step 
 
 ### Requirement: Backend tests probe service ports through one helper
 Backend test code under `src/test/java` SHALL check whether a service port accepts connections only through `at.htl.testsupport.ServiceProbe`. A test class SHALL NOT declare its own socket probe (a method named `isReachable`, or any `new Socket(` outside `ServiceProbe`), except the documented allow list of the guard test. The probe SHALL return true when the connection is accepted within the timeout and false on any `IOException` or timeout, and SHALL close its socket. OpenSearch test classes SHALL obtain their reachability through `OpenSearchAvailability.probe(port)` and decide through `OpenSearchAvailability.require(...)`. Replacing a private probe with the helper SHALL NOT change the outcome of any test class: reachable runs, unreachable without `CI=true` is skipped, unreachable with `CI=true` fails. A build SHALL fail when a new inline probe is added.
+
+> **Status 2026-12-12 — PARTLY MET:** `ServiceProbeTest.listeningPortIsReachable` failed in the local run on macOS (JDK 24) on 2026-12-12 (`ServiceProbe.isReachable` returned false for a loopback `ServerSocket`); CI on Linux is green. The cause was not diagnosed. Tracked: none.
 
 #### Scenario: Probe of a listening port
 - **GIVEN** a `ServerSocket` is bound to a free loopback port chosen by `TestPorts.freePort()`

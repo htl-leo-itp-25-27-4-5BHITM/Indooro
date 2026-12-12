@@ -1,7 +1,7 @@
 # ios-client-architecture Specification
 
 ## Purpose
-Defines the structural and platform contract of the canonical Indooro iOS customer app: source tree and build baseline, five-tab shell, store ownership and cross-tab actions, runtime permissions, document type registration, bundled layout fallback, and bounded in-app debug logging.
+Defines the structural and platform contract of the canonical Indooro iOS customer app: source tree and build baseline, feature-profile tab shell (four tabs in the shipped `pilot` profile, five in `full`), store ownership and cross-tab actions, runtime permissions, document type registration, bundled layout fallback, and bounded in-app debug logging.
 ## Requirements
 ### Requirement: Canonical iOS source tree is explicit
 The project SHALL treat `swift/indooro-EinkaeuferFinal/indooroApp` with the Xcode project `swift/indooro-EinkaeuferFinal/MCindooroApp.xcodeproj`, scheme `MCindooroApp`, and bundle identifier `at.ac.htl.leonding.indooroswift2` as the only canonical iOS customer app. The trees `swift/indooro-/indooroApp` and `swift/indooroApp/indooroApp` SHALL be treated as legacy references that receive no new features.
@@ -22,7 +22,7 @@ The canonical iOS app SHALL build as a SwiftUI application with deployment targe
 #### Scenario: Simulator build is executed
 - **GIVEN** Xcode with an iOS 18.5 or later simulator SDK is installed
 - **WHEN** `xcodebuild -project swift/indooro-EinkaeuferFinal/MCindooroApp.xcodeproj -scheme MCindooroApp -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' build` runs
-- **THEN** the build produces the `MCindooroApp` application without requiring external Swift packages
+- **THEN** the build produces the `MCindooroApp` application, resolving the remote packages `swift-openapi-runtime` and `swift-openapi-generator` through the local package `Packages/IndooroKit` (the command needs `-skipPackagePluginValidation` for the generator plugin)
 
 #### Scenario: A newer API is adopted
 - **GIVEN** the deployment target is iOS 18.5
@@ -30,20 +30,25 @@ The canonical iOS app SHALL build as a SwiftUI application with deployment targe
 - **THEN** the change guards the call with availability checks or raises the deployment target through an OpenSpec delta
 
 ### Requirement: App shell uses a five-tab navigation
-WHEN the app launches, the iOS app SHALL present a `TabView` with the tabs „Start“ (`house.fill`), „Planung“ (`plus.circle.fill`), „Rezepte“ (`fork.knife`), „Einkaufen“ (`checklist.checked`), and „Karte“ (`map.fill`) in this order, SHALL select „Start“ initially, SHALL apply the tint color RGB(0.12, 0.46, 0.39), and SHALL force the light color scheme.
+WHEN the app launches, the iOS app SHALL present a `TabView` whose content depends on the feature profile (`IndooroFeatureProfile` in `Info.plist`, parsed by `AppEnvironment`; `AppEnvironment.allowsExtendedFeatures` is true only for `full`). Profile `full` SHALL show the tabs „Start“ (`house.fill`), „Planung“ (`plus.circle.fill`), „Rezepte“ (`fork.knife`), „Einkaufen“ (`checklist.checked`), and „Karte“ (`map.fill`) in this order. Profile `pilot` SHALL show the same tabs without „Rezepte“ (four tabs: „Start“, „Planung“, „Einkaufen“, „Karte“). The shipped build uses profile `pilot` (`Info.plist` sets `IndooroFeatureProfile` to `pilot`, no build-configuration override). The app SHALL select „Start“ initially, SHALL apply the tint color RGB(0.12, 0.46, 0.39), and SHALL use the light color scheme (`UITestSupport.colorScheme`; dark only through the Debug-only `-uiTestingDarkAppearance` test argument).
 
-#### Scenario: App starts
-- **GIVEN** the app is launched without an incoming document
+#### Scenario: App starts in the shipped pilot profile
+- **GIVEN** the app is launched with profile `pilot` and without an incoming document
+- **WHEN** the first frame is rendered
+- **THEN** the „Start“ tab is selected and four tabs are visible in the tab bar, without „Rezepte“
+
+#### Scenario: App starts in the full profile
+- **GIVEN** the app is launched with profile `full` and without an incoming document
 - **WHEN** the first frame is rendered
 - **THEN** the „Start“ tab is selected and all five tabs are visible in the tab bar
 
 #### Scenario: Dashboard shortcut is used
 - **GIVEN** the „Start“ tab is visible
-- **WHEN** the customer taps the planning, recipe, shopping, or map card
+- **WHEN** the customer taps the planning, shopping, or map card (or, in profile `full`, the recipe card)
 - **THEN** the corresponding tab becomes selected without resetting the state of the other tabs
 
 ### Requirement: Start dashboard summarizes the shopping context
-The „Start“ tab SHALL show the Indooro brand header, the headline „Finde alles. Schnell und einfach.“, the selected shopping list with its open and completed counts, an active-tour card WHILE a shopping session is active, entry cards for recipes and the store map, and a tutorial sheet titled „So nutzt du Indooro am einfachsten“ that is dismissed with „Fertig“.
+The „Start“ tab SHALL show the Indooro brand header, the headline „Finde alles. Schnell und einfach.“, the selected shopping list with its open and completed counts, an active-tour card WHILE a shopping session is active, entry cards for the store map and, in profile `full` only, for recipes, and a tutorial sheet titled „So nutzt du Indooro am einfachsten“ that is dismissed with „Fertig“.
 
 #### Scenario: Shopping tour is active
 - **GIVEN** a shopping session has a current stop
@@ -56,7 +61,7 @@ The „Start“ tab SHALL show the Indooro brand header, the headline „Finde a
 - **THEN** the active-tour card is not shown and the planning entry remains available
 
 ### Requirement: Feature stores are owned by the root view
-The iOS app SHALL create exactly one instance each of `BeaconManager`, `ShoppingListManager`, `ShoppingSessionManager`, `RecipeStore`, and `UpsellSuggestionStore`, plus two independent `ProductSearchStore` instances (one for the map tab, one for the planning tab), as state objects of the root `ContentView`, and SHALL pass them explicitly to the tab views that need them.
+The iOS app SHALL create exactly one instance each of `BeaconManager`, `ShoppingListManager`, `ShoppingSessionManager`, `RecipeStore`, and `UpsellModel` (formerly `UpsellSuggestionStore`), plus two independent `ProductSearchStore` instances (one for the map tab, one for the planning tab), as state objects of the root `ContentView`, and SHALL pass them explicitly to the tab views that need them.
 
 #### Scenario: Map search and planning search run in parallel
 - **GIVEN** the customer has results in the planning tab
@@ -65,11 +70,13 @@ The iOS app SHALL create exactly one instance each of `BeaconManager`, `Shopping
 
 #### Scenario: Layout changes while a tour is active
 - **GIVEN** a shopping session is active
-- **WHEN** `BeaconManager.layoutRevision`, `userPosition`, `rawUserPosition`, or `ShoppingListManager.revision` changes
-- **THEN** the root view re-synchronizes the shopping session snapshot
+- **WHEN** `BeaconManager.layoutRevision` or `ShoppingListManager.revision` changes
+- **THEN** the root view re-synchronizes the shopping session snapshot (position changes reach the session through `NavigationSession.attach`, not through the root view)
 
 ### Requirement: Cross-tab navigation actions are centralized
 The root view SHALL implement the actions „focus product on map“, „add product to list“, „add upsell suggestion“, „start shopping session“, and „stop shopping session“. WHEN a product is focused on the map, the iOS app SHALL stop an active shopping session, set the target product, select the „Karte“ tab, and clear the map search. WHEN a shopping session starts, the iOS app SHALL select the list, reset the upsell session, clear the target product, request opening the last store layout, select the „Karte“ tab, and clear both product searches.
+
+> **Status 2026-12-12 — PROFILE full ONLY:** the action „add upsell suggestion“ and the upsell session reset have an effect only in profile `full`; `UpsellModel` returns early when `AppEnvironment.allowsExtendedFeatures` is false (shipped profile `pilot`). Tracked: none.
 
 #### Scenario: Product is shown on map from planning
 - **GIVEN** a shopping session is active
@@ -87,10 +94,15 @@ The iOS app SHALL declare `NSBluetoothAlwaysUsageDescription`, `NSLocationWhenIn
 #### Scenario: Location authorization is not determined
 - **GIVEN** the app starts for the first time
 - **WHEN** `BeaconManager` initializes
+- **THEN** the app requests no location authorization (positioning is „Ohne Ortung“ at start)
+
+#### Scenario: Customer switches to „Mit Ortung“
+- **GIVEN** location authorization is not determined
+- **WHEN** the customer selects „Mit Ortung“ in the settings sheet
 - **THEN** the app requests When-In-Use authorization and does not request Always authorization
 
 #### Scenario: Location authorization is denied
-- **GIVEN** location authorization is denied or restricted
+- **GIVEN** location authorization is denied or restricted and positioning is „Mit Ortung“
 - **WHEN** positioning starts
 - **THEN** the app publishes „Bitte Standortfreigabe erlauben, damit iBeacon-Ranging funktioniert.“ and stops heading updates
 
@@ -157,7 +169,7 @@ The iOS project SHALL contain the unit test target `MCindooroAppTests` hosted by
 - **THEN** the Linux job runs the portable package tests and reports the result, and the macOS job additionally runs the full suites
 
 ### Requirement: Pilot flows are covered by UI tests in fixture mode
-The iOS project SHALL contain the UI test target `MCindooroAppUITests`. Launched with `-uiTesting`, the app SHALL use bundled fixture data without network, BLE or permission prompts. UI tests SHALL cover product search with special characters, shelf location text, tour start from the entrance, completing a stop, setting the position with „Ich bin hier“, and offline start, and SHALL run in CI for pull requests to `pilot/first-store`.
+The iOS project SHALL contain the UI test target `MCindooroAppUITests`. Launched with `-uiTesting`, the app SHALL run without BLE ranging and permission prompts and SHALL read its data from the fixture mock server `scripts/dev/mock_mobile_api.py` (dataset `ui-test-store`, `127.0.0.1:18090`, started by `scripts/ios/run-ui-tests.sh`); the tests probe the mock before each test (`UITestSupport.assertMockAvailable`). UI tests SHALL cover product search with special characters, shelf location text, tour start from the entrance, completing a stop, setting the position with „Ich bin hier“, and offline start, and SHALL run in CI for pull requests to `pilot/first-store`, `main` and `eng/integration`.
 
 #### Scenario: Tour regression
 - **GIVEN** a pull request breaks the route fallback after „Erledigt“
@@ -165,7 +177,7 @@ The iOS project SHALL contain the UI test target `MCindooroAppUITests`. Launched
 - **THEN** the tour test fails and the workflow reports failure
 
 ### Requirement: iOS layout and copy consistency
-The iOS app SHALL render every screen without clipped or overlapping content on the smallest and largest supported iPhone, with Dynamic Type up to accessibility sizes where text is shown, in light and dark mode, and SHALL use consistent German copy and button styles.
+The iOS app SHALL render every screen without clipped or overlapping content on the smallest and largest supported iPhone, with Dynamic Type up to accessibility sizes where text is shown, in light mode (the shipped app forces the light color scheme; dark mode is exercised only through the Debug-only `-uiTestingDarkAppearance` test argument), and SHALL use consistent German copy and button styles.
 
 #### Scenario: Smallest supported iPhone
 - **WHEN** a user opens any main screen on the smallest supported iPhone simulator
@@ -173,6 +185,8 @@ The iOS app SHALL render every screen without clipped or overlapping content on 
 
 ### Requirement: Main iOS screens are audited for accessibility
 The canonical app at `swift/indooro-EinkaeuferFinal/` SHALL use `MCindooroAppUITests/AccessibilityAuditUITests` to call XCUITest `performAccessibilityAudit` on the main screens (Start, store map, product search, shopping list, settings, onboarding) with `-uiTesting`, deterministic fixtures and no dependency on live network, BLE or permission prompts. The audits SHALL run in the dedicated workflow `.github/workflows/ios-a11y-audit.yaml` nightly and on demand (`workflow_dispatch`), not in pull-request CI, because a macOS audit cycle takes about 35 minutes and iOS 26 audit findings vary between runs. Reported audit issues SHALL fail the audit run and publish an `.xcresult` artifact and a step summary identifying the screen and issue. Findings SHALL NOT be suppressed to make the audit pass; an exclusion is allowed only for a demonstrated false positive, matched to the exact element, with a comment giving the reason.
+
+> **Status 2026-12-12 — PARTLY MET:** the workflow `.github/workflows/ios-a11y-audit.yaml` exists and runs nightly, but it has failed since 2026-12-05 on contrast and clipped text of the store-map zone labels (`MapZoneLabelLayout`); it gates no merge. Tracked: none.
 
 #### Scenario: Nightly audit finds an issue
 - **GIVEN** the nightly audit workflow runs against `main`

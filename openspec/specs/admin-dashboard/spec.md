@@ -1,23 +1,25 @@
 # admin-dashboard Specification
 
 ## Purpose
-Defines the cross-cutting contract of the static Admin Platform UI: build-free module structure, role-aware navigation, session bootstrap, readiness dashboard, data tables with filters and sort keys, confirmation of destructive actions, bulk import flows, client-side form validation, recipe workflows, layout editor modes, and the admin-only diagnostics page. Feature details stay in `admin-platform-management` and `store-layout-management`.
+Defines the cross-cutting contract of the Admin Platform UI: role-aware navigation, session bootstrap, dashboard, data tables, confirmation of destructive actions, bulk import flows, client-side form validation, recipe workflows, layout editor modes and the admin-only diagnostics page. The live admin is the React 19 / Vite single-page application in `admin-ui/`, served under `/admin/next/` (built by `npm run package:candidate` in CI; Maven does not build it). All route cutover flags in `backend/indooro_server/src/main/resources/META-INF/resources/admin/route-cutover.js` are `true`, so `/admin/*` URLs redirect to `/admin/next/*`. The legacy static module admin in `backend/indooro_server/src/main/resources/META-INF/resources/admin/` is served only with `?legacy=1`; requirements that apply only to it are labelled "(legacy admin)". Feature details stay in `admin-platform-management` and `store-layout-management`.
 ## Requirements
 ### Requirement: Admin navigation is role-aware
-The Admin UI SHALL render only navigation entries whose route role list contains one of the current user's roles, and SHALL render an access-denied view when a user opens a route outside the allowed roles. The route role matrix SHALL be: Dashboard, Stores, Beacons, Layout Editor for `admin`, `region-manager`, `store-manager`; Regionen for `admin`, `region-manager`; Produkte, Kategorien, Rezepte, Diagnose for `admin` only. Backend authorization SHALL remain authoritative regardless of the navigation state.
+The Admin UI SHALL render only navigation entries whose route role list contains one of the current user's roles, and SHALL render an access-denied view when a user opens a route outside the allowed roles. The staff roles are `admin`, `region-manager`, `store-manager`, `store-editor`, `store-viewer`. The route role matrix SHALL be: Dashboard, Stores, Beacons, Produkte, Layout Editor for all five roles; Regionen for `admin`, `region-manager`; Kategorien, Rezepte, Suchindex, Diagnose, Zugänge for `admin` only; Änderungsprotokoll for `admin`, `region-manager`, `store-manager`. Backend authorization SHALL remain authoritative regardless of the navigation state; the Produkte page limits the store picker to the stores of the user's scope.
+
+> **Status 2026-12-12 — PARTLY MET:** `store-viewer` still sees write controls on the Beacons and Products pages (`admin-ui/src/BeaconsPage.tsx` and `ProductsPage.tsx` do not use `canWrite` from `admin-ui/src/routes.ts`); the backend rejects the writes. Tracked: hide-write-controls-for-store-viewer-on-beacons-and-products-pages.
 
 #### Scenario: Store manager opens the admin shell
 - **GIVEN** a user with role `store-manager`
 - **WHEN** the shell renders
-- **THEN** the navigation shows Dashboard, Stores, Beacons, and Layout Editor only
+- **THEN** the navigation shows Dashboard, Stores, Beacons, Produkte, Layout Editor and Änderungsprotokoll
 
-#### Scenario: Store manager opens the products page directly
-- **GIVEN** a user with role `store-manager`
-- **WHEN** the user navigates to `/admin/products/`
-- **THEN** the UI shows the access-denied view and does not request product data
+#### Scenario: Region manager opens the diagnostics page directly
+- **GIVEN** a user with role `region-manager`
+- **WHEN** the user navigates to `/admin/next/server-logs/`
+- **THEN** the UI shows the access-denied view and does not request log data
 
 ### Requirement: Admin UI bootstraps from the current-user endpoint
-Before rendering any route, the Admin UI SHALL request `GET /api/admin/me` with same-origin credentials, SHALL display the username and the role/scope summary from the response, SHALL redirect to `/admin/` when any API call returns 401, and SHALL show the message „Kein Zugriff auf diesen Workflow.“ when an API call returns 403.
+Before rendering any route, the Admin UI SHALL request `GET /api/admin/me` with same-origin credentials, SHALL display the username and the role/scope summary from the response, SHALL show the notice „Sitzung abgelaufen“ with a sign-in button (no automatic redirect) when the profile call or any API call returns 401 or a login redirect, and SHALL show „Zugriff verweigert“ with the identity details of the signed-in user when the profile call returns 403.
 
 #### Scenario: Session is valid
 - **GIVEN** a valid OIDC session with an active Indooro access assignment
@@ -27,10 +29,10 @@ Before rendering any route, the Admin UI SHALL request `GET /api/admin/me` with 
 #### Scenario: Session has expired
 - **GIVEN** an expired session
 - **WHEN** any admin API call returns 401
-- **THEN** the browser navigates to `/admin/`, which triggers the OIDC login
+- **THEN** the UI shows „Sitzung abgelaufen“ and a sign-in button that leads to `/admin/`, which triggers the OIDC login
 
 ### Requirement: Dashboard shows operational readiness in scope
-The dashboard SHALL show the number of regions, stores, free (unassigned, non-archived) beacons, and stores without an active layout within the user's scope, SHALL list setup warnings for missing layouts and free beacons, SHALL show up to eight recent audit events for `admin` users, and SHALL offer quick actions to stores, beacons, and (for `admin`) products and recipes.
+The dashboard SHALL show the number of regions, stores, free (unassigned, non-archived) beacons, and stores without an active layout within the user's scope, SHALL list setup warnings for missing layouts and free beacons, SHALL show up to eight recent audit events for `admin` users, and SHALL offer quick actions to stores, the layout editor, beacons, and (for `admin`) products and recipes.
 
 #### Scenario: Admin opens the dashboard
 - **GIVEN** an `admin` user
@@ -52,6 +54,8 @@ The Admin UI SHALL provide the following tables with the listed columns, filters
 - Rezepte: Rezept, Status, Mapping, Tags, Aktionen; text search on title/slug/status; filter Status (Draft, Published, Archived); sort by Titel, Status, Publiziert.
 Every dynamic cell value SHALL be HTML-escaped before insertion.
 
+> **Status 2026-12-12 — PARTLY MET:** the React pages (`admin-ui/src/StoresPage.tsx`, `ProductsPage.tsx`, `RecipesPage.tsx`) request 20 rows per page from the server, not 25 (Stores) or 30 (Produkte); the per-table column, filter and sort lists were not re-checked against the React pages and are the legacy admin's lists. Tracked: none.
+
 #### Scenario: Stores are filtered by text
 - **GIVEN** the Stores table is loaded
 - **WHEN** the user types „Leonding“ into the search field
@@ -63,30 +67,32 @@ Every dynamic cell value SHALL be HTML-escaped before insertion.
 - **THEN** the name is displayed as literal text and no element is created from it
 
 ### Requirement: Destructive admin actions require confirmation
-The Admin UI SHALL ask for explicit confirmation in a dialog before archiving regions, stores, beacons, or recipes, releasing beacons, publishing or deactivating recipes, and deleting products, and SHALL refresh the affected view after the action completes.
+The Admin UI SHALL ask for explicit confirmation before archiving regions, stores, beacons, or recipes, releasing beacons, publishing or deactivating recipes, and deleting products, and SHALL refresh the affected view after the action completes.
+
+> **Status 2026-12-12 — PARTLY MET:** the React admin uses the browser-native `window.confirm` (for example `admin-ui/src/BeaconsPage.tsx`, `StoreDetailPage.tsx`, `RegionsPage.tsx`, `ProductsPage.tsx`), not an in-page dialog with „Bestätigen“/„Abbrechen“ buttons; native dialogs are not covered by the axe gate. Confirmation before the action holds. Tracked: none.
 
 #### Scenario: Admin archives a beacon
 - **GIVEN** the Beacons table shows beacon `B-001`
 - **WHEN** the admin clicks „Archivieren“
-- **THEN** a dialog asks „B-001 archivieren?“ and the archive request is sent only after „Bestaetigen“
+- **THEN** a confirmation asks to archive `B-001` and the archive request is sent only after the admin confirms
 
 #### Scenario: Admin cancels a deletion
-- **GIVEN** the delete dialog for a product is open
-- **WHEN** the admin clicks „Abbrechen“
-- **THEN** no request is sent and the dialog closes
+- **GIVEN** the delete confirmation for a product is open
+- **WHEN** the admin cancels
+- **THEN** no request is sent
 
 ### Requirement: Admin bulk actions use explicit parse-then-commit flows
-The Admin UI SHALL support bulk beacon creation with one shared UUID, one shared major value, and one `beaconCode,minor` pair per line sent to `POST /api/beacons/bulk`, and SHALL support product and category imports from either a JSON array or newline-delimited JSON sent to the category or product bulk endpoints. The UI SHALL parse all input before sending, SHALL abort without sending when parsing fails or no records are found, and SHALL report the number of committed records.
+The Admin UI SHALL support bulk beacon creation with one shared UUID, one shared major value, and one `beaconCode,minor` pair per line sent to `POST /api/beacons/bulk`, SHALL support product imports from a JSON array, newline-delimited JSON or a spreadsheet sent in blocks to `POST /api/admin/products/bulk?storeCode=...`, and SHALL support category import from a JSON array or newline-delimited JSON, creating each category with `POST /api/categories?createOnly=true`. The UI SHALL parse all input before sending, SHALL abort without sending when parsing fails or no records are found, and SHALL report the number of committed records.
 
 #### Scenario: Beacon bulk input contains an invalid line
 - **GIVEN** the bulk drawer contains the line `B-004,abc`
 - **WHEN** the admin submits
-- **THEN** the UI shows „Bulk-Review fehlgeschlagen“ and sends no request
+- **THEN** the UI shows a review error for that line and sends no request
 
 #### Scenario: Category import succeeds
-- **GIVEN** the import drawer contains `[{"categoryCode":310,"categoryName":"Obst & Gemüse"}]`
+- **GIVEN** the import panel contains `[{"categoryCode":310,"categoryName":"Obst & Gemüse"}]`
 - **WHEN** the admin submits
-- **THEN** the UI sends the array to `POST /api/categories/bulk` and reports one imported record
+- **THEN** the UI creates the category with `POST /api/categories?createOnly=true` and reports one imported record
 
 ### Requirement: Admin forms validate before submitting
 The Admin UI SHALL validate store forms (region, store code, name, street, zip code, city, and country required; latitude within ±90; longitude within ±180), beacon forms (code and UUID required; UUID made of 8 to 40 hexadecimal or hyphen characters; major and minor not negative; UUID/major/minor unique among loaded beacons), product forms (positive integer id, name, non-negative price, layout code), and recipe forms (slug, title, servings of at least 1; for new recipes at least one ingredient with a selected catalog product and one step) and SHALL show the collected messages without sending a request. The backend SHALL remain the authoritative validator.
@@ -94,12 +100,12 @@ The Admin UI SHALL validate store forms (region, store code, name, street, zip c
 #### Scenario: Beacon minor is negative
 - **GIVEN** the beacon drawer with minor `-1`
 - **WHEN** the user submits
-- **THEN** the message „Minor darf nicht negativ sein.“ is shown and no request is sent
+- **THEN** a field message about the invalid minor value is shown and no request is sent
 
 #### Scenario: Product price is negative
 - **GIVEN** the product drawer with price `-1`
 - **WHEN** the user submits
-- **THEN** the message „Preis darf nicht negativ sein.“ is shown and no request is sent
+- **THEN** a field message about the invalid price is shown and no request is sent
 
 ### Requirement: Recipe workflows are available to admins
 The Admin UI SHALL let `admin` users create recipes with metadata, catalog-backed ingredients, and ordered steps in one request, SHALL confirm the selected product for each new ingredient through the product-mapping endpoint, SHALL provide a mapping drawer that shows each ingredient's mapping status, searches mapping suggestions, and confirms or archives mappings, and SHALL provide publish, deactivate, and archive actions. Detailed backend rules are defined in `admin-platform-management` and, once `add-recipe-shopping-list-integration` is archived, in `recipe-catalog-shopping`.
@@ -115,7 +121,7 @@ The Admin UI SHALL let `admin` users create recipes with metadata, catalog-backe
 - **THEN** the drawer loads `GET /api/admin/recipes/{recipeId}/mapping-status` and shows one panel per ingredient
 
 ### Requirement: Layout editor distinguishes store mode and legacy mode
-The layout editor SHALL operate in store mode when the URL contains `storeId`, loading `GET /api/stores/{storeId}/layout/editor-context` and saving to `POST /api/stores/{storeId}/layout/versions`, and SHALL restrict beacon elements to the beacons assigned to that store. Without `storeId`, the editor SHALL operate in legacy mode against `/api/layout/current`. The editor SHALL keep an undo/redo history of at most 50 states and SHALL validate layouts with `validateLayoutDocument`, reporting errors for empty layouts, elements outside the area, beacons without identity, and duplicate beacon placement, and warnings for a missing shop name, missing grid size, missing entrance, shelves or points of interest without category or layout code, and assigned beacons that are not placed. Detailed layout rules are defined in `store-layout-management`.
+The layout editor SHALL operate in store mode when the URL contains `storeId`, loading `GET /api/stores/{storeId}/layout/editor-context` and saving to `POST /api/stores/{storeId}/layout/versions`, and SHALL restrict beacon elements to the beacons assigned to that store. Without `storeId`, the editor SHALL operate in legacy mode against `/api/layout/current`. The editor SHALL keep an undo/redo history of at most 80 states (`MAX_HISTORY` in `admin-ui/src/editor/model.ts`) and SHALL validate layouts with the editor validation in `admin-ui/src/editor/validation.ts`, reporting errors for empty layouts, elements outside the area, beacons without identity, and duplicate beacon placement, and warnings for a missing shop name, missing grid size, missing entrance, shelves or points of interest without category or layout code, and assigned beacons that are not placed. Detailed layout rules are defined in `store-layout-management`.
 
 #### Scenario: Editor opens with a store context
 - **GIVEN** `/admin/editor/?storeId=<id>` for a store with two assigned beacons
@@ -128,7 +134,7 @@ The layout editor SHALL operate in store mode when the URL contains `storeId`, l
 - **THEN** the validation panel shows the error „Beacon B-001 ist mehrfach platziert.“
 
 ### Requirement: Diagnostics page is admin-only
-The Admin UI SHALL provide the Diagnose page only to `admin` users, SHALL show recent audit events from `GET /api/admin/logs` and up to 30 error log entries from `GET /api/admin/error-logs` with expandable, escaped stack traces, and SHALL offer a manual refresh.
+The Admin UI SHALL provide the Diagnose page only to `admin` users, SHALL show up to 50 recent audit events from `GET /api/admin/logs` and up to 50 error log entries from `GET /api/admin/error-logs` with expandable, escaped stack traces, and SHALL offer a manual refresh.
 
 #### Scenario: Admin inspects an error
 - **GIVEN** an error log entry with a stack trace
@@ -137,7 +143,7 @@ The Admin UI SHALL provide the Diagnose page only to `admin` users, SHALL show r
 
 #### Scenario: Region manager requests diagnostics
 - **GIVEN** a `region-manager` user
-- **WHEN** the user opens `/admin/server-logs/`
+- **WHEN** the user opens `/admin/next/server-logs/`
 - **THEN** the UI shows the access-denied view
 
 ### Requirement: Admin logout uses the configured OIDC logout path
@@ -177,7 +183,7 @@ The Stores, Rezepte, and Produkte pages SHALL request data page by page from the
 #### Scenario: Stores are filtered by region
 - **GIVEN** 40 stores, 5 of them in region „Oberösterreich“
 - **WHEN** the admin selects that region
-- **THEN** the UI requests `/api/stores?regionId=<id>&page=0&size=25` and shows 5 stores with total 5
+- **THEN** the UI requests `/api/stores?regionId=<id>&page=0&size=20` and shows 5 stores with total 5
 
 ### Requirement: Product readiness accepts the documented layout-code format
 The Admin UI SHALL classify a product as routable when its layout code matches `<categoryCode>/<meter>/<level>/<position>` with numeric parts, SHALL flag other non-empty codes as unclear, and SHALL use `310/1/1/1` as the example value in forms, mocks, and tests. Empty numeric form fields SHALL be sent as `null`.
@@ -211,15 +217,15 @@ Every Admin UI mutation SHALL disable its submit or confirm button while the req
 #### Scenario: Archiving fails
 - **GIVEN** the backend answers an archive request with 403
 - **WHEN** the admin confirms the dialog
-- **THEN** the dialog stays open, the button is re-enabled, and the message „Kein Zugriff auf diesen Workflow.“ is shown
+- **THEN** the dialog or form stays open, the button is re-enabled, and the permission message from the backend error mapping is shown
 
 #### Scenario: Store form is incomplete
 - **GIVEN** the store drawer without a city
 - **WHEN** the admin clicks „Speichern“
-- **THEN** the message „Stadt ist erforderlich.“ is shown and no request is sent
+- **THEN** a field message that the city is required is shown and no request is sent
 
-### Requirement: Admin list input stays responsive
-The Admin UI SHALL debounce search input by at least 200 ms, SHALL re-render only the table region while keeping focus and cursor position in the search field, SHALL release action handlers from previous renders, and SHALL change client-side pages without new API requests.
+### Requirement: Admin list input stays responsive (legacy admin)
+The legacy static Admin UI (served only with `?legacy=1`) SHALL debounce search input by at least 200 ms, SHALL re-render only the table region while keeping focus and cursor position in the search field, SHALL release action handlers from previous renders, and SHALL change client-side pages without new API requests.
 
 #### Scenario: Admin types a search term
 - **GIVEN** the Beacons page
@@ -234,6 +240,8 @@ The Admin UI SHALL debounce search input by at least 200 ms, SHALL re-render onl
 ### Requirement: Admin dialogs are accessible
 Drawers and confirmation dialogs SHALL expose `role="dialog"`, `aria-modal="true"`, and an accessible name, SHALL move focus into the dialog when opened, SHALL return focus to the triggering control when closed, and SHALL close with the Escape key. Filter controls SHALL have programmatically associated labels. Controls without behavior SHALL NOT be rendered.
 
+> **Status 2026-12-12 — PARTLY MET:** only the recipe editor in `admin-ui/src/RecipesPage.tsx` exposes `role="dialog"` and `aria-modal="true"`; destructive confirmations use native `window.confirm`. Tracked: none.
+
 #### Scenario: Keyboard user opens a drawer
 - **GIVEN** focus on „Store anlegen“
 - **WHEN** the user presses Enter and then Escape
@@ -244,8 +252,8 @@ Drawers and confirmation dialogs SHALL expose `role="dialog"`, `aria-modal="true
 - **WHEN** a screen reader focuses the region filter
 - **THEN** it announces the label „Region“
 
-### Requirement: Smoke-test mocks follow the shared contract
-The admin smoke server SHALL return payloads that validate against the schemas in `openspec/specs/shared-api/openapi.yaml`, including `PageResponse.content` for paged lists, `LayoutVersionSummary.status`, and layout codes in the documented format.
+### Requirement: Smoke-test mocks follow the shared contract (legacy admin)
+The legacy admin smoke server (root `scripts/serve-admin-smoke.mjs`, `npm run admin:smoke`) SHALL return payloads that validate against the schemas in `openspec/specs/shared-api/openapi.yaml`, including `PageResponse.content` for paged lists, `LayoutVersionSummary.status`, and layout codes in the documented format.
 
 #### Scenario: A mock payload drifts
 - **GIVEN** a mock returns `items` instead of `content` for stores
@@ -258,7 +266,7 @@ The admin smoke server SHALL return payloads that validate against the schemas i
 - **THEN** the contract check and all Playwright tests pass
 
 ### Requirement: Layout editor renders untrusted text as text
-The layout editor SHALL insert layout element labels, beacon ids, beacon codes, identity keys, store names, store codes, category names, and validation messages into the page only as text (via `textContent` or `escapeHtml`) and SHALL NOT create markup from layout document values. Element ids used in data attributes SHALL be escaped.
+The layout editor (React escaping in `admin-ui`; `textContent` or `escapeHtml` in the legacy admin) SHALL insert layout element labels, beacon ids, beacon codes, identity keys, store names, store codes, category names, and validation messages into the page only as text (via `textContent` or `escapeHtml`) and SHALL NOT create markup from layout document values. Element ids used in data attributes SHALL be escaped.
 
 #### Scenario: A layout label contains an image tag
 - **GIVEN** a stored layout whose shelf label is `<img src=x onerror=alert(1)>`
@@ -271,7 +279,7 @@ The layout editor SHALL insert layout element labels, beacon ids, beacon codes, 
 - **THEN** the name is displayed literally
 
 ### Requirement: Admin UI works under the Content-Security-Policy
-The Admin UI and layout editor SHALL work without inline scripts, `eval`, or third-party script origins so that the backend Content-Security-Policy `script-src 'self'` does not block any admin feature.
+The Admin UI (React and legacy) and layout editor SHALL work without inline scripts, `eval`, or third-party script origins so that the backend Content-Security-Policy `script-src 'self'` does not block any admin feature.
 
 #### Scenario: Smoke tests run with CSP
 - **GIVEN** the admin smoke server sends the production Content-Security-Policy
@@ -284,11 +292,11 @@ The Admin UI and layout editor SHALL work without inline scripts, `eval`, or thi
 - **THEN** the test for the affected page fails
 
 ### Requirement: Admin frontend supports a staged typed rebuild
-The Admin Platform SHALL remain available from Quarkus-protected `/admin/*` pages during migration. The replacement SHALL use typed, page-specific modules built into static assets that Quarkus serves without a frontend runtime server in production. A route SHALL switch from the existing static ES-module application to the replacement only after its behavior, direct-link, role, scope, and accessibility checks pass. Until then, existing page entries and their DOM-free `core.js` and `editor-core.js` tests SHALL remain usable.
+The Admin Platform SHALL remain available from Quarkus-protected `/admin/*` pages. The replacement (`admin-ui/`) uses typed, page-specific modules built into static assets under `/admin/next/` that Quarkus serves without a frontend runtime server in production. A route switches from the legacy static ES-module application to the replacement through its flag in `route-cutover.js`; all flags are `true`, and the legacy page stays reachable with `?legacy=1`. The legacy page entries and their DOM-free `core.js` and `editor-core.js` tests SHALL remain usable while that escape hatch exists.
 
 #### Scenario: A page entry is opened
 - **WHEN** an authenticated staff user directly opens an existing or migrated `/admin/*` page
-- **THEN** Quarkus serves the selected frontend for that route, the page loads only its required workflow, and the session and backend scope rules remain effective
+- **THEN** the page redirects to `/admin/next/...` (or serves the legacy page with `?legacy=1`), loads only its required workflow, and the session and backend scope rules remain effective
 
 #### Scenario: Pure logic is changed
 - **WHEN** a developer changes validation, formatting, routing, or editor command logic in either frontend during migration

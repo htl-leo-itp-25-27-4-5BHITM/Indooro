@@ -1,7 +1,7 @@
 # backend-performance-benchmarks Specification
 
 ## Purpose
-TBD - created by archiving change add-routing-and-search-performance-benchmarks. Update Purpose after archive.
+Defines the backend performance benchmarks that gate deterministic work counts (routing substrate, search request structure, index token and Lucene work, route order) against committed budgets and never against wall-clock time. Implemented in `backend/indooro_server/src/test/java/at/htl/perf` and `src/test/resources/perf`.
 ## Requirements
 ### Requirement: Performance gates use deterministic work counts and never wall-clock time
 Every assertion of a backend performance benchmark SHALL compare an integer work metric (counter value, structure size of a produced artefact, or a count reported by a deterministic engine for a fixed corpus) with a committed budget. Benchmark test code SHALL NOT assert on elapsed time and SHALL NOT use a clock or a timeout outside the class `Informational`. A source-scan test SHALL fail when a benchmark source file other than `Informational.java` contains one of the tokens `nanoTime`, `currentTimeMillis`, `Instant.now`, `LocalDateTime.now`, `assertTimeout`, `@Timeout` or `.took()`. Elapsed time MAY be written to the report under `informational` and SHALL NOT be read by any gate.

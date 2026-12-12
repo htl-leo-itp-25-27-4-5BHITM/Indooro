@@ -89,10 +89,10 @@ The system SHALL persist audit logs for admin actions and error logs for operati
 - **WHEN** an authorized admin mutates managed data
 - **THEN** the system can record who acted, what changed, and when the action occurred
 
-#### Scenario: Client or backend error is recorded
+#### Scenario: Backend error is recorded
 - **GIVEN** the Indooro domain model and persistence layer are available
-- **WHEN** a relevant admin/frontend/backend error is logged
-- **THEN** the error can be inspected through the protected error log workflow by an authorized user
+- **WHEN** a 5xx error, or a 4xx error of an authenticated caller, is mapped by the API
+- **THEN** the error can be inspected through the protected error log workflow by an `admin` user
 
 ### Requirement: PostgreSQL and OpenSearch responsibilities are distinct
 The system SHALL use PostgreSQL for operational admin/domain state and OpenSearch for search-oriented product, category, and layout documents.
@@ -108,7 +108,7 @@ The system SHALL use PostgreSQL for operational admin/domain state and OpenSearc
 - **THEN** the operation uses search-oriented catalog data rather than admin-region persistence tables
 
 ### Requirement: Admin domain uniqueness constraints are explicit
-The database model SHALL enforce uniqueness for region codes, store codes, beacon codes, beacon identity keys, one active layout per store, and one active assignment per beacon where those constraints are part of the current schema.
+The database model SHALL enforce uniqueness for region codes, store codes and beacon codes (case-insensitive, unique indexes on `lower(...)`), beacon identity keys, one active layout per store, one active assignment per beacon, and one `ACTIVE` access assignment per Keycloak subject where those constraints are part of the current schema.
 
 #### Scenario: Duplicate store code is created
 - **GIVEN** a store with the requested store code already exists
@@ -119,6 +119,19 @@ The database model SHALL enforce uniqueness for region codes, store codes, beaco
 - **GIVEN** a store already has an active layout version
 - **WHEN** another layout version for the same store is activated
 - **THEN** the system ensures only one layout version remains active for that store
+
+### Requirement: Store release state and per-store records are persisted with the store
+The database model SHALL keep on the store record the release flag `released` (migration default true so that stores that existed before the flag stay visible; the application creates new stores with `released = false`) and the readiness coverage profile `readiness_profile` (default `market`). It SHALL persist, per store, published layout versions in `layout_publications` (Flyway V25), the floor plan underlay in `layout_underlays` (V15, at most 10 MiB, PNG or JPEG), offers in `store_offers` (V26) and catalog import sessions (V21, V22). Audit rows of a store or region SHALL carry `store_id` and `region_id` and SHALL be append-only (V28). Behaviour of these records is defined in `store-offers`, `editor-floorplan-underlay`, `store-layout-management`, `catalog-maintenance-operations` and `backend-core`.
+
+#### Scenario: A store exists from before the release flag
+- **GIVEN** a store row migrated from a database that had no `released` column
+- **WHEN** the migration V20 has run
+- **THEN** the store has `released = true`
+
+#### Scenario: A store is created by the application
+- **GIVEN** an admin creates a store
+- **WHEN** the store is persisted
+- **THEN** `released` is false
 
 ### Requirement: Runtime sample data is illustrative
 Runtime object diagrams and sample database values SHALL be treated as illustrative current-state evidence, not permanent business constants.
@@ -134,7 +147,7 @@ Runtime object diagrams and sample database values SHALL be treated as illustrat
 - **THEN** it must verify or seed coherent test/demo data before using the sample state as proof
 
 ### Requirement: Error logs capture failed API requests
-The domain model SHALL persist operational error records with status code, method, path, message, error type, stack trace where available, and timestamps for protected diagnostics.
+The domain model SHALL persist operational error records with status code, method, path, message, error type, stack trace where available, and timestamps for protected diagnostics. Records are written for every 5xx response and for 4xx responses of authenticated callers only; the rules are defined in `backend-core`.
 
 #### Scenario: Validation request fails
 - **GIVEN** an admin API request fails validation

@@ -69,9 +69,10 @@ The system SHALL preserve store identity in product catalog data where multi-sto
 - **THEN** the search behavior can be scoped to the selected store when product documents and the route support store scoping
 
 #### Scenario: Product document has no store scope
-- **GIVEN** a product document contains only global id, name, price, and layout code fields
-- **WHEN** a client searches in a multi-store context
-- **THEN** the system treats the result as store-agnostic and must not claim the location is correct for every store
+- **GIVEN** a legacy product document without `storeCode`
+- **WHEN** a client searches with a store parameter
+- **THEN** the document is not returned, because the store filter matches only documents of that store
+- **AND** a request that names no store and for which no default store is configured returns only such legacy documents, never products of a store (`OpenSearchService.applyReadScope`)
 
 ### Requirement: Search quality improvements remain compatible with the catalog contract
 The system SHALL allow future fuzzy, synonym, colloquial, and typo-tolerant search improvements without changing the public expectation that products are searchable anonymously and map back to product documents.
@@ -127,6 +128,8 @@ The customer search workflow SHALL handle no-result searches explicitly and SHAL
 
 ### Requirement: Search latency target is documented
 The customer search experience SHALL target results within about 300 milliseconds under good network and OpenSearch conditions, while still handling slower or failed requests gracefully.
+
+> **Status 2026-12-12 — UNVERIFIED:** no latency measurement of `GET /api/products/search` exists in the repository; `perf/budgets.json` budgets index analysis work, not request latency. No rate limit applies to the product routes. Tracked: none.
 
 #### Scenario: Search is fast
 - **GIVEN** the network and OpenSearch are healthy
@@ -283,6 +286,8 @@ The backend SHALL NOT expose a new public product-class or product-domain API as
 ### Requirement: German product search handles compounds, umlauts, prefixes and synonyms
 The product search SHALL match German compound names by word parts, SHALL treat umlauts and their ASCII forms as equivalent, SHALL return prefix matches while a customer is typing, and SHALL apply a maintained synonym list including Austrian terms. A search quality test set of at least 60 queries with expected top-3 results SHALL reach precision@3 of at least 0.85 before a changed index configuration is activated on LeoCloud, and activation SHALL use an index alias switch without deleting the previous index.
 
+> **Status 2026-12-12 — PARTLY MET:** matching, umlaut folding, prefixes, synonyms and the alias switch (`OpenSearchService.activateIndex` moves the alias and keeps the previous index) are implemented. The activation gate is NOT MET: `activateIndex` only compares document counts of source and target (`force` overrides) and runs no precision@3 check; activation is a manual admin action. `SearchQualityTest` runs 125 queries from `src/test/resources/search-quality/queries.csv` against the demo catalogue and compares with a committed baseline, not with 0.85. Tracked: none.
+
 #### Scenario: Compound word
 - **GIVEN** the catalog contains „S-BUDGET H-Milch 1L“
 - **WHEN** a customer searches „milch“
@@ -298,7 +303,9 @@ The product search SHALL match German compound names by word parts, SHALL treat 
 - **THEN** „Dr. Oetker Backpulver 10er Pack“ is among the top 3 results
 
 ### Requirement: Products belong to exactly one store
-Every product document SHALL carry `storeId` and `storeCode` of exactly one store. Mobile product search and product listing SHALL return only products of the requested store, and requests without a store SHALL return only products of the configured default store. Admin product reads and writes SHALL require a store and SHALL enforce region and store scope.
+Every product document SHALL carry `storeId` and `storeCode` of exactly one store. Mobile product search and product listing SHALL return only products of the requested store, and requests without a store SHALL return only products of the configured default store (`indooro.catalog.default-store-code`, env `CATALOG_DEFAULT_STORE_CODE`); when no default store is configured, such requests return only legacy documents without `storeCode` and never products of a store. Admin product reads and writes SHALL require a store and SHALL enforce region and store scope.
+
+> **Status 2026-12-12 — PARTLY MET:** legacy documents without `storeCode` can still exist. `LegacyDocumentGuard.requireNoLegacyDocuments` answers 409 for the single-product upsert and delete, the availability endpoint and the legacy `POST /api/products`, but is not called by `POST /api/admin/products/bulk` or the import-session apply, so those writes succeed while legacy documents exist. Whether production still holds legacy documents is UNVERIFIED. Tracked: none.
 
 #### Scenario: Pilot store search
 - **GIVEN** the demo store and the pilot store both contain a product named „Backpulver“

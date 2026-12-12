@@ -1,7 +1,7 @@
 # synthetic-store-generation Specification
 
 ## Purpose
-TBD - created by archiving change add-generator-validator-parity-check. Update Purpose after archive.
+Research tooling in `tools/sim-lab/indooro_sim/storegen` (`simlab storegen`): generates labelled synthetic store layouts from archetype files, with structural fingerprints and families, and pins its copy of the backend layout rules to `LayoutDocumentValidator` with shared parity cases (`tools/sim-lab/storegen/parity`). Generated stores are structurally plausible only and were not measured from any real store.
 ## Requirements
 ### Requirement: The generator's copy of the backend document rules is pinned by shared parity cases
 The repository SHALL contain one shared fixture file `tools/sim-lab/storegen/parity/layout-document-parity.json` (schema `indooro-layout-parity/1`) whose cases are run by both the backend `LayoutDocumentValidator` (publish sequence `validate`, `validateMobileElementIds`, `validatePublishedShelfRouting`, `validateAnchors`) and the generator's `validate_backend_rules`. For every case the actual verdict (`accept` or `reject`) of each side SHALL equal the verdict stored in the file. A mismatch SHALL fail the test run of that side and the failure message SHALL name the case id, the rule id, both verdicts and the two ways to resolve it. The runners SHALL NOT provide a skip or expected-failure mechanism.
@@ -229,7 +229,7 @@ The generator SHALL compute a structural fingerprint from the derived spatial mo
 - **THEN** it exits 2 and lists the known archetype ids
 
 ### Requirement: The generator does not change the benchmark generator or product layouts
-The change SHALL NOT edit `simlab layoutgen`, `tools/sim-lab/benchmark/**`, `backend/**/default-layout.json`, any admin UI, backend, Swift or Lab file. The storegen module SHALL be importable without importing the benchmark package.
+The generator SHALL stay independent of the benchmark generator and of product layouts: `simlab storegen` SHALL NOT call `simlab layoutgen` and SHALL NOT modify `backend/**/default-layout.json`, any admin UI, backend, Swift or Lab file. The storegen module SHALL be importable without importing the benchmark package. The benchmark corpus consumes committed generated families under `benchmark-store-families`; the generator itself does not write into `tools/sim-lab/benchmark/`.
 
 #### Scenario: Independent of the benchmark package
 - **GIVEN** an environment where `indooro_sim.bench` is not importable

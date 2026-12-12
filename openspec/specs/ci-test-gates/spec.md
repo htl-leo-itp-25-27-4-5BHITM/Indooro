@@ -1,7 +1,7 @@
 # ci-test-gates Specification
 
 ## Purpose
-TBD - created by archiving change extend-ci-test-coverage. Update Purpose after archive.
+Defines the CI rules that every automated test suite is run by a workflow or exempt with a reason (`.github/test-inventory.json`, `scripts/ci/check_test_inventory.py`), that script and legacy admin suites run in CI, and that coverage reports are produced without gating. Implemented in `.github/workflows` and `scripts/ci`.
 ## Requirements
 ### Requirement: Every automated test suite is run by CI or exempt with a reason
 The repository SHALL contain a machine-readable test inventory `.github/test-inventory.json` that assigns every committed automated test file (Python `test_*.py`, JavaScript and TypeScript `*.test.*` and `*.spec.*`, Java `*Test.java` and `*IT.java` under `src/test/java`, Swift `*Tests.swift`) to a suite with a workflow file and a command, or to an exempt entry with a written reason of at least 20 characters. A checker `scripts/ci/check_test_inventory.py` SHALL fail with exit code 1 and name the cause when a test file has no suite or exempt entry, when a suite command does not occur literally in its workflow file, when a prefix matches no test file, or when an exempt entry has no valid reason. The checker SHALL run in CI on every pull request that touches test files, the inventory or workflows.

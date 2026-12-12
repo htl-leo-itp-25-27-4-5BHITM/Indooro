@@ -6,6 +6,8 @@ Defines how Admin Platform users map recipe ingredients to catalog products thro
 ### Requirement: Admin recipe ingredient mappings use catalog product selection
 The Admin Platform SHALL let admins map a recipe ingredient by searching and selecting an existing catalog product instead of entering arbitrary product text.
 
+> **Status 2026-12-12 — PARTLY MET:** `admin-ui/src/RecipesPage.tsx` searches `mapping-suggestions` with at least two characters and shows product id, name and layout code (or "Ohne Layoutposition"). It does not show price or store identity, and the selection can be replaced but not cleared before saving. Tracked: none.
+
 #### Scenario: Admin searches products for an ingredient
 - **WHEN** an admin enters a product search term of at least two characters in a recipe ingredient mapping control
 - **THEN** the Admin UI queries the protected recipe mapping suggestions API with the ingredient context and displays bounded matching catalog products
@@ -21,6 +23,8 @@ The Admin Platform SHALL let admins map a recipe ingredient by searching and sel
 ### Requirement: Mapping search control exposes operational states
 The recipe mapping product selector SHALL provide loading, empty, error, and selected states that fit the existing Admin Platform UI.
 
+> **Status 2026-12-12 — PARTLY MET:** the error state exists (`mappingError`). `searchMapping` sets no loading state and the panel renders no empty state when the result list is empty. Tracked: none.
+
 #### Scenario: Search is loading
 - **WHEN** a product search request is in flight
 - **THEN** the ingredient mapping panel shows a loading state without saving a mapping
@@ -35,6 +39,8 @@ The recipe mapping product selector SHALL provide loading, empty, error, and sel
 
 ### Requirement: Mapping confirmation uses product id as source of truth
 Recipe ingredient mapping confirmation SHALL persist mappings based on a selected `productId` that the backend verifies against the catalog.
+
+> **Status 2026-12-12 — PARTLY MET:** the UI also sends `productName`, `layoutCode`, `storeId` and `storeCode` in the request, but `RecipeService.confirmMapping` ignores name and layout code and snapshots from the catalog. The catalog lookup is not store scoped (see `recipe-catalog-shopping`). Tracked: none.
 
 #### Scenario: Admin confirms selected product
 - **WHEN** an admin saves a selected product for a recipe ingredient

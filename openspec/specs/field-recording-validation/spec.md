@@ -1,7 +1,7 @@
 # field-recording-validation Specification
 
 ## Purpose
-TBD - created by archiving change harden-field-scripts. Update Purpose after archive.
+Pilot tooling in `scripts/field`: `validate_recording.py` checks recordings for timeline errors and quality warnings, and `import_recordings.py`, `analyze_walk.py` and `evaluate_field_day.py` refuse recordings with timeline errors. CI (`field-tools.yaml`) runs these scripts with a Swift stub (`scripts/field/stub_swift.py`) on synthetic input, so it proves the orchestration, not the Swift estimators; no real field recording has been processed yet.
 ## Requirements
 ### Requirement: Field recordings are validated as a timeline
 The field tools SHALL provide a validator in `scripts/field/validate_recording.py` that, for a recording in JSON Lines form, reports findings with a stable code, a severity (`error` or `warning`), a 1-based line number (0 for file-level findings) and a German message. The validator SHALL report the errors `empty` (no non-empty line), `time-backwards` (a line is more than 5 s earlier than the largest `t` of the lines before it) and `time-jump` (more than 3600 s between two consecutive lines). `step` lines and `session` lines SHALL be excluded from the ordering rules. The validator SHALL NOT modify, re-sort or repair the recording, and SHALL NOT raise an exception for any text input.
@@ -114,6 +114,8 @@ The validator SHALL be callable as `python3 -I scripts/field/validate_recording.
 
 ### Requirement: Import and analysis refuse recordings with timeline errors
 `import_recordings.py` SHALL reject a file that has a timeline error, SHALL NOT write it, and SHALL list the finding as `Zeile N: [code] message`. Timeline warnings SHALL be printed as notes below the accepted file and SHALL NOT change the exit code. `analyze_walk.anonymize_to` SHALL raise `AnalysisError` with exit code 1 on a timeline error before any Swift step starts, so `analyze_walk`, `compare_positioning` and `evaluate_field_day` stop for such a file without running Swift. The analysis report SHALL contain a section "Aufnahmequalitaet" with the warnings when there is at least one, and no such section otherwise. `evaluate_field_day` SHALL check that the folder argument is an existing directory before it checks that Swift is available, and SHALL exit 2 with a German message if it is not.
+
+> **Status 2026-12-12 — UNVERIFIED:** CI (`.github/workflows/field-tools.yaml`) tests this chain with `scripts/field/stub_swift.py` in place of `indooro-replay`; no run with the real Swift replay or on a real field recording is recorded. Tracked: none (open macOS task of the archived change `harden-field-scripts`).
 
 #### Scenario: Import rejects a clock jump
 - **GIVEN** an incoming file with a `time-backwards` error and no anonymity violation

@@ -1,7 +1,7 @@
 # admin-role-access-control Specification
 
 ## Purpose
-Defines role-based and scope-based access control for protected Indooro admin workflows, including the `admin`, `region-manager`, and `store-manager` roles and their database-backed region/store assignments.
+Defines role-based and scope-based access control for protected Indooro admin workflows, including the five roles `admin`, `region-manager`, `store-manager`, `store-editor` and `store-viewer` and their database-backed region/store assignments. Implemented in `backend/indooro_server` (`AdminAccessService`, `AdminRole`, the `@RolesAllowed` lists of `at.htl.resource.admin`).
 ## Requirements
 ### Requirement: Admin role has full admin access
 The system SHALL allow users with the `admin` role and an active Indooro access assignment to view and manage all regions, stores, beacons, layouts, product catalog maintenance, audit logs, and error logs in the protected Admin Platform.
@@ -114,7 +114,7 @@ The system SHALL store access assignments by the stable Keycloak subject claim a
 - **THEN** the assignment records a region identifier that can be used for backend scope checks
 
 ### Requirement: Admin data mutations respect scope
-The system SHALL apply scope checks to protected admin mutations as well as reads, and SHALL reserve global product catalog mutations for the `admin` role.
+The system SHALL apply scope checks to protected admin mutations as well as reads, and SHALL reserve the global legacy catalog write endpoints (`POST /api/products`, `POST /api/products/bulk`) for the `admin` role. Product writes through `/api/admin/products` are store-scoped and are defined by the requirement "Store editor maintains content but not the store itself" and by `catalog-maintenance-operations`.
 
 #### Scenario: Region manager creates store outside assigned region
 - **GIVEN** Keycloak authentication and Indooro access assignments are configured
@@ -123,18 +123,23 @@ The system SHALL apply scope checks to protected admin mutations as well as read
 
 #### Scenario: Store manager mutates beacon outside assigned store
 - **GIVEN** Keycloak authentication and Indooro access assignments are configured
-- **WHEN** a `store-manager` attempts to assign, release, update, or archive beacon data outside the assigned store
-- **THEN** the system rejects the mutation
+- **WHEN** a `store-manager` attempts to assign, release, update, or archive a beacon that is assigned to another store
+- **THEN** the system rejects the mutation (a beacon without an active assignment can be assigned to the own store by a store role that may assign beacons)
 
 #### Scenario: Store manager archives assigned store resource
 - **GIVEN** Keycloak authentication and Indooro access assignments are configured
 - **WHEN** a `store-manager` mutates an allowed resource inside the assigned store
 - **THEN** the system allows the mutation only if the existing domain validation rules allow that action
 
-#### Scenario: Non-admin attempts product mutation
+#### Scenario: Non-admin attempts a global product mutation
 - **GIVEN** Keycloak authentication and Indooro access assignments are configured
-- **WHEN** an authenticated `region-manager` or `store-manager` calls `/api/admin/products`, `/api/admin/products/{id}`, `POST /api/products`, or `POST /api/products/bulk` for a product mutation
+- **WHEN** an authenticated `region-manager`, `store-manager`, `store-editor` or `store-viewer` calls `POST /api/products` or `POST /api/products/bulk`
 - **THEN** the system rejects the mutation without changing product catalog data
+
+#### Scenario: Store-scoped product mutation by a non-admin
+- **GIVEN** an authenticated `store-manager` of store A
+- **WHEN** the user upserts a product for store A through `POST /api/admin/products`
+- **THEN** the system accepts it subject to product validation, and rejects the same call for store B with 403
 
 ### Requirement: Public customer routes do not use admin scope filtering
 The system SHALL NOT require Keycloak admin roles or Indooro user access assignments for public customer/mobile routes.

@@ -1,7 +1,7 @@
 # benchmark-store-families Specification
 
 ## Purpose
-TBD - created by archiving change wire-generated-store-families-into-benchmark-corpus. Update Purpose after archive.
+Research tooling in `tools/sim-lab` (suite `store-families` in `tools/sim-lab/benchmark/corpus.json`): committed generated store families (8 layouts from the synthetic store generator) used as a held-out scoring suite of the positioning benchmark. Layouts and results are synthetic and simulated; the suite runs on the nightly and labelled benchmark job, not on every pull request.
 ## Requirements
 ### Requirement: Generated store families are committed corpus data that reproduce byte for byte
 The benchmark corpus SHALL contain a suite `store-families` whose layouts are generated stores produced by `simlab storegen family`, committed under `tools/sim-lab/benchmark/corpus/` together with their generator manifests, a family manifest and one beacon plan per layout produced by `scripts/beacon-planner/plan.py`. `simlab benchmark corpus verify-families` SHALL regenerate these files into a temporary directory and SHALL fail with exit code 5 when any committed byte differs. `simlab benchmark corpus build-families` SHALL NOT overwrite existing files without `--force`. Every layout SHALL carry the synthetic label of its manifest.

@@ -1,7 +1,7 @@
 # backend-observability Specification
 
 ## Purpose
-TBD - created by archiving change add-backend-observability. Update Purpose after archive.
+Defines request ids, the access log, optional JSON logging, Prometheus metrics, domain meters and the dependency health group of the backend. Implemented in `backend/indooro_server` (`at/htl/config/RequestContextFilter.java`, `MetricsConfig.java`, `at/htl/config/health`).
 ## Requirements
 ### Requirement: Every response carries a request id
 The backend SHALL assign a request id to every HTTP request before authentication and REST matching, SHALL return it in the response header `X-Request-Id` for every status code including 401, 404 and 429, and SHALL expose the header to browsers through `quarkus.http.cors.exposed-headers`. An incoming `X-Request-Id` SHALL be used only when it matches `^[A-Za-z0-9._-]{8,64}$`; any other value, including an empty one, SHALL be ignored and replaced by a generated UUID without failing the request.

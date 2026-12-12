@@ -1,7 +1,7 @@
 # store-offers Specification
 
 ## Purpose
-TBD - created by archiving change add-offers-and-promotion-placements. Update Purpose after archive.
+Defines store-local offers: per-store admin management with validity period and overlap rules, optional second placement on a layout shelf, the public list of offers valid today for released stores, honest admin warnings, and the admin page. Backend: `backend/indooro_server/src/main/java/at/htl/resource/admin/StoreOfferAdminResource.java`, `.../resource/mobile/MobileOfferResource.java`, `.../admin/service/StoreOfferService.java`; admin UI: `admin-ui/src/OffersPage.tsx`; client library only: `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNetworking/StoreOffersEndpoint.swift`.
 ## Requirements
 ### Requirement: Staff can manage offers per store
 The backend SHALL provide `GET` and `POST /api/stores/{storeId}/offers`, `PUT /api/stores/{storeId}/offers/{offerId}` and `POST /api/stores/{storeId}/offers/{offerId}/withdraw` for the roles `admin`, `region-manager` and `store-manager` within their store scope. An offer SHALL carry `productId`, `label` (1 to 80 characters), `offerPrice` (greater than 0, at most 2 fraction digits, at most 99999.99), `validFrom` and `validTo` (calendar days, inclusive, `validTo` not before `validFrom`, period at most 366 days), optional `placementLayoutCode`, `routeStop` (default false) and a status `ACTIVE` or `WITHDRAWN`. A request outside the caller's store scope SHALL answer 403; an offer id that belongs to another store SHALL answer 404. Every create, update and withdraw SHALL write an audit entry of entity type `OFFER`. An offer SHALL NOT change the product document or its regular price.
@@ -122,6 +122,8 @@ An offer MAY carry `placementLayoutCode`. The backend SHALL accept it only when 
 
 ### Requirement: Customer apps read the offers valid today
 The backend SHALL provide `GET /api/mobile/stores/{storeId}/offers` without login for active, released stores. It SHALL return only offers with state `VALID` whose product still exists in the store (and whose stored `productKey`, if any, equals the product's key), each with `id`, `productId`, `productKey`, `productName`, `regularPrice`, `offerPrice`, `label`, `validTo`, `placement` (`layoutCode`, `shelfElementId`, or null) and `routeStop`. `routeStop` SHALL be true only when the offer is flagged and a place was resolved. The list SHALL be limited to 200 entries, sorted by `validTo`, then `productName`, and SHALL carry `Cache-Control: no-cache`. An unknown, inactive or unreleased store SHALL answer 404. When the product catalogue is unreachable the endpoint SHALL answer 503 and SHALL NOT return a list without product names.
+
+> **Status 2026-12-12 — NOT WIRED:** the backend endpoint `MobileOfferResource` works and applies the `released` gate. The iOS app never calls it: `StoreOffersEndpoint`, `StoreOffer` and `OfferStopRules` in IndooroKit have no reference in `swift/indooro-EinkaeuferFinal/indooroApp`. No customer sees an offer. Tracked: `add-ios-offer-stop-in-route`.
 
 #### Scenario: Only valid offers
 - **GIVEN** one valid, one upcoming, one expired and one withdrawn offer in store S

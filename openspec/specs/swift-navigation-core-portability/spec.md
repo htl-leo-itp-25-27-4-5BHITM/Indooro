@@ -1,10 +1,12 @@
 # swift-navigation-core-portability Specification
 
 ## Purpose
-TBD - created by archiving change port-navigation-core-to-linux. Update Purpose after archive.
+Defines the portable subset of the Swift package `IndooroKit` that builds and tests on Linux (Swift 6.2, Ubuntu 24.04) without Apple-only frameworks, the `coreOnly` switch in `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Package.swift`, the SIMD shim, the deterministic `nearestNode` tie-break, the cross-platform float tolerances and the CI job `.github/workflows/swift-linux.yaml` that gates the set.
 ## Requirements
 ### Requirement: Portable navigation targets build without Apple-only frameworks
-The SwiftPM targets `IndooroModels`, `IndooroNavigation` and `IndooroUpsell` of `swift/indooro-EinkaeuferFinal/Packages/IndooroKit`, together with `IndooroTestSupport` (fixtures), `IndooroNavigationTestKit` and the test targets `IndooroModelsTests`, `IndooroNavigationTests` and `IndooroUpsellTests`, SHALL compile and pass with the open-source Swift 6.2 toolchain on Ubuntu 24.04. The portable library SHALL include `NavigationRecordLine.parse(jsonl:)`, `NavigationReplay`, `PositioningPipeline`, `BeaconPositionSolver` and `IndoorGraph`. The root package and `compare-positioning` remain macOS-only. The portable targets SHALL NOT unconditionally import `CoreGraphics`, `os`, `OSLog`, `CryptoKit`, `Combine`, `SwiftUI`, `UIKit`, `CoreLocation`, `CoreMotion` or `CoreBluetooth`, and SHALL import `simd` only inside `#if canImport(simd)`. At the completion of this port the Linux manifest SHALL declare exactly this target set and no external package dependency. The later `indooro-replay` targets SHALL extend this manifest using the portable dependencies.
+The SwiftPM targets `IndooroModels`, `IndooroNavigation` and `IndooroUpsell` of `swift/indooro-EinkaeuferFinal/Packages/IndooroKit`, together with `IndooroTestSupport` (fixtures), `IndooroNavigationTestKit` and the test targets `IndooroModelsTests`, `IndooroNavigationTests` and `IndooroUpsellTests`, SHALL compile and pass with the open-source Swift 6.2 toolchain on Ubuntu 24.04. The portable library SHALL include `NavigationRecordLine.parse(jsonl:)`, `NavigationReplay`, `PositioningPipeline`, `BeaconPositionSolver` and `IndoorGraph`. The root package `swift/indooro-EinkaeuferFinal/Package.swift` remains macOS-only. The portable targets SHALL NOT unconditionally import `CoreGraphics`, `os`, `OSLog`, `CryptoKit`, `Combine`, `SwiftUI`, `UIKit`, `CoreLocation`, `CoreMotion` or `CoreBluetooth`, and SHALL import `simd` only inside `#if canImport(simd)`. The Linux manifest (`coreOnly`) SHALL declare only portable targets — the targets above plus `IndooroPropertyKit` and its tests, `IndooroReplay`, `IndooroReplayCLI`, `IndooroDeviceOffsetsCLI`, `IndooroOfflinePackage`, `IndooroUITestReadiness` and their test targets — and no external package dependency.
+
+> **Status 2026-12-12 — PARTLY MET:** the Linux job was green in CI, but local `swift test` in `Packages/IndooroKit` on a Mac with Xcode 27.2 and SwiftPM 6.4.2 fails with 40 failures in `IndooroNetworkingTests` and `IndooroModelsTests`, because `TestFixtures.directory` in `IndooroTestSupport` reads `Bundle.module.bundleURL/Resources`, which that toolchain lays out differently (UNVERIFIED cause; seen in the review run at commit 57ba5533). The Linux run itself was not repeated locally. Tracked: none.
 
 #### Scenario: Linux build of the portable set
 - **GIVEN** a Linux host with Swift 6.2 and a clean checkout
@@ -24,7 +26,7 @@ The SwiftPM targets `IndooroModels`, `IndooroNavigation` and `IndooroUpsell` of 
 #### Scenario: Apple target set unchanged
 - **GIVEN** a macOS host without `INDOORO_CORE_ONLY`
 - **WHEN** `swift test` runs in `Packages/IndooroKit`
-- **THEN** all six existing test targets run and the executed count is not lower than 402
+- **THEN** all ten test targets of the package run and the executed count is not lower than 402
 
 ### Requirement: Vector helper functions come from a shim only where the simd module is missing
 `IndooroModels` SHALL provide `simd_length`, `simd_length_squared`, `simd_dot` and `simd_normalize` for `SIMD2<Float>` and `SIMD2<Double>` with the labels and results of the Apple `simd` module (`length = sqrt(x*x + y*y)`, `dot = ax*bx + ay*by`, `normalize = v / length(v)`), compiled only under `#if !canImport(simd)`. Where the `simd` module exists (iOS, macOS) the system functions SHALL be used and the shim SHALL NOT be compiled. The shim arithmetic SHALL be reachable on every platform as `PortableSIMD.*` so it can be tested on macOS.
@@ -101,10 +103,10 @@ The repository SHALL contain one copy of the positioning engine sources (`Packag
 - **WHEN** `find swift/indooro-EinkaeuferFinal -name '*.swift' -not -path '*/.build/*' -exec shasum {} +` output is grouped by hash
 - **THEN** no group of byte-identical test helper files across the two test trees exists
 
-#### Scenario: Root package still compares pipelines
-- **GIVEN** the merged change on macOS
-- **WHEN** `swift test` runs in the root package
-- **THEN** `IndooroPositioningCompareTests` pass with the same expectations as before, using `IndooroPositioning` from the package
+#### Scenario: Root package consumes the package product
+- **GIVEN** the root package `swift/indooro-EinkaeuferFinal/Package.swift`
+- **WHEN** its dependencies are read
+- **THEN** it depends on `IndooroPositioning` through the product of `Packages/IndooroKit` and contains no copy of the engine sources
 
 ### Requirement: Navigation core behaviour is unchanged by the port
 Apart from the `nearestNode` tie-break, the port SHALL NOT change any result of the pipeline, solver, graph, session core, planner or replay on Apple platforms. All existing tests of `IndooroNavigationTests`, `IndooroModelsTests`, `IndooroUpsellTests`, `IndooroPositioningTests`, the root package and the Xcode test targets SHALL pass without edits to their expectations; only import lines and float assertions converted to `assertClose` MAY change.

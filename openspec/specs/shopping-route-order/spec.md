@@ -1,10 +1,12 @@
 # shopping-route-order Specification
 
 ## Purpose
-TBD - created by archiving change optimize-shopping-route-order. Update Purpose after archive.
+Defines the stateless backend endpoint that orders shopping stops as a deterministic tour on the walkable graph of a store layout (nearest neighbour plus 2-opt, optional checkout end), its counted work limits, rate limit and shared test vectors. Backend: `backend/indooro_server/src/main/java/at/htl/resource/mobile/MobileRouteResource.java` and the routing code behind it; rule file `backend/indooro_server/src/main/resources/routing/route-order-rule.json`; vectors `spatial/vectors/route-order.json`.
 ## Requirements
 ### Requirement: The backend orders shopping stops as a tour on the walkable graph
 The backend SHALL provide `POST /api/mobile/stores/{storeId}/route-order` that orders the stops of a shopping list as a tour on the walkable graph of the spatial model (capability `spatial-store-model`) of the current layout of the store (active layout, else the bundled default layout, as `GET /api/mobile/stores/{storeId}/layout/current`). A request SHALL contain between 1 and 60 stops, each with an `id` of 1 to 64 characters, unique within the request, and a `layoutCode` of 1 to 64 characters, and MAY contain `start` (finite `x` and `y` in metres of the layout frame), `mode` (`OPTIMIZED`, the default, or `LIST_ORDER`), `includeCheckout` (default true) and `checkoutElementId`. A stop SHALL be resolved to the first element of type `shelf`, in element order, for which `ShelfMatching.matches(category, meter, layoutCode)` holds, and visited at the access cell of that shelf. Stops that resolve to the same access cell SHALL form one visit whose `stopIds` keep the request order. Distances SHALL be the length of the shortest 4-neighbour path over walkable cells with unit edge length. The endpoint SHALL be stateless: it SHALL NOT persist or log the stops, the layout codes or the start point, and SHALL NOT require or read a customer identity.
+
+> **Status 2026-12-12 — NOT WIRED:** the endpoint is implemented and tested, but no client calls it. The iOS app orders tours on the device with `TourPlanner` (nearest neighbour plus 2-opt) in IndooroKit, and no Swift code references `route-order`. The endpoint also does not check the store `released` flag. Tracked: none.
 
 #### Scenario: Products are ordered along the walkable graph
 - **GIVEN** an open 10 x 4 layout with an entrance cell at (0,3) and three 1 x 1 shelves at (8,1), (2,1) and (5,1) whose access cells are the cells above them, (8,0), (2,0) and (5,0), requested in this order as stops `a`, `b`, `c`

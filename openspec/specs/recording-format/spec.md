@@ -1,7 +1,7 @@
 # recording-format Specification
 
 ## Purpose
-TBD - created by archiving change extend-recording-format-provenance. Update Purpose after archive.
+Defines the JSON Lines recording format `indooro-recording/3` (session line, data origin, provenance blocks, truth kinds, anonymity rules), how readers treat version 2, and the conformance samples shared by the Swift, TypeScript and Python readers. Implemented by `recording/schema/` and `recording/conformance/`, the Swift reader in `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNavigation/NavigationReplay.swift`, the Lab importer in `tools/beacon-lab/src/data/import.ts` and the checkers in `scripts/field/`.
 ## Requirements
 ### Requirement: Version 3 keeps the JSON Lines structure
 A recording of format `indooro-recording/3` SHALL be a UTF-8 text file with one JSON object per line and a `type` per line from the set `session`, `layout`, `measurement`, `truth`, `event`, `step`, `heading`, `scan`, `sync` and `shadow`. The first non-empty line SHALL be the only `session` line; it SHALL carry `"schema":"indooro-recording/3"`. Every line SHALL carry a finite numeric `t` (seconds). Line types and fields of version 2 SHALL keep their meaning, and readers SHALL accept optional `shadow` lines, the optional role value `exploration` and the optional boolean `shadowMode` in both versions. A `shadow` line SHALL have `legacy` and `engine` sides, each with a status (`none`, `stopped`, `warmingUp`, `searching`, `lowConfidence`, `tracking`, `manual`) and optional numeric `x`, `y`, `confidence`, `t`. Runtime readers SHALL skip unknown line types without an error. Strict format and anonymity validation SHALL reject unsupported types. The format SHALL be described by the JSON Schema `recording/schema/indooro-recording-3.schema.json` (one line per validation) plus the file rules of `recording/README.md`.
@@ -152,6 +152,8 @@ The repository SHALL contain conformance samples in `recording/schema/samples/va
 
 ### Requirement: Writers emit the origin that matches their data
 The iOS recorder SHALL write `/3` with origin `measured`. Python generators that fabricate recordings (`scripts/field/make_synthetic_recordings.py`, and later the simulator and dataset converters) SHALL write `/3` with origin `simulated` or `external` and a complete `source`. No tool SHALL write origin `measured` for fabricated data, and no tool SHALL change the origin of an existing file when it copies or anonymizes it.
+
+> **Status 2026-12-12 — NOT MET:** the iOS recorder still writes `indooro-recording/2` without `origin` (`RecordingMetadata.schema` in `NavigationReplay.swift`, kept at `/2` on purpose until task 7.1); its recordings resolve to origin `unknown` and cannot count as measured evidence. The Python generators write `/3` with `simulated` or `external` as specified. Tracked: none (task 7.1 of the archived `extend-recording-format-provenance` stayed open).
 
 #### Scenario: Rehearsal generator
 - **GIVEN** `make_synthetic_recordings.py` run with its default seed

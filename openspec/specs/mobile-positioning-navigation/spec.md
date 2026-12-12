@@ -19,6 +19,8 @@ The mobile app SHALL derive customer position from beacons placed in the active 
 ### Requirement: iBeacon ranging is the primary BLE mode for MVP
 The mobile app SHALL support iBeacon ranging for the Accent Systems iBKS USB beacon setup and MAY keep generic BLE RSSI scanning as a fallback/debug mode.
 
+> **Status 2026-12-12 — PARTLY MET:** ranging, BLE scanning, heading and the position tick run only after the user selects „Mit Ortung“ in the settings: `BeaconManager.trackingMode` starts as `.debugNoBeacons` (title „Ohne Ortung“) and only `setTrackingMode(.beacon)` from the `StoreMapPage` settings binding switches it; nothing enables it automatically. Tracked: none.
+
 #### Scenario: iBeacon-capable hardware is configured
 - **GIVEN** iBKS USB beacons are configured as iBeacon transmitters
 - **WHEN** the mobile app scans in normal customer mode
@@ -45,15 +47,17 @@ The mobile app SHALL display a trusted Blue Dot only when enough fresh beacon me
 ### Requirement: Positioning is smoothed and confidence-aware
 The mobile app SHALL smooth noisy radio measurements and sensor signals so the displayed position remains stable while still responding to real movement.
 
+> **Status 2026-12-12 — NOT WIRED:** the motion-aided mode exists in the core (`MotionConfig.motionAided = false`, `PositioningPipeline` step and heading observations) but the app never enables it and never calls `observe(MotionObservation)`; `BeaconManager.startMotionUpdates` feeds only the displayed heading. Tracked: improve-positioning-with-motion.
+
 #### Scenario: RSSI measurements fluctuate
 - **GIVEN** beacon RSSI values fluctuate while the user is stationary
 - **WHEN** the mobile app updates the displayed position
-- **THEN** filters, confidence, and map matching reduce visible Blue Dot jitter
+- **THEN** the per-beacon time-constant filter, the confidence-weighted estimate smoothing, the jump gate and the projection onto the walkable graph reduce visible Blue Dot jitter
 
 #### Scenario: Sensor data is available
 - **GIVEN** motion, heading, or step-like sensor data is available on the device
 - **WHEN** recent beacon estimates are stale or noisy
-- **THEN** the app may use sensor fusion to predict short movement without storing customer position server-side
+- **THEN** the position is not predicted from sensor data between ticks; step and heading data may influence the estimate only through the motion-aided mode (`MotionConfig.motionAided`, default off), and no customer position is stored server-side
 
 ### Requirement: Positioning quality targets are explicit
 The mobile app SHALL define positioning quality by the metrics of the positioning benchmark (correct-aisle rate, wrong-aisle rate, jump rate, failure rate, time to first fix; median, P90 and P95 error as secondary figures) and SHALL NOT promise an absolute metre accuracy before a benchmark baseline and recorded field walks exist. Stationary Blue Dot jitter and movement smoothness SHALL be reported by replay metrics (`projectedJumps`, `maxProjectedStepMeters`, lag), and movement SHALL stay smooth enough for mid-range phones. Numeric targets SHALL be added by an OpenSpec delta that cites the baseline they are derived from.
@@ -88,11 +92,6 @@ The mobile app SHALL support live route recalculation when the user's projected 
 - **GIVEN** radio jitter briefly places the user outside the route
 - **WHEN** the off-route condition does not persist long enough
 - **THEN** the app keeps the current route to avoid battery waste and visual churn
-
-#### Scenario: Android support is requested
-- **GIVEN** a future change asks for Android parity
-- **WHEN** the change is proposed
-- **THEN** it must define Android-specific BLE, permission, layout, and routing requirements
 
 ### Requirement: Mobile layout can fall back when network is unavailable
 The mobile app SHALL keep the map usable during short network failures by using persisted layout selection, recently known layout versions, or bundled layout JSON when server layout retrieval fails.
@@ -251,7 +250,9 @@ WHILE tracking mode is beacon and location is authorized, the iOS app SHALL rece
 - **THEN** `isUserHeadingReliable` is false and the calibration prompt may be shown
 
 ### Requirement: Walkable graph is derived from the layout grid
-WHEN a layout is applied, the iOS app SHALL build a one-meter grid graph over `gridWidth × gridHeight`, SHALL block every cell whose center lies inside, or whose area is crossed by the edges of, the footprint of every element except `beacon` and `entrance`, where the footprint is the rectangle `x, y, max(width, 1), max(height, 1)` rotated by `rotation` degrees around its center, SHALL create a node at each free cell center, SHALL connect horizontally and vertically adjacent free nodes with cost 1, and SHALL find routes with A* using Euclidean distance between the nearest nodes to start and destination, prefixing the polyline with the start point and suffixing it with the destination.
+WHEN a layout is applied, the iOS app SHALL build a one-meter grid graph over `gridWidth × gridHeight`, SHALL block every cell whose center lies inside, or whose area is crossed by the edges of, the footprint of every element except the non-blocking types of the capability `spatial-store-model` (`beacon`, `entrance`, `anchor`, `poi`), where the footprint is the rectangle `x, y, max(width, 1), max(height, 1)` rotated by `rotation` degrees around its center, SHALL create a node at each free cell center, SHALL connect horizontally and vertically adjacent free nodes with cost 1, and SHALL find routes with A* (with the turn penalty of „Route search is deterministic and turn-averse“) between the nearest nodes to start and destination, prefixing the polyline with the start point and suffixing it with the destination.
+
+> **Status 2026-12-12 — PARTLY MET:** `IndoorGraphBuilder.footprintCells` exempts only `beacon`, `entrance` and `anchor` elements, so a `poi` element blocks cells in the iOS graph although `spatial-store-model` says it must not (registered as a known divergence in `SpatialGridVectorTests`). Tracked: none.
 
 #### Scenario: Destination is inside a shelf
 - **GIVEN** the destination is a shelf center whose cells are blocked
@@ -283,6 +284,8 @@ WHEN a product becomes the navigation target or a shopping item is resolved to a
 
 ### Requirement: Off-route rerouting is rate-limited
 The iOS navigation session SHALL record off-route evidence only WHILE the projected position is farther than `offRouteDistance` from the active route polyline and confidence is not low, SHALL clear the evidence as soon as either condition stops holding, and WHEN the evidence has lasted `offRouteHold` SHALL rebuild only the route to the active stop from the projected position and clear the evidence. No other gate (cooldown, minimum movement, alternative-edge gain, or route replacement relevance) SHALL decide about rerouting. Rerouting SHALL NOT change the planned stop order or the active stop. A route whose start and destination resolve to the same graph node SHALL be treated as no route.
+
+> **Status 2026-12-12 — PARTLY MET:** `NavigationSessionCore.evaluateOffRoute` adds one more gate, `aisleEvidenceHolds`, but only when `NavigationQualityConfig.aislePosteriorEnabled` is on; it is off by default and switchable only by a DEBUG settings toggle, so the shipped behaviour is the rule above. The requirement name is historical: no rate limit exists. Tracked: use-aisle-confidence-in-navigation (aisle gate), add-reroute-on-deviation (rate limits, not implemented).
 
 #### Scenario: Short detour
 - **GIVEN** the customer is more than 4.0 m from the route for 2.0 seconds
@@ -320,6 +323,8 @@ WHILE a shopping tour or single target is active and no trusted projected positi
 
 ### Requirement: Recordings carry anonymous session metadata
 A DEBUG recording SHALL start with exactly one `session` line of schema `indooro-recording/3` with `origin` `measured` that contains the app version, the hardware model identifier (not the device name or a device identifier) and the iOS version, and optionally a scenario (`S1` to `S4`), a role (`calibration`, `evaluation` or `exploration`) and the flag `shadowMode`. `truth` lines SHALL carry the marker selected in the settings as `marker` matching `^M[0-9]{1,3}$` and SHALL omit the field when none is selected; they MAY carry `kind` `marker`, and a `truth` line with a `marker` SHALL NOT carry another `kind`. The recorder SHALL write `sync` lines with a label matching `^sync-[0-9]{1,4}$`, numbered consecutively per recording. These lines SHALL contain no free text. Recordings written by earlier builds (`indooro-recording/2`, or without `session`, `sync` or `marker`) SHALL remain readable, and the replay SHALL keep positioning calculations independent of `session` and `sync` lines and SHALL report the resolved origin per `recording-format`. The format itself is specified by the capability `recording-format`.
+
+> **Status 2026-12-12 — NOT MET:** the app writer still emits `indooro-recording/2` without `origin` (`RecordingMetadata.schema` in `NavigationReplay.swift`, used by `NavigationRecorder`, DEBUG only); readers accept `/2` and `/3`, so app recordings resolve to origin `unknown`. Tracked: none (task 7.1 of the archived `extend-recording-format-provenance` stayed open).
 
 #### Scenario: Recording with scenario, marker and sync mark
 - **GIVEN** scenario S1, role evaluation and marker M3 selected in the DEBUG settings
@@ -360,7 +365,7 @@ The iOS app SHALL use CoreLocation ranging measurements for a layout beacon WHIL
 #### Scenario: Both sources see the same beacon
 - **GIVEN** a beacon is ranged by CoreLocation and also advertises a local name containing „Indooro“
 - **WHEN** the next update tick runs
-- **THEN** only the ranging distance of that beacon is used and the RSSI Kalman filter of that beacon is not updated with ranging values
+- **THEN** only the ranging distance of that beacon is used and the RSSI filter of that beacon is not updated with ranging values
 
 #### Scenario: Ranging stops for one beacon
 - **GIVEN** the last ranging measurement of a beacon is 2.5 seconds old and RSSI samples of it are fresh
@@ -598,7 +603,7 @@ WHEN a shopping stop or product target refers to a shelf element, the iOS app SH
 - **THEN** no route is built and the stop is listed as unreachable
 
 ### Requirement: Elements without usable geometry block no cell
-When the iOS app builds the walkable graph and the shelf access cells from a layout, an element whose `x` or `y` is not finite, or whose present `width` or `height` is not finite or not greater than 0, SHALL be ignored: it SHALL block no cell, it SHALL NOT be a shelf target of the access cells, and an `entrance` element of this kind SHALL NOT be used to find the entrance cell. An absent `width` or `height` SHALL count as 1. A positive size SHALL keep blocking at least one cell as before (`max(1, ceil(size))` cells for unrotated elements). The same rule SHALL apply to elements with and without `rotation`. The debug list of unreachable shelves SHALL NOT contain such an element. This requirement takes precedence over the blocking rule of "Walkable graph is derived from the layout grid" (every element except `beacon` and `entrance`) for these elements.
+When the iOS app builds the walkable graph and the shelf access cells from a layout, an element whose `x` or `y` is not finite, or whose present `width` or `height` is not finite or not greater than 0, SHALL be ignored: it SHALL block no cell, it SHALL NOT be a shelf target of the access cells, and an `entrance` element of this kind SHALL NOT be used to find the entrance cell. An absent `width` or `height` SHALL count as 1. A positive size SHALL keep blocking at least one cell as before (`max(1, ceil(size))` cells for unrotated elements). The same rule SHALL apply to elements with and without `rotation`. The debug list of unreachable shelves SHALL NOT contain such an element. This requirement takes precedence over the blocking rule of "Walkable graph is derived from the layout grid" for these elements.
 
 #### Scenario: Zero width and negative height are ignored
 - **GIVEN** a 6 x 1 layout with shelves at (1,0) with `width` 0, at (3,0) without size and at (5,0) with `height` -1

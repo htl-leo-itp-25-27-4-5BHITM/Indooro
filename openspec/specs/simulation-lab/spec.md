@@ -1,7 +1,7 @@
 # simulation-lab Specification
 
 ## Purpose
-TBD - created by archiving change add-simulation-lab-core. Update Purpose after archive.
+Research tooling in `tools/sim-lab` (Python package `indooro-sim-lab`, command `simlab`): a deterministic BLE signal simulator that turns a layout, a beacon plan, a walker and a radio world into `indooro-recording/3` files with `origin: simulated`. Its parameters are literature values or assumptions; no output is a measurement or an accuracy claim for a real store. It is not part of the product.
 ## Requirements
 ### Requirement: Simulation lab is an installable, offline, pinned Python package
 The repository SHALL contain `tools/sim-lab/pyproject.toml` defining the package `indooro-sim-lab` for Python 3.11 or newer with the console script `simlab`, and `tools/sim-lab/constraints.txt` pinning every runtime and test dependency to an exact version. Installing with `pip install -c tools/sim-lab/constraints.txt -e "tools/sim-lab[dev]"` and running `pytest tools/sim-lab/tests` SHALL succeed on Linux without network access. No module SHALL open a network connection at import time or while generating a recording.

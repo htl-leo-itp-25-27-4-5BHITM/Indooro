@@ -1,10 +1,10 @@
 # backend-property-testing Specification
 
 ## Purpose
-TBD - created by archiving change add-backend-property-tests. Update Purpose after archive.
+Defines the jqwik property tests of the backend for layout validation, reachability analysis, PDF import parsing and the proof that failures are reported with a seed and replay. Implemented in `backend/indooro_server/src/test/java` (`*PropertyTest` classes).
 ## Requirements
 ### Requirement: Backend property tests use one pinned library
-The backend SHALL use the property-testing library `net.jqwik:jqwik` at a pinned version, declared once as a Maven property in `backend/indooro_server/pom.xml` with scope `test`, and SHALL NOT include it in the runnable application. Property tests SHALL be plain unit tests without application start, database or OpenSearch.
+The backend SHALL use the property-testing library `net.jqwik:jqwik` at a pinned version, declared once as a Maven property in `backend/indooro_server/pom.xml` with scope `test`, and SHALL NOT include it in the runnable application. Property tests SHALL be plain unit tests without application start, database or OpenSearch. The properties of `ShoppingRouteOrderPlannerPropertyTest` are not described by any requirement below.
 
 #### Scenario: Library is test scoped and pinned
 - **GIVEN** `backend/indooro_server/pom.xml`
@@ -12,7 +12,7 @@ The backend SHALL use the property-testing library `net.jqwik:jqwik` at a pinned
 - **THEN** its `<scope>` is `test` and its version is a fixed value from a property, not a range or `LATEST`
 
 #### Scenario: Property classes run with the normal test goal
-- **GIVEN** the three property test classes exist
+- **GIVEN** the four property test classes exist (`LayoutDocumentValidatorPropertyTest`, `LayoutReachabilityAnalyzerPropertyTest`, `PdfImportServicePropertyTest`, `ShoppingRouteOrderPlannerPropertyTest`)
 - **WHEN** `./mvnw -B test -Dtest='*PropertyTest'` runs in `backend/indooro_server`
 - **THEN** surefire discovers and runs the jqwik properties and the build passes without a running OpenSearch or PostgreSQL
 

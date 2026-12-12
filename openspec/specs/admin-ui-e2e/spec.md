@@ -1,7 +1,7 @@
 # admin-ui-e2e Specification
 
 ## Purpose
-TBD - created by archiving change add-admin-ui-e2e-suite. Update Purpose after archive.
+Defines the browser end-to-end suite of the React admin (`admin-ui/tests/e2e/`) that runs the packaged `/admin/next/` bundle against the real Quarkus backend, PostgreSQL and OpenSearch with a mock OpenID provider, and its CI workflow `.github/workflows/admin-e2e.yaml`. The mocked browser suite in `admin-ui/tests/browser/` is separate.
 ## Requirements
 ### Requirement: End-to-end suite against the real backend
 

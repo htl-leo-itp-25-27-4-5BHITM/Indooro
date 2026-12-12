@@ -108,7 +108,7 @@ WHEN the iOS app starts with no stored lists, it SHALL create and select the lis
 - **THEN** „Wochenende“ becomes the first and selected list
 
 ### Requirement: Shopping lists persist in versioned local storage
-The iOS app SHALL persist all lists and the selected list id as one JSON document under the `UserDefaults` key `shoppingListStore.v1` after every mutation, SHALL increment a revision counter on every persist, SHALL persist the active tour list id under `shoppingSession.activeListID` and the route mode under `shoppingSession.routeMode`, and SHALL decode list items without `addedFromUpsell` as `false` and without recipe metadata as absent.
+The iOS app SHALL persist all lists, the selected list id, the active tour list id and the route mode as one JSON document `Application Support/ShoppingLists/lists.json` (schema v2, `ShoppingListRepository` in `IndooroPersistence`) after every mutation, with writes debounced by 300 ms, flushed when the app leaves the foreground, and written atomically with a `lists.json.bak` backup, SHALL increment a revision counter on every persist, SHALL migrate once from the legacy `UserDefaults` keys `shoppingListStore.v1`, `shoppingSession.activeListID` and `shoppingSession.routeMode` WHEN no `lists.json` exists, and SHALL decode list items without `addedFromUpsell` as `false` and without recipe metadata as absent.
 
 #### Scenario: App restarts during a tour
 - **GIVEN** a tour was active when the app was terminated
@@ -214,6 +214,8 @@ WHEN a list or selection is exported, the iOS app SHALL encode the package as pr
 ### Requirement: Recipe-sourced shopping items keep source metadata
 The mobile app SHALL preserve optional recipe source metadata on shopping-list items added from recipes without requiring that metadata for normal product-added items.
 
+> **Status 2026-12-12 — PROFILE full ONLY:** recipe items can be created only through the „Rezepte“ tab, which the shipped profile `pilot` does not show (`ContentView`, `AppEnvironment.allowsExtendedFeatures`). Tracked: none.
+
 #### Scenario: Mapped recipe ingredient is added
 - **GIVEN** a recipe ingredient maps to a product
 - **WHEN** the customer adds the recipe to a local shopping list
@@ -227,6 +229,8 @@ The mobile app SHALL preserve optional recipe source metadata on shopping-list i
 ### Requirement: Recipe add flow converts mapped ingredients through existing product list logic
 The mobile app SHALL convert mapped recipe ingredients into normal local shopping-list products so existing shopping-tour grouping, layout resolution, and route ordering can process them.
 
+> **Status 2026-12-12 — PROFILE full ONLY:** recipe items can be created only through the „Rezepte“ tab, which the shipped profile `pilot` does not show (`ContentView`, `AppEnvironment.allowsExtendedFeatures`). Tracked: none.
+
 #### Scenario: Mapped ingredients are confirmed
 - **GIVEN** a recipe has mapped ingredients with product ids and layout codes
 - **WHEN** the customer confirms adding mapped ingredients
@@ -239,6 +243,8 @@ The mobile app SHALL convert mapped recipe ingredients into normal local shoppin
 
 ### Requirement: Unmapped recipe ingredients remain visible
 The mobile app SHALL handle recipe ingredients without confirmed product mappings explicitly and SHALL NOT invent product ids, prices, layout codes, or shelf locations for them.
+
+> **Status 2026-12-12 — PROFILE full ONLY:** recipe items can be created only through the „Rezepte“ tab, which the shipped profile `pilot` does not show (`ContentView`, `AppEnvironment.allowsExtendedFeatures`). Tracked: none.
 
 #### Scenario: Unmapped ingredient is shown before adding
 - **GIVEN** a recipe contains an unmapped ingredient
@@ -258,6 +264,8 @@ The mobile app SHALL handle recipe ingredients without confirmed product mapping
 ### Requirement: Recipe-sourced duplicates are merged conservatively
 The mobile app SHALL avoid uncontrolled duplicate open items when a recipe adds products already present on the selected local shopping list.
 
+> **Status 2026-12-12 — PROFILE full ONLY:** recipe items can be created only through the „Rezepte“ tab, which the shipped profile `pilot` does not show (`ContentView`, `AppEnvironment.allowsExtendedFeatures`). Tracked: none.
+
 #### Scenario: Same open product exists
 - **GIVEN** the selected list already contains an open item with the same product id and layout code
 - **WHEN** a recipe adds that mapped product again
@@ -276,6 +284,8 @@ The mobile app SHALL avoid uncontrolled duplicate open items when a recipe adds 
 ### Requirement: Recipe quantity and package quantity are not automatically optimized
 The mobile app SHALL preserve recipe amounts separately from shopping-list item quantity and SHALL NOT claim exact package optimization unless explicit mapping data supports it.
 
+> **Status 2026-12-12 — PROFILE full ONLY:** recipe items can be created only through the „Rezepte“ tab, which the shipped profile `pilot` does not show (`ContentView`, `AppEnvironment.allowsExtendedFeatures`). Tracked: none.
+
 #### Scenario: Eggs map to a carton
 - **GIVEN** a recipe ingredient says `2 eggs` and maps to a `10 eggs` product
 - **WHEN** the ingredient is added to the shopping list
@@ -289,6 +299,8 @@ The mobile app SHALL preserve recipe amounts separately from shopping-list item 
 ### Requirement: Recipe-sourced unresolved items do not break navigation
 The shopping route snapshot SHALL continue to separate unresolved items from routable stops when recipe-sourced items lack a product, layout code, or matching shelf element.
 
+> **Status 2026-12-12 — PROFILE full ONLY:** recipe items can be created only through the „Rezepte“ tab, which the shipped profile `pilot` does not show (`ContentView`, `AppEnvironment.allowsExtendedFeatures`). Tracked: none.
+
 #### Scenario: Free ingredient has no layout
 - **GIVEN** a local shopping list contains a free recipe ingredient entry
 - **WHEN** the app builds the shopping route snapshot
@@ -301,6 +313,8 @@ The shopping route snapshot SHALL continue to separate unresolved items from rou
 
 ### Requirement: Shopping completion can trigger non-blocking upsell prompts
 The mobile app SHALL allow product completion in shopping-list and active-session flows to trigger a non-blocking upsell prompt opportunity without changing the existing completion semantics.
+
+> **Status 2026-12-12 — PROFILE full ONLY:** `UpsellModel` makes no request and shows no prompt in the shipped profile `pilot`; completion semantics are unchanged. Tracked: none.
 
 #### Scenario: Open item is checked off from the list
 - **GIVEN** a product-backed open shopping item is visible in the shopping-list screen
@@ -324,6 +338,8 @@ The mobile app SHALL allow product completion in shopping-list and active-sessio
 
 ### Requirement: Accepted upsell products reuse local list behavior
 The mobile app SHALL add accepted upsell suggestions through the existing local product-add logic so duplicate handling, quantity behavior, persistence, and route refresh remain consistent.
+
+> **Status 2026-12-12 — PROFILE full ONLY:** `UpsellModel` makes no request and shows no prompt in the shipped profile `pilot`; completion semantics are unchanged. Tracked: none.
 
 #### Scenario: Suggested product is accepted
 - **GIVEN** an upsell suggestion contains a product id, name, price, and layout code where available

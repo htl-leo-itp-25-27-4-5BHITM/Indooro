@@ -1,7 +1,7 @@
 # local-dev-stack Specification
 
 ## Purpose
-TBD - created by archiving change add-local-dev-stack. Update Purpose after archive.
+Defines the local development stack started by `scripts/dev/stack.sh` (PostgreSQL, Keycloak, OpenSearch in the compose project `indooro-dev`), its secret handling, loopback ports and documentation `docs/dev/LOCAL_STACK.md`. Implemented in `scripts/dev`, `docker-compose.yml` and `docker-compose.dev.yml`.
 ## Requirements
 ### Requirement: One command starts the local dependencies
 The repository SHALL provide `scripts/dev/stack.sh up`, which starts PostgreSQL, Keycloak and OpenSearch with the compose project name `indooro-dev` from `docker-compose.yml` plus the override `docker-compose.dev.yml`, and SHALL return exit code 0 only after PostgreSQL accepts connections, the Keycloak discovery document of realm `indooro` answers 200 and OpenSearch reports a cluster status other than red. When a service is not ready within `STACK_WAIT_SECONDS` (default 180), the script SHALL name that service, print the command to read its log and exit with code 1. The root `docker-compose.yml` SHALL NOT be modified by this capability.
@@ -23,6 +23,8 @@ The repository SHALL provide `scripts/dev/stack.sh up`, which starts PostgreSQL,
 
 ### Requirement: No secret is stored in the repository
 Compose files, scripts and documents added by this capability SHALL contain no literal password, client secret or token; values SHALL be `${NAME}` references or empty. `scripts/dev/stack.sh init` SHALL create `.env` only when it does not exist, with randomly generated values for every password and secret variable of `.env.example`, with `OIDC_CLIENT_SECRET` equal to `KC_ADMIN_WEB_CLIENT_SECRET`, with file mode 600, and SHALL never print a generated value or modify an existing `.env`. `.env` SHALL stay ignored by git.
+
+> **Status 2026-12-12 — PARTLY MET:** the secret check in `scripts/dev/test_stack_files.py` exists, but CI does not run it: `.github/test-inventory.json` lists the file as exempt ("not run in CI yet"), so a literal secret in a compose file is not caught automatically. Tracked: none.
 
 #### Scenario: Init does not overwrite
 - **GIVEN** an existing `.env` with a custom `DB_PASSWORD`

@@ -40,7 +40,7 @@ The backend SHALL expose product index deletion only as an explicit maintenance/
 - **THEN** the backend responds with HTTP 403 and the index remains
 
 ### Requirement: Product write endpoints maintain catalog documents
-The backend SHALL support indexing one product with `POST /api/products` and bulk indexing many products with `POST /api/products/bulk`, and SHALL require the `admin` role plus an active Indooro admin assignment for both write paths.
+The backend SHALL support indexing one product with `POST /api/products` and bulk indexing many products with `POST /api/products/bulk` as deprecated legacy paths (headers `Deprecation`, `Sunset` 2027-05-28 by default, `Link` to the `/api/v1/admin/products` successors), and SHALL require the `admin` role plus an active Indooro admin assignment for both write paths. New writes use `/api/admin/products`.
 
 #### Scenario: Single product is indexed
 - **GIVEN** an authenticated `admin` supplies a valid product JSON document
@@ -62,13 +62,13 @@ The backend SHALL provide a health check endpoint at `GET /api/admin/health` for
 
 #### Scenario: Backend is reachable
 - **GIVEN** the backend process is running
-- **WHEN** an operator calls `/api/admin/health`
-- **THEN** the backend returns an UP-style response suitable for a smoke test
+- **WHEN** an operator with role `admin` calls `/api/admin/health`
+- **THEN** the backend returns `{"status": "UP"}`; other roles and anonymous callers are refused (`AdminResource.health` is `@RolesAllowed("admin")`)
 
 #### Scenario: Protected-route policy applies
 - **GIVEN** Keycloak route protection is active
 - **WHEN** `/api/admin/health` is evaluated
-- **THEN** the expected authentication boundary must match the current `application.properties` permission policy and deployment verification notes
+- **THEN** the expected authentication boundary matches the current `application.properties` permission policy and the `@RolesAllowed("admin")` annotation; the reviewed contract `openspec/specs/shared-api/openapi.yaml` still says `authenticated` for `adminHealth` (see `shared-api`)
 
 ### Requirement: Product data is not automatically imported on deployment
 The deployment SHALL NOT assume that product JSON files in the repository automatically populate OpenSearch; operators must trigger import or bulk indexing when catalog data is needed.
@@ -102,10 +102,10 @@ The backend SHALL expose `POST /api/export/pdf` to authenticated users with the 
 - **THEN** the backend responds with HTTP 401
 
 ### Requirement: Admin product writes use protected catalog maintenance API
-The backend SHALL expose protected product catalog maintenance operations under `/api/admin/products` for Admin Platform product creation and updates.
+The backend SHALL expose protected product catalog maintenance operations under `/api/admin/products` for Admin Platform product creation and updates. Writes SHALL be allowed for the roles `admin`, `region-manager`, `store-manager` and `store-editor` within their store scope and SHALL require a store (`storeId` or `storeCode`); reads additionally allow `store-viewer`.
 
 #### Scenario: Admin indexes single product through admin API
-- **GIVEN** an authenticated `admin` with an active Indooro access assignment submits a valid product document
+- **GIVEN** an authenticated user with a write role and an active Indooro access assignment for the store submits a valid product document
 - **WHEN** the client calls `POST /api/admin/products`
 - **THEN** the backend validates the product and creates or updates the matching OpenSearch document
 
@@ -168,6 +168,8 @@ The backend SHALL support public category listing and category-code lookup, and 
 
 ### Requirement: Store staff can import product spreadsheets safely
 The admin catalog import SHALL accept CSV files based on the pilot template (and XLSX when supported), SHALL create an import session so that every row is validated by the server against the selected store's active layout and compared with the store's current catalogue before commit, SHALL show a per-row error table and a preview of new, changed, unchanged, missing and rejected rows, SHALL require explicit confirmation before changing existing products or removing missing ones, SHALL commit through the session's apply step with per-row results, SHALL offer a rollback of the newest applied import, and SHALL write audit log entries per session step.
+
+> **Status 2026-12-12 — PARTLY MET:** the session flow (preview, confirmed apply, rollback, audit) is implemented (`CatalogImportSessionResource`, `admin/catalogimport/`, `admin-ui/src/CatalogImportSessionPanel.tsx`). The admin UI accepts only CSV (`ProductCsvImport.tsx`; XLSX is deliberately unsupported, as the clause "when supported" allows). The legacy-document guard (`LegacyDocumentGuard`) is not applied to the session apply, so an apply succeeds while the store still holds legacy documents without `storeCode` that single-product writes refuse with 409. Tracked: none.
 
 #### Scenario: Row without shelf
 - **GIVEN** a CSV with 120 rows of which row 37 references a missing shelf
@@ -321,6 +323,8 @@ Creating a session with the same `Idempotency-Key` and the same rows SHALL retur
 
 ### Requirement: The bulk endpoint validates layout codes against the active layout
 `POST /api/admin/products/bulk` SHALL, for a store with an ACTIVE layout and configuration `indooro.catalog.layout-code-validation=enforce` (default), report each row whose layout code fails the rules `LAYOUT_CODE_FORMAT`, `FACH_OUT_OF_RANGE`, `REIHE_OUT_OF_RANGE` or `SHELF_NOT_FOUND` as a `failed` row with the session's reason text and SHALL write the other rows as before. For a store without an ACTIVE layout, or with the value `off`, the layout code SHALL NOT be checked and the response message SHALL say so. Request limits, store scoping, `Idempotency-Key` semantics and the audit entry SHALL be unchanged; the legacy `POST /api/products/bulk` SHALL be unchanged.
+
+> **Status 2026-12-12 — PARTLY MET:** layout-code validation is implemented in `ProductBulkService` (limit 500 products per request). The endpoint does not call `LegacyDocumentGuard.requireNoLegacyDocuments`, unlike the single upsert, delete and availability writes. Tracked: none.
 
 #### Scenario: Script posts an unknown shelf
 - **GIVEN** a store whose ACTIVE layout has no shelf `999/1`

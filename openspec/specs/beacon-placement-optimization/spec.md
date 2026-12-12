@@ -1,7 +1,7 @@
 # beacon-placement-optimization Specification
 
 ## Purpose
-TBD - created by archiving change add-beacon-placement-optimizer. Update Purpose after archive.
+Research tooling in `tools/sim-lab` (`simlab plan-optimize`): proposes positions for a given number of beacons by a model-only start plan and a search with the real strategies on reserved simulated runs. The output is a labelled simulated proposal, not a recommendation and not a purchase decision; no placement was verified in a real store.
 ## Requirements
 ### Requirement: Inputs, budget and fixed beacons are validated
 The command `simlab plan-optimize` SHALL take a layout JSON and one or more positive integer budgets (at most 200), SHALL read an optional baseline plan and an optional plan of fixed beacons in the planner CSV format (header `minor,x_m,y_m,mount,notes`) or the Lab export format (`minor,x_le,y_le,mount,notes`), SHALL treat the budget as the total number of beacons including fixed ones, and SHALL exit with code 2 and a named error for invalid input. It SHALL NOT write to the layout, the plan files or any backend.

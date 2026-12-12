@@ -1,7 +1,7 @@
 # swift-core-property-testing Specification
 
 ## Purpose
-TBD - created by archiving change add-swift-core-property-and-fuzz-tests. Update Purpose after archive.
+Defines the deterministic, seed-replayable property and fuzz tests of the Swift navigation core and their runner. Implemented by the dependency-free target `IndooroPropertyKit` (`SplitMix64`, `forAll`, `JSONMutator`) and the `*PropertyTests`, `LayoutDecodingFuzzTests` and `PropertyRegressionTests` in `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Tests`.
 ## Requirements
 ### Requirement: Property runner is deterministic and replayable
 The package `IndooroKit` SHALL provide a dependency-free test target `IndooroPropertyKit` that is not a product of the package and does not import XCTest. It SHALL provide the generator `SplitMix64` with the same output sequence as the generator that existed in `IndooroNavigationTestKit` before this change, and a function `forAll` that derives one seed per case from a fixed base seed, the property name and the case index, runs the property for `INDOORO_PROPERTY_ITERATIONS` cases (default 200) and returns the first failure with property name, case index and seed. When `INDOORO_PROPERTY_SEED` is set, it SHALL run exactly that seed. It SHALL NOT use `Double.random`, `Int.random`, `String.hashValue`, the system clock or dictionary and set iteration order to draw or order cases.

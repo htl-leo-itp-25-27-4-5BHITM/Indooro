@@ -1,7 +1,7 @@
 # benchmark-html-report Specification
 
 ## Purpose
-TBD - created by archiving change add-benchmark-report-generator. Update Purpose after archive.
+Research tooling in `tools/sim-lab/indooro_sim/bench/htmlreport` (`simlab benchmark html`): renders one benchmark result file as a self-contained, script-free HTML report. Every figure carries the origin of its data; simulated results are labelled as model predictions, not measurements.
 ## Requirements
 ### Requirement: A command renders one benchmark result as a self-contained HTML report
 `simlab benchmark html --result FILE --out FILE.html` SHALL validate the result against the `indooro-benchmark-result/1` schema and SHALL write one HTML file that contains its own CSS and inline SVG, no script, no external resource and no embedded timestamp, so that equal inputs give byte-identical output. Invalid input SHALL give exit code 2 and no output file.

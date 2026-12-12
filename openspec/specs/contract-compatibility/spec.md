@@ -1,7 +1,7 @@
 # contract-compatibility Specification
 
 ## Purpose
-TBD - created by archiving change accept-readiness-enum-additions-in-contract-ledger. Update Purpose after archive.
+Defines the breaking-change check of the shared API contract: static rules, the oasdiff run, the attributed ledger of accepted changes and the `--suggest-ledger` helper. Implemented in `scripts/contract/check-breaking.mjs` and `api/openapi/oasdiff-accepted-breaking.txt`; run by the `contract` job of `.github/workflows/ci.yaml`.
 ## Requirements
 ### Requirement: Accepted enum growth is recorded as a new attributed ledger block
 

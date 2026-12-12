@@ -1,7 +1,7 @@
 # editor-floorplan-underlay Specification
 
 ## Purpose
-Defines how the admin editor shows a calibrated floor plan underlay behind the store layout.
+Defines how the admin editor (`admin-ui/src/editor/`) shows a calibrated floor plan underlay behind the store layout (backend: `StoreLayoutUnderlayResource`), and how it imports vector floor plans (SVG) as reviewable shelf proposals, repeats shelves along a line and aligns the underlay by reference points.
 ## Requirements
 ### Requirement: Editor shows a calibrated floor plan underlay
 The layout editor SHALL let users with layout rights for a store upload a PNG or JPEG floor plan of at most 10 MB as underlay, calibrate its scale from two points and a real distance in meters, adjust opacity, rotation and offset, and lock it. The underlay SHALL be stored per store, SHALL be returned only by protected admin routes with store scope, and SHALL NOT be part of any mobile or public response.
@@ -132,6 +132,8 @@ The editor SHALL provide a tool that, given two points A and B, a module length 
 
 ### Requirement: Optional vector PDF stage follows the same rules
 If the team accepts the PDF dependency, the editor SHALL accept a vector PDF of at most 20 MiB and 20 pages, SHALL read one user-selected page, SHALL read only the path operators `re`, `m`, `l`, `h`, `cm`, `q`, `Q`, SHALL always require two-point calibration, SHALL load the PDF library lazily so the initial bundle is unchanged, SHALL disable script and eval features of the library, and SHALL apply the same classification, snapping, review and draft rules. Without that decision the editor SHALL NOT offer PDF import.
+
+> **Status 2026-12-12 — OPEN DECISION:** no PDF import code exists in `admin-ui/src/editor/`; the editor offers SVG import only. Whether the PDF dependency is accepted is undecided. Tracked: add-pdf-page-to-underlay-in-browser (a different idea: one PDF page as raster underlay, not vector proposals).
 
 #### Scenario: PDF with curves
 - **GIVEN** a vector PDF page with rectangles and a circular column
