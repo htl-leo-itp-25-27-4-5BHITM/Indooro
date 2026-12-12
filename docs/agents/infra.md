@@ -38,7 +38,7 @@ Verified against commit 57ba5533 (2026-12-12). If code moved, fix this page in t
 | `benchmark.yaml` | PR (positioning paths) + nightly + manual | positioning suites against committed baselines, anti-circularity audit |
 | `plan-eval.yaml` | PR (plan_eval, beacon-planner) + nightly | beacon-planner quality |
 | `simulated-outputs.yaml` | PR (paths) + nightly | committed generated simulated outputs are current |
-| `sim-lab.yaml` | PR + push main; `tools/sim-lab`, `spatial/vectors` | `pytest tools/sim-lab/tests`, MODEL.md table |
+| `sim-lab.yaml` | PR + push main; paths `tools/sim-lab/**`, `spatial/vectors/**`, `channel/**`, `recording/schema/**`, `LayoutDocumentValidator.java`, `LayoutDocumentParityTest.java`, the workflow file | `pytest tools/sim-lab/tests -q`; MODEL.md params table equals `simlab describe params --markdown` (command in `docs/agents/TESTING.md`). Bench tests and `scripts/ci/check_simulated_outputs.py` run in `benchmark.yaml` and `simulated-outputs.yaml`, not here |
 | `beacon-lab.yaml` | PR + push main; `tools/beacon-lab`, recording, channel | vitest, typecheck, build, Playwright |
 | `channel-model.yaml` | PR + push main; `channel/**` | python reference tests + vectors (main status UNVERIFIED) |
 | `spatial-model.yaml` | PR + push main; `spatial/**` | python reference tests, vectors regenerated equal committed (UNVERIFIED) |

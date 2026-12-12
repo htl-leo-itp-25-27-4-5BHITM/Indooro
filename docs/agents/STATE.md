@@ -35,7 +35,7 @@ CI on `main`: required workflows green. Nightly `iOS Accessibility Audit` red si
 | Layout draft, publish, publication history, rollback | WORKS | draft saves are last-writer-wins; only publish detects conflicts |
 | Layout validation and reachability | WORKS | advisory: nothing blocks save or publish on a failing result |
 | Readiness evaluation, setup checklist | WORKS | checklist is computed in the frontend |
-| Store release ("Für Kunden freigeben") | PARTIAL | hides the store only from the mobile store list and offers; layout, beacon lookup and offline package of an unreleased store stay public; release needs no green readiness |
+| Store release ("Für Kunden freigeben") | PARTIAL | hides the store only from the mobile store list and offers; layout, beacon lookup and offline package of an unreleased store stay public; release needs no green readiness. New stores start `released=false` and appear in `GET /api/mobile/stores` only when ACTIVE and released; release is admin-only (`PATCH /api/stores/{id}/release`); the DB column default is true (KI-03) |
 | Catalog: products, CSV import sessions, Belegplan PDF import, product key, availability, relocation | WORKS | bulk and import paths skip the legacy-document guard |
 | Offers (admin side and mobile endpoint) | WORKS | the iOS app does not show offers |
 | Access assignments, audit log (append-only), retention controls | WORKS | append-only trigger proven only in the Postgres integration tests (CI) |

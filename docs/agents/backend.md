@@ -68,7 +68,13 @@ Specs are at `openspec/specs/` plus capability name (file `spec.md`). Some are s
 2. If it must hide unreleased stores, check `released` yourself (see Traps).
 3. Add a rate-limit group in `MobileRateLimitFilter` + `indooro.ratelimit.<group>.*` if it is costly.
 4. In `openapi.yaml` set `x-indooro-consumers` to include `ios` if the app calls it; regenerate `api/openapi/indooro-mobile.yaml`.
-5. Tests: `Mobile*ResourceTest`. Swift endpoints are hand-written: see `docs/agents/ios-app.md`.
+5. Tests: the matching `Mobile*ResourceTest` (offers, offline package, route, recipe, upsell, rate limit). There is none for the store list: that is covered by `StoreReleaseGateTest` (service) and `ApiVersionResourceTest` (`/api/mobile/stores` and the `/api/v1` alias). Swift endpoints are hand-written: see `docs/agents/ios-app.md`.
+
+**Add a field to a mobile DTO** (example `MobileStoreSummary`)
+1. Record in `backend/indooro_server/src/main/java/at/htl/admin/dto/MobileDtos.java`; fill it in `backend/indooro_server/src/main/java/at/htl/admin/service/MobileStoreService.java` (called by `MobileStoreResource`). New DB column: see "Add a DB column".
+2. Add the property to `MobileStoreSummary` in `openspec/specs/shared-api/openapi.yaml` (add to `required` only if it is never null), then `npm run contract:mobile` and `npm run contract:check` (`contract:mobile:check` fails when `api/openapi/indooro-mobile.yaml` is stale).
+3. Swift: `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroModels/MobileStoreModels.swift` (custom `init(from:)`, tolerate a missing key for optional fields), fixtures `swift/indooro-EinkaeuferFinal/Fixtures/stores.json` and `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroTestSupport/Resources/stores.json`, test `StoreDecodingTests`; the URL lives in `Sources/IndooroNetworking/MobileStoreEndpoints.swift`.
+4. Specs: `mobile-store-detection`, `admin-platform-management`.
 
 **API contract: what to update when an endpoint changes**
 1. `openspec/specs/shared-api/openapi.yaml` (authoritative, hand-written; also edit the `x-indooro-*` fields, CI does not compare them).
@@ -116,9 +122,9 @@ Specs are at `openspec/specs/` plus capability name (file `spec.md`). Some are s
 - Resources use services; only the `service` and `catalogimport` packages touch repositories.
 
 ## 7 Traps
-- Release gate (`stores.released`) is enforced only in `MobileStoreService` store list and mobile offers (`StoreOfferService.listForMobile`). Layout, by-beacon, offline package, route-order do not check it. Release does not need a green readiness verdict. `released` defaults to true in the DB.
+- Release gate (`stores.released`) is enforced only in `MobileStoreService` store list and mobile offers (`StoreOfferService.listForMobile`). Layout, by-beacon, offline package, route-order do not check it. Release does not need a green readiness verdict. New stores are created with `released=false` (`StoreAdminService` line ~155) and show up in `GET /api/mobile/stores` only when ACTIVE and released (`MobileStoreService` line ~46); release is admin-only via `PATCH /api/stores/{id}/release` (withdraw: `/withdraw`). The DB column default is true (V20, so old stores stayed visible): a store inserted by SQL or a seeder is released. See KI-03.
 - In-process state assumes one replica: `StoreWriteLock`, `BulkIdempotencyCache`, `MobileRateLimitFilter`, `CatalogueExcerptCache`, PDF thread pool.
-- `MobileRateLimitFilter` keys on the first `X-Forwarded-For` hop, client-controlled: bypassable.
+- `MobileRateLimitFilter` keys on the first `X-Forwarded-For` hop, client-controlled: bypassable (KI-08). The bucket logic is `backend/indooro_server/src/main/java/at/htl/config/RateLimiter.java` (test `RateLimiterTest`); `quarkus.http.proxy.proxy-address-forwarding=true` in `application.properties` is set, so check it before changing the key.
 - `LegacyDocumentGuard` guards single upsert/delete/availability but not `POST /api/admin/products/bulk` or import apply.
 - Huge classes, always run the matching test class: `UpsellSuggestionService` (2638 lines), `OpenSearchService` (1389), `RecipeService` (945).
 - Upsell returns deterministic `fallback` suggestions when OpenAI is off; spec `mobile-upsell-quality-gates` says empty. Tests assert the fallback.

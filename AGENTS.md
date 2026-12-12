@@ -2,7 +2,7 @@
 
 Indooro helps supermarket customers find a product inside one store: search, map, route. School project (HTL Leonding), heading for a first pilot store. Monorepo.
 
-Read this file, then exactly one page from the router below. Do not scan the repository to orient yourself.
+Read this file, then start with the one page from the router below that matches your task; open `TESTING.md` or a second page only when that page sends you there. Do not scan the repository to orient yourself.
 
 ## Components
 
