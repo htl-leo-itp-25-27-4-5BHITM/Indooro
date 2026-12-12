@@ -6,6 +6,8 @@ Defines the on-device study mode for test leads: sessions, tasks, outcomes and a
 ### Requirement: Study mode is available only on configured loan devices
 The iOS app SHALL show the test-lead entry „Testleitung“ only WHEN the Info.plist key `IndooroStudyMode` is true. A study session SHALL require a test id matching `T` followed by one to three digits and SHALL NOT accept names or other free text as identifier.
 
+> **Status 2026-12-12 — UNVERIFIED:** the shipped `Info.plist` sets `IndooroStudyMode` to false, so study mode is not reachable in the shipped build and has never been run on a loan device. Tracked: KI-01.
+
 #### Scenario: Customer build
 - **GIVEN** `IndooroStudyMode` is false or missing
 - **WHEN** the settings sheet is opened

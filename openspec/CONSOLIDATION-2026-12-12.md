@@ -424,3 +424,13 @@ Counts: PURPOSE 16, UPDATE 4, STATUS 8, REMOVE 0, MERGE 0. All 16 specs pass `va
 - positioning-lab "no second aisle segmentation in the Lab" not re-run; `tools/beacon-lab/src/planning/walkable.ts` keeps an older blocking list (spatial adoption partial, tools.md section 2), which concerns walkable cells, not aisle segmentation.
 - beacon-placement-planning: editor coverage counts vs Python planner rely on shared vectors; `admin-ui/src/editor/coverage.ts` still uses the older walkable rule (per spatial/DIVERGENCES.md, stale); not re-checked.
 - Archive-time phrases left as is: benchmark-store-families "Adding the suite leaves the existing suites unchanged"; simulation-crowd "byte-identical to the output of the lab before this change"; simulation-motion likely similar. They read as history; consider rewording in a later pass.
+
+## Independent final review (2026-12-12)
+
+Two fresh agents without project knowledge checked the result.
+
+- Cold-start test, ten concrete tasks using only `AGENTS.md` and `docs/agents/`: 5 pass, 4 partial, 1 fail (the store release gate was missing from the knowledge base). All reported gaps were closed in the knowledge-base pages.
+- Adversarial audit against code, about 115 sampled claims: 10 wrong. Corrected: the weakened "confirmation in a dialog" requirement in `admin-dashboard` was restored to its original text; the upsell AI-first note now names the deterministic complement table; the `ios-backend-integration` note, a new `pilot-study-mode` note, FSD FR-029, FR-091, FR-092, FR-102, FR-106, FR-108 and OP-01, and three rows in `docs/agents/STATE.md` and `KNOWN-ISSUES.md`.
+- Not checked by the audit: recording anonymisation, pilot evaluation and replay-binary provenance code; anything that needs a device, a live cluster or GitHub settings.
+
+An error rate of roughly one in eleven sampled claims means the remaining unsampled status values can still contain errors of the same kind. Treat `Stand` values and status notes as reviewed pointers, and check the named code before relying on one.

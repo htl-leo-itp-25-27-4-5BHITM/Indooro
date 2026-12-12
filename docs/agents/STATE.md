@@ -33,7 +33,7 @@ CI on `main`: required workflows green. Nightly `iOS Accessibility Audit` red si
 | Regions, stores, beacons, beacon inventory import | WORKS | region archive does not cascade to stores and assignments |
 | Layout editor: draw, multi-select, templates, undo/redo, route preview, underlay, floorplan import | WORKS | unit and Playwright tests; "autosave" is browser localStorage only |
 | Layout draft, publish, publication history, rollback | WORKS | draft saves are last-writer-wins; only publish detects conflicts |
-| Layout validation and reachability | WORKS | advisory: nothing blocks save or publish on a failing result |
+| Layout validation and reachability | WORKS | structural validation blocks save and publish with 400 (`StoreLayoutAdminService`: `validate`, on publish also `validateMobileElementIds`, `validatePublishedShelfRouting`, `validateAnchors`); only the reachability and readiness verdicts are advisory |
 | Readiness evaluation, setup checklist | WORKS | checklist is computed in the frontend |
 | Store release ("Für Kunden freigeben") | PARTIAL | hides the store only from the mobile store list and offers; layout, beacon lookup and offline package of an unreleased store stay public; release needs no green readiness. New stores start `released=false` and appear in `GET /api/mobile/stores` only when ACTIVE and released; release is admin-only (`PATCH /api/stores/{id}/release`); the DB column default is true (KI-03) |
 | Catalog: products, CSV import sessions, Belegplan PDF import, product key, availability, relocation | WORKS | bulk and import paths skip the legacy-document guard |
@@ -71,10 +71,10 @@ CI on `main`: required workflows green. Nightly `iOS Accessibility Audit` red si
 | HTTP contract (129 operations) with CI parity check | WORKS | parity covers paths and operation ids, not access classes |
 | Error envelope (RFC 9457 style), mobile rate limit | PARTIAL | rate limit key is a client-controlled header |
 | Recipes backend, upsell backend with OpenAI ranking | PARTIAL | recipe mapping and upsell trigger lookup ignore the store; upsell falls back to deterministic suggestions although the spec demands empty results |
-| Route-order endpoint, legacy PDF convert and export endpoints | UNVERIFIED | no client in this repository calls them |
+| Route-order endpoint, legacy PDF convert and export endpoints | NOT WIRED | no client in this repository calls them |
 | Local dev stack (`scripts/dev/stack.sh`) | UNVERIFIED | files consistent with `docs/dev/LOCAL_STACK.md`; not started during the review |
 | Deployment on LeoCloud | UNVERIFIED | recorded rollout to `340d234`; live Keycloak differs from `k8s/keycloak.yaml`; backups are manual |
-| Customer web finder (`/customer/`), showcase (`/showcase/`) | WORKS | tested with mocked APIs; showcase uses fictional data |
+| Customer web finder (`/customer/`), showcase (`/showcase/`) | UNVERIFIED | tested only with mocked APIs; showcase uses fictional data |
 | Simulation lab, positioning lab, benchmark gate | WORKS | as tools; every output is synthetic |
 | Android app | PLANNED | documents only, out of scope |
 

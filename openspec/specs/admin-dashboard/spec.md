@@ -67,19 +67,19 @@ Every dynamic cell value SHALL be HTML-escaped before insertion.
 - **THEN** the name is displayed as literal text and no element is created from it
 
 ### Requirement: Destructive admin actions require confirmation
-The Admin UI SHALL ask for explicit confirmation before archiving regions, stores, beacons, or recipes, releasing beacons, publishing or deactivating recipes, and deleting products, and SHALL refresh the affected view after the action completes.
-
+The Admin UI SHALL ask for explicit confirmation in a dialog before archiving regions, stores, beacons, or recipes, releasing beacons, publishing or deactivating recipes, and deleting products, and SHALL refresh the affected view after the action completes.
 > **Status 2026-12-12 — PARTLY MET:** the React admin uses the browser-native `window.confirm` (for example `admin-ui/src/BeaconsPage.tsx`, `StoreDetailPage.tsx`, `RegionsPage.tsx`, `ProductsPage.tsx`), not an in-page dialog with „Bestätigen“/„Abbrechen“ buttons; native dialogs are not covered by the axe gate. Confirmation before the action holds. Tracked: none.
+
 
 #### Scenario: Admin archives a beacon
 - **GIVEN** the Beacons table shows beacon `B-001`
 - **WHEN** the admin clicks „Archivieren“
-- **THEN** a confirmation asks to archive `B-001` and the archive request is sent only after the admin confirms
+- **THEN** a dialog asks „B-001 archivieren?“ and the archive request is sent only after „Bestaetigen“
 
 #### Scenario: Admin cancels a deletion
-- **GIVEN** the delete confirmation for a product is open
-- **WHEN** the admin cancels
-- **THEN** no request is sent
+- **GIVEN** the delete dialog for a product is open
+- **WHEN** the admin clicks „Abbrechen“
+- **THEN** no request is sent and the dialog closes
 
 ### Requirement: Admin bulk actions use explicit parse-then-commit flows
 The Admin UI SHALL support bulk beacon creation with one shared UUID, one shared major value, and one `beaconCode,minor` pair per line sent to `POST /api/beacons/bulk`, SHALL support product imports from a JSON array, newline-delimited JSON or a spreadsheet sent in blocks to `POST /api/admin/products/bulk?storeCode=...`, and SHALL support category import from a JSON array or newline-delimited JSON, creating each category with `POST /api/categories?createOnly=true`. The UI SHALL parse all input before sending, SHALL abort without sending when parsing fails or no records are found, and SHALL report the number of committed records.

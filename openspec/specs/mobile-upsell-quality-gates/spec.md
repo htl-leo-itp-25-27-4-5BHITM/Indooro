@@ -6,7 +6,7 @@ Defines the AI-first upsell plan contract: backend validation of AI product ids,
 ### Requirement: Upsell plan ranking must be AI-first
 The backend SHALL let OpenAI choose add-on products for shopping-session upsell plans from a bounded shared store catalog, after applying only catalog-validity and shopping-state exclusions, and SHALL NOT use broad deterministic complement rules to decide which candidates OpenAI may consider.
 
-> **Status 2026-12-12 — PARTLY MET:** `application.properties` sets `openai.upsell.enabled` to false by default (`OPENAI_UPSELL_ENABLED`); `k8s/backend.yaml` sets it to true. Whether the live deployment runs with AI enabled is UNVERIFIED. Tracked: none.
+> **Status 2026-12-12 — PARTLY MET:** `application.properties` sets `openai.upsell.enabled` to false by default (`OPENAI_UPSELL_ENABLED`); `k8s/backend.yaml` sets it to true. Whether the live deployment runs with AI enabled is UNVERIFIED. The candidate set is not free of deterministic complement rules: `UpsellSuggestionService.complementaryCategories` is a hard-coded category table, and `loadPlanCandidates` passes it to `OpenSearchService.findUpsellCandidates`, which boosts those categories inside the `upsell.max-candidates` cap, so the table influences which products reach OpenAI. Tracked: KI-17.
 
 #### Scenario: Plan request is prepared
 - **WHEN** the mobile app sends a valid upsell plan request

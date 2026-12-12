@@ -190,7 +190,7 @@ The iOS app's `ProductsByIdsEndpoint` SHALL accept at most 100 distinct product 
 ### Requirement: All iOS requests validate HTTP status
 Every iOS request whose response is used by the UI SHALL treat transport errors, non-HTTP responses, status codes outside 200–299, and empty bodies as failures, and SHALL expose a German error message that includes the HTTP status code WHEN one is available.
 
-> **Status 2026-12-12 — PARTLY MET:** networking is migrated halfway. Product, recipe and upsell calls go through the typed endpoints of `IndooroNetworking`; `BeaconManager` still builds store, layout and history URLs as strings and sends them through `LegacyGETEndpoint` (`indooroApp/Utilities/LegacyGETEndpoint.swift`), and generated OpenAPI types appear only in contract tests. Tracked: none.
+> **Status 2026-12-12 — PARTLY MET:** networking is migrated halfway. Product, recipe and upsell calls go through the typed endpoints of `IndooroNetworking`; `BeaconManager` still builds store, layout and history URLs as strings and sends them through `LegacyGETEndpoint` (`indooroApp/Utilities/LegacyGETEndpoint.swift`), and generated OpenAPI types are used only by the upsell and recipe endpoints (feature profile `full`) and in contract tests. Both paths go through `APIClient`; the open part is the unfinished migration, not a known missing status check. Tracked: KI-20.
 
 #### Scenario: Recipe route returns 503
 - **GIVEN** `GET /mobile/recipes` returns HTTP 503 with an HTML body

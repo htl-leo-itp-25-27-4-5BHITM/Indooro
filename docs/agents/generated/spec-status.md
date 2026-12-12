@@ -4,7 +4,7 @@
 
 Source: status notes inside `openspec/specs/*/spec.md`. A requirement without a note is believed to match the code as of the last review; it is not a guarantee. Convention and status words: `docs/agents/SPECS.md`.
 
-Totals: 118 notes. NOT MET: 7, NOT WIRED: 6, OPEN DECISION: 6, PARTLY MET: 47, PROFILE full ONLY: 44, UNVERIFIED: 8.
+Totals: 119 notes. NOT MET: 7, NOT WIRED: 6, OPEN DECISION: 6, PARTLY MET: 47, PROFILE full ONLY: 44, UNVERIFIED: 9.
 
 
 ## admin-authentication
@@ -124,7 +124,7 @@ Totals: 118 notes. NOT MET: 7, NOT WIRED: 6, OPEN DECISION: 6, PARTLY MET: 47, P
 | Upsell plan payload reflects local list state only | PROFILE full ONLY | 2026-12-12 | the plan is requested only in profile `full` (`UpsellModel`); the shipped profile `pilot` sends no upsell payload. `shoppingListId` is the stable local UUID of the list (`list.id.uuidString`), identical across plans of the same list. Tracked: none. |
 | Upsell events describe prompt interactions | PROFILE full ONLY | 2026-12-12 | no upsell event is sent in the shipped profile `pilot`. Tracked: none. |
 | By-ids request refuses more than 100 ids without crashing | NOT WIRED | 2026-12-12 | the limit holds in `IndooroKit` (`ProductsByIdsEndpoint`, `ShoppingListRefreshCoordinator`), but `indooroApp/` has no caller, so the app never requests by-ids. Tracked: none (EP-79 app wiring open). |
-| All iOS requests validate HTTP status | PARTLY MET | 2026-12-12 | networking is migrated halfway. Product, recipe and upsell calls go through the typed endpoints of `IndooroNetworking`; `BeaconManager` still builds store, layout and history URLs as strings and sends them through `LegacyGETEndpoint` (`indooroApp/Utilities/LegacyGETEndpoint.swift`), and generated OpenAPI types appear only in contract tests. Tracked: none. |
+| All iOS requests validate HTTP status | PARTLY MET | 2026-12-12 | networking is migrated halfway. Product, recipe and upsell calls go through the typed endpoints of `IndooroNetworking`; `BeaconManager` still builds store, layout and history URLs as strings and sends them through `LegacyGETEndpoint` (`indooroApp/Utilities/LegacyGETEndpoint.swift`), and generated OpenAPI types are used only by the upsell and recipe endpoints (feature profile `full`) and in contract tests. Both paths go through `APIClient`; the open part is the unfinished migration, not a known missing status check. Tracked: KI-20. |
 
 ## ios-client-architecture
 
@@ -232,7 +232,7 @@ Totals: 118 notes. NOT MET: 7, NOT WIRED: 6, OPEN DECISION: 6, PARTLY MET: 47, P
 
 | Requirement | Status | Since | Note |
 |---|---|---|---|
-| Upsell plan ranking must be AI-first | PARTLY MET | 2026-12-12 | `application.properties` sets `openai.upsell.enabled` to false by default (`OPENAI_UPSELL_ENABLED`); `k8s/backend.yaml` sets it to true. Whether the live deployment runs with AI enabled is UNVERIFIED. Tracked: none. |
+| Upsell plan ranking must be AI-first | PARTLY MET | 2026-12-12 | `application.properties` sets `openai.upsell.enabled` to false by default (`OPENAI_UPSELL_ENABLED`); `k8s/backend.yaml` sets it to true. Whether the live deployment runs with AI enabled is UNVERIFIED. The candidate set is not free of deterministic complement rules: `UpsellSuggestionService.complementaryCategories` is a hard-coded category table, and `loadPlanCandidates` passes it to `OpenSearchService.findUpsellCandidates`, which boosts those categories inside the `upsell.max-candidates` cap, so the table influences which products reach OpenAI. Tracked: KI-17. |
 | Plan fallback must not invent deterministic suggestions | OPEN DECISION | 2026-12-12 | `UpsellSuggestionService.plan` falls back to `fallbackPlanRank` (score threshold, up to `upsell.max-suggestions`) with response source `fallback` and `debug.fallbackReason=openai_unavailable_timeout_or_invalid`; `UpsellSuggestionServiceTest` (`fallbackSuggestionsExcludeCheckedCurrentAndCompletedProducts`) and `MobileUpsellResourceTest` assert this. Only the case "OpenAI answered with no suggestions" returns empty. `mobile-upsell-suggestions` ("Invalid or unavailable AI does not break shopping") and `backend-core` allow "fallback or empty". The archived change `harden-upsell-prefilter-quality` ticked the removal of the fallback, but the code never lost it, and no later change decided to keep it. Decide: remove `fallbackPlanRank` (code matches this spec) or accept the fallback (rewrite this requirement). Tracked: none. |
 | Client must avoid duplicate in-flight AI plan requests | PROFILE full ONLY | 2026-12-12 | `UpsellModel` returns early unless `AppEnvironment.allowsExtendedFeatures` is true; the shipped profile is `pilot` (`Info.plist` key `IndooroFeatureProfile`), so no plan request is made. Tracked: none. |
 | iOS cache must distinguish missing, empty, and populated opportunities | PROFILE full ONLY | 2026-12-12 | implemented in `UpsellModel`/`IndooroUpsell/UpsellPlanLogic.swift` and covered by `UpsellModelTests`, but unreachable in the shipped `pilot` profile. Tracked: none. |
@@ -249,6 +249,12 @@ Totals: 118 notes. NOT MET: 7, NOT WIRED: 6, OPEN DECISION: 6, PARTLY MET: 47, P
 | Shopping-session upsells are planned per station | PROFILE full ONLY | 2026-12-12 | the backend plan endpoint exists and works; the app requests plans only in profile `full`. Tracked: none. |
 | Suggestion prompts are throttled | PROFILE full ONLY | 2026-12-12 | throttling is implemented in `UpsellModel`; no prompt is shown in the shipped `pilot` profile. Tracked: none. |
 | Customer can add or dismiss suggestions | PROFILE full ONLY | 2026-12-12 | `UpsellPromptSheet` and `ContentView.addUpsellSuggestion` exist; the prompt is never shown in the shipped `pilot` profile. Tracked: none. |
+
+## pilot-study-mode
+
+| Requirement | Status | Since | Note |
+|---|---|---|---|
+| Study mode is available only on configured loan devices | UNVERIFIED | 2026-12-12 | the shipped `Info.plist` sets `IndooroStudyMode` to false, so study mode is not reachable in the shipped build and has never been run on a loan device. Tracked: KI-01. |
 
 ## positioning-strategy
 

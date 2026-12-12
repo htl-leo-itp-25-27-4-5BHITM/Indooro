@@ -321,7 +321,7 @@ Format: **ID · Titel** — Beschreibung · Priorität (MUST/SHOULD/COULD) · St
 | FR-026 | Duplikat-Merge | gleicher Artikel+Code offen → Menge +1 | MUST | `erfüllt` | ios-product-planning | `A/Managers/ShoppingListManager.swift` `addProduct` |
 | FR-027 | Filial-Übersicht | MapKit, Pins nur mit echten Koordinaten | MUST | `erfüllt` | mobile-store-detection, ios-store-map-experience | `StoreMapPage.swift`; Filialen ohne Koordinaten stehen getrennt in der Liste; Fake-Koordinaten entfernt |
 | FR-028 | Manuelle Filialwahl | Tap lädt Layout, Doppel-Tap gesperrt | MUST | `umgesetzt, ungeprüft` | ios-store-map-experience | `StoreMapPage.swift`, `BeaconManager.loadStoreLayout`; Doppel-Tap-Sperre ungeprüft |
-| FR-029 | Indoor-Karte maßstäblich | Fit-to-screen, Zoom 0,65–2,5, Z-Order, Zonenbeschriftung | MUST | `erfüllt` | ios-store-map-experience | `A/Views/Main/MapView.swift`, `MapZoneLabels.swift`. Nightly „iOS Accessibility Audit“ schlägt seit 2026-12-05 fehl (Kontrast, abgeschnittener Text bei Zonenbeschriftungen). |
+| FR-029 | Indoor-Karte maßstäblich | Fit-to-screen, Zoom 0,65–2,5, Z-Order, Zonenbeschriftung | MUST | `teilweise` | ios-store-map-experience | `A/Views/Main/MapView.swift`, `MapZoneLabels.swift`. Nightly „iOS Accessibility Audit“ schlägt seit 2026-12-05 fehl (Kontrast, abgeschnittener Text bei Zonenbeschriftungen). |
 | FR-030 | Rotierte Elemente | Darstellung und Routing berücksichtigen Rotation | MUST | `erfüllt` | ios-store-map-experience | `K/IndooroNavigation/IndoorGraph.swift` (`footprintCells`); Routing-Lücke geschlossen |
 | FR-031 | Blue Dot mit Heading | Pfeil nur bei zuverlässigem Kompass | MUST | `umgesetzt, ungeprüft` | ios-store-map-experience | `A/Views/Components/UserLocationMarker.swift`; Kompass nur am Gerät prüfbar |
 | FR-032 | Unsichere Position kennzeichnen | < 3 Beacons / Low Confidence sichtbar (Ring, Banner) | MUST | `erfüllt` | mobile-positioning-navigation | `StoreMapPage.swift` (`positionBanner`, `isPositionTrusted`), `UserLocationMarker.swift`; gilt jetzt auch ohne AR |
@@ -397,8 +397,8 @@ FR-109 und FR-110 sind nicht vergeben. Neue Anforderungen beginnen bei FR-111.
 
 | ID | Titel | Beschreibung | Prio | Stand | OpenSpec | Nachweis / Anmerkung |
 | --- | --- | --- | --- | --- | --- | --- |
-| FR-091 | Login/Logout | Keycloak OIDC, `/admin/*` geschützt | MUST | `erfüllt` | admin-authentication | `application.properties` |
-| FR-092 | Rollen & Scopes | `admin`, `region-manager`, `store-manager`, `store-editor`, `store-viewer` über `sub` | MUST | `erfüllt` | admin-role-access-control | `B/admin/service/AdminRole.java`. Geändert 2026-12: fünf statt drei Rollen (siehe FR-119). |
+| FR-091 | Login/Logout | Keycloak OIDC, `/admin/*` geschützt | MUST | `umgesetzt, ungeprüft` | admin-authentication | `application.properties`; Tests laufen mit `%test.quarkus.oidc.enabled=false`, echter Keycloak-Login nicht geprüft |
+| FR-092 | Rollen & Scopes | `admin`, `region-manager`, `store-manager`, `store-editor`, `store-viewer` über `sub` | MUST | `umgesetzt, ungeprüft` | admin-role-access-control | `B/admin/service/AdminRole.java`; Rollenprüfung in Tests mit Test-Identität, nicht gegen echten Keycloak. Geändert 2026-12: fünf statt drei Rollen (siehe FR-119). |
 | FR-093 | Regionen | anlegen, bearbeiten, archivieren | MUST | `erfüllt` | admin-platform-management | `RegionAdminResource`; Schreiben nur `admin`, `region-manager` liest |
 | FR-094 | Filialen | CRUD, Koordinaten, Detail mit Audit/Beacons/Layouts, Freigabe | MUST | `erfüllt` | admin-platform-management | `StoreAdminResource` |
 | FR-095 | Beacons | CRUD, Bulk, frei/zugeordnet, Assign/Release | MUST | `erfüllt` | admin-platform-management | `BeaconAdminResource`, `U/BeaconInventoryImport.tsx` |
@@ -408,13 +408,13 @@ FR-109 und FR-110 sind nicht vergeben. Neue Anforderungen beginnen bei FR-111.
 | FR-099 | Produkt-Mapping-Auswahl | Combobox mit echter `productId` | MUST | `umgesetzt, ungeprüft` | admin-recipe-product-mapping-selection | `U/RecipesPage.tsx` sendet `productId`; Combobox-UI ungeprüft |
 | FR-100 | Änderungsprotokoll und Fehler-Logs | Änderungsprotokoll: `admin` alles, `region-manager`/`store-manager` ihren Scope; Fehler-Logs nur `admin` | MUST | `erfüllt` | admin-platform-management | `AuditEventResource`, `ErrorLogResource`. Geändert 2026-12: früher „nur Admin“. Details FR-121. |
 | FR-101 | Mehrseitige Admin-UI | echte Unterseiten, rollenabhängige Navigation, React-SPA unter `/admin/next/` | SHOULD | `erfüllt` | admin-dashboard, admin-ui-bundle-gate | `U/main.tsx`, `U/routes.ts`. Geändert 2026-12: statt statischem HTML/JS; Legacy nur mit `?legacy=1`. |
-| FR-102 | accessAngle-Semantik | Zugangsseite im Editor definieren und im Routing nutzen | SHOULD | `teilweise` | store-layout-management | Editor-Feld `U/editor/LayoutEditor.tsx` (Default 90). Kein `accessAngle` in `A/` oder `K/`; Routing ignoriert es (OP-01). |
+| FR-102 | accessAngle-Semantik | Zugangsseite im Editor definieren und im Routing nutzen | SHOULD | `umgesetzt, ungeprüft` | store-layout-management | Editor-Feld `U/editor/LayoutEditor.tsx` (Default 90). iOS wertet es aus: `K/IndooroNavigation/AccessCells.swift` (`sideCells`), genutzt über `ShoppingListManager` und `ShoppingStopResolver`. Offen ist nur die dokumentierte Bedeutung von 0° (OP-01). |
 | FR-103 | Lokaler Stack | Keycloak + OpenSearch via Compose, Postgres lokal | MUST | `umgesetzt, ungeprüft` | local-dev-stack | `docker-compose.yml`; Lauf nicht geprüft |
 | FR-104 | LeoCloud-Deployment | Namespace, Manifeste, Rollout | MUST | `umgesetzt, ungeprüft` | deployment-operations | `k8s/backend.yaml` (Image `340d234`), Rollout in `docs/engineering/ABSCHLUSS.md`; kein automatischer Test. Live-Keycloak weicht vom Manifest ab. |
 | FR-105 | Coverage-Report | JaCoCo HTML/XML | SHOULD | `erfüllt` | backend-test-coverage-reporting | `backend/indooro_server/pom.xml` |
-| FR-106 | iOS-CI | Build + Tests | SHOULD | `erfüllt` | ios-client-architecture | `.github/workflows/ios.yaml`, `swift-linux.yaml` |
+| FR-106 | iOS-CI | Build + Tests | SHOULD | `teilweise` | ios-client-architecture | `.github/workflows/ios.yaml`, `swift-linux.yaml`. `ios.yaml` läuft nur bei Pull Requests; auf `main` laufen die Swift-Tests nie. |
 | FR-107 | Sichere Prod-Defaults | kein Default-Secret, CORS-Liste | MUST | `erfüllt` | backend-core | `application.properties`: CORS-Liste per Umgebung; OIDC-Secret nur im Profil `%dev` mit Default |
-| FR-108 | Kunden-Web | Kompatibilitätsoberfläche, anonym | COULD | `umgesetzt, ungeprüft` | customer-web-experience | `…/META-INF/resources/customer/`; Anbindung nicht geprüft |
+| FR-108 | Kunden-Web | Kompatibilitätsoberfläche, anonym | COULD | `umgesetzt, ungeprüft` | customer-web-experience | `…/META-INF/resources/customer/`; nur mit gemockten APIs getestet |
 
 ### 5.5 Nicht-Ziele
 
@@ -792,7 +792,7 @@ Es gibt keine eigene Beacon-Messung im Repo. Alle Genauigkeitszahlen stammen aus
 
 | ID | Frage | Verantwortlich | Bezug | Stand |
 | --- | --- | --- | --- | --- |
-| OP-01 | Welche Richtung beschreibt `accessAngle` (0° = Norden/oben?)? Der Editor hat das Feld; die iOS-App ignoriert es. | Team Admin/Editor, iOS | FR-102 | offen |
+| OP-01 | Welche Richtung beschreibt `accessAngle` (0° = Norden/oben?)? Der Editor hat das Feld; die iOS-App wertet es in `AccessCells.sideCells` aus. Offen ist nur, ob die Richtung von 0° festgelegt und dokumentiert ist. | Team Admin/Editor, iOS | FR-102 | offen |
 | OP-02 | Sind Layouts nordausgerichtet? Die App nimmt „−y = Norden“ an; sonst ist ein Filial-Nordwinkel nötig. | Team iOS | mobile-positioning-navigation | offen, ungeprüft |
 | OP-03 | Soll die Marke „SPAR“ im UI erscheinen dürfen? | Auftraggeber | FR-027 | offen, ungeprüft |
 | OP-04 | Soll die Layout-Versionswahl (`/layout/versions/{id}`) für Kund:innen sichtbar sein oder nur im Debug-Menü? | Team iOS | AUD-18 | offen, UI-Zugang ungeprüft |
