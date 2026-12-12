@@ -804,3 +804,14 @@ Es gibt keine eigene Beacon-Messung im Repo. Alle Genauigkeitszahlen stammen aus
 | OP-10 | `poi`-Elemente blockieren im iOS-Rastergraph (`IndoorGraph.footprintCells`), laut Spec `spatial-store-model` nicht. Welche Seite ändert sich? Registrierte Divergenz in `SpatialGridVectorTests.swift`. | Team iOS | FR-054 | offen |
 | OP-11 | Rate-Limit-Schlüssel nutzt den vom Client steuerbaren ersten `X-Forwarded-For`-Wert. Welche vertrauenswürdige Quelle gilt? | Team Backend | FR-069 | offen |
 | OP-12 | Mehrere Bibliotheken sind in `IndooroKit` gemerged, aber nicht in die App verdrahtet (Angebote, Offline-Paket, Listen-Refresh, Guidance-Banner, Qualität/Halo). Verdrahten oder zurückstellen? | Team iOS | FR-123, FR-125, FR-130, FR-135, FR-136 | offen |
+
+## 9. Abdeckung FSD ↔ OpenSpec
+
+Stand 2026-12-12: OpenSpec hat 77 Capabilities mit 1008 Anforderungen. Die 136 funktionalen Anforderungen dieses FSD verweisen auf 45 davon. Das FSD beschreibt fachliches Verhalten; es fasst zusammen und ersetzt die Einzelanforderungen in `openspec/specs/` nicht.
+
+Die übrigen 32 Capabilities sind technische Anforderungen (Tests, CI, Simulation, Werkzeuge, Verträge, Dokumentation) und bewusst nicht Teil des FSD:
+
+`admin-ui-e2e`, `backend-integration-testing`, `backend-observability`, `backend-performance-benchmarks`, `backend-property-testing`, `backend-test-port-safety`, `beacon-placement-optimization`, `beacon-plan-evaluation`, `benchmark-documentation-claims`, `benchmark-html-report`, `benchmark-store-families`, `ci-test-gates`, `contract-compatibility`, `demo-store-seed`, `documentation-integrity`, `domain-model`, `external-ble-datasets`, `field-recording-validation`, `keycloak-deployment`, `ops-script-tests`, `positioning-benchmark`, `project-overview`, `recording-format`, `replay-binary-provenance`, `simulation-crowd`, `simulation-lab`, `simulation-motion`, `swift-client`, `swift-core-property-testing`, `swift-navigation-core-portability`, `swift-spatial-conformance`, `ui-quality`.
+
+Einstieg dafür: `docs/agents/SPECS.md` (Capability-Übersicht) und `docs/agents/generated/spec-status.md` (Statusnotizen).
+

@@ -434,3 +434,22 @@ Two fresh agents without project knowledge checked the result.
 - Not checked by the audit: recording anonymisation, pilot evaluation and replay-binary provenance code; anything that needs a device, a live cluster or GitHub settings.
 
 An error rate of roughly one in eleven sampled claims means the remaining unsampled status values can still contain errors of the same kind. Treat `Stand` values and status notes as reviewed pointers, and check the named code before relying on one.
+
+## Documentation folders and agent benchmark (2026-12-12, second pass)
+
+**Folders.** `documentation/` and `presentations/` are dissolved. Living how-to pages are in `docs/guides/`, superseded documents in `docs/archive/`; `docs/README.md` is the map. 400 files moved, references in 54 files rewritten. Left in place on purpose, because scripts, tests or contract files name them: `docs/admin-rebuild/`, `docs/engineering/`, `docs/pilot-readiness/`, `docs/audit/`, `docs/RUNBOOK.md`, root `DEPLOYMENT.md` and `HANDOFF.md`. References inside `openspec/changes/archive/` were not rewritten (history).
+
+**FSD coverage.** The FSD has 136 functional requirements that point to 45 of the 77 OpenSpec capabilities. The other 32 are technical capabilities (tests, CI, simulation, tools, contracts) and are listed in FSD section 9 as outside its scope. Status of the 136: 65 `erfüllt`, 46 `umgesetzt, ungeprüft`, 10 `nur Profil full`, 7 `teilweise`, 7 `nicht verdrahtet`, 1 `offen`.
+
+**Agent benchmark.** Eleven questions, each answered once by a small model (Haiku) with the knowledge base (this branch) and once without (checkout of `57ba5533`). Measured: tool calls, wall time, tokens, and correctness judged against code.
+
+| Question set | Condition | Correct | Tool calls | Time | Tokens |
+|---|---|---|---|---|---|
+| 8 code-location questions | with knowledge base | 8 of 8 | 30 | 108 s | 659k |
+| 8 code-location questions | without | 8 of 8 | 30 | 115 s | 636k |
+| 3 project-state questions | with knowledge base | 3 of 3, complete | 10 | 41 s | 256k |
+| 3 project-state questions | without | 1 complete, 1 incomplete, 1 partly wrong | 12 | 61 s | 268k |
+
+Reading: for plain "where is this code" questions the knowledge base gives no measurable speed gain; the code is named well enough for search. The gain is on questions about state (what is wired, what is proven, what is contradictory): about one third less time and no wrong answers, where the run without it named four used types as unused and missed four of eight unwired features.
+
+Limits: one run per question, one model, eleven questions, four of them similar to the earlier cold-start test that the pages were corrected for. The baseline agents may have seen `AGENTS.md` through automatically loaded project instructions. This is an indication, not a reliable measurement.

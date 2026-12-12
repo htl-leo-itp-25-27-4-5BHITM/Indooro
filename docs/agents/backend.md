@@ -116,7 +116,7 @@ Specs are at `openspec/specs/` plus capability name (file `spec.md`). Some are s
 - Errors: throw `ApiException(ApiErrorCode, ...)`; body is the RFC 9457 envelope from `ApiProblems`. `ApiErrorCode` is append-only. Unique violation (23505) maps to 409 `DUPLICATE`; validation to `VALIDATION_FAILED` + `violations`.
 - Auth model: 5 roles (`admin`, `region-manager`, `store-manager`, `store-editor`, `store-viewer`). Assignment row (by Keycloak `sub`) must equal the token role. Scope checks belong in `AdminAccessService`. Prod has `deny-unannotated-endpoints=true`.
 - Test profile: `%test.quarkus.oidc.enabled=false`, admin path policy `permit`, Flyway off, `generation=none`. `@TestSecurity` tests prove annotations, not path permissions.
-- Audit: append-only table (trigger `audit_logs_guard`, V28). Errors logged only for 5xx and authenticated 4xx.
+- Audit: append-only table (trigger `trg_audit_logs_guard` calling function `audit_logs_guard`, V28). Errors logged only for 5xx and authenticated 4xx.
 - Flyway rules: never edit an applied file; ascending numbers only (no `outOfOrder`); existing: V1-V11, V15-V22, V25-V28; V12-14, V23, V24 are unused, do not reuse. V18 fails on existing case-duplicate codes.
 - OpenSearch: only through `OpenSearchService` (client in `OpenSearchClientConfig`). Doc id `<storeCode>:<id>`; reads fail-closed on store scope (`applyReadScope`); prod reads alias `products_live`.
 - Resources use services; only the `service` and `catalogimport` packages touch repositories.
