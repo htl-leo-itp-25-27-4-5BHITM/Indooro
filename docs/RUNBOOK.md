@@ -1,5 +1,7 @@
 # Indooro – Runbook: Stand und nächste Schritte
 
+> **Stand 2026-12-12: historisch.** Dieser Einstieg stammt vom 2026-09-21 und wird nicht mehr gepflegt. Aktueller Einstieg: `AGENTS.md` und `docs/agents/`. Betriebsabläufe: `docs/pilot-readiness/operations/`.
+
 > **Historie:** Stand 2026-09-21, wird nicht mehr gepflegt. Aktueller Stand: `docs/engineering/STATUS.md` und `docs/pilot-readiness/`.
 
 | Feld | Wert |

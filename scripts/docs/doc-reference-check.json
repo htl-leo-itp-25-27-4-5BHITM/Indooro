@@ -11,7 +11,10 @@
     "recording/README.md",
     "pilot-showcase/README.md",
     "docs/admin-rebuild/*.md",
-    "tools/sim-lab/docs/*.md"
+    "tools/sim-lab/docs/*.md",
+    "AGENTS.md",
+    "docs/agents/*.md",
+    "docs/specs/FSD.md"
   ],
   "exclude": [
     {

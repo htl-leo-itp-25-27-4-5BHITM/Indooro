@@ -1,5 +1,7 @@
 # Indooro – Repository-, Swift- und OpenSpec-Audit
 
+> **Stand 2026-12-12: historischer Befundstand vom 2026-09-17.** Mehrere Befunde sind behoben (z. B. AUD-03, AUD-08 bis AUD-12). Aktueller Stand: `docs/agents/STATE.md` und `docs/agents/KNOWN-ISSUES.md`.
+
 | Feld | Wert |
 | --- | --- |
 | Stand | 2026-09-17 |

@@ -8,6 +8,8 @@ on:
     branches: [ "main", "eng/integration" ]
     paths:
       - 'docs/**'
+      - 'AGENTS.md'
+      - 'openspec/**'
       - 'tools/beacon-lab/docs/**'
       - 'scripts/docs/**'
       - 'scripts/**/README.md'
@@ -25,6 +27,8 @@ on:
     branches: [ "main" ]
     paths:
       - 'docs/**'
+      - 'AGENTS.md'
+      - 'openspec/**'
       - 'tools/beacon-lab/docs/**'
       - 'scripts/docs/**'
       - 'scripts/**/README.md'
@@ -68,3 +72,7 @@ jobs:
 
       - name: Benchmark documents
         run: node scripts/docs/check-benchmark-claims.mjs
+
+      # docs/agents/generated/* is derived from openspec tasks and spec status notes; it must be regenerated in the same PR.
+      - name: Agent knowledge base is up to date
+        run: node scripts/docs/gen-agent-kb.mjs --check

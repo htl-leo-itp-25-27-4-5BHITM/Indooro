@@ -1,5 +1,7 @@
 # Open tasks for humans
 
+> **2026-12-12: superseded.** This list is no longer regenerated. The current list of open and unverified tasks is generated: `docs/agents/generated/open-tasks.md`.
+
 Maintained by the routine. Open tasks (`- [ ]`) tagged `(Lokal: …)`, `(Gerät: …)`, `(Geraet: …)` or `(Mensch: …)` in `openspec/changes/<id>/tasks.md` of every change whose status in `docs/engineering/backlog.yaml` is `merged` or `merged-open-human-tasks`. `file:line` points at the source line; the file is regenerated from those sources.
 
 ## Summary by kind

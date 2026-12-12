@@ -1,269 +1,63 @@
 schema: spec-driven
 
+# This context is injected into every OpenSpec artifact the CLI helps to write. Keep it short and true.
+# Rewritten 2026-12-12 after a full code review at commit 57ba5533; the earlier text described the state of 2026-09-21.
+# Details live in AGENTS.md and docs/agents/. Do not copy them here.
 context: |
-  Project: Indooro.
+  Project: Indooro. Indoor product search and routing for supermarket customers; school project, first pilot store planned.
+
+  Start: read AGENTS.md, then the one page under docs/agents/ that matches the task.
+  How OpenSpec is used here (archive rule, status notes, capability map, active changes): docs/agents/SPECS.md.
 
   OpenSpec operating model:
-  - This repository uses OpenSpec with the experimental OPSX workflow and the
-    spec-driven schema.
-  - Permanent behavior belongs in openspec/specs/<capability>/spec.md.
-  - Proposed changes belong in openspec/changes/<change-name>/ with proposal,
-    specs, design, and tasks artifacts.
-  - The required artifact flow is proposal -> specs -> design -> tasks ->
-    implementation -> verification -> archive.
-  - OpenSpec is action-based, not a rigid phase gate. Artifacts may be refined
-    during implementation when new facts are discovered, but implementation
-    must remain reviewable and traceable to specs.
-  - Use `npx -y @fission-ai/openspec@1.3.1 ...` in this workspace because the
-    openspec binary may not be installed globally.
-  - Validate with `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`
-    before considering a change done.
+  - Schema spec-driven. Pinned CLI: `npx -y @fission-ai/openspec@1.3.1`.
+  - Permanent behaviour: openspec/specs/<capability>/spec.md (77 capabilities).
+  - Proposed work: openspec/changes/<change-name>/ with proposal, specs, design, tasks.
+  - Flow: proposal -> specs -> design -> tasks -> implementation -> automated tests -> archive.
+  - Archive a change when its code is merged, reachable by a user or caller, and tested in CI.
+    Leave device, field and human verification tasks unticked; they stay listed in
+    docs/agents/generated/open-tasks.md. Do not archive library code that nothing calls.
+  - A requirement the code does not meet keeps its text and gets a status note
+    (`> **Status <date> — <WORD>:** ...`, words in docs/agents/SPECS.md). Never weaken or delete it for that reason.
+  - Validate with `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`, then run
+    `node scripts/docs/gen-agent-kb.mjs`.
 
-  Source documentation imported into this OpenSpec context:
-  - README.md: product vision, scope, team, target users, mobile app goals,
-    risks, and high-level technology choices.
-  - DEPLOYMENT.md: LeoCloud namespace, public host, GHCR image, Kubernetes
-    resources, rollout commands, Keycloak setup, URLs, and operational checks.
-  - documentation/API_DOCUMENTATION.md: OpenSearch setup, product/category
-    endpoints, product search, layout code format, and sample payloads.
-  - documentation/SPRINT_ADMIN_PLATFORM_COMPLETE_DOCUMENTATION.md: Admin
-    Platform architecture, data model, static admin UI, REST APIs, migrations,
-    layout editor, logs, deployment, and known limitations.
-  - documentation/RUNTIME_OBJECT_DIAGRAM_DATABASE.md: live domain object model
-    and example runtime data for regions, stores, beacons, layouts, audit logs,
-    and error logs.
-  - documentation/KEYCLOAK_SPRINT_CONCEPT_OPENSPEC.md: Keycloak sprint concept,
-    protected/public route split, role model, scope mapping, OpenSpec workflow,
-    and definition of done.
-  - documentation/KEYCLOAK_AUTH_VERIFICATION.md: local auth prerequisites and
-    verification checklist for login, logout, roles, scopes, and public routes.
-  - documentation/KEYCLOAK_NEW_CHAT_OPENSPEC_PROMPT.md: continuation prompt for
-    the Keycloak sprint.
-  - documentation/fsd_fragerunde1.md: Functional Specification Discovery
-    answers for full-system behavior, non-goals, mobile routing, BLE, layout,
-    product search, PDF import, REST boundaries, deployment, and quality needs.
-  - documentation/CODEX_FSD_QUESTIONS_TEMPLATE.md: mandatory FSD approach for
-    ambiguous future work.
-  - documentation/Layoutplan-Testraum.pdf is a supporting one-page test-room
-    sketch containing shelf/beacon labels and approximate dimensions (`~5`,
-    `~9`). Translate it into explicit layout JSON/test data before using it as
-    implementation input.
-  - docs/audit/SYSTEM_MAP.md, docs/audit/CODE_AUDIT.md, and
-    docs/audit/MODERNIZATION_BLUEPRINT.md (2026-09-17): full-stack system
-    map, finding catalog (DC/SEC/API/PERF/BUG ids), and prioritized
-    modernization roadmap. docs/specs/ holds the earlier iOS FSD/TSD/audit.
-  - openspec/specs/shared-api/openapi.yaml: reviewed OpenAPI 3.1 contract of
-    all 86 backend operations with access class and consumers per operation.
-  - documentation/IndooroScrumRetrospektive4Ls.pdf contains process
-    retrospection about beacon-task structure and communication. It does not
-    add durable runtime requirements, but it reinforces keeping OpenSpec tasks
-    explicit and reviewable.
+  Product facts every artifact must respect:
+  - Customers are anonymous. The server stores no customer position and no customer account.
+  - Positioning runs on the device. No real beacon measurement by the team exists; every accuracy
+    figure in the repository is simulated or from an external dataset. Do not write accuracy claims.
+  - The shipped iOS feature profile is `pilot` (tabs Start, Planung, Einkaufen, Karte). Recipes, upsell,
+    AR and automatic store switching exist only in profile `full`.
+  - The live admin is the React app in admin-ui/, served at /admin/next/. The static admin under
+    backend META-INF/resources/admin is legacy and reachable only with ?legacy=1.
+  - Roles: admin, region-manager, store-manager, store-editor, store-viewer. Scope checks belong in
+    AdminAccessService.
+  - HTTP contract: openspec/specs/shared-api/openapi.yaml is hand-written and authoritative.
+    api/openapi/indooro-mobile.yaml is generated from it; never edit it by hand.
+  - Database: PostgreSQL with Flyway. Existing versions V1-V11, V15-V22, V25-V28; the next migration is V29.
+    Never edit an applied migration.
+  - Product search data lives in OpenSearch and is store-scoped.
+  - Deployment target: LeoCloud Kubernetes, namespace student-it220209, manifests in k8s/.
+    Agents never change the live cluster. A deployment change states image tag, manifests, secrets,
+    routes and verification commands.
 
-  Product mission:
-  - Indooro helps supermarket customers find products inside a specific store.
-  - The mobile app should detect or select the active store, let a customer
-    search for products, show the product location on a store map, and guide the
-    customer along walkable paths.
-  - The system is not intended to track customers server-side, analyze customer
-    identities, or provide live indoor surveillance.
-  - The Admin Platform lets authorized store or organization staff manage
-    regions, stores, beacons, layouts, and operational logs.
-  - The MVP prioritizes one-store-at-a-time product search, 2D map guidance,
-    anonymous customer use, and authenticated admin management. Current iOS app
-    code also contains local shopping-list and AR route-preview features; those
-    are documented capabilities but do not imply shared backend customer
-    accounts, Android parity, analytics, live inventory, or production-grade PDF
-    ingestion unless a future change explicitly scopes them.
+  Scope limits (project charter in README.md):
+  - No server-side tracking of customers, no customer accounts, no marketing analytics.
+  - Android, multi-floor routing, backend shopping-list sync, path analytics and live ERP/POS inventory
+    are not commitments. Changes for them are parked; do not start one without a team decision.
+  - Stack per component and code maps: docs/agents/backend.md, admin-ui.md, ios-app.md,
+    ios-positioning.md, tools.md, infra.md.
 
-  Stakeholders and user groups:
-  - Customer/mobile user: anonymous user of the iOS app, expects store search,
-    product lookup, layout display, and route guidance without login.
-  - Admin: full Indooro operator, manages all regions, stores, beacons, layouts,
-    audit logs, and error logs.
-  - Region manager: authenticated admin user scoped to one assigned region.
-  - Store manager: authenticated admin user scoped to one assigned store.
-  - Store employee or branch manager: likely human operator for layout/editor
-    workflows, initially represented by region-manager/store-manager roles.
-  - Developer/operator: runs local Quarkus/PostgreSQL/OpenSearch/Keycloak and
-    deploys to LeoCloud Kubernetes.
+  Rules of evidence:
+  - Trust code over documents, ticked tasks and commit messages. Check that code is reachable from an
+    entry point before a task is called done.
+  - Documents outside AGENTS.md, docs/agents/, docs/specs/FSD.md and openspec/ are dated snapshots.
+  - If a spec and the code disagree, record it (status note or design.md) and verify the runtime
+    behaviour before changing code.
+  - Do not invent business rules where a decision is open; open decisions are listed in
+    docs/agents/KNOWN-ISSUES.md.
 
-  Core architecture:
-  - Backend: Quarkus 3 on Java 17, RESTEasy Reactive, Hibernate ORM Panache,
-    PostgreSQL, Flyway, OpenSearch REST client, and Keycloak/OIDC.
-  - Database: PostgreSQL (Flyway V1-V11) stores operational entities such as
-    regions, stores (with coordinates), beacons, beacon assignments, layout
-    versions, audit logs, error logs, user access assignments, recipes,
-    recipe ingredients/steps/tags/units, ingredient product mappings and
-    synonyms, and the upsell suggestion cache, events, and dismissals.
-  - AI: the backend optionally ranks upsell suggestions with the OpenAI API
-    (server-side key, AI-first, empty result on failure); the iOS app never
-    talks to OpenAI directly.
-  - Search: OpenSearch stores product, category, and legacy/current layout
-    search documents. Product search remains public for mobile/customer use.
-  - Admin frontend: static HTML/CSS/JavaScript served by Quarkus from
-    backend/indooro_server/src/main/resources/META-INF/resources/admin.
-  - Mobile frontend: the canonical Swift/SwiftUI iOS customer app is
-    swift/indooro-EinkaeuferFinal/indooroApp (Xcode project
-    swift/indooro-EinkaeuferFinal/MCindooroApp.xcodeproj, scheme MCindooroApp,
-    bundle id at.ac.htl.leonding.indooroswift2, iOS 18.5, five tabs: Start,
-    Planung, Rezepte, Einkaufen, Karte; BLE/iBeacon positioning, store
-    detection, shopping lists and tours, recipes, upsell prompts, AR route
-    preview). Shared code lives in the local Swift package
-    swift/indooro-EinkaeuferFinal/Packages/IndooroKit (targets IndooroModels and
-    IndooroNetworking; further targets follow modernize-ios-client-architecture)
-    and in the package IndooroNavigationCore defined by
-    swift/indooro-EinkaeuferFinal/Package.swift; build settings come from
-    swift/indooro-EinkaeuferFinal/Config/*.xcconfig. swift/indooro-/indooroApp and
-    swift/indooroApp/indooroApp are legacy references and receive no new features. The iOS contract lives in
-    the ios-* and mobile-* capabilities; docs/specs/ holds the FSD, TSD,
-    architecture blueprint, audit, and roadmap.
-  - Cross-cutting single-source-of-truth capabilities: `admin-dashboard`
-    (static Admin UI contract), `swift-client` (iOS platform contract),
-    `backend-core` (Quarkus structure, persistence, auth, audit, pipelines),
-    and `shared-api` (HTTP contract plus openapi.yaml). Feature details stay
-    in the feature capabilities they reference.
-  - Deployment: LeoCloud Kubernetes manifests live under k8s/. Local developer
-    orchestration is done with docker-compose.yml and Quarkus dev tooling.
-  - Container registry: backend images use
-    ghcr.io/htl-leo-itp-25-27-4-5bhitm/indooro-backend-v2:latest unless changed
-    by a specific deployment change.
-
-  Backend code map:
-  - backend/indooro_server/src/main/java/at/htl/resource/admin contains Admin
-    REST resources for regions, stores, beacons, layouts, audit logs, error
-    logs, and user/session-facing admin endpoints.
-  - backend/indooro_server/src/main/java/at/htl/resource/mobile contains public
-    mobile-facing store and layout detection routes.
-  - backend/indooro_server/src/main/java/at/htl/admin/entity contains
-    PostgreSQL entities for regions, stores, beacons, assignments, layout
-    versions, logs, and user access assignments.
-  - backend/indooro_server/src/main/java/at/htl/admin/repository contains
-    Panache repositories for admin domain persistence.
-  - backend/indooro_server/src/main/java/at/htl/admin/service contains domain
-    services for admin workflows, scope enforcement, logs, and mobile store
-    discovery support.
-  - backend/indooro_server/src/main/resources/db/migration contains Flyway
-    migrations. Existing migrations include the core admin schema, error logs,
-    beacon UUID normalization, user access assignments, and demo auth
-    assignments.
-  - backend/indooro_server/src/main/resources/application.properties contains
-    Quarkus datasource, OpenSearch, OIDC, auth permission, logging, and test
-    profile configuration.
-
-  Domain model:
-  - Region represents a business/geographic grouping of stores.
-  - Store belongs to a region and has public/mobile metadata plus operational
-    admin metadata.
-  - Beacon represents a physical BLE beacon identity. Beacon UUIDs are stored
-    normalized as 32 lowercase hexadecimal characters without hyphens where the
-    backend normalization migration applies. Exposed responses may use either
-    normalized no-hyphen values or valid UUID strings, depending on route
-    contract.
-  - Beacon assignment links a beacon to a store for a validity period and status.
-  - Layout version stores the editable store map/layout for a store and marks
-    one version active for mobile/admin current-layout use.
-  - Audit log records admin actions for traceability.
-  - Error log records backend/client/admin operational errors for debugging.
-  - User access assignment maps a stable Keycloak subject (`sub`) to an Indooro
-    role and optional region/store scope.
-  - Product and category search data is stored in OpenSearch and uses
-    store-aware product documents for customer search.
-
-  Product/catalog search:
-  - Public product endpoints include `/api/products`, `/api/products/{id}`,
-    `/api/products/search`, `/api/categories`, `/api/categories/{categoryCode}`,
-    and related query parameters as documented in
-    documentation/API_DOCUMENTATION.md.
-  - Catalog maintenance/write utilities include `POST /api/products`,
-    `POST /api/products/bulk`, `POST /api/categories/bulk`,
-    `POST /api/admin/index/create`, `DELETE /api/admin/index`,
-    `POST /api/convert/pdf-to-json`, and `POST /api/export/pdf`. Future changes
-    must verify the current auth boundary before assuming these are public or
-    protected.
-  - Product documents contain at least id, name, price, and layoutCode. Store
-    scoping is expected for multi-store correctness.
-  - The documented layoutCode format is a four-part slash-separated code
-    composed of category code, meter, fach, and reihe/slot, for example
-    `310/1/1/1`.
-  - Product search should support fuzzy and colloquial search over time, but
-    popularity-based ranking is not required for the MVP.
-  - There is currently no confirmed dedicated route for "products by category
-    code" unless a future change adds or documents one explicitly.
-
-  Layout and routing:
-  - Admin layout editing supports store-specific layouts with objects such as
-    walls, shelves, aisles, cashiers, entrances, and points of interest.
-  - Layouts are versioned. Mobile should consume the active/current layout for a
-    store.
-  - Routing is expected to use A* or an equivalent proven pathfinding algorithm
-    over walkable areas. The target point should be near the shelf or slot, not
-    necessarily inside a blocked shelf object.
-  - Layout JSON preserves `shopName`, `gridSize`, `elements`, coordinates,
-    dimensions, category/meter, beacon identifiers, rotation, accessAngle, and
-    locked state where present. Store-specific layout versions and legacy global
-    layouts currently coexist.
-  - Initial MVP assumptions include one floor per store, one product target at a
-    time for baseline navigation, a route line rather than turn-by-turn
-    instructions, and nearby walkable access points for shelf targets. The iOS
-    app contains local multi-stop shopping assistance, but backend/shared
-    shopping-list workflows remain future scope.
-
-  BLE/mobile store detection:
-  - Mobile/customer APIs stay anonymous by default.
-  - Mobile store detection uses active, non-archived beacon identities and active
-    assignments to infer the current store.
-  - The anonymous route `/api/mobile/stores/beacon-identities` returns unique
-    active beacon UUIDs relevant for mobile store detection.
-  - Mobile clients should still support manual store selection or non-BLE flows
-    for search and map display.
-  - iOS positioning is client-side. The FSD target is iBeacon/iBKS USB beacon
-    scanning with about one-meter practical accuracy, no trusted Blue Dot under
-    three usable beacons, low jitter, sensor fusion where useful, and live
-    rerouting only after sustained off-route evidence.
-  - Server-side customer position storage is out of scope for the MVP.
-
-  Admin authentication and authorization:
-  - Admin Platform login uses Keycloak with Quarkus OIDC Authorization Code Flow
-    (`quarkus-oidc`, `application-type=hybrid`, split id/refresh token
-    cookies, logout path `/admin/logout`).
-  - Admin pages under `/admin` and `/admin/*` require authentication.
-  - Protected admin APIs include `/api/admin/logs`, `/api/admin/error-logs`,
-    `/api/regions`, `/api/stores`, `/api/beacons`, and
-    `/api/stores/{storeId}/layout/*`.
-  - Public routes stay public unless a future OpenSpec change explicitly changes
-    them: `/api/mobile/*`, `/api/products`, `/api/categories`, and `/api/layout`.
-  - Roles are `admin`, `region-manager`, and `store-manager`.
-  - Authorization uses Quarkus-native annotations and backend scope checks.
-    Keycloak Authorization Services/policy-enforcer are not the default and
-    should only be introduced if role annotations plus application scope checks
-    are proven insufficient.
-  - The stable Keycloak subject (`sub`) is the durable join key between Keycloak
-    identity and Indooro user access assignment.
-
-  Current Keycloak/deployment assumptions:
-  - Local Keycloak can run through docker-compose with a modern Keycloak image
-    and realm import.
-  - LeoCloud Keycloak runs under the public host with relative path `/keycloak`.
-  - Local OIDC auth-server URL defaults to
-    `http://localhost:8180/realms/indooro`.
-  - LeoCloud OIDC auth-server URL is expected to be
-    `https://it220209.cloud.htl-leonding.ac.at/keycloak/realms/indooro`.
-  - Do not use legacy `/auth/realms/...` URLs or old `jboss/keycloak:15.0.2`
-    examples from classroom notes as direct implementation templates.
-
-  LeoCloud operational context:
-  - Namespace: student-it220209.
-  - Public host: it220209.cloud.htl-leonding.ac.at.
-  - Kubernetes manifests live in k8s/.
-  - Main components are PostgreSQL, OpenSearch, OpenSearch Dashboards,
-    Keycloak, and the Indooro backend.
-  - Typical rollout uses `kubectl -n student-it220209 apply -f k8s/...` and
-    `kubectl -n student-it220209 rollout restart deployment/indooro-backend`
-    when the backend image is updated.
-  - Any future deployment change must state exactly which image tag, manifests,
-    secrets, routes, and verification commands were used.
-
-  FSD and ambiguity rules:
+rules:
   - For ambiguous implementation work, first perform Functional Specification
     Discovery using documentation/CODEX_FSD_QUESTIONS_TEMPLATE.md and record
     assumptions/non-goals in OpenSpec before coding.

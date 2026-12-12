@@ -1,0 +1,182 @@
+# Web frontends — agent guide
+
+Verified against commit 57ba5533 (2026-12-12). If code moved, fix this page in the same PR.
+
+## 1 What it is
+- Live admin = React 19 / Vite 7 / TypeScript SPA in `admin-ui/`, served at `/admin/next/`. Hand-rolled router, no react-router, no server state library.
+- Legacy static admin (`backend/indooro_server/src/main/resources/META-INF/resources/admin`) still ships but every legacy URL redirects to the SPA (`route-cutover.js`, all 10 flags `true`). Only `?legacy=1` shows it. Do not extend it.
+- Also here: customer finder (`/customer/`, plain JS), `pilot-showcase/` (fictional-data demo, `/showcase/`), landing `docs/index.html` (GitHub Pages), `design-tokens/`, `web-quality/`. `app/` is dead.
+- Not here: the backend API (see `docs/agents/` backend pages) and iOS.
+- Static resources root: `backend/indooro_server/src/main/resources/META-INF/resources` (written R/ in prose only).
+
+## 2 Layout
+| Path | Role |
+|---|---|
+| `admin-ui/src/main.tsx` | SPA entry, router, session bootstrap, shell |
+| `admin-ui/src/routes.ts` | role model, nav (`staffRoutes`), access (`candidateAccess`) |
+| `admin-ui/src/*Page.tsx`, `Dashboard.tsx` | one file per page, pure helpers beside it (`storeSetup.ts`, `productStore.ts`, `auditLog.ts`) |
+| `admin-ui/src/api/` | `client.ts`, `errorMessages.ts`, `admin-ui/src/api/generated/schema.d.ts`, `types.ts`, wire helpers (`offers.ts`, `readiness.ts`, `searchIndex.ts`) |
+| `admin-ui/src/editor/` | layout editor (section 4 map) |
+| `admin-ui/scripts/` | `package-candidate.mjs`, `candidate-paths.mjs`, `bundle-budget.json`, `check-bundle-budget.mjs`, `serve-candidate.mjs`, `live-*.mjs` (manual) |
+| `admin-ui/tests/browser/` | Playwright with mocked API; visual specs in the `visual` subfolder; `a11y*.spec.ts` |
+| `admin-ui/tests/e2e/` | Playwright against real backend |
+| `backend/indooro_server/src/main/resources/META-INF/resources/admin/` | legacy admin + `route-cutover.js`; its subfolder next (gitignored) is the build output |
+| `backend/indooro_server/src/main/resources/META-INF/resources/customer/` | customer finder (`app.js`, `api.js`, `layout.js`, `map.js`, `route.js`, `list.js`) |
+| `pilot-showcase/` | standalone React demo, own tests and budget |
+| `design-tokens/` | `tokens.json`, `build.mjs`, `build-swift.mjs`, committed `design-tokens/dist` |
+| `web-quality/` | Playwright visual + a11y gate for `backend/indooro_server/src/main/resources/META-INF/resources/index.html` and `backend/indooro_server/src/main/resources/META-INF/resources/customer/` only |
+| `docs/index.html` | marketing landing (own CSS, no tokens, no tests); different from `backend/indooro_server/src/main/resources/META-INF/resources/index.html` (LeoCloud launcher) |
+| `app/` | DEAD prototypes (`app/README.md`), not deployed |
+
+## 3 Entry points
+Build and serve:
+- `cd admin-ui && npm run package:candidate` = typecheck + `vite build` (base `/admin/next/`, `admin-ui/vite.config.ts`) + `admin-ui/scripts/package-candidate.mjs`. That script copies the vite `dist` output into the gitignored build dir (folder admin/next) under the static resources root and writes an `index.html` copy into each dir in `nestedEntries`.
+- Quarkus serves static files only (no SPA fallback), so every route dir needs its own copy.
+- Maven does NOT build the SPA (no frontend step in `backend/indooro_server/pom.xml`). CI does: `.github/workflows/ci.yaml` jobs `backend-test` and the image job. A local `mvn quarkus:dev` without `package:candidate` redirects `/admin/` to a 404. Same for `/showcase/` (`pilot-showcase` `npm run package:backend`).
+- Cutover flags: `backend/indooro_server/src/main/resources/META-INF/resources/admin/route-cutover.js` `ROUTE_CUTOVER` (dashboard, regions, stores, storeDetail, beacons, products, categories, recipes, editor, diagnostics). Test: `backend/indooro_server/src/test/js/admin-route-cutover.test.mjs`.
+
+Adding a route touches these places (all five):
+1. `admin-ui/src/main.tsx`: `const X = lazy(() => import("./X")...)` plus a branch in the `window.location.pathname.includes(...)` chain.
+2. `admin-ui/src/routes.ts`: `candidateAccess` branch (exact pathname, with and without trailing slash); `staffRoutes` only if it belongs in the nav.
+3. `admin-ui/scripts/candidate-paths.mjs`: `nestedEntries`.
+4. `admin-ui/scripts/bundle-budget.json`: entry under `routeJS.routes` and `routeOwnJS.routes` keyed `src/<Page>.tsx`.
+5. Tests: `admin-ui/src/mainLazyRoutes.test.ts` (page list), `admin-ui/src/routes.test.ts`, `admin-ui/src/pageTitle.ts` (title per path) and a Playwright spec in `admin-ui/tests/browser/`.
+
+Role checks live in: `admin-ui/src/routes.ts` (`isStoreScoped`, `canWrite`, `canManageStore`, `canManageOffers`, `visibleRoutes`, `candidateAccess`), `admin-ui/src/editor/readOnly.ts` (`isEditorReadOnly`, `guardReadOnly`), and page-local checks on the `user` prop (`CurrentUser`). Roles: `admin`, `region-manager`, `store-manager`, `store-editor`, `store-viewer`. UI gating is presentation only, the backend decides.
+
+## 4 Feature map
+| Feature | Status | Key files | Spec | Tests |
+|---|---|---|---|---|
+| Shell, role nav, session bootstrap | WORKS | `main.tsx`, `routes.ts`, `PageState.tsx` | `openspec/specs/admin-role-access-control/spec.md` | `routes.test.ts`, `admin-ui/tests/browser/candidate.spec.ts`, `store-staff-roles-ui.spec.ts` |
+| Regions, Stores, Store detail, setup checklist | WORKS | `RegionsPage.tsx`, `StoresPage.tsx`, `StoreCreatePage.tsx`, `StoreDetailPage.tsx`, `StoreSetupSection.tsx` | `openspec/specs/admin-platform-management/spec.md` | `*Page.test.ts`, `store-detail.spec.ts`, e2e `store-setup.spec.ts` |
+| Store release / withdraw | WORKS | `StoreDetailPage.tsx` | `openspec/specs/admin-platform-management/spec.md` | e2e `release.spec.ts` |
+| Beacons CRUD / assign | WORKS (viewer trap, section 7) | `BeaconsPage.tsx` | `openspec/specs/admin-platform-management/spec.md` | `BeaconsPage.test.ts`, `beacons.spec.ts` |
+| Beacon inventory CSV import | UNVERIFIED (mocked only) | `BeaconInventoryImport.tsx`, `beaconInventoryCsv.ts` | none in main specs | `beacon-inventory-import.spec.ts` |
+| Products, CSV bulk import | WORKS | `ProductsPage.tsx`, `CatalogImport.tsx`, `catalogCsvImport.ts`, `catalogImportRunner.ts` | `openspec/specs/admin-platform-management/spec.md` | `ProductsPage.test.ts`, e2e `catalog-import.spec.ts` |
+| Catalog import sessions, Belegplan PDF import, availability dialog | UNVERIFIED (mocked only) | `CatalogImportSessionPanel.tsx`, `BelegplanImportPanel.tsx`, `ProductAvailabilityDialog.tsx` | none in main specs | `catalogImportSession.test.ts`, `belegplanImport.test.ts` |
+| Categories, Recipes (admin only) | WORKS | `CategoriesPage.tsx`, `RecipesPage.tsx`, `RecipesPage.logic.ts` | `openspec/specs/admin-recipe-product-mapping-selection/spec.md` | `RecipesPage.test.ts`, `recipes.spec.ts` |
+| Readiness, Offers, Search index, Access assignments, Audit log, Anchor print | UNVERIFIED (mocked only, little or no main spec) | `ReadinessPage.tsx`, `OffersPage.tsx`, `SearchIndexPage.tsx`, `AccessAssignmentsPage.tsx`, `AuditLogPage.tsx`, `AnchorPrintPage.tsx` | none | matching `tests/browser/*.spec.ts` |
+| Diagnostics | WORKS | `DiagnosticsPage.tsx` (limit 50, spec says 30) | `openspec/specs/admin-dashboard/spec.md` | `diagnostics.spec.ts` |
+| Editor core (draw, move, resize, inspector, validate, undo, multi-select) | WORKS | see editor map below | `openspec/specs/store-layout-management/spec.md` | `admin-ui/src/editor/editor.test.ts`, `editor-*.spec.ts`, e2e `layout-edit.spec.ts` |
+| Editor publish / restore / diff | WORKS | `EditorRoute.tsx`, `admin-ui/src/editor/publications.ts`, `admin-ui/src/editor/versionDiff.ts` | same | e2e `layout-edit.spec.ts`, `release.spec.ts` |
+| Route preview, reachability, coverage overlays | UNVERIFIED (TS ports; parity with Java/Swift only vector-guarded) | `admin-ui/src/editor/routePreview.ts`, `reachability.ts`, `coverage.ts` + `*.worker.ts` | `openspec/specs/store-layout-management/spec.md` | `reachability.test.ts`, `routePreview.test.ts` |
+| Underlay, floorplan SVG import, plan review | underlay and plan review UNVERIFIED (mocked); SVG import WORKS (client) | `admin-ui/src/editor/UnderlayPanel.tsx`, `floorplan*.ts`, `PlanReviewPanel.tsx` | `openspec/specs/editor-floorplan-underlay/spec.md` | `underlay.test.ts`, `floorplanHostile.test.ts` |
+| Global (legacy API) editor | LEGACY (admin only, no `storeId`) | `LegacyEditorRoute.tsx` | none | `legacy-editor.spec.ts` |
+| Customer finder | WORKS (mocked API) | `backend/indooro_server/src/main/resources/META-INF/resources/customer/*.js` | `openspec/specs/customer-web-experience/spec.md` | `backend/indooro_server/src/test/js/customer-*.test.mjs`, `web-quality/tests/pages.spec.mjs` |
+| Pilot showcase | WORKS | `pilot-showcase/src` | `openspec/specs/customer-web-experience/spec.md` | vitest, Playwright e2e/visual/a11y |
+| Design tokens | WORKS (web); Swift output UNVERIFIED here | `design-tokens/build.mjs` | `openspec/specs/ui-quality/spec.md` | `design-tokens/build.test.mjs` |
+| Bundle gate | WORKS | `admin-ui/scripts/check-bundle-budget.mjs` | `openspec/specs/admin-ui-bundle-gate/spec.md` | `bundleGate.test.ts`, `mainLazyRoutes.test.ts` |
+| Legacy admin | LEGACY | `backend/indooro_server/src/main/resources/META-INF/resources/admin/app.js`, `editor.js`, `core.js` | `openspec/specs/admin-dashboard/spec.md` (stale) | root `npm run admin:verify` |
+| `app/`, `docs/index.html` | `app/` LEGACY/dead; landing UNVERIFIED (no test, hosting unverified) | | | none |
+
+Editor module map (`admin-ui/src/editor/`):
+| Concern | Files and symbols |
+|---|---|
+| State + commands | `model.ts`: `EditorState`, `EditorCommand`, `applyCommand`, `createEditorState`, `documentSignature` |
+| Undo / redo | `model.ts`: `undo`, `redo`, `MAX_HISTORY = 80` (spec says 50) |
+| Selection, bulk edit | `selection.ts`, `applyCommand` (move/align many) |
+| Validation | `validation.ts`: `validateLayout`, `ANCHOR_ID_PATTERN` |
+| Autosave | `localDraft.ts`, `useLocalDraft.ts`, `DraftRestoreBanner.tsx`: localStorage only (`DRAFT_KEY_PREFIX`, 30 days, `MAX_DRAFT_CHARS`). Nothing is sent to the server. Server save is the explicit "draft" POST. |
+| Reachability | `reachability.ts` (port of Java analyzer; imports `backend/indooro_server/src/main/resources/readiness/reachability-rule.json`), `reachability.worker.ts`, `useReachability.ts`, `ReachabilityPanel.tsx` |
+| Route preview | `routePreview.ts`, `routePreview.worker.ts`, `useRoutePreview.ts`, `RoutePreviewPanel.tsx` |
+| Coverage | `coverage.ts`, `coverage.worker.ts`, `useCoverageOverlay.ts`, `CoveragePanel.tsx` |
+| Underlay | `underlay.ts`, `underlayAlignment.ts`, `UnderlayPanel.tsx` |
+| Templates | `shelfTemplates.ts`, `TemplatePanel.tsx`, `RepeatLinePanel.tsx`; store-size presets inline in `LayoutEditor.tsx` |
+| Floorplan import | `floorplanXml.ts` (own tokenizer), `floorplanSvg.ts`, `floorplanApply.ts`, `useFloorplanImport.ts`, `FloorplanImportPanel.tsx` |
+| Plan review | `planReport.ts`, `usePlanReview.ts`, `PlanReviewPanel.tsx`, `PlanReviewLayer.tsx` |
+| Read-only | `readOnly.ts` |
+| Publish flow | `admin-ui/src/EditorRoute.tsx`: `saveDraft` (POST `.../layout/versions`), `publish` (POST `.../versions/{id}/activate`), `restore` (POST `.../restore`); history/diff in `publications.ts`, `versionDiff.ts` |
+| Control parity list | `legacy-parity-map.json` (tested by `legacy-parity-map.test.ts`) |
+| UI shell | `LayoutEditor.tsx` (toolbar JSX is one long line), `LayoutEditor.css`, `MobileCurrentPreview.tsx` |
+
+## 5 How to …
+**Add an admin page/route**
+1. Create a new page file `XPage.tsx` in `admin-ui/src` exporting `XPage({ api, user })`; use `createApiClient` from `admin-ui/src/api/client.ts` (passed in as `api`).
+2. Do the five edits listed in section 3.
+3. Run `cd admin-ui && npm run typecheck && npm test && npm run package:candidate && npm run verify:candidate && npm run check:bundle`.
+4. Add a new `x.spec.ts` in `admin-ui/tests/browser` (copy `regions.spec.ts`); run `npx playwright test tests/browser/x.spec.ts --project=functional`.
+5. Add the page to the screens list in `admin-ui/tests/browser/visual/screens.spec.ts` and update baselines (below).
+
+**Add a field to an existing form + API type**
+1. Backend DTO and `openspec/specs/shared-api/openapi.yaml` first; then `npm run contract:types` at repo root regenerates `admin-ui/src/api/generated/schema.d.ts` (never edit by hand; CI runs `contract:types:check`).
+2. Page file (`XPage.tsx`): update the hand-written interface in that file, form state, payload, table column. `tsc` does NOT catch drift between this interface and the generated schema.
+3. Error text: `admin-ui/src/api/errorMessages.ts` maps backend `code` to German; field errors via `formErrors.ts`.
+4. Update the page unit test and the browser spec mock payloads (`admin-ui/tests/browser/support`, `admin-ui/src/fixtures/`).
+5. Run unit + that browser spec.
+
+**Change an editor tool**
+1. New or changed operation: add a variant to `EditorCommand` and a case in `applyCommand` (`admin-ui/src/editor/model.ts`); keep it pure so undo works (history is stored inside `applyCommand`).
+2. UI hook-up in `LayoutEditor.tsx`; respect `readOnly` (`guardReadOnly`, `canWrite`).
+3. Validation rule: `validation.ts`. Routing semantics: change `reachability.ts`/`routePreview.ts` AND the Java/Swift side; parity vectors are the only guard.
+4. Update `legacy-parity-map.json` if a control is added or removed.
+5. Tests: `admin-ui/src/editor/editor.test.ts` (logic), `tests/browser/editor*.spec.ts` (UI). Check the editor chunk limits with `npm run check:bundle`.
+
+**Add a role-dependent control**
+1. Pick or add a predicate in `admin-ui/src/routes.ts` next to `canWrite`/`canManageStore`. Do not compare role strings in pages.
+2. Page receives `user: CurrentUser`; hide or disable the control with the predicate. Example: `StoreDetailPage.tsx` (only page that uses `canWrite`/`canManageStore` today).
+3. The backend must enforce the same rule; check the endpoint in the backend roles matrix.
+4. Test: `routes.test.ts` plus `admin-ui/tests/browser/store-staff-roles-ui.spec.ts` (log in with a role fixture).
+
+**Update visual baselines**
+- Baselines are Linux PNGs. Never commit macOS screenshots. Never loosen thresholds.
+- Run `scripts/visual-baselines.sh admin-ui [ref]` (needs `gh`; dispatches the "Visual baselines" workflow, `.github/workflows/visual-baselines.yaml`, downloads PNGs into `admin-ui/tests/browser/visual/screens.spec.ts-snapshots/`). Push the source branch first. Details: `docs/visual-baselines.md`. Other projects: `pilot-showcase`, `web-quality`, `all`.
+
+**Change a design token**
+1. Edit `design-tokens/tokens.json` (DTCG).
+2. `node design-tokens/build.mjs` writes `design-tokens/dist/{tokens.css,tokens.ts,admin-ui.css,pilot-showcase.css}` and `backend/indooro_server/src/main/resources/META-INF/resources/design-tokens/tokens.css`. `node design-tokens/build-swift.mjs` writes `swift/indooro-EinkaeuferFinal/indooroApp/DesignSystem/IndooroTokens.swift`. Commit all outputs.
+3. Verify: `node --test design-tokens/build.test.mjs && node design-tokens/build.mjs --check` (CI `contract` job does this).
+4. Token changes move pixels: regenerate visual baselines for `admin-ui`, `pilot-showcase`, `web-quality`.
+5. Consumers: `admin-ui/src/main.tsx` (`admin-ui.css`), `pilot-showcase/src/main.tsx`, `backend/indooro_server/src/main/resources/META-INF/resources/customer/index.html`, `backend/indooro_server/src/main/resources/META-INF/resources/index.html`, Swift. NOT consumed: legacy `backend/indooro_server/src/main/resources/META-INF/resources/admin/app.css`, `docs/index.html`.
+
+**Change the customer finder**: edit `backend/indooro_server/src/main/resources/META-INF/resources/customer/*.js`; run `node --test backend/indooro_server/src/test/js/customer-*.test.mjs` and `cd web-quality && npm test`. API calls only in `backend/indooro_server/src/main/resources/META-INF/resources/customer/api.js` (anonymous, `credentials: "omit"`).
+
+## 6 Patterns and conventions that must be followed
+- Pages are `React.lazy` and never imported statically in `main.tsx` (enforced by `admin-ui/src/mainLazyRoutes.test.ts`; budget in `admin-ui/scripts/bundle-budget.json`: initialJS 300000 raw / 100000 gzip, chunkJS 120000, per-route entries).
+- Heavy editor panels are lazy too (`admin-ui/src/editor/storePanelsLazy.test.ts`, `planReviewLazy.test.ts`); do not import them statically from `LayoutEditor.tsx`. Heavy computation runs in `*.worker.ts`.
+- All HTTP through `createApiClient` (`admin-ui/src/api/client.ts`): same-origin `/api/*` only, `credentials: "same-origin"`, `redirect: "manual"`, typed `ApiClientError` kinds (`unauthorized`, `forbidden`, `validation`, `conflict`, `server`, `network`, `invalid-response`). No tokens in JS; auth is the OIDC session cookie.
+- Session/401: boot calls `GET /api/admin/me` (`main.tsx`). `unauthorized` shows "Sitzung abgelaufen" + `SignInAgainButton` (`PageState.tsx`), no auto-redirect. `forbidden` shows `ForbiddenIdentity.tsx`. Logout is a link to `/admin/logout`.
+- Types for new code: use `components["schemas"][...]` from `admin-ui/src/api/types.ts` (generated). Examples: `accessAssignments.ts`, `catalogImportSession.ts`, `belegplanImport.ts`. Most older pages declare their own interfaces; do not copy that.
+- Logic goes in plain `.ts` next to the page so it is testable with `node --test` (no React rendering in unit tests).
+- UI text is German. Accessibility: axe wcag2a/2aa/21a/21aa, `admin-ui/tests/browser/a11y-known.json` is `[]` (keep it empty).
+- Generated files not to edit: `admin-ui/src/api/generated/schema.d.ts`, `design-tokens/dist/*`, `backend/indooro_server/src/main/resources/META-INF/resources/design-tokens/tokens.css`, `IndooroTokens.swift`, `backend/indooro_server/src/main/resources/META-INF/resources/admin/types/api.d.ts`, `backend/indooro_server/src/main/resources/META-INF/resources/customer/types/api.d.ts`.
+
+## 7 Traps
+- store-viewer sees write controls on Beacons and Products (only `StoreDetailPage.tsx` and the editor use `canWrite`); backend rejects. Open change `openspec/changes/hide-write-controls-for-store-viewer-on-beacons-and-products-pages`.
+- Missing `nestedEntries` entry: build passes, the route works after in-app navigation, but a direct URL gives 404 on Quarkus.
+- Router order: `main.tsx` uses substring `includes()`; a new path containing an earlier fragment (`/stores`, `/editor`, `/access`) can mis-route. Put specific paths first.
+- `candidateAccess` has an exact-match branch per path; an unlisted path returns `missing` ("Seite nicht gefunden").
+- `window.confirm` is used for destructive actions in many pages (`BeaconsPage.tsx`, `RegionsPage.tsx`, `RecipesPage.tsx`, `EditorRoute.tsx` and others). Not styled, not covered by axe; Playwright specs must handle the dialog. The spec text describes a button dialog.
+- Hand-written DTO interfaces are not checked against `schema.d.ts`; a backend field rename passes `tsc`.
+- Autosave means localStorage only. A cleared browser loses the draft.
+- Same-name modules: `admin-ui/src/readiness.ts` vs `admin-ui/src/api/readiness.ts` (same for `offers`, `searchIndex`): logic vs wire types.
+- Editor ports (`reachability.ts`, `routePreview.ts`) duplicate Java/Swift logic; `reachability.ts` imports a backend resource JSON by relative path, moving it breaks the web build. A third A* copy is in `pilot-showcase`, a fourth in `backend/indooro_server/src/main/resources/META-INF/resources/customer/route.js`.
+- Legacy admin: `backend/indooro_server/src/test/js/*.test.mjs` and `backend/indooro_server/src/test/playwright/*.spec.mjs` (CI `.github/workflows/extra-tests.yaml`) test code that users never see. Editing `backend/indooro_server/src/main/resources/META-INF/resources/admin/app.js` changes nothing in production. Greps return legacy hits; exclude `backend/indooro_server/src/main/resources/META-INF/resources/admin/`.
+- the gitignored build dir (resources root, folder admin/next) and the gitignored showcase build dir (resources root, folder showcase) are gitignored build output; do not look for sources there.
+- Stale docs: `docs/admin-rebuild/ROUTE_CUTOVER.md` section "Editor cutover and rollback" says `editor` is `false` (code: `true`); `admin-ui/README.md` says no route is cut over (false). `openspec/specs/admin-dashboard/spec.md` and `openspec/config.yaml` describe a build-free static admin and a role matrix that the SPA does not follow (Products visible to all five roles in `staffRoutes`). `docs/ui-quality-gates.md` axe widths may differ from `admin-ui/tests/browser/a11y.spec.ts` (UNVERIFIED which is right).
+- Two "landing" pages: `docs/index.html` (no gate, `web-quality` does not cover it) and `backend/indooro_server/src/main/resources/META-INF/resources/index.html`.
+- `web-quality` fixture server: customer finder is never tested against a real backend in CI.
+- `app/` and `scripts/orchestrator.js` at repo root: UNVERIFIED purpose; do not touch.
+
+## 8 Tests
+| Scope | Command (dir) | Needs |
+|---|---|---|
+| admin-ui unit (706 cases, last run green) | `npm ci && npm test` (`admin-ui/`) | node 22.13+ |
+| types, lint | `npm run typecheck`, `npm run lint` (`admin-ui/`) | |
+| package + gate | `npm run package:candidate && npm run verify:candidate && npm run check:bundle` | |
+| browser (mocked API) | `npm run test:browser` (packages first); single: `npx playwright test tests/browser/editor.spec.ts --project=functional`; port `ADMIN_TEST_PORT` | `npx playwright install chromium` |
+| visual | `npm run test:visual` (Linux baselines only; fails on macOS) | Linux/CI |
+| e2e (real backend) | `E2E_DB_HOST=127.0.0.1 E2E_DB_PORT=5433 E2E_WITH_OPENSEARCH=true npm run test:e2e` | Postgres 16, OpenSearch, built jar (`admin-ui/README.md`) |
+| e2e helpers only | `npm run test:e2e:unit` | none |
+| live parity | `npm run test:live*` | local Keycloak stack, `docs/admin-rebuild/LIVE_STACK.md` |
+| legacy admin (repo root) | `npm run admin:verify` (= `admin:build`, `admin:test`, `admin:smoke`) | root `npm ci`; `admin-smoke-contract.test.mjs` fails without it (missing `ajv`) |
+| contract / types | `npm run contract:types:check`, `npm run contract:lint` (root) | |
+| tokens | `node --test design-tokens/build.test.mjs && node design-tokens/build.mjs --check` | |
+| web-quality | `cd web-quality && npm ci && npx playwright install chromium && npm test` | |
+| showcase | `cd pilot-showcase && npm ci && npm test && npm run build && npm run test:e2e && npm run test:visual && npm run check:bundle` | |
+- CI: `.github/workflows/ci.yaml` (jobs `contract`, `backend-test`, `admin-ui-browser`, `pilot-showcase-browser`, `web-quality`, image build), `.github/workflows/admin-e2e.yaml`, `.github/workflows/extra-tests.yaml`, `.github/workflows/visual-baselines.yaml`.
+- Playwright, e2e and live suites were not run in the review; only unit, typecheck and tokens check were.
+
+## 9 Read next
+- `openspec/specs/admin-platform-management/spec.md`, `openspec/specs/admin-role-access-control/spec.md`, `openspec/specs/store-layout-management/spec.md`, `openspec/specs/admin-ui-bundle-gate/spec.md`, `openspec/specs/admin-ui-e2e/spec.md`, `openspec/specs/ui-quality/spec.md`, `openspec/specs/customer-web-experience/spec.md`, `openspec/specs/shared-api/openapi.yaml`.
+- `docs/visual-baselines.md`, `docs/ui-quality-gates.md`, `admin-ui/README.md` (e2e section), `design-tokens/README.md`.
+- Other pages in `docs/agents/` for the backend endpoints a page calls.

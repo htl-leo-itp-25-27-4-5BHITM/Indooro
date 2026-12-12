@@ -1,5 +1,7 @@
 # Indooro Admin UI source workspace
 
+> **2026-12-12:** all routes are cut over to this app (`/admin/next/`); statements below that no route is cut over are out of date. Current guide: `docs/agents/admin-ui.md`.
+
 This is the source for the staged React/Vite/TypeScript Admin Platform rebuild. The candidate is packaged at `/admin/next/` inside Quarkus static resources and does not replace any current `/admin/*` route. Route cutover remains a separate OpenSpec task.
 
 Use the pinned Node 22.23.3 runtime (or a compatible Node 24 release) and run:

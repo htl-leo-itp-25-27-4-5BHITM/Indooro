@@ -1,5 +1,7 @@
 # Indooro Engineering Program: shared fact base
 
+> **2026-12-12: frozen at commit 61a3ab4d (2026-12-05).** Known false today: the `Positioning/` tree (Engine, Compare, CLI) was deleted in #611; IndooroKit builds a portable target set on Linux; "25 active changes" (now 49 active, 157 archived). Current facts: `docs/agents/`.
+
 Compact facts for agents. Verified against `origin/main` at `61a3ab4d` (2026-12-05) unless marked UNVERIFIED.
 Detailed audit reports: `docs/engineering/audit/`. Research: `docs/engineering/research/`.
 

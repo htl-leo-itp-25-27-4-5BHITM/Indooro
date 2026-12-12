@@ -1,0 +1,86 @@
+# Real state of Indooro — agent guide
+
+Verified against commit 57ba5533 by code review and test runs on 2026-12-12. Update this page in the pull request that changes a row.
+
+Status words: WORKS (code + automated test proving the behaviour), UNVERIFIED (code wired, proof missing), PARTIAL, NOT WIRED (code exists, no user-reachable caller), PLANNED (spec or change only), LEGACY (superseded).
+
+## 1 One-paragraph truth
+
+Backend, React admin and the iOS app exist, build, and are deployed (LeoCloud image `340d234`). A store can be set up in the admin (layout editor, catalog import, beacons, readiness check, release) and the iOS app can search a product, show it on the store map and draw a route from the entrance. What is not proven: that beacon positioning works in a real store. No real measurement exists. Positioning is switched off when the app starts. Several features reported as "merged" exist only as library code that the app never calls.
+
+## 2 What was executed on 2026-12-12 (macOS, Xcode 27.2, no Docker services)
+
+| Suite | Result |
+|---|---|
+| OpenSpec strict validation | pass |
+| `admin-ui` unit tests, typecheck, lint | 706 pass |
+| Swift root package `IndooroNavigationCore` | 127 pass |
+| `Packages/IndooroKit` `swift test` | 1234 run, 40 fail (fixture path under SwiftPM 6.4; CI green on its older toolchain) |
+| iOS app simulator build (Debug) | builds with `-skipPackagePluginValidation` |
+| Backend `./mvnw -B test` without Postgres/OpenSearch | 2021 run, 30 errors and 468 skips from missing services, 1 failure (`ServiceProbeTest`) |
+| `tools/sim-lab` | 1438 pass |
+| `tools/beacon-lab` | 1107 run, 2 golden failures under Node 24 (CI uses Node 22) |
+| Python script suites, design tokens | pass |
+| Not executed | Playwright, iOS UI tests, anything needing Postgres, OpenSearch or Keycloak, any device run |
+
+CI on `main`: required workflows green. Nightly `iOS Accessibility Audit` red since 2026-12-05 (gates nothing). `ios.yaml` runs on pull requests only.
+
+## 3 Store setup (admin)
+
+| Feature | Status | Note |
+|---|---|---|
+| Login with Keycloak, 5 roles, scope checks | UNVERIFIED | role matrix tested with mocked security only; no test uses real OIDC |
+| Regions, stores, beacons, beacon inventory import | WORKS | region archive does not cascade to stores and assignments |
+| Layout editor: draw, multi-select, templates, undo/redo, route preview, underlay, floorplan import | WORKS | unit and Playwright tests; "autosave" is browser localStorage only |
+| Layout draft, publish, publication history, rollback | WORKS | draft saves are last-writer-wins; only publish detects conflicts |
+| Layout validation and reachability | WORKS | advisory: nothing blocks save or publish on a failing result |
+| Readiness evaluation, setup checklist | WORKS | checklist is computed in the frontend |
+| Store release ("Für Kunden freigeben") | PARTIAL | hides the store only from the mobile store list and offers; layout, beacon lookup and offline package of an unreleased store stay public; release needs no green readiness |
+| Catalog: products, CSV import sessions, Belegplan PDF import, product key, availability, relocation | WORKS | bulk and import paths skip the legacy-document guard |
+| Offers (admin side and mobile endpoint) | WORKS | the iOS app does not show offers |
+| Access assignments, audit log (append-only), retention controls | WORKS | append-only trigger proven only in the Postgres integration tests (CI) |
+| Store-viewer read-only mode | PARTIAL | editor is read-only; Beacons and Products pages still show write controls (server rejects the writes) |
+| Legacy static admin | LEGACY | bypassed by redirects; reachable with `?legacy=1` |
+
+## 4 Shopper (iOS app, shipped profile `pilot`)
+
+| Feature | Status | Note |
+|---|---|---|
+| Store list, manual store choice | WORKS | UI tests against a mock API |
+| Product search, product card, shelf on map | WORKS | search quality is guarded by a regression set over a demo catalogue, not by a real catalogue |
+| Store map, whole-store view, zone labels | UNVERIFIED | no test for the camera; contrast and clipping findings in the nightly audit |
+| Route from entrance to product (A*) | WORKS | deterministic routing, heavily unit-tested |
+| Shopping lists, tour with several stops, share and import | WORKS | lists are local to the device |
+| Beacon store detection | UNVERIFIED | suggests a store only; needs a device and beacons |
+| Live position from beacons ("Mit Ortung") | UNVERIFIED | off at app start; only trilateration in release builds; no real measurement |
+| Reroute when off the route | UNVERIFIED | implemented rule: more than 4 m for 2.5 s; device only |
+| QR anchor positioning, pilot study mode, arrival suggestion | UNVERIFIED | unit-tested logic, no field proof |
+| Turn guidance banner | NOT WIRED | `GuidanceBannerView` has no caller |
+| Offers and offer stop in route | NOT WIRED | endpoint and rules exist in `IndooroKit` only |
+| Offline store package | NOT WIRED | package module not linked into the app; offline start uses the older layout cache |
+| List refresh by product ids | NOT WIRED | endpoint and coordinator have no caller |
+| Entrance detection, device RSSI offsets, position quality halo | NOT WIRED | library or CLI only |
+| Recipes, upsell prompts, AR route preview, automatic store switch | PARTIAL | exist in profile `full` only; hidden in the shipped app; AR has no automated test |
+| Grid-Bayes estimator | PARTIAL | DEBUG builds only; acceptance gate not met |
+| Particle filter, fingerprint, PDR fusion, map matching, outlier handling, quality indicator, shopping-list sync, path analytics | PLANNED | no code |
+
+## 5 Platform
+
+| Feature | Status | Note |
+|---|---|---|
+| HTTP contract (129 operations) with CI parity check | WORKS | parity covers paths and operation ids, not access classes |
+| Error envelope (RFC 9457 style), mobile rate limit | PARTIAL | rate limit key is a client-controlled header |
+| Recipes backend, upsell backend with OpenAI ranking | PARTIAL | recipe mapping and upsell trigger lookup ignore the store; upsell falls back to deterministic suggestions although the spec demands empty results |
+| Route-order endpoint, legacy PDF convert and export endpoints | UNVERIFIED | no client in this repository calls them |
+| Local dev stack (`scripts/dev/stack.sh`) | UNVERIFIED | files consistent with `docs/dev/LOCAL_STACK.md`; not started during the review |
+| Deployment on LeoCloud | UNVERIFIED | recorded rollout to `340d234`; live Keycloak differs from `k8s/keycloak.yaml`; backups are manual |
+| Customer web finder (`/customer/`), showcase (`/showcase/`) | WORKS | tested with mocked APIs; showcase uses fictional data |
+| Simulation lab, positioning lab, benchmark gate | WORKS | as tools; every output is synthetic |
+| Android app | PLANNED | documents only, out of scope |
+
+## 6 Where the detail is
+
+- Per component: the agent pages named in `AGENTS.md`.
+- Requirement by requirement: `docs/agents/generated/spec-status.md` and `docs/specs/FSD.md`.
+- Outstanding verification: `docs/agents/generated/open-tasks.md`.
+- Priorities: `docs/agents/KNOWN-ISSUES.md`.

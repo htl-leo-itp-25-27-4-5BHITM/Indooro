@@ -1,5 +1,7 @@
 # Indooro – Full-Stack Audit (2026-09-17)
 
+> **Stand 2026-12-12: historisch.** Audit vom 2026-09-17. Aktueller Stand: `docs/agents/STATE.md`, `docs/agents/KNOWN-ISSUES.md`.
+
 Plattformübergreifender Audit von Backend, Admin-Frontend, Kunden-Web, Infrastruktur/CI und iOS-App. Normative Anforderungen stehen in `openspec/specs/`; diese Dokumente erklären, belegen und priorisieren.
 
 | Dokument | Phase | Inhalt |

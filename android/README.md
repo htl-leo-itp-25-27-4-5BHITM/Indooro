@@ -1,5 +1,7 @@
 # Indooro Android – vollständige native Paritätsplanung
 
+> **2026-12-12: out of scope.** Planning documents only, no code. Many links point to Swift paths that moved. Team rule: no Android work (`docs/engineering/routine/PLANNING-QUEUE.md`).
+
 Stand: 2026-10-04. **Nur Planung; keine Android-App implementiert.** Referenz ist frisch abgeholtes `origin/main` bei `501e2f76e404f749ee5e0c6353f765c83aff189f`. Die aktive App liegt ausschließlich in [swift/indooro-EinkaeuferFinal](../swift/indooro-EinkaeuferFinal/). Legacy-Verzeichnisse sind keine Implementierungsvorlage.
 
 Der ursprüngliche Checkout stand auf `codex/indooro-v2-roughcut` mit bestehenden Änderungen an einem Videoskript und drei ungetrackten Dokument-/Archivdateien. Er wurde weder gewechselt noch bereinigt. Diese Planung liegt im separaten Worktree `android-parity-plan`, Branch `codex/android-parity-plan`, auf dem aktuellen Remote-main; lokaler main war älter. Keine laufenden APIs aufgerufen, keine Migrationen, Deployments oder Produktcodeänderungen.
