@@ -102,3 +102,42 @@ The showcase and customer/landing suites SHALL scan their visual-test page state
 - **WHEN** its WCAG-tagged scan finds a serious or critical violation
 - **THEN** the customer/landing accessibility job fails with actionable diagnostics
 
+### Requirement: Customer web derives product location from the layout code
+The customer web page SHALL derive a product's category code and meter from its `layoutCode` (`<categoryCode>/<meter>/<level>/<position>`), SHALL show the category name from the category catalog in search results, and SHALL highlight the layout element whose category and meter match. Products without a parseable layout code SHALL be shown with the hint „Kein Regalplatz hinterlegt“ instead of an error dialog.
+
+#### Scenario: Customer selects a product with a layout code
+- **GIVEN** product „Milch“ with layout code `520/2/3/1` and a layout element with category `520/2`
+- **WHEN** the customer selects the product in the results
+- **THEN** that element is highlighted and the result shows the category name for code 520
+
+#### Scenario: Customer selects a product without a layout code
+- **GIVEN** a product whose `layoutCode` is null
+- **WHEN** the customer selects it
+- **THEN** the page shows „Kein Regalplatz hinterlegt“ and no alert dialog
+
+### Requirement: Customer web renders untrusted text safely
+The customer web page SHALL insert layout labels, beacon ids, product names, and category names only as text and SHALL NOT create markup from API values.
+
+#### Scenario: A product name contains markup
+- **GIVEN** a product named `<script>alert(1)</script>`
+- **WHEN** it appears in the search results
+- **THEN** the name is displayed literally and no script runs
+
+#### Scenario: A layout label contains markup
+- **GIVEN** the current layout contains the label `<img src=x onerror=alert(1)>`
+- **WHEN** the customer page renders the map
+- **THEN** the label is displayed literally
+
+### Requirement: Customer web loads no runtime third-party code
+The customer web page SHALL load scripts and stylesheets only from the backend origin and SHALL NOT use the Tailwind Play CDN or any other runtime CDN.
+
+#### Scenario: The page is loaded
+- **GIVEN** the production deployment
+- **WHEN** the browser loads `/customer/`
+- **THEN** all script and stylesheet requests target the backend origin
+
+#### Scenario: The CDN is unreachable
+- **GIVEN** `cdn.tailwindcss.com` cannot be reached
+- **WHEN** the page is loaded
+- **THEN** the layout and styling are unchanged
+

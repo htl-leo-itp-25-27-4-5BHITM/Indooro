@@ -2,9 +2,7 @@
 
 ## Purpose
 Defines the „Karte“ tab of the iOS app: the MapKit store overview, manual store selection, the scaled indoor layout map with markers and route line, target and tour panels, upsell preloading triggers, the settings sheet, and tap-based target or position setting.
-
 ## Requirements
-
 ### Requirement: Map tab switches between store overview and indoor map
 The „Karte“ tab SHALL show either the outdoor store overview or the indoor layout view. WHEN the tab appears, the iOS app SHALL load mobile stores if none are loaded, SHALL open the indoor view IF a pending „open last store layout“ request exists and a store layout is active, and otherwise SHALL show the indoor view only WHILE the active layout was activated by beacon detection.
 
@@ -24,15 +22,20 @@ The „Karte“ tab SHALL show either the outdoor store overview or the indoor l
 - **THEN** the map tab opens directly in the indoor view of that store
 
 ### Requirement: Store overview renders stores on MapKit
-The store overview SHALL render a SwiftUI `Map` with realistic elevation, the system user annotation, and one pin per mobile store with a valid coordinate. The initial camera SHALL center on latitude 48.3069 and longitude 14.2858 with span 0.34 × 0.48 degrees. WHEN the store list changes or the customer taps the locate button, the camera SHALL fit all pins with span `max(0.045, 1.8·Δlat + 0.035)` × `max(0.055, 1.8·Δlon + 0.045)`. The header SHALL show the title „SPAR-Filialen“, the subtitle „Filialen werden geladen“, „1 Filiale“, or „<n> Filialen“, and buttons to fit pins, reload stores (disabled while loading), and open settings.
+The store overview SHALL render a SwiftUI `Map` with realistic elevation, the system user annotation, and one pin per mobile store whose persisted latitude is within −90…90 and longitude within −180…180. The app SHALL NOT derive coordinates from city names, store codes, or any other fallback. Stores without valid coordinates SHALL be excluded from pins and camera fitting and SHALL be listed in a selectable chip row „Ohne Kartenposition“. The initial camera SHALL center on latitude 48.3069 and longitude 14.2858 with span 0.34 × 0.48 degrees. WHEN the store list changes or the customer taps the locate button, the camera SHALL fit all pins with span `max(0.045, 1.8·Δlat + 0.035)` × `max(0.055, 1.8·Δlon + 0.045)`. The header SHALL show the title „Filialen“, the subtitle „Filialen werden geladen“, „1 Filiale“, or „<n> Filialen“ counting all active stores, and buttons to fit pins, reload stores (disabled while loading), and open settings. Store cards SHALL show name, address (or city), and store code.
 
 #### Scenario: Three stores are loaded
 - **GIVEN** three active stores with coordinates
 - **WHEN** the overview is shown
-- **THEN** three pins and three horizontally scrollable store cards with name, city, and store code are shown and the subtitle reads „3 Filialen“
+- **THEN** three pins and three horizontally scrollable store cards with name, address, and store code are shown and the subtitle reads „3 Filialen“
+
+#### Scenario: Store without coordinates
+- **GIVEN** one of three active stores has no latitude
+- **WHEN** the overview is shown
+- **THEN** two pins are shown, the third store appears under „Ohne Kartenposition“, and tapping it loads its layout
 
 #### Scenario: Store loading fails
-- **GIVEN** `GET /mobile/stores` fails and no pins exist
+- **GIVEN** `GET /mobile/stores` fails and no stores exist
 - **WHEN** the overview is shown
 - **THEN** the bottom panel shows the error message with a retry button
 
@@ -55,7 +58,7 @@ WHEN the customer taps a store pin or store card and no other selection is pendi
 - **THEN** the tap is ignored
 
 ### Requirement: Indoor view header and search
-The indoor view SHALL show a back button that returns to the store overview (clearing target product and search and refitting pins), the active store name or „Marktkarte“, the active layout description, a settings button, and a search field „Produkte oder Kategorien suchen“. WHEN the trimmed search text has more than two characters, the app SHALL search products with `size=50`; otherwise it SHALL clear the results. Results SHALL be shown in a floating panel of at most 320 points height with rows whose navigate action is labeled „Auf Karte zeigen“, and SHALL show „Produkte werden gesucht...“ or an empty state with „Probiere einen anderen Suchbegriff oder suche in der Planung über Kategorien.“.
+The indoor view SHALL show a back button that returns to the store overview (clearing target product and search and refitting pins), the active store name or „Marktkarte“, the active layout description, a warning badge WHILE the applied layout is a server fallback or an offline copy, a settings button, and a search field „Produkte oder Kategorien suchen“. WHEN the trimmed search text has more than two characters, the app SHALL search products with `size=50` scoped to the active store; otherwise it SHALL clear the results. Results SHALL be shown in a floating panel of at most 320 points height with rows whose navigate action is labeled „Auf Karte zeigen“, and SHALL show „Produkte werden gesucht...“, „Suche fehlgeschlagen“ with the error and „Erneut versuchen“ WHEN the request failed, or an empty state with „Probiere einen anderen Suchbegriff oder suche in der Planung über Kategorien.“.
 
 #### Scenario: Customer searches on the map
 - **GIVEN** the indoor view is visible
@@ -66,6 +69,16 @@ The indoor view SHALL show a back button that returns to the store overview (cle
 - **GIVEN** a target product is set
 - **WHEN** the customer taps the back button
 - **THEN** the store overview is shown and the target product is cleared
+
+#### Scenario: Search while offline
+- **GIVEN** the device is offline
+- **WHEN** the customer types „butter“
+- **THEN** the panel shows „Suche fehlgeschlagen“ and „Erneut versuchen“
+
+#### Scenario: Default layout delivered for a store
+- **GIVEN** the store has no active layout and the server returns `fallback: true`
+- **WHEN** the indoor view is shown
+- **THEN** the header shows a warning badge and the description „<store> • Standard-Layout (kein aktives Filial-Layout)“
 
 ### Requirement: Indoor map renders the layout to scale
 The indoor map SHALL render the active layout grid at `pixelsPerMeter = max(220, viewWidth − 44) / max(1, gridWidth)`, reduced so the full grid fits inside the visible area with padding 12/22/18/22 points, inside a zoomable scroll view with minimum zoom 0.65 and maximum zoom 2.5. The z-order SHALL be: canvas and grid lines, route line (80), shelves and zones, target marker (110), inactive stop markers (96), active stop marker (120), and user marker (130).
@@ -102,12 +115,17 @@ The indoor map SHALL draw the user marker at the displayed user position with a 
 - **THEN** the arrow is not rotated
 
 ### Requirement: Route line is drawn from the navigation route
-WHILE the navigation route contains points, the indoor map SHALL draw the route polyline scaled to the map and SHALL display the remaining route length as „Noch ca. <n> m“ or „Noch unter 1 m“, falling back to straight-line distance between user and target WHEN the route has fewer than two points, and SHALL show „Ziel ist auf der Karte markiert“ WHEN no distance is available.
+WHILE the active route contains points, the indoor map SHALL draw only the remaining route, from the current route progress point to the destination, scaled to the map, and SHALL display the remaining route length as „Noch ca. <n> m“ or „Noch unter 1 m“, falling back to straight-line distance between the projected position and the target WHEN the route has fewer than two points, and SHALL show „Ziel ist auf der Karte markiert“ WHEN no distance is available. The user marker SHALL animate between consecutive published positions.
 
 #### Scenario: Route of 12.4 m
-- **GIVEN** the route polyline length is 12.4 meters
+- **GIVEN** the remaining route length is 12.4 meters
 - **WHEN** the target card is shown
 - **THEN** it displays „Noch ca. 12 m“
+
+#### Scenario: Customer walks along the route
+- **GIVEN** a 30 m route and the customer has progressed 10 m along it
+- **WHEN** the map is drawn
+- **THEN** the first 10 m of the route are not drawn and the card shows „Noch ca. 20 m“ without a new route being built
 
 ### Requirement: Target card offers route and planning actions
 WHILE a target product is set and no shopping tour is active, the indoor view SHALL show a target card with the product name, the matching shelf title or „Ziel in der Shop-Karte markiert“, the price, a close button that clears the target, the metrics „Gang“ (first layout-code segment) and „Regal“ (second segment, or „-“), a „Route starten“ button, the distance pill, and an „Einplanen“ button that adds the product to the selected list.
@@ -118,17 +136,22 @@ WHILE a target product is set and no shopping tour is active, the indoor view SH
 - **THEN** the route to the matching shelf is calculated and drawn
 
 ### Requirement: Tour panel controls the active shopping session
-WHILE a shopping session snapshot exists, the indoor view SHALL show the tour panel instead of the target card. The panel SHALL show the current stop title, a preview of up to two item names with „+<n>“, the route-mode button („Optimiert“ or „Listenreihenfolge“), „<n> Stopps · <m> offen“, an „Erledigt“ button, an „Überspringen“ button, and „<n> Artikel nicht im Layout“ WHEN unresolved items exist. WHEN no stop remains, the panel SHALL show „Alle Stopps erledigt!“ with „Einkaufen öffnen“. WHEN a stop is marked done or skipped, the app SHALL request the upsell opportunity `station:<stopId>` with source `shopping_session` and then preload plans for the remaining stops.
+WHILE a shopping session snapshot exists, the indoor view SHALL show the tour panel instead of the target card. The panel SHALL show the active stop title, a preview of up to two item names with „+<n>“, the route-mode button („Optimiert“ or „Listenreihenfolge“), a „Neu planen“ button, „<n> Stopps · <m> offen“, an „Erledigt“ button, an „Überspringen“ button, and „<n> Artikel nicht im Layout“ WHEN unresolved items exist. WHEN no stop remains, the panel SHALL show „Alle Stopps erledigt!“ with „Einkaufen öffnen“. WHEN a stop is marked done or skipped, the app SHALL request the upsell opportunity `station:<stopId>` with source `shopping_session` and then preload plans for the remaining stops.
 
 #### Scenario: Stop is completed
-- **GIVEN** the current stop „Molkerei“ contains two open items
+- **GIVEN** the active stop „Molkerei“ contains two open items
 - **WHEN** the customer taps „Erledigt“
-- **THEN** both items become done, the next stop becomes the route target, and the upsell opportunity for „Molkerei“ is evaluated
+- **THEN** both items become done, the next planned stop becomes the route target, and the upsell opportunity for „Molkerei“ is evaluated
 
 #### Scenario: Route mode toggled
 - **GIVEN** route mode is „Optimiert“
 - **WHEN** the customer taps the mode button
-- **THEN** route mode becomes „Listenreihenfolge“, is persisted, and the stop order is rebuilt
+- **THEN** route mode becomes „Listenreihenfolge“, is persisted, and the remaining stops are re-planned
+
+#### Scenario: Re-planning on request
+- **GIVEN** a tour is active in optimized mode
+- **WHEN** the customer taps „Neu planen“
+- **THEN** the remaining stops are re-planned from the current projected position and the route is rebuilt to the new active stop
 
 ### Requirement: Map tab preloads upsell plans on tour changes
 WHILE a shopping session is active, the map tab SHALL call upsell plan preloading with the ordered stops, unresolved items, the active store (active layout store, otherwise detected store), and source `shopping_session` WHEN the tab appears, the active list changes, the current stop changes, the active store changes, or a layout load finishes.
@@ -211,3 +234,22 @@ The iOS store map SHALL draw one label for each group of connected shelves that 
 #### Scenario: Labels that would collide
 - **WHEN** two zone labels would overlap at the current zoom
 - **THEN** the map shows only the label of the larger zone until the shopper zooms in
+
+### Requirement: Untrusted positions are rendered as degraded
+WHILE the tracking mode is beacon and the navigation state is low confidence or fewer than three beacon measurements are active, the indoor map SHALL draw the user marker at 45 % opacity with a dashed uncertainty ring of 3 m radius and SHALL show a banner with the current navigation status message or „Position ungenau“ and the action „Position setzen“. WHEN „Position setzen“ is tapped, the app SHALL disable „Tap setzt Ziel“ so that the next map tap calibrates the position.
+
+#### Scenario: Two beacons visible
+- **GIVEN** only two beacons have fresh measurements
+- **WHEN** the map renders the user marker
+- **THEN** the marker is translucent with an uncertainty ring and the banner „Position ungenau“ is shown
+
+#### Scenario: Confidence recovers
+- **GIVEN** the banner is shown
+- **WHEN** confidence reaches 0.55 with at least three beacons
+- **THEN** the marker is drawn fully opaque and the banner disappears
+
+#### Scenario: Debug mode
+- **GIVEN** tracking mode is „Debug (ohne Beacons)“
+- **WHEN** the customer calibrates the position by tap
+- **THEN** the marker is drawn fully opaque without banner
+

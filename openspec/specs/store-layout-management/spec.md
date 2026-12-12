@@ -390,3 +390,756 @@ Every rejection message of `LayoutDocumentValidator` SHALL be listed (exact fina
 - **WHEN** both run through `validate`
 - **THEN** the first is rejected with the literal of message `element-count` and the second is accepted
 
+### Requirement: Layout validation rejects one beacon placed twice under alias identifiers
+`LayoutDocumentValidator.validate` SHALL derive for every beacon element the effective beacon key that the publish-time assignment check uses (trimmed `beaconId`, else trimmed `beaconCode`, else trimmed `identityKey`, compared case-sensitively; an empty key is no key) and SHALL reject a layout in which a second beacon element has the same effective key as an earlier one with HTTP 400 and the message `elements[<index>].beaconId ist doppelt vorhanden.`. Every document that was rejected before SHALL keep its rejection message, and the shared parity fixture SHALL contain these cases with the same expectation on the backend side, registered under the existing divergence of the beacon rules while the generator copy does not mirror beacons.
+
+#### Scenario: Trailing space does not make a second beacon
+- **GIVEN** a layout with the beacons `{beaconId:"B1"}` and `{beaconId:"B1 "}`
+- **WHEN** `validate` runs
+- **THEN** it throws a 400 whose message ends with `.beaconId ist doppelt vorhanden.` and names `elements[1]`
+
+#### Scenario: beaconCode is the same beacon as beaconId
+- **GIVEN** a layout with the beacons `{beaconId:"B1"}` and `{beaconCode:"B1"}`
+- **WHEN** `validate` runs
+- **THEN** it throws a 400 whose message ends with `.beaconId ist doppelt vorhanden.`
+
+#### Scenario: Blank beaconId falls back to beaconCode
+- **GIVEN** a layout with the beacons `{beaconId:"  ", beaconCode:"B1"}` and `{beaconCode:"B1"}`
+- **WHEN** `validate` runs
+- **THEN** it is rejected with `.beaconId ist doppelt vorhanden.`
+
+#### Scenario: identityKey fallback
+- **GIVEN** a layout with `{beaconId:"<uuid32>:1:1"}` and `{identityKey:"<uuid32>:1:1"}`
+- **WHEN** `validate` runs
+- **THEN** it is rejected with `.beaconId ist doppelt vorhanden.`
+
+#### Scenario: Case differs
+- **GIVEN** a layout with `{beaconId:"B1"}` and `{beaconId:"b1"}`
+- **WHEN** `validate` runs
+- **THEN** it is accepted, as the registry compares case-sensitively
+
+#### Scenario: Only the first resolved key counts
+- **GIVEN** a layout with `{beaconId:"B1", beaconCode:"X"}` and `{beaconCode:"X"}`
+- **WHEN** `validate` runs
+- **THEN** it is accepted
+
+#### Scenario: Format error wins over alias duplicate
+- **GIVEN** a layout with `{beaconId:"B1"}` and `{beaconId:"B1 ", major:1}` (major without minor)
+- **WHEN** `validate` runs
+- **THEN** the message is `elements[1] benoetigt Major und Minor gemeinsam.`, not the alias message, because the alias check runs after every other check of the element
+
+#### Scenario: Existing rejections keep their message
+- **GIVEN** two beacons with the same `identityKey`, or the same `beaconId` string, or the same uuid, major and minor under different ids
+- **WHEN** `validate` runs
+- **THEN** the message is the one it was before (`.identityKey ist doppelt vorhanden.` or `.beaconId ist doppelt vorhanden.`)
+
+#### Scenario: Parity fixture carries the rule
+- **GIVEN** the five new cases in `layout-document-parity.json`
+- **WHEN** `LayoutDocumentParityTest` and `test_layout_parity.py` run
+- **THEN** the backend rejects the alias cases with the literal of message `beacon-id-duplicate`, the Python copy accepts them under divergence `D-01` (not stale), and both sides accept the two control cases
+
+#### Scenario: Generator layouts contain no beacon
+- **GIVEN** the five committed `tools/sim-lab/storegen/fixtures/*.layout.json`
+- **WHEN** the parity pytest inspects their elements
+- **THEN** none has type `beacon` or a `beaconId`, `beaconCode` or `identityKey` key, and the backend still accepts all five
+
+### Requirement: Legacy global layout writes require the admin role
+The backend SHALL accept `POST /api/layout/current` only from authenticated users with the `admin` role, SHALL keep `GET /api/layout/current`, `GET /api/layout/history`, and `GET /api/layout/versions/{layoutId}` anonymous, and SHALL record the saving admin in the audit log.
+
+#### Scenario: Admin saves the legacy layout
+- **GIVEN** an admin uses the editor in legacy mode
+- **WHEN** they save the layout
+- **THEN** the backend stores a new history entry and returns its `layoutId` and `savedAt`
+
+#### Scenario: Store manager saves the legacy layout
+- **GIVEN** a store manager uses the editor in legacy mode
+- **WHEN** they save the layout
+- **THEN** the backend responds with HTTP 403 and the editor shows the permission error
+
+#### Scenario: iOS loads the default layout
+- **GIVEN** no session
+- **WHEN** the iOS app requests `GET /api/layout/current`
+- **THEN** the layout is returned
+
+### Requirement: Editor commands preserve recoverable layout state
+The layout editor SHALL record create, move, resize, rotate, delete, beacon selection, and inspector edits as reversible commands within an editing session. Saving, publishing, or reloading SHALL expose whether unsaved changes remain.
+
+#### Scenario: User reverses a move
+- **WHEN** a user moves a shelf and invokes undo followed by redo
+- **THEN** its coordinates return to the prior values and then to the moved values without changing unrelated elements or the persisted active layout
+
+#### Scenario: User leaves with unsaved changes
+- **WHEN** a user navigates away from a modified draft
+- **THEN** the editor warns that the current session contains unsaved changes and allows the user to stay
+
+### Requirement: Layout publication is separate from draft work
+The editor and backend SHALL distinguish saved draft versions from the active mobile version. Publishing SHALL require a validation result and confirmation. Mobile current-layout reads SHALL return only the active version or the documented fallback.
+
+#### Scenario: Draft is saved when an active layout exists
+- **GIVEN** a store has an active layout version
+- **WHEN** staff saves a draft for that store
+- **THEN** the draft is retrievable in the admin version list and the mobile current-layout response remains the previous active version
+
+#### Scenario: First layout is saved as draft
+- **GIVEN** a store has no active layout version
+- **WHEN** staff saves its first layout as draft
+- **THEN** the draft is retrievable by authorized staff and anonymous mobile current-layout reads continue to use the documented no-active-layout behavior
+
+#### Scenario: Draft is published
+- **WHEN** authorized staff publish a draft with no blocking validation errors and confirm the action
+- **THEN** exactly that version becomes active, the former active version is retained in history, and mobile current-layout reads return the published content
+
+#### Scenario: Historical store version is restored without altering its content
+- **GIVEN** a store has an archived layout version and a different active version
+- **WHEN** authorized staff open the archived version and confirm its reactivation without making an edit
+- **THEN** exactly that archived version becomes active, the former active version remains in history, and mobile current-layout reads return the restored content
+
+#### Scenario: Historical global layout is republished unchanged
+- **GIVEN** an admin opens a prior global layout version
+- **WHEN** the admin confirms publication without making an edit
+- **THEN** a new global version containing that layout becomes current and is visible to mobile readers
+
+#### Scenario: Global layout history exceeds a single search page
+- **GIVEN** more global layout versions exist than one OpenSearch result page
+- **WHEN** an admin publishes another global layout and opens recent history
+- **THEN** the newly published version appears in newest-first order within the requested limit
+
+#### Scenario: Admin loads older global layout versions
+- **GIVEN** global layout history contains more than twelve versions
+- **WHEN** an admin requests additional versions from the history panel
+- **THEN** older versions become selectable while the newest versions remain visible
+
+#### Scenario: History loading is retried during an edit
+- **GIVEN** the store or global editor has unsaved changes and its version-history request fails
+- **WHEN** the user retries the history request
+- **THEN** the version list loads without replacing or saving the unsaved layout
+
+### Requirement: Layout validation identifies actionable map problems
+Validation SHALL distinguish blocking errors from warnings and SHALL identify the affected element or map context for out-of-bounds geometry, missing entrance, duplicate or unassigned beacons, invalid shelf metadata, and unreachable product targets where routing data is available.
+
+#### Scenario: Invalid beacon placement is found
+- **WHEN** a store layout contains an unassigned or duplicate beacon
+- **THEN** validation identifies each affected element, prevents publish while the blocking problem remains, and allows the user to select it in the editor
+
+#### Scenario: Direct store publication with an unassigned beacon is rejected
+- **GIVEN** a store has no active assignment for a beacon placed in a saved layout
+- **WHEN** an API client attempts immediate publication or activation of that layout
+- **THEN** the backend rejects the publication and leaves the prior active layout unchanged
+
+#### Scenario: Historical element IDs are repaired before publication
+- **GIVEN** a saved draft contains string or missing element IDs
+- **WHEN** staff opens it in the editor and repairs its IDs
+- **THEN** every element receives a unique positive JSON integer that the iOS client can decode, the change is undoable, and the draft can be saved
+
+#### Scenario: Published layouts require mobile-compatible IDs
+- **WHEN** an API client publishes a global layout or activates a store layout containing a string, missing, or unsafe element ID
+- **THEN** publication is rejected before replacing the active layout, while the same historical content remains saveable as a draft
+
+#### Scenario: Shelf addresses stay unique for product routing
+- **GIVEN** two shelves share a category and section or a shelf has only a bare category code
+- **WHEN** staff assigns shelf sections
+- **THEN** the editor preserves valid unique sections, assigns the remaining sections by map position, and records one undoable change
+
+#### Scenario: Shelf category is chosen from the catalog
+- **WHEN** staff selects an existing catalog category for a shelf
+- **THEN** the editor assigns the first free section for that category, allows undo, and keeps manual code entry available if the catalog request fails
+
+#### Scenario: Product positions lack a navigable shelf address
+- **WHEN** a shelf has product positions or a layout code without a valid category and section
+- **THEN** validation blocks publication and explains that customer and mobile routes require the shelf address
+
+#### Scenario: Shelf layout code points to another shelf address
+- **GIVEN** a shelf has category and section `310/1`
+- **WHEN** its explicit layout code begins with another category or section, such as `525/2/1/1`
+- **THEN** the editor blocks publication and both store activation and global publication reject the document while an existing draft remains editable
+
+#### Scenario: Direct publication cannot bypass the shelf address check
+- **GIVEN** a shelf has category and section `310/1` but its meter is `2`, another shelf uses `310/1`, or its address has a leading zero
+- **WHEN** an API client publishes or activates the layout without an explicit shelf layout code
+- **THEN** the backend rejects publication before replacing the public version, while a saved draft remains editable
+
+### Requirement: Editor supports multi-selection
+The layout editor SHALL let the user select several elements at once: Shift, Ctrl or Cmd + click toggles an element on the canvas and in the element list, a drag on empty canvas with the select tool selects every element whose bounds intersect the dragged rectangle (extending the selection when a modifier key is held), Ctrl/Cmd+A selects all elements and Escape clears the selection. Locked elements SHALL be selectable. With exactly one selected element the editor SHALL show the existing inspector and resize and rotate handles; with two or more it SHALL show the number of selected elements and the group actions instead. Selection changes SHALL NOT create undo steps.
+
+#### Scenario: Toggle with modifier key
+- **GIVEN** a layout with three shelves and shelf A selected
+- **WHEN** the user Shift-clicks shelf B and then Shift-clicks shelf A
+- **THEN** after the first click A and B are selected and the panel shows "2 Elemente ausgewählt"; after the second click only B is selected and the single-element inspector is shown
+
+#### Scenario: Rubber-band selection
+- **GIVEN** a layout with shelves inside and outside a rectangle on the canvas
+- **WHEN** the user drags the rectangle with the select tool on empty canvas
+- **THEN** exactly the elements whose bounds intersect the rectangle are selected and the history is unchanged
+
+#### Scenario: Plain click on background
+- **GIVEN** two selected elements
+- **WHEN** the user clicks empty canvas without dragging and without a modifier key
+- **THEN** the selection is empty
+
+#### Scenario: Locked element in selection
+- **GIVEN** a locked and an unlocked shelf
+- **WHEN** the user selects both
+- **THEN** both appear selected and no resize or rotate handle is shown
+
+### Requirement: Editor applies group operations as single undo steps
+With a selection of one or more elements the layout editor SHALL support moving the selection by pointer drag and by arrow keys (1 m, 10 m with Shift), aligning two or more elements to the left, horizontal centre, right, top, vertical centre or bottom edge of the union of their bounds, and deleting the selection after one confirmation. Moving SHALL keep the relative positions of the elements, SHALL snap the movement delta when snapping is on and SHALL stop at the grid boundary for the whole group. Locked elements SHALL NOT be moved, aligned or deleted but SHALL count as reference for alignment. Each operation SHALL be one undo step, and an operation that changes nothing SHALL NOT create an undo step.
+
+#### Scenario: Group move keeps shape
+- **GIVEN** shelves A at (2, 2) and B at (6, 2), both 3 × 1 m, selected, snapping on
+- **WHEN** the user presses the right arrow once
+- **THEN** A is at (3, 2) and B at (7, 2) and one undo restores both
+
+#### Scenario: Group stops at the boundary
+- **GIVEN** a 20 × 20 m grid, shelf A at (0, 5) and shelf B at (16, 5), both 4 × 1 m, selected
+- **WHEN** the user moves the selection 3 m to the right
+- **THEN** B is at x = 16 (its right edge is at 20), A stays at x = 0 and the distance between them is unchanged
+
+#### Scenario: Align left
+- **GIVEN** shelves at x = 2, 5 and 9 selected
+- **WHEN** the user chooses "Links ausrichten"
+- **THEN** all three have the left edge of the leftmost shelf (x = 2), their y positions and sizes are unchanged, and one undo restores the previous x values
+
+#### Scenario: Locked element is a reference only
+- **GIVEN** a locked shelf at x = 4 and an unlocked shelf at x = 9 selected
+- **WHEN** the user chooses "Links ausrichten"
+- **THEN** the unlocked shelf moves to x = 4 and the locked shelf is unchanged
+
+#### Scenario: Nothing to change
+- **GIVEN** two shelves with equal x selected
+- **WHEN** the user chooses "Links ausrichten"
+- **THEN** the history length is unchanged
+
+#### Scenario: Group delete
+- **GIVEN** three selected shelves, one of them locked
+- **WHEN** the user presses Delete and confirms once
+- **THEN** the two unlocked shelves are removed in one undo step and the locked shelf and its selection remain
+
+### Requirement: Editor copies and pastes elements without creating invalid duplicates
+The layout editor SHALL provide copy, paste and duplicate for the selection (keyboard shortcuts Ctrl/Cmd+C, Ctrl/Cmd+V, Ctrl/Cmd+D for two or more selected elements, and buttons). Copies SHALL get new unique numeric element ids, be unlocked and be offset by 1 m per paste of the same clipboard, kept inside the grid as a group. Copies of QR anchors SHALL get the next free `A<n>` anchor id. Copies of shelves SHALL NOT keep `layoutCode` or `productPositions`, and a copied shelf with a category code SHALL get the lowest unused section of that code in `category` (`CODE/SECTION`) and `meter`. Beacons SHALL NOT be copied and the editor SHALL tell the user how many were skipped. A paste SHALL be one undo step and SHALL select the pasted elements. The clipboard SHALL exist only inside the editor session and SHALL NOT use the system clipboard.
+
+#### Scenario: Paste a shelf row
+- **GIVEN** shelves `510/1`, `510/2` and `510/3` selected and copied, and no other shelf with code 510
+- **WHEN** the user pastes once
+- **THEN** three new shelves exist with categories `510/4`, `510/5` and `510/6` and the same `meter` numbers, positions offset by (1, 1), the pasted shelves are selected, the validation shows no `shelf-address-duplicate`, and one undo removes all three
+
+#### Scenario: Product bindings are not copied
+- **GIVEN** a selected shelf with `layoutCode` `510/1/2/1` and `productPositions` `["510/1/2/1"]`
+- **WHEN** the user copies and pastes it
+- **THEN** the copy has neither `layoutCode` nor `productPositions` and the original keeps both
+
+#### Scenario: Anchors keep unique ids
+- **GIVEN** a selected QR anchor with `anchorId` `A1` and an existing `A2`
+- **WHEN** the user duplicates the selection together with a shelf
+- **THEN** the copied anchor has `anchorId` `A3` and the validation shows no `anchor-duplicate`
+
+#### Scenario: Beacons are skipped
+- **GIVEN** a selection of two shelves and one beacon
+- **WHEN** the user copies and pastes
+- **THEN** two shelves are added, no beacon is added and the message states that 1 beacon was not copied
+
+#### Scenario: Element limit
+- **GIVEN** a layout with 4 999 elements and a selection of two shelves
+- **WHEN** the user pastes
+- **THEN** the document is unchanged and the message states the limit of 5000 elements
+
+#### Scenario: Group at the border
+- **GIVEN** a selection whose bounds touch the right and bottom grid edge
+- **WHEN** the user pastes
+- **THEN** the copied group lies completely inside the grid with its original relative positions
+
+### Requirement: Editor inserts numbered shelf rows from templates
+The layout editor SHALL offer the templates "Gondel (zweiseitig)" (two back-to-back rows of `shelf`), "Wandregal" (one row of `shelf`) and "Kühlregal" (one row of `cooler`) with the parameters module count, module length (0.5 to 10 m), depth (0.5 to 3 m), orientation (horizontal or vertical), optional category code (1 to 4 digits, first digit not 0) and optional first section. Inserting SHALL create all modules as adjacent axis-aligned elements in one undo step, centred on the visible canvas and kept inside the grid, and SHALL select them. At most 60 elements SHALL be created per insertion. For `shelf` templates with a category code every module SHALL get `category` `CODE/SECTION` and `meter` with consecutive unused sections, starting at the first section or at the lowest unused section of that code, and skipping sections already used by shelves of the same code. Without a category code no `category` or `meter` SHALL be written. The cooler template SHALL NOT write `category` or `meter`. Invalid parameters or a footprint larger than the grid SHALL leave the document unchanged and show a German message. The template defaults SHALL be documented as editor defaults and not as store measurements.
+
+#### Scenario: Wall shelf with numbering
+- **GIVEN** an empty 40 × 60 m layout and the Wandregal template with count 4, length 3, depth 1, horizontal, code 510, first section empty
+- **WHEN** the user inserts it
+- **THEN** four `shelf` elements 3 × 1 m are adjacent along x (x increasing by 3, same y), their categories are `510/1` to `510/4` with `meter` 1 to 4, rotation is 0, and one undo removes all four
+
+#### Scenario: Gondola numbering across both sides
+- **GIVEN** the Gondel template with count 3, length 3, depth 1, horizontal, code 520, first section 5
+- **WHEN** the user inserts it
+- **THEN** six shelves exist: row 0 has sections `520/5`, `520/6`, `520/7` and row 1, directly below (y increased by 1), has `520/8`, `520/9`, `520/10`
+
+#### Scenario: Used sections are skipped
+- **GIVEN** a layout with shelves `510/2` and `510/3` and the Wandregal template with count 3, code 510, first section empty
+- **WHEN** the user inserts it
+- **THEN** the new shelves have `510/1`, `510/4` and `510/5`
+
+#### Scenario: Vertical orientation
+- **WHEN** a vertical Wandregal with count 2, length 3, depth 1 is inserted
+- **THEN** the modules are 1 m wide and 3 m high, stacked along y, rotation 0
+
+#### Scenario: Cooler has no address
+- **WHEN** the Kühlregal template with code 510 is inserted
+- **THEN** the elements have type `cooler` and no `category` or `meter`
+
+#### Scenario: Footprint does not fit
+- **GIVEN** a 15 × 20 m grid and count 8, length 3 (24 m)
+- **WHEN** the user inserts the horizontal template
+- **THEN** the document is unchanged and the message says that the row does not fit in the layout
+
+#### Scenario: Invalid category code
+- **WHEN** the code is `0510` or `12345` or `abc`
+- **THEN** the insert is rejected with a message and the document is unchanged
+
+### Requirement: Group editing keeps the persisted layout contract
+Selection state, clipboard contents and template parameters SHALL NOT be written to the layout JSON. Documents produced by group operations and templates SHALL contain only the element fields that the editor writes today, in store mode and in legacy/global mode, and SHALL remain compatible with the existing backend validation and the iOS layout decoder.
+
+#### Scenario: Saved document
+- **GIVEN** a layout edited with group move, paste and a template insertion
+- **WHEN** the user saves a draft
+- **THEN** the request body contains `shopName`, `gridSize` and `elements` with the usual element keys, no key named `selectedIds`, `clipboard` or `template`, and every `id` is a positive safe integer
+
+#### Scenario: Legacy mode
+- **GIVEN** the editor in legacy/global mode
+- **WHEN** the user pastes a selection that contains no beacons
+- **THEN** the behaviour and the saved format are the same as in store mode, and legacy beacon numbering `Indooro<n>` is unchanged
+
+### Requirement: Editor previews the route between two points of the draft
+The layout editor in store mode SHALL offer a read-only route preview, off by default, that draws the route between a chosen start and a chosen end on the open draft. The route SHALL be computed on the walkable grid of the spatial model (`spatial-store-model`) with the search rule of the mobile app: 4-neighbour moves of cost 1.0 per cell, a turn penalty of 1.5 for every change of direction, the heuristic of straight-line distance, and ties decided by total estimate, then cost so far, then node id, then direction. The preview SHALL show the route as a path through cell centres with the markers "A" (start) and "B" (end), its length in metres (number of steps) and its number of turns. The preview SHALL NOT change the layout document, the undo history or the dirty state, and SHALL NOT be shown in legacy (global) mode.
+
+#### Scenario: Route around a shelf block
+- **GIVEN** a draft with a shelf block between the entrance and a target shelf, and a free aisle around the block
+- **WHEN** the operator enables the preview and chooses the entrance as start and the target shelf as end
+- **THEN** the editor draws a path that avoids every blocked cell and shows its length and number of turns
+
+#### Scenario: Preview does not touch the draft
+- **GIVEN** an unmodified draft
+- **WHEN** the operator enables the preview and picks start and end
+- **THEN** the draft stays unmodified, undo is not available and saving is not offered as changed
+
+#### Scenario: Same rule as the app on a tie
+- **GIVEN** an open room where several shortest paths with the same turn count exist
+- **WHEN** the route is computed twice on the same input, once with the elements in reverse order
+- **THEN** both runs return the same path
+
+### Requirement: Route endpoints are entrances, targets or clicked points
+A start or end SHALL be one of: an entrance element (its entrance cell), a target element (its access cell as defined by the spatial model), or a point picked on the canvas (snapped to the nearest walkable cell centre, ties to the smaller node id, accepted only within 2.0 m). The operator SHALL be able to choose entrance and target endpoints from a list without a pointer. When the cell of an endpoint does not exist, the preview SHALL name the reason in German instead of drawing a route: the entrance is not on walkable ground, the element has no walkable access, or no walkable area is near the picked point. When an endpoint element is deleted from the draft, the endpoint SHALL be cleared and the panel SHALL say so. With several entrances the operator SHALL choose; with exactly one entrance it SHALL be the default start.
+
+#### Scenario: Keyboard-only selection
+- **GIVEN** the preview is enabled and the pointer is not used
+- **WHEN** the operator chooses a start and an end from the lists in the panel
+- **THEN** the route is computed and the result line is announced
+
+#### Scenario: Picked point far from walkable cells
+- **GIVEN** a draft with a large wall area
+- **WHEN** the operator picks a point more than 2.0 m from any walkable cell centre
+- **THEN** no route is drawn and the panel says that no walkable area is near
+
+#### Scenario: Endpoint element deleted
+- **GIVEN** the end is a shelf
+- **WHEN** the operator deletes that shelf
+- **THEN** the end is cleared, the route disappears and the panel says that the end element no longer exists
+
+### Requirement: Missing routes are stated explicitly
+When no walkable path exists between the two cells, the preview SHALL show "Kein Weg zwischen A und B" with a hint on blocked aisles and SHALL NOT draw any path. When start and end are in the same cell the preview SHALL state that and draw no path. When the analysis does not run (layout above the cell limit of the reachability analysis, worker failure) the preview SHALL say "Route nicht berechnet" or "Routenvorschau nicht verfügbar" and SHALL NOT claim that no route exists.
+
+#### Scenario: Target walled in
+- **GIVEN** a target shelf enclosed by walls and other shelves
+- **WHEN** it is chosen as the end
+- **THEN** the panel shows "Kein Weg zwischen A und B" and no path is drawn
+
+#### Scenario: Layout above the limit
+- **GIVEN** a layout whose grid exceeds the limit of the reachability analysis
+- **WHEN** the preview is enabled
+- **THEN** the panel shows "Route nicht berechnet" and does not show "Kein Weg"
+
+### Requirement: Targets that cannot be reached from the start are listed
+The preview SHALL list the target elements whose access cell is missing or lies in a different connected region than the start cell, with label and layout code, and SHALL mark them on the canvas with a dashed outline. The list SHALL be distinguishable without colour. The list SHALL be empty with the text "Alle Ziele erreichbar" when every target is reachable from the start. This list SHALL NOT change readiness findings.
+
+#### Scenario: Region cut off by a wall
+- **GIVEN** a wall that splits the floor and two target shelves behind it
+- **WHEN** the start is the entrance on the other side
+- **THEN** both shelves are listed as "nicht erreichbar" and outlined dashed
+
+#### Scenario: Everything reachable
+- **GIVEN** the demo layout with an open aisle system
+- **WHEN** the start is its entrance
+- **THEN** the panel shows "Alle Ziele erreichbar"
+
+### Requirement: The preview follows the draft and is never stale
+The shown route and list SHALL always belong to the current elements (including a drag in progress) and the current endpoints. While a new result is computed, the old path SHALL NOT be displayed as current; the panel SHALL show "wird berechnet". Large layouts SHALL be computed off the main thread with at most one request in flight, and replies for superseded inputs SHALL be dropped.
+
+#### Scenario: Closing the aisle
+- **GIVEN** a route through an aisle is shown
+- **WHEN** the operator moves a shelf so that the aisle is closed
+- **THEN** the old path disappears and either a new path or "Kein Weg zwischen A und B" is shown for the new geometry
+
+#### Scenario: Fast drag
+- **GIVEN** a large layout
+- **WHEN** the operator drags an element and several inputs follow quickly
+- **THEN** only the result for the last input is shown
+
+### Requirement: The route rule is checked by a shared fixture
+The repository SHALL contain `admin-ui/src/editor/fixtures/route-preview-vectors.json` with the schema name `indooro-route-preview-vectors/1`, at least eight hand-derived cases (open room straight and diagonal, detour, one-cell gap, enclosed target, same cell, start on a blocked cell, a tie), each with expected status, length, turns, cost, and a path only where the minimum-cost path is unique. The TypeScript module SHALL pass every case in `npm test`. A rule change SHALL change the fixture and the module together.
+
+#### Scenario: Fixture runs in CI
+- **GIVEN** the merged change
+- **WHEN** `npm test` runs in `admin-ui`
+- **THEN** every case of the fixture passes
+
+#### Scenario: Wrong expectation fails
+- **GIVEN** a changed turn penalty in the module
+- **WHEN** `npm test` runs
+- **THEN** at least one case fails and names its id
+
+### Requirement: Editor keeps unsaved changes in a local draft
+The layout editor SHALL keep the unsaved layout document in the browser's `localStorage` under a key that contains
+the editor scope (the store id, or `legacy` for the global layout editor) while the document differs from the last
+saved one, SHALL write it no later than 1.5 seconds after the last change and immediately when the page is hidden
+or closed, and SHALL remove it when the document equals the saved one. The local draft SHALL contain only the
+layout document, the time of writing and a signature of the document the editor was loaded with. The editor SHALL
+NOT send the local draft to the server.
+
+#### Scenario: Edit is written after the debounce
+- **GIVEN** the editor is open for store `store-1` with a saved layout
+- **WHEN** the operator moves a shelf and waits 2 seconds
+- **THEN** `localStorage` holds exactly one record under the store-1 key whose document contains the moved shelf
+- **AND** the header shows "Lokal gesichert" with the time of the write
+
+#### Scenario: Saving removes the local draft
+- **GIVEN** a local draft exists for the open store
+- **WHEN** the operator presses "Entwurf speichern" and the server confirms
+- **THEN** the record is removed and the header shows "Gespeichert"
+
+#### Scenario: Undo back to the saved state removes the local draft
+- **GIVEN** the operator moved a shelf and a local draft exists
+- **WHEN** the operator undoes the move so that the document equals the saved one
+- **THEN** the record is removed
+
+#### Scenario: Page is hidden before the debounce elapsed
+- **GIVEN** the operator changed a label less than 1.5 seconds ago
+- **WHEN** the page becomes hidden or is closed
+- **THEN** the record already contains the changed label
+
+### Requirement: Editor offers to restore a local draft after a reload
+The layout editor SHALL show a non-modal notice with the time of the draft and the actions "Wiederherstellen" and
+"Verwerfen" when it opens and a valid local draft for its scope exists whose document differs from the loaded
+document, and SHALL NOT change the document, write, or remove the record until the operator chooses. Restoring
+SHALL replace the document as one undoable step, SHALL leave the editor in the unsaved state and SHALL NOT call the
+API. Discarding SHALL remove the record. A record whose document equals the loaded document, is older than 30 days,
+has an unknown format or fails the import validation SHALL be removed without a notice.
+
+#### Scenario: Restore after reload
+- **GIVEN** the operator moved a shelf, waited for the local write and reloaded the page
+- **WHEN** the editor has loaded
+- **THEN** the notice "Nicht gespeicherte Änderungen vom" with the time is shown and the shelf is still at its saved position
+- **WHEN** the operator presses "Wiederherstellen"
+- **THEN** the shelf is at the moved position, the header shows "Ungespeicherte Änderungen", no layout save request was sent and "Rückgängig" restores the saved position
+
+#### Scenario: Discard
+- **GIVEN** the restore notice is shown
+- **WHEN** the operator presses "Verwerfen"
+- **THEN** the notice disappears, the record is removed and the document is unchanged
+
+#### Scenario: Nothing is overwritten while the notice is pending
+- **GIVEN** the restore notice is shown and the operator has not decided
+- **WHEN** the operator edits an element
+- **THEN** the stored record still holds the older draft until the operator restores or discards it
+
+#### Scenario: Server version changed since the draft
+- **GIVEN** a local draft whose base signature differs from the signature of the loaded document
+- **WHEN** the notice is shown
+- **THEN** it also states that the saved version changed since the draft was written
+
+#### Scenario: Expired or corrupt record
+- **GIVEN** a record older than 30 days, or a record whose JSON is invalid, or whose document has a grid size of 0
+- **WHEN** the editor opens
+- **THEN** no notice is shown and the record is removed
+
+### Requirement: Editor works when local storage is unavailable
+The editor SHALL keep working with the same behaviour as before this requirement when `localStorage` cannot be read
+or written (blocked, private window, quota exceeded) or when the serialized local draft exceeds 2,000,000
+characters, and SHALL show a short status text instead ("Lokale Sicherung nicht verfügbar" or "Lokale Sicherung zu
+groß"). A thrown storage error SHALL NOT surface as an unhandled error or block saving, undo or redo.
+
+#### Scenario: Blocked storage
+- **GIVEN** `localStorage` throws on every access
+- **WHEN** the operator opens the editor and moves a shelf
+- **THEN** editing, undo, redo and "Entwurf speichern" work and the header shows "Lokale Sicherung nicht verfügbar"
+
+#### Scenario: Oversized document
+- **GIVEN** a document whose serialized local draft is longer than 2,000,000 characters
+- **WHEN** the operator makes a change
+- **THEN** no record is written and the header shows "Lokale Sicherung zu groß"
+
+### Requirement: Discarding changes on purpose removes the local draft
+When the operator confirms the "Ungespeicherte Änderungen verwerfen?" prompt of the "Zurück" action, the editor SHALL
+remove the local draft of its scope before leaving.
+
+#### Scenario: Leave and discard
+- **GIVEN** unsaved changes and a local draft
+- **WHEN** the operator presses "Zurück" and confirms
+- **THEN** the record is removed and the next editor load shows no restore notice
+
+### Requirement: Imported layouts are saved only as drafts
+`POST /api/stores/{storeId}/layout/versions` SHALL accept the optional field `importSource` (`kind` one of `SVG` or `RASTER_TRACE`, with `PDF` allowed only once the optional later stage is implemented; `fileName` at most 150 characters; `sha256` 64 hexadecimal characters; `proposalCount` and `acceptedCount` non-negative integers). When `importSource` is present the server SHALL reject `activate` null or true with HTTP 400, SHALL store the version as DRAFT, SHALL NOT archive or change the active version, and SHALL write an audit entry that states the import source. A malformed `importSource` SHALL be answered with HTTP 400 and nothing SHALL be stored. Requests without `importSource` SHALL behave as before.
+
+#### Scenario: Activation attempt with import source
+- **GIVEN** a store without an active layout
+- **WHEN** a client saves a layout with `importSource` and `activate` omitted
+- **THEN** the response is HTTP 400 and no version is created
+
+#### Scenario: Draft with import source
+- **GIVEN** a store with an active version 3
+- **WHEN** a client saves with `importSource` and `activate=false`
+- **THEN** version 4 is created as DRAFT, version 3 stays ACTIVE and the audit log names file name and SHA-256
+
+#### Scenario: Legacy client
+- **WHEN** a client saves without `importSource` and with `activate` omitted for a store without active layout
+- **THEN** the version is activated as before
+
+### Requirement: Every layout publication is recorded
+The system SHALL append one publication record for each activation of a store layout version that changes which version is ACTIVE, whether it happens through `POST /api/stores/{storeId}/layout/versions/{layoutId}/activate` or through a save with an effective activation. A record SHALL contain the store, the activated version id and number, the replaced ACTIVE version id and number (null when there was none), the kind `PUBLISH` or `ROLLBACK`, an optional note of at most 500 characters, the acting role and label and the time. The kind SHALL be `ROLLBACK` when the activated version had status ARCHIVED before the call and `PUBLISH` otherwise. Records SHALL NOT be updated or deleted by the application. The record SHALL be written in the same transaction as the status change.
+
+#### Scenario: First publish of a draft
+- **GIVEN** a store with ACTIVE version 3 and DRAFT version 4
+- **WHEN** an authorised admin activates version 4 with the note "Regal 7 verschoben"
+- **THEN** version 4 is ACTIVE, version 3 is ARCHIVED, and one record exists with kind `PUBLISH`, version 4, replaced version 3, the note and the actor
+
+#### Scenario: Rollback
+- **GIVEN** ACTIVE version 4 and ARCHIVED version 3
+- **WHEN** an authorised admin activates version 3
+- **THEN** one record exists with kind `ROLLBACK`, version 3, replaced version 4
+
+#### Scenario: Save with activation is recorded
+- **WHEN** a layout is saved with `activate` true over an ACTIVE version 2
+- **THEN** a record of kind `PUBLISH` exists for the new version with replaced version 2 and the change note as note
+
+#### Scenario: Failed activation writes nothing
+- **GIVEN** a draft that fails the activation validation
+- **WHEN** it is activated
+- **THEN** the request answers 400, no record is written and the ACTIVE version is unchanged
+
+### Requirement: Publishing can require that the live version is still the one the editor saw
+The activate operation SHALL accept an optional request body with `expectedActiveLayoutId` and `note`. When `expectedActiveLayoutId` is present and differs from the id of the store's current ACTIVE version, or the store has no ACTIVE version, the system SHALL answer HTTP 409 with an error text starting `PUBLISH_BASE_CONFLICT:` and SHALL NOT change any version or write any record. When the body or the field is absent the system SHALL not perform this check. A `note` longer than 500 characters SHALL be rejected with HTTP 400.
+
+#### Scenario: Stale editor
+- **GIVEN** an editor loaded when version 3 was ACTIVE, and another admin has since published version 4
+- **WHEN** the first editor activates its draft with `expectedActiveLayoutId` of version 3
+- **THEN** the answer is 409 `PUBLISH_BASE_CONFLICT`, version 4 stays ACTIVE and no record is written
+
+#### Scenario: Matching precondition
+- **WHEN** the activate call carries the id of the current ACTIVE version
+- **THEN** the activation succeeds
+
+#### Scenario: Legacy call without body
+- **WHEN** a client activates a version with no request body
+- **THEN** the activation behaves as before this change
+
+#### Scenario: Note too long
+- **WHEN** the note has 501 characters
+- **THEN** the answer is 400 and nothing is written
+
+### Requirement: Activating the active version changes nothing
+Activating a version that is already ACTIVE SHALL answer HTTP 200 with that version, SHALL NOT change `activatedAt`, SHALL NOT write a publication record or an audit entry, and SHALL NOT evaluate `expectedActiveLayoutId`. The mobile layout ETag of the store SHALL remain unchanged by such a call.
+
+#### Scenario: Double click
+- **GIVEN** version 4 is ACTIVE since 10:00
+- **WHEN** an authorised admin activates version 4 again
+- **THEN** the answer is 200, `activatedAt` is still 10:00, the number of publication records is unchanged, and `GET /api/mobile/stores/{storeId}/layout/current` returns the same ETag as before
+
+### Requirement: The publication history can be listed
+`GET /api/stores/{storeId}/layout/publications` SHALL return the publication records of the store, newest first, limited by the optional `limit` parameter (default 50, at most 200, values below 1 treated as 1), for the roles `admin`, `region-manager` and `store-manager` with access to the store. It SHALL answer 403 outside the caller's store scope and 404 for an unknown store. A store without records SHALL get an empty list.
+
+#### Scenario: Newest first with limit
+- **GIVEN** three records
+- **WHEN** the list is requested with `limit=2`
+- **THEN** the two newest records are returned, newest first
+
+#### Scenario: Other store
+- **WHEN** a store manager requests the publications of a store outside their assignment
+- **THEN** the answer is 403 and the repository is not read
+
+### Requirement: The mobile layout reflects only the active version
+The mobile layout read for a store SHALL be derived from the ACTIVE version only. Saving a draft, restoring a version as draft or listing versions SHALL NOT change the mobile layout response or its ETag.
+
+#### Scenario: Draft save does not leak
+- **GIVEN** an ACTIVE version and the mobile layout response with its ETag
+- **WHEN** a DRAFT version is saved for the same store
+- **THEN** the mobile layout response and ETag are identical to before
+
+### Requirement: The editor shows the publication history and sends the publish precondition
+The admin editor route SHALL send `expectedActiveLayoutId` (the id of the ACTIVE version it loaded, omitted when the store has none) and the optional note when it publishes or reactivates a version, SHALL show a German message asking for a reload when the answer is `PUBLISH_BASE_CONFLICT` while keeping unsaved editor content, and SHALL list the publication history with time, version, kind (Veröffentlicht or Zurückgerollt), actor, replaced version and note. The note input SHALL have a visible label.
+
+#### Scenario: Conflict message
+- **GIVEN** the publish call answers 409 `PUBLISH_BASE_CONFLICT`
+- **WHEN** the user publishes
+- **THEN** the page shows the reload hint and the editor content is unchanged
+
+#### Scenario: History panel
+- **GIVEN** two records
+- **WHEN** the editor route loads
+- **THEN** the panel "Veröffentlichungen" shows two rows, newest first, each with kind label and actor
+
+### Requirement: Layout version history shows author, note and size
+`GET /api/stores/{storeId}/layout/versions` SHALL return, for every version of the store ordered by version number descending, the existing summary fields and additionally `changeNote`, `createdByLabel`, `createdByRole` and `elementCount` (the number of entries in `layout.elements`, 0 when absent). The added fields SHALL be nullable in the contract and clients that ignore them SHALL keep working. The endpoint SHALL keep requiring a role of `admin`, `region-manager` or `store-manager` with access to the store.
+
+#### Scenario: Summary carries author and note
+- **GIVEN** a store with a DRAFT version 3 saved by "Max Muster" with change note "Regal 4 verschoben" and 12 elements
+- **WHEN** an authorised admin requests the version list
+- **THEN** the entry for version 3 contains `createdByLabel` "Max Muster", `changeNote` "Regal 4 verschoben" and `elementCount` 12
+
+#### Scenario: Version without note
+- **GIVEN** a version whose `changeNote` is null
+- **WHEN** the list is requested
+- **THEN** the entry has `changeNote` null and the request succeeds
+
+### Requirement: A layout version can be restored as a new draft
+`POST /api/stores/{storeId}/layout/versions/{layoutId}/restore` SHALL create a new version of the same store with status DRAFT, the next free version number, the layout document and layout name copied from the named version, and a change note that starts with `Wiederhergestellt aus Version N` (N is the source version number) followed by `: ` and the optional request `changeNote` when one is given. The request body is optional; `changeNote` SHALL be at most 1500 characters (HTTP 400 otherwise). The operation SHALL NOT modify any existing version, SHALL NOT change which version is ACTIVE, SHALL be allowed for DRAFT, ACTIVE and ARCHIVED sources, SHALL record the acting role and label, and SHALL write an audit entry for entity `LAYOUT` with action `RESTORE`. It SHALL answer HTTP 201 with the new version as `StoreLayoutResponse` and a `Location` header. It SHALL answer HTTP 404 when the version does not exist in that store, HTTP 403 outside the caller's store scope or role, and HTTP 400 without writing anything when the stored document no longer passes the basic layout document validation. It SHALL be serialised with other saves of the store.
+
+#### Scenario: Restore an archived version
+- **GIVEN** a store with ACTIVE version 5 and ARCHIVED version 2
+- **WHEN** an authorised admin restores version 2
+- **THEN** a new DRAFT version 6 exists with the layout of version 2, the change note "Wiederhergestellt aus Version 2", and version 5 is still ACTIVE and unchanged
+
+#### Scenario: Restore with a note
+- **WHEN** an authorised admin restores version 2 with `changeNote` "Rückbau nach Umbau"
+- **THEN** the new version's change note is "Wiederhergestellt aus Version 2: Rückbau nach Umbau"
+
+#### Scenario: Version of another store
+- **GIVEN** a version id that belongs to a different store
+- **WHEN** it is restored through the path of this store
+- **THEN** the response is HTTP 404 and no version is created
+
+#### Scenario: Caller without access
+- **WHEN** a store manager without access to the store calls restore
+- **THEN** the response is HTTP 403 and no version is created
+
+#### Scenario: Stored document fails validation
+- **GIVEN** a stored version whose document has no `elements` list
+- **WHEN** it is restored
+- **THEN** the response is HTTP 400 and the version count is unchanged
+
+#### Scenario: Audit entry
+- **WHEN** a restore succeeds
+- **THEN** the audit log contains an entry for entity `LAYOUT`, the new version id and action `RESTORE`
+
+### Requirement: Editor route offers history, comparison and restore
+The editor route SHALL list the store's versions with number, name, status, author, date, element count and change note, and SHALL offer for each version the actions open, restore as draft and compare. Restore SHALL ask for confirmation that names the source version and states that unsaved editor changes are lost and the active version stays unchanged, and on success SHALL open the new draft in the editor. Compare SHALL show the number and the first 20 ids of elements added, removed and changed between the chosen version and the active version (or the newest draft when no version is active), computed from the two stored documents by element `id`, and whether the grid size differs. Failures SHALL be shown as a message with `role="alert"`; the list SHALL stay usable.
+
+#### Scenario: Restore from the history panel
+- **GIVEN** the editor route with versions 1 to 4 listed
+- **WHEN** the user confirms "Als Entwurf wiederherstellen" on version 2
+- **THEN** the browser opens the editor for a new draft version 5 whose elements equal those of version 2
+
+#### Scenario: Restore declined
+- **WHEN** the user cancels the confirmation
+- **THEN** no request is sent and the list is unchanged
+
+#### Scenario: Restore fails
+- **GIVEN** the server answers 400 or 404 for the restore call
+- **WHEN** the user confirms
+- **THEN** an alert with the server message is shown and the version list remains visible
+
+#### Scenario: Compare with active version
+- **GIVEN** the active version has elements with ids 1 to 10 and version 3 has ids 2 to 11 with element 4 moved
+- **WHEN** the user compares version 3 with the active version
+- **THEN** the summary shows 1 added (11), 1 removed (1) and 1 changed (4)
+
+### Requirement: Layout version history is bounded per store when retention is configured
+When `indooro.retention.layout-versions-per-store` is an integer N greater than 0, the daily retention job SHALL delete, for every store, the layout versions that lie outside the newest N versions of that store (ordered by `version_no`), with these exceptions that SHALL never be deleted: the version with status ACTIVE, and every version referenced by a row of `layout_publications`. Versions of other stores SHALL NOT be affected. With the value 0 (default) the job SHALL NOT delete any layout version. The purge of one store SHALL run in its own transaction under the store lock that save, restore and publish use. No HTTP endpoint SHALL delete a layout version. Version numbers SHALL NOT be reused after a purge.
+
+#### Scenario: Old unpublished versions are deleted
+- **GIVEN** a store with versions 1 to 12, version 12 ACTIVE, none published through `layout_publications` except 12, and N = 5
+- **WHEN** the retention job runs
+- **THEN** versions 8 to 12 remain and versions 1 to 7 are deleted
+
+#### Scenario: Active version outside the newest N is kept
+- **GIVEN** a store with versions 1 to 10, version 2 ACTIVE (rolled back), and N = 3
+- **WHEN** the retention job runs
+- **THEN** versions 2, 8, 9 and 10 remain
+
+#### Scenario: Published version is kept
+- **GIVEN** a store with versions 1 to 10, a `layout_publications` row for version 3, version 10 ACTIVE and N = 2
+- **WHEN** the retention job runs
+- **THEN** versions 3, 9 and 10 remain and the publication row still references version 3
+
+#### Scenario: Fresh restore copy is kept
+- **GIVEN** a store with versions 1 to 10, version 10 a DRAFT created by restoring version 1, version 9 ACTIVE and N = 2
+- **WHEN** the retention job runs
+- **THEN** versions 9 and 10 remain and version 1 is deleted
+
+#### Scenario: Off by default
+- **GIVEN** no value configured and a store with 100 versions
+- **WHEN** the retention job runs
+- **THEN** all 100 versions remain
+
+#### Scenario: Other stores are not touched
+- **GIVEN** store A with 12 versions and store B with 3 versions and N = 5
+- **WHEN** the retention job runs
+- **THEN** store A keeps its newest 5 (plus protected ones) and store B keeps all 3
+
+#### Scenario: Next version number after a purge
+- **GIVEN** a purge removed versions 1 to 7 of a store whose newest version is 12
+- **WHEN** an admin saves a new version
+- **THEN** the new version has number 13
+
+#### Scenario: Purged version is not found
+- **GIVEN** version 3 of a store was purged
+- **WHEN** a client calls `GET /api/stores/{storeId}/layout/versions/{layoutId}` with its id
+- **THEN** the response is 404
+
+#### Scenario: Locked store is skipped
+- **GIVEN** the store lock of store A cannot be taken in time and store B has surplus versions
+- **WHEN** the retention job runs
+- **THEN** store B is purged, store A keeps all rows, and the step is recorded as `FAILED`
+
+#### Scenario: Second run changes nothing
+- **GIVEN** the job just purged a store
+- **WHEN** it runs again without new saves
+- **THEN** the step reports 0 changed rows
+
+### Requirement: Layout editor opens read-only for roles that cannot write
+The admin UI SHALL open the store layout editor in a read-only mode when the signed-in role is not allowed to change store data (`store-viewer`, and any unknown or missing role, by deny-by-default). In read-only mode the editor SHALL NOT start any gesture or keyboard action that changes the layout document, SHALL NOT offer save, publish, import, template, element creation, restore or underlay controls, SHALL NOT send any request other than `GET`, and SHALL NOT read, offer or write a local draft. It SHALL show the reason in a visible, announced message. Selection, pan, zoom, JSON export and the read-only analysis views (validation, coverage, reachability, route preview, plan review) SHALL stay available. Roles that can write (`admin`, `region-manager`, `store-manager`, `store-editor`) and the legacy global editor SHALL be unchanged. The backend SHALL remain the only authority for permissions.
+
+#### Scenario: Viewer opens the editor of the assigned store
+- **GIVEN** a signed-in `store-viewer` of store A with a layout of two elements
+- **WHEN** the viewer opens the layout editor of store A
+- **THEN** the plan is shown with both elements, a status message says that the role may only read, and no button "Speichern", "Veröffentlichen", "JSON importieren", "Grundriss importieren" or "Neues Layout" exists
+
+#### Scenario: Drag and keyboard do not change the layout
+- **GIVEN** a viewer has selected a shelf in the read-only editor
+- **WHEN** the viewer drags the shelf, presses Delete, an arrow key, Ctrl+Z or Ctrl+D
+- **THEN** the layout document stays identical to the loaded one, no unsaved-changes indicator appears, and no confirmation dialog opens
+
+#### Scenario: Viewer can still inspect
+- **GIVEN** a viewer in the read-only editor
+- **WHEN** the viewer selects an element, zooms, pans, exports JSON and opens the route preview
+- **THEN** the element's values are shown as text, the view changes, the export contains the loaded layout, and the route preview works
+
+#### Scenario: No write request and no local draft
+- **GIVEN** a viewer works in the read-only editor for the whole session
+- **WHEN** the page is loaded, used and closed
+- **THEN** every request the page sent is a `GET`, and no local draft record exists in the browser storage for the store
+
+#### Scenario: Unknown role is read-only
+- **GIVEN** the profile returns a role that the UI does not know
+- **WHEN** the editor route renders
+- **THEN** the editor is read-only
+
+#### Scenario: Writers and the legacy editor are unchanged
+- **GIVEN** a signed-in `store-editor`, `store-manager`, `region-manager` or `admin`
+- **WHEN** the user opens the editor of a store they may change, or an `admin` opens the legacy global editor
+- **THEN** all editing, save and publish controls behave as before and no read-only message is shown
+
+#### Scenario: Canvas toolbar and inspector offer no edit action
+- **GIVEN** a viewer has selected an element in the read-only editor
+- **WHEN** the viewer looks at the canvas toolbar, the clipboard row and the inspector
+- **THEN** no undo, redo, copy-paste, align, duplicate, rotate or delete button exists, and the inspector shows x, y, width, height, rotation, category and label as text
+
+#### Scenario: A change that slips past the UI is dropped
+- **GIVEN** a read-only editor with a loaded layout
+- **WHEN** any code path asks the editor state to replace the document (command, undo, redo or import)
+- **THEN** the document keeps its loaded value and the history stays empty, while a selection-only change is applied
+
+#### Scenario: Reason is announced
+- **GIVEN** a viewer opens the read-only editor with a screen reader
+- **WHEN** the page is loaded and the viewer moves focus to the canvas
+- **THEN** the message that the role may only read is exposed as a status and as the description of the canvas
+
+#### Scenario: Version list offers no restore to a viewer
+- **GIVEN** a viewer on the editor page with two saved versions
+- **WHEN** the version list is shown
+- **THEN** each row offers "Öffnen" and "Vergleichen" and no "Als Entwurf wiederherstellen", and there is no field for a publication note
+

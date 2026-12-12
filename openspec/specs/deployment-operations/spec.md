@@ -232,3 +232,108 @@ When `scripts/ops/smoke_check.sh` runs with an explicit store code, it SHALL req
 - **WHEN** the smoke check runs
 - **THEN** both checks print `OK` with the item count
 
+### Requirement: CI verifies the API contract before publishing images
+The CI pipeline SHALL run a `contract` job on every pull request and on pushes to `main` that lints `openspec/specs/shared-api/openapi.yaml`, exports the generated OpenAPI document from the backend, checks parity and breaking changes, verifies that generated Swift and TypeScript files are up to date, and runs `npx -y @fission-ai/openspec@1.3.1 validate --all --strict`. The image publishing job SHALL depend on the `contract` job and on the backend test job.
+
+#### Scenario: A pull request breaks the contract
+- **GIVEN** a pull request that removes a response field used by the iOS client
+- **WHEN** CI runs
+- **THEN** the `contract` job fails and no image is published
+
+#### Scenario: A pull request only changes documentation
+- **GIVEN** a pull request that edits `docs/`
+- **WHEN** CI runs
+- **THEN** the `contract` job still validates OpenSpec and passes
+
+### Requirement: Search cluster is reachable only inside the namespace
+OpenSearch and OpenSearch Dashboards SHALL be exposed only through `ClusterIP` services, a namespace `NetworkPolicy` SHALL allow OpenSearch ingress only from the backend pods, and Dashboards SHALL be scaled to zero unless an operator starts it temporarily.
+
+#### Scenario: OpenSearch is probed from outside the namespace
+- **GIVEN** the production deployment
+- **WHEN** a client outside the namespace connects to any node port or service address of OpenSearch
+- **THEN** the connection is refused or times out
+
+#### Scenario: The backend queries OpenSearch
+- **GIVEN** the NetworkPolicy is applied
+- **WHEN** the backend searches products
+- **THEN** the search succeeds
+
+### Requirement: Backend workload is hardened
+The backend deployment SHALL run a JRE-based image as a non-root user with a read-only root filesystem and a writable `/tmp` volume, SHALL reference an immutable image tag produced by CI, SHALL use HTTP liveness and readiness probes on `/q/health/live` and `/q/health/ready`, and SHALL read database credentials from the secret `indooro-postgres-secret`. The backend service SHALL be of type `ClusterIP`.
+
+#### Scenario: The manifest is inspected
+- **GIVEN** `k8s/backend.yaml`
+- **WHEN** a reviewer checks the pod spec
+- **THEN** it contains `runAsNonRoot: true`, `readOnlyRootFilesystem: true`, an image tag other than `latest`, both HTTP probes, and no plain-text database password
+
+#### Scenario: The database is unreachable
+- **GIVEN** PostgreSQL is down
+- **WHEN** Kubernetes evaluates the readiness probe
+- **THEN** the backend pod is marked not ready and receives no traffic
+
+### Requirement: Production has no insecure authentication defaults
+The `prod` profile SHALL require the OIDC client secret from the environment (`QUARKUS_OIDC_CREDENTIALS_SECRET` or `OIDC_CLIENT_SECRET`) without a default value, SHALL restrict CORS origins to `https://it220209.cloud.htl-leonding.ac.at`, and SHALL deny JAX-RS endpoints without an explicit security annotation.
+
+#### Scenario: Secret is missing
+- **GIVEN** the backend container starts with the `prod` profile and neither `QUARKUS_OIDC_CREDENTIALS_SECRET` nor `OIDC_CLIENT_SECRET`
+- **WHEN** Quarkus boots
+- **THEN** start-up fails with a configuration error instead of using a development secret
+
+#### Scenario: Cross-origin request from another site
+- **GIVEN** the backend runs with the `prod` profile
+- **WHEN** a browser on `https://example.org` sends a preflight request to `/api/stores`
+- **THEN** the response does not allow that origin
+
+#### Scenario: Endpoint without annotation
+- **GIVEN** a new JAX-RS method without `@PermitAll`, `@Authenticated`, or `@RolesAllowed`
+- **WHEN** it is called in `prod`
+- **THEN** the backend denies the request
+
+### Requirement: Rebuilt admin assets deploy through Quarkus
+The replacement frontend SHALL build reproducibly into static assets served by the existing Quarkus application under authenticated `/admin/*` routes. Direct links, refreshes, cache behavior, and logout SHALL work in both local and packaged runtime.
+
+#### Scenario: Protected direct link is refreshed
+- **WHEN** an authenticated staff user refreshes `/admin/stores/detail/?storeId=<id>` after that route is migrated
+- **THEN** Quarkus serves the replacement entry, the page restores store context, and the backend applies the user's scope
+
+#### Scenario: Anonymous user requests a migrated route
+- **WHEN** an anonymous browser requests a migrated `/admin/*` URL
+- **THEN** the existing OIDC login flow applies before protected assets or data are shown
+
+### Requirement: Admin route cutover is reversible
+Each route migration SHALL have a recorded parity check, package verification, and a documented way to restore the prior static route without database rollback or loss of previously saved data.
+
+#### Scenario: New route fails release checks
+- **WHEN** a migrated route fails its smoke, role/scope, accessibility, or compatibility check before deployment
+- **THEN** the build remains on the previous route implementation and the failure is tracked for correction
+
+### Requirement: Database backup and restore are scripted and rehearsed
+The operations tooling SHALL provide cross-platform scripts that create a PostgreSQL custom-format dump of the LeoCloud database and an NDJSON export of all products, store them outside the repository, and restore a dump into a local PostgreSQL. A restore SHALL be rehearsed at least once before the first in-store pilot session, and a fresh backup SHALL be taken on the day of each pilot session and before every rollout. Backups SHALL NOT be committed to git.
+
+#### Scenario: Rehearsed restore
+- **GIVEN** a dump taken from LeoCloud
+- **WHEN** it is restored into a local PostgreSQL and the backend runs against it
+- **THEN** the pilot store, its active layout and its beacons are present
+
+### Requirement: Search cluster is not exposed outside the namespace
+OpenSearch and OpenSearch Dashboards services SHALL use service type `ClusterIP` in the LeoCloud manifests, and no manifest, compose file or deployment document SHALL contain a literal password or client secret; they SHALL reference Kubernetes secrets or environment files that are not committed.
+
+#### Scenario: Manifest review
+- **WHEN** `k8s/`, `docker-compose.yml` and `DEPLOYMENT.md` are searched for password and secret values
+- **THEN** only secret references and placeholder names are found, and `k8s/opensearch.yaml` contains no `NodePort`
+
+### Requirement: Pilot releases use immutable images and a rollback path
+Every backend rollout for the pilot SHALL deploy an image tagged with the Git commit SHA built by CI after the backend tests passed, SHALL be preceded by a backup, SHALL be recorded in `docs/pilot-readiness/operations/RELEASES.md` with date, commit, image tag, manifests applied and smoke-check result, and SHALL have a documented rollback to the previous image tag.
+
+#### Scenario: Rollout with failing smoke check
+- **GIVEN** a new image tag was rolled out
+- **WHEN** the smoke check fails
+- **THEN** the previous image tag is restored with the documented rollback command and both events are recorded
+
+### Requirement: Mobile pilot endpoints have a smoke check
+The operations tooling SHALL provide a cross-platform smoke check that, for a given base URL and store id, verifies HTTP 200 and non-empty content for `GET /api/mobile/stores`, `GET /api/mobile/stores/{storeId}/layout/current` and `GET /api/products/search?q=<sample>`, reports the number of shelves, beacons and products, and exits non-zero on any failure.
+
+#### Scenario: Smoke check before a session
+- **WHEN** the smoke check runs against LeoCloud for the pilot store
+- **THEN** it prints status, shelf count, beacon count and product count and exits with code 0
+
