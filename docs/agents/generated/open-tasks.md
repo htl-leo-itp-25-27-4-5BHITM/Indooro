@@ -2,7 +2,7 @@
 
 # Open OpenSpec tasks
 
-Totals: 51 active changes, 951 open tasks in them; 98 archived changes with 274 unticked tasks.
+Totals: 51 active changes, 935 open tasks in them; 98 archived changes with 274 unticked tasks.
 
 Source: every `tasks.md` under `openspec/changes/`. A ticked box is a claim, not proof; see `docs/agents/SPECS.md`.
 
@@ -45,7 +45,7 @@ Source: every `tasks.md` under `openspec/changes/`. A ticked box is a claim, not
 | `openspec/changes/complete-admin-parity-evidence` | 5 | 2 | device 2 |
 | `openspec/changes/establish-pilot-field-measurement` | 14 | 21 | human 18, device 3 |
 | `openspec/changes/extend-ios-ui-verification` | 5 | 3 | other 3 |
-| `openspec/changes/hide-write-controls-for-store-viewer-on-beacons-and-products-pages` (not started) | 0 | 17 | other 15, human 2 |
+| `openspec/changes/hide-write-controls-for-store-viewer-on-beacons-and-products-pages` | 13 | 4 | other 3, human 1 |
 | `openspec/changes/improve-ios-accessibility` | 8 | 1 | device 1 |
 | `openspec/changes/improve-positioning-with-motion` | 7 | 3 | human 3 |
 | `openspec/changes/indooro-motion-graphics-film` | 29 | 4 | human 3, local 1 |
@@ -54,7 +54,7 @@ Source: every `tasks.md` under `openspec/changes/`. A ticked box is a claim, not
 | `openspec/changes/modernize-ios-client-architecture` | 52 | 12 | device 3, other 7, local 1, human 1 |
 | `openspec/changes/prepare-pilot-store-operations` | 19 | 5 | human 4, local 1 |
 | `openspec/changes/prove-late-store-card-recheck-with-ui-test-delay-hook` (not started) | 0 | 20 | other 16, device 1, human 2, local 1 |
-| `openspec/changes/restructure-admin-workspace-density` | 8 | 6 | other 6 |
+| `openspec/changes/restructure-admin-workspace-density` | 11 | 3 | other 3 |
 | `openspec/changes/return-envelope-for-malformed-shopper-input` (not started) | 0 | 24 | other 22, human 2 |
 | `openspec/changes/return-null-from-aisle-at-for-non-finite-input-in-python-and-sim-lab` (not started) | 0 | 14 | human 2, other 12 |
 | `openspec/changes/run-lab-parallel-load-check-nightly` (not started) | 0 | 16 | other 15, human 1 |
