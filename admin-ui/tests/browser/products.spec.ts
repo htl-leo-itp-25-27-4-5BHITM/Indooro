@@ -319,6 +319,7 @@ test("admin can cancel product deletion or confirm it and sees the empty post-ac
   await expect(page.getByText("Produkt Tomaten wurde gelöscht.", { exact: true })).toBeVisible();
   await expect(page.getByText("Der Produktkatalog ist leer.")).toBeVisible();
   expect(deleteCalls).toBe(1);
+  await expect(page.getByRole("button", { name: "Produkt anlegen", exact: true })).toBeFocused();
 });
 
 const IMPORT_STORE = { id: "store-1", storeCode: "LINZ-01", name: "Indooro Linz", region: null };
@@ -342,6 +343,7 @@ async function mockProductImport(page: Page, options: {
   user?: Record<string, unknown>;
   stores?: Array<Record<string, unknown>>;
   expectStore?: boolean;
+  openPanel?: boolean;
 } = {}) {
   const listQueries: URLSearchParams[] = [];
   const stores = options.stores ?? [IMPORT_STORE];
@@ -360,6 +362,7 @@ async function mockProductImport(page: Page, options: {
   if (options.expectStore === false) return { sessionCalls, listQueries };
   await expect(page.getByRole("combobox", { name: "Markt" })).toHaveValue("store-1");
   await expect(page.getByLabel("CSV-Datei wählen")).toHaveCount(0);
+  if (options.openPanel === false) return { sessionCalls, listQueries };
   await page.getByRole("button", { name: "CSV-Import" }).click();
   await expect(page.getByLabel("CSV-Datei wählen")).toBeEnabled();
   return { sessionCalls, listQueries };
@@ -379,12 +382,23 @@ test("product CSV import shows row errors and keeps the comparison blocked", asy
   expect(sessionCalls).toHaveLength(0);
 });
 
-test("CSV-Import opens the panel and the file chooser in one click, a second click closes the panel", async ({ page }) => {
-  await mockProductImport(page); // leaves the panel open after one click
-  await page.getByRole("button", { name: "CSV-Import" }).click();
-  await expect(page.getByLabel("CSV-Datei wählen")).toHaveCount(0);
+test("CSV-Import only opens the panel and moves focus to the file input, the chooser needs the input click", async ({ page }) => {
+  await mockProductImport(page, { openPanel: false });
+  let choosers = 0;
+  page.on("filechooser", () => { choosers += 1; });
+  const button = page.getByRole("button", { name: "CSV-Import" });
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  const input = page.getByLabel("CSV-Datei wählen");
+  await expect(input).toBeFocused();
+  expect(choosers).toBe(0);
   const chooser = page.waitForEvent("filechooser");
-  await page.getByRole("button", { name: "CSV-Import" }).click();
+  await input.click();
   expect((await chooser).isMultiple()).toBe(false);
-  await expect(page.getByLabel("CSV-Datei wählen")).toBeEnabled();
+  // A second click on the button closes the panel without a chooser.
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await expect(input).toHaveCount(0);
+  expect(choosers).toBe(1);
 });

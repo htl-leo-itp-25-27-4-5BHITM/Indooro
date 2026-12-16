@@ -87,7 +87,10 @@ test("dashboard uses scoped backend totals and only admin loads audit activity",
   await expect(page.getByText("Schnellzugriff")).toHaveCount(0);
   const createStore = page.getByRole("link", { name: "Store anlegen", exact: true });
   await expect(createStore).toHaveAttribute("href", "/admin/next/stores/new/");
-  await createStore.focus();
+  // Tab order: the last sidebar link comes right before the header action (the shell has no element in between).
+  await page.getByRole("navigation", { name: "Admin Navigation" }).getByRole("link").last().focus();
+  await expect(createStore).not.toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(createStore).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/admin\/next\/stores\/new\/$/);

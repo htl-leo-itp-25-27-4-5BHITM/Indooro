@@ -27,6 +27,11 @@ export function canImportCatalog(role: string | null | undefined): boolean {
   return role === "admin" || role === "region-manager" || role === "store-manager";
 }
 
+/** The audit log page (and its backend resource) is open to the three manager roles; editor and viewer get 403. */
+export function canViewAuditLog(role: string | null | undefined): boolean {
+  return role === "admin" || role === "region-manager" || role === "store-manager";
+}
+
 const staffRoles: readonly string[] = ["admin", "region-manager", ...STORE_ROLES];
 
 export interface CurrentUser {
@@ -122,7 +127,7 @@ export function candidateAccess(pathname: string, role: string, requestedStoreId
   }
   if (pathname === "/admin/next/audit/" || pathname === "/admin/next/audit") {
     // The backend scopes every call to the role; the page only offers the stores of the caller.
-    return ["admin", "region-manager", "store-manager"].includes(role) ? "allowed" : "forbidden";
+    return canViewAuditLog(role) ? "allowed" : "forbidden";
   }
   if (pathname === "/admin/next/editor/" || pathname === "/admin/next/editor") {
     if (!requestedStoreId) return role === "admin" ? "allowed" : "forbidden";
