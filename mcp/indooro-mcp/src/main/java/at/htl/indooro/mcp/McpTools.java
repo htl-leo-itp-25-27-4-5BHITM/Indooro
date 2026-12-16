@@ -1,0 +1,69 @@
+package at.htl.indooro.mcp;
+
+import io.quarkiverse.mcp.server.TextContent;
+import io.quarkiverse.mcp.server.Tool;
+import io.quarkiverse.mcp.server.ToolArg;
+import io.quarkiverse.mcp.server.ToolCallException;
+import io.quarkiverse.mcp.server.ToolResponse;
+import jakarta.inject.Inject;
+
+import java.util.function.Supplier;
+
+/** MCP binding of {@link ReadTools}. No tool writes, runs commands or reads files. */
+public class McpTools {
+
+    private static final String STORE_ARG = "Store id (UUID) or store code, for example DEMO-MITTE";
+
+    @Inject
+    ReadTools tools;
+
+    @Tool(name = "list_stores", description = "List the stores the signed-in staff user may see.")
+    ToolResponse listStores(
+            @ToolArg(name = "query", required = false, description = "Part of name, code or town") String query) {
+        return run(() -> tools.listStores(query));
+    }
+
+    @Tool(name = "check_store_readiness", description = "Readiness report of one store: verdict, blockers, "
+            + "warnings with backend finding codes, next steps.")
+    ToolResponse checkStoreReadiness(@ToolArg(name = "store", description = STORE_ARG) String store) {
+        return run(() -> tools.checkStoreReadiness(store));
+    }
+
+    @Tool(name = "search_store_products", description = "Products of one store with their layout code.")
+    ToolResponse searchStoreProducts(
+            @ToolArg(name = "store", description = STORE_ARG) String store,
+            @ToolArg(name = "query", required = false, description = "Search words") String query,
+            @ToolArg(name = "routable", required = false, description = "Filter by reachable shelf") Boolean routable,
+            @ToolArg(name = "page", required = false, description = "Page, from 0") Integer page,
+            @ToolArg(name = "limit", required = false, description = "1 to 50, default 20") Integer limit) {
+        return run(() -> tools.searchStoreProducts(store, query, routable, page, limit));
+    }
+
+    @Tool(name = "analyze_store_layout", description = "Active layout of one store: size, shelves with codes, "
+            + "entrances, beacons.")
+    ToolResponse analyzeStoreLayout(@ToolArg(name = "store", description = STORE_ARG) String store) {
+        return run(() -> tools.analyzeStoreLayout(store));
+    }
+
+    @Tool(name = "check_beacon_configuration", description = "Beacons registered for the store, placed in the "
+            + "layout, missing on either side, and beacon findings.")
+    ToolResponse checkBeaconConfiguration(@ToolArg(name = "store", description = STORE_ARG) String store) {
+        return run(() -> tools.checkBeaconConfiguration(store));
+    }
+
+    @Tool(name = "find_unroutable_products", description = "Products whose layout code matches no shelf, with the "
+            + "existing shelf codes that share the leading segment. A candidate is a fact about the layout, not a "
+            + "recommendation that the product stands there.")
+    ToolResponse findUnroutableProducts(@ToolArg(name = "store", description = STORE_ARG) String store) {
+        return run(() -> tools.findUnroutableProducts(store));
+    }
+
+    private static ToolResponse run(Supplier<ToolResult> call) {
+        try {
+            ToolResult result = call.get();
+            return ToolResponse.success(new TextContent(result.summary()), new TextContent(result.data().toString()));
+        } catch (BackendException exception) {
+            throw new ToolCallException(exception.getMessage());
+        }
+    }
+}
