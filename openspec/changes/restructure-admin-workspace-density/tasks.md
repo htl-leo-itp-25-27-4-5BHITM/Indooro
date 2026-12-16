@@ -16,9 +16,9 @@
 
 ## 4. Catalogue and beacons
 
-- [ ] 4.1 Products table and import on request.
-- [ ] 4.2 Beacon table and assignment bar on selection.
-- [ ] 4.3 Implement `hide-write-controls-for-store-viewer-on-beacons-and-products-pages` and tick its tasks.
+- [x] 4.1 Products table and import on request.
+- [x] 4.2 Beacon table and assignment bar on selection.
+- [x] 4.3 Implement `hide-write-controls-for-store-viewer-on-beacons-and-products-pages` and tick its tasks.
 
 ## 5. Editor
 
