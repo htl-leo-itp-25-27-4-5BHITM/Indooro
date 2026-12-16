@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "indooro": {
+      "command": "/ABSOLUTE/PATH/TO/Indooro/mcp/indooro-mcp/run.sh",
+      "args": [],
+      "env": {
+        "INDOORO_MCP_ALLOW_PREPARE": "true"
+      }
+    }
+  }
+}
