@@ -1,29 +1,56 @@
 package at.htl.indooro.mcp;
 
+import java.net.InetAddress;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.net.UnknownHostException;
 import java.util.Map;
 import java.util.Set;
 
 /**
- * Adapter configuration from the environment. Addresses must be loopback literals; secrets are never part of a
- * message or of {@link #toString()}.
+ * Adapter configuration from the environment. Addresses must be loopback names or literals and must resolve to
+ * loopback addresses only; secrets are never part of a message or of {@link #toString()}.
  */
 public record Settings(URI backendUrl, URI keycloakUrl, String realm, String clientId, String clientSecret,
-                       String username, String password, boolean allowPrepare) {
+                       String username, String password, boolean allowPrepare, int prepareLimit) {
+
+    /** How many prepared import sessions one adapter start may create (the backend keeps only 3 open per store). */
+    static final int DEFAULT_PREPARE_LIMIT = 1;
+    static final int MAX_PREPARE_LIMIT = 3;
 
     private static final Set<String> LOOPBACK_HOSTS = Set.of("localhost", "127.0.0.1", "[::1]");
 
+    /** Resolves a host name to all its addresses; replaceable in tests. */
+    @FunctionalInterface
+    interface Resolver {
+        InetAddress[] resolve(String host) throws UnknownHostException;
+    }
+
     public static Settings from(Map<String, String> env) {
+        return from(env, InetAddress::getAllByName);
+    }
+
+    static Settings from(Map<String, String> env, Resolver resolver) {
         return new Settings(
-                loopback(env, "INDOORO_MCP_BACKEND_URL", "http://127.0.0.1:8080"),
-                loopback(env, "INDOORO_MCP_KEYCLOAK_URL", "http://127.0.0.1:8180"),
+                loopback(env, "INDOORO_MCP_BACKEND_URL", "http://127.0.0.1:8080", resolver),
+                loopback(env, "INDOORO_MCP_KEYCLOAK_URL", "http://127.0.0.1:8180", resolver),
                 value(env, "INDOORO_MCP_REALM", "indooro"),
                 value(env, "INDOORO_MCP_CLIENT_ID", "indooro-admin-web"),
                 required(env, "INDOORO_MCP_CLIENT_SECRET"),
                 required(env, "INDOORO_MCP_USERNAME"),
                 required(env, "INDOORO_MCP_PASSWORD"),
-                "true".equalsIgnoreCase(value(env, "INDOORO_MCP_ALLOW_PREPARE", "false")));
+                "true".equalsIgnoreCase(value(env, "INDOORO_MCP_ALLOW_PREPARE", "false")),
+                prepareLimit(env));
+    }
+
+    /** Invalid values fall back to the default; values above the maximum are cut to 3. */
+    private static int prepareLimit(Map<String, String> env) {
+        String raw = value(env, "INDOORO_MCP_PREPARE_LIMIT", Integer.toString(DEFAULT_PREPARE_LIMIT));
+        try {
+            return Math.max(1, Math.min(Integer.parseInt(raw), MAX_PREPARE_LIMIT));
+        } catch (NumberFormatException exception) {
+            return DEFAULT_PREPARE_LIMIT;
+        }
     }
 
     private static String value(Map<String, String> env, String name, String fallback) {
@@ -40,7 +67,7 @@ public record Settings(URI backendUrl, URI keycloakUrl, String realm, String cli
     }
 
     /** The message names the variable only: a URL can carry credentials. */
-    private static URI loopback(Map<String, String> env, String name, String fallback) {
+    private static URI loopback(Map<String, String> env, String name, String fallback, Resolver resolver) {
         String raw = value(env, name, fallback);
         URI uri;
         try {
@@ -53,6 +80,20 @@ public record Settings(URI backendUrl, URI keycloakUrl, String realm, String cli
                 || uri.getHost() == null || !LOOPBACK_HOSTS.contains(uri.getHost())) {
             throw rejected(name);
         }
+        // The name check is not enough: a name from the allowlist (localhost) could be made to resolve elsewhere.
+        try {
+            InetAddress[] addresses = resolver.resolve(uri.getHost());
+            if (addresses.length == 0) {
+                throw rejected(name);
+            }
+            for (InetAddress address : addresses) {
+                if (!address.isLoopbackAddress()) {
+                    throw rejected(name);
+                }
+            }
+        } catch (UnknownHostException exception) {
+            throw rejected(name);
+        }
         return uri;
     }
 
@@ -63,6 +104,7 @@ public record Settings(URI backendUrl, URI keycloakUrl, String realm, String cli
 
     @Override
     public String toString() {
-        return "Settings[backendUrl=" + backendUrl + ", keycloakUrl=" + keycloakUrl + ", realm=" + realm + ", allowPrepare=" + allowPrepare + "]";
+        return "Settings[backendUrl=" + backendUrl + ", keycloakUrl=" + keycloakUrl + ", realm=" + realm + ", allowPrepare=" + allowPrepare
+                + ", prepareLimit=" + prepareLimit + "]";
     }
 }
