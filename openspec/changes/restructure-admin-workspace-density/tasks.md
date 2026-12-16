@@ -10,9 +10,9 @@
 
 ## 3. Stores
 
-- [ ] 3.1 Store list and dashboard.
-- [ ] 3.2 Store detail workspace.
-- [ ] 3.3 Readiness with findings in the first view.
+- [x] 3.1 Store list and dashboard.
+- [x] 3.2 Store detail workspace.
+- [x] 3.3 Readiness with findings in the first view.
 
 ## 4. Catalogue and beacons
 
