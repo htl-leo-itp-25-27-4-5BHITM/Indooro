@@ -7,7 +7,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
@@ -78,7 +77,7 @@ public class TokenProvider {
                 .POST(HttpRequest.BodyPublishers.ofString(body))
                 .build();
         Instant sentAt = clock.instant();
-        HttpResponse<String> response = http.send(request, "Keycloak");
+        Http.Reply response = http.send(request, "Keycloak");
         // The response body is never part of a message: an identity provider may echo request values.
         if (response.statusCode() != 200) {
             throw new BackendException(401, "Login of the configured staff user failed (Keycloak status "
