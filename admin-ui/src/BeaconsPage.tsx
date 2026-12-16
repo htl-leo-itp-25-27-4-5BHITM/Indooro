@@ -245,6 +245,8 @@ export function BeaconsPage({ api, user }: { api: ApiClient; user: CurrentUser }
   const [bulkError, setBulkError] = useState("");
   const [bulkReviewing, setBulkReviewing] = useState(false);
   const [bulkSaving, setBulkSaving] = useState(false);
+  const selectAllRef = useRef<HTMLInputElement>(null);
+  const inventoryRef = useRef<HTMLElement>(null);
   const admin = user.role === "admin";
   const storesForUser = useMemo(() => assignableStores(user, stores), [user, stores]);
   const contextStore = storesForUser.find((store) => store.id === contextStoreId);
@@ -467,7 +469,14 @@ export function BeaconsPage({ api, user }: { api: ApiClient; user: CurrentUser }
       setRevision((value) => value + 1);
     } finally {
       setAssigning(false);
+      // The selection bar and its focused button are gone after the reload; keep the keyboard position in the inventory.
+      inventoryRef.current?.focus();
     }
+  }
+
+  function clearSelection() {
+    setSelectedIds(new Set());
+    selectAllRef.current?.focus();
   }
 
   async function releaseBeacon(beacon: Beacon) {
@@ -508,7 +517,7 @@ export function BeaconsPage({ api, user }: { api: ApiClient; user: CurrentUser }
       <FilterField label="Suche" size="wide"><input type="search" value={filters.query} onChange={(event) => setFilters({ ...filters, query: event.currentTarget.value })} placeholder="Code oder UUID" /></FilterField>
       <FilterField label="Status"><select value={filters.status} onChange={(event) => setFilters({ ...filters, status: event.currentTarget.value as BeaconFilters["status"] })}><option value="ACTIVE">Aktiv</option><option value="ARCHIVED">Archiviert</option></select></FilterField>
       <FilterField label="Zuweisung"><select value={filters.assigned} onChange={(event) => setFilters({ ...filters, assigned: event.currentTarget.value as BeaconFilters["assigned"] })}><option value="all">Alle</option><option value="free">Frei</option><option value="assigned">Zugewiesen</option></select></FilterField>
-      <FilterField label="Store"><select value={filters.storeId} onChange={(event) => setFilters({ ...filters, storeId: event.currentTarget.value })}><option value="">Alle im Zugriff</option>{storesForUser.map((store) => <option key={store.id} value={store.id}>{store.storeCode} · {store.name}</option>)}</select></FilterField>
+      <FilterField label="Store"><select value={filters.storeId} onChange={(event) => setFilters({ ...filters, storeId: event.currentTarget.value })}><option value="">Alle im Zugriff</option>{/* Every store the user can read, also for the read-only viewer; assignment targets stay `storesForUser`. */}{stores.map((store) => <option key={store.id} value={store.id}>{store.storeCode} · {store.name}</option>)}</select></FilterField>
       <FilterField label="Sortierung"><select value={sort} onChange={(event) => setSort(event.currentTarget.value as typeof sort)}><option value="beaconCode">Code</option><option value="uuid">UUID</option><option value="storeCode">Store</option></select></FilterField>
     </FilterBar>
     {notice && <p role="status" className="notice success">{notice}</p>}
@@ -546,18 +555,19 @@ export function BeaconsPage({ api, user }: { api: ApiClient; user: CurrentUser }
     {contextStore && <p role="status" className="notice">Aus Store-Detail: Ziel-Store {contextStore.storeCode} · {contextStore.name}</p>}
     {contextStoreId && !contextStore && !loading && <p role="status" className="notice">Der Store aus dem Link ist nicht verfügbar oder liegt außerhalb Ihres Zugriffs. Bitte wählen Sie einen zugänglichen Ziel-Store.</p>}
 
-    <section className="page-section" aria-label="Beacon-Inventar">
+    <section className="page-section" aria-label="Beacon-Inventar" ref={inventoryRef} tabIndex={-1}>
+      <p className="visually-hidden" aria-live="polite" data-selection-live>{selected.length ? `${selected.length} ${selected.length === 1 ? "Beacon" : "Beacons"} ausgewählt` : ""}</p>
       {stores.length < storeTotal && <button type="button" onClick={() => void loadMoreStores()} disabled={loadingMoreStores}>{loadingMoreStores ? "Lädt …" : `Weitere Stores laden (${stores.length} von ${storeTotal})`}</button>}
       {storePageError && <p role="alert" className="notice error">Weitere Stores konnten nicht geladen werden: {storePageError}</p>}
       {loading && <LoadingState>Beacons werden geladen …</LoadingState>}
       {!loading && !loadError && sortedBeacons.length === 0 && <EmptyState action={admin && editing === false && !filters.query && !filters.storeId && filters.assigned === "all" && filters.status === "ACTIVE" ? <button type="button" className="primary" onClick={openCreate}>Ersten Beacon anlegen</button> : <a className="button primary" href="/admin/next/beacons/">Filter zurücksetzen</a>}>{!filters.query && !filters.storeId && filters.assigned === "all" && filters.status === "ACTIVE" ? "Noch keine Beacons vorhanden." : "Keine Beacons passen zu Suche, Filtern oder Zugriff."}</EmptyState>}
       {!loading && !loadError && selected.length > 0 && <div className="toolbar selection-bar" role="group" aria-label="Auswahl zuweisen">
-        <span aria-live="polite">{selected.length} ausgewählt</span>
+        <span>{selected.length} ausgewählt</span>
         <label>Auswahl zuweisen an<select value={selectionStoreId} disabled={assigning} onChange={(event) => setSelectionStoreId(event.currentTarget.value)}><option value="">Store auswählen</option>{storesForUser.map((store) => <option key={store.id} value={store.id}>{store.storeCode} · {store.name}</option>)}</select></label>
         <button type="button" className="primary" disabled={assigning || !selectionStoreId} onClick={() => void assignTo(selected, selectionStoreId)}>{assigning ? "Weist zu …" : `${selected.length} zuweisen`}</button>
-        <button type="button" disabled={assigning} onClick={() => setSelectedIds(new Set())}>Auswahl aufheben</button>
+        <button type="button" disabled={assigning} onClick={clearSelection}>Auswahl aufheben</button>
       </div>}
-      {!loading && !loadError && sortedBeacons.length > 0 && <DataTable label="Beacon-Tabelle"><thead><tr><th>{selectable.length > 0 && <label className="check-hit"><input type="checkbox" aria-label="Alle zuweisbaren Beacons auswählen" disabled={assigning} checked={selected.length === selectable.length} onChange={(event) => setSelectedIds(event.currentTarget.checked ? new Set(selectable.map((beacon) => beacon.id)) : new Set())} /></label>}</th><th>Code</th><th className="col-id col-low">Identität</th><th>Status</th><th className="col-wide">Store</th><th>Aktionen</th></tr></thead><tbody>{sortedBeacons.map((beacon) => {
+      {!loading && !loadError && sortedBeacons.length > 0 && <DataTable label="Beacon-Tabelle"><thead><tr><th>{selectable.length > 0 && <label className="check-hit"><input ref={selectAllRef} type="checkbox" aria-label="Alle zuweisbaren Beacons auswählen" disabled={assigning} checked={selected.length === selectable.length} onChange={(event) => setSelectedIds(event.currentTarget.checked ? new Set(selectable.map((beacon) => beacon.id)) : new Set())} /></label>}</th><th>Code</th><th className="col-id col-low">Identität</th><th>Status</th><th className="col-wide">Store</th><th>Aktionen</th></tr></thead><tbody>{sortedBeacons.map((beacon) => {
         const manageable = canManageBeacon(user, beacon, stores);
         const canAssign = beacon.status === "ACTIVE" && (manageable || !beacon.currentStore) && storesForUser.length > 0;
         return <tr key={beacon.id}><td>{canAssign && <label className="check-hit"><input type="checkbox" aria-label={`${beacon.beaconCode} auswählen`} disabled={assigning} checked={selectedIds.has(beacon.id)} onChange={(event) => { const checked = event.currentTarget.checked; setSelectedIds((current) => { const next = new Set(current); if (checked) next.add(beacon.id); else next.delete(beacon.id); return next; }); }} /></label>}</td><td><strong className="cell-code">{beacon.beaconCode}</strong>{beacon.notes && <small className="note-clamp" title={beacon.notes}>{beacon.notes}</small>}</td><td className="col-id col-low"><CopyableId value={beacon.identityKey} label={`Identität von ${beacon.beaconCode}`} /></td><td><span className={`status-pill ${beacon.status === "ARCHIVED" ? "missing" : beacon.currentStore ? "info" : "ready"}`}>{statusLabel(beacon)}</span></td><td className="col-wide">{beacon.currentStore?.name ?? "–"}</td><td>{(canAssign || (manageable && (beacon.currentStore || beacon.status === "ACTIVE"))) && <RowActions primary={manageable && beacon.status === "ACTIVE" ? <button type="button" onClick={() => openEdit(beacon)}>Bearbeiten</button> : null} menuLabel={`Weitere Aktionen für ${beacon.beaconCode}`} menu={(close) => <>

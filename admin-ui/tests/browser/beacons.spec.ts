@@ -380,6 +380,8 @@ test("admin assigns several selected beacons and bulk-created beacons to a store
   await page.getByRole("button", { name: "2 zuweisen" }).click();
   await expect(page.getByRole("status").filter({ hasText: "2 Beacons wurden Indooro Linz zugewiesen." })).toBeVisible();
   expect(writes.map((entry) => entry.url)).toEqual(["/api/beacons/b-1/assign", "/api/beacons/b-3/assign"]);
+  // The focused button left with the selection bar; focus stays inside the inventory instead of falling to the body.
+  await expect(page.getByRole("region", { name: "Beacon-Inventar" })).toBeFocused();
 
   await page.getByRole("button", { name: "Mehrere anlegen" }).click();
   await page.getByRole("textbox", { name: "Gemeinsame UUID" }).fill(uuid);
@@ -390,4 +392,29 @@ test("admin assigns several selected beacons and bulk-created beacons to a store
   await page.getByRole("button", { name: /Geprüfte 2 anlegen/ }).click();
   await expect(page.getByRole("status").filter({ hasText: "2 Beacons wurden angelegt. 2 Beacons wurden Indooro Linz zugewiesen." })).toBeVisible();
   expect(writes.slice(2).map((entry) => entry.url)).toEqual(["/api/beacons/bulk", "/api/beacons/b-4/assign", "/api/beacons/b-5/assign"]);
+});
+
+test("clearing the selection moves focus to the select-all checkbox and a permanent live region announces the count", async ({ page }) => {
+  await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "admin-1", username: "admin", role: "admin", scope: null } }));
+  await page.route("**/api/stores?*", (route) => route.fulfill({ json: { content: [store], page: 0, size: 100, totalElements: 1 } }));
+  await page.route("**/api/beacons**", (route) => route.fulfill({ json: [beacon("b-1", "SEL-1", 1), beacon("b-2", "SEL-2", 2)] }));
+  await page.goto("/admin/next/beacons/");
+  const live = page.locator("[data-selection-live]");
+  await expect(live).toHaveText("");
+  await page.getByRole("checkbox", { name: "SEL-1 auswählen" }).check();
+  await expect(live).toHaveText("1 Beacon ausgewählt");
+  await page.getByRole("button", { name: "Auswahl aufheben" }).click();
+  await expect(page.getByRole("checkbox", { name: "Alle zuweisbaren Beacons auswählen" })).toBeFocused();
+  await expect(live).toHaveText("");
+});
+
+test("a store viewer keeps the store filter for the own store but gets no assignment controls", async ({ page }) => {
+  await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "viewer-1", username: "viewer", role: "store-viewer", scope: { storeId: "store-1", storeName: "Indooro Linz" } } }));
+  await page.route("**/api/stores?*", (route) => route.fulfill({ json: { content: [store], page: 0, size: 100, totalElements: 1 } }));
+  await page.route("**/api/beacons**", (route) => route.fulfill({ json: [beacon("b-1", "SEL-1", 1, store)] }));
+  await page.goto("/admin/next/beacons/");
+  await expect(page.getByRole("cell", { name: "SEL-1", exact: true })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Store" }).getByRole("option", { name: /LINZ-01/ })).toHaveCount(1);
+  await expect(page.getByRole("checkbox", { name: "SEL-1 auswählen" })).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Auswahl zuweisen an" })).toHaveCount(0);
 });
