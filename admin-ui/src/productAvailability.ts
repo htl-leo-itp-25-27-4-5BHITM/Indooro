@@ -18,12 +18,6 @@ export interface AvailabilityDraft {
 
 const TARGET = /^\d{1,4}\/\d{1,3}\/\d{1,2}\/\d{1,2}$/;
 
-export function availabilityLabel(product: AvailabilityFields): string {
-  if (product.availability === "UNAVAILABLE") return product.availabilityReason === "DISCONTINUED" ? "Nicht verfügbar – ausgelistet" : "Nicht verfügbar – ausverkauft";
-  if (product.availability === "RELOCATED") return `Verlegt nach ${product.relocatedLayoutCode ?? "?"}`;
-  return "";
-}
-
 export function draftOf(product: AvailabilityFields): AvailabilityDraft {
   return { status: product.availability ?? "AVAILABLE", reason: product.availabilityReason ?? "OUT_OF_STOCK", target: product.relocatedLayoutCode ?? "" };
 }
