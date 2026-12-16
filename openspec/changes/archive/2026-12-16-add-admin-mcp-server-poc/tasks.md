@@ -21,5 +21,5 @@
 ## 5. Proof with a real client
 
 - [x] 5.1 One start command for the adapter and a project-independent Claude Code configuration example without secrets.
-- [ ] 5.2 Run the demo in a fresh Claude Code session with a German request; compare the answer with the admin panel and record the called tools in the pull request.
+- [x] 5.2 Run the demo in a fresh Claude Code session with a German request; compare the answer with the admin panel and record the called tools in the pull request.
 - [x] 5.3 `mcp/indooro-mcp/README.md`: start, demo in at most 5 minutes, limits, and what is planning and what is experiment.

@@ -1,7 +1,7 @@
 # indooro-mcp
 
 Local proof of concept: MCP (stdio) access to read functions of the Indooro admin API, with the rights of one
-signed-in staff user. Loopback addresses only. Design: `openspec/changes/add-admin-mcp-server-poc/design.md`.
+signed-in staff user. Loopback addresses only. Design: `openspec/changes/archive/2026-12-16-add-admin-mcp-server-poc/design.md`.
 
 ## Start
 

@@ -29,3 +29,4 @@
 - [x] 6.1 Unit, browser, accessibility and bundle checks pass; Linux baselines regenerated once and reviewed.
 - [x] 6.2 Repeat the measurements on the same seed; report each target as met or missed, with before and after pairs. Result: `measurements/RESULT.md` (store detail and products met, readiness not measurable as defined, first view met, CSV workflow back at 3 clicks after the one-click chooser fix: met).
 - [ ] 6.3 Walk through the five workflows against the real backend, with `admin` and `store-viewer`.
+  - 2026-12-16: walked with `admin` (light and dark) and `store-manager` against the local backend; all five workflows reachable. Not done with `store-viewer`: the local realm has no viewer account; viewer behaviour is covered only by mocked browser specs.

@@ -143,7 +143,7 @@ Editor module map (`admin-ui/src/editor/`):
 - Generated files not to edit: `admin-ui/src/api/generated/schema.d.ts`, `design-tokens/dist/*`, `backend/indooro_server/src/main/resources/META-INF/resources/design-tokens/tokens.css`, `IndooroTokens.swift`, `backend/indooro_server/src/main/resources/META-INF/resources/admin/types/api.d.ts`, `backend/indooro_server/src/main/resources/META-INF/resources/customer/types/api.d.ts`.
 
 ## 6b Design rules (shared page patterns)
-Rules and reasons: `DESIGN.md` (repository root), change `openspec/changes/restructure-admin-workspace-density`. Use these building blocks instead of new markup; accessible names and roles stay as they were.
+Rules and reasons: `DESIGN.md` (repository root), change `openspec/changes/archive/2026-12-16-restructure-admin-workspace-density`. Use these building blocks instead of new markup; accessible names and roles stay as they were.
 | Need | Use | Contract |
 |---|---|---|
 | Page header line | `PageHeader` (`admin-ui/src/PageHeader.tsx`) | `title`, `meta?` (count, state pill or store code, muted, after the title), `actions?` (right, same line, at most one primary), `level?` (1 default, 2 inside a page with an h1). No eyebrow, no sentence repeating the title; help goes next to its control. |
@@ -202,4 +202,4 @@ Shell: masthead 52 px, content column max 1440 px with 1.25 rem top and 1.5 rem 
 - Other pages in `docs/agents/` for the backend endpoints a page calls.
 - Store detail (`admin-ui/src/StoreDetailPage.tsx`) writes its beacon table by hand (`data-table`, `data-label`, `data-row-actions`, `.row-actions`) instead of importing `DataTable` and `RowActions`: the import split those components into shared chunks and pushed `admin-ui/src/StoresPage.tsx` over its own-JS budget by 63 bytes. Keep the markup in step with `admin-ui/src/DataTable.tsx` if that changes.
 - `.table-scroll` in `admin-ui/src/style.css` covers its scroll shadows with `--scroll-cover`: `--page` by default, `--surface` inside `.notice` and `.panel`. A table in another card-like container needs the same one-line override.
-- The measurement script (`scripts/dev/measure_admin_density.py`) takes the first store-detail row from `main ol.setup-steps > li, main .data-table tbody tr` (first open set-up step, else first beacon row) and reports the editor canvas area (`.le-canvas`). Results of the density change: `openspec/changes/restructure-admin-workspace-density/measurements/RESULT.md`.
+- The measurement script (`scripts/dev/measure_admin_density.py`) takes the first store-detail row from `main ol.setup-steps > li, main .data-table tbody tr` (first open set-up step, else first beacon row) and reports the editor canvas area (`.le-canvas`). Results of the density change: `openspec/changes/archive/2026-12-16-restructure-admin-workspace-density/measurements/RESULT.md`.
