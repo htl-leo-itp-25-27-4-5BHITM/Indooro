@@ -171,6 +171,7 @@ Editor module map (`admin-ui/src/editor/`):
 | legacy admin (repo root) | `npm run admin:verify` (= `admin:build`, `admin:test`, `admin:smoke`) | root `npm ci`; `admin-smoke-contract.test.mjs` fails without it (missing `ajv`) |
 | contract / types | `npm run contract:types:check`, `npm run contract:lint` (root) | |
 | tokens | `node --test design-tokens/build.test.mjs && node design-tokens/build.mjs --check` | |
+| density measurement (local stack) | `scripts/dev/seed_density_demo.py`, dev server `scripts/dev/admin-density.vite.config.mjs`, then `scripts/dev/measure_admin_density.py` (usage in its docstring) | running backend + Keycloak, `pip install playwright` |
 | web-quality | `cd web-quality && npm ci && npx playwright install chromium && npm test` | |
 | showcase | `cd pilot-showcase && npm ci && npm test && npm run build && npm run test:e2e && npm run test:visual && npm run check:bundle` | |
 - CI: `.github/workflows/ci.yaml` (jobs `contract`, `backend-test`, `admin-ui-browser`, `pilot-showcase-browser`, `web-quality`, image build), `.github/workflows/admin-e2e.yaml`, `.github/workflows/extra-tests.yaml`, `.github/workflows/visual-baselines.yaml`.

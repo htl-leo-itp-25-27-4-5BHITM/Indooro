@@ -1,8 +1,8 @@
 ## 1. Baseline
 
-- [ ] 1.1 Start the local stack with a realistic seed; capture all admin pages at 1440 x 900 and 1920 x 1080 and run the measurements of design D6. Keep captures out of git except the few pairs used for the review.
-- [ ] 1.2 Install Impeccable for the project (hooks off), write `PRODUCT.md` and `DESIGN.md`, run `critique` and `audit`; list accepted and rejected findings in the pull request.
-- [ ] 1.3 Correct D2 to D4 where the running application contradicts them.
+- [x] 1.1 Start the local stack with a realistic seed; capture all admin pages at 1440 x 900 and 1920 x 1080 and run the measurements of design D6. Keep captures out of git except the few pairs used for the review.
+- [x] 1.2 Install Impeccable for the project (hooks off), write `PRODUCT.md` and `DESIGN.md`, run `critique` and `audit`; list accepted and rejected findings in the pull request.
+- [x] 1.3 Correct D2 to D4 where the running application contradicts them.
 
 ## 2. Shared patterns
 

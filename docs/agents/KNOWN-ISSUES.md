@@ -29,6 +29,7 @@ Found by the review of 2026-12-12 at commit 57ba5533. Nothing here was fixed by 
 | KI-16 | A local `mvn package` produces a backend whose admin redirects to a missing page, because only CI builds the admin app and the showcase into the backend resources. | `docs/agents/admin-ui.md` section 1 | Document is enough for now; a Maven profile would remove the trap. |
 | KI-17 | A ticked task in an archived change is false: `2026-09-21-harden-upsell-prefilter-quality` ticked the removal of the deterministic upsell fallback; the code and its tests still have it. Three specs disagree with each other about it. | `UpsellSuggestionService.fallbackPlanRank`; status note in `openspec/specs/mobile-upsell-quality-gates/spec.md` | Decide OD-4, then align code or specs. |
 | KI-18 | External dataset import cannot run: every checksum in `tools/sim-lab/datasets/registry.json` is null, so fetch and verify refuse. The committed external-dataset figures come from a separate experiment script. | `tools/sim-lab/datasets/registry.json` | Only if external data is still wanted after KI-01: pin the checksums. |
+| KI-32 | Admin contrast: the focus ring of buttons and filter fields uses the dark-surface colour on light surfaces (about 1.6:1), and the audit page error text uses an undefined `--danger` token. | `admin-ui/src/style.css` (`button:focus-visible`), `.audit-page .field-error` | Fix with `--focus-on-light` and `--danger-text` in `restructure-admin-workspace-density`. |
 
 ## 3 Structural debt (do not fix in passing; plan it)
 
