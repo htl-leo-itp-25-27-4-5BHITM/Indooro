@@ -1,6 +1,6 @@
 # Real state of Indooro — agent guide
 
-Verified against commit 57ba5533 by code review and test runs on 2026-12-12. Update this page in the pull request that changes a row.
+Verified against commit 57ba5533 (row for `mcp/indooro-mcp` and the write-control row checked against c1ccc1c3 on 2026-12-16) by code review and test runs on 2026-12-12. Update this page in the pull request that changes a row.
 
 Status words: WORKS (code + automated test proving the behaviour), UNVERIFIED (code wired, proof missing), PARTIAL, NOT WIRED (code exists, no user-reachable caller), PLANNED (spec or change only), LEGACY (superseded).
 
@@ -76,6 +76,7 @@ CI on `main`: required workflows green. Nightly `iOS Accessibility Audit` red si
 | Deployment on LeoCloud | UNVERIFIED | recorded rollout to `340d234`; live Keycloak differs from `k8s/keycloak.yaml`; backups are manual |
 | Customer web finder (`/customer/`), showcase (`/showcase/`) | UNVERIFIED | tested only with mocked APIs; showcase uses fictional data |
 | Simulation lab, positioning lab, benchmark gate | WORKS | as tools; every output is synthetic |
+| MCP adapter `mcp/indooro-mcp` (stdio, read tools, gated import preparation) | UNVERIFIED | proof of concept for local use; `mvn -B verify` against a fake backend runs in `.github/workflows/mcp.yaml`; the smoke check against the local stack is not in CI; no product code calls it; detail `docs/agents/tools.md` section 10 |
 | Android app | PLANNED | documents only, out of scope |
 
 ## 6 Where the detail is
