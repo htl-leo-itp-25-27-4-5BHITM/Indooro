@@ -5,6 +5,7 @@ import {
   assignBeaconsToStore,
   assignNotice,
   beaconListPath,
+  canArchiveBeacon,
   canManageBeacon,
   normalizeBeaconUuid,
   parseBulkBeacons,
@@ -106,4 +107,29 @@ test("assigning several beacons keeps going after a failure and reports each fai
   assert.equal(result.failed[0].beaconCode, "B-2");
   assert.match(assignNotice(result, "Linz"), /^2 Beacons wurden Linz zugewiesen\. Nicht zugewiesen: B-2: /);
   assert.equal(assignNotice({ assigned: ["B-1"], failed: [] }, "Linz"), "B-1 wurde Linz zugewiesen.");
+});
+
+test("a store viewer and an unknown role get no beacon write control", () => {
+  for (const role of ["store-viewer", "store-owner", ""]) {
+    assert.equal(canManageBeacon(user(role, "region-1", "store-1"), assignedBeacon, [store]), false, role);
+    assert.deepEqual(assignableStores(user(role, "region-1", "store-1"), [store]), [], role);
+  }
+  assert.equal(canManageBeacon(user("store-viewer", null, "store-1"), { ...assignedBeacon, currentStore: null }, [store]), false);
+});
+
+test("a store editor and a store manager manage beacons of their own store only", () => {
+  for (const role of ["store-editor", "store-manager"]) {
+    assert.equal(canManageBeacon(user(role, null, "store-1"), assignedBeacon, [store]), true, role);
+    assert.equal(canManageBeacon(user(role, null, "store-2"), assignedBeacon, [store]), false, role);
+    assert.equal(assignableStores(user(role, null, "store-1"), [store, otherStore]).length, 1, role);
+  }
+});
+
+test("archiving needs a manager role inside the scope", () => {
+  assert.equal(canArchiveBeacon(user("admin"), assignedBeacon, [store]), true);
+  assert.equal(canArchiveBeacon(user("store-manager", null, "store-1"), assignedBeacon, [store]), true);
+  assert.equal(canArchiveBeacon(user("region-manager", "region-1"), assignedBeacon, [store]), true);
+  assert.equal(canArchiveBeacon(user("store-editor", null, "store-1"), assignedBeacon, [store]), false);
+  assert.equal(canArchiveBeacon(user("store-viewer", null, "store-1"), assignedBeacon, [store]), false);
+  assert.equal(canArchiveBeacon(user("store-manager", null, "store-1"), { ...assignedBeacon, currentStore: null }, [store]), false);
 });

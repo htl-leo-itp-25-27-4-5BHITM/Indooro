@@ -192,8 +192,8 @@ test("store deep link keeps free beacons visible and preselects its assignment t
   await expect.poll(() => beaconQueries.length > 0).toBe(true);
   expect(beaconQueries.every((query) => !new URLSearchParams(query).has("storeId"))).toBe(true);
   await expect(page.getByText("Aus Store-Detail: Ziel-Store LINZ-01 · Indooro Linz")).toBeVisible();
-  await expect(page.getByRole("combobox", { name: "Auswahl zuweisen an" })).toHaveValue(store.id);
   await page.getByRole("checkbox", { name: "FREE-1 auswählen" }).check();
+  await expect(page.getByRole("combobox", { name: "Auswahl zuweisen an" })).toHaveValue(store.id);
   await page.getByRole("button", { name: "1 zuweisen" }).click();
   await expect.poll(() => assignedStoreId).toBe(store.id);
   expect(assignedStoreId).toBe(store.id);
@@ -226,8 +226,8 @@ test("store deep link resolves an assignment target beyond the first 100 stores 
   await expect(page.getByRole("cell", { name: "FREE-1", exact: true })).toBeVisible();
   await expect.poll(() => loadedStorePages.includes(1)).toBe(true);
   await expect(page.getByText("Aus Store-Detail: Ziel-Store TARGET · Target Store")).toBeVisible();
-  await expect(page.getByRole("combobox", { name: "Auswahl zuweisen an" })).toHaveValue(target.id);
   await page.getByRole("checkbox", { name: "FREE-1 auswählen" }).check();
+  await expect(page.getByRole("combobox", { name: "Auswahl zuweisen an" })).toHaveValue(target.id);
   await page.getByRole("button", { name: "1 zuweisen" }).click();
   await expect.poll(() => assignedStoreId).toBe(target.id);
   expect(assignedStoreId).toBe(target.id);
@@ -311,7 +311,7 @@ test("Beacon inventory preserves legacy Code, UUID, and Store sorting", async ({
   await page.goto("/admin/next/beacons/");
   await expect(page.getByRole("button", { name: "Mehrere anlegen" })).toBeInViewport();
   await expect.poll(() => page.evaluate(() => {
-    const panel = document.querySelector(".beacons-page .panel");
+    const panel = document.querySelector(".beacons-page .data-table");
     return panel ? panel.getBoundingClientRect().right <= window.innerWidth : false;
   })).toBe(true);
   const codes = () => page.locator(".beacons-page table tbody tr td:nth-child(2) strong").allTextContents();
