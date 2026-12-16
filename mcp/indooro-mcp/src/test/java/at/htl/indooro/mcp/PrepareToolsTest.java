@@ -62,6 +62,9 @@ class PrepareToolsTest {
         assertEquals("540/9/9/9", data.path("rows").get(0).path("before").asText());
         assertEquals("LAYOUT_CODE_UNKNOWN", data.path("rows").get(1).path("reasonCode").asText());
         assertTrue(result.summary().contains("Nothing was applied"));
+        // Products that were not named are not listed as work; the backend keeps them (removeMissing is false).
+        assertEquals(2, data.path("rows").size());
+        assertTrue(data.has("untouchedProducts"));
 
         // Exactly one write, to the session endpoint; nothing that applies, rolls back or edits a product.
         List<String> writes = fake.requests.stream()

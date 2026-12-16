@@ -75,6 +75,9 @@ public class PrepareTools {
         data.set("summary", session.path("summary"));
         ArrayNode planned = data.putArray("rows");
         for (JsonNode row : backend.importRows(storeId, sessionId, MAX_CORRECTIONS).path("items")) {
+            if ("MISSING".equals(row.path("action").asText())) {
+                continue; // products not named in the corrections; removeMissing is off, so they stay as they are
+            }
             ObjectNode entry = planned.addObject();
             entry.put("productId", row.path("productId").asInt());
             entry.put("action", row.path("action").asText());
@@ -85,6 +88,7 @@ public class PrepareTools {
             entry.put("before", row.path("before").path("layoutCode").asText(null));
             entry.put("after", row.path("payload").path("layoutCode").asText(null));
         }
+        data.put("untouchedProducts", session.path("summary").path("missing").asInt());
         data.put("applied", false);
         data.put("next", "A person reviews session " + sessionId + " in the admin panel (catalog import) and "
                 + "applies it there. This tool never applies.");
