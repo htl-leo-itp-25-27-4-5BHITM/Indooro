@@ -22,6 +22,11 @@ export function canManageOffers(role: string | null | undefined): boolean {
   return role === "admin" || role === "region-manager" || role === "store-manager";
 }
 
+/** Import sessions (CSV, Belegplan) and product availability: manager roles only; the backend answers 403 for the store editor and viewer and stays the authority. */
+export function canImportCatalog(role: string | null | undefined): boolean {
+  return role === "admin" || role === "region-manager" || role === "store-manager";
+}
+
 const staffRoles: readonly string[] = ["admin", "region-manager", ...STORE_ROLES];
 
 export interface CurrentUser {
