@@ -2,7 +2,7 @@
 
 # Open OpenSpec tasks
 
-Totals: 51 active changes, 959 open tasks in them; 98 archived changes with 274 unticked tasks.
+Totals: 51 active changes, 956 open tasks in them; 98 archived changes with 274 unticked tasks.
 
 Source: every `tasks.md` under `openspec/changes/`. A ticked box is a claim, not proof; see `docs/agents/SPECS.md`.
 
