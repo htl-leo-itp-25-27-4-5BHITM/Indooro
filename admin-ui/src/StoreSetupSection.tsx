@@ -31,14 +31,19 @@ export function StoreSetupSection({ api, user, store, refreshKey }: { api: ApiCl
 
   const steps = input ? deriveSetupSteps(input) : null;
   const summary = steps ? setupSummary(steps) : null;
-  return <section className="notice detail-section setup-checklist" aria-labelledby="setup-title">
-    <div className="section-heading"><h3 id="setup-title">Einrichtung</h3><a className="button" href={SETUP_GUIDE_HREF} target="_blank" rel="noreferrer">Anleitung: Markt einrichten</a></div>
+  // Finished steps collapse to a count; only steps that still need work stay in the list.
+  const rows = (list: SetupStep[]) => list.map((step) => <li key={step.id} data-step={step.id} data-status={step.status}>
+    <span><strong>{step.title}</strong><small><span className={`setup-status setup-status-${step.status}`}>{SETUP_STATUS_LABEL[step.status]}</span> · {step.detail}</small></span>
+    <StepLink step={step} user={user} />
+  </li>);
+  const done = steps?.filter((step) => step.status === "done") ?? [];
+  const todo = steps?.filter((step) => step.status !== "done") ?? [];
+  return <section className="page-section setup-checklist" aria-labelledby="setup-title">
+    <div className="page-section-heading"><h2 id="setup-title">Einrichtung</h2><a href={SETUP_GUIDE_HREF} target="_blank" rel="noreferrer">Anleitung: Markt einrichten</a></div>
     {!steps || !summary ? <p className="setup-summary" aria-live="polite">Einrichtung wird geprüft …</p> : <>
       <p className="setup-summary" aria-live="polite">{summary.next ? `${summary.done} von ${summary.total} Schritten erledigt. Als Nächstes: ${summary.next.title}.` : `Alle ${summary.total} Schritte erledigt.`}</p>
-      <ol className="detail-list setup-steps">{steps.map((step) => <li key={step.id} data-step={step.id} data-status={step.status}>
-        <span><strong>{step.title}</strong><small><span className={`setup-status setup-status-${step.status}`}>{SETUP_STATUS_LABEL[step.status]}</span> · {step.detail}</small></span>
-        <StepLink step={step} user={user} />
-      </li>)}</ol>
+      {todo.length > 0 && <ol className="detail-list setup-steps">{rows(todo)}</ol>}
+      {done.length > 0 && <details className="setup-done"><summary>Erledigte Schritte ({done.length})</summary><ol className="detail-list setup-steps">{rows(done)}</ol></details>}
     </>}
   </section>;
 }

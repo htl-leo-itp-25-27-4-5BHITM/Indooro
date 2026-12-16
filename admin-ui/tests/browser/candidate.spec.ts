@@ -83,11 +83,11 @@ test("dashboard uses scoped backend totals and only admin loads audit activity",
   await expect(metrics).toContainText("2");
   await expect(page.getByText("Layout veröffentlicht")).toBeVisible();
   await expect(page.getByRole("link", { name: "Layouts prüfen" })).toHaveAttribute("href", "/admin/next/stores/?layout=missing");
-  const manageStore = page.getByRole("link", { name: "Zur Store-Liste" });
+  // The quick-link list repeated the sidebar and is gone; "Store anlegen" stays as the one action of the header line.
+  await expect(page.getByText("Schnellzugriff")).toHaveCount(0);
   const createStore = page.getByRole("link", { name: "Store anlegen", exact: true });
   await expect(createStore).toHaveAttribute("href", "/admin/next/stores/new/");
-  await manageStore.focus();
-  await page.keyboard.press("Tab");
+  await createStore.focus();
   await expect(createStore).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/admin\/next\/stores\/new\/$/);
@@ -150,6 +150,14 @@ test("candidate store list keeps server filters and paging in direct links", asy
   await expect(page.getByRole("heading", { name: "Stores", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Store-Ergebnisse" })).toContainText("Seite 2 von 2");
   await expect(page.getByRole("link", { name: "Details" })).toHaveAttribute("href", "/admin/next/stores/detail/?storeId=store-21");
+  // The "Aktionen" header lines up with the right-aligned row buttons.
+  const alignment = await page.evaluate(() => {
+    const header = Array.from(document.querySelectorAll("thead th")).find((cell) => cell.textContent?.trim() === "Aktionen");
+    const text = document.createRange();
+    if (header) text.selectNodeContents(header);
+    return { header: text.getBoundingClientRect().right, actions: document.querySelector("tbody .row-actions")?.getBoundingClientRect().right ?? -1 };
+  });
+  expect(Math.abs(alignment.header - alignment.actions)).toBeLessThanOrEqual(1);
   await page.getByRole("button", { name: "Weitere Aktionen für Indooro Linz 21" }).click();
   await expect(page.getByRole("link", { name: "Bearbeiten" })).toHaveAttribute("href", "/admin/next/stores/detail/?storeId=store-21&edit=1");
   await expect(page.getByRole("link", { name: "Editor", exact: true })).toHaveAttribute("href", "/admin/next/editor/?storeId=store-21");
