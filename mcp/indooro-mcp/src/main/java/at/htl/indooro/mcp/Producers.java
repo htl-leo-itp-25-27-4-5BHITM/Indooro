@@ -32,7 +32,7 @@ public class Producers {
 
     @Produces
     @Singleton
-    PrepareTools prepareTools(BackendClient backend) {
-        return new PrepareTools(backend);
+    PrepareTools prepareTools(BackendClient backend, Settings settings) {
+        return new PrepareTools(backend, settings);
     }
 }

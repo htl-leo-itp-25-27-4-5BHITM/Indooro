@@ -28,9 +28,17 @@ class PrepareToolsTest {
         fake = new FakeBackend();
         fake.ok("/api/admin/products/9100012",
                 "{\"id\":9100012,\"name\":\"Vollkornbrot\",\"price\":2.49,\"layoutCode\":\"540/9/9/9\"}");
-        Settings settings = Settings.from(fake.environment());
-        tools = new PrepareTools(new BackendClient(settings, new TokenProvider(settings, Clock.systemUTC())));
+        tools = toolsWith(Map.of("INDOORO_MCP_ALLOW_PREPARE", "true"));
     }
+
+    private PrepareTools toolsWith(Map<String, String> extra) {
+        Map<String, String> env = new HashMap<>(fake.environment());
+        env.putAll(extra);
+        Settings settings = Settings.from(env);
+        return new PrepareTools(new BackendClient(settings, new TokenProvider(settings, Clock.systemUTC())), settings);
+    }
+
+    private static final List<PrepareTools.Correction> ONE = List.of(new PrepareTools.Correction(9100011, "540/1/1/1"));
 
     @AfterEach
     void stop() {
@@ -75,6 +83,46 @@ class PrepareToolsTest {
         assertFalse(sent.path("options").path("removeMissing").asBoolean());
         assertEquals("Roggenbrot", sent.path("rows").get(0).path("name").asText());
         assertEquals("540/1/1/1", sent.path("rows").get(0).path("layoutCode").asText());
+    }
+
+    @Test
+    void failsClosedWithoutTheGateEvenWhenCalledDirectly() {
+        PrepareTools closed = toolsWith(Map.of());
+        BackendException error = assertThrows(BackendException.class, () -> closed.prepareProductImport("DEMO-MITTE", ONE));
+        assertEquals(403, error.status());
+        assertTrue(fake.postBodies.isEmpty());
+        assertTrue(fake.requests.stream().noneMatch(r -> r.contains("/api/")), fake.requests.toString());
+    }
+
+    @Test
+    void secondSessionIsRefusedWithTheDefaultLimitOfOne() {
+        tools.prepareProductImport("DEMO-MITTE", ONE);
+        BackendException error = assertThrows(BackendException.class,
+                () -> tools.prepareProductImport("DEMO-MITTE", ONE));
+        assertTrue(error.getMessage().contains("INDOORO_MCP_PREPARE_LIMIT"), error.getMessage());
+        assertEquals(1, fake.postBodies.size());
+    }
+
+    @Test
+    void limitIsConfigurableUpToThreeAndFailedCallsDoNotUseIt() {
+        PrepareTools three = toolsWith(Map.of("INDOORO_MCP_ALLOW_PREPARE", "true", "INDOORO_MCP_PREPARE_LIMIT", "99"));
+        // A refused creation does not count against the limit.
+        String sessions = "/api/stores/" + FakeBackend.MITTE + "/catalog/import-sessions";
+        FakeBackend.Answer good = fake.answers.get(sessions);
+        fake.answers.put(sessions, new FakeBackend.Answer(400, "{\"code\":\"VALIDATION_FAILED\"}"));
+        assertThrows(BackendException.class, () -> three.prepareProductImport("DEMO-MITTE", ONE));
+        fake.answers.put(sessions, good);
+        for (int i = 0; i < 3; i++) {
+            three.prepareProductImport("DEMO-MITTE", ONE);
+        }
+        assertThrows(BackendException.class, () -> three.prepareProductImport("DEMO-MITTE", ONE));
+        assertEquals(4, fake.postBodies.size()); // one refused by the backend, three sessions
+    }
+
+    @Test
+    void nextTextWarnsAboutRemoveMissing() {
+        String next = tools.prepareProductImport("DEMO-MITTE", ONE).data().path("next").asText();
+        assertTrue(next.contains("remove missing products"), next);
     }
 
     @Test
