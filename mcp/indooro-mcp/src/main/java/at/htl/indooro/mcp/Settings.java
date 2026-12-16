@@ -10,7 +10,7 @@ import java.util.Set;
  * message or of {@link #toString()}.
  */
 public record Settings(URI backendUrl, URI keycloakUrl, String realm, String clientId, String clientSecret,
-                       String username, String password) {
+                       String username, String password, boolean allowPrepare) {
 
     private static final Set<String> LOOPBACK_HOSTS = Set.of("localhost", "127.0.0.1", "[::1]");
 
@@ -22,7 +22,8 @@ public record Settings(URI backendUrl, URI keycloakUrl, String realm, String cli
                 value(env, "INDOORO_MCP_CLIENT_ID", "indooro-admin-web"),
                 required(env, "INDOORO_MCP_CLIENT_SECRET"),
                 required(env, "INDOORO_MCP_USERNAME"),
-                required(env, "INDOORO_MCP_PASSWORD"));
+                required(env, "INDOORO_MCP_PASSWORD"),
+                "true".equalsIgnoreCase(value(env, "INDOORO_MCP_ALLOW_PREPARE", "false")));
     }
 
     private static String value(Map<String, String> env, String name, String fallback) {
@@ -62,6 +63,6 @@ public record Settings(URI backendUrl, URI keycloakUrl, String realm, String cli
 
     @Override
     public String toString() {
-        return "Settings[backendUrl=" + backendUrl + ", keycloakUrl=" + keycloakUrl + ", realm=" + realm + "]";
+        return "Settings[backendUrl=" + backendUrl + ", keycloakUrl=" + keycloakUrl + ", realm=" + realm + ", allowPrepare=" + allowPrepare + "]";
     }
 }

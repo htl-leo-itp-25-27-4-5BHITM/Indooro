@@ -24,14 +24,19 @@ final class FakeBackend implements AutoCloseable {
 
     final Map<String, Answer> answers = new ConcurrentHashMap<>();
     final List<String> requests = new ArrayList<>();
+    final List<String> postBodies = new ArrayList<>();
     private final HttpServer server;
 
     FakeBackend() throws IOException {
         server = HttpServer.create(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0), 0);
         server.createContext("/", exchange -> {
             String path = exchange.getRequestURI().getPath();
+            String sent = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             synchronized (requests) {
                 requests.add(exchange.getRequestMethod() + " " + exchange.getRequestURI());
+                if ("POST".equals(exchange.getRequestMethod()) && !path.contains("/protocol/")) {
+                    postBodies.add(sent);
+                }
             }
             Answer answer = answers.getOrDefault(path, new Answer(404, "{\"detail\":\"unknown path\"}"));
             byte[] body = answer.body().getBytes(StandardCharsets.UTF_8);
@@ -52,6 +57,9 @@ final class FakeBackend implements AutoCloseable {
         ok("/api/stores/" + LEER + "/beacons", "[]");
         ok("/api/admin/products", recorded("products-mitte"));
         ok("/api/admin/products/9100011", recorded("product-mitte-9100011"));
+        String sessions = "/api/stores/" + MITTE + "/catalog/import-sessions";
+        answers.put(sessions, new Answer(201, recorded("import-session-created")));
+        ok(sessions + "/5c0f3a9e-1b7d-4e55-9a41-2d6f8e3b7c10/rows", recorded("import-session-rows"));
     }
 
     void ok(String path, String body) {
