@@ -209,8 +209,6 @@ The Admin UI SHALL handle API error response bodies without consuming the same r
 ### Requirement: Admin product management is available in the Admin Platform
 The Admin Platform SHALL provide a product management surface that lets authorized admins create, update, or delete product catalog documents with product id, name, price, and layout code.
 
-> **Status 2026-12-12 — PARTLY MET:** the Produkte page is visible to all five staff roles (`admin-ui/src/routes.ts`, `staffRoutes` and `candidateAccess`), and `store-viewer` still sees write controls on it (`admin-ui/src/ProductsPage.tsx` does not use `canWrite`); the backend rejects the writes. Tracked: hide-write-controls-for-store-viewer-on-beacons-and-products-pages.
-
 #### Scenario: Admin creates product
 - **GIVEN** an authenticated user with the `admin` role and an active Indooro admin assignment opens the Admin Platform
 - **WHEN** the user submits a valid product with id, name, price, and layout code
