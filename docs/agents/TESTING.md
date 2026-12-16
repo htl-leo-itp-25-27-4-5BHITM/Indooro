@@ -8,6 +8,7 @@ Paths are repo-relative; run commands from the repo root unless a `cd` is shown.
 | Path prefix | Local command | Services | Typical runtime | CI workflow |
 |---|---|---|---|---|
 | `backend/indooro_server/src/` (Java) | `cd backend/indooro_server && ./mvnw -B test -Dtest=<Class>`; full: `./mvnw -B verify` | Postgres 5432, OpenSearch 9200 for about 500 tests | one class 10-60 s; full 3+ min | `ci.yaml` backend-test, `admin-e2e.yaml` |
+| `mcp/indooro-mcp/` | `cd mcp/indooro-mcp && mvn -B verify` (JDK 21); against the running local stack: `python3 -I smoke/smoke.py` (see its README) | none (fake backend); the smoke check needs the local stack | about 10 s | `mcp.yaml` |
 | legacy admin `backend/indooro_server/src/main/resources/META-INF/resources/admin/` | `npm ci && npm run admin:verify` | none (Playwright browser) | about 1 min | `extra-tests.yaml` |
 | `admin-ui/` | `cd admin-ui && npm ci && npm run lint && npm run typecheck && npm test`; browser: `npm run test:browser`; E2E: `npm run test:e2e` | E2E needs the full stack + Keycloak | unit+lint+tsc 17 s | `ci.yaml` admin-ui-browser, `admin-e2e.yaml` |
 | `pilot-showcase/` | `cd pilot-showcase && npm ci && npm test && npm run test:e2e && npm run test:visual` | none | UNVERIFIED | `ci.yaml` pilot-showcase-browser |
