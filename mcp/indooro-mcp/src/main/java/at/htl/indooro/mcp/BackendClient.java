@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-/** The read endpoints of the backend that the tools use. Only GET; path parts are typed (UUID, int). */
+/** The endpoints of the backend that the tools use: GET, and one POST (import session). Path parts are typed. */
 public class BackendClient {
 
     private final Settings settings;
@@ -61,19 +61,33 @@ public class BackendClient {
         return get("/api/admin/products/" + productId, Map.of("storeId", storeId));
     }
 
+    /** The only write the adapter can make: an import session. It stores a plan and changes no product. */
+    public JsonNode createImportSession(UUID storeId, JsonNode body) {
+        return send("POST", "/api/stores/" + storeId + "/catalog/import-sessions", Map.of(), body.toString());
+    }
+
+    public JsonNode importRows(UUID storeId, String sessionId, int size) {
+        return get("/api/stores/" + storeId + "/catalog/import-sessions/" + UUID.fromString(sessionId) + "/rows",
+                Map.of("size", size));
+    }
+
     private JsonNode get(String path, Map<String, Object> params) {
+        return send("GET", path, params, null);
+    }
+
+    private JsonNode send(String method, String path, Map<String, Object> params, String body) {
         String query = params.entrySet().stream()
                 .filter(e -> e.getValue() != null && !e.getValue().toString().isBlank())
                 .map(e -> e.getKey() + "=" + URLEncoder.encode(e.getValue().toString(), StandardCharsets.UTF_8))
                 .collect(Collectors.joining("&"));
         URI uri = URI.create(settings.backendUrl() + path + (query.isEmpty() ? "" : "?" + query));
-        HttpResponse<String> response = send(uri);
+        HttpResponse<String> response = send(method, uri, body);
         if (response.statusCode() == 401) {
             tokens.invalidate();
-            response = send(uri);
+            response = send(method, uri, body);
         }
         int status = response.statusCode();
-        if (status != 200) {
+        if (status != 200 && !(status == 201 && body != null)) {
             throw new BackendException(status, describe(status, response.body()));
         }
         try {
@@ -83,13 +97,14 @@ public class BackendClient {
         }
     }
 
-    private HttpResponse<String> send(URI uri) {
-        HttpRequest request = HttpRequest.newBuilder(uri)
+    private HttpResponse<String> send(String method, URI uri, String body) {
+        HttpRequest.Builder builder = HttpRequest.newBuilder(uri)
                 .timeout(Http.TIMEOUT)
                 .header("Accept", "application/json")
-                .header("Authorization", "Bearer " + tokens.accessToken())
-                .GET()
-                .build();
+                .header("Authorization", "Bearer " + tokens.accessToken());
+        HttpRequest request = (body == null ? builder.GET()
+                : builder.header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))).build();
         return http.send(request, "The backend");
     }
 

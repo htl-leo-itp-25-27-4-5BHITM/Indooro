@@ -16,10 +16,10 @@
 
 ## 4. Gated preparation
 
-- [ ] 4.1 `prepare_product_import` behind `INDOORO_MCP_ALLOW_PREPARE`; tests for hidden by default and for unchanged products after preparation.
+- [x] 4.1 `prepare_product_import` behind `INDOORO_MCP_ALLOW_PREPARE`; tests for hidden by default and for unchanged products after preparation.
 
 ## 5. Proof with a real client
 
-- [ ] 5.1 One start command for the adapter and a project-independent Claude Code configuration example without secrets.
+- [x] 5.1 One start command for the adapter and a project-independent Claude Code configuration example without secrets.
 - [ ] 5.2 Run the demo in a fresh Claude Code session with a German request; compare the answer with the admin panel and record the called tools in the pull request.
-- [ ] 5.3 `mcp/indooro-mcp/README.md`: start, demo in at most 5 minutes, limits, and what is planning and what is experiment.
+- [x] 5.3 `mcp/indooro-mcp/README.md`: start, demo in at most 5 minutes, limits, and what is planning and what is experiment.

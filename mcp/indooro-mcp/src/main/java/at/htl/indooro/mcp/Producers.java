@@ -20,7 +20,19 @@ public class Producers {
 
     @Produces
     @Singleton
-    ReadTools readTools(Settings settings) {
-        return new ReadTools(new BackendClient(settings, new TokenProvider(settings, Clock.systemUTC())));
+    BackendClient backendClient(Settings settings) {
+        return new BackendClient(settings, new TokenProvider(settings, Clock.systemUTC()));
+    }
+
+    @Produces
+    @Singleton
+    ReadTools readTools(BackendClient backend) {
+        return new ReadTools(backend);
+    }
+
+    @Produces
+    @Singleton
+    PrepareTools prepareTools(BackendClient backend) {
+        return new PrepareTools(backend);
     }
 }

@@ -66,6 +66,13 @@ class StdioIT {
                         "find_unroutable_products", "list_stores", "search_store_products"),
                         names.stream().sorted().toList());
 
+                JsonNode hidden = call(out, in, 5, "tools/call", "{\"name\":\"prepare_product_import\","
+                        + "\"arguments\":{\"store\":\"DEMO-MITTE\",\"corrections\":"
+                        + "[{\"productId\":9100011,\"layoutCode\":\"540/1/1/1\"}]}}");
+                assertTrue(hidden.has("error") || hidden.path("result").path("isError").asBoolean(),
+                        hidden.toString());
+                assertTrue(fake.postBodies.isEmpty());
+
                 JsonNode ok = call(out, in, 3, "tools/call",
                         "{\"name\":\"check_store_readiness\",\"arguments\":{\"store\":\"DEMO-MITTE\"}}");
                 assertFalse(ok.path("result").path("isError").asBoolean(), ok.toString());
@@ -77,6 +84,36 @@ class StdioIT {
                         + "\"arguments\":{\"store\":\"" + FakeBackend.LEER + "\"}}");
                 assertTrue(denied.path("result").path("isError").asBoolean(), denied.toString());
                 assertTrue(denied.toString().contains("Access denied"));
+            } finally {
+                process.destroy();
+            }
+        }
+    }
+
+    @Test
+    void preparationToolAppearsOnlyWithTheGateAndNeverApplies() throws Exception {
+        try (FakeBackend fake = new FakeBackend()) {
+            Map<String, String> env = new java.util.HashMap<>(fake.environment());
+            env.put("INDOORO_MCP_ALLOW_PREPARE", "true");
+            Process process = adapter(env).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+            try (Writer out = new OutputStreamWriter(process.getOutputStream(), StandardCharsets.UTF_8);
+                 BufferedReader in = new BufferedReader(
+                         new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+                call(out, in, 1, "initialize", "{\"protocolVersion\":\"2025-03-26\",\"capabilities\":{},"
+                        + "\"clientInfo\":{\"name\":\"it\",\"version\":\"1\"}}");
+                out.write("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n");
+                List<String> names = new ArrayList<>();
+                call(out, in, 2, "tools/list", "{}").path("result").path("tools")
+                        .forEach(tool -> names.add(tool.path("name").asText()));
+                assertTrue(names.contains("prepare_product_import"), names.toString());
+                assertEquals(7, names.size());
+
+                JsonNode prepared = call(out, in, 3, "tools/call", "{\"name\":\"prepare_product_import\","
+                        + "\"arguments\":{\"store\":\"DEMO-MITTE\",\"corrections\":"
+                        + "[{\"productId\":9100011,\"layoutCode\":\"540/1/1/1\"}]}}");
+                assertFalse(prepared.path("result").path("isError").asBoolean(), prepared.toString());
+                assertTrue(prepared.toString().contains("5c0f3a9e-1b7d-4e55-9a41-2d6f8e3b7c10"));
+                assertEquals(1, fake.postBodies.size());
             } finally {
                 process.destroy();
             }

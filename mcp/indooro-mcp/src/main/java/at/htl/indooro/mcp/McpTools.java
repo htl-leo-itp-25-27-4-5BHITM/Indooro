@@ -7,15 +7,19 @@ import io.quarkiverse.mcp.server.ToolCallException;
 import io.quarkiverse.mcp.server.ToolResponse;
 import jakarta.inject.Inject;
 
+import java.util.List;
 import java.util.function.Supplier;
 
-/** MCP binding of {@link ReadTools}. No tool writes, runs commands or reads files. */
+/** MCP binding of {@link ReadTools}. The only write is the gated import session; no tool applies, runs commands or reads files. */
 public class McpTools {
 
     private static final String STORE_ARG = "Store id (UUID) or store code, for example DEMO-MITTE";
 
     @Inject
     ReadTools tools;
+
+    @Inject
+    PrepareTools prepare;
 
     @Tool(name = "list_stores", description = "List the stores the signed-in staff user may see.")
     ToolResponse listStores(
@@ -56,6 +60,17 @@ public class McpTools {
             + "recommendation that the product stands there.")
     ToolResponse findUnroutableProducts(@ToolArg(name = "store", description = STORE_ARG) String store) {
         return run(() -> tools.findUnroutableProducts(store));
+    }
+
+    @Tool(name = PrepareGate.TOOL, description = "Gated (INDOORO_MCP_ALLOW_PREPARE). Prepare a correction of "
+            + "product layout codes as a validated import session. Nothing is applied and no product changes; a "
+            + "person reviews and applies the session in the admin panel. Take product ids and shelf codes from "
+            + "find_unroutable_products; a candidate is a fact about the layout, so check the choice.")
+    ToolResponse prepareProductImport(
+            @ToolArg(name = "store", description = STORE_ARG) String store,
+            @ToolArg(name = "corrections", description = "1 to 50 items, each with productId (number) and "
+                    + "layoutCode (shelf code such as 540/1/1/1)") List<PrepareTools.Correction> corrections) {
+        return run(() -> prepare.prepareProductImport(store, corrections));
     }
 
     private static ToolResponse run(Supplier<ToolResult> call) {
