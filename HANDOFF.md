@@ -69,3 +69,7 @@ Sessions: A1 `a1-mcp-read` (local_66df5982), B0 `b0-baseline` (local_1c122d45), 
 - #639 C2 merged: 8 of 10 C1 errors fixed (status notes, no requirement text changed), 1 fixed by code (#638), 1 team decision (category bulk import).
 - Independent admin review: 0 high, 1 medium (store-editor/viewer lost audit entries >5), 7 low. B6 fixes 1-6, 8 (running). Finding 7 (dashboard quick links removed) accepted as deliberate.
 - #640 B6 merged: review findings 1-6, 8 fixed. CSV import clicks to chooser: baseline 3, now 2. a11y specs after last small edit only via CI on #631.
+- CI: admin-e2e hit Maven Central 429 on 3 heads (40bc2b0a, 834dfa03, 5300e188); reruns. Infra, not code; noted for final PR.
+- #641 B5 merged (after-measurement `measurements/RESULT.md`, CSS cleanup, 50 Linux baselines from run 49765542999). CSV import missed target (4 vs 3 clicks) after #640 -> B7 restores one-click path (running).
+- Orchestrator walk 6.3 (2026-12-16, Playwright, real backend, http://localhost:8080/admin/next/; note: 127.0.0.1:8080 fails Keycloak redirect_uri): admin light+dark: store detail -> readiness -> product search -> edit; beacon assign select (6 free); products CSV panel; store detail -> editor. store-manager (indooro-store): sees only DEMO-MITTE, products and beacons pages OK. Pre-existing (not changed): readiness "Produkt suchen" link carries no store, products page then asks for the market.
+- Demo import sessions 06d937fb, b89c1dc3 discarded via REST.
