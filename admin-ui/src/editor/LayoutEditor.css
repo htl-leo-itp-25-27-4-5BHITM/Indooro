@@ -47,7 +47,7 @@
   .editor-fit .le-kicker{display:none}
   .editor-fit .le-actions{gap:var(--ind-space-7px)}
   /* Fixed widths: a changing label must not wrap a bar, because a canvas resize refits the view. */
-  .editor-fit .le-save-indicator{flex:none;width:15.5em;margin:0;text-align:right;white-space:nowrap}
+  .editor-fit .le-save-indicator{flex:none;width:13.5em;margin:0;text-align:right;white-space:nowrap}
   .editor-fit .le-canvas-toolbar>span:not(:first-child){min-width:5.5em;text-align:center}
   .editor-fit .le-button{padding:var(--ind-space-7px) var(--ind-space-11px)}
   .editor-fit .le-body{grid-template-columns:226px minmax(0,1fr) 276px;grid-template-rows:minmax(0,1fr);min-height:0}
@@ -67,6 +67,12 @@
   .editor-fit .le-canvas-toolbar{gap:var(--ind-space-6px);font-size:var(--ind-font-size-11px);padding-left:var(--ind-space-8px);padding-right:var(--ind-space-8px)}
 }
 
+@media (min-width:1301px) and (max-width:1500px) and (min-height:560px){
+  .editor-fit .le-body{grid-template-columns:208px minmax(0,1fr) 252px}
+  .editor-fit .le-tool-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .editor-fit .le-left .le-tool-row button{padding:var(--ind-space-8px) var(--ind-space-5px);font-size:var(--ind-font-size-12px);min-width:0}
+}
+
 /* Side panel content must never widen the panel. */
 .le-left>*,.le-right>*{min-width:0}
 .le-underlay-panel,.le-coverage-panel,.le-plan-import,.le-inspector{grid-template-columns:minmax(0,1fr)}
@@ -76,13 +82,6 @@
 .le-inspector-actions{flex-wrap:wrap}
 .le-inspector-actions button,.le-underlay-panel button,.le-underlay-dialog button,.le-position-editor li button,.le-position-editor form button,.le-category-error button{border:1px solid var(--ind-color-admin-editor-button-border);border-radius:var(--ind-radius-8px);background:var(--ind-color-admin-editor-surface);color:var(--ind-color-admin-editor-text);padding:var(--ind-space-7px) var(--ind-space-10px);font-weight:650}
 
-/* Header of the store editor route (overrides the shared route header spacing). */
-.editor-viewport .editor-route-header{align-items:center;margin:0}
-.editor-viewport .editor-route-title{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--ind-space-0-2rem) var(--ind-space-0-75rem);min-width:0}
-.editor-viewport .editor-route-title>*{margin:0}
-.editor-viewport .editor-route-title h2{font-size:var(--ind-font-size-1-25rem)}
-.editor-viewport .editor-route-links{display:flex;flex-wrap:wrap;gap:var(--ind-space-0-5rem)}
-.editor-viewport .editor-route-links .button{min-height:36px;padding:var(--ind-space-0-4rem) var(--ind-space-0-8rem)}
 .le-canvas-toolbar button:last-child{font-size:var(--ind-font-size-12px);font-weight:650;padding:0 var(--ind-space-9px)}
 
 .le-reachability-panel{border-top:1px solid var(--le-border);margin-top:var(--ind-space-22px);padding-top:var(--ind-space-16px);display:grid;gap:var(--ind-space-9px)}

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type SetStateAction } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode, type SetStateAction } from "react";
 import type { ApiClient } from "../api/client";
 import { elementBounds, fitViewport, screenToWorld, unionBounds, zoomAt, type Bounds, type Point, type Viewport } from "./geometry";
 import { assignShelfSections, chooseShelfCategory, elementFill, nextAnchorId, shelfMetadata, shelfMetadataChanges } from "./metadata";
@@ -85,6 +85,8 @@ export interface LayoutEditorProps {
   publishPrompt?: string;
   allowUnchangedSave?: boolean;
   onBack?: () => void;
+  /** Store route chrome (canvas pattern): one header line. `meta` follows the title, `note` sits next to the publish action, `links` go below the file actions in the left panel. */
+  chrome?: { meta: ReactNode; links?: ReactNode; note?: ReactNode };
   /** Scope of the local draft autosave (`store:<id>` or `legacy`). Without it nothing is kept locally. */
   draftScope?: string;
   /** Read-only mode (EP-85): no gesture, key or control may change the document and nothing is sent or stored. Default false. */
@@ -111,7 +113,7 @@ const publishWarningNote = (issues: ReturnType<typeof validateLayout>) => {
   return `\n\n${warnings.length} Hinweis${warnings.length === 1 ? "" : "e"} bleiben offen:\n${details}${remaining}`;
 };
 
-export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, assignedBeacons = [], saveMode = "draft", onSaveDraft, onSaveCurrent, onPublish, publishLabel = "Veröffentlichen", publishPrompt = "Diesen gespeicherten Entwurf veröffentlichen? Die mobile Ansicht verwendet danach diese Version.", allowUnchangedSave = false, onBack, draftScope, readOnly = false }: LayoutEditorProps) {
+export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, assignedBeacons = [], saveMode = "draft", onSaveDraft, onSaveCurrent, onPublish, publishLabel = "Veröffentlichen", publishPrompt = "Diesen gespeicherten Entwurf veröffentlichen? Die mobile Ansicht verwendet danach diese Version.", allowUnchangedSave = false, onBack, chrome, draftScope, readOnly = false }: LayoutEditorProps) {
   // The flag is read through a ref: the keyboard effect has empty dependencies and runs on the first render's closures.
   const readOnlyRef = useRef(readOnly);
   readOnlyRef.current = readOnly;
@@ -672,18 +674,25 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
     if (field === "rotation") dispatch({ type: "rotate", id: selected.id, rotation: parsed });
   };
 
+  const backButtonNode = onBack && <button type="button" className="le-button le-quiet" onClick={() => { if (!dirty || window.confirm("Ungespeicherte Änderungen verwerfen?")) { clearLocalDraft.current?.(); onBack?.(); } }}>Zurück</button>;
+  const fileToolsNode = <>
+    {mode === "store" && !readOnly && <button type="button" className="le-button" onClick={() => { setImportResetToken((token) => token + 1); setFloorplanOpen(true); }} disabled={!!working || storePanelsFailed} title={storePanelsFailed ? STORE_PANELS_FAILED : undefined}>Grundriss importieren</button>}
+    <button type="button" className="le-button" onClick={exportDocument}>JSON exportieren</button>
+    {!readOnly && <button type="button" className="le-button" onClick={() => importRef.current?.click()} disabled={!!working}>JSON importieren</button>}
+    {!readOnly && <input ref={importRef} className="le-file-input" type="file" accept=".json,application/json" aria-label="Grundrissdatei importieren" onChange={(event) => void importDocument(event.target.files?.[0])} />}
+  </>;
+
   return <StorePanelsFailure.Provider value={storePanelsFailure}><section className="le" aria-label="Layout-Editor">
-    <header className="le-header">
-      <div className="le-heading"><span className="le-kicker">INDOORO · GRUNDRISS</span><h1>{storeName || document.shopName || "Neuer Grundriss"}</h1><span className="le-context">{mode === "store" ? "Filiallayout" : "Globales Legacy-Layout · nur Admin"}</span></div>
+    <header className={chrome ? "le-header editor-route-header" : "le-header"}>
+      {chrome
+        ? <div className="le-heading editor-route-title">{backButtonNode}<h1 title={`Layout Editor · ${storeName || document.shopName}`}>Layout Editor<span className="le-store"> · {storeName || document.shopName}</span></h1><span className="le-meta">{chrome.meta}</span></div>
+        : <div className="le-heading"><span className="le-kicker">INDOORO · GRUNDRISS</span><h1>{storeName || document.shopName || "Neuer Grundriss"}</h1><span className="le-context">{mode === "store" ? "Filiallayout" : "Globales Legacy-Layout · nur Admin"}</span></div>}
       <div className="le-actions">
-        {onBack && <button type="button" className="le-button le-quiet" onClick={() => { if (!dirty || window.confirm("Ungespeicherte Änderungen verwerfen?")) { clearLocalDraft.current?.(); onBack(); } }}>Zurück</button>}
-        {mode === "store" && !readOnly && <button type="button" className="le-button" onClick={() => { setImportResetToken((token) => token + 1); setFloorplanOpen(true); }} disabled={!!working || storePanelsFailed} title={storePanelsFailed ? STORE_PANELS_FAILED : undefined}>Grundriss importieren</button>}
-        <button type="button" className="le-button" onClick={exportDocument}>JSON exportieren</button>
-        {!readOnly && <button type="button" className="le-button" onClick={() => importRef.current?.click()} disabled={!!working}>JSON importieren</button>}
-        {!readOnly && <input ref={importRef} className="le-file-input" type="file" accept=".json,application/json" aria-label="Grundrissdatei importieren" onChange={(event) => void importDocument(event.target.files?.[0])} />}
+        {!chrome && <>{backButtonNode}{fileToolsNode}</>}
         {readOnly ? <span className="le-save-indicator">Nur Lesen</span> : <><span className={`le-save-indicator ${dirty ? "is-dirty" : ""}`}>{dirty ? "● Ungespeicherte Änderungen" : "✓ Gespeichert"}</span>
         <span ref={setDraftStatusSlot} className="le-draft-status" aria-live="polite"></span></>}
         {!readOnly && <button type="button" className={`le-button ${saveMode === "immediate" ? "le-primary" : ""}`} aria-disabled={!(saveMode === "immediate" ? onSaveCurrent : onSaveDraft) || (!dirty && !allowUnchangedSave) || !!working || (saveMode === "immediate" && errors > 0)} onClick={saveDocument}>{working === "save" ? "Speichert …" : saveMode === "immediate" ? "Global veröffentlichen" : "Entwurf speichern"}</button>}
+        {!readOnly && chrome?.note}
         {!readOnly && saveMode === "draft" && <button type="button" className="le-button le-primary" disabled={!onPublish || dirty || errors > 0 || !!working || !!importPending} aria-describedby={importPending ? "le-import-hint" : undefined} onClick={publish}>{working === "publish" ? "Veröffentlicht …" : publishLabel}</button>}
         {!readOnly && importPending && <span id="le-import-hint" className="le-import-hint">Import zuerst als Entwurf speichern</span>}
       </div>
@@ -696,6 +705,7 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
       <aside className="le-left" aria-label="Werkzeuge und Elemente">
         <h2>Werkzeuge</h2>
         <div className="le-tool-row"><button type="button" aria-pressed={tool === "select"} onClick={() => setTool("select")}>Auswählen <kbd>V</kbd></button><button type="button" aria-pressed={tool === "pan"} onClick={() => setTool("pan")}>Verschieben <kbd>Leertaste</kbd></button></div>
+        {chrome && <div className="le-file-tools">{fileToolsNode}{chrome.links}</div>}
         {!readOnly && <>
         <button type="button" className="le-button le-new-layout" onClick={startNewLayout} disabled={!!working}>Neues Layout</button>
         {invalidMobileIds > 0 && <button type="button" className="le-button le-new-layout" disabled={!!working} onClick={() => {
