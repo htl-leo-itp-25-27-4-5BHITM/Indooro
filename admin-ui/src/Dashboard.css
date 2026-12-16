@@ -1,1 +1,15 @@
 /* Page rules of Dashboard. Scope every selector under the page's root class; shared rules live in style.css. */
+.dashboard-page .metrics { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: 0; }
+.dashboard-page .metric { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; gap: var(--ind-space-1rem); padding: var(--ind-space-0-5rem) 0; border: 0; border-top: 1px solid var(--border-subtle); border-radius: 0; background: none; }
+.dashboard-page .metric:first-child { border-top: 0; padding-top: 0; }
+.dashboard-page .metric dt { color: var(--text-muted); font-size: var(--ind-font-size-0-9rem); }
+.dashboard-page .metric dd { margin: 0; font-size: var(--ind-font-size-1-25rem); font-weight: 700; line-height: 1.2; }
+.dashboard-page .warning-list li { flex-direction: row; justify-content: space-between; align-items: center; gap: var(--ind-space-1rem); }
+.dashboard-page .warning-list li:first-child { border-top: 0; }
+.dashboard-page .warning-list li > span { display: grid; gap: var(--ind-space-0-2rem); color: inherit; font-size: inherit; }
+.dashboard-page .warning-list small { color: var(--text-muted); font-size: var(--ind-font-size-0-9rem); }
+.dashboard-page .activity ul { list-style: none; margin: 0; padding: 0; }
+.dashboard-page .activity li { display: flex; justify-content: space-between; align-items: baseline; gap: var(--ind-space-1rem); padding: var(--ind-space-0-5rem) 0; border-top: 1px solid var(--border-subtle); }
+.dashboard-page .activity li:first-child { border-top: 0; }
+.dashboard-page .activity time { flex: none; color: var(--text-muted); font-size: var(--ind-font-size-0-82rem); }
+@media (max-width: 530px) { .dashboard-page .warning-list li, .dashboard-page .activity li { flex-direction: column; align-items: flex-start; gap: var(--ind-space-0-25rem); } }
