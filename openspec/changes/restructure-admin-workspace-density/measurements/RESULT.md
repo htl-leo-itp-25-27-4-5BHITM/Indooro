@@ -1,6 +1,6 @@
 # Result of the density measurement (task 6.2)
 
-Same seed (store `DEMO-DICHT`, 20 products per page of 40+, 15 beacons), same script `scripts/dev/measure_admin_density.py`, same stack, Chromium 1255. Before: `baseline.json` (commit `40bc2b0a`). After: `after.json` (branch `sprint3/b5-proof`, integration plus cleanup). Pairs: `before/*.jpg` and `after/*.jpg` (1440 x 900, light, first view). `h` = document height in px, `first` = top of the first data row / first finding / first open set-up step (store detail), `rows` = rows fully visible in the first view. The after-run had no errors; dark and light heights are equal on every page.
+Same seed (store `DEMO-DICHT`, 20 products per page of 40+, 15 beacons), same script `scripts/dev/measure_admin_density.py`, same stack, Chromium 1255. Before: `baseline.json` (commit `40bc2b0a`). After: `after.json` (branch `sprint3/b5-proof`, integration at `5300e188` plus cleanup). Pairs: `before/*.jpg` and `after/*.jpg` (1440 x 900, light, first view). `h` = document height in px, `first` = top of the first data row / first finding / first open set-up step (store detail), `rows` = rows fully visible in the first view. The after-run had no errors; dark and light heights are equal on every page.
 
 ## Pages at 1440 x 900
 
@@ -24,10 +24,10 @@ Editor (canvas = `.le-canvas`): 1440 x 900: 369744 to 486434 px²; 1920 x 1080: 
 | Find a blocking product and open it | 3 / 76 | 3 / 0 | 3 / 0 | 3 / 0 |
 | Assign a free beacon (not executed) | 3 / 1482 | 3 / 0 | 3 / 1302 | 3 / 0 |
 | Correct a product (not executed) | 4 / 1414 | 4 / 35 | 4 / 725 | 4 / 0 |
-| Start a CSV import (not executed) | 3 / 0 | 3 / 0 | 3 / 0 | 3 / 0 |
+| Start a CSV import (not executed) | 3 / 0 | 4 / 0 | 3 / 0 | 4 / 0 |
 | Store to editor | 1 / 1590 | 1 / 271 | 1 / 1410 | 1 / 91 |
 
-The CSV step now clicks the "CSV-Import" button in the products header (the old file-input label is gone); the count stays 3 (store select = 2, button = 1).
+The CSV workflow is now: store select (2), "CSV-Import" in the products header opens the panel (1), the file input opens the chooser (1). Before, one click on the file label did both. Since PR 640 the header button only opens the panel and moves focus to the file input (a browser needs a click on the input itself to open the chooser), so the path has one click more than before.
 
 ## Targets of D6
 
@@ -37,6 +37,6 @@ The CSV step now clicks the "CSV-Import" button in the products header (the old 
 | Products at most half the former height at 1440, equal rows | Met: 1727 of 3728 px (46 %); 20 rows per page both times. At 1920 the ratio is 57 % (target is defined for 1440 only). |
 | Readiness at most half the former height at 1440, equal rows | Not measurable as defined, not changed: half of 1608 is 804 px, which is below the 900 px viewport, and a page cannot be measured shorter than the viewport. The page is exactly the viewport height (900); its content ends at 700 px, i.e. 44 % of the old height and below 804. All 7 findings are still listed. |
 | First finding or first data row visible without scrolling | Met: store detail 196, products 309 (9 rows visible), readiness 169 (all 7 findings visible); beacons 269, stores 237, dashboard 169. Before: none of the three was visible at 1440. |
-| No workflow needs more clicks than before | Met: all five workflows have equal click counts at both sizes. Scroll distance fell in every workflow where it was above 0. Only "store to editor" still needs a scroll (271 px at 1440, 91 px at 1920): the "Layout Editor öffnen" link sits in the layout section below the first view. |
+| No workflow needs more clicks than before | Missed for one workflow: "start a CSV import" needs 4 clicks instead of 3 (see above). The other four have equal click counts at both sizes. Scroll distance fell in every workflow where it was above 0. Only "store to editor" still needs a scroll (271 px at 1440, 91 px at 1920): the "Layout Editor öffnen" link sits in the layout section below the first view. |
 
 Not measured here: usability with the real `store-viewer` role (task 6.3, orchestrator).
