@@ -29,6 +29,9 @@ public class ReadTools {
     static final int MAX_UNROUTABLE = 25;
     private static final int NAME_LENGTH = 120;
     private static final int MESSAGE_LENGTH = 240;
+    private static final int CITY_LENGTH = 60;
+    /** 32 hex characters, major and minor: longer than an ordinary code. */
+    private static final int IDENTITY_KEY_LENGTH = 48;
 
     private static final Pattern UUID_PATTERN =
             Pattern.compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
@@ -59,9 +62,11 @@ public class ReadTools {
         ArrayNode stores = data.putArray("stores");
         for (JsonNode store : page.path("content")) {
             ObjectNode entry = stores.addObject();
-            copy(store, entry, "id", "storeCode", "city", "status", "activeBeaconCount", "hasActiveLayout",
-                    "released");
+            copy(store, entry, "id", "storeCode", "status", "activeBeaconCount", "hasActiveLayout", "released");
             entry.put("name", Text.limit(store.path("name").asText(), NAME_LENGTH));
+            if (store.hasNonNull("city")) {
+                entry.put("city", Text.limit(store.path("city").asText(), CITY_LENGTH));
+            }
         }
         long total = page.path("totalElements").asLong(stores.size());
         cut(data, total, stores.size());
@@ -74,11 +79,11 @@ public class ReadTools {
         ObjectNode data = json.objectNode();
         copy(report, data, "storeId", "layoutId", "layoutVersionNo", "status", "blockingCount", "warningCount",
                 "radius", "profile", "coverageComputed");
-        data.set("counts", report.path("counts"));
+        numbers(report.path("counts"), data.putObject("counts"));
 
         Map<String, Integer> byCode = new LinkedHashMap<>();
         for (JsonNode finding : report.path("findings")) {
-            byCode.merge(finding.path("code").asText(), 1, Integer::sum);
+            byCode.merge(Text.code(finding.path("code").asText()), 1, Integer::sum);
         }
         ObjectNode codes = data.putObject("findingsByCode");
         byCode.forEach(codes::put);
@@ -90,7 +95,7 @@ public class ReadTools {
                 steps.put(code, NEXT_STEPS.get(code));
             }
         });
-        return new ToolResult("Readiness " + report.path("status").asText() + ": "
+        return new ToolResult("Readiness " + Text.code(report.path("status").asText()) + ": "
                 + report.path("blockingCount").asInt() + " blocking, "
                 + report.path("warningCount").asInt() + " warning(s).", data);
     }
@@ -127,7 +132,7 @@ public class ReadTools {
         data.put("hasActiveLayout", true);
         copy(response, data, "layoutId", "versionNo", "status", "activatedAt");
         JsonNode layout = response.path("layout");
-        data.set("gridSize", layout.path("gridSize"));
+        numbers(layout.path("gridSize"), data.putObject("gridSize"));
 
         Map<String, Integer> types = new LinkedHashMap<>();
         ArrayNode shelves = data.putArray("shelves");
@@ -138,7 +143,7 @@ public class ReadTools {
             types.merge(type, 1, Integer::sum);
             if ("shelf".equals(type) && shelves.size() < MAX_SHELVES) {
                 ObjectNode shelf = shelves.addObject();
-                shelf.set("code", element.path("category"));
+                shelf.put("code", Text.code(element.path("category").asText(null)));
                 shelf.put("label", Text.limit(element.path("label").asText(null), NAME_LENGTH));
                 copy(element, shelf, "meter", "x", "y", "width", "height");
             } else if ("entrance".equals(type) && entrances.size() < MAX_SHELVES) {
@@ -195,7 +200,8 @@ public class ReadTools {
         registered.forEach((key, code) -> {
             ArrayNode target = placed.containsKey(key) ? matched : notPlaced;
             if (target.size() < MAX_BEACONS) {
-                target.addObject().put("beaconCode", code).put("identityKey", key);
+                target.addObject().put("beaconCode", Text.code(code))
+                        .put("identityKey", Text.code(key, IDENTITY_KEY_LENGTH));
             }
         });
         ArrayNode notRegistered = data.putArray("placedNotRegistered");
@@ -218,7 +224,7 @@ public class ReadTools {
         JsonNode response = backend.currentLayout(storeId);
         ObjectNode data = json.objectNode();
         data.put("storeId", storeId.toString());
-        data.put("readinessStatus", report.path("status").asText());
+        data.put("readinessStatus", Text.code(report.path("status").asText()));
         boolean active = hasActiveLayout(response);
         data.put("hasActiveLayout", active);
         ArrayNode products = data.putArray("products");
@@ -232,7 +238,10 @@ public class ReadTools {
         Set<String> shelfCodes = new LinkedHashSet<>();
         for (JsonNode element : response.path("layout").path("elements")) {
             if ("shelf".equals(element.path("type").asText()) && element.hasNonNull("category")) {
-                shelfCodes.add(element.path("category").asText());
+                String code = Text.code(element.path("category").asText());
+                if (!Text.INVALID.equals(code)) {
+                    shelfCodes.add(code);
+                }
             }
         }
         List<JsonNode> affected = new ArrayList<>();
@@ -247,7 +256,7 @@ public class ReadTools {
             int productId = finding.path("productId").asInt();
             entry.put("productId", productId);
             entry.put("name", productName(storeId, productId));
-            String layoutCode = finding.path("layoutCode").asText("");
+            String layoutCode = Text.code(finding.path("layoutCode").asText(""));
             entry.put("layoutCode", layoutCode);
             ArrayNode candidates = entry.putArray("candidateShelfCodes");
             String segment = layoutCode.split("/", 2)[0];
@@ -285,11 +294,7 @@ public class ReadTools {
                 continue;
             }
             ObjectNode entry = target.addObject();
-            for (String field : List.of("severity", "code", "productId", "layoutCode", "beaconCode", "elementId")) {
-                if (finding.hasNonNull(field)) {
-                    entry.set(field, finding.get(field));
-                }
-            }
+            copy(finding, entry, "severity", "code", "productId", "layoutCode", "beaconCode", "elementId");
             entry.put("message", Text.limit(finding.path("message").asText(), MESSAGE_LENGTH));
         }
     }
@@ -322,11 +327,31 @@ public class ReadTools {
         data.put("truncated", shown < total);
     }
 
+    /**
+     * Copies scalar values. Numbers and booleans as they are; text must have the shape of a code, else it is
+     * replaced by {@link Text#INVALID}. Objects and arrays are not copied.
+     */
     private static void copy(JsonNode source, ObjectNode target, String... fields) {
         for (String field : fields) {
-            if (source.hasNonNull(field)) {
-                target.set(field, source.get(field));
+            JsonNode value = source.get(field);
+            if (value == null || value.isNull()) {
+                continue;
+            }
+            if (value.isTextual()) {
+                target.put(field, Text.code(value.asText(), "identityKey".equals(field) ? IDENTITY_KEY_LENGTH
+                        : Text.CODE_LENGTH));
+            } else if (value.isNumber() || value.isBoolean()) {
+                target.set(field, value);
             }
         }
+    }
+
+    /** Copies the numeric members of a small object (counts, sizes); keys must have the shape of a code. */
+    static void numbers(JsonNode source, ObjectNode target) {
+        source.fields().forEachRemaining(entry -> {
+            if (entry.getValue().isNumber() && !Text.INVALID.equals(Text.code(entry.getKey()))) {
+                target.set(entry.getKey(), entry.getValue());
+            }
+        });
     }
 }

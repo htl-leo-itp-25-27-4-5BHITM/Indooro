@@ -7,15 +7,17 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /** The endpoints of the backend that the tools use: GET, and one POST (import session). Path parts are typed. */
 public class BackendClient {
+
+    private static final Pattern ERROR_CODE = Pattern.compile("[A-Z][A-Z0-9_]{1,59}");
 
     private final Settings settings;
     private final TokenProvider tokens;
@@ -81,7 +83,7 @@ public class BackendClient {
                 .map(e -> e.getKey() + "=" + URLEncoder.encode(e.getValue().toString(), StandardCharsets.UTF_8))
                 .collect(Collectors.joining("&"));
         URI uri = URI.create(settings.backendUrl() + path + (query.isEmpty() ? "" : "?" + query));
-        HttpResponse<String> response = send(method, uri, body);
+        Http.Reply response = send(method, uri, body);
         if (response.statusCode() == 401) {
             tokens.invalidate();
             response = send(method, uri, body);
@@ -97,7 +99,7 @@ public class BackendClient {
         }
     }
 
-    private HttpResponse<String> send(String method, URI uri, String body) {
+    private Http.Reply send(String method, URI uri, String body) {
         HttpRequest.Builder builder = HttpRequest.newBuilder(uri)
                 .timeout(Http.TIMEOUT)
                 .header("Accept", "application/json")
@@ -108,23 +110,26 @@ public class BackendClient {
         return http.send(request, "The backend");
     }
 
-    /** Problem details are passed on for client errors only; server errors can contain internals. */
+    /**
+     * Fixed texts only. The backend's free text ({@code detail}) is never passed on: it can contain names from the
+     * database. The status and, if it is a plain code such as {@code VALIDATION_FAILED}, the backend error code stay.
+     */
     private String describe(int status, String body) {
         return switch (status) {
-            case 400 -> "The backend rejected the request (400)." + detail(body);
+            case 400 -> "The backend rejected the request (400)." + code(body);
             case 401 -> "The backend does not accept the sign-in of the configured user (401).";
-            case 403 -> "Access denied (403): the signed-in user has no rights for this." + detail(body);
-            case 404 -> "Not found (404)." + detail(body);
+            case 403 -> "Access denied (403): the signed-in user has no rights for this." + code(body);
+            case 404 -> "Not found (404): the store, product or session does not exist or is not visible." + code(body);
             default -> status >= 500
                     ? "The backend failed (" + status + "). See the backend log."
                     : "Unexpected backend answer (" + status + ").";
         };
     }
 
-    private String detail(String body) {
+    private String code(String body) {
         try {
-            String detail = mapper.readTree(body).path("detail").asText("");
-            return detail.isBlank() ? "" : " " + Text.limit(detail, 200);
+            String code = mapper.readTree(body).path("code").asText("");
+            return ERROR_CODE.matcher(code).matches() ? " Backend code: " + code + "." : "";
         } catch (JsonProcessingException exception) {
             return "";
         }

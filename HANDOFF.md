@@ -43,9 +43,20 @@ Five fresh agents, each with one typical task and only the repository: (1) add a
 
 ## Status
 
-Planned. No package started.
+2026-12-16: stack up (project `indooro-dev`, reused existing volumes, `.env` copied from worktree `devstack`), backend via `stack.sh backend` with JDK 21, log `.agent-state/backend.log`.
+A1 merged (#630). Draft final PR #631 to main. A2 runs as subagent (session start refused in event turns).
+Sessions: A1 `a1-mcp-read` (local_66df5982), B0 `b0-baseline` (local_1c122d45), C1 `c1-wiki-test` (local_f143aa68, results in shared notes folder). Next: A2, B1 after A1/B0 merge.
 
 ## Decisions
 
 - Transport stdio for the proof of concept, HTTP with OAuth as documented target (see design of the MCP change).
 - The MCP adapter never applies an import, publishes a layout or releases a store. People do that in the admin panel.
+
+### C1 result (2026-12-16)
+5/5 fresh-agent tasks right. 36 claims checked: 26 right; wrong: 1 code defect (viewer sees forbidden beacon/product buttons, = B3 task 4.3), 3 stale spec, 5 stale doc, 1 open decision. Details `c1-results.md` in shared notes folder. Spot check by orchestrator: beacon UUID claim confirmed (spec 8-40 chars, code `[0-9a-f]{32}`). C2 fixes after A and B merge.
+- Effort: Erik 2026-12-16 wants high effort for all workers and orchestrator (Agent effort=high, sessions set to high).
+
+### Merged / verified (2026-12-16)
+- #632 A2 (gate, run.sh, README), #633 B0 (baseline: 1440 height/first row: store-detail 14422/1322, products 3728/886, readiness 1608/908, beacons 2650/528; DEMO-DICHT seed). Note B0: readiness half-height 804 px below viewport 900, target stays, will be reported as measured.
+- Orchestrator proof 5.2: fresh `claude -p` with `run.sh` config, German request. Tools: find_unroutable_products, analyze_store_layout. Answer: 9100011 `540/1/1/1`, 9100012 `520/9/1/1`, layout v1 6 shelves, readiness RED; all equal to REST (readiness PRODUCT_NO_SHELF x2, RED, 6 shelves). Declined to guess shelves (correct). Store user -> foreign DEMO-LEER readiness 403 (REST). Non-loopback backend URL -> start refused. Transcript `scratchpad/demo/run1.jsonl` (not in git).
+- B1 running as subagent (effort high).
