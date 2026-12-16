@@ -53,9 +53,12 @@ def ensure_store_assignment():
 
 
 class Adapter:
-    def __init__(self, username, password):
+    def __init__(self, username, password, allow_prepare=False):
         env = dict(os.environ, INDOORO_MCP_USERNAME=username, INDOORO_MCP_PASSWORD=password,
                    INDOORO_MCP_CLIENT_SECRET=os.environ["KC_ADMIN_WEB_CLIENT_SECRET"])
+        env.pop("INDOORO_MCP_ALLOW_PREPARE", None)
+        if allow_prepare:
+            env["INDOORO_MCP_ALLOW_PREPARE"] = "true"
         self.process = subprocess.Popen(["java", "-jar", str(JAR)], env=env, text=True,
                                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         self.next_id = 0
@@ -79,8 +82,39 @@ class Adapter:
         result = self.request("tools/call", {"name": name, "arguments": arguments})["result"]
         return result.get("isError", False), " ".join(c["text"] for c in result["content"])
 
+    def tool_names(self):
+        return [t["name"] for t in self.request("tools/list", {})["result"]["tools"]]
+
     def close(self):
         self.process.terminate()
+
+
+def prepare_roundtrip(adapter):
+    """Prepares a correction for one unroutable product and returns the product list before and after."""
+    before = adapter.tool("search_store_products", store=OWN, limit=50)[1]
+    _, text = adapter.tool("find_unroutable_products", store=OWN)
+    products = json.loads(text[text.index("{"):]).get("products", [])
+    if not products:
+        return None, before, before
+    first = products[0]
+    target = (first.get("candidateShelfCodes") or [first["layoutCode"]])[0]
+    error, answer = adapter.tool("prepare_product_import", store=OWN,
+                                 corrections=[{"productId": first["productId"], "layoutCode": target}])
+    after = adapter.tool("search_store_products", store=OWN, limit=50)[1]
+    return (error, answer), before, after
+
+
+def check_prepare_with(check):
+    adapter = Adapter("indooro-admin", os.environ["KC_DEMO_ADMIN_PASSWORD"], allow_prepare=True)
+    check("gate on: prepare tool listed", "prepare_product_import" in adapter.tool_names(), "ALLOW_PREPARE=true")
+    result, before, after = prepare_roundtrip(adapter)
+    adapter.close()
+    if result is None:
+        check("prepare skipped (no unroutable product)", True, "nothing to prepare")
+        return
+    error, answer = result
+    check("prepare creates a session", not error and '"applied":false' in answer, answer)
+    check("products unchanged after preparation", before == after, "search_store_products identical")
 
 
 def main():
@@ -100,7 +134,10 @@ def main():
             check("admin " + name + " " + code, not error, text)
     error, text = admin.tool("list_stores")
     check("admin list_stores", not error and OWN in text, text)
+
+    check("gate off: prepare tool hidden", "prepare_product_import" not in admin.tool_names(), "default start")
     admin.close()
+    check_prepare_with(check)
 
     manager = Adapter(STORE_USER, os.environ["KC_DEMO_STORE_PASSWORD"])
     error, text = manager.tool("check_store_readiness", store=OWN)
