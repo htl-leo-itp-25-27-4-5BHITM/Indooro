@@ -1,0 +1,31 @@
+## 1. Baseline
+
+- [ ] 1.1 Start the local stack with a realistic seed; capture all admin pages at 1440 x 900 and 1920 x 1080 and run the measurements of design D6. Keep captures out of git except the few pairs used for the review.
+- [ ] 1.2 Install Impeccable for the project (hooks off), write `PRODUCT.md` and `DESIGN.md`, run `critique` and `audit`; list accepted and rejected findings in the pull request.
+- [ ] 1.3 Correct D2 to D4 where the running application contradicts them.
+
+## 2. Shared patterns
+
+- [ ] 2.1 Page header, filter bar, row actions and shell spacing.
+
+## 3. Stores
+
+- [ ] 3.1 Store list and dashboard.
+- [ ] 3.2 Store detail workspace.
+- [ ] 3.3 Readiness with findings in the first view.
+
+## 4. Catalogue and beacons
+
+- [ ] 4.1 Products table and import on request.
+- [ ] 4.2 Beacon table and assignment bar on selection.
+- [ ] 4.3 Implement `hide-write-controls-for-store-viewer-on-beacons-and-products-pages` and tick its tasks.
+
+## 5. Editor
+
+- [ ] 5.1 One header line, larger canvas, panels scroll inside.
+
+## 6. Proof
+
+- [ ] 6.1 Unit, browser, accessibility and bundle checks pass; Linux baselines regenerated once and reviewed.
+- [ ] 6.2 Repeat the measurements on the same seed; report each target as met or missed, with before and after pairs.
+- [ ] 6.3 Walk through the five workflows against the real backend, with `admin` and `store-viewer`.

@@ -1,10 +1,51 @@
-# HANDOFF: iOS map shows the whole store
-Goal: the iOS map opens with the complete store visible (Spar layout 32x25) and shows one clean label per zone.
-OpenSpec: show-whole-store-on-ios-map-start. Integration branch: claude/ios-map-overview-fix (from origin/main 0580d625).
-Packages:
-- A camera: MapView.swift, StoreMapPage.swift. Branch claude/ios-map-overview-camera.
-- B labels: ShelfView.swift, new Views/Components/MapZoneLabels.swift, unit tests. Branch claude/ios-map-zone-labels.
-- Integration (orchestrator): wire `MapZoneLabelLayer(elements:pixelsPerMeter:zoomScale:)` into MapView, simulator check.
-Contract: `ShelfView(element:pixelsPerMeter:showsTitle: Bool = true)`; label layer is floor-sized, floor coordinates, no hit testing, accessibility hidden.
-Decisions: no rotation of the floor (32x25 fits portrait width); whole store beats "fill the height".
-Status: packages delegated.
+# HANDOFF: Sprint review 3 (MCP server, admin UX, specs and wiki)
+
+Working memory of the orchestrator. Planned 2026-12-16. Replaces the finished iOS map handoff.
+
+**Goal (product state):** On Erik's Mac, with the local stack running, an AI client answers a German question about a demo store by calling Indooro MCP tools and prepares a catalogue correction that a person applies in the admin panel; and the six main admin workflows need clearly less scrolling than before, proven by measurements on the same data.
+
+## Base and limits
+
+- Integration branch: `sprint3/integration`, cut from `origin/review/project-consolidation` (PR 629: consolidated specs and agent wiki, CI green, not merged by the team yet). Package PRs target `sprint3/integration`. The final PR to `main` is opened, never merged.
+- No merge to `main`, no deployment, no change to LeoCloud, no real credentials. Only the local stack (`scripts/dev/stack.sh`, `docs/guides/LOCAL_STACK.md`).
+- Claude workers only, at most 3 in parallel, Sonnet by default.
+- The rule in `docs/agents/KNOWN-ISSUES.md` section 5 against further UI polish is lifted by Erik for package B only. Team decisions OD-1 to OD-7 stay open.
+
+## Findings that shaped the plan
+
+1. Backend runs Quarkus 3.6.0. `quarkus-mcp-server` 1.0.0 already builds on Quarkus 3.20, 1.13.2 on 3.33, 2.1.1 on 3.40. Embedding MCP would force a platform upgrade of the live backend, so MCP becomes a separate adapter.
+2. All needed functions exist as REST endpoints with role and scope checks. The adapter needs no backend change.
+3. Admin measurements from the existing captures at 1440 px width: products 2610 px high for 12 rows (three stacked buttons per row, import panel always open); readiness 1436 px with findings below the fold; store detail is a single column of seven sections, several screens long. Editor shows the store name twice and wraps its toolbar. Dashboard quick links repeat the navigation.
+4. Wiki and spec alignment exist in PR 629. An audit sampled about 115 claims and corrected 10. Package C tests that result; it does not redo it.
+
+## Packages
+
+| Id | Content | Change | Owner files | Depends on |
+|---|---|---|---|---|
+| A1 | MCP adapter with read tools, tests | `add-admin-mcp-server-poc` 1-3 | `mcp/`, its CI entries | - |
+| A2 | Gated import preparation, client proof, demo script | same, 4-5 | `mcp/` | A1 |
+| B0 | Stack up, baseline captures and measurements, Impeccable setup and critique | `restructure-admin-workspace-density` 1 | capture script, `PRODUCT.md`, `DESIGN.md` | - |
+| B1 | Shell, shared page header, filter bar, table row actions | same, 2 | `admin-ui/src/style.css`, shared components, `main.tsx` | B0 |
+| B2 | Store list, store detail, readiness, dashboard | same, 3 | those pages and their tests | B1 |
+| B3 | Products, imports, beacons, viewer write controls | same, 4 | those pages and their tests | B1 |
+| B4 | Editor chrome | same, 5 | `admin-ui/src/editor/`, `EditorRoute.tsx` | B1 |
+| B5 | After-measurement, Linux baselines, regression | same, 6 | snapshots | B2-B4 |
+| C1 | Fresh-agent test of the wiki and spec sample audit | none | findings only | - |
+| C2 | Fix proven weaknesses | none | `docs/agents/`, `openspec/specs/` status notes | C1, after A and B |
+
+B2, B3 and B4 may not edit `style.css`; page rules go to a page stylesheet. A needed shared rule goes through the orchestrator.
+
+If time or limits run short, cut in this order: B4, C2 extras, A2 write tool. Never cut A1 client proof, B2, B3 or the after-measurement.
+
+## C1 method
+
+Five fresh agents, each with one typical task and only the repository: (1) add a readiness rule, (2) add a field to the mobile store list, (3) explain why a product is not routable and where to fix it, (4) find why a store-viewer sees write buttons, (5) state whether the iOS app shows offers and prove it. Write the expected files and facts before starting them. Record right or wrong answers, files opened, and wrong turns. Then audit about 30 spec or wiki claims that PR 629 did not sample, weighted to admin, readiness, import and beacon specs. Code is not automatically right: classify each mismatch as code defect, stale spec or open decision. Fix only what failed.
+
+## Status
+
+Planned. No package started.
+
+## Decisions
+
+- Transport stdio for the proof of concept, HTTP with OAuth as documented target (see design of the MCP change).
+- The MCP adapter never applies an import, publishes a layout or releases a store. People do that in the admin panel.
