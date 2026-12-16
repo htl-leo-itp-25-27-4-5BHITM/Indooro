@@ -4,7 +4,7 @@
 
 Source: status notes inside `openspec/specs/*/spec.md`. A requirement without a note is believed to match the code as of the last review; it is not a guarantee. Convention and status words: `docs/agents/SPECS.md`.
 
-Totals: 119 notes. NOT MET: 7, NOT WIRED: 6, OPEN DECISION: 6, PARTLY MET: 47, PROFILE full ONLY: 44, UNVERIFIED: 9.
+Totals: 121 notes. NOT MET: 7, NOT WIRED: 6, OPEN DECISION: 7, PARTLY MET: 48, PROFILE full ONLY: 44, UNVERIFIED: 9.
 
 
 ## admin-authentication
@@ -18,16 +18,18 @@ Totals: 119 notes. NOT MET: 7, NOT WIRED: 6, OPEN DECISION: 6, PARTLY MET: 47, P
 
 | Requirement | Status | Since | Note |
 |---|---|---|---|
-| Admin navigation is role-aware | PARTLY MET | 2026-12-12 | `store-viewer` still sees write controls on the Beacons and Products pages (`admin-ui/src/BeaconsPage.tsx` and `ProductsPage.tsx` do not use `canWrite` from `admin-ui/src/routes.ts`); the backend rejects the writes. Tracked: hide-write-controls-for-store-viewer-on-beacons-and-products-pages. |
 | Admin data tables expose defined columns, filters, and sort keys | PARTLY MET | 2026-12-12 | the React pages (`admin-ui/src/StoresPage.tsx`, `ProductsPage.tsx`, `RecipesPage.tsx`) request 20 rows per page from the server, not 25 (Stores) or 30 (Produkte); the per-table column, filter and sort lists were not re-checked against the React pages and are the legacy admin's lists. Tracked: none. |
 | Destructive admin actions require confirmation | PARTLY MET | 2026-12-12 | the React admin uses the browser-native `window.confirm` (for example `admin-ui/src/BeaconsPage.tsx`, `StoreDetailPage.tsx`, `RegionsPage.tsx`, `ProductsPage.tsx`), not an in-page dialog with „Bestätigen“/„Abbrechen“ buttons; native dialogs are not covered by the axe gate. Confirmation before the action holds. Tracked: none. |
+| Admin bulk actions use explicit parse-then-commit flows | PARTLY MET | 2026-12-16 | product import accepts CSV only: the file input of `admin-ui/src/ProductCsvImport.tsx` has `accept=".csv,text/csv"` and parsing is `admin-ui/src/catalogCsvImport.ts`; JSON array, newline-delimited JSON and spreadsheet are not offered, and the commit goes through `admin-ui/src/catalogImportRunner.ts` (`BULK_PATH`, blocks to `POST /api/admin/products/bulk`). Beacon bulk creation (`POST /api/beacons/bulk`, `admin-ui/src/BeaconsPage.tsx`) holds. Tracked: none. |
+| Admin bulk actions use explicit parse-then-commit flows | OPEN DECISION | 2026-12-16 | category import cannot commit: `admin-ui/src/CatalogImport.tsx` (`limitation`) only checks the input and renders a disabled button, asserted by `admin-ui/tests/browser/categories.spec.ts`; single category creation in `admin-ui/src/CategoriesPage.tsx` does use `POST /api/categories?createOnly=true`. The team must decide whether to build the bulk category import (code meets the requirement) or to withdraw the requirement (spec change). Tracked: none. |
+| Admin forms validate before submitting | PARTLY MET | 2026-12-16 | the beacon UUID rule differs: `normalizeBeaconUuid` in `admin-ui/src/BeaconsPage.tsx` accepts exactly 32 hexadecimal digits (hyphens allowed, at most 40 characters before stripping), not 8 to 40 hexadecimal or hyphen characters; the message is "UUID muss 32 hexadezimale Zeichen enthalten". The 32-digit rule matches the iBeacon UUID; whether the requirement text should say so is for the team. Tracked: none. |
+| Product readiness accepts the documented layout-code format | PARTLY MET | 2026-12-16 | the format rule holds, but the product table also marks a well-formed code as "Nicht routbar" when the store readiness report has a `PRODUCT_NO_SHELF` finding for the product (`productReadiness` and `noShelfIds` in `admin-ui/src/ProductsPage.tsx`: no shelf of the active layout matches the code). The server filter `routable` (`ROUTABLE_LAYOUT_SCRIPT` in `backend/indooro_server/src/main/java/at/htl/service/OpenSearchService.java`) checks the format only, so filter and pill can disagree. Whether that is wanted is a product choice. Tracked: none. |
 | Admin dialogs are accessible | PARTLY MET | 2026-12-12 | only the recipe editor in `admin-ui/src/RecipesPage.tsx` exposes `role="dialog"` and `aria-modal="true"`; destructive confirmations use native `window.confirm`. Tracked: none. |
 
 ## admin-platform-management
 
 | Requirement | Status | Since | Note |
 |---|---|---|---|
-| Admin product management is available in the Admin Platform | PARTLY MET | 2026-12-12 | the Produkte page is visible to all five staff roles (`admin-ui/src/routes.ts`, `staffRoutes` and `candidateAccess`), and `store-viewer` still sees write controls on it (`admin-ui/src/ProductsPage.tsx` does not use `canWrite`); the backend rejects the writes. Tracked: hide-write-controls-for-store-viewer-on-beacons-and-products-pages. |
 | New stores stay out of the customer market list until an admin releases them | OPEN DECISION | 2026-12-12 | this requirement covers only the store list. The backend serves the layout, the lookup by beacon, the offline package and the route order of an unreleased store to anonymous callers (`MobileStoreService`, `OfflinePackageService`); only the store list and mobile offers filter on `released`. The team must decide whether release shall gate every anonymous store-scoped read. Tracked: KI-03. |
 
 ## admin-recipe-product-mapping-selection

@@ -233,7 +233,7 @@ export function productControls(role: string | null | undefined): { edit: boolea
 export function ProductsPage({ api, user }: { api: ApiClient; user: CurrentUser }) {
   const controls = productControls(user.role);
   const importPanel = useRef<HTMLElement>(null);
-  const [filePick, setFilePick] = useState(0);
+  const createButton = useRef<HTMLButtonElement>(null);
   const [filters, setFilters] = useState<ProductFilters>(() => readProductFilters(window.location.search));
   const [searchInput, setSearchInput] = useState(filters.q);
   const [pageData, setPageData] = useState<ProductPage | null>(null);
@@ -262,8 +262,12 @@ export function ProductsPage({ api, user }: { api: ApiClient; user: CurrentUser 
   const [importMode, setImportMode] = useState<"csv" | "belegplan">("csv");
   const [importOpen, setImportOpen] = useState(false);
 
-  // "CSV-Import" and "Belegplan-Import" open the panel and the file chooser in one click (still inside the click's activation window).
-  useEffect(() => { if (filePick) importPanel.current?.querySelector<HTMLInputElement>("input[type=file]")?.click(); }, [filePick]);
+  // The import buttons only open and close the panel; focus moves to its file input (or the panel while the input is disabled).
+  useEffect(() => {
+    if (!importOpen) return;
+    const input = importPanel.current?.querySelector<HTMLInputElement>("input[type=file]");
+    (input && !input.disabled ? input : importPanel.current)?.focus();
+  }, [importOpen, importMode]);
 
   const accessible = useMemo(() => accessibleStores(user, stores), [user, stores]);
   const selectedStore = useMemo(() => resolveStoreSelection(accessible, selectedStoreId), [accessible, selectedStoreId]);
@@ -364,12 +368,11 @@ export function ProductsPage({ api, user }: { api: ApiClient; user: CurrentUser 
     changeFilters({ ...filters, q: searchInput.trim(), page: 0 });
   }
 
-  /** One click per import: a second click on the open mode closes the panel, any other opens it and the file chooser. */
+  /** A click on the open mode closes the panel, any other opens it. Opening never starts the file chooser by itself. */
   function openImport(mode: "csv" | "belegplan") {
     const close = importOpen && importMode === mode;
     setImportMode(mode);
     setImportOpen(!close);
-    if (!close) setFilePick((value) => value + 1);
   }
 
   function startCreate() {
@@ -429,6 +432,8 @@ export function ProductsPage({ api, user }: { api: ApiClient; user: CurrentUser 
       await api.delete<void>(deleteProductPath(product.id, selectedStore));
       setNotice(`Produkt ${product.name} wurde gelöscht.`);
       setRevision((value) => value + 1);
+      // The deleted row and its menu are gone; keep the keyboard position at the list's primary action.
+      createButton.current?.focus();
     } catch (error) {
       setDeleteError(productErrorMessage(error));
     } finally {
@@ -444,7 +449,7 @@ export function ProductsPage({ api, user }: { api: ApiClient; user: CurrentUser 
   return <div className="page products-page">
     <PageHeader title="Produkte" actions={<>
       {controls.importCatalog && (["csv", "belegplan"] as const).map((mode) => <button key={mode} type="button" aria-expanded={importOpen && importMode === mode} disabled={importBusy} onClick={() => openImport(mode)}>{mode === "csv" ? "CSV-Import" : "Belegplan-Import"}</button>)}
-      {controls.edit && <button type="button" className="primary" onClick={startCreate} disabled={!selectedStore}>Produkt anlegen</button>}
+      {controls.edit && <button ref={createButton} type="button" className="primary" onClick={startCreate} disabled={!selectedStore}>Produkt anlegen</button>}
     </>} />
     <FilterBar label="Produktfilter" onSubmit={submitSearch} actions={<button type="submit" className="primary">Suchen</button>}>
       <FilterField label="Markt"><select value={selectedStore?.id ?? ""} disabled={!storesLoaded || accessible.length <= 1 || importBusy} onChange={(event) => changeStore(event.currentTarget.value)}><option value="">Markt wählen</option>{accessible.map((store) => <option key={store.id} value={store.id}>{storeLabel(store)}</option>)}</select></FilterField>
@@ -456,7 +461,7 @@ export function ProductsPage({ api, user }: { api: ApiClient; user: CurrentUser 
     <p className="help-text">Routing-Status: Zahlenformat des Layout-Codes und, sobald die Bereitschaftsprüfung geladen ist, ob ein Regal im aktiven Layout passt. Der Filter prüft nur das Format.</p>
     {storeError && <ErrorState message={storeError} onRetry={() => { setStoreError(""); setStoresLoaded(false); setStoreRevision((value) => value + 1); }} />}
     {storesLoaded && !storeError && accessible.length === 0 && <p role="alert" className="notice error">Für diesen Benutzer ist kein Markt verfügbar.</p>}
-    {importOpen && controls.importCatalog && <section ref={importPanel} key={selectedStore?.id ?? "no-store"} className="page-section" aria-label={importMode === "csv" ? "CSV-Import" : "Belegplan-Import"}>
+    {importOpen && controls.importCatalog && <section ref={importPanel} tabIndex={-1} key={selectedStore?.id ?? "no-store"} className="page-section" aria-label={importMode === "csv" ? "CSV-Import" : "Belegplan-Import"}>
       {importMode === "csv" ? <ProductCsvImport {...importProps} /> : <BelegplanImportPanel {...importProps} />}
     </section>}
     {notice && <p role="status" className="notice success">{notice}</p>}

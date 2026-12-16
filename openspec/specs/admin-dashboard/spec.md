@@ -6,8 +6,6 @@ Defines the cross-cutting contract of the Admin Platform UI: role-aware navigati
 ### Requirement: Admin navigation is role-aware
 The Admin UI SHALL render only navigation entries whose route role list contains one of the current user's roles, and SHALL render an access-denied view when a user opens a route outside the allowed roles. The staff roles are `admin`, `region-manager`, `store-manager`, `store-editor`, `store-viewer`. The route role matrix SHALL be: Dashboard, Stores, Beacons, Produkte, Layout Editor for all five roles; Regionen for `admin`, `region-manager`; Kategorien, Rezepte, Suchindex, Diagnose, Zugänge for `admin` only; Änderungsprotokoll for `admin`, `region-manager`, `store-manager`. Backend authorization SHALL remain authoritative regardless of the navigation state; the Produkte page limits the store picker to the stores of the user's scope.
 
-> **Status 2026-12-12 — PARTLY MET:** `store-viewer` still sees write controls on the Beacons and Products pages (`admin-ui/src/BeaconsPage.tsx` and `ProductsPage.tsx` do not use `canWrite` from `admin-ui/src/routes.ts`); the backend rejects the writes. Tracked: hide-write-controls-for-store-viewer-on-beacons-and-products-pages.
-
 #### Scenario: Store manager opens the admin shell
 - **GIVEN** a user with role `store-manager`
 - **WHEN** the shell renders
@@ -84,6 +82,10 @@ The Admin UI SHALL ask for explicit confirmation in a dialog before archiving re
 ### Requirement: Admin bulk actions use explicit parse-then-commit flows
 The Admin UI SHALL support bulk beacon creation with one shared UUID, one shared major value, and one `beaconCode,minor` pair per line sent to `POST /api/beacons/bulk`, SHALL support product imports from a JSON array, newline-delimited JSON or a spreadsheet sent in blocks to `POST /api/admin/products/bulk?storeCode=...`, and SHALL support category import from a JSON array or newline-delimited JSON, creating each category with `POST /api/categories?createOnly=true`. The UI SHALL parse all input before sending, SHALL abort without sending when parsing fails or no records are found, and SHALL report the number of committed records.
 
+> **Status 2026-12-16 — PARTLY MET:** product import accepts CSV only: the file input of `admin-ui/src/ProductCsvImport.tsx` has `accept=".csv,text/csv"` and parsing is `admin-ui/src/catalogCsvImport.ts`; JSON array, newline-delimited JSON and spreadsheet are not offered, and the commit goes through `admin-ui/src/catalogImportRunner.ts` (`BULK_PATH`, blocks to `POST /api/admin/products/bulk`). Beacon bulk creation (`POST /api/beacons/bulk`, `admin-ui/src/BeaconsPage.tsx`) holds. Tracked: none.
+
+> **Status 2026-12-16 — OPEN DECISION:** category import cannot commit: `admin-ui/src/CatalogImport.tsx` (`limitation`) only checks the input and renders a disabled button, asserted by `admin-ui/tests/browser/categories.spec.ts`; single category creation in `admin-ui/src/CategoriesPage.tsx` does use `POST /api/categories?createOnly=true`. The team must decide whether to build the bulk category import (code meets the requirement) or to withdraw the requirement (spec change). Tracked: none.
+
 #### Scenario: Beacon bulk input contains an invalid line
 - **GIVEN** the bulk drawer contains the line `B-004,abc`
 - **WHEN** the admin submits
@@ -96,6 +98,8 @@ The Admin UI SHALL support bulk beacon creation with one shared UUID, one shared
 
 ### Requirement: Admin forms validate before submitting
 The Admin UI SHALL validate store forms (region, store code, name, street, zip code, city, and country required; latitude within ±90; longitude within ±180), beacon forms (code and UUID required; UUID made of 8 to 40 hexadecimal or hyphen characters; major and minor not negative; UUID/major/minor unique among loaded beacons), product forms (positive integer id, name, non-negative price, layout code), and recipe forms (slug, title, servings of at least 1; for new recipes at least one ingredient with a selected catalog product and one step) and SHALL show the collected messages without sending a request. The backend SHALL remain the authoritative validator.
+
+> **Status 2026-12-16 — PARTLY MET:** the beacon UUID rule differs: `normalizeBeaconUuid` in `admin-ui/src/BeaconsPage.tsx` accepts exactly 32 hexadecimal digits (hyphens allowed, at most 40 characters before stripping), not 8 to 40 hexadecimal or hyphen characters; the message is "UUID muss 32 hexadezimale Zeichen enthalten". The 32-digit rule matches the iBeacon UUID; whether the requirement text should say so is for the team. Tracked: none.
 
 #### Scenario: Beacon minor is negative
 - **GIVEN** the beacon drawer with minor `-1`
@@ -187,6 +191,8 @@ The Stores, Rezepte, and Produkte pages SHALL request data page by page from the
 
 ### Requirement: Product readiness accepts the documented layout-code format
 The Admin UI SHALL classify a product as routable when its layout code matches `<categoryCode>/<meter>/<level>/<position>` with numeric parts, SHALL flag other non-empty codes as unclear, and SHALL use `310/1/1/1` as the example value in forms, mocks, and tests. Empty numeric form fields SHALL be sent as `null`.
+
+> **Status 2026-12-16 — PARTLY MET:** the format rule holds, but the product table also marks a well-formed code as "Nicht routbar" when the store readiness report has a `PRODUCT_NO_SHELF` finding for the product (`productReadiness` and `noShelfIds` in `admin-ui/src/ProductsPage.tsx`: no shelf of the active layout matches the code). The server filter `routable` (`ROUTABLE_LAYOUT_SCRIPT` in `backend/indooro_server/src/main/java/at/htl/service/OpenSearchService.java`) checks the format only, so filter and pill can disagree. Whether that is wanted is a product choice. Tracked: none.
 
 #### Scenario: A standard layout code is shown
 - **GIVEN** a product with layout code `310/1/1/1` and store code `SPAR-Leonding-001`
