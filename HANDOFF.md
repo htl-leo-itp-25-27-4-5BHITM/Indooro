@@ -60,3 +60,6 @@ Sessions: A1 `a1-mcp-read` (local_66df5982), B0 `b0-baseline` (local_1c122d45), 
 - #632 A2 (gate, run.sh, README), #633 B0 (baseline: 1440 height/first row: store-detail 14422/1322, products 3728/886, readiness 1608/908, beacons 2650/528; DEMO-DICHT seed). Note B0: readiness half-height 804 px below viewport 900, target stays, will be reported as measured.
 - Orchestrator proof 5.2: fresh `claude -p` with `run.sh` config, German request. Tools: find_unroutable_products, analyze_store_layout. Answer: 9100011 `540/1/1/1`, 9100012 `520/9/1/1`, layout v1 6 shelves, readiness RED; all equal to REST (readiness PRODUCT_NO_SHELF x2, RED, 6 shelves). Declined to guess shelves (correct). Store user -> foreign DEMO-LEER readiness 403 (REST). Non-loopback backend URL -> start refused. Transcript `scratchpad/demo/run1.jsonl` (not in git).
 - B1 running as subagent (effort high).
+- #634 A3 security hardening merged (independent review: 0 high, 2 medium fixed). #635 B1 merged (PageHeader, FilterBar, RowActions, page CSS hooks; stores first row 529 -> 237). Contract: `docs/agents/admin-ui.md` 6b.
+- B2, B3, B4 running as subagents (ports 5183/5184/5185); common brief kept in scratchpad `bcommon.md`. Workers do not commit `open-tasks.md`; orchestrator regenerates after merges.
+- Cleanup before end: discard open import sessions b89c1dc3, 06d937fb on DEMO-MITTE.
