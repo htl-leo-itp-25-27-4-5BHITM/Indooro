@@ -2,7 +2,7 @@ import { EmptyState } from "./EmptyState";
 import { ErrorState, describeError, LoadingState } from "./PageState";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiClientError, type ApiClient } from "./api/client";
-import { canManageOffers, canManageStore, canWrite, isStoreScoped, type CurrentUser } from "./routes";
+import { canManageOffers, canManageStore, canViewAuditLog, canWrite, isStoreScoped, type CurrentUser } from "./routes";
 import { READINESS_PROFILE_OPTIONS, profileLabel } from "./readiness";
 import { errorId, fieldProps, focusFirstInvalid } from "./formErrors";
 import { StoreSetupSection } from "./StoreSetupSection";
@@ -41,6 +41,7 @@ export function StoreDetailPage({ api, user }: { api: ApiClient; user: CurrentUs
   const [editing, setEditing] = useState(() => new URLSearchParams(window.location.search).get("edit") === "1");
   const [revision, setRevision] = useState(0);
   const [selectedBeacon, setSelectedBeacon] = useState("");
+  const [allHistory, setAllHistory] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const hasErrors = Object.keys(fieldErrors).length > 0;
   // Only the step from no errors to errors moves focus, so later re-renders leave the user's focus alone.
@@ -125,7 +126,9 @@ export function StoreDetailPage({ api, user }: { api: ApiClient; user: CurrentUs
   // A server that predates the release gate omits the field; those stores are visible.
   const released = store.released ?? true;
 
-  const history = audit.slice(0, 5);
+  // Editor and viewer cannot open the audit page (403), so they expand the full list here instead of following a link.
+  const auditLink = canViewAuditLog(user.role);
+  const history = !auditLink && allHistory ? audit : audit.slice(0, 5);
   const storeQuery = encodeURIComponent(store.id);
 
   return <div className="page store-detail-page">
@@ -147,7 +150,7 @@ export function StoreDetailPage({ api, user }: { api: ApiClient; user: CurrentUs
           <p>{store.activeLayout ? `Aktiv: Version ${store.activeLayout.versionNo}` : "Noch kein aktives Layout. Ein Entwurf kann im Editor angelegt werden."}</p>
           {versions.length > 0 && <ul className="detail-list">{versions.map((version) => <li key={version.layoutId}><span><strong>v{version.versionNo} · {version.layoutName || "Layout"} · {LAYOUT_STATUS_TEXT[version.status] ?? version.status}</strong><small>Erstellt am {formattedDate(version.createdAt)}{version.activatedAt ? ` · Aktiviert am ${formattedDate(version.activatedAt)}` : ""}</small></span><a href={`/admin/next/editor/?storeId=${storeQuery}&layoutId=${encodeURIComponent(version.layoutId)}`}>Im Editor öffnen</a></li>)}</ul>}
         </section>
-        <section className="page-section" aria-labelledby="audit-title"><div className="page-section-heading"><h2 id="audit-title">Änderungsverlauf</h2><a className="button" href={`/admin/next/audit/?storeId=${storeQuery}`}>Alle Änderungen</a></div>{history.length ? <ul className="detail-list">{history.map((entry) => <li key={entry.id}><span><strong>{entry.summary || "Änderung"}</strong><small>{[entry.entityType, entry.action, entry.actorLabel || entry.actorRole || "System"].filter(Boolean).join(" · ")}</small></span><time dateTime={entry.createdAt}>{formattedDate(entry.createdAt)}</time></li>)}</ul> : <EmptyState action={<button type="button" className="button primary" onClick={() => setRevision((value) => value + 1)}>Erneut prüfen</button>}>Keine Änderungen protokolliert.</EmptyState>}</section>
+        <section className="page-section" aria-labelledby="audit-title"><div className="page-section-heading"><h2 id="audit-title">Änderungsverlauf</h2>{auditLink ? <a className="button" href={`/admin/next/audit/?storeId=${storeQuery}`}>Alle Änderungen</a> : audit.length > 5 && <button type="button" className="button" aria-expanded={allHistory} onClick={() => setAllHistory((value) => !value)}>{allHistory ? "Weniger anzeigen" : `Alle anzeigen (${audit.length})`}</button>}</div>{history.length ? <ul className="detail-list">{history.map((entry) => <li key={entry.id}><span><strong>{entry.summary || "Änderung"}</strong><small>{[entry.entityType, entry.action, entry.actorLabel || entry.actorRole || "System"].filter(Boolean).join(" · ")}</small></span><time dateTime={entry.createdAt}>{formattedDate(entry.createdAt)}</time></li>)}</ul> : <EmptyState action={<button type="button" className="button primary" onClick={() => setRevision((value) => value + 1)}>Erneut prüfen</button>}>Keine Änderungen protokolliert.</EmptyState>}</section>
       </div>
       <div className="page-split-side">
         {store.status === "ACTIVE" && <section className="page-section" aria-labelledby="release-title"><div className="page-section-heading"><h2 id="release-title">Kundenansicht</h2><span className={`status-pill ${released ? "ready" : "missing"}`}>{released ? "Freigegeben" : "Nicht freigegeben"}</span></div>

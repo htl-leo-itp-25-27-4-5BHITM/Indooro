@@ -214,3 +214,21 @@ test("a store editor may release a beacon but not edit the store", async ({ page
   await expect(page.getByRole("button", { name: "Freigeben" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Archivieren" })).toHaveCount(0);
 });
+
+for (const role of ["store-viewer", "store-editor"]) {
+  test(`a ${role} expands the full change history in place instead of a link to the audit page`, async ({ page }) => {
+    await mockStaffStoreDetail(page, role);
+    const entries = Array.from({ length: 8 }, (_, index) => ({ id: `audit-${index}`, entityType: "STORE", action: "UPDATED", summary: `Änderung ${index + 1}`, actorLabel: "Admin", createdAt: "2026-10-11T10:00:00Z" }));
+    await page.route("**/api/stores/store-1/audit", (route) => route.fulfill({ json: { entries } }));
+    await page.goto("/admin/next/stores/detail/?storeId=store-1");
+    await expect(page.getByRole("heading", { name: "Änderungsverlauf" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Alle Änderungen" })).toHaveCount(0);
+    await expect(page.getByText("Änderung 5", { exact: true })).toBeVisible();
+    await expect(page.getByText("Änderung 6", { exact: true })).toHaveCount(0);
+    const toggle = page.getByRole("button", { name: "Alle anzeigen (8)" });
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await toggle.click();
+    await expect(page.getByText("Änderung 8", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Weniger anzeigen" })).toHaveAttribute("aria-expanded", "true");
+  });
+}
