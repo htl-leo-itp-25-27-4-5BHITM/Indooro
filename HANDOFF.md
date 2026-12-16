@@ -43,6 +43,9 @@ Five fresh agents, each with one typical task and only the repository: (1) add a
 
 ## Status
 
+**Final 2026-12-16:** all packages merged into `sprint3/integration`, changes archived, PR #631 to main ready for review (not merged, contains PR 629). Vault note updated (`01 Projects/Schule/Indooro/00 Indooro – Übersicht.md`). Local stack left running with the final admin build (`http://localhost:8080/admin/next/`).
+
+
 2026-12-16: stack up (project `indooro-dev`, reused existing volumes, `.env` copied from worktree `devstack`), backend via `stack.sh backend` with JDK 21, log `.agent-state/backend.log`.
 A1 merged (#630). Draft final PR #631 to main. A2 runs as subagent (session start refused in event turns).
 Sessions: A1 `a1-mcp-read` (local_66df5982), B0 `b0-baseline` (local_1c122d45), C1 `c1-wiki-test` (local_f143aa68, results in shared notes folder). Next: A2, B1 after A1/B0 merge.
