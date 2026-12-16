@@ -40,7 +40,10 @@ test("setup checklist shows done, problem and open steps with a link to the fixi
   await page.goto("/admin/next/stores/detail/?storeId=store-1");
 
   const section = page.getByRole("region", { name: "Einrichtung" });
-  await expect(section.getByRole("listitem")).toHaveCount(7);
+  // Finished steps collapse behind "Erledigte Schritte (3)"; only the four open ones are listed.
+  await expect(section.getByRole("listitem")).toHaveCount(4);
+  await expect(section.locator("li[data-step]")).toHaveCount(7);
+  await expect(section.getByText("Erledigte Schritte (3)")).toBeVisible();
   await expect(section.locator(".setup-summary")).toContainText("3 von 7 Schritten erledigt. Als Nächstes: Beacons registriert und im Layout platziert.");
 
   const step = (id: string) => section.locator(`li[data-step="${id}"]`);
