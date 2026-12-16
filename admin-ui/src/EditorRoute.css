@@ -9,8 +9,8 @@
 .editor-route .editor-route-header .le-button { display: inline-flex; align-items: center; min-height: 32px; padding: var(--ind-space-4px) var(--ind-space-10px); font-size: var(--ind-font-size-13px); line-height: 1.2; white-space: nowrap; text-decoration: none; }
 .editor-route .editor-release-note { display: block; width: 12rem; flex: none; min-width: 0; min-height: 32px; box-sizing: border-box; padding: var(--ind-space-4px) var(--ind-space-8px); border: 1px solid var(--ind-color-admin-editor-input-border); border-radius: var(--ind-radius-9px); background: var(--ind-color-admin-editor-surface); color: var(--le-ink); font: inherit; font-size: var(--ind-font-size-13px); font-weight: 400; }
 .editor-route .le-file-tools { display: grid; gap: var(--ind-space-6px); margin-top: var(--ind-space-8px); }
-.editor-route .le-file-tools .le-file-link { margin-top: 0; border-color: transparent; background: none; font-weight: 600; text-decoration: none; }
-.editor-route .le-file-tools .le-file-link:hover { text-decoration: underline; }
+.editor-route .le-file-tools .le-file-link { margin-top: 0; border-color: var(--ind-color-admin-editor-button-border); background: var(--ind-color-admin-editor-surface); font-weight: 400; text-decoration: none; }
+.editor-route .le-file-tools .le-file-link:hover { background: var(--ind-color-admin-editor-button-hover); }
 .editor-route .le-file-tools .le-file-input + .le-file-link { margin-top: var(--ind-space-6px); }
 .editor-route .le-file-tools .le-button { width: 100%; text-align: left; padding: var(--ind-space-6px) var(--ind-space-10px); font-size: var(--ind-font-size-13px); }
 .editor-route .editor-route-title h1 { overflow: hidden; text-overflow: ellipsis; min-width: 0; }

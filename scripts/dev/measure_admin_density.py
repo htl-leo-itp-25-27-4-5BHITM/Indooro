@@ -10,7 +10,9 @@ Needs the `playwright` Python package; CHROMIUM_PATH overrides the browser binar
 
 Definitions (CSS px, measured from the top of the document):
   h      page height (document scrollHeight)
-  first  top of the first data row, or of the first finding on readiness
+  first  top of the first data row, of the first finding on readiness, of the first open set-up step
+         (or else the first beacon row) on store detail
+  canvas area of the editor canvas (.le-canvas) in px^2; the editor page scrolls inside, h stays the viewport
   rows   rows fully inside the first viewport
   Workflows count one click per button or link and two per select; typing is free.
   scroll is the total vertical distance needed to bring each target into the viewport.
@@ -39,7 +41,7 @@ PAGES = {
     "regions": ("regions/", "main tbody tr"),
     "stores": ("stores/", "main tbody tr"),
     "store-new": ("stores/new/", "main form label"),
-    "store-detail": ("stores/detail/?storeId={id}", "main ul.detail-list > li"),
+    "store-detail": ("stores/detail/?storeId={id}", "main ol.setup-steps > li, main .data-table tbody tr"),
     "readiness": ("stores/readiness/?storeId={id}", "main ul.readiness-findings > li"),
     "offers": ("stores/offers/?storeId={id}", "main tbody tr, main li"),
     "anchors": ("stores/anchors/?storeId={id}", "main tbody tr, main li"),
@@ -47,7 +49,7 @@ PAGES = {
     "products": ("products/", "main tbody tr"),
     "categories": ("categories/", "main tbody tr"),
     "recipes": ("recipes/", "main tbody tr"),
-    "editor": ("editor/?storeId={id}", "main tbody tr"),
+    "editor": ("editor/?storeId={id}", "main tbody tr"),  # also reports the canvas area
     "search-index": ("search-index/", "main tbody tr, main li"),
     "server-logs": ("server-logs/", "main tbody tr, main li"),
     "access": ("access/", "main tbody tr"),
@@ -59,7 +61,8 @@ METRICS = """(selector) => {
   return { h: document.documentElement.scrollHeight,
     first: rows.length ? Math.round(rows[0].top + scrollY) : null,
     rows: rows.filter(r => r.top + scrollY >= 0 && r.bottom + scrollY <= innerHeight).length,
-    total: rows.length };
+    total: rows.length,
+    canvas: (c => c ? Math.round(c.width * c.height) : null)(document.querySelector('.le-canvas')?.getBoundingClientRect()) };
 }"""
 
 
@@ -157,7 +160,8 @@ def workflows(page, store_id):
 
     def csv(walk):
         market(walk)
-        walk.click(page.locator("main input[type=file]").locator("xpath=.."), execute=False)
+        walk.click(button("CSV-Import"))  # opens the panel
+        walk.click(page.locator("main input[type=file]"), execute=False)  # opens the file chooser
 
     def editor(walk):
         walk.click(page.locator("main a[href*='/editor/']"), execute=False)
