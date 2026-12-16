@@ -15,12 +15,3 @@
 .store-detail-page .detail-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ind-space-0-5rem) var(--ind-space-0-75rem); }
 .store-detail-page .detail-facts .facts-wide { grid-column: 1 / -1; }
 .store-detail-page .page-section > p { margin: 0; }
-/* The scroll shadows of style.css cover with --surface, which is lighter than the page behind a table without a card.
-   Cover with --page instead so no band shows at the table edges. Drop this once style.css does the same. */
-.store-detail-page .table-scroll {
-  background:
-    linear-gradient(to right, var(--page) 40%, transparent) left / 2.5rem 100% no-repeat local,
-    linear-gradient(to left, var(--page) 40%, transparent) right / 2.5rem 100% no-repeat local,
-    radial-gradient(farthest-side at left, var(--ind-color-palette-hex-102a3b40), transparent) left / .9rem 100% no-repeat scroll,
-    radial-gradient(farthest-side at right, var(--ind-color-palette-hex-102a3b40), transparent) right / .9rem 100% no-repeat scroll;
-}
