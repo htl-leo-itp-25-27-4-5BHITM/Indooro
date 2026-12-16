@@ -27,5 +27,5 @@
 ## 6. Proof
 
 - [x] 6.1 Unit, browser, accessibility and bundle checks pass; Linux baselines regenerated once and reviewed.
-- [x] 6.2 Repeat the measurements on the same seed; report each target as met or missed, with before and after pairs. Result: `measurements/RESULT.md` (store detail and products met, readiness not measurable as defined, first view met, CSV workflow one click more than before: missed).
+- [x] 6.2 Repeat the measurements on the same seed; report each target as met or missed, with before and after pairs. Result: `measurements/RESULT.md` (store detail and products met, readiness not measurable as defined, first view met, CSV workflow back at 3 clicks after the one-click chooser fix: met).
 - [ ] 6.3 Walk through the five workflows against the real backend, with `admin` and `store-viewer`.
