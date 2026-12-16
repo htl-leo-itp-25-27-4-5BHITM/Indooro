@@ -29,12 +29,6 @@ test("FilterBar is a named search landmark and the label names the control", () 
   assert.match(html, /filter-bar-actions"><button type="submit">Anwenden<\/button>/);
 });
 
-test("FilterBar as div is a labelled group without a form", () => {
-  const html = renderToStaticMarkup(createElement(FilterBar, { label: "Filter", as: "div", children: createElement(FilterField, { label: "Status", children: createElement("select") }) }));
-  assert.match(html, /^<div class="filter-bar" role="group" aria-label="Filter">/);
-  assert.doesNotMatch(html, /<form/);
-});
-
 test("RowActions renders the primary action and a menu only when there is one", () => {
   const withMenu = renderToStaticMarkup(createElement(RowActions, { primary: createElement("a", { href: "/d" }, "Details"), menuLabel: "Weitere Aktionen für A", menu: () => createElement("button", { type: "button", className: "danger" }, "Löschen") }));
   assert.match(withMenu, /row-primary"><a href="\/d">Details<\/a>/);

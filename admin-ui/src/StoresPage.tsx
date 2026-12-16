@@ -81,7 +81,7 @@ export function StoresPage({ api, user }: { api: ApiClient; user: CurrentUser })
   const totalPages = page ? Math.ceil(page.totalElements / Math.max(1, page.size)) : 0;
   const pageLink = (next: number) => `/admin/next/stores/${storeQueryString({ ...query, page: next }) ? `?${storeQueryString({ ...query, page: next })}` : ""}`;
   return <div className="page stores-page">
-    <PageHeader title="Stores" meta={page && !error ? `${page.totalElements.toLocaleString("de-AT")} ${page.totalElements === 1 ? "Store" : "Stores"}` : undefined}
+    <PageHeader title="Stores" meta={page && !error ? `${page.totalElements} Stores` : undefined}
       actions={!isStoreScoped(user.role) ? <a className="button primary" href="/admin/next/stores/new/">Store anlegen</a> : undefined} />
     <FilterBar label="Store-Filter" action="/admin/next/stores/" method="get" actions={<button className="button primary" type="submit">Anwenden</button>}>
       <FilterField label="Suche" size="wide"><input type="search" name="query" defaultValue={query.query} placeholder="Name, Code oder Ort" /></FilterField>
@@ -101,7 +101,7 @@ export function StoresPage({ api, user }: { api: ApiClient; user: CurrentUser })
           <a href={`/admin/next/editor/?storeId=${encodeURIComponent(store.id)}`}>Editor</a>
         </>} /></td>
       </tr>)}</tbody></DataTable>}
-      <div className="pager"><span>{page.totalElements ? `${page.page * page.size + 1}–${Math.min((page.page + 1) * page.size, page.totalElements)} von ${page.totalElements}` : "0 Ergebnisse"}{totalPages > 1 ? ` · Seite ${page.page + 1} von ${totalPages}` : ""}</span><div>{page.page > 0 && <a className="button" href={pageLink(page.page - 1)}>Zurück</a>}{page.page + 1 < totalPages && <a className="button" href={pageLink(page.page + 1)}>Weiter</a>}</div></div>
+      <div className="pager"><span>{page.totalElements ? `${page.page * page.size + 1}–${Math.min((page.page + 1) * page.size, page.totalElements)} von ${page.totalElements}` : "0 Ergebnisse"}{totalPages > 1 && ` · Seite ${page.page + 1} von ${totalPages}`}</span><div>{page.page > 0 && <a className="button" href={pageLink(page.page - 1)}>Zurück</a>}{page.page + 1 < totalPages && <a className="button" href={pageLink(page.page + 1)}>Weiter</a>}</div></div>
     </section>}
   </div>;
 }

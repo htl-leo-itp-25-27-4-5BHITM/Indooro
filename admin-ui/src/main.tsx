@@ -10,10 +10,20 @@ import "./editor/MobileCurrentPreview.css";
 import "./AnchorPrintPage.css";
 import "./RecipesPage.css";
 import "./LegacyEditorRoute.css";
+import { PageHeader } from "./PageHeader";
 import { ForbiddenIdentity } from "./ForbiddenIdentity";
 import { pageTitle } from "./pageTitle";
 import { candidateAccess, candidateNavigationPath, visibleRoutes, type CurrentUser } from "./routes";
 import "./style.css";
+// Page stylesheets come after style.css so a page can refine the shared rules; one file per page, scoped under the page class.
+import "./Dashboard.css";
+import "./StoresPage.css";
+import "./StoreDetailPage.css";
+import "./ReadinessPage.css";
+import "./ProductsPage.css";
+import "./BeaconsPage.css";
+import "./EditorRoute.css";
+
 
 const Dashboard = lazy(() => import("./Dashboard").then((module) => ({ default: module.Dashboard })));
 const StoresPage = lazy(() => import("./StoresPage").then((module) => ({ default: module.StoresPage })));
@@ -95,8 +105,8 @@ function AdminCandidate() {
             {error.kind === "forbidden" && <ForbiddenIdentity api={api} />}
             {!(error.kind === "unauthorized" && error.status === null) && <a href="/admin/">{error.kind === "unauthorized" ? "Erneut anmelden" : "Zur bisherigen Administration"}</a>}
           </section>}
-          {user && access === "forbidden" && <section role="alert" className="notice"><h1>Zugriff verweigert</h1><p>Für diesen Bereich fehlt die Berechtigung.</p></section>}
-          {user && access === "missing" && <section role="alert" className="notice"><h1>Seite nicht gefunden</h1><p>Diese Seite gibt es nicht.</p><a className="button primary" href="/admin/next/">Zur Übersicht</a></section>}
+          {user && access === "forbidden" && <section role="alert" className="notice"><PageHeader title="Zugriff verweigert" /><p>Für diesen Bereich fehlt die Berechtigung.</p></section>}
+          {user && access === "missing" && <section role="alert" className="notice"><PageHeader title="Seite nicht gefunden" /><p>Diese Seite gibt es nicht.</p><a className="button primary" href="/admin/next/">Zur Übersicht</a></section>}
           <Suspense fallback={<LoadingState>Seite wird geladen …</LoadingState>}>
           {user && access === "allowed" && (window.location.pathname.includes("/editor")
             ? new URLSearchParams(window.location.search).has("storeId") ? <EditorRoute api={api} role={user.role} /> : <LegacyEditorRoute api={api} role={user.role} />
