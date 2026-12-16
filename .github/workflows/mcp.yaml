@@ -1,6 +1,8 @@
 name: MCP adapter
 
-# Proof of concept (OpenSpec change add-admin-mcp-server-poc). No branch filter: it also runs on integration branches.
+# Proof of concept (OpenSpec change add-admin-mcp-server-poc).
+# push: only on main (and only when mcp/** or this file changes). pull_request: every pull request that changes those
+# paths, whatever its base branch, so pull requests against integration branches are tested too.
 on:
   push:
     branches: [ "main" ]

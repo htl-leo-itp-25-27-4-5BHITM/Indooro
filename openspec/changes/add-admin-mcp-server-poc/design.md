@@ -79,3 +79,11 @@ Product names and notes can contain text that looks like an instruction. Results
 
 - Does the team want the remote stage at all, and who operates it?
 - Which store roles may use AI clients on real store data?
+
+## Hardening decisions (sprint 3, review findings)
+
+- **Prepare limit.** `CatalogImportService` keeps 3 open sessions per store and discards the oldest on creation. One adapter start therefore prepares at most `INDOORO_MCP_PREPARE_LIMIT` sessions (default 1, max 3); more is a tool error. The tool description, Javadoc and README state the eviction. The tool also checks the gate itself (fail closed), besides `PrepareGate`.
+- **Database text.** Every string copied into a result is length-limited; codes must match `[0-9A-Za-z/_.:-]{1,40}` (identity keys 48, they hold UUID, major, minor) or become `[invalid-code]`. City and names are free text and only cut. This limits size; it is not a prompt-injection defence, and the docs say so.
+- **Backend errors.** `detail` from the backend is not passed on. 400/403/404 get fixed texts plus the backend error `code` if it is a plain code. Answers above 8 MiB are refused.
+- **Loopback.** Besides the host allowlist, the host is resolved and every address must be loopback.
+- **Demo.** The example config has the gate off; the demo does not pre-approve `prepare_product_import`.

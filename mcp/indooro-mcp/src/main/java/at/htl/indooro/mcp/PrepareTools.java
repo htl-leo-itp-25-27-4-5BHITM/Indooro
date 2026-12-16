@@ -9,11 +9,18 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 
 /**
  * Gated preparation (design D6). Turns layout code corrections into an import session of the backend. The session
  * holds a validated plan; nothing is applied and no product changes. Applying stays in the admin panel.
+ *
+ * <p><b>Side effect on the backend:</b> the backend keeps at most 3 open import sessions per store and discards the
+ * oldest open one when a new one is created. A call can therefore evict an open session that a person was about to
+ * review. To limit this, one adapter start prepares at most {@link Settings#prepareLimit()} sessions (default 1,
+ * maximum 3, {@code INDOORO_MCP_PREPARE_LIMIT}); further calls fail with a tool error. The tool also fails closed when
+ * {@link Settings#allowPrepare()} is off, in addition to {@link PrepareGate}.
  */
 public class PrepareTools {
 
@@ -27,13 +34,19 @@ public class PrepareTools {
     }
 
     private final BackendClient backend;
+    private final Settings settings;
+    private final AtomicInteger prepared = new AtomicInteger();
     private final JsonNodeFactory json = JsonNodeFactory.instance;
 
-    public PrepareTools(BackendClient backend) {
+    public PrepareTools(BackendClient backend, Settings settings) {
         this.backend = backend;
+        this.settings = settings;
     }
 
     public ToolResult prepareProductImport(String store, List<Correction> corrections) {
+        if (!settings.allowPrepare()) {
+            throw new BackendException(403, "Preparing imports is switched off (INDOORO_MCP_ALLOW_PREPARE is not true).");
+        }
         if (corrections == null || corrections.isEmpty() || corrections.size() > MAX_CORRECTIONS) {
             throw new BackendException(400, "Give 1 to " + MAX_CORRECTIONS + " corrections (productId, layoutCode).");
         }
@@ -66,13 +79,31 @@ public class PrepareTools {
         body.set("rows", rows);
         body.putObject("options").put("removeMissing", false).put("skipRejected", false);
 
-        JsonNode session = backend.createImportSession(storeId, body);
-        String sessionId = session.path("id").asText();
+        // Reserve before the call, give back if it fails: the backend discards the oldest open session of the store.
+        if (prepared.incrementAndGet() > settings.prepareLimit()) {
+            prepared.decrementAndGet();
+            throw new BackendException(429, "Limit reached: this adapter start may prepare " + settings.prepareLimit()
+                    + " import session(s) (INDOORO_MCP_PREPARE_LIMIT, maximum " + Settings.MAX_PREPARE_LIMIT
+                    + "), because every new session can make the backend discard an older open one. Ask a person to "
+                    + "review or discard the prepared session in the admin panel and restart the adapter.");
+        }
+        JsonNode session;
+        try {
+            session = backend.createImportSession(storeId, body);
+        } catch (RuntimeException exception) {
+            prepared.decrementAndGet();
+            throw exception;
+        }
+        String sessionId = Text.code(session.path("id").asText());
+        if (!UUID_PATTERN.matcher(sessionId).matches()) {
+            throw new BackendException(0, "The backend returned an unexpected session id. Check the import sessions "
+                    + "of the store in the admin panel.");
+        }
         ObjectNode data = json.objectNode();
         data.put("storeId", storeId.toString());
         data.put("sessionId", sessionId);
-        data.put("status", session.path("status").asText());
-        data.set("summary", session.path("summary"));
+        data.put("status", Text.code(session.path("status").asText()));
+        ReadTools.numbers(session.path("summary"), data.putObject("summary"));
         ArrayNode planned = data.putArray("rows");
         for (JsonNode row : backend.importRows(storeId, sessionId, MAX_CORRECTIONS).path("items")) {
             if ("MISSING".equals(row.path("action").asText())) {
@@ -80,18 +111,20 @@ public class PrepareTools {
             }
             ObjectNode entry = planned.addObject();
             entry.put("productId", row.path("productId").asInt());
-            entry.put("action", row.path("action").asText());
+            entry.put("action", Text.code(row.path("action").asText()));
             if (row.hasNonNull("reasonCode")) {
-                entry.put("reasonCode", row.get("reasonCode").asText());
+                entry.put("reasonCode", Text.code(row.get("reasonCode").asText()));
                 entry.put("reason", Text.limit(row.path("reasonText").asText(), 240));
             }
-            entry.put("before", row.path("before").path("layoutCode").asText(null));
-            entry.put("after", row.path("payload").path("layoutCode").asText(null));
+            entry.put("before", Text.code(row.path("before").path("layoutCode").asText(null)));
+            entry.put("after", Text.code(row.path("payload").path("layoutCode").asText(null)));
         }
         data.put("untouchedProducts", session.path("summary").path("missing").asInt());
         data.put("applied", false);
         data.put("next", "A person reviews session " + sessionId + " in the admin panel (catalog import) and "
-                + "applies it there. This tool never applies.");
+                + "applies it there. This tool never applies. When applying, do not tick \"remove missing products\": "
+                + "products that are not part of this session would be removed. The backend keeps only 3 open "
+                + "sessions per store and discards the oldest when a new one is created.");
         return new ToolResult("Import session " + sessionId + " prepared: " + session.path("summary").path("changed")
                 .asInt() + " changed, " + session.path("summary").path("rejected").asInt() + " rejected. "
                 + "Nothing was applied; no product changed.", data);

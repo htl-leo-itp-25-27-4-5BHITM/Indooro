@@ -2,6 +2,8 @@ package at.htl.indooro.mcp;
 
 import org.junit.jupiter.api.Test;
 
+import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -54,5 +56,42 @@ class SettingsTest {
     @Test
     void toStringHidesSecrets() {
         assertFalse(Settings.from(env(null, null)).toString().contains("s3cret"));
+    }
+
+    @Test
+    void aNameThatResolvesOutsideLoopbackIsRejected() {
+        InetAddress remote;
+        InetAddress loopback;
+        try {
+            remote = InetAddress.getByAddress(new byte[] {10, 0, 0, 5});
+            loopback = InetAddress.getByAddress(new byte[] {127, 0, 0, 1});
+        } catch (UnknownHostException exception) {
+            throw new AssertionError(exception);
+        }
+        Map<String, String> localhost = env("INDOORO_MCP_BACKEND_URL", "http://localhost:8080");
+        IllegalStateException error = assertThrows(IllegalStateException.class,
+                () -> Settings.from(localhost, host -> new InetAddress[] {loopback, remote}));
+        assertTrue(error.getMessage().startsWith("INDOORO_MCP_BACKEND_URL"));
+        assertThrows(IllegalStateException.class, () -> Settings.from(localhost, host -> new InetAddress[] {remote}));
+        assertThrows(IllegalStateException.class, () -> Settings.from(localhost, host -> {
+            throw new UnknownHostException(host);
+        }));
+        assertEquals("http://localhost:8080",
+                Settings.from(localhost, host -> new InetAddress[] {loopback}).backendUrl().toString());
+    }
+
+    @Test
+    void localhostResolvesToLoopbackOnThisMachine() {
+        assertEquals("localhost", Settings.from(env("INDOORO_MCP_BACKEND_URL", "http://localhost:8080"))
+                .backendUrl().getHost());
+    }
+
+    @Test
+    void prepareLimitDefaultsToOneAndIsCutAtThree() {
+        assertEquals(1, Settings.from(env(null, null)).prepareLimit());
+        assertEquals(2, Settings.from(env("INDOORO_MCP_PREPARE_LIMIT", "2")).prepareLimit());
+        assertEquals(3, Settings.from(env("INDOORO_MCP_PREPARE_LIMIT", "10")).prepareLimit());
+        assertEquals(1, Settings.from(env("INDOORO_MCP_PREPARE_LIMIT", "0")).prepareLimit());
+        assertEquals(1, Settings.from(env("INDOORO_MCP_PREPARE_LIMIT", "many")).prepareLimit());
     }
 }
