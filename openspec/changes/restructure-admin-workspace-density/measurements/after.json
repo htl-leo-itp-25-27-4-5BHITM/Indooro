@@ -35,10 +35,10 @@
 "store":"DEMO-DICHT","workflows":{"1440":{"assign-beacon":{"clicks":3,"scroll":0},
 "blocking-product":{"clicks":3,"scroll":0},
 "correct-product":{"clicks":4,"scroll":35},
-"start-csv-import":{"clicks":4,"scroll":0},
+"start-csv-import":{"clicks":3,"scroll":0},
 "store-to-editor":{"clicks":1,"scroll":271}},
 "1920":{"assign-beacon":{"clicks":3,"scroll":0},
 "blocking-product":{"clicks":3,"scroll":0},
 "correct-product":{"clicks":4,"scroll":0},
-"start-csv-import":{"clicks":4,"scroll":0},
+"start-csv-import":{"clicks":3,"scroll":0},
 "store-to-editor":{"clicks":1,"scroll":91}}}}

@@ -382,23 +382,31 @@ test("product CSV import shows row errors and keeps the comparison blocked", asy
   expect(sessionCalls).toHaveLength(0);
 });
 
-test("CSV-Import only opens the panel and moves focus to the file input, the chooser needs the input click", async ({ page }) => {
+test("CSV-Import opens the panel and the file chooser in one click, Schließen closes it and keeps the staged file", async ({ page }) => {
   await mockProductImport(page, { openPanel: false });
-  let choosers = 0;
-  page.on("filechooser", () => { choosers += 1; });
   const button = page.getByRole("button", { name: "CSV-Import" });
   await expect(button).toHaveAttribute("aria-expanded", "false");
+  const chooser = page.waitForEvent("filechooser");
   await button.click();
+  expect((await chooser).isMultiple()).toBe(false);
   await expect(button).toHaveAttribute("aria-expanded", "true");
   const input = page.getByLabel("CSV-Datei wählen");
   await expect(input).toBeFocused();
-  expect(choosers).toBe(0);
-  const chooser = page.waitForEvent("filechooser");
-  await input.click();
-  expect((await chooser).isMultiple()).toBe(false);
-  // A second click on the button closes the panel without a chooser.
+  // With the panel open, the header button opens the chooser again and does not close the panel.
+  const again = page.waitForEvent("filechooser");
   await button.click();
+  await again;
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await expect(input).toBeVisible();
+  await uploadCsv(page, [CSV_HEADER, "1;Apfel;310;1;1;1;1,99"].join("\n"));
+  await expect(page.getByText("1 Zeilen · 1 gültig · 0 ungültig")).toBeVisible();
+  // Schließen closes the panel, moves focus back to the button and keeps the staged comparison for the next open.
+  await page.getByRole("button", { name: "Schließen", exact: true }).click();
   await expect(button).toHaveAttribute("aria-expanded", "false");
-  await expect(input).toHaveCount(0);
-  expect(choosers).toBe(1);
+  await expect(page.getByRole("region", { name: "CSV-Import" })).toBeHidden();
+  await expect(button).toBeFocused();
+  const reopened = page.waitForEvent("filechooser");
+  await button.click();
+  await reopened;
+  await expect(page.getByText("1 Zeilen · 1 gültig · 0 ungültig")).toBeVisible();
 });

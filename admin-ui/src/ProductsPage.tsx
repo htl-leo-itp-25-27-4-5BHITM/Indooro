@@ -232,7 +232,8 @@ export function productControls(role: string | null | undefined): { edit: boolea
 
 export function ProductsPage({ api, user }: { api: ApiClient; user: CurrentUser }) {
   const controls = productControls(user.role);
-  const importPanel = useRef<HTMLElement>(null);
+  const importPanels = useRef<Record<string, HTMLElement | null>>({});
+  const importButtons = useRef<Record<string, HTMLButtonElement | null>>({});
   const createButton = useRef<HTMLButtonElement>(null);
   const [filters, setFilters] = useState<ProductFilters>(() => readProductFilters(window.location.search));
   const [searchInput, setSearchInput] = useState(filters.q);
@@ -261,13 +262,18 @@ export function ProductsPage({ api, user }: { api: ApiClient; user: CurrentUser 
   const [importBusy, setImportBusy] = useState(false);
   const [importMode, setImportMode] = useState<"csv" | "belegplan">("csv");
   const [importOpen, setImportOpen] = useState(false);
+  const [importPick, setImportPick] = useState(0);
+  // A panel stays mounted once opened, so closing it keeps a staged file and comparison; a store change drops them (key).
+  const [importSeen, setImportSeen] = useState({ csv: false, belegplan: false });
 
-  // The import buttons only open and close the panel; focus moves to its file input (or the panel while the input is disabled).
+  // "CSV-Import" and "Belegplan-Import" open the panel and the file chooser in one click (the effect still runs inside the click's activation).
+  // Focus goes to the file input first, so it stays in the panel after the chooser closes; a disabled input leaves it on the panel.
   useEffect(() => {
-    if (!importOpen) return;
-    const input = importPanel.current?.querySelector<HTMLInputElement>("input[type=file]");
-    (input && !input.disabled ? input : importPanel.current)?.focus();
-  }, [importOpen, importMode]);
+    if (!importPick) return;
+    const panel = importPanels.current[importMode];
+    const input = panel?.querySelector<HTMLInputElement>("input[type=file]");
+    if (input && !input.disabled) { input.focus(); input.click(); } else panel?.focus();
+  }, [importPick, importMode]);
 
   const accessible = useMemo(() => accessibleStores(user, stores), [user, stores]);
   const selectedStore = useMemo(() => resolveStoreSelection(accessible, selectedStoreId), [accessible, selectedStoreId]);
@@ -368,11 +374,17 @@ export function ProductsPage({ api, user }: { api: ApiClient; user: CurrentUser 
     changeFilters({ ...filters, q: searchInput.trim(), page: 0 });
   }
 
-  /** A click on the open mode closes the panel, any other opens it. Opening never starts the file chooser by itself. */
+  /** Opens the panel (or keeps it open) and the file chooser; closing is the panel's own "Schließen". */
   function openImport(mode: "csv" | "belegplan") {
-    const close = importOpen && importMode === mode;
     setImportMode(mode);
-    setImportOpen(!close);
+    setImportOpen(true);
+    setImportSeen((seen) => ({ ...seen, [mode]: true }));
+    setImportPick((value) => value + 1);
+  }
+
+  function closeImport() {
+    setImportOpen(false);
+    importButtons.current[importMode]?.focus();
   }
 
   function startCreate() {
@@ -448,7 +460,7 @@ export function ProductsPage({ api, user }: { api: ApiClient; user: CurrentUser 
 
   return <div className="page products-page">
     <PageHeader title="Produkte" actions={<>
-      {controls.importCatalog && (["csv", "belegplan"] as const).map((mode) => <button key={mode} type="button" aria-expanded={importOpen && importMode === mode} disabled={importBusy} onClick={() => openImport(mode)}>{mode === "csv" ? "CSV-Import" : "Belegplan-Import"}</button>)}
+      {controls.importCatalog && (["csv", "belegplan"] as const).map((mode) => <button key={mode} ref={(node) => { importButtons.current[mode] = node; }} type="button" aria-expanded={importOpen && importMode === mode} disabled={importBusy} onClick={() => openImport(mode)}>{mode === "csv" ? "CSV-Import" : "Belegplan-Import"}</button>)}
       {controls.edit && <button ref={createButton} type="button" className="primary" onClick={startCreate} disabled={!selectedStore}>Produkt anlegen</button>}
     </>} />
     <FilterBar label="Produktfilter" onSubmit={submitSearch} actions={<button type="submit" className="primary">Suchen</button>}>
@@ -461,9 +473,10 @@ export function ProductsPage({ api, user }: { api: ApiClient; user: CurrentUser 
     <p className="help-text">Routing-Status: Zahlenformat des Layout-Codes und, sobald die Bereitschaftsprüfung geladen ist, ob ein Regal im aktiven Layout passt. Der Filter prüft nur das Format.</p>
     {storeError && <ErrorState message={storeError} onRetry={() => { setStoreError(""); setStoresLoaded(false); setStoreRevision((value) => value + 1); }} />}
     {storesLoaded && !storeError && accessible.length === 0 && <p role="alert" className="notice error">Für diesen Benutzer ist kein Markt verfügbar.</p>}
-    {importOpen && controls.importCatalog && <section ref={importPanel} tabIndex={-1} key={selectedStore?.id ?? "no-store"} className="page-section" aria-label={importMode === "csv" ? "CSV-Import" : "Belegplan-Import"}>
-      {importMode === "csv" ? <ProductCsvImport {...importProps} /> : <BelegplanImportPanel {...importProps} />}
-    </section>}
+    {controls.importCatalog && (["csv", "belegplan"] as const).filter((mode) => importSeen[mode]).map((mode) => <section key={`${mode}-${selectedStore?.id ?? "no-store"}`} ref={(node) => { importPanels.current[mode] = node; }} tabIndex={-1} hidden={!importOpen || importMode !== mode} className="page-section" aria-label={mode === "csv" ? "CSV-Import" : "Belegplan-Import"}>
+      <div className="toolbar"><button type="button" disabled={importBusy} onClick={closeImport}>Schließen</button></div>
+      {mode === "csv" ? <ProductCsvImport {...importProps} /> : <BelegplanImportPanel {...importProps} />}
+    </section>)}
     {notice && <p role="status" className="notice success">{notice}</p>}
     {deleteError && <p role="alert" className="notice error">{deleteError}</p>}
     {categoryError && <ErrorState title="Kategorien konnten nicht geladen werden" message={categoryError} onRetry={() => { setCategoryError(""); setCategoryRevision((value) => value + 1); }} />}

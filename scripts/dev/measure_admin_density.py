@@ -160,8 +160,7 @@ def workflows(page, store_id):
 
     def csv(walk):
         market(walk)
-        walk.click(button("CSV-Import"))  # opens the panel
-        walk.click(page.locator("main input[type=file]"), execute=False)  # opens the file chooser
+        walk.click(button("CSV-Import"))  # opens the panel and the file chooser
 
     def editor(walk):
         walk.click(page.locator("main a[href*='/editor/']"), execute=False)
