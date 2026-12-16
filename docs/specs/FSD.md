@@ -464,7 +464,7 @@ Nicht-Ziele im Projektauftrag (`README.md`): (1) Live-Tracking der Nutzerbewegun
 
 | ID | Titel | Beschreibung | Prio | Stand | OpenSpec | Nachweis / Anmerkung |
 | --- | --- | --- | --- | --- | --- | --- |
-| FR-119 | Rollen `store-editor` und `store-viewer` | `store-editor` schreibt in einer Filiale, `store-viewer` liest nur. Beides wird serverseitig durchgesetzt. | MUST | `erfüllt` | admin-role-access-control | `AdminRole.java`, V27, `U/routes.ts`; aktiver Change `hide-write-controls-for-store-viewer-on-beacons-and-products-pages` für UI-Schreibknöpfe. Serverseitige Durchsetzung getestet in `StoreStaffRoleMatrixTest`, `StoreStaffRoleResourceTest`. |
+| FR-119 | Rollen `store-editor` und `store-viewer` | `store-editor` schreibt in einer Filiale, `store-viewer` liest nur. Beides wird serverseitig durchgesetzt. | MUST | `erfüllt` | admin-role-access-control | `AdminRole.java`, V27, `U/routes.ts`; UI-Schreibknöpfe je Rolle in `canManageBeacon`, `canArchiveBeacon` (`BeaconsPage.tsx`) und `productControls` (`ProductsPage.tsx`); der Change `hide-write-controls-for-store-viewer-on-beacons-and-products-pages` ist noch nicht archiviert. Serverseitige Durchsetzung getestet in `StoreStaffRoleMatrixTest`, `StoreStaffRoleResourceTest`. |
 | FR-120 | Zugriffszuweisungen | Admins verwalten Zugänge (Subject → Rolle/Scope) und deaktivieren sie. | SHOULD | `erfüllt` | admin-role-access-control | `AccessAssignmentResource`, `U/AccessAssignmentsPage.tsx`. Tests `AccessAssignmentResourceTest`, `tests/browser/access-assignments.spec.ts`. |
 
 ### 5.10 Änderungsprotokoll (FR-121)

@@ -1,9 +1,9 @@
 # CI, local stack, deployment — agent guide
 
-Verified against commit 57ba5533 (2026-12-12). If code moved, fix this page in the same PR.
+Verified against commit c1ccc1c3 (2026-12-16). If code moved, fix this page in the same PR.
 
 ## 1 What it is
-- 17 GitHub Actions workflows in `.github/workflows/`, a Docker Compose dev stack, and hand-applied Kubernetes manifests (LeoCloud).
+- 18 GitHub Actions workflows in `.github/workflows/`, a Docker Compose dev stack, and hand-applied Kubernetes manifests (LeoCloud).
 - Image build is automatic on push to main; rollout to the cluster is manual (`kubectl set image`, human only).
 - Not: a managed pipeline. There is NO branch protection on main: nothing is technically required, a green PR check is a convention.
 
@@ -44,6 +44,7 @@ Verified against commit 57ba5533 (2026-12-12). If code moved, fix this page in t
 | `spatial-model.yaml` | PR + push main; `spatial/**` | python reference tests, vectors regenerated equal committed (UNVERIFIED) |
 | `recording-format.yaml` | PR + push main; `recording/**` | conformance + field tests (UNVERIFIED) |
 | `field-tools.yaml` | PR + push main; `scripts/field` | `unittest discover scripts/field` |
+| `mcp.yaml` | PR (paths `mcp/**`, the workflow file; any base branch) + push main | `cd mcp/indooro-mcp && mvn -B verify` (JDK 21, fake backend; proof of concept, see `docs/agents/tools.md` section 10) |
 | `visual-baselines.yaml` | manual only | nothing; regenerates Linux Playwright baselines |
 
 CI blind spots (no workflow): `k8s/`, `scripts/dev/` (exempt in the inventory), `api-tests/httpyac/` live suite (`npm run api:test` needs a stack), `android/`, `app/`, `indooro-ad-v2/`, `indooro-motion/`. iOS UI tests do not run on a direct push to main.

@@ -1,6 +1,6 @@
 # Backend (Quarkus) — agent guide
 
-Verified against commit 57ba5533 (2026-12-12). If code moved, fix this page in the same PR.
+Verified against commit c1ccc1c3 (2026-12-16). If code moved, fix this page in the same PR.
 
 ## 1 What it is
 - Quarkus 3.6.0, Java 17 (`release` 17, Docker image JRE 21), one Maven module `backend/indooro_server`, uber-jar. Postgres (Flyway, Panache) + OpenSearch 2.9 (products, categories, legacy layouts) + Keycloak OIDC.
@@ -72,8 +72,9 @@ Specs are at `openspec/specs/` plus capability name (file `spec.md`). Some are s
 
 **Add a field to a mobile DTO** (example `MobileStoreSummary`)
 1. Record in `backend/indooro_server/src/main/java/at/htl/admin/dto/MobileDtos.java`; fill it in `backend/indooro_server/src/main/java/at/htl/admin/service/MobileStoreService.java` (called by `MobileStoreResource`). New DB column: see "Add a DB column".
-2. Add the property to `MobileStoreSummary` in `openspec/specs/shared-api/openapi.yaml` (add to `required` only if it is never null), then `npm run contract:mobile` and `npm run contract:check` (`contract:mobile:check` fails when `api/openapi/indooro-mobile.yaml` is stale).
-3. Swift: `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroModels/MobileStoreModels.swift` (custom `init(from:)`, tolerate a missing key for optional fields), fixtures `swift/indooro-EinkaeuferFinal/Fixtures/stores.json` and `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroTestSupport/Resources/stores.json`, test `StoreDecodingTests`; the URL lives in `Sources/IndooroNetworking/MobileStoreEndpoints.swift`.
+2. Add the property to `MobileStoreSummary` in `openspec/specs/shared-api/openapi.yaml` (add to `required` only if it is never null), then `npm run contract:mobile`, `npm run contract:types` and `npm run contract:check` (`contract:mobile:check` fails when `api/openapi/indooro-mobile.yaml` is stale, `contract:types:check` when the generated TS types are).
+2a. The record is built positionally in two places: the service and `backend/indooro_server/src/test/java/at/htl/resource/ApiVersionResourceTest.java` (`new MobileStoreSummary(...)`); the test fails to compile until you add the argument there.
+3. Swift: `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroModels/MobileStoreModels.swift` (custom `init(from:)`, tolerate a missing key for optional fields), fixtures `swift/indooro-EinkaeuferFinal/Fixtures/stores.json` and `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroTestSupport/Resources/stores.json`, test `StoreDecodingTests`; the URL lives in `Sources/IndooroNetworking/MobileStoreEndpoints.swift`. If the app should keep the field across launches, also extend `PersistedStoreSummary` in `swift/indooro-EinkaeuferFinal/indooroApp/Managers/BeaconManager.swift` (it copies the store fields by hand).
 4. Specs: `mobile-store-detection`, `admin-platform-management`.
 
 **API contract: what to update when an endpoint changes**
@@ -104,9 +105,12 @@ Specs are at `openspec/specs/` plus capability name (file `spec.md`). Some are s
 2. Add `Class#method=ENTITY_TYPE` to `backend/indooro_server/src/test/resources/audit-coverage.properties` (or `EXEMPT: reason`). `AdminMutationAuditCoverageTest` fails otherwise.
 
 **Add a readiness rule**
+0. Behaviour change, so an OpenSpec change first (`openspec/changes/<id>`, delta for `store-layout-management`, requirements "Store readiness report covers layout, products and beacons" and neighbours; see `docs/agents/SPECS.md`).
 1. Rule code in `backend/indooro_server/src/main/java/at/htl/admin/readiness/StoreReadinessEvaluator.java` (pure; no I/O); data loading only in `StoreReadinessService`. Coverage numbers: `backend/indooro_server/src/main/resources/readiness/coverage-rule.json` (`CoverageRule`). Reachability: `LayoutReachabilityAnalyzer`.
 2. Readiness never blocks save/publish/release; keep it advisory.
-3. Tests: `StoreReadinessEvaluatorTest`; add the code to `openapi.yaml` enums if listed.
+3. Tests: `StoreReadinessEvaluatorTest`; add the code to `openapi.yaml` enums if listed, then `npm run contract:types` (generated `admin-ui/src/api/generated/schema.d.ts`).
+4. UI: the admin keeps its own code lists. `admin-ui/src/readiness.ts` (`REACHABILITY_CODES`, `BEACON_CONSISTENCY_CODES`), `admin-ui/src/storeSetup.ts` (`BEACON_PROBLEM_CODES`, setup checklist counts) and `admin-ui/src/ProductsPage.tsx` (`PRODUCT_NO_SHELF` drives "Nicht routbar"); add the code there and in `admin-ui/src/readiness.test.ts` if it belongs to a group.
+5. Operator table: the finding-code table in `docs/pilot-readiness/operations/MARKT_EINRICHTEN.md` lists every code with its meaning and fix; add a row.
 
 **Add a config property**
 1. `@ConfigProperty(name=..., defaultValue=...)` in the class, default in `backend/indooro_server/src/main/resources/application.properties`; test override with `%test.` prefix if it affects tests.

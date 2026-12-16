@@ -1,6 +1,6 @@
 # Web frontends — agent guide
 
-Verified against commit 5e0e1879 (2026-12-16). If code moved, fix this page in the same PR.
+Verified against commit c1ccc1c3 (2026-12-16). If code moved, fix this page in the same PR.
 
 ## 1 What it is
 - Live admin = React 19 / Vite 7 / TypeScript SPA in `admin-ui/`, served at `/admin/next/`. Hand-rolled router, no react-router, no server state library.
@@ -53,12 +53,12 @@ Role checks live in: `admin-ui/src/routes.ts` (`isStoreScoped`, `canWrite`, `can
 | Regions, Stores, Store detail, setup checklist | WORKS | `RegionsPage.tsx`, `StoresPage.tsx`, `StoreCreatePage.tsx`, `StoreDetailPage.tsx`, `StoreSetupSection.tsx` | `openspec/specs/admin-platform-management/spec.md` | `*Page.test.ts`, `store-detail.spec.ts`, e2e `store-setup.spec.ts` |
 | Store release / withdraw | WORKS | `StoreDetailPage.tsx` | `openspec/specs/admin-platform-management/spec.md` | e2e `release.spec.ts` |
 | Beacons CRUD / assign | WORKS (write controls per role: `canManageBeacon`, `canArchiveBeacon`, `assignableStores`) | `BeaconsPage.tsx` | `openspec/specs/admin-platform-management/spec.md` | `BeaconsPage.test.ts`, `beacons.spec.ts`, `admin-ui/tests/browser/store-staff-roles-catalog-ui.spec.ts` |
-| Beacon inventory CSV import | UNVERIFIED (mocked only) | `BeaconInventoryImport.tsx`, `beaconInventoryCsv.ts` | none in main specs | `beacon-inventory-import.spec.ts` |
+| Beacon inventory CSV import | UNVERIFIED (mocked only) | `BeaconInventoryImport.tsx`, `beaconInventoryCsv.ts` | `openspec/specs/admin-platform-management/spec.md` (requirements "Beacon inventory import ..." and "Radio values in an inventory ...") | `beacon-inventory-import.spec.ts` |
 | Products, CSV bulk import | WORKS | `ProductsPage.tsx`, `CatalogImport.tsx`, `catalogCsvImport.ts`, `catalogImportRunner.ts` | `openspec/specs/admin-platform-management/spec.md` | `ProductsPage.test.ts`, e2e `catalog-import.spec.ts`; form helpers `validateProductDraft`, `productPayload` in `ProductsPage.tsx`; browser test `admin-ui/tests/browser/products.spec.ts`; spec `catalog-maintenance-operations` |
-| Catalog import sessions, Belegplan PDF import, availability dialog | UNVERIFIED (mocked only) | `CatalogImportSessionPanel.tsx`, `BelegplanImportPanel.tsx`, `ProductAvailabilityDialog.tsx` | none in main specs | `catalogImportSession.test.ts`, `belegplanImport.test.ts` |
+| Catalog import sessions, Belegplan PDF import, availability dialog | UNVERIFIED (mocked only) | `CatalogImportSessionPanel.tsx`, `BelegplanImportPanel.tsx`, `ProductAvailabilityDialog.tsx` | `openspec/specs/catalog-maintenance-operations/spec.md` (sessions, availability), `openspec/specs/pdf-catalog-import/spec.md` (Belegplan) | `catalogImportSession.test.ts`, `belegplanImport.test.ts` |
 | Categories, Recipes (admin only) | WORKS | `CategoriesPage.tsx`, `RecipesPage.tsx`, `RecipesPage.logic.ts` | `openspec/specs/admin-recipe-product-mapping-selection/spec.md` | `RecipesPage.test.ts`, `recipes.spec.ts` |
-| Readiness, Offers, Search index, Access assignments, Audit log, Anchor print | UNVERIFIED (mocked only, little or no main spec) | `ReadinessPage.tsx`, `OffersPage.tsx`, `SearchIndexPage.tsx`, `AccessAssignmentsPage.tsx`, `AuditLogPage.tsx`, `AnchorPrintPage.tsx` | none | matching `tests/browser/*.spec.ts` |
-| Diagnostics | WORKS | `DiagnosticsPage.tsx` (limit 50, spec says 30) | `openspec/specs/admin-dashboard/spec.md` | `diagnostics.spec.ts` |
+| Readiness, Offers, Search index, Access assignments, Audit log, Anchor print | UNVERIFIED (mocked only) | `ReadinessPage.tsx`, `OffersPage.tsx`, `SearchIndexPage.tsx`, `AccessAssignmentsPage.tsx`, `AuditLogPage.tsx`, `AnchorPrintPage.tsx` | `openspec/specs/store-layout-management/spec.md` (readiness), `openspec/specs/store-offers/spec.md`, `openspec/specs/admin-platform-management/spec.md` (search index, audit), `openspec/specs/admin-role-access-control/spec.md` (access), `openspec/specs/qr-anchor-positioning/spec.md` (anchor print) | matching `tests/browser/*.spec.ts` |
+| Diagnostics | WORKS | `DiagnosticsPage.tsx` (`limit=50` for both lists; the spec says up to 50) | `openspec/specs/admin-dashboard/spec.md` | `diagnostics.spec.ts` |
 | Editor core (draw, move, resize, inspector, validate, undo, multi-select) | WORKS | see editor map below | `openspec/specs/store-layout-management/spec.md` | `admin-ui/src/editor/editor.test.ts`, `editor-*.spec.ts`, e2e `layout-edit.spec.ts` |
 | Editor publish / restore / diff | WORKS | `EditorRoute.tsx`, `admin-ui/src/editor/publications.ts`, `admin-ui/src/editor/versionDiff.ts` | same | e2e `layout-edit.spec.ts`, `release.spec.ts` |
 | Route preview, reachability, coverage overlays | UNVERIFIED (TS ports; parity with Java/Swift only vector-guarded) | `admin-ui/src/editor/routePreview.ts`, `reachability.ts`, `coverage.ts` + `*.worker.ts` | `openspec/specs/store-layout-management/spec.md` | `reachability.test.ts`, `routePreview.test.ts` |
@@ -115,7 +115,7 @@ Editor module map (`admin-ui/src/editor/`):
 
 **Add a role-dependent control**
 1. Pick or add a predicate in `admin-ui/src/routes.ts` next to `canWrite`/`canManageStore`. Do not compare role strings in pages.
-2. Page receives `user: CurrentUser`; hide or disable the control with the predicate. Example: `StoreDetailPage.tsx` (only page that uses `canWrite`/`canManageStore` today).
+2. Page receives `user: CurrentUser`; hide the control with the predicate (hide, never disable). Examples: `StoreDetailPage.tsx` (`canWrite`/`canManageStore`), `BeaconsPage.tsx` (`canManageBeacon`, `canArchiveBeacon`), `ProductsPage.tsx` (`productControls`).
 3. The backend must enforce the same rule; check the endpoint in the backend roles matrix.
 4. Test: `routes.test.ts` plus `admin-ui/tests/browser/store-staff-roles-ui.spec.ts` (log in with a role fixture).
 
@@ -168,7 +168,7 @@ Shell: masthead 52 px, content column max 1440 px with 1.25 rem top and 1.5 rem 
 - Editor ports (`reachability.ts`, `routePreview.ts`) duplicate Java/Swift logic; `reachability.ts` imports a backend resource JSON by relative path, moving it breaks the web build. A third A* copy is in `pilot-showcase`, a fourth in `backend/indooro_server/src/main/resources/META-INF/resources/customer/route.js`.
 - Legacy admin: `backend/indooro_server/src/test/js/*.test.mjs` and `backend/indooro_server/src/test/playwright/*.spec.mjs` (CI `.github/workflows/extra-tests.yaml`) test code that users never see. Editing `backend/indooro_server/src/main/resources/META-INF/resources/admin/app.js` changes nothing in production. Greps return legacy hits; exclude `backend/indooro_server/src/main/resources/META-INF/resources/admin/`.
 - the gitignored build dir (resources root, folder admin/next) and the gitignored showcase build dir (resources root, folder showcase) are gitignored build output; do not look for sources there.
-- Stale docs: `docs/admin-rebuild/ROUTE_CUTOVER.md` section "Editor cutover and rollback" says `editor` is `false` (code: `true`); `admin-ui/README.md` says no route is cut over (false). `openspec/specs/admin-dashboard/spec.md` and `openspec/config.yaml` describe a build-free static admin and a role matrix that the SPA does not follow (Products visible to all five roles in `staffRoutes`). `docs/guides/ui-quality-gates.md` axe widths may differ from `admin-ui/tests/browser/a11y.spec.ts` (UNVERIFIED which is right).
+- Stale docs: `docs/admin-rebuild/ROUTE_CUTOVER.md` section "Editor cutover and rollback" says `editor` is `false` (code: `true`); `admin-ui/README.md` says no route is cut over (false). `openspec/specs/admin-dashboard/spec.md`: the role matrix matches `staffRoutes`; the table, bulk import and form requirements still carry lists from the legacy admin (read the status notes: product import accepts `.csv` only, category import is disabled, beacon UUID is exactly 32 hex digits, readiness also uses `PRODUCT_NO_SHELF`). `docs/guides/ui-quality-gates.md` axe widths may differ from `admin-ui/tests/browser/a11y.spec.ts` (UNVERIFIED which is right).
 - Two "landing" pages: `docs/index.html` (no gate, `web-quality` does not cover it) and `backend/indooro_server/src/main/resources/META-INF/resources/index.html`.
 - `web-quality` fixture server: customer finder is never tested against a real backend in CI.
 - `app/` and `scripts/orchestrator.js` at repo root: UNVERIFIED purpose; do not touch.
@@ -198,7 +198,7 @@ Shell: masthead 52 px, content column max 1440 px with 1.25 rem top and 1.5 rem 
 
 ## 9 Read next
 - `openspec/specs/admin-platform-management/spec.md`, `openspec/specs/admin-role-access-control/spec.md`, `openspec/specs/store-layout-management/spec.md`, `openspec/specs/admin-ui-bundle-gate/spec.md`, `openspec/specs/admin-ui-e2e/spec.md`, `openspec/specs/ui-quality/spec.md`, `openspec/specs/customer-web-experience/spec.md`, `openspec/specs/shared-api/openapi.yaml`.
-- `docs/guides/visual-baselines.md`, `docs/guides/ui-quality-gates.md`, `admin-ui/README.md` (e2e section), `design-tokens/README.md`.
+- `DESIGN.md` (repository root; admin design rules, section 6b), `docs/guides/visual-baselines.md`, `docs/guides/ui-quality-gates.md`, `admin-ui/README.md` (e2e section), `design-tokens/README.md`.
 - Other pages in `docs/agents/` for the backend endpoints a page calls.
 - Store detail (`admin-ui/src/StoreDetailPage.tsx`) writes its beacon table by hand (`data-table`, `data-label`, `data-row-actions`, `.row-actions`) instead of importing `DataTable` and `RowActions`: the import split those components into shared chunks and pushed `admin-ui/src/StoresPage.tsx` over its own-JS budget by 63 bytes. Keep the markup in step with `admin-ui/src/DataTable.tsx` if that changes.
 - `.table-scroll` in `admin-ui/src/style.css` covers its scroll shadows with `--surface`; a table on the page background (no card) shows a lighter band at both edges. `admin-ui/src/StoresPage.css` and `admin-ui/src/StoreDetailPage.css` override it with `--page`; the shared fix is to change the rule in `admin-ui/src/style.css` and drop both overrides.
