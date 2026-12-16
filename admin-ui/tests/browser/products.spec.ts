@@ -43,6 +43,7 @@ test("admin opens the availability dialog, validates the target shelf and saves 
   });
 
   await page.goto("/admin/next/products/");
+  await page.getByRole("button", { name: "Weitere Aktionen für Apfel" }).click();
   await page.getByRole("button", { name: "Verfügbarkeit", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Verfügbarkeit: Apfel" })).toBeVisible();
   await page.getByRole("region", { name: "Verfügbarkeit: Apfel" }).getByRole("combobox").first().selectOption("RELOCATED");
@@ -96,7 +97,7 @@ test("product search typing keeps focus and sends no product request until submi
   });
 
   await page.goto("/admin/next/products/");
-  await expect(page.getByRole("cell", { name: "Apfel" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Apfel", exact: true })).toBeVisible();
   const requestsBeforeTyping = requests.length;
   const search = page.getByRole("searchbox", { name: "Suche" });
   await search.click();
@@ -203,6 +204,7 @@ test("store manager without a store scope gets no store and no product request",
     expectStore: false
   });
   await expect(page.getByText("Für diesen Benutzer ist kein Markt verfügbar.")).toBeVisible();
+  await page.getByRole("button", { name: "CSV-Import" }).click();
   await expect(page.getByLabel("CSV-Datei wählen")).toBeDisabled();
   expect(listQueries).toHaveLength(0);
 });
@@ -241,7 +243,7 @@ test("admin validates and creates a product with the documented layout code", as
   await page.getByRole("button", { name: "Speichern" }).click();
 
   await expect(page.getByText("Produkt wurde angelegt.", { exact: true })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "Tomaten" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Tomaten", exact: true })).toBeVisible();
   expect(writes).toEqual([{ id: 7310, name: "Tomaten", price: 1.99, layoutCode: "310/5/7/3", storeId: "store-1", storeCode: "LINZ-01" }]);
 });
 
@@ -280,7 +282,7 @@ test("admin with several stores must pick a store, then sees a new product in th
   await page.getByRole("button", { name: "Speichern" }).click();
 
   await expect(page.getByText("Produkt wurde angelegt.", { exact: true })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "Birnen" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Birnen", exact: true })).toBeVisible();
   expect(listQueries.at(-1)?.get("storeCode")).toBe("WELS-01");
   expect(listQueries.at(-1)?.get("storeId")).toBe("store-2");
   expect(catalog).toEqual([expect.objectContaining({ id: 7311, storeId: "store-2", storeCode: "WELS-01" })]);
@@ -301,16 +303,18 @@ test("admin can cancel product deletion or confirm it and sees the empty post-ac
   });
 
   await page.goto("/admin/next/products/");
-  await expect(page.getByRole("cell", { name: "Tomaten" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Tomaten", exact: true })).toBeVisible();
   page.once("dialog", (dialog) => {
     expect(dialog.message()).toContain("Produkt Tomaten (#42) löschen?");
     void dialog.dismiss();
   });
+  await page.getByRole("button", { name: "Weitere Aktionen für Tomaten" }).click();
   await page.getByRole("button", { name: "Löschen" }).click();
   expect(deleteCalls).toBe(0);
-  await expect(page.getByRole("cell", { name: "Tomaten" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Tomaten", exact: true })).toBeVisible();
 
   page.once("dialog", (dialog) => { void dialog.accept(); });
+  await page.getByRole("button", { name: "Weitere Aktionen für Tomaten" }).click();
   await page.getByRole("button", { name: "Löschen" }).click();
   await expect(page.getByText("Produkt Tomaten wurde gelöscht.", { exact: true })).toBeVisible();
   await expect(page.getByText("Der Produktkatalog ist leer.")).toBeVisible();
@@ -355,6 +359,8 @@ async function mockProductImport(page: Page, options: {
   await page.goto("/admin/next/products/");
   if (options.expectStore === false) return { sessionCalls, listQueries };
   await expect(page.getByRole("combobox", { name: "Markt" })).toHaveValue("store-1");
+  await expect(page.getByLabel("CSV-Datei wählen")).toHaveCount(0);
+  await page.getByRole("button", { name: "CSV-Import" }).click();
   await expect(page.getByLabel("CSV-Datei wählen")).toBeEnabled();
   return { sessionCalls, listQueries };
 }
@@ -371,4 +377,14 @@ test("product CSV import shows row errors and keeps the comparison blocked", asy
   await expect(page.getByRole("button", { name: "Mit Markt abgleichen" })).toBeDisabled();
   await expect(page.getByText("Vor dem Abgleich alle Fehler in der Datei beheben.")).toBeVisible();
   expect(sessionCalls).toHaveLength(0);
+});
+
+test("CSV-Import opens the panel and the file chooser in one click, a second click closes the panel", async ({ page }) => {
+  await mockProductImport(page); // leaves the panel open after one click
+  await page.getByRole("button", { name: "CSV-Import" }).click();
+  await expect(page.getByLabel("CSV-Datei wählen")).toHaveCount(0);
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "CSV-Import" }).click();
+  expect((await chooser).isMultiple()).toBe(false);
+  await expect(page.getByLabel("CSV-Datei wählen")).toBeEnabled();
 });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { candidateAccess, candidateNavigationPath, canManageStore, canWrite, isStoreScoped, visibleRoutes } from "./routes.ts";
+import { candidateAccess, candidateNavigationPath, canImportCatalog, canManageStore, canWrite, isStoreScoped, visibleRoutes } from "./routes.ts";
 
 test("navigation follows current staff roles", () => {
   assert.equal(visibleRoutes("admin").length, 12);
@@ -146,4 +146,9 @@ test("capability helpers mirror the backend role matrix", () => {
   }
   assert.equal(canWrite(null), false);
   assert.equal(isStoreScoped(undefined), false);
+});
+
+test("canImportCatalog is true for the manager roles and denies by default", () => {
+  for (const role of ["admin", "region-manager", "store-manager"]) assert.equal(canImportCatalog(role), true, role);
+  for (const role of ["store-editor", "store-viewer", "store-owner", null, undefined]) assert.equal(canImportCatalog(role), false, String(role));
 });

@@ -39,7 +39,7 @@ CI on `main`: required workflows green. Nightly `iOS Accessibility Audit` red si
 | Catalog: products, CSV import sessions, Belegplan PDF import, product key, availability, relocation | WORKS | bulk and import paths skip the legacy-document guard; the iOS app never sets item availability, so unavailable products are still routed |
 | Offers (admin side and mobile endpoint) | WORKS | the iOS app does not show offers |
 | Access assignments, audit log (append-only), retention controls | WORKS | append-only trigger proven only in the Postgres integration tests (CI) |
-| Store-viewer read-only mode | PARTIAL | editor is read-only; Beacons and Products pages still show write controls (server rejects the writes) |
+| Store-viewer read-only mode | WORKS (mocked browser spec; no viewer or editor user on the local stack) | editor is read-only; Beacons and Products pages hide write controls per role (`productControls`, `canManageBeacon`, `canArchiveBeacon`) |
 | Legacy static admin | LEGACY | bypassed by redirects; reachable with `?legacy=1` |
 
 ## 4 Shopper (iOS app, shipped profile `pilot`)

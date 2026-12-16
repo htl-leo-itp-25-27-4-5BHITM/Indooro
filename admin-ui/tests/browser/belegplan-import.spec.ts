@@ -30,7 +30,7 @@ async function openBelegplan(page: Page) {
   await page.route("**/api/stores/store-1/layout/editor-context", (route) => route.fulfill({ json: { store: STORE, currentLayout: { layoutId: "a", versionNo: 1, status: "ACTIVE", layout: LAYOUT }, assignedBeacons: [] } }));
   await page.route("**/api/admin/products?*", (route) => route.fulfill({ json: { content: [], page: 0, size: 20, totalElements: 0 } }));
   await page.goto("/admin/next/products/");
-  await page.getByRole("tab", { name: "Belegplan (PDF)" }).click();
+  await page.getByRole("button", { name: "Belegplan-Import" }).click();
   await expect(page.getByLabel("Belegplan-PDF wählen")).toBeEnabled();
 }
 

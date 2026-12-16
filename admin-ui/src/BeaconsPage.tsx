@@ -2,10 +2,12 @@ import { describeError, ErrorState, LoadingState } from "./PageState";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { DataTable } from "./DataTable";
 import { ApiClientError, type ApiClient } from "./api/client";
-import { isStoreScoped, type CurrentUser } from "./routes";
+import { canManageStore, canWrite, isStoreScoped, type CurrentUser } from "./routes";
 import { CopyableId } from "./CopyableId";
 import { EmptyState } from "./EmptyState";
-import { RowMenu } from "./RowMenu";
+import { PageHeader } from "./PageHeader";
+import { FilterBar, FilterField } from "./FilterBar";
+import { RowActions } from "./RowActions";
 // The CSV import is opened on demand, so it stays out of the route's own JavaScript budget.
 const BeaconInventoryImport = lazy(() => import("./BeaconInventoryImport").then((module) => ({ default: module.BeaconInventoryImport })));
 
@@ -142,6 +144,7 @@ export function parseBulkBeacons(uuidValue: string, majorValue: string, text: st
 }
 
 export function canManageBeacon(user: CurrentUser, beacon: Beacon, stores: BeaconStore[]): boolean {
+  if (!canWrite(user.role)) return false;
   if (user.role === "admin") return true;
   if (!beacon.currentStore) return false;
   if (isStoreScoped(user.role)) return user.scope?.storeId === beacon.currentStore.id;
@@ -152,7 +155,13 @@ export function canManageBeacon(user: CurrentUser, beacon: Beacon, stores: Beaco
   return false;
 }
 
+/** Archiving is closed to the store editor by the backend; scope rules are those of `canManageBeacon`. */
+export function canArchiveBeacon(user: CurrentUser, beacon: Beacon, stores: BeaconStore[]): boolean {
+  return canManageStore(user.role) && canManageBeacon(user, beacon, stores);
+}
+
 export function assignableStores(user: CurrentUser, stores: BeaconStore[]): BeaconStore[] {
+  if (!canWrite(user.role)) return [];
   if (user.role === "admin") return stores.filter((store) => store.status === "ACTIVE");
   if (isStoreScoped(user.role)) return stores.filter((store) => store.status === "ACTIVE" && store.id === user.scope?.storeId);
   if (user.role === "region-manager") return stores.filter((store) => store.status === "ACTIVE" && store.region?.id === user.scope?.regionId);
@@ -478,7 +487,7 @@ export function BeaconsPage({ api, user }: { api: ApiClient; user: CurrentUser }
   }
 
   async function archiveBeacon(beacon: Beacon) {
-    if (!canManageBeacon(user, beacon, stores) || pendingActionId) return;
+    if (!canArchiveBeacon(user, beacon, stores) || pendingActionId) return;
     if (!window.confirm(`${beacon.beaconCode} archivieren? Die aktive Zuweisung wird dabei beendet.`)) return;
     setPendingActionId(beacon.id);
     setArchiveError("");
@@ -493,10 +502,15 @@ export function BeaconsPage({ api, user }: { api: ApiClient; user: CurrentUser }
     }
   }
 
-  return <section className="beacons-page" aria-labelledby="beacons-title">
-    <div className="page-intro"><div><p className="eyebrow">Inventar</p><h1 id="beacons-title">Beacons</h1><p>Hardware-Identitäten und Store-Zuweisungen verwalten.</p></div>
-      {admin && <div className="toolbar"><button type="button" className="primary" onClick={openCreate}>Beacon anlegen</button><button type="button" onClick={() => { setBulkOpen((value) => !value); setBulkReview(null); setBulkError(""); setCreateStoreId(contextStore?.id ?? ""); }}>Mehrere anlegen</button><button type="button" aria-expanded={importOpen} onClick={() => setImportOpen((value) => !value)}>CSV-Import</button></div>}
-    </div>
+  return <div className="page beacons-page">
+    <PageHeader title="Beacons" meta={loading || loadError ? undefined : `${sortedBeacons.length} Beacons`} actions={admin && <><button type="button" className="primary" onClick={openCreate}>Beacon anlegen</button><button type="button" onClick={() => { setBulkOpen((value) => !value); setBulkReview(null); setBulkError(""); setCreateStoreId(contextStore?.id ?? ""); }}>Mehrere anlegen</button><button type="button" aria-expanded={importOpen} onClick={() => setImportOpen((value) => !value)}>CSV-Import</button></>} />
+    <FilterBar label="Beacon-Filter" onSubmit={(event) => event.preventDefault()}>
+      <FilterField label="Suche" size="wide"><input type="search" value={filters.query} onChange={(event) => setFilters({ ...filters, query: event.currentTarget.value })} placeholder="Code oder UUID" /></FilterField>
+      <FilterField label="Status"><select value={filters.status} onChange={(event) => setFilters({ ...filters, status: event.currentTarget.value as BeaconFilters["status"] })}><option value="ACTIVE">Aktiv</option><option value="ARCHIVED">Archiviert</option></select></FilterField>
+      <FilterField label="Zuweisung"><select value={filters.assigned} onChange={(event) => setFilters({ ...filters, assigned: event.currentTarget.value as BeaconFilters["assigned"] })}><option value="all">Alle</option><option value="free">Frei</option><option value="assigned">Zugewiesen</option></select></FilterField>
+      <FilterField label="Store"><select value={filters.storeId} onChange={(event) => setFilters({ ...filters, storeId: event.currentTarget.value })}><option value="">Alle im Zugriff</option>{storesForUser.map((store) => <option key={store.id} value={store.id}>{store.storeCode} · {store.name}</option>)}</select></FilterField>
+      <FilterField label="Sortierung"><select value={sort} onChange={(event) => setSort(event.currentTarget.value as typeof sort)}><option value="beaconCode">Code</option><option value="uuid">UUID</option><option value="storeCode">Store</option></select></FilterField>
+    </FilterBar>
     {notice && <p role="status" className="notice success">{notice}</p>}
     {archiveError && <p role="alert" className="notice error">{archiveError}</p>}
     {loadError && <ErrorState message={loadError} onRetry={() => setRevision((value) => value + 1)} />}
@@ -532,36 +546,26 @@ export function BeaconsPage({ api, user }: { api: ApiClient; user: CurrentUser }
     {contextStore && <p role="status" className="notice">Aus Store-Detail: Ziel-Store {contextStore.storeCode} · {contextStore.name}</p>}
     {contextStoreId && !contextStore && !loading && <p role="status" className="notice">Der Store aus dem Link ist nicht verfügbar oder liegt außerhalb Ihres Zugriffs. Bitte wählen Sie einen zugänglichen Ziel-Store.</p>}
 
-    <section className="panel" aria-labelledby="beacon-list-title"><div className="panel-header"><h3 id="beacon-list-title">Inventar</h3><span>{loading || loadError ? "–" : sortedBeacons.length} Beacons</span></div>
-      <form className="filters" role="search" onSubmit={(event) => event.preventDefault()}>
-        <label>Suche<input type="search" value={filters.query} onChange={(event) => setFilters({ ...filters, query: event.currentTarget.value })} placeholder="Code oder UUID" /></label>
-        <label>Status<select value={filters.status} onChange={(event) => setFilters({ ...filters, status: event.currentTarget.value as BeaconFilters["status"] })}><option value="ACTIVE">Aktiv</option><option value="ARCHIVED">Archiviert</option></select></label>
-        <label>Zuweisung<select value={filters.assigned} onChange={(event) => setFilters({ ...filters, assigned: event.currentTarget.value as BeaconFilters["assigned"] })}><option value="all">Alle</option><option value="free">Frei</option><option value="assigned">Zugewiesen</option></select></label>
-        <label>Store<select value={filters.storeId} onChange={(event) => setFilters({ ...filters, storeId: event.currentTarget.value })}><option value="">Alle im Zugriff</option>{storesForUser.map((store) => <option key={store.id} value={store.id}>{store.storeCode} · {store.name}</option>)}</select></label>
-        <label>Sortierung<select value={sort} onChange={(event) => setSort(event.currentTarget.value as typeof sort)}><option value="beaconCode">Code</option><option value="uuid">UUID</option><option value="storeCode">Store</option></select></label>
-      </form>
+    <section className="page-section" aria-label="Beacon-Inventar">
       {stores.length < storeTotal && <button type="button" onClick={() => void loadMoreStores()} disabled={loadingMoreStores}>{loadingMoreStores ? "Lädt …" : `Weitere Stores laden (${stores.length} von ${storeTotal})`}</button>}
       {storePageError && <p role="alert" className="notice error">Weitere Stores konnten nicht geladen werden: {storePageError}</p>}
       {loading && <LoadingState>Beacons werden geladen …</LoadingState>}
       {!loading && !loadError && sortedBeacons.length === 0 && <EmptyState action={admin && editing === false && !filters.query && !filters.storeId && filters.assigned === "all" && filters.status === "ACTIVE" ? <button type="button" className="primary" onClick={openCreate}>Ersten Beacon anlegen</button> : <a className="button primary" href="/admin/next/beacons/">Filter zurücksetzen</a>}>{!filters.query && !filters.storeId && filters.assigned === "all" && filters.status === "ACTIVE" ? "Noch keine Beacons vorhanden." : "Keine Beacons passen zu Suche, Filtern oder Zugriff."}</EmptyState>}
-      {!loading && !loadError && selectable.length > 0 && <div className="toolbar" aria-label="Auswahl zuweisen">
-        <span>{selected.length} ausgewählt</span>
-        <label>Auswahl zuweisen an<select value={selectionStoreId} disabled={assigning || !selected.length} onChange={(event) => setSelectionStoreId(event.currentTarget.value)}><option value="">Store auswählen</option>{storesForUser.map((store) => <option key={store.id} value={store.id}>{store.storeCode} · {store.name}</option>)}</select></label>
-        <button type="button" className="primary" disabled={assigning || !selected.length || !selectionStoreId} onClick={() => void assignTo(selected, selectionStoreId)}>{assigning ? "Weist zu …" : `${selected.length} zuweisen`}</button>
-        {selected.length > 0 && <button type="button" disabled={assigning} onClick={() => setSelectedIds(new Set())}>Auswahl aufheben</button>}
+      {!loading && !loadError && selected.length > 0 && <div className="toolbar selection-bar" role="group" aria-label="Auswahl zuweisen">
+        <span aria-live="polite">{selected.length} ausgewählt</span>
+        <label>Auswahl zuweisen an<select value={selectionStoreId} disabled={assigning} onChange={(event) => setSelectionStoreId(event.currentTarget.value)}><option value="">Store auswählen</option>{storesForUser.map((store) => <option key={store.id} value={store.id}>{store.storeCode} · {store.name}</option>)}</select></label>
+        <button type="button" className="primary" disabled={assigning || !selectionStoreId} onClick={() => void assignTo(selected, selectionStoreId)}>{assigning ? "Weist zu …" : `${selected.length} zuweisen`}</button>
+        <button type="button" disabled={assigning} onClick={() => setSelectedIds(new Set())}>Auswahl aufheben</button>
       </div>}
-      {!loading && !loadError && sortedBeacons.length > 0 && <DataTable label="Beacon-Tabelle"><thead><tr><th><label className="check-hit"><input type="checkbox" aria-label="Alle zuweisbaren Beacons auswählen" disabled={!selectable.length || assigning} checked={selectable.length > 0 && selected.length === selectable.length} onChange={(event) => setSelectedIds(event.currentTarget.checked ? new Set(selectable.map((beacon) => beacon.id)) : new Set())} /></label></th><th>Code</th><th className="col-id col-low">Identität</th><th>Status</th><th className="col-wide">Store</th><th>Aktionen</th></tr></thead><tbody>{sortedBeacons.map((beacon) => {
+      {!loading && !loadError && sortedBeacons.length > 0 && <DataTable label="Beacon-Tabelle"><thead><tr><th>{selectable.length > 0 && <label className="check-hit"><input type="checkbox" aria-label="Alle zuweisbaren Beacons auswählen" disabled={assigning} checked={selected.length === selectable.length} onChange={(event) => setSelectedIds(event.currentTarget.checked ? new Set(selectable.map((beacon) => beacon.id)) : new Set())} /></label>}</th><th>Code</th><th className="col-id col-low">Identität</th><th>Status</th><th className="col-wide">Store</th><th>Aktionen</th></tr></thead><tbody>{sortedBeacons.map((beacon) => {
         const manageable = canManageBeacon(user, beacon, stores);
         const canAssign = beacon.status === "ACTIVE" && (manageable || !beacon.currentStore) && storesForUser.length > 0;
-        return <tr key={beacon.id}><td>{canAssign && <label className="check-hit"><input type="checkbox" aria-label={`${beacon.beaconCode} auswählen`} disabled={assigning} checked={selectedIds.has(beacon.id)} onChange={(event) => { const checked = event.currentTarget.checked; setSelectedIds((current) => { const next = new Set(current); if (checked) next.add(beacon.id); else next.delete(beacon.id); return next; }); }} /></label>}</td><td><strong className="cell-code">{beacon.beaconCode}</strong>{beacon.notes && <small className="note-clamp" title={beacon.notes}>{beacon.notes}</small>}</td><td className="col-id col-low"><CopyableId value={beacon.identityKey} label={`Identität von ${beacon.beaconCode}`} /></td><td><span className={`status-pill ${beacon.status === "ARCHIVED" ? "missing" : beacon.currentStore ? "info" : "ready"}`}>{statusLabel(beacon)}</span></td><td className="col-wide">{beacon.currentStore?.name ?? "–"}</td><td><div className="row-actions">
-          {manageable && beacon.status === "ACTIVE" && <button type="button" onClick={() => openEdit(beacon)}>Bearbeiten</button>}
-          {(canAssign || (manageable && (beacon.currentStore || beacon.status === "ACTIVE"))) && <RowMenu label={`Weitere Aktionen für ${beacon.beaconCode}`}>{(close) => <>
+        return <tr key={beacon.id}><td>{canAssign && <label className="check-hit"><input type="checkbox" aria-label={`${beacon.beaconCode} auswählen`} disabled={assigning} checked={selectedIds.has(beacon.id)} onChange={(event) => { const checked = event.currentTarget.checked; setSelectedIds((current) => { const next = new Set(current); if (checked) next.add(beacon.id); else next.delete(beacon.id); return next; }); }} /></label>}</td><td><strong className="cell-code">{beacon.beaconCode}</strong>{beacon.notes && <small className="note-clamp" title={beacon.notes}>{beacon.notes}</small>}</td><td className="col-id col-low"><CopyableId value={beacon.identityKey} label={`Identität von ${beacon.beaconCode}`} /></td><td><span className={`status-pill ${beacon.status === "ARCHIVED" ? "missing" : beacon.currentStore ? "info" : "ready"}`}>{statusLabel(beacon)}</span></td><td className="col-wide">{beacon.currentStore?.name ?? "–"}</td><td>{(canAssign || (manageable && (beacon.currentStore || beacon.status === "ACTIVE"))) && <RowActions primary={manageable && beacon.status === "ACTIVE" ? <button type="button" onClick={() => openEdit(beacon)}>Bearbeiten</button> : null} menuLabel={`Weitere Aktionen für ${beacon.beaconCode}`} menu={(close) => <>
             {canAssign && <select aria-label={`${beacon.beaconCode} ${beacon.currentStore ? "verschieben" : "zuweisen"}`} value="" disabled={assigning} onChange={(event) => { const storeId = event.currentTarget.value; if (storeId) { close(); void assignTo([beacon], storeId); } }}><option value="">{beacon.currentStore ? "Verschieben nach …" : "Zuweisen an …"}</option>{storesForUser.filter((store) => store.id !== beacon.currentStore?.id).map((store) => <option key={store.id} value={store.id}>{store.storeCode} · {store.name}</option>)}</select>}
             {beacon.currentStore && manageable && <button type="button" onClick={() => { close(); void releaseBeacon(beacon); }} disabled={pendingActionId === beacon.id}>Freigeben</button>}
-            {manageable && beacon.status === "ACTIVE" && <button type="button" className="danger" onClick={() => { close(); void archiveBeacon(beacon); }} disabled={pendingActionId === beacon.id}>Archivieren</button>}
-          </>}</RowMenu>}
-        </div></td></tr>;
+            {canArchiveBeacon(user, beacon, stores) && beacon.status === "ACTIVE" && <button type="button" className="danger" onClick={() => { close(); void archiveBeacon(beacon); }} disabled={pendingActionId === beacon.id}>Archivieren</button>}
+          </>} />}</td></tr>;
       })}</tbody></DataTable>}
     </section>
-  </section>;
+  </div>;
 }

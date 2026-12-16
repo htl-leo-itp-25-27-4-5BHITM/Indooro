@@ -15,6 +15,7 @@ test("admin imports a three-row CSV into a store and the products are stored", a
   const page = await context.newPage();
   await page.goto("/admin/next/products/");
   await page.getByRole("combobox", { name: "Markt" }).selectOption({ value: store.id });
+  await page.getByRole("button", { name: "CSV-Import" }).click();
   await expect(page.getByLabel("CSV-Datei wählen")).toBeEnabled();
   await page.locator("#product-csv-file").setInputFiles({ name: "produkte.csv", mimeType: "text/csv", buffer: Buffer.from(csv, "utf8") });
   await expect(page.getByText("3 Zeilen · 3 gültig · 0 ungültig")).toBeVisible();

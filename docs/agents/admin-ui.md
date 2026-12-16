@@ -1,6 +1,6 @@
 # Web frontends — agent guide
 
-Verified against commit 40bc2b0a (2026-12-16). If code moved, fix this page in the same PR.
+Verified against commit 5e0e1879 (2026-12-16). If code moved, fix this page in the same PR.
 
 ## 1 What it is
 - Live admin = React 19 / Vite 7 / TypeScript SPA in `admin-ui/`, served at `/admin/next/`. Hand-rolled router, no react-router, no server state library.
@@ -44,7 +44,7 @@ Adding a route touches these places (all five):
 4. `admin-ui/scripts/bundle-budget.json`: entry under `routeJS.routes` and `routeOwnJS.routes` keyed `src/<Page>.tsx`.
 5. Tests: `admin-ui/src/mainLazyRoutes.test.ts` (page list), `admin-ui/src/routes.test.ts`, `admin-ui/src/pageTitle.ts` (title per path) and a Playwright spec in `admin-ui/tests/browser/`.
 
-Role checks live in: `admin-ui/src/routes.ts` (`isStoreScoped`, `canWrite`, `canManageStore`, `canManageOffers`, `visibleRoutes`, `candidateAccess`), `admin-ui/src/editor/readOnly.ts` (`isEditorReadOnly`, `guardReadOnly`), and page-local checks on the `user` prop (`CurrentUser`). Roles: `admin`, `region-manager`, `store-manager`, `store-editor`, `store-viewer`. UI gating is presentation only, the backend decides.
+Role checks live in: `admin-ui/src/routes.ts` (`isStoreScoped`, `canWrite`, `canManageStore`, `canManageOffers`, `canImportCatalog`, `visibleRoutes`, `candidateAccess`), `admin-ui/src/editor/readOnly.ts` (`isEditorReadOnly`, `guardReadOnly`), and page-local checks on the `user` prop (`CurrentUser`): `productControls` (`ProductsPage.tsx`), `canManageBeacon`, `canArchiveBeacon`, `assignableStores` (`BeaconsPage.tsx`). Controls the backend refuses for a role are not rendered (hide, never disable). Roles: `admin`, `region-manager`, `store-manager`, `store-editor`, `store-viewer`. UI gating is presentation only, the backend decides.
 
 ## 4 Feature map
 | Feature | Status | Key files | Spec | Tests |
@@ -52,7 +52,7 @@ Role checks live in: `admin-ui/src/routes.ts` (`isStoreScoped`, `canWrite`, `can
 | Shell, role nav, session bootstrap | WORKS | `main.tsx`, `routes.ts`, `PageState.tsx` | `openspec/specs/admin-role-access-control/spec.md` | `routes.test.ts`, `admin-ui/tests/browser/candidate.spec.ts`, `store-staff-roles-ui.spec.ts` |
 | Regions, Stores, Store detail, setup checklist | WORKS | `RegionsPage.tsx`, `StoresPage.tsx`, `StoreCreatePage.tsx`, `StoreDetailPage.tsx`, `StoreSetupSection.tsx` | `openspec/specs/admin-platform-management/spec.md` | `*Page.test.ts`, `store-detail.spec.ts`, e2e `store-setup.spec.ts` |
 | Store release / withdraw | WORKS | `StoreDetailPage.tsx` | `openspec/specs/admin-platform-management/spec.md` | e2e `release.spec.ts` |
-| Beacons CRUD / assign | WORKS (viewer trap, section 7) | `BeaconsPage.tsx` | `openspec/specs/admin-platform-management/spec.md` | `BeaconsPage.test.ts`, `beacons.spec.ts` |
+| Beacons CRUD / assign | WORKS (write controls per role: `canManageBeacon`, `canArchiveBeacon`, `assignableStores`) | `BeaconsPage.tsx` | `openspec/specs/admin-platform-management/spec.md` | `BeaconsPage.test.ts`, `beacons.spec.ts`, `admin-ui/tests/browser/store-staff-roles-catalog-ui.spec.ts` |
 | Beacon inventory CSV import | UNVERIFIED (mocked only) | `BeaconInventoryImport.tsx`, `beaconInventoryCsv.ts` | none in main specs | `beacon-inventory-import.spec.ts` |
 | Products, CSV bulk import | WORKS | `ProductsPage.tsx`, `CatalogImport.tsx`, `catalogCsvImport.ts`, `catalogImportRunner.ts` | `openspec/specs/admin-platform-management/spec.md` | `ProductsPage.test.ts`, e2e `catalog-import.spec.ts`; form helpers `validateProductDraft`, `productPayload` in `ProductsPage.tsx`; browser test `admin-ui/tests/browser/products.spec.ts`; spec `catalog-maintenance-operations` |
 | Catalog import sessions, Belegplan PDF import, availability dialog | UNVERIFIED (mocked only) | `CatalogImportSessionPanel.tsx`, `BelegplanImportPanel.tsx`, `ProductAvailabilityDialog.tsx` | none in main specs | `catalogImportSession.test.ts`, `belegplanImport.test.ts` |
@@ -153,12 +153,11 @@ Rules and reasons: `DESIGN.md` (repository root), change `openspec/changes/restr
 | Page root and rhythm | `className="page <name>-page"` | `.page` is a one-column grid with the standard gap |
 | Workspace pattern | `.page-split` with `.page-split-main` and `.page-split-side` | main column and a side column of 280 to 22rem; one column below 1100 px |
 
-Page stylesheets: a page that needs rules owns one file beside it (`admin-ui/src/StoresPage.css`, `admin-ui/src/StoreDetailPage.css`, `admin-ui/src/ReadinessPage.css`, `admin-ui/src/Dashboard.css`, `admin-ui/src/ProductsPage.css`, `admin-ui/src/BeaconsPage.css`, `admin-ui/src/EditorRoute.css` exist; the four store pages and `EditorRoute.css` (editor chrome) hold their rules, the others are still empty). `admin-ui/src/main.tsx` imports them after `admin-ui/src/style.css`, so a page rule of equal specificity wins over a shared one. Scope every selector under the page root class, use tokens (`--surface`, `--border`, `--ind-space-*`), never literals. A new page CSS file needs one import line in `admin-ui/src/main.tsx` (route styles are eager, see the comment there); the CSS budget in `admin-ui/scripts/bundle-budget.json` is the limit. Do not add page rules to `admin-ui/src/style.css`.
+Page stylesheets: a page that needs rules owns one file beside it (`admin-ui/src/StoresPage.css`, `admin-ui/src/StoreDetailPage.css`, `admin-ui/src/ReadinessPage.css`, `admin-ui/src/Dashboard.css`, `admin-ui/src/ProductsPage.css`, `admin-ui/src/BeaconsPage.css`, `admin-ui/src/EditorRoute.css` exist; the four store pages and `EditorRoute.css` (editor chrome) hold their rules, `admin-ui/src/ProductsPage.css` and `admin-ui/src/BeaconsPage.css` hold the table and selection-bar rules). `admin-ui/src/main.tsx` imports them after `admin-ui/src/style.css`, so a page rule of equal specificity wins over a shared one. Scope every selector under the page root class, use tokens (`--surface`, `--border`, `--ind-space-*`), never literals. A new page CSS file needs one import line in `admin-ui/src/main.tsx` (route styles are eager, see the comment there); the CSS budget in `admin-ui/scripts/bundle-budget.json` is the limit. Do not add page rules to `admin-ui/src/style.css`.
 
 Shell: masthead 52 px, content column max 1440 px with 1.25 rem top and 1.5 rem side padding. Focus ring is `--focus-on-light` everywhere except on the masthead (`--focus-on-dark`); do not set an outline colour per component.
 
 ## 7 Traps
-- store-viewer sees write controls on Beacons and Products (only `StoreDetailPage.tsx` and the editor use `canWrite`); backend rejects. Open change `openspec/changes/hide-write-controls-for-store-viewer-on-beacons-and-products-pages`.
 - Missing `nestedEntries` entry: build passes, the route works after in-app navigation, but a direct URL gives 404 on Quarkus.
 - Router order: `main.tsx` uses substring `includes()`; a new path containing an earlier fragment (`/stores`, `/editor`, `/access`) can mis-route. Put specific paths first.
 - `candidateAccess` has an exact-match branch per path; an unlisted path returns `missing` ("Seite nicht gefunden").
@@ -174,6 +173,7 @@ Shell: masthead 52 px, content column max 1440 px with 1.25 rem top and 1.5 rem 
 - `web-quality` fixture server: customer finder is never tested against a real backend in CI.
 - `app/` and `scripts/orchestrator.js` at repo root: UNVERIFIED purpose; do not touch.
 
+- Lazy-loading a part of a page only works if the lazy chunk and the page share no runtime module: rollup then hoists the shared module into the page chunk, the lazy chunk imports the page chunk, the page loses its `src/<Page>.tsx` manifest key and `check:bundle` no longer enforces its route budget (only a warning). `admin-ui/src/ProductsPage.tsx` loads `ProductAvailabilityDialog` lazily and therefore defines `availabilityLabel` itself; the import panels (`ProductCsvImport`, `BelegplanImportPanel`) cannot be lazy because they share `productKeys` with the page.
 - Bundle gate counts shared components per route: `routeOwnJS` of a page includes `FilterBar`, `RowActions` and `RowMenu` (`PageHeader` is imported by the shell, so it sits in the initial chunk and is free). `admin-ui/src/StoresPage.tsx` was left with about 75 bytes of headroom; a page that adopts all three needs the room in its own budget, so trim the page rather than raise `admin-ui/scripts/bundle-budget.json`.
 
 ## 8 Tests

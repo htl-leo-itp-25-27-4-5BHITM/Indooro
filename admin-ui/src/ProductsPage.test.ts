@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  availabilityLabel,
   buildLayoutCode,
   isProductPageResponse,
   parseLayoutCode,
   parseProductPrice,
   productListPath,
   productPageUrl,
+  productControls,
   productPayload,
   noShelfProductIds,
   productReadiness,
@@ -115,4 +117,20 @@ test("the availability filter is read, sent to the list and kept in the page url
   const filters = { q: "", page: 0, size: 20, sort: "name" as const, readiness: "" as const, availability: "RELOCATED" as const };
   assert.equal(productListPath(filters), "/api/admin/products?page=0&size=20&sort=name&availability=RELOCATED");
   assert.equal(productPageUrl(filters), "/admin/next/products/?availability=RELOCATED");
+});
+
+test("productControls follow the backend role matrix and deny unknown roles", () => {
+  const all = { edit: true, availability: true, importCatalog: true };
+  for (const role of ["admin", "region-manager", "store-manager"]) assert.deepEqual(productControls(role), all, role);
+  assert.deepEqual(productControls("store-editor"), { edit: true, availability: false, importCatalog: false });
+  const none = { edit: false, availability: false, importCatalog: false };
+  for (const role of ["store-viewer", "store-owner", null, undefined]) assert.deepEqual(productControls(role), none, String(role));
+});
+
+test("labels name the state, the reason and the temporary shelf; available products have none", () => {
+  assert.equal(availabilityLabel({}), "");
+  assert.equal(availabilityLabel({ availability: null }), "");
+  assert.equal(availabilityLabel({ availability: "UNAVAILABLE", availabilityReason: "OUT_OF_STOCK" }), "Nicht verfügbar – ausverkauft");
+  assert.equal(availabilityLabel({ availability: "UNAVAILABLE", availabilityReason: "DISCONTINUED" }), "Nicht verfügbar – ausgelistet");
+  assert.equal(availabilityLabel({ availability: "RELOCATED", relocatedLayoutCode: "310/2/1/1" }), "Verlegt nach 310/2/1/1");
 });
