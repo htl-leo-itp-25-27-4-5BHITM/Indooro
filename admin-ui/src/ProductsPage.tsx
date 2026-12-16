@@ -460,7 +460,7 @@ export function ProductsPage({ api, user }: { api: ApiClient; user: CurrentUser 
 
   return <div className="page products-page">
     <PageHeader title="Produkte" actions={<>
-      {controls.importCatalog && (["csv", "belegplan"] as const).map((mode) => <button key={mode} ref={(node) => { importButtons.current[mode] = node; }} type="button" title={mode === "csv" ? "CSV-Datei auswählen" : "Belegplan-PDF auswählen"} aria-expanded={importOpen && importMode === mode} disabled={importBusy} onClick={() => openImport(mode)}>{mode === "csv" ? "CSV-Import" : "Belegplan-Import"}</button>)}
+      {controls.importCatalog && (["csv", "belegplan"] as const).map((mode) => <button key={mode} ref={(node) => { importButtons.current[mode] = node; }} type="button" aria-expanded={importOpen && importMode === mode} disabled={importBusy} onClick={() => openImport(mode)}>{mode === "csv" ? "CSV-Import" : "Belegplan-Import"}</button>)}
       {controls.edit && <button ref={createButton} type="button" className="primary" onClick={startCreate} disabled={!selectedStore}>Produkt anlegen</button>}
     </>} />
     <FilterBar label="Produktfilter" onSubmit={submitSearch} actions={<button type="submit" className="primary">Suchen</button>}>
