@@ -48,7 +48,7 @@ test("shared form, table, and primary-action colors meet WCAG AA text contrast",
       }
       return "rgb(255, 255, 255)";
     };
-    return [".store-filters label", ".store-filters input", ".store-filters button.primary", ".store-results th"]
+    return [".filter-bar label", ".filter-bar input", ".filter-bar button.primary", ".store-results th"]
       .map((selector) => {
         const element = document.querySelector(selector);
         if (!element) throw new Error(`Missing contrast sample ${selector}`);

@@ -152,7 +152,7 @@ test("candidate store list keeps server filters and paging in direct links", asy
   await expect(page.getByRole("link", { name: "Details" })).toHaveAttribute("href", "/admin/next/stores/detail/?storeId=store-21");
   await page.getByRole("button", { name: "Weitere Aktionen für Indooro Linz 21" }).click();
   await expect(page.getByRole("link", { name: "Bearbeiten" })).toHaveAttribute("href", "/admin/next/stores/detail/?storeId=store-21&edit=1");
-  await expect(page.getByRole("link", { name: "Editor" })).toHaveAttribute("href", "/admin/next/editor/?storeId=store-21");
+  await expect(page.getByRole("link", { name: "Editor", exact: true })).toHaveAttribute("href", "/admin/next/editor/?storeId=store-21");
   await page.keyboard.press("Escape");
   expect(storeRequests.at(-1)).toContain("hasActiveLayout=false");
   expect(storeRequests.at(-1)).toContain("page=1");
