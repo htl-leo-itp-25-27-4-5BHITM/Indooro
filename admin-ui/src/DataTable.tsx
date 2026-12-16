@@ -14,6 +14,8 @@ export function DataTable({ label, children }: { label: string; children: ReactN
     const table = scroller.current?.querySelector("table");
     if (!table) return;
     const headers = Array.from(table.querySelectorAll("thead th"), (header) => header.textContent?.trim() ?? "");
+    // A column headed exactly "Aktionen" holds RowActions, which are right-aligned; its header lines up with them.
+    table.querySelectorAll("thead th").forEach((header, index) => header.toggleAttribute("data-row-actions", headers[index] === "Aktionen"));
     for (const row of table.querySelectorAll<HTMLTableRowElement>("tbody tr")) {
       Array.from(row.cells).forEach((cell, index) => {
         const header = headers[index] ?? "";

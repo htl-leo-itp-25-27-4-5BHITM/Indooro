@@ -1,6 +1,6 @@
 # Web frontends — agent guide
 
-Verified against commit 57ba5533 (2026-12-12). If code moved, fix this page in the same PR.
+Verified against commit 40bc2b0a (2026-12-16). If code moved, fix this page in the same PR.
 
 ## 1 What it is
 - Live admin = React 19 / Vite 7 / TypeScript SPA in `admin-ui/`, served at `/admin/next/`. Hand-rolled router, no react-router, no server state library.
@@ -15,6 +15,8 @@ Verified against commit 57ba5533 (2026-12-12). If code moved, fix this page in t
 | `admin-ui/src/main.tsx` | SPA entry, router, session bootstrap, shell |
 | `admin-ui/src/routes.ts` | role model, nav (`staffRoutes`), access (`candidateAccess`) |
 | `admin-ui/src/*Page.tsx`, `Dashboard.tsx` | one file per page, pure helpers beside it (`storeSetup.ts`, `productStore.ts`, `auditLog.ts`) |
+| `admin-ui/src/PageHeader.tsx`, `admin-ui/src/FilterBar.tsx`, `admin-ui/src/RowActions.tsx` | shared page patterns (section 6b), test `admin-ui/src/pagePatterns.test.ts` |
+| `admin-ui/src/style.css` | shell and shared rules only; page rules go to the page stylesheet beside the page file (`admin-ui/src/StoresPage.css`, section 6b) |
 | `admin-ui/src/api/` | `client.ts`, `errorMessages.ts`, `admin-ui/src/api/generated/schema.d.ts`, `types.ts`, wire helpers (`offers.ts`, `readiness.ts`, `searchIndex.ts`) |
 | `admin-ui/src/editor/` | layout editor (section 4 map) |
 | `admin-ui/scripts/` | `package-candidate.mjs`, `candidate-paths.mjs`, `bundle-budget.json`, `check-bundle-budget.mjs`, `serve-candidate.mjs`, `live-*.mjs` (manual) |
@@ -140,6 +142,21 @@ Editor module map (`admin-ui/src/editor/`):
 - UI text is German. Accessibility: axe wcag2a/2aa/21a/21aa, `admin-ui/tests/browser/a11y-known.json` is `[]` (keep it empty).
 - Generated files not to edit: `admin-ui/src/api/generated/schema.d.ts`, `design-tokens/dist/*`, `backend/indooro_server/src/main/resources/META-INF/resources/design-tokens/tokens.css`, `IndooroTokens.swift`, `backend/indooro_server/src/main/resources/META-INF/resources/admin/types/api.d.ts`, `backend/indooro_server/src/main/resources/META-INF/resources/customer/types/api.d.ts`.
 
+## 6b Design rules (shared page patterns)
+Rules and reasons: `DESIGN.md` (repository root), change `openspec/changes/restructure-admin-workspace-density`. Use these building blocks instead of new markup; accessible names and roles stay as they were.
+| Need | Use | Contract |
+|---|---|---|
+| Page header line | `PageHeader` (`admin-ui/src/PageHeader.tsx`) | `title`, `meta?` (count, state pill or store code, muted, after the title), `actions?` (right, same line, at most one primary), `level?` (1 default, 2 inside a page with an h1). No eyebrow, no sentence repeating the title; help goes next to its control. |
+| One line of filters | `FilterBar` + `FilterField` (`admin-ui/src/FilterBar.tsx`) | `FilterBar`: `label` (name of the search landmark), `actions?` (submit/reset, end of line), `action`/`method` or `onSubmit`. `FilterField`: `label` (names the control), `size?` `"wide"` or `"narrow"`. A plain `form`, no card. |
+| Table row actions | `RowActions` (`admin-ui/src/RowActions.tsx`) with `RowMenu` | `primary` (the most frequent action as link or button), `menuLabel` + `menu(close)` for the rest. Delete lives in the menu and keeps its confirmation. Last column header is "Aktionen". |
+| Section inside a page | `.page-section` (+ `.page-section-heading`) | divider and heading, not a card (`.notice`/`.panel` only for a separate object) |
+| Page root and rhythm | `className="page <name>-page"` | `.page` is a one-column grid with the standard gap |
+| Workspace pattern | `.page-split` with `.page-split-main` and `.page-split-side` | main column and a side column of 280 to 22rem; one column below 1100 px |
+
+Page stylesheets: a page that needs rules owns one file beside it (`admin-ui/src/StoresPage.css`, `admin-ui/src/StoreDetailPage.css`, `admin-ui/src/ReadinessPage.css`, `admin-ui/src/Dashboard.css`, `admin-ui/src/ProductsPage.css`, `admin-ui/src/BeaconsPage.css`, `admin-ui/src/EditorRoute.css` exist and are empty). `admin-ui/src/main.tsx` imports them after `admin-ui/src/style.css`, so a page rule of equal specificity wins over a shared one. Scope every selector under the page root class, use tokens (`--surface`, `--border`, `--ind-space-*`), never literals. A new page CSS file needs one import line in `admin-ui/src/main.tsx` (route styles are eager, see the comment there); the CSS budget in `admin-ui/scripts/bundle-budget.json` is the limit. Do not add page rules to `admin-ui/src/style.css`.
+
+Shell: masthead 52 px, content column max 1440 px with 1.25 rem top and 1.5 rem side padding. Focus ring is `--focus-on-light` everywhere except on the masthead (`--focus-on-dark`); do not set an outline colour per component.
+
 ## 7 Traps
 - store-viewer sees write controls on Beacons and Products (only `StoreDetailPage.tsx` and the editor use `canWrite`); backend rejects. Open change `openspec/changes/hide-write-controls-for-store-viewer-on-beacons-and-products-pages`.
 - Missing `nestedEntries` entry: build passes, the route works after in-app navigation, but a direct URL gives 404 on Quarkus.
@@ -156,6 +173,8 @@ Editor module map (`admin-ui/src/editor/`):
 - Two "landing" pages: `docs/index.html` (no gate, `web-quality` does not cover it) and `backend/indooro_server/src/main/resources/META-INF/resources/index.html`.
 - `web-quality` fixture server: customer finder is never tested against a real backend in CI.
 - `app/` and `scripts/orchestrator.js` at repo root: UNVERIFIED purpose; do not touch.
+
+- Bundle gate counts shared components per route: `routeOwnJS` of a page includes `FilterBar`, `RowActions` and `RowMenu` (`PageHeader` is imported by the shell, so it sits in the initial chunk and is free). `admin-ui/src/StoresPage.tsx` was left with about 75 bytes of headroom; a page that adopts all three needs the room in its own budget, so trim the page rather than raise `admin-ui/scripts/bundle-budget.json`.
 
 ## 8 Tests
 | Scope | Command (dir) | Needs |

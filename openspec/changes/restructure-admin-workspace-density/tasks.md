@@ -6,7 +6,7 @@
 
 ## 2. Shared patterns
 
-- [ ] 2.1 Page header, filter bar, row actions and shell spacing.
+- [x] 2.1 Page header, filter bar, row actions and shell spacing.
 
 ## 3. Stores
 
