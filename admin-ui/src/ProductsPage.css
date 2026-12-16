@@ -3,3 +3,4 @@
 .products-page .data-table .cell-num, .products-page .data-table .cell-detail { white-space: nowrap; }
 .products-page .page-section-heading span { color: var(--text-muted); font-size: var(--ind-font-size-0-85rem); }
 @container (max-width: 900px) { .products-page .data-table .cell-detail { white-space: normal; } }
+.products-page .page-section[hidden] { display: none; }
