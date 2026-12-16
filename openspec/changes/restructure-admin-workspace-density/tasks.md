@@ -22,7 +22,7 @@
 
 ## 5. Editor
 
-- [ ] 5.1 One header line, larger canvas, panels scroll inside.
+- [x] 5.1 One header line, larger canvas, panels scroll inside. Measured at DEMO-DICHT: canvas 369744 to 486434 px² at 1440x900, 888137 to 994136 at 1920x1080; header: route header 36 px, note row and editor header 101 px (wrapped) to one 49 px row; document height equals viewport (900, 1080) before and after; side panels and the secondary area scroll inside.
 
 ## 6. Proof
 
