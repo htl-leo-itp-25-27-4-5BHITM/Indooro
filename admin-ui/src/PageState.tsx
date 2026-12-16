@@ -31,3 +31,8 @@ export function ErrorState({ message, onRetry, title = "Daten konnten nicht gela
   }
   return <section className="notice error-state page-error" role="alert"><Heading>{title}</Heading><p>{message}</p><button className="button primary" type="button" onClick={onRetry}>Erneut versuchen</button>{action}</section>;
 }
+
+/** "Nothing here yet" or "nothing matches", with the page's next step as action. Lives here (initial chunk) so no page pays for a chunk of its own. */
+export function EmptyState({ children, action, announce = false }: { children: ReactNode; action?: ReactNode; announce?: boolean }) {
+  return <div className="empty-state" role={announce ? "status" : undefined}><p>{children}</p>{action ?? <a className="button primary" href="/admin/next/stores/">Stores öffnen</a>}</div>;
+}

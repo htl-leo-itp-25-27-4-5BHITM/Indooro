@@ -204,7 +204,7 @@ export function productPayload(draft: ProductDraft): Product {
   return payload;
 }
 
-function productDraft(product?: Product, store?: AdminStore | null): ProductDraft {
+function productDraft(product?: Product | null, store?: AdminStore | null): ProductDraft {
   const location = parseLayoutCode(product?.layoutCode);
   return {
     id: product?.id == null ? "" : String(product.id),
@@ -220,15 +220,16 @@ function productDraft(product?: Product, store?: AdminStore | null): ProductDraf
   };
 }
 
-function friendlyError(error: unknown): string {
-  return describeError(error, "Anfrage fehlgeschlagen. Bitte erneut versuchen.");
-}
+const aborted = (error: unknown) => error instanceof DOMException && error.name === "AbortError";
 
 /** Which write controls the role may see. The backend stays the authority (403); controls it would refuse are not rendered. */
 export function productControls(role: string | null | undefined): { edit: boolean; availability: boolean; importCatalog: boolean } {
   const importCatalog = canImportCatalog(role);
   return { edit: canWrite(role), availability: importCatalog, importCatalog };
 }
+
+const importLabels = { csv: "CSV-Import", belegplan: "Belegplan-Import" };
+const importModes = ["csv", "belegplan"] as const;
 
 export function ProductsPage({ api, user }: { api: ApiClient; user: CurrentUser }) {
   const controls = productControls(user.role);
@@ -289,7 +290,7 @@ export function ProductsPage({ api, user }: { api: ApiClient; user: CurrentUser 
         setStoresLoaded(true);
       })
       .catch((error: unknown) => {
-        if (!(error instanceof DOMException && error.name === "AbortError")) {
+        if (!aborted(error)) {
           setStoreError(productErrorMessage(error, "Märkte konnten nicht geladen werden."));
           setStoresLoaded(true);
         }
@@ -322,7 +323,7 @@ export function ProductsPage({ api, user }: { api: ApiClient; user: CurrentUser 
         setPageData(result);
       })
       .catch((error: unknown) => {
-        if (!(error instanceof DOMException && error.name === "AbortError")) setLoadError(productErrorMessage(error));
+        if (!aborted(error)) setLoadError(productErrorMessage(error));
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
@@ -336,7 +337,7 @@ export function ProductsPage({ api, user }: { api: ApiClient; user: CurrentUser 
         if (!controller.signal.aborted) { setCategories(result); setCategoryError(""); }
       })
       .catch((error: unknown) => {
-        if (!(error instanceof DOMException && error.name === "AbortError")) setCategoryError(friendlyError(error));
+        if (!aborted(error)) setCategoryError(describeError(error, "Anfrage fehlgeschlagen. Bitte erneut versuchen."));
       });
     return () => controller.abort();
   }, [api, revision, categoryRevision]);
@@ -387,15 +388,7 @@ export function ProductsPage({ api, user }: { api: ApiClient; user: CurrentUser 
     importButtons.current[importMode]?.focus();
   }
 
-  function startCreate() {
-    if (!selectedStore || !controls.edit) return;
-    setEditor(null);
-    setDraft(productDraft(undefined, selectedStore));
-    setValidationErrors({});
-    setSaveError("");
-  }
-
-  function startEdit(product: Product) {
+  function startEdit(product: Product | null) {
     if (!selectedStore || !controls.edit) return;
     setEditor(product);
     setDraft(productDraft(product, selectedStore));
@@ -456,12 +449,11 @@ export function ProductsPage({ api, user }: { api: ApiClient; user: CurrentUser 
   const textField = (field: "id" | "name" | "price", label: string, props: InputHTMLAttributes<HTMLInputElement>) => <label>{label}<input required value={draft[field]} aria-invalid={!!validationErrors[field]} onChange={(event) => setDraft({ ...draft, [field]: event.currentTarget.value })} {...props} />{fieldError(field)}</label>;
   const rangeField = (field: "meter" | "shelf" | "position", label: string, max: number) => <label>{label}<select value={draft[field]} aria-invalid={!!validationErrors[field]} onChange={(event) => setDraft({ ...draft, [field]: event.currentTarget.value })}>{Array.from({ length: max }, (_, index) => <option key={index}>{index + 1}</option>)}</select>{fieldError(field)}</label>;
   const fieldError = (name: string) => validationErrors[name] && <small role="alert">{validationErrors[name]}</small>;
-  const pageItems = useMemo(() => pageData?.content ?? [], [pageData]);
 
   return <div className="page products-page">
     <PageHeader title="Produkte" actions={<>
-      {controls.importCatalog && (["csv", "belegplan"] as const).map((mode) => <button key={mode} ref={(node) => { importButtons.current[mode] = node; }} type="button" aria-expanded={importOpen && importMode === mode} disabled={importBusy} onClick={() => openImport(mode)}>{mode === "csv" ? "CSV-Import" : "Belegplan-Import"}</button>)}
-      {controls.edit && <button ref={createButton} type="button" className="primary" onClick={startCreate} disabled={!selectedStore}>Produkt anlegen</button>}
+      {controls.importCatalog && importModes.map((mode) => <button key={mode} ref={(node) => { importButtons.current[mode] = node; }} type="button" aria-expanded={importOpen && importMode === mode} disabled={importBusy} onClick={() => openImport(mode)}>{importLabels[mode]}</button>)}
+      {controls.edit && <button ref={createButton} type="button" className="primary" onClick={() => startEdit(null)} disabled={!selectedStore}>Produkt anlegen</button>}
     </>} />
     <FilterBar label="Produktfilter" onSubmit={submitSearch} actions={<button type="submit" className="primary">Suchen</button>}>
       <FilterField label="Markt"><select value={selectedStore?.id ?? ""} disabled={!storesLoaded || accessible.length <= 1 || importBusy} onChange={(event) => changeStore(event.currentTarget.value)}><option value="">Markt wählen</option>{accessible.map((store) => <option key={store.id} value={store.id}>{storeLabel(store)}</option>)}</select></FilterField>
@@ -473,7 +465,7 @@ export function ProductsPage({ api, user }: { api: ApiClient; user: CurrentUser 
     <p className="help-text">Routing-Status: Zahlenformat des Layout-Codes und, sobald die Bereitschaftsprüfung geladen ist, ob ein Regal im aktiven Layout passt. Der Filter prüft nur das Format.</p>
     {storeError && <ErrorState message={storeError} onRetry={() => { setStoreError(""); setStoresLoaded(false); setStoreRevision((value) => value + 1); }} />}
     {storesLoaded && !storeError && accessible.length === 0 && <p role="alert" className="notice error">Für diesen Benutzer ist kein Markt verfügbar.</p>}
-    {controls.importCatalog && (["csv", "belegplan"] as const).filter((mode) => importSeen[mode]).map((mode) => <section key={`${mode}-${selectedStore?.id ?? "no-store"}`} ref={(node) => { importPanels.current[mode] = node; }} tabIndex={-1} hidden={!importOpen || importMode !== mode} className="page-section" aria-label={mode === "csv" ? "CSV-Import" : "Belegplan-Import"}>
+    {controls.importCatalog && importModes.filter((mode) => importSeen[mode]).map((mode) => <section key={`${mode}-${selectedStore?.id ?? "no-store"}`} ref={(node) => { importPanels.current[mode] = node; }} tabIndex={-1} hidden={!importOpen || importMode !== mode} className="page-section" aria-label={importLabels[mode]}>
       <div className="toolbar"><button type="button" disabled={importBusy} onClick={closeImport}>Schließen</button></div>
       {mode === "csv" ? <ProductCsvImport {...importProps} /> : <BelegplanImportPanel {...importProps} />}
     </section>)}
@@ -506,7 +498,7 @@ export function ProductsPage({ api, user }: { api: ApiClient; user: CurrentUser 
     {selectedStore && loading && <LoadingState>Produkte werden geladen …</LoadingState>}
     {!loading && !loadError && pageData && <section className="page-section" aria-labelledby="product-list-title">
       <div className="page-section-heading"><h2 id="product-list-title">{pageData.totalElements.toLocaleString("de-AT")} Produkte</h2></div>
-      {pageItems.length === 0 ? <EmptyState action={!filters.q && !filters.readiness && editor === false ? (controls.edit ? <button type="button" className="primary" onClick={startCreate}>Erstes Produkt anlegen</button> : undefined) : <a className="button primary" href={`/admin/next/products/?storeId=${encodeURIComponent(selectedStore?.id ?? "")}`}>Filter zurücksetzen</a>}>{filters.q || filters.readiness ? "Keine Produkte zu Suche oder Filter gefunden." : "Der Produktkatalog ist leer."}</EmptyState> : <DataTable label="Produkt-Tabelle"><thead><tr><th className="col-mid">ID</th><th>Produkt</th><th className="col-xwide">Schlüssel</th><th>Preis</th><th className="col-low">Kategorie</th><th>Regalposition</th><th className="col-xwide">Store</th><th>Routing</th><th className="col-low">Verfügbarkeit</th>{controls.edit && <th>Aktionen</th>}</tr></thead><tbody>{pageItems.map((product) => {
+      {!pageData.content.length ? <EmptyState action={!filters.q && !filters.readiness && editor === false ? (controls.edit ? <button type="button" className="primary" onClick={() => startEdit(null)}>Erstes Produkt anlegen</button> : undefined) : <a className="button primary" href={`/admin/next/products/?storeId=${encodeURIComponent(selectedStore?.id ?? "")}`}>Filter zurücksetzen</a>}>{filters.q || filters.readiness ? "Keine Produkte zu Suche oder Filter gefunden." : "Der Produktkatalog ist leer."}</EmptyState> : <DataTable label="Produkt-Tabelle"><thead><tr><th className="col-mid">ID</th><th>Produkt</th><th className="col-xwide">Schlüssel</th><th>Preis</th><th className="col-low">Kategorie</th><th>Regalposition</th><th className="col-xwide">Store</th><th>Routing</th><th className="col-low">Verfügbarkeit</th>{controls.edit && <th>Aktionen</th>}</tr></thead><tbody>{pageData.content.map((product) => {
         const readiness = productReadiness(product, categories, noShelfIds);
         return <tr key={product.id}><td className="col-mid">{product.id}</td><td className="cell-name"><strong>{product.name}</strong></td><td className="col-xwide cell-code">{product.productKey ? <code>{displayProductKey(product.productKey)}</code> : "–"}</td><td className="cell-num">{product.price == null ? "–" : `${Number(product.price).toLocaleString("de-AT", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`}</td>
           <td className="col-low">{readiness.categoryName}</td><td><code>{product.layoutCode || "–"}</code>{readiness.ready && <small className="cell-detail">{readiness.detail}</small>}</td><td className="col-xwide cell-code">{product.storeCode || product.storeId || "Global"}</td>
@@ -514,7 +506,7 @@ export function ProductsPage({ api, user }: { api: ApiClient; user: CurrentUser 
           <td className="col-low">{availabilityLabel(product)}</td>
           {controls.edit && <td><RowActions primary={<button type="button" onClick={() => startEdit(product)}>Bearbeiten</button>} menuLabel={`Weitere Aktionen für ${product.name}`} menu={(close) => <>
             {controls.availability && <button type="button" onClick={() => { close(); setAvailabilityOf(product); }}>Verfügbarkeit</button>}
-            {controls.edit && <button type="button" className="danger" onClick={() => { close(); void deleteProduct(product); }} disabled={deletingId !== null}>{deletingId === product.id ? "Löscht …" : "Löschen"}</button>}
+            <button type="button" className="danger" onClick={() => { close(); void deleteProduct(product); }} disabled={deletingId !== null}>{deletingId === product.id ? "Löscht …" : "Löschen"}</button>
           </>} /></td>}</tr>;
       })}</tbody></DataTable>}
       <div className="pager"><span>{pageData.totalElements ? `${pageData.page * pageData.size + 1}–${Math.min((pageData.page + 1) * pageData.size, pageData.totalElements)} von ${pageData.totalElements}` : "0 Ergebnisse"}{totalPages > 1 && ` · Seite ${pageData.page + 1} von ${totalPages}`}</span><div>
