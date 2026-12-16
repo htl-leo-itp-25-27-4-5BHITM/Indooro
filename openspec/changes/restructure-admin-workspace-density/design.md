@@ -18,6 +18,8 @@ A quiet tool for daily work. Structure comes from alignment, dividers and spacin
 
 Header line: title, count or state, actions. No eyebrow label above the title and no sentence that repeats the title. Help that explains a rule stays, next to the control it belongs to.
 
+Baseline correction: where the eyebrow is the only place that names the store (readiness: the title is only "Pilot-Bereitschaft"), store name and code move into the header line. The editor also has a publication-note input on a line of its own; it moves next to the publish action, so the canvas pattern keeps one header line.
+
 ### D3 Row actions
 
 One visible primary action and the existing `RowMenu` for the rest. Delete stays in the menu and keeps its confirmation.
@@ -25,6 +27,8 @@ One visible primary action and the existing `RowMenu` for the rest. Delete stays
 ### D4 Store detail
 
 Main column: set-up steps that are still open (finished ones collapse to a count), beacons, layout versions. Side column: customer release, master data. Change history shows the last five entries with the existing link to the full log. Tabs are the fallback if two columns do not work with real data.
+
+Baseline correction: the running page also has the change history (up to 200 entries with the seed) and "Store archivieren". The five history entries close the main column; archiving sits at the end of the side column. The master-data form has two columns today and becomes one column in the side column.
 
 ### D5 Impeccable
 
