@@ -8,7 +8,9 @@
 .store-detail-page .setup-done[open] > summary { margin-bottom: var(--ind-space-0-3rem); }
 .store-detail-page .inline-action { margin-top: 0; }
 .store-detail-page .inline-action select { min-height: 36px; }
-.store-detail-page .inline-action label { min-width: min(100%, 16rem); }
+.store-detail-page .inline-action { flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
+.store-detail-page .inline-action label { min-width: 0; flex: 1 1 14rem; }
+.store-detail-page .inline-action button { flex: none; }
 .store-detail-page .data-table td { padding-block: var(--ind-space-0-3rem); vertical-align: middle; }
 .store-detail-page .data-table td.long-id { font-family: var(--ind-font-family-mono); font-size: var(--ind-font-size-0-82rem); overflow-wrap: anywhere; }
 .store-detail-page .detail-form { grid-template-columns: minmax(0, 1fr); gap: var(--ind-space-0-6rem); }
