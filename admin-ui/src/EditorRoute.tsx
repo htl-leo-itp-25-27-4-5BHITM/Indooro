@@ -94,7 +94,7 @@ export function EditorRoute({ api, role }: { api: ApiClient; role: string }) {
     return () => controller.abort();
   }, [api, storeId, revision, versionRevision]);
 
-  if (!storeId) return <section className="notice" role="alert"><h2>Store auswählen</h2><p>Der neue Layout-Editor benötigt eine Filiale. Das globale Kundenlayout bleibt im bisherigen Editor verfügbar.</p><a href="/admin/next/stores/">Zur Store-Liste</a><span> · </span><a href="/admin/editor/">Globales Layout öffnen</a></section>;
+  if (!storeId) return <section className="notice" role="alert"><h2>Store auswählen</h2><p>Der neue Layout-Editor benötigt einen Store. Das globale Kundenlayout bleibt im bisherigen Editor verfügbar.</p><a href="/admin/next/stores/">Zur Store-Liste</a><span> · </span><a href="/admin/editor/">Globales Layout öffnen</a></section>;
   if (error) return <ErrorState title={error.forbidden ? "Zugriff verweigert" : "Editor konnte nicht geladen werden"} message={error.message} onRetry={() => setRevision((value) => value + 1)} />;
   if (!context || !version?.layout) return <LoadingState>Layout-Editor wird geladen …</LoadingState>;
 

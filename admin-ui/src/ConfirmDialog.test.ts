@@ -35,5 +35,5 @@ test("splitConfirmText takes the first line, else the first question, as the tit
   assert.deepEqual(splitConfirmText("Alias a auf b umschalten?\nBisher: x.\nEs wird kein Index gelöscht."), { title: "Alias a auf b umschalten?", body: "Bisher: x.\nEs wird kein Index gelöscht." });
   assert.deepEqual(splitConfirmText("Diesen Entwurf veröffentlichen? Die mobile Ansicht verwendet danach diese Version."), { title: "Diesen Entwurf veröffentlichen?", body: "Die mobile Ansicht verwendet danach diese Version." });
   assert.deepEqual(splitConfirmText("Neues Layout starten?"), { title: "Neues Layout starten?" });
-  assert.deepEqual(splitConfirmText("A freigeben? Der Markt erscheint sofort.\n\nBlockierende Befunde: 2\nx"), { title: "A freigeben?", body: "Der Markt erscheint sofort.\n\nBlockierende Befunde: 2\nx" });
+  assert.deepEqual(splitConfirmText("A freigeben? Der Store erscheint sofort.\n\nBlockierende Befunde: 2\nx"), { title: "A freigeben?", body: "Der Store erscheint sofort.\n\nBlockierende Befunde: 2\nx" });
 });

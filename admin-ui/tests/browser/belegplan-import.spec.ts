@@ -74,7 +74,7 @@ test("upload shows the report with ignored lines and warnings, then continues to
   await expect(page.getByText("18;abc")).toBeVisible();
 
   await page.getByRole("button", { name: "Weiter zur Vorschau" }).click();
-  await expect(page.getByRole("heading", { name: "Abgleich mit dem Markt" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Abgleich mit dem Store" })).toBeVisible();
 });
 
 test("removal is blocked when the session carries the blocked reason", async ({ page }) => {

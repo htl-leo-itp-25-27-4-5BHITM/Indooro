@@ -125,7 +125,7 @@ test("a store manager can pick only the own store, the store link presets the fi
   await expect(page.getByText("Filiale aktualisiert 1")).toBeVisible();
 
   const options = await page.locator(".store-filters select").first().locator("option").allTextContents();
-  expect(options).toEqual(["Meine Filiale", "Linz"]);
+  expect(options).toEqual(["Mein Store", "Linz"]);
   expect(queries[0]).toContain(`storeId=${STORE_A}`);
 });
 

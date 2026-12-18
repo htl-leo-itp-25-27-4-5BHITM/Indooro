@@ -37,8 +37,8 @@ const redReport: ReadinessReport = {
   maxLowCoverageShare: 0.05,
   findings: [
     { severity: "BLOCKING", code: "PRODUCT_WITHOUT_SHELF", message: "Produkt hat keinen passenden Regalplatz.", elementId: null, productId: 42, layoutCode: "31/1/1/1", beaconCode: null },
-    { severity: "WARNING", code: "BEACON_NOT_PLACED", message: "Beacon zugewiesen, aber nicht platziert.", elementId: null, productId: null, layoutCode: null, beaconCode: "B-002" },
-    { severity: "BLOCKING", code: "SHELF_WITHOUT_LABEL", message: "Zielregal ohne Bezeichnung.", elementId: "17", productId: null, layoutCode: null, beaconCode: null }
+    { severity: "WARNING", code: "BEACON_ASSIGNED_NOT_PLACED", message: "Beacon zugewiesen, aber nicht platziert.", elementId: null, productId: null, layoutCode: null, beaconCode: "B-002" },
+    { severity: "BLOCKING", code: "TARGET_SHELF_WITHOUT_LABEL", message: "Zielregal ohne Bezeichnung.", elementId: "17", productId: null, layoutCode: null, beaconCode: null }
   ]
 };
 
@@ -56,9 +56,9 @@ test("red report exports a checklist with blocking findings and their element an
   assert.match(markdown, /Stand: 16\.10\.2026/);
   assert.match(markdown, /Ampel: Nicht bereit \(Rot\)/);
   assert.match(markdown, /Blockierend: 2\nWarnungen: 1/);
-  assert.match(markdown, /## Blockierend \(2\)\n- \[ \] `PRODUCT_WITHOUT_SHELF` Produkt hat keinen passenden Regalplatz\. \(Produkt 42 · Layout-Code 31\/1\/1\/1\)/);
-  assert.match(markdown, /- \[ \] `SHELF_WITHOUT_LABEL` Zielregal ohne Bezeichnung\. \(Element 17\)/);
-  assert.match(markdown, /## Warnungen \(1\)\n- \[ \] `BEACON_NOT_PLACED` Beacon zugewiesen, aber nicht platziert\. \(Beacon B-002\)/);
+  assert.match(markdown, /## Blockierend \(2\)\n- \[ \] `PRODUCT_WITHOUT_SHELF`: Produkt hat keinen passenden Regalplatz\. \(Produkt 42 · Layout-Code 31\/1\/1\/1\)/);
+  assert.match(markdown, /- \[ \] Angesteuertes Regal ohne Beschriftung \(`TARGET_SHELF_WITHOUT_LABEL`\): Zielregal ohne Bezeichnung\. \(Element 17\)/);
+  assert.match(markdown, /## Warnungen \(1\)\n- \[ \] Zugeordnetes Beacon nicht im Layout \(`BEACON_ASSIGNED_NOT_PLACED`\): Beacon zugewiesen, aber nicht platziert\. \(Beacon B-002\)/);
   assert.match(markdown, /- Abdeckung: 12 von 300 begehbaren Zellen unter 3 Beacons \(4 %\)/);
   assert.doesNotMatch(markdown, /Keine blockierenden Punkte/);
 });
@@ -83,8 +83,8 @@ test("export shows the layout state and radius and uses only the date it is give
 
 test("findings are grouped by severity and keep the server order inside each group", () => {
   const { blocking, warnings } = groupFindings(redReport.findings);
-  assert.deepEqual(blocking.map((finding) => finding.code), ["PRODUCT_WITHOUT_SHELF", "SHELF_WITHOUT_LABEL"]);
-  assert.deepEqual(warnings.map((finding) => finding.code), ["BEACON_NOT_PLACED"]);
+  assert.deepEqual(blocking.map((finding) => finding.code), ["PRODUCT_WITHOUT_SHELF", "TARGET_SHELF_WITHOUT_LABEL"]);
+  assert.deepEqual(warnings.map((finding) => finding.code), ["BEACON_ASSIGNED_NOT_PLACED"]);
   assert.deepEqual(groupFindings([]), { blocking: [], warnings: [] });
 });
 
@@ -96,8 +96,8 @@ test("traffic light texts state the readiness without relying on colour", () => 
 
 test("coverage text handles layouts without walkable cells", () => {
   assert.equal(coverageText({ walkableCells: 0, lowCoverageCells: 0 }), "Keine begehbaren Zellen");
-  assert.equal(coverageText({ walkableCells: 200, lowCoverageCells: 0 }), "0 von 200 begehbaren Zellen unter 3 Beacons (0 %)");
-  assert.equal(coverageText({ walkableCells: 564, lowCoverageCells: 563 }), "563 von 564 begehbaren Zellen unter 3 Beacons (99,8 %)");
+  assert.equal(coverageText({ walkableCells: 200, lowCoverageCells: 0 }), "0 von 200 begehbaren Zellen unter 3 Beacons (0 %)");
+  assert.equal(coverageText({ walkableCells: 564, lowCoverageCells: 563 }), "563 von 564 begehbaren Zellen unter 3 Beacons (99,8 %)");
 });
 
 test("radius input accepts German and English decimals inside 0.5 to 30 metres", () => {
@@ -119,7 +119,7 @@ test("readiness request without a radius leaves the default to the store's profi
 
 test("error states map forbidden and unauthorized responses to clear German texts", () => {
   assert.deepEqual(describeReadinessError(new ApiClientError("forbidden", 403, "x")), {
-    kind: "forbidden", title: "Zugriff verweigert", message: "Kein Zugriff auf diesen Markt."
+    kind: "forbidden", title: "Zugriff verweigert", message: "Für diesen Store fehlt Ihnen die Berechtigung."
   });
   assert.equal(describeReadinessError(new ApiClientError("unauthorized", 401, "x")).kind, "unauthorized");
   assert.equal(describeReadinessError(new ApiClientError("server", 500, "Der Server hat einen Fehler gemeldet. Bitte versuchen Sie es in einigen Minuten erneut.")).kind, "retryable");
@@ -134,14 +134,14 @@ test("server payloads must match the report shape", () => {
 });
 
 test("profile labels name the known profiles and show unknown ids as they are", () => {
-  assert.equal(profileLabel("market"), "Markt");
+  assert.equal(profileLabel("market"), "Store");
   assert.equal(profileLabel("testroom"), "Testraum");
   assert.equal(profileLabel("kiosk"), "kiosk");
 });
 
 test("rule text states beacons, radius and the allowed share, or nothing when the values are unknown", () => {
-  assert.equal(ruleText(redReport), "mindestens 3 Beacons im Radius 8 m, höchstens 5 % der begehbaren Zellen darunter");
-  assert.equal(ruleText({ ...redReport, radius: 10, maxLowCoverageShare: 0.075 }), "mindestens 3 Beacons im Radius 10 m, höchstens 7,5 % der begehbaren Zellen darunter");
+  assert.equal(ruleText(redReport), "mindestens 3 Beacons im Radius 8 m, höchstens 5 % der begehbaren Zellen darunter");
+  assert.equal(ruleText({ ...redReport, radius: 10, maxLowCoverageShare: 0.075 }), "mindestens 3 Beacons im Radius 10 m, höchstens 7,5 % der begehbaren Zellen darunter");
   assert.equal(ruleText({ ...redReport, minBeaconsPerCell: null }), null);
   assert.equal(ruleText({ ...redReport, maxLowCoverageShare: null }), null);
 });
@@ -258,7 +258,7 @@ test("reachability findings: location text, grouping in the Markdown export and 
     location: { x: 12.5, y: 8.5, bounds: { minX: 10, minY: 8, maxX: 15, maxY: 9 }, elementIds: ["1770804649417"], componentId: null }
   };
   assert.equal(isReachabilityFinding(unreachable), true);
-  assert.equal(locationText(unreachable), "x ≈ 12,5 m, y ≈ 8,5 m");
+  assert.equal(locationText(unreachable), "x ≈ 12,5 m, y ≈ 8,5 m");
   assert.equal(locationText({ location: null }), null);
 
   const parsed = parseReadinessReport({

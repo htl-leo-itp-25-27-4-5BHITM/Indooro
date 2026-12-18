@@ -158,14 +158,14 @@ export function StoreDetailPage({ api, user }: { api: ApiClient; user: CurrentUs
       </div>
       <div className="page-split-side">
         {store.status === "ACTIVE" && <section className="page-section" aria-labelledby="release-title"><div className="page-section-heading"><h2 id="release-title">Kundenansicht</h2><span className={`status-pill ${released ? "ready" : "missing"}`}>{released ? "Freigegeben" : "Nicht freigegeben"}</span></div>
-          <p>{released ? "Kunden sehen diesen Markt in der Marktliste der App und der Kundenseite." : "Dieser Markt ist für Kunden noch nicht sichtbar. Geben Sie ihn frei, sobald Layout, Beacons und Produkte stehen (siehe Pilot-Bereitschaft)."}</p>
+          <p>{released ? "Kunden sehen diesen Store in der Store-Liste der App und der Kundenseite." : "Dieser Store ist für Kunden noch nicht sichtbar. Geben Sie ihn frei, sobald Layout, Beacons und Produkte stehen (siehe Pilot-Bereitschaft)."}</p>
           {user.role === "admin" ? (released
-            ? <button className="button" disabled={busy} onClick={() => { void confirmThen(`Freigabe für ${store.name} zurücknehmen? Der Markt verschwindet aus der Marktliste der Kunden.`, "Zurücknehmen", () => mutate(() => api.request(`${path}/withdraw`, { method: "PATCH" }), "Freigabe zurückgenommen.")); }}>Freigabe zurücknehmen</button>
+            ? <button className="button" disabled={busy} onClick={() => { void confirmThen(`Freigabe für ${store.name} zurücknehmen? Der Store verschwindet aus der Store-Liste der Kunden.`, "Zurücknehmen", () => mutate(() => api.request(`${path}/withdraw`, { method: "PATCH" }), "Freigabe zurückgenommen.")); }}>Freigabe zurücknehmen</button>
             : <>
               {blockers && <p className="release-warning" id="release-warning"><strong>Blockierende Befunde in der Pilot-Bereitschaft: {blockers.blockingCount}</strong>Die Freigabe bleibt möglich. <a href={`/admin/next/stores/readiness/?storeId=${storeQuery}`}>Zur Pilot-Bereitschaft</a></p>}
               <button className={`button ${blockers ? "warning" : "primary"}`} aria-describedby={blockers ? "release-warning" : undefined} disabled={busy} onClick={() => { void confirmThen(releaseConfirmText(store.name, blockers), "Freigeben", () => mutate(() => api.request(`${path}/release`, { method: "PATCH" }), "Store für Kunden freigegeben."), false); }}>Für Kunden freigeben</button>
             </>)
-            : <small>Nur ein Administrator kann einen Markt freigeben oder zurücknehmen.</small>}
+            : <small>Nur ein Administrator kann einen Store freigeben oder zurücknehmen.</small>}
         </section>}
         <section className="page-section" aria-labelledby="layouts-title"><div className="page-section-heading"><h2 id="layouts-title">Layout-Versionen</h2><a className="button" href={`/admin/next/editor/?storeId=${storeQuery}`}>Layout Editor öffnen</a></div>
           <p>{store.activeLayout ? `Aktiv: Version ${store.activeLayout.versionNo}` : "Noch kein aktives Layout. Ein Entwurf kann im Editor angelegt werden."}</p>

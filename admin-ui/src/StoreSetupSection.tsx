@@ -41,7 +41,7 @@ export function StoreSetupSection({ api, user, store, refreshKey, onReadiness }:
   const done = steps?.filter((step) => step.status === "done") ?? [];
   const todo = steps?.filter((step) => step.status !== "done") ?? [];
   return <section className="page-section setup-checklist" aria-labelledby="setup-title">
-    <div className="page-section-heading"><h2 id="setup-title">Einrichtung</h2><a href={SETUP_GUIDE_HREF} target="_blank" rel="noreferrer">Anleitung: Markt einrichten</a></div>
+    <div className="page-section-heading"><h2 id="setup-title">Einrichtung</h2><a href={SETUP_GUIDE_HREF} target="_blank" rel="noreferrer">Anleitung: Store einrichten</a></div>
     {!steps || !summary ? <p className="setup-summary" aria-live="polite">Einrichtung wird geprüft …</p> : <>
       <p className="setup-summary" aria-live="polite">{summary.next ? `${summary.done} von ${summary.total} Schritten erledigt. Als Nächstes: ${summary.next.title}.` : `Alle ${summary.total} Schritte erledigt.`}</p>
       {todo.length > 0 && <ol className="detail-list setup-steps">{rows(todo)}</ol>}

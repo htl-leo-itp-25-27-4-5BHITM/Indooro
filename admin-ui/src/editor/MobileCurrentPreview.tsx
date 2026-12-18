@@ -24,7 +24,7 @@ export function MobileCurrentPreview({ api, storeId, refreshKey = 0, draft, assi
     api.get<unknown>(`/api/mobile/stores/${encodeURIComponent(storeId)}/layout/current`, { signal: controller.signal })
       .then((response) => {
         if (!isMobileCurrentLayout(response)) throw new Error("Mobile-Layout-Antwort ist unvollständig.");
-        if (response.storeId.toLowerCase() !== storeId.toLowerCase()) throw new Error("Mobile-Layout gehört zu einer anderen Filiale.");
+        if (response.storeId.toLowerCase() !== storeId.toLowerCase()) throw new Error("Das Mobile-Layout gehört zu einem anderen Store.");
         if (controller.signal.aborted) return;
         setCurrent(response);
         setError(null);

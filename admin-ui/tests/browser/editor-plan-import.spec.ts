@@ -107,7 +107,7 @@ test("the planned beacons are saved as a draft, and publishing stays blocked unt
   expect(savedBeacons.map((element) => element.beaconId)).toEqual(["Indooro1", "Indooro2", "Indooro3"]);
 
   await expect(page.getByRole("button", { name: "Veröffentlichen", exact: true })).toBeDisabled();
-  await expect(page.locator(".le-validation")).toContainText("gehört nicht zu dieser Filiale");
+  await expect(page.locator(".le-validation")).toContainText("gehört nicht zu diesem Store");
 });
 
 test("an invalid CSV shows the German errors, asks nothing and imports nothing", async ({ page }) => {

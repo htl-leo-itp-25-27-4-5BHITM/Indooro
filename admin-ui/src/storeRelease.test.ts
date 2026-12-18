@@ -26,10 +26,10 @@ test("release blockers exist only for a checked layout with blocking findings", 
 });
 
 test("the release confirmation names the blockers and stays plain without them", () => {
-  assert.equal(releaseConfirmText("Markt A", null), "Markt A für Kunden freigeben? Der Markt erscheint sofort in der Marktliste.");
+  assert.equal(releaseConfirmText("Store A", null), "Store A für Kunden freigeben? Der Store erscheint sofort in der Store-Liste.");
   const many = checked(5, ["Eins", "Zwei", "Drei", "Vier", "Fünf"].map((message) => finding(message)));
-  const text = releaseConfirmText("Markt A", many);
+  const text = releaseConfirmText("Store A", many);
   assert.match(text, /Blockierende Befunde in der Pilot-Bereitschaft: 5\nEins\nZwei\nDrei\n…$/);
   assert.doesNotMatch(text, /Vier/);
-  assert.match(releaseConfirmText("Markt A", checked(1, [finding("Eins"), finding("Hinweis", "WARNING")])), /Pilot-Bereitschaft: 1\nEins$/);
+  assert.match(releaseConfirmText("Store A", checked(1, [finding("Eins"), finding("Hinweis", "WARNING")])), /Pilot-Bereitschaft: 1\nEins$/);
 });

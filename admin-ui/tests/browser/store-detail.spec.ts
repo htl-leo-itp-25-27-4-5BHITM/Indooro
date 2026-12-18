@@ -114,7 +114,7 @@ test("admin sees the coverage profile and can switch the store to the test room 
 
   await page.goto("/admin/next/stores/detail/?storeId=store-1");
   await expect(page.getByText("Abdeckungsprofil", { exact: true })).toBeVisible();
-  await expect(page.getByText("Markt", { exact: true })).toBeVisible();
+  await expect(page.getByText("Store", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Bearbeiten" }).click();
   await page.getByRole("combobox", { name: "Abdeckungsprofil" }).selectOption("testroom");
   await page.getByRole("button", { name: "Speichern" }).click();

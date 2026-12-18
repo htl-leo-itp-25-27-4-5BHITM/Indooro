@@ -70,7 +70,7 @@ interface LayoutContextResponse {
 export async function loadStoreLayout(api: Pick<ApiClient, "get">, store: Pick<AdminStore, "id">): Promise<SheetLayout> {
   const context = await api.get<LayoutContextResponse>(`/api/stores/${encodeURIComponent(store.id)}/layout/editor-context`);
   const elements = context?.currentLayout?.layout?.elements;
-  if (!Array.isArray(elements)) throw new Error("Das Layout des Marktes ist unvollständig. Import nicht möglich.");
+  if (!Array.isArray(elements)) throw new Error("Das Layout des Stores ist unvollständig. Der Import ist nicht möglich.");
   return { elements: elements as SheetLayout["elements"] };
 }
 
@@ -99,7 +99,7 @@ export async function loadStoreProductIds(api: Pick<ApiClient, "get">, store: Pi
     const pageCount = Math.ceil(result.totalElements / PRODUCT_LIST_PAGE_SIZE);
     if (page + 1 >= pageCount || result.content.length === 0) return ids;
   }
-  throw new Error(`Überschreibungsprüfung nicht möglich: Der Markt hat mehr als ${MAX_EXISTING_ID_PAGES * PRODUCT_LIST_PAGE_SIZE} Produkte.`);
+  throw new Error(`Die Überschreibungsprüfung ist nicht möglich: Der Store hat mehr als ${MAX_EXISTING_ID_PAGES * PRODUCT_LIST_PAGE_SIZE} Produkte.`);
 }
 
 export interface CsvImportContext {

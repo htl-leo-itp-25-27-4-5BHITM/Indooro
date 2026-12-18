@@ -113,7 +113,7 @@ export function storeLabel(store: Pick<AdminStore, "name" | "storeCode">): strin
 
 export function productErrorMessage(error: unknown, fallback = "Die Anfrage ist fehlgeschlagen. Bitte versuchen Sie es erneut."): string {
   if (error instanceof ApiClientError) {
-    if (error.status === 403) return "Kein Zugriff auf diesen Markt.";
+    if (error.status === 403) return "Für diesen Store fehlt Ihnen die Berechtigung.";
     return describeError(error);
   }
   if (error instanceof Error) return fallback;

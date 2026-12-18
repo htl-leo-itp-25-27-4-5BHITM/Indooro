@@ -73,7 +73,7 @@ test("release stays the primary action when the readiness check has no blocking 
   await expect(page.getByText("Keine blockierenden Befunde.")).toBeVisible();
   await expect(page.locator(".release-warning")).toHaveCount(0);
   await release.click();
-  await expect.poll(() => messages).toEqual(["Markt Dicht für Kunden freigeben? Der Markt erscheint sofort in der Marktliste."]);
+  await expect.poll(() => messages).toEqual(["Markt Dicht für Kunden freigeben? Der Store erscheint sofort in der Store-Liste."]);
   await expect.poll(() => calls.released).toEqual(["PATCH"]);
 });
 

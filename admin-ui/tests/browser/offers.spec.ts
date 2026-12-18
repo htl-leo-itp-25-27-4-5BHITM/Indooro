@@ -71,7 +71,7 @@ test("overlap answer shows the German message with the other period and keeps th
   const calls = await mock(page, [], { createStatus: 409, createBody: { status: 409, error: message, code: "OFFER_OVERLAP" } });
   await page.goto("/admin/next/stores/offers/?storeId=store-1");
 
-  await expect(page.getByText("Für diesen Markt gibt es noch keine Angebote.")).toBeVisible();
+  await expect(page.getByText("Für diesen Store gibt es noch keine Angebote.")).toBeVisible();
   await page.getByRole("button", { name: "Neues Angebot" }).first().click();
   await expect(page.getByRole("heading", { name: "Neues Angebot" })).toBeFocused();
   await page.getByLabel("Produkt suchen").fill("Apfel");

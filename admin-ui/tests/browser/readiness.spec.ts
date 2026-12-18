@@ -98,7 +98,7 @@ test("readiness page explains a forbidden market and offers a read retry", async
   await page.goto("/admin/next/stores/readiness/?storeId=foreign-store");
   const alert = page.getByRole("alert");
   await expect(alert.getByRole("heading", { name: "Zugriff verweigert" })).toBeVisible();
-  await expect(alert).toContainText("Kein Zugriff auf diesen Markt.");
+  await expect(alert).toContainText("Für diesen Store fehlt Ihnen die Berechtigung.");
   await expect(page.getByRole("button", { name: "Erneut versuchen" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Als Markdown kopieren" })).toHaveCount(0);
   expect(readinessCalls).toBe(1);
@@ -215,7 +215,7 @@ test("readiness page lists NO_STORE_PRODUCTS and NO_SHELVES as blocking for an e
     counts: { shelves: 0, entrances: 1, products: 0, placedBeacons: 9, assignedBeacons: 9, walkableCells: 400, lowCoverageCells: 8, skippedGlobalProducts: 12 },
     findings: [
       { severity: "BLOCKING", code: "NO_SHELVES", message: "Das Layout hat keine Regale. Regale im Layout-Editor anlegen und beschriften.", elementId: null, productId: null, layoutCode: null, beaconCode: null },
-      { severity: "BLOCKING", code: "NO_STORE_PRODUCTS", message: "Der Markt hat noch keine eigenen Produkte. Sortiment per CSV-Import laden. (12 Produkte ohne Markt wurden nicht mitgezählt.)", elementId: null, productId: null, layoutCode: null, beaconCode: null }
+      { severity: "BLOCKING", code: "NO_STORE_PRODUCTS", message: "Der Store hat noch keine eigenen Produkte. Sortiment per CSV-Import laden. (12 Produkte ohne Markt wurden nicht mitgezählt.)", elementId: null, productId: null, layoutCode: null, beaconCode: null }
     ]
   };
   await page.route("**/api/admin/me", (route) => route.fulfill({ json: adminUser }));
@@ -225,7 +225,7 @@ test("readiness page lists NO_STORE_PRODUCTS and NO_SHELVES as blocking for an e
   await page.goto("/admin/next/stores/readiness/?storeId=store-1");
   await expect(page.getByText("Nicht bereit", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Blockierend (2)" })).toBeVisible();
-  await expect(page.getByRole("listitem").filter({ hasText: "Der Markt hat noch keine eigenen Produkte." })).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Der Store hat noch keine eigenen Produkte." })).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "Das Layout hat keine Regale." })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Warnungen (0)" })).toBeVisible();
   await expect(page.getByText("Keine Warnungen.")).toBeVisible();
@@ -278,7 +278,7 @@ test("readiness link Produkt suchen opens the products page with the store and t
   await page.getByRole("listitem").filter({ hasText: "Produkt hat keinen passenden Regalplatz." }).getByRole("link", { name: "Produkt suchen" }).click();
   await expect(page).toHaveURL(/\/admin\/next\/products\/\?storeId=store-1&q=42/);
   await expect(page.getByText("Testprodukt")).toBeVisible();
-  await expect(page.getByRole("combobox", { name: "Markt" })).toHaveValue("store-1");
+  await expect(page.getByRole("combobox", { name: "Store" })).toHaveValue("store-1");
   expect(listQueries.map((query) => [query.get("storeCode"), query.get("q")])).toEqual([["DEMO-A", "42"]]);
 });
 

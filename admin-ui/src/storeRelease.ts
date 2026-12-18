@@ -28,7 +28,7 @@ const CONFIRM_LISTED = 3;
 
 /** Text of the release confirmation; names the blockers (the first three, then an ellipsis) when there are any. */
 export function releaseConfirmText(storeName: string, blockers: Checked | null): string {
-  const base = `${storeName} für Kunden freigeben? Der Markt erscheint sofort in der Marktliste.`;
+  const base = `${storeName} für Kunden freigeben? Der Store erscheint sofort in der Store-Liste.`;
   if (!blockers) return base;
   const listed = blockers.findings.filter((finding) => finding.severity === "BLOCKING").slice(0, CONFIRM_LISTED).map((finding) => finding.message);
   return `${base}\n\nBlockierende Befunde in der Pilot-Bereitschaft: ${blockers.blockingCount}\n${listed.join("\n")}${blockers.blockingCount > CONFIRM_LISTED ? "\n…" : ""}`;

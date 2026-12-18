@@ -14,15 +14,15 @@ test("admin imports a three-row CSV into a store and the products are stored", a
   const context = await authedContext(browser, "admin");
   const page = await context.newPage();
   await page.goto("/admin/next/products/");
-  await page.getByRole("combobox", { name: "Markt" }).selectOption({ value: store.id });
+  await page.getByRole("combobox", { name: "Store" }).selectOption({ value: store.id });
   await page.getByRole("button", { name: "CSV-Import" }).click();
   await expect(page.getByLabel("CSV-Datei wählen")).toBeEnabled();
   await page.locator("#product-csv-file").setInputFiles({ name: "produkte.csv", mimeType: "text/csv", buffer: Buffer.from(csv, "utf8") });
   await expect(page.getByText("3 Zeilen · 3 gültig · 0 ungültig")).toBeVisible();
 
-  await page.getByRole("button", { name: "Mit Markt abgleichen" }).click();
-  const review = page.getByLabel("Abgleich mit dem Markt");
-  await expect(review.getByRole("heading", { name: "Abgleich mit dem Markt" })).toBeVisible();
+  await page.getByRole("button", { name: "Mit Store abgleichen" }).click();
+  const review = page.getByLabel("Abgleich mit dem Store");
+  await expect(review.getByRole("heading", { name: "Abgleich mit dem Store" })).toBeVisible();
   await expect(review.getByRole("list", { name: "Zusammenfassung" }).getByText("Neu: 3")).toBeVisible();
 
   await review.getByRole("button", { name: "Änderungen anwenden" }).click();

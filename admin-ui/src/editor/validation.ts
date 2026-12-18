@@ -143,7 +143,7 @@ export function validateLayout(document: LayoutDocument, assignedBeacons: Assign
       else {
         if (beaconIds.has(beaconId)) add("error", "beacon-duplicate", `${name} verwendet ${beaconId} mehrfach.`, id);
         beaconIds.add(beaconId);
-        if ((requireAssignedBeacons || assignedBeacons.length > 0) && !assigned.has(beaconId)) add("error", "beacon-foreign", `${name} gehört nicht zu dieser Filiale.`, id);
+        if ((requireAssignedBeacons || assignedBeacons.length > 0) && !assigned.has(beaconId)) add("error", "beacon-foreign", `${name} gehört nicht zu diesem Store.`, id);
       }
     }
   }

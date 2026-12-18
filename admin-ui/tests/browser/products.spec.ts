@@ -163,8 +163,8 @@ test("region manager sees Produkte in the navigation and only picks stores of th
   });
   await page.goto("/admin/next/products/");
   await expect(page.getByRole("navigation", { name: "Admin Navigation" }).getByRole("link", { name: "Produkte" })).toBeVisible();
-  const picker = page.getByRole("combobox", { name: "Markt" });
-  await expect(picker.locator("option")).toHaveText(["Markt wählen", "Indooro Linz (LINZ-01)", "Indooro Wels (WELS-01)"]);
+  const picker = page.getByRole("combobox", { name: "Store" });
+  await expect(picker.locator("option")).toHaveText(["Store wählen", "Indooro Linz (LINZ-01)", "Indooro Wels (WELS-01)"]);
   expect(listQueries).toHaveLength(0);
   await picker.selectOption("store-2");
   await expect(page.getByText("Der Produktkatalog ist leer.")).toBeVisible();
@@ -179,15 +179,15 @@ test("store manager imports a CSV into the own store and the foreign store stays
     user: { subject: "store-1", username: "marktleiter", role: "store-manager", scope: { regionId: null, regionName: null, storeId: "store-1", storeName: "Indooro Linz" } },
     stores: [IMPORT_STORE, foreign]
   });
-  const picker = page.getByRole("combobox", { name: "Markt" });
+  const picker = page.getByRole("combobox", { name: "Store" });
   await expect(picker).toBeDisabled();
-  await expect(picker.locator("option")).toHaveText(["Markt wählen", "Indooro Linz (LINZ-01)"]);
+  await expect(picker.locator("option")).toHaveText(["Store wählen", "Indooro Linz (LINZ-01)"]);
   await expect(page.getByRole("navigation", { name: "Admin Navigation" }).getByRole("link", { name: "Produkte" })).toBeVisible();
 
   await uploadCsv(page, [CSV_HEADER, "1;Apfel;310;1;1;1;1,99", "2;Birne;420;1;1;2;1,49"].join("\n"));
   await expect(page.getByText("2 Zeilen · 2 gültig · 0 ungültig")).toBeVisible();
-  await page.getByRole("button", { name: "Mit Markt abgleichen" }).click();
-  await expect(page.getByRole("heading", { name: "Abgleich mit dem Markt" })).toBeVisible();
+  await page.getByRole("button", { name: "Mit Store abgleichen" }).click();
+  await expect(page.getByRole("heading", { name: "Abgleich mit dem Store" })).toBeVisible();
 
   // the comparison is posted to the own store only; nothing is applied without confirmation
   const creates = sessionCalls.filter((call) => call.method === "POST");
@@ -204,7 +204,7 @@ test("store manager without a store scope gets no store and no product request",
     stores: [IMPORT_STORE],
     expectStore: false
   });
-  await expect(page.getByText("Für diesen Benutzer ist kein Markt verfügbar.")).toBeVisible();
+  await expect(page.getByText("Ihnen ist kein Store zugeordnet.")).toBeVisible();
   await page.getByRole("button", { name: "CSV-Import" }).click();
   await expect(page.getByLabel("CSV-Datei wählen")).toBeDisabled();
   expect(listQueries).toHaveLength(0);
@@ -269,11 +269,11 @@ test("admin with several stores must pick a store, then sees a new product in th
   });
 
   await page.goto("/admin/next/products/");
-  await expect(page.getByText("Bitte einen Markt wählen.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Bitte einen Store wählen.", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Produkt anlegen", exact: true })).toBeDisabled();
   expect(listQueries).toHaveLength(0);
 
-  await page.getByRole("combobox", { name: "Markt" }).selectOption("store-2");
+  await page.getByRole("combobox", { name: "Store" }).selectOption("store-2");
   await expect(page.getByRole("button", { name: "Produkt anlegen", exact: true })).toBeEnabled();
   await page.getByRole("button", { name: "Produkt anlegen", exact: true }).click();
   await page.getByLabel("Produkt-ID").fill("7311");
@@ -359,7 +359,7 @@ async function mockProductImport(page: Page, options: {
   const { calls: sessionCalls } = await mockImportSessions(page);
   await page.goto("/admin/next/products/");
   if (options.expectStore === false) return { sessionCalls, listQueries };
-  await expect(page.getByRole("combobox", { name: "Markt" })).toHaveValue("store-1");
+  await expect(page.getByRole("combobox", { name: "Store" })).toHaveValue("store-1");
   await expect(page.getByLabel("CSV-Datei wählen")).toHaveCount(0);
   if (options.openPanel === false) return { sessionCalls, listQueries };
   await page.getByRole("button", { name: "CSV-Import" }).click();
@@ -376,7 +376,7 @@ test("product CSV import shows row errors and keeps the comparison blocked", asy
 
   await expect(page.getByText("2 Zeilen · 1 gültig · 1 ungültig")).toBeVisible();
   await expect(page.getByRole("cell", { name: "fach", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Mit Markt abgleichen" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Mit Store abgleichen" })).toBeDisabled();
   await expect(page.getByText("Vor dem Abgleich alle Fehler in der Datei beheben.")).toBeVisible();
   expect(sessionCalls).toHaveLength(0);
 });

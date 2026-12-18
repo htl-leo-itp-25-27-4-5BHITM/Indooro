@@ -8,7 +8,7 @@ import {
   type ReadinessStatus
 } from "./api/readiness";
 import { describeError, formatMetres, formatNumber, formatShare, localizeDecimals } from "./PageState";
-import { findingLabel } from "./findingCodes";
+import { findingLabel, isKnownFindingCode } from "./findingCodes";
 
 const plain = (text: string): string => text.replace(/\u00a0/g, " ");
 
@@ -177,7 +177,7 @@ export function coverageSummary(report: Pick<ReadinessReport, "counts" | "covera
 
 export function describeReadinessError(error: unknown): { kind: "forbidden" | "unauthorized" | "retryable"; title: string; message: string } {
   if (error instanceof ApiClientError && error.kind === "forbidden") {
-    return { kind: "forbidden", title: "Zugriff verweigert", message: "Sie haben keinen Zugriff auf diesen Store." };
+    return { kind: "forbidden", title: "Zugriff verweigert", message: "Für diesen Store fehlt Ihnen die Berechtigung." };
   }
   if (error instanceof ApiClientError && error.kind === "unauthorized") {
     return { kind: "unauthorized", title: "Sitzung abgelaufen", message: describeError(error) };
@@ -202,7 +202,7 @@ function findingReferences(finding: ReadinessFinding): string {
 
 function findingLine(finding: ReadinessFinding): string {
   const references = [findingReferences(finding), locationText(finding)].filter(Boolean).join(" · ");
-  return `- [ ] ${findingLabel(finding.code)} (\`${finding.code}\`): ${plain(findingMessage(finding))}${references ? ` (${plain(references)})` : ""}`;
+  return `- [ ] ${isKnownFindingCode(finding.code) ? `${findingLabel(finding.code)} (\`${finding.code}\`)` : `\`${finding.code}\``}: ${plain(findingMessage(finding))}${references ? ` (${plain(references)})` : ""}`;
 }
 
 export function readinessToMarkdown(report: ReadinessReport, options: { storeName: string; checkedOn: string }): string {
@@ -243,5 +243,5 @@ export function readinessToMarkdown(report: ReadinessReport, options: { storeNam
     ...(reachability.length ? reachability.map(findingLine) : [reachabilitySummaryText(report)]),
     ""
   ];
-  return lines.join("\n");
+  return plain(lines.join("\n"));
 }

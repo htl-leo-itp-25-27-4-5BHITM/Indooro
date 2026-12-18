@@ -103,16 +103,16 @@ test("a network error leaves the block unknown and carries the reason per row", 
 
 test("a 403 fails its block and the third request is never sent", async () => {
   const { deps, script, calls } = fakeDeps();
-  script.push(accept, reply(403, "Kein Zugriff auf diesen Markt."));
+  script.push(accept, reply(403, "Für diesen Store fehlt Ihnen die Berechtigung."));
   const state = await runCatalogImport(products(250), deps, OPTIONS);
   assert.equal(calls.length, 2);
   assert.deepEqual(state.batches.map((batch) => batch.status), ["done", "failed", "pending"]);
-  assert.equal(state.batches[1].error, "Kein Zugriff auf diesen Markt.");
+  assert.equal(state.batches[1].error, "Für diesen Store fehlt Ihnen die Berechtigung.");
   assert.deepEqual(state.totals, { saved: 100, failed: 100, unknown: 0, pending: 50 });
 
   const statuses = productStatusById(state, products(250));
   assert.deepEqual(statuses.get("1"), { status: "saved", reason: null });
-  assert.deepEqual(statuses.get("150"), { status: "failed", reason: "Kein Zugriff auf diesen Markt." });
+  assert.deepEqual(statuses.get("150"), { status: "failed", reason: "Für diesen Store fehlt Ihnen die Berechtigung." });
   assert.deepEqual(statuses.get("201"), { status: "pending", reason: null });
 });
 

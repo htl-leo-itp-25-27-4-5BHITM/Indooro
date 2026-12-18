@@ -199,7 +199,7 @@ test("a server error shows the reference id and no backend text", async () => {
   await assert.rejects(client.get("/api/x"), (error: unknown) => {
     assert.ok(error instanceof ApiClientError);
     assert.equal(error.correlationId, id);
-    assert.ok(error.message.includes("Serverfehler") && error.message.includes(`Referenz: ${id}`));
+    assert.ok(error.message.includes("Der Server hat einen Fehler gemeldet") && error.message.includes(`Referenz: ${id}`));
     assert.ok(!error.message.includes("secret"));
     return true;
   });

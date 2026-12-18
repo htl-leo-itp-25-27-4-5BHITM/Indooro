@@ -143,7 +143,7 @@ export function FloorplanImportPanel({ open, session, document, disabled, onClos
   const sizeText = extent ? `Plan misst ${fmt(extent.widthM)} × ${fmt(extent.heightM)} m` : null;
   const statusText = !set ? null : set.extentStatus === "block" ? `Die Planausdehnung muss zwischen ${EXTENT_MIN_M} und ${EXTENT_MAX_M} m je Kante liegen. Bitte den Maßstab ändern.`
     : set.extentStatus === "empty" ? "Keine importierbaren Formen gefunden (alles ignoriert oder keine Rechtecke). Maßstab oder Ebenenregeln prüfen."
-    : set.extentStatus === "warn" ? `Mehr als ${EXTENT_WARN_M} m je Kante ist ungewöhnlich für eine Filiale. Bitte den Maßstab prüfen.` : null;
+    : set.extentStatus === "warn" ? `Mehr als ${EXTENT_WARN_M} m je Kante ist ungewöhnlich für einen Store. Bitte den Maßstab prüfen.` : null;
 
   const apply = async () => {
     const plan = session.planApply(document);

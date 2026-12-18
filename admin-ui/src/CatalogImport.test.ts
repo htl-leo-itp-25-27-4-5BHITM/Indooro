@@ -7,7 +7,7 @@ test("parses JSON arrays and reviews category required values and duplicate code
   const review = reviewCatalogImport("category", rows);
   assert.deepEqual([review.total, review.valid, review.invalid], [3, 1, 2]);
   assert.match(review.rows[1].errors.join(" "), /Doppelte categoryCode: 310/);
-  assert.match(review.rows[2].errors.join(" "), /categoryName ist erforderlich/);
+  assert.match(review.rows[2].errors.join(" "), /Kategoriename \(categoryName\) fehlt/);
 });
 
 test("keeps NDJSON syntax failures as row-level errors and flags duplicate codes", () => {
@@ -17,7 +17,7 @@ test("keeps NDJSON syntax failures as row-level errors and flags duplicate codes
   assert.deepEqual([review.total, review.valid, review.invalid], [3, 1, 2]);
   assert.match(review.rows[1].errors[0], /Zeile 2 ist kein gültiges JSON/);
   assert.match(review.rows[2].errors.join(" "), /Doppelte categoryCode: 7/);
-  assert.match(review.rows[2].errors.join(" "), /categoryName ist erforderlich/);
+  assert.match(review.rows[2].errors.join(" "), /Kategoriename \(categoryName\) fehlt/);
 });
 
 test("rejects malformed JSON arrays and empty input", () => {
