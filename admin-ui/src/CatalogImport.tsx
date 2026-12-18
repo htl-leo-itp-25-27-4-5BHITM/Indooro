@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { DataTable } from "./DataTable";
 import type { ApiClient } from "./api/client";
-import { describeError } from "./PageState";
+import { describeError, formatNumber } from "./PageState";
 import { confirmDialog } from "./ConfirmDialog";
 
 /** Only the category import is parsed here; the product import is the CSV flow in `ProductCsvImport.tsx`. */
@@ -45,14 +45,14 @@ export function reviewCatalogImport(_kind: CatalogImportKind, rows: CatalogImpor
     const errors = [...row.errors];
     const item = row.item;
     if (!item || typeof item !== "object" || Array.isArray(item)) {
-      if (!errors.length) errors.push("Datensatz muss ein JSON-Objekt sein.");
+      if (!errors.length) errors.push("Jeder Datensatz muss ein JSON-Objekt sein.");
       return { ...row, errors };
     }
     const value = item as Record<string, unknown>;
     const code = value.categoryCode;
-    if (!Number.isInteger(code) || Number(code) < 1 || Number(code) > 999) errors.push("categoryCode muss eine Ganzzahl zwischen 1 und 999 sein.");
-    if (typeof value.categoryName !== "string" || !value.categoryName.trim()) errors.push("categoryName ist erforderlich.");
-    if (typeof value.categoryName === "string" && value.categoryName.trim().length > 180) errors.push("categoryName darf höchstens 180 Zeichen enthalten.");
+    if (!Number.isInteger(code) || Number(code) < 1 || Number(code) > 999) errors.push("Der Kategorie-Code (categoryCode) muss eine Ganzzahl zwischen 1 und 999 sein.");
+    if (typeof value.categoryName !== "string" || !value.categoryName.trim()) errors.push("Der Kategoriename (categoryName) fehlt.");
+    if (typeof value.categoryName === "string" && value.categoryName.trim().length > 180) errors.push("Der Kategoriename (categoryName) darf höchstens 180 Zeichen lang sein.");
     const key = value[keyField];
     if (key != null && String(key).trim()) {
       const normalizedKey = String(key).trim();
@@ -122,20 +122,20 @@ export function CatalogImportPanel({ kind, api, onImported }: { kind: "category"
     let rows: CatalogImportRow[];
     try {
       rows = parseCatalogImportText(source);
-      if (!rows.length) throw new Error("Keine Datensätze gefunden.");
-      if (rows.length > CATEGORY_IMPORT_LIMIT) throw new Error(`Höchstens ${CATEGORY_IMPORT_LIMIT} Kategorien pro Import.`);
+      if (!rows.length) throw new Error("In der Eingabe wurden keine Datensätze gefunden.");
+      if (rows.length > CATEGORY_IMPORT_LIMIT) throw new Error(`Pro Import sind höchstens ${formatNumber(CATEGORY_IMPORT_LIMIT)} Kategorien erlaubt.`);
     } catch (error) {
-      setParseError(error instanceof Error ? error.message : "Import konnte nicht geparst werden.");
+      setParseError(error instanceof Error ? error.message : "Die Eingabe konnte nicht gelesen werden.");
       return;
     }
     setChecking(true);
     try {
       // The bulk endpoint overwrites existing codes, so existing codes are checked against the fresh list and refused here.
       const existing = await api.get<{ categoryCode: number }[]>(`/api/categories?size=${CATEGORY_IMPORT_LIMIT}`);
-      if (!Array.isArray(existing)) throw new Error("Antwort ist unvollständig.");
+      if (!Array.isArray(existing)) throw new Error("Die Antwort des Servers ist unvollständig.");
       setReview(reviewCatalogImport(kind, rows, new Set(existing.map((item) => String(item.categoryCode)))));
     } catch (error) {
-      setParseError(`Vorhandene Kategorien konnten nicht geprüft werden. ${describeError(error, "Bitte erneut versuchen.")}`);
+      setParseError(`Vorhandene Kategorien konnten nicht geprüft werden. ${describeError(error, "Bitte versuchen Sie es erneut.")}`);
     } finally {
       setChecking(false);
     }
@@ -144,8 +144,8 @@ export function CatalogImportPanel({ kind, api, onImported }: { kind: "category"
     if (!review || commit.phase === "committing" || commit.phase === "done") return;
     const { sent, body } = categoryBulkPayload(review);
     if (!body.length) return;
-    const skipped = review.invalid ? ` ${review.invalid} ungültige Zeilen werden übersprungen.` : "";
-    if (!await confirmDialog({ title: `${body.length} Kategorien anlegen?`, body: `${skipped.trim()} Diese Aktion kann nicht rückgängig gemacht werden.`.trim(), confirmLabel: "Anlegen", danger: true })) return;
+    const skipped = review.invalid ? ` ${formatNumber(review.invalid)} ungültige Zeilen werden übersprungen.` : "";
+    if (!await confirmDialog({ title: `${formatNumber(body.length)} Kategorien anlegen?`, body: `${skipped.trim()} Diese Aktion kann nicht rückgängig gemacht werden.`.trim(), confirmLabel: "Anlegen", danger: true })) return;
     setCommit({ phase: "committing" });
     try {
       const result = await api.post<CategoryBulkResult>(CATEGORY_BULK_PATH, body);
@@ -159,23 +159,23 @@ export function CatalogImportPanel({ kind, api, onImported }: { kind: "category"
   const busy = checking || commit.phase === "committing";
   return <section className="catalog-import panel" aria-labelledby={`${kind}-import-title`}>
     <div className="panel-header"><h3 id={`${kind}-import-title`}>Kategorieimport</h3></div>
-    <p>JSON-Array oder NDJSON einfügen. Zuerst wird nur geprüft und nichts gesendet; angelegt wird erst nach Bestätigung. Vorhandene Codes werden nicht überschrieben.</p>
+    <p>Fügen Sie ein JSON-Array oder NDJSON ein. Zuerst wird nur geprüft; angelegt wird erst nach Ihrer Bestätigung. Vorhandene Codes werden nicht überschrieben.</p>
     <form onSubmit={(event) => void parse(event)}>
       <label htmlFor={`${kind}-import-source`}>JSON-Array oder NDJSON</label>
       <textarea id={`${kind}-import-source`} rows={6} value={source} onChange={(event) => setSource(event.currentTarget.value)} placeholder={categoryExample} />
-      <button type="submit" className="primary" disabled={busy}>{checking ? "Prüft …" : "Parsen und prüfen"}</button>
+      <button type="submit" className="primary" disabled={busy}>{checking ? "Prüft …" : "Eingabe prüfen"}</button>
     </form>
     {parseError && <p role="alert" className="notice error">Import konnte nicht geprüft werden: {parseError}</p>}
     {review && <div className="catalog-review" aria-live="polite">
       <h4>Prüfergebnis</h4>
-      <p role="status">{review.total} Zeilen · {review.valid} gültig · {review.invalid} ungültig</p>
+      <p role="status">{formatNumber(review.total)} Zeilen · {formatNumber(review.valid)} gültig · {formatNumber(review.invalid)} ungültig</p>
       <DataTable label="Importprüfungs-Tabelle"><thead><tr><th>Zeile</th><th>Status</th><th>Datensatz</th><th>Prüfung</th></tr></thead><tbody>
         {review.rows.map(({ row, item, errors }) => <tr key={row}>
           <td>{row}</td><td><span className={`status-pill ${errors.length ? "missing" : "ready"}`}>{errors.length ? "Ungültig" : "Gültig"}</span></td>
           <td><code className="cell-wrap">{JSON.stringify(item)}</code></td><td>{errors.length ? <ul>{errors.map((reason, index) => <li key={`${row}-${index}`}>{reason}</li>)}</ul> : "—"}</td>
         </tr>)}
       </tbody></DataTable>
-      {commit.phase !== "done" && <button type="button" className="button primary" disabled={busy || review.valid === 0} onClick={() => void commitImport()}>{commit.phase === "committing" ? "Importiert …" : review.valid ? `${review.valid} Kategorien importieren` : "Keine gültigen Zeilen zum Importieren"}</button>}
+      {commit.phase !== "done" && <button type="button" className="button primary" disabled={busy || review.valid === 0} onClick={() => void commitImport()}>{commit.phase === "committing" ? "Importiert …" : review.valid ? `${formatNumber(review.valid)} Kategorien importieren` : "Keine gültigen Zeilen vorhanden"}</button>}
       {commit.phase === "done" && <div role="status" className="notice success-state"><p>{commit.summary}</p>{commit.problems.length > 0 && <ul>{commit.problems.map((problem) => <li key={problem}>{problem}</li>)}</ul>}</div>}
       {commit.phase === "error" && <p role="alert" className="notice error">{commit.message}</p>}
     </div>}

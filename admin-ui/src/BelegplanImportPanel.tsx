@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import type { ApiClient } from "./api/client";
-import { LoadingState } from "./PageState";
+import { formatNumber, LoadingState } from "./PageState";
 import { DataTable } from "./DataTable";
 import type { AdminStore } from "./productStore";
 import type { ImportSession } from "./catalogImportSession";
@@ -84,7 +84,7 @@ export function BelegplanImportPanel({ api, store, onImported, onBusyChange }: {
 
   return <section className="catalog-import panel belegplan-import" aria-labelledby="belegplan-import-title">
     <div className="panel-header"><h3 id="belegplan-import-title">Belegplan (PDF) importieren</h3></div>
-    <p>Belegplan-PDF mit Textebene wählen (kein Scan, keine OCR). Das PDF enthält keine Preise: neue Produkte brauchen eine Preisliste mit Zeilen <code>id;preis</code>, bekannte Produkte behalten ihren Preis. Zuerst entsteht nur eine Vorschau; geschrieben wird erst nach deiner Bestätigung.</p>
+    <p>Wählen Sie ein Belegplan-PDF mit Textebene (kein Scan, keine Texterkennung). Das PDF enthält keine Preise: Neue Produkte brauchen eine Preisliste mit Zeilen im Format <code>id;preis</code>, bekannte Produkte behalten ihren Preis. Zuerst entsteht nur eine Vorschau; geschrieben wird erst nach Ihrer Bestätigung.</p>
     <div className="inline-action">
       <label htmlFor="belegplan-pdf-file">Belegplan-PDF wählen</label>
       <input id="belegplan-pdf-file" type="file" accept=".pdf,application/pdf" disabled={!store || uploading} onChange={(event) => { const file = choosePdf(event); if (file) void sha256Hex(file).then(setFileHash, () => null); }} />
@@ -93,7 +93,7 @@ export function BelegplanImportPanel({ api, store, onImported, onBusyChange }: {
       <label htmlFor="belegplan-prices-file">Preisliste (CSV, optional)</label>
       <input id="belegplan-prices-file" type="file" accept=".csv,text/csv,text/plain" disabled={!store || uploading} onChange={choosePrices} />
     </div>
-    {!store && <p role="status" className="notice">Bitte zuerst einen Markt wählen.</p>}
+    {!store && <p role="status" className="notice">Wählen Sie zuerst einen Store.</p>}
     {pdf && <p>Datei: <code>{pdf.name}</code>{fileHash && <> · SHA-256 <code className="cell-wrap">{fileHash}</code></>}{prices && <> · Preisliste: <code>{prices.name}</code></>}</p>}
     <div className="toolbar">
       <button type="button" className="primary" disabled={!store || !pdf || uploading || !!session} onClick={() => void upload()}>{uploading ? "PDF wird geprüft …" : "PDF prüfen"}</button>
@@ -106,7 +106,7 @@ export function BelegplanImportPanel({ api, store, onImported, onBusyChange }: {
       <h4>Bericht zum PDF</h4>
       <ul className="import-counters" aria-label="Berichtszähler">
         {([["Seiten", report.pages], ["Erkannt", counters.recognised], ["Ignoriert", counters.ignored], ["Uneinheitlich", counters.inconsistent], ["Ohne Kopfzeile", counters.withoutHeader]] as const)
-          .map(([label, value]) => <li key={label}>{label}: {value}</li>)}
+          .map(([label, value]) => <li key={label}>{label}: {formatNumber(value)}</li>)}
       </ul>
       {report.headers.length > 0 && <DataTable label="Kopfzeilen des PDFs"><thead><tr>{["Kategorie", "Meter", "Seite", "Artikel"].map((name) => <th key={name}>{name}</th>)}</tr></thead><tbody>
         {report.headers.map((header, index) => <tr key={index}>{[header.category, header.meter, header.page, header.itemCount].map((value, cell) => <td key={cell}>{value}</td>)}</tr>)}
