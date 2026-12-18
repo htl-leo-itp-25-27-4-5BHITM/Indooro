@@ -3,7 +3,7 @@
 Local MCP (stdio) access to the Indooro admin API, with the rights of one signed-in staff user: six read tools and,
 depending on a write level, up to 25 write tools, so that an AI client can run the whole admin without the admin UI.
 Loopback addresses only. Design: `openspec/changes/archive/2026-12-16-add-admin-mcp-server-poc/design.md` (adapter)
-and `openspec/changes/extend-admin-mcp-write-tools/design.md` (write tools, owner decision 2026-12-18).
+and `openspec/changes/archive/2026-12-18-extend-admin-mcp-write-tools/design.md` (write tools, owner decision 2026-12-18).
 
 ## Start
 

@@ -6,4 +6,4 @@
 ## 2. Proof
 
 - [x] 2.1 `npx -y @fission-ai/openspec@1.3.1 validate --all --strict` passes.
-- [ ] 2.2 After merge: archive the change so that `openspec/specs/admin-dashboard/spec.md` carries the new text (`openspec archive align-beacon-uuid-rule`), then drop the status note.
+- [x] 2.2 After merge: archive the change so that `openspec/specs/admin-dashboard/spec.md` carries the new text (`openspec archive align-beacon-uuid-rule`), then drop the status note.
