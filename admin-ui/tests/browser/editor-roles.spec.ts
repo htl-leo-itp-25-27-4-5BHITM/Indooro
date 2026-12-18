@@ -107,7 +107,7 @@ for (const profile of profiles) {
 
       await page.goto("/admin/next/editor/?storeId=store-1");
       await expect(page.getByRole("region", { name: "Layout-Editor" })).toBeVisible();
-      await page.getByRole("textbox", { name: "Filialname" }).fill(`Linz ${profile.label}`);
+      await page.getByRole("textbox", { name: "Store-Name" }).fill(`Linz ${profile.label}`);
       await expect(page.getByText("Ungespeicherte Änderungen")).toBeVisible();
 
       await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
@@ -161,7 +161,7 @@ for (const profile of profiles) {
       });
       await page.goto("/admin/next/editor/?storeId=store-2");
       await expect(page.getByRole("alert")).toContainText("Zugriff verweigert");
-      await expect(page.getByRole("alert")).toContainText("Für diese Daten fehlt dir die Berechtigung.");
+      await expect(page.getByRole("alert")).toContainText("Für diese Daten fehlt Ihnen die Berechtigung.");
       await expect(page.getByRole("button", { name: "Erneut versuchen" })).toBeVisible();
       expect(contextPaths).toEqual(["/api/stores/store-2/layout/editor-context"]);
     });
@@ -194,11 +194,11 @@ for (const profile of profiles) {
       await mockStoreLayout(page, "store-1", store1, state);
 
       await page.goto("/admin/next/editor/?storeId=store-1");
-      const name = page.getByRole("textbox", { name: "Filialname" });
+      const name = page.getByRole("textbox", { name: "Store-Name" });
       await name.fill("Verweigert");
       await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
 
-      await expect(page.locator(".le-message")).toHaveText("Für diese Aktion fehlen die Berechtigungen.");
+      await expect(page.locator(".le-message")).toHaveText("Für diese Aktion fehlt Ihnen die Berechtigung.");
       await expect(page.getByText("Ungespeicherte Änderungen")).toBeVisible();
       await expect(name).toHaveValue("Verweigert");
       await expect(page.getByRole("button", { name: "Veröffentlichen", exact: true })).toBeDisabled();
@@ -221,7 +221,7 @@ for (const profile of profiles) {
       await mockStoreLayout(page, "store-1", store1, state);
 
       await page.goto("/admin/next/editor/?storeId=store-1&layoutId=archived-1");
-      await expect(page.getByRole("textbox", { name: "Filialname" })).toHaveValue("Frühere Karte");
+      await expect(page.getByRole("textbox", { name: "Store-Name" })).toHaveValue("Frühere Karte");
       const restore = page.getByRole("button", { name: "Version wieder aktivieren", exact: true });
       await expect(restore).toBeEnabled();
 
@@ -244,7 +244,7 @@ for (const profile of profiles) {
 
       await page.goto("/admin/next/editor/?storeId=store-1");
       await expect(page.getByRole("region", { name: "Layout-Editor" })).toBeVisible();
-      await page.getByRole("textbox", { name: "Filialname" }).fill(`Tastatur ${profile.label}`);
+      await page.getByRole("textbox", { name: "Store-Name" }).fill(`Tastatur ${profile.label}`);
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
 
       const save = page.getByRole("button", { name: "Entwurf speichern", exact: true });

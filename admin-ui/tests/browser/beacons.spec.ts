@@ -272,7 +272,7 @@ test("beacon inventory shows empty state and retries load failures", async ({ pa
       : route.fulfill({ json: [] });
   });
   await page.goto("/admin/next/beacons/");
-  await expect(page.getByRole("alert")).toContainText("Serverfehler");
+  await expect(page.getByRole("alert")).toContainText("Der Server hat einen Fehler gemeldet");
   await page.getByRole("button", { name: "Erneut versuchen" }).click();
   await expect(page.getByText("Noch keine Beacons vorhanden.")).toBeVisible();
   expect(inventoryCalls).toBe(2);
@@ -291,7 +291,7 @@ test("failed Beacon reload hides stale rows and mutation controls until retry", 
   await page.goto("/admin/next/beacons/");
   await expect(page.getByRole("cell", { name: "STALE-1", exact: true })).toBeVisible();
   await page.getByRole("searchbox", { name: "Suche" }).fill("STALE");
-  await expect(page.getByRole("alert")).toContainText("Serverfehler");
+  await expect(page.getByRole("alert")).toContainText("Der Server hat einen Fehler gemeldet");
   await expect(page.getByRole("cell", { name: "STALE-1", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Bearbeiten" })).toHaveCount(0);
   await page.getByRole("button", { name: "Erneut versuchen" }).focus();

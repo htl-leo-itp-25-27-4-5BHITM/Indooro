@@ -79,7 +79,7 @@ test("other reason codes use the fixed German text, other errors their own messa
 });
 
 test("formatting and filter options", () => {
-  assert.equal(formatPrice(1.5), "1,50 €");
+  assert.equal(formatPrice(1.5), "1,50 €");
   assert.equal(formatPrice(null), "–");
   assert.equal(formatDay("2026-12-07"), "07.12.2026");
   assert.deepEqual(FILTER_OPTIONS.map((option) => option.value), ["all", "valid", "upcoming", "expired", "withdrawn"]);

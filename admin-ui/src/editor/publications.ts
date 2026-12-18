@@ -1,3 +1,4 @@
+import { formatDateTime } from "../format";
 export interface Publication {
   publicationId: string;
   versionNo: number;
@@ -9,4 +10,4 @@ export interface Publication {
 }
 
 export const describePublication = (item: Publication) =>
-  `${new Date(item.publishedAt).toLocaleString("de-AT")} · v${item.versionNo} · ${item.kind === "ROLLBACK" ? "Zurückgerollt" : "Veröffentlicht"} · ${item.publishedByLabel || "–"}${item.previousVersionNo ? ` · ersetzt v${item.previousVersionNo}` : ""}`;
+  `${formatDateTime(item.publishedAt, item.publishedAt)} · v${item.versionNo} · ${item.kind === "ROLLBACK" ? "Zurückgerollt" : "Veröffentlicht"} · ${item.publishedByLabel || "–"}${item.previousVersionNo ? ` · ersetzt v${item.previousVersionNo}` : ""}`;

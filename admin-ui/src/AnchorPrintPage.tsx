@@ -1,5 +1,6 @@
 import { EmptyState } from "./EmptyState";
-import { ErrorState, describeError, LoadingState } from "./PageState";
+import { ErrorState, describeError, formatNumber, LoadingState } from "./PageState";
+import { PageHeader } from "./PageHeader";
 import { useEffect, useMemo, useState } from "react";
 import { ApiClientError, type ApiClient } from "./api/client";
 import { ANCHORS_PER_PAGE, chunk, printableAnchors, type PrintableAnchor } from "./anchors";
@@ -21,7 +22,7 @@ function AnchorCard({ anchor, storeName }: { anchor: PrintableAnchor; storeName:
     <p className="anchor-label">{anchor.label}</p>
     <p className="anchor-id">{anchor.anchorId}</p>
     <p className="anchor-store">{storeName}</p>
-    <p className="anchor-hint">Scannen, um deinen Standort zu setzen</p>
+    <p className="anchor-hint">Scannen Sie, um Ihren Standort zu setzen</p>
   </article>;
 }
 
@@ -63,15 +64,12 @@ export function AnchorPrintPage({ api }: { api: ApiClient }) {
   const anchors = printableAnchors(layout, window.location.host, store.storeCode);
   const sheets = chunk(anchors, ANCHORS_PER_PAGE);
   return <div className="anchor-print-page">
-    <div className="page-intro anchor-print-toolbar">
-      <div><p className="eyebrow">{store.storeCode}</p><h1>QR-Codes drucken</h1><p>{store.name}</p></div>
-      <div className="anchor-print-actions">
+    <div className="anchor-print-toolbar"><PageHeader title="QR-Codes drucken" meta={`${store.storeCode} · ${store.name}`} actions={<>
         <a className="button" href={`/admin/next/stores/detail/?storeId=${encodeURIComponent(store.id)}`}>Zum Store</a>
-        {anchors.length > 0 && <button className="button primary" type="button" onClick={() => window.print()}>Drucken</button>}
-      </div>
-    </div>
-    {anchors.length === 0 ? <EmptyState announce action={<a className="button primary" href={`/admin/next/editor/?storeId=${encodeURIComponent(store.id)}`}>Im Editor anlegen</a>}>Keine QR-Anker im aktiven Layout. Im Editor mit dem Werkzeug „QR-Anker“ anlegen.</EmptyState> : <>
-      <p className="anchor-print-notice">{anchors.length} QR-Code{anchors.length === 1 ? "" : "s"} auf {sheets.length} A4-{sheets.length === 1 ? "Seite" : "Seiten"}. Nach jeder Layoutänderung neu drucken.</p>
+        {anchors.length > 0 && <button className="primary" type="button" onClick={() => window.print()}>Drucken</button>}
+      </>} /></div>
+    {anchors.length === 0 ? <EmptyState announce action={<a className="button primary" href={`/admin/next/editor/?storeId=${encodeURIComponent(store.id)}`}>Im Editor anlegen</a>}>Das aktive Layout hat noch keine QR-Anker. Legen Sie im Editor mit dem Werkzeug „QR-Anker“ welche an.</EmptyState> : <>
+      <p className="anchor-print-notice">{formatNumber(anchors.length)} QR-Code{anchors.length === 1 ? "" : "s"} auf {formatNumber(sheets.length)} A4-{sheets.length === 1 ? "Seite" : "Seiten"}. Drucken Sie nach jeder Layoutänderung neu.</p>
       {sheets.map((sheet, index) => <section key={index} className="anchor-sheet" aria-label={`Seite ${index + 1} von ${sheets.length}`}>
         {sheet.map((anchor) => <AnchorCard key={anchor.anchorId} anchor={anchor} storeName={store.name} />)}
       </section>)}

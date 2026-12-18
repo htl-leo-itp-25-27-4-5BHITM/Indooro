@@ -65,34 +65,34 @@ test("accepts decimal comma for local product price entry", () => {
 test("validates positive product id, required values, category existence, and documented location ranges", () => {
   assert.deepEqual(validateProductDraft(baseDraft, categories), {});
   assert.deepEqual(validateProductDraft({ ...baseDraft, id: "0", name: " ", price: "-1", categoryCode: "999", meter: "6", shelf: "8", position: "0" }, categories), {
-    id: "Produkt-ID muss eine positive ganze Zahl sein.",
-    name: "Name ist erforderlich.",
-    price: "Preis muss eine Zahl größer oder gleich 0 sein.",
-    categoryCode: "Kategorie wurde nicht gefunden.",
-    meter: "Meter muss zwischen 1 und 5 liegen.",
-    shelf: "Fach muss zwischen 1 und 7 liegen.",
-    position: "Reihe muss zwischen 1 und 3 liegen."
+    id: "Die Produkt-ID muss eine positive ganze Zahl sein.",
+    name: "Bitte einen Namen eingeben.",
+    price: "Der Preis muss eine Zahl ab 0 sein, zum Beispiel 2,49.",
+    categoryCode: "Diese Kategorie gibt es nicht. Bitte eine andere wählen.",
+    meter: "Der Meter muss zwischen 1 und 5 liegen.",
+    shelf: "Das Fach muss zwischen 1 und 7 liegen.",
+    position: "Die Reihe muss zwischen 1 und 3 liegen."
   });
 });
 
 test("readiness shows named category and distinguishes global from store-scoped products", () => {
   assert.deepEqual(productReadiness(product, categories), {
     ready: true,
-    label: "Global routbar",
+    label: "Global auffindbar",
     detail: "1. Regalabschnitt · Fach 1 · Position 1",
     categoryName: "Obst & Gemüse"
   });
-  assert.equal(productReadiness({ ...product, storeId: "store-1" }, categories).label, "Routbar");
+  assert.equal(productReadiness({ ...product, storeId: "store-1" }, categories).label, "Auffindbar");
   assert.equal(productReadiness({ ...product, layoutCode: "310/6/1/1" }, categories).ready, true);
   assert.equal(productReadiness({ ...product, layoutCode: "420/1/1/1" }, categories).categoryName, "Konserven & Saucen");
-  assert.equal(productReadiness({ ...product, layoutCode: "999/1/1/1" }, categories).label, "Global routbar");
+  assert.equal(productReadiness({ ...product, layoutCode: "999/1/1/1" }, categories).label, "Global auffindbar");
   assert.equal(productReadiness({ ...product, layoutCode: "999/1/1/1" }, categories).categoryName, "Kategorie 999");
   assert.equal(productReadiness({ ...product, layoutCode: "bad" }, categories).ready, false);
 });
 
-test("a product whose layout code matches no shelf is shown as not routable, not as routbar", () => {
+test("a product whose layout code matches no shelf is shown as not findable, not as findable", () => {
   const store = { ...product, storeId: "store-1", id: 9100011 };
-  assert.equal(productReadiness(store, categories).label, "Routbar");
+  assert.equal(productReadiness(store, categories).label, "Auffindbar");
   const flagged = noShelfProductIds([
     { code: "PRODUCT_NO_SHELF", productId: 9100011 },
     { code: "SHELF_WITHOUT_PRODUCTS", productId: null },
@@ -101,9 +101,9 @@ test("a product whose layout code matches no shelf is shown as not routable, not
   assert.deepEqual([...flagged], [9100011]);
   const result = productReadiness(store, categories, flagged);
   assert.equal(result.ready, false);
-  assert.equal(result.label, "Nicht routbar");
+  assert.equal(result.label, "Nicht auffindbar");
   assert.match(result.detail, /Kein Regal/);
-  assert.equal(productReadiness({ ...store, id: 1 }, categories, flagged).label, "Routbar");
+  assert.equal(productReadiness({ ...store, id: 1 }, categories, flagged).label, "Auffindbar");
 });
 
 test("editing a keyed product keeps its product key in the payload", () => {

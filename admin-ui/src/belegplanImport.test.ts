@@ -58,7 +58,7 @@ test("server codes become German hints", () => {
   assert.match(sessionErrorText(validation("PDF_NO_TEXT_LAYER: Das PDF enthält keinen Text (vermutlich ein Scan). OCR wird nicht unterstützt.")), /Scan.*OCR/);
   assert.match(sessionErrorText(validation("PDF_UNREADABLE: Die Datei ist kein lesbares, unverschlüsseltes PDF.")), /kein lesbares/);
   assert.match(sessionErrorText(new ApiClientError("validation", 400, "PDF-Datei ist zu gross (maximal 10 MB).")), /zu gross/);
-  assert.equal(sessionErrorText(new ApiClientError("conflict", 409, "SESSION_STALE: x")), "Der Markt wurde seit der Vorschau geändert. Bitte die Datei erneut abgleichen.");
+  assert.equal(sessionErrorText(new ApiClientError("conflict", 409, "SESSION_STALE: x")), "Der Store wurde seit der Vorschau geändert. Gleichen Sie die Datei bitte erneut ab.");
 });
 
 test("a rejection carries the report of the server", () => {

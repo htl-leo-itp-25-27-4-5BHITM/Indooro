@@ -123,7 +123,7 @@ try {
   await expectEditorLoaded(admin, "candidate");
   await admin.locator('input[aria-label="Grundrissdatei importieren"]').setInputFiles({ name: "import.json", mimeType: "application/json", buffer: bytes });
   await admin.getByText("Grundriss importiert. Bitte prüfen und als Entwurf speichern.").waitFor();
-  assert.equal(await admin.getByRole("textbox", { name: "Filialname" }).inputValue(), imported.shopName);
+  assert.equal(await admin.getByRole("textbox", { name: "Store-Name" }).inputValue(), imported.shopName);
   await admin.getByText(`${imported.gridSize.width} × ${imported.gridSize.height} Rastereinheiten`).waitFor();
   await admin.locator(".le-layers button").filter({ hasText: "Import Regal" }).waitFor();
   evidence.candidateValidImport = true;
@@ -147,7 +147,7 @@ try {
   const candidateVersionsBeforeInvalid = await versionIds(admin, versions);
   await admin.locator('input[aria-label="Grundrissdatei importieren"]').setInputFiles({ name: "bad.json", mimeType: "application/json", buffer: invalidBytes });
   await admin.getByRole("status").getByText(/Import fehlgeschlagen/).waitFor();
-  assert.equal(await admin.getByRole("textbox", { name: "Filialname" }).inputValue(), imported.shopName);
+  assert.equal(await admin.getByRole("textbox", { name: "Store-Name" }).inputValue(), imported.shopName);
   assert.deepEqual(await versionIds(admin, versions), candidateVersionsBeforeInvalid);
   assert.equal((await anonymousCurrent(store.id)).layoutId, initial.layoutId);
   evidence.invalidImportRejected = true;

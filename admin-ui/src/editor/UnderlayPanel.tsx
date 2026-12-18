@@ -1,3 +1,4 @@
+import { formatNumber } from "../format";
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { ApiClientError, type ApiClient } from "../api/client";
 import { alignFromReferences, RESIDUAL_WARN_M, type AlignmentResult } from "./underlayAlignment";
@@ -82,7 +83,7 @@ export function UnderlayPanel({ api, storeId, underlay, onChange }: Props) {
 
   async function remove() {
     if (!underlay) return;
-    if (!await confirmDialog({ title: "Grundrissbild dieser Filiale entfernen?", confirmLabel: "Entfernen", danger: true })) return;
+    if (!await confirmDialog({ title: "Grundrissbild dieses Stores entfernen?", confirmLabel: "Entfernen", danger: true })) return;
     setBusy(true);
     try {
       await api.delete(path);
@@ -160,7 +161,7 @@ export function UnderlayPanel({ api, storeId, underlay, onChange }: Props) {
 
   return <section className="le-underlay-panel" aria-label="Grundrissbild">
     <h2>Grundrissbild</h2>
-    <p className="le-hint">PNG/JPEG bis 10 MB. PDF-Seiten zuerst als Bild exportieren. Das Bild bleibt nur im geschützten Filialeditor.</p>
+    <p className="le-hint">PNG/JPEG bis 10 MB. PDF-Seiten zuerst als Bild exportieren. Das Bild bleibt nur im geschützten Layout-Editor.</p>
     <input ref={input} type="file" accept="image/png,image/jpeg" aria-label="Grundrissbild auswählen" onChange={(event) => void upload(event.target.files?.[0])} disabled={busy || underlay?.locked} />
     {loading && <p role="status">Grundrissbild wird geladen …</p>}
     {error && <p role="alert" className="le-underlay-error">{error}</p>}
@@ -200,8 +201,8 @@ export function UnderlayPanel({ api, storeId, underlay, onChange }: Props) {
           </fieldset>)}
           <div role="status">
             {fit.message && <p>{fit.message}</p>}
-            {residual !== null && <p>Abweichung am Kontrollpunkt: {residual.toFixed(2).replace(".", ",")} m</p>}
-            {residual !== null && residual > RESIDUAL_WARN_M && <p className="le-underlay-error">Warnung: Die Abweichung von {residual.toFixed(1).replace(".", ",")} m ist größer als {String(RESIDUAL_WARN_M).replace(".", ",")} m. Speichern ist trotzdem möglich.</p>}
+            {residual !== null && <p>Abweichung am Kontrollpunkt: {formatNumber(residual, 2)} m</p>}
+            {residual !== null && residual > RESIDUAL_WARN_M && <p className="le-underlay-error">Warnung: Die Abweichung von {formatNumber(residual, 1)} m ist größer als {String(RESIDUAL_WARN_M).replace(".", ",")} m. Speichern ist trotzdem möglich.</p>}
           </div>
         </>}
         <div className="le-underlay-dialog-actions"><button type="button" onClick={() => dialog.current?.close()}>Abbrechen</button>

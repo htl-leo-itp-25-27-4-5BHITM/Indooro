@@ -71,7 +71,7 @@ test("overlap answer shows the German message with the other period and keeps th
   const calls = await mock(page, [], { createStatus: 409, createBody: { status: 409, error: message, code: "OFFER_OVERLAP" } });
   await page.goto("/admin/next/stores/offers/?storeId=store-1");
 
-  await expect(page.getByText("Für diesen Markt gibt es noch keine Angebote.")).toBeVisible();
+  await expect(page.getByText("Für diesen Store gibt es noch keine Angebote.")).toBeVisible();
   await page.getByRole("button", { name: "Neues Angebot" }).first().click();
   await expect(page.getByRole("heading", { name: "Neues Angebot" })).toBeFocused();
   await page.getByLabel("Produkt suchen").fill("Apfel");
@@ -106,14 +106,17 @@ test("client validation shows the German reason without sending anything", async
 test("withdraw needs confirmation: declining sends nothing, accepting withdraws", async ({ page }) => {
   const calls = await mock(page, [offer()]);
   await page.goto("/admin/next/stores/offers/?storeId=store-1");
-  const withdraw = page.getByRole("button", { name: "Angebot Wochenangebot zurückziehen" });
+  const withdraw = async () => {
+    await page.getByRole("button", { name: "Weitere Aktionen für Wochenangebot" }).click();
+    await page.getByRole("button", { name: "Zurückziehen" }).click();
+  };
 
   answerConfirms(page, "dismiss", { times: 1 });
-  await withdraw.click();
+  await withdraw();
   expect(calls.withdrawn).toEqual([]);
 
   const accepted = answerConfirms(page, "accept", { times: 1 });
-  await withdraw.click();
+  await withdraw();
   await expect.poll(() => accepted.messages[0]).toContain("Wochenangebot");
   await expect(page.getByText("Angebot zurückgezogen.")).toBeVisible();
   expect(calls.withdrawn).toEqual(["/api/stores/store-1/offers/offer-1/withdraw"]);

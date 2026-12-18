@@ -1,4 +1,7 @@
-import { describeError, ErrorState, LoadingState } from "./PageState";
+import { describeError, ErrorState, formatNumber, LoadingState } from "./PageState";
+import { PageHeader } from "./PageHeader";
+import { FilterBar, FilterField } from "./FilterBar";
+import { RowActions } from "./RowActions";
 import { useEffect, useMemo, useState } from "react";
 import { DataTable } from "./DataTable";
 import { ApiClientError, type ApiClient } from "./api/client";
@@ -36,11 +39,11 @@ export function regionListPath(status: "ACTIVE" | "ARCHIVED"): string {
 
 export function validateRegionDraft(draft: RegionDraft): Record<string, string> {
   const errors: Record<string, string> = {};
-  if (!draft.code.trim()) errors.code = "Code ist erforderlich.";
-  else if (draft.code.trim().length > 50) errors.code = "Der Code darf höchstens 50 Zeichen enthalten.";
-  if (!draft.name.trim()) errors.name = "Name ist erforderlich.";
-  else if (draft.name.trim().length > 120) errors.name = "Der Name darf höchstens 120 Zeichen enthalten.";
-  if (draft.description.length > 2000) errors.description = "Die Beschreibung darf höchstens 2000 Zeichen enthalten.";
+  if (!draft.code.trim()) errors.code = "Bitte einen Code eingeben.";
+  else if (draft.code.trim().length > 50) errors.code = "Der Code darf höchstens 50 Zeichen lang sein.";
+  if (!draft.name.trim()) errors.name = "Bitte einen Namen eingeben.";
+  else if (draft.name.trim().length > 120) errors.name = "Der Name darf höchstens 120 Zeichen lang sein.";
+  if (draft.description.length > 2000) errors.description = "Die Beschreibung darf höchstens 2000 Zeichen lang sein.";
   return errors;
 }
 
@@ -60,7 +63,7 @@ function draftFromRegion(region: Region): RegionDraft {
 
 function friendlyError(error: unknown): string {
   if (error instanceof ApiClientError) return describeError(error);
-  return "Die Anfrage ist fehlgeschlagen. Bitte erneut versuchen.";
+  return "Die Anfrage ist fehlgeschlagen. Bitte versuchen Sie es erneut.";
 }
 
 export function RegionsPage({ api, user }: { api: ApiClient; user: CurrentUser }) {
@@ -95,7 +98,7 @@ export function RegionsPage({ api, user }: { api: ApiClient; user: CurrentUser }
     setListError("");
     api.get<Region[]>(regionListPath(status), { signal: controller.signal })
       .then((result) => {
-        if (!Array.isArray(result)) throw new Error("Regions response is not a list");
+        if (!Array.isArray(result)) throw new Error("Die Regionenliste ist unvollständig.");
         setRegions(result);
       })
       .catch((error: unknown) => {
@@ -190,7 +193,7 @@ export function RegionsPage({ api, user }: { api: ApiClient; user: CurrentUser }
 
   async function archiveRegion() {
     if (!detail || !canManage || archiving) return;
-    if (!await confirmDialog({ title: `Region ${detail.name} archivieren?`, body: "Bestehende Stores bleiben historisch sichtbar.", confirmLabel: "Archivieren", danger: true })) return;
+    if (!await confirmDialog({ title: `Region ${detail.name} archivieren?`, body: "Bestehende Stores bleiben sichtbar, die Region steht aber nicht mehr zur Auswahl.", confirmLabel: "Archivieren", danger: true })) return;
     setArchiving(true);
     setArchiveError("");
     try {
@@ -206,41 +209,38 @@ export function RegionsPage({ api, user }: { api: ApiClient; user: CurrentUser }
   }
 
   if (!canRead) {
-    return <section role="alert" className="notice"><h1>Zugriff verweigert</h1><p>Regionen sind nur für Administratoren und Regionsmanager verfügbar.</p></section>;
+    return <section role="alert" className="notice"><h1>Zugriff verweigert</h1><p>Regionen sehen nur Administratoren und Regionsmanager.</p></section>;
   }
 
-  return <section className="regions-page" aria-labelledby="regions-title">
-    <div className="page-intro">
-      <div><p className="eyebrow">Standorte</p><h1 id="regions-title">Regionen</h1><p>Regionen und ihre Zuständigkeiten verwalten.</p></div>
-      {canManage && <button type="button" className="primary" onClick={startCreate}>Region anlegen</button>}
-    </div>
+  return <div className="page regions-page">
+    <PageHeader title="Regionen" meta={loading ? undefined : `${formatNumber(visibleRegions.length)} ${visibleRegions.length === 1 ? "Region" : "Regionen"}`}
+      actions={canManage ? <button type="button" className="primary" onClick={startCreate}>Region anlegen</button> : undefined} />
 
     {archivedNotice && <p role="status" className="notice success">{archivedNotice}</p>}
 
-    <div className="region-workspace">
-      <section className="panel" aria-labelledby="region-list-title">
-        <div className="panel-header"><h3 id="region-list-title">Übersicht</h3><span>{visibleRegions.length} Regionen</span></div>
-        <div className="filters">
-          <label>Suche<input type="search" value={query} onChange={(event) => setQuery(event.currentTarget.value)} placeholder="Code oder Name" /></label>
-          <label>Status<select value={status} onChange={(event) => setStatus(event.currentTarget.value as "ACTIVE" | "ARCHIVED")}>
+    <div className="page-split">
+      <div className="page-split-main">
+        <FilterBar label="Regionsfilter" onSubmit={(event) => event.preventDefault()}>
+          <FilterField label="Suche" size="wide"><input type="search" value={query} onChange={(event) => setQuery(event.currentTarget.value)} placeholder="Code oder Name" /></FilterField>
+          <FilterField label="Status"><select value={status} onChange={(event) => setStatus(event.currentTarget.value as "ACTIVE" | "ARCHIVED")}>
             <option value="ACTIVE">Aktiv</option><option value="ARCHIVED">Archiviert</option>
-          </select></label>
-        </div>
+          </select></FilterField>
+        </FilterBar>
         {loading && <LoadingState>Regionen werden geladen …</LoadingState>}
         {listError && <ErrorState message={listError} onRetry={() => setReload((current) => current + 1)} />}
-        {!loading && !listError && visibleRegions.length === 0 && <EmptyState action={!query && status === "ACTIVE" && canManage && !editing ? <button type="button" className="primary" onClick={startCreate}>Erste Region anlegen</button> : <button type="button" className="primary" onClick={() => { setQuery(""); setStatus("ACTIVE"); }}>Filter zurücksetzen</button>}>{query ? "Keine Region passt zur Suche." : "Keine Regionen in diesem Status."}</EmptyState>}
+        {!loading && !listError && visibleRegions.length === 0 && <EmptyState action={!query && status === "ACTIVE" && canManage && !editing ? <button type="button" className="primary" onClick={startCreate}>Erste Region anlegen</button> : <button type="button" className="primary" onClick={() => { setQuery(""); setStatus("ACTIVE"); }}>Filter zurücksetzen</button>}>{query ? "Keine Region passt zur Suche." : status === "ACTIVE" ? "Es gibt noch keine aktiven Regionen." : "Es gibt keine archivierten Regionen."}</EmptyState>}
         {!loading && !listError && visibleRegions.length > 0 && <DataTable label="Regionen-Tabelle">
-          <thead><tr><th>Code</th><th>Name</th><th>Status</th><th>Aktion</th></tr></thead>
+          <thead><tr><th>Code</th><th>Name</th><th>Status</th><th>Aktionen</th></tr></thead>
           <tbody>{visibleRegions.map((region) => <tr key={region.id}>
             <td><code>{region.code}</code></td><td>{region.name}</td><td><span className={`status-pill ${region.status === "ACTIVE" ? "ready" : "missing"}`}>{region.status === "ACTIVE" ? "Aktiv" : "Archiviert"}</span></td>
-            <td><button type="button" className="text-button" onClick={() => { setEditing(false); setSelectedId(region.id); setArchiveError(""); }}>Details</button></td>
+            <td><RowActions primary={<button type="button" onClick={() => { setEditing(false); setSelectedId(region.id); setArchiveError(""); }}>Details</button>} /></td>
           </tr>)}</tbody>
         </DataTable>}
-      </section>
+      </div>
 
-      <div className="region-detail-column">
-        {editing && canManage && <section className="panel" aria-labelledby="region-form-title">
-          <div className="panel-header"><h3 id="region-form-title">{detail ? "Region bearbeiten" : "Region anlegen"}</h3></div>
+      <div className="page-split-side">
+        {editing && canManage && <section className="page-section" aria-labelledby="region-form-title">
+          <div className="page-section-heading"><h2 id="region-form-title">{detail ? "Region bearbeiten" : "Region anlegen"}</h2></div>
           {formError && <p role="alert" className="notice error">{formError}</p>}
           <form className="stack" onSubmit={saveRegion} noValidate>
             <label htmlFor="region-code">Code</label>
@@ -256,9 +256,9 @@ export function RegionsPage({ api, user }: { api: ApiClient; user: CurrentUser }
           </form>
         </section>}
 
-        {!editing && <section className="panel" aria-labelledby="region-detail-title">
-          <div className="panel-header"><h3 id="region-detail-title">Details</h3></div>
-          {!selectedId && <p className="empty-state">Wählen Sie eine Region aus der Übersicht aus.</p>}
+        {!editing && <section className="page-section" aria-labelledby="region-detail-title">
+          <div className="page-section-heading"><h2 id="region-detail-title">Details</h2></div>
+          {!selectedId && <p className="empty-state">Wählen Sie in der Übersicht eine Region, um ihre Details zu sehen.</p>}
           {detailLoading && <LoadingState>Details werden geladen …</LoadingState>}
           {detailError && <ErrorState message={detailError} onRetry={() => setReload((current) => current + 1)} />}
           {detail && !detailLoading && <>
@@ -269,5 +269,5 @@ export function RegionsPage({ api, user }: { api: ApiClient; user: CurrentUser }
         </section>}
       </div>
     </div>
-  </section>;
+  </div>;
 }

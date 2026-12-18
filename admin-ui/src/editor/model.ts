@@ -118,7 +118,7 @@ export function parseImportedDocument(value: unknown): LayoutDocument {
   const grid = document.gridSize;
   if (typeof document.shopName !== "string" || !grid || !Number.isFinite(grid.width) || !Number.isFinite(grid.height)
     || grid.width <= 0 || grid.height <= 0 || grid.width > 1000 || grid.height > 1000) {
-    throw new Error("Filialname oder Rastergröße sind ungültig.");
+    throw new Error("Store-Name oder Rastergröße sind ungültig.");
   }
   if (!Array.isArray(document.elements) || document.elements.length > 5000) throw new Error("Die Elementliste ist ungültig oder zu groß.");
   const ids = new Set<string>();

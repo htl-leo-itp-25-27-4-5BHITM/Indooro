@@ -1,4 +1,7 @@
-import { describeError, ErrorState, LoadingState } from "./PageState";
+import { describeError, ErrorState, formatNumber, LoadingState } from "./PageState";
+import { PageHeader } from "./PageHeader";
+import { FilterBar, FilterField } from "./FilterBar";
+import { RowActions } from "./RowActions";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 import { DataTable } from "./DataTable";
@@ -50,7 +53,7 @@ export function RecipesPage({ api, user }: { api: ApiClient; user?: CurrentUser 
     const controller = new AbortController();
     loadActiveStores(api, controller.signal)
       .then((result) => { if (!controller.signal.aborted) setStores(result); })
-      .catch((cause: unknown) => { if (!controller.signal.aborted) setProductError(productErrorMessage(cause, "Märkte konnten nicht geladen werden.")); });
+      .catch((cause: unknown) => { if (!controller.signal.aborted) setProductError(productErrorMessage(cause, "Stores konnten nicht geladen werden.")); });
     return () => controller.abort();
   }, [api]);
 
@@ -75,7 +78,7 @@ export function RecipesPage({ api, user }: { api: ApiClient; user?: CurrentUser 
       api.get<RecipeTag[]>('/api/admin/recipe-tags?status=ACTIVE', { signal: controller.signal })
     ]).then(([result, tagList]) => {
       if (controller.signal.aborted) return;
-      if (!Array.isArray(result?.content) || !Number.isFinite(result.totalElements) || !Array.isArray(tagList)) throw new Error("Rezeptdaten sind unvollständig.");
+      if (!Array.isArray(result?.content) || !Number.isFinite(result.totalElements) || !Array.isArray(tagList)) throw new Error("Die Rezeptdaten sind unvollständig.");
       setPage(result); setTags(tagList); setError(null);
     }).catch((cause: unknown) => { if (!controller.signal.aborted) setError(describeError(cause, "Rezepte konnten nicht geladen werden.")); });
     return () => controller.abort();
@@ -87,7 +90,7 @@ export function RecipesPage({ api, user }: { api: ApiClient; user?: CurrentUser 
     setEditorError(null); setRecoveryDraft(null); setBusy(true); setCreating(false); setPreviewMode(preview); setMappingFor(null);
     try {
       const detail = await api.get<RecipeDetail>(`/api/admin/recipes/${encodeURIComponent(id)}`);
-      if (!detail?.id || !Array.isArray(detail.ingredients) || !Array.isArray(detail.steps) || !Array.isArray(detail.tags)) throw new Error("Rezeptdetails sind unvollständig.");
+      if (!detail?.id || !Array.isArray(detail.ingredients) || !Array.isArray(detail.steps) || !Array.isArray(detail.tags)) throw new Error("Die Rezeptdetails sind unvollständig.");
       const normalized = cloneDetail(detail);
       setOriginal(normalized); setEditor(cloneDetail(normalized)); setSelectedTagIds(normalized.tags.map((tag) => tag.id));
     } catch (cause) { setEditorError(describeError(cause, "Rezeptdetails konnten nicht geladen werden.")); }
@@ -106,11 +109,11 @@ export function RecipesPage({ api, user }: { api: ApiClient; user?: CurrentUser 
   const patchStep = (index: number, patch: Partial<RecipeStep>) => patchEditor({ steps: editor!.steps.map((item, i) => i === index ? { ...item, ...patch } : item) });
   const selectStore = (storeId: string) => { setSelectedStoreId(storeId || null); if (storeId) rememberStoreId(storeId); setProducts([]); setProductError(null); };
   const searchProducts = async () => {
-    if (!selectedStore) { setProductError("Bitte einen Markt wählen."); return; }
+    if (!selectedStore) { setProductError("Bitte einen Store wählen."); return; }
     const params = new URLSearchParams({ page: "0", size: "20" }); if (productQuery.trim()) params.set("q", productQuery.trim());
     storeScopeParams(selectedStore).forEach((value, key) => params.set(key, value));
     setProductError(null);
-    try { const result = await api.get<{ content?: Product[] } | Product[]>(`/api/admin/products?${params}`); const list = Array.isArray(result) ? result : result.content; if (!Array.isArray(list)) throw new Error("Produktantwort ist unvollständig."); setProducts(list); }
+    try { const result = await api.get<{ content?: Product[] } | Product[]>(`/api/admin/products?${params}`); const list = Array.isArray(result) ? result : result.content; if (!Array.isArray(list)) throw new Error("Die Produktdaten sind unvollständig."); setProducts(list); }
     catch (cause) { setProductError(productErrorMessage(cause, "Produkte konnten nicht geladen werden.")); }
   };
   const save = async (event: FormEvent) => {
@@ -220,31 +223,30 @@ export function RecipesPage({ api, user }: { api: ApiClient; user?: CurrentUser 
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   };
   return <div className="recipes-page">
-    <div className="page-intro"><div><p className="eyebrow">Inhalte</p><h1>Rezepte</h1><p>Rezeptdaten, Zutaten, Schritte und Produktzuordnung.</p></div><button className="button primary" type="button" onClick={startCreate}>Rezept anlegen</button></div>
-    <form className="notice recipe-filters" action="/admin/next/recipes/" method="get" role="search">
-      <label>Suche<input type="search" name="q" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Titel oder Slug" /></label>
-      <label>Status<select name="status" defaultValue={filters.status}><option value="">Alle</option><option value="DRAFT">Entwurf</option><option value="PUBLISHED">Veröffentlicht</option><option value="ARCHIVED">Archiviert</option></select></label>
-      <label>Tag<select name="tag" defaultValue={filters.tag}><option value="">Alle Tags</option>{tags.map((tag) => <option key={tag.id} value={tag.code}>{tag.name}</option>)}</select></label>
-      <label>Sortierung<select name="sort" defaultValue={filters.sort}><option value="title">Titel</option><option value="status">Status</option><option value="publishedAt">Veröffentlichung</option></select></label>
-      <button className="button primary" type="submit">Anwenden</button>
-    </form>
+    <PageHeader title="Rezepte" meta={page && !error ? `${formatNumber(page.totalElements)} ${page.totalElements === 1 ? "Rezept" : "Rezepte"}` : undefined} actions={<button className="primary" type="button" onClick={startCreate}>Rezept anlegen</button>} />
+    <FilterBar label="Rezeptfilter" action="/admin/next/recipes/" method="get" actions={<button className="primary" type="submit">Filter anwenden</button>}>
+      <FilterField label="Suche" size="wide"><input type="search" name="q" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Titel oder Slug" /></FilterField>
+      <FilterField label="Status"><select name="status" defaultValue={filters.status}><option value="">Alle</option><option value="DRAFT">Entwurf</option><option value="PUBLISHED">Veröffentlicht</option><option value="ARCHIVED">Archiviert</option></select></FilterField>
+      <FilterField label="Tag"><select name="tag" defaultValue={filters.tag}><option value="">Alle Tags</option>{tags.map((tag) => <option key={tag.id} value={tag.code}>{tag.name}</option>)}</select></FilterField>
+      <FilterField label="Sortierung"><select name="sort" defaultValue={filters.sort}><option value="title">Titel</option><option value="status">Status</option><option value="publishedAt">Veröffentlichung</option></select></FilterField>
+    </FilterBar>
     {error && <ErrorState message={error} title="Rezepte konnten nicht geladen werden" onRetry={() => setRevision((value) => value + 1)} />}
     {editorError && !editor && <div className="notice error-state" role="alert">{editorError}</div>}
     {!page && !error && <LoadingState>Rezepte werden geladen …</LoadingState>}
-    {page && !error && <section className="notice recipe-results" aria-label="Rezept-Ergebnisse">
-      <div className="section-heading"><h3>{page.totalElements.toLocaleString("de-AT")} Rezepte</h3><span>Seite {page.page + 1} von {Math.max(totalPages, 1)}</span></div>
+    {page && !error && <section className="page-section recipe-results" aria-labelledby="recipe-results-title">
+      <div className="page-section-heading"><h2 id="recipe-results-title">Rezeptliste</h2><span className="section-count">Seite {formatNumber(page.page + 1)} von {formatNumber(Math.max(totalPages, 1))}</span></div>
       {page.content.length === 0 ? (filters.q || filters.status || filters.tag
-        ? <EmptyState action={<a className="button" href="/admin/next/recipes/">Filter zurücksetzen</a>}>Keine Rezepte passen zu den Filtern.</EmptyState>
-        : <EmptyState action={<button className="button primary" type="button" onClick={startCreate}>Erstes Rezept anlegen</button>}>Noch keine Rezepte vorhanden.</EmptyState>) : <DataTable label="Rezept-Tabelle"><thead><tr><th>Rezept</th><th>Status</th><th className="col-mid">Zutaten</th><th className="col-low">Tags</th><th>Aktion</th></tr></thead><tbody>{page.content.map((recipe) => <tr key={recipe.id}>
+        ? <EmptyState action={<a className="button" href="/admin/next/recipes/">Filter zurücksetzen</a>}>Kein Rezept passt zu den Filtern.</EmptyState>
+        : <EmptyState action={<button className="button primary" type="button" onClick={startCreate}>Erstes Rezept anlegen</button>}>Es gibt noch keine Rezepte.</EmptyState>) : <DataTable label="Rezept-Tabelle"><thead><tr><th>Rezept</th><th>Status</th><th className="col-mid">Zutaten</th><th className="col-low">Tags</th><th>Aktionen</th></tr></thead><tbody>{page.content.map((recipe) => <tr key={recipe.id}>
         <td><strong>{recipe.title}</strong><small className="cell-code note-clamp" title={recipe.slug}>{recipe.slug}</small></td><td><span className={`status-pill ${recipe.status === "PUBLISHED" ? "ready" : "missing"}`}>{statusText(recipe.status)}</span></td>
-        <td className="col-mid">{recipe.mappedIngredientCount}/{recipe.totalIngredientCount} Zutaten{recipe.stepCount === 0 && <small className="recipe-warning">Keine Schritte</small>}</td><td className="col-low">{recipe.tags?.map((tag) => tag.name).join(", ") || "–"}</td>
-        <td><div className="recipe-row-actions"><button className="button small-button" onClick={() => void loadDetail(recipe.id, true)}>Vorschau</button><button className="button small-button" onClick={() => void loadDetail(recipe.id)}>Bearbeiten</button></div></td>
+        <td className="col-mid">{formatNumber(recipe.mappedIngredientCount)}/{formatNumber(recipe.totalIngredientCount)} zugeordnet{recipe.stepCount === 0 && <small className="recipe-warning">Keine Schritte</small>}</td><td className="col-low">{recipe.tags?.map((tag) => tag.name).join(", ") || "–"}</td>
+        <td><RowActions primary={<button type="button" onClick={() => void loadDetail(recipe.id)}>Bearbeiten</button>} menuLabel={`Weitere Aktionen für ${recipe.title}`} menu={(close) => <button type="button" onClick={() => { close(); void loadDetail(recipe.id, true); }}>Vorschau</button>} /></td>
       </tr>)}</tbody></DataTable>}
-      <div className="pager"><span>{page.totalElements ? `${page.page * page.size + 1}–${Math.min((page.page + 1) * page.size, page.totalElements)} von ${page.totalElements}` : "0 Ergebnisse"}</span><div>{page.page > 0 && <a className="button" href={pageUrl(page.page - 1)}>Zurück</a>}{page.page + 1 < totalPages && <a className="button" href={pageUrl(page.page + 1)}>Weiter</a>}</div></div>
+      <div className="pager"><span>{page.totalElements ? `${formatNumber(page.page * page.size + 1)}–${formatNumber(Math.min((page.page + 1) * page.size, page.totalElements))} von ${formatNumber(page.totalElements)}` : "Keine Ergebnisse"}</span><div>{page.page > 0 && <a className="button" href={pageUrl(page.page - 1)}>Zurück</a>}{page.page + 1 < totalPages && <a className="button" href={pageUrl(page.page + 1)}>Weiter</a>}</div></div>
     </section>}
     {editor && original && <div className="recipe-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) { setEditor(null); setOriginal(null); } }}>
       <section ref={dialogRef} onKeyDown={handleDialogKeyDown} className="recipe-drawer" role="dialog" aria-modal="true" aria-labelledby="recipe-editor-title" tabIndex={-1}>
-        <div className="recipe-drawer-head"><div><p className="eyebrow">{creating ? "Neues Rezept" : previewMode ? "Rezept-Vorschau" : "Rezept bearbeiten"}</p><h2 id="recipe-editor-title">{editor.title || "Rezept anlegen"}</h2></div><div className="recipe-drawer-controls"><span className={`status-pill ${editor.status === "PUBLISHED" ? "ready" : "missing"}`}>{statusText(editor.status)}</span>{!creating && !previewMode && editor.status !== "PUBLISHED" && <button className="button" type="button" disabled={busy} onClick={() => void updatePublication("publish")}>Veröffentlichen</button>}{!creating && !previewMode && editor.status === "PUBLISHED" && <button className="button" type="button" disabled={busy} onClick={() => void updatePublication("deactivate")}>Deaktivieren</button>}{!creating && !previewMode && editor.status !== "ARCHIVED" && <button className="button danger-button" type="button" disabled={busy} onClick={() => void updatePublication("archive")}>Archivieren</button>}<button className="button" type="button" disabled={busy} onClick={() => { setEditor(null); setOriginal(null); setCreating(false); setPreviewMode(false); }}>Schließen</button></div></div>
+        <div className="recipe-drawer-head"><div><h2 id="recipe-editor-title">{editor.title || (creating ? "Neues Rezept" : "Rezept")}</h2><p className="help-text">{creating ? "Neues Rezept" : previewMode ? "Vorschau, nichts wird geändert" : "Rezept bearbeiten"}</p></div><div className="recipe-drawer-controls"><span className={`status-pill ${editor.status === "PUBLISHED" ? "ready" : "missing"}`}>{statusText(editor.status)}</span>{!creating && !previewMode && editor.status !== "PUBLISHED" && <button className="button" type="button" disabled={busy} onClick={() => void updatePublication("publish")}>Veröffentlichen</button>}{!creating && !previewMode && editor.status === "PUBLISHED" && <button className="button" type="button" disabled={busy} onClick={() => void updatePublication("deactivate")}>Deaktivieren</button>}{!creating && !previewMode && editor.status !== "ARCHIVED" && <button className="button danger-button" type="button" disabled={busy} onClick={() => void updatePublication("archive")}>Archivieren</button>}<button className="button" type="button" disabled={busy} onClick={() => { setEditor(null); setOriginal(null); setCreating(false); setPreviewMode(false); }}>Schließen</button></div></div>
         {editorError && <div className="notice error-state" role="alert">{editorError}{recoveryDraft && <button className="button" type="button" disabled={busy} onClick={() => { setEditor(cloneDetail(recoveryDraft.detail)); setSelectedTagIds([...recoveryDraft.tagIds]); setRecoveryDraft(null); setEditorError("Ihre Eingaben wurden wiederhergestellt. Prüfen Sie bereits gespeicherte Zutaten und Schritte vor einem erneuten Speichern."); }}>Meine Eingaben wiederherstellen</button>}</div>}
         <form className="recipe-edit-form" onSubmit={(event) => void save(event)}>
           <fieldset disabled={busy || previewMode}>
@@ -262,7 +264,7 @@ export function RecipesPage({ api, user }: { api: ApiClient; user?: CurrentUser 
               <label className="recipe-span-2">Tags<select multiple value={selectedTagIds} onChange={(event) => setSelectedTagIds(Array.from(event.target.selectedOptions, (option) => option.value))}>{[...new Map([...tags, ...editor.tags].map((tag) => [tag.id, tag])).values()].map((tag) => <option key={tag.id} value={tag.id}>{tag.name}</option>)}</select><small>Mit Strg/Cmd mehrere Tags auswählen.</small></label>
             </div>
             <div className="recipe-section"><div className="section-heading"><h3>Zutaten</h3><button type="button" className="button" onClick={() => { patchEditor({ ingredients: [...editor.ingredients, { position: editor.ingredients.length + 1, displayName: "", quantityText: "", selectedProduct: null }] }); setProducts([]); setProductQuery(""); }}>+ Zutat</button></div>
-              {editor.ingredients.some((item) => !item.id) && <label>Markt für Produktsuche<select value={selectedStore?.id ?? ""} disabled={accessibleStoreList.length <= 1} onChange={(event) => selectStore(event.currentTarget.value)}><option value="">Markt wählen</option>{accessibleStoreList.map((store) => <option key={store.id} value={store.id}>{storeLabel(store)}</option>)}</select></label>}
+              {editor.ingredients.some((item) => !item.id) && <label>Store für die Produktsuche<select value={selectedStore?.id ?? ""} disabled={accessibleStoreList.length <= 1} onChange={(event) => selectStore(event.currentTarget.value)}><option value="">Store wählen</option>{accessibleStoreList.map((store) => <option key={store.id} value={store.id}>{storeLabel(store)}</option>)}</select></label>}
               {editor.ingredients.map((item, index) => <div className="recipe-item" key={item.id ?? `new-${index}`}><label>Zutat<input value={item.id ? item.displayName : item.selectedProduct?.name ?? ""} readOnly /></label>
                 <label>Menge<input value={item.quantityText ?? ""} onChange={(event) => patchIngredient(index, { quantityText: event.target.value })} /></label>
                 {!item.id && <div className="recipe-product-search"><label>Produkt aus Katalog<input value={productQuery} onChange={(event) => setProductQuery(event.target.value)} placeholder="Produktname suchen" /></label><button type="button" className="button" onClick={() => void searchProducts()}>Suchen</button>{productError && <small role="alert">{productError}</small>}{products.length > 0 && <select value={item.selectedProduct?.id ?? ""} onChange={(event) => { const product = products.find((candidate) => String(candidate.id) === event.target.value) ?? null; patchIngredient(index, { selectedProduct: product }); }}><option value="">Produkt auswählen</option>{products.map((product) => <option key={product.id} value={product.id}>{product.name} · #{product.id}</option>)}</select>}{item.selectedProduct && <small>Ausgewählt: {item.selectedProduct.name}</small>}</div>}

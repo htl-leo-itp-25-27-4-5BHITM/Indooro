@@ -1,3 +1,4 @@
+import { formatNumber } from "../format";
 import type { ElementId, LayoutElement } from "./model";
 import type { ReachabilityFinding, ReachabilityResult } from "./reachability";
 import type { ReachabilityState } from "./useReachability";
@@ -12,7 +13,7 @@ const CODE_LABEL: Record<string, string> = {
   REACHABILITY_NOT_COMPUTED: "Erreichbarkeit nicht berechnet",
 };
 
-const metre = (value: number): string => value.toLocaleString("de-AT", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const metre = (value: number): string => formatNumber(value, 1);
 
 /** Shape marker next to the text so a finding is not distinguished by colour alone. */
 const marker = (finding: ReachabilityFinding): string => (finding.code === "AISLE_TOO_NARROW" ? "▬" : finding.code === "WALKABLE_DISCONNECTED" ? "▨" : finding.severity === "BLOCKING" ? "✖" : "▲");

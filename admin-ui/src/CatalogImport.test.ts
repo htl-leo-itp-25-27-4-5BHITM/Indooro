@@ -6,8 +6,8 @@ test("parses JSON arrays and reviews category required values and duplicate code
   const rows = parseCatalogImportText('[{"categoryCode":310,"categoryName":"Obst"},{"categoryCode":310,"categoryName":"Gemüse"},{"categoryCode":420,"categoryName":" "}]');
   const review = reviewCatalogImport("category", rows);
   assert.deepEqual([review.total, review.valid, review.invalid], [3, 1, 2]);
-  assert.match(review.rows[1].errors.join(" "), /Doppelte categoryCode: 310/);
-  assert.match(review.rows[2].errors.join(" "), /categoryName ist erforderlich/);
+  assert.match(review.rows[1].errors.join(" "), /Kategorie-Code 310 kommt mehrfach in der Eingabe vor/);
+  assert.match(review.rows[2].errors.join(" "), /Kategoriename \(categoryName\) fehlt/);
 });
 
 test("keeps NDJSON syntax failures as row-level errors and flags duplicate codes", () => {
@@ -16,8 +16,8 @@ test("keeps NDJSON syntax failures as row-level errors and flags duplicate codes
   assert.deepEqual(review.rows.map((row) => row.row), [1, 2, 3]);
   assert.deepEqual([review.total, review.valid, review.invalid], [3, 1, 2]);
   assert.match(review.rows[1].errors[0], /Zeile 2 ist kein gültiges JSON/);
-  assert.match(review.rows[2].errors.join(" "), /Doppelte categoryCode: 7/);
-  assert.match(review.rows[2].errors.join(" "), /categoryName ist erforderlich/);
+  assert.match(review.rows[2].errors.join(" "), /Kategorie-Code 7 kommt mehrfach in der Eingabe vor/);
+  assert.match(review.rows[2].errors.join(" "), /Kategoriename \(categoryName\) fehlt/);
 });
 
 test("rejects malformed JSON arrays and empty input", () => {
@@ -29,7 +29,7 @@ test("existing category codes become row errors and are not part of the bulk pay
   const rows = parseCatalogImportText('[{"categoryCode":310,"categoryName":" Obst "},{"categoryCode":420,"categoryName":"Käse"},{"categoryCode":0,"categoryName":"X"}]');
   const review = reviewCatalogImport("category", rows, new Set(["420"]));
   assert.deepEqual([review.valid, review.invalid], [1, 2]);
-  assert.match(review.rows[1].errors[0], /Kategorie-Code 420 existiert bereits und wird nicht überschrieben/);
+  assert.match(review.rows[1].errors[0], /Kategorie-Code 420 ist schon vergeben und wird nicht überschrieben/);
   const { sent, body } = categoryBulkPayload(review);
   assert.deepEqual(body, [{ categoryCode: 310, categoryName: "Obst" }]);
   assert.deepEqual(sent.map((row) => row.row), [1]);

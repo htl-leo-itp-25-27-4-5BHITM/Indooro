@@ -1,9 +1,10 @@
 import { EmptyState } from "./EmptyState";
-import { ErrorState, describeError, LoadingState } from "./PageState";
+import { ErrorState, describeError, formatDateTime, LoadingState } from "./PageState";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiClientError, type ApiClient } from "./api/client";
 import { canManageOffers, canManageStore, canViewAuditLog, canWrite, isStoreScoped, type CurrentUser } from "./routes";
-import { READINESS_PROFILE_OPTIONS, profileLabel } from "./readiness";
+import { READINESS_PROFILE_OPTIONS, profileLabel } from "./readinessProfile";
+import { actionLabel, entityTypeLabel } from "./auditLabels";
 import { errorId, fieldProps, focusFirstInvalid } from "./formErrors";
 import { StoreSetupSection } from "./StoreSetupSection";
 import { PageHeader } from "./PageHeader";
@@ -25,11 +26,7 @@ interface StoreData { store: StoreDetail; regions: Region[]; beacons: BeaconAssi
 
 const LAYOUT_STATUS_TEXT: Record<string, string> = { DRAFT: "Entwurf", ACTIVE: "Aktiv", ARCHIVED: "Archiviert" };
 
-function formattedDate(value?: string | null): string {
-  if (!value) return "–";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "–" : date.toLocaleString("de-AT");
-}
+const formattedDate = (value?: string | null): string => formatDateTime(value);
 
 export function StoreDetailPage({ api, user }: { api: ApiClient; user: CurrentUser }) {
   const storeId = new URLSearchParams(window.location.search).get("storeId");
@@ -154,18 +151,18 @@ export function StoreDetailPage({ api, user }: { api: ApiClient; user: CurrentUs
           {beacons.length ? <><div className="data-table"><div className="table-scroll"><table><thead><tr><th>Beacon</th><th>Identität</th><th className="col-mid">Zugeordnet am</th>{canChangeBeacons && <th data-row-actions>Aktionen</th>}</tr></thead><tbody>{shownBeacons.map((beacon) => <tr key={beacon.beaconId}><td data-label="Beacon"><strong>{beacon.beaconCode}</strong></td><td className="long-id" data-label="Identität">{beacon.identityKey}</td><td className="col-mid" data-label="Zugeordnet am">{formattedDate(beacon.assignedAt)}</td>{canChangeBeacons && <td data-label="Aktionen" data-actions><div className="row-actions"><span className="row-primary"><button disabled={busy} onClick={() => { void confirmThen(`Beacon ${beacon.beaconCode} freigeben?`, "Freigeben", () => mutate(() => api.post(`/api/beacons/${encodeURIComponent(beacon.beaconId)}/release`, {}), "Beacon freigegeben.")); }}>Freigeben</button></span></div></td>}</tr>)}</tbody></table></div></div>{collapsible && <button type="button" className="button" aria-expanded={allBeacons} onClick={() => setAllBeacons((value) => !value)}>{allBeacons ? "Weniger anzeigen" : `Alle ${beacons.length} Beacons anzeigen`}</button>}</>
             : <EmptyState action={<a className="button primary" href={`/admin/next/beacons/?storeId=${storeQuery}`}>Beacons verwalten</a>}>Keine Beacons zugeordnet.</EmptyState>}
         </section>
-        <section className="page-section" aria-labelledby="audit-title"><div className="page-section-heading"><h2 id="audit-title">Änderungsverlauf</h2>{auditLink ? <a className="button" href={`/admin/next/audit/?storeId=${storeQuery}`}>Alle Änderungen</a> : audit.length > 5 && <button type="button" className="button" aria-expanded={allHistory} onClick={() => setAllHistory((value) => !value)}>{allHistory ? "Weniger anzeigen" : `Alle anzeigen (${audit.length})`}</button>}</div>{history.length ? <ul className="detail-list">{history.map((entry) => <li key={entry.id}><span><strong>{entry.summary || "Änderung"}</strong><small>{[entry.entityType, entry.action, entry.actorLabel || entry.actorRole || "System"].filter(Boolean).join(" · ")}</small></span><time dateTime={entry.createdAt}>{formattedDate(entry.createdAt)}</time></li>)}</ul> : <EmptyState action={<button type="button" className="button primary" onClick={() => setRevision((value) => value + 1)}>Erneut prüfen</button>}>Keine Änderungen protokolliert.</EmptyState>}</section>
+        <section className="page-section" aria-labelledby="audit-title"><div className="page-section-heading"><h2 id="audit-title">Änderungsverlauf</h2>{auditLink ? <a className="button" href={`/admin/next/audit/?storeId=${storeQuery}`}>Alle Änderungen</a> : audit.length > 5 && <button type="button" className="button" aria-expanded={allHistory} onClick={() => setAllHistory((value) => !value)}>{allHistory ? "Weniger anzeigen" : `Alle anzeigen (${audit.length})`}</button>}</div>{history.length ? <ul className="detail-list">{history.map((entry) => <li key={entry.id}><span><strong>{entry.summary || "Änderung"}</strong><small>{[entry.entityType && entityTypeLabel(entry.entityType), actionLabel(entry.action), entry.actorLabel || entry.actorRole || "System"].filter(Boolean).join(" · ")}</small></span><time dateTime={entry.createdAt}>{formattedDate(entry.createdAt)}</time></li>)}</ul> : <EmptyState action={<button type="button" className="button primary" onClick={() => setRevision((value) => value + 1)}>Erneut prüfen</button>}>Keine Änderungen protokolliert.</EmptyState>}</section>
       </div>
       <div className="page-split-side">
         {store.status === "ACTIVE" && <section className="page-section" aria-labelledby="release-title"><div className="page-section-heading"><h2 id="release-title">Kundenansicht</h2><span className={`status-pill ${released ? "ready" : "missing"}`}>{released ? "Freigegeben" : "Nicht freigegeben"}</span></div>
-          <p>{released ? "Kunden sehen diesen Markt in der Marktliste der App und der Kundenseite." : "Dieser Markt ist für Kunden noch nicht sichtbar. Geben Sie ihn frei, sobald Layout, Beacons und Produkte stehen (siehe Pilot-Bereitschaft)."}</p>
+          <p>{released ? "Kunden sehen diesen Store in der Store-Liste der App und der Kundenseite." : "Dieser Store ist für Kunden noch nicht sichtbar. Geben Sie ihn frei, sobald Layout, Beacons und Produkte stehen (siehe Pilot-Bereitschaft)."}</p>
           {user.role === "admin" ? (released
-            ? <button className="button" disabled={busy} onClick={() => { void confirmThen(`Freigabe für ${store.name} zurücknehmen? Der Markt verschwindet aus der Marktliste der Kunden.`, "Zurücknehmen", () => mutate(() => api.request(`${path}/withdraw`, { method: "PATCH" }), "Freigabe zurückgenommen.")); }}>Freigabe zurücknehmen</button>
+            ? <button className="button" disabled={busy} onClick={() => { void confirmThen(`Freigabe für ${store.name} zurücknehmen? Der Store verschwindet aus der Store-Liste der Kunden.`, "Zurücknehmen", () => mutate(() => api.request(`${path}/withdraw`, { method: "PATCH" }), "Freigabe zurückgenommen.")); }}>Freigabe zurücknehmen</button>
             : <>
               {blockers && <p className="release-warning" id="release-warning"><strong>Blockierende Befunde in der Pilot-Bereitschaft: {blockers.blockingCount}</strong>Die Freigabe bleibt möglich. <a href={`/admin/next/stores/readiness/?storeId=${storeQuery}`}>Zur Pilot-Bereitschaft</a></p>}
               <button className={`button ${blockers ? "warning" : "primary"}`} aria-describedby={blockers ? "release-warning" : undefined} disabled={busy} onClick={() => { void confirmThen(releaseConfirmText(store.name, blockers), "Freigeben", () => mutate(() => api.request(`${path}/release`, { method: "PATCH" }), "Store für Kunden freigegeben."), false); }}>Für Kunden freigeben</button>
             </>)
-            : <small>Nur ein Administrator kann einen Markt freigeben oder zurücknehmen.</small>}
+            : <small>Nur ein Administrator kann einen Store freigeben oder zurücknehmen.</small>}
         </section>}
         <section className="page-section" aria-labelledby="layouts-title"><div className="page-section-heading"><h2 id="layouts-title">Layout-Versionen</h2><a className="button" href={`/admin/next/editor/?storeId=${storeQuery}`}>Layout Editor öffnen</a></div>
           <p>{store.activeLayout ? `Aktiv: Version ${store.activeLayout.versionNo}` : "Noch kein aktives Layout. Ein Entwurf kann im Editor angelegt werden."}</p>

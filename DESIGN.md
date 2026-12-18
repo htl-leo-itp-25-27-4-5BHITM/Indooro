@@ -51,6 +51,15 @@ Controls `0.5rem`, panels `0.75rem`, status pills fully round.
 - **States:** `LoadingState`, `EmptyState`, `ErrorState` with a next step.
 - **Write controls:** shown only if the role may write (predicates in `admin-ui/src/routes.ts`).
 
+## Copy
+
+- **Sie.** One polite form of address everywhere (Sie, Ihr); never du or dein.
+- **One word per concept.** A shop is a Store, not Markt or Filiale. Roles: Store-Manager, Store-Mitarbeiter. Keep the word the same in headings, buttons, errors and empty states.
+- **Specific.** A button names its action ("Store anlegen", "Produkt löschen"), never "OK" or "Absenden". An empty state says what is missing and the next step. An error says what failed and what to do.
+- **German numbers.** Decimal comma, thousands separator, no-break space before the unit ("63,3 %", "2,49 €", "8,5 m"), through the shared formatter only.
+- **Codes second.** A backend code never stands alone: German label first, the code as small monospace text for support. Unknown codes fall back to a generic label.
+- **Real umlauts** in text the UI writes; data from the database is shown as stored.
+
 ## Do's and Don'ts
 ### Do
 - **Do** put help next to the control it explains.

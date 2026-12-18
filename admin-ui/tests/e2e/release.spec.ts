@@ -40,7 +40,7 @@ test("store manager has no release button and the API answers 403", async ({ bro
   const page = await context.newPage();
   await page.goto(`/admin/next/stores/detail/?storeId=${storeId}`);
   const section = page.getByRole("region", { name: "Kundenansicht" });
-  await expect(section).toContainText("Nur ein Administrator kann einen Markt freigeben oder zurücknehmen.");
+  await expect(section).toContainText("Nur ein Administrator kann einen Store freigeben oder zurücknehmen.");
   await expect(page.getByRole("button", { name: /Für Kunden freigeben|Freigabe zurücknehmen/ })).toHaveCount(0);
   await context.close();
 

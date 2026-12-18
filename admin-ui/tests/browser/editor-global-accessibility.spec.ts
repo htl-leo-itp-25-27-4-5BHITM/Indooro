@@ -30,7 +30,7 @@ test("global publication is keyboard-confirmed, recoverable, and public only aft
   await page.route("**/api/layout/history?*", (route) => route.fulfill({ json: [] }));
 
   await page.goto("/admin/next/editor/");
-  const name = page.getByRole("textbox", { name: "Filialname" });
+  const name = page.getByRole("textbox", { name: "Store-Name" });
   await name.fill("Keyboard-Veröffentlichung");
   const publish = page.getByRole("button", { name: "Global veröffentlichen" });
 
@@ -44,7 +44,7 @@ test("global publication is keyboard-confirmed, recoverable, and public only aft
 
   answerConfirms(page, "accept", { times: 1 });
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("status")).toHaveText("Serverfehler. Bitte später erneut versuchen.");
+  await expect(page.getByRole("status")).toHaveText("Der Server hat einen Fehler gemeldet. Bitte versuchen Sie es in einigen Minuten erneut.");
   await expect(publish).toBeFocused();
   await expect(name).toHaveValue("Keyboard-Veröffentlichung");
   await expect(page.getByText("Ungespeicherte Änderungen")).toBeVisible();

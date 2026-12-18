@@ -149,7 +149,7 @@ try {
     check(`${role} old Store entry redirects with query/fragment and survives refresh`);
     await page.goto(`${base}/admin/next/editor/?storeId=${store.id}`, { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "Layout Editor" }).waitFor();
-    await page.getByRole("textbox", { name: "Filialname" }).fill(name);
+    await page.getByRole("textbox", { name: "Store-Name" }).fill(name);
     await page.getByRole("button", { name: "Entwurf speichern" }).click();
     await page.getByText("Entwurf gespeichert.").waitFor();
     const draftId = new URL(page.url()).searchParams.get("layoutId");

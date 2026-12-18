@@ -107,19 +107,19 @@ test("regions exposes empty, load-error, and retry states through keyboard contr
     return fail ? route.fulfill({ status: 503, json: { error: "Unavailable" } }) : route.fulfill({ json: [] });
   });
   await page.goto("/admin/next/regions/");
-  await expect(page.getByRole("alert")).toContainText("Serverfehler");
+  await expect(page.getByRole("alert")).toContainText("Der Server hat einen Fehler gemeldet");
 
   await page.getByRole("button", { name: "Erneut versuchen" }).focus();
   await page.keyboard.press("Enter");
   await expect.poll(() => requests).toBe(2);
-  await expect(page.getByRole("alert")).toContainText("Serverfehler");
+  await expect(page.getByRole("alert")).toContainText("Der Server hat einen Fehler gemeldet");
   await expect(page.getByRole("button", { name: "Erneut versuchen" })).toBeVisible();
 
   fail = false;
   await page.getByRole("button", { name: "Erneut versuchen" }).focus();
   await page.keyboard.press("Space");
   await expect.poll(() => requests).toBe(3);
-  await expect(page.getByText("Keine Regionen in diesem Status.")).toBeVisible();
+  await expect(page.getByText("Es gibt noch keine aktiven Regionen.")).toBeVisible();
   await page.getByRole("button", { name: "Region anlegen", exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Region anlegen" })).toBeVisible();
@@ -145,7 +145,7 @@ test("failed region detail reload hides stale data and mutation controls until r
   await page.getByRole("button", { name: "Bearbeiten" }).click();
   await page.getByRole("textbox", { name: "Name", exact: true }).fill("After");
   await page.getByRole("button", { name: "Speichern" }).click();
-  await expect(page.getByRole("alert")).toContainText("Serverfehler");
+  await expect(page.getByRole("alert")).toContainText("Der Server hat einen Fehler gemeldet");
   await expect(page.getByRole("button", { name: "Archivieren" })).toHaveCount(0);
   await expect(page.getByText("After", { exact: true }).last()).toBeVisible(); // list row remains authoritative
   await page.getByRole("button", { name: "Erneut versuchen" }).focus();

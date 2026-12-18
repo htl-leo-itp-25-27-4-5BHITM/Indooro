@@ -30,8 +30,8 @@ const upload = (page: Page, text = CSV) =>
 async function preview(page: Page) {
   await upload(page);
   await expect(page.getByText("2 Zeilen · 2 gültig · 0 ungültig")).toBeVisible();
-  await page.getByRole("button", { name: "Mit Markt abgleichen" }).click();
-  await expect(page.getByRole("heading", { name: "Abgleich mit dem Markt" })).toBeVisible();
+  await page.getByRole("button", { name: "Mit Store abgleichen" }).click();
+  await expect(page.getByRole("heading", { name: "Abgleich mit dem Store" })).toBeVisible();
 }
 
 test("preview shows all five classes with counts, before/after and reasons", async ({ page }) => {
@@ -56,14 +56,14 @@ test("preview shows all five classes with counts, before/after and reasons", asy
   await expect(page.getByRole("tab", { name: /Abgelehnt/ })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("cell", { name: "Kein Regal 999/1 im aktiven Layout." })).toBeVisible();
   await page.getByRole("tab", { name: /Geändert/ }).click();
-  await expect(page.getByRole("cell", { name: /^Apfel · €\s1,99 · 310\/1\/1\/1$/ })).toBeVisible();
-  await expect(page.getByRole("cell", { name: /^Apfel · €\s2,19 · 310\/1\/1\/1$/ })).toBeVisible();
+  await expect(page.getByRole("cell", { name: /^Apfel · 1,99\s€ · 310\/1\/1\/1$/ })).toBeVisible();
+  await expect(page.getByRole("cell", { name: /^Apfel · 2,19\s€ · 310\/1\/1\/1$/ })).toBeVisible();
   await page.getByRole("tab", { name: /Fehlt im Import/ }).click();
-  await expect(page.getByRole("cell", { name: /^Alt · €\s0,99 · 420\/1\/1\/1$/ })).toBeVisible();
+  await expect(page.getByRole("cell", { name: /^Alt · 0,99\s€ · 420\/1\/1\/1$/ })).toBeVisible();
   await page.getByRole("tab", { name: /Neu/ }).click();
-  await expect(page.getByRole("cell", { name: /^Birne · €\s1,49 · 420\/1\/1\/2$/ })).toBeVisible();
+  await expect(page.getByRole("cell", { name: /^Birne · 1,49\s€ · 420\/1\/1\/2$/ })).toBeVisible();
   await page.getByRole("tab", { name: /Unverändert/ }).click();
-  await expect(page.getByRole("cell", { name: /^Banane · €\s1,10 · 310\/1\/3\/1$/ })).toBeVisible();
+  await expect(page.getByRole("cell", { name: /^Banane · 1,10\s€ · 310\/1\/3\/1$/ })).toBeVisible();
 });
 
 test("a wrong removal confirmation blocks apply and nothing is applied before the right one", async ({ page }) => {
@@ -111,23 +111,23 @@ test("a stale session shows the translated server text", async ({ page }) => {
 
   await page.getByLabel(/Abgelehnte überspringen/).check();
   await page.getByRole("button", { name: "Änderungen anwenden" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "Der Markt wurde seit der Vorschau geändert." })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "Der Store wurde seit der Vorschau geändert." })).toBeVisible();
 });
 
 test("creating the preview reports a missing layout in German", async ({ page }) => {
-  await mockImportSessions(page, { createReply: { status: 409, json: { status: 409, error: "NO_ACTIVE_LAYOUT: Der Markt hat kein aktives Layout." } } });
+  await mockImportSessions(page, { createReply: { status: 409, json: { status: 409, error: "NO_ACTIVE_LAYOUT: Der Store hat kein aktives Layout." } } });
   await openImport(page);
   await upload(page);
-  await page.getByRole("button", { name: "Mit Markt abgleichen" }).click();
-  await expect(page.getByRole("alert")).toContainText("Der Markt hat kein aktives Layout. Zuerst ein Layout veröffentlichen.");
+  await page.getByRole("button", { name: "Mit Store abgleichen" }).click();
+  await expect(page.getByRole("alert")).toContainText("Der Store hat kein aktives Layout. Veröffentlichen Sie zuerst ein Layout.");
 });
 
 test("a forbidden store shows the access message and writes nothing", async ({ page }) => {
-  const sessions = await mockImportSessions(page, { createReply: { status: 403, json: { error: "Kein Zugriff auf diesen Markt." } } });
+  const sessions = await mockImportSessions(page, { createReply: { status: 403, json: { error: "Für diesen Store fehlt Ihnen die Berechtigung." } } });
   await openImport(page);
   await upload(page);
-  await page.getByRole("button", { name: "Mit Markt abgleichen" }).click();
-  await expect(page.getByRole("alert")).toContainText("Für diese Aktion fehlen die Berechtigungen.");
+  await page.getByRole("button", { name: "Mit Store abgleichen" }).click();
+  await expect(page.getByRole("alert")).toContainText("Für diese Aktion fehlt Ihnen die Berechtigung.");
   expect(sessions.calls.filter((call) => call.path.endsWith("/apply"))).toHaveLength(0);
 });
 
@@ -136,8 +136,8 @@ test("file rows with errors keep the comparison blocked", async ({ page }) => {
   await openImport(page);
   await upload(page, ["name;kategorie;meter;fach;reihe;preis", "Apfel;310;1;x;1;1,99"].join("\n"));
   await expect(page.getByRole("cell", { name: "fach", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Mit Markt abgleichen" })).toBeDisabled();
-  await expect(page.getByText("Vor dem Abgleich alle Fehler in der Datei beheben.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mit Store abgleichen" })).toBeDisabled();
+  await expect(page.getByText("Beheben Sie vor dem Abgleich alle Fehler in der Datei.")).toBeVisible();
   expect(sessions.calls).toHaveLength(0);
 });
 
@@ -147,8 +147,8 @@ test("a row with an unknown shelf is sent to the server and shows up as rejected
   await upload(page, ["name;kategorie;meter;fach;reihe;preis", "Apfel;310;1;1;1;1,99", "Ohne Regal;310;7;1;1;1,49"].join("\n"));
   await expect(page.getByRole("cell", { name: "Kein Regal 310/7 im aktiven Layout.", exact: true })).toBeVisible();
   await expect(page.getByText(/Der Abgleich zeigt sie unter „Abgelehnt“/)).toBeVisible();
-  await page.getByRole("button", { name: "Mit Markt abgleichen" }).click();
-  await expect(page.getByRole("heading", { name: "Abgleich mit dem Markt" })).toBeVisible();
+  await page.getByRole("button", { name: "Mit Store abgleichen" }).click();
+  await expect(page.getByRole("heading", { name: "Abgleich mit dem Store" })).toBeVisible();
   const rows = (sessions.calls.find((call) => call.method === "POST")!.body as { rows: Array<{ layoutCode: string }> }).rows;
   expect(rows.map((row) => row.layoutCode)).toEqual(["310/1/1/1", "310/7/1/1"]);
   await expect(page.getByRole("tab", { name: /Abgelehnt/ })).toHaveAttribute("aria-selected", "true");

@@ -191,7 +191,7 @@ try {
   assert.equal(publicProduct.layoutCode, "310/1/1/1");
   await admin.goto(`${base}/admin/next/products/?q=${encodeURIComponent(productName)}`, { waitUntil: "domcontentloaded" });
   // Der Admin hat mehrere Maerkte: ohne Marktwahl laedt die Produktliste nicht (add-store-scoped-catalog).
-  const marketSelect = admin.getByLabel("Markt", { exact: true }).first();
+  const marketSelect = admin.getByLabel("Store", { exact: true }).first();
   await marketSelect.locator(`option[value='${store.id}']`).waitFor({ state: "attached" });
   await marketSelect.selectOption(store.id);
   await admin.getByRole("cell", { name: productName }).waitFor();
@@ -212,7 +212,7 @@ try {
   await admin.getByRole("button", { name: "Produkt anlegen" }).click();
   await admin.getByRole("textbox", { name: "Produkt-ID" }).fill(String(uiProductId));
   await admin.getByRole("textbox", { name: "Name" }).fill(uiProductName);
-  await admin.getByRole("textbox", { name: "Preis (EUR)" }).fill("3.29");
+  await admin.getByRole("textbox", { name: "Preis in Euro" }).fill("3.29");
   await admin.locator("section[aria-labelledby='product-form-title'] select[required]").selectOption("310");
   await admin.getByRole("button", { name: "Speichern" }).click();
   await admin.getByRole("status").getByText("Produkt wurde angelegt.").waitFor();
@@ -249,7 +249,7 @@ try {
   await admin.getByRole("spinbutton", { name: "Kategorie-Code" }).fill("310");
   await admin.getByRole("textbox", { name: "Name" }).fill(`Nicht überschreiben ${run}`);
   await admin.getByRole("button", { name: "Speichern" }).click();
-  await admin.getByRole("alert").filter({ hasText: "existiert bereits" }).waitFor();
+  await admin.getByRole("alert").filter({ hasText: "ist schon vergeben" }).waitFor();
   assert.equal((await publicJson("/api/categories/310")).categoryName, existingCategory.categoryName, "candidate create does not overwrite an existing category");
   await admin.getByRole("button", { name: "Abbrechen" }).click();
   await admin.getByRole("button", { name: "Kategorie anlegen" }).click();
@@ -732,7 +732,7 @@ try {
     ? route.fulfill({ status: 503, json: { error: "Injected editor save failure" } }) : route.continue();
   await manager.route(`**/api/stores/${store.id}/layout/versions`, failEditorSave);
   await manager.getByRole("button", { name: "Entwurf speichern" }).click();
-  await manager.getByRole("status").getByText("Serverfehler. Bitte später erneut versuchen.").waitFor();
+  await manager.getByRole("status").getByText("Der Server hat einen Fehler gemeldet. Bitte versuchen Sie es in einigen Minuten erneut.").waitFor();
   assert.ok((await manager.locator(".le-save-indicator").textContent()).includes("Ungespeicherte Änderungen"), "failed save preserves dirty editor state");
   assert.equal((await currentLayout(store.id)).layoutId, draft.layoutId, "failed save preserves public layout");
   await manager.unroute(`**/api/stores/${store.id}/layout/versions`, failEditorSave);
@@ -749,7 +749,7 @@ try {
   await manager.route(`**/api/stores/${store.id}/layout/versions/*/activate`, failEditorPublish);
   manager.once("dialog", (dialog) => void dialog.accept());
   await manager.getByRole("button", { name: "Veröffentlichen", exact: true }).click();
-  await manager.getByRole("status").getByText("Serverfehler. Bitte später erneut versuchen.").waitFor();
+  await manager.getByRole("status").getByText("Der Server hat einen Fehler gemeldet. Bitte versuchen Sie es in einigen Minuten erneut.").waitFor();
   assert.equal((await currentLayout(store.id)).layoutId, draft.layoutId, "failed activation preserves public layout");
   await manager.unroute(`**/api/stores/${store.id}/layout/versions/*/activate`, failEditorPublish);
   manager.once("dialog", (dialog) => void dialog.accept());
@@ -811,13 +811,13 @@ try {
   await admin.keyboard.press("Enter");
   await admin.getByRole("heading", { name: "Globales Layout", exact: true }).waitFor();
   await admin.unroute("**/api/layout/current", failGlobalLoad);
-  await admin.getByLabel("Filialname").fill(`Live Global ${run}`);
+  await admin.getByLabel("Store-Name").fill(`Live Global ${run}`);
   const failGlobalPublish = (route) => route.request().method() === "POST"
     ? route.fulfill({ status: 503, json: { error: "Injected global publish failure" } }) : route.continue();
   await admin.route("**/api/layout/current", failGlobalPublish);
   admin.once("dialog", (dialog) => void dialog.accept());
   await admin.getByRole("button", { name: "Global veröffentlichen" }).click();
-  await admin.getByRole("status").getByText("Serverfehler. Bitte später erneut versuchen.").waitFor();
+  await admin.getByRole("status").getByText("Der Server hat einen Fehler gemeldet. Bitte versuchen Sie es in einigen Minuten erneut.").waitFor();
   assert.ok((await admin.locator(".le-save-indicator").textContent()).includes("Ungespeicherte Änderungen"), "failed global publish retains editor input");
   await admin.unroute("**/api/layout/current", failGlobalPublish);
   assert.equal(expectOk(await api(admin, "GET", "/api/layout/current"), "global layout after failed publish").layoutId, globalBefore.layoutId);
@@ -893,11 +893,11 @@ try {
   });
   await historyFaultPage.reload();
   await historyFaultPage.getByRole("region", { name: "Globale Layout-Historie" }).getByRole("alert").waitFor();
-  await historyFaultPage.getByLabel("Filialname").fill(`Unsaved history retry ${run}`);
+  await historyFaultPage.getByLabel("Store-Name").fill(`Unsaved history retry ${run}`);
   await historyFaultPage.getByRole("button", { name: "Historie erneut laden" }).focus();
   await historyFaultPage.keyboard.press("Enter");
   await historyFaultPage.getByRole("region", { name: "Globale Layout-Historie" }).getByRole("link", { name: "Öffnen", exact: true }).first().waitFor();
-  assert.equal(await historyFaultPage.getByLabel("Filialname").inputValue(), `Unsaved history retry ${run}`);
+  assert.equal(await historyFaultPage.getByLabel("Store-Name").inputValue(), `Unsaved history retry ${run}`);
   await historyFaultPage.close();
 
   const saves = await Promise.all(Array.from({ length: 4 }, (_, index) =>
@@ -985,7 +985,7 @@ try {
   await admin.route("**/api/admin/*logs?*", (route) => route.fulfill({ json: { limit: 50, entries: [] } }));
   await admin.reload();
   await admin.getByRole("region", { name: "Änderungsverlauf" }).getByText("Keine Änderungen protokolliert.").waitFor();
-  await admin.getByRole("region", { name: "Serverfehler" }).getByText("Keine Serverfehler protokolliert.").waitFor();
+  await admin.getByRole("region", { name: "Serverfehler" }).getByText("Es wurden keine Serverfehler protokolliert.").waitFor();
 
   console.log(JSON.stringify({ result: "PASS", regionId: region.id, storeId: store.id, directLinks: candidateRoutes.length, deniedDirectLinks, roleChecks: 2, scopedRoleMatrix: true, candidateScopedDashboard: true, beaconLifecycle: true, anonymousContracts: true, publicProductAfterMutation: true, customerPublishedShelfTarget: true, iosNumericLayoutIds: true, globalMobileIdGuard: true, candidateRegionLifecycle: true, candidateBeaconLifecycle: true, candidateBeaconBulkCreate: true, candidateStoreCreate: true, candidateStoreArchive: true, candidateStoreDetailEdit: true, candidateDetailBeaconLifecycle: true, candidateProductLifecycle: true, candidateCategoryCreateEdit: true, candidateRecipeCreatePublish: true, candidateRecipeTagRevision: true, candidateRecipeArchive: true, candidateRecipePublicationRecovery: true, candidateRecipePartialMappingRecovery: true, candidateEditorKeyboardControls: true, candidateEditorLockedShortcut: true, candidateEditorTemplateUndo: true, legacyDiagnosticsParity: true, candidateDiagnosticsReadRefresh: true, candidateDiagnosticsStackTrace: true, candidateDiagnosticsWithoutTrace: true, candidateDiagnosticsFaultRecovery: true, candidateDiagnosticsEmptyState: true, layoutJsonRoundTrip: true, candidateEditorGeometryLifecycle: true, layoutVersionRecovery: true, globalVersionRecovery: true, globalHistoryFaultRecovery: true, swiftStoreLayoutShape: true, recipeLifecycle: true, globalPublication: true, concurrentSaves: 4, concurrentActivations: 2, activeLayouts: 1 }));
   await admin.close();

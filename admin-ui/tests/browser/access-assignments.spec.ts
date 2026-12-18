@@ -47,7 +47,7 @@ test("admin gives a new store manager access to exactly one store", async ({ pag
   await page.getByLabel("E-Mail").fill("marta@example.test");
   await expect(page.getByLabel("Rolle")).toHaveValue("store-manager");
   await expect(page.getByLabel("Region")).toHaveCount(0);
-  await page.getByLabel("Markt").selectOption({ label: "SPAR Leonding Testraum (SPAR-Leonding-002) – Oberösterreich" });
+  await page.getByLabel("Store").selectOption({ label: "SPAR Leonding Testraum (SPAR-Leonding-002) – Oberösterreich" });
   await page.getByRole("button", { name: "Zugang anlegen", exact: true }).click();
 
   await expect(page.locator(".notice.success")).toContainText("Zugang für „marta“ angelegt");
@@ -67,12 +67,12 @@ test("store manager without a store and region manager without a region are not 
   await page.getByLabel("Benutzername").fill("marta");
   await page.getByRole("button", { name: "Zugang anlegen", exact: true }).click();
   await expect(page.locator("#access-keycloakSubject-error")).toHaveText("Die Keycloak-ID darf keine Leerzeichen enthalten.");
-  await expect(page.locator("#access-storeId-error")).toHaveText("Ein Marktleiter braucht einen Markt.");
+  await expect(page.locator("#access-storeId-error")).toHaveText("Für diese Rolle muss ein Store gewählt werden.");
 
   await page.getByLabel("Rolle").selectOption("region-manager");
-  await expect(page.getByLabel("Markt")).toHaveCount(0);
+  await expect(page.getByLabel("Store")).toHaveCount(0);
   await page.getByRole("button", { name: "Zugang anlegen", exact: true }).click();
-  await expect(page.locator("#access-regionId-error")).toHaveText("Ein Regionsmanager braucht eine Region.");
+  await expect(page.locator("#access-regionId-error")).toHaveText("Für einen Regionsmanager muss eine Region gewählt werden.");
   expect(posts).toBe(0);
 });
 
@@ -103,7 +103,7 @@ test("admin deactivates another user's access after confirming", async ({ page }
   await page.getByRole("button", { name: "Zugang von alt-leiter deaktivieren" }).click();
   await expect.poll(() => confirm.messages[0]).toContain("alt-leiter");
   await expect(page.locator(".notice.success")).toHaveText("Zugang von „alt-leiter“ wurde deaktiviert.");
-  await expect(page.getByText("Keine Zugänge in diesem Status.")).toBeVisible();
+  await expect(page.getByText("Es gibt noch keine aktiven Zugänge.")).toBeVisible();
   await page.getByLabel("Status").selectOption("DISABLED");
   await expect(page.getByRole("row", { name: /alt-leiter/ })).toContainText("Deaktiviert");
 });
@@ -157,9 +157,9 @@ for (const role of ["store-editor", "store-viewer"] as const) {
     await page.getByLabel("Rolle").selectOption(role);
     await expect(page.getByLabel("Region")).toHaveCount(0);
     await page.getByRole("button", { name: "Zugang anlegen", exact: true }).click();
-    await expect(page.locator("#access-storeId-error")).toHaveText("Ein Marktmitarbeiter braucht einen Markt.");
+    await expect(page.locator("#access-storeId-error")).toHaveText("Für diese Rolle muss ein Store gewählt werden.");
     expect(posted).toHaveLength(0);
-    await page.getByLabel("Markt").selectOption({ label: "SPAR Leonding Testraum (SPAR-Leonding-002) – Oberösterreich" });
+    await page.getByLabel("Store").selectOption({ label: "SPAR Leonding Testraum (SPAR-Leonding-002) – Oberösterreich" });
     await page.getByRole("button", { name: "Zugang anlegen", exact: true }).click();
     await expect(page.locator(".notice.success")).toContainText("Zugang für „tina“ angelegt");
     expect(posted).toEqual([{ keycloakSubject: NEW_SUB, username: "tina", email: null, role, regionId: null, storeId: "store-a" }]);

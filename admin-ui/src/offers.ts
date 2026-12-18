@@ -1,5 +1,5 @@
 import { ApiClientError } from "./api/client";
-import { describeError } from "./PageState";
+import { describeError, formatEuro } from "./PageState";
 
 // Pure rules of the offers page. They mirror OfferRules.java; both run over fixtures/offers-cases.json.
 
@@ -90,7 +90,7 @@ export function normalizePriceInput(text: string): string {
 }
 
 export function formatPrice(value: number | null | undefined): string {
-  return typeof value === "number" ? `${value.toFixed(2).replace(".", ",")} €` : "–";
+  return typeof value === "number" ? formatEuro(value) : "–";
 }
 
 export function formatDay(day: string): string {
@@ -117,10 +117,10 @@ export const REASON_TEXT: Record<string, string> = {
   OFFER_LABEL_INVALID: "Der Titel muss 1 bis 80 Zeichen lang sein und darf keine Steuerzeichen enthalten.",
   OFFER_PRICE_INVALID: "Der Angebotspreis muss größer als 0 sein, höchstens 99999,99 betragen und höchstens 2 Nachkommastellen haben.",
   OFFER_PERIOD_INVALID: "Der Zeitraum ist ungültig: Ende nicht vor dem Beginn und nicht vor heute, höchstens 366 Tage.",
-  OFFER_PRODUCT_UNKNOWN: "Dieses Produkt gibt es in diesem Markt nicht.",
+  OFFER_PRODUCT_UNKNOWN: "Dieses Produkt gibt es in diesem Store nicht.",
   OFFER_OVERLAP: "Für dieses Produkt gibt es bereits ein Angebot in diesem Zeitraum.",
   PLACEMENT_NO_SHELF: "Im aktiven Layout gibt es kein Regal für diesen Platz.",
-  NO_ACTIVE_LAYOUT: "Der Markt hat kein aktives Layout. Ein zweiter Platz kann erst nach der Aktivierung eines Layouts gesetzt werden."
+  NO_ACTIVE_LAYOUT: "Der Store hat noch kein aktives Layout. Aktivieren Sie zuerst ein Layout, dann können Sie einen zweiten Platz setzen."
 };
 
 export const WARNING_TEXT: Record<string, string> = {
@@ -141,9 +141,9 @@ export function describeOfferError(error: unknown): string {
   if (error instanceof ApiClientError) {
     if (error.code === "OFFER_OVERLAP") return error.message.trim() ? error.message : REASON_TEXT.OFFER_OVERLAP;
     if (error.code && Object.hasOwn(REASON_TEXT, error.code)) return REASON_TEXT[error.code];
-    if (error.kind === "forbidden") return "Für diesen Markt fehlt die Berechtigung.";
+    if (error.kind === "forbidden") return "Für diesen Store fehlt Ihnen die Berechtigung.";
     if (error.kind === "unauthorized") return describeError(error);
-    if (error.kind === "network") return "Verbindung fehlgeschlagen. Bitte erneut versuchen.";
+    if (error.kind === "network") return "Die Verbindung zum Server ist fehlgeschlagen. Bitte versuchen Sie es erneut.";
     return error.message;
   }
   return "Das Angebot konnte nicht gespeichert werden.";

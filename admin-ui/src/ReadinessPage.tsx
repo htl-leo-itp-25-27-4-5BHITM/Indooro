@@ -1,4 +1,5 @@
-import { ErrorState, LoadingState } from "./PageState";
+import { ErrorState, LoadingState, formatDate, formatNumber } from "./PageState";
+import { findingLabel } from "./findingCodes";
 import { PageHeader } from "./PageHeader";
 import { useEffect, useState, type FormEvent } from "react";
 import type { ApiClient } from "./api/client";
@@ -9,6 +10,7 @@ import {
   beaconConsistencyText,
   coverageSummary,
   describeReadinessError,
+  findingMessage,
   formatRadius,
   groupFindings,
   isReachabilityFinding,
@@ -27,10 +29,6 @@ import {
 
 interface StoreHeader { storeCode: string; name: string }
 type LoadError = ReturnType<typeof describeReadinessError>;
-
-function checkedOnLabel(): string {
-  return new Date().toLocaleDateString("de-AT");
-}
 
 async function copyToClipboard(text: string): Promise<boolean> {
   try {
@@ -60,8 +58,9 @@ function FindingItem({ finding, storeId }: { finding: ReadinessFinding; storeId:
   const beaconHref = BEACON_CONSISTENCY_CODES.includes(finding.code) && finding.beaconCode ? "/admin/next/beacons/" : null;
   return <li>
     <span>
-      <strong>{finding.message}</strong>
-      <small><code>{finding.code}</code>{details.map((detail) => <span key={detail}> · {detail}</span>)}</small>
+      <strong>{findingLabel(finding.code)}</strong>
+      <span className="finding-message">{findingMessage(finding)}</span>
+      <small>{details.map((detail) => <span key={detail}>{detail} · </span>)}<code>{finding.code}</code></small>
     </span>
     <span className="readiness-links">
       {editorHref && <a href={editorHref}>Im Editor öffnen</a>}
@@ -110,7 +109,7 @@ export function ReadinessPage({ api }: { api: ApiClient; user: CurrentUser }) {
     return () => controller.abort();
   }, [api, storeId, radius, revision]);
 
-  if (!storeId) return <section className="notice" role="alert"><h1>Store auswählen</h1><p>Die Pilot-Bereitschaft gehört zu einem Store.</p><a href="/admin/next/stores/">Zur Store-Liste</a></section>;
+  if (!storeId) return <section className="notice" role="alert"><h1>Store auswählen</h1><p>Die Pilot-Bereitschaft gehört zu einem Store. Wählen Sie ihn in der Store-Liste.</p><a className="button primary" href="/admin/next/stores/">Zur Store-Liste</a></section>;
 
   // Narrowed copy for the nested functions below, which TypeScript does not narrow from the early return.
   const activeStoreId: string = storeId;
@@ -129,7 +128,7 @@ export function ReadinessPage({ api }: { api: ApiClient; user: CurrentUser }) {
 
   async function copyMarkdown() {
     if (!report) return;
-    const markdown = readinessToMarkdown(report, { storeName: store?.name ?? activeStoreId, checkedOn: checkedOnLabel() });
+    const markdown = readinessToMarkdown(report, { storeName: store?.name ?? activeStoreId, checkedOn: formatDate(new Date()) });
     if (await copyToClipboard(markdown)) {
       setFallbackText(null);
       setCopyNotice("Markdown in die Zwischenablage kopiert.");
@@ -172,12 +171,12 @@ export function ReadinessPage({ api }: { api: ApiClient; user: CurrentUser }) {
           <p className="readiness-meta">Blockierend: {blocking.length} · Warnungen: {warnings.length} · Radius {formatRadius(report.radius)} m · Layout {report.layoutVersionNo != null ? `Version ${report.layoutVersionNo}` : "kein aktives Layout"}</p>
           <dl className="readiness-counts">
             <div><dt>Abdeckungsprofil</dt><dd>{profileLabel(report.profile)}</dd></div>
-            <div><dt>Regale</dt><dd>{report.counts.shelves}</dd></div>
-            <div><dt>Eingänge</dt><dd>{report.counts.entrances}</dd></div>
-            <div><dt>Produkte</dt><dd>{report.counts.products}</dd></div>
-            {report.counts.skippedGlobalProducts > 0 && <div className="wide"><dt>Globale Produkte</dt><dd>{report.counts.skippedGlobalProducts} nicht geprüft (Produkte ohne Markt zählen nicht)</dd></div>}
-            <div><dt>Beacons platziert</dt><dd>{report.counts.placedBeacons}</dd></div>
-            <div><dt>Beacons zugewiesen</dt><dd>{report.counts.assignedBeacons}</dd></div>
+            <div><dt>Regale</dt><dd>{formatNumber(report.counts.shelves)}</dd></div>
+            <div><dt>Eingänge</dt><dd>{formatNumber(report.counts.entrances)}</dd></div>
+            <div><dt>Produkte</dt><dd>{formatNumber(report.counts.products)}</dd></div>
+            {report.counts.skippedGlobalProducts > 0 && <div className="wide"><dt>Globale Produkte</dt><dd>{formatNumber(report.counts.skippedGlobalProducts)} nicht geprüft (Produkte ohne Store-Zuordnung zählen nicht)</dd></div>}
+            <div><dt>Beacons platziert</dt><dd>{formatNumber(report.counts.placedBeacons)}</dd></div>
+            <div><dt>Beacons zugewiesen</dt><dd>{formatNumber(report.counts.assignedBeacons)}</dd></div>
             {ruleText(report) && <div className="wide"><dt>Abdeckungsregel</dt><dd>{ruleText(report)}</dd></div>}
             <div className="wide"><dt>Beacon-Registrierung</dt><dd>{beaconConsistencyText(report)}</dd></div>
             <div className="wide"><dt>Abdeckung</dt><dd>{coverageSummary(report)}</dd></div>

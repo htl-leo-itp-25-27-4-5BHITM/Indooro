@@ -1,4 +1,7 @@
-import { describeError, ErrorState, LoadingState } from "./PageState";
+import { describeError, ErrorState, formatNumber, LoadingState } from "./PageState";
+import { PageHeader } from "./PageHeader";
+import { FilterBar, FilterField } from "./FilterBar";
+import { RowActions } from "./RowActions";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { DataTable } from "./DataTable";
 import { EmptyState } from "./EmptyState";
@@ -52,7 +55,7 @@ function draftOf(offer: Offer): Draft {
     productId: offer.productId,
     productName: offer.productName ?? `Produkt ${offer.productId}`,
     label: offer.label,
-    offerPrice: offer.offerPrice.toFixed(2),
+    offerPrice: formatNumber(offer.offerPrice, 2),
     validFrom: offer.validFrom,
     validTo: offer.validTo,
     placementLayoutCode: offer.placementLayoutCode ?? "",
@@ -130,7 +133,7 @@ export function OffersPage({ api }: { api: ApiClient }) {
 
   async function searchProducts(event: FormEvent) {
     event.preventDefault();
-    if (!store?.storeCode) { setSearchError("Der Markt ist noch nicht geladen."); return; }
+    if (!store?.storeCode) { setSearchError("Der Store ist noch nicht geladen."); return; }
     setSearchError(null);
     const params = new URLSearchParams({ page: "0", size: "20", sort: "name" });
     if (query.trim()) params.set("q", query.trim());
@@ -189,15 +192,16 @@ export function OffersPage({ api }: { api: ApiClient }) {
   const totalPages = data ? Math.max(1, Math.ceil(data.totalElements / PAGE_SIZE)) : 1;
 
   return <div className="offers-page">
-    <div className="page-intro"><div><p className="eyebrow">{store ? `${store.storeCode} · ${store.name}` : "Store"}</p><h1>Angebote</h1><p>Zeitlich begrenzte Angebote mit eigenem Preis und optional einem zweiten Platz im Markt. Der reguläre Preis des Produkts bleibt unverändert. Der Angebotspreis wird nicht gegen ein Kassensystem geprüft.</p></div><div className="form-actions"><button className="button primary" type="button" onClick={openNew} disabled={busy}>Neues Angebot</button><a className="button" href={backHref}>Zurück zum Store</a></div></div>
+    <PageHeader title="Angebote" meta={store ? `${store.storeCode} · ${store.name}` : undefined} actions={<><a className="button" href={backHref}>Zurück zum Store</a><button className="primary" type="button" onClick={openNew} disabled={busy}>Neues Angebot</button></>} />
+    <p className="help-text">Angebote gelten für einen Zeitraum, haben einen eigenen Preis und können einen zweiten Platz im Store haben. Der reguläre Preis des Produkts bleibt unverändert. Der Angebotspreis wird nicht mit einem Kassensystem abgeglichen.</p>
     {notice && <p className="notice success-state" role="status">{notice}</p>}
     {actionError && <div className="notice error-state" role="alert"><strong>Aktion fehlgeschlagen</strong><p>{actionError}</p></div>}
 
-    {draft && <section className="notice detail-section" aria-labelledby="offer-form-title">
-      <h2 id="offer-form-title" ref={formHeading} tabIndex={-1}>{draft.id ? "Angebot bearbeiten" : "Neues Angebot"}</h2>
+    {draft && <section className="page-section" aria-labelledby="offer-form-title">
+      <div className="page-section-heading"><h2 id="offer-form-title" ref={formHeading} tabIndex={-1}>{draft.id ? "Angebot bearbeiten" : "Neues Angebot"}</h2></div>
       {!draft.id && <form className="offers-search" onSubmit={(event) => void searchProducts(event)}>
         <label>Produkt suchen<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Name oder ID" /></label>
-        <button className="button" type="submit">Suchen</button>
+        <button type="submit">Suchen</button>
       </form>}
       {searchError && <small role="alert">{searchError}</small>}
       <form className="detail-form offers-form" noValidate onSubmit={(event) => void save(event)}>
@@ -217,34 +221,34 @@ export function OffersPage({ api }: { api: ApiClient }) {
         <label className="full">Zweiter Platz (Layout-Code, optional)<input value={draft.placementLayoutCode} maxLength={40} placeholder="z. B. 520/2/1/1" onChange={(event) => update({ placementLayoutCode: event.target.value })} aria-describedby="offer-placement-hint" /><small id="offer-placement-hint">Leer lassen, wenn das Angebot am normalen Regal des Produkts liegt. Der Platz muss zu einem Regal des aktiven Layouts passen.</small></label>
         <label className="check full"><input type="checkbox" checked={draft.routeStop} onChange={(event) => update({ routeStop: event.target.checked })} /> Als optionalen Stopp in der Route erlauben</label>
         {formError && <p className="full form-error" role="alert">{formError}</p>}
-        <div className="form-actions full"><button className="button primary" type="submit" disabled={busy}>{busy ? "Speichert …" : "Speichern"}</button><button className="button" type="button" disabled={busy} onClick={() => { setDraft(null); setFormError(null); }}>Abbrechen</button></div>
+        <div className="form-actions full"><button className="primary" type="submit" disabled={busy}>{busy ? "Speichert …" : "Speichern"}</button><button type="button" disabled={busy} onClick={() => { setDraft(null); setFormError(null); }}>Abbrechen</button></div>
       </form>
     </section>}
 
-    <div className="offers-filter">
-      <label>Status<select value={filter} onChange={(event) => { setFilter(event.target.value as OfferStateFilter); setPage(0); }}>{FILTER_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
-    </div>
+    <FilterBar label="Angebotsfilter" onSubmit={(event) => event.preventDefault()}>
+      <FilterField label="Status"><select value={filter} onChange={(event) => { setFilter(event.target.value as OfferStateFilter); setPage(0); }}>{FILTER_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></FilterField>
+    </FilterBar>
 
     {loadError !== null && <ErrorState title="Angebote konnten nicht geladen werden" message={describeError(loadError)} onRetry={() => setRevision((value) => value + 1)} />}
     {loadError === null && !data && <LoadingState>Angebote werden geladen …</LoadingState>}
-    {data && data.content.length === 0 && <EmptyState announce action={<button className="button primary" type="button" onClick={openNew}>Neues Angebot</button>}>{filter === "all" ? "Für diesen Markt gibt es noch keine Angebote." : "Keine Angebote mit diesem Status."}</EmptyState>}
+    {data && data.content.length === 0 && <EmptyState announce action={<button className="primary" type="button" onClick={openNew}>Neues Angebot</button>}>{filter === "all" ? "Für diesen Store gibt es noch keine Angebote." : "Es gibt keine Angebote mit diesem Status."}</EmptyState>}
     {data && data.content.length > 0 && <DataTable label="Angebote">
-      <caption className="visually-hidden">Angebote des Markts</caption>
-      <thead><tr><th scope="col">Titel</th><th scope="col">Produkt</th><th scope="col" className="col-mid">Preis</th><th scope="col">Zeitraum</th><th scope="col" className="col-low">Platz</th><th scope="col">Status</th><th scope="col" className="col-low">Hinweise</th><th scope="col">Aktionen</th></tr></thead>
+      <caption className="visually-hidden">Angebote des Stores</caption>
+      <thead><tr><th scope="col">Titel</th><th scope="col">Produkt</th><th scope="col" className="col-mid cell-num">Preis</th><th scope="col">Zeitraum</th><th scope="col" className="col-low">Platz</th><th scope="col">Status</th><th scope="col" className="col-low">Hinweise</th><th scope="col">Aktionen</th></tr></thead>
       <tbody>{data.content.map((offer) => {
         const state = offer.state as OfferState;
         return <tr key={offer.id}>
           <td>{offer.label}</td>
           <td>{offer.productName ?? "–"} <small>(#{offer.productId})</small></td>
-          <td className="col-mid">{formatPrice(offer.offerPrice)} <small>statt {formatPrice(offer.regularPrice ?? null)}</small></td>
+          <td className="col-mid cell-num">{formatPrice(offer.offerPrice)} <small>statt {formatPrice(offer.regularPrice ?? null)}</small></td>
           <td>{formatDay(offer.validFrom)} bis {formatDay(offer.validTo)}</td>
           <td className="col-low">{offer.placementLayoutCode ?? "Regalplatz des Produkts"}{offer.routeStop ? " · Routenstopp erlaubt" : ""}</td>
           <td><StatePill state={state} /></td>
           <td className="col-low">{offer.warnings.length ? <ul className="offers-warnings">{warningTexts(offer.warnings).map((text) => <li key={text}>{text}</li>)}</ul> : "–"}</td>
-          <td><div className="form-actions"><button className="button" type="button" disabled={busy || state === "WITHDRAWN"} onClick={() => openEdit(offer)} aria-label={`Angebot ${offer.label} bearbeiten`}>Bearbeiten</button><button className="button" type="button" disabled={busy || state === "WITHDRAWN"} onClick={() => void withdraw(offer)} aria-label={`Angebot ${offer.label} zurückziehen`}>Zurückziehen</button></div></td>
+          <td><RowActions primary={<button type="button" disabled={busy || state === "WITHDRAWN"} onClick={() => openEdit(offer)} aria-label={`Angebot ${offer.label} bearbeiten`}>Bearbeiten</button>} menuLabel={`Weitere Aktionen für ${offer.label}`} menu={(close) => <button type="button" disabled={busy || state === "WITHDRAWN"} onClick={() => { close(); void withdraw(offer); }}>Zurückziehen</button>} /></td>
         </tr>;
       })}</tbody>
     </DataTable>}
-    {data && totalPages > 1 && <nav className="pager" aria-label="Seiten der Angebote"><button className="button" type="button" disabled={page === 0} onClick={() => setPage(page - 1)}>Zurück</button><span>Seite {page + 1} von {totalPages}</span><button className="button" type="button" disabled={page + 1 >= totalPages} onClick={() => setPage(page + 1)}>Weiter</button></nav>}
+    {data && totalPages > 1 && <nav className="pager" aria-label="Seiten der Angebote"><button type="button" disabled={page === 0} onClick={() => setPage(page - 1)}>Zurück</button><span>Seite {formatNumber(page + 1)} von {formatNumber(totalPages)}</span><button type="button" disabled={page + 1 >= totalPages} onClick={() => setPage(page + 1)}>Weiter</button></nav>}
   </div>;
 }

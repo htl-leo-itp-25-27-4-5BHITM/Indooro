@@ -41,8 +41,8 @@ test("empty diagnostics show both empty states and refresh with the keyboard", a
     return route.fulfill({ status: 500, json: { error: "Unexpected API request" } });
   });
   await page.goto("/admin/next/server-logs/");
-  await expect(page.getByRole("region", { name: "Änderungsverlauf" })).toContainText("Keine Änderungen protokolliert.");
-  await expect(page.getByRole("region", { name: "Serverfehler" })).toContainText("Keine Serverfehler protokolliert.");
+  await expect(page.getByRole("region", { name: "Änderungsverlauf" })).toContainText("Es wurden noch keine Änderungen protokolliert.");
+  await expect(page.getByRole("region", { name: "Serverfehler" })).toContainText("Es wurden keine Serverfehler protokolliert.");
   const refresh = page.getByRole("button", { name: "Aktualisieren" });
   for (let step = 0; step < 20 && !(await refresh.evaluate((element) => element === document.activeElement)); step += 1) await page.keyboard.press("Tab");
   await expect(refresh).toBeFocused();
@@ -72,7 +72,7 @@ test("diagnostics load error can retry both endpoints successfully", async ({ pa
   await expect(page.getByRole("alert")).toContainText("Diagnose nicht verfügbar");
   await page.getByRole("button", { name: "Erneut versuchen" }).click();
   await expect(page.getByRole("region", { name: "Änderungsverlauf" })).toContainText("Produkt erstellt");
-  await expect(page.getByRole("region", { name: "Serverfehler" })).toContainText("Keine Serverfehler protokolliert.");
+  await expect(page.getByRole("region", { name: "Serverfehler" })).toContainText("Es wurden keine Serverfehler protokolliert.");
   expect(auditCalls).toBe(2);
   expect(errorCalls).toBe(2);
   expect(unexpectedApiCalls).toBe(0);

@@ -1,4 +1,4 @@
-import { describeError, ErrorState, LoadingState } from "./PageState";
+import { describeError, ErrorState, formatNumber, LoadingState } from "./PageState";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { DataTable } from "./DataTable";
 import { ApiClientError, type ApiClient } from "./api/client";
@@ -78,8 +78,8 @@ export function normalizeBeaconUuid(value: string): string | null {
 export function validateBeaconDraft(draft: BeaconDraft, existing: Beacon[], editingId?: string): Record<string, string> {
   const errors: Record<string, string> = {};
   const uuid = normalizeBeaconUuid(draft.uuid);
-  if (!draft.beaconCode.trim()) errors.beaconCode = "Beacon-Code ist erforderlich.";
-  else if (draft.beaconCode.trim().length > 60) errors.beaconCode = "Der Beacon-Code darf höchstens 60 Zeichen enthalten.";
+  if (!draft.beaconCode.trim()) errors.beaconCode = "Bitte einen Beacon-Code eingeben.";
+  else if (draft.beaconCode.trim().length > 60) errors.beaconCode = "Der Beacon-Code darf höchstens 60 Zeichen lang sein.";
   else if (existing.some((beacon) => beacon.id !== editingId && beacon.beaconCode.trim().toLowerCase() === draft.beaconCode.trim().toLowerCase())) errors.beaconCode = "Dieser Beacon-Code ist bereits vergeben.";
   if (!uuid) errors.uuid = "UUID muss 32 hexadezimale Zeichen enthalten; Bindestriche sind erlaubt.";
   else {
@@ -96,7 +96,7 @@ export function validateBeaconDraft(draft: BeaconDraft, existing: Beacon[], edit
       }
     }
   }
-  if (draft.notes.length > 2000) errors.notes = "Notizen dürfen höchstens 2000 Zeichen enthalten.";
+  if (draft.notes.length > 2000) errors.notes = "Die Notizen dürfen höchstens 2000 Zeichen lang sein.";
   return errors;
 }
 
@@ -126,8 +126,8 @@ export function parseBulkBeacons(uuidValue: string, majorValue: string, text: st
     const minor = minorValue === "" ? null : Number(minorValue);
     let error = baseError;
     if (!error && extra !== undefined) error = "Erwartetes Format: Beacon-Code,Minor.";
-    else if (!error && !code) error = "Beacon-Code ist erforderlich.";
-    else if (!error && code.length > 60) error = "Beacon-Code darf höchstens 60 Zeichen enthalten.";
+    else if (!error && !code) error = "Bitte einen Beacon-Code eingeben.";
+    else if (!error && code.length > 60) error = "Der Beacon-Code darf höchstens 60 Zeichen lang sein.";
     else if (!error && ((major === null) !== (minor === null))) error = "Major und Minor müssen gemeinsam gesetzt oder leer sein.";
     else if (!error && minor !== null && (!Number.isInteger(minor) || minor < 0 || minor > 65_535)) error = "Minor muss eine ganze Zahl zwischen 0 und 65535 sein.";
     const identityKey = uuid ? (major === null || minor === null ? uuid : `${uuid}:${major}:${minor}`) : "";
@@ -140,7 +140,7 @@ export function parseBulkBeacons(uuidValue: string, majorValue: string, text: st
     return { beaconCode: code, minor: minor !== null && Number.isInteger(minor) ? minor : null, line, error };
   });
   if (!rows.length && baseError) rows.push({ beaconCode: "", minor: null, line: 1, error: baseError });
-  else if (!rows.length) rows.push({ beaconCode: "", minor: null, line: 1, error: "Mindestens eine Beacon-Zeile ist erforderlich." });
+  else if (!rows.length) rows.push({ beaconCode: "", minor: null, line: 1, error: "Bitte geben Sie mindestens eine Beacon-Zeile ein." });
   return { uuid, major, rows };
 }
 
@@ -196,7 +196,7 @@ export function assignNotice(result: BulkAssignResult, storeName: string): strin
 }
 
 function errorMessage(error: unknown): string {
-  return describeError(error, "Die Anfrage ist fehlgeschlagen. Bitte erneut versuchen.");
+  return describeError(error, "Die Anfrage ist fehlgeschlagen. Bitte versuchen Sie es erneut.");
 }
 
 function statusLabel(beacon: Beacon): string {
@@ -268,7 +268,7 @@ export function BeaconsPage({ api, user }: { api: ApiClient; user: CurrentUser }
       api.get<Beacon[]>(beaconListPath(filters), { signal: controller.signal }),
       api.get<{ content: BeaconStore[]; totalElements: number }>("/api/stores?status=ACTIVE&page=0&size=100", { signal: controller.signal })
     ]).then(async ([beaconList, storePage]) => {
-      if (!Array.isArray(beaconList) || !Array.isArray(storePage?.content) || !Number.isFinite(storePage.totalElements)) throw new Error("Beacon- oder Store-Antwort ist unvollständig.");
+      if (!Array.isArray(beaconList) || !Array.isArray(storePage?.content) || !Number.isFinite(storePage.totalElements)) throw new Error("Die Beacon- oder Store-Daten sind unvollständig.");
       setBeacons(beaconList);
       let loadedStores = storePage.content;
       let loadedPage = 0;
@@ -513,7 +513,7 @@ export function BeaconsPage({ api, user }: { api: ApiClient; user: CurrentUser }
   }
 
   return <div className="page beacons-page">
-    <PageHeader title="Beacons" meta={loading || loadError ? undefined : `${sortedBeacons.length} Beacons`} actions={admin && <><button type="button" className="primary" onClick={openCreate}>Beacon anlegen</button><button type="button" onClick={() => { setBulkOpen((value) => !value); setBulkReview(null); setBulkError(""); setCreateStoreId(contextStore?.id ?? ""); }}>Mehrere anlegen</button><button type="button" aria-expanded={importOpen} onClick={() => setImportOpen((value) => !value)}>CSV-Import</button></>} />
+    <PageHeader title="Beacons" meta={loading || loadError ? undefined : `${formatNumber(sortedBeacons.length)} ${sortedBeacons.length === 1 ? "Beacon" : "Beacons"}`} actions={admin && <><button type="button" className="primary" onClick={openCreate}>Beacon anlegen</button><button type="button" onClick={() => { setBulkOpen((value) => !value); setBulkReview(null); setBulkError(""); setCreateStoreId(contextStore?.id ?? ""); }}>Mehrere anlegen</button><button type="button" aria-expanded={importOpen} onClick={() => setImportOpen((value) => !value)}>CSV-Import</button></>} />
     <FilterBar label="Beacon-Filter" onSubmit={(event) => event.preventDefault()}>
       <FilterField label="Suche" size="wide"><input type="search" value={filters.query} onChange={(event) => setFilters({ ...filters, query: event.currentTarget.value })} placeholder="Code oder UUID" /></FilterField>
       <FilterField label="Status"><select value={filters.status} onChange={(event) => setFilters({ ...filters, status: event.currentTarget.value as BeaconFilters["status"] })}><option value="ACTIVE">Aktiv</option><option value="ARCHIVED">Archiviert</option></select></FilterField>
@@ -532,10 +532,10 @@ export function BeaconsPage({ api, user }: { api: ApiClient; user: CurrentUser }
         <label>Gemeinsamer Major<input disabled={bulkReviewing || bulkSaving} inputMode="numeric" value={bulkMajor} onChange={(event) => { setBulkMajor(event.currentTarget.value); setBulkReview(null); }} /></label>
         <label>Direkt zuweisen an (optional)<select disabled={bulkReviewing || bulkSaving} value={createStoreId} onChange={(event) => setCreateStoreId(event.currentTarget.value)}><option value="">Nicht zuweisen</option>{storesForUser.map((store) => <option key={store.id} value={store.id}>{store.storeCode} · {store.name}</option>)}</select></label>
         <label>Notizen<textarea disabled={bulkReviewing || bulkSaving} maxLength={2000} value={bulkNotes} onChange={(event) => setBulkNotes(event.currentTarget.value)} /></label>
-        <label className="span-2">Zeilen im Format Beacon-Code,Minor (Major und Minor gemeinsam leer für UUID-only)<textarea disabled={bulkReviewing || bulkSaving} rows={6} value={bulkText} onChange={(event) => { setBulkText(event.currentTarget.value); setBulkReview(null); }} placeholder={"B-001,1\nB-002,2\nB-003,3"} /></label>
+        <label className="span-2">Zeilen im Format Beacon-Code,Minor (Major und Minor leer lassen, wenn nur die UUID gilt)<textarea disabled={bulkReviewing || bulkSaving} rows={6} value={bulkText} onChange={(event) => { setBulkText(event.currentTarget.value); setBulkReview(null); }} placeholder={"B-001,1\nB-002,2\nB-003,3"} /></label>
       </div>
       <div className="toolbar"><button type="button" onClick={reviewBulk} disabled={bulkSaving || bulkReviewing}>{bulkReviewing ? "Prüft …" : "Prüfen"}</button><button type="button" className="primary" onClick={commitBulk} disabled={bulkSaving || bulkReviewing || !bulkReview?.length || bulkReview.some((row) => row.error)}>{bulkSaving ? "Legt an …" : `Geprüfte ${bulkReview?.length ?? 0} anlegen`}</button><button type="button" onClick={() => { setBulkOpen(false); setBulkReview(null); }} disabled={bulkSaving || bulkReviewing}>Abbrechen</button></div>
-      {bulkReview && <div aria-live="polite"><DataTable label="Bulk-Prüfungstabelle"><thead><tr><th>Zeile</th><th>Beacon-Code</th><th>Minor</th><th>Prüfergebnis</th></tr></thead><tbody>{bulkReview.map((row) => <tr key={row.line}><td>{row.line}</td><td>{row.beaconCode || "–"}</td><td>{row.minor ?? "–"}</td><td>{row.error || "Bereit"}</td></tr>)}</tbody></DataTable></div>}
+      {bulkReview && <div aria-live="polite"><DataTable label="Prüfung der Beacon-Zeilen"><thead><tr><th>Zeile</th><th>Beacon-Code</th><th>Minor</th><th>Prüfergebnis</th></tr></thead><tbody>{bulkReview.map((row) => <tr key={row.line}><td>{row.line}</td><td>{row.beaconCode || "–"}</td><td>{row.minor ?? "–"}</td><td>{row.error || "Bereit"}</td></tr>)}</tbody></DataTable></div>}
     </section>}
 
     {editing !== false && <section className="panel" aria-labelledby="beacon-form-title"><div className="panel-header"><h3 id="beacon-form-title">{editing ? "Beacon bearbeiten" : "Beacon anlegen"}</h3></div>

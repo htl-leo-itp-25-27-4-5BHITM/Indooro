@@ -100,6 +100,8 @@ for (const colorScheme of ["light", "dark"] as const) for (const viewport of [{ 
           "/admin/next/stores/offers/?storeId=store-1": ["Neues Angebot"]
         };
         for (const name of openers[path] ?? []) {
+          // "Vorschau" lives in the row menu, behind "Weitere Aktionen für …".
+          if (name === "Vorschau") await page.getByRole("button", { name: /^Weitere Aktionen für/ }).first().click();
           await page.getByRole("button", { name, exact: true }).first().click();
           await page.waitForLoadState("networkidle");
           await audit(page, info, `dialog-${name}`);

@@ -1,4 +1,4 @@
-import { ErrorState, describeError, LoadingState } from "./PageState";
+import { ErrorState, describeError, formatDateTime, LoadingState } from "./PageState";
 import { useEffect, useRef, useState } from "react";
 import { ApiClientError, type ApiClient } from "./api/client";
 import { LayoutEditor } from "./editor/LayoutEditor";
@@ -94,7 +94,7 @@ export function EditorRoute({ api, role }: { api: ApiClient; role: string }) {
     return () => controller.abort();
   }, [api, storeId, revision, versionRevision]);
 
-  if (!storeId) return <section className="notice" role="alert"><h2>Store auswählen</h2><p>Der neue Layout-Editor benötigt eine Filiale. Das globale Kundenlayout bleibt im bisherigen Editor verfügbar.</p><a href="/admin/next/stores/">Zur Store-Liste</a><span> · </span><a href="/admin/editor/">Globales Layout öffnen</a></section>;
+  if (!storeId) return <section className="notice" role="alert"><h2>Store auswählen</h2><p>Der neue Layout-Editor benötigt einen Store. Das globale Kundenlayout bleibt im bisherigen Editor verfügbar.</p><a href="/admin/next/stores/">Zur Store-Liste</a><span> · </span><a href="/admin/editor/">Globales Layout öffnen</a></section>;
   if (error) return <ErrorState title={error.forbidden ? "Zugriff verweigert" : "Editor konnte nicht geladen werden"} message={error.message} onRetry={() => setRevision((value) => value + 1)} />;
   if (!context || !version?.layout) return <LoadingState>Layout-Editor wird geladen …</LoadingState>;
 
@@ -167,7 +167,7 @@ export function EditorRoute({ api, role }: { api: ApiClient; role: string }) {
     <section className="notice version-history"><div className="section-heading"><h3>Versionen</h3><span>Öffnen lädt die gewählte Version im Editor. Vergleichen: mit der aktiven Version.</span></div>
       {(versionError || pubError) && <div role="alert"><p>{versionError ? `Versionsliste nicht verfügbar: ${versionError}` : "Veröffentlichungen nicht geladen."}</p><button type="button" className="button" onClick={() => setVersionRevision((value) => value + 1)}>Versionen erneut laden</button></div>}
       {historyMessage && <p role={historyMessage.error ? "alert" : "status"}>{historyMessage.text}</p>}
-      {!versionError && (versions.length ? <ul>{versions.map((item) => <li key={item.layoutId}><span>v{item.versionNo} · {item.layoutName || "Layout"} · {STATUS_LABELS[item.status] ?? item.status} · {item.createdByLabel || "–"} · {item.createdAt ? new Date(item.createdAt).toLocaleString("de-AT") : "–"} · {item.elementCount ?? "–"} Elemente<br />{item.changeNote || "–"}</span><span className="version-actions"><a href={`/admin/next/editor/?storeId=${encodeURIComponent(storeId)}&layoutId=${encodeURIComponent(item.layoutId)}`}>Öffnen</a>{!readOnly && <button type="button" className="button" aria-disabled={historyBusy} onClick={() => void restore(item)}>Als Entwurf wiederherstellen</button>}<button type="button" className="button" aria-disabled={historyBusy} onClick={() => void compare(item)}>Vergleichen</button></span></li>)}</ul> : <p>Noch keine gespeicherten Versionen.</p>)}
+      {!versionError && (versions.length ? <ul>{versions.map((item) => <li key={item.layoutId}><span>v{item.versionNo} · {item.layoutName || "Layout"} · {STATUS_LABELS[item.status] ?? item.status} · {item.createdByLabel || "–"} · {formatDateTime(item.createdAt)} · {item.elementCount ?? "–"} Elemente<br />{item.changeNote || "–"}</span><span className="version-actions"><a href={`/admin/next/editor/?storeId=${encodeURIComponent(storeId)}&layoutId=${encodeURIComponent(item.layoutId)}`}>Öffnen</a>{!readOnly && <button type="button" className="button" aria-disabled={historyBusy} onClick={() => void restore(item)}>Als Entwurf wiederherstellen</button>}<button type="button" className="button" aria-disabled={historyBusy} onClick={() => void compare(item)}>Vergleichen</button></span></li>)}</ul> : <p>Noch keine gespeicherten Versionen.</p>)}
       <h3>Veröffentlichungen</h3>
       {publications?.length ? <ul>{publications.map((item) => <li key={item.publicationId}><span>{describePublication(item)}<br />{item.note}</span></li>)}</ul> : <p>Noch keine Einträge.</p>}
     </section>

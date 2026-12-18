@@ -175,7 +175,7 @@ test.describe("Layout-Editor unchanged for writing roles", () => {
     await expect(page.getByRole("status").filter({ hasText: "Nur Lesen" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Veröffentlichen", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "JSON importieren", exact: true })).toBeVisible();
-    await page.getByRole("textbox", { name: "Filialname" }).fill("Linz Editor");
+    await page.getByRole("textbox", { name: "Store-Name" }).fill("Linz Editor");
     await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
     await expect(page.locator(".le-message")).toHaveText("Entwurf gespeichert.");
     expect(mock.requests.some((item) => item.method === "POST" && item.path === "/api/stores/store-1/layout/versions")).toBe(true);

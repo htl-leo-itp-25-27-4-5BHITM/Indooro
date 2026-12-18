@@ -113,7 +113,7 @@ test("an empty result shows the empty state with a reset", async ({ page }) => {
   await asUser(page, adminUser);
   await page.route(LIST, (route) => route.fulfill({ json: { entries: [], nextCursor: null } }));
   await page.goto("/admin/next/audit/");
-  await expect(page.getByText("Keine Einträge für diese Auswahl.")).toBeVisible();
+  await expect(page.getByText("Für diese Auswahl gibt es keine Einträge.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Filter zurücksetzen" })).toBeVisible();
 });
 
@@ -124,8 +124,8 @@ test("a store manager can pick only the own store, the store link presets the fi
   await page.goto(`/admin/next/audit/?storeId=${STORE_A}`);
   await expect(page.getByText("Filiale aktualisiert 1")).toBeVisible();
 
-  const options = await page.locator(".store-filters select").first().locator("option").allTextContents();
-  expect(options).toEqual(["Meine Filiale", "Linz"]);
+  const options = await page.getByRole("search", { name: /Filter/ }).locator("select").first().locator("option").allTextContents();
+  expect(options).toEqual(["Mein Store", "Linz"]);
   expect(queries[0]).toContain(`storeId=${STORE_A}`);
 });
 

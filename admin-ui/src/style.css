@@ -144,19 +144,6 @@ dd, .le-hint { text-wrap: pretty; }
 .setup-status-open { background: var(--info-surface); color: var(--info-text); }
 .setup-status-problem { background: var(--warning-surface); border-color: var(--warning-border); color: var(--warning-text); }
 @media (max-width: 530px) { .detail-form, .detail-facts { grid-template-columns: 1fr; } .detail-list li, .inline-action { align-items: stretch; flex-direction: column; } }
-.regions-page .region-workspace { display: grid; grid-template-columns: minmax(300px,1.2fr) minmax(280px,1fr); gap: var(--ind-space-1rem); }
-.regions-page .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--ind-radius-0-75rem); padding: var(--ind-space-1-2rem); }
-.regions-page .panel-header h3 { margin: 0 0 var(--ind-space-1rem); }
-.regions-page .filters { display: flex; gap: var(--ind-space-0-6rem); margin-bottom: var(--ind-space-1rem); }
-.regions-page .filters label, .regions-page .stack { display: grid; gap: var(--ind-space-0-35rem); }
-.regions-page input, .regions-page select, .regions-page textarea { min-height: 42px; border: 1px solid var(--border-input); border-radius: var(--ind-radius-0-5rem); padding: var(--ind-space-0-5rem); font: inherit; }
-.regions-page .filters input { width: 100%; }
-.regions-page .toolbar { margin-top: var(--ind-space-1rem); }
-.regions-page button.text-button { border: 0; text-decoration: underline; padding: var(--ind-space-0-25rem); }
-.regions-page .detail-list { display: grid; grid-template-columns: auto 1fr; gap: var(--ind-space-0-5rem) var(--ind-space-1rem); }
-.regions-page .detail-list dt { color: var(--text-muted); }
-.regions-page .detail-list dd { margin: 0; }
-@media (max-width: 780px) { .regions-page .region-workspace { grid-template-columns: 1fr; } }
 .beacons-page { display: grid; min-width: 0; gap: var(--ind-space-1rem); }
 .beacons-page .panel-header { display: flex; align-items: center; justify-content: space-between; gap: var(--ind-space-1rem); }
 .beacons-page .panel { min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--ind-radius-0-75rem); padding: var(--ind-space-1-2rem); }
@@ -189,9 +176,6 @@ dd, .le-hint { text-wrap: pretty; }
 @media (max-width: 680px) { .products-page .form-grid { grid-template-columns: 1fr; } .products-page .filters label { flex-basis: 100%; } }
 .categories-page { display: grid; gap: var(--ind-space-1rem); }
 .categories-page .category-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--ind-space-0-8rem); }
-.categories-page label { display: grid; gap: var(--ind-space-0-3rem); color: var(--text-muted); font-size: var(--ind-font-size-0-82rem); font-weight: 700; }
-.categories-page input { min-height: 42px; border: 1px solid var(--border-input); border-radius: var(--ind-radius-0-5rem); padding: var(--ind-space-0-55rem) var(--ind-space-0-65rem); color: var(--text); font: inherit; }
-.categories-page .category-search { max-width: 20rem; margin-bottom: var(--ind-space-1rem); }
 .catalog-import form { display: grid; gap: var(--ind-space-0-6rem); }
 .catalog-import textarea { width: 100%; min-height: 9rem; border: 1px solid var(--border-input); border-radius: var(--ind-radius-0-5rem); padding: var(--ind-space-0-65rem); color: var(--text); font: 0.9rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; resize: vertical; }
 .catalog-review { margin-top: var(--ind-space-1rem); }
@@ -336,7 +320,6 @@ dd, .le-hint { text-wrap: pretty; }
 .data-table .copy-id code, .copy-id code { white-space: nowrap; overflow-wrap: normal; font-size: var(--ind-font-size-0-85rem); color: var(--text-muted); }
 .content .copy-id .copy-id-button { min-height: 28px; min-width: 28px; padding: 0 var(--ind-space-0-25rem); flex: none; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-.access-page .region-workspace { grid-template-columns: minmax(0, 1fr); }
 @container (max-width: 1240px) { .data-table .col-xwide { display: none; } }
 .data-table td.cell-name { min-width: 9rem; }
 .products-page .data-table .row-actions { flex-wrap: wrap; min-width: 9rem; }
@@ -349,7 +332,6 @@ dd, .le-hint { text-wrap: pretty; }
 .page-intro > div:first-child { min-width: 0; overflow-wrap: anywhere; }
 .page-intro .form-actions, .page-intro .toolbar { flex-wrap: wrap; justify-content: flex-end; }
 .masthead .account { min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
-.regions-page .panel-header { display: flex; justify-content: space-between; align-items: center; gap: var(--ind-space-1rem); }
 .product-csv-import > p { margin: 0; }
 .product-csv-import .inline-action { flex-wrap: wrap; align-items: center; margin-top: 0; }
 .product-csv-import .inline-action label { min-width: 0; }
@@ -397,18 +379,16 @@ dd, .le-hint { text-wrap: pretty; }
 /* Narrow screens: single-column forms and 40 px touch targets. */
 @media (max-width: 900px) {
   .store-filters, .beacons-page .filters, .beacons-page .form-grid, .products-page .form-grid, .detail-form,
-  .categories-page .category-form, .regions-page .region-workspace, .recipe-filters, .recipe-form-grid, .recipe-item { grid-template-columns: minmax(0, 1fr); }
+  .categories-page .category-form, .recipe-form-grid, .recipe-item { grid-template-columns: minmax(0, 1fr); }
   .recipe-span-2, .recipe-product-search, .recipe-mapping-controls { grid-column: auto; }
-  .products-page .filters, .regions-page .filters, .readiness-controls { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+  .products-page .filters, .readiness-controls { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
   .products-page .filters label, .readiness-controls small { flex: none; }
-  .regions-page .stack { grid-template-columns: minmax(0, 1fr); }
   .readiness-controls input { width: 100%; }
-  .categories-page .category-search { max-width: none; }
   .content :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { min-height: 42px; max-width: 100%; }
   .content :is(input[type="checkbox"], input[type="radio"]) { width: 1.4rem; height: 1.4rem; flex: none; }
   .content label:has(> input:is([type="checkbox"], [type="radio"])) { display: flex; align-items: center; gap: var(--ind-space-0-5rem); min-height: 40px; }
   .content .check-hit { display: flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; }
-  .content .data-table .row-actions :is(button, select), .content .small-button, .content button.text-button { min-height: 40px; }
+  .content .data-table .row-actions :is(button, select), .content button.text-button { min-height: 40px; }
   .content .copy-id .copy-id-button { min-height: 40px; min-width: 40px; }
   .content :is(.section-heading, .warning-list, .detail-list, .readiness-links, .row-actions, .data-table td, .notice, .empty-state) a:not(.button),
   .content .legacy-editor-route-intro a { display: inline-flex; align-items: center; min-height: 40px; min-width: 40px; }
@@ -542,3 +522,74 @@ dd, .le-hint { text-wrap: pretty; }
   .filter-field, .filter-field-wide, .filter-field-narrow { flex: 1 1 100%; }
   .filter-bar-actions { margin-left: 0; }
 }
+
+/* ------------------------------------------------------------------------------------------------
+   Polish pass (round 2): one base for form controls, hover and active states, tables with aligned numbers,
+   stacked forms, secondary code text. Every selector here has low specificity so a page rule still wins.
+   ------------------------------------------------------------------------------------------------ */
+
+/* Form controls outside the editor share one base; pages only add layout. */
+:where(.content:not(.editor-content)) :where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="hidden"], [type="color"]), select, textarea) {
+  min-height: 42px; border: 1px solid var(--border-input); border-radius: var(--radius-control); background: var(--surface); color: var(--text);
+  padding: var(--ind-space-0-55rem) var(--space-control); font: inherit;
+}
+:where(.content:not(.editor-content)) :where(input, select, textarea):not(:disabled, [aria-invalid="true"]):hover { border-color: var(--border-strong); }
+:where(.content:not(.editor-content)) textarea { min-height: 5.5rem; resize: vertical; }
+
+/* A filter bar with one field (search only) does not stretch across the page. */
+.filter-bar > .filter-field:only-child { max-width: 24rem; }
+
+/* Buttons: hover and pressed feedback for every variant. */
+:where(.content:not(.editor-content)) button:not(.text-button, .primary, .danger):not(:disabled):hover { background: var(--surface-hover); border-color: var(--border-strong); }
+:where(.content:not(.editor-content)) button.primary:not(:disabled):hover { filter: brightness(.92); }
+:where(.content:not(.editor-content)) button.danger:not(:disabled):hover { background: color-mix(in srgb, var(--danger-text) 8%, var(--surface)); }
+:where(.content:not(.editor-content)) button:not(.text-button):not(:disabled):active, .button:active { filter: brightness(.86); }
+.button:not(.primary):hover { background: var(--surface-hover); filter: none; }
+.button.primary:hover { filter: brightness(.92); }
+.content:not(.editor-content) button:disabled { opacity: .6; }
+
+/* Alerts and status lines: a full text colour, no side stripe. The red or green border of .notice carries the box. */
+[role="alert"], [role="status"] { border-inline-start: 0; padding-inline-start: 0; }
+[role="alert"]:not(.notice, [class*="state"]) { color: var(--danger-text); font-weight: 600; }
+.stack > small[role="alert"] { margin-top: var(--ind-space-0-2rem); font-size: var(--ind-font-size-0-82rem); }
+
+/* Tables: cells centre on the row (34 px row buttons next to one line of text), numbers align on the right. */
+.data-table :is(th, td) { vertical-align: middle; }
+.data-table td { font-variant-numeric: tabular-nums; }
+.data-table :is(th, td).cell-num { text-align: right; white-space: nowrap; padding-right: var(--ind-space-1rem); }
+.data-table td.cell-actions { text-align: right; }
+.data-table td.cell-time { white-space: nowrap; color: var(--text-muted); }
+.data-table .cell-nowrap { white-space: nowrap; }
+.cell-muted, .section-count { color: var(--text-muted); font-size: var(--ind-font-size-0-85rem); }
+.section-count { font-variant-numeric: tabular-nums; }
+
+/* Paragraphs in a section sit on the section's own gap, not on browser margins. */
+.page-section > p { margin: 0; }
+
+/* Stacked forms (Zugänge, Regionen): label above control, hint and error right below the control. */
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ind-space-0-35rem); }
+.stack > :is(input, select, textarea) { width: 100%; min-width: 0; }
+.stack > label { margin-top: var(--ind-space-0-45rem); color: var(--text-muted); font-size: var(--ind-font-size-0-82rem); font-weight: 700; }
+.stack > label:first-child { margin-top: 0; }
+.stack > label span { font-weight: 400; }
+.stack > .toolbar { margin-top: var(--ind-space-0-75rem); }
+.category-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ind-space-0-8rem); align-items: end; }
+.category-form label { display: grid; gap: var(--ind-space-0-3rem); color: var(--text-muted); font-size: var(--ind-font-size-0-82rem); font-weight: 700; }
+.category-form .form-actions { grid-column: 1 / -1; }
+
+/* Help text under a section heading or control: muted, one reading width. */
+.help-text { margin: 0; max-width: 70ch; color: var(--text-muted); font-size: var(--ind-font-size-0-9rem); text-wrap: pretty; }
+.page > .help-text { margin-top: calc(var(--ind-space-0-3rem) * -1); }
+
+/* A backend code that is shown next to its German label stays readable but secondary. */
+.code-secondary { color: var(--text-muted); font-size: var(--ind-font-size-0-82rem); }
+.code-secondary code { font-family: var(--ind-font-family-mono); }
+
+/* Detail lists in a side column: label left, value right, one rhythm. */
+.page-split-side .detail-list { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--ind-space-0-45rem) var(--ind-space-1rem); margin: 0; }
+.page-split-side .detail-list dt { color: var(--text-muted); }
+.page-split-side .detail-list dd { margin: 0; }
+
+/* Audit log page: filter bar on one line, detail panel under the table. */
+.audit-page .field-error { margin: 0; }
+.audit-page .audit-detail { margin-top: 0; }
