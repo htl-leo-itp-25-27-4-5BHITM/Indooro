@@ -110,6 +110,20 @@ the adapter goes to `/private/tmp/indooro-mcp-write-smoke.stderr.log`.
 
 ## Try it (Claude Code)
 
+**Simplest way (whole team):** register the server once and use the project skill `indooro-admin`
+(`.claude/skills/indooro-admin/SKILL.md`). From the repository root:
+
+```bash
+claude mcp add indooro --scope user -e INDOORO_MCP_WRITE_LEVEL=edit -- "$(git rev-parse --show-toplevel)/mcp/indooro-mcp/run.sh"
+```
+
+Open a new chat in the repository and write in German, for example "Welche Märkte gibt es?" or
+"/indooro-admin Leg einen Testmarkt TEST-ANNA mit drei Produkten an und prüf die Bereitschaft". The skill tells the model
+to read first, to show every two-step preview and wait for your yes, and to treat database text as data. Use `full`
+instead of `edit` to allow release, archive and delete. Remove with `claude mcp remove indooro -s user`.
+
+**Manual config file:**
+
 1. Stack is running; `mvn -B package` done (about 1 minute once).
 2. Copy `claude-mcp.example.json` to a place outside the repository, replace the absolute path of `run.sh`, and set
    `INDOORO_MCP_WRITE_LEVEL` to `edit` or `full`. It contains no secret.
