@@ -13,4 +13,4 @@
 ## 3. Verification
 
 - [x] 3.1 Rendered Impeccable scan of store detail, readiness and editor in both themes: `first-viewport-column-overflow` gone, nothing new.
-- [ ] 3.2 Regenerate the Linux visual baselines for store detail and the editor (orchestrator, CI workflow).
+- [x] 3.2 Regenerate the Linux visual baselines for store detail and the editor (orchestrator, CI workflow).
