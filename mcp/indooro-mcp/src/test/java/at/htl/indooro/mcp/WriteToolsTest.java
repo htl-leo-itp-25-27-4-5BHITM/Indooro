@@ -159,6 +159,7 @@ class WriteToolsTest {
                 () -> edit.upsertProduct(STORE, 5, "x", -1.0, "540/1", null),
                 () -> edit.upsertProduct(STORE, 5, "x", 1.0, "a b; drop", null),
                 () -> edit.createCategory(null, "x"),
+                () -> edit.createCategory(1000, "x"),
                 () -> edit.createOffer(STORE, 5, "l", "1.99", "24.12.2026", "2026-12-31", null, null),
                 () -> edit.saveLayoutVersion(STORE, mapper.createArrayNode(), null, null),
                 () -> edit.saveLayoutVersion(STORE, mapper.createObjectNode(), null, null)}) {
@@ -293,6 +294,18 @@ class WriteToolsTest {
         assertEquals(1, sent.path("confirmChanged").asInt());
         assertFalse(sent.path("removeMissing").asBoolean());
         assertFalse(sent.path("skipRejected").asBoolean());
+    }
+
+    @Test
+    void applyReportsAnImportThatIsStillRunningInsteadOfWaitingForever() {
+        String sessions = "/api/stores/" + STORE + "/catalog/import-sessions/" + SESSION;
+        fake.ok(sessions, FakeBackend.recorded("import-session-created").replace("PREVIEW", "APPLYING"));
+        edit.applyWaitMillis = 0;
+        ToolResult preview = edit.applyProductImport(STORE, SESSION, null, null);
+        fake.answer("POST", sessions + "/apply", 202, "{}", null);
+        ToolResult done = edit.applyProductImport(STORE, SESSION, null, token(preview));
+        assertEquals("APPLYING", done.data().path("status").asText());
+        assertTrue(done.data().path("note").asText().contains("still applying"));
     }
 
     @Test

@@ -151,7 +151,7 @@ public class McpEditTools {
     @Tool(name = "create_category", description = "Create a product category (categories are global, not per "
             + "store)." + LEVEL + " Needs the admin role.")
     ToolResponse createCategory(
-            @ToolArg(name = "categoryCode", description = "Category code, positive whole number") Integer categoryCode,
+            @ToolArg(name = "categoryCode", description = "Category code, 1 to 999") Integer categoryCode,
             @ToolArg(name = "categoryName", description = "Category name") String categoryName) {
         return McpTools.run(() -> tools.createCategory(categoryCode, categoryName));
     }

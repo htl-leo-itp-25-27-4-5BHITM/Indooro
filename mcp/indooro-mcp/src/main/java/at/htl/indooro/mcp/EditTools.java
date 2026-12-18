@@ -194,12 +194,35 @@ public class EditTools {
                     body.put("skipRejected", skip);
                     body.put("confirmChanged", sessionState(storeId, session).path("summary").path("changed").asInt());
                     BackendClient.Written written = backend.applyImportSession(storeId, session, body);
-                    ObjectNode data = sessionState(storeId, session);
+                    ObjectNode data = awaitApply(storeId, session);
                     data.put("executed", true);
                     data.put("httpStatus", written.status());
-                    return new ToolResult("Import session " + session + " applied: status "
-                            + data.path("status").asText() + ".", data);
+                    boolean running = "APPLYING".equals(data.path("status").asText());
+                    if (running) {
+                        data.put("note", "The backend is still applying the session; read the store's products later "
+                                + "to see the result. Do not roll back or delete products until it has finished.");
+                    }
+                    return new ToolResult("Import session " + session + (running ? " is being applied: status "
+                            : " applied: status ") + data.path("status").asText() + ".", data);
                 });
+    }
+
+    /** How long {@code apply_product_import} waits for the backend to finish; the backend applies in the background. */
+    long applyWaitMillis = 30_000;
+
+    private ObjectNode awaitApply(UUID storeId, UUID session) {
+        long deadline = System.currentTimeMillis() + applyWaitMillis;
+        ObjectNode state = sessionState(storeId, session);
+        while ("APPLYING".equals(state.path("status").asText()) && System.currentTimeMillis() < deadline) {
+            try {
+                Thread.sleep(250);
+            } catch (InterruptedException exception) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+            state = sessionState(storeId, session);
+        }
+        return state;
     }
 
     public ToolResult discardProductImport(String store, String sessionId) {
@@ -393,7 +416,7 @@ public class EditTools {
 
     public ToolResult createCategory(Integer categoryCode, String categoryName) {
         ctx.require("create_category");
-        int code = WriteContext.positive("categoryCode", categoryCode);
+        int code = categoryCode(categoryCode);
         return ctx.logged("create_category", "execute", "category:" + code, () -> {
             ObjectNode body = categoryBody(code, categoryName);
             backend.createCategory(body);
@@ -407,7 +430,7 @@ public class EditTools {
 
     public ToolResult updateCategory(Integer categoryCode, String categoryName) {
         ctx.require("update_category");
-        int code = WriteContext.positive("categoryCode", categoryCode);
+        int code = categoryCode(categoryCode);
         return ctx.logged("update_category", "execute", "category:" + code, () -> {
             backend.category(code); // 404 when it does not exist: update never creates
             backend.updateCategory(code, categoryBody(code, categoryName));
@@ -416,6 +439,14 @@ public class EditTools {
             data.put("categoryCode", code);
             return new ToolResult("Category " + code + " renamed.", data);
         });
+    }
+
+    /** The backend accepts category codes 1 to 999. */
+    private static int categoryCode(Integer value) {
+        if (value == null || value < 1 || value > 999) {
+            throw new BackendException(400, "categoryCode must be a whole number from 1 to 999.");
+        }
+        return value;
     }
 
     private ObjectNode categoryBody(int code, String name) {

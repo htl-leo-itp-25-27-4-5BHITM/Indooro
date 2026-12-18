@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -21,6 +22,7 @@ import java.util.stream.Collectors;
 public class BackendClient {
 
     private static final Pattern ERROR_CODE = Pattern.compile("[A-Z][A-Z0-9_]{1,59}");
+    private static final Pattern DETAIL_CODE = Pattern.compile("^([A-Z][A-Z0-9_]{3,59}): ");
 
     private final Settings settings;
     private final TokenProvider tokens;
@@ -296,10 +298,23 @@ public class BackendClient {
         };
     }
 
+    /**
+     * The backend's plain codes: {@code code} (such as CONFLICT) and, for import conflicts, the code the detail text
+     * starts with (such as REJECTED_ROWS_PRESENT). Only text of the shape of a code is passed on.
+     */
     private String code(String body) {
         try {
-            String code = mapper.readTree(body).path("code").asText("");
-            return ERROR_CODE.matcher(code).matches() ? " Backend code: " + code + "." : "";
+            JsonNode node = mapper.readTree(body);
+            String code = node.path("code").asText("");
+            StringBuilder out = new StringBuilder();
+            if (ERROR_CODE.matcher(code).matches()) {
+                out.append(" Backend code: ").append(code).append('.');
+            }
+            Matcher lead = DETAIL_CODE.matcher(node.path("detail").asText(""));
+            if (lead.find()) {
+                out.append(" Reason code: ").append(lead.group(1)).append('.');
+            }
+            return out.toString();
         } catch (JsonProcessingException exception) {
             return "";
         }
