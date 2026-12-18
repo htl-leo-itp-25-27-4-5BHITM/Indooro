@@ -13,6 +13,7 @@ import at.htl.admin.service.ErrorLogService;
 import at.htl.service.CatalogStoreResolver;
 import at.htl.service.CatalogStoreResolver.CatalogStoreException;
 import at.htl.service.CatalogStoreResolver.ResolvedStore;
+import at.htl.service.OpenSearchService;
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.io.IOException;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -53,6 +55,7 @@ class CatalogImportSessionResourceTest {
     @InjectMock AdminAccessService access;
     @InjectMock CatalogStoreResolver storeResolver;
     @InjectMock ErrorLogService errorLogService;
+    @InjectMock OpenSearchService openSearchService;
 
     @BeforeEach
     void stubStore() {
@@ -180,6 +183,35 @@ class CatalogImportSessionResourceTest {
                 .statusCode(202)
                 .header("Location", endsWith(BASE + "/6f1c2a5e-0000-4000-8000-0000000000c1"))
                 .body("status", equalTo("APPLYING"));
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void applyIs409AndWritesNothingWhileLegacyDocumentsExist() throws IOException {
+        when(openSearchService.countLegacyProducts()).thenReturn(153L);
+        post(BASE + "/6f1c2a5e-0000-4000-8000-0000000000c1/apply", "{}")
+                .statusCode(409)
+                .body("error", equalTo("Legacy products without storeCode still exist (153). "
+                        + "Run the catalog migration (docs/pilot-readiness/operations/CATALOG_MIGRATION.md) "
+                        + "before writing store-scoped products."));
+        verify(service, never()).apply(any(), any(), any(), any());
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void applyIsRejectedWhenLegacyDocumentsCannotBeCounted() throws IOException {
+        when(openSearchService.countLegacyProducts()).thenThrow(new IOException("down"));
+        post(BASE + "/6f1c2a5e-0000-4000-8000-0000000000c1/apply", "{}").statusCode(500);
+        verify(service, never()).apply(any(), any(), any(), any());
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void previewIsNotBlockedByLegacyDocuments() throws IOException {
+        when(openSearchService.countLegacyProducts()).thenReturn(153L);
+        when(service.create(any(), any(), any(), any()))
+                .thenReturn(new CatalogImportService.Outcome(session(SessionStatus.OPEN), false));
+        post(BASE, BODY).statusCode(201);
     }
 
     @Test

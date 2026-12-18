@@ -56,7 +56,7 @@
   .editor-fit .le-canvas{flex:1 1 0;height:0;min-height:0}
   .editor-fit .le-canvas-toolbar,.editor-fit .le-canvas-footer{flex:none;padding:var(--ind-space-6px) var(--ind-space-10px);gap:var(--ind-space-8px);min-height:38px}
   .editor-fit .le-canvas-footer span{min-width:0}
-  .editor-fit .le-canvas-footer{height:46px;overflow:hidden;font-size:var(--ind-font-size-11px);line-height:1.35}
+  .editor-fit .le-canvas-footer{height:46px;overflow:hidden;font-size:var(--ind-font-size-12px);line-height:1.35}
   /* Status messages float over the canvas so that showing one never resizes (and refits) the drawing area. */
   .editor-fit .le-message{position:absolute;z-index:var(--ind-z-index-level-2);left:50%;bottom:56px;transform:translateX(-50%);width:max-content;max-width:min(560px,80%);padding:var(--ind-space-9px) var(--ind-space-16px);border:1px solid var(--ind-color-admin-editor-message-border);border-radius:var(--ind-radius-10px);box-shadow:var(--ind-shadow-editor-message);pointer-events:none}
 }
