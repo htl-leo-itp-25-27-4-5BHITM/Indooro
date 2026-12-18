@@ -1,7 +1,7 @@
 # ui-quality Specification
 
 ## Purpose
-TBD - created by archiving change add-ui-quality-gates. Update Purpose after archive.
+Defines the shared design tokens (`design-tokens/tokens.json`, generators `design-tokens/build.mjs` and `design-tokens/build-swift.mjs`) and how web surfaces and the iOS app consume them. The visual-regression and accessibility gates of the web surfaces are specified in `admin-platform-management` and `customer-web-experience`; the iOS accessibility audit is not specified (see `docs/guides/ui-quality-gates.md`).
 ## Requirements
 ### Requirement: Shared design tokens have one typed source
 The repository SHALL maintain `design-tokens/tokens.json` as the shared W3C Design Tokens Community Group (DTCG) format source using `$type` and `$value` for color, typography, spacing and radius values consumed by web and iOS. Token aliases SHALL resolve deterministically; invalid values, unresolved references and alias cycles SHALL fail generation. Platform-specific semantic tokens SHALL explicitly preserve existing differences where one shared value would change the appearance.
@@ -16,6 +16,8 @@ The repository SHALL maintain `design-tokens/tokens.json` as the shared W3C Desi
 
 ### Requirement: Web applications consume generated CSS tokens
 A deterministic generator SHALL produce CSS custom properties from `design-tokens/tokens.json` for `admin-ui`, `pilot-showcase`, customer web and landing. Web builds and static serving SHALL include those generated properties, and migrated shared design values SHALL use them. Generated files SHALL be committed with a generated-file marker and reproducible regeneration command. CI SHALL regenerate into temporary outputs and fail if committed outputs differ, including when the token source or generator changes.
+
+> **Status 2026-12-12 — PARTLY MET:** `admin-ui`, `pilot-showcase`, `/customer/` and the backend landing page `index.html` consume the tokens. The legacy admin CSS (`admin/app.css`) and the GitHub Pages landing `docs/index.html` with `docs/style.css` do not. Tracked: none.
 
 #### Scenario: Generated CSS is stale
 - **GIVEN** tokens or generation logic changed without updating committed CSS
@@ -36,4 +38,16 @@ Token adoption SHALL be a pure refactor preserving existing appearance and Germa
 - **GIVEN** approved screenshots captured before token migration
 - **WHEN** generated token adoption changes a color, dimension or typography in the matching capture
 - **THEN** the conversion or consumer mapping is corrected before acceptance and the baseline is not updated to accept the drift
+
+### Requirement: The editor canvas follows the colour theme
+In the dark theme the layout editor SHALL draw its plan sheet, grid, element outlines, selection and analysis overlays with theme tokens that have dark values, so that the plan sheet is not white. Element shapes and selection SHALL keep a contrast of at least 3:1 against the plan sheet and element labels SHALL keep at least 4.5:1 against the element fill in both themes. Export and print output SHALL stay light.
+
+#### Scenario: Operator opens the editor in the dark theme
+- **GIVEN** the dark theme
+- **WHEN** the operator opens a layout with shelves, walls, a QR anchor and beacons
+- **THEN** the plan sheet uses the dark sheet token, every element is distinguishable from the sheet by fill or outline at 3:1, and every label reaches 4.5:1 on its fill
+
+#### Scenario: Operator switches to the light theme
+- **WHEN** the operator selects "Hell"
+- **THEN** the plan sheet is white again
 

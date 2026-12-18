@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { answerConfirms } from "./support/confirm";
 
 test("store editor Back protects an unsaved edit and returns to that store detail", async ({ page }) => {
   const document = {
@@ -25,15 +26,15 @@ test("store editor Back protects an unsaved edit and returns to that store detai
 
   await page.goto("/admin/next/editor/?storeId=store-1&layoutId=active-1");
   await expect(page.getByRole("heading", { name: "Layout Editor" })).toBeVisible();
-  await page.getByRole("textbox", { name: "Filialname" }).fill("Unsaved Back target");
+  await page.getByRole("textbox", { name: "Store-Name" }).fill("Unsaved Back target");
   await expect(page.getByText("Ungespeicherte Änderungen")).toBeVisible();
 
-  page.once("dialog", (dialog) => dialog.dismiss());
+  answerConfirms(page, "dismiss", { times: 1 });
   await page.getByRole("button", { name: "Zurück", exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/next\/editor\/\?storeId=store-1/);
-  await expect(page.getByRole("textbox", { name: "Filialname" })).toHaveValue("Unsaved Back target");
+  await expect(page.getByRole("textbox", { name: "Store-Name" })).toHaveValue("Unsaved Back target");
 
-  page.once("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Zurück", exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/next\/stores\/detail\/\?storeId=store-1$/);
   expect(writes).toBe(0);

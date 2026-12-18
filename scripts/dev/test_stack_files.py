@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static checks for the local dev stack (docker-compose.dev.yml, scripts/dev/stack.sh, docs/dev/LOCAL_STACK.md).
+"""Static checks for the local dev stack (docker-compose.dev.yml, scripts/dev/stack.sh, docs/guides/LOCAL_STACK.md).
 
 Standard library only, no Docker needed (the optional compose check is skipped without docker).
 Run from the repository root:  python3 -m unittest scripts.dev.test_stack_files -v
@@ -15,7 +15,7 @@ import unittest
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 COMPOSE_DEV = os.path.join(ROOT, "docker-compose.dev.yml")
 STACK_SH = os.path.join(ROOT, "scripts", "dev", "stack.sh")
-DOC = os.path.join(ROOT, "docs", "dev", "LOCAL_STACK.md")
+DOC = os.path.join(ROOT, "docs", "guides", "LOCAL_STACK.md")
 ENV_EXAMPLE = os.path.join(ROOT, ".env.example")
 
 SENSITIVE_ASSIGN = re.compile(r"\b[A-Za-z_]*(PASSWORD|SECRET|TOKEN)[A-Za-z_]*\s*[:=]\s*(?P<value>.*)$")
@@ -87,7 +87,7 @@ class ComposeOverride(unittest.TestCase):
     def test_compose_config_valid(self):
         dummy = {name: "dummy-value" for name in (
             "KC_BOOTSTRAP_ADMIN_PASSWORD", "KC_ADMIN_WEB_CLIENT_SECRET", "KC_DEMO_ADMIN_PASSWORD",
-            "KC_DEMO_REGION_PASSWORD", "KC_DEMO_STORE_PASSWORD", "DB_PASSWORD")}
+            "KC_DEMO_REGION_PASSWORD", "KC_DEMO_STORE_PASSWORD", "KC_DEMO_VIEWER_PASSWORD", "DB_PASSWORD")}
         result = subprocess.run(
             ["docker", "compose", "-p", "indooro-dev", "-f", "docker-compose.yml", "-f", "docker-compose.dev.yml",
              "config", "-q"], cwd=ROOT, env=clean_env(**dummy), capture_output=True, text=True)
@@ -100,7 +100,7 @@ class ComposeOverride(unittest.TestCase):
         """Scenario 'Base compose file still works alone': docker compose config -q with only docker-compose.yml."""
         dummy = {name: "dummy-value" for name in (
             "KC_BOOTSTRAP_ADMIN_PASSWORD", "KC_ADMIN_WEB_CLIENT_SECRET", "KC_DEMO_ADMIN_PASSWORD",
-            "KC_DEMO_REGION_PASSWORD", "KC_DEMO_STORE_PASSWORD")}
+            "KC_DEMO_REGION_PASSWORD", "KC_DEMO_STORE_PASSWORD", "KC_DEMO_VIEWER_PASSWORD")}
         result = subprocess.run(
             ["docker", "compose", "-f", "docker-compose.yml", "config", "-q"],
             cwd=ROOT, env=clean_env(**dummy), capture_output=True, text=True)

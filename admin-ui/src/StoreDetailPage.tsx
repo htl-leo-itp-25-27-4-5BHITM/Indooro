@@ -1,11 +1,16 @@
 import { EmptyState } from "./EmptyState";
-import { ErrorState, describeError, LoadingState } from "./PageState";
+import { ErrorState, describeError, formatDateTime, LoadingState } from "./PageState";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiClientError, type ApiClient } from "./api/client";
-import { canManageOffers, canManageStore, canWrite, isStoreScoped, type CurrentUser } from "./routes";
-import { READINESS_PROFILE_OPTIONS, profileLabel } from "./readiness";
+import { canManageOffers, canManageStore, canViewAuditLog, canWrite, isStoreScoped, type CurrentUser } from "./routes";
+import { READINESS_PROFILE_OPTIONS, profileLabel } from "./readinessProfile";
+import { actionLabel, entityTypeLabel } from "./auditLabels";
 import { errorId, fieldProps, focusFirstInvalid } from "./formErrors";
 import { StoreSetupSection } from "./StoreSetupSection";
+import { PageHeader } from "./PageHeader";
+import { confirmThen } from "./ConfirmDialog";
+import type { ReadinessReport } from "./api/readiness";
+import { beaconView, releaseBlockers, releaseConfirmText } from "./storeRelease";
 
 interface Region { id: string; code: string; name: string }
 interface StoreDetail {
@@ -21,11 +26,7 @@ interface StoreData { store: StoreDetail; regions: Region[]; beacons: BeaconAssi
 
 const LAYOUT_STATUS_TEXT: Record<string, string> = { DRAFT: "Entwurf", ACTIVE: "Aktiv", ARCHIVED: "Archiviert" };
 
-function formattedDate(value?: string | null): string {
-  if (!value) return "–";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "–" : date.toLocaleString("de-AT");
-}
+const formattedDate = (value?: string | null): string => formatDateTime(value);
 
 export function StoreDetailPage({ api, user }: { api: ApiClient; user: CurrentUser }) {
   const storeId = new URLSearchParams(window.location.search).get("storeId");
@@ -40,6 +41,10 @@ export function StoreDetailPage({ api, user }: { api: ApiClient; user: CurrentUs
   const [editing, setEditing] = useState(() => new URLSearchParams(window.location.search).get("edit") === "1");
   const [revision, setRevision] = useState(0);
   const [selectedBeacon, setSelectedBeacon] = useState("");
+  const [allHistory, setAllHistory] = useState(false);
+  const [allBeacons, setAllBeacons] = useState(false);
+  // The checklist loads the readiness report anyway; the release control reads the blocking count from it.
+  const [readiness, setReadiness] = useState<ReadinessReport | null>(null);
   const form = useRef<HTMLFormElement>(null);
   const hasErrors = Object.keys(fieldErrors).length > 0;
   // Only the step from no errors to errors moves focus, so later re-renders leave the user's focus alone.
@@ -124,20 +129,46 @@ export function StoreDetailPage({ api, user }: { api: ApiClient; user: CurrentUs
   // A server that predates the release gate omits the field; those stores are visible.
   const released = store.released ?? true;
 
-  return <div className="store-detail-page">
-    <div className="page-intro"><div><p className="eyebrow">{store.region.code} · {store.storeCode}</p><h1>{store.name}</h1><p>{store.street}, {store.zipCode} {store.city} · {store.status === "ACTIVE" ? "Aktiv" : "Archiviert"}</p></div><div className="form-actions"><a className="button" href={`/admin/next/stores/readiness/?storeId=${encodeURIComponent(store.id)}`}>Pilot-Bereitschaft</a>{canManageOffers(user.role) && <a className="button" href={`/admin/next/stores/offers/?storeId=${encodeURIComponent(store.id)}`}>Angebote</a>}<a className="button" href={`/admin/next/stores/anchors/?storeId=${encodeURIComponent(store.id)}`}>QR-Codes drucken</a><a className="button" href="/admin/next/stores/">Zur Store-Liste</a></div></div>
+  // Editor and viewer cannot open the audit page (403), so they expand the full list here instead of following a link.
+  const auditLink = canViewAuditLog(user.role);
+  const history = !auditLink && allHistory ? audit : audit.slice(0, 5);
+  const storeQuery = encodeURIComponent(store.id);
+  const blockers = releaseBlockers(readiness);
+  const { shown: shownBeacons, collapsible } = beaconView(beacons, allBeacons);
+
+  return <div className="page store-detail-page">
+    <PageHeader title={store.name}
+      meta={<><span>{store.region.code} · {store.storeCode}</span><span className={`status-pill ${store.status === "ACTIVE" ? "ready" : "missing"}`}>{store.status === "ACTIVE" ? "Aktiv" : "Archiviert"}</span></>}
+      actions={<><a className="button" href={`/admin/next/stores/readiness/?storeId=${storeQuery}`}>Pilot-Bereitschaft</a>{canManageOffers(user.role) && <a className="button" href={`/admin/next/stores/offers/?storeId=${storeQuery}`}>Angebote</a>}<a className="button" href={`/admin/next/stores/anchors/?storeId=${storeQuery}`}>QR-Codes drucken</a></>} />
     {created && !notice && <p className="notice success-state" role="status">Store „{store.name}“ wurde angelegt.</p>}
     {notice && <p className="notice success-state" role="status">{notice}</p>}
     {mutationError && <div className="notice error-state" role="alert"><strong>Änderung nicht gespeichert</strong><p>{mutationError}</p></div>}
-    <StoreSetupSection api={api} user={user} store={store} refreshKey={revision} />
-    {store.status === "ACTIVE" && <section className="notice detail-section" aria-labelledby="release-title"><div className="section-heading"><h3 id="release-title">Kundenansicht</h3><span className={`status-pill ${released ? "ready" : "missing"}`}>{released ? "Freigegeben" : "Nicht freigegeben"}</span></div>
-      <p>{released ? "Kunden sehen diesen Markt in der Marktliste der App und der Kundenseite." : "Dieser Markt ist für Kunden noch nicht sichtbar. Geben Sie ihn frei, sobald Layout, Beacons und Produkte stehen (siehe Pilot-Bereitschaft)."}</p>
-      {user.role === "admin" ? (released
-        ? <button className="button" disabled={busy} onClick={() => { if (window.confirm(`Freigabe für ${store.name} zurücknehmen? Der Markt verschwindet aus der Marktliste der Kunden.`)) void mutate(() => api.request(`${path}/withdraw`, { method: "PATCH" }), "Freigabe zurückgenommen."); }}>Freigabe zurücknehmen</button>
-        : <button className="button primary" disabled={busy} onClick={() => { if (window.confirm(`${store.name} für Kunden freigeben? Der Markt erscheint sofort in der Marktliste.`)) void mutate(() => api.request(`${path}/release`, { method: "PATCH" }), "Store für Kunden freigegeben."); }}>Für Kunden freigeben</button>)
-        : <small>Nur ein Administrator kann einen Markt freigeben oder zurücknehmen.</small>}
-    </section>}
-    <section className="notice detail-section" aria-labelledby="store-data-title"><div className="section-heading"><h3 id="store-data-title">Stammdaten</h3>{canEditStore && store.status === "ACTIVE" && !editing && <button className="button" onClick={() => setEditing(true)}>Bearbeiten</button>}</div>
+    <div className="page-split">
+      <div className="page-split-main">
+        <StoreSetupSection api={api} user={user} store={store} refreshKey={revision} onReadiness={setReadiness} />
+        <section className="page-section" aria-labelledby="beacons-title"><div className="page-section-heading"><h2 id="beacons-title">Beacons ({beacons.length})</h2>
+          {canAssign && <div className="inline-action"><label>Freien Beacon zuordnen<select value={selectedBeacon} onChange={(event) => setSelectedBeacon(event.target.value)}><option value="">Beacon wählen</option>{free.map((beacon) => <option key={beacon.id} value={beacon.id}>{beacon.beaconCode} · {beacon.identityKey}</option>)}</select></label><button className="button primary" disabled={busy || !selectedBeacon} onClick={() => void mutate(() => api.post(`/api/beacons/${encodeURIComponent(selectedBeacon)}/assign`, { storeId: store.id }), "Beacon zugeordnet.")}>Zuordnen</button></div>}</div>
+          {beacons.length ? <><div className="data-table"><div className="table-scroll"><table><thead><tr><th>Beacon</th><th>Identität</th><th className="col-mid">Zugeordnet am</th>{canChangeBeacons && <th data-row-actions>Aktionen</th>}</tr></thead><tbody>{shownBeacons.map((beacon) => <tr key={beacon.beaconId}><td data-label="Beacon"><strong>{beacon.beaconCode}</strong></td><td className="long-id" data-label="Identität">{beacon.identityKey}</td><td className="col-mid" data-label="Zugeordnet am">{formattedDate(beacon.assignedAt)}</td>{canChangeBeacons && <td data-label="Aktionen" data-actions><div className="row-actions"><span className="row-primary"><button disabled={busy} onClick={() => { void confirmThen(`Beacon ${beacon.beaconCode} freigeben?`, "Freigeben", () => mutate(() => api.post(`/api/beacons/${encodeURIComponent(beacon.beaconId)}/release`, {}), "Beacon freigegeben.")); }}>Freigeben</button></span></div></td>}</tr>)}</tbody></table></div></div>{collapsible && <button type="button" className="button" aria-expanded={allBeacons} onClick={() => setAllBeacons((value) => !value)}>{allBeacons ? "Weniger anzeigen" : `Alle ${beacons.length} Beacons anzeigen`}</button>}</>
+            : <EmptyState action={<a className="button primary" href={`/admin/next/beacons/?storeId=${storeQuery}`}>Beacons verwalten</a>}>Keine Beacons zugeordnet.</EmptyState>}
+        </section>
+        <section className="page-section" aria-labelledby="audit-title"><div className="page-section-heading"><h2 id="audit-title">Änderungsverlauf</h2>{auditLink ? <a className="button" href={`/admin/next/audit/?storeId=${storeQuery}`}>Alle Änderungen</a> : audit.length > 5 && <button type="button" className="button" aria-expanded={allHistory} onClick={() => setAllHistory((value) => !value)}>{allHistory ? "Weniger anzeigen" : `Alle anzeigen (${audit.length})`}</button>}</div>{history.length ? <ul className="detail-list">{history.map((entry) => <li key={entry.id}><span><strong>{entry.summary || "Änderung"}</strong><small>{[entry.entityType && entityTypeLabel(entry.entityType), actionLabel(entry.action), entry.actorLabel || entry.actorRole || "System"].filter(Boolean).join(" · ")}</small></span><time dateTime={entry.createdAt}>{formattedDate(entry.createdAt)}</time></li>)}</ul> : <EmptyState action={<button type="button" className="button primary" onClick={() => setRevision((value) => value + 1)}>Erneut prüfen</button>}>Keine Änderungen protokolliert.</EmptyState>}</section>
+      </div>
+      <div className="page-split-side">
+        {store.status === "ACTIVE" && <section className="page-section" aria-labelledby="release-title"><div className="page-section-heading"><h2 id="release-title">Kundenansicht</h2><span className={`status-pill ${released ? "ready" : "missing"}`}>{released ? "Freigegeben" : "Nicht freigegeben"}</span></div>
+          <p>{released ? "Kunden sehen diesen Store in der Store-Liste der App und der Kundenseite." : "Dieser Store ist für Kunden noch nicht sichtbar. Geben Sie ihn frei, sobald Layout, Beacons und Produkte stehen (siehe Pilot-Bereitschaft)."}</p>
+          {user.role === "admin" ? (released
+            ? <button className="button" disabled={busy} onClick={() => { void confirmThen(`Freigabe für ${store.name} zurücknehmen? Der Store verschwindet aus der Store-Liste der Kunden.`, "Zurücknehmen", () => mutate(() => api.request(`${path}/withdraw`, { method: "PATCH" }), "Freigabe zurückgenommen.")); }}>Freigabe zurücknehmen</button>
+            : <>
+              {blockers && <p className="release-warning" id="release-warning"><strong>Blockierende Befunde in der Pilot-Bereitschaft: {blockers.blockingCount}</strong>Die Freigabe bleibt möglich. <a href={`/admin/next/stores/readiness/?storeId=${storeQuery}`}>Zur Pilot-Bereitschaft</a></p>}
+              <button className={`button ${blockers ? "warning" : "primary"}`} aria-describedby={blockers ? "release-warning" : undefined} disabled={busy} onClick={() => { void confirmThen(releaseConfirmText(store.name, blockers), "Freigeben", () => mutate(() => api.request(`${path}/release`, { method: "PATCH" }), "Store für Kunden freigegeben."), false); }}>Für Kunden freigeben</button>
+            </>)
+            : <small>Nur ein Administrator kann einen Store freigeben oder zurücknehmen.</small>}
+        </section>}
+        <section className="page-section" aria-labelledby="layouts-title"><div className="page-section-heading"><h2 id="layouts-title">Layout-Versionen</h2><a className="button" href={`/admin/next/editor/?storeId=${storeQuery}`}>Layout Editor öffnen</a></div>
+          <p>{store.activeLayout ? `Aktiv: Version ${store.activeLayout.versionNo}` : "Noch kein aktives Layout. Ein Entwurf kann im Editor angelegt werden."}</p>
+          {versions.length > 0 && <ul className="detail-list">{versions.map((version) => <li key={version.layoutId}><span><strong>v{version.versionNo} · {version.layoutName || "Layout"} · {LAYOUT_STATUS_TEXT[version.status] ?? version.status}</strong><small>Erstellt am {formattedDate(version.createdAt)}{version.activatedAt ? ` · Aktiviert am ${formattedDate(version.activatedAt)}` : ""}</small></span><a href={`/admin/next/editor/?storeId=${storeQuery}&layoutId=${encodeURIComponent(version.layoutId)}`}>Im Editor öffnen</a></li>)}</ul>}
+        </section>
+        <section className="page-section" aria-labelledby="store-data-title"><div className="page-section-heading"><h2 id="store-data-title">Stammdaten</h2>{canEditStore && store.status === "ACTIVE" && !editing && <button className="button" onClick={() => setEditing(true)}>Bearbeiten</button>}</div>
       {editing && canEditStore && store.status === "ACTIVE" ? <form ref={form} key={store.id} className="detail-form" onSubmit={submit}>
         <label>Region<select name="regionId" {...fieldProps("store-edit", "regionId", fieldErrors)} defaultValue={store.region.id} required disabled={user.role !== "admin"}>{regions.map((region) => <option key={region.id} value={region.id}>{region.code} · {region.name}</option>)}</select>{user.role !== "admin" && <input type="hidden" name="regionId" value={store.region.id} />}{fieldErrors.regionId && <small id={errorId("store-edit", "regionId")}>{fieldErrors.regionId.join(" ")}</small>}</label>
         {([ ["storeCode", "Store-Code", store.storeCode, 50], ["name", "Name", store.name, 150], ["street", "Straße", store.street, 150], ["zipCode", "PLZ", store.zipCode, 20], ["city", "Ort", store.city, 100], ["country", "Land", store.country, 100] ] as const).map(([name, label, value, max]) => <label key={name}>{label}<input name={name} {...fieldProps("store-edit", name, fieldErrors)} defaultValue={value} maxLength={max} required />{fieldErrors[name] && <small id={errorId("store-edit", name)}>{fieldErrors[name].join(" ")}</small>}</label>)}
@@ -145,17 +176,10 @@ export function StoreDetailPage({ api, user }: { api: ApiClient; user: CurrentUs
         {user.role === "admin" && <label>Abdeckungsprofil<select name="readinessProfile" defaultValue={store.readinessProfile ?? "market"}>{READINESS_PROFILE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select><small>Bestimmt die Abdeckungsregel der Pilot-Bereitschaft.</small></label>}
         <label className="full">Notizen<textarea name="notes" rows={3} maxLength={2000} defaultValue={store.notes ?? ""} /></label>
         <div className="form-actions"><button className="button primary" type="submit" disabled={busy}>{busy ? "Speichert …" : "Speichern"}</button><button className="button" type="button" onClick={() => { leaveEditing(); setMutationError(null); }}>Abbrechen</button></div>
-      </form> : <dl className="detail-facts"><div><dt>Region</dt><dd>{store.region.name}</dd></div><div><dt>Land</dt><dd>{store.country}</dd></div><div><dt>Koordinaten</dt><dd>{store.latitude == null || store.longitude == null ? "Nicht gesetzt" : `${store.latitude}, ${store.longitude}`}</dd></div><div><dt>Abdeckungsprofil</dt><dd>{profileLabel(store.readinessProfile ?? "market")}</dd></div><div><dt>Notizen</dt><dd>{store.notes || "–"}</dd></div></dl>}
-    </section>
-    <section className="notice detail-section" aria-labelledby="beacons-title"><div className="section-heading"><h3 id="beacons-title">Beacons ({beacons.length})</h3></div>
-      {beacons.length ? <ul className="detail-list">{beacons.map((beacon) => <li key={beacon.beaconId}><span><strong>{beacon.beaconCode}</strong><small className="long-id">{beacon.identityKey} · Zugeordnet am {formattedDate(beacon.assignedAt)}</small></span>{canChangeBeacons && <button className="button" disabled={busy} onClick={() => { if (window.confirm(`Beacon ${beacon.beaconCode} freigeben?`)) void mutate(() => api.post(`/api/beacons/${encodeURIComponent(beacon.beaconId)}/release`, {}), "Beacon freigegeben."); }}>Freigeben</button>}</li>)}</ul> : <EmptyState action={<a className="button primary" href={`/admin/next/beacons/?storeId=${encodeURIComponent(store.id)}`}>Beacons verwalten</a>}>Keine Beacons zugeordnet.</EmptyState>}
-      {canAssign && <div className="inline-action"><label>Freien Beacon zuordnen<select value={selectedBeacon} onChange={(event) => setSelectedBeacon(event.target.value)}><option value="">Beacon wählen</option>{free.map((beacon) => <option key={beacon.id} value={beacon.id}>{beacon.beaconCode} · {beacon.identityKey}</option>)}</select></label><button className="button primary" disabled={busy || !selectedBeacon} onClick={() => void mutate(() => api.post(`/api/beacons/${encodeURIComponent(selectedBeacon)}/assign`, { storeId: store.id }), "Beacon zugeordnet.")}>Zuordnen</button></div>}
-    </section>
-    <section className="notice detail-section" aria-labelledby="layouts-title"><div className="section-heading"><h3 id="layouts-title">Layout-Versionen</h3><a className="button" href={`/admin/next/editor/?storeId=${encodeURIComponent(store.id)}`}>Layout Editor öffnen</a></div>
-      <p>{store.activeLayout ? `Aktiv: Version ${store.activeLayout.versionNo}` : "Noch kein aktives Layout. Ein Entwurf kann im Editor angelegt werden."}</p>
-      {versions.length > 0 && <ul className="detail-list">{versions.map((version) => <li key={version.layoutId}><span><strong>v{version.versionNo} · {version.layoutName || "Layout"} · {LAYOUT_STATUS_TEXT[version.status] ?? version.status}</strong><small>Erstellt am {formattedDate(version.createdAt)}{version.activatedAt ? ` · Aktiviert am ${formattedDate(version.activatedAt)}` : ""}</small></span><a href={`/admin/next/editor/?storeId=${encodeURIComponent(store.id)}&layoutId=${encodeURIComponent(version.layoutId)}`}>Im Editor öffnen</a></li>)}</ul>}
-    </section>
-    <section className="notice detail-section" aria-labelledby="audit-title"><div className="section-heading audit-heading"><h3 id="audit-title">Änderungsverlauf</h3><a className="button" href={`/admin/next/audit/?storeId=${encodeURIComponent(store.id)}`}>Alle Änderungen</a></div>{audit.length ? <ul className="detail-list">{audit.map((entry) => <li key={entry.id}><span><strong>{entry.summary || "Änderung"}</strong><small>{[entry.entityType, entry.action, entry.actorLabel || entry.actorRole || "System"].filter(Boolean).join(" · ")}</small></span><time dateTime={entry.createdAt}>{formattedDate(entry.createdAt)}</time></li>)}</ul> : <EmptyState action={<button type="button" className="button primary" onClick={() => setRevision((value) => value + 1)}>Erneut prüfen</button>}>Keine Änderungen protokolliert.</EmptyState>}</section>
-    {canArchive && <section className="notice detail-section"><h3>Store archivieren</h3><p>Beim Archivieren werden alle Beacon-Zuordnungen freigegeben.</p><button className="button danger-button" disabled={busy} onClick={() => { if (window.confirm(`Store ${store.name} archivieren und Beacons freigeben?`)) void mutate(() => api.request(`${path}/archive`, { method: "PATCH" }), "Store archiviert."); }}>Archivieren</button></section>}
+      </form> : <dl className="detail-facts"><div className="facts-wide"><dt>Adresse</dt><dd>{store.street}, {store.zipCode} {store.city}</dd></div><div><dt>Region</dt><dd>{store.region.name}</dd></div><div><dt>Land</dt><dd>{store.country}</dd></div><div><dt>Koordinaten</dt><dd>{store.latitude == null || store.longitude == null ? "Nicht gesetzt" : `${store.latitude}, ${store.longitude}`}</dd></div><div><dt>Abdeckungsprofil</dt><dd>{profileLabel(store.readinessProfile ?? "market")}</dd></div><div className="facts-wide"><dt>Notizen</dt><dd>{store.notes || "–"}</dd></div></dl>}
+        </section>
+        {canArchive && <section className="page-section"><h2>Store archivieren</h2><p>Beim Archivieren werden alle Beacon-Zuordnungen freigegeben.</p><button className="button danger-button" disabled={busy} onClick={() => { void confirmThen(`Store ${store.name} archivieren und Beacons freigeben?`, "Archivieren", () => mutate(() => api.request(`${path}/archive`, { method: "PATCH" }), "Store archiviert.")); }}>Archivieren</button></section>}
+      </div>
+    </div>
   </div>;
 }

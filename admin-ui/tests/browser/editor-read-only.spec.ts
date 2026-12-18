@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { DRAFT_KEY_PREFIX } from "../../src/editor/localDraft";
 import type { LayoutDocument } from "../../src/editor/model";
 import { fulfillCreatedVersion } from "./support/created";
+import { answerConfirms } from "./support/confirm";
 
 // EP-85: the layout editor opens read-only for roles that cannot write. Mocked API, store-1 scope.
 const fixture = JSON.parse(readFileSync(new URL("../../src/editor/fixtures/store-layout.json", import.meta.url), "utf8")) as LayoutDocument;
@@ -51,7 +52,7 @@ const exportJson = async (page: Page): Promise<LayoutDocument> => {
 };
 const selectedShelf = async (page: Page) => {
   await page.locator(".le-layers button").nth(1).click();
-  return page.locator('.le-canvas rect[stroke="#123f40"]');
+  return page.locator('.le-canvas rect.le-active');
 };
 
 test.describe("Layout-Editor read-only for store-viewer", () => {
@@ -73,8 +74,7 @@ test.describe("Layout-Editor read-only for store-viewer", () => {
 
   test("drag, Delete, arrows, Ctrl+Z and Ctrl+D leave the layout unchanged", async ({ page }) => {
     await open(page, "store-viewer");
-    const dialogs: string[] = [];
-    page.on("dialog", (dialog) => { dialogs.push(dialog.message()); void dialog.dismiss(); });
+        const dialogs = answerConfirms(page, "dismiss").messages;
     const before = await exportJson(page);
     const shelf = await selectedShelf(page);
     const box = (await shelf.boundingBox())!;
@@ -175,7 +175,7 @@ test.describe("Layout-Editor unchanged for writing roles", () => {
     await expect(page.getByRole("status").filter({ hasText: "Nur Lesen" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Veröffentlichen", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "JSON importieren", exact: true })).toBeVisible();
-    await page.getByRole("textbox", { name: "Filialname" }).fill("Linz Editor");
+    await page.getByRole("textbox", { name: "Store-Name" }).fill("Linz Editor");
     await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
     await expect(page.locator(".le-message")).toHaveText("Entwurf gespeichert.");
     expect(mock.requests.some((item) => item.method === "POST" && item.path === "/api/stores/store-1/layout/versions")).toBe(true);

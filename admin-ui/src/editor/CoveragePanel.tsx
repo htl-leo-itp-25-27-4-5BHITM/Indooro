@@ -72,7 +72,7 @@ export function CoverageLayer({ result }: { result: CoverageResult | null }) {
   return <g className="le-coverage-layer" pointerEvents="none" aria-hidden="true">
     <defs>
       <pattern id="le-coverage-hatch" width={0.5} height={0.5} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-        <line x1={0} y1={0} x2={0} y2={0.5} stroke="#7a1d22" strokeWidth={0.12} />
+        <line className="le-overlay-danger" x1={0} y1={0} x2={0} y2={0.5} strokeWidth={0.12} />
       </pattern>
     </defs>
     <path d={paths.high} fill={COVERAGE_COLORS.high} fillOpacity={0.3} />

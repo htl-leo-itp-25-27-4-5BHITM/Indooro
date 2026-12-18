@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import type { LayoutDocument } from "../../src/editor/model";
+import { answerConfirms } from "./support/confirm";
 
 // Not editor-route.spec.ts: that file tests the URL route cutover.
 const layout: LayoutDocument = {
@@ -109,7 +110,7 @@ test("deleting the end element clears the end and says so", async ({ page }) => 
   await panel(page).getByLabel("B: Element").selectOption({ label: "Regal B" });
   await expect(page.locator(".le-route-path")).toHaveCount(1);
   await page.locator(".le-layers button").filter({ hasText: "Regal B" }).click();
-  page.once("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Löschen", exact: true }).click();
   await expect(panel(page)).toContainText("Das Ziel-Element existiert nicht mehr.");
   await expect(page.locator(".le-route-path")).toHaveCount(0);

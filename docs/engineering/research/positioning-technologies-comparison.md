@@ -110,5 +110,5 @@ Each line names the kind of evidence, never a result.
 | R8 | Static vs. Dynamic Databases for Indoor Localization based on Wi-Fi Fingerprinting (2024). arXiv 2402.12756 | `docs/engineering/research/positioning-methods.md` section 2 and reference 18 | [S]; read: secondary (snippet) |
 | R9 | Apple documentation on ranging versus region monitoring power, as quoted in the note | `docs/engineering/research/positioning-methods.md` section 1.1 (Power) | [V] |
 | R10 | Decision log, "Rejected for now" list (Android, UWB, ARKit-based positioning, per-store fingerprint surveys and others) | `docs/engineering/ARCHITECTURE-DECISIONS.md` | repository decision, not a literature source |
-| R11 | Non-goals of the simulation lab (UWB rejected for now in the decision log) | `openspec/changes/add-simulation-lab-core/design.md` | repository non-goal statement, not a literature source |
+| R11 | Non-goals of the simulation lab (UWB rejected for now in the decision log) | `openspec/changes/archive/2026-12-12-add-simulation-lab-core/design.md` | repository non-goal statement, not a literature source |
 | R12 | Accent Systems, iBKS105 datasheet, rev. 3, Jan 2017 | `docs/engineering/research/ble-signal-literature.md` section 1.5 and list item 1 | yes (Zeilenzuordnung unsicher) |

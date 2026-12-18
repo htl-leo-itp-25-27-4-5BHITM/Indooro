@@ -7,7 +7,7 @@ import type { SheetProduct } from "./catalogSheet";
 export const BULK_PATH = "/api/admin/products/bulk";
 export const DEFAULT_BATCH_SIZE = 100;
 const MAX_BATCH_SIZE = 500;
-/** Antworten, bei denen ein weiterer Block keinen Sinn hat (Anmeldung, Markt, Konflikt). */
+/** Antworten, bei denen ein weiterer Block keinen Sinn hat (Anmeldung, Store, Konflikt). */
 const ABORT_STATUSES = new Set([400, 401, 403, 409]);
 
 export type BatchStatus = "pending" | "running" | "done" | "unknown" | "failed";

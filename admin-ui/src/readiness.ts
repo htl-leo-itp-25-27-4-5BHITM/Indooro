@@ -7,7 +7,14 @@ import {
   type ReadinessReport,
   type ReadinessStatus
 } from "./api/readiness";
-import { describeError } from "./PageState";
+import { describeError, formatMetres, formatNumber, formatShare, localizeDecimals } from "./PageState";
+import { findingLabel, isKnownFindingCode } from "./findingCodes";
+import { profileLabel } from "./readinessProfile";
+export { profileLabel, READINESS_PROFILE_OPTIONS } from "./readinessProfile";
+import { BEACON_CONSISTENCY_CODES } from "./readinessProfile";
+export { BEACON_CONSISTENCY_CODES };
+
+const plain = (text: string): string => text.replace(/\u00a0/g, " ");
 
 // Pure readiness helpers. No React and no clock access here: the caller passes the date for exports.
 
@@ -46,8 +53,7 @@ export const isReachabilityFinding = (finding: Pick<ReadinessFinding, "code">): 
 /** "x ≈ 12,5 m, y ≈ 8,5 m", or null without a location. */
 export function locationText(finding: Pick<ReadinessFinding, "location">): string | null {
   if (!finding.location) return null;
-  const metre = (value: number) => value.toLocaleString("de-AT", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  return `x ≈ ${metre(finding.location.x)} m, y ≈ ${metre(finding.location.y)} m`;
+  return `x ≈ ${formatMetres(finding.location.x)}, y ≈ ${formatMetres(finding.location.y)}`;
 }
 
 /** Reachability line of a report. States "nicht berechnet" instead of "keine Probleme" when nothing was analysed. */
@@ -57,15 +63,6 @@ export function reachabilitySummaryText(report: Pick<ReadinessReport, "findings"
   const issues = report.findings.filter(isReachabilityFinding).length;
   return issues === 0 ? "Keine Erreichbarkeitsprobleme" : `${issues} Erreichbarkeitshinweis${issues === 1 ? "" : "e"}`;
 }
-
-/** Codes of the beacon registry checks (uuid, major/minor, duplicates, layout against registry). */
-export const BEACON_CONSISTENCY_CODES: readonly string[] = [
-  "BEACON_UUID_ALL_ZERO",
-  "BEACON_MAJOR_MINOR_MISSING",
-  "BEACON_IDENTITY_DUPLICATE",
-  "BEACON_IDENTITY_MISMATCH",
-  "LAYOUT_BEACON_NOT_REGISTERED"
-];
 
 export function beaconConsistencyFindings(findings: readonly ReadinessFinding[]): ReadinessFinding[] {
   return findings.filter((finding) => BEACON_CONSISTENCY_CODES.includes(finding.code));
@@ -83,7 +80,7 @@ export function beaconConsistencyText(report: Pick<ReadinessReport, "counts" | "
 }
 
 export function formatRadius(radius: number): string {
-  return String(radius).replace(".", ",");
+  return formatNumber(radius, { min: 0, max: 2 });
 }
 
 /**
@@ -146,30 +143,14 @@ export function parseRadiusInput(raw: string): { radius: number } | { error: str
 export function coverageText(counts: Pick<ReadinessCounts, "walkableCells" | "lowCoverageCells">): string {
   if (counts.walkableCells <= 0) return "Keine begehbaren Zellen";
   // One decimal place: 563 of 564 cells must not read as 100 %.
-  const share = (Math.round((counts.lowCoverageCells / counts.walkableCells) * 1000) / 10).toLocaleString("de-AT", { maximumFractionDigits: 1 });
-  return `${counts.lowCoverageCells} von ${counts.walkableCells} begehbaren Zellen unter 3 Beacons (${share} %)`;
-}
-
-/** Display name of a coverage profile id. Unknown ids are shown as they are. */
-export function profileLabel(profile: string): string {
-  if (profile === "market") return "Markt";
-  if (profile === "testroom") return "Testraum";
-  return profile;
-}
-
-export const READINESS_PROFILE_OPTIONS: readonly { value: string; label: string }[] = [
-  { value: "market", label: "Markt (Standard)" },
-  { value: "testroom", label: "Testraum" }
-];
-
-function percentText(share: number): string {
-  return `${(Math.round(share * 1000) / 10).toLocaleString("de-AT", { maximumFractionDigits: 1 })} %`;
+  const share = formatShare(counts.lowCoverageCells / counts.walkableCells);
+  return `${formatNumber(counts.lowCoverageCells)} von ${formatNumber(counts.walkableCells)} begehbaren Zellen unter 3 Beacons (${share})`;
 }
 
 /** The rule the coverage was measured against, or null when the server did not send its values. */
 export function ruleText(report: Pick<ReadinessReport, "radius" | "minBeaconsPerCell" | "maxLowCoverageShare">): string | null {
   if (report.minBeaconsPerCell === null || report.maxLowCoverageShare === null) return null;
-  return `mindestens ${report.minBeaconsPerCell} Beacons im Radius ${formatRadius(report.radius)} m, höchstens ${percentText(report.maxLowCoverageShare)} der begehbaren Zellen darunter`;
+  return `mindestens ${report.minBeaconsPerCell} Beacons im Radius ${formatRadius(report.radius)}\u00a0m, höchstens ${formatShare(report.maxLowCoverageShare)} der begehbaren Zellen darunter`;
 }
 
 /** Coverage line of a report. States "nicht berechnet" instead of a share when nothing was calculated. */
@@ -179,13 +160,18 @@ export function coverageSummary(report: Pick<ReadinessReport, "counts" | "covera
 
 export function describeReadinessError(error: unknown): { kind: "forbidden" | "unauthorized" | "retryable"; title: string; message: string } {
   if (error instanceof ApiClientError && error.kind === "forbidden") {
-    return { kind: "forbidden", title: "Zugriff verweigert", message: "Kein Zugriff auf diesen Markt." };
+    return { kind: "forbidden", title: "Zugriff verweigert", message: "Für diesen Store fehlt Ihnen die Berechtigung." };
   }
   if (error instanceof ApiClientError && error.kind === "unauthorized") {
     return { kind: "unauthorized", title: "Sitzung abgelaufen", message: describeError(error) };
   }
   const message = error instanceof ApiClientError ? error.message : "Die Prüfung konnte nicht geladen werden.";
   return { kind: "retryable", title: "Pilot-Bereitschaft konnte nicht geladen werden", message };
+}
+
+/** The backend message with decimal commas and the label of the coverage profile used in the UI. */
+export function findingMessage(finding: Pick<ReadinessFinding, "message">): string {
+  return localizeDecimals(finding.message).replace(/\bProfil market\b/, `Profil ${profileLabel("market")}`);
 }
 
 function findingReferences(finding: ReadinessFinding): string {
@@ -199,7 +185,7 @@ function findingReferences(finding: ReadinessFinding): string {
 
 function findingLine(finding: ReadinessFinding): string {
   const references = [findingReferences(finding), locationText(finding)].filter(Boolean).join(" · ");
-  return `- [ ] \`${finding.code}\` ${finding.message}${references ? ` (${references})` : ""}`;
+  return `- [ ] ${isKnownFindingCode(finding.code) ? `${findingLabel(finding.code)} (\`${finding.code}\`)` : `\`${finding.code}\``}: ${plain(findingMessage(finding))}${references ? ` (${plain(references)})` : ""}`;
 }
 
 export function readinessToMarkdown(report: ReadinessReport, options: { storeName: string; checkedOn: string }): string {
@@ -240,5 +226,5 @@ export function readinessToMarkdown(report: ReadinessReport, options: { storeNam
     ...(reachability.length ? reachability.map(findingLine) : [reachabilitySummaryText(report)]),
     ""
   ];
-  return lines.join("\n");
+  return plain(lines.join("\n"));
 }

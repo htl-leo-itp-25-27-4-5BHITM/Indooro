@@ -43,15 +43,15 @@ LIES ZUERST:
 2. docs/pilot-readiness/team/ROADMAP.md, docs/pilot-readiness/01_PROJECT_AUDIT.md Abschnitt 3.3
 3. openspec/config.yaml
 4. DEPLOYMENT.md, docs/RUNBOOK.md, k8s/*.yaml, .github/workflows/ci.yaml
-5. openspec/changes/release-pilot-backend/ (proposal, design, specs/**, tasks.md)
-6. openspec/changes/harden-platform-security-baseline/{design,tasks}.md und openspec/changes/protect-legacy-write-endpoints/{design,tasks}.md
+5. openspec/changes/archive/2026-12-12-release-pilot-backend/ (proposal, design, specs/**, tasks.md)
+6. openspec/changes/archive/2026-12-12-harden-platform-security-baseline/{design,tasks}.md und openspec/changes/archive/2026-12-12-protect-legacy-write-endpoints/{design,tasks}.md
 
 DEINE CHANGES:
-A) openspec/changes/release-pilot-backend/   Branch pilot/release-backend (Basis main)
+A) openspec/changes/archive/2026-12-12-release-pilot-backend/   Branch pilot/release-backend (Basis main)
    - Phase A = tasks.md Abschnitte 1–4: SOFORT.
    - Phase B = Abschnitte 5–6: NUR wenn `git log origin/main --oneline` den Merge von codex/admin-platform-rebuild enthält. Prüfe das zu Beginn jeder Sitzung.
 WELLE 2 (nach Phase A und B; der Admin-Neubau ist seit 2026-10-16 in main; die Branches existieren schon auf GitHub und enthalten main + Planung: `git switch --track origin/<branch>`, dann `git merge origin/main`):
-B) openspec/changes/add-store-scoped-catalog/              Branch pilot/store-catalog
+B) openspec/changes/archive/2026-12-12-add-store-scoped-catalog/              Branch pilot/store-catalog
 C) openspec/changes/improve-product-search-quality/        Branch pilot/search-quality
 D) openspec/changes/add-admin-catalog-spreadsheet-import/  Branch pilot/catalog-import (nach B)
 Falls Zeit übrig bleibt: openspec/changes/prepare-pilot-evaluation/ (Branch pilot/pilot-evaluation, Basis pilot/first-store, reines Python) – vorher in STATUS.md prüfen, dass Person C es nicht schon begonnen hat, und dich dort als Bearbeiter eintragen.

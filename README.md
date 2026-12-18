@@ -5,6 +5,8 @@ Fabian Joos
 Niilo Rieser
 David Berghahn
 
+> **Sprint-Review 3:** Anleitung zum Vorführen (Update, Online-Version, lokaler Stack, MCP): [`docs/guides/SPRINT_REVIEW_3.md`](docs/guides/SPRINT_REVIEW_3.md)
+
 ### **Projektbezeichnung**
 Indooro
 
@@ -83,6 +85,16 @@ Wir möchten anfänglich ca. 4 drahtlose Signalgeber (basierend auf Bluetooth-Te
 **Admin-Editor (Web):**
 * Einfaches Webtool, um Produkte und Regale in den Grundriss einzutragen (Umsetzung mit Angular oder HTML, CSS, JS).
 * Speicherung der Daten im Backend.
+
+---
+
+## **Einstieg für Entwicklung und KI-Agenten**
+
+Aktueller Stand, Aufbau, Tests und bekannte Probleme: [`AGENTS.md`](AGENTS.md) und [`docs/agents/`](docs/agents/). Fachliche Spezifikation: [`docs/specs/FSD.md`](docs/specs/FSD.md). Normative Anforderungen: `openspec/specs/`.
+
+Übersicht aller Dokumentationsordner: [`docs/README.md`](docs/README.md).
+
+Hinweis zu den Nicht-Zielen oben: Die App ortet inzwischen fortlaufend auf dem Gerät (ohne Speicherung am Server). Offene Entscheidung dazu: `docs/agents/KNOWN-ISSUES.md`, OD-5.
 
 ---
 

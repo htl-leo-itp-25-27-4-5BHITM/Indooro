@@ -6,6 +6,8 @@ Defines how the Indooro Admin Platform uses Keycloak-backed Quarkus OIDC web-app
 ### Requirement: Admin platform requires login
 The system SHALL require a Keycloak-backed Quarkus OIDC web-app session before serving protected Admin Platform pages under `/admin` and `/admin/*`, while still allowing required static assets and the configured login callback/logout paths to function.
 
+> **Status 2026-12-12 — UNVERIFIED:** the route rules exist in `backend/indooro_server/src/main/resources/application.properties`, but no automated test runs them against a real OIDC provider: the test profile sets `%test.quarkus.oidc.enabled=false` and `%test.quarkus.http.auth.permission.admin.policy=permit`, and no CI job starts Keycloak. The anonymous redirect, the session cookie handling and the account change after logout have no automated proof. Tracked: none.
+
 #### Scenario: Anonymous user opens admin overview
 - **GIVEN** Admin Platform authentication and route policies are configured
 - **WHEN** an anonymous user requests `/admin/`
@@ -40,7 +42,7 @@ The system SHALL require authentication for `/api/admin/logs`, `/api/admin/error
 - **THEN** the system rejects protected admin API access without returning protected data
 
 ### Requirement: Public routes stay public
-The system SHALL keep anonymous customer/mobile routes accessible without Admin Platform login, including `/api/mobile/stores`, `/api/mobile/stores/by-beacon`, `/api/mobile/stores/beacon-identities`, `/api/mobile/stores/{storeId}/layout/current`, `/api/products`, `/api/categories`, and `/api/layout` unless a future OpenSpec change explicitly changes the boundary.
+The system SHALL keep anonymous customer/mobile routes accessible without Admin Platform login, including all methods on `/api/mobile/*` (among them `/api/mobile/stores`, `/api/mobile/stores/by-beacon`, `/api/mobile/stores/beacon-identities`, `/api/mobile/stores/{storeId}/layout/current`, `/api/mobile/recipes/*`, and `/api/mobile/upsell/*`), and `GET` requests on `/api/products`, `/api/products/*`, `/api/categories`, `/api/categories/*`, `/api/layout`, and `/api/layout/*`, unless a future OpenSpec change explicitly changes the boundary. Non-`GET` requests on `/api/products*`, `/api/categories*`, and `/api/layout*` SHALL NOT be anonymous.
 
 #### Scenario: Anonymous mobile store lookup
 - **GIVEN** Admin Platform authentication and route policies are configured
@@ -55,6 +57,16 @@ The system SHALL keep anonymous customer/mobile routes accessible without Admin 
 #### Scenario: Anonymous catalog lookup
 - **GIVEN** Admin Platform authentication and route policies are configured
 - **WHEN** an anonymous client requests `/api/products`
+- **THEN** the system processes the request without requiring an admin session
+
+#### Scenario: Anonymous legacy layout write
+- **GIVEN** Admin Platform authentication and route policies are configured
+- **WHEN** an anonymous client sends `POST /api/layout/current`
+- **THEN** the system responds with HTTP 401 and the stored default layout is unchanged
+
+#### Scenario: Anonymous upsell plan
+- **GIVEN** Admin Platform authentication and route policies are configured
+- **WHEN** an anonymous iOS client sends `POST /api/mobile/upsell/plan`
 - **THEN** the system processes the request without requiring an admin session
 
 ### Requirement: Logged-in user information is visible
@@ -83,6 +95,8 @@ The system SHALL expose the current authenticated admin user's subject, username
 ### Requirement: Logout ends admin session
 The system SHALL provide a logout action that ends the Quarkus OIDC web-app session, triggers the configured Keycloak logout behavior where applicable, clears protected UI state, and returns the user to a non-admin landing path.
 
+> **Status 2026-12-12 — UNVERIFIED:** logout is configured (`quarkus.oidc.logout.path=/admin/logout`, `post-logout-path=/`), but no automated test exercises it against Keycloak (see "Admin platform requires login"). Tracked: none.
+
 #### Scenario: User logs out
 - **GIVEN** Admin Platform authentication and route policies are configured
 - **WHEN** an authenticated admin user activates logout
@@ -103,7 +117,7 @@ The system SHALL return explicit authentication or authorization failure behavio
 
 #### Scenario: Authenticated user lacks admin role
 - **GIVEN** Admin Platform authentication and route policies are configured
-- **WHEN** an authenticated Keycloak user without `admin`, `region-manager`, or `store-manager` requests a protected admin API
+- **WHEN** an authenticated Keycloak user without one of the roles `admin`, `region-manager`, `store-manager`, `store-editor` or `store-viewer` requests a protected admin API
 - **THEN** the system rejects the request without returning admin data
 
 #### Scenario: Admin UI receives authorization failure

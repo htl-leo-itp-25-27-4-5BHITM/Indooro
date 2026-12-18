@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import type { LayoutDocument } from "../../src/editor/model";
+import { answerConfirms } from "./support/confirm";
 
 const initialLayout = JSON.parse(readFileSync(new URL("../../src/editor/fixtures/store-layout.json", import.meta.url), "utf8")) as LayoutDocument;
 
@@ -29,21 +30,21 @@ test("global publication is keyboard-confirmed, recoverable, and public only aft
   await page.route("**/api/layout/history?*", (route) => route.fulfill({ json: [] }));
 
   await page.goto("/admin/next/editor/");
-  const name = page.getByRole("textbox", { name: "Filialname" });
+  const name = page.getByRole("textbox", { name: "Store-Name" });
   await name.fill("Keyboard-Veröffentlichung");
   const publish = page.getByRole("button", { name: "Global veröffentlichen" });
 
   await publish.focus();
-  page.once("dialog", (dialog) => void dialog.dismiss());
+  answerConfirms(page, "dismiss", { times: 1 });
   await page.keyboard.press("Enter");
   await expect(publish).toBeFocused();
   expect(writes).toBe(0);
   await expect(name).toHaveValue("Keyboard-Veröffentlichung");
   await expect(page.getByText("Ungespeicherte Änderungen")).toBeVisible();
 
-  page.once("dialog", (dialog) => void dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("status")).toHaveText("Serverfehler. Bitte später erneut versuchen.");
+  await expect(page.getByRole("status")).toHaveText("Der Server hat einen Fehler gemeldet. Bitte versuchen Sie es in einigen Minuten erneut.");
   await expect(publish).toBeFocused();
   await expect(name).toHaveValue("Keyboard-Veröffentlichung");
   await expect(page.getByText("Ungespeicherte Änderungen")).toBeVisible();
@@ -64,7 +65,7 @@ test("global publication is keyboard-confirmed, recoverable, and public only aft
   expect(anonymousReads[0]).toEqual({ cookie: undefined, authorization: undefined });
 
   await publish.focus();
-  page.once("dialog", (dialog) => void dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.keyboard.press("Enter");
   await expect(page.locator(".le-message")).toHaveText("Globales Layout veröffentlicht.");
   await expect(publish).toBeFocused();

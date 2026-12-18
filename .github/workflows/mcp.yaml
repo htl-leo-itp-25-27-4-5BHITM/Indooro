@@ -1,0 +1,30 @@
+name: MCP adapter
+
+# Proof of concept (OpenSpec change add-admin-mcp-server-poc).
+# push: only on main (and only when mcp/** or this file changes). pull_request: every pull request that changes those
+# paths, whatever its base branch, so pull requests against integration branches are tested too.
+on:
+  push:
+    branches: [ "main" ]
+    paths: [ "mcp/**", ".github/workflows/mcp.yaml" ]
+  pull_request:
+    paths: [ "mcp/**", ".github/workflows/mcp.yaml" ]
+
+permissions:
+  contents: read
+
+jobs:
+  mcp-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: mcp/indooro-mcp/pom.xml
+      - name: Build and test
+        working-directory: mcp/indooro-mcp
+        run: mvn -B verify

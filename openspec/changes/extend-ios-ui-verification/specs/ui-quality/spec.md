@@ -16,5 +16,5 @@
 Screens changed by the polish work that the audits do not reach (upsell sheet, permission banner, study mode, list transfer sheets, store map) SHALL have committed simulator screenshots in light and dark appearance at default and AccessibilityXXXL text size, taken with `-uiTesting` fixtures, together with a short findings note.
 
 #### Scenario: Evidence is reviewed
-- **WHEN** a reviewer opens `docs/polish/ios-screens/README.md`
+- **WHEN** a reviewer opens `docs/archive/polish/ios-screens/README.md`
 - **THEN** each listed screen has light, dark and large-text screenshots and a note on found and fixed defects

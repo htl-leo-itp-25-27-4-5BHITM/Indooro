@@ -1,5 +1,7 @@
 # Divergences of existing implementations
 
+> **2026-12-12: partly out of date.** Backend `SpatialModel` and the editor reachability check no longer treat `anchor` and `poi` as blocking. Still diverging: iOS graph (`poi` blocks), `StoreReadinessEvaluator`, lab and planner rules. See KI-13 in `docs/agents/KNOWN-ISSUES.md`.
+
 Status: read from the code on 2026-12-05 for the change `define-spatial-store-model`. "Decision here" is the rule of
 the capability `spatial-store-model` (see `openspec/changes/define-spatial-store-model/design.md`, D2-D7) as
 implemented by `spatial/reference/spatial_model.py`. Nothing in this change alters product code; each adoption

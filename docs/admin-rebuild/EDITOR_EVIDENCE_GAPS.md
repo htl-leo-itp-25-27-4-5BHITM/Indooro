@@ -20,7 +20,7 @@ Stand: 2026-10-16. Diese Bestandsaufnahme ordnet vorhandene Nachweise für OpenS
 
 ## Was die OpenSpec-Gates verlangen
 
-- **Task 1.2** (`openspec/changes/rebuild-admin-platform/tasks.md`): jede Admin-Route, Aktion, API, Rolle, Scope und jeder Seitenzustand muss mit reproduzierbaren Fixtures und Screenshots inventarisiert sein. Der Task ist offen; die Notiz nennt ausdrücklich fehlende Fixtures für alle Aktionen und Zustände.
+- **Task 1.2** (`openspec/changes/archive/2026-12-12-rebuild-admin-platform/tasks.md`): jede Admin-Route, Aktion, API, Rolle, Scope und jeder Seitenzustand muss mit reproduzierbaren Fixtures und Screenshots inventarisiert sein. Der Task ist offen; die Notiz nennt ausdrücklich fehlende Fixtures für alle Aktionen und Zustände.
 - **Task 3.10** (dieselbe Datei): vor dem Umschalten jeder migrierten Route sind Deep-Link, Rolle/Scope, Tastatur, Empty/Error, vorhandene Aktionen und Rollback zu belegen. `docs/admin-rebuild/ROUTE_CUTOVER.md` verlangt zusätzlich authentifizierte Checks und für Editor getrennte Draft-/Publikationssemantik sowie den anonymen Mobile-Response. Der Editor-Flag ist nicht aktiviert.
 
 ## Nachweisbestand

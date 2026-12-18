@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { answerConfirms } from "./support/confirm";
 
 const adminUser = { subject: "admin-1", username: "admin", email: null, role: "admin", scope: null };
 
@@ -57,8 +58,8 @@ test("reindex shows source and target counts, leaves the alias alone and reloads
   await page.goto("/admin/next/search-index/");
   await expect(page.getByRole("row").filter({ hasText: "products_v2" })).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Reindex starten" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Reindex abgeschlossen." })).toContainText("Quelle products_live: 153 Dokumente, Ziel products_v2: 153 Dokumente.");
+  await page.getByRole("button", { name: "Neue Version aufbauen" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Neue Version aufgebaut." })).toContainText("Quelle products_live: 153 Dokumente, Ziel products_v2: 153 Dokumente.");
   await expect(page.getByRole("row").filter({ hasText: "products_v2" })).toContainText("gleich wie Quelle");
   expect(posts).toEqual(["POST /api/admin/index/reindex"]);
   await expect(page.getByText("Der Alias products_live zeigt auf products_v1.")).toBeVisible();
@@ -68,14 +69,14 @@ test("activate needs the confirmation dialog and never sends force", async ({ pa
   await asAdmin(page);
   let activeIndex = "products_v1";
   const activations: string[] = [];
-  const dialogs: string[] = [];
   await page.route("**/api/admin/index", (route) => route.fulfill({ json: overview({ activeIndices: [activeIndex], versions: [{ name: "products_v1", docCount: 153, active: activeIndex === "products_v1" }, { name: "products_v2", docCount: 153, active: activeIndex === "products_v2" }] }) }));
   await page.route("**/api/admin/index/activate?*", (route) => {
     activations.push(route.request().url());
     activeIndex = "products_v2";
     return route.fulfill({ json: { alias: "products_live", index: "products_v2", previous: ["products_v1"] } });
   });
-  page.on("dialog", (dialog) => { dialogs.push(dialog.message()); void dialog.dismiss(); });
+  const dismissing = answerConfirms(page, "dismiss");
+  const dialogs = dismissing.messages;
   await page.goto("/admin/next/search-index/");
 
   await page.getByRole("button", { name: "products_v2 aktivieren" }).click();
@@ -84,8 +85,8 @@ test("activate needs the confirmation dialog and never sends force", async ({ pa
   expect(dialogs[0]).toContain("Dokumente in products_v2: 153. Quelle products_live: 153.");
   expect(activations).toEqual([]);
 
-  page.removeAllListeners("dialog");
-  page.on("dialog", (dialog) => { dialogs.push(dialog.message()); void dialog.accept(); });
+  dismissing.stop();
+  answerConfirms(page, "accept");
   await page.getByRole("button", { name: "products_v2 aktivieren" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Alias products_live zeigt jetzt auf products_v2." })).toBeVisible();
   expect(activations).toHaveLength(1);
@@ -98,7 +99,7 @@ test("a count mismatch conflict shows the server text and keeps the alias", asyn
   await asAdmin(page);
   await page.route("**/api/admin/index", (route) => route.fulfill({ json: overview() }));
   await page.route("**/api/admin/index/activate?*", (route) => route.fulfill({ status: 409, json: { status: 409, error: "Dokumentzahlen weichen ab: Quelle products_live hat 153 Dokumente, Ziel products_v2 hat 150." } }));
-  page.on("dialog", (dialog) => void dialog.accept());
+  answerConfirms(page, "accept");
   await page.goto("/admin/next/search-index/");
   await page.getByRole("button", { name: "products_v2 aktivieren" }).click();
   await expect(page.getByRole("alert")).toContainText("Umschaltung abgelehnt");
@@ -112,10 +113,10 @@ test("a failed reindex reports the failure and reloads the overview", async ({ p
   await page.route("**/api/admin/index", (route) => { overviewCalls += 1; return route.fulfill({ json: overview() }); });
   await page.route("**/api/admin/index/reindex", (route) => route.fulfill({ status: 500, json: { error: "Reindex unvollständig" } }));
   await page.goto("/admin/next/search-index/");
-  await page.getByRole("button", { name: "Reindex starten" }).click();
-  await expect(page.getByRole("alert")).toContainText("Der Reindex ist fehlgeschlagen.");
+  await page.getByRole("button", { name: "Neue Version aufbauen" }).click();
+  await expect(page.getByRole("alert")).toContainText("Die neue Version konnte nicht aufgebaut werden.");
   await expect.poll(() => overviewCalls).toBe(2);
-  await expect(page.getByRole("button", { name: "Reindex starten" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Neue Version aufbauen" })).toBeEnabled();
 });
 
 test("store and region managers are denied and no index request is sent", async ({ page }) => {

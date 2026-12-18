@@ -23,7 +23,8 @@ test("admin creates a store, sees the setup checklist and the stored values", as
   await expect(page.getByRole("heading", { name })).toBeVisible();
 
   const setup = page.getByRole("region", { name: "Einrichtung" });
-  await expect(setup.getByRole("listitem")).toHaveCount(7);
+  // Finished steps collapse into a details element, so count the steps, not the visible list items.
+  await expect(setup.locator("li[data-step]")).toHaveCount(7);
   await expect(setup.locator('li[data-step="store"]')).toHaveAttribute("data-status", "done");
   await expect(setup.locator('li[data-step="layout"]')).toHaveAttribute("data-status", "open");
   await expect(setup.locator('li[data-step="readiness"]')).not.toHaveAttribute("data-status", "done");

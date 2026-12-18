@@ -14,9 +14,9 @@ const screens = [
 const emptyScreens = [
   { name: "stores", ready: "Noch keine Stores vorhanden." },
   { name: "beacons", ready: "Noch keine Beacons vorhanden." },
-  { name: "categories", ready: "Noch keine Kategorien vorhanden." },
-  { name: "products", ready: "Der Produktkatalog ist leer." },
-  { name: "recipes", ready: "Noch keine Rezepte vorhanden." }
+  { name: "categories", ready: "Es gibt noch keine Kategorien." },
+  { name: "products", ready: "Dieser Store hat noch keine Produkte. Legen Sie das erste an oder importieren Sie eine CSV-Datei." },
+  { name: "recipes", ready: "Es gibt noch keine Rezepte." }
 ];
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1440, height: 900 }]) {
@@ -69,7 +69,7 @@ test("representative stores server error", async ({ page }) => {
   await mockVisualApi(page);
   await page.route("**/api/stores?*", (route) => route.fulfill({ status: 500, json: { error: "Internal Server Error" } }));
   await page.goto("/admin/next/stores/");
-  await expect(page.getByRole("alert")).toContainText("Serverfehler. Bitte später erneut versuchen.");
+  await expect(page.getByRole("alert")).toContainText("Der Server hat einen Fehler gemeldet. Bitte versuchen Sie es in einigen Minuten erneut.");
   await page.evaluate(() => document.fonts.ready);
   // Strict CI rejects missing baselines before capturing; retain Linux bootstrap evidence in its artifact.
   await page.screenshot({ path: test.info().outputPath("stores-error-linux-capture.png"), fullPage: true, animations: "disabled", caret: "hide" });

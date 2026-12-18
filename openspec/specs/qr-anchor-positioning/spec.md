@@ -1,7 +1,7 @@
 # qr-anchor-positioning Specification
 
 ## Purpose
-Defines QR anchors that set the shopper position from a scanned code and how the editor creates and prints them.
+Defines QR anchors that set the shopper position from a scanned code and how the editor creates and prints them. Implemented by `swift/indooro-EinkaeuferFinal/indooroApp/Utilities/AnchorPayload.swift` and `Views/Main/StoreMapPage.swift` (scan), `backend/indooro_server/src/main/java/at/htl/service/LayoutDocumentValidator.java` (validation) and `admin-ui/src/AnchorPrintPage.tsx` (print sheet).
 ## Requirements
 ### Requirement: Layouts can contain QR anchors
 A store layout SHALL support elements of type `anchor` with a unique `anchorId` matching `[A-Z0-9-]{1,12}`, coordinates and a label. Layout validation in the editor and the backend SHALL reject duplicate anchor ids, and the mobile layout response SHALL include anchors unchanged.

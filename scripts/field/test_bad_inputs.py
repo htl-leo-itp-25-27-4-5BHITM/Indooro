@@ -1,4 +1,4 @@
-"""Schlechte Eingaben fuer alle Kommandozeilenwerkzeuge (Task 1.3, openspec/changes/harden-field-scripts, Design D5).
+"""Schlechte Eingaben fuer alle Kommandozeilenwerkzeuge (Task 1.3, openspec/changes/archive/2026-12-12-harden-field-scripts, Design D5).
 
 Tabellentest: je Werkzeug und Eingabeart (fehlend, Ordner, binaer, leer, `"t":NaN`) muss `main` einen dokumentierten
 Exit-Code liefern und darf keinen Traceback ausgeben. Regressionsschutz fuer das geprobte Verhalten, keine neue Funktion.

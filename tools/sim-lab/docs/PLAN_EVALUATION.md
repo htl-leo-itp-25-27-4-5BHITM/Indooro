@@ -2,7 +2,7 @@
 
 `simlab plan-eval` compares candidate beacon plans for a store by walking virtual shoppers through it under varied radio worlds,
 with the **real Swift estimators** (headless `indooro-replay`, through the benchmark's replay adapter). Requirements:
-`openspec/changes/evaluate-beacon-plans-by-simulation/specs/beacon-plan-evaluation/spec.md`; decisions: the change's `design.md` (D1 to D11).
+`openspec/specs/beacon-plan-evaluation/spec.md`; decisions: the change's `design.md` (D1 to D11).
 
 **Every output is a model prediction: `origin: simulated`, `advisory: true`, label "Modellprognose, keine Messung" (English: "SIMULATED: model
 prediction, not a measurement").** It is never a measurement and never a field verification. It can reveal weak plans and compare plans under

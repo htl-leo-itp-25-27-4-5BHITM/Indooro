@@ -15,7 +15,7 @@ Optionale Schritte (EP-65, alle aus; Reihenfolge fest, Logik in anonymise_steps.
 Herkunft (schema, origin, source, ...) aendert kein Schritt; ein Waechter bricht sonst mit Exit 1 ab.
 Nach Erfolg steht neben der Ausgabe `<OUT>.anonymisation.json` (oder --manifest PATH) ohne Namen, Werte und Zeiten.
 
-Task 4.5 (openspec/changes/establish-pilot-field-measurement), EP-65 (openspec/changes/add-recording-anonymisation-tool).
+Task 4.5 (openspec/changes/establish-pilot-field-measurement), EP-65 (openspec/changes/archive/2026-12-12-add-recording-anonymisation-tool).
 
 Aufruf (Repo-Wurzel):
     python -I scripts/field/anonymize_recording.py [Optionen] IN OUT

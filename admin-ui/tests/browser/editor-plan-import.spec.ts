@@ -5,6 +5,7 @@ import { formatCoverageSummary } from "../../src/editor/coverageView";
 import type { LayoutDocument } from "../../src/editor/model";
 import { parsePlanCsv, planToElements } from "../../src/editor/planImport";
 import { fulfillCreatedVersion } from "./support/created";
+import { answerConfirms } from "./support/confirm";
 
 const fixture = JSON.parse(readFileSync(new URL("../../src/editor/fixtures/store-layout.json", import.meta.url), "utf8")) as LayoutDocument;
 const uuid = "123e4567-e89b-12d3-a456-426614174000";
@@ -71,11 +72,7 @@ test("the button opens the file picker, a confirmed plan adds placeholder beacon
   const before = percentOf(await summary(page).textContent() ?? "");
   await expect(layers(page)).toHaveCount(fixture.elements.length);
 
-  const dialogs: string[] = [];
-  page.once("dialog", (dialog) => {
-    dialogs.push(dialog.message());
-    void dialog.accept();
-  });
+  const dialogs = answerConfirms(page, "accept", { times: 1 }).messages;
   const [chooser] = await Promise.all([
     page.waitForEvent("filechooser"),
     page.getByRole("button", { name: "Vorschlag übernehmen (CSV)" }).click(),
@@ -83,7 +80,7 @@ test("the button opens the file picker, a confirmed plan adds placeholder beacon
   await chooser.setFiles({ name: "beacons-plan.csv", mimeType: "text/csv", buffer: Buffer.from(planCsv, "utf8") });
 
   await expect(layers(page)).toHaveCount(fixture.elements.length + 3);
-  expect(dialogs).toEqual(["3 Beacons aus dem Vorschlag hinzufügen? Platzhalter-Identitäten: sie müssen später echten Beacons zugeordnet werden. Rückgängig ist möglich."]);
+  await expect.poll(() => dialogs).toEqual(["3 Beacons aus dem Vorschlag hinzufügen? Platzhalter-Identitäten: sie müssen später echten Beacons zugeordnet werden. Rückgängig ist möglich."]);
   await expect(page.getByRole("status").filter({ hasText: "3 Beacons übernommen. Bitte Zuordnung zu echten Beacons prüfen und speichern." })).toBeVisible();
   await expect(summary(page)).toContainText(summaryText(withPlan));
   expect(percentOf(await summary(page).textContent() ?? "")).toBeGreaterThan(before);
@@ -99,7 +96,7 @@ test("the button opens the file picker, a confirmed plan adds placeholder beacon
 
 test("the planned beacons are saved as a draft, and publishing stays blocked until they are assigned", async ({ page }) => {
   const saved = await openEditor(page);
-  page.once("dialog", (dialog) => void dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await upload(page, planCsv);
   await expect(layers(page)).toHaveCount(fixture.elements.length + 3);
 
@@ -110,16 +107,12 @@ test("the planned beacons are saved as a draft, and publishing stays blocked unt
   expect(savedBeacons.map((element) => element.beaconId)).toEqual(["Indooro1", "Indooro2", "Indooro3"]);
 
   await expect(page.getByRole("button", { name: "Veröffentlichen", exact: true })).toBeDisabled();
-  await expect(page.locator(".le-validation")).toContainText("gehört nicht zu dieser Filiale");
+  await expect(page.locator(".le-validation")).toContainText("gehört nicht zu diesem Store");
 });
 
 test("an invalid CSV shows the German errors, asks nothing and imports nothing", async ({ page }) => {
   await openEditor(page);
-  const dialogs: string[] = [];
-  page.on("dialog", (dialog) => {
-    dialogs.push(dialog.message());
-    void dialog.dismiss();
-  });
+    const dialogs = answerConfirms(page, "dismiss").messages;
   await upload(page, "minor,x_m,y_m,mount,notes\n1,10,10,wall,\n2,-1,4,wall,\n");
   await expect(planErrors(page)).toContainText("Import nicht übernommen");
   await expect(planErrors(page)).toContainText("Zeile 3: x_m darf nicht negativ sein.");
@@ -130,11 +123,7 @@ test("an invalid CSV shows the German errors, asks nothing and imports nothing",
 
 test("cancelling the confirmation imports nothing", async ({ page }) => {
   await openEditor(page);
-  const dialogs: string[] = [];
-  page.once("dialog", (dialog) => {
-    dialogs.push(dialog.message());
-    void dialog.dismiss();
-  });
+    const dialogs = answerConfirms(page, "dismiss", { times: 1 }).messages;
   await upload(page, planCsv);
   await expect.poll(() => dialogs.length).toBe(1);
   await expect(layers(page)).toHaveCount(fixture.elements.length);

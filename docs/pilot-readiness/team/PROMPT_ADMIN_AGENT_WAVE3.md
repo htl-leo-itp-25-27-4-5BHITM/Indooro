@@ -17,7 +17,7 @@ A) openspec/changes/complete-admin-parity-evidence/: der neue Editor als Standar
    - Task 2.2 braucht Hardware: als "(Mensch: Gerät/Beacon)" markieren.
    - Task 3.2: Change archivieren, sobald nur noch Mensch-Tasks offen sind und Erik zustimmt. Sonst offen lassen.
 
-B) openspec/changes/rebuild-admin-platform/: Restnachweise 1.1, 1.2, 3.10, 5.4 und 5.7
+B) openspec/changes/archive/2026-12-12-rebuild-admin-platform/: Restnachweise 1.1, 1.2, 3.10, 5.4 und 5.7
    - Branch pilot/admin-rebuild-evidence.
    - Am laufenden lokalen Stack: Runtime-Review, Inventar, Paritätsnachweis pro Route und vollständige Workflows je Rolle, inklusive Ablehnung fremder Direktlinks und Mutationen.
    - Nur beobachtete Ergebnisse abhaken. Was ein Live-System oder echte Logins braucht, markierst du als "(Mensch: …)".

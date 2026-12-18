@@ -1,7 +1,7 @@
 # customer-web-experience Specification
 
 ## Purpose
-Defines the hosted anonymous customer web experience under `/customer/`, including public product search, legacy layout compatibility, deployment surface, and boundaries against customer accounts or analytics.
+Defines the hosted anonymous customer web experience under `/customer/` (static finder in `backend/indooro_server/src/main/resources/META-INF/resources/customer/`), including public product search, legacy layout compatibility, deployment surface, and boundaries against customer accounts or analytics. It also covers the CI gates of the public web surfaces: the pilot showcase `pilot-showcase/` (served at `/showcase/`), the backend landing page `index.html` and `/customer/` (gated by `web-quality/`).
 ## Requirements
 ### Requirement: Customer web view is hosted by the backend
 The system SHALL serve the customer web experience from the Quarkus backend under `/customer/` alongside the Admin Platform and landing page.
@@ -72,6 +72,8 @@ The `pilot-showcase` suite SHALL use Playwright `toHaveScreenshot` to compare th
 ### Requirement: Customer finder and landing visual regressions fail CI
 The customer web and landing suite SHALL use Playwright `toHaveScreenshot` at viewport widths 390, 768 and 1440 px for the landing page and `/customer/` store selection, product results and map/list state. It SHALL use fixed fixture data, stable readiness checks, reduced motion, disabled screenshot animations, masks for volatile dates/identifiers and nondeterministic maps/canvas, and `maxDiffPixelRatio` at most 0.01. CI SHALL run on `ubuntu-24.04` against Linux-specific baselines and fail on excessive differences or missing baselines in normal comparison, with expected/actual/diff artifacts.
 
+> **Status 2026-12-12 — PARTLY MET:** `web-quality/` (CI job `web-quality`) gates only the backend landing page `index.html` and `/customer/`. The public marketing landing `docs/index.html` (GitHub Pages, `docs/CNAME`) has no visual or accessibility test. Tracked: none.
+
 #### Scenario: Customer search layout regresses
 - **GIVEN** a fixed store and product search result fixture
 - **WHEN** an unmasked result layout exceeds the allowed difference at 390 px
@@ -93,6 +95,8 @@ The showcase and customer/landing suites SHALL support an explicit first-push Li
 ### Requirement: Public web accessibility violations fail CI
 The showcase and customer/landing suites SHALL scan their visual-test page states with `@axe-core/playwright` using `wcag2a`, `wcag2aa`, `wcag21a` and `wcag21aa` tags at 390, 768 and 1440 px. Serious and critical violations SHALL fail CI; reports SHALL include all findings with rule identifiers, impact, affected nodes and remediation help. The customer and landing scans SHALL run anonymously with fixture data.
 
+> **Status 2026-12-12 — PARTLY MET:** as for the visual gate, the scan covers the backend landing page and `/customer/`, not `docs/index.html`. Tracked: none.
+
 #### Scenario: Showcase navigation is inaccessible
 - **WHEN** axe reports a serious or critical violation in an active showcase tab or tour state
 - **THEN** the showcase accessibility job fails and publishes the affected rule and nodes
@@ -101,4 +105,43 @@ The showcase and customer/landing suites SHALL scan their visual-test page state
 - **GIVEN** the anonymous customer results page or landing page is ready
 - **WHEN** its WCAG-tagged scan finds a serious or critical violation
 - **THEN** the customer/landing accessibility job fails with actionable diagnostics
+
+### Requirement: Customer web derives product location from the layout code
+The customer web page SHALL derive a product's category code and meter from its `layoutCode` (`<categoryCode>/<meter>/<level>/<position>`), SHALL show the category name from the category catalog in search results, and SHALL highlight the layout element whose category and meter match. Products without a parseable layout code SHALL be shown with the hint „Kein Regalplatz hinterlegt“ instead of an error dialog.
+
+#### Scenario: Customer selects a product with a layout code
+- **GIVEN** product „Milch“ with layout code `520/2/3/1` and a layout element with category `520/2`
+- **WHEN** the customer selects the product in the results
+- **THEN** that element is highlighted and the result shows the category name for code 520
+
+#### Scenario: Customer selects a product without a layout code
+- **GIVEN** a product whose `layoutCode` is null
+- **WHEN** the customer selects it
+- **THEN** the page shows „Kein Regalplatz hinterlegt“ and no alert dialog
+
+### Requirement: Customer web renders untrusted text safely
+The customer web page SHALL insert layout labels, beacon ids, product names, and category names only as text and SHALL NOT create markup from API values.
+
+#### Scenario: A product name contains markup
+- **GIVEN** a product named `<script>alert(1)</script>`
+- **WHEN** it appears in the search results
+- **THEN** the name is displayed literally and no script runs
+
+#### Scenario: A layout label contains markup
+- **GIVEN** the current layout contains the label `<img src=x onerror=alert(1)>`
+- **WHEN** the customer page renders the map
+- **THEN** the label is displayed literally
+
+### Requirement: Customer web loads no runtime third-party code
+The customer web page SHALL load scripts and stylesheets only from the backend origin and SHALL NOT use the Tailwind Play CDN or any other runtime CDN.
+
+#### Scenario: The page is loaded
+- **GIVEN** the production deployment
+- **WHEN** the browser loads `/customer/`
+- **THEN** all script and stylesheet requests target the backend origin
+
+#### Scenario: The CDN is unreachable
+- **GIVEN** `cdn.tailwindcss.com` cannot be reached
+- **WHEN** the page is loaded
+- **THEN** the layout and styling are unchanged
 

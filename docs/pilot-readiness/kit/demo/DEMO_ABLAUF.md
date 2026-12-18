@@ -1,6 +1,6 @@
 # Demo-Ablauf: Markt einrichten, Sortiment importieren, Bereitschaft prüfen, Suche je Markt
 
-Stand: 2026-11-04 · Dauer etwa 8 Minuten · Grundlage: Abschnitt G des Sprint-Reviews (`docs/reviews/SPRINT_STORE_ONBOARDING_REVIEW.md`, Branch `review/sprint-store-onboarding`) und Aufgabe T9.
+Stand: 2026-11-04 · Dauer etwa 8 Minuten · Grundlage: Abschnitt G des Sprint-Reviews (`docs/archive/reviews/SPRINT_STORE_ONBOARDING_REVIEW.md`, Branch `review/sprint-store-onboarding`) und Aufgabe T9.
 
 Diese Dateien gehören zum Demo-Kit:
 

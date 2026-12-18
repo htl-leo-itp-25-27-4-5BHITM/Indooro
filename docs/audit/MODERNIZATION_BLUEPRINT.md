@@ -275,7 +275,7 @@ Architekturregel (ArchUnit-Test): `*.api` → `*.service` → `*.repository`; ke
 
 ### 3.4a API-Versionierung und Deprecation
 
-Diese Policy setzt die Entscheidungen 2 und 3 aus `openspec/changes/establish-shared-api-contract/design.md` um.
+Diese Policy setzt die Entscheidungen 2 und 3 aus `openspec/changes/archive/2026-12-12-establish-shared-api-contract/design.md` um.
 
 **Status: Vorgabe, noch nicht aktiv.** Die Laufzeit-Implementierung (Alias-Filter und Deprecation-Filter) ist in den Tasks 2.1 bis 2.3 von `establish-shared-api-contract` erfasst und noch nicht umgesetzt. Bis dahin antwortet das Backend nur unter `/api/…`.
 

@@ -29,6 +29,11 @@ public class LegacyDocumentGuard {
         if (storeCode == null || storeCode.isBlank()) {
             return;
         }
+        requireNoLegacyDocuments();
+    }
+
+    /** Prüft den gesamten Index für einen Schreibzugriff, der ausschließlich Produkte mit Markt enthält. */
+    public void requireNoLegacyDocuments() {
         long legacy;
         try {
             legacy = openSearchService.countLegacyProducts();

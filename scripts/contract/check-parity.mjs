@@ -29,7 +29,7 @@ function deref(doc, node) {
   return current;
 }
 
-function operationsOf(doc) {
+export function operationsOf(doc) {
   const ops = new Map();
   for (const [path, item] of Object.entries(doc.paths ?? {})) {
     const shared = (item.parameters ?? []).map(p => deref(doc, p));
@@ -42,6 +42,7 @@ function operationsOf(doc) {
       const body = op.requestBody ? deref(doc, op.requestBody) : null;
       ops.set(`${method.toUpperCase()} ${path}`, {
         operationId: op.operationId,
+        access: op["x-indooro-access"],
         tag: (op.tags ?? [])[0],
         params,
         contentTypes: body ? Object.keys(body.content ?? {}).sort() : null,

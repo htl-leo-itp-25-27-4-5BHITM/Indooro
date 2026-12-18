@@ -1,4 +1,4 @@
-import { ErrorState, describeError, LoadingState } from "./PageState";
+import { ErrorState, describeError, formatDateTime, LoadingState } from "./PageState";
 import { useEffect, useRef, useState } from "react";
 import { ApiClientError, type ApiClient } from "./api/client";
 import { LayoutEditor } from "./editor/LayoutEditor";
@@ -9,6 +9,7 @@ import { MobileCurrentPreview } from "./editor/MobileCurrentPreview";
 import { isEditorReadOnly } from "./editor/readOnly";
 import { describePublication, type Publication } from "./editor/publications";
 import { firstIds, summarizeLayoutDiff } from "./editor/versionDiff";
+import { confirmDialog } from "./ConfirmDialog";
 
 interface LayoutVersion {
   layoutId: string;
@@ -93,7 +94,7 @@ export function EditorRoute({ api, role }: { api: ApiClient; role: string }) {
     return () => controller.abort();
   }, [api, storeId, revision, versionRevision]);
 
-  if (!storeId) return <section className="notice" role="alert"><h2>Store auswählen</h2><p>Der neue Layout-Editor benötigt eine Filiale. Das globale Kundenlayout bleibt im bisherigen Editor verfügbar.</p><a href="/admin/next/stores/">Zur Store-Liste</a><span> · </span><a href="/admin/editor/">Globales Layout öffnen</a></section>;
+  if (!storeId) return <section className="notice" role="alert"><h2>Store auswählen</h2><p>Der neue Layout-Editor benötigt einen Store. Das globale Kundenlayout bleibt im bisherigen Editor verfügbar.</p><a href="/admin/next/stores/">Zur Store-Liste</a><span> · </span><a href="/admin/editor/">Globales Layout öffnen</a></section>;
   if (error) return <ErrorState title={error.forbidden ? "Zugriff verweigert" : "Editor konnte nicht geladen werden"} message={error.message} onRetry={() => setRevision((value) => value + 1)} />;
   if (!context || !version?.layout) return <LoadingState>Layout-Editor wird geladen …</LoadingState>;
 
@@ -127,7 +128,8 @@ export function EditorRoute({ api, role }: { api: ApiClient; role: string }) {
   } : undefined;
 
   const restore = async (item: LayoutVersion) => {
-    if (historyBusy || !window.confirm(`Version ${item.versionNo} als neuen Entwurf wiederherstellen? Nicht gespeicherte Änderungen im Editor gehen verloren. Die aktive Version bleibt unverändert.`)) return;
+    if (historyBusy) return;
+    if (!await confirmDialog({ title: `Version ${item.versionNo} als neuen Entwurf wiederherstellen?`, body: "Nicht gespeicherte Änderungen im Editor gehen verloren. Die aktive Version bleibt unverändert.", confirmLabel: "Wiederherstellen", danger: true })) return;
     setHistoryBusy(true);
     try {
       const created = await api.post<LayoutVersion>(`${base}/versions/${encodeURIComponent(item.layoutId)}/restore`, {});
@@ -155,15 +157,17 @@ export function EditorRoute({ api, role }: { api: ApiClient; role: string }) {
 
   return <div className="editor-route editor-viewport">
     <div className="editor-fit">
-    <div className="editor-route-header"><div className="editor-route-title"><p className="eyebrow">{context.store.storeCode} · {context.store.name}</p><h2>Layout Editor</h2><p>Version {version.versionNo ?? "–"} · {STATUS_LABELS[version.status] ?? version.status}</p></div><div className="editor-route-links"><button type="button" className="button" onClick={() => secondaryRef.current?.scrollIntoView()}>Vorschau & Versionen</button><a className="button" href={`/admin/next/stores/detail/?storeId=${encodeURIComponent(storeId)}`}>Store-Detail öffnen</a></div></div>
-    {!readOnly && <label className="editor-release-note">Notiz zur Veröffentlichung <input value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} /></label>}
-    <LayoutEditor key={storeId} api={api} initialDocument={version.layout} mode="store" storeId={storeId} draftScope={readOnly ? undefined : `store:${storeId}`} readOnly={readOnly} storeName={context.store.name} assignedBeacons={context.assignedBeacons ?? []} onSaveDraft={readOnly ? undefined : saveDraft} onPublish={readOnly ? undefined : publish} publishLabel={version.status === "ARCHIVED" ? "Version wieder aktivieren" : "Veröffentlichen"} publishPrompt={version.status === "ARCHIVED" ? "Diese ältere Version wieder aktivieren? Die mobile Ansicht verwendet danach genau diese gespeicherte Version." : undefined} onBack={() => { window.location.href = `/admin/next/stores/detail/?storeId=${encodeURIComponent(storeId)}`; }} />
+    <LayoutEditor key={storeId} api={api} initialDocument={version.layout} mode="store" storeId={storeId} draftScope={readOnly ? undefined : `store:${storeId}`} readOnly={readOnly} storeName={context.store.name} assignedBeacons={context.assignedBeacons ?? []} onSaveDraft={readOnly ? undefined : saveDraft} onPublish={readOnly ? undefined : publish} publishLabel={version.status === "ARCHIVED" ? "Version wieder aktivieren" : "Veröffentlichen"} publishPrompt={version.status === "ARCHIVED" ? "Diese ältere Version wieder aktivieren? Die mobile Ansicht verwendet danach genau diese gespeicherte Version." : undefined} chrome={{
+      meta: <>Version {version.versionNo ?? "–"} · {STATUS_LABELS[version.status] ?? version.status} · {context.store.storeCode}</>,
+      links: <><button type="button" className="le-button le-quiet le-file-link" onClick={() => secondaryRef.current?.scrollIntoView()}>Vorschau & Versionen</button><a className="le-button le-quiet le-file-link" href={`/admin/next/stores/detail/?storeId=${encodeURIComponent(storeId)}`}>Store-Detail öffnen</a></>,
+      note: <input className="editor-release-note" aria-label="Notiz zur Veröffentlichung" placeholder="Notiz zur Veröffentlichung" value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} />
+    }} onBack={() => { window.location.href = `/admin/next/stores/detail/?storeId=${encodeURIComponent(storeId)}`; }} />
     </div>
     <div ref={secondaryRef}><MobileCurrentPreview api={api} storeId={storeId} refreshKey={`${version.layoutId}:${version.status}`} draft={version.status === "DRAFT" ? { layoutId: version.layoutId, layout: version.layout } : null} assignedBeacons={context.assignedBeacons ?? []} /></div>
     <section className="notice version-history"><div className="section-heading"><h3>Versionen</h3><span>Öffnen lädt die gewählte Version im Editor. Vergleichen: mit der aktiven Version.</span></div>
       {(versionError || pubError) && <div role="alert"><p>{versionError ? `Versionsliste nicht verfügbar: ${versionError}` : "Veröffentlichungen nicht geladen."}</p><button type="button" className="button" onClick={() => setVersionRevision((value) => value + 1)}>Versionen erneut laden</button></div>}
       {historyMessage && <p role={historyMessage.error ? "alert" : "status"}>{historyMessage.text}</p>}
-      {!versionError && (versions.length ? <ul>{versions.map((item) => <li key={item.layoutId}><span>v{item.versionNo} · {item.layoutName || "Layout"} · {STATUS_LABELS[item.status] ?? item.status} · {item.createdByLabel || "–"} · {item.createdAt ? new Date(item.createdAt).toLocaleString("de-AT") : "–"} · {item.elementCount ?? "–"} Elemente<br />{item.changeNote || "–"}</span><span className="version-actions"><a href={`/admin/next/editor/?storeId=${encodeURIComponent(storeId)}&layoutId=${encodeURIComponent(item.layoutId)}`}>Öffnen</a>{!readOnly && <button type="button" className="button" aria-disabled={historyBusy} onClick={() => void restore(item)}>Als Entwurf wiederherstellen</button>}<button type="button" className="button" aria-disabled={historyBusy} onClick={() => void compare(item)}>Vergleichen</button></span></li>)}</ul> : <p>Noch keine gespeicherten Versionen.</p>)}
+      {!versionError && (versions.length ? <ul>{versions.map((item) => <li key={item.layoutId}><span>v{item.versionNo} · {item.layoutName || "Layout"} · {STATUS_LABELS[item.status] ?? item.status} · {item.createdByLabel || "–"} · {formatDateTime(item.createdAt)} · {item.elementCount ?? "–"} Elemente<br />{item.changeNote || "–"}</span><span className="version-actions"><a href={`/admin/next/editor/?storeId=${encodeURIComponent(storeId)}&layoutId=${encodeURIComponent(item.layoutId)}`}>Öffnen</a>{!readOnly && <button type="button" className="button" aria-disabled={historyBusy} onClick={() => void restore(item)}>Als Entwurf wiederherstellen</button>}<button type="button" className="button" aria-disabled={historyBusy} onClick={() => void compare(item)}>Vergleichen</button></span></li>)}</ul> : <p>Noch keine gespeicherten Versionen.</p>)}
       <h3>Veröffentlichungen</h3>
       {publications?.length ? <ul>{publications.map((item) => <li key={item.publicationId}><span>{describePublication(item)}<br />{item.note}</span></li>)}</ul> : <p>Noch keine Einträge.</p>}
     </section>

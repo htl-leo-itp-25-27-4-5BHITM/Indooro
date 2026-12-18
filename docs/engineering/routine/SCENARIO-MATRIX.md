@@ -2413,7 +2413,7 @@ Status merged (open: 2.2 full mvn test, proven by CI backend-test on 5e21b75b). 
 
 ## EP-137 label-lab-aisle-figure-in-csv-export
 
-Status in review (PR draft). Quelle: Tests gelesen; Szenarien aus openspec/changes/label-lab-aisle-figure-in-csv-export.
+Status in review (PR draft). Quelle: Tests gelesen; Szenarien aus openspec/changes/archive/2026-12-12-label-lab-aisle-figure-in-csv-export.
 
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|
@@ -2495,7 +2495,7 @@ Status in review (PR draft #553). Quelle: Tests gelesen; Szenarien aus openspec/
 
 ## EP-165 keep-all-run-origins-in-lab-export-and-reimport
 
-Status in progress (draft PR). Quelle: Tests gelesen; Szenarien aus openspec/changes/keep-all-run-origins-in-lab-export-and-reimport.
+Status in progress (draft PR). Quelle: Tests gelesen; Szenarien aus openspec/changes/archive/2026-12-12-keep-all-run-origins-in-lab-export-and-reimport.
 
 | Change | Requirement | Scenario | Test (Datei::Name) / Status |
 |---|---|---|---|

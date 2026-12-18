@@ -7,7 +7,7 @@ Freitext (layout.shopName, event.plan[].title) ist nur mit --allow-free-text
 erlaubt; anonymize_recording.py entfernt bzw. ersetzt ihn vorher.
 
 Task 4.5 (openspec/changes/establish-pilot-field-measurement). Erweitert um `indooro-recording/3`
-(Herkunft, Quelle, Empfaenger; openspec/changes/extend-recording-format-provenance, normativ: recording/README.md).
+(Herkunft, Quelle, Empfaenger; openspec/changes/archive/2026-12-12-extend-recording-format-provenance, normativ: recording/README.md).
 
 Aufruf (Repo-Wurzel):
     python -I scripts/field/check_recording_anonymized.py [--allow-uuid UUID] [--allow-free-text] FILE...

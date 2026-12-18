@@ -85,7 +85,7 @@ export function parseInventoryCsv(text: string): InventoryParse {
   if (!columns.has("beaconCode")) return { ok: false, message: "Die Spalte „beaconCode“ fehlt in der Kopfzeile." };
   if (!columns.has("uuid")) return { ok: false, message: "Die Spalte „uuid“ fehlt in der Kopfzeile." };
   if (!parsed.rows.length) return { ok: false, message: "Die Datei enthält keine Datenzeilen." };
-  if (parsed.rows.length > MAX_INVENTORY_ROWS) return { ok: false, message: `Höchstens ${MAX_INVENTORY_ROWS} Zeilen pro Import erlaubt (Datei: ${parsed.rows.length}).` };
+  if (parsed.rows.length > MAX_INVENTORY_ROWS) return { ok: false, message: `Pro Import sind höchstens ${MAX_INVENTORY_ROWS} Zeilen erlaubt. Die Datei hat ${parsed.rows.length}.` };
 
   const rows = parsed.rows.map((cells, index): InventoryRow => {
     const cell = (field: Field) => cells[columns.get(field) ?? -1];
@@ -105,19 +105,19 @@ export function parseInventoryCsv(text: string): InventoryParse {
 }
 
 const REASONS: Record<string, string> = {
-  CODE_MISSING: "Beacon-Code fehlt.",
-  CODE_TOO_LONG: "Beacon-Code ist länger als 60 Zeichen.",
-  CODE_DUPLICATE_IN_FILE: "Beacon-Code kommt in der Datei mehrfach vor.",
-  CODE_TAKEN: "Beacon-Code existiert bereits mit anderer Beacon-ID.",
-  UUID_INVALID: "UUID ist ungültig (32 Hex-Zeichen).",
-  IDENTITY_INCOMPLETE: "Major und Minor nur gemeinsam oder beide leer.",
+  CODE_MISSING: "Der Beacon-Code fehlt.",
+  CODE_TOO_LONG: "Der Beacon-Code ist länger als 60 Zeichen.",
+  CODE_DUPLICATE_IN_FILE: "Der Beacon-Code kommt in der Datei mehrfach vor.",
+  CODE_TAKEN: "Der Beacon-Code existiert bereits mit einer anderen Beacon-ID.",
+  UUID_INVALID: "Die UUID ist ungültig (32 Hex-Zeichen).",
+  IDENTITY_INCOMPLETE: "Major und Minor müssen gemeinsam gesetzt oder beide leer sein.",
   NUMBER_OUT_OF_RANGE: "Major und Minor müssen von 0 bis 65535 reichen.",
   IDENTITY_DUPLICATE_IN_FILE: "UUID, Major und Minor kommen in der Datei mehrfach vor.",
-  IDENTITY_TAKEN: "Beacon-ID ist bereits unter anderem Code vergeben.",
-  NOTES_TOO_LONG: "Notizen sind länger als 2000 Zeichen.",
+  IDENTITY_TAKEN: "Die Beacon-ID ist bereits unter einem anderen Code vergeben.",
+  NOTES_TOO_LONG: "Die Notizen sind länger als 2000 Zeichen.",
   RADIO_OUT_OF_RANGE: "TX-Leistung (-40 bis 20 dBm) oder Sendeintervall (20 bis 10240 ms) außerhalb des Bereichs.",
   RADIO_NOT_STORED: "Funkwerte werden noch nicht gespeichert.",
-  UUID_ALL_ZERO: "Platzhalter-UUID (nur Nullen).",
+  UUID_ALL_ZERO: "Platzhalter-UUID (nur Nullen). Bitte tragen Sie die echte UUID ein.",
 };
 
 export function reasonText(code: string | null | undefined): string {

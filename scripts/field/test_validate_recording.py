@@ -1,4 +1,4 @@
-"""Tests fuer validate_recording.py (Task 1.1, 1.2, 2.3; openspec/changes/harden-field-scripts).
+"""Tests fuer validate_recording.py (Task 1.1, 1.2, 2.3; openspec/changes/archive/2026-12-12-harden-field-scripts).
 
 Alle Aufnahmen werden im Test aus synthetischen Zeilen gebaut. Keine echten Daten, keine Personenangaben.
 """

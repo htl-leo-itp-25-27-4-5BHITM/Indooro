@@ -1,21 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  availabilityLabel,
   availabilityPath,
   availabilityRowError,
   buildAvailabilityRequest,
   draftOf,
   validateAvailabilityDraft
 } from "./productAvailability";
-
-test("labels name the state, the reason and the temporary shelf; available products have none", () => {
-  assert.equal(availabilityLabel({}), "");
-  assert.equal(availabilityLabel({ availability: null }), "");
-  assert.equal(availabilityLabel({ availability: "UNAVAILABLE", availabilityReason: "OUT_OF_STOCK" }), "Nicht verfügbar – ausverkauft");
-  assert.equal(availabilityLabel({ availability: "UNAVAILABLE", availabilityReason: "DISCONTINUED" }), "Nicht verfügbar – ausgelistet");
-  assert.equal(availabilityLabel({ availability: "RELOCATED", relocatedLayoutCode: "310/2/1/1" }), "Verlegt nach 310/2/1/1");
-});
 
 test("buildAvailabilityRequest sends only the fields of the chosen status", () => {
   assert.deepEqual(buildAvailabilityRequest(12, { status: "AVAILABLE", reason: "OUT_OF_STOCK", target: "310/2/1/1" }), [{ id: 12, availability: "AVAILABLE" }]);

@@ -1,5 +1,7 @@
 # MCindooroApp Testing Notes
 
+> **2026-12-12:** a header section below that says there is no test target is out of date. Test commands and known local failures: `docs/agents/TESTING.md`.
+
 ## Current Xcode test-target status
 
 The Xcode project currently defines only one native target:

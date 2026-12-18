@@ -102,12 +102,12 @@ try {
 
   await admin.goto(`${base}/admin/next/editor/?storeId=${store.id}`, { waitUntil: "domcontentloaded" });
   await admin.getByRole("heading", { name: "Layout Editor" }).waitFor();
-  assert.match(await admin.getByRole("textbox", { name: "Filialname" }).inputValue(), new RegExp(defaultName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  assert.match(await admin.getByRole("textbox", { name: "Store-Name" }).inputValue(), new RegExp(defaultName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   assert.match(await admin.locator(".editor-route-header").innerText(), /Vorlage/);
   evidence.noActiveLayout.candidateFallback = true;
   await admin.reload({ waitUntil: "domcontentloaded" });
   await admin.getByRole("heading", { name: "Layout Editor" }).waitFor();
-  assert.equal(await admin.getByRole("textbox", { name: "Filialname" }).inputValue(), defaultName);
+  assert.equal(await admin.getByRole("textbox", { name: "Store-Name" }).inputValue(), defaultName);
   evidence.candidateDirectRefresh = true;
 
   await admin.goto(`${base}/admin/editor/?storeId=${store.id}&legacy=1`, { waitUntil: "domcontentloaded" });
@@ -129,7 +129,7 @@ try {
   await admin.goto(`${base}/admin/next/editor/?storeId=${store.id}`, { waitUntil: "domcontentloaded" });
   await admin.getByRole("heading", { name: "Layout Editor" }).waitFor();
   const firstDraftName = `Private first draft ${stamp}`;
-  await admin.getByRole("textbox", { name: "Filialname" }).fill(firstDraftName);
+  await admin.getByRole("textbox", { name: "Store-Name" }).fill(firstDraftName);
   await admin.getByRole("button", { name: "Entwurf speichern" }).click();
   await admin.getByText("Entwurf gespeichert.").waitFor();
   const draftId = new URL(admin.url()).searchParams.get("layoutId");
@@ -149,10 +149,10 @@ try {
   // Reopen by URL and reload to prove a saved private first draft remains addressable.
   const draftUrl = `${base}/admin/next/editor/?storeId=${store.id}&layoutId=${draftId}`;
   await admin.goto(draftUrl, { waitUntil: "domcontentloaded" });
-  await admin.getByRole("textbox", { name: "Filialname" }).waitFor();
+  await admin.getByRole("textbox", { name: "Store-Name" }).waitFor();
   await admin.reload({ waitUntil: "domcontentloaded" });
-  await admin.getByRole("textbox", { name: "Filialname" }).waitFor();
-  assert.equal(await admin.getByRole("textbox", { name: "Filialname" }).inputValue(), firstDraftName);
+  await admin.getByRole("textbox", { name: "Store-Name" }).waitFor();
+  assert.equal(await admin.getByRole("textbox", { name: "Store-Name" }).inputValue(), firstDraftName);
 
   // A single browser-only 503 exercises editor-context recovery with keyboard activation.
   const contextFault = (route) => {
@@ -168,7 +168,7 @@ try {
   await admin.getByRole("button", { name: "Erneut versuchen" }).focus();
   await admin.keyboard.press("Enter");
   await admin.getByRole("heading", { name: "Layout Editor" }).waitFor();
-  assert.equal(await admin.getByRole("textbox", { name: "Filialname" }).inputValue(), firstDraftName);
+  assert.equal(await admin.getByRole("textbox", { name: "Store-Name" }).inputValue(), firstDraftName);
   evidence.editorContext503KeyboardRetry = true;
 
   // Inject one history-list failure. Retry via Enter while a local unsaved name is present.
@@ -186,13 +186,13 @@ try {
   await admin.getByRole("heading", { name: "Layout Editor" }).waitFor();
   await admin.getByRole("alert").getByText(/Versionsliste nicht verfügbar/).waitFor();
   const unsavedName = `Unsaved survives retry ${stamp}`;
-  await admin.getByRole("textbox", { name: "Filialname" }).fill(unsavedName);
+  await admin.getByRole("textbox", { name: "Store-Name" }).fill(unsavedName);
   const backendBeforeRetry = await versionSnapshot(admin, versionsPath);
   const publicBeforeRetry = await anonymousCurrent(store.id);
   await admin.getByRole("button", { name: "Versionen erneut laden" }).focus();
   await admin.keyboard.press("Enter");
   await admin.getByText(/Versionen erneut laden/).waitFor({ state: "detached" });
-  assert.equal(await admin.getByRole("textbox", { name: "Filialname" }).inputValue(), unsavedName);
+  assert.equal(await admin.getByRole("textbox", { name: "Store-Name" }).inputValue(), unsavedName);
   assert.equal(failHistoryOnce, false);
   evidence.versionHistory503KeyboardRetry = true;
   evidence.unsavedInputSurvivesHistoryRetry = true;

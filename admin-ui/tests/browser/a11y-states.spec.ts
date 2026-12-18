@@ -13,7 +13,7 @@ const combos = [1440, 390].flatMap((width) => (["light", "dark"] as const).map((
 const layout = JSON.parse(readFileSync(new URL("../../src/editor/fixtures/store-layout.json", import.meta.url), "utf8"));
 layout.elements.push({ id: 4, type: "anchor", x: 2, y: 3, width: 1, height: 1, label: "Gang 1 – Anfang", anchorId: "A1" });
 const json = (route: Route, status: number, body: unknown) => route.fulfill({ status, json: body });
-const rejected = { error: "Bitte die Eingaben prüfen.", errors: { storeCode: ["Dieser Store-Code ist bereits vergeben."] } };
+const rejected = { error: "Bitte prüfen Sie die Eingaben.", errors: { storeCode: ["Dieser Store-Code ist bereits vergeben."] } };
 const extras: Record<string, unknown> = {
   "/api/admin/index": { alias: "products_live", sourceIndex: "products_live", sourceCount: 153, activeIndices: ["products_v1"], versions: [{ name: "products_v1", docCount: 153, active: true }] },
   "/api/admin/access-assignments": [{ id: "a-1", keycloakSubject: "sub-1", username: "marta", email: null, role: "admin", storeId: null, storeCode: null, storeName: null, regionId: null, regionName: null, status: "ACTIVE", createdAt: "2026-10-11T10:00:00Z", updatedAt: "2026-10-11T10:00:00Z" }],

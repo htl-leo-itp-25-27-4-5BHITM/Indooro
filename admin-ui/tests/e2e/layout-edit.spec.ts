@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { authedContext } from "./support/auth";
 import { createStore, getVersion, listVersions, mobileCurrentLayout, publishLayout } from "./support/api";
+import { answerConfirms } from "../browser/support/confirm";
 
 test("admin edits a shelf in the editor, saves a draft and publishes it to the mobile layout", async ({ browser }) => {
   const store = await createStore();
@@ -25,7 +26,7 @@ test("admin edits a shelf in the editor, saves a draft and publishes it to the m
   expect(drafted).toHaveLength(2);
   expect((await mobileCurrentLayout(store.id)).layout.elements.some((element) => element.label === "Frisches Obst")).toBe(false);
 
-  page.once("dialog", (dialog) => void dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Veröffentlichen" }).click();
   await expect(page.getByText("Layout veröffentlicht.")).toBeVisible();
 

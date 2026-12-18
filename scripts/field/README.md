@@ -117,7 +117,7 @@ Format `indooro-recording/3` (`recording/README.md`): Der Pruefer akzeptiert die
 
 ## Anonymisierung
 
-`anonymize_recording.py [Optionen] IN OUT` (Details: `openspec/changes/add-recording-anonymisation-tool/`).
+`anonymize_recording.py [Optionen] IN OUT` (Details: `openspec/changes/archive/2026-12-12-add-recording-anonymisation-tool/`).
 
 **Ohne Optionen** (wie bisher, Ausgabe byteidentisch): `layout.shopName` wird entfernt, Stopp-Titel werden zu `stop-<id>`, Zeilen werden
 sortiert und kompakt neu geschrieben. **Bleibt bewusst:** Layout-Beacon-Kennungen (`Indooro1`, Teil des Ladenlayouts), Wahrheitspositionen

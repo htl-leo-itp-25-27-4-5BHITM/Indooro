@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { answerConfirms } from "./support/confirm";
 
 test("store detail preserves a failed edit and refreshes after beacon assignment", async ({ page }) => {
   const store = { id: "store-1", storeCode: "LINZ-01", name: "Indooro Linz", street: "Hauptstraße 1", zipCode: "4020", city: "Linz", country: "AT", latitude: null, longitude: null, notes: "Alt", status: "ACTIVE", region: { id: "region-1", code: "AT-OOE", name: "Oberösterreich" }, activeLayout: null };
@@ -23,7 +24,7 @@ test("store detail preserves a failed edit and refreshes after beacon assignment
   await expect(page.getByRole("heading", { name: "Indooro Linz" })).toBeVisible();
   await expect(page.getByText("Noch kein aktives Layout")).toBeVisible();
   await expect(page.getByText(/Erstellt am/)).toBeVisible();
-  await expect(page.getByText(/STORE · UPDATED · Admin/)).toBeVisible();
+  await expect(page.getByText(/Store · UPDATED · Admin/)).toBeVisible();
   await page.getByRole("button", { name: "Bearbeiten" }).click();
   await page.getByRole("textbox", { name: "Name", exact: true }).fill("Indooro Linz Mitte");
   await page.getByRole("button", { name: "Speichern" }).click();
@@ -113,7 +114,7 @@ test("admin sees the coverage profile and can switch the store to the test room 
 
   await page.goto("/admin/next/stores/detail/?storeId=store-1");
   await expect(page.getByText("Abdeckungsprofil", { exact: true })).toBeVisible();
-  await expect(page.getByText("Markt", { exact: true })).toBeVisible();
+  await expect(page.getByText("Store", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Bearbeiten" }).click();
   await page.getByRole("combobox", { name: "Abdeckungsprofil" }).selectOption("testroom");
   await page.getByRole("button", { name: "Speichern" }).click();
@@ -150,7 +151,7 @@ test("admin releases an unreleased store for customers and can withdraw it again
       return route.fulfill({ json: store });
     });
   }
-  page.on("dialog", (dialog) => void dialog.accept());
+  answerConfirms(page, "accept");
 
   await page.goto("/admin/next/stores/detail/?storeId=store-1");
   await expect(page.getByText("Nicht freigegeben", { exact: true })).toBeVisible();
@@ -214,3 +215,21 @@ test("a store editor may release a beacon but not edit the store", async ({ page
   await expect(page.getByRole("button", { name: "Freigeben" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Archivieren" })).toHaveCount(0);
 });
+
+for (const role of ["store-viewer", "store-editor"]) {
+  test(`a ${role} expands the full change history in place instead of a link to the audit page`, async ({ page }) => {
+    await mockStaffStoreDetail(page, role);
+    const entries = Array.from({ length: 8 }, (_, index) => ({ id: `audit-${index}`, entityType: "STORE", action: "UPDATED", summary: `Änderung ${index + 1}`, actorLabel: "Admin", createdAt: "2026-10-11T10:00:00Z" }));
+    await page.route("**/api/stores/store-1/audit", (route) => route.fulfill({ json: { entries } }));
+    await page.goto("/admin/next/stores/detail/?storeId=store-1");
+    await expect(page.getByRole("heading", { name: "Änderungsverlauf" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Alle Änderungen" })).toHaveCount(0);
+    await expect(page.getByText("Änderung 5", { exact: true })).toBeVisible();
+    await expect(page.getByText("Änderung 6", { exact: true })).toHaveCount(0);
+    const toggle = page.getByRole("button", { name: "Alle anzeigen (8)" });
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await toggle.click();
+    await expect(page.getByText("Änderung 8", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Weniger anzeigen" })).toHaveAttribute("aria-expanded", "true");
+  });
+}

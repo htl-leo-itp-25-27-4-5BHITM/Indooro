@@ -117,6 +117,15 @@
   --ind-color-admin-editor-dialog-border: #b9ccc3;
   --ind-color-admin-editor-action-border: #ccdad2;
   --ind-color-admin-preview-link: #205b4b;
+  --ind-color-admin-editor-sheet: #ffffff;
+  --ind-color-admin-editor-sheet-border: #aabfba;
+  --ind-color-admin-editor-grid-line: #d9e2df;
+  --ind-color-admin-editor-element-outline: #ffffff;
+  --ind-color-admin-editor-issue-stroke: #c23b42;
+  --ind-color-admin-editor-overlay-danger: #7a1d22;
+  --ind-color-admin-editor-overlay-warning: #8a5d00;
+  --ind-color-admin-editor-label-on-dark-fill: #ffffff;
+  --ind-color-admin-editor-label-on-light-fill: #0b1a21;
   --ind-space-0-25rem: 0.25rem;
   --ind-space-0-2rem: 0.2rem;
   --ind-space-0-35rem: 0.35rem;
@@ -132,7 +141,6 @@
   --ind-space-0-85rem: 0.85rem;
   --ind-space-0-8rem: 0.8rem;
   --ind-space-0-9rem: 0.9rem;
-  --ind-space-1-1rem: 1.1rem;
   --ind-space-1-25rem: 1.25rem;
   --ind-space-1-2rem: 1.2rem;
   --ind-space-1-4rem: 1.4rem;
@@ -162,7 +170,6 @@
   --ind-space-7px: 7px;
   --ind-space-8px: 8px;
   --ind-space-9px: 9px;
-  --ind-radius-0-45rem: 0.45rem;
   --ind-radius-0-55rem: 0.55rem;
   --ind-radius-0-5rem: 0.5rem;
   --ind-radius-0-6rem: 0.6rem;
@@ -187,12 +194,11 @@
   --ind-font-size-0-88rem: 0.88rem;
   --ind-font-size-0-8rem: 0.8rem;
   --ind-font-size-0-9rem: 0.9rem;
+  --ind-font-size-1-0625rem: 1.0625rem;
+  --ind-font-size-1-125rem: 1.125rem;
   --ind-font-size-1-1rem: 1.1rem;
   --ind-font-size-1-25rem: 1.25rem;
-  --ind-font-size-1-3rem: 1.3rem;
   --ind-font-size-1-5rem: 1.5rem;
-  --ind-font-size-1-7rem: 1.7rem;
-  --ind-font-size-1-9rem: 1.9rem;
   --ind-font-size-10px: 10px;
   --ind-font-size-11px: 11px;
   --ind-font-size-12px: 12px;
@@ -322,6 +328,13 @@
   --ind-color-admin-editor-dialog-border: #476773;
   --ind-color-admin-editor-action-border: #203b43;
   --ind-color-admin-preview-link: #d5eee6;
+  --ind-color-admin-editor-sheet: #0d1a21;
+  --ind-color-admin-editor-sheet-border: #4f6f7c;
+  --ind-color-admin-editor-grid-line: #1d333d;
+  --ind-color-admin-editor-element-outline: #6f8b97;
+  --ind-color-admin-editor-issue-stroke: #ff7b82;
+  --ind-color-admin-editor-overlay-danger: #ff8f95;
+  --ind-color-admin-editor-overlay-warning: #f0b84d;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme=light]) {
@@ -428,5 +441,12 @@
     --ind-color-admin-editor-dialog-border: #476773;
     --ind-color-admin-editor-action-border: #203b43;
     --ind-color-admin-preview-link: #d5eee6;
+    --ind-color-admin-editor-sheet: #0d1a21;
+    --ind-color-admin-editor-sheet-border: #4f6f7c;
+    --ind-color-admin-editor-grid-line: #1d333d;
+    --ind-color-admin-editor-element-outline: #6f8b97;
+    --ind-color-admin-editor-issue-stroke: #ff7b82;
+    --ind-color-admin-editor-overlay-danger: #ff8f95;
+    --ind-color-admin-editor-overlay-warning: #f0b84d;
   }
 }

@@ -1,7 +1,7 @@
 # simulation-sensitivity-studies Specification
 
 ## Purpose
-TBD - created by archiving change add-simulation-sensitivity-studies. Update Purpose after archive.
+Research tooling in `tools/sim-lab` (`simlab sensitivity`): one- and two-factor sweeps of beacon density, TX power, advertising interval and noise on simulated data, with uncertainty and fixed reserved seeds. Results are simulated and show how a model reacts to its assumptions, not how a real store behaves.
 ## Requirements
 ### Requirement: A study file defines the sweep and is validated before any run
 `simlab sensitivity validate` and `simlab sensitivity run` SHALL accept only study files of schema `indooro-sensitivity-study/1`, SHALL reject unknown keys, unknown factor ids, levels outside the factor's valid range, fewer than 3 or more than 9 levels per factor, levels that are not strictly increasing, a `baseLevel` that is not one of the levels, a design with more than two grid factors, and SHALL report every violation found, not only the first. An invalid study SHALL exit with code 2 before any recording is generated.

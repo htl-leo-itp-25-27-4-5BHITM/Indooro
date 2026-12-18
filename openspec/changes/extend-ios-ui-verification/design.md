@@ -9,4 +9,4 @@
 | Package | Owner | Files |
 |---|---|---|
 | P1 dark + rename audit | Codex `ios-audit-dark` | `MCindooroAppUITests/AccessibilityAuditUITests.swift`, `UITestSupport*`, view fixes |
-| P2 simulator evidence | Claude subagent | `docs/polish/ios-screens/**`, `docs/polish/ios-tokens/**`, `add-ui-quality-gates/tasks.md` 3.7 |
+| P2 simulator evidence | Claude subagent | `docs/archive/polish/ios-screens/**`, `docs/archive/polish/ios-tokens/**`, `add-ui-quality-gates/tasks.md` 3.7 |

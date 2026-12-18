@@ -309,10 +309,10 @@ test("parseImportedDocument rejects anything that is not a layout object", () =>
 
 test("parseImportedDocument rejects invalid shop name, grid size and element list", () => {
   const valid = { shopName: "Import", gridSize: { width: 20, height: 20 }, elements: [{ id: 1, type: "entrance", x: 0, y: 0 }] };
-  assert.throws(() => parseImportedDocument({ ...valid, shopName: undefined }), /Filialname oder Rastergröße/);
-  assert.throws(() => parseImportedDocument({ ...valid, shopName: 12 }), /Filialname oder Rastergröße/);
+  assert.throws(() => parseImportedDocument({ ...valid, shopName: undefined }), /Store-Name oder Rastergröße/);
+  assert.throws(() => parseImportedDocument({ ...valid, shopName: 12 }), /Store-Name oder Rastergröße/);
   for (const gridSize of [{ width: 0, height: 20 }, { width: 20, height: 1001 }, { width: Number.NaN, height: 20 }, { width: 20 }]) {
-    assert.throws(() => parseImportedDocument({ ...valid, gridSize }), /Filialname oder Rastergröße/, JSON.stringify(gridSize));
+    assert.throws(() => parseImportedDocument({ ...valid, gridSize }), /Store-Name oder Rastergröße/, JSON.stringify(gridSize));
   }
   assert.throws(() => parseImportedDocument({ ...valid, elements: {} }), /Elementliste/);
   assert.throws(() => parseImportedDocument({ ...valid, elements: Array.from({ length: 5001 }, (_, index) => ({ id: index + 1, type: "wall", x: 0, y: 0 })) }), /Elementliste/);

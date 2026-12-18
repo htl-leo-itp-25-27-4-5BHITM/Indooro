@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import type { LayoutDocument } from "../../src/editor/model";
 import { fulfillCreatedVersion } from "./support/created";
+import { answerConfirms } from "./support/confirm";
 
 const fixture = JSON.parse(readFileSync(new URL("../../src/editor/fixtures/store-layout.json", import.meta.url), "utf8")) as LayoutDocument;
 const placedBeacon = { beaconCode: "IN-001", beaconId: "beacon-db-1", identityKey: "123e4567-e89b-12d3-a456-426614174000:1:2", uuid: "123e4567-e89b-12d3-a456-426614174000", major: 1, minor: 2 };
@@ -239,9 +240,8 @@ test("the beacon picker disables placed beacons, and a duplicate starts unassign
 });
 
 test("Delete removes a plain POI without asking", async ({ page }) => {
-  const dialogs: string[] = [];
-  // A dialog would be dismissed here, so the POI would survive and the count assertion below would fail.
-  page.on("dialog", (dialog) => { dialogs.push(dialog.message()); void dialog.dismiss(); });
+    // A dialog would be dismissed here, so the POI would survive and the count assertion below would fail.
+  const dialogs = answerConfirms(page, "dismiss").messages;
   await openEditor(page);
   await page.getByRole("button", { name: "POI", exact: true }).click();
   await clickWorld(page, 25, 45);
@@ -254,13 +254,8 @@ test("Delete removes a plain POI without asking", async ({ page }) => {
 });
 
 test("Delete asks before removing a shelf, and cancelling the dialog keeps it", async ({ page }) => {
-  const messages: string[] = [];
   let answer: "accept" | "dismiss" = "dismiss";
-  page.on("dialog", (dialog) => {
-    messages.push(dialog.message());
-    if (answer === "accept") void dialog.accept();
-    else void dialog.dismiss();
-  });
+  const messages = answerConfirms(page, () => answer).messages;
   await openEditor(page);
   await layer(page, "Obst & Gemüse").click();
   await canvas(page).focus();
@@ -273,17 +268,12 @@ test("Delete asks before removing a shelf, and cancelling the dialog keeps it", 
   await canvas(page).focus();
   await page.keyboard.press("Delete");
   await expect(page.locator(".le-layers button")).toHaveCount(fixture.elements.length - 1);
-  expect(messages).toHaveLength(2);
+  await expect.poll(() => messages.length).toBe(2);
 });
 
 test("Delete asks before removing a POI that carries a layout code", async ({ page }) => {
-  const messages: string[] = [];
   let answer: "accept" | "dismiss" = "dismiss";
-  page.on("dialog", (dialog) => {
-    messages.push(dialog.message());
-    if (answer === "accept") void dialog.accept();
-    else void dialog.dismiss();
-  });
+  const messages = answerConfirms(page, () => answer).messages;
   await openEditor(page);
   await page.getByRole("button", { name: "POI", exact: true }).click();
   await clickWorld(page, 25, 45);

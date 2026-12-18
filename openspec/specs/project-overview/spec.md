@@ -17,7 +17,7 @@ Indooro SHALL be specified as a system that helps anonymous supermarket customer
 - **THEN** the proposal must treat that behavior as new scope and must not assume it is part of the Indooro MVP
 
 ### Requirement: MVP boundaries are maintained
-The system SHALL treat one-store-at-a-time customer search, one-floor store layouts, one-product route guidance, anonymous customer/mobile use, and authenticated admin management as the MVP baseline. Local/demo app enhancements such as shopping lists or AR route previews SHALL be documented separately and SHALL NOT imply shared backend customer accounts, Android parity, analytics, live inventory, or production-grade multi-product fulfillment unless a future OpenSpec change expands scope.
+The system SHALL treat one-store-at-a-time customer search, one-floor store layouts, anonymous customer/mobile use, and authenticated admin management as the MVP baseline. The shipped iOS app runs the feature profile `pilot` (`IndooroFeatureProfile` in `swift/indooro-EinkaeuferFinal/indooroApp/Info.plist`) with four tabs (Start, Planung, Einkaufen, Karte); recipes, upsell suggestions and the AR entry belong to the profile `full` and are not part of the shipped app. Shopping lists are kept on the device. Enhancements such as recipes, upsell, AR route previews or the backend route-order endpoint SHALL be documented separately and SHALL NOT imply shared backend customer accounts, server-side customer tracking, Android parity, live inventory, payments, or production-grade multi-product fulfillment unless a future OpenSpec change expands scope.
 
 #### Scenario: Multi-product backend shopping lists are requested
 - **GIVEN** the app has local shopping-list assistance
@@ -30,12 +30,17 @@ The system SHALL treat one-store-at-a-time customer search, one-floor store layo
 - **THEN** the change must define Android-specific requirements instead of assuming the existing iOS MVP covers it
 
 #### Scenario: AR navigation is reviewed
-- **GIVEN** AR route preview code exists in the iOS app
+- **GIVEN** AR route preview code exists in the iOS app but the shipped `pilot` profile has no AR entry
 - **WHEN** the project MVP boundary is evaluated
 - **THEN** standard 2D map guidance remains the baseline customer navigation contract
 
+#### Scenario: Extended features are reviewed
+- **GIVEN** recipes, upsell and AR are enabled only by the profile `full`
+- **WHEN** a change proposes to ship one of them to customers
+- **THEN** the change states which profile enables it and updates the spec of that feature
+
 ### Requirement: Stakeholder roles are documented
-The system SHALL distinguish anonymous customer/mobile users from authenticated Admin Platform users and SHALL use the admin roles `admin`, `region-manager`, and `store-manager` for protected management workflows.
+The system SHALL distinguish anonymous customer/mobile users from authenticated Admin Platform users and SHALL use the five admin roles `admin`, `region-manager`, `store-manager`, `store-editor` and `store-viewer` for protected management workflows (defined in `admin-role-access-control`).
 
 #### Scenario: Anonymous customer searches products
 - **GIVEN** the Indooro project scope and OpenSpec governance context are being evaluated
@@ -45,7 +50,7 @@ The system SHALL distinguish anonymous customer/mobile users from authenticated 
 #### Scenario: Staff member manages store data
 - **GIVEN** the Indooro project scope and OpenSpec governance context are being evaluated
 - **WHEN** a staff member opens the Admin Platform
-- **THEN** the system requires Keycloak authentication and maps the user to one of the documented admin roles before protected data is returned
+- **THEN** the system requires Keycloak authentication and maps the user to one of the five documented admin roles before protected data is returned
 
 ### Requirement: Source documentation is represented in OpenSpec
 OpenSpec SHALL capture the durable project decisions from README, deployment documentation, API documentation, sprint documentation, runtime object diagrams, Keycloak notes, verification notes, and FSD answers.

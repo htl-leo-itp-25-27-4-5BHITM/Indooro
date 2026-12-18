@@ -1,7 +1,7 @@
 # benchmark-documentation-claims Specification
 
 ## Purpose
-TBD - created by archiving change scan-benchmark-docs-for-production-claims. Update Purpose after archive.
+Defines the check that benchmark documents carry no unlabelled latency, throughput or capacity quantity and keep their disclaimer words. Implemented in `scripts/docs/check-benchmark-claims.mjs` with configuration `scripts/docs/benchmark-claims-check.json`, run by `.github/workflows/docs-check.yaml`.
 ## Requirements
 ### Requirement: Benchmark documents carry no unlabelled performance quantity
 Every document selected by the `include` globs of `scripts/docs/benchmark-claims-check.json` SHALL NOT contain, outside fenced code, inline code, link targets and URLs, a number directly followed by a latency, throughput or capacity unit (`ms`, `msec`, `milliseconds`, `µs`, `ns`, `s`, `sec`, `seconds`, `minutes`, `req/s`, `<word> per second`, `qps`, `ops/s`, `users`, `concurrent <word>`; case-insensitive) unless the same paragraph contains `synthetic`, `simulated`, `synthetisch` or `simuliert` (case-insensitive) or the line is covered by an allow-list entry.

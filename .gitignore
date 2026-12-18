@@ -116,3 +116,8 @@ __pycache__/
 
 # local Swift scratch build directories (e.g. --scratch-path .swift-build-<id>)
 .swift-build*/
+
+# Impeccable skill files are vendored per machine: npx impeccable@4.13.16 install --project --providers=claude --no-hooks
+.claude/skills/impeccable/
+.claude/agents/impeccable-*.md
+.impeccable/config.local.json

@@ -1,5 +1,7 @@
 # Indooro – Migrations- und Modernisierungs-Roadmap
 
+> **Stand 2026-12-12: überholt.** Der Plan vom September 2026 ist weitgehend abgearbeitet oder ersetzt. Aktuelle Prioritäten: `docs/agents/KNOWN-ISSUES.md`.
+
 | Feld | Wert |
 | --- | --- |
 | Stand | 2026-09-17 |

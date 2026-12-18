@@ -1,0 +1,6 @@
+/* Page rules of BeaconsPage. Scope every selector under the page's root class; shared rules live in style.css. */
+/* The assignment bar appears on selection and stays visible while the table scrolls. */
+.beacons-page .selection-bar { position: sticky; top: 0; z-index: 2; margin: 0; padding: var(--ind-space-0-5rem) 0; background: var(--page); border-bottom: 1px solid var(--border); }
+.beacons-page .data-table td { padding-block: var(--ind-space-0-45rem); }
+.beacons-page .data-table .check-hit { display: flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; }
+.beacons-page .data-table .check-hit input { width: 1.5rem; height: 1.5rem; min-height: 0; padding: 0; }

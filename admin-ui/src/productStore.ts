@@ -2,7 +2,7 @@ import { describeError } from "./PageState";
 import { ApiClientError, type ApiClient } from "./api/client";
 import type { CurrentUser } from "./routes";
 
-/** Markt-Kontext für die Produktverwaltung. Jedes Produkt gehört genau zu einem Markt. */
+/** Store-Kontext für die Produktverwaltung. Jedes Produkt gehört genau zu einem Store. */
 export interface AdminStore {
   id: string;
   storeCode: string;
@@ -19,7 +19,7 @@ export function activeStorePath(page: number): string {
   return `/api/stores?status=ACTIVE&page=${page}&size=${STORE_PAGE_SIZE}`;
 }
 
-/** Lädt alle aktiven Märkte seitenweise, wie die Beacon-Seite es tut. */
+/** Lädt alle aktiven Stores seitenweise, wie die Beacon-Seite es tut. */
 export async function loadActiveStores(api: Pick<ApiClient, "get">, signal?: AbortSignal): Promise<AdminStore[]> {
   const stores: AdminStore[] = [];
   for (let page = 0; page < MAX_STORE_PAGES; page += 1) {
@@ -35,7 +35,7 @@ export async function loadActiveStores(api: Pick<ApiClient, "get">, signal?: Abo
   return stores;
 }
 
-/** Märkte, auf die die Rolle des Benutzers Zugriff hat (spiegelt das Backend; erzwungen wird dort). */
+/** Stores, auf die die Rolle des Benutzers Zugriff hat (spiegelt das Backend; erzwungen wird dort). */
 export function accessibleStores(user: Pick<CurrentUser, "role" | "scope"> | null | undefined, stores: AdminStore[]): AdminStore[] {
   if (!user) return stores;
   const scope = user.scope;
@@ -53,7 +53,7 @@ export function accessibleStores(user: Pick<CurrentUser, "role" | "scope"> | nul
   }
 }
 
-/** Genau ein zugänglicher Markt wird automatisch gewählt, sonst die letzte Auswahl, falls noch zugänglich. */
+/** Genau ein zugänglicher Store wird automatisch gewählt, sonst die letzte Auswahl, falls noch zugänglich. */
 export function resolveStoreSelection(accessible: AdminStore[], rememberedId: string | null | undefined): AdminStore | null {
   if (accessible.length === 1) return accessible[0];
   if (!rememberedId) return null;
@@ -74,6 +74,12 @@ export function readRememberedStoreId(storage: Pick<Storage, "getItem"> | null =
   } catch {
     return null;
   }
+}
+
+/** Store named by `?storeId=` in the page URL (links from readiness, store detail), or null. */
+export function readStoreIdParam(search: string): string | null {
+  const value = new URLSearchParams(search).get("storeId")?.trim();
+  return value ? value.slice(0, 80) : null;
 }
 
 export function rememberStoreId(storeId: string, storage: Pick<Storage, "setItem"> | null = sessionStorageOrNull()): void {
@@ -105,9 +111,9 @@ export function storeLabel(store: Pick<AdminStore, "name" | "storeCode">): strin
   return `${store.name} (${store.storeCode})`;
 }
 
-export function productErrorMessage(error: unknown, fallback = "Anfrage fehlgeschlagen. Bitte erneut versuchen."): string {
+export function productErrorMessage(error: unknown, fallback = "Die Anfrage ist fehlgeschlagen. Bitte versuchen Sie es erneut."): string {
   if (error instanceof ApiClientError) {
-    if (error.status === 403) return "Kein Zugriff auf diesen Markt.";
+    if (error.status === 403) return "Für diesen Store fehlt Ihnen die Berechtigung.";
     return describeError(error);
   }
   if (error instanceof Error) return fallback;

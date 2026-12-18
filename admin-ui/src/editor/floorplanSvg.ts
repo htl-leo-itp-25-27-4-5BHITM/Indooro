@@ -1,3 +1,4 @@
+import { formatNumber } from "../format";
 import { decodePlanBytes, parseXml, XML_LIMITS, type XmlNode } from "./floorplanXml";
 
 /** Geometry of a plan in root user units (the SVG coordinate system after all transforms). */
@@ -269,7 +270,7 @@ export function parseSvgPlan(root: XmlNode): { ok: true; plan: SvgPlan } | { ok:
         const parsed = parsePathData(node.attrs.d ?? "", XML_LIMITS.maxPathCommands - pathCommands);
         pathCommands += parsed.commands;
         if (pathCommands > XML_LIMITS.maxPathCommands) {
-          error = { code: "TOO_MANY_PATH_COMMANDS", message: `Die Datei enthält mehr als ${XML_LIMITS.maxPathCommands.toLocaleString("de-AT")} Pfadbefehle.` };
+          error = { code: "TOO_MANY_PATH_COMMANDS", message: `Die Datei enthält mehr als ${formatNumber(XML_LIMITS.maxPathCommands)} Pfadbefehle.` };
           return;
         }
         for (const letter of parsed.unsupported) note("UNSUPPORTED_PATH_COMMAND", letter);

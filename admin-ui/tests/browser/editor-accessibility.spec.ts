@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { LayoutDocument } from "../../src/editor/model";
 import { fulfillCreatedVersion } from "./support/created";
+import { answerConfirms } from "./support/confirm";
 
 const layout = JSON.parse(readFileSync(new URL("../../src/editor/fixtures/store-layout.json", import.meta.url), "utf8")) as LayoutDocument;
 const assignedBeacons = [{ beaconCode: "IN-001", beaconId: "beacon-db-1", identityKey: "123e4567-e89b-12d3-a456-426614174000:1:2", uuid: "123e4567-e89b-12d3-a456-426614174000", major: 1, minor: 2 }];
@@ -161,8 +162,9 @@ test("cancelling a critical delete dialog preserves focus and the selected layer
 
   const remove = page.getByRole("button", { name: "Löschen" });
   await remove.focus();
-  page.once("dialog", (dialog) => dialog.dismiss());
+  const declined = answerConfirms(page, "dismiss", { times: 1 });
   await page.keyboard.press("Enter");
+  await declined.settled;
 
   await expect(remove).toBeFocused();
   await expect(layer).toHaveAttribute("aria-current", "true");
@@ -183,10 +185,10 @@ test("save failure is announced, retains edits, and announces a successful retry
   });
   await page.goto("/admin/next/editor/?storeId=store-1");
 
-  const shopName = page.getByLabel("Filialname");
+  const shopName = page.getByLabel("Store-Name");
   await shopName.fill("Linz Test geändert");
   await page.getByRole("button", { name: "Entwurf speichern" }).click();
-  await expect(page.locator(".le-message")).toHaveText("Serverfehler. Bitte später erneut versuchen.");
+  await expect(page.locator(".le-message")).toHaveText("Der Server hat einen Fehler gemeldet. Bitte versuchen Sie es in einigen Minuten erneut.");
   await expect(page.locator(".le-message")).toHaveAttribute("role", "status");
   await expect(page.getByRole("button", { name: "Entwurf speichern" })).toBeFocused();
   await expect(shopName).toHaveValue("Linz Test geändert");

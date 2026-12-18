@@ -1,5 +1,7 @@
 # Indooro Deployment
 
+> **Stand 2026-12-12: veraltet (geschrieben 2026-04-08).** Live läuft Image `340d234`, nicht `a47c5e6`; das Live-Keycloak weicht von `k8s/keycloak.yaml` ab. Aktuelle Abläufe: `docs/pilot-readiness/operations/`, Überblick: `docs/agents/infra.md`.
+
 Stand: 2026-04-08
 
 Dieses Dokument beschreibt den aktuellen LeoCloud-Stand von Indooro und den Weg, wie das Backend unter `https://it220209.cloud.htl-leonding.ac.at/` erreichbar gemacht wird.

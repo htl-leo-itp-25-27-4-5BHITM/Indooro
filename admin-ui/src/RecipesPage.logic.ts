@@ -116,8 +116,8 @@ function recipeBody(values: RecipeDetail, tagIds: string[]) {
 
 /** Create a recipe with its ordered content, then persist each selected catalog mapping. */
 export async function createRecipeWithContent(api: ApiClient, draft: RecipeDetail, tagIds: string[]): Promise<RecipeDetail> {
-  if (!draft.ingredients.length) throw new Error("Mindestens eine Zutat ist erforderlich.");
-  if (!draft.steps.length || draft.steps.some((item) => !item.instruction.trim())) throw new Error("Mindestens ein vollständiger Zubereitungsschritt ist erforderlich.");
+  if (!draft.ingredients.length) throw new Error("Bitte mindestens eine Zutat angeben.");
+  if (!draft.steps.length || draft.steps.some((item) => !item.instruction.trim())) throw new Error("Bitte mindestens einen vollständigen Zubereitungsschritt angeben.");
   if (draft.ingredients.some((item) => !item.selectedProduct?.id || !item.selectedProduct.name)) throw new Error("Neue Zutaten benötigen ein Produkt aus dem Katalog.");
 
   let created: RecipeDetail;
@@ -174,13 +174,13 @@ export async function createRecipeWithContent(api: ApiClient, draft: RecipeDetai
         manuallyConfirmed: true
       });
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : "Mapping fehlgeschlagen.";
-      throw new RecipeCreatePartialError(`Rezept wurde angelegt, aber das Mapping für „${product.name}“ ist fehlgeschlagen: ${message}`, created);
+      const message = cause instanceof Error ? cause.message : "Zuordnung fehlgeschlagen.";
+      throw new RecipeCreatePartialError(`Rezept wurde angelegt, aber die Zuordnung für „${product.name}“ ist fehlgeschlagen: ${message}`, created);
     }
   }
   try { return await api.get<RecipeDetail>(`/api/admin/recipes/${encodeURIComponent(created.id)}`); }
   catch (cause) {
-    const message = cause instanceof Error ? cause.message : "Neuladen fehlgeschlagen.";
+    const message = cause instanceof Error ? cause.message : "Neu laden fehlgeschlagen.";
     throw new RecipeCreatePartialError(`Rezept wurde angelegt, aber der bestätigte Stand konnte nicht neu geladen werden: ${message}`, created);
   }
 }
@@ -195,8 +195,8 @@ export async function changeRecipePublication(api: ApiClient, recipeId: string, 
 export function validateNewRecipe(draft: RecipeDetail): string | null {
   const error = validateDraft(draft);
   if (error) return error;
-  if (!draft.ingredients.length) return "Mindestens eine Zutat ist erforderlich.";
-  if (!draft.steps.length) return "Mindestens ein Zubereitungsschritt ist erforderlich.";
+  if (!draft.ingredients.length) return "Bitte mindestens eine Zutat angeben.";
+  if (!draft.steps.length) return "Bitte mindestens einen Zubereitungsschritt angeben.";
   return null;
 }
 
@@ -307,7 +307,7 @@ export function numeric(value: number | null | undefined): string { return value
 
 
 export function validateDraft(draft: RecipeDetail): string | null {
-  if (!draft.slug.trim() || !draft.title.trim()) return "Slug und Titel sind erforderlich.";
+  if (!draft.slug.trim() || !draft.title.trim()) return "Bitte Slug und Titel eingeben.";
   if (draft.servings < 1) return "Portionen müssen mindestens 1 sein.";
   if (draft.ingredients.some((item) => !item.id && !item.selectedProduct?.id)) return "Neue Zutaten müssen einem Produkt aus dem Katalog zugeordnet werden.";
   if (draft.ingredients.some((item) => !item.id && !item.selectedProduct?.name)) return "Bitte das Produkt für jede neue Zutat auswählen.";

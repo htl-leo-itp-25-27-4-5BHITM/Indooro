@@ -43,7 +43,7 @@ test("readiness page shows a red summary, grouped findings and a Markdown fallba
   await expect(page.getByRole("heading", { name: "Blockierend (2)" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Warnungen (1)" })).toBeVisible();
   const productItem = page.getByRole("listitem").filter({ hasText: "Produkt hat keinen passenden Regalplatz." });
-  await expect(productItem.getByRole("link", { name: "Produkt suchen" })).toHaveAttribute("href", "/admin/next/products/?q=42");
+  await expect(productItem.getByRole("link", { name: "Produkt suchen" })).toHaveAttribute("href", "/admin/next/products/?storeId=store-1&q=42");
   const elementItem = page.getByRole("listitem").filter({ hasText: "Zielregal ohne Bezeichnung." });
   await expect(elementItem.getByRole("link", { name: "Im Editor öffnen" })).toHaveAttribute("href", "/admin/next/editor/?storeId=store-1&elementId=17");
 
@@ -98,7 +98,7 @@ test("readiness page explains a forbidden market and offers a read retry", async
   await page.goto("/admin/next/stores/readiness/?storeId=foreign-store");
   const alert = page.getByRole("alert");
   await expect(alert.getByRole("heading", { name: "Zugriff verweigert" })).toBeVisible();
-  await expect(alert).toContainText("Kein Zugriff auf diesen Markt.");
+  await expect(alert).toContainText("Für diesen Store fehlt Ihnen die Berechtigung.");
   await expect(page.getByRole("button", { name: "Erneut versuchen" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Als Markdown kopieren" })).toHaveCount(0);
   expect(readinessCalls).toBe(1);
@@ -135,7 +135,7 @@ test("readiness page says so when the coverage was not computed", async ({ page 
   await page.route("**/api/stores/store-1/readiness*", (route) => route.fulfill({ json: notComputed }));
 
   await page.goto("/admin/next/stores/readiness/?storeId=store-1");
-  await expect(page.getByText("Abdeckung nicht berechnet", { exact: true })).toBeVisible();
+  await expect(page.getByText("Abdeckung nicht berechnet", { exact: true }).first().first()).toBeVisible();
   await expect(page.getByText("Keine begehbaren Zellen")).toHaveCount(0);
   await expect(page.getByText("Die Abdeckung wurde nicht berechnet: Das Gitter fehlt.")).toBeVisible();
 });
@@ -206,7 +206,7 @@ test("readiness page names the global products that were left out", async ({ pag
   await page.route("**/api/stores/store-1/readiness*", (route) => route.fulfill({ json: report }));
 
   await page.goto("/admin/next/stores/readiness/?storeId=store-1");
-  await expect(page.getByText("79 nicht geprüft (Produkte ohne Markt zählen nicht)")).toBeVisible();
+  await expect(page.getByText("79 nicht geprüft (Produkte ohne Store-Zuordnung zählen nicht)")).toBeVisible();
 });
 
 test("readiness page lists NO_STORE_PRODUCTS and NO_SHELVES as blocking for an empty store", async ({ page }) => {
@@ -215,7 +215,7 @@ test("readiness page lists NO_STORE_PRODUCTS and NO_SHELVES as blocking for an e
     counts: { shelves: 0, entrances: 1, products: 0, placedBeacons: 9, assignedBeacons: 9, walkableCells: 400, lowCoverageCells: 8, skippedGlobalProducts: 12 },
     findings: [
       { severity: "BLOCKING", code: "NO_SHELVES", message: "Das Layout hat keine Regale. Regale im Layout-Editor anlegen und beschriften.", elementId: null, productId: null, layoutCode: null, beaconCode: null },
-      { severity: "BLOCKING", code: "NO_STORE_PRODUCTS", message: "Der Markt hat noch keine eigenen Produkte. Sortiment per CSV-Import laden. (12 Produkte ohne Markt wurden nicht mitgezählt.)", elementId: null, productId: null, layoutCode: null, beaconCode: null }
+      { severity: "BLOCKING", code: "NO_STORE_PRODUCTS", message: "Der Store hat noch keine eigenen Produkte. Sortiment per CSV-Import laden. (12 Produkte ohne Markt wurden nicht mitgezählt.)", elementId: null, productId: null, layoutCode: null, beaconCode: null }
     ]
   };
   await page.route("**/api/admin/me", (route) => route.fulfill({ json: adminUser }));
@@ -225,7 +225,7 @@ test("readiness page lists NO_STORE_PRODUCTS and NO_SHELVES as blocking for an e
   await page.goto("/admin/next/stores/readiness/?storeId=store-1");
   await expect(page.getByText("Nicht bereit", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Blockierend (2)" })).toBeVisible();
-  await expect(page.getByRole("listitem").filter({ hasText: "Der Markt hat noch keine eigenen Produkte." })).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Der Store hat noch keine eigenen Produkte." })).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "Das Layout hat keine Regale." })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Warnungen (0)" })).toBeVisible();
   await expect(page.getByText("Keine Warnungen.")).toBeVisible();
@@ -256,4 +256,37 @@ test("readiness page groups reachability findings with coordinates and says so w
   await page.reload();
   await expect(page.getByRole("heading", { name: "Erreichbarkeit (0)" })).toBeVisible();
   await expect(page.getByText("Erreichbarkeit nicht berechnet").first()).toBeVisible();
+});
+
+test("readiness link Produkt suchen opens the products page with the store and the product, without asking for a market", async ({ page }) => {
+  const stores = [
+    { id: "store-1", storeCode: "DEMO-A", name: "Demo A", region: { id: "region-1", name: "Demo Region" } },
+    { id: "store-2", storeCode: "DEMO-B", name: "Demo B", region: { id: "region-1", name: "Demo Region" } }
+  ];
+  const listQueries: URLSearchParams[] = [];
+  await page.route("**/api/admin/me", (route) => route.fulfill({ json: adminUser }));
+  await page.route("**/api/stores/store-1", (route) => route.fulfill({ json: store }));
+  await page.route("**/api/stores/store-1/readiness*", (route) => route.fulfill({ json: redReport }));
+  await page.route("**/api/stores?*", (route) => route.fulfill({ json: { content: stores, page: 0, size: 100, totalElements: stores.length } }));
+  await page.route("**/api/categories?*", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/admin/products?*", (route) => {
+    listQueries.push(new URL(route.request().url()).searchParams);
+    return route.fulfill({ json: { content: [{ id: 42, name: "Testprodukt", price: 1.5, layoutCode: null, storeId: "store-1", storeCode: "DEMO-A" }], page: 0, size: 20, totalElements: 1 } });
+  });
+  await page.goto("/admin/next/stores/readiness/?storeId=store-1");
+  await page.evaluate(() => sessionStorage.clear());
+  await page.getByRole("listitem").filter({ hasText: "Produkt hat keinen passenden Regalplatz." }).getByRole("link", { name: "Produkt suchen" }).click();
+  await expect(page).toHaveURL(/\/admin\/next\/products\/\?storeId=store-1&q=42/);
+  await expect(page.getByText("Testprodukt")).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Store" })).toHaveValue("store-1");
+  expect(listQueries.map((query) => [query.get("storeCode"), query.get("q")])).toEqual([["DEMO-A", "42"]]);
+});
+
+test("store viewer sees the Produkt suchen link on a readiness finding", async ({ page }) => {
+  await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "viewer-1", username: "viewer", email: null, role: "store-viewer", scope: { regionId: null, regionName: null, storeId: "store-1", storeName: "Indooro Linz" } } }));
+  await page.route("**/api/stores/store-1", (route) => route.fulfill({ json: store }));
+  await page.route("**/api/stores/store-1/readiness*", (route) => route.fulfill({ json: redReport }));
+  await page.goto("/admin/next/stores/readiness/?storeId=store-1");
+  const productItem = page.getByRole("listitem").filter({ hasText: "Produkt hat keinen passenden Regalplatz." });
+  await expect(productItem.getByRole("link", { name: "Produkt suchen" })).toHaveAttribute("href", "/admin/next/products/?storeId=store-1&q=42");
 });

@@ -222,10 +222,10 @@ Quotes are exact (German).
 
 | Fact | Evidence |
 | --- | --- |
-| Vendor/model (owned) | `documentation/fsd_fragerunde1.md:73`: "[https://accent-systems.com/product/ibks-usb/](https://accent-systems.com/product/ibks-usb/), wir haben von accent systems usb beacons, also brauchen immer einen usb port". Accent Systems **iBKS USB** (spec text: "Accent Systems iBKS USB beacon setup", `openspec/specs/mobile-positioning-navigation/spec.md:20`, `docs/specs/FSD.md:74` "iBKS USB iBeacons"). |
+| Vendor/model (owned) | `docs/archive/sprints/fsd_fragerunde1.md:73`: "[https://accent-systems.com/product/ibks-usb/](https://accent-systems.com/product/ibks-usb/), wir haben von accent systems usb beacons, also brauchen immer einen usb port". Accent Systems **iBKS USB** (spec text: "Accent Systems iBKS USB beacon setup", `openspec/specs/mobile-positioning-navigation/spec.md:20`, `docs/specs/FSD.md:74` "iBKS USB iBeacons"). |
 | Protocol | `fsd_fragerunde1.md`: "sie können beides, aber aktuell machen wir ios app und sie sind nur auf ibeacon eingestellt"; "wir haben alle identifier" (UUID/Major/Minor/MAC) |
-| Count owned | Test room: 4 beacons in the corners (`docs/pilot-readiness/05_PILOT_IMPLEMENTATION.md:55`: "ca. 5 m x 9 m mit 4 Beacons in den Ecken"; `establish-pilot-field-measurement` task 4.7: "den vier vorhandenen Beacons"). Conflicting: slide `presentations/präsi uml/index.html:449` "5 iBKS USB Beacons im Laden für Trilateration"; FSD Q: "fix **5**" answered "mehr oder weniger so viel wie nötig". |
-| Test room layout | `documentation/Layoutplan-Testraum.pdf` (about 5 x 9 m, 4 beacons in corners); bundled `layout.json` says 4 x 7: "Größe in Layout und PDF passt nicht zusammen" (`01_PROJECT_AUDIT.md:156`). Store code `SPAR-Leonding-002`, grid 5 x 9, beacons `Indooro1..4` at cells (5,9), (5,0), (0,0), (0,9) (`TESTRAUM_BEACON_WERTE.md`, "Stand des Layouts vom 2026-11-19"). |
+| Count owned | Test room: 4 beacons in the corners (`docs/pilot-readiness/05_PILOT_IMPLEMENTATION.md:55`: "ca. 5 m x 9 m mit 4 Beacons in den Ecken"; `establish-pilot-field-measurement` task 4.7: "den vier vorhandenen Beacons"). Conflicting: slide `docs/archive/presentations/präsi uml/index.html:449` "5 iBKS USB Beacons im Laden für Trilateration"; FSD Q: "fix **5**" answered "mehr oder weniger so viel wie nötig". |
+| Test room layout | `docs/archive/sprints/Layoutplan-Testraum.pdf` (about 5 x 9 m, 4 beacons in corners); bundled `layout.json` says 4 x 7: "Größe in Layout und PDF passt nicht zusammen" (`01_PROJECT_AUDIT.md:156`). Store code `SPAR-Leonding-002`, grid 5 x 9, beacons `Indooro1..4` at cells (5,9), (5,0), (0,0), (0,9) (`TESTRAUM_BEACON_WERTE.md`, "Stand des Layouts vom 2026-11-19"). |
 | Power | USB powered (no battery); "brauchen immer einen usb port". |
 | TX power | **UNKNOWN.** `TESTRAUM_BEACON_WERTE.md`: TX-Leistung column empty, "`?` wenn unbekannt"; `BEACON_STANDARD.md` section 3: "So wählen, dass die gemessene Signalstärke in 1 m etwa -72 dBm beträgt ... Dry-Run bestätigt: **nein**". |
 | Advertising interval | **UNKNOWN for the owned iBKS.** Standard target: "Sendeintervall 500 ms (Startwert, Dry-Run bestätigt: nein)"; `05_PILOT_IMPLEMENTATION.md:77`: "Sendeintervall einstellbar (100-300 ms für Ortung)" (a recommendation, unreconciled with 500 ms). |
@@ -257,7 +257,7 @@ Other noteworthy gaps:
 - Aisle correctness exists only in Python on tick CSV; the Lab has none; backend layouts have no `aisle` elements.
 - Metrics are in LE unless scale confirmed; the program should decide the scale for simulated layouts (Indooro convention 1 cell = 1 m).
 - Lab docs and status drift: `IOS_INTEGRATION_SPEC.md` stale on v2, `TESTING.md` test counts stale (521/47 vs. 530/48), `BEACON_STANDARD.md` references planner as planned, dead script `generate:samples`.
-- Lab only exists as app + docs; `openspec/changes/add-positioning-lab` is 35/38 (open: 9.1 first real campaign, 9.2 scale confirmation, 9.4 archive).
+- Lab only exists as app + docs; `openspec/changes/archive/2026-12-12-add-positioning-lab` is 35/38 (open: 9.1 first real campaign, 9.2 scale confirmation, 9.4 archive).
 
 ## 10. Relevant paths
 
@@ -265,7 +265,7 @@ Other noteworthy gaps:
 - CI: `.github/workflows/beacon-lab.yaml`, `.github/workflows/field-tools.yaml`, `.github/workflows/ios.yaml`
 - Field tools: `scripts/field/`, `scripts/beacon-planner/`
 - iOS reference: `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNavigation/{BeaconMeasurementStore,BeaconPositionSolver,PositioningPipeline,NavigationReplay,IndoorGraph,WalkableProjector}.swift`; `swift/indooro-EinkaeuferFinal/Package.swift`; `swift/indooro-EinkaeuferFinal/Positioning/{Engine,Compare,CLI}`; `swift/indooro-EinkaeuferFinal/indooroApp/Utilities/NavigationRecorder.swift`; `swift/indooro-EinkaeuferFinal/NavigationFixtures/`
-- Hardware docs: `docs/pilot-readiness/hardware/{BEACON_STANDARD,HARDWARE_SELECTION,MEASUREMENT_PROTOCOL,POSITIONING_DECISION,TESTRAUM_BEACON_WERTE,PLANNER,RESULT_SUMMARY}.md`, `beacons.csv`, `planner/`; `documentation/fsd_fragerunde1.md`, `documentation/Layoutplan-Testraum.pdf`
-- OpenSpec: `openspec/changes/add-positioning-lab/`, `openspec/changes/establish-pilot-field-measurement/`, `openspec/specs/beacon-placement-planning/spec.md`, `openspec/changes/archive/2026-10-18-add-beacon-placement-planner/`, `openspec/changes/archive/2026-11-27-extend-navigation-recording-metadata/`
+- Hardware docs: `docs/pilot-readiness/hardware/{BEACON_STANDARD,HARDWARE_SELECTION,MEASUREMENT_PROTOCOL,POSITIONING_DECISION,TESTRAUM_BEACON_WERTE,PLANNER,RESULT_SUMMARY}.md`, `beacons.csv`, `planner/`; `docs/archive/sprints/fsd_fragerunde1.md`, `docs/archive/sprints/Layoutplan-Testraum.pdf`
+- OpenSpec: `openspec/changes/archive/2026-12-12-add-positioning-lab/`, `openspec/changes/establish-pilot-field-measurement/`, `openspec/specs/beacon-placement-planning/spec.md`, `openspec/changes/archive/2026-10-18-add-beacon-placement-planner/`, `openspec/changes/archive/2026-11-27-extend-navigation-recording-metadata/`
 - Branches: `origin/feat/messtag-debug-build` (PR #226, `openspec/changes/add-messtag-debug-build`), `origin/docs/messtag` (PR #223)
 - Temporary evidence script (outside repo): `/private/tmp/claude-501/s/375198692349/scratchpad/headless.ts`

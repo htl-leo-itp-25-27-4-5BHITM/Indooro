@@ -1,7 +1,7 @@
 # spatial-store-model Specification
 
 ## Purpose
-TBD - created by archiving change define-spatial-store-model. Update Purpose after archive.
+Defines the one shared rule set that turns a store layout JSON into a walkable grid, connected components, entrance cells, shelf access cells and aisle segments, and the conformance vectors that every implementation must pass. The reference is `spatial/reference/spatial_model.py` with the vectors in `spatial/vectors/`; adopters are `backend/indooro_server/src/main/java/at/htl/admin/readiness/SpatialModel.java`, `admin-ui/src/editor/reachability.ts`, `tools/beacon-lab/src/spatial/spatialModel.ts`, `tools/sim-lab/indooro_sim/spatial.py` and the Swift graph in `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroNavigation` (`IndoorGraph.swift`, `AccessCells.swift`, `SpatialAisles.swift`).
 ## Requirements
 ### Requirement: The spatial model is derived from the layout JSON and never stored
 The walkable area, connected components, entrance cells, shelf access cells and aisle segments of a store SHALL be derived from the layout JSON (`gridSize`, `elements`, optional `boundary`) by the rules of this capability. The layout JSON SHALL remain the only stored source; no derived structure SHALL be persisted in the layout document, the database or an API response as a second source of truth. The derivation SHALL be a pure function of the layout and of the parameters `aisleReach` (default 3) and `entranceSnapMaxMeters` (default 2.0): the same input SHALL give the same output on every platform and independent of the order of `elements` (index-based references excepted).
@@ -31,6 +31,8 @@ Layout units SHALL be metres (1 unit = 1 m). The origin SHALL be the top left co
 
 ### Requirement: Blocking depends on the element type
 Elements of type `beacon`, `entrance`, `anchor` and `poi` SHALL NOT block cells. Every other element, including types `shelf`, `counter`, `cooler`, `freezer`, `checkout`, `wall`, `cashier` and any unknown or empty type string, SHALL block the cells of its footprint. An element whose `x` or `y` is missing or not finite, or whose present `width` or `height` is not finite or not greater than 0, SHALL be ignored and block nothing. A missing `width` or `height` SHALL count as 1.
+
+> **Status 2026-12-12 — NOT MET:** the iOS graph lets `poi` block cells (`IndoorGraphBuilder.footprintCells` exempts only `beacon`, `entrance` and anchors); the vector `blocking-types-6x3` is a registered divergence in `SpatialGridVectorTests`, `SpatialAccessVectorTests` and `SpatialAisleVectorTests`. Java and the admin editor follow the rule in `SpatialModel.java` and `reachability.ts`, but `StoreReadinessEvaluator.blockedCells` still uses an older rule. Tracked: none.
 
 #### Scenario: Types on a 6 by 3 grid
 - **GIVEN** a 6 x 3 layout with `shelf` at (0,0), `poi` at (1,0), `anchor` at (2,0), `beacon` at (3,0), `entrance` at (4,0), `checkout` at (5,0) (each 1 x 1) and an element of type `mystery` at (0,2) with size 1 x 1
@@ -87,6 +89,8 @@ If `rotation` is absent or `fmod(rotation, 360) == 0`, an element SHALL cover th
 
 ### Requirement: Walkable cells and graph
 Grid bounds define the default store outline. An optional layout `boundary` is a simple closed polygon, given as an ordered array of at least three finite `[x,y]` vertices with implicit closure, explicitly tracing the enclosed store region where walls enclose it. A cell SHALL be inside the outline if it is in the grid and its centre is inside or on the polygon when present. A `boundary` that is not an array of at least three `[x,y]` pairs of finite numbers SHALL be ignored as if absent. For a partial plan without an explicit boundary, the grid bounds SHALL apply and only the drawn obstacles SHALL block cells. A cell SHALL be walkable only inside the outline and when no element blocks it. The routing graph SHALL consist of the walkable cells as nodes (id `j * cols + i`) and of edges of length 1.0 between 4-neighbouring walkable cells; there SHALL be no diagonal edges. `blockedRows` SHALL list one string per row, `#` for any non-walkable cell and `.` for a walkable cell.
+
+> **Status 2026-12-12 — PARTLY MET:** the iOS graph has no outline rule: a layout `boundary` is ignored by `IndoorGraphBuilder.fromLayout`, `ShelfAccessCells` and `SpatialAisles`, and the Swift runners skip the `boundary` cases. Tracked: none.
 
 #### Scenario: Single shelf
 - **GIVEN** a 4 x 3 layout with one `shelf` at (1,1) of size 2 x 1
@@ -193,6 +197,8 @@ A reference implementation in Python using only the standard library SHALL live 
 
 ### Requirement: Divergences of existing implementations are recorded
 `spatial/DIVERGENCES.md` SHALL list, for the iOS graph builder, the backend readiness evaluator, the editor coverage module, the customer web layout module, the Positioning Lab walkable module, the simulator layout module and the beacon planner, how each currently differs from this specification in blocking types, unrotated footprint, rotated footprint, grid size, entrance handling, access cells and aisles, and which follow-up change adopts the rule. `spatial/reference/compare_legacy.py` SHALL print, per layout JSON in the repository, the number of cells on which the reference and the Swift rule, and the reference and the Java rule (as mirrored by `scripts/beacon-planner/layout.py`), disagree.
+
+> **Status 2026-12-12 — PARTLY MET:** `spatial/DIVERGENCES.md` is stale: it was written on 2026-12-05 and still says the backend and the editor block `anchor` and `poi` and that the Lab and the simulator have not adopted the rule, while `SpatialModel.java`, `admin-ui/src/editor/reachability.ts`, `tools/beacon-lab/src/spatial/spatialModel.ts` and `tools/sim-lab/indooro_sim/spatial.py` exist now; it also says an adoption change will stop `poi` from blocking in iOS, which has not happened. Tracked: none.
 
 #### Scenario: Divergence scan
 - **GIVEN** the merged change

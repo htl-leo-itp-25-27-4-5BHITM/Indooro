@@ -1,23 +1,33 @@
 package at.htl.openapi;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.quarkus.security.Authenticated;
 import io.quarkus.test.junit.QuarkusTest;
+import jakarta.annotation.security.DenyAll;
+import jakarta.annotation.security.PermitAll;
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.ws.rs.HttpMethod;
 import org.junit.jupiter.api.Test;
 
 import java.io.File;
+import java.lang.reflect.AnnotatedElement;
+import java.lang.reflect.Method;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.nio.file.Path;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Writes the generated OpenAPI document of the test profile to target/openapi/openapi.json.
- * Run by scripts/contract/export-generated.mjs; the contract parity check reads that file.
+ * Exports the test profile's OpenAPI document and the compiled resources' access classes.
+ * Run by scripts/contract/export-generated.mjs for the contract parity checks.
  */
 @QuarkusTest
 class OpenApiExportTest {
@@ -33,6 +43,58 @@ class OpenApiExportTest {
         Path target = Path.of("target", "openapi", "openapi.json");
         Files.createDirectories(target.getParent());
         Files.writeString(target, document);
+    }
+
+    @Test
+    void exportResourceAccessClasses() throws Exception {
+        Path classes = Path.of("target", "classes");
+        Map<String, String> access = new TreeMap<>();
+        try (Stream<Path> files = Files.walk(classes.resolve("at/htl/resource"))) {
+            for (Path file : files.filter(p -> p.toString().endsWith(".class")).toList()) {
+                String name = className(classes, file);
+                Class<?> type = Class.forName(name, false, Thread.currentThread().getContextClassLoader());
+                var classPath = type.getAnnotation(jakarta.ws.rs.Path.class);
+                if (classPath == null) continue;
+
+                for (Method method : type.getDeclaredMethods()) {
+                    if (method.isSynthetic()) continue;
+                    var methodPath = method.getAnnotation(jakarta.ws.rs.Path.class);
+                    for (var annotation : method.getAnnotations()) {
+                        HttpMethod verb = annotation.annotationType().getAnnotation(HttpMethod.class);
+                        if (verb == null) continue;
+
+                        String path = Stream.of(classPath.value(), methodPath == null ? "" : methodPath.value())
+                                .map(value -> value.replaceAll("^/+|/+$", ""))
+                                .filter(value -> !value.isEmpty())
+                                .collect(Collectors.joining("/", "/", ""));
+                        String route = verb.value() + " " + path;
+                        String value = accessClass(method);
+                        if (value == null) value = accessClass(type);
+                        assertTrue(value != null, () -> "Missing security annotation for " + route + " (" + method + ")");
+                        assertTrue(access.putIfAbsent(route, value) == null, () -> "Duplicate resource route " + route);
+                    }
+                }
+            }
+        }
+        assertTrue(!access.isEmpty(), "No resource access classes found");
+        Path target = Path.of("target", "openapi", "resource-access.json");
+        Files.createDirectories(target.getParent());
+        new ObjectMapper().writerWithDefaultPrettyPrinter().writeValue(target.toFile(), access);
+    }
+
+    private static String accessClass(AnnotatedElement element) {
+        if (element.isAnnotationPresent(DenyAll.class)) {
+            throw new IllegalStateException("No OpenAPI access class for @DenyAll on " + element);
+        }
+        var roles = element.getAnnotation(RolesAllowed.class);
+        if (roles != null) return "role:" + String.join("|", roles.value());
+        if (element.isAnnotationPresent(Authenticated.class)) return "authenticated";
+        if (element.isAnnotationPresent(PermitAll.class)) return "public";
+        return null;
+    }
+
+    private static String className(Path root, Path file) {
+        return root.relativize(file).toString().replaceFirst("\\.class$", "").replace(File.separatorChar, '.');
     }
 
     /**
@@ -52,8 +114,7 @@ class OpenApiExportTest {
         List<String> leaked = new ArrayList<>();
         try (Stream<Path> files = Files.walk(testClasses)) {
             for (Path file : (Iterable<Path>) files.filter(f -> f.toString().endsWith(".class"))::iterator) {
-                String name = testClasses.relativize(file).toString()
-                        .replaceAll("\\.class$", "").replace(File.separatorChar, '.');
+                String name = className(testClasses, file);
                 Class<?> type;
                 try {
                     type = Class.forName(name, false, Thread.currentThread().getContextClassLoader());

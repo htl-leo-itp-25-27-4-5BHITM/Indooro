@@ -40,13 +40,13 @@ test("scope label names the store, the region or all stores", () => {
   const base: AccessAssignment = { id: "a", keycloakSubject: "s", username: "u", email: null, role: "store-manager", regionId: null, regionName: null, storeId: "store-1", storeCode: "SPAR-1", storeName: "Leonding", status: "ACTIVE", createdAt: "", updatedAt: "" };
   assert.equal(scopeLabel(base), "Leonding (SPAR-1)");
   assert.equal(scopeLabel({ ...base, role: "region-manager", storeId: null, regionId: "r", regionName: "Oberösterreich" }), "Oberösterreich");
-  assert.equal(scopeLabel({ ...base, role: "admin", storeId: null }), "Alle Märkte");
+  assert.equal(scopeLabel({ ...base, role: "admin", storeId: null }), "Alle Stores");
 });
 
 test("the two store staff roles are offered with German labels", () => {
   assert.deepEqual(accessRoles.map((entry) => entry.value), ["store-manager", "store-editor", "store-viewer", "region-manager", "admin"]);
-  assert.equal(roleLabel("store-editor"), "Marktmitarbeiter (Bearbeiten, store-editor)");
-  assert.equal(roleLabel("store-viewer"), "Marktmitarbeiter (nur Lesen, store-viewer)");
+  assert.equal(roleLabel("store-editor"), "Store-Mitarbeiter, Bearbeiten (store-editor)");
+  assert.equal(roleLabel("store-viewer"), "Store-Mitarbeiter, nur Lesen (store-viewer)");
   assert.equal(roleLabel("legacy"), "legacy");
 });
 
@@ -54,7 +54,7 @@ test("store staff roles need a store and send only the store id", () => {
   const draft = { ...blankAccessDraft(), keycloakSubject: "sub-1", username: "tina", regionId: "region-1" };
   for (const role of ["store-editor", "store-viewer"] as const) {
     assert.deepEqual(Object.keys(validateAccessDraft({ ...draft, role })), ["storeId"]);
-    assert.match(validateAccessDraft({ ...draft, role }).storeId, /Marktmitarbeiter/);
+    assert.match(validateAccessDraft({ ...draft, role }).storeId, /Store gewählt/);
     assert.deepEqual(validateAccessDraft({ ...draft, role, storeId: "store-1" }), {});
     assert.deepEqual(accessPayload({ ...draft, role, storeId: "store-1" }), { keycloakSubject: "sub-1", username: "tina", email: null, role, regionId: null, storeId: "store-1" });
   }

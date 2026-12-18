@@ -12,7 +12,7 @@ external, keine getippten Marker, aber eine Spur aus truth kind continuous; erse
 Alle Schwellen stehen in `Limits` und sind VORLAEUFIG: sie sind Schaetzwerte, keine Messwerte; echte Werte
 brauchen die ersten Feldaufnahmen des Teams.
 
-Task 2.1 (openspec/changes/harden-field-scripts); Info truth-track: openspec/changes/fix-no-truth-warning-for-continuous-only-recordings.
+Task 2.1 (openspec/changes/archive/2026-12-12-harden-field-scripts); Info truth-track: openspec/changes/archive/2026-12-12-fix-no-truth-warning-for-continuous-only-recordings.
 
 Aufruf (Repo-Wurzel):
     python3 -I scripts/field/validate_recording.py [--strict] [--json] [--allow-uuid UUID] [--allow-free-text] FILE...

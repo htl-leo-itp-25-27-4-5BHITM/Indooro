@@ -47,7 +47,7 @@ This is a continuation, not a new discovery phase. The earlier OpenSpec audit an
 
 ## Planning and implementation status
 
-- Active OpenSpec change: `openspec/changes/rebuild-admin-platform/` with proposal, design, seven delta specs, and 39 tasks. Strict validation passed 41/41. **33/39 tasks are checked; 6 remain open.** This is a task count, not a truthful percentage of production readiness.
+- Active OpenSpec change: `openspec/changes/archive/2026-12-12-rebuild-admin-platform/` with proposal, design, seven delta specs, and 39 tasks. Strict validation passed 41/41. **33/39 tasks are checked; 6 remain open.** This is a task count, not a truthful percentage of production readiness.
 - Pending tasks: 1.1 preimplementation running-stack review (historical timing is impossible to recover; document honestly), 1.2 exhaustive route/action/role/state fixture and screenshot inventory, 3.10 parity gate for each migrated route, 5.3 final full test and API role matrix, 5.4 complete live workflows for all three staff roles, 5.7 final verify and archive.
 - Typed React/Vite candidate covers the Admin routes under `/admin/next/`. Only Dashboard and Diagnostics have enabled old-route redirects. Eight legacy route entries remain behind individual parity gates. `ROUTE_PARITY_MATRIX.md` is the route-by-route decision record; never switch a flag just because the page exists or the global smoke passes.
 - Store layouts live in PostgreSQL; legacy global layouts live in OpenSearch. Preserve public mobile/customer contracts and server-side Keycloak/Quarkus scope enforcement. Product/category bulk import commit is deliberately disabled because current endpoints lack reliable per-row persisted outcomes/atomic rollback; this is an explicit contract gap, not a UI omission to bypass.
@@ -68,7 +68,7 @@ This is a continuation, not a new discovery phase. The earlier OpenSpec audit an
 
 ## Efficient next steps
 
-1. Read this file, `PROGRESS.md`, `ROUTE_PARITY_MATRIX.md`, `OPENSPEC_VERIFICATION.md`, `LIVE_STACK.md`, and `openspec/changes/rebuild-admin-platform/{proposal.md,design.md,tasks.md}` plus the relevant delta spec for the task selected. Inspect `git status --short` and the current runtime before editing.
+1. Read this file, `PROGRESS.md`, `ROUTE_PARITY_MATRIX.md`, `OPENSPEC_VERIFICATION.md`, `LIVE_STACK.md`, and `openspec/changes/archive/2026-12-12-rebuild-admin-platform/{proposal.md,design.md,tasks.md}` plus the relevant delta spec for the task selected. Inspect `git status --short` and the current runtime before editing.
 2. Pick **one concrete Editor parity blocker** from the matrix. Trace its legacy, candidate, backend, and customer/mobile execution paths. Add the smallest meaningful implementation and focused test. Avoid another broad refactor or superficial UI sweep.
 3. Run focused verification while iterating; run the browser suite/package, backend tests, and full live workflow when changed runtime or a route gate actually needs that evidence. Update the exact matrix row, OpenSpec tasks only when genuinely done, and release evidence. Commit each coherent result.
 4. After Editor parity is sound, work through remaining route gates in risk order. Make the route cutover reversible; keep the current two flags until their own gates are satisfied. Report what is complete and what is still unproven, rather than a guessed completion percentage.

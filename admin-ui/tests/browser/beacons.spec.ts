@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { fulfillCreated } from "./support/created";
+import { answerConfirms } from "./support/confirm";
 
 const uuid = "fda50693a4e24fb1afcfc6eb07647825";
 const store = { id: "store-1", storeCode: "LINZ-01", name: "Indooro Linz", status: "ACTIVE", region: { id: "region-1", name: "Oberösterreich" } };
@@ -12,7 +13,7 @@ test("admin validates, creates, edits, bulk reviews, assigns, releases, and arch
   const records: ReturnType<typeof beacon>[] = [];
   const writes: Array<{ method: string; url: string; body: unknown }> = [];
   let nextId = 1;
-  await page.on("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept");
   await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "admin-1", username: "admin", role: "admin", scope: null } }));
   await page.route("**/api/stores?*", (route) => route.fulfill({ json: { content: [store], page: 0, size: 100, totalElements: 1 } }));
   await page.route("**/api/beacons**", async (route) => {
@@ -107,13 +108,13 @@ test("admin validates, creates, edits, bulk reviews, assigns, releases, and arch
   await page.getByRole("button", { name: "Prüfen", exact: true }).click();
   await expect(page.getByRole("button", { name: /Geprüfte 2 anlegen/ })).toBeEnabled();
   await page.getByRole("button", { name: /Geprüfte 2 anlegen/ }).click();
-  expect(writes.at(-1)).toMatchObject({ method: "POST", url: "/api/beacons/bulk", body: { uuid, major: 1, items: [{ beaconCode: "B-002", minor: 3 }, { beaconCode: "B-003", minor: 4 }] } });
+  await expect.poll(() => writes.at(-1)).toMatchObject({ method: "POST", url: "/api/beacons/bulk", body: { uuid, major: 1, items: [{ beaconCode: "B-002", minor: 3 }, { beaconCode: "B-003", minor: 4 }] } });
 });
 
 test("scoped staff can assign within scope but cannot create or bulk create", async ({ page }) => {
   const assigned = beacon("scoped-1", "SCOPED-1", 2, store);
   let writes = 0;
-  await page.on("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept");
   await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "region-1", username: "region-manager", role: "region-manager", scope: { regionId: "region-1", regionName: "Oberösterreich" } } }));
   await page.route("**/api/stores?*", (route) => route.fulfill({ json: { content: [store], page: 0, size: 100, totalElements: 1 } }));
   await page.route("**/api/beacons**", (route) => {
@@ -141,7 +142,7 @@ test("beacon assignment reaches a store beyond the first 100 results", async ({ 
   const target = { ...store, id: "store-target", storeCode: "TARGET", name: "Target Store" };
   const free = beacon("beacon-free", "FREE-1", 1);
   let assignedStoreId: string | null = null;
-  page.on("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept");
   await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "admin-1", username: "admin", role: "admin", scope: null } }));
   await page.route("**/api/stores?*", (route) => {
     const pageNumber = Number(new URL(route.request().url()).searchParams.get("page") ?? 0);
@@ -172,7 +173,7 @@ test("store deep link keeps free beacons visible and preselects its assignment t
   const free = beacon("beacon-free", "FREE-1", 1);
   const beaconQueries: string[] = [];
   let assignedStoreId: string | null = null;
-  page.on("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept");
   await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "admin-1", username: "admin", role: "admin", scope: null } }));
   await page.route("**/api/stores?*", (route) => route.fulfill({ json: { content: [store], page: 0, size: 100, totalElements: 1 } }));
   await page.route("**/api/beacons**", (route) => {
@@ -192,8 +193,8 @@ test("store deep link keeps free beacons visible and preselects its assignment t
   await expect.poll(() => beaconQueries.length > 0).toBe(true);
   expect(beaconQueries.every((query) => !new URLSearchParams(query).has("storeId"))).toBe(true);
   await expect(page.getByText("Aus Store-Detail: Ziel-Store LINZ-01 · Indooro Linz")).toBeVisible();
-  await expect(page.getByRole("combobox", { name: "Auswahl zuweisen an" })).toHaveValue(store.id);
   await page.getByRole("checkbox", { name: "FREE-1 auswählen" }).check();
+  await expect(page.getByRole("combobox", { name: "Auswahl zuweisen an" })).toHaveValue(store.id);
   await page.getByRole("button", { name: "1 zuweisen" }).click();
   await expect.poll(() => assignedStoreId).toBe(store.id);
   expect(assignedStoreId).toBe(store.id);
@@ -205,7 +206,7 @@ test("store deep link resolves an assignment target beyond the first 100 stores 
   const free = beacon("beacon-free", "FREE-1", 1);
   const loadedStorePages: number[] = [];
   let assignedStoreId: string | null = null;
-  page.on("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept");
   await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "admin-1", username: "admin", role: "admin", scope: null } }));
   await page.route("**/api/stores?*", (route) => {
     const pageNumber = Number(new URL(route.request().url()).searchParams.get("page") ?? 0);
@@ -226,8 +227,8 @@ test("store deep link resolves an assignment target beyond the first 100 stores 
   await expect(page.getByRole("cell", { name: "FREE-1", exact: true })).toBeVisible();
   await expect.poll(() => loadedStorePages.includes(1)).toBe(true);
   await expect(page.getByText("Aus Store-Detail: Ziel-Store TARGET · Target Store")).toBeVisible();
-  await expect(page.getByRole("combobox", { name: "Auswahl zuweisen an" })).toHaveValue(target.id);
   await page.getByRole("checkbox", { name: "FREE-1 auswählen" }).check();
+  await expect(page.getByRole("combobox", { name: "Auswahl zuweisen an" })).toHaveValue(target.id);
   await page.getByRole("button", { name: "1 zuweisen" }).click();
   await expect.poll(() => assignedStoreId).toBe(target.id);
   expect(assignedStoreId).toBe(target.id);
@@ -236,7 +237,7 @@ test("store deep link resolves an assignment target beyond the first 100 stores 
 test("unavailable store deep link requires an explicit accessible assignment target", async ({ page }) => {
   const free = beacon("beacon-free", "FREE-1", 1);
   let assignedStoreId: string | null = null;
-  page.on("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept");
   await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "region-1", username: "region-manager", role: "region-manager", scope: { regionId: "region-1", regionName: "Oberösterreich" } } }));
   await page.route("**/api/stores?*", (route) => route.fulfill({ json: { content: [store], page: 0, size: 100, totalElements: 1 } }));
   await page.route("**/api/beacons**", (route) => {
@@ -271,7 +272,7 @@ test("beacon inventory shows empty state and retries load failures", async ({ pa
       : route.fulfill({ json: [] });
   });
   await page.goto("/admin/next/beacons/");
-  await expect(page.getByRole("alert")).toContainText("Serverfehler");
+  await expect(page.getByRole("alert")).toContainText("Der Server hat einen Fehler gemeldet");
   await page.getByRole("button", { name: "Erneut versuchen" }).click();
   await expect(page.getByText("Noch keine Beacons vorhanden.")).toBeVisible();
   expect(inventoryCalls).toBe(2);
@@ -290,7 +291,7 @@ test("failed Beacon reload hides stale rows and mutation controls until retry", 
   await page.goto("/admin/next/beacons/");
   await expect(page.getByRole("cell", { name: "STALE-1", exact: true })).toBeVisible();
   await page.getByRole("searchbox", { name: "Suche" }).fill("STALE");
-  await expect(page.getByRole("alert")).toContainText("Serverfehler");
+  await expect(page.getByRole("alert")).toContainText("Der Server hat einen Fehler gemeldet");
   await expect(page.getByRole("cell", { name: "STALE-1", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Bearbeiten" })).toHaveCount(0);
   await page.getByRole("button", { name: "Erneut versuchen" }).focus();
@@ -311,7 +312,7 @@ test("Beacon inventory preserves legacy Code, UUID, and Store sorting", async ({
   await page.goto("/admin/next/beacons/");
   await expect(page.getByRole("button", { name: "Mehrere anlegen" })).toBeInViewport();
   await expect.poll(() => page.evaluate(() => {
-    const panel = document.querySelector(".beacons-page .panel");
+    const panel = document.querySelector(".beacons-page .data-table");
     return panel ? panel.getBoundingClientRect().right <= window.innerWidth : false;
   })).toBe(true);
   const codes = () => page.locator(".beacons-page table tbody tr td:nth-child(2) strong").allTextContents();
@@ -353,7 +354,7 @@ test("admin can create a beacon with keyboard controls and see the saved row", a
 test("admin assigns several selected beacons and bulk-created beacons to a store in one step", async ({ page }) => {
   const beacons = [beacon("b-1", "SEL-1", 1), beacon("b-2", "SEL-2", 2), beacon("b-3", "SEL-3", 3)];
   const writes: { url: string; body: unknown }[] = [];
-  page.on("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept");
   await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "admin-1", username: "admin", role: "admin", scope: null } }));
   await page.route("**/api/stores?*", (route) => route.fulfill({ json: { content: [store], page: 0, size: 100, totalElements: 1 } }));
   await page.route("**/api/beacons**", (route) => {
@@ -380,6 +381,8 @@ test("admin assigns several selected beacons and bulk-created beacons to a store
   await page.getByRole("button", { name: "2 zuweisen" }).click();
   await expect(page.getByRole("status").filter({ hasText: "2 Beacons wurden Indooro Linz zugewiesen." })).toBeVisible();
   expect(writes.map((entry) => entry.url)).toEqual(["/api/beacons/b-1/assign", "/api/beacons/b-3/assign"]);
+  // The focused button left with the selection bar; focus stays inside the inventory instead of falling to the body.
+  await expect(page.getByRole("region", { name: "Beacon-Inventar" })).toBeFocused();
 
   await page.getByRole("button", { name: "Mehrere anlegen" }).click();
   await page.getByRole("textbox", { name: "Gemeinsame UUID" }).fill(uuid);
@@ -390,4 +393,29 @@ test("admin assigns several selected beacons and bulk-created beacons to a store
   await page.getByRole("button", { name: /Geprüfte 2 anlegen/ }).click();
   await expect(page.getByRole("status").filter({ hasText: "2 Beacons wurden angelegt. 2 Beacons wurden Indooro Linz zugewiesen." })).toBeVisible();
   expect(writes.slice(2).map((entry) => entry.url)).toEqual(["/api/beacons/bulk", "/api/beacons/b-4/assign", "/api/beacons/b-5/assign"]);
+});
+
+test("clearing the selection moves focus to the select-all checkbox and a permanent live region announces the count", async ({ page }) => {
+  await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "admin-1", username: "admin", role: "admin", scope: null } }));
+  await page.route("**/api/stores?*", (route) => route.fulfill({ json: { content: [store], page: 0, size: 100, totalElements: 1 } }));
+  await page.route("**/api/beacons**", (route) => route.fulfill({ json: [beacon("b-1", "SEL-1", 1), beacon("b-2", "SEL-2", 2)] }));
+  await page.goto("/admin/next/beacons/");
+  const live = page.locator("[data-selection-live]");
+  await expect(live).toHaveText("");
+  await page.getByRole("checkbox", { name: "SEL-1 auswählen" }).check();
+  await expect(live).toHaveText("1 Beacon ausgewählt");
+  await page.getByRole("button", { name: "Auswahl aufheben" }).click();
+  await expect(page.getByRole("checkbox", { name: "Alle zuweisbaren Beacons auswählen" })).toBeFocused();
+  await expect(live).toHaveText("");
+});
+
+test("a store viewer keeps the store filter for the own store but gets no assignment controls", async ({ page }) => {
+  await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "viewer-1", username: "viewer", role: "store-viewer", scope: { storeId: "store-1", storeName: "Indooro Linz" } } }));
+  await page.route("**/api/stores?*", (route) => route.fulfill({ json: { content: [store], page: 0, size: 100, totalElements: 1 } }));
+  await page.route("**/api/beacons**", (route) => route.fulfill({ json: [beacon("b-1", "SEL-1", 1, store)] }));
+  await page.goto("/admin/next/beacons/");
+  await expect(page.getByRole("cell", { name: "SEL-1", exact: true })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Store" }).getByRole("option", { name: /LINZ-01/ })).toHaveCount(1);
+  await expect(page.getByRole("checkbox", { name: "SEL-1 auswählen" })).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Auswahl zuweisen an" })).toHaveCount(0);
 });

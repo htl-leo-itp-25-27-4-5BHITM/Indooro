@@ -1,8 +1,9 @@
-import { ErrorState, describeError, LoadingState } from "./PageState";
+import { ErrorState, describeError, formatDateTime, formatNumber, LoadingState } from "./PageState";
 import { useCallback, useEffect, useState } from "react";
 import { ApiClientError, type ApiClient } from "./api/client";
 import { isStoreScoped, type CurrentUser } from "./routes";
 import { EmptyState } from "./EmptyState";
+import { PageHeader } from "./PageHeader";
 
 interface StorePage { totalElements: number }
 interface Region { id: string }
@@ -39,8 +40,8 @@ export async function loadDashboardSummary(api: ApiClient, user: CurrentUser, si
   };
 }
 
-function Metric({ label, value, detail }: { label: string; value: number; detail: string }) {
-  return <div className="metric"><span className="metric-label">{label}</span><strong>{value.toLocaleString("de-AT")}</strong><span className="metric-detail">{detail}</span></div>;
+function Metric({ label, value }: { label: string; value: number }) {
+  return <div className="metric"><dt>{label}</dt><dd>{formatNumber(value)}</dd></div>;
 }
 
 export function Dashboard({ api, user }: { api: ApiClient; user: CurrentUser }) {
@@ -62,32 +63,33 @@ export function Dashboard({ api, user }: { api: ApiClient; user: CurrentUser }) 
     return () => controller.abort();
   }, [api, user, revision]);
 
-  return <div className="dashboard">
-    <div className="page-intro"><div><p className="eyebrow">Übersicht</p><h1>Dashboard</h1><p>Stand Ihrer sichtbaren Stores und der nächsten Einrichtungsschritte.</p></div><a className="button primary" href="/admin/next/stores/">Stores verwalten</a></div>
+  const attention = data ? data.storesWithoutLayout + data.freeBeacons : 0;
+  return <div className="page dashboard-page">
+    <PageHeader title="Dashboard" actions={!isStoreScoped(user.role) ? <a className="button primary" href="/admin/next/stores/new/">Store anlegen</a> : undefined} />
     {error && <ErrorState message={error} onRetry={retry} />}
     {!data && !error && <LoadingState>Dashboard wird geladen …</LoadingState>}
-    {data && !error && <>
-      <section className="metrics" aria-label="Kennzahlen">
-        <Metric label="Regionen" value={data.regions} detail="in Ihrem Zugriff" />
-        <Metric label="Stores" value={data.stores} detail="in Ihrem Zugriff" />
-        <Metric label="Freie Beacons" value={data.freeBeacons} detail="bereit zur Zuweisung" />
-        <Metric label="Layouts offen" value={data.storesWithoutLayout} detail="ohne aktives Layout" />
-      </section>
-      <div className="dashboard-columns">
-        <section className="notice"><div className="section-heading"><h3>Einrichtung</h3><a href="/admin/next/stores/">Stores öffnen</a></div>
-          {data.stores === 0 ? <EmptyState action={!isStoreScoped(user.role) ? <a className="button primary" href="/admin/next/stores/new/">Ersten Store anlegen</a> : undefined}>Noch keine Stores vorhanden.</EmptyState> : data.storesWithoutLayout === 0 && data.freeBeacons === 0 ? <p>Keine offenen Einrichtungshinweise.</p> : <ul className="warning-list">
-            {data.storesWithoutLayout > 0 && <li><strong>{data.storesWithoutLayout} Stores ohne aktives Layout</strong><span>Entwurf prüfen und veröffentlichen.</span><a href="/admin/next/stores/?layout=missing">Layouts prüfen</a></li>}
-            {data.freeBeacons > 0 && <li><strong>{data.freeBeacons} freie Beacons</strong><span>Position im Store zuweisen.</span><a href="/admin/next/beacons/">Beacons zuweisen</a></li>}
+    {data && !error && <div className="page-split">
+      <div className="page-split-main">
+        <section className="page-section" aria-labelledby="attention-title"><div className="page-section-heading"><h2 id="attention-title">Einrichtung</h2></div>
+          {data.stores === 0 ? <EmptyState action={!isStoreScoped(user.role) ? <a className="button primary" href="/admin/next/stores/new/">Ersten Store anlegen</a> : undefined}>Noch keine Stores vorhanden.</EmptyState> : attention === 0 ? <p>Keine offenen Einrichtungshinweise.</p> : <ul className="warning-list">
+            {data.storesWithoutLayout > 0 && <li><span><strong>{data.storesWithoutLayout} {data.storesWithoutLayout === 1 ? "Store" : "Stores"} ohne aktives Layout</strong><small>Entwurf prüfen und veröffentlichen.</small></span><a href="/admin/next/stores/?layout=missing">Layouts prüfen</a></li>}
+            {data.freeBeacons > 0 && <li><span><strong>{data.freeBeacons} {data.freeBeacons === 1 ? "freier Beacon" : "freie Beacons"}</strong><small>Position im Store zuweisen.</small></span><a href="/admin/next/beacons/">Beacons zuweisen</a></li>}
           </ul>}
         </section>
-        <section className="notice"><div className="section-heading"><h3>Schnellzugriff</h3></div><div className="quick-links">
-          <a href="/admin/next/stores/">Zur Store-Liste</a>{!isStoreScoped(user.role) && <a href="/admin/next/stores/new/">Store anlegen</a>}<a href={isStoreScoped(user.role) && user.scope?.storeId ? `/admin/next/editor/?storeId=${encodeURIComponent(user.scope.storeId)}` : user.role === "region-manager" ? "/admin/next/stores/" : "/admin/next/editor/"}>Layout Editor öffnen</a><a href="/admin/next/beacons/">Beacons verwalten</a>
-          {user.role === "admin" && <><a href="/admin/next/products/">Produkte verwalten</a><a href="/admin/next/recipes/">Rezepte verwalten</a></>}
-        </div></section>
+        {user.role === "admin" && <section className="page-section activity" aria-labelledby="activity-title"><div className="page-section-heading"><h2 id="activity-title">Letzte Aktivitäten</h2><a href="/admin/next/server-logs/">Diagnose öffnen</a></div>
+          {data.activity.length === 0 ? <EmptyState>Keine Aktivitäten vorhanden.</EmptyState> : <ul>{data.activity.map((entry) => <li key={entry.id}><span>{entry.summary || entry.action}</span><time dateTime={entry.createdAt}>{formatDateTime(entry.createdAt)}</time></li>)}</ul>}
+        </section>}
       </div>
-      {user.role === "admin" && <section className="notice activity"><div className="section-heading"><h3>Letzte Aktivitäten</h3><a href="/admin/next/server-logs/">Diagnose öffnen</a></div>
-        {data.activity.length === 0 ? <EmptyState action={<a className="button primary" href="/admin/next/stores/">Stores verwalten</a>}>Keine Aktivitäten vorhanden.</EmptyState> : <ul>{data.activity.map((entry) => <li key={entry.id}><span>{entry.summary || entry.action}</span><time dateTime={entry.createdAt}>{new Intl.DateTimeFormat("de-AT", { dateStyle: "medium", timeStyle: "short" }).format(new Date(entry.createdAt))}</time></li>)}</ul>}
-      </section>}
-    </>}
+      <div className="page-split-side">
+        <section className="page-section" aria-label="Kennzahlen"><div className="page-section-heading"><h2>In Ihrem Zugriff</h2></div>
+          <dl className="metrics">
+            <Metric label="Regionen" value={data.regions} />
+            <Metric label="Stores" value={data.stores} />
+            <Metric label="Freie Beacons" value={data.freeBeacons} />
+            <Metric label="Layouts offen" value={data.storesWithoutLayout} />
+          </dl>
+        </section>
+      </div>
+    </div>}
   </div>;
 }

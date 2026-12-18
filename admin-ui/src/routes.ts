@@ -22,6 +22,16 @@ export function canManageOffers(role: string | null | undefined): boolean {
   return role === "admin" || role === "region-manager" || role === "store-manager";
 }
 
+/** Import sessions (CSV, Belegplan) and product availability: manager roles only; the backend answers 403 for the store editor and viewer and stays the authority. */
+export function canImportCatalog(role: string | null | undefined): boolean {
+  return role === "admin" || role === "region-manager" || role === "store-manager";
+}
+
+/** The audit log page (and its backend resource) is open to the three manager roles; editor and viewer get 403. */
+export function canViewAuditLog(role: string | null | undefined): boolean {
+  return role === "admin" || role === "region-manager" || role === "store-manager";
+}
+
 const staffRoles: readonly string[] = ["admin", "region-manager", ...STORE_ROLES];
 
 export interface CurrentUser {
@@ -53,6 +63,23 @@ export const staffRoutes: readonly StaffRoute[] = [
 
 export function visibleRoutes(role: string): StaffRoute[] {
   return staffRoutes.filter((route) => route.roles.some((allowed) => allowed === role));
+}
+
+export interface NavGroup { id: "operations" | "catalog" | "administration"; label: string; paths: readonly string[] }
+
+/** Sidebar groups, in display order; the paths inside a group are the keyboard and visual order. Every staff route belongs to exactly one group. */
+export const navGroups: readonly NavGroup[] = [
+  { id: "operations", label: "Betrieb", paths: ["/admin/", "/admin/stores/", "/admin/beacons/"] },
+  { id: "catalog", label: "Katalog", paths: ["/admin/products/", "/admin/categories/", "/admin/recipes/", "/admin/editor/"] },
+  { id: "administration", label: "Verwaltung", paths: ["/admin/regions/", "/admin/access/", "/admin/audit/", "/admin/search-index/", "/admin/server-logs/"] }
+];
+
+/** The routes a role may open, grouped for the sidebar; a group without a visible entry is left out. */
+export function groupedRoutes(role: string): { id: NavGroup["id"]; label: string; routes: StaffRoute[] }[] {
+  const visible = visibleRoutes(role);
+  return navGroups
+    .map((group) => ({ id: group.id, label: group.label, routes: group.paths.flatMap((path) => visible.filter((route) => route.path === path)) }))
+    .filter((group) => group.routes.length > 0);
 }
 
 export function candidateNavigationPath(route: StaffRoute, user: CurrentUser): string {
@@ -117,7 +144,7 @@ export function candidateAccess(pathname: string, role: string, requestedStoreId
   }
   if (pathname === "/admin/next/audit/" || pathname === "/admin/next/audit") {
     // The backend scopes every call to the role; the page only offers the stores of the caller.
-    return ["admin", "region-manager", "store-manager"].includes(role) ? "allowed" : "forbidden";
+    return canViewAuditLog(role) ? "allowed" : "forbidden";
   }
   if (pathname === "/admin/next/editor/" || pathname === "/admin/next/editor") {
     if (!requestedStoreId) return role === "admin" ? "allowed" : "forbidden";

@@ -1,5 +1,7 @@
 # Engineering Program: working status
 
+> **2026-12-12: frozen.** The engineering programme ended on 2026-12-08; this file is its last hand-off and is not updated. Current state: `AGENTS.md`, `docs/agents/STATE.md`. Since then 97 of the programme's changes were archived (`docs/agents/SPECS.md` section 2).
+
 Updated: 2026-12-05. Branch `docs/engineering-program`, base `origin/main` `61a3ab4d`.
 A new session continues from this file. Entry for implementers: `CLOUD-IMPLEMENTATION-GUIDE.md`.
 

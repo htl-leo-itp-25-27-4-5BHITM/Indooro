@@ -1,5 +1,7 @@
 # Indooro – Architecture Blueprint
 
+> **Stand 2026-12-12: Prinzipien gültig, ADR-Status veraltet** (z. B. ADR-003 Observation und die Aufteilung von `BeaconManager` sind nicht umgesetzt). Ist-Struktur: `docs/agents/ios-app.md`.
+
 | Feld | Wert |
 | --- | --- |
 | Stand | 2026-09-17 |

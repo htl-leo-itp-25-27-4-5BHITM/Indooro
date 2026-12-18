@@ -67,7 +67,7 @@ At the earlier semantic-layers checkpoint, OpenSpec remained 33/39 checked. Dash
 ## Decisions and source of truth
 
 - `docs/admin-rebuild/BASELINE.md` records runtime authorities, features, test boundaries, and reproduced UX issues.
-- `docs/admin-rebuild/OPENSPEC_AUDIT.md` inventories active changes and their ownership. `openspec/changes/rebuild-admin-platform/` defines the staged React/Vite/TypeScript target with protected route parity gates. Permanent admin/layout specs from the archived 2026-09-21 redesign are target requirements, not evidence that implementation happened.
+- `docs/admin-rebuild/OPENSPEC_AUDIT.md` inventories active changes and their ownership. `openspec/changes/archive/2026-12-12-rebuild-admin-platform/` defines the staged React/Vite/TypeScript target with protected route parity gates. Permanent admin/layout specs from the archived 2026-09-21 redesign are target requirements, not evidence that implementation happened.
 - Store layouts in PostgreSQL and legacy global layouts in OpenSearch remain distinct. Preserve public mobile/current-layout and customer consumers during migration. Keep Keycloak/Quarkus authorization server-side.
 - No production data, migrations, deployment, push, or shared branch history has been changed in this work.
 

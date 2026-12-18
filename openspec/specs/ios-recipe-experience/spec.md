@@ -6,6 +6,8 @@ Defines the „Rezepte“ tab of the iOS app: recipe list and search, German dis
 ### Requirement: Recipe tab loads published recipes
 WHEN the „Rezepte“ tab appears and no recipes are loaded, the iOS app SHALL request `GET /mobile/recipes?page=0&size=20`. The tab SHALL show „Rezepte werden geladen“ WHILE loading with an empty list, SHALL show „Rezepte nicht erreichbar“ with the error message and „Erneut laden“ WHEN loading failed with an empty list, SHALL show „Keine Rezepte gefunden“ with „Sobald veröffentlichte Rezepte im Backend sind, erscheinen sie hier.“ and „Aktualisieren“ WHEN the list is empty, and SHALL support pull-to-refresh that repeats the current list or search request.
 
+> **Status 2026-12-12 — PROFILE full ONLY:** the „Rezepte“ tab is created only when `AppEnvironment.allowsExtendedFeatures` is true (`ContentView`); the shipped profile `pilot` has no recipe tab, so this behaviour is not reachable by a user. Tracked: none.
+
 #### Scenario: Recipes load successfully
 - **GIVEN** the backend has published recipes
 - **WHEN** the recipe tab is opened for the first time
@@ -18,6 +20,8 @@ WHEN the „Rezepte“ tab appears and no recipes are loaded, the iOS app SHALL 
 
 ### Requirement: Recipe search starts at two characters
 WHEN the trimmed text of the searchable field „Rezepte suchen“ has at least two characters, the iOS app SHALL request `GET /mobile/recipes/search?q=<text>&page=0&size=20`; WHEN the field becomes empty, the app SHALL reload the unfiltered list; a single character SHALL NOT trigger a request.
+
+> **Status 2026-12-12 — PROFILE full ONLY:** the „Rezepte“ tab is created only when `AppEnvironment.allowsExtendedFeatures` is true (`ContentView`); the shipped profile `pilot` has no recipe tab, so this behaviour is not reachable by a user. Tracked: none.
 
 #### Scenario: Customer searches „pasta“
 - **GIVEN** the recipe list is visible
@@ -32,6 +36,8 @@ WHEN the trimmed text of the searchable field „Rezepte suchen“ has at least 
 ### Requirement: Recipe texts are shown with German umlauts
 The iOS app SHALL display recipe titles, summaries, tag names, preparation notes, ingredient names, and step instructions with ASCII transliterations such as „Gemuese“, „Kaese“, „Muesli“, „fuer“, and „ueber“ replaced by their umlaut forms.
 
+> **Status 2026-12-12 — PROFILE full ONLY:** the „Rezepte“ tab is created only when `AppEnvironment.allowsExtendedFeatures` is true (`ContentView`); the shipped profile `pilot` has no recipe tab, so this behaviour is not reachable by a user. Tracked: none.
+
 #### Scenario: Title contains transliteration
 - **GIVEN** a recipe title „Kaese-Nudel-Auflauf“
 - **WHEN** it is displayed
@@ -39,6 +45,8 @@ The iOS app SHALL display recipe titles, summaries, tag names, preparation notes
 
 ### Requirement: Recipe detail loads recipe and store-aware mapping together
 WHEN a recipe detail opens, the iOS app SHALL request `GET /mobile/recipes/{id}` and `GET /mobile/recipes/{id}/product-mapping`, adding `storeId` and `storeCode` of the active layout store or, if none, of the detected store. The detail SHALL show „Rezept wird geladen“ WHILE the recipe is loading, „Rezept nicht geladen“ with „Erneut laden“ WHEN loading failed, and „Produktzuordnung wird geprüft“ WHILE the mapping is loading.
+
+> **Status 2026-12-12 — PROFILE full ONLY:** the „Rezepte“ tab is created only when `AppEnvironment.allowsExtendedFeatures` is true (`ContentView`); the shipped profile `pilot` has no recipe tab, so this behaviour is not reachable by a user. Tracked: none.
 
 #### Scenario: Store is active
 - **GIVEN** the active layout store is „EUROSPAR Leonding/Hart“
@@ -53,6 +61,8 @@ WHEN a recipe detail opens, the iOS app SHALL request `GET /mobile/recipes/{id}`
 ### Requirement: Ingredient mapping status is visible per ingredient
 The recipe detail SHALL list ingredients by position with amount (quantity text or quantity plus display unit, where `piece` is omitted and `tbsp`, `tsp`, `pinch` are shown as „EL“, „TL“, „Prise“), cleaned name, preparation note, and a mapping badge: „Im Markt“ for `MAPPED`, „Ohne Regal“ for `PRODUCT_WITHOUT_LAYOUT`, „Auswahl nötig“ for `MULTIPLE_CANDIDATES`, „Nicht im Markt“ for `UNAVAILABLE_IN_STORE`, and „Nicht gefunden“ for `UNMAPPED` or a missing status. The detail SHALL list preparation steps under „Zubereitung“.
 
+> **Status 2026-12-12 — PROFILE full ONLY:** the „Rezepte“ tab is created only when `AppEnvironment.allowsExtendedFeatures` is true (`ContentView`); the shipped profile `pilot` has no recipe tab, so this behaviour is not reachable by a user. Tracked: none.
+
 #### Scenario: Ingredient without shelf
 - **GIVEN** an ingredient mapping has status `PRODUCT_WITHOUT_LAYOUT`
 - **WHEN** the detail is shown
@@ -66,6 +76,8 @@ The recipe detail SHALL list ingredients by position with amount (quantity text 
 ### Requirement: Add-to-list button requires mapping data
 The recipe detail SHALL show a bottom button „Zur Einkaufsliste“ that is disabled WHILE no mapping response is available, and WHEN tapped SHALL present the sheet „Rezept hinzufügen“.
 
+> **Status 2026-12-12 — PROFILE full ONLY:** the „Rezepte“ tab is created only when `AppEnvironment.allowsExtendedFeatures` is true (`ContentView`); the shipped profile `pilot` has no recipe tab, so this behaviour is not reachable by a user. Tracked: none.
+
 #### Scenario: Mapping still loading
 - **GIVEN** the mapping request has not completed
 - **WHEN** the detail is shown
@@ -73,6 +85,8 @@ The recipe detail SHALL show a bottom button „Zur Einkaufsliste“ that is dis
 
 ### Requirement: Recipe add sheet lets the customer choose list and ingredients
 The sheet „Rezept hinzufügen“ SHALL offer a list picker preselected with the selected list, the toggle „Zutaten ohne Marktprodukt als freie Einträge behalten“ defaulting to on, a preview with „<n> Zutaten werden als Marktprodukte hinzugefügt“, „<n> Zutaten ohne Produkt bleiben sichtbar“ WHEN unmapped ingredients are selected, and „Wähle mindestens eine Zutat aus“ WHEN none is selected, and a selectable ingredient list with all ingredients preselected. „Hinzufügen“ SHALL be disabled WHILE no list or no ingredient is selected; „Abbrechen“ SHALL dismiss without changes.
+
+> **Status 2026-12-12 — PROFILE full ONLY:** the „Rezepte“ tab is created only when `AppEnvironment.allowsExtendedFeatures` is true (`ContentView`); the shipped profile `pilot` has no recipe tab, so this behaviour is not reachable by a user. Tracked: none.
 
 #### Scenario: Customer deselects one ingredient
 - **GIVEN** a recipe with five ingredients
@@ -86,6 +100,8 @@ The sheet „Rezept hinzufügen“ SHALL offer a list picker preselected with th
 
 ### Requirement: Adding a recipe hands off to the shopping tab
 WHEN the customer confirms the recipe add sheet, the iOS app SHALL convert selected ingredients through the local shopping-list recipe merge and SHALL dismiss the sheet; IF at least one list item was created or changed THEN the app SHALL re-synchronize the shopping tour when the target list is the active tour list and SHALL select the „Einkaufen“ tab. A mapped ingredient whose product has no price or an empty layout code SHALL be treated like an unmapped ingredient.
+
+> **Status 2026-12-12 — PROFILE full ONLY:** the „Rezepte“ tab is created only when `AppEnvironment.allowsExtendedFeatures` is true (`ContentView`); the shipped profile `pilot` has no recipe tab, so this behaviour is not reachable by a user. Tracked: none.
 
 #### Scenario: Recipe added to the active tour list
 - **GIVEN** the target list is the active tour list

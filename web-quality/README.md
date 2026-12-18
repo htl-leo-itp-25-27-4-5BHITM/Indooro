@@ -28,7 +28,7 @@ no live dates, IDs or randomized canvases. The allowed pixel difference is 0.5%.
 ## Linux baseline procedure
 
 Baselines are produced on `ubuntu-24.04`, using the package's locked Playwright
-version. Use the [Linux baseline workflow and helper](../docs/visual-baselines.md)
+version. Use the [Linux baseline workflow and helper](../docs/guides/visual-baselines.md)
 for reviewed updates. Normal CI uses `--update-snapshots=none`. Local Mac
 screenshots must never replace committed Linux baselines.
 

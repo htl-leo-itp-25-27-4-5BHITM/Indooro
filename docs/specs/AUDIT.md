@@ -1,5 +1,7 @@
 # Indooro – Repository-, Swift- und OpenSpec-Audit
 
+> **Stand 2026-12-12: historischer Befundstand vom 2026-09-17.** Mehrere Befunde sind behoben (z. B. AUD-03, AUD-08 bis AUD-12). Aktueller Stand: `docs/agents/STATE.md` und `docs/agents/KNOWN-ISSUES.md`.
+
 | Feld | Wert |
 | --- | --- |
 | Stand | 2026-09-17 |
@@ -32,7 +34,7 @@ Dieses Dokument ist das Ergebnis von **Phase 1 (Discovery)** und **Phase 2 (Open
 | `.github/workflows/ci.yaml` | Build & Push Backend-Image nach GHCR (`-DskipTests`, JDK 21) | aktiv |
 | `openspec/` | OpenSpec 1.3.1, Schema `spec-driven`, 16 Specs, 10 aktive Changes, 6 archivierte | aktiv |
 | `documentation/` | Historische & Sprint-Dokumentation (API, Keycloak, Upsell, FSD-Fragerunde) | gemischt |
-| `Beacons/`, `logos/`, `media/`, `assets/`, `presentations/` | Medien, Präsentationen | statisch |
+| `Beacons/`, `logos/`, `media/`, `assets/`, `docs/archive/presentations/` | Medien, Präsentationen | statisch |
 | `.codex/skills/openspec-*` | Codex-Skills für den OPSX-Workflow | Tooling |
 
 Nicht vorhanden: `Package.swift`, `.xcworkspace` außerhalb der Projekt-internen Workspaces, `specs/`, `.openspec/`, `docs/` (wurde mit diesem Audit angelegt).

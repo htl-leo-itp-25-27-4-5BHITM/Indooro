@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Lokaler Entwicklungs-Stack (PostgreSQL, Keycloak, OpenSearch). Nur fuer Entwicklerrechner.
-# Details: docs/dev/LOCAL_STACK.md. Gibt nie Passwoerter oder Secrets aus.
+# Details: docs/guides/LOCAL_STACK.md. Gibt nie Passwoerter oder Secrets aus.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -36,7 +36,7 @@ compose() {
   docker compose -p "$PROJECT" -f docker-compose.yml -f docker-compose.dev.yml --env-file .env "$@"
 }
 
-need_tool() { command -v "$1" >/dev/null 2>&1 || die "Werkzeug '$1' fehlt (siehe docs/dev/LOCAL_STACK.md)."; }
+need_tool() { command -v "$1" >/dev/null 2>&1 || die "Werkzeug '$1' fehlt (siehe docs/guides/LOCAL_STACK.md)."; }
 
 random_hex() {
   if command -v openssl >/dev/null 2>&1; then
@@ -46,9 +46,29 @@ random_hex() {
   fi
 }
 
+# Older .env files lack variables added to .env.example later (e.g. KC_DEMO_VIEWER_PASSWORD).
+# Appends a generated value for each missing PASSWORD/SECRET name; existing values stay untouched.
+add_missing_generated() {
+  [ -f .env.example ] || return 0
+  local line name added=()
+  while IFS= read -r line || [ -n "$line" ]; do
+    name="${line%%=*}"
+    if [[ "$line" == *=* && "$line" != \#* && ( "$name" == *PASSWORD* || "$name" == *SECRET* ) ]] \
+      && ! grep -q "^${name}=" .env; then
+      printf '%s=%s\n' "$name" "$(random_hex)" >> .env
+      added+=("$name")
+    fi
+  done < .env.example
+  if [ ${#added[@]} -gt 0 ]; then
+    echo ".env ergaenzt, neu erzeugt: ${added[*]}"
+  else
+    echo ".env ist vorhanden und bleibt unveraendert."
+  fi
+}
+
 cmd_init() {
   if [ -e .env ]; then
-    echo ".env ist vorhanden und bleibt unveraendert."
+    add_missing_generated
     return 0
   fi
   [ -f .env.example ] || die ".env.example fehlt."

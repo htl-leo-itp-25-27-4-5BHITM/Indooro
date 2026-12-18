@@ -1,12 +1,33 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { candidateAccess, candidateNavigationPath, canManageStore, canWrite, isStoreScoped, visibleRoutes } from "./routes.ts";
+import { candidateAccess, candidateNavigationPath, canImportCatalog, canManageStore, canViewAuditLog, canWrite, groupedRoutes, isStoreScoped, navGroups, staffRoutes, visibleRoutes } from "./routes.ts";
 
 test("navigation follows current staff roles", () => {
   assert.equal(visibleRoutes("admin").length, 12);
   assert.deepEqual(visibleRoutes("region-manager").map((route) => route.label), ["Dashboard", "Regionen", "Stores", "Beacons", "Produkte", "Layout Editor", "Änderungsprotokoll"]);
   assert.deepEqual(visibleRoutes("store-manager").map((route) => route.label), ["Dashboard", "Stores", "Beacons", "Produkte", "Layout Editor", "Änderungsprotokoll"]);
   assert.deepEqual(visibleRoutes("unknown"), []);
+});
+
+test("every staff route sits in exactly one sidebar group", () => {
+  const grouped = navGroups.flatMap((group) => group.paths);
+  assert.deepEqual([...grouped].sort(), staffRoutes.map((route) => route.path).sort());
+  assert.equal(new Set(grouped).size, grouped.length);
+});
+
+test("sidebar groups follow the role and drop empty groups", () => {
+  const labels = (role: string) => groupedRoutes(role).map((group) => [group.label, group.routes.map((route) => route.label)]);
+  assert.deepEqual(labels("admin"), [
+    ["Betrieb", ["Dashboard", "Stores", "Beacons"]],
+    ["Katalog", ["Produkte", "Kategorien", "Rezepte", "Layout Editor"]],
+    ["Verwaltung", ["Regionen", "Zugänge", "Änderungsprotokoll", "Suchindex", "Diagnose"]]
+  ]);
+  assert.deepEqual(labels("region-manager"), [["Betrieb", ["Dashboard", "Stores", "Beacons"]], ["Katalog", ["Produkte", "Layout Editor"]], ["Verwaltung", ["Regionen", "Änderungsprotokoll"]]]);
+  assert.deepEqual(labels("store-viewer"), [["Betrieb", ["Dashboard", "Stores", "Beacons"]], ["Katalog", ["Produkte", "Layout Editor"]]]);
+  assert.deepEqual(groupedRoutes("unknown"), []);
+  for (const role of ["admin", "region-manager", "store-manager", "store-editor", "store-viewer"]) {
+    assert.deepEqual(groupedRoutes(role).flatMap((group) => group.routes).map((route) => route.path).sort(), visibleRoutes(role).map((route) => route.path).sort(), role);
+  }
 });
 
 test("candidate direct links deny unknown roles and unknown paths", () => {
@@ -146,4 +167,16 @@ test("capability helpers mirror the backend role matrix", () => {
   }
   assert.equal(canWrite(null), false);
   assert.equal(isStoreScoped(undefined), false);
+});
+
+test("canImportCatalog is true for the manager roles and denies by default", () => {
+  for (const role of ["admin", "region-manager", "store-manager"]) assert.equal(canImportCatalog(role), true, role);
+  for (const role of ["store-editor", "store-viewer", "store-owner", null, undefined]) assert.equal(canImportCatalog(role), false, String(role));
+});
+
+test("only the three manager roles may open the audit log, editor and viewer must not get a link to it", () => {
+  for (const role of ["admin", "region-manager", "store-manager"]) assert.equal(canViewAuditLog(role), true, role);
+  for (const role of ["store-editor", "store-viewer", "viewer", "unknown", null, undefined]) assert.equal(canViewAuditLog(role), false, String(role));
+  assert.equal(candidateAccess("/admin/next/audit/", "store-viewer"), "forbidden");
+  assert.equal(candidateAccess("/admin/next/audit/", "store-editor"), "forbidden");
 });

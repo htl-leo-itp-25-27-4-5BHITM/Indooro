@@ -1,7 +1,7 @@
 # ble-channel-model Specification
 
 ## Purpose
-TBD - created by archiving change unify-ble-channel-model. Update Purpose after archive.
+Research tooling in `channel/` (written model `channel/README.md`, parameter profiles, conformance vectors, standard-library reference runner): the shared definition of the generator-side BLE channel model used by `tools/sim-lab`, `tools/beacon-lab` and the synthetic field scripts. It is for generators only; estimators, including the Swift app, do not read it, by design. All profiles are simulated and none rests on a team measurement.
 ## Requirements
 ### Requirement: One written channel model with common parameter names
 The repository SHALL contain one normative description of the generator-side BLE channel model in `channel/README.md`. It SHALL define the terms (log-distance path loss with floor distance, obstacle loss, body loss, spatially correlated shadowing, per-packet fast fading, constant device and beacon offsets, packet loss, receiver sensitivity, integer quantisation), their units and their common parameter names, and SHALL map every legacy parameter name used by a generator to a common name. Per-packet or per-epoch independent noise SHALL be named `sigma_fast_db`; the name `sigma_shadow_db` SHALL be reserved for spatially correlated shadowing.
@@ -36,6 +36,8 @@ The repository SHALL contain one normative description of the generator-side BLE
 
 ### Requirement: Conformance vectors for the deterministic mean model
 `channel/vectors/mean-model.json` SHALL contain hand-derived cases for the deterministic part of the model: mean RSSI from distance (including the floor distance), obstacle loss for the models `per_metre` and `count` including the cap, body loss over the angle, sum of constant offsets, the receive decision at the sensitivity limit, and integer quantisation. Each case SHALL carry complete parameters, the model terms it exercises and the expected value, and the file SHALL state one tolerance in dB. Every implementation of a term SHALL pass all cases that exercise only terms it models, within the tolerance, and SHALL report skipped cases by id.
+
+> **Status 2026-12-12 — PARTLY MET:** `tools/sim-lab` aggregates ranging RSSI with `round_half_up` (`indooro_sim/observation.py`) and so differs from the half-to-even rule on the vector cases `quantize-minus-71-5` and `quantize-minus-69-5`; the divergence is declared in `channel/README.md` and pinned by `tools/sim-lab/tests/test_channel_vectors.py`. Tracked: none.
 
 #### Scenario: Path loss at reference and clamped distances
 - **GIVEN** `p1m_dbm` -60, `path_loss_n` 2.0 and `d0_m` 0.3

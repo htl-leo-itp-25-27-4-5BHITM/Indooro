@@ -1,0 +1,20 @@
+/* Page rules of ReadinessPage. Scope every selector under the page's root class; shared rules live in style.css. */
+.readiness-page .readiness-summary { border-top-width: 3px; border-top-color: var(--border); align-content: start; gap: var(--ind-space-0-5rem); }
+.readiness-page .readiness-red { border-top-color: var(--danger-border-strong); }
+.readiness-page .readiness-yellow { border-top-color: var(--warning-border); }
+.readiness-page .readiness-green { border-top-color: var(--success-border); }
+.readiness-page .readiness-light { font-size: var(--ind-font-size-1-1rem); }
+.readiness-page .readiness-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ind-space-0-4rem) var(--ind-space-0-75rem); }
+.readiness-page .readiness-counts div { padding-top: var(--ind-space-0-3rem); }
+.readiness-page .readiness-counts dd { font-weight: 600; overflow-wrap: anywhere; }
+.readiness-page .readiness-findings li:first-child { border-top: 0; }
+.readiness-page .readiness-findings li { padding-block: var(--ind-space-0-5rem); }
+.readiness-page .page-section > p { margin: 0; }
+.readiness-page .readiness-controls { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+.readiness-page .readiness-controls label { min-width: 0; }
+.readiness-page .readiness-controls input { width: 100%; }
+.readiness-page .readiness-controls small { grid-column: 1 / -1; }
+.readiness-page .readiness-controls .button { white-space: nowrap; }
+.readiness-page .readiness-findings strong, .readiness-page .readiness-findings .finding-message { display: block; }
+.readiness-page .readiness-findings .finding-message { color: var(--text); overflow-wrap: anywhere; }
+.readiness-page .readiness-findings small code { font-size: 1em; }

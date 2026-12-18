@@ -1,6 +1,6 @@
 # Override fuer die lokale Entwicklung. NUR fuer Entwicklerrechner, nie fuer Deployments.
 # Enthaelt keine Geheimnisse: alle Werte kommen aus der ignorierten Datei .env (siehe .env.example).
-# Aufruf ueber scripts/dev/stack.sh (Projektname indooro-dev), Details in docs/dev/LOCAL_STACK.md.
+# Aufruf ueber scripts/dev/stack.sh (Projektname indooro-dev), Details in docs/guides/LOCAL_STACK.md.
 
 services:
   postgres:
