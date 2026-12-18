@@ -25,6 +25,7 @@ import { FilterBar, FilterField } from "./FilterBar";
 import { RowActions } from "./RowActions";
 import { EmptyState } from "./EmptyState";
 import { displayProductKey } from "./productKeys";
+import { confirmDialog } from "./ConfirmDialog";
 // Opened on request (managers only), so it stays out of the route's own JavaScript budget. It shares no runtime module with this page.
 const ProductAvailabilityDialog = lazy(() => import("./ProductAvailabilityDialog").then((module) => ({ default: module.ProductAvailabilityDialog })));
 
@@ -435,7 +436,8 @@ export function ProductsPage({ api, user }: { api: ApiClient; user: CurrentUser 
   }
 
   async function deleteProduct(product: Product) {
-    if (!selectedStore || !controls.edit || deletingId !== null || !window.confirm(`Produkt ${product.name} (#${product.id}) löschen?`)) return;
+    if (!selectedStore || !controls.edit || deletingId !== null) return;
+    if (!await confirmDialog({ title: `Produkt ${product.name} (#${product.id}) löschen?`, confirmLabel: "Löschen", danger: true })) return;
     setDeletingId(product.id);
     setDeleteError("");
     try {

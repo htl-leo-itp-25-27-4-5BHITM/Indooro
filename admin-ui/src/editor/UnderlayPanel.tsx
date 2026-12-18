@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { ApiClientError, type ApiClient } from "../api/client";
 import { alignFromReferences, RESIDUAL_WARN_M, type AlignmentResult } from "./underlayAlignment";
 import { calibratedScale, calibrationRotation, prepareUnderlay, type ImagePoint, type LayoutUnderlay } from "./underlay";
+import { confirmDialog } from "../ConfirmDialog";
 
 interface Props {
   api: ApiClient;
@@ -80,7 +81,8 @@ export function UnderlayPanel({ api, storeId, underlay, onChange }: Props) {
   }
 
   async function remove() {
-    if (!underlay || !window.confirm("Grundrissbild dieser Filiale entfernen?")) return;
+    if (!underlay) return;
+    if (!await confirmDialog({ title: "Grundrissbild dieser Filiale entfernen?", confirmLabel: "Entfernen", danger: true })) return;
     setBusy(true);
     try {
       await api.delete(path);

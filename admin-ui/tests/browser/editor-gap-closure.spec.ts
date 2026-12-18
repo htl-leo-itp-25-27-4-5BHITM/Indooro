@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import type { LayoutDocument } from "../../src/editor/model";
 import { fulfillCreatedVersion } from "./support/created";
+import { answerConfirms } from "./support/confirm";
 
 const fixture = JSON.parse(readFileSync(new URL("../../src/editor/fixtures/store-layout.json", import.meta.url), "utf8")) as LayoutDocument;
 const admin = { subject: "admin-1", username: "admin", email: null, role: "admin", scope: null };
@@ -19,7 +20,7 @@ async function placeAt(page: Page, label: string, fx: number, fy: number) {
 }
 
 async function newLayout(page: Page) {
-  page.once("dialog", (dialog) => void dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Neues Layout", exact: true }).click();
 }
 
@@ -71,7 +72,7 @@ test("Ebenen-Überschrift zeigt die Elementanzahl und folgt Anlegen, Löschen un
   await expect(heading).toHaveText("Ebenen 2");
 
   await canvas(page).focus();
-  page.once("dialog", (dialog) => void dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.keyboard.press("Delete");
   await expect(heading).toHaveText("Ebenen 1");
 
@@ -104,7 +105,7 @@ test("Globaler Editor: Beacons erhalten Indooro-IDs, sind änderbar und doppelte
   await beaconId.fill("Kasse-07");
   await expect(page.locator(".le-validation")).not.toContainText("mehrfach");
 
-  page.once("dialog", (dialog) => void dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Global veröffentlichen", exact: true }).click();
   await expect(page.getByText("Globales Layout veröffentlicht.")).toBeVisible();
   expect(posted).not.toBeNull();
@@ -126,14 +127,11 @@ test("POI-Kategorie landet im Entwurf", async ({ page }) => {
 
 test("Kritische Elemente fragen beim Löschen per Entf und Inspector, POI ohne Layoutdaten nicht", async ({ page }) => {
   await openStoreEditor(page);
-  const dialogs: string[] = [];
   let answer: "accept" | "dismiss" = "accept";
-  page.on("dialog", (dialog) => {
-    dialogs.push(dialog.message());
-    void (answer === "accept" ? dialog.accept() : dialog.dismiss());
-  });
+  const dialogs = answerConfirms(page, () => answer).messages;
   answer = "accept";
   await page.getByRole("button", { name: "Neues Layout", exact: true }).click();
+  await expect.poll(() => dialogs.length).toBe(1);
   answer = "dismiss";
 
   const critical: Array<[string, number, number]> = [["Theke", 0.15, 0.2], ["Kühlregal", 0.45, 0.2], ["Tiefkühlregal", 0.7, 0.2]];
@@ -194,7 +192,7 @@ test("Canvas-Klick gibt dem Editor den Fokus: Entf wirkt nach Palettenklick ohne
   await page.mouse.click(box.x + box.width * 0.4, box.y + box.height * 0.4);
   await expect(page.getByRole("button", { name: "90° drehen", exact: true })).toBeVisible();
 
-  page.once("dialog", (dialog) => void dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.keyboard.press("Delete");
   await expect(heading).toHaveText("Ebenen 0");
 });

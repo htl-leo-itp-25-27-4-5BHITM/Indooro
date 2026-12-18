@@ -8,6 +8,7 @@ import type { CurrentUser } from "./routes";
 import { changeRecipePublication, cloneDetail, createRecipeWithContent, numeric, readRecipeFilters, recipeFiltersQuery, recipeListPath, RecipeCreatePartialError, saveRecipeChanges, type Product, type RecipeDetail, type RecipeIngredient, type RecipeIngredientMapping, type RecipeMappingResponse, type RecipePageResponse, type RecipeStep, type RecipeTag, validateDraft, validateNewRecipe } from "./RecipesPage.logic";
 import "./RecipesPage.css";
 import { EmptyState } from "./EmptyState";
+import { confirmDialog } from "./ConfirmDialog";
 
 const STATUS_TEXT: Record<string, string> = { DRAFT: "Entwurf", PUBLISHED: "Veröffentlicht", ARCHIVED: "Archiviert" };
 const statusText = (status: string) => STATUS_TEXT[status] ?? status;
@@ -147,7 +148,8 @@ export function RecipesPage({ api, user }: { api: ApiClient; user?: CurrentUser 
   const updatePublication = async (action: "publish" | "deactivate" | "archive") => {
     if (!editor || !original || creating || busy || previewMode) return;
     const labels = { publish: "veröffentlichen", deactivate: "deaktivieren", archive: "archivieren" };
-    if (!window.confirm(`Rezept „${editor.title}“ ${labels[action]}?`)) return;
+    const labelsConfirm = { publish: "Veröffentlichen", deactivate: "Deaktivieren", archive: "Archivieren" };
+    if (!await confirmDialog({ title: `Rezept „${editor.title}“ ${labels[action]}?`, confirmLabel: labelsConfirm[action], danger: action !== "publish" })) return;
     setBusy(true); setEditorError(null);
     let metadataSaved = false;
     let contentSaved = false;

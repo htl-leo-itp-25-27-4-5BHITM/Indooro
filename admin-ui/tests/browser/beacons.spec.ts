@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { fulfillCreated } from "./support/created";
+import { answerConfirms } from "./support/confirm";
 
 const uuid = "fda50693a4e24fb1afcfc6eb07647825";
 const store = { id: "store-1", storeCode: "LINZ-01", name: "Indooro Linz", status: "ACTIVE", region: { id: "region-1", name: "Oberösterreich" } };
@@ -12,7 +13,7 @@ test("admin validates, creates, edits, bulk reviews, assigns, releases, and arch
   const records: ReturnType<typeof beacon>[] = [];
   const writes: Array<{ method: string; url: string; body: unknown }> = [];
   let nextId = 1;
-  await page.on("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept");
   await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "admin-1", username: "admin", role: "admin", scope: null } }));
   await page.route("**/api/stores?*", (route) => route.fulfill({ json: { content: [store], page: 0, size: 100, totalElements: 1 } }));
   await page.route("**/api/beacons**", async (route) => {
@@ -107,13 +108,13 @@ test("admin validates, creates, edits, bulk reviews, assigns, releases, and arch
   await page.getByRole("button", { name: "Prüfen", exact: true }).click();
   await expect(page.getByRole("button", { name: /Geprüfte 2 anlegen/ })).toBeEnabled();
   await page.getByRole("button", { name: /Geprüfte 2 anlegen/ }).click();
-  expect(writes.at(-1)).toMatchObject({ method: "POST", url: "/api/beacons/bulk", body: { uuid, major: 1, items: [{ beaconCode: "B-002", minor: 3 }, { beaconCode: "B-003", minor: 4 }] } });
+  await expect.poll(() => writes.at(-1)).toMatchObject({ method: "POST", url: "/api/beacons/bulk", body: { uuid, major: 1, items: [{ beaconCode: "B-002", minor: 3 }, { beaconCode: "B-003", minor: 4 }] } });
 });
 
 test("scoped staff can assign within scope but cannot create or bulk create", async ({ page }) => {
   const assigned = beacon("scoped-1", "SCOPED-1", 2, store);
   let writes = 0;
-  await page.on("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept");
   await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "region-1", username: "region-manager", role: "region-manager", scope: { regionId: "region-1", regionName: "Oberösterreich" } } }));
   await page.route("**/api/stores?*", (route) => route.fulfill({ json: { content: [store], page: 0, size: 100, totalElements: 1 } }));
   await page.route("**/api/beacons**", (route) => {
@@ -141,7 +142,7 @@ test("beacon assignment reaches a store beyond the first 100 results", async ({ 
   const target = { ...store, id: "store-target", storeCode: "TARGET", name: "Target Store" };
   const free = beacon("beacon-free", "FREE-1", 1);
   let assignedStoreId: string | null = null;
-  page.on("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept");
   await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "admin-1", username: "admin", role: "admin", scope: null } }));
   await page.route("**/api/stores?*", (route) => {
     const pageNumber = Number(new URL(route.request().url()).searchParams.get("page") ?? 0);
@@ -172,7 +173,7 @@ test("store deep link keeps free beacons visible and preselects its assignment t
   const free = beacon("beacon-free", "FREE-1", 1);
   const beaconQueries: string[] = [];
   let assignedStoreId: string | null = null;
-  page.on("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept");
   await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "admin-1", username: "admin", role: "admin", scope: null } }));
   await page.route("**/api/stores?*", (route) => route.fulfill({ json: { content: [store], page: 0, size: 100, totalElements: 1 } }));
   await page.route("**/api/beacons**", (route) => {
@@ -205,7 +206,7 @@ test("store deep link resolves an assignment target beyond the first 100 stores 
   const free = beacon("beacon-free", "FREE-1", 1);
   const loadedStorePages: number[] = [];
   let assignedStoreId: string | null = null;
-  page.on("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept");
   await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "admin-1", username: "admin", role: "admin", scope: null } }));
   await page.route("**/api/stores?*", (route) => {
     const pageNumber = Number(new URL(route.request().url()).searchParams.get("page") ?? 0);
@@ -236,7 +237,7 @@ test("store deep link resolves an assignment target beyond the first 100 stores 
 test("unavailable store deep link requires an explicit accessible assignment target", async ({ page }) => {
   const free = beacon("beacon-free", "FREE-1", 1);
   let assignedStoreId: string | null = null;
-  page.on("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept");
   await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "region-1", username: "region-manager", role: "region-manager", scope: { regionId: "region-1", regionName: "Oberösterreich" } } }));
   await page.route("**/api/stores?*", (route) => route.fulfill({ json: { content: [store], page: 0, size: 100, totalElements: 1 } }));
   await page.route("**/api/beacons**", (route) => {
@@ -353,7 +354,7 @@ test("admin can create a beacon with keyboard controls and see the saved row", a
 test("admin assigns several selected beacons and bulk-created beacons to a store in one step", async ({ page }) => {
   const beacons = [beacon("b-1", "SEL-1", 1), beacon("b-2", "SEL-2", 2), beacon("b-3", "SEL-3", 3)];
   const writes: { url: string; body: unknown }[] = [];
-  page.on("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept");
   await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "admin-1", username: "admin", role: "admin", scope: null } }));
   await page.route("**/api/stores?*", (route) => route.fulfill({ json: { content: [store], page: 0, size: 100, totalElements: 1 } }));
   await page.route("**/api/beacons**", (route) => {

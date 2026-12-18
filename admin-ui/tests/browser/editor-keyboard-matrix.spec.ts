@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import type { LayoutDocument } from "../../src/editor/model";
 import { fulfillCreatedVersion } from "./support/created";
+import { answerConfirms } from "./support/confirm";
 
 const layout = JSON.parse(readFileSync(new URL("../../src/editor/fixtures/store-layout.json", import.meta.url), "utf8")) as LayoutDocument;
 
@@ -77,13 +78,13 @@ test("keyboard Back keeps a dirty editor on cancel and leaves it on accept", asy
   const back = page.getByRole("button", { name: "Zurück", exact: true });
   await back.focus();
 
-  page.once("dialog", (dialog) => dialog.dismiss());
+  answerConfirms(page, "dismiss", { times: 1 });
   await page.keyboard.press("Enter");
   await expect(back).toBeFocused();
   await expect(page).toHaveURL(/\/admin\/next\/editor\/\?storeId=store-1$/);
   await expect(page.getByLabel("Filialname")).toHaveValue("Ungespeichert");
 
-  page.once("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/admin\/next\/stores\/detail\/\?storeId=store-1$/);
 });

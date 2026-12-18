@@ -49,9 +49,12 @@ a:focus-visible { outline: 3px solid var(--focus-on-light); outline-offset: 3px;
 .account { display: flex; align-items: center; gap: var(--ind-space-1rem); }
 .scope { color: var(--text-on-brand-muted); }
 .workspace { display: grid; grid-template-columns: minmax(200px, 240px) minmax(0, 1fr); min-height: calc(100vh - 52px); }
-.sidebar { background: var(--surface); border-right: 1px solid var(--border); padding: var(--ind-space-1rem) var(--ind-space-0-75rem); display: flex; flex-direction: column; gap: var(--ind-space-0-2rem); }
-.sidebar-title { color: var(--text-muted); font-size: var(--ind-font-size-0-8rem); font-weight: 700; text-transform: uppercase; padding: 0 var(--ind-space-0-75rem); }
-.sidebar a { padding: var(--ind-space-0-5rem) var(--ind-space-0-75rem); text-decoration: none; border-radius: var(--ind-radius-0-5rem); }
+.sidebar { background: var(--surface); border-right: 1px solid var(--border); padding: var(--ind-space-1rem) var(--ind-space-0-75rem); display: flex; flex-direction: column; gap: var(--ind-space-1-25rem); }
+.sidebar-group { display: flex; flex-direction: column; gap: var(--ind-space-0-2rem); }
+.sidebar-title { margin: 0 0 var(--ind-space-0-2rem); color: var(--text-muted); font-size: var(--ind-font-size-0-8rem); font-weight: 700; text-transform: uppercase; padding: 0 var(--ind-space-0-75rem); }
+/* Every entry reserves the room of the current-page marker, so labels line up whether or not the marker is shown. */
+.sidebar a { display: flex; align-items: center; gap: var(--ind-space-0-5rem); padding: var(--ind-space-0-5rem) var(--ind-space-0-75rem); text-decoration: none; border-radius: var(--ind-radius-0-5rem); }
+.sidebar a::before { content: ""; flex: none; width: .45rem; height: .45rem; border-radius: 50%; background: transparent; }
 .sidebar a:hover { background: var(--surface-hover); }
 .content { width: min(100%, 1440px); min-width: 0; padding: var(--ind-space-1-25rem) var(--ind-space-1-5rem) var(--ind-space-2rem); }
 .content.editor-content { width: 100%; max-width: none; padding: var(--ind-space-1-5rem); }
@@ -67,9 +70,10 @@ a:focus-visible { outline: 3px solid var(--focus-on-light); outline-offset: 3px;
   .brand { display: inline-flex; align-items: center; column-gap: .3em; min-height: 40px; margin-right: auto; }
   .workspace { display: block; }
   .sidebar { display: none; border-right: 0; border-bottom: 1px solid var(--border); padding: var(--ind-space-0-75rem); }
-  .sidebar.open { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .sidebar.open { display: flex; }
+  .sidebar-group { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
   .sidebar-title { grid-column: 1 / -1; margin: var(--ind-space-0-25rem); }
-  .sidebar a { display: flex; align-items: center; min-height: 42px; }
+  .sidebar a { min-height: 42px; }
   .content { width: 100%; padding: var(--ind-space-1rem); }
 }
 .page-intro { display: flex; align-items: end; justify-content: space-between; gap: var(--ind-space-1rem); margin-bottom: var(--ind-space-1rem); }
@@ -263,7 +267,9 @@ dd, .le-hint { text-wrap: pretty; }
   font-weight: 700;
 }
 .skip-link:focus { transform: translateY(0); }
-.sidebar a[aria-current="page"] { background: var(--accent-surface); color: var(--text); font-weight: 750; box-shadow: inset 3px 0 var(--accent-strong); }
+/* Current page: tint, heavier weight, a full ring and a filled marker dot. No side stripe, and never colour alone (WCAG 1.4.1, 1.4.11). */
+.sidebar a[aria-current="page"] { background: var(--accent-surface); color: var(--text); font-weight: 750; box-shadow: inset 0 0 0 1px var(--accent); }
+.sidebar a[aria-current="page"]::before { background: var(--accent); }
 :where(input, select, textarea)[aria-invalid="true"] { border-color: var(--danger-text); box-shadow: 0 0 0 1px var(--danger-text); }
 :where(input, select, textarea):disabled, button:disabled { color: var(--text-muted); background: var(--disabled-surface); cursor: not-allowed; }
 :where([role="status"], [role="alert"]) { min-width: 0; }
@@ -272,8 +278,11 @@ dd, .le-hint { text-wrap: pretty; }
 :where(dialog, [role="dialog"]) { color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-panel); box-shadow: var(--ind-shadow-admin-dialog); }
 :where(dialog, [role="dialog"])::backdrop { background: var(--ind-color-palette-hex-102a3b99); }
 :where(table) caption { padding: var(--ind-space-0-5rem); color: var(--text-muted); text-align: left; }
+/* Reduced motion removes movement, not feedback: scrolling is instant and no transition may move or resize anything, while the short fades and colour changes stay.
+   Keyframe animations carry their own reduced variant (spinner, dialog fade); a new animation must be opacity-only or switched off here. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-property: opacity, color, background-color, border-color, box-shadow, outline-color !important; }
 }
 @media (forced-colors: active) {
   :where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible { outline: 3px solid Highlight; }
@@ -297,8 +306,8 @@ dd, .le-hint { text-wrap: pretty; }
   background:
     linear-gradient(to right, var(--scroll-cover) 40%, transparent) left / 2.5rem 100% no-repeat local,
     linear-gradient(to left, var(--scroll-cover) 40%, transparent) right / 2.5rem 100% no-repeat local,
-    radial-gradient(farthest-side at left, var(--ind-color-palette-hex-102a3b40), transparent) left / .9rem 100% no-repeat scroll,
-    radial-gradient(farthest-side at right, var(--ind-color-palette-hex-102a3b40), transparent) right / .9rem 100% no-repeat scroll;
+    linear-gradient(to right, var(--ind-color-palette-hex-102a3b40), transparent) left / .9rem 100% no-repeat scroll,
+    linear-gradient(to left, var(--ind-color-palette-hex-102a3b40), transparent) right / .9rem 100% no-repeat scroll;
 }
 .notice .table-scroll, .panel .table-scroll { --scroll-cover: var(--surface); }
 .data-table table { width: 100%; border-collapse: collapse; text-align: left; }
@@ -415,7 +424,9 @@ dd, .le-hint { text-wrap: pretty; }
 .loading-state { display: flex; align-items: center; justify-content: center; gap: .75rem; }
 .state-spinner { width: 1.25rem; height: 1.25rem; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: state-spin .8s linear infinite; }
 @keyframes state-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .state-spinner { animation: none; } }
+/* Reduced motion: the ring stops turning and breathes in opacity instead, so loading still shows progress. */
+@keyframes state-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .state-spinner { animation: state-pulse 1.6s ease-in-out infinite; } }
 
 /* Compact icon switch for Hell / Dunkel / System, sits on the brand masthead. */
 .theme-control {

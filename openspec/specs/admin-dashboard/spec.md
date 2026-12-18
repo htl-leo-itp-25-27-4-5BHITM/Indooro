@@ -66,7 +66,6 @@ Every dynamic cell value SHALL be HTML-escaped before insertion.
 
 ### Requirement: Destructive admin actions require confirmation
 The Admin UI SHALL ask for explicit confirmation in a dialog before archiving regions, stores, beacons, or recipes, releasing beacons, publishing or deactivating recipes, and deleting products, and SHALL refresh the affected view after the action completes.
-> **Status 2026-12-12 — PARTLY MET:** the React admin uses the browser-native `window.confirm` (for example `admin-ui/src/BeaconsPage.tsx`, `StoreDetailPage.tsx`, `RegionsPage.tsx`, `ProductsPage.tsx`), not an in-page dialog with „Bestätigen“/„Abbrechen“ buttons; native dialogs are not covered by the axe gate. Confirmation before the action holds. Tracked: none.
 
 #### Scenario: Admin archives a beacon
 - **GIVEN** the Beacons table shows beacon `B-001`
@@ -248,7 +247,7 @@ The legacy static Admin UI (served only with `?legacy=1`) SHALL debounce search 
 ### Requirement: Admin dialogs are accessible
 Drawers and confirmation dialogs SHALL expose `role="dialog"`, `aria-modal="true"`, and an accessible name, SHALL move focus into the dialog when opened, SHALL return focus to the triggering control when closed, and SHALL close with the Escape key. Filter controls SHALL have programmatically associated labels. Controls without behavior SHALL NOT be rendered.
 
-> **Status 2026-12-12 — PARTLY MET:** only the recipe editor in `admin-ui/src/RecipesPage.tsx` exposes `role="dialog"` and `aria-modal="true"`; destructive confirmations use native `window.confirm`. Tracked: none.
+> **Status 2026-12-18 — PARTLY MET:** the confirmation dialogs (`admin-ui/src/ConfirmDialog.tsx`) meet it: native modal `<dialog>`, `aria-modal`, accessible name, focus in and back to the trigger, Escape closes, covered by `admin-ui/tests/browser/confirm-dialog.spec.ts`. Of the drawers only the recipe editor in `admin-ui/src/RecipesPage.tsx` exposes `role="dialog"` and `aria-modal="true"`. Tracked: none.
 
 #### Scenario: Keyboard user opens a drawer
 - **GIVEN** focus on „Store anlegen“

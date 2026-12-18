@@ -11,11 +11,13 @@ import "./AnchorPrintPage.css";
 import "./RecipesPage.css";
 import "./LegacyEditorRoute.css";
 import { PageHeader } from "./PageHeader";
+import { ConfirmHost } from "./ConfirmDialog";
 import { ForbiddenIdentity } from "./ForbiddenIdentity";
 import { pageTitle } from "./pageTitle";
-import { candidateAccess, candidateNavigationPath, visibleRoutes, type CurrentUser } from "./routes";
+import { candidateAccess, candidateNavigationPath, groupedRoutes, type CurrentUser } from "./routes";
 import "./style.css";
 // Page stylesheets come after style.css so a page can refine the shared rules; one file per page, scoped under the page class.
+import "./ConfirmDialog.css";
 import "./Dashboard.css";
 import "./StoresPage.css";
 import "./StoreDetailPage.css";
@@ -71,7 +73,8 @@ function AdminCandidate() {
   useEffect(() => {
     document.title = pageTitle(window.location.pathname, loading ? "loading" : error ? (error.kind === "unauthorized" || error.kind === "forbidden" ? error.kind : "profile-error") : access === "forbidden" || access === "missing" ? access : "ready");
   }, [loading, error, access]);
-  const navigation = user ? visibleRoutes(user.role).map((route) => ({ route, href: candidateNavigationPath(route, user) })) : [];
+  const navigationGroups = user ? groupedRoutes(user.role).map((group) => ({ ...group, items: group.routes.map((route) => ({ route, href: candidateNavigationPath(route, user) })) })) : [];
+  const navigation = navigationGroups.flatMap((group) => group.items);
   const currentPath = window.location.pathname.replace(/\/$/, "");
   const currentNavigation = navigation.find(({ href }) => {
     const targetPath = new URL(href, window.location.origin).pathname.replace(/\/$/, "");
@@ -80,6 +83,7 @@ function AdminCandidate() {
   return (
     <div className="admin-shell">
       <a className="skip-link" href="#main-content">Zum Hauptinhalt springen</a>
+      <ConfirmHost />
       <header className="masthead">
         {user && <button ref={menuButton} type="button" className="menu-toggle" aria-expanded={menuOpen} aria-controls="admin-navigation" onClick={() => setMenuOpen((open) => !open)}><span aria-hidden="true">☰</span> Menü</button>}
         <a className="brand" href="/admin/next/" aria-label="Indooro Admin Startseite">Indooro <span>Admin</span></a>
@@ -90,8 +94,10 @@ function AdminCandidate() {
       </header>
       <div className="workspace">
         {user && <nav id="admin-navigation" aria-label="Admin Navigation" className={`sidebar ${menuOpen ? "open" : ""}`} onKeyDown={(event) => { if (event.key === "Escape" && menuOpen) { setMenuOpen(false); menuButton.current?.focus(); } }}>
-          <p className="sidebar-title">Arbeitsbereiche</p>
-          {navigation.map(({ route, href }) => <a href={href} key={route.path} aria-current={route === currentNavigation ? "page" : undefined}>{route.label}</a>)}
+          {navigationGroups.map((group) => <div className="sidebar-group" role="group" aria-labelledby={`nav-group-${group.id}`} key={group.id}>
+            <p className="sidebar-title" id={`nav-group-${group.id}`}>{group.label}</p>
+            {group.items.map(({ route, href }) => <a href={href} key={route.path} aria-current={route === currentNavigation ? "page" : undefined}>{route.label}</a>)}
+          </div>)}
         </nav>}
         <main id="main-content" tabIndex={-1} className={`content ${window.location.pathname.includes("/next/editor") ? "editor-content" : ""}`}>
           {/* Every page renders its own h1; these cover the states and routes that do not. */}

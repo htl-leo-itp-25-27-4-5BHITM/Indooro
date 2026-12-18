@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { answerConfirms } from "./support/confirm";
 
 const store = {
   id: "store-1", storeCode: "DICHT-01", name: "Markt Dicht", street: "Testweg 1", zipCode: "4020", city: "Linz", country: "AT",
@@ -42,8 +43,7 @@ async function mockStore(page: Page, options: { blocking: number; beacons?: numb
 
 test("release with blocking findings is a warning button that names the blockers and stays possible", async ({ page }) => {
   const calls = await mockStore(page, { blocking: 6 });
-  const messages: string[] = [];
-  page.on("dialog", (dialog) => { messages.push(dialog.message()); void dialog.accept(); });
+  const messages = answerConfirms(page, "accept").messages;
   await page.goto("/admin/next/stores/detail/?storeId=store-1");
   const release = page.getByRole("button", { name: "Für Kunden freigeben" });
   await expect(release).toBeEnabled();
@@ -54,7 +54,7 @@ test("release with blocking findings is a warning button that names the blockers
   await expect(warning.getByRole("link", { name: "Zur Pilot-Bereitschaft" })).toHaveAttribute("href", "/admin/next/stores/readiness/?storeId=store-1");
   await expect(release).toHaveAccessibleDescription(/Blockierende Befunde in der Pilot-Bereitschaft: 6/);
   await release.click();
-  expect(messages).toHaveLength(1);
+  await expect.poll(() => messages.length).toBe(1);
   expect(messages[0]).toContain("Blockierende Befunde in der Pilot-Bereitschaft: 6");
   expect(messages[0]).toContain("Regal 1 ist nicht erreichbar.\nRegal 2 ist nicht erreichbar.\nRegal 3 ist nicht erreichbar.\n…");
   await expect.poll(() => calls.released).toEqual(["PATCH"]);
@@ -63,8 +63,7 @@ test("release with blocking findings is a warning button that names the blockers
 
 test("release stays the primary action when the readiness check has no blocking findings", async ({ page }) => {
   const calls = await mockStore(page, { blocking: 0 });
-  const messages: string[] = [];
-  page.on("dialog", (dialog) => { messages.push(dialog.message()); void dialog.accept(); });
+  const messages = answerConfirms(page, "accept").messages;
   await page.goto("/admin/next/stores/detail/?storeId=store-1");
   const release = page.getByRole("button", { name: "Für Kunden freigeben" });
   await expect(release).toHaveClass(/\bprimary\b/);
@@ -74,7 +73,7 @@ test("release stays the primary action when the readiness check has no blocking 
   await expect(page.getByText("Keine blockierenden Befunde.")).toBeVisible();
   await expect(page.locator(".release-warning")).toHaveCount(0);
   await release.click();
-  expect(messages).toEqual(["Markt Dicht für Kunden freigeben? Der Markt erscheint sofort in der Marktliste."]);
+  await expect.poll(() => messages).toEqual(["Markt Dicht für Kunden freigeben? Der Markt erscheint sofort in der Marktliste."]);
   await expect.poll(() => calls.released).toEqual(["PATCH"]);
 });
 

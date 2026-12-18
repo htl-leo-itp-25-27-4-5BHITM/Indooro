@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import type { LayoutDocument, LayoutElement } from "../../src/editor/model";
 import { fulfillCreatedVersion } from "./support/created";
+import { answerConfirms } from "./support/confirm";
 
 const shelf = (id: number, x: number, y: number, extra: Partial<LayoutElement> = {}): LayoutElement => ({ id, type: "shelf", x, y, width: 3, height: 1, accessAngle: 90, ...extra });
 const baseLayout = (): LayoutDocument => ({
@@ -251,8 +252,7 @@ test("group delete asks once, skips locked elements and is one undo step", async
   await marquee(page, 1, 9, 13.5, 12);
   await marquee(page, 1, 29, 6, 32, "Shift");
   await expect(page.getByText("4 Elemente ausgewählt")).toBeVisible();
-  const dialogs: string[] = [];
-  page.on("dialog", (dialog) => { dialogs.push(dialog.message()); void dialog.accept(); });
+    const dialogs = answerConfirms(page, "accept").messages;
   await page.keyboard.press("Delete");
   await expect(layers(page)).toHaveCount(4);
   expect(dialogs).toEqual(["„3 Elemente“ löschen? Rückgängig bleibt möglich."]);
@@ -392,7 +392,7 @@ test("legacy mode pastes the same way and keeps the raw layout format", async ({
   await expect(page.getByText("3 Elemente kopiert. 1 Beacon wurde nicht kopiert.")).toBeVisible();
   await page.keyboard.press("ControlOrMeta+V");
   await expect(layers(page)).toHaveCount(10);
-  page.once("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Global veröffentlichen" }).click();
   await expect(page.getByText("Globales Layout veröffentlicht.")).toBeVisible();
   const elements = (posted as unknown as LayoutDocument).elements;

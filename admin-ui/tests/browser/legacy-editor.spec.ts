@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import type { LayoutDocument } from "../../src/editor/model";
+import { answerConfirms } from "./support/confirm";
 
 const layout = JSON.parse(readFileSync(new URL("../../src/editor/fixtures/store-layout.json", import.meta.url), "utf8")) as LayoutDocument;
 
@@ -18,7 +19,7 @@ test("global editor sends raw layout JSON and confirms immediate publication", a
   await expect(page.getByText("Globales Legacy-Layout · nur Admin")).toBeVisible();
   await page.locator(".le-layers button").filter({ hasText: "Obst & Gemüse" }).click();
   await page.getByLabel("Bezeichnung").fill("Globales Obst");
-  page.once("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Global veröffentlichen" }).click();
   await expect(page.getByText("Globales Layout veröffentlicht.")).toBeVisible();
   expect(posted).not.toBeNull();
@@ -64,7 +65,7 @@ test("failed immediate publication keeps edits local and the prior global layout
   await page.goto("/admin/next/editor/");
   const name = page.getByRole("textbox", { name: "Filialname" });
   await name.fill("Noch nicht veröffentlicht");
-  page.once("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Global veröffentlichen" }).click();
   await expect(page.locator(".le-message")).toContainText("Serverfehler");
   await expect(page.getByText("Ungespeicherte Änderungen")).toBeVisible();
@@ -73,7 +74,7 @@ test("failed immediate publication keeps edits local and the prior global layout
   expect(attempts).toBe(1);
 
   fail = false;
-  page.once("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Global veröffentlichen" }).click();
   await expect(page.getByText("Globales Layout veröffentlicht.")).toBeVisible();
   expect(attempts).toBe(2);
@@ -93,7 +94,7 @@ test("historical global version can be republished without a fake edit", async (
   });
   await page.goto("/admin/next/editor/?layoutId=old-1");
   await expect(page.getByRole("button", { name: "Global veröffentlichen" })).toBeEnabled();
-  page.once("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Global veröffentlichen" }).click();
   await expect(page.locator(".legacy-editor-route-published")).toContainText("Version restored-2");
   await expect(page).toHaveURL(/\/admin\/next\/editor\/$/);
@@ -169,7 +170,7 @@ test("mobile preview stays on fallback until draft activation then shows active 
   const preview = page.getByRole("region", { name: "Aktuell mobiles Layout" });
   await expect(preview).toContainText("Standardlayout (Fallback)");
   await expect(preview).toContainText("Keine aktive Version");
-  page.once("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Veröffentlichen" }).click();
   await expect(preview).toContainText("Aktive Version");
   await expect(preview).toContainText("draft-1");
