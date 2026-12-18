@@ -58,8 +58,8 @@ test("reindex shows source and target counts, leaves the alias alone and reloads
   await page.goto("/admin/next/search-index/");
   await expect(page.getByRole("row").filter({ hasText: "products_v2" })).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Reindex starten" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Reindex abgeschlossen." })).toContainText("Quelle products_live: 153 Dokumente, Ziel products_v2: 153 Dokumente.");
+  await page.getByRole("button", { name: "Neue Version aufbauen" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Neue Version aufgebaut." })).toContainText("Quelle products_live: 153 Dokumente, Ziel products_v2: 153 Dokumente.");
   await expect(page.getByRole("row").filter({ hasText: "products_v2" })).toContainText("gleich wie Quelle");
   expect(posts).toEqual(["POST /api/admin/index/reindex"]);
   await expect(page.getByText("Der Alias products_live zeigt auf products_v1.")).toBeVisible();
@@ -113,10 +113,10 @@ test("a failed reindex reports the failure and reloads the overview", async ({ p
   await page.route("**/api/admin/index", (route) => { overviewCalls += 1; return route.fulfill({ json: overview() }); });
   await page.route("**/api/admin/index/reindex", (route) => route.fulfill({ status: 500, json: { error: "Reindex unvollständig" } }));
   await page.goto("/admin/next/search-index/");
-  await page.getByRole("button", { name: "Reindex starten" }).click();
-  await expect(page.getByRole("alert")).toContainText("Der Reindex ist fehlgeschlagen.");
+  await page.getByRole("button", { name: "Neue Version aufbauen" }).click();
+  await expect(page.getByRole("alert")).toContainText("Die neue Version konnte nicht aufgebaut werden.");
   await expect.poll(() => overviewCalls).toBe(2);
-  await expect(page.getByRole("button", { name: "Reindex starten" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Neue Version aufbauen" })).toBeEnabled();
 });
 
 test("store and region managers are denied and no index request is sent", async ({ page }) => {

@@ -72,7 +72,7 @@ test("store manager without a store and region manager without a region are not 
   await page.getByLabel("Rolle").selectOption("region-manager");
   await expect(page.getByLabel("Store")).toHaveCount(0);
   await page.getByRole("button", { name: "Zugang anlegen", exact: true }).click();
-  await expect(page.locator("#access-regionId-error")).toHaveText("Ein Regionsmanager braucht eine Region.");
+  await expect(page.locator("#access-regionId-error")).toHaveText("Für einen Regionsmanager muss eine Region gewählt werden.");
   expect(posts).toBe(0);
 });
 
@@ -103,7 +103,7 @@ test("admin deactivates another user's access after confirming", async ({ page }
   await page.getByRole("button", { name: "Zugang von alt-leiter deaktivieren" }).click();
   await expect.poll(() => confirm.messages[0]).toContain("alt-leiter");
   await expect(page.locator(".notice.success")).toHaveText("Zugang von „alt-leiter“ wurde deaktiviert.");
-  await expect(page.getByText("Keine Zugänge in diesem Status.")).toBeVisible();
+  await expect(page.getByText("Es gibt noch keine aktiven Zugänge.")).toBeVisible();
   await page.getByLabel("Status").selectOption("DISABLED");
   await expect(page.getByRole("row", { name: /alt-leiter/ })).toContainText("Deaktiviert");
 });

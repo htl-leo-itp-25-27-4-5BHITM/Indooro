@@ -56,14 +56,14 @@ test("preview shows all five classes with counts, before/after and reasons", asy
   await expect(page.getByRole("tab", { name: /Abgelehnt/ })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("cell", { name: "Kein Regal 999/1 im aktiven Layout." })).toBeVisible();
   await page.getByRole("tab", { name: /Geändert/ }).click();
-  await expect(page.getByRole("cell", { name: /^Apfel · €\s1,99 · 310\/1\/1\/1$/ })).toBeVisible();
-  await expect(page.getByRole("cell", { name: /^Apfel · €\s2,19 · 310\/1\/1\/1$/ })).toBeVisible();
+  await expect(page.getByRole("cell", { name: /^Apfel · 1,99\s€ · 310\/1\/1\/1$/ })).toBeVisible();
+  await expect(page.getByRole("cell", { name: /^Apfel · 2,19\s€ · 310\/1\/1\/1$/ })).toBeVisible();
   await page.getByRole("tab", { name: /Fehlt im Import/ }).click();
-  await expect(page.getByRole("cell", { name: /^Alt · €\s0,99 · 420\/1\/1\/1$/ })).toBeVisible();
+  await expect(page.getByRole("cell", { name: /^Alt · 0,99\s€ · 420\/1\/1\/1$/ })).toBeVisible();
   await page.getByRole("tab", { name: /Neu/ }).click();
-  await expect(page.getByRole("cell", { name: /^Birne · €\s1,49 · 420\/1\/1\/2$/ })).toBeVisible();
+  await expect(page.getByRole("cell", { name: /^Birne · 1,49\s€ · 420\/1\/1\/2$/ })).toBeVisible();
   await page.getByRole("tab", { name: /Unverändert/ }).click();
-  await expect(page.getByRole("cell", { name: /^Banane · €\s1,10 · 310\/1\/3\/1$/ })).toBeVisible();
+  await expect(page.getByRole("cell", { name: /^Banane · 1,10\s€ · 310\/1\/3\/1$/ })).toBeVisible();
 });
 
 test("a wrong removal confirmation blocks apply and nothing is applied before the right one", async ({ page }) => {
@@ -137,7 +137,7 @@ test("file rows with errors keep the comparison blocked", async ({ page }) => {
   await upload(page, ["name;kategorie;meter;fach;reihe;preis", "Apfel;310;1;x;1;1,99"].join("\n"));
   await expect(page.getByRole("cell", { name: "fach", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Mit Store abgleichen" })).toBeDisabled();
-  await expect(page.getByText("Vor dem Abgleich alle Fehler in der Datei beheben.")).toBeVisible();
+  await expect(page.getByText("Beheben Sie vor dem Abgleich alle Fehler in der Datei.")).toBeVisible();
   expect(sessions.calls).toHaveLength(0);
 });
 

@@ -97,7 +97,7 @@ test("editor load can be retried after a transient failure", async ({ page }) =>
     return fail ? route.fulfill({ status: 503, json: { error: "Unavailable" } }) : route.fulfill({ json: { store: { id: "store-1", storeCode: "LINZ-01", name: "Indooro Linz" }, currentLayout: { layoutId: "active-1", versionNo: 1, status: "ACTIVE", layout: document }, assignedBeacons: [] } });
   });
   await page.goto("/admin/next/editor/?storeId=store-1");
-  await expect(page.getByRole("alert")).toContainText("Serverfehler");
+  await expect(page.getByRole("alert")).toContainText("Der Server hat einen Fehler gemeldet");
   fail = false;
   await page.getByRole("button", { name: "Erneut versuchen" }).click();
   await expect(page.getByRole("heading", { name: "Layout Editor" })).toBeVisible();
@@ -121,7 +121,7 @@ test("failed draft save keeps edits dirty and can be retried", async ({ page }) 
   const name = page.getByRole("textbox", { name: "Filialname" });
   await name.fill("Retry Linz");
   await page.getByRole("button", { name: "Entwurf speichern" }).click();
-  await expect(page.locator(".le-message")).toContainText("Serverfehler");
+  await expect(page.locator(".le-message")).toContainText("Der Server hat einen Fehler gemeldet");
   await expect(page.getByText("Ungespeicherte Änderungen")).toBeVisible();
   expect(await name.inputValue()).toBe("Retry Linz");
 
@@ -152,7 +152,7 @@ test("failed activation leaves the draft available for retry", async ({ page }) 
   await page.goto("/admin/next/editor/?storeId=store-1&layoutId=draft-2");
   answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Veröffentlichen" }).click();
-  await expect(page.locator(".le-message")).toContainText("Serverfehler");
+  await expect(page.locator(".le-message")).toContainText("Der Server hat einen Fehler gemeldet");
   await expect(page.getByRole("button", { name: "Veröffentlichen" })).toBeEnabled();
   expect(activations).toBe(1);
 

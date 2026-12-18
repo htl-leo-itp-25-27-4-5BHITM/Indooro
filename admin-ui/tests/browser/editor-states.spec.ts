@@ -199,7 +199,7 @@ test.describe("Filial-Editor Zustände", () => {
     await mockStore(page, {}, control);
 
     await page.goto("/admin/next/editor/?storeId=store-1");
-    await expect(page.getByRole("alert")).toContainText("Serverfehler");
+    await expect(page.getByRole("alert")).toContainText("Der Server hat einen Fehler gemeldet");
     await expect(page.getByRole("button", { name: "Erneut versuchen" })).toBeVisible();
     await capture(page, "filial-load-error-503");
 
@@ -345,7 +345,7 @@ test.describe("Globaler Editor Zustände", () => {
     await mockGlobal(page, control);
 
     await page.goto("/admin/next/editor/");
-    await expect(page.getByRole("alert")).toContainText("Serverfehler");
+    await expect(page.getByRole("alert")).toContainText("Der Server hat einen Fehler gemeldet");
     await expect(page.getByRole("button", { name: "Erneut versuchen" })).toBeVisible();
     await capture(page, "global-load-error-503");
 
@@ -362,7 +362,7 @@ test.describe("Globaler Editor Zustände", () => {
 
     await page.goto("/admin/next/editor/");
     const history = page.getByRole("region", { name: "Globale Layout-Historie" });
-    await expect(history.getByRole("alert")).toContainText("Serverfehler");
+    await expect(history.getByRole("alert")).toContainText("Der Server hat einen Fehler gemeldet");
     await expect(page.getByRole("heading", { name: "Globales Layout", exact: true })).toBeVisible();
     await capture(page, "global-history-error-503");
 

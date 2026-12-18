@@ -21,7 +21,7 @@ test("the dialog is a named modal, focus moves to Abbrechen and the destructive 
   const dialog = page.getByRole("dialog", { name: "Region Salzburg archivieren?" });
   await expect(dialog).toBeVisible();
   await expect(dialog).toHaveAttribute("aria-modal", "true");
-  await expect(dialog).toContainText("Bestehende Stores bleiben historisch sichtbar.");
+  await expect(dialog).toContainText("Bestehende Stores bleiben sichtbar, die Region steht aber nicht mehr zur Auswahl.");
   await expect(dialog.getByRole("button", { name: "Abbrechen" })).toBeFocused();
   await expect(dialog.getByRole("button", { name: "Archivieren", exact: true })).toHaveClass(/danger-button/);
   // The dialog fades in; axe measures contrast against the settled opacity.

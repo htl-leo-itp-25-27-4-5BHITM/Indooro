@@ -17,9 +17,10 @@ test("candidate recipe edit reads full detail and preserves image, tags, ingredi
   await page.route("**/api/admin/recipes/recipe-1/ingredients/**", (route) => { itemWrites += 1; return route.fulfill({ json: {} }); });
   await page.route("**/api/admin/recipes/recipe-1/steps/**", (route) => { itemWrites += 1; return route.fulfill({ json: {} }); });
   await page.goto("/admin/next/recipes/");
+  await page.getByRole("button", { name: /^Weitere Aktionen für/ }).first().click();
   await page.getByRole("button", { name: "Vorschau" }).click();
   const preview = page.getByRole("dialog");
-  await expect(preview.getByText("Rezept-Vorschau")).toBeVisible();
+  await expect(preview.getByText("Vorschau, nichts wird geändert")).toBeVisible();
   await expect(preview.getByRole("textbox", { name: "Bild-URL" })).toBeDisabled();
   await expect(preview.getByRole("button", { name: "Speichern" })).toHaveCount(0);
   await preview.getByRole("button", { name: "Schließen" }).click();
@@ -235,14 +236,14 @@ test("candidate recipe list exposes empty and load-error states with keyboard re
   await expect(page.getByRole("alert")).toContainText("Der Server hat einen Fehler gemeldet. Bitte versuchen Sie es in einigen Minuten erneut.");
   await page.getByRole("button", { name: "Erneut versuchen" }).focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByText("Noch keine Rezepte vorhanden.")).toBeVisible();
+  await expect(page.getByText("Es gibt noch keine Rezepte.")).toBeVisible();
   expect(listCalls).toBe(2);
 
   const search = page.getByRole("searchbox", { name: "Suche" });
   await search.fill("Apfel");
   await search.press("Enter");
   await expect(page).toHaveURL(/q=Apfel/);
-  await expect(page.getByText("Keine Rezepte passen zu den Filtern.")).toBeVisible();
+  await expect(page.getByText("Kein Rezept passt zu den Filtern.")).toBeVisible();
   expect(listQueries.at(-1)?.searchParams.get("q")).toBe("Apfel");
 });
 

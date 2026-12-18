@@ -135,7 +135,7 @@ test("readiness page says so when the coverage was not computed", async ({ page 
   await page.route("**/api/stores/store-1/readiness*", (route) => route.fulfill({ json: notComputed }));
 
   await page.goto("/admin/next/stores/readiness/?storeId=store-1");
-  await expect(page.getByText("Abdeckung nicht berechnet", { exact: true })).toBeVisible();
+  await expect(page.getByText("Abdeckung nicht berechnet", { exact: true }).first().first()).toBeVisible();
   await expect(page.getByText("Keine begehbaren Zellen")).toHaveCount(0);
   await expect(page.getByText("Die Abdeckung wurde nicht berechnet: Das Gitter fehlt.")).toBeVisible();
 });
@@ -206,7 +206,7 @@ test("readiness page names the global products that were left out", async ({ pag
   await page.route("**/api/stores/store-1/readiness*", (route) => route.fulfill({ json: report }));
 
   await page.goto("/admin/next/stores/readiness/?storeId=store-1");
-  await expect(page.getByText("79 nicht geprüft (Produkte ohne Markt zählen nicht)")).toBeVisible();
+  await expect(page.getByText("79 nicht geprüft (Produkte ohne Store-Zuordnung zählen nicht)")).toBeVisible();
 });
 
 test("readiness page lists NO_STORE_PRODUCTS and NO_SHELVES as blocking for an empty store", async ({ page }) => {

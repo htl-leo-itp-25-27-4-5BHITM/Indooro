@@ -39,7 +39,7 @@ test("global editor load can be retried after a transient failure", async ({ pag
   });
   await page.route("**/api/layout/history?*", (route) => route.fulfill({ json: [] }));
   await page.goto("/admin/next/editor/");
-  await expect(page.getByRole("alert")).toContainText("Serverfehler");
+  await expect(page.getByRole("alert")).toContainText("Der Server hat einen Fehler gemeldet");
   fail = false;
   await page.getByRole("button", { name: "Erneut versuchen" }).click();
   await expect(page.getByRole("heading", { name: "Globales Layout", exact: true })).toBeVisible();
@@ -67,7 +67,7 @@ test("failed immediate publication keeps edits local and the prior global layout
   await name.fill("Noch nicht veröffentlicht");
   answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Global veröffentlichen" }).click();
-  await expect(page.locator(".le-message")).toContainText("Serverfehler");
+  await expect(page.locator(".le-message")).toContainText("Der Server hat einen Fehler gemeldet");
   await expect(page.getByText("Ungespeicherte Änderungen")).toBeVisible();
   await expect(name).toHaveValue("Noch nicht veröffentlicht");
   expect(published.shopName).toBe(layout.shopName);
@@ -132,7 +132,7 @@ test("global history retries without replacing unsaved editor work", async ({ pa
     ? route.fulfill({ status: 503, json: { error: "Unavailable" } })
     : route.fulfill({ json: [{ layoutId: "old-1", shopName: "Earlier map", savedAt: "2026-10-13T12:00:00Z", elementCount: 3 }] }));
   await page.goto("/admin/next/editor/");
-  await expect(page.getByRole("region", { name: "Globale Layout-Historie" }).getByRole("alert")).toContainText("Serverfehler");
+  await expect(page.getByRole("region", { name: "Globale Layout-Historie" }).getByRole("alert")).toContainText("Der Server hat einen Fehler gemeldet");
   await page.getByRole("textbox", { name: "Filialname" }).fill("Ungespeicherter Name");
   fail = false;
   await page.getByRole("button", { name: "Historie erneut laden" }).focus();
