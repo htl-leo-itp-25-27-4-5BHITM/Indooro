@@ -33,6 +33,24 @@ public class Producers {
     @Produces
     @Singleton
     PrepareTools prepareTools(BackendClient backend, Settings settings) {
-        return new PrepareTools(backend, settings);
+        return new PrepareTools(backend, settings, WriteLog.system());
+    }
+
+    @Produces
+    @Singleton
+    WriteContext writeContext(BackendClient backend, Settings settings) {
+        return new WriteContext(backend, settings, new ConfirmTokens(Clock.systemUTC()), WriteLog.system());
+    }
+
+    @Produces
+    @Singleton
+    EditTools editTools(WriteContext context) {
+        return new EditTools(context);
+    }
+
+    @Produces
+    @Singleton
+    FullTools fullTools(WriteContext context, EditTools edit, ReadTools read) {
+        return new FullTools(context, edit, read);
     }
 }

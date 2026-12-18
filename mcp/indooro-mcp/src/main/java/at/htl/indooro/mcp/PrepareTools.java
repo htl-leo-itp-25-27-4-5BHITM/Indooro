@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
  * oldest open one when a new one is created. A call can therefore evict an open session that a person was about to
  * review. To limit this, one adapter start prepares at most {@link Settings#prepareLimit()} sessions (default 1,
  * maximum 3, {@code INDOORO_MCP_PREPARE_LIMIT}); further calls fail with a tool error. The tool also fails closed when
- * {@link Settings#allowPrepare()} is off, in addition to {@link PrepareGate}.
+ * {@link Settings#allowPrepare()} is off, in addition to {@link WriteGate}.
  */
 public class PrepareTools {
 
@@ -38,15 +38,36 @@ public class PrepareTools {
     private final AtomicInteger prepared = new AtomicInteger();
     private final JsonNodeFactory json = JsonNodeFactory.instance;
 
+    private final WriteLog log;
+
     public PrepareTools(BackendClient backend, Settings settings) {
+        this(backend, settings, WriteLog.system());
+    }
+
+    public PrepareTools(BackendClient backend, Settings settings, WriteLog log) {
         this.backend = backend;
         this.settings = settings;
+        this.log = log;
     }
 
     public ToolResult prepareProductImport(String store, List<Correction> corrections) {
-        if (!settings.allowPrepare()) {
-            throw new BackendException(403, "Preparing imports is switched off (INDOORO_MCP_ALLOW_PREPARE is not true).");
+        if (!settings.permits(Settings.PREPARE_TOOL)) {
+            throw new BackendException(403, "Preparing imports is switched off (INDOORO_MCP_WRITE_LEVEL is off and "
+                    + "INDOORO_MCP_ALLOW_PREPARE is not true).");
         }
+        try {
+            ToolResult result = prepare(store, corrections);
+            log.line(Settings.PREPARE_TOOL, "execute", "store:" + result.data().path("storeId").asText()
+                    + ",session:" + result.data().path("sessionId").asText(), "ok");
+            return result;
+        } catch (BackendException exception) {
+            log.line(Settings.PREPARE_TOOL, "execute", "store:" + Text.limit(String.valueOf(store), 40).replaceAll("[^0-9A-Za-z_.:-]", "_"),
+                    "error:" + exception.status());
+            throw exception;
+        }
+    }
+
+    private ToolResult prepare(String store, List<Correction> corrections) {
         if (corrections == null || corrections.isEmpty() || corrections.size() > MAX_CORRECTIONS) {
             throw new BackendException(400, "Give 1 to " + MAX_CORRECTIONS + " corrections (productId, layoutCode).");
         }

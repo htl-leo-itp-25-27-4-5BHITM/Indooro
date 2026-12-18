@@ -5,7 +5,8 @@
 # Values are loaded into the adapter's environment only; they are not printed or logged.
 #   KC_ADMIN_WEB_CLIENT_SECRET  ->  INDOORO_MCP_CLIENT_SECRET
 #   KC_DEMO_ADMIN_PASSWORD      ->  INDOORO_MCP_PASSWORD   (user indooro-admin unless INDOORO_MCP_USERNAME is set)
-# Set INDOORO_MCP_ALLOW_PREPARE=true to list the gated tool prepare_product_import (see README).
+# INDOORO_MCP_WRITE_LEVEL=off|edit|full chooses which write tools exist (default off, see README).
+# INDOORO_MCP_ALLOW_PREPARE=true lists only prepare_product_import when the level is off.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

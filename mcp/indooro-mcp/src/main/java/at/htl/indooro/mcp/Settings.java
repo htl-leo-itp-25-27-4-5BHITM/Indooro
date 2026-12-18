@@ -12,11 +12,13 @@ import java.util.Set;
  * loopback addresses only; secrets are never part of a message or of {@link #toString()}.
  */
 public record Settings(URI backendUrl, URI keycloakUrl, String realm, String clientId, String clientSecret,
-                       String username, String password, boolean allowPrepare, int prepareLimit) {
+                       String username, String password, boolean allowPrepare, int prepareLimit,
+                       WriteLevel writeLevel) {
 
     /** How many prepared import sessions one adapter start may create (the backend keeps only 3 open per store). */
     static final int DEFAULT_PREPARE_LIMIT = 1;
     static final int MAX_PREPARE_LIMIT = 3;
+    static final String PREPARE_TOOL = "prepare_product_import";
 
     private static final Set<String> LOOPBACK_HOSTS = Set.of("localhost", "127.0.0.1", "[::1]");
 
@@ -40,7 +42,8 @@ public record Settings(URI backendUrl, URI keycloakUrl, String realm, String cli
                 required(env, "INDOORO_MCP_USERNAME"),
                 required(env, "INDOORO_MCP_PASSWORD"),
                 "true".equalsIgnoreCase(value(env, "INDOORO_MCP_ALLOW_PREPARE", "false")),
-                prepareLimit(env));
+                prepareLimit(env),
+                WriteLevel.parse(env.get("INDOORO_MCP_WRITE_LEVEL")));
     }
 
     /** Invalid values fall back to the default; values above the maximum are cut to 3. */
@@ -51,6 +54,21 @@ public record Settings(URI backendUrl, URI keycloakUrl, String realm, String cli
         } catch (NumberFormatException exception) {
             return DEFAULT_PREPARE_LIMIT;
         }
+    }
+
+    /**
+     * Whether a tool is available. Read tools always are. A write tool needs its level; {@code prepare_product_import}
+     * is also available with the older switch {@code INDOORO_MCP_ALLOW_PREPARE=true} when the level is off.
+     */
+    public boolean permits(String tool) {
+        WriteLevel required = WriteLevel.REQUIRED.get(tool);
+        if (required == null) {
+            return true;
+        }
+        if (PREPARE_TOOL.equals(tool) && allowPrepare) {
+            return true;
+        }
+        return writeLevel.atLeast(required);
     }
 
     private static String value(Map<String, String> env, String name, String fallback) {
@@ -105,6 +123,6 @@ public record Settings(URI backendUrl, URI keycloakUrl, String realm, String cli
     @Override
     public String toString() {
         return "Settings[backendUrl=" + backendUrl + ", keycloakUrl=" + keycloakUrl + ", realm=" + realm + ", allowPrepare=" + allowPrepare
-                + ", prepareLimit=" + prepareLimit + "]";
+                + ", prepareLimit=" + prepareLimit + ", writeLevel=" + writeLevel + "]";
     }
 }

@@ -76,7 +76,7 @@ CI on `main`: required workflows green. Nightly `iOS Accessibility Audit` red si
 | Deployment on LeoCloud | UNVERIFIED | recorded rollout to `340d234`; live Keycloak differs from `k8s/keycloak.yaml`; backups are manual |
 | Customer web finder (`/customer/`), showcase (`/showcase/`) | UNVERIFIED | tested only with mocked APIs; showcase uses fictional data |
 | Simulation lab, positioning lab, benchmark gate | WORKS | as tools; every output is synthetic |
-| MCP adapter `mcp/indooro-mcp` (stdio, read tools, gated import preparation) | UNVERIFIED | proof of concept for local use; `mvn -B verify` against a fake backend runs in `.github/workflows/mcp.yaml`; the smoke check against the local stack is not in CI; no product code calls it; detail `docs/agents/tools.md` section 10 |
+| MCP adapter `mcp/indooro-mcp` (stdio, loopback, 6 read tools; write levels `edit` and `full` with 25 write tools, two-step for destructive ones) | UNVERIFIED | local only, not deployed; `mvn -B verify` against a fake backend runs in `.github/workflows/mcp.yaml`; `smoke/smoke.py write` ran against the local stack on 2026-12-18 (46 checks) and a `claude -p` run created and archived a `TEST-` store; the smoke is not in CI; prompt injection through database text is an accepted, documented risk; no product code calls it; detail `docs/agents/tools.md` section 10 |
 | Android app | PLANNED | documents only, out of scope |
 
 ## 6 Where the detail is
