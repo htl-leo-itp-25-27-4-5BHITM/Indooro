@@ -52,6 +52,10 @@ Found by the review of 2026-12-12 at commit 57ba5533. Nothing here was fixed by 
 | OD-7 | In profile `full` the upsell request carries the stable local UUID of the shopping list. Is that a customer identifier under the "no customer identifiers" requirement? | `ios-backend-integration` |
 | OD-6 | Earlier team decisions TD-1 to TD-5 and later ones in `docs/engineering/backlog.yaml` are still open (beacon registry identity, staged readiness, estimator choice). | changes marked blocked or parked |
 
+## 4b Fixed since the review
+
+- Readiness page link "Produkt suchen" did not carry the store, so the products page asked for a market again (fixed 2026-12-18): the link is now `/admin/next/products/?storeId=<id>&q=<productId>` and `admin-ui/src/ProductsPage.tsx` reads `storeId` from the URL (`readStoreIdParam` in `admin-ui/src/productStore.ts`); test in `admin-ui/tests/browser/readiness.spec.ts`.
+
 ## 5 Deliberately not pursued
 
 Do not start these without an explicit decision; each would add scope without moving the pilot.

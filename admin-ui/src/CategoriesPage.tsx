@@ -70,6 +70,6 @@ export function CategoriesPage({ api }: { api: ApiClient }) {
       <label className="category-search">Suche<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Code oder Name" /></label>
       {visible.length === 0 ? <EmptyState action={categories.length === 0 && selected === false ? <button className="button primary" type="button" onClick={() => open(null)}>Erste Kategorie anlegen</button> : <button className="button primary" type="button" onClick={() => setQuery("")}>Suche zurücksetzen</button>}>{categories.length === 0 ? "Noch keine Kategorien vorhanden." : "Keine Kategorie passt zur Suche."}</EmptyState> : <DataTable label="Kategorien-Tabelle"><thead><tr><th>Code</th><th>Name</th><th>Aktion</th></tr></thead><tbody>{visible.map((item) => <tr key={item.categoryCode}><td><code>{item.categoryCode}</code></td><td>{item.categoryName}</td><td><button className="button" onClick={() => open(item)}>Bearbeiten</button></td></tr>)}</tbody></DataTable>}
     </section>}
-    <CatalogImportPanel kind="category" />
+    <CatalogImportPanel kind="category" api={api} onImported={() => setRevision((value) => value + 1)} />
   </div>;
 }

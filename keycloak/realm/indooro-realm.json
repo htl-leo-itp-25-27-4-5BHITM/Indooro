@@ -87,6 +87,23 @@
         }
       ],
       "realmRoles": ["store-manager"]
+    },
+    {
+      "id": "44444444-4444-4444-4444-444444444444",
+      "username": "indooro-viewer",
+      "firstName": "Indooro",
+      "lastName": "Viewer",
+      "email": "viewer@indooro.local",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KC_DEMO_VIEWER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["store-viewer"]
     }
   ]
 }

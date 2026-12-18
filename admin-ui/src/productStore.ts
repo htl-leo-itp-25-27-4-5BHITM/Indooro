@@ -76,6 +76,12 @@ export function readRememberedStoreId(storage: Pick<Storage, "getItem"> | null =
   }
 }
 
+/** Store named by `?storeId=` in the page URL (links from readiness, store detail), or null. */
+export function readStoreIdParam(search: string): string | null {
+  const value = new URLSearchParams(search).get("storeId")?.trim();
+  return value ? value.slice(0, 80) : null;
+}
+
 export function rememberStoreId(storeId: string, storage: Pick<Storage, "setItem"> | null = sessionStorageOrNull()): void {
   try {
     storage?.setItem(SELECTED_STORE_STORAGE_KEY, storeId);

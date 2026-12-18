@@ -12,6 +12,7 @@ import {
   productErrorMessage,
   productStoreBody,
   readRememberedStoreId,
+  readStoreIdParam,
   rememberStoreId,
   resolveStoreSelection,
   storeLabel,
@@ -246,7 +247,11 @@ export function ProductsPage({ api, user }: { api: ApiClient; user: CurrentUser 
   const [storesLoaded, setStoresLoaded] = useState(false);
   const [storeError, setStoreError] = useState("");
   const [storeRevision, setStoreRevision] = useState(0);
-  const [selectedStoreId, setSelectedStoreId] = useState<string | null>(() => readRememberedStoreId());
+  const [selectedStoreId, setSelectedStoreId] = useState<string | null>(() => {
+    const fromLink = readStoreIdParam(window.location.search);
+    if (fromLink) rememberStoreId(fromLink); // later filter changes rewrite the URL without it, a reload keeps the store
+    return fromLink ?? readRememberedStoreId();
+  });
   const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(true);
   const [revision, setRevision] = useState(0);

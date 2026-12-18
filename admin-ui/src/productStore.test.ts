@@ -9,6 +9,7 @@ import {
   productErrorMessage,
   productStoreBody,
   readRememberedStoreId,
+  readStoreIdParam,
   rememberStoreId,
   resolveStoreSelection,
   SELECTED_STORE_STORAGE_KEY,
@@ -102,4 +103,10 @@ test("store errors use safe German messages without exposing response payloads",
   assert.match(productErrorMessage(new ApiClientError("server", 404, "secret")), /nicht gefunden/);
   assert.match(productErrorMessage(new ApiClientError("network", null, "secret")), /Internetverbindung/);
   assert.match(productErrorMessage(new ApiClientError("server", 500, "secret")), /Server/);
+});
+
+test("readStoreIdParam reads the store from a link and ignores blanks", () => {
+  assert.equal(readStoreIdParam("?storeId=store-1&q=42"), "store-1");
+  assert.equal(readStoreIdParam("?storeId=%20"), null);
+  assert.equal(readStoreIdParam(""), null);
 });
