@@ -54,8 +54,8 @@ function FindingItem({ finding, storeId, isAdmin }: { finding: ReadinessFinding;
   const editorHref = finding.elementId
     ? `/admin/next/editor/?storeId=${encodeURIComponent(storeId)}&elementId=${encodeURIComponent(finding.elementId)}`
     : null;
-  // The product page searches by ID as well, which narrows the list to the affected product.
-  const productHref = finding.productId != null ? `/admin/next/products/?q=${encodeURIComponent(String(finding.productId))}` : null;
+  // The product page takes the store and searches by ID, which narrows the list to the affected product.
+  const productHref = `/admin/next/products/?storeId=${encodeURIComponent(storeId)}${finding.productId != null ? `&q=${encodeURIComponent(String(finding.productId))}` : ""}`;
   // Registry problems are fixed on the beacon page (identity) or in the editor (layout element).
   const beaconHref = BEACON_CONSISTENCY_CODES.includes(finding.code) && finding.beaconCode ? "/admin/next/beacons/" : null;
   return <li>
@@ -66,7 +66,7 @@ function FindingItem({ finding, storeId, isAdmin }: { finding: ReadinessFinding;
     <span className="readiness-links">
       {editorHref && <a href={editorHref}>Im Editor öffnen</a>}
       {beaconHref && <a href={beaconHref}>Beacons verwalten</a>}
-      {productHref && isAdmin && <a href={productHref}>Produkt suchen</a>}
+      {finding.productId != null && isAdmin && <a href={productHref}>Produkt suchen</a>}
     </span>
   </li>;
 }
