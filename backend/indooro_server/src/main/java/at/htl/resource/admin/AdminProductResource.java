@@ -299,6 +299,8 @@ public class AdminProductResource extends AdminApiSupport {
         } catch (ProductBulkService.CatalogBulkRequestException exception) {
             return errorResponse(Response.Status.BAD_REQUEST, null, exception.getMessage(), uriInfo, request, headers);
         }
+        // Same 409 as the single upsert: store-scoped writes stay blocked while legacy documents exist.
+        legacyDocumentGuard.requireNoLegacyDocuments(store.storeCode());
 
         // Fingerprint before the write, because the write stamps storeId/storeCode onto the products.
         String bodyHash = fingerprint(products);
