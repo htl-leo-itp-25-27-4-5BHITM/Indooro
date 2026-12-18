@@ -5,6 +5,8 @@ Fabian Joos
 Niilo Rieser
 David Berghahn
 
+> **Sprint-Review 3:** Anleitung zum Vorführen (Update, Online-Version, lokaler Stack, MCP): [`docs/guides/SPRINT_REVIEW_3.md`](docs/guides/SPRINT_REVIEW_3.md)
+
 ### **Projektbezeichnung**
 Indooro
 
