@@ -13,7 +13,7 @@ export interface ConfirmInfo {
 export type ConfirmAnswer = "accept" | "dismiss";
 
 export interface ConfirmLog {
-  /** `message` of every dialog this handler answered, in order. */
+  /** `message` of every dialog this handler answered and that has closed again, in order. */
   messages: string[];
   infos: ConfirmInfo[];
   /** Stop answering; a dialog that opens later goes to the next handler or stays open. */
@@ -61,10 +61,12 @@ async function pump(page: Page): Promise<void> {
       try {
         const info = await read(dialog);
         const choice = typeof handler.answer === "function" ? handler.answer(info) : handler.answer;
-        handler.log.infos.push(info);
-        handler.log.messages.push(info.message);
         await dialog.getByRole("button", { name: choice === "accept" ? info.confirmLabel : "Abbrechen", exact: true }).click();
         await dialog.waitFor({ state: "hidden", timeout: 5_000 });
+        // Log only after the dialog closed and focus went back, so a test that polls the log cannot press the next
+        // key while the modal still holds focus (raced under parallel CI load).
+        handler.log.infos.push(info);
+        handler.log.messages.push(info.message);
         if (handler.log.infos.length >= handler.times) handler.release();
       } catch { /* the page navigated or closed while the dialog was answered */ }
     }

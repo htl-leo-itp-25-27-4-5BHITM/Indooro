@@ -20,8 +20,9 @@ async function placeAt(page: Page, label: string, fx: number, fy: number) {
 }
 
 async function newLayout(page: Page) {
-  answerConfirms(page, "accept", { times: 1 });
+  const answered = answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Neues Layout", exact: true }).click();
+  await answered.settled;
 }
 
 interface EditorOptions {
