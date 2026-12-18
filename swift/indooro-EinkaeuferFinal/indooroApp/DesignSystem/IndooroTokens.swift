@@ -23,6 +23,10 @@ enum IndooroTokens {
         static let paletteHex0a161c = SwiftUI.Color(.sRGB, red: 0.0392156862745098, green: 0.08627450980392157, blue: 0.10980392156862745, opacity: 1)
         /// color.palette.hex-0b1220
         static let paletteHex0b1220 = SwiftUI.Color(.sRGB, red: 0.043137254901960784, green: 0.07058823529411765, blue: 0.12549019607843137, opacity: 1)
+        /// color.palette.hex-0b1a21
+        static let paletteHex0b1a21 = SwiftUI.Color(.sRGB, red: 0.043137254901960784, green: 0.10196078431372549, blue: 0.12941176470588237, opacity: 1)
+        /// color.palette.hex-0d1a21
+        static let paletteHex0d1a21 = SwiftUI.Color(.sRGB, red: 0.050980392156862744, green: 0.10196078431372549, blue: 0.12941176470588237, opacity: 1)
         /// color.palette.hex-0d1b22
         static let paletteHex0d1b22 = SwiftUI.Color(.sRGB, red: 0.050980392156862744, green: 0.10588235294117647, blue: 0.13333333333333333, opacity: 1)
         /// color.palette.hex-0e222a
@@ -91,6 +95,8 @@ enum IndooroTokens {
         static let paletteHex193740 = SwiftUI.Color(.sRGB, red: 0.09803921568627451, green: 0.21568627450980393, blue: 0.25098039215686274, opacity: 1)
         /// color.palette.hex-1b263d
         static let paletteHex1b263d = SwiftUI.Color(.sRGB, red: 0.10588235294117647, green: 0.14901960784313725, blue: 0.23921568627450981, opacity: 1)
+        /// color.palette.hex-1d333d
+        static let paletteHex1d333d = SwiftUI.Color(.sRGB, red: 0.11372549019607843, green: 0.2, blue: 0.23921568627450981, opacity: 1)
         /// color.palette.hex-1d353e
         static let paletteHex1d353e = SwiftUI.Color(.sRGB, red: 0.11372549019607843, green: 0.20784313725490197, blue: 0.24313725490196078, opacity: 1)
         /// color.palette.hex-1d4ed8
@@ -153,6 +159,8 @@ enum IndooroTokens {
         static let paletteHex444444 = SwiftUI.Color(.sRGB, red: 0.26666666666666666, green: 0.26666666666666666, blue: 0.26666666666666666, opacity: 1)
         /// color.palette.hex-4b5563
         static let paletteHex4b5563 = SwiftUI.Color(.sRGB, red: 0.29411764705882354, green: 0.3333333333333333, blue: 0.38823529411764707, opacity: 1)
+        /// color.palette.hex-4f6f7c
+        static let paletteHex4f6f7c = SwiftUI.Color(.sRGB, red: 0.30980392156862746, green: 0.43529411764705883, blue: 0.48627450980392156, opacity: 1)
         /// color.palette.hex-50645a
         static let paletteHex50645a = SwiftUI.Color(.sRGB, red: 0.3137254901960784, green: 0.39215686274509803, blue: 0.35294117647058826, opacity: 1)
         /// color.palette.hex-506779
@@ -187,6 +195,8 @@ enum IndooroTokens {
         static let paletteHex6b7280 = SwiftUI.Color(.sRGB, red: 0.4196078431372549, green: 0.4470588235294118, blue: 0.5019607843137255, opacity: 1)
         /// color.palette.hex-6da898
         static let paletteHex6da898 = SwiftUI.Color(.sRGB, red: 0.42745098039215684, green: 0.6588235294117647, blue: 0.596078431372549, opacity: 1)
+        /// color.palette.hex-6f8b97
+        static let paletteHex6f8b97 = SwiftUI.Color(.sRGB, red: 0.43529411764705883, green: 0.5450980392156862, blue: 0.592156862745098, opacity: 1)
         /// color.palette.hex-72a18a
         static let paletteHex72a18a = SwiftUI.Color(.sRGB, red: 0.4470588235294118, green: 0.6313725490196078, blue: 0.5411764705882353, opacity: 1)
         /// color.palette.hex-72b8ad
@@ -215,6 +225,8 @@ enum IndooroTokens {
         static let paletteHex81999c = SwiftUI.Color(.sRGB, red: 0.5058823529411764, green: 0.6, blue: 0.611764705882353, opacity: 1)
         /// color.palette.hex-83948c
         static let paletteHex83948c = SwiftUI.Color(.sRGB, red: 0.5137254901960784, green: 0.5803921568627451, blue: 0.5490196078431373, opacity: 1)
+        /// color.palette.hex-8a5d00
+        static let paletteHex8a5d00 = SwiftUI.Color(.sRGB, red: 0.5411764705882353, green: 0.36470588235294116, blue: 0, opacity: 1)
         /// color.palette.hex-8c3030
         static let paletteHex8c3030 = SwiftUI.Color(.sRGB, red: 0.5490196078431373, green: 0.18823529411764706, blue: 0.18823529411764706, opacity: 1)
         /// color.palette.hex-8ca59b
@@ -241,6 +253,8 @@ enum IndooroTokens {
         static let paletteHexA66a30 = SwiftUI.Color(.sRGB, red: 0.6509803921568628, green: 0.41568627450980394, blue: 0.18823529411764706, opacity: 1)
         /// color.palette.hex-a7c9b8
         static let paletteHexA7c9b8 = SwiftUI.Color(.sRGB, red: 0.6549019607843137, green: 0.788235294117647, blue: 0.7215686274509804, opacity: 1)
+        /// color.palette.hex-aabfba
+        static let paletteHexAabfba = SwiftUI.Color(.sRGB, red: 0.6666666666666666, green: 0.7490196078431373, blue: 0.7294117647058823, opacity: 1)
         /// color.palette.hex-ae756d
         static let paletteHexAe756d = SwiftUI.Color(.sRGB, red: 0.6823529411764706, green: 0.4588235294117647, blue: 0.42745098039215684, opacity: 1)
         /// color.palette.hex-b3bdcf
@@ -265,6 +279,8 @@ enum IndooroTokens {
         static let paletteHexBbd1c4 = SwiftUI.Color(.sRGB, red: 0.7333333333333333, green: 0.8196078431372549, blue: 0.7686274509803922, opacity: 1)
         /// color.palette.hex-bdd2d4
         static let paletteHexBdd2d4 = SwiftUI.Color(.sRGB, red: 0.7411764705882353, green: 0.8235294117647058, blue: 0.8313725490196079, opacity: 1)
+        /// color.palette.hex-c23b42
+        static let paletteHexC23b42 = SwiftUI.Color(.sRGB, red: 0.7607843137254902, green: 0.23137254901960785, blue: 0.25882352941176473, opacity: 1)
         /// color.palette.hex-c2410c
         static let paletteHexC2410c = SwiftUI.Color(.sRGB, red: 0.7607843137254902, green: 0.2549019607843137, blue: 0.047058823529411764, opacity: 1)
         /// color.palette.hex-c2d8ca
@@ -293,6 +309,8 @@ enum IndooroTokens {
         static let paletteHexD6eee6 = SwiftUI.Color(.sRGB, red: 0.8392156862745098, green: 0.9333333333333333, blue: 0.9019607843137255, opacity: 1)
         /// color.palette.hex-d9aaaa
         static let paletteHexD9aaaa = SwiftUI.Color(.sRGB, red: 0.8509803921568627, green: 0.6666666666666666, blue: 0.6666666666666666, opacity: 1)
+        /// color.palette.hex-d9e2df
+        static let paletteHexD9e2df = SwiftUI.Color(.sRGB, red: 0.8509803921568627, green: 0.8862745098039215, blue: 0.8745098039215686, opacity: 1)
         /// color.palette.hex-dbe5e1
         static let paletteHexDbe5e1 = SwiftUI.Color(.sRGB, red: 0.8588235294117647, green: 0.8980392156862745, blue: 0.8823529411764706, opacity: 1)
         /// color.palette.hex-dbe6dd
@@ -367,6 +385,8 @@ enum IndooroTokens {
         static let paletteHexEef2f3 = SwiftUI.Color(.sRGB, red: 0.9333333333333333, green: 0.9490196078431372, blue: 0.9529411764705882, opacity: 1)
         /// color.palette.hex-eef2f8
         static let paletteHexEef2f8 = SwiftUI.Color(.sRGB, red: 0.9333333333333333, green: 0.9490196078431372, blue: 0.9725490196078431, opacity: 1)
+        /// color.palette.hex-f0b84d
+        static let paletteHexF0b84d = SwiftUI.Color(.sRGB, red: 0.9411764705882353, green: 0.7215686274509804, blue: 0.30196078431372547, opacity: 1)
         /// color.palette.hex-f2a541
         static let paletteHexF2a541 = SwiftUI.Color(.sRGB, red: 0.9490196078431372, green: 0.6470588235294118, blue: 0.2549019607843137, opacity: 1)
         /// color.palette.hex-f2f7f4
@@ -413,6 +433,10 @@ enum IndooroTokens {
         static let paletteHexFdf1f0 = SwiftUI.Color(.sRGB, red: 0.9921568627450981, green: 0.9450980392156862, blue: 0.9411764705882353, opacity: 1)
         /// color.palette.hex-fed7aa
         static let paletteHexFed7aa = SwiftUI.Color(.sRGB, red: 0.996078431372549, green: 0.8431372549019608, blue: 0.6666666666666666, opacity: 1)
+        /// color.palette.hex-ff7b82
+        static let paletteHexFf7b82 = SwiftUI.Color(.sRGB, red: 1, green: 0.4823529411764706, blue: 0.5098039215686274, opacity: 1)
+        /// color.palette.hex-ff8f95
+        static let paletteHexFf8f95 = SwiftUI.Color(.sRGB, red: 1, green: 0.5607843137254902, blue: 0.5843137254901961, opacity: 1)
         /// color.palette.hex-ffbf47
         static let paletteHexFfbf47 = SwiftUI.Color(.sRGB, red: 1, green: 0.7490196078431373, blue: 0.2784313725490196, opacity: 1)
         /// color.palette.hex-fff
