@@ -207,7 +207,7 @@ async function candidateWorkflow(page, versionsPath, baselineCount) {
   evidence.candidate.template.versionPostCount = evidence.candidate.newAction.versionPostCount;
   assert.equal(evidence.candidate.newAction.versionPostCount, 0, "candidate New/template only change local draft state");
 
-  await page.getByRole("textbox", { name: "Filialname" }).fill(`Dirty candidate ${randomUUID().slice(0, 6)}`);
+  await page.getByRole("textbox", { name: "Store-Name" }).fill(`Dirty candidate ${randomUUID().slice(0, 6)}`);
   page.off("dialog", acceptStartupDialog);
 
   const stayDialogPromise = new Promise((resolve) => page.once("dialog", async (dialog) => {
@@ -235,7 +235,7 @@ async function candidateWorkflow(page, versionsPath, baselineCount) {
   // Back confirmation above, so the two Stay paths are observed separately.
   const nativePage = await login();
   await nativePage.goto(route, { waitUntil: "domcontentloaded" });
-  await nativePage.getByRole("textbox", { name: "Filialname" }).fill(`Dirty unload ${randomUUID().slice(0, 6)}`);
+  await nativePage.getByRole("textbox", { name: "Store-Name" }).fill(`Dirty unload ${randomUUID().slice(0, 6)}`);
   const candidateBeforeUnload = await expectNativeBeforeUnloadStay(nativePage, `${base}/admin/next/stores/`);
   evidence.candidate.beforeUnloadStay = { observed: true, ...candidateBeforeUnload };
   await nativePage.close({ runBeforeUnload: false }).catch(() => {});

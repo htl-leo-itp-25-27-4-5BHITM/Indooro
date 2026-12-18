@@ -112,7 +112,7 @@ try {
   ]);
   const candidateEditorHeading = await candidatePage.getByRole("heading", { name: "Layout Editor" }).count();
   if (!candidateEditorHeading) throw new Error(`candidate editor did not load: ${(await candidatePage.locator("body").innerText()).slice(0, 1200)}`);
-  await candidatePage.getByRole("textbox", { name: "Filialname" }).fill(`Candidate unsaved ${stamp}`);
+  await candidatePage.getByRole("textbox", { name: "Store-Name" }).fill(`Candidate unsaved ${stamp}`);
   evidence.candidate.versionsBefore = await versionIds(admin, versions);
   evidence.candidate.publicBefore = await anonymousCurrent(store.id);
   const candidateExport = await exportFrom(candidatePage, candidatePage.getByRole("button", { name: "JSON exportieren" }), candidatePosts);

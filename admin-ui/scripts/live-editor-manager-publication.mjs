@@ -174,9 +174,9 @@ async function managerPublication(role, page, store, seed, stamp) {
   const root = `/api/stores/${store.id}/layout`;
   await page.goto(`${base}/admin/next/editor/?storeId=${store.id}&layoutId=${seed.version.layoutId}`, { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "Layout Editor" }).waitFor();
-  assert.equal(await page.getByRole("textbox", { name: "Filialname" }).inputValue(), seed.current.layout.shopName, `${role} loads the seeded public version`);
+  assert.equal(await page.getByRole("textbox", { name: "Store-Name" }).inputValue(), seed.current.layout.shopName, `${role} loads the seeded public version`);
   assert.equal(await page.locator(".le-layers button").count(), 2, `${role} Candidate starts from the same fixture`);
-  await page.getByRole("textbox", { name: "Filialname" }).fill(draftName);
+  await page.getByRole("textbox", { name: "Store-Name" }).fill(draftName);
   await page.getByLabel("Höhe", { exact: true }).fill("22");
   await page.locator(".le-layers button").nth(1).click();
   await page.getByRole("button", { name: "Duplizieren" }).click();
@@ -212,7 +212,7 @@ async function managerPublication(role, page, store, seed, stamp) {
   // Publish a valid edit separately; the paired duplicate stays a private draft.
   await page.goto(`${base}/admin/next/editor/?storeId=${store.id}&layoutId=${seed.version.layoutId}`, { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "Layout Editor" }).waitFor();
-  await page.getByRole("textbox", { name: "Filialname" }).fill(draftName);
+  await page.getByRole("textbox", { name: "Store-Name" }).fill(draftName);
   await page.getByRole("button", { name: "Entwurf speichern" }).click();
   await page.getByText("Entwurf gespeichert.").waitFor({ timeout: 10_000 });
   const draftId = new URL(page.url()).searchParams.get("layoutId");

@@ -811,7 +811,7 @@ try {
   await admin.keyboard.press("Enter");
   await admin.getByRole("heading", { name: "Globales Layout", exact: true }).waitFor();
   await admin.unroute("**/api/layout/current", failGlobalLoad);
-  await admin.getByLabel("Filialname").fill(`Live Global ${run}`);
+  await admin.getByLabel("Store-Name").fill(`Live Global ${run}`);
   const failGlobalPublish = (route) => route.request().method() === "POST"
     ? route.fulfill({ status: 503, json: { error: "Injected global publish failure" } }) : route.continue();
   await admin.route("**/api/layout/current", failGlobalPublish);
@@ -893,11 +893,11 @@ try {
   });
   await historyFaultPage.reload();
   await historyFaultPage.getByRole("region", { name: "Globale Layout-Historie" }).getByRole("alert").waitFor();
-  await historyFaultPage.getByLabel("Filialname").fill(`Unsaved history retry ${run}`);
+  await historyFaultPage.getByLabel("Store-Name").fill(`Unsaved history retry ${run}`);
   await historyFaultPage.getByRole("button", { name: "Historie erneut laden" }).focus();
   await historyFaultPage.keyboard.press("Enter");
   await historyFaultPage.getByRole("region", { name: "Globale Layout-Historie" }).getByRole("link", { name: "Öffnen", exact: true }).first().waitFor();
-  assert.equal(await historyFaultPage.getByLabel("Filialname").inputValue(), `Unsaved history retry ${run}`);
+  assert.equal(await historyFaultPage.getByLabel("Store-Name").inputValue(), `Unsaved history retry ${run}`);
   await historyFaultPage.close();
 
   const saves = await Promise.all(Array.from({ length: 4 }, (_, index) =>
