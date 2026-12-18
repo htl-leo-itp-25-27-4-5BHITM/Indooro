@@ -2,7 +2,7 @@
 
 # Open OpenSpec tasks
 
-Totals: 49 active changes, 928 open tasks in them; 99 archived changes with 278 unticked tasks.
+Totals: 50 active changes, 929 open tasks in them; 99 archived changes with 278 unticked tasks.
 
 Source: every `tasks.md` under `openspec/changes/`. A ticked box is a claim, not proof; see `docs/agents/SPECS.md`.
 
@@ -10,6 +10,7 @@ Source: every `tasks.md` under `openspec/changes/`. A ticked box is a claim, not
 
 | Change | Done | Open | Kinds of open tasks |
 |---|---|---|---|
+| `openspec/changes/add-admin-confirm-dialog-and-sidebar-groups` | 7 | 1 | other 1 |
 | `openspec/changes/add-admin-form-error-accessibility` (not started) | 0 | 24 | other 23, human 1 |
 | `openspec/changes/add-admin-path-heatmap-page` (not started) | 0 | 21 | other 17, human 1, local 3 |
 | `openspec/changes/add-anonymous-path-analytics` (not started) | 0 | 27 | local 2, human 2, other 22, device 1 |
