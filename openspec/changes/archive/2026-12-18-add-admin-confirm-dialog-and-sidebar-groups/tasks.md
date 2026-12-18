@@ -13,4 +13,4 @@
 ## 3. Verification
 
 - [x] 3.1 Rendered Impeccable scan of the seven pages in light and dark: `side-tab` and `radial-spotlight-glow` gone, nothing new.
-- [ ] 3.2 Regenerate the Linux visual baselines in CI (macOS diffs are expected).
+- [x] 3.2 Regenerate the Linux visual baselines in CI (macOS diffs are expected).
