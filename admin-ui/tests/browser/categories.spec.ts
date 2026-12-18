@@ -65,18 +65,96 @@ test("scoped user cannot load category candidate", async ({ page }) => {
   expect(calls).toBe(0);
 });
 
-test("category import reports duplicate codes and does not call the bulk endpoint", async ({ page }) => {
-  let bulkCalls = 0;
+async function openImport(page: import("@playwright/test").Page, existing: { categoryCode: number; categoryName: string }[]) {
   await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "admin-1", username: "admin", role: "admin", scope: null } }));
-  await page.route("**/api/categories?size=500", (route) => route.fulfill({ json: [] }));
-  await page.route("**/api/categories/bulk", (route) => { bulkCalls += 1; return route.fulfill({ json: {} }); });
+  await page.route("**/api/categories?size=500", (route) => route.fulfill({ json: existing }));
   await page.goto("/admin/next/categories/");
-  await page.getByLabel("JSON-Array oder NDJSON").fill('[{"categoryCode":310,"categoryName":"Obst"},{"categoryCode":310,"categoryName":"Gemüse"},{"categoryCode":420,"categoryName":" "}]');
+}
+
+test("category import reports row errors, existing codes and does not call the bulk endpoint before the explicit confirm", async ({ page }) => {
+  let bulkCalls = 0;
+  await page.route("**/api/categories/bulk", (route) => { bulkCalls += 1; return route.fulfill({ json: {} }); });
+  await openImport(page, [{ categoryCode: 420, categoryName: "Milch" }]);
+  await page.getByLabel("JSON-Array oder NDJSON").fill('[{"categoryCode":310,"categoryName":"Obst"},{"categoryCode":310,"categoryName":"Gemüse"},{"categoryCode":420,"categoryName":"Käse"},{"categoryCode":430,"categoryName":" "}]');
   await page.getByRole("button", { name: "Parsen und prüfen" }).click();
-  await expect(page.getByRole("status")).toContainText("3 Zeilen · 1 gültig · 2 ungültig");
+  await expect(page.getByRole("status")).toContainText("4 Zeilen · 1 gültig · 3 ungültig");
   await expect(page.getByText("Doppelte categoryCode: 310.")).toBeVisible();
+  await expect(page.getByText("Kategorie-Code 420 existiert bereits und wird nicht überschrieben.")).toBeVisible();
   await expect(page.getByText("categoryName ist erforderlich.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Import nicht verfügbar" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "1 Kategorien importieren" })).toBeEnabled();
+  expect(bulkCalls).toBe(0);
+});
+
+test("category import sends only the valid rows to the bulk endpoint after confirm and reports the count", async ({ page }) => {
+  const bodies: unknown[] = [];
+  const dialogs: string[] = [];
+  page.on("dialog", (dialog) => { dialogs.push(dialog.message()); void dialog.accept(); });
+  let listCalls = 0;
+  await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "admin-1", username: "admin", role: "admin", scope: null } }));
+  await page.route("**/api/categories?size=500", (route) => { listCalls += 1; return route.fulfill({ json: listCalls > 2 ? [{ categoryCode: 310, categoryName: "Obst" }, { categoryCode: 320, categoryName: "Gemüse" }] : [] }); });
+  await page.route("**/api/categories/bulk", (route) => {
+    bodies.push(route.request().postDataJSON());
+    return route.fulfill({ json: { message: "All rows indexed", count: 2, saved: 2, failed: 0, unknown: 0, rows: [{ row: 1, id: "310", status: "saved" }, { row: 2, id: "320", status: "saved" }] } });
+  });
+  await page.goto("/admin/next/categories/");
+  await page.getByLabel("JSON-Array oder NDJSON").fill('{"categoryCode":310,"categoryName":" Obst "}\nkein json\n{"categoryCode":320,"categoryName":"Gemüse"}');
+  await page.getByRole("button", { name: "Parsen und prüfen" }).click();
+  await expect(page.getByText("Zeile 2 ist kein gültiges JSON", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "2 Kategorien importieren" }).click();
+  await expect(page.getByText("2 von 2 Kategorien importiert.")).toBeVisible();
+  expect(dialogs).toHaveLength(1);
+  expect(dialogs[0]).toContain("2 Kategorien anlegen");
+  expect(dialogs[0]).toContain("1 ungültige Zeilen werden übersprungen");
+  expect(bodies).toEqual([[{ categoryCode: 310, categoryName: "Obst" }, { categoryCode: 320, categoryName: "Gemüse" }]]);
+  await expect(page.getByRole("button", { name: /Kategorien importieren/ })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "2 Kategorien" })).toBeVisible();
+});
+
+test("category import declined in the confirm dialog sends nothing", async ({ page }) => {
+  let bulkCalls = 0;
+  page.on("dialog", (dialog) => { void dialog.dismiss(); });
+  await page.route("**/api/categories/bulk", (route) => { bulkCalls += 1; return route.fulfill({ json: {} }); });
+  await openImport(page, []);
+  await page.getByLabel("JSON-Array oder NDJSON").fill('[{"categoryCode":310,"categoryName":"Obst"}]');
+  await page.getByRole("button", { name: "Parsen und prüfen" }).click();
+  await page.getByRole("button", { name: "1 Kategorien importieren" }).click();
+  await expect(page.getByRole("button", { name: "1 Kategorien importieren" })).toBeEnabled();
+  expect(bulkCalls).toBe(0);
+});
+
+test("category import names the rows the server did not save", async ({ page }) => {
+  page.on("dialog", (dialog) => { void dialog.accept(); });
+  await page.route("**/api/categories/bulk", (route) => route.fulfill({ json: { message: "Import requires review", count: 3, saved: 1, failed: 1, unknown: 1, rows: [
+    { row: 1, id: "310", status: "saved" }, { row: 2, id: "320", status: "failed", reason: "mapper_parsing_exception" }, { row: 3, id: "330", status: "unknown", reason: "Keine Antwort" }] } }));
+  await openImport(page, []);
+  await page.getByLabel("JSON-Array oder NDJSON").fill('[{"categoryCode":310,"categoryName":"A"},{"categoryCode":320,"categoryName":"B"},{"categoryCode":330,"categoryName":"C"}]');
+  await page.getByRole("button", { name: "Parsen und prüfen" }).click();
+  await page.getByRole("button", { name: "3 Kategorien importieren" }).click();
+  await expect(page.getByText("1 von 3 Kategorien importiert, 1 fehlgeschlagen, 1 mit unbekanntem Ausgang", { exact: false })).toBeVisible();
+  await expect(page.getByText("Zeile 2 (Kategorie 320): nicht gespeichert – mapper_parsing_exception")).toBeVisible();
+  await expect(page.getByText("Zeile 3 (Kategorie 330): Ausgang unbekannt – Keine Antwort")).toBeVisible();
+});
+
+test("category import shows a server failure as unknown outcome and keeps the input", async ({ page }) => {
+  page.on("dialog", (dialog) => { void dialog.accept(); });
+  await page.route("**/api/categories/bulk", (route) => route.fulfill({ status: 503, json: { message: "Import requires review" } }));
+  await openImport(page, []);
+  await page.getByLabel("JSON-Array oder NDJSON").fill('[{"categoryCode":310,"categoryName":"A"}]');
+  await page.getByRole("button", { name: "Parsen und prüfen" }).click();
+  await page.getByRole("button", { name: "1 Kategorien importieren" }).click();
+  await expect(page.getByRole("alert")).toContainText("Der Ausgang ist unbekannt");
+  await expect(page.getByLabel("JSON-Array oder NDJSON")).toHaveValue(/310/);
+});
+
+test("category import without records or with broken JSON sends nothing", async ({ page }) => {
+  let bulkCalls = 0;
+  await page.route("**/api/categories/bulk", (route) => { bulkCalls += 1; return route.fulfill({ json: {} }); });
+  await openImport(page, []);
+  await page.getByRole("button", { name: "Parsen und prüfen" }).click();
+  await expect(page.getByRole("alert")).toContainText("Keine Datensätze gefunden.");
+  await page.getByLabel("JSON-Array oder NDJSON").fill("[{bad json}]");
+  await page.getByRole("button", { name: "Parsen und prüfen" }).click();
+  await expect(page.getByRole("alert")).toContainText("JSON-Array ist ungültig");
   expect(bulkCalls).toBe(0);
 });
 
