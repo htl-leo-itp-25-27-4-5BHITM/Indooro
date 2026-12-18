@@ -4,7 +4,7 @@
 
 Source: status notes inside `openspec/specs/*/spec.md`. A requirement without a note is believed to match the code as of the last review; it is not a guarantee. Convention and status words: `docs/agents/SPECS.md`.
 
-Totals: 121 notes. NOT MET: 7, NOT WIRED: 6, OPEN DECISION: 7, PARTLY MET: 48, PROFILE full ONLY: 44, UNVERIFIED: 9.
+Totals: 119 notes. NOT MET: 7, NOT WIRED: 6, OPEN DECISION: 7, PARTLY MET: 46, PROFILE full ONLY: 44, UNVERIFIED: 9.
 
 
 ## admin-authentication
@@ -66,13 +66,6 @@ Totals: 121 notes. NOT MET: 7, NOT WIRED: 6, OPEN DECISION: 7, PARTLY MET: 48, P
 | Requirement | Status | Since | Note |
 |---|---|---|---|
 | Conformance vectors for the deterministic mean model | PARTLY MET | 2026-12-12 | `tools/sim-lab` aggregates ranging RSSI with `round_half_up` (`indooro_sim/observation.py`) and so differs from the half-to-even rule on the vector cases `quantize-minus-71-5` and `quantize-minus-69-5`; the divergence is declared in `channel/README.md` and pinned by `tools/sim-lab/tests/test_channel_vectors.py`. Tracked: none. |
-
-## catalog-maintenance-operations
-
-| Requirement | Status | Since | Note |
-|---|---|---|---|
-| Store staff can import product spreadsheets safely | PARTLY MET | 2026-12-12 | the session flow (preview, confirmed apply, rollback, audit) is implemented (`CatalogImportSessionResource`, `admin/catalogimport/`, `admin-ui/src/CatalogImportSessionPanel.tsx`). The admin UI accepts only CSV (`ProductCsvImport.tsx`; XLSX is deliberately unsupported, as the clause "when supported" allows). The legacy-document guard (`LegacyDocumentGuard`) is not applied to the session apply, so an apply succeeds while the store still holds legacy documents without `storeCode` that single-product writes refuse with 409. Tracked: none. |
-| The bulk endpoint validates layout codes against the active layout | PARTLY MET | 2026-12-12 | layout-code validation is implemented in `ProductBulkService` (limit 500 products per request). The endpoint does not call `LegacyDocumentGuard.requireNoLegacyDocuments`, unlike the single upsert, delete and availability writes. Tracked: none. |
 
 ## customer-web-experience
 
@@ -270,7 +263,7 @@ Totals: 121 notes. NOT MET: 7, NOT WIRED: 6, OPEN DECISION: 7, PARTLY MET: 48, P
 |---|---|---|---|
 | Search latency target is documented | UNVERIFIED | 2026-12-12 | no latency measurement of `GET /api/products/search` exists in the repository; `perf/budgets.json` budgets index analysis work, not request latency. No rate limit applies to the product routes. Tracked: none. |
 | German product search handles compounds, umlauts, prefixes and synonyms | PARTLY MET | 2026-12-12 | matching, umlaut folding, prefixes, synonyms and the alias switch (`OpenSearchService.activateIndex` moves the alias and keeps the previous index) are implemented. The activation gate is NOT MET: `activateIndex` only compares document counts of source and target (`force` overrides) and runs no precision@3 check; activation is a manual admin action. `SearchQualityTest` runs 125 queries from `src/test/resources/search-quality/queries.csv` against the demo catalogue and compares with a committed baseline, not with 0.85. Tracked: none. |
-| Products belong to exactly one store | PARTLY MET | 2026-12-12 | legacy documents without `storeCode` can still exist. `LegacyDocumentGuard.requireNoLegacyDocuments` answers 409 for the single-product upsert and delete, the availability endpoint and the legacy `POST /api/products`, but is not called by `POST /api/admin/products/bulk` or the import-session apply, so those writes succeed while legacy documents exist. Whether production still holds legacy documents is UNVERIFIED. Tracked: none. |
+| Products belong to exactly one store | PARTLY MET | 2026-12-18 | legacy documents without `storeCode` can still exist. `LegacyDocumentGuard.requireNoLegacyDocuments` answers 409 for the single-product upsert and delete, the availability endpoint, `POST /api/admin/products/bulk` (`AdminProductResource.bulkImport`), the import-session apply (`CatalogImportSessionResource.apply`) and the legacy `POST /api/products`; the deprecated admin-only `POST /api/products/bulk` (`ProductResource.indexProducts`) does not call it. Whether production still holds legacy documents is UNVERIFIED. Tracked: KI-09. |
 
 ## recipe-catalog-shopping
 

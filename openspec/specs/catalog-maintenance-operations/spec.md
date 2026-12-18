@@ -169,8 +169,6 @@ The backend SHALL support public category listing and category-code lookup, and 
 ### Requirement: Store staff can import product spreadsheets safely
 The admin catalog import SHALL accept CSV files based on the pilot template (and XLSX when supported), SHALL create an import session so that every row is validated by the server against the selected store's active layout and compared with the store's current catalogue before commit, SHALL show a per-row error table and a preview of new, changed, unchanged, missing and rejected rows, SHALL require explicit confirmation before changing existing products or removing missing ones, SHALL commit through the session's apply step with per-row results, SHALL offer a rollback of the newest applied import, and SHALL write audit log entries per session step.
 
-> **Status 2026-12-12 — PARTLY MET:** the session flow (preview, confirmed apply, rollback, audit) is implemented (`CatalogImportSessionResource`, `admin/catalogimport/`, `admin-ui/src/CatalogImportSessionPanel.tsx`). The admin UI accepts only CSV (`ProductCsvImport.tsx`; XLSX is deliberately unsupported, as the clause "when supported" allows). The legacy-document guard (`LegacyDocumentGuard`) is not applied to the session apply, so an apply succeeds while the store still holds legacy documents without `storeCode` that single-product writes refuse with 409. Tracked: none.
-
 #### Scenario: Row without shelf
 - **GIVEN** a CSV with 120 rows of which row 37 references a missing shelf
 - **WHEN** the store manager uploads it
@@ -323,8 +321,6 @@ Creating a session with the same `Idempotency-Key` and the same rows SHALL retur
 
 ### Requirement: The bulk endpoint validates layout codes against the active layout
 `POST /api/admin/products/bulk` SHALL, for a store with an ACTIVE layout and configuration `indooro.catalog.layout-code-validation=enforce` (default), report each row whose layout code fails the rules `LAYOUT_CODE_FORMAT`, `FACH_OUT_OF_RANGE`, `REIHE_OUT_OF_RANGE` or `SHELF_NOT_FOUND` as a `failed` row with the session's reason text and SHALL write the other rows as before. For a store without an ACTIVE layout, or with the value `off`, the layout code SHALL NOT be checked and the response message SHALL say so. Request limits, store scoping, `Idempotency-Key` semantics and the audit entry SHALL be unchanged; the legacy `POST /api/products/bulk` SHALL be unchanged.
-
-> **Status 2026-12-12 — PARTLY MET:** layout-code validation is implemented in `ProductBulkService` (limit 500 products per request). The endpoint does not call `LegacyDocumentGuard.requireNoLegacyDocuments`, unlike the single upsert, delete and availability writes. Tracked: none.
 
 #### Scenario: Script posts an unknown shelf
 - **GIVEN** a store whose ACTIVE layout has no shelf `999/1`
