@@ -1,4 +1,4 @@
-import { ErrorState, describeError, LoadingState } from "./PageState";
+import { ErrorState, describeError, formatDateTime, formatNumber, LoadingState } from "./PageState";
 import { useCallback, useEffect, useState } from "react";
 import { ApiClientError, type ApiClient } from "./api/client";
 import { isStoreScoped, type CurrentUser } from "./routes";
@@ -41,7 +41,7 @@ export async function loadDashboardSummary(api: ApiClient, user: CurrentUser, si
 }
 
 function Metric({ label, value }: { label: string; value: number }) {
-  return <div className="metric"><dt>{label}</dt><dd>{value.toLocaleString("de-AT")}</dd></div>;
+  return <div className="metric"><dt>{label}</dt><dd>{formatNumber(value)}</dd></div>;
 }
 
 export function Dashboard({ api, user }: { api: ApiClient; user: CurrentUser }) {
@@ -77,7 +77,7 @@ export function Dashboard({ api, user }: { api: ApiClient; user: CurrentUser }) 
           </ul>}
         </section>
         {user.role === "admin" && <section className="page-section activity" aria-labelledby="activity-title"><div className="page-section-heading"><h2 id="activity-title">Letzte Aktivitäten</h2><a href="/admin/next/server-logs/">Diagnose öffnen</a></div>
-          {data.activity.length === 0 ? <EmptyState>Keine Aktivitäten vorhanden.</EmptyState> : <ul>{data.activity.map((entry) => <li key={entry.id}><span>{entry.summary || entry.action}</span><time dateTime={entry.createdAt}>{new Intl.DateTimeFormat("de-AT", { dateStyle: "medium", timeStyle: "short" }).format(new Date(entry.createdAt))}</time></li>)}</ul>}
+          {data.activity.length === 0 ? <EmptyState>Keine Aktivitäten vorhanden.</EmptyState> : <ul>{data.activity.map((entry) => <li key={entry.id}><span>{entry.summary || entry.action}</span><time dateTime={entry.createdAt}>{formatDateTime(entry.createdAt)}</time></li>)}</ul>}
         </section>}
       </div>
       <div className="page-split-side">

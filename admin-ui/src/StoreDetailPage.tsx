@@ -1,5 +1,5 @@
 import { EmptyState } from "./EmptyState";
-import { ErrorState, describeError, LoadingState } from "./PageState";
+import { ErrorState, describeError, formatDateTime, LoadingState } from "./PageState";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiClientError, type ApiClient } from "./api/client";
 import { canManageOffers, canManageStore, canViewAuditLog, canWrite, isStoreScoped, type CurrentUser } from "./routes";
@@ -25,11 +25,7 @@ interface StoreData { store: StoreDetail; regions: Region[]; beacons: BeaconAssi
 
 const LAYOUT_STATUS_TEXT: Record<string, string> = { DRAFT: "Entwurf", ACTIVE: "Aktiv", ARCHIVED: "Archiviert" };
 
-function formattedDate(value?: string | null): string {
-  if (!value) return "–";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "–" : date.toLocaleString("de-AT");
-}
+const formattedDate = (value?: string | null): string => formatDateTime(value);
 
 export function StoreDetailPage({ api, user }: { api: ApiClient; user: CurrentUser }) {
   const storeId = new URLSearchParams(window.location.search).get("storeId");

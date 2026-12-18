@@ -21,7 +21,7 @@ function AnchorCard({ anchor, storeName }: { anchor: PrintableAnchor; storeName:
     <p className="anchor-label">{anchor.label}</p>
     <p className="anchor-id">{anchor.anchorId}</p>
     <p className="anchor-store">{storeName}</p>
-    <p className="anchor-hint">Scannen, um deinen Standort zu setzen</p>
+    <p className="anchor-hint">Scannen Sie, um Ihren Standort zu setzen</p>
   </article>;
 }
 

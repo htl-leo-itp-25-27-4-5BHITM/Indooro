@@ -1,3 +1,4 @@
+import { formatNumber } from "../format";
 /**
  * Pure presentation helpers for the beacon coverage overlay (text, cell classes, SVG path data).
  * No React and no DOM access, so the node:test suite can cover them.
@@ -13,8 +14,7 @@ export type CellClass = "blocked" | "low" | "exact" | "high";
 
 /** Formats a share in [0, 1] as a percentage with one decimal and a German decimal comma, e.g. "87,5". */
 export function formatPercent(share: number): string {
-  const tenths = Math.round(share * 1000) / 10;
-  return tenths.toFixed(1).replace(".", ",");
+  return formatNumber(Math.round(share * 1000) / 10, 1);
 }
 
 /** "87,5 % der Fläche mit ≥ 3 Beacons" */

@@ -1,3 +1,4 @@
+import { formatNumber } from "../format";
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { ApiClientError, type ApiClient } from "../api/client";
 import { alignFromReferences, RESIDUAL_WARN_M, type AlignmentResult } from "./underlayAlignment";
@@ -200,8 +201,8 @@ export function UnderlayPanel({ api, storeId, underlay, onChange }: Props) {
           </fieldset>)}
           <div role="status">
             {fit.message && <p>{fit.message}</p>}
-            {residual !== null && <p>Abweichung am Kontrollpunkt: {residual.toFixed(2).replace(".", ",")} m</p>}
-            {residual !== null && residual > RESIDUAL_WARN_M && <p className="le-underlay-error">Warnung: Die Abweichung von {residual.toFixed(1).replace(".", ",")} m ist größer als {String(RESIDUAL_WARN_M).replace(".", ",")} m. Speichern ist trotzdem möglich.</p>}
+            {residual !== null && <p>Abweichung am Kontrollpunkt: {formatNumber(residual, 2)} m</p>}
+            {residual !== null && residual > RESIDUAL_WARN_M && <p className="le-underlay-error">Warnung: Die Abweichung von {formatNumber(residual, 1)} m ist größer als {String(RESIDUAL_WARN_M).replace(".", ",")} m. Speichern ist trotzdem möglich.</p>}
           </div>
         </>}
         <div className="le-underlay-dialog-actions"><button type="button" onClick={() => dialog.current?.close()}>Abbrechen</button>

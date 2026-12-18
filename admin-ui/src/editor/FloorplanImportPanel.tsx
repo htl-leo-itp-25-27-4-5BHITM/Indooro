@@ -1,3 +1,4 @@
+import { formatNumber } from "../format";
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import type { ApplyPlan, ImportSource } from "./floorplanApply";
 import { PROPOSAL_KINDS, type ProposalKind } from "./floorplanClassify";
@@ -26,8 +27,8 @@ const REACHABILITY_LABEL: Record<string, string> = {
 };
 const PREVIEW_LIMIT = 3000;
 const TABLE_LIMIT = 400;
-const STEP_LABEL = (step: SnapStep) => step === 0 ? "Aus" : `${String(step).replace(".", ",")} m`;
-const fmt = (value: number, digits = 1) => value.toLocaleString("de-AT", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const STEP_LABEL = (step: SnapStep) => step === 0 ? "Aus" : `${formatNumber(step, { min: 0, max: 2 })} m`;
+const fmt = (value: number, digits = 1) => formatNumber(value, digits);
 const polygonPoints = (points: Point[]) => points.map((p) => `${p.x},${p.y}`).join(" ");
 
 interface Props {

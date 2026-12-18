@@ -1,3 +1,4 @@
+import { formatNumber } from "../format";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode, type SetStateAction } from "react";
 import type { ApiClient } from "../api/client";
 import { confirmDialog, splitConfirmText } from "../ConfirmDialog";
@@ -655,7 +656,7 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
     setFloorplanOpen(false);
     setImportResetToken((token) => token + 1);
     setTool("select");
-    const notes = [plan.gridSize ? `Raster auf ${plan.gridSize.width} × ${plan.gridSize.height} m vergrößert.` : "", plan.shift ? `Der Import wurde um ${plan.shift.dx.toFixed(1)} / ${plan.shift.dy.toFixed(1)} m verschoben, damit gedrehte Elemente im Raster liegen.` : ""].filter(Boolean).join(" ");
+    const notes = [plan.gridSize ? `Raster auf ${plan.gridSize.width} × ${plan.gridSize.height} m vergrößert.` : "", plan.shift ? `Der Import wurde um ${formatNumber(plan.shift.dx, 1)} / ${formatNumber(plan.shift.dy, 1)} m verschoben, damit gedrehte Elemente im Raster liegen.` : ""].filter(Boolean).join(" ");
     setMessage(`${plan.elements.length} Elemente aus dem Import übernommen (ein Rückgängig-Schritt). Bitte prüfen, Kategorien und Beschriftungen ergänzen und als Entwurf speichern.${notes ? ` ${notes}` : ""}`);
   };
 

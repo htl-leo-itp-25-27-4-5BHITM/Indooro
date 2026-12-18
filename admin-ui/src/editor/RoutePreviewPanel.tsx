@@ -1,3 +1,4 @@
+import { formatNumber } from "../format";
 import type { ElementId } from "./model";
 import type { RouteEndpoint, RoutePreviewResult } from "./routePreview";
 import { endpointLabel, endpointMessage, pathPoints, resultLine, unreachableMarkerBox, unreachableText, type ResultLineInput } from "./routePreviewView";
@@ -41,7 +42,7 @@ export function RoutePreviewPanel({ state, onSelect }: { state: RoutePreviewStat
           setEndpoint(which, next);
         }}>
           <option value="">{which === "start" && options?.entrances.length === 1 ? "Eingang (Standard)" : "Bitte wählen"}</option>
-          {current?.kind === "point" && <option value="point">Punkt im Plan ({current.x.toFixed(1).replace(".", ",")} | {current.y.toFixed(1).replace(".", ",")})</option>}
+          {current?.kind === "point" && <option value="point">Punkt im Plan ({formatNumber(current.x, 1)} | {formatNumber(current.y, 1)})</option>}
           {!!options?.entrances.length && <optgroup label="Eingänge">{options.entrances.map((item) => <option key={String(item.elementId)} value={`entrance:${String(item.elementId)}`}>{item.label}</option>)}</optgroup>}
           {!!options?.targets.length && <optgroup label="Ziele">{options.targets.map((item) => <option key={String(item.elementId)} value={`target:${String(item.elementId)}`}>{endpointLabel(item)}</option>)}</optgroup>}
         </select>

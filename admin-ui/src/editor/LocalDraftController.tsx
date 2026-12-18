@@ -1,3 +1,4 @@
+import { formatTime } from "../format";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import type { MutableRefObject } from "react";
@@ -15,7 +16,7 @@ interface LocalDraftControllerProps {
   onRestore: (document: LayoutDocument) => void;
 }
 
-const statusText = (status: DraftStatus) => status.kind === "saved" ? `Lokal gesichert ${status.at.toLocaleTimeString("de-AT", { hour: "2-digit", minute: "2-digit" })}`
+const statusText = (status: DraftStatus) => status.kind === "saved" ? `Lokal gesichert ${formatTime(status.at)}`
   : status.kind === "unavailable" ? "Lokale Sicherung nicht verfügbar" : status.kind === "too-large" ? "Lokale Sicherung zu groß" : "";
 
 /** Lazy part of the local draft autosave: keeps the editor core chunk small. */

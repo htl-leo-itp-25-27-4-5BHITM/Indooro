@@ -167,7 +167,7 @@ export const READINESS_PROFILE_OPTIONS: readonly { value: string; label: string 
 /** The rule the coverage was measured against, or null when the server did not send its values. */
 export function ruleText(report: Pick<ReadinessReport, "radius" | "minBeaconsPerCell" | "maxLowCoverageShare">): string | null {
   if (report.minBeaconsPerCell === null || report.maxLowCoverageShare === null) return null;
-  return `mindestens ${report.minBeaconsPerCell} Beacons im Radius ${formatRadius(report.radius)} m, höchstens ${formatShare(report.maxLowCoverageShare)} der begehbaren Zellen darunter`;
+  return `mindestens ${report.minBeaconsPerCell} Beacons im Radius ${formatRadius(report.radius)}\u00a0m, höchstens ${formatShare(report.maxLowCoverageShare)} der begehbaren Zellen darunter`;
 }
 
 /** Coverage line of a report. States "nicht berechnet" instead of a share when nothing was calculated. */
