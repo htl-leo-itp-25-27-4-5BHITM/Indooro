@@ -46,7 +46,7 @@ const LegacyEditorRoute = lazy(() => import("./LegacyEditorRoute").then((module)
 const RecipesPage = lazy(() => import("./RecipesPage").then((module) => ({ default: module.RecipesPage })));
 const AnchorPrintPage = lazy(() => import("./AnchorPrintPage").then((module) => ({ default: module.AnchorPrintPage })));
 const api = createApiClient();
-const ROLE_TEXT: Record<string, string> = { admin: "Administrator", "region-manager": "Regionsmanager", "store-manager": "Marktleiter", "store-editor": "Marktmitarbeiter (Bearbeiten)", "store-viewer": "Marktmitarbeiter (nur Lesen)" };
+const ROLE_TEXT: Record<string, string> = { admin: "Administrator", "region-manager": "Regionsmanager", "store-manager": "Store-Manager", "store-editor": "Store-Mitarbeiter (Bearbeiten)", "store-viewer": "Store-Mitarbeiter (nur Lesen)" };
 
 function AdminCandidate() {
   const [user, setUser] = useState<CurrentUser | null>(null);

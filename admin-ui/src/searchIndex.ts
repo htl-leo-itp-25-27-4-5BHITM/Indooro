@@ -1,6 +1,6 @@
 import { ApiClientError } from "./api/client";
 import type { IndexOverview, IndexVersion, ReindexResult } from "./api/searchIndex";
-import { describeError } from "./PageState";
+import { describeError, formatNumber } from "./PageState";
 
 // Pure helpers for the Suchindex page. No React, no requests.
 
@@ -13,7 +13,7 @@ export function compareWithSource(version: Pick<IndexVersion, "docCount">, sourc
 }
 
 export function formatCount(count: number | null): string {
-  return count === null ? "nicht lesbar" : count.toLocaleString("de-AT");
+  return count === null ? "nicht lesbar" : formatNumber(count);
 }
 
 export function comparisonText(comparison: CountComparison, sourceCount: number | null): string {
@@ -49,7 +49,7 @@ export function activateConfirmText(version: IndexVersion, overview: IndexOvervi
     `Dokumente in ${version.name}: ${formatCount(version.docCount)}. Quelle ${overview.sourceIndex}: ${formatCount(overview.sourceCount)}.`
   ];
   if (comparison === "different") {
-    lines.push("Die Zahlen weichen ab. Der Server lehnt die Umschaltung dann ab. Erst einen neuen Reindex ausführen.");
+    lines.push("Die Zahlen weichen ab. Der Server lehnt die Umschaltung dann ab. Bauen Sie zuerst eine neue Version auf.");
   } else if (comparison === "unknown") {
     lines.push("Eine Zahl konnte nicht gelesen werden. Der Server prüft sie vor dem Umschalten.");
   }
@@ -75,8 +75,8 @@ export function describeIndexError(error: unknown, action: "load" | "reindex" | 
     return { kind: "conflict", message: error.message };
   }
   const base = action === "load" ? "Der Suchindex konnte nicht geladen werden."
-    : action === "reindex" ? "Der Reindex ist fehlgeschlagen. Ein halb gefüllter Zielindex kann bestehen bleiben, der Alias ist unverändert."
-    : "Die Umschaltung ist fehlgeschlagen. Der Alias kann unverändert sein; Stand prüfen.";
+    : action === "reindex" ? "Die neue Version konnte nicht aufgebaut werden. Ein halb gefüllter Zielindex kann bestehen bleiben, der Alias ist unverändert."
+    : "Die Umschaltung ist fehlgeschlagen. Der Alias kann unverändert sein. Bitte aktualisieren Sie die Seite und prüfen Sie den Stand.";
   const detail = error instanceof ApiClientError && error.kind === "validation" ? ` ${error.message}` : "";
   return { kind: "failed", message: base + detail };
 }

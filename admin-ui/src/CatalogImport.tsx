@@ -152,14 +152,14 @@ export function CatalogImportPanel({ kind, api, onImported }: { kind: "category"
       const outcome = categoryImportOutcome(sent, result);
       setCommit({ phase: "done", ...outcome });
     } catch (error) {
-      setCommit({ phase: "error", message: `${describeError(error, "Import fehlgeschlagen.")} Der Ausgang ist unbekannt: Kategorienliste prüfen, bevor der Import wiederholt wird.` });
+      setCommit({ phase: "error", message: `${describeError(error, "Import fehlgeschlagen.")} Ob die Kategorien angelegt wurden, ist unklar. Prüfen Sie die Kategorienliste, bevor Sie den Import wiederholen.` });
     }
     onImported();
   };
   const busy = checking || commit.phase === "committing";
-  return <section className="catalog-import panel" aria-labelledby={`${kind}-import-title`}>
-    <div className="panel-header"><h3 id={`${kind}-import-title`}>Kategorieimport</h3></div>
-    <p>Fügen Sie ein JSON-Array oder NDJSON ein. Zuerst wird nur geprüft; angelegt wird erst nach Ihrer Bestätigung. Vorhandene Codes werden nicht überschrieben.</p>
+  return <section className="catalog-import page-section" aria-labelledby={`${kind}-import-title`}>
+    <div className="page-section-heading"><h2 id={`${kind}-import-title`}>Kategorien importieren</h2></div>
+    <p className="help-text">Fügen Sie ein JSON-Array oder NDJSON ein. Zuerst wird nur geprüft; angelegt wird erst nach Ihrer Bestätigung. Vorhandene Codes werden nicht überschrieben.</p>
     <form onSubmit={(event) => void parse(event)}>
       <label htmlFor={`${kind}-import-source`}>JSON-Array oder NDJSON</label>
       <textarea id={`${kind}-import-source`} rows={6} value={source} onChange={(event) => setSource(event.currentTarget.value)} placeholder={categoryExample} />
@@ -167,7 +167,7 @@ export function CatalogImportPanel({ kind, api, onImported }: { kind: "category"
     </form>
     {parseError && <p role="alert" className="notice error">Import konnte nicht geprüft werden: {parseError}</p>}
     {review && <div className="catalog-review" aria-live="polite">
-      <h4>Prüfergebnis</h4>
+      <h3>Prüfergebnis</h3>
       <p role="status">{formatNumber(review.total)} Zeilen · {formatNumber(review.valid)} gültig · {formatNumber(review.invalid)} ungültig</p>
       <DataTable label="Importprüfungs-Tabelle"><thead><tr><th>Zeile</th><th>Status</th><th>Datensatz</th><th>Prüfung</th></tr></thead><tbody>
         {review.rows.map(({ row, item, errors }) => <tr key={row}>
@@ -175,7 +175,7 @@ export function CatalogImportPanel({ kind, api, onImported }: { kind: "category"
           <td><code className="cell-wrap">{JSON.stringify(item)}</code></td><td>{errors.length ? <ul>{errors.map((reason, index) => <li key={`${row}-${index}`}>{reason}</li>)}</ul> : "—"}</td>
         </tr>)}
       </tbody></DataTable>
-      {commit.phase !== "done" && <button type="button" className="button primary" disabled={busy || review.valid === 0} onClick={() => void commitImport()}>{commit.phase === "committing" ? "Importiert …" : review.valid ? `${formatNumber(review.valid)} Kategorien importieren` : "Keine gültigen Zeilen vorhanden"}</button>}
+      {commit.phase !== "done" && <button type="button" className="primary" disabled={busy || review.valid === 0} onClick={() => void commitImport()}>{commit.phase === "committing" ? "Importiert …" : review.valid ? `${formatNumber(review.valid)} Kategorien importieren` : "Keine gültigen Zeilen vorhanden"}</button>}
       {commit.phase === "done" && <div role="status" className="notice success-state"><p>{commit.summary}</p>{commit.problems.length > 0 && <ul>{commit.problems.map((problem) => <li key={problem}>{problem}</li>)}</ul>}</div>}
       {commit.phase === "error" && <p role="alert" className="notice error">{commit.message}</p>}
     </div>}

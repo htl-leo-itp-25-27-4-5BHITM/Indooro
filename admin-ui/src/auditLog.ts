@@ -19,7 +19,7 @@ export const SNAPSHOT_LIMIT_LABEL = "64 KiB";
 
 const ENTITY_TYPE_LABELS: Record<string, string> = {
   REGION: "Region",
-  STORE: "Filiale",
+  STORE: "Store",
   BEACON: "Beacon",
   LAYOUT: "Layout",
   LAYOUT_UNDERLAY: "Grundrissbild",
@@ -45,8 +45,8 @@ const ACTION_LABELS: Record<string, string> = {
   ASSIGN: "Zugeordnet",
   PUBLISH: "Veröffentlicht",
   UPSERT: "Gespeichert",
-  BULK_IMPORT: "Massenimport",
-  BULK_UPSERT: "Massenimport",
+  BULK_IMPORT: "Sammelimport",
+  BULK_UPSERT: "Sammelimport",
   REINDEX: "Neu indexiert",
   RESTORE: "Wiederhergestellt"
 };
@@ -75,8 +75,8 @@ export function validateRange(from: string, to: string): string | null {
   if (!from || !to) return null;
   const start = Date.parse(from);
   const end = Date.parse(to);
-  if (Number.isNaN(start) || Number.isNaN(end)) return "Zeitraum ist ungültig.";
-  return start < end ? null : "„Von“ muss vor „Bis“ liegen.";
+  if (Number.isNaN(start) || Number.isNaN(end)) return "Der Zeitraum ist ungültig. Bitte Datum und Uhrzeit prüfen.";
+  return start < end ? null : "„Von“ muss vor „Bis“ liegen. Bitte tauschen Sie die Zeitpunkte.";
 }
 
 /** Request path for one page. Empty filters are omitted; a cursor requests the page after it. */
