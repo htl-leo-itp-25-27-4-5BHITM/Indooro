@@ -70,11 +70,13 @@ Die aktuelle Version läuft in der LeoCloud:
 Vorschlag für die Vorführung der Admin-Oberfläche (rund 5 Minuten):
 
 1. Anmelden. Links die Seitenleiste mit den Gruppen **Betrieb**, **Katalog**, **Verwaltung** zeigen.
-2. **Stores** öffnen, einen Store anklicken. Die Store-Seite passt jetzt auf einen Bildschirm: Kennzahlen oben,
+2. **Stores** öffnen, **Spar HTL Leonding** (SPAR-Leonding-002) → **Details**. Die Store-Seite passt jetzt auf einen Bildschirm: Kennzahlen oben,
    die fünf neuesten Beacons („Alle N Beacons anzeigen“ klappt den Rest auf), Layout-Versionen in der Seitenspalte.
 3. **Pilot-Bereitschaft** öffnen: alle Befunde sind ohne Scrollen sichtbar; „Produkt suchen“ springt direkt zum Produkt.
-4. Beim Store auf **Freigeben** gehen, aber im Dialog **Abbrechen** drücken: Das ist der neue Bestätigungsdialog.
-   Hat der Store noch blockierende Befunde, warnt der Dialog davor.
+4. Zurück zur Store-Seite, im Abschnitt „Kundenansicht“ auf **Freigabe zurücknehmen** klicken und im Dialog
+   **Abbrechen** drücken: Das ist der neue Bestätigungsdialog. **Nicht auf „Zurücknehmen“ klicken**, sonst
+   verschwindet der Store aus der Kunden-App. Die Knöpfe „Freigeben“ in der Beacon-Tabelle nicht anklicken
+   (sie lösen einen Beacon vom Store).
 5. **Editor** öffnen (Layout bearbeiten). Im Kopfbereich unter „Darstellung“ auf **Dunkel** umschalten: auch der
    Grundriss wird dunkel.
    **Nichts speichern oder veröffentlichen.** Das ist die echte Pilot-Datenbank.
