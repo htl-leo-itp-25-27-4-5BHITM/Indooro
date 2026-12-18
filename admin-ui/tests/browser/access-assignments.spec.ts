@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { fulfillCreated } from "./support/created";
+import { answerConfirms } from "./support/confirm";
 
 const ADMIN = { subject: "admin-sub", username: "indooro-admin", email: null, role: "admin", scope: null };
 const STORE_A = { id: "store-a", storeCode: "SPAR-Leonding-002", name: "SPAR Leonding Testraum", status: "ACTIVE", region: { id: "region-1", name: "Oberösterreich" } };
@@ -98,11 +99,9 @@ test("admin deactivates another user's access after confirming", async ({ page }
     return route.fulfill({ json: rows[0] });
   });
   await page.goto("/admin/next/access/");
-  page.once("dialog", (dialog) => {
-    expect(dialog.message()).toContain("alt-leiter");
-    void dialog.accept();
-  });
+  const confirm = answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Zugang von alt-leiter deaktivieren" }).click();
+  await expect.poll(() => confirm.messages[0]).toContain("alt-leiter");
   await expect(page.locator(".notice.success")).toHaveText("Zugang von „alt-leiter“ wurde deaktiviert.");
   await expect(page.getByText("Keine Zugänge in diesem Status.")).toBeVisible();
   await page.getByLabel("Status").selectOption("DISABLED");

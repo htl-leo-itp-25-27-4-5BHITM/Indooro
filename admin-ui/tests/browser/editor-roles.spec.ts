@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { fulfillCreatedVersion } from "./support/created";
+import { answerConfirms } from "./support/confirm";
 
 type Role = "admin" | "region-manager" | "store-manager";
 type Json = Record<string, unknown>;
@@ -115,7 +116,7 @@ for (const profile of profiles) {
       expect(saved?.body).toMatchObject({ activate: false, layoutName: `Linz ${profile.label}` });
       expect((saved?.body as { layout: Document }).layout.elements).toHaveLength(2);
 
-      page.once("dialog", (dialog) => void dialog.accept());
+      answerConfirms(page, "accept", { times: 1 });
       await expect(page.getByRole("button", { name: "Veröffentlichen", exact: true })).toBeEnabled();
       await page.getByRole("button", { name: "Veröffentlichen", exact: true }).click();
       await expect(page.locator(".le-message")).toHaveText("Layout veröffentlicht.");
@@ -224,11 +225,9 @@ for (const profile of profiles) {
       const restore = page.getByRole("button", { name: "Version wieder aktivieren", exact: true });
       await expect(restore).toBeEnabled();
 
-      page.once("dialog", (dialog) => {
-        expect(dialog.message()).toContain("ältere Version");
-        return void dialog.accept();
-      });
+      const confirm = answerConfirms(page, "accept", { times: 1 });
       await restore.click();
+      await expect.poll(() => confirm.messages[0]).toContain("ältere Version");
       await expect(page.locator(".le-message")).toHaveText("Layout veröffentlicht.");
       await expect(page.getByRole("button", { name: "Version wieder aktivieren", exact: true })).toHaveCount(0);
 

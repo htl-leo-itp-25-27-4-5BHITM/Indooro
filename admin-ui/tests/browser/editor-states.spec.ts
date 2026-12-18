@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { fulfillCreatedVersion } from "./support/created";
+import { answerConfirms } from "./support/confirm";
 
 type Json = Record<string, unknown>;
 
@@ -245,7 +246,7 @@ test.describe("Filial-Editor Zustände", () => {
     await mockStore(page, { layoutId: "draft-1", status: "DRAFT" }, control);
 
     await page.goto("/admin/next/editor/?storeId=store-1&layoutId=draft-1");
-    page.once("dialog", (dialog) => void dialog.accept());
+    answerConfirms(page, "accept", { times: 1 });
     await page.getByRole("button", { name: "Veröffentlichen", exact: true }).click();
     await expect(page.locator(".le-message")).toHaveText("Layout veröffentlicht.");
     expect(control.activations).toEqual(["draft-1"]);
@@ -377,7 +378,7 @@ test.describe("Globaler Editor Zustände", () => {
 
     await page.goto("/admin/next/editor/");
     await page.getByRole("textbox", { name: "Filialname" }).fill("Global Neu");
-    page.once("dialog", (dialog) => void dialog.accept());
+    answerConfirms(page, "accept", { times: 1 });
     await page.getByRole("button", { name: "Global veröffentlichen", exact: true }).click();
     await expect(page.locator(".le-message")).toHaveText("Globales Layout veröffentlicht.");
     expect(control.attempts[0]).toMatchObject({ shopName: "Global Neu" });
@@ -394,7 +395,7 @@ test.describe("Globaler Editor Zustände", () => {
     await page.goto("/admin/next/editor/");
     const name = page.getByRole("textbox", { name: "Filialname" });
     await name.fill("Konflikt Global");
-    page.once("dialog", (dialog) => void dialog.accept());
+    answerConfirms(page, "accept", { times: 1 });
     await page.getByRole("button", { name: "Global veröffentlichen", exact: true }).click();
     await expect(page.locator(".le-message")).toHaveText("Das globale Layout wurde inzwischen von jemand anderem geändert.");
     await expect(page.locator(".le-save-indicator")).toHaveText("● Ungespeicherte Änderungen");

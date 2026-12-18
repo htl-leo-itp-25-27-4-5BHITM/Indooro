@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { fulfillCreated } from "./support/created";
+import { answerConfirms } from "./support/confirm";
 
 test("admin region create retains input after conflict and reloads confirmed detail", async ({ page }) => {
   const regions: Array<Record<string, unknown>> = [];
@@ -70,11 +71,9 @@ test("admin confirms archive and can find the archived region in its status filt
   });
   await page.goto("/admin/next/regions/");
   await page.getByRole("button", { name: "Details" }).click();
-  page.once("dialog", (dialog) => {
-    expect(dialog.message()).toContain("Salzburg archivieren?");
-    void dialog.accept();
-  });
+  const confirm = answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Archivieren" }).click();
+  await expect.poll(() => confirm.messages[0]).toContain("Salzburg archivieren?");
   await expect(page.getByText("Region „Salzburg“ wurde archiviert.", { exact: true })).toBeVisible();
   await expect(page.getByText("Archiviert", { exact: true }).last()).toBeVisible();
   await page.getByLabel("Status").selectOption("ARCHIVED");

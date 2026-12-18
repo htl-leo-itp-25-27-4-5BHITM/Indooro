@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import type { LayoutDocument } from "../../src/editor/model";
 import { fulfillCreatedVersion } from "./support/created";
+import { answerConfirms } from "./support/confirm";
 
 const layout = JSON.parse(readFileSync(new URL("../../src/editor/fixtures/store-layout.json", import.meta.url), "utf8")) as LayoutDocument;
 const assignedBeacons = [{ beaconCode: "IN-001", beaconId: "beacon-db-1", identityKey: "123e4567-e89b-12d3-a456-426614174000:1:2", uuid: "123e4567-e89b-12d3-a456-426614174000", major: 1, minor: 2 }];
@@ -85,7 +86,7 @@ test("store editor edits metadata, undoes a move and publishes only the saved dr
   expect(saved[0].elements[1].meter).toBe(1);
   expect(saved[0].elements[2].identityKey).toBe(layout.elements[2].identityKey);
   expect(saved[0].navigationMetadata).toEqual(layout.navigationMetadata);
-  page.once("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Veröffentlichen" }).click();
   await expect(page.getByText("Layout veröffentlicht.")).toBeVisible();
   expect(activated).toHaveLength(1);
@@ -110,12 +111,12 @@ test("store templates require confirmation, clear elements and remain undoable u
   await mockEditor(page, "DRAFT", saved);
   await page.goto("/admin/next/editor/?storeId=store-1");
   const template = page.getByRole("button", { name: "Kleiner Laden 15 × 20 m" });
-  page.once("dialog", (dialog) => dialog.dismiss());
+  answerConfirms(page, "dismiss", { times: 1 });
   await template.click();
   await expect(page.locator(".le-layers button")).toHaveCount(layout.elements.length);
   await expect(page.locator(".le-canvas-toolbar")).toContainText("40 × 60");
 
-  page.once("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await template.click();
   await expect(page.locator(".le-layers button")).toHaveCount(0);
   await expect(page.locator(".le-canvas-toolbar")).toContainText("15 × 20");
@@ -137,10 +138,10 @@ test("editor repairs old string IDs before publication and saves numeric IDs for
   await page.locator(".le-file-input").setInputFiles({ name: "old-candidate.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(imported)) });
   await expect(page.locator(".le-validation")).toContainText("numerische Element-ID");
   await expect(page.getByRole("button", { name: "Veröffentlichen" })).toBeDisabled();
-  page.once("dialog", (dialog) => dialog.dismiss());
+  answerConfirms(page, "dismiss", { times: 1 });
   await page.getByRole("button", { name: "iOS-IDs reparieren" }).click();
   await expect(page.locator(".le-validation")).toContainText("numerische Element-ID");
-  page.once("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "iOS-IDs reparieren" }).click();
   await expect(page.locator(".le-validation")).not.toContainText("numerische Element-ID");
   await page.getByRole("button", { name: "Entwurf speichern" }).click();
@@ -157,7 +158,7 @@ test("editor assigns a distinct shelf section before saving product targets", as
   imported.elements.push({ id: 4, type: "shelf", x: 18, y: 18, width: 4, height: 2, category: "310/1", meter: 1, label: "Zweites Obstregal" });
   await page.locator(".le-file-input").setInputFiles({ name: "duplicate-shelf.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(imported)) });
   await expect(page.locator(".le-validation")).toContainText("von mehreren Regalen verwendet");
-  page.once("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Regalabschnitte zuweisen" }).click();
   await expect(page.locator(".le-validation")).not.toContainText("von mehreren Regalen verwendet");
   await page.getByRole("button", { name: "Entwurf speichern" }).click();
@@ -199,10 +200,11 @@ test("shelf inspector persists routing metadata and confirms critical deletion",
   await page.getByRole("button", { name: "Produktposition 310-43 entfernen" }).click();
   await expect(page.getByText("310-43", { exact: true })).toHaveCount(0);
 
-  page.once("dialog", (dialog) => dialog.dismiss());
+  const declined = answerConfirms(page, "dismiss", { times: 1 });
   await page.getByRole("button", { name: "Löschen", exact: true }).click();
+  await declined.settled;
   await expect(page.locator(".le-layers button").filter({ hasText: "Obst & Gemüse" })).toHaveCount(1);
-  page.once("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Löschen", exact: true }).click();
   await expect(page.locator(".le-layers button").filter({ hasText: "Obst & Gemüse" })).toHaveCount(0);
 });
@@ -217,15 +219,17 @@ test("legacy cashier deletion is confirmed and publication names remaining warni
   imported.elements.push({ id: 484, type: "cashier", x: 20, y: 20, width: 3, height: 2, label: "Zusatzkasse" });
   await page.locator(".le-file-input").setInputFiles({ name: "legacy.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(imported)) });
   await page.locator(".le-layers button").filter({ hasText: "Zusatzkasse" }).click();
-  page.once("dialog", (dialog) => dialog.dismiss());
+  const declined = answerConfirms(page, "dismiss", { times: 1 });
   await page.getByRole("button", { name: "Löschen", exact: true }).click();
+  await declined.settled;
   await expect(page.locator(".le-layers button").filter({ hasText: "Zusatzkasse" })).toHaveCount(1);
-  page.once("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Löschen", exact: true }).click();
   await page.getByRole("button", { name: "Entwurf speichern" }).click();
   await expect(page.locator(".le-message")).toContainText("Entwurf gespeichert");
-  page.once("dialog", (dialog) => { expect(dialog.message()).toContain("hat keine Kategorie oder Layoutkennung"); return dialog.dismiss(); });
+  const declinedPublish = answerConfirms(page, "dismiss", { times: 1 });
   await page.getByRole("button", { name: "Veröffentlichen" }).click();
+  await expect.poll(() => declinedPublish.messages[0]).toContain("hat keine Kategorie oder Layoutkennung");
 });
 
 test("mobile editor keeps the canvas in the first viewport and exposes compact placement controls", async ({ page }) => {
@@ -373,10 +377,11 @@ test("new layout confirms before clearing elements and remains undoable", async 
   await page.goto("/admin/next/editor/?storeId=store-1");
   const layers = page.locator(".le-layers button");
   await expect(layers).toHaveCount(layout.elements.length);
-  page.once("dialog", (dialog) => dialog.dismiss());
+  const declined = answerConfirms(page, "dismiss", { times: 1 });
   await page.getByRole("button", { name: "Neues Layout" }).click();
+  await declined.settled;
   await expect(layers).toHaveCount(layout.elements.length);
-  page.once("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Neues Layout" }).click();
   await expect(page.getByText("Noch keine Elemente")).toBeVisible();
   await expect(page.getByText("Ungespeicherte Änderungen")).toBeVisible();

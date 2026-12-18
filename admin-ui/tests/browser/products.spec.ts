@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { fulfillCreated } from "./support/created";
 import { mockImportSessions } from "./support/importSessions";
+import { answerConfirms } from "./support/confirm";
 
 test("admin product list pages through server results and opens a validated edit", async ({ page }) => {
   const requests: string[] = [];
@@ -304,16 +305,14 @@ test("admin can cancel product deletion or confirm it and sees the empty post-ac
 
   await page.goto("/admin/next/products/");
   await expect(page.getByRole("cell", { name: "Tomaten", exact: true })).toBeVisible();
-  page.once("dialog", (dialog) => {
-    expect(dialog.message()).toContain("Produkt Tomaten (#42) löschen?");
-    void dialog.dismiss();
-  });
+  const declined = answerConfirms(page, "dismiss", { times: 1 });
   await page.getByRole("button", { name: "Weitere Aktionen für Tomaten" }).click();
   await page.getByRole("button", { name: "Löschen" }).click();
+  await expect.poll(() => declined.messages[0]).toContain("Produkt Tomaten (#42) löschen?");
   expect(deleteCalls).toBe(0);
   await expect(page.getByRole("cell", { name: "Tomaten", exact: true })).toBeVisible();
 
-  page.once("dialog", (dialog) => { void dialog.accept(); });
+  answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Weitere Aktionen für Tomaten" }).click();
   await page.getByRole("button", { name: "Löschen" }).click();
   await expect(page.getByText("Produkt Tomaten wurde gelöscht.", { exact: true })).toBeVisible();

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { fulfillCreated } from "./support/created";
+import { answerConfirms } from "./support/confirm";
 
 test("candidate recipe edit reads full detail and preserves image, tags, ingredients and steps", async ({ page }) => {
   const tag = { id: "tag-1", code: "VEGAN", name: "Vegan" };
@@ -111,7 +112,7 @@ test("failed recipe publication reloads the saved content and allows a status re
     detail.status = "PUBLISHED";
     return route.fulfill({ json: detail });
   });
-  page.on("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept");
 
   await page.goto("/admin/next/recipes/");
   await page.getByRole("button", { name: "Bearbeiten" }).click();
@@ -140,7 +141,7 @@ test("partial recipe save during publication keeps input recoverable and does no
   });
   await page.route("**/api/admin/recipes/recipe-1/steps/step-1", (route) => route.fulfill({ status: 503, json: { error: "Unavailable" } }));
   await page.route("**/api/admin/recipes/recipe-1/publish", (route) => { publicationAttempts += 1; return route.fulfill({ json: { ...detail, status: "PUBLISHED" } }); });
-  page.on("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept");
 
   await page.goto("/admin/next/recipes/");
   await page.getByRole("button", { name: "Bearbeiten" }).click();
@@ -285,7 +286,7 @@ test("candidate recipe create and publish preserve saved content and tags", asyn
     if (request.url().includes("/mapping-suggestions?")) return route.fulfill({ json: [{ id: 24, name: "Birne Bio", layoutCode: "310" }] });
     return route.fulfill({ json: { ...savedRecipe, description: createBody?.recipe.description, ingredients: [{ id: "ingredient-new", position: 1, displayName: "Birne", quantityText: "2" }], steps: [{ id: "step-new", position: 1, instruction: "Mischen" }] } });
   });
-  page.on("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept");
 
   await page.goto("/admin/next/recipes/");
   await page.getByRole("button", { name: "Rezept anlegen", exact: true }).click();

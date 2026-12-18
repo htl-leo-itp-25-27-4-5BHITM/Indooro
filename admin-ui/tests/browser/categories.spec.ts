@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { fulfillCreated } from "./support/created";
+import { answerConfirms } from "./support/confirm";
 
 test("category create keeps input after conflict and reloads confirmed list", async ({ page }) => {
   const categories: Array<{ categoryCode: number; categoryName: string }> = [];
@@ -87,8 +88,7 @@ test("category import reports row errors, existing codes and does not call the b
 
 test("category import sends only the valid rows to the bulk endpoint after confirm and reports the count", async ({ page }) => {
   const bodies: unknown[] = [];
-  const dialogs: string[] = [];
-  page.on("dialog", (dialog) => { dialogs.push(dialog.message()); void dialog.accept(); });
+    const dialogs = answerConfirms(page, "accept").messages;
   let listCalls = 0;
   await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "admin-1", username: "admin", role: "admin", scope: null } }));
   await page.route("**/api/categories?size=500", (route) => { listCalls += 1; return route.fulfill({ json: listCalls > 2 ? [{ categoryCode: 310, categoryName: "Obst" }, { categoryCode: 320, categoryName: "Gemüse" }] : [] }); });
@@ -112,7 +112,7 @@ test("category import sends only the valid rows to the bulk endpoint after confi
 
 test("category import declined in the confirm dialog sends nothing", async ({ page }) => {
   let bulkCalls = 0;
-  page.on("dialog", (dialog) => { void dialog.dismiss(); });
+  answerConfirms(page, "dismiss");
   await page.route("**/api/categories/bulk", (route) => { bulkCalls += 1; return route.fulfill({ json: {} }); });
   await openImport(page, []);
   await page.getByLabel("JSON-Array oder NDJSON").fill('[{"categoryCode":310,"categoryName":"Obst"}]');
@@ -123,7 +123,7 @@ test("category import declined in the confirm dialog sends nothing", async ({ pa
 });
 
 test("category import names the rows the server did not save", async ({ page }) => {
-  page.on("dialog", (dialog) => { void dialog.accept(); });
+  answerConfirms(page, "accept");
   await page.route("**/api/categories/bulk", (route) => route.fulfill({ json: { message: "Import requires review", count: 3, saved: 1, failed: 1, unknown: 1, rows: [
     { row: 1, id: "310", status: "saved" }, { row: 2, id: "320", status: "failed", reason: "mapper_parsing_exception" }, { row: 3, id: "330", status: "unknown", reason: "Keine Antwort" }] } }));
   await openImport(page, []);
@@ -136,7 +136,7 @@ test("category import names the rows the server did not save", async ({ page }) 
 });
 
 test("category import shows a server failure as unknown outcome and keeps the input", async ({ page }) => {
-  page.on("dialog", (dialog) => { void dialog.accept(); });
+  answerConfirms(page, "accept");
   await page.route("**/api/categories/bulk", (route) => route.fulfill({ status: 503, json: { message: "Import requires review" } }));
   await openImport(page, []);
   await page.getByLabel("JSON-Array oder NDJSON").fill('[{"categoryCode":310,"categoryName":"A"}]');

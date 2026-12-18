@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { answerConfirms } from "./support/confirm";
 
 test("store detail preserves a failed edit and refreshes after beacon assignment", async ({ page }) => {
   const store = { id: "store-1", storeCode: "LINZ-01", name: "Indooro Linz", street: "Hauptstraße 1", zipCode: "4020", city: "Linz", country: "AT", latitude: null, longitude: null, notes: "Alt", status: "ACTIVE", region: { id: "region-1", code: "AT-OOE", name: "Oberösterreich" }, activeLayout: null };
@@ -150,7 +151,7 @@ test("admin releases an unreleased store for customers and can withdraw it again
       return route.fulfill({ json: store });
     });
   }
-  page.on("dialog", (dialog) => void dialog.accept());
+  answerConfirms(page, "accept");
 
   await page.goto("/admin/next/stores/detail/?storeId=store-1");
   await expect(page.getByText("Nicht freigegeben", { exact: true })).toBeVisible();

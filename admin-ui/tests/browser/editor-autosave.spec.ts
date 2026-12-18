@@ -3,6 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import type { LayoutDocument } from "../../src/editor/model";
 import { fulfillCreatedVersion } from "./support/created";
+import { answerConfirms } from "./support/confirm";
 
 const layout = JSON.parse(readFileSync(new URL("../../src/editor/fixtures/store-layout.json", import.meta.url), "utf8")) as LayoutDocument;
 const KEY = "indooro.admin.editor.draft.v1:store:store-1";
@@ -214,7 +215,7 @@ test("leaving with confirmed discard removes the record", async ({ page }) => {
   await page.goto(EDITOR);
   await moveShelf(page);
   await expect.poll(() => storedShelfX(page), { timeout: 6000 }).toBe(10);
-  page.on("dialog", (dialog) => void dialog.accept());
+  answerConfirms(page, "accept");
   await page.getByRole("button", { name: "Zurück" }).click();
   await page.waitForURL("**/stores/detail/**");
   expect(await stored(page)).toBeNull();

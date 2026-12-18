@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { DRAFT_KEY_PREFIX } from "../../src/editor/localDraft";
 import type { LayoutDocument } from "../../src/editor/model";
 import { fulfillCreatedVersion } from "./support/created";
+import { answerConfirms } from "./support/confirm";
 
 // EP-85: the layout editor opens read-only for roles that cannot write. Mocked API, store-1 scope.
 const fixture = JSON.parse(readFileSync(new URL("../../src/editor/fixtures/store-layout.json", import.meta.url), "utf8")) as LayoutDocument;
@@ -73,8 +74,7 @@ test.describe("Layout-Editor read-only for store-viewer", () => {
 
   test("drag, Delete, arrows, Ctrl+Z and Ctrl+D leave the layout unchanged", async ({ page }) => {
     await open(page, "store-viewer");
-    const dialogs: string[] = [];
-    page.on("dialog", (dialog) => { dialogs.push(dialog.message()); void dialog.dismiss(); });
+        const dialogs = answerConfirms(page, "dismiss").messages;
     const before = await exportJson(page);
     const shelf = await selectedShelf(page);
     const box = (await shelf.boundingBox())!;
