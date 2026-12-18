@@ -12,7 +12,7 @@ export type ApiErrorKind =
 export type FieldErrors = Record<string, string[]>;
 
 /** Shown when the API redirects to the login page instead of answering. */
-export const SESSION_REDIRECT_MESSAGE = "Sitzung abgelaufen. Bitte neu anmelden.";
+export const SESSION_REDIRECT_MESSAGE = "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich neu an.";
 
 export class ApiClientError extends Error {
   constructor(
@@ -97,10 +97,10 @@ function isAbortError(error: unknown): boolean {
 
 function statusError(status: number, payload: unknown): ApiClientError {
   if (status === 401) {
-    return new ApiClientError("unauthorized", status, "Sitzung abgelaufen. Bitte erneut anmelden.");
+    return new ApiClientError("unauthorized", status, "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.");
   }
   if (status === 403) {
-    return new ApiClientError("forbidden", status, "Für diese Aktion fehlen die Berechtigungen.");
+    return new ApiClientError("forbidden", status, "Für diese Aktion fehlt Ihnen die Berechtigung.");
   }
   if (status === 404) {
     return new ApiClientError("server", status, "Die angefragten Daten wurden nicht gefunden.");
@@ -112,7 +112,7 @@ function statusError(status: number, payload: unknown): ApiClientError {
     return new ApiClientError(
       "validation",
       status,
-      messageFrom(payload) ?? "Bitte die Eingaben prüfen.",
+      messageFrom(payload) ?? "Bitte prüfen Sie die Eingaben.",
       fieldErrorsFrom(payload),
       undefined,
       undefined,
@@ -120,7 +120,7 @@ function statusError(status: number, payload: unknown): ApiClientError {
       payload
     );
   }
-  return new ApiClientError("server", status, status >= 500 ? "Serverfehler. Bitte später erneut versuchen." : messageFrom(payload) ?? "Anfrage fehlgeschlagen.");
+  return new ApiClientError("server", status, status >= 500 ? "Der Server hat einen Fehler gemeldet. Bitte versuchen Sie es in einigen Minuten erneut." : messageFrom(payload) ?? "Anfrage fehlgeschlagen.");
 }
 
 function errorForStatus(status: number, payload: unknown): ApiClientError {
@@ -164,7 +164,7 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
       });
     } catch (error) {
       if (isAbortError(error)) throw error;
-      throw new ApiClientError("network", null, "Verbindung fehlgeschlagen. Bitte erneut versuchen.", {}, error);
+      throw new ApiClientError("network", null, "Die Verbindung zum Server ist fehlgeschlagen. Bitte versuchen Sie es erneut.", {}, error);
     }
 
     if (response.type === "opaqueredirect" || [301, 302, 303, 307, 308].includes(response.status)) {
@@ -189,7 +189,7 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
         payload = JSON.parse(text) as unknown;
       } catch (error) {
         if (response.ok) {
-          throw new ApiClientError("invalid-response", response.status, "Ungültige Serverantwort.", {}, error);
+          throw new ApiClientError("invalid-response", response.status, "Der Server hat eine ungültige Antwort geschickt.", {}, error);
         }
       }
     }
@@ -200,7 +200,7 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
       throw errorForStatus(response.status, payload);
     }
     if (text && !isJson) {
-      throw new ApiClientError("invalid-response", response.status, "Unerwartete Serverantwort.");
+      throw new ApiClientError("invalid-response", response.status, "Der Server hat eine unerwartete Antwort geschickt.");
     }
     return { payload: payload as T, response };
   }

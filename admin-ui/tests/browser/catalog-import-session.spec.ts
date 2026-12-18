@@ -127,7 +127,7 @@ test("a forbidden store shows the access message and writes nothing", async ({ p
   await openImport(page);
   await upload(page);
   await page.getByRole("button", { name: "Mit Markt abgleichen" }).click();
-  await expect(page.getByRole("alert")).toContainText("Für diese Aktion fehlen die Berechtigungen.");
+  await expect(page.getByRole("alert")).toContainText("Für diese Aktion fehlt Ihnen die Berechtigung.");
   expect(sessions.calls.filter((call) => call.path.endsWith("/apply"))).toHaveLength(0);
 });
 

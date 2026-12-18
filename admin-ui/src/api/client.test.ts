@@ -219,7 +219,7 @@ test("an unknown code or an old body keeps the backend text, violations still gi
   });
   await assert.rejects(violations.get("/api/x"), (error: unknown) => {
     assert.ok(error instanceof ApiClientError);
-    assert.equal(error.message, "Bitte die Eingaben prüfen.");
+    assert.equal(error.message, "Bitte prüfen Sie die Eingaben.");
     assert.deepEqual(error.fieldErrors, { name: ["darf nicht leer sein"] });
     return true;
   });

@@ -111,7 +111,7 @@ test("a 503 keeps the batch unknown and the retry resends it with the same key a
   let attempt = 0;
   const { api, calls } = fakePost(async () => {
     attempt += 1;
-    if (attempt === 1) throw new ApiClientError("server", 503, "Serverfehler. Bitte später erneut versuchen.");
+    if (attempt === 1) throw new ApiClientError("server", 503, "Der Server hat einen Fehler gemeldet. Bitte versuchen Sie es in einigen Minuten erneut.");
     return okBody(3);
   });
   const deps = bulkRunnerDeps(api, () => "import-key-1");
@@ -143,10 +143,10 @@ test("a 409 on the first batch aborts the run, shows its message and leaves the 
 });
 
 test("a 403 without a body uses the access message and stops the run", async () => {
-  const { api, calls } = fakePost(async () => { throw new ApiClientError("forbidden", 403, "Für diese Aktion fehlen die Berechtigungen."); });
+  const { api, calls } = fakePost(async () => { throw new ApiClientError("forbidden", 403, "Für diese Aktion fehlt Ihnen die Berechtigung."); });
   const state = await runCatalogImport(products(2), bulkRunnerDeps(api, () => "k"), { storeCode: "LINZ-01" });
   assert.equal(calls.length, 1);
-  assert.equal(importProgress(state).abortMessage, "Für diese Aktion fehlen die Berechtigungen.");
+  assert.equal(importProgress(state).abortMessage, "Für diese Aktion fehlt Ihnen die Berechtigung.");
   assert.equal(importProgress(state).notSent, 0);
 });
 

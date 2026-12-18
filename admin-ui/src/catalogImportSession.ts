@@ -146,7 +146,7 @@ const CODE_TEXT: Record<string, string> = {
   SESSION_EXPIRED: "Die Vorschau ist abgelaufen. Bitte die Datei erneut abgleichen.",
   NO_ACTIVE_LAYOUT: "Der Markt hat kein aktives Layout. Zuerst ein Layout veröffentlichen.",
   CATALOG_TOO_LARGE: "Der Markt hat mehr als 10.000 Produkte. Der Abgleich ist nicht möglich.",
-  STORE_LOCKED: "Das Sortiment wird gerade geändert. Bitte in einem Moment erneut versuchen.",
+  STORE_LOCKED: "Das Sortiment wird gerade geändert. Bitte versuchen Sie es in einem Moment erneut.",
   APPLY_IN_PROGRESS: "Für diesen Markt läuft bereits ein Import.",
   CONFIRMATION_MISMATCH: "Die Bestätigung passt nicht zur Vorschau. Bitte die Seite neu laden.",
   REJECTED_ROWS_PRESENT: "Es gibt abgelehnte Zeilen. Bitte beheben oder „Abgelehnte überspringen“ wählen.",

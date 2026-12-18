@@ -30,7 +30,7 @@ const MAX_STORE_PAGES = 20;
 
 function friendlyError(error: unknown): string {
   if (error instanceof ApiClientError) return describeError(error);
-  return "Die Anfrage ist fehlgeschlagen. Bitte erneut versuchen.";
+  return "Die Anfrage ist fehlgeschlagen. Bitte versuchen Sie es erneut.";
 }
 
 function isAbort(error: unknown): boolean {

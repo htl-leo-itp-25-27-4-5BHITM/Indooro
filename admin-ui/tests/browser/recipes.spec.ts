@@ -232,7 +232,7 @@ test("candidate recipe list exposes empty and load-error states with keyboard re
   });
 
   await page.goto("/admin/next/recipes/");
-  await expect(page.getByRole("alert")).toContainText("Serverfehler. Bitte später erneut versuchen.");
+  await expect(page.getByRole("alert")).toContainText("Der Server hat einen Fehler gemeldet. Bitte versuchen Sie es in einigen Minuten erneut.");
   await page.getByRole("button", { name: "Erneut versuchen" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByText("Noch keine Rezepte vorhanden.")).toBeVisible();

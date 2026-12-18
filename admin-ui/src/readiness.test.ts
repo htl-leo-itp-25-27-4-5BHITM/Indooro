@@ -122,7 +122,7 @@ test("error states map forbidden and unauthorized responses to clear German text
     kind: "forbidden", title: "Zugriff verweigert", message: "Kein Zugriff auf diesen Markt."
   });
   assert.equal(describeReadinessError(new ApiClientError("unauthorized", 401, "x")).kind, "unauthorized");
-  assert.equal(describeReadinessError(new ApiClientError("server", 500, "Serverfehler. Bitte später erneut versuchen.")).kind, "retryable");
+  assert.equal(describeReadinessError(new ApiClientError("server", 500, "Der Server hat einen Fehler gemeldet. Bitte versuchen Sie es in einigen Minuten erneut.")).kind, "retryable");
   assert.equal(describeReadinessError(new TypeError("boom")).message, "Die Prüfung konnte nicht geladen werden.");
 });
 

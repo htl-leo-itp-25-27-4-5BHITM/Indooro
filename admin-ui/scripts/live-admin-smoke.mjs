@@ -732,7 +732,7 @@ try {
     ? route.fulfill({ status: 503, json: { error: "Injected editor save failure" } }) : route.continue();
   await manager.route(`**/api/stores/${store.id}/layout/versions`, failEditorSave);
   await manager.getByRole("button", { name: "Entwurf speichern" }).click();
-  await manager.getByRole("status").getByText("Serverfehler. Bitte später erneut versuchen.").waitFor();
+  await manager.getByRole("status").getByText("Der Server hat einen Fehler gemeldet. Bitte versuchen Sie es in einigen Minuten erneut.").waitFor();
   assert.ok((await manager.locator(".le-save-indicator").textContent()).includes("Ungespeicherte Änderungen"), "failed save preserves dirty editor state");
   assert.equal((await currentLayout(store.id)).layoutId, draft.layoutId, "failed save preserves public layout");
   await manager.unroute(`**/api/stores/${store.id}/layout/versions`, failEditorSave);
@@ -749,7 +749,7 @@ try {
   await manager.route(`**/api/stores/${store.id}/layout/versions/*/activate`, failEditorPublish);
   manager.once("dialog", (dialog) => void dialog.accept());
   await manager.getByRole("button", { name: "Veröffentlichen", exact: true }).click();
-  await manager.getByRole("status").getByText("Serverfehler. Bitte später erneut versuchen.").waitFor();
+  await manager.getByRole("status").getByText("Der Server hat einen Fehler gemeldet. Bitte versuchen Sie es in einigen Minuten erneut.").waitFor();
   assert.equal((await currentLayout(store.id)).layoutId, draft.layoutId, "failed activation preserves public layout");
   await manager.unroute(`**/api/stores/${store.id}/layout/versions/*/activate`, failEditorPublish);
   manager.once("dialog", (dialog) => void dialog.accept());
@@ -817,7 +817,7 @@ try {
   await admin.route("**/api/layout/current", failGlobalPublish);
   admin.once("dialog", (dialog) => void dialog.accept());
   await admin.getByRole("button", { name: "Global veröffentlichen" }).click();
-  await admin.getByRole("status").getByText("Serverfehler. Bitte später erneut versuchen.").waitFor();
+  await admin.getByRole("status").getByText("Der Server hat einen Fehler gemeldet. Bitte versuchen Sie es in einigen Minuten erneut.").waitFor();
   assert.ok((await admin.locator(".le-save-indicator").textContent()).includes("Ungespeicherte Änderungen"), "failed global publish retains editor input");
   await admin.unroute("**/api/layout/current", failGlobalPublish);
   assert.equal(expectOk(await api(admin, "GET", "/api/layout/current"), "global layout after failed publish").layoutId, globalBefore.layoutId);

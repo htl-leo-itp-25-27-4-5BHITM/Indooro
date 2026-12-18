@@ -196,7 +196,7 @@ export function assignNotice(result: BulkAssignResult, storeName: string): strin
 }
 
 function errorMessage(error: unknown): string {
-  return describeError(error, "Die Anfrage ist fehlgeschlagen. Bitte erneut versuchen.");
+  return describeError(error, "Die Anfrage ist fehlgeschlagen. Bitte versuchen Sie es erneut.");
 }
 
 function statusLabel(beacon: Beacon): string {

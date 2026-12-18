@@ -54,7 +54,7 @@ test("nothing to write disables apply", () => {
 test("server error codes are translated, unknown ones keep the server text", () => {
   assert.match(sessionErrorText(new ApiClientError("conflict", 409, "SESSION_STALE: Neue Vorschau erstellen.")), /seit der Vorschau geändert/);
   assert.equal(sessionErrorText(new ApiClientError("validation", 422, "FOO_BAR: Eigener Text.")), "Eigener Text.");
-  assert.equal(sessionErrorText(new ApiClientError("forbidden", 403, "Für diese Aktion fehlen die Berechtigungen.")), "Für diese Aktion fehlen die Berechtigungen.");
+  assert.equal(sessionErrorText(new ApiClientError("forbidden", 403, "Für diese Aktion fehlt Ihnen die Berechtigung.")), "Für diese Aktion fehlt Ihnen die Berechtigung.");
   assert.equal(sessionErrorText(new Error("kaputt")), "kaputt");
 });
 

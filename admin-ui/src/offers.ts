@@ -143,7 +143,7 @@ export function describeOfferError(error: unknown): string {
     if (error.code && Object.hasOwn(REASON_TEXT, error.code)) return REASON_TEXT[error.code];
     if (error.kind === "forbidden") return "Für diesen Markt fehlt die Berechtigung.";
     if (error.kind === "unauthorized") return describeError(error);
-    if (error.kind === "network") return "Verbindung fehlgeschlagen. Bitte erneut versuchen.";
+    if (error.kind === "network") return "Die Verbindung zum Server ist fehlgeschlagen. Bitte versuchen Sie es erneut.";
     return error.message;
   }
   return "Das Angebot konnte nicht gespeichert werden.";

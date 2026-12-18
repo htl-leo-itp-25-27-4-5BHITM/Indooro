@@ -60,7 +60,7 @@ function draftFromRegion(region: Region): RegionDraft {
 
 function friendlyError(error: unknown): string {
   if (error instanceof ApiClientError) return describeError(error);
-  return "Die Anfrage ist fehlgeschlagen. Bitte erneut versuchen.";
+  return "Die Anfrage ist fehlgeschlagen. Bitte versuchen Sie es erneut.";
 }
 
 export function RegionsPage({ api, user }: { api: ApiClient; user: CurrentUser }) {

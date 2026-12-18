@@ -188,7 +188,7 @@ test("save failure is announced, retains edits, and announces a successful retry
   const shopName = page.getByLabel("Filialname");
   await shopName.fill("Linz Test geändert");
   await page.getByRole("button", { name: "Entwurf speichern" }).click();
-  await expect(page.locator(".le-message")).toHaveText("Serverfehler. Bitte später erneut versuchen.");
+  await expect(page.locator(".le-message")).toHaveText("Der Server hat einen Fehler gemeldet. Bitte versuchen Sie es in einigen Minuten erneut.");
   await expect(page.locator(".le-message")).toHaveAttribute("role", "status");
   await expect(page.getByRole("button", { name: "Entwurf speichern" })).toBeFocused();
   await expect(shopName).toHaveValue("Linz Test geändert");

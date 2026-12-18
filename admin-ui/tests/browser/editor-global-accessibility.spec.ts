@@ -44,7 +44,7 @@ test("global publication is keyboard-confirmed, recoverable, and public only aft
 
   answerConfirms(page, "accept", { times: 1 });
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("status")).toHaveText("Serverfehler. Bitte später erneut versuchen.");
+  await expect(page.getByRole("status")).toHaveText("Der Server hat einen Fehler gemeldet. Bitte versuchen Sie es in einigen Minuten erneut.");
   await expect(publish).toBeFocused();
   await expect(name).toHaveValue("Keyboard-Veröffentlichung");
   await expect(page.getByText("Ungespeicherte Änderungen")).toBeVisible();

@@ -74,7 +74,7 @@ test("product search submits with the keyboard and list failures can be retried"
   });
 
   await page.goto("/admin/next/products/");
-  await expect(page.getByRole("alert")).toContainText("Serverfehler. Bitte später erneut versuchen.");
+  await expect(page.getByRole("alert")).toContainText("Der Server hat einen Fehler gemeldet. Bitte versuchen Sie es in einigen Minuten erneut.");
   await page.getByRole("button", { name: "Erneut versuchen" }).click();
   await expect(page.getByText("Der Produktkatalog ist leer.")).toBeVisible();
   expect(listCalls).toBe(2);

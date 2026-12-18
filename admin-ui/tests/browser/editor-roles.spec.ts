@@ -198,7 +198,7 @@ for (const profile of profiles) {
       await name.fill("Verweigert");
       await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
 
-      await expect(page.locator(".le-message")).toHaveText("Für diese Aktion fehlen die Berechtigungen.");
+      await expect(page.locator(".le-message")).toHaveText("Für diese Aktion fehlt Ihnen die Berechtigung.");
       await expect(page.getByText("Ungespeicherte Änderungen")).toBeVisible();
       await expect(name).toHaveValue("Verweigert");
       await expect(page.getByRole("button", { name: "Veröffentlichen", exact: true })).toBeDisabled();

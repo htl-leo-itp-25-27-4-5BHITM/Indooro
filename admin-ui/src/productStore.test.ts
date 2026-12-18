@@ -96,7 +96,7 @@ test("rejects incomplete store responses instead of silently showing no stores",
 });
 
 test("store errors use safe German messages without exposing response payloads", () => {
-  assert.equal(productErrorMessage(new ApiClientError("forbidden", 403, "Für diese Aktion fehlen die Berechtigungen.")), "Kein Zugriff auf diesen Markt.");
+  assert.equal(productErrorMessage(new ApiClientError("forbidden", 403, "Für diese Aktion fehlt Ihnen die Berechtigung.")), "Kein Zugriff auf diesen Markt.");
   assert.equal(productErrorMessage(new ApiClientError("validation", 400, "storeCode ist ungültig.")), "storeCode ist ungültig.");
   assert.equal(productErrorMessage("boom", "Fallback"), "Fallback");
   assert.equal(productErrorMessage(new Error("secret stack trace"), "Fallback"), "Fallback");
