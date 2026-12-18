@@ -17,3 +17,8 @@
 .store-detail-page .detail-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ind-space-0-5rem) var(--ind-space-0-75rem); }
 .store-detail-page .detail-facts .facts-wide { grid-column: 1 / -1; }
 .store-detail-page .page-section > p { margin: 0; }
+.store-detail-page .beacon-more { justify-self: start; min-height: 36px; }
+.store-detail-page .release-warning { margin: 0; padding: var(--ind-space-0-5rem) var(--ind-space-0-75rem); border: 1px solid var(--warning-border); border-radius: var(--ind-radius-0-5rem); background: var(--warning-surface); color: var(--warning-text); }
+.store-detail-page .release-warning strong { display: block; }
+.store-detail-page .button.warning { border-color: var(--warning-border); color: var(--warning-text); }
+.store-detail-page .page-split-side .detail-list li { flex-wrap: wrap; }
