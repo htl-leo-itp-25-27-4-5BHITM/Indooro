@@ -1,4 +1,4 @@
-import { describeError, ErrorState, LoadingState } from "./PageState";
+import { describeError, ErrorState, formatNumber, LoadingState } from "./PageState";
 import { useEffect, useState } from "react";
 import { DataTable } from "./DataTable";
 import type { ApiClient } from "./api/client";
@@ -81,7 +81,7 @@ export function StoresPage({ api, user }: { api: ApiClient; user: CurrentUser })
   const totalPages = page ? Math.ceil(page.totalElements / Math.max(1, page.size)) : 0;
   const pageLink = (next: number) => `/admin/next/stores/${storeQueryString({ ...query, page: next }) ? `?${storeQueryString({ ...query, page: next })}` : ""}`;
   return <div className="page stores-page">
-    <PageHeader title="Stores" meta={page && !error ? `${page.totalElements} Stores` : undefined}
+    <PageHeader title="Stores" meta={page && !error ? `${formatNumber(page.totalElements)} ${page.totalElements === 1 ? "Store" : "Stores"}` : undefined}
       actions={!isStoreScoped(user.role) ? <a className="button primary" href="/admin/next/stores/new/">Store anlegen</a> : undefined} />
     <FilterBar label="Store-Filter" action="/admin/next/stores/" method="get" actions={<button className="button primary" type="submit">Anwenden</button>}>
       <FilterField label="Suche" size="wide"><input type="search" name="query" defaultValue={query.query} placeholder="Name, Code oder Ort" /></FilterField>
@@ -95,8 +95,8 @@ export function StoresPage({ api, user }: { api: ApiClient; user: CurrentUser })
     {page && !error && <section className="store-results" aria-label="Store-Ergebnisse">
       {page.content.length === 0 ? (query.query || query.regionId || query.layout || query.status !== "ACTIVE"
         ? <EmptyState action={<a className="button" href="/admin/next/stores/">Filter zurücksetzen</a>}>Keine Stores passen zu den Filtern.</EmptyState>
-        : <EmptyState action={!isStoreScoped(user.role) ? <a className="button primary" href="/admin/next/stores/new/">Ersten Store anlegen</a> : undefined}>Noch keine Stores vorhanden.</EmptyState>) : <DataTable label="Store-Tabelle"><thead><tr><th>Store</th><th className="col-low">Region</th><th className="col-mid">Ort</th><th className="col-mid">Beacons</th><th>Layout</th><th>Aktionen</th></tr></thead><tbody>{page.content.map((store) => <tr key={store.id}>
-        <td><strong>{store.name}</strong><small className="cell-code">{store.storeCode}</small></td><td className="col-low">{store.region?.name ?? "–"}</td><td className="col-mid">{store.city || "–"}</td><td className="col-mid">{store.activeBeaconCount}</td><td><span className={`status-pill ${store.hasActiveLayout ? "ready" : "missing"}`}>{store.hasActiveLayout ? "Aktiv" : "Fehlt"}</span></td><td><RowActions primary={<a href={`/admin/next/stores/detail/?storeId=${encodeURIComponent(store.id)}`}>Details</a>} menuLabel={`Weitere Aktionen für ${store.name}`} menu={() => <>
+        : <EmptyState action={!isStoreScoped(user.role) ? <a className="button primary" href="/admin/next/stores/new/">Ersten Store anlegen</a> : undefined}>Noch keine Stores vorhanden.</EmptyState>) : <DataTable label="Store-Tabelle"><thead><tr><th>Store</th><th className="col-low">Region</th><th className="col-mid">Ort</th><th className="col-mid cell-num">Beacons</th><th>Layout</th><th>Aktionen</th></tr></thead><tbody>{page.content.map((store) => <tr key={store.id}>
+        <td><strong>{store.name}</strong><small className="cell-code">{store.storeCode}</small></td><td className="col-low">{store.region?.name ?? "–"}</td><td className="col-mid">{store.city || "–"}</td><td className="col-mid cell-num">{formatNumber(store.activeBeaconCount)}</td><td><span className={`status-pill ${store.hasActiveLayout ? "ready" : "missing"}`}>{store.hasActiveLayout ? "Aktiv" : "Fehlt"}</span></td><td><RowActions primary={<a href={`/admin/next/stores/detail/?storeId=${encodeURIComponent(store.id)}`}>Details</a>} menuLabel={`Weitere Aktionen für ${store.name}`} menu={() => <>
           {store.status === "ACTIVE" && <a href={`/admin/next/stores/detail/?storeId=${encodeURIComponent(store.id)}&edit=1`}>Bearbeiten</a>}
           <a href={`/admin/next/editor/?storeId=${encodeURIComponent(store.id)}`}>Editor</a>
         </>} /></td>

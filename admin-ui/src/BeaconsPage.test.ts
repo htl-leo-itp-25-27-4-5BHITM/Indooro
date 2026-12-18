@@ -67,7 +67,7 @@ test("bulk review identifies row, duplicate code, and shared identity errors bef
   assert.match(parsed.rows[1].error, /Code kommt/);
   assert.match(parsed.rows[2].error, /mehrfach/);
   assert.match(parsed.rows[3].error, /Minor muss/);
-  assert.match(parsed.rows[4].error, /Beacon-Code ist erforderlich/);
+  assert.match(parsed.rows[4].error, /Bitte einen Beacon-Code eingeben/);
 });
 
 test("bulk review validates paired Major/Minor values and malformed UUID", () => {

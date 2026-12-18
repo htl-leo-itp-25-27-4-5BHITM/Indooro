@@ -44,7 +44,7 @@ test("print sheet without anchors explains how to create them", async ({ page })
   await mockStore(page, (route) => route.fulfill({ json: layoutWith([]) }));
   await page.goto("/admin/next/stores/anchors/?storeId=store-anchor");
 
-  await expect(page.getByRole("status")).toContainText("Keine QR-Anker im aktiven Layout. Im Editor mit dem Werkzeug „QR-Anker“ anlegen.");
+  await expect(page.getByRole("status")).toContainText("Das aktive Layout hat noch keine QR-Anker. Legen Sie im Editor mit dem Werkzeug „QR-Anker“ welche an.");
   await expect(page.locator(".anchor-sheet")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Drucken" })).toHaveCount(0);
 });

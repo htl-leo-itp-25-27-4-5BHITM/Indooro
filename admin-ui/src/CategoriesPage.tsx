@@ -5,8 +5,8 @@ import { RowActions } from "./RowActions";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { DataTable } from "./DataTable";
 import { ApiClientError, type ApiClient } from "./api/client";
-import { CatalogImportPanel } from "./CatalogImport";
 import { EmptyState } from "./EmptyState";
+import { CatalogImportPanel } from "./CatalogImport";
 
 interface Category { categoryCode: number; categoryName: string }
 
@@ -71,7 +71,7 @@ export function CategoriesPage({ api }: { api: ApiClient }) {
     {categories && !error && <section className="page-section" aria-labelledby="category-list-title"><div className="page-section-heading"><h2 id="category-list-title">Kategorieliste</h2><span className="section-count">{formatNumber(visible.length)} sichtbar</span></div>
       {categories.length >= 500 && <p className="limit-notice" role="status">Die API liefert höchstens 500 Kategorien. Weitere Einträge sind hier nicht sichtbar.</p>}
       <FilterBar label="Kategoriefilter" onSubmit={(event) => event.preventDefault()}><FilterField label="Suche" size="wide"><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Code oder Name" /></FilterField></FilterBar>
-      {visible.length === 0 ? <EmptyState action={categories.length === 0 && selected === false ? <button className="primary" type="button" onClick={() => open(null)}>Erste Kategorie anlegen</button> : <button className="primary" type="button" onClick={() => setQuery("")}>Suche zurücksetzen</button>}>{categories.length === 0 ? "Es gibt noch keine Kategorien." : "Keine Kategorie passt zur Suche."}</EmptyState> : <DataTable label="Kategorien-Tabelle"><thead><tr><th className="cell-num">Code</th><th>Name</th><th>Aktionen</th></tr></thead><tbody>{visible.map((item) => <tr key={item.categoryCode}><td className="cell-num"><code>{item.categoryCode}</code></td><td>{item.categoryName}</td><td><RowActions primary={<button type="button" onClick={() => open(item)}>Bearbeiten</button>} /></td></tr>)}</tbody></DataTable>}
+      {visible.length === 0 ? <EmptyState action={categories.length === 0 && selected === false ? <button className="primary" type="button" onClick={() => open(null)}>Erste Kategorie anlegen</button> : <button className="primary" type="button" onClick={() => setQuery("")}>Suche zurücksetzen</button>}>{categories.length === 0 ? "Es gibt noch keine Kategorien." : "Keine Kategorie passt zur Suche."}</EmptyState> : <DataTable label="Kategorien-Tabelle"><thead><tr><th>Code</th><th>Name</th><th>Aktionen</th></tr></thead><tbody>{visible.map((item) => <tr key={item.categoryCode}><td><code>{item.categoryCode}</code></td><td>{item.categoryName}</td><td><RowActions primary={<button type="button" onClick={() => open(item)}>Bearbeiten</button>} /></td></tr>)}</tbody></DataTable>}
     </section>}
     <CatalogImportPanel kind="category" api={api} onImported={() => setRevision((value) => value + 1)} />
   </div>;

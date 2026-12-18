@@ -1,10 +1,10 @@
 import { describeError, ErrorState, formatEuro, formatNumber, LoadingState } from "./PageState";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent, type InputHTMLAttributes } from "react";
 import { DataTable } from "./DataTable";
-import { ApiClientError, type ApiClient } from "./api/client";
-import { fetchStoreReadiness } from "./api/readiness";
 import { ProductCsvImport } from "./ProductCsvImport";
 import { BelegplanImportPanel } from "./BelegplanImportPanel";
+import { ApiClientError, type ApiClient } from "./api/client";
+import { fetchStoreReadiness } from "./api/readiness";
 import {
   accessibleStores,
   deleteProductPath,
@@ -505,7 +505,7 @@ export function ProductsPage({ api, user }: { api: ApiClient; user: CurrentUser 
     {selectedStore && loading && <LoadingState>Produkte werden geladen …</LoadingState>}
     {!loading && !loadError && pageData && <section className="page-section" aria-labelledby="product-list-title">
       <div className="page-section-heading"><h2 id="product-list-title">{formatNumber(pageData.totalElements)} {pageData.totalElements === 1 ? "Produkt" : "Produkte"}</h2></div>
-      {!pageData.content.length ? <EmptyState action={!filters.q && !filters.readiness && editor === false ? (controls.edit ? <button type="button" className="primary" onClick={() => startEdit(null)}>Erstes Produkt anlegen</button> : undefined) : <a className="button primary" href={`/admin/next/products/?storeId=${encodeURIComponent(selectedStore?.id ?? "")}`}>Filter zurücksetzen</a>}>{filters.q || filters.readiness ? "Keine Produkte passen zu Suche oder Filter." : "Dieser Store hat noch keine Produkte. Legen Sie das erste an oder importieren Sie eine CSV-Datei."}</EmptyState> : <DataTable label="Produkt-Tabelle"><thead><tr><th className="col-mid">ID</th><th>Produkt</th><th className="col-xwide">Schlüssel</th><th>Preis</th><th className="col-low">Kategorie</th><th>Regalposition</th><th className="col-xwide">Store</th><th>Auffindbarkeit</th><th className="col-low">Verfügbarkeit</th>{controls.edit && <th>Aktionen</th>}</tr></thead><tbody>{pageData.content.map((product) => {
+      {!pageData.content.length ? <EmptyState action={!filters.q && !filters.readiness && editor === false ? (controls.edit ? <button type="button" className="primary" onClick={() => startEdit(null)}>Erstes Produkt anlegen</button> : undefined) : <a className="button primary" href={`/admin/next/products/?storeId=${encodeURIComponent(selectedStore?.id ?? "")}`}>Filter zurücksetzen</a>}>{filters.q || filters.readiness ? "Keine Produkte passen zu Suche oder Filter." : "Dieser Store hat noch keine Produkte. Legen Sie das erste an oder importieren Sie eine CSV-Datei."}</EmptyState> : <DataTable label="Produkt-Tabelle"><thead><tr><th className="col-mid">ID</th><th>Produkt</th><th className="col-xwide">Schlüssel</th><th className="cell-num">Preis</th><th className="col-low">Kategorie</th><th>Regalposition</th><th className="col-xwide">Store</th><th>Auffindbarkeit</th><th className="col-low">Verfügbarkeit</th>{controls.edit && <th>Aktionen</th>}</tr></thead><tbody>{pageData.content.map((product) => {
         const readiness = productReadiness(product, categories, noShelfIds);
         return <tr key={product.id}><td className="col-mid">{product.id}</td><td className="cell-name"><strong>{product.name}</strong></td><td className="col-xwide cell-code">{product.productKey ? <code>{displayProductKey(product.productKey)}</code> : "–"}</td><td className="cell-num">{formatEuro(product.price == null ? null : Number(product.price))}</td>
           <td className="col-low">{readiness.categoryName}</td><td><code>{product.layoutCode || "–"}</code>{readiness.ready && <small className="cell-detail">{readiness.detail}</small>}</td><td className="col-xwide cell-code">{product.storeCode || product.storeId || "Global"}</td>
