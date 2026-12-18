@@ -24,7 +24,7 @@ test("store detail preserves a failed edit and refreshes after beacon assignment
   await expect(page.getByRole("heading", { name: "Indooro Linz" })).toBeVisible();
   await expect(page.getByText("Noch kein aktives Layout")).toBeVisible();
   await expect(page.getByText(/Erstellt am/)).toBeVisible();
-  await expect(page.getByText(/STORE · UPDATED · Admin/)).toBeVisible();
+  await expect(page.getByText(/Store · UPDATED · Admin/)).toBeVisible();
   await page.getByRole("button", { name: "Bearbeiten" }).click();
   await page.getByRole("textbox", { name: "Name", exact: true }).fill("Indooro Linz Mitte");
   await page.getByRole("button", { name: "Speichern" }).click();
