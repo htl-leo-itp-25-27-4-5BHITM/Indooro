@@ -303,7 +303,7 @@ test("pointer gestures move, resize, rotate and undo a shelf without losing meta
   await mockEditor(page, "DRAFT", []);
   await page.goto("/admin/next/editor/?storeId=store-1");
   await page.locator(".le-layers button").filter({ hasText: "Obst & Gemüse" }).click();
-  const shelf = page.locator('.le-canvas rect[stroke="#123f40"]');
+  const shelf = page.locator('.le-canvas rect.le-active');
   const start = await shelf.boundingBox();
   expect(start).not.toBeNull();
   const unit = start!.width / 4;

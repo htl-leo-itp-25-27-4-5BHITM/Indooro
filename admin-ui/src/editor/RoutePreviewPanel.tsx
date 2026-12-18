@@ -88,7 +88,7 @@ export function RoutePreviewLayer({ result }: { result: RoutePreviewResult | nul
   const start = result.start?.ok ? result.start.cell : null;
   const end = result.end?.ok ? result.end.cell : null;
   return <g className="le-route-layer" pointerEvents="none" aria-hidden="true">
-    {result.unreachable.map((item, index) => { const box = unreachableMarkerBox(item.bounds); return <rect key={index} className="le-route-unreachable-box" {...box} fill="none" stroke="#7a1d22" strokeWidth={0.12} strokeDasharray="0.3 0.2" />; })}
+    {result.unreachable.map((item, index) => { const box = unreachableMarkerBox(item.bounds); return <rect key={index} className="le-route-unreachable-box le-overlay-danger" {...box} fill="none" strokeWidth={0.12} strokeDasharray="0.3 0.2" />; })}
     {route?.status === "route" && <>
       <polyline points={pathPoints(route.cells)} fill="none" stroke="#fff" strokeWidth={0.34} strokeLinejoin="round" strokeLinecap="round" />
       <polyline className="le-route-path" points={pathPoints(route.cells)} fill="none" stroke="#0b5cad" strokeWidth={0.18} strokeLinejoin="round" strokeLinecap="round" />
