@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { fulfillCreatedVersion } from "./support/created";
+import { answerConfirms } from "./support/confirm";
 
 type Json = Record<string, unknown>;
 
@@ -182,7 +183,7 @@ test.describe("Filial-Editor Zustände", () => {
     await mockStore(page, {}, control);
 
     await page.goto("/admin/next/editor/?storeId=store-1");
-    const name = page.getByRole("textbox", { name: "Filialname" });
+    const name = page.getByRole("textbox", { name: "Store-Name" });
     await name.fill("Konflikt Linz");
     await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
     await expect(page.locator(".le-message")).toHaveText("Das Layout wurde inzwischen von jemand anderem geändert. Bitte neu laden.");
@@ -198,7 +199,7 @@ test.describe("Filial-Editor Zustände", () => {
     await mockStore(page, {}, control);
 
     await page.goto("/admin/next/editor/?storeId=store-1");
-    await expect(page.getByRole("alert")).toContainText("Serverfehler");
+    await expect(page.getByRole("alert")).toContainText("Der Server hat einen Fehler gemeldet");
     await expect(page.getByRole("button", { name: "Erneut versuchen" })).toBeVisible();
     await capture(page, "filial-load-error-503");
 
@@ -230,7 +231,7 @@ test.describe("Filial-Editor Zustände", () => {
     await mockStore(page, {}, control);
 
     await page.goto("/admin/next/editor/?storeId=store-1");
-    await page.getByRole("textbox", { name: "Filialname" }).fill("Entwurf Linz");
+    await page.getByRole("textbox", { name: "Store-Name" }).fill("Entwurf Linz");
     await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
     await expect(page.locator(".le-message")).toHaveText("Entwurf gespeichert.");
     await expect(page.locator(".le-save-indicator")).toHaveText("✓ Gespeichert");
@@ -245,7 +246,7 @@ test.describe("Filial-Editor Zustände", () => {
     await mockStore(page, { layoutId: "draft-1", status: "DRAFT" }, control);
 
     await page.goto("/admin/next/editor/?storeId=store-1&layoutId=draft-1");
-    page.once("dialog", (dialog) => void dialog.accept());
+    answerConfirms(page, "accept", { times: 1 });
     await page.getByRole("button", { name: "Veröffentlichen", exact: true }).click();
     await expect(page.locator(".le-message")).toHaveText("Layout veröffentlicht.");
     expect(control.activations).toEqual(["draft-1"]);
@@ -257,7 +258,7 @@ test.describe("Filial-Editor Zustände", () => {
     await mockStore(page, {}, storeControl());
 
     await page.goto("/admin/next/editor/?storeId=store-1");
-    const name = page.getByRole("textbox", { name: "Filialname" });
+    const name = page.getByRole("textbox", { name: "Store-Name" });
     await name.click();
     await name.press("End");
     await page.keyboard.type(" (ungespeichert)");
@@ -294,7 +295,7 @@ test.describe("Filial-Editor Zustände", () => {
     await mockStore(page, {}, storeControl());
 
     await page.goto("/admin/next/editor/?storeId=store-1");
-    const name = page.getByRole("textbox", { name: "Filialname" });
+    const name = page.getByRole("textbox", { name: "Store-Name" });
     const importInput = page.getByLabel("Grundrissdatei importieren");
 
     await importInput.setInputFiles({ name: "kaputt.json", mimeType: "application/json", buffer: Buffer.from("{ kaputt") });
@@ -303,7 +304,7 @@ test.describe("Filial-Editor Zustände", () => {
     await expect(page.locator(".le-save-indicator")).toHaveText("✓ Gespeichert");
 
     await importInput.setInputFiles({ name: "ohne-raster.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ shopName: "X", gridSize: { width: 0, height: 20 }, elements: [] })) });
-    await expect(page.locator(".le-message")).toHaveText("Import fehlgeschlagen: Filialname oder Rastergröße sind ungültig.");
+    await expect(page.locator(".le-message")).toHaveText("Import fehlgeschlagen: Store-Name oder Rastergröße sind ungültig.");
     await expect(name).toHaveValue("Indooro Linz");
     await expect(page.locator(".le-save-indicator")).toHaveText("✓ Gespeichert");
     await capture(page, "filial-import-failed");
@@ -344,7 +345,7 @@ test.describe("Globaler Editor Zustände", () => {
     await mockGlobal(page, control);
 
     await page.goto("/admin/next/editor/");
-    await expect(page.getByRole("alert")).toContainText("Serverfehler");
+    await expect(page.getByRole("alert")).toContainText("Der Server hat einen Fehler gemeldet");
     await expect(page.getByRole("button", { name: "Erneut versuchen" })).toBeVisible();
     await capture(page, "global-load-error-503");
 
@@ -361,7 +362,7 @@ test.describe("Globaler Editor Zustände", () => {
 
     await page.goto("/admin/next/editor/");
     const history = page.getByRole("region", { name: "Globale Layout-Historie" });
-    await expect(history.getByRole("alert")).toContainText("Serverfehler");
+    await expect(history.getByRole("alert")).toContainText("Der Server hat einen Fehler gemeldet");
     await expect(page.getByRole("heading", { name: "Globales Layout", exact: true })).toBeVisible();
     await capture(page, "global-history-error-503");
 
@@ -376,8 +377,8 @@ test.describe("Globaler Editor Zustände", () => {
     await mockGlobal(page, control);
 
     await page.goto("/admin/next/editor/");
-    await page.getByRole("textbox", { name: "Filialname" }).fill("Global Neu");
-    page.once("dialog", (dialog) => void dialog.accept());
+    await page.getByRole("textbox", { name: "Store-Name" }).fill("Global Neu");
+    answerConfirms(page, "accept", { times: 1 });
     await page.getByRole("button", { name: "Global veröffentlichen", exact: true }).click();
     await expect(page.locator(".le-message")).toHaveText("Globales Layout veröffentlicht.");
     expect(control.attempts[0]).toMatchObject({ shopName: "Global Neu" });
@@ -392,9 +393,9 @@ test.describe("Globaler Editor Zustände", () => {
     await mockGlobal(page, control);
 
     await page.goto("/admin/next/editor/");
-    const name = page.getByRole("textbox", { name: "Filialname" });
+    const name = page.getByRole("textbox", { name: "Store-Name" });
     await name.fill("Konflikt Global");
-    page.once("dialog", (dialog) => void dialog.accept());
+    answerConfirms(page, "accept", { times: 1 });
     await page.getByRole("button", { name: "Global veröffentlichen", exact: true }).click();
     await expect(page.locator(".le-message")).toHaveText("Das globale Layout wurde inzwischen von jemand anderem geändert.");
     await expect(page.locator(".le-save-indicator")).toHaveText("● Ungespeicherte Änderungen");
@@ -407,7 +408,7 @@ test.describe("Globaler Editor Zustände", () => {
     await mockGlobal(page, globalControl());
 
     await page.goto("/admin/next/editor/");
-    const name = page.getByRole("textbox", { name: "Filialname" });
+    const name = page.getByRole("textbox", { name: "Store-Name" });
     await name.click();
     await name.press("End");
     await page.keyboard.type(" (ungespeichert)");
@@ -438,7 +439,7 @@ test.describe("Globaler Editor Zustände", () => {
     await mockGlobal(page, globalControl());
 
     await page.goto("/admin/next/editor/");
-    const name = page.getByRole("textbox", { name: "Filialname" });
+    const name = page.getByRole("textbox", { name: "Store-Name" });
     await page.getByLabel("Grundrissdatei importieren").setInputFiles({ name: "kaputt.json", mimeType: "application/json", buffer: Buffer.from("[1, 2") });
     await expect(page.locator(".le-message")).toContainText("Import fehlgeschlagen");
     await expect(name).toHaveValue("Indooro Linz");

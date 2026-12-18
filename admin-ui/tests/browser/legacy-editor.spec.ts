@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import type { LayoutDocument } from "../../src/editor/model";
+import { answerConfirms } from "./support/confirm";
 
 const layout = JSON.parse(readFileSync(new URL("../../src/editor/fixtures/store-layout.json", import.meta.url), "utf8")) as LayoutDocument;
 
@@ -18,7 +19,7 @@ test("global editor sends raw layout JSON and confirms immediate publication", a
   await expect(page.getByText("Globales Legacy-Layout · nur Admin")).toBeVisible();
   await page.locator(".le-layers button").filter({ hasText: "Obst & Gemüse" }).click();
   await page.getByLabel("Bezeichnung").fill("Globales Obst");
-  page.once("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Global veröffentlichen" }).click();
   await expect(page.getByText("Globales Layout veröffentlicht.")).toBeVisible();
   expect(posted).not.toBeNull();
@@ -38,11 +39,11 @@ test("global editor load can be retried after a transient failure", async ({ pag
   });
   await page.route("**/api/layout/history?*", (route) => route.fulfill({ json: [] }));
   await page.goto("/admin/next/editor/");
-  await expect(page.getByRole("alert")).toContainText("Serverfehler");
+  await expect(page.getByRole("alert")).toContainText("Der Server hat einen Fehler gemeldet");
   fail = false;
   await page.getByRole("button", { name: "Erneut versuchen" }).click();
   await expect(page.getByRole("heading", { name: "Globales Layout", exact: true })).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "Filialname" })).toHaveValue(layout.shopName);
+  await expect(page.getByRole("textbox", { name: "Store-Name" })).toHaveValue(layout.shopName);
   expect(reads).toBe(2);
 });
 
@@ -62,18 +63,18 @@ test("failed immediate publication keeps edits local and the prior global layout
   });
   await page.route("**/api/layout/history?*", (route) => route.fulfill({ json: [] }));
   await page.goto("/admin/next/editor/");
-  const name = page.getByRole("textbox", { name: "Filialname" });
+  const name = page.getByRole("textbox", { name: "Store-Name" });
   await name.fill("Noch nicht veröffentlicht");
-  page.once("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Global veröffentlichen" }).click();
-  await expect(page.locator(".le-message")).toContainText("Serverfehler");
+  await expect(page.locator(".le-message")).toContainText("Der Server hat einen Fehler gemeldet");
   await expect(page.getByText("Ungespeicherte Änderungen")).toBeVisible();
   await expect(name).toHaveValue("Noch nicht veröffentlicht");
   expect(published.shopName).toBe(layout.shopName);
   expect(attempts).toBe(1);
 
   fail = false;
-  page.once("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Global veröffentlichen" }).click();
   await expect(page.getByText("Globales Layout veröffentlicht.")).toBeVisible();
   expect(attempts).toBe(2);
@@ -93,7 +94,7 @@ test("historical global version can be republished without a fake edit", async (
   });
   await page.goto("/admin/next/editor/?layoutId=old-1");
   await expect(page.getByRole("button", { name: "Global veröffentlichen" })).toBeEnabled();
-  page.once("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Global veröffentlichen" }).click();
   await expect(page.locator(".legacy-editor-route-published")).toContainText("Version restored-2");
   await expect(page).toHaveURL(/\/admin\/next\/editor\/$/);
@@ -131,13 +132,13 @@ test("global history retries without replacing unsaved editor work", async ({ pa
     ? route.fulfill({ status: 503, json: { error: "Unavailable" } })
     : route.fulfill({ json: [{ layoutId: "old-1", shopName: "Earlier map", savedAt: "2026-10-13T12:00:00Z", elementCount: 3 }] }));
   await page.goto("/admin/next/editor/");
-  await expect(page.getByRole("region", { name: "Globale Layout-Historie" }).getByRole("alert")).toContainText("Serverfehler");
-  await page.getByRole("textbox", { name: "Filialname" }).fill("Ungespeicherter Name");
+  await expect(page.getByRole("region", { name: "Globale Layout-Historie" }).getByRole("alert")).toContainText("Der Server hat einen Fehler gemeldet");
+  await page.getByRole("textbox", { name: "Store-Name" }).fill("Ungespeicherter Name");
   fail = false;
   await page.getByRole("button", { name: "Historie erneut laden" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("region", { name: "Globale Layout-Historie" }).getByRole("link", { name: "Öffnen", exact: true })).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "Filialname" })).toHaveValue("Ungespeicherter Name");
+  await expect(page.getByRole("textbox", { name: "Store-Name" })).toHaveValue("Ungespeicherter Name");
   expect(currentReads).toBe(1);
 });
 
@@ -169,7 +170,7 @@ test("mobile preview stays on fallback until draft activation then shows active 
   const preview = page.getByRole("region", { name: "Aktuell mobiles Layout" });
   await expect(preview).toContainText("Standardlayout (Fallback)");
   await expect(preview).toContainText("Keine aktive Version");
-  page.once("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Veröffentlichen" }).click();
   await expect(preview).toContainText("Aktive Version");
   await expect(preview).toContainText("draft-1");

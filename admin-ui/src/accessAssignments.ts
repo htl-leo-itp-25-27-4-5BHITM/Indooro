@@ -12,9 +12,9 @@ export const ACCESS_ASSIGNMENTS_PATH = "/api/admin/access-assignments";
 export const CURRENT_IDENTITY_PATH = "/api/admin/me/identity";
 
 export const accessRoles: ReadonlyArray<{ value: AccessRole; label: string }> = [
-  { value: "store-manager", label: "Marktleiter (store-manager)" },
-  { value: "store-editor", label: "Marktmitarbeiter (Bearbeiten, store-editor)" },
-  { value: "store-viewer", label: "Marktmitarbeiter (nur Lesen, store-viewer)" },
+  { value: "store-manager", label: "Store-Manager (store-manager)" },
+  { value: "store-editor", label: "Store-Mitarbeiter, Bearbeiten (store-editor)" },
+  { value: "store-viewer", label: "Store-Mitarbeiter, nur Lesen (store-viewer)" },
   { value: "region-manager", label: "Regionsmanager (region-manager)" },
   { value: "admin", label: "Administrator (admin)" }
 ];
@@ -46,7 +46,7 @@ export function roleLabel(role: string): string {
 export function scopeLabel(assignment: AccessAssignment): string {
   if (assignment.storeId) return [assignment.storeName, assignment.storeCode && `(${assignment.storeCode})`].filter(Boolean).join(" ");
   if (assignment.regionId) return assignment.regionName ?? assignment.regionId;
-  return assignment.role === "admin" ? "Alle Märkte" : "–";
+  return assignment.role === "admin" ? "Alle Stores" : "–";
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -55,15 +55,15 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export function validateAccessDraft(draft: AccessDraft): Record<string, string> {
   const errors: Record<string, string> = {};
   const subject = draft.keycloakSubject.trim();
-  if (!subject) errors.keycloakSubject = "Keycloak-ID (sub) ist erforderlich.";
+  if (!subject) errors.keycloakSubject = "Bitte die Keycloak-ID (sub) eingeben.";
   else if (/\s/.test(subject)) errors.keycloakSubject = "Die Keycloak-ID darf keine Leerzeichen enthalten.";
   else if (subject.length > 120) errors.keycloakSubject = "Die Keycloak-ID darf höchstens 120 Zeichen enthalten.";
-  if (!draft.username.trim()) errors.username = "Benutzername ist erforderlich.";
+  if (!draft.username.trim()) errors.username = "Bitte den Benutzernamen eingeben.";
   else if (draft.username.trim().length > 120) errors.username = "Der Benutzername darf höchstens 120 Zeichen enthalten.";
   const email = draft.email.trim();
   if (email && (!EMAIL.test(email) || email.length > 254)) errors.email = "Bitte eine gültige E-Mail-Adresse eingeben.";
-  if (isStoreScoped(draft.role) && !draft.storeId) errors.storeId = `Ein ${draft.role === "store-manager" ? "Marktleiter" : "Marktmitarbeiter"} braucht einen Markt.`;
-  if (draft.role === "region-manager" && !draft.regionId) errors.regionId = "Ein Regionsmanager braucht eine Region.";
+  if (isStoreScoped(draft.role) && !draft.storeId) errors.storeId = "Für diese Rolle muss ein Store gewählt werden.";
+  if (draft.role === "region-manager" && !draft.regionId) errors.regionId = "Für einen Regionsmanager muss eine Region gewählt werden.";
   return errors;
 }
 

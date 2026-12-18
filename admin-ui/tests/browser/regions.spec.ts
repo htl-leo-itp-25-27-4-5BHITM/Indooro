@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { fulfillCreated } from "./support/created";
+import { answerConfirms } from "./support/confirm";
 
 test("admin region create retains input after conflict and reloads confirmed detail", async ({ page }) => {
   const regions: Array<Record<string, unknown>> = [];
@@ -70,11 +71,9 @@ test("admin confirms archive and can find the archived region in its status filt
   });
   await page.goto("/admin/next/regions/");
   await page.getByRole("button", { name: "Details" }).click();
-  page.once("dialog", (dialog) => {
-    expect(dialog.message()).toContain("Salzburg archivieren?");
-    void dialog.accept();
-  });
+  const confirm = answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Archivieren" }).click();
+  await expect.poll(() => confirm.messages[0]).toContain("Salzburg archivieren?");
   await expect(page.getByText("Region „Salzburg“ wurde archiviert.", { exact: true })).toBeVisible();
   await expect(page.getByText("Archiviert", { exact: true }).last()).toBeVisible();
   await page.getByLabel("Status").selectOption("ARCHIVED");
@@ -108,19 +107,19 @@ test("regions exposes empty, load-error, and retry states through keyboard contr
     return fail ? route.fulfill({ status: 503, json: { error: "Unavailable" } }) : route.fulfill({ json: [] });
   });
   await page.goto("/admin/next/regions/");
-  await expect(page.getByRole("alert")).toContainText("Serverfehler");
+  await expect(page.getByRole("alert")).toContainText("Der Server hat einen Fehler gemeldet");
 
   await page.getByRole("button", { name: "Erneut versuchen" }).focus();
   await page.keyboard.press("Enter");
   await expect.poll(() => requests).toBe(2);
-  await expect(page.getByRole("alert")).toContainText("Serverfehler");
+  await expect(page.getByRole("alert")).toContainText("Der Server hat einen Fehler gemeldet");
   await expect(page.getByRole("button", { name: "Erneut versuchen" })).toBeVisible();
 
   fail = false;
   await page.getByRole("button", { name: "Erneut versuchen" }).focus();
   await page.keyboard.press("Space");
   await expect.poll(() => requests).toBe(3);
-  await expect(page.getByText("Keine Regionen in diesem Status.")).toBeVisible();
+  await expect(page.getByText("Es gibt noch keine aktiven Regionen.")).toBeVisible();
   await page.getByRole("button", { name: "Region anlegen", exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Region anlegen" })).toBeVisible();
@@ -146,7 +145,7 @@ test("failed region detail reload hides stale data and mutation controls until r
   await page.getByRole("button", { name: "Bearbeiten" }).click();
   await page.getByRole("textbox", { name: "Name", exact: true }).fill("After");
   await page.getByRole("button", { name: "Speichern" }).click();
-  await expect(page.getByRole("alert")).toContainText("Serverfehler");
+  await expect(page.getByRole("alert")).toContainText("Der Server hat einen Fehler gemeldet");
   await expect(page.getByRole("button", { name: "Archivieren" })).toHaveCount(0);
   await expect(page.getByText("After", { exact: true }).last()).toBeVisible(); // list row remains authoritative
   await page.getByRole("button", { name: "Erneut versuchen" }).focus();

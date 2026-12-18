@@ -169,7 +169,7 @@ try {
   await admin.keyboard.press("Enter");
   await admin.getByLabel("Produkt-ID").fill(String(lifecycleIds[1]));
   await admin.getByRole("textbox", { name: "Name" }).fill(candidateName);
-  await admin.getByLabel("Preis (EUR)").fill("1,25");
+  await admin.getByLabel("Preis in Euro").fill("1,25");
   await admin.getByLabel("Kategorie").selectOption("310");
   await admin.getByRole("button", { name: "Speichern" }).focus();
   await admin.keyboard.press("Enter");

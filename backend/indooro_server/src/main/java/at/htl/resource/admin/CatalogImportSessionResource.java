@@ -21,6 +21,7 @@ import at.htl.model.Product;
 import at.htl.service.CatalogStoreResolver;
 import at.htl.service.CatalogStoreResolver.CatalogStoreException;
 import at.htl.service.CatalogStoreResolver.ResolvedStore;
+import at.htl.service.LegacyDocumentGuard;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
@@ -67,6 +68,9 @@ public class CatalogImportSessionResource {
 
     @Inject
     AdminAccessService adminAccessService;
+
+    @Inject
+    LegacyDocumentGuard legacyDocumentGuard;
 
     public record CatalogImportSessionCreateRequest(String fileName, String fileSha256, @Schema(required = true) List<IncomingRow> rows, ImportOptions options) {
     }
@@ -155,6 +159,9 @@ public class CatalogImportSessionResource {
     public Response apply(@PathParam("storeId") UUID storeId, @PathParam("sessionId") UUID sessionId,
                           @Context UriInfo uriInfo, ApplyRequest body) {
         ResolvedStore store = requireStore(storeId);
+        // Same 409 as the single upsert: the apply writes store-scoped documents, which would double the
+        // legacy documents without storeCode. Checked before the worker starts, so nothing is written.
+        legacyDocumentGuard.requireNoLegacyDocuments(store.storeCode());
         CatalogImportService.Outcome outcome = service.apply(store, sessionId,
                 body == null ? new ApplyRequest(null, null, null, null, null) : body, adminAccessService.currentUser());
         CatalogImportSessionResponse entity = toResponse(outcome.session());

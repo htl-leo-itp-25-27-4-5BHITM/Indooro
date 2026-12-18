@@ -84,7 +84,7 @@ async function capture(page, name, state, details = {}) {
 
 async function waitCandidateStore(page) {
   await page.getByRole("heading", { name: "Layout Editor" }).waitFor({ timeout: 15_000 });
-  await page.getByRole("textbox", { name: "Filialname" }).waitFor();
+  await page.getByRole("textbox", { name: "Store-Name" }).waitFor();
 }
 
 async function waitLegacyStore(page) {
@@ -192,7 +192,7 @@ try {
   await waitCandidateStore(candidateStore);
   await capture(candidateStore, "candidate-store-initial", "initial", { storeId: scopedStore.id, layoutId: initial.layoutId });
   const draftName = `Evidence Draft ${stamp}`;
-  await candidateStore.getByRole("textbox", { name: "Filialname" }).fill(draftName);
+  await candidateStore.getByRole("textbox", { name: "Store-Name" }).fill(draftName);
   await capture(candidateStore, "candidate-store-draft", "unsaved-draft", { storeId: scopedStore.id, draftName });
   await candidateStore.getByRole("button", { name: "Entwurf speichern" }).click();
   await candidateStore.getByText("Entwurf gespeichert.").waitFor({ timeout: 15_000 });
@@ -223,9 +223,9 @@ try {
   const candidateGlobal = await admin.context().newPage();
   await candidateGlobal.goto(`${base}/admin/next/editor/`, { waitUntil: "domcontentloaded" });
   await candidateGlobal.getByRole("heading", { name: "Globales Layout", exact: true }).waitFor({ timeout: 15_000 });
-  await candidateGlobal.getByRole("textbox", { name: "Filialname" }).waitFor();
+  await candidateGlobal.getByRole("textbox", { name: "Store-Name" }).waitFor();
   await capture(candidateGlobal, "candidate-global-initial", "initial");
-  await candidateGlobal.getByRole("textbox", { name: "Filialname" }).fill(`Global Screenshot Only ${stamp}`);
+  await candidateGlobal.getByRole("textbox", { name: "Store-Name" }).fill(`Global Screenshot Only ${stamp}`);
   const globalConfirmation = await showConfirmationPrompt(candidateGlobal, candidateGlobal.getByRole("button", { name: "Global veröffentlichen" }), /globale Layout jetzt für alle Kunden veröffentlichen/i);
   await capture(candidateGlobal, "candidate-global-publication-confirmation", "publication-confirmation-dismissed", { confirmationText: globalConfirmation });
   await candidateGlobal.close();

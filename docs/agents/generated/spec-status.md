@@ -4,7 +4,7 @@
 
 Source: status notes inside `openspec/specs/*/spec.md`. A requirement without a note is believed to match the code as of the last review; it is not a guarantee. Convention and status words: `docs/agents/SPECS.md`.
 
-Totals: 119 notes. NOT MET: 7, NOT WIRED: 6, OPEN DECISION: 6, PARTLY MET: 47, PROFILE full ONLY: 44, UNVERIFIED: 9.
+Totals: 116 notes. NOT MET: 7, NOT WIRED: 6, OPEN DECISION: 6, PARTLY MET: 44, PROFILE full ONLY: 44, UNVERIFIED: 9.
 
 
 ## admin-authentication
@@ -18,16 +18,16 @@ Totals: 119 notes. NOT MET: 7, NOT WIRED: 6, OPEN DECISION: 6, PARTLY MET: 47, P
 
 | Requirement | Status | Since | Note |
 |---|---|---|---|
-| Admin navigation is role-aware | PARTLY MET | 2026-12-12 | `store-viewer` still sees write controls on the Beacons and Products pages (`admin-ui/src/BeaconsPage.tsx` and `ProductsPage.tsx` do not use `canWrite` from `admin-ui/src/routes.ts`); the backend rejects the writes. Tracked: hide-write-controls-for-store-viewer-on-beacons-and-products-pages. |
 | Admin data tables expose defined columns, filters, and sort keys | PARTLY MET | 2026-12-12 | the React pages (`admin-ui/src/StoresPage.tsx`, `ProductsPage.tsx`, `RecipesPage.tsx`) request 20 rows per page from the server, not 25 (Stores) or 30 (Produkte); the per-table column, filter and sort lists were not re-checked against the React pages and are the legacy admin's lists. Tracked: none. |
-| Destructive admin actions require confirmation | PARTLY MET | 2026-12-12 | the React admin uses the browser-native `window.confirm` (for example `admin-ui/src/BeaconsPage.tsx`, `StoreDetailPage.tsx`, `RegionsPage.tsx`, `ProductsPage.tsx`), not an in-page dialog with „Bestätigen“/„Abbrechen“ buttons; native dialogs are not covered by the axe gate. Confirmation before the action holds. Tracked: none. |
-| Admin dialogs are accessible | PARTLY MET | 2026-12-12 | only the recipe editor in `admin-ui/src/RecipesPage.tsx` exposes `role="dialog"` and `aria-modal="true"`; destructive confirmations use native `window.confirm`. Tracked: none. |
+| Admin bulk actions use explicit parse-then-commit flows | PARTLY MET | 2026-12-16 | product import accepts CSV only: the file input of `admin-ui/src/ProductCsvImport.tsx` has `accept=".csv,text/csv"` and parsing is `admin-ui/src/catalogCsvImport.ts`; JSON array, newline-delimited JSON and spreadsheet are not offered, and the commit goes through `admin-ui/src/catalogImportRunner.ts` (`BULK_PATH`, blocks to `POST /api/admin/products/bulk`). Beacon bulk creation (`POST /api/beacons/bulk`, `admin-ui/src/BeaconsPage.tsx`) holds. Tracked: none. |
+| Admin bulk actions use explicit parse-then-commit flows | PARTLY MET | 2026-12-18 | category import commits (decision of 2026-12-18: build it, keep the requirement). `admin-ui/src/CatalogImport.tsx` (`CatalogImportPanel`) parses a JSON array or NDJSON, checks every row (range, name, duplicates, and codes that already exist, read fresh from `GET /api/categories`), shows the preview with errors per row, and commits only after the explicit confirm (`window.confirm`) with one `POST /api/categories/bulk`; valid rows are sent, invalid rows are skipped and named, the German result states the saved count and every failed or unknown row. Deviation from the letter of the requirement and scenario: the commit goes through the bulk endpoint, not one `POST /api/categories?createOnly=true` per category; because the bulk endpoint overwrites existing codes, existing codes are refused in the preview, which keeps create-only behaviour. Limit 500 rows per import. Tests: `admin-ui/src/CatalogImport.test.ts`, `admin-ui/tests/browser/categories.spec.ts`; verified against the real backend 2026-12-18 with categories 990 and 991 (no delete endpoint exists for categories, they stay). Single category creation in `admin-ui/src/CategoriesPage.tsx` still uses `POST /api/categories?createOnly=true`. Tracked: none. |
+| Product readiness accepts the documented layout-code format | PARTLY MET | 2026-12-16 | the format rule holds, but the product table also marks a well-formed code as "Nicht routbar" when the store readiness report has a `PRODUCT_NO_SHELF` finding for the product (`productReadiness` and `noShelfIds` in `admin-ui/src/ProductsPage.tsx`: no shelf of the active layout matches the code). The server filter `routable` (`ROUTABLE_LAYOUT_SCRIPT` in `backend/indooro_server/src/main/java/at/htl/service/OpenSearchService.java`) checks the format only, so filter and pill can disagree. Whether that is wanted is a product choice. Tracked: none. |
+| Admin dialogs are accessible | PARTLY MET | 2026-12-18 | the confirmation dialogs (`admin-ui/src/ConfirmDialog.tsx`) meet it: native modal `<dialog>`, `aria-modal`, accessible name, focus in and back to the trigger, Escape closes, covered by `admin-ui/tests/browser/confirm-dialog.spec.ts`. Of the drawers only the recipe editor in `admin-ui/src/RecipesPage.tsx` exposes `role="dialog"` and `aria-modal="true"`. Tracked: none. |
 
 ## admin-platform-management
 
 | Requirement | Status | Since | Note |
 |---|---|---|---|
-| Admin product management is available in the Admin Platform | PARTLY MET | 2026-12-12 | the Produkte page is visible to all five staff roles (`admin-ui/src/routes.ts`, `staffRoutes` and `candidateAccess`), and `store-viewer` still sees write controls on it (`admin-ui/src/ProductsPage.tsx` does not use `canWrite`); the backend rejects the writes. Tracked: hide-write-controls-for-store-viewer-on-beacons-and-products-pages. |
 | New stores stay out of the customer market list until an admin releases them | OPEN DECISION | 2026-12-12 | this requirement covers only the store list. The backend serves the layout, the lookup by beacon, the offline package and the route order of an unreleased store to anonymous callers (`MobileStoreService`, `OfflinePackageService`); only the store list and mobile offers filter on `released`. The team must decide whether release shall gate every anonymous store-scoped read. Tracked: KI-03. |
 
 ## admin-recipe-product-mapping-selection
@@ -64,13 +64,6 @@ Totals: 119 notes. NOT MET: 7, NOT WIRED: 6, OPEN DECISION: 6, PARTLY MET: 47, P
 | Requirement | Status | Since | Note |
 |---|---|---|---|
 | Conformance vectors for the deterministic mean model | PARTLY MET | 2026-12-12 | `tools/sim-lab` aggregates ranging RSSI with `round_half_up` (`indooro_sim/observation.py`) and so differs from the half-to-even rule on the vector cases `quantize-minus-71-5` and `quantize-minus-69-5`; the divergence is declared in `channel/README.md` and pinned by `tools/sim-lab/tests/test_channel_vectors.py`. Tracked: none. |
-
-## catalog-maintenance-operations
-
-| Requirement | Status | Since | Note |
-|---|---|---|---|
-| Store staff can import product spreadsheets safely | PARTLY MET | 2026-12-12 | the session flow (preview, confirmed apply, rollback, audit) is implemented (`CatalogImportSessionResource`, `admin/catalogimport/`, `admin-ui/src/CatalogImportSessionPanel.tsx`). The admin UI accepts only CSV (`ProductCsvImport.tsx`; XLSX is deliberately unsupported, as the clause "when supported" allows). The legacy-document guard (`LegacyDocumentGuard`) is not applied to the session apply, so an apply succeeds while the store still holds legacy documents without `storeCode` that single-product writes refuse with 409. Tracked: none. |
-| The bulk endpoint validates layout codes against the active layout | PARTLY MET | 2026-12-12 | layout-code validation is implemented in `ProductBulkService` (limit 500 products per request). The endpoint does not call `LegacyDocumentGuard.requireNoLegacyDocuments`, unlike the single upsert, delete and availability writes. Tracked: none. |
 
 ## customer-web-experience
 
@@ -268,7 +261,7 @@ Totals: 119 notes. NOT MET: 7, NOT WIRED: 6, OPEN DECISION: 6, PARTLY MET: 47, P
 |---|---|---|---|
 | Search latency target is documented | UNVERIFIED | 2026-12-12 | no latency measurement of `GET /api/products/search` exists in the repository; `perf/budgets.json` budgets index analysis work, not request latency. No rate limit applies to the product routes. Tracked: none. |
 | German product search handles compounds, umlauts, prefixes and synonyms | PARTLY MET | 2026-12-12 | matching, umlaut folding, prefixes, synonyms and the alias switch (`OpenSearchService.activateIndex` moves the alias and keeps the previous index) are implemented. The activation gate is NOT MET: `activateIndex` only compares document counts of source and target (`force` overrides) and runs no precision@3 check; activation is a manual admin action. `SearchQualityTest` runs 125 queries from `src/test/resources/search-quality/queries.csv` against the demo catalogue and compares with a committed baseline, not with 0.85. Tracked: none. |
-| Products belong to exactly one store | PARTLY MET | 2026-12-12 | legacy documents without `storeCode` can still exist. `LegacyDocumentGuard.requireNoLegacyDocuments` answers 409 for the single-product upsert and delete, the availability endpoint and the legacy `POST /api/products`, but is not called by `POST /api/admin/products/bulk` or the import-session apply, so those writes succeed while legacy documents exist. Whether production still holds legacy documents is UNVERIFIED. Tracked: none. |
+| Products belong to exactly one store | PARTLY MET | 2026-12-18 | legacy documents without `storeCode` can still exist. `LegacyDocumentGuard.requireNoLegacyDocuments` answers 409 for the single-product upsert and delete, the availability endpoint, `POST /api/admin/products/bulk` (`AdminProductResource.bulkImport`), import-session apply (`CatalogImportSessionResource.apply`) and both deprecated product write routes (`ProductResource.indexProduct` and `ProductResource.indexProducts`). Whether production still holds legacy documents is UNVERIFIED. Tracked: none. |
 
 ## recipe-catalog-shopping
 
@@ -289,8 +282,7 @@ Totals: 119 notes. NOT MET: 7, NOT WIRED: 6, OPEN DECISION: 6, PARTLY MET: 47, P
 
 | Requirement | Status | Since | Note |
 |---|---|---|---|
-| Shared HTTP contract is documented as OpenAPI | PARTLY MET | 2026-12-12 | the document lists all 129 operations at version `2026.12.07.1` and the operation set equals the backend's runtime document (`scripts/contract/check-parity.mjs`). The access class is not checked by CI (the parity check ignores `x-*` keys, `security` and response codes) and has drifted: `listAdminProducts`, `upsertAdminProduct` and `deleteAdminProduct` say `role:admin`, but `AdminProductResource` allows `admin`, `region-manager`, `store-manager`, `store-editor` (list also `store-viewer`); `getAdminProduct` omits `store-editor` and `store-viewer`, `bulkImportAdminProducts` omits `store-editor`; `adminHealth` says `authenticated`, but `AdminResource` requires `admin`. 26 known parity differences are listed in `scripts/contract/parity-known-diffs.json`. Tracked: none. |
-| Generated and reviewed contracts stay in parity | PARTLY MET | 2026-12-12 | `check-parity.mjs` compares the operation set, operation ids, first tag, parameters, request body presence and content types, and schema property names and required lists, with 26 documented exceptions in `scripts/contract/parity-known-diffs.json`. It ignores `x-*` keys, descriptions, examples and response codes, so response schemas by status code are not compared. Tracked: none. |
+| Generated and reviewed contracts stay in parity | PARTLY MET | 2026-12-18 | `scripts/contract/check-parity.mjs` compares the operation set, operation IDs, first tag, parameters, request body presence and content types, and schema property names and required lists, with 26 observed exceptions in `scripts/contract/parity-known-diffs.json`. The contract job also runs `scripts/contract/check-access.mjs` to compare all 129 access classes with resource annotations. OpenAPI document parity still skips `security` and response codes, leaving response schema parity by status code unchecked. Tracked: none. |
 
 ## shopping-route-order
 

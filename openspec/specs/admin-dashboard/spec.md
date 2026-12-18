@@ -6,8 +6,6 @@ Defines the cross-cutting contract of the Admin Platform UI: role-aware navigati
 ### Requirement: Admin navigation is role-aware
 The Admin UI SHALL render only navigation entries whose route role list contains one of the current user's roles, and SHALL render an access-denied view when a user opens a route outside the allowed roles. The staff roles are `admin`, `region-manager`, `store-manager`, `store-editor`, `store-viewer`. The route role matrix SHALL be: Dashboard, Stores, Beacons, Produkte, Layout Editor for all five roles; Regionen for `admin`, `region-manager`; Kategorien, Rezepte, Suchindex, Diagnose, Zugänge for `admin` only; Änderungsprotokoll for `admin`, `region-manager`, `store-manager`. Backend authorization SHALL remain authoritative regardless of the navigation state; the Produkte page limits the store picker to the stores of the user's scope.
 
-> **Status 2026-12-12 — PARTLY MET:** `store-viewer` still sees write controls on the Beacons and Products pages (`admin-ui/src/BeaconsPage.tsx` and `ProductsPage.tsx` do not use `canWrite` from `admin-ui/src/routes.ts`); the backend rejects the writes. Tracked: hide-write-controls-for-store-viewer-on-beacons-and-products-pages.
-
 #### Scenario: Store manager opens the admin shell
 - **GIVEN** a user with role `store-manager`
 - **WHEN** the shell renders
@@ -68,8 +66,6 @@ Every dynamic cell value SHALL be HTML-escaped before insertion.
 
 ### Requirement: Destructive admin actions require confirmation
 The Admin UI SHALL ask for explicit confirmation in a dialog before archiving regions, stores, beacons, or recipes, releasing beacons, publishing or deactivating recipes, and deleting products, and SHALL refresh the affected view after the action completes.
-> **Status 2026-12-12 — PARTLY MET:** the React admin uses the browser-native `window.confirm` (for example `admin-ui/src/BeaconsPage.tsx`, `StoreDetailPage.tsx`, `RegionsPage.tsx`, `ProductsPage.tsx`), not an in-page dialog with „Bestätigen“/„Abbrechen“ buttons; native dialogs are not covered by the axe gate. Confirmation before the action holds. Tracked: none.
-
 
 #### Scenario: Admin archives a beacon
 - **GIVEN** the Beacons table shows beacon `B-001`
@@ -84,6 +80,10 @@ The Admin UI SHALL ask for explicit confirmation in a dialog before archiving re
 ### Requirement: Admin bulk actions use explicit parse-then-commit flows
 The Admin UI SHALL support bulk beacon creation with one shared UUID, one shared major value, and one `beaconCode,minor` pair per line sent to `POST /api/beacons/bulk`, SHALL support product imports from a JSON array, newline-delimited JSON or a spreadsheet sent in blocks to `POST /api/admin/products/bulk?storeCode=...`, and SHALL support category import from a JSON array or newline-delimited JSON, creating each category with `POST /api/categories?createOnly=true`. The UI SHALL parse all input before sending, SHALL abort without sending when parsing fails or no records are found, and SHALL report the number of committed records.
 
+> **Status 2026-12-16 — PARTLY MET:** product import accepts CSV only: the file input of `admin-ui/src/ProductCsvImport.tsx` has `accept=".csv,text/csv"` and parsing is `admin-ui/src/catalogCsvImport.ts`; JSON array, newline-delimited JSON and spreadsheet are not offered, and the commit goes through `admin-ui/src/catalogImportRunner.ts` (`BULK_PATH`, blocks to `POST /api/admin/products/bulk`). Beacon bulk creation (`POST /api/beacons/bulk`, `admin-ui/src/BeaconsPage.tsx`) holds. Tracked: none.
+
+> **Status 2026-12-18 — PARTLY MET:** category import commits (decision of 2026-12-18: build it, keep the requirement). `admin-ui/src/CatalogImport.tsx` (`CatalogImportPanel`) parses a JSON array or NDJSON, checks every row (range, name, duplicates, and codes that already exist, read fresh from `GET /api/categories`), shows the preview with errors per row, and commits only after the explicit confirm (`window.confirm`) with one `POST /api/categories/bulk`; valid rows are sent, invalid rows are skipped and named, the German result states the saved count and every failed or unknown row. Deviation from the letter of the requirement and scenario: the commit goes through the bulk endpoint, not one `POST /api/categories?createOnly=true` per category; because the bulk endpoint overwrites existing codes, existing codes are refused in the preview, which keeps create-only behaviour. Limit 500 rows per import. Tests: `admin-ui/src/CatalogImport.test.ts`, `admin-ui/tests/browser/categories.spec.ts`; verified against the real backend 2026-12-18 with categories 990 and 991 (no delete endpoint exists for categories, they stay). Single category creation in `admin-ui/src/CategoriesPage.tsx` still uses `POST /api/categories?createOnly=true`. Tracked: none.
+
 #### Scenario: Beacon bulk input contains an invalid line
 - **GIVEN** the bulk drawer contains the line `B-004,abc`
 - **WHEN** the admin submits
@@ -95,7 +95,7 @@ The Admin UI SHALL support bulk beacon creation with one shared UUID, one shared
 - **THEN** the UI creates the category with `POST /api/categories?createOnly=true` and reports one imported record
 
 ### Requirement: Admin forms validate before submitting
-The Admin UI SHALL validate store forms (region, store code, name, street, zip code, city, and country required; latitude within ±90; longitude within ±180), beacon forms (code and UUID required; UUID made of 8 to 40 hexadecimal or hyphen characters; major and minor not negative; UUID/major/minor unique among loaded beacons), product forms (positive integer id, name, non-negative price, layout code), and recipe forms (slug, title, servings of at least 1; for new recipes at least one ingredient with a selected catalog product and one step) and SHALL show the collected messages without sending a request. The backend SHALL remain the authoritative validator.
+The Admin UI SHALL validate store forms (region, store code, name, street, zip code, city, and country required; latitude within ±90; longitude within ±180), beacon forms (code and UUID required; UUID made of exactly 32 hexadecimal digits, because an iBeacon UUID is 128 bit and any shorter value can never be detected, where hyphens are allowed and ignored and the value has at most 40 characters including hyphens; major and minor not negative; UUID/major/minor unique among loaded beacons), product forms (positive integer id, name, non-negative price, layout code), and recipe forms (slug, title, servings of at least 1; for new recipes at least one ingredient with a selected catalog product and one step) and SHALL show the collected messages without sending a request. The backend SHALL remain the authoritative validator.
 
 #### Scenario: Beacon minor is negative
 - **GIVEN** the beacon drawer with minor `-1`
@@ -106,6 +106,11 @@ The Admin UI SHALL validate store forms (region, store code, name, street, zip c
 - **GIVEN** the product drawer with price `-1`
 - **WHEN** the user submits
 - **THEN** a field message about the invalid price is shown and no request is sent
+
+#### Scenario: Beacon UUID is too short
+- **GIVEN** the beacon drawer with the UUID `7d3c1f2a` (8 hexadecimal digits)
+- **WHEN** the user submits
+- **THEN** a field message states that the UUID needs 32 hexadecimal digits and no request is sent
 
 ### Requirement: Recipe workflows are available to admins
 The Admin UI SHALL let `admin` users create recipes with metadata, catalog-backed ingredients, and ordered steps in one request, SHALL confirm the selected product for each new ingredient through the product-mapping endpoint, SHALL provide a mapping drawer that shows each ingredient's mapping status, searches mapping suggestions, and confirms or archives mappings, and SHALL provide publish, deactivate, and archive actions. Detailed backend rules are defined in `admin-platform-management` and, once `add-recipe-shopping-list-integration` is archived, in `recipe-catalog-shopping`.
@@ -188,6 +193,8 @@ The Stores, Rezepte, and Produkte pages SHALL request data page by page from the
 ### Requirement: Product readiness accepts the documented layout-code format
 The Admin UI SHALL classify a product as routable when its layout code matches `<categoryCode>/<meter>/<level>/<position>` with numeric parts, SHALL flag other non-empty codes as unclear, and SHALL use `310/1/1/1` as the example value in forms, mocks, and tests. Empty numeric form fields SHALL be sent as `null`.
 
+> **Status 2026-12-16 — PARTLY MET:** the format rule holds, but the product table also marks a well-formed code as "Nicht routbar" when the store readiness report has a `PRODUCT_NO_SHELF` finding for the product (`productReadiness` and `noShelfIds` in `admin-ui/src/ProductsPage.tsx`: no shelf of the active layout matches the code). The server filter `routable` (`ROUTABLE_LAYOUT_SCRIPT` in `backend/indooro_server/src/main/java/at/htl/service/OpenSearchService.java`) checks the format only, so filter and pill can disagree. Whether that is wanted is a product choice. Tracked: none.
+
 #### Scenario: A standard layout code is shown
 - **GIVEN** a product with layout code `310/1/1/1` and store code `SPAR-Leonding-001`
 - **WHEN** the product table renders
@@ -240,7 +247,7 @@ The legacy static Admin UI (served only with `?legacy=1`) SHALL debounce search 
 ### Requirement: Admin dialogs are accessible
 Drawers and confirmation dialogs SHALL expose `role="dialog"`, `aria-modal="true"`, and an accessible name, SHALL move focus into the dialog when opened, SHALL return focus to the triggering control when closed, and SHALL close with the Escape key. Filter controls SHALL have programmatically associated labels. Controls without behavior SHALL NOT be rendered.
 
-> **Status 2026-12-12 — PARTLY MET:** only the recipe editor in `admin-ui/src/RecipesPage.tsx` exposes `role="dialog"` and `aria-modal="true"`; destructive confirmations use native `window.confirm`. Tracked: none.
+> **Status 2026-12-18 — PARTLY MET:** the confirmation dialogs (`admin-ui/src/ConfirmDialog.tsx`) meet it: native modal `<dialog>`, `aria-modal`, accessible name, focus in and back to the trigger, Escape closes, covered by `admin-ui/tests/browser/confirm-dialog.spec.ts`. Of the drawers only the recipe editor in `admin-ui/src/RecipesPage.tsx` exposes `role="dialog"` and `aria-modal="true"`. Tracked: none.
 
 #### Scenario: Keyboard user opens a drawer
 - **GIVEN** focus on „Store anlegen“

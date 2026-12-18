@@ -1,6 +1,6 @@
 # Real state of Indooro — agent guide
 
-Verified against commit 57ba5533 by code review and test runs on 2026-12-12. Update this page in the pull request that changes a row.
+Verified against commit 57ba5533 (row for `mcp/indooro-mcp` and the write-control row checked against c1ccc1c3 on 2026-12-16) by code review and test runs on 2026-12-12. Update this page in the pull request that changes a row.
 
 Status words: WORKS (code + automated test proving the behaviour), UNVERIFIED (code wired, proof missing), PARTIAL, NOT WIRED (code exists, no user-reachable caller), PLANNED (spec or change only), LEGACY (superseded).
 
@@ -36,10 +36,10 @@ CI on `main`: required workflows green. Nightly `iOS Accessibility Audit` red si
 | Layout validation and reachability | WORKS | structural validation blocks save and publish with 400 (`StoreLayoutAdminService`: `validate`, on publish also `validateMobileElementIds`, `validatePublishedShelfRouting`, `validateAnchors`); only the reachability and readiness verdicts are advisory |
 | Readiness evaluation, setup checklist | WORKS | checklist is computed in the frontend; the readiness overview across all stores is not built (`add-store-list-readiness-overview`) |
 | Store release ("Für Kunden freigeben") | PARTIAL | hides the store only from the mobile store list and offers; layout, beacon lookup and offline package of an unreleased store stay public; release needs no green readiness. New stores start `released=false` and appear in `GET /api/mobile/stores` only when ACTIVE and released; release is admin-only (`PATCH /api/stores/{id}/release`); the DB column default is true (KI-03) |
-| Catalog: products, CSV import sessions, Belegplan PDF import, product key, availability, relocation | WORKS | bulk and import paths skip the legacy-document guard; the iOS app never sets item availability, so unavailable products are still routed |
+| Catalog: products, CSV import sessions, Belegplan PDF import, product key, availability, relocation | WORKS | the deprecated `POST /api/products/bulk` rejects the entire batch with 409 while legacy documents exist, including batches with stores supplied only in the items. The iOS app never sets item availability, so unavailable products are still routed |
 | Offers (admin side and mobile endpoint) | WORKS | the iOS app does not show offers |
 | Access assignments, audit log (append-only), retention controls | WORKS | append-only trigger proven only in the Postgres integration tests (CI) |
-| Store-viewer read-only mode | PARTIAL | editor is read-only; Beacons and Products pages still show write controls (server rejects the writes) |
+| Store-viewer read-only mode | WORKS (mocked browser spec; no viewer or editor user on the local stack) | editor is read-only; Beacons and Products pages hide write controls per role (`productControls`, `canManageBeacon`, `canArchiveBeacon`) |
 | Legacy static admin | LEGACY | bypassed by redirects; reachable with `?legacy=1` |
 
 ## 4 Shopper (iOS app, shipped profile `pilot`)
@@ -68,7 +68,7 @@ CI on `main`: required workflows green. Nightly `iOS Accessibility Audit` red si
 
 | Feature | Status | Note |
 |---|---|---|
-| HTTP contract (129 operations) with CI parity check | WORKS | parity covers paths and operation ids, not access classes |
+| HTTP contract (129 operations) with CI parity check | WORKS | CI compares the runtime OpenAPI operations and the effective resource annotations for all 129 access classes |
 | Error envelope (RFC 9457 style), mobile rate limit | PARTIAL | rate limit key is a client-controlled header |
 | Recipes backend, upsell backend with OpenAI ranking | PARTIAL | recipe mapping and upsell trigger lookup ignore the store; upsell falls back to deterministic suggestions although the spec demands empty results |
 | Route-order endpoint, legacy PDF convert and export endpoints | NOT WIRED | no client in this repository calls them |
@@ -76,6 +76,7 @@ CI on `main`: required workflows green. Nightly `iOS Accessibility Audit` red si
 | Deployment on LeoCloud | UNVERIFIED | recorded rollout to `340d234`; live Keycloak differs from `k8s/keycloak.yaml`; backups are manual |
 | Customer web finder (`/customer/`), showcase (`/showcase/`) | UNVERIFIED | tested only with mocked APIs; showcase uses fictional data |
 | Simulation lab, positioning lab, benchmark gate | WORKS | as tools; every output is synthetic |
+| MCP adapter `mcp/indooro-mcp` (stdio, loopback, 6 read tools; write levels `edit` and `full` with 25 write tools, two-step for destructive ones) | UNVERIFIED | local only, not deployed; `mvn -B verify` against a fake backend runs in `.github/workflows/mcp.yaml`; `smoke/smoke.py write` ran against the local stack on 2026-12-18 (46 checks) and a `claude -p` run created and archived a `TEST-` store; the smoke is not in CI; prompt injection through database text is an accepted, documented risk; no product code calls it; detail `docs/agents/tools.md` section 10 |
 | Android app | PLANNED | documents only, out of scope |
 
 ## 6 Where the detail is

@@ -1,4 +1,5 @@
-/** Pure helpers of the audit page (change add-admin-audit-log): query building, paging and German labels. */
+/** Pure helpers of the audit page (change add-admin-audit-log): query building and paging. German labels: auditLabels.ts. */
+export { actionLabel, ENTITY_TYPES, entityTypeLabel } from "./auditLabels";
 
 export interface AuditFilters {
   storeId: string;
@@ -17,51 +18,7 @@ export const AUDIT_PAGE_SIZE = 25;
 export const AUDIT_EVENTS_PATH = "/api/admin/audit-events";
 export const SNAPSHOT_LIMIT_LABEL = "64 KiB";
 
-const ENTITY_TYPE_LABELS: Record<string, string> = {
-  REGION: "Region",
-  STORE: "Filiale",
-  BEACON: "Beacon",
-  LAYOUT: "Layout",
-  LAYOUT_UNDERLAY: "Grundrissbild",
-  LEGACY_LAYOUT: "Altes Layout",
-  PRODUCT: "Produkt",
-  PRODUCT_CATALOG: "Produktkatalog",
-  CATEGORY: "Kategorie",
-  RECIPE: "Rezept",
-  RECIPE_TAG: "Rezept-Tag",
-  USER_ACCESS: "Zugang",
-  SEARCH_INDEX: "Suchindex"
-};
-
-const ACTION_LABELS: Record<string, string> = {
-  CREATE: "Angelegt",
-  UPDATE: "Geändert",
-  ARCHIVE: "Archiviert",
-  DELETE: "Gelöscht",
-  ACTIVATE: "Aktiviert",
-  DEACTIVATE: "Deaktiviert",
-  RELEASE: "Freigegeben",
-  WITHDRAW: "Zurückgenommen",
-  ASSIGN: "Zugeordnet",
-  PUBLISH: "Veröffentlicht",
-  UPSERT: "Gespeichert",
-  BULK_IMPORT: "Massenimport",
-  BULK_UPSERT: "Massenimport",
-  REINDEX: "Neu indexiert",
-  RESTORE: "Wiederhergestellt"
-};
-
-export const ENTITY_TYPES: readonly string[] = Object.keys(ENTITY_TYPE_LABELS);
 export const ACTIONS: readonly string[] = ["CREATE", "UPDATE", "ARCHIVE", "DELETE", "ACTIVATE", "RELEASE", "WITHDRAW", "ASSIGN", "BULK_IMPORT", "REINDEX"];
-
-/** Known type or action in German; an unknown value is shown as it is. */
-export function entityTypeLabel(value: string): string {
-  return ENTITY_TYPE_LABELS[value] ?? value;
-}
-
-export function actionLabel(value: string): string {
-  return ACTION_LABELS[value] ?? value;
-}
 
 /** Converts the value of a datetime-local input to an ISO instant; empty or invalid input gives "". */
 export function toInstant(localValue: string): string {
@@ -75,8 +32,8 @@ export function validateRange(from: string, to: string): string | null {
   if (!from || !to) return null;
   const start = Date.parse(from);
   const end = Date.parse(to);
-  if (Number.isNaN(start) || Number.isNaN(end)) return "Zeitraum ist ungültig.";
-  return start < end ? null : "„Von“ muss vor „Bis“ liegen.";
+  if (Number.isNaN(start) || Number.isNaN(end)) return "Der Zeitraum ist ungültig. Bitte Datum und Uhrzeit prüfen.";
+  return start < end ? null : "„Von“ muss vor „Bis“ liegen. Bitte tauschen Sie die Zeitpunkte.";
 }
 
 /** Request path for one page. Empty filters are omitted; a cursor requests the page after it. */

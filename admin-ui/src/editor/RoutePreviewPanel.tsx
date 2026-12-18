@@ -1,3 +1,4 @@
+import { formatNumber } from "../format";
 import type { ElementId } from "./model";
 import type { RouteEndpoint, RoutePreviewResult } from "./routePreview";
 import { endpointLabel, endpointMessage, pathPoints, resultLine, unreachableMarkerBox, unreachableText, type ResultLineInput } from "./routePreviewView";
@@ -41,7 +42,7 @@ export function RoutePreviewPanel({ state, onSelect }: { state: RoutePreviewStat
           setEndpoint(which, next);
         }}>
           <option value="">{which === "start" && options?.entrances.length === 1 ? "Eingang (Standard)" : "Bitte wählen"}</option>
-          {current?.kind === "point" && <option value="point">Punkt im Plan ({current.x.toFixed(1).replace(".", ",")} | {current.y.toFixed(1).replace(".", ",")})</option>}
+          {current?.kind === "point" && <option value="point">Punkt im Plan ({formatNumber(current.x, 1)} | {formatNumber(current.y, 1)})</option>}
           {!!options?.entrances.length && <optgroup label="Eingänge">{options.entrances.map((item) => <option key={String(item.elementId)} value={`entrance:${String(item.elementId)}`}>{item.label}</option>)}</optgroup>}
           {!!options?.targets.length && <optgroup label="Ziele">{options.targets.map((item) => <option key={String(item.elementId)} value={`target:${String(item.elementId)}`}>{endpointLabel(item)}</option>)}</optgroup>}
         </select>
@@ -88,7 +89,7 @@ export function RoutePreviewLayer({ result }: { result: RoutePreviewResult | nul
   const start = result.start?.ok ? result.start.cell : null;
   const end = result.end?.ok ? result.end.cell : null;
   return <g className="le-route-layer" pointerEvents="none" aria-hidden="true">
-    {result.unreachable.map((item, index) => { const box = unreachableMarkerBox(item.bounds); return <rect key={index} className="le-route-unreachable-box" {...box} fill="none" stroke="#7a1d22" strokeWidth={0.12} strokeDasharray="0.3 0.2" />; })}
+    {result.unreachable.map((item, index) => { const box = unreachableMarkerBox(item.bounds); return <rect key={index} className="le-route-unreachable-box le-overlay-danger" {...box} fill="none" strokeWidth={0.12} strokeDasharray="0.3 0.2" />; })}
     {route?.status === "route" && <>
       <polyline points={pathPoints(route.cells)} fill="none" stroke="#fff" strokeWidth={0.34} strokeLinejoin="round" strokeLinecap="round" />
       <polyline className="le-route-path" points={pathPoints(route.cells)} fill="none" stroke="#0b5cad" strokeWidth={0.18} strokeLinejoin="round" strokeLinecap="round" />

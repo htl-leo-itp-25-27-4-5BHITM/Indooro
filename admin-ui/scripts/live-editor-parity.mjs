@@ -140,11 +140,11 @@ try {
 
   await admin.goto(`${base}/admin/next/editor/?probe=${stamp}`, { waitUntil: "domcontentloaded" });
   await admin.getByRole("heading", { name: "Globales Layout", exact: true }).waitFor();
-  await admin.getByRole("textbox", { name: "Filialname" }).waitFor();
-  assert.equal(await admin.getByRole("textbox", { name: "Filialname" }).inputValue(), `Legacy ${suffix}`, "candidate global direct link reads the same persisted document");
+  await admin.getByRole("textbox", { name: "Store-Name" }).waitFor();
+  assert.equal(await admin.getByRole("textbox", { name: "Store-Name" }).inputValue(), `Legacy ${suffix}`, "candidate global direct link reads the same persisted document");
   evidence.candidateGlobalDirectLink = true;
   evidence.candidateGlobalReadback = true;
-  await admin.getByRole("textbox", { name: "Filialname" }).fill(globalBefore.shopName);
+  await admin.getByRole("textbox", { name: "Store-Name" }).fill(globalBefore.shopName);
   await admin.getByRole("button", { name: "Global veröffentlichen" }).click();
   await admin.getByText("Globales Layout veröffentlicht.").waitFor();
   await waitGlobalShopName(admin, globalBefore.shopName, "candidate global restore readback");
@@ -161,7 +161,7 @@ try {
   // the anonymous endpoint still serves the prior active layout.
   await admin.goto(`${base}/admin/next/editor/?storeId=${created.store.id}`, { waitUntil: "domcontentloaded" });
   await admin.getByRole("heading", { name: "Layout Editor" }).waitFor();
-  await admin.getByRole("textbox", { name: "Filialname" }).fill(`Draft ${suffix}`);
+  await admin.getByRole("textbox", { name: "Store-Name" }).fill(`Draft ${suffix}`);
   await admin.getByRole("button", { name: "Entwurf speichern" }).click();
   await admin.getByText("Entwurf gespeichert.").waitFor();
   const draftUrl = new URL(admin.url());
@@ -186,8 +186,8 @@ try {
   await admin.goto(opened, { waitUntil: "domcontentloaded" });
   await admin.getByRole("heading", { name: "Layout Editor" }).waitFor();
   await admin.reload({ waitUntil: "domcontentloaded" });
-  await admin.getByRole("textbox", { name: "Filialname" }).waitFor();
-  await waitInputValue(admin.getByRole("textbox", { name: "Filialname" }), `Draft ${suffix}`, "store version deep link survives refresh");
+  await admin.getByRole("textbox", { name: "Store-Name" }).waitFor();
+  await waitInputValue(admin.getByRole("textbox", { name: "Store-Name" }), `Draft ${suffix}`, "store version deep link survives refresh");
   evidence.storeDirectLinkAndReload = true;
 
   await admin.locator(".le-layers button").filter({ hasText: "Probe-Regal" }).focus();
@@ -199,7 +199,7 @@ try {
   evidence.keyboard = true;
   // Discard the local keyboard edit by navigating to the persisted draft before activation.
   await admin.goto(opened, { waitUntil: "domcontentloaded" });
-  await admin.getByRole("textbox", { name: "Filialname" }).waitFor();
+  await admin.getByRole("textbox", { name: "Store-Name" }).waitFor();
 
   // Activate via the candidate UI, then reopen the archived version and use
   // its explicit restore action. Read both transitions back from API/mobile.

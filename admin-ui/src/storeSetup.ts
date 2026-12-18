@@ -1,6 +1,6 @@
 import type { ApiClient } from "./api/client";
 import { fetchStoreReadiness, type ReadinessReport } from "./api/readiness";
-import { BEACON_CONSISTENCY_CODES } from "./readiness";
+import { BEACON_CONSISTENCY_CODES } from "./readinessProfile";
 
 // Pure derivation of the guided setup checklist ("Einrichtung") of one store. No React, no clock.
 // Every fact comes from an endpoint the backend already serves; a source that failed to load is passed as null
@@ -83,7 +83,7 @@ function beaconsStep(input: SetupInput): SetupStep {
   }
   const { assignedBeacons, placedBeacons } = report.counts;
   if (assignedBeacons === 0) {
-    return { id: "beacons", title, status: "open", detail: placedBeacons > 0 ? "Beacons sind im Layout, aber noch keinem Markt zugeordnet." : "Dem Markt sind noch keine Beacons zugeordnet.", link: beaconsPage };
+    return { id: "beacons", title, status: "open", detail: placedBeacons > 0 ? "Beacons sind im Layout, aber noch keinem Store zugeordnet." : "Dem Store sind noch keine Beacons zugeordnet.", link: beaconsPage };
   }
   const unplaced = countWithCode(report, ["BEACON_ASSIGNED_NOT_PLACED"]);
   if (placedBeacons === 0 || unplaced > 0) {
@@ -97,22 +97,22 @@ function catalogStep(input: SetupInput): SetupStep {
   const title = "Sortiment importiert";
   const csv = link("CSV-Import öffnen", "/admin/next/products/");
   const count = input.storeProductCount;
-  if (count === null) return { id: "catalog", title, status: "unknown", detail: "Die Produkte des Markts konnten nicht geladen werden.", link: null };
-  if (count > 0) return { id: "catalog", title, status: "done", detail: "Der Markt hat eigene Produkte.", link: null };
+  if (count === null) return { id: "catalog", title, status: "unknown", detail: "Die Produkte des Stores konnten nicht geladen werden.", link: null };
+  if (count > 0) return { id: "catalog", title, status: "done", detail: "Der Store hat eigene Produkte.", link: null };
   const shared = input.readiness?.counts.skippedGlobalProducts ?? 0;
   if (shared > 0) {
-    return { id: "catalog", title, status: "problem", detail: `Die Prüfung sieht ${plural(shared, "Produkt", "Produkte")}, aber keines gehört dem Markt (gemeinsamer Katalog ohne Markt). Sortiment dieses Markts per CSV importieren.`, link: csv };
+    return { id: "catalog", title, status: "problem", detail: `Die Prüfung sieht ${plural(shared, "Produkt", "Produkte")}, aber keines gehört dem Store (gemeinsamer Katalog ohne Store). Sortiment dieses Stores per CSV importieren.`, link: csv };
   }
-  return { id: "catalog", title, status: "open", detail: "Für diesen Markt ist noch kein Produkt importiert.", link: csv };
+  return { id: "catalog", title, status: "open", detail: "Für diesen Store ist noch kein Produkt importiert.", link: csv };
 }
 
 function searchStep(input: SetupInput): SetupStep {
-  const title = "Suche findet Produkte des Markts";
+  const title = "Suche findet Produkte des Stores";
   const reindex = link("Suchindex öffnen", "/admin/next/search-index/", true);
   const { search } = input;
   if (search === "no-products" || input.storeProductCount === 0) return { id: "search", title, status: "open", detail: "Zuerst das Sortiment importieren.", link: null };
   if (search === null) return { id: "search", title, status: "unknown", detail: "Die Suche konnte nicht geprüft werden.", link: null };
-  if (search.found) return { id: "search", title, status: "done", detail: `Die Suche nach „${search.query}“ liefert das Produkt dieses Markts.`, link: null };
+  if (search.found) return { id: "search", title, status: "done", detail: `Die Suche nach „${search.query}“ liefert das Produkt dieses Stores.`, link: null };
   return { id: "search", title, status: "problem", detail: `Die Suche nach „${search.query}“ findet das Produkt nicht, obwohl es importiert ist. Suchindex prüfen.`, link: reindex };
 }
 
@@ -130,8 +130,8 @@ function readinessStep(input: SetupInput): SetupStep {
 /** The seven setup steps in the order an operator has to work through them. */
 export function deriveSetupSteps(input: SetupInput): SetupStep[] {
   const storeStep: SetupStep = input.store.status === "ACTIVE"
-    ? { id: "store", title: "Markt angelegt", status: "done", detail: "Der Markt ist angelegt und aktiv.", link: null }
-    : { id: "store", title: "Markt angelegt", status: "problem", detail: "Der Markt ist archiviert.", link: link("Zur Store-Liste", "/admin/next/stores/") };
+    ? { id: "store", title: "Store angelegt", status: "done", detail: "Der Store ist angelegt und aktiv.", link: null }
+    : { id: "store", title: "Store angelegt", status: "problem", detail: "Der Store ist archiviert.", link: link("Zur Store-Liste", "/admin/next/stores/") };
   return [storeStep, layoutStep(input), shelvesStep(input), beaconsStep(input), catalogStep(input), searchStep(input), readinessStep(input)];
 }
 

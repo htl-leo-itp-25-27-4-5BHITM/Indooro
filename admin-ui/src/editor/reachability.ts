@@ -1,3 +1,4 @@
+import { formatNumber } from "../format";
 /**
  * Reachability analysis for the layout editor and the readiness preview: TypeScript port of the Java
  * `LayoutReachabilityAnalyzer` and `SpatialModel` (backend/indooro_server, package at.htl.admin.readiness).
@@ -107,7 +108,7 @@ const centreY = (e: El): number => e.y + e.h / 2;
 const finite = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) ? value : null);
 const clamp = (value: number): number => Math.max(-CLAMP, Math.min(CLAMP, value));
 const round = (value: number): number => Math.floor(value * 10 + 0.5) / 10;
-const fmt = (value: number): string => value.toFixed(1);
+const fmt = (value: number): string => formatNumber(value, 1);
 
 function gridDimension(value: unknown): number {
   const number = finite(value);

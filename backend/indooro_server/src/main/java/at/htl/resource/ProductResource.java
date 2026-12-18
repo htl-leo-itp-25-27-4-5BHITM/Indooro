@@ -278,6 +278,7 @@ public class ProductResource {
             throw new WebApplicationException(CatalogStoreResolver.MISSING_STORE, Response.Status.BAD_REQUEST);
         }
 
+        legacyDocumentGuard.requireNoLegacyDocuments();
         ProductBulkService.Outcome outcome = bulkService.write(products, parameterStore);
         if (outcome.transportFailed()) {
             throw new CatalogBulkWriteException(outcome.result(), null);

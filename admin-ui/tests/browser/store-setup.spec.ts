@@ -40,7 +40,10 @@ test("setup checklist shows done, problem and open steps with a link to the fixi
   await page.goto("/admin/next/stores/detail/?storeId=store-1");
 
   const section = page.getByRole("region", { name: "Einrichtung" });
-  await expect(section.getByRole("listitem")).toHaveCount(7);
+  // Finished steps collapse behind "Erledigte Schritte (3)"; only the four open ones are listed.
+  await expect(section.getByRole("listitem")).toHaveCount(4);
+  await expect(section.locator("li[data-step]")).toHaveCount(7);
+  await expect(section.getByText("Erledigte Schritte (3)")).toBeVisible();
   await expect(section.locator(".setup-summary")).toContainText("3 von 7 Schritten erledigt. Als Nächstes: Beacons registriert und im Layout platziert.");
 
   const step = (id: string) => section.locator(`li[data-step="${id}"]`);
@@ -55,7 +58,7 @@ test("setup checklist shows done, problem and open steps with a link to the fixi
   await expect(step("search")).toHaveAttribute("data-status", "open");
   await expect(step("readiness")).toHaveAttribute("data-status", "problem");
   await expect(step("readiness").getByRole("link", { name: "Pilot-Bereitschaft öffnen" })).toHaveAttribute("href", "/admin/next/stores/readiness/?storeId=store-1");
-  await expect(section.getByRole("link", { name: "Anleitung: Markt einrichten" })).toHaveAttribute("href", /MARKT_EINRICHTEN\.md$/);
+  await expect(section.getByRole("link", { name: "Anleitung: Store einrichten" })).toHaveAttribute("href", /MARKT_EINRICHTEN\.md$/);
 });
 
 test("setup checklist is complete for a ready store and hides admin-only links from a store manager", async ({ page }) => {
@@ -84,7 +87,7 @@ test("setup checklist shows the catalog step as a problem and the readiness step
     readiness: report({
       status: "RED", blockingCount: 1,
       counts: { shelves: 12, entrances: 1, products: 0, placedBeacons: 9, assignedBeacons: 9, walkableCells: 400, lowCoverageCells: 8, skippedGlobalProducts: 30 },
-      findings: [{ severity: "BLOCKING", code: "NO_STORE_PRODUCTS", message: "Der Markt hat noch keine eigenen Produkte. Sortiment per CSV-Import laden.", elementId: null, productId: null, layoutCode: null, beaconCode: null }]
+      findings: [{ severity: "BLOCKING", code: "NO_STORE_PRODUCTS", message: "Der Store hat noch keine eigenen Produkte. Sortiment per CSV-Import laden.", elementId: null, productId: null, layoutCode: null, beaconCode: null }]
     }),
     products: []
   });

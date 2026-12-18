@@ -1,6 +1,6 @@
 # Backend (Quarkus) — agent guide
 
-Verified against commit 57ba5533 (2026-12-12). If code moved, fix this page in the same PR.
+Verified against commit c1ccc1c3 (2026-12-16). If code moved, fix this page in the same PR.
 
 ## 1 What it is
 - Quarkus 3.6.0, Java 17 (`release` 17, Docker image JRE 21), one Maven module `backend/indooro_server`, uber-jar. Postgres (Flyway, Panache) + OpenSearch 2.9 (products, categories, legacy layouts) + Keycloak OIDC.
@@ -72,17 +72,18 @@ Specs are at `openspec/specs/` plus capability name (file `spec.md`). Some are s
 
 **Add a field to a mobile DTO** (example `MobileStoreSummary`)
 1. Record in `backend/indooro_server/src/main/java/at/htl/admin/dto/MobileDtos.java`; fill it in `backend/indooro_server/src/main/java/at/htl/admin/service/MobileStoreService.java` (called by `MobileStoreResource`). New DB column: see "Add a DB column".
-2. Add the property to `MobileStoreSummary` in `openspec/specs/shared-api/openapi.yaml` (add to `required` only if it is never null), then `npm run contract:mobile` and `npm run contract:check` (`contract:mobile:check` fails when `api/openapi/indooro-mobile.yaml` is stale).
-3. Swift: `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroModels/MobileStoreModels.swift` (custom `init(from:)`, tolerate a missing key for optional fields), fixtures `swift/indooro-EinkaeuferFinal/Fixtures/stores.json` and `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroTestSupport/Resources/stores.json`, test `StoreDecodingTests`; the URL lives in `Sources/IndooroNetworking/MobileStoreEndpoints.swift`.
+2. Add the property to `MobileStoreSummary` in `openspec/specs/shared-api/openapi.yaml` (add to `required` only if it is never null), then `npm run contract:mobile`, `npm run contract:types` and `npm run contract:check` (`contract:mobile:check` fails when `api/openapi/indooro-mobile.yaml` is stale, `contract:types:check` when the generated TS types are).
+2a. The record is built positionally in two places: the service and `backend/indooro_server/src/test/java/at/htl/resource/ApiVersionResourceTest.java` (`new MobileStoreSummary(...)`); the test fails to compile until you add the argument there.
+3. Swift: `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroModels/MobileStoreModels.swift` (custom `init(from:)`, tolerate a missing key for optional fields), fixtures `swift/indooro-EinkaeuferFinal/Fixtures/stores.json` and `swift/indooro-EinkaeuferFinal/Packages/IndooroKit/Sources/IndooroTestSupport/Resources/stores.json`, test `StoreDecodingTests`; the URL lives in `Sources/IndooroNetworking/MobileStoreEndpoints.swift`. If the app should keep the field across launches, also extend `PersistedStoreSummary` in `swift/indooro-EinkaeuferFinal/indooroApp/Managers/BeaconManager.swift` (it copies the store fields by hand).
 4. Specs: `mobile-store-detection`, `admin-platform-management`.
 
 **API contract: what to update when an endpoint changes**
-1. `openspec/specs/shared-api/openapi.yaml` (authoritative, hand-written; also edit the `x-indooro-*` fields, CI does not compare them).
+1. `openspec/specs/shared-api/openapi.yaml` (authoritative, hand-written). Update the operation metadata and bump `info.version` using `YYYY.MM.DD[.N]`.
 2. `npm run contract:mobile` rewrites `api/openapi/indooro-mobile.yaml` (generated, never hand-edit; keeps operations with consumer `ios`; script `scripts/export-mobile-openapi.mjs`).
 3. `npm run contract:types` rewrites TS types (`admin-ui/src/api/generated/schema.d.ts`, `backend/indooro_server/src/main/resources/META-INF/resources/admin/types/api.d.ts`, `backend/indooro_server/src/main/resources/META-INF/resources/customer/types/api.d.ts`).
-4. `npm run contract:parity` runs `backend/indooro_server/src/test/java/at/htl/openapi/OpenApiExportTest.java` and compares with the runtime doc. Known diffs: `scripts/contract/parity-known-diffs.json`.
+4. `npm run contract:parity` runs `backend/indooro_server/src/test/java/at/htl/openapi/OpenApiExportTest.java` and compares the runtime document with the reviewed contract. Known OpenAPI differences are in `scripts/contract/parity-known-diffs.json`. The same command runs `scripts/contract/check-access.mjs`, which compares every `x-indooro-access` with the compiled resource annotation for that HTTP method and path. Method annotations override class defaults.
 5. `npm run contract:lint`; `npm run contract:breaking -- --base-ref origin/main`. A breaking change needs a ledger line in `api/openapi/oasdiff-accepted-breaking.txt` (rules in its header; `contract:breaking:suggest` proposes it).
-6. `npm run contract:check` is the CI bundle; `npm run contract:test` runs the node tests. Parity ignores `x-indooro-access`, `security`, response codes, bounds.
+6. `npm run contract:check` is the CI bundle; `npm run contract:test` runs the node tests. OpenAPI document parity skips extensions, `security`, response codes and bounds. The access check uses resource annotations and has no exception list.
 
 **Add a DB column**
 1. New file V29__<name>.sql in `backend/indooro_server/src/main/resources/db/migration/` (next free number V29). Additive, with defaults for existing rows.
@@ -104,9 +105,12 @@ Specs are at `openspec/specs/` plus capability name (file `spec.md`). Some are s
 2. Add `Class#method=ENTITY_TYPE` to `backend/indooro_server/src/test/resources/audit-coverage.properties` (or `EXEMPT: reason`). `AdminMutationAuditCoverageTest` fails otherwise.
 
 **Add a readiness rule**
+0. Behaviour change, so an OpenSpec change first (`openspec/changes/<id>`, delta for `store-layout-management`, requirements "Store readiness report covers layout, products and beacons" and neighbours; see `docs/agents/SPECS.md`).
 1. Rule code in `backend/indooro_server/src/main/java/at/htl/admin/readiness/StoreReadinessEvaluator.java` (pure; no I/O); data loading only in `StoreReadinessService`. Coverage numbers: `backend/indooro_server/src/main/resources/readiness/coverage-rule.json` (`CoverageRule`). Reachability: `LayoutReachabilityAnalyzer`.
 2. Readiness never blocks save/publish/release; keep it advisory.
-3. Tests: `StoreReadinessEvaluatorTest`; add the code to `openapi.yaml` enums if listed.
+3. Tests: `StoreReadinessEvaluatorTest`; add the code to `openapi.yaml` enums if listed, then `npm run contract:types` (generated `admin-ui/src/api/generated/schema.d.ts`).
+4. UI: the admin keeps its own code lists. `admin-ui/src/readiness.ts` (`REACHABILITY_CODES`, `BEACON_CONSISTENCY_CODES`), `admin-ui/src/storeSetup.ts` (`BEACON_PROBLEM_CODES`, setup checklist counts) and `admin-ui/src/ProductsPage.tsx` (`PRODUCT_NO_SHELF` drives "Nicht routbar"); add the code there and in `admin-ui/src/readiness.test.ts` if it belongs to a group.
+5. Operator table: the finding-code table in `docs/pilot-readiness/operations/MARKT_EINRICHTEN.md` lists every code with its meaning and fix; add a row.
 
 **Add a config property**
 1. `@ConfigProperty(name=..., defaultValue=...)` in the class, default in `backend/indooro_server/src/main/resources/application.properties`; test override with `%test.` prefix if it affects tests.
@@ -125,12 +129,11 @@ Specs are at `openspec/specs/` plus capability name (file `spec.md`). Some are s
 - Release gate (`stores.released`) is enforced only in `MobileStoreService` store list and mobile offers (`StoreOfferService.listForMobile`). Layout, by-beacon, offline package, route-order do not check it. Release does not need a green readiness verdict. New stores are created with `released=false` (`StoreAdminService` line ~155) and show up in `GET /api/mobile/stores` only when ACTIVE and released (`MobileStoreService` line ~46); release is admin-only via `PATCH /api/stores/{id}/release` (withdraw: `/withdraw`). The DB column default is true (V20, so old stores stayed visible): a store inserted by SQL or a seeder is released. See KI-03.
 - In-process state assumes one replica: `StoreWriteLock`, `BulkIdempotencyCache`, `MobileRateLimitFilter`, `CatalogueExcerptCache`, PDF thread pool.
 - `MobileRateLimitFilter` keys on the first `X-Forwarded-For` hop, client-controlled: bypassable (KI-08). The bucket logic is `backend/indooro_server/src/main/java/at/htl/config/RateLimiter.java` (test `RateLimiterTest`); `quarkus.http.proxy.proxy-address-forwarding=true` in `application.properties` is set, so check it before changing the key.
-- `LegacyDocumentGuard` guards single upsert/delete/availability but not `POST /api/admin/products/bulk` or import apply.
+- `LegacyDocumentGuard` guards single upsert/delete/availability, `POST /api/admin/products/bulk`, import-session apply and the deprecated `POST /api/products/bulk` before any product write. The deprecated bulk route checks once per request, including when items name different stores. It returns 409 while legacy documents exist and 500 if the count fails (`ProductResourceBulkTest`).
 - Huge classes, always run the matching test class: `UpsellSuggestionService` (2638 lines), `OpenSearchService` (1389), `RecipeService` (945).
 - Upsell returns deterministic `fallback` suggestions when OpenAI is off; spec `mobile-upsell-quality-gates` says empty. Tests assert the fallback.
 - Recipe mapping and upsell id lookups (`getProductById`, `getProductsByNumericIds`) are not store scoped; numeric ids repeat across stores.
 - Draft layout saves are last-writer-wins; only publish has `expectedActiveLayoutId` (409, `PUBLISH_BASE_CONFLICT:` in the message).
-- Contract `x-indooro-access` drifts from code for `/api/admin/products*` and `adminHealth`; CI does not catch it. Trust the `@RolesAllowed` annotations.
 - Two resources share the path `/api/admin/products` and two share the import-sessions path; search by class, not by path.
 - `LayoutResource`/`LayoutService` (legacy global layout) still serve the iOS fallback and admin legacy editor.
 - Tests that need Postgres/OpenSearch skip silently on a laptop but FAIL when `CI=true`: a green local run proves less than CI.

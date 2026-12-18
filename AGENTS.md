@@ -12,6 +12,7 @@ Read this file, then start with the one page from the router below that matches 
 | Admin UI (live) | `admin-ui` | React 19, TypeScript, Vite; served at `/admin/next/` | `docs/agents/admin-ui.md` |
 | iOS app | `swift/indooro-EinkaeuferFinal` | Swift 6, SwiftUI, local package `IndooroKit` | `docs/agents/ios-app.md` |
 | Positioning and routing core | `swift/indooro-EinkaeuferFinal/Packages/IndooroKit` | SwiftPM | `docs/agents/ios-positioning.md` |
+| MCP adapter (proof of concept, local only) | `mcp/indooro-mcp` | Quarkus 3, Java 17, quarkus-mcp-server, stdio | `docs/agents/tools.md` section 10 |
 | Labs, simulation, field scripts | `tools`, `scripts`, `spatial`, `channel`, `recording` | TypeScript, Python | `docs/agents/tools.md` |
 | CI, local stack, deployment | `.github/workflows`, `k8s`, `scripts/dev` | GitHub Actions, Docker, Kubernetes | `docs/agents/infra.md` |
 

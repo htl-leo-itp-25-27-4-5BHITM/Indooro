@@ -1,5 +1,7 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type SetStateAction } from "react";
+import { formatNumber } from "../format";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode, type SetStateAction } from "react";
 import type { ApiClient } from "../api/client";
+import { confirmDialog, splitConfirmText } from "../ConfirmDialog";
 import { elementBounds, fitViewport, screenToWorld, unionBounds, zoomAt, type Bounds, type Point, type Viewport } from "./geometry";
 import { assignShelfSections, chooseShelfCategory, elementFill, nextAnchorId, shelfMetadata, shelfMetadataChanges } from "./metadata";
 import { applyCommand, clampGroupDelta, createEditorState, elementIdFromSearch, isDirty, isMobileElementId, markSaved, newElementId, parseImportedDocument, redo, repairMobileElementIds, replaceDocument, selectAll, selectElement, selectMany, snap, toggleSelection, undo, type AlignMode, type EditorCommand, type EditorState, type ElementId, type LayoutDocument, type LayoutElement } from "./model";
@@ -18,6 +20,7 @@ import { useRoutePreview } from "./useRoutePreview";
 import type { LayoutUnderlay } from "./underlay";
 import { StorePanelsBoundary, StorePanelsFailure } from "./StorePanelsBoundary";
 import { guardReadOnly, READ_ONLY_REASON } from "./readOnly";
+import { ELEMENT_COLORS, labelNeedsDarkInk } from "./canvasTheme";
 import "./LayoutEditor.css";
 
 // The weak-zone layer is loaded when it is first switched on (a report is loaded and the layer is on).
@@ -33,16 +36,16 @@ const PlanImportBlock = lazy(() => import("./PlanImportBlock"));
 const STORE_PANELS_FAILED = "Import- und Vorschau-Werkzeuge konnten nicht geladen werden. Seite neu laden.";
 
 const TYPES = [
-  { type: "shelf", label: "Regal", color: "#557b8f", width: 4, height: 2 },
-  { type: "counter", label: "Theke", color: "#8e6989", width: 4, height: 2 },
-  { type: "cooler", label: "Kühlregal", color: "#5a87ac", width: 4, height: 2 },
-  { type: "freezer", label: "Tiefkühlregal", color: "#598ca0", width: 4, height: 2 },
-  { type: "entrance", label: "Eingang", color: "#3b9a81", width: 3, height: 1 },
-  { type: "checkout", label: "Kasse", color: "#b98049", width: 3, height: 2 },
-  { type: "wall", label: "Wand", color: "#667085", width: 5, height: 0.5 },
-  { type: "poi", label: "POI", color: "#947da6", width: 2, height: 2 },
-  { type: "beacon", label: "Beacon", color: "#b6635f", width: 0, height: 0 },
-  { type: "anchor", label: "QR-Anker", color: "#1f2937", width: 1, height: 1 },
+  { type: "shelf", label: "Regal", color: ELEMENT_COLORS.shelf, width: 4, height: 2 },
+  { type: "counter", label: "Theke", color: ELEMENT_COLORS.counter, width: 4, height: 2 },
+  { type: "cooler", label: "Kühlregal", color: ELEMENT_COLORS.cooler, width: 4, height: 2 },
+  { type: "freezer", label: "Tiefkühlregal", color: ELEMENT_COLORS.freezer, width: 4, height: 2 },
+  { type: "entrance", label: "Eingang", color: ELEMENT_COLORS.entrance, width: 3, height: 1 },
+  { type: "checkout", label: "Kasse", color: ELEMENT_COLORS.checkout, width: 3, height: 2 },
+  { type: "wall", label: "Wand", color: ELEMENT_COLORS.wall, width: 5, height: 0.5 },
+  { type: "poi", label: "POI", color: ELEMENT_COLORS.poi, width: 2, height: 2 },
+  { type: "beacon", label: "Beacon", color: ELEMENT_COLORS.beacon, width: 0, height: 0 },
+  { type: "anchor", label: "QR-Anker", color: ELEMENT_COLORS.anchor, width: 1, height: 1 },
 ] as const;
 
 const TEMPLATES = [
@@ -85,6 +88,8 @@ export interface LayoutEditorProps {
   publishPrompt?: string;
   allowUnchangedSave?: boolean;
   onBack?: () => void;
+  /** Store route chrome (canvas pattern): one header line. `meta` follows the title, `note` sits next to the publish action, `links` go below the file actions in the left panel. */
+  chrome?: { meta: ReactNode; links?: ReactNode; note?: ReactNode };
   /** Scope of the local draft autosave (`store:<id>` or `legacy`). Without it nothing is kept locally. */
   draftScope?: string;
   /** Read-only mode (EP-85): no gesture, key or control may change the document and nothing is sent or stored. Default false. */
@@ -100,9 +105,10 @@ const nextLegacyBeaconId = (document: LayoutDocument) => {
 };
 const labelFor = (element: LayoutElement) => element.label || TYPES.find((item) => item.type === element.type)?.label || element.type;
 const number = (value: string, fallback: number) => Number.isFinite(Number(value)) && value !== "" ? Number(value) : fallback;
-const confirmCriticalDelete = (element: LayoutElement) => !(["entrance", "exit", "checkout", "cashier", "wall", "shelf", "counter", "cooler", "freezer", "aisle", "beacon", "navigation-node"].includes(element.type)
+const needsDeleteConfirm = (element: LayoutElement) => (["entrance", "exit", "checkout", "cashier", "wall", "shelf", "counter", "cooler", "freezer", "aisle", "beacon", "navigation-node"].includes(element.type)
   || (Array.isArray(element.productPositions) && element.productPositions.length > 0)
-  || !!element.layoutCode) || window.confirm(`„${labelFor(element)}“ löschen? Die Karte oder Produktpositionen können danach ungültig sein.`);
+  || !!element.layoutCode);
+const confirmElementDelete = (element: LayoutElement) => confirmDialog({ title: `„${labelFor(element)}“ löschen?`, body: "Die Karte oder Produktpositionen können danach ungültig sein.", confirmLabel: "Löschen", danger: true });
 const publishWarningNote = (issues: ReturnType<typeof validateLayout>) => {
   const warnings = issues.filter((issue) => issue.severity === "warning");
   if (!warnings.length) return "";
@@ -111,7 +117,7 @@ const publishWarningNote = (issues: ReturnType<typeof validateLayout>) => {
   return `\n\n${warnings.length} Hinweis${warnings.length === 1 ? "" : "e"} bleiben offen:\n${details}${remaining}`;
 };
 
-export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, assignedBeacons = [], saveMode = "draft", onSaveDraft, onSaveCurrent, onPublish, publishLabel = "Veröffentlichen", publishPrompt = "Diesen gespeicherten Entwurf veröffentlichen? Die mobile Ansicht verwendet danach diese Version.", allowUnchangedSave = false, onBack, draftScope, readOnly = false }: LayoutEditorProps) {
+export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, assignedBeacons = [], saveMode = "draft", onSaveDraft, onSaveCurrent, onPublish, publishLabel = "Veröffentlichen", publishPrompt = "Diesen gespeicherten Entwurf veröffentlichen? Die mobile Ansicht verwendet danach diese Version.", allowUnchangedSave = false, onBack, chrome, draftScope, readOnly = false }: LayoutEditorProps) {
   // The flag is read through a ref: the keyboard effect has empty dependencies and runs on the first render's closures.
   const readOnlyRef = useRef(readOnly);
   readOnlyRef.current = readOnly;
@@ -261,10 +267,10 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
       const prepared = prepareCopies(editorRef.current.document, sources, 1);
       insertCopies(prepared.elements, prepared.skippedBeacons);
     };
-    const remove = () => {
+    const remove = async () => {
       if (!sources.length) return;
       if (!unlocked.length) { setMessage(LOCKED_NOTE); return; }
-      if (!window.confirm(`„${unlocked.length} Elemente“ löschen? Rückgängig bleibt möglich.`)) return;
+      if (!await confirmDialog({ title: `„${unlocked.length} Elemente“ löschen?`, body: "Rückgängig bleibt möglich.", confirmLabel: "Löschen", danger: true })) return;
       setEditor((state) => applyCommand(state, { type: "deleteMany", ids: unlocked.map((element) => element.id!) }));
       setMessage(unlocked.length < sources.length ? LOCKED_NOTE : null);
     };
@@ -389,11 +395,15 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
         groupActionsRef.current().paste();
       } else if ((event.key === "Delete" || event.key === "Backspace") && editorRef.current.selectedIds.length >= 2) {
         event.preventDefault();
-        groupActionsRef.current().remove();
+        void groupActionsRef.current().remove();
       } else if (event.key === "Delete" || event.key === "Backspace") {
         const id = editorRef.current.selectedId;
         const element = editorRef.current.document.elements.find((item) => item.id === id);
-        if (element && !element.locked && confirmCriticalDelete(element)) setEditor((current) => applyCommand(current, { type: "delete", id: element.id! }));
+        if (element && !element.locked) {
+          const remove = () => setEditor((current) => applyCommand(current, { type: "delete", id: element.id! }));
+          if (!needsDeleteConfirm(element)) remove();
+          else void confirmElementDelete(element).then((confirmed) => { if (confirmed) remove(); });
+        }
       } else if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key) && editorRef.current.selectedIds.length >= 2) {
         event.preventDefault();
         const step = event.shiftKey ? 10 : 1;
@@ -581,7 +591,7 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
     const saveAction = saveMode === "immediate" ? onSaveCurrent : onSaveDraft;
     if (!saveAction || working || (!dirty && !allowUnchangedSave) || (saveMode === "immediate" && errors > 0)) return;
     const warningNote = publishWarningNote(issues);
-    if (saveMode === "immediate" && !window.confirm(`Das globale Layout jetzt für alle Kunden veröffentlichen? Diese Änderung ist sofort sichtbar.${warningNote}`)) return;
+    if (saveMode === "immediate" && !await confirmDialog({ title: "Das globale Layout jetzt für alle Kunden veröffentlichen?", body: `Diese Änderung ist sofort sichtbar.${warningNote}`, confirmLabel: "Veröffentlichen", danger: true })) return;
     const saved = structuredClone(editorRef.current.document);
     setWorking("save"); setMessage(null);
     try {
@@ -596,7 +606,8 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
   const publish = async () => {
     if (!onPublish || working || dirty || errors || importPending) return;
     const warningNote = publishWarningNote(issues);
-    if (!window.confirm(`${publishPrompt}${warningNote}`)) return;
+    const prompt = splitConfirmText(publishPrompt);
+    if (!await confirmDialog({ title: prompt.title, body: `${prompt.body ?? ""}${warningNote}`.trim() || undefined, confirmLabel: publishLabel, danger: true })) return;
     setWorking("publish"); setMessage(null);
     try { await onPublish(structuredClone(editorRef.current.document)); setMessage("Layout veröffentlicht."); }
     catch (error) { setMessage(error instanceof Error ? error.message : "Veröffentlichung fehlgeschlagen."); }
@@ -622,7 +633,7 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
     try {
       if (file.size > 5_000_000) throw new Error("Die JSON-Datei darf höchstens 5 MB groß sein.");
       const imported = parseImportedDocument(JSON.parse(await file.text()) as unknown);
-      if (isDirty(editorRef.current) && !window.confirm("Ungespeicherte Änderungen durch den Import ersetzen? Rückgängig bleibt möglich.")) return;
+      if (isDirty(editorRef.current) && !await confirmDialog({ title: "Ungespeicherte Änderungen durch den Import ersetzen?", body: "Rückgängig bleibt möglich.", confirmLabel: "Ersetzen", danger: true })) return;
       setEditor((current) => replaceDocument(current, imported));
       setTool("select");
       setMessage("Grundriss importiert. Bitte prüfen und als Entwurf speichern.");
@@ -645,19 +656,19 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
     setFloorplanOpen(false);
     setImportResetToken((token) => token + 1);
     setTool("select");
-    const notes = [plan.gridSize ? `Raster auf ${plan.gridSize.width} × ${plan.gridSize.height} m vergrößert.` : "", plan.shift ? `Der Import wurde um ${plan.shift.dx.toFixed(1)} / ${plan.shift.dy.toFixed(1)} m verschoben, damit gedrehte Elemente im Raster liegen.` : ""].filter(Boolean).join(" ");
+    const notes = [plan.gridSize ? `Raster auf ${plan.gridSize.width} × ${plan.gridSize.height} m vergrößert.` : "", plan.shift ? `Der Import wurde um ${formatNumber(plan.shift.dx, 1)} / ${formatNumber(plan.shift.dy, 1)} m verschoben, damit gedrehte Elemente im Raster liegen.` : ""].filter(Boolean).join(" ");
     setMessage(`${plan.elements.length} Elemente aus dem Import übernommen (ein Rückgängig-Schritt). Bitte prüfen, Kategorien und Beschriftungen ergänzen und als Entwurf speichern.${notes ? ` ${notes}` : ""}`);
   };
 
-  const startNewLayout = () => {
-    if (!window.confirm("Neues Layout starten? Alle aktuellen Elemente werden entfernt. Rückgängig bleibt möglich.")) return;
+  const startNewLayout = async () => {
+    if (!await confirmDialog({ title: "Neues Layout starten?", body: "Alle aktuellen Elemente werden entfernt. Rückgängig bleibt möglich.", confirmLabel: "Neues Layout starten", danger: true })) return;
     setEditor((current) => replaceDocument(current, { ...current.document, elements: [] }));
     setTool("select");
     setMessage("Neuer leerer Grundriss. Änderungen erst speichern, wenn er übernommen werden soll.");
   };
 
-  const applyTemplate = (template: (typeof TEMPLATES)[number]) => {
-    if (editorRef.current.document.elements.length && !window.confirm(`${template.label} (${template.width} × ${template.height}) anwenden? Alle aktuellen Elemente werden entfernt. Rückgängig bleibt möglich.`)) return;
+  const applyTemplate = async (template: (typeof TEMPLATES)[number]) => {
+    if (editorRef.current.document.elements.length && !await confirmDialog({ title: `${template.label} (${template.width} × ${template.height}) anwenden?`, body: "Alle aktuellen Elemente werden entfernt. Rückgängig bleibt möglich.", confirmLabel: "Anwenden", danger: true })) return;
     setEditor((current) => replaceDocument(current, { ...current.document, gridSize: { width: template.width, height: template.height }, elements: [] }));
     setTool("select");
     setKeyboardPoint({ x: template.width / 2, y: template.height / 2 });
@@ -672,18 +683,29 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
     if (field === "rotation") dispatch({ type: "rotate", id: selected.id, rotation: parsed });
   };
 
+  const backButtonNode = onBack && <button type="button" className="le-button le-quiet" onClick={() => {
+    const leave = () => { clearLocalDraft.current?.(); onBack?.(); };
+    if (!dirty) leave();
+    else void confirmDialog({ title: "Ungespeicherte Änderungen verwerfen?", confirmLabel: "Verwerfen", danger: true }).then((confirmed) => { if (confirmed) leave(); });
+  }}>Zurück</button>;
+  const fileToolsNode = <>
+    {mode === "store" && !readOnly && <button type="button" className="le-button" onClick={() => { setImportResetToken((token) => token + 1); setFloorplanOpen(true); }} disabled={!!working || storePanelsFailed} title={storePanelsFailed ? STORE_PANELS_FAILED : undefined}>Grundriss importieren</button>}
+    <button type="button" className="le-button" onClick={exportDocument}>JSON exportieren</button>
+    {!readOnly && <button type="button" className="le-button" onClick={() => importRef.current?.click()} disabled={!!working}>JSON importieren</button>}
+    {!readOnly && <input ref={importRef} className="le-file-input" type="file" accept=".json,application/json" aria-label="Grundrissdatei importieren" onChange={(event) => void importDocument(event.target.files?.[0])} />}
+  </>;
+
   return <StorePanelsFailure.Provider value={storePanelsFailure}><section className="le" aria-label="Layout-Editor">
-    <header className="le-header">
-      <div className="le-heading"><span className="le-kicker">INDOORO · GRUNDRISS</span><h1>{storeName || document.shopName || "Neuer Grundriss"}</h1><span className="le-context">{mode === "store" ? "Filiallayout" : "Globales Legacy-Layout · nur Admin"}</span></div>
+    <header className={chrome ? "le-header editor-route-header" : "le-header"}>
+      {chrome
+        ? <div className="le-heading editor-route-title">{backButtonNode}<h1 title={`Layout Editor · ${storeName || document.shopName}`}>Layout Editor<span className="le-store"> · {storeName || document.shopName}</span></h1><span className="le-meta">{chrome.meta}</span></div>
+        : <div className="le-heading"><span className="le-kicker">INDOORO · GRUNDRISS</span><h1>{storeName || document.shopName || "Neuer Grundriss"}</h1><span className="le-context">{mode === "store" ? "Store-Layout" : "Globales Legacy-Layout · nur Admin"}</span></div>}
       <div className="le-actions">
-        {onBack && <button type="button" className="le-button le-quiet" onClick={() => { if (!dirty || window.confirm("Ungespeicherte Änderungen verwerfen?")) { clearLocalDraft.current?.(); onBack(); } }}>Zurück</button>}
-        {mode === "store" && !readOnly && <button type="button" className="le-button" onClick={() => { setImportResetToken((token) => token + 1); setFloorplanOpen(true); }} disabled={!!working || storePanelsFailed} title={storePanelsFailed ? STORE_PANELS_FAILED : undefined}>Grundriss importieren</button>}
-        <button type="button" className="le-button" onClick={exportDocument}>JSON exportieren</button>
-        {!readOnly && <button type="button" className="le-button" onClick={() => importRef.current?.click()} disabled={!!working}>JSON importieren</button>}
-        {!readOnly && <input ref={importRef} className="le-file-input" type="file" accept=".json,application/json" aria-label="Grundrissdatei importieren" onChange={(event) => void importDocument(event.target.files?.[0])} />}
+        {!chrome && <>{backButtonNode}{fileToolsNode}</>}
         {readOnly ? <span className="le-save-indicator">Nur Lesen</span> : <><span className={`le-save-indicator ${dirty ? "is-dirty" : ""}`}>{dirty ? "● Ungespeicherte Änderungen" : "✓ Gespeichert"}</span>
         <span ref={setDraftStatusSlot} className="le-draft-status" aria-live="polite"></span></>}
         {!readOnly && <button type="button" className={`le-button ${saveMode === "immediate" ? "le-primary" : ""}`} aria-disabled={!(saveMode === "immediate" ? onSaveCurrent : onSaveDraft) || (!dirty && !allowUnchangedSave) || !!working || (saveMode === "immediate" && errors > 0)} onClick={saveDocument}>{working === "save" ? "Speichert …" : saveMode === "immediate" ? "Global veröffentlichen" : "Entwurf speichern"}</button>}
+        {!readOnly && chrome?.note}
         {!readOnly && saveMode === "draft" && <button type="button" className="le-button le-primary" disabled={!onPublish || dirty || errors > 0 || !!working || !!importPending} aria-describedby={importPending ? "le-import-hint" : undefined} onClick={publish}>{working === "publish" ? "Veröffentlicht …" : publishLabel}</button>}
         {!readOnly && importPending && <span id="le-import-hint" className="le-import-hint">Import zuerst als Entwurf speichern</span>}
       </div>
@@ -696,15 +718,16 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
       <aside className="le-left" aria-label="Werkzeuge und Elemente">
         <h2>Werkzeuge</h2>
         <div className="le-tool-row"><button type="button" aria-pressed={tool === "select"} onClick={() => setTool("select")}>Auswählen <kbd>V</kbd></button><button type="button" aria-pressed={tool === "pan"} onClick={() => setTool("pan")}>Verschieben <kbd>Leertaste</kbd></button></div>
+        {chrome && <div className="le-file-tools">{fileToolsNode}{chrome.links}</div>}
         {!readOnly && <>
         <button type="button" className="le-button le-new-layout" onClick={startNewLayout} disabled={!!working}>Neues Layout</button>
-        {invalidMobileIds > 0 && <button type="button" className="le-button le-new-layout" disabled={!!working} onClick={() => {
-          if (!window.confirm(`${invalidMobileIds} Element-ID${invalidMobileIds === 1 ? "" : "s"} für die iOS-Karte numerisch neu vergeben? Der Schritt kann rückgängig gemacht werden.`)) return;
+        {invalidMobileIds > 0 && <button type="button" className="le-button le-new-layout" disabled={!!working} onClick={async () => {
+          if (!await confirmDialog({ title: `${invalidMobileIds} Element-ID${invalidMobileIds === 1 ? "" : "s"} für die iOS-Karte numerisch neu vergeben?`, body: "Der Schritt kann rückgängig gemacht werden.", confirmLabel: "Neu vergeben" })) return;
           setEditor((current) => replaceDocument(current, repairMobileElementIds(current.document)));
           setMessage("Element-IDs für die iOS-Karte repariert. Bitte den Grundriss prüfen und speichern.");
         }}>iOS-IDs reparieren</button>}
-        {brokenShelfAddresses && <button type="button" className="le-button le-new-layout" disabled={!!working} onClick={() => {
-          if (!window.confirm("Fehlende oder doppelte Regalabschnitte zuweisen? Bestehende eindeutige Abschnitte bleiben erhalten. Bitte Produktziele danach prüfen; Rückgängig ist möglich.")) return;
+        {brokenShelfAddresses && <button type="button" className="le-button le-new-layout" disabled={!!working} onClick={async () => {
+          if (!await confirmDialog({ title: "Fehlende oder doppelte Regalabschnitte zuweisen?", body: "Bestehende eindeutige Abschnitte bleiben erhalten. Bitte Produktziele danach prüfen; Rückgängig ist möglich.", confirmLabel: "Zuweisen" })) return;
           const repaired = assignShelfSections(editorRef.current.document);
           if (JSON.stringify(repaired) === JSON.stringify(editorRef.current.document)) { setMessage("Bitte zuerst einen gültigen numerischen Kategoriecode eingeben."); return; }
           setEditor((current) => replaceDocument(current, repaired));
@@ -745,9 +768,9 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
         </div>
         {/* Size containment keeps the measured viewBox ratio from sizing the canvas itself. */}
         <svg style={{ contain: "size" }} ref={svgRef} tabIndex={0} className={`le-canvas le-tool-${tool}`} viewBox={`0 0 ${canvasSize.width} ${canvasSize.height}`} preserveAspectRatio="none" onPointerDown={onBackgroundDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel} aria-label="Interaktiver Grundriss" aria-describedby={readOnly ? "le-readonly-banner le-keyboard-help" : "le-keyboard-help"} role="group">
-          <defs><pattern id="le-grid" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M 1 0 L 0 0 0 1" fill="none" stroke="#d9e2df" strokeWidth={0.045} /></pattern><clipPath id="le-underlay-clip"><rect x="0" y="0" width={document.gridSize.width} height={document.gridSize.height} /></clipPath></defs>
+          <defs><pattern id="le-grid" width="1" height="1" patternUnits="userSpaceOnUse"><path className="le-grid-line" d="M 1 0 L 0 0 0 1" fill="none" strokeWidth={0.045} /></pattern><clipPath id="le-underlay-clip"><rect x="0" y="0" width={document.gridSize.width} height={document.gridSize.height} /></clipPath></defs>
           <g transform={`translate(${viewport.x} ${viewport.y}) scale(${viewport.scale})`}>
-            <rect x={0} y={0} width={document.gridSize.width} height={document.gridSize.height} fill="#fff" stroke="#aabfba" strokeWidth={1 / viewport.scale} />
+            <rect x={0} y={0} width={document.gridSize.width} height={document.gridSize.height} className="le-sheet" strokeWidth={1 / viewport.scale} />
             {underlay && (() => {
               const scale = underlay.scaleMPerPx ?? document.gridSize.width / underlay.widthPx;
               const width = underlay.widthPx * scale;
@@ -775,9 +798,11 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
               const cx = element.x + w / 2;
               const cy = element.y + h / 2;
               const rotation = element.rotation || 0;
+              const fill = elementFill(element, definition?.color || (point ? ELEMENT_COLORS.beacon : "#7d91a0"));
+              const outline = active ? "le-el le-active" : !point && issueFor(element.id) ? "le-el le-issue" : "le-el";
               return <g key={`${element.id ?? "missing"}-${index}`} transform={`rotate(${rotation} ${cx} ${cy})`}>
-                {point ? <g onPointerDown={(event) => onElementDown(event, element)}><circle cx={element.x} cy={element.y} r={Math.max(0.32, 8 / viewport.scale)} fill={elementFill(element, definition?.color || "#b6635f")} stroke={active ? "#123f40" : "white"} strokeWidth={2 / viewport.scale} /><circle cx={element.x} cy={element.y} r={Math.max(0.55, 14 / viewport.scale)} fill="transparent" /></g> : <g onPointerDown={(event) => onElementDown(event, element)}><rect x={element.x} y={element.y} width={w} height={h} rx={Math.min(0.25, h / 5)} fill={elementFill(element, definition?.color || "#7d91a0")} stroke={active ? "#123f40" : issueFor(element.id) ? "#c23b42" : "#ffffff"} strokeWidth={(active ? 3 : 1.5) / viewport.scale} /><text x={cx} y={cy} textAnchor="middle" dominantBaseline="middle" fill="white" fontSize={element.type === "anchor" ? 0.45 : Math.min(0.7, Math.max(0.3, w / 8))} pointerEvents="none">{element.type === "anchor" ? "QR" : w >= 2 ? labelFor(element).slice(0, 16) : ""}</text></g>}
-                {single && !element.locked && !point && !readOnly && <><circle className="le-handle" cx={element.x + w} cy={element.y + h} r={7 / viewport.scale} strokeWidth={2 / viewport.scale} onPointerDown={(event) => startGesture(event, { kind: "resize", id: element.id!, start: screenToWorld(localPoint(event), viewport), element })} /><line x1={cx} y1={element.y} x2={cx} y2={element.y - 18 / viewport.scale} stroke="#123f40" strokeWidth={2 / viewport.scale} pointerEvents="none" /><circle className="le-handle le-rotate" cx={cx} cy={element.y - 18 / viewport.scale} r={7 / viewport.scale} strokeWidth={2 / viewport.scale} onPointerDown={(event) => { const world = screenToWorld(localPoint(event), viewport); startGesture(event, { kind: "rotate", id: element.id!, start: world, element, initialAngle: Math.atan2(world.y - cy, world.x - cx) * 180 / Math.PI }); }} /></>}
+                {point ? <g onPointerDown={(event) => onElementDown(event, element)}><circle cx={element.x} cy={element.y} r={Math.max(0.32, 8 / viewport.scale)} fill={fill} className={outline} strokeWidth={2 / viewport.scale} /><circle cx={element.x} cy={element.y} r={Math.max(0.55, 14 / viewport.scale)} fill="transparent" /></g> : <g onPointerDown={(event) => onElementDown(event, element)}><rect x={element.x} y={element.y} width={w} height={h} rx={Math.min(0.25, h / 5)} fill={fill} className={outline} strokeWidth={(active ? 3 : 1.5) / viewport.scale} /><text x={cx} y={cy} textAnchor="middle" dominantBaseline="middle" className={labelNeedsDarkInk(fill) ? "le-label le-label-ink" : "le-label"} fontSize={element.type === "anchor" ? 0.45 : Math.min(0.7, Math.max(0.3, w / 8))} pointerEvents="none">{element.type === "anchor" ? "QR" : w >= 2 ? labelFor(element).slice(0, 16) : ""}</text></g>}
+                {single && !element.locked && !point && !readOnly && <><circle className="le-handle" cx={element.x + w} cy={element.y + h} r={7 / viewport.scale} strokeWidth={2 / viewport.scale} onPointerDown={(event) => startGesture(event, { kind: "resize", id: element.id!, start: screenToWorld(localPoint(event), viewport), element })} /><line className="le-rotate-line" x1={cx} y1={element.y} x2={cx} y2={element.y - 18 / viewport.scale} strokeWidth={2 / viewport.scale} pointerEvents="none" /><circle className="le-handle le-rotate" cx={cx} cy={element.y - 18 / viewport.scale} r={7 / viewport.scale} strokeWidth={2 / viewport.scale} onPointerDown={(event) => { const world = screenToWorld(localPoint(event), viewport); startGesture(event, { kind: "rotate", id: element.id!, start: world, element, initialAngle: Math.atan2(world.y - cy, world.x - cx) * 180 / Math.PI }); }} /></>}
               </g>;
             })}
             {marquee && <rect className="le-marquee" x={marquee.left} y={marquee.top} width={marquee.right - marquee.left} height={marquee.bottom - marquee.top} />}
@@ -806,14 +831,14 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
           {selected.type === "beacon" && mode === "legacy" && <label>Beacon-ID<input type="text" maxLength={200} value={selected.beaconId || ""} disabled={selected.locked} onChange={(event) => dispatch({ type: "patch", id: selected.id!, changes: { beaconId: event.target.value } })} /></label>}
           <label className="le-inline"><input type="checkbox" checked={!!selected.locked} onChange={(event) => dispatch({ type: "patch", id: selected.id!, changes: { locked: event.target.checked } })} /> Gesperrt</label>
           <div className="le-inspector-actions"><button type="button" disabled={selected.locked || selectedIndex <= 0} onClick={() => dispatch({ type: "reorder", id: selected.id!, direction: "backward" })}>Nach hinten</button><button type="button" disabled={selected.locked || selectedIndex >= document.elements.length - 1} onClick={() => dispatch({ type: "reorder", id: selected.id!, direction: "forward" })}>Nach vorne</button></div>
-          <div className="le-inspector-actions">{selected.type !== "beacon" && <button type="button" disabled={selected.locked} onClick={() => dispatch({ type: "rotate90", id: selected.id! })}>90° drehen</button>}<button type="button" disabled={selected.locked} onClick={() => dispatch({ type: "duplicate", id: selected.id!, duplicateId: newElementId(document), anchorId: nextAnchorId(document) })}>Duplizieren</button><button type="button" disabled={selected.locked} onClick={() => { if (confirmCriticalDelete(selected)) dispatch({ type: "delete", id: selected.id! }); }}>Löschen</button></div>
+          <div className="le-inspector-actions">{selected.type !== "beacon" && <button type="button" disabled={selected.locked} onClick={() => dispatch({ type: "rotate90", id: selected.id! })}>90° drehen</button>}<button type="button" disabled={selected.locked} onClick={() => dispatch({ type: "duplicate", id: selected.id!, duplicateId: newElementId(document), anchorId: nextAnchorId(document) })}>Duplizieren</button><button type="button" disabled={selected.locked} onClick={() => { const remove = () => dispatch({ type: "delete", id: selected.id! }); if (!needsDeleteConfirm(selected)) remove(); else void confirmElementDelete(selected).then((confirmed) => { if (confirmed) remove(); }); }}>Löschen</button></div>
         </div> : selectionCount >= 2 ? <div className="le-inspector le-selection-panel">
           <div className="le-inspector-heading"><strong>{selectionCount} Elemente ausgewählt</strong></div>
           <p className="le-hint">Gruppenaktionen wirken auf alle ausgewählten Elemente und sind je ein Rückgängig-Schritt. Gesperrte Elemente bleiben unverändert.</p>
           <div className="le-inspector-actions" role="group" aria-label="Ausrichten">{ALIGN_ACTIONS.map((action) => <button type="button" key={action.mode} onClick={() => groupActions().align(action.mode)}>{action.label}</button>)}</div>
           <div className="le-inspector-actions"><button type="button" onClick={() => groupActions().copySelection()}>Kopieren</button><button type="button" onClick={() => groupActions().duplicate()}>Duplizieren</button><button type="button" onClick={() => groupActions().remove()}>Löschen</button></div>
           <div className="le-inspector-actions"><button type="button" onClick={() => setEditor((current) => selectMany(current, []))}>Auswahl aufheben</button></div>
-        </div> : <div className="le-inspector"><p className="le-empty">Element auswählen, um Position und Eigenschaften zu bearbeiten.</p><label>Filialname<input type="text" maxLength={200} value={document.shopName} onChange={(event) => dispatch({ type: "document", changes: { shopName: event.target.value } })} /></label><div className="le-number-grid"><label>Breite<input type="number" min={1} max={1000} value={document.gridSize.width} onChange={(event) => dispatch({ type: "document", changes: { gridSize: { width: number(event.target.value, document.gridSize.width), height: document.gridSize.height } } })} /></label><label>Höhe<input type="number" min={1} max={1000} value={document.gridSize.height} onChange={(event) => dispatch({ type: "document", changes: { gridSize: { width: document.gridSize.width, height: number(event.target.value, document.gridSize.height) } } })} /></label></div></div>}
+        </div> : <div className="le-inspector"><p className="le-empty">Element auswählen, um Position und Eigenschaften zu bearbeiten.</p><label>Store-Name<input type="text" maxLength={200} value={document.shopName} onChange={(event) => dispatch({ type: "document", changes: { shopName: event.target.value } })} /></label><div className="le-number-grid"><label>Breite<input type="number" min={1} max={1000} value={document.gridSize.width} onChange={(event) => dispatch({ type: "document", changes: { gridSize: { width: number(event.target.value, document.gridSize.width), height: document.gridSize.height } } })} /></label><label>Höhe<input type="number" min={1} max={1000} value={document.gridSize.height} onChange={(event) => dispatch({ type: "document", changes: { gridSize: { width: document.gridSize.width, height: number(event.target.value, document.gridSize.height) } } })} /></label></div></div>}
         <div className="le-validation"><h2>Prüfung <span>{errors ? `${errors} Fehler` : "Bereit"}</span></h2><p>{issues.length ? `${errors} Fehler · ${issues.length - errors} Hinweise` : "Keine Probleme gefunden."}</p><ul>{issues.map((issue, index) => <li key={`${issue.code}-${String(issue.elementId)}-${index}`} className={`le-${issue.severity}`}><button type="button" onClick={() => issue.elementId !== null && setEditor((current) => selectElement(current, issue.elementId))} disabled={issue.elementId === null}><span>{issue.severity === "error" ? "!" : "i"}</span>{issue.message}</button></li>)}</ul></div>
       </aside>
     </div>
@@ -845,5 +870,5 @@ function ReadOnlyInspector({ selected, selectionCount, shopName, gridSize }: { s
   }
   if (selectionCount >= 2) return <div className="le-inspector le-selection-panel"><div className="le-inspector-heading"><strong>{selectionCount} Elemente ausgewählt</strong></div></div>;
   return <div className="le-inspector le-readonly-values"><p className="le-empty">Element auswählen, um Position und Eigenschaften zu sehen.</p>
-    <dl><div><dt>Filialname</dt><dd>{shopName}</dd></div><div><dt>Raster</dt><dd>{gridSize.width} × {gridSize.height}</dd></div></dl></div>;
+    <dl><div><dt>Store-Name</dt><dd>{shopName}</dd></div><div><dt>Raster</dt><dd>{gridSize.width} × {gridSize.height}</dd></div></dl></div>;
 }

@@ -2,7 +2,7 @@
 
 # Open OpenSpec tasks
 
-Totals: 49 active changes, 944 open tasks in them; 98 archived changes with 274 unticked tasks.
+Totals: 48 active changes, 927 open tasks in them; 99 archived changes with 278 unticked tasks.
 
 Source: every `tasks.md` under `openspec/changes/`. A ticked box is a claim, not proof; see `docs/agents/SPECS.md`.
 
@@ -44,7 +44,6 @@ Source: every `tasks.md` under `openspec/changes/`. A ticked box is a claim, not
 | `openspec/changes/complete-admin-parity-evidence` | 5 | 2 | device 2 |
 | `openspec/changes/establish-pilot-field-measurement` | 14 | 21 | human 18, device 3 |
 | `openspec/changes/extend-ios-ui-verification` | 5 | 3 | other 3 |
-| `openspec/changes/hide-write-controls-for-store-viewer-on-beacons-and-products-pages` (not started) | 0 | 17 | other 15, human 2 |
 | `openspec/changes/improve-ios-accessibility` | 8 | 1 | device 1 |
 | `openspec/changes/improve-positioning-with-motion` | 7 | 3 | human 3 |
 | `openspec/changes/indooro-motion-graphics-film` | 29 | 4 | human 3, local 1 |
@@ -827,3 +826,12 @@ Source: `openspec/changes/archive/2026-12-12-unify-api-error-model/tasks.md`
 Source: `openspec/changes/archive/2026-12-12-wire-generated-store-families-into-benchmark-corpus/tasks.md`
 
 - [human] 4.5 (Mensch: Team) Review the first per-archetype report: provisional tolerances, the 11-of-13 rule, the eight-store size, Open Questions 1 to 4 of `design.md`; not claimed by the routine.
+
+### 2026-12-16-hide-write-controls-for-store-viewer-on-beacons-and-products-pages (4 open)
+
+Source: `openspec/changes/archive/2026-12-16-hide-write-controls-for-store-viewer-on-beacons-and-products-pages/tasks.md`
+
+- [other] 0.1 Branch from `eng/integration`; `cd admin-ui && npm ci`; `npm test`, `npm run lint`, `npm run typecheck` pass before any edit.
+- [other] 1.5 Run the new unit rows and confirm the new rows fail: `cd admin-ui && node --import tsx --test src/routes.test.ts src/BeaconsPage.test.ts src/ProductsPage.test.ts`.
+- [other] 4.2 `git diff --stat` shows only the files named in `proposal.md` Impact; no backend, OpenAPI or visual snapshot file.
+- [human] 4.4 (Mensch: confirm the open questions in `design.md`, hint text and editor import rights, including the stated deviation from the EP-49 "bulk import" wording.)

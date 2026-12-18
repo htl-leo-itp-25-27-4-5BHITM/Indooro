@@ -8,6 +8,12 @@
       "command": "mvn -B verify"
     },
     {
+      "id": "mcp-adapter-java",
+      "prefix": "mcp/indooro-mcp/src/test/java/",
+      "workflow": ".github/workflows/mcp.yaml",
+      "command": "mvn -B verify"
+    },
+    {
       "id": "legacy-admin-node",
       "prefix": "backend/indooro_server/src/test/js/",
       "workflow": ".github/workflows/extra-tests.yaml",

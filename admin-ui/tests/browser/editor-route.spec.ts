@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { fulfillCreatedVersion } from "./support/created";
+import { answerConfirms } from "./support/confirm";
 
 const document = {
   shopName: "Indooro Linz",
@@ -33,7 +34,7 @@ test("new editor saves a draft, reloads it, then activates the same version", as
   await page.goto("/admin/next/editor/?storeId=store-1");
   await expect(page.getByRole("region", { name: "Layout-Editor" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Layout Editor" })).toBeVisible();
-  await page.getByRole("textbox", { name: "Filialname" }).fill("Indooro Linz Neu");
+  await page.getByRole("textbox", { name: "Store-Name" }).fill("Indooro Linz Neu");
   await expect(page.getByText("Ungespeicherte Änderungen")).toBeVisible();
   await page.getByRole("button", { name: "Entwurf speichern" }).click();
   await expect.poll(() => savedPayload?.activate).toBe(false);
@@ -42,9 +43,9 @@ test("new editor saves a draft, reloads it, then activates the same version", as
   await expect(page).toHaveURL(/layoutId=layout-2/);
 
   await page.reload();
-  await expect(page.getByRole("textbox", { name: "Filialname" })).toHaveValue("Indooro Linz Neu");
+  await expect(page.getByRole("textbox", { name: "Store-Name" })).toHaveValue("Indooro Linz Neu");
   await expect(page.getByRole("button", { name: "Veröffentlichen" })).toBeEnabled();
-  page.once("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Veröffentlichen" }).click();
   await expect.poll(() => activateCalls).toBe(1);
   await expect(page.locator(".le-message")).toContainText("Layout veröffentlicht");
@@ -70,7 +71,7 @@ test("a layout without an entrance can be saved as a private draft but cannot be
 
   await page.goto("/admin/next/editor/?storeId=store-1");
   await expect(page.getByText("Ein Eingang ist für die Navigation erforderlich.")).toBeVisible();
-  await page.getByRole("textbox", { name: "Filialname" }).fill("Entwurf ohne Eingang");
+  await page.getByRole("textbox", { name: "Store-Name" }).fill("Entwurf ohne Eingang");
   await page.getByRole("button", { name: "Entwurf speichern" }).click();
   await expect(page.locator(".le-message")).toHaveText("Entwurf gespeichert.");
   await expect(page.getByRole("button", { name: "Veröffentlichen" })).toBeDisabled();
@@ -96,7 +97,7 @@ test("editor load can be retried after a transient failure", async ({ page }) =>
     return fail ? route.fulfill({ status: 503, json: { error: "Unavailable" } }) : route.fulfill({ json: { store: { id: "store-1", storeCode: "LINZ-01", name: "Indooro Linz" }, currentLayout: { layoutId: "active-1", versionNo: 1, status: "ACTIVE", layout: document }, assignedBeacons: [] } });
   });
   await page.goto("/admin/next/editor/?storeId=store-1");
-  await expect(page.getByRole("alert")).toContainText("Serverfehler");
+  await expect(page.getByRole("alert")).toContainText("Der Server hat einen Fehler gemeldet");
   fail = false;
   await page.getByRole("button", { name: "Erneut versuchen" }).click();
   await expect(page.getByRole("heading", { name: "Layout Editor" })).toBeVisible();
@@ -117,10 +118,10 @@ test("failed draft save keeps edits dirty and can be retried", async ({ page }) 
     return fulfillCreatedVersion(route, { layoutId: "draft-2", versionNo: 2, status: "DRAFT", layout: savedLayout });
   });
   await page.goto("/admin/next/editor/?storeId=store-1");
-  const name = page.getByRole("textbox", { name: "Filialname" });
+  const name = page.getByRole("textbox", { name: "Store-Name" });
   await name.fill("Retry Linz");
   await page.getByRole("button", { name: "Entwurf speichern" }).click();
-  await expect(page.locator(".le-message")).toContainText("Serverfehler");
+  await expect(page.locator(".le-message")).toContainText("Der Server hat einen Fehler gemeldet");
   await expect(page.getByText("Ungespeicherte Änderungen")).toBeVisible();
   expect(await name.inputValue()).toBe("Retry Linz");
 
@@ -149,14 +150,14 @@ test("failed activation leaves the draft available for retry", async ({ page }) 
     return route.fulfill({ status: 404 });
   });
   await page.goto("/admin/next/editor/?storeId=store-1&layoutId=draft-2");
-  page.once("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Veröffentlichen" }).click();
-  await expect(page.locator(".le-message")).toContainText("Serverfehler");
+  await expect(page.locator(".le-message")).toContainText("Der Server hat einen Fehler gemeldet");
   await expect(page.getByRole("button", { name: "Veröffentlichen" })).toBeEnabled();
   expect(activations).toBe(1);
 
   fail = false;
-  page.once("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Veröffentlichen" }).click();
   await expect(page.locator(".le-message")).toContainText("Layout veröffentlicht");
   await expect.poll(() => activations).toBe(2);
@@ -177,10 +178,11 @@ test("archived store version can be restored unchanged from its direct link", as
   });
   await page.route("**/api/mobile/stores/store-1/layout/current", (route) => route.fulfill({ json: { storeId: "store-1", layoutId: activatedId ?? "new-2", source: "ACTIVE", fallback: false, layout: activatedId ? archived.layout : active.layout } }));
   await page.goto("/admin/next/editor/?storeId=store-1&layoutId=old-1");
-  await expect(page.getByRole("textbox", { name: "Filialname" })).toHaveValue("Indooro Linz");
+  await expect(page.getByRole("textbox", { name: "Store-Name" })).toHaveValue("Indooro Linz");
   await expect(page.getByRole("button", { name: "Version wieder aktivieren" })).toBeEnabled();
-  page.once("dialog", (dialog) => { expect(dialog.message()).toContain("ältere Version"); return dialog.accept(); });
+  const confirm = answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Version wieder aktivieren" }).click();
+  await expect.poll(() => confirm.messages[0]).toContain("ältere Version");
   await expect.poll(() => activatedId).toBe("old-1");
   await expect(page.getByRole("region", { name: "Aktuell mobiles Layout" })).toContainText("old-1");
   await expect(page.getByRole("button", { name: "Version wieder aktivieren" })).toHaveCount(0);
@@ -200,12 +202,12 @@ test("store version history retries without replacing unsaved editor work", asyn
   await page.route("**/api/mobile/stores/store-1/layout/current", (route) => route.fulfill({ json: { storeId: "store-1", layoutId: "active-1", source: "ACTIVE", fallback: false, layout: document } }));
   await page.goto("/admin/next/editor/?storeId=store-1");
   await expect(page.getByRole("alert")).toContainText("Versionsliste nicht verfügbar");
-  await page.getByRole("textbox", { name: "Filialname" }).fill("Ungespeicherter Name");
+  await page.getByRole("textbox", { name: "Store-Name" }).fill("Ungespeicherter Name");
   fail = false;
   await page.getByRole("button", { name: "Versionen erneut laden" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("link", { name: "Öffnen", exact: true })).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "Filialname" })).toHaveValue("Ungespeicherter Name");
+  await expect(page.getByRole("textbox", { name: "Store-Name" })).toHaveValue("Ungespeicherter Name");
   expect(contextReads).toBe(1);
 });
 
@@ -252,11 +254,12 @@ test("restore as draft asks for confirmation and opens the new draft", async ({ 
   });
   await page.goto("/admin/next/editor/?storeId=store-1");
   const row = page.locator(".version-history li").nth(1);
-  page.once("dialog", (dialog) => dialog.dismiss());
+  answerConfirms(page, "dismiss", { times: 1 });
   await row.getByRole("button", { name: "Als Entwurf wiederherstellen" }).click();
   expect(restoreCalls).toBe(0);
-  page.once("dialog", (dialog) => { expect(dialog.message()).toContain("Version 1"); return dialog.accept(); });
+  const confirm = answerConfirms(page, "accept", { times: 1 });
   await row.getByRole("button", { name: "Als Entwurf wiederherstellen" }).click();
+  await expect.poll(() => confirm.messages[0]).toContain("Version 1");
   await expect(page).toHaveURL(/layoutId=v3/);
   expect(restoreCalls).toBe(1);
 });
@@ -264,7 +267,7 @@ test("restore as draft asks for confirmation and opens the new draft", async ({ 
 test("a failing restore shows an alert and keeps the list", async ({ page }) => {
   await mockHistory(page, (route) => route.fulfill({ status: 404, json: { error: "Layout-Version nicht gefunden." } }));
   await page.goto("/admin/next/editor/?storeId=store-1");
-  page.once("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.locator(".version-history li").nth(1).getByRole("button", { name: "Als Entwurf wiederherstellen" }).click();
   await expect(page.locator(".version-history [role=alert]")).toContainText("nicht gefunden");
   await expect(page.locator(".version-history li")).toHaveCount(2);
@@ -315,7 +318,7 @@ test("publish sends the note and the loaded active version id and lists the hist
   await expect(rows.nth(0)).toContainText("Regal 7 verschoben");
   await expect(rows.nth(1)).toContainText("Zurückgerollt");
   await page.getByLabel("Notiz zur Veröffentlichung").fill("Neue Kasse");
-  page.once("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Veröffentlichen" }).click();
   await expect.poll(() => body).toEqual({ note: "Neue Kasse", expectedActiveLayoutId: "v2" });
   const results = await new AxeBuilder({ page }).include(".version-history").analyze();
@@ -331,7 +334,7 @@ test("publish without an active version omits the expected id; reactivating an a
   });
   await page.goto("/admin/next/editor/?storeId=store-1&layoutId=old-1");
   await expect(page.getByText("Noch keine Einträge.")).toBeVisible();
-  page.once("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Version wieder aktivieren" }).click();
   await expect.poll(() => body).toEqual({ note: "" });
 });
@@ -343,10 +346,10 @@ test("a PUBLISH_BASE_CONFLICT shows the reload hint and keeps the editor content
     publications: (route) => route.fulfill({ json: [] })
   });
   await page.goto("/admin/next/editor/?storeId=store-1&layoutId=draft-3");
-  page.once("dialog", (dialog) => dialog.accept());
+  answerConfirms(page, "accept", { times: 1 });
   await page.getByRole("button", { name: "Veröffentlichen" }).click();
   await expect(page.locator(".le-message")).toContainText("Bitte neu laden");
-  await expect(page.getByRole("textbox", { name: "Filialname" })).toHaveValue("Indooro Linz");
+  await expect(page.getByRole("textbox", { name: "Store-Name" })).toHaveValue("Indooro Linz");
   await expect(page.getByRole("button", { name: "Veröffentlichen" })).toBeEnabled();
 });
 

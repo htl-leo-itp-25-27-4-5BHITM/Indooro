@@ -67,6 +67,45 @@ class AdminProductBulkTest {
 
     @Test
     @TestSecurity(user = "admin", roles = "admin")
+    void bulkIs409AndWritesNothingWhileLegacyDocumentsExist() throws IOException {
+        stubStores();
+        when(openSearchService.countLegacyProducts()).thenReturn(153L);
+
+        post(TWO, PILOT_CODE, null).statusCode(409)
+                .body("error", equalTo("Legacy products without storeCode still exist (153). "
+                        + "Run the catalog migration (docs/pilot-readiness/operations/CATALOG_MIGRATION.md) "
+                        + "before writing store-scoped products."));
+
+        verify(openSearchService, never()).indexProducts(anyList());
+        verify(audit, never()).logByAdmin(any(AuditScope.class), any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void legacyRefusalIsNotStoredAsIdempotentReplay() throws IOException {
+        stubStores();
+        when(openSearchService.countLegacyProducts()).thenReturn(153L, 0L);
+        when(openSearchService.indexProducts(anyList())).thenReturn(savedResult(1));
+
+        post(ONE, PILOT_CODE, "legacy-key-1").statusCode(409);
+        post(ONE, PILOT_CODE, "legacy-key-1").statusCode(200).body("saved", equalTo(1));
+
+        verify(openSearchService, times(1)).indexProducts(anyList());
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void bulkIsRejectedWhenLegacyDocumentsCannotBeCounted() throws IOException {
+        stubStores();
+        when(openSearchService.countLegacyProducts()).thenThrow(new IOException("down"));
+
+        post(TWO, PILOT_CODE, null).statusCode(500);
+
+        verify(openSearchService, never()).indexProducts(anyList());
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
     void adminWritesAnyStore() throws IOException {
         stubStores();
         when(openSearchService.indexProducts(anyList())).thenReturn(savedResult(2));

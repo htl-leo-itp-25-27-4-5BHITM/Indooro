@@ -31,7 +31,7 @@ test("print sheet shows eight anchor codes on two A4 pages with labels and hint"
   await expect(page.locator(".anchor-sheet").nth(1).locator(".anchor-card")).toHaveCount(2);
   await expect(page.locator(".anchor-card")).toHaveCount(8);
   await expect(page.getByRole("img", { name: "QR-Code A1: Gang 1 – Anfang" })).toBeVisible();
-  await expect(page.getByText("Scannen, um deinen Standort zu setzen")).toHaveCount(8);
+  await expect(page.getByText("Scannen Sie, um Ihren Standort zu setzen")).toHaveCount(8);
   await expect(page.locator(".anchor-card").first().locator(".anchor-store")).toHaveText("SPAR Leonding");
   await expect(page.getByRole("button", { name: "Drucken" })).toBeVisible();
 
@@ -44,7 +44,7 @@ test("print sheet without anchors explains how to create them", async ({ page })
   await mockStore(page, (route) => route.fulfill({ json: layoutWith([]) }));
   await page.goto("/admin/next/stores/anchors/?storeId=store-anchor");
 
-  await expect(page.getByRole("status")).toContainText("Keine QR-Anker im aktiven Layout. Im Editor mit dem Werkzeug „QR-Anker“ anlegen.");
+  await expect(page.getByRole("status")).toContainText("Das aktive Layout hat noch keine QR-Anker. Legen Sie im Editor mit dem Werkzeug „QR-Anker“ welche an.");
   await expect(page.locator(".anchor-sheet")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Drucken" })).toHaveCount(0);
 });

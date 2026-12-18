@@ -2,13 +2,13 @@ import { expect, test, type Page } from "@playwright/test";
 import { mockVisualApi } from "./visual/fixtures";
 
 const lists = [
-  { path: "regions/", api: "/api/regions", ready: "Oberösterreich", empty: "Keine Regionen in diesem Status." },
-  { path: "access/", api: "/api/admin/access-assignments", ready: "team-member", empty: "Keine Zugänge in diesem Status." },
+  { path: "regions/", api: "/api/regions", ready: "Oberösterreich", empty: "Es gibt noch keine aktiven Regionen." },
+  { path: "access/", api: "/api/admin/access-assignments", ready: "team-member", empty: "Es gibt noch keine aktiven Zugänge." },
   { path: "stores/", api: "/api/stores", ready: "Indooro Linz", empty: "Noch keine Stores vorhanden." },
   { path: "beacons/", api: "/api/beacons", ready: "BC-1", empty: "Noch keine Beacons vorhanden." },
-  { path: "categories/", api: "/api/categories", ready: "Obst", empty: "Noch keine Kategorien vorhanden." },
-  { path: "products/?storeId=store-1", api: "/api/admin/products", ready: "Apfel 0", empty: "Der Produktkatalog ist leer." },
-  { path: "recipes/", api: "/api/admin/recipes", ready: "Apfel-Hafer-Crumble", empty: "Noch keine Rezepte vorhanden." }
+  { path: "categories/", api: "/api/categories", ready: "Obst", empty: "Es gibt noch keine Kategorien." },
+  { path: "products/?storeId=store-1", api: "/api/admin/products", ready: "Apfel 0", empty: "Dieser Store hat noch keine Produkte. Legen Sie das erste an oder importieren Sie eine CSV-Datei." },
+  { path: "recipes/", api: "/api/admin/recipes", ready: "Apfel-Hafer-Crumble", empty: "Es gibt noch keine Rezepte." }
 ];
 
 async function mockListApi(page: Page, list: typeof lists[number], empty = false) {
@@ -76,7 +76,7 @@ for (const path of ["search-index/", "stores/readiness/?storeId=store-1"]) {
     await page.route(endpoint, (route) => route.fulfill({ status: 401, json: { error: "SECRET_EXCEPTION" } }));
     await page.goto(`/admin/next/${path}`);
     const alert = page.getByRole("alert");
-    await expect(alert).toContainText("Sitzung abgelaufen");
+    await expect(alert).toContainText("Ihre Sitzung ist abgelaufen");
     await expect(alert.getByRole("link", { name: "Erneut anmelden" })).toHaveAttribute("href", "/admin/");
     await expect(alert.getByRole("button", { name: "Erneut versuchen" })).toBeVisible();
     await expect(alert).not.toContainText("SECRET_EXCEPTION");

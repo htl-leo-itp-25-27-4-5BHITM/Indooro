@@ -1,3 +1,4 @@
+import { formatNumber } from "../format";
 import type { ElementId, LayoutElement } from "./model";
 import { REVIEW_FIRST_LINE, REVIEW_HEADLINE } from "./planReportText";
 import { PLAN_REPORT_LABEL, type DraftMatch, type HotCell, type PlanReview, type PlanReviewModel, type StrategyReview } from "./planReport";
@@ -12,7 +13,7 @@ export const HOT_SHARE = 0.25;
 /** Words the panel never uses: no verdict, no recommendation, no field proof. */
 export const FORBIDDEN_WORDS = ["empfohlen", "bestanden", "verifiziert", "Feldnachweis erbracht", "beste"] as const;
 
-const number1 = (value: number) => (Math.round(value * 10) / 10).toString().replace(".", ",");
+const number1 = (value: number) => formatNumber(Math.round(value * 10) / 10, { min: 0, max: 1 });
 export const percent = (share: number): string => `${number1(share * 100)} %`;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 

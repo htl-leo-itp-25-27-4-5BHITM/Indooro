@@ -47,7 +47,7 @@
   .editor-fit .le-kicker{display:none}
   .editor-fit .le-actions{gap:var(--ind-space-7px)}
   /* Fixed widths: a changing label must not wrap a bar, because a canvas resize refits the view. */
-  .editor-fit .le-save-indicator{flex:none;width:15.5em;margin:0;text-align:right;white-space:nowrap}
+  .editor-fit .le-save-indicator{flex:none;width:13.5em;margin:0;text-align:right;white-space:nowrap}
   .editor-fit .le-canvas-toolbar>span:not(:first-child){min-width:5.5em;text-align:center}
   .editor-fit .le-button{padding:var(--ind-space-7px) var(--ind-space-11px)}
   .editor-fit .le-body{grid-template-columns:226px minmax(0,1fr) 276px;grid-template-rows:minmax(0,1fr);min-height:0}
@@ -56,7 +56,7 @@
   .editor-fit .le-canvas{flex:1 1 0;height:0;min-height:0}
   .editor-fit .le-canvas-toolbar,.editor-fit .le-canvas-footer{flex:none;padding:var(--ind-space-6px) var(--ind-space-10px);gap:var(--ind-space-8px);min-height:38px}
   .editor-fit .le-canvas-footer span{min-width:0}
-  .editor-fit .le-canvas-footer{height:46px;overflow:hidden;font-size:var(--ind-font-size-11px);line-height:1.35}
+  .editor-fit .le-canvas-footer{height:46px;overflow:hidden;font-size:var(--ind-font-size-12px);line-height:1.35}
   /* Status messages float over the canvas so that showing one never resizes (and refits) the drawing area. */
   .editor-fit .le-message{position:absolute;z-index:var(--ind-z-index-level-2);left:50%;bottom:56px;transform:translateX(-50%);width:max-content;max-width:min(560px,80%);padding:var(--ind-space-9px) var(--ind-space-16px);border:1px solid var(--ind-color-admin-editor-message-border);border-radius:var(--ind-radius-10px);box-shadow:var(--ind-shadow-editor-message);pointer-events:none}
 }
@@ -65,6 +65,12 @@
   .editor-fit .le-tool-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .editor-fit .le-left .le-tool-row button{padding:var(--ind-space-8px) var(--ind-space-5px);font-size:var(--ind-font-size-12px);min-width:0}
   .editor-fit .le-canvas-toolbar{gap:var(--ind-space-6px);font-size:var(--ind-font-size-11px);padding-left:var(--ind-space-8px);padding-right:var(--ind-space-8px)}
+}
+
+@media (min-width:1301px) and (max-width:1500px) and (min-height:560px){
+  .editor-fit .le-body{grid-template-columns:208px minmax(0,1fr) 252px}
+  .editor-fit .le-tool-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .editor-fit .le-left .le-tool-row button{padding:var(--ind-space-8px) var(--ind-space-5px);font-size:var(--ind-font-size-12px);min-width:0}
 }
 
 /* Side panel content must never widen the panel. */
@@ -76,13 +82,6 @@
 .le-inspector-actions{flex-wrap:wrap}
 .le-inspector-actions button,.le-underlay-panel button,.le-underlay-dialog button,.le-position-editor li button,.le-position-editor form button,.le-category-error button{border:1px solid var(--ind-color-admin-editor-button-border);border-radius:var(--ind-radius-8px);background:var(--ind-color-admin-editor-surface);color:var(--ind-color-admin-editor-text);padding:var(--ind-space-7px) var(--ind-space-10px);font-weight:650}
 
-/* Header of the store editor route (overrides the shared route header spacing). */
-.editor-viewport .editor-route-header{align-items:center;margin:0}
-.editor-viewport .editor-route-title{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--ind-space-0-2rem) var(--ind-space-0-75rem);min-width:0}
-.editor-viewport .editor-route-title>*{margin:0}
-.editor-viewport .editor-route-title h2{font-size:var(--ind-font-size-1-25rem)}
-.editor-viewport .editor-route-links{display:flex;flex-wrap:wrap;gap:var(--ind-space-0-5rem)}
-.editor-viewport .editor-route-links .button{min-height:36px;padding:var(--ind-space-0-4rem) var(--ind-space-0-8rem)}
 .le-canvas-toolbar button:last-child{font-size:var(--ind-font-size-12px);font-weight:650;padding:0 var(--ind-space-9px)}
 
 .le-reachability-panel{border-top:1px solid var(--le-border);margin-top:var(--ind-space-22px);padding-top:var(--ind-space-16px);display:grid;gap:var(--ind-space-9px)}
@@ -92,8 +91,8 @@
 .le-reachability-summary ul{list-style:none;margin:0;padding:0;display:grid;gap:var(--ind-space-4px)}
 .le-reachability-summary li button{width:100%;text-align:left;font:inherit;background:none;border:1px solid var(--le-border);border-radius:var(--ind-radius-7px);padding:var(--ind-space-6px);cursor:pointer}
 .le-reachability-summary li button:disabled{cursor:default}
-.le-reachability-summary li.le-reach-blocking button{border-left:4px solid #7a1d22}
-.le-reachability-summary li.le-reach-warning button{border-left:4px dashed #8a5d00}
+.le-reachability-summary li.le-reach-blocking button{border-left:4px solid var(--ind-color-admin-editor-overlay-danger)}
+.le-reachability-summary li.le-reach-warning button{border-left:4px dashed var(--ind-color-admin-editor-overlay-warning)}
 .le-route-panel{border-top:1px solid var(--le-border);margin-top:var(--ind-space-22px);padding-top:var(--ind-space-16px);display:grid;gap:var(--ind-space-9px)}
 .le-route-panel h2,.le-route-panel h3{margin:0}
 .le-route-panel h3{font-size:var(--ind-font-size-12px)}
@@ -135,11 +134,11 @@
 .le-plan-legend ul{list-style:none;margin:0;padding:0;display:grid;gap:var(--ind-space-4px);font-size:var(--ind-font-size-12px)}
 .le-plan-legend li{display:flex;align-items:center;gap:var(--ind-space-6px)}
 .le-plan-swatch{display:inline-block;flex:none;width:14px;height:14px;border:1px solid var(--le-border)}
-.le-plan-ring{display:inline-block;flex:none;width:14px;height:14px;border-radius:50%;border:2px dashed #7a1d22}
+.le-plan-ring{display:inline-block;flex:none;width:14px;height:14px;border-radius:50%;border:2px dashed var(--ind-color-admin-editor-overlay-danger)}
 .le-pr-step-1{background:#f4c26b;fill:#f4c26b}
 .le-pr-step-2{background:#e07a3c;fill:#e07a3c}
 .le-pr-step-3{background:#b3261e;fill:#b3261e}
-.le-plan-ring-svg,.le-plan-highlight{stroke:#7a1d22}
+.le-plan-ring-svg,.le-plan-highlight{stroke:var(--ind-color-admin-editor-overlay-danger)}
 .le-draft-status{font-size:var(--ind-font-size-12px);color:var(--le-muted)}
 .le-draft-status:empty{display:none}
 .le-draft-banner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--ind-space-9px) var(--ind-space-16px);margin:0;padding:var(--ind-space-9px) var(--ind-space-24px);background:var(--ind-color-admin-editor-message-surface);border-bottom:1px solid var(--ind-color-admin-editor-message-border);color:var(--ind-color-admin-editor-message-text)}
@@ -152,3 +151,13 @@
 .le-readonly-values dl div{display:flex;justify-content:space-between;gap:var(--ind-space-8px);border-bottom:1px solid var(--le-border);padding-bottom:var(--ind-space-6px)}
 .le-readonly-values dt{color:var(--le-muted)}
 .le-readonly-values dd{margin:0;overflow-wrap:anywhere;text-align:right}
+/* Canvas colours follow the colour theme (tokens with dark values); element fills stay the same in both themes. */
+.le-sheet{fill:var(--ind-color-admin-editor-sheet);stroke:var(--ind-color-admin-editor-sheet-border)}
+.le-grid-line{stroke:var(--ind-color-admin-editor-grid-line)}
+.le-el{stroke:var(--ind-color-admin-editor-element-outline)}
+.le-el.le-issue{stroke:var(--ind-color-admin-editor-issue-stroke)}
+.le-el.le-active,.le-rotate-line{stroke:var(--ind-color-admin-editor-handle-stroke)}
+.le-label{fill:var(--ind-color-admin-editor-label-on-dark-fill)}
+.le-label.le-label-ink{fill:var(--ind-color-admin-editor-label-on-light-fill)}
+.le-overlay-danger{stroke:var(--ind-color-admin-editor-overlay-danger)}
+.le-overlay-warning{stroke:var(--ind-color-admin-editor-overlay-warning)}

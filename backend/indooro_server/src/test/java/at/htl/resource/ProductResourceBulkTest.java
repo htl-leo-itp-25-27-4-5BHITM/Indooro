@@ -1,6 +1,8 @@
 package at.htl.resource;
 
 import at.htl.admin.service.AdminAccessService;
+import at.htl.admin.service.AuditLogService;
+import at.htl.admin.service.ErrorLogService;
 import at.htl.model.Product;
 import at.htl.service.CatalogBulkResult;
 import at.htl.service.CatalogStoreResolver;
@@ -25,6 +27,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @QuarkusTest
@@ -34,11 +37,87 @@ class ProductResourceBulkTest {
     private static final String PILOT_CODE = "SPAR-Leonding-001";
     private static final UUID PILOT_ID = UUID.fromString("6f1c2a5e-0000-4000-8000-000000000001");
     private static final ResolvedStore PILOT = new ResolvedStore(PILOT_ID, PILOT_CODE);
+    private static final ResolvedStore SECOND_STORE = new ResolvedStore(
+            UUID.fromString("6f1c2a5e-0000-4000-8000-000000000002"), "TEST-BULK-SECOND");
     private static final String ONE_SINGLE = "{\"id\":101,\"name\":\"Apple\",\"price\":1.2,\"layoutCode\":\"310/1/1/1\"}";
+    private static final String TWO_ITEM_STORES = """
+            [
+              {"id":101,"name":"Apple","price":1.2,"layoutCode":"310/1/1/1","storeId":"%s"},
+              {"id":102,"name":"Pear","price":1.3,"layoutCode":"310/1/1/2","storeCode":"%s"}
+            ]
+            """.formatted(PILOT_ID, SECOND_STORE.storeCode());
+    private static final String LEGACY_MESSAGE = "Legacy products without storeCode still exist (153). "
+            + "Run the catalog migration (docs/pilot-readiness/operations/CATALOG_MIGRATION.md) "
+            + "before writing store-scoped products.";
 
     @InjectMock OpenSearchService products;
     @InjectMock AdminAccessService access;
     @InjectMock CatalogStoreResolver storeResolver;
+    @InjectMock AuditLogService audit;
+    @InjectMock ErrorLogService errorLog;
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void legacyDocumentsBlockQueryScopedBulkBeforeWriting() throws IOException {
+        stubPilotParameter();
+        when(products.countLegacyProducts()).thenReturn(153L);
+
+        given().contentType("application/json").body(TWO).queryParam("storeCode", PILOT_CODE)
+                .post("/api/products/bulk").then()
+                .statusCode(409).body("error", equalTo(LEGACY_MESSAGE));
+
+        verify(products).countLegacyProducts();
+        verify(products, never()).indexProducts(anyList());
+        verifyNoInteractions(audit);
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void legacyDocumentsBlockBulkWhenOnlyItemsNameStores() throws IOException {
+        stubItemStores();
+        when(products.countLegacyProducts()).thenReturn(153L);
+
+        given().contentType("application/json").body(TWO_ITEM_STORES)
+                .post("/api/products/bulk").then()
+                .statusCode(409).body("error", equalTo(LEGACY_MESSAGE));
+
+        verify(products).countLegacyProducts();
+        verify(products, never()).indexProducts(anyList());
+        verifyNoInteractions(audit);
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void bulkWithMultipleItemStoresCountsOnceAndWritesWhenLegacyCountIsZero() throws IOException {
+        stubItemStores();
+        when(products.countLegacyProducts()).thenReturn(0L);
+        when(products.indexProducts(anyList())).thenReturn(new CatalogBulkResult("All rows indexed", 2, 2, 0, 0,
+                List.of(new CatalogBulkResult.Row(1, "101", "saved", null),
+                        new CatalogBulkResult.Row(2, "102", "saved", null))));
+
+        given().contentType("application/json").body(TWO_ITEM_STORES)
+                .post("/api/products/bulk").then()
+                .statusCode(200).body("saved", equalTo(2));
+
+        verify(products).countLegacyProducts();
+        verify(products).indexProducts(argThat(written -> written.size() == 2
+                && PILOT_CODE.equals(written.get(0).getStoreCode())
+                && SECOND_STORE.storeCode().equals(written.get(1).getStoreCode())));
+    }
+
+    @Test
+    @TestSecurity(user = "admin", roles = "admin")
+    void legacyCountFailureBlocksBulkWithServerError() throws IOException {
+        stubPilotParameter();
+        when(products.countLegacyProducts()).thenThrow(new IOException("count unavailable"));
+
+        given().contentType("application/json").body(TWO).queryParam("storeCode", PILOT_CODE)
+                .post("/api/products/bulk").then()
+                .statusCode(500).body("error", equalTo(ErrorLogService.SERVER_ERROR_MESSAGE));
+
+        verify(products, never()).indexProducts(anyList());
+        verifyNoInteractions(audit);
+    }
 
     @Test
     @TestSecurity(user = "admin", roles = "admin")
@@ -95,6 +174,7 @@ class ProductResourceBulkTest {
                 .post("/api/products/bulk").then()
                 .statusCode(400)
                 .body("error", equalTo("Markt fehlt: storeId oder storeCode angeben."));
+        verify(products, never()).countLegacyProducts();
         verify(products, never()).indexProducts(anyList());
     }
 
@@ -175,5 +255,10 @@ class ProductResourceBulkTest {
 
     private void stubPilotParameter() {
         when(storeResolver.resolveOptional(isNull(), eq(PILOT_CODE))).thenReturn(PILOT);
+    }
+
+    private void stubItemStores() {
+        when(storeResolver.resolveOptional(eq(PILOT_ID.toString()), isNull())).thenReturn(PILOT);
+        when(storeResolver.resolveOptional(isNull(), eq(SECOND_STORE.storeCode()))).thenReturn(SECOND_STORE);
     }
 }

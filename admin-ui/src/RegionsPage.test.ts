@@ -26,8 +26,8 @@ test("region status is requested from the scoped API", () => {
 test("region validation uses backend limits and rejects whitespace-only required fields", () => {
   const blank: RegionDraft = { code: "   ", name: "  ", description: "" };
   assert.deepEqual(validateRegionDraft(blank), {
-    code: "Code ist erforderlich.",
-    name: "Name ist erforderlich."
+    code: "Bitte einen Code eingeben.",
+    name: "Bitte einen Namen eingeben."
   });
 
   assert.deepEqual(validateRegionDraft({
@@ -35,9 +35,9 @@ test("region validation uses backend limits and rejects whitespace-only required
     name: "n".repeat(121),
     description: "d".repeat(2001)
   }), {
-    code: "Der Code darf höchstens 50 Zeichen enthalten.",
-    name: "Der Name darf höchstens 120 Zeichen enthalten.",
-    description: "Die Beschreibung darf höchstens 2000 Zeichen enthalten."
+    code: "Der Code darf höchstens 50 Zeichen lang sein.",
+    name: "Der Name darf höchstens 120 Zeichen lang sein.",
+    description: "Die Beschreibung darf höchstens 2000 Zeichen lang sein."
   });
 });
 

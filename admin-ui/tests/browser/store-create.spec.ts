@@ -54,9 +54,9 @@ test("store creation retries region loading and reports an empty region state", 
       : route.fulfill({ json: [] });
   });
   await page.goto("/admin/next/stores/new/");
-  await expect(page.getByRole("alert")).toContainText("Serverfehler");
+  await expect(page.getByRole("alert")).toContainText("Der Server hat einen Fehler gemeldet");
   await page.getByRole("button", { name: "Erneut versuchen" }).click();
-  await expect(page.getByRole("status")).toContainText("Keine aktiven Regionen vorhanden");
+  await expect(page.getByRole("status")).toContainText("Es gibt keine aktive Region");
   expect(calls).toBe(2);
 });
 

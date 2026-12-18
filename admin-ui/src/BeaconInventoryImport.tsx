@@ -37,7 +37,7 @@ export function BeaconInventoryImport({ api, stores, onImported }: { api: ApiCli
       setPreview(null); setText("");
       onImported(message);
     } catch (caught) {
-      setError(describeError(caught, "Der Import ist fehlgeschlagen. Bitte erneut versuchen."));
+      setError(describeError(caught, "Der Import ist fehlgeschlagen. Bitte versuchen Sie es erneut."));
     } finally {
       setBusy(false);
     }

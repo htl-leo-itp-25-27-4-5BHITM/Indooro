@@ -63,7 +63,7 @@ export function validateLayout(document: LayoutDocument, assignedBeacons: Assign
   const add = (severity: LayoutIssue["severity"], code: string, message: string, elementId: ElementId | null = null) => issues.push({ severity, code, message, elementId });
   const { width, height } = document.gridSize;
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0 || width > 1000 || height > 1000) add("error", "grid", "Rastergröße muss zwischen 0 und 1000 liegen.");
-  if (!document.shopName.trim()) add("warning", "name", "Filialname fehlt.");
+  if (!document.shopName.trim()) add("warning", "name", "Store-Name fehlt.");
   if (document.elements.length === 0) add("error", "empty", "Der Grundriss enthält keine Elemente.");
   if (document.elements.length > 5000) add("error", "element-limit", "Der Grundriss enthält mehr als 5000 Elemente.");
   if (!document.elements.some((element) => element.type === "entrance")) add("error", "entrance", "Ein Eingang ist für die Navigation erforderlich.");
@@ -143,7 +143,7 @@ export function validateLayout(document: LayoutDocument, assignedBeacons: Assign
       else {
         if (beaconIds.has(beaconId)) add("error", "beacon-duplicate", `${name} verwendet ${beaconId} mehrfach.`, id);
         beaconIds.add(beaconId);
-        if ((requireAssignedBeacons || assignedBeacons.length > 0) && !assigned.has(beaconId)) add("error", "beacon-foreign", `${name} gehört nicht zu dieser Filiale.`, id);
+        if ((requireAssignedBeacons || assignedBeacons.length > 0) && !assigned.has(beaconId)) add("error", "beacon-foreign", `${name} gehört nicht zu diesem Store.`, id);
       }
     }
   }

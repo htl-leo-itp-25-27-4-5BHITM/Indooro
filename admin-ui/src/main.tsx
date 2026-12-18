@@ -10,10 +10,24 @@ import "./editor/MobileCurrentPreview.css";
 import "./AnchorPrintPage.css";
 import "./RecipesPage.css";
 import "./LegacyEditorRoute.css";
+import { PageHeader } from "./PageHeader";
+// The formatter is used on this page and by almost every route: reading it here keeps it in this initial chunk, so no route chunk carries a copy (bundle budget).
+import { LOCALE } from "./format";
+import { ConfirmHost } from "./ConfirmDialog";
 import { ForbiddenIdentity } from "./ForbiddenIdentity";
 import { pageTitle } from "./pageTitle";
-import { candidateAccess, candidateNavigationPath, visibleRoutes, type CurrentUser } from "./routes";
+import { candidateAccess, candidateNavigationPath, groupedRoutes, type CurrentUser } from "./routes";
 import "./style.css";
+// Page stylesheets come after style.css so a page can refine the shared rules; one file per page, scoped under the page class.
+import "./ConfirmDialog.css";
+import "./Dashboard.css";
+import "./StoresPage.css";
+import "./StoreDetailPage.css";
+import "./ReadinessPage.css";
+import "./ProductsPage.css";
+import "./BeaconsPage.css";
+import "./EditorRoute.css";
+
 
 const Dashboard = lazy(() => import("./Dashboard").then((module) => ({ default: module.Dashboard })));
 const StoresPage = lazy(() => import("./StoresPage").then((module) => ({ default: module.StoresPage })));
@@ -34,7 +48,7 @@ const LegacyEditorRoute = lazy(() => import("./LegacyEditorRoute").then((module)
 const RecipesPage = lazy(() => import("./RecipesPage").then((module) => ({ default: module.RecipesPage })));
 const AnchorPrintPage = lazy(() => import("./AnchorPrintPage").then((module) => ({ default: module.AnchorPrintPage })));
 const api = createApiClient();
-const ROLE_TEXT: Record<string, string> = { admin: "Administrator", "region-manager": "Regionsmanager", "store-manager": "Marktleiter", "store-editor": "Marktmitarbeiter (Bearbeiten)", "store-viewer": "Marktmitarbeiter (nur Lesen)" };
+const ROLE_TEXT: Record<string, string> = { admin: "Administrator", "region-manager": "Regionsmanager", "store-manager": "Store-Manager", "store-editor": "Store-Mitarbeiter (Bearbeiten)", "store-viewer": "Store-Mitarbeiter (nur Lesen)" };
 
 function AdminCandidate() {
   const [user, setUser] = useState<CurrentUser | null>(null);
@@ -61,7 +75,8 @@ function AdminCandidate() {
   useEffect(() => {
     document.title = pageTitle(window.location.pathname, loading ? "loading" : error ? (error.kind === "unauthorized" || error.kind === "forbidden" ? error.kind : "profile-error") : access === "forbidden" || access === "missing" ? access : "ready");
   }, [loading, error, access]);
-  const navigation = user ? visibleRoutes(user.role).map((route) => ({ route, href: candidateNavigationPath(route, user) })) : [];
+  const navigationGroups = user ? groupedRoutes(user.role).map((group) => ({ ...group, items: group.routes.map((route) => ({ route, href: candidateNavigationPath(route, user) })) })) : [];
+  const navigation = navigationGroups.flatMap((group) => group.items);
   const currentPath = window.location.pathname.replace(/\/$/, "");
   const currentNavigation = navigation.find(({ href }) => {
     const targetPath = new URL(href, window.location.origin).pathname.replace(/\/$/, "");
@@ -70,6 +85,7 @@ function AdminCandidate() {
   return (
     <div className="admin-shell">
       <a className="skip-link" href="#main-content">Zum Hauptinhalt springen</a>
+      <ConfirmHost />
       <header className="masthead">
         {user && <button ref={menuButton} type="button" className="menu-toggle" aria-expanded={menuOpen} aria-controls="admin-navigation" onClick={() => setMenuOpen((open) => !open)}><span aria-hidden="true">☰</span> Menü</button>}
         <a className="brand" href="/admin/next/" aria-label="Indooro Admin Startseite">Indooro <span>Admin</span></a>
@@ -80,8 +96,10 @@ function AdminCandidate() {
       </header>
       <div className="workspace">
         {user && <nav id="admin-navigation" aria-label="Admin Navigation" className={`sidebar ${menuOpen ? "open" : ""}`} onKeyDown={(event) => { if (event.key === "Escape" && menuOpen) { setMenuOpen(false); menuButton.current?.focus(); } }}>
-          <p className="sidebar-title">Arbeitsbereiche</p>
-          {navigation.map(({ route, href }) => <a href={href} key={route.path} aria-current={route === currentNavigation ? "page" : undefined}>{route.label}</a>)}
+          {navigationGroups.map((group) => <div className="sidebar-group" role="group" aria-labelledby={`nav-group-${group.id}`} key={group.id}>
+            <p className="sidebar-title" id={`nav-group-${group.id}`}>{group.label}</p>
+            {group.items.map(({ route, href }) => <a href={href} key={route.path} aria-current={route === currentNavigation ? "page" : undefined}>{route.label}</a>)}
+          </div>)}
         </nav>}
         <main id="main-content" tabIndex={-1} className={`content ${window.location.pathname.includes("/next/editor") ? "editor-content" : ""}`}>
           {/* Every page renders its own h1; these cover the states and routes that do not. */}
@@ -95,8 +113,8 @@ function AdminCandidate() {
             {error.kind === "forbidden" && <ForbiddenIdentity api={api} />}
             {!(error.kind === "unauthorized" && error.status === null) && <a href="/admin/">{error.kind === "unauthorized" ? "Erneut anmelden" : "Zur bisherigen Administration"}</a>}
           </section>}
-          {user && access === "forbidden" && <section role="alert" className="notice"><h1>Zugriff verweigert</h1><p>Für diesen Bereich fehlt die Berechtigung.</p></section>}
-          {user && access === "missing" && <section role="alert" className="notice"><h1>Seite nicht gefunden</h1><p>Diese Seite gibt es nicht.</p><a className="button primary" href="/admin/next/">Zur Übersicht</a></section>}
+          {user && access === "forbidden" && <section role="alert" className="notice"><PageHeader title="Zugriff verweigert" /><p>Für diesen Bereich fehlt die Berechtigung.</p></section>}
+          {user && access === "missing" && <section role="alert" className="notice"><PageHeader title="Seite nicht gefunden" /><p>Diese Seite gibt es nicht.</p><a className="button primary" href="/admin/next/">Zur Übersicht</a></section>}
           <Suspense fallback={<LoadingState>Seite wird geladen …</LoadingState>}>
           {user && access === "allowed" && (window.location.pathname.includes("/editor")
             ? new URLSearchParams(window.location.search).has("storeId") ? <EditorRoute api={api} role={user.role} /> : <LegacyEditorRoute api={api} role={user.role} />
@@ -132,5 +150,7 @@ const root = document.getElementById("root");
 if (!root) throw new Error("Admin root element is missing");
 
 initializeTheme();
+// Numbers and dates are written for this language (de-AT, see format.ts), so the page declares it too.
+document.documentElement.lang = LOCALE;
 
 createRoot(root).render(<React.StrictMode><AdminCandidate /></React.StrictMode>);

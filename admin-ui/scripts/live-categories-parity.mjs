@@ -49,7 +49,7 @@ async function forceLegacy(page) {
 async function candidate(page) {
   await page.goto(base + "/admin/next/categories/?probe=categories#candidate", { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "Kategorien", exact: true }).waitFor();
-  await page.getByRole("region", { name: "Kategorie-Ergebnisse" }).waitFor();
+  await page.getByRole("region", { name: "Kategorieliste" }).waitFor();
 }
 
 try {
@@ -96,7 +96,7 @@ try {
   await admin.getByRole("heading", { name: `${listed.length + 1} Kategorien`, exact: true }).waitFor();
   await admin.getByRole("cell", { name: `Legacy Kategorie ${stamp} editiert` }).waitFor();
   await admin.reload();
-  await admin.getByRole("region", { name: "Kategorie-Ergebnisse" }).waitFor();
+  await admin.getByRole("region", { name: "Kategorieliste" }).waitFor();
   assert.equal(new URL(admin.url()).searchParams.get("probe"), "categories");
   assert.equal(new URL(admin.url()).hash, "#candidate");
   await admin.getByRole("searchbox", { name: "Suche" }).fill(stamp);
@@ -112,7 +112,7 @@ try {
   await admin.getByRole("textbox", { name: "Name" }).fill(`Nicht ersetzen ${stamp}`);
   await admin.getByRole("button", { name: "Speichern" }).focus();
   await admin.keyboard.press("Enter");
-  await admin.getByRole("alert").filter({ hasText: "existiert bereits" }).waitFor();
+  await admin.getByRole("alert").filter({ hasText: "ist schon vergeben" }).waitFor();
   assert.equal(ok(await api(admin, "GET", `/api/categories/${legacyCode}`), "candidate duplicate guard").categoryName, `Legacy Kategorie ${stamp} editiert`);
   await admin.getByRole("spinbutton", { name: "Kategorie-Code" }).fill(String(candidateCode));
   await admin.getByRole("textbox", { name: "Name" }).fill(`Candidate Kategorie ${stamp}`);
@@ -128,7 +128,7 @@ try {
   await admin.getByRole("cell", { name: `Candidate Kategorie ${stamp} editiert` }).waitFor();
   assert.equal(ok(await api(admin, "GET", `/api/categories/${candidateCode}`), "candidate edit").categoryName, `Candidate Kategorie ${stamp} editiert`);
   await admin.getByLabel("JSON-Array oder NDJSON").fill(`[{"categoryCode":${candidateCode},"categoryName":"Import ${stamp}"}]`);
-  await admin.getByRole("button", { name: "Parsen und prüfen" }).click();
+  await admin.getByRole("button", { name: "Eingabe prüfen" }).click();
   await admin.getByRole("button", { name: "Commit nicht verfügbar" }).waitFor();
   assert.equal(ok(await api(admin, "GET", `/api/categories/${candidateCode}`), "candidate import review").categoryName, `Candidate Kategorie ${stamp} editiert`);
 
@@ -147,7 +147,7 @@ try {
 
   await admin.route("**/api/categories?size=500", (route) => route.fulfill({ json: [] }));
   await admin.reload();
-  await admin.getByRole("region", { name: "Kategorie-Ergebnisse" }).getByText("Keine Kategorie passt zur Suche.").waitFor();
+  await admin.getByRole("region", { name: "Kategorieliste" }).getByText("Keine Kategorie passt zur Suche.").waitFor();
   await admin.unroute("**/api/categories?size=500");
   await admin.reload();
   await admin.getByRole("cell", { name: `Candidate Kategorie ${stamp} editiert` }).waitFor();
@@ -165,7 +165,7 @@ try {
     const committed = await login(adminUser);
     await committed.goto(base + "/admin/categories/?probe=committed#proof", { waitUntil: "domcontentloaded" });
     await committed.waitForURL((url) => url.pathname === "/admin/next/categories/" && url.searchParams.get("probe") === "committed" && url.hash === "#proof");
-    await committed.getByRole("region", { name: "Kategorie-Ergebnisse" }).waitFor();
+    await committed.getByRole("region", { name: "Kategorieliste" }).waitFor();
   }
 
   console.log(JSON.stringify({ result: "PASS", legacyCandidateCreateEdit: true, fullCandidateCount: true, atomicDuplicateGuard: true, importReviewNoWrite: true, directRefresh: true, keyboard: true, emptySearch: true, emptyApi: true, faultRetry: true, scopedDenials: true, committedCategoriesRedirect: ROUTE_CUTOVER.categories, fixtureCleanup: true }));

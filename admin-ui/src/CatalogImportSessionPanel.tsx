@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ApiClient } from "./api/client";
 import { DataTable } from "./DataTable";
-import { LoadingState } from "./PageState";
+import { formatEuro, formatNumber, LoadingState } from "./PageState";
 import { displayProductKey } from "./productKeys";
 import { isRemovalBlocked, REMOVAL_BLOCKED_TEXT, scopeLabels } from "./belegplanImport";
 import {
@@ -21,12 +21,10 @@ const STATUS_TEXT: Record<ImportSession["status"], string> = {
   EXPIRED: "Vorschau abgelaufen"
 };
 
-const euro = (value: number | null | undefined) => value == null ? "—" : value.toLocaleString("de-AT", { style: "currency", currency: "EUR" });
-
 function productText(row: { name?: string; price?: number | null; layoutCode?: string | null; productKey?: string | null } | null | undefined) {
   if (!row) return "—";
   const key = row.productKey ? ` · Schlüssel ${displayProductKey(row.productKey)}` : "";
-  return `${row.name ?? "—"} · ${euro(row.price)} · ${row.layoutCode ?? "—"}${key}`;
+  return `${row.name ?? "—"} · ${formatEuro(row.price, "—")} · ${row.layoutCode ?? "—"}${key}`;
 }
 
 /** Vorschau, Anwenden, Fortschritt und Rückgängig-Machen einer Import-Sitzung. */
@@ -147,23 +145,23 @@ export function CatalogImportSessionPanel({ api, storeId, initial, onChanged, on
   const applied = session.applyResult;
   const open = session.status === "OPEN";
 
-  return <div className="catalog-review import-session" aria-label="Abgleich mit dem Markt">
-    <h4>Abgleich mit dem Markt</h4>
+  return <div className="catalog-review import-session" aria-label="Abgleich mit dem Store">
+    <h4>Abgleich mit dem Store</h4>
     <p role="status" aria-live="polite" className="import-session-status">{STATUS_TEXT[session.status]}</p>
     <ul className="import-counters" aria-label="Zusammenfassung">
-      {TABS.map(({ action, label }) => <li key={action}>{label}: {counts[action]}</li>)}
+      {TABS.map(({ action, label }) => <li key={action}>{label}: {formatNumber(counts[action])}</li>)}
     </ul>
 
     {session.status !== "APPLYING" && <>
       <div role="tablist" aria-label="Zeilen nach Ergebnis" className="toolbar import-tabs">
         {TABS.map(({ action, label }) => <button key={action} type="button" role="tab" id={`import-tab-${action}`}
           aria-selected={tab === action} aria-controls="import-rows-panel" className={tab === action ? "primary" : ""}
-          onClick={() => { setTab(action); setPage(0); }}>{label} ({counts[action]})</button>)}
+          onClick={() => { setTab(action); setPage(0); }}>{label} ({formatNumber(counts[action])})</button>)}
       </div>
       <div role="tabpanel" id="import-rows-panel" aria-labelledby={`import-tab-${tab}`}>
         {rowsError && <p role="alert" className="notice error">{rowsError}</p>}
         {!rows && !rowsError && <LoadingState>Zeilen werden geladen …</LoadingState>}
-        {rows && rows.items.length === 0 && <p>Keine Zeilen in dieser Kategorie.</p>}
+        {rows && rows.items.length === 0 && <p>In dieser Kategorie gibt es keine Zeilen.</p>}
         {rows && rows.items.length > 0 && <RowsTable action={tab} rows={rows.items} />}
         {rows && totalPages > 1 && <div className="toolbar" role="navigation" aria-label="Seiten der Zeilen">
           <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)}>Zurück</button>
@@ -176,11 +174,11 @@ export function CatalogImportSessionPanel({ api, storeId, initial, onChanged, on
     {open && <fieldset className="limit-notice import-options">
       <legend>Anwenden</legend>
       {counts.REJECTED > 0 && <label className="confirm-overwrite"><input type="checkbox" checked={choice.skipRejected}
-        onChange={(event) => setChoice({ ...choice, skipRejected: event.currentTarget.checked })} /> Abgelehnte überspringen ({counts.REJECTED})</label>}
+        onChange={(event) => setChoice({ ...choice, skipRejected: event.currentTarget.checked })} /> Abgelehnte überspringen ({formatNumber(counts.REJECTED)})</label>}
       {scope.length > 0 && <p>Fehlende Produkte werden nur in den Regalen des PDFs bestimmt: {scope.join("; ")}.</p>}
       {removalBlocked && counts.MISSING > 0 && <p role="status" className="notice">{REMOVAL_BLOCKED_TEXT}</p>}
       {counts.MISSING > 0 && <label className="confirm-overwrite"><input type="checkbox" checked={choice.removeMissing} disabled={removalBlocked}
-        onChange={(event) => setChoice({ ...choice, removeMissing: event.currentTarget.checked, removalConfirmation: "", massRemovalConfirmed: false })} /> Fehlende Produkte entfernen ({counts.MISSING})</label>}
+        onChange={(event) => setChoice({ ...choice, removeMissing: event.currentTarget.checked, removalConfirmation: "", massRemovalConfirmed: false })} /> Fehlende Produkte entfernen ({formatNumber(counts.MISSING)})</label>}
       {choice.removeMissing && counts.MISSING > 0 && <div>
         <label htmlFor="import-removal-confirmation">Zur Bestätigung die Anzahl der zu entfernenden Produkte eingeben ({counts.MISSING})</label>
         <input id="import-removal-confirmation" inputMode="numeric" autoComplete="off" value={choice.removalConfirmation}
@@ -188,15 +186,15 @@ export function CatalogImportSessionPanel({ api, storeId, initial, onChanged, on
         {mass && <label className="confirm-overwrite"><input type="checkbox" checked={choice.massRemovalConfirmed}
           onChange={(event) => setChoice({ ...choice, massRemovalConfirmed: event.currentTarget.checked })} /> Mehr als die Hälfte des Sortiments wird entfernt. Ich bestätige das.</label>}
       </div>}
-      {counts.CHANGED > 0 && <p>{counts.CHANGED} vorhandene Produkte werden geändert (siehe Tab „Geändert“).</p>}
-      {(session.summary?.adopted ?? 0) > 0 && <p>Schlüssel übernommen: {session.summary?.adopted} Produkte erhalten einen Produktschlüssel.</p>}
-      {(session.summary?.moved ?? 0) > 0 && <p>Regal geändert: {session.summary?.moved} Produkte wechseln das Regal und behalten ihre Artikelnummer.</p>}
+      {counts.CHANGED > 0 && <p>{formatNumber(counts.CHANGED)} vorhandene Produkte werden geändert (siehe Tab „Geändert“).</p>}
+      {(session.summary?.adopted ?? 0) > 0 && <p>Schlüssel übernommen: {formatNumber(session.summary?.adopted ?? 0)} Produkte erhalten einen Produktschlüssel.</p>}
+      {(session.summary?.moved ?? 0) > 0 && <p>Regal geändert: {formatNumber(session.summary?.moved ?? 0)} Produkte wechseln das Regal und behalten ihre Artikelnummer.</p>}
       <div className="toolbar">
         <button type="button" className="primary" disabled={busy || !canApply(session, choice, baseCount)} onClick={() => void apply()}>Änderungen anwenden</button>
         <button type="button" disabled={busy} onClick={() => void discard()}>Verwerfen</button>
       </div>
-      {counts.REJECTED > 0 && !choice.skipRejected && <small>Abgelehnte Zeilen beheben oder überspringen, um anzuwenden.</small>}
-      {counts.NEW + counts.CHANGED === 0 && !(choice.removeMissing && counts.MISSING > 0) && <small>Es gibt nichts zu schreiben.</small>}
+      {counts.REJECTED > 0 && !choice.skipRejected && <small>Beheben oder überspringen Sie die abgelehnten Zeilen, um die Änderungen anzuwenden.</small>}
+      {counts.NEW + counts.CHANGED === 0 && !(choice.removeMissing && counts.MISSING > 0) && <small>Es gibt nichts zu schreiben: Der Store enthält schon alle Produkte der Datei.</small>}
     </fieldset>}
 
     {session.status === "APPLYING" && <div>
@@ -208,14 +206,14 @@ export function CatalogImportSessionPanel({ api, storeId, initial, onChanged, on
     </div>}
 
     {session.status === "APPLIED" && applied && <p role="status" className="notice success">
-      Import abgeschlossen: {applied.created ?? 0} neu, {applied.updated ?? 0} geändert, {applied.removed ?? 0} entfernt, {applied.unchanged ?? 0} unverändert.
+      Import abgeschlossen: {formatNumber(applied.created ?? 0)} neu, {formatNumber(applied.updated ?? 0)} geändert, {formatNumber(applied.removed ?? 0)} entfernt, {formatNumber(applied.unchanged ?? 0)} unverändert.
     </p>}
     {session.status === "APPLY_PARTIAL" && <div role="alert" className="notice">
       <p>Der Import ist unvollständig{applied ? `: ${applied.failed ?? 0} fehlgeschlagen, ${applied.unknown ?? 0} unklar, ${applied.pending ?? 0} offen` : ""}. Erneut anwenden setzt ihn fort.</p>
       <button type="button" disabled={busy} onClick={() => void apply()}>Fortsetzen</button>
     </div>}
     {(session.status === "STALE" || session.status === "EXPIRED") && <div role="alert" className="notice">
-      <p>{session.status === "STALE" ? "Der Markt wurde seit der Vorschau geändert. Es wurde nichts geschrieben." : "Die Vorschau ist abgelaufen. Es wurde nichts geschrieben."}</p>
+      <p>{session.status === "STALE" ? "Der Store wurde seit der Vorschau geändert. Es wurde nichts geschrieben. Gleichen Sie die Datei erneut ab." : "Die Vorschau ist abgelaufen. Es wurde nichts geschrieben. Gleichen Sie die Datei erneut ab."}</p>
       {onRestart && <button type="button" onClick={onRestart}>Neu abgleichen</button>}
     </div>}
     {session.status === "ROLLED_BACK" && session.rollbackResult && <div role="status" className="notice success">
@@ -250,8 +248,8 @@ function RowsTable({ action, rows }: { action: ImportAction; rows: ImportSession
     </tbody></DataTable>;
   }
   if (action === "REJECTED") {
-    return <DataTable label="Abgelehnte Zeilen"><thead><tr><th>Zeile</th><th>Grund</th><th>Meldung</th></tr></thead><tbody>
-      {rows.map((row) => <tr key={row.rowNo}><td>{row.sourceLine}</td><td><code>{row.reasonCode ?? "—"}</code></td><td>{row.reasonText ?? "—"}</td></tr>)}
+    return <DataTable label="Abgelehnte Zeilen"><thead><tr><th>Zeile</th><th>Grund</th></tr></thead><tbody>
+      {rows.map((row) => <tr key={row.rowNo}><td>{row.sourceLine}</td><td>{row.reasonText ?? "—"}{row.reasonCode && <small className="code-secondary"><code>{row.reasonCode}</code></small>}</td></tr>)}
     </tbody></DataTable>;
   }
   return <DataTable label={action === "NEW" ? "Neue Produkte" : "Unveränderte Produkte"}><thead><tr><th>Zeile</th><th>ID</th><th>Produkt</th></tr></thead><tbody>

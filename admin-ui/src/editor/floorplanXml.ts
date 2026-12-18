@@ -1,3 +1,4 @@
+import { formatNumber } from "../format";
 /**
  * Hardened XML tokenizer for the SVG floor-plan import. It is deliberately not a general XML parser:
  * no DOCTYPE, no entities beyond the five predefined and numeric references, no scripts, no network,
@@ -147,7 +148,7 @@ export function parseXml(text: string): XmlResult {
       if (stack.length === 0 && root) return fail("MALFORMED", "Die Datei hat mehr als ein Wurzelelement.");
       elementCount += 1;
       if (elementCount > XML_LIMITS.maxElements) {
-        return fail("TOO_MANY_ELEMENTS", `Die Datei enthält mehr als ${XML_LIMITS.maxElements.toLocaleString("de-AT")} Elemente.`);
+        return fail("TOO_MANY_ELEMENTS", `Die Datei enthält mehr als ${formatNumber(XML_LIMITS.maxElements)} Elemente.`);
       }
       const node: XmlNode = { name, attrs: Object.create(null) as Record<string, string>, children: [] };
       let selfClosing = false;
