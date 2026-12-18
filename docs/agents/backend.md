@@ -78,12 +78,12 @@ Specs are at `openspec/specs/` plus capability name (file `spec.md`). Some are s
 4. Specs: `mobile-store-detection`, `admin-platform-management`.
 
 **API contract: what to update when an endpoint changes**
-1. `openspec/specs/shared-api/openapi.yaml` (authoritative, hand-written; also edit the `x-indooro-*` fields, CI does not compare them).
+1. `openspec/specs/shared-api/openapi.yaml` (authoritative, hand-written). Update the operation metadata and bump `info.version` using `YYYY.MM.DD[.N]`.
 2. `npm run contract:mobile` rewrites `api/openapi/indooro-mobile.yaml` (generated, never hand-edit; keeps operations with consumer `ios`; script `scripts/export-mobile-openapi.mjs`).
 3. `npm run contract:types` rewrites TS types (`admin-ui/src/api/generated/schema.d.ts`, `backend/indooro_server/src/main/resources/META-INF/resources/admin/types/api.d.ts`, `backend/indooro_server/src/main/resources/META-INF/resources/customer/types/api.d.ts`).
-4. `npm run contract:parity` runs `backend/indooro_server/src/test/java/at/htl/openapi/OpenApiExportTest.java` and compares with the runtime doc. Known diffs: `scripts/contract/parity-known-diffs.json`.
+4. `npm run contract:parity` runs `backend/indooro_server/src/test/java/at/htl/openapi/OpenApiExportTest.java` and compares the runtime document with the reviewed contract. Known OpenAPI differences are in `scripts/contract/parity-known-diffs.json`. The same command runs `scripts/contract/check-access.mjs`, which compares every `x-indooro-access` with the compiled resource annotation for that HTTP method and path. Method annotations override class defaults.
 5. `npm run contract:lint`; `npm run contract:breaking -- --base-ref origin/main`. A breaking change needs a ledger line in `api/openapi/oasdiff-accepted-breaking.txt` (rules in its header; `contract:breaking:suggest` proposes it).
-6. `npm run contract:check` is the CI bundle; `npm run contract:test` runs the node tests. Parity ignores `x-indooro-access`, `security`, response codes, bounds.
+6. `npm run contract:check` is the CI bundle; `npm run contract:test` runs the node tests. OpenAPI document parity skips extensions, `security`, response codes and bounds. The access check uses resource annotations and has no exception list.
 
 **Add a DB column**
 1. New file V29__<name>.sql in `backend/indooro_server/src/main/resources/db/migration/` (next free number V29). Additive, with defaults for existing rows.
@@ -134,7 +134,6 @@ Specs are at `openspec/specs/` plus capability name (file `spec.md`). Some are s
 - Upsell returns deterministic `fallback` suggestions when OpenAI is off; spec `mobile-upsell-quality-gates` says empty. Tests assert the fallback.
 - Recipe mapping and upsell id lookups (`getProductById`, `getProductsByNumericIds`) are not store scoped; numeric ids repeat across stores.
 - Draft layout saves are last-writer-wins; only publish has `expectedActiveLayoutId` (409, `PUBLISH_BASE_CONFLICT:` in the message).
-- Contract `x-indooro-access` drifts from code for `/api/admin/products*` and `adminHealth`; CI does not catch it. Trust the `@RolesAllowed` annotations.
 - Two resources share the path `/api/admin/products` and two share the import-sessions path; search by class, not by path.
 - `LayoutResource`/`LayoutService` (legacy global layout) still serve the iOS fallback and admin legacy editor.
 - Tests that need Postgres/OpenSearch skip silently on a laptop but FAIL when `CI=true`: a green local run proves less than CI.

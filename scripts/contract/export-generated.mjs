@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Runs OpenApiExportTest (test profile) and leaves the generated document in
-// backend/indooro_server/target/openapi/openapi.json. Ports are overridable so that
+// Runs OpenApiExportTest (test profile) and exports openapi.json and resource-access.json
+// to backend/indooro_server/target/openapi. Ports are overridable so that
 // parallel local sessions do not collide (CONTRACT_TEST_PORT, CONTRACT_TEST_SSL_PORT).
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -14,7 +14,6 @@ const sslPort = Number(process.env.CONTRACT_TEST_SSL_PORT ?? port + 1);
 const result = spawnSync("sh", [
   "mvnw", "-q", "test",
   "-Dtest=OpenApiExportTest",
-  "-DfailIfNoTests=false",
   `-Dquarkus.http.test-port=${port}`,
   `-Dquarkus.http.test-ssl-port=${sslPort}`,
 ], { cwd: backend, stdio: "inherit" });

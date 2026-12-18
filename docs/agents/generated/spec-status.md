@@ -4,7 +4,7 @@
 
 Source: status notes inside `openspec/specs/*/spec.md`. A requirement without a note is believed to match the code as of the last review; it is not a guarantee. Convention and status words: `docs/agents/SPECS.md`.
 
-Totals: 117 notes. NOT MET: 7, NOT WIRED: 6, OPEN DECISION: 6, PARTLY MET: 45, PROFILE full ONLY: 44, UNVERIFIED: 9.
+Totals: 116 notes. NOT MET: 7, NOT WIRED: 6, OPEN DECISION: 6, PARTLY MET: 44, PROFILE full ONLY: 44, UNVERIFIED: 9.
 
 
 ## admin-authentication
@@ -282,8 +282,7 @@ Totals: 117 notes. NOT MET: 7, NOT WIRED: 6, OPEN DECISION: 6, PARTLY MET: 45, P
 
 | Requirement | Status | Since | Note |
 |---|---|---|---|
-| Shared HTTP contract is documented as OpenAPI | PARTLY MET | 2026-12-12 | the document lists all 129 operations at version `2026.12.07.1` and the operation set equals the backend's runtime document (`scripts/contract/check-parity.mjs`). The access class is not checked by CI (the parity check ignores `x-*` keys, `security` and response codes) and has drifted: `listAdminProducts`, `upsertAdminProduct` and `deleteAdminProduct` say `role:admin`, but `AdminProductResource` allows `admin`, `region-manager`, `store-manager`, `store-editor` (list also `store-viewer`); `getAdminProduct` omits `store-editor` and `store-viewer`, `bulkImportAdminProducts` omits `store-editor`; `adminHealth` says `authenticated`, but `AdminResource` requires `admin`. 26 known parity differences are listed in `scripts/contract/parity-known-diffs.json`. Tracked: none. |
-| Generated and reviewed contracts stay in parity | PARTLY MET | 2026-12-12 | `check-parity.mjs` compares the operation set, operation ids, first tag, parameters, request body presence and content types, and schema property names and required lists, with 26 documented exceptions in `scripts/contract/parity-known-diffs.json`. It ignores `x-*` keys, descriptions, examples and response codes, so response schemas by status code are not compared. Tracked: none. |
+| Generated and reviewed contracts stay in parity | PARTLY MET | 2026-12-18 | `scripts/contract/check-parity.mjs` compares the operation set, operation IDs, first tag, parameters, request body presence and content types, and schema property names and required lists, with 26 observed exceptions in `scripts/contract/parity-known-diffs.json`. The contract job also runs `scripts/contract/check-access.mjs` to compare all 129 access classes with resource annotations. OpenAPI document parity still skips `security` and response codes, leaving response schema parity by status code unchecked. Tracked: none. |
 
 ## shopping-route-order
 

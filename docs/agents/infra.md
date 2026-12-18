@@ -28,7 +28,7 @@ Verified against commit c1ccc1c3 (2026-12-16). If code moved, fix this page in t
 ## 4 Workflow table
 | Workflow file | Trigger | What it gates |
 |---|---|---|
-| `ci.yaml` | PR (main, master, eng/integration; `changes` job filters heavy jobs), push main (path list) | `contract` (redocly lint, types/mobile export up to date, Quarkus parity, oasdiff breaking, `openspec validate --all --strict`), `backend-test` (Postgres 16 + OpenSearch 2.9, `mvn -B verify`, admin-ui and showcase unit/build, ops-script tests), `admin-ui-browser`, `pilot-showcase-browser`, `web-quality` (axe + visual), `build-and-push` (GHCR image tags `<sha7>` and `latest`, push event only) |
+| `ci.yaml` | PR (main, master, eng/integration, sprint3/integration; `changes` job filters heavy jobs), push main (path list) | `contract` (redocly lint, types/mobile export up to date, Quarkus parity and resource access annotations, oasdiff breaking, `openspec validate --all --strict`), `backend-test` (Postgres 16 + OpenSearch 2.9, `mvn -B verify`, admin-ui and showcase unit/build, ops-script tests), `admin-ui-browser`, `pilot-showcase-browser`, `web-quality` (axe + visual), `build-and-push` (GHCR image tags `<sha7>` and `latest`, push event only) |
 | `admin-e2e.yaml` | PR + push main; paths `admin-ui`, `backend/indooro_server`, `keycloak/realm` | Playwright against real Postgres, Keycloak, OpenSearch: admin-ui to backend to login |
 | `extra-tests.yaml` | PR + push main (wide path list) | python scripts, legacy static admin (node tests + smoke), `test-inventory` checker |
 | `docs-check.yaml` | PR + push main; docs, sources | `scripts/docs/check-doc-references.mjs`, `check-scenario-matrix.mjs`, `check-benchmark-claims.mjs` |
