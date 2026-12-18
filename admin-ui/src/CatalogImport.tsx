@@ -3,7 +3,8 @@ import { DataTable } from "./DataTable";
 import type { ApiClient } from "./api/client";
 import { describeError } from "./PageState";
 
-export type CatalogImportKind = "product" | "category";
+/** Only the category import is parsed here; the product import is the CSV flow in `ProductCsvImport.tsx`. */
+export type CatalogImportKind = "category";
 export interface CatalogImportRow {
   row: number;
   item: unknown;
@@ -36,8 +37,8 @@ export function parseCatalogImportText(text: string): CatalogImportRow[] {
 }
 
 /** `existingKeys` are keys that must not be written again (create-only import); they become row errors. */
-export function reviewCatalogImport(kind: CatalogImportKind, rows: CatalogImportRow[], existingKeys?: ReadonlySet<string>): CatalogImportReview {
-  const keyField = kind === "category" ? "categoryCode" : "id";
+export function reviewCatalogImport(_kind: CatalogImportKind, rows: CatalogImportRow[], existingKeys?: ReadonlySet<string>): CatalogImportReview {
+  const keyField = "categoryCode";
   const seen = new Set<string>();
   const reviewed = rows.map((row) => {
     const errors = [...row.errors];
@@ -47,24 +48,16 @@ export function reviewCatalogImport(kind: CatalogImportKind, rows: CatalogImport
       return { ...row, errors };
     }
     const value = item as Record<string, unknown>;
-    if (kind === "category") {
-      const code = value.categoryCode;
-      if (!Number.isInteger(code) || Number(code) < 1 || Number(code) > 999) errors.push("categoryCode muss eine Ganzzahl zwischen 1 und 999 sein.");
-      if (typeof value.categoryName !== "string" || !value.categoryName.trim()) errors.push("categoryName ist erforderlich.");
-      if (typeof value.categoryName === "string" && value.categoryName.trim().length > 180) errors.push("categoryName darf höchstens 180 Zeichen enthalten.");
-    } else {
-      if (!Number.isInteger(value.id) || Number(value.id) < 1) errors.push("Produkt-ID muss eine positive ganze Zahl sein.");
-      if (typeof value.name !== "string" || !value.name.trim()) errors.push("Produktname ist erforderlich.");
-      if (typeof value.name === "string" && value.name.trim().length > 180) errors.push("Produktname darf höchstens 180 Zeichen enthalten.");
-      if (value.price == null || value.price === "" || !Number.isFinite(Number(value.price)) || Number(value.price) < 0) errors.push("Preis muss eine endliche Zahl ab 0 sein.");
-      if (typeof value.layoutCode !== "string" || !/^\d{3}\/[1-5]\/([1-7])\/([1-3])$/.test(value.layoutCode.trim())) errors.push("Layout-Code muss dem unterstützten Format 310/1/1/1 entsprechen.");
-    }
+    const code = value.categoryCode;
+    if (!Number.isInteger(code) || Number(code) < 1 || Number(code) > 999) errors.push("categoryCode muss eine Ganzzahl zwischen 1 und 999 sein.");
+    if (typeof value.categoryName !== "string" || !value.categoryName.trim()) errors.push("categoryName ist erforderlich.");
+    if (typeof value.categoryName === "string" && value.categoryName.trim().length > 180) errors.push("categoryName darf höchstens 180 Zeichen enthalten.");
     const key = value[keyField];
     if (key != null && String(key).trim()) {
       const normalizedKey = String(key).trim();
       if (seen.has(normalizedKey)) errors.push(`Doppelte ${keyField}: ${normalizedKey}.`);
       seen.add(normalizedKey);
-      if (existingKeys?.has(normalizedKey) && kind === "category") errors.push(`Kategorie-Code ${normalizedKey} existiert bereits und wird nicht überschrieben.`);
+      if (existingKeys?.has(normalizedKey)) errors.push(`Kategorie-Code ${normalizedKey} existiert bereits und wird nicht überschrieben.`);
     }
     return { ...row, errors };
   });
