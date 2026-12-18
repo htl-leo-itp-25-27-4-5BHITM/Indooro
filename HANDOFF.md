@@ -87,3 +87,13 @@ Owner asked: MCP must do everything without the admin UI; fix security concerns;
 - Archived: `2026-12-18-extend-admin-mcp-write-tools`, `2026-12-18-align-beacon-uuid-rule`, `2026-12-18-guard-legacy-documents-in-bulk-and-import-writes`.
 - Linux visual baselines regenerated (run 50271393953).
 - Decisions: no LeoCloud deployment (AGENTS.md rule 6, team decision); product import stays CSV only.
+
+## Final 2026-12-18 (owner request: finish, deploy, team guide)
+
+Owner asked in chat to finish the sprint, merge to `main`, deploy and write a guide for the team (he is absent at the review). This replaces the earlier "no LeoCloud deployment" decision.
+
+- #647–#652 merged into `sprint3/integration` (skill, store detail and release warning, confirm dialog and sidebar groups, clarify/polish with Impeccable 0 findings, OpenAPI access classes, legacy guard on `POST /api/products/bulk`). CI races in the confirm test helper fixed (`363ee73b`, `4f19effa`).
+- #631 squash-merged to `main` as `2e4fd7e`; all `main` workflows green after one rerun (GitHub runner outage on checkout).
+- LeoCloud rollout `:2e4fd7e` (image only; no migration, manifest or realm change). Backup, smoke result and rollback point in `docs/pilot-readiness/operations/RELEASES.md`. MCP adapter not deployed.
+- Team guide: `docs/guides/SPRINT_REVIEW_3.md`, linked from `README.md`.
+- Open for humans: browser login on the live admin; online credentials for the team come from Erik; KI-26 backend copy.
