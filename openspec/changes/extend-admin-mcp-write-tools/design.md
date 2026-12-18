@@ -27,7 +27,7 @@ Every tool maps to one existing REST resource; none was skipped.
 | `create_category`, `update_category` | `POST /api/categories?createOnly=true`, `PUT /api/categories/{code}` (categories are global, admin only) |
 | `create_offer`, `update_offer`, `withdraw_offer` | `POST`, `PUT .../{offerId}`, `POST .../{offerId}/withdraw` under `/api/stores/{id}/offers` |
 
-The region of `create_store` is looked up with the read endpoint `GET /api/regions` inside the adapter; no region tool is offered.
+Category codes are 1 to 999 (backend rule), enforced in the adapter with a clear message. `apply_product_import` always sends `removeMissing=false` and `confirmChanged` from the session summary, and waits up to 30 s because the backend applies in the background. The region of `create_store` is looked up with the read endpoint `GET /api/regions` inside the adapter; no region tool is offered.
 
 ### D4 What stays out
 
