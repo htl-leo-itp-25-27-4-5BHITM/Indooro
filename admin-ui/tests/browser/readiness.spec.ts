@@ -281,3 +281,12 @@ test("readiness link Produkt suchen opens the products page with the store and t
   await expect(page.getByRole("combobox", { name: "Markt" })).toHaveValue("store-1");
   expect(listQueries.map((query) => [query.get("storeCode"), query.get("q")])).toEqual([["DEMO-A", "42"]]);
 });
+
+test("store viewer sees the Produkt suchen link on a readiness finding", async ({ page }) => {
+  await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "viewer-1", username: "viewer", email: null, role: "store-viewer", scope: { regionId: null, regionName: null, storeId: "store-1", storeName: "Indooro Linz" } } }));
+  await page.route("**/api/stores/store-1", (route) => route.fulfill({ json: store }));
+  await page.route("**/api/stores/store-1/readiness*", (route) => route.fulfill({ json: redReport }));
+  await page.goto("/admin/next/stores/readiness/?storeId=store-1");
+  const productItem = page.getByRole("listitem").filter({ hasText: "Produkt hat keinen passenden Regalplatz." });
+  await expect(productItem.getByRole("link", { name: "Produkt suchen" })).toHaveAttribute("href", "/admin/next/products/?storeId=store-1&q=42");
+});
