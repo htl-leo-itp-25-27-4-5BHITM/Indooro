@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 const store = {
@@ -49,14 +50,13 @@ test("release with blocking findings is a warning button that names the blockers
   await expect(release).toHaveClass(/\bwarning\b/);
   await expect(release).not.toHaveClass(/\bprimary\b/);
   const warning = page.locator(".release-warning");
-  await expect(warning).toContainText("6 blockierende Befunde in der Pilot-Bereitschaft");
+  await expect(warning).toContainText("Blockierende Befunde in der Pilot-Bereitschaft: 6");
   await expect(warning.getByRole("link", { name: "Zur Pilot-Bereitschaft" })).toHaveAttribute("href", "/admin/next/stores/readiness/?storeId=store-1");
-  await expect(release).toHaveAccessibleDescription(/6 blockierende Befunde/);
+  await expect(release).toHaveAccessibleDescription(/Blockierende Befunde in der Pilot-Bereitschaft: 6/);
   await release.click();
   expect(messages).toHaveLength(1);
-  expect(messages[0]).toContain("noch 6 blockierende Befunde");
-  expect(messages[0]).toContain("- Regal 1 ist nicht erreichbar.");
-  expect(messages[0]).toContain("- und 3 weitere");
+  expect(messages[0]).toContain("Blockierende Befunde in der Pilot-Bereitschaft: 6");
+  expect(messages[0]).toContain("Regal 1 ist nicht erreichbar.\nRegal 2 ist nicht erreichbar.\nRegal 3 ist nicht erreichbar.\n…");
   await expect.poll(() => calls.released).toEqual(["PATCH"]);
   await expect(page.getByRole("status").filter({ hasText: "Store für Kunden freigegeben." })).toBeVisible();
 });
@@ -87,7 +87,7 @@ test("a store with many beacons shows a preview, expands in place and still assi
   await expect(more).toHaveAttribute("aria-expanded", "false");
   await more.click();
   await expect(rows).toHaveCount(15);
-  const less = page.getByRole("button", { name: "Weniger Beacons anzeigen" });
+  const less = page.getByRole("button", { name: "Weniger anzeigen" });
   await expect(less).toHaveAttribute("aria-expanded", "true");
   await less.click();
   await expect(rows).toHaveCount(5);
@@ -122,3 +122,16 @@ test("layout versions and the release control sit in the side column of a wide w
   expect(release!.y + release!.height).toBeLessThan(900);
   expect(setup!.y).toBeLessThan(900);
 });
+
+for (const scheme of ["light", "dark"] as const) {
+  test.describe(`${scheme} theme`, () => {
+    test.use({ colorScheme: scheme });
+    test("the release warning has no accessibility violations", async ({ page }) => {
+      await mockStore(page, { blocking: 6, beacons: 15 });
+      await page.goto("/admin/next/stores/detail/?storeId=store-1");
+      await expect(page.locator(".release-warning")).toBeVisible();
+      const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+      expect(result.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`)).toEqual([]);
+    });
+  });
+}

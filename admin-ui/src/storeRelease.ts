@@ -1,4 +1,4 @@
-import type { ReadinessFinding, ReadinessReport } from "./api/readiness";
+import type { ReadinessReport } from "./api/readiness";
 
 // Pure helpers of the store detail page: how many beacons the first view lists and what the release control says
 // while the readiness check still has blocking findings. No React, no clock.
@@ -7,46 +7,29 @@ import type { ReadinessFinding, ReadinessReport } from "./api/readiness";
 export const BEACON_COLLAPSE_ABOVE = 7;
 export const BEACON_PREVIEW = 5;
 
-export function visibleBeacons<T>(beacons: readonly T[], expanded: boolean): T[] {
-  return expanded || beacons.length <= BEACON_COLLAPSE_ABOVE ? [...beacons] : beacons.slice(0, BEACON_PREVIEW);
+/** The rows the first view lists and whether a toggle is offered. */
+export function beaconView<T>(beacons: readonly T[], expanded: boolean): { shown: readonly T[]; collapsible: boolean } {
+  const collapsible = beacons.length > BEACON_COLLAPSE_ABOVE;
+  return { shown: collapsible && !expanded ? beacons.slice(0, BEACON_PREVIEW) : beacons, collapsible };
 }
 
-export function canCollapseBeacons(count: number): boolean {
-  return count > BEACON_COLLAPSE_ABOVE;
-}
-
-export interface ReleaseBlockers { count: number; messages: string[] }
+type Checked = Pick<ReadinessReport, "layoutId" | "blockingCount" | "findings">;
 
 /**
- * Blocking readiness findings of a store, or null when there are none or the check did not run. The release does not
+ * The readiness report when it has blocking findings, else null (also when the check did not run). The release does not
  * depend on this (specification "The release SHALL NOT depend on the readiness verdict"); it only changes the wording
  * and the weight of the release button.
  */
-export function releaseBlockers(report: Pick<ReadinessReport, "layoutId" | "blockingCount" | "findings"> | null): ReleaseBlockers | null {
-  if (!report || !report.layoutId || report.blockingCount <= 0) return null;
-  const messages = report.findings.filter((finding: ReadinessFinding) => finding.severity === "BLOCKING").map((finding) => finding.message);
-  return { count: report.blockingCount, messages };
-}
-
-export function blockerPhrase(count: number): string {
-  return count === 1 ? "1 blockierenden Befund" : `${count} blockierende Befunde`;
+export function releaseBlockers<T extends Checked>(report: T | null): T | null {
+  return report?.layoutId && report.blockingCount > 0 ? report : null;
 }
 
 const CONFIRM_LISTED = 3;
 
-/** Text of the release confirmation; names the blockers when there are any. */
-export function releaseConfirmText(storeName: string, blockers: ReleaseBlockers | null): string {
+/** Text of the release confirmation; names the blockers (the first three, then an ellipsis) when there are any. */
+export function releaseConfirmText(storeName: string, blockers: Checked | null): string {
   const base = `${storeName} für Kunden freigeben? Der Markt erscheint sofort in der Marktliste.`;
   if (!blockers) return base;
-  const listed = blockers.messages.slice(0, CONFIRM_LISTED).map((message) => `- ${message}`);
-  const more = blockers.count - listed.length;
-  return [
-    base,
-    "",
-    `Die Pilot-Bereitschaft meldet noch ${blockerPhrase(blockers.count)}:`,
-    ...listed,
-    ...(more > 0 ? [`- und ${more} weitere`] : []),
-    "",
-    "Trotzdem freigeben?"
-  ].join("\n");
+  const listed = blockers.findings.filter((finding) => finding.severity === "BLOCKING").slice(0, CONFIRM_LISTED).map((finding) => finding.message);
+  return `${base}\n\nBlockierende Befunde in der Pilot-Bereitschaft: ${blockers.blockingCount}\n${listed.join("\n")}${blockers.blockingCount > CONFIRM_LISTED ? "\n…" : ""}`;
 }
