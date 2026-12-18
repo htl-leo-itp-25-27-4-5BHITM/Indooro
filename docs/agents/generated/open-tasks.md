@@ -2,7 +2,7 @@
 
 # Open OpenSpec tasks
 
-Totals: 48 active changes, 927 open tasks in them; 100 archived changes with 279 unticked tasks.
+Totals: 49 active changes, 927 open tasks in them; 100 archived changes with 279 unticked tasks.
 
 Source: every `tasks.md` under `openspec/changes/`. A ticked box is a claim, not proof; see `docs/agents/SPECS.md`.
 
@@ -43,6 +43,7 @@ Source: every `tasks.md` under `openspec/changes/`. A ticked box is a claim, not
 | `openspec/changes/compare-positioning-technologies-study` | 22 | 2 | human 2 |
 | `openspec/changes/complete-admin-parity-evidence` | 5 | 2 | device 2 |
 | `openspec/changes/establish-pilot-field-measurement` | 14 | 21 | human 18, device 3 |
+| `openspec/changes/extend-admin-mcp-write-tools` | 8 | 0 | - |
 | `openspec/changes/extend-ios-ui-verification` | 5 | 3 | other 3 |
 | `openspec/changes/improve-ios-accessibility` | 8 | 1 | device 1 |
 | `openspec/changes/improve-positioning-with-motion` | 7 | 3 | human 3 |
