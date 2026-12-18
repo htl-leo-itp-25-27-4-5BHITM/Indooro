@@ -46,6 +46,8 @@ Controls `0.5rem`, panels `0.75rem`, status pills fully round.
 - **Tables:** always `DataTable`; rows one or two lines. Prices, codes and dates do not wrap; lower-priority columns hide by container width; phones show rows as cards.
 - **D3, row actions:** one visible primary action, the rest in `RowMenu`. Delete lives in the menu and keeps its confirmation.
 - **Building blocks (code):** `PageHeader` (title, meta, actions on one line), `FilterBar` with `FilterField` (one filter line), `RowActions` (primary action plus `RowMenu`), `.page-section` (heading and rule instead of a card), `.page-split` (workspace main and side column). Contracts and the page-stylesheet convention: `docs/agents/admin-ui.md` section 6b.
+- **Confirmations:** `confirmDialog` (modal `<dialog>`, `docs/agents/admin-ui.md` section 6b); the question is the title, the consequence the body, the confirm button names the action, destructive actions use the danger style. Never `window.confirm`.
+- **Sidebar:** three labelled groups (Betrieb, Katalog, Verwaltung); the current page is marked by tint, weight, ring and dot, never by a side stripe.
 - **States:** `LoadingState`, `EmptyState`, `ErrorState` with a next step.
 - **Write controls:** shown only if the role may write (predicates in `admin-ui/src/routes.ts`).
 
