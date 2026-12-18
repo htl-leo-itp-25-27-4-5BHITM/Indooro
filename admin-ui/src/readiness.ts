@@ -7,7 +7,7 @@ import {
   type ReadinessReport,
   type ReadinessStatus
 } from "./api/readiness";
-import { describeError, formatMetres, formatPercent, formatNumber, formatShare, localizeDecimals } from "./PageState";
+import { describeError, formatMetres, formatNumber, formatShare, localizeDecimals } from "./PageState";
 import { findingLabel } from "./findingCodes";
 
 const plain = (text: string): string => text.replace(/\u00a0/g, " ");
