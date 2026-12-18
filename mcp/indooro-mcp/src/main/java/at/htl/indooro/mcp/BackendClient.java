@@ -14,7 +14,10 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-/** The endpoints of the backend that the tools use: GET, and one POST (import session). Path parts are typed. */
+/**
+ * The endpoints of the backend that the tools use. Reads are GET; writes are POST, PUT, PATCH and DELETE of the
+ * admin API. Path parts are typed (UUID, int), so a model-supplied value cannot change the path.
+ */
 public class BackendClient {
 
     private static final Pattern ERROR_CODE = Pattern.compile("[A-Z][A-Z0-9_]{1,59}");
@@ -63,7 +66,7 @@ public class BackendClient {
         return get("/api/admin/products/" + productId, Map.of("storeId", storeId));
     }
 
-    /** The only write the adapter can make: an import session. It stores a plan and changes no product. */
+    /** Import session: stores a plan and changes no product. */
     public JsonNode createImportSession(UUID storeId, JsonNode body) {
         return send("POST", "/api/stores/" + storeId + "/catalog/import-sessions", Map.of(), body.toString());
     }
@@ -73,11 +76,174 @@ public class BackendClient {
                 Map.of("size", size));
     }
 
+    // ---- reads used by the write tools -----------------------------------------------------------------------
+
+    public JsonNode store(UUID storeId) {
+        return get("/api/stores/" + storeId, Map.of());
+    }
+
+    public JsonNode regions() {
+        return get("/api/regions", Map.of());
+    }
+
+    public JsonNode beaconsList(String query) {
+        Map<String, Object> params = new LinkedHashMap<>();
+        params.put("query", query);
+        return get("/api/beacons", params);
+    }
+
+    public JsonNode beacon(UUID beaconId) {
+        return get("/api/beacons/" + beaconId, Map.of());
+    }
+
+    public JsonNode layoutVersions(UUID storeId) {
+        return get("/api/stores/" + storeId + "/layout/versions", Map.of());
+    }
+
+    public JsonNode layoutVersion(UUID storeId, UUID layoutId) {
+        return get("/api/stores/" + storeId + "/layout/versions/" + layoutId, Map.of());
+    }
+
+    public JsonNode importSession(UUID storeId, UUID sessionId) {
+        return get("/api/stores/" + storeId + "/catalog/import-sessions/" + sessionId, Map.of());
+    }
+
+    public JsonNode offers(UUID storeId, int page, int size) {
+        return get("/api/stores/" + storeId + "/offers", Map.of("state", "all", "page", page, "size", size));
+    }
+
+    public JsonNode category(int code) {
+        return get("/api/categories/" + code, Map.of());
+    }
+
+    // ---- writes -------------------------------------------------------------------------------------------------
+
+    /** What a write returned: the status, the JSON body (empty object for 201/204 without body) and the Location. */
+    public record Written(int status, JsonNode body, String location) {
+
+        /** The last path segment of Location, or null. Callers validate its shape. */
+        public String locationId() {
+            if (location == null) {
+                return null;
+            }
+            String path = location.split("[?#]", 2)[0];
+            return path.substring(path.lastIndexOf('/') + 1);
+        }
+    }
+
+    public Written createStore(JsonNode body) {
+        return write("POST", "/api/stores", Map.of(), body);
+    }
+
+    public Written updateStore(UUID storeId, JsonNode body) {
+        return write("PUT", "/api/stores/" + storeId, Map.of(), body);
+    }
+
+    /** {@code action} is one of release, withdraw, archive. */
+    public Written storeAction(UUID storeId, String action) {
+        return write("PATCH", "/api/stores/" + storeId + "/" + action, Map.of(), null);
+    }
+
+    public Written upsertProduct(JsonNode body) {
+        return write("POST", "/api/admin/products", Map.of(), body);
+    }
+
+    public Written deleteProduct(UUID storeId, int productId) {
+        return write("DELETE", "/api/admin/products/" + productId, Map.of("storeId", storeId), null);
+    }
+
+    public Written applyImportSession(UUID storeId, UUID sessionId, JsonNode body) {
+        return write("POST", "/api/stores/" + storeId + "/catalog/import-sessions/" + sessionId + "/apply",
+                Map.of(), body);
+    }
+
+    public Written rollbackImportSession(UUID storeId, UUID sessionId) {
+        return write("POST", "/api/stores/" + storeId + "/catalog/import-sessions/" + sessionId + "/rollback",
+                Map.of(), null);
+    }
+
+    public Written discardImportSession(UUID storeId, UUID sessionId) {
+        return write("DELETE", "/api/stores/" + storeId + "/catalog/import-sessions/" + sessionId, Map.of(), null);
+    }
+
+    public Written createBeacon(JsonNode body) {
+        return write("POST", "/api/beacons", Map.of(), body);
+    }
+
+    public Written updateBeacon(UUID beaconId, JsonNode body) {
+        return write("PUT", "/api/beacons/" + beaconId, Map.of(), body);
+    }
+
+    public Written assignBeacon(UUID beaconId, UUID storeId) {
+        return write("POST", "/api/beacons/" + beaconId + "/assign", Map.of(),
+                mapper.createObjectNode().put("storeId", storeId.toString()));
+    }
+
+    public Written releaseBeacon(UUID beaconId) {
+        return write("POST", "/api/beacons/" + beaconId + "/release", Map.of(), null);
+    }
+
+    public Written archiveBeacon(UUID beaconId) {
+        return write("PATCH", "/api/beacons/" + beaconId + "/archive", Map.of(), null);
+    }
+
+    public Written saveLayoutVersion(UUID storeId, JsonNode body) {
+        return write("POST", "/api/stores/" + storeId + "/layout/versions", Map.of(), body);
+    }
+
+    public Written activateLayoutVersion(UUID storeId, UUID layoutId, JsonNode body) {
+        return write("POST", "/api/stores/" + storeId + "/layout/versions/" + layoutId + "/activate", Map.of(), body);
+    }
+
+    public Written restoreLayoutVersion(UUID storeId, UUID layoutId, JsonNode body) {
+        return write("POST", "/api/stores/" + storeId + "/layout/versions/" + layoutId + "/restore", Map.of(), body);
+    }
+
+    public Written createCategory(JsonNode body) {
+        return write("POST", "/api/categories", Map.of("createOnly", true), body);
+    }
+
+    public Written updateCategory(int code, JsonNode body) {
+        return write("PUT", "/api/categories/" + code, Map.of(), body);
+    }
+
+    public Written createOffer(UUID storeId, JsonNode body) {
+        return write("POST", "/api/stores/" + storeId + "/offers", Map.of(), body);
+    }
+
+    public Written updateOffer(UUID storeId, UUID offerId, JsonNode body) {
+        return write("PUT", "/api/stores/" + storeId + "/offers/" + offerId, Map.of(), body);
+    }
+
+    public Written withdrawOffer(UUID storeId, UUID offerId) {
+        return write("POST", "/api/stores/" + storeId + "/offers/" + offerId + "/withdraw", Map.of(), null);
+    }
+
     private JsonNode get(String path, Map<String, Object> params) {
         return send("GET", path, params, null);
     }
 
     private JsonNode send(String method, String path, Map<String, Object> params, String body) {
+        Http.Reply response = exchange(method, path, params, body);
+        int status = response.statusCode();
+        if (status != 200 && !(status == 201 && body != null)) {
+            throw new BackendException(status, describe(status, response.body()));
+        }
+        return parse(status, response.body());
+    }
+
+    /** A write: any 2xx counts; 201 and 204 may have no body. Other statuses become errors without backend text. */
+    private Written write(String method, String path, Map<String, Object> params, JsonNode body) {
+        Http.Reply response = exchange(method, path, params, body == null ? null : body.toString());
+        int status = response.statusCode();
+        if (status < 200 || status > 299) {
+            throw new BackendException(status, describe(status, response.body()));
+        }
+        JsonNode parsed = response.body().isBlank() ? mapper.createObjectNode() : parse(status, response.body());
+        return new Written(status, parsed, response.location());
+    }
+
+    private Http.Reply exchange(String method, String path, Map<String, Object> params, String body) {
         String query = params.entrySet().stream()
                 .filter(e -> e.getValue() != null && !e.getValue().toString().isBlank())
                 .map(e -> e.getKey() + "=" + URLEncoder.encode(e.getValue().toString(), StandardCharsets.UTF_8))
@@ -88,12 +254,12 @@ public class BackendClient {
             tokens.invalidate();
             response = send(method, uri, body);
         }
-        int status = response.statusCode();
-        if (status != 200 && !(status == 201 && body != null)) {
-            throw new BackendException(status, describe(status, response.body()));
-        }
+        return response;
+    }
+
+    private JsonNode parse(int status, String body) {
         try {
-            return mapper.readTree(response.body());
+            return mapper.readTree(body);
         } catch (JsonProcessingException exception) {
             throw new BackendException(status, "The backend returned an unreadable answer.");
         }
@@ -104,9 +270,11 @@ public class BackendClient {
                 .timeout(Http.TIMEOUT)
                 .header("Accept", "application/json")
                 .header("Authorization", "Bearer " + tokens.accessToken());
-        HttpRequest request = (body == null ? builder.GET()
-                : builder.header("Content-Type", "application/json")
-                        .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))).build();
+        if (body != null) {
+            builder.header("Content-Type", "application/json");
+        }
+        HttpRequest request = builder.method(method, body == null ? HttpRequest.BodyPublishers.noBody()
+                : HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8)).build();
         return http.send(request, "The backend");
     }
 
@@ -119,7 +287,9 @@ public class BackendClient {
             case 400 -> "The backend rejected the request (400)." + code(body);
             case 401 -> "The backend does not accept the sign-in of the configured user (401).";
             case 403 -> "Access denied (403): the signed-in user has no rights for this." + code(body);
-            case 404 -> "Not found (404): the store, product or session does not exist or is not visible." + code(body);
+            case 404 -> "Not found (404): the target does not exist or is not visible." + code(body);
+            case 409 -> "Conflict (409): the backend refused the change in the current state." + code(body);
+            case 422 -> "The backend rejected the content (422)." + code(body);
             default -> status >= 500
                     ? "The backend failed (" + status + "). See the backend log."
                     : "Unexpected backend answer (" + status + ").";
