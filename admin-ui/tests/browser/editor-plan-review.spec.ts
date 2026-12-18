@@ -116,7 +116,7 @@ test("while a beacon is dragged and not yet released the line already says 'weic
   await upload(page, reportText);
   await expect(match(page)).toContainText("passt zum Entwurf");
   await page.locator(".le-layers button").filter({ hasText: "Beacon" }).nth(1).click();
-  const dot = await page.locator('.le-canvas circle[stroke="#123f40"]').first().boundingBox();
+  const dot = await page.locator('.le-canvas circle.le-active').first().boundingBox();
   expect(dot).not.toBeNull();
   const from = { x: dot!.x + dot!.width / 2, y: dot!.y + dot!.height / 2 };
   await page.mouse.move(from.x, from.y);

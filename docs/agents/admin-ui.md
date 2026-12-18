@@ -1,6 +1,6 @@
 # Web frontends — agent guide
 
-Verified against commit c1ccc1c3 (2026-12-16). If code moved, fix this page in the same PR.
+Verified against commit e66ce4db (2026-12-18). If code moved, fix this page in the same PR.
 
 ## 1 What it is
 - Live admin = React 19 / Vite 7 / TypeScript SPA in `admin-ui/`, served at `/admin/next/`. Hand-rolled router, no react-router, no server state library.
@@ -51,7 +51,7 @@ Role checks live in: `admin-ui/src/routes.ts` (`isStoreScoped`, `canWrite`, `can
 |---|---|---|---|---|
 | Shell, role nav, session bootstrap | WORKS | `main.tsx`, `routes.ts`, `PageState.tsx` | `openspec/specs/admin-role-access-control/spec.md` | `routes.test.ts`, `admin-ui/tests/browser/candidate.spec.ts`, `store-staff-roles-ui.spec.ts` |
 | Regions, Stores, Store detail, setup checklist | WORKS | `RegionsPage.tsx`, `StoresPage.tsx`, `StoreCreatePage.tsx`, `StoreDetailPage.tsx`, `StoreSetupSection.tsx` | `openspec/specs/admin-platform-management/spec.md` | `*Page.test.ts`, `store-detail.spec.ts`, e2e `store-setup.spec.ts` |
-| Store release / withdraw | WORKS | `StoreDetailPage.tsx` | `openspec/specs/admin-platform-management/spec.md` | e2e `release.spec.ts` |
+| Store release / withdraw | WORKS (while readiness has blocking findings the release button is a warning button with an inline warning; still enabled, `admin-ui/src/storeRelease.ts`) | `StoreDetailPage.tsx`, `StoreSetupSection.tsx` (hands the readiness report up via `onReadiness`) | `openspec/specs/admin-platform-management/spec.md` | e2e `release.spec.ts`, `admin-ui/tests/browser/store-detail-release.spec.ts` |
 | Beacons CRUD / assign | WORKS (write controls per role: `canManageBeacon`, `canArchiveBeacon`, `assignableStores`) | `BeaconsPage.tsx` | `openspec/specs/admin-platform-management/spec.md` | `BeaconsPage.test.ts`, `beacons.spec.ts`, `admin-ui/tests/browser/store-staff-roles-catalog-ui.spec.ts` |
 | Beacon inventory CSV import | UNVERIFIED (mocked only) | `BeaconInventoryImport.tsx`, `beaconInventoryCsv.ts` | `openspec/specs/admin-platform-management/spec.md` (requirements "Beacon inventory import ..." and "Radio values in an inventory ...") | `beacon-inventory-import.spec.ts` |
 | Products, CSV bulk import | WORKS | `ProductsPage.tsx`, `CatalogImport.tsx`, `catalogCsvImport.ts`, `catalogImportRunner.ts` | `openspec/specs/admin-platform-management/spec.md` | `ProductsPage.test.ts`, e2e `catalog-import.spec.ts`; form helpers `validateProductDraft`, `productPayload` in `ProductsPage.tsx`; "CSV-Import" and "Belegplan-Import" open the panel and the file chooser in one click (also when the panel is open), the panel closes with "Schließen" and keeps a staged file; browser test `admin-ui/tests/browser/products.spec.ts`; spec `catalog-maintenance-operations` |
@@ -89,6 +89,7 @@ Editor module map (`admin-ui/src/editor/`):
 | Read-only | `readOnly.ts` |
 | Publish flow | `admin-ui/src/EditorRoute.tsx`: `saveDraft` (POST `.../layout/versions`), `publish` (POST `.../versions/{id}/activate`), `restore` (POST `.../restore`); history/diff in `publications.ts`, `versionDiff.ts` |
 | Control parity list | `legacy-parity-map.json` (tested by `legacy-parity-map.test.ts`) |
+| Canvas colours | Theme: tokens `--ind-color-admin-editor-sheet`, `-sheet-border`, `-grid-line`, `-element-outline`, `-issue-stroke`, `-overlay-danger`, `-overlay-warning` (dark values in `design-tokens/tokens.json`), applied by the classes `le-sheet`, `le-grid-line`, `le-el` (+ `le-active`, `le-issue`), `le-label`, `le-overlay-*` in `admin-ui/src/editor/LayoutEditor.css`; no hex literal for these in the SVG. Element fills stay the same in both themes (`ELEMENT_COLORS` in `admin-ui/src/editor/canvasTheme.ts`); label ink is white or `LABEL_INK`, whichever has more contrast (`labelNeedsDarkInk`). Test: `admin-ui/src/editor/canvasTheme.test.ts` (reads the token source), `admin-ui/tests/browser/editor-canvas-theme.spec.ts`. The customer-view preview (`MobileCurrentPreview.tsx`) and anchor print stay light. |
 | UI shell | `LayoutEditor.tsx` (toolbar JSX is one long line), `LayoutEditor.css`, `MobileCurrentPreview.tsx`. Store route chrome (canvas pattern): `EditorRoute.tsx` passes the `chrome` prop (`meta`, `note`, `links`) and `EditorRoute.css` styles it. One header line (h1 "Layout Editor" with store name, meta, save state, save, release note, publish); file actions (`Grundriss importieren`, `JSON exportieren`, `JSON importieren`) and the links `Vorschau & Versionen`, `Store-Detail öffnen` sit at the top of the left panel; wraps below 1380 px. The legacy global editor keeps the old header. |
 
 ## 5 How to …
@@ -179,7 +180,7 @@ Shell: masthead 52 px, content column max 1440 px with 1.25 rem top and 1.5 rem 
 ## 8 Tests
 | Scope | Command (dir) | Needs |
 |---|---|---|
-| admin-ui unit (706 cases, last run green) | `npm ci && npm test` (`admin-ui/`) | node 22.13+ |
+| admin-ui unit (727 cases, last run green) | `npm ci && npm test` (`admin-ui/`) | node 22.13+ |
 | types, lint | `npm run typecheck`, `npm run lint` (`admin-ui/`) | |
 | package + gate | `npm run package:candidate && npm run verify:candidate && npm run check:bundle` | |
 | browser (mocked API) | `npm run test:browser` (packages first); single: `npx playwright test tests/browser/editor.spec.ts --project=functional`; port `ADMIN_TEST_PORT` | `npx playwright install chromium` |
@@ -200,6 +201,7 @@ Shell: masthead 52 px, content column max 1440 px with 1.25 rem top and 1.5 rem 
 - `openspec/specs/admin-platform-management/spec.md`, `openspec/specs/admin-role-access-control/spec.md`, `openspec/specs/store-layout-management/spec.md`, `openspec/specs/admin-ui-bundle-gate/spec.md`, `openspec/specs/admin-ui-e2e/spec.md`, `openspec/specs/ui-quality/spec.md`, `openspec/specs/customer-web-experience/spec.md`, `openspec/specs/shared-api/openapi.yaml`.
 - `DESIGN.md` (repository root; admin design rules, section 6b), `docs/guides/visual-baselines.md`, `docs/guides/ui-quality-gates.md`, `admin-ui/README.md` (e2e section), `design-tokens/README.md`.
 - Other pages in `docs/agents/` for the backend endpoints a page calls.
+- Store detail structure: main column = set-up checklist, beacons (`beaconView` in `admin-ui/src/storeRelease.ts`: more than 7 beacons show the first 5 with an in-place toggle), history; side column = release, layout versions, master data, archive. Its own-JS budget (`routeOwnJS`, 11000 gzip) has about 20 bytes of headroom: trim code before touching `admin-ui/scripts/bundle-budget.json`.
 - Store detail (`admin-ui/src/StoreDetailPage.tsx`) writes its beacon table by hand (`data-table`, `data-label`, `data-row-actions`, `.row-actions`) instead of importing `DataTable` and `RowActions`: the import split those components into shared chunks and pushed `admin-ui/src/StoresPage.tsx` over its own-JS budget by 63 bytes. Keep the markup in step with `admin-ui/src/DataTable.tsx` if that changes.
 - `.table-scroll` in `admin-ui/src/style.css` covers its scroll shadows with `--scroll-cover`: `--page` by default, `--surface` inside `.notice` and `.panel`. A table in another card-like container needs the same one-line override.
 - The measurement script (`scripts/dev/measure_admin_density.py`) takes the first store-detail row from `main ol.setup-steps > li, main .data-table tbody tr` (first open set-up step, else first beacon row) and reports the editor canvas area (`.le-canvas`). Results of the density change: `openspec/changes/archive/2026-12-16-restructure-admin-workspace-density/measurements/RESULT.md`.

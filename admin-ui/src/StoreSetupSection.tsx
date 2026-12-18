@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ApiClient } from "./api/client";
+import type { ReadinessReport } from "./api/readiness";
 import type { CurrentUser } from "./routes";
 import { SETUP_GUIDE_HREF, SETUP_STATUS_LABEL, deriveSetupSteps, loadSetupInput, setupSummary, type SetupInput, type SetupStep } from "./storeSetup";
 
@@ -17,17 +18,18 @@ function StepLink({ step, user }: { step: SetupStep; user: CurrentUser }) {
 }
 
 /** Guided setup checklist of one store. `refreshKey` reloads it after the page changed store data. */
-export function StoreSetupSection({ api, user, store, refreshKey }: { api: ApiClient; user: CurrentUser; store: SetupStore; refreshKey: number }) {
+/** `onReadiness` receives the readiness report the checklist loaded anyway (null when it failed), so the page does not fetch it twice. */
+export function StoreSetupSection({ api, user, store, refreshKey, onReadiness }: { api: ApiClient; user: CurrentUser; store: SetupStore; refreshKey: number; onReadiness?: (report: ReadinessReport | null) => void }) {
   const [input, setInput] = useState<SetupInput | null>(null);
   const { id, storeCode, status, activeLayout } = store;
 
   useEffect(() => {
     const controller = new AbortController();
     loadSetupInput(api, { id, storeCode, status, activeLayout }, controller.signal)
-      .then((result) => { if (!controller.signal.aborted) setInput(result); })
+      .then((result) => { if (controller.signal.aborted) return; setInput(result); onReadiness?.(result.readiness); })
       .catch(() => { /* loadSetupInput never rejects; an abort ends here */ });
     return () => controller.abort();
-  }, [api, id, storeCode, status, activeLayout, refreshKey]);
+  }, [api, id, storeCode, status, activeLayout, refreshKey, onReadiness]);
 
   const steps = input ? deriveSetupSteps(input) : null;
   const summary = steps ? setupSummary(steps) : null;
