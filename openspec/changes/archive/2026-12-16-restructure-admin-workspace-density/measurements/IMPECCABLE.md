@@ -108,3 +108,95 @@ Summary: 14 fixed (one of them partly), 6 rejected with the stated reason and un
 - The density change removed 13 of 25 findings (light), added 4 (two stragglers, the scroll-shadow false positive on store detail, the column overflow on store detail) and left 8 unchanged: 25 to 16, and 12 after the fix here. It was not aimed at the tool; the main gain is in measured layout (height, first row, rows in view, see `RESULT.md`), which Impeccable does not rate.
 - The scan found one real defect class the density change did not touch (placeholder contrast in the dark theme, three further small ones in the editor). They are fixed here; the three remaining finding types are an intentional active-nav marker, a detector false positive and a data-dependent column imbalance.
 - Do not use "0 findings" as a quality claim: the static scan reports 0 for both builds, the rendered scan reports 25 and 16.
+
+## Round 2 (2026-12-18)
+
+Branch `admin/clarify-polish`: the Impeccable commands `clarify` and `polish` applied to the whole admin UI (refinement, not redesign: identity, tokens, features and business logic unchanged). Same tool and harness as above (`impeccable@4.13.16`, `detect --cdp`, 1440 x 900, store `DEMO-DICHT`, Vite dev server of this branch against the local backend). Three builds: **before** = `40bc2b0a` (before the density change), **round 1** = the integration tip with the density change, fix commit and the follow-ups (confirm dialog, grouped sidebar, dark editor canvas, reduced motion), **round 2** = this branch. Ten pages, light and dark.
+
+### Rendered detect scan, findings per page (before / round 1 / round 2)
+
+| page | light | dark |
+|---|---|---|
+| stores | 4 / 2 / **0** | 4 / 1 / **0** |
+| store detail | 3 / 3 / **0** | 3 / 2 / **0** |
+| readiness | 3 / 1 / **0** | 3 / 1 / **0** |
+| products | 5 / 2 / **0** | 5 / 1 / **0** |
+| beacons | 4 / 2 / **0** | 4 / 1 / **0** |
+| dashboard | 3 / 1 / **0** | 3 / 1 / **0** |
+| editor | 3 / 1 / **0** | 4 / 1 / **0** |
+| categories | 4 / 5 / **0** | 5 / 4 / **0** |
+| recipes | 4 / 4 / **0** | 4 / 3 / **0** |
+| audit | 4 / 4 / **0** | 4 / 3 / **0** |
+| **total** | 37 / 25 / **0** | 39 / 18 / **0** |
+
+For the seven pages of the first report the round-1 column is the "after plus fix" column above (12 light, 8 dark); categories, recipes and audit were not in the first report and were scanned for this round (before = `40bc2b0a`, round 1 = integration tip). Everything the first report kept as remaining is gone: `side-tab` (the sidebar marks the current page by tint, weight, ring and dot, no stripe), `radial-spotlight-glow` (the table scroll shadow is a linear gradient now), `first-viewport-column-overflow` on store detail (balanced columns). The categories, recipes and audit findings of round 1 were the same classes as before (eyebrow, skipped heading, side tab, line length). There is no remaining finding to argue as a false positive. As in the first report, 0 findings is a statement about this rule list, not a quality claim; the scores below carry the judgement. Raw output: `/private/tmp/imp/round2/out-r2b/` (round 2), `/private/tmp/imp/round2/out-before/` and `out-r1/` (categories, recipes, audit), screenshots `/private/tmp/imp/shots-final/` (`after-light-<page>.png` for all ten pages, `after-dark-<page>.png` for the same, plus `-full`).
+
+### Critique (10 Nielsen heuristics, 0 to 4)
+
+Method: `reference/critique.md` and `critique-rubric.md`, applied to the screenshots (`/private/tmp/imp/shots/before-*.png` for before, `/private/tmp/imp/shots/after-*.png` for round 1, `/private/tmp/imp/shots-final/after-*.png` for round 2) and to the running pages. The scores are a judgement, not a measurement.
+
+| # | heuristic | before | round 1 | round 2 | what moved in round 2 |
+|---|---|---|---|---|---|
+| 1 | visibility of system status | 2 | 3 | 3 | counts in the header meta, numbers right-aligned with tabular figures, loading and empty states say what is missing |
+| 2 | match with the real world | 2 | 2 | 3 | one word Store, "Auffindbarkeit" instead of "Routing-Status", German label for every readiness code, "63,3 %" everywhere |
+| 3 | user control and freedom | 2 | 3 | 3 | unchanged since the confirm dialog (focus on "Abbrechen", consequences in the body) |
+| 4 | consistency and standards | 1 | 2 | 3 | all pages on `PageHeader`, `FilterBar`, `RowActions`, `DataTable`, h2 sections; one polite voice; one number formatter |
+| 5 | error prevention | 2 | 3 | 3 | validation texts name the rule and an example ("zum Beispiel 2,49") |
+| 6 | recognition rather than recall | 2 | 3 | 3 | help sits next to its control; code shown as secondary text under its German label |
+| 7 | flexibility and efficiency | 2 | 3 | 3 | no new shortcuts; filters apply live, primary action plus "..." menu in every row |
+| 8 | aesthetic and minimalist design | 1 | 3 | 3 | polish: one base style for controls, hover and active for every button variant, alerts without side stripe |
+| 9 | recognise, diagnose, recover from errors | 2 | 2 | 3 | every error says what failed and what to do ("Bitte versuchen Sie es in einigen Minuten erneut") |
+| 10 | help and documentation | 2 | 2 | 3 | the setup guide link, help texts rewritten as one sentence about the control |
+| | **total** | **17 / 40 (Poor)** | **26 / 40 (Acceptable)** | **30 / 40 (Good)** | |
+
+Why not higher: the layout editor and the legacy editor keep their own chrome (`le-*`), so consistency stays at 3; there is no saved-filter or keyboard-shortcut layer (flexibility 3); dashboard and editor remain dense for first-time users (minimalism 3); some text comes from the backend and the database (see "Remaining").
+
+Cognitive load (checklist of 8): before 4 failures (eyebrow plus sentence, open CSV panel, three stacked buttons per row, 12 flat navigation entries), round 1 2, round 2 1 (the store detail main column still holds setup, beacons, versions and history). Personas: the pilot-store operator reaches "release" from the store page in two clicks; a viewer sees no write control; a first-time admin gets the German label before the code and a next step in each empty state.
+
+Findings of this critique (P0 to P3), none open at P0 or P1:
+
+| id | sev | finding | state |
+|---|---|---|---|
+| F1 | P2 | the store change history showed raw `PRODUCT · UPSERT` | fixed (German entity and action labels) |
+| F2 | P2 | editor said "Filialname", "Filiallayout" | fixed ("Store-Name", "Store-Layout") |
+| F3 | P2 | numeric columns left-aligned, prices and counts did not line up | fixed (`cell-num`, tabular figures) |
+| F4 | P2 | readiness showed backend codes as the only text | fixed (label first, code secondary, fallback for unknown codes) |
+| F5 | P3 | "Verfügbarkeit" column and hints worded differently on products and store pages | fixed (one word) |
+| F6 | P3 | audit entries written by the backend still say "Filiale", "Markt", ASCII transliterations | open, backend and stored data (see "Remaining") |
+| F7 | P3 | layout editor chrome differs from the list pages | accepted (separate tool surface, own design in `DESIGN.md`) |
+
+### Audit (5 dimensions, 0 to 4)
+
+Method: `reference/audit.md`; evidence from the rendered scan, `axe` (WCAG 2.1 AA, project `a11y`), the bundle gate and the screenshots at 1440 and 390 px.
+
+| dimension | before | round 1 | round 2 | evidence for round 2 |
+|---|---|---|---|---|
+| accessibility | 2 | 3 | 4 | axe wcag2a/2aa/21a/21aa: 0 violations on 17 pages x light/dark x 1440/768/390 plus open dialogs and menus, `a11y-known.json` stays `[]`; focus ring tokens, placeholder contrast 4.5:1, labels keep accessible names |
+| performance | 3 | 3 | 3 | initial JS 80.5 kB gzip (gate 100 kB), `totalJS` 273.8 kB (gate 275 kB), all route budgets unchanged and met; not 4 because the page building blocks now sit in the initial chunk (+1.5 kB gzip) |
+| theming | 2 | 3 | 4 | tokens only, no new colour or font, base control style and button states for both themes, every page scanned and read in light and dark |
+| responsive | 2 | 3 | 3 | no horizontal overflow at 390 px (stores, audit checked), tables become cards; not re-read page by page at 768 px |
+| anti-patterns | 1 | 3 | 4 | detect: 0 findings on 10 pages x 2 themes (was 37 and 39 findings before) |
+| **total** | **10 / 20 (Acceptable)** | **15 / 20 (Good)** | **18 / 20 (Excellent)** | |
+
+### State of the 20 critique findings of PR #633 after round 2
+
+| # | state | note |
+|---|---|---|
+| 1 to 14 | fixed | as in the table above; round 2 added right-aligned numeric columns (#4, #8), one header, filter and row-action pattern on the pages that still had their own (#7, #9), "Store-Name" in the editor (#10), h2 sections everywhere (#14) |
+| 15 | accepted | "Für Kunden freigeben" stays possible with blockers by design (business rule); the store page shows it as a warning button that names the blockers |
+| 16 | fixed (integration) | three labelled sidebar groups (Betrieb, Katalog, Verwaltung), masthead 52 px |
+| 17 | fixed (integration) | `confirmDialog`; no `window.confirm` left in `admin-ui/src` |
+| 18 | fixed (round 2) | one form of address (Sie), German number format through `admin-ui/src/format.ts`, German label for every readiness code with the code as secondary text, unit test that fails when the backend emits a code without a label |
+| 19 | fixed (integration) | dark editor canvas, visible in `after-dark-editor.png` |
+| 20 | fixed (integration) | the reduced-motion rule keeps opacity and colour transitions only |
+
+### Remaining, with reason
+
+| item | reason |
+|---|---|
+| backend finding messages in Java use ASCII transliterations ("wuerde"), "Filiale", "Markt" and `layoutCode`; the UI localises decimals only | backend text, out of scope for a UI change; listed in `docs/agents/KNOWN-ISSUES.md` terms as follow-up |
+| stored audit summaries and demo data ("Filiale für Kunden freigegeben", "Demo Markt Dicht", "Oesterreich") | database content, shown as stored |
+| editor chrome (`le-*`) uses its own idiom | separate tool surface; the editor has 0 detect findings and the dark canvas |
+| flaky `editor-route-preview.spec.ts:75` under parallel load (passes alone, 3 of 3) | select type-ahead timing in headless Chromium, unrelated to this change |
+| Linux visual baselines are stale | regenerated by the orchestrator, as agreed |
+| no real-device or screen-reader pass | not available here; axe only |
