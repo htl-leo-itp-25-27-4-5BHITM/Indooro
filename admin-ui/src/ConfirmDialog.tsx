@@ -46,21 +46,24 @@ export function confirmDialog(options: ConfirmOptions): Promise<boolean> {
   });
 }
 
+/** Shorthand for a one-sentence message (see `splitConfirmText`): runs `action` only after the operator confirmed; destructive unless `danger` is false. */
+export async function confirmThen(message: string, confirmLabel: string, action: () => unknown, danger = true): Promise<void> {
+  if (await confirmDialog({ ...splitConfirmText(message), confirmLabel, danger })) await action();
+}
+
 function settle(pending: Pending, confirmed: boolean) {
   if (current !== pending) return;
   pending.resolve(confirmed);
   advance();
 }
 
-/** Splits a message into question and consequences: the first line, else the first sentence ending in "?", is the title. */
+/** Splits a message into question and consequences: the first sentence ending in "?" on the first line, else the whole first line, is the title. */
 export function splitConfirmText(text: string): Pick<ConfirmOptions, "title" | "body"> {
   const lines = text.split("\n");
   let title = lines[0];
   let rest = lines.slice(1).join("\n");
-  if (!rest.trim()) {
-    const question = /^(.+?\?) (\S[\s\S]*)$/.exec(title);
-    if (question) { title = question[1]; rest = question[2]; }
-  }
+  const question = /^(.+?\?) (\S.*)$/.exec(title);
+  if (question) { title = question[1]; rest = `${question[2]}${rest ? `\n${rest}` : ""}`; }
   const body = rest.trim();
   return body ? { title, body } : { title };
 }

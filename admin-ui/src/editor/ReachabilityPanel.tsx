@@ -53,16 +53,16 @@ export function ReachabilityLayer({ result }: { result: ReachabilityResult | nul
   if (!result?.computed || result.findings.length === 0) return null;
   return <g className="le-reachability-layer" pointerEvents="none" aria-hidden="true">
     <defs>
-      <pattern id="le-reach-hatch" width={0.5} height={0.5} patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1={0} y1={0} x2={0} y2={0.5} stroke="#7a1d22" strokeWidth={0.1} /></pattern>
+      <pattern id="le-reach-hatch" width={0.5} height={0.5} patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line className="le-overlay-danger" x1={0} y1={0} x2={0} y2={0.5} strokeWidth={0.1} /></pattern>
     </defs>
     {result.findings.map((finding, index) => {
       const b = finding.location?.bounds;
       if (!b) return null;
       const w = b.maxX - b.minX;
       const h = b.maxY - b.minY;
-      if (finding.code === "WALKABLE_DISCONNECTED") return <rect key={index} x={b.minX} y={b.minY} width={w} height={h} fill="url(#le-reach-hatch)" stroke="#7a1d22" strokeWidth={0.08} strokeDasharray="0.4 0.2" />;
-      if (finding.code === "AISLE_TOO_NARROW") return <rect key={index} x={b.minX} y={b.minY} width={w} height={h} fill="#e0a100" fillOpacity={0.5} stroke="#8a5d00" strokeWidth={0.06} strokeDasharray="0.1 0.1" />;
-      return <rect key={index} x={b.minX} y={b.minY} width={w} height={h} fill={finding.severity === "BLOCKING" ? "#d64550" : "#e0a100"} fillOpacity={0.35} stroke={finding.severity === "BLOCKING" ? "#7a1d22" : "#8a5d00"} strokeWidth={0.1} strokeDasharray="0.3 0.15" />;
+      if (finding.code === "WALKABLE_DISCONNECTED") return <rect key={index} x={b.minX} y={b.minY} width={w} height={h} className="le-overlay-danger" fill="url(#le-reach-hatch)" strokeWidth={0.08} strokeDasharray="0.4 0.2" />;
+      if (finding.code === "AISLE_TOO_NARROW") return <rect key={index} x={b.minX} y={b.minY} width={w} height={h} className="le-overlay-warning" fill="#e0a100" fillOpacity={0.5} strokeWidth={0.06} strokeDasharray="0.1 0.1" />;
+      return <rect key={index} x={b.minX} y={b.minY} width={w} height={h} className={finding.severity === "BLOCKING" ? "le-overlay-danger" : "le-overlay-warning"} fill={finding.severity === "BLOCKING" ? "#d64550" : "#e0a100"} fillOpacity={0.35} strokeWidth={0.1} strokeDasharray="0.3 0.15" />;
     })}
   </g>;
 }

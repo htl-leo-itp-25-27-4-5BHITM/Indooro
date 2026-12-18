@@ -19,6 +19,7 @@ import { useRoutePreview } from "./useRoutePreview";
 import type { LayoutUnderlay } from "./underlay";
 import { StorePanelsBoundary, StorePanelsFailure } from "./StorePanelsBoundary";
 import { guardReadOnly, READ_ONLY_REASON } from "./readOnly";
+import { ELEMENT_COLORS, labelNeedsDarkInk } from "./canvasTheme";
 import "./LayoutEditor.css";
 
 // The weak-zone layer is loaded when it is first switched on (a report is loaded and the layer is on).
@@ -34,16 +35,16 @@ const PlanImportBlock = lazy(() => import("./PlanImportBlock"));
 const STORE_PANELS_FAILED = "Import- und Vorschau-Werkzeuge konnten nicht geladen werden. Seite neu laden.";
 
 const TYPES = [
-  { type: "shelf", label: "Regal", color: "#557b8f", width: 4, height: 2 },
-  { type: "counter", label: "Theke", color: "#8e6989", width: 4, height: 2 },
-  { type: "cooler", label: "Kühlregal", color: "#5a87ac", width: 4, height: 2 },
-  { type: "freezer", label: "Tiefkühlregal", color: "#598ca0", width: 4, height: 2 },
-  { type: "entrance", label: "Eingang", color: "#3b9a81", width: 3, height: 1 },
-  { type: "checkout", label: "Kasse", color: "#b98049", width: 3, height: 2 },
-  { type: "wall", label: "Wand", color: "#667085", width: 5, height: 0.5 },
-  { type: "poi", label: "POI", color: "#947da6", width: 2, height: 2 },
-  { type: "beacon", label: "Beacon", color: "#b6635f", width: 0, height: 0 },
-  { type: "anchor", label: "QR-Anker", color: "#1f2937", width: 1, height: 1 },
+  { type: "shelf", label: "Regal", color: ELEMENT_COLORS.shelf, width: 4, height: 2 },
+  { type: "counter", label: "Theke", color: ELEMENT_COLORS.counter, width: 4, height: 2 },
+  { type: "cooler", label: "Kühlregal", color: ELEMENT_COLORS.cooler, width: 4, height: 2 },
+  { type: "freezer", label: "Tiefkühlregal", color: ELEMENT_COLORS.freezer, width: 4, height: 2 },
+  { type: "entrance", label: "Eingang", color: ELEMENT_COLORS.entrance, width: 3, height: 1 },
+  { type: "checkout", label: "Kasse", color: ELEMENT_COLORS.checkout, width: 3, height: 2 },
+  { type: "wall", label: "Wand", color: ELEMENT_COLORS.wall, width: 5, height: 0.5 },
+  { type: "poi", label: "POI", color: ELEMENT_COLORS.poi, width: 2, height: 2 },
+  { type: "beacon", label: "Beacon", color: ELEMENT_COLORS.beacon, width: 0, height: 0 },
+  { type: "anchor", label: "QR-Anker", color: ELEMENT_COLORS.anchor, width: 1, height: 1 },
 ] as const;
 
 const TEMPLATES = [
@@ -766,9 +767,9 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
         </div>
         {/* Size containment keeps the measured viewBox ratio from sizing the canvas itself. */}
         <svg style={{ contain: "size" }} ref={svgRef} tabIndex={0} className={`le-canvas le-tool-${tool}`} viewBox={`0 0 ${canvasSize.width} ${canvasSize.height}`} preserveAspectRatio="none" onPointerDown={onBackgroundDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel} aria-label="Interaktiver Grundriss" aria-describedby={readOnly ? "le-readonly-banner le-keyboard-help" : "le-keyboard-help"} role="group">
-          <defs><pattern id="le-grid" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M 1 0 L 0 0 0 1" fill="none" stroke="#d9e2df" strokeWidth={0.045} /></pattern><clipPath id="le-underlay-clip"><rect x="0" y="0" width={document.gridSize.width} height={document.gridSize.height} /></clipPath></defs>
+          <defs><pattern id="le-grid" width="1" height="1" patternUnits="userSpaceOnUse"><path className="le-grid-line" d="M 1 0 L 0 0 0 1" fill="none" strokeWidth={0.045} /></pattern><clipPath id="le-underlay-clip"><rect x="0" y="0" width={document.gridSize.width} height={document.gridSize.height} /></clipPath></defs>
           <g transform={`translate(${viewport.x} ${viewport.y}) scale(${viewport.scale})`}>
-            <rect x={0} y={0} width={document.gridSize.width} height={document.gridSize.height} fill="#fff" stroke="#aabfba" strokeWidth={1 / viewport.scale} />
+            <rect x={0} y={0} width={document.gridSize.width} height={document.gridSize.height} className="le-sheet" strokeWidth={1 / viewport.scale} />
             {underlay && (() => {
               const scale = underlay.scaleMPerPx ?? document.gridSize.width / underlay.widthPx;
               const width = underlay.widthPx * scale;
@@ -796,9 +797,11 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
               const cx = element.x + w / 2;
               const cy = element.y + h / 2;
               const rotation = element.rotation || 0;
+              const fill = elementFill(element, definition?.color || (point ? ELEMENT_COLORS.beacon : "#7d91a0"));
+              const outline = active ? "le-el le-active" : !point && issueFor(element.id) ? "le-el le-issue" : "le-el";
               return <g key={`${element.id ?? "missing"}-${index}`} transform={`rotate(${rotation} ${cx} ${cy})`}>
-                {point ? <g onPointerDown={(event) => onElementDown(event, element)}><circle cx={element.x} cy={element.y} r={Math.max(0.32, 8 / viewport.scale)} fill={elementFill(element, definition?.color || "#b6635f")} stroke={active ? "#123f40" : "white"} strokeWidth={2 / viewport.scale} /><circle cx={element.x} cy={element.y} r={Math.max(0.55, 14 / viewport.scale)} fill="transparent" /></g> : <g onPointerDown={(event) => onElementDown(event, element)}><rect x={element.x} y={element.y} width={w} height={h} rx={Math.min(0.25, h / 5)} fill={elementFill(element, definition?.color || "#7d91a0")} stroke={active ? "#123f40" : issueFor(element.id) ? "#c23b42" : "#ffffff"} strokeWidth={(active ? 3 : 1.5) / viewport.scale} /><text x={cx} y={cy} textAnchor="middle" dominantBaseline="middle" fill="white" fontSize={element.type === "anchor" ? 0.45 : Math.min(0.7, Math.max(0.3, w / 8))} pointerEvents="none">{element.type === "anchor" ? "QR" : w >= 2 ? labelFor(element).slice(0, 16) : ""}</text></g>}
-                {single && !element.locked && !point && !readOnly && <><circle className="le-handle" cx={element.x + w} cy={element.y + h} r={7 / viewport.scale} strokeWidth={2 / viewport.scale} onPointerDown={(event) => startGesture(event, { kind: "resize", id: element.id!, start: screenToWorld(localPoint(event), viewport), element })} /><line x1={cx} y1={element.y} x2={cx} y2={element.y - 18 / viewport.scale} stroke="#123f40" strokeWidth={2 / viewport.scale} pointerEvents="none" /><circle className="le-handle le-rotate" cx={cx} cy={element.y - 18 / viewport.scale} r={7 / viewport.scale} strokeWidth={2 / viewport.scale} onPointerDown={(event) => { const world = screenToWorld(localPoint(event), viewport); startGesture(event, { kind: "rotate", id: element.id!, start: world, element, initialAngle: Math.atan2(world.y - cy, world.x - cx) * 180 / Math.PI }); }} /></>}
+                {point ? <g onPointerDown={(event) => onElementDown(event, element)}><circle cx={element.x} cy={element.y} r={Math.max(0.32, 8 / viewport.scale)} fill={fill} className={outline} strokeWidth={2 / viewport.scale} /><circle cx={element.x} cy={element.y} r={Math.max(0.55, 14 / viewport.scale)} fill="transparent" /></g> : <g onPointerDown={(event) => onElementDown(event, element)}><rect x={element.x} y={element.y} width={w} height={h} rx={Math.min(0.25, h / 5)} fill={fill} className={outline} strokeWidth={(active ? 3 : 1.5) / viewport.scale} /><text x={cx} y={cy} textAnchor="middle" dominantBaseline="middle" className={labelNeedsDarkInk(fill) ? "le-label le-label-ink" : "le-label"} fontSize={element.type === "anchor" ? 0.45 : Math.min(0.7, Math.max(0.3, w / 8))} pointerEvents="none">{element.type === "anchor" ? "QR" : w >= 2 ? labelFor(element).slice(0, 16) : ""}</text></g>}
+                {single && !element.locked && !point && !readOnly && <><circle className="le-handle" cx={element.x + w} cy={element.y + h} r={7 / viewport.scale} strokeWidth={2 / viewport.scale} onPointerDown={(event) => startGesture(event, { kind: "resize", id: element.id!, start: screenToWorld(localPoint(event), viewport), element })} /><line className="le-rotate-line" x1={cx} y1={element.y} x2={cx} y2={element.y - 18 / viewport.scale} strokeWidth={2 / viewport.scale} pointerEvents="none" /><circle className="le-handle le-rotate" cx={cx} cy={element.y - 18 / viewport.scale} r={7 / viewport.scale} strokeWidth={2 / viewport.scale} onPointerDown={(event) => { const world = screenToWorld(localPoint(event), viewport); startGesture(event, { kind: "rotate", id: element.id!, start: world, element, initialAngle: Math.atan2(world.y - cy, world.x - cx) * 180 / Math.PI }); }} /></>}
               </g>;
             })}
             {marquee && <rect className="le-marquee" x={marquee.left} y={marquee.top} width={marquee.right - marquee.left} height={marquee.bottom - marquee.top} />}

@@ -32,7 +32,7 @@ One `h1` per page, then `h2`, `h3` in order. Table headers small, uppercase, mut
   - Canvas (editor): one header line; panels scroll inside, the page does not.
 - **Header line:** title, count or state, actions. No eyebrow label, no sentence repeating the title. Context that only an eyebrow carried (store name and code) moves into the line.
 - **On request:** import, create and bulk-assign areas open from an action or a selection; closed by default.
-- **D4, store detail.** Main: open set-up steps (finished ones collapse to a count), beacons, layout versions. Side: customer release, master data. Change history: last five entries and a link to the full log. Tabs only if two columns fail with real data.
+- **D4, store detail.** Main: open set-up steps (finished ones collapse to a count), beacons (first five when a store has more than seven, expand in place), change history (last five entries and a link to the full log). Side: customer release, layout versions, master data, archiving. The two columns end within about a third of each other on realistic data. The release button is primary; while readiness has blocking findings it is a warning button with an inline warning (never disabled, see the release requirement). Tabs only if two columns fail with real data.
 - Spacing and radii come from tokens. Attention items first; no link lists that repeat the sidebar.
 
 ## Elevation & Depth

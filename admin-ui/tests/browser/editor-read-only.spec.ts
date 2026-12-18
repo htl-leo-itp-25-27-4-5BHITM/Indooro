@@ -52,7 +52,7 @@ const exportJson = async (page: Page): Promise<LayoutDocument> => {
 };
 const selectedShelf = async (page: Page) => {
   await page.locator(".le-layers button").nth(1).click();
-  return page.locator('.le-canvas rect[stroke="#123f40"]');
+  return page.locator('.le-canvas rect.le-active');
 };
 
 test.describe("Layout-Editor read-only for store-viewer", () => {
