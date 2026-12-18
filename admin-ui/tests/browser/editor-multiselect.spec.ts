@@ -252,10 +252,10 @@ test("group delete asks once, skips locked elements and is one undo step", async
   await marquee(page, 1, 9, 13.5, 12);
   await marquee(page, 1, 29, 6, 32, "Shift");
   await expect(page.getByText("4 Elemente ausgewählt")).toBeVisible();
-    const dialogs = answerConfirms(page, "accept").messages;
+  const dialogs = answerConfirms(page, "accept").messages;
   await page.keyboard.press("Delete");
   await expect(layers(page)).toHaveCount(4);
-  expect(dialogs).toEqual(["„3 Elemente“ löschen? Rückgängig bleibt möglich."]);
+  await expect.poll(() => dialogs).toEqual(["„3 Elemente“ löschen? Rückgängig bleibt möglich."]);
   await expect(page.getByText("Gesperrte Elemente wurden nicht verändert.")).toBeVisible();
   await page.getByRole("button", { name: "Rückgängig" }).click();
   await expect(layers(page)).toHaveCount(7);

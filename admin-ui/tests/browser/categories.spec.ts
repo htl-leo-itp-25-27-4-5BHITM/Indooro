@@ -102,7 +102,7 @@ test("category import sends only the valid rows to the bulk endpoint after confi
   await expect(page.getByText("Zeile 2 ist kein gültiges JSON", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "2 Kategorien importieren" }).click();
   await expect(page.getByText("2 von 2 Kategorien importiert.")).toBeVisible();
-  expect(dialogs).toHaveLength(1);
+  await expect.poll(() => dialogs.length).toBe(1);
   expect(dialogs[0]).toContain("2 Kategorien anlegen");
   expect(dialogs[0]).toContain("1 ungültige Zeilen werden übersprungen");
   expect(bodies).toEqual([[{ categoryCode: 310, categoryName: "Obst" }, { categoryCode: 320, categoryName: "Gemüse" }]]);

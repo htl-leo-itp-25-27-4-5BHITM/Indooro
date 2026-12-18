@@ -268,7 +268,7 @@ test("Delete asks before removing a shelf, and cancelling the dialog keeps it", 
   await canvas(page).focus();
   await page.keyboard.press("Delete");
   await expect(page.locator(".le-layers button")).toHaveCount(fixture.elements.length - 1);
-  expect(messages).toHaveLength(2);
+  await expect.poll(() => messages.length).toBe(2);
 });
 
 test("Delete asks before removing a POI that carries a layout code", async ({ page }) => {

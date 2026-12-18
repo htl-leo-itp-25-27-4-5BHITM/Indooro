@@ -72,7 +72,7 @@ test("the button opens the file picker, a confirmed plan adds placeholder beacon
   const before = percentOf(await summary(page).textContent() ?? "");
   await expect(layers(page)).toHaveCount(fixture.elements.length);
 
-    const dialogs = answerConfirms(page, "accept", { times: 1 }).messages;
+  const dialogs = answerConfirms(page, "accept", { times: 1 }).messages;
   const [chooser] = await Promise.all([
     page.waitForEvent("filechooser"),
     page.getByRole("button", { name: "Vorschlag übernehmen (CSV)" }).click(),
@@ -80,7 +80,7 @@ test("the button opens the file picker, a confirmed plan adds placeholder beacon
   await chooser.setFiles({ name: "beacons-plan.csv", mimeType: "text/csv", buffer: Buffer.from(planCsv, "utf8") });
 
   await expect(layers(page)).toHaveCount(fixture.elements.length + 3);
-  expect(dialogs).toEqual(["3 Beacons aus dem Vorschlag hinzufügen? Platzhalter-Identitäten: sie müssen später echten Beacons zugeordnet werden. Rückgängig ist möglich."]);
+  await expect.poll(() => dialogs).toEqual(["3 Beacons aus dem Vorschlag hinzufügen? Platzhalter-Identitäten: sie müssen später echten Beacons zugeordnet werden. Rückgängig ist möglich."]);
   await expect(page.getByRole("status").filter({ hasText: "3 Beacons übernommen. Bitte Zuordnung zu echten Beacons prüfen und speichern." })).toBeVisible();
   await expect(summary(page)).toContainText(summaryText(withPlan));
   expect(percentOf(await summary(page).textContent() ?? "")).toBeGreaterThan(before);
