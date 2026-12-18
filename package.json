@@ -24,7 +24,7 @@
     "api:test:upsell": "npx -y httpyac send api-tests/httpyac/06-upsell.http --all --bail",
     "contract:lint": "redocly lint --config redocly.yaml",
     "contract:export": "node scripts/contract/export-generated.mjs",
-    "contract:parity": "node scripts/contract/export-generated.mjs && node scripts/contract/check-parity.mjs backend/indooro_server/target/openapi/openapi.json",
+    "contract:parity": "node scripts/contract/export-generated.mjs && node scripts/contract/check-parity.mjs backend/indooro_server/target/openapi/openapi.json && node scripts/contract/check-access.mjs",
     "contract:mobile": "node scripts/export-mobile-openapi.mjs",
     "contract:mobile:check": "node scripts/export-mobile-openapi.mjs --check",
     "contract:types": "node scripts/contract/generate-types.mjs",

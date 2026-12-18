@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Indooro API
-  version: "2026.12.07.1"
+  version: "2026.12.18.1"
   summary: Shared HTTP contract of the Indooro backend (Quarkus) for the iOS client, the Admin Platform, and the customer web page.
   description: |
     Hand-reviewed contract for the current implementation in
@@ -9,13 +9,9 @@ info:
     It is the single source of truth referenced by the OpenSpec capability `shared-api`.
 
     Every operation carries:
-    - `x-indooro-access`: effective access class today
-      (`public`, `authenticated`, `role:admin`, `role:admin|region-manager`, `role:admin|region-manager|store-manager`).
-      Region and store scope is enforced additionally by `AdminAccessService` for non-admin roles.
-      The roles `store-editor` and `store-viewer` are store-scoped like `store-manager`: `store-viewer` may call
-      read operations only, `store-editor` may not update or archive the store or archive a beacon
-      (matrix in `docs/RUNBOOK.md`); operations classed `role:admin|region-manager|store-manager` are open to
-      them only where the resource annotation lists them.
+    - `x-indooro-access`: effective resource annotation, expressed as `public` for `@PermitAll`,
+      `authenticated` for `@Authenticated`, or `role:` followed by the pipe-separated names from `@RolesAllowed`.
+      Method annotations override class defaults. `AdminAccessService` also enforces region and store scope.
     - `x-indooro-consumers`: known shipped consumers (`ios`, `admin-ui`, `customer-web`, `api-tests`, `none`).
     - `x-indooro-findings` (optional): audit finding ids from `docs/audit/CODE_AUDIT.md`.
 
@@ -1034,7 +1030,7 @@ paths:
       operationId: adminHealth
       summary: Static health response.
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
-      x-indooro-access: authenticated
+      x-indooro-access: role:admin
       x-indooro-consumers: [api-tests]
       responses:
         "200":
@@ -1054,7 +1050,7 @@ paths:
       operationId: getCurrentAdminUser
       summary: Current admin identity and scope.
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
-      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-access: role:admin|region-manager|store-manager|store-editor|store-viewer
       x-indooro-consumers: [admin-ui, api-tests]
       responses:
         "200":
@@ -1293,7 +1289,7 @@ paths:
       operationId: listAdminProducts
       summary: Search and page products for the admin UI. Omitting page retains the legacy array response.
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
-      x-indooro-access: role:admin
+      x-indooro-access: role:admin|region-manager|store-manager|store-editor|store-viewer
       x-indooro-consumers: [admin-ui, api-tests]
       x-indooro-findings: [PERF-23]
       parameters:
@@ -1342,7 +1338,7 @@ paths:
       operationId: upsertAdminProduct
       summary: Create or replace a product (name and layout code are trimmed).
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
-      x-indooro-access: role:admin
+      x-indooro-access: role:admin|region-manager|store-manager|store-editor
       x-indooro-consumers: [admin-ui, api-tests]
       requestBody:
         required: true
@@ -1363,7 +1359,7 @@ paths:
       summary: Bulk-import one store's products; ordered row outcomes, writes are not atomic.
       description: "Store-scoped variant of `POST /api/products/bulk`. storeId or storeCode is required and the caller needs scope on that store. Items naming another store are reported as failed rows. An identical Idempotency-Key and body replays the stored answer (header `Idempotent-Replay: true`); a reused key with another body or store returns 409."
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
-      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-access: role:admin|region-manager|store-manager|store-editor
       x-indooro-consumers: [admin-ui]
       parameters:
         - $ref: "#/components/parameters/StoreIdQuery"
@@ -1441,7 +1437,7 @@ paths:
       operationId: getAdminProduct
       summary: Read one product of a store.
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
-      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-access: role:admin|region-manager|store-manager|store-editor|store-viewer
       x-indooro-consumers: [admin-ui]
       parameters:
         - $ref: "#/components/parameters/ProductIdPath"
@@ -1462,7 +1458,7 @@ paths:
       operationId: deleteAdminProduct
       summary: Delete a product document.
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
-      x-indooro-access: role:admin
+      x-indooro-access: role:admin|region-manager|store-manager|store-editor
       x-indooro-consumers: [admin-ui, api-tests]
       parameters:
         - $ref: "#/components/parameters/ProductIdPath"
@@ -1961,7 +1957,7 @@ paths:
       operationId: listRegions
       summary: Regions in scope (default status ACTIVE).
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
-      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-access: role:admin|region-manager|store-manager|store-editor|store-viewer
       x-indooro-consumers: [admin-ui, api-tests]
       parameters:
         - $ref: "#/components/parameters/RecordStatusQuery"
@@ -2005,7 +2001,7 @@ paths:
       operationId: getRegion
       summary: Region in scope.
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
-      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-access: role:admin|region-manager|store-manager|store-editor|store-viewer
       x-indooro-consumers: [admin-ui, api-tests]
       responses:
         "200":
@@ -2066,7 +2062,7 @@ paths:
       operationId: listStores
       summary: Stores in scope (default status ACTIVE), sorted by name unless another supported field is requested.
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
-      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-access: role:admin|region-manager|store-manager|store-editor|store-viewer
       x-indooro-consumers: [admin-ui, api-tests]
       x-indooro-findings: [API-12, PERF-05]
       parameters:
@@ -2123,7 +2119,7 @@ paths:
       operationId: getStore
       summary: Store detail in scope.
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
-      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-access: role:admin|region-manager|store-manager|store-editor|store-viewer
       x-indooro-consumers: [admin-ui, api-tests]
       responses:
         "200": { $ref: "#/components/responses/StoreDetailOk" }
@@ -2198,7 +2194,7 @@ paths:
       summary: Audit history of a store, newest 200 entries first.
       description: Every entry whose store is this store (store, beacon, layout, underlay and catalogue entries).
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
-      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-access: role:admin|region-manager|store-manager|store-editor|store-viewer
       x-indooro-consumers: [admin-ui]
       parameters:
         - $ref: "#/components/parameters/StoreIdPath"
@@ -2216,7 +2212,7 @@ paths:
       operationId: getStoreBeacons
       summary: Active beacon assignments of a store.
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
-      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-access: role:admin|region-manager|store-manager|store-editor|store-viewer
       x-indooro-consumers: [admin-ui]
       parameters:
         - $ref: "#/components/parameters/StoreIdPath"
@@ -2238,7 +2234,7 @@ paths:
       operationId: getStoreCurrentLayout
       summary: Active layout or the default layout (status DEFAULT).
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
-      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-access: role:admin|region-manager|store-manager|store-editor|store-viewer
       x-indooro-consumers: [admin-ui, api-tests]
       parameters:
         - $ref: "#/components/parameters/StoreIdPath"
@@ -2254,7 +2250,7 @@ paths:
       operationId: listStoreLayoutVersions
       summary: All layout versions, highest version first.
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
-      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-access: role:admin|region-manager|store-manager|store-editor|store-viewer
       x-indooro-consumers: [admin-ui]
       x-indooro-findings: [API-17]
       responses:
@@ -2273,7 +2269,7 @@ paths:
       summary: Save a new version. Explicit activate=false keeps a draft; true activates it. Omitted or null activates only when no active version exists for legacy clients.
       description: Drafts may retain historical string or missing element IDs for repair. Activation requires positive numeric IDs at most 9007199254740991 for iOS and matching shelf category/section and layoutCode prefixes.
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
-      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-access: role:admin|region-manager|store-manager|store-editor
       x-indooro-consumers: [admin-ui]
       x-indooro-findings: [SEC-02, BUG-03, PERF-33]
       requestBody:
@@ -2292,7 +2288,7 @@ paths:
       operationId: getStoreLayoutVersion
       summary: One layout version of the store.
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
-      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-access: role:admin|region-manager|store-manager|store-editor|store-viewer
       x-indooro-consumers: [admin-ui]
       parameters:
         - $ref: "#/components/parameters/StoreIdPath"
@@ -2310,7 +2306,7 @@ paths:
         Rejects layouts whose element IDs cannot be decoded by iOS as positive numeric IDs at most 9007199254740991 or whose shelf layoutCode disagrees with its category and section.
         Each activation that changes the ACTIVE version appends one publication record (kind ROLLBACK when the version was ARCHIVED, else PUBLISH). Activating the version that is already ACTIVE changes nothing (200, no record, `activatedAt` and the mobile ETag unchanged). The optional body carries a note and `expectedActiveLayoutId`; when that id differs from the current ACTIVE version (or there is none) the answer is 409 with an error text starting `PUBLISH_BASE_CONFLICT:`.
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
-      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-access: role:admin|region-manager|store-manager|store-editor
       x-indooro-consumers: [admin-ui]
       x-indooro-findings: [BUG-03]
       parameters:
@@ -2336,7 +2332,7 @@ paths:
       summary: Publication history of the store layout, newest first.
       description: Append-only records of every activation that changed the ACTIVE version. History starts at deployment (no backfill).
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
-      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-access: role:admin|region-manager|store-manager|store-editor|store-viewer
       x-indooro-consumers: [admin-ui]
       parameters:
         - name: limit
@@ -2359,7 +2355,7 @@ paths:
       summary: Copy a version of the store into a new DRAFT.
       description: Works for DRAFT, ACTIVE and ARCHIVED sources. Never changes an existing version or the active version. The change note is "Wiederhergestellt aus Version N", followed by a colon and the optional request note.
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
-      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-access: role:admin|region-manager|store-manager|store-editor
       x-indooro-consumers: [admin-ui]
       parameters:
         - $ref: "#/components/parameters/StoreIdPath"
@@ -2389,7 +2385,7 @@ paths:
       operationId: getStoreEditorContext
       summary: Store reference, current layout, and assigned beacons for the editor.
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
-      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-access: role:admin|region-manager|store-manager|store-editor|store-viewer
       x-indooro-consumers: [admin-ui]
       parameters:
         - $ref: "#/components/parameters/StoreIdPath"
@@ -2410,7 +2406,7 @@ paths:
       summary: Pilot readiness of the store's active layout, products and beacons.
       description: "RED when a blocking finding exists, YELLOW when only warnings exist, GREEN otherwise. Products are matched to shelves by exact category base and meter (31 never matches 310). Only the store's own products are checked: those whose storeId equals the store id or whose storeCode equals the store code. Global catalog products without a store are never checked; they are reported in counts.skippedGlobalProducts. A store with an active layout is RED (blocking) when it has no shelves (NO_SHELVES), no own products (NO_STORE_PRODUCTS) or no placed beacon with a complete identity (NO_BEACONS). Without an active layout the response is HTTP 200 with a NO_ACTIVE_LAYOUT blocking finding. The product scan stops after 20 pages of 500 and then reports PRODUCT_LIMIT_REACHED."
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
-      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-access: role:admin|region-manager|store-manager|store-editor|store-viewer
       x-indooro-consumers: [admin-ui, api-tests]
       parameters:
         - name: radius
@@ -2822,7 +2818,7 @@ paths:
       operationId: getStoreLayoutUnderlay
       summary: Read the protected per-store floor plan image and calibration.
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
-      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-access: role:admin|region-manager|store-manager|store-editor|store-viewer
       x-indooro-consumers: [admin-ui]
       responses:
         "200":
@@ -2839,7 +2835,7 @@ paths:
       summary: Upload or adjust the per-store floor plan image.
       description: Initial save requires imageBase64 and contentType; later updates may omit both to preserve the image. Uploading a replacement clears calibration unless scaleMPerPx is supplied again.
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
-      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-access: role:admin|region-manager|store-manager|store-editor
       x-indooro-consumers: [admin-ui]
       requestBody:
         required: true
@@ -2862,7 +2858,7 @@ paths:
       operationId: deleteStoreLayoutUnderlay
       summary: Remove the per-store floor plan image.
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
-      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-access: role:admin|region-manager|store-manager|store-editor
       x-indooro-consumers: [admin-ui]
       responses:
         "204": { description: Removed. }
@@ -2877,7 +2873,7 @@ paths:
       operationId: listBeacons
       summary: Beacons visible in scope, sorted by beacon code.
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
-      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-access: role:admin|region-manager|store-manager|store-editor|store-viewer
       x-indooro-consumers: [admin-ui, api-tests]
       x-indooro-findings: [PERF-06]
       parameters:
@@ -2924,7 +2920,7 @@ paths:
       operationId: listFreeBeacons
       summary: Active beacons without an active assignment.
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
-      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-access: role:admin|region-manager|store-manager|store-editor|store-viewer
       x-indooro-consumers: [admin-ui, api-tests]
       x-indooro-findings: [DC-11]
       responses:
@@ -2987,7 +2983,7 @@ paths:
       operationId: getBeacon
       summary: Beacon in scope.
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
-      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-access: role:admin|region-manager|store-manager|store-editor|store-viewer
       x-indooro-consumers: [api-tests]
       responses:
         "200": { $ref: "#/components/responses/BeaconOk" }
@@ -2998,7 +2994,7 @@ paths:
       operationId: updateBeacon
       summary: Replace beacon code, identity, and notes.
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
-      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-access: role:admin|region-manager|store-manager|store-editor
       x-indooro-consumers: [admin-ui, api-tests]
       x-indooro-findings: [SEC-14, BUG-08]
       requestBody:
@@ -3032,7 +3028,7 @@ paths:
       operationId: assignBeacon
       summary: Assign an active beacon to an active store in scope.
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
-      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-access: role:admin|region-manager|store-manager|store-editor
       x-indooro-consumers: [admin-ui, api-tests]
       parameters:
         - $ref: "#/components/parameters/BeaconIdPath"
@@ -3056,7 +3052,7 @@ paths:
       operationId: releaseBeacon
       summary: End the active assignment.
       security: [{ oidcSession: [] }, { bearerAuth: [] }]
-      x-indooro-access: role:admin|region-manager|store-manager
+      x-indooro-access: role:admin|region-manager|store-manager|store-editor
       x-indooro-consumers: [admin-ui, api-tests]
       parameters:
         - $ref: "#/components/parameters/BeaconIdPath"
