@@ -56,9 +56,9 @@ export function reviewCatalogImport(_kind: CatalogImportKind, rows: CatalogImpor
     const key = value[keyField];
     if (key != null && String(key).trim()) {
       const normalizedKey = String(key).trim();
-      if (seen.has(normalizedKey)) errors.push(`Doppelte ${keyField}: ${normalizedKey}.`);
+      if (seen.has(normalizedKey)) errors.push(`Der Kategorie-Code ${normalizedKey} kommt mehrfach in der Eingabe vor.`);
       seen.add(normalizedKey);
-      if (existingKeys?.has(normalizedKey)) errors.push(`Kategorie-Code ${normalizedKey} existiert bereits und wird nicht überschrieben.`);
+      if (existingKeys?.has(normalizedKey)) errors.push(`Der Kategorie-Code ${normalizedKey} ist schon vergeben und wird nicht überschrieben.`);
     }
     return { ...row, errors };
   });

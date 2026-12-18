@@ -66,7 +66,7 @@ interface LayoutContextResponse {
   currentLayout?: { layout?: { elements?: unknown } } | null;
 }
 
-/** Aktives Layout des Marktes (Regale und Bezeichnungen) aus dem Editor-Kontext. */
+/** Aktives Layout des Stores (Regale und Bezeichnungen) aus dem Editor-Kontext. */
 export async function loadStoreLayout(api: Pick<ApiClient, "get">, store: Pick<AdminStore, "id">): Promise<SheetLayout> {
   const context = await api.get<LayoutContextResponse>(`/api/stores/${encodeURIComponent(store.id)}/layout/editor-context`);
   const elements = context?.currentLayout?.layout?.elements;
@@ -80,7 +80,7 @@ interface ProductListResponse {
 }
 
 /**
- * Alle Produkt-IDs des Marktes, seitenweise. Gelingt das Einlesen nicht vollständig, wird der Import blockiert,
+ * Alle Produkt-IDs des Stores, seitenweise. Gelingt das Einlesen nicht vollständig, wird der Import blockiert,
  * weil sonst Überschreibungen unbemerkt blieben.
  */
 export async function loadStoreProductIds(api: Pick<ApiClient, "get">, store: Pick<AdminStore, "id" | "storeCode">): Promise<Set<number>> {
@@ -119,7 +119,7 @@ export interface CsvImportReview {
   /** Fehler, die den Abgleich sperren; Regal-Hinweise (`isServerChecked`) gehören nicht dazu, der Server lehnt diese Zeilen ab. */
   blocking: RowError[];
   counts: { rows: number; valid: number; invalid: number };
-  /** Ids gültiger Produkte, die im Markt bereits vorhanden sind. */
+  /** Ids gültiger Produkte, die im Store bereits vorhanden sind. */
   overwrites: number[];
 }
 
@@ -152,7 +152,7 @@ export interface ImportGate {
   started: boolean;
 }
 
-/** Freigabe des Commit-Buttons: Markt, fehlerfreie Prüfung, bestätigtes Überschreiben, kein Lauf. */
+/** Freigabe des Commit-Buttons: Store, fehlerfreie Prüfung, bestätigtes Überschreiben, kein Lauf. */
 export function canStartImport(gate: ImportGate): boolean {
   const { review } = gate;
   if (!gate.hasStore || gate.running || gate.started || !review) return false;

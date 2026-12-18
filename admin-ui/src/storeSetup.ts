@@ -101,7 +101,7 @@ function catalogStep(input: SetupInput): SetupStep {
   if (count > 0) return { id: "catalog", title, status: "done", detail: "Der Store hat eigene Produkte.", link: null };
   const shared = input.readiness?.counts.skippedGlobalProducts ?? 0;
   if (shared > 0) {
-    return { id: "catalog", title, status: "problem", detail: `Die Prüfung sieht ${plural(shared, "Produkt", "Produkte")}, aber keines gehört dem Store (gemeinsamer Katalog ohne Markt). Sortiment dieses Markts per CSV importieren.`, link: csv };
+    return { id: "catalog", title, status: "problem", detail: `Die Prüfung sieht ${plural(shared, "Produkt", "Produkte")}, aber keines gehört dem Store (gemeinsamer Katalog ohne Store). Sortiment dieses Stores per CSV importieren.`, link: csv };
   }
   return { id: "catalog", title, status: "open", detail: "Für diesen Store ist noch kein Produkt importiert.", link: csv };
 }

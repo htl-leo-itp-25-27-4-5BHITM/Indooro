@@ -212,7 +212,7 @@ try {
   await admin.getByRole("button", { name: "Produkt anlegen" }).click();
   await admin.getByRole("textbox", { name: "Produkt-ID" }).fill(String(uiProductId));
   await admin.getByRole("textbox", { name: "Name" }).fill(uiProductName);
-  await admin.getByRole("textbox", { name: "Preis (EUR)" }).fill("3.29");
+  await admin.getByRole("textbox", { name: "Preis in Euro" }).fill("3.29");
   await admin.locator("section[aria-labelledby='product-form-title'] select[required]").selectOption("310");
   await admin.getByRole("button", { name: "Speichern" }).click();
   await admin.getByRole("status").getByText("Produkt wurde angelegt.").waitFor();
@@ -249,7 +249,7 @@ try {
   await admin.getByRole("spinbutton", { name: "Kategorie-Code" }).fill("310");
   await admin.getByRole("textbox", { name: "Name" }).fill(`Nicht überschreiben ${run}`);
   await admin.getByRole("button", { name: "Speichern" }).click();
-  await admin.getByRole("alert").filter({ hasText: "existiert bereits" }).waitFor();
+  await admin.getByRole("alert").filter({ hasText: "ist schon vergeben" }).waitFor();
   assert.equal((await publicJson("/api/categories/310")).categoryName, existingCategory.categoryName, "candidate create does not overwrite an existing category");
   await admin.getByRole("button", { name: "Abbrechen" }).click();
   await admin.getByRole("button", { name: "Kategorie anlegen" }).click();
@@ -985,7 +985,7 @@ try {
   await admin.route("**/api/admin/*logs?*", (route) => route.fulfill({ json: { limit: 50, entries: [] } }));
   await admin.reload();
   await admin.getByRole("region", { name: "Änderungsverlauf" }).getByText("Keine Änderungen protokolliert.").waitFor();
-  await admin.getByRole("region", { name: "Serverfehler" }).getByText("Keine Serverfehler protokolliert.").waitFor();
+  await admin.getByRole("region", { name: "Serverfehler" }).getByText("Es wurden keine Serverfehler protokolliert.").waitFor();
 
   console.log(JSON.stringify({ result: "PASS", regionId: region.id, storeId: store.id, directLinks: candidateRoutes.length, deniedDirectLinks, roleChecks: 2, scopedRoleMatrix: true, candidateScopedDashboard: true, beaconLifecycle: true, anonymousContracts: true, publicProductAfterMutation: true, customerPublishedShelfTarget: true, iosNumericLayoutIds: true, globalMobileIdGuard: true, candidateRegionLifecycle: true, candidateBeaconLifecycle: true, candidateBeaconBulkCreate: true, candidateStoreCreate: true, candidateStoreArchive: true, candidateStoreDetailEdit: true, candidateDetailBeaconLifecycle: true, candidateProductLifecycle: true, candidateCategoryCreateEdit: true, candidateRecipeCreatePublish: true, candidateRecipeTagRevision: true, candidateRecipeArchive: true, candidateRecipePublicationRecovery: true, candidateRecipePartialMappingRecovery: true, candidateEditorKeyboardControls: true, candidateEditorLockedShortcut: true, candidateEditorTemplateUndo: true, legacyDiagnosticsParity: true, candidateDiagnosticsReadRefresh: true, candidateDiagnosticsStackTrace: true, candidateDiagnosticsWithoutTrace: true, candidateDiagnosticsFaultRecovery: true, candidateDiagnosticsEmptyState: true, layoutJsonRoundTrip: true, candidateEditorGeometryLifecycle: true, layoutVersionRecovery: true, globalVersionRecovery: true, globalHistoryFaultRecovery: true, swiftStoreLayoutShape: true, recipeLifecycle: true, globalPublication: true, concurrentSaves: 4, concurrentActivations: 2, activeLayouts: 1 }));
   await admin.close();

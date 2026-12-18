@@ -306,7 +306,7 @@ export function ProductsPage({ api, user }: { api: ApiClient; user: CurrentUser 
 
   useEffect(() => {
     if (!selectedStore) {
-      // Ohne Markt wird keine Produktanfrage gestellt.
+      // Ohne Store wird keine Produktanfrage gestellt.
       setPageData(null);
       setLoadError("");
       setLoading(false);
