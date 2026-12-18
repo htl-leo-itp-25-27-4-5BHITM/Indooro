@@ -510,7 +510,7 @@ export function ProductsPage({ api, user }: { api: ApiClient; user: CurrentUser 
         return <tr key={product.id}><td className="col-mid">{product.id}</td><td className="cell-name"><strong>{product.name}</strong></td><td className="col-xwide cell-code">{product.productKey ? <code>{displayProductKey(product.productKey)}</code> : "–"}</td><td className="cell-num">{formatEuro(product.price == null ? null : Number(product.price))}</td>
           <td className="col-low">{readiness.categoryName}</td><td><code>{product.layoutCode || "–"}</code>{readiness.ready && <small className="cell-detail">{readiness.detail}</small>}</td><td className="col-xwide cell-code">{product.storeCode || product.storeId || "Global"}</td>
           <td><span className={`status-pill ${readiness.ready ? "ready" : "missing"}`}>{readiness.label}</span>{!readiness.ready && <small>{readiness.detail}</small>}</td>
-          <td className="col-low">{availabilityLabel(product)}</td>
+          <td className="col-low">{availabilityLabel(product) || "Verfügbar"}</td>
           {controls.edit && <td><RowActions primary={<button type="button" onClick={() => startEdit(product)}>Bearbeiten</button>} menuLabel={`Weitere Aktionen für ${product.name}`} menu={(close) => <>
             {controls.availability && <button type="button" onClick={() => { close(); setAvailabilityOf(product); }}>Verfügbarkeit</button>}
             <button type="button" className="danger" onClick={() => { close(); void deleteProduct(product); }} disabled={deletingId !== null}>{deletingId === product.id ? "Löscht …" : "Löschen"}</button>

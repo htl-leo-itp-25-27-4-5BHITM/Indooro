@@ -30,7 +30,7 @@ test("global publication is keyboard-confirmed, recoverable, and public only aft
   await page.route("**/api/layout/history?*", (route) => route.fulfill({ json: [] }));
 
   await page.goto("/admin/next/editor/");
-  const name = page.getByRole("textbox", { name: "Filialname" });
+  const name = page.getByRole("textbox", { name: "Store-Name" });
   await name.fill("Keyboard-Veröffentlichung");
   const publish = page.getByRole("button", { name: "Global veröffentlichen" });
 

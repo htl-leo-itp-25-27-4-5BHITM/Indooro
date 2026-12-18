@@ -74,7 +74,7 @@ test("keyboard Back keeps a dirty editor on cancel and leaves it on accept", asy
     region: { id: "region-1", code: "AT-O", name: "Oberösterreich" },
   } }));
   await page.goto("/admin/next/editor/?storeId=store-1");
-  await page.getByLabel("Filialname").fill("Ungespeichert");
+  await page.getByLabel("Store-Name").fill("Ungespeichert");
   const back = page.getByRole("button", { name: "Zurück", exact: true });
   await back.focus();
 
@@ -82,7 +82,7 @@ test("keyboard Back keeps a dirty editor on cancel and leaves it on accept", asy
   await page.keyboard.press("Enter");
   await expect(back).toBeFocused();
   await expect(page).toHaveURL(/\/admin\/next\/editor\/\?storeId=store-1$/);
-  await expect(page.getByLabel("Filialname")).toHaveValue("Ungespeichert");
+  await expect(page.getByLabel("Store-Name")).toHaveValue("Ungespeichert");
 
   answerConfirms(page, "accept", { times: 1 });
   await page.keyboard.press("Enter");
