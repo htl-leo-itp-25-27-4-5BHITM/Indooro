@@ -1,6 +1,6 @@
 # Sprint-Review 3: Anleitung für das Team
 
-Stand 2026-12-18. Erik ist beim Review nicht da. Diese Seite reicht, um den Sprint vorzuführen, auch wenn ihr
+Stand 2026-12-18, online ausgerollt als Image `2e4fd7e`. Erik ist beim Review nicht da. Diese Seite reicht, um den Sprint vorzuführen, auch wenn ihr
 lange nicht gepullt habt. Plant 30 Minuten Vorbereitung am Vortag ein (Teil 2), nicht erst im Review.
 
 Die Zugangsdaten für die Online-Version stehen **nicht** in diesem Repository. Erik gibt sie euch direkt.
@@ -21,7 +21,7 @@ Belege zum Zeigen:
 
 ## 2. Repository auf den neuesten Stand bringen (Vortag)
 
-Voraussetzungen: Git, Docker Desktop (muss laufen), JDK 21, Node 22, Python 3.
+Voraussetzungen: Git, Docker Desktop (muss laufen), JDK 21, Node 22.13 oder neuer (`node -v`), Python 3.
 Für den MCP-Teil zusätzlich: Claude Code (`claude` im Terminal), angemeldet.
 
 Im Repository-Ordner:
@@ -123,10 +123,10 @@ Probleme: `docs/guides/LOCAL_STACK.md`, Abschnitt „Fehlersuche“.
 Im Repository-Ordner, Stack und Backend laufen:
 
 ```bash
-(cd mcp/indooro-mcp && mvn -B -q package -DskipTests)
+backend/indooro_server/mvnw -B -q -f mcp/indooro-mcp/pom.xml package -DskipTests
 ```
 
-(Braucht Maven und JDK 21. Ohne diesen Schritt baut `run.sh` beim ersten Aufruf selbst.)
+(Braucht nur JDK 21; Maven lädt der Wrapper selbst. Dauert beim ersten Mal etwa eine Minute.)
 
 ```bash
 claude mcp add indooro --scope user -e INDOORO_MCP_WRITE_LEVEL=full -- "$(git rev-parse --show-toplevel)/mcp/indooro-mcp/run.sh"
