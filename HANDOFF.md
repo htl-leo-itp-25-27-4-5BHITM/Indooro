@@ -76,3 +76,14 @@ Sessions: A1 `a1-mcp-read` (local_66df5982), B0 `b0-baseline` (local_1c122d45), 
 - #641 B5 merged (after-measurement `measurements/RESULT.md`, CSS cleanup, 50 Linux baselines from run 49765542999). CSV import missed target (4 vs 3 clicks) after #640 -> B7 restores one-click path (running).
 - Orchestrator walk 6.3 (2026-12-16, Playwright, real backend, http://localhost:8080/admin/next/; note: 127.0.0.1:8080 fails Keycloak redirect_uri): admin light+dark: store detail -> readiness -> product search -> edit; beacon assign select (6 free); products CSV panel; store detail -> editor. store-manager (indooro-store): sees only DEMO-MITTE, products and beacons pages OK. Pre-existing (not changed): readiness "Produkt suchen" link carries no store, products page then asks for the market.
 - Demo import sessions 06d937fb, b89c1dc3 discarded via REST.
+
+## Follow-up 2026-12-18 (owner request)
+
+Owner asked: MCP must do everything without the admin UI; fix security concerns; Impeccable before/after; decide and do open items.
+
+- #644 MCP write tools: `INDOORO_MCP_WRITE_LEVEL` off/edit/full, 25 write tools, full tools and import apply two-step with one-time token. Fresh `claude -p` built store TEST-ERIK (category, 3 products, 3 beacons, layout v2, readiness GREEN, released) via MCP only.
+- #645 store-viewer demo account `indooro-viewer`, readiness link carries store, category bulk import built, iBeacon 32-hex UUID requirement; task 6.3 walked. `stack.sh init` appends missing generated secrets to old `.env`.
+- #646 rendered Impeccable scan (light 25/16/12, dark 26/17/8), dark placeholder contrast fix, `LegacyDocumentGuard` on admin bulk and import apply.
+- Archived: `2026-12-18-extend-admin-mcp-write-tools`, `2026-12-18-align-beacon-uuid-rule`, `2026-12-18-guard-legacy-documents-in-bulk-and-import-writes`.
+- Linux visual baselines regenerated (run 50271393953).
+- Decisions: no LeoCloud deployment (AGENTS.md rule 6, team decision); product import stays CSV only.
