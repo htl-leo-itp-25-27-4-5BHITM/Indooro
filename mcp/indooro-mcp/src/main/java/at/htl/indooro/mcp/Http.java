@@ -17,7 +17,7 @@ final class Http {
     static final int MAX_BODY_BYTES = 8 * 1024 * 1024;
 
     /** Status and body of an answer; the body is never longer than {@link #MAX_BODY_BYTES}. */
-    record Reply(int statusCode, String body) {
+    record Reply(int statusCode, String body, String location) {
     }
 
     private final HttpClient client = HttpClient.newBuilder()
@@ -34,7 +34,8 @@ final class Http {
                 if (bytes.length > MAX_BODY_BYTES) {
                     throw new BackendException(0, target + " sent an answer that is too large; it was not read.");
                 }
-                return new Reply(response.statusCode(), new String(bytes, StandardCharsets.UTF_8));
+                return new Reply(response.statusCode(), new String(bytes, StandardCharsets.UTF_8),
+                        response.headers().firstValue("Location").orElse(null));
             }
         } catch (IOException exception) {
             throw new BackendException(0, target + " is not reachable. Is the local stack running?");

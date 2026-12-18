@@ -2,7 +2,7 @@
 
 # Open OpenSpec tasks
 
-Totals: 48 active changes, 927 open tasks in them; 100 archived changes with 279 unticked tasks.
+Totals: 48 active changes, 927 open tasks in them; 99 archived changes with 278 unticked tasks.
 
 Source: every `tasks.md` under `openspec/changes/`. A ticked box is a claim, not proof; see `docs/agents/SPECS.md`.
 
@@ -835,9 +835,3 @@ Source: `openspec/changes/archive/2026-12-16-hide-write-controls-for-store-viewe
 - [other] 1.5 Run the new unit rows and confirm the new rows fail: `cd admin-ui && node --import tsx --test src/routes.test.ts src/BeaconsPage.test.ts src/ProductsPage.test.ts`.
 - [other] 4.2 `git diff --stat` shows only the files named in `proposal.md` Impact; no backend, OpenAPI or visual snapshot file.
 - [human] 4.4 (Mensch: confirm the open questions in `design.md`, hint text and editor import rights, including the stated deviation from the EP-49 "bulk import" wording.)
-
-### 2026-12-16-restructure-admin-workspace-density (1 open)
-
-Source: `openspec/changes/archive/2026-12-16-restructure-admin-workspace-density/tasks.md`
-
-- [other] 6.3 Walk through the five workflows against the real backend, with `admin` and `store-viewer`.

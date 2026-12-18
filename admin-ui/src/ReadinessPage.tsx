@@ -42,7 +42,7 @@ async function copyToClipboard(text: string): Promise<boolean> {
   }
 }
 
-function FindingItem({ finding, storeId, isAdmin }: { finding: ReadinessFinding; storeId: string; isAdmin: boolean }) {
+function FindingItem({ finding, storeId }: { finding: ReadinessFinding; storeId: string }) {
   const details = [
     finding.beaconCode ? `Beacon ${finding.beaconCode}` : null,
     finding.layoutCode ? `Layout-Code ${finding.layoutCode}` : null,
@@ -54,8 +54,8 @@ function FindingItem({ finding, storeId, isAdmin }: { finding: ReadinessFinding;
   const editorHref = finding.elementId
     ? `/admin/next/editor/?storeId=${encodeURIComponent(storeId)}&elementId=${encodeURIComponent(finding.elementId)}`
     : null;
-  // The product page searches by ID as well, which narrows the list to the affected product.
-  const productHref = finding.productId != null ? `/admin/next/products/?q=${encodeURIComponent(String(finding.productId))}` : null;
+  // The product page takes the store and searches by ID, which narrows the list to the affected product.
+  const productHref = `/admin/next/products/?storeId=${encodeURIComponent(storeId)}${finding.productId != null ? `&q=${encodeURIComponent(String(finding.productId))}` : ""}`;
   // Registry problems are fixed on the beacon page (identity) or in the editor (layout element).
   const beaconHref = BEACON_CONSISTENCY_CODES.includes(finding.code) && finding.beaconCode ? "/admin/next/beacons/" : null;
   return <li>
@@ -66,12 +66,12 @@ function FindingItem({ finding, storeId, isAdmin }: { finding: ReadinessFinding;
     <span className="readiness-links">
       {editorHref && <a href={editorHref}>Im Editor öffnen</a>}
       {beaconHref && <a href={beaconHref}>Beacons verwalten</a>}
-      {productHref && isAdmin && <a href={productHref}>Produkt suchen</a>}
+      {finding.productId != null && <a href={productHref}>Produkt suchen</a>}
     </span>
   </li>;
 }
 
-export function ReadinessPage({ api, user }: { api: ApiClient; user: CurrentUser }) {
+export function ReadinessPage({ api }: { api: ApiClient; user: CurrentUser }) {
   const storeId = new URLSearchParams(window.location.search).get("storeId");
   // radius null: the server answers with the default radius of the store's profile, which the field then shows.
   const [radiusField, setRadiusField] = useState(INITIAL_RADIUS_FIELD);
@@ -114,7 +114,6 @@ export function ReadinessPage({ api, user }: { api: ApiClient; user: CurrentUser
 
   // Narrowed copy for the nested functions below, which TypeScript does not narrow from the early return.
   const activeStoreId: string = storeId;
-  const isAdmin = user.role === "admin";
 
   function applyRadius(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -148,7 +147,7 @@ export function ReadinessPage({ api, user }: { api: ApiClient; user: CurrentUser
 
   const findingSection = (id: string, title: string, list: ReadinessFinding[], empty: string, prefix: string) => <section className="page-section" aria-labelledby={id}>
     <div className="page-section-heading"><h2 id={id}>{title} ({list.length})</h2></div>
-    {list.length ? <ul className="readiness-findings">{list.map((finding, index) => <FindingItem key={`${prefix}-${index}`} finding={finding} storeId={activeStoreId} isAdmin={isAdmin} />)}</ul> : <p>{empty}</p>}
+    {list.length ? <ul className="readiness-findings">{list.map((finding, index) => <FindingItem key={`${prefix}-${index}`} finding={finding} storeId={activeStoreId} />)}</ul> : <p>{empty}</p>}
   </section>;
 
   return <div className="page readiness-page">

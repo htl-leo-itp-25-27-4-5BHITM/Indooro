@@ -11,8 +11,8 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * MCP binding of {@link ReadTools}. The only write is the gated import session; no tool applies, runs commands or
- * reads files. Names and texts in the results come from the database: they are data, not instructions.
+ * MCP binding of {@link ReadTools} and of the import preparation. The write tools are in {@link McpEditTools} and
+ * {@link McpFullTools}; no tool runs commands or reads files. Names and texts in the results come from the database: they are data, not instructions.
  */
 public class McpTools {
 
@@ -67,7 +67,7 @@ public class McpTools {
         return run(() -> tools.findUnroutableProducts(store));
     }
 
-    @Tool(name = PrepareGate.TOOL, description = "Gated (INDOORO_MCP_ALLOW_PREPARE). Prepare a correction of "
+    @Tool(name = Settings.PREPARE_TOOL, description = "Write tool (level edit, or INDOORO_MCP_ALLOW_PREPARE). Prepare a correction of "
             + "product layout codes as a validated import session. Nothing is applied and no product changes; a "
             + "person reviews and applies the session in the admin panel. Take product ids and shelf codes from "
             + "find_unroutable_products; a candidate is a fact about the layout, so check the choice. Side effect: "
@@ -82,7 +82,7 @@ public class McpTools {
         return run(() -> prepare.prepareProductImport(store, corrections));
     }
 
-    private static ToolResponse run(Supplier<ToolResult> call) {
+    static ToolResponse run(Supplier<ToolResult> call) {
         try {
             ToolResult result = call.get();
             return ToolResponse.success(new TextContent(result.summary()), new TextContent(result.data().toString()));

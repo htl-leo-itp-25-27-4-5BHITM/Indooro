@@ -68,7 +68,6 @@ Every dynamic cell value SHALL be HTML-escaped before insertion.
 The Admin UI SHALL ask for explicit confirmation in a dialog before archiving regions, stores, beacons, or recipes, releasing beacons, publishing or deactivating recipes, and deleting products, and SHALL refresh the affected view after the action completes.
 > **Status 2026-12-12 — PARTLY MET:** the React admin uses the browser-native `window.confirm` (for example `admin-ui/src/BeaconsPage.tsx`, `StoreDetailPage.tsx`, `RegionsPage.tsx`, `ProductsPage.tsx`), not an in-page dialog with „Bestätigen“/„Abbrechen“ buttons; native dialogs are not covered by the axe gate. Confirmation before the action holds. Tracked: none.
 
-
 #### Scenario: Admin archives a beacon
 - **GIVEN** the Beacons table shows beacon `B-001`
 - **WHEN** the admin clicks „Archivieren“
@@ -84,7 +83,7 @@ The Admin UI SHALL support bulk beacon creation with one shared UUID, one shared
 
 > **Status 2026-12-16 — PARTLY MET:** product import accepts CSV only: the file input of `admin-ui/src/ProductCsvImport.tsx` has `accept=".csv,text/csv"` and parsing is `admin-ui/src/catalogCsvImport.ts`; JSON array, newline-delimited JSON and spreadsheet are not offered, and the commit goes through `admin-ui/src/catalogImportRunner.ts` (`BULK_PATH`, blocks to `POST /api/admin/products/bulk`). Beacon bulk creation (`POST /api/beacons/bulk`, `admin-ui/src/BeaconsPage.tsx`) holds. Tracked: none.
 
-> **Status 2026-12-16 — OPEN DECISION:** category import cannot commit: `admin-ui/src/CatalogImport.tsx` (`limitation`) only checks the input and renders a disabled button, asserted by `admin-ui/tests/browser/categories.spec.ts`; single category creation in `admin-ui/src/CategoriesPage.tsx` does use `POST /api/categories?createOnly=true`. The team must decide whether to build the bulk category import (code meets the requirement) or to withdraw the requirement (spec change). Tracked: none.
+> **Status 2026-12-18 — PARTLY MET:** category import commits (decision of 2026-12-18: build it, keep the requirement). `admin-ui/src/CatalogImport.tsx` (`CatalogImportPanel`) parses a JSON array or NDJSON, checks every row (range, name, duplicates, and codes that already exist, read fresh from `GET /api/categories`), shows the preview with errors per row, and commits only after the explicit confirm (`window.confirm`) with one `POST /api/categories/bulk`; valid rows are sent, invalid rows are skipped and named, the German result states the saved count and every failed or unknown row. Deviation from the letter of the requirement and scenario: the commit goes through the bulk endpoint, not one `POST /api/categories?createOnly=true` per category; because the bulk endpoint overwrites existing codes, existing codes are refused in the preview, which keeps create-only behaviour. Limit 500 rows per import. Tests: `admin-ui/src/CatalogImport.test.ts`, `admin-ui/tests/browser/categories.spec.ts`; verified against the real backend 2026-12-18 with categories 990 and 991 (no delete endpoint exists for categories, they stay). Single category creation in `admin-ui/src/CategoriesPage.tsx` still uses `POST /api/categories?createOnly=true`. Tracked: none.
 
 #### Scenario: Beacon bulk input contains an invalid line
 - **GIVEN** the bulk drawer contains the line `B-004,abc`
@@ -97,9 +96,7 @@ The Admin UI SHALL support bulk beacon creation with one shared UUID, one shared
 - **THEN** the UI creates the category with `POST /api/categories?createOnly=true` and reports one imported record
 
 ### Requirement: Admin forms validate before submitting
-The Admin UI SHALL validate store forms (region, store code, name, street, zip code, city, and country required; latitude within ±90; longitude within ±180), beacon forms (code and UUID required; UUID made of 8 to 40 hexadecimal or hyphen characters; major and minor not negative; UUID/major/minor unique among loaded beacons), product forms (positive integer id, name, non-negative price, layout code), and recipe forms (slug, title, servings of at least 1; for new recipes at least one ingredient with a selected catalog product and one step) and SHALL show the collected messages without sending a request. The backend SHALL remain the authoritative validator.
-
-> **Status 2026-12-16 — PARTLY MET:** the beacon UUID rule differs: `normalizeBeaconUuid` in `admin-ui/src/BeaconsPage.tsx` accepts exactly 32 hexadecimal digits (hyphens allowed, at most 40 characters before stripping), not 8 to 40 hexadecimal or hyphen characters; the message is "UUID muss 32 hexadezimale Zeichen enthalten". The 32-digit rule matches the iBeacon UUID; whether the requirement text should say so is for the team. Tracked: none.
+The Admin UI SHALL validate store forms (region, store code, name, street, zip code, city, and country required; latitude within ±90; longitude within ±180), beacon forms (code and UUID required; UUID made of exactly 32 hexadecimal digits, because an iBeacon UUID is 128 bit and any shorter value can never be detected, where hyphens are allowed and ignored and the value has at most 40 characters including hyphens; major and minor not negative; UUID/major/minor unique among loaded beacons), product forms (positive integer id, name, non-negative price, layout code), and recipe forms (slug, title, servings of at least 1; for new recipes at least one ingredient with a selected catalog product and one step) and SHALL show the collected messages without sending a request. The backend SHALL remain the authoritative validator.
 
 #### Scenario: Beacon minor is negative
 - **GIVEN** the beacon drawer with minor `-1`
@@ -110,6 +107,11 @@ The Admin UI SHALL validate store forms (region, store code, name, street, zip c
 - **GIVEN** the product drawer with price `-1`
 - **WHEN** the user submits
 - **THEN** a field message about the invalid price is shown and no request is sent
+
+#### Scenario: Beacon UUID is too short
+- **GIVEN** the beacon drawer with the UUID `7d3c1f2a` (8 hexadecimal digits)
+- **WHEN** the user submits
+- **THEN** a field message states that the UUID needs 32 hexadecimal digits and no request is sent
 
 ### Requirement: Recipe workflows are available to admins
 The Admin UI SHALL let `admin` users create recipes with metadata, catalog-backed ingredients, and ordered steps in one request, SHALL confirm the selected product for each new ingredient through the product-mapping endpoint, SHALL provide a mapping drawer that shows each ingredient's mapping status, searches mapping suggestions, and confirms or archives mappings, and SHALL provide publish, deactivate, and archive actions. Detailed backend rules are defined in `admin-platform-management` and, once `add-recipe-shopping-list-integration` is archived, in `recipe-catalog-shopping`.

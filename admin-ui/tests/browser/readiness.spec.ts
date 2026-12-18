@@ -43,7 +43,7 @@ test("readiness page shows a red summary, grouped findings and a Markdown fallba
   await expect(page.getByRole("heading", { name: "Blockierend (2)" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Warnungen (1)" })).toBeVisible();
   const productItem = page.getByRole("listitem").filter({ hasText: "Produkt hat keinen passenden Regalplatz." });
-  await expect(productItem.getByRole("link", { name: "Produkt suchen" })).toHaveAttribute("href", "/admin/next/products/?q=42");
+  await expect(productItem.getByRole("link", { name: "Produkt suchen" })).toHaveAttribute("href", "/admin/next/products/?storeId=store-1&q=42");
   const elementItem = page.getByRole("listitem").filter({ hasText: "Zielregal ohne Bezeichnung." });
   await expect(elementItem.getByRole("link", { name: "Im Editor öffnen" })).toHaveAttribute("href", "/admin/next/editor/?storeId=store-1&elementId=17");
 
@@ -256,4 +256,37 @@ test("readiness page groups reachability findings with coordinates and says so w
   await page.reload();
   await expect(page.getByRole("heading", { name: "Erreichbarkeit (0)" })).toBeVisible();
   await expect(page.getByText("Erreichbarkeit nicht berechnet").first()).toBeVisible();
+});
+
+test("readiness link Produkt suchen opens the products page with the store and the product, without asking for a market", async ({ page }) => {
+  const stores = [
+    { id: "store-1", storeCode: "DEMO-A", name: "Demo A", region: { id: "region-1", name: "Demo Region" } },
+    { id: "store-2", storeCode: "DEMO-B", name: "Demo B", region: { id: "region-1", name: "Demo Region" } }
+  ];
+  const listQueries: URLSearchParams[] = [];
+  await page.route("**/api/admin/me", (route) => route.fulfill({ json: adminUser }));
+  await page.route("**/api/stores/store-1", (route) => route.fulfill({ json: store }));
+  await page.route("**/api/stores/store-1/readiness*", (route) => route.fulfill({ json: redReport }));
+  await page.route("**/api/stores?*", (route) => route.fulfill({ json: { content: stores, page: 0, size: 100, totalElements: stores.length } }));
+  await page.route("**/api/categories?*", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/admin/products?*", (route) => {
+    listQueries.push(new URL(route.request().url()).searchParams);
+    return route.fulfill({ json: { content: [{ id: 42, name: "Testprodukt", price: 1.5, layoutCode: null, storeId: "store-1", storeCode: "DEMO-A" }], page: 0, size: 20, totalElements: 1 } });
+  });
+  await page.goto("/admin/next/stores/readiness/?storeId=store-1");
+  await page.evaluate(() => sessionStorage.clear());
+  await page.getByRole("listitem").filter({ hasText: "Produkt hat keinen passenden Regalplatz." }).getByRole("link", { name: "Produkt suchen" }).click();
+  await expect(page).toHaveURL(/\/admin\/next\/products\/\?storeId=store-1&q=42/);
+  await expect(page.getByText("Testprodukt")).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Markt" })).toHaveValue("store-1");
+  expect(listQueries.map((query) => [query.get("storeCode"), query.get("q")])).toEqual([["DEMO-A", "42"]]);
+});
+
+test("store viewer sees the Produkt suchen link on a readiness finding", async ({ page }) => {
+  await page.route("**/api/admin/me", (route) => route.fulfill({ json: { subject: "viewer-1", username: "viewer", email: null, role: "store-viewer", scope: { regionId: null, regionName: null, storeId: "store-1", storeName: "Indooro Linz" } } }));
+  await page.route("**/api/stores/store-1", (route) => route.fulfill({ json: store }));
+  await page.route("**/api/stores/store-1/readiness*", (route) => route.fulfill({ json: redReport }));
+  await page.goto("/admin/next/stores/readiness/?storeId=store-1");
+  const productItem = page.getByRole("listitem").filter({ hasText: "Produkt hat keinen passenden Regalplatz." });
+  await expect(productItem.getByRole("link", { name: "Produkt suchen" })).toHaveAttribute("href", "/admin/next/products/?storeId=store-1&q=42");
 });

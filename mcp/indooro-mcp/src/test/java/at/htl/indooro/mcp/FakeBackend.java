@@ -19,12 +19,17 @@ final class FakeBackend implements AutoCloseable {
     static final String MITTE = "e68af088-6931-45f7-abb0-c3e6368f6440";
     static final String LEER = "e9dc2ea4-dac9-425b-87e9-3fb42a5f83b1";
 
-    record Answer(int status, String body) {
+    record Answer(int status, String body, String location) {
+        Answer(int status, String body) {
+            this(status, body, null);
+        }
     }
 
     final Map<String, Answer> answers = new ConcurrentHashMap<>();
     final List<String> requests = new ArrayList<>();
     final List<String> postBodies = new ArrayList<>();
+    /** Every non-GET call to the API as {@code METHOD path body}. */
+    final List<String> writes = new ArrayList<>();
     private final HttpServer server;
 
     FakeBackend() throws IOException {
@@ -37,12 +42,23 @@ final class FakeBackend implements AutoCloseable {
                 if ("POST".equals(exchange.getRequestMethod()) && !path.contains("/protocol/")) {
                     postBodies.add(sent);
                 }
+                if (!"GET".equals(exchange.getRequestMethod()) && !path.contains("/protocol/")) {
+                    writes.add(exchange.getRequestMethod() + " " + path + " " + sent);
+                }
             }
-            Answer answer = answers.getOrDefault(path, new Answer(404, "{\"detail\":\"unknown path\"}"));
+            Answer answer = answers.get(exchange.getRequestMethod() + " " + path);
+            if (answer == null) {
+                answer = answers.getOrDefault(path, new Answer(404, "{\"detail\":\"unknown path\"}"));
+            }
             byte[] body = answer.body().getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
-            exchange.sendResponseHeaders(answer.status(), body.length);
-            exchange.getResponseBody().write(body);
+            if (answer.location() != null) {
+                exchange.getResponseHeaders().add("Location", answer.location());
+            }
+            exchange.sendResponseHeaders(answer.status(), body.length == 0 ? -1 : body.length);
+            if (body.length > 0) {
+                exchange.getResponseBody().write(body);
+            }
             exchange.close();
         });
         server.start();
@@ -60,6 +76,11 @@ final class FakeBackend implements AutoCloseable {
         String sessions = "/api/stores/" + MITTE + "/catalog/import-sessions";
         answers.put(sessions, new Answer(201, recorded("import-session-created")));
         ok(sessions + "/5c0f3a9e-1b7d-4e55-9a41-2d6f8e3b7c10/rows", recorded("import-session-rows"));
+    }
+
+    /** An answer for one method and path, for example {@code answer("PATCH", path, 200, body)}. */
+    void answer(String method, String path, int status, String body, String location) {
+        answers.put(method + " " + path, new Answer(status, body, location));
     }
 
     void ok(String path, String body) {

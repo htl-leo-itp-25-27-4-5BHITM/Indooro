@@ -260,6 +260,29 @@ def ensure_store(api, region, spec):
     return store
 
 
+VIEWER_ACCESS = {
+    "keycloakSubject": "44444444-4444-4444-4444-444444444444",
+    "username": "indooro-viewer",
+    "email": "viewer@indooro.local",
+    "role": "store-viewer",
+}
+
+
+def ensure_viewer_access(api, store):
+    """Read-only demo account: Keycloak realm user indooro-viewer, scoped to DEMO-MITTE.
+
+    The subject is the fixed realm-import id; a user created later through the Keycloak admin API
+    gets a random id, then INDOORO_VIEWER_SUBJECT overrides it.
+    """
+    subject = os.environ.get("INDOORO_VIEWER_SUBJECT") or VIEWER_ACCESS["keycloakSubject"]
+    for row in api.call("GET", "/api/admin/access-assignments") or []:
+        if row.get("keycloakSubject") == subject and row.get("status") == "ACTIVE":
+            print(f"Zugang {VIEWER_ACCESS['username']} vorhanden, wird wiederverwendet.")
+            return
+    api.call("POST", "/api/admin/access-assignments", dict(VIEWER_ACCESS, keycloakSubject=subject, storeId=store["id"]))
+    print(f"Zugang {VIEWER_ACCESS['username']} (store-viewer) fuer {store['storeCode']} angelegt.")
+
+
 def ensure_beacons(api, store):
     existing = {b["beaconCode"]: b for b in (api.call("GET", "/api/beacons") or [])}
     for code, minor, _x, _y in BEACONS:
@@ -421,6 +444,7 @@ def main():
     mitte = ensure_store(api, region, STORE_MITTE)
     leer = ensure_store(api, region, STORE_LEER)
 
+    ensure_viewer_access(api, mitte)
     ensure_beacons(api, mitte)
     ensure_products(api, mitte)
     ensure_active_layout(api, mitte)

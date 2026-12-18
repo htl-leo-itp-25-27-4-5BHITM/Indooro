@@ -87,7 +87,7 @@ class ComposeOverride(unittest.TestCase):
     def test_compose_config_valid(self):
         dummy = {name: "dummy-value" for name in (
             "KC_BOOTSTRAP_ADMIN_PASSWORD", "KC_ADMIN_WEB_CLIENT_SECRET", "KC_DEMO_ADMIN_PASSWORD",
-            "KC_DEMO_REGION_PASSWORD", "KC_DEMO_STORE_PASSWORD", "DB_PASSWORD")}
+            "KC_DEMO_REGION_PASSWORD", "KC_DEMO_STORE_PASSWORD", "KC_DEMO_VIEWER_PASSWORD", "DB_PASSWORD")}
         result = subprocess.run(
             ["docker", "compose", "-p", "indooro-dev", "-f", "docker-compose.yml", "-f", "docker-compose.dev.yml",
              "config", "-q"], cwd=ROOT, env=clean_env(**dummy), capture_output=True, text=True)
@@ -100,7 +100,7 @@ class ComposeOverride(unittest.TestCase):
         """Scenario 'Base compose file still works alone': docker compose config -q with only docker-compose.yml."""
         dummy = {name: "dummy-value" for name in (
             "KC_BOOTSTRAP_ADMIN_PASSWORD", "KC_ADMIN_WEB_CLIENT_SECRET", "KC_DEMO_ADMIN_PASSWORD",
-            "KC_DEMO_REGION_PASSWORD", "KC_DEMO_STORE_PASSWORD")}
+            "KC_DEMO_REGION_PASSWORD", "KC_DEMO_STORE_PASSWORD", "KC_DEMO_VIEWER_PASSWORD")}
         result = subprocess.run(
             ["docker", "compose", "-f", "docker-compose.yml", "config", "-q"],
             cwd=ROOT, env=clean_env(**dummy), capture_output=True, text=True)
