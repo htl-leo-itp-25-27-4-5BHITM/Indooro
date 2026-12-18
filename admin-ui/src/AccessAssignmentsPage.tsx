@@ -20,6 +20,7 @@ import {
 } from "./accessAssignments";
 import { CopyableId } from "./CopyableId";
 import { EmptyState } from "./EmptyState";
+import { confirmDialog } from "./ConfirmDialog";
 
 interface RegionOption { id: string; code: string; name: string }
 interface StoreOption { id: string; storeCode: string; name: string; region: { id: string; name: string } | null }
@@ -138,7 +139,7 @@ export function AccessAssignmentsPage({ api, user }: { api: ApiClient; user: Cur
 
   async function deactivate(assignment: AccessAssignment) {
     if (deactivatingId) return;
-    if (!window.confirm(`Zugang von ${assignment.username} (${scopeLabel(assignment)}) deaktivieren? Die Person verliert sofort den Zugriff auf die Administration.`)) return;
+    if (!await confirmDialog({ title: `Zugang von ${assignment.username} (${scopeLabel(assignment)}) deaktivieren?`, body: "Die Person verliert sofort den Zugriff auf die Administration.", confirmLabel: "Deaktivieren", danger: true })) return;
     setDeactivatingId(assignment.id);
     setRowError("");
     setNotice("");

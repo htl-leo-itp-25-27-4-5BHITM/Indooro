@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode, type SetStateAction } from "react";
 import type { ApiClient } from "../api/client";
+import { confirmDialog, splitConfirmText } from "../ConfirmDialog";
 import { elementBounds, fitViewport, screenToWorld, unionBounds, zoomAt, type Bounds, type Point, type Viewport } from "./geometry";
 import { assignShelfSections, chooseShelfCategory, elementFill, nextAnchorId, shelfMetadata, shelfMetadataChanges } from "./metadata";
 import { applyCommand, clampGroupDelta, createEditorState, elementIdFromSearch, isDirty, isMobileElementId, markSaved, newElementId, parseImportedDocument, redo, repairMobileElementIds, replaceDocument, selectAll, selectElement, selectMany, snap, toggleSelection, undo, type AlignMode, type EditorCommand, type EditorState, type ElementId, type LayoutDocument, type LayoutElement } from "./model";
@@ -102,9 +103,10 @@ const nextLegacyBeaconId = (document: LayoutDocument) => {
 };
 const labelFor = (element: LayoutElement) => element.label || TYPES.find((item) => item.type === element.type)?.label || element.type;
 const number = (value: string, fallback: number) => Number.isFinite(Number(value)) && value !== "" ? Number(value) : fallback;
-const confirmCriticalDelete = (element: LayoutElement) => !(["entrance", "exit", "checkout", "cashier", "wall", "shelf", "counter", "cooler", "freezer", "aisle", "beacon", "navigation-node"].includes(element.type)
+const needsDeleteConfirm = (element: LayoutElement) => (["entrance", "exit", "checkout", "cashier", "wall", "shelf", "counter", "cooler", "freezer", "aisle", "beacon", "navigation-node"].includes(element.type)
   || (Array.isArray(element.productPositions) && element.productPositions.length > 0)
-  || !!element.layoutCode) || window.confirm(`„${labelFor(element)}“ löschen? Die Karte oder Produktpositionen können danach ungültig sein.`);
+  || !!element.layoutCode);
+const confirmElementDelete = (element: LayoutElement) => confirmDialog({ title: `„${labelFor(element)}“ löschen?`, body: "Die Karte oder Produktpositionen können danach ungültig sein.", confirmLabel: "Löschen", danger: true });
 const publishWarningNote = (issues: ReturnType<typeof validateLayout>) => {
   const warnings = issues.filter((issue) => issue.severity === "warning");
   if (!warnings.length) return "";
@@ -263,10 +265,10 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
       const prepared = prepareCopies(editorRef.current.document, sources, 1);
       insertCopies(prepared.elements, prepared.skippedBeacons);
     };
-    const remove = () => {
+    const remove = async () => {
       if (!sources.length) return;
       if (!unlocked.length) { setMessage(LOCKED_NOTE); return; }
-      if (!window.confirm(`„${unlocked.length} Elemente“ löschen? Rückgängig bleibt möglich.`)) return;
+      if (!await confirmDialog({ title: `„${unlocked.length} Elemente“ löschen?`, body: "Rückgängig bleibt möglich.", confirmLabel: "Löschen", danger: true })) return;
       setEditor((state) => applyCommand(state, { type: "deleteMany", ids: unlocked.map((element) => element.id!) }));
       setMessage(unlocked.length < sources.length ? LOCKED_NOTE : null);
     };
@@ -391,11 +393,15 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
         groupActionsRef.current().paste();
       } else if ((event.key === "Delete" || event.key === "Backspace") && editorRef.current.selectedIds.length >= 2) {
         event.preventDefault();
-        groupActionsRef.current().remove();
+        void groupActionsRef.current().remove();
       } else if (event.key === "Delete" || event.key === "Backspace") {
         const id = editorRef.current.selectedId;
         const element = editorRef.current.document.elements.find((item) => item.id === id);
-        if (element && !element.locked && confirmCriticalDelete(element)) setEditor((current) => applyCommand(current, { type: "delete", id: element.id! }));
+        if (element && !element.locked) {
+          const remove = () => setEditor((current) => applyCommand(current, { type: "delete", id: element.id! }));
+          if (!needsDeleteConfirm(element)) remove();
+          else void confirmElementDelete(element).then((confirmed) => { if (confirmed) remove(); });
+        }
       } else if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key) && editorRef.current.selectedIds.length >= 2) {
         event.preventDefault();
         const step = event.shiftKey ? 10 : 1;
@@ -583,7 +589,7 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
     const saveAction = saveMode === "immediate" ? onSaveCurrent : onSaveDraft;
     if (!saveAction || working || (!dirty && !allowUnchangedSave) || (saveMode === "immediate" && errors > 0)) return;
     const warningNote = publishWarningNote(issues);
-    if (saveMode === "immediate" && !window.confirm(`Das globale Layout jetzt für alle Kunden veröffentlichen? Diese Änderung ist sofort sichtbar.${warningNote}`)) return;
+    if (saveMode === "immediate" && !await confirmDialog({ title: "Das globale Layout jetzt für alle Kunden veröffentlichen?", body: `Diese Änderung ist sofort sichtbar.${warningNote}`, confirmLabel: "Veröffentlichen", danger: true })) return;
     const saved = structuredClone(editorRef.current.document);
     setWorking("save"); setMessage(null);
     try {
@@ -598,7 +604,8 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
   const publish = async () => {
     if (!onPublish || working || dirty || errors || importPending) return;
     const warningNote = publishWarningNote(issues);
-    if (!window.confirm(`${publishPrompt}${warningNote}`)) return;
+    const prompt = splitConfirmText(publishPrompt);
+    if (!await confirmDialog({ title: prompt.title, body: `${prompt.body ?? ""}${warningNote}`.trim() || undefined, confirmLabel: publishLabel, danger: true })) return;
     setWorking("publish"); setMessage(null);
     try { await onPublish(structuredClone(editorRef.current.document)); setMessage("Layout veröffentlicht."); }
     catch (error) { setMessage(error instanceof Error ? error.message : "Veröffentlichung fehlgeschlagen."); }
@@ -624,7 +631,7 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
     try {
       if (file.size > 5_000_000) throw new Error("Die JSON-Datei darf höchstens 5 MB groß sein.");
       const imported = parseImportedDocument(JSON.parse(await file.text()) as unknown);
-      if (isDirty(editorRef.current) && !window.confirm("Ungespeicherte Änderungen durch den Import ersetzen? Rückgängig bleibt möglich.")) return;
+      if (isDirty(editorRef.current) && !await confirmDialog({ title: "Ungespeicherte Änderungen durch den Import ersetzen?", body: "Rückgängig bleibt möglich.", confirmLabel: "Ersetzen", danger: true })) return;
       setEditor((current) => replaceDocument(current, imported));
       setTool("select");
       setMessage("Grundriss importiert. Bitte prüfen und als Entwurf speichern.");
@@ -651,15 +658,15 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
     setMessage(`${plan.elements.length} Elemente aus dem Import übernommen (ein Rückgängig-Schritt). Bitte prüfen, Kategorien und Beschriftungen ergänzen und als Entwurf speichern.${notes ? ` ${notes}` : ""}`);
   };
 
-  const startNewLayout = () => {
-    if (!window.confirm("Neues Layout starten? Alle aktuellen Elemente werden entfernt. Rückgängig bleibt möglich.")) return;
+  const startNewLayout = async () => {
+    if (!await confirmDialog({ title: "Neues Layout starten?", body: "Alle aktuellen Elemente werden entfernt. Rückgängig bleibt möglich.", confirmLabel: "Neues Layout starten", danger: true })) return;
     setEditor((current) => replaceDocument(current, { ...current.document, elements: [] }));
     setTool("select");
     setMessage("Neuer leerer Grundriss. Änderungen erst speichern, wenn er übernommen werden soll.");
   };
 
-  const applyTemplate = (template: (typeof TEMPLATES)[number]) => {
-    if (editorRef.current.document.elements.length && !window.confirm(`${template.label} (${template.width} × ${template.height}) anwenden? Alle aktuellen Elemente werden entfernt. Rückgängig bleibt möglich.`)) return;
+  const applyTemplate = async (template: (typeof TEMPLATES)[number]) => {
+    if (editorRef.current.document.elements.length && !await confirmDialog({ title: `${template.label} (${template.width} × ${template.height}) anwenden?`, body: "Alle aktuellen Elemente werden entfernt. Rückgängig bleibt möglich.", confirmLabel: "Anwenden", danger: true })) return;
     setEditor((current) => replaceDocument(current, { ...current.document, gridSize: { width: template.width, height: template.height }, elements: [] }));
     setTool("select");
     setKeyboardPoint({ x: template.width / 2, y: template.height / 2 });
@@ -674,7 +681,11 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
     if (field === "rotation") dispatch({ type: "rotate", id: selected.id, rotation: parsed });
   };
 
-  const backButtonNode = onBack && <button type="button" className="le-button le-quiet" onClick={() => { if (!dirty || window.confirm("Ungespeicherte Änderungen verwerfen?")) { clearLocalDraft.current?.(); onBack?.(); } }}>Zurück</button>;
+  const backButtonNode = onBack && <button type="button" className="le-button le-quiet" onClick={() => {
+    const leave = () => { clearLocalDraft.current?.(); onBack?.(); };
+    if (!dirty) leave();
+    else void confirmDialog({ title: "Ungespeicherte Änderungen verwerfen?", confirmLabel: "Verwerfen", danger: true }).then((confirmed) => { if (confirmed) leave(); });
+  }}>Zurück</button>;
   const fileToolsNode = <>
     {mode === "store" && !readOnly && <button type="button" className="le-button" onClick={() => { setImportResetToken((token) => token + 1); setFloorplanOpen(true); }} disabled={!!working || storePanelsFailed} title={storePanelsFailed ? STORE_PANELS_FAILED : undefined}>Grundriss importieren</button>}
     <button type="button" className="le-button" onClick={exportDocument}>JSON exportieren</button>
@@ -708,13 +719,13 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
         {chrome && <div className="le-file-tools">{fileToolsNode}{chrome.links}</div>}
         {!readOnly && <>
         <button type="button" className="le-button le-new-layout" onClick={startNewLayout} disabled={!!working}>Neues Layout</button>
-        {invalidMobileIds > 0 && <button type="button" className="le-button le-new-layout" disabled={!!working} onClick={() => {
-          if (!window.confirm(`${invalidMobileIds} Element-ID${invalidMobileIds === 1 ? "" : "s"} für die iOS-Karte numerisch neu vergeben? Der Schritt kann rückgängig gemacht werden.`)) return;
+        {invalidMobileIds > 0 && <button type="button" className="le-button le-new-layout" disabled={!!working} onClick={async () => {
+          if (!await confirmDialog({ title: `${invalidMobileIds} Element-ID${invalidMobileIds === 1 ? "" : "s"} für die iOS-Karte numerisch neu vergeben?`, body: "Der Schritt kann rückgängig gemacht werden.", confirmLabel: "Neu vergeben" })) return;
           setEditor((current) => replaceDocument(current, repairMobileElementIds(current.document)));
           setMessage("Element-IDs für die iOS-Karte repariert. Bitte den Grundriss prüfen und speichern.");
         }}>iOS-IDs reparieren</button>}
-        {brokenShelfAddresses && <button type="button" className="le-button le-new-layout" disabled={!!working} onClick={() => {
-          if (!window.confirm("Fehlende oder doppelte Regalabschnitte zuweisen? Bestehende eindeutige Abschnitte bleiben erhalten. Bitte Produktziele danach prüfen; Rückgängig ist möglich.")) return;
+        {brokenShelfAddresses && <button type="button" className="le-button le-new-layout" disabled={!!working} onClick={async () => {
+          if (!await confirmDialog({ title: "Fehlende oder doppelte Regalabschnitte zuweisen?", body: "Bestehende eindeutige Abschnitte bleiben erhalten. Bitte Produktziele danach prüfen; Rückgängig ist möglich.", confirmLabel: "Zuweisen" })) return;
           const repaired = assignShelfSections(editorRef.current.document);
           if (JSON.stringify(repaired) === JSON.stringify(editorRef.current.document)) { setMessage("Bitte zuerst einen gültigen numerischen Kategoriecode eingeben."); return; }
           setEditor((current) => replaceDocument(current, repaired));
@@ -816,7 +827,7 @@ export function LayoutEditor({ api, initialDocument, mode, storeId, storeName, a
           {selected.type === "beacon" && mode === "legacy" && <label>Beacon-ID<input type="text" maxLength={200} value={selected.beaconId || ""} disabled={selected.locked} onChange={(event) => dispatch({ type: "patch", id: selected.id!, changes: { beaconId: event.target.value } })} /></label>}
           <label className="le-inline"><input type="checkbox" checked={!!selected.locked} onChange={(event) => dispatch({ type: "patch", id: selected.id!, changes: { locked: event.target.checked } })} /> Gesperrt</label>
           <div className="le-inspector-actions"><button type="button" disabled={selected.locked || selectedIndex <= 0} onClick={() => dispatch({ type: "reorder", id: selected.id!, direction: "backward" })}>Nach hinten</button><button type="button" disabled={selected.locked || selectedIndex >= document.elements.length - 1} onClick={() => dispatch({ type: "reorder", id: selected.id!, direction: "forward" })}>Nach vorne</button></div>
-          <div className="le-inspector-actions">{selected.type !== "beacon" && <button type="button" disabled={selected.locked} onClick={() => dispatch({ type: "rotate90", id: selected.id! })}>90° drehen</button>}<button type="button" disabled={selected.locked} onClick={() => dispatch({ type: "duplicate", id: selected.id!, duplicateId: newElementId(document), anchorId: nextAnchorId(document) })}>Duplizieren</button><button type="button" disabled={selected.locked} onClick={() => { if (confirmCriticalDelete(selected)) dispatch({ type: "delete", id: selected.id! }); }}>Löschen</button></div>
+          <div className="le-inspector-actions">{selected.type !== "beacon" && <button type="button" disabled={selected.locked} onClick={() => dispatch({ type: "rotate90", id: selected.id! })}>90° drehen</button>}<button type="button" disabled={selected.locked} onClick={() => dispatch({ type: "duplicate", id: selected.id!, duplicateId: newElementId(document), anchorId: nextAnchorId(document) })}>Duplizieren</button><button type="button" disabled={selected.locked} onClick={() => { const remove = () => dispatch({ type: "delete", id: selected.id! }); if (!needsDeleteConfirm(selected)) remove(); else void confirmElementDelete(selected).then((confirmed) => { if (confirmed) remove(); }); }}>Löschen</button></div>
         </div> : selectionCount >= 2 ? <div className="le-inspector le-selection-panel">
           <div className="le-inspector-heading"><strong>{selectionCount} Elemente ausgewählt</strong></div>
           <p className="le-hint">Gruppenaktionen wirken auf alle ausgewählten Elemente und sind je ein Rückgängig-Schritt. Gesperrte Elemente bleiben unverändert.</p>

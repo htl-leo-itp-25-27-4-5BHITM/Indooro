@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { DataTable } from "./DataTable";
 import type { ApiClient } from "./api/client";
 import { describeError } from "./PageState";
+import { confirmDialog } from "./ConfirmDialog";
 
 /** Only the category import is parsed here; the product import is the CSV flow in `ProductCsvImport.tsx`. */
 export type CatalogImportKind = "category";
@@ -144,7 +145,7 @@ export function CatalogImportPanel({ kind, api, onImported }: { kind: "category"
     const { sent, body } = categoryBulkPayload(review);
     if (!body.length) return;
     const skipped = review.invalid ? ` ${review.invalid} ungültige Zeilen werden übersprungen.` : "";
-    if (!window.confirm(`${body.length} Kategorien anlegen?${skipped} Diese Aktion kann nicht rückgängig gemacht werden.`)) return;
+    if (!await confirmDialog({ title: `${body.length} Kategorien anlegen?`, body: `${skipped.trim()} Diese Aktion kann nicht rückgängig gemacht werden.`.trim(), confirmLabel: "Anlegen", danger: true })) return;
     setCommit({ phase: "committing" });
     try {
       const result = await api.post<CategoryBulkResult>(CATEGORY_BULK_PATH, body);

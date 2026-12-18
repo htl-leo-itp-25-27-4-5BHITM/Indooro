@@ -7,6 +7,7 @@ import type { Point } from "./floorplanSvg";
 import { analyzeReachability } from "./reachability";
 import type { FloorplanImport } from "./useFloorplanImport";
 import type { LayoutDocument } from "./model";
+import { confirmDialog } from "../ConfirmDialog";
 
 const KIND_LABEL: Record<ProposalKind, string> = {
   shelf: "Regal", wall: "Wand", counter: "Theke", cooler: "Kühlregal", freezer: "Tiefkühlregal", checkout: "Kasse", entrance: "Eingang", ignore: "Ignorieren",
@@ -144,12 +145,12 @@ export function FloorplanImportPanel({ open, session, document, disabled, onClos
     : set.extentStatus === "empty" ? "Keine importierbaren Formen gefunden (alles ignoriert oder keine Rechtecke). Maßstab oder Ebenenregeln prüfen."
     : set.extentStatus === "warn" ? `Mehr als ${EXTENT_WARN_M} m je Kante ist ungewöhnlich für eine Filiale. Bitte den Maßstab prüfen.` : null;
 
-  const apply = () => {
+  const apply = async () => {
     const plan = session.planApply(document);
     if (!plan.ok) { setRefusal(plan.reasons); return; }
     const source = session.importSource();
     if (!source) return;
-    if (plan.gridSize && !window.confirm(`Das Raster wächst von ${document.gridSize.width} × ${document.gridSize.height} auf ${plan.gridSize.width} × ${plan.gridSize.height} m. Fortfahren?`)) return;
+    if (plan.gridSize && !await confirmDialog({ title: `Das Raster wächst von ${document.gridSize.width} × ${document.gridSize.height} auf ${plan.gridSize.width} × ${plan.gridSize.height} m.`, body: "Fortfahren?", confirmLabel: "Fortfahren" })) return;
     setRefusal([]);
     onApply(plan, source);
   };

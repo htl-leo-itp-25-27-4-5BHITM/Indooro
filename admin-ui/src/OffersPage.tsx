@@ -19,6 +19,7 @@ import {
   type OfferStateFilter
 } from "./offers";
 import { storeScopeParams } from "./productStore";
+import { confirmDialog } from "./ConfirmDialog";
 
 interface StoreHeader { id?: string; storeCode: string; name: string }
 interface FoundProduct { id: number; name: string; price: number | null; layoutCode: string | null }
@@ -168,7 +169,7 @@ export function OffersPage({ api }: { api: ApiClient }) {
   }
 
   async function withdraw(offer: Offer) {
-    if (!window.confirm(`Angebot „${offer.label}“ zurückziehen? Kunden sehen es danach nicht mehr.`)) return;
+    if (!await confirmDialog({ title: `Angebot „${offer.label}“ zurückziehen?`, body: "Kunden sehen es danach nicht mehr.", confirmLabel: "Zurückziehen", danger: true })) return;
     setBusy(true);
     setActionError(null);
     try {

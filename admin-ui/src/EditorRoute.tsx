@@ -9,6 +9,7 @@ import { MobileCurrentPreview } from "./editor/MobileCurrentPreview";
 import { isEditorReadOnly } from "./editor/readOnly";
 import { describePublication, type Publication } from "./editor/publications";
 import { firstIds, summarizeLayoutDiff } from "./editor/versionDiff";
+import { confirmDialog } from "./ConfirmDialog";
 
 interface LayoutVersion {
   layoutId: string;
@@ -127,7 +128,8 @@ export function EditorRoute({ api, role }: { api: ApiClient; role: string }) {
   } : undefined;
 
   const restore = async (item: LayoutVersion) => {
-    if (historyBusy || !window.confirm(`Version ${item.versionNo} als neuen Entwurf wiederherstellen? Nicht gespeicherte Änderungen im Editor gehen verloren. Die aktive Version bleibt unverändert.`)) return;
+    if (historyBusy) return;
+    if (!await confirmDialog({ title: `Version ${item.versionNo} als neuen Entwurf wiederherstellen?`, body: "Nicht gespeicherte Änderungen im Editor gehen verloren. Die aktive Version bleibt unverändert.", confirmLabel: "Wiederherstellen", danger: true })) return;
     setHistoryBusy(true);
     try {
       const created = await api.post<LayoutVersion>(`${base}/versions/${encodeURIComponent(item.layoutId)}/restore`, {});

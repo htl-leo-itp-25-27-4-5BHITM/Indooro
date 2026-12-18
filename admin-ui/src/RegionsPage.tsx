@@ -4,6 +4,7 @@ import { DataTable } from "./DataTable";
 import { ApiClientError, type ApiClient } from "./api/client";
 import type { CurrentUser } from "./routes";
 import { EmptyState } from "./EmptyState";
+import { confirmDialog } from "./ConfirmDialog";
 
 export interface Region {
   id: string;
@@ -189,8 +190,7 @@ export function RegionsPage({ api, user }: { api: ApiClient; user: CurrentUser }
 
   async function archiveRegion() {
     if (!detail || !canManage || archiving) return;
-    const confirmed = window.confirm(`Region ${detail.name} archivieren? Bestehende Stores bleiben historisch sichtbar.`);
-    if (!confirmed) return;
+    if (!await confirmDialog({ title: `Region ${detail.name} archivieren?`, body: "Bestehende Stores bleiben historisch sichtbar.", confirmLabel: "Archivieren", danger: true })) return;
     setArchiving(true);
     setArchiveError("");
     try {

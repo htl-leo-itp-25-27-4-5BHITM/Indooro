@@ -65,6 +65,23 @@ export function visibleRoutes(role: string): StaffRoute[] {
   return staffRoutes.filter((route) => route.roles.some((allowed) => allowed === role));
 }
 
+export interface NavGroup { id: "operations" | "catalog" | "administration"; label: string; paths: readonly string[] }
+
+/** Sidebar groups, in display order; the paths inside a group are the keyboard and visual order. Every staff route belongs to exactly one group. */
+export const navGroups: readonly NavGroup[] = [
+  { id: "operations", label: "Betrieb", paths: ["/admin/", "/admin/stores/", "/admin/beacons/"] },
+  { id: "catalog", label: "Katalog", paths: ["/admin/products/", "/admin/categories/", "/admin/recipes/", "/admin/editor/"] },
+  { id: "administration", label: "Verwaltung", paths: ["/admin/regions/", "/admin/access/", "/admin/audit/", "/admin/search-index/", "/admin/server-logs/"] }
+];
+
+/** The routes a role may open, grouped for the sidebar; a group without a visible entry is left out. */
+export function groupedRoutes(role: string): { id: NavGroup["id"]; label: string; routes: StaffRoute[] }[] {
+  const visible = visibleRoutes(role);
+  return navGroups
+    .map((group) => ({ id: group.id, label: group.label, routes: group.paths.flatMap((path) => visible.filter((route) => route.path === path)) }))
+    .filter((group) => group.routes.length > 0);
+}
+
 export function candidateNavigationPath(route: StaffRoute, user: CurrentUser): string {
   if (route.path === "/admin/editor/") {
     if (isStoreScoped(user.role) && user.scope?.storeId) return `/admin/next/editor/?storeId=${encodeURIComponent(user.scope.storeId)}`;

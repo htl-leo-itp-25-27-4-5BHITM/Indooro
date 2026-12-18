@@ -8,6 +8,7 @@ import { EmptyState } from "./EmptyState";
 import { PageHeader } from "./PageHeader";
 import { FilterBar, FilterField } from "./FilterBar";
 import { RowActions } from "./RowActions";
+import { confirmDialog } from "./ConfirmDialog";
 // The CSV import is opened on demand, so it stays out of the route's own JavaScript budget.
 const BeaconInventoryImport = lazy(() => import("./BeaconInventoryImport").then((module) => ({ default: module.BeaconInventoryImport })));
 
@@ -420,7 +421,7 @@ export function BeaconsPage({ api, user }: { api: ApiClient; user: CurrentUser }
   async function commitBulk() {
     if (!admin || bulkSaving || !bulkReview?.length || bulkReview.some((row) => row.error)) return;
     const targetStore = storesForUser.find((candidate) => candidate.id === createStoreId);
-    const confirmed = window.confirm(`${bulkReview.length} Beacons anlegen${targetStore ? ` und ${targetStore.name} zuweisen` : ""}? Diese Aktion kann nicht rückgängig gemacht werden.`);
+    const confirmed = await confirmDialog({ title: `${bulkReview.length} Beacons anlegen${targetStore ? ` und ${targetStore.name} zuweisen` : ""}?`, body: "Diese Aktion kann nicht rückgängig gemacht werden.", confirmLabel: "Anlegen", danger: true });
     if (!confirmed) return;
     setBulkSaving(true);
     setBulkError("");
@@ -456,9 +457,9 @@ export function BeaconsPage({ api, user }: { api: ApiClient; user: CurrentUser }
     }
     const moving = targets.filter((beacon) => beacon.currentStore && beacon.currentStore.id !== store.id);
     const question = targets.length === 1
-      ? `${targets[0].beaconCode} ${targets[0].currentStore ? `von ${targets[0].currentStore.name} nach ${store.name} verschieben` : `dem Store ${store.name} zuweisen`}?`
-      : `${targets.length} Beacons dem Store ${store.name} zuweisen?${moving.length ? ` ${moving.length} davon werden aus einem anderen Store verschoben.` : ""}`;
-    if (!window.confirm(question)) return;
+      ? { title: `${targets[0].beaconCode} ${targets[0].currentStore ? `von ${targets[0].currentStore.name} nach ${store.name} verschieben` : `dem Store ${store.name} zuweisen`}?` }
+      : { title: `${targets.length} Beacons dem Store ${store.name} zuweisen?`, ...(moving.length ? { body: `${moving.length} davon werden aus einem anderen Store verschoben.` } : {}) };
+    if (!await confirmDialog({ ...question, confirmLabel: targets.length === 1 && !targets[0].currentStore ? "Zuweisen" : targets.length === 1 ? "Verschieben" : "Zuweisen", danger: moving.length > 0 })) return;
     setAssigning(true);
     setAssignmentError("");
     try {
@@ -481,7 +482,7 @@ export function BeaconsPage({ api, user }: { api: ApiClient; user: CurrentUser }
 
   async function releaseBeacon(beacon: Beacon) {
     if (!beacon.currentStore || !canManageBeacon(user, beacon, stores) || pendingActionId) return;
-    if (!window.confirm(`${beacon.beaconCode} von ${beacon.currentStore.name} freigeben?`)) return;
+    if (!await confirmDialog({ title: `${beacon.beaconCode} von ${beacon.currentStore.name} freigeben?`, confirmLabel: "Freigeben", danger: true })) return;
     setPendingActionId(beacon.id);
     setArchiveError("");
     try {
@@ -497,7 +498,7 @@ export function BeaconsPage({ api, user }: { api: ApiClient; user: CurrentUser }
 
   async function archiveBeacon(beacon: Beacon) {
     if (!canArchiveBeacon(user, beacon, stores) || pendingActionId) return;
-    if (!window.confirm(`${beacon.beaconCode} archivieren? Die aktive Zuweisung wird dabei beendet.`)) return;
+    if (!await confirmDialog({ title: `${beacon.beaconCode} archivieren?`, body: "Die aktive Zuweisung wird dabei beendet.", confirmLabel: "Archivieren", danger: true })) return;
     setPendingActionId(beacon.id);
     setArchiveError("");
     try {

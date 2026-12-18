@@ -16,6 +16,7 @@ import {
   type IndexErrorView
 } from "./searchIndex";
 import { DataTable } from "./DataTable";
+import { confirmDialog, splitConfirmText } from "./ConfirmDialog";
 
 type Busy = null | "load" | "reindex" | { activate: string };
 
@@ -78,10 +79,10 @@ export function SearchIndexPage({ api, user }: { api: ApiClient; user: CurrentUs
     }, "reindex");
   }
 
-  function startActivate(name: string) {
+  async function startActivate(name: string) {
     const version = overview?.versions.find((entry) => entry.name === name);
     if (!overview || !version || !canActivate(version) || running.current) return;
-    if (!window.confirm(activateConfirmText(version, overview))) return;
+    if (!await confirmDialog({ ...splitConfirmText(activateConfirmText(version, overview)), confirmLabel: "Alias umschalten", danger: true })) return;
     void runWrite({ activate: name }, async () => {
       const result = await activateIndex(api, name);
       return `Alias ${result.alias} zeigt jetzt auf ${result.index}. Vorher: ${result.previous.length ? result.previous.join(", ") : "kein Versionsindex"}.`;

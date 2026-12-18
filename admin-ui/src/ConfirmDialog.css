@@ -1,0 +1,9 @@
+/* Confirmation dialog (ConfirmDialog.tsx): a native modal <dialog>; surface, border and shadow come from the shared dialog rule in style.css. */
+.confirm-dialog { width: min(30rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); padding: var(--ind-space-1-25rem) var(--ind-space-1-5rem); overflow: auto; animation: confirm-dialog-in .14s ease-out; }
+.confirm-dialog h2 { margin: 0; font-size: var(--ind-font-size-1-125rem); line-height: 1.3; text-wrap: balance; }
+.confirm-dialog p { margin: var(--ind-space-0-5rem) 0 0; white-space: pre-line; overflow-wrap: anywhere; text-wrap: pretty; }
+.confirm-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ind-space-0-5rem); margin-top: var(--ind-space-1-25rem); }
+.confirm-dialog .danger-button { border-color: var(--danger-text); font-weight: 700; }
+.confirm-dialog::backdrop { animation: confirm-dialog-fade .14s ease-out; }
+@keyframes confirm-dialog-in { from { opacity: 0; } }
+@keyframes confirm-dialog-fade { from { opacity: 0; } }

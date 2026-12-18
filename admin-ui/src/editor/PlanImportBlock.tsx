@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import type { LayoutDocument, LayoutElement } from "./model";
 import { parsePlanCsv, planToElements, PLAN_MAX_BYTES } from "./planImport";
+import { confirmDialog } from "../ConfirmDialog";
 
 const PLAN_ERROR_PREVIEW = 5;
 
@@ -26,7 +27,7 @@ export default function PlanImportBlock({ disabled, getDocument, onImport }: {
       const plan = planToElements(getDocument(), parsed.beacons);
       if (plan.errors.length) { setErrors(plan.errors); return; }
       if (!plan.elements.length) { setErrors(["Alle Beacons aus dem Vorschlag sind bereits im Grundriss vorhanden."]); return; }
-      if (!window.confirm(`${plan.elements.length} Beacons aus dem Vorschlag hinzufügen? Platzhalter-Identitäten: sie müssen später echten Beacons zugeordnet werden. Rückgängig ist möglich.`)) return;
+      if (!await confirmDialog({ title: `${plan.elements.length} Beacons aus dem Vorschlag hinzufügen?`, body: "Platzhalter-Identitäten: sie müssen später echten Beacons zugeordnet werden. Rückgängig ist möglich.", confirmLabel: "Hinzufügen" })) return;
       onImport(plan.elements, plan.skipped);
     } catch {
       setErrors(["Die Datei konnte nicht gelesen werden."]);
