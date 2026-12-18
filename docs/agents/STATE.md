@@ -6,7 +6,7 @@ Status words: WORKS (code + automated test proving the behaviour), UNVERIFIED (c
 
 ## 1 One-paragraph truth
 
-Backend, React admin and the iOS app exist, build, and are deployed (LeoCloud image `340d234`). A store can be set up in the admin (layout editor, catalog import, beacons, readiness check, release) and the iOS app can search a product, show it on the store map and draw a route from the entrance. What is not proven: that beacon positioning works in a real store. No real measurement exists. Positioning is switched off when the app starts. Several features reported as "merged" exist only as library code that the app never calls.
+Backend, React admin and the iOS app exist, build, and are deployed (LeoCloud image `2e4fd7e`, 2026-12-18). A store can be set up in the admin (layout editor, catalog import, beacons, readiness check, release) and the iOS app can search a product, show it on the store map and draw a route from the entrance. What is not proven: that beacon positioning works in a real store. No real measurement exists. Positioning is switched off when the app starts. Several features reported as "merged" exist only as library code that the app never calls.
 
 ## 2 What was executed on 2026-12-12 (macOS, Xcode 27.2, no Docker services)
 
@@ -73,7 +73,7 @@ CI on `main`: required workflows green. Nightly `iOS Accessibility Audit` red si
 | Recipes backend, upsell backend with OpenAI ranking | PARTIAL | recipe mapping and upsell trigger lookup ignore the store; upsell falls back to deterministic suggestions although the spec demands empty results |
 | Route-order endpoint, legacy PDF convert and export endpoints | NOT WIRED | no client in this repository calls them |
 | Local dev stack (`scripts/dev/stack.sh`) | UNVERIFIED | files consistent with `docs/guides/LOCAL_STACK.md`; not started during the review |
-| Deployment on LeoCloud | UNVERIFIED | recorded rollout to `340d234`; live Keycloak differs from `k8s/keycloak.yaml`; backups are manual |
+| Deployment on LeoCloud | UNVERIFIED | recorded rollout to `2e4fd7e` (2026-12-18); live Keycloak differs from `k8s/keycloak.yaml`; backups are manual |
 | Customer web finder (`/customer/`), showcase (`/showcase/`) | UNVERIFIED | tested only with mocked APIs; showcase uses fictional data |
 | Simulation lab, positioning lab, benchmark gate | WORKS | as tools; every output is synthetic |
 | MCP adapter `mcp/indooro-mcp` (stdio, loopback, 6 read tools; write levels `edit` and `full` with 25 write tools, two-step for destructive ones) | UNVERIFIED | local only, not deployed; `mvn -B verify` against a fake backend runs in `.github/workflows/mcp.yaml`; `smoke/smoke.py write` ran against the local stack on 2026-12-18 (46 checks) and a `claude -p` run created and archived a `TEST-` store; the smoke is not in CI; prompt injection through database text is an accepted, documented risk; no product code calls it; detail `docs/agents/tools.md` section 10 |

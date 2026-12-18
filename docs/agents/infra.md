@@ -54,7 +54,7 @@ CI blind spots (no workflow): `k8s/`, `scripts/dev/` (exempt in the inventory), 
 
 **Start the local stack**: `scripts/dev/stack.sh init` (writes `.env` with random secrets, git-ignored), `scripts/dev/stack.sh up` (Postgres, Keycloak, OpenSearch), `scripts/dev/stack.sh backend` (Quarkus dev with `.env`), `scripts/dev/stack.sh seed`. `docker compose up` on `docker-compose.yml` alone gives no Postgres.
 
-**Release the backend**: follow `docs/pilot-readiness/operations/RELEASE_RUNBOOK.md`; log in `docs/pilot-readiness/operations/RELEASES.md`. Image tag in `k8s/backend.yaml` is the live tag (`340d234` at this commit). Never roll back to `a47c5e6` (JDK 25 image, fails `runAsNonRoot`; comment in `k8s/backend.yaml`). Humans run the rollout.
+**Release the backend**: follow `docs/pilot-readiness/operations/RELEASE_RUNBOOK.md`; log in `docs/pilot-readiness/operations/RELEASES.md`. Image tag in `k8s/backend.yaml` is the live tag (`2e4fd7e` at this commit). Never roll back to `a47c5e6` (JDK 25 image, fails `runAsNonRoot`; comment in `k8s/backend.yaml`). Humans run the rollout.
 
 **Reindex search / back up / rotate secrets**: `docs/pilot-readiness/operations/SEARCH_REINDEX.md`, `BACKUP_RESTORE.md`, `SECRET_ROTATION.md` in the same directory.
 
