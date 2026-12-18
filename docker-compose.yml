@@ -9,6 +9,7 @@ services:
       - KC_DEMO_ADMIN_PASSWORD=${KC_DEMO_ADMIN_PASSWORD:?Siehe .env.example}
       - KC_DEMO_REGION_PASSWORD=${KC_DEMO_REGION_PASSWORD:?Siehe .env.example}
       - KC_DEMO_STORE_PASSWORD=${KC_DEMO_STORE_PASSWORD:?Siehe .env.example}
+      - KC_DEMO_VIEWER_PASSWORD=${KC_DEMO_VIEWER_PASSWORD:?Siehe .env.example}
     ports:
       - "127.0.0.1:8180:8080"
     volumes:

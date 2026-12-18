@@ -52,8 +52,9 @@ Demo-Passwoertern).
 ## Demo-Konten
 
 Der Realm-Import aus `keycloak/realm/indooro-realm.json` legt diese Benutzer an: `indooro-admin`,
-`indooro-region`, `indooro-store`. Die Passwoerter stehen in deiner `.env` (`KC_DEMO_ADMIN_PASSWORD`,
-`KC_DEMO_REGION_PASSWORD`, `KC_DEMO_STORE_PASSWORD`) und nirgends im Repository.
+`indooro-region`, `indooro-store`, `indooro-viewer` (Rolle `store-viewer`, nur lesen, `seed` ordnet ihn DEMO-MITTE zu).
+Die Passwoerter stehen in deiner `.env` (`KC_DEMO_ADMIN_PASSWORD`, `KC_DEMO_REGION_PASSWORD`,
+`KC_DEMO_STORE_PASSWORD`, `KC_DEMO_VIEWER_PASSWORD`) und nirgends im Repository.
 
 ## Was `seed` anlegt
 
