@@ -52,7 +52,7 @@ Everything in the lab chain is **synthetic or simulated**. No real beacon measur
 | `scripts/search` | `derive_compound_candidates.py`, report only, untested | Python | `scripts/search/derive_compound_candidates.py` | run directly | none (gate is Java `CompoundWordListTest`) | none | maintainer |
 | `scripts/docs` | doc guards | Node | `scripts/docs/check-doc-references.mjs` | `node scripts/docs/check-doc-references.mjs` | `node --test "scripts/docs/*.test.mjs"` | `docs-check.yaml` | CI |
 | `scripts/ci` | simulated-output gate, test inventory, port/failsafe checks, `stamp-replay-build.sh` | Python and sh | `scripts/ci/check_simulated_outputs.py` | `python3 scripts/ci/check_simulated_outputs.py --check-register` | `python3 -I -m unittest discover -s scripts/ci` | `simulated-outputs.yaml`, `extra-tests.yaml`, `benchmark.yaml` | CI |
-| `scripts/contract` | OpenAPI breaking-change, parity, type generation | Node | `scripts/contract/check-breaking.mjs` | root `package.json` scripts `contract:*` | `scripts/contract/*.test.mjs` | `ci.yaml` | product CI, not a lab |
+| `scripts/contract` | OpenAPI compatibility, parity, resource access and type generation | Node | `scripts/contract/check-breaking.mjs`, `scripts/contract/check-access.mjs` | root `package.json` scripts `contract:*` | `scripts/contract/*.test.mjs` | `ci.yaml` | product CI, not a lab |
 | `scripts/ios` | one-shot Ruby xcodeproj mutators (`add_*.rb`), `install-debug-on-device.sh`, `run-ui-tests.sh` | Ruby and sh | `scripts/ios/` | by hand | none | UNVERIFIED which workflow calls `run-ui-tests.sh` | LEGACY (the `add_*` scripts are historical) |
 
 ## 4 Shared contracts: what must change together

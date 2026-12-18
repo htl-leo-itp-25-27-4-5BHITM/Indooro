@@ -6,7 +6,7 @@ Defines the shared HTTP contract between the backend, the iOS client, the admin 
 ### Requirement: Shared HTTP contract is documented as OpenAPI
 The project SHALL maintain `openspec/specs/shared-api/openapi.yaml` as an OpenAPI 3.1 document that lists every HTTP route implemented under `backend/indooro_server/src/main/java/at/htl/resource`, with parameters, request bodies, response schemas, error responses, and an access class per operation. A change that adds, removes, or alters a route or a DTO field SHALL update the document in the same change. `openapi.yaml` is hand-written and the authoritative file; `api/openapi/indooro-mobile.yaml`, `admin-ui/src/api/generated/schema.d.ts` and the `types/api.d.ts` files under `backend/indooro_server/src/main/resources/META-INF/resources/` are generated from it and SHALL NOT be edited by hand.
 
-> **Status 2026-12-12 — PARTLY MET:** the document lists all 129 operations at version `2026.12.07.1` and the operation set equals the backend's runtime document (`scripts/contract/check-parity.mjs`). The access class is not checked by CI (the parity check ignores `x-*` keys, `security` and response codes) and has drifted: `listAdminProducts`, `upsertAdminProduct` and `deleteAdminProduct` say `role:admin`, but `AdminProductResource` allows `admin`, `region-manager`, `store-manager`, `store-editor` (list also `store-viewer`); `getAdminProduct` omits `store-editor` and `store-viewer`, `bulkImportAdminProducts` omits `store-editor`; `adminHealth` says `authenticated`, but `AdminResource` requires `admin`. 26 known parity differences are listed in `scripts/contract/parity-known-diffs.json`. Tracked: none.
+The build SHALL compare every operation’s `x-indooro-access` with the effective resource annotation. A method-level annotation SHALL take precedence over a class-level default.
 
 #### Scenario: A DTO field is added
 - **GIVEN** a change adds `openingHours` to `MobileStoreSummary`
@@ -16,7 +16,12 @@ The project SHALL maintain `openspec/specs/shared-api/openapi.yaml` as an OpenAP
 #### Scenario: The contract is reviewed
 - **GIVEN** a reviewer wants to know which routes the iOS client may call anonymously
 - **WHEN** the reviewer reads `openapi.yaml`
-- **THEN** every operation carries the extension `x-indooro-access` with one of `public`, `authenticated`, `role:admin`, `role:admin|region-manager`, or `role:admin|region-manager|store-manager`
+- **THEN** every operation carries the extension `x-indooro-access` as `public` for `@PermitAll`, `authenticated` for `@Authenticated`, or `role:` followed by the pipe-separated role names from `@RolesAllowed`
+
+#### Scenario: An operation documents a different access class
+- **GIVEN** a resource method inherits or overrides its class-level access annotation
+- **WHEN** the contract job compares the operation with the effective annotation
+- **THEN** the job fails if the documented access class is missing or differs
 
 ### Requirement: Routes are grouped by consumer and access class
 The shared contract SHALL classify routes as follows: `mobile` routes under `/api/mobile/**` are public and consumed by the iOS client; `catalog` read routes `GET /api/products`, `GET /api/products/search`, `GET /api/products/{id}`, `GET /api/categories`, and `GET /api/categories/{categoryCode}` are public and consumed by the iOS client, the admin UI, and the customer web page; `legacy-layout` routes under `/api/layout/**` are consumed by the iOS fallback, the customer web page, and the legacy editor mode; `admin` routes under `/api/admin/**`, `/api/regions/**`, `/api/stores/**`, and `/api/beacons/**` are consumed only by the admin UI and API tests; `utility` routes `/api/convert/pdf-to-json` and `/api/export/pdf` are not consumed by any shipped client.
@@ -184,7 +189,7 @@ Every first-party client that creates resources SHALL read the new resource thro
 ### Requirement: Generated and reviewed contracts stay in parity
 The build SHALL export the backend's generated OpenAPI document and SHALL fail when its paths, operations, parameters, request bodies, or response schemas differ from `openspec/specs/shared-api/openapi.yaml` after normalization. Every operation in the generated document SHALL have an operation id equal to the one in the reviewed contract.
 
-> **Status 2026-12-12 — PARTLY MET:** `check-parity.mjs` compares the operation set, operation ids, first tag, parameters, request body presence and content types, and schema property names and required lists, with 26 documented exceptions in `scripts/contract/parity-known-diffs.json`. It ignores `x-*` keys, descriptions, examples and response codes, so response schemas by status code are not compared. Tracked: none.
+> **Status 2026-12-18 — PARTLY MET:** `scripts/contract/check-parity.mjs` compares the operation set, operation IDs, first tag, parameters, request body presence and content types, and schema property names and required lists, with 26 observed exceptions in `scripts/contract/parity-known-diffs.json`. The contract job also runs `scripts/contract/check-access.mjs` to compare all 129 access classes with resource annotations. OpenAPI document parity still skips `security` and response codes, leaving response schema parity by status code unchecked. Tracked: none.
 
 #### Scenario: A DTO field is renamed only in Java
 - **GIVEN** a developer renames `storeCode` to `code` in `MobileStoreSummary` without updating the reviewed contract
@@ -249,7 +254,7 @@ Every error response of `/api/**`, including catalog, legacy layout, maintenance
 - **THEN** the body is an `ApiErrorResponse` with status 400 and content type `application/json`
 
 ### Requirement: Client types are generated from the contract
-The filtered iOS contract `api/openapi/indooro-mobile.yaml` SHALL be generated from the reviewed contract by `scripts/export-mobile-openapi.mjs` (operations whose `x-indooro-consumers` include `ios`; 20 at version `2026.12.07.1`) and SHALL be the input for the Swift wire types generated with `swift-openapi-generator`, and the Admin UI SHALL type-check its API usage against TypeScript declarations generated from the reviewed contract. Generated files SHALL be reproducible and checked in CI.
+The filtered iOS contract `api/openapi/indooro-mobile.yaml` SHALL be generated from the reviewed contract by `scripts/export-mobile-openapi.mjs` (operations whose `x-indooro-consumers` include `ios`; 20 at version `2026.12.18.1`) and SHALL be the input for the Swift wire types generated with `swift-openapi-generator`, and the Admin UI SHALL type-check its API usage against TypeScript declarations generated from the reviewed contract. Generated files SHALL be reproducible and checked in CI.
 
 #### Scenario: The contract changes a schema
 - **GIVEN** a change adds `openingHours` to `MobileStoreSummary`

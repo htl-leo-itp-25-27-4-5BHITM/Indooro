@@ -68,7 +68,7 @@ CI on `main`: required workflows green. Nightly `iOS Accessibility Audit` red si
 
 | Feature | Status | Note |
 |---|---|---|
-| HTTP contract (129 operations) with CI parity check | WORKS | parity covers paths and operation ids, not access classes |
+| HTTP contract (129 operations) with CI parity check | WORKS | CI compares the runtime OpenAPI operations and the effective resource annotations for all 129 access classes |
 | Error envelope (RFC 9457 style), mobile rate limit | PARTIAL | rate limit key is a client-controlled header |
 | Recipes backend, upsell backend with OpenAI ranking | PARTIAL | recipe mapping and upsell trigger lookup ignore the store; upsell falls back to deterministic suggestions although the spec demands empty results |
 | Route-order endpoint, legacy PDF convert and export endpoints | NOT WIRED | no client in this repository calls them |
