@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ApiClient } from "./api/client";
 import { DataTable } from "./DataTable";
 import { formatEuro, formatNumber, LoadingState } from "./PageState";
-import { reasonLabel } from "./findingCodes";
 import { displayProductKey } from "./productKeys";
 import { isRemovalBlocked, REMOVAL_BLOCKED_TEXT, scopeLabels } from "./belegplanImport";
 import {
@@ -249,8 +248,8 @@ function RowsTable({ action, rows }: { action: ImportAction; rows: ImportSession
     </tbody></DataTable>;
   }
   if (action === "REJECTED") {
-    return <DataTable label="Abgelehnte Zeilen"><thead><tr><th>Zeile</th><th>Grund</th><th>Meldung</th></tr></thead><tbody>
-      {rows.map((row) => <tr key={row.rowNo}><td>{row.sourceLine}</td><td>{row.reasonCode ? <>{reasonLabel(row.reasonCode)}<small className="code-secondary"><code>{row.reasonCode}</code></small></> : "—"}</td><td>{row.reasonText ?? "—"}</td></tr>)}
+    return <DataTable label="Abgelehnte Zeilen"><thead><tr><th>Zeile</th><th>Grund</th></tr></thead><tbody>
+      {rows.map((row) => <tr key={row.rowNo}><td>{row.sourceLine}</td><td>{row.reasonText ?? "—"}{row.reasonCode && <small className="code-secondary"><code>{row.reasonCode}</code></small>}</td></tr>)}
     </tbody></DataTable>;
   }
   return <DataTable label={action === "NEW" ? "Neue Produkte" : "Unveränderte Produkte"}><thead><tr><th>Zeile</th><th>ID</th><th>Produkt</th></tr></thead><tbody>

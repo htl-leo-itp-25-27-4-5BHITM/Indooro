@@ -11,6 +11,8 @@ import "./AnchorPrintPage.css";
 import "./RecipesPage.css";
 import "./LegacyEditorRoute.css";
 import { PageHeader } from "./PageHeader";
+// The formatter is used on this page and by almost every route: reading it here keeps it in this initial chunk, so no route chunk carries a copy (bundle budget).
+import { LOCALE } from "./format";
 import { ConfirmHost } from "./ConfirmDialog";
 import { ForbiddenIdentity } from "./ForbiddenIdentity";
 import { pageTitle } from "./pageTitle";
@@ -148,5 +150,7 @@ const root = document.getElementById("root");
 if (!root) throw new Error("Admin root element is missing");
 
 initializeTheme();
+// Numbers and dates are written for this language (de-AT, see format.ts), so the page declares it too.
+document.documentElement.lang = LOCALE;
 
 createRoot(root).render(<React.StrictMode><AdminCandidate /></React.StrictMode>);

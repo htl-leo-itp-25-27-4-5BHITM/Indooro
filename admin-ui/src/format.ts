@@ -5,23 +5,13 @@
 export const LOCALE = "de-AT";
 const NBSP = "\u00a0";
 
-const numberFormats = new Map<string, Intl.NumberFormat>();
-
-function numberFormat(min: number, max: number): Intl.NumberFormat {
-  const key = `${min}-${max}`;
-  let format = numberFormats.get(key);
-  if (!format) {
-    format = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: min, maximumFractionDigits: max });
-    numberFormats.set(key, format);
-  }
-  return format;
-}
+const numberFormats: Record<string, Intl.NumberFormat> = {};
 
 /** `digits` fixes the decimal places; `{ min, max }` allows a range; without it the number is shown as a whole number. */
 export function formatNumber(value: number, digits: number | { min: number; max: number } = 0): string {
   if (!Number.isFinite(value)) return "–";
   const { min, max } = typeof digits === "number" ? { min: digits, max: digits } : digits;
-  return numberFormat(min, max).format(value);
+  return (numberFormats[`${min}-${max}`] ??= new Intl.NumberFormat(LOCALE, { minimumFractionDigits: min, maximumFractionDigits: max })).format(value);
 }
 
 /** A value that is already a percentage (63.3 gives "63,3 %"). Trailing zeros are dropped. */

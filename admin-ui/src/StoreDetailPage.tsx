@@ -3,7 +3,7 @@ import { ErrorState, describeError, formatDateTime, LoadingState } from "./PageS
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiClientError, type ApiClient } from "./api/client";
 import { canManageOffers, canManageStore, canViewAuditLog, canWrite, isStoreScoped, type CurrentUser } from "./routes";
-import { READINESS_PROFILE_OPTIONS, profileLabel } from "./readiness";
+import { READINESS_PROFILE_OPTIONS, profileLabel } from "./readinessProfile";
 import { errorId, fieldProps, focusFirstInvalid } from "./formErrors";
 import { StoreSetupSection } from "./StoreSetupSection";
 import { PageHeader } from "./PageHeader";

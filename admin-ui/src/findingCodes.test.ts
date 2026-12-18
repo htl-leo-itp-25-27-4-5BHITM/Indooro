@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { findingLabel, isKnownFindingCode, isKnownReasonCode, reasonLabel, UNKNOWN_FINDING_LABEL, UNKNOWN_REASON_LABEL } from "./findingCodes";
+import { findingLabel, isKnownFindingCode, UNKNOWN_FINDING_LABEL } from "./findingCodes";
 import { BEACON_CONSISTENCY_CODES, REACHABILITY_CODES } from "./readiness";
 
 test("known codes get a German label without the raw code", () => {
@@ -29,14 +29,4 @@ test("every code the backend evaluators emit has a label", () => {
   }
   assert.ok(codes.size >= 25, `found only ${codes.size} codes`);
   for (const code of codes) assert.ok(isKnownFindingCode(code), `no label for ${code}`);
-});
-
-test("rejection reasons: known codes are labelled, unknown codes fall back, every backend enum value has a label", () => {
-  assert.equal(reasonLabel("SHELF_NOT_FOUND"), "Kein passendes Regal im Layout");
-  assert.equal(reasonLabel("NEW_REASON"), UNKNOWN_REASON_LABEL);
-  assert.equal(reasonLabel("hasOwnProperty"), UNKNOWN_REASON_LABEL);
-  const source = readFileSync(new URL("../../backend/indooro_server/src/main/java/at/htl/admin/catalogimport/ReasonCode.java", import.meta.url), "utf8");
-  const codes = [...source.matchAll(/^\s+([A-Z][A-Z_]+),?\s*$/gm)].map((match) => match[1]);
-  assert.ok(codes.length >= 20, `found only ${codes.length} codes`);
-  for (const code of codes) assert.ok(isKnownReasonCode(code), `no label for ${code}`);
 });

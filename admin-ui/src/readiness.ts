@@ -9,6 +9,10 @@ import {
 } from "./api/readiness";
 import { describeError, formatMetres, formatNumber, formatShare, localizeDecimals } from "./PageState";
 import { findingLabel, isKnownFindingCode } from "./findingCodes";
+import { profileLabel } from "./readinessProfile";
+export { profileLabel, READINESS_PROFILE_OPTIONS } from "./readinessProfile";
+import { BEACON_CONSISTENCY_CODES } from "./readinessProfile";
+export { BEACON_CONSISTENCY_CODES };
 
 const plain = (text: string): string => text.replace(/\u00a0/g, " ");
 
@@ -59,15 +63,6 @@ export function reachabilitySummaryText(report: Pick<ReadinessReport, "findings"
   const issues = report.findings.filter(isReachabilityFinding).length;
   return issues === 0 ? "Keine Erreichbarkeitsprobleme" : `${issues} Erreichbarkeitshinweis${issues === 1 ? "" : "e"}`;
 }
-
-/** Codes of the beacon registry checks (uuid, major/minor, duplicates, layout against registry). */
-export const BEACON_CONSISTENCY_CODES: readonly string[] = [
-  "BEACON_UUID_ALL_ZERO",
-  "BEACON_MAJOR_MINOR_MISSING",
-  "BEACON_IDENTITY_DUPLICATE",
-  "BEACON_IDENTITY_MISMATCH",
-  "LAYOUT_BEACON_NOT_REGISTERED"
-];
 
 export function beaconConsistencyFindings(findings: readonly ReadinessFinding[]): ReadinessFinding[] {
   return findings.filter((finding) => BEACON_CONSISTENCY_CODES.includes(finding.code));
@@ -151,18 +146,6 @@ export function coverageText(counts: Pick<ReadinessCounts, "walkableCells" | "lo
   const share = formatShare(counts.lowCoverageCells / counts.walkableCells);
   return `${formatNumber(counts.lowCoverageCells)} von ${formatNumber(counts.walkableCells)} begehbaren Zellen unter 3 Beacons (${share})`;
 }
-
-/** Display name of a coverage profile id. Unknown ids are shown as they are. */
-export function profileLabel(profile: string): string {
-  if (profile === "market") return "Store";
-  if (profile === "testroom") return "Testraum";
-  return profile;
-}
-
-export const READINESS_PROFILE_OPTIONS: readonly { value: string; label: string }[] = [
-  { value: "market", label: "Store (Standard)" },
-  { value: "testroom", label: "Testraum" }
-];
 
 /** The rule the coverage was measured against, or null when the server did not send its values. */
 export function ruleText(report: Pick<ReadinessReport, "radius" | "minBeaconsPerCell" | "maxLowCoverageShare">): string | null {

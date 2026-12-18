@@ -1,4 +1,4 @@
-// German labels for the finding codes of the readiness check. The backend sends a technical `code` and a message;
+// German labels for the finding codes of the readiness check (rejected import rows already carry a German message from the server, so no second table). The backend sends a technical `code` and a message;
 // staff read the label first, the code stays visible as secondary text for support. Unknown codes fall back to a
 // generic label, so a code that is new on the server never shows up as the only text.
 
@@ -41,40 +41,4 @@ export function isKnownFindingCode(code: string): boolean {
 /** German title of a finding code; the generic label for a code this version does not know. */
 export function findingLabel(code: string): string {
   return isKnownFindingCode(code) ? LABELS[code] : UNKNOWN_FINDING_LABEL;
-}
-
-/** German labels for the reason codes of rejected rows in a catalog import. */
-const REASON_LABELS: Readonly<Record<string, string>> = {
-  ID_INVALID: "Artikelnummer ungültig",
-  ID_DUPLICATE_IN_FILE: "Artikelnummer mehrfach in der Datei",
-  ID_AMBIGUOUS: "Artikelnummer nicht eindeutig",
-  NAME_EMPTY: "Produktname fehlt",
-  NAME_TOO_LONG: "Produktname zu lang",
-  PRICE_MISSING: "Preis fehlt",
-  PRICE_INVALID: "Preis ungültig",
-  LAYOUT_CODE_FORMAT: "Layout-Code hat das falsche Format",
-  FACH_OUT_OF_RANGE: "Fach außerhalb des erlaubten Bereichs",
-  REIHE_OUT_OF_RANGE: "Reihe außerhalb des erlaubten Bereichs",
-  SHELF_NOT_FOUND: "Kein passendes Regal im Layout",
-  SHELF_LABEL_MISMATCH: "Beschriftung passt nicht zum Regal",
-  KEY_INVALID: "Produktschlüssel ungültig",
-  KEY_CHECKDIGIT: "Prüfziffer des Produktschlüssels falsch",
-  KEY_TOO_LONG: "Produktschlüssel zu lang",
-  KEY_ID_MISMATCH: "Produktschlüssel passt nicht zur Artikelnummer",
-  KEY_DUPLICATE_IN_FILE: "Produktschlüssel mehrfach in der Datei",
-  KEY_CONFLICT: "Produktschlüssel gehört zu einem anderen Produkt",
-  BELEGPLAN_HEADER_MISMATCH: "Kopfzeile passt nicht zum Layout",
-  BELEGPLAN_POS_MISMATCH: "Position passt nicht zum Layout",
-  BELEGPLAN_NO_HEADER: "Keine Kopfzeile gefunden"
-};
-
-export const UNKNOWN_REASON_LABEL = "Sonstiger Grund";
-
-export function isKnownReasonCode(code: string): boolean {
-  return Object.prototype.hasOwnProperty.call(REASON_LABELS, code);
-}
-
-/** German text of a rejection reason code; the generic label for a code this version does not know. */
-export function reasonLabel(code: string): string {
-  return isKnownReasonCode(code) ? REASON_LABELS[code] : UNKNOWN_REASON_LABEL;
 }

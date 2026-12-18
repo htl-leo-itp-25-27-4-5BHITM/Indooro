@@ -1,6 +1,6 @@
 import type { ApiClient } from "./api/client";
 import { fetchStoreReadiness, type ReadinessReport } from "./api/readiness";
-import { BEACON_CONSISTENCY_CODES } from "./readiness";
+import { BEACON_CONSISTENCY_CODES } from "./readinessProfile";
 
 // Pure derivation of the guided setup checklist ("Einrichtung") of one store. No React, no clock.
 // Every fact comes from an endpoint the backend already serves; a source that failed to load is passed as null
