@@ -17,4 +17,4 @@
 .readiness-page .readiness-controls .button { white-space: nowrap; }
 .readiness-page .readiness-findings strong, .readiness-page .readiness-findings .finding-message { display: block; }
 .readiness-page .readiness-findings .finding-message { color: var(--text); overflow-wrap: anywhere; }
-.readiness-page .readiness-findings small code { font-size: 0.85em; }
+.readiness-page .readiness-findings small code { font-size: 1em; }
