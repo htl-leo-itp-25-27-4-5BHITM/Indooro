@@ -150,6 +150,20 @@ claude -p --mcp-config my-mcp.json --strict-mcp-config --allowedTools "mcp__indo
    `find_unroutable_products` and `analyze_store_layout` and names the two products of the demo seed (`PRODUCT_NO_SHELF`,
    ids 9100011 and 9100012). Compare with the readiness page in the admin panel.
 
+## Try it (Codex CLI)
+
+Checked on 2026-12-19 with Codex CLI 0.179 at level `off`: `list_stores` and `check_store_readiness` on "Demo Markt
+Mitte" returned the readiness findings. Write tools were not run through Codex.
+
+```bash
+codex mcp add indooro --env INDOORO_MCP_WRITE_LEVEL=edit -- "$(git rev-parse --show-toplevel)/mcp/indooro-mcp/run.sh"
+```
+
+Start `codex` interactively; it asks before every `indooro` tool call. `codex exec` rejects those calls ("interactive
+approval is unavailable in exec mode"). For a read-only test only, `codex exec -c
+'mcp_servers.indooro.default_tools_approval_mode="approve"' "..."` pre-approves the server's tools; do not use that
+with a write level on real stores. The skill `/indooro-admin` is Claude-only. Remove with `codex mcp remove indooro`.
+
 ## Limits
 
 - Local: stdio, loopback addresses only, one user per start, no deployment. Nothing here is deployed to LeoCloud.
