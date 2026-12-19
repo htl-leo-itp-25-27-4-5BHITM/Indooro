@@ -22,7 +22,8 @@ Belege zum Zeigen:
 ## 2. Repository auf den neuesten Stand bringen (Vortag)
 
 Voraussetzungen: Git, Docker Desktop (muss laufen), JDK 21, Node 22.13 oder neuer (`node -v`), Python 3.
-Für den MCP-Teil zusätzlich: Claude Code (`claude` im Terminal), angemeldet.
+Für den MCP-Teil zusätzlich: Claude Code (`claude` im Terminal) **oder** ChatGPT Codex CLI (`codex` im Terminal),
+angemeldet. Codex: siehe 4.4. `run.sh` ist ein Bash-Skript; unter Windows nur in WSL.
 
 Im Repository-Ordner:
 
@@ -164,6 +165,34 @@ Was man dazu sagen kann:
   Produktions-Keycloak erlaubt diese Anmeldeart nicht. Wie ein späterer Betrieb aussehen könnte, steht in
   `mcp/indooro-mcp/README.md` („Remote use“).
 
+### 4.4 Variante: mit ChatGPT Codex statt Claude
+
+Am 2026-12-19 mit Codex CLI 0.179 lokal geprüft: Codex hat über den MCP-Server die Märkte gelesen und die
+Bereitschaft von „Demo Markt Mitte“ richtig erklärt. Die Schreib-Abläufe aus 4.3 wurden mit Codex nicht
+durchgespielt; sie laufen über denselben Server und dieselbe zweistufige Vorschau.
+
+Build wie in 4.2, dann im Repository-Ordner registrieren:
+
+```bash
+codex mcp add indooro --env INDOORO_MCP_WRITE_LEVEL=full -- "$(git rev-parse --show-toplevel)/mcp/indooro-mcp/run.sh"
+```
+
+```bash
+codex mcp list
+```
+
+`indooro` muss mit `enabled` erscheinen. Dann `codex` im Repository-Ordner starten und auf Deutsch schreiben. Den
+Slash-Befehl `/indooro-admin` gibt es in Codex nicht (der Skill liegt nur für Claude in `.claude/skills/`); einfach
+ohne ihn schreiben:
+
+1. `Nutze den MCP-Server indooro. Welche Märkte gibt es, und was fehlt DEMO-MITTE noch für die Freigabe?`
+2. `Nutze den MCP-Server indooro. Leg einen Testmarkt TEST-REVIEW mit einer Kategorie Getränke, zwei Produkten und drei Beacons an und prüf die Bereitschaft.`
+3. `Nutze den MCP-Server indooro. Archiviere TEST-REVIEW.` Erst Vorschau, dann nach eurem „Ja“ archivieren.
+
+Codex fragt vor jedem Aufruf eines `indooro`-Werkzeugs um Freigabe; einfach erlauben. Mit `codex exec`
+(nicht interaktiv) werden diese Aufrufe abgelehnt, deshalb für die Vorführung das normale `codex` nehmen.
+Danach wieder entfernen: `codex mcp remove indooro`.
+
 ## 5. Wenn etwas nicht geht
 
 | Problem | Lösung |
@@ -173,6 +202,7 @@ Was man dazu sagen kann:
 | Port 8080, 8180 oder 5432 belegt | Anderes Programm oder alten Stack beenden (`docker ps`) |
 | `/admin/next/` zeigt 404 | `npm run package:candidate` in `admin-ui` fehlt (Teil 4.1), danach Backend neu starten |
 | `claude mcp list` zeigt `indooro` als Fehler | Backend läuft nicht oder der Build in 4.2 fehlt. `mcp/indooro-mcp/run.sh` liest `.env` aus dem Repository-Ordner |
+| Codex: „MCP tool call cancelled“ oder „requires approval“ | In `codex exec` gibt es keine Freigabe. Interaktiv mit `codex` starten und die Aufrufe erlauben |
 | Claude sagt, es kenne `/indooro-admin` nicht | Claude Code im Repository-Ordner starten; der Skill liegt in `.claude/skills/indooro-admin/` |
 
 ## 6. Was offen bleibt (ehrlich sagen)
