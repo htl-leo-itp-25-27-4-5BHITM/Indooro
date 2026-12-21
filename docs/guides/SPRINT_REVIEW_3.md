@@ -72,7 +72,8 @@ Vorschlag für die Vorführung der Admin-Oberfläche (rund 5 Minuten):
 
 1. Anmelden. Links die Seitenleiste mit den Gruppen **Betrieb**, **Katalog**, **Verwaltung** zeigen.
 2. **Stores** öffnen, **Spar HTL Leonding** (SPAR-Leonding-002) → **Details**. Die Store-Seite passt jetzt auf einen Bildschirm: Kennzahlen oben,
-   die fünf neuesten Beacons („Alle N Beacons anzeigen“ klappt den Rest auf), Layout-Versionen in der Seitenspalte.
+   die fünf neuesten Beacons („Alle N Beacons anzeigen“ klappt den Rest auf), in der Seitenspalte die aktive und die
+   neuesten Layout-Versionen („Alle N Versionen anzeigen“ zeigt ältere).
 3. **Pilot-Bereitschaft** öffnen: alle Befunde sind ohne Scrollen sichtbar; „Produkt suchen“ springt direkt zum Produkt.
 4. Zurück zur Store-Seite, im Abschnitt „Kundenansicht“ auf **Freigabe zurücknehmen** klicken und im Dialog
    **Abbrechen** drücken: Das ist der neue Bestätigungsdialog. **Nicht auf „Zurücknehmen“ klicken**, sonst
