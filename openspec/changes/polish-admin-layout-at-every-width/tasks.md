@@ -7,7 +7,7 @@
 - [ ] 2.1 Dashboard, stores, create, detail, readiness, offers, QR codes, regions reviewed by eye and corrected
 
 ## 3. Catalogue pages
-- [ ] 3.1 Beacons, products, categories, recipes, search index reviewed by eye and corrected
+- [x] 3.1 Beacons, products, categories, recipes, search index reviewed by eye and corrected
 
 ## 4. Administration and editor pages
 - [ ] 4.1 Diagnostics, access, audit, editor, global editor, sign-in and no-access states reviewed by eye and corrected
