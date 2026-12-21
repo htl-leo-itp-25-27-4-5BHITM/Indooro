@@ -210,7 +210,7 @@ test("shrinking the grid below an element is flagged, and the saved draft cannot
   const saved: LayoutDocument[] = [];
   await openEditor(page, { saved });
   await page.getByRole("spinbutton", { name: "Höhe", exact: true }).fill("10");
-  await expect(page.locator(".le-canvas-toolbar")).toContainText("40 × 10 Rastereinheiten");
+  await expect(page.locator(".le-canvas-toolbar")).toContainText("40 × 10 E");
   await expect(page.locator(".le-validation")).toContainText("Obst & Gemüse liegt außerhalb des Grundrisses");
   await expect(page.locator(".le-validation h2")).toContainText("Fehler");
 

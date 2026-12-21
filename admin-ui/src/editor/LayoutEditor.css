@@ -44,7 +44,6 @@
   .editor-fit .le-header{padding:var(--ind-space-10px) var(--ind-space-16px);gap:var(--ind-space-14px)}
   .editor-fit .le-heading{min-width:0}
   .editor-fit .le-heading h1{font-size:var(--ind-font-size-18px);margin:0;overflow-wrap:anywhere}
-  .editor-fit 
   .editor-fit .le-actions{gap:var(--ind-space-7px)}
   /* Fixed widths: a changing label must not wrap a bar, because a canvas resize refits the view. */
   .editor-fit .le-save-indicator{flex:none;min-width:13.5em;margin:0;text-align:right;white-space:nowrap}
@@ -64,7 +63,7 @@
   .editor-fit .le-body{grid-template-columns:208px minmax(0,1fr) 248px}
   .editor-fit .le-tool-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .editor-fit .le-left .le-tool-row button{padding:var(--ind-space-8px) var(--ind-space-5px);font-size:var(--ind-font-size-12px);min-width:0}
-  .editor-fit .le-canvas-toolbar{gap:var(--ind-space-6px);font-size:var(--ind-font-size-11px);padding-left:var(--ind-space-8px);padding-right:var(--ind-space-8px)}
+  .editor-fit .le-canvas-toolbar{gap:var(--ind-space-4px);font-size:var(--ind-font-size-11px);padding-left:var(--ind-space-8px);padding-right:var(--ind-space-8px)}
 }
 
 @media (min-width:1301px) and (max-width:1500px) and (min-height:560px){
@@ -170,4 +169,3 @@
   .le-tool-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .le-left .le-tool-row button,.le-library button{padding:var(--ind-space-8px) var(--ind-space-5px);font-size:var(--ind-font-size-12px);min-width:0}
 }
-@media(max-width:400px){.le-canvas-toolbar>span:first-child{flex-basis:100%}}
