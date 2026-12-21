@@ -128,7 +128,7 @@ export function AuditLogPage({ api, user }: { api: ApiClient; user: CurrentUser 
           <tbody>{entries.map((entry) => <tr key={entry.id} aria-selected={selected === entry.id}>
             <td className="cell-time"><time dateTime={entry.createdAt}>{formatDateTime(entry.createdAt, entry.createdAt)}</time></td>
             <td>{entityTypeLabel(entry.entityType)}</td><td>{actionLabel(entry.action)}</td><td className="cell-wrap">{entry.summary || "–"}</td>
-            <td className="col-low cell-wrap">{entry.actorLabel || entry.actorRole || "System"}</td><td className="col-mid">{storeName(entry.storeId)}</td>
+            <td className="col-low cell-wrap">{entry.actorLabel || entry.actorRole || "System"}</td><td className="col-mid"><span className="audit-store" title={storeName(entry.storeId)}>{storeName(entry.storeId)}</span></td>
             <td><RowActions primary={<button type="button" aria-label={`Details zu ${entry.summary || entry.action} öffnen`} onClick={() => setSelected(entry.id)}>Details</button>} /></td>
           </tr>)}</tbody></DataTable>
         {moreFailure && <p className="field-error" role="alert">{moreFailure}</p>}

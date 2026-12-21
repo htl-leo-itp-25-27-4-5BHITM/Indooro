@@ -142,7 +142,7 @@ export function AccessAssignmentsPage({ api, user }: { api: ApiClient; user: Cur
 
   async function deactivate(assignment: AccessAssignment) {
     if (deactivatingId) return;
-    if (!await confirmDialog({ title: `Zugang von ${assignment.username} (${scopeLabel(assignment)}) deaktivieren?`, body: "Die Person verliert sofort den Zugriff auf die Administration.", confirmLabel: "Deaktivieren", danger: true })) return;
+    if (!await confirmDialog({ title: `Zugang von ${assignment.username} deaktivieren?`, body: `Bereich: ${scopeLabel(assignment)}. Die Person verliert sofort den Zugriff auf die Administration.`, confirmLabel: "Deaktivieren", danger: true })) return;
     setDeactivatingId(assignment.id);
     setRowError("");
     setNotice("");
@@ -209,7 +209,7 @@ export function AccessAssignmentsPage({ api, user }: { api: ApiClient; user: Cur
           {formError && <p role="alert" className="notice error">{formError}</p>}
           <form className="stack" onSubmit={createAssignment} noValidate>
             <label htmlFor="access-keycloakSubject">Keycloak-ID (sub)</label>
-            <input {...fieldProps("keycloakSubject")} required maxLength={120} autoComplete="off" spellCheck={false} value={draft.keycloakSubject} onChange={(event) => update({ keycloakSubject: event.currentTarget.value })} placeholder="z. B. 6d1f0c2e-1b7a-4c55-9a0e-3f3b8d2a9e11" />
+            <input {...fieldProps("keycloakSubject")} required maxLength={120} autoComplete="off" spellCheck={false} value={draft.keycloakSubject} onChange={(event) => update({ keycloakSubject: event.currentTarget.value })} placeholder="z. B. 6d1f0c2e-1b7a-…" />
             {fieldError("keycloakSubject")}
             <label htmlFor="access-username">Benutzername</label>
             <input {...fieldProps("username")} required maxLength={120} autoComplete="off" value={draft.username} onChange={(event) => update({ username: event.currentTarget.value })} placeholder="Benutzername aus Keycloak" />
@@ -219,7 +219,7 @@ export function AccessAssignmentsPage({ api, user }: { api: ApiClient; user: Cur
             {fieldError("email")}
             <label htmlFor="access-role">Rolle</label>
             <select {...fieldProps("role")} value={draft.role} onChange={(event) => update({ role: event.currentTarget.value as AccessRole })}>
-              {accessRoles.map((role) => <option key={role.value} value={role.value}>{role.label}</option>)}
+              {accessRoles.map((role) => <option key={role.value} value={role.value}>{`${role.label} – ${role.value}`}</option>)}
             </select>
             {fieldError("role")}
             {isStoreScoped(draft.role) && <>

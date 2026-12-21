@@ -1,0 +1,3 @@
+/* Page rules of AccessAssignmentsPage. Scoped under .access-page. */
+/* Four columns beside the form column: tighter cells keep the table without sideways scrolling in wide fonts. */
+@container (max-width: 640px) { .access-page .data-table :is(th, td) { padding-inline: var(--ind-space-0-4rem); } }

@@ -73,7 +73,7 @@ export function LegacyEditorRoute({ api, role }: { api: ApiClient; role: string 
 
   return <div className="legacy-editor-route editor-viewport">
     <div className="editor-fit">
-    <div className="legacy-editor-route-intro"><div><p className="legacy-editor-route-kicker">GLOBALER KUNDENGRUNDRISS</p><h2>{versionId && !publishedId ? "Historische Version bearbeiten" : "Globales Layout"}</h2><p>Speichern veröffentlicht hier sofort für die Kundenansicht. Store-Layouts verwenden getrennte Entwürfe und Versionen.</p></div><div className="legacy-editor-route-actions"><button type="button" onClick={() => historyRef.current?.scrollIntoView()}>Zu den Versionen</button><a href="/admin/next/">Zur Administration</a></div></div>
+    <div className="legacy-editor-route-intro"><div><h2>{versionId && !publishedId ? "Historische Version bearbeiten" : "Globales Layout"}</h2><p>Speichern veröffentlicht hier sofort für die Kundenansicht. Store-Layouts verwenden getrennte Entwürfe und Versionen.</p></div><div className="legacy-editor-route-actions"><button type="button" onClick={() => historyRef.current?.scrollIntoView()}>Zu den Versionen</button><a href="/admin/next/">Zur Administration</a></div></div>
     {publishedId && <p className="legacy-editor-route-published" role="status">Version {publishedId} ist jetzt das globale Layout.</p>}
     <LayoutEditor key={versionId ?? "current"} api={api} initialDocument={layout} mode="legacy" draftScope="legacy" saveMode="immediate" onSaveCurrent={saveCurrent} allowUnchangedSave={!!versionId && !publishedId} onBack={() => { window.location.href = "/admin/next/"; }} />
     </div>
