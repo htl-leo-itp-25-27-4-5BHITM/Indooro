@@ -43,6 +43,7 @@ export function StoreDetailPage({ api, user }: { api: ApiClient; user: CurrentUs
   const [selectedBeacon, setSelectedBeacon] = useState("");
   const [allHistory, setAllHistory] = useState(false);
   const [allBeacons, setAllBeacons] = useState(false);
+  const [allVersions, setAllVersions] = useState(false);
   // The checklist loads the readiness report anyway; the release control reads the blocking count from it.
   const [readiness, setReadiness] = useState<ReadinessReport | null>(null);
   const form = useRef<HTMLFormElement>(null);
@@ -134,6 +135,8 @@ export function StoreDetailPage({ api, user }: { api: ApiClient; user: CurrentUs
   const history = !auditLink && allHistory ? audit : audit.slice(0, 5);
   const storeQuery = encodeURIComponent(store.id);
   const blockers = releaseBlockers(readiness);
+  // The active version stays in the short list even when it is an old one.
+  const shownVersions = allVersions ? versions : versions.filter((version, index) => index < 4 || version.status === "ACTIVE");
   const { shown: shownBeacons, collapsible } = beaconView(beacons, allBeacons);
 
   return <div className="page store-detail-page">
@@ -166,7 +169,8 @@ export function StoreDetailPage({ api, user }: { api: ApiClient; user: CurrentUs
         </section>}
         <section className="page-section" aria-labelledby="layouts-title"><div className="page-section-heading"><h2 id="layouts-title">Layout-Versionen</h2><a className="button" href={`/admin/next/editor/?storeId=${storeQuery}`}>Layout Editor öffnen</a></div>
           <p>{store.activeLayout ? `Aktiv: Version ${store.activeLayout.versionNo}` : "Noch kein aktives Layout. Ein Entwurf kann im Editor angelegt werden."}</p>
-          {versions.length > 0 && <ul className="detail-list">{versions.map((version) => <li key={version.layoutId}><span><strong>v{version.versionNo} · {version.layoutName || "Layout"} · {LAYOUT_STATUS_TEXT[version.status] ?? version.status}</strong><small>Erstellt am {formattedDate(version.createdAt)}{version.activatedAt ? ` · Aktiviert am ${formattedDate(version.activatedAt)}` : ""}</small></span><a href={`/admin/next/editor/?storeId=${storeQuery}&layoutId=${encodeURIComponent(version.layoutId)}`}>Im Editor öffnen</a></li>)}</ul>}
+          {versions.length > 0 && <ul className="detail-list">{shownVersions.map((version) => <li key={version.layoutId}><span><strong>v{version.versionNo} · {version.layoutName || "Layout"}</strong><span className={`status-pill ${version.status === "ACTIVE" ? "ready" : ""}`}>{LAYOUT_STATUS_TEXT[version.status] ?? version.status}</span><small>Erstellt am {formattedDate(version.createdAt)}{version.activatedAt ? ` · Aktiviert am ${formattedDate(version.activatedAt)}` : ""}</small></span><a href={`/admin/next/editor/?storeId=${storeQuery}&layoutId=${encodeURIComponent(version.layoutId)}`}>Im Editor öffnen</a></li>)}</ul>}
+          {(allVersions || versions.length > shownVersions.length) && <button type="button" className="button" aria-expanded={allVersions} onClick={() => setAllVersions((value) => !value)}>{allVersions ? "Weniger anzeigen" : `Alle ${versions.length} Versionen anzeigen`}</button>}
         </section>
         <section className="page-section" aria-labelledby="store-data-title"><div className="page-section-heading"><h2 id="store-data-title">Stammdaten</h2>{canEditStore && store.status === "ACTIVE" && !editing && <button className="button" onClick={() => setEditing(true)}>Bearbeiten</button>}</div>
       {editing && canEditStore && store.status === "ACTIVE" ? <form ref={form} key={store.id} className="detail-form" onSubmit={submit}>

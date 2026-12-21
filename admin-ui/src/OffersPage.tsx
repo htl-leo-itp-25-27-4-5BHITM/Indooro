@@ -191,7 +191,7 @@ export function OffersPage({ api }: { api: ApiClient }) {
 
   const totalPages = data ? Math.max(1, Math.ceil(data.totalElements / PAGE_SIZE)) : 1;
 
-  return <div className="offers-page">
+  return <div className="page offers-page">
     <PageHeader title="Angebote" meta={store ? `${store.storeCode} · ${store.name}` : undefined} actions={<><a className="button" href={backHref}>Zurück zum Store</a><button className="primary" type="button" onClick={openNew} disabled={busy}>Neues Angebot</button></>} />
     <p className="help-text">Angebote gelten für einen Zeitraum, haben einen eigenen Preis und können einen zweiten Platz im Store haben. Der reguläre Preis des Produkts bleibt unverändert. Der Angebotspreis wird nicht mit einem Kassensystem abgeglichen.</p>
     {notice && <p className="notice success-state" role="status">{notice}</p>}
@@ -234,17 +234,16 @@ export function OffersPage({ api }: { api: ApiClient }) {
     {data && data.content.length === 0 && <EmptyState announce action={<button className="primary" type="button" onClick={openNew}>Neues Angebot</button>}>{filter === "all" ? "Für diesen Store gibt es noch keine Angebote." : "Es gibt keine Angebote mit diesem Status."}</EmptyState>}
     {data && data.content.length > 0 && <DataTable label="Angebote">
       <caption className="visually-hidden">Angebote des Stores</caption>
-      <thead><tr><th scope="col">Titel</th><th scope="col">Produkt</th><th scope="col" className="col-mid cell-num">Preis</th><th scope="col">Zeitraum</th><th scope="col" className="col-low">Platz</th><th scope="col">Status</th><th scope="col" className="col-low">Hinweise</th><th scope="col">Aktionen</th></tr></thead>
+      <thead><tr><th scope="col">Titel</th><th scope="col">Produkt</th><th scope="col" className="col-low cell-num">Preis</th><th scope="col">Zeitraum</th><th scope="col" className="col-low">Platz</th><th scope="col">Status</th><th scope="col">Aktionen</th></tr></thead>
       <tbody>{data.content.map((offer) => {
         const state = offer.state as OfferState;
         return <tr key={offer.id}>
           <td>{offer.label}</td>
           <td>{offer.productName ?? "–"} <small>(#{offer.productId})</small></td>
-          <td className="col-mid cell-num">{formatPrice(offer.offerPrice)} <small>statt {formatPrice(offer.regularPrice ?? null)}</small></td>
-          <td>{formatDay(offer.validFrom)} bis {formatDay(offer.validTo)}</td>
+          <td className="col-low cell-num">{formatPrice(offer.offerPrice)} <small>statt {formatPrice(offer.regularPrice ?? null)}</small></td>
+          <td><span className="cell-nowrap">{formatDay(offer.validFrom)}</span> bis <span className="cell-nowrap">{formatDay(offer.validTo)}</span></td>
           <td className="col-low">{offer.placementLayoutCode ?? "Regalplatz des Produkts"}{offer.routeStop ? " · Routenstopp erlaubt" : ""}</td>
-          <td><StatePill state={state} /></td>
-          <td className="col-low">{offer.warnings.length ? <ul className="offers-warnings">{warningTexts(offer.warnings).map((text) => <li key={text}>{text}</li>)}</ul> : "–"}</td>
+          <td><StatePill state={state} />{offer.warnings.length > 0 && <ul className="offers-warnings">{warningTexts(offer.warnings).map((text) => <li key={text}>{text}</li>)}</ul>}</td>
           <td><RowActions primary={<button type="button" disabled={busy || state === "WITHDRAWN"} onClick={() => openEdit(offer)} aria-label={`Angebot ${offer.label} bearbeiten`}>Bearbeiten</button>} menuLabel={`Weitere Aktionen für ${offer.label}`} menu={(close) => <button type="button" disabled={busy || state === "WITHDRAWN"} onClick={() => { close(); void withdraw(offer); }}>Zurückziehen</button>} /></td>
         </tr>;
       })}</tbody>

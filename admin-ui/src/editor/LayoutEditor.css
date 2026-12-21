@@ -161,3 +161,13 @@
 .le-label.le-label-ink{fill:var(--ind-color-admin-editor-label-on-light-fill)}
 .le-overlay-danger{stroke:var(--ind-color-admin-editor-overlay-danger)}
 .le-overlay-warning{stroke:var(--ind-color-admin-editor-overlay-warning)}
+/* Tablets and small laptops: the tool column is longer than the screen. The plan keeps one screen height and stays in view beside it. */
+@media (min-width:691px) and (max-width:1050px){
+  .le{overflow:clip}
+  .le-body{grid-template-columns:208px minmax(0,1fr)}
+  .le-left{padding:var(--ind-space-14px) var(--ind-space-12px)}
+  .le-center{position:sticky;top:0;align-self:start;height:100vh;height:100dvh;max-height:900px}
+  .le-canvas{flex:1 1 0;height:0;min-height:0}
+  .le-tool-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .le-left .le-tool-row button,.le-library button{padding:var(--ind-space-8px) var(--ind-space-5px);font-size:var(--ind-font-size-12px);min-width:0}
+}

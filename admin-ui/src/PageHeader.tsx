@@ -79,7 +79,7 @@ export function DataTable({ label, children }: { label: string; children: ReactN
       Array.from(row.cells).forEach((cell, index) => {
         const header = headers[index] ?? "";
         cell.dataset.label = header;
-        cell.toggleAttribute("data-actions", header.startsWith("Aktion"));
+        cell.toggleAttribute("data-actions", header === "Aktionen");
       });
     }
   });
@@ -106,7 +106,7 @@ export function DataTable({ label, children }: { label: string; children: ReactN
 /**
  * Actions of one table row (design D3): one visible primary action and the existing `RowMenu` for the rest.
  * Delete and other destructive actions live in the menu and keep their confirmation. Put the row actions in the
- * last column whose header starts with "Aktion" so the phone card layout can find it.
+ * last column with the header "Aktionen" so the phone card layout can find it.
  * `primary` is the most frequent action as a link or button. `menu` is a render function like `RowMenu` children;
  * return buttons or links. Leave `menu` out when a row has no further action (no empty menu is rendered). `menuLabel` is required whenever `menu` is given.
  * A row with no `primary` is not allowed: promote the most frequent action.

@@ -3,6 +3,7 @@ import { PageHeader } from "./PageHeader";
 import { FilterBar, FilterField } from "./FilterBar";
 import { useEffect, useMemo, useState } from "react";
 import { DataTable } from "./DataTable";
+import { RowActions } from "./RowActions";
 import { ApiClientError, type ApiClient } from "./api/client";
 import { isStoreScoped, type CurrentUser } from "./routes";
 import {
@@ -185,17 +186,16 @@ export function AccessAssignmentsPage({ api, user }: { api: ApiClient; user: Cur
         {listError && <ErrorState message={listError} onRetry={() => setReload((current) => current + 1)} />}
         {!loading && !listError && visibleAssignments.length === 0 && <EmptyState action={!query && status === "ACTIVE" ? <button type="button" className="primary" onClick={() => document.getElementById("access-keycloakSubject")?.focus()}>Ersten Zugang anlegen</button> : <button type="button" className="primary" onClick={() => { setQuery(""); setStatus("ACTIVE"); }}>Filter zurücksetzen</button>}>{query ? "Kein Zugang passt zur Suche." : status === "ACTIVE" ? "Es gibt noch keine aktiven Zugänge." : "Es gibt keine Zugänge in diesem Status."}</EmptyState>}
         {!loading && !listError && visibleAssignments.length > 0 && <DataTable label="Zugangs-Tabelle">
-          <thead><tr><th>Benutzer</th><th className="col-mid">Rolle</th><th className="col-mid">Bereich</th><th>Status</th><th>Aktionen</th></tr></thead>
+          <thead><tr><th>Benutzer</th><th>Rolle und Bereich</th><th>Status</th><th>Aktionen</th></tr></thead>
           <tbody>{visibleAssignments.map((assignment) => {
             const own = assignment.keycloakSubject === user.subject;
             return <tr key={assignment.id}>
               <td><strong className="cell-code">{assignment.username}</strong>{assignment.email && <small className="note-clamp" title={assignment.email}>{assignment.email}</small>}<CopyableId value={assignment.keycloakSubject} label={`Keycloak-ID von ${assignment.username}`} /></td>
-              <td className="col-mid">{roleLabel(assignment.role)}</td>
-              <td className="col-mid">{scopeLabel(assignment)}</td>
+              <td className="cell-wrap"><span>{roleLabel(assignment.role)}</span><small>{scopeLabel(assignment)}</small></td>
               <td><span className={`status-pill ${assignment.status === "ACTIVE" ? "ready" : "missing"}`}>{assignment.status === "ACTIVE" ? "Aktiv" : "Deaktiviert"}</span></td>
               <td className="cell-actions">{assignment.status === "ACTIVE" && (own
                 ? <span className="cell-muted">Eigener Zugang</span>
-                : <button type="button" className="danger" onClick={() => void deactivate(assignment)} disabled={deactivatingId !== null} aria-label={`Zugang von ${assignment.username} deaktivieren`}>{deactivatingId === assignment.id ? "Deaktiviert …" : "Deaktivieren"}</button>)}</td>
+                : <RowActions primary={<button type="button" className="danger" onClick={() => void deactivate(assignment)} disabled={deactivatingId !== null} aria-label={`Zugang von ${assignment.username} deaktivieren`}>{deactivatingId === assignment.id ? "Deaktiviert …" : "Deaktivieren"}</button>} />)}</td>
             </tr>;
           })}</tbody>
         </DataTable>}
